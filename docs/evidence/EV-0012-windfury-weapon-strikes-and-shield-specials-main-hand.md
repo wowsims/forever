@@ -10,12 +10,16 @@
 
 ## Windfury Weapon hits
 
-A swing that brought two Windfury Weapon hits shows one Flametongue Totem proc, so those hits never roll it, and none of
-46 Windfury Weapon hits glanced. Flametongue Totem's row hears swings alone. The rank's 16361 casts the hit by script,
-and no row links it to the imbue. The logs carry no other counts.
+A swing that brought two Windfury Weapon hits shows one Flametongue Totem proc. So those hits never roll it. None of 46
+Windfury Weapon hits glanced. Flametongue Totem's row hears swings alone. The rank's 16361 casts the hit by script. No
+row links it to the imbue. The logs carry no other counts.
 
 ## Shield Slam and Shield Bash
 
-The main-hand Dreadfrost Saber proc fired on 54 of 80 isolated Shield Slams and 7 of 8 Shield Bashes, 184 of 237 white
-swings, and on none of 74 Shield Block or 9 Battle Shout casts. The rule replaces the earlier off-hand rule, by the
-owner's decision of 2026-11-10.
+The main-hand Dreadfrost Saber proc fired on:
+
+- 54 of 80 isolated Shield Slams and 7 of 8 Shield Bashes.
+- 184 of 237 white swings.
+- None of 74 Shield Block or 9 Battle Shout casts.
+
+The rule replaces the earlier off-hand rule, by the owner's decision of 2026-11-10.

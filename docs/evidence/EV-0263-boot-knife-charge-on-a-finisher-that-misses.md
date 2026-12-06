@@ -15,9 +15,9 @@
 
 ## Method
 
-Each removal of the buff is matched to the rogue's finisher cast nearest it, within 110 ms, or else to its expiry 10 s
-after the last application. All but three matched removals come 0 to 2 ms after their cast; the other three come 10,
-11 and 80 ms before it.
+Match each removal of the buff to the rogue's finisher cast nearest it, within 110 ms. If no finisher cast is that
+close, match the removal to the buff's expiry, 10 s after the last application. All but three matched removals come 0 to
+2 ms after their cast. The other three come 10, 11 and 80 ms before it.
 
 | Removed by                     | Removals |
 | ------------------------------ | -------: |
@@ -32,9 +32,9 @@ after the last application. All but three matched removals come 0 to 2 ms after 
 The 78 that did not land, from 17 rogues, hold 46 dodges, 20 misses and 12 parries. No finisher cast while the buff
 was up left it on the rogue.
 
-The energy a finisher nets is the rogue's energy at the cast plus the energy gains logged on it, less the energy at the
-rogue's next own cast 0.2 to 0.8 s later; an energy tick between the two casts lowers the net by 20. The game logs no
-refund event.
+Count the energy a finisher nets as the rogue's energy at the cast plus the energy gains logged on it. Subtract the
+energy at the rogue's next own cast, 0.2 to 0.8 s later. An energy tick between the two casts lowers the net by 20. The
+game logs no refund event.
 
 | Eviscerate                  | Casts | Net energy, most common |
 | --------------------------- | ----: | ----------------------- |

@@ -22,19 +22,24 @@
 
 ## Method
 
-Each periodic tick of the spell by the player that is not a crit and has no overkill, absorb or block is paired with the
-mean share the same player's normal white swings on the same target lost within 1.5 s of it, and the pairs are grouped
-by that share w to the nearest tenth. A tick's share lost is 1 minus its amount over its amount before mitigation. A
-white-swing share w means armor A with A/K = x = w/(1 - w), so a tenth of the armor takes 0.1x/(1 + 0.1x) off and the
-whole armor takes w. Cells with fewer than 20 pairs are left out, and the tables stop at 0.6.
+Count a periodic tick of the spell by the player only when it:
 
-A tick's amount before mitigation already holds the player's damage bonuses, so a share lost below zero is a bonus no
+- is not a crit
+- has no overkill, absorb or block
+
+For each such tick, take the mean share the same player's normal white swings on the same target lost within 1.5 s of
+it. Pair the tick with it. Group the pairs by that share w to the nearest tenth. A tick's share lost is 1 minus its
+amount over its amount before mitigation. A white-swing share w means armor A with A/K = x = w/(1 - w). So a tenth of
+the armor takes 0.1x/(1 + 0.1x) off, and the whole armor takes w. Leave out cells with fewer than 20 pairs, and stop the
+tables at 0.6.
+
+A tick's amount before mitigation already holds the player's damage bonuses. So a share lost below zero is a bonus no
 armor took back: Garrote's and Rupture's talents. No cell of the class spells' table reaches what a tenth of the armor
 takes.
 
 ## Ticks that ignore armor
 
-Share each spell's ticks lose, by white-swing share. The two rows below are the warrior's Rend pairs' own; the other
+Share each spell's ticks lose, by white-swing share. The two rows below are the warrior's Rend pairs' own. The other
 spells' pairs differ from them by 2 points at most.
 
 | Spell            |  Pairs | w 0.1 | w 0.2 | w 0.3 | w 0.4 | w 0.5 | w 0.6 |
@@ -50,8 +55,8 @@ spells' pairs differ from them by 2 points at most.
 
 ## Ticks that meet the whole armor
 
-Each cell is the share the ticks lose, then the white-swing share, which is what the whole armor takes, in percent. The
-white-swing share is worked back from the tenth the count printed to three places, so it holds to half a point.
+Each cell is the share the ticks lose, then the white-swing share, which is what the whole armor takes, in percent. Work
+the white-swing share back from the tenth the count printed to three places, so it holds to half a point.
 
 | Spell (item)                                                  |   Pairs |       w 0.1 |       w 0.2 |       w 0.3 |       w 0.4 |       w 0.5 |       w 0.6 |
 | ------------------------------------------------------------- | ------: | ----------: | ----------: | ----------: | ----------: | ----------: | ----------: |
@@ -71,11 +76,16 @@ white-swing share is worked back from the tenth the count printed to three place
 | Wound                                            |                       |                        | none                     | the whole                     |
 | Bigger Rock to the Face, Rock to the Face        |                       |                        | bleed                    | the whole                     |
 
-No count here measures Flesh Piercer's Rend 18078, whose ticks are too small for a tenth of the armor to show, or
-Gutwrencher's Rend 1294426, in no report after 2026-11-21; both are bleeds in no class family that set only
-Attributes[0] 0x40000. Nor does it measure the hunter's Lacerate 24118 to 24120 and 1299332, in no report, which sets
-only that bit in a class family, Loose Clearcutter Blade 1310167, which sets neither bit, or Death Mark and Lacerating
-Strikes, whose payouts already met armor and skip it.
+No count here measures these spells:
+
+- Flesh Piercer's Rend 18078, whose ticks are too small for a tenth of the armor to show
+- Gutwrencher's Rend 1294426, in no report after 2026-11-21
+- the hunter's Lacerate 24118 to 24120 and 1299332, in no report, which sets only Attributes[0] 0x40000 in a class
+  family
+- Loose Clearcutter Blade 1310167, which sets neither bit
+- Death Mark and Lacerating Strikes, whose payouts already met armor and skip it
+
+Flesh Piercer's Rend and Gutwrencher's Rend are both bleeds in no class family that set only Attributes[0] 0x40000.
 
 ## Count of the 2026-11-25 to 2026-12-01 reports
 
@@ -89,12 +99,15 @@ Strikes, whose payouts already met armor and skip it.
 - Date: 2026-11-25 22:01 to 2026-12-01 23:22 UTC
 - Pull request: #1343
 
-The count starts at 2026-11-25 22:01 UTC. Six streams hold weapon Rend ticks across that time within one session, and
-in each the last tick that loses a share of armor falls at 22:00:08 to 22:01:05, with every tick after it read in full.
+Start the count at 2026-11-25 22:01 UTC. Six streams hold weapon Rend ticks across that time within one session. In
+each, the last tick that loses a share of armor falls at 22:00:08 to 22:01:05. Every tick after it reads in full.
 
-The streams pair each tick with its white-swing share w by §Method. Each row gives the ticks and their reports, the
-share of the ticks whose amount equals their amount before mitigation, and in each group of w with 20 pairs or more the
-share the ticks lose, then what a tenth of the armor takes at that w, in percent.
+Pair each tick with its white-swing share w by §Method. Each row gives:
+
+- the ticks and their reports
+- the share of the ticks whose amount equals their amount before mitigation
+- in each group of w with 20 pairs or more, the share the ticks lose, in percent
+- then what a tenth of the armor takes at that w, in percent
 
 | Spell (item)                                    |  Ticks | Reports | In full |      w 0.1 |      w 0.2 |      w 0.3 |      w 0.4 |      w 0.5 |       w 0.6 |
 | ----------------------------------------------- | -----: | ------: | ------: | ---------: | ---------: | ---------: | ---------: | ---------: | ----------: |
@@ -113,16 +126,20 @@ share the ticks lose, then what a tenth of the armor takes at that w, in percent
 | Rend 16406 (Hameya's Slayer)                    |  1,853 |      23 |   71.6% |  0.5 / 1.1 |  1.5 / 2.4 |  3.1 / 4.1 |  4.2 / 6.3 | 11.0 / 9.1 |             |
 | Bloodmail 1299739 (Bloodmail Regalia set)       |  4,956 |      13 |   69.7% |  1.1 / 1.1 |  1.9 / 2.4 |  3.9 / 4.1 |  5.2 / 6.3 |  5.8 / 9.1 | 12.9 / 13.0 |
 
-What the weapon Rends still lose falls on single mobs whose damage taken has a rule of its own (Twilight Lieutenant,
-Scarlet Guardsman and Defender, Razorfen Defender, Quilguard Champion, Scholomance Acolyte); the same players' other
-targets read none.
+What the weapon Rends still lose falls on single mobs whose damage taken has a rule of its own. They are Twilight
+Lieutenant, Scarlet Guardsman and Defender, Razorfen Defender, Quilguard Champion and Scholomance Acolyte. The same
+players' other targets read none.
 
-The streams with armor give each damage event the target's armor A. A tick counts when it is a normal hit with no
-overkill, absorb or block on a target with armor, and it tells the two apart when a tenth of the armor, which takes
-0.1A / (0.1A + K) off with K = 5,500 for a level-60 attacker, would change its rounded amount. The same files' white
-swings lose A / (A + K) to within a point at 2,000 to 3,999 armor. Each row gives the ticks and their reports, the ticks
-that tell the two apart, how many of those read their amount before mitigation and how many a tenth's rounded amount,
-and the ticks' summed amount over their summed amount before mitigation, then what a tenth leaves.
+The streams with armor give each damage event the target's armor A. Count only ticks that are normal hits on a target
+with armor, with no overkill, absorb or block. It tells the two apart when a tenth of the armor would change its rounded
+amount. A tenth of the armor takes 0.1A / (0.1A + K) off, with K = 5,500 for a level-60 attacker. The same files' white
+swings lose A / (A + K) to within a point at 2,000 to 3,999 armor. Each row gives:
+
+- the ticks and their reports
+- the ticks that tell the two apart
+- how many of those read their amount before mitigation and how many a tenth's rounded amount
+- the ticks' summed amount over their summed amount before mitigation
+- then what a tenth leaves
 
 | Spell (item)                                | Ticks | Reports | Tell apart | Read none | Read a tenth | Kept / a tenth's |
 | ------------------------------------------- | ----: | ------: | ---------: | --------: | -----------: | ---------------: |
@@ -138,12 +155,15 @@ and the ticks' summed amount over their summed amount before mitigation, then wh
 | Bloodmail 1299739 (Bloodmail Regalia set)   | 3,621 |      15 |        389 |       134 |          228 |    0.949 / 0.944 |
 
 Of the weapon Rends' 9,366 ticks that tell the two apart, 9,065 read none of the armor and none a tenth. The other 301
-read neither and fall on single mobs with damage taken of their own: most on Zul'Farrak's trolls, above their amount
-before mitigation, and the rest on Twilight Lieutenant, Scarlet Guardsman and Defender, Razorfen Defender and
+read neither and fall on single mobs with damage taken of their own. Most fall on Zul'Farrak's trolls, above their
+amount before mitigation. The rest fall on Twilight Lieutenant, Scarlet Guardsman and Defender, Razorfen Defender and
 Scholomance Acolyte.
 Hameya's Slayer's row is one report with 9 ticks that tell the two apart, too few to weigh against the first table.
-By the target's armor, over every tick in the files with armor, Bloodmail's ticks keep 0.962 against a tenth's 0.954
-at 2,000 to 2,999, 0.951 against 0.941 at 3,000 to 3,999, and 0.842 against 0.888 from 5,000 up.
+By the target's armor, over every tick in the files with armor, Bloodmail's ticks keep:
+
+- 0.962 against a tenth's 0.954 at 2,000 to 2,999
+- 0.951 against 0.941 at 3,000 to 3,999
+- 0.842 against 0.888 from 5,000 up
 
 ## Count of the 2026-11-13 to 2026-12-05 reports
 
@@ -155,14 +175,14 @@ at 2,000 to 2,999, 0.951 against 0.941 at 3,000 to 3,999, and 0.842 against 0.88
 - Date: 2026-11-13 21:55 to 2026-12-05 07:27 UTC
 - Pull request: #1417
 
-The count runs §Method on Wound 17407's ticks and splits them at 2026-11-25 22:01 UTC, when the weapon Rends stopped
-meeting armor in game (§Count of the 2026-11-25 to 2026-12-01 reports). Each cell is the share the ticks lose, then the
-mean white-swing share of the same pairs, which is what the whole armor takes, in percent.
+Run §Method on Wound 17407's ticks and split them at 2026-11-25 22:01 UTC. The weapon Rends stopped meeting armor in
+game then (§Count of the 2026-11-25 to 2026-12-01 reports). Each cell is the share the ticks lose, then the mean
+white-swing share of the same pairs, in percent. That mean is what the whole armor takes.
 
 | Spell (item), ticks                                  |  Pairs |       w 0.1 |       w 0.2 |       w 0.3 |       w 0.4 |       w 0.5 |       w 0.6 |
 | ---------------------------------------------------- | -----: | ----------: | ----------: | ----------: | ----------: | ----------: | ----------: |
 | Wound 17407 (The Blackrock Slicer), to 11-25 22:00   | 33,645 | 10.9 / 12.4 | 20.7 / 23.1 | 32.3 / 33.2 | 37.9 / 38.9 | 47.9 / 49.0 | 55.9 / 56.6 |
 | Wound 17407 (The Blackrock Slicer), from 11-25 22:01 | 59,860 |  8.5 / 12.3 | 20.0 / 21.9 | 31.3 / 32.3 | 37.3 / 38.2 | 48.0 / 48.8 | 56.8 / 57.2 |
 
-Wound meets the whole armor on both sides of that time. On every day up to 2026-12-05, its ticks at w 0.25 to 0.45
-lose within 3 points of their mean white-swing share of 34 to 39%, where a tenth of the armor would take about 5%.
+Wound meets the whole armor on both sides of that time. Every day up to 2026-12-05, its ticks at w 0.25 to 0.45
+lose within 3 points of their mean white-swing share of 34 to 39%. A tenth of the armor would take about 5% there.
