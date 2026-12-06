@@ -29,29 +29,38 @@
 
 ## Method
 
-A roll is one of the player's own events: a landed hit by ability, a periodic tick, a debuff apply or refresh on another
-unit with no damage of its own, or an avoided hit (miss, dodge, parry, immune, resist). It counts when no other landed
-hit of the player falls within 300 ms of it, so the proc that follows has one candidate, and when the item's cooldown
-has run out (the Eyeball's 3 s, with no proc in the 3.1 s before the event). It procs when the item's damage (1315996
-or 1292675) by the same player follows within 75 ms. A landed hit is any hit type outside the
-avoided ones, a partial resist included. A fight another report holds for the same character is counted once.
+A roll is one of the player's own events:
+
+- a landed hit by ability
+- a periodic tick
+- a debuff apply or refresh on another unit with no damage of its own
+- an avoided hit (miss, dodge, parry, immune, resist)
+
+A roll counts when both of these hold:
+
+- No other landed hit of the player falls within 300 ms of it. So the proc that follows has one candidate.
+- The item's cooldown has run out (the Eyeball's 3 s, with no proc in the 3.1 s before the event).
+
+A roll procs when the item's damage (1315996 or 1292675) by the same player follows within 75 ms. A landed hit is any
+hit type outside the avoided ones, a partial resist included. A fight another report holds for the same character is
+counted once.
 
 A Consecration cast counts as a roll on its cast event with no landed hit of the paladin within 300 ms either side.
 
-Vengeance counts a gain (an apply, a refresh or a new stack of 20050 on the paladin) within 75 ms after a crit of the
-paladin that is its only crit within 300 ms, split by whether the buff was up. A crit counts only when another gain
-falls within 20 s of it and more than 1 s away, so the talent is in play: in 6,112 of 17,789 fights, counted once per
-paladin, the paladin gains none at all, and 10,600 Seal of Fury crits fall in those. A crit at five stacks logs no
-refresh (EV-0224), so the rate with the buff up reads low for every source alike.
+Vengeance counts a gain within 75 ms after a crit of the paladin that is its only crit within 300 ms. A gain is an
+apply, a refresh or a new stack of 20050 on the paladin. The count is split by whether the buff was up. A crit counts
+only when another gain falls within 20 s of it and more than 1 s away, so the talent is in play. In 6,112 of 17,789
+fights, counted once per paladin, the paladin gains none at all. 10,600 Seal of Fury crits fall in those. A crit at
+five stacks logs no refresh (EV-0224), so the rate with the buff up reads low for every source alike.
 
 The rates count every stretch a player is selected for, stretches with the item swapped away included, so they
 read below the trigger's 15%. Within 60 s after a shock, an isolated white swing past the cooldown casts one 12,040
-times in 84,290 (14.3%), from 14.7% at 3 to 4 s to 13.3% at 20 to 60 s, and 15 of the 48,906 gaps between two shocks
-under 6 s are shorter than 2.75 s. The zero readings stand against the landed hits of the same stretches.
+times in 84,290 (14.3%). The rate runs from 14.7% at 3 to 4 s to 13.3% at 20 to 60 s. 15 of the 48,906 gaps between two
+shocks under 6 s are shorter than 2.75 s. The zero readings stand against the landed hits of the same stretches.
 
 Instant Poison and Fiery Weapon land with the weapon hit that casts them, so few of their hits pass alone. A white
-swing with one other landed hit beside it, past the cooldown and within 60 s after a shock, shows whether that hit
-rolls too: a second roll beside the swing reads about 27.75% (1 − 0.85²).
+swing with one other landed hit beside it shows whether that hit rolls too. The swing is past the cooldown and within
+60 s after a shock. A second roll beside the swing reads about 27.75% (1 − 0.85²).
 
 ## The Eyeball
 
@@ -116,6 +125,6 @@ does.
 | Holy Strike           | 4,538                    | 4,613  | 11,539                 | 15,899  |
 | White swing           | 24,058                   | 24,462 | 63,199                 | 83,051  |
 
-Vengeance's row carries Can Proc From Procs, and Seal of Righteousness, Fiery Weapon and Flametongue Attack (10444,
-16368 and 29469, the hit Flametongue Totem gives), procs without Not A Proc, set it off. Its mask holds no periodic
+Vengeance's row carries Can Proc From Procs. Seal of Righteousness, Fiery Weapon and Flametongue Attack (10444, 16368
+and 29469, the hit Flametongue Totem gives), procs without Not A Proc, set it off. Its mask holds no periodic
 bit.

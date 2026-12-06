@@ -5,8 +5,9 @@
 - Pull request: #494
 - Evidence: pending
 
-Weaponmaster covers a mace or staff in either hand without doubling.
+The ruling settles these points:
 
+- Weaponmaster covers a mace or staff in either hand without doubling.
 - Anger Management comes from its aura.
 - Crit rage ×2 follows the game files.
 - A wand keeps `SpellFlagNoPartialResist`.

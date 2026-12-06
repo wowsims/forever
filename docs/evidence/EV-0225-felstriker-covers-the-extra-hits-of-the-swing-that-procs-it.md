@@ -16,10 +16,10 @@
 ## Method
 
 Each fresh Felstriker apply is a 16551 apply or refresh while it is not up, 3,313 in all. For each one the count takes
-the wearer's own Melee damage events (white swings of either hand) and Windfury Totem damage events within 50 ms of the
-apply. The events are split by whether the log lists them before or after the apply. The crit share is crits over hits
-and crits. Leave out avoided, glancing and blocked swings. The baselines are the same events with Felstriker up for at
-least 100 ms, and with it down.
+the wearer's own Melee damage events (white swings of either hand) and Windfury Totem damage events. The events fall
+within 50 ms of the apply. The events are split by whether the log lists them before or after the apply. The crit share
+is crits over hits and crits. Leave out avoided, glancing and blocked swings. The baselines are the same events with
+Felstriker up for at least 100 ms, and with it down.
 
 The clean sequence counts one Windfury Totem hit per apply. The apply has no Windfury Totem hit logged before it
 within the 50 ms. The counted hit is the first one logged after the apply, and a Melee swing within the 50 ms is
@@ -39,18 +39,18 @@ cache, `felstriker.py` counts, and `felstriker_out.txt` is its output.
 | Within 50 ms of a fresh apply, logged before it   | 42 / 152 = 0.276         | 1 / 12 = 0.083         |
 | Clean sequence: apply, Melee, then Windfury Totem |                          | 110 / 170 = 0.647      |
 
-The log lists the apply before the swing's damage in most cases: 2,201 Melee events within 50 ms come after an apply
+The log lists the apply before the swing's damage in most cases. 2,201 Melee events within 50 ms come after an apply
 against 152 before it. These are damage events, not applies.
 
 The Windfury Totem hit of the clean sequence crits 0.647, far above the 0.222 with Felstriker down and below the 0.872
 with it up. So most of those hits, though not all, roll under Felstriker. The count is thin at 170 hits, but 0.647 is
 about 13 standard errors above the share with Felstriker down.
 
-The Melee events logged after an apply crit 0.367, above the 0.301 with Felstriker down but only about a tenth of the
-way to the 0.904 with it up. That window does not isolate the swing that procced the buff: it also holds off-hand
-swings and any other swing within 50 ms. Even so, the swing that procs it does not crit under it as a rule.
+The Melee events logged after an apply crit 0.367. That is above the 0.301 with Felstriker down but only about a tenth
+of the way to the 0.904 with it up. That window does not isolate the swing that procced the buff: it also holds
+off-hand swings and any other swing within 50 ms. Even so, the swing that procs it does not crit under it as a rule.
 
-The owner rules that the buff ending 3,000 to 3,010 ms after the hit that procs it is server rounding, so the sim
+The owner rules that the buff ending 3,000 to 3,010 ms after the hit that procs it is server rounding. So the sim
 lets it last one spell batch window past its 3 s.
 
 Only Felstriker was counted. Neither the extra swings of Hand of Justice and the like nor the other weapon buffs were

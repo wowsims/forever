@@ -8,7 +8,7 @@
 - Pull request: #449
 
 Each heal was matched to the paladin's melee swing within 0.3 s, inside the seal's aura window or against a target
-carrying the judgement, and the swings were binned by weapon speed from the swing interval.
+carrying the judgement. The swings were binned by weapon speed from the swing interval.
 
 | Proc               | 1.6 s weapon                 | 3.7 s weapon               | Reading                                                                        |
 | ------------------ | ---------------------------- | -------------------------- | ------------------------------------------------------------------------------ |
@@ -19,6 +19,6 @@ The judgement's counts use the 40 s debuff as its window.
 
 - Dodges, parries and misses: neither proc fired (0 of 330).
 - Crits: both procs fired at the same rate as hits.
-- Seal of Light: consecutive heals land 1.6 s apart with the fast weapon, so there is no internal cooldown.
+- Seal of Light: consecutive heals land 1.6 s apart with the fast weapon, so there is no ICD.
 
 16 procs a minute fits the 1.6 s log. Only the 3.7 s log rules it out.

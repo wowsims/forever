@@ -6,7 +6,12 @@
 - Date: 2026-10-13 and 2026-10-14
 - Pull request: #433
 
-The shares were taken after removing 7.5 health a point of the warlock's Stamina, 35% of its armor, Fel Vitality's 1.15 and attack power over 14 a second.
+The shares were taken after removing these from the warlock's values:
+
+- 7.5 health a point of the warlock's Stamina
+- 35% of its armor
+- Fel Vitality's 1.15
+- attack power over 14 a second
 
 | Sayaad, own        | Level 20                  | Level 30                                 | Share                                                 |
 | ------------------ | ------------------------- | ---------------------------------------- | ----------------------------------------------------- |
@@ -19,19 +24,24 @@ The Sayaad's average swing before attack power is 0.698 of the creature dps at 2
 22.8% either side of the average at level 20. The range spans 20.7% at level 30. The sim takes 21.5% either side, a
 value between the two readings.
 
-- Imp health: Blood Pact's +3 Stamina on the warlock is in the reading above (226). A second sheet without Blood Pact
-  reads 473 less 7.5 × 33 = 225.5.
-
 | Imp, own (level 20) | Value                      | Share        |
 | ------------------- | -------------------------- | ------------ |
 | Health              | 496 less 7.5 × 36 = 226    | 0.359 of 629 |
 | Armor               | 297 less 0.35 × 48 = 280.2 | 0.325 of 861 |
 
-The same logs and tooltips confirm the warlock's shares the sim already used: attack power 17% of the warlock's spell damage, armor 35% with Demon Armor, health 7.5 a point of Stamina (times 1.15 Fel Vitality), spell damage 10%.
+Blood Pact's +3 Stamina on the warlock is in the Health row (226). A second sheet without Blood Pact reads 473 less 7.5
+× 33 = 225.5.
+
+The same logs and tooltips confirm the warlock's shares the sim already used:
+
+- attack power 17% of the warlock's spell damage
+- armor 35% with Demon Armor
+- health 7.5 a point of Stamina (times 1.15 Fel Vitality)
+- spell damage 10%
 
 In a Sayaad log of the same pass, Demon Armor fell off, and warlock armor went 543 to 333. The Sayaad kept 955 armor
 through 65 swings and casts. Its attack power went 101 to 102 at its next action, 1.8 s after the warlock's spell damage
-went 30 to 36, and there was no re-summon.
+went 30 to 36. There was no re-summon.
 
 The shares are read at levels 20 and 30, and level 60 is extrapolated. The Sayaad's 186 attack power comes from a line
 through 66 and 96. The Imp's shares come from level 20 only.

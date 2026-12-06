@@ -49,14 +49,14 @@ By report, white swings and Stormstrikes:
 | ZfbY6RgWjx9hmpGz | 27 / 249    | 9 / 78      |
 | pNW7aGKnzHP1MftT | 27 / 229    | 9 / 84      |
 
-Of 73 procs on a white swing with no other hit of the wearer within 150 ms, none has a second proc within 150 ms
-after it, nor do the left-out druid's 53.
+73 procs fall on a white swing with no other hit of the wearer within 150 ms. None has a second proc within 150 ms
+after it. The same holds for the left-out druid's 53.
 
 ## Combat log
 
 The paladin wore the mace from the Magistrate Barthilas fight on. 86 procs cast 17500 (65 applied, 10 refreshed, 11 the
-target was immune to), and each of the 11 immune lines has a 17499 at its millisecond. 3 more procs logged 17499 with
-no 17500, each on a hit that killed its target.
+target was immune to). Each of the 11 immune lines has a 17499 at its millisecond. 3 more procs logged 17499 with no
+17500, each on a hit that killed its target.
 
 Isolated landed hits:
 
@@ -70,9 +70,12 @@ The count takes Judgement of Command as two rolls a cast. Two procs logged at on
 gap between procs on separate hits was 0.94 s. Every pair of procs within 200 ms is a white swing and a Seal of Command
 strike.
 
-The paladin's specials fall short of the rate: 2.0 procs per minute expects 16 of the 125 Holy Strikes (7 seen, a 0.8%
-tail) and 28 of the 117 Judgements at two rolls (17 seen, 1%). The claim that specials roll it alike rests on the
-reports' Stormstrikes.
+The paladin's specials fall short of the rate. 2.0 procs per minute expects:
+
+- 16 of the 125 Holy Strikes (7 seen, a 0.8% tail).
+- 28 of the 117 Judgements at two rolls (17 seen, 1%).
+
+The claim that specials roll it alike rests on the reports' Stormstrikes.
 
 ## Rate
 

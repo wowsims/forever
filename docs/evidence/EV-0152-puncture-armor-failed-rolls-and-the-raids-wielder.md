@@ -37,10 +37,10 @@ missed one is in `DW9YkdvyrjtMBQnf`, fight 1, at 23:47.100.
 EV-0147 took the sim's own main-hand wielder as the model of the raid's copy. It read that wielder while the player's
 proc landed with no roll of its own. The player's proc is a strike with its own hit roll. A main-hand white swing cast
 rolls the weapon once more (R-0040). Measured on master 4122e3519a with a Go test kept out of the repository, on
-EV-0147's fight: 180 s, one level 63 target from behind, 5,000 iterations. The raid's, party's and individual buffs and
-the suites' consumables are on. Every raid debuff is off but Sunder Armor. The strike's casts, landings, misses and
-dodges come from the action metrics. The warrior is an orc on the pre-BiS Fury set with the weapon in the main hand. The
-rogue is a human with the Combat talents on the Sinister Strike set.
+EV-0147's fight. The fight is 180 s, one level 63 target from behind, 5,000 iterations. The raid's, party's and
+individual buffs and the suites' consumables are on. Every raid debuff is off but Sunder Armor. The strike's casts,
+landings, misses and dodges come from the action metrics. The warrior is an orc on the pre-BiS Fury set with the weapon
+in the main hand. The rogue is a human with the Combat talents on the Sinister Strike set.
 
 | Wielder              | Strikes a minute | Landed a minute | Missed | Dodged |
 | -------------------- | ---------------: | --------------: | -----: | -----: |
@@ -57,7 +57,7 @@ Its Rivenspike strikes come to 68.6 rolls a minute. Of these, 67.3 are landed ma
 1.3 are off its swings.
 
 The raid's copy in landings a minute, as `rollWielderHits` gives them, is the swings at the weapon's base speed plus 48
-more hits. Each of those hits lands at PPM × speed / 60.
+more hits. Every swing and every one of those hits rolls the proc at PPM × speed / 60.
 
 | Wielder             | Sim's wielder | No roll of its own |  Dodged 6.5% | Dodged 6.5%, one more roll off a swing |
 | ------------------- | ------------: | -----------------: | -----------: | -------------------------------------: |

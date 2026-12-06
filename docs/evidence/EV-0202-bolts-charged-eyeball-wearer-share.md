@@ -14,9 +14,10 @@
 ## Method
 
 Every damage line of 1315996 in the wearer's stream, in the fights whose gear lists the item. Every one has the wearer
-as its source. A line counts for the wearer when the wearer is also its target, and for the target otherwise (5,019
-lines on NPCs, 15 on pets and players). The target's lines include its 6 misses and 56 immune lines. No millisecond
-holds a shock on the wearer and one on another unit together. Builds are bucketed by event time against the US dates.
+as its source. A line counts for the wearer when the wearer is also its target. Otherwise it counts for the target
+(5,019 lines on NPCs, 15 on pets and players). The target's lines include its 6 misses and 56 immune lines. No
+millisecond holds a shock on the wearer and one on another unit together. Builds are bucketed by event time against the
+US dates.
 
 ## Counts
 
@@ -38,10 +39,11 @@ Without it the share is 25.4% (1,449 of 5,713). By class: rogue 26.8% (14 wearer
 
 Report codes and the fights with a shock. dnDg7j9kRw6WtbML holds two wearers.
 
-1b7PdYR4HhDXBGT6 13. 1wyWtjCrGpQBqgJN 1. 2wPQmVqbdCcZW9gv 1, 3, 5, 6, 7, 8, 11, 26, 27, 30, 41, 52, 63, 75, 87, 99, 111,
-113, 132, 134. 7fz9Kk8rY6jyQAbL 1. 9dbAz4PtMKWRhwkq 1. 9zxHaWbYT3gqDQvF 17. AwjKkm6rcg7bDYCW 1, 2. DJfFBc3Rm7Xqnvxr 8.
-DdKN3mXj6gH9yvpc 73. HwGDCPy8Kp1TanZq 2. K6VvbDypXFLQJW7d 21. Mtqz1p49BfvnGyAd 8, 12, 16, 21, 29, 32, 34, 42, 45.
-MypmYhB3RX9FJ7Kx 1, 3. QMLY8q2XNVry7bpj 42. QZ3hRyAMbDrj9cHz 12, 14. RY1yA2PFCBwb4MZa 2, 4. VHWwATjhrxtnzCyL 1.
-WQDN17aAkMT2tf4q 45. WcCH7rnkQdaLZJ6j 1, 3. Wn8wHhaxy31MLzjp 1. bp8jCcfTa7g2P3xX 1. dnDg7j9kRw6WtbML 55, 58, 61, 64, 67, 68. fMLcHzyZvt7QTCmg 1. hwxz4y2NbJfpCtaj 1. kYdgq87bCmXyMKAV 1. mpgnDQbLWXY8jJP1 1. n2HkhcYFrLK1tfZj 1. nYXJNRv9ZBjGKtkV
-
-1. qFnZWz3fpbdBVQrg 1. qNyQvka41YhVmdHR 1. rJmGPzj4QNTq1hg8 1. tgQ4FTkDX6NRyhmG 1, 5. wrzB6GtjPaqCKJZW 1.
+1b7PdYR4HhDXBGT6 13; 1wyWtjCrGpQBqgJN 1; 2wPQmVqbdCcZW9gv 1, 3, 5, 6, 7, 8, 11, 26, 27, 30, 41, 52, 63, 75, 87, 99, 111,
+113, 132, 134; 7fz9Kk8rY6jyQAbL 1; 9dbAz4PtMKWRhwkq 1; 9zxHaWbYT3gqDQvF 17; AwjKkm6rcg7bDYCW 1, 2; DJfFBc3Rm7Xqnvxr 8;
+DdKN3mXj6gH9yvpc 73; HwGDCPy8Kp1TanZq 2; K6VvbDypXFLQJW7d 21; Mtqz1p49BfvnGyAd 8, 12, 16, 21, 29, 32, 34, 42, 45;
+MypmYhB3RX9FJ7Kx 1, 3; QMLY8q2XNVry7bpj 42; QZ3hRyAMbDrj9cHz 12, 14; RY1yA2PFCBwb4MZa 2, 4; VHWwATjhrxtnzCyL 1;
+WQDN17aAkMT2tf4q 45; WcCH7rnkQdaLZJ6j 1, 3; Wn8wHhaxy31MLzjp 1; bp8jCcfTa7g2P3xX 1; dnDg7j9kRw6WtbML 55, 58, 61, 64, 67,
+68; fMLcHzyZvt7QTCmg 1; hwxz4y2NbJfpCtaj 1; kYdgq87bCmXyMKAV 1; mpgnDQbLWXY8jJP1 1; n2HkhcYFrLK1tfZj 1;
+nYXJNRv9ZBjGKtkV 1; qFnZWz3fpbdBVQrg 1; qNyQvka41YhVmdHR 1; rJmGPzj4QNTq1hg8 1; tgQ4FTkDX6NRyhmG 1, 5;
+wrzB6GtjPaqCKJZW 1.

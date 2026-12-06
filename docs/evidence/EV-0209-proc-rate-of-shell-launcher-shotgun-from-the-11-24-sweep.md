@@ -23,21 +23,30 @@ start times in `meta.db`. Each side's rate is its runs' procs over their expecte
 
 ## Shell Launcher Shotgun (item 13146, spell 29647): 3.75, observed
 
-4,519 procs on 31,398 rolling hits, 22 wearers, 27 runs, in the ranged slot: all hits 3.75 [3.65, 3.87], a chance of
-14.4% per hit at the weapon's 2.3 s base speed. Of the hits, 19,163 are Auto Shots, 9,995 are abilities and 2,240 are
-Serpent Sting landings. The rate is all hits. Observed: no lone-unit rate checks it. Every wearer is a hunter. The proc
-is a missile that lands a median 567 ms after its hit, 98th percentile 1,003 ms, window [-20, 1013] ms (983 isolated
-hits), so the lone Auto Shot and special rates read on a window past 400 ms, and none checks the all-hits rate. Lone
-Auto Shots, which set no rate: 3.61 [3.45, 3.77], 1,115 procs on 8,047 lone units, 21 wearers. Specials, which set no
-rate: 3.90 [3.65, 4.16], 572 procs on 3,822 lone units, 22 wearers. Multi-Shot gives 4.00 (436 procs on 2,845), Serpent
-Sting's landing 4.27 (98 on 599), Arcane Shot 2.72 (38 on 364) and Aimed Shot 0 on 14. Dropping the swapped stretch (9
-active minutes, 0.7% of hits, in 1 run) moved the read from 3.73 to 3.75. 1 run logged in two reports counts once.
-Reports from 2026-11-13 to 2026-11-24.
+4,519 procs on 31,398 rolling hits, 22 wearers, 27 runs, in the ranged slot: all hits 3.75 [3.65, 3.87]. That is a
+chance of 14.4% per hit at the weapon's 2.3 s base speed. Of the hits, 19,163 are Auto Shots, 9,995 are abilities and
+2,240 are Serpent Sting landings. The rate is all hits. Observed: no lone-unit rate checks it. Every wearer is a hunter.
+The proc is a missile that lands a median 567 ms after its hit. The 98th percentile is 1,003 ms and the window is [-20,
+1013] ms (983 isolated hits). So the lone Auto Shot and special rates read on a window past 400 ms, and none checks the
+all-hits rate. Lone Auto Shots, which set no rate: 3.61 [3.45, 3.77], 1,115 procs on 8,047 lone units, 21 wearers.
+Specials, which set no rate: 3.90 [3.65, 4.16], 572 procs on 3,822 lone units, 22 wearers. These abilities give:
 
-The rate holds on both sides of push 114313, which changed the weapon procs of Execute, Judgement and Mutilate and
-touches no hunter ability: before it 3.79 [3.65, 3.93], 2,842 procs on 19,580 hits, 10 wearers, 15 runs. From it on 3.70
-[3.52, 3.88], 1,677 procs on 11,818 hits, 12 wearers, 12 runs. The 12 runs include one in a report of 2026-11-24 10:15
-UTC, after the 2026-11-23 hotfix, with 44 procs on 318 hits. The intervals are Poisson on the procs.
+- Multi-Shot: 4.00 (436 procs on 2,845)
+- Serpent Sting's landing: 4.27 (98 on 599)
+- Arcane Shot: 2.72 (38 on 364)
+- Aimed Shot: 0 on 14
+
+Dropping the swapped stretch (9 active minutes, 0.7% of hits, in 1 run) moved the read from 3.73 to 3.75. 1 run logged
+in two reports counts once. Reports from 2026-11-13 to 2026-11-24.
+
+The rate holds on both sides of push 114313. The push changed the weapon procs of Execute, Judgement and Mutilate and
+touches no hunter ability.
+
+- Before it: 3.79 [3.65, 3.93], 2,842 procs on 19,580 hits, 10 wearers, 15 runs.
+- From it on: 3.70 [3.52, 3.88], 1,677 procs on 11,818 hits, 12 wearers, 12 runs.
+
+The 12 runs include one in a report of 2026-11-24 10:15 UTC, after the 2026-11-23 hotfix, with 44 procs on 318 hits. The
+intervals are Poisson on the procs.
 
 | Class  | Wearers | Procs |   Hits |  PPM |
 | ------ | ------: | ----: | -----: | ---: |

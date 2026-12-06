@@ -11,17 +11,25 @@
 - Pull request: #1029
 
 A hit's rage is the warrior's rage in tenths on the hit's line minus that on the warrior's previous line. Count a pair
-only when no other attack lands within 20 ms, no absorb takes part of the hit, rage stays below the cap and nothing
-spends or loses rage between the lines. Leave out hits taken under Shield Wall. A melee auto attack is a swing line.
-Every other physical direct hit (Shoot, Throw, Shield Slam, Backstab, Arcing Smash and the like) is a non-swing hit.
+only when all of these hold:
 
-Each hit is read two ways. On the base, x is the log's base amount plus 0.5, times 2 on a crit and 1.5 on a crushing
-blow, times the stance's damage taken factor (Defensive Stance's 0.9). Divide x by the rage conversion value c at the
-attacker's level. That is the damage before armor and the block. On the landed amount, x is the logged amount plus 0.5,
-divided by c. That is the damage after armor, the stance and the block, with no other term. The factor is k = Σ observed
-/ Σ 10x. Divide out the sim's (1 - A) at each attacker level, and put back its value at levels 19 to 38. So k is quoted
-at levels 19 to 38, with a 95% interval from a bootstrap over attackers. The melee rule is 2.5 × (1 - 0.218) = 1.955, so
-twice it is 3.910. The warrior's armor reduction DR is armor / (armor + 400 + 85 × attacker level).
+- No other attack lands within 20 ms.
+- No absorb takes part of the hit.
+- Rage stays below the cap.
+- Nothing consumes or loses rage between the lines.
+- The hit is not taken under Shield Wall.
+
+A melee auto attack is a swing line. Every other physical direct hit (Shoot, Throw, Shield Slam, Backstab, Arcing Smash
+and the like) is a non-swing hit.
+
+Each hit is read two ways. On the base, take the log's base amount plus 0.5, times 2 on a crit and 1.5 on a crushing
+blow. Multiply it by the stance's damage taken factor (Defensive Stance's 0.9). That is the damage before armor and
+the block, and x is that damage over the rage conversion value c at the attacker's level. On the landed amount, x is
+the logged amount plus 0.5 over c. The logged amount is the damage after armor, the stance and the block, with no other
+term. The factor is k = Σ observed / Σ 10x. Divide out the sim's (1 - A) at each attacker level and put back its value
+at levels 19 to 38. So k is quoted at levels 19 to 38, with a 95% interval from a bootstrap over attackers. The melee
+rule is 2.5 × (1 - 0.218) = 1.955, so twice it is 3.910. The warrior's armor reduction DR is armor / (armor + 400 + 85 ×
+attacker level).
 
 | Hits                                         | n     | Attackers | k on the base        | k on the landed amount |
 | -------------------------------------------- | ----- | --------- | -------------------- | ---------------------- |
@@ -39,12 +47,19 @@ factor stays flat across the warrior's armor, 2% under 3.910. A partly blocked h
 base, the factor falls as the warrior's armor rises, and drops to 0.93 when part of the hit is blocked. A melee swing's
 base reading stays flat at the melee rule, blocked or not, and its landed reading moves with armor and the block.
 
-158 of the 166 unblocked non-swing hits come from attackers of level 38 or below, where the assumed armor is constant,
-and the rest from levels 39 and 40. The sample does not show whether the landed reading follows the assumed armor of
-higher attackers.
+158 of the 166 unblocked non-swing hits come from attackers of level 38 or below, where the assumed armor is
+constant. The rest come from levels 39 and 40. The sample does not show whether the landed reading follows the assumed
+armor of higher attackers.
 
-On the base, the unblocked non-swing hits read Shoot 2.27 (67), Throw 2.35 (38), Shield Slam 2.32 (12), Backstab 2.31
-(11) and Arcing Smash 2.18 (12). The partly blocked ones were Throw 9, Shield Slam 9, Shoot 7, Arcing Smash 4, Mortal
-Strike 2 and Heroic Strike 1.
+On the base, the unblocked non-swing hits read:
+
+- Shoot 2.27 (67).
+- Throw 2.35 (38).
+- Shield Slam 2.32 (12).
+- Backstab 2.31 (11).
+- Arcing Smash 2.18 (12).
+
+The partly blocked non-swing hits were Throw 9, Shield Slam 9, Shoot 7, Arcing Smash 4, Mortal Strike 2 and Heroic
+Strike 1.
 
 No absorbed hit is in the sample, and no attacker that uses mana.

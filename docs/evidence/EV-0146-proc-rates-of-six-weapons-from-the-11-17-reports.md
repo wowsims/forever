@@ -16,13 +16,21 @@
 
 Use EV-0136's method on its reports and 1,003 more listed up to 2026-11-17. A proc is an event of the item's proc spell,
 counted once when it logs several events within 50 ms. The hits are the wearer's landed, non-periodic hits of the item's
-hand: white swings, melee-defense abilities, seals and Windfury Totem hits on the main hand, white swings on the off
-hand, and Auto Shot and ranged-defense hits on the ranged weapon. Split a dual wielder's swings between the hands by
-swing timing. Count a run logged in two reports once, and drop a stretch where the item was swapped away. The interval
-is the wider of the per-hit Wilson interval and 2,000 bootstrap draws of whole wearers. A rate is measured when 5 or
-more wearers of more than one class give it and its interval lies within 10% of it either side. Otherwise it is
-observed. The hits a dual wielder's split gives are fractional, so each table's rows are rounded and sum to within a few
-hits of its total.
+hand:
+
+- On the main hand: white swings, melee-defense abilities, seals and Windfury Totem hits.
+- On the off hand: white swings.
+- On the ranged weapon: Auto Shot and ranged-defense hits.
+
+Split a dual wielder's swings between the hands by swing timing. Count a run logged in two reports once, and drop a
+stretch where the item was swapped away. The interval is the wider of the per-hit Wilson interval and 2,000 bootstrap
+draws of whole wearers. A rate is measured when both hold:
+
+- 5 or more wearers of more than one class give it.
+- Its interval lies within 10% of it either side.
+
+Otherwise it is observed. The hits a dual wielder's split gives are fractional, so each table's rows are rounded and sum
+to within a few hits of its total.
 
 Barman Shanker has only rogue wearers and Blunderflame Bone Bow only hunters.
 
@@ -35,9 +43,9 @@ hits, which the one-hand white and specials rates agree with. One-hand white: 1.
 units, 2 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.79 [1.64, 1.95], 499
 procs on 6,180 lone units, 41 wearers. Specials: 1.93 [1.80, 2.05], 802 procs on 9,217 lone units, 44 wearers. Sinister
 Strike gives 394 procs on 4,606 of them. Two-roll abilities, priced as one roll: 3.60, 65 procs on 401 lone units
-(Execute 57 on 318 and Mongoose Bite 8 on 83), left out of the rate. Travel time: the proc lands a median 146 ms after
-its hit, 98th percentile 350 ms, window [-20, 360] ms (1,052 isolated hits). Report D46Xm8ncR9WbTFrL logs the same run
-as DdKN3mXj6gH9yvpc and counts once. Reports from 2026-11-14 to 2026-11-22.
+(Execute 57 on 318 and Mongoose Bite 8 on 83). The rate leaves them out. Travel time: the proc lands a median 146 ms
+after its hit, 98th percentile 350 ms, window [-20, 360] ms (1,052 isolated hits). Report D46Xm8ncR9WbTFrL logs the same
+run as DdKN3mXj6gH9yvpc and counts once. Reports from 2026-11-14 to 2026-11-22.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -103,7 +111,7 @@ qTKRwYLvxgJp8Hkt 1, 4-8, 11-13, 15-17, 19-21, 23-34; tB6pZ1YcqAJ9NjRH 6, 8-35; t
 thqTyPArmkxfMnK7 5-36, 38; vH9PnJDV81wrthRj 2-5; vfBK4pHa9TtyG67w 1-3; wWC7rvKj98knXZDt 5; wafLQr31X6VYCmNZ 1-3;
 wjxdJBMkD8N3Z6c4 1-26; z6tKVbjgWGpdm3Yc 1; zp9yVrtfTNZJCv7g 5-7, 9-10; zy3r8qhGAH2BRp41 2.
 
-Its non-crit Rend ticks with no overkill, absorb or block fall in two groups before mitigation: 15,517 read 28 and
+Its non-crit Rend ticks with no overkill, absorb or block fall in two groups before mitigation. 15,517 read 28 and
 7,359 read 14 (a few hundred read 26 or 13). The doubled ticks are the Rends applied from behind the target, as
 1300787's second effect states. Of 10,184 Rend strikes, 1,433 (14%) land on targets immune to the Rend (elementals,
 golems, constructs, skeletons and ghosts).

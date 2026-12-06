@@ -11,11 +11,17 @@
 - Pull request: #1024
 
 A refresh is a `SPELL_AURA_REFRESH` line of the paladin's own Judgement of the Crusader, Judgement of Light or Judgement
-of Wisdom on the hit's target, within 120 ms of the hit. Count a target when it had carried the debuff for 0.2 seconds
-and kept it for 0.2 seconds more. A hit is lone when no other swing, Holy Strike, seal hit, judgement, Hammer of Wrath
-or Windfury Totem hit of the paladin's falls within 150 ms either side on any target. Landed or avoided, each one
-counts. A white swing's own Seal of Righteousness and Seal of Fury hits do not count against it. Consecration ticks and
-item procs were not looked at. Judgement of Fury's own debuff is its taunt, which no hit refreshes, and is left out.
+of Wisdom. It counts when it falls on the hit's target within 120 ms of the hit. Count a target when it had carried the
+debuff for 0.2 seconds and kept it for 0.2 seconds more. A hit is lone when none of these falls within 150 ms either
+side on any target:
+
+- Another swing of the paladin's.
+- A Holy Strike, seal hit, judgement or Hammer of Wrath of the paladin's.
+- A Windfury Totem hit of the paladin's.
+
+Landed or avoided, each one counts. A white swing's own Seal of Righteousness and Seal of Fury hits do not count against
+it. Consecration ticks and item procs were not looked at. Judgement of Fury's own debuff is its taunt, which no hit
+refreshes, and is left out.
 
 | Hit                                                       | First log                | Second log |
 | --------------------------------------------------------- | ------------------------ | ---------- |
@@ -33,10 +39,14 @@ every Judgement of Fury. A white swing that Seal of Command hits follow never sh
 swings with two or three hits from Echo of Command.
 
 In the second log, a proc's line follows its swing by 25 to 45 ms. The Windfury hit follows its trigger by as much. The
-refresh that a Windfury hit brings comes 5 to 80 ms after the hit. The 13 Windfury hits came after a Holy Strike (4),
-after a Seal of Command hit (5), and after a white swing whose own refresh was already logged (4). In the first log, a
-proc's line shares its swing's millisecond. So the three rank 1 Windfury hits there cannot be told from their trigger.
-Two of them came with a Holy Strike, and both show a refresh that no lone Holy Strike shows.
+refresh that a Windfury hit brings comes 5 to 80 ms after the hit. The 13 Windfury hits came after one of three things:
+
+- A Holy Strike (4).
+- A Seal of Command hit (5).
+- A white swing whose own refresh was already logged (4).
+
+In the first log, a proc's line shares its swing's millisecond. So the three rank 1 Windfury hits there cannot be told
+from their trigger. Two of them came with a Holy Strike, and both show a refresh that no lone Holy Strike shows.
 
 The paladin had Sacred Arbiter, whose tooltip has Holy Strike refresh all Judgement effects on the target. No Holy
 Strike wrote a refresh line. Whether the talent extends the debuffs without one is not measured. The debuffs last 40

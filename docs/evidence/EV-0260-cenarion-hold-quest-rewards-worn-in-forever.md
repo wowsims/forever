@@ -41,6 +41,11 @@ counted once per item however many fights or reports show it. A report counts on
 | 20704  | Cenarion Reservist's Leggings  | Armaments of War (druid)         |       0 |       0 |                  |
 | 20714  | Sandstorm Boots                | Armaments of War (druid)         |       2 |       2 | 2026-12-03 10:50 |
 
-No report shows any of these items: 21178 to 21190 (the four Battlegear quests), 21520 to 21523 (Treasure of the
-Timeless One), 22347, 22348 and 22377 to 22380 (The Perfect Poison), 22725 (A Humble Offering), 20682 (Elemental
-Focus Band) and 20685 (Wavefront Necklace).
+No report shows any of these items:
+
+- 21178 to 21190 (the four Battlegear quests).
+- 21520 to 21523 (Treasure of the Timeless One).
+- 22347, 22348 and 22377 to 22380 (The Perfect Poison).
+- 22725 (A Humble Offering).
+- 20682 (Elemental Focus Band).
+- 20685 (Wavefront Necklace).

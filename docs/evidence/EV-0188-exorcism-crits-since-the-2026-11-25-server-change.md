@@ -34,7 +34,7 @@ None is a crit, on any day of the count.
 ## Controls
 
 The same paladin's other magic-defense Holy spells crit in the same reports. Each control counts the player-report
-pairs with 20 or more landed control hits, and the expected Exorcism crits are each pair's Exorcism hits at that
+pairs with 20 or more landed control hits. The expected Exorcism crits are each pair's Exorcism hits at that
 pair's own control crit rate.
 
 | Control                                          | Pairs | Control crit rate | Exorcism hits | Crits expected | Crits seen |
@@ -69,6 +69,6 @@ them.
 | 21         |             512 |             82 |                89 |               15 |
 
 From 20:03:05 UTC on, Exorcism crits on 342 of 2,249 landed hits (15.2%) and Holy Wrath on 57 of 328 (17.4%). The 9
-paladins with 10 or more Holy Wrath hits in that window crit 61 of 350 Exorcism hits, against 79 at each one's own
-Holy Wrath rate.
+paladins with 10 or more Holy Wrath hits in that window crit 61 of 350 Exorcism hits. At each one's own
+Holy Wrath rate, 79 would crit.
 Revelation names Holy Wrath and not Exorcism (EV-0149), so the control's rate carries the buff's crits.

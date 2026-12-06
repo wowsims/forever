@@ -25,8 +25,8 @@ The talent's row (9452) carries two dummy effects and a ProcChance column of 100
 - Under Seal of the Crusader, white hits deal 1/1.4 of their damage, attack power's share included. The 3.6 speed axe's
   spread of hits narrows from 22 to 16 (23/1.4 is 16.4). Its average hit before armor is 109 under the seal, against the
   111 that 1/1.4 predicts.
-- The target's debuff (440667) is Magic in SpellCategories, and the log shows `SPELL_MISSED ... MISS` for it: 10 misses
-  in 305 rolls, none dodged or parried. The paladin's buff comes with every proc.
+- The target's debuff (440667) is Magic in SpellCategories. The log shows `SPELL_MISSED ... MISS` for it: 10 misses in
+  305 rolls, none dodged or parried. The paladin's buff comes with every proc.
 
 Two parts are not measured:
 

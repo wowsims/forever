@@ -7,7 +7,12 @@
 - Date: not recorded
 - Pull request: #983
 
-Every type name and value was checked against the item tooltips. Examples: Twitching Eye "+18 Attack Power against
-Humanoids", Seal of the Dawn +78 against Undead, Courier's Clasp 10 spell damage against Humanoids and Enduring Chain
-Vest 127 health per 5. Seal of the Dawn (23930) and Rune of the Dawn (24198, +46 spell damage against Undead) state no
-creature type item stat. Their equip spell holds the bonus, and the tooltip shows it once. No count is recorded.
+Every type name and value was checked against the item tooltips. Examples:
+
+- Twitching Eye "+18 Attack Power against Humanoids".
+- Seal of the Dawn +78 against Undead.
+- Courier's Clasp 10 spell damage against Humanoids.
+- Enduring Chain Vest 127 health per 5.
+
+Seal of the Dawn (23930) and Rune of the Dawn (24198, +46 spell damage against Undead) state no creature type item stat.
+Their equip spell holds the bonus, and the tooltip shows it once. No count is recorded.

@@ -66,5 +66,4 @@ Paw is the form's weapon damage, and AP is the attack power as above.
 - Dire Bear Form windows: some read about 11 above the model and rarely below. Most of these windows hold a special
   between 20:40 and 20:50. The cause is not found. The excess does not make Maul at 1.75, Lacerate at 10/3 or Primal
   Bite at 3 fit.
-- The level 61 Stratholme mobs: against them, every hit reads its base 2 lower.
-- Baron Rivendare at level 62: reads normal.
+- Level 61 Stratholme mobs: every hit reads its base 2 lower. Baron Rivendare at level 62 reads normal.

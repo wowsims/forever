@@ -6,18 +6,13 @@
 - Date: 2026-11-08 to 2026-11-09
 - Pull request: #933
 
-| Reading                                                   | Measured                                              |
-| --------------------------------------------------------- | ----------------------------------------------------- |
-| Rip Rank 2 (9492)                                         | 0.0114 × attack power × min(combo points, 4) per tick |
-| Ferocious Bite Rank 1 (1328618)                           | k in [0.03683, 0.03707)                               |
-| Ferocious Bite Ranks 2 and 3, same build, levels 37 to 41 | [0.0367, 0.0376] over 24 bites                        |
-| Rake ticks read the attack power at the tick              | 334 of 337 and 325 of 340                             |
-| Blood Frenzy 2/2 in Bear Form                             | +5 rage, 90 of 90                                     |
-
-- Rip Rank 2: 139 of 139 ticks.
-- Ferocious Bite Rank 1: 157 of 157 clean landed bites. 0.0375 fits 152, 0.0360 fits 147.
-- Rake ticks: 334 of 337 at the live attack power, 325 of 340 at the cast's.
-- Blood Frenzy 2/2 in Bear Form: +5 rage on every non-periodic crit, once per Swipe target, 90 of 90.
+| Reading                                                   | Measured                                                                                 |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Rip Rank 2 (9492)                                         | 0.0114 × attack power × min(combo points, 4) per tick, 139 of 139 ticks                  |
+| Ferocious Bite Rank 1 (1328618)                           | k in [0.03683, 0.03707), 157 of 157 clean landed bites; 0.0375 fits 152, 0.0360 fits 147 |
+| Ferocious Bite Ranks 2 and 3, same build, levels 37 to 41 | [0.0367, 0.0376] over 24 bites                                                           |
+| Rake ticks read the attack power at the tick              | 334 of 337 at the live attack power, 325 of 340 at the cast's                            |
+| Blood Frenzy 2/2 in Bear Form                             | +5 rage on every non-periodic crit, once per Swipe target, 90 of 90                      |
 
 For Enrage, the character sheet reads 60 bonus armor with one weapon and 100 after a cloak and trinket swap. Those
 readings are taken from the jump at a shift (1.8 × bonus armor). The items' own bonus armor reads 45 and 76, so how the

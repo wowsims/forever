@@ -12,14 +12,19 @@
 - Date: 2026-12-01 to 2026-12-03
 - Pull request: #1364
 
-The input delay of two consecutive actions A and B on the GCD is B's start minus the later of A's start plus the GCD
-and A's hardcast end. The GCD is the nominal 1.5 s or 1 s scaled by the haste the player's own instant start-to-starts
-show in the run. A gap is left out when the player lacked the resource for B, moved over 1 yd, changed target, a cast
-was cancelled, someone died or the fight changed between the two, or the gap ran over 1 s. Each player gives at most
-400 gaps per spec. Of 795,566 gaps, 69% are under 50 ms: queued casts. The numbers below leave those out, since the sim
-starts a queued cast at the GCD's end with no delay. The rest still holds some deliberate waits, so a reaction runs a
-little faster than these gaps. A player's quarter is ranked by the player's own median gap among the players of the
-spec with 30 gaps or more, which picks the players these numbers favour, so the fastest quarter reads as a floor.
+The input delay of two consecutive actions A and B on the GCD is B's start minus a time. That time is the later of A's
+start plus the GCD and A's hardcast end. The GCD is the nominal 1.5 s or 1 s scaled by the haste the player's own
+instant start-to-starts show in the run. A gap is left out when any of these holds:
+
+- The player lacked the resource for B, moved over 1 yd or changed target.
+- A cast was cancelled, someone died or the fight changed between the two.
+- The gap ran over 1 s.
+
+Each player gives at most 400 gaps per spec. Of 795,566 gaps, 69% are under 50 ms: queued casts. The numbers below leave
+those out, since the sim starts a queued cast at the GCD's end with no delay. The rest still holds some deliberate
+waits, so a reaction runs a little faster than these gaps. A player's quarter is ranked by the player's own median gap
+among the players of the spec with 30 gaps or more. This ranking picks the players these numbers favour. So the fastest
+quarter reads as a floor.
 
 All 3,260 players with 30 gaps or more, non-queued gaps pooled:
 
@@ -63,8 +68,10 @@ Median non-queued gap by spec, in ms (specs with 10 players or more):
 | Warrior Fury         | 143     | 354 | 277         |
 | Warrior Protection   | 323     | 362 | 259         |
 
-The top tenth of players by DPS react about as fast as all players, apart from Shadow Priests (median 131 ms) and
-Demonology warlocks (114 ms).
+The top tenth of players by DPS react about as fast as all players, with two exceptions:
+
+- Shadow Priests (median 131 ms).
+- Demonology warlocks (114 ms).
 
 A channel's clip delay is the next cast's start minus the later of the channel's last tick and its start plus the GCD.
 The ticks are the channel's damage or heal events. The aura's removal is not used as the end, since the next cast often
@@ -79,5 +86,5 @@ removes a Volley or Blizzard aura early. Channels that ran every tick, gaps from
 
 Volley, Blizzard and Hurricane read as an upper bound, since their last tick can come before the channel's end. Arcane
 Missiles logs no channel start, so it gives no number. 14% of Mind Flays lose their last tick to a next cast about
-60 ms before it. A channel cut before its last tick is cut anywhere in the tick, a median 430 to 550 ms after the tick
-for 1 s ticks. The sim cuts a channel through the rotation's condition, which this delay does not cover.
+60 ms before it. A channel cut before its last tick is cut anywhere in the tick. The median cut falls 430 to 550 ms
+after the tick for 1 s ticks. The sim cuts a channel through the rotation's condition, which this delay does not cover.

@@ -9,11 +9,11 @@
 A summon puts its creature where its `E_SUMMON` effect's first implicit target says. A row can name a spot beside the
 caster (`TARGET_DEST_CASTER` and its front, back, side, random and radius forms). Such a row brings the creature up as
 far from the target as its owner stands at that moment. The creature walks in at 7 yd/s the way a pet does. If it
-swings, it walks into melee range, and otherwise to its spell's range.
+swings, it walks into melee range, and otherwise to its spell's range. It casts its spell only while it stands still
+within its spell's range, since the spell is a hardcast. It swings only once it stands in melee range.
 
-The creature casts its spell only while it stands still within that range, since the spell is a hardcast. It swings only
-once it stands in melee range. Every other row puts the creature at the target or at a spot the player picks. Such a row
-brings it up in melee range of the enemy.
+Every other row puts the creature at the target or at a spot the player picks. Such a row brings it up in melee range of
+the enemy.
 
 - Book of the Dead, Dragon's Call, the Violet Sorcerer's Vestments and every other use item the game files hold put
   their creature beside the caster.

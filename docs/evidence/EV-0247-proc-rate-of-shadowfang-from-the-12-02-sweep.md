@@ -14,29 +14,34 @@
 
 ## Method
 
-The count is EV-0234 §Method, run again by the automated sweep of 2026-12-02 11:26 UTC over every wearer stream on disk
-for four weapons: Shadowfang here. Taran Icebreaker and Twilight Maul, whose home is EV-0136. And Glacial Blade, whose
-home is EV-0183. None of the four procs is a strike on the melee table. The analyzer is version 20, which takes the
-chance rise of the swap drop back out of the read. EV-0177 §Count of the 2026-11-19 to 2026-12-01 reports states the
-rule and its check against procs drawn at a known rate. A section gives the read with the rise taken out only where it
-differs at the second decimal from the read after the drop. Paladins count in a rate by EV-0155's and EV-0156's rolls
-wherever their rate does not read apart from the other classes' (owner ruling, 2026-11-23. EV-0184), but this count
-keeps the sweep's rates, which leave paladins out (owner decision, PR #1302). Each weapon's section gives the paladins'
+The count is EV-0234 §Method, run again by the automated sweep of 2026-12-02 11:26 UTC. It covers every wearer stream on
+disk for four weapons:
+
+- Shadowfang: here.
+- Taran Icebreaker and Twilight Maul: their home is EV-0136.
+- Glacial Blade: its home is EV-0183.
+
+None of the four procs is a strike on the melee table. The analyzer is version 20, which takes the chance rise of the
+swap drop back out of the read. EV-0177 §Count of the 2026-11-19 to 2026-12-01 reports states the rule and its check
+against procs drawn at a known rate. A section gives the read with the rise taken out only where it differs at the
+second decimal from the read after the drop. Paladins count in a rate by EV-0155's and EV-0156's rolls (owner ruling of
+2026-11-23, EV-0184). That holds wherever their rate does not read apart from the other classes'. This count keeps the
+sweep's rates instead, which leave paladins out (owner decision, PR #1302). Each weapon's section gives the paladins'
 lone white swings of one-hand wearers as a check, which sets no rate. A check's "paladins in" read adds the paladins'
-lone units at their rate, on as many rolling hits per lone unit as the other wearers' lone one-hand white swings, and a
-check read on a window past 400 ms checks nothing (EV-0183 §Method). A druid run that casts a form or a feral ability is
-left out whole.
+lone units at their rate. It counts as many rolling hits per lone unit as the other wearers' lone one-hand white swings
+do. A check read on a window past 400 ms checks nothing (EV-0183 §Method). A druid run that casts a form or a feral
+ability is left out whole.
 
 Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-12-02-1226`, whose `results.json` (`analyze.py`
 version 20, cache `cache_v18`) holds each weapon's count. The rate is each result's `all_hits`, matched on item and
 `effect_spell` and rounded to the nearest 0.05 at full precision. The result's `ppm` sets no rate, even a lone-unit
 rate with enough procs. A lone-unit rate from fewer than 5 wearers takes a Poisson interval on its procs.
 
-Each section also splits the count at 2026-11-24 01:00 UTC, the 2026-11-23 hotfix ("Fixed an issue where a few spells
-and abilities were causing more weapon procs than intended"), by report start: each side's read is its runs' procs over
-their expected procs at 1 PPM, with an interval of 2,000 bootstrap draws over runs, and a Poisson interval beside it
-under 5 wearers (`ev_sections.py` in the run, with report starts from the report index). On each of the four weapons
-the two sides' intervals overlap, so each weapon takes the whole count's rate.
+Each section also splits the count at 2026-11-24 01:00 UTC, by report start. That is the 2026-11-23 hotfix ("Fixed an
+issue where a few spells and abilities were causing more weapon procs than intended"). Each side's read is its runs'
+procs over their expected procs at 1 PPM. Its interval comes from 2,000 bootstrap draws over runs, with a Poisson
+interval beside it under 5 wearers. The script is `ev_sections.py` in the run, with report starts from the report index.
+On each of the four weapons the two sides' intervals overlap. So each weapon takes the whole count's rate.
 
 ## Rate
 
@@ -61,15 +66,17 @@ window [-20, 376] ms (263 isolated hits). Lone units are isolated on the hit's o
 stretches (8.9 active minutes, 2% of hits, in 1 run) moved the read from 1.89 to 1.93. Reports from 2026-11-17 to
 2026-12-02.
 
-Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 1.96 [1.92, 2.01]
-(Poisson [1.72, 2.22]: under 5 wearers), 237 procs, 1 wearer. The reports from then on 1.91 [1.84, 2.00] (Poisson [1.76,
-2.08]: under 5 wearers), 564 procs, 4 wearers.
+Across the 2026-11-23 hotfix, which sets no rate:
+
+- The reports before 2026-11-24 01:00 UTC read 1.96 [1.92, 2.01] (Poisson [1.72, 2.22]: under 5 wearers), 237 procs, 1
+  wearer.
+- The reports from then on read 1.91 [1.84, 2.00] (Poisson [1.76, 2.08]: under 5 wearers), 564 procs, 4 wearers.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
 | Warrior |       4 |   762 | 8,764 | 1.93 |
 | Rogue   |       1 |    39 |   475 | 1.82 |
 
-Reports and fights: 2tqaBTv8WxL4APk3 1-4. AV1zTavcBCJx2Kpm 1-2. D4W9YNQAfZj67abX 1-3. F21G7zcLnZtjqh8X 1-3.
-JDwAjGY3vMLmFa1P 1-2. KtCLXc89TmRk2jaV 1-4. Pr62YGBxpFQ4fWAj 1-5. aWcM21XRj8DbvtPC 1. hL3KvFkVCtpRNfHw 1.
-jya9TVzkCwX74L3x 1-2. p4jWTQCZFxm2BGY7 3-5, 7-15. rWBmvP13XFZ6DfkH 1. tnPx369dqmLVbDkZ 1-5. xtpq4ynwcAvmKkPV 1-3.
+Reports and fights: 2tqaBTv8WxL4APk3 1-4; AV1zTavcBCJx2Kpm 1-2; D4W9YNQAfZj67abX 1-3; F21G7zcLnZtjqh8X 1-3;
+JDwAjGY3vMLmFa1P 1-2; KtCLXc89TmRk2jaV 1-4; Pr62YGBxpFQ4fWAj 1-5; aWcM21XRj8DbvtPC 1; hL3KvFkVCtpRNfHw 1;
+jya9TVzkCwX74L3x 1-2; p4jWTQCZFxm2BGY7 3-5, 7-15; rWBmvP13XFZ6DfkH 1; tnPx369dqmLVbDkZ 1-5; xtpq4ynwcAvmKkPV 1-3.

@@ -29,9 +29,9 @@ chance on a spell hit is unmeasured here. EV-0131 measures it, with the ranged a
 | Cooldown            | 45 s: shortest gaps 44.94, 45.03 and 45.16 s, and none of 73 hits in the last 5 s of a cooldown procced        |
 | Shield Slam         | 1 proc in 50 landed outside the cooldown, about 9.5 expected; that one shares its millisecond with a white hit |
 
-Revenge, Heroic Strike, Cleave and Victory Rush proc it at the same rate as white hits, and so do Rend and Concussion Blow
-applications. Misses, dodges and parries do not. In the sim, 400 runs of 300 s gave 18.98% per landed hit outside the
-cooldown and a shortest gap of 45.000 s.
+Revenge, Heroic Strike, Cleave and Victory Rush proc it at the same rate as white hits, and so do Rend and Concussion
+Blow applications. Misses, dodges and parries do not. In the sim, 400 runs of 300 s gave 18.98% per landed hit outside
+the cooldown and a shortest gap of 45.000 s.
 
 ## Weapon procs and the shield hits
 
@@ -53,9 +53,9 @@ and Rend applications proc Fiery Blaze and Dragon's Call. Rend ticks proc neithe
 
 - Count: §Count of the 2026-11-21 to 2026-11-26 reports
 
-The log has 40 summons that read the same health, armor and attack power while the owner's attack power ran from 981 to
-1383, and the whelp's health, armor and Acid Spit fit the creature values for level 57. The whelp never crits: one crit
-in 96 landed swings and none in 82 spits.
+The log has 40 summons that read the same health, armor and attack power. The owner's attack power ran from 981 to 1383.
+The whelp's health, armor and Acid Spit fit the creature values for level 57. The whelp never crits: one crit in 96
+landed swings and none in 82 spits.
 
 | Reading                            | Log (level 57 owner)                                                                                                                                                              | Sim                                                                                                                                           |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -70,11 +70,11 @@ in 96 landed swings and none in 82 spits.
 | Swings per summon                  | 2.94                                                                                                                                                                              | not rerun since the whelp became level 57, glances by target level and walks in                                                               |
 | Damage per summon                  | 665 (clean full summons)                                                                                                                                                          | not rerun since the whelp became level 57, glances by target level and walks in                                                               |
 
-No swing lands inside a cast that reaches its end, so a spit's hardcast holds the swing and the whelp swings only as it
+No swing lands inside a cast that reaches its end, so a spit's hardcast holds the swing. The whelp swings only as it
 arrives and in the waits between casts.
 
-The Dragon's Call rate is an override row on the trigger row 10847, and the Acid Spit row 9591 is added by hand. A
-creature's spells are on the server, and no row links the Acid Spit row.
+The Dragon's Call rate is an override row on the trigger row 10847. The Acid Spit row 9591 is added by hand, since a
+creature's spells are on the server and no row links it.
 
 ## Count of the 2026-11-21 to 2026-11-26 reports
 
@@ -95,9 +95,9 @@ creature's spells are on the server, and no row links the Acid Spit row.
 - Date: 2026-11-21 to 2026-11-26
 - Pull request: #1250
 
-Normal hits before armor (`unmitigatedAmount`) on targets of level 60 and below, with no debuff that lowers the whelp's
-damage on the target, as EV-0217 counts them. The whelp's melee and Acid Spit read the same at every owner level, so the
-whelp is level 57 whatever its owner's level.
+The table counts normal hits before armor (`unmitigatedAmount`) on targets of level 60 and below, as EV-0217
+counts them. A hit counts only with no debuff on the target that lowers the whelp's damage. The whelp's melee and Acid
+Spit read the same at every owner level, so the whelp is level 57 whatever its owner's level.
 
 | Owner level | Melee hits | Melee, 2nd percentile to highest, median | Acid Spit hits | Acid Spit mean |
 | ----------- | ---------- | ---------------------------------------- | -------------- | -------------- |
@@ -117,9 +117,11 @@ whelp is level 57 whatever its owner's level.
 The whelp's glancing follows the target's level alone. Against targets 57 to 59 it reads 92.5%, 90.6% and 91.4% for
 paladin, rogue and warrior owners, so the owner's weapon skill plays no part.
 
-A landed swing glances 2% for each point of defense the target has over 250, at 5 a level. That is about a level 50
-creature's skill. A glancing blow's damage is its logged amount over `unmitigatedAmount` times the target's armor factor
-at attacker level 57, armor / (armor + 5245). Normal hits read 1.00 on the same factor at every target level from 48 to 60.
+A landed swing glances 2% for each point of defense the target has over 250, at 5 a level. A defense of 250 is about a
+level 50 creature's skill.
+
+A glancing blow's damage is its logged amount over `unmitigatedAmount` times the target's armor factor at attacker level
+57, armor / (armor + 5245). Normal hits read 1.00 on the same factor at every target level from 48 to 60.
 
 The sim draws a glancing blow's share uniformly from the range fitted to each level's 5th to 95th percentile. Level 63,
 with 20 glances, takes level 62's range.
@@ -141,8 +143,8 @@ with 20 glances, takes level 62's range.
 | 62     | 186           | 100%     | 100%                | 186     | 0.080                  | 0.000 to 0.180 | 0.01 to 0.18 |
 | 63     | 20            | 100%     | 100%                | 20      | 0.080                  | 0.016 to 0.195 | 0.01 to 0.18 |
 
-The rule reads 5 to 8 points under the logs against levels 56 to 59, the levels where the share of a hit starts to
-fall.
+The rule reads 5 to 8 points under the logs against levels 56 to 59. The share of a hit starts to fall at those
+levels.
 
 ## Count of the 2026-11-18 to 2026-11-27 reports
 

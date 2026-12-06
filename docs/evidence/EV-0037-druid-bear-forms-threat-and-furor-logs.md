@@ -23,10 +23,9 @@ without a cast is 2.18 s.
 
 ## The forms' health is flat and follows the level
 
-Bear Form adds 20 plus 18 a level above 10, up to 560 at 40, and Dire Bear Form adds 600 plus 32 a level above 40,
-reaching 1240 at 60. Source A reads +488 at both 2249 and 2339 maximum health. In source B, every level matches the rows
-times 1.05, a Tauren's Endurance. Those readings run from 304 at 25 through 588 at 40 and 798 at 45 (34 of 36) to 1302
-at 60.
+Bear Form adds 20 plus 18 a level above 10, up to 560 at 40. Dire Bear Form adds 600 plus 32 a level above 40, reaching
+1240 at 60. Source A reads +488 at both 2249 and 2339 maximum health. In source B, every level matches the rows times
+1.05, a Tauren's Endurance. Those readings run from 304 at 25 through 588 at 40 and 798 at 45 (34 of 36) to 1302 at 60.
 
 ## Endurance scales all health, flat health added later included
 
@@ -54,9 +53,10 @@ Form in a long while came back near 20, the 1/5 cap. 247 of 247 Cat Form entries
 ## Faerie Fire's rule holds at the level 60 rank
 
 The rule is twice the level times the form's multiplier in either bear form, and none in Cat Form. In source B, 9907 at
-levels 56 to 59 read exactly round(2 × level × 2.15) on 18 of 20 first entries. The mob's only action is Faerie Fire.
-A mid-fight entry at 60 whose only action was Faerie Fire rose by exactly 258. Over levels 37 to 59, both bear forms
-together, 176 of 198 first entries sit within 0.6 of 2 × level × 2.15. 21178 is +115% threat, so 2.15.
+levels 56 to 59 read exactly round(2 × level × 2.15) on 18 of 20 first entries. Each of those entries is on a mob whose
+only action is Faerie Fire. A mid-fight entry at 60 whose only action was Faerie Fire rose by exactly 258. Over levels
+37 to 59, both bear forms together, 176 of 198 first entries sit within 0.6 of 2 × level × 2.15. 21178 is +115% threat,
+so 2.15.
 
 ## A Lacerate hit or tick takes the threat multiplier of the form it lands in
 

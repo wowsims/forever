@@ -13,18 +13,18 @@
 - Later count: the rate, §Count of the 2026-11-06 to 2026-11-22 reports
 
 A wearer is a player whose combatant info lists the item, and a run that two players logged counts once. A proc is a
-brand that landed, marked by its applydebuff or refreshdebuff line. A failed proc is a damage line of 17484 that is not
-a tick, resisted, immune or missed: 95 of them. Either line follows the damage line of the hit that rolled it, in the
-same millisecond. Of 2,121 attributed procs, 1,961 share the hit's millisecond and 132 come within 10 ms after it.
-Attribute each proc to the last landed hit logged before it within 50 ms. If none, attribute it to the first hit after
-it within 30 ms. 32 procs matched no hit. A melee cast that lands with no damage line, such as Cheap Shot, counts at its
-debuff line.
+brand that landed or one that failed. A landed brand logs an applydebuff or refreshdebuff line. A failed one logs a
+damage line of 17484 that is not a tick, resisted, immune or missed: 95 of them. Either line follows the damage line of
+the hit that rolled it, in the same millisecond. Of 2,121 attributed procs, 1,961 share the hit's millisecond and 132
+come within 10 ms after it. So attribute each proc to the last landed hit logged before it within 50 ms. If none,
+attribute it to the first hit after it within 30 ms. 32 procs matched no hit. A melee cast that lands with no damage
+line, such as Cheap Shot, counts at its debuff line.
 
 Every wearer held the sword in the main hand with a weapon in the off hand. For each run, split the white swings by hand
-on their damage: a two-group split on the logarithm of the damage before armor, which the combat log gives before the
-critical strike bonus. A rate is the chance times 60 over the sword's 2.5 s speed. A proc on a target that already
-carries the brand logs refreshdebuff, so that proc refreshes the brand. The brand's drain and heal ticks crit (about 11%
-of each).
+on their damage. The split has two groups, on the logarithm of the damage before armor. The combat log gives that damage
+before the critical strike bonus. A rate is the chance times 60 over the sword's 2.5 s speed. A proc on a target that
+already carries the brand logs refreshdebuff, so that proc refreshes the brand. The brand's drain and heal ticks crit
+(about 11% of each).
 
 | Hit                   | Procs / hits | Chance | PPM [95%]         | Wearer bootstrap [95%] |
 | --------------------- | ------------ | ------ | ----------------- | ---------------------- |
@@ -37,7 +37,7 @@ of each).
 The melee casts are Sinister Strike, Eviscerate, Whirlwind, Bloodthirst, Cleave and Cheap Shot's debuff. White swings
 and melee casts roll at one rate. Windfury Totem hits roll it too, at a lower rate (1.60, interval 1.41 to 1.80). 248
 procs do not settle whether the Windfury hit rolls at a rate of its own. Off-hand swings give 12 procs in 12,870 and
-ranged-type hits none in 579, against 8.23% for main-hand swings, so neither rolls it. §Rate gives the rate. The counts
+ranged-type hits none in 579, against 8.23% for main-hand swings. So neither rolls it. §Rate gives the rate. The counts
 come from 6 wearers (4 rogues, 1 warrior and 1 hunter) over 9 runs.
 
 ## Rate
@@ -50,9 +50,9 @@ come from 6 wearers (4 rogues, 1 warrior and 1 hunter) over 9 runs.
 hits, which the specials rate agrees with. One-hand white: 1.93 [1.10, 3.13], 16 procs on 199 lone units, 1 wearer (a
 Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.65 [1.42, 1.75], 330 procs on 4,814 lone
 units, 10 wearers. Specials: 2.01 [1.74, 2.28], 395 procs on 4,718 lone units, 11 wearers. Sinister Strike gives 290
-procs on 3,276 of them. Two-roll abilities, priced as one roll: 2.24, 10 procs on 107 lone units (Execute 9 on 82 and
-Mongoose Bite 1 on 25), left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 407
-isolated hits. Dropping the swapped stretches (8.5 active minutes, 1% of hits, in 1 run) moved the read from 1.88 to
+procs on 3,276 of them. Two-roll abilities are priced as one roll: 2.24, 10 procs on 107 lone units (Execute 9 on 82 and
+Mongoose Bite 1 on 25). They are left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms,
+407 isolated hits. Dropping the swapped stretches (8.5 active minutes, 1% of hits, in 1 run) moved the read from 1.88 to
 1.90. Report vwYF4Z2C38cfKTDB logs the same run as CfHvwytKJ6P4q7ag and counts once. Reports from 2026-11-13 to
 2026-11-21.
 

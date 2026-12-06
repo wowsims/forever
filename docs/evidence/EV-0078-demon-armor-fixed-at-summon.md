@@ -15,8 +15,9 @@ The warlock's armor reads 272 (62 from Agility and 210 Demon Armor) and the Imp'
 | Demon Armor inherited (35% × 272 = 95.2) | 394.8           | 0.326                               | 0.325                         |
 | Demon Armor left out                     | 468.3           | 0.386                               |                               |
 
-With Demon Armor counted, the Imp's armor share is the same at levels 20 and 30, like its health (0.359 and 0.360) and
-weapon (0.514 and 0.512) shares. The Sayaad shows the same (EV-0075).
+With Demon Armor counted, the Imp's armor share is the same at levels 20 and 30.
+The Imp's health (0.359 and 0.360) and weapon (0.514 and 0.512) shares are the same at both levels as well. The Sayaad
+shows the same (EV-0075).
 
 ## Fixed at the summon
 

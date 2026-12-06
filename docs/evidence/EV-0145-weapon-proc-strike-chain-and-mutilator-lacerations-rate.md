@@ -36,9 +36,9 @@ One Lacerations attempt is one of these events:
 The seven wearers log 1,308 attempts.
 
 Credit each attempt by time to what rolled it. A landed Lacerations logs within 2 ms of the hit that rolled it. A failed
-Lacerations logs when that hit is cast. If the hit lands late (Judgement of Command, a seal's strike, a Windfury Totem
-hit), the failed attempt sits 4 to 20 ms before the hit. Credit that failed attempt to the next hit or debuff within 30
-ms. All but one attempt has such an owner.
+Lacerations logs when that hit is cast. If a hit lands late (Judgement of Command, a seal's strike, a Windfury Totem
+hit), its failed attempt sits 4 to 20 ms before it. Credit that failed attempt to the next hit or debuff within 30 ms.
+All but one attempt has such an owner.
 
 When all of these are true, count the hit:
 
@@ -68,8 +68,15 @@ debuff there. One warrior's snapshots never show the axe. That report counts tow
   23.1%. The first ran build 70888, and the other two ran 70938. Every wearer has the same 2.5 s weapon, so the logs
   cannot tell a flat chance from procs per minute.
 - The three seal strikes: three rolls at 19.9% give 48.6%.
-- Auto Shot (546), Volley (818), Multi-Shot (180), Arcane Shot (140), Hammer of Wrath (107), Thunder Clap (61),
-  Consecration (6,004 ticks) and Sweeping Strikes' copied hit (2 of 121): roll nothing.
+- These roll nothing:
+    - Auto Shot (546).
+    - Volley (818).
+    - Multi-Shot (180).
+    - Arcane Shot (140).
+    - Hammer of Wrath (107).
+    - Thunder Clap (61).
+    - Consecration (6,004 ticks).
+    - Sweeping Strikes' copied hit (2 of 121).
 - Overpower: reads above the white swing's chance (12 of 35).
 - Rend's application: rolls with no damage event beside it. It reads above the white swing's chance (33 of 103).
 - Raptor Strike: reads below that chance here (0 of 21, at most 15.5%), and it rolls on the other weapons.
@@ -168,9 +175,9 @@ about each weapon's chance of a first attempt. If the chain went on at the same 
 show. Bigger Rock on Bigger Stick, Rock on Stick, Stoneslayer, Ripsaw, Princess Theradras' Scepter, Mutilator and
 Gatorbite Axe would each have shown about 10 or more. The other weapons rest on the pooled count.
 
-1,110 units hold three attempts or more. For each of these units, the count takes one roll per attempt, with Judgement of
-Command as two. 13 of these units hold one white swing, no ability and three attempts. Each of the 13 holds a third event that the
-count takes as a roll:
+1,110 units hold three attempts or more. For each of these units, the count takes one roll per attempt, with Judgement
+of Command as two. 13 of these units hold one white swing, no ability and three attempts. Each of the 13 holds a third
+event that the count takes as a roll:
 
 - 11 units: the third event is a Judgement debuff the swing refreshes 26 to 39 ms later.
 - One unit: the third event is a Rend application.
@@ -190,10 +197,10 @@ listing starts on 2026-11-07 with 1.60.1.70862.
 
 ### Abilities and triggered hits
 
-- Lone abilities: with Toofbreaker left out as above, 31,195 landed first attempts bring 3 second attempts, over 28
-  abilities. The largest by units with an attempt are Stormstrike (8,420), Holy Strike (6,729), Sinister Strike
+- Lone abilities: with Toofbreaker left out as above, 31,195 landed first attempts bring a second attempt 3 times, over
+  28 abilities. The largest by units with an attempt are Stormstrike (8,420), Holy Strike (6,729), Sinister Strike
   (6,073), Cleave (5,966) and Revenge (3,873).
-- Raptor Strike: rolls; 409 of 5,306 lone hits have an attempt.
+- Raptor Strike: rolls. 409 of 5,306 lone hits have an attempt.
 
 If a triggered hit lands after the swing that cast it, read the hit by millisecond. Take the landed attempts within 2 ms
 of a landed triggered hit. The triggered hit must have no other hit or debuff of the wearer within 3 ms of it.
@@ -226,8 +233,8 @@ tracking places 742 swings in Travel Form.
 
 ### The off hand
 
-When a wearer holds the weapon only in the off hand, lone white swings bring 4 second attempts on 8,871 landed first
-attempts.
+When a wearer holds the weapon only in the off hand, lone white swings bring a second attempt 4 times on 8,871
+landed first attempts.
 
 ### Toofbreak
 
@@ -239,7 +246,7 @@ ms apart:
 - Strength of Stone: 2,896 times in 27,242.
 - Ripsaw's Wound: 1,962 times in 39,297.
 
-These close pairs come through the chain and through hits on two targets.
+Strength of Stone's and Ripsaw's Wound's close pairs come through the chain and through hits on two targets.
 
 ### Barman Shanker
 
@@ -248,7 +255,7 @@ the sim. Barman Shanker is counted here on its own, the same way, and is in neit
 11 reports downloaded by 2026-11-18 that show the weapon run from 2026-11-13 to 2026-11-17. Every wearer is a rogue with
 the weapon in the main hand.
 
-- Lone white swings: bring 6 second attempts on 125 landed first attempts, 4.8% (2.2% to 10.1%), and no third.
+- Lone white swings: bring a second attempt 6 times on 125 landed first attempts, 4.8% (2.2% to 10.1%), and no third.
   EV-0146's rate gives 6.5% a landed hit.
 - Lone abilities: bring no second attempt on 41 landed first attempts. If an ability chained, two or three would show.
   The abilities are too few to settle whether an ability chains on this weapon alone.
@@ -277,8 +284,8 @@ On units with no line of the weapon's proc, Fiery Weapon reads:
 The 14 are among the 119. Each unit with no white swing is a Holy Strike or a Judgement of Command. Four of these units
 have a seal's strike or a Windfury Totem hit beside the ability.
 
-Every roll has the same chance. In a unit with a white swing, the weapon proc belongs to the swing with a probability of
-one over the unit's rolls. Fitted by maximum likelihood on that split:
+This assumes that every roll has the same chance. In a unit with a white swing, the weapon proc belongs to the swing
+with a probability of one over the unit's rolls. Fitted by maximum likelihood on that split:
 
 - A landed weapon proc that a white swing cast: brings one more Fiery Weapon roll at 30% (9% to 53%).
 - A landed weapon proc that anything else cast: brings one at 0% (0% to 10%).

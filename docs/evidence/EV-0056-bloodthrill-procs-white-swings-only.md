@@ -10,7 +10,7 @@
 - Pull request: #534
 
 Bloodthrill's row has a ProcTypeMask of word 0 `0x14` (melee swing and melee ability) and word 1 `0x20` (main hand
-only), so it would admit every main-hand special.
+only). So it would admit every main-hand special.
 
 | Source                                      | Procs                                                           | No procs                                                                                                                                                |
 | ------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |

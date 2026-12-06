@@ -33,8 +33,9 @@ hits. The one-hand white and specials rates agree with it.
 - Dual-wield white, which sets no rate: 1.66 [1.58, 1.75], 958 procs on 12,351 lone units, 47 wearers.
 - The two pooled, which set no rate either: 1.73 [1.64, 1.82] on 1,260 procs.
 - Specials: 2.02 [1.93, 2.11], 1,377 procs on 14,628 lone units, 48 wearers.
-- Two-roll abilities, priced as one roll: 2.42, 113 procs on 1,002 lone units (Execute 85 on 695 and Mongoose Bite 28 on
-  307), left out of the rate.
+- Two-roll abilities, priced as one roll, are left out of the rate: 2.42, 113 procs on 1,002 lone units.
+    - Execute: 85 procs on 695.
+    - Mongoose Bite: 28 procs on 307.
 
 No paladin wears it in the count. Direct: window [-20, 100] ms, median 0 ms, 98th percentile 0 ms, 1,682 isolated hits.
 

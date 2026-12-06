@@ -16,12 +16,21 @@
 ## Method
 
 §Destiny's chance against haste counts this way. A proc is an application or refresh of Destiny's 17152 on the wearer. A
-hit is a landed, non-periodic damage event of the wearer with melee defense. That covers white swings, melee abilities,
-and melee hits logged under a spell id the wearer logs no cast of (Execute's 20647, Judgement of Command, Seal of
-Righteousness, Sweeping Strikes' 26654, Windfury Totem hits). The rate per minute is the chance per hit times 60 over
-the weapon's base speed of 3.6 s. So haste raises procs a minute without moving it.
+hit is a landed, non-periodic damage event of the wearer with melee defense. A hit covers these:
 
-Credit each proc to a hit by log order. Destiny's buff logs just before the damage of the hit that rolled it: 497 of 654
+- White swings.
+- Melee abilities.
+- Melee hits logged under a spell id the wearer logs no cast of:
+    - Execute's 20647
+    - Judgement of Command
+    - Seal of Righteousness
+    - Sweeping Strikes' 26654
+    - Windfury Totem hits
+
+The rate per minute is the chance per hit times 60 over the weapon's base speed of 3.6 s. So haste raises procs a
+minute without moving it.
+
+Credit each proc to a hit by log order. Destiny's buff logs just before the damage of the hit that rolled it. 497 of 654
 credited procs land 0 to 1 ms before, and the rest within 20 ms. A buff goes to the first hit within 20 ms after it.
 Otherwise it goes to the last hit within 20 ms before it (8 procs). 16 procs found no hit.
 
@@ -77,9 +86,9 @@ hits, which the one-hand white rate agrees with. The specials stay under 50 proc
 - Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 200 isolated hits.
 - Paladin check, which sets no rate: lone white swings 0.65, 10 procs on 262 lone units, 3 wearers.
 
-Dropping the swapped stretches (27 active minutes, 9% of hits, in 2 runs) moved the read from 0.84 to 0.93. By report
-date, before 2026-11-18 reads 0.98 (289 procs), and from 2026-11-18 to push 114313 reads 0.91 (701 procs). The reports
-run from 2026-11-16 to 2026-11-20.
+Dropping the swapped stretches (27 active minutes, 9% of hits, in 2 runs) moved the read from 0.84 to 0.93. Split by
+report date, the reports before 2026-11-18 read 0.98 (289 procs), and the reports from 2026-11-18 to push 114313 read
+0.91 (701 procs). The reports run from 2026-11-16 to 2026-11-20.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |

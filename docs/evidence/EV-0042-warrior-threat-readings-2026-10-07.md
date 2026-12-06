@@ -20,8 +20,8 @@ Sunder Armor Rank 1 (threat effect 34 in the game files), clean updates where Su
 | Battle    | 180                | 34                       | 7   | 34.40                     |
 | Defensive | 170                | 55                       | 2   | 55.25                     |
 
-Count every landed cast the same, including stacks 2 to 5 and refreshes at 5. Leave out parried, dodged and missed
-casts. A coefficient from 0.049 to 0.053 fits all four rows.
+Every landed cast counts the same, including stacks 2 to 5 and refreshes at 5. Parried, dodged and missed casts add
+none. A coefficient from 0.049 to 0.053 fits all four rows.
 
 Heroic Strike and Cleave add stance x (damage + k x spell level), with no attack power term:
 
@@ -34,4 +34,4 @@ Heroic Strike and Cleave add stance x (damage + k x spell level), with no attack
 The game files state Sunder's own threat as flat, proportional to spell level. Its values are 34, 75, 117, 158 and 206
 at spell levels 10 to 58, 3.4 to 3.55 per level. The bonus damage of Heroic Strike and Cleave follows no such rule.
 
-Leave out an extra threat of about 60 on white crits. Its source is unknown.
+An extra threat of about 60 on white crits was left out. Its source is unknown.

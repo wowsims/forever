@@ -22,22 +22,26 @@
 
 ## Method
 
-The reports hold 76 wearer streams and 14,699 Ancient Power (1265634) damage events. Count 73 runs, and count a run
-logged in two reports once. A run counts from the first fight its gear shows the tablet in. Leave out a stretch of more
-than 5 minutes of combat with no proc, as the tablet swapped away (63 of 2,851 combat minutes). One run stops proccing
-after 10 minutes with no gear change logged.
+The reports hold 76 wearer streams and 14,699 Ancient Power (1265634) damage events. They hold 73 runs, with a run
+logged in two reports counted once. A run counts from the first fight its gear shows the tablet in. Leave out a stretch
+of more than 5 minutes of combat with no proc, as the tablet swapped away (63 of 2,851 combat minutes). One run stops
+proccing after 10 minutes with no gear change logged.
 
 Ancient Power is a missile, and the log has no event for its launch. Its damage lands about 100 ms after a melee hit,
 and 300 to 800 ms after an Auto Shot lands. Count a hit only when it is isolated. A hit is isolated when no other damage
-event of the wearer and no Ancient Power lands within 400 ms of it (melee) or 1,200 ms (ranged and spells). A hit procs
-when Ancient Power lands inside that window after it. Each proc then has one hit, and a hit's timing does not depend on
-its roll. Split dual wielders' white swings by hand on their damage before crits. Take druid melee at the form's speed,
-1.0 s in Cat Form and 2.5 s in Bear Form, told apart by the white swing interval.
+event of the wearer and no Ancient Power lands in its window. The window is within 400 ms of the hit (melee) or 1,200 ms
+(ranged and spells). A hit procs when Ancient Power lands inside that window after it. Each proc then has one hit, and a
+hit's timing does not depend on its roll. Split dual wielders' white swings by hand on their damage before crits. Take
+druid melee at the form's speed, 1.0 s in Cat Form and 2.5 s in Bear Form, told apart by the white swing interval.
 
-Count as spells only the wearer's own cast hits on their first target. Leave out an area spell's pulses (Volley,
-Blizzard, Consecration, Rain of Fire, Arcane Explosion, Chain Lightning and the like), a second target of the same hit
-within 10 ms, a hit with no cast event of its own, and Windfury, Seal and poison hits. An area spell's chance per target
-is unmeasured.
+Count as spells only the wearer's own cast hits on their first target. Leave out:
+
+- an area spell's pulses (Volley, Blizzard, Consecration, Rain of Fire, Arcane Explosion, Chain Lightning and the like)
+- a second target of the same hit within 10 ms
+- a hit with no cast event of its own
+- Windfury, Seal and poison hits
+
+An area spell's chance per target is unmeasured.
 
 Each rate carries two 95% intervals. One comes from the hits: Wilson for a chance, profile likelihood for a rate per
 minute. The other comes from 2,000 draws of whole wearers, which also carries how much wearers differ. The margin is the
@@ -60,19 +64,19 @@ hits, which the one-hand white rate agrees with.
 - Two-roll abilities, priced as one roll: 2.68, 37 procs on 296 lone units (Execute 13 on 100 and Mongoose Bite 24 on
   196). They are left out of the rate.
 - Travel time, pooled over melee and ranged hits: the proc lands a median 379 ms after its hit, 98th percentile 1132
-  ms, window [-20, 1142] ms (1,455 isolated hits).
+  ms. The window is [-20, 1142] ms (1,455 isolated hits).
 - Paladin check, which sets no rate: lone white swings 3.00, 142 procs on 941 lone units, 13 wearers.
 
-Dropping the swapped stretches (167 active minutes, 3% of hits, in 9 runs) moved the read from 2.85 to 2.94. Leave out
-11 of 187 runs in Cat or Bear Form. 6 runs logged in two reports count once.
+Dropping the swapped stretches (167 active minutes, 3% of hits, in 9 runs) moved the read from 2.85 to 2.94.
+Left out: 11 of 187 runs in Cat or Bear Form. 6 runs logged in two reports count once.
 
 The one-hand white rate reads on the melee delivery's window, [-20, 276] ms (a median 130 ms, 98th percentile 266 ms,
-4,527 isolated hits). The lone Auto Shots and specials read on the ranged delivery's window, [-20, 1208] ms (a median
-593 ms, 98th percentile 1198 ms, 888 isolated hits). That window is past 400 ms. The owner takes the rate as measured
-(2026-11-23).
+4,527 isolated hits). The lone Auto Shots and specials read on the ranged delivery's window, [-20, 1208] ms. That window
+has a median 593 ms, 98th percentile 1198 ms and 888 isolated hits. It is past 400 ms. The owner takes the rate as
+measured (2026-11-23).
 
-Casters' spell hits, each priced on its cast time and 1.5 s at least, read 2.84 [2.47, 3.24] on 445 procs over 5,958
-lone units of 24 wearers. They fit better than a flat chance per spell hit, 7.47% [6.52, 8.63].
+Casters' spell hits, each priced on its cast time and 1.5 s at least, read 2.84 [2.47, 3.24]. That is on 445 procs over
+5,958 lone units of 24 wearers. They fit better than a flat chance per spell hit, 7.47% [6.52, 8.63].
 
 Of the hits no cast logs (direct hits in the log, not periodic ticks), Flamestrike's rolls it: 73 procs on 896 lone
 units, 57 predicted. Ignite's and Blizzard's do not.
@@ -84,7 +88,7 @@ Clap always lands batched with its debuff. So the lone count is a pass over thos
 Debuff-only landings roll nothing. They show 0 procs on 728 lone melee landings and 1,298 lone ranged ones. The white
 chance predicts 71 and 175 on those.
 
-Leave out per-class reads, since casters' runs mix spell procs into the weapon-hit count. Reports from 2026-11-10 to
+Per-class reads are left out, since casters' runs mix spell procs into the weapon-hit count. Reports from 2026-11-10 to
 2026-11-22.
 
 Reports and fights: 12MCBnGNPTK9pwZD 1-16; 1GBhzTR8CZwcJfFV 89 fights from 1 to 99; 1JLq46yg7wYNhan9 1-28;
@@ -136,9 +140,9 @@ Wand Shoot spans too few speeds to tell a rate per minute from a flat chance.
 
 ## Auto Shot and haste
 
-Hunters shot faster than their bow's speed. Three in four Auto Shots came 10 to 50% faster. Over 2,415 Auto Shots fired
-in an unbroken string (each 0.5 to 1.15 times the bow's speed after the one before), three models fit equally well,
-within 0.2 of each other in log-likelihood:
+Hunters shot faster than their bow's speed. Three in four Auto Shots came 10 to 50% faster. Each of 2,415 Auto Shots
+fired in an unbroken string came 0.5 to 1.15 times the bow's speed after the one before. Over those shots, three models
+fit equally well, within 0.2 of each other in log-likelihood:
 
 - A rate on the bow's speed: 2.54 PPM, 95% 2.27 to 2.82.
 - A rate on the hasted interval: 3.06 PPM, 95% 2.74 to 3.40.

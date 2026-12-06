@@ -17,32 +17,39 @@
 
 A unit is one rogue in one report whose own events hold a Mutilate main-hand strike (1241586) or off-hand strike
 (1241590). The poison state on a target comes from the rogue's own aura events of every ability whose name holds
-"Poison", keyed by target and instance and ending 20 s after its last event. Instant Poison puts up no aura, so the
-state holds the debuff poisons, Deadly Poison and Wound Poison among them.
+"Poison". Key each state by target and instance, and end it 20 s after its last event. Instant Poison puts up no aura,
+so the state holds the debuff poisons, Deadly Poison and Wound Poison among them.
 
-Each strike is grouped by the state before the cast's first strike, the off-hand or main-hand strike on the same target
-that logs first within 50 ms:
+Group each strike by the state before the cast's first strike. That is the off-hand or main-hand strike on the same
+target that logs first within 50 ms. The groups are:
 
-- poisoned before the cast: a poison up before the first strike, and none put up within 50 ms before it;
-- clean, a poison put up within 50 ms before the cast's first strike: the poison went up just before the cast, so it is
-  up at the cast;
-- clean, a poison put up and logged after the strike, within 50 ms: the cast's own poison procs;
-- clean, no poison put up within 50 ms.
+- Poisoned before the cast: a poison up before the first strike, and none put up within 50 ms before it.
+- Clean, a poison put up within 50 ms before the cast's first strike. The poison went up just before the cast, so it is
+  up at the cast.
+- Clean, a poison put up and logged after the strike, within 50 ms: the cast's own poison procs.
+- Clean, no poison put up within 50 ms.
 
-Only normal hits count. Each one is divided by the unit's median normal hit of the same strike in the last group, for
-units with 5 or more of them (252 units for the main hand). A median at 1.000 reads no bonus, and one near 1.19 reads
-the bonus. Weapon damage spreads each group, so the share of hits at 1.1 or above stands beside the median: a group
-where some hits take the bonus shows a larger share than the clean group.
+Only normal hits count. Divide each one by the unit's median normal hit of the same strike in the last group. Use units
+with 5 or more of them (252 units for the main hand). A median at 1.000 reads no bonus, and one near 1.19 reads the
+bonus. Weapon damage spreads each group, so the share of hits at 1.1 or above stands beside the median. A group where
+some hits take the bonus shows a larger share than the clean group.
 
-Scripts and outputs: `requests/forever-aura-order-1127` in the log parser's folder, `specials.py` with
-`specials_out.txt` for the main hand and the log order, `mut_hands.py` with `mut_hands_out.txt` for both strikes and
-the split by hotfix push 114313, and `mut_shank.py` with `mut_shank_out.txt` for the units with off-hand Instant Poison.
+Scripts and outputs are in `requests/forever-aura-order-1127` in the log parser's folder:
+
+- `specials.py` with `specials_out.txt` for the main hand and the log order.
+- `mut_hands.py` with `mut_hands_out.txt` for both strikes and the split by hotfix push 114313.
+- `mut_shank.py` with `mut_shank_out.txt` for the units with off-hand Instant Poison.
 
 ## Log order
 
-Of the 89,303 main-hand strike events, the main hand logs first in 88,676 casts, the off hand first in 624 (622 before
-hotfix push 114313, 2 after) and no off-hand strike logs within 50 ms in 3. The poison a cast puts up logs after both
-strikes: of the 6,018 off-hand normal hits whose cast put a poison up, it logs between the two strikes in 1.
+Of the 89,303 main-hand strike events:
+
+- The main hand logs first in 88,676 casts.
+- The off hand logs first in 624 (622 before hotfix push 114313, 2 after).
+- No off-hand strike logs within 50 ms in 3.
+
+The poison a cast puts up logs after both strikes. Of the 6,018 off-hand normal hits whose cast put a poison up, it logs
+between the two strikes in 1.
 
 ## Readings
 
@@ -59,8 +66,10 @@ Normal hits over the unit's clean median, all reports:
 | Off hand  | clean, a poison put up within 50 ms before the cast |    205 |  1.190 |                 0.771 |
 | Off hand  | poisoned before the cast                            | 29,728 |  1.188 |                 0.807 |
 
-On both sides of hotfix push 114313: reports starting before 2026-11-20 23:47 UTC had 85 reports and 87 units. After it,
-166 reports and 166 units:
+On both sides of hotfix push 114313:
+
+- Before it, in reports starting before 2026-11-20 23:47 UTC: 85 reports and 87 units.
+- After it: 166 reports and 166 units.
 
 | Strike    | State at the cast                       | Before: n | Median | After: n | Median |
 | --------- | --------------------------------------- | --------: | -----: | -------: | -----: |
@@ -71,13 +80,13 @@ On both sides of hotfix push 114313: reports starting before 2026-11-20 23:47 UT
 | Off hand  | clean, a poison put up after the strike |     2,750 |  1.000 |    3,267 |  1.000 |
 | Off hand  | poisoned before the cast                |    11,435 |  1.186 |   18,293 |  1.188 |
 
-A poison the cast puts up leaves the strike's median at 1.000 and its share at 1.1 or above at the clean group's, on
-both strikes. The main hand logs first, so it is the off hand that would see a poison the main-hand strike put up. The
-log does not say which hand carries which poison, but Shank strikes with the off hand alone (EV-0155): a unit whose
-Instant Poison follows 10% or more of its 30 or more Shanks within 50 ms carries Instant Poison on the off hand, and its
-debuff poison on the main hand. The rate falls into two groups, 0.00 to 0.08 and 0.13 to 0.61, and 60 counted units are
-in the upper one. On these 60, a poison put up in the cast comes from the main-hand strike, and the off hand still
-reads no bonus:
+A poison the cast puts up leaves the median at 1.000 on both strikes. The share at 1.1 or above stays at the clean
+group's. The main hand logs first, so it is the off hand that would see a poison the main-hand strike put up. The log
+does not say which hand carries which poison, but Shank strikes with the off hand alone (EV-0155). Take each unit with
+30 or more Shanks. If its Instant Poison follows 10% or more of them within 50 ms, the unit has Instant Poison on the
+off hand. Its debuff poison is then on the main hand. The rate falls into two groups, 0.00 to 0.08 and 0.13 to 0.61, and
+60 counted units are in the upper one. On these 60, a poison put up in the cast comes from the main-hand strike, and the
+off hand still reads no bonus:
 
 | Strike    | State at the cast                       |     n | Median | Share at 1.1 or above |
 | --------- | --------------------------------------- | ----: | -----: | --------------------: |

@@ -18,9 +18,9 @@ cast (any rank) inside a window.
 
 - Landed: the curse's applydebuff or refreshdebuff follows within 300 ms of the cast.
 - Missed: the only line is a damage line with hitType 0.
-- Fully resisted: that damage line has hitType 14.
+- Fully resisted: the only line is a damage line with hitType 14.
 
-The buff counts as spent when its removebuff falls within 300 ms of the cast. No Curse of Weakness or Curse of
+The buff counts as used when its removebuff falls within 300 ms of the cast. No Curse of Weakness or Curse of
 Exhaustion cast falls inside a window.
 
 ## Counts
@@ -31,7 +31,7 @@ Exhaustion cast falls inside a window.
 | Missed (hitType 0)  | 0              | 4       | 3       |
 | Fully resisted (14) | 0              | 11      | 5       |
 
-By build, landed and spent, then missed or resisted and kept:
+By build, landed and used, then missed or resisted and kept:
 
 - 70938: 228 and 10.
 - 70959: 232 and 5.

@@ -40,10 +40,10 @@ whole wearers.
 | Volley                   | 2       | 0 / 2,941           | 0        |              |              |
 
 A flat chance per hit fits worse. The best one, 8.3%, has a log likelihood of -3,219.3, against -3,201.7 for the best
-rate per minute. Auto Shot alone shows the speed: 7.05% of landed shots at a 2.2 s bow, 12.9% at 3.1 s and 11.25% at 3.3
-s.
+rate per minute. Auto Shot alone shows the speed: 7.05% of landed shots at a 2.2 s bow, 12.9% at 3.1 s and 11.25% at
+3.3 s.
 
-Two procs land as little as 9 ms apart, and 54 of the 929 gaps between procs are under a second, so the trinket has no
+Two procs land as little as 9 ms apart, and 54 of the 929 gaps between procs are under a second. So the trinket has no
 cooldown. Flame Lash's normal hits deal 111 to 218 (the row's 112 to 168 and the wearers' damage bonuses). About
 300 hits of 335 to 669 are the tripled damage against orcs.
 
@@ -59,15 +59,15 @@ rate is all hits, which the one-hand white, lone Auto Shot and specials rates ag
 procs on 119,312 lone units, 102 wearers. Lone Auto Shots: 2.00 [1.87, 2.12], 1,097 procs on 11,149 lone units, 88
 wearers. Specials: 2.00 [1.95, 2.04], 4,524 procs on 50,769 lone units, 158 wearers. Sinister Strike gives 1,498 procs
 on 16,242 of them. Two-roll abilities, priced as one roll: 2.09, 216 procs on 2,264 lone units (Execute 169 on 1,838 and
-Mongoose Bite 47 on 426), left out of the rate. Direct: window [-4, 100] ms, median 31 ms, 98th percentile 49 ms, 10,598
-isolated hits. Dropping the swapped stretches (245 active minutes, 2% of hits, in 13 runs) moved the read from 1.92 to
-1.96. The paladin check, which sets no rate: lone white swings 1.91, 119 procs on 1,194 lone units, 21 wearers. Left
-out: 11 of 273 runs in Cat or Bear Form. 4 runs logged in two reports count once. Debuff-only landings roll nothing.
-Lone ones give 0 procs on 4,619 melee landings and 1 on 2,227 ranged ones. The wearers' white chance predicts 314 and
-212, so the count leaves 14,178 such landings out. The count also leaves out 312 Sap and Death Mark landings. Shield
-Slam and Shield Bash count as rolls: lone Shield Slams give 297 procs on 3,744, 1.10 times the same classes' white
-chance. A proc that lands on two targets counts once on each (428 procs). The 1,855 procs and 8,168 hits within the
-window of a killing blow or a two-roll ability are left out. Reports from 2026-11-10 to 2026-11-22.
+Mongoose Bite 47 on 426). The rate leaves them out. Direct: window [-4, 100] ms, median 31 ms, 98th percentile 49 ms,
+10,598 isolated hits. Dropping the swapped stretches (245 active minutes, 2% of hits, in 13 runs) moved the read from
+1.92 to 1.96. The paladin check, which sets no rate: lone white swings 1.91, 119 procs on 1,194 lone units, 21
+wearers. Left out: 11 of 273 runs in Cat or Bear Form. 4 runs logged in two reports count once. Debuff-only landings
+roll nothing. Lone ones give 0 procs on 4,619 melee landings and 1 on 2,227 ranged ones. The wearers' white chance
+predicts 314 and 212, so the count leaves 14,178 such landings out. The count also leaves out 312 Sap and Death Mark
+landings. Shield Slam and Shield Bash count as rolls: lone Shield Slams give 297 procs on 3,744, 1.10 times the same
+classes' white chance. A proc that lands on two targets counts once on each (428 procs). The 1,855 procs and 8,168 hits
+within the window of a killing blow or a two-roll ability are left out. Reports from 2026-11-10 to 2026-11-22.
 
 | Class   | Wearers |  Procs |    Hits |  PPM |
 | ------- | ------: | -----: | ------: | ---: |

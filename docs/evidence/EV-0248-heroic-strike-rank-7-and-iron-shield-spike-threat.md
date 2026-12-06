@@ -12,29 +12,20 @@
 - Pull request: #1346
 
 The method is EV-0043's, run per log as EV-0174 describes. Pair each ThreatLog change on the target with the player's
-own combat log events since the previous one. Each event times the stance at that moment, in Defensive Stance with
+own combat log events since the previous one. Multiply each event by the stance at that moment, in Defensive Stance with
 Defiance 3 (2.16). Clean windows hold one kind of action besides white swings and known rules, on one mob.
 
 Fit the clock offset against the ThreatLog per login and per reload. Fit it from windows of rules already measured
-(white swings, Rend, Thunder Clap, Revenge, item Shadow Bolt, damage shields), which hold none of the readings below.
-The solo fit takes 393 fights and 4,607 windows, the party fit 974 fights and 9,774.
+(white swings, Rend, Thunder Clap, Revenge, item Shadow Bolt, damage shields). These windows hold none of the readings
+below. The solo fit takes 393 fights and 4,607 windows, the party fit 974 fights and 9,774.
 
 The fit's clean windows hold no rage. An Iron Shield Spike hit always comes with Shield Specialization's rage on the
 same block. So the spike is read from its own windows: one mob, no event near an edge, and every other term a measured
 rule or rage.
 
-| Reading                                            | Measured                                                                                  |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Heroic Strike Rank 7 (11566), threat over damage   | clean one mob +119.997 [119.92, 120.08] (n 19), 2+ mobs +119.99 (n 3)                     |
-| Iron Shield Spike (9784), threat a point of damage | 47 of 57 windows within 1 of 2.16 x damage (median 2.133); party 85 of 103 (median 2.167) |
-
-- Heroic Strike Rank 7: every window by log +119.82 to +120.07 (n 75), party +119.35 to +120.26 (n 124).
-- Heroic Strike Rank 7: +120.07 on the last 1.60.1.71037 log, +119.93 on the first 71139 log.
-- Heroic Strike Rank 7: +119.84 inside the split stretches of EV-0174 and +119.93 outside them. Party +119.69 and
-  +119.93.
-- Iron Shield Spike, solo: 1 window at 0 x, none at 1 x or 1.8 x.
-- Iron Shield Spike, party: 2 windows at 1 x, none at 0 x or 1.8 x.
-- Iron Shield Spike, threat before the stance less the damage, by level and log: -0.24 to +0.19 (n 63). Party: -0.51 to
-  +0.41 (n 112).
+| Reading                                            | Measured                                                                                                                                                                                                                                                                                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Heroic Strike Rank 7 (11566), threat over damage   | clean one mob +119.997 [119.92, 120.08] (n 19), 2+ mobs +119.99 (n 3); every window by log +119.82 to +120.07 (n 75), party +119.35 to +120.26 (n 124); +120.07 on the last 1.60.1.71037 log, +119.93 on the first 71139 log; +119.84 inside the split stretches of EV-0174 and +119.93 outside them, party +119.69 and +119.93 |
+| Iron Shield Spike (9784), threat a point of damage | 47 of 57 windows within 1 of 2.16 x damage (median 2.133), 1 at 0 x, none at 1 x or 1.8 x; party 85 of 103 (median 2.167), 2 at 1 x, none at 0 x or 1.8 x; threat before the stance less the damage, by level and log, -0.24 to +0.19 (n 63), party -0.51 to +0.41 (n 112)                                                      |
 
 Heroic Strike Rank 7 was cast from level 48 to 54. Iron Shield Spike hits from 2026-11-28 on (2,726).

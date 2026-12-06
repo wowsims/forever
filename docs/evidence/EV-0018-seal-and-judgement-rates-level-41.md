@@ -21,6 +21,6 @@
 | Judgement of Wisdom Rank 1, damage shield hits               | 0 of 33                                                                  |
 | Judgement of Wisdom Rank 1, Consecration ticks               | 0 of 67                                                                  |
 
-A rate of 16 a minute would fit the two seal rates better. That rate fails the 3.7 s Seal of Light Rank 1 log (EV-0017).
-The rate stays 15. Holy Strike rolls both seals. No log has measured a landed hit that deals no damage reaching the
+A rate of 16 a minute would fit the two seal rates better. That rate fails the 3.7 s Seal of Light Rank 1 log (EV-0017),
+so the rate stays 15. Holy Strike rolls both seals. No log has measured a landed hit that deals no damage reaching the
 judgement.

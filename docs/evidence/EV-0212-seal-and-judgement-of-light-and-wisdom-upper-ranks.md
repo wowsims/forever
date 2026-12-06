@@ -11,13 +11,18 @@
 - Date: 2026-11-10 to 2026-11-24
 - Pull request: #1236
 
-EV-0017's method on the raw events. A swing counts when it is a landed white swing (hit, crit, glance, crush) with no
-other hit by the attacker and no other swing within 400 ms, inside the seal's 30 s aura or against a target carrying
-exactly one rank of the judgement, whose 40 s aura is its window. It is matched to the first unused proc of that rank (a
-heal or a mana gain by the attacker) from 20 ms before to 300 ms after the swing. The weapon speed is the item's speed
-from the fight's gear, checked against the median swing gap. A seal's rate is the 15 a minute fit that maximizes the
-likelihood over swings at their speeds (2% of procs allowed to go missing). A judgement's chance is the share of swings
-that matched, with a Wilson interval. Most procs land at 0 ms after the swing. Up to about 10% land 50 to 250 ms late.
+EV-0017's method on the raw events. A swing counts when all of these hold:
+
+- It is a landed white swing (hit, crit, glance, crush).
+- It has no other hit by the attacker and no other swing within 400 ms.
+- It is inside the seal's 30 s aura or against a target carrying exactly one rank of the judgement.
+
+The judgement's 40 s aura is its window. A counted swing is matched to the first unused proc of that rank (a heal or a
+mana gain by the attacker). The match window runs from 20 ms before to 300 ms after the swing. The weapon speed is the
+item's speed from the fight's gear, checked against the median swing gap. A seal's rate is the 15 a minute fit that
+maximizes the likelihood over swings at their speeds (2% of procs allowed to go missing). A judgement's chance is the
+share of swings that matched, with a Wilson interval. Most procs land at 0 ms after the swing. Up to about 10% land 50
+to 250 ms late.
 
 ## Warcraft Logs paladins
 
@@ -32,11 +37,17 @@ that matched, with a Wilson interval. Most procs land at 0 ms after the swing. U
 | Judgement of Wisdom 2 | 131     | 131      | 4,565       | 2,329 (51.0%) | 51.0% [49.6, 52.5]            |
 | Judgement of Wisdom 3 | 326     | 332      | 9,141       | 4,678 (51.2%) | 51.2% [50.2, 52.2]            |
 
-The seal rates fit on the swings with a known weapon speed (274, 889, 5,620 and 9,737 of them). 15 a minute predicts
-165.4, 510.0, 3,440.9 and 6,085.7 procs for the four seals on the swings of the full counts, 16 a minute 176.4, 544.0,
-3,668.4 and 6,480.0, and 161, 498, 3,346 and 6,021 were seen. Of the swings with a weapon of 3.5 s or slower, where a
-15 a minute rate is nearly certain per swing, Seal of Wisdom 2 procced on 546 of 653 (593.3 predicted) and Seal of
-Wisdom 3 on 1,098 of 1,255 (1,132.0).
+The seal rates fit on the swings with a known weapon speed (274, 889, 5,620 and 9,737 of them). For the four seals on
+the swings of the full counts:
+
+- 15 a minute predicts 165.4, 510.0, 3,440.9 and 6,085.7 procs.
+- 16 a minute predicts 176.4, 544.0, 3,668.4 and 6,480.0 procs.
+- 161, 498, 3,346 and 6,021 procs were seen.
+
+Of the swings with a weapon of 3.5 s or slower, where a 15 a minute rate is nearly certain per swing:
+
+- Seal of Wisdom 2 procced on 546 of 653 (593.3 predicted).
+- Seal of Wisdom 3 procced on 1,098 of 1,255 (1,132.0).
 
 By time of the logs (before the 2026-11-20 23:47 UTC push, to 2026-11-24 01:07 UTC, after), the seal rates read:
 

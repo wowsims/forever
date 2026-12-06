@@ -29,7 +29,7 @@ The measured rows already in the override table count them the same way.
 | Thrash Blade 17705                            | 61 / 1425    | 0.95 (0.74 to 1.21) | 1   | 1, main-hand hits |
 
 Bigger Rock on Bigger Stick answers whether an unstated rate is procs per minute or a flat chance.
-Bigger Rock on Bigger Stick reads 11.7% a swing at its own 3.4 speed, 8.6% at a bear's 2.5 and 2.5% at a cat's 1.0.
+It reads 11.7% a swing at its own 3.4 speed, 8.6% at a bear's 2.5 and 2.5% at a cat's 1.0.
 
 - Procs per minute fits (deviance 2.9 on 5 degrees of freedom).
 - A flat chance does not fit (49 on 5).
@@ -136,9 +136,9 @@ The count sets paladins with 3/3 and a two-hander against paladins with no point
 reports counts once.
 
 Retribution Aura's damage needs no spell power estimate.
-If a paladin has no spell power on its gear and no Champion of the Light, read its hits as follows.
-Count only hits that do not crit, with no Vengeance up.
-Divide the lowest mean hit of a paladin by the amount the game files state. The table reads:
+The table counts only paladins with no spell power on their gear and no Champion of the Light.
+It counts only their hits that do not crit, with no Vengeance up.
+It gives the lowest mean hit of a paladin over the amount the game files state:
 
 | Retribution Aura | No points          | 3/3 with a two-hander     |
 | ---------------- | ------------------ | ------------------------- |
@@ -149,7 +149,7 @@ Divide the lowest mean hit of a paladin by the amount the game files state. The 
 
 Exorcism, Hammer of Wrath and Judgement of Righteousness scale with spell power, which the reports do not carry. Each
 paladin's spell power is taken from its own Retribution Aura 10301 hits.
-Set each hit against the amount the game files give at that spell power:
+Each hit is set against the amount the game files give at that spell power:
 
 | Spell                            | 3/3 with a two-hander    | Over paladins with no points                                  |
 | -------------------------------- | ------------------------ | ------------------------------------------------------------- |
@@ -162,9 +162,8 @@ Set each hit against the amount the game files give at that spell power:
 
 "Alone" is the same reading in reports with one paladin. The estimate assumes Retribution Aura 10301 takes the bonus
 as the four ranks above do. Without that the three spells read about 1.04, and neither reading gives 1.00.
-Consecration's flat tick 1280349, which took the bonus before the push as well, reads:
-
-- 1.062 [1.058, 1.066] over 69 paladins with the talent and 236 without.
+Consecration's flat tick 1280349 took the bonus before the push as well.
+It reads 1.062 [1.058, 1.066] over 69 paladins with the talent and 236 without.
 
 ### Reports
 

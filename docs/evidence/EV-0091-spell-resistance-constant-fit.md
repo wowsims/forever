@@ -10,11 +10,22 @@
 The mage at levels 49 to 51 with 15 Spell Piercing had a bonus on 1,500 of 5,756 direct hits. That is 7.5a, so a =
 0.0347 and K = 417 (399 to 435). 9L gives 450 there, 3.7 sigma off.
 
-The 5,756 hits are those of the spells that took a bonus then: Arcane Explosion 2,284, Arcane Missiles 2,208, Arcane
-Blast 844, Fire Blast 337 and Shoot 83.
+The 5,756 hits are those of the spells that took a bonus then:
 
-Leave out the binary spells, which took none before the hotfix: Arcane Wrath 0 of 554, Flamestrike 0 of 506, Cone of
-Cold 0 of 80, and Frostbolt 0 of 67. So the hotfix does not touch the fit.
+- Arcane Explosion 2,284
+- Arcane Missiles 2,208
+- Arcane Blast 844
+- Fire Blast 337
+- Shoot 83
+
+Leave out the binary spells, which took none before the hotfix:
+
+- Arcane Wrath 0 of 554
+- Flamestrike 0 of 506
+- Cone of Cold 0 of 80
+- Frostbolt 0 of 67
+
+So the hotfix does not touch the fit.
 
 | Level                      | Measured K       | 8L + 19                 | 9L   | ArmorConstant × 0.088 |
 | -------------------------- | ---------------- | ----------------------- | ---- | --------------------- |
@@ -32,9 +43,9 @@ Cold 0 of 80, and Frostbolt 0 of 67. So the hotfix does not touch the fit.
 
 At level 60 the candidates give 499 (8L + 19), 484 (ArmorConstant × 0.088) and 540 (9L).
 
-- Mages without Arcane Subtlety, by their gear piercing p from 6 to 21, read K = 509.5 (504.5 to 514.0) over 256,570
-  hits of Arcane Explosion and Blizzard. Their 15 groups scatter more than their counts allow (chi-squared 289 on 14
-  degrees of freedom), which widens the range to 487 to 530.
+- Mages without Arcane Subtlety, by their gear piercing p from 6 to 21, read K = 509.5 (504.5 to 514.0). That is over
+  256,570 hits of Arcane Explosion and Blizzard. Their 15 groups scatter more than their counts allow (chi-squared 289
+  on 14 degrees of freedom), which widens the range to 487 to 530.
 - Mages with the talent at rank 2 read 499 if it gives 14 piercing and 522 if it gives 15.
 - Against the median of the caster's other hits, instead of the hit before resists, the same mages give 551 (545 to
   557).
@@ -44,11 +55,11 @@ The hit before resists is the reading a combat log confirmed one to one (EV-0092
 8L + 19 lies inside the spread. ArmorConstant × 0.088 lies at its edge, and 9L lies outside it. The 3% between 499 and
 484 is under the scatter and under the talent's 14 or 15, so the reports do not separate them.
 
-A level 60 combat log's negative resisted amount reads every bonus. With known gear piercing, that log tells the
-candidates apart.
+A level 60 combat log would read every bonus in its negative resisted amount. At known gear piercing, such a log tells
+the candidates apart at P 0.01 on each side with these direct hits:
 
-- 499 from 484 at P 0.01 on each side: about 60,600 direct hits at 20 piercing or 86,400 at 15, and 499 from 9L's 540
-  with about 9,700 at 20.
+- 499 from 484: about 60,600 at 20 piercing, or 86,400 at 15.
+- 499 from 9L's 540: about 9,700 at 20 piercing.
 
 ## Count of the 2026-11-19 to 2026-11-27 reports
 

@@ -42,7 +42,7 @@ ticks. Count each ability as EV-0155 counts it. A hit with a killing blow is no 
 left out.
 
 The spell is a missile of speed 20. Its first jump lands 22 to 330 ms after a lone white swing (median 159 ms, 39
-swings), so no proc is given to a hit. Set each run's procs after its first against its rolls after the first proc up to
+swings). So no proc is given to a hit. Set each run's procs after its first against its rolls after the first proc up to
 the last: 243 procs on 9,911 rolls. The longest stretch with no proc is 287 rolls.
 
 A lone white swing is a white swing with no other roll of the wearer within 500 ms either side. It has a proc when a
@@ -99,8 +99,8 @@ The rolls by ability:
 | Paladin | Holy Strike           |   622 |
 | Paladin | Seal of Righteousness |   108 |
 
-A white swing by the rolls within 500 ms of it, with no second white swing there, and the swings with a proc, for each
-group of 50 swings or more:
+The table groups white swings by the rolls within 500 ms of each, with no second white swing there. It gives the swings
+with a proc for each group of 50 swings or more:
 
 | Class   | Rolls beside the white swing         | Rolls | Swings | With a proc | Chance | Per roll |
 | ------- | ------------------------------------ | ----: | -----: | ----------: | -----: | -------: |
@@ -125,8 +125,8 @@ group of 50 swings or more:
     - Off a white swing, its Seal of Fury hit and a Holy Strike.
     - Off two white swings 38 ms apart with their Seal of Fury hits.
 
-A Judgement of Fury (20414), which EV-0156 has rolling nothing, has no proc after it on the 163 landings with no roll
-within 500 ms either side.
+A Judgement of Fury (20414) has no proc after it on the 163 landings with no roll within 500 ms either side. EV-0156
+has it rolling nothing.
 
 ## The chain
 

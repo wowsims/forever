@@ -33,8 +33,8 @@ Rolls and procs follow EV-0155 with these rules.
 - Sap and Death Mark landings roll nothing.
 - Shield Slam and Shield Bash roll equip procs, never weapon procs.
 - A proc that lands on two targets is two procs.
-- The hits within the window of a killing blow or a two-roll ability leave the count with their own procs (800 ms for a
-  missile proc).
+- The hits within the window of a killing blow or a two-roll ability leave the count with their own procs. The window is
+  800 ms for a missile proc.
 - A missile strike that lands late rolls its weapon again. The sim adds that chain itself, so all hits leave its chain
   procs out.
 - A missile proc's own side effects do not break a lone unit.
@@ -78,8 +78,8 @@ Rate is the override row's rate. The one-hand white and specials columns give th
 - Observed: the interval is wider than 10% of the rate.
 - One-hand white: 0.85 [0.50, 1.00], 57 procs on 1,256 lone units, 13 wearers.
 - Specials: 0.70 [0.49, 1.20], 30 procs on 803 lone units, 12 wearers.
-- Two-roll abilities, priced as one roll: 1.93, 7 procs on 68 lone units (Execute 2 on 27 and Mongoose Bite 5 on 41),
-  left out of the rate.
+- Two-roll abilities are priced as one roll: 1.93, 7 procs on 68 lone units (Execute 2 on 27 and Mongoose Bite 5 on 41).
+  They are left out of the rate.
 - Direct: window [-11, 100] ms, median 0 ms, 98th percentile 0 ms, 97 isolated hits.
 - Swapped stretches: dropping them (7.7 active minutes, 4% of hits, in 1 run) moved the read from 0.86 to 0.90.
 - Left out: 34 of 50 runs in Cat or Bear Form.
@@ -282,8 +282,8 @@ yDwBXH4grxq316kv 1-7; ytAkVpZLQWFDf72z 2-4; z1dafpqhmA8LgTB7 1; zFadBfPncVwqt2YJ
 - One-hand white: 2.11 [1.62, 2.70], 62 procs on 929 lone units, 3 wearers (a Poisson interval: under 5 wearers).
 - Dual-wield white, which sets no rate: 1.74 [1.35, 2.07], 134 procs on 2,427 lone units, 8 wearers.
 - Specials: 2.15 [1.43, 3.10], 28 procs on 412 lone units, 4 wearers (a Poisson interval: under 5 wearers).
-- Two-roll abilities, priced as one roll: 1.71, 2 procs on 37 lone units (Execute 2 on 26 and Mongoose Bite 0 on 11),
-  left out of the rate.
+- Two-roll abilities are priced as one roll: 1.71, 2 procs on 37 lone units (Execute 2 on 26 and Mongoose Bite 0 on 11).
+  They are left out of the rate.
 - Direct: window [-10, 100] ms, median 0 ms, 98th percentile 0 ms, 164 isolated hits.
 - Swapped stretches: dropping them (17 active minutes, 7% of hits, in 1 run) moved the read from 1.82 to 1.96.
 - Reports from 2026-11-16 to 2026-11-23.
@@ -354,8 +354,8 @@ Neither the one-hand white swings nor the specials reach 50 procs, so no lone-un
 - Swapped stretches: dropping them (20 active minutes, 6% of hits, in 1 run) moved the read from 3.73 to 3.98.
 - All hits leave out 47 chain procs, a late Puncture's second roll, which the sim adds itself. With them all hits read
   4.11 [3.93, 4.47], and the main-hand runs 4.47.
-- The 59 procs within 800 ms after a two-roll ability, Mutilate before push 114313 among them, or a killing blow are
-  left out with the hits beside them.
+- The 59 procs within 800 ms after a killing blow or a two-roll ability are left out with the hits beside them.
+  Mutilate before push 114313 is among those abilities.
 - Reports from 2026-11-13 to 2026-11-22.
 
 | Class | Wearers | Procs |   Hits |  PPM |
@@ -375,8 +375,8 @@ vPwpdrLM7tn3f4Wh 1.
 - Observed: the interval is wider than 10% of the rate.
 - One-hand white: 2.05 [1.77, 2.21], 133 procs on 1,180 lone units, 18 wearers.
 - Specials: 1.96 [1.35, 2.16], 68 procs on 632 lone units, 13 wearers. Cleave gives 26 procs on 202 of them.
-- Two-roll abilities, priced as one roll: 1.33, 11 procs on 150 lone units (Execute 11 on 136, Mocking Blow 0 on 3 and
-  Mongoose Bite 0 on 11), left out of the rate.
+- Two-roll abilities are priced as one roll: 1.33, 11 procs on 150 lone units. Execute gives 11 on 136, Mocking Blow 0
+  on 3 and Mongoose Bite 0 on 11. These units are left out of the rate.
 - Travel time: the proc lands a median 160 ms after its hit, 98th percentile 349 ms, window [-20, 359] ms (181 isolated
   hits).
 - Swapped stretches: dropping them (23 active minutes, 9% of hits, in 2 runs) moved the read from 1.82 to 2.00.

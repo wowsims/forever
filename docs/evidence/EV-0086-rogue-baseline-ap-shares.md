@@ -45,8 +45,8 @@ The Rupture table is marked as estimated from in-game tests.
 
 The talent sets are EV-0192's. The third run's combat set takes Venom and Improved Poisons 4/5. The other sets take
 neither. Read each Deadly Poison IV tick (18 a stack in build 1.60.1.71091) by its base amount, before crit. Take the
-stacks from the aura events. Read only ticks outside Venom's buff. Leave out ticks that are partly resisted, absorbed in any
-part or killing.
+stacks from the aura events. Read only ticks outside Venom's buff. Leave out ticks that are partly resisted, absorbed in
+any part or killing.
 
 The attack power is the character sheet's: the logged attack power less floor(14 × the main hand's average damage ÷ its
 normalization speed). While the sharpening stone is on, the average damage includes the stone's 8. This log ran on the
@@ -67,7 +67,7 @@ spread over the 4 ticks gives 0.16, so the share is per tick and no multiplier s
 
 The ticks read 0 to 3% over the formula. The formula's share comes from §Count of the 2026-11-26 to 2026-12-05 reports.
 
-- This log alone: gives (26.09 − 18) / 868 = 0.0093 a tick.
+- This log alone: (26.09 − 18) / 868 = 0.0093 a tick.
 - One stack: the ticks read 1.3 under the formula, in the first run 24.4 against 25.7.
 - Five stacks: the ticks read on the formula, in the first run 128.6 against 128.6.
 
@@ -101,7 +101,7 @@ Count only non-crit hits of these five spells:
 - Deadly Poison IV a stack
 - Instant Poison VI
 
-Take each hit before armor, with no partial resist, against a level 60 target.
+Take each hit before armor, with no partial resist, from a level 60 rogue.
 
 The attack power is the sheet's: the logged attack power less floor(14 × the main hand's average damage ÷ its
 normalization speed). The average damage includes the flat damage of the weapon's enchants and stone in the rogue's
@@ -124,7 +124,7 @@ strength and agility reads 1358 at four snapshots on each side.
 
 If only the base had risen and the share had stayed, each ratio would read the "share kept" column. For the reports, the
 column puts the sim's base share on both bases. For the combat log, the column puts the attack power part read before
-the switch on the new base: (new base + old part) / (old base + old part).
+the switch on the new base. It reads (new base + old part) / (old base + old part).
 
 | Spell, reports                     | Rogues | After / before, 95% range | Share kept | Base raise |
 | ---------------------------------- | ------ | ------------------------- | ---------- | ---------- |
@@ -217,8 +217,8 @@ one-hand rogues do. The table fits the rogues whose main hand is not a dagger. R
 
 The combat log's rogue has a sword main hand and Coup de Grace but no Aggression.
 
-- Before the switch: this rogue reads Eviscerate at 0.0316 [0.0294, 0.0339] a combo point (65 non-crit hits, sheet
-  attack power 1026, the logged 1749 less 723). The range lies above the base share.
+- Before the switch: this rogue reads Eviscerate at 0.0316 [0.0294, 0.0339] a combo point. The count holds 65
+  non-crit hits at sheet attack power 1026, the logged 1749 less 723. The range lies above the base share.
 - After the switch: the rogue reads 0.0324 [0.0294, 0.0356] (21 hits), where 0.029 × 1.113 gives 0.0323.
 
 These hits keep every buff, and their ranges are bootstrapped over hits.
@@ -231,8 +231,15 @@ the fits and their after / before ratios read:
 - Deadly Poison: 44 rogues, 1.337, against 4/3.
 - Instant Poison: 82 rogues, 1.180, against 1.205.
 
-Before the switch, Rupture's shares at 1 to 5 combo points read 0.0094 [0.0092, 0.0106], 0.0180 [0.0173, 0.0201], 0.0276
-[0.0259, 0.0304], 0.0297 [0.0255, 0.0368] and 0.0295 [0.0286, 0.0306]. These shares rest on 15, 16, 14, 9 and 23 rogues.
+Before the switch, Rupture's shares at 1 to 5 combo points read:
+
+- 1 combo point: 0.0094 [0.0092, 0.0106].
+- 2 combo points: 0.0180 [0.0173, 0.0201].
+- 3 combo points: 0.0276 [0.0259, 0.0304].
+- 4 combo points: 0.0297 [0.0255, 0.0368].
+- 5 combo points: 0.0295 [0.0286, 0.0306].
+
+These shares rest on 15, 16, 14, 9 and 23 rogues.
 Each range contains the sim table's 0.01, 0.02, 0.03, 0.03 and 0.03.
 
 ## Count of the 2026-12-05 log
@@ -245,16 +252,16 @@ Each range contains the sim table's 0.01, 0.02, 0.03, 0.03 and 0.03.
 
 The rogue wields a sword in the main hand and an axe in the off hand. The character sheet's attack power is the addon's
 record (base plus positive less negative). In combat, the sheet's attack power is the logged attack power less floor(14
-× (the main hand's average + the stone's 8) ÷ 2.4). The offset is 723 with the stone and 676 without. The two values
-agree on 76% of the rogue's casts.
+× (the main hand's average + the stone's 8) ÷ 2.4). The offset is 723 with the stone and 676 without. The addon's
+record and this reading agree on 76% of the rogue's casts.
 
 The third run is left out. In that run, the logged attack power reads about 130 over the sheet. The Deadly Poison ticks
 do not follow that logged attack power.
 
 Count non-crit hits and ticks with no resist, absorb or block on targets of level 60 and up. Take only the hits and
 ticks outside Venom's buff. Read each one as its amount before armor plus half a point. Divide the amount by the talents
-on the spell (Opportunity's 1.20 on subtlety Garrote, Serrated Blades' 1.30 on Rupture, Aggression and Coup de Grace on
-Eviscerate). Hold the base at the game files' value.
+on the spell. These are Opportunity's 1.20 on subtlety Garrote, Serrated Blades' 1.30 on Rupture, and Aggression and
+Coup de Grace on Eviscerate. Hold the base at the game files' value.
 
 On hits with no modifier, the amount dealt is the amount before armor or one more. Hits at that amount, then hits one
 more:
@@ -263,9 +270,8 @@ more:
 - Deadly Poison: 235 and 317.
 - Instant Poison: 369 and 406.
 
-The logged amount before armor is the whole number under the exact one. Ranges are
-95%, bootstrapped over casts for Garrote and Rupture, over application chains for Deadly Poison and over hits for the
-rest.
+The logged amount before armor is the whole number under the exact one. Ranges are 95%, bootstrapped over casts for
+Garrote and Rupture, over application chains for Deadly Poison and over hits for the rest.
 
 | Spell                                | Hits (casts) | Share                   | Sim                     |
 | ------------------------------------ | ------------ | ----------------------- | ----------------------- |

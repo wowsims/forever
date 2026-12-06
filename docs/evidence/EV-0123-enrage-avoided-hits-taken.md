@@ -37,5 +37,9 @@ comes within 50 ms after. A window of 300 ms gives the same zeros and the same l
 | Landed melee          | 50,663 | 13,331       | 26.3% |
 | Landed spell          | 11,788 | 2,314        | 19.6% |
 
-The landed rates are lower bounds: the landed rows keep hits fully absorbed, and a proc while Enrage is up does not
-always log a refresh. The rates per hit come from EV-0050.
+The landed rates are lower bounds for two reasons:
+
+- The landed rows keep hits fully absorbed.
+- A proc while Enrage is up does not always log a refresh.
+
+The rates per hit come from EV-0050.

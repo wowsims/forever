@@ -28,10 +28,15 @@ procs are inferred from those procs. There are 554 procs, each tied to the event
 | Counterspell and mixed                                                                                    |    20 |
 | DoT ticks (0 of 488), Ignite (0 of 377), wand Shoot (0 of 132)                                            |     0 |
 
-An area spell rolls once for each target. On short-tier AoE the per-landing rate rises with the targets hit: 3.8% at 1
-target, 14.0% at 3, 20.0% at 4, 44.3% at 9 or more. If each target rolls 4.7%, the per-target roll predicts 4.7%, 13.4%,
-17.5% and 44.8%. One roll per landing predicts a flat 17.5%. Log-likelihood is -1420 per target against -1578 per
-landing.
+An area spell rolls once for each target. On short-tier AoE the per-landing rate rises with the targets hit:
+
+- 1 target: 3.8%.
+- 3 targets: 14.0%.
+- 4 targets: 20.0%.
+- 9 or more targets: 44.3%.
+
+A roll of 4.7% per target predicts 4.7%, 13.4%, 17.5% and 44.8%. One roll per landing predicts a flat 17.5%.
+Log-likelihood is -1420 per target against -1578 per landing.
 
 The chance follows the cast time. Single-target landings proc at these rates:
 
@@ -41,18 +46,20 @@ The chance follows the cast time. Single-target landings proc at these rates:
 - Pyroblast cut to 1.48 s by Heating Up: 2.1% (3 of 140).
 - Arcane Wrath with Presence of Mind: 4.0% (2 of 50), against 9.0% hardcast.
 
-The fit is 1.80 per minute (1.65 to 1.96). If the chance is one flat chance per target, the likelihood-ratio statistic
-is 35.2 (p about 3e-9). The blade's weapon speed is 1.5 s. If a manager priced each hit on the main hand's speed, every
-hit would read 4.5%. The 3 s tier rules that out. Fitted per tier, the rate is 4.5% (4.1 to 5.0) on instants, triggered
-spells and 1.5 s casts and 9.1% (7.5 to 10.9) on 3 s casts.
+The fit is 1.80 per minute (1.65 to 1.96). Against one flat chance per target, the likelihood-ratio statistic is 35.2
+(p about 3e-9). The blade's weapon speed is 1.5 s. If a manager priced each hit on the main hand's speed, every hit
+would read 4.5%. The 3 s tier rules that out. Fitted per tier, the rate is:
+
+- 4.5% (4.1 to 5.0) on instants, triggered spells and 1.5 s casts.
+- 9.1% (7.5 to 10.9) on 3 s casts.
 
 Harmful spells that deal no damage also rolled in game. Counterspell rolled 5 of 92. Such spells made 5 of the 554
-procs. The section below has the other classes' casts. Whether misses roll is undetermined, since the sample has
-2 true misses or full resists. Only landed spells roll.
+procs. The section below has the other classes' casts. Misses are undetermined, since the sample has 2 true misses or
+full resists, so only landed spells roll.
 
-The cast-time fit rests on one player and mage spells only. Only two cast-time levels exist (about 1.5 s and 2.95 s), so a two-tier rule
-fits as well as the proportional one. Haste is unmeasured. One low-level fight (Scarlet Monastery Library) has 2 procs
-against 7.5 expected.
+The cast-time fit rests on one player and mage spells only. Only two cast-time levels exist (about 1.5 s and 2.95 s), so
+a two-tier rule fits as well as the proportional one. Haste is unmeasured. One low-level fight (Scarlet Monastery
+Library) has 2 procs against 7.5 expected.
 
 The mana each proc restores, a full resist included, is the reading of #1001 on the same reports (EV-0108).
 
@@ -82,10 +89,10 @@ The combat log of the warlock in VRrgQJFbdXckaZq7 shows both Wrack procs, at 11:
 Each is logged 16 ms after the SPELL_CAST_SUCCESS and SPELL_AURA_APPLIED of Wrack 1316697 on the target. No damage
 event lies between.
 
-On the two warlock reports, a landing is a cast of one of the spells below, followed by its debuff applied or refreshed
-on the target within 300 ms. Resists, immunities and evades are left out. A landing procs when the mana gain is logged
-0 to 45 ms after the debuff. Every one of these casts is instant. Corruption's start and end are logged at most 1 ms
-apart.
+On the two warlock reports, a landing is a cast of one of the spells below. The cast counts when its debuff is applied
+or refreshed on the target within 300 ms after it. Resists, immunities and evades are left out. A landing procs when the
+mana gain is logged 0 to 45 ms after the debuff. Every one of these casts is instant. Corruption's start and end are
+logged at most 1 ms apart.
 
 | Spell                 | Landings | Procs | Rate |
 | --------------------- | -------: | ----: | ---: |
@@ -124,8 +131,9 @@ instant.
 Hellfire's channel fires Hellfire Effect 11682 at every enemy nearby each second. Its 3027 hits on enemies over 106
 channels procced nothing. At 4.5% a hit, about 125 procs were predicted once the 0.1 s cooldown is counted. Hellfire
 Effect's row lacks the Not a Proc attribute, so it is a spell fired as a proc. Arcane Missiles' missiles 10274 and
-25346, fired each second by their channel's periodic aura as Hellfire Effect is, and Flamestrike's periodic spell
-1279990 carry that attribute, and both proc it on the mage reports.
+25346 carry that attribute. Their channel's periodic aura fires them each second, as it does Hellfire Effect.
+Flamestrike's periodic spell 1279990 carries that attribute too. The missiles and Flamestrike's periodic spell both
+proc it on the mage reports.
 
 ## Count of the 2026-11-11 to 2026-12-01 reports
 
@@ -139,14 +147,14 @@ Effect's row lacks the Not a Proc attribute, so it is a spell fired as a proc. A
 - Pull request: #1368
 
 An Arcane Missiles channel logs nothing as it starts. Each missile logs a cast and, 0.1 to 1.5 s later, its landing. A
-channel is a run of two or more missile casts no more than 1.1 s apart. It starts 1 s before its first missile, or 0.5 s
-before it when its missiles come under 0.75 s apart (Missile Barrage), as EV-0098 times it. Count a start when the mage
-has no landing, heal or other cast of its own in the 1.5 s before the first missile. A start procs when the proc logs
-1.4 s to 0.1 s before the first missile, with no landing of the mage in the 60 ms before it. Count a missile when no
-other landing of the mage comes within 400 ms of it. A missile procs when the proc logs within 60 ms after it. Count
-each wearer's whole report, not only the fights its combatant info shows the item in. Count a report's repeated events
-once. Time a proc by Engulfing Shadows' mana gain, which logs at the roll. Leave out the bolt's damage, which lands
-later.
+channel is a run of two or more missile casts no more than 1.1 s apart. EV-0098 times the start of a channel. The start
+sits 1 s before the first missile, or 0.5 s before it when the missiles come under 0.75 s apart (Missile Barrage). Count
+a start when the mage has no landing, heal or other cast of its own in the 1.5 s before the first missile. A start procs
+when the proc logs 1.4 s to 0.1 s before the first missile. No landing of the mage may fall in the 60 ms before it.
+Count a missile when no other landing of the mage comes within 400 ms of it. A missile procs when the proc logs within
+60 ms after it. Count each wearer's whole report, not only the fights its combatant info shows the item in. Count a
+report's repeated events once. Time a proc by Engulfing Shadows' mana gain, which logs at the roll. Leave out the bolt's
+damage, which lands later.
 
 | Roll          | Counted                                             | Procs | Rate |
 | ------------- | --------------------------------------------------- | ----: | ---: |

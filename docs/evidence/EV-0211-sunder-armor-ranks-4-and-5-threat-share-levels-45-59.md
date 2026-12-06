@@ -10,14 +10,14 @@
 - Pull request: #1236
 - Later count: Sunder Armor Rank 5, §Count of the 2026-11-24 to 2026-11-26 logs
 
-A window is the threat the warrior's threat log gained over one Sunder Armor cast on a mob it was the only one
-engaged with, with exactly one Sunder Armor aura event on that mob. Every other term in the window is a rule already
-measured, and the table keeps only windows whose other terms are small ones: white swings, item procs and Rend damage
-times the stance, and Bloodrage ticks. Each event's threat is rounded to the nearest whole point. What is
-left is the Sunder's own whole-point threat. The stance multiplier is 2.16. The attack power is the cast line's log
-attack power minus the main-hand offset (14 x the average main-hand damage / 2.6, plus the Sharpened weapon enchant's
-bonus while it ran), set against the sheet attack power the stat ledger held at the cast. Windows next to a window edge
-are left out. The base is the row's threat effect, 158 for Rank 4 and 206 for Rank 5.
+A window is the threat the warrior's threat log gained over one Sunder Armor cast. The mob is one the warrior was the
+only one engaged with, with exactly one Sunder Armor aura event on it. Every other term in the window is a rule already
+measured. The table keeps only windows whose other terms are small ones: white swings, item procs and Rend damage
+times the stance, and Bloodrage ticks. Each event's threat is rounded to the nearest whole point. What is left is the
+Sunder's own whole-point threat. The stance multiplier is 2.16. The attack power is the cast line's log attack power
+minus the main-hand offset. The offset is 14 x the average main-hand damage / 2.6, plus the Sharpened weapon enchant's
+bonus while it ran. The result is set against the sheet attack power the stat ledger held at the cast. Windows next to
+a window edge are left out. The base is the row's threat effect, 158 for Rank 4 and 206 for Rank 5.
 
 | Reading                                                | Rank 4 (11596), 120 windows     |
 | ------------------------------------------------------ | ------------------------------- |

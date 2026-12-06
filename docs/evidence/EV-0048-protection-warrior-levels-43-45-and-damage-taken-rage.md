@@ -32,10 +32,10 @@ This file measures these ranks: Rend Ranks 4 and 5, Thunder Clap Rank 4 and Reve
 
 ## Rage from damage taken
 
-Rage from damage taken is 2.5 x (1 - A) x damage before armor / c, where A is the armor the game assumes in place of the
-defender's own. Measured k is 2.5 x (1 - A), from the damage each hit implies before armor. Divide the logged amount by
-the armor factor to get that damage, which removes per-mob damage multipliers. k follows the attacker's level, not the
-defender's: level 43 mobs read 1.816, 1.811 and 1.811 against the warrior at 43, 44 and 45.
+Rage from damage taken is 2.5 x (1 - A) x damage before armor / c. A is the armor the game assumes in place of the
+defender's own. Measured k is 2.5 x (1 - A), from the damage each hit implies before armor. To get that damage, divide
+the logged amount by the armor factor, which removes per-mob damage multipliers. Measured k follows the attacker's
+level, not the defender's: level 43 mobs read 1.816, 1.811 and 1.811 against the warrior at 43, 44 and 45.
 
 | Attacker level | Measured k                                                                                    | Table that stood before | Table after                        |
 | -------------- | --------------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------- |

@@ -10,10 +10,10 @@ Replaced by: R-0054
 The settings offer one elixir per exclusive group, and the sim takes the first of each group the spec names.
 
 An elixir's group is the first aura its on-use spell applies. The five elixirs that grant the 2% crit (the Mongoose, the
-Grizzly, the Owl, Sages and the Whale) share one Critical Strike group instead. Each of those five goes beside an elixir
-of its first stat. Elixir of the Grizzly goes beside Elixir of Greater Strength, and Elixir of the Mongoose beside
-Elixir of Greater Agility. Juju Power 12451, Juju Might 12460 and Bogling Root 5206 belong to no group and are picked
-beside the elixirs.
+Grizzly, the Owl, Sages and the Whale) share one Critical Strike group instead. So each of those five goes beside an
+elixir of its first stat. Elixir of the Grizzly goes beside Elixir of Greater Strength, and Elixir of the Mongoose
+beside Elixir of Greater Agility. Juju Power 12451, Juju Might 12460 and Bogling Root 5206 belong to no group and are
+picked beside the elixirs.
 
 Across the groups, each stat the elixirs grant counts only the strongest elixir's amount, and only one elixir's 2% crit
 counts. Beside Elixir of the Mongoose, Elixir of Ferocity adds its Strength and no Agility. The Jujus and Bogling Root

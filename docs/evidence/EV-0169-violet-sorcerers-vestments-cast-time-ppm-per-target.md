@@ -27,13 +27,15 @@ So a landing gets credit for a proc 20 ms before to 60 ms after it.
   into one unit, and count its targets. A unit is lone when no other hostile cast, landing or debuff of the wearer comes
   within 400 ms. Its cast time is the time from begincast to cast that the log shows, haste included, and 0 for an
   instant. These logs cannot tell whether the game prices a spell on its base or its hasted cast time.
-- Fit: P(proc) = 1 − (1 − PPM × max(cast time, floor) / 60)^targets, set against 1 − (1 − c)^targets with one flat
+- Fit: P(proc) = 1 − (1 − PPM × max(cast time, floor) / 60)^targets. Set it against 1 − (1 − c)^targets with one flat
   chance c, by likelihood, with a 1,000-draw bootstrap over wearers.
-- Left out of the fit, as triggers whose roll is not a landing: wand Shoot, channelled area ticks (Blizzard, Rain of
-  Fire, Hellfire, Hurricane), Arcane Missiles, Mind Flay, Drain Life, Drain Soul, Ignite, Chilled and Melee.
+- Left out of the fit, as triggers whose roll is not a landing:
+    - wand Shoot
+    - channelled area ticks (Blizzard, Rain of Fire, Hellfire, Hurricane)
+    - Arcane Missiles, Mind Flay, Drain Life, Drain Soul, Ignite, Chilled and Melee
 - All hits: procs over the summed max(cast time, 1.5 s) / 60 of every target hit by a spell in the fit. Drop procs from
-  60 ms before to 20 ms after a trigger outside it: the casts of Blizzard, Rain of Fire, Arcane Missiles, Mind Flay,
-  Drain Life, Counterspell, Polymorph, and any landing with no cast time.
+  60 ms before to 20 ms after a trigger outside it. Those triggers are the casts of Blizzard, Rain of Fire, Arcane
+  Missiles, Mind Flay, Drain Life, Counterspell, Polymorph, and any landing with no cast time.
 - The 5-piece bonus counts only units and hits more than 15 s after the wearer's last summon.
 
 ## 4-piece: Violet Meditation
@@ -83,8 +85,8 @@ Triggers outside the fit, on lone units:
 
 146 reports, 125 players (147 runs: 97 mage, 25 warlock, 14 priest, 9 druid, 2 shaman), and 2,722 summons in fights with
 5 pieces. The shortest gap between two summons is 15,005 ms. Gaps from 15 to 20 s are as common as later ones. So the 15
-s cooldown holds, and a living elemental does not block a new one. No run shows a stretch with 3 or more summons due,
-and none is seen. Two elementals are up at once in 63 of 161 wearer runs, and three in none. One lasts about 20 s, and
+s cooldown holds, and a living elemental does not block a new one. No run shows a stretch with 3 or more summons due
+and none seen. Two elementals are up at once in 63 of 161 wearer runs, and three in none. One lasts about 20 s, and
 the next comes 15 s after it at the soonest. Each elemental is its own unit instance, alive from its summon to its last
 swing. Leave out one report that repeats a single summon under 21 fight ids at the same timestamp. 33 summons fall in
 fights whose CombatantInfo shows only 4 pieces.
@@ -112,10 +114,10 @@ Its damage before armor is each hit's `unmitigatedAmount`, over 16,124 normal hi
 
 Each cell is the median over the groups. Across groups, the median hit runs from 34 (10th percentile) to 58 or 59
 (90th), per fight or per summon. That spread is the owner's level. The logs carry no level, so read it off each owner's
-CombatantInfo talent tree: talent points spent plus 9. Level 60 players in level 60 dungeons hold 49 to 51 points. The
+CombatantInfo talent tree: talent points used plus 9. Level 60 players in level 60 dungeons hold 49 to 51 points. The
 talent level is never below the highest required level of the gear worn. Owners at 33 points cast level 42 spell ranks.
-Over 2,126 summons with 3 or more normal hits, from owners of level 32 to 54, the median hit divided by 2 s of
-CreatureAutoAttackDps for the owner's level stays flat:
+The 2,126 summons with 3 or more normal hits come from owners of level 32 to 54. Over them, the median hit divided by
+2 s of CreatureAutoAttackDps for the owner's level stays flat:
 
 | Owner level | Summons | Median hit |          Share |
 | ----------- | ------: | ---------: | -------------: |
@@ -209,10 +211,10 @@ yGj8MbJ7YrxnZmWq*, yaYtkz3mNhTWwxAJ, ym6CzKL4B1hnYaJQ, ymAPWzKdB6Zkv24f*, yrLT3a
 - Date: 2026-11-22 to 2026-11-26
 - Pull request: #1250
 
-Count normal hits before armor on targets of level 60 and below, with no debuff that lowers the elemental's damage on
-it, as EV-0217 counts them. The owners run from level 32 to 57. Over 7,416 hits, the share of 2 s of the creature dps
-for the owner's level is 0.614 (0.613 to 0.615). The 1st to 99th percentile is 0.500 to 0.681. At single owner levels,
-the hits run wider than ±10% of 0.62 rounded down, and about as wide as ±14%:
+Count normal hits before armor on targets of level 60 and below. Leave out targets with a debuff that lowers the
+elemental's damage, as EV-0217 counts them. The owners run from level 32 to 57. Over 7,416 hits, the share of 2 s of the
+creature dps for the owner's level is 0.614 (0.613 to 0.615). The 1st to 99th percentile is 0.500 to 0.681. At single
+owner levels, the hits run wider than ±10% of 0.62 rounded down, and about as wide as ±14%:
 
 | Owner level | Hits  | Logged   | ±10% rounded down | ±14% rounded down |
 | ----------- | ----- | -------- | ----------------- | ----------------- |

@@ -16,9 +16,14 @@
 ## Method
 
 Only the stretches inside the five instances count. A hit is one of the warrior's own damage or miss lines. The lines
-are a white swing, a Windfury Totem hit (10610), or a Heroic Strike, Cleave, Shield Slam, Revenge, Thunder Clap,
-Retaliation, Victory Rush or Shield Bash. Landed means a hit, a crit or a glancing blow. A proc is an energize of 12964,
-and a hit has one when it logs from 5 ms before the hit to 40 ms after it. A hit is isolated when the warrior logs no
+are:
+
+- a white swing
+- a Windfury Totem hit (10610)
+- a Heroic Strike, Cleave, Shield Slam, Revenge, Thunder Clap, Retaliation, Victory Rush or Shield Bash
+
+Landed means a hit, a crit or a glancing blow. A proc is an energize of 12964. A hit has one when it logs from 5 ms
+before the hit to 40 ms after it. A hit is isolated when the warrior logs no
 other hit within 100 ms of it. A Cleave's lines on its targets log within 3 ms of each other, nearly all in the same ms,
 and count as one cast. Lines of one Thunder Clap or Retaliation that log in the same ms do not break each other's
 isolation, and each counts as a hit. The same window shifted 0.3 to 0.9 s later finds a proc after 0.7% of hits, the
@@ -57,9 +62,9 @@ Every landed hit, isolated or not:
 | Revenge       | 16 / 737           |  2.2% |
 | Thunder Clap  | 51 / 2,777         |  1.8% |
 
-Of the 95 Shield Slam, Revenge and Thunder Clap hits with a proc, 75 share it with a landed white swing, Windfury Totem
-hit, Heroic Strike or Cleave. The other hit's window holds the proc too. The other 20 come to 0.43% of those abilities'
-hits, under the 0.7% the shifted window finds.
+Of the 95 Shield Slam, Revenge and Thunder Clap hits with a proc, 75 share it with another hit. That hit is a landed
+white swing, Windfury Totem hit, Heroic Strike or Cleave. The other hit's window holds the proc too. The other 20 come
+to 0.43% of those abilities' hits, under the 0.7% the shifted window finds.
 
 The instances hold 3,123 energizes of 12964 against 5,252 landed hits of the four kinds that roll it. Those hits are
 2,572 white swings, 513 Windfury Totem hits, 493 Heroic Strikes and 1,674 Cleave target hits. The share is 59.5%. No
@@ -68,9 +73,9 @@ of the 77 avoided Cleave lines and 32 avoided Windfury hits that show an energiz
 kinds. The partner is the other target's line, or the hit that brought the Windfury hit.
 
 Push 114115 (2026-11-16), before this log's push 114122, widened 12322's proc mask from melee swings (0x4) to melee
-swings and abilities (0x14). EV-0138 reads the same on a dual-wielding Fury warrior after push 114115: Whirlwind 2 of
-425, Heroic Strike 14 of 20, Cleave 111 of 165 hit lines. EV-0136's reports run to 2026-11-16, mostly before that
-push, so its 0.26% after melee abilities alone reads the old row.
+swings and abilities (0x14). EV-0138 reads the same on a dual-wielding Fury warrior after push 114115. The hit lines
+read Whirlwind 2 of 425, Heroic Strike 14 of 20 and Cleave 111 of 165. EV-0136's reports run to 2026-11-16, mostly
+before that push, so its 0.26% after melee abilities alone reads the old row.
 
 ## Warrior's Resolve
 
@@ -87,7 +92,12 @@ it. A proc next to two hits counts for both. The swings are every landed white s
 The last row adds the first two, so a heal next to a swing and a Windfury hit counts twice there. Counted once, 110
 heals fit a landed swing's or Windfury hit's window, 3.57% and 0.97 PPM.
 
-Cleave had a proc on 0 of 1,674 target hits, Heroic Strike on 1 of 493, Shield Slam on 0 of 1,119 and Revenge on 1 of 737.
+Hits with a proc:
+
+- Cleave: 0 of 1,674 target hits
+- Heroic Strike: 1 of 493
+- Shield Slam: 0 of 1,119
+- Revenge: 1 of 737
 
 ## Master of Defense, Shield Specialization and Shield Spike
 

@@ -13,21 +13,21 @@
 
 ## Method
 
-The game files give the item a chance-on-hit effect with no proc row, so the rate comes from logs alone. A rolling hit is
-a landed white swing, Stormstrike, Windfury Weapon strike or Windfury Totem strike, each priced at the two-hander's 2.7 s.
-Every proc logs 0 to 2 ms after its hit, so the proc is direct.
+The game files give the item a chance-on-hit effect with no proc row, so the rate comes from logs alone. A rolling hit
+is a landed white swing, Stormstrike, Windfury Weapon strike or Windfury Totem strike, each priced at the two-hander's
+2.7 s. Every proc logs 0 to 2 ms after its hit, so the proc is direct.
 
 The combat log is counted by hand. Its rolling hits are 920 white swings, 290 Stormstrikes, 450 Windfury Weapon strikes
-and 124 Windfury Totem strikes. Its longest stretch with no proc is 89 hits, about 7 expected procs, a
-stretch chance leaves in a count this size, so no stretch is dropped.
+and 124 Windfury Totem strikes. Its longest stretch with no proc is 89 hits, about 7 expected procs.
+Chance leaves such a stretch in a count this size. So no stretch is dropped.
 
 The reports are counted by `forever-sweep-auto/analyze.py` version 21 on every wearer stream on disk for the item. It
-leaves paladins out (owner decision, PR #1302), drops one hunter's swapped stretch (9.3 active minutes, 109 hits), and
-finds too few lone units for a one-hand white or specials rate. Report dMgz4L3C6YKJqZGQ 2, a shaman with no gear snapshot
-in the report, is left out.
+leaves paladins out (owner decision, PR #1302). It drops one hunter's swapped stretch (9.3 active minutes, 109 hits). It
+finds too few lone units for a one-hand white or specials rate. Report dMgz4L3C6YKJqZGQ 2, a shaman with no gear
+snapshot in the report, is left out.
 
-The rate pools both counts, rounded to the nearest 0.05. With 4 wearers the interval
-is a Poisson interval on the procs. It is observed: no lone-unit rate checks it.
+The rate pools both counts, rounded to the nearest 0.05. With 4 wearers the interval is a Poisson interval on the
+procs. It is observed: no lone-unit rate checks it.
 
 ## Rate
 
@@ -58,6 +58,9 @@ seal hit.
 | White + Seals of Command      |        7 / 30 |  23.3% | 2.4 rolls, first paladin  |
 | White + Seals of Command      |       22 / 37 |  59.5% | 8.0 rolls, second paladin |
 
-The units with no seal hit agree with the rate. The extra comes from units with a seal hit: a Seal of Righteousness
-hit reads about half a roll more, and the Seals of Command strike reads the two rolls EV-0155 finds on one paladin and
-far more on the other, on 37 units. Neither is settled, so the paladins set nothing.
+The units with no seal hit agree with the rate. The extra comes from units with a seal hit:
+
+- A Seal of Righteousness hit reads about half a roll more.
+- The Seals of Command strike reads the two rolls EV-0155 finds on one paladin and far more on the other, on 37 units.
+
+Neither is settled, so the paladins set nothing.

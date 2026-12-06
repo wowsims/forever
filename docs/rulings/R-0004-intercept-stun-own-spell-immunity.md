@@ -6,4 +6,5 @@
 - Evidence: pending
 
 Intercept's stun is its own spell from the stun row. The stun rolls `OutcomeMagicHitAndCrit` with an empty proc mask.
-Targets at character level + 3 are immune to the stun and its damage. At fight-end teardown, neither the stun nor its damage is applied.
+Targets at character level + 3 are immune to the stun and its damage. At fight-end teardown, neither the stun nor its
+damage is applied.

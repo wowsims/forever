@@ -20,12 +20,11 @@ A proc is an application or refresh of Holy Strength (20007) on the wearer. The 
 non-periodic melee hits. On the main hand these are its white swings and every melee-defense hit (abilities and
 triggered hits such as seals). On the off hand these are its white swings. A dual wielder's white swings are split
 between the hands by their damage before crits. The procs expected at 1 per minute are each enchanted hand's hits times
-its weapon's base speed, divided by 60, and a wearer with the enchant on both hands counts both. The rate is the procs
-over that expected count.
+its weapon's base speed, divided by 60. A wearer with the enchant on both hands counts both. The rate is the procs over
+that expected count.
 
-Leave out druids. Druids in Cat Form swing the paw, not the enchanted staff. Their two runs read 0.11 per minute
-on the staff's speed.
-Count runs that appear in two reports with the same counts once.
+Leave out druids. Druids in Cat Form swing the paw, not the enchanted staff. Their two runs read 0.11 per minute on the
+staff's speed. Count runs that appear in two reports with the same counts once.
 
 ## Rate
 

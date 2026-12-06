@@ -19,15 +19,15 @@
 ## Creature types
 
 The game files' Creature table holds only companions and pets, so a target's type comes from its NPC tooltip. An
-Enhancement shaman in the same Stratholme group, wearing the same clasp, takes the bonus on the Scarlet targets, so the
+Enhancement shaman in the same Stratholme group, wearing the same clasp, takes the bonus on the Scarlet targets. So the
 game treats them as Humanoids. The log's spell power field never holds the bonus. Across the paladin's own lines whose
 target switched between a Humanoid and an Undead, the field stayed the same 40 times and changed once.
 
 ## Seal of Fury and Judgement of Fury against the clasp
 
-A Seal of Fury hit fits a reading, at the hit's base and coefficient in build 1.60.1.70938, when floor(35 + 0.1 × (spell
-power + extra)) equals its base amount. Read spell power from the paladin's own line at most 10 s before the hit. A hit
-discriminates when +0 and +10 predict different amounts. Undead are the control.
+A Seal of Fury hit fits a reading when floor(35 + 0.1 × (spell power + extra)) equals its base amount. The reading uses
+the hit's base and coefficient in build 1.60.1.70938. Read spell power from the paladin's own line at most 10 s before
+the hit. A hit discriminates when +0 and +10 predict different amounts. Undead are the control.
 
 | Row                       | Humanoid, fit +10               | Undead, fit +10 |
 | ------------------------- | ------------------------------- | --------------- |
@@ -37,14 +37,13 @@ discriminates when +0 and +10 predict different amounts. Undead are the control.
 Intervals are 95% Wilson intervals. The marked tick's model is floor(39 + 0.042 × spell power), the flat tick and the
 bonus together.
 
-Judgement of Fury rolls too wide for exact fits.
-A linear fit of its base amount on Humanoids minus the other types reads +0.61 ± 1.24 damage.
-The fit holds the target level, spell power and attack power the same.
-The expected value is +4.3 at 0.429, the coefficient in build 1.60.1.70938 (one paladin, 277 hits, 130 on Humanoids).
+Judgement of Fury rolls too wide for exact fits. A linear fit of its base amount on Humanoids minus the other types
+reads +0.61 ± 1.24 damage. The fit covers one paladin's 277 hits, 130 on Humanoids, and holds the target level, spell
+power and attack power the same. The expected value is +4.3 at 0.429, the coefficient in build 1.60.1.70938.
 
-In the Warcraft Logs reports, take each non-crit hit with no block, resist or absorb on a Humanoid.
-Count only hits off the paladin's own Judgement of the Crusader targets, and only while the clasp is worn.
-Compare each with the mean of the same ability's hits on other types within 60 s:
+In the Warcraft Logs reports, take each non-crit hit with no block, resist or absorb on a Humanoid. Count only hits off
+the paladin's own Judgement of the Crusader targets, and only while the clasp is worn. Compare each with the mean of the
+same ability's hits on other types within 60 s:
 
 | Report           | Row               | Hits on Humanoids | Compared | Difference   | +10 expects |
 | ---------------- | ----------------- | ----------------: | -------: | ------------ | ----------- |
@@ -65,12 +64,20 @@ a crit scales it. In these logs the seal's hit had coefficient 0.10 and the judg
 | Consecration, marked tick |   November logs, per log | 0.036 to 0.046 | 0             | 1.47              |
 | Consecration, flat tick   |                          | 0.000          | 0             |                   |
 
-The marked tick's range covers 37 of the 43 November rows, one per log and tick rank, from 2026-11-06 to 2026-11-16. The
-other six read −0.005 (38 ticks, every one under another paladin's judgement), 0.030 ± 0.008 (32), 0.035 ± 0.001 (175),
-0.047 ± 0.006 (7), 0.048 ± 0.007 (16) and 0.065 ± 0.001 (33). A few casters read 1.26 to 2.5 times the row on every
-source at once. This is probably from a talent that raises the judgement on the target, which is not checked.
+The marked tick's range covers 37 of the 43 November rows, one per log and tick rank, from 2026-11-06 to 2026-11-16.
+The other six read:
+
+- −0.005 (38 ticks, every one under another paladin's judgement).
+- 0.030 ± 0.008 (32).
+- 0.035 ± 0.001 (175).
+- 0.047 ± 0.006 (7).
+- 0.048 ± 0.007 (16).
+- 0.065 ± 0.001 (33).
+
+A few casters read 1.26 to 2.5 times the row on every source at once. This is probably from a talent that raises the
+judgement on the target, which is not checked.
 
 Consecration's k sits outside the base amount, which holds the caster's spell power, the versus bonus and the done
-multipliers. In the Retribution paladin's four logs, Vengeance raises the marked tick's base by ×1.082.
-It leaves k where it is: 0.041 ± 0.001 over 61 ticks without Vengeance and 0.041 ± 0.001 over 393 with it.
-A scaled k would read 0.044. October logs, on an older game build, read the marked tick's k at 0.084 to 0.111.
+multipliers. In the Retribution paladin's four logs, Vengeance raises the marked tick's base by ×1.082. It
+leaves k where it is: 0.041 ± 0.001 over 61 ticks without Vengeance and 0.041 ± 0.001 over 393 with it. A scaled k would
+read 0.044. October logs, on an older game build, read the marked tick's k at 0.084 to 0.111.

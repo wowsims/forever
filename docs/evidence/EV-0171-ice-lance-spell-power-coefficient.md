@@ -45,12 +45,13 @@ to 2.01). Frost Nova without Fingers of Frost reads ×4 on its three hits.
 
 The Emblem's buff (1318930) adds 35 spell damage while it lasts, and 35 more against Dragonkin. Its gain is the damage
 with the buff up less the damage with it down, in the same gear. Weight each gear setup by the inverse of its variance.
-Leave out hits on Plagued Hatchlings, whelps and the only target whose name reads as Dragonkin. Ice Lance gains +1.4 ±
-1.0 over three gear setups in the first geared set. It gains +2.8 ± 0.9 over five in the second, and +2.2 ± 0.7
-together. A coefficient of 0.115 gives +4.0. With the hatchlings kept, the sets read +1.9 ± 1.1 and +3.0 ± 0.95, and
-+2.5 ± 0.7 together. No Frostbolt under the Emblem hit a hatchling, so the logs do not confirm their type. Frostbolt
-Rank 10 in the second set gains +29.8 ± 1.6. Its 0.814 gives +28.5. That is on 354 hits with neither Ice Barrier nor
-Frigid Power, 122 of them under the Emblem.
+Leave out hits on Plagued Hatchlings, whelps and the only target whose name reads as Dragonkin.
+
+Ice Lance gains +1.4 ± 1.0 over three gear setups in the first geared set. It gains +2.8 ± 0.9 over five in the second,
+and +2.2 ± 0.7 together. A coefficient of 0.115 gives +4.0. With the hatchlings kept, the sets read +1.9 ± 1.1 and
++3.0 ± 0.95, and +2.5 ± 0.7 together. No Frostbolt under the Emblem hit a hatchling, so the logs do not confirm their
+type. Frostbolt Rank 10 in the second set gains +29.8 ± 1.6 on 354 hits with neither Ice Barrier nor Frigid Power. 122
+of those hits are under the Emblem. Frostbolt Rank 10's coefficient of 0.814 gives +28.5.
 
 Either way, the two sets together sit three or more standard errors above no gain. They sit two to three below the full
 +4.0. So how much of the buff reaches Ice Lance is not settled. The sim adds all of it.

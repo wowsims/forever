@@ -49,12 +49,12 @@
   reports 2026-11-18 to 2026-12-06; the hunter reports 2026-12-04 19:01 to 2026-12-06 09:19 UTC
 - Pull request: #1432
 
-Neither the item's use nor the player's summon logs, so the player's timers run from the dragonling's first swing, a
+Neither the item's use nor the player's summon logs. So the player's timers run from the dragonling's first swing, a
 lower bound on the time since the summon. Rezznik's summon logs, and his timers run from it. A dragonling's numbers are
-its own events' resources and the hits' amount before armor or the target's modifiers (`unmitigatedAmount` in a
-report). A debuff stack's share of a hit is the hit with stacks up less the same spell's hits with none, taken before
-Curse of the Elements' 1.10 and before the crit. Rezznik's dragonlings are used only for what a creature's spells and
-script share with the player's: their health differs, and half of them die within 9 s (31 live 20 s or more).
+its own events' resources and the hits' amount before armor or the target's modifiers (`unmitigatedAmount` in a report).
+A debuff stack's share of a hit is the hit with stacks up less the same spell's hits with none. It is taken before Curse
+of the Elements' 1.10 and before the crit. Rezznik's dragonlings are used only for what a creature's spells and script
+share with the player's. Their health differs, and half of them die within 9 s (31 live 20 s or more).
 
 | Reading                 | Measured                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Sim (level 60)                                                                                                                                                                                                                                                  |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -69,13 +69,18 @@ script share with the player's: their health differs, and half of them die withi
 | Flame Breath timing     | player's: begun 3.3 and 54.7 s after the first swing (49.7 s from the first's cast end to the second's begin), and 34.4 s. Rezznik's: first begun 2.4 to 48.6 s after the summon, spread evenly (10% by 9.7 s, 32% by 17.3, 52% by 32.6, 71% by 48.6, Kaplan-Meier); none cast a second, and five kept swinging 16 to 36 s after their one cast                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | first uniform 2 to 65 s after the summon, then 40 to 60 s after each cast end                                                                                                                                                                                   |
 | Order                   | with both due, Flame Buffet, then Flame Breath 0.2 s after its cast end (4 of Rezznik's 9 Breaths after a Buffet)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Flame Buffet first                                                                                                                                                                                                                                              |
 
-The spells' amounts are the game files' at level 60, counted from BaseLevel 0: Flame Buffet 20 ± 1 plus 1 a level,
-its debuff 20 plus 1 a level, Flame Breath 5 plus 5 a level. Flame Breath's 40 to 60 s wait is fitted from one measured
-wait, 49.7 s, and Rezznik's dragonlings die before a second cast, so it is a fit from thin data.
+The spells' amounts are the game files' at level 60, counted from BaseLevel 0:
 
-The warlock is an orc (he casts Blood Fury in the second summon's fight), and his dragonling's amounts are Rezznik's
-or lower, never 5% above: Command reaches no guardian. Its rows 20575 and 20576 add their 5 to Tamed Pet Passive, which
-a hunter's pet and a warlock's demon carry, and the sim leaves every guardian out of it.
+- Flame Buffet: 20 ± 1 plus 1 a level.
+- Its debuff: 20 plus 1 a level.
+- Flame Breath: 5 plus 5 a level.
+
+Flame Breath's 40 to 60 s wait is fitted from one measured wait, 49.7 s. Rezznik's dragonlings die before a second cast,
+so it is a fit from thin data.
+
+The warlock is an orc (he casts Blood Fury in the second summon's fight). His dragonling's amounts are Rezznik's or
+lower, never 5% above: Command reaches no guardian. Its rows 20575 and 20576 add their 5 to Tamed Pet Passive, which a
+hunter's pet and a warlock's demon carry. The sim leaves every guardian out of it.
 
 ## Command and the hunter's hawks
 
@@ -86,11 +91,15 @@ a hunter's pet and a warlock's demon carry, and the sim leaves every guardian ou
   the 2026-12-01 pet damage change and the 2026-12-04 hunter hotfix.
 
 Level 60 hunters with Unleashed Fury 5/5 and Focused Fire 2/2, 100 normal hits or more of their hawks in the report. A
-hit is a hawk's white swing that is no crit, glancing blow or block, before armor, with the hawk's attack power from
-the swing's own cast event. An orc is a hunter who casts Blood Fury 20572 in the report. A hunter who is no orc casts
-Berserking, War Stomp, Shadowmeld or Stoneform (31 hunter reports) or sits in the other faction than every Blood Fury
-caster (39). The 23 hunter reports of the orcs' faction with no racial cast are left out. "Over the line" is the mean
-hit over the sim's swing for that attack power (EV-0073).
+hit is a hawk's white swing that is no crit, glancing blow or block, before armor. It uses the hawk's attack power from
+the swing's own cast event. An orc is a hunter who casts Blood Fury 20572 in the report. A hunter who is no orc does one
+of these:
+
+- Casts Berserking, War Stomp, Shadowmeld or Stoneform (31 hunter reports).
+- Sits in the other faction than every Blood Fury caster (39).
+
+The 23 hunter reports of the orcs' faction with no racial cast are left out. "Over the line" is the mean hit over the
+sim's swing for that attack power (EV-0073).
 
 | Report start, UTC          | Hunters | Hunter reports | Normal hits | Hawk attack power | Hit  | Over the line |
 | -------------------------- | ------- | -------------- | ----------- | ----------------- | ---- | ------------- |
@@ -102,9 +111,9 @@ hit over the sim's swing for that attack power (EV-0073).
 | 12-06 00:00 on             | not orc | 13             | 4,386       | 1364              | 52.5 | 0.980         |
 
 The sim's line runs a little high at low attack power, which is the last window's gap: its other hunters' hawks carry
-180 less. With the attack power taken out by the reports themselves, a line through the 70 other hunter reports (22,533
-hits, 67 hunters), the 66 orc hunter reports (20,441 hits, 61 hunters) read 0.999 of it, 0.997 to 1.001 at 95% over
-hunter reports. Command's 5% would read 1.050.
+180 less. With the attack power taken out by the reports themselves, a line runs through the 70 other hunter reports
+(22,533 hits, 67 hunters). The 66 orc hunter reports (20,441 hits, 61 hunters) read 0.999 of it, 0.997 to 1.001 at 95%
+over hunter reports. Command's 5% would read 1.050.
 
 Orc hunters' reports (65):
 
@@ -155,32 +164,37 @@ faction. Hits are normal hits before armor or resists.
 | Whelp's Acid Spit, from 2026-12-01 22:00 | 1 not orc   | 410  | 256 to 349 on 409, mean 298.9      |              |
 
 The chicken reads no Command: none of the orcs' 65 hits in Chicken Fury is over 101. The whelp is thin and leans the
-same way. The orcs' 21 Acid Spits average 1.021 of the other owners' mean for their window, where 21 of the others'
-hits fall between 0.964 and 1.037 at 95% and Command would read 1.050. Three of the first orc's hits (220, 222, 223) sit
-under the 224 that Command would make of the others' lowest roll, and three sit at 294, over the others' usual 289. The
-whelp's amounts rise by 1.2 with the creature damage change of 2026-12-01 about 22:00 UTC, so it is read on either
-side.
+same way. The orcs' 21 Acid Spits average 1.021 of the other owners' mean for their window. 21 of the others' hits fall
+between 0.964 and 1.037 at 95%, and Command would read 1.050. Three of the first orc's hits (220, 222, 223) sit under
+the 224 that Command would make of the others' lowest roll. Three sit at 294, over the others' usual 289. The whelp's
+amounts rise by 1.2 with the creature damage change of 2026-12-01 about 22:00 UTC, so it is read on either side.
 
 ## Open
 
 - Why the first player summon's two Flame Breaths logged nothing on Servant of Razelikh, which was in the cone by
-  position and facing; the second summon's Flame Breath hit Darkmaster Gandling.
+  position and facing. The second summon's Flame Breath hit Darkmaster Gandling.
 - Every dragonling amount on Darkmaster Gandling reads 2 to 3 lower before mitigation than on the first summon and on
-  Rezznik's: 113 against 115, 303 against 305, 77 against 79 to 81. The sim keeps the game files' amounts.
-- The cast timers rest on two player summons, both of which reached 3 stacks in their 60 s, and on Rezznik's
-  dragonlings, most of which die within 9 s.
-- Rezznik's spells miss players 47 times in 70 (Flame Buffet 30 of 44, with 3 more fully resisted, Flame Breath 17 of
-  26), far over a level 60 caster's; his dragonling's hit is not carried over to the player's.
-- One owner level: the spell amounts are the same on the player's level 60 dragonling and on Rezznik's, so whether
-  they follow the owner's level or a fixed 60 is not measured.
+  Rezznik's:
+    - 113 against 115.
+    - 303 against 305.
+    - 77 against 79 to 81.
+- The sim keeps the game files' amounts.
+- The cast timers rest on two player summons and on Rezznik's dragonlings. Both player summons reached 3 stacks in their
+  60 s. Most of Rezznik's dragonlings die within 9 s.
+- Rezznik's spells miss players 47 times in 70, far over a level 60 caster's:
+    - Flame Buffet: 30 of 44, with 3 more fully resisted.
+    - Flame Breath: 17 of 26.
+- Rezznik's dragonling's hit is not carried over to the player's.
+- One owner level: the spell amounts are the same on the player's level 60 dragonling and on Rezznik's. So whether they
+  follow the owner's level or a fixed 60 is not measured.
 - Whether two owners' dragonlings on one target share one debuff and its 5 stacks is not measured. The sim gives them
   one, the smaller bonus.
 - The dragonling's swing crits 4 times in the player's 51 swings. A guardian in the sim carries no crit chance.
 - Nothing in the sim damages a guardian, so the dragonling stays up its 60 s.
 - Demonic Brand reads 8.4 a stack on the first summon (8.0 to 8.8 at 95%) and 8.0 on the second. The sim's Imp gains
   8.2 at the Fire Brand build's talents, 1.31 times the 7.8% of the debuff's 80. The logged warlock's talents were not
-  read. Only the Imp's fire brand was measured; the other demons' shadow brand follows the same rule in the sim.
+  read. Only the Imp's fire brand was measured. The other demons' shadow brand follows the same rule in the sim.
 - Command on Dragon's Call's whelp rests on two orc hunters' 21 Acid Spits and 3 swings, too few to settle it alone.
   The dragonling, the hawks and the Battle Chicken read none.
-- The tamed pets of the same hunter reports give no reading of Command: the family's damage share is not in the
-  reports, and the orc pets read 0.94 of the other hunters' line, 0.86 to 1.01.
+- The tamed pets of the same hunter reports give no reading of Command. The family's damage share is not in the
+  reports. The orc pets read 0.94 of the other hunters' line, 0.86 to 1.01.

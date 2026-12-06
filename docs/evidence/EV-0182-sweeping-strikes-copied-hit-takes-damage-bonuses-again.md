@@ -11,15 +11,15 @@
 
 ## Method
 
-Each copied hit is paired with the warrior's last damage event within 60 ms before it on another target, other than
-12723 and 26654, with damage and no absorb: 20,650 pairs. Enrage (12880, a row of +10% physical damage done) is
-tracked from the warrior's own apply and remove events. The talent rank behind it is not logged. Sunder Armor counts
-only the warrior's own applications, since a stream holds no other player's debuffs.
+Each copied hit is paired with the warrior's last damage event within 60 ms before it on another target. That event is
+not 12723 or 26654 and has damage and no absorb. That gives 20,650 pairs. Enrage (12880, a row of +10% physical damage
+done) is tracked from the warrior's own apply and remove events. The talent rank behind it is not logged. Sunder Armor
+counts only the warrior's own applications, since a stream holds no other player's debuffs.
 
 The ratio of a copy to its hit depends on the two targets' armor, which Sunder Armor and other debuffs change. So the
-comparisons take two copies on the same pair of targets (the same target ids and instances, the hit on the first, the
-copy on the second) at most 10 s apart and compare their copy-to-hit ratios. Every row takes two hits that did not crit,
-except the row that pairs a crit with a hit that did not.
+comparisons take two copies on the same pair of targets at most 10 s apart. The target ids and instances match, the hit
+on the first target and the copy on the second. Each comparison then compares their copy-to-hit ratios. Every row takes
+two hits that did not crit, except the row that pairs a crit with a hit that did not.
 
 ## The copy follows its hit
 
@@ -29,8 +29,8 @@ except the row that pairs a crit with a hit that did not.
 | Same Enrage state                                | 5,753 | +0.00%               | −0.61% to +0.43% | 29.7%     |
 | One hit a crit, one not                          | 2,328 | −0.03%               | −0.33% to +0.20% |           |
 
-The hits themselves differ by a median 5.66% from one to the next, so the copy is a copy of its hit, not a damage roll
-of its own, and it carries the hit's crit. No copy crits itself (all 20,650 log hit type 1).
+The hits themselves differ by a median 5.66% from one to the next. So the copy is a copy of its hit, not a damage roll
+of its own. It carries the hit's crit. No copy crits itself (all 20,650 log hit type 1).
 
 ## Armor: the second target's
 

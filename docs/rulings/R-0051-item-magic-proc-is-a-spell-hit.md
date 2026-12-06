@@ -7,10 +7,10 @@
 - Pull request: #1135
 - Evidence: EV-0149, EV-0161, EV-0226
 
-An item, enchant or set proc casts a spell that the shared builders build from its row. The builders cover
-`NewSpellDataDamageProc`, a set bonus proc, a consumable's combat spell and an absorb's break damage. That spell deals
-its damage as a spell of its own. If the spell has the magic defense type, it takes `ProcMaskSpellDamage`, whether a
-weapon proc or an equip proc cast it.
+If the shared builders build an item, enchant or set proc's spell from its row, the spell deals damage as a spell of its
+own. The builders cover `NewSpellDataDamageProc`, a set bonus proc, a consumable's combat spell and an absorb's break
+damage. If the spell has the magic defense type, it takes `ProcMaskSpellDamage`, whether a weapon proc or an equip
+proc cast it.
 
 The spell keeps `SpellFlagProc`, so a listener on spell damage hears it only if the listener can proc from procs.
 Revelation, Insight and the paladin's Vengeance roll on it in game.
@@ -28,7 +28,7 @@ poisons, Shadowguard and Touch of Weakness.
   of 1 gives (EV-0149).
 - Flametongue Totem's crits give Vengeance as Fiery Weapon's do (EV-0226).
 
-Revelation and Vengeance can proc from procs. Bolt's Charged Eyeball cannot, and it hears no hit of Instant Poison,
+Revelation and Vengeance can proc from procs. Bolt's Charged Eyeball cannot, so it hears no hit of Instant Poison,
 Lightning Shield, Shadowguard or Touch of Weakness. The rest follow from the game files.
 
 A hand-written listener can test `ProcMaskSpellDamage` itself, rather than through a `ProcTrigger`. If its spell cannot

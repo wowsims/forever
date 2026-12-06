@@ -53,18 +53,18 @@
 
 A character is a name within a region. A stretch is the wearer's events between two of its combatant info snapshots
 whose main hand carries the enchant. A fight logged in two reports counts once. A proc is an application or a refresh
-of the class's Revelation buff on the wearer: mage 1248808, priest 1323377, warlock 1323392, druid 1323400, hunter
-1323410, shaman 1323418, paladin 1323419. A roll is a landed hit of the wearer that does not crit, a block or a
-partial resist included. The buff logs 5 to 50 ms after its hit for the casters.
+of the class's Revelation buff on the wearer. The buffs are mage 1248808, priest 1323377, warlock 1323392, druid
+1323400, hunter 1323410, shaman 1323418 and paladin 1323419. A roll is a landed hit of the wearer that does not crit, a
+block or a partial resist included. The buff logs 5 to 50 ms after its hit for the casters.
 
 Three counts are used, and each number says which:
 
 - Counted alone: clusters of the wearer's hits, chained while 60 ms apart or less, that hold one ability id only.
   Their procs run from the first hit to 50 ms after the last.
-- Counted apart: a hit with no other rolling spell of the wearer from 400 ms before it to 100 ms after, and a proc
-  within 100 ms after it.
-- Fitted share: one chance per ability id fitted over every wearer of the class at once, each proc shared among the
-  wearer's rolls in the 400 ms before it in proportion to chance times lag share. Its proc counts are fractions.
+- Counted apart: a hit with no other rolling spell of the wearer from 400 ms before it to 100 ms after it. Procs count
+  when they come within 100 ms after the hit.
+- Fitted share: one chance per ability id fitted over every wearer of the class at once. Each proc is shared among the
+  wearer's rolls in the 400 ms before it, in proportion to chance times lag share. Its proc counts are fractions.
 
 The wearer's level is not in a report. It is estimated as the highest base level among the ranked class spells the
 wearer casts, a lower bound. An estimate of 60 is exact. The level and crit sections use those stretches. A snapshot
@@ -77,8 +77,14 @@ aura 1248806 and of the seven buffs read the same on 1.60.1.70959.
 
 ## Game builds
 
-The CDN first listed 1.60.1.70862 for product wowf on 2026-11-07 04:43 UTC, 70888 on 2026-11-10 15:10, 70938 on
-2026-11-13 01:36 and 70959 on 2026-11-17 15:19 (wago.tools' build history). On 2026-11-18 the US and EU regions list
+The CDN first listed these builds for product wowf (wago.tools' build history):
+
+- 1.60.1.70862 on 2026-11-07 04:43 UTC.
+- 70888 on 2026-11-10 15:10.
+- 70938 on 2026-11-13 01:36.
+- 70959 on 2026-11-17 15:19.
+
+On 2026-11-18 the US and EU regions list
 70959 and the CN, KR and TW regions 70938. When each region's realms took a build is not recorded, so the events after
 70959 was listed ran on either build. The stretches come from the US, EU, CN, KR and TW regions. Procs by the build
 window of their timestamp:
@@ -168,31 +174,29 @@ with one exception below. What rolls nothing, with rolls and fitted procs:
 | Wand shots                                   | Shoot 5.5 of 67,663, and 0.4 of 3,986 at level estimates of 26 to 31, where the ramp leaves a share                                                               |
 | Attributes[3] 0x10000, suppress caster procs | Thorncurse 0 of 8,937                                                                                                                                             |
 
-- The paladin's judgements and Hammer of Wrath, counted apart on each build window: Judgement of Righteousness 0 of
-  1,197, Judgement of Fury 2 of 6,391, Judgement of Command 2 of 2,053 and Hammer of Wrath 0 of 753. The hits of
-  Righteousness, Fury and Hammer of Wrath have the ranged defense type and Command's the melee one.
+- The paladin's judgements and Hammer of Wrath, counted apart on each build window:
+    - Judgement of Righteousness 0 of 1,197.
+    - Judgement of Fury 2 of 6,391.
+    - Judgement of Command 2 of 2,053.
+    - Hammer of Wrath 0 of 753.
+- The hits of Judgement of Righteousness, Judgement of Fury and Hammer of Wrath have the ranged defense type and
+  Judgement of Command's the melee one.
 - The hunter's Arcane Shot rolls 0 of 3,189 and Volley 0 of 28,587. The buff's class flags name both, and both have the
   ranged defense type. The fit places the hunters' 10 procs on Flame Lash 27655, an item's spell with the magic defense
   type. So nothing a hunter casts rolls it.
-- Seal of Light's heal has no SpellCategories row and rolled on these reports: 494 rolls, 42.7 fitted procs (8.65%),
-  and 33 of 384 counted apart.
-- Seal of Light's heal rolls nothing since 2026-11-24 20:54 UTC (§Count of the 2026-11-24 to 2026-11-29
-  reports).
-- Judgement of Light's heal has no SpellCategories row either, and it rolls nothing: 1 of 1,404 counted apart on the
-  paladins.
-- On every class, with no hit or heal that could roll in the same window, Judgement of Light's heal reads 0 of 896 at
-  rank 4 (15 wearers of five classes) and 0 of 243 at rank 1 (9 wearers of three).
-- Judgement of Light's row differs in `SpellMisc.Attributes[0]`, which carries 0x10 and 0x20000000 on top of the
-  0x40000 both have.
-- The other spells with 0x10 that can be counted apart roll nothing (Shoot 1 of 57,176, Moonshadow 0 of 585, Frenzied
-  Regeneration 0 of 147).
-- Each of them has another reason: a wand shot, or no SpellLevels row.
-- Holy Binding carries 0x10 too. None of its 217 heals counts apart: each lands beside a Flash Heal, and the fit hands
-  Holy Binding 11.7 of them.
-- What makes one heal roll and the other not is not derived.
+- Seal of Light's heal has no SpellCategories row and rolled on these reports: 494 rolls, 42.7 fitted procs (8.65%), and
+  33 of 384 counted apart. It rolls nothing since 2026-11-24 20:54 UTC (§Count of the 2026-11-24 to 2026-11-29 reports).
+  Judgement of Light's heal has no SpellCategories row either, and it rolls nothing: 1 of 1,404 counted apart on the
+  paladins. On every class, with no hit or heal that could roll in the same window, the heal reads 0 of 896 at rank 4.
+  Those are 15 wearers of five classes. At rank 1 it reads 0 of 243, with 9 wearers of three. Its row differs in
+  `SpellMisc.Attributes[0]`, which carries 0x10 and 0x20000000 on top of the 0x40000 both have. The other spells with
+  0x10 that can be counted apart roll nothing (Shoot 1 of 57,176, Moonshadow 0 of 585, Frenzied Regeneration 0 of 147).
+  Each has another reason to roll nothing: a wand shot, or no SpellLevels row. Holy Binding carries 0x10 too. None of
+  its 217 heals counts apart: each lands beside a Flash Heal, and the fit hands Holy Binding 11.7 of them. What makes
+  Seal of Light's heal roll and Judgement of Light's heal not is not derived.
 - Lightning Shield's hits roll (a fitted 351.9 of 4,608, 7.64%) though they answer a strike, as the damage shields do.
-  The Holy Shield hit a paladin's block sets off rolls nothing.
-  It reads 0 of 9,708 and 1 of 1,725 counted apart on the first 82 paladin reports.
+  The Holy Shield hit a paladin's block sets off rolls nothing. It reads 0 of 9,708 and 1 of 1,725 counted apart on the
+  first 82 paladin reports.
 - Explosive Trap's direct hit rolls 0 of 3,376. The trap casts it, and the hunter does not.
 - 1,474 of the mages' 94,176 procs log with no event of the wearer in the 400 ms before them and are not placed.
 - No warrior (3 on the main hand, 2 on the off hand) and no rogue (5 and 1) gains a Revelation buff of any class.
@@ -215,23 +219,37 @@ alone, against the class's own chance on spells of spell level 52 and over:
 |         48 | 103 of 1,051   |                        1.10 |                        1.00 |
 |         50 | 74 of 763      |                        1.12 |                        1.00 |
 
-A fit of the ramp's two ends over the fitted shares at level estimate 60 puts the chance at nothing from 31.5 levels
-under the caster (31.0 to 32.0). It puts the chance at full from 12.0 levels under (10.5 to 13.5). The ramp is
-clamp((SpellLevel + 32 − level) / 20, 0, 1). No cut at all fits 1,340 log likelihood worse. Under 60 the same ramp shows
-against the level estimate. The fitted chance reads 9.1% at a gap under 8 levels, 6.2% at 16 to 19, 4.5% at 20 to 23,
-2.9% at 24 to 27, 0.8% at 28 to 31 and nothing from 32.
+A fit of the ramp's two ends is made over the fitted shares at level estimate 60. It puts the chance at nothing from
+31.5 levels under the caster (31.0 to 32.0). It puts the chance at full from 12.0 levels under (10.5 to 13.5). The ramp
+is clamp((SpellLevel + 32 − level) / 20, 0, 1). No cut at all fits 1,340 log likelihood worse. Under 60 the same ramp
+shows against the level estimate. The fitted chance reads:
+
+- 9.1% at a gap under 8 levels.
+- 6.2% at a gap of 16 to 19.
+- 4.5% at a gap of 20 to 23.
+- 2.9% at a gap of 24 to 27.
+- 0.8% at a gap of 28 to 31.
+- Nothing from a gap of 32.
 
 The ramp reads `SpellLevels.SpellLevel`, since the row's MaxLevel fits worse. Frost Nova and Chain Heal at spell level
 40 and MaxLevel 45 keep 0.59 and 0.53 of the chance. Under the ramp (22 + MaxLevel − level) / 20 they would keep 0.35.
 The ramp covers item and racial spells too. Waveslicer (spell level 45) reads a fitted 6.4% at 60. Spells of spell level
 1 roll nothing from a level estimate of 32 and a share under it. Flametongue Attack reads a fitted 5.0% at estimates of
 20 to 25 (8.9 of 176) and 1.1% at 26 to 31 (13.0 of 1,202). The three spells of spell level 0 in the logs (Cursed Murloc
-Eye, Soul Link, Smokey's Lighter) roll nothing, and none of them is a class spell. A spell with no SpellLevels row rolls
+Eye, Soul Link, Smokey's Lighter) roll nothing. None of them is a class spell. A spell with no SpellLevels row rolls
 nothing either, which is what a spell level of 0 gives from level 32. The direct spells without one, damage shields left
 out, read a fitted 13.7 of 18,038 at level estimates of 32 and over. All 13.7 is on Grounded Electroshock. Counted apart
-they read 0 of 3,239: Ancient Power 0 of 1,214, Blood Siphon 0 of 595, Moonshadow 0 of 585, Grounded Electroshock 0 of
-472, Frenzied Regeneration 0 of 147, Satchel of Potions 0 of 104 and Libram of Divinity 0 of 104. Under an estimate of
-32 they log 8 rolls, too few to show a share.
+they read 0 of 3,239:
+
+- Ancient Power 0 of 1,214.
+- Blood Siphon 0 of 595.
+- Moonshadow 0 of 585.
+- Grounded Electroshock 0 of 472.
+- Frenzied Regeneration 0 of 147.
+- Satchel of Potions 0 of 104.
+- Libram of Divinity 0 of 104.
+
+Under an estimate of 32 these spells log 8 rolls, too few to show a share.
 
 ## The chance and crit
 
@@ -248,14 +266,19 @@ At a level estimate of 60, counted alone on ranked class spells of spell level 5
 
 - Count: §Count of the 2026-11-24 reports
 
-On these reports each target rolled.
-The number of targets a cast hits does not move the chance a roll: 8.42% on
-clusters of one roll, 8.79% on 2 to 3, 8.78% on 4 to 6, 8.83% on 7 to 10 and 8.39% on 11 and over. Nor does the build
-window: the mages at 60 read 8.59% on 70888 (6 characters), 8.99% on 70938 and 8.98% after 70959 was listed. Since
-2026-11-24 20:54 UTC a hit event rolls once.
+On these reports each target rolled. The number of targets a cast hits does not move the chance a roll:
 
-The tooltip says the chance falls as the wearer's crit chance rises. Against crit from gear and intellect, take the
-stretches at a level estimate of 60 and the fitted shares of ranked class spells within 8 levels of the wearer:
+- 8.42% on clusters of one roll.
+- 8.79% on clusters of 2 to 3.
+- 8.78% on clusters of 4 to 6.
+- 8.83% on clusters of 7 to 10.
+- 8.39% on clusters of 11 and over.
+
+Nor does the build window: the mages at 60 read 8.59% on 70888 (6 characters), 8.99% on 70938 and 8.98% after 70959 was
+listed. Since 2026-11-24 20:54 UTC a hit event rolls once.
+
+The tooltip says the chance falls as the wearer's crit chance rises. Take the stretches at a level estimate of 60 and
+the fitted shares of ranked class spells within 8 levels of the wearer. Set them against crit from gear and intellect:
 
 | Class   | Characters |   Rolls | Chance at the class's mean crit | Slope, points per crit percent (95% interval) |
 | ------- | ---------: | ------: | ------------------------------- | --------------------------------------------- |
@@ -273,18 +296,18 @@ mages. For the mages:
 - By crit rating on gear: 9.48% at 0, 9.32% at 7, 9.16% at 14, 8.99% at 21 and 8.35% at 28. By intellect: 9.54% at 250
   to 299, 8.99% at 300 to 349 and 8.58% at 350 to 399.
 - Rating and intellect fitted together read −0.310 (−0.438 to −0.188) and −0.397 (−0.559 to −0.251) points per crit
-  percent, so each counts on its own and by about the crit it gives.
-- The slope holds inside each of the mage's larger spells (Blizzard −0.28, Arcane Explosion −0.22, Flamestrike −0.24),
-  inside each dungeon (−0.344, −0.422 to −0.268) and inside the 70938 window alone (−0.373, −0.474 to −0.279).
+  percent. So each counts on its own and by about the crit it gives.
+- The slope holds inside each of the mage's larger spells (Blizzard −0.28, Arcane Explosion −0.22, Flamestrike −0.24).
+  It holds inside each dungeon (−0.344, −0.422 to −0.268) and inside the 70938 window alone (−0.373, −0.474 to −0.279).
 
-Moonkin Aura 24907 gives its party 3% crit. On wearers that are not druids, at equal crit from gear and intellect, the
-chance with the aura up reads 0.22 points under the chance with it down for mages (−0.49 to +0.06), where three times
-the gear slope is −1.02. The two measurements disagree, and the logs do not say which crit the game counts. The spell's
-own crit against its target does not lower it. Blizzard crits 65% of its hits and Hellfire 60%, with the buff keeping
-them critting. They read 9.24% and 9.34%, as high as their class's other spells.
+Moonkin Aura 24907 gives its party 3% crit. The aura's effect is read on wearers that are not druids, at equal crit from
+gear and intellect. For mages, the chance with the aura up reads 0.22 points under the chance with it down (−0.49 to
++0.06). Three times the gear slope is −1.02. The two measurements disagree, and the logs do not say which crit the game
+counts. The spell's own crit against its target does not lower it. Blizzard crits 65% of its hits and Hellfire 60%, with
+the buff keeping them critting. They read 9.24% and 9.34%, as high as their class's other spells.
 
 The classes' chances differ at the same crit from gear and intellect, in the order their base crit and crit talents
-would give, but those are not in the logs. No formula for the fall is derived here.
+would give. Those are not in the logs. No formula for the fall is derived here.
 
 ## The charge
 
@@ -294,8 +317,8 @@ charge.
 
 ### It goes at the cast
 
-Casts with the buff up just before them, the buff removed within 2 ms of the cast, and the crit of the cast's first
-landed hit:
+Each row counts casts with the buff up just before them. It gives those with the buff removed within 2 ms of the cast,
+and the crit of the cast's first landed hit:
 
 | Class   | Spell              |  Casts | Removed at the cast | First hit crits  | Hit after the cast, median |
 | ------- | ------------------ | -----: | ------------------: | ---------------- | -------------------------: |
@@ -316,38 +339,50 @@ landed hit:
 | Paladin | Flash of Light     |    575 |                 574 | 575 of 575       |                       0 ms |
 | Paladin | Holy Light         |    110 |                 109 | 110 of 110       |                       0 ms |
 
-The first hit is the spell's next landed hit within 4 s of the cast.
-So a cast that misses is paired with a later cast's hit and reads as no crit.
-Frostbolt's row pairs within 1.2 s and has none. A spell with travel time loses the
-buff at the cast and still crits when it lands: Frostbolt, Shadow Bolt, Incinerate, Lightning Bolt and Wrath.
+The first hit is the spell's next landed hit within 4 s of the cast. So a cast that misses is paired with a later cast's
+hit and reads as no crit. Frostbolt's row pairs within 1.2 s and has none. A spell with travel time loses the buff at
+the cast and still crits when it lands: Frostbolt, Shadow Bolt, Incinerate, Lightning Bolt and Wrath.
 
-Some instant casts lose the buff at the cast and do not crit: Fire Blast 391 of 2,373 landed hits, Ice Lance 495 of
-1,613 and Cone of Cold 226 of 2,533. Another cast of the wearer sits within 20 ms of 249 of those Fire Blasts, 234 of
-the Ice Lances and 53 of the Cones of Cold.
-Against 150 of the 1,982 Fire Blasts that crit, so the one charge went to the other cast. The rest are not explained.
+Some instant casts lose the buff at the cast and do not crit:
+
+- Fire Blast 391 of 2,373 landed hits.
+- Ice Lance 495 of 1,613.
+- Cone of Cold 226 of 2,533.
+
+Another cast of the wearer sits within 20 ms of:
+
+- 249 of those Fire Blasts.
+- 234 of the Ice Lances.
+- 53 of the Cones of Cold.
+
+Against that, another cast sits within 20 ms of 150 of the 1,982 Fire Blasts that crit. So the one charge went to the
+other cast. The rest are not explained.
 
 ### A channel kept it to its end until 2026-11-24
 
 - Count: §Count of the 2026-11-24 reports
 
-On these reports a channelled spell the buff names does not spend the charge at its cast. Every hit of the channel
+On these reports a channelled spell the buff names does not consume the charge at its cast. Every hit of the channel
 crits while the buff is up, and the buff goes when the channel ends. Since 2026-11-24 20:54 UTC a channel whose ticks
 cast a spell of their own loses it to its first tick. A channel whose ticks are its own periodic damage kept it past
-its end from that time and loses it to its first tick since 2026-11-25 01:13 UTC. Casts with the buff up and gained
-from another spell:
+its end from that time. Such a channel loses it to its first tick since 2026-11-25 01:13 UTC. Casts with the buff up
+and gained from another spell:
 
 | Spell            | Casts | Hits with the buff up | Hits after it is gone |
 | ---------------- | ----: | --------------------- | --------------------- |
 | Blizzard, mage   | 2,902 | 77,011 of 77,012 crit | 128 of 1,384 crit     |
 | Hurricane, druid |   117 | 3,271 of 3,271 crit   | 11 of 98 crit         |
 
-For Blizzard the removal comes under 1 s after the channel's last hit with no cast of the wearer at that instant in
-2,037 of the 2,902 casts, and within 50 ms of the last hit in 156 more. The removal sits at the wearer's next cast, away
-from the last hit, in 269. A buff gained from a tick of the channel behaves the same: it is removed as the next cast of
-the channel begins, which is when the running one ends (1,946 Blizzard casts, 99% of them straight after a Blizzard
-cast). Rain of Fire, Hellfire and Penance show the same split between casts that keep the buff and casts that begin as
-it is removed. Arcane Missiles' first hit crits on 20,098 of 20,172 casts. Its later hits and its removal are not
-measured.
+For Blizzard the removal comes:
+
+- Under 1 s after the channel's last hit, with no cast of the wearer at that instant, in 2,037 of the 2,902 casts.
+- Within 50 ms of the last hit in 156 more.
+- At the wearer's next cast, away from the last hit, in 269.
+
+A buff gained from a tick of the channel behaves the same. It is removed as the next cast of the channel begins, which
+is when the running one ends. That covers 1,946 Blizzard casts, 99% of them straight after a Blizzard cast. Rain of
+Fire, Hellfire and Penance show the same split between casts that keep the buff and casts that begin as it is removed.
+Arcane Missiles' first hit crits on 20,098 of 20,172 casts. Its later hits and its removal are not measured.
 
 The periodic ticks of a spell the buff names crit while the buff is up, as a channel's hits do:
 
@@ -360,8 +395,8 @@ The periodic ticks of a spell the buff names crit while the buff is up, as a cha
 
 ### Spells the row does not name
 
-These spend the charge at the cast and crit, on every build window, though the buff's class flags do not name them on
-1.60.1.70938 at push 114102 or on 1.60.1.70959. Each has a direct hit and a periodic part:
+These consume the charge at the cast and crit, on every build window. This holds though the buff's class flags do not
+name them on 1.60.1.70938 at push 114102 or on 1.60.1.70959. Each has a direct hit and a periodic part:
 
 | Class   | Spell          | Casts with the buff up | Removed at the cast | Crits of landed hits |
 | ------- | -------------- | ---------------------: | ------------------: | -------------------- |
@@ -373,7 +408,7 @@ These spend the charge at the cast and crit, on every build window, though the b
 | Druid   | Moonfire       |                    280 |                 268 | 217 of 275           |
 | Druid   | Regrowth       |                     43 |                  40 | 42 of 42             |
 
-Their ticks do not crit, neither while the buff is up nor after a cast that spent it:
+Their ticks do not crit, neither while the buff is up nor after a cast that used it:
 
 | Spell          | Ticks with the buff up, crits | Ticks with it down, crits | Ticks after a cast with the buff up, crits |
 | -------------- | ----------------------------- | ------------------------- | ------------------------------------------ |
@@ -385,16 +420,21 @@ Their ticks do not crit, neither while the buff is up nor after a cast that spen
 | Moonfire       | 669 of 2,825, 23.7%           | 4,413 of 18,527, 23.8%    | 160 of 630, 25.4%                          |
 | Regrowth       | 531 of 1,415, 37.5%           | 8,677 of 20,942, 41.4%    | 21 of 120, 17.5%                           |
 
-Flamestrike's cast ids are named by the buff's fourth mask word and spend the charge at 755 of 756 casts. Its ground
+Flamestrike's cast ids are named by the buff's fourth mask word and consume the charge at 755 of 756 casts. Its ground
 tick ids are not named, and EV-0028 has the ticks. A spell with only a periodic effect that the buff does not name does
-not spend it: Insect Swarm loses the buff at 36 of 203 casts, Shadow Word: Pain at 12 of 269 and Devouring Plague at 7
-of 90, which is what other casts nearby take. Their ticks crit as often with the buff up as down (Curse of Agony 10.4%
-against 11.3%, Corruption 10.9% against 11.4%).
+not consume it. These spells lose the buff at the following numbers of casts, which is what other casts nearby take:
+
+- Insect Swarm at 36 of 203.
+- Shadow Word: Pain at 12 of 269.
+- Devouring Plague at 7 of 90.
+
+The ticks of such spells crit as often with the buff up as down (Curse of Agony 10.4% against 11.3%, Corruption 10.9%
+against 11.4%).
 
 ### Named spells that crit and leave it
 
-The paladin's judgements and Hammer of Wrath are named by the buff, have the ranged or melee defense type, and crit on
-every hit while the buff is up without spending it:
+The paladin's judgements and Hammer of Wrath are named by the buff and have the ranged or melee defense type. They crit
+on every hit while the buff is up, without consuming it:
 
 | Spell                      | Hits with the buff up | Crits | Buff removed within 60 ms |
 | -------------------------- | --------------------: | ----: | ------------------------: |
@@ -403,25 +443,32 @@ every hit while the buff is up without spending it:
 | Judgement of Righteousness |                    40 |    40 |                         0 |
 | Hammer of Wrath            |                    28 |    28 |                         0 |
 
-So one proc crits each of them for up to 15 s, until a spending cast or the 15 s end it. The priest's Holy Nova does
+So one proc crits each of them for up to 15 s, until a consuming cast or the 15 s end it. The priest's Holy Nova does
 the same: 66 casts with the buff up, 66 crit and 2 lose the buff at the cast.
 
 ### Spells the buff does not affect
 
-The paladin's Exorcism (171 hits with the buff up), Lay on Hands (7), Seal of Light's heal (117) and Judgement of
-Light's heal (435) are not named.
-They do not spend the charge, and none of them crit with the buff up. Exorcism did not
-crit at all before the 2026-11-25 server change (EV-0188). The rows of the two seal heals carry
-`SpellMisc.Attributes[2]` 0x20000000, and they cannot crit.
+The buff does not name these spells of the paladin, with their hits with the buff up:
+
+- Exorcism: 171.
+- Lay on Hands: 7.
+- Seal of Light's heal: 117.
+- Judgement of Light's heal: 435.
+
+These spells do not consume the charge, and none of them crit with the buff up. Exorcism did not crit at all before the
+2026-11-25 server change (EV-0188). The rows of the two seal heals carry `SpellMisc.Attributes[2]` 0x20000000, and they
+cannot crit.
 
 ### The paladin's Holy Shock and Light's Vigil
 
-On the first 82 paladin reports, by cast with the buff up: Holy Shock's cast ids have defense type 0 and lose the buff
-0 or 1 ms after the cast in all 85 casts. Its damage crits 24 of 24. Its heal crits 14 of 61, under its 33.0% with the
-buff down, and logs after the removal in 57 of them. Light's Vigil loses the buff at the cast in all 21 casts, 15 of
-them with no heal within 300 ms.
-Its heals, which come with later Holy Shock casts, crit 4 of 18 with the buff up.
-A Flash of Light or Holy Light heal that logs after the removal still crits (121 of 121).
+On the first 82 paladin reports, by cast with the buff up:
+
+- Holy Shock's cast ids have defense type 0. They lose the buff 0 or 1 ms after the cast in all 85 casts.
+- Holy Shock's damage crits 24 of 24.
+- Holy Shock's heal crits 14 of 61, under its 33.0% with the buff down, and logs after the removal in 57 of them.
+- Light's Vigil loses the buff at the cast in all 21 casts, 15 of them with no heal within 300 ms.
+- Light's Vigil's heals, which come with later Holy Shock casts, crit 4 of 18 with the buff up.
+- A Flash of Light or Holy Light heal that logs after the removal still crits (121 of 121).
 
 - Count: §Count of the 2026-11-24 to 2026-11-29 reports
 
@@ -430,8 +477,8 @@ A Flash of Light or Holy Light heal that logs after the removal still crits (121
 - A crit never rolls it: 33 procs sit in the 344,651 clusters that hold crits only, with 1,087,639 crit hits.
 - There is no cooldown: 12,838 procs log in the same millisecond as the one before and 1,210 more within 100 ms.
 - A proc can come with the buff up, as a refresh: 361 of the paladins' 1,437 procs at level estimate 60.
-- A heal that only overheals rolls as any other: counted alone, 25 of 434 (5.8%) against 1,412 of 21,387 (6.6%) over
-  the paladin's, shaman's and priest's main heals.
+- A heal that only overheals rolls as any other. Counted alone, such heals read 25 of 434 (5.8%) against 1,412 of
+  21,387 (6.6%) over the paladin's, shaman's and priest's main heals.
 
 ## Reports
 
@@ -679,20 +726,36 @@ The first run read the first 39 reports listed, with events to 21:34 UTC. Before
 fetched the events from 20:00 to about 22:00 UTC of 38 wearers who cast a channel, in 33 reports. The last 17 reports
 listed are among those 33 and new to this count. It read the first run's other wearers as they were. The procs, the
 buffs and the rolls are counted as in §Method. A buff episode runs from an application to its removal, capped at 15.2 s
-after the last proc. A group is a spell's landings within 20 ms of the first.
-So a channel tick or an area cast on several targets is one group.
-Its first result is its first landing in the log.
+after the last proc. A group is a spell's landings within 20 ms of the first. So a channel tick or an area cast on
+several targets is one group. A group's first result is its first landing in the log.
 
-Per 5 minutes, buffs that a channel's first tick takes within 300 ms: 0 or 1 in every window from 20:00 to 20:45, of 15
-to 52 each. 5 of 49 at 20:50. All of them in every window from 20:55 to 21:30, 15 to 34 each.
+Per 5 minutes, buffs that a channel's first tick takes within 300 ms:
+
+- 0 or 1 in every window from 20:00 to 20:45, of 15 to 52 each.
+- 5 of 49 at 20:50.
+- All of them in every window from 20:55 to 21:30, 15 to 34 each.
 
 ### A channel's first tick around the switch
 
-Before, the buff went within 60 ms of the first tick in 1 of 338 Blizzard episodes, 0 of 36 Hellfire, 0 of 32 Rain of
-Fire and 0 of 9 Hurricane, and later in 325, 33, 30 and 9 of them. The ticks after the first with the buff up crit on
-every target: Blizzard 6,024 of 6,024, Hellfire 2,101 of 2,101, Rain of Fire 341 of 341, Hurricane 231 of 231. After, a
-later tick that comes with a new proc's buff up crits on every target: Blizzard 114 of 114, Hellfire 20 of 20, Hurricane
-4 of 4.
+Before, the buff went within 60 ms of the first tick, or later, in these episodes:
+
+- Blizzard: within 60 ms in 1 of 338, later in 325.
+- Hellfire: within 60 ms in 0 of 36, later in 33.
+- Rain of Fire: within 60 ms in 0 of 32, later in 30.
+- Hurricane: within 60 ms in 0 of 9, later in 9.
+
+Before, the ticks after the first with the buff up crit on every target:
+
+- Blizzard 6,024 of 6,024.
+- Hellfire 2,101 of 2,101.
+- Rain of Fire 341 of 341.
+- Hurricane 231 of 231.
+
+After, a later tick that comes with a new proc's buff up crits on every target:
+
+- Blizzard 114 of 114.
+- Hellfire 20 of 20.
+- Hurricane 4 of 4.
 
 In the local log, the warlock's Hellfire first tick crits and the buff goes 103 ms later, with the next tick not
 critting. The mage's Blizzard first tick crits and the buff goes 103 ms later, with the three ticks after it not
@@ -700,8 +763,10 @@ critting.
 
 ### Arcane Missiles before the switch
 
-Before, of 90 episodes with a missile landing inside, 4 lost the buff at a missile's landing and 56 at a missile's
-cast event with no landing.
+Before, of 90 episodes with a missile landing inside:
+
+- 4 lost the buff at a missile's landing.
+- 56 lost it at a missile's cast event with no landing.
 
 ### Direct spells
 
@@ -714,8 +779,10 @@ The charge still goes at the cast and the hit keeps its crit in flight. After, b
 | Shadow Bolt    |     8 |                   7 |               7 |
 | Pyroblast      |     4 |                   4 |               4 |
 
-An instant area cast crits on every target, as a cast that spends the charge at its completion does: Arcane Explosion
-240 of 247 targets in 67 groups of 2 or more, Chain Lightning 20 of 20 in 8.
+An instant area cast crits on every target, as a cast that consumes the charge at its completion does:
+
+- Arcane Explosion 240 of 247 targets in 67 groups of 2 or more.
+- Chain Lightning 20 of 20 in 8.
 
 ### Reports
 
@@ -743,15 +810,25 @@ yZ3xq9jPwTDNrVXM, Z1hd6JzHVxmPqbtX
 - Date: 2026-11-24 20:00 UTC to 2026-11-25 06:50 UTC
 - Pull request: #1208
 
-One run at 07:58 UTC on 2026-11-25 read every stream. Before is the events from 20:00 to 20:53 UTC on 2026-11-24,
-between is from 20:55 UTC to 01:12:49 UTC on 2026-11-25, and after is from 01:31 UTC on. §A channel's first tick spends
-it and §Arcane Missiles end between at 01:01:10 UTC. The procs, the buffs, the rolls, the episodes and the groups are
-counted as in §Count of the 2026-11-24 reports, with three changes. 45 more ability ids are read under their spell (8289
-as Drain Soul, 1278965 as Hurricane, 8418 as Arcane Missiles, 1282383 as Rain of Fire and others), where the earlier
-runs counted each as a spell of its own. A proc is credited to the wearer's latest landing group 0 to 50 ms before it,
-or within 100 ms for §The first result decides. A heal the wearer gets from its own spell's damage (Vampiric Embrace's)
-is no group. The first landing after a gain skips another spell's periodic tick, and a buff that ran out at 15 s counts
-as ended.
+One run at 07:58 UTC on 2026-11-25 read every stream. The windows are:
+
+- Before is the events from 20:00 to 20:53 UTC on 2026-11-24.
+- Between is from 20:55 UTC to 01:12:49 UTC on 2026-11-25.
+- After is from 01:31 UTC on.
+
+§A channel's first tick spends it and §Arcane Missiles end between at 01:01:10 UTC. The procs, the buffs, the rolls, the
+episodes and the groups are counted as in §Count of the 2026-11-24 reports, with three changes. 45 more ability ids are
+read under their spell, among them:
+
+- 8289 as Drain Soul.
+- 1278965 as Hurricane.
+- 8418 as Arcane Missiles.
+- 1282383 as Rain of Fire.
+
+The earlier runs counted each of the 45 as a spell of its own. A proc is credited to the wearer's latest landing group 0
+to 50 ms before it, or within 100 ms for §The first result decides. A heal the wearer gets from its own spell's damage
+(Vampiric Embrace's) is no group. The first landing after a gain skips another spell's periodic tick, and a buff that
+ran out at 15 s counts as ended.
 
 ### The switch on 2026-11-25
 
@@ -760,11 +837,16 @@ per 15 minutes:
 
 - Every window from 20:45 UTC to 00:45 UTC has none lost within 60 ms of that tick and 3 to 30 kept past it.
 - The window of 01:00 has 4 lost and 8 kept.
-- Every window from 01:15 to 06:30 has 1 to 27 lost and none kept. The first tick that takes the buff logs at 01:12:49
-  (6RqzaWpYKx7XgjNr, Mind Flay) and the last that leaves it at 01:12:55 (CVKkd78thnxJPFgW, Wrack). Seven reports show
-  both sides, and each one's last kept and first lost tick bracket 01:12:55. The last kept and first lost ticks on PvP
-  realms (01:12:55 and 01:12:49, 60 reports) and on Normal realms (01:05:33 and 01:14:03, 61 reports) agree, with no
-  sign of a roll-out by instance or by realm.
+- Every window from 01:15 to 06:30 has 1 to 27 lost and none kept.
+
+The first tick that takes the buff logs at 01:12:49 (6RqzaWpYKx7XgjNr, Mind Flay) and the last that leaves it at
+01:12:55 (CVKkd78thnxJPFgW, Wrack). Seven reports show both sides, and each one's last kept and first lost tick bracket
+01:12:55. The last kept and first lost ticks agree between two realm types:
+
+- PvP realms: 01:12:55 and 01:12:49, 60 reports.
+- Normal realms: 01:05:33 and 01:14:03, 61 reports.
+
+The two show no sign of a roll-out by instance or by realm.
 
 ### One roll a hit event
 
@@ -783,15 +865,15 @@ Groups with the buff down and the share with a proc credited to them, by the num
 | Hurricane, after         | 50 of 752, 0.066    | 95 of 1,392, 0.068  | 110 of 1,954, 0.056 | 133 of 1,892, 0.070 | 155 of 2,330, 0.067 |
 | Flamestrike, after       | 32 of 439, 0.073    | 72 of 978, 0.074    | 126 of 1,716, 0.073 | 100 of 1,450, 0.069 | 85 of 1,399, 0.061  |
 
-Before, the share grows with the targets as one roll a target gives. After, it stays at one roll's chance.
-Holy Nova reads 43 of 265 (0.162) at 5 targets and more from 5 wearers.
-Its damage and its heals may fall in one group. This is not checked.
+Before, the share grows with the targets as one roll a target gives. After, it stays at one roll's chance. Holy Nova
+reads 43 of 265 (0.162) at 5 targets and more from 5 wearers. Its damage and its heals may fall in one group. This is
+not checked.
 
 ### The first result decides
 
-Groups with the buff down of Blizzard, Hellfire, Arcane Explosion, Rain of Fire and Chain Lightning together, by which
-of their results crit, and the share with a proc within 100 ms. A mixed group has crits and non-crits among its
-targets:
+The table counts groups with the buff down of Blizzard, Hellfire, Arcane Explosion, Rain of Fire and Chain Lightning
+together. It splits them by which of their results crit, with the share that has a proc within 100 ms. A mixed group has
+crits and non-crits among its targets:
 
 | Group                        | After                  | Before              |
 | ---------------------------- | ---------------------- | ------------------- |
@@ -802,18 +884,36 @@ targets:
 | Mixed, first result crit     | 4 of 7,172, 0.001      | 90 of 472, 0.191    |
 | 2 or more, all crit          | 2 of 291               | 0 of 20             |
 
-After, the mixed groups whose first result crits proc by spell: Blizzard 1 of 2,964, Hellfire 1 of 1,508, Arcane
-Explosion 1 of 2,033, Rain of Fire 0 of 357, Chain Lightning 1 of 310. Of the 7,172, 9 have a proc within 100 ms: 4
-Chain Lightning casts whose overload lands 16 to 32 ms after, 3 with no other landing and 2 with another spell landing
-beside the proc. Before, the targets that did not crit rolled in those groups.
+After, the mixed groups whose first result crits proc by spell:
+
+- Blizzard 1 of 2,964.
+- Hellfire 1 of 1,508.
+- Arcane Explosion 1 of 2,033.
+- Rain of Fire 0 of 357.
+- Chain Lightning 1 of 310.
+
+Of the 7,172, 9 have a proc within 100 ms:
+
+- 4 Chain Lightning casts whose overload lands 16 to 32 ms after.
+- 3 with no other landing.
+- 2 with another spell landing beside the proc.
+
+Before, the targets that did not crit rolled in those groups.
 
 ### One spell striking a target twice at one moment
 
-Landings with the buff down, after 20:55 UTC on 2026-11-24, of one spell id on one target within 10 ms of each other,
-from 823 wearers. Most such pairs are one hit logged twice: Blizzard, Cone of Cold, Frost Nova, Frostbolt, Ice Lance
-and Flamestrike pairs share their crit result in 96 to 100% of pairs, and these are left out. Two separate hits are
-the pairs whose crits mix as independent rolls would (Chain Lightning's overload 408484, Hellfire Effect 11682,
-Hurricane 1278759 and 1278965, Rain of Fire 1282385, Fire Nova 408428), and they proc as one roll:
+This count takes landings with the buff down, after 20:55 UTC on 2026-11-24. It pairs landings of one spell id on one
+target within 10 ms of each other, from 823 wearers. Most such pairs are one hit logged twice. Blizzard, Cone of Cold,
+Frost Nova, Frostbolt, Ice Lance and Flamestrike pairs share their crit result in 96 to 100% of pairs. These are left
+out. Two separate hits are the pairs whose crits mix as independent rolls would:
+
+- Chain Lightning's overload 408484.
+- Hellfire Effect 11682.
+- Hurricane 1278759 and 1278965.
+- Rain of Fire 1282385.
+- Fire Nova 408428.
+
+These pairs proc as one roll:
 
 | Pairs                                       | Procs  | One shared roll expects | Two rolls expect |
 | ------------------------------------------- | ------ | ----------------------- | ---------------- |
@@ -839,11 +939,21 @@ and between:
 | Hurricane    |            507 |                                  492 |              12 |              689 |                659 |              29 |
 | Rain of Fire |            285 |                                  261 |              23 |              304 |                282 |              21 |
 
-The others outlive the first tick (Hellfire 3 after, Blizzard 1 between), go 60 to 300 ms after it (5 after, 2 between)
-or have no removal in the data (11 after, 5 between). The tick that takes it crits on every target it strikes. After:
-Blizzard 11,359 of 11,362 results, Hellfire 4,033 of 4,033, Hurricane 1,907 of 1,907, Rain of Fire 1,055 of 1,055.
-Between: 6,752 of 6,752, 2,863 of 2,863, 2,633 of 2,633 and 1,184 of 1,184. The ticks after it with the buff down crit
-at the spell's own chance. After:
+The others:
+
+- Outlive the first tick (Hellfire 3 after, Blizzard 1 between).
+- Go 60 to 300 ms after it (5 after, 2 between).
+- Have no removal in the data (11 after, 5 between).
+
+The tick that takes it crits on every target it strikes. After:
+
+- Blizzard 11,359 of 11,362 results.
+- Hellfire 4,033 of 4,033.
+- Hurricane 1,907 of 1,907.
+- Rain of Fire 1,055 of 1,055.
+
+Between, the same four read, in that order, 6,752 of 6,752, 2,863 of 2,863, 2,633 of 2,633 and 1,184 of 1,184. The ticks
+after it with the buff down crit at the spell's own chance. After:
 
 | Spell        | Later ticks, buff down, crits | The spell's crit with the buff down |
 | ------------ | ----------------------------- | ----------------------------------- |
@@ -868,13 +978,14 @@ By when the next missile launched against the gain:
 | A missile of the channel | 305 of 306 spend it, 87 wearers      | 70 of 543 spend it, 100 wearers          |
 | Another spell            | 192 of 192 spend it, 82 wearers      | 7 of 57 spend it, 38 wearers             |
 
-A missile launched after the gain crits and spends the charge as it lands. One already in flight at the gain keeps its
-own roll and spends the charge only when it crits: those missiles crit 66 of 543 times, and 70 spend it. The launch
-splits them at the gain's millisecond. Launched 0 to 20 ms after the gain, 17 of 17 spend it. Launched 0 to 20 ms
+A missile launched after the gain crits and consumes the charge as it lands. One already in flight at the gain keeps its
+own roll and consumes the charge only when it crits. Those missiles crit 66 of 543 times, and 70 consume it. The launch
+splits them at the gain's millisecond. Launched 0 to 20 ms after the gain, 17 of 17 consume it. Launched 0 to 20 ms
 before, 2 of 21. The in-flight missiles crit less than their wearers' own chance with the buff down suggests: 66 of 539
-against 96.5 expected (96 wearers). Between, they read 97 of 431 against 86.1. The cause is not known. Missiles of the
-channel land more than 100 ms after the one that took the charge and before the wearer's next cast event. They were
-launched before it landed. They crit 26 of 41 times with the buff down, against 3,365 of 18,407 (18.3%) for the spell.
+against 96.5 expected (96 wearers). Between, they read 97 of 431 against 86.1. The cause is not known. Some missiles of
+the channel land more than 100 ms after the one that took the charge and before the wearer's next cast event. They were
+launched before that missile landed. They crit 26 of 41 times with the buff down, against 3,365 of 18,407 (18.3%) for
+the spell.
 
 ### A channel of periodic ticks spends it on its first tick
 
@@ -888,36 +999,56 @@ damage:
 | Drain Soul |       5 |        5 | 4, the 5th 207 ms after a tick that killed the target |               0 | 4 of 4           | 0 of 3                        | 52 of 420, 12.4%                    |
 | Drain Life |       9 |       13 | 12                                                    |               1 | 21 of 21 results | 3 of 26                       | 131 of 1,197, 10.9%                 |
 
-The tick that takes it is always the first of a channel cast after the gain, and the buff goes 0 to 34 ms after it,
-11 ms at the median. No episode gains the buff while such a channel runs, as its ticks roll nothing, so a charge
-gained mid-channel is not counted. Starshards has no
-episode after: 6 casts by 3 wearers, none with the buff up.
+The tick that takes it is always the first of a channel cast after the gain. The buff goes 0 to 34 ms after it, 11 ms at
+the median. No episode gains the buff while such a channel runs, as its ticks roll nothing, so a charge gained
+mid-channel is not counted. Starshards has no episode after: 6 casts by 3 wearers, none with the buff up.
 
-Between, none of these episodes loses the buff within 60 ms of the first tick: Mind Flay 0 of 210 on 30 wearers, whose
-first tick crits on every target in 207 of 208, Wrack 0 of 67 on 34 wearers, 27 of them ended before the tick, Drain
-Soul 0 of 5, Drain Life 0 of 8 and Starshards 0 of 2. Before, the buff went within 60 ms of the channel's third tick in
-19 of 22 Mind Flay episodes on 4 priests, a tick that crit on every target, and of the sixth tick in 3 of 7 Wrack
-episodes on 5 warlocks.
+Between, none of these episodes loses the buff within 60 ms of the first tick:
 
-Another spell's periodic tick does not take it: of 2,323 episodes whose first landing after the gain is such a tick
-(Curse of Agony 541, Corruption 260, Shadow Word: Pain 207, Moonfire 199, Immolate 170, Flame Shock 132, Insect Swarm
-122 and others), 70 lose the buff within 60 ms after it, and 9 of those with no cast or direct landing of the wearer
-at the removal.
+- Mind Flay 0 of 210 on 30 wearers, whose first tick crits on every target in 207 of 208.
+- Wrack 0 of 67 on 34 wearers, 27 of them ended before the tick.
+- Drain Soul 0 of 5.
+- Drain Life 0 of 8.
+- Starshards 0 of 2.
+
+Before, the buff went within 60 ms of:
+
+- The channel's third tick in 19 of 22 Mind Flay episodes on 4 priests, a tick that crit on every target.
+- The sixth tick in 3 of 7 Wrack episodes on 5 warlocks.
+
+Another spell's periodic tick does not take it. 2,323 episodes have such a tick as the first landing after the gain:
+
+- Curse of Agony 541.
+- Corruption 260.
+- Shadow Word: Pain 207.
+- Moonfire 199.
+- Immolate 170.
+- Flame Shock 132.
+- Insect Swarm 122.
+- Others.
+
+Of those episodes, 70 lose the buff within 60 ms after the tick. 9 of the 70 have no cast or direct landing of the
+wearer at the removal.
 
 ### Penance
 
-After, 26 buff episodes on 4 wearers have a Penance heal as the first landing after the gain: 23 keep the buff past it,
-2 end before it and 1 loses it within 60 ms after it, the cause not checked. Its heals with the buff up crit 58 of 58,
-and no Penance heal takes the buff: 13 run out at 15 s and 12 go at another spell. Between, 5 episodes keep it past
-the first heal. A Penance heal logs as a heal, not as a periodic tick, and rolls the chance: 30 of 507 groups with the
-buff down procced, on 5 wearers. Penance's damage is thin: in 2 episodes on 1 wearer whose first Penance landing after
-the gain is a damage bolt, the buff goes within 60 ms of that bolt, which crits.
+After, 26 buff episodes on 4 wearers have a Penance heal as the first landing after the gain:
+
+- 23 keep the buff past it.
+- 2 end before it.
+- 1 loses it within 60 ms after it, the cause not checked.
+
+Penance's heals with the buff up crit 58 of 58. No Penance heal takes the buff: 13 run out at 15 s and 12 go at another
+spell. Between, 5 episodes keep it past the first heal. A Penance heal logs as a heal, not as a periodic tick, and rolls
+the chance. 30 of 507 groups with the buff down procced, on 5 wearers. Penance's damage is thin: 2 episodes on 1 wearer
+have a damage bolt as the first Penance landing after the gain. In both, the buff goes within 60 ms of that bolt, which
+crits.
 
 ### Lightning Overload
 
 An overload logs under its own spell id (408477 for the highest Lightning Bolt rank, 408481 and 408484 for Chain
 Lightning). A bolt's overload lands one more flight time after its bolt, 14 ms from that at the median (1,850
-paired), and a Chain Lightning overload 16 to 51 ms after the chain. A cast with another spell landing within 50 ms of
+paired). A Chain Lightning overload lands 16 to 51 ms after the chain. A cast with another spell landing within 50 ms of
 its landing is left out. After, with the buff down at the landing, the procs per landing:
 
 | Landing                         | Procs               |
@@ -928,24 +1059,35 @@ its landing is left out. After, with the buff down at the landing, the procs per
 | Overload crit                   | 0 of 212            |
 | Bolt crit, with no overload     | 0 of 1,029          |
 
-A bolt that crits rolls nothing, so the 16 procs of a critting bolt come from its overload's own roll, on 8 wearers,
-7 to 35 ms after the overload lands, one of them with another landing in the 60 ms before. Chain Lightning's casts
-are fewer and do not settle it:
+A bolt that crits rolls nothing. So the 16 procs of a critting bolt come from its overload's own roll, on 8 wearers.
+They come 7 to 35 ms after the overload lands, one of them with another landing in the 60 ms before. Chain Lightning's
+casts are fewer and do not settle it:
 
-- A chain that crits with an overload that does not proc: 1 of 44, where a roll of its own at about 0.07 gives 3.
-- A chain that does not crit with an overload that does: 27 of 61, where the chain's roll gives the buff before the
-  overload lands and the overload then crits.
+- A chain that crits with an overload that does not crit: procs 1 of 44. A roll of its own at about 0.07 gives 3.
+- A chain that does not crit with an overload that crits: procs 27 of 61. The chain's roll gives the buff before the
+  overload lands, and the overload then crits.
 - Both not critting: 21 of 152.
 - A chain with no overload: 67 of 938.
 
 ### Ticks and other readings
 
 Periodic ticks roll nothing: after, 78 of 223,281 groups of periodic ticks with the buff down have a proc credited to
-them. A tick that lands up to 50 ms after another spell takes that spell's proc. Its readings: Mind Flay 0 of 15,812,
-Wrack 0 of 16,198, Drain Life 0 of 992, Drain Soul 0 of 348, Starshards 0 of 24, Tranquility 0 of 32. A channel's tick
-that casts a spell of its own rolls at about a direct spell's chance, on groups of 2 targets or more with the buff down
-and no crit: Blizzard 1,978 of 22,135 (0.089), Hellfire 884 of 10,513 (0.084), Hurricane 312 of 4,058 (0.077), against
-Arcane Explosion 457 of 5,376 (0.085).
+them. A tick that lands up to 50 ms after another spell takes that spell's proc. By spell, periodic ticks read:
+
+- Mind Flay 0 of 15,812.
+- Wrack 0 of 16,198.
+- Drain Life 0 of 992.
+- Drain Soul 0 of 348.
+- Starshards 0 of 24.
+- Tranquility 0 of 32.
+
+A channel's tick that casts a spell of its own rolls at about a direct spell's chance. These readings are on groups of 2
+targets or more with the buff down and no crit:
+
+- Blizzard 1,978 of 22,135 (0.089).
+- Hellfire 884 of 10,513 (0.084).
+- Hurricane 312 of 4,058 (0.077).
+- Arcane Explosion 457 of 5,376 (0.085), the direct spell they are set against.
 
 ### Reports
 
@@ -1031,9 +1173,9 @@ zyF7WfbwGVCg68cH
 - Date: 2026-11-24 21:00 UTC to 2026-11-29 08:00 UTC
 - Pull request: #1304
 
-76 wearers and 1,330 procs. A group is a spell's landings within 20 ms of the first, and a proc is credited to the
-wearer's latest group 0 to 70 ms before it. A roll is a group whose first result does not crit. Counted apart is as in
-§Method. Script `paladin_1129.py`.
+76 wearers and 1,330 procs. A group is a spell's landings within 20 ms of the first. A proc is credited to the wearer's
+latest group 0 to 70 ms before it. A roll is a group whose first result does not crit. Counted apart is as in §Method.
+Script `paladin_1129.py`.
 
 | Spell                     | Procs of rolls | Chance | Counted apart |
 | ------------------------- | -------------- | -----: | ------------- |
@@ -1056,16 +1198,38 @@ wearer's latest group 0 to 70 ms before it. A roll is a group whose first result
 
 Light's Vigil's heals land beside Holy Shock's, and none counts apart. They read 10 of 280. The rows under 1% proc
 nothing counted apart, so their procs belong to the spells beside them. On hits taken with no rolling spell from 400 ms
-before to 100 ms after, a group with a Crest of Retribution hit that does not crit procs 234 of 2,690 times (8.70%),
-one whose Crest hit crits 4 of 403, and one with no Crest hit 79 of 49,841.
+before to 100 ms after, groups proc as follows:
 
-By cast with the buff up, the buff is gone within 60 ms of every Flash of Light (648 of 648), Holy Light (70 of 70),
-Holy Shock (56 of 56), Light's Vigil (25 of 25) and Holy Wrath (11 of 11), and of 2 of 42 Exorcisms, 4 of 700 Holy
-Strikes and 2 of 519 Judgements. Of the 1,330 procs' buffs, 382 run out at 15 s. With the buff up, Flash of Light
-crits 533 of 533, Holy Light 58 of 58, Holy Wrath 56 of 56, Judgement of Fury 441 of 441, Judgement of Righteousness 35
-of 35, Judgement of Command 19 of 19 and Hammer of Wrath 24 of 24, and Exorcism 2 of 41. Of the Holy Shock casts that
-take the charge, the damage crits 11 of 11 and the heal 11 of 45 (24%), where the heals more than 1 s from any buff
-crit 491 of 1,317 (37%).
+- A group with a Crest of Retribution hit that does not crit procs 234 of 2,690 times (8.70%).
+- A group whose Crest hit crits procs 4 of 403 times.
+- A group with no Crest hit procs 79 of 49,841 times.
+
+By cast with the buff up, the buff is gone within 60 ms of:
+
+- Every Flash of Light (648 of 648).
+- Every Holy Light (70 of 70).
+- Every Holy Shock (56 of 56).
+- Every Light's Vigil (25 of 25).
+- Every Holy Wrath (11 of 11).
+- 2 of 42 Exorcisms.
+- 4 of 700 Holy Strikes.
+- 2 of 519 Judgements.
+
+Of the 1,330 procs' buffs, 382 run out at 15 s. With the buff up, these crit:
+
+- Flash of Light 533 of 533.
+- Holy Light 58 of 58.
+- Holy Wrath 56 of 56.
+- Judgement of Fury 441 of 441.
+- Judgement of Righteousness 35 of 35.
+- Judgement of Command 19 of 19.
+- Hammer of Wrath 24 of 24.
+- Exorcism 2 of 41.
+
+Of the Holy Shock casts that take the charge:
+
+- The damage crits 11 of 11.
+- The heal crits 11 of 45 (24%), where the heals more than 1 s from any buff crit 491 of 1,317 (37%).
 
 ### Reports
 

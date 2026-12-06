@@ -6,7 +6,7 @@
 - Evidence: not needed: a sim design choice, the player tops up before the pull
 
 Mana and health start each iteration at their maximum. Before the pull, a change in maximum mana or health moves the
-current amount by as much. A player who buffs before the pull drinks or eats back to full in the same way.
+current amount by as much. This matches a player who buffs before the pull and drinks or eats back to full.
 
 - A gain from a prepull item use (Headmaster's Charge, Admiral's Hat), a prepull item swap or a prepull buff raises
   the current amount.

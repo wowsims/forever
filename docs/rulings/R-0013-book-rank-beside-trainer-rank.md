@@ -11,8 +11,8 @@ id. Each simple rotation rank toggle defaults off, which casts the trainer's top
 lists both ranks.
 
 The warlock is the exception: it registers no book rank (Shadow Bolt 25307, Immolate 25309 and Corruption 25311 stay
-out). For the warlock, the rotation editor lists the trainer's top rank as each spell's own row, with the lower ranks
-behind it. The warlock presets cast that rank.
+out). So the rotation editor lists the trainer's top rank as each spell's own row, with the lower ranks behind it. The
+warlock presets cast that rank.
 
 - The warrior presets cast the trainer's top rank, so the simple rotation with its toggles off runs them as they are.
   A toggle turned on swaps in the book rank: Heroic Strike 11567 and 25286 (each with its own queue) and Battle Shout
@@ -22,9 +22,10 @@ behind it. The warlock presets cast that rank.
   hunter's ranks are Serpent Sting 13555 and 25295 (one sting to a hunter) and Aspect of the Hawk 14322 and 25296. The
   shaman's are Strength of Earth Totem 10442 and 25361, and Grace of Air Totem 10627 and 25359 (one totem to a slot).
   Shaman has no simple rotation.
-- The mage, rogue and druid presets do the same. The mage's ranks are Frostbolt 10181 and 25304, Fireball 10151 and
-  25306, Arcane Missiles 10212 and 25345, and Frost Ward 10177 and 28609. The rogue's are Backstab 11281 and 25300,
-  Feint 11303 and 25302, and Eviscerate 11300 and 31016. The druid's are Ferocious Bite 22829 and 31018.
+- The mage, rogue and druid presets cast the trainer's top rank as well. The mage's ranks are Frostbolt 10181 and
+  25304, Fireball 10151 and 25306, Arcane Missiles 10212 and 25345, and Frost Ward 10177 and 28609. The rogue's are
+  Backstab 11281 and 25300, Feint 11303 and 25302, and Eviscerate 11300 and 31016. The druid's are Ferocious Bite 22829
+  and 31018.
 
 A plain SIML name is the trainer's rank, and a book rank takes a suffix. `sim/core/spelldata/book_ranks.go` decides
 which ranks are book ranks, since the game files state a book rank like a trained one. Multi-Shot has the one rank,

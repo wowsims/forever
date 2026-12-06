@@ -20,12 +20,12 @@ first and last proc, and leave both out, since two wearers swapped the weapon in
 from before the 2026-11-13 hotfix that stopped a paladin's Judgements rolling weapon procs. That run holds 2 of the
 procs counted.
 
-- Lone white swings: landed white swings with no other rolling hit of the wearer from 100 ms before to 600 ms after,
-  killing blows left out. A Waning Moon at the swing (5 ms before to 30 ms after) or a Waxing Moon within 600 ms of the
-  swing is a proc. This count needs no roll table and sets the rate.
-- All hits: every landed roll, with a white swing, a seal's strike, Holy Strike and a Windfury Totem hit as one roll
-  and Judgement of Command as two. That this proc hears the same rolls is not measured. The count checks the rate and
-  sets nothing.
+- Lone white swings: landed white swings with no other rolling hit of the wearer from 100 ms before to 600 ms after.
+  Killing blows are left out. A proc is a Waning Moon at the swing (5 ms before to 30 ms after) or a Waxing Moon within
+  600 ms of it. This count needs no roll table and sets the rate.
+- All hits: every landed roll. A white swing, a seal's strike, Holy Strike and a Windfury Totem hit count as one roll
+  each, and Judgement of Command counts as two. That this proc hears the same rolls is not measured. The count checks
+  the rate and sets nothing.
 
 ## Rate
 
@@ -53,7 +53,7 @@ Over all 227 procs, Waxing Moon is 122 and Waning Moon 105, a Waxing Moon share 
 pairs read Waxing then Waxing 58, Waxing then Waning 62, Waning then Waxing 62 and Waning then Waning 41.
 
 Each proc picks on its own, with no alternation. No hit brings both. A killing blow logs no Waxing Moon (0 on 86 killing
-hits, 2 Waning Moons), which reads Waxing Moon about 1 to 3% low against Waning Moon.
+hits, 2 Waning Moons). That reads Waxing Moon about 1 to 3% low against Waning Moon.
 
 - Waning Moon refreshes and never stacks (17 refreshes), and fades 10.0 s after its last application or refresh (86 of
   88). Waning Moon logs 16 to 17 ms after a white swing, beside a seal's strike or a Windfury Totem hit.

@@ -13,11 +13,11 @@
 - Pull request: #1232
 
 Fit each hit's damage against the sheet's attack power. Count a share as measured when the free slope's 95% interval
-holds the value. A share also counts when the damage the row predicts matches the logged amount: a residual centred on 0
-or an exact match of the floored amount. Rend ticks read the attack power at the tick. The flat physical damage bonus
-applies to Revenge and not to Thunder Clap or Rend ticks. Revenge's damage is `floor(0.9 x (1 + 0.2 x Improved Revenge
-rank) x (roll + 0.25 x AP + flat))` in Defensive Stance, the roll a whole number, and Thunder Clap's
-is `floor(multiplier x (base + 0.07 x AP))`.
+holds the value. A share also counts when the damage the row predicts matches the logged amount. A match is a residual
+centred on 0 or an exact match of the floored amount. Rend ticks read the attack power at the tick. The flat physical
+damage bonus applies to Revenge and not to Thunder Clap or Rend ticks. Revenge's damage in
+Defensive Stance is `floor(0.9 x (1 + 0.2 x Improved Revenge rank) x (roll + 0.25 x AP + flat))`. The roll is a whole
+number. Thunder Clap's is `floor(multiplier x (base + 0.07 x AP))`.
 
 ## Revenge
 
@@ -31,34 +31,26 @@ is `floor(multiplier x (base + 0.07 x AP))`.
 | 5 (11601) | 58 to 59 | 2026-11-13, 70888 and 70938 (split not recorded) | 0.2434 [0.2326, 0.2541] | not recorded             | 441  |
 
 0.28 is rejected on Ranks 1, 2 and 3. The logs that read 0.28 (EV-0049) predate the tooltip's statement of 0.25.
-The Rank 1 hits are the 447 EV-0045 fits the roll on. A Rank 1 count on 2026-11-08 (70862, 158 hits) reads +0.12 +- 0.16. Revenge Rank 4 is
-in EV-0048.
+The Rank 1 hits are the 447 EV-0045 fits the roll on. A Rank 1 count on 2026-11-08 (70862, 158 hits) reads +0.12 +-
+0.16. Revenge Rank 4 is in EV-0048.
 
 ## Rend
 
-| Rank      | Levels                        | Date and build                                        | Reading                                                                       | Ticks     |
-| --------- | ----------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------- | --------- |
-| 1 (772)   | not recorded                  | 2026-11-05, 70790                                     | residual -0.07 +- 0.07 and +0.04 +- 0.09, 5 + 0.02 x AP                       | 92 and 98 |
-| 3 (6547)  | 24 to 27                      | 2026-11-08, 70862                                     | residual +0.011 +- 0.028 against 9 + 0.02 x AP                                | 1,197     |
-| 6 (11573) | not recorded, within 45 to 59 | 2026-11-09 to 2026-11-13, split by build not recorded | 1,159 of 1,176 ticks equal `floor(multiplier x (18 + 0.02 x AP at the tick))` | 1,176     |
-
-- Rend Rank 1 (772): the residuals are for 10:09 to 10:30 and for 19:41 to 20:54.
-- Rend Rank 3 (6547): crits x2.000 +- 0.005.
-- Rend Rank 6 (11573): the attack power at the cast fits 1,022 ticks.
+| Rank      | Levels                        | Date and build                                        | Reading                                                                                                                | Ticks     |
+| --------- | ----------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------- |
+| 1 (772)   | not recorded                  | 2026-11-05, 70790                                     | residual -0.07 +- 0.07 (10:09 to 10:30) and +0.04 +- 0.09 (19:41 to 20:54), 5 + 0.02 x AP                              | 92 and 98 |
+| 3 (6547)  | 24 to 27                      | 2026-11-08, 70862                                     | residual +0.011 +- 0.028 against 9 + 0.02 x AP; crits x2.000 +- 0.005                                                  | 1,197     |
+| 6 (11573) | not recorded, within 45 to 59 | 2026-11-09 to 2026-11-13, split by build not recorded | 1,159 of 1,176 ticks equal `floor(multiplier x (18 + 0.02 x AP at the tick))`; the attack power at the cast fits 1,022 | 1,176     |
 
 Rank 1's attack power rests on an offset bounded by Thunder Clap Rank 1 that day. Rend Rank 7 (11574) is not measured.
 
 ## Thunder Clap
 
-| Rank      | Levels                        | Date and build                                                  | Reading                                                             | Hits  |
-| --------- | ----------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------- | ----- |
-| 2 (8198)  | 24 to 27                      | 2026-11-08, 70862                                               | 88 of 89 exact against `floor(multiplier x (23 + 0.07 x AP))`       | 89    |
-| 3 (8204)  | 28 to 38                      | 2026-11-09 to 2026-11-13, 70862 (108), 70888 (344), 70938 (300) | 752 of 752 exact against `floor(multiplier x (37 + 0.07 x AP))`     | 752   |
-| 5 (11580) | 48 to 59                      | 2026-11-10 to 2026-11-13, 70888 and 70938 (split not recorded)  | 1,346 of 1,363 exact against `floor(multiplier x (82 + 0.07 x AP))` | 1,363 |
-| 6 (11581) | not recorded, within 45 to 59 | 2026-11-10 to 2026-11-13, split by build not recorded           | 148 of 152 exact against `floor(multiplier x (103 + 0.07 x AP))`    | 152   |
-
-- Thunder Clap Rank 2 (8198): no crit in 89 hits.
-- Thunder Clap Rank 3 (8204): slope 0.0696 [0.0691, 0.0701].
-- Thunder Clap Rank 5 (11580): slope 0.0700 [0.0695, 0.0705].
+| Rank      | Levels                        | Date and build                                                  | Reading                                                                                            | Hits  |
+| --------- | ----------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----- |
+| 2 (8198)  | 24 to 27                      | 2026-11-08, 70862                                               | 88 of 89 exact against `floor(multiplier x (23 + 0.07 x AP))`, no crit in 89                       | 89    |
+| 3 (8204)  | 28 to 38                      | 2026-11-09 to 2026-11-13, 70862 (108), 70888 (344), 70938 (300) | 752 of 752 exact against `floor(multiplier x (37 + 0.07 x AP))`; slope 0.0696 [0.0691, 0.0701]     | 752   |
+| 5 (11580) | 48 to 59                      | 2026-11-10 to 2026-11-13, 70888 and 70938 (split not recorded)  | 1,346 of 1,363 exact against `floor(multiplier x (82 + 0.07 x AP))`; slope 0.0700 [0.0695, 0.0705] | 1,363 |
+| 6 (11581) | not recorded, within 45 to 59 | 2026-11-10 to 2026-11-13, split by build not recorded           | 148 of 152 exact against `floor(multiplier x (103 + 0.07 x AP))`                                   | 152   |
 
 Thunder Clap Rank 4 is in EV-0048.

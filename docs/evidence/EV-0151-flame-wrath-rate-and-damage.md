@@ -39,7 +39,7 @@ proc's spells within 100 ms of each other join into one. 115 of the 4,348 applie
 procs landing together.
 
 The rate is read off white swings that landed (hit, crit, glance or block) while a gear snapshot showed 11809 in the
-main hand, keeping only swings with no other damage line of the wearer within 100 ms. A swing has a proc when one
+main hand. Only swings with no other damage line of the wearer within 100 ms count. A swing has a proc when one
 starts from 10 ms before its damage line to 50 ms after it. 16560 logs 0 to 3 ms before the swing. The same window
 moved 700 ms later finds 2 procs on 23,825 swings. A run of swings with no proc longer than ln(1000) over the chance
 is dropped as the weapon swapped away, 347 of the 23,825 swings. The interval is 2,000 bootstrap draws of whole
@@ -76,7 +76,7 @@ damage and Fire damage (items and enchants):
 |          60 to 79 |   789 | 152.4 | 135 to 172             |
 
 The mean falls from 158 to 152 as gear spell damage rises from 0 to 79, where a spell power share would raise it. So
-16559 takes none. The row's 154 with its variance runs 133.5 to 174.5. Druids hit about 10% harder: their Naturalist
+16559 takes none. The row's 154 with its variance runs 133.5 to 174.5. Druids hit about 10% harder. Their Naturalist
 talent (17069, 2% more damage of every school a rank) splits them, rank 0 druids averaging 156 and rank 5 druids 170.
 
 Paladins crit 16.1% of 3,549 landed hits, against 15.8% on their own spells and 18.3% on white swings. The warrior crit
@@ -89,9 +89,9 @@ Paladins crit 16.1% of 3,549 landed hits, against 15.8% on their own spells and 
 - Date: 2026-11-25 15:25 to 16:40 UTC
 - Pull request: #1280
 
-A unit is a landed hit of the wearer in Cat Form, or a Rip that lands, with no other hit, swing, miss or cast of the
-wearer within 100 ms. Ticks, auras, energizes and other procs do not break it. Killing blows are left out. A unit has a
-proc when 16560 goes up or refreshes on the wearer from 20 ms before it to 60 ms after it. Scripts and output:
+A unit is a landed hit of the wearer in Cat Form, or a Rip that lands. No other hit, swing, miss or cast of the
+wearer falls within 100 ms of it. Ticks, auras, energizes and other procs do not break it. Killing blows are left out. A
+unit has a proc when 16560 goes up or refreshes on the wearer from 20 ms before it to 60 ms after it. Scripts and output:
 `group-2026-11-25-flexi` in the proc research folder, `scripts/melee_procs.py` (`tables/melee_summary.md`).
 
 | Hit            | With a proc / hits |

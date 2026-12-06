@@ -15,7 +15,7 @@ The log is the one EV-0138 counts. Count a white swing only when all of these ho
 - The warrior had no other own hit or cast from 5 ms before to 60 ms after it.
 - No Hand of Justice proc came in the 400 ms before it.
 
-Read its Flurry lines up to 50 ms after it. A Flurry charge a swing spends logs 0 to 47 ms after it. An extra swing is
+Read its Flurry lines up to 50 ms after it. A Flurry charge a swing consumes logs 0 to 47 ms after it. An extra swing is
 the first own swing after the proc. Fiery Weapon and Flame Lash, which are no melee hits, may fall near an extra swing.
 
 ## White swings
@@ -25,7 +25,7 @@ the first own swing after the proc. Fiery Weapon and Flame Lash, which are no me
 | Hit             |             131 |           2 |
 | Miss or avoided |              55 |           0 |
 
-The two hits that spend none log no Flurry line within 50 ms.
+The two hits that consume none log no Flurry line within 50 ms.
 
 A crit ends at 3 charges every time:
 
@@ -34,9 +34,8 @@ A crit ends at 3 charges every time:
 
 ## Extra attacks
 
-Hand of Justice procs 13 times. Five of them settle the question, and they are the cases in the table below. Three
-others are glancing blows with Flurry down. In five more, no swing logs 8 to 17 ms after the proc. Every other proc's
-swing logs in that window. Of these five:
+Hand of Justice procs 13 times. Five settle the question, and the table below gives these five. Three are glancing
+blows with Flurry down. Five more show no swing 8 to 17 ms after the proc, where every other proc's swing logs:
 
 - In two, a Heroic Strike or Cleave is cast 11 ms after the proc.
 - In two, only a Windfury Totem hit follows, 9 and 12 ms after it.
@@ -52,5 +51,5 @@ Sword Specialization never procs in the log.
 
 ## Windfury Totem hits
 
-EV-0138 counts the Windfury hits in this log. A Windfury hit spends no Flurry charge. Its crit applies or refreshes
+EV-0138 counts the Windfury hits in this log. A Windfury hit consumes no Flurry charge. Its crit applies or refreshes
 Flurry.

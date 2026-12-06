@@ -14,9 +14,9 @@
 
 ## Level 30
 
-Read off 2862 hawk swings in four level 30 logs. A hawk has 5% of the creature health and no armor or attack power of
-its own. A hawk takes 80% of the owner's ranged attack power and 30% of the owner's armor. A swing before armor was 3.3
-to 6.7 plus 0.0179 a point of the owner's ranged attack power. Every log gives the same line.
+The readings come from 2862 hawk swings in four level 30 logs. A hawk has 5% of the creature health and no armor or
+attack power of its own. A hawk takes 80% of the owner's ranged attack power and 30% of the owner's armor. A swing
+before armor was 3.3 to 6.7 plus 0.0179 a point of the owner's ranged attack power. Every log gives the same line.
 
 ## Crit
 
@@ -26,8 +26,8 @@ to 6.7 plus 0.0179 a point of the owner's ranged attack power. Every log gives t
 
 1% hit took a hawk from 1 miss in 32 swings to none in 515 against a target 8 levels below it.
 
-The owner's hit takes a hawk's misses, dodges and parries down by the same share. While the tamed pet still misses, the
-owner's hit takes as many points off a hawk's swings in all as it takes misses off the tamed pet's swings.
+The owner's hit takes a hawk's misses, dodges and parries down by the same share. It takes as many points off a
+hawk's swings in all as it takes misses off the tamed pet's swings. This holds while the tamed pet still misses.
 
 - Count: §Count of the 2026-11-24 to 2026-11-26 reports: dodged hawk swings
 
@@ -62,8 +62,9 @@ starts after the hotfix that raised a hawk's crit, which #1252 followed.
 | 5        | under 60 |         237 | 23.8% of 208,214 | 22.8% of 119,911 |            10.4% |
 | 5        | 60       |          90 | 28.9% of 109,840 | 27.7% of 47,051  |            16.0% |
 
-The hawks read 0.2 to 2.5 points under the tamed pet at every Ferocity rank, 1.0 and 1.2 in the two rows with the most
-hits, so a hawk takes the tamed pet's crit with Ferocity whole. The count does not explain the point that is left.
+The hawks read 0.2 to 2.5 points under the tamed pet at every Ferocity rank. In the two rows with the most hits they
+read 1.0 and 1.2 under. So a hawk takes the tamed pet's crit with Ferocity whole. The count does not explain the point
+that is left.
 
 ### Reports
 
@@ -153,18 +154,19 @@ Halberd gives 2 points. Defias Enforcer's Mask, Spaulders of Containment and Rel
 Distracting Dagger gives 0.5. No hunter talent or racial in the game files gives expertise. No aura in these reports'
 combatantinfo does, and the Flask of Natural Precision shows on none. Enchants do not show. A hunter's hit is the hit
 rating of the same gear, 10 rating to the point, plus a point a rank of Surefooted. With enchants unseen, the hit is an
-estimate. Count every white swing of a hawk or the tamed pet, landed, missed, dodged or parried, against its target's
-game id and the target's level less the hunter's level. Read a target's level from raw logs, or fit it from hawk and pet
-glancing. A hunter's level is its talent points plus 9. Set each swing against what the hawks or tamed pets of hunters
-without expertise see on the same target game id at the same level difference. Use that baseline only where those hold
-50 or more swings. A hunter in two reports that overlap in time counts once. Intervals are 95%, from a bootstrap over
-characters.
+estimate. Count every white swing of a hawk or the tamed pet: landed, missed, dodged or parried. Count it against its
+target's game id and the target's level less the hunter's level. Read a target's level from raw logs, or fit it from
+hawk and pet glancing. A hunter's level is its talent points plus 9. Set each swing against a baseline. The baseline is
+what the hawks or tamed pets of hunters without expertise see on the same target game id at the same level difference.
+Use it only where those hold 50 or more swings. A hunter in two reports that overlap in time counts once. Intervals are
+95%, from a bootstrap over characters.
 
-The first table holds hunters without expertise by their hit. Each count gives its share, and in brackets the share that
-hunters with no hit see on the same targets. The owner's hit takes a hawk's misses, dodges and parries down by the same
-share. While the tamed pet still misses, it takes as many points off them in all as it takes misses off the tamed pet's
-swings. The tamed pet's dodges do not move with hit. With no hit, hawks are dodged in 8,444 of 264,820 swings (3.19%).
-The tamed pet's share on the same targets is 3.85%. The count does not explain that difference.
+The first table holds hunters without expertise by their hit. The brackets after a count give its share and, after
+the semicolon, the share that hunters with no hit see on the same targets. The owner's hit takes a hawk's misses,
+dodges and parries down by the same share. It takes as many points off them in all as it takes misses off the tamed
+pet's swings. This holds while the tamed pet still misses. The tamed pet's dodges do not move with hit. With no hit,
+hawks are dodged in 8,444 of 264,820 swings (3.19%). The tamed pet's share on the same targets is 3.85%. The count does
+not explain that difference.
 
 | Owner hit | Characters | Hawk swings | Hawk missed           | Hawk dodged          | Hawk parried         | Taken off the hawk, points | Tamed pet swings | Tamed pet missed      | Taken off the tamed pet, points | Tamed pet dodged      |
 | --------- | ---------: | ----------: | --------------------- | -------------------- | -------------------- | -------------------------: | ---------------: | --------------------- | ------------------------------: | --------------------- |

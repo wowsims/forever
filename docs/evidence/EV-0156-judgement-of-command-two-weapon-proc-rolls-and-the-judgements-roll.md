@@ -28,9 +28,9 @@ unit are the number of rolls at that chance that gives the observed count of uni
 from a bootstrap over paladins. "From 2026-11-14" is from 12:00 UTC of that day, except where a table says otherwise.
 
 The tables hold different numbers of units of one kind. The table of rolls per unit under "The other Judgements" prices
-a paladin only from lone white swings on a target without the paladin's Vindication, with 30 or more of them. The table
-by region also takes the swings on a target that carries it, so it prices more paladins. The table of where a proc logs
-counts instant weapon effects alone.
+a paladin only from 30 or more lone white swings. Those swings are on a target without the paladin's Vindication. The
+table by region also takes the swings on a target that carries Vindication, so that table prices more paladins. The
+table of where a proc logs counts instant weapon effects alone.
 
 ## Judgement of Command
 
@@ -75,8 +75,8 @@ Rolls per unit, from 2026-11-14:
 | White swing + Seal of Righteousness  |  1.99 | 3,448 |
 
 The refresh is a landed white swing refreshing the paladin's own Judgement of the Crusader, Wisdom, Light or Justice on
-that target, logged 20 to 45 ms after the swing. An instant weapon effect logs at its swing's millisecond. One that the
-refresh rolled would log at the refresh. None does:
+that target. It logs 20 to 45 ms after the swing. An instant weapon effect logs at its swing's millisecond. One that
+the refresh rolled would log at the refresh. None does:
 
 | White swing + Judgement refresh | Units | Proc at 0 to 10 ms | At 11 to 19 ms | At 20 to 45 ms | Later |
 | ------------------------------- | ----: | -----------------: | -------------: | -------------: | ----: |
@@ -95,5 +95,11 @@ A Judgement with no melee hit in its unit (a debuff alone, or Judgement of Right
 The one proc is Demonshear's Shadow Bolt landing 15 ms before the Judgement, the missile of an earlier swing.
 
 wowsims/gamedata#284, exported on 2026-11-13 at 18:41 UTC, turns the DefenseType of every Judgement row from melee to
-ranged: the debuffs, Judgement of Righteousness, Judgement of Fury, and Judgement of Command's dummies and damage
-spells. wowsims/gamedata#285, exported at 19:42 UTC, turns Judgement of Command's ten rows back to melee.
+ranged. The rows are:
+
+- the debuffs
+- Judgement of Righteousness
+- Judgement of Fury
+- Judgement of Command's dummies and damage spells
+
+wowsims/gamedata#285, exported at 19:42 UTC, turns Judgement of Command's ten rows back to melee.

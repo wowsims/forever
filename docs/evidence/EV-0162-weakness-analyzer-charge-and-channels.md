@@ -13,13 +13,14 @@
 
 ## Method
 
-The wearers are every mage and warlock whose gear in the report index lists Weakness Analyzer (272438), 165 in 141
-reports, and one Shadow priest in `7fy93LdcwQhvF2gP`. A use is an application of 1291101. Count a use logged in two
-reports once, when both show the same character and class starting within 2 minutes. Each use runs to its first removal.
-A crit is a damage event of the wearer with hit type 2, or 17 (a crit with a partial resist, whose damage reads crit
-sized). Credit a drop to the last crit 0 to 40 ms before the removal. A drop with no crit in that window means the buff
-ran out or the wearer died. Every other crit while the use ran counts as one that left the buff up. Script and
-inputs: `forever-weakness-analyzer-1120/analyze.py` and `wanted_analyzer.json`, output in `out.txt`.
+The wearers are every mage and warlock whose gear in the report index lists Weakness Analyzer (272438). They number 165
+in 141 reports. One more wearer is a Shadow priest in `7fy93LdcwQhvF2gP`. A use is an application of 1291101. Count a
+use logged in two reports once, when both show the same character and class starting within 2 minutes. Each use runs to
+its first removal. A crit is a damage event of the wearer with hit type 2, or 17. Hit type 17 is a crit with a partial
+resist, whose damage reads crit sized. Credit a drop to the last crit 0 to 40 ms before the removal. A drop with no crit
+in that window means the buff ran out or the wearer died. Every other crit while the use ran counts as one that left the
+buff up. Script and inputs: `forever-weakness-analyzer-1120/analyze.py` and `wanted_analyzer.json`, output in
+`out.txt`.
 
 ## Counts
 
@@ -46,11 +47,11 @@ Hits by what their crits did, every class pooled:
 
 None of the 12 missile crits counted with the buff up was followed by the removal more than 40 ms later. Each had
 another crit of the wearer within 40 ms, and the drop went to that later crit. The 10 crits of Hellfire and the ticks
-before a drop are among 4,800 crits of those hits. They fit crits that land beside the one that spent the charge.
+before a drop are among 4,800 crits of those hits. They fit crits that land beside the one that consumed the charge.
 
-In 24 of the 40 drops on a missile crit, more missiles of the same channel landed in the 1.2 s after the drop (one in
-13, two in 11). In `3WQwhXcFVtdHjrkZ` fight 1 the second missile of a channel crits. The buff drops 13 ms later, and
-three more missiles land without it.
+In 24 of the 40 drops on a missile crit, more missiles of the same channel landed in the 1.2 s after the drop. One more
+landed in 13 of them, two in 11. In `3WQwhXcFVtdHjrkZ` fight 1 the second missile of a channel crits. The buff drops 13
+ms later, and three more missiles land without it.
 
 ## Reports
 

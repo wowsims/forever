@@ -7,8 +7,8 @@
 
 No weapon proc hears an ability that matches either of these:
 
-- Its row requires a shield (SpellEquippedItems), and the ability strikes with the shield. Shield Slam and Shield Bash
-  require the shield.
+- Its row requires a shield (SpellEquippedItems), so it strikes with the shield. Shield Slam and Shield Bash require
+  the shield.
 - It has magic DefenseType. Thunder Clap is Physical with magic DefenseType.
 
 A weapon's chance-on-hit item effect (ItemEffect TriggerType 2) and a combat enchant both skip such an ability's hits.

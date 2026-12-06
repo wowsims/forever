@@ -12,9 +12,9 @@
 - Pull request: #1269
 
 Match each Shank's damage event with the Venom apply or refresh logged within 50 ms of it. A poison hit is an Instant
-Poison damage event with a normal hit (no crit, no partial resist) on the Shank's target, 0 to 50 ms after the Shank's
-damage. A Shank is fresh when no Venom was up before it. Take each poison hit as a share of the median normal hit of the
-same player and poison rank with Venom down.
+Poison damage event on the Shank's target, 0 to 50 ms after the Shank's damage. It is a normal hit with no crit and no
+partial resist. A Shank is fresh when no Venom was up before it. Take each poison hit as a share of the median normal
+hit of the same player and poison rank with Venom down.
 
 | Venom's log time against its Shank's damage | Shanks |
 | ------------------------------------------- | -----: |
@@ -31,22 +31,21 @@ same player and poison rank with Venom down.
 The poison a fresh Shank procs reads like a poison under Venom.
 
 The reports from after the 2026-11-23 hotfix (111 streams in 111 reports) give the same reading. Fresh-Shank poison
-hits read 1.24 on 2,491 hits, 1.28 under Venom and 0.98 with Venom down.
+hits read 1.24 on 2,491 hits. Poison hits read 1.28 under Venom and 0.98 with Venom down.
 
 About one fresh-Shank poison hit in seven reads in the 0.8 to 1.12 band, against one in 24 under Venom.
 
 `venom_order.py` counts them again: 6,503 hits, 817 in that band.
 
-- 161 of the 817 follow a Shank with no Venom apply logged within 50 ms, against 11 of the 5,547 in the 1.12 to 1.5
-  band.
-- A white swing in the same 50 ms is no more common among them (98 of 817) than among those in the 1.12 to 1.5 band
-  (887 of 5,547).
+- 161 of the 817 follow a Shank with no Venom apply logged within 50 ms. The 1.12 to 1.5 band has 5,547 hits, and 11 of
+  them do.
+- A white swing in the same 50 ms is no more common among the 817 (98 of 817) than among the 5,547 (887 of 5,547).
 
 The rest are not explained.
 
 The chance is counted per Shank. A stream's odd-numbered Shanks pick the streams whose off hand carries Instant Poison.
-Such a stream needs 10 Shanks or more, with an Instant Poison event on the Shank's target 0 to 50 ms after at least 0.15
-of them. Even-numbered Shanks are counted: fresh Shanks in the streams that show Venom, and every Shank in the rogue
+Such a stream needs 10 Shanks or more. At least 0.15 of them have an Instant Poison event on the Shank's target 0 to 50
+ms after. Even-numbered Shanks are counted: fresh Shanks in the streams that show Venom, and every Shank in the rogue
 streams that show none. Full resists and the Shanks that put no Venom up stay in the counts.
 
 | Shanks counted                     | Streams | Shanks | With an Instant Poison | Share |

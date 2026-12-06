@@ -18,9 +18,7 @@ Each row compares the rule against the logged hit or heal width. The pull reques
 - Revenge, a physical hit, fits the base ± V.
 
 Moonfire's direct hit and the other heals point the same way. Over every Warcraft Logs heal group, the log-likelihoods
-are:
-
-- Whole −316, base-only half −429 and base-only full −469.
+are whole −316, base-only half −429 and base-only full −469.
 
 The heals rest on the Flash of Light groups and a few druid heals. Holy Strike is unmeasured.
 

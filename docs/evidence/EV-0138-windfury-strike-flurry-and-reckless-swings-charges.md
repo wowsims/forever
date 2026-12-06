@@ -16,8 +16,8 @@
 Unbridled Wrath's energize, Reckless Swings' stack removal and energize, and Gore Drinker's stack removal log 16 to 25
 ms after the hit that causes them. Credit each to the warrior's latest own hit within the 60 ms before it.
 
-A Flurry charge a Heroic Strike or Cleave spends logs in the cast's ms, before its damage lines. A charge a white swing
-spends logs 0 to 47 ms after it (median 17).
+A Flurry charge a Heroic Strike or Cleave uses logs in the cast's ms, before its damage lines. A charge a white swing
+uses logs 0 to 47 ms after it (median 17).
 
 Count a cast as clean when no white swing, Windfury hit or Flurry refresh falls in its window.
 
@@ -28,7 +28,7 @@ All counts are the Fury warrior's, except the Windfury hit rage, which counts bo
 
 ## Flurry
 
-Clean casts with Flurry up, by the charges each spent:
+Clean casts with Flurry up, by the charges each used:
 
 | Cast                     | Casts | Charges spent |
 | ------------------------ | ----: | ------------- |
@@ -38,7 +38,7 @@ Clean casts with Flurry up, by the charges each spent:
 | Heroic Strike, landed    |     8 | 1 each        |
 | Heroic Strike, dodged    |     1 | 1             |
 
-One more Cleave seems to spend 2. A white swing 26 ms before that Cleave spent the second.
+One more Cleave seems to use 2. A white swing 26 ms before that Cleave used the second.
 
 Of 74 Windfury hits while Flurry was up, 68 have no charge removal after them. 4 have one that a white swing, Heroic
 Strike or Cleave explains. The other 2, and one more like them, are dodged or parried Windfury hits that share their ms
@@ -54,10 +54,10 @@ Every Windfury hit crit applied or refreshed Flurry, 22 of 22:
 
 The 79 Windfury hits that did not crit gave none.
 
-Not settled: the same refresh and removal pair follows Whirlwind crits (24 cases), so Whirlwind may spend a Flurry
+Not settled: the same refresh and removal pair follows Whirlwind crits (24 cases), so Whirlwind may use a Flurry
 charge on a crit.
 
-A Heroic Strike or Cleave that crits spends its charge in the cast's ms, before its damage lines. The crit then sets
+A Heroic Strike or Cleave that crits uses its charge in the cast's ms, before its damage lines. The crit then sets
 Flurry to 3 charges, so the cast ends with 3. Count clean casts with no other own hit within 70 ms either side:
 
 | Cast                | Flurry before | Flurry lines after the cast | Casts |
@@ -80,10 +80,10 @@ The log holds 141 Reckless Swings energizes, each with a stack removal (143 remo
 | Bloodthirst          |    11 | 0                       |
 | Hamstring            |     6 | 0                       |
 
-- Landed white swings spent a stack 106 of 106 times while Reckless Swings was up.
-- Missed white swings spent 0 of 22.
-- Windfury hits spent 14, credited to 13 Windfury hits, so one is credited to the wrong hit.
-- Whirlwind's 78 hit lines while Reckless Swings was up spent none.
+- Landed white swings used a stack 106 of 106 times while Reckless Swings was up.
+- Missed white swings used 0 of 22.
+- Windfury hits used 14, credited to 13 Windfury hits, so one is credited to the wrong hit.
+- Whirlwind's 78 hit lines while Reckless Swings was up used none.
 
 ## Unbridled Wrath and Gore Drinker
 

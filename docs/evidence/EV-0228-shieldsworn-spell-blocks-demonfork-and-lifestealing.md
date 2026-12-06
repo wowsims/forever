@@ -19,7 +19,7 @@ One log and one wearer of each item. No count of public reports (Warcraft Logs) 
 
 A magic spell is a creature spell taken whose row has the magic defense type. It is blocked when it logs as a full
 block or as a hit with a blocked amount. Each is sorted by whether 1328551, Holy Shield 1239570 and Redoubt's block
-buff were up at it, and set against the paladin's melee swings taken in the same states.
+buff were up at it. Each is set against the paladin's melee swings taken in the same states.
 
 | Spell block | Holy Shield | Redoubt | Spells blocked                | Melee swings blocked |
 | ----------- | ----------- | ------- | ----------------------------- | -------------------- |
@@ -29,10 +29,14 @@ buff were up at it, and set against the paladin's melee swings taken in the same
 | up          | up          | up      | 94 / 165, 57.0% [49.3, 64.3]  | 61.4%                |
 | down        | any         | any     | 3 / 274                       |                      |
 
-A blocked spell's blocked amount reads 55 to 77 (median 75) on the 241 partly blocked spells, the paladin's block value
-at the time, and 48 more are fully blocked. An earlier Scholomance log of another Shieldsworn paladin (2026-11-24,
-build and hotfix not recorded) read the same: 18.2% [13.0, 24.8] of spells blocked with the spell block up and Holy
-Shield down, 46.0% [39.2, 52.9] with both up, and none of 94 without the spell block.
+A blocked spell's blocked amount reads 55 to 77 (median 75) on the 241 partly blocked spells. That is the paladin's
+block value at the time. 48 more spells are fully blocked.
+
+An earlier Scholomance log of another Shieldsworn paladin (2026-11-24, build and hotfix not recorded) read the same:
+
+- 18.2% [13.0, 24.8] of spells blocked with the spell block up and Holy Shield down.
+- 46.0% [39.2, 52.9] with both up.
+- None of 94 without the spell block.
 
 What a blocked spell gives:
 
@@ -49,9 +53,9 @@ Specialization every blocked spell, and the shield spikes none.
 
 ## Demonfork and Lifestealing
 
-Each rate is the procs over Σ(2.8 s ÷ 60) of the rolling hits: the paladin's landed main-hand white swings, Holy
-Strikes, Windfury Totem hits and Seal of Fury's hits, each one roll, as the sim rolls a chance-on-hit weapon and a
-combat enchant on Seal of Fury's hit. A proc is a cast of the drain's aura (applied or refreshed) for Demonfork and a
+Each rate is the procs over Σ(2.8 s ÷ 60) of the rolling hits. These are the paladin's landed main-hand white swings,
+Holy Strikes, Windfury Totem hits and Seal of Fury's hits. Each is one roll, as the sim rolls a chance-on-hit weapon and
+a combat enchant on Seal of Fury's hit. A proc is a cast of the drain's aura (applied or refreshed) for Demonfork and a
 Life Steal damage event for Lifestealing. Killing blows are kept, so these target-side procs read a few percent low. No
 lone-unit rate was counted. With Seal of Fury's hits left out of the rolls the rates read 5.47 [5.13, 5.84] and 6.71
 [6.32, 7.11].

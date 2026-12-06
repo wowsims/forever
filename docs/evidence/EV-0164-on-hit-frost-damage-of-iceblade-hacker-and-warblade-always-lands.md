@@ -21,7 +21,8 @@ The wearer's melee specials give the crit chance to compare. The specials are Si
 Bite, Wing Clip, Strider Kick, Cleave, Heroic Strike, Revenge, Shield Slam, Eviscerate, Holy Strike and others. Count
 them the same way over their landed hits.
 
-Take the travel time as the delay from the wearer's last hit on the same target. Use events 300 to 500 ms after one.
+Take the travel time as the delay from the wearer's last hit on the same target. Use only events 300 to 500 ms after
+that hit.
 
 Iceblade Hacker counts the rogue, hunter and warrior wearers. Only paladins wear Warblade of Caer Darrow in these logs.
 Its outcome counts check the rule and set no rate.

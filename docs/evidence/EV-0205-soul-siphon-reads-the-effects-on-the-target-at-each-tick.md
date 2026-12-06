@@ -11,8 +11,8 @@
 Method: track the warlock's Corruption, Siphon Life and Bane of Agony on each target from their aura applications and
 removals.
 
-Count a pair as two consecutive ticks of one channel on one target, 1.0 s apart (within 0.15 s), when neither crit and
-neither killed the target. Compare a pair by the ratio of its second tick's damage to its first.
+A pair is two consecutive ticks of one channel on one target, 1.0 s apart (within 0.15 s). Count a pair only when
+neither tick crit and neither killed the target. Compare a pair by the ratio of its second tick's damage to its first.
 
 If the number of effects is the same at both ticks, the ratio is 1. If it falls by one between the ticks, a snapshot
 would keep 1.0. A read at each tick gives `(1 + 0.12 x n2) / (1 + 0.12 x n1)`.

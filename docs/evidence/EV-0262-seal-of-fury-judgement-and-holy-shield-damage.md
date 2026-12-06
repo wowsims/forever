@@ -57,5 +57,6 @@ reads:
 
 The game files give 0.826, 0.818 and 0.819 at those paladins' spell power.
 
-Judgement of Fury's spread, per paladin and spell power with 60 or more hits, is 1.017 times a roll of its variance on
-the base alone (37 groups). On the base and the spell power together, the spread is 0.752 times a roll of its variance.
+Judgement of Fury's spread is read per paladin and spell power with 60 or more hits. It is 1.017 times a roll of its
+variance on the base alone (37 groups). On the base and the spell power together, the spread is 0.752 times a roll of
+its variance.

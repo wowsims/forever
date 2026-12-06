@@ -8,20 +8,24 @@
 - Pull request: #1219
 - Later count: Windfury Totem hits, the stored share and the payout, §Count of the 2026-12-05 log
 
-The rogue is a Forsaken wielding a sword in the main hand and an axe in the off hand, both with Fiery Weapon, Instant
-Poison on the main hand and Deadly Poison on the off hand. The talent set is read from the casts each set alone has,
-and the ranks from the log's combatant info: the first run is combat, the second subtlety with Death Mark and Coup de
-Grace 3/3, and the third combat until it turns subtlety again.
+The rogue is a Forsaken wielding a sword in the main hand and an axe in the off hand, both with Fiery Weapon. Instant
+Poison is on the main hand and Deadly Poison on the off hand. The talent set is read from the casts each set alone has,
+and the ranks from the log's combatant info. The first run is combat. The second is subtlety with Death Mark and Coup de
+Grace 3/3. The third is combat until it turns subtlety again.
 
 ## Death Mark
 
 - Count: §Count of the 2026-12-05 log
 
-Each mark's payout, the one Death Mark tick, is set against the damage the rogue dealt the marked target from the
-mark's landing to that tick, the amount with its absorbed part, split into physical (white swings and specials),
-bleeds (Garrote and Rupture) and magic (Instant Poison, Deadly Poison, Fiery Weapon and Touch of the Grave). The stored
-amount is 12% of that damage per combo point times Coup de Grace's 1.2, with each kind weighted. Of 67 marks with a
-payout, the 43 whose payout sits below 0.9 times the cap before crit are fitted, so the cap cannot bind.
+Each mark's payout is the one Death Mark tick. It is set against the damage the rogue dealt the marked target from the
+mark's landing to that tick. That damage is the amount with its absorbed part, split into three kinds:
+
+- Physical: white swings and specials.
+- Bleeds: Garrote and Rupture.
+- Magic: Instant Poison, Deadly Poison, Fiery Weapon and Touch of the Grave.
+
+The stored amount is 12% of that damage per combo point times Coup de Grace's 1.2, with each kind weighted. Of 67 marks
+with a payout, the 43 whose payout sits below 0.9 times the cap before crit are fitted, so the cap cannot bind.
 
 | Weights (physical, magic, bleeds) | Payout / stored, median | Interquartile range |
 | --------------------------------- | ----------------------- | ------------------- |
@@ -34,8 +38,8 @@ A free least-squares fit reads physical ×0.818, magic ×0.067 and bleeds ×2.15
 the weights 1, 0, 2, 16 of the 43 payouts sit within 1% of the stored amount. With 1, 1, 2 and with 1, 1, 1 none does,
 and with 1, 0, 1 two do. The payout's base amount equals its amount (median 0.999), so it takes no modifier of its own.
 Under 1, 0, 2, 19 payouts read below 0.95 of the stored amount and 4 above 1.05. The physical damage here holds a
-shaman's Windfury Totem hits, which Death Mark does not store (§Count of the 2026-12-05 log), the likely reason for
-the low ones.
+shaman's Windfury Totem hits, which Death Mark does not store (§Count of the 2026-12-05 log). They are the likely
+reason for the low ones.
 
 ## Count of the 2026-12-05 log
 
@@ -57,10 +61,17 @@ sits below 0.9 times the cap.
 | Physical 1, bleeds 2, magic 1               | 0.949                   | 2 of 15            |
 | Physical 1 without Windfury Totem, bleeds 1 | 1.285                   | 1 of 15            |
 
-A free fit reads white swings 0.985, specials 1.013, Windfury Totem hits 0.003 (95% range −0.108 to 0.374), bleeds
-2.008, poisons 0.005 and Fiery Weapon −0.077. Over all 54 payouts below the cap, 38 match the stored amount without
-Windfury Totem within 2 (median payout / stored 1.0000, 95% range 0.9999 to 1.0001). Of the 28 marks below the cap
-with a Windfury Totem hit in the window, 18 match exactly without the hits and none with them. Extra swings of Hand of
-Justice and Flurry Axe are stored as white swings (4 exact marks hold one). Without Coup de Grace's 1.2 no payout
-matches. The payouts left over sit beside a hit at the mark's own instant or at the payout's, stored in some marks
-and not in others.
+A free fit reads:
+
+- White swings 0.985.
+- Specials 1.013.
+- Windfury Totem hits 0.003 (95% range −0.108 to 0.374).
+- Bleeds 2.008.
+- Poisons 0.005.
+- Fiery Weapon −0.077.
+
+Over all 54 payouts below the cap, 38 match the stored amount without Windfury Totem within 2. Their median payout /
+stored is 1.0000, 95% range 0.9999 to 1.0001. Of the 28 marks below the cap with a Windfury Totem hit in the window, 18
+match exactly without the hits and none with them. Extra swings of Hand of Justice and Flurry Axe are stored as white
+swings (4 exact marks hold one). Without Coup de Grace's 1.2 no payout matches. The payouts left over sit beside a hit
+at the mark's own instant or at the payout's, stored in some marks and not in others.

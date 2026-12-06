@@ -19,15 +19,19 @@
 
 Warcraft Logs drops the negative resisted amount that Spell Piercing logs. So a bonus is a normal hit or tick with
 nothing resisted. Its damage is 1.1, 1.2 or 1.3 times the median of the same caster's other same-school hits on the same
-mob within 10 seconds (within 2.5%). Count only mobs whose plain direct hits of that school show 3% or fewer partial
-resists. A spell of two schools counts on mobs clean in both. The reading against the hit before resists was checked one
-to one on one report, cvRTFb1qhGBKNkCD. The check used a combat log of 1,425 hits from before the 2026-11-19 hotfix.
-Every −10% or −20% hit of the combat log lands in the matching bin. No unpierced hit does. The median reading cancels
-the fixed +10% or +20% that talents and debuffs put on whole spells. Those look the same on one hit. Leave out warlocks'
-Shadow hits 0 to 12 seconds after their own Shadow Bolt crit on the mob (Improved Shadow Bolt). Count ticks from 50
-damage before resists. Frostfire Bolt's and Fireball's ticks count from 9 to 24 instead. These are read on whole
-numbers. Compare the tick against 1.1, 1.2 or 1.3 times its damage before resists, and against the median of the
-caster's other ticks of the spell on the mob, within 1 point. Leave out a tick that fits two steps or none. E is the
+mob within 10 seconds. The match is within 2.5%. Count only mobs whose plain direct hits of that school show 3% or fewer
+partial resists. A spell of two schools counts on mobs clean in both. The reading against the hit before resists was
+checked one to one on one report, cvRTFb1qhGBKNkCD. The check used a combat log of 1,425 hits from before the
+2026-11-19 hotfix. Every −10% or −20% hit of the combat log lands in the matching bin. No unpierced hit does. The
+median reading cancels the fixed +10% or +20% that talents and debuffs put on whole spells. Those look the same on one
+hit. Leave out warlocks' Shadow hits 0 to 12 seconds after their own Shadow Bolt crit on the mob (Improved Shadow
+Bolt). Count ticks from 50 damage before resists. Frostfire Bolt's and Fireball's ticks count from 9 to 24 instead.
+These are read on whole numbers. Compare the tick against these two values, within 1 point:
+
+- 1.1, 1.2 or 1.3 times its damage before resists
+- the median of the caster's other ticks of the spell on the mob
+
+Leave out a tick that fits two steps or none. E is the
 hits times the caster's own bonus rate on its class's other spells. Mages: Arcane Explosion, Arcane Missiles, Arcane
 Blast, Fire Blast, Blizzard, Fireball's and Pyroblast's hits, Scorch. Priests: Mind Blast, Shadow Word: Death, Mind
 Flay's ticks, Smite, Holy Fire's hit. Warlocks: Conflagrate, Hellfire Effect, Incinerate, Bane of Havoc, Searing Pain,
@@ -68,11 +72,11 @@ whole numbers. The rank 3 ticks (19 to 24 before resists) read 350 of 1,511 (E 3
 against 121.5 at the full share. The floor is 20 of 436, all at +10%. The ticks of 13 to 18 read 0.54. Those of 9 to 12
 read none of 54. The same whole-number reading on known full-share ticks gives these shares of E. At 50 or more before
 resists, Devouring Plague reads 0.97 and Pyroblast 0.91. At 25 to 49, Devouring Plague reads 49 of 469 (E 82.2, 0.60),
-and Pyroblast 32 of 102 (E 28.9, 1.11). So it keeps about 0.6 to 1.1 of a full-share tick's bonuses. Frostfire Bolt's
-0.82 and 0.96 lie inside that range. Whether Frostfire Bolt's ticks take exactly the full share is not settled.
-Fireball's ticks are mostly 13 to 18 before resists. Those read 136 of 5,596 (E 1,575.5), with 8 at +20%. The full share
-gives about 525 at +20%. At the 0.54 this reading keeps for Frostfire Bolt's ticks of that size, the full share still
-gives about 280.
+and Pyroblast 32 of 102 (E 28.9, 1.11). So the whole-number reading keeps about 0.6 to 1.1 of a full-share tick's
+bonuses. Frostfire Bolt's 0.82 and 0.96 lie inside that range. Whether Frostfire Bolt's ticks take exactly the full
+share is not settled. Fireball's ticks are mostly 13 to 18 before resists. Those read 136 of 5,596 (E 1,575.5), with 8
+at +20%. The full share gives about 525 at +20%. At the 0.54 this reading keeps for Frostfire Bolt's ticks of that size,
+the full share still gives about 280.
 
 A tick at a tenth of the share and one that takes no bonus give the same count. A tenth of the share stays under the 1%
 that any bonus needs (EV-0142), up to 55 piercing at level 60.

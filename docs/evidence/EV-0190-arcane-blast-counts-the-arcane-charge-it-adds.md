@@ -27,7 +27,7 @@ The spell power field on the log line leaves charges out, so each charge adds 12
 One charge is 0.429 × 42.4 × 1.03 = 18.7 damage.
 
 Count a hit as adding a charge when a 400573 apply or dose falls in the 5 ms before it. Count a hit as at 4 charges when
-only a refresh does.
+only a refresh falls in those 5 ms.
 
 Log base minus the expected base when the expected base counts only the charges held before the cast:
 
@@ -48,8 +48,8 @@ Over all 252 hits, with Arcane Power (×1.3 damage) and Blood Fury (×1.1 spell 
 
 ## Cost
 
-Count the mana paid as the mage's mana on the Arcane Blast's cast line, minus the mana on the next line. That next line
-carries the mage's own unit info and falls within 5 ms. The base cost is 182, 15% of 1213 base mana. Mana drops by
+Count the mana paid as the mage's mana on the Arcane Blast's cast line, minus the mana on a later line. Take the first
+line within 5 ms that carries the mage's own unit info. The base cost is 182, 15% of 1213 base mana. Mana drops by
 charges after the cast:
 
 | Charges after the cast | No Arcane Power   | Arcane Power | Clearcasting, with or without Arcane Power |

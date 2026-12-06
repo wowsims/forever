@@ -20,14 +20,14 @@
 A wearer is a player whose combatant info lists the item in the worn fights. Runs that two players logged count once.
 The extraattacks event of 18797 is logged in the same millisecond as the hit that rolled it, before that hit's damage
 event. The granted swing follows. So match each proc to the first landed hit logged after it within 30 ms. If none,
-match it to the last landed hit before it within 50 ms. Of 2,802 procs, 2,443 match a hit 0 to 9 ms later, 310 one 10 to
-30 ms later, 22 one before the proc, and 27 no hit. An isolated-hit count (EV-0119) is biased low for an extra attack,
-since the granted swing always sits next to the hit that rolled it.
+match it to the last landed hit before it within 50 ms. Of 2,802 procs, 2,443 match a hit 0 to 9 ms later and 310 match
+one 10 to 30 ms later. Of the rest, 22 match one before the proc and 27 match no hit. An isolated-hit count (EV-0119) is
+biased low for an extra attack, since the granted swing always sits next to the hit that rolled it.
 
 Tell the off-hand white swings of these reports' wearers with the axe in the off hand from the main hand's by damage.
 Use a two-group split per run on the logarithm of the damage before armor, which the combat log gives before the
-critical strike bonus too. The split matches the weapons' speeds: one warrior run counts 1.87 off-hand swings per
-main-hand swing, where a 2.8 s main hand against the 1.5 s axe gives at most 1.87. Main-hand white swings and specials
+critical strike bonus too. The split matches the weapons' speeds. One warrior run counts 1.87 off-hand swings per
+main-hand swing, and a 2.8 s main hand against the 1.5 s axe gives at most 1.87. Main-hand white swings and specials
 of these wearers give 3 and 2 procs in about 22,000 and 20,000.
 
 ## Other hits

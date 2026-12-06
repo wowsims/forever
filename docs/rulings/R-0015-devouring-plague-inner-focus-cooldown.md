@@ -7,5 +7,5 @@
 
 Devouring Plague is learnable by every race.
 
-When the Inner Focus buff is used up, Inner Focus restarts its own cooldown (`OnExpire` calls `CD.Use`), though the
-game files state no cooldown-on-event bit.
+When the Inner Focus buff is used or runs out, Inner Focus restarts its own cooldown, though the game files state no
+cooldown-on-event bit. `OnExpire` calls `CD.Use`.

@@ -82,24 +82,26 @@ These apply to every file and every piece of GitHub text, in Go and TypeScript a
 
 ## Plain prose
 
-Docs, rulings, evidence files and skill bodies follow these rules, three of them from Simplified Technical English (ASD-STE100):
+Docs, rulings, evidence files and skill bodies follow these rules, which draw on Simplified Technical English
+(ASD-STE100). Code comments, test messages, commit messages and PR text keep the sizes `wowsims-comments` and the
+sections above give them.
 
 - **At most 25 words in a sentence that describes, 20 in one that tells the reader what to do.** Split a longer
-  sentence. When the split forces a choice the long sentence left open, such as which case takes which value, check
-  the code and write the answer.
+  sentence. If a split forces a choice the long sentence left open, check the code and write the answer.
 - **Put the condition first.** "If an area hits only some creature types, the cap counts only those enemies", not the
   condition after the main clause.
-- **List separate findings as bullets.** A paragraph that walks through several spells, items or cases in turn becomes
-  a bullet list, one finding to a bullet, led by its subject (`docs/evidence/README.md`).
-- **Write how-to text as commands.** "If a spell loops over the targets itself, call `CapAreaDamage` before its hits",
-  not "a spell that loops over the targets calls …".
+- **List separate findings as bullets.** Turn a paragraph that walks through several spells, items or cases into a
+  bullet list. Give each finding its own bullet, led by its subject (`docs/evidence/README.md`).
+- **Write how-to text as commands.** "If a spell loops over the targets itself, call `CapAreaDamage`", not "a spell
+  that loops over the targets calls it".
+- **No semicolons in prose.** Split the sentence, or list the parts as bullets.
 
-A split must not add a "Thus" or "Also" to tie the parts back together, and must not grow a short comment: how much a
-comment holds stays `wowsims-comments`. The header lines of an evidence or ruling file (Claim, Sources, Game build and
-the rest) keep the shape their folder's `README.md` gives them; the Claim stays one sentence.
+Do not add a "Thus" or "Also" to tie the parts of a split back together. The header lines of an evidence or ruling
+file (Claim, Sources, Game build and the rest) keep the shape their folder's `README.md` gives them. The Claim stays
+one sentence.
 
-Every comment, doc line, test message, commit message and PR text a change adds or rewrites gets this pass before it
-is committed or posted. Run the `humanizer` skill over them. When the harness does not know that skill, run
+Every comment, doc line, test message, commit message and PR text a change adds or rewrites gets a `humanizer` pass.
+Run that skill over them before they are committed or posted. When the harness does not know that skill, run
 `npm run skills:install`, which installs it for the agents on this machine, and load it; only without network
 access read them for the same patterns by hand: a dash used as a connector, an "X, not Y" or "rather than"
 contrast that only adds weight, an inverted sentence, stacked qualifiers, a closing line that repeats the point. The rewrite changes prose only: code, identifiers, paths, numbers, tables and every

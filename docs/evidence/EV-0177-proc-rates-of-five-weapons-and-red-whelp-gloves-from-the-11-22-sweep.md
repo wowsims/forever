@@ -18,15 +18,24 @@
 ## Method
 
 The count is EV-0153's Method, run again by the automated sweep of 2026-11-22 over every wearer stream on disk, with the
-same rolling hits, classes and forms left out, intervals, lone-unit checks, swap drop, credit windows and calls of
-measured or observed. Each Mutilate strike rolls its own hand once (EV-0155). The count takes each Mutilate from hotfix
-push 114313 (2026-11-20 23:47 UTC) as those rolls and leaves out the ones before it with their procs, as it does the
-two-roll abilities. No two counted runs of one player overlap in time.
+same:
+
+- rolling hits
+- classes and forms left out
+- intervals
+- lone-unit checks
+- swap drop
+- credit windows
+- calls of measured or observed
+
+Each Mutilate strike rolls its own hand once (EV-0155). The count takes each Mutilate from hotfix push 114313
+(2026-11-20 23:47 UTC) as those rolls. It leaves out the ones before it with their procs, as it does the two-roll
+abilities. No two counted runs of one player overlap in time.
 
 The run counts no Shank as a roll, though Shank rolls the off-hand weapon (EV-0155).
 
-Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-11-22-1122`, whose `results.json` (`analyze.py` version
-12, cache `cache_v13`) holds the counts of the count's weapons in EV-0136 and EV-0175, and whose cached records give Red
+Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-11-22-1122`. Its `results.json` (`analyze.py` version
+12, cache `cache_v13`) holds the counts of the count's weapons in EV-0136 and EV-0175. Its cached records give Red
 Whelp Gloves' lone units. The rate is each result's `all_hits`, matched on item and `effect_spell`.
 
 ## Hookfang Shanker (item 11635, spell 13526): 1.95, observed
@@ -75,18 +84,19 @@ Tf1YmVratWLwcjkp 3-4; VqfFdmTwMzxrcH1N 1-2; daTq1vcjC3QBntb8 4-18, 20-27, 29-42;
 
 924 procs on 8,797 rolling hits, 6 wearers, 9 runs, in the main hand: all hits 2.03 [1.91, 2.16]. The rate is all hits,
 which the one-hand white rate agrees with. Observed: every wearer is a shaman. One-hand white: 1.94 [1.72, 2.48], 210
-procs on 2,100 lone units, 6 wearers. Specials: none. The paladin check, which sets no rate: lone white swings 2.58
-[1.33, 4.51], 12 procs on 90 lone units, 2 wearers (a Poisson interval: under 5 wearers), not apart from all hits.
+procs on 2,100 lone units, 6 wearers. Specials: none. The paladin check sets no rate. Its lone white swings read
+2.58 [1.33, 4.51], 12 procs on 90 lone units, 2 wearers (a Poisson interval: under 5 wearers). That is not apart from
+all hits.
 Paladins in at that rate, on as many hits per lone unit as the shamans', read 2.06, so the rate is 2.05 either way.
 Travel time: the proc lands a median 112 ms after its hit, 98th percentile 250 ms, window [-20, 260] ms (183 isolated
 hits). Left out: 1 of 10 runs in Cat or Bear Form. Reports from 2026-11-18 to 2026-11-26.
 
 Across the 2026-11-23 hotfix: the reports before 2026-11-24 01:00 UTC read 1.91 [1.78, 2.11] (Poisson [1.75, 2.09]:
-under 5 wearers), 513 procs on 5,187 rolling hits, 3 wearers, 5 runs. The reports from then on 2.20 [2.13, 2.28]
-(Poisson [2.00, 2.43]: under 5 wearers), 411 procs on 3,610 rolling hits, 4 wearers, 4 runs. The analyzer run on the
-reports from then on alone reads all hits 2.20 [2.13, 2.28], 411 procs, 4 wearers, which overlaps the whole count's 2.03
-[1.91, 2.16]. The rate is the whole count's. The owner ruling of 2026-11-26 keeps it observed while the two halves read
-apart.
+under 5 wearers). They hold 513 procs on 5,187 rolling hits, 3 wearers, 5 runs. The reports from then on read 2.20
+[2.13, 2.28] (Poisson [2.00, 2.43]: under 5 wearers). They hold 411 procs on 3,610 rolling hits, 4 wearers, 4 runs. The
+analyzer run on the reports from then on alone reads all hits 2.20 [2.13, 2.28], 411 procs, 4 wearers. That overlaps the
+whole count's 2.03 [1.91, 2.16]. The rate is the whole count's. The owner ruling of 2026-11-26 keeps it observed while
+the two halves read apart.
 
 | Class  | Wearers | Procs |  Hits |  PPM |
 | ------ | ------: | ----: | ----: | ---: |
@@ -121,11 +131,11 @@ pQ32h46zWCF9wZGj 1-2; prCfHbFPmDAgqd3V 3-4, 6, 8; qfay2cPntA6brzWg 1-18; z2FDkRa
 0.51]. The rate is all hits, which the one-hand white and specials rates agree with. One-hand white: 0.53 [0.45, 0.60],
 67 procs on 4,105 lone units, 8 wearers. Dual-wield white, which sets no rate: 0.49 [0.45, 0.52], 1,030 procs on 68,546
 lone units, 179 wearers. Specials: 0.49 [0.43, 0.57], 213 procs on 13,985 lone units, 151 wearers. Two-roll abilities,
-priced as one roll: 0.00, 0 procs on 29 lone units (Execute 0 on 28 and Mocking Blow 0 on 1), left out of the rate. No
-paladin wears it in the count. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 865 isolated hits. Lone
-units are isolated on the hit's own target. The swap drop (358 active minutes, 5% of hits, in 28 runs) moves the read
-from 0.486 to 0.510. The read of procs drawn by chance on the same hits rises 3.1% under it, and with that rise taken
-back out the read is 0.494. 11 runs logged in two reports count once. Reports from 2026-11-19 to 2026-12-01.
+priced as one roll: 0.00, 0 procs on 29 lone units (Execute 0 on 28 and Mocking Blow 0 on 1). The rate leaves them
+out. No paladin wears it in the count. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 865 isolated
+hits. Lone units are isolated on the hit's own target. The swap drop (358 active minutes, 5% of hits, in 28 runs) moves
+the read from 0.486 to 0.510. The read of procs drawn by chance on the same hits rises 3.1% under it. With that rise
+taken back out, the read is 0.494. 11 runs logged in two reports count once. Reports from 2026-11-19 to 2026-12-01.
 
 Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 0.52 [0.46, 0.58], 341
 procs, 12 wearers. The reports from then on 0.49 [0.48, 0.51], 4,039 procs, 191 wearers.
@@ -190,8 +200,8 @@ zJgM3rTtmLkKxyd4 4; zrm12tJ7wn4p6VNh 1-3; zyF7WfbwGVCg68cH 6-8, 10-38, 40-41.
 ## Red Whelp Gloves (item 7284, spell 9233): 10%, the row's chance
 
 The row 9233 states a 10% chance on landed melee swings and melee specials of either hand, and casts Firebolt 9057.
-The tooltip reads 5%. A lone unit is a landed hit with no other event of the wearer within 100 ms before or after it,
-and it has a proc when Firebolt logs from 6 to 100 ms after it. The intervals are per-hit Wilson intervals.
+The tooltip reads 5%. A lone unit is a landed hit with no other event of the wearer within 100 ms before or after it.
+It has a proc when Firebolt logs from 6 to 100 ms after it. The intervals are per-hit Wilson intervals.
 
 | Lone units                     | With a Firebolt / units | Share [95%]         | Wearers |
 | ------------------------------ | ----------------------: | ------------------- | ------: |
@@ -252,18 +262,28 @@ The count is EV-0221 §Method, run on this weapon.
 
 The count is EV-0221 §Method, run on The Lobotomizer alone over the stream of every indexed wearer, with `analyze.py`
 version 20. Version 20 is version 19 with one change to the swap drop. The drop removes a stretch of more than 300 s of
-activity with no proc where 5 or more were due, and chance alone leaves such stretches where 5 procs take longer than
-that, so a low rate reads high under it (EV-0136, Felstriker). Version 20 draws procs by chance on the item's own
-rolling hits at the read before the drop, 200 times, runs the drop on each draw, and divides the dropped read by the
-median rise of those draws, never to below the read with no drop. Every rate priced on the remaining hits takes the same
-factor, on runs that lost no stretch as well: the lone-unit rates, the class rows and the split across the hotfix. On
-version 19 the count reads all hits 0.51 [0.50, 0.53], which rounds to the same rate.
+activity with no proc where 5 or more were due. Chance alone leaves such stretches where 5 procs take longer than that.
+So a low rate reads high under it (EV-0136, Felstriker). Version 20 does this:
 
-With procs drawn at a known rate on Felstriker's rolling hits, the version 19 read is 3.1% high with no stretch blanked
-and 2.9% high with 5% of the hits blanked in stretches of 7 expected procs. The version 20 read is 0.2% high and 0.1%
-low, and a drop at 10 expected procs instead of 5 is level and 4.2% low. No rule sees a blanked stretch of 3 expected
-procs.
+- It draws procs by chance on the item's own rolling hits at the read before the drop, 200 times.
+- It runs the drop on each draw.
+- It divides the dropped read by the median rise of those draws, never to below the read with no drop.
 
-Scripts and results, in `forever-felstriker-1201`: `fel.py` extracts the weapon's runs, `v20check.py` measures them
-with version 20 (`19324/results_v20.json`. `19324/results.json` is version 19's), and `planted.py` is the check with
-known rates (`planted.json`).
+Every rate priced on the remaining hits takes the same factor, on runs that lost no stretch as well. Those rates are the
+lone-unit rates, the class rows and the split across the hotfix. On version 19 the count reads all hits 0.51 [0.50,
+0.53], which rounds to the same rate.
+
+With procs drawn at a known rate on Felstriker's rolling hits, the reads are:
+
+- Version 19: 3.1% high with no stretch blanked, and 2.9% high with 5% of the hits blanked in stretches of 7 expected
+  procs.
+- Version 20: 0.2% high and 0.1% low in the same two cases.
+- A drop at 10 expected procs instead of 5: level and 4.2% low in the same two cases.
+
+No rule sees a blanked stretch of 3 expected procs.
+
+Scripts and results, in `forever-felstriker-1201`:
+
+- `fel.py` extracts the weapon's runs.
+- `v20check.py` measures them with version 20 (`19324/results_v20.json`, while `19324/results.json` is version 19's).
+- `planted.py` is the check with known rates (`planted.json`).

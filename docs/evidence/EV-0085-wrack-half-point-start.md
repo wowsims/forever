@@ -16,7 +16,7 @@ An effect ticks on a grid set by when it landed: Corruption and Siphon Life ever
 - Count: §Count of the 2026-11-13 to 2026-11-27 reports
 
 Wrack cast one global cooldown after Siphon Life ticked its 1.5 s half point in 13 of 16 openers. In a chained opener,
-Siphon Life then Wrack 1.29 s later, just ahead of the 1.5 s half point. The half point ticked. Its ticks fell at 1.46,
+Wrack came 1.29 s after Siphon Life, just ahead of the 1.5 s half point. The half point ticked. Its ticks fell at 1.46,
 3.03, 4.47 and 5.94 s, and the target died at 7.23 s.
 
 A channel that starts more than half a period after the effect's last tick does not tick at once. 24 of 25 such starts
@@ -41,9 +41,14 @@ Fit of four candidate rules over the first sample's 36 effects, and over the sec
 | Previous tick plus the new period               | 248, 76, 67                          | 1,353, 375, 346                       |
 | Pending tick stands, new period after it        | 250, 39, 65                          | 1,490, 130, 209                       |
 
-The grid's 7 misses in the first sample are: a death at a tick, an expiry logged 0.03 s early, and five channel starts
-or ends within the logs' 0.2 s jitter of a half point. Of its 19 misses in the second sample, 15 are half points within
-0.05 s of a channel's start or end. 3 sit in a death's batch. One is a real exception: a Siphon Life that lost a normal
+The grid's 7 misses in the first sample are:
+
+- A death at a tick.
+- An expiry logged 0.03 s early.
+- Five channel starts or ends within the logs' 0.2 s jitter of a half point.
+
+Of the grid's 19 misses in the second sample, 15 are half points within 0.05 s of a channel's start or end. 3 sit in a
+death's batch. One is a real exception: a Siphon Life that lost a normal
 tick once, between two channels.
 
 ## Expiry and ramp
@@ -55,11 +60,11 @@ the lower third: 160 of 160 ticks in the first sample and 1,938 of 1,938 in the 
 
 ## Logged cases
 
-A logged Corruption with Wrack channelled from 3.20 s to 5.94 s after it landed ticked at 3.2, 4.7, 6.0, 9.2, 12.1, 15.2
-and 18.2 s. A Corruption with Wrack from 6.21 s to 8.71 s ticked its 7.5 s half point at 7.43 s. The Corruption ended on
-a full tick at 18 s, with 7 ticks of 78, while without Wrack it has 6. A Corruption with Wrack from 12.44 s to 16.41 s
-ticked at 2.98, 6.00, 8.98, 11.98, 13.47, 14.90 and 17.91 s. The half point at 16.5 s did not tick, since the channel
-had ended 0.09 s before it.
+A logged Corruption had Wrack channelled from 3.20 s to 5.94 s after it landed. It ticked at 3.2, 4.7, 6.0, 9.2, 12.1,
+15.2 and 18.2 s. A Corruption with Wrack from 6.21 s to 8.71 s ticked its 7.5 s half point at 7.43 s. The Corruption
+ended on a full tick at 18 s, with 7 ticks of 78, while without Wrack it has 6. A Corruption with Wrack from 12.44 s to
+16.41 s ticked at 2.98, 6.00, 8.98, 11.98, 13.47, 14.90 and 17.91 s. The half point at 16.5 s did not tick, since the
+channel had ended 0.09 s before it.
 
 ## Open
 
@@ -77,10 +82,10 @@ Three things are not modelled and not settled:
 - Pull request: #1286
 
 Put each Corruption, Siphon Life and Bane of Agony instance with no refresh on the grid of its application, as logged
-(its applydebuff). Check each half point within 0.3 s of a Wrack channel's start or end on the same target for a tick
-within 0.15 s of it that is not one of the effect's own ticks. Timestamps are in milliseconds. The effects' own ticks
-log a median 4 ms after their grid point (5th to 95th percentile −10 to +17 ms, 183,187 ticks). So a point's instant is
-known to about that.
+(its applydebuff). Take each half point within 0.3 s of a Wrack channel's start or end on the same target. Look for a
+tick within 0.15 s of it that is not one of the effect's own ticks. Timestamps are in milliseconds. The effects' own
+ticks log a median 4 ms after their grid point (5th to 95th percentile −10 to +17 ms, 183,187 ticks). So a point's
+instant is known to about that.
 
 Half points near an edge with no other channel edge near the point, by where the point lies relative to the edge:
 
@@ -99,11 +104,11 @@ A half point ticks when the channel is on the target at its instant, at the star
 share passes one half within 5 ms of the logged edge. Within 0.02 s of a start, the share rises from 29% to 82%. Within
 0.02 s of an end, the share falls from 73% to 14%. Of the ticks within 0.06 s of a lone edge, none logged after the
 channel's removal. 323 logged in the same millisecond as the removal. 518 logged in the same millisecond as the
-channel's start. A channel that lands a few hundredths of a second after a half point ticks that point only where the
+channel's start. A channel can land a few hundredths of a second after a half point. It ticks that point only where the
 point fell due in that same instant.
 
-Of 309 full channels (5.99 to 6.01 s), take those that started within 0.01 s of a Corruption or Siphon Life half point.
-Keep those with both edge points away from any other channel's edge and the effect up past the channel's end. Of these,
-285 ticked exactly one of their two edge points (157 the start's, 128 the end's), 22 both and 2 neither. That gives 1.07
+Take full channels (5.99 to 6.01 s) that start within 0.01 s of a Corruption or Siphon Life half point. Keep those
+with both edge points away from any other channel's edge and the effect up past the channel's end. Of these 309, 285
+ticked exactly one of their two edge points (157 the start's, 128 the end's), 22 both and 2 neither. That gives 1.07
 edge points on average, so 2.07 half points a channel. Bane of Agony's 108 such channels ticked one edge point in 104
 (52 each), both in 4.

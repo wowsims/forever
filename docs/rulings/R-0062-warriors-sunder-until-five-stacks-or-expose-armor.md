@@ -13,5 +13,5 @@ five are up. While any copy of Expose Armor is on the target, every line that bu
 copies are the raid's (tag -1) and a rogue's own (tag 0). They sit in an Or, so each one the sim has not registered
 leaves only its own "No aura found" warning.
 
-The Protection preset's filler Sunder Armor line stays unguarded. A tank keeps casting it under Expose Armor for its
-threat. A landed Sunder Armor rolls Windfury Totem even though it deals no damage.
+The Protection preset's filler Sunder Armor line stays unguarded, because a tank keeps casting it under Expose Armor for
+its threat. A landed Sunder Armor rolls Windfury Totem even though it deals no damage.

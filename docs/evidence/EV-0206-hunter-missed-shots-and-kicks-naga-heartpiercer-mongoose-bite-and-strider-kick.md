@@ -44,9 +44,9 @@ Shot was counted, not the ranged specials.
 | 71037 | 323                 | 0                |
 | All   | 660                 | 2                |
 
-Expose Prey lasts 10 s, the dodge's Defensive State (5302) 5 s with one charge, and a bite has a 5 s cooldown, so a
-second bite on one dodge cannot happen. The logs do not show the Defensive State aura, and whether the bite spends it
-too is not observable.
+Expose Prey lasts 10 s, and the dodge's Defensive State (5302) lasts 5 s with one charge. A bite has a 5 s cooldown. So
+a second bite on one dodge cannot happen. The logs do not show the Defensive State aura, and whether the bite consumes
+it too is not observable.
 
 ## Strider Kick's speed comes with every outcome
 

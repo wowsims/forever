@@ -10,7 +10,8 @@ The pet sheet shows the whole creature dps as the weapon and leaves happiness ou
 the pet deals. The creature dps already holds the pet's own attack power (30% of it). So the weapon is the creature dps
 less that attack power over 14, which is 70% of it.
 
-The log holds 152 swings that are neither crits nor glancing blows, at 1.2 s with Unleashed Fury 5/5. Damage before armor at the attack power the log gives the Cat on each swing, against the two models:
+The log holds 152 swings that are neither crits nor glancing blows, at 1.2 s with Unleashed Fury 5/5. Damage before
+armor at the attack power the log gives the Cat on each swing, against the two models:
 
 | Pet attack power | Logged | Whole creature dps | Own attack power inside the creature dps |
 | ---------------- | ------ | ------------------ | ---------------------------------------- |
@@ -23,10 +24,13 @@ the range. With those multipliers held fixed, the best fit for the weapon is 70.
 band of 70.0 to 71.0%. The runner-up model drops happiness and keeps the whole creature dps. It needs an extra 0.976
 multiplier and fits worse.
 
-A hawk checked the same way: its logged attack power is exactly 80% of the owner's ranged attack power with none of its own, and all 142 of its swings that are neither crits nor glancing blows land inside the range.
+A hawk checked the same way reads:
+
+- Its logged attack power is exactly 80% of the owner's ranged attack power, with none of its own.
+- All 142 of its swings that are neither crits nor glancing blows land inside the range.
 
 Several points stay open. It is one log, one pet, at level 30. The log has no talent data: Unleashed Fury 5/5 is the
 player's word and Focused Fire is assumed off. With Focused Fire 2/2 the fit comes out 2% high. The Cat's logged attack
-power (119 and 146) is lower than what 30% of the creature dps plus 10% of the owner's ranged attack power gives (143
-and 179). Between the two, it moves by 7.6% of the owner's ranged attack power, where the pet sheets read 10%. In a log
-of 2026-10-09 the Cat's attack power stays at 139 while the owner's ranged attack power goes from 876 to 1022.
+power is 119 and 146. That is lower than what 30% of the creature dps plus 10% of the owner's ranged attack power gives
+(143 and 179). Between the two, it moves by 7.6% of the owner's ranged attack power, where the pet sheets read 10%. In a
+log of 2026-10-09 the Cat's attack power stays at 139 while the owner's ranged attack power goes from 876 to 1022.

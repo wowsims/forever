@@ -29,8 +29,8 @@ The rate is all hits. The one-hand white rate and the specials rate agree with i
 - Direct: window [-20, 100] ms, median -1 ms, 98th percentile 0 ms, 1,215 isolated hits.
 
 Dropping the swapped stretches (138 active minutes, 3% of hits, in 14 runs) moved the read from 1.03 to 1.06. By report
-date, before 2026-11-18 reads 1.08 (1,354 procs), and from 2026-11-18 to push 114313 reads 1.05 (3,646 procs). The
-reports run from 2026-11-14 to 2026-11-20.
+date, reports before 2026-11-18 read 1.08 (1,354 procs), and reports from 2026-11-18 to push 114313 read 1.05 (3,646
+procs). The reports run from 2026-11-14 to 2026-11-20.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -63,8 +63,14 @@ Z6Xm92K3zgfrqM84 1-4, 6-12; Zk1Gh4WA7KJDaMf2 1-2; ZRhnvMANGJDy1kBj 1; Zvr84V1Y3G
 says "Has a chance when struck in combat". Its second effect, a dummy of 2, is the tooltip's "Undead that strike you are
 2 times as likely". The 100 in the column is not the chance.
 
-A trial is a melee hit the wearer takes outside the cooldown that deals damage after block and absorb: a white swing,
-a school-melee swing (logged as ability -64 or -16) or a melee special. Partial blocks count. A fight counts unless
+A trial is a melee hit the wearer takes outside the cooldown that deals damage after block and absorb. It is one of
+these:
+
+- a white swing
+- a school-melee swing (logged as ability -64 or -16)
+- a melee special
+
+Partial blocks count. A fight counts unless
 its combatant info lists gear without the shield. A fight with no gear record counts. The cooldown runs from the hit
 a proc is credited to.
 
@@ -106,8 +112,8 @@ its own swings at the wearer. Take the mode of the gaps between its swings, refi
 of it. Merge swings 100 ms apart as extra attacks. 81 of the 106 NPCs with a clean speed swing every 2.0 s. Swings
 within 30 s of the warrior's Thunder Clap slow from 2.0 to 2.4 s and are left out of the speeds. 16 NPCs dual-wield,
 told apart by hits that alternate high and low and by gap pairs that sum to one hand's speed. Leave out the 48 trials
-whose attacker has no speed, one proc among them, from the wearer table's trials and every fit. The wearer table's procs
-and the table of what rolls count them.
+whose attacker has no speed from every fit and from the wearer table's trials. One proc is among them. The wearer
+table's procs and the table of what rolls count them.
 
 ### Fits
 
@@ -135,9 +141,9 @@ chance. On simulated data with the same attackers, the likelihood picks the true
 | Trash, two or more attackers          | 3,244 / 45     | 1.18% [0.87, 1.55] | 0.38 [0.28, 0.50] |
 | Dual wielders at their per-swing gap  | 4,758 / 85     | 1.49%              | 0.52 [0.42, 0.63] |
 
-The Undead factor is 1.75 [1.06, 2.72] on single-weapon attackers and 1.92 [1.14, 3.15] on those with a clean speed,
-in line with the row's 2. Over all attackers it reads 1.41 [0.87, 2.23], pulled down by two dual-wielding Undead that
-procced none of 249 hits.
+The Undead factor is 1.75 [1.06, 2.72] on single-weapon attackers and 1.92 [1.14, 3.15] on those with a clean speed.
+Both are in line with the row's 2. Over all attackers it reads 1.41 [0.87, 2.23], pulled down by two dual-wielding
+Undead that procced none of 249 hits.
 
 Expected procs under each fitted model, k = 2:
 
@@ -159,10 +165,10 @@ Expected procs under each fitted model, k = 2:
   speed expects 12.6 (P = 3e-4). Procs per minute on the attacker's per-swing gap expects 6.8 (P = 0.03). The last
   reading fits best of the speed models (β = 1.43 [0.62, 2.40], logL 6.4 above flat). So the speed that matters is the
   attacker's time between its own swings. The shortfall holds at every damage size and every density of incoming hits.
-- The chance per hit falls as more attackers hit the wearer: 2.75% with one attacker in the 5 s before the hit, 1.54%
-  with two, 1.32% with three and 1.17% with four or more. As n^η, it fits η = -0.50 [-0.90, -0.12] with speed in the
-  model, and -0.35 [-0.78, 0.08] within trash. The time since the wearer's previous hit hardly matters (δ = 0.15 [0.00,
-  0.30]). That rules out a cap on the wearer's procs per minute. The cause is open.
+- The chance per hit falls as more attackers hit the wearer. It is 2.75% with one attacker in the 5 s before the hit.
+  With two it is 1.54%, with three 1.32% and with four or more 1.17%. As n^η, it fits η = -0.50 [-0.90, -0.12] with
+  speed in the model, and -0.35 [-0.78, 0.08] within trash. The time since the wearer's previous hit hardly matters (δ
+  = 0.15 [0.00, 0.30]). That rules out a cap on the wearer's procs per minute. The cause is open.
 - Per-wearer rates against one pooled rate give p ≈ 0.11 (flat) and 0.22 (procs per minute). The wearers' own weapon
   speeds run against their rates, which rules out the wearer's swing speed.
 
