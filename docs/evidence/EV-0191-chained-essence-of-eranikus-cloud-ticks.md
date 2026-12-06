@@ -69,7 +69,7 @@ raw log around each use.
 - Game build: 1.60.1.71309 for the reports after the 2026-12-05 05:10 UTC tuning hotfix and the rogue's log (hotfix
   push 114715); the earlier reports ran on the builds before it. Whether each player relogged is not known.
 - Date: 2026-12-06
-- Pull request: #1444
+- Pull request: #1443
 
 A tick is a damage event of 1300240 that hit or crit, partial resists included; immune ticks are left out. Intellect is
 each wearer's CombatantInfo at or before the tick. Base is the class's base spell crit at level 60; base + Intellect adds
