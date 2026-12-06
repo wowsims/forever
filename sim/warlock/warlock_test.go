@@ -179,6 +179,50 @@ func TestDemonHitIsTheWarlocksSpellHit(t *testing.T) {
 	}
 }
 
+// Demonic Brand's hit counts the flat damage its target takes extra from the brand's school as the warlock's spell
+// power of that school: the Imp's brand deals the same with 240 Fire damage taken on the target as with 240 Fire
+// spell power on the warlock.
+func TestDemonicBrandCountsFlatSchoolDamageTakenAsSpellPower(t *testing.T) {
+	const flat = 240
+	brandDamage := func(setup func(sim *core.Simulation, warlock *Warlock, target *core.Unit)) float64 {
+		sim, warlock := newWarlockSim("-0005000000000301050", &proto.WarlockOptions{Summon: proto.WarlockOptions_Imp}, core.MakeSingleTargetEncounter(0))
+		target := sim.Encounter.AllTargetUnits[0]
+		if warlock.Talents.DemonicBrand == 0 {
+			t.Fatalf("the talents string takes no Demonic Brand")
+		}
+		brandHit := warlock.Imp.GetSpell(core.ActionID{SpellID: 1293698})
+		if brandHit == nil {
+			t.Fatalf("the Imp registers no Demonic Brand hit 1293698")
+		}
+		setup(sim, warlock, target)
+
+		brand := warlock.DemonicBrandAuras.Get(target)
+		brand.Activate(sim)
+		brand.SetStacks(sim, brand.MaxStacks)
+		stepFor(sim, 30*time.Second)
+		metrics := brandHit.SpellMetrics[target.UnitIndex]
+		if metrics.Hits+metrics.Crits == 0 {
+			t.Fatalf("the Imp's brand landed no hit in 30 s on a branded target")
+		}
+		return metrics.TotalDamage
+	}
+
+	plain := brandDamage(func(*core.Simulation, *Warlock, *core.Unit) {})
+	taken := brandDamage(func(_ *core.Simulation, _ *Warlock, target *core.Unit) {
+		target.PseudoStats.SchoolBonusSpellDamage[stats.SchoolIndexFire] += flat
+	})
+	spellPower := brandDamage(func(sim *core.Simulation, warlock *Warlock, _ *core.Unit) {
+		warlock.AddStatsDynamic(sim, stats.Stats{stats.FireDamage: flat})
+	})
+	if taken <= plain {
+		t.Fatalf("the brand dealt %.3f with %d Fire damage taken on the target and %.3f without, want more", taken, flat, plain)
+	}
+	if math.Abs(taken-spellPower) > 1e-6 {
+		t.Errorf("the brand dealt %.3f with %d Fire damage taken on the target, want the %.3f of %d more Fire spell power",
+			taken, flat, spellPower, flat)
+	}
+}
+
 // In execute, Decimation's buff (440873) comes with the cast of a Shadow Bolt or Searing Pain whose hit lands;
 // a miss grants nothing, and the bolt's impact grants nothing either.
 func TestDecimationGrantedOnLandedCast(t *testing.T) {

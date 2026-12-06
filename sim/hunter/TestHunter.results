@@ -127,6 +127,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunter-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 814.19486
+  tps: 821.88465
+  dtps: 8.22005
+  hps: 15.16528
+ }
+}
+dps_results: {
  key: "TestHunter-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 800.07146
@@ -822,7 +831,7 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Dragon'sCall-10847"
  value: {
-  dps: 715.16408
+  dps: 714.58467
   tps: 726.69295
   dtps: 9.78532
   hps: 15.555
@@ -1425,7 +1434,7 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 823.25642
+  dps: 822.61705
   tps: 831.21065
   dtps: 9.17701
   hps: 15.31778

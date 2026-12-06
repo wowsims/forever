@@ -53,12 +53,12 @@ func (glance *GuardianGlance) damage(level int32) [2]float64 {
 	return glance.Damage[pick]
 }
 
-// A spell the guardian casts, on its target or on itself: the first within FirstMax of the summon, each next one a
-// uniform wait of WaitMin to WaitMax after the last one's cast end, or none with a zero WaitMax. A hardcast holds the
-// swing. The wait is drawn as the cast ends, before the cast's own rolls, and a cast that fails to start waits a fresh
-// draw from then.
+// A spell the guardian casts, on its target or on itself: the first a uniform wait of FirstMin to FirstMax after the
+// summon, each next one a uniform wait of WaitMin to WaitMax after the last one's cast end, or none with a zero
+// WaitMax. A hardcast holds the swing. The wait is drawn as the cast ends, before the cast's own rolls, and a cast that
+// fails to start waits a fresh draw from then.
 type GuardianCast struct {
-	FirstMax              time.Duration
+	FirstMin, FirstMax    time.Duration
 	WaitMin, WaitMax      time.Duration
 	FirstLabel, WaitLabel string
 	Config                func(guardian *Guardian) core.SpellConfig
@@ -225,7 +225,7 @@ func (guardian *Guardian) Initialize() {
 	}
 	guardian.OnPetEnable = func(sim *core.Simulation) {
 		for _, cast := range guardian.casts {
-			cast.nextAt = sim.CurrentTime + time.Duration(sim.RollWithLabel(0, float64(cast.FirstMax), cast.FirstLabel))
+			cast.nextAt = sim.CurrentTime + time.Duration(sim.RollWithLabel(float64(cast.FirstMin), float64(cast.FirstMax), cast.FirstLabel))
 		}
 	}
 }

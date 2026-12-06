@@ -87,6 +87,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 875.11232
+  tps: 635.27498
+  hps: 44.76722
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 860.80343
