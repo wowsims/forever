@@ -69,9 +69,7 @@ export const DropsRunCountView = ({
 						{runText(`notes.${note}`)}
 					</li>
 				))}
-				{twoHanderSkipped > 0 && (
-					<li data-testid="drops-run-two-hander-note">{i18n.t('bulk_tab.drops.run.two_hander_skipped', { count: twoHanderSkipped })}</li>
-				)}
+				{twoHanderSkipped > 0 && <li data-testid="drops-run-two-hander-note">{runText('two_hander_skipped')}</li>}
 			</ul>
 		</div>
 	);

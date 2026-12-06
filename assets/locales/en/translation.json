@@ -1466,12 +1466,11 @@
 				"items_picked": "Items picked",
 				"candidates": "Candidates",
 				"notes": {
-					"one_change": "Each candidate adds one new item to your worn gear.",
-					"slots": "A ring or trinket is tried in both slots, as Unique-Equipped allows.",
-					"hands": "A one-hander is tried in each hand it fits, and a two-hander replaces both."
+					"one_change": "Each candidate is one slot replaced in your current gear set.",
+					"slots": "Rings and trinkets are simmed in both slots.",
+					"hands": "A one-hander is simmed in each hand (if allowed)."
 				},
-				"two_hander_skipped_one": "{{count}} one-hander or off-hand item skipped: you wear a two-hander.",
-				"two_hander_skipped_other": "{{count}} one-handers and off-hand items skipped: you wear a two-hander.",
+				"two_hander_skipped": "You are wearing a two-handed weapon. One-handed weapons are skipped.",
 				"combined_gain": "Calculate combined gain",
 				"combined_gain_tooltip": "Runs an additional simulation for the total upgrade gain of a drop source, for example one boss with several upgrades."
 			}

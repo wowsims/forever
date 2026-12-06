@@ -99,9 +99,7 @@ describe('BulkSettings Drops run card on the fixture database', () => {
 		act(() => setDropsSources(player, [`drop:${BLACKROCK_SPIRE}:${REND}`]));
 
 		// Felstriker; the Lionheart Gauntlets go in no hand.
-		expect(screen.getAllByTestId('drops-run-two-hander-note').map(note => note.textContent)).toEqual([
-			english.bulk_tab.drops.run.two_hander_skipped_one.replace('{{count}}', '1'),
-		]);
+		expect(screen.getAllByTestId('drops-run-two-hander-note').map(note => note.textContent)).toEqual([english.bulk_tab.drops.run.two_hander_skipped]);
 	});
 
 	it('stores the Combined gain tick, off until ticked, and leaves the count alone', async () => {
