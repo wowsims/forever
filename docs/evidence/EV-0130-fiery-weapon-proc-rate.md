@@ -76,7 +76,7 @@ the base chance, and one that anything else cast brings none (EV-0145).
   1.5 in the off hand
 - Game build: 1.60.1.71309, on hotfix push 114715; whether the player relogged after it not recorded
 - Date: 2026-12-05 15:46 to 20:06 UTC−5 (2026-12-05 20:46 to 2026-12-06 01:06 UTC)
-- Pull request: #PRNUM
+- Pull request: #1433
 
 The log does not say which hand's enchant a strike came from. A lone hit is a landed white swing or special with no
 other attack of the rogue's on its target within 150 ms, and it counts as procced when a strike lands on that target

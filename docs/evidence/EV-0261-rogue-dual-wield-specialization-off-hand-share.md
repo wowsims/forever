@@ -43,7 +43,7 @@ sheet instead.
   Upper Blackrock Spire runs, with the StatLedger addon's character sheet record of the session
 - Game build: 1.60.1.71309, on hotfix push 114715; whether the player relogged after it not recorded
 - Date: 2026-12-05 17:31 to 19:59 UTC−5 (2026-12-05 22:31 to 2026-12-06 00:59 UTC)
-- Pull request: #PRNUM
+- Pull request: #1433
 
 The rogue wields a sword of speed 2.8 in the main hand and an axe of speed 1.5 in the off hand, so a white swing's
 amount tells its hand. Each non-crit, non-glancing white swing is read as its amount before armor over the middle of
