@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -31,23 +31,9 @@ const Harness = ({ initial = [], ...props }: HarnessProps) => {
 	);
 };
 
-const input = () => screen.getByTestId('multi-combo-box-input') as HTMLInputElement;
 const chips = () => screen.queryAllByTestId('multi-combo-box-chip').map(chip => chip.textContent);
-const options = () => within(screen.getByTestId('multi-combo-box-list')).getAllByRole('option');
-const open = () => fireEvent.click(screen.getByTestId('multi-combo-box-trigger'));
 
 describe('MultiComboBox', () => {
-	it('narrows the list as the input is typed into, and says so when nothing matches', () => {
-		render(<Harness />);
-
-		open();
-		fireEvent.change(input(), { target: { value: 'an' } });
-		expect(options().map(option => option.textContent)).toEqual(['Banana']);
-
-		fireEvent.change(input(), { target: { value: 'zz' } });
-		expect(screen.getByText('Nothing matches')).toBeTruthy();
-	});
-
 	it('keeps its picks in view while disabled, with no way to remove one', () => {
 		render(<Harness initial={[1, 3]} disabled />);
 

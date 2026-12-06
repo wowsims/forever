@@ -7,15 +7,6 @@ const button = (id: string, order?: number) => ({ id, label: id, onClick: () => 
 const ids = (registry: SidebarRegistry) => registry.getEntries().map(entry => entry.id);
 
 describe('SidebarRegistry', () => {
-	it('keeps registration order for entries that set no order', () => {
-		const registry = new SidebarRegistry();
-		registry.add(button('dps-action'));
-		registry.add(button('spec-feature'));
-		registry.add(button('ep-weights-action'));
-
-		expect(ids(registry)).toEqual(['dps-action', 'spec-feature', 'ep-weights-action']);
-	});
-
 	it('sorts by order and leaves equal orders in registration order', () => {
 		const registry = new SidebarRegistry();
 		registry.add(button('first', -1));

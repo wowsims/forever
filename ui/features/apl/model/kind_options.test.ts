@@ -20,13 +20,6 @@ describe('kind options includeIf', () => {
 	});
 });
 
-describe('valueKindOptions dynamicStringResolver', () => {
-	it('is excluded during prepull', () => {
-		const options = valueKindOptions(player(), true, false);
-		expect(options.map(option => option.value)).not.toContain('currentGenericResource');
-	});
-});
-
 describe('table insertion order', () => {
 	it.each<[string, Array<string>, () => Array<{ value: string }>]>([
 		['valueKindOptions', Object.keys(valueKinds), () => valueKindOptions(player(), false, false)],

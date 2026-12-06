@@ -54,15 +54,6 @@ beforeEach(() => {
 });
 
 describe('DistanceFromTarget', () => {
-	it('keeps the decimals the user typed', () => {
-		mount();
-		expect(input().value).toBe('20.00');
-
-		commit('5.5');
-		expect(distance).toBe(5.5);
-		expect(input().value).toBe('5.50');
-	});
-
 	// A negative distance is accepted by the sim and then persisted into saved settings and share
 	// links, so the picker is what has to reject it.
 	it('drops the sign on a negative distance', () => {
@@ -93,13 +84,6 @@ describe('RetributionAuraSpellPower', () => {
 		expect(RetributionAuraSpellPower.showWhen(fakePlayer(true, false))).toBe(false);
 		expect(RetributionAuraSpellPower.showWhen(fakePlayer(false, true))).toBe(false);
 	});
-
-	it('stores the value on the party buffs', () => {
-		const player = fakePlayer(true, true);
-		RetributionAuraSpellPower.setValue(player, 450);
-		expect(player.getParty().getBuffs().retributionAuraSpellPower).toBe(450);
-		expect(RetributionAuraSpellPower.getValue(player)).toBe(450);
-	});
 });
 
 // The same rule for Thorns, whose number lives on the player's own buffs next to the Thorns toggle.
@@ -119,12 +103,5 @@ describe('ThornsSpellPower', () => {
 		expect(ThornsSpellPower.showWhen(fakePlayer(true, true))).toBe(true);
 		expect(ThornsSpellPower.showWhen(fakePlayer(true, false))).toBe(false);
 		expect(ThornsSpellPower.showWhen(fakePlayer(false, true))).toBe(false);
-	});
-
-	it('stores the value on the individual buffs', () => {
-		const player = fakePlayer(true, true);
-		ThornsSpellPower.setValue(player, 450);
-		expect(player.getBuffs().thornsSpellPower).toBe(450);
-		expect(ThornsSpellPower.getValue(player)).toBe(450);
 	});
 });

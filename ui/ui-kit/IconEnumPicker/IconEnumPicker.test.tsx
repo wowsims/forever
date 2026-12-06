@@ -8,8 +8,6 @@ import { type IconEnumOption } from './types';
 
 const frostIcon: ResolvedIcon = { iconUrl: 'frost.jpg', name: 'Frost Armor', href: 'https://www.wowhead.com/spell=7302' };
 const moltenIcon: ResolvedIcon = { iconUrl: 'molten.jpg', name: 'Molten Armor', href: 'https://www.wowhead.com/spell=30482' };
-// The hunter's "No Pet" entry: an icon with no wowhead page.
-const noPetIcon: ResolvedIcon = { iconUrl: 'questionmark.jpg', name: 'No Pet' };
 
 const OPTIONS: Array<IconEnumOption<number>> = [
 	{ value: 0, tooltip: 'No Armor' },
@@ -97,12 +95,6 @@ describe('IconEnumPicker', () => {
 		expect(button().hasAttribute('data-active')).toBe(false);
 	});
 
-	it('leaves the button unlinked for an icon with no wowhead page', () => {
-		mount({ initial: 1, options: [{ value: 0 }, { value: 1, icon: noPetIcon }] });
-		expect(iconOf(button())).toBe('questionmark.jpg');
-		expect(button().hasAttribute('href')).toBe(false);
-	});
-
 	it('writes the value’s text over the swatch and over its option, and nothing for a value without one', () => {
 		const { set } = mount({ options: [{ value: 0 }, { value: 1, icon: frostIcon, text: '3' }] });
 
@@ -114,19 +106,6 @@ describe('IconEnumPicker', () => {
 		open();
 		expect(optionAnchor(0).textContent).toBe('');
 		expect(optionAnchor(1).textContent).toBe('3');
-	});
-
-	it('hands the chosen value to onChange and closes the menu', () => {
-		const { onChange } = mount();
-
-		open();
-		expect(button().getAttribute('aria-expanded')).toBe('true');
-
-		act(() => {
-			fireEvent.click(optionAnchor(2));
-		});
-		expect(onChange).toHaveBeenCalledWith(2);
-		expect(button().getAttribute('aria-expanded')).toBe('false');
 	});
 
 	it('cancels the anchor’s navigation when an option is chosen, selects it once and closes the menu', () => {

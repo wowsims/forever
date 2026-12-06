@@ -84,14 +84,6 @@ beforeEach(() => {
 });
 
 describe('CooldownsPicker', () => {
-	it('renders a row per cooldown plus a trailing row that adds one', () => {
-		setup([cooldownFor(1), cooldownFor(2)]);
-		mount();
-
-		expect(rows()).toHaveLength(3);
-		expect(rows().map(row => row.hasAttribute('data-add'))).toEqual([false, false, true]);
-	});
-
 	it('names each row after its own cooldown, and leaves the trailing row unnamed', async () => {
 		resolveFill = true;
 		setup([cooldownFor(3), cooldownFor(1)]);

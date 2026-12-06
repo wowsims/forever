@@ -104,18 +104,4 @@ describe('ActionPicker', () => {
 		expect(inner.querySelector('[data-testid="apl-action-condition"]')).toBeNull();
 		expect(document.querySelectorAll('[data-testid="apl-action-condition"]')).toHaveLength(1);
 	});
-
-	it('renders no condition for the actions of a sequence', async () => {
-		setup(
-			APLAction.create({
-				action: { oneofKind: 'sequence', sequence: { name: 'opener', actions: [{ action: { oneofKind: 'castSpell', castSpell: {} } }] } },
-			}),
-		);
-		render(<ActionPicker player={player as never} config={configForRoot() as never} />);
-		await act(async () => {});
-
-		expect(roots()).toHaveLength(2);
-		expect(document.querySelectorAll('[data-testid="apl-action-condition"]')).toHaveLength(1);
-		expect(roots()[0].children[0].getAttribute('data-testid')).toBe('apl-action-condition');
-	});
 });

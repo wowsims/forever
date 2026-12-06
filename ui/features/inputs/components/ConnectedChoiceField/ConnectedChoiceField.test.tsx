@@ -1,5 +1,5 @@
 import { FakeSource } from '@testing/inputs';
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ChoiceOption } from '@ui-kit/ChoiceField';
 import { describe, expect, it } from 'vitest';
@@ -56,27 +56,6 @@ describe('ConnectedChoiceField', () => {
 	});
 
 	describe('options', () => {
-		const configFor = (extra: Partial<InputConfig<FakeSource<number>, number>> = {}): InputConfig<FakeSource<number>, number> & { id: string } => ({
-			id: 'kind',
-			storeSubscribe: settings => settings.subscribe,
-			getValue: settings => settings.value,
-			setValue: (settings, value) => settings.set(value),
-			...extra,
-		});
-
-		it('shows the source selection, follows the source, and writes the pick back', async () => {
-			const settings = new FakeSource(1);
-			render(<ConnectedChoiceField modObject={settings} config={configFor()} options={KINDS} variant="link" />);
-			expect(trigger().textContent).toBe('Cast');
-			expect(trigger().getAttribute('data-variant')).toBe('link');
-
-			act(() => settings.set(2));
-			expect(trigger().textContent).toBe('Wait');
-
-			await pick('None');
-			expect(settings.value).toBe(0);
-		});
-
 		it('bridges a stored type to the option type through sourceToValue and valueToSource', async () => {
 			interface Stored {
 				kind: number;

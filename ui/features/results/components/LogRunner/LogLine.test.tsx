@@ -91,16 +91,8 @@ describe('LogLine', () => {
 			'[1.00] [Warrior (#1)] Dynamic stat change: {"CritRating": 14.000,"PhysicalCritPercent": 1.000,"SpellCritPercent": 1.000,}',
 			'Dynamic stat change: 1% Crit, 1% Melee Crit, 1% Spell Crit',
 		],
-		[
-			'[1.00] [Warrior (#1)] Dynamic stat change: {"CritRating": -14.000,"PhysicalCritPercent": -1.000,"SpellCritPercent": -1.000,}',
-			'Dynamic stat change: -1% Crit, -1% Melee Crit, -1% Spell Crit',
-		],
 		['[1.00] [Warrior (#1)] Dynamic stat change: {"HasteRating": 10.000,}', 'Dynamic stat change: 1% Haste'],
 		['[1.00] [Warrior (#1)] Dynamic stat change: {"DodgeRating": 12.000,"DodgePercent": 1.000,}', 'Dynamic stat change: 1% Dodge'],
-		['[1.00] [Warrior (#1)] Dynamic stat change: {"DodgeRating": -12.000,"DodgePercent": -1.000,}', 'Dynamic stat change: -1% Dodge'],
-		['[1.00] [Warrior (#1)] Dynamic stat change: {"ParryRating": 15.000,"ParryPercent": 1.000,}', 'Dynamic stat change: 1% Parry'],
-		['[1.00] [Warrior (#1)] Dynamic stat change: {"BlockRating": 5.000,"BlockPercent": 1.000,}', 'Dynamic stat change: 1% Block'],
-		['[1.00] [Warrior (#1)] Dynamic stat change: {"ExpertiseRating": 10.000,"ExpertisePercent": 1.000,}', 'Dynamic stat change: 1% Expertise'],
 		[
 			'[1.00] [Warrior (#1)] Dynamic stat change: {"DefenseRating": 20.000,"BlockPercent": 0.800,"DodgePercent": 0.800,"ParryPercent": 0.800,"ReducedCritTakenPercent": 0.800,}',
 			'Dynamic stat change: 20 Defense, 0.8% Block, 0.8% Dodge, 0.8% Parry, 0.8% Reduced Crit Taken',

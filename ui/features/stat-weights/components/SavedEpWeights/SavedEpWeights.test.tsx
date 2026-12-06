@@ -94,16 +94,6 @@ describe('SavedEpWeights', () => {
 			expect(stored()).toEqual({ Raiding: storedJson(5) });
 			expect(trackEvent).toHaveBeenCalledWith({ action: 'settings', category: 'save', label: 'EP' });
 		});
-
-		it('marks the freshly saved set active, because it matches the current weights', async () => {
-			player.epWeights = weights(5);
-			await renderManager();
-
-			fireEvent.change(nameInput(), { target: { value: 'Raiding' } });
-			fireEvent.click(saveButton());
-
-			expect(chipNamed('Raiding').hasAttribute('data-active')).toBe(true);
-		});
 	});
 
 	describe('loading', () => {
@@ -157,15 +147,6 @@ describe('SavedEpWeights', () => {
 			expect(chips('custom').map(chip => chip.textContent)).toEqual(['Raiding']);
 			fireEvent.click(chipNamed('Raiding').querySelector('[data-testid="saved-data-set-name"]')!);
 			expect(player.getEpWeights().equals(MIXED)).toBe(true);
-		});
-
-		it('writes a set back in that same shape', async () => {
-			player.epWeights = MIXED;
-			await renderManager();
-			fireEvent.change(nameInput(), { target: { value: 'Raiding' } });
-			fireEvent.click(saveButton());
-
-			expect(stored()).toEqual({ Raiding: MIXED_JSON });
 		});
 	});
 

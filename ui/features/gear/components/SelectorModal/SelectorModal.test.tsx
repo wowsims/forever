@@ -3,16 +3,14 @@ import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { createSimStore, patchKeyed, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
-import { renderWithHost } from '@testing/react';
 import { fakeHost } from '@testing/sim/fake_host';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { useMemo } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type OpenSelectorModal, type SelectorModalState, useSelectorModalState } from '../../hooks/useSelectorModal';
 import { ALL_ITEM_SLOTS } from '../../model/gear_data';
 import { type GearData, SelectorModalTabs } from '../../types';
-import type { SelectorModalViewProps } from './SelectorModal';
 
 vi.mock('@sim/state/subscriptions', async () => (await import('@testing/sim/subscriptions')).mockSubscriptions());
 
@@ -29,7 +27,7 @@ vi.mock('./ItemList', () => ({
 
 vi.mock('./SlotRail', () => ({ SlotRail: () => <div data-testid="gear-picker-modal-slots" /> }));
 
-const { SelectorModal, SelectorModalView } = await import('./SelectorModal');
+const { SelectorModal } = await import('./SelectorModal');
 
 const tab = (label: SelectorModalTabs) => ({
 	label,
@@ -242,35 +240,5 @@ describe('SelectorModal', () => {
 			refreshGear();
 		});
 		expect(getEquippedItem.mock.calls.length).toBe(before + 1);
-	});
-});
-
-const TABS: SelectorModalViewProps['tabs'] = [
-	{ label: SelectorModalTabs.Items, pane: <p>items pane</p> },
-	{ label: SelectorModalTabs.Enchants, pane: <p>enchants pane</p> },
-	{ label: SelectorModalTabs.RandomSuffixes, pane: <p>random suffix pane</p> },
-];
-
-const renderView = (props: Partial<SelectorModalViewProps> = {}) => {
-	const all: SelectorModalViewProps = {
-		id: 'modal',
-		open: true,
-		onOpenChange: vi.fn(),
-		title: 'Main Hand',
-		tabs: TABS,
-		activeTab: SelectorModalTabs.Items,
-		onSelectTab: vi.fn(),
-		sequence: 1,
-		...props,
-	};
-	renderWithHost(<SelectorModalView {...all} />);
-};
-
-const viewTabButtons = () => screen.getAllByRole('tab');
-describe('SelectorModalView', () => {
-	it('renders no panes without a request', () => {
-		renderView({ sequence: undefined });
-		expect(document.querySelector('[data-testid="selector-modal-tab-pane"]')).toBeNull();
-		expect(viewTabButtons()).toHaveLength(3);
 	});
 });

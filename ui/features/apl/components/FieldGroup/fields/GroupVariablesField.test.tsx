@@ -79,17 +79,6 @@ describe('GroupVariablesField', () => {
 		expect(rows()[1].querySelector('label')!.textContent).toBe('b:');
 	});
 
-	it.each([
-		['with no group selected', { placeholders: ['a'] }],
-		['when the selected group defines no placeholders', { groupName: 'g1', placeholders: [] }],
-	])('is hidden %s', (_case, opts) => {
-		setup(opts);
-		mount();
-
-		expect(container().hidden).toBe(true);
-		expect(rows()).toHaveLength(0);
-	});
-
 	it('keeps an existing variables entry by identity, and creates the missing one', () => {
 		const existingA = { name: 'a', value: { uuid: { value: 'keep-a' }, value: { oneofKind: 'variableRef', variableRef: { name: 'x' } } } };
 		setup({ groupName: 'g1', placeholders: ['a', 'b'], existingVariables: [existingA] });

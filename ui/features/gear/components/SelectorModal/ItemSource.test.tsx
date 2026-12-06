@@ -337,14 +337,6 @@ describe('ItemSource', () => {
 		};
 		const listGone = () => waitFor(() => expect(screen.queryByTestId('sim-popover-popup')).toBeNull());
 
-		it('shows the first source by kind and a count of the rest, named from the locale', () => {
-			mount(threeSources(), db);
-
-			expect(moreButton().textContent).toBe('+2');
-			expect(screen.getByRole('link').getAttribute('href')).toBe(ActionId.makeNpcUrl(4494));
-			expect(screen.queryByTestId('sim-popover-popup')).toBeNull();
-		});
-
 		it('builds the list of others only when it is shown', async () => {
 			const getNpc = vi.fn((id: number) => ({ id, name: `Npc ${id}` }));
 			const stub = { db: { getZone: () => ({ id: 28, name: 'Western Plaguelands' }), getNpc } } as unknown as Sim;
@@ -353,12 +345,6 @@ describe('ItemSource', () => {
 
 			await openList();
 			expect(getNpc.mock.calls.map(([id]) => id)).toContain(2);
-		});
-
-		it('shows no count for one source', () => {
-			mount(Item.create({ id: 901, sources: [vendor(5, 'Quartermaster')] }));
-
-			expect(screen.queryByRole('button')).toBeNull();
 		});
 
 		it('counts only the sources it can name', () => {

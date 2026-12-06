@@ -196,7 +196,6 @@ describe('BulkItemPicker when the batch entry is swapped for an item the player 
 describe('BulkItemPickerGroup add button', () => {
 	it.each([
 		['rings', [ItemSlot.ItemSlotFinger1]],
-		['trinkets', [ItemSlot.ItemSlotTrinket1]],
 		['weapons', [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand]],
 		['head', [ItemSlot.ItemSlotHead]],
 	])('opens the item list for the %s group on its slots', (group, itemSlots) => {

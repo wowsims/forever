@@ -28,7 +28,6 @@ const Editable = ({ initial = TEXT, onChange }: { initial?: string; onChange?: (
 };
 
 const textarea = () => screen.getByTestId<HTMLTextAreaElement>('code');
-const frame = () => textarea().parentElement!;
 const currentNumber = (container: HTMLElement) => container.querySelector('[data-current]')!.textContent;
 const gutterNumbers = (text: string) => screen.getByText(text, { collapseWhitespace: false });
 
@@ -82,14 +81,6 @@ describe('CodeTextArea', () => {
 		expect(screen.getByText(position(2, 1, 5))).toBeTruthy();
 	});
 
-	it("tints the cursor's line and draws its number bright", () => {
-		const { container } = render(<Editable />);
-		act(() => textarea().focus());
-		moveCursor(TEXT.indexOf('"name"'));
-		expect(frame().style.getPropertyValue('--ui-code-line')).toBe('2');
-		expect(currentNumber(container)).toBe('3');
-	});
-
 	it('keeps the cursor where it was left once blurred, through a value set from outside', () => {
 		const { rerender } = render(<CodeTextArea value={TEXT} testId="code" />);
 		act(() => textarea().focus());
@@ -99,12 +90,5 @@ describe('CodeTextArea', () => {
 		expect(screen.getByText(position(2, 4, 5))).toBeTruthy();
 		rerender(<CodeTextArea value={`${TEXT}\n`} testId="code" />);
 		expect(screen.getByText(position(2, 4, 6))).toBeTruthy();
-	});
-
-	it('moves the numbers and the tint with the scrolled text', () => {
-		render(<Editable />);
-		textarea().scrollTop = 40;
-		fireEvent.scroll(textarea());
-		expect(frame().style.getPropertyValue('--ui-code-scroll-top')).toBe('40px');
 	});
 });

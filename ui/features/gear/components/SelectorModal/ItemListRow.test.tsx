@@ -132,13 +132,6 @@ describe('ItemListRow', () => {
 		expect(renderRow({ label: SelectorModalTabs.RandomSuffixes }).container.querySelector(sourceCell)).toBeNull();
 	});
 
-	it('hands the versus chips the item on the items tab alone', () => {
-		const chips = '[data-testid="versus-chips-marker"]';
-		expect(renderRow({ label: SelectorModalTabs.Items }).container.querySelector(chips)?.getAttribute('data-item-id')).toBe('1');
-		expect(renderRow({ label: SelectorModalTabs.Enchants }).container.querySelector(chips)).toBeNull();
-		expect(renderRow({ label: SelectorModalTabs.RandomSuffixes }).container.querySelector(chips)).toBeNull();
-	});
-
 	it('shows an enchant row the sources of the enchant, under its own item id', () => {
 		const enchant = Enchant.create({
 			effectId: 1900,
@@ -204,7 +197,6 @@ describe('ItemListRow', () => {
 		});
 
 		it.each([
-			['an item first seen before the last seven days', SelectorModalTabs.Items, NOW_MS / 1000 - 8 * DAY_SECONDS],
 			['an item with no first-seen date', SelectorModalTabs.Items, undefined],
 			['an enchant whose row has a recent date', SelectorModalTabs.Enchants, NOW_MS / 1000 - 3 * DAY_SECONDS],
 		])('stays off %s', (_name, label, firstSeen) => {

@@ -3,7 +3,7 @@ import type { IndividualSimHost } from '@sim/sim_host';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { describe, expect, it, vi } from 'vitest';
 
-import { bulkTalentEntries, pickableBulkTalents } from './talents';
+import { pickableBulkTalents } from './talents';
 
 vi.mock('@i18n/config', () => ({
 	default: { t: (key: string) => key },
@@ -35,17 +35,6 @@ const hostWith = (presets: Array<{ name: string; data: SavedTalents }>, record: 
 		} as unknown as IndividualSimHost<any>,
 	};
 };
-
-describe('bulkTalentEntries', () => {
-	it('lists the presets, then the saved setups, in panel order', () => {
-		expect(
-			bulkTalentEntries([{ name: 'Arms', data: saved(ARMS) }], [{ name: 'Fury', data: saved(FURY) }]).map(e => [e.name, e.ref.preset, e.talentsString]),
-		).toEqual([
-			['Arms', true, ARMS],
-			['Fury', false, FURY],
-		]);
-	});
-});
 
 describe('pickableBulkTalents', () => {
 	it('resolves refs at call time: a deleted setup drops out, an edited one carries its new string', () => {

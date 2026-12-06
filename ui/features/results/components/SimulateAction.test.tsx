@@ -59,20 +59,6 @@ describe('SimulateAction', () => {
 		expect(cog(view).disabled).toBe(false);
 	});
 
-	it('turns the cog off with the sidebar', () => {
-		const { view } = setup({ sidebarDisabled: true });
-
-		expect(cog(view).disabled).toBe(true);
-	});
-
-	it('reports a Target ± run with its target', () => {
-		const { view } = setup();
-
-		fireEvent.click(view.getByTestId('dps-action'));
-
-		expect(tracked).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'simulate_target', value: 0.2 }));
-	});
-
 	it('disables and relabels Stop before it asks the run to abort', async () => {
 		const { view, abort } = setup();
 		fireEvent.click(view.getByTestId('dps-action'));

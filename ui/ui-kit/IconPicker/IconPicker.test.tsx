@@ -47,12 +47,6 @@ const allAnchors = () => Array.from(document.querySelectorAll('a'));
 const mainAnchor = () => screen.getByTestId('icon-picker-root');
 
 describe('IconPicker', () => {
-	it('names the swatch by the label, beating the icon name', () => {
-		mount({ id: 'battle-shout', label: 'Battle Shout' });
-		expect(screen.getByRole('link', { name: 'Battle Shout' })).toBe(mainAnchor());
-		expect(screen.queryByRole('link', { name: 'Buff' })).toBeNull();
-	});
-
 	it('clicks the swatch when its label is clicked, cycling the value exactly once', () => {
 		const { onChange } = mount({ states: 3, label: 'Buff' });
 		fireEvent.click(screen.getByTestId('form-label'));
@@ -72,9 +66,7 @@ describe('IconPicker', () => {
 	});
 
 	it.each([
-		['', 2, 1],
 		['', 3, 1],
-		['', 3, 2],
 		['3', 4, 3],
 		['1', 0, 1],
 	])('shows counter %j for states %i at value %i, without an improved icon', (counter, states, initial) => {

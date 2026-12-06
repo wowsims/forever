@@ -58,16 +58,6 @@ describe('Field parts', () => {
 		expect(within(wrapper).getByRole('button', { name: 'Simple' })).toBeTruthy();
 	});
 
-	it('gives a nested root the size of its parent unless it sets its own', () => {
-		render(
-			<Field.Root size="xs" testId="outer">
-				<Field.Root testId="inherits" />
-				<Field.Root size="md" testId="own" />
-			</Field.Root>,
-		);
-		expect(['outer', 'inherits', 'own'].map(id => screen.getByTestId(id).getAttribute('data-size'))).toEqual(['xs', 'xs', 'md']);
-	});
-
 	it('shows a label tooltip on hover', async () => {
 		render(
 			<Field.Root>

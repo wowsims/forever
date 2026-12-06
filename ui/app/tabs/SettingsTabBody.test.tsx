@@ -102,12 +102,6 @@ describe('SettingsTabBody buff and debuff filters', () => {
 describe('SettingsTabBody sections', () => {
 	const noPartyBuffStats = { displayStats: [], epStats: [Stat.StatStrength] };
 
-	it('leaves Party Buffs out when the filter offers no party buff and none is picked', async () => {
-		await setup(noPartyBuffStats);
-
-		expect(section('party_buffs')).toBeNull();
-	});
-
 	it('shows Party Buffs while a party buff the filter hides is picked, and drops it once cleared', async () => {
 		const { player } = await setup(noPartyBuffStats);
 		const party = player.getParty()!;

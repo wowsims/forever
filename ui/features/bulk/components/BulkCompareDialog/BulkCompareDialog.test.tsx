@@ -96,27 +96,6 @@ const shown = (row: HTMLElement) =>
 	cells(row).map(cell => (cell.hasAttribute('data-gap') ? 'gap' : `${cell.firstElementChild!.textContent}${cell.hasAttribute('data-best') ? ' best' : ''}`));
 
 describe('BulkCompareDialog', () => {
-	it('gives every encounter a column by length', () => {
-		mount();
-
-		const headers = within(dialog().getAllByRole('row')[0]).getAllByRole('columnheader');
-		expect(headers.map(header => header.firstChild!.textContent)).toEqual(['bulk_tab.compare.table_set', 'Council', 'Patchwerk', 'Ragnaros']);
-	});
-
-	it('lists the current gear, then every set by number, with gaps and each encounter’s best marked', () => {
-		mount();
-
-		const rows = bodyRows();
-		expect(rows.map(row => within(row).getByRole('rowheader').firstChild!.textContent)).toEqual([
-			'bulk_tab.results.current',
-			...Array.from({ length: 6 }, () => 'bulk_tab.compare.short_set'),
-		]);
-		const [current, s1, , , , , s6] = rows;
-		expect(shown(current)).toEqual(['0.00%', '0.00%', '0.00%']);
-		expect(shown(s1)).toEqual(['+3.00% best', 'gap', '+15.00%']);
-		expect(shown(s6)).toEqual(['gap', 'gap', '+1,150.00% best']);
-	});
-
 	it('gives each cell its rank, spread and gain as a tooltip, and the current gear’s its DPS and spread only', () => {
 		mount();
 

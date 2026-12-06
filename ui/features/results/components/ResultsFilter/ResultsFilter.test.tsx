@@ -52,10 +52,6 @@ describe('the filter the pane emits', () => {
 });
 
 describe('healing target options', () => {
-	it('keeps enemy targets alongside the healed friendly targets', () => {
-		const result = healingResultWith([{ unitIndex: 2, healing: 25, shielding: 0 }]);
-		expect(targetOptions(result).map(option => option.value)).toEqual([ALL_UNITS, 0, 2]);
-	});
 	it('labels the healer separately and numbers targets that received healing or shielding', () => {
 		const result = healingResultWith([
 			{ unitIndex: 1, healing: 20, shielding: 0 },

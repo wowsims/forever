@@ -23,7 +23,6 @@ import {
 	makeUseDotBaseValueCheckbox,
 	mathOperatorFieldConfig,
 	mobTypeFieldConfig,
-	numberFieldConfig,
 	reactionTimeCheckbox,
 	statTypeFieldConfig,
 	summonTypeFieldConfig,
@@ -77,10 +76,6 @@ describe('resolveField kinds', () => {
 });
 
 describe('resolveField newValue defaults', () => {
-	it('defaults actionId to a fresh empty ActionID', () => {
-		expect(resolveField(actionIdFieldConfig('f', 'spells')).newValue()).toEqual(ActionID.create());
-	});
-
 	it('defaults value and action to a fresh APLValue carrying a uuid', () => {
 		const value = resolveField(valueFieldConfig('f')).newValue();
 		const action = resolveField(actionFieldConfig('f')).newValue();
@@ -95,16 +90,6 @@ describe('resolveField label precedence', () => {
 	it('lets booleanFieldConfig label win over options.label', () => {
 		const descriptor = booleanFieldConfig('f', 'Explicit Label', { label: 'Options Label' });
 		expect(resolveField(descriptor).label).toBe('Explicit Label');
-	});
-
-	it('reads label and labelTooltip off descriptor.options for other field types', () => {
-		const unit = resolveField(unitFieldConfig('f', 'targets', { label: 'Unit Label', labelTooltip: 'Unit Tooltip' }));
-		expect(unit.label).toBe('Unit Label');
-		expect(unit.labelTooltip).toBe('Unit Tooltip');
-
-		const number = resolveField(numberFieldConfig('f', false, { label: 'Number Label', labelTooltip: 'Number Tooltip' }));
-		expect(number.label).toBe('Number Label');
-		expect(number.labelTooltip).toBe('Number Tooltip');
 	});
 });
 

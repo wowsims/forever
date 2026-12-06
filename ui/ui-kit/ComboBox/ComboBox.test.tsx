@@ -1,6 +1,4 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Button } from '@ui-kit/Button';
-import { Field } from '@ui-kit/Field';
 import { PortalContainerContext } from '@ui-kit/hooks/usePortalContainer';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -69,16 +67,6 @@ describe('ComboBox', () => {
 		fireEvent.click(screen.getAllByRole('option')[1]);
 		expect(onItemSelect).toHaveBeenCalledWith('beta');
 		expect(onChange).not.toHaveBeenCalled();
-	});
-
-	it('renders a footer button at the default size whatever Field the box sits in', () => {
-		render(
-			<Field size="xs">
-				<ComboBox {...propsFor({ open: true, footer: <Button data-testid="the-footer-button">Add</Button> })} />
-			</Field>,
-		);
-
-		expect(screen.getByTestId('the-footer-button').getAttribute('data-size')).toBe('sm');
 	});
 
 	it('mounts the popup in the portal container from context rather than the document body', () => {

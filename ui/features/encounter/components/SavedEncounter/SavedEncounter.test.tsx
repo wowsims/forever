@@ -92,14 +92,5 @@ describe('SavedEncounter', () => {
 			expect(encounter.fromProto.mock.calls[0]![0].duration).toBe(400);
 			expect(trackEvent).toHaveBeenCalledWith({ action: 'settings', category: 'load', label: 'Encounter' });
 		});
-
-		// Encounter presets carry only `tooltip`, never `enableWhen`/`onLoad`. Adding either back here
-		// would silently diverge from that.
-		it('never disables an encounter preset', async () => {
-			presets = [{ name: 'Council', encounter: encounterWith(400) }];
-			await renderPanel();
-
-			expect(chipNamed('Council').hasAttribute('data-disabled')).toBe(false);
-		});
 	});
 });

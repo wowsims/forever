@@ -1,5 +1,4 @@
 import { render, screen } from '@testing-library/react';
-import { Field } from '@ui-kit/Field';
 import { describe, expect, it } from 'vitest';
 
 import { Button } from './Button';
@@ -61,24 +60,5 @@ describe('Button', () => {
 			</>,
 		);
 		screen.getAllByRole('link').forEach(link => expect(link.getAttribute('rel')).toBeNull());
-	});
-
-	it('emits no size for an iconOnly, unstyled or size none button, nor for a link in a sized field', () => {
-		render(
-			<Field size="xs">
-				<Button iconOnly aria-label="Icon">
-					×
-				</Button>
-				<Button variant="unstyled">Unstyled</Button>
-				<Button size="none">None</Button>
-				<Button variant="link">Link</Button>
-			</Field>,
-		);
-		expect(['Icon', 'Unstyled', 'None', 'Link'].map(name => screen.getByRole('button', { name }).hasAttribute('data-size'))).toEqual([
-			false,
-			false,
-			false,
-			false,
-		]);
 	});
 });

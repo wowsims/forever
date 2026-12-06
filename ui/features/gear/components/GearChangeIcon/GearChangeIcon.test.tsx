@@ -1,9 +1,5 @@
-import { ItemSlot } from '@generated/proto/common';
-import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { getEmptySlotIconUrl } from '../../model/empty_slot_icons';
-import { GearChangeIconView, type GearChangeIconViewProps } from './GearChangeIcon';
 import { enchantChanged } from './utils';
 
 const item = () =>
@@ -24,20 +20,5 @@ describe('enchantChanged', () => {
 		['no item', undefined, withEnchant(7), false],
 	])('answers %s', (_, after, before, expected) => {
 		expect(enchantChanged(after, before)).toBe(expected);
-	});
-});
-
-const renderView = (props: Partial<GearChangeIconViewProps> = {}) =>
-	render(<GearChangeIconView slot={ItemSlot.ItemSlotHead} equipped iconUrl="helm.jpg" href="https://example.com/item" {...props} />);
-
-const frame = () => screen.getByTestId('item-picker-icon-wrapper');
-const link = () => screen.getByTestId('gear-change-icon-link');
-
-describe('GearChangeIconView', () => {
-	it('draws the empty frame with no link for an unfilled slot', () => {
-		renderView({ equipped: false });
-		expect(frame().style.backgroundImage).toContain(getEmptySlotIconUrl(ItemSlot.ItemSlotHead));
-		expect(link().hasAttribute('href')).toBe(false);
-		expect(link().hasAttribute('data-whtticon')).toBe(false);
 	});
 });

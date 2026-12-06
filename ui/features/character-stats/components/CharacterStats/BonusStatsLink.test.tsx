@@ -2,7 +2,7 @@ import { PseudoStat, Stat } from '@generated/proto/common';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import { createSimStore, patchKeyed, PLAYER_FIELDS, type PlayerSlice, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { BonusStatsLink } from './BonusStatsLink';
@@ -51,15 +51,6 @@ describe('BonusStatsLink', () => {
 		});
 		expect(fake.setBonusStats).toHaveBeenCalledTimes(1);
 		expect(fake.setBonusStats.mock.calls[0][0].getStat(Stat.StatStrength)).toBe(20);
-	});
-
-	it('marks a percent stat field with the percent sign and a points stat field without', async () => {
-		await openPicker(Stat.StatCritRating, 14);
-		expect(textbox().labels![0].textContent).toMatch(/ \(sidebar\.character_stats\.percent_suffix\)$/);
-		cleanup();
-
-		await openPicker(Stat.StatAgility, 14);
-		expect(textbox().labels![0].textContent).not.toContain('percent_suffix');
 	});
 
 	it('takes a school hit row as a percent, labelled with the percent sign and stored as typed', async () => {

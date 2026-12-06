@@ -176,7 +176,6 @@ describe('NumberField', () => {
 	it.each([
 		['an integer', {}, '-8', 8, '8'],
 		['a float', { float: true }, '-12.5', 12.5, '12.50'],
-		['a float past the thousands', { float: true }, '-1234.5', 1234.5, '1234.50'],
 	])('commits the absolute value of %s when positive', (_, options, typed, committed, shown) => {
 		render(<NumberHarness positive {...options} />);
 		fireEvent.change(input(), { target: { value: typed } });

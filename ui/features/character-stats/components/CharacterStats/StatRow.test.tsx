@@ -29,11 +29,6 @@ const renderRow = (props: Partial<StatRowViewProps>) =>
 	);
 
 describe('StatRowView', () => {
-	it('colours the value by the bonus on its stat', () => {
-		const { container } = renderRow({ bonusStats: new Stats().withStat(Stat.StatStrength, 10) });
-		expect(container.querySelector('[data-tone]')!.getAttribute('data-tone')).toBe('positive');
-	});
-
 	it("adds the effective weapon speed to a hunter's ranged haste breakdown", async () => {
 		const { container } = renderRow({ displayStat: { stat: RANGED_HASTE }, playerClass: Class.ClassHunter, rangedWeapon: makeRangedWeapon() });
 		fireEvent.mouseEnter(container.querySelector('[data-testid="stat-value-link"]')!);

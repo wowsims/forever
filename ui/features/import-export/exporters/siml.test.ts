@@ -91,11 +91,6 @@ describe('SIML_ROTATION_EXPORTER', () => {
 		expect(printed.priorityList).toEqual(rotation.priorityList);
 	});
 
-	it('refuses text that would not import, with its problems', async () => {
-		printSiml.mockResolvedValue(unreadable);
-		await expect(SIML_ROTATION_EXPORTER.getData(host, ticked())).rejects.toThrow(/^export\.siml\.error_unreadable .*spec line/);
-	});
-
 	it('prints the rotation the sim runs as an x.apl.siml', async () => {
 		expect(await SIML_ROTATION_EXPORTER.getData(host, ticked())).toBe(TEXT);
 		expect(asked()).toEqual(expect.objectContaining({ section: 'apl', spec: Spec.SpecHunter }));

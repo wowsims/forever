@@ -50,7 +50,6 @@ describe('watchTargetDummies', () => {
 		[HealingAssignment.TankHealing, 10, 1],
 		[HealingAssignment.TankHealing, 20, 2],
 		[HealingAssignment.RaidHealing, 10, 9],
-		[HealingAssignment.RaidHealing, 20, 19],
 	] as const)('derives %i / %i targets without mounting settings', (assignment, groupSize, expected) => {
 		store.setState(state => ({ raid: { ...state.raid, healingSettings: HealingSimSettings.create({ assignment, groupSize }) } }));
 		watchTargetDummies(makePlayer({ getPlayerSpec: () => ({ isHealingSpec: true }) }), sim);

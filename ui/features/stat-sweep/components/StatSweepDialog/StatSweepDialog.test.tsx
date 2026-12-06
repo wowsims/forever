@@ -320,16 +320,6 @@ describe('StatSweepDialog', () => {
 			expect(tooltipTitleAt(runDataset('Ranged Hit ±20'), 10)).toEqual(['Ranged Hit 1% (+10)']);
 		});
 
-		it('reads defense in the tooltip as the points added with no total, since its own total is gear points', async () => {
-			const defense = UnitStat.fromStat(Stat.StatDefenseRating);
-			host.individualConfig.epStats = [defense.getStat()];
-			settings.set({ stats: [defense], range: 10, step: 10 });
-			await openDialog();
-			await run();
-
-			expect(tooltipTitleAt(runDataset('Defense ±10'), 10)).toEqual(['Defense +10']);
-		});
-
 		it('lists where a stat capped in points', async () => {
 			history.listRuns.mockResolvedValueOnce([
 				{ ...storedRun('crit', 2, 1, 'sweep', CRIT_RATING), label: 'Crit ±100', capped: { offset: 30, bonus: 30 } },

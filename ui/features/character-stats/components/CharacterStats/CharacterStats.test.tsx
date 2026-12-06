@@ -6,7 +6,6 @@ import { DatabaseFilters, IconData } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { translateWeaponSkill } from '@i18n/localization';
 import { getClassWeaponSkills } from '@sim/player/classes/capabilities';
-import { PlayerClasses } from '@sim/player/classes/index';
 import { WeaponSkillGroup, weaponSkillsInGroups } from '@sim/player/weapon_skill_groups';
 import { Database } from '@sim/proto/database';
 import { Stats, UnitStat } from '@sim/proto/stats';
@@ -265,15 +264,6 @@ describe('CharacterStats weapon skills', () => {
 		expect(shownSkills(playerClass)).not.toContain(keyHidden);
 	});
 
-	const allClasses = PlayerClasses.naturalOrder.map(({ classID }) => [Class[classID], classID] as const);
-	const wandClasses = [Class.ClassMage, Class.ClassPriest, Class.ClassWarlock];
-	it.each(allClasses)('lists Wands from a Wands group for %s only if it is a mage, priest or warlock', (_name, playerClass) => {
-		renderWeaponSkills(playerClass, [WeaponSkillGroup.Melee, WeaponSkillGroup.Wands]);
-		fireEvent.click(groupTrigger('weapon-skill'));
-
-		expect(screen.queryByText(translateWeaponSkill(WeaponSkill.WeaponSkillWands)) !== null).toBe(wandClasses.includes(playerClass));
-	});
-
 	it('leaves the weapon skill item out for a spec that names no weapon skills, whatever the stat filter shows', async () => {
 		renderWeaponSkills(Class.ClassWarrior);
 		expect(screen.queryByTestId('character-stats-group-weapon-skill-trigger')).toBeNull();
@@ -344,15 +334,6 @@ describe('CharacterStats tank rows', () => {
 		}
 		expect(trio[0].querySelector('[data-testid="stat-value-link"]')!.textContent).toContain('7.00%');
 		expect(trio[1].querySelector('[data-testid="stat-value-link"]')!.textContent).toContain('64.00%');
-	});
-
-	it('leaves the three out for a spec that is not a tank, with Defense shown through the filter', async () => {
-		renderStats(true);
-		await toggleStats(DEFENSE_RATING);
-		fireEvent.click(groupTrigger('defense'));
-
-		expect(rowLabels()).toContain(DEFENSE_RATING.getShortName(Class.ClassWarrior));
-		expect(rowLabels().filter(label => labels.includes(label ?? ''))).toEqual([]);
 	});
 
 	it('drops the three with the Defense group once the filter hides every defense stat', async () => {

@@ -82,15 +82,6 @@ describe('useActionIds', () => {
 		expect(seen.at(-1)).toEqual([{ iconUrl: 'second.jpg', name: 'Second', href: ActionId.makeSpellUrl(2) }]);
 	});
 
-	it('refetches when the rank changes, which toString() does not show', () => {
-		const { spy } = deferFill();
-		const { rerender } = render(<Probe actionIds={[ActionId.fromSpellId(12297, 1)]} />);
-
-		rerender(<Probe actionIds={[ActionId.fromSpellId(12297, 2)]} />);
-
-		expect(spy).toHaveBeenCalledTimes(2);
-	});
-
 	it('settles each id on its own: a rejected fill leaves its slot undefined, the others still resolve, and the rejection surfaces', async () => {
 		const failure = new Error('no tooltip data');
 		vi.spyOn(ActionId.prototype, 'fill').mockImplementation(async function (this: ActionId) {

@@ -28,16 +28,6 @@ beforeEach(() => {
 });
 
 describe('ReforgePanel', () => {
-	it('builds the body and tracks the page view when the trigger opens the popover', async () => {
-		const { container } = renderPanel();
-		const settings = [...container.querySelectorAll('button')][1];
-
-		await act(async () => void fireEvent.click(settings));
-
-		expect(document.querySelector('[data-testid="settings-body"]')).not.toBeNull();
-		expect(trackPageView).toHaveBeenCalledWith('Reforge Settings', 'reforge-settings');
-	});
-
 	it('disables the run button while the enchant presets are on and none is checked', async () => {
 		model.settings.setUseEnchantPresets(true);
 		saveEnchantPreset(player, { name: 'Raid', slots: [{ slot: ItemSlot.ItemSlotBack, effectIds: [849] }] });

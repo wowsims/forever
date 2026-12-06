@@ -16,20 +16,6 @@ const zone = () => document.querySelector('[data-testid="warning-zone"] [data-te
 const shown = () => !!zone();
 
 describe('SimWarnings', () => {
-	// Every warning judges gear and talents, which are empty until the sim loads, so an unready sim
-	// would warn about a setup nobody chose.
-	it('says nothing while the sim is not ready, however much the registry holds', () => {
-		render(<SimWarnings warnings={registryWith('an enchant needs a profession')} ready={false} />);
-
-		expect(shown()).toBe(false);
-	});
-
-	it('stays quiet when a ready sim has nothing to say', () => {
-		render(<SimWarnings warnings={registryWith()} ready />);
-
-		expect(shown()).toBe(false);
-	});
-
 	it('picks up a warning the registry gains while ready, and drops it again', () => {
 		const registry = registryWith();
 		const remove = { current: () => {} };

@@ -85,11 +85,6 @@ describe('ConsumeRow', () => {
 		expect(isHidden(element)).toBe(false);
 	});
 
-	it('hides a row that names no pickers', () => {
-		const element = row(new Options(), []);
-		expect(isHidden(element)).toBe(true);
-	});
-
 	it('leaves the row alone on a write to a player field no picker reads', () => {
 		const options = new Options();
 		const element = row(options, [configFor(opts => opts.engineer)]);

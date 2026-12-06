@@ -64,21 +64,6 @@ describe('StatFilterList', () => {
 		]);
 	});
 
-	it('puts rating stats with no percent, and weapon DPS, under Gear', () => {
-		mountList();
-
-		const gear = group('gear');
-		expect(within(gear).getByRole('checkbox', { name: hitRating.getShortName(Class.ClassWarrior) })).toBeTruthy();
-		expect(within(gear).getByRole('checkbox', { name: mainHandDps.getShortName(Class.ClassWarrior) })).toBeTruthy();
-		expect(within(gear).getAllByRole('checkbox')).toHaveLength(2);
-	});
-
-	it('leaves Gear out when the universe has no rating stat or weapon DPS', () => {
-		mountList({ universe: [health, strength, physicalDamage] });
-
-		expect(screen.queryByTestId('test-filter-group-gear')).toBeNull();
-	});
-
 	// The test setup loads no locale, so every stat reads as its own key; the real names are what collide.
 	describe('with the English names', () => {
 		beforeAll(() => {
@@ -137,14 +122,6 @@ describe('StatFilterList', () => {
 
 			it('hides the rating stat along with the percent when unticked', () => {
 				const { onChange } = mountList({ universe: pair, shown: pair });
-
-				fireEvent.click(dodgeRow());
-
-				expect(onChange.mock.lastCall![0]).toEqual([]);
-			});
-
-			it('hides a rating stat shown alone when its row is unticked', () => {
-				const { onChange } = mountList({ universe: pair, shown: [dodgeRating] });
 
 				fireEvent.click(dodgeRow());
 

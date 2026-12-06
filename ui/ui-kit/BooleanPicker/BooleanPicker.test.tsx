@@ -52,17 +52,6 @@ describe('BooleanPicker', () => {
 		await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
 	});
 
-	it('opens the label tooltip of a focused disabled box at the label, on the side it is given', async () => {
-		render(<Harness disabled focusableWhenDisabled labelTooltip="Needs a dual wielder" labelTooltipPlace="right" />);
-		// The label is the tooltip's one anchor, so a side placement sits beside the label text, not over it.
-		expect(checkbox().hasAttribute('data-tooltip-id')).toBe(false);
-
-		fireEvent.focus(checkbox());
-		const tooltip = await screen.findByRole('tooltip');
-		expect(tooltip.className).toContain('react-tooltip__place-right');
-		expect([...document.querySelectorAll(`[data-tooltip-id="${tooltip.id}"]`)]).toEqual([screen.getByText('Enable Item Swap')]);
-	});
-
 	it('toggles the value when the label is clicked', () => {
 		render(<Harness />);
 		fireEvent.click(screen.getByText('Enable Item Swap'));

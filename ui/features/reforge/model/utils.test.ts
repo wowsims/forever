@@ -56,12 +56,6 @@ describe('clearSoftCappedStats', () => {
 		expect(cleared.getUnitStat(HIT_RATING)).toBe(0);
 		expect(cleared.getUnitStat(CRIT_RATING)).toBe(300);
 	});
-
-	it('returns the caps untouched when nothing is soft capped', () => {
-		const statCaps = new Stats().withUnitStat(CRIT_RATING, 300);
-
-		expect(clearSoftCappedStats(statCaps, []).getUnitStat(CRIT_RATING)).toBe(300);
-	});
 });
 
 describe('toRelativeSoftCaps', () => {

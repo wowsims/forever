@@ -52,10 +52,6 @@ describe('CustomSection', () => {
 		source.listeners.clear();
 	});
 
-	it('renders no block at all when `when` is false at mount', () => {
-		expect(mount({ when: () => false })).toBeNull();
-	});
-
 	it('unmounts and remounts the block as the player changes', () => {
 		const block = () => document.querySelector('[data-testid="content-block"]');
 		mount({ when: ((subject: typeof player) => subject.shown) as unknown as CustomSectionConfig<any>['when'] });

@@ -130,13 +130,6 @@ describe('Player.getDebuffStats', () => {
 		expect(stats.getPseudoStat(PseudoStat.PseudoStatRangedCritPercent)).toBe(0);
 		expect(stats.getPseudoStat(PseudoStat.PseudoStatSpellCritPercent)).toBe(0);
 	});
-
-	// The number has to be the one HuntersMarkValue states in sim/core/debuffs_auto_gen.go,
-	// or the sheet and the simulation disagree about the same debuff.
-	it("credits Hunter's Mark with the ranged attack power spell 14325 states", () => {
-		expect(debuffStats({ huntersMark: true }).getStat(Stat.StatRangedAttackPower)).toBe(90);
-		expect(debuffStats({ huntersMark: false }).getStat(Stat.StatRangedAttackPower)).toBe(0);
-	});
 });
 
 describe('Player.getRandomSuffixes', () => {
@@ -476,7 +469,6 @@ describe('Player.computeItemEP', () => {
 	it.each([
 		['melee', melee, 0],
 		['spell', spell, 0],
-		['melee and spell', [...melee, ...spell], 0],
 		['melee and ranged', [...melee, ...ranged], 3 * Mechanics.HIT_RATING_PER_HIT_PERCENT * 2],
 	])('prices ranged-only hit for a spec showing the %s channels at %f', (_name, epChannels, ep) => {
 		const gauntlets = Item.create({

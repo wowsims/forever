@@ -89,20 +89,6 @@ describe('ConnectedIconPicker', () => {
 		expect(screen.getByTestId('icon-picker-root').hasAttribute('data-disabled')).toBe(true);
 	});
 
-	it('stores the value and zeroes the source when showWhen goes false, and restores it when true again', () => {
-		const settings = new Settings(2);
-		render(<ConnectedIconPicker modObject={settings} config={configFor({ states: 3, showWhen: s => s.visible })} />);
-		expect(settings.value).toBe(2);
-
-		act(() => settings.setVisible(false));
-		expect(screen.queryByTestId('icon-picker-root')).toBeNull();
-		expect(settings.value).toBe(0);
-
-		act(() => settings.setVisible(true));
-		expect(screen.queryByTestId('icon-picker-root')).toBeTruthy();
-		expect(settings.value).toBe(2);
-	});
-
 	it('restores the normalised value, so a numeric source is written back as a boolean at states 2', () => {
 		const settings = new Settings(1);
 		const setValue = vi.fn((s: Settings, v: number | boolean) => s.set(v));

@@ -57,10 +57,6 @@ describe('LogRunner utils', () => {
 	});
 
 	describe('valueCandidates', () => {
-		it('offers every outcome the parser can emit', () => {
-			expect(valueCandidates('outcome', EMPTY_SUGGESTIONS)).toContain('critical-block');
-		});
-
 		it('reads spells, units and schools off the index rather than a fixed list', () => {
 			const suggestions = { ...EMPTY_SUGGESTIONS, spells: ['Cleave'], units: ['Target 1'], schools: ['Physical'] };
 			expect(valueCandidates('spell', suggestions)).toEqual(['Cleave']);

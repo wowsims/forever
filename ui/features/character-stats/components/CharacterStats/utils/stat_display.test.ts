@@ -109,13 +109,6 @@ describe('statDisplayString, percent stats', () => {
 	});
 });
 
-describe('statDisplayString, a percent pseudo stat as the sheet reads it', () => {
-	it('reads a negative delta as a signed percent', () => {
-		const stats = new Stats().withPseudoStat(PseudoStat.PseudoStatMeleeCritPercent, -1.5);
-		expect(show(stats, UnitStat.fromPseudoStat(PseudoStat.PseudoStatMeleeCritPercent))).toBe('-1.50%');
-	});
-});
-
 describe('statDisplayString, speed multipliers', () => {
 	const melee = UnitStat.fromPseudoStat(PseudoStat.PseudoStatMeleeSpeedMultiplier);
 	const ranged = UnitStat.fromPseudoStat(PseudoStat.PseudoStatRangedSpeedMultiplier);

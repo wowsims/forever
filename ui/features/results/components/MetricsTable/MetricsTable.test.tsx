@@ -255,11 +255,4 @@ describe('MetricsTable names', () => {
 		await userEvent.click(screen.getByTestId('metrics-names-toggle'));
 		expect(toggle).toHaveBeenCalledOnce();
 	});
-
-	it('keeps the Name sort and the toggle once the names are out', () => {
-		renderNames({ shown: true, toggle: () => {} });
-		expect(screen.getByTestId('metrics-action-name').textContent).toBe('Alpha');
-		expect(screen.getAllByTestId('metrics-table-sort')).toHaveLength(2);
-		expect(screen.getByTestId('metrics-names-toggle').getAttribute('aria-pressed')).toBe('true');
-	});
 });

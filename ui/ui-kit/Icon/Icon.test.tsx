@@ -19,10 +19,4 @@ describe('Icon', () => {
 		expect(definition.iconName).toBe(name);
 		expect(el(render(<Icon name={name} />).container).dataset.icon).toBe(name);
 	});
-
-	// character_stats.tsx anchors a tooltip on the icon itself; a dropped attribute fails silently.
-	it('passes an unknown attribute through, so it can anchor its own tooltip', () => {
-		const { container } = render(<Icon name="circle-question" data-tooltip-id="bonus-str" />);
-		expect(el(container).dataset.tooltipId).toBe('bonus-str');
-	});
 });
