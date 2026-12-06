@@ -94,7 +94,7 @@ reads no bonus:
   Mutilate cast: 1,159 streams of 1,062 reports, too many to list
 - Game build: 1.60.1.70790 to 1.60.1.71139 by report date; the hotfix each player ran is not recorded
 - Date: 2026-11-09 to 2026-12-03 (report starts 2026-11-09 18:14 to 2026-12-03 23:12 UTC)
-- Pull request: not recorded
+- Pull request: #1441
 
 A unit is one cast event of Mutilate (399956, 1241582 or 1241584) and the rogue's events under the cast id and the
 rank's two strike ids within 50 ms of it, in log order. A repeated event is kept once; a stream holds the events of one
