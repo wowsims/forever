@@ -1909,6 +1909,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-Treant'sBane-18538"
+ value: {
+  dps: 1023.15432
+  tps: 747.68351
+  dtps: 9.02867
+  hps: 27.50083
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-UndeadSlayer'sArmor"
  value: {
   dps: 1001.89932

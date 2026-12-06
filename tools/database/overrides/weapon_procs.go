@@ -1401,6 +1401,14 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Mutilator: column reads 101",
 		Source:  "EV-0145",
 	},
+	// Observed PPM in EV-0271.
+	{
+		ItemID:  18538,
+		SpellID: 1302354,
+		PPM:     1.8,
+		Reason:  "Treant's Bane: no proc row; a log fit not yet validated (EV-0271)",
+		Source:  "observed",
+	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and
 	// none has been measured on this server. Replace each with a measured rate, its Source the id of a
 	// docs/evidence file, when logs exist.

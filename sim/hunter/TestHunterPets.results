@@ -2414,6 +2414,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-Treant'sBane-18538"
+ value: {
+  dps: 697.89412
+  tps: 454.44853
+  dtps: 4.72731
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-UndeadSlayer'sArmor"
  value: {
   dps: 680.78814
