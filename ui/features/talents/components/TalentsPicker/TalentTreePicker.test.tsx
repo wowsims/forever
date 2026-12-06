@@ -154,7 +154,7 @@ describe('TalentTreePicker mouse', () => {
 	});
 });
 
-// jsdom has no Touch constructor; the listeners read only the coordinates.
+// The listeners read only the coordinates.
 const touch = (clientX: number, clientY: number) => ({ clientX, clientY });
 
 describe('TalentTreePicker touch', () => {
@@ -220,21 +220,21 @@ describe('TalentTreePicker touch', () => {
 		expect(onChange).not.toHaveBeenCalled();
 	});
 
-	it('does nothing once the browser takes the touch over to scroll', () => {
-		vi.useFakeTimers();
-		const { onChange } = tree('3');
-		fireEvent.touchStart(talents()[0], { touches: [touch(0, 0)] });
-		fireEvent(talents()[0], createEvent.touchMove(talents()[0], { touches: [touch(1, 1)], cancelable: false }));
-		vi.advanceTimersByTime(750);
-		fireEvent.touchEnd(talents()[0]);
-		expect(onChange).not.toHaveBeenCalled();
-	});
-
 	it('does nothing after a touchcancel', () => {
 		vi.useFakeTimers();
 		const { onChange } = tree('3');
 		fireEvent.touchStart(talents()[0], { touches: [touch(0, 0)] });
 		fireEvent.touchCancel(talents()[0]);
+		vi.advanceTimersByTime(750);
+		fireEvent.touchEnd(talents()[0]);
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('ignores the touch once a second finger lands anywhere', () => {
+		vi.useFakeTimers();
+		const { onChange } = tree('3');
+		fireEvent.touchStart(talents()[0], { touches: [touch(0, 0)] });
+		fireEvent.touchStart(talents()[1], { touches: [touch(0, 0), touch(50, 50)] });
 		vi.advanceTimersByTime(750);
 		fireEvent.touchEnd(talents()[0]);
 		expect(onChange).not.toHaveBeenCalled();

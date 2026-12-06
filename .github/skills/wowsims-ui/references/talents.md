@@ -59,14 +59,14 @@ take another point until its gap is filled.
   the Wowhead link. A tap spends a point and wraps a full talent back to 0. A tap on a broken talent
   clears it, since it cannot take another point. A long press (`LONG_TOUCH_MS`) clears the talent.
 - **Touch listeners are native.** They attach once in an effect and read the current handlers
-  through a ref. This is because React attaches touch listeners as passive, where `preventDefault` does nothing.
+  through a ref. A second finger is heard on `document`, since it can land off the talent.
 - **A swipe still scrolls.** `touchstart` is not cancelled, so a swipe that starts on a talent scrolls the
   page and the trees. A touch is no longer a tap or a long press when it moves past `TAP_SLOP_PX`, when a
-  second finger lands, when a `touchmove` cannot be cancelled (the browser is scrolling), or on
-  `touchcancel`. Every `touchend` that can be cancelled is cancelled. This stops the browser's
-  `mousedown` after a tap, which would spend a second point. The CSS (`touch-action: manipulation`,
-  `user-select: none`, `-webkit-touch-callout: none`) stops a long press from selecting text or opening
-  the link menu.
+  second finger lands anywhere, or on `touchcancel`. Every `touchend` that can be cancelled is cancelled. This stops the browser's
+  `mousedown` after a tap, which would spend a second point. `user-select: none`,
+  `-webkit-touch-callout: none` and `draggable={false}` stop a long press from selecting text, opening the
+  link menu or dragging the link. `touch-action: manipulation` turns off double-tap zoom, so two quick
+  taps spend two points.
 - **A rejected click still fires `onChange`** with the unchanged points. The facade's equality guard
   turns it into a no-op write. Tests assert on the last written string, not on whether a write
   happened.

@@ -42,8 +42,6 @@ export const TalentPicker = <TalentsProto,>({ config, points, canAdd, broken, al
 		const elem = rootRef.current;
 		if (!elem) return;
 
-		// A touch is a tap or a long press until the finger strays past TAP_SLOP_PX, a second finger lands, or the browser
-		// takes it over to scroll; then the release does nothing.
 		let timer: number | undefined;
 		let tracking = false;
 		let startX = 0;
@@ -67,8 +65,11 @@ export const TalentPicker = <TalentsProto,>({ config, points, canAdd, broken, al
 		const onTouchMove = (event: TouchEvent) => {
 			if (!tracking) return;
 			const touch = event.touches[0];
-			// A move that cannot be cancelled is the browser scrolling.
-			if (!event.cancelable || event.touches.length !== 1 || Math.hypot(touch.clientX - startX, touch.clientY - startY) > TAP_SLOP_PX) abort();
+			if (Math.hypot(touch.clientX - startX, touch.clientY - startY) > TAP_SLOP_PX) abort();
+		};
+		// A second finger anywhere, even off this talent, turns the touch into a pinch or a scroll.
+		const onAnyTouchStart = (event: TouchEvent) => {
+			if (event.touches.length > 1) abort();
 		};
 		const onTouchEnd = (event: TouchEvent) => {
 			// Cancelling the release keeps the browser from following it with a mousedown, which would spend a second point.
@@ -85,12 +86,14 @@ export const TalentPicker = <TalentsProto,>({ config, points, canAdd, broken, al
 		elem.addEventListener('touchmove', onTouchMove, { passive: true });
 		elem.addEventListener('touchend', onTouchEnd, { passive: false });
 		elem.addEventListener('touchcancel', abort);
+		document.addEventListener('touchstart', onAnyTouchStart, { capture: true, passive: true });
 		return () => {
 			abort();
 			elem.removeEventListener('touchstart', onTouchStart);
 			elem.removeEventListener('touchmove', onTouchMove);
 			elem.removeEventListener('touchend', onTouchEnd);
 			elem.removeEventListener('touchcancel', abort);
+			document.removeEventListener('touchstart', onAnyTouchStart, { capture: true });
 		};
 	}, []);
 
