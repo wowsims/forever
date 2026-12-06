@@ -17,17 +17,17 @@
 ## Method
 
 The game files' on-hit spell for 13393 is 17500, which holds the stun alone and states no proc chance or rate.
-Surge of Strength 17499 holds the Strength; no effect of 17500 casts it. A proc is an apply or refresh of 17499 on
+Surge of Strength 17499 holds the Strength. No effect of 17500 casts it. A proc is an apply or refresh of 17499 on
 the wearer.
 
-A hit is one of the wearer's own damage lines that hit, crit or glanced. A hit is isolated when the wearer logs no
-other hit within 60 ms of it (50 ms in the combat log). In the reports a hit has a proc when one logs from 20 ms before
-it to 40 ms after it; in the combat log 17499 logs 1 ms before its hit and 17500 1 ms after, and a hit has a proc
-from 20 ms before it to 5 ms after. The same window shifted 0.3 to 0.9 s later counts chance coincidence.
+A hit is one of the wearer's own damage lines that hit, crit or glanced. A hit is isolated when the wearer logs no other
+hit within 60 ms of it (50 ms in the combat log). In the reports, a hit has a proc when one logs from 20 ms before it to
+40 ms after it. In the combat log, 17499 logs 1 ms before its hit and 17500 1 ms after. A hit there has a proc from
+20 ms before it to 5 ms after. Count chance coincidence in the same window shifted 0.3 to 0.9 s later.
 
-Two other shamans wore the mace for a few swings only and a druid tank swapped weapons through the log, so they are
-left out. Every wearer counted swung the 3.8 s mace, so these hits fit a flat 13% chance as well as a rate in procs
-per minute.
+Leave out two other shamans, who wore the mace for a few swings only. Leave out a druid tank, who swapped weapons
+through the log. Every wearer counted swung the 3.8 s mace, so these hits fit a flat 13% chance as well as a rate in
+procs per minute.
 
 ## Reports
 
@@ -49,14 +49,14 @@ By report, white swings and Stormstrikes:
 | ZfbY6RgWjx9hmpGz | 27 / 249    | 9 / 78      |
 | pNW7aGKnzHP1MftT | 27 / 229    | 9 / 84      |
 
-Of 73 procs on a white swing with no other hit of the wearer within 150 ms, none has a second proc within 150 ms
-after it, nor do the left-out druid's 53.
+73 procs fall on a white swing with no other hit of the wearer within 150 ms. None has a second proc within 150 ms
+after it. The same holds for the left-out druid's 53.
 
 ## Combat log
 
 The paladin wore the mace from the Magistrate Barthilas fight on. 86 procs cast 17500 (65 applied, 10 refreshed, 11 the
-target was immune to), and each of the 11 immune lines has a 17499 at its millisecond. 3 more procs logged 17499 with
-no 17500, each on a hit that killed its target.
+target was immune to). Each of the 11 immune lines has a 17499 at its millisecond. 3 more procs logged 17499 with no
+17500, each on a hit that killed its target.
 
 Isolated landed hits:
 
@@ -66,13 +66,15 @@ Isolated landed hits:
 | Holy Strike          | 7 / 125            |  5.6% |
 | Judgement of Command | 17 / 117           | 14.5% |
 
-The count takes Judgement of Command as two rolls a cast. Two procs logged at one millisecond, and the next shortest
-gap between procs on separate hits was 0.94 s. Every pair of procs within 200 ms is a white swing and a Seal of Command
-strike.
+Take Judgement of Command as two rolls a cast. Two procs logged at one millisecond, and the next shortest gap between
+procs on separate hits was 0.94 s. Every pair of procs within 200 ms is a white swing and a Seal of Command strike.
 
-The paladin's specials fall short of the rate: 2.0 procs per minute expects 16 of the 125 Holy Strikes (7 seen, a 0.8%
-tail) and 28 of the 117 Judgements at two rolls (17 seen, 1%). The claim that specials roll it alike rests on the
-reports' Stormstrikes.
+The paladin's specials fall short of the rate. 2.0 procs per minute expects:
+
+- 16 of the 125 Holy Strikes (7 seen, a 0.8% tail).
+- 28 of the 117 Judgements at two rolls (17 seen, 1%).
+
+The claim that specials roll it alike rests on the reports' Stormstrikes.
 
 ## Rate
 

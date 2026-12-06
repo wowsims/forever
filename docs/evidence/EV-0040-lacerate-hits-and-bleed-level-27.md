@@ -27,5 +27,5 @@ The method is EV-0268 §Method.
 
 Rank 1's effect 2 ($s2) stated 10 in the game files of the time, and the hit spell 414647 stated 20% weapon damage.
 Over each run, the hits' total before armor divided by the total stacks after the cast is 7.80 and 8.57 a stack. Ten
-percent of the bear's weapon damage at the log's attack power (attack power / 14 × 2.5 × 0.1) predicts 7.84 and 8.61,
-and twenty percent twice that. Single hits fall at 0.87 to 1.07 of the 10% prediction, inside the paw's 20% roll.
+percent of the bear's weapon damage at the log's attack power (attack power / 14 × 2.5 × 0.1) predicts 7.84 and 8.61.
+Twenty percent predicts twice that. Single hits fall at 0.87 to 1.07 of the 10% prediction, inside the paw's 20% roll.

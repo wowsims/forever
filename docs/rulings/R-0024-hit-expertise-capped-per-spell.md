@@ -5,6 +5,9 @@
 - Pull request: #608
 - Evidence: not needed: a sim design choice
 
-`Is Hit Capped` and `Is Expertise Capped` are per spell, current target only and yes or no: melee caps at the
-special-attack soft cap without the dual-wield penalty, the table follows the spell's `DefenseType` (proc mask for
-none), auto shots roll the ranged table, and the 1e-9 tolerance stays in the APL values.
+`Is Hit Capped` and `Is Expertise Capped` are per spell, current target only and yes or no:
+
+- Melee caps at the special-attack soft cap without the dual-wield penalty.
+- The table follows the spell's `DefenseType` (proc mask for none).
+- Auto shots roll the ranged table.
+- The 1e-9 tolerance stays in the APL values.

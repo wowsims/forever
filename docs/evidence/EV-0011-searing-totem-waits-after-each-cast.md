@@ -6,7 +6,7 @@
 - Date: 2026-11-11
 - Pull request: #949
 
-The attack's cast takes 2.2 s. The wait from a cast's end to the next cast's start reads 0.224 s on 164 samples in the
-evening log and 0.222 s on 286 samples in the morning logs, so a totem that keeps its target attacks every 2.425 to 2.428
-s. The 2.472 s of #948 (EV-0010) was a mean that counted the longer gaps where the totem changes target, which a single
-living target never has. The first attack lands at the end of the first cast.
+The attack's cast takes 2.2 s. In the evening log, the wait from a cast's end to the next cast's start reads 0.224 s on
+164 samples. In the morning logs, the wait reads 0.222 s on 286 samples. A totem that keeps its target attacks every
+2.425 to 2.428 s. The 2.472 s of #948 (EV-0010) was a mean that counted the longer gaps where the totem changes target.
+A single living target never has those gaps. The first attack lands at the end of the first cast.
