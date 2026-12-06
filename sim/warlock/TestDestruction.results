@@ -87,6 +87,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDestruction-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 986.66802
+  tps: 762.41259
+  dtps: 10.17068
+ }
+}
+dps_results: {
  key: "TestDestruction-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 941.73344
@@ -819,7 +827,7 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 950.05451
+  dps: 949.40361
   tps: 732.45442
   dtps: 10.04323
  }

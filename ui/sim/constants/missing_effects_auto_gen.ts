@@ -824,13 +824,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		16022, // Arcanite Dragonling
-		[
-			"", // 1318325 - https://www.wowhead.com/forever/spell=1318325
-			"Activates your Arcanite Dragonling to fight for you for 1min.", // 19804 - https://www.wowhead.com/forever/spell=19804
-		]
-	],
-	[
 		16391, // Knight-Lieutenant's Silk Gloves
 		[
 			"Increases the damage absorbed by your Mana Shield by 285.", // 23037 - https://www.wowhead.com/forever/spell=23037
