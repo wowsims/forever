@@ -51,7 +51,7 @@ Rupture, Garrote and Cheap Shot.
 
 Measured and left for logs after the deploy: the Windfury Totem hit ignores armor in every log, the 100 ms cooldown is
 not seen, it gives no Maelstrom Weapon stack, Windfury Weapon and Totem hits spend a Flurry charge after a crit, and
-rank 3 adds its 246 attack power while the logs of ranks 1 and 2 add none.
+the logs of ranks 1 and 2 add no attack power.
 
 ## Count of the 2026-11-25 to 2026-11-27 reports
 

@@ -1,6 +1,6 @@
 # EV-0037: Bear form health and armor, Faerie Fire and Lacerate threat, bear rage, Furor and the swing timer, druid logs of levels 25 to 60
 
-- Claim: the bear forms' health is flat and follows the level, Bear Form's 180% and Dire Bear Form's 360% armor apply once to the items' armor and leave the armor from Agility and buffs whole, Faerie Fire's threat rule holds at the level 60 rank and Lacerate's 10/3 at the later ranks, a bear's white hit takes the two-hander rage factor, Furor 5/5 and 0/5 restore Cat Form energy on every entry, and an instant cast leaves the swing timer running.
+- Claim: the bear forms' health is flat and follows the level, Bear Form's 180% and Dire Bear Form's 360% armor apply once to the items' armor and leave the armor from Agility and buffs whole, Faerie Fire's threat rule holds at the level 60 rank, a Lacerate hit or tick takes the threat multiplier of the form the druid is in when it lands, a bear's white hit takes the two-hander rage factor, Furor 5/5 and 0/5 restore Cat Form energy on every entry, and an instant cast leaves the swing timer running.
 - Sources: two sets of logs (combat logs, StatLedger and ThreatLog). Source A is a druid at level 36 in two sessions, with a two-handed mace and then a dagger, and Furor at 0/5, 1/5 and 5/5. Source B is a Tauren feral druid levelled from 25 to 60 without Furor, with StatLedger and ThreatLog all the way and combat logs at levels 52 to 56 including a Sunken Temple run.
 - Game build: 1.60.1; no build number recorded
 - Date: source A 2026-11-12 and 2026-11-13; source B 2026-11-06 to 2026-11-13
@@ -54,14 +54,9 @@ levels 56 to 59 read exactly round(2 × level × 2.15) on 18 of 20 first entries
 Fire, and at 60 a mid-fight entry whose only action was Faerie Fire rose by exactly 258. Over levels 37 to 59, both
 bear forms together, 176 of 198 first entries sit within 0.6 of 2 × level × 2.15. 21178 is +115% threat, so 2.15.
 
-## Lacerate's 10/3 holds for the later ranks in Dire Bear Form
+## A Lacerate hit or tick takes the threat multiplier of the form it lands in
 
-It has no flat part, and each hit or tick takes the multiplier of the form the druid is in when it lands. The readings
-are source B's. Enrage's rage, which the combat log never shows, adds about 21.5 threat a second and spoils a window.
-Rank 4 at levels 53 to 56, in windows with no Enrage tick, Blood Frenzy proc or other mob, fits 10/3 with a spread of
-0.4 on 21 windows, and 1.3 on 53. A tick that landed after a shift to caster form threatened for 48 × 10/3. Ranks 3
-and 5, from the ThreatLog alone, show tick values at 10/3 × 2.15 per stack (rank 5: 41 entries at 1, 2, 3 and 5 stacks,
-against about 5 expected), not moving with attack power.
+In source B a tick that landed after a shift to caster form threatened with no form multiplier.
 
 ## Swipe strikes three targets, its own among them, and a miss takes one of the three
 
@@ -82,4 +77,4 @@ against its melee's 0.59, and Cleave about 1.3 (11) at level 36. Mortal Strike r
 
 Some checks changed nothing. Ability crits do 2.2 times a hit and white crits 2.0 times (Swipe crits of 100 to 108 against hits of 46 to 49 on the same mobs, all of base 64). A Blood Frenzy proc reads about 6 threat a mob in multi-mob pulls. Enrage's rage, 2 a second, never shows in the combat log; it accounts for jumps of 2.0 rage between snapshots and about 21.5 threat a tick (2 × 5 × 2.15) in the ThreatLog.
 
-The pull request leaves four points open: what death does to the stored Furor energy; why a spell gives twice the attacker's melee rage and why Cleave and Mortal Strike read 1.2 to 1.3; why in the Sunken Temple fights every ability threatened as if it did 1 more damage than the log shows; and Lacerate's ranks 3 and 5, which rest on ThreatLog values alone.
+The pull request leaves three points open: what death does to the stored Furor energy; why a spell gives twice the attacker's melee rage and why Cleave and Mortal Strike read 1.2 to 1.3; and why in the Sunken Temple fights every ability threatened as if it did 1 more damage than the log shows.
