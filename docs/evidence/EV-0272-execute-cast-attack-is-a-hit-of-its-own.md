@@ -49,7 +49,9 @@ by these counts.
 ## Overpower
 
 The cast attack logs no outcome of its own. A cast that could miss, be dodged or be parried would leave a landed
-Execute with one 1298414 now and then; §Iceblade Hacker counts 2 of 132.
+Execute with one 1298414 now and then; §Iceblade Hacker counts 2 of 132. An Execute whose damage is avoided rolls
+Windfury Totem at a landed special's chance, 269 against 259.7 for one roll (EV-0002 §Count of the 2026-11-21 to
+2026-12-04 reports), where a cast attack avoided as often as a special would read about 6% lower.
 
 The Overpower count takes each cast of Execute, Mortal Strike, Heroic Strike, Slam, Bloodthirst, Sunder Armor and
 Hamstring within 10 s of an Overpower of the warrior, whose own logged hits were not dodged and with no window open
