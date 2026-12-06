@@ -358,14 +358,13 @@ func fullAmounts(character *core.Character, before stats.Stats, of ...stats.Stat
 }
 
 // Chained Essence of Eranikus 10455 puts 1300240 on every enemy at its use. Each enemy takes the
-// periodic's amount whatever the wearer's spell power, one tick fewer than 12766's duration holds
-// periods, and a Troll takes the spell's factor on every tick.
+// periodic's amount whatever the wearer's spell power and spell crit, one tick fewer than 12766's
+// duration holds periods, and a Troll takes the spell's factor on every tick.
 func TestChainedEssenceOfEranikusTicksOnEveryEnemy(t *testing.T) {
 	sim, character := itemWearerAgainst(t, proto.Class_ClassPriest, equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 10455}),
 		&proto.Target{Name: "target", Level: 60},
 		&proto.Target{Name: "troll", Level: 60, CreatureFamily: proto.CreatureFamily_CreatureFamilyTroll})
-	character.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100, stats.SpellDamage: 500,
-		stats.SpellCritPercent: -character.GetStat(stats.SpellCritPercent)})
+	character.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100, stats.SpellDamage: 500, stats.SpellCritPercent: 100})
 	debuff := spelldata.MustFind(1300240)
 	amount := debuff.EffectN(1).Average()
 	period := debuff.EffectN(1).Period()
