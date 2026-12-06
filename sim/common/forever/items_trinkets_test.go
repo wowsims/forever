@@ -364,9 +364,10 @@ func fullAmounts(character *core.Character, before stats.Stats, of ...stats.Stat
 
 // Chained Essence of Eranikus 10455 puts 1300240 on every enemy at its use. Each enemy takes the
 // periodic's amount whatever the wearer's spell power and spell crit, one tick fewer than 12766's
-// duration holds periods, and a Troll takes the spell's factor on every tick.
+// duration holds periods, and a Troll takes the spell's factor on every tick. A rogue has no base
+// spell crit, so no tick crits.
 func TestChainedEssenceOfEranikusTicksOnEveryEnemy(t *testing.T) {
-	sim, character := itemWearerAgainst(t, proto.Class_ClassPriest, equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 10455}),
+	sim, character := itemWearerAgainst(t, proto.Class_ClassRogue, equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 10455}),
 		&proto.Target{Name: "target", Level: 60},
 		&proto.Target{Name: "troll", Level: 60, CreatureFamily: proto.CreatureFamily_CreatureFamilyTroll})
 	character.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100, stats.SpellDamage: 500, stats.SpellCritPercent: 100})
@@ -404,6 +405,34 @@ func TestChainedEssenceOfEranikusTicksOnEveryEnemy(t *testing.T) {
 		if poison.Dot(enemy).IsActive() {
 			t.Errorf("%s still carries 1300240 after the cloud's %v", enemy.Label, cloud)
 		}
+	}
+}
+
+// The ticks of 10455 crit at the wearer's base spell crit, whatever spell crit the wearer has on top of it.
+func TestChainedEssenceOfEranikusTicksCritAtBaseSpellCrit(t *testing.T) {
+	targets := make([]*proto.Target, 200)
+	for i := range targets {
+		targets[i] = &proto.Target{Name: fmt.Sprintf("target %d", i), Level: 60}
+	}
+	sim, character := itemWearerAgainst(t, proto.Class_ClassPaladin, equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 10455}), targets...)
+	character.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100, stats.SpellCritPercent: 100})
+	base := character.GetBaseStats()[stats.SpellCritPercent] / 100
+	if base <= 0 {
+		t.Fatalf("a paladin has a base spell crit of %v, want one above 0", base)
+	}
+	poison := character.GetSpell(core.ActionID{SpellID: 1300240})
+
+	useTrinketAsEntryStates(t, sim, character, 10455, core.CooldownTypeDPS)
+	stepTo(t, sim, sim.CurrentTime+spelldata.MustFind(12766).Duration()+time.Millisecond)
+	var ticks, crits int32
+	for _, enemy := range sim.Encounter.ActiveTargetUnits {
+		metrics := poison.SpellMetrics[enemy.UnitIndex]
+		ticks += metrics.Ticks + metrics.CritTicks
+		crits += metrics.CritTicks
+	}
+	n := float64(ticks)
+	if spread := 4 * math.Sqrt(base*(1-base)/n); math.Abs(float64(crits)/n-base) > spread {
+		t.Errorf("%d of %d ticks crit, want %v ± %v", crits, ticks, base, spread)
 	}
 }
 

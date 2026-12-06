@@ -2,9 +2,9 @@
 
 - Claim: the cloud of Chained Essence of Eranikus (item 10455, use 12766) stays where it was made for 20 s and puts
   1300240 on every enemy inside it, 22 at once with no cap seen. Each enemy takes Nature damage every 2 s, 140 on level
-  58 and 60 enemies, from 2 s after the debuff goes on, with no spell power added. A tick crits on 2 of 262, for 1.5
-  times; the 2026-12-05 wearer's 134 ticks crit none at a 12% spell crit. The
-  cloud's end takes the debuff just before the tenth tick, so an enemy inside from the start takes 9.
+  58 and 60 enemies, from 2 s after the debuff goes on, with no spell power added. A tick crits for 1.5 times at the
+  wearer's class base spell crit, with nothing from Intellect: §Crit rate by class. The cloud's end takes the debuff
+  just before the tenth tick, so an enemy inside from the start takes 9.
 - Sources: combat log `WoWCombatLog-112426_191754`, recorded by a level 60 rogue from 2026-11-24 19:17 to 23:25 UTC-5
   (2026-11-25 00:17 to 04:25 UTC). The item's wearer is a level 60 Enhancement shaman in the second of three
   Scholomance runs; the enemies are levels 58 to 61.
@@ -12,7 +12,7 @@
   unknown
 - Date: 2026-11-24
 - Pull request: #1222
-- Later count: the crit rate, §Count of the 2026-12-05 log
+- Later count: the crit rate, §Crit rate by class
 
 The shaman used the item 3 times. Each use logs 12766's cast and buff and a summon of creature 8506, and then
 1300240's cast, debuff and ticks on the enemies, all under the shaman. The creature logs nothing of its own. The
@@ -49,7 +49,7 @@ unit moved in up to 2.5 s.
 | 60           | 5                       | 140      | 140                |
 | 61           | 9                       | 143, 144 | 143                |
 
-- **Crits:** 2 of 128 ticks, each 210 on a 140 tick, 1.5 times. Count: §Count of the 2026-12-05 log.
+- **Crits:** 2 of 128 ticks, each 210 on a 140 tick, 1.5 times. The rate: §Crit rate by class.
 - **No miss:** all 41 applications landed and none of the 128 ticks missed. That many on level 58 to 61 enemies cannot
   tell a spell hit roll from none. Resists: EV-0142.
 
@@ -59,15 +59,57 @@ damage against Trolls (no Troll was in the cloud), and an enemy of level 62 or 6
 The counts come from `scripts/shaman_chained_essence.py` in the 2026-11-24 Scholomance research folder, which reads the
 raw log around each use.
 
-## Count of the 2026-12-05 log
+## Crit rate by class
 
-- Sources: combat log `WoWCombatLog-120526_154628`, one level 60 rogue wearing the item, five Upper Blackrock Spire
-  runs, enemies of levels 55 to 62
-- Game build: 1.60.1.71309, on hotfix push 114715; whether the player relogged after it not recorded
-- Date: 2026-12-05 15:46 to 20:06 UTC−5 (2026-12-05 20:46 to 2026-12-06 01:06 UTC)
-- Pull request: #1431
+- Sources: Warcraft Logs reports of the zone, the wearers' own events. After the tuning: 312 wearers in 277 reports from
+  2026-12-05 05:15 to 2026-12-06 14:46 UTC, up to 35 per class, fetched on 2026-12-06. Before it: the 191 wearers with
+  ticks in the 200 newest reports already fetched, 2026-11-29 to 2026-12-05 (all but 62 ticks before 2026-12-03). Also
+  combat log `WoWCombatLog-120526_154628`, one level 60 rogue in five Upper Blackrock Spire runs, 2026-12-05 20:46 to
+  2026-12-06 01:06 UTC.
+- Game build: 1.60.1.71309 for the reports after the 2026-12-05 05:10 UTC tuning hotfix and the rogue's log (hotfix
+  push 114715); the earlier reports ran on the builds before it. Whether each player relogged is not known.
+- Date: 2026-12-06
+- Pull request: #1444
 
-The rogue used the item 4 times and the cloud put 1300240 on 31 enemies. None of its 134 ticks crit (95% range 0 to
-2.8%), while the rogue's Instant Poison, Deadly Poison and Fiery Weapon crit 12.27% of 5,671 hits (95% range 11.44 to
-13.15%) against a character sheet spell crit of 12%; at that rate the ticks would have crit about 16 times. With the
-2 of 128 of the 2026-11-24 log, the ticks crit 2 of 262 (0.8%).
+A tick is a damage event of 1300240 that hit or crit, partial resists included; immune ticks are left out. Intellect is
+each wearer's CombatantInfo at or before the tick. Base is the class's base spell crit at level 60; base + Intellect adds
+about 1% per 60 Intellect for the classes that gain spell crit from it.
+
+After the tuning:
+
+| Class   | Characters | Ticks | Crits | Rate % [95%]      | Base % | Base + Intellect % |
+| ------- | ---------- | ----- | ----- | ----------------- | ------ | ------------------ |
+| Mage    | 27         | 1784  | 3     | 0.17 [0.00, 0.36] | 0.2    | 5.5                |
+| Priest  | 31         | 3733  | 37    | 0.99 [0.67, 1.31] | 0.8    | 5.5                |
+| Druid   | 33         | 2121  | 38    | 1.79 [1.23, 2.36] | 1.8    | 5.2                |
+| Warlock | 28         | 2106  | 46    | 2.18 [1.56, 2.81] | 1.7    | 5.7                |
+| Shaman  | 30         | 2835  | 82    | 2.89 [2.28, 3.51] | 2.3    | 5.9                |
+| Hunter  | 23         | 2031  | 86    | 4.23 [3.36, 5.11] | 3.6    | 5.7                |
+| Paladin | 32         | 3991  | 172   | 4.31 [3.68, 4.94] | 3.5    | 5.8                |
+| Rogue   | 33         | 1982  | 5     | 0.25 [0.03, 0.47] | 0      | 0                  |
+| Warrior | 30         | 2751  | 7     | 0.25 [0.07, 0.44] | 0      | 0                  |
+
+Before it:
+
+| Class   | Characters | Ticks | Crits | Rate % [95%]      | Base % | Base + Intellect % |
+| ------- | ---------- | ----- | ----- | ----------------- | ------ | ------------------ |
+| Mage    | 4          | 386   | 3     | 0.78 [0.00, 1.65] | 0.2    | 5.8                |
+| Druid   | 18         | 3206  | 65    | 2.03 [1.54, 2.52] | 1.8    | 4.7                |
+| Shaman  | 24         | 3038  | 87    | 2.86 [2.27, 3.46] | 2.3    | 5.6                |
+| Hunter  | 6          | 373   | 19    | 5.09 [2.86, 7.33] | 3.6    | 5.1                |
+| Paladin | 24         | 6073  | 314   | 5.17 [4.61, 5.73] | 3.5    | 6.5                |
+| Rogue   | 62         | 7098  | 26    | 0.37 [0.23, 0.51] | 0      | 0                  |
+| Warrior | 32         | 4213  | 15    | 0.36 [0.18, 0.54] | 0      | 0                  |
+
+- **The rate follows the class base.** Mages, with the most Intellect, crit least; every caster class reads near its
+  base and far under base + Intellect.
+- **Intellect adds nothing inside a class.** Split at the median Intellect, the upper half of druids, paladins,
+  shamans, hunters and mages crits no more often than the lower half.
+- **The rogue's log fits.** None of its 134 ticks crit, while the rogue's Instant Poison, Deadly Poison and Fiery Weapon
+  crit 12.27% of 5,671 hits against a character sheet spell crit of 12%.
+
+Open: most classes read 0.2 to 0.8 points over their base, and rogues and warriors 0.25 to 0.37 points over 0. No
+CombatantInfo aura or talent explains it. Paladins read 5.17% before the tuning, carried by two characters at 6.8% and
+7.6%.
+
+The counts come from `analyze.py` in the 2026-12-06 Chained Essence crit research folder.
