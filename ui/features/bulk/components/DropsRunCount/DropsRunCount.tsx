@@ -30,6 +30,17 @@ const NOTES = ['one_change', 'slots', 'hands'] as const;
 
 const runText = (key: string) => i18n.t(`bulk_tab.drops.run.${key}`);
 
+// How the candidates are built, behind the Candidates help icon.
+const CandidatesHelp = () => (
+	<ul className="mb-0 grid list-disc gap-1 ps-4 text-left">
+		{NOTES.map(note => (
+			<li key={note} data-testid="drops-run-note">
+				{runText(`notes.${note}`)}
+			</li>
+		))}
+	</ul>
+);
+
 export const DropsRunCountView = ({
 	pending,
 	ready,
@@ -48,8 +59,14 @@ export const DropsRunCountView = ({
 	return (
 		<div className="grid gap-4" data-testid="drops-run-count">
 			<dl className={BULK_COUNT_LIST_CLASS}>
-				<BulkCountRow label={runText('items_picked')} value={picked} pending={countPending} testId="drops-run-picked" />
-				<BulkCountRow label={runText('candidates')} value={candidates} pending={countPending} testId="drops-run-candidates" />
+				<BulkCountRow
+					label={runText('items_picked')}
+					value={picked}
+					pending={countPending}
+					testId="drops-run-picked"
+					help={twoHanderSkipped > 0 ? runText('two_hander_skipped') : undefined}
+				/>
+				<BulkCountRow label={runText('candidates')} value={candidates} pending={countPending} testId="drops-run-candidates" help={<CandidatesHelp />} />
 				<TotalIterations pending={countPending} iterations={iterations} overLimit={overLimit} iterationsLimit={iterationsLimit} />
 			</dl>
 			<BooleanPicker
@@ -63,14 +80,6 @@ export const DropsRunCountView = ({
 				onChange={onCombinedGainChange}
 			/>
 			{!countPending && error && <BulkCountError error={error} />}
-			<ul className="mb-0 grid list-disc gap-1 border-t border-border ps-4 pt-4 text-sm text-gray-400">
-				{NOTES.map(note => (
-					<li key={note} data-testid="drops-run-note">
-						{runText(`notes.${note}`)}
-					</li>
-				))}
-				{twoHanderSkipped > 0 && <li data-testid="drops-run-two-hander-note">{runText('two_hander_skipped')}</li>}
-			</ul>
 		</div>
 	);
 };

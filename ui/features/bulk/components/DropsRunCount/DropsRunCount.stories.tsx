@@ -35,7 +35,7 @@ export const Default: Story = {};
 
 export const CombinedGain: Story = { args: { combinedGain: true } };
 
-/** Under a worn two-hander: the picked one-handers and off-hand items are skipped. */
+/** Under a worn two-hander, Items picked gains a help icon: the picked one-handers and off-hand items are skipped. */
 export const WornTwoHander: Story = { args: { twoHanderSkipped: 4 } };
 
 export const OverIterationsLimit: Story = { args: { picked: 60, candidates: 140, iterations: 2800000 } };

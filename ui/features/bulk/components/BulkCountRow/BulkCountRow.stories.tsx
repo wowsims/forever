@@ -24,3 +24,6 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const Pending: Story = { args: { pending: true } };
+
+/** A help icon after the label, laid out like the Minimum iterations row. */
+export const WithHelp: Story = { args: { help: 'How the count is made.' } };

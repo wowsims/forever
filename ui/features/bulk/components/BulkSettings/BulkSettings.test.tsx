@@ -535,7 +535,7 @@ describe('BulkSettings in Drops mode', () => {
 		expect(simulate().textContent).toBe('Find next drop');
 	});
 
-	it('lists the picked items, the candidates and the expected iterations', () => {
+	it('lists the picked items, the candidates with how they are built behind a help icon, and the expected iterations', async () => {
 		drops.picked = [1, 2, 3];
 		mount({ mode: 'drops', combinations: 5 });
 
@@ -543,7 +543,10 @@ describe('BulkSettings in Drops mode', () => {
 		expect(text('drops-run-candidates')).toBe('5');
 		expect(screen.queryByTestId('drops-run-variants')).toBeNull();
 		expect(text('bulk-total-iterations')).toBe('15,000');
-		expect(screen.getAllByTestId('drops-run-note')).toHaveLength(3);
+		expect(screen.queryByTestId('drops-run-picked-help')).toBeNull();
+
+		fireEvent.focus(screen.getByTestId('drops-run-candidates-help'));
+		expect(await screen.findAllByTestId('drops-run-note')).toHaveLength(3);
 	});
 
 	it('counts the candidates the cache holds, and estimates the iterations of the others alone', () => {
