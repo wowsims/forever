@@ -33,11 +33,12 @@ func (warrior *Warrior) registerExecute() {
 	// Proc) rolls the table. The cast rows carry Suppress Weapon Procs, so only the damage casts weapon procs.
 	// Totem rolls in EV-0002, weapon and equip procs in EV-0155, the cast attack in EV-0272.
 	castAttack := warrior.RegisterSpell(core.SpellConfig{
-		ActionID:         core.ActionID{SpellID: executeRank.ID, Tag: 1},
-		SpellSchool:      core.SpellSchoolPhysical,
-		ProcMask:         core.ProcMaskMeleeMHSpecial,
-		DefenseType:      core.DefenseTypeMelee,
-		Flags:            core.SpellFlagNoMetrics | core.SpellFlagPassiveSpell | core.SpellFlagSuppressWeaponProcs,
+		ActionID:    core.ActionID{SpellID: executeRank.ID, Tag: 1},
+		SpellSchool: core.SpellSchoolPhysical,
+		ProcMask:    core.ProcMaskMeleeMHSpecial,
+		DefenseType: core.DefenseTypeMelee,
+		Flags: core.SpellFlagNoMetrics | core.SpellFlagPassiveSpell |
+			core.Ternary(executeRank.SuppressesWeaponProcs(), core.SpellFlagSuppressWeaponProcs, core.SpellFlagNone),
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
 	})

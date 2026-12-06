@@ -1914,6 +1914,47 @@ func TestExecuteCastAttackCastsIcebladeHackersSwingDamage(t *testing.T) {
 	}
 }
 
+// Execute's cast attack deals no damage, so Old Guard Retaliator's crit stays for Execute's damage (EV-0272).
+func TestExecuteCastAttackLeavesOldGuardRetaliatorsCrit(t *testing.T) {
+	const executeID = 20662 // The top rank.
+	gear := googleProto.Clone(core.GetGearSet("../../ui/specs/warrior/dps/gear_sets", "p1_arms").GearSet).(*proto.EquipmentSpec)
+	gear.Items[mainHandSlot] = &proto.ItemSpec{Id: 208222}
+	player := &proto.Player{
+		Name:          "Retaliator",
+		Race:          proto.Race_RaceOrc,
+		Class:         proto.Class_ClassWarrior,
+		Equipment:     gear,
+		TalentsString: furyTalents,
+		Spec:          dpsOptions,
+		Rotation:      &proto.APLRotation{},
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	war := sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
+	target := sim.Encounter.AllTargetUnits[0]
+	war.AutoAttacks.CancelAutoSwing(sim)
+	execute := war.GetSpell(core.ActionID{SpellID: executeID})
+	crit := war.GetAura("Primal Bloodthirst")
+	if execute == nil || crit == nil {
+		t.Fatal("the warrior has no Execute or no Old Guard Retaliator crit")
+	}
+	landEveryCast(sim, &war.Character, target, execute)
+
+	const casts = 20
+	for range casts {
+		crit.Activate(sim)
+		execute.SkipCastAndApplyEffects(sim, target)
+		stepPastBatch(t, sim)
+	}
+	if got := execute.SpellMetrics[target.UnitIndex].Crits; got != casts {
+		t.Errorf("%d Executes with the crit up crit %d times, want %d", casts, got, casts)
+	}
+}
+
 // Sweeping Strikes gives a landed Whirlwind one strike for one charge, against two targets or more.
 // Thunder Clap uses no charge and brings no strike, and Whirlwind against a single target uses none.
 func TestSweepingStrikesSpendsOneChargeAWhirlwindAndNoneAThunderClap(t *testing.T) {
