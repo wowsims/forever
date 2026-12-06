@@ -34,7 +34,7 @@ Damage-taken rage, the armor A the formula assumes (EV-0048) by attacker level, 
 - Date: 2026-12-05
 - Pull request: #1426
 
-The method is EV-0268 §Method.
+Run EV-0268 §Method.
 
 | Reading                                 | Measured                                                                                               |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------ |

@@ -14,11 +14,11 @@
 
 ## Method
 
-For each Furious Howl the hunter's pet casts, the units it reaches are the targets of that pet's Furious Howl applies and
-refreshes within 200 ms of the cast. Players are the report's actors with a class; the hunter and the hunter's own pet
-are counted apart. A party holds the hunter and four others, so a howl that reaches five or more other players reaches
-outside the party. The streams carry neither party membership nor positions, so the 15 yd radius the row states
-cannot be read from them.
+For each Furious Howl of the hunter's pet, take the targets of that pet's Furious Howl applies and refreshes within
+200 ms of the cast. Those are the units it reaches. Players are the report's actors with a class. Count the hunter
+and the hunter's own pet apart. A party holds the hunter and four others, so a howl that reaches five or more other
+players reaches outside the party. The streams carry neither party membership nor positions, so the 15 yd radius the row
+states cannot be read from them.
 
 ## Counts
 
@@ -32,9 +32,19 @@ Howls by the number of other players they reached:
 The 23 Upper Blackrock Spire howls are all on 71037. The one other howl is in fight 1 of QHXdBJRj2GPpC3n1, a Blackrock
 Spire run on 70938.
 
-Applies and refreshes on other players by class: Paladin 4,135, Druid 3,451, Shaman 3,173, Priest 2,353, Mage 2,261,
-Warlock 1,744, Warrior 1,412, Rogue 1,398, Hunter 437. Of the 12,335 howls, 2,701 reached another player's pet, 6,442
-reached the hunter and 10,326 the casting pet.
+Applies and refreshes on other players by class:
+
+- Paladin 4,135.
+- Druid 3,451.
+- Shaman 3,173.
+- Priest 2,353.
+- Mage 2,261.
+- Warlock 1,744.
+- Warrior 1,412.
+- Rogue 1,398.
+- Hunter 437.
+
+Of the 12,335 howls, 2,701 reached another player's pet, 6,442 reached the hunter and 10,326 the casting pet.
 
 Howls that reached another player, by build: 70888 2 of 2, 70938 2,983 of 4,398, 70959 1,802 of 2,892, 71037 3,205 of
 5,043.

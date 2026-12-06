@@ -5,5 +5,6 @@
 - Pull request: #207
 - Evidence: pending
 
-Holiday consumables (`Consumable.holiday`) sit in their own row above Miscellaneous, are not Well Fed and stack with
-food; a Forever food's stats are the amount Nutritious Food's `A_PERIODIC_TRIGGER_SPELL_WITH_VALUE` hands Well Fed.
+Holiday consumables (`Consumable.holiday`) sit in their own row above Miscellaneous. They are not Well Fed and stack
+with food. A Forever food's stats are the amount Nutritious Food's `A_PERIODIC_TRIGGER_SPELL_WITH_VALUE` hands Well
+Fed.

@@ -24,15 +24,16 @@
 - Date: 2026-11-11 to 2026-11-30; the levels 47 to 59 from 2026-11-14 to 2026-11-28
 - Pull request: #1335
 
-One group is one priest in one report at one level and one talent set. A group's +healing is read off its top Flash
-Heal and Greater Heal ranks: their median normal hit, less the rank's amount at that level, over the rank's
-coefficient, averaged over the two; a group needs 8 normal hits of a reference rank and +healing of 150 or more. Each
-other rank with 8 normal hits gives one point: its median normal hit, less the rank's amount at the level, over the
-rank's coefficient times the group's +healing. That ratio is the share of the coefficient the rank keeps. Only normal
-hits on players count, at their raw amount with overhealing, and Renew only its ticks. Spiritual Healing (3, 7 or 10%)
-is divided out of every heal, Improved Renew and Twin Disciplines out of Renew too, and Penance takes Spiritual Healing
-and Twin Disciplines added together. Holy Nova's heal takes Spiritual Healing and Twin Disciplines multiplied; with
-Twin Disciplines left out, its top ranks read 1.30 to 1.36 of the share the formula gives.
+One group is one priest in one report at one level and one talent set. Read a group's +healing off its top Flash Heal
+and Greater Heal ranks. For each of the two ranks, take the median normal hit, less the rank's amount at that level,
+over the rank's coefficient. Take the +healing as the average of the two. Keep a group only with 8 normal hits of a
+reference rank and +healing of 150 or more. Take one point from each other rank with 8 normal hits. The point is its
+median normal hit, less the rank's amount at the level, over the rank's coefficient times the group's +healing. That
+ratio is the share of the coefficient the rank keeps. Count only normal hits on players, at their raw amount with
+overhealing, and of Renew only its ticks. Divide Spiritual Healing (3, 7 or 10%) out of every heal. Divide Improved
+Renew and Twin Disciplines out of Renew too. Penance takes Spiritual Healing and Twin Disciplines added together. Holy
+Nova's heal takes Spiritual Healing and Twin Disciplines multiplied. With Twin Disciplines left out, its top ranks read
+1.30 to 1.36 of the share the formula gives.
 
 The count is 727 points over 28 ranks, at player levels 16 to 60. Crits read 1.501 times the normal hit (median over 54
 groups of Heal 4 at level 60).
@@ -89,16 +90,21 @@ median is 0.556 from 2026-11-11 to 2026-11-20 (40 groups) and 0.555 from 2026-11
 | Holy Nova 5 (heal)  |       58 |     12 |    1.008 |    1.00 |
 | Holy Nova 6 (heal)  |       66 |     71 |    1.009 |    1.00 |
 
-Holy Nova's heal reads its share against the formula's factor, so rank 1 is a ratio against the 0.1 floor. Rank 6 has
-+healing of 160 to 668 (IQR 0.952 to 1.100, 95% bootstrap interval of the median 0.982 to 1.027), rank 5 403 to 529
-(IQR 0.943 to 1.037) and rank 1 380 to 550. The multiplier is (1 + Spiritual Healing) × (1 + Twin Disciplines 5%).
-Every Holy Nova caster at level 60 has Twin Disciplines 5/5, which reaches Holy Nova's heal through its class flags, so
-the 5% is read from the game files and not separated in the logs.
+Holy Nova's heal reads its share against the formula's factor, so rank 1 is a ratio against the 0.1 floor. The +healing
+ranges are:
 
-A second run over the level 60 groups alone, with no floor on +healing, reads the top ranks whole: Prayer of Healing 4
-1.017 (114 groups) and Renew 9 1.008 (177). Flash Heal 7 and Greater Heal 4 read 1.003 and 0.997 (64 groups holding
-both), but as the two ranks +healing is read from, they only check each other. In the same run a free fit of Flash
-Heal 1 gives a base of 202.8 against the rank's 203.5, so a low rank keeps its own base amount.
+- Rank 6: 160 to 668 (IQR 0.952 to 1.100, 95% bootstrap interval of the median 0.982 to 1.027).
+- Rank 5: 403 to 529 (IQR 0.943 to 1.037).
+- Rank 1: 380 to 550.
+
+The multiplier is (1 + Spiritual Healing) × (1 + Twin Disciplines 5%). Every Holy Nova caster at level 60 has Twin
+Disciplines 5/5. It reaches Holy Nova's heal through its class flags. So the 5% is read from the game files and not
+separated in the logs.
+
+A second run over the level 60 groups alone, with no floor on +healing, reads the top ranks whole. It gives Prayer of
+Healing 4 1.017 (114 groups) and Renew 9 1.008 (177). Flash Heal 7 and Greater Heal 4 read 1.003 and 0.997 (64 groups
+holding both). They are the two ranks +healing is read from, so they only check each other. In the same run a free fit
+of Flash Heal 1 gives a base of 202.8 against the rank's 203.5. So a low rank keeps its own base amount.
 
 ## The formula against others
 
@@ -117,8 +123,14 @@ Residual in heal points over the 727 points, root mean square:
 | clamp((22 + MaxLevel − level) / 20, 0, 1)                                            |     85.4 |
 
 No penalty at all leaves 80 to 90. The next rank's SpellLevel is MaxLevel + 1 on every rank counted, so the two forms
-read the same. MaxLevel and SpellLevel + 17 part on the ranks whose MaxLevel is not SpellLevel + 5, and MaxLevel wins on
-all seven such points: Prayer of Healing 1 at level 60 reads 0.628 and 0.647 (MaxLevel 0.55, SpellLevel 0.35), Prayer of
-Healing 2 at level 60 1.042 and 0.974 (1 and 0.85), Prayer of Healing 1 at level 50 1.259 (1 and 0.85), Prayer of
-Healing 1 at level 51 0.962 (1 and 0.80), Penance 2 at level 59 1.00 (1 and 0.90). No below-level-20 penalty stacks on
-top: Lesser Heal 3 at level 40 reads 0.307, against 0.35 from the formula and 0.22 with that penalty.
+read the same. MaxLevel and SpellLevel + 17 part on the ranks whose MaxLevel is not SpellLevel + 5. MaxLevel wins on all
+seven such points:
+
+- Prayer of Healing 1 at level 60 reads 0.628 and 0.647 (MaxLevel 0.55, SpellLevel 0.35).
+- Prayer of Healing 2 at level 60 reads 1.042 and 0.974 (1 and 0.85).
+- Prayer of Healing 1 at level 50 reads 1.259 (1 and 0.85).
+- Prayer of Healing 1 at level 51 reads 0.962 (1 and 0.80).
+- Penance 2 at level 59 reads 1.00 (1 and 0.90).
+
+No below-level-20 penalty stacks on top: Lesser Heal 3 at level 40 reads 0.307, against 0.35 from the formula and 0.22
+with that penalty.

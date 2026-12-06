@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { BadRequestError, characterProfilePath, parseCharacterPath, trimCharacter } from './character';
+import { BadRequestError, parseCharacterPath, trimCharacter } from './character';
 import equipment from './test-fixtures/equipment.json';
 import professions from './test-fixtures/professions.json';
 import specializations from './test-fixtures/specializations.json';
@@ -26,12 +26,6 @@ describe('parseCharacterPath', () => {
 		['/character/us/%E0', 'bad escape'],
 	])('rejects %s (%s)', path => {
 		expect(() => parseCharacterPath(path)).toThrow(BadRequestError);
-	});
-});
-
-describe('characterProfilePath', () => {
-	it('addresses the character by its slug, with no realm', () => {
-		expect(characterProfilePath(parseCharacterPath('/character/us/Lucenia-Stormsong'))).toBe('/profile/wow/character/lucenia-stormsong');
 	});
 });
 

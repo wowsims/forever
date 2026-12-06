@@ -15,12 +15,12 @@
 - Later count: Juju Power and Scroll of Strength, §Count of the 2026-11-23 Juju Power check
 - Later count: the elixirs' crit beside Moonkin Aura and Leader of the Pack, §Count of the 2026-11-24 crit check
 
-With Elixir of the Grizzly (250351) up beside another elixir that grants 2% crit, Grizzly's buff tooltip reads "your
-chance to critically hit is increased by 0%" while its Strength still reads 25.
+With Elixir of the Grizzly (250351) up beside another 2% crit elixir, Grizzly's buff tooltip reads "your chance to
+critically hit is increased by 0%". Its Strength still reads 25.
 
-The owner states that a stat two elixirs grant counts only at the strongest one's amount: Elixir of Ferocity's
-(250350) Agility is overwritten by Elixir of the Mongoose's (13452), and its Strength by Juju Power's (12451) or Elixir
-of Greater Strength's (9206).
+The owner states that a stat two elixirs grant counts only at the strongest one's amount. Elixir of Ferocity's (250350)
+Agility is overwritten by Elixir of the Mongoose's (13452). Its Strength is overwritten by Juju Power's (12451) or
+Elixir of Greater Strength's (9206).
 
 ## Count of the 2026-11-23 in-game check
 
@@ -41,10 +41,10 @@ The player read the character sheet's Intellect, Spirit and MP5 and the buff too
 | Mana Spring Totem                                         | 195 MP5                   | Mana Spring: "gives you 10 mana every 5 seconds" |
 | Greater Mageblood Elixir                                  | 215 MP5                   |                                                  |
 
-The owner's summary of the check: the Intellect elixirs do not stack with Arcane Intellect, the Spirit elixirs do not
-stack with Divine Spirit, and Scroll of Intellect does not stack with Arcane Brilliance but does stack with the elixirs.
-Greater Mageblood Elixir appears to stack with Mana Spring Totem. The owner reports that Mark of the Wild stacks fully
-with the elixirs.
+The owner's summary of the check: the Intellect elixirs do not stack with Arcane Intellect, and the Spirit elixirs do
+not stack with Divine Spirit. By the owner's summary, Scroll of Intellect does not stack with Arcane Brilliance but does
+stack with the elixirs. Greater Mageblood Elixir appears to stack with Mana Spring Totem. The owner reports that Mark of
+the Wild stacks fully with the elixirs.
 
 The owner's ruling R-0054 counts Scroll of Intellect with the elixirs all the same, the strongest amount alone.
 
@@ -67,9 +67,9 @@ read in game is not recorded.
 - Date: not recorded; reported on 2026-11-23
 - Pull request: #1192
 
-The owner reports that Scroll of Strength and Juju Power (12451) do not stack: applying Juju Power removes the scroll's
-Strength buff, and a new Scroll of Strength cannot be applied while Juju Power is up. Which rank of the scroll was used
-is not recorded.
+The owner reports that Scroll of Strength and Juju Power (12451) do not stack. Applying Juju Power removes the scroll's
+Strength buff. A new Scroll of Strength cannot be applied while Juju Power is up. Which rank of the scroll was used is
+not recorded.
 
 ## Count of the 2026-11-24 crit check
 

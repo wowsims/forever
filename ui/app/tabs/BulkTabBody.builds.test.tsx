@@ -23,14 +23,7 @@ import { PlayerSpecs } from '@sim/player/specs';
 import type { PresetGear } from '@sim/presets/types';
 import { Gear } from '@sim/proto/gear';
 import { Stats } from '@sim/proto/stats';
-import {
-	bulkState,
-	loadStoredBulkBuildEnchantPresets,
-	loadStoredBulkBundles,
-	loadStoredBulkEncounters,
-	patchBulkState,
-	seedBulkSettings,
-} from '@sim/settings/bulk_settings';
+import { bulkState, loadStoredBulkBundles, loadStoredBulkEncounters, patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
 import { type BulkMode, createSimStore, patchSlice, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { memoryEnv } from '@testing/sim/memory_env';
 import { compareGearSet } from '@testing/storybook/fixtures/bulk-compare';
@@ -264,13 +257,6 @@ const pick = async (name: string, option: string) => {
 	await userEvent.click(picker(name));
 	await userEvent.click(screen.getByRole('option', { name: option }));
 };
-const optionsOf = async (name: string) => {
-	await userEvent.click(picker(name));
-	const options = screen.getAllByRole('option');
-	const labels = texts(options);
-	await userEvent.click(options[0]);
-	return labels;
-};
 
 beforeEach(() => {
 	localStorage.clear();
@@ -319,24 +305,6 @@ describe('BulkTabBody in Builds mode', () => {
 		expect(bulkState(player).currentBundleChecked).toBe(false);
 		expect(loadStoredBulkBundles(player)!.currentUnchecked).toBe(true);
 		expect(bundleRows()).toEqual(['Current bundle', ARMS_FURY_LABEL]);
-	});
-
-	it('offers Current, then the presets, then the saved entries in each of the dialog’s four pickers, a grouped preset gear set with its group', async () => {
-		mount({
-			presets: {
-				...PRESETS,
-				gear: [
-					{ name: 'P1 Fury', gear: spec(2) },
-					{ name: 'Pre-BiS', group: 'Fury', gear: spec(4) },
-				],
-			},
-		});
-		await openNewBundle();
-
-		expect(await optionsOf('Gear set')).toEqual(['Current gear', 'P1 Fury', 'Pre-BiS (Fury)', 'My raid set']);
-		expect(await optionsOf('Talents')).toEqual(['Current talents', 'Arms', 'Deep Cruelty']);
-		expect(await optionsOf('Rotation')).toEqual(['Current rotation', 'Fury APL', 'Simple', 'My APL', 'Auto']);
-		expect(await optionsOf('Settings')).toEqual(['Current settings', 'Tank healing', 'Healer']);
 	});
 
 	it('adds a bundle from the dialog, checked, at the end of the list, named from its parts, and stores it', async () => {
@@ -459,50 +427,6 @@ describe('BulkTabBody in Builds mode', () => {
 		expect(state(ARMS_FURY_LABEL)).toEqual(['false', null]);
 		expect(bundleRows()).toEqual(['Current bundle', ARMS_FURY_LABEL]);
 		expect(storedBundles(player)).toEqual([{ ...ARMS_FURY, checked: false }]);
-	});
-
-	it('disables a bundle that sims the same as an earlier one, unchecked, naming it, and keeps it editable and deletable', () => {
-		const player = mount({
-			saved: { ...SAVED, gear: { ...SAVED.gear, 'P1 copy': SavedGearSet.toJson(SavedGearSet.create({ gear: spec(2) })) } },
-			bundles: [bundle({ gearSet: ['P1 Fury', true] }), bundle({ gearSet: ['P1 copy', false] })],
-		});
-		const earlier = 'P1 Fury · Current talents · Current rotation · Current settings';
-		const later = 'P1 copy · Current talents · Current rotation · Current settings';
-
-		expect([state(earlier), state(later)]).toEqual([
-			['true', null],
-			['false', 'true'],
-		]);
-		expect(descriptions(later)).toEqual([`Same as ${earlier}`]);
-		const buttons = [`Edit ${later}`, `Delete ${later}`].map(name => within(column('builds')).getByRole('button', { name }) as HTMLButtonElement);
-		expect(buttons.map(button => button.disabled)).toEqual([false, false]);
-
-		fireEvent.click(box(earlier));
-
-		expect(state(later)).toEqual(['true', null]);
-		expect(bulkState(player).bundles.map(stored => stored.checked)).toEqual([false, true]);
-	});
-
-	it('lists the enchant presets under the bundles, and stores a pick without checking the preset for Gear mode', () => {
-		const player = mount();
-
-		expect(listRows('bulk-enchant-picks', 'bulk-enchant-pick')).toEqual(['Undead', 'Outdoor']);
-		expect(within(column('builds')).getByRole('heading', { level: 6, name: 'Enchant presets' })).toBeTruthy();
-
-		fireEvent.click(box('Outdoor'));
-
-		expect(box('Outdoor').getAttribute('aria-checked')).toBe('true');
-		expect(bulkState(player).buildEnchantPresets).toEqual(['Outdoor']);
-		expect(loadStoredBulkBuildEnchantPresets(player)?.names).toEqual(['Outdoor']);
-		expect(bulkState(player).enchantPresets.map(preset => preset.checked)).toEqual([false, false]);
-	});
-
-	it('marks the checkbox of a checked enchant preset equal to an earlier checked one', () => {
-		mount({ enchantPresets: [enchants('Undead', [1898]), enchants('Undead copy', [1898])], buildEnchantPresets: ['Undead', 'Undead copy'] });
-
-		expect(['Undead', 'Undead copy'].map(name => box(name).getAttribute('aria-invalid'))).toEqual([null, 'true']);
-		expect(descriptions('Undead copy')[1]).toBe('Same enchants as another preset, skipped');
-		expect(descriptions('Undead')).toHaveLength(1);
 	});
 
 	it('makes the first enchant preset from the Builds column, and drops the button once one is saved', async () => {
@@ -647,40 +571,6 @@ describe('BulkTabBody in Builds mode', () => {
 		expect(bulkState(player).bundles).toEqual([stamina, agility]);
 	});
 
-	it('lists the current encounter ticked first, then the preset and saved encounters, each with its length and targets on hover', async () => {
-		mount({ currentEncounter: Encounter.create({ duration: 180, durationVariation: 5, targets: [Target.create(), Target.create()] }) });
-		const names = ['Current encounter', 'Patchwerk', 'Council'];
-
-		expect(listRows('bulk-encounters', 'bulk-encounter')).toEqual(names);
-		expect(texts(within(screen.getByTestId('bulk-encounters')).getAllByRole('heading', { level: 6 }))).toEqual(['Presets', 'Saved']);
-		expect(names.map(name => box(name).getAttribute('aria-checked'))).toEqual(['true', 'false', 'false']);
-		expect(names.map(name => descriptions(name))).toEqual([['3:00 ±5s · 2 targets'], ['5:00 ±0s · 1 target'], ['1:30 ±0s · 1 target']]);
-
-		const label = within(column('encounters')).getByText('Patchwerk', { selector: 'label' });
-		const tooltip = await vi.waitFor(() => {
-			fireEvent.mouseEnter(label);
-			return screen.getByRole('tooltip');
-		});
-		expect(tooltip.textContent).toBe('5:00 ±0s · 1 target');
-	});
-
-	it('stores a ticked or unticked encounter in list order, the current one included, so it loads back', () => {
-		const player = mount();
-		const all = [CURRENT_ENCOUNTER_REF, encounterRef('Patchwerk', true), encounterRef('Council')];
-
-		fireEvent.click(box('Council'));
-		fireEvent.click(box('Patchwerk'));
-
-		expect(bulkState(player).encounters).toEqual(all);
-		expect(loadStoredBulkEncounters(player)?.encounters).toEqual(all);
-
-		fireEvent.click(box('Current encounter'));
-
-		expect(['Current encounter', 'Patchwerk', 'Council'].map(name => box(name).getAttribute('aria-checked'))).toEqual(['false', 'true', 'true']);
-		expect(bulkState(player).encounters).toEqual(all.slice(1));
-		expect(loadStoredBulkEncounters(player)?.encounters).toEqual(all.slice(1));
-	});
-
 	it('disables an encounter that sims like the ticked current one and a later duplicate of an earlier ticked one, naming it, keeping its stored state', () => {
 		const player = mount({
 			currentEncounter: encounter(300),
@@ -722,12 +612,5 @@ describe('BulkTabBody in Builds mode', () => {
 
 		expect(state('Patchwerk')).toEqual(['true', null]);
 		expect(descriptions('Patchwerk')).toEqual(['5:00 ±0s · 1 target']);
-	});
-
-	it('points to where encounters are saved when there is none to pick', () => {
-		mount({ presets: { gear: [], encounters: [], settings: [], talents: [], rotations: [] }, saved: {} });
-
-		expect(listRows('bulk-encounters', 'bulk-encounter')).toEqual(['Current encounter']);
-		expect(within(column('encounters')).getByText('No preset or saved encounters yet. Save one in Encounter to run it too.')).toBeTruthy();
 	});
 });

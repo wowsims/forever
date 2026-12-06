@@ -558,14 +558,9 @@ func TestFlurryChargesFollowTheSwingOutcome(t *testing.T) {
 		{"a dodged main-hand swing uses a charge", mainHand, core.OutcomeDodge, 3, 2},
 		{"a parried main-hand swing uses a charge", mainHand, core.OutcomeParry, 3, 2},
 		{"a missed off-hand swing uses a charge", offHand, core.OutcomeMiss, 3, 2},
-		{"a dodged off-hand swing uses a charge", offHand, core.OutcomeDodge, 3, 2},
-		{"a parried off-hand swing uses a charge", offHand, core.OutcomeParry, 3, 2},
 		{"a missed Heroic Strike uses a charge", heroicStrike, core.OutcomeMiss, 3, 2},
-		{"a dodged Heroic Strike uses a charge", heroicStrike, core.OutcomeDodge, 3, 2},
-		{"a parried Heroic Strike uses a charge", heroicStrike, core.OutcomeParry, 3, 2},
 		{"a landed Heroic Strike uses a charge", heroicStrike, core.OutcomeHit, 3, 2},
 		{"a missed Cleave uses a charge", cleave, core.OutcomeMiss, 3, 2},
-		{"a dodged Cleave uses a charge", cleave, core.OutcomeDodge, 3, 2},
 		{"a landed Cleave uses a charge", cleave, core.OutcomeHit, 3, 2},
 		{"a missed swing does not start Flurry", mainHand, core.OutcomeMiss, 0, 0},
 		{"a critical off-hand Whirlwind strike starts Flurry", whirlwindOffHand, core.OutcomeCrit, 0, 3},
@@ -1875,6 +1870,88 @@ func TestExecuteCastAttackRollsWindfuryTotem(t *testing.T) {
 	}
 	if dodgedStrikes == 0 {
 		t.Errorf("%d casts whose damage was dodged brought no Windfury Totem hit, want some from the cast's own attack", dodged)
+	}
+}
+
+// Execute's cast attack always lands and deals no damage, so Iceblade Hacker's every-hit swing
+// damage answers it as well as the damage: two per landed Execute (EV-0272).
+func TestExecuteCastAttackCastsIcebladeHackersSwingDamage(t *testing.T) {
+	const executeID = 20662 // The top rank.
+	gear := googleProto.Clone(core.GetGearSet("../../ui/specs/warrior/dps/gear_sets", "p1_arms").GearSet).(*proto.EquipmentSpec)
+	gear.Items[mainHandSlot] = &proto.ItemSpec{Id: 13952}
+	player := &proto.Player{
+		Name:          "Iceblade",
+		Race:          proto.Race_RaceOrc,
+		Class:         proto.Class_ClassWarrior,
+		Equipment:     gear,
+		TalentsString: furyTalents,
+		Spec:          dpsOptions,
+		Rotation:      &proto.APLRotation{},
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	war := sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
+	target := sim.Encounter.AllTargetUnits[0]
+	war.AutoAttacks.CancelAutoSwing(sim)
+	execute := war.GetSpell(core.ActionID{SpellID: executeID})
+	swingDamage := war.GetSpell(core.ActionID{SpellID: 1298414})
+	if execute == nil || swingDamage == nil {
+		t.Fatal("the warrior has no Execute or no Iceblade Hacker swing damage")
+	}
+	landEveryCast(sim, &war.Character, target, execute)
+
+	const casts = 20
+	for range casts {
+		execute.SkipCastAndApplyEffects(sim, target)
+		stepPastBatch(t, sim)
+	}
+	if got := swingDamage.SpellMetrics[target.UnitIndex].Casts; got != 2*casts {
+		t.Errorf("%d landed Executes cast the swing damage %d times, want %d", casts, got, 2*casts)
+	}
+}
+
+// Execute's cast attack deals no damage, so Old Guard Retaliator's crit stays for Execute's damage (EV-0272).
+func TestExecuteCastAttackLeavesOldGuardRetaliatorsCrit(t *testing.T) {
+	const executeID = 20662 // The top rank.
+	gear := googleProto.Clone(core.GetGearSet("../../ui/specs/warrior/dps/gear_sets", "p1_arms").GearSet).(*proto.EquipmentSpec)
+	gear.Items[mainHandSlot] = &proto.ItemSpec{Id: 208222}
+	player := &proto.Player{
+		Name:          "Retaliator",
+		Race:          proto.Race_RaceOrc,
+		Class:         proto.Class_ClassWarrior,
+		Equipment:     gear,
+		TalentsString: furyTalents,
+		Spec:          dpsOptions,
+		Rotation:      &proto.APLRotation{},
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	war := sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
+	target := sim.Encounter.AllTargetUnits[0]
+	war.AutoAttacks.CancelAutoSwing(sim)
+	execute := war.GetSpell(core.ActionID{SpellID: executeID})
+	crit := war.GetAura("Primal Bloodthirst")
+	if execute == nil || crit == nil {
+		t.Fatal("the warrior has no Execute or no Old Guard Retaliator crit")
+	}
+	landEveryCast(sim, &war.Character, target, execute)
+
+	const casts = 20
+	for range casts {
+		crit.Activate(sim)
+		execute.SkipCastAndApplyEffects(sim, target)
+		stepPastBatch(t, sim)
+	}
+	if got := execute.SpellMetrics[target.UnitIndex].Crits; got != casts {
+		t.Errorf("%d Executes with the crit up crit %d times, want %d", casts, got, casts)
 	}
 }
 

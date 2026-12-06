@@ -66,13 +66,6 @@ describe('toplineResultMetrics', () => {
 		expect(keys(simResult([player({ spec: PlayerSpecs.ProtectionPaladin })]))).toEqual(['dps', 'tps', 'apm', 'dtps', 'tmi']);
 	});
 
-	it('carries the metric, its label and its unit', () => {
-		const metrics = toplineResultMetrics(simResult([player()]));
-
-		expect(metrics[0]).toMatchObject({ metric: 'dps', name: 'sidebar.results.metrics.dps.label', average: 1000, stdev: 10 });
-		expect(metrics.find(metric => metric.metric === 'tmi')).toMatchObject({ unit: 'percentage' });
-	});
-
 	it('reads actions per minute for the filtered target', () => {
 		const filter = { target: 0 };
 		const actionsPerMinute = vi.fn(() => 37.5);

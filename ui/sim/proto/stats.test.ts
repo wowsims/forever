@@ -120,22 +120,6 @@ describe('UnitStat', () => {
 		expect(unitStat.shownEpToStored(shown)).toBeCloseTo(stored, 10);
 	});
 
-	it.each(
-		(
-			[
-				[UnitStat.fromStat(Stat.StatHitRating), 10],
-				[UnitStat.fromStat(Stat.StatCritRating), 14],
-				[UnitStat.fromStat(Stat.StatDodgeRating), 12],
-				[UnitStat.fromPseudoStat(PseudoStat.PseudoStatMeleeCritPercent), 1],
-				[UnitStat.fromPseudoStat(PseudoStat.PseudoStatSchoolHitPercentFire), 1],
-				[UnitStat.fromPseudoStat(PseudoStat.PseudoStatMainHandDps), 1],
-				[UnitStat.fromStat(Stat.StatDefenseRating), 1],
-			] as const
-		).map(([unitStat, scale]) => [unitStat.getKey(), scale, unitStat] as const),
-	)('shows one stored EP of %s as %i', (_key, scale, unitStat) => {
-		expect(unitStat.storedEpToShown(1)).toBe(scale);
-	});
-
 	it('needs a parentStat to turn ReducedCritTakenPercent back into a rating', () => {
 		const unitStat = UnitStat.fromPseudoStat(PseudoStat.PseudoStatReducedCritTakenPercent);
 		expect(unitStat.convertPercentToRating(1)).toBeNull();

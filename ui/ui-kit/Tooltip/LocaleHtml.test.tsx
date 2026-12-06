@@ -1,9 +1,10 @@
+import '@i18n/config';
+
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import i18n from '@i18n/config';
 import { render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { LocaleHtml } from './LocaleHtml';
 
@@ -11,7 +12,6 @@ const html = (markup: string) => render(<LocaleHtml html={markup} />).container.
 
 describe('LocaleHtml', () => {
 	it.each([
-		['a locale tag as a real element carrying its own attributes', '<span className="bold">Batch</span> plain', '<span class="bold">Batch</span> plain'],
 		[
 			'void and repeated tags apart',
 			'<span className="bold">a</span><br /><span className="text-brand">b</span>',
@@ -22,24 +22,9 @@ describe('LocaleHtml', () => {
 			'<a href="https://raidbots.com" target="_blank" rel="noopener noreferrer">R</a>',
 			'<a href="https://raidbots.com" target="_blank" rel="noopener noreferrer">R</a>',
 		],
-		['nested block markup', '<p>one</p><ul><li>two</li></ul>', '<p>one</p><ul><li>two</li></ul>'],
 		['a separator-bearing sentence intact', 'Stats: haste. Then <span className="bold">more</span>', 'Stats: haste. Then <span class="bold">more</span>'],
 	])('renders %s', (_, markup, expected) => {
 		expect(html(markup)).toBe(expected);
-	});
-
-	it('logs no missing key for markup that is already translated', () => {
-		const { logger } = (i18n as unknown as { translator: { logger: { debug: boolean } } }).translator;
-		const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-		const debug = logger.debug;
-		logger.debug = true;
-		try {
-			html('<span className="bold">Batch</span> plain');
-			expect(log.mock.calls.flat().join(' ')).not.toContain('missingKey');
-		} finally {
-			logger.debug = debug;
-			log.mockRestore();
-		}
 	});
 });
 

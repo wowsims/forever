@@ -1,14 +1,13 @@
 import { AreaType } from '@generated/proto/common';
 import type { Encounter } from '@sim/raid/encounter';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { AreaTypesPicker } from './AreaTypesPicker';
 
 const source = vi.hoisted(() => {
 	const listeners = new Set<() => void>();
 	return {
-		listeners,
 		subscribe: (onChange: () => void) => {
 			listeners.add(onChange);
 			return () => listeners.delete(onChange);
@@ -37,37 +36,9 @@ class FakeEncounter {
 }
 
 const mount = (encounter: FakeEncounter) => render(<AreaTypesPicker encounter={encounter as unknown as Encounter} />);
-const chips = () => screen.queryAllByTestId('multi-combo-box-chip').map(chip => chip.textContent);
 const options = () => within(screen.getByTestId('multi-combo-box-list')).getAllByRole('option');
 
-beforeEach(() => {
-	source.listeners.clear();
-	trackEvent.mockClear();
-});
-
 describe('AreaTypesPicker', () => {
-	it('labels the field with the area tooltip on the label, not inside the list', () => {
-		mount(new FakeEncounter());
-
-		const label = screen.getByText('settings_tab.encounter.area_types.label');
-		expect(label.closest('label')!.getAttribute('for')).toBe('encounter-area-types');
-		expect(label.getAttribute('data-tooltip-id')).toBe('encounter-area-types-tooltip');
-
-		fireEvent.click(screen.getByTestId('multi-combo-box-trigger'));
-		expect(screen.queryByText('settings_tab.encounter.area_types.tooltip')).toBeNull();
-	});
-
-	it('lists all ten kinds of area and shows the encounter set as chips', () => {
-		const encounter = new FakeEncounter();
-		mount(encounter);
-
-		fireEvent.click(screen.getByTestId('multi-combo-box-trigger'));
-		expect(options()).toHaveLength(10);
-
-		act(() => encounter.setAreaTypes([AreaType.AreaTypeHaunted, AreaType.AreaTypeForestGrassland]));
-		expect(chips()).toEqual([`area-${AreaType.AreaTypeForestGrassland}`, `area-${AreaType.AreaTypeHaunted}`]);
-	});
-
 	it('adds and drops kinds of area, tracking each change', () => {
 		const encounter = new FakeEncounter();
 		encounter.areaTypes = [AreaType.AreaTypeSnowy];

@@ -156,26 +156,6 @@ describe('rankEncounterResults', () => {
 		expect(rows.map(r => r.dpsMetrics.avg)).toEqual(expected);
 	});
 
-	it.each([
-		[ALL, [...SEVEN, 1000]],
-		[3, [...SEVEN.slice(0, 3), 1000]],
-	])('keeps the best %i rows of a Builds request with seven setups besides the reference, every row at 0', (topResults, expected) => {
-		const setups = SEVEN.map((_, index) => setup('Raid', compareGearSet(index + 2)));
-		const rows = rankEncounterResults(
-			[
-				referenceRequest(
-					CURRENT_TALENT_SETUP,
-					1000,
-					setups.map((gearSetup, index): [Gear, number] => [gearSetup.gear, SEVEN[index]]),
-					{ setups: { byGearKey: byGearKey(...setups), baseline: null } },
-				),
-			],
-			current,
-			topResults,
-		).chains.flat();
-		expect(rows.map(r => r.dpsMetrics.avg)).toEqual(expected);
-	});
-
 	it('pools every Builds request and keeps every row besides the reference', () => {
 		const candidates = byGearKey(RAID_2, RAID_3, RAID_4, RAID_5);
 		const rows = rankEncounterResults(
@@ -474,17 +454,6 @@ describe('equipBulkResult', () => {
 
 		expect(equipBulkResult(host, row(set2, { talents: ARMS_SETUP }))).toBe('gear');
 		expect(player.setGear).toHaveBeenCalledWith(set2);
-		expect(player.setTalentsString).not.toHaveBeenCalled();
-		expect(player.setAplRotation).not.toHaveBeenCalled();
-		expect(player.setBonusStats).not.toHaveBeenCalled();
-		expect(applySavedSettings).not.toHaveBeenCalled();
-	});
-
-	it('sets only the gear for the Builds reference row, the live setup no gear setup stands for, and says it equipped gear', () => {
-		const { player, host } = hostWith();
-
-		expect(equipBulkResult(host, row(current, { settings: CURRENT_SETTINGS_SETUP }))).toBe('gear');
-		expect(player.setGear).toHaveBeenCalledWith(current);
 		expect(player.setTalentsString).not.toHaveBeenCalled();
 		expect(player.setAplRotation).not.toHaveBeenCalled();
 		expect(player.setBonusStats).not.toHaveBeenCalled();

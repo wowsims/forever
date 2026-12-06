@@ -343,10 +343,11 @@ func init() {
 	// every 2 sec. Deals 2 times as much damage to Trolls. Lasts for 20 sec.
 	//
 	// The cloud puts 1300240 on every enemy active at the use and none that comes later. It is a ground
-	// effect, so the debuff always lands and each tick rolls its own spell hit and crit.
-	// Tick count in EV-0191.
+	// effect, so the debuff always lands and each tick rolls its own spell hit. A tick crits at the class's base
+	// spell crit alone (EV-0191).
 	core.NewItemEffect(10455, func(agent core.Agent) {
 		character := agent.GetCharacter()
+		critChance := character.GetBaseStats()[stats.SpellCritPercent] / 100
 		cloud := spelldata.MustFind(12766)
 		row := spelldata.MustFind(1300240)
 		tick := row.FirstAura(dbcenums.A_PERIODIC_DAMAGE)
@@ -360,7 +361,7 @@ func init() {
 			NumberOfTicks:    int32(cloud.Duration()/tick.Period()) - 1,
 			BonusCoefficient: tick.Coeff(),
 			OnTick: spelldata.PeriodicDamageTick(tick, func(dot *core.Dot) core.OutcomeApplier {
-				return dot.Spell.OutcomeTickMagicHitAndCrit
+				return dot.OutcomeTickMagicHitAndCritAt(critChance)
 			}),
 		}
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {

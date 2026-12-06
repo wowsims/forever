@@ -1,3 +1,5 @@
+//go:build with_db
+
 package retribution
 
 import (
@@ -9,6 +11,7 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/paladin"
 )
 
@@ -58,5 +61,54 @@ func TestSealOfTheCrusaderMovesTheWeaponSpeed(t *testing.T) {
 	pal.GetAuraByID(seal.ActionID).Deactivate(sim)
 	if got := pal.PseudoStats.WeaponSpeedMultiplier; math.Abs(got-1) > 1e-9 {
 		t.Errorf("after the seal drops the weapon speed multiplier is %v, want 1", got)
+	}
+}
+
+// Under Seal of the Crusader, Holy Strike's weapon damage falls by the seal's speed factor, the
+// weapon's own damage and its attack power share alike, and the flat part stays whole.
+func TestHolyStrikeUnderSealOfTheCrusaderCutsTheWeaponDamage(t *testing.T) {
+	sealID := core.ActionID{SpellID: paladin.SealOfTheCrusaderRankMap.Highest().ID}
+	speed := 1 + spelldata.MustFind(sealID.SpellID).Effect(dbcenums.A_MOD_ATTACKSPEED, 0).Percent()
+
+	// The seal's own attack power is added by hand without the seal, so both runs strike with the same.
+	var sealAttackPower float64
+	run := func(sealed bool, extraAttackPower, extraWeaponDamage float64) (damage, landed float64) {
+		return twentyCasts(t, spellWithMask(paladin.SpellMaskHolyStrike), func(sim *core.Simulation, character *core.Character, _ *core.Spell) {
+			if sealed {
+				before := character.GetStat(stats.AttackPower)
+				character.GetAuraByID(sealID).Activate(sim)
+				sealAttackPower = character.GetStat(stats.AttackPower) - before
+			} else {
+				character.AddStatDynamic(sim, stats.AttackPower, sealAttackPower)
+			}
+			character.AddStatDynamic(sim, stats.AttackPower, extraAttackPower)
+			mainHand := character.AutoAttacks.MH()
+			mainHand.BaseDamageMin += extraWeaponDamage
+			mainHand.BaseDamageMax += extraWeaponDamage
+		})
+	}
+
+	sealed, landed := run(true, 0, 0)
+	unsealed, landedUnsealed := run(false, 0, 0)
+	if sealAttackPower == 0 {
+		t.Fatal("the seal added no attack power")
+	}
+	if landed == 0 || landed != landedUnsealed {
+		t.Fatalf("the casts landed %v and %v, want the same on the same seed", landedUnsealed, landed)
+	}
+
+	slope := func(attackPower, weaponDamage float64) float64 {
+		sealedRaised, _ := run(true, attackPower, weaponDamage)
+		unsealedRaised, _ := run(false, attackPower, weaponDamage)
+		return (sealedRaised - sealed) / (unsealedRaised - unsealed)
+	}
+	if got, want := slope(1400, 0), 1/speed; math.Abs(got-want) > 1e-6 {
+		t.Errorf("under the seal attack power adds %v of its damage without, want %v", got, want)
+	}
+	if got, want := slope(0, 100), 1/speed; math.Abs(got-want) > 1e-6 {
+		t.Errorf("under the seal the weapon's damage adds %v of its damage without, want %v", got, want)
+	}
+	if ratio := sealed / unsealed; ratio <= 1/speed+0.01 || ratio >= 1 {
+		t.Errorf("under the seal the strike deals %v of its damage without, want above %v and below 1", ratio, 1/speed+0.01)
 	}
 }

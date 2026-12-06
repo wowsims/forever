@@ -83,6 +83,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 850.93842
+  tps: 772.20108
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 841.20277
@@ -225,8 +232,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 839.09776
-  tps: 775.63192
+  dps: 838.54165
+  tps: 775.07581
  }
 }
 dps_results: {
@@ -435,6 +442,13 @@ dps_results: {
 }
 dps_results: {
  key: "TestFrost-AllItems-EnchantBoots-MinorSpeed-911"
+ value: {
+  dps: 846.34299
+  tps: 781.30633
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-EnchantBoots-Speed-8737"
  value: {
   dps: 846.34299
   tps: 781.30633

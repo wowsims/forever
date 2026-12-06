@@ -87,6 +87,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 1012.12212
+  tps: 815.4776
+  dtps: 10.73218
+ }
+}
+dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 987.09432
@@ -225,8 +233,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 1000.86973
-  tps: 818.66426
+  dps: 1000.31897
+  tps: 818.1461
   dtps: 10.57575
  }
 }
@@ -506,6 +514,14 @@ dps_results: {
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantBoots-MinorSpeed-911"
+ value: {
+  dps: 1002.77458
+  tps: 818.61553
+  dtps: 11.37306
+ }
+}
+dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-EnchantBoots-Speed-8737"
  value: {
   dps: 1002.77458
   tps: 818.61553
@@ -811,7 +827,7 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 1023.44167
+  dps: 1022.78815
   tps: 825.4258
   dtps: 11.47319
  }

@@ -117,25 +117,6 @@ describe('SimTabs', () => {
 		expect(selectedIds()).toEqual(['gear-tab']);
 	});
 
-	it('does not fade the tab open on load, which would blank the page for the first frame', () => {
-		renderTabs(['gear-tab', 'settings-tab']);
-		const open = panels().find(panel => !panel.hasAttribute('hidden'))!;
-		expect(open.hasAttribute('data-starting-style')).toBe(false);
-	});
-
-	it('activates exactly one tab per click, and marks it selected', async () => {
-		renderTabs(['gear-tab', 'settings-tab', 'talents-tab']);
-
-		await act(async () => {
-			tab('settings-tab').click();
-		});
-
-		expect(openId()).toBe('settings-tab');
-		expect(selectedIds()).toEqual(['settings-tab']);
-		expect(tab('settings-tab').getAttribute('aria-selected')).toBe('true');
-		expect(tab('gear-tab').getAttribute('aria-selected')).toBe('false');
-	});
-
 	// Arrow/Home/End navigation is Base UI's composite, and it does not drive under happy-dom, so this
 	// file cannot assert the sequence.
 

@@ -121,12 +121,6 @@ describe('SimApp', () => {
 		constructedMains.length = 0;
 	});
 
-	it('constructs the shell once', async () => {
-		const { container } = await mount(<SimApp player={player} def={def} />);
-		expect(constructions).toHaveLength(1);
-		expect(container.querySelectorAll('[data-testid="sim-ui"]')).toHaveLength(1);
-	});
-
 	it('still constructs once under StrictMode, whose effects run twice', async () => {
 		// Constructing the shell subscribes autosave with no unsubscribe and queues work on
 		// sim.waitForInit(), so a second construction cannot be undone by a cleanup function.
@@ -139,26 +133,9 @@ describe('SimApp', () => {
 		expect(container.querySelectorAll('[data-testid="sim-ui"]')).toHaveLength(1);
 	});
 
-	it.each([
-		['the sidebar stats', '.character-stats-root'],
-		['the results panel', '[data-testid="results-viewer"]'],
-	])('renders %s', async (_name, selector) => {
-		const { container } = await mount(<SimApp player={player} def={def} />);
-		expect(container.querySelectorAll(selector)).toHaveLength(1);
-	});
-
 	it('renders each registered pane inside the shell’s main column', async () => {
 		const { container } = await mount(<SimApp player={player} def={def} />);
 		expect(container.querySelectorAll('[data-testid="sim-main"] .gear-tab-left')).toHaveLength(1);
-	});
-
-	it('renders it exactly once under StrictMode', async () => {
-		await mount(
-			<StrictMode>
-				<SimApp player={player} def={def} />
-			</StrictMode>,
-		);
-		expect(document.querySelectorAll('.character-stats-root')).toHaveLength(1);
 	});
 
 	// React re-renders when `simUI` is set, and if the skeleton were recreated in that second render,

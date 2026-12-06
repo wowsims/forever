@@ -100,6 +100,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 902.8695
+  tps: 658.72909
+  dtps: 5.85269
+  hps: 100.48974
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 892.64947
@@ -255,8 +264,8 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 900.20772
-  tps: 666.72252
+  dps: 899.73457
+  tps: 666.24936
   dtps: 5.26252
   hps: 100.03131
  }
@@ -506,6 +515,15 @@ dps_results: {
 }
 dps_results: {
  key: "TestShadowPriest-AllItems-EnchantBoots-MinorSpeed-911"
+ value: {
+  dps: 898.12382
+  tps: 662.92205
+  dtps: 6.21538
+  hps: 102.64425
+ }
+}
+dps_results: {
+ key: "TestShadowPriest-AllItems-EnchantBoots-Speed-8737"
  value: {
   dps: 898.12382
   tps: 662.92205

@@ -18,8 +18,8 @@ The #958 log of the same date is a different pass (EV-0021).
 
 ## Weapon rates
 
-Each rate is the procs over the landed hits of the weapon, white swings and specials alike, at the weapon's speed, as the
-measured rows already in the override table count.
+Take each rate as the procs over the landed hits of the weapon, at the weapon's speed. Count white swings and specials
+alike. The measured rows already in the override table count them the same way.
 
 | Weapon                                        | Procs / hits | PPM (95%)           | Row | Players           |
 | --------------------------------------------- | ------------ | ------------------- | --- | ----------------- |
@@ -28,13 +28,22 @@ measured rows already in the override table count.
 | Jang'thraze the Protector 11086, absorb 11657 | 181 / 1972   | 2.90 (2.50 to 3.30) | 2.9 | 1                 |
 | Thrash Blade 17705                            | 61 / 1425    | 0.95 (0.74 to 1.21) | 1   | 1, main-hand hits |
 
-Bigger Rock on Bigger Stick answers whether an unstated rate is procs per minute or a flat chance: it reads 11.7% a
-swing at its own 3.4 speed, 8.6% at a bear's 2.5 and 2.5% at a cat's 1.0. Procs per minute fits (deviance 2.9 on 5
-degrees of freedom) and a flat chance does not (49 on 5).
+Bigger Rock on Bigger Stick answers whether an unstated rate is procs per minute or a flat chance.
+It reads 11.7% a swing at its own 3.4 speed, 8.6% at a bear's 2.5 and 2.5% at a cat's 1.0.
+
+- Procs per minute fits (deviance 2.9 on 5 degrees of freedom).
+- A flat chance does not fit (49 on 5).
 
 Long sims with the weapons equipped fire the registered procs as measured. The Hand of Antu'sul on the default
-Protection paladin follows 8.0% of white swings, 8.3% of Reckoning's swings, 9.7% of Holy Strikes, 9.4% of Judgement of
-Fury hits and 9.5% of Seal of Fury hits (2 PPM at 2.7 speed is 9.0%).
+Protection paladin procs on these shares of its hits:
+
+- White swings: 8.0%.
+- Reckoning's swings: 8.3%.
+- Holy Strikes: 9.7%.
+- Judgement of Fury hits: 9.4%.
+- Seal of Fury hits: 9.5%.
+
+2 PPM at 2.7 speed is 9.0%.
 
 A druid's form specials roll no chance-on-hit weapon: 2 procs in 7736 hits, from 3 druids and 2 weapons.
 
@@ -60,13 +69,17 @@ Their white swings roll at the weapon's rate. Combat enchants on those hits are 
 | Seal of Fury's shield in a dungeon                                                   | scaled by expected creature health, see below                                                        |
 | Touch of the Grave cooldown                                                          | 57 players, 707 drains, none closer than 14.99 s                                                     |
 
-Inside a dungeon Seal of Fury's shield scales by expected creature health at a base level over the mob's level, the dungeon's
-lowest mob level being the base in five dungeons: Scarlet Monastery, base 30 on two players, and Shadowfang Keep, the
-Stockade, Gnomeregan and Ruins of Lordaeron on one player each, their base levels not recorded. Against mobs of the paladin's own level it stays flat, 118 of 118, three cases on two players.
+Inside a dungeon, Seal of Fury's shield scales by expected creature health at a base level over the mob's level.
+The dungeon's lowest mob level is the base in five dungeons:
 
-The sim reproduces two of these readings. Redoubt rolls after 41 of 410 dodged, parried or missed boss swings, where the
-sim before the change gave it no roll (0 of 444). Shieldsworn's spell block comes with 409 of 409 dodged or missed
-strikes.
+- Scarlet Monastery: base 30 on two players.
+- Shadowfang Keep, the Stockade, Gnomeregan and Ruins of Lordaeron: one player each, base levels not recorded.
+
+Against mobs of the paladin's own level, the shield stays flat: 118 of 118, three cases on two players.
+
+The sim reproduces two of these readings. Redoubt rolls after 41 of 410 dodged, parried or missed boss swings.
+Before the change, the sim gave Redoubt no roll (0 of 444). Shieldsworn's spell block comes with 409 of 409 dodged or
+missed strikes.
 
 ## Two-Handed Weapon Specialization's Holy part
 
@@ -95,9 +108,8 @@ strikes.
 - Date: 2026-11-14 and 2026-11-15
 - Pull request: #1032
 
-The count is EV-0119 §Method, run on Bigger Rock on Bigger Stick. The rate is the pooled rate of the table, all its
-rows, rounded to the nearest 0.05 step, which the owner sets to 1.5 (pooled 1.55). Its proc spell is Bigger Rock to the
-Face.
+Run EV-0119 §Method on Bigger Rock on Bigger Stick. Take the rate as the pooled rate of the table, all its rows, rounded
+to the nearest 0.05 step. The owner sets that rate to 1.5 (pooled 1.55). Its proc spell is Bigger Rock to the Face.
 
 | Item                        | Class   | Hits   | Procs / isolated hits | Chance | PPM [95%]         | Wearers |
 | --------------------------- | ------- | ------ | --------------------- | ------ | ----------------- | ------- |
@@ -117,14 +129,14 @@ Face.
 - Date: 2026-11-21 to 2026-11-27
 - Pull request: #1287
 
-The count starts after hotfix push 114094, which gave 20111 the attribute that lets its aura reach beyond the weapon.
-A paladin's points in the talent are read off the talents in its combatant info, and the two-hander off its main hand.
-The count sets paladins with 3/3 and a two-hander against paladins with no point in the talent. A run logged in two
-reports counts once.
+Start the count after hotfix push 114094, which gave 20111 the attribute that lets its aura reach beyond the weapon.
+Read a paladin's points in the talent off the talents in its combatant info. Read the two-hander off its main hand.
+Set paladins with 3/3 and a two-hander against paladins with no point in the talent. Count a run logged in two reports
+once.
 
-Retribution Aura's damage needs no spell power estimate. For paladins with no spell power on their gear and no
-Champion of the Light, on hits that do not crit with no Vengeance up, the lowest mean hit of a paladin over the
-amount the game files state reads:
+Retribution Aura's damage needs no spell power estimate. In the table, count only paladins with no spell power on their
+gear and no Champion of the Light. Count only their hits that do not crit, with no Vengeance up. The table gives the
+lowest mean hit of a paladin over the amount the game files state:
 
 | Retribution Aura | No points          | 3/3 with a two-hander     |
 | ---------------- | ------------------ | ------------------------- |
@@ -133,9 +145,9 @@ amount the game files state reads:
 | 10299            | 0.932, 12 paladins | 1.054, 1 paladin          |
 | 10300            | 0.943, 7 paladins  | 1.074, 1 paladin          |
 
-Exorcism, Hammer of Wrath and Judgement of Righteousness scale with spell power, which the reports do not carry. Each
-paladin's spell power is taken from its own Retribution Aura 10301 hits, and the hit is set against the amount the
-game files give at that spell power:
+Exorcism, Hammer of Wrath and Judgement of Righteousness scale with spell power, which the reports do not carry. Take
+each paladin's spell power from its own Retribution Aura 10301 hits. Set each hit against the amount the game files give
+at that spell power:
 
 | Spell                            | 3/3 with a two-hander    | Over paladins with no points                                  |
 | -------------------------------- | ------------------------ | ------------------------------------------------------------- |
@@ -148,8 +160,8 @@ game files give at that spell power:
 
 "Alone" is the same reading in reports with one paladin. The estimate assumes Retribution Aura 10301 takes the bonus
 as the four ranks above do. Without that the three spells read about 1.04, and neither reading gives 1.00.
-Consecration's flat tick 1280349, which took the bonus before the push as well, reads 1.062 [1.058, 1.066] over 69
-paladins with the talent and 236 without.
+Consecration's flat tick 1280349 took the bonus before the push as well.
+It reads 1.062 [1.058, 1.066] over 69 paladins with the talent and 236 without.
 
 ### Reports
 

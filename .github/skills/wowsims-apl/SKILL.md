@@ -5,11 +5,11 @@ description: 'Use when a WoWSims Forever rotation (APL) misbehaves or changes: a
 
 # wowsims-apl
 
-The rotation is an APL: a prepull list, a priority list and groups of actions with conditions, parsed from
-`proto/apl.proto` by `sim/core/apl*.go` and edited in the UI or as a preset file. The rule this skill exists for: a
-preset reference the sim does not resolve fails silently in the class suites, so a preset edit is trusted only after its
-validations are dumped (§What fails silently). The rulings the code follows are in `references/rulings.md`; text here
-follows `wowsims-conventions`.
+The rotation is an APL: a prepull list, a priority list and groups of actions with conditions. `sim/core/apl*.go`
+parses it from `proto/apl.proto`. You edit it in the UI or as a preset file. This skill exists for one rule. A preset
+reference the sim does not resolve fails silently in the class suites. So trust a preset edit only after you dump its
+validations (§What fails silently). The rulings the code follows are in `references/rulings.md`. Text here follows
+`wowsims-conventions`.
 
 ## Where things live
 
@@ -38,150 +38,158 @@ follows `wowsims-conventions`.
 
 A value or action reaches the rotation and the kind picker in five places, all in one change:
 
-1. A message and a oneof field in `proto/apl.proto`; field numbers follow `wowsims-core-mechanics` §Protos.
+1. A message and a oneof field in `proto/apl.proto`. Field numbers follow `wowsims-core-mechanics` §Protos.
 2. A case in `newAPLValueWithContext` (`apl_value.go`) or `newAPLActionImpl` (`apl_action.go`). A class-only one goes in
    the class's `NewAPLValue` or `NewAPLAction`, which runs before core's switch.
 3. The constructor in the topic file. It resolves ids through `rot.GetAPLSpell` or `rot.GetAPLAura`, which warn on a
    miss, and returns nil when they find nothing. A value embeds `DefaultAPLValueImpl` and implements the getter for its
-   `Type()`; the other getters panic. Core's switch sets `Uuid` by reflection; a class `NewAPLValue` returns before it,
+   `Type()`. The other getters panic. Core's switch sets `Uuid` by reflection. A class `NewAPLValue` returns before it,
    so a class value passes `config.Uuid` along itself (`sim/shaman/apl_values.go`).
 4. The entry in `valueKinds` or `actionKinds`: label, submenu, `includeIf` (prepull, spec) and fields. The mapped type
    fails `npm run type-check` without one. Only boolean, number and string fields put their label in the row
-   (`INLINE_KINDS` in `ui/features/apl/components/FieldGroup/utils.ts`); a labelled enum or picker stacks its label
-   above the input and breaks the row, so a value's enum field goes unlabelled and lets its options name it.
+   (`INLINE_KINDS` in `ui/features/apl/components/FieldGroup/utils.ts`). A labelled enum or picker stacks its label
+   above the input and breaks the row. So a value's enum field goes unlabelled and lets its options name it.
 5. The label and tooltip keys in `assets/locales/en/translation.json`, which `ui/i18n/locale_keys.test.ts` checks.
 
 - **Nothing forces step 2.** The switch's `default` returns nil with no warning, so a oneof without a case is dropped
   like an unresolved value.
-- **A field reads its value through `coerceTo`** (`apl_values_operators.go`), which leaves out a computed value it
-  cannot read as the field's type, a yes/no value as a duration or text as a number, with a "Cannot read" warning.
-  Move, Move Duration, Wait, Wait Until and a prepull Do At then drop the line with a warning of their own.
-- **An action with a value field implements `GetAPLValues` and `ReplaceAPLValues`.** The first is how its values
-  are finalized and scanned for placeholders, the second how a Group Reference fills them
-  (`apl_action_group_reference.go`); without it a placeholder there reads zero. Multiple CD Usages' offset and Energy
+- **A field reads its value through `coerceTo`** (`apl_values_operators.go`). It leaves out a computed value it cannot
+  read as the field's type, such as yes/no as a duration or text as a number. It logs a "Cannot read" warning. Move,
+  Move Duration, Wait, Wait Until and a prepull Do At then drop the line with a warning of their own.
+- **An action with a value field implements `GetAPLValues` and `ReplaceAPLValues`.** Through the first, the sim
+  finalizes its values and scans them for placeholders. The second is how a Group Reference fills them
+  (`apl_action_group_reference.go`). Without them a placeholder there reads zero. Multiple CD Usages' offset and Energy
   Time To Target's energy are not inner values (`GetInnerValues`), so a placeholder there is neither found nor filled.
 - **A group's variables override value variables only in the conditions of its own actions**, not in their values
   or inside a sequence (`reResolveVariableRefs`).
 - **`Spell Is Known`, `Aura Is Known` and `Talent Is Known` fold to a constant at parse.** A constant false condition
   prunes the line, a constant true one is no condition (`newAPLAction`).
 - **The kind picker lists the spells flagged `SpellFlagAPL`** and every aura with an ActionID that does not set
-  `HideFromAPL` (`metadata` in `sim/core/unit.go`). A hand-written row names only a spell the picker lists, with the tag
-  the picker gives: `GetAPLSpell` falls back to the unflagged spell with that id and tag and the sim casts it. Heroic
-  Strike, Cleave, Maul and Raptor Strike register the swing's own attack and the press the rotation casts as two spells
-  of one id told apart by tag, and a row naming the attack (`spellId: 20569` with no tag, where the press is tag 1)
-  fires it on the spot, off the swing and the GCD, for +57 % Fury DPS on three targets. SIML refuses such a name as "a
-  spell no build lets a rotation cast".
+  `HideFromAPL` (`metadata` in `sim/core/unit.go`). In a hand-written row, name only a spell the picker lists, with
+  the tag the picker gives. `GetAPLSpell` falls back to the unflagged spell with that id and tag, and the sim casts it.
+  Heroic Strike, Cleave, Maul and Raptor Strike register two spells of one id, told apart by tag. One is the swing's
+  own attack and the other is the press the rotation casts. A row naming the attack fires it on the spot, off the
+  swing and the GCD. One example is `spellId: 20569` with no tag, where the press is tag 1. Such a row gives +57 % Fury
+  DPS on three targets. SIML refuses such a name as "a spell no build lets a rotation cast".
 - **A major cooldown a Cast Spell names leaves Autocast Other Cooldowns** (`removeFromMajorCooldowns`, `apl.go`),
   pruned lines included. Every other major cooldown, racials included, fires only through Autocast Other Cooldowns,
-  whose Information validation lists them; a rotation without it never casts them. One with `DisableAutocast` set
-  (Innervate, a non-tank's defensive cooldown) goes only at a cooldown timing and is listed only when it has one.
+  whose Information validation lists them. A rotation without Autocast Other Cooldowns never casts them. One with
+  `DisableAutocast` set (Innervate, a non-tank's defensive cooldown) goes only at a cooldown timing and is listed only
+  when it has one.
 - **With the combat log on, a `Casting` line of a rotation cast ends with ` APL: <path>`.** The path joins segments with
-  a spaced `>`, and every number is a 1-based config position that counts hidden rows: `prepull N`, `priority N`,
-  `group G.N` (G the group's index in the rotation's groups, N the action's index in it) and `step N` (inside a
-  Sequence or Strict Sequence). `assignEntryPaths` (`sim/core/apl_entry_path.go`) builds the paths, `aplEntrySuffix`
-  (`sim/core/spell_queueing.go`) writes them and `parseAplEntryPath` (`ui/sim/proto/combat_log/apl_entry_path.ts`) reads
-  them. Auto and Simple rotations, pets and boss AI log none. A queued spell and a next-swing attack carry the entry
-  path of the press that queued them.
+  a spaced `>`. Every number is a 1-based config position that counts hidden rows. The segments are `prepull N`,
+  `priority N`, `group G.N` and `step N`. In `group G.N`, G is the group's index in the rotation's groups and N is the
+  action's index in it. `step N` is a step inside a Sequence or Strict Sequence. `assignEntryPaths`
+  (`sim/core/apl_entry_path.go`) builds the paths, `aplEntrySuffix` (`sim/core/spell_queueing.go`) writes them and
+  `parseAplEntryPath` (`ui/sim/proto/combat_log/apl_entry_path.ts`) reads them. Auto and Simple rotations, pets and boss
+  AI log none. A queued spell and a next-swing attack carry the entry path of the press that queued them.
 
 ## Presets
 
-- **One file serves the UI and the suite, in one of two layouts.** `<spec>/apls/<name>.apl.json` (`.apl.siml` for
-  the specs on SIML) is imported by the spec's `presets.ts` and loaded by `core.GetAplRotation`
-  (`sim/warrior/dps/dps_test.go`); `<spec>/builds/<name>.build.json`
-  holds it in `player.rotation`, passed to `makePresetAPLRotation` and loaded by `core.GetTestBuildFromJSON`
+- **One file serves the UI and the suite, in one of two layouts.** In the first, `<spec>/apls/<name>.apl.json`
+  (`.apl.siml` for the specs on SIML) is imported by the spec's `presets.ts` and loaded by `core.GetAplRotation`
+  (`sim/warrior/dps/dps_test.go`). In the second, `<spec>/builds/<name>.build.json` holds the rotation in
+  `player.rotation`. It is passed to `makePresetAPLRotation` and loaded by `core.GetTestBuildFromJSON`
   (`sim/warlock/warlock_test.go`). Priest, elemental shaman and warlock use builds only, enhancement shaman both.
 - **An option is a hidden group.** The priority list holds a Group Reference with `hide: true`, and the spec's
   `simpleRotation` finds it by group name and sets `hide` (`ui/specs/warrior/dps/spec.ts`). A group renamed in the JSON
   alone breaks its toggle without an error.
 - **A suite runs a group's other state only through a copy that flips its `hide`**, as
-  `armsWithoutStanceDanceRotation` does in `sim/warrior/dps/dps_test.go`; a state no suite runs never reaches the
+  `armsWithoutStanceDanceRotation` does in `sim/warrior/dps/dps_test.go`. A state no suite runs never reaches the
   `.results`.
 - **A line is written against the pick at the cast end** (`docs/rotation.md`). After an edit, dump the validations
   (below) and judge the preset's cast counts from a debug log, not from the line as written.
 - **A rotation the owner hands over goes in as exported.** A review that finds a branch dead reports it and leaves it
-  in, even when dropping it leaves the `.results` unchanged; the preset changes only when the owner agrees.
+  in, even when dropping it leaves the `.results` unchanged. The preset changes only when the owner agrees.
 
 ## What fails silently
 
 The class suites run a rotation whatever its validations say. Each of these runs a different rotation from the one the
 preset names:
 
-- **An unknown spell.** A Cast Spell, Multidot or value on a spell the unit lacks logs "does not know spell" and the line
-  or value is dropped (`GetAPLSpell`). A `spellIsKnown` guard prunes the line, and the warning stays.
+- **An unknown spell.** A Cast Spell, Multidot or value on a spell the unit lacks logs "does not know spell".
+  The line or value is dropped (`GetAPLSpell`). A `spellIsKnown` guard prunes the line, and the warning stays.
 - **An aura under another ActionID.** An `auraIsActive` or `auraNumStacks` naming a spell id core registers under
-  another ActionID logs "No aura found" and the value is dropped. An `auraIsKnown` on such an id folds to false and
-  the line never runs. An And drops that branch with a warning unless a constant false branch decides it, such as an
-  `auraIsKnown` guard on the same aura (`newValueAnd` in `sim/core/apl_values_operators.go`). An Or or a Not drops it
-  silently, so an Or reads it as false. A condition with nothing left reads true and the line runs every time it is
-  ready, logging "Condition could not be resolved and will be treated as always true" (`sim/core/apl_action.go`).
+  another ActionID logs "No aura found". The value is dropped. An `auraIsKnown` on such an id folds to false and
+  the line never runs. An And drops that branch with a warning. No warning shows when a constant false branch decides
+  it, such as an `auraIsKnown` guard on the same aura (`newValueAnd` in `sim/core/apl_values_operators.go`). An Or or a
+  Not drops it silently, so an Or reads it as false. If a condition has nothing left, it reads true and the line runs
+  every time it is ready. The line logs "Condition could not be resolved and will be treated as always true"
+  (`sim/core/apl_action.go`).
 - **A misspelled preset name in a suite.** `GetAplRotation` logs "no apl json file" and the suite runs no rotation
   (`GetTestBuildFromJSON` stops the run instead).
 
-**Dump the validations** before trusting a preset: a throwaway `_test.go` in the class package builds the suite's player
-with `core.SinglePlayerRaidProto` and the rotation from the suite's loader (`core.GetAplRotation`, or the `Rotation` of
-`core.GetTestBuildFromJSON`'s config), calls `core.ComputeStats`, and prints every `Validations` entry of
-`RotationStats`: `PrepullActions`, `PriorityList`, `Groups[i].Actions` and `UuidValidations`, as `bearAPLWarnings` in
-`sim/druid/feralbear/rotation_test.go` does. Run it as `wowsims-testing` §The gates says, then delete it.
+**Dump the validations** before trusting a preset. Write a throwaway `_test.go` in the class package that does these
+steps:
+
+- Build the suite's player with `core.SinglePlayerRaidProto` and the rotation from the suite's loader
+  (`core.GetAplRotation`, or the `Rotation` of `core.GetTestBuildFromJSON`'s config).
+- Call `core.ComputeStats`.
+- Print every `Validations` entry of `RotationStats`: `PrepullActions`, `PriorityList`, `Groups[i].Actions` and
+  `UuidValidations`.
+
+`bearAPLWarnings` in `sim/druid/feralbear/rotation_test.go` does the same. Run the test as `wowsims-testing` §The gates
+says, then delete it.
 
 **Count the presets before a check starts to warn.** A change to which checks warn reaches every shipped rotation, and
-only the feral suites pin their validations. A throwaway line in the warning's path that appends the test binary and the
-dropped value to a file, and one run of the `with_db` suites over `./sim/...`, lists every preset the warning would
-reach. A warning on an Or that drops a branch reached the rogue and Protection warrior presets that way, on branches
-for another race's racial or an untaken talent.
+only the feral suites pin their validations. Add a throwaway line in the warning's path that appends the test binary
+and the dropped value to a file. Run the `with_db` suites once over `./sim/...`. The file then lists every preset the
+warning would reach. A warning on an Or that drops a branch reached the rogue and Protection warrior presets that way.
+The branches were for another race's racial or an untaken talent.
 
 ## Timing
 
-- **The pick at a hardcast end reads the running cast as landed**; what it sees and misses is `docs/rotation.md` §What
-  the pick sees, and the order the landing runs in is `wowsims-core-mechanics` §Cast order. `not(Spell Is Casting X)`
-  on a line decides it after X lands; `docs/rotation.md` §Which lines need `Spell Is Casting` says when to use it.
+- **The pick at a hardcast end reads the running cast as landed.** `docs/rotation.md` §What the pick sees says what it
+  sees and misses. The order the landing runs in is `wowsims-core-mechanics` §Cast order. `not(Spell Is Casting X)` on a
+  line decides it after X lands. `docs/rotation.md` §Which lines need `Spell Is Casting` says when to use it.
 - **A major cooldown's Cast Spell is ready only at a GCD-ready look** unless it is reactive or inside a sequence
-  (`APLActionCastSpell.IsReady`), so an off-GCD cooldown can wait a GCD after its window opens; the first warrior major
+  (`APLActionCastSpell.IsReady`). So an off-GCD cooldown can wait a GCD after its window opens. The first warrior major
   cooldown chance comes about 4.5 s into the fight (PR #653). A look in the last 400 ms of the GCD queues the next
-  spell, which goes off 1 ns after the GCD ends, so the rotation always looks at the GCD's end when its next look
-  would come later (a Move line's looks every reaction time, or an event's look within a reaction time of the end;
-  `DoNextAction` in `sim/core/apl.go`). That look reads the priority list as at any free GCD: the major cooldowns ready
-  go, and a spell it casts on the GCD, most often the queued one, drops the queued spell (`Spell.Cast`). A rotation
-  with a Move line, or a unit that moves, keeps looking every reaction time after an instant it casts there
-  (`looksThroughGCD`), as after a queued one. A step a Sequence or Strict Sequence queues sets the next look past
-  the step (`APLActionSequence.Execute`, `APLActionStrictSequence.GetNextAction`), so a major cooldown ready at that
-  GCD's end waits for the next one.
+  spell. That spell goes off 1 ns after the GCD ends. So the rotation always looks at the GCD's end when its next look
+  would come later. Two cases give a later next look. One is a Move line, whose looks come every reaction time. The
+  other is an event's look within a reaction time of the end (`DoNextAction` in `sim/core/apl.go`). That look reads the
+  priority list as at any free GCD. The major cooldowns that are ready go. A spell it casts on the GCD, most often the
+  queued one, drops the queued spell (`Spell.Cast`). If a rotation has a Move line or a unit moves, it keeps looking
+  every reaction time after an instant it casts there (`looksThroughGCD`). It looks the same way after a queued one. A
+  step a Sequence or Strict Sequence queues sets the next look past the step (`APLActionSequence.Execute`,
+  `APLActionStrictSequence.GetNextAction`). So a major cooldown ready at that GCD's end waits for the next one.
 - **A Strict Sequence starts only with the GCD within 400 ms and its first step ready**
   (`APLActionStrictSequence.IsReady` in `sim/core/apl_actions_sequences.go`, `MaxSpellQueueWindow`), then holds the
   rotation until its cast goes or its queued cast fires. If the cast can neither go nor be queued once the GCD is within
-  400 ms, the sequence ends and the pick goes on down the list. A spender above it that is ready first keeps it from
+  400 ms, the sequence ends. The pick then goes on down the list. A spender above it that is ready first keeps it from
   starting.
 - **A Strict Sequence waits for a spell the pick queued after a hardcast from its own line or a line above it**
-  (`belowQueuedPick`), even one queued for a cooldown that ends after the cast end. One on a higher line starts in the
-  cast-end pass when its first step is a major cooldown, and its later steps, on the GCD or off it, take the queued
-  spell's place (`APLActionStrictSequence.GetNextAction`): Presence of Mind with Arcane Wrath goes at a Pyroblast's cast end ahead of an Arcane
-  Blast picked lower down (`docs/rotation.md`).
-- **A channel's `until` clip is held when the next action would start the same channel again**, unless the channel
-  line says `recast` (`shouldInterruptChannel` in `sim/core/apl.go`). The guard reads the rotation with the channel
-  ended and its aura down, and walks into group references, so a line gated on `not target.aura(x).is_active` or
-  sitting in a group counts as that recast, as do a sequence's current step, the next step of the strict sequence the
-  channel runs in and a multidot of the spell. A `Spell Is Channeling` check on a cast line is always false when the
-  line is read: the rotation reads no cast line while a channel runs, and the guard reads the channel as ended.
+  (`belowQueuedPick`), even one queued for a cooldown that ends after the cast end. A Strict Sequence on a higher line
+  starts in the cast-end pass when its first step is a major cooldown. Its later steps, on the GCD or off it, take the
+  queued spell's place (`APLActionStrictSequence.GetNextAction`). An example is Presence of Mind with Arcane Wrath,
+  which goes at a Pyroblast's cast end ahead of an Arcane Blast picked lower down (`docs/rotation.md`).
+- **A channel's `until` clip is held when the next action would start the same channel again**, unless the channel line
+  says `recast` (`shouldInterruptChannel` in `sim/core/apl.go`). The guard reads the rotation with the channel ended and
+  its aura down, and it walks into group references. So a line gated on `not target.aura(x).is_active` or sitting in a
+  group counts as that recast. A sequence's current step counts as that recast too. So do the next step of the strict
+  sequence the channel runs in and a multidot of the spell. A `Spell Is Channeling` check on a cast line is always false
+  when the line is read. The rotation reads no cast line while a channel runs, and the guard reads the channel as ended.
 - **`Aura Is Inactive` with reaction time is the refresh check** for an aura the rotation keeps up:
   `not(Aura Is Active)` with reaction time reads a fresh landing as inactive and recasts (`APLValueAuraIsInactive`).
 - **`Aura Num Stacks` with reaction time returns the previous stacks for a full reaction time after any change**, the
-  player's own use included, so a stack-gated line can re-cast right after its own cast; add an `Aura Is Active`
+  player's own use included, so a stack-gated line can re-cast right after its own cast. Add an `Aura Is Active`
   check without reaction time (`APLValueAuraNumStacks`).
-- **A prepull Do At is read once, when the rotation is built** (`newAPLRotation` in `sim/core/apl.go`), at the start
-  distance and before any prepull buff, so a `Spell Travel Time` there is the travel from the start distance, even
-  when an earlier prepull action moves the character. The hardcast itself rounds to the millisecond (`sim/core/cast.go`)
-  and `Spell Cast Time` does not, so a Do At built from it can be up to half a millisecond off the cast end. A cast
-  that comes that early is queued for the cast end (`QueueSpell` in `sim/core/spell_queueing.go`), so an action timed
-  at a cast end still goes after the cast lands. A Do At that reads the encounter (`Current Time`, a unit's health)
-  has no sim to read then: the line is left out with a warning that names the panic (`prepullTime`).
+- **A prepull Do At is read once, when the rotation is built** (`newAPLRotation` in `sim/core/apl.go`). It is read at
+  the start distance and before any prepull buff. So a `Spell Travel Time` there is the travel from the start distance,
+  even when an earlier prepull action moves the character. The hardcast itself rounds to the millisecond
+  (`sim/core/cast.go`) and `Spell Cast Time` does not. So a Do At built from it can be up to half a millisecond off the
+  cast end. A cast that comes that early is queued for the cast end (`QueueSpell` in `sim/core/spell_queueing.go`). So
+  an action timed at a cast end still goes after the cast lands. If a Do At reads the encounter (`Current Time`, a
+  unit's health), it has no sim to read then. The line is left out with a warning that names the panic (`prepullTime`).
 - **The earliest prepull line the rotation keeps starts the prepull, even when it casts nothing**
   (`PrepullStartTime` in `sim/core/environment.go`), and mana regen counts from that start (`sim/core/mana.go`). A
-  cast of a spell the character does not know drops its own line, but a group reference line stays when every cast
-  in the group drops; give such a line an `if spell(x).is_known`. A prepull hardcast
-  whose GCD outlasts its cast, as Read Leyline's does, blocks the next prepull cast with no validation warning, so
-  time that cast after the GCD (`spell(x).gcd_hasted_duration`).
+  cast of a spell the character does not know drops its own line. But a group reference line stays when every cast in
+  the group drops. Give such a line an `if spell(x).is_known`. A prepull hardcast whose GCD outlasts its cast, as Read
+  Leyline's does, blocks the next prepull cast with no validation warning. So time that cast after the GCD
+  (`spell(x).gcd_hasted_duration`).
 - **A rotation with a Move line looks every reaction time through the GCD**, not once at its end
-  (`hasMove` in `sim/core/apl.go`). Change Target costs nothing and has no GCD, so every Change Target line whose
-  condition holds fires again on each look: a multi-target APL cycled targets 20 to 40 times a second (PR #734). Gate a
+  (`hasMove` in `sim/core/apl.go`). Change Target costs nothing and has no GCD. So every Change Target line whose
+  condition holds fires again on each look. A multi-target APL cycled targets 20 to 40 times a second (PR #734). Gate a
   Change Target on what the new target needs, such as a DoT the current target already has and some target lacks.
   A Change Target to the current target is not ready (`APLActionChangeTarget.IsReady`).
 - **`GCD Is Ready` is true from 400 ms before the GCD ends** (`MaxSpellQueueWindow`, `APLValueGCDIsReady`), so a
@@ -189,56 +197,60 @@ for another race's racial or an untaken talent.
 - **`Is Execute Phase` takes a target**, the current target when none is set (`sim/core/apl_values_encounter.go`). An
   enemy has no health bar, so `Current Health` and `Current Health %` on one warn and do not resolve. Fights are
   time-based: a fight lasts its rolled duration, and every target of a plain encounter crosses 35% and 20% at the
-  encounter's execute proportions. The 25% phase between them has no APL threshold; item code reads it.
+  encounter's execute proportions. The 25% phase between them has no APL threshold. Item code reads it.
 - **Multidot and Strict Multidot count active targets**: a disabled or dead target is skipped, so `max_dots` dots the
   first targets still up (`sim/core/apl_actions_casting.go`).
 
 ## Traps
 
-- **An external buff copy registers as tag -1** (`actionID` in `sim/core/buffs/meta.go`): the raid's Battle Shout is
-  11551 tag -1 at state 1 and 25289 tag -1 at states 2 and 3, the player's own copy of each rank tag 0. Berserking is 20554
-  untagged (`sim/core/racials.go`).
+- **An external buff copy registers as tag -1** (`actionID` in `sim/core/buffs/meta.go`). The raid's Battle Shout is
+  11551 tag -1 at state 1 and 25289 tag -1 at states 2 and 3. The player's own copy of each rank is tag 0. Berserking
+  is 20554 untagged (`sim/core/racials.go`).
 - **A talent gate reads `Talent Is Known`**, which holds for the rank or higher (`sim/core/apl_values_talent.go`). An
   `auraIsKnown` on a talent id finds an aura only where the class registers a `core.MakePermanent` marker aura tagged
   with the points.
-- **Recklessness needs Berserker Stance** (ShapeshiftMask bit 18): Arms casts it only with the Stance Dance group on,
-  and the dps suite never un-hides the Recklessness group, so the `.results` never show it (PR #653).
+- **Recklessness needs Berserker Stance** (ShapeshiftMask bit 18): Arms casts it only with the Stance Dance group on.
+  The dps suite never un-hides the Recklessness group, so the `.results` never show it (PR #653).
 - **A stance swap and its ability go as one Strict Sequence.** The Fury and Arms presets put the Battle Stance swap
-  and Overpower or Rend in one Strict Sequence directly above the plain cast. The sequence checks the stance cooldown
-  with `Spell Time To Ready <= 0s`, since a Cast Spell queues a spell whose own cooldown ends within 400 ms
-  (`Spell.CanQueue` in `sim/core/spell_queueing.go`) and `Spell Is Ready` would let a queued swap fire without its
-  condition; the ability's cooldown the same way; the rage; and for Overpower the proc outlasting the GCD
-  (`Aura Remaining Time` above `GCD Time To Ready`). Swapping at the GCD drops the rage gained since a mid-GCD swap
-  would have fired, about half a percent of DPS. Checking the spenders above Rend costs more DPS than the swaps it
-  saves, and Fury keeps Overpower Weaving above Execute, Bloodthirst and Whirlwind (PR #732). Fury's swaps for
-  Overpower and Rend stop at 40 rage: Tactical Mastery keeps 25 through the swap, and rage above 40 does more in
-  Berserker Stance. The cap sits on the two swap lines only, since in Battle Stance the casts lose nothing, and Rend
-  needs some loss allowed: a cap of 25 leaves it off the target for part of the fight. Arms' Stance Dance stays in
-  Battle Stance like the plain Arms rotation and swaps to Berserker Stance only for Whirlwind on two or more targets
-  at 25 to 40 rage and for Recklessness, then back; on one target any Whirlwind dance loses DPS, so it plays the plain
-  rotation there. A dance based in Berserker Stance loses Overpower, Spearing Strike and Mortal Strike to the rage
-  every swap drops. `Delay Check` reads Whirlwind's cooldown only on two or more targets: on one, Whirlwind never
-  goes, its cooldown never runs, and a check that waits on it never lets Battle Shout refresh.
-- **`Selected Potion` reads every potion slot unless its Slot is set** (`sim/core/apl_values_consumables.go`). A line
-  that treats one slot's potion differently reads that slot: the Fury and Arms presets read each placeholder's own slot
-  (`Resource Potion: Rage`, `Offensive Potion: Rage`), so a rage potion picked as the offensive potion follows the
-  Resource Potion line's rage check, and an offensive potion beside a rage potion in another slot still aligns with the
+  and Overpower or Rend in one Strict Sequence directly above the plain cast.
+    - The sequence checks the stance cooldown with `Spell Time To Ready <= 0s`. A Cast Spell queues a spell whose own
+      cooldown ends within 400 ms (`Spell.CanQueue` in `sim/core/spell_queueing.go`). So `Spell Is Ready` would let a
+      queued swap fire without its condition.
+    - The sequence checks the ability's cooldown the same way, and the rage. For Overpower it checks that the proc
+      outlasts the GCD (`Aura Remaining Time` above `GCD Time To Ready`).
+    - Swapping at the GCD drops the rage gained since a mid-GCD swap would have fired, about half a percent of DPS.
+    - Checking the spenders above Rend costs more DPS than the swaps it saves, and Fury keeps Overpower Weaving above
+      Execute, Bloodthirst and Whirlwind (PR #732).
+    - Fury's swaps for Overpower and Rend stop at 40 rage. Tactical Mastery keeps 25 through the swap, and rage above 40
+      does more in Berserker Stance.
+    - The cap sits on the two swap lines only, since in Battle Stance the casts lose nothing. Rend needs some loss
+      allowed, because a cap of 25 leaves it off the target for part of the fight.
+    - Arms' Stance Dance stays in Battle Stance like the plain Arms rotation. It swaps to Berserker Stance only for
+      Whirlwind on two or more targets at 25 to 40 rage and for Recklessness, then back. On one target any Whirlwind
+      dance loses DPS, so it plays the plain rotation there.
+    - A dance based in Berserker Stance loses Overpower, Spearing Strike and Mortal Strike to the rage every swap drops.
+    - `Delay Check` reads Whirlwind's cooldown only on two or more targets. On one, Whirlwind never goes, its cooldown
+      never runs, and a check that waits on it never lets Battle Shout refresh.
+- **`Selected Potion` reads every potion slot unless its Slot is set** (`sim/core/apl_values_consumables.go`). If a
+  line treats one slot's potion differently, it reads that slot. The Fury and Arms presets read each placeholder's own
+  slot (`Resource Potion: Rage`, `Offensive Potion: Rage`). So a rage potion picked as the offensive potion follows the
+  Resource Potion line's rage check. An offensive potion beside a rage potion in another slot still aligns with the
   cooldowns.
 - **A warrior explosive the Engineering group does not list never goes.** An explosive is a major cooldown, the
-  Protection preset hides Autocast Other Cooldowns and the Fury and Arms presets have none. Autocast throws it just after
-  a GCD starts (`getFirstReadyMCD` in `sim/core/major_cooldown.go`), a Cast Spell line at a GCD-ready look (§Timing), so
-  the line's hardcast holds back the next ability.
+  Protection preset hides Autocast Other Cooldowns and the Fury and Arms presets have none. Autocast throws it just
+  after a GCD starts (`getFirstReadyMCD` in `sim/core/major_cooldown.go`). A Cast Spell line throws it at a GCD-ready
+  look (§Timing). So the line's hardcast holds back the next ability.
 - **Cast All Stat Buff Cooldowns casts only a major cooldown whose `BuffAura` raises one of its stats**
   (`GetMatchingStatBuffSpells` in `sim/core/major_cooldown.go`). An on-use that marks the target, such as Blackhand's
-  Breadth (13965), registers no buff, so in a rotation without Autocast Other Cooldowns it fires only from a Cast Spell
-  line naming its item id. `Multiple CD Usages` cannot time it either: a target spell with no `RelatedSelfBuff` logs
-  "does not have a related self buff" and the value is dropped.
+  Breadth (13965), registers no buff. So in a rotation without Autocast Other Cooldowns it fires only from a Cast Spell
+  line naming its item id. `Multiple CD Usages` cannot time it either. A target spell with no `RelatedSelfBuff` logs
+  "does not have a related self buff", and the value is dropped.
 
 ## Keeping this skill true
 
-The code is right where this skill and the code disagree; fix the skill in the same change. The commands that
-re-derive each claim, the "You changed → Update" table and the path check are in `references/maintenance.md`.
+Where this skill and the code disagree, the code is right. Fix the skill in the same change. The commands that re-derive
+each claim, the "You changed → Update" table and the path check are in `references/maintenance.md`.
 
-A ruling, trap or workflow fact learned while using this skill is written down in the same change that uses it, where
-`AGENTS.md` says: a comment at the code when one file owns the rule, this skill, or a `docs/rulings/` file its `references/rulings.md` indexes, otherwise. A memory file is a pointer
-to this skill, not a second copy.
+When this skill teaches you a ruling, trap or workflow fact, write it down in the same change. `AGENTS.md` says where.
+If one file owns the rule, write a comment at the code. Otherwise write it in this skill, or in a `docs/rulings/` file
+that `references/rulings.md` indexes. A memory file is a pointer to this skill, not a second copy.
