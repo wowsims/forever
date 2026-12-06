@@ -72,7 +72,7 @@ at about a white swing's chance, and Windfury Weapon hits never roll it (EV-0008
 
 The method is EV-0268 §Method.
 
-| Reading                                         | Hits fitting                                                   |
-| ----------------------------------------------- | -------------------------------------------------------------- |
-| Windfury Totem Rank 3 hit 10610, Cat Form       | +246 attack power on 220 of 220; with no extra attack power 55 |
-| Windfury Totem Rank 3 hit 10610, Dire Bear Form | +246 attack power on 88 of 88; with no extra attack power 19   |
+| Reading                                         | Hits fitting                                                                             |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Windfury Totem Rank 3 hit 10610, Cat Form       | +246 attack power on 220 of 220; with no extra attack power 55; any X in [240, 252] fits |
+| Windfury Totem Rank 3 hit 10610, Dire Bear Form | +246 attack power on 88 of 88; with no extra attack power 19; any X in [244, 252] fits   |

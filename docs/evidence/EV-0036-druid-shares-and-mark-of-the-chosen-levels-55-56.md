@@ -3,7 +3,7 @@
 - Claim: Rip Rank 5 takes 0.0114 of attack power a tick per combo point up to 4, Rake Rank 4 0.065 on the hit and the
   tick, Pounce Bleed Rank 3 0.025 a tick and takes Genesis, and Ferocious Bite Rank 5 0.037 per combo point; Mark of
   the Chosen (item 17774, trigger 21969) procs only on the melee, ranged and harmful spell hits taken, at about the
-  row's 2%, and no helpful spell taken fired it.
+  2% the game files state, and no helpful spell taken fired it.
 - Sources: combat logs and StatLedger of a druid at levels 55 to 56
 - Game build: 1.60.1.70888
 - Date: 2026-11-12
@@ -35,9 +35,9 @@ The row's ProcTypeMask also names helpful spells taken, but every proc in the lo
 
 The method is EV-0268 §Method.
 
-| Spell                                | Value                 | Fit                                                                    |
-| ------------------------------------ | --------------------- | ---------------------------------------------------------------------- |
-| Rake Rank 4 (9904), direct           | 0.065                 | 176 of 176 hits                                                        |
-| Rake Rank 4 (9904), periodic         | 0.065                 | 394 of 398 ticks                                                       |
-| Pounce Bleed Rank 3 (9826), periodic | 0.025, with Genesis   | 17 of 17 ticks; without Genesis 0 of 17                                |
-| Ferocious Bite Rank 5 (22829)        | 0.037 per combo point | 27 of 27 bites; the extra energy term fits at 3.1, 2.5 misses one bite |
+| Spell                                | Value                 | Fit                                                                                                                                             |
+| ------------------------------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rake Rank 4 (9904), direct           | 0.065                 | 176 of 176 hits                                                                                                                                 |
+| Rake Rank 4 (9904), periodic         | 0.065                 | 394 of 398 ticks                                                                                                                                |
+| Pounce Bleed Rank 3 (9826), periodic | 0.025, with Genesis   | 17 of 17 ticks with Rend and Tear; without Genesis 0 of 17; the ticks show only two readings, so the share is held at the earlier counts' 0.025 |
+| Ferocious Bite Rank 5 (22829)        | 0.037 per combo point | 27 of 27 bites; any k in [0.0358, 0.0377] fits all 27; the extra energy term fits at 3.1, 2.5 misses one bite                                   |

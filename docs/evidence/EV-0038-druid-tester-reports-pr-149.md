@@ -1,7 +1,7 @@
 # EV-0038: Swipe's attack power share, Rake's hit and armor, and Rend and Tear, from tester reports on the feral druid pull request
 
 - Claim: Swipe takes 3% of attack power on each hit, Rake's initial hit is not reduced by armor, and Rend and Tear raises melee special attacks and bleed ticks against a bleeding target but not white swings.
-- Sources: tester reports and tables quoted on the pull request; its body holds a short overrides table only. Two testers' Rake and Swipe attack power scaling tests
+- Sources: tester reports and tables quoted on the pull request; its body holds a short overrides table only
 - Game build: not recorded
 - Date: 2026-10-01
 - Pull request: #149
