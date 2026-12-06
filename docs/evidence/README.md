@@ -61,8 +61,8 @@ A number a larger sample could change while the code stays the same: proc counts
 
 Write findings as bullets, one finding to a bullet. Open each with the spell, item or case it covers: "- Exorcism: the
 share reads 0.564 [0.483, 0.602] (17 paladins, 406 hits)." A paragraph that walks through several spells or cases in
-turn becomes such a list. The method stays prose. If the method names conditions that must all hold, list them as
-bullets.
+turn becomes such a list. The method stays prose, its steps written as commands ("Leave out killing blows."). If the
+method names conditions that must all hold, list them as bullets.
 
 The header describes the count the file was written with and every item whose section names no count section. A later
 count that rewrites some items adds a count section at the end of the file. It puts a `- Count: §<its heading>` line

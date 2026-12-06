@@ -24,10 +24,10 @@ Weapon Procs since hotfix push 114313 (EV-0155). The damage 20647 carries Not a 
 
 ## Iceblade Hacker
 
-A trigger is a damage event of the wearer: Execute's 20647, Heroic Strike's 11567 and Bloodthirst's 23894. A killing
-blow (an event with overkill) is left out, since the Frost damage on a dead target never logs. The count is the
-wearer's 1298414 damage events on the same target 300 to 560 ms after the trigger. The window fits the Frost damage's
-0.4 s travel. The background is the same window 1 s later. Landed is a hit, crit, block, blocked crit or glance.
+A trigger is a damage event of the wearer: Execute's 20647, Heroic Strike's 11567 and Bloodthirst's 23894. Leave out a
+killing blow (an event with overkill), since the Frost damage on a dead target never logs. Count the wearer's 1298414
+damage events on the same target 300 to 560 ms after the trigger. The window fits the Frost damage's 0.4 s travel.
+Take the same window 1 s later as the background. Landed is a hit, crit, block, blocked crit or glance.
 
 The cast's attack lands and deals no damage, and EV-0195 has Iceblade Hacker's 1298414 answer such a special. A rolled
 equip proc, which a special that deals no damage rarely rolls, rolls once per Execute (EV-0155).
@@ -55,10 +55,10 @@ The cast attack logs no outcome of its own. Two counts say it always lands:
   259.7 for one roll (EV-0002 §Count of the 2026-11-21 to 2026-12-04 reports). A cast attack avoided as often as a
   special would read about 6% lower.
 
-The Overpower count takes each cast within 10 s of an Overpower of the warrior. The casts are Execute, Mortal Strike,
-Heroic Strike, Slam, Bloodthirst, Sunder Armor and Hamstring. A cast counts only when none of its own logged hits was
-dodged and no window was open in the 5 s before it. The count tallies the Overpowers cast within 3 s after it that no
-logged dodge of the warrior and no Bloodthrill gain (1289681, EV-0056) explains.
+For the Overpower count, take each cast within 10 s of an Overpower of the warrior. The casts are Execute, Mortal
+Strike, Heroic Strike, Slam, Bloodthirst, Sunder Armor and Hamstring. Count a cast only when none of its own logged hits
+was dodged and no window was open in the 5 s before it. Tally the Overpowers cast within 3 s after it. Leave out those
+that a logged dodge of the warrior or a Bloodthrill gain (1289681, EV-0056) explains.
 
 | Cast          | Casts | Overpowers no event explains |
 | ------------- | ----: | ---------------------------: |
@@ -75,10 +75,10 @@ rate, about 5%, and answered as often would leave about 90 after Execute.
 
 ## Warblade of Caer Darrow and Dreadfrost Saber
 
-Counted as §Iceblade Hacker counts. Each weapon has its own window, from the delays after a landed Execute:
+Count as §Iceblade Hacker counts. Give each weapon its own window, from the delays after a landed Execute:
 
-- Warblade of Caer Darrow: its 1298499 is counted 380 to 500 ms after the trigger. It travels like Iceblade Hacker's.
-- Dreadfrost Saber: its 1294940 is counted 0 to 50 ms after the trigger. It lands at once.
+- Warblade of Caer Darrow: count its 1298499 from 380 to 500 ms after the trigger. It travels like Iceblade Hacker's.
+- Dreadfrost Saber: count its 1294940 from 0 to 50 ms after the trigger. It lands at once.
 
 | Weapon, trigger                      | n     | 0   | 1     | 2   | 3   | Background 0 / 1 / 2 / 3 |
 | ------------------------------------ | ----- | --- | ----- | --- | --- | ------------------------ |
@@ -96,13 +96,13 @@ nothing here explains that player.
 
 ## Weaponmaster
 
-An extra attack 1257049 belongs to a hit when it logs 25 ms before to 25 ms after it. A hit counts when both of these
-hold:
+An extra attack 1257049 belongs to a hit when it logs 25 ms before to 25 ms after it. Count a hit only when both of
+these hold:
 
 - The warrior has no melee event in the 40 ms before it.
 - The warrior has no more white swings in the 40 ms after it than extra attacks.
 
-Each warrior's Mortal Strike rate q comes from its own landed Mortal Strikes (20 or more). The rate predicts q a landed
+Take each warrior's Mortal Strike rate q from its own landed Mortal Strikes (20 or more). The rate predicts q a landed
 Execute for one roll and 1 − (1 − q)^2 for two.
 
 | Execute | Casts | Extra attacks | One roll | Two rolls |

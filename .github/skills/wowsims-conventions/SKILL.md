@@ -93,7 +93,8 @@ sections above give them.
 - **List separate findings as bullets.** Turn a paragraph that walks through several spells, items or cases into a
   bullet list. Give each finding its own bullet, led by its subject (`docs/evidence/README.md`).
 - **Write how-to text as commands.** "If a spell loops over the targets itself, call `CapAreaDamage`", not "a spell
-  that loops over the targets calls it".
+  that loops over the targets calls it". An evidence file's method is how-to: write its steps as a recipe for running
+  the count again. Its findings stay statements.
 - **No semicolons in prose.** Split the sentence, or list the parts as bullets.
 
 Do not add a "Thus" or "Also" to tie the parts of a split back together. The header lines of an evidence or ruling
