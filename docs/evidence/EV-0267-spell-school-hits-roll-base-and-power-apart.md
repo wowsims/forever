@@ -3,7 +3,8 @@
 - Claim: a spell-school hit or a heal whose effect states a variance rolls its base and the spell power or healing
   power it adds independently, which fits better than one roll of the whole amount or a roll of the base alone on
   every row. The base rolls evenly over base points ± |base points| × variance / 2 and rounds to the nearest whole
-  number, so an end inside that spread comes up for its share of it, and the per-level gain is added after. The power
+  number, so an end inside that spread comes up for its share of it, and the per-level gain is added after; shield
+  spike damage and energizes roll their amount the same way (§Count of the 2026-10-14 to 2026-12-05 reports). The power
   part rolls by ±variance/2 on most rows and reads wider on six (§Open). An effect with variance 0 does not roll. Ice Lance is the exception whose spell power part does not roll. Oath of Light's flat add to Holy
   Light, Flash of Light and Holy Shock does not roll and takes the caster's healing multiplier; on a lower rank of
   Flash of Light or Holy Light it is clamp((spell level + 32 − caster level) / 20, 0, 1) of the add.
@@ -16,6 +17,7 @@
   1.60.1.71309
 - Date: 2026-11-14 to 2026-12-05
 - Pull request: #1423
+- Later count: energizes, absorbs and shield spike damage, §Count of the 2026-10-14 to 2026-12-05 reports
 
 ## Method
 
@@ -151,6 +153,34 @@ mean, 564.7 ± 3.0, matches the row's 567.0. Their sd is 24.77, against 27.16 fo
 9 hits fall outside B's range, and the hits' sd is above B's at P 0.0003. C is 14 times as likely as A on every hit
 and 42 times on non-crits. C's spread is about 12% below the log's (P 0.007), which no aura, target level or drift
 explains.
+
+## Count of the 2026-10-14 to 2026-12-05 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000): shield spike hits and energize and absorb events of the
+  indexed reports from 2026-11-07 to 2026-12-05, a few energizes from 2026-10-14; Manablade's from 208 more reports
+- Game build: 1.60.1.70862 to 1.60.1.71309 by report date; the hotfix push each player ran is not recorded
+- Date: 2026-10-14 to 2026-12-05
+- Pull request: #1423
+
+On a roll whose ends are whole numbers, rounding to the nearest gives each end half the share of a value between, and
+whole numbers each as likely give it a full share. Shield spike damage is read on its unmitigated amount over each
+character's stretches where every hit stays inside base ± side, since a character's own modifiers shift whole points
+for part of a session. An energize's rolled amount is the logged gain plus its overflow.
+
+| Effect                       | Base ± side |      n |  Mean | Ends, observed | Ends, rounded | Ends, each as likely |
+| ---------------------------- | ----------: | -----: | ----: | -------------: | ------------: | -------------------: |
+| Mithril Shield Spike (9782)  |      18 ± 2 |  6,604 | 18.00 |      841 / 816 |     826 / 826 |        1,321 / 1,321 |
+| Iron Shield Spike (9784)     |      10 ± 2 | 11,945 | 10.00 |  1,520 / 1,518 | 1,493 / 1,493 |        2,389 / 2,389 |
+| Thorium Shield Spike (16624) |      25 ± 5 | 24,197 | 24.98 |  1,226 / 1,169 | 1,210 / 1,210 |        2,200 / 2,200 |
+| Shield Spike (1308777)       |      25 ± 5 | 14,999 | 24.99 |      703 / 754 |     750 / 750 |        1,364 / 1,364 |
+| Zealotry (1294666)           |     88 ± 22 |  5,861 |  87.8 |        57 / 68 |       67 / 67 |            130 / 130 |
+| Restore Mana (11903)         |   800 ± 100 |  7,687 | 800.2 |        22 / 14 |       19 / 19 |              38 / 38 |
+
+Over 24 energizes together, 30,793 events put 335 on their ends, against 325 for rounding and 600 for whole numbers
+each as likely. Manablade's 40 ± 2.5 lands on 38 to 42 with no 43 in 623 events, where whole numbers 38 to 43 each as
+likely would put about 104 on 43. Absorb shields log their full amount when applied: Shadow Protection's
+2600 ± 650 (17548, 860 events) averages 2,610 and rank 3's 900 ± 225 (7242, 368) 902, both inside their
+spread; their ends are too thin to read. The rage potions log whole rage, which cannot show the roll.
 
 ## Open
 
