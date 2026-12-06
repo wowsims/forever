@@ -17,7 +17,9 @@ beside each value.
 
 ## Health
 
-The one reading is 550 with Great Stamina 2 at 35 owner Stamina. The creature health fits it with about 1.1 health a point of the owner's Stamina, and half of it with the warlock's 7.5. The creature health is kept until a second reading at another Stamina.
+The one reading is 550 with Great Stamina 2 at 35 owner Stamina. Two fits match it. The creature health fits with about
+1.1 health a point of the owner's Stamina. Half the creature health fits with the warlock's 7.5 health a point. The
+creature health is kept until a second reading at another Stamina.
 
 ## Inherited stats
 

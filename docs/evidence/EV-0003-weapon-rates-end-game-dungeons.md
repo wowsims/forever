@@ -66,9 +66,9 @@ Judgement of Command landings (one roll each, EV-0155), Windfury Totem hits and 
 of Righteousness. The sim rolls a chance-on-hit weapon on a seal's hit. A killing blow is no roll, and the procs from 20
 ms before to 50 ms after one are dropped (EV-0153). The lone white swings
 and lone Holy Strikes are those with no other hit of the paladin near them. Leave out druids in a form from every
-weapon rate, since only the paw's white swing rolls. The two cat druids of the table's first count give no rate and
-leave it. No count of public reports (Warcraft Logs) has checked this one, and a rate read from paladins alone is
-observed.
+weapon rate, since only the paw's white swing rolls. Seeping Willow's count from two cat druids gives no rate,
+so the first table has no row for it. No count of public reports (Warcraft Logs) has checked
+this one, and a rate read from paladins alone is observed.
 
 | Item           | Hits                                  | Procs | PPM [95%]         | Rate |
 | -------------- | ------------------------------------- | ----: | ----------------- | ---: |

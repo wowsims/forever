@@ -28,8 +28,8 @@ the seal's base cost. The readings are the share of the base cost, the share wit
 share with the cut taken off. A refund matches a reading within 1 mana, since the log holds whole numbers. Count only
 players whose report shows one talent set, so a talent swap cannot put a refund under the wrong rank. Leave out refunds
 with waste and second copies of play logged in two reports. Without Benediction the three readings are the same number.
-The refunds that fit no reading follow a Seal of Justice or Seal of Martyrdom, or fit 90% of another seal's cost, a seal
-cast the log does not show.
+Some refunds fit no reading. Some of them follow a Seal of Justice or Seal of Martyrdom. The others fit 90% of the cost
+of another seal, whose cast the log does not show.
 
 | Sanctified Judgement | Benediction | Refunds | Cut taken off | Base cost | Cut added on |
 | -------------------- | ----------- | ------: | ------------: | --------: | -----------: |

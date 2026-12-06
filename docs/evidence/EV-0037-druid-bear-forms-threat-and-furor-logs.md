@@ -66,7 +66,8 @@ In source B a tick that landed after a shift to caster form threatened with no f
 
 In source A, 21 casts with four mobs in front each struck exactly three. In source B, none of 1,830 casts struck more
 than three. With four or more mobs on the bear, 556 of 575 struck three. The 81 with a miss, dodge or parry each had
-three results. The last 3 s read 567 of 588.
+three results. A second count took the mobs on the bear in the 3 s before each cast. With four or more of them, 567 of
+588 casts struck three.
 
 ## Rage from a spell taken is about twice the attacker's melee, and a weapon special about the melee rate
 

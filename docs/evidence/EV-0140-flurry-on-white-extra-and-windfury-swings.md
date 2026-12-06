@@ -34,9 +34,13 @@ A crit ends at 3 charges every time:
 
 ## Extra attacks
 
-Hand of Justice procs 13 times. Five settle the question. Three are glancing blows with Flurry down, and five show no
-swing 8 to 17 ms after the proc, where every other proc's swing logs: in two a Heroic Strike or Cleave is cast 11 ms
-after it, in two only a Windfury Totem hit follows, 9 and 12 ms after it, and in one nothing does.
+Hand of Justice procs 13 times. Five of them settle the question, and they are the cases in the table below. Three
+others are glancing blows with Flurry down. In five more, no swing logs 8 to 17 ms after the proc. Every other proc's
+swing logs in that window. Of these five:
+
+- In two, a Heroic Strike or Cleave is cast 11 ms after the proc.
+- In two, only a Windfury Totem hit follows, 9 and 12 ms after it.
+- In one, nothing follows.
 
 | Extra swing | Cases | Flurry after it      |
 | ----------- | ----: | -------------------- |

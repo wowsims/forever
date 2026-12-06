@@ -63,7 +63,8 @@ The method reproduces the Highborne Research Tablet's weapon hits (EV-0131, 2.70
 warriors' off-hand Whirlwind hits roll the axe and are not counted as hits here. So no item rolled mostly by the off
 hand counts as measured. The exception is Satyr's Lash, whose hits fall half in each hand, by the owner's ruling.
 Against clean damage splits the timing split agrees on 86% of swings. It puts the main hand's share a median 0.025 from
-the weapon speeds' share. Items with fewer than 50 procs, or one wearer with fewer than 100, are left out.
+the weapon speeds' share. Leave out an item with fewer than 50 procs. Leave out an item with one wearer and fewer than
+100 procs.
 
 Each table lists every run looked at. A run left out names why. PPM is the run's procs over its expected procs at 1 PPM.
 

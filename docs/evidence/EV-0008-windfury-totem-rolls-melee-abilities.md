@@ -79,9 +79,10 @@ Judgement in the 150 ms before it, no Windfury Totem hit in the 110 ms before it
 extra attack in the 110 ms after it. Spells, damage shields and periodic damage do not count against the parent.
 
 A Seal of Command hit, a Windfury Weapon hit and Judgement of Command's damage log about 33 ms after the hit that sets
-them off, as a Windfury Totem hit does, so one up to 75 ms after the parent belongs to the parent unless it logs 12 ms
-or more after a Windfury Totem hit, which makes it that hit's. The parent and those hits land, and a killing blow leaves
-the unit out.
+them off. A Windfury Totem hit logs with the same lag after its own parent. When such a triggered hit logs up to 75 ms
+after the parent, it belongs to the parent, with one exception. A Windfury Totem hit can log at or after the parent and
+before the triggered hit. If the triggered hit logs 12 ms or more after that Windfury Totem hit, it belongs to that hit
+and not to the parent. The parent and its triggered hits land, and a killing blow leaves the unit out.
 
 Count a unit when a Windfury Totem hit lands on one of its targets up to 110 ms after the parent. Count a run logged in
 two reports once, and count players by name.

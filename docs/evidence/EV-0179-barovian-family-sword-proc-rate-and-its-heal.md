@@ -61,9 +61,9 @@ Each tick of the drain is paired with the heal the wearer logs as Siphon Health 
 | Lone white swings, the warrior |    2 |    67 |  1,013 |           6.61% | 1.89 [1.50, 2.38] |
 
 The intervals are Wilson intervals on the chance. Across the 15 runs the chance per roll gives a chi-square of 20.3 on
-14 degrees of freedom. The paladins' lone white swings read the warrior's chance and their roll count agrees with
-both, so they are in the rate (owner ruling, 2026-11-22). Every wearer swings at the sword's 2.1 s, so these logs
-cannot tell procs per minute from a flat chance per hit.
+14 degrees of freedom. The paladins' lone white swings read the warrior's chance. The paladins' roll count agrees with
+both, so the paladins are in the rate (owner ruling, 2026-11-22). Every wearer swings at the sword's 2.1 s, so these
+logs cannot tell procs per minute from a flat chance per hit.
 
 By what a unit holds, the units of one hit:
 
@@ -109,9 +109,9 @@ The heal crits 4.6 times as often as the tick on the paladins and 47 times as of
 one chance. Which chance each rolls is not measured, and the sim rolls both on the wearer's spell crit.
 
 Before the target's resistance and absorbs, the tick's amount is 49 on 4,376 of the 5,751 ticks that neither crit nor
-met an immune target. On the others the amount moves with the mob, to 48 and to 50 through 54 on all but 26. One mob
-reads one amount or two that differ by 1. The bosses read 50 to 54. The logs state no mob level, so what moves the
-amount is not measured. The sim ticks the row's 49.
+met an immune target. On the others, the amount moves with the mob. All but 26 of them read 48 or 50 through 54. The
+26 read an amount outside 48 to 54. One mob reads one amount or two that differ by 1. The bosses read 50 to 54. The
+logs state no mob level, so what moves the amount is not measured. The sim ticks the row's 49.
 
 ## Reports and fights
 

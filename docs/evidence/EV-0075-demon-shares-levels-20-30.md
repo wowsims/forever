@@ -16,7 +16,8 @@ The shares were taken after removing 7.5 health a point of the warlock's Stamina
 | Attack power       | 66                        | 96 (tooltip "Attack Power 103 (96 + 7)") | 3 × level + 6                                         |
 
 The Sayaad's average swing before attack power is 0.698 of the creature dps at 2.0 s. The sheet's damage range spans
-22.8% either side of the average at level 20. The range spans 20.7% at level 30, so 21.5%.
+22.8% either side of the average at level 20. The range spans 20.7% at level 30. The sim takes 21.5% either side, a
+value between the two readings.
 
 - Imp health: Blood Pact's +3 Stamina on the warlock is in the reading above (226). A second sheet without Blood Pact
   reads 473 less 7.5 × 33 = 225.5.
