@@ -4313,6 +4313,37 @@
 						"advanced": {
 							"type": "string"
 						},
+						"targets_summary_one": {
+							"type": "string"
+						},
+						"targets_summary_other": {
+							"type": "string"
+						},
+						"groups": {
+							"type": "object",
+							"properties": {
+								"defenses": {
+									"type": "string"
+								},
+								"resistances": {
+									"type": "string"
+								},
+								"attacks": {
+									"type": "string"
+								},
+								"timing": {
+									"type": "string"
+								},
+								"targets_zone": {
+									"type": "string"
+								},
+								"target_options": {
+									"type": "string"
+								}
+							},
+							"required": ["defenses", "resistances", "attacks", "timing", "targets_zone", "target_options"],
+							"additionalProperties": false
+						},
 						"target": {
 							"type": "string"
 						},
@@ -4522,6 +4553,56 @@
 						},
 						"disabled_at_start": {
 							"type": "string"
+						},
+						"card": {
+							"type": "object",
+							"properties": {
+								"preset": {
+									"type": "string"
+								},
+								"saved": {
+									"type": "string"
+								},
+								"swing": {
+									"type": "string"
+								},
+								"damage": {
+									"type": "string"
+								},
+								"mob_type": {
+									"type": "string"
+								},
+								"seconds": {
+									"type": "string"
+								},
+								"variation": {
+									"type": "string"
+								},
+								"flags": {
+									"type": "object",
+									"properties": {
+										"parry_haste": {
+											"type": "string"
+										},
+										"can_crush": {
+											"type": "string"
+										},
+										"bleed_immune": {
+											"type": "string"
+										},
+										"dual_wield": {
+											"type": "string"
+										},
+										"suppress_dodge": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["parry_haste", "can_crush", "bleed_immune", "dual_wield", "suppress_dodge"]
+								}
+							},
+							"additionalProperties": false,
+							"required": ["preset", "saved", "swing", "damage", "mob_type", "seconds", "variation", "flags"]
 						}
 					},
 					"additionalProperties": false,
@@ -4536,6 +4617,9 @@
 						"zone",
 						"area_types",
 						"advanced",
+						"targets_summary_one",
+						"targets_summary_other",
+						"groups",
 						"target",
 						"num_allies",
 						"min_base_damage",
@@ -4555,7 +4639,8 @@
 						"damage_spread",
 						"suppress_dodge",
 						"second_tank_index",
-						"disabled_at_start"
+						"disabled_at_start",
+						"card"
 					]
 				},
 				"player": {
