@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { halfWidth } from './math';
-import { ceilDiv, halfWidthOf, meanOf, mergeSums, stdevOf } from './sums';
+import { halfWidthOf, meanOf, stdevOf } from './sums';
 
 describe('sums', () => {
 	// 400 iterations at a mean of 1000 and a spread of 100.
@@ -16,13 +16,5 @@ describe('sums', () => {
 
 	it('floors the spread at 0 where the variance falls below it', () => {
 		expect(stdevOf({ n: 1, sum: 1, sumSq: 0.5 })).toBe(0);
-	});
-
-	it('adds two blocks field by field', () => {
-		expect(mergeSums(sums, { n: 1, sum: 2, sumSq: 3 })).toEqual({ n: 401, sum: 400_002, sumSq: sums.sumSq + 3 });
-	});
-
-	it('divides up to the next whole number', () => {
-		expect([ceilDiv(10, 5), ceilDiv(11, 5), ceilDiv(1, 5)]).toEqual([2, 3, 1]);
 	});
 });

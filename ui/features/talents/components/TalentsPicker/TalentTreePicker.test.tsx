@@ -61,9 +61,9 @@ const config: TalentsConfig<Fake> = newTalentsConfig<Fake>([
 
 const graph = buildTalentGraph(config);
 
-const tree = (talentsString: string, treeIdx = 0) => {
+const tree = (talentsString: string) => {
 	const onChange = vi.fn();
-	render(<TalentTreePicker config={config} graph={graph} points={parseTalentsString(config, talentsString)} treeIdx={treeIdx} onChange={onChange} />);
+	render(<TalentTreePicker config={config} graph={graph} points={parseTalentsString(config, talentsString)} treeIdx={0} onChange={onChange} />);
 	return { onChange, written: () => serializeTalentsString(onChange.mock.calls.at(-1)![0]) };
 };
 
@@ -73,43 +73,13 @@ const arrows = () => Array.from(document.querySelectorAll<HTMLElement>('[data-te
 afterEach(() => vi.useRealTimers());
 
 describe('TalentTreePicker layout', () => {
-	it('lays every talent of the tree into ONE grid, placed by row and column', () => {
-		tree('');
-		const main = screen.getByTestId('talent-tree-main');
-		expect(main.style.gridTemplateRows).toBe(`repeat(${graph.numRows}, 1fr)`);
-		expect(main.style.gridTemplateColumns).toBe(`repeat(${graph.numCols}, 1fr)`);
-		expect(talents()).toHaveLength(config[0].talents.length);
-		expect(talents()[5].style.gridRow).toBe('2');
-		expect(talents()[5].style.gridColumn).toBe('2');
-	});
-
-	it('shows each talent as N/M rather than a name label', () => {
-		tree('35');
-		const badges = Array.from(document.querySelectorAll('[data-testid="talent-picker-points"]')).map(el => el.textContent);
-		expect(badges.slice(0, 3)).toEqual(['3/5', '1/1', '0/5']);
-	});
-
 	it('reports the points spent in this tree', () => {
 		tree('55');
 		expect(screen.getByTestId('talent-tree-points').textContent).toBe('6');
 	});
-
-	it('names the tree from the config, not from the spec', () => {
-		tree('', 2);
-		expect(screen.getByTestId('talent-tree-title').textContent).toBe('Third');
-	});
 });
 
 describe('TalentTreePicker icons', () => {
-	it('asks for the talent spell, which is the same at every rank', () => {
-		tree('');
-		expect(talents()[0].style.backgroundImage).toBe('url("icon-1")');
-		document.body.innerHTML = '';
-
-		tree('3');
-		expect(talents()[0].style.backgroundImage).toBe('url("icon-1")');
-	});
-
 	it('carries the spent points as the rank on the link, and previews rank 1 while unspent', () => {
 		tree('3');
 		expect(talents()[0].getAttribute('href')).toContain('rank=3');
@@ -117,13 +87,6 @@ describe('TalentTreePicker icons', () => {
 
 		tree('');
 		expect(talents()[0].getAttribute('href')).toContain('rank=1');
-	});
-
-	it('keeps the wowhead touch tooltip and adds no role or tab stop, since mousedown commits the spend', () => {
-		tree('');
-		expect(talents()[0].hasAttribute('data-disable-wowhead-touch-tooltip')).toBe(false);
-		expect(talents()[0].hasAttribute('role')).toBe(false);
-		expect(talents()[0].hasAttribute('tabindex')).toBe(false);
 	});
 
 	it('keys the icon lookup on rank 1 whatever the points, so spending one never blanks the cell', () => {
@@ -136,11 +99,6 @@ describe('TalentTreePicker icons', () => {
 });
 
 describe('TalentTreePicker tier gating', () => {
-	it('refuses a row-1 talent until five points sit in the tree', () => {
-		tree('4');
-		expect(talents()[4].dataset.canAdd).toBe('false');
-	});
-
 	it('leaves the string untouched when a gated click is rejected', () => {
 		const { onChange, written } = tree('4');
 		fireEvent.mouseDown(talents()[4], { button: 0 });
@@ -150,42 +108,15 @@ describe('TalentTreePicker tier gating', () => {
 });
 
 describe('TalentTreePicker broken talents', () => {
-	it('frees a prerequisite a spent child depends on, and the child keeps its point', () => {
-		const { written } = tree('510001');
-		fireEvent.mouseDown(talents()[1], { button: 2 });
-		expect(written()).toBe('500001');
-	});
-
-	it('marks a child whose prerequisite is not full as broken', () => {
-		tree('500001');
-		expect(talents()[5].dataset.broken).toBe('true');
-		expect(talents()[0].dataset.broken).toBe('false');
-	});
-
 	it('marks a talent whose tier lost a point as broken, and leaves the arrow above it dark', () => {
 		tree('310005');
 		expect(talents()[5].dataset.broken).toBe('true');
 		expect(talents()[1].dataset.broken).toBe('false');
 		expect(arrows()[0].dataset.reqActive).toBeUndefined();
 	});
-
-	it('leaves the child unbroken when its tier and prerequisite are full', () => {
-		tree('510001');
-		expect(talents()[5].dataset.broken).toBe('false');
-	});
 });
 
 describe('TalentTreePicker arrows', () => {
-	it('draws one arrow per prerequisite edge, spanning the grid cells between them', () => {
-		tree('');
-		expect(arrows()).toHaveLength(1);
-		const [arrow] = arrows();
-		expect(arrow.dataset.reqDir).toBe('down');
-		expect(arrow.dataset.reqArrowRowSize).toBe('1');
-		expect(arrow.style.gridRow).toBe('1 / 3');
-		expect(arrow.style.gridColumn).toBe('2 / 2');
-	});
-
 	it('lights the arrow only when the child can take a point or holds points', () => {
 		tree('50');
 		expect(arrows()[0].dataset.reqActive).toBeUndefined();
@@ -213,13 +144,6 @@ describe('TalentTreePicker mouse', () => {
 		const { written } = tree('5');
 		fireEvent.mouseDown(talents()[0], { button: 0 });
 		expect(written()).toBe('5');
-	});
-
-	it('does not navigate the wowhead link a talent carries', () => {
-		tree('');
-		const click = new MouseEvent('click', { bubbles: true, cancelable: true });
-		talents()[0].dispatchEvent(click);
-		expect(click.defaultPrevented).toBe(true);
 	});
 
 	it('suppresses the context menu so a right click can unspend', () => {

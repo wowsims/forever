@@ -46,6 +46,11 @@ Virtual for the results tables and `ui/ui-kit/VirtualList/`, react-i18next (`<Tr
 carries markup) and Zustand. Styling is Tailwind utilities, co-located `ui-*` classes and `data-*` state attributes, all
 in `ui/STYLING.md`; there is no SCSS or Bootstrap.
 
+Markup a kit component already draws uses that component. A bordered box is `Box` (`ui/ui-kit/Box/`, the `border` token
+and `p-2` by default), not `border border-border p-2` written out; a card or tile checks `InfoCard`, `RunCard` and
+`ContentBlock` first. Two pieces that look alike but work differently, a card that is a button and a tile that is a
+radio, keep their own markup rather than share a component with an option for each.
+
 A few facts that shape the code: several classes have one spec page (`mage/dps`, `hunter/dps`), there are no glyphs,
 `en` is the only locale, talents are three trees with tier and prerequisite rules (the picker lets a point be taken back
 anyway and marks what that breaks, see `references/talents.md`), and there is no raid sim UI.
@@ -63,6 +68,7 @@ the UI: a missing or wrong one is fixed in an override, for hand-written gear in
 | adding a store field, wiring a picker, or chasing a component that renders stale data or re-renders too much | `references/state.md`           |
 | touching saved settings, the URL hash, autosave, export/import or `IndividualSimSettings`                    | `references/persistence.md`     |
 | about to call a change done, or reading a red or flaky gate                                                  | `references/verification.md`    |
+| writing, reviewing or removing a vitest test: where it goes, what it asserts, what gets no case              | `references/testing.md`         |
 | running real sims in a browser, taking screenshots, or running Storybook                                     | `references/running-locally.md` |
 | adding a spec, formatting code, or about to reopen a decision that was already made                          | `references/conventions.md`     |
 | touching the talent picker, the talents string, a talent preset, or the broken-talent rules                  | `references/talents.md`         |

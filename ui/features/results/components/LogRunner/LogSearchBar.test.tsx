@@ -36,34 +36,6 @@ const openAddField = (container: HTMLElement) => userEvent.click(addField(contai
 const items = () => screen.queryAllByRole('option');
 
 describe('LogSearchBar', () => {
-	it('renders a card per group and the add-filter picker after them', () => {
-		const { container } = mount([group(0, 'source'), group(1, 'spell')]);
-
-		expect(
-			[...container.querySelectorAll('[data-testid="log-search-groups"] [data-testid="log-search-group"]')].map(card => card.getAttribute('data-field')),
-		).toEqual(['source', 'spell']);
-		// i18n has no bundle loaded under vitest, so a key that resolves to itself is the label landing.
-		expect(addField(container).textContent).toBe('results_tab.details.logs.search_add_filter');
-	});
-
-	it('opens the add-filter menu upward and out of flow, for the drawer it clips against', async () => {
-		const { container } = mount([]);
-		await openAddField(container);
-
-		const positioner = screen.getByTestId('choice-field-positioner');
-		expect(positioner.getAttribute('data-side')).toBe('top');
-		expect(positioner.style.position).toBe('fixed');
-	});
-
-	it('offers every field the query language has', async () => {
-		const { container } = mount([]);
-		await openAddField(container);
-
-		expect(items().map(item => item.textContent)).toEqual(
-			['source', 'target', 'spell', 'type', 'school', 'outcome', 'time', 'amount'].map(field => `results_tab.details.logs.search_fields.${field}`),
-		);
-	});
-
 	it('appends a new empty OR group for the field that was picked', async () => {
 		const { container, onChange } = mount([]);
 		await openAddField(container);

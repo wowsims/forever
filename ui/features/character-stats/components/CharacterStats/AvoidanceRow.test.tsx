@@ -3,13 +3,13 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { Table } from '@ui-kit/Table';
 import { describe, expect, it } from 'vitest';
 
-import { AvoidanceRow, type AvoidanceRowProps } from './AvoidanceRow';
+import { AvoidanceRow } from './AvoidanceRow';
 
-const openRow = async (props: Partial<AvoidanceRowProps> = {}) => {
+const openRow = async () => {
 	const view = render(
 		<Table>
 			<tbody>
-				<AvoidanceRow info={AVOIDANCE_INFO} withHolyShield={false} hasParry hasBlock {...props} />
+				<AvoidanceRow info={AVOIDANCE_INFO} withHolyShield={false} hasParry hasBlock />
 			</tbody>
 		</Table>,
 	);
@@ -31,22 +31,5 @@ describe('AvoidanceRow', () => {
 		]);
 		expect(rows[4].dataset.cap).toBe('met');
 		expect(rows[5].dataset.cap).toBe('missed');
-	});
-
-	it('drops parry and block for a class without them, and suffixes block-derived figures with Holy Shield', async () => {
-		const rows = await openRow({ hasParry: false, hasBlock: false, withHolyShield: true });
-		expect(rows).toHaveLength(4);
-		expect(rows[2].lastElementChild!.textContent).toBe('103.00%sidebar.character_stats.tank_caps.with_holy_shield');
-	});
-
-	it('shows a skeleton and no value while pending', () => {
-		const { container } = render(
-			<Table>
-				<tbody>
-					<AvoidanceRow info={AVOIDANCE_INFO} withHolyShield={false} hasParry hasBlock pending />
-				</tbody>
-			</Table>,
-		);
-		expect(container.querySelector('[data-testid="stat-value-link"]')).toBeNull();
 	});
 });

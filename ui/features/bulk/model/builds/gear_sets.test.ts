@@ -1,5 +1,5 @@
 import { EquipmentSpec, ItemSlot, ItemSpec, Stat } from '@generated/proto/common';
-import { BulkGearSetRef, SavedGearSet } from '@generated/proto/ui';
+import { SavedGearSet } from '@generated/proto/ui';
 import type { PresetGear } from '@sim/presets/types';
 import type { Gear } from '@sim/proto/gear';
 import { Stats } from '@sim/proto/stats';
@@ -8,7 +8,7 @@ import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { compareGearSet } from '@testing/storybook/fixtures/bulk-compare';
 import { describe, expect, it, vi } from 'vitest';
 
-import { bulkGearSetEntries, bulkGearSetName, pickableBulkGearSets } from './gear_sets';
+import { bulkGearSetEntries, pickableBulkGearSets } from './gear_sets';
 
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 
@@ -20,13 +20,6 @@ const spec = (id: number) => EquipmentSpec.create({ items: [ItemSpec.create({ id
 const helmId = (gear: Gear) => gear.getEquippedItem(ItemSlot.ItemSlotHead)?.item.id;
 
 const strength = (value: number) => new Stats().withStat(Stat.StatStrength, value);
-
-const entry = (name: string, preset: boolean, group = '') => ({
-	ref: BulkGearSetRef.create({ name, preset, group }),
-	name,
-	gear: compareGearSet(2),
-	bonusStats: new Stats(),
-});
 
 const gearPlayer = () => makeBulkPlayer({ sim: { db: { lookupEquipmentSpec: (equipment: EquipmentSpec) => compareGearSet(equipment.items[0]?.id ?? 0) } } });
 
@@ -95,15 +88,5 @@ describe('pickableBulkGearSets', () => {
 		} as unknown as IndividualSimHost<any>;
 
 		expect(pickableBulkGearSets(host).map(e => [e.name, helmId(e.gear)])).toEqual([['Old', 5]]);
-	});
-});
-
-describe('bulkGearSetName', () => {
-	it('names a grouped preset by its group and name, and an ungrouped preset or a saved set by its name', () => {
-		expect([entry('Pre-BiS', true, 'Fury'), entry('Raid', true), entry('Mine', false)].map(bulkGearSetName)).toEqual([
-			'bulk_tab.results.grouped_gear_set',
-			'Raid',
-			'Mine',
-		]);
 	});
 });

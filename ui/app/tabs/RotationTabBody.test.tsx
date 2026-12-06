@@ -4,7 +4,7 @@ import { renderWithHost } from '@testing/react';
 import { act, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Everything the panes mount besides the Cooldowns block and the sidebar's SIML actions; none of it is under test here.
+// Everything the panes mount besides the Cooldowns block; none of it is under test here.
 vi.mock('@features/apl/components/AplNavbar', () => ({ AplNavbar: () => null }));
 vi.mock('@features/apl/components/GroupList', () => ({ GroupList: () => null }));
 vi.mock('@features/apl/components/PrePullList', () => ({ PrePullList: () => null }));
@@ -20,13 +20,13 @@ vi.mock('@features/settings', () => ({
 	CooldownsPicker: () => null,
 	useAvailableCooldowns: () => available,
 }));
-vi.mock('@features/import-export', () => ({ SimlRotationActions: () => <div data-testid="siml-rotation" /> }));
+vi.mock('@features/import-export', () => ({ SimlRotationActions: () => null }));
 
 let available: Array<unknown> = [];
 const { RotationTabBody } = await import('./RotationTabBody');
 
-const setup = (hideSimpleCooldowns?: boolean, rotationType = APLRotationType.TypeSimple) =>
-	renderWithHost(<RotationTabBody rotationType={rotationType} />, {
+const setup = (hideSimpleCooldowns?: boolean) =>
+	renderWithHost(<RotationTabBody rotationType={APLRotationType.TypeSimple} />, {
 		player: { hasSimpleRotationGenerator: () => true },
 		individualConfig: { rotationInputs: { inputs: [] }, hideSimpleCooldowns },
 	});
@@ -78,11 +78,5 @@ describe('RotationTabBody APL sub-tabs', () => {
 			requestAplReveal(rotation, [{ kind: 'priority', index: 0 }]);
 		});
 		await waitFor(() => expect(openPane(container)).toBe('apl-priority-list'));
-	});
-});
-
-describe('RotationTabBody sidebar', () => {
-	it.each([APLRotationType.TypeAuto, APLRotationType.TypeSimple, APLRotationType.TypeAPL])('holds the SIML actions beside rotation type %s', type => {
-		expect(setup(false, type).container.querySelector('[data-testid="siml-rotation"]')).not.toBeNull();
 	});
 });

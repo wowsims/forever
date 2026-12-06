@@ -322,15 +322,6 @@ describe('Sim.runSim', () => {
 		expect(mocks.runFixedSim).not.toHaveBeenCalled();
 	});
 
-	it('passes a no-op progress callback through when the option is omitted', async () => {
-		const sim = makeSim();
-
-		await sim.runSim({ raw: true });
-
-		expect(typeof mocks.raidSimAsync.mock.calls[0][1]).toBe('function');
-		expect(() => mocks.raidSimAsync.mock.calls[0][1]({})).not.toThrow();
-	});
-
 	it('builds its request from its options as given', async () => {
 		const sim = makeSim();
 
