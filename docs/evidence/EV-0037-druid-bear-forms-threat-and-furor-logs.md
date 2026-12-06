@@ -78,7 +78,8 @@ Both sources contribute. The values are medians. Drop the deltas next to the dru
 - Mana users, whose melee gives 0.61 (83): Shadow Bolt gives 1.20 (7), Shadow Word: Pain ticks 1.24 (11) and Lightning
   Bolt 1.16 (4). Mana users give about 1.0 on 7 hits at level 36.
 - Weapon specials from attackers without mana: Shield Slam reads 1.05, Strike 0.97 and Shoot 0.95.
-- A mana user's Shoot reads 0.57 to 0.66 against its melee's 0.59, and Cleave about 1.3 (11) at level 36.
+- A mana user's Shoot reads 0.57 to 0.66 against its melee's 0.59.
+- Cleave: about 1.3 (11) at level 36.
 - Mortal Strike reads 1.2 to 1.3.
 
 ## Other readings
