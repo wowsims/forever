@@ -13,7 +13,7 @@
   report's region: of the 4,645 hits under the seal, 3,977 ran on 1.60.1.71139 or 1.60.1.71309. The hotfix each player
   ran is not recorded. No hotfix export from the window that lists its changed spells names Holy Strike or the seal.
 - Date: 2026-11-11 06:02 to 2026-12-06 14:38 UTC
-- Pull request: not recorded
+- Pull request: #1442
 
 ## Method
 
