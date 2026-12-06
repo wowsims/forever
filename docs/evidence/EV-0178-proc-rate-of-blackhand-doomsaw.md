@@ -3,13 +3,14 @@
 - Claim: Blackhand Doomsaw (item 12583) casts Fatal Wound (16549) at 1 PPM, priced on the weapon base speed (3.5) of
   each hit that rolls it. A feral druid's white swings read the same rate when each is priced on the paw's speed (Cat
   Form 1.0, Bear and Dire Bear Form 2.5).
-- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000): the 858 reports listed under §Reports, starting from
-  2026-11-15 21:57 to 2026-12-05 21:30 UTC
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000): the 858 reports listed under §Reports, which start
+  between 2026-11-15 21:57 and 2026-12-05 21:30 UTC; fights not listed
 - Game build: 1.60.1.70938 to 1.60.1.71309 by report date and region (70959 from 2026-11-17 15:19 UTC in the US and
   2026-11-18 02:04 UTC in the EU, 71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC in the US and
   2026-11-25 02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC in the US and the EU, 71309 from 2026-12-05 00:57
-  UTC); 711 reports start after hotfix push 114399 (2026-11-25 01:15 UTC). The sim's item database is 1.60.1.71309,
-  push 114715; the hotfix each player ran is not recorded
+  UTC; KR and CN took 70959 on 2026-11-18 at 20:06 and 21:17 UTC and 71139 on 2026-11-25 at 20:48 and 21:33 UTC,
+  with no 71091); 711 reports start after hotfix push 114399 (2026-11-25 01:15 UTC). The sim's item database is
+  1.60.1.71309, push 114715; the hotfix each player ran is not recorded
 - Date: 2026-11-15 to 2026-12-05
 - Pull request: #1430
 
@@ -25,11 +26,12 @@ missed, dodged and parried ones included. It goes to the unit on its target at i
 failing that, to the next unit on that target within 30 ms (1,231 procs). Inside the counted stretches 264 procs have
 no unit. Only units strictly between the first and last proc of a stretch count. A stretch ends at a snapshot that
 shows another main hand or after 150 units with no proc; a druid's stretch ends at snapshots alone, since the form's
-attacks never roll and a run of 150 units with no proc is common for them. Killing blows are left out: they bring 150
-procs on 20,238 units.
+attacks never roll and a run of 150 units with no proc is common for them. Killing blows are left out: they bring 145
+procs on 18,430 units, and for the druids 7 on 4,231.
 
 A unit holds one roll per melee-table hit. Judgement of Command holds two until hotfix push 114399 (2026-11-25 01:15
-UTC) and one after it, and Execute two before 2026-11-20 23:52 UTC (EV-0155). Shield Slam, Shield Bash, Thunder Clap
+UTC) and one after it (EV-0155). Execute holds two until hotfix push 114313 (EV-0155), which the count takes at
+2026-11-20 23:52 UTC, the time the push was exported. Shield Slam, Shield Bash, Thunder Clap
 and Shank hold none. A Rend or Sunder Armor landing logs no damage and is not counted as a roll, which reads warriors a
 little high. A Fatal Wound a main-hand white swing casts rolls the polearm once more (R-0040), and the sim makes that
 roll itself, so the rate leaves out the second proc of such a swing (687 of 36,023 procs). PPM is the procs over each
@@ -55,8 +57,12 @@ once:
 | All but druids | 90,102 |              5,535 |  6.14% | 1.05 |
 
 The specials most units hold read close to a white swing's chance per unit: Holy Strike 5.9%, a seal's hit 5.7% to
-5.8%, a Windfury Totem hit 5.9%, Whirlwind 5.9%, Cleave 6.1%, Raptor Strike 5.7%. The rate holds by region (EU 1.01 on 374 runs, US 1.01 on 332; CN and KR 21 runs) and over time, all hits with
-second procs: 1.04 for runs from 2026-11-15 to 11-19, 1.02 from 11-20 to 11-30 and 1.01 from 12-01 to 12-05.
+5.8%, a Windfury Totem hit 5.9%, Whirlwind 5.9%, Cleave 6.1%, Bloodthirst 6.2%, Raptor Strike 5.7%; Mortal Strike
+reads 5.3% and Strider Kick 4.8%.
+
+Counted with second procs in, as the 1.014 above, the rate holds by region (EU 1.01 on 374 runs, US 1.01 on 332; CN
+and KR 21 runs) and over time: 1.04 for runs from 2026-11-15 to 11-19, 1.02 from 11-20 to 11-30 and 1.01 from 12-01 to
+12-05.
 
 The druids, 161 runs of 121 characters, priced on the paw's speed:
 
@@ -64,7 +70,7 @@ The druids, 161 runs of 121 characters, priced on the paw's speed:
 | ----------------------- | ----------------: | ----: | -----: | ----------------: | ----------------: |
 | Cat Form                |            66,208 | 1,090 |  1.65% |              0.99 |              0.28 |
 | Bear and Dire Bear Form |            17,704 |   720 |  4.07% |              0.98 |              0.70 |
-| Both                    |            83,912 | 1,810 |  2.16% | 0.98 [0.94, 1.03] |                   |
+| Both                    |            83,912 | 1,810 |  2.16% | 0.98 [0.94, 1.02] |                   |
 
 The form's attacks bring 2 procs on 121,513 units (R-0056), and the Windfury Totem hits of a druid in a form none on
 17,455. A white swing's Fatal Wound brings no second proc for a druid in a form.
