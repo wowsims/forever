@@ -9,7 +9,7 @@ import { SavedGearSet } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { createSimStore, patchSlice } from '@sim/state/sim_store';
 import { readStored, renderReady } from '@testing/saved_panel';
-import { fakeHost } from '@testing/sim/fake_host';
+import { displayMetricsSim, fakeHost } from '@testing/sim/fake_host';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -70,6 +70,7 @@ const hostParts = ({ powerTools = true } = {}) => {
 			db: { lookupEquipmentSpec },
 			env: { storage: window.localStorage },
 			encounter: { toProto: () => Encounter.create() },
+			...displayMetricsSim(),
 		},
 		individualConfig: {
 			presets: {

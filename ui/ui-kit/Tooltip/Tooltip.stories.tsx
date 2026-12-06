@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
 
+import { IndexedTooltip } from './IndexedTooltip';
 import { LocaleHtml as LocaleHtmlContent } from './LocaleHtml';
 import { Tooltip, type TooltipPlace } from './Tooltip';
 import { tooltipAnchorProps } from './utils';
@@ -89,5 +90,43 @@ export const Unpadded: Story = {
 export const LocaleHtml: Story = {
 	args: {
 		content: <LocaleHtmlContent html="Increases <strong>haste</strong> by <em>5%</em> for 10 sec." />,
+	},
+};
+
+const SPELLS = [
+	{ name: 'Fireball', school: 'Fire' },
+	{ name: 'Frostbolt', school: 'Frost' },
+];
+
+/**
+ * `IndexedTooltip`: one tooltip serves every anchor and renders a card for the item the hovered anchor indexes; the last
+ * anchor indexes nothing, so its own text shows.
+ */
+export const Indexed: Story = {
+	render: () => (
+		<div className="flex gap-4 p-24">
+			{SPELLS.map((spell, index) => (
+				<button key={spell.name} type="button" className={ANCHOR} data-item-index={index} {...tooltipAnchorProps('tooltip-story-indexed')}>
+					{spell.name}
+				</button>
+			))}
+			<button type="button" className={ANCHOR} {...tooltipAnchorProps('tooltip-story-indexed', 'Plain <strong>text</strong>')}>
+				Plain
+			</button>
+			<IndexedTooltip
+				id="tooltip-story-indexed"
+				items={SPELLS}
+				indexAttribute="data-item-index"
+				renderItem={spell => (
+					<div className="border border-surface-border bg-overlay p-2 text-xs">
+						{spell.name}: {spell.school}
+					</div>
+				)}
+			/>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		await userEvent.hover(within(canvasElement).getByRole('button', { name: 'Frostbolt' }));
+		await expect((await within(canvasElement).findByRole('tooltip')).textContent).toBe('Frostbolt: Frost');
 	},
 };

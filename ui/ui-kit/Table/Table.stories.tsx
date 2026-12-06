@@ -58,6 +58,9 @@ export const Dense: Story = { args: { dense: true } };
 export const Plain: Story = { args: { variant: 'plain' } };
 export const RowRulesOnly: Story = { args: { variant: 'rows' } };
 export const Small: Story = { args: { size: 'sm' } };
+export const MutedRules: Story = { args: { variant: 'muted' } };
+/** The extra-small size with muted rules and dense cells, as a tooltip card's table. */
+export const ExtraSmall: Story = { args: { size: 'xs', variant: 'muted', dense: true } };
 export const Flush: Story = { args: { variant: 'plain', flush: true } };
 export const WrappingHeader: Story = {
 	args: {
