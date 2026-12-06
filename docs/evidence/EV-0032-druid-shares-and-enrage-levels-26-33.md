@@ -14,8 +14,8 @@
 | Rake ticks read the attack power at the tick              | 334 of 337 at the live attack power, 325 of 340 at the cast's                            |
 | Blood Frenzy 2/2 in Bear Form                             | +5 rage on every non-periodic crit, once per Swipe target, 90 of 90                      |
 
-For Enrage, the character sheet reads 60 bonus armor with one weapon and 100 after a cloak and trinket swap. Those
-readings are taken from the jump at a shift (1.8 × bonus armor). The items' own bonus armor reads 45 and 76, so how the
+For Enrage, the character sheet reads 60 bonus armor with one weapon and 100 after a cloak and trinket swap. Take those
+readings from the jump at a shift (1.8 × bonus armor). The items' own bonus armor reads 45 and 76, so how the
 item's 45 becomes 60 is open. The game takes 0.27 × (2.8 × (item armor + bonus armor) + 2 × Agility), with buff armor
 untouched and no level term. The rule gives 40 of 40 Enrage pairs on the sheet.
 

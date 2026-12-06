@@ -56,16 +56,16 @@ The count covers 22 items in 219 reports.
   crediting gives avoided Windfury hits.
 - Avoided Windfury hits: 9 credits in 2,963.
 
-A test with no crediting gives the same answer. The test takes a white swing or melee ability with nothing else around
-it. The test leaves out extra-attack items, since their granted swing sits beside the hit.
+A test with no crediting gives the same answer. In the test, take a white swing or melee ability with nothing else
+around it. Leave out extra-attack items, since their granted swing sits beside the hit.
 
 - When a landed Windfury hit follows it: the swing or ability is followed by 1.98 times the procs.
 - When an avoided Windfury hit follows it: the swing or ability is followed by 1.00 times the procs.
 
-EV-0119's test of swings followed by a Windfury hit was rerun with the Windfury hit placed 10 to 60 ms after its
-trigger. The rerun credits 674 procs to 15,855 Windfury hits, against 673.6 expected.
+Rerun EV-0119's test of swings followed by a Windfury hit, with the Windfury hit placed 10 to 60 ms after its trigger.
+The rerun credits 674 procs to 15,855 Windfury hits, against 673.6 expected.
 
-The table holds every item with 400 or more landed Windfury hits.
+List in the table every item with 400 or more landed Windfury hits.
 
 | Item                        | Proc                 | Landed Windfury hits | Credited | Expected per class | If Windfury hits never rolled |
 | --------------------------- | -------------------- | -------------------: | -------: | -----------------: | ----------------------------: |
@@ -112,30 +112,30 @@ Without that line:
 - Dual wield: 353 against 382.7.
 - Thrash Blade: 628 against 665.4.
 
-Up to 39 more procs (24 dual wield, 15 single weapon) log within 20 ms before a landed Windfury hit. These procs go to a
-hit logged between the proc and the Windfury hit.
+Up to 39 more procs (24 dual wield, 15 single weapon) log within 20 ms before a landed Windfury hit. Credit these procs
+to a hit logged between the proc and the Windfury hit.
 
-EV-0002's Thrash Blade white rate counts 106 procs on 7,884 clean white swings. Its Thrash Blade counts were rerun with
-its script and the swings split by the gear at the time. The counts read low for two reasons:
+EV-0002's Thrash Blade white rate counts 106 procs on 7,884 clean white swings. Rerun its Thrash Blade counts with its
+script, and split the swings by the gear at the time. The counts read low for two reasons:
 
 - 6,345 of those white swings belong to wearers with an off-hand weapon. Their white lines mix the blade's swings with
   the off hand's, which never roll Thrash Blade. Those swings read 76 (1.2%). The 1,126 swings with no off-hand weapon
   read 30 (2.7%). For the same wearers, the Windfury hits read 11 of 305 (3.6%).
-- A swing counts only if it is the first line in its millisecond. In a millisecond, an avoided line sorts before a
-  landed one. If a swing's granted swing was avoided in that millisecond, the swing drops out. Each of those swings
-  procced. Taking the landed line first gives 131 of 7,947 (1.6%).
+- Its script counts a swing only if it is the first line in its millisecond. In a millisecond, an avoided line sorts
+  before a landed one. If a swing's granted swing was avoided in that millisecond, the swing drops out. Each of those
+  swings procced. Taking the landed line first gives 131 of 7,947 (1.6%).
 
-The same script ran on a later scan, 36 more reports with a Thrash Blade wearer. For single-weapon wearers:
+Run the same script on a later scan, 36 more reports with a Thrash Blade wearer. For single-weapon wearers:
 
 - Windfury hits: 69 of 1,891 (3.6%).
 - White swings: 293 of 7,973 (3.7%), or 318 of 7,998 (4.0%) with the landed line first.
 
 ## Hack and Slash by setup
 
-Rogues, events after the 2026-11-14 02:00 UTC hotfix, log order as above. "Sword" is a sword or an axe.
+Take rogues and the events after the 2026-11-14 02:00 UTC hotfix, with log order as above. "Sword" is a sword or an axe.
 
-Each rogue's own chance on cast melee abilities, which are main-hand hits, gives the expected count. So the count covers
-talent ranks. It includes only rogues with 200 or more cast melee abilities.
+Compute the expected count from each rogue's own chance on cast melee abilities, which are main-hand hits. So the count
+covers talent ranks. Include only rogues with 200 or more cast melee abilities.
 
 | Sword in       | Windfury hit        | Avoided Windfury hit | Cast melee ability   | White swings, both hands | Credited / expected on Windfury hits |
 | -------------- | ------------------- | -------------------- | -------------------- | ------------------------ | ------------------------------------ |

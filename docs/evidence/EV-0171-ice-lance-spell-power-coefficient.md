@@ -16,9 +16,9 @@
 ## Method
 
 Pair every Ice Lance cast by the mage with its damage event on the same target. Take spell power from the caster's cast
-line. The damage is `baseAmount`, the amount before the crit and before any partial resist. Count Fingers of Frost as
-frozen when one of its charges is removed within 50 ms of the cast. A Frost Nova, Freeze or Frostbite on the target
-counts too. Read Ice Barrier, Frigid Power and Draconic Infused Emblem from the mage's auras at the cast. Divide each
+line. Take the damage as `baseAmount`, the amount before the crit and before any partial resist. Count Fingers of Frost
+as frozen when one of its charges is removed within 50 ms of the cast. Count a Frost Nova, Freeze or Frostbite on the
+target too. Read Ice Barrier, Frigid Power and Draconic Infused Emblem from the mage's auras at the cast. Divide each
 hit by the frozen, Ice Barrier and Frigid Power multipliers. Leave out hits on targets above level 60 (those take a
 level factor).
 
@@ -43,9 +43,9 @@ to 2.01). Frost Nova without Fingers of Frost reads ×4 on its three hits.
 
 ## Draconic Infused Emblem
 
-The Emblem's buff (1318930) adds 35 spell damage while it lasts, and 35 more against Dragonkin. Its gain is the damage
-with the buff up less the damage with it down, in the same gear. Weight each gear setup by the inverse of its variance.
-Leave out hits on Plagued Hatchlings, whelps and the only target whose name reads as Dragonkin.
+The Emblem's buff (1318930) adds 35 spell damage while it lasts, and 35 more against Dragonkin. Take its gain as the
+damage with the buff up less the damage with it down, in the same gear. Weight each gear setup by the inverse of its
+variance. Leave out hits on Plagued Hatchlings, whelps and the only target whose name reads as Dragonkin.
 
 Ice Lance gains +1.4 ± 1.0 over three gear setups in the first geared set. It gains +2.8 ± 0.9 over five in the second,
 and +2.2 ± 0.7 together. A coefficient of 0.115 gives +4.0. With the hatchlings kept, the sets read +1.9 ± 1.1 and

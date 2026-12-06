@@ -21,8 +21,8 @@
 - Pull request: #1049
 
 The 74 reports were drawn at random from the zone's reports that log Enrage, and hold 100 warriors who gain it. For each
-warrior, every hit taken is set against their Enrage applybuff and refreshbuff lines. A hit counts only when no other
-hit on the same warrior falls within 50 ms of it. So a gain can belong to that hit alone. A gain counts for it when it
+warrior, set every hit taken against their Enrage applybuff and refreshbuff lines. Count a hit only when no other hit on
+the same warrior falls within 50 ms of it. So a gain can belong to that hit alone. Count a gain for it only when it
 comes within 50 ms after. A window of 300 ms gives the same zeros and the same landed rates.
 
 | Hit taken             | Hits   | Enrage gains | Rate  |

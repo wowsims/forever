@@ -18,7 +18,7 @@
 
 ## The swing timer and the queue
 
-Each throw is checked against two models. In one the timer runs on (next swing = last swing + weapon speed). In the
+Check each throw against two models. In one the timer runs on (next swing = last swing + weapon speed). In the
 other the cast restarts it (cast end + weapon speed). The explosive rows carry no Do Not Reset Combat Timers (attributes
 word 2 0x20000).
 So the sim had reset the swing on every throw.
@@ -80,7 +80,7 @@ The 17 boss uses:
 - Hakkar 1.
 - High Priest Thekal 1.
 
-The adds counted are the ones that landed at least once:
+Count the adds that landed at least once:
 
 - Bone Construct 40 uses of 385 to 516.
 - Yauj Brood 12 of 13 up to 828 and one full resist.

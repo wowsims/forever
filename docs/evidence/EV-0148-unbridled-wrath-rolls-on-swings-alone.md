@@ -15,7 +15,7 @@
 
 ## Method
 
-Only the stretches inside the five instances count. A hit is one of the warrior's own damage or miss lines. The lines
+Count only the stretches inside the five instances. A hit is one of the warrior's own damage or miss lines. The lines
 are:
 
 - a white swing
@@ -23,11 +23,11 @@ are:
 - a Heroic Strike, Cleave, Shield Slam, Revenge, Thunder Clap, Retaliation, Victory Rush or Shield Bash
 
 Landed means a hit, a crit or a glancing blow. A proc is an energize of 12964. A hit has one when it logs from 5 ms
-before the hit to 40 ms after it. A hit is isolated when the warrior logs no
-other hit within 100 ms of it. A Cleave's lines on its targets log within 3 ms of each other, nearly all in the same ms,
-and count as one cast. Lines of one Thunder Clap or Retaliation that log in the same ms do not break each other's
-isolation, and each counts as a hit. The same window shifted 0.3 to 0.9 s later finds a proc after 0.7% of hits, the
-rate of chance coincidence.
+before the hit to 40 ms after it. A hit is isolated when the warrior logs no other hit within 100 ms of it. A Cleave's
+lines on its targets log within 3 ms of each other, nearly all in the same ms. Count them as one cast. Count each line
+of one Thunder Clap or Retaliation as a hit. Lines of one Thunder Clap or Retaliation that log in the same ms do not
+break each other's isolation. The same window shifted 0.3 to 0.9 s later finds a proc after 0.7% of hits, the rate of
+chance coincidence.
 
 ## Unbridled Wrath
 
@@ -80,8 +80,8 @@ before that push, so its 0.26% after melee abilities alone reads the old row.
 ## Warrior's Resolve
 
 Warrior's Resolve (450587) comes from the 6 pieces of Battlegear of Valor, and a proc is its 450589 heal. EV-0144 prices
-it on the weapon's base speed, 2.2 s here. A proc goes to a hit when it logs from 10 ms before the hit to 40 ms after
-it. A proc next to two hits counts for both. The swings are every landed white swing and Windfury Totem hit.
+it on the weapon's base speed, 2.2 s here. Give a proc to a hit when it logs from 10 ms before the hit to 40 ms after
+it. Count a proc next to two hits for both. The swings are every landed white swing and Windfury Totem hit.
 
 | Swings                         | Procs / landed hits | Chance | PPM at 2.2 s |
 | ------------------------------ | ------------------- | ------ | ------------ |

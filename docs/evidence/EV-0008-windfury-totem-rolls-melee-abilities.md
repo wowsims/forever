@@ -71,7 +71,7 @@ Measured and left for logs after the deploy:
 - Pull request: #1287
 
 The logs carry no Windfury Totem aura. Count a hit as under the totem when the same player logs another Windfury Totem
-hit (8516, 10608 or 10610) within 10 s of it.
+hit (8516, 10608 or 10610). That hit must log within 10 s of the counted hit.
 
 A parent is one of these:
 
@@ -86,23 +86,23 @@ Count a parent as standing alone when the player logs none of these:
 - a Windfury Totem hit in the 110 ms before it
 - a white swing, melee cast or extra attack in the 110 ms after it
 
-Spells, damage shields and periodic damage do not count against the parent.
+Do not count spells, damage shields and periodic damage against the parent.
 
 A Seal of Command hit, a Windfury Weapon hit and Judgement of Command's damage log about 33 ms after the hit that sets
-them off. A Windfury Totem hit logs with the same lag after its own parent. When such a triggered hit logs up to 75 ms
-after the parent, it belongs to the parent, with one exception. A Windfury Totem hit can log at or after the parent and
-before the triggered hit. If the triggered hit logs 12 ms or more after that Windfury Totem hit, it belongs to that hit
-and not to the parent. If a triggered hit logs 75 to 110 ms after the parent and no Windfury Totem hit takes it, leave
-the unit out. The parent and its triggered hits land, and a killing blow leaves the unit out.
+them off. A Windfury Totem hit logs with the same lag after its own parent. Give such a triggered hit that logs up to 75
+ms after the parent to the parent, with one exception. A Windfury Totem hit can log at or after the parent and before
+the triggered hit. If the triggered hit logs 12 ms or more after that Windfury Totem hit, give it to that hit and not to
+the parent. If a triggered hit logs 75 to 110 ms after the parent and no Windfury Totem hit takes it, leave the unit
+out. Require the parent and its triggered hits to land, and leave out a unit with a killing blow.
 
-Count a unit when a Windfury Totem hit lands on one of its targets up to 110 ms after the parent. Count a run logged in
-two reports once, and count players by name.
+Count a unit when a Windfury Totem hit lands on one of its targets. That hit must log up to 110 ms after the parent.
+Count a run logged in two reports once, and count players by name.
 
 The totem's 100 ms cooldown lets a unit bring one Windfury Totem hit. When the swing procs the totem, the seal or
 Windfury Weapon hit after the swing cannot.
 
-A triggered hit's row therefore keeps the units with no Windfury Totem hit before the triggered hit's time plus 20 ms.
-The row counts a Windfury Totem hit 20 ms or more after the triggered hit.
+In a triggered hit's row, keep a unit with no Windfury Totem hit before the hit's time plus 20 ms. Count a Windfury
+Totem hit 20 ms or more after the triggered hit in the row.
 
 Plain white swings have a median lag of 30 ms. At that lag, the same split finds such a late hit on 0.4% of paladins'
 swings and 0.6% of shamans'.
@@ -150,7 +150,7 @@ draws.
 | Shield Slam                                                       |     114 | 0 of 10,331              | 5,715 of 33,252 (17.2%)  | 0                 |
 | Shield Bash                                                       |     119 | 0 of 915                 | 5,976 of 34,605 (17.3%)  | 0                 |
 
-Retaliation's ratio takes the 25 runs with no off-hand weapon, whose hits read 36 of 215 (16.7%). A Judgement under
+Take Retaliation's ratio over the 25 runs with no off-hand weapon, whose hits read 36 of 215 (16.7%). A Judgement under
 another seal brings no melee hit, and its 0.1% shows that the Judgement cast itself does not roll the totem.
 
 Read a Holy Strike's main hand, off hand and talents from the paladin's last combatant info before the hit. If none
@@ -163,7 +163,7 @@ Every Holy Strike unit had its gear and talents read.
   had Shieldsworn.
 - The 8 paladins with a one-hander and a shield but no Shieldsworn read below the white chance on few hits.
 
-Shield Slam and Shield Bash count as cast melee abilities under the same rule.
+Count Shield Slam and Shield Bash as cast melee abilities under the same rule.
 
 ### Reports
 
@@ -338,27 +338,27 @@ A parent is one of the player's own events:
 - The landed hit of a melee ability that deals damage.
 - The cast of a melee ability that deals none.
 
-Count a cast as landed when no miss, dodge, parry, immune or resist of it on its target logs within 60 ms. Split these
-casts by whether a debuff event on that target logs within 150 ms after the cast. The event is an apply, a new stack or
-a refresh of the same spell. No counted cast of these abilities logged damage of its own within 60 ms.
+Count a cast as landed when its target logs no miss, dodge, parry, immune or resist of it. Look within 60 ms of the
+cast. Split these casts by whether a debuff event on that target logs within 150 ms after the cast. The event is an
+apply, a new stack or a refresh of the same spell. No counted cast of these abilities logged damage of its own within 60
+ms.
 
 A parent stands alone when none of these falls near it:
 
 - another cast or non-periodic hit of the player from 150 ms before it to 110 ms after it
 - a Windfury Totem hit in the 110 ms before it
 
-In the first item, Windfury Totem hits and the parent's own events do not count.
+In the first item, do not count Windfury Totem hits and the parent's own events.
 
-Count a parent as under the totem when the player logs another Windfury Totem hit (8516, 10608, 10610 or 27621) within
-10 s of it. The other hit must fall outside the 110 ms after the parent. A parent procs when a Windfury Totem hit of
-the player logs up to 110 ms after the parent.
+Count a parent as under the totem when the player logs another Windfury Totem hit (8516, 10608, 10610 or 27621). That
+hit must log within 10 s of the parent. Take the other hit from outside the 110 ms after the parent. A parent procs when
+a Windfury Totem hit of the player logs up to 110 ms after the parent.
 
-Count a player once in each report for the players columns. A run logged in two reports counts in both.
+Count a player once in each report for the players columns. Count a run logged in two reports in both.
 
-These rates sit below those of §Count of the 2026-11-25 to 2026-11-27 reports, the rogues' most. A poison, seal or
-weapon imbue hit in the 110 ms after a parent leaves it out. That includes the one its Windfury Totem hit sets off. So
-each row stands against its own class's reference from this count: the white swing for warriors, Sinister Strike for
-rogues.
+These rates sit below those of §Count of the 2026-11-25 to 2026-11-27 reports, the rogues' most. Leave out a parent with
+a poison, seal or weapon imbue hit in the 110 ms after it. That includes the one its Windfury Totem hit sets off. So set
+each row against its own class's reference from this count: the white swing for warriors, Sinister Strike for rogues.
 
 | Parent                                   | Before 71139 (2026-11-25 19:14 UTC) | Players | From 71139                | Players |
 | ---------------------------------------- | ----------------------------------- | ------: | ------------------------- | ------: |
@@ -377,7 +377,7 @@ rogues.
 | Rogue, Cheap Shot, no debuff logged      | 213 of 1,898 (11.2%)                |     568 | 181 of 1,411 (12.8%)      |     425 |
 
 Shield Slam never rolls the totem. Its 4 of 51,896 is how often a Windfury Totem hit that another hit set off lands in a
-lone parent's 110 ms. The table takes it from 71139 on.
+lone parent's 110 ms. Take it in the table from 71139 on.
 
 Garrote and Cheap Shot, the openers, read below Sinister Strike. An opener counts as under the totem by a Windfury Totem
 hit up to 10 s after it. So one cast before the totem reached the player counts too.

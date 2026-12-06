@@ -14,11 +14,11 @@
 EV-0002, EV-0034, EV-0036 and EV-0038 in their §Count of the 2026-12-05 logs, and EV-0040 and EV-0210, read the same
 log with this method.
 
-Threat comes from ThreatLog windows, aligned to the combat log at the addon's time less 0.25 s. A window holds one
+Take threat from ThreatLog windows, aligned to the combat log at the addon's time less 0.25 s. A window holds one
 ability's hits or ticks, or white swings alone. If the threat a window adds is within 1 of the model, the window fits.
 
 A threat multiplier is on the damage, on top of the form's. The druid wears no other threat aura, and only spell 21178
-carries a threat modifier. The windows were checked against threat the sim already models:
+carries a threat modifier. Check the windows against threat the sim already models:
 
 | Control                                         | Multiplier          | Windows | Windows that fit |
 | ----------------------------------------------- | ------------------- | ------: | ---------------: |
@@ -28,12 +28,12 @@ carries a threat modifier. The windows were checked against threat the sim alrea
 | Dire Bear Form, white swings, Thorns and others | 2.151               |      48 |               37 |
 | Faerie Fire 9907 in Dire Bear Form              | 258 = 2 × 60 × 2.15 |      14 |                4 |
 
-Damage is fitted with the attack power from the log less the form's offset, plus Seal of the Dawn's 78 against undead.
-The multipliers are Naturalist 1.10 (NAT), Savage Fury 1.10 (SF), Rend and Tear 1.15 (RT) and Genesis 1.10 (G).
-A special crits for 2.2 times a hit. A white swing and a Windfury Totem hit crit for 2.0. Targets are level 60 or below.
+Fit damage with the log's attack power less the form's offset, plus Seal of the Dawn's 78 against undead. The
+multipliers are Naturalist 1.10 (NAT), Savage Fury 1.10 (SF), Rend and Tear 1.15 (RT) and Genesis 1.10 (G). A special
+crits for 2.2 times a hit. A white swing and a Windfury Totem hit crit for 2.0. Targets are level 60 or below.
 
 The log floors each damage, but threat follows the whole amount. A threat reading therefore sits a little above its
-multiplier. Each damage model is floored to the logged base.
+multiplier. Floor each damage model to the logged base.
 
 ## Maul's threat
 

@@ -17,12 +17,12 @@
 
 ## Method
 
-The rate is the procs over Σ(weapon base speed ÷ 60) of the rolling hits on the enchanted hand. Each run's gear follows
-the wearer's combatantinfo events in time, and a proc counts only while the logged gear holds Icy Chill. Rolls, one
-each:
+The rate is the procs over Σ(weapon base speed ÷ 60) of the rolling hits on the enchanted hand. Follow the wearer's
+combatantinfo events in time for each run's gear, and count a proc only while the logged gear holds Icy Chill. Rolls,
+one each:
 
-- landed white swings of the enchanted hand. A dual wielder's swings split by hand on their damage before armor (Otsu
-  on its logarithm). A run whose swings do not split cleanly (eta under 0.85) is left out whole.
+- landed white swings of the enchanted hand. Split a dual wielder's swings by hand on their damage before armor (Otsu
+  on its logarithm). Leave out whole a run whose swings do not split cleanly (eta under 0.85).
 - main-hand melee specials (Heroic Strike, Revenge, Cleave, Sinister Strike, Hemorrhage, Raptor Strike and the rest of
   the melee table's hits).
 - Holy Strike, Windfury Totem strikes and seal strikes (Seal of Fury, Seal of Command, Seal of Righteousness).
@@ -30,11 +30,11 @@ each:
   casts with no miss logged.
 - off-hand Shanks from 2026-11-20 UTC, and a dual wielder's smaller Whirlwind hit on the off hand.
 
-Shield Slam, Shield Bash, Thunder Clap, Volley, Iceblade Hacker's strike 1298414 and Blade Flurry roll nothing. Killing
-blows, Execute, Mutilate, Judgement of Command, Mocking Blow and Mongoose Bite are left out (EV-0153, EV-0155). Every
-proc from 20 ms before them to 50 ms after, and the hits within 20 ms, are left out with them. A proc is a Chilled event
-from the wearer: applied, refreshed on a target that still had it, or resisted or immune. Events on one target within
-50 ms are one proc. A report's repeated events count once. Intervals are a 2,000-draw bootstrap over wearers.
+Shield Slam, Shield Bash, Thunder Clap, Volley, Iceblade Hacker's strike 1298414 and Blade Flurry roll nothing. Leave
+out killing blows, Execute, Mutilate, Judgement of Command, Mocking Blow and Mongoose Bite (EV-0153, EV-0155). Leave out
+with them every proc from 20 ms before them to 50 ms after, and hits within 20 ms. A proc is a Chilled event from the
+wearer: applied, refreshed on a target that still had it, or resisted or immune. Count events on one target within 50
+ms as one proc. Count a report's repeated events once. Take intervals as a 2,000-draw bootstrap over wearers.
 
 Left out:
 
@@ -61,8 +61,8 @@ No other game files row grants Chilled 1307019, the only other spell that trigge
 The paladins read with the other classes only when their seal strikes roll. The local log's run reads 1.63 with them
 left out.
 
-A lone white swing has no other event of the wearer within 150 ms either side. A proc on its target from 10 ms before to
-100 ms after counts for it (local log left out). Lone Sunder Armor and Rend landings proc 20 times in 753 (2.66 %, 5
+A lone white swing has no other event of the wearer within 150 ms either side. Count a proc on its target from 10 ms
+before to 100 ms after for it (local log left out). Lone Sunder Armor and Rend landings proc 20 times in 753 (2.66 %, 5
 warriors) against 3.07 % for the lone white swings. So debuff-only landings roll it. With them left out, the classes
 other than paladins read 1.05 [0.92, 1.14].
 
@@ -113,7 +113,7 @@ runs. The bootstrap draws each player as one wearer.
 
 ## The local log
 
-The same paladin's local log is counted by EV-0228's method on Σ(1.8 s ÷ 60) of these rolls:
+Count the same paladin's local log by EV-0228's method on Σ(1.8 s ÷ 60) of these rolls:
 
 - the landed main-hand white swings (Reckoning's extra swings among them)
 - Holy Strikes
@@ -122,7 +122,7 @@ The same paladin's local log is counted by EV-0228's method on Σ(1.8 s ÷ 60) o
 
 It gives 147 procs over 4,869 rolls (2,258, 1,969, 347, 295) and 1.01 [0.86, 1.18] PPM. With Seal of Fury's hits left
 out it gives 1.69 [1.44, 1.98]. A proc there is applied (124), refreshed on a target that still had it (17), or
-resisted or immune (6). 56 killing blows and 1 proc are dropped (EV-0153). Its Warcraft Logs report
+resisted or immune (6). Drop the 56 killing blows and 1 proc (EV-0153). Its Warcraft Logs report
 `Wc6Zd1nbBAXMkzaF`, counted by the method above, gives 142 procs over 4,881 rolls, 0.97 (the row above). The two counts
 have not been reconciled. Special attacks roll it:
 

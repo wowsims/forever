@@ -42,6 +42,6 @@ Flamestrike-only rotation on 5 targets (60 s) goes from 3.0 to 8.6 Revelation pr
 - Date: 2026-11-19 23:00 to 2026-11-21 UTC
 - Pull request: #1155
 
-The count runs EV-0142's Method. A tick's share is its resisted damage over the damage before the resist. Set it
-against the caster's own share a on the same mob and school, from control nukes in the same report. Use only pairs with
+Run EV-0142's Method. A tick's share is its resisted damage over the damage before the resist. Set it against the
+caster's own share a from control nukes. Take those in the same report, on the same mob and school. Use only pairs with
 a of 0.1 or more.

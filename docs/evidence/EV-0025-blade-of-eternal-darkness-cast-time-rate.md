@@ -17,7 +17,7 @@
 - Later count: what Arcane Missiles rolls, §Count of the 2026-11-11 to 2026-12-01 reports
 
 On the three mage reports, combatant info confirms the blade in the main hand in 12 fights. The other fights with
-procs are inferred from those procs. There are 554 procs, each tied to the event at its timestamp.
+procs are inferred from those procs. Tie each of the 554 procs to the event at its timestamp.
 
 | Trigger                                                                                                   | Procs |
 | --------------------------------------------------------------------------------------------------------- | ----: |
@@ -65,9 +65,9 @@ The mana each proc restores, a full resist included, is the reading of #1001 on 
 
 ## Harmful spells that deal no damage
 
-Credit each proc in the warlock and priest reports to the wearer's own event logged 0 to 45 ms before the proc's mana
-gain. Credit a damage event first where there is one. Most of the warlocks' procs come off a curse or a damage over time
-effect that lands with no direct damage.
+Credit each proc to the wearer's own event logged 0 to 45 ms before its mana gain. Do this in the warlock and priest
+reports. Credit a damage event first where there is one. Most of the warlocks' procs come off a curse or a damage over
+time effect that lands with no direct damage.
 
 | Trigger                      | Pjd9MWAXgCYTcn7Z | VRrgQJFbdXckaZq7 | NTJzVdMZBQDaqG83 |
 | ---------------------------- | ---------------: | ---------------: | ---------------: |
@@ -89,10 +89,10 @@ The combat log of the warlock in VRrgQJFbdXckaZq7 shows both Wrack procs, at 11:
 Each is logged 16 ms after the SPELL_CAST_SUCCESS and SPELL_AURA_APPLIED of Wrack 1316697 on the target. No damage
 event lies between.
 
-On the two warlock reports, a landing is a cast of one of the spells below. The cast counts when its debuff is applied
-or refreshed on the target within 300 ms after it. Resists, immunities and evades are left out. A landing procs when the
-mana gain is logged 0 to 45 ms after the debuff. Every one of these casts is instant. Corruption's start and end are
-logged at most 1 ms apart.
+On the two warlock reports, a landing is a cast of one of the spells below. Count a cast only when its debuff is applied
+or refreshed on the target within 300 ms after it. Leave out resists, immunities and evades. Count a landing as a proc
+when the mana gain is logged 0 to 45 ms after the debuff. Every one of these casts is instant. Corruption's start and
+end are logged at most 1 ms apart.
 
 | Spell                 | Landings | Procs | Rate |
 | --------------------- | -------: | ----: | ---: |
@@ -148,13 +148,13 @@ spell both proc it on the mage reports.
 
 An Arcane Missiles channel logs nothing as it starts. Each missile logs a cast and, 0.1 to 1.5 s later, its landing. A
 channel is a run of two or more missile casts no more than 1.1 s apart. EV-0098 times the start of a channel. The start
-sits 1 s before the first missile, or 0.5 s before it when the missiles come under 0.75 s apart (Missile Barrage). Count
-a start when the mage has no landing, heal or other cast of its own in the 1.5 s before the first missile. A start procs
-when the proc logs 1.4 s to 0.1 s before the first missile. No landing of the mage may fall in the 60 ms before that
-proc. Count a missile when no other landing of the mage comes within 400 ms of it. A missile procs when the proc logs
-within 60 ms after it. Count each wearer's whole report, not only the fights its combatant info shows the item in. Count a
-report's repeated events once. Time a proc by Engulfing Shadows' mana gain, which logs at the roll. Leave out the bolt's
-damage, which lands later.
+sits 1 s before the first missile, or 0.5 s before it when the missiles come under 0.75 s apart (Missile Barrage). A
+start counts when the mage has no landing, heal or other cast of its own in the 1.5 s before the first missile. Count a
+start as a proc when the proc logs 1.4 s to 0.1 s before the first missile. Leave out a proc that has a landing of the
+mage in the 60 ms before it. Count a missile when no other landing of the mage comes within 400 ms of it. Count a
+missile as a proc when the proc logs within 60 ms after it. Count each wearer's whole report, not only the fights its
+combatant info shows the item in. Count a report's repeated events once. Time a proc by Engulfing Shadows' mana gain,
+which logs at the roll. Leave out the bolt's damage, which lands later.
 
 | Roll          | Counted                                             | Procs | Rate |
 | ------------- | --------------------------------------------------- | ----: | ---: |

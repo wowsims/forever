@@ -14,9 +14,9 @@
 - Pull request: #1280
 
 One wearer, so the rates are observed, not measured. Hits taken are the events of creatures on the wearer: 17,658 in
-all, 9,968 of them landed melee (hit, partial block, crushing blow, crit). Drain Life is credited to the attacker it
-hits. Flamestrike's target events group into one proc per 50 ms. Attacker angle comes from the advanced log positions
-and the wearer's facing. Both procs land 0 to 54 ms after their hit, in the same spell batch.
+all, 9,968 of them landed melee (hit, partial block, crushing blow, crit). Credit Drain Life to the attacker it hits.
+Group Flamestrike's target events into one proc per 50 ms. Take the attacker angle from the advanced log positions and
+the wearer's facing. Both procs land 0 to 54 ms after their hit, in the same spell batch.
 
 ## What rolls
 

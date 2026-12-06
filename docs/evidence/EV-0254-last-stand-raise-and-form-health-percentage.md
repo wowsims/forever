@@ -11,10 +11,10 @@
 
 ## Method
 
-Each cast the player makes carries their current and maximum health and their armor. A buff change reads off the last
-cast before it and the first cast after it, at most 8 s on either side. A pair whose maximum did not move between the
-two casts is left out, since the logged maximum can trail the change. Race comes from War Stomp casts (Tauren). The
-druids' talents and levels come from their combatantinfo.
+Each cast the player makes carries their current and maximum health and their armor. Read a buff change off the last
+cast before it and the first cast after it. Take casts at most 8 s on either side. Leave out a pair whose maximum did
+not move between its casts, since the logged maximum can trail the change. Take race from War Stomp casts (Tauren). Take
+the druids' talents and levels from their combatantinfo.
 
 ## Last Stand
 
@@ -38,8 +38,8 @@ and fade.
 
 ## Health percentage across Bear Form
 
-The pairs here are at most 2 s apart and have health below the maximum on both sides: 30 shifts over 9 druids. 15 of
-them are all the Bear Form shifts of two druids at levels 22 and 35. In them, the reading after the shift is the health
+Count pairs at most 2 s apart with health below the maximum on both sides. They are 30 shifts over 9 druids. 15 of them
+are all the Bear Form shifts of two druids at levels 22 and 35. In them, the reading after the shift is the health
 percentage before it times the new maximum, within 10 health. Current health plus or minus the form's health matches 1
 within 10, and that one matches the kept percentage too. The 11 Dire Bear Form shifts and the remaining 4 Bear Form
 shifts have damage or heals between the two casts.

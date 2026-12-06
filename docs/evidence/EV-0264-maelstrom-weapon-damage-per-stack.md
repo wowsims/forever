@@ -16,10 +16,10 @@
 
 ## Method
 
-Each rank 10 Lightning Bolt (15208) is paired with its hit. The bolt is read as its damage before resists and crit over
-the spell's 361.5 plus 0.714 of the spell power at the cast. The stacks of the buff are read at the cast and at the
-landing. A player's base is the median of their bolts before their first bolt with the bonus. Each later bolt is read
-over that base, by the stacks at the cast. The talent rank is read from the bolts, not from combatant info.
+Pair each rank 10 Lightning Bolt (15208) with its hit. Read the bolt as its damage before resists and crit. Divide it by
+the spell's 361.5 plus 0.714 of the spell power at the cast. Read the stacks of the buff at the cast and at the landing.
+Take a player's base as the median of their bolts before their first bolt with the bonus. Read each later bolt over that
+base, by the stacks at the cast. Read the talent rank from the bolts, not from combatant info.
 
 | Stacks at the cast | Bolts | Over the base, median | Rank 5, 15% a stack |
 | -----------------: | ----: | --------------------: | ------------------: |

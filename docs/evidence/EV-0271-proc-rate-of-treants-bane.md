@@ -17,17 +17,17 @@ The game files give the item a chance-on-hit effect with no proc row, so the rat
 is a landed white swing, Stormstrike, Windfury Weapon strike or Windfury Totem strike, each priced at the two-hander's
 2.7 s. Every proc logs 0 to 2 ms after its hit, so the proc is direct.
 
-The combat log is counted by hand. Its rolling hits are 920 white swings, 290 Stormstrikes, 450 Windfury Weapon strikes
-and 124 Windfury Totem strikes. Its longest stretch with no proc is 89 hits, about 7 expected procs.
-Chance leaves such a stretch in a count this size. So no stretch is dropped.
+Count the combat log by hand. Its rolling hits are 920 white swings, 290 Stormstrikes, 450 Windfury Weapon strikes and
+124 Windfury Totem strikes. Its longest stretch with no proc is 89 hits, about 7 expected procs. Chance leaves such a
+stretch in a count this size. So drop no stretch.
 
 The reports are counted by `forever-sweep-auto/analyze.py` version 21 on every wearer stream on disk for the item. It
 leaves paladins out (owner decision, PR #1302). It drops one hunter's swapped stretch (9.3 active minutes, 109 hits). It
-finds too few lone units for a one-hand white or specials rate. Report dMgz4L3C6YKJqZGQ 2, a shaman with no gear
-snapshot in the report, is left out.
+finds too few lone units for a one-hand white or specials rate. Leave out report dMgz4L3C6YKJqZGQ 2, a shaman with no
+gear snapshot in the report.
 
-The rate pools both counts, rounded to the nearest 0.05. With 4 wearers the interval is a Poisson interval on the
-procs. It is observed: no lone-unit rate checks it.
+Pool both counts, and round the rate to the nearest 0.05. With 4 wearers, take a Poisson interval on the procs as the
+interval. The rate is observed: no lone-unit rate checks it.
 
 ## Rate
 
@@ -48,8 +48,7 @@ Two paladins in four runs, reports 9ACZjfxaJ6FzRXm2 1-3, 6ACxwfnRvMY78FKB 2-3, 4
 JpVM1h4jTWdmYNbB 2-5, the last three one paladin's. A paladin's Treant Slayer logs with the seal hits that follow a
 swing by 25 to 50 ms, so a unit here is a landed white swing or Holy Strike and the wearer's seal hits up to 90 ms after
 it, holding a proc from 5 ms before it to 90 ms after it, with no other unit and no other hit of the wearer within
-400 ms (`pala2.py` in `forever-treantsbane-1206`). Rolls per unit are fitted against the chance of the units with no
-seal hit.
+400 ms (`pala2.py` in `forever-treantsbane-1206`). Fit rolls per unit against the chance of the units with no seal hit.
 
 | Unit                          | Procs / units | Chance | Reads                     |
 | ----------------------------- | ------------: | -----: | ------------------------- |

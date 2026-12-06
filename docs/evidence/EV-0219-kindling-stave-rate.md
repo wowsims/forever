@@ -22,19 +22,19 @@ spell casts have a chance".
 
 ## Method
 
-A roll is a landing on an enemy by an ability the wearer casts: direct damage or a debuff apply or refresh. Periodic
-ticks, misses and resists, wand Shoot, Auto Shot and physical hits are left out. Killing blows are left out too, and so
-are Devouring Plague's applies within 50 ms after it drops from a dying target. Neither ever shows an Ignition:
+A roll is a landing on an enemy by an ability the wearer casts: direct damage or a debuff apply or refresh. Leave out
+periodic ticks, misses and resists, wand Shoot, Auto Shot and physical hits. Leave out killing blows too, and Devouring
+Plague's applies within 50 ms after it drops from a dying target. Neither ever shows an Ignition:
 
 - Killing blows: Mind Blast 0 of 346, Shadow Word: Death 0 of 1,234 and Fire Blast 0 of 763.
 - Moved Devouring Plague applies: 0 of 4,017.
 
 The proc lands on the enemy the hit struck, so the logs cannot tell a roll on a dead target from no roll. A wearer's
 landings within 10 ms of the first form one roll group (the cooldown is the wearer's). A group procs at most once, with
-chance 1 − (1 − p)^N for N landings. A group counts as a proc when an Ignition lands on one of its targets at most 60 ms
-after it. The chance p is the procs per minute times the median cast time of the ability, at least 1.5 s, over 60. Runs
-logged in two reports (same wearer, start within 2 minutes) keep one copy (6 dropped). A wearer's last stretch with no
-proc where 8 or more were due is cut (1,196 groups).
+chance 1 − (1 − p)^N for N landings. Count a group as a proc when an Ignition lands on a group target at most 60 ms
+after it. Take the chance p as procs per minute times a cast time over 60. Take that cast time as the median of the
+ability, at least 1.5 s. Keep one copy of a run logged in two reports (same wearer, start within 2 minutes): 6 dropped.
+Cut a wearer's last stretch with no proc where 8 or more were due (1,196 groups).
 
 ## Rate
 
@@ -71,9 +71,9 @@ Per landing, before the cooldown grouping, the cut and the killing blow rule, th
 
 ## Per ability
 
-The table counts per landing, with killing blows and moved Devouring Plague applies left out. Each Ignition is shared
+The table counts per landing, with killing blows and moved Devouring Plague applies left out. Share each Ignition
 equally among the cast landings on its target in the 60 ms before it. So a debuff landing in the same millisecond as a
-hit (a queued Mind Flay beside Mind Blast) takes no proc from it. Cast time is the median measured from each cast's
+hit (a queued Mind Flay beside Mind Blast) takes no proc from it. Take cast time as the median measured from each cast's
 start, talents and cast speed included.
 
 | Spell              | Cast time | Landings | Procs | Chance |
@@ -214,7 +214,7 @@ P8hC7DK3wgbdH4FM/1, tCRgfnBTbPxGD2kz/1, DTpqWL4GgkJ6mX7M/2-5, 98gKMZXRxqaHL4zN/1
 - Date: 2026-11-11 to 2026-11-30
 - Pull request: #1368
 
-The count runs EV-0025's §Count of the 2026-11-11 to 2026-12-01 reports. A proc is an Ignition 1300782 on an enemy.
+Run EV-0025's §Count of the 2026-11-11 to 2026-12-01 reports. A proc is an Ignition 1300782 on an enemy.
 
 | Roll          | Counted                                                   |       Procs |             Rate |
 | ------------- | --------------------------------------------------------- | ----------: | ---------------: |

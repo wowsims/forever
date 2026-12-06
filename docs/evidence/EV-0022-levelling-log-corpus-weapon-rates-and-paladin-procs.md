@@ -18,8 +18,8 @@ The #958 log of the same date is a different pass (EV-0021).
 
 ## Weapon rates
 
-Each rate is the procs over the landed hits of the weapon, white swings and specials alike, at the weapon's speed.
-The measured rows already in the override table count them the same way.
+Take each rate as the procs over the landed hits of the weapon, at the weapon's speed. Count white swings and specials
+alike. The measured rows already in the override table count them the same way.
 
 | Weapon                                        | Procs / hits | PPM (95%)           | Row | Players           |
 | --------------------------------------------- | ------------ | ------------------- | --- | ----------------- |
@@ -108,9 +108,8 @@ missed strikes.
 - Date: 2026-11-14 and 2026-11-15
 - Pull request: #1032
 
-The count is EV-0119 §Method, run on Bigger Rock on Bigger Stick. The rate is the pooled rate of the table, all its
-rows, rounded to the nearest 0.05 step. The owner sets that rate to 1.5 (pooled 1.55). Its proc spell is Bigger Rock to
-the Face.
+Run EV-0119 §Method on Bigger Rock on Bigger Stick. Take the rate as the pooled rate of the table, all its rows, rounded
+to the nearest 0.05 step. The owner sets that rate to 1.5 (pooled 1.55). Its proc spell is Bigger Rock to the Face.
 
 | Item                        | Class   | Hits   | Procs / isolated hits | Chance | PPM [95%]         | Wearers |
 | --------------------------- | ------- | ------ | --------------------- | ------ | ----------------- | ------- |
@@ -130,15 +129,14 @@ the Face.
 - Date: 2026-11-21 to 2026-11-27
 - Pull request: #1287
 
-The count starts after hotfix push 114094, which gave 20111 the attribute that lets its aura reach beyond the weapon.
-A paladin's points in the talent are read off the talents in its combatant info, and the two-hander off its main hand.
-The count sets paladins with 3/3 and a two-hander against paladins with no point in the talent. A run logged in two
-reports counts once.
+Start the count after hotfix push 114094, which gave 20111 the attribute that lets its aura reach beyond the weapon.
+Read a paladin's points in the talent off the talents in its combatant info. Read the two-hander off its main hand.
+Set paladins with 3/3 and a two-hander against paladins with no point in the talent. Count a run logged in two reports
+once.
 
-Retribution Aura's damage needs no spell power estimate.
-The table counts only paladins with no spell power on their gear and no Champion of the Light.
-It counts only their hits that do not crit, with no Vengeance up.
-It gives the lowest mean hit of a paladin over the amount the game files state:
+Retribution Aura's damage needs no spell power estimate. In the table, count only paladins with no spell power on their
+gear and no Champion of the Light. Count only their hits that do not crit, with no Vengeance up. The table gives the
+lowest mean hit of a paladin over the amount the game files state:
 
 | Retribution Aura | No points          | 3/3 with a two-hander     |
 | ---------------- | ------------------ | ------------------------- |
@@ -147,9 +145,9 @@ It gives the lowest mean hit of a paladin over the amount the game files state:
 | 10299            | 0.932, 12 paladins | 1.054, 1 paladin          |
 | 10300            | 0.943, 7 paladins  | 1.074, 1 paladin          |
 
-Exorcism, Hammer of Wrath and Judgement of Righteousness scale with spell power, which the reports do not carry. Each
-paladin's spell power is taken from its own Retribution Aura 10301 hits.
-Each hit is set against the amount the game files give at that spell power:
+Exorcism, Hammer of Wrath and Judgement of Righteousness scale with spell power, which the reports do not carry. Take
+each paladin's spell power from its own Retribution Aura 10301 hits. Set each hit against the amount the game files give
+at that spell power:
 
 | Spell                            | 3/3 with a two-hander    | Over paladins with no points                                  |
 | -------------------------------- | ------------------------ | ------------------------------------------------------------- |

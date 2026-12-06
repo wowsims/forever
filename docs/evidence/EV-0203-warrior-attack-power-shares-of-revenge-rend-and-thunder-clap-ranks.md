@@ -13,11 +13,11 @@
 - Pull request: #1232
 
 Fit each hit's damage against the sheet's attack power. Count a share as measured when the free slope's 95% interval
-holds the value. A share also counts when the damage the row predicts matches the logged amount. A match is a residual
-centred on 0 or an exact match of the floored amount. Rend ticks read the attack power at the tick. The flat physical
-damage bonus applies to Revenge and not to Thunder Clap or Rend ticks. Revenge's damage in
-Defensive Stance is `floor(0.9 x (1 + 0.2 x Improved Revenge rank) x (roll + 0.25 x AP + flat))`. The roll is a whole
-number. Thunder Clap's is `floor(multiplier x (base + 0.07 x AP))`.
+holds the value. Count a share also when the damage the row predicts matches the logged amount. A match is a residual
+centred on 0 or an exact match of the floored amount. Read the attack power of a Rend tick at the tick. The flat
+physical damage bonus applies to Revenge and not to Thunder Clap or Rend ticks. Revenge's damage in Defensive Stance is
+`floor(0.9 x (1 + 0.2 x Improved Revenge rank) x (roll + 0.25 x AP + flat))`. The roll is a whole number. Thunder Clap's
+is `floor(multiplier x (base + 0.07 x AP))`.
 
 ## Revenge
 

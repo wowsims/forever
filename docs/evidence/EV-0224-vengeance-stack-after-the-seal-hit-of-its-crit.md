@@ -16,12 +16,12 @@
 
 ## Method
 
-The probe reads each paladin's own damage and aura events. Vengeance's stacks come from the paladin's own Vengeance
-apply, stack, refresh and remove events, with no expiry timer. A crit at five stacks logs no refresh, so the state
-follows the remove events alone.
+Read each paladin's own damage and aura events. Take Vengeance's stacks from the paladin's own Vengeance apply, stack,
+refresh and remove events, with no expiry timer. A crit at five stacks logs no refresh, so the state follows the remove
+events alone.
 
-Each white swing crit (ability 1, hit type 2) is paired with the nearest Vengeance apply, stack or refresh within 50 ms
-of it. That event names the crit's change, k−1→k. Of the paired events:
+Pair each white swing crit (ability 1, hit type 2) with the nearest Vengeance apply, stack or refresh. Accept only an
+event within 50 ms of the crit. That event names the crit's change, k−1→k. Of the paired events:
 
 - 52,173 log after the crit.
 - 1,229 log in the same millisecond after it.
@@ -32,16 +32,16 @@ of it. That event names the crit's change, k−1→k. Of the paired events:
 stacks in 13,965 of 14,092 cases.
 
 A seal hit of the swing is a normal hit (hit type 1) of that seal. It lands on the swing's target 0 to 50 ms after the
-crit. Its amount is divided by the same player's median for that spell id with Vengeance down. Each "other" hit is a
-normal hit of the same seal more than 60 ms from any white crit. Other hits are grouped by the stacks they were dealt
-under, and give what a hit at those stacks reads. A hit priced before the crit reads like the other hits at k−1, and one
-priced after it like those at k. Windfury Totem and Seal of Command hits are read the same way.
+crit. Divide its amount by the same player's median for that spell id with Vengeance down. Each "other" hit is a normal
+hit of the same seal more than 60 ms from any white crit. Group other hits by the stacks they were dealt under, to get
+what a hit at those stacks reads. A hit priced before the crit reads like the other hits at k−1, and one priced after it
+like those at k. Read Windfury Totem and Seal of Command hits the same way.
 
 Scripts and outputs are in `requests/forever-aura-order-1127` in the log parser's folder:
 
-- `extract.py` builds the stream cache.
-- `count_vengeance_reports.py` counts the streams, reports and builds.
-- `probe.py` runs the probes (`conviction_noexp_sor`, `conviction_noexp_wft`, `conviction_noexp_soc` and
+- Run `extract.py` to build the stream cache.
+- Run `count_vengeance_reports.py` to count the streams, reports and builds.
+- Run `probe.py` to run the probes (`conviction_noexp_sor`, `conviction_noexp_wft`, `conviction_noexp_soc` and
   `conviction_sof`).
 - `probe_out.txt` and `conviction_out.txt` hold the output.
 
@@ -57,7 +57,7 @@ Each cell gives the number of hits, then the median hit over the player's median
 | 3→4           |     2,269 · 1.091 |    14,514 · 1.090 |  12,106 · 1.119 |
 | 4→5           |     1,872 · 1.120 |    12,106 · 1.119 |  68,961 · 1.150 |
 
-Split at hotfix push 114313, the medians of the swing's hits and of the other hits at k−1 and at k:
+The medians of the swing's hits and of the other hits at k−1 and at k, split at hotfix push 114313:
 
 | Crit's change | Before the push       | After the push        |
 | ------------- | --------------------- | --------------------- |

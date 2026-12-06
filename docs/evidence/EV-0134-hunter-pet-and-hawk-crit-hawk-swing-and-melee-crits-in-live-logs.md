@@ -14,26 +14,26 @@
 
 ## Method
 
-The reports were found through the hunters on the 20 Forever servers and each one's recent reports. A hunter counts in
-a report only when every combatant snapshot of theirs in it shows one set of talents, read from its trait tree. Their
-level is the talent points plus 9.
+Find the reports through the hunters on the 20 Forever servers and each one's recent reports. Count a hunter in a report
+only when every combatant snapshot of theirs in it shows one set of talents. Read the set from the snapshot's trait
+tree. Take their level as the talent points plus 9.
 
 A crit share is crits over landed hits and crits. Leave out misses, dodges, parries, glancing and blocked hits. The
-owner's crit is their Auto Shot crit share in the same report, so it meets the same targets. The share of the spread
-in the reports' owner crit that is not the binomial noise of their Auto Shots is about 0.87. Divide a slope on the
-owner's crit by that share. A slope's interval comes from 2,000 draws of whole reports, as does every "95%, reports"
-column.
+owner's crit is their Auto Shot crit share in the same report, so it meets the same targets. The share of the spread in
+the reports' owner crit that is not the binomial noise of their Auto Shots is about 0.87. Divide a slope on the owner's
+crit by that share. Take a slope's interval from 2,000 draws of whole reports, as for every "95%, reports" column.
 
-Damage before armor is the logged `unmitigatedAmount`. On a crit that field is also before the crit. So a crit
-multiplier is the crit's amount over its `unmitigatedAmount` times the target's armor factor. The armor factor is the
-amount over `unmitigatedAmount` of the same hunter's nearest normal physical hit on the same target within 10 s.
+Damage before armor is the logged `unmitigatedAmount`. On a crit that field is also before the crit. So take a crit
+multiplier as the crit's amount over its `unmitigatedAmount` times the target's armor factor. Take the armor factor from
+the same hunter's nearest normal physical hit on the same target within 10 s. It is that hit's amount over its
+`unmitigatedAmount`.
 
 ## Tamed pet crit
 
 - Count: §Count of 2026-11-23 to 2026-11-24, for the white swings after the 2026-11-24 hotfix
 
-Pet damage credited from a paladin's Retribution Aura is left out. Abilities are every pet hit other than the white
-swing: Claw, Bite, Bloody Screech, Swipe, Lightning Breath and the periodic Savage Rend and Scorpid Poison.
+Leave out pet damage credited from a paladin's Retribution Aura. Abilities are every pet hit other than the white swing:
+Claw, Bite, Bloody Screech, Swipe, Lightning Breath and the periodic Savage Rend and Scorpid Poison.
 
 | Ferocity | White swings: reports, crits / landed | Crit  | 95%, hits    | 95%, reports | Slope on owner crit (95%) |
 | -------- | ------------------------------------- | ----- | ------------ | ------------ | ------------------------- |
@@ -156,9 +156,9 @@ vpFrJRb71fNAatmL, vwCXzhMQ2drgpRxD, yAYRmxqgXkTwr6Bz, z2BJcmAP6frjMV8w, z9XbfMRh
 
 ## Crit multipliers of melee abilities
 
-Two readings of each crit. Method A: the crit's amount over its `unmitigatedAmount` times the target's armor factor
-(above). Method B: the mean crit over the mean normal hit of the same ability on the same target within 60 s. Both
-means are as dealt, with neither `unmitigatedAmount` nor an armor factor. Predator's Edge's share is 6% a rank.
+Read each crit two ways. Method A: take the crit's amount over its `unmitigatedAmount` times the target's armor factor
+(above). Method B: take the mean crit over the mean normal hit of the same ability on the same target within 60 s. Take
+both means as dealt, with neither `unmitigatedAmount` nor an armor factor. Predator's Edge's share is 6% a rank.
 
 | Ability       | Predator's Edge | Savage Strikes | Reports | Crits | A, median | A, 95% reports | B crits | B     | Once | Twice |
 | ------------- | --------------- | -------------- | ------- | ----- | --------- | -------------- | ------- | ----- | ---- | ----- |
@@ -177,7 +177,7 @@ means are as dealt, with neither `unmitigatedAmount` nor an armor factor. Predat
 "Once" is 2 plus the share, "twice" 1 + (1 + share)². The same hunters' Mongoose Bite and Strider Kick read once and
 their Raptor Strike twice, at Predator's Edge 3, 4 and 5. Every Predator's Edge hunter in these reports took Savage
 Strikes 2/2, which reaches the same three abilities. Without Predator's Edge, Savage Strikes leaves Raptor Strike at
-2.00. Wing Clip hits for so little that rounding spreads its multiplier from 1.9 to 3.0, so it is left out.
+2.00. Leave out Wing Clip, since it hits for so little that rounding spreads its multiplier from 1.9 to 3.0.
 
 Reports (278):
 

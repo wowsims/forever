@@ -13,11 +13,11 @@
 
 ## Method
 
-Every damage line of 1315996 in the wearer's stream, in the fights whose gear lists the item. Every one has the wearer
-as its source. A line counts for the wearer when the wearer is also its target. Otherwise it counts for the target
+Take every damage line of 1315996 in the wearer's stream, in the fights whose gear lists the item. Every one has the
+wearer as its source. Count a line for the wearer when the wearer is also its target. Otherwise count it for the target
 (5,019 lines on NPCs, 15 on pets and players). The target's lines include its 6 misses and 56 immune lines. No
-millisecond holds a shock on the wearer and one on another unit together. Builds are bucketed by event time against the
-US dates.
+millisecond holds a shock on the wearer and one on another unit together. Bucket builds by event time against the US
+dates.
 
 ## Counts
 

@@ -15,20 +15,20 @@
 
 ## Method
 
-Each warrior wearer's own events in the fights whose gear lists the item. A trigger is a landed event:
+Take each warrior wearer's own events in the fights whose gear lists the item. A trigger is a landed event:
 
 - A damaging special's damage event with a hit, crit, block, blocked crit or glance.
 - For a special that deals no damage, the debuff it puts up (applied, stacked or refreshed).
 
-The debuffs are Sunder Armor, Rend, Concussion Blow and Disarm, with Taunt as the control. A trigger counts as answered
+The debuffs are Sunder Armor, Rend, Concussion Blow and Disarm, with Taunt as the control. Count a trigger as answered
 when the item's event follows on the same target inside the window:
 
 - The Frost damage: 330 to 500 ms after (Iceblade Hacker's 0.4 s travel).
 - Dreadfrost Saber's and Force Imbued's damage: −80 to 500 ms.
 - An extra attack: −80 to 80 ms.
 
-The background is the same window 1 s later. Wide windows catch the proc of a white swing near the trigger, which is why
-Taunt reads above its background on the damage procs.
+Take the same window 1 s later as the background. Wide windows catch the proc of a white swing near the trigger, which
+is why Taunt reads above its background on the damage procs.
 
 ## Counts
 

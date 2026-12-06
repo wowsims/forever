@@ -18,7 +18,7 @@
 ## Method
 
 A unit is one rogue in one report whose own events hold a Mutilate main-hand strike (1241586) or off-hand strike
-(1241590). The poison state on a target comes from the rogue's own aura events of every ability whose name holds
+(1241590). Take the poison state on a target from the rogue's own aura events of every ability whose name holds
 "Poison". Key each state by target and instance, and end it 20 s after its last event. Instant Poison puts up no aura,
 so the state holds the debuff poisons, Deadly Poison and Wound Poison among them.
 
@@ -31,9 +31,9 @@ target that logs first within 50 ms. The groups are:
 - Clean, a poison put up and logged after the strike, within 50 ms: the cast's own poison procs.
 - Clean, no poison put up within 50 ms.
 
-Only normal hits count. Divide each one by the unit's median normal hit of the same strike in the last group. Use units
+Count only normal hits. Divide each one by the unit's median normal hit of the same strike in the last group. Use units
 with 5 or more of them (252 units for the main hand). A median at 1.000 reads no bonus, and one near 1.19 reads the
-bonus. Weapon damage spreads each group, so the share of hits at 1.1 or above stands beside the median. A group where
+bonus. Read the share of hits at 1.1 or above beside the median, since weapon damage spreads each group. A group where
 some hits take the bonus shows a larger share than the clean group.
 
 Scripts and outputs are in `requests/forever-aura-order-1127` in the log parser's folder:
@@ -104,8 +104,8 @@ off hand still reads no bonus:
 - Pull request: #1441
 
 A unit is one cast event of Mutilate (399956, 1241582 or 1241584). It holds the rogue's events, in log order, under the
-cast id and the rank's two strike ids within 50 ms of the cast. A repeated event is kept once. A stream holds the
-events of one millisecond in log order. A run logged in two reports counts twice.
+cast id and the rank's two strike ids within 50 ms of the cast. Keep a repeated event once. A stream holds the events of
+one millisecond in log order. Count a run logged in two reports twice.
 
 323,107 casts log no avoid under the cast id. Of them, 315,929 are followed by two strikes:
 

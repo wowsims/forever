@@ -11,12 +11,13 @@
 - Date: 2026-11-24 to 2026-11-30
 - Pull request: #1316
 
-A hardcast runs from its cast start to its cast success. Its delay is its length less the length it would have had
-with no hit. Here e is how far into the cast the hit came. Two counts ran over the same logs, one from the damage rows
-and one from the threat rows. They choose their casts and that length differently. The damage count takes it from the
-nearest cast of the same spell with no hit inside. The threat count takes the median length of the same spell's casts
-with no hit inside as its baseline. Those casts have the same spec and haste state (Nature's Grace, Energized, Might of
-Stormwind) and lie within 45 minutes. Casts with no hit inside sit within 0.1 s of that baseline on 2,776 of 2,781.
+A hardcast runs from its cast start to its cast success. Its delay is its length less the length it would have had with
+no hit. Here e is how far into the cast the hit came. Two counts ran over the same logs, one from the damage rows and
+one from the threat rows. They choose their casts and that length differently. Take the damage count's length from the
+nearest cast of the same spell with no hit inside. Take the threat count's baseline as the median length of the same
+spell's casts with no hit inside. Take that baseline only from casts with the same spec and haste state within 45
+minutes. The states are Nature's Grace, Energized and Might of Stormwind. Casts with no hit inside sit within 0.1 s of
+that baseline on 2,776 of 2,781.
 
 Periodic damage and avoided attacks push nothing back. Casts hit only by periodic damage 0 of 48 pushed, only by ticks 0
 of 17, only by avoided attacks 0 of 58.
@@ -43,8 +44,8 @@ The 177 are Starfire, Wrath, Regrowth, Roots and Healing Touch, in both Balance 
 hand: a Wrath on 2026-11-25 20:12:14.635, one melee swing at +1.04 s. It cast 2.481 s against a baseline of 1.471 s,
 1.010 s late.
 
-The threat count takes casts with one direct hit inside the baseline. 93 of 98 fit min(1.0 s, e) and 27 of 98 min(0.5 s,
-e). By build: 71037 5 of 5, 71091 33 of 36, 71139 55 of 57. By hand:
+Take the threat count's casts with one direct hit inside the baseline. 93 of 98 fit min(1.0 s, e) and 27 of 98 min(0.5
+s, e). By build: 71037 5 of 5, 71091 33 of 36, 71139 55 of 57. By hand:
 
 - Regrowth, hit at +1.618 s, delay 0.99 s.
 - Regrowth, hit at +1.427 s, 1.00 s.

@@ -17,8 +17,8 @@
 
 ## Hellfire's burn
 
-Each damage line of the channel's spell id with the warlock as source and target is one burn. The base is the line's
-amount before crit, resist and absorb. Resisted lines are none, and absorbed lines keep their base.
+Count each damage line of the channel's spell id with the warlock as source and target as one burn. Take the base as the
+line's amount before crit, resist and absorb. No line was resisted, and absorbed lines keep their base.
 
 | Warlock                                    | Burns | Crits                    | Base, non-crit | Crit amount ÷ non-crit amount |
 | ------------------------------------------ | ----: | ------------------------ | -------------: | ----------------------------: |
@@ -33,9 +33,9 @@ sheet.
 
 ## Insight
 
-Each heal or direct hit of a wearer counts as one landing, landings of one spell within 50 ms as one. A landing rolls
-when the 45 s cooldown has run out since the wearer's last gain of buff 1299796. It gains when an apply or refresh of
-1299796 falls within 60 ms after it.
+Count each heal or direct hit of a wearer as one landing. Count landings of one spell within 50 ms as one. Count a
+landing as rolling when the 45 s cooldown has run out since the wearer's last 1299796 gain. Count it as a gain when an
+apply or refresh of 1299796 falls within 60 ms after it.
 
 | Spell      | Landings with the cooldown ready | Gains | Rate               |
 | ---------- | -------------------------------: | ----: | ------------------ |
@@ -59,9 +59,9 @@ Renews (6 of 47). The druid gained on 70 of 292 Rejuvenations (24.0%). Neither i
 - Date: 2026-11-29 and 2026-11-30
 - Pull request: #1334
 
-Each landing of one spell within 50 ms counts once. An Ice Lance's or a Frostbolt's cast and hit count as one landing.
-Each Blizzard tick is a landing of its own. A landing rolls when no gain of buff 1299796 fell in the 45 s before it. It
-gains when an apply of 1299796 falls from 40 ms before it to 40 ms after it.
+Count each landing of one spell within 50 ms once. Count an Ice Lance's or a Frostbolt's cast and hit as one landing.
+Count each Blizzard tick as a landing of its own. Count a landing as rolling when no gain of buff 1299796 fell in the 45
+s before it. Count it as a gain when an apply of 1299796 falls from 40 ms before it to 40 ms after.
 
 | Spell                    | Spell level | Landings with the cooldown ready | Gains |
 | ------------------------ | ----------: | -------------------------------: | ----: |
@@ -103,10 +103,10 @@ The casts that deal no damage do not fit either rate, and none is explained:
 - Pull request: #1368
 
 An Arcane Missiles channel logs nothing as it starts. Each missile logs a cast as the channel fires it and its landing
-0.1 to 1.5 s later. In the wearer streams a channel is a run of missile casts no more than 1.1 s apart. Starts are
-counted as EV-0025's §Count of the 2026-11-11 to 2026-12-01 reports counts them, with the 45 s cooldown ready. A
-missile cast counts when no gain of buff 1299796 fell in the 45 s before it. It gains when an apply or refresh logs
-within 10 ms of it.
+0.1 to 1.5 s later. In the wearer streams a channel is a run of missile casts no more than 1.1 s apart. Count starts
+as EV-0025's §Count of the 2026-11-11 to 2026-12-01 reports counts them, with the 45 s cooldown ready. Count a missile
+cast when no gain of buff 1299796 fell in the 45 s before it. Count it as a gain when an apply or refresh logs within 10
+ms of it.
 
 | Roll                                                        | Counted | Gains |
 | ----------------------------------------------------------- | ------: | ----: |
@@ -118,7 +118,7 @@ within 10 ms of it.
 Each of the 41 gains inside a channel logs within 10 ms of a missile's cast. 24 of the 30 in the last row have no
 missile landing within 60 ms.
 
-The caster events hold no casts. So a channel there is a run of three or more missile landings no more than 1.2 s
-apart. It counts when the cooldown is ready 2.5 s before its first landing and no other landing of the mage comes in
-those 2.5 s. 64 of 108 gain 2.5 s to 0.1 s before the first landing. That window holds the start and the first
-missile's cast, where two rolls at 35% give 62.
+The caster events hold no casts. So take a channel there as a run of three or more missile landings no more than 1.2 s
+apart. Count it only when the cooldown is ready 2.5 s before its first landing. Require that the mage has no other
+landing in those 2.5 s. 64 of 108 gain 2.5 s to 0.1 s before the first landing. That window holds the start and the
+first missile's cast, where two rolls at 35% give 62.

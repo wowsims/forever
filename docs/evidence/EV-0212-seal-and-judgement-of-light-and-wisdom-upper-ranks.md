@@ -11,18 +11,18 @@
 - Date: 2026-11-10 to 2026-11-24
 - Pull request: #1236
 
-EV-0017's method on the raw events. A swing counts when all of these hold:
+Run EV-0017's method on the raw events. Count a swing only when all of these hold:
 
 - It is a landed white swing (hit, crit, glance, crush).
 - It has no other hit by the attacker and no other swing within 400 ms.
 - It is inside the seal's 30 s aura or against a target carrying exactly one rank of the judgement.
 
-The judgement's 40 s aura is its window. A counted swing is matched to the first unused proc of that rank (a heal or a
-mana gain by the attacker). The match window runs from 20 ms before to 300 ms after the swing. The weapon speed is the
-item's speed from the fight's gear, checked against the median swing gap. A seal's rate is the 15 a minute fit that
-maximizes the likelihood over swings at their speeds (2% of procs allowed to go missing). A judgement's chance is the
-share of swings that matched, with a Wilson interval. Most procs land at 0 ms after the swing. Up to about 10% land 50
-to 250 ms late.
+Take the judgement's 40 s aura as its window. Match a counted swing to the first unused proc of that rank. A proc is a
+heal or a mana gain by the attacker. Run the match window from 20 ms before to 300 ms after the swing. Take the weapon
+speed from the item's speed in the fight's gear, and check it against the median swing gap. Take a seal's rate as the 15
+a minute fit that maximizes the likelihood over swings at their speeds. Allow 2% of procs to go missing. Take a
+judgement's chance as the share of swings that matched, with a Wilson interval. Most procs land at 0 ms after the swing.
+Up to about 10% land 50 to 250 ms late.
 
 ## Warcraft Logs paladins
 

@@ -24,7 +24,7 @@ Count a cast as clean when no white swing, Windfury hit or Flurry refresh falls 
 Read rage from the warrior's own resource fields on the lines just before and after a Windfury hit. Use only pairs with
 no other swing, ability, energize or damage taken between them.
 
-All counts are the Fury warrior's, except the Windfury hit rage, which counts both.
+Take all counts from the Fury warrior, except the Windfury hit rage, which counts both.
 
 ## Flurry
 

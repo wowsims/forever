@@ -13,14 +13,14 @@
 
 ## Method
 
-Each warlock's own events. A buff window runs from Amplify Curse's applybuff to its removebuff. Count a Curse of Agony
-cast (any rank) inside a window.
+Take each warlock's own events. A buff window runs from Amplify Curse's applybuff to its removebuff. Count a Curse of
+Agony cast (any rank) inside a window.
 
 - Landed: the curse's applydebuff or refreshdebuff follows within 300 ms of the cast.
 - Missed: the only line is a damage line with hitType 0.
 - Fully resisted: the only line is a damage line with hitType 14.
 
-The buff counts as used when its removebuff falls within 300 ms of the cast. No Curse of Weakness or Curse of
+Count the buff as used only when its removebuff falls within 300 ms of the cast. No Curse of Weakness or Curse of
 Exhaustion cast falls inside a window.
 
 ## Counts

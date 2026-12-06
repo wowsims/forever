@@ -46,9 +46,9 @@ level, not the defender's: level 43 mobs read 1.816, 1.811 and 1.811 against the
 | 44             | 1.724 [1.715, 1.732]                                                                          | 1.750                   | 1.725 (31%)                        |
 | 45             | 1.662 [1.646, 1.678]                                                                          | 1.675                   | 1.6625 (interpolated)              |
 
-The warrior's pairs are unblocked hits in Defensive Stance. The rows at 46 (36%), 50 (38%) and 63 (40%) stay. These rows
-rest on a few dozen hits. Level 50 had 3 new hits in this pass. Mana and energy using attackers give about half this
-rage (warrior 0.519 x, bear 0.553 x, energy 0.501 x on one mob).
+Take the warrior's pairs from unblocked hits in Defensive Stance. The rows at 46 (36%), 50 (38%) and 63 (40%) stay.
+These rows rest on a few dozen hits. Level 50 had 3 new hits in this pass. Mana and energy using attackers give about
+half this rage (warrior 0.519 x, bear 0.553 x, energy 0.501 x on one mob).
 
 ## Count of the 2026-11-24 to 2026-11-26 logs
 

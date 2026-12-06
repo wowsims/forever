@@ -10,13 +10,13 @@
 - Date: 2026-10-13 and 2026-11-08 to 2026-11-16
 - Pull request: #1077
 
-`SWING_DAMAGE` has no hand field. So a swing's hand comes from its base damage, and a dual wielder's swings fall in two
-clusters. The `SWING_MISSED` lines do carry the off-hand flag and confirm the warrior dual-wields. A crit counts when
-its target had no Deep Wound from that warrior and the crit did not kill. The first condition is needed because a
+`SWING_DAMAGE` has no hand field. So take a swing's hand from its base damage. A dual wielder's swings fall in two
+clusters. The `SWING_MISSED` lines do carry the off-hand flag and confirm the warrior dual-wields. Count a crit only
+when its target had no Deep Wound from that warrior and the crit did not kill. The first condition is needed because a
 refresh logs no aura event.
 
-A crit's target has to be in log range. A swing whose `SWING_DAMAGE_LANDED` twin is missing is left out, because the log
-drops the target's aura events with it.
+Take only crits whose target is in log range. Leave out a swing whose `SWING_DAMAGE_LANDED` twin is missing, because the
+log drops the target's aura events with it.
 
 ## Which crits start the bleed
 
@@ -34,10 +34,10 @@ Totem hits. Bystander warriors' one-hand and two-hand swing crits: 183/183.
 
 ## How large the ticks are
 
-The first tick of each application that no later crit refreshed before that tick. The level 60 warrior's weapons, from
-the log's `COMBATANT_INFO`: main hand 80–149 (average 114.5), off hand 73–136 (average 104.5). Deep Wounds 3/3 is 60% of
-the average over 4 ticks. 17.2 logs as 17 and 15.7 as 15. Whirlwind's strikes split by base damage, and the off-hand
-strike's base is below 300.
+Take the first tick of each application that no later crit refreshed before that tick. The level 60 warrior's weapons,
+from the log's `COMBATANT_INFO`: main hand 80–149 (average 114.5), off hand 73–136 (average 104.5). Deep Wounds 3/3 is
+60% of the average over 4 ticks. 17.2 logs as 17 and 15.7 as 15. Whirlwind's strikes split by base damage, and the
+off-hand strike's base is below 300.
 
 | Started by           | n   | Logged first tick   | Main hand's share | Critting weapon's share | Off hand with its 50% penalty |
 | -------------------- | --- | ------------------- | ----------------- | ----------------------- | ----------------------------- |

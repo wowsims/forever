@@ -17,8 +17,7 @@
 
 ## Method
 
-The count is EV-0153's Method, run again by the automated sweep of 2026-11-22 over every wearer stream on disk, with the
-same:
+The automated sweep of 2026-11-22 ran EV-0153's Method again over every wearer stream on disk, with the same:
 
 - rolling hits
 - classes and forms left out
@@ -28,15 +27,15 @@ same:
 - credit windows
 - calls of measured or observed
 
-Each Mutilate strike rolls its own hand once (EV-0155). The count takes each Mutilate from hotfix push 114313
-(2026-11-20 23:47 UTC) as those rolls. It leaves out the ones before it with their procs, as it does the two-roll
-abilities. No two counted runs of one player overlap in time.
+Each Mutilate strike rolls its own hand once (EV-0155). Take each Mutilate from hotfix push 114313 (2026-11-20 23:47
+UTC) as those rolls. Leave out the ones before it with their procs, as with the two-roll abilities. Count no two runs of
+one player that overlap in time.
 
 The run counts no Shank as a roll, though Shank rolls the off-hand weapon (EV-0155).
 
 Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-11-22-1122`. Its `results.json` (`analyze.py` version
-12, cache `cache_v13`) holds the counts of the count's weapons in EV-0136 and EV-0175. Its cached records give Red
-Whelp Gloves' lone units. The rate is each result's `all_hits`, matched on item and `effect_spell`.
+12, cache `cache_v13`) holds the counts of the count's weapons in EV-0136 and EV-0175. Its cached records give Red Whelp
+Gloves' lone units. Take the rate as each result's `all_hits`, matched on item and `effect_spell`.
 
 ## Hookfang Shanker (item 11635, spell 13526): 1.95, observed
 
@@ -212,8 +211,8 @@ It has a proc when Firebolt logs from 6 to 100 ms after it. The intervals are pe
 | Sunder Armor and Rend landings |                 0 / 442 | 0.00% [0.00, 0.86]  |       4 |
 | Ranged hits                    |               0 / 2,218 | 0.00% [0.00, 0.17]  |       8 |
 
-The wearers are 5 rogues, 4 hunters, 4 warriors and 3 shamans. Paladins and 7 of 27 runs in Cat or Bear Form, whose paw
-swings read 9.79% (575 / 5,874), are left out. Reports from 2026-11-15 to 2026-11-22.
+The wearers are 5 rogues, 4 hunters, 4 warriors and 3 shamans. Leave out paladins and 7 of 27 runs in Cat or Bear Form.
+The paw swings of these runs read 9.79% (575 / 5,874). Reports from 2026-11-15 to 2026-11-22.
 
 Reports and fights: 192ZN3dKFymLACY8 1; 1B6kfNZzCb4GqpFH 1-2; 4ChPnBrVK2fJLMaX 4; 8Xxb9LDGHP7vcJfh 1-5; KBzML9kdHFCXVpQc
 1-2; Mj1gA4rpDRQh9yJm 1-3; QD8ypCXWJcv9Y2B3 6-11; ZGtjkf7naDdXLhbP 1-2; dP4ahnBM2fx8t3Zk 1-6; dVYAgntWbDqwPJvr 1-9;
@@ -232,7 +231,7 @@ t2jHDfcvLkK96bdV 1-9; tcBj1NqHbxM7AaZp 1-4; wPrMvF2qYa61TCGB 1; y4fHqpA8Qt2m3Vaj
 - Date: 2026-11-06 to 2026-11-22
 - Pull request: #1180
 
-The count is EV-0183 §Method, run on these weapons.
+Run EV-0183 §Method on these weapons.
 
 ## Count of the 2026-11-13 to 2026-11-26 reports
 
@@ -247,7 +246,7 @@ The count is EV-0183 §Method, run on these weapons.
 - Date: 2026-11-13 to 2026-11-26
 - Pull request: #1262
 
-The count is EV-0221 §Method, run on this weapon.
+Run EV-0221 §Method on this weapon.
 
 ## Count of the 2026-11-19 to 2026-12-01 reports
 
@@ -260,16 +259,16 @@ The count is EV-0221 §Method, run on this weapon.
 - Date: 2026-11-19 to 2026-12-01
 - Pull request: #1330
 
-The count is EV-0221 §Method, run on The Lobotomizer alone over the stream of every indexed wearer, with `analyze.py`
-version 20. Version 20 is version 19 with one change to the swap drop. The drop removes a stretch of more than 300 s of
-activity with no proc where 5 or more were due. Chance alone leaves such stretches where 5 procs take longer than that.
-So a low rate reads high under it (EV-0136, Felstriker). Version 20 does this:
+Run EV-0221 §Method on The Lobotomizer alone over the stream of every indexed wearer, with `analyze.py` version 20.
+Version 20 is version 19 with one change to the swap drop. The drop removes a stretch of more than 300 s of activity
+with no proc where 5 or more were due. Chance alone leaves such stretches where 5 procs take longer than that. So a low
+rate reads high under it (EV-0136, Felstriker). Version 20 runs these steps:
 
-- It draws procs by chance on the item's own rolling hits at the read before the drop, 200 times.
-- It runs the drop on each draw.
-- It divides the dropped read by the median rise of those draws, never to below the read with no drop.
+- Draw procs by chance on the item's own rolling hits at the read before the drop, 200 times.
+- Run the drop on each draw.
+- Divide the dropped read by the median rise of those draws, never to below the read with no drop.
 
-Every rate priced on the remaining hits takes the same factor, on runs that lost no stretch as well. Those rates are the
+Give every rate priced on the remaining hits the same factor, on runs that lost no stretch as well. Those rates are the
 lone-unit rates, the class rows and the split across the hotfix. On version 19 the count reads all hits 0.51 [0.50,
 0.53], which rounds to the same rate.
 

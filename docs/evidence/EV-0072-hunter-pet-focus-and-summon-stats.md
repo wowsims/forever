@@ -31,12 +31,12 @@ Trueshot Aura.
 - Date: 2026-11-11 to 2026-11-26
 - Pull request: #1274
 
-The reports were found as in EV-0134 §Method, and a hunter counts at 51 talent points. A Claw or Bite cast logs the
-pet's focus before its cost. So the focus regained between two casts is the second cast's focus less the first's after
-its cost. 490 pets from 411 reports give every pair of casts 1.4 to 3.4 s apart with nothing between them and the second
-below 100 focus. Sort each pair by the owner's buffs that cover the whole pair. Read it against 10 a second times 1.1 a
-rank of the owner's Bestial Discipline. A pair that a buff covers only in part is left out. The Melee entries a pet's
-swings log carry a focus that lags its casts, so only the casts are read.
+Find the reports as in EV-0134 §Method. Count a hunter at 51 talent points. A Claw or Bite cast logs the pet's focus
+before its cost. So the focus regained between two casts is the second cast's focus less the first's after its cost.
+Take every pair of casts 1.4 to 3.4 s apart with nothing between them and the second below 100 focus. 490 pets from 411
+reports give them. Sort each pair by the owner's buffs that cover the whole pair. Read it against 10 a second times 1.1
+a rank of the owner's Bestial Discipline. Leave out a pair that a buff covers only in part. The Melee entries a pet's
+swings log carry a focus that lags its casts, so read only the casts.
 
 | The hunter's buffs over the pair | Pairs   | Focus regained over 10/s × Bestial Discipline, median |
 | -------------------------------- | ------- | ----------------------------------------------------- |

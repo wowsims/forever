@@ -32,23 +32,23 @@ Rolls and procs follow EV-0155 with these rules.
   proc only where its own lone landings proc at half the white chance or more.
 - Sap and Death Mark landings roll nothing.
 - Shield Slam and Shield Bash roll equip procs, never weapon procs.
-- A proc that lands on two targets is two procs.
-- The hits within the window of a killing blow or a two-roll ability leave the count with the procs in that window. The
-  window is 800 ms for a missile proc.
-- A missile strike that lands late rolls its weapon again. The sim adds that chain itself, so all hits leave its chain
-  procs out.
-- A missile proc's own side effects do not break a lone unit.
-- A dual wielder with two weapons of one speed has its white swings labelled by damage size, not timing.
-- Melee- and ranged-delivered units each take their own travel window. Each lone-unit rate names the window it read on.
+- Count a proc that lands on two targets as two procs.
+- Leave out hits within the window of a killing blow or a two-roll ability, with the procs in that window. The window
+  is 800 ms for a missile proc.
+- A missile strike that lands late rolls its weapon again. The sim adds that chain itself, so leave its chain procs out
+  of all hits.
+- Do not let a missile proc's own side effects break a lone unit.
+- Label the white swings of a dual wielder with two weapons of one speed by damage size, not timing.
+- Give melee- and ranged-delivered units each their own travel window. Each lone-unit rate names the window it read on.
   A rate on a window past 400 ms checks nothing.
-- A missile's window starts at -20 ms. A delayed window holds only if the longer isolation steps leave it where it is.
-- A single-target proc that lands on its hit's target isolates its lone units on that target alone.
-- An item that rolls on weapon hits and on spells takes its rate from the weapon hits, and its spell side from casters.
+- Start a missile's window at -20 ms. A delayed window holds only if the longer isolation steps leave it where it is.
+- Isolate the lone units of a single-target proc that lands on its hit's target on that target alone.
+- Take the rate of an item that rolls on weapon hits and spells from the weapon hits. Take its spell side from casters.
   Price each spell hit on its cast time, 1.5 s at least.
 
 Scripts and inputs are in `forever-sweep-auto`. The run `runs/2026-11-22-2335-v18` holds every item's count in its
 `results.json` (`analyze.py` version 18, cache `cache_v18`), rerun on the wearer streams of the 2026-11-22 23:35 sweep.
-The rate is each result's `all_hits`, matched on item and `effect_spell` and rounded to the nearest 0.05 at full
+Take the rate from each result's `all_hits`, matched on item and `effect_spell`. Round it to the nearest 0.05 at full
 precision. The result's `ppm` is a lone-unit rate where one has enough procs. It sets no rate.
 
 ## Rates

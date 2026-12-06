@@ -13,14 +13,14 @@
 
 ## Method
 
-5 players (4 priests in 7 runs, 1 warlock), 3 or 4 pieces worn per fight's CombatantInfo. Only events the wearer is the
-source of count. A proc is a damage event of 1299735 (each comes with its heal). It lands on the spell's target 0 to 50
-ms after the spell's damage or debuff. So a landing gets credit for a proc on the same target (id and instance) from 2
-ms before to 80 ms after it. Landings of one spell on one target within 5 ms count once. The drain lands on the target,
-so killing blows are left out. They never proc it (0 of 197 Shadow Word: Death and 0 of 50 Mind Blast killing blows).
+5 players (4 priests in 7 runs, 1 warlock), 3 or 4 pieces worn per fight's CombatantInfo. Count only events the wearer
+is the source of. A proc is a damage event of 1299735 (each comes with its heal). It lands on the spell's target 0 to 50
+ms after the spell's damage or debuff. So credit a landing with a proc on the same target (id and instance) from 2 ms
+before to 80 ms after it. Count landings of one spell on one target within 5 ms once. The drain lands on the target, so
+leave out killing blows. They never proc it (0 of 197 Shadow Word: Death and 0 of 50 Mind Blast killing blows).
 
-Counted: the damage of a direct spell and the debuff of a periodic or channelled one (Shadow Word: Pain, Mind Flay,
-Immolate). Devouring Plague applies 1,235 debuffs from 428 casts, so it counts per cast. It takes a proc on the
+Count the damage of a direct spell. Count the debuff of a periodic or channelled one (Shadow Word: Pain, Mind Flay,
+Immolate). Devouring Plague applies 1,235 debuffs from 428 casts, so count it per cast. Credit it with a proc on the
 cast's target up to 200 ms after the cast.
 
 ## Rate
@@ -38,7 +38,7 @@ cast's target up to 200 ms after the cast.
 | Shadowburn         |        72 |     8 |                11.11% |
 | All of these       |     5,793 |   807 | 13.93% [12.97, 14.89] |
 
-The interval is Poisson on the count, since four wearers carry it. Per wearer: 14.2%, 13.0% and 13.7% (priests) and
+Take the interval as Poisson on the count, since four wearers carry it. Per wearer: 14.2%, 13.0% and 13.7% (priests) and
 12.8% (the warlock). The fifth priest has 7 landings and no proc. Mind Blast (155 of 831) and Shadow Word: Pain (222 of
 1,858) do not overlap, so one flat chance does not fit every spell.
 

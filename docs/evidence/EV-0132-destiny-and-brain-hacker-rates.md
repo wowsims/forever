@@ -15,7 +15,7 @@
 
 ## Method
 
-§Destiny's chance against haste counts this way. A proc is an application or refresh of Destiny's 17152 on the wearer. A
+Count §Destiny's chance against haste this way. A proc is an application or refresh of Destiny's 17152 on the wearer. A
 hit is a landed, non-periodic damage event of the wearer with melee defense. A hit covers these:
 
 - White swings.
@@ -27,12 +27,12 @@ hit is a landed, non-periodic damage event of the wearer with melee defense. A h
     - Sweeping Strikes' 26654
     - Windfury Totem hits
 
-The rate per minute is the chance per hit times 60 over the weapon's base speed of 3.6 s. So haste raises procs a
+Take the rate per minute as the chance per hit times 60 over the weapon's base speed of 3.6 s. So haste raises procs a
 minute without moving it.
 
 Credit each proc to a hit by log order. Destiny's buff logs just before the damage of the hit that rolled it. 497 of 654
-credited procs land 0 to 1 ms before, and the rest within 20 ms. A buff goes to the first hit within 20 ms after it.
-Otherwise it goes to the last hit within 20 ms before it (8 procs). 16 procs found no hit.
+credited procs land 0 to 1 ms before, and the rest within 20 ms. Give a buff to the first hit within 20 ms after it.
+Otherwise give it to the last hit within 20 ms before it (8 procs). 16 procs found no hit.
 
 ## Destiny
 
@@ -59,8 +59,8 @@ fdj2MNckqQ3YDHmR 1-2; gcBkwTfAr76pHzba 1-3, 5; nX1qbatTzGZ3CAwB 1, 3-7; nhtYVjb7
 ## Destiny's chance against haste
 
 The chance per white swing shows no clear fall with haste. The rate is priced on the base speed, as every weapon rate
-is. Bin each landed white swing by the base speed over the time since the previous swing (0.5 to 1.1 times the base
-apart):
+is. Bin each landed white swing by the base speed over the time since the previous swing. Take only swings 0.5 to 1.1
+times the base apart:
 
 | Haste        | White swings | Procs | Chance | 95%         |
 | ------------ | ------------ | ----- | ------ | ----------- |
@@ -108,7 +108,7 @@ pQxYvP8khVb7ZMwB 1-3; tNjpX1d9L4A8CJBw 2, 4; vQfM3qZDHdmnJTpV 1-2; xm4JpaRkNncvP
 - Date: 2026-11-13 to 2026-11-18
 - Pull request: #1108
 
-The count is EV-0153 §Method, run on Destiny.
+Run EV-0153 §Method on Destiny.
 
 ## Count of the 2026-11-06 to 2026-11-21 reports
 
@@ -120,5 +120,5 @@ The count is EV-0153 §Method, run on Destiny.
 - Date: 2026-11-16 to 2026-11-20
 - Pull request: #1156
 
-The count is EV-0153 §Count of the 2026-11-06 to 2026-11-21 reports, run on Brain Hacker. On Brain Hacker every class
-past the first is one wearer.
+Run EV-0153 §Count of the 2026-11-06 to 2026-11-21 reports on Brain Hacker. On Brain Hacker every class past the first
+is one wearer.

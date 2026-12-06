@@ -17,25 +17,25 @@
 
 ## Method
 
-Each hit's r is the log's base amount over the rank's average plus the spell's coefficient times the spell power.
-The log's advanced block states that spell power for the caster. The target's health is the advanced block's health
-before the hit. Only creature targets of level 1 to 60 count, crits included, and hits at 35% to 40% health are left
-out. The logs state no caster level: the size reads price the rows at level 60, and warlock B's at 52 and at 53.
+Each hit's r is the log's base amount over the rank's average plus the spell's coefficient times the spell power. The
+log's advanced block states that spell power for the caster. The target's health is the advanced block's health before
+the hit. Count only creature targets of level 1 to 60, crits included. Leave out hits at 35% to 40% health. The logs
+state no caster level, so price the size reads' rows at level 60, and warlock B's at 52 and at 53.
 
-The health test divides a warlock's mean r below 35% by its mean r at 40% and above, with a bootstrap 95% interval.
-The pooled ratio is the inverse-variance mean of the warlocks' log ratios. Hits at 40% and above are split as well by
-whether 440873 is up, each against the same warlock's hits below 35%.
+For the health test, divide a warlock's mean r below 35% by its mean r at 40% and above, with a bootstrap 95% interval.
+Take the pooled ratio as the inverse-variance mean of the warlocks' log ratios. Split hits at 40% and above as well by
+whether 440873 is up. Set each against the same warlock's hits below 35%.
 
-The size reads take two ratios:
+Take two ratios for the size reads:
 
 - r of Searing Pain over the same warlock's r of a fire spell Decimation does not name (Soul Fire, Immolate's direct
   hit)
 - r of Shadow Bolt over the same warlock's Corruption ticks
 
-So an error in the logged spell power moves both sides. Hits under Blood Fury (20572) or Power Infusion (10060) are
-left out there, and Shadow Bolts on a target with Shadow Vulnerability (17794). For a warlock with Aftermath 5/5,
-Immolate's direct hit is divided by Aftermath's 50% bonus. A level 60 warlock without Decimation gives the same reads
-with no bonus in them.
+So an error in the logged spell power moves both sides. Leave out hits under Blood Fury (20572) or Power Infusion
+(10060) there. Leave out Shadow Bolts on a target with Shadow Vulnerability (17794) there too. For a warlock with
+Aftermath 5/5, divide Immolate's direct hit by Aftermath's 50% bonus. A level 60 warlock without Decimation gives the
+same reads with no bonus in them.
 
 ## Health
 

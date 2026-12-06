@@ -19,7 +19,7 @@ armor, although only the periodic effect states the bleed mechanic. No counts ar
 - Date: 2026-12-05
 - Pull request: #1426
 
-The method is EV-0268 §Method.
+Run EV-0268 §Method.
 
 | Spell               | Value                          | Fit             |
 | ------------------- | ------------------------------ | --------------- |

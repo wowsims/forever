@@ -13,13 +13,13 @@
 
 ## Method
 
-The count is EV-0183 §Method, run again by the automated sweep of 2026-11-24 14:50 over every wearer stream on disk for
-the weapon. Every wearer is a hunter, so the paladin rule does not apply. The rate is the result's `all_hits`, matched
-on item and `effect_spell`, rounded to the nearest 0.05 at full precision. The result's lone-unit rates set no rate.
+The automated sweep of 2026-11-24 14:50 ran EV-0183 §Method again over every wearer stream on disk for the weapon. Every
+wearer is a hunter, so the paladin rule does not apply. Take the rate as the result's `all_hits`, matched on item and
+`effect_spell`, rounded to the nearest 0.05 at full precision. The result's lone-unit rates set no rate.
 
 Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-11-24-1450`, whose `results.json` (`analyze.py` version
-19, cache `cache_v18`) holds the count. The split by push 114313 comes from that result's `runs_detail` and the reports'
-start times in `meta.db`. Each side's rate is its runs' procs over their expected procs at 1 PPM.
+19, cache `cache_v18`) holds the count. Take the split by push 114313 from that result's `runs_detail` and the reports'
+start times in `meta.db`. Take each side's rate as its runs' procs over their expected procs at 1 PPM.
 
 ## Shell Launcher Shotgun (item 13146, spell 29647): 3.75, observed
 

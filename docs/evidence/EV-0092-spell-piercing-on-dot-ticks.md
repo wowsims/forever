@@ -18,24 +18,24 @@
 - Pull request: #1267
 
 Warcraft Logs drops the negative resisted amount that Spell Piercing logs. So a bonus is a normal hit or tick with
-nothing resisted, at 1.1, 1.2 or 1.3 times a median. That median is of the same caster's other same-school hits on the
-same mob within 10 seconds. The match is within 2.5%. Count only mobs whose plain direct hits of that school show 3% or fewer
-partial resists. A spell of two schools counts on mobs clean in both. The reading against the hit before resists was
-checked one to one on one report, cvRTFb1qhGBKNkCD. The check used a combat log of 1,425 hits from before the
-2026-11-19 hotfix. Every −10% or −20% hit of the combat log lands in the matching bin. No unpierced hit does. The
+nothing resisted, at 1.1, 1.2 or 1.3 times a median. Take that median over the same caster's other same-school hits on
+the same mob within 10 seconds. Match within 2.5%. Count only mobs whose plain direct hits of that school show 3% or
+fewer partial resists. Count a spell of two schools only on mobs clean in both. The reading against the hit before
+resists was checked one to one on one report, cvRTFb1qhGBKNkCD. The check used a combat log of 1,425 hits from before
+the 2026-11-19 hotfix. Every −10% or −20% hit of the combat log lands in the matching bin. No unpierced hit does. The
 median reading cancels the fixed +10% or +20% that talents and debuffs put on whole spells. Those look the same on one
-hit. Leave out warlocks' Shadow hits 0 to 12 seconds after their own Shadow Bolt crit on the mob (Improved Shadow
-Bolt). Count ticks from 50 damage before resists. Frostfire Bolt's and Fireball's ticks count from 9 to 24 instead.
-These are read on whole numbers. Compare the tick against these two values, within 1 point:
+hit. Leave out warlocks' Shadow hits 0 to 12 seconds after their own Shadow Bolt crit on the mob. This is Improved
+Shadow Bolt. Count ticks from 50 damage before resists. Count Frostfire Bolt's and Fireball's ticks from 9 to 24
+instead. Read these on whole numbers. Compare the tick against these two values, within 1 point:
 
 - 1.1, 1.2 or 1.3 times its damage before resists
 - the median of the caster's other ticks of the spell on the mob
 
-Leave out a tick that fits two steps or none. E is the
-hits times the caster's own bonus rate on its class's other spells. Mages: Arcane Explosion, Arcane Missiles, Arcane
-Blast, Fire Blast, Blizzard, Fireball's and Pyroblast's hits, Scorch. Priests: Mind Blast, Shadow Word: Death, Mind
-Flay's ticks, Smite, Holy Fire's hit. Warlocks: Conflagrate, Hellfire Effect, Incinerate, Bane of Havoc, Searing Pain,
-Soul Fire, Immolate's hit. Take casters that meet all of these:
+Leave out a tick that fits two steps or none. E is the hits times the caster's own bonus rate on its class's other
+spells. Mages: Arcane Explosion, Arcane Missiles, Arcane Blast, Fire Blast, Blizzard, Fireball's and Pyroblast's hits,
+Scorch. Priests: Mind Blast, Shadow Word: Death, Mind Flay's ticks, Smite, Holy Fire's hit. Warlocks: Conflagrate,
+Hellfire Effect, Incinerate, Bane of Havoc, Searing Pain, Soul Fire, Immolate's hit. Take casters that meet all of
+these:
 
 - 30 or more such hits (mages 40).
 - 5% or more of those hits (mages 12%) take a bonus.

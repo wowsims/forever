@@ -30,9 +30,9 @@ hits, which come from another spec or a shield. Leave out the Crusader's Wrath p
 Read each hit as damage = M × (base + c × (logged spell power + s × Intellect)). Take the base and c from the game
 files. Hammer of Wrath has 498 + 0.429, Exorcism 502 + 0.429 and Judgement of Righteousness 178.5 + 0.429.
 
-M is Vengeance times Two-Handed Weapon Specialization, Improved Seals on the judgement and Libram of Law. Vengeance is
-3% a stack, rebuilt at each hit from the paladin's own crits. Intellect is the combatant info's, moved by the Intellect
-buffs' own aura events. Ranges are 95%, bootstrapped over paladins.
+M is Vengeance times Two-Handed Weapon Specialization, Improved Seals on the judgement and Libram of Law. Rebuild
+Vengeance, 3% a stack, at each hit from the paladin's own crits. Take Intellect from the combatant info, moved by the
+Intellect buffs' own aura events. Take ranges at 95%, bootstrapped over paladins.
 
 | Spell                      | Paladins |  Hits | Share of Intellect (s), M as read |
 | -------------------------- | -------: | ----: | --------------------------------- |
@@ -52,8 +52,8 @@ shares agree at M times 0.996 [0.991, 1.000], where the share reads 0.596 [0.577
 
 Paladins without the talent read:
 
-- The same three spells: 0.005 [−0.031, 0.048] (34 paladins, 1,387 hits). One more paladin, about 335 spell power over
-  on every spell, is left out.
+- The same three spells: 0.005 [−0.031, 0.048] (34 paladins, 1,387 hits). Leave out one more paladin, about 335 spell
+  power over on every spell.
 - Seal of Fury: −0.005 (93 paladins, 61,234 hits).
 
 Shares of 0.6 and 0.4 planted in those hits read back as 0.605 and 0.405.

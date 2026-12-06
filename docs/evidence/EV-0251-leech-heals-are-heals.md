@@ -13,14 +13,14 @@
 
 ## Method
 
-A heal pairs with the leech's damage event of the same spell id on the same caster 0 to 0.2 s before it. The ratio is
-the heal amount (with overheal, which the logs fill in) over the damage amount. A healing reduction counts when its
-aura is on the caster at the heal:
+Pair a heal with the leech's damage event, same spell id and caster, 0 to 0.2 s before it. The ratio is the heal amount
+(with overheal, which the logs fill in) over the damage amount. Count a healing reduction when its aura is on the caster
+at the heal:
 
 - Mortal Strike, Mortal Wound, Veil of Shadow and Hex of Weakness: within their durations.
 - Dampen Magic, Amplify Magic and Blood Fury: while up.
 
-A reduction's ratio is read against the no-reduction ratio on the same target.
+Read a reduction's ratio against the no-reduction ratio on the same target.
 
 ## Every leech logs a heal
 

@@ -14,8 +14,8 @@
 
 ## Method
 
-The count is EV-0183 §Method, run again by the automated sweep of 2026-11-26 17:57 over every wearer stream on disk. The
-sweep covers seven weapons:
+Run EV-0183 §Method, again over every wearer stream on disk, as the automated sweep of 2026-11-26 17:57 did. The sweep
+covers seven weapons:
 
 - The two here.
 - Electrified Dagger, whose home is EV-0183.
@@ -23,22 +23,22 @@ sweep covers seven weapons:
 - Felstriker, Shadowblade and The Cruel Hand of Timmy, whose home is EV-0136.
 
 Analyzer version 19 differs from version 18 only on melee-table strike procs and on Torturing Poker. The change touches
-none of these weapons: no proc row of theirs has DefenseType 2, the melee table. Paladins count in a rate by EV-0155's
-and EV-0156's rolls wherever their rate does not read apart from the other classes'. This follows the owner ruling of
-2026-11-23 and EV-0184. The sweep's counts leave paladins out and keep their lone white swings of one-hand wearers as a
-check, which each weapon's section gives. A check's "paladins in" read adds the paladins' lone units at their rate, on
-as many rolling hits per lone unit as the other wearers'. The count makes no cut for the 2026-11-23 hotfix. Its note
-reads "Fixed an issue where a few spells and abilities were causing more weapon procs than intended". EV-0186 cut at
-2026-11-24 01:00 UTC instead. 66 of this count's reports start after that time.
+none of these weapons: no proc row of theirs has DefenseType 2, the melee table. Count paladins in a rate by EV-0155's
+and EV-0156's rolls. Do so wherever their rate does not read apart from the other classes'. This follows the owner
+ruling of 2026-11-23 and EV-0184. The sweep's counts leave paladins out and keep their lone white swings of one-hand
+wearers as a check, which each weapon's section gives. Make a check's "paladins in" read by adding the paladins' lone
+units at their rate. Give each paladin lone unit as many rolling hits as the other wearers' lone units have. Make no cut
+for the 2026-11-23 hotfix. Its note reads "Fixed an issue where a few spells and abilities were causing more weapon
+procs than intended". EV-0186 cut at 2026-11-24 01:00 UTC instead. 66 of this count's reports start after that time.
 
-Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-11-26-1757`, whose `results.json` (`analyze.py`
-version 19, cache `cache_v18`) holds each weapon's count. The rate is each result's `all_hits`, matched on item and
-`effect_spell` and rounded to the nearest 0.05 at full precision. The result's `ppm`, a lone-unit rate where one has
-enough procs, sets no rate. A lone-unit rate from fewer than 5 wearers takes a Poisson interval on its procs.
+Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-11-26-1757`, whose `results.json` (`analyze.py` version
+19, cache `cache_v18`) holds each weapon's count. Take the rate from each result's `all_hits`, matched on item and
+`effect_spell`. Round it to the nearest 0.05 at full precision. The result's `ppm`, a lone-unit rate where one has
+enough procs, sets no rate. Give a lone-unit rate from fewer than 5 wearers a Poisson interval on its procs.
 
-Each section also splits the count at 2026-11-24 01:00 UTC, by report start. Each side's read is its runs' procs over
-their expected procs at 1 PPM. Its interval is 2,000 bootstrap draws over runs, with a Poisson interval beside it under
-5 wearers. The analyzer was run again on the reports from that time on alone (`analyze_posthotfix.py`, the run
+Also split each section's count at 2026-11-24 01:00 UTC, by report start. Take each side's read as its runs' procs over
+their expected procs at 1 PPM. Take its interval from 2,000 bootstrap draws over runs, with a Poisson interval beside it
+under 5 wearers. Run the analyzer again on the reports from that time on alone (`analyze_posthotfix.py`, the run
 `runs/2026-11-26-posthotfix`). Each of the 103 items with 100 or more procs and 5 or more wearers there has an all-hits
 interval overlapping the whole count's. So the hotfix moved no rate, and each weapon takes the whole count's.
 Shadowblade's reports from that time on read lower than those before it (their intervals meet at 1.01), and Shimmering

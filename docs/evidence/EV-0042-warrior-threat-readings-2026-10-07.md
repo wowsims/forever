@@ -8,8 +8,8 @@
 - Date: 2026-10-07
 - Pull request: #264
 
-The game logs no threat. Each change in the recorded threat was paired with the combat log. Battle Stance multiplies
-by 0.8 and Defensive Stance by 1.3. White hits in the same fights read exactly those multipliers.
+The game logs no threat. Pair each change in the recorded threat with the combat log. Battle Stance multiplies by 0.8
+and Defensive Stance by 1.3. White hits in the same fights read exactly those multipliers.
 
 Sunder Armor Rank 1 (threat effect 34 in the game files), clean updates where Sunder was the only action:
 

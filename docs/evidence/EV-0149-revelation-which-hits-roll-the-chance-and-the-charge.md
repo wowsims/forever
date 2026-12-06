@@ -52,10 +52,10 @@
 | Rogue   |          5 |              8 |       8 |      0 |
 
 A character is a name within a region. A stretch is the wearer's events between two of its combatant info snapshots
-whose main hand carries the enchant. A fight logged in two reports counts once. A proc is an application or a refresh
-of the class's Revelation buff on the wearer. The buffs are mage 1248808, priest 1323377, warlock 1323392, druid
-1323400, hunter 1323410, shaman 1323418 and paladin 1323419. A roll is a landed hit of the wearer that does not crit, a
-block or a partial resist included. The buff logs 5 to 50 ms after its hit for the casters.
+whose main hand carries the enchant. Count a fight logged in two reports once. A proc is an application or a refresh of
+the class's Revelation buff on the wearer. The buffs are mage 1248808, priest 1323377, warlock 1323392, druid 1323400,
+hunter 1323410, shaman 1323418 and paladin 1323419. A roll is a landed hit of the wearer that does not crit, a block or
+a partial resist included. The buff logs 5 to 50 ms after its hit for the casters.
 
 Three counts are used, and each number says which:
 
@@ -66,14 +66,14 @@ Three counts are used, and each number says which:
 - Fitted share: one chance per ability id fitted over every wearer of the class at once. Each proc is shared among the
   wearer's rolls in the 400 ms before it, in proportion to chance times lag share. Its proc counts are fractions.
 
-The wearer's level is not in a report. It is estimated as the highest base level among the ranked class spells the
-wearer casts, a lower bound. An estimate of 60 is exact. The level and crit sections use those stretches. A snapshot
-carries the wearer's intellect and a crit value in steps of 7 that is the same for melee and spell. The crit value is
-read as crit rating at 14 a percent, and intellect as 0.0168% crit a point, the sim's figures at 60. Neither was checked
-against the wearer's items. Talents, base crit and buffs are not in a snapshot. Buff state is capped at 15 s after the
-last proc, since some removals are missing from the logs. A cast is the log's cast event, which a spell with a cast time
-logs as the cast completes. The game files rows are read on 1.60.1.70938 at hotfix push 114102. The rows of the proc
-aura 1248806 and of the seven buffs read the same on 1.60.1.70959.
+The wearer's level is not in a report. Estimate it as the highest base level among the ranked class spells the wearer
+casts, a lower bound. An estimate of 60 is exact. The level and crit sections use those stretches. A snapshot carries
+the wearer's intellect and a crit value in steps of 7 that is the same for melee and spell. Read the crit value as crit
+rating at 14 a percent. Read intellect as 0.0168% crit a point. Those are the sim's figures at 60. Neither was checked
+against the wearer's items. Talents, base crit and buffs are not in a snapshot. Cap buff state at 15 s after the last
+proc, since some removals are missing from the logs. A cast is the log's cast event, which a spell with a cast time logs
+as the cast completes. Read the game files rows on 1.60.1.70938 at hotfix push 114102. The rows of the proc aura 1248806
+and of the seven buffs read the same on 1.60.1.70959.
 
 ## Game builds
 
@@ -277,7 +277,7 @@ On these reports each target rolled. The number of targets a cast hits does not 
 Nor does the build window: the mages at 60 read 8.59% on 70888 (6 characters), 8.99% on 70938 and 8.98% after 70959 was
 listed. Since 2026-11-24 20:54 UTC a hit event rolls once.
 
-The tooltip says the chance falls as the wearer's crit chance rises. Take the stretches at a level estimate of 60 and
+The tooltip says the chance falls as the wearer's crit chance rises. Take the stretches at a level estimate of 60. Take
 the fitted shares of ranked class spells within 8 levels of the wearer. Set them against crit from gear and intellect:
 
 | Class   | Characters |   Rolls | Chance at the class's mean crit | Slope, points per crit percent (95% interval) |
@@ -317,8 +317,8 @@ charge.
 
 ### It goes at the cast
 
-Each row counts casts with the buff up just before them. It gives those with the buff removed within 2 ms of the cast,
-and the crit of the cast's first landed hit:
+In each row, count casts with the buff up just before them. Give the casts with the buff removed within 2 ms of the
+cast. Give also the crit of the cast's first landed hit:
 
 | Class   | Spell              |  Casts | Removed at the cast | First hit crits  | Hit after the cast, median |
 | ------- | ------------------ | -----: | ------------------: | ---------------- | -------------------------: |
@@ -724,10 +724,10 @@ NqKayk8Q9rwWvjpz, 7Kz3LtgfDmbBRGXP, Wza8bdXVRhcgqGnZ, k3QGKZ2jr1ptgRPx, Y8L1VRGq
 The first run read the first 39 reports listed, with events to 21:34 UTC. Before is the events from 20:00 to 20:53 UTC,
 52 wearers in 35 reports. After is the events from 20:55 UTC, 47 wearers in 31 reports. The second run, at 22:09 UTC,
 fetched the events from 20:00 to about 22:00 UTC of 38 wearers who cast a channel, in 33 reports. The last 17 reports
-listed are among those 33 and new to this count. It read the first run's other wearers as they were. The procs, the
-buffs and the rolls are counted as in §Method. A buff episode runs from an application to its removal, capped at 15.2 s
-after the last proc. A group is a spell's landings within 20 ms of the first. So a channel tick or an area cast on
-several targets is one group. A group's first result is its first landing in the log.
+listed are among those 33 and new to this count. It read the first run's other wearers as they were. Count the procs,
+the buffs and the rolls as in §Method. A buff episode runs from an application to its removal, capped at 15.2 s after
+the last proc. A group is a spell's landings within 20 ms of the first. So a channel tick or an area cast on several
+targets is one group. A group's first result is its first landing in the log.
 
 Per 5 minutes, buffs that a channel's first tick takes within 300 ms:
 
@@ -816,19 +816,19 @@ One run at 07:58 UTC on 2026-11-25 read every stream. The windows are:
 - Between is from 20:55 UTC to 01:12:49 UTC on 2026-11-25.
 - After is from 01:31 UTC on.
 
-§A channel's first tick spends it and §Arcane Missiles end between at 01:01:10 UTC. The procs, the buffs, the rolls, the
-episodes and the groups are counted as in §Count of the 2026-11-24 reports, with three changes. 45 more ability ids are
-read under their spell, among them:
+§A channel's first tick spends it and §Arcane Missiles end between at 01:01:10 UTC. Count the procs, the buffs, the
+rolls, the episodes and the groups as in §Count of the 2026-11-24 reports. Three changes follow. Read 45 more ability
+ids under their spell, among them:
 
 - 8289 as Drain Soul.
 - 1278965 as Hurricane.
 - 8418 as Arcane Missiles.
 - 1282383 as Rain of Fire.
 
-The earlier runs counted each of the 45 as a spell of its own. A proc is credited to the wearer's latest landing group 0
-to 50 ms before it, or within 100 ms for §The first result decides. A heal the wearer gets from its own spell's damage
-(Vampiric Embrace's) is no group. The first landing after a gain skips another spell's periodic tick, and a buff that
-ran out at 15 s counts as ended.
+The earlier runs counted each of the 45 as a spell of its own. Credit a proc to the wearer's latest landing group 0 to
+50 ms before it. For §The first result decides, use 0 to 100 ms. Count no group for a heal the wearer gets from its own
+spell's damage (Vampiric Embrace's). When finding the first landing after a gain, skip another spell's periodic ticks.
+Count a buff that ran out at 15 s as ended.
 
 ### The switch on 2026-11-25
 
@@ -871,9 +871,9 @@ not checked.
 
 ### The first result decides
 
-The table counts groups with the buff down of Blizzard, Hellfire, Arcane Explosion, Rain of Fire and Chain Lightning
-together. It splits them by which of their results crit, with the share that has a proc within 100 ms. A mixed group has
-crits and non-crits among its targets:
+Count the groups with the buff down of Blizzard, Hellfire, Arcane Explosion, Rain of Fire and Chain Lightning together.
+Split them by which of their results crit, with the share that has a proc within 100 ms. A mixed group has crits and
+non-crits among its targets:
 
 | Group                        | After                  | Before              |
 | ---------------------------- | ---------------------- | ------------------- |
@@ -902,10 +902,10 @@ Before, the targets that did not crit rolled in those groups.
 
 ### One spell striking a target twice at one moment
 
-This count takes landings with the buff down, after 20:55 UTC on 2026-11-24. It pairs landings of one spell id on one
-target within 10 ms of each other, from 823 wearers. Most such pairs are one hit logged twice. Blizzard, Cone of Cold,
-Frost Nova, Frostbolt, Ice Lance and Flamestrike pairs share their crit result in 96 to 100% of pairs. These are left
-out. Two separate hits are the pairs whose crits mix as independent rolls would:
+Take landings with the buff down, after 20:55 UTC on 2026-11-24. Pair landings of one spell id on one target within 10
+ms of each other, from 823 wearers. Most such pairs are one hit logged twice. Blizzard, Cone of Cold, Frost Nova,
+Frostbolt, Ice Lance and Flamestrike pairs share their crit result in 96 to 100% of pairs. Leave these out. Two separate
+hits are the pairs whose crits mix as independent rolls would:
 
 - Chain Lightning's overload 408484.
 - Hellfire Effect 11682.
@@ -1047,9 +1047,9 @@ crits.
 ### Lightning Overload
 
 An overload logs under its own spell id (408477 for the highest Lightning Bolt rank, 408481 and 408484 for Chain
-Lightning). A bolt's overload lands one more flight time after its bolt, 14 ms from that at the median (1,850
-paired). A Chain Lightning overload lands 16 to 51 ms after the chain. A cast with another spell landing within 50 ms of
-its landing is left out. After, with the buff down at the landing, the procs per landing:
+Lightning). A bolt's overload lands one more flight time after its bolt, 14 ms from that at the median (1,850 paired). A
+Chain Lightning overload lands 16 to 51 ms after the chain. Leave out a cast with another spell landing within 50 ms of
+its landing. After, with the buff down at the landing, the procs per landing:
 
 | Landing                         | Procs               |
 | ------------------------------- | ------------------- |
@@ -1173,7 +1173,7 @@ zyF7WfbwGVCg68cH
 - Date: 2026-11-24 21:00 UTC to 2026-11-29 08:00 UTC
 - Pull request: #1304
 
-76 wearers and 1,330 procs. A group is a spell's landings within 20 ms of the first. A proc is credited to the wearer's
+76 wearers and 1,330 procs. A group is a spell's landings within 20 ms of the first. Credit a proc to the wearer's
 latest group 0 to 70 ms before it. A roll is a group whose first result does not crit. Counted apart is as in §Method.
 Script `paladin_1129.py`.
 

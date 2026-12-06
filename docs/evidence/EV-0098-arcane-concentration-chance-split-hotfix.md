@@ -20,14 +20,15 @@ rolls gains Clearcasting with about 9.6%.
 
 Each missile logs a cast and, 0.1 to 1.5 s later, its landing. The channel logs no cast of its own. Under Missile
 Barrage, the buff's removal marks the channel's start. Count a run of missile casts no more than 1.1 s apart as one
-channel. If a channel's missiles come under 0.75 s apart on average, it is a Missile Barrage channel and starts 0.5 s
-before its first missile. Otherwise it starts 1 s before its first missile. Leave out channels of one missile, whose
-tick cannot be read. A gain is an apply or refresh of Clearcasting. Count a channel or landing only when no gain falls
-in the second before it, so the talent's 1 s cooldown is ready. No two gains in these fights come under 1 s apart (2,447
-gaps). Count a channel only when no other own cast or damage falls from 100 ms before its start to 60 ms after its last
-landing. Count a landing only when no own cast or damage falls within 80 ms of it, except another missile's cast. So no
-other spell can have rolled the gain. A channel rolls once at its start and once for each missile it fires, since a
-clipped channel fires fewer than five. At a sixth of 10% a channel of `n` rolls gains with `1 - (59/60)^n`.
+channel. Take a channel whose missiles come under 0.75 s apart on average as Missile Barrage's. It starts 0.5 s before
+its first missile. Take any other channel as starting 1 s before its first missile. Leave out channels of one missile,
+whose tick cannot be read. A gain is an apply or refresh of Clearcasting. Count a channel or landing only when no gain
+falls in the second before it. Then the talent's 1 s cooldown is ready. No two gains in these fights come under 1 s
+apart (2,447 gaps). Count a channel only when no other own cast or damage falls in its window. The window runs from 100
+ms before its start to 60 ms after its last landing. Count a landing only when no own cast or damage falls within 80 ms
+of it, except another missile's cast. So no other spell can have rolled the gain. A channel rolls once at its start and
+once for each missile it fires, since a clipped channel fires fewer than five. At a sixth of 10% a channel of `n` rolls
+gains with `1 - (59/60)^n`.
 
 | Count                                              | Counted | Rolls | With a gain | Rate  | 95% interval   | Expected at a sixth of 10% |
 | -------------------------------------------------- | ------: | ----: | ----------: | ----- | -------------- | -------------------------: |

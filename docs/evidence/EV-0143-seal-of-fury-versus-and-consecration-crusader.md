@@ -25,9 +25,9 @@ target switched between a Humanoid and an Undead, the field stayed the same 40 t
 
 ## Seal of Fury and Judgement of Fury against the clasp
 
-A Seal of Fury hit fits a reading when floor(35 + 0.1 × (spell power + extra)) equals its base amount. The reading uses
-the hit's base and coefficient in build 1.60.1.70938. Read spell power from the paladin's own line at most 10 s before
-the hit. A hit discriminates when +0 and +10 predict different amounts. Undead are the control.
+A Seal of Fury hit fits a reading when floor(35 + 0.1 × (spell power + extra)) equals its base amount. Take the hit's
+base and coefficient from build 1.60.1.70938 for the reading. Read spell power from the paladin's own line at most 10 s
+before the hit. A hit discriminates when +0 and +10 predict different amounts. Undead are the control.
 
 | Row                       | Humanoid, fit +10               | Undead, fit +10 |
 | ------------------------- | ------------------------------- | --------------- |

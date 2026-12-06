@@ -14,9 +14,9 @@
 
 Count an attempt of Puncture Armor as EV-0145 does. An attempt is a debuff applied, a stack added, a refresh that is not
 a stack event's own, or the spell's 0-amount damage event. That last one is how a missed, dodged or parried attempt is
-logged. Take the weapon and its hand from the wearer's last gear snapshot before the attempt, or from its first where
-none comes before. The reports are the ones EV-0145 reads, downloaded by 2026-11-18. Count Vibroblade's from every
-report in which a player sources 1293005, whatever the hand.
+logged. Take the weapon and its hand from the wearer's last gear snapshot before the attempt. Take them from the
+wearer's first snapshot where none comes before. Take the reports EV-0145 reads, downloaded by 2026-11-18. Count
+Vibroblade's from every report in which a player sources 1293005, whatever the hand.
 
 | Weapon                | Reports | Wearers | Attempts | Landed | Missed | Dodged | Parried | Immune | Failed |
 | --------------------- | ------: | ------: | -------: | -----: | -----: | -----: | ------: | -----: | -----: |
@@ -36,11 +36,11 @@ missed one is in `DW9YkdvyrjtMBQnf`, fight 1, at 23:47.100.
 
 EV-0147 took the sim's own main-hand wielder as the model of the raid's copy. It read that wielder while the player's
 proc landed with no roll of its own. The player's proc is a strike with its own hit roll. A main-hand white swing cast
-rolls the weapon once more (R-0040). Measured on master 4122e3519a with a Go test kept out of the repository, on
-EV-0147's fight. The fight is 180 s, one level 63 target from behind, 5,000 iterations. The raid's, party's and
-individual buffs and the suites' consumables are on. Every raid debuff is off but Sunder Armor. The strike's casts,
-landings, misses and dodges come from the action metrics. The warrior is an orc on the pre-BiS Fury set with the weapon
-in the main hand. The rogue is a human with the Combat talents on the Sinister Strike set.
+rolls the weapon once more (R-0040). Measure on master 4122e3519a with a Go test kept out of the repository, on
+EV-0147's fight. Set the fight to 180 s, one level 63 target from behind, 5,000 iterations. Turn on the raid's, party's
+and individual buffs and the suites' consumables. Turn off every raid debuff but Sunder Armor. Take the strike's casts,
+landings, misses and dodges from the action metrics. Use an orc warrior on the pre-BiS Fury set with the weapon in the
+main hand. Use a human rogue with the Combat talents on the Sinister Strike set.
 
 | Wielder              | Strikes a minute | Landed a minute | Missed | Dodged |
 | -------------------- | ---------------: | --------------: | -----: | -----: |

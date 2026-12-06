@@ -7,9 +7,9 @@
 - Date: 2026-12-05 15:46 to 20:06 UTC−5 (2026-12-05 20:46 to 2026-12-06 01:06 UTC)
 - Pull request: #1431
 
-The rogue cast Preparation 4 times. Shank's cooldown is 10 s in these runs (94 of 246 gaps between Shanks sit at 9.99
-s, none shorter outside the two below). For each Preparation the count takes the rogue's last Shank before it and
-the next one after it.
+The rogue cast Preparation 4 times. Shank's cooldown is 10 s in these runs (94 of 246 gaps between Shanks sit at 9.99 s,
+none shorter outside the two below). For each Preparation, take the rogue's last Shank before it and the next one after
+it.
 
 | Preparation | Last Shank before | Next Shank after | Gap between the two Shanks |
 | ----------- | ----------------- | ---------------- | -------------------------- |

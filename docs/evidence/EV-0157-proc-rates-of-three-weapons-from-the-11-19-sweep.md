@@ -12,7 +12,7 @@
 
 ## Method
 
-The count is EV-0183 §Method, run on this weapon.
+Run EV-0183 §Method on this weapon.
 
 ## Blackvenom Blade (item 4446, spell 13518): 3.9, observed
 

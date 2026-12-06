@@ -13,8 +13,8 @@
 
 Match each Shank's damage event with the Venom apply or refresh logged within 50 ms of it. A poison hit is an Instant
 Poison damage event on the Shank's target, 0 to 50 ms after the Shank's damage. It is a normal hit with no crit and no
-partial resist. A Shank is fresh when no Venom was up before it. Take each poison hit as a share of the median normal
-hit of the same player and poison rank with Venom down.
+partial resist. A Shank is fresh when no Venom was up before it. Take the median normal hit of the same player and
+poison rank with Venom down. Express each poison hit as a share of it.
 
 | Venom's log time against its Shank's damage | Shanks |
 | ------------------------------------------- | -----: |
@@ -43,10 +43,14 @@ About one fresh-Shank poison hit in seven reads in the 0.8 to 1.12 band, against
 
 The rest are not explained.
 
-The chance is counted per Shank. A stream's odd-numbered Shanks pick the streams whose off hand carries Instant Poison.
-Such a stream needs 10 Shanks or more. It also needs an Instant Poison event on the Shank's target 0 to 50
-ms after at least 0.15 of them. Its even-numbered Shanks are counted: fresh Shanks in the streams that show Venom, and
-every Shank in the rogue streams that show none. Full resists and the Shanks that put no Venom up stay in the counts.
+Count the chance per Shank. Use a stream's odd-numbered Shanks to pick the streams whose off hand carries Instant
+Poison. Require such a stream to hold:
+
+- 10 Shanks or more
+- an Instant Poison event on the Shank's target 0 to 50 ms after at least 0.15 of them
+
+Count its even-numbered Shanks. These are fresh Shanks in the streams that show Venom and every Shank in the rogue
+streams that show none. Keep full resists and the Shanks that put no Venom up in the counts.
 
 | Shanks counted                     | Streams | Shanks | With an Instant Poison | Share |
 | ---------------------------------- | ------: | -----: | ---------------------: | ----: |

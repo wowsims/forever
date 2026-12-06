@@ -16,10 +16,10 @@
 ## Method
 
 A player's regen is the residual between two of their own advanced-logging health snapshots. The residual is the change
-in health, minus heals (amount less overheal), plus damage taken (amount less overkill). A pair counts only when max
-health is the same at both ends, health is below max at both ends and nobody died between. Deep combat means no gap
-over 4 s between combat events. Out of combat means 6 s or more after the last, with no food, drink or first aid. In
-combat the whole residual is HP5, since base regen is 0 there. So a fixed credit of x a tick shows integer ticks
+in health, minus heals (amount less overheal), plus damage taken (amount less overkill). Count a pair only when max
+health is unchanged and health is below max at both ends. Count it only when nobody died between. Deep combat means no
+gap over 4 s between combat events. Out of combat means 6 s or more after the last, with no food, drink or first aid.
+Take the whole residual in combat as HP5, since base regen is 0 there. So a fixed credit of x a tick shows integer ticks
 alternating between floor(x) and ceil(x), with the fraction carried.
 
 Scripts, pickles and tables are in the research folder's `health-regen/`, one `run_<date>.sh` per pass.
@@ -48,8 +48,8 @@ first tick spreads evenly over the tick, with no fixed delay, in and out of comb
 
 ## HP5 per tick
 
-Single in-combat ticks of players whose HP5 the logs state. Upper is the count of ticks at the higher of the two modal
-values. Each hypothesis predicts its share from the fraction of x × HP5. p is a two-sided binomial test.
+Take single in-combat ticks of players whose HP5 the logs state. Upper is the count of ticks at the higher of the two
+modal values. Each hypothesis predicts its share from the fraction of x × HP5. p is a two-sided binomial test.
 
 | HP5 (source)         | Class, level          | Ticks | Upper | 0.400 predicts | 0.404 predicts | p against 0.400 / 0.404 |
 | -------------------- | --------------------- | ----: | ----: | -------------: | -------------: | ----------------------- |
@@ -90,7 +90,7 @@ values. Each hypothesis predicts its share from the fraction of x × HP5. p is a
 - Minor and Lesser Troll's Blood (2 and 6 HP5) read 0.822 and 2.419 a tick. Demon Armor, Demon Skin and two gear pieces
   read about 0.4 × HP5 on fewer ticks.
 - The 5 HP5 paladin of the 2026-11-24 group reads 3 on 13 of 287 ticks, more than 0.404 predicts (5.7). 0.400 allows
-  none. The table leaves out levels the logs give only as the gear's required level.
+  none. Leave levels the logs give only as the gear's required level out of the table.
 - Demon Armor reads its row's 15 HP5 without Demonic Aegis. Three level 60 warlocks of the 2026-11-19 and 11-25 groups
   regenerate 1.505 to 1.539 × the out-of-combat table rate. That is once 15 × 0.404 a tick comes out.
 - With Demonic Aegis 2/2, Demon Armor reads 18.5 and 18.6 HP5 on two warlocks with no Spirit part. It reads 19.5 by that
@@ -118,7 +118,7 @@ tick the logs show is that rate times one constant, 1.517:
 | Level 60 group members, by class (2026-11-19 to 11-25 logs) | mage, priest, paladin, druid, shaman 1.49 to 1.54; rogue 1.522 |
 | Level 60 warlocks, Demon Armor's 15 × 0.404 taken out       | 1.505 to 1.539                                                 |
 
-Ticks that read about 1.33 times this are left out. The ticks fit sitting, which the logs do not mark.
+Leave out ticks that read about 1.33 times this. The ticks fit sitting, which the logs do not mark.
 
 ## Troll Regeneration in combat
 

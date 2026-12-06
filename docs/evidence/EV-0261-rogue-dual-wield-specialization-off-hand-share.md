@@ -17,14 +17,14 @@
 
 ## Method
 
-The swing timer gives each white swing its hand, so only rogues whose two weapons differ in speed by 1.3 times or more
-count. Each non-crit swing with no overkill is read as its unmitigated amount over a divisor. The divisor is the middle
+Take each white swing's hand from the swing timer. So count only rogues whose two weapons differ in speed by 1.3 times
+or more. Read each non-crit swing with no overkill as its unmitigated amount over a divisor. The divisor is the middle
 of its weapon's roll plus the weapon's speed times the sheet attack power over 14. The sheet attack power is the logged
 one less floor(14 × the main hand's mean damage ÷ its normalization speed). The normalization speed is 2.4 for a
 one-hand weapon and 1.7 for a dagger. A row is a 10-minute window of one rogue's fight with 15 or more readings on each
-hand and a main-hand reading over 0.6. Its value is the median off-hand reading over the median main-hand one.
-The talent rank and both weapons come from the rogue's combatant info, which must agree before and after the row. The
-rank is talent node 141297, and only ranks 0 and 2 show. A 2/2 row counts once its own reading shows the switch.
+hand and a main-hand reading over 0.6. Its value is the median off-hand reading over the median main-hand one. Take the
+talent rank and both weapons from the rogue's combatant info, which must agree before and after the row. The rank is
+talent node 141297, and only ranks 0 and 2 show. Count a 2/2 row only once its own reading shows the switch.
 
 | Rank, state            | Rows | Rogues | Reports | Off hand / main hand, 95% range |
 | ---------------------- | ---: | -----: | ------- | ------------------------------- |
@@ -46,11 +46,11 @@ instead.
 - Pull request: #1433
 
 The rogue wields a sword of speed 2.8 in the main hand and an axe of speed 1.5 in the off hand. So a white swing's
-amount tells its hand. Each non-crit, non-glancing white swing is read as its amount before armor over the middle of
-that hand's damage range. The character sheet at the time gives that range. The sheet gives each hand its weapon's
-damage, the stone's 8 and the attack power over 14 times the weapon's speed. It gives no off-hand share. So the off
-hand's mean reading over the main hand's is the off hand's share. The range is a bootstrap 95% range. Swings count only
-where two things hold:
+amount tells its hand. Read each non-crit, non-glancing white swing as its amount before armor over the middle of that
+hand's damage range. The character sheet at the time gives that range. The sheet gives each hand its weapon's damage,
+the stone's 8 and the attack power over 14 times the weapon's speed. It gives no off-hand share. So the off hand's mean
+reading over the main hand's is the off hand's share. Take the range as a bootstrap 95% range. Count swings only where
+two things hold:
 
 - the sheet's attack power equals the logged attack power less 723 (EV-0086, §Count of the 2026-12-05 log).
 - the sheet and the log agree on whether Zeal is up.

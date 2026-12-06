@@ -16,14 +16,14 @@
 
 ## Magma Totem's last pulse
 
-Each Magma Totem drop is read from the summon. The read gives:
+Read each Magma Totem drop from the summon. The read gives:
 
 - the offset of every pulse
 - the drop's full duration (20 s for the rank alone, 40 s with Trial by Fire)
 - whether a Totemic Call, a Totemic Recall or another totem of the shaman's fell inside it
 
-A drop counts when no other fire totem and no Totemic Recall took it down before its end. Where a drop's last pulse
-is 2 s before its end, the targets of that pulse are checked for a death before the end.
+Count a drop only when no other fire totem and no Totemic Recall took it down before its end. Where a drop's last pulse
+is 2 s before its end, check the targets of that pulse for a death before the end.
 
 | Full duration | Inside the drop        | Pulse at the end | Last pulse 2 s early, a death of each target before the end | Last pulse 2 s early, no death of a target before the end |
 | ------------- | ---------------------- | ---------------: | ----------------------------------------------------------: | --------------------------------------------------------: |
@@ -48,9 +48,9 @@ s [1.9995, 2.0004] after the last (1,205 gaps under 2.5 s). The 45 longer gaps h
 ## Base attributes
 
 Each ledger line gives each attribute as total, effective, positive and negative. So the base is the total less the
-positive and the negative. The base is read on every line's sheet, carried forward from the last change and reset at
-each login and reload. On all 11,756 lines that hold the five attributes, the base is Strength 90, Agility 48,
-Stamina 98, Intellect 86 and Spirit 99. The 25 lines whose sheet reads every stat as 0 are left out.
+positive and the negative. Read the base on every line's sheet and carry it forward from the last change. Reset it at
+each login and reload. On all 11,756 lines that hold the five attributes, the base is Strength 90, Agility 48, Stamina
+98, Intellect 86 and Spirit 99. Leave out the 25 lines whose sheet reads every stat as 0.
 
 | Ledger                   | Build        | Lines |
 | ------------------------ | ------------ | ----: |
@@ -60,9 +60,9 @@ Stamina 98, Intellect 86 and Spirit 99. The 25 lines whose sheet reads every sta
 | 2026-11-15 to 2026-11-22 | 1.60.1.71037 | 1,748 |
 
 5,805 out-of-combat sheets of the second ledger have a head, chest and main hand worn and the talents' melee hit.
-They were rebuilt from the items worn, with no buffs. With the base above, 57 states (409 sheets) match the rebuild in
-all five attributes, attack power, spell crit, spell power, mana and armor. On those, dodge differs by 0.04% for each
-point of defense below 300. Melee crit differs by 0.04% for each point of two-hand axe skill below 300, or by Elemental
+Rebuild them from the items worn, with no buffs. With the base above, 57 states (409 sheets) match the rebuild in all
+five attributes, attack power, spell crit, spell power, mana and armor. On those, dodge differs by 0.04% for each point
+of defense below 300. Melee crit differs by 0.04% for each point of two-hand axe skill below 300, or by Elemental
 Devastation's crit. Health matches on 171 of the 409 and reads 300 or 616 higher on the rest, with Stamina matching on
 all of them. A sheet built on Strength 87, Agility 51, Stamina 98, Intellect 89 and Spirit 99 matches none.
 

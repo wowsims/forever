@@ -13,10 +13,10 @@
 
 ## Method
 
-Every damage line of the two rows in each warlock's stream counts. The demon is the source. A hitType 16 or 17 line
+Count every damage line of the two rows in each warlock's stream. The demon is the source. A hitType 16 or 17 line
 carries a `resisted` amount, so 16 is a partly resisted hit and 17 a partly resisted crit. A crit is hitType 2 or 17. A
-miss would read hitType 0 and a full resist 14. The control is the same demons' own Firebolt, Lash of Pain and melee
-lines in the same streams.
+miss would read hitType 0 and a full resist 14. Take the same demons' own Firebolt, Lash of Pain and melee lines in the
+same streams as the control.
 
 ## Counts
 
@@ -30,7 +30,7 @@ lines in the same streams.
 | Shadow 1293697, in all | all   | 12,425  | 1,073    | 123          | 15                | 25          | 12  | 0        | 0           | 8.0%       |
 | Fire 1293698, in all   | all   | 5,258   | 552      | 365          | 44                | 0           | 0   | 0        | 0           | 9.6%       |
 
-The crit share is of the lines that dealt damage (hitType 1, 2, 16 and 17). The 12 hitType 12 lines deal 0, on three
+Take the crit share of the lines that dealt damage (hitType 1, 2, 16 and 17). The 12 hitType 12 lines deal 0, on three
 mobs in two reports (7aVBrLNq89nfgvdM and 6hVmGCdjHTYcMJ71). Firebolt takes the same hitType on 7 lines.
 
 The same demons' own attacks in the same streams do miss and get fully resisted:
@@ -43,14 +43,14 @@ The same demons' own attacks in the same streams do miss and get fully resisted:
 
 Each of the 28 demons that deals the Fire row also casts Firebolt, and none of the 45 that deal the Shadow row does.
 
-A demon's landed hit counts when its target is inside a window of the brand's debuff (1293696, applydebuff to
-removedebuff). The hit is answered when a brand line on the same target falls within 50 ms:
+Count a demon's landed hit only inside a window of the brand's debuff (1293696, applydebuff to removedebuff) on its
+target. Count the hit as answered when a brand line on the same target falls within 50 ms:
 
 - Melee 11,503 of 11,577.
 - Firebolt 6,018 of 6,096.
 - Lash of Pain 1,869 of 1,883.
 
-Retribution Aura and Thorns lines logged with a demon as their source are left out.
+Leave out Retribution Aura and Thorns lines logged with a demon as their source.
 
 ## Reports
 

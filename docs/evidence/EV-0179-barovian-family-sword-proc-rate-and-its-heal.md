@@ -16,9 +16,9 @@
 
 ## Method
 
-The sample is every player whose gear shows the sword or who casts Siphon Health in a report: 15 runs of 12 characters.
-They are 11 paladins (13 runs) and 1 warrior (2 runs), 11 runs in the US and 4 in the EU. Two more reports hold a run a
-second time, one whole and one only its last 48 minutes, and count once. Two reports with one proc each are left out.
+Sample every player whose gear shows the sword or who casts Siphon Health in a report. That is 15 runs of 12 characters.
+They are 11 paladins (13 runs) and 1 warrior (2 runs), 11 runs in the US and 4 in the EU. Count once a run that two more
+reports hold again. One holds it whole and one only its last 48 minutes. Leave out two reports with one proc each.
 
 A proc is an application or a refresh of the drain by the wearer. Both log at the millisecond of the hit that cast it.
 Of the 1,816 in the 15 runs, 1,689 log at the same millisecond, 116 one later and 11 further off or with no hit near.
@@ -36,8 +36,8 @@ Of the 1,816 procs, 1,772 are in the rate. Three groups are outside it:
 - The 2 on the 351 killing-blow units.
 - The 10 with no melee-table hit at their millisecond.
 
-Count a white swing, a seal's hit, Holy Strike, a Windfury Totem hit and a melee ability as one roll each. Count
-Judgement of Command as two rolls. Count Execute as two rolls in these warrior runs of 2026-11-17.
+Count a white swing, a seal's hit, Holy Strike and a Windfury Totem hit as one roll each. Count a melee ability as one
+roll too. Count Judgement of Command as two rolls. Count Execute as two rolls in these warrior runs of 2026-11-17.
 
 The two-roll hits stay in the count. Without the units that hold only a Judgement of Command or an Execute (528 rolls,
 35 procs), the chance is 1,737 of 25,838. That is the same 6.72%. Every run starts after the hotfix of the Judgement
@@ -46,7 +46,7 @@ rows on 2026-11-13.
 A lone white swing is a white swing with no other melee-table hit of the wearer within 100 ms. It needs no roll table
 and checks the rate.
 
-Each tick of the drain is paired with the heal the wearer logs as Siphon Health 18653 within 5 ms of it.
+Pair each drain tick with the heal the wearer logs as Siphon Health 18653 within 5 ms of it.
 
 ## Rates
 
@@ -104,8 +104,8 @@ Crits of the heal and the tick:
 - Paladins: the heals crit on 881 of 5,298 and the ticks on 192 of 5,336.
 - Warrior: the heals crit on 47 of 619 and the ticks on 1 of 620.
 
-The heal crits 4.6 times as often as the tick on the paladins and 47 times as often on the warrior. So the two do not roll
-one chance. Which chance each rolls is not measured, and the sim rolls both on the wearer's spell crit.
+The heal crits 4.6 times as often as the tick on the paladins and 47 times as often on the warrior. So the two do not
+roll one chance. Which chance each rolls is not measured, and the sim rolls both on the wearer's spell crit.
 
 Before the target's resistance and absorbs, the tick's amount is 49 on 4,376 of the 5,751 ticks that neither crit nor
 met an immune target. On the others, the amount moves with the mob. All but 26 of them read 48 or 50 through 54. The

@@ -19,15 +19,15 @@
 ## Method
 
 A unit is everything a paladin logs on one enemy with gaps of 250 ms or less. Its events are damage that is no tick, a
-debuff landing, and a cast other than Melee. The weapon's own proc events and Vindication's events are left out of the
-unit and of its name. A unit holds a proc when a proc event lies from 30 ms before its first event to 150 ms after its
-last. Count units between the paladin's first and last proc of the report. Count them with the weapon in the main hand
-and no off-hand weapon, outside stretches with no proc where 8 were due. A unit whose target dies within 400 ms is left
-out, since a killing blow logs no proc that lands on the target (EV-0153).
+debuff landing, and a cast other than Melee. Leave the weapon's own proc events and Vindication's events out of the unit
+and of its name. A unit holds a proc when a proc event lies from 30 ms before its first event to 150 ms after its last.
+Count units between the paladin's first and last proc of the report. Count them with the weapon in the main hand and no
+off-hand weapon. Skip stretches with no proc where 8 were due. Leave out a unit whose target dies within 400 ms. The
+reason is that a killing blow logs no proc that lands on the target (EV-0153).
 
-The chance per roll is the paladin's own share of lone white swings with a proc, per weapon. The rolls of a kind of
-unit are the number of rolls at that chance that gives the observed count of units with a proc. Intervals are 95%,
-from a bootstrap over paladins. "From 2026-11-14" is from 12:00 UTC of that day, except where a table says otherwise.
+Take the chance per roll as the paladin's own share of lone white swings with a proc, per weapon. Fit each unit kind's
+rolls so that, at that chance, they give the observed count of units with a proc. Take intervals at 95%, from a
+bootstrap over paladins. "From 2026-11-14" is from 12:00 UTC of that day, except where a table says otherwise.
 
 The tables hold different numbers of units of one kind. The table of rolls per unit under "The other Judgements" prices
 a paladin only from 30 or more lone white swings. Those swings are on a target without the paladin's Vindication. The

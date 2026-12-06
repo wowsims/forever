@@ -15,10 +15,10 @@
 
 ## Method
 
-A proc is an event of the item's proc spell: a damage event, or an apply, refresh or stack of its aura. Events of one
-proc within 50 ms count once, unless the same spell, target and kind repeat (two procs that landed together). A proc
-that grants a damage shield counts once per apply or refresh of the shield. A target is keyed on its NPC id and its
-instance together, so two mobs of one NPC id stay apart.
+A proc is an event of the item's proc spell: a damage event, or an apply, refresh or stack of its aura. Count events of
+one proc within 50 ms once. Count them separately when the same spell, target and kind repeat (two procs that landed
+together). Count a proc that grants a damage shield once per apply or refresh of the shield. Key a target on its NPC id
+and its instance together, so two mobs of one NPC id stay apart.
 
 The rolling hits are the ones the class census (EV-0155) finds rolling a weapon proc, each on its own hand's weapon:
 
@@ -43,31 +43,31 @@ The following roll nothing:
 - Sap, Death Mark, Shield Slam, Shield Bash, Thunder Clap and Volley.
 - Periodic ticks, damage shields, Deep Wounds, Sweeping Strikes hits, poisons, imbue strikes, pets and spells.
 
-Shank hits are left out.
+Leave out Shank hits.
 
-The count leaves out Execute and Judgement of Command, which it takes as two rolls. It leaves out Mongoose Bite and
-Mocking Blow, whose few hits do not settle whether they roll once or twice. The hits of all four count as no roll. Every
-proc from 20 ms before one of them to 50 ms after it is dropped.
+Leave out Execute and Judgement of Command, which the count takes as two rolls. Leave out Mongoose Bite and Mocking
+Blow, whose few hits do not settle whether they roll once or twice. Count the hits of all four as no roll. Drop every
+proc from 20 ms before one of them to 50 ms after it.
 
 A proc that lands on the target logs almost never on a killing blow. Over the 45 weapons #1108 counted, 3.7% of the
 white swings that leave the target alive are followed by a proc. For the killing ones the share is 0.7%. A proc that
-buffs the wearer logs as usual. For a proc that lands on the target, a killing blow (a hit with overkill) is no roll.
-Such a proc from 20 ms before a killing blow to 50 ms after it is dropped. A killing blow is no lone unit either. Some
-reports list one stretch of the log under several fight ids. The stretch's events come several times over. A run whose
-white swings repeat, to the millisecond and the point, keeps each event once.
+buffs the wearer logs as usual. For a proc that lands on the target, take a killing blow (a hit with overkill) as no
+roll. Drop such a proc from 20 ms before a killing blow to 50 ms after it. Take a killing blow as no lone unit either.
+Some reports list one stretch of the log under several fight ids. The stretch's events come several times over. In a run
+whose white swings repeat, to the millisecond and the point, keep each event once.
 
-Paladins are left out of every rate, since their rolls are not settled. They read above the other classes on some
-weapons and below them on others (owner ruling, 2026-11-19). Druids in Cat, Bear or Dire Bear Form are left out, since
-they swing the paw and not the weapon. A run logged in two reports counts once. A stretch of activity with no proc where
-several were due is dropped as the item swapped away. The drop covers the hits and the lone units alike.
+Leave paladins out of every rate, since their rolls are not settled. They read above the other classes on some weapons
+and below them on others (owner ruling, 2026-11-19). Leave out druids in Cat, Bear or Dire Bear Form, since they swing
+the paw and not the weapon. Count a run logged in two reports once. Drop a stretch of activity with no proc where
+several were due, as the item swapped away. The drop covers the hits and the lone units alike.
 
-The rate over all hits is the procs over the sum of each rolling hit's weapon base speed over 60. Its interval is 2,000
-bootstrap draws of whole wearers. Under 5 wearers the section gives a Poisson interval as well. Hits split between the
-hands are fractional, so the class rows are rounded. A class row counts every wearer of the class, those with no rolling
-hit included. A section's wearers count those with a rolling hit.
+Take the all-hits rate as the procs over the sum of each rolling hit's weapon base speed over 60. Take its interval from
+2,000 bootstrap draws of whole wearers. Under 5 wearers, add a Poisson interval. Hits split between the hands are
+fractional, so the class rows are rounded. A class row counts every wearer of the class, those with no rolling hit
+included. A section's wearers count those with a rolling hit.
 
 Three rates over lone units check it. A lone unit is a hit with no other event of the wearer within the proc's window
-before or after it. An event is any ability, tick, debuff or heal, on any target. A proc in that window counts once.
+before or after it. An event is any ability, tick, debuff or heal, on any target. Count a proc in that window once.
 
 - One-hand white: lone landed white swings of wearers with nothing in the off hand. Dual wielders' lone swings are split
   between the hands by timing and damage. About 10% get the wrong hand, so the dual-wield white rate reads low and is
@@ -79,9 +79,9 @@ before or after it. An event is any ability, tick, debuff or heal, on any target
   table and sets no rate.
 
 A direct proc logs within about [-10, 100] ms of its hit. A proc spell whose game files row has a missile speed lands
-after its flight. Its window is the 2nd to 98th percentile of the delay after isolated hits, plus 10 ms.
+after its flight. Take its window as the 2nd to 98th percentile of the delay after isolated hits, plus 10 ms.
 
-The rate is the rate over all hits, rounded to 0.05. This holds where the one-hand white rate or the specials rate
+Take the rate over all hits, rounded to 0.05, as the rate. This holds where the one-hand white rate or the specials rate
 agrees with it. Each of those rates needs 50 or more procs. Two rates agree when their intervals overlap. Where they
 disagree, the rate is open. No weapon in this file is.
 
@@ -206,8 +206,8 @@ YhCcTtxfGJR82M7Q 1-11; ZAWJk6BdKhr9nC8T 1-6; ZyGV2gN1w6jc7zM9 1, 3-5, 7-18; f2zK
 hits, which the one-hand white and specials rates agree with. One-hand white: 1.99 [1.73, 2.27], 202 procs on 2,102 lone
 units, 23 wearers. Specials: 1.82 [1.31, 2.22], 68 procs on 772 lone units, 19 wearers. Raptor Strike gives 26 procs on
 244 of them. Two-roll abilities, priced as one roll: 1.70, 6 procs on 73 lone units. By ability, that is Execute 4 on
-37, Mocking Blow 0 on 1 and Mongoose Bite 2 on 35. These are left out of the rate. Direct: window [-11, 100] ms, median
-0 ms, 98th percentile 1 ms, 294 isolated hits. Dropping the swapped stretches (5.8 active minutes, 3% of hits, in 1 run)
+37, Mocking Blow 0 on 1 and Mongoose Bite 2 on 35. Leave these out of the rate. Direct: window [-11, 100] ms, median 0
+ms, 98th percentile 1 ms, 294 isolated hits. Dropping the swapped stretches (5.8 active minutes, 3% of hits, in 1 run)
 moved the read from 1.75 to 1.80. The paladin check, which sets no rate: lone white swings 2.95, 83 procs on 582 lone
 units, 9 wearers. Left out: 50 of 76 runs in Cat or Bear Form. One run logged in two reports counts once. Reports from
 2026-11-10 to 2026-11-22.
@@ -278,13 +278,12 @@ Ya9kKCWRwqjFpgz1 3-4; fMLcHzyZvt7QTCmg 1-9; nyAx3XNDVmYWGdrh 1-6; pNKJR39CwGnmXt
 hits, which the one-hand white and specials rates agree with. One-hand white: 3.48 [3.25, 3.71], 956 procs on 7,497 lone
 units, 14 wearers. Dual-wield white, which sets no rate: 3.19 [2.89, 3.43], 654 procs on 5,598 lone units, 16 wearers.
 Specials: 3.87 [3.61, 4.12], 751 procs on 5,292 lone units, 29 wearers. Two-roll abilities, priced as one roll: 4.19, 72
-procs on 469 lone units. By ability, that is Execute 72 on 468 and Mongoose Bite 0 on 1. These are left out of the rate.
+procs on 469 lone units. By ability, that is Execute 72 on 468 and Mongoose Bite 0 on 1. Leave these out of the rate.
 The paladin check sets no rate. It reads lone white swings 4.26 [3.69, 5.05], 143 procs on 916 lone units, 12 wearers,
-not apart from all hits.
-Paladins in at that rate, on as many hits per lone unit as the other wearers', read 3.83. Direct: window [-10, 100] ms,
-median 0 ms, 98th percentile 1 ms, 1,555 isolated hits. Dropping the swapped stretches (88 active minutes, 4% of hits,
-in 4 runs) moved the read from 3.63 to 3.78. One run logged in two reports counts once. Reports from 2026-11-14 to
-2026-11-28.
+not apart from all hits. Paladins in at that rate, on as many hits per lone unit as the other wearers', read 3.83.
+Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 1,555 isolated hits. Dropping the swapped stretches (88
+active minutes, 4% of hits, in 4 runs) moved the read from 3.63 to 3.78. One run logged in two reports counts once.
+Reports from 2026-11-14 to 2026-11-28.
 
 Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 3.69 [3.49, 3.87], 2,621
 procs, 15 wearers. The reports from then on 3.83 [3.71, 3.99], 4,800 procs, 15 wearers.
@@ -340,21 +339,21 @@ wtJqpy9ThGxFz4nZ 1-2; yF1hGHxMnrPJK83T 1; ynGtWRk4cZX3TmYv 1.
 - Date: 2026-11-06 to 2026-11-21
 - Pull request: #1156
 
-The count is §Method on the hits EV-0155 finds rolling a weapon proc. It runs again over every wearer stream on disk for
-these weapons, with more wearers fetched on 2026-11-21. The same rolling hits, classes and forms are left out. These are
-paladins from every rate, druids in Cat or Bear Form, and the two-roll abilities with the procs around them. The
-intervals, lone-unit checks, swap drop and credit windows are this file's.
+Run §Method again on the hits EV-0155 finds rolling a weapon proc. This run covers every wearer stream on disk for these
+weapons, with more wearers fetched on 2026-11-21. Leave out the same rolling hits, classes and forms. These are paladins
+from every rate, druids in Cat or Bear Form, and the two-roll abilities with the procs around them. Take the intervals,
+lone-unit checks, swap drop and credit windows from this file.
 
 A rate is measured where both hold:
 
 - a lone-unit rate of 50 or more procs (lone one-hand white swings or specials) overlaps the all-hits interval.
 - 5 or more wearers of more than one class give an all-hits interval within 10% of the rate either side.
 
-The rate is the all-hits rate rounded to the nearest 0.05. A lone-unit interval from under 5 wearers is a Poisson
+Round the all-hits rate to the nearest 0.05 for the rate. A lone-unit interval from under 5 wearers is a Poisson
 interval.
 
-Each section's read by report date is the all-hits rate over the reports that start before 2026-11-18, from then to push
-114313, and after it.
+Read each section by report date. Take the all-hits rate over the reports that start before 2026-11-18, from then to
+push 114313, and after it.
 
 Scripts and inputs, in `forever-notices-1121`:
 
@@ -375,7 +374,7 @@ Scripts and inputs, in `forever-notices-1121`:
 - Date: 2026-11-06 to 2026-11-22
 - Pull request: #1180
 
-The count is EV-0183 §Method, run on these weapons.
+On these weapons, run EV-0183 §Method.
 
 ## Count of the 2026-11-12 to 2026-11-29 reports
 
@@ -389,4 +388,4 @@ The count is EV-0183 §Method, run on these weapons.
 - Date: 2026-11-12 to 2026-11-29
 - Pull request: #1302
 
-The count is EV-0234 §Method, run on this weapon.
+On this weapon, run EV-0234 §Method.

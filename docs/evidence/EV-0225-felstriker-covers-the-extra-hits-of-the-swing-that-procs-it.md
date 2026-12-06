@@ -15,16 +15,16 @@
 
 ## Method
 
-Each fresh Felstriker apply is a 16551 apply or refresh while it is not up, 3,313 in all. For each one the count takes
-the wearer's own Melee damage events (white swings of either hand) and Windfury Totem damage events. The events fall
-within 50 ms of the apply. The events are split by whether the log lists them before or after the apply. The crit share
-is crits over hits and crits. Leave out avoided, glancing and blocked swings. The baselines are the same events with
+Each fresh Felstriker apply is a 16551 apply or refresh while it is not up, 3,313 in all. For each one, take the
+wearer's own Melee damage events (white swings of either hand) and Windfury Totem damage events. Keep the events within
+50 ms of the apply. Split the events by whether the log lists them before or after the apply. Take the crit share as
+crits over hits and crits. Leave out avoided, glancing and blocked swings. Take the baselines as the same events with
 Felstriker up for at least 100 ms, and with it down.
 
-The clean sequence counts one Windfury Totem hit per apply. The apply has no Windfury Totem hit logged before it
-within the 50 ms. The counted hit is the first one logged after the apply, and a Melee swing within the 50 ms is
-logged before that hit. That swing is most likely the one that set off the Windfury Totem hit, though it can be an
-off-hand swing in the same instant.
+In the clean sequence, count one Windfury Totem hit per apply. Take an apply with no Windfury Totem hit logged before it
+within the 50 ms. Count the first hit logged after the apply. Require a Melee swing within the 50 ms to be logged before
+that hit. That swing is most likely the one that set off the Windfury Totem hit, though it can be an off-hand swing in
+the same instant.
 
 Scripts and outputs: `requests/forever-aura-order-1127` in the log parser's folder. `extract.py` builds the stream
 cache, `felstriker.py` counts, and `felstriker_out.txt` is its output.

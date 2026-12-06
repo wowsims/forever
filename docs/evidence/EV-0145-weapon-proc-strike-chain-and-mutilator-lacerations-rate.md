@@ -47,9 +47,9 @@ When all of these are true, count the hit:
 - The hit is not a killing blow.
 - A gear snapshot shows the axe.
 
-A white swing needs one more condition: no other debuff of the wearer at its millisecond. Count a strike that never
-stands alone per millisecond. Take the landed hits of one ability at one millisecond, with no other ability's hit or
-debuff there. One warrior's snapshots never show the axe. That report counts toward the attempts only.
+Count a white swing only with one more condition: no other debuff of the wearer at its millisecond. Count a strike that
+never stands alone per millisecond. Take the landed hits of one ability at one millisecond, with no other ability's hit
+or debuff there. One warrior's snapshots never show the axe. Count that report toward the attempts only.
 
 ## Chance per roll
 
@@ -109,10 +109,10 @@ mixed pairs fit the first of these chains better:
 
 ## The chain on the other weapons
 
-The reports are every zone 3000 report downloaded by 2026-11-18 with one of 27 weapons in a gear snapshot, in the main
-or off hand. A report in which a player sources one of the weapons' proc spells counts too. Of the 27, 25 are in the
-table. Blood Talon 12795 and The Needler 13060 have no wearer. Killmaim 13016 and Boneslicer 273819 are not
-among the 27. They carry the proc spells of Blood Talon and Ripsaw, and are in the table through those spells.
+Take every zone 3000 report downloaded by 2026-11-18 with one of 27 weapons in a gear snapshot. The weapon may sit in
+the main or off hand. Count a report in which a player sources one of the weapons' proc spells too. Of the 27, 25 are in
+the table. Blood Talon 12795 and The Needler 13060 have no wearer. Killmaim 13016 and Boneslicer 273819 are not among
+the 27. They carry the proc spells of Blood Talon and Ripsaw, and are in the table through those spells.
 
 If the proc spell has a damage effect, an attempt of the proc is its damage event. Otherwise an attempt is what an
 attempt of Lacerations is, and a damage event on an immune target counts as a failed attempt. A debuff or a hit of a
@@ -120,12 +120,12 @@ second spell with the proc's own name is part of the proc. An example is the stu
 
 The wearer's hits and debuffs on one target form a unit while the gap between two of them stays within 100 ms. A lone
 white swing is a unit whose only hit is one landed white swing, with no other debuff of the wearer. A lone ability is a
-unit whose only hit is one landed melee ability, with no debuff of the wearer other than the ability's own. The weapon
-and its hand come from the latest gear snapshot. If two reports hold the same run, count the run once.
+unit whose only hit is one landed melee ability, with no debuff of the wearer other than the ability's own. Take the
+weapon and its hand from the latest gear snapshot. If two reports hold the same run, count the run once.
 
-The table counts units whose first attempt landed. For white swings, the table counts lone main-hand white swings, with
-druids left out. For abilities, the table counts lone abilities other than Judgement of Command and Execute. The first
-column of numbers is the share of lone white swings with an attempt, for wearers with no weapon in the off hand:
+Count in the table units whose first attempt landed. For white swings, count lone main-hand white swings, with druids
+left out. For abilities, count lone abilities other than Judgement of Command and Execute. The first column of numbers
+is the share of lone white swings with an attempt, for wearers with no weapon in the off hand:
 
 | Weapon                             | Proc    | First attempt, per swing | White swing, landed first | With a second | With a third | Ability, landed first | With a second |
 | ---------------------------------- | ------- | -----------------------: | ------------------------: | ------------: | -----------: | --------------------: | ------------: |
@@ -175,9 +175,9 @@ about each weapon's chance of a first attempt. If the chain went on at the same 
 show. Bigger Rock on Bigger Stick, Rock on Stick, Stoneslayer, Ripsaw, Princess Theradras' Scepter, Mutilator and
 Gatorbite Axe would each have shown about 10 or more. The other weapons rest on the pooled count.
 
-1,110 units hold three attempts or more. For each of these units, the count takes one roll per attempt, with Judgement
-of Command as two. 13 of these units hold one white swing, no ability and three attempts. Each of the 13 holds a third
-event that the count takes as a roll:
+1,110 units hold three attempts or more. For each of these units, take one roll per attempt, with Judgement of Command
+as two. 13 of these units hold one white swing, no ability and three attempts. Each of the 13 holds a third event that
+the count takes as a roll:
 
 - 11 units: the third event is a Judgement debuff the swing refreshes 26 to 39 ms later.
 - One unit: the third event is a Rend application.
@@ -192,7 +192,7 @@ By the build each region's version file named when the report started:
 | to 2026-11-17 15:19, 70938                                      |                    29,459 |  2,701 (9.2%) |              11,424 |             1 |       4,885 |             0 |
 | after it, 70959 in the US and, from 2026-11-18 02:04, in the EU |                     4,146 |    382 (9.2%) |               1,652 |             0 |         633 |             0 |
 
-The druid columns count every lone white swing of a druid, in any form the tracking below assigns. The version file's
+Count in the druid columns every lone white swing of a druid, in any form the tracking below assigns. The version file's
 listing starts on 2026-11-07 with 1.60.1.70862.
 
 ### Abilities and triggered hits
@@ -203,7 +203,7 @@ listing starts on 2026-11-07 with 1.60.1.70862.
 - Raptor Strike: rolls. 409 of 5,306 lone hits have an attempt.
 
 If a triggered hit lands after the swing that cast it, read the hit by millisecond. Take the landed attempts within 2 ms
-of a landed triggered hit. The triggered hit must have no other hit or debuff of the wearer within 3 ms of it.
+of a landed triggered hit. Count a triggered hit only with no other hit or debuff of the wearer within 3 ms of it.
 
 | Triggered hit                  | One landed attempt | Two |
 | ------------------------------ | -----------------: | --: |
@@ -251,8 +251,8 @@ Strength of Stone's and Ripsaw's Wound's close pairs come through the chain and 
 ### Barman Shanker
 
 Barman Shanker 12791 took its rate after the 27 weapons were chosen (EV-0146). Its Rend 1300787 follows the same rule in
-the sim. Barman Shanker is counted here on its own, the same way, and is in neither the table nor the totals above. The
-11 reports downloaded by 2026-11-18 that show the weapon run from 2026-11-13 to 2026-11-17. Every wearer is a rogue with
+the sim. Count Barman Shanker here on its own, the same way. It is in neither the table nor the totals above. The 11
+reports downloaded by 2026-11-18 that show the weapon run from 2026-11-13 to 2026-11-17. Every wearer is a rogue with
 the weapon in the main hand.
 
 - Lone white swings: bring a second attempt 6 times on 125 landed first attempts, 4.8% (2.2% to 10.1%), and no third.
@@ -265,8 +265,8 @@ A white swing with two Rend is in `p6mVRBzvWMqnQZFc`, fight 2, at 21:44.354.
 ## Fiery Weapon on a weapon proc's strike
 
 The combat log of EV-0130 has Fiery Weapon 803 on two weapons. One is a two-handed mace whose proc is the bleed 1306816.
-The other is a two-handed sword whose proc is the strike 12731. Units and rolls are EV-0130's. Leave out a unit where
-one of the paladin's Judgement debuffs is refreshed or Vindication goes on the target.
+The other is a two-handed sword whose proc is the strike 12731. Take units and rolls from EV-0130. Leave out a unit
+where one of the paladin's Judgement debuffs is refreshed or Vindication goes on the target.
 
 On units with no line of the weapon's proc, Fiery Weapon reads:
 
@@ -284,8 +284,8 @@ On units with no line of the weapon's proc, Fiery Weapon reads:
 The 14 are among the 119. Each unit with no white swing is a Holy Strike or a Judgement of Command. Four of these units
 have a seal's strike or a Windfury Totem hit beside the ability.
 
-Assume that every roll has the same chance. Then in a unit with a white swing, the weapon proc belongs to the swing
-with a probability of one over the unit's rolls. Fitted by maximum likelihood on that split:
+Assume that every roll has the same chance. Then in a unit with a white swing, the weapon proc belongs to the swing with
+a probability of one over the unit's rolls. Fit by maximum likelihood on that split:
 
 - A landed weapon proc that a white swing cast: brings one more Fiery Weapon roll at 30% (9% to 53%).
 - A landed weapon proc that anything else cast: brings one at 0% (0% to 10%).
@@ -294,5 +294,5 @@ One more roll at the base chance on every landed weapon proc fits worse by 26.5,
 roll on a white swing's proc alone fits within 0.2 of the best. EV-0130's last table pools the same units over what cast
 the proc.
 
-Only 14 units are a white swing alone, so the 30% rests on the split of the mixed units. An oil's proc and Fiery
-Weapon in the off hand were not counted.
+Only 14 units are a white swing alone, so the 30% rests on the split of the mixed units. Leave out an oil's proc and
+Fiery Weapon in the off hand.

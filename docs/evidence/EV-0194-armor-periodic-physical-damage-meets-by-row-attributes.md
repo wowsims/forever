@@ -22,11 +22,16 @@
 
 ## Method
 
-A periodic tick of the spell by the player counts when it is not a crit and has no overkill, absorb or block. Each such
-tick is paired with the mean share the same player's normal white swings on the same target lost within 1.5 s of it. The
-pairs are grouped by that share w to the nearest tenth. A tick's share lost is 1 minus its amount over its amount before
-mitigation. A white-swing share w means armor A with A/K = x = w/(1 - w). So a tenth of the armor takes 0.1x/(1 + 0.1x)
-off, and the whole armor takes w. Cells with fewer than 20 pairs are left out, and the tables stop at 0.6.
+Count a periodic tick of the spell by the player only when it:
+
+- is not a crit
+- has no overkill, absorb or block
+
+For each such tick, take the mean share the same player's normal white swings on the same target lost within 1.5 s of
+it. Pair the tick with it. Group the pairs by that share w to the nearest tenth. A tick's share lost is 1 minus its
+amount over its amount before mitigation. A white-swing share w means armor A with A/K = x = w/(1 - w). So a tenth of
+the armor takes 0.1x/(1 + 0.1x) off, and the whole armor takes w. Leave out cells with fewer than 20 pairs, and stop the
+tables at 0.6.
 
 A tick's amount before mitigation already holds the player's damage bonuses. So a share lost below zero is a bonus no
 armor took back: Garrote's and Rupture's talents. No cell of the class spells' table reaches what a tenth of the armor
@@ -50,8 +55,8 @@ spells' pairs differ from them by 2 points at most.
 
 ## Ticks that meet the whole armor
 
-Each cell is the share the ticks lose, then the white-swing share, which is what the whole armor takes, in percent. The
-white-swing share is worked back from the tenth the count printed to three places, so it holds to half a point.
+Each cell is the share the ticks lose, then the white-swing share, which is what the whole armor takes, in percent. Work
+the white-swing share back from the tenth the count printed to three places, so it holds to half a point.
 
 | Spell (item)                                                  |   Pairs |       w 0.1 |       w 0.2 |       w 0.3 |       w 0.4 |       w 0.5 |       w 0.6 |
 | ------------------------------------------------------------- | ------: | ----------: | ----------: | ----------: | ----------: | ----------: | ----------: |
@@ -94,10 +99,10 @@ Flesh Piercer's Rend and Gutwrencher's Rend are both bleeds in no class family t
 - Date: 2026-11-25 22:01 to 2026-12-01 23:22 UTC
 - Pull request: #1343
 
-The count starts at 2026-11-25 22:01 UTC. Six streams hold weapon Rend ticks across that time within one session.
-In each, the last tick that loses a share of armor falls at 22:00:08 to 22:01:05. Every tick after it reads in full.
+Start the count at 2026-11-25 22:01 UTC. Six streams hold weapon Rend ticks across that time within one session. In
+each, the last tick that loses a share of armor falls at 22:00:08 to 22:01:05. Every tick after it reads in full.
 
-The streams pair each tick with its white-swing share w by §Method. Each row gives:
+Pair each tick with its white-swing share w by §Method. Each row gives:
 
 - the ticks and their reports
 - the share of the ticks whose amount equals their amount before mitigation
@@ -125,10 +130,10 @@ What the weapon Rends still lose falls on single mobs whose damage taken has a r
 Lieutenant, Scarlet Guardsman and Defender, Razorfen Defender, Quilguard Champion and Scholomance Acolyte. The same
 players' other targets read none.
 
-The streams with armor give each damage event the target's armor A. A tick counts when it is a normal hit with no
-overkill, absorb or block on a target with armor. It tells the two apart when a tenth of the armor would change its
-rounded amount. A tenth of the armor takes 0.1A / (0.1A + K) off, with K = 5,500 for a level-60 attacker. The same
-files' white swings lose A / (A + K) to within a point at 2,000 to 3,999 armor. Each row gives:
+The streams with armor give each damage event the target's armor A. Count only ticks that are normal hits on a target
+with armor, with no overkill, absorb or block. It tells the two apart when a tenth of the armor would change its rounded
+amount. A tenth of the armor takes 0.1A / (0.1A + K) off, with K = 5,500 for a level-60 attacker. The same files' white
+swings lose A / (A + K) to within a point at 2,000 to 3,999 armor. Each row gives:
 
 - the ticks and their reports
 - the ticks that tell the two apart
@@ -170,9 +175,9 @@ By the target's armor, over every tick in the files with armor, Bloodmail's tick
 - Date: 2026-11-13 21:55 to 2026-12-05 07:27 UTC
 - Pull request: #1417
 
-The count runs §Method on Wound 17407's ticks and splits them at 2026-11-25 22:01 UTC. The weapon Rends stopped
-meeting armor in game then (§Count of the 2026-11-25 to 2026-12-01 reports). Each cell is the share the ticks lose, then
-the mean white-swing share of the same pairs, in percent. That mean is what the whole armor takes.
+Run §Method on Wound 17407's ticks and split them at 2026-11-25 22:01 UTC. The weapon Rends stopped meeting armor in
+game then (§Count of the 2026-11-25 to 2026-12-01 reports). Each cell is the share the ticks lose, then the mean
+white-swing share of the same pairs, in percent. That mean is what the whole armor takes.
 
 | Spell (item), ticks                                  |  Pairs |       w 0.1 |       w 0.2 |       w 0.3 |       w 0.4 |       w 0.5 |       w 0.6 |
 | ---------------------------------------------------- | -----: | ----------: | ----------: | ----------: | ----------: | ----------: | ----------: |

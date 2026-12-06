@@ -34,12 +34,12 @@
 
 The reports log neither the owner's use nor the summon. A life is one chicken's events from its first own event. It ends
 at the chicken's death or at a 30 s gap with no event from or on it. Every timer runs from that first event, so it is a
-lower bound on the time since the summon. A counted life has 5 or more swings and at most 4 Chicken Fury casts, since
-one report (YLdrGB6ygJ3aqxkD) logs several chickens under one id. That leaves 216 lives and 4,265 swings. The chicken's
-level is its owner's (CombatantInfo talent points plus 9). A level 60 chicken carries 3566 armor, the level 60 creature
-armor, and the rows that name level 60 count those 93 lives. The swing damage is the reports' `unmitigatedAmount`. A hit
-carries its target's level in its resources. A miss, dodge or parry takes the level the target's other hits in the
-report carry.
+lower bound on the time since the summon. Count a life only with 5 or more swings and at most 4 Chicken Fury casts. The
+reason is that one report (YLdrGB6ygJ3aqxkD) logs several chickens under one id. That leaves 216 lives and 4,265 swings.
+Take the chicken's level as its owner's (CombatantInfo talent points plus 9). A level 60 chicken carries 3566 armor, the
+level 60 creature armor, and the rows that name level 60 count those 93 lives. Take the swing damage from the reports'
+`unmitigatedAmount`. A hit carries its target's level in its resources. Give a miss, dodge or parry the level the
+target's other hits in the report carry.
 
 | Reading       | Measured                                                                                                                                                                                                                                                                                                                                | Sim (level 60)                                                       |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |

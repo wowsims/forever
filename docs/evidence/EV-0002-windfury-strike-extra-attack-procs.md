@@ -11,9 +11,9 @@
 - Later count: Windfury Totem Rank 3's attack power, §Count of the 2026-12-05 logs
 - Later count: Execute, §Count of the 2026-11-21 to 2026-12-04 reports
 
-Only clean Windfury hits count: the parent hit has no grant of its own, and nothing else happens within 150 ms. Each
-child is counted in its own measured lag window. On parents with no Windfury hit, the same window expects 0.3 grants.
-Parents that cannot proc the item themselves still show grants after their Windfury hit:
+Count only clean Windfury hits. A hit is clean when the parent hit has no grant of its own and nothing else happens
+within 150 ms. Count each child in its own measured lag window. On parents with no Windfury hit, the same window expects
+0.3 grants. Parents that cannot proc the item themselves still show grants after their Windfury hit:
 
 - Thrash Blade: 5 of 91 against 1 of 2,993.
 - Hand of Justice: 2 of 84 against 0 of 1,867.
@@ -22,9 +22,9 @@ One protection warrior's raw logs from before the hotfix read Thrash Blade 1 of 
 The Windfury hit rolls weapon procs before the hotfix as well, from when it logs in its own damage line (about
 2026-11-13 18:10 UTC, EV-0128).
 
-The extra attack procs below are counted per clean Windfury hit against per white swing. The white rates of Thrash Blade
-and Hack and Slash mix both hands' swings and drop the swings whose granted swing was avoided. So their rates read low.
-Per main-hand hit, the Windfury hit procs Thrash Blade and Hack and Slash at the white chance (EV-0128).
+Count the extra attack procs below per clean Windfury hit against per white swing. The white rates of Thrash Blade and
+Hack and Slash mix both hands' swings and drop the swings whose granted swing was avoided. So their rates read low. Per
+main-hand hit, the Windfury hit procs Thrash Blade and Hack and Slash at the white chance (EV-0128).
 
 | Proc                 | Off the Windfury hit | Rate | White rate                            |
 | -------------------- | -------------------- | ---- | ------------------------------------- |
@@ -33,7 +33,7 @@ Per main-hand hit, the Windfury hit procs Thrash Blade and Hack and Slash at the
 | Sword Specialization | 8 of 198             | 4.0% | 4.8%                                  |
 | Hand of Justice      | 4 of 272             | 1.5% | 1.8%                                  |
 
-Paladin seals are counted the same way:
+Count paladin seals the same way:
 
 | Seal                  | Off the Windfury hit | White swings   |
 | --------------------- | -------------------- | -------------- |
@@ -74,7 +74,7 @@ Of the triggered hits that carry Not a Proc:
 - Date: 2026-12-05
 - Pull request: #1426
 
-The method is EV-0268 §Method.
+Run EV-0268 §Method.
 
 | Reading                                         | Hits fitting                                                                                    |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -90,11 +90,11 @@ The method is EV-0268 §Method.
 - Date: 2026-11-21 to 2026-12-04
 - Pull request: #1437
 
-A parent is an Execute's damage 20647 or a landed Mortal Strike, Bloodthirst or Heroic Strike of the warrior. Parents
-are counted standing alone and under the totem as in EV-0008 §Count of the 2026-11-14 to 2026-12-02 reports. A parent
-procs when a Windfury Totem hit logs up to 110 ms after it. A killing blow is left out, since no totem hit lands on a
-dead target. Each warrior's chance q is its own on the landed Mortal Strikes, Bloodthirsts and Heroic Strikes (20 or
-more). One roll predicts q. Two rolls predict 1 − (1 − q)^2.
+A parent is an Execute's damage 20647 or a landed Mortal Strike, Bloodthirst or Heroic Strike of the warrior. Count
+parents standing alone and under the totem as in EV-0008 §Count of the 2026-11-14 to 2026-12-02 reports. A parent procs
+when a Windfury Totem hit logs up to 110 ms after it. Leave out a killing blow, since no totem hit lands on a dead
+target. Take each warrior's chance q from its own landed Mortal Strikes, Bloodthirsts and Heroic Strikes (20 or more).
+One roll predicts q. Two rolls predict 1 − (1 − q)^2.
 
 | Parent                   | Parents | Procs | One roll | Two rolls |
 | ------------------------ | ------: | ----: | -------: | --------: |

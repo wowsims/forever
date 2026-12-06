@@ -17,14 +17,14 @@
 
 ## Method
 
-The druid's logs carry no creature type. So a target counts as a Humanoid by its Insect Swarm rank 4 ticks. Per target
-name and level, find the most common offset of a tick's base amount. The offset is from floor((25 + 0.158 × spell
-power) × the druid's multipliers). Read spell power from the druid's own log field, which leaves the clasp out. Most
-targets read 0, and 38 target cells read +2, the share 10 spell power gives a tick there. For each row kind, the extra
-spell power every hit on those targets allows is the intersection of the intervals its base amount allows. The same
-intersection on the targets reading 0 is the control. A tick or a Thorns hit fits a reading when floor((row amount +
-coefficient × (spell power + extra)) × multipliers) equals its base amount. The base amount is the amount before a
-crit. Thorns rank 6 is 18 + 0.06 × spell power.
+The druid's logs carry no creature type. So count a target as a Humanoid by its Insect Swarm rank 4 ticks. Per target
+name and level, find the most common offset of a tick's base amount. The offset is from floor((25 + 0.158 × spell power)
+× the druid's multipliers). Read spell power from the druid's own log field, which leaves the clasp out. Most targets
+read 0, and 38 target cells read +2, the share 10 spell power gives a tick there. For each row kind, the extra spell
+power every hit on those targets allows is the intersection of the intervals its base amount allows. Take the same
+intersection on the targets reading 0 as the control. A tick or a Thorns hit fits a reading when floor((row amount +
+coefficient × (spell power + extra)) × multipliers) equals its base amount. The base amount is the amount before a crit.
+Thorns rank 6 is 18 + 0.06 × spell power.
 
 ## Druid, targets reading +2
 
@@ -76,5 +76,5 @@ the control, 9 of 750 do. On the same targets in the same log:
 - Consecration's spell power ticks fit +10 on 266 of 266 discriminating ticks.
 - Holy Shield 1239570 fits +10 on 168 of 168.
 
-Both rows show that the clasp counts there and the targets are Humanoids. Creature types come from the NPC tooltips,
+Both rows show that the clasp counts there and the targets are Humanoids. Take creature types from the NPC tooltips,
 since the game files list only companions.

@@ -20,11 +20,11 @@ Count every damage event of:
 - Judgement of Command (20425, 20467, 20961 to 20968).
 
 Count the same player's Holy Strike and Seal of Command (20424) hits in the same report as well. A landed hit is a
-normal hit or a crit. Each spell's crit rate is set against a reference crit rate. The reference is that of the player's
-own Holy Strike and Seal of Command hits in that report. It is weighted by the player's hits with the spell. A
-player-report counts when it has at least 30 landed reference hits. The Conviction rank comes from the talents in the
-report's gear snapshots, and a player-report showing two ranks is left out. A stretch of play logged in two reports
-counts once.
+normal hit or a crit. Set each spell's crit rate against a reference crit rate. The reference is that of the player's
+own Holy Strike and Seal of Command hits in that report. Weight it by the player's hits with the spell. Count a
+player-report only when it has at least 30 landed reference hits. Take the Conviction rank from the talents in the
+report's gear snapshots, and leave out a player-report showing two ranks. Count a stretch of play logged in two reports
+once.
 
 The gap is the reference crit rate minus the spell's crit rate, in points.
 

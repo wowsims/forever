@@ -7,9 +7,9 @@
 - Date: 2026-11-05 and 2026-11-06; Battle Shout's count gives its own
 - Pull request: #876; Battle Shout's count is #1157
 
-The addon records the player's threat on the target at every threat list update, about 1.2 s apart. Each change is
-matched to the combat log events since the previous update. Each event is multiplied by the stance active at that
-moment. The numbers come from clean windows. Each clean window holds:
+The addon records the player's threat on the target at every threat list update, about 1.2 s apart. Match each change to
+the combat log events since the previous update. Multiply each event by the stance active at that moment. Take the
+numbers from clean windows. A clean window holds:
 
 - one kind of action plus white swings
 - no event within 0.3 s of a window edge
@@ -51,8 +51,8 @@ Defensive Stance's multiplier is 1.8 and Battle Stance's 0.8 (Defensive Stance P
 - Date: 2026-11-13 to 2026-11-20
 - Pull request: #1157
 
-The method is the one above, run per log as EV-0174 describes. No window holds Battle Shout alone.
-Each reading is the window's change less every other event in it.
+Run the method above per log as EV-0174 describes. No window holds Battle Shout alone. Take each reading as the window's
+change less every other event in it.
 
 | Reading                     | Measured                                                                                                                                                                                                                                      |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

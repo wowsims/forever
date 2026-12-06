@@ -19,9 +19,9 @@ Talents: Defiance 3, Improved Revenge 3, Improved Thunder Clap 3, Improved Shiel
 Blow and Shield Slam. No Improved Heroic Strike, Improved Bloodrage or Unbridled Wrath, and no Blessing of Salvation on
 the warrior.
 
-7,744 of the 8,169 threat log rows name no mob, since the logs are group content. Each row's mob is read from the combat
-log instead: the one creature the warrior's swings and single-target abilities hit in the window. A window is kept when
-all three hold:
+7,744 of the 8,169 threat log rows name no mob, since the logs are group content. Read each row's mob from the combat
+log instead. It is the one creature the warrior's swings and single-target abilities hit in the window. Keep a
+window only when all three hold:
 
 - The row and the one before it resolve to the same mob.
 - The two are at most 3 s apart.

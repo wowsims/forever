@@ -95,9 +95,9 @@ creature's spells are on the server and no row links it.
 - Date: 2026-11-21 to 2026-11-26
 - Pull request: #1250
 
-The table counts normal hits before armor (`unmitigatedAmount`) on targets of level 60 and below, as EV-0217
-counts them. A hit counts only with no debuff on the target that lowers the whelp's damage. The whelp's melee and Acid
-Spit read the same at every owner level, so the whelp is level 57 whatever its owner's level.
+Count normal hits before armor (`unmitigatedAmount`) on targets of level 60 and below, as EV-0217 counts them. Count a
+hit only with no debuff on the target that lowers the whelp's damage. The whelp's melee and Acid Spit read the same at
+every owner level, so the whelp is level 57 whatever its owner's level.
 
 | Owner level | Melee hits | Melee, 2nd percentile to highest, median | Acid Spit hits | Acid Spit mean |
 | ----------- | ---------- | ---------------------------------------- | -------------- | -------------- |
@@ -156,9 +156,9 @@ levels.
 - Date: 2026-11-18 to 2026-11-27
 - Pull request: #1277
 
-The method is EV-0226's §Method, with the Tablet's damage 1265634 as the proc. Spell 1265634 is a missile, so the proc
-may follow within 1,200 ms. No other landed hit may fall within 1,500 ms. A landing that deals no damage rolls nothing,
-as the mask's pairing of the harmful-spell bit with melee and ranged bits says (EV-0226).
+Run EV-0226's §Method, with the Tablet's damage 1265634 as the proc. Spell 1265634 is a missile, so the proc may follow
+within 1,200 ms. Allow no other landed hit within 1,500 ms. A landing that deals no damage rolls nothing, as the mask's
+pairing of the harmful-spell bit with melee and ranged bits says (EV-0226).
 
 | Roll                                       | Procs | Rolls   |
 | ------------------------------------------ | ----- | ------- |

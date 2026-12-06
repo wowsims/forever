@@ -43,7 +43,7 @@ left out.
 
 The spell is a missile of speed 20. Its first jump lands 22 to 330 ms after a lone white swing (median 159 ms, 39
 swings). So no proc is given to a hit. Set each run's procs after its first against its rolls after the first proc up to
-the last: 243 procs on 9,911 rolls. The longest stretch with no proc is 287 rolls.
+the last. That is 243 procs on 9,911 rolls. The longest stretch with no proc is 287 rolls.
 
 A lone white swing is a white swing with no other roll of the wearer within 500 ms either side. It has a proc when a
 first jump lands 20 to 500 ms after it. Every wearer swings at the mace's 1.6 s, so these logs cannot tell procs per
@@ -99,7 +99,7 @@ The rolls by ability:
 | Paladin | Holy Strike           |   622 |
 | Paladin | Seal of Righteousness |   108 |
 
-The table groups white swings by the rolls within 500 ms of each, with no second white swing there. It gives the swings
+Group white swings in the table by the rolls within 500 ms of each, with no second white swing there. Give the swings
 with a proc for each group of 50 swings or more:
 
 | Class   | Rolls beside the white swing         | Rolls | Swings | With a proc | Chance | Per roll |
@@ -149,10 +149,10 @@ new proc in the game is not settled here.
 | 2    |   163 |     73 |     102 | 73.5 to 101.5   |
 | 3    |   114 |     51 |      72 | 51.45 to 71.05  |
 
-Three first jumps read above 145: 146, and 148 and 153 on one mob. Each jump rolls on its own. Look at the 127 procs
-with no other proc within 2 s and one first and one second jump on record. 12 of them have the second within 1 of 0.7
-times the first. The second reads 0.53 to 0.94 times the first. A crit deals 1.5 times the amount. 88 of the 92 crits
-read 1.48 to 1.55 times the amount before the target.
+Three first jumps read above 145: 146, and 148 and 153 on one mob. Each jump rolls on its own. Look at the procs with no
+other proc within 2 s and one first and one second jump on record. They number 127. 12 of them have the second within 1
+of 0.7 times the first. The second reads 0.53 to 0.94 times the first. A crit deals 1.5 times the amount. 88 of the 92
+crits read 1.48 to 1.55 times the amount before the target.
 
 The four pairs above start 0, 15, 31 and 32 ms apart, so the proc has no cooldown.
 

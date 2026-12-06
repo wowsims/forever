@@ -12,12 +12,12 @@
 ## Method
 
 The fade (`SPELL_AURA_REMOVED`) carries no health. The warrior's health comes from the advanced block of the events
-around it whose unit is the warrior. The readings are the last one before the fade and the first after it, both within
-3 s. The logged maximum can trail the fade by about 2 s while current health has already dropped. So the raise is read
-from the first maximum below the one before the fade within 6 s. Each fade is sorted by
-which prediction the reading after it sits nearer. The predictions are current health minus the raise (the loss) and
-current health capped at the lower maximum (the cap). A pair is clean when no damage or heal lands on the warrior
-between the two readings. It is strictly clean when neither reading is itself one.
+around it whose unit is the warrior. Take the last reading before the fade and the first after it, both within 3 s. The
+logged maximum can trail the fade by about 2 s while current health has already dropped. So read the raise from the
+first maximum below the one before the fade within 6 s. Sort each fade by which prediction the reading after it sits
+nearer. The predictions are current health minus the raise (the loss) and current health capped at the lower maximum
+(the cap). A pair is clean when no damage or heal lands on the warrior between the two readings. It is strictly clean
+when neither reading is itself one.
 
 ## Counts
 

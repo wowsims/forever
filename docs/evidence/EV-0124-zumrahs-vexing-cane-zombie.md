@@ -37,7 +37,7 @@ percentile) and 29 after armor (median). Of its hits, 0.4% crit, 16% glance and 
 sit a median 12.5 s apart (longest 20.2 s). A zombie deals a median 147 damage (mean 151, most 473). Zombies of one
 wearer come at least 57.7 s apart, which fits the 60 s cooldown.
 
-Credit each zombie to the wearer's last cast in the 3 s before its first swing, split evenly over the casts in that
+Credit each zombie to the wearer's last cast in the 3 s before its first swing. Split it evenly over the casts in that
 window. The median time from that cast to the first swing is 1.0 s. A trial is a cast of a spell that dealt damage to or
 put a debuff on a hostile target. It falls outside the cooldown, in a worn fight. Leave out wand shots and melee. The
 first cast once the cooldown ends procs 1.5% of the time, so the 100 in the row's chance column is not the chance.
@@ -51,9 +51,9 @@ first cast once the cooldown ends procs 1.5% of the time, so the 100 in the row'
 | 5 or more                    | 52     | 1.7   | 3.21%  | 0.64%      |
 
 The chance per cast grows with the targets hit and stays near 0.7% per target, so the roll looks per target hit. A rate
-per minute fits worse. Over 15,843 single-target casts, the chance is split by the time since the wearer's previous
-cast. It reads 0.43%, 0.65%, 0.70%, 0.88%, 0.45% and 0.98% for 0-1 s to 5 s and more. A pure rate per minute (0.16)
-trails a flat chance by 12.5 log-likelihood units. By class the chance per cast is:
+per minute fits worse. Over 15,843 single-target casts, split the chance by the time since the wearer's previous cast.
+It reads 0.43%, 0.65%, 0.70%, 0.88%, 0.45% and 0.98% for 0-1 s to 5 s and more. A pure rate per minute (0.16) trails a
+flat chance by 12.5 log-likelihood units. By class the chance per cast is:
 
 - Mages: 1.07% (182 procs).
 - Warlocks: 0.51% (55 procs).

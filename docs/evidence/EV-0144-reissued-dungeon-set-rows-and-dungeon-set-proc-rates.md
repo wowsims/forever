@@ -27,22 +27,22 @@
 ## Method
 
 A wearer is a player whose gear snapshot in the log holds enough pieces of a set for the proc. That takes 5 pieces of a
-dungeon set 1 and 4 of a reissued dungeon set 2. A fight is cut at each gear snapshot, and a stretch counts while the
+dungeon set 1 and 4 of a reissued dungeon set 2. Cut a fight at each gear snapshot, and count a stretch only while the
 latest snapshot holds enough pieces. Count a run that two reports hold, logged or uploaded twice, once. Where two
 reports show one player over the same stretch of time, keep the report with more events. A proc is an event of the
-proc's spell on the wearer: an aura applied or refreshed, a heal or a resource gain. Count one proc once when it
-logs several events within 50 ms. Group the wearer's own damage, heal and cast events, and the hits the wearer takes,
-where less than 40 ms apart. Credit a proc to the nearest group, from 300 ms before it to 60 ms after it.
+proc's spell on the wearer: an aura applied or refreshed, a heal or a resource gain. Count one proc once when it logs
+several events within 50 ms. Group the wearer's own damage, heal and cast events and the hits it takes where less than
+40 ms apart. Credit a proc to the nearest group, from 300 ms before it to 60 ms after it.
 
 A swing is a landed white swing or a landed Windfury Totem hit in a group with no spell cast. Price it on the base speed
 of the main-hand weapon in the snapshot. A Windfury Totem hit rolls no Furious Storm (§Count of the 2026-11-15 to
 2026-11-30 reports). For a dual wielder, price it on the harmonic mean of both hands' speeds, since the swings are not
-split by hand. A druid swings a form's paw whatever the weapon, so the one druid in Shadowcraft Armor is left out of the
+split by hand. A druid swings a form's paw whatever the weapon, so leave the one druid in Shadowcraft Armor out of the
 swing rates. A cast is a group holding exactly one cast of a spell with the magic defense type and no swing. Price it on
 the time between its `begincast` and `cast` events, and at least 1.5 s. The rate is the procs over the sum of those
 times over 60. An interval on a rate is 2,000 bootstrap draws of whole wearer-reports. One on a percentage is a Wilson
-interval per roll. No stretch is dropped as swapped away. Dropping the gaps a wearer at 0.8 a minute would see less than
-once in a thousand moves no rate by more than 0.02. Darkmantle's 0.74 to 0.81 is the exception.
+interval per roll. Drop no stretch as swapped away. Dropping the gaps a wearer at 0.8 a minute would see less than once
+in a thousand moves no rate by more than 0.02. Darkmantle's 0.74 to 0.81 is the exception.
 
 The scripts are `extract.py`, `rates.py`, `stretch.py`, `hastesplit.py`, `set_rows.py` and `evtables.py`.
 
@@ -256,11 +256,11 @@ same pricing reads Warrior's Resolve at 0.94.
 - Date: 2026-11-21
 - Pull request: #1171
 
-A proc is credited to the druid's own event or the hit the druid took that comes last before it, up to 150 ms before.
-The Felwood log's procs trail their swing by up to 121 ms. The form is the druid's power type on its own swing or on
-the swing it takes: energy is Cat Form, rage a bear form. A swing is a landed white swing. A hit taken is landed when
-it deals damage. A dodge, a parry, a miss and a swing absorbed whole are avoided. A percentage's interval is a Wilson
-interval per roll. Both Blackrock Spire druids wear six pieces of one group, and no log holds a druid mixing groups.
+Credit a proc to the druid's last own event or hit taken before it, up to 150 ms before. The Felwood log's procs trail
+their swing by up to 121 ms. The form is the druid's power type on its own swing or on the swing it takes: energy is Cat
+Form, rage a bear form. A swing is a landed white swing. A hit taken is landed when it deals damage. A dodge, a parry, a
+miss and a swing absorbed whole are avoided. A percentage's interval is a Wilson interval per roll. Both Blackrock Spire
+druids wear six pieces of one group, and no log holds a druid mixing groups.
 
 Nature's Bounty restores its energy off landed white swings alone. None of the 1,015 landed abilities in Cat Form and
 4,461 in a bear form is the last event before a proc. A swing in caster form procs it as well (1 of 24), with no tick
@@ -334,9 +334,9 @@ A wearer is a druid whose gear snapshot in the report index holds either:
 - 4 or more pieces of the Feralheart reissue (226772 to 226803).
 - 5 or more pieces of Wildheart Raiment.
 
-A fight counts when that snapshot holds the set. A run two reports hold counts once. A fight of a player whose name
-matches a fight already counted is left out when it starts within 2 minutes of it. An event a report logs more than once
-counts once. The form comes from the druid's own applications and removals of:
+Count a fight only when that snapshot holds the set. Count a run two reports hold once. Leave out a fight starting
+within 2 minutes of a counted fight of a player with the same name. Count an event once when a report logs it more than
+once. Take the form from the druid's own applications and removals of:
 
 - Cat Form (768).
 - Bear Form (5487).
@@ -346,20 +346,20 @@ counts once. The form comes from the druid's own applications and removals of:
 - Aquatic Form (1066).
 - Tree Form (775).
 
-The casts in the last three count in the All row alone.
+Count the casts in the last three in the All row alone.
 
-The druid's own white swings and casts are grouped where less than 100 ms apart. A group is lone when no other group of
-the druid's starts or ends within 600 ms of it. An energy proc is an application or refresh of 27784. It is credited to
-a lone landed white swing from 10 ms before it to 60 ms after it. The swing is priced on the form's paw, 1 s in Cat Form
-and 2.5 s in a bear form. The ticks of 27784 log as resource changes and are not procs. A mana proc is a resource change
-of 27782, credited to a lone cast from 10 ms before it to 20 ms after it. A cast counts when its spell costs mana and is
-no melee or ranged ability, no shapeshift and no Shifting Power. The cast is priced on its time from `begincast` to
-`cast`. The price is at most the spell's base cast time plus 0.3 s and at least 1.5 s. A rage proc is a resource change
-of 27783 from 30 ms before a landed melee swing taken (ability 1) to 60 ms after it. Count only swings taken with no
-other damage taken within 600 ms. Each swing taken has its attacker instance's interval. It is the median gap between
-its swings on the druid, over the gaps from 500 ms to 6 s. The median is clipped to 1 to 4 s. An attacker with fewer
-than 3 such gaps is left out. A rate is the procs over the summed prices over 60, and an interval is 2,000 bootstrap
-draws of whole players. The scripts are in `requests/forever-feralheart-1130` in the log parser's folder.
+Group the druid's own white swings and casts where less than 100 ms apart. A group is lone when no other group of the
+druid's starts or ends within 600 ms of it. An energy proc is an application or refresh of 27784. Credit it to a lone
+landed white swing from 10 ms before it to 60 ms after it. Price the swing on the form's paw, 1 s in Cat Form and 2.5 s
+in a bear form. The ticks of 27784 log as resource changes and are not procs. A mana proc is a resource change of 27782,
+credited to a lone cast from 10 ms before it to 20 ms after it. Count a cast only when its spell costs mana. Leave out
+melee and ranged abilities, shapeshifts and Shifting Power. Price the cast on its time from `begincast` to `cast`. Cap
+the price at the spell's base cast time plus 0.3 s and floor it at 1.5 s. A rage proc is a resource change of 27783 from
+30 ms before a landed melee swing taken (ability 1) to 60 ms after it. Count only swings taken with no other damage
+taken within 600 ms. Each swing taken has its attacker instance's interval. It is the median gap between its swings on
+the druid, over the gaps from 500 ms to 6 s. Clip the median to 1 to 4 s. Leave out an attacker with fewer than 3 such
+gaps. A rate is the procs over the summed prices over 60, and an interval is 2,000 bootstrap draws of whole players. The
+scripts are in `requests/forever-feralheart-1130` in the log parser's folder.
 
 The energy reads 1 a minute on the paw in both forms. Its chance per swing is 2.3 times as high in a bear form as in Cat
 Form, near the paws' 2.5. The window's end at 120 ms moves neither (1.04 and 0.97).
@@ -425,19 +425,19 @@ A wearer is a shaman whose gear snapshot in the report index holds either:
 - 4 or more pieces of The Five Thunders reissue (227001 to 227024 and 227033 to 227040).
 - 5 or more pieces of The Elements.
 
-A fight counts when that snapshot holds the set. The one paladin in The Elements is left out. A run two reports hold
-counts once. An event a report logs more than once counts once. Both rules are as in §Count of the 2026-11-13 to
+Count a fight only when that snapshot holds the set. Leave out the one paladin in The Elements. Count a run two reports
+hold once. Count an event once when a report logs it more than once. Both rules are as in §Count of the 2026-11-13 to
 2026-11-30 Nature's Bounty reports. A proc is an application or refresh of 27775 on the wearer, counted once when two
 land within 50 ms.
 
-The wearer's own events are grouped where less than 100 ms apart: white swings, Windfury Weapon (439440) and Windfury
-Totem (10610) hits, and casts. A group is lone when no other group of the wearer's starts or ends within 600 ms of it. A
-proc is credited to it when it lands from 10 ms before its first event to 60 ms after its last. A lone white swing is
-priced on its main-hand weapon's base speed. No wearer dual-wields. A lone cast is priced on its time from `begincast`
-to `cast`. The price is at most the spell's base cast time plus 0.3 s and at least 1.5 s. The cap covers a cancelled
-hardcast, which leaves a `begincast` that the next instant cast of the spell would read as its own. A rate is the procs
-over the summed prices over 60. An interval is 2,000 bootstrap draws of whole players. The scripts are in
-`requests/forever-five-thunders-1130` in the log parser's folder.
+Group the wearer's own events where less than 100 ms apart. These are white swings, Windfury Weapon (439440) and
+Windfury Totem (10610) hits, and casts. A group is lone when no other group of the wearer's starts or ends within 600 ms
+of it. Credit a proc to it from 10 ms before its first event to 60 ms after its last. Price a lone white swing on its
+main-hand weapon's base speed. No wearer dual-wields. Price a lone cast on its time from `begincast` to `cast`. Cap the
+price at the spell's base cast time plus 0.3 s and floor it at 1.5 s. The cap covers a cancelled hardcast, which leaves
+a `begincast` that the next instant cast of the spell would read as its own. A rate is the procs over the summed prices
+over 60. An interval is 2,000 bootstrap draws of whole players. The scripts are in `requests/forever-five-thunders-1130`
+in the log parser's folder.
 
 | Wearers                   | Players | Swing procs | Lone swings | Swing PPM         | Cast procs | Lone mana casts | Cast PPM          |
 | ------------------------- | ------: | ----------: | ----------: | ----------------- | ---------: | --------------: | ----------------- |
@@ -502,9 +502,9 @@ snapshot holds either:
 - 4 or more pieces of the Soulforge Armor reissue.
 - 5 or more pieces of Lightforge Armor.
 
-A seal's strike (a damage event of a spell named "Seal of ...") is marked. So a white swing with a seal's strike beside
-it is read apart from a lone white swing. A cast of a melee or ranged ability, or of a spell whose `Attributes[0]` marks
-it an ability (0x10), is no cast. The scripts are in `requests/forever-crusaders-wrath-1130` in the log parser's folder.
+Mark a seal's strike (a damage event of a spell named "Seal of ..."). So read a white swing with a seal's strike beside
+it apart from a lone white swing. Count no cast of a melee or ranged ability, or of a spell whose `Attributes[0]` marks
+it an ability (0x10). The scripts are in `requests/forever-crusaders-wrath-1130` in the log parser's folder.
 
 | Wearers                     | Players | Swing procs | Lone swings | Swing PPM         | Cast procs | Lone mana casts | Cast PPM          |
 | --------------------------- | ------: | ----------: | ----------: | ----------------- | ---------: | --------------: | ----------------- |

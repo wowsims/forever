@@ -17,22 +17,22 @@
 
 ## Method
 
-A wearer is a character with a 1324296 heal or a 1324308 aura event. A character is a name within a region. The count
-is 777 characters in 1,012 reports. A wearer in one report is a warrior 568 times and a paladin 486 times. It is a mage
-once and of a class the report does not give 36 times. A fight logged in two reports, the same name and region with
-fight starts within 2 minutes, counts once (130 dropped). The heal and the buff both prove the set is worn. So a hit
-counts only after a proc in the same fight and before a later one.
+A wearer is a character with a 1324296 heal or a 1324308 aura event. A character is a name within a region. The count is
+777 characters in 1,012 reports. A wearer in one report is a warrior 568 times and a paladin 486 times. It is a mage
+once and of a class the report does not give 36 times. Count a fight in two reports once, with the same name and region
+and starts within 2 minutes (130 dropped). The heal and the buff both prove the set is worn. So count a hit only after a
+proc in the same fight and before a later one.
 
-The heal and the buff log at the millisecond of the hit that procced them or up to about 35 ms after it. So a proc is
-credited to the latest hit taken in the 60 ms before it. A tank takes several hits inside that window. So the chances
-are read on isolated hits. An isolated hit has no other hit on the wearer within 100 ms. A white swing is ability 1 from
-an NPC. Its hit types are the report's. A hit, a crit, a block, a crushing blow and a glancing blow land. A miss, a
-dodge and a parry do not. An ability's kind is its `SpellCategories.DefenseType` in the game files (1 magic, 2 melee, 3
-ranged). Bladestorm 1307066, the Whirlwinds (15576, 15578, 15589, 1323828) and Grievous Garrote 1271761 are counted
-apart. A channel or a periodic aura fires their hits. They read near none for both bonuses, where every other melee
-ability reads near all. A fight's zone is the report's `gameZone`. It is in Strongholds and Cities when its name is an
-`AreaTable` name of area group 9326 in the game files. The reports' Sunken Temple counts as The Temple of
-Atal'Hakkar. The game files rows are read on 1.60.1.70959 at hotfix push 114286.
+The heal and the buff log at the millisecond of the hit that procced them or up to about 35 ms after it. So credit a
+proc to the latest hit taken in the 60 ms before it. A tank takes several hits inside that window. So read the chances
+on isolated hits. An isolated hit has no other hit on the wearer within 100 ms. A white swing is ability 1 from an NPC.
+Its hit types are the report's. A hit, a crit, a block, a crushing blow and a glancing blow land. A miss, a dodge and a
+parry do not. An ability's kind is its `SpellCategories.DefenseType` in the game files (1 magic, 2 melee, 3 ranged).
+Count Bladestorm 1307066, the Whirlwinds (15576, 15578, 15589, 1323828) and Grievous Garrote 1271761 apart. A channel or
+a periodic aura fires their hits. They read near none for both bonuses, where every other melee ability reads near all.
+A fight's zone is the report's `gameZone`. It is in Strongholds and Cities when its name is an `AreaTable` name of area
+group 9326 in the game files. Count the reports' Sunken Temple as The Temple of Atal'Hakkar. Read the game files rows on
+1.60.1.70959 at hotfix push 114286.
 
 ## Game builds
 
@@ -157,11 +157,11 @@ Isolated hits that do not land, and spells, in the same stretches:
 - 2 on 6,301 ticks.
 
 At 20 stacks the log drops refreshes. The counts after the first one keep fights logged twice. The first hit after the
-cooldown reads 91.08% (39,667 of 43,551 white swings). The next such hit after one with no refresh logged reads
-6.8% (196 of 2,892), which no chance per hit gives. 118 gaps between logged refreshes at 20 stacks run past the buff's
-30 s with no removal. 162 of the 2,097 removals at 20 stacks fall 30 s after a landed hit with no refresh logged
-at it. So the 20-stack reading is the log's, and the chance is read below 20 stacks alone. The buff's size change
-(`A_MOD_SCALE`) and the ogre form at 20 stacks (1324682, `A_TRANSFORM`) show nothing in a report.
+cooldown reads 91.08% (39,667 of 43,551 white swings). The next such hit after one with no refresh logged reads 6.8%
+(196 of 2,892), which no chance per hit gives. 118 gaps between logged refreshes at 20 stacks run past the buff's 30 s
+with no removal. 162 of the 2,097 removals at 20 stacks fall 30 s after a landed hit with no refresh logged at it. So
+the 20-stack reading is the log's. Read the chance below 20 stacks alone. The buff's size change (`A_MOD_SCALE`) and the
+ogre form at 20 stacks (1324682, `A_TRANSFORM`) show nothing in a report.
 
 ## Reports
 

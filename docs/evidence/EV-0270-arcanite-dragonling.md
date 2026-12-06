@@ -49,12 +49,13 @@
   reports 2026-11-18 to 2026-12-06; the hunter reports 2026-12-04 19:01 to 2026-12-06 09:19 UTC
 - Pull request: #1432
 
-Neither the item's use nor the player's summon logs. So the player's timers run from the dragonling's first swing, a
-lower bound on the time since the summon. Rezznik's summon logs, and his timers run from it. A dragonling's numbers are
-its own events' resources and the hits' amount before armor or the target's modifiers (`unmitigatedAmount` in a report).
-A debuff stack's share of a hit is the hit with stacks up less the same spell's hits with none. It is taken before Curse
-of the Elements' 1.10 and before the crit. Rezznik's dragonlings are used only for what a creature's spells and script
-share with the player's. Their health differs, and half of them die within 9 s (31 live 20 s or more).
+Neither the item's use nor the player's summon logs. So run the player's timers from the dragonling's first swing, a
+lower bound on the time since the summon. Rezznik's summon logs, so run his timers from it. Take a dragonling's numbers
+from its own events' resources. Take the hits' amount before armor or the target's modifiers (`unmitigatedAmount` in a
+report). Subtract the same spell's hits with none from the hit with stacks up. The result is a debuff stack's share of a
+hit. Take it before Curse of the Elements' 1.10 and before the crit. Use Rezznik's dragonlings only for what a
+creature's spells and script share with the player's. Their health differs, and half of them die within 9 s (31 live 20
+s or more).
 
 | Reading                 | Measured                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Sim (level 60)                                                                                                                                                                                                                                                  |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -90,16 +91,16 @@ hunter's pet and a warlock's demon carry. The sim leaves every guardian out of i
   before 2026-12-05 05:10 UTC, 1.60.1.71309 from then on; hotfix pushes not recorded. Every report starts after both
   the 2026-12-01 pet damage change and the 2026-12-04 hunter hotfix.
 
-Level 60 hunters with Unleashed Fury 5/5 and Focused Fire 2/2, 100 normal hits or more of their hawks in the report. A
-hit is a hawk's white swing that is no crit, glancing blow or block, before armor. It uses the hawk's attack power from
-the swing's own cast event. An orc is a hunter who casts Blood Fury 20572 in the report. A hunter who is no orc does one
-of these:
+Take level 60 hunters with Unleashed Fury 5/5 and Focused Fire 2/2. Require 100 normal hits or more of their hawks in
+the report. A hit is a hawk's white swing that is no crit, glancing blow or block, before armor. Use the hawk's attack
+power from the swing's own cast event. An orc is a hunter who casts Blood Fury 20572 in the report. A hunter who is no
+orc does one of these:
 
 - Casts Berserking, War Stomp, Shadowmeld or Stoneform (31 hunter reports).
 - Sits in the other faction than every Blood Fury caster (39).
 
-The 23 hunter reports of the orcs' faction with no racial cast are left out. "Over the line" is the mean hit over the
-sim's swing for that attack power (EV-0073).
+Leave out the 23 hunter reports of the orcs' faction with no racial cast. "Over the line" is the mean hit over the sim's
+swing for that attack power (EV-0073).
 
 | Report start, UTC          | Hunters | Hunter reports | Normal hits | Hawk attack power | Hit  | Over the line |
 | -------------------------- | ------- | -------------- | ----------- | ----------------- | ---- | ------------- |
@@ -111,9 +112,9 @@ sim's swing for that attack power (EV-0073).
 | 12-06 00:00 on             | not orc | 13             | 4,386       | 1364              | 52.5 | 0.980         |
 
 The sim's line runs a little high at low attack power, which is the last window's gap: its other hunters' hawks carry
-180 less. With the attack power taken out by the reports themselves, a line is fitted through the 70 other hunter
-reports (22,533 hits, 67 hunters). The 66 orc hunter reports (20,441 hits, 61 hunters) read 0.999 of it, 0.997 to 1.001
-at 95% over hunter reports. Command's 5% would read 1.050.
+180 less. Take the attack power out by the reports themselves. Then fit a line through the 70 other hunter reports
+(22,533 hits, 67 hunters). The 66 orc hunter reports (20,441 hits, 61 hunters) read 0.999 of it, 0.997 to 1.001 at 95%
+over hunter reports. Command's 5% would read 1.050.
 
 Orc hunters' reports (65):
 

@@ -9,23 +9,23 @@
 - Later count: Windfury Totem hits, the stored share and the payout, §Count of the 2026-12-05 log
 
 The rogue is a Forsaken wielding a sword in the main hand and an axe in the off hand, both with Fiery Weapon. Instant
-Poison is on the main hand and Deadly Poison on the off hand. The talent set is read from the casts each set alone has,
-and the ranks from the log's combatant info. The first run is combat. The second is subtlety with Death Mark and Coup de
+Poison is on the main hand and Deadly Poison on the off hand. Read the talent set from the casts each set alone has, and
+the ranks from the log's combatant info. The first run is combat. The second is subtlety with Death Mark and Coup de
 Grace 3/3. The third is combat until it turns subtlety again.
 
 ## Death Mark
 
 - Count: §Count of the 2026-12-05 log
 
-Each mark's payout is the one Death Mark tick. It is set against the damage the rogue dealt the marked target from the
+Each mark's payout is the one Death Mark tick. Set it against the damage the rogue dealt the marked target from the
 mark's landing to that tick. That damage is the amount with its absorbed part, split into three kinds:
 
 - Physical: white swings and specials.
 - Bleeds: Garrote and Rupture.
 - Magic: Instant Poison, Deadly Poison, Fiery Weapon and Touch of the Grave.
 
-The stored amount is 12% of that damage per combo point times Coup de Grace's 1.2, with each kind weighted. Of 67 marks
-with a payout, the 43 whose payout sits below 0.9 times the cap before crit are fitted, so the cap cannot bind.
+The stored amount is 12% of that damage per combo point times Coup de Grace's 1.2, with each kind weighted. Fit the 43
+of 67 paid marks below 0.9 times the cap before crit, so the cap cannot bind.
 
 | Weights (physical, magic, bleeds) | Payout / stored, median | Interquartile range |
 | --------------------------------- | ----------------------- | ------------------- |
@@ -49,9 +49,9 @@ reason for the low ones.
 - Date: 2026-12-05 15:46 to 20:06 UTC−5 (2026-12-05 20:46 to 2026-12-06 01:06 UTC)
 - Pull request: #1431
 
-The method is the one above, with Windfury Totem's hits (10610) apart from the rogue's other physical damage. Of 72
-marks, 63 paid out. The other 9 targets died before the 6 s. The payout comes 5.98 to 6.02 s after the mark, never crits
-(0 of 63) and equals its base amount. Of the 63, 54 sit below the cap. The fits below take the 15 marks whose payout
+Run the method above, keeping Windfury Totem's hits (10610) apart from the rogue's other physical damage. Of 72 marks,
+63 paid out. The other 9 targets died before the 6 s. The payout comes 5.98 to 6.02 s after the mark, never crits (0
+of 63) and equals its base amount. Of the 63, 54 sit below the cap. For the fits below, take the 15 marks whose payout
 sits below 0.9 times the cap.
 
 | Weights                                     | Payout / stored, median | Within 2 of stored |

@@ -10,7 +10,7 @@
 
 ## Heroic Strike and Slam, levels 24 to 26
 
-Threat over damage, before the stance multiplier, read from clean ThreatLog windows.
+Read threat over damage, before the stance multiplier, from clean ThreatLog windows.
 
 | Reading                                    | Measured                                                      | Implemented                         |
 | ------------------------------------------ | ------------------------------------------------------------- | ----------------------------------- |

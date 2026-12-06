@@ -17,9 +17,9 @@ One log and one wearer of each item. No count of public reports (Warcraft Logs) 
 
 ## Shieldsworn's spell block
 
-A magic spell is a creature spell taken whose row has the magic defense type. It is blocked when it logs as a full
-block or as a hit with a blocked amount. Each is sorted by whether 1328551, Holy Shield 1239570 and Redoubt's block
-buff were up at it. Each is set against the paladin's melee swings taken in the same states.
+A magic spell is a creature spell taken whose row has the magic defense type. It is blocked when it logs as a full block
+or as a hit with a blocked amount. Sort each by whether 1328551, Holy Shield 1239570 and Redoubt's block buff were up at
+it. Set each against the paladin's melee swings taken in the same states.
 
 | Spell block | Holy Shield | Redoubt | Spells blocked                | Melee swings blocked |
 | ----------- | ----------- | ------- | ----------------------------- | -------------------- |
@@ -53,12 +53,12 @@ Specialization every blocked spell, and the shield spikes none.
 
 ## Demonfork and Lifestealing
 
-Each rate is the procs over Σ(2.8 s ÷ 60) of the rolling hits. These are the paladin's landed main-hand white swings,
-Holy Strikes, Windfury Totem hits and Seal of Fury's hits. Each is one roll, as the sim rolls a chance-on-hit weapon and
-a combat enchant on Seal of Fury's hit. A proc is a cast of the drain's aura (applied or refreshed) for Demonfork and a
-Life Steal damage event for Lifestealing. Killing blows are kept, so these target-side procs read a few percent low. No
-lone-unit rate was counted. With Seal of Fury's hits left out of the rolls the rates read 5.47 [5.13, 5.84] and 6.71
-[6.32, 7.11].
+Take each rate as the procs over Σ(2.8 s ÷ 60) of the rolling hits. These are the paladin's landed main-hand white
+swings, Holy Strikes, Windfury Totem hits and Seal of Fury's hits. Each is one roll, as the sim rolls a chance-on-hit
+weapon and a combat enchant on Seal of Fury's hit. A proc is a cast of the drain's aura (applied or refreshed) for
+Demonfork and a Life Steal damage event for Lifestealing. Keep killing blows, so these target-side procs read a few
+percent low. No lone-unit rate was counted. With Seal of Fury's hits left out of the rolls the rates read 5.47 [5.13,
+5.84] and 6.71 [6.32, 7.11].
 
 | Item                     | Procs | Rolls (white, Seal of Fury, Holy Strike, Windfury) | PPM [95%]         | Rate |
 | ------------------------ | ----: | -------------------------------------------------- | ----------------- | ---: |

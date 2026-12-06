@@ -8,7 +8,7 @@
 - Date: 2026-11-06; the reading under Defiance gives its own
 - Pull request: #882; the reading under Defiance is #1157
 
-The method is that of EV-0043, applied to the evening log and re-checked on the day data.
+Run EV-0043's method on the evening log and re-check it on the day data.
 
 - Count: §Count of the 2026-11-13 to 2026-11-20 logs
 
@@ -34,7 +34,7 @@ mana gains follow the same rule, because no target is in combat yet.
 - Date: 2026-11-13 to 2026-11-20
 - Pull request: #1157
 
-The method is EV-0043's, run per log as EV-0174 describes. All readings are in Defensive Stance.
+Run EV-0043's method per log as EV-0174 describes. All readings are in Defensive Stance.
 
 | Reading                                    | Measured                                                                                                                                                                                                                                                                                                                                       |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

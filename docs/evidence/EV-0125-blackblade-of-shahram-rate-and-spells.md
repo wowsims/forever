@@ -20,10 +20,10 @@ A proc is one summon line of 16602 by the wearer. A hit is either of these:
 - a landed damage line of the wearer on an enemy (hit, crit, block, glance or crush)
 - a melee cast that lands with no damage line, counted at its debuff
 
-The sword's chain and the ticks of damage over time are left out. Since a white swing and the Seal of Righteousness hit
-it triggers share a millisecond, hits within 100 ms of each other form one cluster. A proc belongs to the cluster whose
-first hit lies between 400 ms before the proc and 25 ms after it. The summon is logged at the cast line of a melee cast,
-17 ms before its damage line. It is logged about 17 ms after a white swing.
+Leave out the sword's chain and the ticks of damage over time. A white swing and the Seal of Righteousness hit it
+triggers share a millisecond, so cluster hits within 100 ms of each other. Assign each proc to the cluster whose first
+hit lies from 400 ms before to 25 ms after it. The summon is logged at the cast line of a melee cast, 17 ms before its
+damage line. It is logged about 17 ms after a white swing.
 
 ## Which hits roll
 
@@ -43,15 +43,15 @@ Ranged-type hits (Judgement of Righteousness) roll nothing, 0 of 95 isolated one
 1,332 procs on 23,438 rolling hits, 13 wearers (10 warriors and 3 hunters), 20 runs, in the main hand: all hits 0.974
 [0.919, 1.028]. The rate is all hits, which the one-hand white and specials rates agree with. One-hand white: 1.06
 [0.91, 1.23], 170 procs on 2,755 lone units, 13 wearers. Specials: 0.98 [0.80, 1.22], 80 procs on 1,404 lone units, 13
-wearers. Rend landings give 33 procs on 499 of them. Two-roll abilities, priced as one roll, are left out of the rate.
-They read 0.81, 12 procs on 255 lone units (Execute 12 on 249 and Mongoose Bite 0 on 6). Direct: window [-20, 100] ms,
-median 0 ms, 98th percentile 0 ms, 244 isolated hits.
+wearers. Rend landings give 33 procs on 499 of them. Leave two-roll abilities, priced as one roll, out of the rate. They
+read 0.81, 12 procs on 255 lone units (Execute 12 on 249 and Mongoose Bite 0 on 6). Direct: window [-20, 100] ms, median
+0 ms, 98th percentile 0 ms, 244 isolated hits.
 
-The count joins summons within 50 ms of each other into one proc, as it joins the events of any proc. Counting each
-summon as a proc of its own adds 46 procs. Of these, 28 log at the same millisecond as another summon and 18 log 1 to 41
-ms after one. Counted that way, all hits read 1.008 [0.953, 1.060] on 1,378 procs. Every group of summons at one
-millisecond lies beside as many rolling hits or more. Paladins are left out of the rate. Their lone white swings, a
-check that sets no rate, read 1.07 [0.94, 1.21], 113 procs on 1,817 lone units, 29 wearers.
+Join summons within 50 ms of each other into one proc, as for the events of any proc. Counting each summon as a proc of
+its own adds 46 procs. Of these, 28 log at the same millisecond as another summon and 18 log 1 to 41 ms after one.
+Counted that way, all hits read 1.008 [0.953, 1.060] on 1,378 procs. Every group of summons at one millisecond lies
+beside as many rolling hits or more. Leave paladins out of the rate. Their lone white swings, a check that sets no rate,
+read 1.07 [0.94, 1.21], 113 procs on 1,817 lone units, 29 wearers.
 
 | Class   | Wearers | Runs | Procs |   Hits |  PPM | PPM, each summon a proc |
 | ------- | ------: | ---: | ----: | -----: | ---: | ----------------------: |
@@ -147,12 +147,12 @@ Shahram's hardcast and each spell read as follows:
 - Date: 2026-11-13 to 2026-11-24
 - Pull request: #1195
 
-The rate is EV-0153 §Method run on Blackblade of Shahram over every wearer stream on disk, once with summons within 50
-ms of each other as one proc and once with each summon as a proc of its own. The picks and their targets are read from
-the same reports, matched to each Shahram by his instance. Reports VtjvpP8bwcgCYTXF and NdTXJzkWHLZrVQYm log the same
-run as 1JLq46yg7wYNhan9, every summon of theirs matching one of its own about 3 s apart, and count once. Both leave the
-picks. NdTXJzkWHLZrVQYm, the one among the rate runs, leaves the rate. Report YLdrGB6ygJ3aqxkD logs each event of its
-wearers about seven times, and each counts once. Scripts and outputs: `requests/forever-shahram-1124` in the log
+Run EV-0153 §Method on Blackblade of Shahram over every wearer stream on disk. Run it twice. Once, take summons within
+50 ms of each other as one proc. Once, take each summon as a proc of its own. Read the picks and their targets from the
+same reports. Match them to each Shahram by his instance. Reports VtjvpP8bwcgCYTXF and NdTXJzkWHLZrVQYm log the same run
+as 1JLq46yg7wYNhan9, every summon of theirs matching one of its own about 3 s apart. Count the run once. Leave both out
+of the picks. Leave NdTXJzkWHLZrVQYm, the one among the rate runs, out of the rate. Report YLdrGB6ygJ3aqxkD logs each
+event of its wearers about seven times. Count each once. Scripts and outputs: `requests/forever-shahram-1124` in the log
 parser's folder.
 
 ## Count of the 2026-11-24 to 2026-11-25 reports and combat log
@@ -166,10 +166,9 @@ parser's folder.
 - Date: 2026-11-24 to 2026-11-25
 - Pull request: #1217
 
-The reports are the 16 on disk from 2026-11-24 12:00 UTC on with a wearer of the sword. In the 9 above, every Fist lands
-on the wearer. In 5 others, all started before 2026-11-24 20:00 UTC, every Fist lands on Shahram. 2 hold no Fist. A
-Fist's copy is matched to its removal by Shahram's instance. The two Fists 0 s apart come from two summons at one
-millisecond, both picking Fist. The 48 summons in the combat log pick Flames 17, Will 12, Might 7, Fist 5, Blessing 5
-and Curse 2. Each Shahram casts one spell, his hardcast beginning 1.01 to 1.81 s after the summon (median 1.42 s). None
-of this moves the picks or timing above. Scripts and outputs: `requests/forever-shahram-fist-1125` in the log parser's
-folder.
+Take the 16 reports on disk from 2026-11-24 12:00 UTC on with a wearer of the sword. In the 9 above, every Fist lands on
+the wearer. In 5 others, all started before 2026-11-24 20:00 UTC, every Fist lands on Shahram. 2 hold no Fist. Match a
+Fist's copy to its removal by Shahram's instance. The two Fists 0 s apart come from two summons at one millisecond, both
+picking Fist. The 48 summons in the combat log pick Flames 17, Will 12, Might 7, Fist 5, Blessing 5 and Curse 2. Each
+Shahram casts one spell, his hardcast beginning 1.01 to 1.81 s after the summon (median 1.42 s). None of this moves the
+picks or timing above. Scripts and outputs: `requests/forever-shahram-fist-1125` in the log parser's folder.

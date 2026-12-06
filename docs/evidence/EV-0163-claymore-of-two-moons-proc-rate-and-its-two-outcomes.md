@@ -16,16 +16,16 @@
 ## Method
 
 The wearers are 4 paladins, all with the item's 3.1 s two-hander in the main hand. Count a wearer only between their
-first and last proc, and leave both out, since two wearers swapped the weapon in and out. The run in YgNvCqfjP9GwXWyx is
-from before the 2026-11-13 hotfix that stopped a paladin's Judgements rolling weapon procs. That run holds 2 of the
-procs counted.
+first and last proc. Leave those two procs out, since two wearers swapped the weapon in and out. The run in
+YgNvCqfjP9GwXWyx is from before the 2026-11-13 hotfix that stopped a paladin's Judgements rolling weapon procs. That run
+holds 2 of the procs counted.
 
 - Lone white swings: landed white swings with no other rolling hit of the wearer from 100 ms before to 600 ms after.
-  Killing blows are left out. A proc is a Waning Moon at the swing (5 ms before to 30 ms after) or a Waxing Moon within
-  600 ms of it. This count needs no roll table and sets the rate.
-- All hits: every landed roll. A white swing, a seal's strike, Holy Strike and a Windfury Totem hit count as one roll
-  each, and Judgement of Command counts as two. That this proc hears the same rolls is not measured. The count checks
-  the rate and sets nothing.
+  Leave out killing blows. A proc is a Waning Moon at the swing (5 ms before to 30 ms after) or a Waxing Moon within 600
+  ms of it. This count needs no roll table and sets the rate.
+- All hits: every landed roll. Count a white swing, a seal's strike, Holy Strike and a Windfury Totem hit as one roll
+  each. Count Judgement of Command as two. That this proc hears the same rolls is not measured. The count checks the
+  rate and sets nothing.
 
 ## Rate
 
@@ -41,10 +41,10 @@ procs counted.
 | YVWgj6ra27PvmNnx | 1,414 |          50 |          40 |   6.4% |
 | YgNvCqfjP9GwXWyx |    49 |           2 |           0 |   4.1% |
 
-Every wearer swings the same weapon, so a rate per minute and a flat chance per hit cannot be told apart here. The row's
-ProcChance of 100 with no rate is read as procs per minute, as EV-0144 measured for such rows. The longest stretch with
-no proc is 108 rolls (YVWgj6ra27PvmNnx). At this chance, a given run of 108 rolls has none 0.05% of the time. One such
-run turns up somewhere in that report about 4% of the time. So the wearer may have swapped the weapon there, with no
+Every wearer swings the same weapon, so a rate per minute and a flat chance per hit cannot be told apart here. Read the
+row's ProcChance of 100 with no rate as procs per minute, as EV-0144 measured for such rows. The longest stretch with no
+proc is 108 rolls (YVWgj6ra27PvmNnx). At this chance, a given run of 108 rolls has none 0.05% of the time. One such run
+turns up somewhere in that report about 4% of the time. So the wearer may have swapped the weapon there, with no
 snapshot to show it.
 
 ## The two outcomes

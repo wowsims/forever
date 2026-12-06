@@ -22,10 +22,10 @@ per-level points for each level counted, the low end rounded down and the high e
 - Frost Oil: 33 ± 2 plus 0.7 a level.
 - Shadow Oil: 52 ± 4 plus 0.9 a level.
 
-The players' levels are not read. The ranges take each player at or above MaxLevel (12 and 17). So counting from level 0
-adds 8.4 and 15.3, and counting from SpellLevel adds 2.8 and 4.5. Both spells take spell power (0.269 and 0.56 of it in
-the game files). The count does not read a player's spell power, so the hits above both ranges stay unread. Both spells
-state BaseLevel 0, so the count tells level 0 from SpellLevel. Two cases are not measured:
+Do not read the players' levels. Take each player at or above MaxLevel (12 and 17) for the ranges. So counting from
+level 0 adds 8.4 and 15.3, and counting from SpellLevel adds 2.8 and 4.5. Both spells take spell power (0.269 and 0.56
+of it in the game files). The count does not read a player's spell power, so the hits above both ranges stay unread.
+Both spells state BaseLevel 0, so the count tells level 0 from SpellLevel. Two cases are not measured:
 
 - A spell whose BaseLevel lies above 0 and below its SpellLevel.
 - A rank granted at level 60, such as Conjure Water rank 8 (468766).

@@ -11,17 +11,17 @@
 - Date: 2026-11-21 to 2026-12-02
 - Pull request: #1346
 
-The method is EV-0043's, run per log as EV-0174 describes. Pair each ThreatLog change on the target with the player's
-own combat log events since the previous one. Multiply each event by the stance at that moment, in Defensive Stance with
-Defiance 3 (2.16). Clean windows hold one kind of action besides white swings and known rules, on one mob.
+Run EV-0043's method per log as EV-0174 describes. Pair each ThreatLog change on the target with the player's own combat
+log events since the previous one. Multiply each event by the stance at that moment, in Defensive Stance with Defiance 3
+(2.16). Clean windows hold one kind of action besides white swings and known rules, on one mob.
 
 Fit the clock offset against the ThreatLog per login and per reload. Fit it from windows of rules already measured
 (white swings, Rend, Thunder Clap, Revenge, item Shadow Bolt, damage shields). These windows hold none of the readings
 below. The solo fit takes 393 fights and 4,607 windows, the party fit 974 fights and 9,774.
 
 The fit's clean windows hold no rage. An Iron Shield Spike hit always comes with Shield Specialization's rage on the
-same block. So the spike is read from its own windows: one mob, no event near an edge, and every other term a measured
-rule or rage.
+same block. So read the spike from its own windows. Take windows with one mob, no event near an edge, and every other
+term a measured rule or rage.
 
 | Reading                                            | Measured                                                                                                                                                                                                                                                                                                                        |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

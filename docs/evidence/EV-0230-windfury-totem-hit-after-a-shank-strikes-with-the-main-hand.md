@@ -10,11 +10,11 @@
 - Date: 2026-11-25
 - Pull request: #1280
 
-A Windfury Totem hit counts when it is neither a crit nor a glance. It is matched to the rogue's last hit on any target
-5 to 60 ms before it. That hit is a Shank, a main-hand white swing or a main-hand ability. The Windfury Totem hit's
-damage before armor is divided by the median of the rogue's plain main-hand white swings within 60 s of it. The log
-does not name the hand of a white swing. So swings are told apart by their damage less the attack power part (Otsu's split). The interval is the
-mean's 95% normal interval.
+Count a Windfury Totem hit only when it is neither a crit nor a glance. Match it to the rogue's last hit on any target 5
+to 60 ms before it. That hit is a Shank, a main-hand white swing or a main-hand ability. Divide the Windfury Totem hit's
+damage before armor by a median. Take the median of the rogue's plain main-hand white swings within 60 s of the Windfury
+Totem hit. The log does not name the hand of a white swing. So tell swings apart by their damage less the attack power
+part (Otsu's split). The interval is the mean's 95% normal interval.
 
 | Weapons             | Hit before        | Totem hits | Totem hit / main-hand white swing |
 | ------------------- | ----------------- | ---------: | --------------------------------- |

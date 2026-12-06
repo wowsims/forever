@@ -22,12 +22,12 @@ the wearer.
 
 A hit is one of the wearer's own damage lines that hit, crit or glanced. A hit is isolated when the wearer logs no other
 hit within 60 ms of it (50 ms in the combat log). In the reports, a hit has a proc when one logs from 20 ms before it to
-40 ms after it. In the combat log, 17499 logs 1 ms before its hit and 17500 1 ms after. A hit there has a proc from 20
-ms before it to 5 ms after. The same window shifted 0.3 to 0.9 s later counts chance coincidence.
+40 ms after it. In the combat log, 17499 logs 1 ms before its hit and 17500 1 ms after. A hit there has a proc from
+20 ms before it to 5 ms after. Count chance coincidence in the same window shifted 0.3 to 0.9 s later.
 
-Two other shamans wore the mace for a few swings only and a druid tank swapped weapons through the log, so they are
-left out. Every wearer counted swung the 3.8 s mace, so these hits fit a flat 13% chance as well as a rate in procs
-per minute.
+Leave out two other shamans, who wore the mace for a few swings only. Leave out a druid tank, who swapped weapons
+through the log. Every wearer counted swung the 3.8 s mace, so these hits fit a flat 13% chance as well as a rate in
+procs per minute.
 
 ## Reports
 
@@ -66,9 +66,8 @@ Isolated landed hits:
 | Holy Strike          | 7 / 125            |  5.6% |
 | Judgement of Command | 17 / 117           | 14.5% |
 
-The count takes Judgement of Command as two rolls a cast. Two procs logged at one millisecond, and the next shortest
-gap between procs on separate hits was 0.94 s. Every pair of procs within 200 ms is a white swing and a Seal of Command
-strike.
+Take Judgement of Command as two rolls a cast. Two procs logged at one millisecond, and the next shortest gap between
+procs on separate hits was 0.94 s. Every pair of procs within 200 ms is a white swing and a Seal of Command strike.
 
 The paladin's specials fall short of the rate. 2.0 procs per minute expects:
 

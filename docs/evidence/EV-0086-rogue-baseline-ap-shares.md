@@ -49,11 +49,11 @@ stacks from the aura events. Read only ticks outside Venom's buff. Leave out tic
 any part or killing.
 
 The attack power is the character sheet's: the logged attack power less floor(14 × the main hand's average damage ÷ its
-normalization speed). While the sharpening stone is on, the average damage includes the stone's 8. This log ran on the
+normalization speed). Include the stone's 8 in the average damage while the sharpening stone is on. This log ran on the
 one-hand speed 2.6. When a stone goes on the bare sword, the logged attack power rises by 43. When the stone wears off,
 the logged attack power falls by 43. The offset is 667 for this sword with the stone and 624 without.
 
-The per-stack amount is the slope of the ticks over 1 to 5 stacks.
+Take the per-stack amount as the slope of the ticks over 1 to 5 stacks.
 
 | Part                 | Ticks | Sheet attack power, mean | Per stack | Formula, 18 + 0.0089 × attack power | Read / formula |
 | -------------------- | ----- | ------------------------ | --------- | ----------------------------------- | -------------- |
@@ -89,7 +89,7 @@ The ticks read 0 to 3% over the formula. The formula's share comes from §Count 
 - Date: 2026-12-04 to 2026-12-05; the combat log 2026-12-04 22:01 to 2026-12-05 00:43 UTC−5 (03:01 to 05:43 UTC)
 - Pull request: #1415
 
-The reports compare each rogue before the switch with the same rogue after it, at the same talent ranks. A session is
+Compare each rogue before the switch with the same rogue after it, at the same talent ranks. A session is
 one rogue's hits in a report with no 4-minute gap. Mark each session old or new by its own values, not by the clock.
 Leave out the hits from 05:06 to 05:12 UTC.
 
@@ -104,11 +104,11 @@ Count only non-crit hits of these five spells:
 Take each hit before armor, with no partial resist, from a level 60 rogue.
 
 The attack power is the sheet's: the logged attack power less floor(14 × the main hand's average damage ÷ its
-normalization speed). The average damage includes the flat damage of the weapon's enchants and stone in the rogue's
-combatant info. The normalization speeds are 1.7 for a dagger and 2.4 for a one-hand weapon. Every stone step in the
+normalization speed). Include the flat damage of the weapon's enchants and stone, from the rogue's combatant info, in
+the average damage. The normalization speeds are 1.7 for a dagger and 2.4 for a one-hand weapon. Every stone step in the
 reports reads those speeds (46 or 47 on a one-hand weapon, 65 or 66 on a dagger). The exception is one rogue's step at
-03:03 UTC on 2026-12-04 (43, the speed 2.6). That rogue's hits up to 03:20 UTC take the speed 2.6, and that rogue has no
-hits after the switch.
+03:03 UTC on 2026-12-04 (43, the speed 2.6). For that rogue's hits up to 03:20 UTC, take the speed 2.6. That rogue has
+no hits after the switch.
 
 After the switch, some rogues' Eviscerate kept Aggression's old 15% until a gap in their log. Count those sessions as
 they are. Divide the sessions with the new 30% by 1.30 / 1.15, because Aggression and Coup de Grace multiply.
@@ -162,7 +162,7 @@ The count reads the raise alone, not the base shares.
 - Pull request: #1415, read again in #1431
 
 Count only non-crit hits and ticks of level 60 rogues against targets of level 55 to 60. Read each one before armor.
-Leave out hits and ticks with a resist, absorb, block or overkill, and those with an aura or hit buff that changes
+Leave out hits and ticks with a resist, absorb, block or overkill. Leave out those with an aura or hit buff that changes
 damage done. For Garrote and Rupture, if the rogue cast Hemorrhage on the target before the hit, leave the hit out.
 Eviscerate is rank 8, the only rank in the reports.
 
@@ -175,14 +175,14 @@ rogue's hits from the rogue's own sharpening or weight stone cast to the next fi
 
 The attack power is the sheet's, as §Count of the 2026-12-04 to 2026-12-05 reports gives it. Up to 2026-12-03 12:00 UTC,
 the one-hand speed is 2.6 and the dagger speed 1.8. From 2026-12-04 04:30 UTC, the speeds are 2.4 and 1.7. A Garrote,
-Rupture or poison hit takes its attack power from the rogue's casts on both sides, each within 8 seconds. The two casts
-must agree.
+Rupture or poison hit takes its attack power from the rogue's casts on both sides, each within 8 seconds. Keep a hit
+only when the two casts agree.
 
 A session is one rogue's hits in a report with no 4-minute gap. If a session ends before 2026-12-05 05:00 UTC, count the
 session before the switch. Mark a later session by its own values. Leave out a mixed or unscored session.
 
-Each fit holds the base at the game files' value for the rank and build, and fits the share. The free fit takes base and
-share together. For Eviscerate, the free fit has an intercept per rogue, weapon and period, and the per-point base is
+Hold the base in each fit at the game files' value for the rank and build, and fit the share. In the free fit, fit base
+and share together. For Eviscerate, give the free fit an intercept per rogue, weapon and period, with the per-point base
 free.
 
 For Eviscerate, divide each hit by its talents. The talents multiply the whole hit, the attack power part included.
@@ -207,7 +207,8 @@ dagger.
 - Daggers with attack power on the item: read +232.
 
 Dagger sessions whose logged attack power reads no more over that sheet than the median one-hand session's read as the
-one-hand rogues do. The table fits the rogues whose main hand is not a dagger. Ranges are 95%, bootstrapped over rogues.
+one-hand rogues do. Fit the table on the rogues whose main hand is not a dagger. Ranges are 95%, bootstrapped over
+rogues.
 
 | Spell, a combo point or tick | Before the switch, rogues / reports / hits | Share before            | Share after             | Free fit before: base, share; game files' base |
 | ---------------------------- | ------------------------------------------ | ----------------------- | ----------------------- | ---------------------------------------------- |
@@ -222,7 +223,7 @@ The combat log's rogue has a sword main hand and Coup de Grace but no Aggression
   non-crit hits at sheet attack power 1026, the logged 1749 less 723. The range lies above the base share.
 - After the switch: the rogue reads 0.0324 [0.0294, 0.0356] (21 hits), where 0.029 × 1.113 gives 0.0323.
 
-These hits keep every buff, and their ranges are bootstrapped over hits.
+Keep every buff on these hits, and bootstrap their ranges over hits.
 
 For each spell, the range of the share after the switch contains the share before times the raise. After the switch,
 the fits and their after / before ratios read:
@@ -256,7 +257,7 @@ record (base plus positive less negative). In combat, the sheet's attack power i
 × (the main hand's average + the stone's 8) ÷ 2.4). The offset is 723 with the stone and 676 without. The addon's
 record and this reading agree on 76% of the rogue's casts.
 
-The third run is left out. In that run, the logged attack power reads about 130 over the sheet. The Deadly Poison ticks
+Leave out the third run. In that run, the logged attack power reads about 130 over the sheet. The Deadly Poison ticks
 do not follow that logged attack power.
 
 Count non-crit hits and ticks with no resist, absorb or block on targets of level 60 and up. Take only the hits and

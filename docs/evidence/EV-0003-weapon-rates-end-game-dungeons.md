@@ -8,8 +8,8 @@
 - Later count: Stoneslayer, §Count of the 2026-11-14 to 2026-11-15 reports
 - Later count: Seeping Willow, §Count of the 2026-11-25 combat log
 
-Count each rate as the procs over the landed hits of the weapon carrying them, at the weapon's speed (a druid's at the
-paw's). White swings and specials count alike, as the sim's weapon proc listens to both. Leave out Shield Slam and
+Count each rate as the procs over the landed hits of the weapon carrying them, at the weapon's speed. A druid's speed is
+the paw's. Count white swings and specials alike, as the sim's weapon proc listens to both. Leave out Shield Slam and
 Shield Bash hits, since they roll a chance-on-hit weapon about once in a thousand. Leave out Shank hits too.
 
 | Weapon                      | Item   | PPM | Measured                                                                                          | First report and fight              |
@@ -42,8 +42,8 @@ Shield Bash hits, since they roll a chance-on-hit weapon about once in a thousan
 - Date: 2026-11-14 and 2026-11-15
 - Pull request: #1032
 
-The count is EV-0119 §Method, run on Stoneslayer. The rate is the pooled rate of the table, all its rows, rounded to the
-nearest 0.05 step.
+On Stoneslayer, run EV-0119 §Method. Round the pooled rate of the table, all its rows, to the nearest 0.05 step for the
+rate.
 
 | Item        | Class   | Hits   | Procs / isolated hits | Chance | PPM [95%]         | Wearers |
 | ----------- | ------- | ------ | --------------------- | ------ | ----------------- | ------- |
@@ -69,11 +69,11 @@ Count the rate as the procs over Σ(3.6 s ÷ 60) of the paladin's rolling hits:
 - Windfury Totem hits.
 - The strikes of Seal of Command and Seal of Righteousness.
 
-The sim rolls a chance-on-hit weapon on a seal's hit. A killing blow is no roll, and the procs from 20 ms before to 50
-ms after one are dropped (EV-0153). The lone white swings and lone Holy Strikes are those with no other hit of the
-paladin near them. Leave out druids in a form from every weapon rate, since only the paw's white swing rolls. Seeping
-Willow's count from two cat druids gives no rate, so the first table has no row for it. No count of public reports
-(Warcraft Logs) has checked this one, and a rate read from paladins alone is observed.
+The sim rolls a chance-on-hit weapon on a seal's hit. A killing blow is no roll. Drop the procs from 20 ms before to 50
+ms after one (EV-0153). The lone white swings and lone Holy Strikes are those with no other hit of the paladin near
+them. Leave out druids in a form from every weapon rate, since only the paw's white swing rolls. Seeping Willow's count
+from two cat druids gives no rate, so the first table has no row for it. No count of public reports (Warcraft Logs) has
+checked this one, and a rate read from paladins alone is observed.
 
 | Item           | Hits                                  | Procs | PPM [95%]         | Rate |
 | -------------- | ------------------------------------- | ----: | ----------------- | ---: |

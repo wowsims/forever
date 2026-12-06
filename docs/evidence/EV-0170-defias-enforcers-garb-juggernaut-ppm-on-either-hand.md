@@ -15,26 +15,24 @@
 ## Method
 
 44 rogues (all dual wielding), 7 druids (3 with Cat Form stretches) and 4 hunters (6 runs), with all 5 pieces worn per
-fight's CombatantInfo. Only events the wearer is the source of count (pets left out). A run logged in several reports
-counts once: two runs of one player whose damage events share over 30% of their seconds are one run. A proc is an
+fight's CombatantInfo. Count only events the wearer is the source of (pets left out). Count a run logged in several
+reports once. Take two runs of one player whose damage events share over 30% of their seconds as one run. A proc is an
 applybuff or refreshbuff of 1324683. The buff holds one stack and logs a refresh when it procs again while up (5,460
-refreshes against 5,104 applies). It logs 0 to 70 ms after the hit that rolled it, mostly at 17, 33 or 50 ms. So a hit
-gets credit for a proc 20 ms before to 120 ms after it. Druid swings are priced on the paw: Cat Form 1.0 s, Bear Form
-2.5 s.
+refreshes against 5,104 applies). It logs 0 to 70 ms after the hit that rolled it, mostly at 17, 33 or 50 ms. So credit
+a hit with a proc from 20 ms before to 120 ms after it. Price druid swings on the paw: Cat Form 1.0 s, Bear Form 2.5 s.
 
 - All hits (rogues and druids in Cat Form): landed white swings of both hands, each priced on its own hand's speed.
-  Melee specials are priced on the main hand (Swipe (Bear), Cleave and Maul left out). The landing of a melee debuff
-  with no damage (Kidney Shot, Garrote and the like) is priced on the main hand. Procs from 120 ms before to 20 ms after
-  a trigger outside this table are dropped: 197 procs. The triggers are Distract, Slice and Dice, traps, Demoralizing
-  Roar, Gouge, Blind and Expose Armor. Hands are split by Otsu on log damage (crits halved). Where the split fails
-  (close speeds or few swings), the swing is priced on the harmonic mean of the two speeds.
-- Lone units: a hit with no other event of the wearer within 200 ms. White swings count only where the damage split and
+  Price melee specials on the main hand (leave out Swipe (Bear), Cleave and Maul). Price the landing of a melee debuff
+  with no damage (Kidney Shot, Garrote and the like) on the main hand. Drop procs from 120 ms before to 20 ms after a
+  trigger outside this table: 197 procs. The triggers are Distract, Slice and Dice, traps, Demoralizing Roar, Gouge,
+  Blind and Expose Armor. Split hands by Otsu on log damage (crits halved). Where the split fails (close speeds or few
+  swings), price the swing on the harmonic mean of the two speeds.
+- Lone units: a hit with no other event of the wearer within 200 ms. Count white swings only where the damage split and
   a swing-timing split name the same hand.
-- Shape: on all lone units, a PPM model (chance = PPM × speed / 60) is set against one flat chance per hit by
-  likelihood. The comparison uses a bootstrap over wearers.
-- Swap check: between two procs, the rolls due at 1.05 PPM were summed. 33 of 8,964 such stretches of rogues had 5 or
-  more due and no proc. That is fewer than chance alone gives (about 60, e^-5 of them). So no stretch is dropped as a
-  swap.
+- Shape: on all lone units, set a PPM model (chance = PPM × speed / 60) against one flat chance per hit by likelihood.
+  Use a bootstrap over wearers for the comparison.
+- Swap check: between two procs, sum the rolls due at 1.05 PPM. 33 of 8,964 such stretches of rogues had 5 or more due
+  and no proc. That is fewer than chance alone gives (about 60, e^-5 of them). So no stretch is dropped as a swap.
 
 ## Rate
 

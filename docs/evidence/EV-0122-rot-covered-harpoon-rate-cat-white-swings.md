@@ -10,11 +10,11 @@
 - Pull request: #1044
 
 The harpoon is in the main hand from 23:42:07. A proc is one application or refresh of Rot 1295744 on a creature: 11 of
-the 12 in the logs. The twelfth landed on a player after a Dire Bear Form swing and is left out. Each Rot lands in the
+the 12 in the logs. Leave out the twelfth, which landed on a player after a Dire Bear Form swing. Each Rot lands in the
 same millisecond as a landed white swing of the wearer on its target. That holds for 12 of 12 Rots, 0 to 1 ms after the
-swing. So the denominator is landed Cat Form white swings on creatures with the harpoon worn. PPM = chance × 60 / 1.0,
-the paw's speed, since the sim prices a feral's weapon proc on the paw's speed. On the harpoon's 2.5 s it reads 0.57
-[0.32, 1.01]. Intervals are 95% Wilson intervals. The rate is rounded to the nearest 0.05 step, as EV-0119 rounds its
+swing. So take landed Cat Form white swings on creatures with the harpoon worn as the denominator. PPM = chance × 60 /
+1.0, the paw's speed, since the sim prices a feral's weapon proc on the paw's speed. On the harpoon's 2.5 s it reads
+0.57 [0.32, 1.01]. Intervals are 95% Wilson intervals. Round the rate to the nearest 0.05 step, as EV-0119 rounds its
 rates.
 
 | Hits on creatures       | Procs / landed hits | Chance             | PPM on the paw [95%] |

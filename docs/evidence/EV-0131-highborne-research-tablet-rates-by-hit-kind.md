@@ -22,9 +22,9 @@
 
 ## Method
 
-The reports hold 76 wearer streams and 14,699 Ancient Power (1265634) damage events. They hold 73 runs, with a run
-logged in two reports counted once. A run counts from the first fight its gear shows the tablet in. Leave out a stretch
-of more than 5 minutes of combat with no proc, as the tablet swapped away (63 of 2,851 combat minutes). One run stops
+The reports hold 76 wearer streams and 14,699 Ancient Power (1265634) damage events. They hold 73 runs. Count a run
+logged in two reports once. Count a run from the first fight its gear shows the tablet in. Leave out a stretch of more
+than 5 minutes of combat with no proc. Take the tablet as swapped away in it (63 of 2,851 combat minutes). One run stops
 proccing after 10 minutes with no gear change logged.
 
 Ancient Power is a missile, and the log has no event for its launch. Its damage lands about 100 ms after a melee hit,
@@ -32,7 +32,7 @@ and 300 to 800 ms after an Auto Shot lands. Count a hit only when it is isolated
 event of the wearer and no Ancient Power lands in its window. The window is within 400 ms of the hit (melee) or 1,200 ms
 (ranged and spells). A hit procs when Ancient Power lands inside that window after it. Each proc then has one hit, and a
 hit's timing does not depend on its roll. Split dual wielders' white swings by hand on their damage before crits. Take
-druid melee at the form's speed, 1.0 s in Cat Form and 2.5 s in Bear Form, told apart by the white swing interval.
+druid melee at the form's speed, 1.0 s in Cat Form and 2.5 s in Bear Form. Tell the form from the white swing interval.
 
 Count as spells only the wearer's own cast hits on their first target. Leave out:
 
@@ -44,8 +44,8 @@ Count as spells only the wearer's own cast hits on their first target. Leave out
 An area spell's chance per target is unmeasured.
 
 Each rate carries two 95% intervals. One comes from the hits: Wilson for a chance, profile likelihood for a rate per
-minute. The other comes from 2,000 draws of whole wearers, which also carries how much wearers differ. The margin is the
-wider half. With no procs, the wearer draws are all zero, so the bound from the hits holds.
+minute. The other comes from 2,000 draws of whole wearers, which also carries how much wearers differ. Take the margin
+as the wider half. With no procs, the wearer draws are all zero, so the bound from the hits holds.
 
 ## Rates
 
@@ -67,8 +67,8 @@ hits, which the one-hand white rate agrees with.
   ms. The window is [-20, 1142] ms (1,455 isolated hits).
 - Paladin check, which sets no rate: lone white swings 3.00, 142 procs on 941 lone units, 13 wearers.
 
-Dropping the swapped stretches (167 active minutes, 3% of hits, in 9 runs) moved the read from 2.85 to 2.94.
-Left out: 11 of 187 runs in Cat or Bear Form. 6 runs logged in two reports count once.
+Dropping the swapped stretches (167 active minutes, 3% of hits, in 9 runs) moved the read from 2.85 to 2.94. Left out:
+11 of 187 runs in Cat or Bear Form. 6 runs logged in two reports count once.
 
 The one-hand white rate reads on the melee delivery's window, [-20, 276] ms (a median 130 ms, 98th percentile 266 ms,
 4,527 isolated hits). The lone Auto Shots and specials read on the ranged delivery's window, [-20, 1208] ms. That window
@@ -88,7 +88,7 @@ Clap always lands batched with its debuff. So the lone count is a pass over thos
 Debuff-only landings roll nothing. They show 0 procs on 728 lone melee landings and 1,298 lone ranged ones. The white
 chance predicts 71 and 175 on those.
 
-Per-class reads are left out, since casters' runs mix spell procs into the weapon-hit count. Reports from 2026-11-10 to
+Leave out per-class reads, since casters' runs mix spell procs into the weapon-hit count. Reports from 2026-11-10 to
 2026-11-22.
 
 Reports and fights: 12MCBnGNPTK9pwZD 1-16; 1GBhzTR8CZwcJfFV 89 fights from 1 to 99; 1JLq46yg7wYNhan9 1-28;

@@ -14,12 +14,12 @@
 
 A Combustion window runs from 28682's apply to its removal. A crit is one of the mage's direct Fire damage events with a
 crit outcome, a partially resisted crit included. The events are Fireball, Fire Blast, Scorch, Pyroblast, Flamestrike,
-Blast Wave and Frostfire Bolt. DoT ticks and Ignite are left out. Three counts of the crits each predict that the window
+Blast Wave and Frostfire Bolt. Leave out DoT ticks and Ignite. Three counts of the crits each predict that the window
 ends at the third crit. A window fits a count when 28682 goes within 100 ms of that crit. The counts:
 
-- Each hit: every crit event counts, one per enemy, ground ticks included.
-- One per tick: a ground tick's crits on several enemies count once.
-- No ticks: ground tick crits count nothing.
+- Each hit: count every crit event, one per enemy, ground ticks included.
+- One per tick: count a ground tick's crits on several enemies once.
+- No ticks: count nothing for ground tick crits.
 
 ## Charges
 
@@ -37,11 +37,11 @@ cast fits 2.
 
 ## Stacks
 
-The stack sample is small. A ground tick counts here when no other cast or damage of the mage falls within 25 ms of it.
+The stack sample is small. Count a ground tick here only when the mage has no other cast or damage within 25 ms of it.
 16 such ticks did not end the buff. Each added one stack for each enemy it landed on, all within 60 ms. Three of them
 were single-target ticks the enemy was immune to, and they added none. 10 windows have a landed tick at least 100 ms
-before the end. In 9 of these, the last stack is 1 plus the window's landed Fire hits, ticks included. Left without
-the ticks, the count fits none.
+before the end. In 9 of these, the last stack is 1 plus the window's landed Fire hits, ticks included. Left without the
+ticks, the count fits none.
 
 ## Reports
 

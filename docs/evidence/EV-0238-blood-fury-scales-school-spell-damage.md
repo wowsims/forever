@@ -11,11 +11,11 @@
 
 ## Method
 
-Each damage event's second amount field is the hit before its crit bonus and before the target's damage taken
-modifiers. Split it by whether the caster's Blood Fury was up (between its `SPELL_AURA_APPLIED` and
-`SPELL_AURA_REMOVED`). Events within 0.5 s of either edge and partly resisted or absorbed events are left out. DoT ticks
-are read when they land, since DoTs do not snapshot (R-0006). Only fixed-damage ticks and hits settle the question.
-Their values hold to one integer outside Blood Fury, so a 10% spell power gain shows as a step of a known least size.
+Each damage event's second amount field is the hit before its crit bonus and before the target's damage taken modifiers.
+Split it by whether the caster's Blood Fury was up (between its `SPELL_AURA_APPLIED` and `SPELL_AURA_REMOVED`). Leave
+out events within 0.5 s of either edge and partly resisted or absorbed events. Read DoT ticks when they land, since DoTs
+do not snapshot (R-0006). Only fixed-damage ticks and hits settle the question. Their values hold to one integer outside
+Blood Fury, so a 10% spell power gain shows as a step of a known least size.
 
 The level 27 warlock's gear (from `COMBATANT_INFO` and the sim's item database) carries 34 fire and 43 shadow spell
 damage (Staff of Soran'ruk, Ephemeral Grips). Beside that, it carries 47 to 53 spell damage of every school. No other

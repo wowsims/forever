@@ -34,21 +34,21 @@
 
 Each apply or refresh of 16560 (Fire Shield) on the wearer is one proc. 16560 is also the spell of each hit Fire Shield
 deals to an attacker, and those hits are not procs. 16559 logs one damage line per enemy it hits, and two enemies of one
-kind share a target id. For the per-swing chance, a 16559 damage line with no apply beside it counts too. Events of the
-proc's spells within 100 ms of each other join into one. 115 of the 4,348 applies came within 100 ms of another, two
+kind share a target id. For the per-swing chance, count a 16559 damage line with no apply beside it too. Join events of
+the proc's spells within 100 ms of each other into one. 115 of the 4,348 applies came within 100 ms of another, two
 procs landing together.
 
-The rate is read off white swings that landed (hit, crit, glance or block) while a gear snapshot showed 11809 in the
-main hand. Only swings with no other damage line of the wearer within 100 ms count. A swing has a proc when one
-starts from 10 ms before its damage line to 50 ms after it. 16560 logs 0 to 3 ms before the swing. The same window
-moved 700 ms later finds 2 procs on 23,825 swings. A run of swings with no proc longer than ln(1000) over the chance
-is dropped as the weapon swapped away, 347 of the 23,825 swings. The interval is 2,000 bootstrap draws of whole
-runs. Each form's base swing speed prices the chance: Cat Form 1.0 s, Bear and Dire Bear Form 2.5 s, otherwise the
-weapon's 3.3 s. The hunters' few white swings are counted on their own.
+Read the rate off white swings that landed (hit, crit, glance or block). Take them while a gear snapshot showed 11809 in
+the main hand. Count only swings with no other damage line of the wearer within 100 ms. A swing has a proc when one
+starts from 10 ms before its damage line to 50 ms after it. 16560 logs 0 to 3 ms before the swing. The same window moved
+700 ms later finds 2 procs on 23,825 swings. Drop a run of swings with no proc longer than ln(1000) over the chance, as
+the weapon swapped away. That is 347 of the 23,825 swings. Take the interval from 2,000 bootstrap draws of whole runs.
+Price the chance by each form's base swing speed. Use Cat Form 1.0 s, Bear and Dire Bear Form 2.5 s, otherwise the
+weapon's 3.3 s. Count the hunters' few white swings on their own.
 
 ## What rolls it
 
-Landed hits other than white swings, each with no other damage line of the wearer within 100 ms, by the same window:
+Count landed hits other than white swings. Use the same window and allow no other wearer damage line within 100 ms:
 
 | Wearer           | Hit                  | With a proc / hits |
 | ---------------- | -------------------- | -----------------: |
@@ -65,8 +65,8 @@ takes the place of a white swing, rolls nothing.
 
 ## Damage
 
-A proc hit up to 19 enemies, once each. Normal hits of the wearers other than druids, by the gear snapshot's spell
-damage and Fire damage (items and enchants):
+A proc hit up to 19 enemies, once each. Group normal hits of non-druid wearers by the gear snapshot's spell damage and
+Fire damage (items and enchants):
 
 | Gear spell damage |  Hits |  Mean | 5th to 95th percentile |
 | ----------------: | ----: | ----: | ---------------------- |
@@ -89,9 +89,9 @@ Paladins crit 16.1% of 3,549 landed hits, against 15.8% on their own spells and 
 - Date: 2026-11-25 15:25 to 16:40 UTC
 - Pull request: #1280
 
-A unit is a landed hit of the wearer in Cat Form, or a Rip that lands. No other hit, swing, miss or cast of the
-wearer falls within 100 ms of it. Ticks, auras, energizes and other procs do not break it. Killing blows are left out. A
-unit has a proc when 16560 goes up or refreshes on the wearer from 20 ms before it to 60 ms after it. Scripts and output:
+A unit is a landed hit of the wearer in Cat Form, or a Rip that lands. No other hit, swing, miss or cast of the wearer
+falls within 100 ms of it. Ticks, auras, energizes and other procs do not break it. Leave out killing blows. A unit has
+a proc when 16560 goes up or refreshes on the wearer from 20 ms before it to 60 ms after it. Scripts and output:
 `group-2026-11-25-flexi` in the proc research folder, `scripts/melee_procs.py` (`tables/melee_summary.md`).
 
 | Hit            | With a proc / hits |

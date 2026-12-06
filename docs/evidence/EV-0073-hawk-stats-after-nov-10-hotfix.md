@@ -35,10 +35,10 @@ logs.
 - Count: §Count of the 2026-11-05 to 2026-11-16 reports
 
 Use only Unleashed Fury 5/5 and Focused Fire 2/2 hunters, and only reports from 2026-11-12 on. On 2026-11-10 and
-2026-11-11 some hunters' hawks swing on the formula before the hotfix and others on the one after it. A normal hit's
-attack power is the one on its swing's cast event. The roll is the hit before armor less the attack power part these
-reports ran on, 2.5/60 of that attack power. The roll share is the roll over the creature dps for the hunter's level
-(ExpectedStat) times 2.5 s.
+2026-11-11 some hunters' hawks swing on the formula before the hotfix and others on the one after it. Take a normal
+hit's attack power from its swing's cast event. Take the roll as the hit before armor less 2.5/60 of the attack power.
+That is the attack power part these reports ran on. Divide the roll by the creature dps for the hunter's level
+(ExpectedStat) times 2.5 s to get the roll share.
 
 | Levels | Reports | Swings | Roll share | 95%, swings    | 95%, reports   |
 | ------ | ------- | ------ | ---------- | -------------- | -------------- |
@@ -79,7 +79,7 @@ wPYdtLC7f8Xbc2qy, wp7Wx3jJVmtyn9qY, x8kcqNDnBtG3TYM1, xgCF4fVbKcTmpaN6, yCA1rNbB
 - Count: §Count of the 2026-11-05 to 2026-11-16 reports
 
 A hunter's logged attack power is the ranged attack power plus a weapon part. Battle Shout, which raises only melee
-attack power, leaves it where it is, and Aspect of the Hawk moves it by its whole bonus. The weapon part is read on the
+attack power, leaves it where it is, and Aspect of the Hawk moves it by its whole bonus. Read the weapon part on the
 same hunter's gear snapshots inside one report. When the weapons differ between two snapshots, take the logged attack
 power's change on the first cast after each. Subtract the change the snapshots' own stats explain:
 
@@ -97,7 +97,7 @@ items the sim's database knows, with no level gained between.
 | Ranged weapon alone | 12    | 0.21                                               | 0.00 to 0.62  |
 | Off hand alone      | 9     | -0.02                                              | -0.05 to 0.01 |
 
-A ranged weapon the database does not know counts as 0 dps. Swaps from it move the weapon part by -10 to +10 for a new
+Count a ranged weapon the database does not know as 0 dps. Swaps from it move the weapon part by -10 to +10 for a new
 ranged weapon of 10 to 21 dps. In 19 main-hand swaps of hunters with a hawk out, the hawk's own attack power moves. The
 move is 0.97 times 0.8 x 14 x the main hand's dps change.
 
@@ -138,9 +138,9 @@ The count is EV-0134 §Method.
 - Date: 2026-12-04, 16:35 to 20:06 UTC
 - Pull request: #1394
 
-Normal hits of the hawks, not blocked, before armor, each with the attack power on its swing's cast event, as in §Hawk
-swing. Only hits from 18:52:30 UTC on count, except the first row. The ratio is the mean hit over 0.153 of the creature
-dps over 2.5 s, 23.1, plus 2.5/112 of the attack power.
+Take normal hits of the hawks, not blocked, before armor, as in §Hawk swing. Give each the attack power on its swing's
+cast event. Count only hits from 18:52:30 UTC on, except in the first row. Divide the mean hit by the line to get the
+ratio. The line is 0.153 of the creature dps over 2.5 s, 23.1, plus 2.5/112 of the attack power.
 
 | Report                          | Normal hits | Hawk attack power, mean | Hit before armor, mean | 2nd to 98th percentile | Over the line |
 | ------------------------------- | ----------- | ----------------------- | ---------------------- | ---------------------- | ------------- |

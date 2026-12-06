@@ -7,8 +7,8 @@
 - Date: 2026-11-09 to 2026-11-13
 - Pull request: #993
 
-The factor is the observed rage over damage / c(attacker level). The sim's physical melee rule is
-2.5 × (1 - 0.218) = 1.955.
+Take the factor as the observed rage over damage / c(attacker level). The sim's physical melee rule is 2.5 × (1 - 0.218)
+= 1.955.
 
 | Damage taken                              | Factor [95%]         | n     |
 | ----------------------------------------- | -------------------- | ----- |

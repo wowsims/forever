@@ -11,10 +11,10 @@
 
 ## Method
 
-Each copied hit is paired with the rogue's last damage event within 100 ms before it on another target. The event has
-damage and no absorb and is not a tick. Such a pair exists for 744,488 of 750,902 copies. Every comparison takes hits
-that did not crit. A target's armor multiplier is the median amount over unmitigatedAmount. The median runs over the
-rogue's own hits on it that did not crit, within 3 s of the copy.
+Pair each copied hit with the rogue's last damage event within 100 ms before it on another target. Take only an event
+with damage and no absorb that is not a tick. Such a pair exists for 744,488 of 750,902 copies. In every comparison,
+take only hits that did not crit. Take a target's armor multiplier as the median amount over unmitigatedAmount. Take the
+median over the rogue's own hits on it that did not crit, within 3 s of the copy.
 
 ## The copy follows its hit
 
@@ -67,8 +67,8 @@ The median absolute deviation is largest between rogues:
 - 0.004 between copies of one pair
 
 About one rogue in ten gets the whole copy. No talent or logged aura separates those rogues. Among 150 rogues whose
-Buffs events were fetched, every buff moves the copy by 0.97 to 1.03. The test compares each buff from any source, up
-against down, within a rogue.
+Buffs events were fetched, every buff moves the copy by 0.97 to 1.03. Compare each buff from any source, up against
+down, within a rogue.
 
 ## Reports
 

@@ -11,17 +11,17 @@
 - Pull request: #1024
 
 A refresh is a `SPELL_AURA_REFRESH` line of the paladin's own Judgement of the Crusader, Judgement of Light or Judgement
-of Wisdom. It counts when it falls on the hit's target within 120 ms of the hit. Count a target when it had carried the
-debuff for 0.2 seconds and kept it for 0.2 seconds more. A hit is lone when none of these falls within 150 ms either
+of Wisdom. Count it only when it falls on the hit's target within 120 ms of the hit. Count a target when it had carried
+the debuff for 0.2 seconds and kept it for 0.2 seconds more. A hit is lone when none of these falls within 150 ms either
 side on any target:
 
 - Another swing of the paladin's.
 - A Holy Strike, seal hit, judgement or Hammer of Wrath of the paladin's.
 - A Windfury Totem hit of the paladin's.
 
-Landed or avoided, each one counts. A white swing's own Seal of Righteousness and Seal of Fury hits do not count against
-it. Consecration ticks and item procs were not looked at. Judgement of Fury's own debuff is its taunt, which no hit
-refreshes, and is left out.
+Count each one, landed or avoided. Do not count a white swing's own Seal of Righteousness and Seal of Fury hits against
+it. Consecration ticks and item procs were not looked at. Leave out Judgement of Fury's own debuff, since it is its
+taunt, which no hit refreshes.
 
 | Hit                                                       | First log                | Second log |
 | --------------------------------------------------------- | ------------------------ | ---------- |

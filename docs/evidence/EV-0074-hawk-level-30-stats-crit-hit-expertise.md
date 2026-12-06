@@ -45,10 +45,15 @@ The owner's expertise takes no dodges off a hawk's swings, where it takes its fu
 - Date: 2026-11-25 to 2026-11-26
 - Pull request: #1287
 
-A hunter counts in a report where the tamed pet, the hawks and Auto Shot each land 50 or more white hits. The crit
-share is crits over hits and crits, with glancing and blocked hits left out. Ferocity's rank is read off the hunter's
-talents and the level is the talent points plus 9. A hunter in two reports that overlap in time counts once. The count
-starts after the hotfix that raised a hawk's crit, which #1252 followed.
+Count a hunter in a report only where each of these lands 50 or more white hits:
+
+- The tamed pet.
+- The hawks.
+- Auto Shot.
+
+Take the crit share as crits over hits and crits, and leave out glancing and blocked hits. Read Ferocity's rank off the
+hunter's talents and take the level as the talent points plus 9. Count a hunter in two reports that overlap in time
+once. Start the count after the hotfix that raised a hawk's crit, which #1252 followed.
 
 | Ferocity | Level    | Hunter logs | Tamed pet's crit | Hawks' crit      | Auto Shot's crit |
 | -------- | -------- | ----------: | ---------------- | ---------------- | ---------------: |
@@ -149,17 +154,17 @@ zWFnYbDkx8dM3yLw, zXNTDmVdxPwLyKQY, zZ3nJWaCgydYb21N, zaNyk8w97ZvWtQcj, zkQvK71X
 - Date: 2026-11-24 to 2026-11-26
 - Pull request: #1287
 
-A hunter's expertise is the expertise rating of the gear its combatantinfo lists, 10 rating to the point. Tuskblade
+Take a hunter's expertise as the expertise rating of the gear its combatantinfo lists, 10 rating to the point. Tuskblade
 Halberd gives 2 points. Defias Enforcer's Mask, Spaulders of Containment and Relentless Scythe give 1 point each.
 Distracting Dagger gives 0.5. No hunter talent or racial in the game files gives expertise. No aura in these reports'
-combatantinfo does, and the Flask of Natural Precision shows on none. Enchants do not show. A hunter's hit is the hit
-rating of the same gear, 10 rating to the point, plus a point a rank of Surefooted. With enchants unseen, the hit is an
-estimate. Count every white swing of a hawk or the tamed pet: landed, missed, dodged or parried. Count it against its
+combatantinfo does, and the Flask of Natural Precision shows on none. Enchants do not show. Take a hunter's hit as the
+hit rating of the same gear, 10 rating to the point. Add a point a rank of Surefooted. With enchants unseen, the hit is
+an estimate. Count every white swing of a hawk or the tamed pet: landed, missed, dodged or parried. Count it against its
 target's game id and the target's level less the hunter's level. Read a target's level from raw logs, or fit it from
-hawk and pet glancing. A hunter's level is its talent points plus 9. Set each swing against a baseline. The baseline is
-what the hawks or tamed pets of hunters without expertise see on the same target game id at the same level difference.
-Use it only where those hold 50 or more swings. A hunter in two reports that overlap in time counts once. Intervals are
-95%, from a bootstrap over characters.
+hawk and pet glancing. Take a hunter's level as its talent points plus 9. Set each swing against a baseline. Take as the
+baseline what hawks or tamed pets of hunters without expertise see. Match it on the same target game id at the same
+level difference. Use it only where those hold 50 or more swings. Count a hunter in two reports that overlap in time
+once. Intervals are 95%, from a bootstrap over characters.
 
 The first table holds hunters without expertise by their hit. The parentheses after a count give its share and, after
 the semicolon, the share that hunters with no hit see on the same targets. The owner's hit takes a hawk's misses,
@@ -178,10 +183,10 @@ not explain that difference.
 | 5         |         55 |      11,997 | 15 (0.13%; 3.56%)     | 9 (0.08%; 3.28%)     | 4 (0.03%; 0.45%)     |                       7.05 |           40,218 | 174 (0.43%; 5.33%)    |                            4.90 | 1,527 (3.80%; 4.22%)  |
 | 6 or more |         74 |      16,351 | 4 (0.02%; 3.37%)      | 1 (0.01%; 3.21%)     | 6 (0.04%; 0.47%)     |                       6.98 |           51,591 | 113 (0.22%; 4.93%)    |                            4.71 | 1,805 (3.50%; 4.04%)  |
 
-A hawk's expected dodges are what hawks of owners without expertise see on its targets, times its own misses over
-theirs. The tamed pet's take no such factor. Leave out a hawk report whose targets lead the baseline to expect under 1
-miss. Such a report has nothing to gauge its hit by, and 4 reports are left out of the hawk rows. Without expertise (E0)
-is that expectation. Full expertise (E1) takes the owner's expertise off it on each target, down to 0.
+Take what hawks of owners without expertise see on a hawk's targets as its expected dodges. Multiply that by the hawk's
+own misses over theirs. The tamed pet's take no such factor. Leave out a hawk report whose targets lead the baseline to
+expect under 1 miss. Such a report has nothing to gauge its hit by, and 4 reports are left out of the hawk rows. Without
+expertise (E0) is that expectation. Full expertise (E1) takes the owner's expertise off it on each target, down to 0.
 
 | Owner expertise | Unit      | Hunter reports | Characters | Dodged                | Without expertise (E0) | Full expertise (E1) | Dodged less E0, points | Dodged less E1, points | Parried (E0) |
 | --------------- | --------- | -------------: | ---------: | --------------------- | ---------------------- | ------------------- | ---------------------- | ---------------------- | ------------ |

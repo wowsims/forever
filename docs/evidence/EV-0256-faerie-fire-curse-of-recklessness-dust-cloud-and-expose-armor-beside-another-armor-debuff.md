@@ -18,14 +18,14 @@
 
 Per enemy (fight, unit and instance), each armor debuff is up from its apply to its remove. A landing is an apply, a
 refresh or a new stack of one debuff while another is up on that enemy. The other stays when it is still up after the
-landing, and is removed when its remove logs in the same millisecond. Two debuffs that land in the same millisecond
-are not counted against each other, and duplicate events are counted once.
+landing, and is removed when its remove logs in the same millisecond. Do not count two debuffs that land in the same
+millisecond against each other, and count duplicate events once.
 
-The armor reading takes each attacker's normal white hits on an enemy, not blocked or absorbed and over 20 damage before
-mitigation. The median share a bucket of hits loses, d, is read as armor through K × d / (1 − d). K is 5,500, an
-attacker at level 60 (levels are not read). A debuff's armor is the bucket with no armor debuff up minus the bucket
-under it. A bucket needs two hits, and a pair whose armor with no debuff reads under 1,100 is left out. Only rank 4 of
-each spell counts (9907 and 11717, 505 armor each), with no other armor debuff up.
+Read armor from each attacker's normal white hits on an enemy. Take hits not blocked or absorbed and over 20 damage
+before mitigation. Read the median share a bucket of hits loses, d, as armor through K × d / (1 − d). Take K as 5,500,
+an attacker at level 60 (levels are not read). Take a debuff's armor as the bucket with no armor debuff up minus the
+bucket under it. Require two hits in a bucket, and leave out a pair whose armor with no debuff reads under 1,100. Count
+only rank 4 of each spell (9907 and 11717, 505 armor each), with no other armor debuff up.
 
 ## Faerie Fire and Curse of Recklessness
 

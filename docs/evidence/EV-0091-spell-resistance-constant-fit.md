@@ -71,11 +71,11 @@ the candidates apart at P 0.01 on each side with these direct hits:
 - Date: 2026-11-19 23:03 to 2026-11-27 05:50 UTC
 - Pull request: #1267
 
-Count a bonus as a hit with nothing resisted whose damage is 1.1, 1.2 or 1.3 times the hit before resists, within 2.5%.
-Count only mobs whose plain direct hits of the school show 3% or fewer partial resists.
-Take off the rate of mages whose own bonus rate is under 4% (1.45%).
+A bonus is a hit with nothing resisted whose damage is 1.1, 1.2 or 1.3 times the hit before resists, within 2.5%. Count
+only mobs whose plain direct hits of the school show 3% or fewer partial resists. Take off the rate of mages whose own
+bonus rate is under 4% (1.45%).
 
-K comes from the rate r as p (7.5 / r − 1). Fit K over the groups by maximum likelihood. Take level and gear piercing
+Compute K from the rate r as p (7.5 / r − 1). Fit K over the groups by maximum likelihood. Take level and gear piercing
 from the hit's fight. Take Arcane Subtlety's rank from the fight's talents.
 
 Scripts and tables: `forever-piercing-posthotfix-1127` (RESULTS.md, `tables/kfit_abs.txt`, `tables/kfit.txt`).

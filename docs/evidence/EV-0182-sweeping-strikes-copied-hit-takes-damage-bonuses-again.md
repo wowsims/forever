@@ -11,15 +11,15 @@
 
 ## Method
 
-Each copied hit is paired with the warrior's last damage event within 60 ms before it on another target. That event is
-not 12723 or 26654 and has damage and no absorb. That gives 20,650 pairs. Enrage (12880, a row of +10% physical damage
-done) is tracked from the warrior's own apply and remove events. The talent rank behind it is not logged. Sunder Armor
-counts only the warrior's own applications, since a stream holds no other player's debuffs.
+Pair each copied hit with the warrior's last damage event within 60 ms before it on another target. Take only an event
+that is not 12723 or 26654 and has damage and no absorb. That gives 20,650 pairs. Track Enrage (12880, a row of +10%
+physical damage done) from the warrior's own apply and remove events. The talent rank behind it is not logged. Count
+only the warrior's own Sunder Armor applications, since a stream holds no other player's debuffs.
 
-The ratio of a copy to its hit depends on the two targets' armor, which Sunder Armor and other debuffs change. So the
-comparisons take two copies on the same pair of targets at most 10 s apart. The target ids and instances match, the hit
-on the first target and the copy on the second. Each comparison then compares their copy-to-hit ratios. Every row takes
-two hits that did not crit, except the row that pairs a crit with a hit that did not.
+The ratio of a copy to its hit depends on the two targets' armor, which Sunder Armor and other debuffs change. So
+compare two copies on the same pair of targets at most 10 s apart. Match the target ids and instances, the hit on the
+first target and the copy on the second. Then compare their copy-to-hit ratios. Take two hits that did not crit for
+every row but one. That row pairs a crit with a hit that did not.
 
 ## The copy follows its hit
 

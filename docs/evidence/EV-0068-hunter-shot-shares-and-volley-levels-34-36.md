@@ -33,10 +33,10 @@ that the missile's flight delays the channel's aura but not the waves. That part
 - Date: 2026-11-18 to 2026-12-04
 - Pull request: #1422
 
-Each hunter wears the same main hand and ranged weapon and has the same talents before and after the hotfix, none
-with Lone Wolf. Ranged attack power is the logged attack power less 14 x the main hand's dps. Each normal hit after
-the hotfix is divided by the median of the same hunter's hits before it within 40 ranged attack power. A hit is read
-before overkill. Leave out a hit in any of these cases:
+Each hunter wears the same main hand and ranged weapon and has the same talents before and after the hotfix, and none
+has Lone Wolf. Take ranged attack power as the logged attack power less 14 x the main hand's dps. Divide each normal hit
+after the hotfix by a median. Take the median of the same hunter's hits before the hotfix within 40 ranged attack power.
+Read a hit before overkill. Leave out a hit in any of these cases:
 
 - Part of it was resisted.
 - The hunter's own Hunter's Mark is on the target.

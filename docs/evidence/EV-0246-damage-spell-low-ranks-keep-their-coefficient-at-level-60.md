@@ -35,20 +35,20 @@
 - Date: 2026-11-10 to 2026-12-01
 - Pull request: #1333
 
-One group is one caster in one report at one level, one talent set and one gear set. When the highest rank of the
-same spell a group casts has a SpellLevel of 49 or higher, read the group's spell power off it. Take its median normal
-hit, less the rank's base at level 60, over the rank's coefficient. If a group has no such rank, take the median over
-the class's other same-school ranks with a SpellLevel of 54 or higher. A group needs 8 normal hits of the reference and
-spell power of 150 or more. Each other rank with 8 normal hits gives one point. The point is its median normal hit,
-less the rank's base, over the rank's coefficient times the group's spell power. That ratio is the share of the
-coefficient the rank keeps.
+One group is one caster in one report at one level, one talent set and one gear set. When the highest rank of the same
+spell a group casts has a SpellLevel of 49 or higher, read the group's spell power off it. Take its median normal hit,
+less the rank's base at level 60, over the rank's coefficient. If a group has no such rank, take the median over the
+class's other same-school ranks with a SpellLevel of 54 or higher. Use a group only when it has 8 normal hits of the
+reference and spell power of 150 or more. Count each other rank with 8 normal hits as one point. The point is its median
+normal hit, less the rank's base, over the rank's coefficient times the group's spell power. That ratio is the share of
+the coefficient the rank keeps.
 
-A hit counts at the caster's amount the log states, which is the amount before the target's debuffs, partial resists
-and the crit multiplier. Flame Shock Rank 5's direct hit has no range in its row, and a group's hits of it sit on one
-value within 1. Only normal hits count. Talents are divided out by their game files values, on direct hits or on ticks
-as each talent states. Hits under a buff of 60 seconds or less that adds spell power or damage are left out. Longer
-buffs on the caster are divided out. A point is left out when an equipped item or set bonus modifies its rank or its
-reference rank. The low ranks are the player's own casts and no proc's:
+Take a hit at the caster's amount the log states. That is the amount before the target's debuffs, partial resists and
+the crit multiplier. Flame Shock Rank 5's direct hit has no range in its row, and a group's hits of it sit on one value
+within 1. Count only normal hits. Divide talents out by their game files values, on direct hits or on ticks as each
+talent states. Leave out hits under a buff of 60 seconds or less that adds spell power or damage. Divide out longer
+buffs on the caster. Leave out a point when an equipped item or set bonus modifies its rank or its reference rank. The
+low ranks are the player's own casts and no proc's:
 
 - Lightning Bolt Rank 1 hits are 1 second or more apart.
 - Earth Shock Rank 1 hits are mostly 6 seconds or more apart.

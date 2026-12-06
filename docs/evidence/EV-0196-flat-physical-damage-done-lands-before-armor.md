@@ -13,12 +13,12 @@
 
 ## Method
 
-Per holder, ability and fight, with the holder's other buffs the same, the hits with the buff on are set against those
-with it off. A hit counts as on only when both the Buffs events of 5665 and the event's `buffs` string say so. It counts
-as off only when both say off (the string drops every aura for part of one report). 763 of 5,983 events are left out for
-it. The holder's pet sits in the same fetch and is left out of every count but the control. The residuals take normal
-hits (no crit, absorb, block or overkill) and the crit rows crits. The unmitigatedAmount shifts take hits and crits. The
-16-group row takes normal hits only. No hit lies within 50 ms of the buff's own events.
+Per holder, ability and fight, set the hits with the buff on against those with it off. Compare only hits with the
+holder's other buffs the same. Count a hit as on only when both the Buffs events of 5665 and the event's `buffs` string
+say so. Count it as off only when both say off (the string drops every aura for part of one report). 763 of 5,983 events
+are left out for it. The holder's pet sits in the same fetch. Leave it out of every count but the control. Take normal
+hits (no crit, absorb, block or overkill) for the residuals and crits for the crit rows. Take hits and crits for the
+unmitigatedAmount shifts. Take normal hits only for the 16-group row. No hit lies within 50 ms of the buff's own events.
 
 Two reads separate before and after armor. The residual is amount - k x unmitigatedAmount. Here k is the median share
 through armor off the buff for the same holder and target game id. The residual stays at 0 when the 1 sits in

@@ -51,22 +51,23 @@ Command and Windfury Totem hits. For a ranged proc, they are Auto Shot, Shoot, T
 ranged weapon. Leave out periodic ticks, damage shields, and Volley, Shank, Shield Slam, Shield Bash and Thunder Clap.
 
 Split a dual wielder's white swings between the hands by swing timing. Each hand swings at its weapon's base speed over
-the haste of the moment, so the swings form two interleaved chains. The few swings a chain cannot place fall back to the
-damage before crits or the weapon speeds (each run's table row names its split).
+the haste of the moment, so the swings form two interleaved chains. Place the few swings a chain cannot place by the
+damage before crits or the weapon speeds. Each run's table row names its split.
 
 Leave out a druid run in Cat or Bear Form. Count a run logged in two reports once. Drop a stretch with no proc where
-several were due, as the item swapped away. The rate is the procs over the sum of each hit's weapon base speed over 60,
-so haste raises procs a minute without moving it. Its interval is the wider of the per-hit Wilson interval and 2,000
-bootstrap draws of whole wearers.
+several were due, as the item swapped away. Take the rate as the procs over the sum of each hit's weapon base speed
+over 60. So haste raises procs a minute without moving the rate. Take its interval as the wider of the per-hit Wilson
+interval and 2,000 bootstrap draws of whole wearers.
 
 The method reproduces the Highborne Research Tablet's weapon hits (EV-0131, 2.70 against 2.71). On Flurry Axe the
-warriors' off-hand Whirlwind hits roll the axe and are not counted as hits here. So no item rolled mostly by the off
-hand counts as measured. The exception is Satyr's Lash, whose hits fall half in each hand, by the owner's ruling.
-Against clean damage splits the timing split agrees on 86% of swings. It puts the main hand's share a median 0.025 from
-the weapon speeds' share. Leave out an item with fewer than 50 procs. Leave out an item with one wearer and fewer than
-100 procs.
+warriors' off-hand Whirlwind hits roll the axe. Do not count them as hits here. So count no item rolled mostly by the
+off hand as measured. The exception is Satyr's Lash, whose hits fall half in each hand, by the owner's ruling. Against
+clean damage splits the timing split agrees on 86% of swings. It puts the main hand's share a median 0.025 from the
+weapon speeds' share. Leave out an item with fewer than 50 procs. Leave out an item with one wearer and fewer than 100
+procs.
 
-Each table lists every run looked at. A run left out names why. PPM is the run's procs over its expected procs at 1 PPM.
+List every run looked at in each table. Name why a run was left out. PPM is the run's procs over its expected procs at 1
+PPM.
 
 ## What the procs do beyond their rate
 

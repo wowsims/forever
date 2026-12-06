@@ -14,10 +14,10 @@
 
 ## Elemental Focus on the overload
 
-Count a Clearcasting gain (`SPELL_AURA_APPLIED` of 16246) against a Lightning Bolt's impact. The gain must land from 5
+Count a Clearcasting gain (`SPELL_AURA_APPLIED` of 16246) against a Lightning Bolt's impact. Accept a gain only from 5
 ms before to 30 ms after the bolt's damage line. Require no own cast line between the impact and the gain, and
 Clearcasting down before the impact. An overload follows when the overload row of the bolt's rank hits the same target
-within 3 s. It counts only when no other bolt impact on that target falls between. The level 49 log writes the gain in
+within 3 s. Count it only when no other bolt impact on that target falls between. The level 49 log writes the gain in
 the impact's ms. The level 60 log writes it 5 to 25 ms after the bolt's damage line. Its gains from own casts share the
 cast's ms, so a 5 ms window there counts 1 of 178.
 
@@ -29,10 +29,10 @@ cast's ms, so a 5 ms window there counts 1 of 178.
 
 The gain sits between the bolt's impact and the overload's hit. That hit follows a median 0.64 s later in the level 49
 log, so the overload's launch is what rolls. In the level 60 log, Chain Lightning's overload launches tens of ms after
-the cast. The sample is the level 60 log's Chain Lightning casts with Clearcasting down and no gain in the cast's ms.
-When an overload follows within 0.2 s, 7/45 = 15.6% [7.7, 28.8] gain 5 to 60 ms after the cast. When none follows,
-0/155 do. In the level 49 log, Chain Lightning overloads hit in the cast's ms or 90 to 110 ms later. The 5 to 60 ms
-window finds none of them (0/10).
+the cast. Sample the level 60 log's Chain Lightning casts with Clearcasting down and no gain in the cast's ms. When an
+overload follows within 0.2 s, 7/45 = 15.6% [7.7, 28.8] gain 5 to 60 ms after the cast. When none follows, 0/155 do. In
+the level 49 log, Chain Lightning overloads hit in the cast's ms or 90 to 110 ms later. The 5 to 60 ms window finds none
+of them (0/10).
 
 The level 49 log's fit over every roll with Clearcasting down puts the chance at 0.122 [0.099, 0.148] over 656 rolls.
 Among them, the 66 overload launches gain Elemental Focus 8 times (8/66 = 12.1%). Heals, totems, shields and cooldowns

@@ -6,7 +6,7 @@
 - Date: 2026-10-13 and 2026-10-14
 - Pull request: #433
 
-The shares were taken after removing these from the demon's values:
+Remove these from the demon's values before taking the shares:
 
 - 7.5 health a point of the warlock's Stamina
 - 35% of its armor

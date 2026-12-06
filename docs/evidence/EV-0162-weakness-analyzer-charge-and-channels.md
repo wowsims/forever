@@ -13,14 +13,13 @@
 
 ## Method
 
-The wearers are every mage and warlock whose gear in the report index lists Weakness Analyzer (272438). They number 165
-in 141 reports. One more wearer is a Shadow priest in `7fy93LdcwQhvF2gP`. A use is an application of 1291101. Count a
-use logged in two reports once, when both show the same character and class starting within 2 minutes. Each use runs to
+Take every mage and warlock whose gear in the report index lists Weakness Analyzer (272438) as the wearers. They number
+165 in 141 reports. One more wearer is a Shadow priest in `7fy93LdcwQhvF2gP`. A use is an application of 1291101. Count
+a use logged in two reports once, when both show the same character and class starting within 2 minutes. Run each use to
 its first removal. A crit is a damage event of the wearer with hit type 2, or 17. Hit type 17 is a crit with a partial
 resist, whose damage reads crit sized. Credit a drop to the last crit 0 to 40 ms before the removal. A drop with no crit
-in that window means the buff ran out or the wearer died. Every other crit while the use ran counts as one that left the
-buff up. Script and inputs: `forever-weakness-analyzer-1120/analyze.py` and `wanted_analyzer.json`, output in
-`out.txt`.
+in that window means the buff ran out or the wearer died. Count every other crit while the use ran as one that left the
+buff up. Script and inputs: `forever-weakness-analyzer-1120/analyze.py` and `wanted_analyzer.json`, output in `out.txt`.
 
 ## Counts
 

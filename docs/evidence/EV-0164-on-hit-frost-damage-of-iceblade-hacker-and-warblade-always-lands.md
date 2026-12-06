@@ -24,8 +24,8 @@ them the same way over their landed hits.
 Take the travel time as the delay from the wearer's last hit on the same target. Use only events 300 to 500 ms after
 that hit.
 
-Iceblade Hacker counts the rogue, hunter and warrior wearers. Only paladins wear Warblade of Caer Darrow in these logs.
-Its outcome counts check the rule and set no rate.
+Count the rogue, hunter and warrior wearers for Iceblade Hacker. Only paladins wear Warblade of Caer Darrow in these
+logs. Its outcome counts check the rule and set no rate.
 
 ## Counts
 

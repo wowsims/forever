@@ -73,21 +73,21 @@ the Cutlass for about 16.3. They hit for 14 to 15 and 17 to 18. The two-handers 
 
 ### Method
 
-A report states neither the paladin's level nor their spell power, so the count keeps the hits where both can be read
-some other way.
+A report states neither the paladin's level nor their spell power, so keep the hits where both can be read some other
+way.
 
 - Level: a Judgement of Righteousness hit rolls its row's damage at the caster's level.
-  The range of a wearer's judgements cuts their hits into stretches of one level.
-  The judgements' mean picks the level. The mean has to sit within 3 standard errors of that level's roll and over 4
-  from every other level's. The seal's hits never choose the level.
+  Cut a wearer's hits into stretches of one level by the range of their judgements.
+  Pick the level by the judgements' mean. The mean has to sit within 3 standard errors of that level's roll and over 4
+  from every other level's. Never choose the level from the seal's hits.
 - Spell power, first sample: wearers whose gear holds no spell damage and no Holy damage.
 - Spell power, second sample: wearers whose gear holds 3 to 129 spell power in the sim's item database (4 to 84 under
   2.0 speed).
-- A piece the database lacks counts as none. Leave out a wearer when the game files row of such a piece carries spell
-  damage or a caster weapon flag. The same holds for the row of an enchant or random suffix on it.
-- A wearer's hits lose 0.1 times the gear's spell power (0.12 on a two-hander), and their judgements lose 0.429 times
-  it. Drop a segment whose judgements then sit over 3 standard errors off the level's roll, since they show spell power
-  the gear does not.
+- Count a piece the database lacks as none. Leave out a wearer when the game files row of such a piece carries spell
+  damage. Do the same for a caster weapon flag. The same holds for the row of an enchant or random suffix on the piece.
+- Take 0.1 times the gear's spell power (0.12 on a two-hander) off a wearer's hits. Take 0.429 times it off their
+  judgements. Then drop a segment whose judgements sit over 3 standard errors off the level's roll. Such a segment shows
+  spell power the gear does not.
 - Left out:
     - wearers with a point in Vengeance or Champion of the Light
     - hits on a target that holds Judgement of the Crusader
@@ -97,17 +97,17 @@ some other way.
 - A segment is one wearer with one main hand, one rank, one level and one gear state, 30 hits or more.
 - A hit logs the integer on either side of its value, and a crit logs the integer on either side of twice it.
   So a segment in one state shows two adjacent amounts.
-- Drop a segment with over 3 % of its hits elsewhere. In a kept segment, the hits off the pair leave the value and the
-  hit count (22 hits in 12 segments under 2.0 speed). In a kept segment, a crit counts from one under twice the lower
+- Drop a segment with over 3 % of its hits elsewhere. Leave the hits off the pair out of a kept segment's value and hit
+  count. They are 22 hits in 12 segments under 2.0 speed. In a kept segment, count a crit from one under twice the lower
   amount to three over it.
-- A segment's factor is its value times 100 over (M x per hit number x speed). The value is the summed amounts over the
-  count of hits plus twice the count of crits. The per hit number is the judgement dummy's at the level read. M is 1
-  plus 0.03 for each point in Improved Seals.
+- Compute a segment's factor as its value times 100 over (M x per hit number x speed). The value is the summed amounts
+  over the count of hits plus twice the count of crits. The per hit number is the judgement dummy's at the level read. M
+  is 1 plus 0.03 for each point in Improved Seals.
 - Drop a segment over 2.5 % from its speed's median, 6 of 47 under 2.0 speed. A level read one off moves the factor 3 to
   7 %. Two of the six sit further out than any level allows, 1.956 at 1.9 and 0.683 at 1.7.
-- A speed's factor is the one that fits its segments' hits best. Score each amount as the split it is: a hit of value v
-  logs the higher integer with chance frac(v). The interval is where the log-likelihood falls 2 under the best. Score
-  the shapes the same way over every segment under 2.0 speed.
+- Take a speed's factor as the one that fits its segments' hits best. Score each amount as the split it is: a hit of
+  value v logs the higher integer with chance frac(v). Set the interval where the log-likelihood falls 2 under the best.
+  Score the shapes the same way over every segment under 2.0 speed.
 
 ### Factor per speed
 

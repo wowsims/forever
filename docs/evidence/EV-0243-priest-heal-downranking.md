@@ -24,16 +24,16 @@
 - Date: 2026-11-11 to 2026-11-30; the levels 47 to 59 from 2026-11-14 to 2026-11-28
 - Pull request: #1335
 
-One group is one priest in one report at one level and one talent set. A group's +healing is read off its top Flash Heal
+One group is one priest in one report at one level and one talent set. Read a group's +healing off its top Flash Heal
 and Greater Heal ranks. For each of the two ranks, take the median normal hit, less the rank's amount at that level,
-over the rank's coefficient. The +healing is the average of the two. A group needs 8 normal hits of a reference rank and
-+healing of 150 or more. Each other rank with 8 normal hits gives one point. The point is its median normal hit, less
-the rank's amount at the level, over the rank's coefficient times the group's +healing. That ratio is the share of the
-coefficient the rank keeps. Only normal hits on players count, at their raw amount with overhealing, and Renew only its
-ticks. Spiritual Healing (3, 7 or 10%) is divided out of every heal. Improved Renew and Twin Disciplines are divided out
-of Renew too. Penance takes Spiritual Healing and Twin Disciplines added together. Holy Nova's heal takes Spiritual
-Healing and Twin Disciplines multiplied. With Twin Disciplines left out, its top ranks read 1.30 to 1.36 of the share
-the formula gives.
+over the rank's coefficient. Take the +healing as the average of the two. Keep a group only with 8 normal hits of a
+reference rank and +healing of 150 or more. Take one point from each other rank with 8 normal hits. The point is its
+median normal hit, less the rank's amount at the level, over the rank's coefficient times the group's +healing. That
+ratio is the share of the coefficient the rank keeps. Count only normal hits on players, at their raw amount with
+overhealing, and of Renew only its ticks. Divide Spiritual Healing (3, 7 or 10%) out of every heal. Divide Improved
+Renew and Twin Disciplines out of Renew too. Penance takes Spiritual Healing and Twin Disciplines added together. Holy
+Nova's heal takes Spiritual Healing and Twin Disciplines multiplied. With Twin Disciplines left out, its top ranks read
+1.30 to 1.36 of the share the formula gives.
 
 The count is 727 points over 28 ranks, at player levels 16 to 60. Crits read 1.501 times the normal hit (median over 54
 groups of Heal 4 at level 60).

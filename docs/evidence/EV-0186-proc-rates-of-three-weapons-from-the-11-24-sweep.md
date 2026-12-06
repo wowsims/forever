@@ -14,11 +14,11 @@
 
 ## Method
 
-The count is EV-0183 §Method, run again by the automated sweep of 2026-11-24 14:50 over every wearer stream on disk. The
-sweep covers four weapons: the three here and Hedgecutter, whose home is EV-0183. Analyzer version 19 differs from
-version 18 only on melee-table strike procs and on Torturing Poker, and touches none of these weapons. Paladins count in
-a rate by EV-0155's and EV-0156's rolls wherever their rate does not read apart from the other classes'. This follows
-the owner ruling of 2026-11-23 and EV-0184. The sweep's counts leave paladins out and keep their lone white swings of
+Run EV-0183 §Method, again as the automated sweep of 2026-11-24 14:50 did, over every wearer stream on disk. The sweep
+covers four weapons: the three here and Hedgecutter, whose home is EV-0183. Analyzer version 19 differs from version 18
+only on melee-table strike procs and on Torturing Poker, and touches none of these weapons. Count paladins in a rate by
+EV-0155's and EV-0156's rolls. Do so wherever their rate does not read apart from the other classes'. This follows the
+owner ruling of 2026-11-23 and EV-0184. The sweep's counts leave paladins out and keep their lone white swings of
 one-hand wearers as a check. Ragehammer's paladin check reads 1.93 [1.42, 2.57] against 2.02 on all hits, not apart.
 Paladins in at that rate, on as many hits per lone unit as the shamans', read 2.00, so the rate is 2.0 either way.
 Hedgecutter's and Winter's Bite's paladin wearers all carry an off-hand item, so the count holds no paladin check for
@@ -27,9 +27,9 @@ spells and abilities were causing more weapon procs than intended". One Hedgecut
 07:44 UTC.
 
 Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-11-24-1450`, whose `results.json` (`analyze.py` version
-19, cache `cache_v18`) holds each weapon's count. The rate is each result's `all_hits`, matched on item
-and `effect_spell` and rounded to the nearest 0.05 at full precision. The result's `ppm`, a lone-unit rate where one has
-enough procs, sets no rate. A lone-unit rate from fewer than 5 wearers takes a Poisson interval on its procs.
+19, cache `cache_v18`) holds each weapon's count. Take the rate as each result's `all_hits`, matched on item and
+`effect_spell`. Round it to the nearest 0.05 at full precision. The result's `ppm`, a lone-unit rate where one has
+enough procs, sets no rate. Give a lone-unit rate from fewer than 5 wearers a Poisson interval on its procs.
 
 ## Rates
 
@@ -48,7 +48,7 @@ which the one-hand white rate agrees with. Observed: every wearer is a shaman. O
 procs on 1,301 lone units, 5 wearers. Specials: 3.56 [2.12, 5.72], 9 procs on 41 lone units, 5 wearers, every one a
 Stormstrike. The paladin check sets no rate. Lone white swings read 1.93 [1.42, 2.57], 47 procs on 394 lone units,
 3 wearers (a Poisson interval: under 5 wearers). Direct: window [-20, 100] ms, median 0 ms, 98th percentile 0 ms, 147
-isolated hits. Left out: 2 of 7 runs in Cat or Bear Form. Reports from 2026-11-16 to 2026-11-23.
+isolated hits. Leave out 2 of 7 runs in Cat or Bear Form. Reports from 2026-11-16 to 2026-11-23.
 
 | Class  | Wearers | Procs |  Hits |  PPM |
 | ------ | ------: | ----: | ----: | ---: |
@@ -85,8 +85,8 @@ which the one-hand white rate agrees with. One-hand white: 3.04 [2.35, 3.88], 65
 Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 2.25 [1.60, 3.08], 39 procs on 495 lone units,
 3 wearers (a Poisson interval: under 5 wearers). Specials: 2.72 [2.41, 3.09], 42 procs on 441 lone units, 7 wearers.
 Two-roll abilities, priced as one roll: 2.04, 1 proc on 14 lone units (Execute), left out of the rate. Travel time: the
-proc lands a median 109 ms after its hit, 98th percentile 282 ms, window [-20, 292] ms (90 isolated hits). Lone units
-are isolated on the hit's own target. Dropping the swapped stretches (19 active minutes, 10% of hits, in 1 run) moved
+proc lands a median 109 ms after its hit, 98th percentile 282 ms, window [-20, 292] ms (90 isolated hits). Isolate lone
+units on the hit's own target. Dropping the swapped stretches (19 active minutes, 10% of hits, in 1 run) moved
 the read from 2.65 to 2.94. Reports from 2026-11-19 to 2026-11-23.
 
 | Class   | Wearers | Procs |  Hits |  PPM |

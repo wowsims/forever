@@ -19,7 +19,7 @@ When both of these are true, count the channel:
 - No other Volley cast of the hunter falls within 7 s of the cast.
 
 Compare each counted channel's swings with the swings in the windows of the same length before and after the channel.
-The 40 reports are the hunter reports with the most counted channels, out of those fetched up to 2026-12-04.
+Take the 40 hunter reports with the most counted channels, out of those fetched up to 2026-12-04.
 
 | Report           | Date       | Channels | Channel s | Swings before | Swings during | Swings after |
 | ---------------- | ---------- | -------: | --------: | ------------: | ------------: | -----------: |

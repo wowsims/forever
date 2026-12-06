@@ -23,8 +23,8 @@ hand:
 - On the ranged weapon: Auto Shot and ranged-defense hits.
 
 Split a dual wielder's swings between the hands by swing timing. Count a run logged in two reports once, and drop a
-stretch where the item was swapped away. The interval is the wider of the per-hit Wilson interval and 2,000 bootstrap
-draws of whole wearers. A rate is measured when both hold:
+stretch where the item was swapped away. Take the interval as the wider of the per-hit Wilson interval and 2,000
+bootstrap draws of whole wearers. A rate is measured when both hold:
 
 - 5 or more wearers of more than one class give it.
 - Its interval lies within 10% of it either side.
@@ -43,7 +43,7 @@ hits, which the one-hand white and specials rates agree with. One-hand white: 1.
 units, 2 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.79 [1.64, 1.95], 499
 procs on 6,180 lone units, 41 wearers. Specials: 1.93 [1.80, 2.05], 802 procs on 9,217 lone units, 44 wearers. Sinister
 Strike gives 394 procs on 4,606 of them. Two-roll abilities, priced as one roll: 3.60, 65 procs on 401 lone units
-(Execute 57 on 318 and Mongoose Bite 8 on 83). The rate leaves them out. Travel time: the proc lands a median 146 ms
+(Execute 57 on 318 and Mongoose Bite 8 on 83). Leave them out of the rate. Travel time: the proc lands a median 146 ms
 after its hit, 98th percentile 350 ms, window [-20, 360] ms (1,052 isolated hits). Report D46Xm8ncR9WbTFrL logs the same
 run as DdKN3mXj6gH9yvpc and counts once. Reports from 2026-11-14 to 2026-11-22.
 

@@ -6,7 +6,8 @@
 - Date: source A 2026-11-12 and 2026-11-13; source B 2026-11-06 to 2026-11-13
 - Pull request: #984
 
-Rage and energy come from the advanced log fields, which hold power in tenths. Threat comes from ThreatLog entries whose actions are the one ability, matched to the combat log's damage where there is one.
+Read rage and energy from the advanced log fields, which hold power in tenths. Read threat from ThreatLog entries
+whose actions are the one ability. Match them to the combat log's damage where there is one.
 
 Each section below is one rule, with the source that measured it.
 

@@ -13,8 +13,9 @@ from gear and intellect, and what uses the charge.
 
 A roll is one hit that deals damage or heals with no crit, from a direct spell or heal. A proc is a `SPELL_AURA_APPLIED`
 or `SPELL_AURA_REFRESH` of the class's Revelation buff on the wearer within 250 ms after such a hit. For a druid the
-buff is 1323400, and for a mage it is 1248808. The other classes' buffs are 1323377, 1323392, 1323410, 1323418 and 1323419. Crits, aura-only applications (buffs, roots, dot applications) and periodic ticks do not count as hits. The
-mage log's Flamestrike ground ticks (1279990) log as direct hits and count, one roll per target per tick.
+buff is 1323400, and for a mage it is 1248808. The other classes' buffs are 1323377, 1323392, 1323410, 1323418
+and 1323419. Count no crit, aura-only application (buffs, roots, dot applications) or periodic tick as a hit. Count the
+mage log's Flamestrike ground ticks (1279990), which log as direct hits, as one roll per target per tick.
 
 | Log                   | Class, level | Sheet crit | Procs / hits | Rate  |
 | --------------------- | ------------ | ---------- | ------------ | ----- |
@@ -32,7 +33,7 @@ mage log's Flamestrike ground ticks (1279990) log as direct hits and count, one 
 | Druid level 30 pooled | druid, 30    | 13.42%     | 138/2,043    | 6.8%  |
 | 2026-11-13            | mage, 60     | 10%        | 94/1,277     | 7.4%  |
 
-The mage's 10% is the owner's figure for the sheet. The mage's level comes from the top spell ranks in the log. The
+The mage's 10% is the owner's figure for the sheet. Read the mage's level from the top spell ranks in the log. The
 13.42% logs differ by level and by Wrath rank as well as crit. So a crit falloff and a level effect are not told apart.
 The mage's 7.4% sits between the druid pool at 8.5% and the level 30 pool at 6.8%. Against the rolling spell's measured
 crit (7.2% under 15%, 7.4% at 15 to 25%, 7.6% at 25% and above), the mage's rate shows no trend.

@@ -13,10 +13,10 @@
 - Pull request: #1201
 - Later count: Picks, per pet, Growl and Dust Cloud, §Count of the 2026-11-11 to 2026-11-26 reports
 
-The reports were found as in EV-0134 §Method, and a hunter counts at 51 talent points. 546 pets that cast Bite, Claw or
-Savage Rend, from 468 reports, are read cast by cast. The pet's focus at each cast is the cast's logged focus. Bite's
-10 s and Savage Rend's 60 s cooldowns run from the pet's own casts before it in the same fight. Raptors are the pets
-that cast Savage Rend and cats the ones that cast Prowl.
+Find the reports as in EV-0134 §Method, and count a hunter at 51 talent points. Read cast by cast the 546 pets that cast
+Bite, Claw or Savage Rend, from 468 reports. Take the pet's focus at each cast as the cast's logged focus. Run Bite's 10
+s and Savage Rend's 60 s cooldowns from the pet's own earlier casts in the same fight. Raptors are the pets that cast
+Savage Rend and cats the ones that cast Prowl.
 
 ## Picks
 
@@ -130,16 +130,16 @@ zmDY4LVX7N8vh9aR, zmTNyXkfqtpgcM1H, zn64f9D8TVt3wFZq, zp9yVrtfTNZJCv7g, zpvfR1gA
 - Date: 2026-11-11 to 2026-11-26
 - Pull request: #1274
 
-The reports were found as in EV-0134 §Method, and a hunter counts at 51 talent points. A pet's kit is the abilities it
-cast in the fight, less Dash, Dive, Prowl and Cower. It casts those only to close in or out of combat. The 258 pets from
-229 reports whose kit holds two or more abilities and no Growl are read. A decision counts when all of these hold:
+Find the reports as in EV-0134 §Method, and count a hunter at 51 talent points. A pet's kit is the abilities it cast in
+the fight, less Dash, Dive, Prowl and Cower. It casts those only to close in or out of combat. Read the 258 pets from
+229 reports whose kit holds two or more abilities and no Growl. Count a decision only when all of these hold:
 
 - The pet has cast every ability of its kit in the fight, so each cooldown runs from a cast before it.
 - The decision came 1.45 to 6.5 s after the pet's last cast.
 - Two or more abilities were castable: the logged focus covered the cost and the cooldown had run.
 
-Its even share gives each castable ability one over their number. Enemies are those the hunter or the pet hit within 10 s
-either side of the decision.
+Its even share gives each castable ability one over their number. Enemies are those the hunter or the pet hit within 10
+s either side of the decision.
 
 | Ability              | Picks / even share | One enemy     | Two enemies   | Three or more |
 | -------------------- | ------------------ | ------------- | ------------- | ------------- |
@@ -204,9 +204,9 @@ zpvfR1gAaKmbWTMy
 
 ### Per pet
 
-Each pet counts as one across its fights and reports, by its owner, its name and its creature. Count the decisions above
+Count each pet once across its fights and reports, by its owner, its name and its creature. Count the decisions above
 with Bite and Claw both castable. A cast is on the steps when it falls within 120 ms of a whole number of 0.8 s steps
-after the pet's last. Take only fights where the pet cast Claw 10 times or more and Bite 3 times or more, so that
+after the pet's last. Take only fights where the pet cast Claw 10 times or more and Bite 3 times or more. That way
 neither autocast was off.
 
 The owners of two pets cast Bite and Claw by hand. For those two pets:
@@ -280,8 +280,8 @@ zNMDVR1d3kfGCpw7, zXHqKnhPtVAWb7rM, zYPAwt4gc1GRDWVk, zhNraQdpRDX23j7w, znXGBy6w
 
 ### Growl
 
-The 327 pets from 297 reports that cast Growl, every cast, Dash, Dive, Prowl and Cower left out. Growl's row has no
-global cooldown. Every other ability the pets cast has 1.5 s.
+Take the 327 pets from 297 reports that cast Growl, every cast, and leave out Dash, Dive, Prowl and Cower. Growl's row
+has no global cooldown. Every other ability the pets cast has 1.5 s.
 
 | Cast, then the next one               | Pairs   | 0.6 to 1.0 s apart | 1.4 to 1.8 s apart |
 | ------------------------------------- | ------- | ------------------ | ------------------ |
@@ -344,11 +344,11 @@ zmTNyXkfqtpgcM1H, znXGBy6wajHh8bFQ, zp9yVrtfTNZJCv7g
 
 ### Dust Cloud
 
-The 6 tallstriders from 6 reports, every Dust Cloud they cast, 2,211, with enemies told apart by instance. 23 went onto
-an enemy that had held the pet's Dust Cloud for 100 ms or more. 1,091 went onto another enemy than the one the pet
-last swung at while that one held it. 443 went onto another enemy while that one did not hold it. The decisions are
-counted as above, with Dust Cloud and another ability castable and the pet's swing target without the debuff. At them
-the pet cast Dust Cloud 673 times against an even share of 639. 44 casts were dodged, parried or missed.
+Take the 6 tallstriders from 6 reports, every Dust Cloud they cast, 2,211, and tell enemies apart by instance. 23 went
+onto an enemy that had held the pet's Dust Cloud for 100 ms or more. 1,091 went onto another enemy than the one the pet
+last swung at while that one held it. 443 went onto another enemy while that one did not hold it. Count the decisions as
+above, with Dust Cloud and another ability castable and the pet's swing target without the debuff. At them the pet cast
+Dust Cloud 673 times against an even share of 639. 44 casts were dodged, parried or missed.
 
 Reports (6):
 

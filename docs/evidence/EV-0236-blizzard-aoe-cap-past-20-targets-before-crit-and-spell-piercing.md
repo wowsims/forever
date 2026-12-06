@@ -26,7 +26,7 @@ down. The step falls between 20 and 21 targets: rank 6 deals 189 on 20 and 180 o
 The 2026-11-29 log holds 4,086 ticks with no evading target, 3,218 of them on more than 20 targets, 93 at most. Spell
 power changed with the gear worn, so the uncapped bases are the base amounts its ticks on 20 targets or fewer show.
 Every tick on more than 20 targets fits at least one of them under the same formula. The bases lie close together, so
-1,769 of the ticks fit more than one. Seven ticks with an evading target are left out. No tick in either log has a miss
+1,769 of the ticks fit more than one. Leave out the seven ticks with an evading target. No tick in either log has a miss
 or a resist, so the logs do not show whether a target the tick misses counts.
 
 The base amount a line states is rounded down. The amount dealt is not. A hit with no crit and no piercing bonus

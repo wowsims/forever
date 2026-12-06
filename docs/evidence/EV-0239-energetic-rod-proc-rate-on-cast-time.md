@@ -21,12 +21,12 @@ landing a damaging spell to restore 48 mana to you."
 
 ## Method
 
-A roll is a landing on an enemy by an ability the wearer casts: direct damage or a debuff apply or refresh. One
-ability's landings on one target within 100 ms count once. Periodic ticks and hits logged as missed, dodged, parried or
-immune are left out. So are the abilities the lone-unit pass below shows never rolling it. A cast's time runs from its
-begincast to its cast event. An instant's and a channel's is 0. The chance is priced on the longer of that time and
-1.5 s. Each proc is matched to the latest unmatched roll of the wearer in the 80 ms before it. A player logged in
-two reports starting within 2 minutes keeps one copy. Each interval is 2,000 bootstrap draws over players.
+A roll is a landing on an enemy by an ability the wearer casts: direct damage or a debuff apply or refresh. Count one
+ability's landings on one target within 100 ms once. Leave out periodic ticks and hits logged as missed, dodged, parried
+or immune. Leave out too the abilities the lone-unit pass below shows never rolling it. A cast's time runs from its
+begincast to its cast event. An instant's and a channel's is 0. Price the chance on the longer of that time and 1.5 s.
+Match each proc to the latest unmatched roll of the wearer in the 80 ms before it. Keep one copy of a player logged in
+two reports starting within 2 minutes. Take each interval from 2,000 bootstrap draws over players.
 
 Scripts and inputs are in `forever-energetic-rod-1130`. `rod3d.py` counts the rolls per landing into `rod_rolls2.json`,
 `rod2.py` the lone units, `rod5b.py` the area casts, and `ppm_fit_out.txt` holds the fit.
@@ -47,7 +47,7 @@ Faerie Fire read low below. Leaving them out, the fit is 2.0002 a minute (95 %: 
 procs. That rounds to 2.0 at the nearest 0.05. The rate the sim takes is 2.0, the fit without the
 three low spells, which sits inside the all-landings interval. The owner chose it.
 
-Paladins are left out of the fit. Hammer of Justice and Judgement of Fury read as the other classes do:
+Leave paladins out of the fit. Hammer of Justice and Judgement of Fury read as the other classes do:
 
 - Hammer of Justice: 1.95.
 - Judgement of Fury: 5.3 % a landing, 2.1 a minute on the 1.5 s floor.
@@ -57,7 +57,7 @@ their landings, almost never rolls it.
 
 ## Per spell
 
-Cast time is the median measured from each cast's start. An instant or a channel prices at 1.5 s.
+Take cast time as the median measured from each cast's start. An instant or a channel prices at 1.5 s.
 
 | Spell                       | Cast time | Landings | Procs | Chance | Procs per minute |
 | --------------------------- | --------- | -------: | ----: | -----: | ---------------: |

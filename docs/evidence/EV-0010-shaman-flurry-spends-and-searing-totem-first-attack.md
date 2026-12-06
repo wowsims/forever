@@ -69,10 +69,10 @@ Windfury Totem hits:
 | Windfury Totem hit crit with Flurry down: Flurry applied                                                    | 33 of 33   | 4 of 4     |
 | Windfury Totem hit crit with Flurry up: Flurry refreshed                                                    | 28 of 28   | 3 of 3     |
 
-27 Windfury Totem hit crits of 2026-11-19 with another crit within 60 ms are left out of the last two rows.
+Leave 27 Windfury Totem hit crits of 2026-11-19 with another crit within 60 ms out of the last two rows.
 
-Bundles with Windfury Weapon hits, by their lead and the charges before it, with the cooldown ready at the lead. After
-a white swing that does not crit, the one charge is the swing's. The Windfury Weapon hits fall inside the cooldown the
+Group bundles with Windfury Weapon hits by lead and charges before it, with the cooldown ready at the lead. After a
+white swing that does not crit, the one charge is the swing's. The Windfury Weapon hits fall inside the cooldown the
 swing starts. After a Stormstrike or a crit, the charge is the first Windfury Weapon hit's.
 
 | Lead                                     | One charge spent, 2026-11-19 | One charge spent, 2026-11-21 |
@@ -96,8 +96,8 @@ Earlier readings agree:
 
 - Stratholme on 2026-11-13: a level 60 Dwarf Enhancement shaman with Flurry 3/5 and Windfury Totem rank 3. After a crit
   that set three charges, a charge was used 43 of 43 times when Windfury Weapon hits followed it. It was used 3 of 150
-  times when no hit did. The log ran before push 114115. So the crits followed by Windfury Totem hits alone are left
-  out. They used a charge 23 of 23 times.
+  times when no hit did. The log ran before push 114115, so leave out the crits followed by Windfury Totem hits alone.
+  They used a charge 23 of 23 times.
 - Maraudon, 2026-11-15 (1.60.1.70938): a level 48 to 49 Enhancement shaman with Flurry 5/5. After a crit from no
   charges, it used one 10 of 10 times when Windfury Weapon hits alone followed it.
 

@@ -8,9 +8,9 @@
 - Date: 2026-11-13, 07:55 to 19:59
 - Pull request: #1018
 
-The druid cast Innervate on himself. Blessing of Wisdom's ticks are its periodic energize lines on him, amount plus
-overenergize, split by whether his Innervate was up. Read Innervate's regen from the ledger's regen fields. Use only
-lines inside an Innervate (0.5 s inside each edge) whose regen field was rewritten after the aura landed.
+The druid cast Innervate on himself. Count Blessing of Wisdom's ticks as its periodic energize lines on him, amount plus
+overenergize. Split them by whether his Innervate was up. Read Innervate's regen from the ledger's regen fields. Use
+only lines inside an Innervate (0.5 s inside each edge) whose regen field was rewritten after the aura landed.
 
 The ledger carries regen forward and rewrites the field only on some events. A line before the first rewrite holds the
 value from before Innervate, so leave it out.

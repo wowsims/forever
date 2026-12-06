@@ -14,12 +14,12 @@
 
 A unit is the paladin's melee-type hits, avoided hits and proc lines with no gap over 150 ms between neighbours. A white
 swing, a Holy Strike, a Seal of Command hit, each Seal of Righteousness hit and a Windfury Totem hit each roll once. A
-Judgement of Command rolls twice (EV-0119). Units with an avoided hit or a killing blow are left out. The chance is the
-maximum-likelihood binomial chance per roll. The rate is that chance times 60 over the weapon's speed. The interval is
-the 95% likelihood interval.
+Judgement of Command rolls twice (EV-0119). Leave out units with an avoided hit or a killing blow. Take the chance as
+the maximum-likelihood binomial chance per roll. Take the rate as that chance times 60 over the weapon's speed. Take the
+interval as the 95% likelihood interval.
 
-A landed weapon proc can bring one more roll (the last table). So the rate is read on the units with no line of the
-weapon's own proc. In the rows over every unit, a unit with more strikes than rolls counts as full.
+A landed weapon proc can bring one more roll (the last table). So read the rate on the units with no line of the
+weapon's own proc. In the rows over every unit, count a unit with more strikes than rolls as full.
 
 | Main hand                                 | Units | Rolls | Strikes counted | Chance per roll | Procs per minute    |
 | ----------------------------------------- | ----- | ----- | --------------- | --------------- | ------------------- |
@@ -59,10 +59,10 @@ The log does not carry a player's level, so their counts cannot be laid against 
 
 A landed proc of the weapon itself (the mace's bleed 1306816, the sword's strike 12731) brings a further strike. Of
 1,833 units, those with a killing blow among them, 9 show more strikes or weapon procs than their rolls allow. Each has
-the weapon's proc in it. The further roll's chance is fitted on the units with a landed weapon proc, one more roll for
-each. The fit uses the base chance from the first table and gives a bootstrap interval over units. The last column
-refits one chance for every roll over every unit, with and without the further roll. It gives how much worse the fit is
-with the further roll, as twice the log-likelihood.
+the weapon's proc in it. Fit the further roll's chance on the units with a landed weapon proc, one more roll for each.
+Use the base chance from the first table and take a bootstrap interval over units. In the last column, refit one chance
+for every roll over every unit, with and without the further roll. Give how much worse the fit is with the further roll,
+as twice the log-likelihood.
 
 | Main hand | Units with a landed weapon proc | Landed weapon procs | Chance of the further roll | Base chance | A further roll at the base chance |
 | --------- | ------------------------------- | ------------------- | -------------------------- | ----------- | --------------------------------- |
@@ -84,12 +84,12 @@ about the base chance. A proc that anything else cast brings none (EV-0145).
 - Pull request: #1433
 
 The log does not say which hand's enchant a strike came from. A lone hit is a landed white swing or special with no
-other attack of the rogue's on its target within 150 ms. It counts as procced when a strike lands on that target from 60
-ms before it to 160 ms after it. Leave out Windfury Totem hits and Blade Flurry's copies. The chance is the share of
-procced lone hits, with a Wilson 95% interval. The rate is that chance times 60 over the hand's speed. The pooled row
-fits one rate to every strike against every landed hit of both hands. Its rate is strikes over 60 times the sum of each
-hand's hits times its speed. For the pooled row, leave out hits and strikes in the last 0.3 seconds of their target's
-life.
+other attack of the rogue's on its target within 150 ms. Count it as procced when a strike lands on that target from 60
+ms before it to 160 ms after. Leave out Windfury Totem hits and Blade Flurry's copies. Take the chance as the share
+of procced lone hits, with a Wilson 95% interval. Take the rate as that chance times 60 over the hand's speed. Fit the
+pooled row with one rate to every strike against every landed hit of both hands. Take its rate as strikes over 60 times
+the sum of each hand's hits times its speed. For the pooled row, leave out hits and strikes in the last 0.3 seconds of
+their target's life.
 
 | Hits                  | Hits counted | Strikes | Chance per hit | Procs per minute    |
 | --------------------- | -----------: | ------: | -------------- | ------------------- |

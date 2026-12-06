@@ -14,10 +14,10 @@
 
 ## Method
 
-Every damage event of the six Exorcism ranks was counted by hit type. A landed hit is a normal hit or a crit. Misses,
-immunities and other outcomes are left out. The 293,088 landed hits come from 9,924 characters in 14,827 player-report
-pairs. 7,866 of the hits are second copies of play logged in two reports, and counting each play once leaves 285,222.
-None is a crit, on any day of the count.
+Count every damage event of the six Exorcism ranks by hit type. A landed hit is a normal hit or a crit. Leave out
+misses, immunities and other outcomes. The 293,088 landed hits come from 9,924 characters in 14,827 player-report pairs.
+7,866 of the hits are second copies of play logged in two reports, and counting each play once leaves 285,222. None is a
+crit, on any day of the count.
 
 | Build        | Landed hits | Crits |
 | ------------ | ----------: | ----: |
@@ -33,9 +33,9 @@ None is a crit, on any day of the count.
 
 ## Controls
 
-The same paladin's other magic-defense Holy spells crit in the same reports. Each control counts the player-report
-pairs with 20 or more landed control hits. The expected Exorcism crits are each pair's Exorcism hits at that
-pair's own control crit rate.
+The same paladin's other magic-defense Holy spells crit in the same reports. For each control, count the player-report
+pairs with 20 or more landed control hits. Take each pair's Exorcism hits at that pair's own control crit rate as the
+expected Exorcism crits.
 
 | Control                                          | Pairs | Control crit rate | Exorcism hits | Crits expected | Crits seen |
 | ------------------------------------------------ | ----: | ----------------: | ------------: | -------------: | ---------: |

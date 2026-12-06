@@ -23,12 +23,13 @@
 - Date: 2026-11-25 for the combat logs; 2026-11-14 to 2026-11-26 for the reports
 - Pull request: #1250
 
-The combat logs hold 11 summons and 215 swings. The reports hold 240 summons by 37 owners and 4,162 swings. Health,
-armor and attack power come from the skeleton's own advanced info on its swing lines in the combat logs. The reports do
-not carry them. The swing damage is the damage before the target's armor (`baseAmount` in the combat
-logs, `unmitigatedAmount` in the reports). In the reports, the target's level is the one its resources carry on the hit.
+The combat logs hold 11 summons and 215 swings. The reports hold 240 summons by 37 owners and 4,162 swings. Read health,
+armor and attack power from the skeleton's own advanced info on its swing lines in the combat logs. The reports do not
+carry them. Take the swing damage as the damage before the target's armor (`baseAmount` in the combat logs,
+`unmitigatedAmount` in the reports). In the reports, take the target's level from the one its resources carry on the
+hit.
 
-The swing row counts normal hits on targets of level 60 and below. Hits on higher targets are left out. So are hits
+Count only normal hits on targets of level 60 and below in the swing row. Leave out hits on higher targets, and hits
 while a debuff that lowers the skeleton's damage was on it:
 
 - Demoralizing Shout 13730 and 16244.
@@ -41,8 +42,8 @@ while a debuff that lowers the skeleton's damage was on it:
 - Shrink 7289.
 
 Attack power counts toward the swing: the 120 hits in the reports under Demoralizing Shout or Maggot Slime alone, which
-lower attack power, average 105.2. The combat logs' Undead Postman and Postmaster Malown fight is left out whole, since
-Wailing Dead and Curse of Weakness came and went through it.
+lower attack power, average 105.2. Wailing Dead and Curse of Weakness came and went through the combat logs' Undead
+Postman and Postmaster Malown fight. So leave it out whole.
 
 | Reading           | Measured                                                                                                                                                                                                                                                                            | Sim (level 60)                                         |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |

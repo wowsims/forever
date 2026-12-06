@@ -7,11 +7,11 @@
 - Date: not recorded
 - Pull request: #1167
 
-Each of the 16 items with bonus armor that the ledgers show worn was compared with the armor on the character sheet.
-The comparison ran through gear swaps and through lines where nothing else changed. For the two items whose only bonus
-armor is a `QualityModifier`, the sheet reads the whole amount below a model that grants it. It never matches that
-model. The two items are Arcanoweave Cloak on 40 lines at −70 and Turtle Scale Bracers on 826 lines at −100. The sheet
-gives the other 14 their stat 50 amount, including the two that also carry a `QualityModifier`.
+Take the 16 items with bonus armor that the ledgers show worn. Compare each with the armor on the character sheet. Run
+the comparison through gear swaps and through lines where nothing else changed. For the two items whose only bonus armor
+is a `QualityModifier`, the sheet reads the whole amount below a model that grants it. It never matches that model. The
+two items are Arcanoweave Cloak on 40 lines at −70 and Turtle Scale Bracers on 826 lines at −100. The sheet gives the
+other 14 their stat 50 amount, including the two that also carry a `QualityModifier`.
 
 | Item                            | Slot     | QualityModifier | Stat 50 | In game |
 | ------------------------------- | -------- | --------------- | ------- | ------- |

@@ -20,8 +20,8 @@ buff on the wearer. A roll is a landed hit of the wearer that does not crit.
 ## Revelation on paladin tanks
 
 Take every paladin and warrior who wears 8217 in either hand or gains a Revelation buff. Use the Warcraft Logs reports
-up to 2026-11-20 09:36 UTC. A paladin counts as a tank in a report where they cast Holy Shield or carry Righteous Fury.
-The result is 2,922 procs in 110 reports, with events from 2026-11-11 12:10 to 2026-11-20 09:36 UTC, US, EU and CN
+up to 2026-11-20 09:36 UTC. Count a paladin as a tank in a report only where they cast Holy Shield or carry Righteous
+Fury. The result is 2,922 procs in 110 reports, with events from 2026-11-11 12:10 to 2026-11-20 09:36 UTC, US, EU and CN
 regions. Count a hit apart here when it is a landed non-crit hit of the wearer. No hit of a spell known to roll may fall
 from 400 ms before it to 400 ms after it. The known spells are:
 
@@ -63,8 +63,8 @@ the other rolling spells, by the Holy Strike rank beside it. That rank stands in
 
 At the top rank that is the tenth of the chance the level ramp gives a spell of level 30 at 60.
 
-Put each proc to the first of these sources with a hit of the wearer from 400 ms before it to 50 ms after. Procs by
-source:
+Put each proc to the first of these sources that has a hit of the wearer. The window runs from 400 ms before the proc to
+50 ms after. Procs by source:
 
 - Cast spells 605.
 - Seal of Light 55.
@@ -83,8 +83,8 @@ Warriors: 7 wear 8217, one of them a tank, and none gains a Revelation buff of a
 Two more listeners that can proc from procs and hear spell hits roll on an item's magic spell.
 
 - Vengeance (talent 20049, buff 20050, logged as Conviction) on the 4 paladins in 222 reports with Crest of Retribution
-  damage who have the talent. Only an application and a new stack are logged. The count keeps crits with the buff at 1
-  to 4 stacks and no other crit of the wearer within 300 ms. A stack within 60 ms after such a crit counts. By source:
+  damage who have the talent. Only an application and a new stack are logged. Keep crits with the buff at 1 to 4 stacks
+  and no other crit of the wearer within 300 ms. Count a stack within 60 ms after such a crit. By source:
     - White swings 77 of 77.
     - Flame Wrath 16559 14 of 14.
     - Shadow Bolt 17483 8 of 8.
@@ -101,7 +101,7 @@ Two more listeners that can proc from procs and hear spell hits roll on an item'
     - Firebolt 18083 3 on priests.
 
     Read the same way, a per-hit chance gave 5.4% on the wearers' own damage spells and 9.5% on their heals, against the
-    row's 35%. So only the windows are used.
+    row's 35%. So use only the windows.
 
 - Flametongue and Frostbrand Attack: 37 Insight gains have only their hits in the 400 ms before them. Lone hits read 8
   of 1,093. Insight's 45 s lockout thins the lone-hit reading. The sim lets an imbue's hit roll Insight from its row's

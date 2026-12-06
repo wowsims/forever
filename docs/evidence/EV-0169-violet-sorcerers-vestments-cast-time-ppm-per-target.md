@@ -18,25 +18,25 @@
 
 Wearers: 223 players (272 runs: 177 mage, 47 warlock, 34 priest, 12 druid, 2 shaman), with gear checked per fight from
 CombatantInfo. Leave out one paladin. Count only events the wearer is the source of, so leave out the elemental, other
-pets and totems. Count a run logged in several reports once. Two runs of one player whose damage events share over 30%
-of their seconds are one run. Count a Violet Meditation proc as an applybuff or refreshbuff of 1324315. No two of them
-log together. Count a summon as a summon event of 1324322. Both log 0 to 40 ms after the spell landing that rolled them.
-So a landing gets credit for a proc 20 ms before to 60 ms after it.
+pets and totems. Count a run logged in several reports once. Treat two runs of one player whose damage events share over
+30% of their seconds as one run. Count a Violet Meditation proc as an applybuff or refreshbuff of 1324315. No two of
+them log together. Count a summon as a summon event of 1324322. Both log 0 to 40 ms after the spell landing that rolled
+them. So credit a landing with a proc 20 ms before to 60 ms after it.
 
 - Units: a spell landing is damage that is not a tick, or a debuff applied. Join every landing of one spell within 5 ms
   into one unit, and count its targets. A unit is lone when no other hostile cast, landing or debuff of the wearer comes
   within 400 ms. Its cast time is the time from begincast to cast that the log shows, haste included, and 0 for an
   instant. These logs cannot tell whether the game prices a spell on its base or its hasted cast time.
 - Fit: P(proc) = 1 − (1 − PPM × max(cast time, floor) / 60)^targets. Set it against 1 − (1 − c)^targets with one flat
-  chance c, by likelihood, with a 1,000-draw bootstrap over wearers.
-- Left out of the fit, as triggers whose roll is not a landing:
+  chance c, by likelihood. Bootstrap over wearers with 1,000 draws.
+- Leave these triggers out of the fit, as their roll is not a landing:
     - wand Shoot
     - channelled area ticks (Blizzard, Rain of Fire, Hellfire, Hurricane)
     - Arcane Missiles, Mind Flay, Drain Life, Drain Soul, Ignite, Chilled and Melee
-- All hits: procs over the summed max(cast time, 1.5 s) / 60 of every target hit by a spell in the fit. Drop procs from
-  60 ms before to 20 ms after a trigger outside it. Those triggers are the casts of Blizzard, Rain of Fire, Arcane
+- All hits: count procs over the summed max(cast time, 1.5 s) / 60 of every target hit by a spell in the fit. Drop procs
+  from 60 ms before to 20 ms after a trigger outside it. Those triggers are the casts of Blizzard, Rain of Fire, Arcane
   Missiles, Mind Flay, Drain Life, Counterspell, Polymorph, and any landing with no cast time.
-- The 5-piece bonus counts only units and hits more than 15 s after the wearer's last summon.
+- For the 5-piece bonus, count only units and hits more than 15 s after the wearer's last summon.
 
 ## 4-piece: Violet Meditation
 

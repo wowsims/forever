@@ -30,19 +30,20 @@ rank is a flat split over the targets it lands on.
 The flats 178, 203 and 229 are not 4.45 a level, and 62 and 80 are not 1.5 a level. So no rank's flat follows from the
 ones below it.
 
-Heroic Strike Rank 8 makes its damage plus 145 threat, times the stance, where Rank 4's 2.5 a spell level would give 140. Its windows come from levels 58 (1.60.1.70888, 16 windows) and 59 (1.60.1.70938, one), in Defensive Stance with
-Defiance, and from level 60. For level 60, §Count of the 2026-11-24 to 2026-11-26 logs gives the builds.
+Heroic Strike Rank 8 makes its damage plus 145 threat, times the stance, where Rank 4's 2.5 a spell level would
+give 140. Its windows come from levels 58 (1.60.1.70888, 16 windows) and 59 (1.60.1.70938, one), in Defensive Stance
+with Defiance, and from level 60. For level 60, §Count of the 2026-11-24 to 2026-11-26 logs gives the builds.
 
-A window is the threat the warrior's threat log gained over one landed Heroic Strike Rank 8 hit. The hit is matched by
-its label, on a mob the warrior was engaged with. Every other term in the window is a rule already measured, each event
+A window is the threat the warrior's threat log gained over one landed Heroic Strike Rank 8 hit. Match the hit by its
+label, on a mob the warrior was engaged with. Take every other term in the window as a rule already measured, each event
 rounded to the nearest whole point:
 
 - White swings, item procs and Rend damage: times the stance.
 - Bloodrage ticks, Revenge, Thunder Clap, Shield Slam, Heroic Strike Rank 5 and Sunder Armor (EV-0211).
 
 Leave out windows with a term no rule covers, such as Taunt, a stance swap, Execute or Whirlwind. Leave out the first
-window of a pull too. What is left is the strike's own whole-point threat y. The flat that y implies is F = y / 2.16 −
-damage.
+window of a pull too. Take what is left as the strike's own whole-point threat y. Take the flat that y implies as F = y
+/ 2.16 − damage.
 
 At levels 58 and 59, 17 windows are kept. 15 of them lie within 10 of the median of F, 144.72 (mean 143.34 [141.86,
 144.82]). The table reads those 15 windows:
@@ -115,8 +116,7 @@ game, and both go through the block proc path.
 - Date: 2026-11-17 to 2026-11-20
 - Pull request: #1157
 
-The method is EV-0043's, run per log as EV-0174 describes. Read Cleave as one flat per cast, split over the targets it
-lands on.
+Run EV-0043's method per log as EV-0174 describes. Read Cleave as one flat per cast, split over the targets it lands on.
 
 | Spell                 | Measured                                                                                                                                                                                                     |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -130,7 +130,7 @@ lands on.
 - Date: 2026-11-24 to 2026-11-26
 - Pull request: #1254
 
-The method is EV-0220's. Each flat is the window's own threat divided by 2.16, less the damage. Read Cleave's flat as
+Run EV-0220's method. Take each flat as the window's own threat divided by 2.16, less the damage. Read Cleave's flat as
 one flat a cast, split over the targets it lands on.
 
 | Spell                      | Measured                                                                                                                                                                                                                                                                                                              |
@@ -148,7 +148,7 @@ one flat a cast, split over the targets it lands on.
 - Date: 2026-11-21 to 2026-12-02
 - Pull request: #1346
 
-The method is EV-0248's, with the flats read as in §Count of the 2026-11-24 to 2026-11-26 logs.
+Run EV-0248's method, reading the flats as in §Count of the 2026-11-24 to 2026-11-26 logs.
 
 | Spell                      | Measured                                                                                                                                                                                                                            |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

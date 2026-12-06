@@ -17,7 +17,7 @@
 - Pull request: #1039
 - Later count: the rate, §Count of the 2026-11-06 to 2026-11-22 reports
 
-A wearer is a player whose combatant info lists the item in the worn fights. Runs that two players logged count once.
+A wearer is a player whose combatant info lists the item in the worn fights. Count runs that two players logged once.
 The extraattacks event of 18797 is logged in the same millisecond as the hit that rolled it, before that hit's damage
 event. The granted swing follows. So match each proc to the first landed hit logged after it within 30 ms. If none,
 match it to the last landed hit before it within 50 ms. Of 2,802 procs, 2,443 match a hit 0 to 9 ms later and 310 match
@@ -25,10 +25,10 @@ one 10 to 30 ms later. Of the rest, 22 match one before the proc and 27 match no
 biased low for an extra attack, since the granted swing always sits next to the hit that rolled it.
 
 Tell the off-hand white swings of these reports' wearers with the axe in the off hand from the main hand's by damage.
-Use a two-group split per run on the logarithm of the damage before armor, which the combat log gives before the
+Use a two-group split per run on the logarithm of the damage before armor. The combat log gives that damage before the
 critical strike bonus too. The split matches the weapons' speeds. One warrior run counts 1.87 off-hand swings per
-main-hand swing, and a 2.8 s main hand against the 1.5 s axe gives at most 1.87. Main-hand white swings and specials
-of these wearers give 3 and 2 procs in about 22,000 and 20,000.
+main-hand swing, and a 2.8 s main hand against the 1.5 s axe gives at most 1.87. Main-hand white swings and specials of
+these wearers give 3 and 2 procs in about 22,000 and 20,000.
 
 ## Other hits
 
@@ -51,8 +51,8 @@ seal up, a swing procs the axe more often, so the seal's hit rolls it too. These
 
 2,047 procs on 47,060 rolling hits, 24 wearers, 35 runs, in the off hand: all hits 1.74 [1.67, 1.81]. The count finds no
 isolated hit with a proc after it. So it measures no proc window and no lone-unit rate, and none checks the all-hits
-rate. Observed: no lone-unit rate checks it. Report PThANm6GzytHYDrd logs the same run as L7tdvhcYjgwHTrMz and counts
-once. Reports from 2026-11-12 to 2026-11-22.
+rate. Observed: no lone-unit rate checks it. Count the same run once: report PThANm6GzytHYDrd logs
+the same run as L7tdvhcYjgwHTrMz. Reports from 2026-11-12 to 2026-11-22.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -80,4 +80,4 @@ xzHZV7MFgNhWj9n4 1.
 - Date: 2026-11-06 to 2026-11-22
 - Pull request: #1180
 
-The count is EV-0183 §Method, run on the axe.
+On the axe, run EV-0183 §Method.

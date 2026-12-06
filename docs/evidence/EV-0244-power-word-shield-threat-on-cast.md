@@ -16,11 +16,11 @@
 
 The logs carry no threat values, so the probe counts aggro switches. Take each Power Word: Shield a priest casts on
 another player. Count the mobs that swung at that player in the 5 s before the cast. Leave out any that swung at the
-priest in the 10 s before. Count a mob as switched when it swings at the priest within 6 s of the cast and before the
-priest's next action. The same count runs after each direct heal on another player by the priests who also shield
-others. The idle windows are the 3 s after a mob's swing at a player those priests shield or heal. Keep only windows
-with no action by the priest from 6 s before the swing to the window's end. The priest must act within a minute of the
-window.
+priest in the 10 s before. Count a mob as switched when it swings at the priest within 6 s of the cast. It must swing
+before the priest's next action. Run the same count after each direct heal on another player by the priests who also
+shield others. Take as idle windows the 3 s after a mob's swing at a player those priests shield or heal. Keep only
+windows with no action by the priest from 6 s before the swing to the window's end. Require the priest to act within a
+minute of the window.
 
 | Trigger                 | Switched to the priest | Of those with no priest action in the 15 s before |
 | ----------------------- | ---------------------- | ------------------------------------------------- |

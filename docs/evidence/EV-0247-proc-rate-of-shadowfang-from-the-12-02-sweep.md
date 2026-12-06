@@ -23,23 +23,23 @@ disk for four weapons:
 
 None of the four procs is a strike on the melee table. The analyzer is version 20, which takes the chance rise of the
 swap drop back out of the read. EV-0177 §Count of the 2026-11-19 to 2026-12-01 reports states the rule and its check
-against procs drawn at a known rate. A section gives the read with the rise taken out only where it differs at the
-second decimal from the read after the drop. Paladins count in a rate by EV-0155's and EV-0156's rolls (owner ruling of
-2026-11-23, EV-0184). That holds wherever their rate does not read apart from the other classes'. This count keeps the
-sweep's rates instead, which leave paladins out (owner decision, PR #1302). Each weapon's section gives the paladins'
-lone white swings of one-hand wearers as a check, which sets no rate. A check's "paladins in" read adds the paladins'
-lone units at their rate. It counts as many rolling hits per lone unit as the other wearers' lone one-hand white swings
-do. A check read on a window past 400 ms checks nothing (EV-0183 §Method). A druid run that casts a form or a feral
-ability is left out whole.
+against procs drawn at a known rate. Give a section's read with the rise taken out only where it differs from the read
+after the drop. Compare them at the second decimal. Paladins count in a rate by EV-0155's and EV-0156's rolls (owner
+ruling of 2026-11-23, EV-0184). That holds wherever their rate does not read apart from the other classes'. This count
+keeps the sweep's rates instead, which leave paladins out (owner decision, PR #1302). Each weapon's section gives the
+paladins' lone white swings of one-hand wearers as a check, which sets no rate. A check's "paladins in" read adds the
+paladins' lone units at their rate. It counts as many rolling hits per lone unit as the other wearers' lone one-hand
+white swings do. A check read on a window past 400 ms checks nothing (EV-0183 §Method). Leave out the whole of a druid
+run that casts a form or a feral ability.
 
-Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-12-02-1226`, whose `results.json` (`analyze.py`
-version 20, cache `cache_v18`) holds each weapon's count. The rate is each result's `all_hits`, matched on item and
-`effect_spell` and rounded to the nearest 0.05 at full precision. The result's `ppm` sets no rate, even a lone-unit
-rate with enough procs. A lone-unit rate from fewer than 5 wearers takes a Poisson interval on its procs.
+Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-12-02-1226`, whose `results.json` (`analyze.py` version
+20, cache `cache_v18`) holds each weapon's count. Take the rate from each result's `all_hits`, matched on item and
+`effect_spell`. Round it to the nearest 0.05 at full precision. The result's `ppm` sets no rate, even a lone-unit rate
+with enough procs. Give a lone-unit rate from fewer than 5 wearers a Poisson interval on its procs.
 
-Each section also splits the count at 2026-11-24 01:00 UTC, by report start. That is the 2026-11-23 hotfix ("Fixed an
-issue where a few spells and abilities were causing more weapon procs than intended"). Each side's read is its runs'
-procs over their expected procs at 1 PPM. Its interval comes from 2,000 bootstrap draws over runs, with a Poisson
+Also split the count in each section at 2026-11-24 01:00 UTC, by report start. That is the 2026-11-23 hotfix ("Fixed an
+issue where a few spells and abilities were causing more weapon procs than intended"). Take each side's read as its
+runs' procs over their expected procs at 1 PPM. Take its interval from 2,000 bootstrap draws over runs, with a Poisson
 interval beside it under 5 wearers. The script is `ev_sections.py` in the run, with report starts from the report index.
 On each of the four weapons the two sides' intervals overlap. So each weapon takes the whole count's rate.
 

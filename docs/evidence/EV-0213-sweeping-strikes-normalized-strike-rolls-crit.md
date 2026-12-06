@@ -12,10 +12,10 @@
 
 ## Method
 
-Take each Whirlwind cast (1680) of these warriors, in two-handed fights and dual-wield fights alike. Read the
-warrior's own events in the 2 ms on either side of the cast. Count every 26654 event in that window, whatever its hit
-type, so a miss, dodge or parry would show as one. The rate beside it is the crit share of the landed main-hand
-Whirlwind strikes of the same casts.
+Take each Whirlwind cast (1680) of these warriors, in two-handed fights and dual-wield fights alike. Read the warrior's
+own events in the 2 ms on either side of the cast. Count every 26654 event in that window, whatever its hit type. A
+miss, dodge or parry would show as one. Take the crit share of the landed main-hand Whirlwind strikes of the same casts
+as the rate beside it.
 
 ## Numbers
 

@@ -6,11 +6,11 @@
 - Date: 2026-11-07, 2026-11-08 and 2026-11-11
 - Pull request: #1055
 
-For each `SPELL_SUMMON` of the Hawk creature (264850), measure two gaps. The first runs back to its summoner's
-last `SPELL_CAST_SUCCESS` of Summon Hawk (1293241, 1293525, 1293526 or 1293527). The second runs forward to the hawk's
-first `SWING_DAMAGE` or `SWING_MISSED`. The distance runs from the caster's position at the cast to the hawk's position
-at its first `SWING_DAMAGE`, which is beside the target. A hawk replaces another when its summoner summoned two hawks in
-the 18 sec before it.
+For each `SPELL_SUMMON` of the Hawk creature (264850), measure two gaps. Take the first back to its summoner's last
+`SPELL_CAST_SUCCESS` of Summon Hawk (1293241, 1293525, 1293526 or 1293527). Take the second forward to the hawk's first
+`SWING_DAMAGE` or `SWING_MISSED`. Measure the distance from the caster's position at the cast to the hawk's position at
+its first `SWING_DAMAGE`. That position is beside the target. Count a hawk as replacing another when its summoner
+summoned two hawks in the 18 sec before it.
 
 | Log                | Summons | Cast to summon, median | Cast to summon, range | First swing in the log | Of those, within 50 ms of the summon |
 | ------------------ | ------- | ---------------------- | --------------------- | ---------------------- | ------------------------------------ |

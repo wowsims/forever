@@ -23,12 +23,12 @@ A melee auto attack is a swing line. Every other physical direct hit (Shoot, Thr
 and the like) is a non-swing hit.
 
 Each hit is read two ways. On the base, take the log's base amount plus 0.5, times 2 on a crit and 1.5 on a crushing
-blow. Multiply it by the stance's damage taken factor (Defensive Stance's 0.9). That is the damage before armor and
-the block, and x is that damage over the rage conversion value c at the attacker's level. On the landed amount, x is
-the logged amount plus 0.5 over c. The logged amount is the damage after armor, the stance and the block, with no other
-term. The factor is k = Σ observed / Σ 10x. Divide out the sim's (1 - A) at each attacker level and put back its value
-at levels 19 to 38. So k is quoted at levels 19 to 38, with a 95% interval from a bootstrap over attackers. The melee
-rule is 2.5 × (1 - 0.218) = 1.955, so twice it is 3.910. The warrior's armor reduction DR is armor / (armor + 400 + 85 ×
+blow. Multiply it by the stance's damage taken factor (Defensive Stance's 0.9). That is the damage before armor and the
+block, and x is that damage over the rage conversion value c at the attacker's level. On the landed amount, x is the
+logged amount plus 0.5 over c. The logged amount is the damage after armor, the stance and the block, with no other
+term. The factor is k = Σ observed / Σ 10x. Divide out the sim's (1 - A) at each attacker level. Put back its value at
+levels 19 to 38. So k is quoted at levels 19 to 38, with a 95% interval from a bootstrap over attackers. The melee rule
+is 2.5 × (1 - 0.218) = 1.955, so twice it is 3.910. The warrior's armor reduction DR is armor / (armor + 400 + 85 ×
 attacker level).
 
 | Hits                                         | n     | Attackers | k on the base        | k on the landed amount |

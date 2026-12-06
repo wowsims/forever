@@ -14,8 +14,8 @@
 - Later count: Arcane Concentration on Blizzard ticks, §Count of the 2026-11-07 to 2026-11-26 logs
 - Later count: Arcane Concentration on Blizzard casts, §Count of the 2026-11-11 to 2026-12-01 reports
 
-Reports come from a search of 3,226 zone 3000 reports for the spells' ids. A hit counts when it lands. A gain or a
-payment is tied to a hit or a cast by its timestamp, with the windows below.
+Take reports from a search of 3,226 zone 3000 reports for the spells' ids. Count a hit only when it lands. Tie a gain or
+a payment to a hit or a cast by its timestamp, with the windows below.
 
 ## Arcane Concentration and Blizzard ticks
 
@@ -36,8 +36,8 @@ Reports (45; builds 70862: 7, 70888: 3, 70938: 35): 1A6dkC8FLqvxrfQz, 1KF2jNqTzc
 8gXL7ZMhQPmynT9w, 9YgjFwnydrJN4b1Z, 9zBrCg3GdAQ14va2, 9zYTDgb68c24vJNm, 9zxHaWbYT3gqDQvF, ACJ4XDNLKgkZdtjc,
 AH19FhrR27gZdzmV, AHaVwhrgcm9NM2TZ, AQdfnNFX82TtVagp, AZc2TaQNgb8VGX4C, Avwb6ZLJHQKyfhM9, B7hYPwdmMb49fa2A.
 
-The mana logs as a resource change with the warlock as source and target, so the log does not name the enemy that
-paid. A hit counts on a target with a Judgement of Wisdom debuff up. A clean hit has no other own hit or cast from 30 ms
+The mana logs as a resource change with the warlock as source and target, so the log does not name the enemy that paid.
+Count a hit only on a target with a Judgement of Wisdom debuff up. A clean hit has no other own hit or cast from 30 ms
 before it to 30 ms after.
 
 | Clean landed hits                                                          |   Hits |          Mana within 30 ms |
@@ -134,12 +134,12 @@ gains when Clearcasting 12536 is applied or refreshed on the mage in either wind
 - At the cast: from 1 ms before it to 2 ms after it.
 - Later: 5 to 45 ms after it.
 
-A cast that two reports hold counts once.
+Count a cast that two reports hold once.
 
 The roll gains in the later window on most mages and at the cast on some. Casts before 2026-12-01 01:00 UTC also gain at
-the cast from a roll the game no longer makes. Read them in the later window alone, and as a share of the same window's
-rate on ranks within 11 levels of the mage. Rank 6 casts gain at the cast on 8.9% in the hour from 2026-12-01 00:00 UTC
-and on 1.6% in the hour from 01:00. So the time is known to the hour.
+the cast from a roll the game no longer makes. Read them in the later window alone. Read them as a share of the same
+window's rate on ranks within 11 levels of the mage. Rank 6 casts gain at the cast on 8.9% in the hour from 2026-12-01
+00:00 UTC and on 1.6% in the hour from 01:00. So the time is known to the hour.
 
 Casts of rank 6 by level 60 mages from 2026-12-01 01:00 UTC, with a gain in either window:
 
@@ -185,10 +185,10 @@ The share by the levels the mage is above the rank's spell level, every mage lev
 | 36 to 39                     |     181 | 0.00 [0.00, 0.12] |                   0.00 |               0.00 |
 | 40 to 43                     |   2,981 | 0.03 [0.01, 0.05] |                   0.04 |               0.00 |
 
-The last column is the line fitted to Revelation's logs (EV-0149), at the middle of each row. The counts settle its
-two ends for this roll: the full share to 11 levels above the spell level and none from 32. The 812 casts in the
-rows between cannot tell that line from a step. The 847 casts whose level estimate is under the rank's spell level are
-left out. At level 60 with 5 points, from 2026-12-01 01:00 UTC, rank 1 gains on 1 of 302 casts and rank 5 on 30 of 308.
+The last column is the line fitted to Revelation's logs (EV-0149), at the middle of each row. The counts settle its two
+ends for this roll: the full share to 11 levels above the spell level and none from 32. The 812 casts in the rows
+between cannot tell that line from a step. Leave out the 847 casts whose level estimate is under the rank's spell level.
+At level 60 with 5 points, from 2026-12-01 01:00 UTC, rank 1 gains on 1 of 302 casts and rank 5 on 30 of 308.
 
 A direct spell keeps the full chance at any rank. For level 60 mages with 5 points, count each spell's landings within
 50 ms as one cast. Take a gain from 30 ms before the first landing to 45 ms after it. The gains read:

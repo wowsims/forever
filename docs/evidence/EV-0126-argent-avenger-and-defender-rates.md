@@ -70,11 +70,10 @@ these:
 - a school-melee swing (logged as ability -64 or -16)
 - a melee special
 
-Partial blocks count. A fight counts unless
-its combatant info lists gear without the shield. A fight with no gear record counts. The cooldown runs from the hit
-a proc is credited to.
+Count partial blocks. Count a fight unless its combatant info lists gear without the shield. Count a fight with no gear
+record. Run the cooldown from the hit a proc is credited to.
 
-Each 17351 application logs 0 to 33 ms after the hit that rolled it (median 9 ms, 8 at 0 ms). A proc goes to the last
+Each 17351 application logs 0 to 33 ms after the hit that rolled it (median 9 ms, 8 at 0 ms). Credit a proc to the last
 landed melee hit in the 60 ms before it, and all 86 have one. Seven windows held hits from more than one attacker. Two
 of them had a different speed or creature type. Crediting the earliest hit moves nothing past the third decimal. The
 shortest gap between two procs is 20.76 s. 806 hits inside a cooldown drew none.
@@ -102,24 +101,24 @@ What rolls, outside the cooldown:
 
 Counted as trials, the 554 hits blocked or absorbed whole that the models see would draw 9.6 procs (P ≈ 1e-4). Partial
 blocks proc at about 0.6 times the rate of unblocked hits. The Mantel-Haenszel odds ratio is 0.57 within wearer and
-attacker, p ≈ 0.03. No reason is found. The partial blocks stay in the trials.
+attacker, p ≈ 0.03. No reason is found. Keep the partial blocks in the trials.
 
 ### Attackers
 
-Creature types come from Wowhead's classic NPC data for 191 NPCs, since the Forever pages could not be read. Every trial
+Take creature types from Wowhead's classic NPC data for 191 NPCs, since the Forever pages could not be read. Every trial
 NPC has the same type in all three data environments read. Measure an attacker's speed from the logs as its time between
 its own swings at the wearer. Take the mode of the gaps between its swings, refined to the median of the gaps within 12%
 of it. Merge swings 100 ms apart as extra attacks. 81 of the 106 NPCs with a clean speed swing every 2.0 s. Swings
-within 30 s of the warrior's Thunder Clap slow from 2.0 to 2.4 s and are left out of the speeds. 16 NPCs dual-wield,
+within 30 s of the warrior's Thunder Clap slow from 2.0 to 2.4 s. Leave them out of the speeds. 16 NPCs dual-wield,
 told apart by hits that alternate high and low and by gap pairs that sum to one hand's speed. Leave out the 48 trials
-whose attacker has no speed from every fit and from the wearer table's trials. One proc is among them. The wearer
-table's procs and the table of what rolls count them.
+whose attacker has no speed from every fit and from the wearer table's trials. One proc is among them. Count them in
+the wearer table's procs and the table of what rolls.
 
 ### Fits
 
-Each model is fitted by maximum likelihood over the trials: chance = c × speed^β × k^u, with u marking an Undead
-attacker. Flat is β = 0 and procs per minute β = 1, with PPM = 60c. Intervals are profile-likelihood 95% intervals.
-Speed is per hand here. A dual wielder's per-swing gap is below.
+Fit each model by maximum likelihood over the trials. The chance is c × speed^β × k^u, with u marking an Undead
+attacker. Flat is β = 0 and procs per minute β = 1, with PPM = 60c. Take intervals as profile-likelihood 95% intervals.
+Take speed per hand here. A dual wielder's per-swing gap is below.
 
 | Model          | logL    | AIC    | Estimate [95%]                            |
 | -------------- | ------- | ------ | ----------------------------------------- |
@@ -185,4 +184,4 @@ factor of 2 the row states, and the 20 s cooldown.
 - Date: 2026-11-14 to 2026-11-20
 - Pull request: #1156
 
-The count is EV-0153 §Count of the 2026-11-06 to 2026-11-21 reports, run on Argent Avenger.
+On Argent Avenger, run EV-0153 §Count of the 2026-11-06 to 2026-11-21 reports.

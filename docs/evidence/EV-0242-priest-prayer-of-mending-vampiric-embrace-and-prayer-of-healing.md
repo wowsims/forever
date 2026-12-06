@@ -18,7 +18,7 @@
 ## Method
 
 Each priest stream holds the priest's own events and the events on the priest. A report can log one event twice, so
-exact repeats count once. Talents come from each fight's combatant info. Pets are the report's actors of type Pet.
+count exact repeats once. Read talents from each fight's combatant info. Pets are the report's actors of type Pet.
 Scripts and outputs are in `forever-healing-502-1201`, each script with its `.out` file:
 
 - `coeff.py`: the heal modifiers.
@@ -26,8 +26,7 @@ Scripts and outputs are in `forever-healing-502-1201`, each script with its `.ou
 - `ve2.py`: Vampiric Embrace.
 - `poh.py`: Prayer of Healing.
 
-The wand split under §Vampiric Embrace runs `ve2.py`'s pass for Shoot
-alone and reads each fight's equipped wand.
+For the wand split under §Vampiric Embrace, run `ve2.py`'s pass for Shoot alone. Read each fight's equipped wand.
 
 ## Prayer of Mending's heal modifiers
 
@@ -35,11 +34,11 @@ The game logs the heal as 401863, 1313379 and 1313381 for ranks 1 to 3, under cl
 word 3 bit 0x200000, which Twin Disciplines names and Spiritual Healing does not. The cast 1240827 carries word 1 bit
 0x20 and word 2 bit 0x400, which Spiritual Healing names.
 
-For each priest at level 60 in each report, the median normal heal on players gives an implied +healing. The formula is
-`(median / multiplier − the rank's base) / 0.429`. A column of two talents adds their percents into one multiplier. The
-sim multiplies them, which takes under 10 off each reading. For the same priest, the table subtracts the implied
-+healing of Flash Heal rank 7 (or Greater Heal rank 4). So a multiplier that fits reads near 0. Every priest here has
-Twin Disciplines and Spiritual Healing.
+For each priest at level 60 in each report, take an implied +healing from the median normal heal on players. The formula
+is `(median / multiplier − the rank's base) / 0.429`. In a column of two talents, add their percents into one
+multiplier. The sim multiplies them, which takes under 10 off each reading. For the same priest, subtract the implied
++healing of Flash Heal rank 7 (or Greater Heal rank 4) in the table. So a multiplier that fits reads near 0. Every
+priest here has Twin Disciplines and Spiritual Healing.
 
 | Heal (priest-reports) | Spiritual Healing and Twin Disciplines | Spiritual Healing alone | Twin Disciplines alone | Neither |
 | --------------------- | -------------------------------------: | ----------------------: | ---------------------: | ------: |
