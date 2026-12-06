@@ -14,7 +14,7 @@ import (
 // EV-0270. Flame Buffet comes first when both spells are due.
 var arcaniteDragonling = shared.GuardianCreature{
 	Name:   "Arcanite Dragonling",
-	Health: 0.16,
+	Health: 700.0 / 4365, // 700 at level 60
 	Armor:  1.0,
 	Swing:  shared.GuardianSwing{Damage: 115, Speed: 2.0},
 	Casts: []shared.GuardianCast{{
