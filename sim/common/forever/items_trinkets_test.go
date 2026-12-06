@@ -408,7 +408,8 @@ func TestChainedEssenceOfEranikusTicksOnEveryEnemy(t *testing.T) {
 	}
 }
 
-// The ticks of 10455 crit at the wearer's base spell crit, whatever spell crit the wearer has on top of it.
+// The ticks of 10455 crit at the wearer's base spell crit, whatever spell crit the wearer has on top of it,
+// and a crit deals 1.5 times the tick.
 func TestChainedEssenceOfEranikusTicksCritAtBaseSpellCrit(t *testing.T) {
 	targets := make([]*proto.Target, 200)
 	for i := range targets {
@@ -425,14 +426,19 @@ func TestChainedEssenceOfEranikusTicksCritAtBaseSpellCrit(t *testing.T) {
 	useTrinketAsEntryStates(t, sim, character, 10455, core.CooldownTypeDPS)
 	stepTo(t, sim, sim.CurrentTime+spelldata.MustFind(12766).Duration()+time.Millisecond)
 	var ticks, crits int32
+	var damage float64
 	for _, enemy := range sim.Encounter.ActiveTargetUnits {
 		metrics := poison.SpellMetrics[enemy.UnitIndex]
 		ticks += metrics.Ticks + metrics.CritTicks
 		crits += metrics.CritTicks
+		damage += metrics.TotalDamage
 	}
 	n := float64(ticks)
 	if spread := 4 * math.Sqrt(base*(1-base)/n); math.Abs(float64(crits)/n-base) > spread {
 		t.Errorf("%d of %d ticks crit, want %v ± %v", crits, ticks, base, spread)
+	}
+	if want := spelldata.MustFind(1300240).EffectN(1).Average() * (n + 0.5*float64(crits)); !statNear(damage, want) {
+		t.Errorf("1300240 dealt %v over %d ticks with %d crits, want %v", damage, ticks, crits, want)
 	}
 }
 

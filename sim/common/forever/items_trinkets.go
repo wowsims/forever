@@ -344,7 +344,7 @@ func init() {
 	//
 	// The cloud puts 1300240 on every enemy active at the use and none that comes later. It is a ground
 	// effect, so the debuff always lands and each tick rolls its own spell hit. A tick crits at the class's base
-	// spell crit alone, with nothing from Intellect, gear, talents or buffs (EV-0191).
+	// spell crit alone (EV-0191).
 	core.NewItemEffect(10455, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		critChance := character.GetBaseStats()[stats.SpellCritPercent] / 100
