@@ -213,14 +213,11 @@ describe('IconPicker', () => {
 		expect(screen.getByTestId('icon-input-improved2').hidden).toBe(false);
 	});
 
-	it('carries the wowhead opt-outs and names no target window', () => {
+	it('names no target window', () => {
 		mount({ states: 3, improvedIcon });
 		const [main, improved1] = allAnchors();
 		expect(main.target).toBe('');
-		expect(main.dataset.whtticon).toBe('false');
-		expect(main.dataset.disableWowheadTouchTooltip).toBe('true');
-		expect(improved1.dataset.whtticon).toBe('false');
-		expect(improved1.dataset.disableWowheadTouchTooltip).toBe('true');
+		expect(improved1.target).toBe('');
 	});
 
 	it('marks the first improved anchor active only above value 1', () => {

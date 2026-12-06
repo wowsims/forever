@@ -119,9 +119,8 @@ describe('TalentTreePicker icons', () => {
 		expect(talents()[0].getAttribute('href')).toContain('rank=1');
 	});
 
-	it('keeps the wowhead touch tooltip and adds no role or tab stop, since mousedown commits the spend', () => {
+	it('adds no role or tab stop, since mousedown commits the spend', () => {
 		tree('');
-		expect(talents()[0].hasAttribute('data-disable-wowhead-touch-tooltip')).toBe(false);
 		expect(talents()[0].hasAttribute('role')).toBe(false);
 		expect(talents()[0].hasAttribute('tabindex')).toBe(false);
 	});

@@ -17,7 +17,7 @@ const meta = {
 		href: '',
 		onOpen: fn(),
 	},
-	argTypes: { item: { control: false }, wowhead: { control: false } },
+	argTypes: { item: { control: false }, tooltip: { control: false } },
 } satisfies Meta<typeof ItemSwapIconView>;
 
 export default meta;

@@ -1,11 +1,11 @@
 import type { ActionId } from '@sim/proto/action_id';
-import { act, render, waitFor } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ActionLink } from './ActionLink';
 
-const tooltipData = vi.hoisted(() => vi.fn(() => Promise.resolve('spell=12345')));
-vi.mock('@sim/proto/action_id/tooltip_data', () => ({ actionIdWowheadTooltipData: tooltipData }));
+const tooltipData = vi.hoisted(() => vi.fn((..._args: Array<unknown>) => ({ 'data-spell-tooltip': '12345' })));
+vi.mock('@sim/proto/action_id/tooltip_data', () => ({ actionIdTooltipProps: tooltipData }));
 
 const actionId = (extra: Record<string, unknown> = {}) =>
 	({
@@ -44,11 +44,10 @@ describe('ActionLink', () => {
 		expect(anchor(container).getAttribute('rel')).toBe('noopener noreferrer');
 	});
 
-	// The anchor, not the icon, is what Wowhead's script reads.
-	it('writes the resolved tooltip onto the anchor', async () => {
+	it('writes the tooltip attributes onto the anchor', () => {
 		const { container } = render(<ActionLink actionId={actionId()} />);
 
-		await waitFor(() => expect(anchor(container).getAttribute('data-wowhead')).toBe('spell=12345'));
+		expect(anchor(container).getAttribute('data-spell-tooltip')).toBe('12345');
 	});
 
 	it('asks for the buff aura when the line is an aura line', async () => {

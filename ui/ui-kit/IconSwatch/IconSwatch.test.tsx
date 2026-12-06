@@ -24,21 +24,6 @@ describe('IconSwatch', () => {
 		expect(swatch.getAttribute('rel')).toBe('noopener noreferrer');
 	});
 
-	it('carries the icon opt-out on a linked swatch, and the touch one only on a swatch that acts', () => {
-		const { rerender } = render(<IconSwatch icon={kings} href={kings.href} testId="swatch" />);
-		expect(screen.getByTestId('swatch').dataset.whtticon).toBe('false');
-		expect(screen.getByTestId('swatch').hasAttribute('data-disable-wowhead-touch-tooltip')).toBe(false);
-
-		rerender(<IconSwatch icon={kings} href={kings.href} testId="swatch" onActivate={() => {}} />);
-		expect(screen.getByTestId('swatch').dataset.whtticon).toBe('false');
-		expect(screen.getByTestId('swatch').dataset.disableWowheadTouchTooltip).toBe('true');
-
-		rerender(<IconSwatch icon={kings} testId="swatch" onActivate={() => {}} />);
-		expect(screen.getByTestId('swatch').hasAttribute('href')).toBe(false);
-		expect(screen.getByTestId('swatch').hasAttribute('data-whtticon')).toBe(false);
-		expect(screen.getByTestId('swatch').dataset.disableWowheadTouchTooltip).toBe('true');
-	});
-
 	it('marks the active and disabled states as attributes', () => {
 		const { rerender } = render(<IconSwatch icon={kings} testId="swatch" />);
 		expect(screen.getByTestId('swatch').hasAttribute('data-active')).toBe(false);

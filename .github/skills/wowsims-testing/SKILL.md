@@ -46,8 +46,9 @@ grep -n -A3 '^test:\|^update-tests' makefile
 
 - **`make sim/core/proto/api.pb.go binary_dist/dist.go`**: the compiled protos and the dist stub; nothing under `sim/`
   builds without them.
-- **`go test ./tools/database/... ./tools/gen_buffs_proto/...`**, untagged, on one shard: the buff manifest, the proto
-  emitter and the buff generator. Tests that need `wowsims.db` or the DBC inputs skip there; run them locally.
+- **`go test ./tools/database/... ./tools/gen_buffs_proto/... ./tools/tooltip/...`**, untagged, on one shard: the buff
+  manifest, the proto emitter, the buff generator and the tooltip compiler. Tests that need `wowsims.db` or the DBC inputs
+  skip there; run them locally.
 - **`go test --tags=with_db` over `./sim/...`**, `GOARCH=amd64`: every class suite against its `.results`, the shared
   and core tests, and `TestProtoVersioning`, which shells out to `npx buf` and so needs `npm ci`.
 - **`make skills-check`** in `build-ui`: every path, route and skill name the skills under `.github/skills/` mention.

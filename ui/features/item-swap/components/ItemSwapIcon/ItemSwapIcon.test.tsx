@@ -10,8 +10,8 @@ import { ItemSwapGear } from '@sim/proto/gear';
 import { createSimStore, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
 import { fakeHost } from '@testing/sim/fake_host';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { ItemSwapIconViewProps } from './ItemSwapIcon';
 
@@ -33,17 +33,13 @@ vi.mock('@sim/hooks/useActionId', () => ({
 			: { iconUrl: '', name: '', href: '', ready: true },
 }));
 
-const tooltip = { settles: [] as Array<(url: string) => void> };
-vi.mock('@sim/proto/action_id/tooltip_data', () => ({
-	equippedItemWowheadTooltipData: () => new Promise<string>(resolve => tooltip.settles.push(resolve)),
-}));
-
 const { ItemSwapIcon, ItemSwapIconView } = await import('./ItemSwapIcon');
 
 const SLOTS = [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand, ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2];
 
 const equippedItem = (itemId: number, ilvl = 63) =>
 	({
+		id: itemId,
 		ilvl,
 		asActionId: () => ({ itemId }),
 		// The selector modal reads a swap item through the same decorators the gear picker uses, so the
@@ -86,10 +82,6 @@ const icons = (container: Element) => [
 ];
 const ilvlOf = (anchor: Element) => anchor.parentElement!.querySelector('[data-testid="item-picker-ilvl"]')!.textContent;
 
-beforeEach(() => {
-	tooltip.settles.length = 0;
-});
-
 describe('ItemSwapIcon', () => {
 	it('draws a filled slot with its item level and links it to the item, and leaves an empty slot without one', () => {
 		const { view } = setup(new Map([[ItemSlot.ItemSlotMainHand, equippedItem(1234, 63)]]));
@@ -100,14 +92,10 @@ describe('ItemSwapIcon', () => {
 		expect(mainHand.style.backgroundImage).toContain('icon-1234.jpg');
 	});
 
-	it('writes the resolved tooltip data onto a filled slot, and marks it as carrying its own icon', async () => {
+	it('opens the item’s tooltip on a filled slot only', () => {
 		const { view } = setup(new Map([[ItemSlot.ItemSlotMainHand, equippedItem(1234)]]));
 
-		expect(icons(view.container).map(icon => icon.dataset.whtticon)).toEqual(['false', undefined, undefined, undefined]);
-		expect(tooltip.settles).toHaveLength(1);
-
-		tooltip.settles[0]('item=1234');
-		await waitFor(() => expect(icons(view.container)[0].dataset.wowhead).toBe('item=1234'));
+		expect(icons(view.container).map(icon => icon.dataset.itemTooltip)).toEqual(['1234', undefined, undefined, undefined]);
 	});
 
 	it('opens one shared modal on the slot the icon was clicked for', () => {
@@ -162,22 +150,21 @@ describe('ItemSwapIconView', () => {
 		expect(icon().hasAttribute('href')).toBe(false);
 	});
 
-	it('draws a filled slot with its item level, icon, name, link and wowhead data', () => {
+	it('draws a filled slot with its item level, icon, name, link and tooltip attributes', () => {
 		const item = makeEquippedItem();
 		renderIcon({
 			item,
 			iconUrl: 'sword.jpg',
 			name: 'Thunderfury',
 			href: 'https://wowhead.test/item=19019',
-			wowhead: { 'data-wowhead': 'item=19019' },
+			tooltip: { 'data-item-tooltip': '19019' },
 		});
 
 		expect(ilvlOf(icon())).toBe(item.ilvl.toString());
 		expect(icon().style.backgroundImage).toContain('sword.jpg');
 		expect(icon().getAttribute('aria-label')).toBe('Thunderfury');
 		expect(icon().getAttribute('href')).toBe('https://wowhead.test/item=19019');
-		expect(icon().dataset.whtticon).toBe('false');
-		expect(icon().dataset.wowhead).toBe('item=19019');
+		expect(icon().dataset.itemTooltip).toBe('19019');
 	});
 
 	it('opens the slot when the icon is clicked', () => {

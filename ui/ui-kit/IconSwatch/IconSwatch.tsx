@@ -1,13 +1,13 @@
 import type { ResolvedIcon } from '@ui-kit/Field/types';
+import { GameAnchor, type GameAnchorProps } from '@ui-kit/GameAnchor';
 import { Icon } from '@ui-kit/Icon';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
-import { WowheadAnchor, type WowheadAnchorProps } from '@ui-kit/WowheadAnchor';
 import clsx from 'clsx';
 import { type ReactNode, useId } from 'react';
 
 import { resolvedIconStyle } from '../utils/icons';
 
-export interface IconSwatchProps extends Omit<WowheadAnchorProps, 'children' | 'icon'> {
+export interface IconSwatchProps extends Omit<GameAnchorProps, 'children'> {
 	/** The background; `style` replaces it. The link is `href`, which the swatch never takes from the icon. */
 	icon?: ResolvedIcon;
 	active?: boolean;
@@ -27,7 +27,7 @@ export interface IconSwatchProps extends Omit<WowheadAnchorProps, 'children' | '
 	overwrittenPartly?: boolean;
 }
 
-/** An icon as a link: wowhead's tooltip script finds it through the `href`. `className` lands on the box when there are badges or a corner badge. */
+/** An icon as a link: the site's spell and item tooltip finds it through the `href`. `className` lands on the box when there are badges or a corner badge. */
 export const IconSwatch = ({
 	icon,
 	active,
@@ -45,7 +45,7 @@ export const IconSwatch = ({
 	const noticed = !!keptTooltip || !!overwrittenTooltip;
 	const boxed = !!badges || noticed;
 	const anchor = (
-		<WowheadAnchor
+		<GameAnchor
 			className={clsx('ui-icon-picker-swatch', !boxed && className)}
 			data-active={active ? '' : undefined}
 			data-disabled={disabled ? '' : undefined}
@@ -53,7 +53,7 @@ export const IconSwatch = ({
 			style={style ?? resolvedIconStyle(icon)}
 			{...rest}>
 			{text !== undefined && <span className="ui-icon-swatch-text">{text}</span>}
-		</WowheadAnchor>
+		</GameAnchor>
 	);
 
 	if (!boxed) return anchor;

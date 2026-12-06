@@ -11,6 +11,7 @@ import {
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import { ActionId } from '@sim/proto/action_id';
 import { professionNames, REP_LEVEL_NAMES } from '@sim/proto/names';
+import { sourceFromAnchor } from '@sim/proto/tooltips';
 import type { Sim } from '@sim/sim';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -60,6 +61,16 @@ describe('ItemSource', () => {
 
 		expect(getByRole('link').getAttribute('href')).toBe(ActionId.makeItemUrl(200));
 		expect(container.textContent).toBe('common.sources.pvp');
+	});
+
+	it("opens the source's own tooltip from every link but pvp's, carrying the source and the item", () => {
+		const sold = vendor(13218, 'Grunnda Wolfheart');
+		const sourced = mount(Item.create({ id: 19083, sources: [sold] }));
+		expect(sourceFromAnchor(sourced.getByRole('link'))).toEqual({ source: sold, itemId: 19083 });
+		sourced.unmount();
+
+		const pvp = mount(Item.create({ id: 200, sources: [{ source: { oneofKind: 'pvp', pvp: {} } }] }));
+		expect(sourceFromAnchor(pvp.getByRole('link'))).toBeUndefined();
 	});
 
 	it('shows no pvp source beside any other, and does not count it', () => {
@@ -508,12 +519,5 @@ describe('ItemSource', () => {
 
 		expect(getByRole('link').getAttribute('target')).toBe('_blank');
 		expect(getByRole('link').getAttribute('rel')!.split(/\s+/)).toEqual(expect.arrayContaining(['noopener', 'noreferrer']));
-	});
-
-	it('opts every source anchor out of the wowhead link icon', () => {
-		const item = Item.create({ id: 100, sources: [{ source: { oneofKind: 'pvp', pvp: {} } }] });
-		const { getByRole } = mount(item);
-
-		expect(getByRole('link').getAttribute('data-whtticon')).toBe('false');
 	});
 });

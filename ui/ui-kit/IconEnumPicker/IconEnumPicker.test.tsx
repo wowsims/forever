@@ -284,12 +284,6 @@ describe('IconEnumPicker', () => {
 		expect(onChange.mock.calls).toEqual([[0], [0]]);
 	});
 
-	it('opts every option out of the touch tooltip, since a tap selects', () => {
-		mount();
-		open();
-		expect(items().map((_item, index) => optionAnchor(index).dataset.disableWowheadTouchTooltip)).toEqual(['true', 'true', 'true']);
-	});
-
 	it('cancels the trigger’s navigation on a click, so a tap opens the menu instead of the link', () => {
 		mount({ initial: 1 });
 		expect(button().getAttribute('href')).toBe(frostIcon.href);
@@ -314,7 +308,7 @@ describe('IconEnumPicker', () => {
 		expect(items().some((_item, index) => optionAnchor(index).hasAttribute('data-active'))).toBe(false);
 	});
 
-	it('names each option with an icon by the icon’s name, so the keyboard reaches a name without the wowhead tooltip', () => {
+	it('names each option with an icon by the icon’s name, so the keyboard reaches a name without the tooltip', () => {
 		mount();
 		open();
 

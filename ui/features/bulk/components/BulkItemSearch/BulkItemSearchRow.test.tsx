@@ -57,12 +57,11 @@ describe('BulkItemSearchRow', () => {
 		expect(onSelect).toHaveBeenCalledOnce();
 	});
 
-	it('carries no role and no touch opt-out on an item with no wowhead page, inside a role="option"', () => {
+	it('carries no role on an item with no wowhead page, inside a role="option"', () => {
 		href = '';
 		const { container } = render(<BulkItemSearchRow item={item()} />);
 
 		expect(anchor(container).hasAttribute('href')).toBe(false);
 		expect(anchor(container).hasAttribute('role')).toBe(false);
-		expect(anchor(container).hasAttribute('data-disable-wowhead-touch-tooltip')).toBe(false);
 	});
 });

@@ -6,8 +6,9 @@ import { WarlockOptions_Summon as Summon } from '@generated/proto/warlock';
 import i18n from '@i18n/config';
 
 import { CHARACTER_LEVEL } from '../../constants/mechanics';
+import { escapeRegExp } from '../../utils/misc';
 import { Database } from '../database';
-import { buildWowheadTooltipDataset, wowheadEntityUrl, wowheadIconUrl, WowheadTooltipItemParams, WowheadTooltipSpellParams } from '../wowhead';
+import { wowheadEntityUrl, wowheadIconUrl } from '../wowhead';
 
 // Shieldsworn's talent id, the tag on the Shield Specialization mana its Holy Strike causes.
 const SHIELDSWORN_TAG = 1328544;
@@ -229,20 +230,16 @@ export class ActionId {
 		return this.itemId == other.itemId && this.randomSuffixId == other.randomSuffixId && this.spellId == other.spellId && this.otherId == other.otherId;
 	}
 
-	static makeItemUrl(id: number, randomSuffixId?: number): string {
+	/** The enchant is its effect id. */
+	static makeItemUrl(id: number, randomSuffixId?: number, enchantId?: number): string {
 		const url = new URL(wowheadEntityUrl('item', id));
 		url.searchParams.set('level', String(CHARACTER_LEVEL));
 		if (randomSuffixId) url.searchParams.set('bonus', String(randomSuffixId));
+		if (enchantId) url.searchParams.set('ench', String(enchantId));
 		return url.toString();
 	}
 	static makeSpellUrl(id: number, rank = 0, definitionId = 0): string {
 		return wowheadEntityUrl('spell', id, rank, definitionId);
-	}
-	static async makeItemTooltipData(id: number, params?: Omit<WowheadTooltipItemParams, 'itemId'>) {
-		return buildWowheadTooltipDataset({ itemId: id, ...params });
-	}
-	static async makeSpellTooltipData(id: number, params?: Omit<WowheadTooltipSpellParams, 'spellId'>) {
-		return buildWowheadTooltipDataset({ spellId: id, ...params });
 	}
 	static makeQuestUrl(id: number): string {
 		return wowheadEntityUrl('quest', id);
@@ -970,8 +967,7 @@ export class ActionId {
 // Matches the " (Rank N)" suffix the constructor appends, in the current locale's wording.
 const rankSuffixPattern = (): RegExp => {
 	const [before, after] = i18n.t('common.action_tags.rank', { rank: '\u0000' }).split('\u0000');
-	const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-	const rank = after === undefined ? escape(before) : `${escape(before)}\\d+${escape(after)}`;
+	const rank = after === undefined ? escapeRegExp(before) : `${escapeRegExp(before)}\\d+${escapeRegExp(after)}`;
 	return new RegExp(` \\(${rank}\\)`, 'g');
 };
 
