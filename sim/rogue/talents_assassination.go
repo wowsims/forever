@@ -212,8 +212,9 @@ func (rogue *Rogue) registerMutilate() {
 			rogue.AddComboPoints(sim, target, int32(pointGen), spell.ComboPointMetrics())
 			// TODO: Detect any poison on the target, not just rogue poisons
 			poisoned = (rogue.DeadlyPoison != nil && rogue.DeadlyPoison.Dot(target).IsActive()) || rogue.WoundPoisonDebuffAuras.Get(target).IsActive()
-			rogue.MutilateOH.Cast(sim, target)
+			// The main-hand strike lands before the off-hand strike (EV-0223).
 			rogue.MutilateMH.Cast(sim, target)
+			rogue.MutilateOH.Cast(sim, target)
 		} else {
 			spell.IssueRefund(sim)
 		}
