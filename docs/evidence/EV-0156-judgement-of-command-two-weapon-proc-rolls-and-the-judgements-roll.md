@@ -2,7 +2,8 @@
 
 - Claim: a landed Judgement of Command rolls a chance-on-hit weapon effect once (EV-0155), and Windfury Totem and
   Vindication once; a Judgement that lands a debuff, a white swing's refresh of that debuff and Judgement of
-  Righteousness roll no weapon proc.
+  Righteousness roll no weapon proc. A weapon effect that fires on every main-hand hit fires once on a landed Judgement
+  of Command and never on a Judgement that strikes no Judgement of Command.
 - Sources: the 1,139 Warcraft Logs reports of forever.warcraftlogs.com zone 3000 from 2026-11-06 to 2026-11-19 in
   which a paladin lands Vindication 440667 and procs a chance-on-hit weapon or Fiery Weapon 13897: 1,172 paladins. The
   Method says how the units are cut.
@@ -13,6 +14,7 @@
   not recorded.
 - Date: 2026-11-06 to 2026-11-19
 - Pull request: #1119
+- Later count: the weapon effect that fires on every main-hand hit, §Count of the 2026-11-16 to 2026-12-01 reports
 
 ## Method
 
@@ -97,3 +99,54 @@ The one proc is Demonshear's Shadow Bolt landing 15 ms before the Judgement, the
 wowsims/gamedata#284, exported on 2026-11-13 at 18:41 UTC, turns the DefenseType of every Judgement row from melee to
 ranged: the debuffs, Judgement of Righteousness, Judgement of Fury, and Judgement of Command's dummies and damage
 spells. wowsims/gamedata#285, exported at 19:42 UTC, turns Judgement of Command's ten rows back to melee.
+
+## Count of the 2026-11-16 to 2026-12-01 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every indexed stream of a paladin with Warblade of Caer
+  Darrow (13982) in the main hand: 26 streams of 14 paladins in 26 reports, 7LbVPynG8kChJDgd, CgXG9bvFH6jJVZKk,
+  DfTMrcFAzq9ayQKt, G8V6HwM1cTR9nWYk, JQwbjnVYyGcP4rg8, PayThRGFLKmbNcnp, PdFynjQZ8aA6hgqJ, Q3XYxAvj7yDzp4c8,
+  QPxz6Mw13rpdGybD, TLwPVXCAb4nNhz89, TQAHj82bV69Y4Fqh, Whwg8QmTVK1JNXac, XAB48wmjgLfVWnxQ, Xdyc1Y96BWMrP7f8,
+  dnDg7j9kRw6WtbML, fxLMQjdb82cCHvmr, hMcKX7QLz83dbtvj, hZwALnTyCM9fzVrX, khfKmZYaDxgBn24t, n8zpm6yVRCcTNZxt,
+  pBRwT8xtckgrMFLC, rQpg6YfW7cLRNAVM, vBxJfRt1LYnhKAgy, watv9ZMA2q3jGXgH, x2ZTbDch8CmAMPYG and yCd8M3aRqb2Nc7ht, every
+  fight whose combatant info lists the weapon
+- Game build: 1.60.1.70938 to 1.60.1.71139 by report date; the periods split at hotfix push 114313 (2026-11-20 23:47
+  UTC) and hotfix push 114399 (2026-11-25 01:15 UTC) by report start; the hotfix each player ran is not recorded
+- Date: 2026-11-16 to 2026-12-01 (report starts 2026-11-16 11:28 to 2026-12-01 18:06 UTC)
+- Pull request: not recorded
+
+Warblade of Caer Darrow's effect (1298499, Frost damage) fires on every main-hand hit, so the number of its events
+after a hit is the number of main-hand hits the game counted. Its damage logs 300 to 560 ms after the hit. A unit is a
+landed hit of the paladin with no other damage event of the paladin within 150 ms, killing blows left out; the effect's
+events from 300 to 560 ms after it are counted, and the same window 1 s later is the background the paladin's next
+hits put there. A repeated event is kept once.
+
+| Period                     | Unit                 |     n | None |   One | Two | Background, one or more |
+| -------------------------- | -------------------- | ----: | ---: | ----: | --: | ----------------------: |
+| before hotfix push 114313  | Judgement of Command | 1,710 |   39 | 1,671 |   0 |                     313 |
+| before hotfix push 114313  | Holy Strike          | 2,062 |   63 | 1,998 |   1 |                     129 |
+| before hotfix push 114313  | White swing          | 2,220 |   84 | 2,136 |   0 |                      78 |
+| push 114313 to push 114399 | Judgement of Command |   158 |   15 |   143 |   0 |                      21 |
+| push 114313 to push 114399 | Holy Strike          |   208 |   41 |   167 |   0 |                      10 |
+| push 114313 to push 114399 | White swing          |   185 |   31 |   154 |   0 |                       6 |
+| after hotfix push 114399   | Judgement of Command |   963 |   36 |   927 |   0 |                     154 |
+| after hotfix push 114399   | Holy Strike          |   995 |   41 |   953 |   1 |                      52 |
+| after hotfix push 114399   | White swing          | 1,767 |   93 | 1,674 |   0 |                      66 |
+
+No Judgement of Command in any period shows two events, where two hits would put two after most of them, so a landed
+Judgement of Command is one main-hand hit to the effect, as a Holy Strike and a white swing are. The reading is the same in the three
+periods.
+
+The Judgement casts themselves (20271), with no other damage event of the paladin within 150 ms of the cast, split by
+what the Judgement struck within 50 ms:
+
+| Judgement cast                                     |     n | Streams | None |   One | Two |
+| -------------------------------------------------- | ----: | ------: | ---: | ----: | --: |
+| Judgement of Command damage landed                 | 2,839 |      26 |   90 | 2,749 |   0 |
+| Judgement of Command dummy missed or immune        |    20 |       7 |   19 |     1 |   0 |
+| no Judgement of Command (another seal's Judgement) |   348 |      25 |  346 |     2 |   0 |
+
+A Judgement that strikes no Judgement of Command is no main-hand hit to the effect. The missed dummy's 20 casts are too
+few to read. Swift Judgement (1310994) has one isolated cast in these streams and is not read.
+
+Scripts and output: `requests/forever-two-hit-casts-1206` in the log parser's folder, `count.py` with `joc_iso_out.txt`
+and `judgement.py` with `judgement_out.txt`.
