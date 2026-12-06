@@ -17,6 +17,7 @@ export interface TalentPickerProps<TalentsProto> {
 }
 
 const LONG_TOUCH_MS = 750;
+const TAP_SLOP_PX = 10;
 
 export const TalentPicker = <TalentsProto,>({ config, points, canAdd, broken, allPointsSpent, zIndex, onSetPoints }: TalentPickerProps<TalentsProto>) => {
 	const rootRef = useRef<HTMLAnchorElement>(null);
@@ -41,36 +42,55 @@ export const TalentPicker = <TalentsProto,>({ config, points, canAdd, broken, al
 		const elem = rootRef.current;
 		if (!elem) return;
 
+		// A touch is a tap or a long press until the finger strays past TAP_SLOP_PX, a second finger lands, or the browser
+		// takes it over to scroll; then the release does nothing.
 		let timer: number | undefined;
-		const cancel = () => {
-			if (timer === undefined) return false;
+		let tracking = false;
+		let startX = 0;
+		let startY = 0;
+		const abort = () => {
 			clearTimeout(timer);
 			timer = undefined;
-			return true;
+			tracking = false;
 		};
 		const onTouchStart = (event: TouchEvent) => {
-			event.preventDefault();
+			abort();
+			if (event.touches.length !== 1) return;
+			tracking = true;
+			startX = event.touches[0].clientX;
+			startY = event.touches[0].clientY;
 			timer = window.setTimeout(() => {
 				timer = undefined;
 				handlers.current.clear();
 			}, LONG_TOUCH_MS);
 		};
+		const onTouchMove = (event: TouchEvent) => {
+			if (!tracking) return;
+			const touch = event.touches[0];
+			// A move that cannot be cancelled is the browser scrolling.
+			if (!event.cancelable || event.touches.length !== 1 || Math.hypot(touch.clientX - startX, touch.clientY - startY) > TAP_SLOP_PX) abort();
+		};
 		const onTouchEnd = (event: TouchEvent) => {
-			event.preventDefault();
+			// Cancelling the release keeps the browser from following it with a mousedown, which would spend a second point.
+			if (event.cancelable) event.preventDefault();
+			if (!tracking) return;
 			// The long press already fired and cleared the timer; releasing must not then re-spend it.
-			if (!cancel()) return;
-			handlers.current.cycle();
+			const tapped = timer !== undefined;
+			abort();
+			if (tapped) handlers.current.cycle();
 		};
 
-		elem.addEventListener('touchmove', cancel);
-		// React registers touchstart as a passive listener, where preventDefault is ignored.
-		elem.addEventListener('touchstart', onTouchStart, { passive: false });
+		// touchstart stays uncancelled so a swipe that starts on a talent still scrolls the page and the trees.
+		elem.addEventListener('touchstart', onTouchStart, { passive: true });
+		elem.addEventListener('touchmove', onTouchMove, { passive: true });
 		elem.addEventListener('touchend', onTouchEnd, { passive: false });
+		elem.addEventListener('touchcancel', abort);
 		return () => {
-			cancel();
-			elem.removeEventListener('touchmove', cancel);
+			abort();
 			elem.removeEventListener('touchstart', onTouchStart);
+			elem.removeEventListener('touchmove', onTouchMove);
 			elem.removeEventListener('touchend', onTouchEnd);
+			elem.removeEventListener('touchcancel', abort);
 		};
 	}, []);
 
@@ -94,6 +114,7 @@ export const TalentPicker = <TalentsProto,>({ config, points, canAdd, broken, al
 			}}
 			// `mousedown` rather than the click commits, which is why a right click reaches it at all, so the click only cancels the wowhead link.
 			navigate={false}
+			draggable={false}
 			onContextMenu={event => event.preventDefault()}
 			onMouseDown={event => (isRightClick(event.nativeEvent) ? handlers.current.unspend() : handlers.current.spend())}>
 			<span className="ui-talent-picker-points" data-testid="talent-picker-points">

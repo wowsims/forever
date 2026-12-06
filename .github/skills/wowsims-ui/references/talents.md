@@ -59,7 +59,13 @@ take another point until its gap is filled.
   the Wowhead link. A tap spends a point and wraps a full talent back to 0; a tap on a broken talent
   clears it, since it cannot take another point. A long press (`LONG_TOUCH_MS`) clears the talent.
 - **Touch listeners are native**, attached once in an effect and reading the current handlers
-  through a ref: React attaches `touchstart` as passive, where `preventDefault` does nothing.
+  through a ref: React attaches touch listeners as passive, where `preventDefault` does nothing.
+  `touchstart` is left uncancelled, so a swipe that starts on a talent still scrolls the page and
+  the trees. A touch stops being a tap or a long press when it moves past `TAP_SLOP_PX`, a second
+  finger lands, a `touchmove` arrives uncancelable (the browser is scrolling) or `touchcancel`
+  fires. Every cancelable `touchend` is cancelled, which stops the browser's follow-up `mousedown`
+  from spending a second point. The CSS (`touch-action: manipulation`, `user-select: none`,
+  `-webkit-touch-callout: none`) keeps a long press from selecting text or opening the link menu.
 - **A rejected click still fires `onChange`** with the unchanged points; the facade's equality guard
   turns it into a no-op write. Tests assert on the last written string, not on whether a write
   happened.
