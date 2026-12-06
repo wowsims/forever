@@ -134,7 +134,7 @@ combo points, 29 to 31 before and 35 to 36 after. The count reads the raise alon
 - Game build: 1.60.1.71139, and 1.60.1.71309 from 2026-12-05 00:57 UTC; before and after the switch as the method
   marks each session
 - Date: 2026-11-26 to 2026-12-05
-- Pull request: #1415, read again in #PRNUM with each hit taken half a point over its logged amount before armor
+- Pull request: #1415, read again in #1431 with each hit taken half a point over its logged amount before armor
 
 Only non-crit hits and ticks of level 60 rogues count, read before armor, with no resist, absorb, block or overkill,
 against targets of level 55 to 60 and with no aura or hit buff that changes damage done; for Garrote and Rupture the
@@ -186,7 +186,7 @@ shares read 0.0094 [0.0092, 0.0106], 0.0180 [0.0173, 0.0201], 0.0276 [0.0259, 0.
   and three combat, with the StatLedger addon's character sheet record of the session
 - Game build: 1.60.1.71309, on hotfix push 114715; whether the player relogged after it not recorded
 - Date: 2026-12-05 15:46 to 20:06 UTC−5 (2026-12-05 20:46 to 2026-12-06 01:06 UTC)
-- Pull request: #PRNUM
+- Pull request: #1431
 
 The rogue wields a sword in the main hand and an axe in the off hand. The character sheet's attack power is the addon's
 record (base plus positive less negative), and in combat the logged attack power less floor(14 × (the main hand's

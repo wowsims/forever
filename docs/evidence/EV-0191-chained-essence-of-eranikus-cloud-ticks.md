@@ -64,7 +64,7 @@ raw log around each use.
   runs, enemies of levels 55 to 62
 - Game build: 1.60.1.71309, on hotfix push 114715; whether the player relogged after it not recorded
 - Date: 2026-12-05 15:46 to 20:06 UTC−5 (2026-12-05 20:46 to 2026-12-06 01:06 UTC)
-- Pull request: #PRNUM
+- Pull request: #1431
 
 The rogue used the item 4 times and the cloud put 1300240 on 31 enemies. None of its 134 ticks crit (95% range 0 to
 2.8%), while the rogue's Instant Poison, Deadly Poison and Fiery Weapon crit 12.27% of 5,671 hits (95% range 11.44 to

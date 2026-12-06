@@ -39,7 +39,7 @@ Under 1, 0, 2, 19 payouts read below 0.95 of the stored amount and 4 above 1.05;
   subtlety runs with Death Mark, Coup de Grace 3/3 and a shaman's Windfury Totem in the group
 - Game build: 1.60.1.71309, on hotfix push 114715; whether the player relogged after it not recorded
 - Date: 2026-12-05 15:46 to 20:06 UTC−5 (2026-12-05 20:46 to 2026-12-06 01:06 UTC)
-- Pull request: #PRNUM
+- Pull request: #1431
 
 The method is the one above, with Windfury Totem's hits (10610) apart from the rogue's other physical damage. Of 72
 marks, 63 paid out; the other 9 targets died before the 6 s. The payout comes 5.98 to 6.02 s after the mark, never
