@@ -42,6 +42,22 @@ is a Poisson interval on the procs. It is observed: no lone-unit rate checks it.
 | Shaman |       2 |   189 | 2,366 | 1.78 |
 | Hunter |       2 |    17 |   185 | 2.04 |
 
-The four paladin runs (reports 9ACZjfxaJ6FzRXm2 1-3, 6ACxwfnRvMY78FKB 2-3, 4nQ72N6B8tMPKFzf 14-19, JpVM1h4jTWdmYNbB 2-5),
-counted by hand on white swings, Holy Strike, Seals of Command and Windfury Totem strikes, read 2.65 to 3.75 PPM; what
-rolls on a paladin is not settled, so they set nothing.
+## Paladin check
+
+Two paladins in four runs, reports 9ACZjfxaJ6FzRXm2 1-3, 6ACxwfnRvMY78FKB 2-3, 4nQ72N6B8tMPKFzf 14-19 and
+JpVM1h4jTWdmYNbB 2-5, the last three one paladin's. A paladin's Treant Slayer logs with the seal hits that follow a
+swing by 25 to 50 ms, so a unit here is a landed white swing or Holy Strike and the wearer's seal hits up to 90 ms after
+it, holding a proc from 5 ms before it to 90 ms after it, with no other unit and no other hit of the wearer within
+400 ms (`pala2.py` in `forever-treantsbane-1206`). Rolls per unit are fitted against the chance of the units with no
+seal hit.
+
+| Unit                          | Procs / units | Chance | Reads                     |
+| ----------------------------- | ------------: | -----: | ------------------------- |
+| White swing or Holy Strike    |      34 / 320 |  10.6% | 2.36 PPM [1.64, 3.30]     |
+| White + Seal of Righteousness |      34 / 217 |  15.7% | 1.5 rolls                 |
+| White + Seals of Command      |        7 / 30 |  23.3% | 2.4 rolls, first paladin  |
+| White + Seals of Command      |       22 / 37 |  59.5% | 8.0 rolls, second paladin |
+
+The units with no seal hit agree with the rate. The extra comes from units with a seal hit: a Seal of Righteousness
+hit reads about half a roll more, and the Seals of Command strike reads the two rolls EV-0155 finds on one paladin and
+far more on the other, on 37 units. Neither is settled, so the paladins set nothing.
