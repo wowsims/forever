@@ -2,6 +2,7 @@ import i18n from '@i18n/config';
 import type { StoreField } from '@sim/hooks/useStoreField';
 import type { StoreSubscribe } from '@sim/state/subscriptions';
 import type { FieldLayout } from '@ui-kit/Field';
+import type { ControlSize } from '@ui-kit/Field/types';
 import type { ReactElement } from 'react';
 
 /** `icon` is out: the icon pickers set that layout themselves, never a config. */
@@ -17,6 +18,7 @@ export interface InputFrame<ModObject> {
 	labelTooltip?: string | ReactElement;
 	description?: string;
 	layout?: PickerLayout;
+	size?: ControlSize;
 	id?: string;
 	extraClassNames?: Array<string>;
 

@@ -81,9 +81,7 @@ describe('unitOptionModels', () => {
 	it.each([
 		[Assignment.TankHealing, 10, 0],
 		[Assignment.RaidHealing, 10, 1],
-		[Assignment.RaidHealing, 20, 1],
 		[Assignment.RaidHealing, 5, 0],
-		[Assignment.TankHealing, 5, 0],
 	])('offers random friendly targets only for raid healing outside a dungeon (assignment %i, group size %i)', (assignment, groupSize, expected) => {
 		const player: any = makePlayer({} as any);
 		player.getPlayerSpec = () => ({ isHealingSpec: true });

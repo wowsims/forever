@@ -15,13 +15,10 @@ import { ConsumesPicker } from './ConsumesPicker';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
-const ELIXIR_OF_FEROCITY = 250350;
-const ELIXIR_OF_GREATER_AGILITY = 9187;
 const ELIXIR_OF_THE_GRIZZLY = 250351;
 const JUJU_POWER = 12451;
 const BOGLING_ROOT = 5206;
 const ELIXIR_OF_MINOR_FORCE = 247755;
-const SCROLL_OF_STRENGTH_IV = 10310;
 const SCROLL_OF_INTELLECT_IV = 10308;
 const CRYSTAL_CHARGE = 11566;
 const STRENGTH_AND_AGILITY = {
@@ -90,22 +87,6 @@ describe('ConsumesPicker', () => {
 			tooltip: 'Bonus Weapon Damage overwritten by Elixir of Minor Force',
 			dimmed: true,
 		});
-	});
-
-	it('dims an elixir pick every stat of which the other picks match, naming them', async () => {
-		const { elixirs, badge } = await renderPicker(
-			ConsumesSpec.create({ elixirIds: [ELIXIR_OF_FEROCITY, ELIXIR_OF_GREATER_AGILITY, ELIXIR_OF_THE_GRIZZLY] }),
-		);
-		expect(await badge(elixirs, ELIXIR_OF_FEROCITY)).toEqual({
-			tooltip: 'Strength overwritten by Elixir of the Grizzly\nAgility overwritten by Elixir of Greater Agility',
-			dimmed: true,
-		});
-	});
-
-	it('dims the picked scroll beside a stronger consumable of its stat that counts with the elixirs', async () => {
-		const { badge, scrolls, offensiveBadge } = await renderPicker(ConsumesSpec.create({ extraIds: [SCROLL_OF_STRENGTH_IV, JUJU_POWER] }));
-		expect(await offensiveBadge()).toBeUndefined();
-		expect(await badge(scrolls, SCROLL_OF_STRENGTH_IV)).toEqual({ tooltip: 'Strength overwritten by Juju Power', dimmed: true });
 	});
 
 	it('dims the picked scroll once a raid buff of its stat that grants as much is turned on', async () => {

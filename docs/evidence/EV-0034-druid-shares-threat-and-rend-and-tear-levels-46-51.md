@@ -5,6 +5,7 @@
 - Game build: 1.60.1.70862 or 1.60.1.70888
 - Date: 2026-11-10
 - Pull request: #945
+- Later count: Lacerate's threat and Primal Bite's threat, §Count of the 2026-12-05 logs
 
 | Reading                                                                                  | Measured                                                                                                                                                                                     |
 | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -16,11 +17,6 @@
 | Enrage in Dire Bear Form takes its 16% from the same share as Bear Form                  | item and bonus armor after the form's multiplier dropped by 16% on 153 of 153 sheets, the Agility armor on 145                                                                               |
 | Rend and Tear takes any bleed on the target, a weapon proc's and other players' included | Swipe at ×1.15 on 861 of 874 hits with only other players' bleeds up, 0 of 874 at ×1.00; 20 of 6,107 with no bleed; white swings never take it                                               |
 | Faerie Fire's threat, 2 × the caster's level times the form's multiplier                 | Bear Form 40 of 48 windows within 1 threat (ratio 1.0025 ± 0.0032), Dire Bear Form 54 of 71 (1.0041 ± 0.0052); Cat Form 0 on 43 of 45; measured at caster levels 38 to 50 on the lower ranks |
-| Lacerate's threat, 10/3 of its damage, rank 2 in Bear Form                               | hit 3.3350 ± 0.0075 (33 of 40 windows), ticks 3.3296 ± 0.0025 (59 of 65); ×1 and ×3 fit none                                                                                                 |
-| Lacerate's later ranks in Dire Bear Form                                                 | fit 10/3 on 37 of 80 hit windows and 46 of 74 tick windows, none at ×1 or ×3                                                                                                                 |
-| Primal Bite's threat, 3 times its damage with no flat part                               | measured on the first two ranks                                                                                                                                                              |
-
-Rank 4 in Dire Bear Form, with ranks 3 and 5 fitting, is the later reading of EV-0037.
 
 Damage-taken rage, the armor A the formula assumes (EV-0048) by attacker level, from melee hits of rage-using mobs:
 
@@ -29,3 +25,19 @@ Damage-taken rage, the armor A the formula assumes (EV-0048) by attacker level, 
 | 47             | .377 (359 pairs) | interpolated .365       |
 | 48             | .381 (325)       | .370                    |
 | 49             | .379 (293)       | .375                    |
+
+## Count of the 2026-12-05 logs
+
+- Sources: combat log with StatLedger and ThreatLog, a Tauren feral druid at level 60 in a Stratholme group, 18:46 to
+  20:56 CET
+- Game build: 1.60.1.71309, after the 2026-12-05 tuning hotfix (live about 05:10 UTC), logged in after it
+- Date: 2026-12-05
+- Pull request: #1426
+
+The method is EV-0268 §Method.
+
+| Reading                                 | Measured                                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Lacerate's hit 414647, threat           | 1.5035 [1.5003, 1.5375] over 29 windows of the hit alone, 14 fit, 17 allowing rounding; 10/3 fits none |
+| Lacerate Rank 5 (1235827) ticks, threat | 2.3021 [2.2987, 2.3154] over 16 windows of ticks alone, 10 fit, 14 allowing rounding; 10/3 fits none   |
+| Primal Bite Rank 3 (1238070), threat    | 2.1200 [2.1007, 2.1693] over 14 windows, 5 fit, 7 allowing rounding; 3 fits none                       |

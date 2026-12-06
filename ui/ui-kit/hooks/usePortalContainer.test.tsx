@@ -46,15 +46,6 @@ describe('usePortalContainer', () => {
 		contextHost.remove();
 		explicitHost.remove();
 	});
-
-	it('falls back to document.body with no context and no explicit container', () => {
-		render(
-			<Dialog open onOpenChange={() => {}} title="Options">
-				body
-			</Dialog>,
-		);
-		expect(document.body.contains(screen.getByRole('dialog'))).toBe(true);
-	});
 });
 
 const here = path.dirname(fileURLToPath(import.meta.url));

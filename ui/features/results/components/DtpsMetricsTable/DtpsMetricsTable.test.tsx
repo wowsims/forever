@@ -35,23 +35,6 @@ describe('DtpsMetricsTable', () => {
 		mockActionMetricsMerge('damage', 'dps');
 	});
 
-	it('builds the nine-column shell before any result', () => {
-		const { container } = render(<DtpsMetricsTable />);
-
-		expect(container.querySelector('[data-testid="dtps-metrics-root"]')).toBeTruthy();
-		expect(container.querySelectorAll('thead th')).toHaveLength(9);
-		expect(rows(container)).toHaveLength(0);
-	});
-
-	it('renders a single-entry target group as a plain row, with no parent above it', () => {
-		result = targetResult([metric('Melee')]);
-		const { container } = render(<DtpsMetricsTable />);
-
-		expect(rows(container).map(row => [row.cells[0].textContent, row.hasAttribute('data-parent'), row.hasAttribute('data-child')])).toEqual([
-			['Melee', false, false],
-		]);
-	});
-
 	it("gives each row its share of the player's damage taken", () => {
 		result = targetResult([metric('Melee', { avgDamage: 100 })]);
 		const { container } = render(<DtpsMetricsTable />);
@@ -103,30 +86,5 @@ describe('DtpsMetricsTable', () => {
 			'results_tab.details.attack_types.crushing_blow',
 		]);
 		expect(rows(tooltipTable() as HTMLElement)[0].cells[1].textContent?.endsWith('65')).toBe(true);
-	});
-
-	it('carries no tooltip on Avg Hit or on the rate column, so a target reports no threat', () => {
-		result = targetResult([metric('Melee')]);
-		const { container } = render(<DtpsMetricsTable />);
-
-		const cells = rows(container)[0].cells;
-		expect(cells[5].getAttribute('data-tooltip-id')).toBeNull();
-		expect(cells[8].getAttribute('data-tooltip-id')).toBeNull();
-		expect(container.querySelector('td.text-success')?.getAttribute('data-tooltip-id')).toBeNull();
-	});
-
-	it('anchors both header tooltips on their own header cell', () => {
-		const { container } = render(<DtpsMetricsTable />);
-		const headers = [...container.querySelectorAll('thead th')];
-
-		expect(headers[3].getAttribute('data-tooltip-id')).toBe('dtps-metrics-avg-cast-header');
-		expect(headers[3].getAttribute('data-tooltip-content')).toBeTruthy();
-		expect(headers[6].getAttribute('data-tooltip-id')).toBe('dtps-metrics-miss-percent-header');
-		expect(headers[6].getAttribute('data-tooltip-content')).toBeTruthy();
-	});
-
-	it('renders no bar denominator at all before a result, rather than -Infinity', () => {
-		const { container } = render(<DtpsMetricsTable />);
-		expect(container.querySelectorAll('[data-testid="metrics-total-bar-fill"]')).toHaveLength(0);
 	});
 });

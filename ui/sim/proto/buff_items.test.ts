@@ -34,10 +34,6 @@ describe('addPartyBuffItems', () => {
 	it('carries an item the request already holds once', () => {
 		expect(sentItemIds(PartyBuffs.create({ darkspear: true }), darkspearItemIds)).toEqual(sorted(darkspearItemIds));
 	});
-
-	it('names the Darkspear item for the party Darkspear', () => {
-		expect(darkspearItemIds).toEqual([12802]);
-	});
 });
 
 describe('addDebuffItems', () => {

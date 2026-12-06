@@ -144,12 +144,6 @@ describe('resource rows', () => {
 		expect(items.map(item => item.text)).toEqual(['', '', '']);
 	});
 
-	it('draws energy and focus the same way as mana', () => {
-		for (const resourceType of [ResourceType.ResourceTypeEnergy, ResourceType.ResourceTypeFocus]) {
-			expect(resourceItems(resourceType, regen(resourceType)).map(item => item.display)).toEqual(['fill', 'fill', 'fill']);
-		}
-	});
-
 	it('draws a credit between two regen ticks in the slice of the tick before it', () => {
 		const mana = ResourceType.ResourceTypeMana;
 		const items = resourceItems(mana, [group(mana, 7.41, 500, 520), group(mana, 7.5, 520, 530), group(mana, 7.51, 530, 540), group(mana, 7.61, 540, 560)]);

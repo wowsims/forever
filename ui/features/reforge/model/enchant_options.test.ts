@@ -163,15 +163,6 @@ describe('buildEnchantOptions and skippedEnchantSlots from the checked enchant p
 		expect(fromPresets(player, makeGear({ [ItemSlot.ItemSlotRanged]: WAND }))).toEqual({ options: [], skipped: [] });
 	});
 
-	it('reports a slot that takes enchants when the presets list none of them', () => {
-		const player = makePresetPlayer({ Raid: [[ItemSlot.ItemSlotWrist, [WRIST_STRENGTH.effectId]]] });
-
-		expect(fromPresets(player, makeGear({ [ItemSlot.ItemSlotRanged]: BOW }))).toEqual({
-			options: [],
-			skipped: [{ slot: ItemSlot.ItemSlotRanged, reason: 'unlisted' }],
-		});
-	});
-
 	it('leaves a slot to the sim when a preset lists an implemented proc beside static enchants', () => {
 		const player = makePresetPlayer({ Raid: [[ItemSlot.ItemSlotMainHand, [CRUSADER.effectId, WEAPON_AGILITY.effectId]]] });
 

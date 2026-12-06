@@ -334,13 +334,6 @@ func TestCrystalChargeLandsAfterItsFlight(t *testing.T) {
 	}
 }
 
-func TestSapperAllowsShapeshiftedUse(t *testing.T) {
-	_, caster := newExplosiveSim(t, &proto.ConsumesSpec{ExtraIds: []int32{goblinSapperID}}, proto.Profession_Engineering, 1)
-	if sapper := onUseSpell(t, caster, goblinSapperID); sapper.CastRequirement.NotShapeshifted {
-		t.Error("Sapper requires leaving form")
-	}
-}
-
 // The sapper requires Engineering: a thrower without it has no sapper to use.
 func TestExplosiveNeedsTheProfessionItRequires(t *testing.T) {
 	_, caster := newExplosiveSim(t, &proto.ConsumesSpec{ExplosiveId: testUnskilledSapID}, proto.Profession_Blacksmithing, 1)

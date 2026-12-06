@@ -32,3 +32,5 @@ export const Default: Story = {
 		)),
 	},
 };
+
+export const TwoColumns: Story = { args: { ...Default.args, columns: 2 } };

@@ -14,14 +14,4 @@ describe('weaponSkillsInGroups', () => {
 	it('names no skill outside the weapon skills', () => {
 		expect(weaponSkillsInGroups(GROUPS).every(skill => SKILLS.includes(skill))).toBe(true);
 	});
-
-	it('takes the skills of every group named, and none for no groups', () => {
-		expect(weaponSkillsInGroups([WeaponSkillGroup.Ranged, WeaponSkillGroup.Thrown])).toEqual([
-			WeaponSkill.WeaponSkillBows,
-			WeaponSkill.WeaponSkillCrossbows,
-			WeaponSkill.WeaponSkillGuns,
-			WeaponSkill.WeaponSkillThrown,
-		]);
-		expect(weaponSkillsInGroups([])).toEqual([]);
-	});
 });

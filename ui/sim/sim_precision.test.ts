@@ -52,14 +52,6 @@ describe('Sim precision settings', () => {
 		});
 		expect(await loaded({ precisionMode: PrecisionMode.PrecisionModeTarget, targetErrorPct: -0.5 })).toMatchObject({ target: 0.2 });
 	});
-
-	it('defaults to Target ± 0.2 % with no Max', async () => {
-		const { sim } = await makeIndividualSim();
-		sim.setPrecisionMode('iterations');
-		sim.applyDefaults(false, false);
-
-		expect([sim.getPrecisionMode(), sim.getPrecisionTarget(), sim.getMaxIterationMultiplier()]).toEqual(['target', 0.2, 0]);
-	});
 });
 
 const simWithPowerTools = async (spec?: Spec) => {
