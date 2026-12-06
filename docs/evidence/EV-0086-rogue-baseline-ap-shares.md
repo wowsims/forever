@@ -1,7 +1,7 @@
 # EV-0086: Rogue attack power shares for Eviscerate, Garrote, Rupture and the poisons
 
-- Claim: each share is its base share, 0.029 of attack power a combo point for Eviscerate, 0.0286 for Garrote, the
-  sim's table for Rupture, 0.0086 for each Deadly Poison tick and stack and 0.0095 for Instant Poison, times the raise
+- Claim: each share is its base share, 0.029 of attack power a combo point for Eviscerate, 0.0291 for Garrote, the
+  sim's table for Rupture, 0.0089 for each Deadly Poison tick and stack and 0.0100 for Instant Poison, times the raise
   build 1.60.1.71309 gave its spell's base damage: 1.113, 1.185, 1.175, 4/3 and 1.205. Measured on Eviscerate rank 8,
   Garrote, Rupture, Deadly Poison IV and Instant Poison VI; the sim takes the same share and raise for every rank.
 - Sources: in-game tests; nothing else recorded
@@ -12,6 +12,8 @@
 - Later count: the raise of every share, §Count of the 2026-12-04 to 2026-12-05 reports
 - Later count: the Eviscerate, Garrote, Rupture, Deadly Poison and Instant Poison shares, §Count of the 2026-11-26 to
   2026-12-05 reports
+- Later count: the Eviscerate, Garrote, Rupture, Deadly Poison and Instant Poison shares in build 1.60.1.71309,
+  §Count of the 2026-12-05 log
 
 The Rupture table is marked as estimated from in-game tests.
 
@@ -19,17 +21,20 @@ The Rupture table is marked as estimated from in-game tests.
 
 - Count: §Count of the 2026-12-04 to 2026-12-05 reports
 - Count: §Count of the 2026-11-26 to 2026-12-05 reports
+- Count: §Count of the 2026-12-05 log
 
 ## Rupture
 
 - Count: §Count of the 2026-12-04 to 2026-12-05 reports
 - Count: §Count of the 2026-11-26 to 2026-12-05 reports
+- Count: §Count of the 2026-12-05 log
 
 ## Deadly Poison
 
 - Count: §Count of the 2026-11-24 log
 - Count: §Count of the 2026-12-04 to 2026-12-05 reports
 - Count: §Count of the 2026-11-26 to 2026-12-05 reports
+- Count: §Count of the 2026-12-05 log
 
 ## Count of the 2026-11-24 log
 
@@ -46,18 +51,18 @@ speed), the average holding the sharpening stone's 8 while the stone is on. This
 stone put on the bare sword raises the logged attack power by 43, and one wearing off lowers it by 43. The offset is 667
 for this sword with the stone and 624 without. The per-stack amount is the slope of the ticks over 1 to 5 stacks.
 
-| Part                 | Ticks | Sheet attack power, mean | Per stack | Formula, 18 + 0.0086 × attack power | Read / formula |
+| Part                 | Ticks | Sheet attack power, mean | Per stack | Formula, 18 + 0.0089 × attack power | Read / formula |
 | -------------------- | ----- | ------------------------ | --------- | ----------------------------------- | -------------- |
-| First run, combat    | 471   | 868                      | 26.09     | 25.46                               | 1.025          |
-| Second run, subtlety | 305   | 797                      | 25.38     | 24.85                               | 1.021          |
-| Third run, combat    | 58    | 810                      | 25.23     | 24.97                               | 1.011          |
-| Third run, subtlety  | 121   | 785                      | 25.74     | 24.75                               | 1.040          |
+| First run, combat    | 471   | 868                      | 26.09     | 25.73                               | 1.014          |
+| Second run, subtlety | 305   | 797                      | 25.38     | 25.09                               | 1.011          |
+| Third run, combat    | 58    | 810                      | 25.23     | 25.21                               | 1.001          |
+| Third run, subtlety  | 121   | 785                      | 25.74     | 24.99                               | 1.030          |
 
-The two large parts differ by 71 attack power and by 0.71 a stack, where a 0.0086 share a tick gives 0.61 and the same
-share spread over the 4 ticks gives 0.15, so the share is per tick and no multiplier sits on top of it. The ticks read
-1 to 4% over the formula, whose share comes from §Count of the 2026-11-26 to 2026-12-05 reports; this log alone gives
-(26.09 − 18) / 868 = 0.0093 a tick. At one stack the ticks read 1.1 under the formula and at five 1.3 over (24.4
-against 25.5 and 128.6 against 127.3 in the first run); that gap has no explanation yet.
+The two large parts differ by 71 attack power and by 0.71 a stack, where a 0.0089 share a tick gives 0.63 and the same
+share spread over the 4 ticks gives 0.16, so the share is per tick and no multiplier sits on top of it. The ticks read
+0 to 3% over the formula, whose share comes from §Count of the 2026-11-26 to 2026-12-05 reports; this log alone gives
+(26.09 − 18) / 868 = 0.0093 a tick. At one stack the ticks read 1.3 under the formula and at five on it (24.4 against
+25.7 and 128.6 against 128.6 in the first run).
 
 ## Count of the 2026-12-04 to 2026-12-05 reports
 
@@ -130,11 +135,13 @@ combo points, 29 to 31 before and 35 to 36 after. The count reads the raise alon
 - Game build: 1.60.1.71139, and 1.60.1.71309 from 2026-12-05 00:57 UTC; before and after the switch as the method
   marks each session
 - Date: 2026-11-26 to 2026-12-05
-- Pull request: #1415
+- Pull request: #1415, read again in #1431
 
 Only non-crit hits and ticks of level 60 rogues count, read before armor, with no resist, absorb, block or overkill,
 against targets of level 55 to 60 and with no aura or hit buff that changes damage done; for Garrote and Rupture the
-rogue has not cast Hemorrhage on the target before the hit. Eviscerate is rank 8, the only rank in the reports. Hits
+rogue has not cast Hemorrhage on the target before the hit. The logged amount before armor is the whole number under the
+hit's exact amount: on a hit with no modifier the amount dealt reads it or one more, about half each (§Count of the
+2026-12-05 log), so each hit is read half a point over it. Eviscerate is rank 8, the only rank in the reports. Hits
 from 2026-12-03 12:00 to 2026-12-04 04:30 UTC, while the normalization speeds changed, are left out, and so are a
 rogue's hits from their own sharpening or weight stone cast to the next fight's combatant info. The attack power is the
 sheet's, as §Count of the 2026-12-04 to 2026-12-05 reports gives it, on the one-hand speed 2.6 and the dagger speed 1.8
@@ -153,16 +160,15 @@ main hand and a one-hand off hand about 70. With a dagger main hand the log over
 rogues who swap a one-hand main hand for a dagger read +179 [+109, +247] over the character sheet the combatant info
 gives (strength, agility, item and aura attack power), and their spells −68 [−161, −4] under it; daggers with attack
 power on the item read +232. Dagger sessions whose logged attack power reads no more over that sheet than the median
-one-hand session read as the one-hand rogues do, 0.0277, 0.0085 and 0.0093 for Garrote and the two poisons and 0.0284 to
-0.0294 for Eviscerate, so the table fits the rogues whose main hand is not a dagger. Ranges are 95%, bootstrapped over
-rogues.
+one-hand session read as the one-hand rogues do, so the table fits the rogues whose main hand is not a dagger. Ranges
+are 95%, bootstrapped over rogues.
 
 | Spell, a combo point or tick | Before the switch, rogues / reports / hits | Share before            | Share after             | Free fit before: base, share; game files' base |
 | ---------------------------- | ------------------------------------------ | ----------------------- | ----------------------- | ---------------------------------------------- |
-| Eviscerate, a combo point    | 191 / 396 / 30,775                         | 0.0289 [0.0284, 0.0294] | 0.0332 [0.0321, 0.0344] | 96 + 151.3 a point, 0.0287; 96 + 151           |
-| Garrote                      | 130 / 248 / 8,743                          | 0.0286 [0.0277, 0.0293] | 0.0339 [0.0332, 0.0346] | 96.7, 0.0234; 92                               |
-| Deadly Poison, a stack       | 85 / 176 / 31,320                          | 0.0086 [0.0084, 0.0088] | 0.0116 [0.0114, 0.0119] | 19.3, 0.0071; 18                               |
-| Instant Poison               | 150 / 298 / 72,688                         | 0.0095 [0.0093, 0.0097] | 0.0112 [0.0109, 0.0115] | 88.7, 0.0087; 88                               |
+| Eviscerate, a combo point    | 191 / 396 / 30,775                         | 0.0290 [0.0286, 0.0295] | 0.0333 [0.0322, 0.0345] | 96 + 151.3 a point, 0.0287; 96 + 151           |
+| Garrote                      | 130 / 248 / 8,743                          | 0.0291 [0.0283, 0.0299] | 0.0345 [0.0337, 0.0351] | 97.2, 0.0234; 92                               |
+| Deadly Poison, a stack       | 85 / 176 / 31,320                          | 0.0089 [0.0087, 0.0091] | 0.0119 [0.0117, 0.0122] | 19.6, 0.0072; 18                               |
+| Instant Poison               | 150 / 298 / 72,688                         | 0.0100 [0.0098, 0.0103] | 0.0118 [0.0115, 0.0121] | 89.2, 0.0087; 88                               |
 
 The combat log's rogue, with a sword main hand and Coup de Grace but no Aggression, reads Eviscerate at 0.0316
 [0.0294, 0.0339] a combo point before the switch (65 non-crit hits, sheet attack power 1026, the logged 1749 less 723)
@@ -170,7 +176,42 @@ and 0.0324 [0.0294, 0.0356] after it (21 hits), where 0.029 × 1.113 gives 0.032
 above the base share. These hits keep every buff, and their ranges are bootstrapped over hits.
 
 After the switch the fits hold 122, 73, 44 and 82 rogues. Each share after holds its share before times the raise
-inside its range: 1.149, 1.185, 1.349 and 1.179 against 1.113, 1.185, 4/3 and 1.205. Before the switch Rupture's
-shares read 0.0088, 0.0175, 0.027, 0.029 and 0.029 at 1 to 5 combo points, on 15, 16, 14, 9 and 23 rogues, each at or
-under the table's 0.01, 0.02, 0.03, 0.03 and 0.03, and at 2 and 3 points the table is outside the range. The table
-stays until more rogues are counted.
+inside its range: 1.148, 1.186, 1.337 and 1.180 against 1.113, 1.185, 4/3 and 1.205. Before the switch Rupture's
+shares read 0.0094 [0.0092, 0.0106], 0.0180 [0.0173, 0.0201], 0.0276 [0.0259, 0.0304], 0.0297 [0.0255, 0.0368] and
+0.0295 [0.0286, 0.0306] at 1 to 5 combo points, on 15, 16, 14, 9 and 23 rogues, each range holding the table's 0.01,
+0.02, 0.03, 0.03 and 0.03.
+
+## Count of the 2026-12-05 log
+
+- Sources: combat log `WoWCombatLog-120526_154628`, one level 60 rogue, five Upper Blackrock Spire runs, two subtlety
+  and three combat, with the StatLedger addon's character sheet record of the session
+- Game build: 1.60.1.71309, on hotfix push 114715; whether the player relogged after it not recorded
+- Date: 2026-12-05 15:46 to 20:06 UTC−5 (2026-12-05 20:46 to 2026-12-06 01:06 UTC)
+- Pull request: #1431
+
+The rogue wields a sword in the main hand and an axe in the off hand. The character sheet's attack power is the addon's
+record (base plus positive less negative), and in combat the logged attack power less floor(14 × (the main hand's
+average + the stone's 8) ÷ 2.4), 723 with the stone and 676 without; the two agree on 76% of the rogue's casts. The
+third run is left out: its logged attack power reads about 130 over the sheet and its Deadly Poison ticks do not follow
+it. The count takes non-crit hits and ticks with no resist, absorb or block on targets of level 60 and up, each read as
+its amount before armor plus half a point, divided by the talents on it (Opportunity's 1.20 on subtlety Garrote,
+Serrated Blades' 1.30 on Rupture, Aggression and Coup de Grace on Eviscerate) and taken outside Venom's buff; the base
+is held at the game files' value. On hits with no modifier the amount dealt is the amount before armor or one more
+(Garrote 28 and 24, Deadly Poison 235 and 317, Instant Poison 369 and 406), so the logged amount before armor is the
+whole number under the exact one. Ranges are 95%, bootstrapped over casts for Garrote and Rupture, over application
+chains for Deadly Poison and over hits for the rest.
+
+| Spell                                | Hits (casts) | Share                   | Sim                     |
+| ------------------------------------ | ------------ | ----------------------- | ----------------------- |
+| Garrote, subtlety                    | 307 (81)     | 0.0352 [0.0349, 0.0354] | 0.0291 × 1.185 = 0.0345 |
+| Garrote, combat, no talent           | 32 (7)       | 0.0346 [0.0338, 0.0353] | 0.0345                  |
+| Rupture, 3 combo points              | 142 (31)     | 0.0351 [0.0348, 0.0355] | 0.03 × 1.175 = 0.0353   |
+| Rupture, 4 combo points              | 167 (33)     | 0.0349 [0.0346, 0.0351] | 0.0353                  |
+| Rupture, 5 combo points              | 82 (15)      | 0.0350 [0.0346, 0.0354] | 0.0353                  |
+| Deadly Poison IV, a tick and a stack | 312 (111)    | 0.0121 [0.0120, 0.0122] | 0.0089 × 4/3 = 0.0119   |
+| Instant Poison VI                    | 284          | 0.0116 [0.0107, 0.0126] | 0.0100 × 1.205 = 0.0121 |
+| Eviscerate, a combo point            | 135          | 0.0339 [0.0320, 0.0363] | 0.029 × 1.113 = 0.0323  |
+
+Garrote on subtlety and Deadly Poison read 2% over the sim and Rupture at 4 combo points 1% under it, each outside
+its range; the other rows hold it. The log has no Rupture at 1 or 2 combo points. Deadly Poison reads the same at 1 to 5 stacks (0.0119 to 0.0121).
+Eviscerate's fit takes Zeal's flat damage as a free term.

@@ -186,7 +186,8 @@ func driveManaTideTotems(char *core.Character, party *proto.PartyBuffs) {
 // The Windfury Totem hit the raid aura procs, the main hand's weapon damage.
 var windfuryTotemStrike = spelldata.MustFind(10610)
 
-// For the procs that hear Windfury Totem hits apart from other main-hand specials, as a paladin's seals do.
+// For the effects that tell Windfury Totem hits apart from other main-hand specials, as a paladin's seals and Death
+// Mark's store do.
 func IsWindfuryTotemStrike(spell *core.Spell) bool {
 	return spell.SpellID == windfuryTotemStrike.ID
 }
