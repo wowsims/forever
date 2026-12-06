@@ -289,8 +289,8 @@ func registerSkyborneCasts(character *Character, spellID int32, castTime time.Du
 // Command's rows, 20576 for the hunter and 20575 for the warlock, add a flat 5 to every effect of Tamed
 // Pet Passive (8875 hunter, 18727 to 18730 warlock), whose one effect is A_MOD_DAMAGE_PERCENT_DONE 0 on
 // every school. The spell store carries neither the rows nor the passives, so the 5% is applied here.
-// A guardian carries no Tamed Pet Passive, so an item's creature (EV-0270) and the hunter's hawks deal no more
-// for an orc.
+// A guardian carries no Tamed Pet Passive: an item's creature and the hunter's hawks deal no more for an orc
+// (EV-0270).
 // The pets exist from construction, and a pet's PseudoStats set after finalize do not survive a reset.
 func applyCommand(character *Character) {
 	if character.Class != proto.Class_ClassHunter && character.Class != proto.Class_ClassWarlock {

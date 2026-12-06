@@ -6,7 +6,8 @@
   each cast end, a fire hit of the spell's amount that then adds a stack of its debuff; each stack, up to 5, adds 80 to
   the fire damage the target takes from every caster, at each hit's spell coefficient, and stays for the spell's 45 s
   after the dragonling is gone. It casts Flame Breath 8873 about once a minute, a fire hit of 305 on the enemies in its
-  cone, which takes Flame Buffet's stacks like any fire hit. An orc owner's Command adds nothing to its damage.
+  cone, which takes Flame Buffet's stacks like any fire hit. An orc owner's Command adds nothing to its
+  damage, nor to an orc hunter's hawks.
 - Sources: the player's two summons: the combat log `WoWCombatLog-120526_204250.txt` of a level 60 warlock, uploaded
   as report QmMAKFgwzL7DPtVc fight 1 (Servant of Razelikh, level 57, held at 1 health), and report kDPWzdgwA7RfjxQy
   fights 2 and 3 (Darkmaster Gandling, Scholomance), the same warlock 78 minutes later in a longer log of which fight 1
@@ -43,9 +44,9 @@
   y1pZvGw2HKBcfRTQ ydbTrYDQv8kNnwmX ytQfcY1BkxdrAbF8 ywgZmRfrvYBT2MA9 zY7HNRDbc8ACwLp6
 - Game build: the player's summons 1.60.1.71309, hotfix push not recorded; Rezznik's reports 1.60.1.70959 to
   1.60.1.71309 by the report dates (70959 was listed from 2026-11-17 15:19 UTC in the US and 2026-11-18 02:04 UTC in the
-  EU), hotfixes not recorded
+  EU), hotfixes not recorded; the hunter reports as §Command and the hunter's hawks states
 - Date: the player's summons 2026-12-06 01:42 to 03:01 UTC (the local log's 2026-12-05 20:42:50 local time); Rezznik's
-  reports 2026-11-18 to 2026-12-06
+  reports 2026-11-18 to 2026-12-06; the hunter reports 2026-12-04 19:01 to 2026-12-06 09:19 UTC
 - Pull request: #1432
 
 Neither the item's use nor the player's summon logs, so the player's timers run from the dragonling's first swing, a
@@ -76,6 +77,64 @@ The warlock is an orc (he casts Blood Fury in the second summon's fight), and hi
 or lower, never 5% above: Command reaches no guardian. Its rows 20575 and 20576 add their 5 to Tamed Pet Passive, which
 a hunter's pet and a warlock's demon carry, and the sim leaves every guardian out of it.
 
+## Command and the hunter's hawks
+
+- Sources: Warcraft Logs, the 132 reports listed below (all fights; one holds a hunter of each group), from a seeded
+  sample of 400 of the 2,490 public reports that start after 2026-12-04 19:00 UTC and show a hunter's hawk
+- Game build: 1.60.1.71139 after the 2026-12-04 hotfix (on the realms from about 18:52 UTC) for the reports that start
+  before 2026-12-05 05:10 UTC, 1.60.1.71309 from then on; hotfix pushes not recorded. Every report starts after both
+  the 2026-12-01 pet damage change and the 2026-12-04 hunter hotfix.
+
+Level 60 hunters with Unleashed Fury 5/5 and Focused Fire 2/2, 100 normal hits or more of their hawks in the report. A
+hit is a hawk's white swing that is no crit, glancing blow or block, before armor, with the hawk's attack power from
+the swing's own cast event. An orc is a hunter who casts Blood Fury 20572 in the report. A hunter who is no orc casts
+Berserking, War Stomp, Shadowmeld or Stoneform (31 hunter reports) or sits in the other faction than every Blood Fury
+caster (39). The 23 hunter reports of the orcs' faction with no racial cast are left out. "Over the line" is the mean
+hit over the sim's swing for that attack power (EV-0073).
+
+| Report start, UTC          | Hunters | Hunter reports | Normal hits | Hawk attack power | Hit  | Over the line |
+| -------------------------- | ------- | -------------- | ----------- | ----------------- | ---- | ------------- |
+| 12-04 19:00 to 12-05 05:45 | orc     | 28             | 8,780       | 1559              | 57.4 | 0.990         |
+| 12-04 19:00 to 12-05 05:45 | not orc | 20             | 6,899       | 1509              | 56.1 | 0.988         |
+| 12-05 05:45 to 12-06 00:00 | orc     | 28             | 8,841       | 1538              | 56.8 | 0.988         |
+| 12-05 05:45 to 12-06 00:00 | not orc | 37             | 11,248      | 1514              | 56.3 | 0.988         |
+| 12-06 00:00 on             | orc     | 10             | 2,820       | 1543              | 57.1 | 0.991         |
+| 12-06 00:00 on             | not orc | 13             | 4,386       | 1364              | 52.5 | 0.980         |
+
+The sim's line runs a little high at low attack power, which is the last window's gap: its other hunters' hawks carry
+180 less. With the attack power taken out by the reports themselves, a line through the 70 other hunter reports (22,533
+hits, 67 hunters), the 66 orc hunter reports (20,441 hits, 61 hunters) read 0.999 of it, 0.997 to 1.001 at 95% over
+hunter reports. Command's 5% would read 1.050.
+
+Orc hunters' reports (65):
+
+1kAYCDpJVh2mHabf, 1vLx6yXManzmTCcG, 23JTZ7GDHq1QymBX, 2LQhtyFrPmnxM4aY, 6MXwHNKCWdfjcyGY, 6d8tRcFyh3zHqm7V,
+7Dmy2nHJNAqwpTzt, 7qCvPFZagDknwQW6, 8Mg2f6P31xKawV9d, 9KhpJXLPHV1yvCAB, A6dHRFXrP7W39Q4Y, Fm3QLfxYhWkRbK9a,
+G3JCjRxKFHmw1kpN, GCm1qwbDtxgRTAX7, Gf6V1KPXxwNQWDpc, H2cjhAa3J7CyDbKz, HB4TbCvY1ZDrV6P2, L8PnRAa3jvKY4dQZ,
+LGr1pvmkTxZc4DB8, LXb6rRxWMBYjpgqQ, LwTc6mVP9xqJdDBA, Mk36gc2CW1yfXR8p, NjcCqTf6HvwY72Xb, PzvTR7pWaZwKhcYQ,
+QCDB6fqVgN8XxrtA, QF8H7rdMq43nwGaR, RQ2b8TgzwCpYDdHG, Rbkg2fYxW3J7DzPM, Tz9VXRC2x1brQ8MF, VJ9htHWRwL2yTD8G,
+VnZgNTAJCzrqwG3m, W1rcFTza7Jh4fZNx, WhkK8Rbwm3TpyVGt, Wx1TBLy42gRN6hCk, XcYZpmR2qTznG4Vt, ZkLWMHG2DRNmyFvq,
+ZvtYwNDK9Ffr1Bc8, a4MP19hpwQVAfyGX, aXYDg9R1k4LntzB3, afzXm3r6BbWw7QZF, b36yahVkdcGNwmPR, btqc3ZdQM8NPLKAn,
+cvdjM6zHwy1hYFbR, fRCDBpH8AcmzMdJv, fnxFTWm3tdGarc9N, gGXbZa48v3KxkVFD, gdWavcwJV3Ax6DCm, hakYNcW1mbGvgyXn,
+jNz32H8APZRxcaVJ, jP8QJv2kdtC1WAVL, jzYpTwvaJZdRy8VQ, kxC9TLqGdY1mQVA4, mKHk4T2MByJ8dDhG, mZqQFy8fJchG3Xpr,
+nHWYrfA1MjPmKdhT, nRNbZfVWYTXygK9q, qGMBgAxPdzHYQCrW, rcG24RhLnFvk6zmB, tRBN6xDvgVWaLzhP, tgWTYFkNqKcHnZPf,
+tyrcD9W2bHR71kaQ, vMHtkBR1Yp9byKJz, vW7nYmaK9q2Frgwx, x9WzjBv4F1gqwRP2, yGdbhXxKYf6FAPg1
+
+Other hunters' reports (68):
+
+18YZNt96nJ72zqkB, 2R9qHxhXF7TvdNmg, 3nJq6MG9mTAyfLrB, 48zTXDbH6ytGhp7x, 4pJThzwvDMQra91n, 9VLRPxhrtCTp3kgZ,
+9fzbX4kvPqJxYKcN, 9tAmY8MxNpWn4acg, 9xTt2RCk68cqmLWH, A2Tc6gYvp8QhxKDm, ADBWgPbz4VwfpC76, F8PB2Z7MwtHafWr9,
+FNycaH9MbRhpGAjt, FaHm46KvgptPkLdf, GJFc63bWkHDnyBLA, Gyh9b1tAcYW2pP3N, JgB6aLGxz39Dytvk, Jv3ZgHq2RC4yD6jM,
+JyMNxbHPYVr7aGkd, KTaDmyj6gPf7dZcr, KmcNdhRDMybjW16C, LGMCmPrF9Xc27wj1, N1Lw3c8CTmZdqXxB, NDv6Wdr94V2njhX8,
+NkgVtrFbLXjMHTfG, P7RVh8Q1pTkrnvAH, Pr91Nq2TcdQWhVRm, Q7d6cVGAKYZLPx2T, QWd6HYhmZ4ty3gRJ, RPMKCqgZrtp8DjmB,
+RxNTDdZ3WqXyanYj, VHaq2tBK4bYzNLFx, VyqXKbgCJLp13nZc, XPa7nFHwMcLK91QR, XkjcnF9V6Ygm1GZT, YCJp3gvr4akbyQhV,
+YLPJtWmzF7r48hZ9, YdfDH216hRt3ZTaM, YjJZ3FGbVxCrp9ka, bC327vzWtPRphDdx, bT6RkBNq3918ptca, bjhMNqxGBwTnZc3k,
+bqm2HkrtP3NXAaWf, cP4MaR7tY9jGfmdX, cd6DQNq8gYAXPLjF, dYMHTChAL8BFGJbD, fKrLzwHgGjmVRy6W, fXcvrDT9wJ6NLRad,
+gK4YQpXqVBnr6hdf, j7YdzWk4ND8Gxwnb, jQTp7AfhnCdGJXzv, nGdhf9XMKmL6BcjH, nwJdbz6pyHFXBc9f, nyDPCfQHMdvjZmVR,
+pcGqxkQDgHhLWXda, q943naTWj7PgbXmV, qGMBgAxPdzHYQCrW, t3F1J8vZbRzdNaKD, tYjyFLmBvW7JgzGV, tjDbTPFpJ1AMZngQ,
+tvWq9jCx3MDRVkfp, vJYNr9Z7DhF2XLmC, vfXxnkKJwcFhDa3y, wQT4JWFbD9GAPYVB, wrdvZnGPJ7RyADzb, yTaX1vjWf42AM3Bz,
+ypcvgnPk9FGj3q1d, zH1pWMF3LawdXbDy
+
 ## Open
 
 - Why the first player summon's two Flame Breaths logged nothing on Servant of Razelikh, which was in the cone by
@@ -92,5 +151,7 @@ a hunter's pet and a warlock's demon carry, and the sim leaves every guardian ou
   one, the smaller bonus.
 - The dragonling's swing crits 4 times in the player's 51 swings; a guardian in the sim carries no crit chance.
 - Nothing in the sim damages a guardian, so the dragonling stays up its 60 s.
-- Command was read on the dragonling alone. The other guardians an orc hunter or warlock can own, the hunter's
-  Summon Hawk among them, follow from the game files and are not measured.
+- Command was read on the dragonling and the hawks. The other item guardians an orc hunter or warlock can own
+  (Gnomish Battle Chicken, Dragon's Call's whelp) follow from the game files and are not measured.
+- The tamed pets of the same hunter reports give no reading of Command: the family's damage share is not in the
+  reports, and the orc pets read 0.94 of the other hunters' line, 0.86 to 1.01.
