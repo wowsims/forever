@@ -7,14 +7,13 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
-	"github.com/wowsims/forever/sim/core/stats"
 )
 
 // The Arcanite Dragonling 12473 that Arcanite Dragonling's 19804 summons. Health, armor, swing and spell timing in
 // EV-0270. Flame Buffet comes first when both spells are due.
 var arcaniteDragonling = shared.GuardianCreature{
 	Name:   "Arcanite Dragonling",
-	Health: 700.0 / 4365, // 700 at level 60
+	Health: 700 / core.CreatureHealthMaxLevel,
 	Armor:  1.0,
 	Swing:  shared.GuardianSwing{Damage: 115, Speed: 2.0},
 	Casts: []shared.GuardianCast{{
@@ -36,25 +35,17 @@ var arcaniteDragonling = shared.GuardianCreature{
 	}},
 }
 
-// A landed hit adds a stack of the spell's debuff after its own damage. Each stack raises the damage every caster's
-// spells of the debuff's school take by its amount at the spell's coefficient, and the dragonlings of every owner
-// stack one debuff on a target.
+// Each stack of the debuff raises the damage its school's spells take by its amount at the spell's coefficient, and
+// the dragonlings of every owner stack one debuff on a target.
 func flameBuffet(dragonling *shared.Guardian) core.SpellConfig {
 	row := spelldata.MustFind(9658)
 	hit, taken := row.DamageEffect(), row.FirstAura(dbcenums.A_MOD_DAMAGE_TAKEN)
 	perStack := taken.AverageAt(dragonling.Level)
-	var schools []stats.SchoolIndex
-	for school := core.SpellSchoolHoly; school <= core.SpellSchoolArcane; school <<= 1 {
-		if taken.Misc&int32(school) != 0 {
-			schools = append(schools, school.SchoolIndex())
-		}
-	}
+	school := core.SpellSchool(taken.Misc).SchoolIndex()
 	debuffs := dragonling.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
 		config := spelldata.AuraConfig(row)
 		config.OnStacksChange = func(_ *core.Aura, _ *core.Simulation, oldStacks, newStacks int32) {
-			for _, i := range schools {
-				target.PseudoStats.SchoolBonusSpellDamage[i] += perStack * float64(newStacks-oldStacks)
-			}
+			target.PseudoStats.SchoolBonusSpellDamage[school] += perStack * float64(newStacks-oldStacks)
 		}
 		return target.GetOrRegisterAura(config)
 	})

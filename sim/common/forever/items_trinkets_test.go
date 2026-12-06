@@ -1547,12 +1547,7 @@ func TestFlamebreakTalismanAddsItsSecondAgilityAgainstAnElemental(t *testing.T) 
 func TestFlameBuffetStacksRaiseTheFireDamageTakenAtTheSpellsCoefficient(t *testing.T) {
 	sim, character := trinketWarrior(t, 16022)
 	character.AutoAttacks.CancelAutoSwing(sim)
-	var dragonling *core.Pet
-	for _, pet := range character.Pets {
-		if pet.Name == "Arcanite Dragonling" {
-			dragonling = pet
-		}
-	}
+	dragonling := ownedGuardian(character, "Arcanite Dragonling")
 	if dragonling == nil {
 		t.Fatal("the wearer of 16022 owns no Arcanite Dragonling")
 	}
@@ -1562,7 +1557,6 @@ func TestFlameBuffetStacksRaiseTheFireDamageTakenAtTheSpellsCoefficient(t *testi
 		t.Fatalf("9658 states %v fire damage taken a stack, want a positive amount on fire alone", perStack)
 	}
 	target := character.CurrentTarget
-	bonus := func() float64 { return target.PseudoStats.SchoolBonusSpellDamage[stats.SchoolIndexFire] }
 	breath := dragonling.GetSpell(core.ActionID{SpellID: 8873})
 	hit := func() float64 {
 		result := breath.CalcDamage(sim, target, 100, breath.OutcomeAlwaysHit)
@@ -1578,14 +1572,11 @@ func TestFlameBuffetStacksRaiseTheFireDamageTakenAtTheSpellsCoefficient(t *testi
 		t.Fatal("as the summon runs out, the dragonling is up or its target carries no Flame Buffet stack")
 	}
 	stacks := float64(debuff.GetStacks())
-	if got, want := bonus(), stacks*perStack; got != want {
-		t.Errorf("%v stacks add %v fire damage taken, want %v", stacks, got, want)
-	}
 	with := hit()
 
 	stepTo(t, sim, debuff.ExpiresAt())
-	if debuff.IsActive() || bonus() != 0 {
-		t.Fatalf("after the debuff expires it is up %v and the target takes %v more fire damage, want neither", debuff.IsActive(), bonus())
+	if debuff.IsActive() {
+		t.Fatal("the debuff is still up after it expires")
 	}
 	if got, want := with-hit(), breath.BonusCoefficient*stacks*perStack; breath.BonusCoefficient == 0 || math.Abs(got-want) > 1e-9 {
 		t.Errorf("the stacks add %v to a fire hit at coefficient %v, want %v", got, breath.BonusCoefficient, want)

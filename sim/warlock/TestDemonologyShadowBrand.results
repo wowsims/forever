@@ -89,7 +89,7 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ArcaniteDragonling-16022"
  value: {
-  dps: 1012.69701
+  dps: 1012.12212
   tps: 815.4776
   dtps: 10.73218
  }
@@ -819,7 +819,7 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 1023.44167
+  dps: 1022.78815
   tps: 825.4258
   dtps: 11.47319
  }

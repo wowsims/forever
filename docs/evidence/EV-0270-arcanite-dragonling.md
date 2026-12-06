@@ -72,6 +72,10 @@ The spells' amounts are the game files' at level 60, counted from BaseLevel 0: F
 its debuff 20 plus 1 a level, Flame Breath 5 plus 5 a level. Flame Breath's 40 to 60 s wait is fitted from one measured
 wait, 49.7 s, and Rezznik's dragonlings die before a second cast, so it is a fit from thin data.
 
+The warlock is an orc (he casts Blood Fury in the second summon's fight), and his dragonling's amounts are Rezznik's
+or lower, never 5% above: Command reaches no guardian. Its rows 20575 and 20576 add their 5 to Tamed Pet Passive, which
+a hunter's pet and a warlock's demon carry, and the sim leaves every guardian out of it.
+
 ## Open
 
 - Why the first player summon's two Flame Breaths logged nothing on Servant of Razelikh, which was in the cone by
@@ -88,3 +92,5 @@ wait, 49.7 s, and Rezznik's dragonlings die before a second cast, so it is a fit
   one, the smaller bonus.
 - The dragonling's swing crits 4 times in the player's 51 swings; a guardian in the sim carries no crit chance.
 - Nothing in the sim damages a guardian, so the dragonling stays up its 60 s.
+- Command was read on the dragonling alone. The other guardians an orc hunter or warlock can own, the hunter's
+  Summon Hawk among them, follow from the game files and are not measured.

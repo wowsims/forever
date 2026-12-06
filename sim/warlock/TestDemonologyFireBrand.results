@@ -93,7 +93,7 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-ArcaniteDragonling-16022"
  value: {
-  dps: 1037.24091
+  dps: 1036.65743
   tps: 782.6983
   dtps: 8.43261
   hps: 0.93867
@@ -921,7 +921,7 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 997.16723
+  dps: 996.5355
   tps: 766.44875
   dtps: 8.79347
   hps: 0.82554

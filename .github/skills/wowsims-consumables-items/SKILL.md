@@ -128,15 +128,14 @@ is registered. Items and enchants work differently:
   draw from `FirstMin` to `FirstMax` after the summon. A creature's spells reach the store through
   `overrides.ExtraSpells`, and `shared.GuardianBuff` casts one on the creature, and on its owner too where the spell
   targets the master. A damage spell is a `Config` written beside its creature at the creature's level: Acid Spit in
-  `sim/common/forever/items_dragons_call.go`, and Flame Buffet in `sim/common/forever/items_arcanite_dragonling.go`,
-  whose debuff on the target every owner's dragonling stacks. A use whose creature has no entry registers nothing,
-  and the generator lists the item as missing its effect until the next db run after the entry lands. A summon on a
-  proc or a set bonus
-  is wired by hand with `shared.RegisterItemGuardian`, `shared.Guardians` and `shared.SummonGuardians`: Dragon's Call's
-  whelp in `sim/common/forever/items_weapons.go`, its creature in `sim/common/forever/items_dragons_call.go`, and the
-  Violet Sorcerer's Vestments elemental in `sim/common/forever/items_sets.go`. A summon that is no guardian (a
-  companion, a sign, an area effect) goes in `overrides.NotGuardianSummons` with its reason; a totem stays out by its
-  summon slot.
+  `sim/common/forever/items_dragons_call.go`, and Flame Buffet with its debuff in
+  `sim/common/forever/items_arcanite_dragonling.go`. A use whose creature has no entry registers nothing, and the
+  generator lists the item as missing its effect until the next db run after the entry lands. A summon on a proc or a
+  set bonus is wired by hand with `shared.RegisterItemGuardian`, `shared.Guardians` and `shared.SummonGuardians`:
+  Dragon's Call's whelp in `sim/common/forever/items_weapons.go`, its creature in
+  `sim/common/forever/items_dragons_call.go`, and the Violet Sorcerer's Vestments elemental in
+  `sim/common/forever/items_sets.go`. A summon that is no guardian (a companion, a sign, an area effect) goes in
+  `overrides.NotGuardianSummons` with its reason; a totem stays out by its summon slot.
   Where the creature comes up, beside its owner to walk in or on the enemy, follows the summon spell (R-0055).
 - **The folder follows who can use the item**, as `references/rulings.md` states. A class test binary registers only
   its own package, so a shared set left in a class folder never reaches the other classes' AllItems suites;
