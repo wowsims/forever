@@ -2,7 +2,7 @@
 
 - Claim: both Mutilate strikes take the poison bonus from the poisons on the target at the cast; a poison that either
   strike's poison proc puts up during the cast raises neither strike. The main-hand strike logs before the off-hand
-  strike, and a main-hand strike that kills the target leaves no off-hand strike.
+  strike, a main-hand strike that kills the target leaves no off-hand strike, and Cold Blood crits both strikes.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every indexed stream with a Mutilate strike: 253 rogue
   units (one rogue in one report) in 251 streams of 251 reports, too many to list
 - Game build: 1.60.1.70938 to 1.60.1.71139 by report date (70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19
@@ -12,7 +12,8 @@
 - Date: 2026-11-14 to 2026-11-26 (report starts 2026-11-14 04:17 to 2026-11-26 14:38 UTC; the census reads reports from
   2026-10-14 to 2026-11-27, and the first Mutilate is in a report of 2026-11-14)
 - Pull request: #1272
-- Later count: the log order of the strikes, §Count of the 2026-11-09 to 2026-12-03 reports
+- Later count: the log order of the strikes and Cold Blood on both strikes, §Count of the 2026-11-09 to 2026-12-03
+  reports
 
 ## Method
 
@@ -36,15 +37,18 @@ the bonus. Weapon damage spreads each group, so the share of hits at 1.1 or abov
 where some hits take the bonus shows a larger share than the clean group.
 
 Scripts and outputs: `requests/forever-aura-order-1127` in the log parser's folder, `specials.py` with
-`specials_out.txt` for the main hand and the log order, `mut_hands.py` with `mut_hands_out.txt` for both strikes and
-the split by hotfix push 114313, and `mut_shank.py` with `mut_shank_out.txt` for the units with off-hand Instant Poison.
+`specials_out.txt` for the main hand, `mut_hands.py` with `mut_hands_out.txt` for both strikes, the poison's log order
+and the split by hotfix push 114313, and `mut_shank.py` with `mut_shank_out.txt` for the units with off-hand Instant
+Poison.
 
 ## Log order
 
-- Count: §Count of the 2026-11-09 to 2026-12-03 reports
-
 The poison a cast puts up logs after both strikes: of the 6,018 off-hand normal hits whose cast put a poison up, it
 logs between the two strikes in 1.
+
+The order of the strikes:
+
+- Count: §Count of the 2026-11-09 to 2026-12-03 reports
 
 ## Readings
 
@@ -100,10 +104,13 @@ A unit is one cast event of Mutilate (399956, 1241582 or 1241584) and the rogue'
 rank's two strike ids within 50 ms of it, in log order. A repeated event is kept once; a stream holds the events of one
 millisecond in log order. A run logged in two reports counts twice.
 
-Of 322,107 casts with no avoid logged under the cast id, 315,929 are followed by both strikes, the main hand first in
-315,916 and the off hand first in 1; 12 hold two main-hand strikes. The last strike logs within 2 ms of the cast in 96%.
-5,516 casts hold one strike, the main hand in 5,369 and the off hand in 147, and in the first 250 streams 1,115 of
-1,193 such main-hand strikes are killing blows. 1,324 hold none.
+Of 323,107 casts with no avoid logged under the cast id, 315,929 are followed by two strikes: the main hand then the off
+hand in 315,916, the off hand first in 1, and two main-hand strikes in 12. The last of the two logs within 2 ms of the
+cast in 96%. 5,516 casts hold one strike: the main hand in 5,369, of which 5,204 are killing blows, and the off hand in
+147. 338 hold three or four strikes, and 1,324 hold none.
+
+Cold Blood (14177) is removed within 50 ms of 1,290 casts with two strikes. Both strikes crit in 1,263 of them, and in
+24 more one strike is blocked and the other crits. One cast holds two hits and two hold a hit beside a crit.
 
 Scripts and output: `requests/forever-two-hit-casts-1206` in the log parser's folder, `mutilate_flow.py` with
 `mutilate_flow_out.txt`.

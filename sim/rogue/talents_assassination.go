@@ -136,7 +136,8 @@ func (rogue *Rogue) registerColdBlood() {
 	coldBloodAura := rogue.RegisterAura(spelldata.AuraConfig(coldBloodRank))
 
 	coldBloodAura.OnCastResult = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-		if spell.Flags.Matches(SpellFlagColdBlooded) && spell.ProcMask.Matches(core.ProcMaskMeleeMH) && result.Landed() {
+		// Both Mutilate strikes take Cold Blood, so the off-hand strike, cast second, spends it (EV-0223).
+		if spell.Flags.Matches(SpellFlagColdBlooded) && spell != rogue.MutilateMH && result.Landed() {
 			aura.Deactivate(sim)
 		}
 	}
