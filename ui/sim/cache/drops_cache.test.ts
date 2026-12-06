@@ -1,0 +1,67 @@
+import { BulkSettings, BulkSimRequest, RaidSimRequest } from '@generated/proto/api';
+import { ItemSpec, Race } from '@generated/proto/common';
+import { RELEASE, withRelease } from '@testing/build_info';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { dropsCacheKey, dropsCacheOn, readDropsCache, writeDropsCache } from './drops_cache';
+
+const request = ({ requestId = 'a', seed = 7n, race = Race.RaceHuman, items = [30], database = true, iterations = 100 } = {}) =>
+	BulkSimRequest.create({
+		requestId,
+		baseRequest: RaidSimRequest.create({
+			requestId,
+			raid: { parties: [{ players: [{ race, database: database ? { items: [{ id: 30 }] } : undefined }] }] },
+			simOptions: { iterations, randomSeed: seed },
+		}),
+		bulkSettings: BulkSettings.create({ singleChange: true, items: items.map(id => ItemSpec.create({ id })) }),
+		allResults: true,
+	});
+
+describe('dropsCacheKey', () => {
+	let restore: () => void;
+	beforeEach(() => {
+		restore = withRelease(RELEASE);
+	});
+	afterEach(() => restore());
+
+	it('leaves out the request ids, the player database and the picks', () => {
+		expect(dropsCacheKey(request({ requestId: 'b', items: [31, 32], database: false }))).toBe(dropsCacheKey(request()));
+	});
+
+	it('moves with the seed, the iterations the ranking finishes at, any other field of the request, and the build', () => {
+		const key = dropsCacheKey(request());
+		expect(dropsCacheKey(request({ seed: 8n }))).not.toBe(key);
+		expect(dropsCacheKey(request({ iterations: 200 }))).not.toBe(key);
+		expect(dropsCacheKey(request({ race: Race.RaceOrc }))).not.toBe(key);
+		expect(dropsCacheKey({ ...request(), allResults: false })).not.toBe(key);
+		withRelease({ ...RELEASE, commit: 'other' });
+		expect(dropsCacheKey(request())).not.toBe(key);
+	});
+});
+
+describe('dropsCacheOn', () => {
+	afterEach(() => vi.unstubAllEnvs());
+
+	it('holds only in a production build that names its commit, never under vite serve or a development build', () => {
+		vi.stubEnv('PROD', true);
+		vi.stubEnv('MODE', 'production');
+		expect(dropsCacheOn()).toBe(false);
+		const restore = withRelease(RELEASE);
+		expect(dropsCacheOn()).toBe(true);
+		vi.stubEnv('MODE', 'development');
+		expect(dropsCacheOn()).toBe(false);
+		vi.stubEnv('MODE', 'production');
+		vi.stubEnv('PROD', false);
+		expect(dropsCacheOn()).toBe(false);
+		restore();
+	});
+});
+
+describe('the Drops cache store', () => {
+	// The test DOM has no IndexedDB, so every call fails as a broken database would.
+	it('reads a failing database as holding nothing and stores into it without an error', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		await expect(writeDropsCache([{ key: 'k:30', rows: [] }])).resolves.toBeUndefined();
+		expect(await readDropsCache(['k:30'])).toEqual(new Map());
+	});
+});

@@ -742,6 +742,61 @@ func TestBulkRankingCountsTheOrderOnceTheRowsMeetTheTarget(t *testing.T) {
 	}
 }
 
+// With rank_to_baseline each candidate leaves on its own pair with the baseline: lane 1, a constant 5 above it, at the
+// result floor; lane 2, 1.0 ± 38 above it, once that pair ties past the floor; lane 3, 2.05 ± 140 below it, which neither
+// ties nor clears by the cap, at the cap with the baseline. The order's counts take each candidate whose pair settled,
+// lane 3 never, and every projection counts each live candidate to the round it leaves in and the baseline to the cap.
+func TestBulkRankingRankToBaselineLeavesEachCandidateOnItsPair(t *testing.T) {
+	values := func(lane, _ int32) []float64 {
+		return [][]float64{swinging(0, -1, 19), swinging(5, -1, 19), swinging(1, 1, 19), swinging(-2.05, 1, 121)}[lane]
+	}
+	ranking := newBulkRanking(3, 3, defaultTarget)
+	ranking.toBaseline = true
+	decidedRounds := runRanking(t, ranking, values)
+
+	tieAt := int32(rounds.WholeBlocks(math.Ceil(math.Pow(BulkRankingSettleZ*38/2.0, 2))))
+	if tieAt <= BulkRankingResultFloorIterations {
+		t.Fatalf("lane 2 ties at %d, not past the result floor, so the values prove little", tieAt)
+	}
+	leaves := map[int32]int32{0: ranking.maxIterations, 1: BulkRankingResultFloorIterations, 2: tieAt, 3: ranking.maxIterations}
+	for lane, want := range leaves {
+		if got := int32(leftIn(decidedRounds, lane)+1) * BulkRankingBlockIterations; got != want || ranking.lanes[lane].sums.N != want {
+			t.Errorf("lane %d left at %d iterations with %d values, want %d", lane, got, ranking.lanes[lane].sums.N, want)
+		}
+	}
+	if last := decidedRounds[len(decidedRounds)-1]; !last.decision.End || last.settledPairs != 2 || last.totalPairs != 3 {
+		t.Errorf("the cap round decided %+v with %d of %d pairs settled, want the end with lane 3 unsettled", last.decision, last.settledPairs, last.totalPairs)
+	}
+
+	spent := int64(0)
+	for round, decided := range decidedRounds {
+		spent += int64(len(decided.live)) * BulkRankingBlockIterations
+		n := int32(round+1) * BulkRankingBlockIterations
+		want := spent
+		if !decided.decision.End {
+			want += int64(ranking.maxIterations - n)
+			for lane := int32(1); lane <= 3; lane++ {
+				want += int64(max(0, leaves[lane]-n))
+			}
+		}
+		if decided.decision.ProjectedIterations != want {
+			t.Errorf("round %d projects %d, want every live lane to the round it leaves in, %d", round, decided.decision.ProjectedIterations, want)
+		}
+		settled := int32(0)
+		for lane := int32(1); lane <= 2; lane++ {
+			if n >= leaves[lane] {
+				settled++
+			}
+		}
+		if n < BulkRankingResultFloorIterations {
+			settled = 0
+		}
+		if decided.settledPairs != settled {
+			t.Errorf("round %d counts %d pairs settled, want %d", round, decided.settledPairs, settled)
+		}
+	}
+}
+
 // The chance that a seeded Gaussian walk, one standard normal draw per look, crosses a boundary of `z` standard errors
 // at any look from `first` to `last`, by its largest standardized sum, one-sided and two-sided.
 func walkCrossingRates(walks int, first, last int, bounds []float64) (oneSided, twoSided []int) {

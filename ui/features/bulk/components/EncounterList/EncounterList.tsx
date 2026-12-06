@@ -1,16 +1,11 @@
+import { formatEncounterSummary } from '@features/encounter/model/encounter_list';
 import { BulkEncounterRef } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { usePlayer } from '@sim/context/SimHostContext';
 import { useMemo } from 'react';
 
 import { useBulkEncounters } from '../../hooks/useBulkEncounters';
-import {
-	bulkEncounterList,
-	CURRENT_ENCOUNTER_REF,
-	currentEncounterChecked,
-	formatEncounterSummary,
-	setBulkEncounterChecked,
-} from '../../model/builds/encounters';
+import { bulkEncounterList, CURRENT_ENCOUNTER_REF, currentEncounterChecked, setBulkEncounterChecked } from '../../model/builds/encounters';
 import type { SavedRef } from '../../model/builds/saved_refs';
 import { BulkCheckList, type BulkCheckListProps, type BulkCheckRow } from '../BulkCheckList';
 

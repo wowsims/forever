@@ -112,8 +112,6 @@ const COLOR_TOKENS = [
 	'chart-series-6',
 	'chart-series-7',
 	'chart-series-8',
-	'faction-horde',
-	'faction-alliance',
 	'talent-full',
 	'talent-partial',
 	'input-disabled',

@@ -38,9 +38,11 @@ import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant } from '@testing/storybook/fixtures/protos';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import english from '../../../assets/locales/en/translation.json';
+import { UpgradesSlotsProvider, useUpgradesSlotRefs } from '../UpgradesSlots';
 import { BulkTabBody } from './BulkTabBody';
 
 // No i18n mock: the columns show the real copy, and the test setup loads no locale, so this suite loads the English one.
@@ -53,6 +55,15 @@ afterAll(() => {
 
 // Until the sim is ready no gear set is listed; `setReady` lands it.
 const init = vi.hoisted(() => ({ ready: true, listeners: new Set<() => void>() }));
+// The shell's Upgrades run panel slot, which the Upgrades tab body portals its settings into.
+const SlotPanel = () => <div ref={useUpgradesSlotRefs().panel} data-testid="upgrades-slot-panel" />;
+const UpgradesPanelSlot = ({ children }: { children: ReactNode }) => (
+	<UpgradesSlotsProvider>
+		<SlotPanel />
+		{children}
+	</UpgradesSlotsProvider>
+);
+
 vi.mock('@sim/hooks/useSimReady', async () => {
 	const { useSyncExternalStore } = await import('react');
 	const subscribe = (listener: () => void) => {
@@ -66,7 +77,6 @@ const setReady = () => {
 	init.listeners.forEach(listener => listener());
 };
 
-vi.mock('@features/bulk/components/BulkItemSearch', () => ({ BulkItemSearch: () => <div data-testid="bulk-item-search-stub" /> }));
 vi.mock('@features/bulk/components/BulkPickerGroups', () => ({ BulkPickerGroups: () => <div data-testid="bulk-picker-groups-stub" /> }));
 vi.mock('@features/bulk/components/BulkProgress', () => ({ BulkProgressDialog: () => null }));
 vi.mock('@features/bulk/components/BulkSettings', () => ({ BulkSettings: () => <div data-testid="bulk-settings-stub" /> }));
@@ -224,7 +234,9 @@ const mount = ({
 	} as never;
 	render(
 		<SimHostProvider host={host}>
-			<BulkTabBody />
+			<UpgradesPanelSlot>
+				<BulkTabBody />
+			</UpgradesPanelSlot>
 		</SimHostProvider>,
 	);
 	return player;
@@ -266,7 +278,7 @@ beforeEach(() => {
 });
 
 describe('BulkTabBody in Builds mode', () => {
-	it('shows the Builds and Encounters columns in place of the item search and slot pickers in Builds mode', () => {
+	it('shows the Builds and Encounters columns in place of the slot pickers in Builds mode', () => {
 		mount();
 
 		expect(texts((['builds', 'encounters'] as const).map(name => within(column(name)).getByRole('heading', { level: 5 })))).toEqual([
@@ -279,7 +291,6 @@ describe('BulkTabBody in Builds mode', () => {
 			),
 		).toBeTruthy();
 		expect(within(column('encounters')).getByText('Every ticked bundle runs on each encounter, and each encounter gets its own ranking.')).toBeTruthy();
-		expect(screen.queryByTestId('bulk-item-search-stub')).toBeNull();
 		expect(screen.queryByTestId('bulk-picker-groups-stub')).toBeNull();
 		expect(screen.queryByTestId('bulk-gear-actions')).toBeNull();
 		expect(screen.getByTestId('bulk-settings-stub')).toBeTruthy();
@@ -288,10 +299,9 @@ describe('BulkTabBody in Builds mode', () => {
 	it.each<[string, MountOptions]>([
 		['in Gear mode', { mode: 'gear' }],
 		['with power tools off', { powerTools: false }],
-	])('shows the item search and slot pickers and no columns %s', (_case, options) => {
+	])('shows the slot pickers and no columns %s', (_case, options) => {
 		mount(options);
 
-		expect(screen.getByTestId('bulk-item-search-stub')).toBeTruthy();
 		expect(screen.getByTestId('bulk-picker-groups-stub')).toBeTruthy();
 		expect(screen.getByTestId('bulk-gear-actions')).toBeTruthy();
 		expect(screen.queryByTestId(/^bulk-builds-column-/)).toBeNull();

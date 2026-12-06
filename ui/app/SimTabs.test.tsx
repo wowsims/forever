@@ -1,13 +1,15 @@
-import { useActivateTab } from '@features/hooks/useActivateTab';
+import { useActivateTab, useOpenSettings } from '@features/hooks/useActivateTab';
 import { act, render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SimTabDef } from './SimTabDef';
-import { SimTabs, SimTabsPanels, SimTabsStrip } from './SimTabs';
+import { SimTabs, SimTabsPanels, SimTabsStrip, useSideHidden } from './SimTabs';
 
 const trackPageView = vi.hoisted(() => vi.fn());
 vi.mock('../tracking/utils', () => ({ trackPageView }));
+// The Upgrades side's strip reads the player's batch mode; these tests cover only which tab and side are open.
+vi.mock('@features/bulk/components/BulkModeTabs', () => ({ BulkModeTabs: () => null }));
 
 // How the bulk results renderer returns to the gear tab: a button inside one pane opening another.
 const Activators = ({ ids }: { ids: string[] }) => {
@@ -21,11 +23,22 @@ const Activators = ({ ids }: { ids: string[] }) => {
 	);
 };
 
+// How the encounter field's pencil opens Settings, with the side it leaves open.
+const SettingsOpener = () => {
+	const openSettings = useOpenSettings();
+	return <button className="open-settings" data-side={useSideHidden('upgrades') ? 'single' : 'upgrades'} onClick={openSettings} />;
+};
+
 // The pane is whatever the declaration wraps; the tab and the panel are React's.
 const makeTab = (id: string, index: number, ids: string[]) => (
 	<SimTabDef key={id} id={id} title={id}>
 		<div id={id} data-testid="sim-tab">
-			{index === 0 && <Activators ids={ids} />}
+			{index === 0 && (
+				<>
+					<Activators ids={ids} />
+					<SettingsOpener />
+				</>
+			)}
 		</div>
 	</SimTabDef>
 );
@@ -161,8 +174,26 @@ describe('SimTabs', () => {
 		expect(trackPageView).toHaveBeenCalledTimes(2);
 	});
 
+	it('opens Settings on the side that is open, so the Upgrades side keeps its strip', async () => {
+		renderTabs(['gear-tab', 'settings-tab', 'bulk-tab']);
+		const opener = () => panes.querySelector<HTMLElement>('.open-settings')!;
+		const openSettings = () =>
+			act(async () => {
+				opener().click();
+			});
+
+		await openSettings();
+		expect(openId()).toBe('settings-tab');
+		expect(opener().dataset.side).toBe('single');
+
+		await activate('bulk-tab');
+		await openSettings();
+		expect(openId()).toBe('settings-tab');
+		expect(opener().dataset.side).toBe('upgrades');
+	});
+
 	it('reads declarations out of a conditional group, so an entry list can be gated', () => {
-		renderTabs(['gear-tab'], <>{makeTab('bulk-tab', 1, [])}</>);
-		expect(tabs().map(el => el.textContent)).toEqual(['gear-tab', 'bulk-tab']);
+		renderTabs(['gear-tab'], <>{makeTab('talents-tab', 1, [])}</>);
+		expect(tabs().map(el => el.textContent)).toEqual(['gear-tab', 'talents-tab']);
 	});
 });

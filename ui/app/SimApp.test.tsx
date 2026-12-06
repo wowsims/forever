@@ -63,6 +63,8 @@ vi.mock('./SimOnboarding', () => ({ SimOnboarding: () => null }));
 // Both reach through the host for the run facade; SidebarActions.test.tsx asserts the sidebar's gate.
 vi.mock('@features/results/components/SimulateAction', () => ({ SimulateAction: () => <button className="dps-action" /> }));
 vi.mock('@features/stat-weights/components/StatWeightsAction', () => ({ StatWeightsAction: () => <button className="ep-weights-action" /> }));
+// Reads the saved encounters and the live encounter, which the stub host does not have.
+vi.mock('@features/encounter/components/SimEncounterPicker', () => ({ SimEncounterPicker: () => <div className="sim-encounter" /> }));
 
 // The real one needs a Player with a live store; what is under test here is the portal, not it.
 vi.mock('@features/character-stats', () => ({ CharacterStats: () => <div className="character-stats-root" /> }));

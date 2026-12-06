@@ -1,6 +1,6 @@
-import { BulkRankingStep, ProgressMetrics } from '@generated/proto/api';
+import { BulkRankingStep, BulkSettings, ProgressMetrics } from '@generated/proto/api';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
-import { Encounter, UnitStats } from '@generated/proto/common';
+import { Encounter, ItemSpec, UnitStats } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { Gear } from '@sim/proto/gear';
 import { describe, expect, it, vi } from 'vitest';
@@ -49,23 +49,23 @@ describe('runCoreBulkSim', () => {
 		expect((runBulkSim.mock.calls[0][3] as { candidates: Gear[] }).candidates).toBe(candidates);
 	});
 
-	it("keeps each top result's paired error to the baseline and tie group", async () => {
+	it("keeps each top result's paired error and difference to the baseline and its tie group", async () => {
 		const gear = {};
 		const runBulkSim = vi.fn(async (..._args: unknown[]) => ({
 			...RESULT,
 			topResults: [
-				{ gear, dpsMetrics: { avg: 1010, stdev: 1 }, pairedErrorToBaseline: 2, tieGroup: 1 },
-				{ gear, dpsMetrics: { avg: 1005, stdev: 1 }, pairedErrorToBaseline: 2, tieGroup: 1 },
-				{ gear, dpsMetrics: { avg: 1000, stdev: 1 }, pairedErrorToBaseline: 3, tieGroup: 2 },
+				{ gear, dpsMetrics: { avg: 1010, stdev: 1 }, pairedErrorToBaseline: 2, pairedDpsDiffToBaseline: 10, tieGroup: 1 },
+				{ gear, dpsMetrics: { avg: 1005, stdev: 1 }, pairedErrorToBaseline: 2, pairedDpsDiffToBaseline: 5, tieGroup: 1 },
+				{ gear, dpsMetrics: { avg: 1000, stdev: 1 }, pairedErrorToBaseline: 3, pairedDpsDiffToBaseline: 0.5, tieGroup: 2 },
 			],
 		}));
 
 		const { topGearResults } = await runCoreBulkSim(context(runBulkSim), new AbortController().signal, {} as never, { encounter: Encounter.create() });
 
-		expect(topGearResults.map(row => [row.pairedErrorToBaseline, row.tieGroup])).toEqual([
-			[2, 1],
-			[2, 1],
-			[3, 2],
+		expect(topGearResults.map(row => [row.pairedErrorToBaseline, row.pairedDpsDiffToBaseline, row.tieGroup])).toEqual([
+			[2, 10, 1],
+			[2, 5, 1],
+			[3, 0.5, 2],
 		]);
 	});
 });
@@ -107,6 +107,31 @@ describe('the progress title', () => {
 			['bulk_tab.progress.sort_step', { count: 5 }],
 			['bulk_tab.progress.sort_step', { count: 5 }],
 			['bulk_tab.progress.baseline_round'],
+		]);
+		t.mockRestore();
+	});
+
+	it('names the picked items compared with the current gear on a rank to the baseline, and the candidates with none', async () => {
+		const t = vi.spyOn(i18n, 't');
+		const titles: unknown[][] = [];
+		const setSimProgress = vi.fn(() => titles.push(t.mock.lastCall!));
+		const runBulkSim = vi.fn(async (onProgress: (progress: ProgressMetrics) => void) => {
+			// Two rings and a one-hander: each fits two slots, so three picks make six candidates.
+			onProgress(ProgressMetrics.create({ rankingStep: BulkRankingStep.BulkRankingStepSort, totalSims: 7, completedSims: 2, totalIterations: 1 }));
+			return RESULT;
+		});
+		const picks = BulkSettings.create({ singleChange: true, items: [ItemSpec.create({ id: 1 }), ItemSpec.create({ id: 2 }), ItemSpec.create({ id: 3 })] });
+
+		for (const settings of [picks, BulkSettings.create()]) {
+			await runCoreBulkSim(context(runBulkSim, setSimProgress), new AbortController().signal, settings, {
+				encounter: Encounter.create(),
+				rankToBaseline: true,
+			});
+		}
+
+		expect(titles).toEqual([
+			['bulk_tab.progress.drops_step', { count: 3 }],
+			['bulk_tab.progress.drops_step', { count: 6 }],
 		]);
 		t.mockRestore();
 	});

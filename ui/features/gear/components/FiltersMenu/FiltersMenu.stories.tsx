@@ -39,3 +39,6 @@ export const WeaponSlot: Story = { args: { slot: ItemSlot.ItemSlotMainHand } };
 export const RangedSlot: Story = { args: { slot: ItemSlot.ItemSlotRanged } };
 
 export const Trinket: Story = { args: { slot: ItemSlot.ItemSlotTrinket1 } };
+
+// A list of every slot, as the Drops items dialog shows it.
+export const EverySlot: Story = { args: { slot: undefined, rows: ['ilvl', 'stats', 'bonus', 'armor', 'weapons', 'ranged'] } };

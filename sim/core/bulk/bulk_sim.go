@@ -81,11 +81,11 @@ func bulkSimCandidates(request *proto.BulkSimRequest) []BulkSimCandidate {
 	return candidates
 }
 
-// The rows a request shows: its top results, the default without them, every candidate with all results, and never
-// more than the candidates.
+// The rows a request shows: its top results, the default without them, every candidate with all results or
+// rank_to_baseline, and never more than the candidates.
 func bulkSimTopResults(request *proto.BulkSimRequest, candidateCount int) int {
 	topResults := int(request.TopResults)
-	if request.AllResults {
+	if request.AllResults || request.RankToBaseline {
 		topResults = candidateCount
 	} else if topResults <= 0 {
 		topResults = BulkSimDefaultTopResults
@@ -105,6 +105,13 @@ func bulkSimLaneRequest(request *proto.BulkSimRequest, gear *proto.EquipmentSpec
 	player.Equipment = googleProto.Clone(gear).(*proto.EquipmentSpec)
 	adjustCandidateImbues(player)
 	return simRequest
+}
+
+// The ranking of a request's candidates, under its SimOptions and rank_to_baseline.
+func newRequestRanking(request *proto.BulkSimRequest, candidateCount int, topResults int) *bulkRanking {
+	ranking := newBulkRanking(int32(candidateCount), topResults, request.BaseRequest.SimOptions)
+	ranking.toBaseline = request.RankToBaseline
+	return ranking
 }
 
 // Runs the baseline and every candidate as lanes of one run under the ranking's rule, on `workers` goroutines.
@@ -127,7 +134,7 @@ func runBulkRanking(request *proto.BulkSimRequest, candidates []BulkSimCandidate
 		return bulkSimLaneRequest(request, candidates[lane-1].Gear, seed)
 	}
 
-	ranking := newBulkRanking(int32(len(candidates)), topResults, request.BaseRequest.SimOptions)
+	ranking := newRequestRanking(request, len(candidates), topResults)
 	var onProgress func(rounds.Progress)
 	if progress != nil {
 		onProgress = func(p rounds.Progress) {
@@ -154,7 +161,7 @@ func runBulkRanking(request *proto.BulkSimRequest, candidates []BulkSimCandidate
 		Workers:       workers,
 		Rule:          ranking,
 		OnProgress:    onProgress,
-		InitialTotal:  estimateBulkSimIterations(len(candidates), topResults),
+		InitialTotal:  ranking.estimatedIterations(),
 		Signals:       signals,
 	})
 	if err != nil {
@@ -194,7 +201,8 @@ func (ranking *bulkRanking) result(baselineGear *proto.EquipmentSpec, candidates
 // The baseline and the shown rows by mean, each row's metrics from its values, its paired error to the baseline over
 // the iterations both ran, and each row's tie group (BulkGearResult.tie_group). The step metrics hold the narrow step, when
 // candidates outside the shown rows ran, and the sort step, when the shown rows ran alone, with the Target ± the rows
-// met and the widest ± among them and the baseline; their durations are the caller's.
+// and the baseline met and the widest ± among them, the baseline alone with rank_to_baseline; their durations are the
+// caller's.
 func bulkRankingResult(ranking *bulkRanking, baselineGear *proto.EquipmentSpec, candidates []BulkSimCandidate, seed int64, workers int) *proto.BulkSimResult {
 	result := &proto.BulkSimResult{
 		Baseline: &proto.BulkGearResult{CandidateIndex: -1, Gear: baselineGear, DpsMetrics: bulkSimDistributionMetrics(&ranking.lanes[0], seed)},
@@ -207,12 +215,14 @@ func bulkRankingResult(ranking *bulkRanking, baselineGear *proto.EquipmentSpec, 
 		if i == 0 || pastSettleZ(ranking.paired(leader, lane)) {
 			leader, tieGroup = lane, tieGroup+1
 		}
+		toBaseline := ranking.paired(lane, 0)
 		row := &proto.BulkGearResult{
-			CandidateIndex:        candidate.Index,
-			Gear:                  candidate.Gear,
-			DpsMetrics:            bulkSimDistributionMetrics(&ranking.lanes[lane], seed),
-			PairedErrorToBaseline: pairedError(ranking.paired(lane, 0)),
-			TieGroup:              tieGroup,
+			CandidateIndex:          candidate.Index,
+			Gear:                    candidate.Gear,
+			DpsMetrics:              bulkSimDistributionMetrics(&ranking.lanes[lane], seed),
+			PairedErrorToBaseline:   pairedError(toBaseline),
+			PairedDpsDiffToBaseline: toBaseline.Mean(),
+			TieGroup:                tieGroup,
 		}
 		result.TopResults = append(result.TopResults, row)
 	}

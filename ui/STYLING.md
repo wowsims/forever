@@ -65,7 +65,7 @@ Reach for a **named utility** first, including its variants and `!`-free forms. 
   (`ui/features/gear/components/SelectorModal/ItemList.tsx`) must keep its call. Reach for `clsx`
   when an argument is conditional or a variable, never to wrap or line-break a fixed list.
 
-**Form controls share one size scale.** `Input`, `TextArea`, the text fields, `ComboBox`,
+**Form controls share one size scale.** `Input`, `TextArea`, the text fields,
 `MultiComboBox`, `ChoiceField`'s select, `BooleanPicker`, `Button`, `ButtonGroup` and `ToggleGroup`
 take `size`: `xs`, `sm` or `md`, 24.75px, 31.75px and 34.38px tall at the 14px root. A size sets
 the height and the checkbox box only. The font belongs to the control's type, at every size:
@@ -74,7 +74,7 @@ the height and the checkbox box only. The font belongs to the control's type, at
 the nearest `Field` that sets one (a nested `Field` passes its parent's on, and `xs` also tightens
 the fields themselves), and `sm` outside any. A sized `ButtonGroup` gives its size to every
 `Button` directly in it. A popup's controls take no size from the `Field` it opens from: `Dialog`,
-`Drawer`, `Popover`, `Menu`, `Toast`, the popups of `ComboBox`, `MultiComboBox` and `ChoiceField`'s
+`Drawer`, `Popover`, `Menu`, `Toast`, the popups of `MultiComboBox` and `ChoiceField`'s
 select, and the tour card each reset it. The control renders its size as `data-size`. Each size is
 a pair of tokens in `ui/styles/theme/vars.css` (`--control-<size>-height` and `-padding-x`), beside
 one `--control-gap` for every size. `ui/ui-kit/FormControl/FormControl.css` points a control's
@@ -316,7 +316,8 @@ The tree-wide tests at the `ui/` root run in `npm run test:unit`, all under
 ## 8. Narrow screens
 
 Below `lg` (1024px) is the phone and tablet layout. CSS writes it as `max-lg:`, and code asks `useWideLayout()`
-(`ui/ui-kit/hooks/useWideLayout.ts`), which mirrors `breakpoints.css`. One code path for both widths beats a
+(`ui/ui-kit/hooks/useWideLayout.ts`), which mirrors `breakpoints.css`; `useMediumLayout()` beside it asks the same of
+`md`. One code path for both widths beats a
 pixel-identical desktop: a small desktop change is fine when it removes a branch, a prop or a copy.
 
 - **Size with the tokens.** `--spacing-sim-dock` is the dock's height below `lg` and 0 from `lg` up. Below `lg`

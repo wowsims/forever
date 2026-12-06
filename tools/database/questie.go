@@ -474,12 +474,12 @@ func AddQuestZones(db, from *WowDatabase, areaNames map[int32]string) {
 // game files open the Sunken Temple and Silithus class quests' rewards to every class. An item another source reaches, a
 // craft or a drop, stays open, and one that already has an allowlist keeps it. Quests that together allow every class
 // leave the item open, and so does QuestClassExemptions.
-func ApplyQuestClasses(db *WowDatabase, quests map[int32]*QuestieQuest, items map[int]dbc.Item) {
+func ApplyQuestClasses(db *WowDatabase, quests map[int32]*QuestieQuest) {
 	for _, item := range db.Items {
 		if _, exempt := QuestClassExemptions[item.Id]; exempt {
 			continue
 		}
-		if len(item.ClassAllowlist) > 0 || items[int(item.Id)].Bonding != dbc.BIND_ON_ACQUIRE {
+		if len(item.ClassAllowlist) > 0 || item.BindType != proto.BindType_BindTypeOnPickup {
 			continue
 		}
 		mask := 0

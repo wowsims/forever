@@ -119,8 +119,8 @@ results is `VersusTag`, named by `versusTargetName` (`ui/features/results/model/
 - A container's exported view, the exports the design-system pages use and Popover `container` are settled exceptions
   to the rule that tests and stories add no production code (PR #187).
 - A hover Popover inside a Dialog needs its own Escape handling: the Dialog closes on Escape before the popover hears
-  it, so a consumer that wants Escape to close only the list listens in the capture phase (`MoreSources` in
-  `ui/features/gear/components/SelectorModal/ItemSource.tsx`).
+  it, so a consumer that wants Escape to close only the list listens in the capture phase (`MoreSourcesPopover` in
+  `ui/features/gear/components/MoreSourcesPopover/MoreSourcesPopover.tsx`).
 
 ## Decisions already made
 

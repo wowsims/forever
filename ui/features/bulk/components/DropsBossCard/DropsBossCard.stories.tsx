@@ -1,0 +1,102 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { dropsCardsFixture } from '@testing/storybook/fixtures/bulk-drops';
+import { makeUIItem } from '@testing/storybook/fixtures/protos';
+import { expect, fn, userEvent, within } from 'storybook/test';
+
+import { DropsBossCardView } from './DropsBossCard';
+
+const [top, second, none] = dropsCardsFixture();
+
+const meta = {
+	title: 'Features/Bulk/DropsBossCard',
+	component: DropsBossCardView,
+	tags: ['autodocs'],
+	args: top,
+	argTypes: { strip: { control: 'object' }, label: { control: 'object' }, best: { control: 'object' } },
+	decorators: [
+		Story => (
+			<div className="w-80">
+				<Story />
+			</div>
+		),
+	],
+} satisfies Meta<typeof DropsBossCardView>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const onEquip = fn();
+
+// A worn item shows "Equipped" in its strip slot; every other icon carries a [+] that equips it.
+export const Default: Story = {
+	args: { onSelect: fn(), strip: top.strip.map(entry => (entry.gainPct === null ? entry : { ...entry, onEquip })) },
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByTestId('drops-boss-select'));
+		await expect(args.onSelect).toHaveBeenCalledOnce();
+		await userEvent.click(canvas.getAllByTestId('drops-boss-equip')[0]);
+		await expect(onEquip).toHaveBeenCalledOnce();
+		await expect(args.onSelect).toHaveBeenCalledOnce();
+	},
+};
+
+export const AllUpgrades: Story = { args: second };
+
+/** The source's upgrades simmed together as one set; the (i) names the items in it. */
+export const CombinedGain: Story = {
+	args: { ...second, combined: { dps: 768.2, pct: 2.43, marginPct: 0.12, proven: true, items: ['Mark of the Dragon Lord', 'Reiver Claws'], leftOut: [] } },
+};
+
+/** Two hand upgrades cannot both be worn, so the set leaves the smaller one out and says so. */
+export const CombinedGainPartial: Story = {
+	args: {
+		...second,
+		strip: [
+			...second.strip,
+			{
+				itemId: 2004,
+				item: makeUIItem({ id: 2004, name: 'Dracorian Gauntlets', icon: 'inv_gauntlets_29', ilvl: 63 }),
+				name: 'Dracorian Gauntlets',
+				gainPct: 0.2,
+				upgrade: true,
+			},
+		],
+		combined: {
+			dps: 768.2,
+			pct: 2.43,
+			marginPct: 0.12,
+			proven: true,
+			items: ['Mark of the Dragon Lord', 'Reiver Claws'],
+			leftOut: ['Dracorian Gauntlets'],
+		},
+	},
+};
+
+/** A set whose gain stays within the sim's error: grey, and the (i) says it is not proven. */
+export const CombinedGainUnproven: Story = {
+	args: { ...second, combined: { dps: 752.1, pct: 0.06, marginPct: 0.11, proven: false, items: ['Mark of the Dragon Lord', 'Reiver Claws'], leftOut: [] } },
+};
+
+export const Selected: Story = { args: { selected: true } };
+
+/** An upgrade card with its rank hidden, as every order but Recommended shows it. */
+export const Unranked: Story = { args: { rank: null } };
+
+/** No upgrade: the card dims and names no best gain. */
+export const NoUpgrade: Story = { args: none };
+
+const noIcon = (id: number, name: string, ilvl: number) => ({ itemId: id, item: makeUIItem({ id, name, icon: '', ilvl }), name });
+
+/** Items with no icon keep their tile and item level, so each % stays under its own item. */
+export const MissingIcons: Story = {
+	args: {
+		...none,
+		label: { label: 'Darkmaster Gandling', detail: 'Scholomance' },
+		strip: [
+			{ ...noIcon(1, 'Missing icon', 61), gainPct: -3.43, upgrade: false },
+			{ ...second.strip[0], itemId: 2, gainPct: -18.2, upgrade: false },
+			{ ...noIcon(3, 'Missing icon too', 63), gainPct: -25.35, upgrade: false },
+			{ ...noIcon(4, 'Worn, missing icon', 58), gainPct: null, upgrade: false },
+		],
+	},
+};
