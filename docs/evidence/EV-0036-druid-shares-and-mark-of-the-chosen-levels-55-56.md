@@ -35,9 +35,9 @@ The row's ProcTypeMask also names helpful spells taken, but every proc in the lo
 
 The method is EV-0268 §Method.
 
-| Spell                                | Value                 | Fit                                                                                                                                             |
-| ------------------------------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rake Rank 4 (9904), direct           | 0.065                 | 176 of 176 hits                                                                                                                                 |
-| Rake Rank 4 (9904), periodic         | 0.065                 | 394 of 398 ticks                                                                                                                                |
-| Pounce Bleed Rank 3 (9826), periodic | 0.025, with Genesis   | 17 of 17 ticks with Rend and Tear; without Genesis 0 of 17; the ticks show only two readings, so the share is held at the earlier counts' 0.025 |
-| Ferocious Bite Rank 5 (22829)        | 0.037 per combo point | 27 of 27 bites; any k in [0.0358, 0.0377] fits all 27; the extra energy term fits at 3.1, 2.5 misses one bite                                   |
+| Spell                                | Value                 | Fit                                                                                                                                                                           |
+| ------------------------------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rake Rank 4 (9904), direct           | 0.065                 | 176 of 176 hits                                                                                                                                                               |
+| Rake Rank 4 (9904), periodic         | 0.065                 | 394 of 398 ticks                                                                                                                                                              |
+| Pounce Bleed Rank 3 (9826), periodic | 0.025, with Genesis   | 17 of 17 ticks with Rend and Tear; without Genesis 0 of 17; the ticks show only two readings, so the share is held at the 0.025 that EV-0033 and EV-0034 fit on Ranks 1 and 2 |
+| Ferocious Bite Rank 5 (22829)        | 0.037 per combo point | 27 of 27 bites; any k in [0.0358, 0.0377] fits all 27; the extra energy term fits at 3.1, 2.5 misses one bite                                                                 |

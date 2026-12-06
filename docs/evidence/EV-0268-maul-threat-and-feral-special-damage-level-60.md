@@ -42,7 +42,7 @@ each damage model is floored to the logged base.
 
 ## Damage
 
-Paw is the form's weapon damage and AP the attack power as above. Shred and Ravage have few hits.
+Paw is the form's weapon damage and AP the attack power as above.
 
 | Spell                        | Model                                        | Fit                                                          |
 | ---------------------------- | -------------------------------------------- | ------------------------------------------------------------ |
