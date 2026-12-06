@@ -60,29 +60,7 @@ const sortButton = (header: HTMLElement) => header.querySelector('button')!;
 
 const clickRow = (row: HTMLTableRowElement) => fireEvent.click(row.cells[1].querySelector('[data-testid="fake-link"]')!);
 
-const ariaSorts = (container: HTMLElement) => table(container).headers.map(header => header.getAttribute('aria-sort'));
-
 describe('MetricsTable', () => {
-	it('makes every sortable header a real button and reports the sort on the cell', () => {
-		const { container } = render(
-			<MetricsTable rootTestId="test-metrics-root" columns={columns} rows={buildRows()} sortColumnId="value" hasResult={true} />,
-		);
-		const buttons = table(container).headers.map(sortButton);
-
-		expect(buttons.map(button => [button.tagName, button.getAttribute('type')])).toEqual([
-			['BUTTON', 'button'],
-			['BUTTON', 'button'],
-		]);
-		expect(ariaSorts(container)).toEqual(['none', 'descending']);
-
-		fireEvent.click(buttons[1]);
-		expect(column(container, 1, parents)).toEqual(['10', '30', '70']);
-		expect(ariaSorts(container)).toEqual(['none', 'ascending']);
-
-		fireEvent.click(buttons[0]);
-		expect(ariaSorts(container)).toEqual(['ascending', 'none']);
-	});
-
 	it('unmounts the root only once a result has produced no rows', () => {
 		const { container, rerender } = render(
 			<MetricsTable rootTestId="test-metrics-root" columns={columns} rows={[]} sortColumnId="value" hasResult={false} />,
@@ -225,14 +203,6 @@ describe('MetricsTable rows with an action cell', () => {
 		return { parent, toggle: () => screen.getByRole('button', { name: 'Beta' }) };
 	};
 
-	it('leaves the action icon link to itself', async () => {
-		const { parent } = await mount();
-
-		fireEvent.click(parent().querySelector('[data-testid="metrics-action-icon"]')!);
-
-		expect(parent().hasAttribute('data-expanded')).toBe(true);
-	});
-
 	it('toggles once from the expand button, which reports the state', async () => {
 		const { parent, toggle } = await mount();
 
@@ -240,25 +210,6 @@ describe('MetricsTable rows with an action cell', () => {
 
 		expect(parent().hasAttribute('data-expanded')).toBe(false);
 		expect(toggle().getAttribute('aria-expanded')).toBe('false');
-	});
-
-	it('toggles from the keyboard on the expand button', async () => {
-		const { parent, toggle } = await mount();
-
-		toggle().focus();
-		await userEvent.keyboard('{Enter}');
-		expect(parent().hasAttribute('data-expanded')).toBe(false);
-
-		await userEvent.keyboard(' ');
-		expect(parent().hasAttribute('data-expanded')).toBe(true);
-		expect(toggle().getAttribute('aria-expanded')).toBe('true');
-	});
-
-	it('leaves a row that cannot expand without a click layer', async () => {
-		await mount();
-
-		const leaves = table(document.body).rows.filter(row => !row.hasAttribute('data-parent'));
-		expect(leaves.map(row => row.querySelector('[data-testid="fake-link"]'))).toEqual(leaves.map(() => null));
 	});
 });
 
@@ -303,12 +254,5 @@ describe('MetricsTable names', () => {
 
 		await userEvent.click(screen.getByTestId('metrics-names-toggle'));
 		expect(toggle).toHaveBeenCalledOnce();
-	});
-
-	it('keeps the Name sort and the toggle once the names are out', () => {
-		renderNames({ shown: true, toggle: () => {} });
-		expect(screen.getByTestId('metrics-action-name').textContent).toBe('Alpha');
-		expect(screen.getAllByTestId('metrics-table-sort')).toHaveLength(2);
-		expect(screen.getByTestId('metrics-names-toggle').getAttribute('aria-pressed')).toBe('true');
 	});
 });

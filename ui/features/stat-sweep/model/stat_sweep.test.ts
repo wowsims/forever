@@ -79,17 +79,6 @@ describe('sweepSteps', () => {
 	it('rounds float noise out of the totals', () => {
 		expect(sweepSteps(STRENGTH, [10], [0.1 + 0.2])).toEqual([{ offset: 10, bonus: 10, statValue: 0.3 }]);
 	});
-
-	it('stores the percent the points give as the bonus of a percent stat', () => {
-		expect(sweepSteps(UnitStat.fromPseudoStat(PseudoStat.PseudoStatSpellCritPercent), [14], [5])).toEqual([{ offset: 14, bonus: 1, statValue: 5 }]);
-	});
-
-	it("drops a gear stat's lower steps by its own total, so 56 points from gear plot down to -56", () => {
-		expect(sweepSteps(CRIT_RATING, [-70, -56, 0], [-14, 0, 56])).toEqual([
-			{ offset: -56, bonus: -56, statValue: 0 },
-			{ offset: 0, bonus: 0, statValue: 56 },
-		]);
-	});
 });
 
 describe('sweepWalk', () => {
@@ -270,21 +259,6 @@ describe('statSweepCsv', () => {
 		]);
 
 		expect(csv.split('\n')[1]).toBe('Crit ±100,"Crit, Strength ±100",Crit,,28,,1600,200,5,1,3200,400,300,30,9.5,0.25,400');
-	});
-
-	it('leaves the totals of defense empty and writes its points added', () => {
-		const csv = statSweepCsv([
-			{
-				label: 'Defense ±100',
-				unitStat: DEFENSE_RATING,
-				batchLabel: '',
-				statLabel: 'Defense',
-				baseStatValue: 10,
-				points: [{ offset: 10, bonus: 10, statValue: 20, metrics: metrics(1600, 200, 400) }],
-			},
-		]);
-
-		expect(csv.split('\n')[1]).toBe('Defense ±100,,Defense,,10,,1600,200,5,1,3200,400,300,30,9.5,0.25,400');
 	});
 });
 

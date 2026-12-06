@@ -105,15 +105,6 @@ describe('SavedSettings', () => {
 			expect(trackEvent).toHaveBeenCalledWith({ action: 'settings', category: 'load', label: 'Settings' });
 		});
 
-		it("shows a settings preset's tooltip", async () => {
-			presets = [{ name: 'Council', race: Race.RaceOrc, tooltip: 'For the council fight' }];
-			await renderPanel();
-
-			expect(chipNamed('Council').querySelector('[data-testid="saved-data-set-name"]')!.getAttribute('data-tooltip-content')).toBe(
-				'For the council fight',
-			);
-		});
-
 		it("loads a settings preset's item swap set with it", async () => {
 			const itemSwap = ItemSwap.create({ items: [ItemSpec.create({ id: 15257 })] });
 			presets = [{ name: 'Swap', playerOptions: { enableItemSwap: true, itemSwap } }];

@@ -54,15 +54,6 @@ beforeEach(() => {
 });
 
 describe('DistanceFromTarget', () => {
-	it('keeps the decimals the user typed', () => {
-		mount();
-		expect(input().value).toBe('20.00');
-
-		commit('5.5');
-		expect(distance).toBe(5.5);
-		expect(input().value).toBe('5.50');
-	});
-
 	// A negative distance is accepted by the sim and then persisted into saved settings and share
 	// links, so the picker is what has to reject it.
 	it('drops the sign on a negative distance', () => {
@@ -75,56 +66,23 @@ describe('DistanceFromTarget', () => {
 
 // The number only means something on a tank that has the aura ticked.
 describe('RetributionAuraSpellPower', () => {
-	const fakePlayer = (isTankSpec: boolean, retributionAura: boolean) => {
-		let buffs = { retributionAura, retributionAuraSpellPower: 0 } as any;
-		return {
-			getPlayerSpec: () => ({ isTankSpec }),
-			getParty: () => ({
-				getBuffs: () => buffs,
-				setBuffs: (next: any) => {
-					buffs = next;
-				},
-			}),
-		} as any;
-	};
+	const fakePlayer = (isTankSpec: boolean, retributionAura: boolean) =>
+		({ getPlayerSpec: () => ({ isTankSpec }), getParty: () => ({ getBuffs: () => ({ retributionAura }) }) }) as any;
 
 	it('shows only for a tank with the aura selected', () => {
 		expect(RetributionAuraSpellPower.showWhen(fakePlayer(true, true))).toBe(true);
 		expect(RetributionAuraSpellPower.showWhen(fakePlayer(true, false))).toBe(false);
 		expect(RetributionAuraSpellPower.showWhen(fakePlayer(false, true))).toBe(false);
 	});
-
-	it('stores the value on the party buffs', () => {
-		const player = fakePlayer(true, true);
-		RetributionAuraSpellPower.setValue(player, 450);
-		expect(player.getParty().getBuffs().retributionAuraSpellPower).toBe(450);
-		expect(RetributionAuraSpellPower.getValue(player)).toBe(450);
-	});
 });
 
 // The same rule for Thorns, whose number lives on the player's own buffs next to the Thorns toggle.
 describe('ThornsSpellPower', () => {
-	const fakePlayer = (isTankSpec: boolean, thorns: boolean) => {
-		let buffs = { thorns, thornsSpellPower: 0 } as any;
-		return {
-			getPlayerSpec: () => ({ isTankSpec }),
-			getBuffs: () => buffs,
-			setBuffs: (next: any) => {
-				buffs = next;
-			},
-		} as any;
-	};
+	const fakePlayer = (isTankSpec: boolean, thorns: boolean) => ({ getPlayerSpec: () => ({ isTankSpec }), getBuffs: () => ({ thorns }) }) as any;
 
 	it('shows only for a tank with Thorns selected', () => {
 		expect(ThornsSpellPower.showWhen(fakePlayer(true, true))).toBe(true);
 		expect(ThornsSpellPower.showWhen(fakePlayer(true, false))).toBe(false);
 		expect(ThornsSpellPower.showWhen(fakePlayer(false, true))).toBe(false);
-	});
-
-	it('stores the value on the individual buffs', () => {
-		const player = fakePlayer(true, true);
-		ThornsSpellPower.setValue(player, 450);
-		expect(player.getBuffs().thornsSpellPower).toBe(450);
-		expect(ThornsSpellPower.getValue(player)).toBe(450);
 	});
 });

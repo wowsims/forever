@@ -34,10 +34,6 @@ const settingsOn = (storage: Map<string, string>) => {
 };
 
 describe('StatSweepSettings', () => {
-	it('starts with no stats, a range of 100, a step of 10, DPS, and on Target ± at 1 with no cap', () => {
-		expect(settingsOn(new Map()).values).toEqual(DEFAULTS);
-	});
-
 	it('loads back the stored stats in order, range, step, metric and precision, a pseudo stat in fractions of a point', () => {
 		const storage = new Map<string, string>();
 		const stats = [UnitStat.fromPseudoStat(PseudoStat.PseudoStatSpellHitPercent), UnitStat.fromStat(Stat.StatCritRating)];

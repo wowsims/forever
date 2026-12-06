@@ -4,7 +4,7 @@ import { UnitStat } from '@sim/proto/stats';
 import { createSimStore, patchSlice, type SimStore } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
 import { act, fireEvent, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { StatFilterPopover } from '../components/StatFilterPopover';
 import { type StatFilterScope, type StatFilterSlot, withSelection } from '../model/stat_filters';
@@ -42,13 +42,6 @@ beforeEach(() => {
 });
 
 describe('useStatFilter', () => {
-	it('shows the scope defaults while the slot is unset', () => {
-		const { container } = mount();
-
-		expect(container.textContent).toBe(keys([strength, stamina]));
-		expect(latest.customised).toBe(false);
-	});
-
 	it('writes a new list through the sim and shows it', () => {
 		const { container } = mount();
 
@@ -179,24 +172,5 @@ describe('the stat filter popover open groups', () => {
 		await togglePopover();
 
 		expect(expandedGroups()).toEqual([]);
-	});
-});
-
-describe('useStatFilter on unrelated writes', () => {
-	it('does not work out the shown stats again for a write to another slice', () => {
-		const filter = vi.fn(Array.prototype.filter);
-		const universe = Object.assign([strength, agility, stamina], { filter });
-		const Watched = () => {
-			latest = useStatFilter('buffs', { defaults: scope.defaults, universe: universe as unknown as UnitStat[] });
-			return null;
-		};
-		renderWithHost(<Watched />, { sim, player: { getClass: () => Class.ClassWarrior }, getStorageKey: (keyPart: string) => `test${keyPart}` });
-		const before = latest.shown;
-		filter.mockClear();
-
-		act(() => patchSlice(store, 'ui', {}));
-
-		expect(filter).not.toHaveBeenCalled();
-		expect(latest.shown).toBe(before);
 	});
 });

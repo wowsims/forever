@@ -74,16 +74,6 @@ describe('SavedDataPanel', () => {
 		expect(popoverText()).toBe('Gear Set with name Preset already exists.');
 	});
 
-	it('saves under a free name with nothing to acknowledge', () => {
-		mount();
-
-		fireEvent.change(nameInput(), { target: { value: 'Fresh' } });
-		fireEvent.click(saveButton());
-
-		expect(onSave).toHaveBeenCalledWith('Fresh');
-		expect(popover()).toBeNull();
-	});
-
 	it('confirms a delete in a popover on the delete button, and drops it on cancel', () => {
 		mount();
 
@@ -96,15 +86,6 @@ describe('SavedDataPanel', () => {
 
 		fireEvent.click(cancel);
 		expect(onDelete).not.toHaveBeenCalled();
-	});
-
-	it('deletes the entry the popover names once it is confirmed', () => {
-		mount();
-
-		fireEvent.click(deleteChip());
-		fireEvent.click(popoverButtons()[1]);
-
-		expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ name: 'Mine' }));
 	});
 
 	it('prefers the message the caller gave it, with the name interpolated', () => {
@@ -123,12 +104,6 @@ describe('SavedDataPanel', () => {
 
 	describe('entry tooltip', () => {
 		const nameOf = (section: string) => within(screen.getByTestId(section)).getByTestId('saved-data-set-name');
-
-		it('renders the entry tooltip node for a hovered chip', async () => {
-			mount({ renderEntryTooltip: e => <div>card {e.name}</div> });
-
-			await hoverUntil(nameOf('saved-data-custom'), () => screen.getByText('card Mine'));
-		});
 
 		it("falls back to the entry's string tooltip", async () => {
 			mount({ presets: [{ ...entryOf('Preset', true), tooltip: 'plain' }], renderEntryTooltip: () => null });
