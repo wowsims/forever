@@ -396,6 +396,9 @@ export class ActionId {
 				if (label) name += ` (${label})`;
 				break;
 			}
+			case 'Execute':
+				if (tag == 1) name += ` (${i18n.t('common.action_tags.cast')})`;
+				break;
 			case 'Chain Lightning':
 			case 'Lightning Bolt':
 			case 'Lava Burst':
