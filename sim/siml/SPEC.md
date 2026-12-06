@@ -27,10 +27,10 @@ header may still be written, but the printer leaves it out. Text with no file na
 `x.siml`. The first written header of the implied section joins it, and another is `duplicate-section`. A
 double extension that names no section is `unknown-section` at 1:1, and the file's body is not read.
 
-`x.group.siml` is the exception: a group's header names the group, so each group is written under a header of its
-own, which never joins the implied section, and the printer writes it. Every line before the first group header
-but the `siml`, `spec` and `use` lines, a row, `var`, `def` or `when` line alike, belongs to no group and is
-`misplaced-statement`, and that alone.
+`x.group.siml` is the exception. A group's header names the group, so each group is written under a header of its
+own. That header never joins the implied section, and the printer writes it. The `siml`, `spec` and `use` lines may
+come before the first group header. Every other line there belongs to no group, a row, `var`, `def` or `when` line
+alike, and is `misplaced-statement`, and that alone.
 
 Every file may also hold the top-level lines of §3.3. A file holds names only, and the name table (§7) says what
 they mean.
@@ -39,10 +39,10 @@ they mean.
 
 ## 2. Lexical structure
 
-**Source.** Source text is UTF-8. One U+FEFF, a byte order mark, at the start of the source is skipped: positions
+**Source.** Source text is UTF-8. One U+FEFF, a byte order mark, at the start of the source is skipped. Positions
 count from the character after it, and `format` never writes it. Bytes that are not UTF-8 read as U+FFFD, one for
-each maximal subpart of an ill-formed sequence, as the WHATWG decoder of browsers and Node reads them. `\r\n` is
-read as `\n`. A tab counts as one column of indentation, and the printer writes spaces only.
+each maximal subpart of an ill-formed sequence. The WHATWG decoder of browsers and Node reads them the same way.
+`\r\n` is read as `\n`. A tab counts as one column of indentation, and the printer writes spaces only.
 
 **Columns.** In diagnostics, columns count UTF-16 code units and start at 1. Lines also start at 1.
 
@@ -67,11 +67,13 @@ A character that starts no token is the error `bad-character`.
 **Malformed tokens.** Each of these is one token with its own diagnostic:
 
 - a run of digits, letters, `_`, `.` and `µ` that starts with a digit and reads as no literal (`5min`, `1e5`)
-  is `bad-literal`;
-- a string holding an escape JSON does not have, an escape of a lone surrogate (`"\ud800"`), which names no
-  character, or a control character such as a tab, is `bad-character` at that escape or character;
-- `$` or `%` followed by neither a name nor `{`, and `${` or `%{` with no `}` on its line, are `expected-name`;
-- a `\` in `${…}` or `%{…}` followed by anything but `}`, `\` or `n` is `bad-character` at that escape;
+  is `bad-literal`.
+- a string holding an escape JSON does not have is `bad-character` at that escape.
+- a string holding an escape of a lone surrogate (`"\ud800"`), which names no character, is `bad-character` at that
+  escape.
+- a string holding a control character such as a tab is `bad-character` at that character.
+- `$` or `%` followed by neither a name nor `{`, and `${` or `%{` with no `}` on its line, are `expected-name`.
+- a `\` in `${…}` or `%{…}` followed by anything but `}`, `\` or `n` is `bad-character` at that escape.
 - a string with no closing `"` on its line is `unclosed-string`, and raw JSON with no closing backtick is
   `unclosed-raw` at its backtick.
 
@@ -87,9 +89,9 @@ A file is a sequence of **statements**, each starting on a new line.
 
 **When a statement continues.** It continues onto the next line in either of these cases:
 
-- a `(`, `[` or backtick opened in it is still open;
-- it is not a header (§3.2), and the next line that is not blank and not comment-only is indented deeper than
-  the statement's first line and does not start with a header's tokens.
+- a `(`, `[` or backtick opened in it is still open.
+- it is not a header (§3.2). Its next line is indented deeper than its first line and does not start with a header's
+  tokens. The next line is the next one that is not blank and not comment-only.
 
 A `when` line (§6.9) ends at the first `:` that ends one of its lines with no bracket open.
 
@@ -103,18 +105,18 @@ statement after a header belongs to that section, whatever its indentation, unti
 
 A header is a statement that starts with one of these, and its first token must be at column 1:
 
-- `ident :` — a section (§5.1);
+- `ident :` — a section (§5.1).
 - `group string :` — a rotation group (§6.1).
 
-**A body line after the colon.** Text after the colon on the same line is one body line of that section: an
-entry, a slot row, a row or a `var` line. That is how `buffs: greater_blessing_of_kings` works.
+**A body line after the colon.** Text after the colon on the same line is one body line of that section.
+It is an entry, a slot row, a row or a `var` line. That is how `buffs: greater_blessing_of_kings` works.
 
 **Errors.**
 
 - A header that is indented is `indented-header`.
 - A header name that is not in the section table is `unknown-section`.
 - A section the file kind does not hold is `section-not-allowed`.
-- A section written twice is `duplicate-section`. Groups are told apart by their names; see `duplicate-group`.
+- A section written twice is `duplicate-section`. Groups are told apart by their names (see `duplicate-group`).
 - A `group:` header with no name is `parse`.
 - The statements under a header that names no section, or under a `group:` with no name, are not read.
 
@@ -134,11 +136,15 @@ entry, a slot row, a row or a `var` line. That is how `buffs: greater_blessing_o
 `siml`, `spec`, `talents` and `use` must come before the first header (`misplaced-statement`), and each may
 appear once, except `use`.
 
-**Where `spec` and `talents` go.** A file holds what its printer writes (§12.1). `spec` goes in `x.siml`, and in a
-section file whose section reads the spec (`settings`, `simple`) or holds a rotation (category r: `apl`, `simple`,
-`cooldowns`, `prepull`, `priority`, a group), whose names the spec's class reads (§7.1). `talents` goes in `x.siml`
-only. Either line in any other file kind is `misplaced-statement`, so a section file holds only its own category
-(§1).
+**Where `spec` and `talents` go.** A file holds what its printer writes (§12.1). `spec` goes in `x.siml`. It also goes
+in either of these section files:
+
+- a section file whose section reads the spec (`settings`, `simple`).
+- a section file whose section holds a rotation (category r: `apl`, `simple`, `cooldowns`, `prepull`, `priority`, a
+  group), whose names the spec's class reads (§7.1).
+
+`talents` goes in `x.siml` only. Either line in any other file kind is `misplaced-statement`, so a section file
+holds only its own category (§1).
 
 A line whose first word is `siml`, `spec`, `talents`, `use`, `var` or `def` and whose next token is `=` is none of
 these statements. It reads as a line of its section, so `var = 1` under `apl:` is an entry (`unknown-field`).
@@ -230,16 +236,16 @@ value         = literal | int | [ "-" ] , int | string | "true" | "false" | iden
 3. A row's tokens after a complete action that are not `if` give `expected-if`.
 4. In operand position `sequence(` begins an accessor and `group` never does. In step position `sequence "` is
    the action.
-5. The terms of a `field_entry` are values of one field, and a literal right after its first value, with no comma
-   between, is a duration's max (§5.2). A line whose first item has no value, or is followed
-   by `=`, is a `flag_list`; a flag with a value sets a flag-value enum to another of its values (§5.2), and
-   is typed by its field as any entry value is. An entry's values, a flag's value and every argument are read
-   as `term`s, and typing gives `wrong-type` for a term that does not fit its field. `siml`, `spec`, `talents`,
-   `use`, `var` and `def` followed by `=` begin such a line, not a top-level line, a `var` line or a `def` line, so
-   a field of one of those names is written `spec=arms` (`DpsWarrior.Rotation.spec`).
+5. The terms of a `field_entry` are values of one field. A literal right after its first value, with no comma
+   between, is a duration's max (§5.2). A line whose first item has no value, or is followed by `=`, is a
+   `flag_list`. A flag with a value sets a flag-value enum to another of its values (§5.2). Its field types that
+   value, as it does any entry value. An entry's values, a flag's value and every argument are read as `term`s.
+   Typing gives `wrong-type` for a term that does not fit its field. `siml`, `spec`, `talents`, `use`, `var` and
+   `def` followed by `=` begin such a line. They do not begin a top-level line, a `var` line or a `def` line. So a
+   field of one of those names is written `spec=arms` (`DpsWarrior.Rotation.spec`).
 6. **Reserved words.** The name table never holds these as names (§7.4):
-    - `siml spec talents use var with if on until recast recheck for and or not true false none other item when def`;
-    - `cast channel wait move group sequence schedule`;
+    - `siml spec talents use var with if on until recast recheck for and or not true false none other item when def`.
+    - `cast channel wait move group sequence schedule`.
     - the heads (§8.3) and the unit words (§6.6).
 
     Section names are reserved only in header position.
@@ -248,19 +254,24 @@ value         = literal | int | [ "-" ] , int | string | "true" | "false" | iden
    `sequence` and a string, is an action. A value followed by `if` is an action whose step is that value, which
    must be a call, raw JSON or `none`. In step position, `schedule` and `sequence` not followed by a string
    begin a call.
-8. **Names.** In a ref, unit or operand position, `if`, `on`, `until`, `recast`, `recheck`, `for`, `with`, `and`, `or`,
-   `not`, `cast`, `channel`, `wait`, `move`, `group` and `when` never read as a name. `and(`, `or(` and `not(` are calls
-   only with no space before the `(`.
+8. **Names.** In a ref, unit or operand position, `if`, `on`, `until`, `recast`, `recheck`, `for`, `with` and `and`
+   never read as a name. In those positions `or`, `not`, `cast`, `channel`, `wait`, `move`, `group` and `when` never
+   read as a name either. `and(`, `or(` and `not(` are calls only with no space before the `(`.
 9. **Times.** In `prepull:`, a row that starts with an action keyword of note 7, or whose time would be followed
-   by nothing or `if`, is `missing-time`, and the rest reads as its action. A row that is raw JSON alone is a
+   by nothing or `if`, is `missing-time`. The rest of that row reads as its action. A row that is raw JSON alone is a
    whole row, its time inside it (§6.3), and is not `missing-time`. Elsewhere, a row that starts with a
-   number, `-`, `(`, a string, a variable, a placeholder, `true` or `false` reads that value as a time and is
-   `unexpected-time`.
+   number, `-`, `(`, a string, a variable, a placeholder, `true` or `false` is `unexpected-time`. Such a row reads the
+   value it starts with as a time.
 10. **Depth.** A statement nests at most 256 deep, so that reading and printing it stay within a browser's stack.
-    Each `(` and `[` goes one level deeper until it closes, and so do `not` and `schedule "…"` until what they hold
-    ends; each `+`, `-`, `*` and `/` goes one level deeper for the rest of the statement, since an operator chain
-    nests its left operand; and raw JSON goes as many levels deeper as its arrays and objects nest. A token that
-    goes past 256 is `parse` ("the statement nests deeper than 256"), before raw JSON is read.
+    Each of these makes the statement nest deeper:
+
+    - each `(` and `[`, one level until it closes.
+    - `not` and `schedule "…"`, one level until what they hold ends.
+    - each `+`, `-`, `*` and `/`, one level for the rest of the statement, since an operator chain nests its left
+      operand.
+    - raw JSON, as many levels as its arrays and objects nest.
+
+    A token that goes past 256 is `parse` ("the statement nests deeper than 256"), before raw JSON is read.
 
 ---
 
@@ -297,25 +308,26 @@ type `UUID`. `Player.class` comes from `spec`
 
 **Categories.** A category is **present** when any of its sections is present, including empty, or when its
 top-level line is present (`talents` for t). A present category's unwritten fields are zero in the file's
-proto. The site's importer loads exactly the present categories, over the page's settings: a field the file leaves
-out, or writes as zero, keeps the page's value, field by field in the setup, its player, its sim settings and its
-cooldowns, while
-any other message the file writes (the consumables, the encounter) replaces the page's whole.
+proto. The site's importer loads exactly the present categories, over the page's settings:
+
+- A field the file leaves out, or writes as zero, keeps the page's value. This holds field by field in the setup, its
+  player, its sim settings and its cooldowns.
+- Any other message the file writes (the consumables, the encounter) replaces the page's whole.
 
 **What a present section sets.** A present section sets its target message present, even when its body is
 empty:
 
 - `consumables`, `buffs`, `party_buffs`, `raid_buffs`, `debuffs`, `encounter`, `sim` (`settings`) and
-  `cooldowns` set the message of that name;
-- `item_swap` sets `Player.item_swap` with its 17 items;
-- `gear` sets `Player.equipment` with its 17 items;
+  `cooldowns` set the message of that name.
+- `item_swap` sets `Player.item_swap` with its 17 items.
+- `gear` sets `Player.equipment` with its 17 items.
 - `settings` sets the spec's `options` message, and its `class_options` message when the spec has one, as every
-  spec's options in the site do;
+  spec's options in the site do.
 - `simple` sets `rotation.simple` and its `spec_rotation_json`, which is `{}` when the section writes no field of
   the spec's `Rotation`.
 
-**A section file's own section** is present when the file writes a statement of it, and otherwise when no file
-the section file uses (§9) brings that section. So `x.apl.siml` holding only `use "y.apl.siml" with …` takes
+**A section file's own section** is present when the file writes a statement of it. Otherwise it is present when
+no file the section file uses (§9) brings that section. So `x.apl.siml` holding only `use "y.apl.siml" with …` takes
 `y`'s rotation without a `section-conflict`, and an empty `x.gear.siml` still yields its 17 empty items.
 
 ### 5.2 Entries
@@ -345,34 +357,35 @@ An entry line sets fields of the section's message. How each field type is writt
   enum to its flag value. A flag may carry a value (`mana_spring_totem=improved`, `pet_uptime=1`), which sets its
   field as an entry would.
 - **Numbers.** A `float` field holds the double nearest the number, rounded to a float32, as the site holds it.
-  The printer writes the shortest decimal that reads back to that float32, the nearer of two, and of two as near
-  the one whose last digit is even (`0.123456789` reads as `0.12345679`). A number past the range of
-  its field is `wrong-type`.
-- **Stats.** A stat field reads a `Stat` short or proto name, or any integer; the printer writes the short name
+  The printer writes the shortest decimal that reads back to that float32. Of two such decimals it writes the one
+  nearer the float32, and of two as near, the one whose last digit is even (`0.123456789` reads as `0.12345679`). A
+  number past the range of its field is `wrong-type`.
+- **Stats.** A stat field reads a `Stat` short or proto name, or any integer. The printer writes the short name
   of a `Stat` value and the number otherwise.
-- **Raw entries.** A line of raw JSON alone is a JSON object of fields of the section by JSON name, each set as
-  its own entry would set it.
+- **Raw entries.** A line of raw JSON alone is a JSON object of fields of the section by JSON name. Each field is
+  set as its own entry would set it.
 - **Messages in arguments.** A message field in a kind's or a message's arguments is written as in an entry,
-  `field(...)` with the field's own name, or as raw JSON, or as `none` for the empty message. Each message of a
-  list of messages is a `field(...)` argument of its own, as it is an entry line of its own in a section
-  (`targets(…, target_inputs(…), target_inputs(…))`). The list may instead be written whole,
+  `field(...)` with the field's own name. It may instead be raw JSON, or `none` for the empty message. Each message
+  of a list of messages is a `field(...)` argument of its own (`targets(…, target_inputs(…), target_inputs(…))`). In a
+  section, each is an entry line of its own. The list may instead be written whole,
   `field=[field(…), …]`, but not both ways (`duplicate-field`). An array indexed by an enum is the argument
   `field(<short name>=<number>, …)`.
 - **Field names.** A field is written by its proto name. A proto name that is not lower snake case is written
   as the snake case of its JSON name (`mhImbue_id` → `mh_imbue_id`). An item ref field whose name ends in
-  `_id` or `_ids` drops that suffix, and a duration its `_ms`, when the shorter name names no other field of the
-  message (`offensive_pot_id` → `offensive_pot`, `extra_ids` → `extra`, `reaction_time_ms` → `reaction_time`). Both
-  the short name and the full name are accepted, and the printer writes the short one.
+  `_id` or `_ids` drops that suffix when the shorter name names no other field of the message. A duration drops its
+  `_ms` on the same condition. Examples are `offensive_pot_id` → `offensive_pot`, `extra_ids` → `extra` and
+  `reaction_time_ms` → `reaction_time`. Both the short name and the full name are accepted, and the printer writes
+  the short one.
 - **Durations.** A singular `int32` field whose name ends in `_ms` is a duration, held in milliseconds. Its short
-  name takes a duration (§2) of whole milliseconds, `reaction_time 250ms` or `reaction_time 1s`, and its full name a
-  number with no unit, `reaction_time_ms 250`. When the message also has a field `<x>_max_ms` beside `<x>_ms`, that
-  field has no short name: the `<x>` line takes it as an optional second duration, `reaction_time 150ms 350ms`, and
-  its full name with a number sets it alone, `reaction_time_max_ms 350`. Setting it both ways is `duplicate-field`.
-  A max that is not above its duration, on the duration's line or a line of its own, sets no range and gives the
-  warning `max-not-above-min`.
+  name takes a duration (§2) of whole milliseconds, `reaction_time 250ms` or `reaction_time 1s`. Its full name takes
+  a number with no unit, `reaction_time_ms 250`. If the message also has a field `<x>_max_ms` beside `<x>_ms`, that
+  field has no short name. The `<x>` line takes it as an optional second duration, `reaction_time 150ms 350ms`. Its
+  max field's full name with a number sets it alone, `reaction_time_max_ms 350`. Setting it both ways is
+  `duplicate-field`. A max that is not above its duration sets no range and gives the warning `max-not-above-min`. This
+  holds whether the max is written on the duration's line or on a line of its own.
 - **Errors.** Unknown names are `unknown-field`. A field set twice is `duplicate-field`: a list of messages takes
-  a line per message, and any other list one line of all its values. A value that does not fit is `wrong-type`,
-  and so is a duration below zero, past the field's range or holding a fraction of a millisecond. An unknown enum
+  a line per message, and any other list one line of all its values. A value that does not fit is `wrong-type`.
+  So is a duration below zero, past the field's range or holding a fraction of a millisecond. An unknown enum
   value is `unknown-enum`. A number with a unit where a number goes, and a number with no unit or a percentage where
   a duration goes, are `bad-literal`.
 
@@ -410,10 +423,10 @@ line whose first word is a slot word is a slot row, and any other line an entry.
 
 **Encoding `simple:`.** The `simple:` body is encoded into `spec_rotation_json` as **canonical rotation JSON**:
 
-- the spec `Rotation` message's protojson;
-- keys in proto declaration order;
-- enum values by name, and default values left out;
-- doubles in ECMAScript `Number#toString` form;
+- the spec `Rotation` message's protojson.
+- keys in proto declaration order.
+- enum values by name, and default values left out.
+- doubles in ECMAScript `Number#toString` form.
 - no whitespace.
 
 This is the text the site writes (`JSON.stringify(rotationToJson(...))` in `ui/app/preset_utils.ts`).
@@ -441,7 +454,7 @@ group header it is one of the group's `variables`. Anywhere else, a `when` body 
 `misplaced-var`.
 
 **Duplicates.** A duplicate group name is `duplicate-group`. A duplicate variable name in one scope is
-`duplicate-variable`, and so is a variable outside the groups that this file and a used file both declare (§9).
+`duplicate-variable`. So is a variable outside the groups that this file and a used file both declare (§9).
 
 ### 6.2 Rotation type
 
@@ -452,13 +465,12 @@ group header it is one of the group's `variables`. Anywhere else, a `when` body 
 | else any rotation section or rotation `var` line, or the file is an `x.apl.siml` | `TypeAPL`                       |
 | no rotation section                                                              | the rotation category is absent |
 
-The rotation sections are the sections of category r other than `cooldowns:`, which writes `Player.cooldowns` and
-leaves the rotation alone, so a file of cooldowns alone does not replace a rotation on import. In a file that uses
-others (§9),
-the type is read over all of them: an explicit `type` in any of them, else a `simple:` in any of them, else
-`TypeAPL`.
+The rotation sections are the sections of category r other than `cooldowns:`. That section writes
+`Player.cooldowns` and leaves the rotation alone, so a file of cooldowns alone does not replace a rotation on import.
+If a file uses others (§9), the type is read over all of them. The type is an explicit `type` in any of them, else a
+`simple:` in any of them, else `TypeAPL`.
 
-**No `TypeUnknown`.** Inference never yields `TypeUnknown` for a present rotation category; only an explicit
+**No `TypeUnknown`.** Inference never yields `TypeUnknown` for a present rotation category. Only an explicit
 `type unknown` does. An importer must check this, because `Player.fromProto` turns `TypeUnknown` into
 `TypeAuto` (`ui/sim/player/player.ts:1511`).
 
@@ -483,10 +495,10 @@ no type is written with `type unknown`.
 **`#` must hide a row.** A `#` not followed by a row is `bad-hidden-row`, with the message "`#` hides a row;
 write `//` for a comment".
 
-**Raw rows.** A row that is one raw token alone, with no `#`, time, condition or notes, is the JSON of the whole
-row: the `APLPrepullAction` in `prepull:`, its time inside it, and the `APLListItem` elsewhere. Raw JSON in any
-other step position is the action (§6.4). The printer writes a raw row for a row no other form writes, such as
-one whose notes cannot be `///` lines (§12.3) or a prepull row with no time.
+**Raw rows.** A row that is one raw token alone, with no `#`, time, condition or notes, is the JSON of the whole row.
+That JSON is the `APLPrepullAction` in `prepull:`, its time inside it, and the `APLListItem` elsewhere. Raw JSON in any
+other step position is the action (§6.4). The printer writes a raw row for a row no other form writes. Examples are
+a row whose notes cannot be `///` lines (§12.3) and a prepull row with no time.
 
 **A time outside `prepull:`** is `unexpected-time`, and typing does not read it.
 
@@ -639,9 +651,9 @@ of the file. It holds rows, other `when` blocks and comments. No block reaches t
 of the list, and `print` writes the rows flat.
 
 **The line.** `when`, or `# when` (below), an expression and `:`. The statement ends at the first `:` that ends one of
-its lines with no bracket open (§3.1), so a long condition may go on continuation lines; one that ends otherwise, with
-no `:` or with more text after it, is `parse` ("a when line ends with :"). `when` followed by `=` begins no `when`
-line.
+its lines with no bracket open (§3.1). So a long condition may go on continuation lines. A statement that ends
+otherwise, with no `:` or with more text after it, is `parse` ("a when line ends with :"). `when` followed by `=`
+begins no `when` line.
 
 **Where.** Under `priority:` and under a group header. A `when` line anywhere else is `misplaced-when`, at its first
 token, and neither it nor its body is read. `when` reads as no value (§4 note 8), so a `when` inside a
@@ -651,16 +663,18 @@ nothing in its body is the warning `empty-when`.
 **What the rows read as.** Each row of a body reads with its condition joined to the block's:
 
 - the _conjuncts_ of an expression are the values of an `and` written without parentheses at its top, and otherwise
-  the expression alone;
+  the expression alone.
 - a row with condition `C` in blocks with conditions `W1`, the outermost, to `Wn` reads with the condition
-  `{"and": {"vals": conj(W1) ++ … ++ conj(Wn) ++ conj(C)}}`;
-- a row with no `if` reads the same way without `conj(C)`;
+  `{"and": {"vals": conj(W1) ++ … ++ conj(Wn) ++ conj(C)}}`.
+- a row with no `if` reads the same way without `conj(C)`.
 - a row whose join holds one condition, as a row with no `if` in one block does, reads with that condition as
-  written: no `and` is built around it.
+  written. No `and` is built around it.
 
-So `when a and b:` over `cast x if c and d` gives the JSON of `cast x if a and b and c and d`, `when a or b:` over
-`cast x if c` that of `cast x if (a or b) and c`, and `when (a and b):` over `cast x if c` that of
-`cast x if (a and b) and c`.
+So these cases hold:
+
+- `when a and b:` over `cast x if c and d` gives the JSON of `cast x if a and b and c and d`.
+- `when a or b:` over `cast x if c` gives the JSON of `cast x if (a or b) and c`.
+- `when (a and b):` over `cast x if c` gives the JSON of `cast x if (a and b) and c`.
 
 **Hidden blocks.** `# when …:` hides the block: every row in it, nested blocks' included, reads with `"hide": true`.
 A `#` on a row inside works as it does anywhere else.
@@ -669,8 +683,8 @@ A `#` on a row inside works as it does anywhere else.
 `"hide"` to it.
 
 **Notes and positions.** `///` lines directly above a row of a body are that row's notes, and `///` lines above a
-`when` line are `misplaced-note` (§10). Each row of a body keeps its own place in its list, in the order the text
-writes the rows, so a row's index is the one the flat text gives it.
+`when` line are `misplaced-note` (§10). Each row of a body keeps its own place in its list. The rows keep the order
+the text writes them in, so a row's index is the one the flat text gives it.
 
 `format` keeps every block (§12.3).
 
@@ -701,15 +715,17 @@ A def names a value expression. A `var` is a value the sim reads when the rotati
 is read when the file is read, and takes arguments, which lets one value serve several spells, auras or units. No def
 reaches the proto.
 
-**Forms.** `def name(p1, p2, …) = <expr>` declares a def with parameters, each an ident, and `def name = <expr>` (or
-`def name() = <expr>`) one with none. `name(a1, a2, …)` and bare `name` call it where a value goes (§6.5): in a row,
-a `var` value, a `when` condition, a `with` value and another def's value. A word that names a def reads as the def in
-a value position, before the kinds of §8.3, and where a name goes as below; in step position it is `unknown-kind`.
+**Forms.** `def name(p1, p2, …) = <expr>` declares a def with parameters, each an ident. `def name = <expr>` (or
+`def name() = <expr>`) declares one with none. `name(a1, a2, …)` and bare `name` call a def where a value goes (§6.5).
+That is in a row, a `var` value, a `when` condition, a `with` value and another def's value. A word that names a def
+reads as the def in a value position, before the kinds of §8.3. It reads as the def where a name goes too, as below. In
+step position it is `unknown-kind`.
 
-**A def for a name.** A def with no parameters whose value is a name alone, a word of the table, `item.<name>` or
-`other.<name>`, also stands for that name where a name goes: the spell of an action (`cast filler`), the subject of a
-head (`spell(filler)`, `aura(filler)`, `dot(filler)`) and any other field that takes a name. One line then picks a
-spell that every row casting or reading it follows, and a def with parameters may be passed it:
+**A def for a name.** A def with no parameters whose value is a name alone also stands for that name where a name
+goes. That name is a word of the table, `item.<name>` or `other.<name>`. A name goes in the spell of an action
+(`cast filler`). It goes in the subject of a head (`spell(filler)`, `aura(filler)`, `dot(filler)`) and any other field
+that takes a name. One line then picks a spell that every row casting or reading the def follows. A def with
+parameters may be passed the def for a name:
 
 ```
 def filler = shadow_bolt
@@ -728,12 +744,12 @@ name"). A def whose value is not a name gets there what its value gets where a n
 **Where.** At top level or under `apl:`, where a rotation `var` line goes. Anywhere else it is `misplaced-def`, at
 `def`, and the line is still read. A def may be called anywhere in its file, before or after its line.
 
-**Scope.** A def belongs to its file and to the files that `use` it (§9): a file sees its own defs, those of the files
+**Scope.** A def belongs to its file and to the files that `use` it (§9). A file sees its own defs, those of the files
 it uses, and those of the files these use in turn. `use … with` cannot set one. A used file's def reads at the call
-like any other, so the variables and names in its value are read in the calling file, and a diagnostic in its value
-names the used file: `(in def far, at shared.apl.siml:4:5)`. A def named as one of this file's, or that two used files
+like any other. So the variables and names in its value are read in the calling file. A diagnostic in its value names
+the used file: `(in def far, at shared.apl.siml:4:5)`. A def named as one of this file's, or that two used files
 declare, is `duplicate-def`, at the `use` line that brings the second. A file that holds such shared defs and
-variables needs no row of its own: `apls/weave_common.apl.siml` of the hunter holds the weave group and the defs both
+variables needs no row of its own. `apls/weave_common.apl.siml` of the hunter holds the weave group and the defs both
 weave rotations read.
 
 **Calls.**
@@ -742,40 +758,40 @@ weave rotations read.
   A call with another number of arguments than the def has parameters, bare `name` having none, is `def-arity`, at
   the call ("fits takes 1 argument").
 - A call reads as the def's value with each parameter replaced by its argument, on the syntax tree, before typing
-  (§8). In the value, a word equal to a parameter's name is that parameter in every position: a ref (`spell(x)`), an
-  operand, an argument, and a unit before a dot (`x.current_health`, `x.aura(a).is_active`). Written bare, a
-  parameter shadows a name of the table, a kind or a def of the same text. A unit before a dot takes a unit word
+  (§8). In the value, a word equal to a parameter's name is that parameter in every position. That holds in a ref
+  (`spell(x)`), an operand, an argument, and a unit before a dot (`x.current_health`, `x.aura(a).is_active`). Written
+  bare, a parameter shadows a name of the table, a kind or a def of the same text. A unit before a dot takes a unit word
   only, and any other argument there is `wrong-type`, at the argument.
 - The value is typed where the call is, so an argument is a ref, a unit or a value as its parameter's position
   needs. Variables, placeholders and names in the value are read at the call, so `$move_duration` in a group's row
   may mean that group's variable.
-- An argument stays one node, as if written in parentheses: passing `a or b` for `x` in `x and c` reads as
-  `(a or b) and c`, and passing `a and b` reads as `(a and b) and c`. A call keeps the def's value together the same
+- An argument stays one node, as if written in parentheses. Passing `a or b` for `x` in `x and c` reads as
+  `(a or b) and c`. Passing `a and b` reads as `(a and b) and c`. A call keeps the def's value together the same
   way: `$a and fits(x)` reads as `$a and (…)`.
-- A diagnostic in the def's value is reported at the call, its message ending in `(in def fits, at L:C)`, where it is
+- A diagnostic in the def's value is reported at the call. Its message ends in `(in def fits, at L:C)`, where it is
   in the value. One at an argument stays at the argument, its message ending in `(passed to def fits, at L:C)`, where
   the def's name is. A diagnostic of a call in a def's value moves again at each call around it. One that reaches a
-  place by several paths of calls, as `def b = a and a` reaches `a`'s value twice, is reported there once, with the
-  first path in its message.
+  place by several paths of calls is reported there once, with the first path in its message. An example is
+  `def b = a and a`, which reaches `a`'s value twice.
 - Typing reads a def's value at each call, and only there, so a def that no call reads has only its name and
   parameters checked.
-- A file's calls, in a value and where a name goes, expand at most 65536 times, and each call past that is `parse`
+- A file's calls, in a value and where a name goes, expand at most 65536 times. Each call past that is `parse`
   ("the defs expand past 65536 calls").
 
 **Names and errors.**
 
-- A def's name must not be a reserved word (§4 note 6), a head, a unit word, a kind of §8.3, or a name the table holds
-  for the file's class (§7.1): `def-shadows`, at the name. Such a def is not read.
+- A def's name must not be a reserved word (§4 note 6), a head, a unit word or a kind of §8.3. It must not be a name
+  the table holds for the file's class (§7.1) either. Such a def is `def-shadows`, at the name, and is not read.
 - A second def of a name is `duplicate-def`, at its name, and is not read. A parameter written twice is
   `duplicate-parameter`, at the second.
 - A def that calls itself, directly or through other defs, is `reference-cycle` at its name. Its calls read as nothing
-  and report nothing more. The calls in a used file's def read as this file reads them, so a cycle may pass through
+  and report nothing more. The calls in a used file's def read as this file reads them. So a cycle may pass through
   this file's defs and those of several used files. A used file's def on a cycle that holds none of this file's defs
-  is `reference-cycle` at the `use` line that brings it, unless its own file has the cycle, whose error that line
-  reports already.
-- A def that no row, `var`, `when`, `with` or other def calls is the warning `unused-def`, at its name, in a file
-  that writes a row; a file with no row holds its defs for the files that use it. A parameter its
-  value never mentions is the warning `unused-parameter`, at the parameter.
+  is `reference-cycle` at the `use` line that brings it. A cycle inside the used file itself is not reported again. The
+  `use` line reports that file's error already.
+- A def that no row, `var`, `when`, `with` or other def calls is the warning `unused-def`, at its name.
+  This warning comes only in a file that writes a row. A file with no row holds its defs for the files that use it. A
+  parameter its value never mentions is the warning `unused-parameter`, at the parameter.
 
 `format` keeps every def line and every call (§12.3), and `print` writes neither.
 
@@ -789,8 +805,8 @@ committed. Parsing reads the table and the file's class, and nothing else: no ga
 spell list or sim state. This means:
 
 - The same text means the same proto in every implementation, checkout and host.
-- A committed file keeps its meaning when the sim, the spell data or the database change, since the table never
-  changes what a name it holds means (§7.4).
+- A committed file keeps its meaning when the sim, the spell data or the database change. That is so since the table
+  never changes what a name it holds means (§7.4).
 
 ### 7.1 Namespaces and the class
 
@@ -808,15 +824,15 @@ A position (§7.2) reads names in one **namespace**:
 | `suffix`       | random suffixes       | no             |
 
 **The class.** The five spell-like namespaces are read with the `Class` that the file's own `spec` line sets
-(§8.4). A spell-like name means the class's entry in the namespace, else the **shared** entry: the spells and auras
-that gear, consumables and encounters add, which every class reads (§7.4).
+(§8.4). A spell-like name means the class's entry in the namespace, else the **shared** entry. The shared entries
+are the spells and auras that gear, consumables and encounters add, which every class reads (§7.4).
 
 - A file with no `spec` line has no class, and reads the shared entries only. So does a file whose `spec` line
   names no spec (`unknown-spec`).
-- A file that `use` reads (§9) reads its names with its own `spec` line, and the values of a `with` list are read
+- A file that `use` reads (§9) reads its names with its own `spec` line. The values of a `with` list are read
   in the using file.
 
-In one namespace a name means one thing for a class: the table never gives a name that a class holds another
+In one namespace a name means one thing for a class. The table never gives a name that a class holds another
 meaning among the shared entries.
 
 ### 7.2 Positions
@@ -835,17 +851,17 @@ meaning among the shared entries.
 | `ItemSpec.enchant`, `+ <name>` on a slot row                                                                                                                                           | `enchant`                     | the effect id                                            |
 | `ItemSpec.random_suffix`, the suffix of a slot row                                                                                                                                     | `suffix`                      | the random suffix id                                     |
 
-- **Units.** An aura's unit is its kind's `UnitReference` field (the first in declaration order), written as the
-  prefix (`target.aura(x)`) or as an argument, before or after the aura (`aura_is_active(x, source_unit=target)`);
-  a kind with no such field, or with none written, reads `aura`. The prefix counts before an argument, and the
-  first argument before a second. A raw unit reads by its `type`: `Pet` is `pet_aura`; `Self`, `Player`,
-  `AllPlayers` and `Unknown` are `aura`; any other type is `target_aura`. A unit that does not read (a word that is
-  no unit, or raw JSON that is no `UnitReference`) counts as none written, so its own error is the only one.
+- **Units.** An aura's unit is its kind's `UnitReference` field (the first in declaration order). It is written as the
+  prefix (`target.aura(x)`) or as an argument, before or after the aura (`aura_is_active(x, source_unit=target)`).
+  A kind with no such field, or with none written, reads `aura`. The prefix counts before an argument. The
+  first argument counts before a second. A raw unit reads by its `type`. `Pet` is `pet_aura`. `Self`, `Player`,
+  `AllPlayers` and `Unknown` are `aura`. Any other type is `target_aura`. A unit that does not read (a word that is
+  no unit, or raw JSON that is no `UnitReference`) counts as none written. So its own error is the only one.
 - **`item.`** An item in an `ActionID` position is always written `item.<name>`: `cast item.goblin_sapper_charge`,
-  `selected_potion(item.major_frenzy_potion)`. A name without it never falls back to the items, so a spell that
+  `selected_potion(item.major_frenzy_potion)`. A name without it never falls back to the items. So a spell that
   takes an item's name later cannot change what a committed line means. `item.` is written nowhere else: in an
   item field it is `wrong-type`.
-- **`$x`.** A variable in an `ActionID` position, such as `cast $filler`, is `spell-variable`: `ActionID`'s `raw_id`
+- **`$x`.** A variable in an `ActionID` position, such as `cast $filler`, is `spell-variable`. `ActionID`'s `raw_id`
   oneof has no member that names a variable, so no spell can be picked in one. A def for a name (§6.10) picks one
   where the file is read.
 - **Errors.** A name that the position's namespace does not hold for the file is `unknown-name`, at the name (for
@@ -853,36 +869,39 @@ meaning among the shared entries.
   exactly so:
     1. When another namespace holds the name for the file, the first in the order of §7.1 says what the name is.
        When that is `item` and the position reads a spell-like namespace, the message is
-       `<name> is an item; write item.<name>`; otherwise `<name> is <thing>; <place> takes <thing>`, the second
-       thing being the position's: "falcons_call is an enchant; a slot takes an item", "battle_shout is a spell;
+       `<name> is an item; write item.<name>`. Otherwise it is `<name> is <thing>; <place> takes <thing>`. The second
+       thing is the position's: "falcons_call is an enchant; a slot takes an item", "battle_shout is a spell;
        this position takes an aura on a target", "multi_shot is a spell; item. takes an item".
-    2. Otherwise it is `no <thing> is named <name>`, the thing without its article; then `; did you mean <names>?`
-       with the names of the namespace that the file reads within edit distance 2, where an action casts only those
-       the file's spec lets a rotation cast (§7.4), at most three, closest first and then in byte order, joined with
-       `, `; and for a spell-like namespace in a file with no class (§7.1),
+    2. Otherwise it is `no <thing> is named <name>`, the thing without its article. Then comes `; did you mean <names>?`
+       The names are those of the namespace that the file reads within edit distance 2. Where an action casts, only
+       those the file's spec lets a rotation cast (§7.4) count. At most three show, closest first and then in byte
+       order, joined with `, `. For a spell-like namespace in a file with no class (§7.1), the message adds
        `; with no spec, a file reads only the spells and auras every class shares`.
 
     The things are: a spell, an aura, an aura on a target, a boss spell, a pet aura, an item, an enchant, a random
-    suffix. The place is `this position` for a name in an `ActionID` position, `item.` for the name after it,
-    `a slot`, `a slot row's suffix` and `+` for the parts of a slot row, and the field's name for any other item,
-    enchant or suffix field (`offensive_pot takes an item`).
+    suffix. The place is one of these:
+
+    - `this position` for a name in an `ActionID` position.
+    - `item.` for the name after it.
+    - `a slot`, `a slot row's suffix` and `+` for the parts of a slot row.
+    - The field's name for any other item, enchant or suffix field (`offensive_pot takes an item`).
 
 ### 7.3 What a name means
 
 - **Spells and auras.** A spell-like name writes its entry's `ActionID`: `{"spellId": id}`, with its `tag` and
   `rank` when they are not 0.
-- **The rank.** The sim finds a spell or an aura by its spell id and tag, whatever the rank; the rank rides on the
-  proto only for the site's labels. So an `ActionID` with a `spellId` prints by the name of its spell id and tag
-  whatever its rank, and reads back with the rank of the name's entry. §12.4 compares ranks that way. The one
-  exception is the talent of `talent_is_known`, whose rank is the points the player must hold: one with a rank above
-  1 prints as a raw ref and keeps its rank. A committed file writes that test `talent_rank(x) >= N` instead.
-- **Raw refs.** An `ActionID`, item, enchant or suffix that the table does not name prints as raw JSON for its node:
-  the ref itself (``cast `{"spellId":123}` ``), or the slot and a raw `ItemSpec` for a slot row (§12.2). It comes
-  from a site export of something the generator never saw, or from a `talent_is_known` talent with a rank above 1,
-  and it reads back exactly.
+- **The rank.** The sim finds a spell or an aura by its spell id and tag, whatever the rank. The rank rides on the
+  proto only for the site's labels. So an `ActionID` with a `spellId` prints by the name of its spell id and tag,
+  whatever its rank. It reads back with the rank of the name's entry. §12.4 compares ranks that way. The one
+  exception is the talent of `talent_is_known`, whose rank is the points the player must hold. Such a talent with a
+  rank above 1 prints as a raw ref and keeps its rank. A committed file writes that test `talent_rank(x) >= N`
+  instead.
+- **Raw refs.** An `ActionID`, item, enchant or suffix that the table does not name prints as raw JSON for its node.
+  That is the ref itself (``cast `{"spellId":123}` ``), or the slot and a raw `ItemSpec` for a slot row (§12.2). A raw
+  ref comes from a site export of something the generator never saw, or from a `talent_is_known` talent with a rank
+  above 1. It reads back exactly.
 - **`raw-ref`.** A committed file under `ui/specs` holds no raw ref. The repository check (§7.4) reports `raw-ref`
-  at each raw token whose JSON holds a spell id, an item id, an enchant effect id or a random suffix id. The parser
-  never reports it.
+  at each raw token whose JSON holds a spell, item, enchant effect or random suffix id. The parser never reports it.
 
 ### 7.4 The name table
 
@@ -930,227 +949,270 @@ meaning among the shared entries.
   namespaces. `<spec>` is a field name of `Player`'s `spec` oneof (§8.4). `<slot>` is an `ItemSlot` short name
   (§5.3).
 - `tag` and `rank` are left out when they are 0.
-- `registeredBy` lists the specs whose builds register the entry's spell id and tag in its namespace, in byte order;
-  for a class's entry, only that class's specs. It is empty when no build registers it, for a name kept for files
-  written before. Parsing never reads it: editors offer the names the file's spec registers, and the registration
-  check reads it.
-- `uncastable`, only on a `spell` entry and left out when false, is true when no build registers the spell castable
-  (`SpellStats.is_castable`, the sim's APL flag, by which the site's rotation editor lists the spells a cast can
-  pick): an inner spell, such as a trap's effect or the strike a queue casts. Such a name is a `not-castable`
-  warning (§13) where an action casts it, the subject of `cast` and `channel` and the `spell_id` of each other action
-  kind that has one (`multidot`, `cast_friendly_spell`, …), and the sim casts it all the same; it reads in every
-  other position. The message is
-  `<name> is a spell no build lets a rotation cast`, then `; did you mean <names>?` with the castable names of the
-  file's spec that `<name>` extends, or that extend it, by `_` and more (`raptor_strike` for `raptor_strike_tag0`),
-  at most three. Where an action casts, editors offer and suggest only castable names.
-- `icdOnlyBy`, only on an `aura` entry and left out when empty, lists the specs of `registeredBy` whose builds list
-  the aura only as an internal cooldown trigger, in byte order. For a file of one of those specs the sim finds it in
-  `icd_is_ready`, `internal_cooldown` and `trigger_icd` and in no other aura position, where a name of it is
-  `icd-trigger` (§13).
-- `talentOnlyBy`, only on a `spell` entry and left out when empty, lists the specs of `registeredBy` whose builds
-  list the spell only as a talent they hold (step 2 of the generator), in byte order. For a file of one of those
-  specs the sim finds it in `talent_is_known` and `talent_rank` and in no other spell position, where a name of it is
-  `talent-only` (§13); a cast of it is `talent-only` and not also `not-castable`. Those two kinds read a talent's own
-  spell, the `talent_spell_id` option of its field in the class's talents message, which can differ from the spell
-  the talent teaches (`holy_shock` is rank 4 of the spell; the talent is `holy_shock_1311606`), and a name of any
-  other spell there is `not-a-talent` (§13). Editors offer and suggest a talent's own spell only in those two kinds,
-  and a `talentOnlyBy` spell nowhere else.
-- `icdOnlyItems` names the items whose effect the listed specs' builds list only as an internal cooldown trigger, by
-  an item name of `items`, with the specs in byte order. It is written again from the builds on each regeneration. For
-  a file of one of those specs, `item.<name>` in an aura position outside `icd_is_ready`, `internal_cooldown` and
-  `trigger_icd` is `icd-trigger`, as for an `aura` entry's `icdOnlyBy`.
+- `registeredBy` lists the specs whose builds register the entry's spell id and tag in its namespace, in byte order.
+  For a class's entry, it lists only that class's specs. It is empty when no build registers it, for a name kept for
+  files written before. Parsing never reads it: editors offer the names the file's spec registers, and the
+  registration check reads it.
+- `uncastable` is only on a `spell` entry and is left out when false. It is true when no build registers the spell
+  castable (`SpellStats.is_castable`). That is the sim's APL flag, by which the site's rotation editor lists the spells
+  a cast can pick. Such a spell is an inner spell, such as a trap's effect or the strike a queue casts. Such a name is
+  a `not-castable` warning (§13) where an action casts it. Those positions are the subject of `cast` and `channel` and
+  the `spell_id` of each other action kind that has one (`multidot`, `cast_friendly_spell`, …). The sim casts it all
+  the same. The name reads in every other position. The message is
+  `<name> is a spell no build lets a rotation cast`, then `; did you mean <names>?`. The names are the castable names
+  of the file's spec that `<name>` extends, or that extend it, by `_` and more (`raptor_strike` for
+  `raptor_strike_tag0`). At most three are listed. Where an action casts, editors offer and suggest only castable
+  names.
+- `icdOnlyBy` is only on an `aura` entry and is left out when empty. It lists the specs of `registeredBy` whose
+  builds list the aura only as an internal cooldown trigger, in byte order. For a file of one of those specs, the sim
+  finds the aura in `icd_is_ready`, `internal_cooldown` and `trigger_icd` and in no other aura position. For a file of
+  one of those specs, a name of it in any other aura position is `icd-trigger` (§13).
+- `talentOnlyBy` is only on a `spell` entry and is left out when empty. It lists the specs of `registeredBy` whose
+  builds list the spell only as a talent they hold (step 2 of the generator), in byte order. For a file of one of
+  those specs, the sim finds the spell in `talent_is_known` and `talent_rank` and in no other spell position. For a
+  file of one of those specs, a name of it in any other spell position is `talent-only` (§13). A cast of it is
+  `talent-only` and not also `not-castable`. `talent_is_known` and `talent_rank` read a talent's own spell. That spell
+  is the `talent_spell_id` option of its field in the class's talents message. It can differ from the spell the talent
+  teaches (`holy_shock` is rank 4 of the spell, and the talent is `holy_shock_1311606`). A name of any other spell in
+  `talent_is_known` or `talent_rank` is `not-a-talent` (§13). Editors offer and suggest a talent's own spell only in
+  those two kinds, and a `talentOnlyBy` spell nowhere else.
+- `icdOnlyItems` names the items whose effect the listed specs' builds list only as an internal cooldown trigger. Each
+  is an item name of `items`, with its specs in byte order. It is written again from the builds on each regeneration.
+  For a file of one of those specs, `item.<name>` is `icd-trigger` in an aura position outside `icd_is_ready`,
+  `internal_cooldown` and `trigger_icd`, like an `aura` entry's `icdOnlyBy`.
 - `slots` lists, in `ItemSlot` order, the slots of the item types that the entry's enchant rows fit.
 - **Layout.** The keys of every object are in byte order, each entry is on a line of its own, and each level is
   indented two spaces. Empty objects are left out, lines end in LF, and the file ends in one newline. So a
-  regenerated table differs from the committed one by exactly its new and changed entry lines, and by the comma
-  JSON then needs at the end of the line before a new entry that sorts last in its object. The repository's
+  regenerated table differs from the committed one by exactly its new and changed entry lines. It also differs by the
+  comma JSON needs at the end of the line before a new entry that sorts last in its object. The repository's
   formatter would lay the table out otherwise, so `.oxfmtrc.json` leaves it alone.
 - **What a loader checks.** It reads keys exactly, a number by its value (`1.0` is the whole number 1), and `null`
   as absent, except for the table itself.
   It refuses a table that breaks any of these:
     - the table, each of its sections, each class and namespace, and each spell-like or enchant entry is an
-      object; the table and the entries hold only the keys the form shows; `registeredBy` and `slots` are lists of
-      strings; `icdOnlyBy` is a list of strings on an `aura` entry, each a spec of its `registeredBy`; `talentOnlyBy` is
-      the same on a `spell` entry; `uncastable`
-      is `true` on a `spell` entry; each `icdOnlyItems` entry names an item of `items` and is a non-empty list of field
-      names of `Player`'s `spec` oneof;
+      object.
+    - the table and the entries hold only the keys the form shows.
+    - `registeredBy` and `slots` are lists of strings.
+    - `icdOnlyBy` is a list of strings on an `aura` entry, each a spec of its `registeredBy`.
+    - `talentOnlyBy` is the same on a `spell` entry.
+    - `uncastable` is `true` on a `spell` entry.
+    - each `icdOnlyItems` entry names an item of `items` and is a non-empty list of field names of `Player`'s `spec`
+      oneof.
     - every spell id, tag and rank, item id, effect id and random suffix id is a whole number in the range of
-      `int32`;
+      `int32`.
     - every name matches `[a-z_][a-z0-9_]*` and is no reserved word (§4 note 6), which a file would never read as
-      the name, and every id is positive;
-    - in a namespace of a class, or of the shared entries, a spell id and tag have one name;
-    - a name that a class's namespace and the same shared namespace both hold means one spell id and tag;
-    - an item id, and a random suffix id, have one name;
-    - every class is a `Class` short name, every namespace under a class or `shared` a spell-like one, every
-      slot an `ItemSlot` short name, and every spec of `registeredBy` a field name of `Player`'s `spec` oneof.
+      the name.
+    - every id is positive.
+    - in a namespace of a class, or of the shared entries, a spell id and tag have one name.
+    - a name that a class's namespace and the same shared namespace both hold means one spell id and tag.
+    - an item id, and a random suffix id, have one name.
+    - every class is a `Class` short name.
+    - every namespace under a class or `shared` is a spell-like one.
+    - every slot is an `ItemSlot` short name.
+    - every spec of `registeredBy` is a field name of `Player`'s `spec` oneof.
 
 **Printing names.** The printer writes:
 
-- for an `ActionID` with a `spellId` in a spell-like namespace, the class's name for its spell id and tag, else
-  the shared one, whatever its rank;
-- for an `ActionID` with an `itemId` and no tag or rank, `item.` and the item's name; with an `otherId`,
-  `other.<short>`; with none of the three, `none`;
-- for an item id or a random suffix id, its name;
-- for an enchant effect id on an item in slot `s`, of the effect's names whose slots hold `s`, the one with the most
-  slots and the first in byte order of those, else the effect's first name in byte order. An effect that a one-hand
-  and a two-hand weapon row share prints with the one-hand row's name, which fits both kinds of weapon;
+- for an `ActionID` with a `spellId` in a spell-like namespace, whatever its rank, the class's name for its spell id
+  and tag, else the shared one.
+- for an `ActionID` with an `itemId` and no tag or rank, `item.` and the item's name.
+- for an `ActionID` with an `otherId` and no tag or rank, `other.<short>`.
+- for an `ActionID` with none of the three, `none`.
+- for an item id or a random suffix id, its name.
+- for an enchant effect id on an item in slot `s`, the name chosen from the effect's names whose slots hold `s`. It
+  is the one with the most slots and the first in byte order of those. If no name of the effect has slots that hold
+  `s`, it is the effect's first name in byte order. An effect that a one-hand and a two-hand weapon row share prints
+  with the one-hand row's name, which fits both kinds of weapon.
 - a raw ref (§7.3) for anything that has no name.
 
-The class is that of the `spec` line the printed file holds (§12.1). A file printed with none, which has no spec,
-writes only the shared names, and raw JSON for what only a class names, since that is what it reads back.
+The class is that of the `spec` line the printed file holds (§12.1). A file printed with none has no spec. It writes
+only the shared names, and raw JSON for what only a class names, since that is what it reads back.
 
 **Hosts.** Go reads the committed table with `siml.DefaultNames()`, and any table with `siml.ParseNames`. Only a
 build with the `with_db` tag holds the committed table, so `lib.wasm` has none, and without the tag
 `DefaultNames` is an error naming it. `Parse`, `Format` and the printers take a table. `ReadFile` reads with the
-committed table; without the tag it reads a file that writes no name, and refuses one that does with an error naming
+committed table. Without the tag it reads a file that writes no name, and refuses one that does with an error naming
 the tag. A parsed `File` lists the names the file writes, each with what it means, its namespace and its slot row
-(`Names`), and its raw refs as `raw-ref` diagnostics (`RawRefs`), for the checks below; a file with an error lists
-those that read. An editor's `Doc` (`Analyze`) gives the names the file writes with their namespaces, those that
-mean nothing included (`Refs`). A ref's path leads into the loader's message (§1); a name outside it, in a section
-the file kind does not hold, has none.
+(`Names`). It lists its raw refs as `raw-ref` diagnostics (`RawRefs`). Both lists are for the checks below. A file
+with an error lists those that read. An editor's `Doc` (`Analyze`) gives the names the file writes with their
+namespaces, those that mean nothing included (`Refs`). A ref's path leads into the loader's message (§1). A name
+outside it, in a section the file kind does not hold, has none.
 
 **Generating it.** `go run --tags=with_db ./sim/siml/cmd/simlnames -w`, or `make siml-names`, reads the
-committed table, the sim and the database, and, when an entry changed, writes the table back, whole, renamed into
-place. Builds read the committed table and never regenerate it: `make devserver`, `make vscode-apl` and the site
-bundle, whose Vite plugin reads the table, depend on the file alone, so after adding a spell the developer runs
-`make siml-names` (or `make siml`, which also checks `ui/specs`) and commits the table with the change. CI's
+committed table, the sim and the database. When an entry changed, it writes the table back, whole, renamed into
+place. Builds read the committed table and never regenerate it. `make devserver`, `make vscode-apl` and the site
+bundle depend on the file alone. The site bundle's Vite plugin reads the table. So after adding a spell, run
+`make siml-names` (or `make siml`, which also checks `ui/specs`) and commit the table with the change. CI's
 up-to-date check (below) is what catches a table not committed. The generator:
 
-1. **Builds every spec the sim can build**, with no gear, for every playable race and every talents string that
-   puts each talent at rank 1, 2, … up to the highest rank any talent has, each capped at its own. Each runs with
-   the spec's options at their defaults; with every number of the options at 1; and with every number at 1 and one
-   bool of the options true or one enum at another value. So the warrior's `use_battle_shout` registers the tag-0
-   Battle Shout aura, and the hunter's `pet_type` a pet. Every party buff, raid buff, debuff and individual buff is
-   on, and a build that fails is retried without them, then without talents. A spec none of whose builds succeeds
-   adds no names of its own until the sim builds it, and the report (step 11) counts it.
-2. **Collects** a build's player spells into `spell`, its player auras into `aura`, its pets' auras into
-   `pet_aura`, and its targets' auras and spells into `target_aura` and `target_spell`. Each is collected by spell
+1. **Builds every spec the sim can build**, with no gear, for every playable race and each talents string below.
+   Each such string puts every talent at the same rank N, capped at its own, for N from 1 to the highest rank any
+   talent has. Each runs with the spec's options set in each of these ways:
+    - at their defaults
+    - with every number of the options at 1
+    - with every number at 1 and one bool of the options true or one enum at another value
+
+    So the warrior's `use_battle_shout` registers the tag-0 Battle Shout aura, and the hunter's `pet_type` a pet.
+    Every party buff, raid buff, debuff and individual buff is on, and a build that fails is retried without them,
+    then without talents. A spec none of whose builds succeeds adds no names of its own until the sim builds it, and
+    the report (step 11) counts it.
+
+2. **Collects** a build's player spells into `spell` and its player auras into `aura`. It collects its pets' auras
+   into `pet_aura`, and its targets' auras and spells into `target_aura` and `target_spell`. Each is collected by spell
    id and tag, with the highest rank any build registers it with, and whether a build registers it castable
-   (`SpellStats.is_castable`). The talents a build holds (`UnitMetadata.talents`) go into `spell` too, since
-   `talent_is_known` and `talent_rank` read a spell name and most talents register no spell; one the build registers
-   as no spell is uncastable and has no rank, so `talent_is_known(unsealed_wrath)` holds at any rank. A talent a
-   spec's builds list as no spell of theirs goes into its `talentOnlyBy`. Item and other ids are no spell-like names.
-   What these builds register is the class's.
+   (`SpellStats.is_castable`). The talents a build holds (`UnitMetadata.talents`) go into `spell` too. That is
+   because `talent_is_known` and `talent_rank` read a spell name and most talents register no spell. A talent that the
+   build registers as no spell is uncastable and has no rank, so `talent_is_known(unsealed_wrath)` holds at any
+   rank. A talent a spec's builds list as no spell of theirs goes into its `talentOnlyBy`. Item and other ids are no
+   spell-like names. What these builds register is the class's.
 3. **Adds the shared entries.** Each spec is built with its first race, every talent at its highest rank, its
-   default options and every buff (or, when that fails, as its first build that succeeded with every buff), and
-   one of:
-    - an item of the database with `core.HasItemEffect` that the class can use, in the item's first slot; a relic
-      only for the class whose relic type it is;
-    - an item set of the database, with all its items on, when the class can use them all;
+   default options and every buff. When that fails, the spec is built as its first build that succeeded with every
+   buff. Either build then adds one of these:
+    - an item of the database with `core.HasItemEffect` that the class can use, in the item's first slot. A relic
+      goes only to the class whose relic type it is.
+    - an item set of the database, with all its items on, when the class can use them all.
     - an enchant effect with `core.HasEnchantEffect`, on the first item by id that it fits, that has no item effect
-      and that the class can use;
+      and that the class can use.
     - a consumable with an effect, in `extra_ids`, or as a stone or imbue on the main hand of the first weapon that
-      takes it, with the profession it needs;
+      takes it. The spec is built with the profession the consumable needs.
     - a preset encounter, with its targets' inputs as they are, and again with every bool input on.
 
     What such a build registers beyond what the spec's class registers is shared. A build that fails is reported
     and skipped.
 
-4. **Reads the database:** every item of its items (`db.json`, then the leftover database), its consumables and its
-   item icons; every enchant row; and every random suffix.
+4. **Reads the database:**
+    - every item of its items (`db.json`, then the leftover database), its consumables and its item icons
+    - every enchant row
+    - every random suffix
 5. **Takes game names.** A spell's is the database's spell icon name, else the spell store's
-   (`sim/core/spelldata`), else none. An item's is the first name the database gives its id, and its item level is
+   (`sim/core/spelldata`), else none. An item's is the first name the database gives its id. Its item level is
    the item's (`scaling_options` 0) or the consumable's level, else 0. An enchant row's and a suffix's are their
    names.
 6. **Makes base names.** A thing's base name is `identifier(game name)` (§7.6), except:
     - for an enchant, a leading `enchant_` is dropped when a letter follows (`Enchant Cloak - Agility` →
-      `cloak_agility`, but `enchant_2h_weapon_agility`);
-    - an empty base is `<kind>_<id>`, and one that starts with a digit is `<kind>_<base>`;
+      `cloak_agility`, but `enchant_2h_weapon_agility`).
+    - an empty base is `<kind>_<id>`, and one that starts with a digit is `<kind>_<base>`.
     - a reserved word (§4 note 6) is `<base>_<kind>`.
 
     `<kind>` is `spell` for the spell-like namespaces, else `item`, `enchant` or `suffix`.
 
 7. **Finds what needs a name.**
     - For each class, in `Class` order, and each spell-like namespace: every spell id and tag the class registers
-      there that neither the class's nor the shared entries name.
+      there. This covers only those that neither the class's nor the shared entries name.
     - Then for each spell-like namespace: every shared spell id and tag that the shared entries do not name.
     - Every item id and every random suffix id that the table does not name.
-    - For enchants, the rows of one effect id that fit the same slots are one thing, named by the first such row
-      in the database's order. Each that has no entry of its effect id and slots needs one.
+    - For enchants, the rows of one effect id that fit the same slots are one thing. It is named by the first such
+      row in the database's order. Each that has no entry of its effect id and slots needs one.
 8. **Gives new names.** A name is **taken** for a new entry when it is reserved, or means something else where the
-   entry is read: for a class's entry, in the class's and the shared namespace; for a shared entry, in the shared
-   namespace and every class's; for an item, enchant or suffix, in its namespace. The new things of one base name
-   are named together, the bases in byte order and the things of a base in preference order:
+   entry is read. Where the entry is read depends on its kind:
+    - for a class's entry, in the class's and the shared namespace.
+    - for a shared entry, in the shared namespace and every class's.
+    - for an item, enchant or suffix, in its namespace.
+
+    The new things of one base name are named together, the bases in byte order and the things of a base in
+    preference order:
     - The first takes the base name when it is not taken.
-    - Each other takes the base with the first of its qualifiers that no other thing of the base shares, new or
-      already named where the entry is read. For a spell-like entry the qualifiers are its tag (`_external` for
-      −1, `_tag<N>` for N ≥ 0, `_tag_m<N>` for any other negative N), then its rank when it has one (`_rank<N>`,
-      `_rank_m<N>`); for an item, its item level when it is known (`_ilvl<N>`); enchants and suffixes have none.
-      When neither tells apart a spell-like entry that has a rank, the things of the base with its rank are named
-      the way the things of a base are: it takes the base with its rank qualifier when that name is not taken and
-      every other of them is new and comes after it in preference order, else with its rank qualifier and its tag
-      qualifier after it when no other of them has its tag. So Hurricane's rank 1 cast is `hurricane_rank1` and its
-      landing, the same spell id with tag 1, `hurricane_rank1_tag1`, while the rank's tick, another spell id with
-      tag 0, takes its id. Without any of these, it takes `_<id>` (the spell id, item id, effect id or suffix id),
-      and the tag qualifier after it when another thing of the base has the same spell id.
+    - Each other takes the base with the first of its qualifiers that no other thing of the base shares. Those other
+      things are new, or already named where the entry is read. For a spell-like entry the qualifiers are its tag,
+      then its rank when it has one. The tag qualifier is `_external` for −1, `_tag<N>` for N ≥ 0, and `_tag_m<N>`
+      for any other negative N. The rank qualifier is `_rank<N>` for N > 0 and `_rank_m<N>` for any negative N. For an
+      item the qualifier is its item level when it is known (`_ilvl<N>`). Enchants and suffixes have none.
+
+        When neither tells apart a spell-like entry with a rank, the things of its base and rank are named as a base's
+        things are. The entry takes the base with its rank qualifier when both of these hold:
+        - that name is not taken
+        - every other of those things is new and comes after it in preference order
+
+        Otherwise it takes the base with its rank qualifier and its tag qualifier after it, when no other of those
+        things has its tag. So Hurricane's rank 1 cast is `hurricane_rank1`, and its landing is
+        `hurricane_rank1_tag1`. The landing is the same spell id with tag 1. The rank's tick, another spell id with
+        tag 0, takes its id. Without any of these, it takes `_<id>` (the spell id, item id, effect id or suffix id).
+        It takes the tag qualifier after the id when another thing of the base has the same spell id.
+
     - While that name is taken, `_2`, `_3`, … follow it.
 
-    **Preference.** In `spell`, castable first. Then, in every spell-like namespace, tag 0 first, a rank that is no
-    class book rank (`spelldata.IsBookRank`, the hand-kept list in `sim/core/spelldata/book_ranks.go`, since the game
-    files state a book rank like a trained one), the highest rank, the lowest spell id and the lowest tag. So a plain
-    name means the trainer's top rank and a book rank takes a qualifier, unless being castable or tag 0 puts the book
-    rank first or the builds register no trained rank of its base. Items: the highest item level, then the lowest id. Enchants: the lowest effect id, then the slots
-    in `ItemSlot` order. Suffixes: the lowest id. The classes are named before the shared entries, so what a class
-    casts takes its game name before what gear adds.
+    **Preference.** In `spell`, castable first. Then, in every spell-like namespace, the order is:
+    - tag 0 first
+    - a rank that is no class book rank
+    - the highest rank
+    - the lowest spell id
+    - the lowest tag
 
-9. **Keeps every pinned entry.** An entry keeps its name, id, tag, rank and slots whatever the inputs; only
+    So a plain name means the trainer's top rank and a book rank takes a qualifier. This does not hold if being
+    castable or tag 0 puts the book rank first or the builds register no trained rank of its base.
+    `spelldata.IsBookRank` is the hand-kept list of class book ranks, in `sim/core/spelldata/book_ranks.go`, since the
+    game files state a book rank like a trained one. Items: the highest item level, then the lowest id. Enchants: the
+    lowest effect id, then the slots in `ItemSlot` order. Suffixes: the lowest id. The classes are named before the
+    shared entries, so what a class casts takes its game name before what gear adds.
+
+9. **Keeps every pinned entry.** An entry keeps its name, id, tag, rank and slots whatever the inputs. Only
    `registeredBy`, `icdOnlyBy`, `talentOnlyBy` and `uncastable` are regenerated. An id that no build registers
    keeps its entry, with an empty `registeredBy`. A spell, item, enchant row or suffix that the game files rename
-   keeps its old name;
-   the generator adds no alias. The one exception is work in progress: in a git checkout, an entry whose name the table at `HEAD`
-   (`git show HEAD:sim/siml/names.json`) does not hold is dropped before step 7 when no build registers it, or, for
-   an item, enchant or suffix, the database no longer holds it. So a name added for a spell registered only for a while, or
-   for a wrong id, goes once that is undone, while a name not committed yet that still means something stays, and so
-   does a repin's. Outside a git checkout, or when `HEAD` holds no table, nothing is dropped.
+   keeps its old name. The generator adds no alias. The one exception is work in progress. In a git checkout, an
+   entry whose name the table at `HEAD` (`git show HEAD:sim/siml/names.json`) does not hold is dropped before step 7
+   in either case:
+    - for a spell-like entry, no build registers it
+    - for an item, enchant or suffix, the database no longer holds it
+
+    So a name added for a spell registered only for a while, or for a wrong id, goes once that is undone. A name not
+    committed yet that still means something stays, and so does a repin's. Outside a git checkout, or when `HEAD`
+    holds no table, nothing is dropped.
 
 10. **Is deterministic.** The same inputs give byte-identical output.
 11. **Reports** on standard error:
-    - what it added: every entry, or a count for each scope when there are more than 50 and `-v` is not given;
-    - each name a `-repin` gave another meaning, and each `.siml` file under `ui/specs` that uses it;
+    - what it added: every entry, or a count for each scope when there are more than 50 and `-v` is not given.
+    - each name a `-repin` gave another meaning, and each `.siml` file under `ui/specs` that uses it.
     - each pinned spell-like name that no build registers while an id of the same base name is registered
-      ("warrior.spell.eye_for_an_eye is pinned to spell 9799; the sim registers spell 25997");
-    - each entry dropped as work in progress (step 9);
-    - how many pinned names no build registers;
+      ("warrior.spell.eye_for_an_eye is pinned to spell 9799; the sim registers spell 25997").
+    - each entry dropped as work in progress (step 9).
+    - how many pinned names no build registers.
     - how many specs and sources it could not build, and with `-v` each with why.
 
-**Changing what a name means.** `simlnames -w -repin <class>.<namespace>.<name>` (or `shared.<namespace>.<name>`,
-`item.<name>`, `enchant.<name>`, `suffix.<name>`) drops that entry, and every entry of the same namespace and scope
-whose game name gives the same base name, and generates, so steps 7 and 8 name what the sim and the database
-hold now. It prints each dropped name's old and new meaning, and every `.siml` file under `ui/specs` that
-means one of them by a name it writes. It is the only way a name changes meaning, and it records itself: for each name whose meaning changed, `-w` adds a line `<name>: was <meaning>,
-now <meaning>` (`warrior.spell.overpower: was spell 11585, now spell 11584`) to the repin record,
-`sim/siml/gen/repinned.txt`, unless the record holds that line. The record is committed with the table, and its
-lines are kept.
+**Changing what a name means.** `simlnames -w -repin <class>.<namespace>.<name>` drops that entry, and every entry of
+the same namespace and scope whose game name gives the same base name. Instead of `<class>.<namespace>.<name>`, the
+argument may be `shared.<namespace>.<name>`, `item.<name>`, `enchant.<name>` or `suffix.<name>`. The command then
+generates, so steps 7 and 8 name what the sim and the database hold now. It prints each dropped name's old and new
+meaning, and every `.siml` file under `ui/specs` that means one of them by a name it writes. It is the only way a
+name changes meaning, and it records itself. For each name whose meaning changed, `-w` adds a line
+`<name>: was <meaning>, now <meaning>` to the repin record, `sim/siml/gen/repinned.txt`, unless the record holds it.
+A line reads `warrior.spell.overpower: was spell 11585, now spell 11584`. The record is committed with the table, and
+its lines are kept.
 
 **Checks.**
 
-- **The table keeps its entries.** A `with_db` test in `sim/siml/gen` regenerates the table in memory and fails
-  when the committed file is not in the generator's form, or when an entry of it comes back with another meaning
-  or spec list, or an item of `icdOnlyItems` with other specs, listing each with the command `make siml-names`. The
-  names the sim and the database give beyond the committed table are logged, not failed: a database update or a
-  class change adds names without changing what is committed, and `make siml-names` adds them.
+- **The table keeps its entries.** A `with_db` test in `sim/siml/gen` regenerates the table in memory. It fails in
+  these cases:
+    - the committed file is not in the generator's form
+    - an entry of it comes back with another meaning or spec list
+    - an item of `icdOnlyItems` comes back with other specs
+
+    The test lists each failure with the command `make siml-names`. The names the sim and the database give beyond the
+    committed table are logged, not failed. A database update or a class change adds names without changing what is
+    committed, and `make siml-names` adds them.
+
 - **Names keep their meaning.** The test above regenerates from the table it is given, so it passes two names
   that swapped their ids. `go run ./sim/siml/cmd/simlnames -base <commit>` reads the table and the repin record at
-  `<commit>`, and fails, listing each, when a name of that table means another id, tag, rank or slots, or nothing, in
-  the working tree's table (`registeredBy` is no part of a meaning), unless the working tree's record holds a line
-  for the name that `<commit>`'s record does not. CI runs it on every pull request against the base branch, so a
-  repin passes only with its record line in the diff.
+  `<commit>`. It fails, listing each, when a name of that table means another id, tag, rank or slots, or nothing, in
+  the working tree's table. `registeredBy` is no part of a meaning. It does not fail for a name when the working
+  tree's record holds a line for the name that `<commit>`'s record does not hold. CI runs it on every pull request
+  against the base branch, so a repin passes only with its record line in the diff.
 - **Repository files.** `wowsimcli siml fmt -check` checks each file under `ui/specs`, and a `with_db` test in
-  `cmd/wowsimcli` runs it over every committed one. A file has zero diagnostics and no raw refs (`raw-ref`), is a
-  fixed point of `format`, and, when it names a spec, sits under that spec's class folder, `ui/specs/<class>/`.
-  Every name it uses in a spell-like position is registered by the file's spec (`registeredBy`), or in a file with
-  no `spec` line by some spec; every item is in the database (its items, consumables or item icons); every enchant on
-  a slot row fits that slot (the entry's `slots` hold it) and that item (a row of its effect fits the item, as the
-  sim checks it); and every suffix on a slot row is one of its item's random suffix options.
+  `cmd/wowsimcli` runs it over every committed one. A file has zero diagnostics and no raw refs (`raw-ref`), and is a
+  fixed point of `format`. When it names a spec, it sits under that spec's class folder, `ui/specs/<class>/`. Every
+  name the file uses in a spell-like position is registered by the file's spec (`registeredBy`). In a file with no
+  `spec` line, some spec registers it. Every item is in the database (its items, consumables or item icons). Every
+  enchant on a slot row fits that slot (the entry's `slots` hold it). Each such enchant also fits the slot row's item
+  (a row of its effect fits the item, as the sim checks it). Every suffix on a slot row is one of its item's random
+  suffix options.
 
 ### 7.5 Variables, placeholders, groups, sequences
 
 **Variables.**
 
-- **Declared exactly.** A variable is declared by its exact proto name: `var ${Melee weave} = true`, or
-  `var $x = …` when the name is itself an ident.
+- **Declared exactly.** A variable is declared by its exact proto name, as in `var ${Melee weave} = true`. When the
+  name is itself an ident, it is declared as `var $x = …`.
 - **References.** `${Exact}` refers to that exact name. `$x` refers to:
-    1. the declared variable whose name equals `x`, if any;
+    1. the declared variable whose name equals `x`, if any.
     2. else the one declared variable whose `identifier(name)` equals `x`.
 
     The declared variables are the rotation's value variables, and those of the rotations of used files. A
@@ -1159,28 +1221,33 @@ lines are kept.
 
 - **Errors.** Two declarations folding to `x`, with no exact match, give `ambiguous-variable`. No match gives
   the warning `undefined-variable`, with the JSON name set to `x`.
-- **Declared but never assigned.** A name that only a group's variables or a group reference's `with` set,
-  with no value variable of that name, also gets `undefined-variable`: the sim drops the reference.
+- **Declared but never assigned.** If only a group's variables or a group reference's `with` set a name, and no
+  value variable has that name, the name also gets `undefined-variable`. The sim drops the reference.
 
 **Placeholders, groups and sequences** use exact names: `%x` or `%{Exact}`, `group "Exact"`,
 `sequence("Exact")`.
 
 **Reference warnings.** The reference checks give these warnings:
 
-- `undefined-group`, for a group reference, `group "N"` or `group_reference(...)`, that names no group;
-- `undefined-placeholder`, for a `with %p` that names no placeholder of that group;
-- `undefined-sequence`, for a sequence name that no `sequence "N" [...]` action, or the `sequence` kind
-  written generically, defines in a row of the priority list or a group that is not hidden, in this file or a used
-  rotation: the sim finds no sequence that only a hidden or a prepull row holds. Sequence names are the string fields
-  named like the subject of the `sequence` head: `sequence("N").is_complete` and `reset_sequence("N")`.
+- `undefined-group`, for a group reference, `group "N"` or `group_reference(...)`, that names no group.
+- `undefined-placeholder`, for a `with %p` that names no placeholder of that group.
+- `undefined-sequence`, for a sequence name that no row defines. A `sequence "N" [...]` action, or the `sequence`
+  kind written generically, defines one. Only a row that is not hidden counts, in the priority list or a group, in
+  this file or a used rotation. The sim finds no sequence that only a hidden or a prepull row holds. Sequence names
+  are the string fields named like the subject of the `sequence` head: `sequence("N").is_complete` and
+  `reset_sequence("N")`.
 
 **Cycles.** A cycle through variables, or through group references, is `reference-cycle`. The sim cannot run
-one. The sim reads every reference in a variable's value, a group's variable's too, as a value variable's, so a
-cycle runs through the value variables of the rotation the files make together (§9), with the values `with` gives
-them; a group's `var $x = $x + 1s` reads the value variable `$x` and is no cycle. Each value variable on a cycle is
-`reference-cycle` at the `with` variable that sets it, else at this file's `var` line, else, on a cycle that passes
-neither, at the `use` line that brings it. Each group that refers to itself through group references is
-`reference-cycle` at its name.
+one. The sim reads every reference in a variable's value, a group's variable's value too, as a value variable's
+reference. So a cycle runs through the value variables of the rotation the files make together (§9), with the values
+`with` gives them. A group's `var $x = $x + 1s` reads the value variable `$x` and is no cycle. Each value variable on a
+cycle is `reference-cycle`, at the first of these that applies:
+
+- the `with` variable that sets it.
+- this file's `var` line.
+- the `use` line that brings it, on a cycle that passes neither of the first two.
+
+Each group that refers to itself through group references is `reference-cycle` at its name.
 
 ### 7.6 `identifier()`
 
@@ -1200,11 +1267,11 @@ neither, at the `use` line that brings it. Each group that refers to itself thro
 
 Every form in this section comes from the proto descriptors plus the small hand-kept table `sim/siml/forms.json`.
 **A new proto field, enum value, APL kind or spec needs no change to this document, the grammar, or the
-implementation,** with one exception: a field of a message that §6 writes by hand as a row, a group header or a var
-line, which a guard test below refuses until it has a form. A kind with a short form (§6.4, §6.5) prints in its
-generic form when it sets a field the short form does not write. Go computes the derived names and forms once, as
-the schema, when it first reads a file; the editor's grammar takes its words from the same schema (`wowsimcli siml
-grammar`).
+implementation,** with one exception. The exception is a field of a message that §6 writes by hand as a row, a
+group header or a var line. A guard test below refuses such a field until it has a form. A kind with a short form
+(§6.4, §6.5) prints in its generic form when it sets a field the short form does not write. When Go first reads a
+file, it computes the derived names and forms once, as the schema. The editor's grammar takes its words from the
+same schema (`wowsimcli siml grammar`).
 
 ### 8.1 What `forms.json` holds
 
@@ -1222,19 +1289,23 @@ grammar`).
 
 **The Go tests that guard this table:**
 
-- a keyword, head or unit word equal to a kind name fails, unless `short` lists the kind: the keyword is how
-  `wait`, `and` or `sequence` is written;
-- an `int32`, `uint32` or `int64` field reachable from `IndividualSimSettings` whose name is `id`, ends in `_id`
-  or `_ids`, or starts with `stat_type`, and has no `refs` entry, fails;
-- a field that no section maps, no top-level line sets and `skip` does not name fails, for every message that
-  sections read only part of: `IndividualSimSettings`, `Player`, each spec message, `APLRotation`,
-  `SimpleRotation` and `EquipmentSpec`;
-- a field that `skip` does not name fails in a message §6 writes by hand, unless its syntax writes it: `APLListItem`
-  (`hide`, `notes`, `action`), `APLPrepullAction` (`action`, `do_at_value`, `hide`), `APLAction` (`condition` and
-  the `action` oneof), `APLGroup` (`name`, `actions`, `variables`) and `APLValueVariable` (`name`, `value`);
+- a keyword, head or unit word equal to a kind name fails, unless `short` lists the kind. In that case the keyword
+  is how `wait`, `and` or `sequence` is written.
+- an `int32`, `uint32` or `int64` field reachable from `IndividualSimSettings` fails if it has no `refs` entry. The
+  rule applies to a field whose name is `id`, ends in `_id` or `_ids`, or starts with `stat_type`.
+- a field that no section maps, no top-level line sets and `skip` does not name fails. This holds for every message
+  that sections read only part of: `IndividualSimSettings`, `Player`, each spec message, `APLRotation`,
+  `SimpleRotation` and `EquipmentSpec`.
+- a field that `skip` does not name fails in a message §6 writes by hand, unless its syntax writes it. The syntax of
+  the message writes these fields:
+    - `APLListItem` (`hide`, `notes`, `action`),
+    - `APLPrepullAction` (`action`, `do_at_value`, `hide`),
+    - `APLAction` (`condition` and the `action` oneof),
+    - `APLGroup` (`name`, `actions`, `variables`),
+    - `APLValueVariable` (`name`, `value`).
 - two fields flattened into one section with the same name fail, checked for every spec, and so do two fields
-  of one message;
-- an enum whose short names collide, or one of whose short names is a keyword, fails;
+  of one message.
+- an enum whose short names collide, or one of whose short names is a keyword, fails.
 - a `refs`, `indexed` or `skip` entry that matches no field fails.
 
 ### 8.2 Names
@@ -1243,8 +1314,9 @@ grammar`).
 the snake case of its JSON name. An item ref field may drop a trailing `_id` or `_ids`, and a duration a trailing
 `_ms` (§5.2).
 
-**`snake(s)`.** Insert `_` before an upper-case letter that follows a lower-case letter or a digit, and before
-an upper-case letter that follows an upper-case letter and precedes a lower-case one, then lowercase:
+**`snake(s)`.** Insert `_` before an upper-case letter that follows a lower-case letter or a digit.
+Insert it before an upper-case letter that follows an upper-case letter and precedes a lower-case one. Then
+lowercase:
 
 - `FasterAttackII` → `faster_attack_ii`
 - `MainHandAuto` → `main_hand_auto`
@@ -1284,26 +1356,30 @@ Each kind's form is decided in this order:
    kind's fields fit the short form. `cast_spell` fits with `spell_id` and optionally `target`. `wait` fits
    with `duration`. `cmp` fits with `op`, `lhs` and `rhs` all present.
 2. **Accessor.** A value kind whose name is `<head>_<prop>` qualifies when its message has exactly one subject
-   field (an `ActionID` for `aura`, `dot`, `spell` and `boss_spell`; a `string` for `sequence`) and at most
-   one `UnitReference` field. The longest matching head wins.
+   field and at most one `UnitReference` field. The subject field is an `ActionID` for `aura`, `dot`, `spell` and
+   `boss_spell`, and a `string` for `sequence`. The longest matching head wins.
 3. **Bare word.** A kind with no fields is written bare.
 4. **Unit prefix.** A value kind whose only field is a `UnitReference` is written `[u.]kind`.
 5. **Plain arguments.** A kind whose only field is repeated takes its items as plain arguments:
    `kind(a, b)`.
 6. **Generic.** Every other kind is `kind(<positional>, <field>=<value>, …)`.
-    - The **positional field** is the first field in declaration order whose printed type is a ref (an
-      `ActionID` included), an enum, a stat, a string, a value, an action or a list (any repeated field but a
-      map).
+    - The **positional field** is the first field in declaration order whose printed type is one of these:
+        - a ref (an `ActionID` included).
+        - an enum.
+        - a stat.
+        - a string.
+        - a value.
+        - an action.
+        - a list (any repeated field but a map).
     - Units, numbers and bools are always named.
-    - An unnamed argument that is a bare word naming one of the kind's bool fields sets that field to true;
-      any other unnamed argument is the positional field's value, or one of the list's items for a kind of
-      rule 5. A bool field may also be written by its name alone on a property (§6.7); the printer writes
-      `name=true`.
+    - An unnamed argument that is a bare word naming one of the kind's bool fields sets that field to true. Any
+      other unnamed argument is the positional field's value, or one of the list's items for a kind of rule 5. A
+      bool field may also be written by its name alone on a property (§6.7). The printer writes `name=true`.
     - A positional argument given to a kind that has no positional field, or a second one, is
       `positional-not-allowed`. The positional field written both unnamed and named is `duplicate-field`.
     - A kind written with no arguments has none of its fields set, whatever its form.
 
-**The generic form is always accepted**, even where a shorter form exists (`aura_is_active(x)`), and the
+**The generic form is always accepted**, even where a shorter form exists (`aura_is_active(x)`). The
 printer writes the shortest form that reads back to the same JSON (§12.3).
 
 **A kind's field order** is the proto declaration order that protoreflect reports.
@@ -1312,12 +1388,12 @@ printer writes the shortest form that reads back to the same JSON (§12.3).
 
 The schema lists each field of `Player`'s `spec` oneof with:
 
-- its message;
-- its `Spec` enum value, named `Spec` + the message name;
+- its message.
+- its `Spec` enum value, named `Spec` + the message name.
 - its `Class`, the one `Class` value whose short name is the message name in snake case or ends it after a
-  `_` (`DpsWarrior` → `warrior`);
+  `_` (`DpsWarrior` → `warrior`).
 - its `Options` message, the type of its `options` field, and the Options' `class_options` field when there is
-  one;
+  one.
 - its nested `Rotation` message, which `simple:` writes.
 
 `spec <field>` sets `Player.<field>` to that message, empty unless `settings:` fills its options, and sets
@@ -1335,37 +1411,44 @@ use "default.apl.siml" with $use_summon_hawk = true
 - **What it takes.** `use` takes every section of the named file into this one, and the sections it takes in
   turn, with its variables and its defs (§6.10). The used file is read as the kind its own name gives, and its
   names with its own `spec` line (§7.1).
-- **Order.** This file's sections come first, then each used file's in the order of the `use` lines, which
+- **Order.** This file's sections come first, then each used file's in the order of the `use` lines. That order
   decides the order of the groups and of the variables.
 - **The path.** It is read against the folder of the using file, with `/` or `\` between parts and `.` and `..`
-  resolved; a path that starts with `/`, `\` or a drive (`C:\`) is read as it is.
-- **Conflicts.** A section present in both files, or brought by two used files, is `section-conflict`. Two
-  groups conflict when they share a name, and two talents lines conflict too. A `def` writes no section, so a
-  file whose rotation part is only defs takes in the used rotation whole. Variables are no section either: those
-  of every file go together, and only `apl:` entries such as `type` conflict as `apl:`. A variable outside the
-  groups that this file and a used file both declare is `duplicate-variable` at this file's `var` line, and one that
-  two used files declare is `duplicate-variable` at the `use` line of the second; `with` sets a used file's
-  variable. A file that two `use` lines reach, directly or through the files they use, brings its variables once
-  where they have the same value through both, after `with`; with another value, one is `duplicate-variable` as
-  above. Its defs come in once (§6.10), and its sections conflict as any two files' do. A def two of the files
-  declare is `duplicate-def` (§6.10). The message names where each section was first: this file, or the used file
-  that brought it. A section file that uses a section its kind does not hold, or a talents line (§3.3), is
-  `section-not-allowed`. Each is reported once per `use` line, listing the sections.
+  resolved. A path that starts with `/`, `\` or a drive (`C:\`) is read as it is.
+- **Conflicts.**
+    - A section present in both files, or brought by two used files, is `section-conflict`.
+    - Two groups conflict when they share a name, and two talents lines conflict too.
+    - A `def` writes no section, so a file whose rotation part is only defs takes in the used rotation whole.
+    - Variables are no section either. Those of every file go together, and only `apl:` entries such as `type`
+      conflict as `apl:`.
+    - A variable outside the groups that this file and a used file both declare is `duplicate-variable` at this file's
+      `var` line.
+    - A variable outside the groups that two used files declare is `duplicate-variable` at the `use` line of the
+      second. `with` sets a used file's variable.
+    - A file that two `use` lines reach, directly or through the files they use, brings its variables once. This holds
+      where they have the same value through both, after `with`. With another value, one is `duplicate-variable` as
+      above.
+    - A file that two `use` lines reach brings its defs in once (§6.10), and its sections conflict as any two files' do.
+    - A def two of the files declare is `duplicate-def` (§6.10).
+    - The `section-conflict` message names where each section was first: this file, or the used file that brought it.
+    - A section file that uses a section its kind does not hold, or a talents line (§3.3), is `section-not-allowed`.
+    - Each of the two codes `section-conflict` and `section-not-allowed` is reported once per `use` line, listing the
+      sections.
 - **Specs.** The two files' `spec` lines must agree (`spec-mismatch`).
 - **`with`.** It sets the value of variables the used rotation declares, matched by the rule of §7.5. An
   unknown variable is `with-unknown-variable` and one that matches several is `ambiguous-variable`, each at the
-  variable, and `with` on a file with no rotation is `with-not-rotation`, at the first variable of the list. A
-  list that sets one variable twice is `duplicate-variable`, at the second.
-  Names in `with` values are read in the using file, variables in them are this file's and the used rotation's, and
-  a call in them may name a def of this file or of any used file (§6.10).
+  variable. `with` on a file with no rotation is `with-not-rotation`, at the first variable of the list. A
+  list that sets one variable twice is `duplicate-variable`, at the second. Names in `with` values are read in the
+  using file. Variables in them are this file's and the used rotation's. A call in them may name a def of this file
+  or of any used file (§6.10).
 - **References.** This file's rows may refer to the variables, groups and sequences that a used rotation declares.
 - **Errors in the used file.** The used file's first error, in the order of §13, is reported at the `use` line
-  with its own code, and its message names the used file's line and column; the other checks of that `use`
-  line are not made. A cycle is `use-cycle`, reported in the file whose `use`
-  closes it, and a missing file is `use-not-found`.
+  with its own code. The error's message names the used file's line and column. The other checks of that `use`
+  line are not made. A cycle is `use-cycle`, reported in the file whose `use` closes it, and a missing file is
+  `use-not-found`.
 - **Hosts without file access.** A host that cannot read files, such as the site importer, reports
-  `use-refused`. `format` follows `use` where it can read files, for the variables and defs the used files declare,
-  and writes this file's text alone; without file access it reads the file alone.
+  `use-refused`. Where `format` can read files, it follows `use` for the variables and defs the used files declare,
+  and writes this file's text alone. Without file access it reads the file alone.
 - **Where the codes sit.** Every code of this section but those of `with` is reported at the `use` line's
   path.
 - **Exports.** They never write `use`.
@@ -1377,13 +1460,14 @@ use "default.apl.siml" with $use_summon_hawk = true
 - **`//` comments.** They are file trivia, and can be a full line or trailing. They never reach the proto, so
   a site round trip loses them. `format` and editor splices keep them:
     - a trailing comment on a statement's last line stays at its end, and any other comment inside a statement
-      goes above it (§12.1);
-    - a full-line comment directly above a statement, with no blank line between, moves with that statement;
+      goes above it (§12.1).
+    - a full-line comment directly above a statement, with no blank line between, moves with that statement.
     - any other comment keeps its place between the statements around it.
-- **`///` notes.** One or more `///` lines directly above a `priority:` or group row, with no blank line
-  between, are that row's `notes`, in a `when` body too. One optional space after `///` is not part of the text, and
-  neither are the spaces and tabs that end the line. A `///` anywhere else is `misplaced-note`, including above a
-  prepull row, a `var` line, a `def` line, a `when` line, a header or an entry.
+- **`///` notes.** If one or more `///` lines sit directly above a `priority:` or group row, with no blank line
+  between, they are that row's `notes`. This holds in a `when` body too. One optional space after `///` is not
+  part of the text, and neither are the spaces and tabs that end the line. A `///` anywhere else is
+  `misplaced-note`, including above a prepull row, a `var` line, a `def` line, a `when` line, a header or an
+  entry.
 - **Hidden rows.** `#` before a row hides it, and the row stays in the proto with `"hide": true`.
 
 ---
@@ -1401,21 +1485,22 @@ use "default.apl.siml" with $use_summon_hawk = true
 
 **Reading raw JSON.** Raw JSON is read as the site reads JSON, in two steps:
 
-1. As `JSON.parse` reads the text: a key written twice keeps its last value, and a number is the double nearest
-   it, whose own value an integer field takes (`123456789012345670` reads as `123456789012345664`). A 64-bit
-   integer past 2^53 is exact only as a string.
-2. As protojson reads that value into the node's message, where a field the schema skips (§5.1) is no field. An
-   enum number that names none of the enum's values is kept as that number, as protojson and the site keep it, so
-   a proto that holds one prints as raw JSON that reads back.
+1. As `JSON.parse` reads the text. A key written twice keeps its last value. A number is the double nearest it,
+   and an integer field takes that double's own value (`123456789012345670` reads as `123456789012345664`). A
+   64-bit integer past 2^53 is exact only as a string.
+2. As protojson reads that value into the node's message, where a field the schema skips (§5.1) is no field. If
+   an enum number names none of the enum's values, it is kept as that number, as protojson and the site keep it.
+   So a proto that holds one prints as raw JSON that reads back.
 
 Beyond protojson's own rules:
 
-- a string that escapes a lone surrogate, and a number past the range of a double, are `bad-raw`;
+- a string that escapes a lone surrogate, and a number past the range of a double, are `bad-raw`.
 - a `float` field holds the double rounded to a float32 (§5.2), and a number past the range of a float32 is
-  `bad-raw`;
+  `bad-raw`.
 - a number written as a string is exactly a JSON number (`"1e3"`, not `"5,6"`, `" 5"` or `"01"`), or for a
-  float `"NaN"`, `"Infinity"` or `"-Infinity"`; an integer field takes it when its value is a whole number;
-- a `-0` is the default value of a field with no presence, as it is in a JSON number, and is left out;
+  float `"NaN"`, `"Infinity"` or `"-Infinity"`.
+- an integer field takes such a string when its value is a whole number.
+- a `-0` is the default value of a field with no presence, as it is in a JSON number, and is left out.
 - a map key reads as protojson reads it (`"+7"` and `"07"` are both 7), and a key written twice that way is
   `bad-raw`.
 
@@ -1437,8 +1522,8 @@ from its typed value and puts back comments, notes and blank lines. **A committe
 **Order of the file.**
 
 1. `siml 1`, then `spec`, `talents` and `use` lines, in that order. `spec` is written in each file kind that holds
-   it (§3.3); `talents` in `x.siml`, when its category is given (`talents ""` for an empty string) or, with no
-   categories given, when the string is not empty.
+   it (§3.3). `talents` is written in `x.siml` when its category is given (`talents ""` for an empty string).
+   With no categories given, it is written there when the string is not empty.
 2. The setup sections, in the §5.1 order: `settings`, `gear`, `item_swap`, `consumables`, `buffs`,
    `party_buffs`, `raid_buffs`, `debuffs`, `encounter`, `sim`.
 3. The rotation: `apl` (vars), `simple`, `cooldowns`, `prepull`, `priority`, then the groups in proto order.
@@ -1448,57 +1533,62 @@ top-level `var` lines. Inside a section `format` keeps single blank lines that w
 writes none.
 
 **What `format` writes.** It re-prints each statement in place, so the sections and the statements in them keep
-their order; only `print` orders a file as above.
+their order. Only `print` orders a file as above.
 
 - **Blocks.** The top-level lines, the implied section's body and each section are blocks. Exactly one blank
-  line comes before each block but the first. Inside a block a run of blank lines becomes one, and none is
+  line comes before each block but the first. Inside a block a run of blank lines becomes one. None is
   kept before the file's first line or before a section's first body line.
 - **Comments.** A full-line comment takes the indent of the statement below it, and a comment after the last
   statement takes column 1. A comment loses the white space that ends it: tabs, U+000B, U+000C, U+FEFF,
   `\r`, U+2028, U+2029 and every space separator (Unicode Zs: the space, U+00A0, U+3000, …). The comment on a
-  statement's last line stays at the end of its last printed line, after one space; the other comments inside a
+  statement's last line stays at the end of its last printed line, after one space. The other comments inside a
   statement are written above it, in order. A header's body line goes on a line of its own, and the comment at the
-  end of the header line goes with it, except for a section of entries whose only statement is that body line: it
-  stays on the header line when it is one line and the two fit in 100 columns. `format` never takes a body up onto
-  its header line.
-- **A section file's header.** The header of the implied section (§1) is left out, as `print` leaves it out, and
-  the comment at the end of its line goes with its body line, or on a line of its own when it has none. A header
-  that comes after another section's header, such as `apl:` after `priority:` in an `x.apl.siml`, stays, since
-  without it the lines below would belong to that section.
-- **Entries** are re-printed as `print` writes the fields each one sets (§12.2): a run of flags of one line as
-  flag lists, the values one line gives a list together, and every other field on a line of its own.
+  end of the header line goes with it. A section of entries whose only statement is that body line is the
+  exception. There the body line stays on the header line when it is one line and the header and the body line
+  fit in 100 columns. `format` never takes a body up onto its header line.
+- **A section file's header.** The header of the implied section (§1) is left out, as `print` leaves it out. The
+  comment at the end of the header's line goes with the header's body line. When the header has no body line, the
+  comment goes on a line of its own. If a header comes after another section's header, such as `apl:` after
+  `priority:` in an `x.apl.siml`, it stays. It stays because without it the lines below would belong to that
+  section.
+- **Entries** are re-printed as `print` writes the fields each one sets (§12.2). A run of flags of one line is
+  written as flag lists. The values one line gives a list are written together. Every other field goes on a line
+  of its own.
 - **Slot rows** are re-printed as §12.2 writes them, with the names they are written with.
 - **`when` blocks and defs** are kept, as §12.3 writes them. `print` writes flat rows and each call's value, and
   never writes `when` or `def`, so §12.4 holds as it is.
 
 **Indentation.**
 
-- Section bodies and rows are indented 2 spaces, except in section files, where the implied section's body is
-  at column 1 but for the lines under a header of it that stays. An `x.group.siml` writes each group under its
+- Section bodies and rows are indented 2 spaces, except in section files. There the implied section's body is
+  at column 1, but for the lines under a header of it that stays. An `x.group.siml` writes each group under its
   header (§1), indented as in any other file.
 - In an `x.apl.siml` the rotation's `var` lines are at column 1. In `x.siml` they sit under `apl:`.
 - Continuation lines are indented 4 more than their statement.
 - A `when` body is indented 2 more than its `when` line, and a `def` line as a `var` line in its place.
 
-**When a body goes on the header line.** A section whose body is a single entry line (not a slot row, row or
-`var` line) is written on the header line (`buffs: greater_blessing_of_kings`) when that fits in 100 columns.
-Otherwise each entry goes on its own line, and a flag list is packed greedily into lines of at most 100
-columns.
+**When a body goes on the header line.** A section whose body is a single entry line is written on the header
+line (`buffs: greater_blessing_of_kings`) when that fits in 100 columns. Otherwise each entry goes on its own line, and
+a flag list is packed greedily into lines of at most 100 columns. A slot row, a row and a `var` line are not entry
+lines.
 
-**`apl:` in a full file.** It is printed when the rotation is present and has value variables, or needs a
-`type` entry because its type is not the inferred one (`TypeSimple` with `simple`, else `TypeAPL`), or would
-otherwise get no section at all: no `simple`, `prepull`, `priority` or group.
+**`apl:` in a full file.** It is printed when the rotation is present and at least one of these holds:
+
+- the rotation has value variables.
+- the rotation needs a `type` entry because its type is not the inferred one (`TypeSimple` with `simple`, else
+  `TypeAPL`).
+- the rotation would otherwise get no section at all: no `simple`, `prepull`, `priority` or group.
 
 **Which sections a full print writes.** `print(proto, categories)` writes:
 
-- each section of a given category whose target message is present (§5.1);
-- each section with at least one field set;
+- each section of a given category whose target message is present (§5.1).
+- each section with at least one field set.
 - each section with at least one row.
 
-When a given category gets no section this way, its first section in §5.1 order is written with an empty body,
-so the file still holds that category. A section whose category is not given is never written. With no
+When a given category gets no section this way, its first section in §5.1 order is written with an empty body.
+So the file still holds that category. A section whose category is not given is never written. With no
 categories given, every section that the three rules above find is written. A section file writes its own
-section only, with no header but a group's; an `x.gear.siml` writes its slot rows and no entry.
+section only, with no header but a group's. An `x.gear.siml` writes its slot rows and no entry.
 
 ### 12.2 Entries and slot rows
 
@@ -1510,16 +1600,19 @@ section only, with no header but a group's; an `x.gear.siml` writes its slot row
 - A duration is written in milliseconds by its short name, `reaction_time 1500ms`. Its `<x>_max_ms`, when set, is
   the line's second duration, and `format` moves a max written on a line of its own there. With the duration not
   set, the line is `reaction_time 0ms 350ms`.
-- Repeated values are joined with `, `, and a message is written `field(...)` with its fields in declaration
-  order: a true bool, or a flag-value enum at its flag value, by its name alone, each message of a list as a
-  `field(...)` of its own, and every other field `name=value`.
+- Repeated values are joined with `, `.
+- A message is written `field(...)` with its fields in declaration order. Each field is written as follows:
+    - a true bool, or a flag-value enum at its flag value, by its name alone.
+    - each message of a list as a `field(...)` of its own.
+    - every other field `name=value`.
 - An indexed array lists its non-zero entries in index order. One that is all zeros is left out, as §12.4 reads
   it as absent. One with an entry that no value of its enum names, or that is no number, is written
   `field=` and raw JSON.
 - A field named `siml`, `spec`, `talents`, `use`, `var` or `def` is written `name=value` on a line of its own (§4
   note 5).
-- An entry line longer than 100 columns breaks after each comma between a list's values, and after each comma
-  between the top-level arguments of a `field(...)`; each piece goes on a continuation line.
+- If an entry line is longer than 100 columns, it breaks after each comma between a list's values. It breaks
+  after each comma between the top-level arguments of a `field(...)` as well. Each piece goes on a continuation
+  line.
 - The printer reads `spec_rotation_json` as raw JSON of the spec's `Rotation` (§11), with keys that name no
   field ignored. A string that does not read so writes no field, as the site reads it as the default rotation.
 
@@ -1528,8 +1621,8 @@ section only, with no header but a group's; an `x.gear.siml` writes its slot row
 - Rows follow `ItemSlot` order, and empty slots are left out. Slot rows hold the slots `ItemSlot` names, the 17
   items of §5.3.
 - The slot word is padded with spaces to 11 characters, and followed by at least one space.
-- An `ItemSpec` that is not an item id with an optional suffix and enchant, or whose item, suffix or enchant has no
-  name (§7.4), is written as the slot and raw JSON.
+- If an `ItemSpec` is not an item id with an optional suffix and enchant, it is written as the slot and raw JSON.
+  The same holds when its item, suffix or enchant has no name (§7.4).
 
 ### 12.3 Rows and expressions
 
@@ -1538,8 +1631,11 @@ section only, with no header but a group's; an `x.gear.siml` writes its slot row
 - Each row and each value takes the shortest form of §8.3 that reads back to the same JSON. If none does, the
   generic call is used, then raw JSON for the smallest node that needs it.
 - Every printed statement (row, `var` line, entry, slot row) is checked by reading the text back. One that does
-  not read back is written as raw JSON: a raw row, a raw entry of the fields it sets, or the slot and a raw
-  `ItemSpec`. A spell-like name reads back when its entry's spell id and tag do, whatever the rank (§7.3).
+  not read back is written as raw JSON in one of these forms:
+    - a raw row.
+    - a raw entry of the fields it sets.
+    - the slot and a raw `ItemSpec`.
+- A spell-like name reads back when its entry's spell id and tag do, whatever the rank (§7.3).
 - A key that names no field of the schema, as the skipped fields of §5.1 (`uuid`, `api_version`) do, is never
   printed.
 
@@ -1551,21 +1647,24 @@ section only, with no header but a group's; an `x.gear.siml` writes its slot row
 
 **Strings, numbers and raw JSON.**
 
-- A string is written as ECMAScript's `JSON.stringify` writes it: `"` and `\` escaped, `\b \f \n \r \t`
-  for those control characters and `\u00xx` (lower-case hex) for the other control characters, `\udxxx` for a
-  lone surrogate, and every other character as itself.
+- A string is written as ECMAScript's `JSON.stringify` writes it:
+    - `"` and `\` are escaped.
+    - `\b \f \n \r \t` are written for those control characters.
+    - `\u00xx` (lower-case hex) is written for the other control characters.
+    - `\udxxx` is written for a lone surrogate.
+    - every other character is written as itself.
 - A `const` is written bare when its text is a literal (§2), `true` or `false`, and as a string otherwise.
 - A number is the shortest decimal that reads back to it, as ECMAScript's `Number#toString` writes it, with
-  any exponent written out (`1e-7` is `0.0000001`); a float's is the shortest that reads back to the same
-  float32 (§5.2), and a 64-bit integer is its digits.
-- Raw JSON is the node's protojson as §12.4 normalises it, compact, with the keys in proto declaration order,
-  strings as above and numbers as `JSON.stringify` writes them. A backtick in it is written `\u0060`. A map's
-  keys are written as protojson writes them, the array-index keys first by number (as `JSON.stringify` orders
-  them), then the others in byte order (`{"5":1,"10":2,"-1":3,"-2":4}`).
+  any exponent written out (`1e-7` is `0.0000001`). A float's number is the shortest decimal that reads back
+  to the same float32 (§5.2). A 64-bit integer is written as its digits.
+- Raw JSON is the node's protojson as §12.4 normalises it. It is compact, with the keys in proto declaration
+  order, strings as above and numbers as `JSON.stringify` writes them. A backtick in it is written `\u0060`. A map's
+  keys are written as protojson writes them. The array-index keys come first by number (as `JSON.stringify`
+  orders them), then the others in byte order (`{"5":1,"10":2,"-1":3,"-2":4}`).
 - A field written with no value, such as an entry that sets an enum to its zero value, is written as its
-  default: `false`, `0`, `""`, the enum's zero value, or `none`.
+  default. The default is `false`, `0`, `""`, the enum's zero value, or `none`.
 
-**Line breaking.** A line longer than 100 columns, indent included, is broken; nothing else is. A comment at
+**Line breaking.** A line longer than 100 columns, indent included, is broken. Nothing else is broken. A comment at
 the end of the line does not count.
 
 - A row breaks before ` if` and before each top-level `and`/`or` of its condition.
@@ -1576,10 +1675,12 @@ Each piece goes on a continuation line. A continuation line may itself exceed 10
 
 **Variables and placeholders.**
 
-- A variable reference prints as `$name` when the name is an ident that §7.5 reads back as itself, else as
-  `$identifier(name)` when that is an ident that reads back as the name, otherwise as `${Exact}`.
-- A declaration prints as `var $x` when the exact name is an ident, otherwise as `var ${Exact}`, followed by
-  `=` and its value, or by nothing for a variable with no value.
+- A variable reference prints in one of three forms, tried in this order:
+    - `$name` when the name is an ident that §7.5 reads back as itself.
+    - else `$identifier(name)` when that is an ident that reads back as the name.
+    - otherwise `${Exact}`.
+- A declaration prints as `var $x` when the exact name is an ident, otherwise as `var ${Exact}`. It is followed
+  by `=` and its value, or by nothing for a variable with no value.
 - Placeholders print as `%x` when the name is an ident, otherwise as `%{Exact}`.
 - In `${Exact}` and `%{Exact}`, `\`, `}` and a line feed are written `\\`, `\}` and `\n` (§2), and every other
   character as itself.
@@ -1588,31 +1689,32 @@ Each piece goes on a continuation line. A continuation line may itself exceed 10
 
 - A `when` line is written `when <condition>:`, or `# when <condition>:` for a hidden block, the condition as a row's
   condition is written.
-- Each row of a body is written with its own `#` and its own condition, as they are before the join (§6.9): the
-  condition its conjuncts give. A condition written as one conjunct, on a row of a body or a `when` line, that would
-  print as a top-level `and` is written in parentheses, so that the join keeps it one value.
-- A `def` line is written `def name(p1, p2) = <value>`, or `def name = <value>` for a def with no parameters, and a
-  call as it is written. Both write the value or arguments as written, with single spaces around operators and `, `
-  between arguments. A row, `var` line or `when` line around a call is written from what it reads as before the call
-  is replaced (§6.10).
+- Each row of a body is written with its own `#` and its own condition, as they are before the join (§6.9).
+  Its condition is the one its conjuncts give. If a condition written as one conjunct would print as a
+  top-level `and`, it is written in parentheses so the join keeps it one value. This holds on a row of a body and on a
+  `when` line.
+- A `def` line is written `def name(p1, p2) = <value>`, or `def name = <value>` for a def with no parameters. A
+  call is written as the text writes it. Both write the value or arguments as written, with single spaces around
+  operators and `, ` between arguments. A row, `var` line or `when` line around a call is written from what it
+  reads as before the call is replaced (§6.10).
 - Each row is read back against the row it reads as, its block's conditions and the defs' values in place.
 
-**Notes.** They print as `///` lines, one per line of the text, and an empty line as `///` alone. A note that
-holds a control character other than the line feed (a tab or `\r` among them), or a line that ends in a space,
-makes its row print as a raw row (§6.3).
+**Notes.** They print as `///` lines, one per line of the text, and an empty line as `///` alone. If a note
+holds a control character other than the line feed (a tab or `\r` among them), its row prints as a raw row
+(§6.3). The same holds when the note has a line that ends in a space.
 
 ### 12.4 The exactness contract
 
 For every proto `p` that a site export or a repository file holds, `parse(print(p))` equals `p` after these
 normalisations:
 
-- `uuid` and `api_version` fields are cleared;
-- `EquipmentSpec.items` and `ItemSwap.items` are padded to 17;
-- indexed arrays are padded with zeros to their enum's length, an absent one included;
-- `spec_rotation_json` is compared as the protojson of the spec's `Rotation` it holds, an empty string as `{}`, in
-  an `APLRotation` too, whose spec is the one its file's `spec` line names;
-- an `ActionID` with a `spellId` that a spell-like name prints takes the rank of the name's entry (§7.3), which the
-  printer never does for a `talent_is_known` talent with a rank above 1 (§7.3).
+- `uuid` and `api_version` fields are cleared.
+- `EquipmentSpec.items` and `ItemSwap.items` are padded to 17.
+- indexed arrays are padded with zeros to their enum's length, an absent one included.
+- `spec_rotation_json` is compared as the protojson of the spec's `Rotation` it holds, and an empty string as `{}`.
+  This holds in an `APLRotation` too, whose spec is the one its file's `spec` line names.
+- an `ActionID` with a `spellId` that a spell-like name prints takes the rank of the name's entry (§7.3). The printer
+  never does this for a `talent_is_known` talent with a rank above 1 (§7.3).
 
 The protos are then compared with `proto.Equal`.
 
@@ -1625,17 +1727,18 @@ JSON does:
   (§10). A statement that moves takes those lines along. Every other line stays as written.
 - A row printed again stays in its `when` blocks while its condition still starts with theirs, and splits them
   otherwise (§6.9).
-- A `when` block the edits leave with no row goes. When its rows moved out of it, or it was taken apart, the `//`
-  lines directly above its line go above the first row that was in it; when they were removed, the lines go too.
+- A `when` block the edits leave with no row goes. If its rows moved out of it, or it was taken apart, the `//`
+  lines directly above its line move. They go above the first row that was in it. If its rows were removed, the lines
+  go too.
 - A def call in a row printed again stays while the edits leave its value as it was (§6.10).
 - A def whose parameters or value an edit sets is written again as `format` writes it, and a comment inside it goes
   above it.
 - The JSON lists the variables that used files bring after the file's own (§9). An edit of one of them is refused, as
-  the used file writes it, and a variable put among them goes after the file's own.
-- An edit is refused when it removes or renames a variable that a `with` list of this file reads, and a def rename
-  when a file that uses this one calls the def, which F2 in the text renames there too (§9).
-- The new text is read back, and a statement that does not read as its JSON is printed again, or as raw JSON,
-  until each one does.
+  the used file writes it. A variable put among them goes after the file's own.
+- If an edit removes or renames a variable that a `with` list of this file reads, it is refused. A def rename is
+  refused when a file that uses this one calls the def. F2 in the text renames the def in that file too (§9).
+- The new text is read back. If a statement does not read as its JSON, it is printed again, or as raw JSON, until
+  each one does.
 
 ---
 
@@ -1695,11 +1798,11 @@ produces no proto. The diagnostics are exactly these:
 - An error at the end of a statement is reported where its last readable token ends.
 - A bracket still open at the end of the file is `unclosed-bracket` at the outermost one.
 - A `#` line that does not read as a row, by a parse error or any lexer diagnostic, is `bad-hidden-row` alone.
-- Under a header that names no section, statements are not read and notes are not checked; their lexer
+- Under a header that names no section, statements are not read and notes are not checked. Their lexer
   diagnostics are still reported.
-- `missing-version` is reported at the first statement, or at 1:1 in a file with none, and `spec-required` at
+- `missing-version` is reported at the first statement, or at 1:1 in a file with none. `spec-required` is reported at
   the `siml` line, or at 1:1 in a file with none.
-- Typing reads every node it can: an error in one argument does not stop its siblings, and a node whose kind,
+- Typing reads every node it can. An error in one argument does not stop its siblings. A node whose kind,
   property or field is unknown is not read further.
 - Diagnostics are ordered by where they start, then by where they end, then by code.
 
@@ -1709,8 +1812,8 @@ produces no proto. The diagnostics are exactly these:
 
 `siml 1` is the major version. It goes up only when existing text would change meaning: a keyword, a literal
 rule, a §8 derivation rule, or a section's mapping. New proto fields, enum values, kinds and specs need no
-bump. Reserving a word that the name table cannot hold, as `when` and `def` are (§4 note 6, §7.4 "What a loader
-checks"), changes the meaning of no text and needs none either.
+bump. Reserving a word that the name table cannot hold changes the meaning of no text and needs no bump either.
+`when` and `def` are such words (§4 note 6, §7.4 "What a loader checks").
 
 A proto rename breaks the files that use the old name loudly, in the parser and in CI.
 
@@ -1746,29 +1849,30 @@ sim/siml/testdata/
   builds/<class>_<spec>_<build>.json each committed ui/specs build loaded over its defaults (`build_db_test.go`)
 ```
 
-**File access.** A file reads the files it `use`s from the file system, resolved as §9 says, except an error
-case directly in `errors/`, which is read as a host without file access (`use-refused`). In a folder of a case
-of its own, only `main.<kind>.siml` is a case; the other files are the ones it uses.
+**File access.** A file reads the files it `use`s from the file system, resolved as §9 says. An error
+case directly in `errors/` is the exception: it is read as a host without file access (`use-refused`). In a folder
+of a case of its own, only `main.<kind>.siml` is a case. The other files are the ones it uses.
 
-**Name tables.** The corpus cases are read and printed with `testdata/names.json`, a small table in the form of
-§7.4, laid out as the formatter writes the corpus's JSON, so `go test ./sim/siml/...` needs no `with_db`. The
+**Name tables.** The corpus cases are read and printed with `testdata/names.json`. It is a small table in the form
+of §7.4, laid out as the formatter writes the corpus's JSON. So `go test ./sim/siml/...` needs no `with_db`. The
 committed `ui/specs/**/*.siml` files are read with the committed `sim/siml/names.json`, read from disk.
 
 **What the package must do:**
 
 1. Parse every `parse/` case to its expected JSON, with no error.
-2. Print every `print/` case to its expected text exactly, and parse that text back to the input; a case with
+2. Print every `print/` case to its expected text exactly, and parse that text back to the input. A case with
    categories reads back as a file holding exactly those categories.
 3. Format every `format/` case to its `.want` exactly.
-4. Produce exactly the listed diagnostics for every `errors/` case, matching line, column, severity and code,
-   and for a case with a `.raw` file exactly the raw refs (§7.3) it lists, which a file with an error lists too.
+4. Produce exactly the listed diagnostics for every `errors/` case, matching line, column, severity and code.
+   For a case with a `.raw` file, produce exactly the raw refs (§7.3) it lists. A file with an error lists raw refs
+   too.
 5. For every `.siml` in the corpus and every committed `ui/specs/**/*.siml`, meet each of:
-    - `format(format(x)) == format(x)`;
-    - committed files are a fixed point of `format`;
-    - `parse(print(parse(x))) == parse(x)`;
+    - `format(format(x)) == format(x)`.
+    - committed files are a fixed point of `format`.
+    - `parse(print(parse(x))) == parse(x)`.
     - zero diagnostics and no raw refs (§7.3) on committed files.
 6. **The schema property test.** For every kind and every section field in the schema, build a sample with
-   each field set to a typical value, then check `parse(print(sample)) == sample`, and check that the printed
+   each field set to a typical value. Then check `parse(print(sample)) == sample`. Check that the printed
    form is the one §8.3 or §12.2 derives. A new kind or field is covered the day it is added.
 7. Refuse every table in `tables/refused`, and load every table in `tables/accepted` (§7.4).
 
@@ -1778,31 +1882,40 @@ and no raw ref.
 
 **Minimum coverage:**
 
-- every short form of §6.4 and §6.5;
+- every short form of §6.4 and §6.5
 - every position of §7.2, with `item.` and `other.`, a raw ref, and `unknown-name` for a name another namespace
-  holds and for one no namespace holds;
-- every unit form;
-- every section, including present-but-empty sections, and section files;
-- `use` with and without `with`, nested, and in a section file;
-- the category rules of a full print;
-- notes, comments and hidden rows;
-- `when` blocks: each join rule of §6.9 (an `and` in the block and in the row, an `or` and parentheses in the block,
-  a row with no `if`, nesting, a hidden block, a raw row), in a group too, and their format;
-- defs: with zero, one and two parameters, a parameter in a ref, unit and operand position, an `or` argument, a call
-  in a `var` value and in a `when` condition, a def under `apl:`, and their format;
-- every literal form;
-- each enum short-name rule, including the fallback;
+  holds and for one no namespace holds
+- every unit form
+- every section, including present-but-empty sections, and section files
+- `use` with and without `with`, nested, and in a section file
+- the category rules of a full print
+- notes, comments and hidden rows
+- `when` blocks, in a group too, and their format. Each join rule of §6.9 is covered:
+    - an `and` in the block and in the row
+    - an `or` and parentheses in the block
+    - a row with no `if`
+    - nesting
+    - a hidden block
+    - a raw row
+- defs and their format, covering:
+    - zero, one and two parameters
+    - a parameter in a ref, unit and operand position
+    - an `or` argument
+    - a call in a `var` value and in a `when` condition
+    - a def under `apl:`
+- every literal form
+- each enum short-name rule, including the fallback
 - every diagnostic code that the parser emits.
 
-A test fails when the parse cases leave out a section, a form of statement, a short form or another form of §8.3,
-or when the errors cases leave out a diagnostic code of §13 that the package emits.
+A test fails when the parse cases leave out a section, a form of statement, a short form or another form of §8.3.
+A test fails too when the errors cases leave out a diagnostic code of §13 that the package emits.
 
 ---
 
 ## 16. Examples
 
-These are the repository's files for the hunter, and the arms warrior's rotation as SIML writes it; the warrior's
-presets are still JSON. The comment lines were added by hand to show `//`; `print` writes none. Each file reads back
+These are the repository's files for the hunter, and the arms warrior's rotation as SIML writes it. The warrior's
+presets are still JSON. The comment lines were added by hand to show `//`. `print` writes none. Each file reads back
 to the proto it prints (§12.4).
 
 ### 16.1 `ui/specs/hunter/dps/apls/default.apl.siml` (hunter, default rotation)
@@ -1853,12 +1966,12 @@ Some notes on this file:
 
 - The JSON's `"type": "TypeAPL"` is inferred from the file kind (§6.2).
 - `"true"` and `"false"` consts print bare.
-- The weave itself is the group `"Weave"` in `apls/weave_common.apl.siml`, which `apls/clean_weave.apl.siml` calls
-  too (§9): a group a used file holds is called like the file's own. `weave_common` uses `apls/pull.apl.siml`, the
-  prepull rows, and `apls/walk_in.apl.siml`, which the turret rotations use as well: the group `"Walk in"` that the
-  row above `"Weave"` calls, and `Shoot spot`, which `weave_common` sets with `use … with`.
-  `walk_in` in turn takes `in_melee`, `at_range` and `hawk_and_arcane` from `apls/common.apl.siml`. Their variables
-  follow this file's in the proto.
+- The weave itself is the group `"Weave"` in `apls/weave_common.apl.siml`. `apls/clean_weave.apl.siml` calls it
+  too (§9): a group a used file holds is called like the file's own. `weave_common` uses two files.
+  `apls/pull.apl.siml` holds the prepull rows. `apls/walk_in.apl.siml` holds the group
+  `"Walk in"` that the row above `"Weave"` calls, and `Shoot spot`, which `weave_common` sets with `use … with`. The
+  turret rotations use that file as well. `walk_in` in turn takes `in_melee`, `at_range` and `hawk_and_arcane` from
+  `apls/common.apl.siml`. Their variables follow this file's in the proto.
 - `$shoot_spot` folds to `Shoot spot`, which a used file declares, while the proto keeps the exact names that
   `ui/specs/hunter/dps/spec.ts` sets.
 
@@ -1991,12 +2104,12 @@ Some notes on this file:
 - **The two Overpowers** are 11585, the cast, and 1282733, the aura that tells it is usable. They share a game
   name and sit in different namespaces (§7.1), so both are `overpower`: `cast overpower` is 11585 and
   `aura(overpower)` is 1282733.
-- **The tagged spells.** `heroic_strike`, `cleave` and `whirlwind` are the tag-1 spells, the queued or main-hand
-  versions the sim casts from the APL, since those are castable (§7.4). A bare `cast heroic_strike` therefore
+- **The tagged spells.** `heroic_strike`, `cleave` and `whirlwind` are the tag-1 spells. These are the queued or
+  main-hand versions the sim casts from the APL, since those are castable (§7.4). A bare `cast heroic_strike` therefore
   queues the trainer's rank, and the tag-0 Heroic Strikes are `heroic_strike_rank8` and `heroic_strike_rank9`.
 - **The Windfury Totem auras** are all external (tag −1) and share a game name, so the generator would tell them
-  apart only by id. Their pinned names say what each does instead: `windfury_totem_proc` is 10612, the party aura
-  that rolls the proc, which the warrior reads; `windfury_totem_aura` is 10614, which the sim holds while the
+  apart only by id. Their pinned names say what each does instead. `windfury_totem_proc` is 10612, the party aura
+  that rolls the proc, which the warrior reads. `windfury_totem_aura` is 10614, which the sim holds while the
   party's totem stands. `windfury_totem_buff` is pinned to 10610, the Windfury Totem hit the proc lands, and no build
   registers an aura under it.
 - **Items and spells.** The trinkets and engineering items are cast with `item.`. Jom Gabbar's on-use is the
@@ -2035,21 +2148,22 @@ Some notes on this file:
 
 - **The empty off hand** is left out, and the parse still yields 17 items.
 - **Effect 904** has three rows, which fit the neck, the wrist and the feet, so it has three names:
-  `necklace_agility`, `bracer_agility` and `boots_agility`. On the neck it prints as `necklace_agility`, and
-  each of the three reads as 904.
+  `necklace_agility`, `bracer_agility` and `boots_agility`. On the neck it prints as `necklace_agility`.
+  Each of the three reads as 904.
 - **Effect 7656** has two rows that fit the wrist, which share one name, that of its first row. 904 is the lower
   effect id and took `bracer_agility`, so 7656 is `bracer_agility_7656`.
 
 ### 16.4 The hunter defaults as one full `.siml`
 
 This is `ui/specs/hunter/dps/defaults.siml`, which `ui/specs/hunter/dps/spec.ts` takes its `defaults` from, as one
-self-contained file: the committed file has `use "gear_sets/prebis_weave.gear.siml"` under its talents line in place of the
-`gear:` section. A site export of the same setup is its printed form (§12), with the sections and entries in the
-printer's order (`resource_pot` after the elixirs, `encounter:` before `sim:`, `pull_range` last), and also:
+self-contained file. The committed file has `use "gear_sets/prebis_weave.gear.siml"` under its talents line in place
+of the `gear:` section. A site export of the same setup is its printed form (§12). Its sections and entries come in
+the printer's order (`resource_pot` after the elixirs, `encounter:` before `sim:`, `pull_range` last). The export
+also differs in these ways:
 
 - it adds the empty `cooldowns:` section, because the site writes `Player.cooldowns` with every rotation
-  (`Player.toProto` in `ui/sim/player/player.ts`);
-- it writes `simple.cooldowns` as the entry `cooldowns()`;
+  (`Player.toProto` in `ui/sim/player/player.ts`).
+- it writes `simple.cooldowns` as the entry `cooldowns()`.
 - it adds the UI settings in `sim:` when that category is selected.
 
 ```
@@ -2152,7 +2266,8 @@ Some notes on this file:
 - **Left-out fields.** `pet_type pet_none` is the zero value and is not printed. `class` comes from
   `spec hunter`.
 - **Buff order.** The fields of `raid_buffs` follow declaration order in `proto/buffs.proto`. `battle_shout` is
-  a number, the raid's rank (1 is Rank 6), so it takes a line of its own. So does each rank select, whose number is 0 for
-  off, 1 for the rank no class book teaches and 2 for the rank above it: `strength_of_earth_totem` and
-  `grace_of_air_totem` here, and `greater_blessing_of_might` and `greater_blessing_of_wisdom` in `buffs`. A higher
+  a number, the raid's rank (1 is Rank 6), so it takes a line of its own. So does each rank select. Its number is 0 for
+  off, 1 for the rank no class book teaches and 2 for the rank above it. The rank selects are
+  `strength_of_earth_totem` and `grace_of_air_totem` here, and `greater_blessing_of_might` and
+  `greater_blessing_of_wisdom` in `buffs`. A higher
   number reads as 2. A bare name is an error for these.
