@@ -18,22 +18,27 @@
 ## Method
 
 Each priest stream holds the priest's own events and the events on the priest. A report can log one event twice, so
-exact repeats count once. Talents come from each fight's combatant info. Pets are the report's actors of type Pet.
-Scripts and outputs are in `forever-healing-502-1201`: `coeff.py` for the heal modifiers, `pom_gap.py`,
-`pom_chain.py` and `pom2.py` for Prayer of Mending's timing and recasts, `ve2.py` for Vampiric Embrace and `poh.py`
-for Prayer of Healing, each with its `.out` file. The wand split under §Vampiric Embrace runs `ve2.py`'s pass for Shoot
-alone and reads each fight's equipped wand.
+count exact repeats once. Read talents from each fight's combatant info. Pets are the report's actors of type Pet.
+Scripts and outputs are in `forever-healing-502-1201`, each script with its `.out` file:
+
+- `coeff.py`: the heal modifiers.
+- `pom_gap.py`, `pom_chain.py` and `pom2.py`: Prayer of Mending's timing and recasts.
+- `ve2.py`: Vampiric Embrace.
+- `poh.py`: Prayer of Healing.
+
+For the wand split under §Vampiric Embrace, run `ve2.py`'s pass for Shoot alone. Read each fight's equipped wand.
 
 ## Prayer of Mending's heal modifiers
 
-The game logs the heal as 401863, 1313379 and 1313381 for ranks 1 to 3, under class flags of their own: word 3 bit
-0x200000, which Twin Disciplines names and Spiritual Healing does not. The cast 1240827 carries word 1 bit 0x20 and word
-2 bit 0x400, which Spiritual Healing names.
+The game logs the heal as 401863, 1313379 and 1313381 for ranks 1 to 3, under class flags of their own. The flag is
+word 3 bit 0x200000, which Twin Disciplines names and Spiritual Healing does not. The cast 1240827 carries word 1 bit
+0x20 and word 2 bit 0x400, which Spiritual Healing names.
 
-For each priest at level 60 in each report, the median normal heal on players gives an implied +healing:
-`(median / multiplier − the rank's base) / 0.429`. A column of two talents adds their percents into one multiplier; the sim
-multiplies them, which takes under 10 off each reading. The table subtracts the implied +healing of Flash Heal rank 7
-(or Greater Heal rank 4) for the same priest, so a multiplier that fits reads near 0. Every priest here has Twin Disciplines and Spiritual Healing.
+For each priest at level 60 in each report, take an implied +healing from the median normal heal on players. The formula
+is `(median / multiplier − the rank's base) / 0.429`. In a column of two talents, add their percents into one
+multiplier. The sim multiplies them, which takes under 10 off each reading. For the same priest, subtract the implied
++healing of Flash Heal rank 7 (or Greater Heal rank 4) in the table. So a multiplier that fits reads near 0. Every
+priest here has Twin Disciplines and Spiritual Healing.
 
 | Heal (priest-reports) | Spiritual Healing and Twin Disciplines | Spiritual Healing alone | Twin Disciplines alone | Neither |
 | --------------------- | -------------------------------------: | ----------------------: | ---------------------: | ------: |
@@ -50,7 +55,7 @@ to +27) over 89 priest-reports with Spiritual Healing alone.
 | From the cast to the first heal | 20,666 |   866 ms | 363 to 1,954 ms |
 | From one heal to the next       | 59,149 | 1,551 ms | 657 to 3,141 ms |
 
-A heal lands when the holder takes damage, so the delays spread wide; the medians are what the sim takes. Over 21,803
+A heal lands when the holder takes damage, so the delays spread wide. The medians are what the sim takes. Over 21,803
 chains, 10,681 used all 5 charges and 1,137 healed nothing before the next cast. Casts in one fight
 are at least 9.9 s apart.
 
@@ -69,8 +74,8 @@ target at a time per caster".
 
 ## Vampiric Embrace
 
-A trigger is a priest damage event with no other priest damage within 100 ms either side, on a target that carries the
-priest's Vampiric Embrace debuff 15286. It heals when a self heal 15290 lands 0 to 40 ms after it.
+A trigger is a priest damage event on a target that carries the priest's Vampiric Embrace debuff 15286. No other
+priest damage falls within 100 ms either side of it. A trigger heals when a self heal 15290 lands 0 to 40 ms after it.
 
 | Ability                          | School     | Triggers | Self heals | Self heal / damage |
 | -------------------------------- | ---------- | -------: | ---------: | -----------------: |
@@ -96,8 +101,15 @@ priest's Vampiric Embrace debuff 15286. It heals when a self heal 15290 lands 0 
 | Thorns                           | Nature     |       39 |          0 |                    |
 
 Grounded Electroshock 1315996 (Nature) is followed by a self heal 2 times in 2, at 0.79 of its damage, so another
-trigger healed. By the equipped wand's damage school, Shoot heals 0 of 304 times from a Shadow wand, 0 of 277 Nature,
-0 of 65 Fire, 0 of 47 Arcane, 0 of 13 Frost, 0 of 1 Physical, and 0 of 68 with no wand recorded.
+trigger healed. By the equipped wand's damage school, Shoot heals:
+
+- 0 of 304 times from a Shadow wand.
+- 0 of 277 from a Nature wand.
+- 0 of 65 from a Fire wand.
+- 0 of 47 from an Arcane wand.
+- 0 of 13 from a Frost wand.
+- 0 of 1 from a Physical wand.
+- 0 of 68 with no wand recorded.
 
 ## Prayer of Healing
 

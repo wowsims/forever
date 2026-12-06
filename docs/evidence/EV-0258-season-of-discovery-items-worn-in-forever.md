@@ -12,11 +12,20 @@
 
 ## Method
 
-Each report's CombatantInfo lists the gear every player wore at each fight's start. A player is a character name,
-counted once per item however many fights or reports show it; a report counts once per item. No other id in
+Each report's CombatantInfo lists the gear every player wore at each fight's start. Count a player by character
+name, once per item however many fights or reports show it. Count a report once per item. No other id in
 `ItemDenyList` shows in any report's gear. The ability lists of 257 reports hold Infernal Lasso's on-use
-spell, 443265. Infernal Lasso's wearers are of all nine classes: Paladin 68, Mage 65, Druid 56, Priest 51, Warlock
-42, Shaman 41, Rogue 10, Hunter 7, Warrior 3.
+spell, 443265. Infernal Lasso's wearers are of all nine classes:
+
+- Paladin 68
+- Mage 65
+- Druid 56
+- Priest 51
+- Warlock 42
+- Shaman 41
+- Rogue 10
+- Hunter 7
+- Warrior 3
 
 | Item   | Name                | Players | Reports | First seen (UTC) |
 | ------ | ------------------- | ------: | ------: | ---------------- |
