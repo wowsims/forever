@@ -70,13 +70,25 @@ encounter:
       can_crush)
 
 apl:
+  var ${wrath flight} = spell(wrath).travel_time
+  var ${wrath to pull} = spell(wrath).cast_time + $wrath_flight
+  // Read Leyline's GCD ends 100ms before the first Wrath. Wrath's GCD stands in for it: both are the 1.5s GCD under the
+  // same haste, and every race knows Wrath.
+  var ${ley to wrath} = spell(wrath).gcd_hasted_duration + $wrath_to_pull + 50ms
+  var $eclipse_handler =
+      aura(eclipse).is_active(include_reaction_time=true) and not spell(starfire).is_casting
+      or aura(eclipse).num_stacks(include_reaction_time=true) >= 2 and spell(starfire).is_casting
+      or spell(wrath).is_hit_capped and spell(wrath).is_casting
+
+cooldowns:
 
 prepull:
-  -4s cast item.headmasters_charge
-  // Only High Order Skyborne knows Read Leyline. For every other race the line is left out.
-  -4s cast read_leyline
-  -2.4s cast wrath
-  -0.9s cast wrath
+  (0s - $ley_to_wrath) cast item.headmasters_charge
+  // Only High Order Skyborne knows Read Leyline. For every other race the row is left out, so the prepull starts at
+  // the staff when it is worn and at the first Wrath when it is not.
+  (0s - $ley_to_wrath) group "Read Leyline, then Wrath twice" if spell(read_leyline).is_known
+  (0s - $wrath_to_pull + 0.05s) group "Read Leyline, then Wrath twice"
+  (0s - $wrath_flight + 0.05s) group "Read Leyline, then Wrath twice"
 
 priority:
   /// Mana potion under 80% mana, otherwise the offensive potion
@@ -94,7 +106,11 @@ priority:
   multidot(moonfire, max_dots=4, max_overlap=none) if remaining_time > 8s
   multidot(insect_swarm, max_dots=4, max_overlap=none) if remaining_time > 8s
   /// Starfire while Eclipse is up. The check waits for a running Starfire to land, since it spends a charge
-  cast starfire
-      if aura(eclipse).is_active(include_reaction_time=true)
-      and not spell(starfire).is_casting
+  cast starfire if $eclipse_handler
+  cast wrath
+
+group "Read Leyline, then Wrath twice":
+  /// High Order Skyborne only, on the first row. On the Wrath rows it is on cooldown
+  cast read_leyline if spell(read_leyline).is_known
+  /// The two Wrath rows: the first lands just after the pull, the second starts as the first ends
   cast wrath
