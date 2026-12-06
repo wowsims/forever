@@ -3,7 +3,7 @@
 - Claim: a landed Judgement of Command rolls a chance-on-hit weapon effect once (EV-0155), and Windfury Totem and
   Vindication once; a Judgement that lands a debuff, a white swing's refresh of that debuff and Judgement of
   Righteousness roll no weapon proc. A weapon effect that fires on every main-hand hit fires once on a landed Judgement
-  of Command and never on a Judgement that strikes no Judgement of Command.
+  of Command and not on a Judgement under another seal.
 - Sources: the 1,139 Warcraft Logs reports of forever.warcraftlogs.com zone 3000 from 2026-11-06 to 2026-11-19 in
   which a paladin lands Vindication 440667 and procs a chance-on-hit weapon or Fiery Weapon 13897: 1,172 paladins. The
   Method says how the units are cut.
@@ -114,11 +114,11 @@ spells. wowsims/gamedata#285, exported at 19:42 UTC, turns Judgement of Command'
 - Date: 2026-11-16 to 2026-12-01 (report starts 2026-11-16 11:28 to 2026-12-01 18:06 UTC)
 - Pull request: #1440
 
-Warblade of Caer Darrow's effect (1298499, Frost damage) fires on every main-hand hit, so the number of its events
-after a hit is the number of main-hand hits the game counted. Its damage logs 300 to 560 ms after the hit. A unit is a
-landed hit of the paladin with no other damage event of the paladin within 150 ms, killing blows left out; the effect's
-events from 300 to 560 ms after it are counted, and the same window 1 s later is the background the paladin's next
-hits put there. A repeated event is kept once.
+Warblade of Caer Darrow's effect (1298499, Frost damage) fires on every main-hand hit, so the number of its events after
+a hit is the number of main-hand hits the game counted. Its damage logs 300 to 560 ms after the hit. A unit is a landed
+hit of the paladin with no other damage event of the paladin within 150 ms, killing blows left out; the effect's events
+on the hit's target from 300 to 560 ms after it are counted, and the same window 1 s later is the background the
+paladin's next hits put there. A repeated event is kept once.
 
 | Period                     | Unit                 |     n | None |   One | Two | Background, one or more |
 | -------------------------- | -------------------- | ----: | ---: | ----: | --: | ----------------------: |
@@ -133,11 +133,12 @@ hits put there. A repeated event is kept once.
 | after hotfix push 114399   | White swing          | 1,767 |   93 | 1,674 |   0 |                      66 |
 
 No Judgement of Command in any period shows two events, where two hits would put two after most of them, so a landed
-Judgement of Command is one main-hand hit to the effect, as a Holy Strike and a white swing are. The reading is the same in the three
-periods.
+Judgement of Command is one main-hand hit to the effect, as a Holy Strike and a white swing are. The reading is the same
+in the three periods.
 
-The Judgement casts themselves (20271), with no other damage event of the paladin within 150 ms of the cast, split by
-what the Judgement struck within 50 ms:
+The Judgement casts themselves (20271), with no other damage event of the paladin within 150 ms of the cast and killing
+blows left out, split by what the Judgement struck within 50 ms; the effect's events on any target from 300 to 560 ms
+after the cast are counted:
 
 | Judgement cast                                     |     n | Streams | None |   One | Two |
 | -------------------------------------------------- | ----: | ------: | ---: | ----: | --: |
@@ -145,8 +146,9 @@ what the Judgement struck within 50 ms:
 | Judgement of Command dummy missed or immune        |    20 |       7 |   19 |     1 |   0 |
 | no Judgement of Command (another seal's Judgement) |   348 |      25 |  346 |     2 |   0 |
 
-A Judgement that strikes no Judgement of Command is no main-hand hit to the effect. The missed dummy's 20 casts are too
-few to read. Swift Judgement (1310994) has one isolated cast in these streams and is not read.
+A Judgement under another seal is no main-hand hit to the effect: 2 of its 348 casts show an event, where the same
+window 1 s later holds one or more after 74. The missed dummy's 20 casts are too few to read. Swift Judgement (1310994)
+has one isolated cast in these streams and is not read.
 
 Scripts and output: `requests/forever-two-hit-casts-1206` in the log parser's folder, `count.py` with `joc_iso_out.txt`
 and `judgement.py` with `judgement_out.txt`.
