@@ -511,6 +511,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-EnchantBoots-Speed-8737"
+ value: {
+  dps: 864.66186
+  tps: 638.03824
+  hps: 45.00444
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-EnchantChest-Absorption-8220"
  value: {
   dps: 863.72445

@@ -523,6 +523,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-EnchantBoots-Speed-8737"
+ value: {
+  dps: 898.12382
+  tps: 662.92205
+  dtps: 6.21538
+  hps: 102.64425
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-EnchantChest-Absorption-8220"
  value: {
   dps: 898.12382

@@ -854,6 +854,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-EnchantBoots-Speed-8737"
+ value: {
+  dps: 698.14644
+  tps: 458.93886
+  dtps: 4.88242
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-EnchantChest-Absorption-8220"
  value: {
   dps: 694.5505

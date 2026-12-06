@@ -577,6 +577,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-EnchantBoots-Speed-8737"
+ value: {
+  dps: 995.53798
+  tps: 776.70666
+  dtps: 8.50612
+  hps: 0.62212
+ }
+}
+dps_results: {
  key: "TestDemonologyFireBrand-AllItems-EnchantChest-Absorption-8220"
  value: {
   dps: 995.53798
