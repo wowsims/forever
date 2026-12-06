@@ -189,6 +189,10 @@ func (rogue *Rogue) registerPreparation() {
 		if rogue.Riposte != nil {
 			rogue.Riposte.CD.Set(0)
 		}
+		// The tooltip's "your other Rogue abilities" takes in Shank (EV-0269).
+		if rogue.Shank != nil {
+			rogue.Shank.CD.Set(0)
+		}
 	}
 
 	rogue.Preparation = rogue.RegisterSpell(config)

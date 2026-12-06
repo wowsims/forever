@@ -925,8 +925,8 @@ func TestMutilateTakesThePoisonBonusFromThePoisonsAtTheCast(t *testing.T) {
 const deathMarkTalents = "--335223031321001101"
 const deathMarkCoupDeGraceTalents = "-3-335223031321001101"
 
-// Death Mark stores its share of the rogue's physical damage per point and pays out what it stored up to the cap.
-// Coup de Grace raises the stored share below the cap and the cap itself, each on its own.
+// Death Mark stores its share of the rogue's physical damage per point, Windfury Totem hits left out, and pays out
+// what it stored up to the cap. Coup de Grace raises the stored share below the cap and the cap itself, each on its own.
 func TestDeathMarkStoresAndPaysOut(t *testing.T) {
 	for _, c := range []struct {
 		name        string
@@ -974,6 +974,8 @@ func TestDeathMarkStoresAndPaysOut(t *testing.T) {
 			target.OnSpellHitTaken(sim, rogue.SinisterStrike, &core.SpellResult{Target: target, Damage: hit, Outcome: core.OutcomeHit})
 			target.OnPeriodicDamageTaken(sim, rogue.Rupture, &core.SpellResult{Target: target, Damage: hit, Outcome: core.OutcomeHit})
 			target.OnSpellHitTaken(sim, &core.Spell{Unit: targets[1], SpellSchool: core.SpellSchoolPhysical}, &core.SpellResult{Target: target, Damage: hit, Outcome: core.OutcomeHit})
+			windfuryTotemHit := &core.Spell{ActionID: core.ActionID{SpellID: 10610}, Unit: &rogue.Unit, SpellSchool: core.SpellSchoolPhysical}
+			target.OnSpellHitTaken(sim, windfuryTotemHit, &core.SpellResult{Target: target, Damage: hit, Outcome: core.OutcomeHit})
 			poison := &core.Spell{Unit: &rogue.Unit, SpellSchool: core.SpellSchoolNature}
 			target.OnSpellHitTaken(sim, poison, &core.SpellResult{Target: target, Damage: hit, Outcome: core.OutcomeHit})
 			target.OnPeriodicDamageTaken(sim, poison, &core.SpellResult{Target: target, Damage: hit, Outcome: core.OutcomeHit})
@@ -1019,6 +1021,21 @@ func TestDeathMarkStoresAndPaysOut(t *testing.T) {
 				t.Errorf("Death Mark's payout crit %d times at +100%% crit, want never", crits)
 			}
 		})
+	}
+}
+
+// Preparation finishes the cooldown of Shank with the other rogue abilities.
+func TestPreparationResetsShank(t *testing.T) {
+	sim, rogue, targets := newTankSim(t, deathMarkTalents)
+	if rogue.Preparation == nil || rogue.Shank == nil {
+		t.Fatalf("Preparation %v, Shank %v; want both registered", rogue.Preparation, rogue.Shank)
+	}
+	rogue.Shank.CD.Set(sim.CurrentTime + time.Minute)
+	if !rogue.Preparation.Cast(sim, targets[0]) {
+		t.Fatal("Preparation did not cast")
+	}
+	if !rogue.Shank.CD.IsReady(sim) {
+		t.Errorf("Shank's cooldown runs %v after Preparation, want it finished", rogue.Shank.CD.TimeToReady(sim))
 	}
 }
 
