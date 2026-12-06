@@ -14,10 +14,10 @@
 - Pull request: #1222
 - Later count: the crit rate, §Count of the 2026-12-05 log
 
-The shaman used the item 3 times. Each use logs 12766's cast and buff and a summon of creature 8506, and then
+The shaman used the item 3 times. Each use logs 12766's cast and buff and a summon of creature 8506. Then it logs
 1300240's cast, debuff and ticks on the enemies, all under the shaman. The creature logs nothing of its own. The
-positions are the advanced log's x and y of each unit's nearest event, so a distance can be off by the distance the
-unit moved in up to 2.5 s.
+positions are the advanced log's x and y of each unit's nearest event. So a distance can be off by the distance the unit
+moved in up to 2.5 s.
 
 | Use | Enemies that took the debuff | Most holding it at once | Ticks | Shaman's spell power (log SP + 0.3 Int) |
 | --- | ---------------------------- | ----------------------- | ----- | --------------------------------------- |
@@ -25,21 +25,21 @@ unit moved in up to 2.5 s.
 | 2   | 29                           | 22                      | 93    | 88                                      |
 | 3   | 2                            | 2                       | 9     | 88                                      |
 
-- **The cloud stays at the spot of the use.** In use 2 the shaman was 35 yd from the spot by 16 s, and five enemies 2.7
-  to 4.5 yd from the spot kept the debuff to the cloud's end. An enemy that walked out lost it: of the 27 over the three
-  uses that lost it alive before the end, 25 stood 5.6 to 8.4 yd from the spot at their nearest position, one 4.7 yd and
-  one 11.0 yd. Enemies that came in later took it then, up to 11.9 s after the use.
+- **The cloud stays at the spot of the use.** In use 2 the shaman was 35 yd from the spot by 16 s. Five enemies 2.7 to
+  4.5 yd from the spot kept the debuff to the cloud's end. An enemy that walked out lost it. 27 enemies over the
+  three uses lost it alive before the end. 25 of them stood 5.6 to 8.4 yd from the spot at their nearest position. One
+  stood 4.7 yd and one 11.0 yd. Enemies that came in later took it then, up to 11.9 s after the use.
 - **Every enemy inside takes it.** 16 enemies took it within 52 ms of use 2, and 22 held it at once.
 - **The ticks start 2 s after the debuff goes on**, 2.00 to 2.02 s on all 35 enemies that ticked, and come every 2 s.
-  The other 6 of the 41 took no tick: in use 1 five Spectral Projections took the debuff and lost it in the same
-  instant at 18.155 s, and in use 3 a Rat died 0.9 s after it went on. The Spectral Tutor of use 1 took 5 ticks from
-  8.68 s to 16.68 s, then logged no tick at 18.7 s and no removal.
-- **The cloud's end takes the debuff.** 12766 leaves the shaman at 19.997 to 20.013 s, and the debuff leaves the
-  enemies still inside at 20.02 to 20.024 s. It went on 37 to 64 ms after the use, so the tenth tick would fall at
-  20.04 to 20.07 s, after the debuff is gone. Darkmaster Gandling, the one enemy inside for the whole cloud (0.064 s
+  The other 6 of the 41 took no tick. In use 1 five Spectral Projections took the debuff and lost it in the same
+  instant at 18.155 s. In use 3 a Rat died 0.9 s after it went on. The Spectral Tutor of use 1 took 5 ticks from 8.68 s
+  to 16.68 s, then logged no tick at 18.7 s and no removal.
+- **The cloud's end takes the debuff.** 12766 leaves the shaman at 19.997 to 20.013 s. The debuff leaves the
+  enemies still inside at 20.02 to 20.024 s. The debuff went on 37 to 64 ms after the use. So the tenth tick would fall
+  at 20.04 to 20.07 s, after the debuff is gone. Darkmaster Gandling, the one enemy inside for the whole cloud (0.064 s
   to 20.02 s), took 9 ticks. The Risen Protector of use 1 also took 9 but died at 19.0 s, before its tenth was due.
-- **No spell power.** With 88 spell power, the 59 ticks on level 58 and 60 enemies that did not crit deal exactly 140,
-  so a spell power share is below 0.006.
+- **No spell power.** With 88 spell power, the 59 ticks on level 58 and 60 enemies that did not crit deal exactly 140.
+  So a spell power share is below 0.006.
 - **Amount by target level**, as logged:
 
 | Target level | Ticks that did not crit | Amount   | Logged base amount |
@@ -53,8 +53,11 @@ unit moved in up to 2.5 s.
 - **No miss:** all 41 applications landed and none of the 128 ticks missed. That many on level 58 to 61 enemies cannot
   tell a spell hit roll from none. Resists: EV-0142.
 
-Not measured: the cloud's radius from the game files (the area trigger 43368 is not in the spell store), the tooltip's
-damage against Trolls (no Troll was in the cloud), and an enemy of level 62 or 63.
+Not measured:
+
+- The cloud's radius from the game files (the area trigger 43368 is not in the spell store).
+- The tooltip's damage against Trolls (no Troll was in the cloud).
+- An enemy of level 62 or 63.
 
 The counts come from `scripts/shaman_chained_essence.py` in the 2026-11-24 Scholomance research folder, which reads the
 raw log around each use.
@@ -68,6 +71,6 @@ raw log around each use.
 - Pull request: #1431
 
 The rogue used the item 4 times and the cloud put 1300240 on 31 enemies. None of its 134 ticks crit (95% range 0 to
-2.8%), while the rogue's Instant Poison, Deadly Poison and Fiery Weapon crit 12.27% of 5,671 hits (95% range 11.44 to
-13.15%) against a character sheet spell crit of 12%; at that rate the ticks would have crit about 16 times. With the
-2 of 128 of the 2026-11-24 log, the ticks crit 2 of 262 (0.8%).
+2.8%). The character sheet spell crit is 12%. The rogue's Instant Poison, Deadly Poison and Fiery Weapon crit 12.27% of
+5,671 hits (95% range 11.44 to 13.15%). At that rate the ticks would have crit about 16 times. With the 2
+of 128 of the 2026-11-24 log, the ticks crit 2 of 262 (0.8%).

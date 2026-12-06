@@ -5,5 +5,6 @@
 - Pull request: #649
 - Evidence: pending
 
-A spell whose row has DefenseType magic and no Always Hit rolls `OutcomeMagicHit` even when it deals no damage (Taunt,
-Challenging Shout, Intimidating Shout, Growl, Challenging Roar); taunts carry `ProcMaskEmpty`.
+If a spell's row has DefenseType magic and no Always Hit, the spell rolls `OutcomeMagicHit` even when it deals no
+damage. Taunt, Challenging Shout, Intimidating Shout, Growl and Challenging Roar roll this way. Taunts carry
+`ProcMaskEmpty`.
