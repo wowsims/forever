@@ -5,5 +5,7 @@
 - Pull request: #246
 - Evidence: pending
 
-Devouring Plague is learnable by every race, and Inner Focus restarts its cooldown when the buff is used up (`OnExpire`
-calls `CD.Use`) though the game files state no cooldown-on-event bit.
+Devouring Plague is learnable by every race.
+
+When the Inner Focus buff is used up, Inner Focus restarts its own cooldown (`OnExpire` calls `CD.Use`), though the
+game files state no cooldown-on-event bit.

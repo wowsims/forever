@@ -64,16 +64,15 @@ debuff there. One warrior's snapshots never show the axe. That report counts tow
 | Windfury Totem hit                   |              21 |   109 |  19.3% |
 | Cleave                               |              10 |    68 |  14.7% |
 
-The white swing's 95% interval is 17.9% to 22.2%. The three wearers with 300 swings or more read 19.8%, 18.4% and 23.1%.
-The first ran build 70888, and the other two ran 70938. Every wearer has the same 2.5 s weapon, so the logs cannot tell
-a flat chance from procs per minute. Three rolls at 19.9% give 48.6% for the three seal strikes.
-
-Auto Shot (546), Volley (818), Multi-Shot (180), Arcane Shot (140), Hammer of Wrath (107), Thunder Clap (61),
-Consecration (6,004 ticks) and Sweeping Strikes' copied hit (2 of 121) roll nothing. Rend's application rolls with no
-damage event beside it.
-
-Overpower (12 of 35) and Rend's application (33 of 103) read above the white swing's chance. Raptor Strike reads below
-that chance here (0 of 21, at most 15.5%), and it rolls on the other weapons.
+- White swing: the 95% interval is 17.9% to 22.2%. The three wearers with 300 swings or more read 19.8%, 18.4% and
+  23.1%. The first ran build 70888, and the other two ran 70938. Every wearer has the same 2.5 s weapon, so the logs
+  cannot tell a flat chance from procs per minute.
+- The three seal strikes: three rolls at 19.9% give 48.6%.
+- Auto Shot (546), Volley (818), Multi-Shot (180), Arcane Shot (140), Hammer of Wrath (107), Thunder Clap (61),
+  Consecration (6,004 ticks) and Sweeping Strikes' copied hit (2 of 121): roll nothing.
+- Overpower: reads above the white swing's chance (12 of 35).
+- Rend's application: rolls with no damage event beside it. It reads above the white swing's chance (33 of 103).
+- Raptor Strike: reads below that chance here (0 of 21, at most 15.5%), and it rolls on the other weapons.
 
 ## The hit roll of Lacerations
 
@@ -96,8 +95,10 @@ first roll. If each swing made two independent rolls that leave 19.9% of swings 
 have two. The logs show 52 with two.
 
 Of the 52 pairs, 44 are two landed applications, 5 hold a failed attempt and 3 are two refreshes at 5 stacks. The 5
-mixed pairs fit better with a chain that only a landed Lacerations continues (6 expected). A chain that a failed
-Lacerations continues too expects 11.
+mixed pairs fit the first of these chains better:
+
+- A chain that only a landed Lacerations continues: expects 6.
+- A chain that a failed Lacerations continues too: expects 11.
 
 ## The chain on the other weapons
 
@@ -169,8 +170,11 @@ Gatorbite Axe would each have shown about 10 or more. The other weapons rest on 
 
 1,110 units hold three attempts or more. For each of these units, the count takes one roll per attempt, with Judgement of
 Command as two. 13 of these units hold one white swing, no ability and three attempts. Each of the 13 holds a third event that the
-count takes as a roll. In 11 units the third event is a Judgement debuff the swing refreshes 26 to 39 ms later. In one
-it is a Rend application, and in one a Cheap Shot.
+count takes as a roll:
+
+- 11 units: the third event is a Judgement debuff the swing refreshes 26 to 39 ms later.
+- One unit: the third event is a Rend application.
+- One unit: the third event is a Cheap Shot.
 
 By the build each region's version file named when the report started:
 
@@ -186,9 +190,10 @@ listing starts on 2026-11-07 with 1.60.1.70862.
 
 ### Abilities and triggered hits
 
-With Toofbreaker left out as above, 31,195 landed first attempts of lone abilities bring 3 second attempts, over 28
-abilities. The largest by units with an attempt are Stormstrike (8,420), Holy Strike (6,729), Sinister Strike (6,073),
-Cleave (5,966) and Revenge (3,873). Raptor Strike rolls: 409 of 5,306 lone hits have an attempt.
+- Lone abilities: with Toofbreaker left out as above, 31,195 landed first attempts bring 3 second attempts, over 28
+  abilities. The largest by units with an attempt are Stormstrike (8,420), Holy Strike (6,729), Sinister Strike
+  (6,073), Cleave (5,966) and Revenge (3,873).
+- Raptor Strike: rolls; 409 of 5,306 lone hits have an attempt.
 
 If a triggered hit lands after the swing that cast it, read the hit by millisecond. Take the landed attempts within 2 ms
 of a landed triggered hit. The triggered hit must have no other hit or debuff of the wearer within 3 ms of it.
@@ -199,15 +204,22 @@ of a landed triggered hit. The triggered hit must have no other hit or debuff of
 | Seal of Righteousness, strike  |              3,449 |   1 |
 | Windfury Totem hit             |              8,058 |   1 |
 
-Windfury Weapon's two swings land together. Read them from the units of one landed Stormstrike and two landed swings. Of
-the 3,147 with an attempt, 2,797 hold one, 339 two and 11 three. Three rolls with no chain give 2,816, 318 and 12. A
-chain off the two swings gives 2,655, 444 and 46, with 3 at four.
+Windfury Weapon's two swings land together. Read them from the units of one landed Stormstrike and two landed swings.
+Units with one, two and three attempts:
+
+- The logs: of the 3,147 with an attempt, 2,797 hold one, 339 two and 11 three.
+- Three rolls with no chain: give 2,816, 318 and 12.
+- A chain off the two swings: gives 2,655, 444 and 46, with 3 at four.
 
 ### A druid's form
 
-A druid's lone white swing in a form brings no second attempt. Cat Form shows 0 of 8,616 landed first attempts with a
-second, Dire Bear Form 0 of 8,364 and Bear Form 0 of 1,256. A lone swing has an attempt 3.3% of the time in Cat Form,
-7.3% in Dire Bear Form and 10.2% in Bear Form. If a second attempt rolled at those chances, about 1,000 would show.
+A druid's lone white swing in a form brings no second attempt.
+
+- Cat Form: shows 0 of 8,616 landed first attempts with a second. A lone swing has an attempt 3.3% of the time.
+- Dire Bear Form: shows 0 of 8,364. A lone swing has an attempt 7.3% of the time.
+- Bear Form: shows 0 of 1,256. A lone swing has an attempt 10.2% of the time.
+
+If a second attempt rolled at those chances, about 1,000 would show.
 
 The form is the druid's latest form buff in the log. Out of a form, the tracking is not reliable enough to read. The
 tracking places 742 swings in Travel Form.
@@ -220,9 +232,14 @@ attempts.
 ### Toofbreak
 
 Toofbreaker's 6,329 landed first attempts bring no second attempt. In the game files, Toofbreak 1320269 states a
-cooldown of 100 ms. No other proc in the table does. Two Toofbreak events in a row of one wearer, on any target, sit
-less than 100 ms apart 5 times in 36,381. Strength of Stone's events sit that close 2,896 times in 27,242, and Ripsaw's
-Wound 1,962 times in 39,297. These close pairs come through the chain and through hits on two targets.
+cooldown of 100 ms. No other proc in the table does. Two events in a row of one wearer, on any target, sit less than 100
+ms apart:
+
+- Toofbreak: 5 times in 36,381.
+- Strength of Stone: 2,896 times in 27,242.
+- Ripsaw's Wound: 1,962 times in 39,297.
+
+These close pairs come through the chain and through hits on two targets.
 
 ### Barman Shanker
 
@@ -231,10 +248,12 @@ the sim. Barman Shanker is counted here on its own, the same way, and is in neit
 11 reports downloaded by 2026-11-18 that show the weapon run from 2026-11-13 to 2026-11-17. Every wearer is a rogue with
 the weapon in the main hand.
 
-Lone white swings bring 6 second attempts on 125 landed first attempts, 4.8% (2.2% to 10.1%), and no third. EV-0146's
-rate gives 6.5% a landed hit. Lone abilities bring no second attempt on 41 landed first attempts. If an ability chained,
-two or three would show. The abilities are too few to settle whether an ability chains on this weapon alone. A white
-swing with two Rend is in `p6mVRBzvWMqnQZFc`, fight 2, at 21:44.354.
+- Lone white swings: bring 6 second attempts on 125 landed first attempts, 4.8% (2.2% to 10.1%), and no third.
+  EV-0146's rate gives 6.5% a landed hit.
+- Lone abilities: bring no second attempt on 41 landed first attempts. If an ability chained, two or three would show.
+  The abilities are too few to settle whether an ability chains on this weapon alone.
+
+A white swing with two Rend is in `p6mVRBzvWMqnQZFc`, fight 2, at 21:44.354.
 
 ## Fiery Weapon on a weapon proc's strike
 
@@ -242,8 +261,10 @@ The combat log of EV-0130 has Fiery Weapon 803 on two weapons. One is a two-hand
 The other is a two-handed sword whose proc is the strike 12731. Units and rolls are EV-0130's. Leave out a unit where
 one of the paladin's Judgement debuffs is refreshed or Vindication goes on the target.
 
-On units with no line of the weapon's proc, Fiery Weapon reads 34.3% a roll on the mace (370 of 1,080). On the sword it
-reads 36.8% (176 of 478).
+On units with no line of the weapon's proc, Fiery Weapon reads:
+
+- The mace: 34.3% a roll (370 of 1,080).
+- The sword: 36.8% (176 of 478).
 
 170 units hold one landed weapon proc and no failed one:
 
@@ -257,9 +278,10 @@ The 14 are among the 119. Each unit with no white swing is a Holy Strike or a Ju
 have a seal's strike or a Windfury Totem hit beside the ability.
 
 Every roll has the same chance. In a unit with a white swing, the weapon proc belongs to the swing with a probability of
-one over the unit's rolls. Fitted by maximum likelihood on that split, a landed weapon proc that a white swing cast
-brings one more Fiery Weapon roll at 30% (9% to 53%). A landed weapon proc that anything else cast brings one at 0% (0%
-to 10%).
+one over the unit's rolls. Fitted by maximum likelihood on that split:
+
+- A landed weapon proc that a white swing cast: brings one more Fiery Weapon roll at 30% (9% to 53%).
+- A landed weapon proc that anything else cast: brings one at 0% (0% to 10%).
 
 One more roll at the base chance on every landed weapon proc fits worse by 26.5, as twice the log-likelihood. One more
 roll on a white swing's proc alone fits within 0.2 of the best. EV-0130's last table pools the same units over what cast

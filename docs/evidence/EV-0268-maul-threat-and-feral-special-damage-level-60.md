@@ -42,8 +42,9 @@ multiplier. Each damage model is floored to the logged base.
 | Maul Rank 7 (9881), threat | 1.2011 [1.2004, 1.2023] over 36 windows |
 | Maul's flat threat         | none found                              |
 
-Of the 36 Maul windows, 15 fit. If the log's floored damage is allowed for, 27 fit. A multiplier of 1.75 fits none.
-On a grid, the best flat part is 0 to +4, within the log's floored damage.
+- Maul windows: of the 36, 15 fit. If the log's floored damage is allowed for, 27 fit.
+- A multiplier of 1.75: fits none.
+- Flat part: on a grid, the best is 0 to +4, within the log's floored damage.
 
 ## Damage
 
@@ -57,12 +58,13 @@ Paw is the form's weapon damage, and AP is the attack power as above.
 | Shred 9830                   | 2.0 × (paw + AP / 14 + 80) × NAT × SF × RT   | 8 of 8                           |
 | Ravage 9867                  | 4.35 × (paw + AP / 14 + 98) × NAT × RT       | 5 of 5, with SF 0 of 5           |
 
-The flat bonus fits in [114.90, 115.47) for Claw and in [127.5, 128.75] for Maul.
+- Claw: the flat bonus fits in [114.90, 115.47).
+- Maul: the flat bonus fits in [127.5, 128.75].
 
 ## Open
 
-Some Dire Bear Form windows read about 11 above the model and rarely below. Most of these windows hold a special between
-20:40 and 20:50. The cause is not found. The excess does not make Maul at 1.75, Lacerate at 10/3 or Primal Bite at 3
-fit.
-
-Against the level 61 Stratholme mobs, every hit reads its base 2 lower. Baron Rivendare at level 62 reads normal.
+- Dire Bear Form windows: some read about 11 above the model and rarely below. Most of these windows hold a special
+  between 20:40 and 20:50. The cause is not found. The excess does not make Maul at 1.75, Lacerate at 10/3 or Primal
+  Bite at 3 fit.
+- The level 61 Stratholme mobs: against them, every hit reads its base 2 lower.
+- Baron Rivendare at level 62: reads normal.

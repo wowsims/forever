@@ -82,13 +82,15 @@ These apply to every file and every piece of GitHub text, in Go and TypeScript a
 
 ## Plain prose
 
-Docs, rulings, evidence files and skill bodies follow three rules from Simplified Technical English (ASD-STE100):
+Docs, rulings, evidence files and skill bodies follow these rules, three of them from Simplified Technical English (ASD-STE100):
 
 - **At most 25 words in a sentence that describes, 20 in one that tells the reader what to do.** Split a longer
   sentence. When the split forces a choice the long sentence left open, such as which case takes which value, check
   the code and write the answer.
 - **Put the condition first.** "If an area hits only some creature types, the cap counts only those enemies", not the
   condition after the main clause.
+- **List separate findings as bullets.** A paragraph that walks through several spells, items or cases in turn becomes
+  a bullet list, one finding to a bullet, led by its subject (`docs/evidence/README.md`).
 - **Write how-to text as commands.** "If a spell loops over the targets itself, call `CapAreaDamage` before its hits",
   not "a spell that loops over the targets calls …".
 

@@ -51,7 +51,13 @@ tables use (`game files`, `game-files-rows`, `Spell <id> description`, `owner de
 <The method: what was counted, what was left out, and why.>
 
 <The numbers, as a table where there are several.>
+
+<The findings, one bullet each.>
 ```
+
+Findings are bullets, one finding to a bullet, each opening with the spell, item or case it covers: "- Exorcism: the
+share reads 0.564 [0.483, 0.602] (17 paladins, 406 hits)." A paragraph that walks through several spells or cases in
+turn becomes such a list. The method stays prose; a list of conditions that all must hold is a bullet list too.
 
 The header describes the count the file was written with and every item whose section names no count section. A later
 count that rewrites some items adds a count section at the end of the file, puts a `- Count: §<its heading>` line under

@@ -44,14 +44,19 @@ buffs' own aura events. Ranges are 95%, bootstrapped over paladins.
 The three spells' bases differ against their spell power, so a common error in M moves their shares apart. The three
 shares agree at M times 0.996 [0.991, 1.000], where the share reads 0.596 [0.577, 0.614].
 
-Hits after 05:12 UTC on 2026-12-05 read 0.581 [0.566, 0.594] (23 paladins, 1,497 hits). The share reads 0.56 to 0.58
-at every Vengeance stack count from 0 to 5. Across paladins, the extra spell power rises with Intellect at 0.555
-[0.501, 0.594] a point, with an intercept of 5 [−3, 15] spell power. Rank 3's Hammer of Wrath reads 0.36 [0.23, 0.43]
-(3 paladins, 42 hits), where the rank gives 0.36.
+- After 05:12 UTC on 2026-12-05: the hits read 0.581 [0.566, 0.594] (23 paladins, 1,497 hits).
+- Vengeance: the share reads 0.56 to 0.58 at every stack count from 0 to 5.
+- Across paladins: the extra spell power rises with Intellect at 0.555 [0.501, 0.594] a point, with an intercept of 5
+  [−3, 15] spell power.
+- Rank 3's Hammer of Wrath: reads 0.36 [0.23, 0.43] (3 paladins, 42 hits), where the rank gives 0.36.
 
-Paladins without the talent read 0.005 [−0.031, 0.048] on the same three spells (34 paladins, 1,387 hits). One more
-paladin, about 335 spell power over on every spell, is left out. On Seal of Fury, paladins without the talent read
-−0.005 (93 paladins, 61,234 hits). Shares of 0.6 and 0.4 planted in those hits read back as 0.605 and 0.405.
+Paladins without the talent read:
+
+- The same three spells: 0.005 [−0.031, 0.048] (34 paladins, 1,387 hits). One more paladin, about 335 spell power over
+  on every spell, is left out.
+- Seal of Fury: −0.005 (93 paladins, 61,234 hits).
+
+Shares of 0.6 and 0.4 planted in those hits read back as 0.605 and 0.405.
 
 Whether Intellect from buffs counts is not settled. The hits' buffs do not show Arcane Brilliance reliably. If every
 buff's Intellect is left out, the share reads about 0.57.

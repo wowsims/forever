@@ -7,6 +7,6 @@ Replaced by: R-0050
 - Pull request: #149
 - Evidence: not needed: a repo process rule
 
-The sim is not live, so a change that breaks saved APLs or settings needs no migration, only a note in the PR body; a
-removed proto field leaves no `reserved` line, new fields refill freed numbers and every `// NextIndex:` is the highest
+The sim is not live, so a change that breaks saved APLs or settings needs no migration, only a note in the PR body. A
+removed proto field leaves no `reserved` line, and new fields refill freed numbers. Every `// NextIndex:` is the highest
 used number + 1.
