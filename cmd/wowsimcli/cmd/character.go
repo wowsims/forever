@@ -39,7 +39,7 @@ func specField(p *proto.Player) protoreflect.FieldDescriptor {
 
 // The spec's folder under ui/specs, such as hunter/dps, and its defaults: the folder of the spec's class whose
 // defaults.siml is for the spec. A defaults.siml that does not read is skipped, so another spec's broken file does not
-// stop this one. When no folder is the spec's, the error names the skipped file.
+// stop this one. When no folder is the spec's, the error names every skipped file.
 func specDefaults(root string, spec proto.Spec) (string, *siml.File, error) {
 	var skipped []error
 	if info, ok := siml.SpecOf(spec); ok {

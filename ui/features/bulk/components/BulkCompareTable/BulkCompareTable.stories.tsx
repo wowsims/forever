@@ -47,7 +47,7 @@ const row = ({
 
 const gainLabel = (gainPct: number) => `${gainPct > 0 ? '+' : ''}${gainPct.toFixed(2)}%`;
 
-// The table's props as the dialog builds them. `currentDps` is the current gear's DPS in each column.
+// The table's props as the dialog builds them, where `currentDps` is the current gear's DPS in each column.
 const tableArgs = (columns: BulkCompareTableColumn[], currentDps: number[], rows: StoryRow[]): BulkCompareTableProps => {
 	const scales = columns.map((_, index): GainScale => {
 		const gains = rows.flatMap(line => line.cells[index]?.gainPct ?? []);

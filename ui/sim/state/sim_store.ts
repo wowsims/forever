@@ -77,12 +77,12 @@ export interface SimSettingsSlice {
 	iterations: number;
 	precisionMode: PrecisionMode;
 	target: number; // The 95% ± of the run's metric to reach, in percent of its average.
-	maxIterationMultiplier: number; // Caps a Target ± run at this many thousand iterations; 0 means no cap.
+	maxIterationMultiplier: number; // Caps a Target ± run at this many thousand iterations. A 0 means no cap.
 	phase: number;
 	faction: Faction;
 	fixedRngSeed: number;
 	filters: DatabaseFilters;
-	// Seed of the last sim run; written unconditionally per run, so
+	// Seed of the last sim run, written unconditionally per run, so
 	// subscribers watch the version counter, not the value.
 	lastUsedRngSeed: number;
 	lastUsedRngSeedVersion: number;
@@ -109,10 +109,10 @@ export interface PlayerSlice {
 	// Per-spec proto. The generic is only known on Player<SpecType>.
 	specOptions: unknown;
 	reactionTime: number;
-	// Above reactionTime, each reaction the sim draws lies between the two; 0 keeps every one at reactionTime.
+	// Above reactionTime, each reaction the sim draws lies between the two. A 0 keeps every one at reactionTime.
 	reactionTimeMax: number;
 	channelClipDelay: number;
-	// Above channelClipDelay, each channel's clip delay is drawn between the two; 0 keeps every one at channelClipDelay.
+	// Above channelClipDelay, each channel's clip delay is drawn between the two. A 0 keeps every one at channelClipDelay.
 	channelClipDelayMax: number;
 	inFrontOfTarget: boolean;
 	distanceFromTarget: number;
@@ -202,7 +202,7 @@ export interface StatWeightsSlice {
 	precisionMode: PrecisionMode;
 	iterations: number; // 0 runs the global sim iteration count.
 	target: number; // The 90% ± of each EP to reach.
-	maxIterationMultiplier: number; // Caps a stat's iterations, both sides together, at this many thousand; 0 means no cap.
+	maxIterationMultiplier: number; // Caps a stat's iterations, both sides together, at this many thousand. A 0 means no cap.
 	v: { settings: number };
 }
 
@@ -214,12 +214,12 @@ export interface StatSweepSlice {
 	stats: UnitStat[] | null; // null, or only ones the spec does not offer, means the first one offered, and [] means none.
 	range: number; // In percent.
 	step: number; // In percent.
-	metric: StatSweepMetric; // Plotted when offered, else DPS; a run's Target ± follows the one plotted when it starts.
+	metric: StatSweepMetric; // Plotted when offered, else DPS. A run's Target ± follows the one plotted when it starts.
 	showSpread: boolean; // Shades ± 1 standard deviation around each line.
 	precisionMode: PrecisionMode;
 	iterations: number; // 0 runs the global sim iteration count.
 	target: number; // In the units of the run's metric.
-	maxIterationMultiplier: number; // Caps a step's iterations at this many thousand; 0 means no cap.
+	maxIterationMultiplier: number; // Caps a step's iterations at this many thousand. A 0 means no cap.
 	v: { settings: number };
 }
 
@@ -249,7 +249,7 @@ export interface BulkSlice {
 	encounters: readonly BulkEncounterRef[];
 	// Picked in the top navigation. Builds counts only with power tools on.
 	mode: BulkMode;
-	// How many results each mode ranks per encounter while power tools are on; 0 is All. Without power tools Gear ranks 5.
+	// How many results each mode ranks per encounter while power tools are on. A 0 is All. Without power tools Gear ranks 5.
 	gearTopResults: number;
 	buildsTopResults: number;
 	combinations: number;

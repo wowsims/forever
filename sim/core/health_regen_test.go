@@ -14,8 +14,8 @@ import (
 
 const healthRegenTick = time.Millisecond * 2020
 
-// The hunter owner with its pets and hp5 HP5 on its sheet, nothing swinging until the pull, and prepull
-// holds the rotation's prepull actions.
+// The hunter owner with its pets and hp5 HP5 on its sheet, nothing swinging until the pull. The prepull
+// argument holds the rotation's prepull actions.
 func setupHealthRegenSim(t *testing.T, hp5 float64, prepull ...*proto.APLPrepullAction) (*core.Simulation, *petOwner) {
 	return setupHealthRegenSimAs(t, proto.Race_RaceHuman, proto.Class_ClassHunter, stats.Stats{stats.HP5: hp5}, prepull...)
 }

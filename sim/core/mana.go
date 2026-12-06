@@ -381,7 +381,7 @@ func (mb *manaBar) addRegen(sim *Simulation, seconds float64, casting bool) {
 		return
 	}
 
-	// The ticks Innervate leaves unscaled (multipliedManaRegen), which manaRegenMultiplier scales. They
+	// The ticks Innervate leaves unscaled (multipliedManaRegen) are the ones manaRegenMultiplier scales. They
 	// come out of the unit's own regen, at most all of it.
 	perMP5 := unit.manaRegenMultiplier * seconds / 5
 	if energizedMP5 > 0 {

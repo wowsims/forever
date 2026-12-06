@@ -148,8 +148,7 @@ export const DEBUFFS_CONFIG = inDisplayOrder(
 			Generated.HexOfWeakness,
 			Generated.Vindication,
 		]),
-		// Thunderfury's Cyclone slows attacks in Thunder Clap's category. Thunderfury's nature resistance cut applies on its
-		// own.
+		// Thunderfury's Cyclone slows attacks in Thunder Clap's category. Its nature resistance cut applies on its own.
 		statOptionGroup(i18n.t('settings_tab.debuffs.attack_speed_reduction'), [Generated.ThunderClap, Generated.Thunderfury]),
 		statOptionGroup(i18n.t('settings_tab.debuffs.hit_chance_reduction'), [Generated.InsectSwarm, Generated.ScorpidSting]),
 	],

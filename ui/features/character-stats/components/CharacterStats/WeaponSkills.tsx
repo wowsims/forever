@@ -50,7 +50,8 @@ export const WeaponSkills = () => {
 	const player = usePlayer();
 	const { displayWeaponSkillGroups } = useSpecConfig();
 	const weaponSkills = usePlayerStore('weaponSkills');
-	// Once the sim has computed the stats, its full skill, gear and buffs included. Before then, the stated skill.
+	// Once the sim has computed the stats, this is its full skill, gear and buffs included. Before then, it is the
+	// stated skill.
 	const finalSkills = usePlayerStore('currentStats')?.weaponSkills;
 	const displayed = finalSkills?.length ? finalSkills : weaponSkills;
 	const keySkills = weaponSkillsInGroups(displayWeaponSkillGroups ?? []);

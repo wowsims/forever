@@ -592,7 +592,8 @@ func (p *printer) ref(v protoreflect.Message, ns Namespace, sc scope) text {
 	return rawWord(p.ix.jsonText(v))
 }
 
-// The name of an item, enchant effect or random suffix id. An enchant's is for slot, which is -1 when it is on none.
+// The name of an item, enchant effect or random suffix id. An enchant's name is for slot, which is -1 when it is on
+// none.
 func (p *printer) idName(ns Namespace, id int64, slot proto.ItemSlot) (string, bool) {
 	if id <= 0 || id > math.MaxInt32 {
 		return "", false
@@ -701,7 +702,7 @@ func (p *printer) entries(writes []write, indent int) []*printedStmt {
 }
 
 // A field's value as a flag: a true bool by its name, a flag-value enum by its name at its flag value and as
-// name=value at another. It is false when the value is none of these.
+// name=value at another. The bool is false when the value is none of these.
 func (p *printer) flag(f *field, v protoreflect.Value) (string, bool) {
 	if f.isList() || topWords[f.Siml] || !v.IsValid() {
 		return "", false
@@ -823,8 +824,8 @@ func (p *printer) messageParts(f *field, v protoreflect.Message) []text {
 	return parts
 }
 
-// The fields of a message as arguments: a true bool, or a flag-value enum at its flag value, by its name alone, a
-// message as field(…), each message of a list as a field(…) of its own, and every other field named.
+// The fields of a message as arguments: a true bool or a flag-value enum at its flag value by its name alone, a message
+// as field(…), each message of a list as a field(…) of its own, and every other field named.
 func (p *printer) messageArgs(message string, v protoreflect.Message) []text {
 	var out []text
 	for _, f := range p.ix.messages[message].fields {
@@ -1145,8 +1146,8 @@ func (p *printer) conditionParts(condition protoreflect.Message, sc scope) []tex
 	return parts
 }
 
-// `var $x = v` (SPEC.md §6.1), breaking after = and before each operand of a top-level and or or, and `var $x` for a
-// variable with no value.
+// `var $x = v` (SPEC.md §6.1), breaking after = and before each operand of a top-level and or or. A variable
+// with no value prints as `var $x`.
 func (p *printer) variable(v protoreflect.Message, sc scope, indent int) *printedStmt {
 	name := ""
 	var value protoreflect.Message
@@ -1383,8 +1384,7 @@ func Print(kind Kind, spec proto.Spec, s *proto.IndividualSimSettings, categorie
 	return []byte(printFile(ix, names, kind, specFor(ix, spec, s), s, categories))
 }
 
-// The spec settings are printed for: spec, or with SpecUnknown the one whose message the player holds.
-// It is nil for none.
+// The spec settings are printed for: spec, or with SpecUnknown the one whose message the player holds, nil for none.
 func specFor(ix *schemaIndex, spec proto.Spec, s *proto.IndividualSimSettings) *SpecInfo {
 	for _, info := range ix.specs {
 		if spec == proto.Spec_SpecUnknown && s.GetPlayer().ProtoReflect().Has(info.Field) || spec != proto.Spec_SpecUnknown && info.Spec == spec {

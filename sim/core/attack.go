@@ -312,8 +312,8 @@ func (aa *AutoAttacks) SetReplaceOHSwing(replaceSwing ReplaceMHSwing) {
 	aa.oh.replaceSwing = replaceSwing
 }
 
-// Sets how the unit drops the attack it queued for the next swing (Heroic Strike, Cleave, Maul). Nil
-// for a unit that queues none.
+// Sets how the unit drops the attack it queued for the next swing (Heroic Strike, Cleave, Maul). A
+// unit that queues none leaves it nil.
 func (aa *AutoAttacks) SetQueuedSwingCanceler(cancel func(sim *Simulation)) {
 	aa.cancelQueuedSwing = cancel
 }
@@ -839,7 +839,7 @@ func (aa *AutoAttacks) StartMeleeAttack(sim *Simulation) {
 	}
 }
 
-// When the target has come into or gone out of its range, starts or stops the ranged auto attack.
+// If the target has come into or gone out of the ranged auto attack's range, the attack starts or stops.
 func (aa *AutoAttacks) UpdateRangedRange(sim *Simulation) {
 	if !aa.AutoSwingRanged {
 		return

@@ -37,7 +37,7 @@ func simMaxIterations(options *proto.SimOptions) int32 {
 	return math.MaxInt32
 }
 
-// Max times unit iterations, within the int32 range. The int32 range without a Max.
+// Max times unit iterations, within the int32 range. Without a Max, the int32 range.
 func maxIterationsOf(multiplier int32, unit int64) int32 {
 	if multiplier <= 0 {
 		return math.MaxInt32

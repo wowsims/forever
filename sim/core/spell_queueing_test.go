@@ -55,7 +55,7 @@ func TestQueuedSpellRotationPass(t *testing.T) {
 	})
 }
 
-// Never ready, records each time the rotation looks at it.
+// Never ready. It records each time the rotation looks at it.
 type lookProbe struct {
 	defaultAPLActionImpl
 	lookedAt []time.Duration
@@ -86,8 +86,8 @@ func (action *gatedAction) IsReady(sim *Simulation) bool {
 
 // A 2 s cast on the 1.5 s GCD that puts up a one-minute aura of another id as it lands, an instant on the GCD,
 // an instant off it with a one-minute cooldown and a 1 s cast on the GCD, each recording when it lands. Two
-// more 2 s casts: one applying its own 5 s dot, one putting up its own 10 s buff of up to 3 stacks on the caster.
-// A Drain Life channel is the last. The instants, the major cooldowns and the channel also note their names in order.
+// more 2 s casts carry their own effects, one a 5 s dot and one a 10 s buff of up to 3 stacks on the caster. A Drain
+// Life channel is the last. The instants, the major cooldowns and the channel also note their names in order.
 // Blast is a 2 s cast with an 8 s cooldown and a 4 s cooldown it shares with the instant shock, both starting
 // when it lands.
 type hardcastTest struct {
@@ -325,7 +325,7 @@ func TestRotationPicksAtCastEndBeforeLanding(t *testing.T) {
 	})
 
 	t.Run("the pick goes off at the cast end without a look at the list unless a major cooldown is ready to go ahead of it", func(t *testing.T) {
-		// Never ready, counts the looks at the cast end after the slow cast lands and before the picked instant
+		// Never ready. It counts the looks at the cast end after the slow cast lands and before the picked instant
 		// goes off, and those after it.
 		probeAtCastEnd := func(cb *hardcastTest, before, after *int) APLActionImpl {
 			return &gatedAction{APLActionImpl: &lookProbe{}, ready: func(sim *Simulation) bool {

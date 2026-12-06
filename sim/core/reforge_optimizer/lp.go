@@ -276,7 +276,7 @@ func wrapLPExpression(expression string, maxLength int) []string {
 }
 
 // Renders a coefficient as LP text: fixed 10 decimal places, then strip trailing
-// zeros and an optional trailing dot, ±Inf -> ±1e30, NaN -> 0.
+// zeros and an optional trailing dot. ±Inf renders as ±1e30 and NaN as 0.
 func formatLPNumber(num float64) string {
 	if math.IsInf(num, 1) {
 		return "1e30"

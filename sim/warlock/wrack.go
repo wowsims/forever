@@ -71,7 +71,7 @@ func (warlock *Warlock) registerWrackSpell() {
 
 	warlock.Wrack = warlock.RegisterSpell(config)
 
-	// A half point's tick records its damage on its spell under the key wrack, and none before the pull.
+	// A half point's tick records its damage on its spell under the key wrack, but not before the pull.
 	core.MakePermanent(warlock.RegisterAura(core.Aura{
 		Label: "Wrack Contribution",
 		OnPeriodicDamageDealt: func(_ *core.Aura, sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {

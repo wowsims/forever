@@ -79,7 +79,7 @@ These apply to every file and every piece of GitHub text, in Go and TypeScript a
 - **"Not in game files."** Three shapes:
     - A sentence that only says the data lacks something is that short:
       `The tooltip says these effects cause no threat. Not in game files.`
-    - A sentence that names what is lacking reads: `No rate in game files; the item's entry carries it.`
+    - A sentence that names what is lacking reads: `No rate in game files. The item's entry carries it.`
     - A clause inside a longer sentence keeps "the game files state no …".
 
 ## Plain prose

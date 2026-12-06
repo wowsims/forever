@@ -48,7 +48,7 @@ type document struct {
 	text       string
 }
 
-// A document read: the Doc, or why it cannot be read, and the files its use lines read, which a change to makes it
+// A document read: the Doc or why it cannot be read, and the files its use lines read, which a change to makes it
 // stale.
 type analysis struct {
 	version int

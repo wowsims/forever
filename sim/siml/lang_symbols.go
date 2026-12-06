@@ -9,14 +9,14 @@ import (
 	"strings"
 )
 
-// The names a rotation gives its own parts, which go to definition, find references and rename work on: value and
-// group variables, groups, sequences, placeholders, defs and their parameters. This file also holds the outline,
-// folding and links of a file.
+// The names a rotation gives its own parts, which go to definition, find references and rename work on (value and
+// group variables, groups, sequences, placeholders, defs and their parameters), and the outline, folding and links of
+// a file.
 
 // An occurrence as the analysis reads it, at byte offsets of the file it is found in.
 type occurrence struct {
 	kind       string // variable, group, sequence, placeholder, def or parameter.
-	name       string // The exact name it means; the written name when it resolves to nothing.
+	name       string // The exact name it means, or the written name when it resolves to nothing.
 	span              // `$x`, `${X}`, `"Name"`, `%p` or a def's or parameter's word.
 	definition bool
 	scope      scope  // The group a variable or placeholder belongs to; for a parameter, its def's name as the group.

@@ -898,7 +898,7 @@ func (m *rotationModel) lists() []*spliceList {
 	return out
 }
 
-// Reads each slot's JSON as its message. If one does not read, gives why not.
+// Reads each slot's JSON as its message. If one does not read, it gives why not.
 func (m *rotationModel) read() string {
 	for _, list := range m.lists() {
 		for _, s := range list.slots {
@@ -1021,7 +1021,7 @@ func (m *rotationModel) usedVariable(list *spliceList, k any) string {
 	return fmt.Sprintf("%s is declared in %s; edit it there", v.name, v.file)
 }
 
-// Applies one edit. If its path leads nowhere, or to something other than rows, var lines and groups, gives why not.
+// Applies one edit. If its path leads nowhere, or to something other than rows, var lines and groups, it gives why not.
 func (m *rotationModel) apply(e AplEdit) string {
 	if handled, problem := m.applyBlocks(e); handled {
 		return problem

@@ -22,9 +22,9 @@ type RunOptions[B any] struct {
 	Block func(lane, round int32, abort simsignals.Signals, report func(done int32, dps, hps Sums)) *proto.RaidSimResult
 	// Called on the goroutine that calls Run, the one that calls Extract and Decide.
 	OnProgress   func(Progress)
-	InitialTotal int64 // The progress bar's total until the first decision: exact or an upper bound, as a fraction shown against a lower total is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
+	InitialTotal int64 // The progress bar's total until the first decision: exact or an upper bound, as a fraction shown against a lower total is held. A one-lane run counts only the blocks that start below it. A 0 counts every block.
 	// Until round 0 is decided, the bar's total as the sums of every block that has reported forecast it, counted or
-	// not; 0 keeps the total it had. Called on the goroutine that calls OnProgress.
+	// not. A 0 keeps the total it had. Called on the goroutine that calls OnProgress.
 	Forecast func(dps, hps Sums) int64
 	Signals  simsignals.Signals
 	InWasm   bool
@@ -55,7 +55,7 @@ func (s Sums) merge(other Sums) Sums {
 
 type runningBlock struct {
 	abort    simsignals.Signals
-	reported atomic.Pointer[blockReport] // The block's sim writes it and the coordinator reads it; nil before the first report.
+	reported atomic.Pointer[blockReport] // The block's sim writes it and the coordinator reads it. It is nil before the first report.
 }
 
 func (block *runningBlock) last() blockReport {

@@ -60,8 +60,8 @@ const useSweepSetup = (settings: StatSweepSettings) => {
 	const { stats: storedStats, range, step, showSpread, precisionMode, iterations, target, maxIterationMultiplier } = values;
 	const precision = { precisionMode, iterations, target, maxIterationMultiplier };
 	const metric = shownSweepMetric(values.metric, metrics);
-	// The stored stats the spec offers, in the order offered. With none stored, or none of them offered, the first one
-	// offered. A cleared list stays empty.
+	// The stored stats the spec offers, in the order offered, or the first one
+	// offered when none is stored or none of them is offered. A cleared list stays empty.
 	const selectedStats = useMemo(() => {
 		if (storedStats?.length === 0) return [];
 		const offered = unitStats.filter(stat => storedStats?.some(stored => stored.equals(stat)));

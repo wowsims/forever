@@ -93,8 +93,8 @@ export const loadStoredBulkSettings = (player: Player<any>): BulkSettingsProto |
 	return loadStoredProto(player, BULK_SETTINGS_STORAGE_KEY, BulkSettingsProto);
 };
 
-// A batch's item list can outgrow the storage quota. The key is dropped rather than left as a
-// half-written blob.
+// If a batch's item list outgrows the storage quota, the key is removed, so no
+// half-written blob stays.
 export const storeBulkSettings = (player: Player<any>, settings: BulkSettingsProto) => {
 	const { storage } = player.sim.env;
 	const key = specStorageKey(player.getPlayerSpec(), BULK_SETTINGS_STORAGE_KEY);

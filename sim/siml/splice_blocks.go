@@ -683,7 +683,7 @@ func (m *rotationModel) readBack(got *proto.APLRotation, list *spliceList) []pro
 }
 
 // Takes what the new text reads as for each statement an edit wrote a def call in, and for each block whose condition
-// holds one, and is true when it took any.
+// holds one. It returns true when it took any.
 func (m *rotationModel) adopt(back *typedFile, got *proto.APLRotation) bool {
 	took := false
 	stmts := map[string]stmt{}

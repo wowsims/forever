@@ -35,7 +35,7 @@ type petModel struct {
 
 	mp5PerOwnerIntellect float64 // MP5 per point of the warlock's Intellect
 
-	// Melee, for the demons that have it, and damageMod multiplies everything the demon deals.
+	// Melee, for the demons that have it. The damageMod field multiplies everything the demon deals.
 	meleeMin, meleeMax float64
 	swingSpeed         float64
 	damageMod          float64

@@ -793,8 +793,8 @@ func (t *typer) number(f *field, n node) (protoreflect.Value, bool) {
 	return intValue(f.desc, v.Int64()), true
 }
 
-// A duration as the whole milliseconds the int32 field f holds (SPEC.md §5.2), with what naming the value in a
-// diagnostic.
+// A duration as the whole milliseconds the int32 field f holds (SPEC.md §5.2). A diagnostic names the value by
+// what.
 func (t *typer) milliseconds(f *field, what string, n node) (protoreflect.Value, bool) {
 	l, ok := n.(*literalNode)
 	if !ok {

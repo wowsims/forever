@@ -317,8 +317,8 @@ func defLine(s *defStmt, src string, indent int) *printedStmt {
 	return &printedStmt{indent: indent, parts: parts}
 }
 
-// What each entry line writes, with a duration's max (SPEC.md §5.2) moved from a line of its own to its duration's
-// line, which prints it as the second value. It also gives the fields of each section.
+// What each entry line writes and the fields of each section. A duration's max (SPEC.md §5.2) is moved from a line of
+// its own to its duration's line, which prints it as the second value.
 func (f *typedFile) joinedMaxes() (map[stmt][]entryWrite, map[*section][]*placed) {
 	ix := f.typer.ix
 	entries := maps.Clone(f.entries)

@@ -16,7 +16,7 @@ import (
 
 // Prints DPS EP for the UI's default cat, normalized to agility. The UI default is over the
 // special-attack hit cap, so hit is weighed again with the hit taken 2% below the cap.
-// Pass the UI's iteration count, and stat weights then split it above and below the baseline.
+// Pass the UI's iteration count. Stat weights then split it above and below the baseline.
 // EP_GEAR names another of the UI's gear sets (default is the Cat set).
 func TestDefaultEp(t *testing.T) {
 	if os.Getenv("EP_SWEEP") == "" {

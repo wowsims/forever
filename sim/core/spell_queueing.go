@@ -223,7 +223,7 @@ type rotationCast struct {
 	channelAction *APLActionChannelSpell // The channel action that cast it, whose interruptIf and allowRecast the channel it starts takes.
 }
 
-// The path of the APL entry running now, kept only while the sim logs. It is empty outside one.
+// The path of the APL entry running now, kept only while the sim logs. It is empty when the sim does not log.
 func (unit *Unit) currentEntryPath() string {
 	if unit.Rotation == nil {
 		return ""
@@ -285,7 +285,7 @@ func (unit *Unit) endRotationCast() {
 }
 
 // Hands over the channel action of the cast in flight to a channel starting on spell, the action's own
-// or its RelatedDotSpell. Nil for any other channel.
+// or its RelatedDotSpell, and returns nil for any other channel.
 func (unit *Unit) takeChannelAction(spell *Spell) *APLActionChannelSpell {
 	action := unit.rotationCast.channelAction
 	if action == nil || (spell != action.spell && spell != action.spell.RelatedDotSpell) {

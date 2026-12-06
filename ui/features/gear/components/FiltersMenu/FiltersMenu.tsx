@@ -48,7 +48,7 @@ const factionLabels: Record<Faction, string> = {
 };
 
 type FilterListField = { [K in keyof DatabaseFilters]-?: DatabaseFilters[K] extends Array<number> ? K : never }[keyof DatabaseFilters];
-// The fields one multi-pick combo box edits, and a pick narrows the item list.
+// The fields one multi-pick combo box edits. A pick narrows the item list.
 type MultiPickField = 'areaTypes' | 'mobTypes' | 'creatureFamilies' | 'itemStats' | 'itemQualities';
 type FilterNumberField = { [K in keyof DatabaseFilters]-?: DatabaseFilters[K] extends number ? K : never }[keyof DatabaseFilters];
 

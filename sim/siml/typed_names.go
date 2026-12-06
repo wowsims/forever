@@ -40,7 +40,7 @@ var namespaceThings = map[Namespace]string{
 	NamespaceSuffix:      "a random suffix",
 }
 
-// What n means in ns for the file (SPEC.md §7.2). It reads false, and unknown-name, when ns holds no such name.
+// What n means in ns for the file (SPEC.md §7.2). It returns false, and unknown-name, when ns holds no such name.
 // position is what takes the name, for the message: "this position", a field's name, "a slot", and cast says whether
 // it is the spell an action casts, whose did-you-mean offers castable spells only. A name the namespace does not hold
 // goes into refs here. The caller adds one it holds.

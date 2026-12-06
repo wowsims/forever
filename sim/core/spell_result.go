@@ -1003,7 +1003,7 @@ func (spell *Spell) WaitTravelTime(sim *Simulation, callback func(*Simulation)) 
 	spell.RegisterTravelTimeCallback(sim, spell.TravelTime(), callback)
 }
 
-// When NextActionAt needs custom timing, use RegisterTravelTimeCallback. Otherwise use WaitTravelTime.
+// When NextActionAt needs custom timing, register the callback here. Otherwise use WaitTravelTime.
 func (spell *Spell) RegisterTravelTimeCallback(sim *Simulation, travelTime time.Duration, callback func(*Simulation)) {
 	pa := sim.GetConsumedPendingActionFromPool()
 	pa.NextActionAt = sim.CurrentTime + travelTime

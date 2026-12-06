@@ -81,7 +81,7 @@ func (unit *Unit) AddMobTypeBonusStats(source ActionID, bonus stats.Stats, mobTy
 		func(versus *mobTypeBonus) { versus.stats = versus.stats.Add(bonus) })
 }
 
-// An item's stats against mob types, every copy worn counting. Sign -1 takes them off.
+// An item's stats against mob types, every copy worn counting. A sign of -1 takes them off.
 func (character *Character) addItemMobTypeStats(item *Item, sign float64) {
 	for _, versus := range item.ScalingOptions[0].GetMobTypeStats() {
 		character.AddMobTypeBonusStats(ActionID{ItemID: item.ID}, stats.FromProtoMap(versus.Stats).Multiply(sign), versus.MobTypes...)

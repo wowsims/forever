@@ -288,9 +288,9 @@ func SStrHash(s string) uint32 {
 // (IsValid && DataSize > 0) replaces or inserts the whole row decoded from
 // the blob. Otherwise, if shouldDelete, the row is deleted. Rows come back
 // out in ascending-ID order, the order the sqlite inserts expect. If version
-// does not list its build, a reader of another build applies nothing, and it
-// reports layoutSkipped if it holds records for t. The applied result reports
-// whether any record applied.
+// does not list the reader's build, a reader of another build applies nothing
+// and reports layoutSkipped if it holds records for t. The applied result
+// reports whether any record applied.
 func (h *HotfixReader) ApplyHotfixes(t *Table, def dbd.DBDefinition, version dbd.VersionDefinitions, buildNumber uint32, decoded *Decoded) (applied, layoutSkipped bool, err error) {
 	var recs []*HotfixEntry
 	for i := range h.records {

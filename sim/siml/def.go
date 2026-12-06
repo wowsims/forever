@@ -291,7 +291,7 @@ func (t *typer) expands(c *callNode) bool {
 }
 
 // n with each parameter replaced by its argument, in a ref, unit, operand or argument position. A unit written before
-// a dot takes a unit word only. When the argument is something else, the result is false and wrong-type is reported.
+// a dot takes a unit word only. If its argument is something else, it gives false and reports wrong-type.
 func (t *typer) substitute(n node, args map[string]node) (node, bool) {
 	ok := true
 	unit := func(u name) name {

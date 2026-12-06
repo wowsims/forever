@@ -151,7 +151,7 @@ func readRequest(r io.Reader) (simlSimRequest, error) {
 	return req, err
 }
 
-// The sim of req in the repository at root; it stops with an error when ctx is done.
+// The sim of req in the repository at root. It stops with an error when ctx is done.
 func runSimlSim(ctx context.Context, root string, req simlSimRequest) simlSimResult {
 	if req.Path == "" {
 		return simlSimResult{Error: "the request needs the siml text of an .apl.siml and its path"}

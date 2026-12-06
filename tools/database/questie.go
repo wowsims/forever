@@ -661,8 +661,8 @@ func (r *questieRow) integer(index int) (int64, error) {
 	}
 }
 
-// The ids a table field holds, as parse reads the value stored under <key>-<index>, none when the presence bits leave
-// the field out.
+// The ids a table field holds, as parse reads the value stored under <key>-<index>, or none when the presence bits
+// leave the field out.
 func (r *questieRow) table(index int, parse func(any) ([]int, error)) ([]int, error) {
 	if r.presence&(1<<(index-1)) == 0 {
 		return nil, nil

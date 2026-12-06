@@ -60,7 +60,7 @@ func (s Sums) Proto() *proto.MetricSums {
 	return &proto.MetricSums{N: s.N, Sum: s.Sum, SumSq: s.SumSq}
 }
 
-// A finished run's metric as sums, and empty for a metric that is not there.
+// A finished run's metric as sums, or empty for a metric that is not there.
 func SumsOfMetric(metric *proto.DistributionMetrics) Sums {
 	n := metric.GetAggregatorData().GetN()
 	return Sums{N: n, Sum: float64(metric.GetAvg() * float64(n)), SumSq: metric.GetAggregatorData().GetSumSq()}

@@ -9,8 +9,8 @@ import (
 	"github.com/wowsims/forever/sim/core/simsignals"
 )
 
-// A Target ± run's cap: Max thousand iterations, held to the int32 range. Without a Max, the request's iterations. With
-// neither, no cap.
+// A Target ± run's cap is Max thousand iterations, held to the int32 range. Without a Max it is the request's
+// iterations, and with neither there is no cap.
 func TestSimTargetCap(t *testing.T) {
 	for name, c := range map[string]struct {
 		multiplier, iterations int32

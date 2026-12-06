@@ -24,7 +24,7 @@ func (warlock *Warlock) registerHellfireRank(rankedSpell *spelldata.Spell) *core
 	effectHit := effectRow.DamageEffect()
 	cannotCrit := effectRow.CannotCrit()
 
-	// Fired by the channel and hits every enemy in range
+	// The channel fires this spell, which hits every enemy in range
 	effectConfig := spelldata.SpellConfig(&warlock.Unit, effectRow, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
 	effectConfig.ClassSpellMask = WarlockSpellHellfire
 	effectConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {

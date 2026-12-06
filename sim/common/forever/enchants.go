@@ -314,7 +314,7 @@ func init() {
 	// Enchant Weapon - Revelation
 	// EffectID: 8217, Proc SpellID: 1248806
 	// The proc spell names no buff: each class with spells to crit has a Revelation of its own, and the
-	// wearer gets its class's, with that spell's class flags and charge. No rate is in the game files, so the
+	// wearer gets its class's, with that spell's class flags and charge. No rate in game files. The
 	// enchant's effect entry carries the chance.
 	core.NewEnchantEffect(8217, func(agent core.Agent) {
 		character := agent.GetCharacter()

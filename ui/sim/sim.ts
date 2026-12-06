@@ -148,7 +148,7 @@ export class Sim {
 	private readonly workerPool: WorkerPool;
 
 	readonly type: SimType;
-	// Browser adapter for the domain layer, see state/env.ts.
+	// Browser adapter for the domain layer (see state/env.ts).
 	readonly env: Env;
 	readonly raid: Raid;
 	readonly encounter: Encounter;
@@ -1130,8 +1130,8 @@ export class Sim {
 	fromProto(proto: SimSettingsProto) {
 		batch(() => {
 			this.setIterations(proto.iterations || 12500);
-			// Unless they hold an iteration count of their own (not 0, a preset or a spec's default), settings saved with no
-			// mode run Target ±.
+			// Unless settings saved with no mode hold an iteration count of their own (not 0, a preset or a spec's
+			// default), they run Target ±.
 			const ownCount = ![0, ...Sim.ITERATION_PRESETS].includes(proto.iterations);
 			this.setPrecisionMode(precisionModeFromProto(proto.precisionMode, ownCount ? 'iterations' : 'target'));
 			// Proto3 cannot tell an unset field from 0, so a target of 0 or less reads as the default.

@@ -172,7 +172,7 @@ func TestElunesLight(t *testing.T) {
 }
 
 // One-bit class flags in family, on the lowest bit that every mask in named sets and no mask in
-// unnamed sets, else zero flags where no bit does.
+// unnamed sets, or zero flags if no bit does.
 func oneClassFlagBit(family int32, named, unnamed []ClassFlags) ClassFlags {
 	for word := range 4 {
 		for bit := range 32 {

@@ -925,14 +925,12 @@ func notPlaceholderItemName(column string) string {
 	return column + ` NOT LIKE '%[PH]%'`
 }
 
-// The items the consumable catalogue is built from, over Item as i and ItemSparse as s. Every
-// Consumable-class item but the permanent enhancements of subclass 6, which the enchant table
-// carries. The catalogue also takes the Trade Goods explosives and any item whose on-use shares the
-// explosives' category or casts a temporary enchant (Effect 54, or the imbue Effect 360, as
-// IsTemporaryEnchantEffect reads it), whatever class the game files put it under: Crystal Charge
-// 11566 is a Quest item. The item has to state an on-use spell, and one that also teaches a spell is
-// an Engrave rune rather than a consumable. Test, QA, UNUSED, placeholder ([PH]) and deprecated ([DEP]) names are
-// left out.
+// The items the consumable catalogue is built from, over Item as i and ItemSparse as s: every Consumable-class item
+// but the permanent enhancements of subclass 6, which the enchant table carries, the Trade Goods explosives, and any
+// item whose on-use shares the explosives' category or casts a temporary enchant (Effect 54, or the imbue Effect 360,
+// as IsTemporaryEnchantEffect reads it), whatever class the game files put it under: Crystal Charge 11566 is a Quest
+// item. The item has to state an on-use spell, and one that also teaches a spell is an Engrave rune rather than a
+// consumable. Test, QA, UNUSED, placeholder ([PH]) and deprecated ([DEP]) names are left out.
 func ConsumableItemFilter() string {
 	onUse := func(condition string) string {
 		return fmt.Sprintf(`EXISTS (SELECT 1 FROM ItemXItemEffect cx JOIN ItemEffect ce ON ce.ID = cx.ItemEffectID

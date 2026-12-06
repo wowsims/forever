@@ -262,7 +262,7 @@ describe('runConcurrentBulkSim', () => {
 		}
 		expect(decided).toBe(lastRound + 1);
 		// Seven workers go on while a decision waits at most one block of worker 0: a few rounds of three lanes ahead (5, and 55
-		// blocks for the 48 kept, and with worker 0 taking blocks while its decisions wait, 32 rounds and 144 blocks).
+		// blocks for the 48 kept. With worker 0 taking blocks while its decisions wait, 32 rounds and 144 blocks).
 		expect(runAhead).toBeLessThanOrEqual(6);
 		expect(events.filter(event => event.kind === 'block').length).toBeLessThanOrEqual(3 * (lastRound + 1) + 12);
 	});

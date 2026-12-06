@@ -504,9 +504,9 @@ func (ranking *bulkRanking) finishAt(pairs []rankingPair, after int64) int64 {
 
 // The count at which a live candidate outside the shown rows, `index` in their rank order, is expected to leave by
 // cull's rules as its paired difference d to the cutoff stands, in whole blocks from the next round to the cap: when
-// h(C) · d's stdev / √n falls to its gap d̄ plus the tie margin of the lower mean, at (h(C) · stdev / (d̄ + margin))²,
-// or, with no lower mean above 0, to d̄ alone, or when the ceiling L(n) leaves it no room. Near the cutoff d̄ is about
-// its own standard error early on, so the count moves between rounds until the values settle.
+// h(C) · d's stdev / √n falls to its gap d̄ plus the tie margin of the lower mean, at (h(C) · stdev / (d̄ + margin))²
+// (to d̄ alone with no lower mean above 0), or when the ceiling L(n) leaves it no room. Near the cutoff d̄ is about its
+// own standard error early on, so the count moves between rounds until the values settle.
 func (ranking *bulkRanking) leaveAt(lane int32, index int) int64 {
 	cutoff := ranking.topLanes[len(ranking.topLanes)-1]
 	d := ranking.paired(cutoff, lane)

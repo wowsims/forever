@@ -69,7 +69,7 @@ type notNode struct {
 	operand node
 }
 
-// `a and b and c`: one node for the whole run, and op is "and" or "or".
+// `a and b and c`: one node for the whole run. The op field is "and" or "or".
 type logicNode struct {
 	span
 	op       string

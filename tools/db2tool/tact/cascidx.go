@@ -62,8 +62,8 @@ func loadCascIndex(path string) (*cascIndex, error) {
 //
 // Deviation from upstream, in the safe direction: TACTSharp reports a miss
 // whenever lower_bound lands on entry 0 even if it matches. This port accepts
-// a genuine entry-0 match (upstream silently falls back to the CDN there;
-// this pure-local port has no fallback to hide behind).
+// a genuine entry-0 match (upstream silently falls back to the CDN there,
+// and this pure-local port has no fallback to hide behind).
 func (idx *cascIndex) getIndexInfo(eKey []byte) (int64, int, int) {
 	needle := eKey[:idx.entryKeyBytes]
 	n := len(idx.entries) / idx.entrySize
