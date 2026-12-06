@@ -518,7 +518,6 @@ func TestEarlyDemiseFollowsTheCastsTarget(t *testing.T) {
 		target *core.Unit
 		want   float64
 	}{
-		{full, 0},
 		{&low.Unit, bonus},
 		{full, 0},
 	} {

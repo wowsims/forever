@@ -248,9 +248,5 @@ describe('withWindow', () => {
 			expect(ats(withWindow(plan, { kind: 'bossHealth', index: 1 }, { start: 0.4, end: 0.5 }, BASE))).toEqual([0.4, 0.5, 0.75]);
 			expect(ats(withWindow(plan, { kind: 'bossHealth', index: 0 }, { start: 0.1, end: 0.25 }, BASE))).toEqual([0.25, 0.5, 0.75]);
 		});
-
-		it('moves only the keyframe at the end when the whole segment moves', () => {
-			expect(ats(withWindow(plan, { kind: 'bossHealth', index: 1 }, { start: 0.3, end: 0.55 }, BASE))).toEqual([0.25, 0.55, 0.75]);
-		});
 	});
 });

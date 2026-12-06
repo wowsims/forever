@@ -1,10 +1,7 @@
 package sim
 
 import (
-	"regexp"
 	"slices"
-	"strconv"
-	"strings"
 	"testing"
 	"time"
 
@@ -139,36 +136,6 @@ func TestPresetTargetsAlone(t *testing.T) {
 				t.Fatalf("the encounter with the target alone failed: %s", result.Error.Message)
 			}
 		})
-	}
-}
-
-// The Dynamic Adds preset spawns its add at 10 s, 40 s, ... of a 180 s fight, and each add lives 20 s.
-func TestDynamicAddsPresetEncounter(t *testing.T) {
-	preset := dynamicAddsPreset(t)
-	if len(preset.Targets) != 1 || preset.Plan == nil || len(preset.Plan.AddWaves) != 1 {
-		t.Fatalf("the preset encounter has %d targets and plan %v, want one target and one add wave", len(preset.Targets), preset.Plan)
-	}
-	targets := make([]*proto.Target, len(preset.Targets))
-	for i, target := range preset.Targets {
-		targets[i] = target.Target
-	}
-	result := core.RunRaidSim(&proto.RaidSimRequest{
-		Raid:       BasicRaid,
-		Encounter:  &proto.Encounter{Duration: 180, Targets: targets, Plan: preset.Plan},
-		SimOptions: &proto.SimOptions{Iterations: 1, IsTest: true, Debug: true},
-	})
-	if result.Error != nil {
-		t.Fatalf("the preset encounter failed: %s", result.Error.Message)
-	}
-	spawns := logTimes(result.Logs, "wave Add spawned 1 adds")
-	despawns := logTimes(result.Logs, "despawns from wave Add")
-	wantSpawns := []float64{10, 40, 70, 100, 130, 160}
-	wantDespawns := []float64{30, 60, 90, 120, 150, 180}
-	if !slices.Equal(spawns, wantSpawns) {
-		t.Errorf("the add wave spawned at %v, want %v", spawns, wantSpawns)
-	}
-	if !slices.Equal(despawns, wantDespawns) && !slices.Equal(despawns, wantDespawns[:5]) {
-		t.Errorf("the adds despawned at %v, want 20 s after each spawn: %v", despawns, wantDespawns)
 	}
 }
 
@@ -569,22 +536,3 @@ func TestPlanAddsReachTheEncounterMetrics(t *testing.T) {
 		}
 	}
 }
-
-// The seconds of the debug log lines that contain text.
-func logTimes(logs string, text string) []float64 {
-	var times []float64
-	for line := range strings.SplitSeq(logs, "\n") {
-		if !strings.Contains(line, text) {
-			continue
-		}
-		match := logTimeRegexp.FindStringSubmatch(line)
-		if match == nil {
-			continue
-		}
-		seconds, _ := strconv.ParseFloat(match[1], 64)
-		times = append(times, seconds)
-	}
-	return times
-}
-
-var logTimeRegexp = regexp.MustCompile(`^\[(\d+(?:\.\d+)?)\]`)

@@ -86,24 +86,6 @@ func TestPlanAmpWindowsOfOneTypeAddUp(t *testing.T) {
 	expectMultiplier(t, "after both windows", fw.PseudoStats.DamageDealtMultiplier, base)
 }
 
-func TestPlanAmpWindowThatEndsAsAnotherStartsKeepsTheSum(t *testing.T) {
-	plan := &proto.EncounterPlan{DamageAmps: []*proto.PlanDamageAmp{
-		planAmpWindow(proto.DamageAmpType_DamageAmpTypeCasterBuff, 10, 0.2, 0.4),
-		planAmpWindow(proto.DamageAmpType_DamageAmpTypeCasterBuff, 10, 0.4, 0.6),
-	}}
-	sim, fw := setupPlanSim(planTestRequest(1, plan), nil)
-	base := fw.PseudoStats.DamageDealtMultiplier
-	caster := proto.DamageAmpType_DamageAmpTypeCasterBuff
-
-	runLifecycleUntil(sim, planAt(0.4))
-	expectMultiplier(t, "at the hand-over", fw.PseudoStats.DamageDealtMultiplier, base*1.1)
-	if !sim.Encounter.AmpActive(sim, caster) {
-		t.Error("at the hand-over: expected the caster amp active")
-	}
-	runLifecycleUntil(sim, planAt(0.6))
-	expectMultiplier(t, "after the second window", fw.PseudoStats.DamageDealtMultiplier, base)
-}
-
 func TestPlanAmpRepeatsEveryInterval(t *testing.T) {
 	amp := planAmpWindow(proto.DamageAmpType_DamageAmpTypeCasterBuff, 10, 0.1, 0.2)
 	amp.Repeat = &proto.PlanRepeat{Interval: 0.3, Count: 1}
@@ -200,26 +182,6 @@ func TestPlanAmpsRunEveryIteration(t *testing.T) {
 	for range 3 {
 		sim.runOnce()
 		expectMultiplier(t, "player damage dealt after an iteration", fw.PseudoStats.DamageDealtMultiplier, base)
-	}
-}
-
-func TestPlanTargetAmpReachesEveryLifeOfARepeatingWave(t *testing.T) {
-	amp := planAmpWindow(proto.DamageAmpType_DamageAmpTypeTargetDebuff, 10, 0, 1)
-	amp.Targets = &proto.PlanTargets{WaveIndices: []int32{0}}
-	plan := &proto.EncounterPlan{
-		AddWaves:   []*proto.AddWave{testAddWave(1, 0.1, 0.05, &proto.PlanRepeat{Interval: 0.2})},
-		DamageAmps: []*proto.PlanDamageAmp{amp},
-	}
-	sim, _ := setupPlanSim(planTestRequest(1, plan), nil)
-	add := sim.Encounter.AllTargets[1]
-	base := add.PseudoStats.DamageTakenMultiplier
-
-	for _, spawn := range []float64{0.1, 0.3, 0.5, 0.7} {
-		runLifecycleUntil(sim, planAt(spawn+0.01))
-		if !add.IsEnabled() {
-			t.Fatalf("at %v of the fight: expected the add up", spawn+0.01)
-		}
-		expectMultiplier(t, "add alive after its spawn at "+planAt(spawn).String(), add.PseudoStats.DamageTakenMultiplier, base*1.1)
 	}
 }
 

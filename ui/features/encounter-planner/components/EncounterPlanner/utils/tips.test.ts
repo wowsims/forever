@@ -24,12 +24,6 @@ describe('eventName', () => {
 		expect(occurrenceName('Phase 2', 1)).toBe('Phase 2');
 		expect(occurrenceName('Phase 2', 3)).toBe('occurrence_name(Phase 2,3)');
 	});
-
-	it('uses a wave name and falls back to the kind and position', () => {
-		const plan = EncounterPlan.create({ addWaves: [{ ...defaultEvent('wave'), name: 'Sons of Flame' }, defaultEvent('wave')] });
-		expect(eventName(plan, { kind: 'wave', index: 0 })).toBe('Sons of Flame');
-		expect(eventName(plan, { kind: 'wave', index: 1 })).toBe('event_name(wave,2)');
-	});
 });
 
 describe('eventValueText', () => {

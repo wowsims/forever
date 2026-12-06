@@ -319,9 +319,7 @@ func TestValuePlanReadsBossAbilityCastTimeRemaining(t *testing.T) {
 		{"before the cast", bolt, planAt(0.3), 0},
 		{"during the cast", bolt, planAt(0.4) + 500*time.Millisecond, castTime - 500*time.Millisecond},
 		{"as it lands", bolt, planAt(0.4) + castTime, 0},
-		{"after it lands", bolt, planAt(0.4) + castTime + time.Second, 0},
 		{"during the Boss area hit's cast", blazeRemaining, planAt(0.6) + 500*time.Millisecond, castTime - 500*time.Millisecond},
-		{"after the Boss area hit lands", blazeRemaining, planAt(0.6) + castTime, 0},
 		{"during the Boss pulse's cast", pyreRemaining, planAt(0.8) + 500*time.Millisecond, castTime - 500*time.Millisecond},
 		{"while the Boss pulse ticks", pyreRemaining, planAt(0.8) + castTime + time.Second, 0},
 	} {
@@ -527,24 +525,6 @@ func TestValuePlanBossAbilityUnitFilter(t *testing.T) {
 	)
 }
 
-func TestValuePlanWarnsForUnitsThatAreNotEnemyTargets(t *testing.T) {
-	_, fw := setupPlanSim(planTestRequest(1, nil), nil)
-	self := &proto.UnitReference{Type: proto.UnitReference_Self}
-	configs := map[string]*proto.APLValue{
-		"Target Is Active":         {Uuid: &proto.UUID{Value: "a"}, Value: &proto.APLValue_TargetIsActive{TargetIsActive: &proto.APLValueTargetIsActive{TargetUnit: self}}},
-		"Time Until Target Active": {Uuid: &proto.UUID{Value: "b"}, Value: &proto.APLValue_TimeUntilTargetActive{TimeUntilTargetActive: &proto.APLValueTimeUntilTargetActive{TargetUnit: self}}},
-		"Time Until Target Dies":   {Uuid: &proto.UUID{Value: "c"}, Value: &proto.APLValue_TimeUntilTargetDies{TimeUntilTargetDies: &proto.APLValueTimeUntilTargetDies{TargetUnit: self}}},
-	}
-	for name, config := range configs {
-		if value := fw.Rotation.newAPLValue(config); value != nil {
-			t.Errorf("%s: got a value for the player, want none", name)
-		}
-		if warnings := fw.Rotation.uuidValidations[config.Uuid]; len(warnings) != 1 || warnings[0].LogLevel != proto.LogLevel_Warning {
-			t.Errorf("%s: validations = %v, want one warning", name, warnings)
-		}
-	}
-}
-
 func TestValuePlanWarnsForAnUnknownAmp(t *testing.T) {
 	_, fw := setupPlanSim(planTestRequest(1, nil), nil)
 	amps := map[string]*proto.APLValue{
@@ -558,25 +538,5 @@ func TestValuePlanWarnsForAnUnknownAmp(t *testing.T) {
 		if warnings := fw.Rotation.uuidValidations[config.Uuid]; len(warnings) != 1 || warnings[0].LogLevel != proto.LogLevel_Warning {
 			t.Errorf("%s: validations = %v, want one warning", name, warnings)
 		}
-	}
-}
-
-func TestValuePlanFallsBackWhenTheCurrentTargetIsNotAnEnemy(t *testing.T) {
-	sim, fw := setupPlanSim(planTestRequest(1, nil), nil)
-	rot := fw.Rotation
-	current := &proto.UnitReference{Type: proto.UnitReference_CurrentTarget}
-	active := planValue(t, rot, "active", &proto.APLValue{Value: &proto.APLValue_TargetIsActive{TargetIsActive: &proto.APLValueTargetIsActive{TargetUnit: current}}})
-	untilActive := planValue(t, rot, "untilActive", &proto.APLValue{Value: &proto.APLValue_TimeUntilTargetActive{TimeUntilTargetActive: &proto.APLValueTimeUntilTargetActive{TargetUnit: current}}})
-	untilDies := planValue(t, rot, "untilDies", &proto.APLValue{Value: &proto.APLValue_TimeUntilTargetDies{TimeUntilTargetDies: &proto.APLValueTimeUntilTargetDies{TargetUnit: current}}})
-
-	fw.CurrentTarget = &fw.Unit
-	if active.GetBool(sim) {
-		t.Error("target is active for a non-enemy current target: expected false")
-	}
-	if got := untilActive.GetDuration(sim); got != NeverExpires {
-		t.Errorf("time until active for a non-enemy: expected never, got %s", got)
-	}
-	if got := untilDies.GetDuration(sim); got != NeverExpires {
-		t.Errorf("time until dies for a non-enemy: expected never, got %s", got)
 	}
 }

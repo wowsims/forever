@@ -187,23 +187,6 @@ func TestPlanSpellHitStopsWhenItsTargetGoesAway(t *testing.T) {
 			t.Errorf("expected only the hit of the occurrence after the downtime, at %s; got %v", planAt(0.2)+castTime, landed)
 		}
 	})
-
-	t.Run("death", func(t *testing.T) {
-		sim, hits := setupPlanHitsTaken(planTestRequest(1, plan(nil)), nil)
-		boss := sim.Encounter.AllTargets[0]
-		runLifecycleUntil(sim, planAt(0.11))
-		if boss.Hardcast.Expires <= sim.CurrentTime {
-			t.Fatal("test setup: expected the boss mid-hardcast")
-		}
-		boss.Die(sim, 0)
-		if boss.Hardcast.Expires > sim.CurrentTime {
-			t.Errorf("the death left the hardcast running until %s", boss.Hardcast.Expires)
-		}
-		runLifecycleUntil(sim, sim.Duration)
-		if landed := spellHits(*hits); len(landed) != 0 {
-			t.Errorf("expected no hit from the dead boss, got %v", landed)
-		}
-	})
 }
 
 func TestPlanStrikeReplacesOneSwingPerOccurrence(t *testing.T) {

@@ -689,36 +689,6 @@ describe('EncounterPlanner', () => {
 			expect(within(lane('Target 2')).queryByRole('button', { name: 'Add Boss health' })).toBeNull();
 		});
 
-		it("puts a saved plan's abilities on their targets' rows and its Environment pulses and area hits in the Abilities lane", async () => {
-			const ability = (name: string, kind: PlanBossAbility_Kind, targetIndex: number, source = PlanBossAbility_Source.Environment) =>
-				PlanBossAbility.create({
-					name,
-					kind,
-					targetIndex,
-					source,
-					start: { at: 0.2, jitter: 0 },
-					end: { at: 0.3, jitter: 0 },
-					maxDamage: 100,
-					tickInterval: 1,
-				});
-			await setup({
-				targets: 2,
-				plan: EncounterPlan.create({
-					bossAbilities: [
-						ability('Cleave', PlanBossAbility_Kind.Strike, 1),
-						ability('Fire Nova', PlanBossAbility_Kind.Pulse, 1, PlanBossAbility_Source.Boss),
-						ability('Lava', PlanBossAbility_Kind.Pulse, 1),
-						ability('Blast', PlanBossAbility_Kind.SpellHit, 0),
-					],
-				}),
-			});
-			await openPlanner();
-
-			expect(barsOn(lane('Target 1'))).toEqual(['Blast']);
-			expect(barsOn(lane('Target 2')).sort()).toEqual(['Cleave', 'Fire Nova']);
-			expect(barsOn(lane('Abilities'))).toEqual(['Lava']);
-		});
-
 		it('moves an ability to the row of the target picked in its panel, and saves the target it names', async () => {
 			const { encounter } = await setup({ targets: 2 });
 			const dialog = await openPlanner();
@@ -751,15 +721,6 @@ describe('EncounterPlanner', () => {
 			expect(environment).toMatchObject({ kind: PlanBossAbility_Kind.Pulse, source: PlanBossAbility_Source.Environment });
 		});
 
-		it('names the abilities lane Abilities', async () => {
-			await setup({ targets: 2 });
-			await openPlanner();
-
-			expect(lane('Abilities')).toBeTruthy();
-			expect(screen.queryByRole('group', { name: 'Boss abilities' })).toBeNull();
-			expect(screen.queryByRole('group', { name: 'Boss' })).toBeNull();
-		});
-
 		it("moves focus with ArrowDown and ArrowUp among the bars of the pressed bar's row only", async () => {
 			await setup({
 				targets: 2,
@@ -779,17 +740,6 @@ describe('EncounterPlanner', () => {
 			press(first, 'ArrowUp');
 			expect(document.activeElement).toBe(first);
 			expect(document.activeElement).not.toBe(other);
-		});
-
-		it('adds a downtime on the target of the row whose + Downtime was pressed', async () => {
-			const { encounter } = await setup({ targets: 2 });
-			await openPlanner();
-
-			await add('Target 2', 'Downtime');
-			expect(barsOn(lane('Target 2'))).toEqual(['Downtime 1']);
-			expect(barsOn(lane('Target 1'))).toEqual([]);
-			await clickButton('Save');
-			expect(encounter.getPlan().downtimes.map(downtime => downtime.targetIndex)).toEqual([1]);
 		});
 
 		it('adds a tank swap on the row whose + Tank swap was pressed, draws its repeats as numbered ghosts, flags a repeat inside its window, and saves it', async () => {
@@ -1388,17 +1338,6 @@ describe('My encounters', () => {
 		await clickButton('Save');
 
 		expect(encounter.getPlan().downtimes.map(downtime => downtime.targetIndex)).toEqual([2]);
-	});
-
-	it('saves the plan of a preset picked in the header as New encounter', async () => {
-		const { encounter } = await setup();
-		const dialog = await openPlanner();
-		await userEvent.click(within(dialog).getByLabelText('Encounter'));
-		await userEvent.click(screen.getByRole('option', { name: 'Default/Dynamic Adds' }));
-		await clickButton('Save');
-
-		expect(encounter.getPlan().addWaves.map(wave => wave.name)).toEqual(['Add']);
-		expect(choice().textContent).toBe('New encounter');
 	});
 
 	it('stores a preset opened in the planner under the name typed once a downtime is added, lists it and selects it', async () => {

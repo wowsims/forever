@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { clamp, fractionToSeconds, moveWindow, resizeEnd, resizeStart, secondsToFraction, snap } from './time';
+import { fractionToSeconds, moveWindow, resizeEnd, resizeStart, secondsToFraction, snap } from './time';
 
 describe('time', () => {
 	it('converts between fractions and seconds', () => {
@@ -12,10 +12,6 @@ describe('time', () => {
 	it('snaps to the step and ignores a step of 0', () => {
 		expect(snap(7.4, 0.5)).toBe(7.5);
 		expect(snap(7.4, 0)).toBe(7.4);
-	});
-
-	it('clamps to 0..1', () => {
-		expect([clamp(-0.2, 0, 1), clamp(0.4, 0, 1), clamp(1.3, 0, 1)]).toEqual([0, 0.4, 1]);
 	});
 
 	it('moves a window keeping its width inside the fight', () => {

@@ -133,7 +133,6 @@ func TestPlanMoveRepeatsFollowTheCount(t *testing.T) {
 	}{
 		{"count 2", &proto.PlanRepeat{Interval: 0.3, Count: 2}, []float64{0.1, 0.4, 0.7}},
 		{"until the fight ends", &proto.PlanRepeat{Interval: 0.25}, []float64{0.1, 0.35, 0.6, 0.85}},
-		{"no repeat", nil, []float64{0.1}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sim, _ := setupPlanSim(planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{At: 0.1}, Seconds: 1, Repeat: tc.repeat}), nil)

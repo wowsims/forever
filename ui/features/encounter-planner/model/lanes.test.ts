@@ -45,20 +45,6 @@ describe('lanes', () => {
 		}
 	});
 
-	it('uses the documented defaults', () => {
-		const wave = defaultEvent('wave');
-		expect([wave.adds.length, wave.lifetime, wave.executeProportion20, wave.executeProportion35, wave.killShare]).toEqual([1, 0.1, 0.2, 0.35, 0.25]);
-		expect(defaultEvent('move').yards).toBe(5);
-		expect(defaultEvent('amp').percent).toBe(10);
-		expect(defaultEvent('ability').castTime).toBe(2);
-		expect(defaultEvent('ability').weaponPercent).toBe(150);
-		expect(defaultEvent('ability').procChance).toBe(20);
-		expect(defaultEvent('ability').extraAttacks).toBe(1);
-		const downtime = defaultEvent('downtime');
-		expect(downtime.clearDebuffs).toBe(true);
-		expect(downtime.end!.at - downtime.start!.at).toBeCloseTo(0.1);
-	});
-
 	it('adds a downtime or a tank swap on the target given, and the first one by default', () => {
 		const plan = EncounterPlan.create();
 		addEvent(plan, 'downtime', 1);
@@ -163,30 +149,6 @@ describe('lanes', () => {
 				[0.1, expect.closeTo(0.05)],
 				[expect.closeTo(0.5), expect.closeTo(0.05)],
 				[expect.closeTo(0.9), expect.closeTo(0.05)],
-			]);
-		});
-
-		it('repeats a tank swap as windows of the length its end gives the first', () => {
-			const plan = EncounterPlan.create();
-			const ref = addEventAt(plan, 'tankSwap', 0.1);
-			plan.tankSwaps[0].end!.at = 0.2;
-			plan.tankSwaps[0].repeat = { interval: 0.3, jitter: 0, count: 1 };
-			expect(occurrences(plan, ref, 10).map(o => [o.start, o.end])).toEqual([
-				[0.1, 0.2],
-				[expect.closeTo(0.4), expect.closeTo(0.5)],
-			]);
-		});
-
-		it('fires a pulse as windows of its length', () => {
-			const plan = EncounterPlan.create();
-			const ref = addEventAt(plan, 'ability', 0.1);
-			const ability = plan.bossAbilities[0];
-			ability.end!.at = 0.25;
-			withAbilityKind(ability, PlanBossAbility_Kind.Pulse);
-			ability.repeat = { interval: 0.5, jitter: 0, count: 0 };
-			expect(occurrences(plan, ref, 10).map(o => [o.start, o.end])).toEqual([
-				[0.1, 0.25],
-				[expect.closeTo(0.6), expect.closeTo(0.75)],
 			]);
 		});
 

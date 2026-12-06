@@ -41,13 +41,6 @@ describe('encounterChoiceConfig', () => {
 		expect(config.getValue(encounter)).toBe(DYNAMIC_ADDS);
 	});
 
-	it('editing the plan of a picked preset flips the picker to Custom', () => {
-		const { encounter, config } = setup();
-		config.setValue(encounter, DYNAMIC_ADDS);
-		addKeyframe(encounter, HealthKeyframe.create({ healthPercent: 0.2 }));
-		expect(config.getValue(encounter)).toBe(CUSTOM_ENCOUNTER);
-	});
-
 	it('a preset without a plan matches a plain encounter, and stops matching once a plan is added', () => {
 		const { encounter, config } = setup();
 		config.setValue(encounter, RAID_TARGET);

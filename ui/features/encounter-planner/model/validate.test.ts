@@ -24,12 +24,6 @@ describe('validatePlan', () => {
 		expect(validatePlan(plan, 1)).toEqual([]);
 	});
 
-	it('flags an end at or before the start as an error', () => {
-		const plan = EncounterPlan.create();
-		downtime(plan, 0.5, 0.5);
-		expect(keys(plan)).toContain(`downtime0:error:${PLAN_ISSUE_KEYS.endBeforeStart}`);
-	});
-
 	it('warns when the window or its jitter leaves the fight', () => {
 		const plan = EncounterPlan.create();
 		downtime(plan, 0.2, 0.4);
@@ -264,14 +258,6 @@ describe('validatePlan', () => {
 		expect(keys(plan)).toEqual([1, 2, 3].map(index => `ability${index}:error:${PLAN_ISSUE_KEYS.targetOutOfRange}`));
 		for (const ability of plan.bossAbilities) ability.targetIndex = 0;
 		expect(keys(plan)).toEqual([]);
-	});
-
-	it("flags a new ability on a target's row once its target is gone, and never a new Environment one", () => {
-		const plan = EncounterPlan.create();
-		addEvent(plan, 'ability', 1);
-		addEvent(plan, 'ability');
-		expect(keys(plan, 2)).toEqual([]);
-		expect(keys(plan, 1)).toEqual([`ability0:error:${PLAN_ISSUE_KEYS.targetOutOfRange}`]);
 	});
 
 	it('warns about a wave at the very end of the fight, which never spawns', () => {

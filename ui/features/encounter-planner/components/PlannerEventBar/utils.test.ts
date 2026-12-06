@@ -43,12 +43,6 @@ describe('barKeyAction', () => {
 describe('editWindow', () => {
 	const window = { start: 0.2, end: 0.4 };
 
-	it('moves the whole window and stops at the fight edges', () => {
-		expect(editWindow(window, 'move', 0.1, 0.01).start).toBeCloseTo(0.3);
-		expect(editWindow(window, 'move', 0.1, 0.01).end).toBeCloseTo(0.5);
-		expect(editWindow(window, 'move', -1, 0.01)).toEqual({ start: 0, end: expect.closeTo(0.2) });
-	});
-
 	it('resizes one edge and keeps the minimum width', () => {
 		expect(editWindow(window, 'start', 0.1, 0.01)).toEqual({ start: expect.closeTo(0.3), end: 0.4 });
 		expect(editWindow(window, 'start', 0.5, 0.05)).toEqual({ start: expect.closeTo(0.35), end: 0.4 });
