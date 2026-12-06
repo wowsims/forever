@@ -16,7 +16,7 @@ import type { ProgressTrackerHandle, ProgressTrackerState } from './types';
 let handle: ProgressTrackerHandle | null = null;
 let harnessRenders = 0;
 
-const Harness = ({ open = true, onCancel }: { open?: boolean; onCancel?: () => void }) => {
+const Harness = ({ open = true }: { open?: boolean }) => {
 	const [state] = useState<ProgressTrackerState>({ stage: 'initializing' });
 	harnessRenders++;
 
@@ -30,16 +30,15 @@ const Harness = ({ open = true, onCancel }: { open?: boolean; onCancel?: () => v
 			className="ep-weights-progress"
 			state={state}
 			hasProgressBar
-			onCancel={onCancel}
 		/>
 	);
 };
 
-const renderDialog = (props: { open?: boolean; onCancel?: () => void } = {}) => {
+const renderDialog = () => {
 	const commits = vi.fn();
 	const result = render(
 		<Profiler id="progress" onRender={commits}>
-			<Harness {...props} />
+			<Harness />
 		</Profiler>,
 	);
 	return { commits, result };

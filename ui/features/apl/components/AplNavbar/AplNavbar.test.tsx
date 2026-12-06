@@ -1,14 +1,11 @@
 import { Tabs } from '@base-ui/react/tabs';
-import type { AplPaneId } from '@features/apl/model/apl_panes';
 import { FakeIntersectionObserver } from '@testing/apl/dom';
 import { render } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
-vi.mock('@features/apl/components/RotationTypePicker', () => ({
-	RotationTypePicker: ({ testId }: { testId?: string }) => <div data-testid={testId} />,
-}));
+vi.mock('@features/apl/components/RotationTypePicker', () => ({ RotationTypePicker: () => null }));
 
 const ratios = (...values: Array<number>) => values.map(intersectionRatio => ({ intersectionRatio }));
 
@@ -17,16 +14,14 @@ const header = document.createElement('div');
 const { StickyHeaderContext } = await import('@ui-kit/hooks/useStickyToolbar');
 const { AplNavbar } = await import('./AplNavbar');
 
-const mount = (activeId: AplPaneId = 'apl-priority-list', onSelect = vi.fn()) => ({
-	onSelect,
-	...render(
+const mount = () =>
+	render(
 		<StickyHeaderContext value={header}>
-			<Tabs.Root value={activeId} onValueChange={next => onSelect(next as AplPaneId)}>
+			<Tabs.Root value="apl-priority-list">
 				<AplNavbar />
 			</Tabs.Root>
 		</StickyHeaderContext>,
-	),
-});
+	);
 
 beforeEach(() => {
 	FakeIntersectionObserver.instances = [];

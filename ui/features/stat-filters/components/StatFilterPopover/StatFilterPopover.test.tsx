@@ -19,20 +19,18 @@ const universe = [health, strength, agility, meleeHit, hitRating, mainHandDps, p
 
 const EVERY_GROUP = ['primary', 'attributes', 'physical', 'spell', 'defense', 'resistance', 'gear', 'other'];
 
-const mountList = (props: { shown?: UnitStat[]; customised?: boolean; universe?: UnitStat[]; openGroups?: string[] } = {}) => {
+const mountList = (props: { shown?: UnitStat[]; universe?: UnitStat[] } = {}) => {
 	const onChange = vi.fn();
-	const onReset = vi.fn();
-	const onOpenGroupsChange = vi.fn();
 	render(
 		<StatFilterList
 			universe={props.universe ?? universe}
 			shown={props.shown ?? [strength, meleeHit]}
-			customised={props.customised ?? false}
+			customised={false}
 			playerClass={Class.ClassWarrior}
 			onChange={onChange}
-			onReset={onReset}
-			openGroups={props.openGroups ?? EVERY_GROUP}
-			onOpenGroupsChange={onOpenGroupsChange}
+			onReset={() => {}}
+			openGroups={EVERY_GROUP}
+			onOpenGroupsChange={() => {}}
 			idPrefix="test-filter"
 		/>,
 	);

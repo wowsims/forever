@@ -7,13 +7,12 @@ import type { BooleanPickerConfig } from './types';
 
 type Settings = FakeSource<boolean>;
 
-const configFor = (extra: Partial<BooleanPickerConfig<Settings>> = {}): BooleanPickerConfig<Settings> => ({
+const configFor = (): BooleanPickerConfig<Settings> => ({
 	id: 'use-item-swap',
 	label: 'Enable Item Swap',
 	storeSubscribe: settings => settings.subscribe,
 	getValue: settings => settings.value,
 	setValue: (settings, value) => settings.set(value),
-	...extra,
 });
 
 const checkbox = () => screen.getByRole('checkbox') as HTMLButtonElement;

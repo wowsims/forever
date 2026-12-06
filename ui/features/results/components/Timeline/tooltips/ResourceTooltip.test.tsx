@@ -19,8 +19,8 @@ const log = (resourceType: ResourceType, over: Partial<ResourceGroupLog> = {}) =
 		...over,
 	}) as unknown as ResourceGroupLog;
 
-const mount = (resourceType: ResourceType, maxValue = 1000, includeAuras = false) =>
-	render(<ResourceTooltip log={log(resourceType)} maxValue={maxValue} includeAuras={includeAuras} />).container.firstElementChild as HTMLElement;
+const mount = (resourceType: ResourceType) =>
+	render(<ResourceTooltip log={log(resourceType)} maxValue={1000} includeAuras={false} />).container.firstElementChild as HTMLElement;
 
 describe('ResourceTooltip', () => {
 	it('shows mana as a share of the maximum and everything else as a plain number', () => {

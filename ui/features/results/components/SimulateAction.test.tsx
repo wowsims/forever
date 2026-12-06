@@ -2,30 +2,23 @@ import { patchSlice } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
 import { makePrecisionSim } from '@testing/sim/precision_sim';
 import { act, fireEvent } from '@testing-library/react';
-import { SidebarDisabledContext } from '@ui-kit/SidebarActionButton';
 import { describe, expect, it, vi } from 'vitest';
 
 import { SimulateAction } from './SimulateAction';
 
-const tracked = vi.hoisted(() => vi.fn());
-vi.mock('../../../tracking/utils', () => ({ trackEvent: tracked }));
+vi.mock('../../../tracking/utils', () => ({ trackEvent: vi.fn() }));
 
-const setup = ({ sidebarDisabled = false, powerTools = true } = {}) => {
+const setup = ({ powerTools = true } = {}) => {
 	let finishRun = () => {};
 	const runIndividualSim = vi.fn(() => new Promise<void>(resolve => (finishRun = resolve)));
 	const abort = vi.fn(async () => {});
 	const sim = makePrecisionSim({ precisionMode: 'target' });
 	patchSlice(sim.store, 'ui', { showPowerTools: powerTools });
-	const view = renderWithHost(
-		<SidebarDisabledContext value={sidebarDisabled}>
-			<SimulateAction />
-		</SidebarDisabledContext>,
-		{
-			sim: Object.assign(sim, { runs: { isRunning: () => false, abort } }),
-			resultsViewer: { addAbortButton: () => {}, removeAbortButton: () => {}, setProgress: () => {}, hideAll: () => {} },
-			runIndividualSim,
-		},
-	);
+	const view = renderWithHost(<SimulateAction />, {
+		sim: Object.assign(sim, { runs: { isRunning: () => false, abort } }),
+		resultsViewer: { addAbortButton: () => {}, removeAbortButton: () => {}, setProgress: () => {}, hideAll: () => {} },
+		runIndividualSim,
+	});
 	return { view, runIndividualSim, abort, finishRun: () => act(async () => finishRun()) };
 };
 

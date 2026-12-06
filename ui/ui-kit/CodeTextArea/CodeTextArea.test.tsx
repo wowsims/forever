@@ -28,6 +28,7 @@ const Editable = ({ initial = TEXT, onChange }: { initial?: string; onChange?: (
 };
 
 const textarea = () => screen.getByTestId<HTMLTextAreaElement>('code');
+const frame = () => textarea().parentElement!;
 const currentNumber = (container: HTMLElement) => container.querySelector('[data-current]')!.textContent;
 const gutterNumbers = (text: string) => screen.getByText(text, { collapseWhitespace: false });
 
@@ -90,5 +91,12 @@ describe('CodeTextArea', () => {
 		expect(screen.getByText(position(2, 4, 5))).toBeTruthy();
 		rerender(<CodeTextArea value={`${TEXT}\n`} testId="code" />);
 		expect(screen.getByText(position(2, 4, 6))).toBeTruthy();
+	});
+
+	it('moves the numbers and the tint with the scrolled text', () => {
+		render(<Editable />);
+		textarea().scrollTop = 40;
+		fireEvent.scroll(textarea());
+		expect(frame().style.getPropertyValue('--ui-code-scroll-top')).toBe('40px');
 	});
 });

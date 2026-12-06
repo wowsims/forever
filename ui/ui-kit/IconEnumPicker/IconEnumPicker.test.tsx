@@ -56,10 +56,10 @@ const menu = () => (screen.queryByTestId('icon-enum-picker-menu') ?? null) as HT
 const items = () => Array.from(menu()!.children) as HTMLLIElement[];
 const optionAnchor = (index: number) => within(items()[index]).getByTestId('icon-enum-option') as HTMLAnchorElement;
 // The menu mounts when it opens, so every test that reads an option has to open it first.
-const open = (trigger: HTMLElement = button()) =>
+const open = () =>
 	act(() => {
-		fireEvent.mouseEnter(trigger);
-		fireEvent.mouseMove(trigger);
+		fireEvent.mouseEnter(button());
+		fireEvent.mouseMove(button());
 	});
 const iconText = () => button().textContent || null;
 // happy-dom re-quotes the CSSOM value, so icons are compared by name rather than by literal.

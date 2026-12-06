@@ -31,9 +31,7 @@ vi.mock('@sim/state/subscriptions', async () =>
 const { FiltersMenu, FiltersMenuView } = await import('./FiltersMenu');
 
 interface ClassStub {
-	armorTypes?: ArmorType[];
 	weaponTypes?: WeaponType[];
-	rangedWeaponTypes?: RangedWeaponType[];
 	canDualWield?: boolean;
 }
 
@@ -58,10 +56,7 @@ describe('FiltersMenu', () => {
 	let suffixes: Record<number, ItemRandomSuffix>;
 	let rootElem: HTMLElement;
 
-	const setup = (
-		{ armorTypes = [ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate], weaponTypes = [], rangedWeaponTypes = [], canDualWield = false }: ClassStub = {},
-		{ slot = ItemSlot.ItemSlotHead, open = true, onOpenChange = vi.fn() } = {},
-	) => {
+	const setup = ({ weaponTypes = [], canDualWield = false }: ClassStub = {}, { slot = ItemSlot.ItemSlotHead, open = true, onOpenChange = vi.fn() } = {}) => {
 		// A fresh root per mount: two mounts in one test compare two class shapes, and React must be
 		// left to unmount its own portal rather than have the container emptied under it.
 		rootElem = document.createElement('div');
@@ -75,7 +70,11 @@ describe('FiltersMenu', () => {
 					setFilters,
 					db: { getAllItems: () => items, getRandomSuffixById: (id: number) => suffixes[id] },
 				},
-				getPlayerClass: () => ({ armorTypes, weaponTypes: weaponTypes.map(weaponType => ({ weaponType })), rangedWeaponTypes }),
+				getPlayerClass: () => ({
+					armorTypes: [ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate],
+					weaponTypes: weaponTypes.map(weaponType => ({ weaponType })),
+					rangedWeaponTypes: [],
+				}),
 				getPlayerSpec: () => ({ canDualWield }),
 				getFaction: () => raceFaction,
 			},

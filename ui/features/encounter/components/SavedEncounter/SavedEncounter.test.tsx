@@ -44,19 +44,15 @@ class FakeEncounter {
 
 let encounter: FakeEncounter;
 let host: any;
-let presets: Array<any>;
 
 const setup = () => {
 	source.listeners.clear();
 	trackEvent.mockClear();
 	window.localStorage.clear();
 	encounter = new FakeEncounter();
-	presets = [];
 	host = {
 		sim: { store: createSimStore(), waitForInit: () => Promise.resolve(), encounter },
-		get individualConfig() {
-			return { presets: { encounters: presets } };
-		},
+		individualConfig: { presets: { encounters: [] } },
 		getSavedEncounterStorageKey: () => STORAGE_KEY,
 	};
 };

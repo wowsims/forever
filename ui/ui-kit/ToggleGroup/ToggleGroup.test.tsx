@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { ControlSize } from '@ui-kit/Field';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ToggleGroup } from './ToggleGroup';
@@ -10,9 +9,9 @@ const OPTIONS = [
 	{ value: 'three', label: 'Three' },
 ] as const;
 
-const mount = (value: 'one' | 'two' | 'three', size?: ControlSize) => {
+const mount = (value: 'one' | 'two' | 'three') => {
 	const onChange = vi.fn();
-	return { onChange, ...render(<ToggleGroup options={OPTIONS} value={value} onChange={onChange} aria-label="Pick one" size={size} />) };
+	return { onChange, ...render(<ToggleGroup options={OPTIONS} value={value} onChange={onChange} aria-label="Pick one" />) };
 };
 
 const pressed = () => screen.getAllByRole('button').map(button => button.getAttribute('aria-pressed'));

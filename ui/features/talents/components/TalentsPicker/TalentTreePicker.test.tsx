@@ -61,9 +61,9 @@ const config: TalentsConfig<Fake> = newTalentsConfig<Fake>([
 
 const graph = buildTalentGraph(config);
 
-const tree = (talentsString: string, treeIdx = 0) => {
+const tree = (talentsString: string) => {
 	const onChange = vi.fn();
-	render(<TalentTreePicker config={config} graph={graph} points={parseTalentsString(config, talentsString)} treeIdx={treeIdx} onChange={onChange} />);
+	render(<TalentTreePicker config={config} graph={graph} points={parseTalentsString(config, talentsString)} treeIdx={0} onChange={onChange} />);
 	return { onChange, written: () => serializeTalentsString(onChange.mock.calls.at(-1)![0]) };
 };
 

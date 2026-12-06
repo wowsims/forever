@@ -153,7 +153,6 @@ const ARMS_SIMPLE_RAID = BulkBuildBundle.create({
 });
 
 interface MountOptions {
-	reforger?: unknown;
 	powerTools?: boolean;
 	mode?: BulkMode;
 	combinations?: number;
@@ -166,7 +165,6 @@ interface MountOptions {
 const lookupEquipmentSpec = (spec: EquipmentSpec) => KNOWN_GEAR.find(known => getGearIdentityKey(known.asSpec()) === getGearIdentityKey(spec)) ?? new Gear({});
 
 const mount = ({
-	reforger = null,
 	powerTools = true,
 	mode = 'gear',
 	combinations = 0,
@@ -187,10 +185,7 @@ const mount = ({
 		profession2: 0,
 		v: zeroVersions(PLAYER_FIELDS),
 	} as never);
-	// Counted: building a gear set's setups reads its slots' enchants, and planning a build resolves its rotation.
-	const getEnchants = vi.fn(BACK_ENCHANTS);
-	const resolveBuild = vi.fn(resolve);
-	const db = { getEnchants, lookupEquipmentSpec };
+	const db = { getEnchants: BACK_ENCHANTS, lookupEquipmentSpec };
 	const player = {
 		sim: {
 			store,
@@ -204,7 +199,7 @@ const mount = ({
 		getGear: () => CURRENT_GEAR,
 		getPlayerSpec: () => PlayerSpecs.DpsWarrior,
 		aplRotation: LIVE_ROTATION,
-		getResolvedAplRotationForBuild: resolveBuild,
+		getResolvedAplRotationForBuild: resolve,
 	} as unknown as Player<any>;
 	seedBulkSettings(player);
 	patchBulkState(player, {
@@ -218,7 +213,7 @@ const mount = ({
 	const host = {
 		player,
 		sim: player.sim,
-		reforger,
+		reforger: null,
 		reforgeOptions: null,
 		individualConfig: { presets: PRESETS },
 		getStorageKey: (key: string) => `test-${key}`,
@@ -247,7 +242,7 @@ const mount = ({
 	const openGroup = (group: string) => fireEvent.click(container.querySelector(`[data-testid="bulk-settings-group-${group}-trigger"]`)!);
 	const groups = () =>
 		[...container.querySelectorAll('[data-testid^="bulk-settings-group-"][data-testid$="-trigger"]')].map(trigger => trigger.getAttribute('data-testid'));
-	return { player, container, pick, openGroup, groups, getEnchants, resolveBuild };
+	return { player, pick, openGroup, groups };
 };
 
 const text = (testId: string) => screen.getByTestId(testId).textContent;

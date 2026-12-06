@@ -36,12 +36,8 @@ const Harness = ({ initial = '', keep = next => next, handle, ...props }: Harnes
 	);
 };
 
-const SearchHarness = ({
-	initial = '',
-	handle,
-	...props
-}: Partial<Omit<SearchFieldProps, 'value' | 'onChange'>> & { initial?: string; handle?: Ref<HarnessHandle<string>> }) => {
-	const [value, setValue] = useState(initial);
+const SearchHarness = ({ handle, ...props }: Partial<Omit<SearchFieldProps, 'value' | 'onChange'>> & { handle?: Ref<HarnessHandle<string>> }) => {
+	const [value, setValue] = useState('');
 	useImperativeHandle(handle, () => ({ set: setValue }), []);
 	return (
 		<SearchField
@@ -109,13 +105,8 @@ describe('StringField', () => {
 	});
 });
 
-const NumberHarness = ({
-	initial = 0,
-	handle,
-	...props
-}: Partial<Parameters<typeof NumberField>[0]> & { initial?: number; handle?: Ref<HarnessHandle<number>> }) => {
+const NumberHarness = ({ initial = 0, ...props }: Partial<Parameters<typeof NumberField>[0]> & { initial?: number }) => {
 	const [value, setValue] = useState(initial);
-	useImperativeHandle(handle, () => ({ set: setValue }), []);
 	return (
 		<NumberField
 			id="cast-delay"
@@ -184,17 +175,8 @@ describe('NumberField', () => {
 	});
 });
 
-const ListHarness = ({
-	initial = [],
-	keep = next => next,
-	handle,
-}: {
-	initial?: Array<number>;
-	keep?: (next: Array<number>) => Array<number> | null;
-	handle?: Ref<HarnessHandle<Array<number>>>;
-}) => {
+const ListHarness = ({ initial }: { initial: Array<number> }) => {
 	const [value, setValue] = useState(initial);
-	useImperativeHandle(handle, () => ({ set: setValue }), []);
 	return (
 		<NumberListField
 			id="thresholds"
@@ -202,8 +184,7 @@ const ListHarness = ({
 			value={value}
 			onChange={next => {
 				commits(next);
-				const kept = keep(next);
-				if (kept) setValue(kept);
+				setValue(next);
 			}}
 		/>
 	);

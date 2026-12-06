@@ -66,18 +66,8 @@ describe('DistanceFromTarget', () => {
 
 // The number only means something on a tank that has the aura ticked.
 describe('RetributionAuraSpellPower', () => {
-	const fakePlayer = (isTankSpec: boolean, retributionAura: boolean) => {
-		let buffs = { retributionAura, retributionAuraSpellPower: 0 } as any;
-		return {
-			getPlayerSpec: () => ({ isTankSpec }),
-			getParty: () => ({
-				getBuffs: () => buffs,
-				setBuffs: (next: any) => {
-					buffs = next;
-				},
-			}),
-		} as any;
-	};
+	const fakePlayer = (isTankSpec: boolean, retributionAura: boolean) =>
+		({ getPlayerSpec: () => ({ isTankSpec }), getParty: () => ({ getBuffs: () => ({ retributionAura }) }) }) as any;
 
 	it('shows only for a tank with the aura selected', () => {
 		expect(RetributionAuraSpellPower.showWhen(fakePlayer(true, true))).toBe(true);
@@ -88,16 +78,7 @@ describe('RetributionAuraSpellPower', () => {
 
 // The same rule for Thorns, whose number lives on the player's own buffs next to the Thorns toggle.
 describe('ThornsSpellPower', () => {
-	const fakePlayer = (isTankSpec: boolean, thorns: boolean) => {
-		let buffs = { thorns, thornsSpellPower: 0 } as any;
-		return {
-			getPlayerSpec: () => ({ isTankSpec }),
-			getBuffs: () => buffs,
-			setBuffs: (next: any) => {
-				buffs = next;
-			},
-		} as any;
-	};
+	const fakePlayer = (isTankSpec: boolean, thorns: boolean) => ({ getPlayerSpec: () => ({ isTankSpec }), getBuffs: () => ({ thorns }) }) as any;
 
 	it('shows only for a tank with Thorns selected', () => {
 		expect(ThornsSpellPower.showWhen(fakePlayer(true, true))).toBe(true);

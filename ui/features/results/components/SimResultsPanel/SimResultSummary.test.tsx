@@ -15,9 +15,9 @@ const dist = (avg: number, stdev = 0) => ({ avg, stdev });
 
 // Both accessor sets the reference bar reads: the raid's for dps and hps, the first player's for the
 // other five.
-const result = (dps: number, iterations = 1000, errorPct = 0, targetErrorPct?: number) =>
+const result = (dps: number) =>
 	({
-		iterations,
+		iterations: 1000,
 		raidMetrics: { dps: dist(dps, 10), hps: dist(20, 2) },
 		getFirstPlayer: () => player,
 		getRaidIndexedPlayers: () => [player],
@@ -26,9 +26,8 @@ const result = (dps: number, iterations = 1000, errorPct = 0, targetErrorPct?: n
 		request: {
 			raid: RaidProto.create(),
 			encounter: EncounterProto.create(),
-			simOptions: targetErrorPct === undefined ? undefined : { precision: { targetErrorPct } },
 		},
-		result: { avgIterationDuration: 300, errorPct, iterationsDone: iterations },
+		result: { avgIterationDuration: 300, errorPct: 0, iterationsDone: 1000 },
 		encounterMetrics: { durationSeconds: 300 },
 		toProto: () => ({}),
 	}) as never;
