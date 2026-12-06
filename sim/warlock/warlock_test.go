@@ -567,8 +567,8 @@ func TestSoulShardsCapAt32(t *testing.T) {
 }
 
 // A target that dies within Shadowburn's debuff window returns a Soul Shard, whoever gets the kill; once the
-// window has passed, or for the same target enabled again and dying with no Shadowburn of its own, its death
-// returns none. Shadowburn is the 8th destruction talent.
+// window has passed, or for a later spawn in the dead target's slot, its death returns none. Shadowburn is the
+// 8th destruction talent.
 func TestShadowburnShardWhenTheTargetDiesInTheWindow(t *testing.T) {
 	shadowburnOn := func() (*core.Simulation, *Warlock, *core.Target) {
 		sim, warlock, first, _ := newTwoTargetWarlockSim("--00000001", &proto.WarlockOptions{SoulShards: 1})
@@ -588,13 +588,13 @@ func TestShadowburnShardWhenTheTargetDiesInTheWindow(t *testing.T) {
 		t.Errorf("%d Soul Shards after the target died 1 sec after Shadowburn with no kill credit, want 1", got)
 	}
 
-	// The target comes back inside the first window and dies with no Shadowburn of its own.
+	// The same slot spawns again inside the first target's window and dies with no Shadowburn of its own.
 	first.Enable(sim)
 	stepFor(sim, time.Second)
 	first.Die(sim, 0)
 	stepFor(sim, 2*core.SpellBatchWindow)
 	if got := warlock.SoulShardsAura.GetStacks(); got != 1 {
-		t.Errorf("%d Soul Shards after the target enabled again died within the window of its first life's Shadowburn, want 1", got)
+		t.Errorf("%d Soul Shards after a respawn in the slot died within the window of its predecessor's Shadowburn, want 1", got)
 	}
 
 	sim, warlock, first = shadowburnOn()
@@ -686,6 +686,58 @@ func TestDecimationBonusAtAnyHealthBuffBelow35(t *testing.T) {
 	checkBonus("below 35%")
 	if !buffFromLandedCast() {
 		t.Errorf("a Searing Pain that landed on a target below 35%% granted no Decimation buff")
+	}
+}
+
+// A Shadow Bolt grants Decimation's buff (440873) only at a target below 35% health, and Soul Fire keeps its bonus
+// against the target above until the buff runs out; another cast at the low target refreshes it.
+func TestDecimationBuffCarriesToAnotherTarget(t *testing.T) {
+	sim, warlock, low, full := newTwoTargetWarlockSim("-000000000002", &proto.WarlockOptions{SoulShards: 1})
+	warlock.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
+	row := spellData.DecimationTriggered.ByID(440873)
+	buff := warlock.GetAuraByID(core.ActionID{SpellID: row.ID})
+	soulFire := warlock.Soulfire
+	baseCastTime := soulFire.CastTimeMultiplier
+
+	warlock.ShadowBolt.SkipCastAndApplyEffects(sim, &full.Unit)
+	if misses := warlock.ShadowBolt.SpellMetrics[full.UnitIndex].Misses; misses != 0 {
+		t.Fatalf("%d Shadow Bolts missed the full-health target at 100%% spell hit, want it landed", misses)
+	}
+	if buff.IsActive() {
+		t.Fatal("a Shadow Bolt at a full-health target granted Decimation")
+	}
+
+	low.SetHealthCurve(sim, sim.CurrentTime, time.Minute, core.HealthKnot{At: 0, Percent: 30})
+	warlock.ShadowBolt.SkipCastAndApplyEffects(sim, &low.Unit)
+	if !buff.IsActive() {
+		t.Fatal("a Shadow Bolt at a target below 35% health did not grant Decimation")
+	}
+
+	wantCastTime := baseCastTime + spellData.Decimation.Rank(2).EffectN(1).Percent()
+	if got := soulFire.CastTimeMultiplier; math.Abs(got-wantCastTime) > 1e-9 {
+		t.Errorf("Soul Fire's cast time multiplier %.3f under Decimation, want %.3f", got, wantCastTime)
+	}
+	soulFire.SkipCastAndApplyEffects(sim, &full.Unit)
+	if got := warlock.SoulShardsAura.GetStacks(); got != 1 {
+		t.Errorf("%d Soul Shards after Soul Fire at the full-health target under Decimation, want 1 and none spent", got)
+	}
+
+	stepFor(sim, row.Duration()/2)
+	warlock.ShadowBolt.SkipCastAndApplyEffects(sim, &low.Unit)
+	if got, want := buff.ExpiresAt(), sim.CurrentTime+row.Duration(); got != want {
+		t.Errorf("Decimation expires at %v after another cast at the low target, want %v", got, want)
+	}
+
+	stepFor(sim, row.Duration()+core.SpellBatchWindow)
+	if buff.IsActive() {
+		t.Fatalf("Decimation is up past its %v", row.Duration())
+	}
+	if got := soulFire.CastTimeMultiplier; math.Abs(got-baseCastTime) > 1e-9 {
+		t.Errorf("Soul Fire's cast time multiplier %.3f after Decimation, want %.3f", got, baseCastTime)
+	}
+	soulFire.SkipCastAndApplyEffects(sim, &full.Unit)
+	if got := warlock.SoulShardsAura.GetStacks(); got != 0 {
+		t.Errorf("%d Soul Shards after Soul Fire with Decimation gone, want 0", got)
 	}
 }
 

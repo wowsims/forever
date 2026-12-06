@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SimResultData } from '../../model/result_data';
 import { ALL_UNITS, hasTarget, targetOptions } from './utils';
 
-const resultWith = (...targets: Array<{ index: number }>) =>
+const resultWith = (...targets: Array<{ index: number; planAddName?: string }>) =>
 	({
 		result: { raidMetrics: { parties: [] } },
 		getRaidIndexedPlayers: () => [],
@@ -48,6 +48,16 @@ describe('the filter the pane emits', () => {
 		expect(hasTarget(result, ALL_UNITS)).toBe(true);
 		expect(hasTarget(result, 1)).toBe(true);
 		expect(hasTarget(result, 2)).toBe(false);
+	});
+
+	it('names an add of the plan by its wave and add, after the targets of the encounter', () => {
+		const result = resultWith({ index: 0 }, { index: 1, planAddName: 'Adds 1 · Son of Flame' });
+
+		expect(targetOptions(result).map(option => option.label)).toEqual([
+			'results_tab.details.all_targets',
+			'results_tab.details.target_number',
+			'Adds 1 · Son of Flame',
+		]);
 	});
 });
 

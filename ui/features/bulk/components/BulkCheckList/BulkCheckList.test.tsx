@@ -26,6 +26,7 @@ describe('the bulk check lists', () => {
 				<EncounterListView
 					current={{ label: 'Current encounter', summary: '3:00 ±5s · 1 target', checked: true, onCheckedChange: vi.fn() }}
 					presets={[]}
+					myEncounters={[]}
 					saved={[row('Encounter copy', '5:00 ±5s · 1 target', false, { disabledReason: reason })]}
 					onCheckedChange={vi.fn()}
 				/>

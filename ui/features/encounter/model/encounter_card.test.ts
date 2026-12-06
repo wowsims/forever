@@ -1,8 +1,8 @@
-import { InputType, Target as TargetProto, TargetInput } from '@generated/proto/common';
+import { Target as TargetProto } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { describe, expect, it } from 'vitest';
 
-import { axisTicks, executeWindows, fightClock, targetInputsText, targetsSummaryText } from './encounter_card';
+import { axisTicks, executeWindows, fightClock, targetsSummaryText } from './encounter_card';
 
 describe('fightClock', () => {
 	it('reads as m:ss', () => {
@@ -56,27 +56,6 @@ describe('axisTicks', () => {
 
 	it('marks only 0:00 for a fight with no duration', () => {
 		expect(axisTicks(0)).toEqual([{ time: 0, left: 0 }]);
-	});
-});
-
-describe('targetInputsText', () => {
-	it('lists the shown inputs, a true boolean by its label alone', () => {
-		const target = TargetProto.create({
-			targetInputs: [
-				TargetInput.create({ label: 'Respawn', inputType: InputType.Number, numberValue: 10 }),
-				TargetInput.create({ label: 'Lifetime', inputType: InputType.Number, numberValue: 20 }),
-				TargetInput.create({ label: 'Apply debuffs', inputType: InputType.Bool, boolValue: true }),
-				TargetInput.create({ label: 'Enrage', inputType: InputType.Bool, boolValue: false }),
-				TargetInput.create({ label: 'Enrage time', inputType: InputType.Number, numberValue: 60, shownBy: 'Enrage' }),
-				TargetInput.create({ label: 'Phase', inputType: InputType.Enum, enumValue: 1, enumOptions: ['One', 'Two'] }),
-			],
-		});
-
-		expect(targetInputsText(target)).toBe('Respawn 10 · Lifetime 20 · Apply debuffs · Phase Two');
-	});
-
-	it('is empty for a target without inputs', () => {
-		expect(targetInputsText(TargetProto.create())).toBe('');
 	});
 });
 

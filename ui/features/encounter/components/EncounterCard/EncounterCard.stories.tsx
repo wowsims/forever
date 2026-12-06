@@ -1,14 +1,13 @@
-import { Encounter as EncounterProto, MobType, SpellSchool, Stat, Target as TargetProto, TargetInput } from '@generated/proto/common';
+import { Encounter as EncounterProto, MobType, SpellSchool, Stat, Target as TargetProto } from '@generated/proto/common';
 import { ENCOUNTER_DEFAULTS } from '@sim/constants/encounter';
 import { Stats } from '@sim/proto/stats';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { makeDynamicBossTarget } from '@testing/storybook/fixtures/encounter';
 
 import { EncounterCard } from './EncounterCard';
 
 const BOSS_STATS = Stats.fromMap({ [Stat.StatHealth]: 1_428_900, [Stat.StatArmor]: 3731, [Stat.StatAttackPower]: 320 }).asProtoArray();
 
-const boss = (id: number, name: string, targetInputs: Array<TargetInput> = []) =>
+const boss = (id: number, name: string) =>
 	TargetProto.create({
 		id,
 		name,
@@ -22,10 +21,7 @@ const boss = (id: number, name: string, targetInputs: Array<TargetInput> = []) =
 		damageSpread: 0.5,
 		parryHaste: true,
 		canCrush: true,
-		targetInputs,
 	});
-
-const DYNAMIC_BOSS_INPUTS = makeDynamicBossTarget().targetInputs;
 
 const DYNAMIC_ADD = TargetProto.create({
 	id: 99998,
@@ -66,11 +62,11 @@ type Story = StoryObj<typeof meta>;
 
 export const RaidTarget: Story = {};
 
-/** The boss carries the adds' inputs on a line under its row, the add has none; with no zone the zone reads None. */
+/** A boss and its add; with no zone the zone reads None. */
 export const DynamicAdds: Story = {
 	args: {
 		name: 'Dynamic Adds',
-		encounter: EncounterProto.create({ ...ENCOUNTER_DEFAULTS, targets: [boss(99999, 'Dynamic Boss', DYNAMIC_BOSS_INPUTS), DYNAMIC_ADD] }),
+		encounter: EncounterProto.create({ ...ENCOUNTER_DEFAULTS, targets: [boss(99999, 'Dynamic Boss'), DYNAMIC_ADD] }),
 		zoneName: undefined,
 	},
 };
@@ -100,10 +96,7 @@ export const LongName: Story = {
 		name: "Raid/Ahn'Qiraj/Princess Yauj, Vem and Lord Kri",
 		encounter: EncounterProto.create({
 			...ENCOUNTER_DEFAULTS,
-			targets: [
-				boss(99996, 'Princess Yauj, Bug Trio Matriarch of the Hive', DYNAMIC_BOSS_INPUTS),
-				TargetProto.create({ ...DYNAMIC_ADD, name: 'Lord Kri', tankIndex: -1 }),
-			],
+			targets: [boss(99996, 'Princess Yauj, Bug Trio Matriarch of the Hive'), TargetProto.create({ ...DYNAMIC_ADD, name: 'Lord Kri', tankIndex: -1 })],
 		}),
 	},
 };

@@ -9,9 +9,9 @@ import { InfoCard } from '@ui-kit/InfoCard';
 import { Pill } from '@ui-kit/Pill';
 import { SegmentBar, type SegmentBarSegment } from '@ui-kit/SegmentBar';
 import { Table, TableCell, TableHeaderCell, TableRow } from '@ui-kit/Table';
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-import { axisTicks, executeWindows, fightClock, targetInputsText, zoneNameOf } from '../../model/encounter_card';
+import { axisTicks, executeWindows, fightClock, zoneNameOf } from '../../model/encounter_card';
 import { TARGET_FLAGS } from '../../model/target_flags';
 
 export interface EncounterCardProps {
@@ -105,27 +105,15 @@ export const EncounterCard = ({ name, source, encounter, zoneName, showAttacks =
 							</TableRow>
 						</thead>
 						<tbody>
-							{targets.map((target, index) => {
-								const inputs = targetInputsText(target);
-								return (
-									<Fragment key={index}>
-										<TableRow>
-											{tableColumns.map(column => (
-												<TableCell key={column.label} className={['align-baseline', column.className]}>
-													{column.cell(target)}
-												</TableCell>
-											))}
-										</TableRow>
-										{inputs && (
-											<TableRow className="border-t-0">
-												<TableCell colSpan={tableColumns.length} className="pt-0 text-2xs text-muted">
-													{inputs}
-												</TableCell>
-											</TableRow>
-										)}
-									</Fragment>
-								);
-							})}
+							{targets.map((target, index) => (
+								<TableRow key={index}>
+									{tableColumns.map(column => (
+										<TableCell key={column.label} className={['align-baseline', column.className]}>
+											{column.cell(target)}
+										</TableCell>
+									))}
+								</TableRow>
+							))}
 						</tbody>
 					</Table>
 				</InfoCard.Section>
