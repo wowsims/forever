@@ -113,7 +113,7 @@ events of one millisecond in log order. A run logged in two reports counts twice
 - The off hand first: 1.
 - Two main-hand strikes: 12.
 
-The last of the two logs within 2 ms of the cast in 96%. The other casts hold these strikes:
+The last of the two logs within 2 ms of the cast in 96%. The other casts, by the strikes they hold:
 
 - One strike: 5,516 casts. The strike is the main hand's in 5,369, of which 5,204 are killing blows, and the off hand's
   in 147.

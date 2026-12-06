@@ -17,8 +17,8 @@
 
 ## Method
 
-A counted hit is a Holy Strike Rank 8 hit that lands without a crit, resist or killing blow. The paladin carries Seal of
-the Crusader Rank 6 at the hit. The hit is set against the median of the same paladin's Holy Strike hits under any
+A Holy Strike Rank 8 hit counts when it lands under Seal of the Crusader Rank 6 without a crit, resist or killing blow.
+The hit is set against the median of the same paladin's Holy Strike hits under any
 other seal. The median takes hits from 60 seconds before the hit to 60 seconds after. A second count sets the hit
 against the hits under no seal. A hit on a target carrying any paladin's Judgement of the Crusader is left out. A
 character's play logged in two reports counts in one. Each paladin is grouped by the gear snapshot before the hit: a
@@ -33,8 +33,8 @@ The ratios are medians over hits, with a 95% interval from resampling characters
 
 ## The cut on the weapon damage
 
-Holy Strike deals 50% of a sum (EV-0101). The sum has three terms: the normalized weapon damage, its flat roll (81 to
-105 at level 60) and 0.429 of the spell power. Each paladin's attack power and spell power are read off the gear
+Holy Strike deals 50% of a sum (EV-0101). The sum has three terms: the normalized weapon damage, the strike's flat roll
+(81 to 105 at level 60) and 0.429 of the spell power. Each paladin's attack power and spell power are read off the gear
 snapshot. Attack power is 160, twice the strength, and the attack power of the gear, its enchants and the auras on the
 paladin. The seals are left out. Spell power is the gear's and enchants' spell damage and Holy damage, plus Champion of
 the Light's 12% of Intellect a rank. The logged spell power leaves that part out (EV-0266). The seal's 325 attack power
@@ -49,11 +49,11 @@ where the seal leaves the strike alone.
 1/1.4 is 0.714. Under the other seal the strike reads 1.52 times the formula at the snapshot's values for two-handers
 and 1.34 times for Shieldsworn. The k column reads that gap as damage multipliers, which leave k alone. The next column
 reads all of it as attack power the snapshot misses, which raises the weapon term and k with it. Of the characters,
-these sit nearest each reading:
+two-handers then Shieldsworn, these sit nearest each reading:
 
 - The cut on the weapon damage: 758 and 439.
 - The cut on the whole strike: 344 and 47.
 - No cut: 63 and 35.
 
 The last column fits k with the spell power share cut along with the weapon damage. It sits further from 1/1.4 than the
-k column. The gap leaves room for both, so whether the seal cuts the spell power share is not settled.
+k column, but the gap leaves room for both. So whether the seal cuts the spell power share is not settled.

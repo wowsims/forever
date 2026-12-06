@@ -143,7 +143,7 @@ No Judgement of Command in any period shows two events, where two hits would put
 Judgement of Command is one main-hand hit to the effect, as a Holy Strike and a white swing are. The reading is the same
 in the three periods.
 
-The second table takes the Judgement casts themselves (20271), with no other damage event of the paladin within 150 ms
+The next table takes the Judgement casts themselves (20271), with no other damage event of the paladin within 150 ms
 of the cast. Killing blows are left out. The casts are split by what the Judgement struck within 50 ms. The count takes
 the effect's events on any target from 300 to 560 ms after the cast:
 

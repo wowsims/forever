@@ -42,13 +42,12 @@ Triggers by the number of Frost damage events in the window, then the background
 | Heroic Strike, avoided | 238   | 220 | 17    | 1   | 0   | 212 / 23 / 3 / 0         |
 | Bloodthirst, landed    | 1,824 | 15  | 1,424 | 381 | 4   | 1,600 / 220 / 4 / 0      |
 
-A landed Heroic Strike or Bloodthirst shows one, with a white swing's in the window now and then. 130 of the 132 landed
-Executes that show any Frost damage show two or more. The landed Executes with none are not explained
-by these counts.
+130 of the 132 landed Executes that show any Frost damage show two or more. A landed Heroic Strike or Bloodthirst shows
+one, with a white swing's in the window now and then. The landed Executes with none are not explained by these counts.
 
 ## Overpower
 
-The cast attack logs no outcome of its own:
+The cast attack logs no outcome of its own. Two counts say it always lands:
 
 - Iceblade Hacker: if the cast could miss, be dodged or be parried, it would leave a landed Execute with one 1298414
   now and then. §Iceblade Hacker counts 2 of 132.
@@ -57,9 +56,9 @@ The cast attack logs no outcome of its own:
   special would read about 6% lower.
 
 The Overpower count takes each cast within 10 s of an Overpower of the warrior. The casts are Execute, Mortal Strike,
-Heroic Strike, Slam, Bloodthirst, Sunder Armor and Hamstring. The cast's own logged hits were not dodged. No window was
-open from the 5 s before it. The count tallies the Overpowers cast within 3 s after it that no logged dodge of the
-warrior and no Bloodthrill gain (1289681, EV-0056) explains.
+Heroic Strike, Slam, Bloodthirst, Sunder Armor and Hamstring. A cast counts only when none of its own logged hits was
+dodged and no window was open in the 5 s before it. The count tallies the Overpowers cast within 3 s after it that no
+logged dodge of the warrior and no Bloodthrill gain (1289681, EV-0056) explains.
 
 | Cast          | Casts | Overpowers no event explains |
 | ------------- | ----: | ---------------------------: |
@@ -71,15 +70,15 @@ warrior and no Bloodthrill gain (1289681, EV-0056) explains.
 | Hamstring     | 1,787 |                            0 |
 | Slam          |   102 |                            0 |
 
-A cast attack dodged at a melee special's rate, about 5%, would leave about 90 after Execute. That holds if Overpower
-answered it as often as it answers a dodged white swing in the same streams, about one in five.
+Overpower answers about one in five dodged white swings in the same streams. A cast attack dodged at a melee special's
+rate, about 5%, and answered as often would leave about 90 after Execute.
 
 ## Warblade of Caer Darrow and Dreadfrost Saber
 
 Counted as §Iceblade Hacker counts. Each weapon has its own window, from the delays after a landed Execute:
 
-- Warblade of Caer Darrow: its 1298499 falls 380 to 500 ms after the trigger. It travels like Iceblade Hacker's.
-- Dreadfrost Saber: its 1294940 falls 0 to 50 ms after the trigger. It lands at once.
+- Warblade of Caer Darrow: its 1298499 is counted 380 to 500 ms after the trigger. It travels like Iceblade Hacker's.
+- Dreadfrost Saber: its 1294940 is counted 0 to 50 ms after the trigger. It lands at once.
 
 | Weapon, trigger                      | n     | 0   | 1     | 2   | 3   | Background 0 / 1 / 2 / 3 |
 | ------------------------------------ | ----- | --- | ----- | --- | --- | ------------------------ |

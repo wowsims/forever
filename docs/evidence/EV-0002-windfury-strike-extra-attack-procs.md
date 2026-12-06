@@ -91,10 +91,10 @@ The method is EV-0268 §Method.
 - Pull request: #1437
 
 A parent is an Execute's damage 20647 or a landed Mortal Strike, Bloodthirst or Heroic Strike of the warrior. Parents
-are counted standing alone and under the totem as in EV-0008 §Count of the 2026-11-14 to 2026-12-02 reports. It procs
-when a Windfury Totem hit logs up to 110 ms after it. A killing blow is left out, since no totem hit lands on a dead
-target. Each warrior's chance q is its own on the landed Mortal Strikes, Bloodthirsts and Heroic Strikes (20 or more).
-One roll predicts q. Two rolls predict 1 − (1 − q)^2.
+are counted standing alone and under the totem as in EV-0008 §Count of the 2026-11-14 to 2026-12-02 reports. A parent
+procs when a Windfury Totem hit logs up to 110 ms after it. A killing blow is left out, since no totem hit lands on a
+dead target. Each warrior's chance q is its own on the landed Mortal Strikes, Bloodthirsts and Heroic Strikes (20 or
+more). One roll predicts q. Two rolls predict 1 − (1 − q)^2.
 
 | Parent                   | Parents | Procs | One roll | Two rolls |
 | ------------------------ | ------: | ----: | -------: | --------: |
