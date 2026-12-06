@@ -70,7 +70,7 @@ raw log around each use.
   so the Characters columns add up to fewer. Also combat log `WoWCombatLog-120526_154628`, one level 60 rogue in five
   Upper Blackrock Spire runs, 2026-12-05 20:46 to 2026-12-06 01:06 UTC.
 - Game build: 1.60.1.71309 for the reports after the 2026-12-05 05:10 UTC tuning hotfix and the rogue's log (hotfix
-  push 114715); the build of each earlier report is not recorded. Whether each player relogged is not known.
+  push 114715); the earlier reports ran on 1.60.1.71139. Whether each player relogged is not known.
 - Date: 2026-11-29 to 2026-12-06
 - Pull request: #1443
 
