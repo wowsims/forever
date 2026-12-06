@@ -29,23 +29,21 @@ func (warrior *Warrior) registerExecute() {
 		return target.IsExecutePhase20()
 	}
 
-	// The cast makes an attack of its own before the damage, after which the damage rolls the table again.
-	// Totem rolls in EV-0002.
-	// Only the listeners on a cast result hear the cast's attack.
+	// The cast makes an attack of its own that always lands and deals no damage, then the damage (20647, Not a
+	// Proc) rolls the table. The cast rows carry Suppress Weapon Procs, so only the damage casts weapon procs.
+	// Totem rolls in EV-0002, weapon and equip procs in EV-0155, the cast attack in EV-0272.
 	castAttack := warrior.RegisterSpell(core.SpellConfig{
 		ActionID:         core.ActionID{SpellID: executeRank.ID, Tag: 1},
 		SpellSchool:      core.SpellSchoolPhysical,
 		ProcMask:         core.ProcMaskMeleeMHSpecial,
 		DefenseType:      core.DefenseTypeMelee,
-		Flags:            core.SpellFlagNoMetrics | core.SpellFlagNoLogs | core.SpellFlagPassiveSpell,
+		Flags:            core.SpellFlagNoMetrics | core.SpellFlagNoLogs | core.SpellFlagPassiveSpell | core.SpellFlagSuppressWeaponProcs,
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
 	})
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		castResult := castAttack.CalcOutcome(sim, target, castAttack.OutcomeMeleeSpecialHit)
-		castAttack.DealCastResult(sim, castResult)
-		castAttack.DisposeResult(castResult)
+		castAttack.CalcAndDealOutcome(sim, target, castAttack.OutcomeAlwaysHit)
 
 		extraRage := spell.Unit.CurrentRage()
 		maxRage := warrior.MaximumRage() - spell.Cost.GetCurrentCost()
