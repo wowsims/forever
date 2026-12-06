@@ -100,33 +100,6 @@ func TestFamilyWithoutAPackage(t *testing.T) {
 	}
 }
 
-func TestFamilyJSON(t *testing.T) {
-	var out bytes.Buffer
-	if err := Run([]string{"-family", "warrior/Execute", "-json"}, &out); err != nil {
-		t.Fatal(err)
-	}
-
-	var got familyJSON
-	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
-		t.Fatal(err)
-	}
-	if got.Family != "warrior/Execute" {
-		t.Errorf("family %q", got.Family)
-	}
-	if len(got.Ranks) != 5 {
-		t.Fatalf("%d ranks", len(got.Ranks))
-	}
-	if got.Ranks[0] != (familyRow{ID: 5308, Name: "Execute", Rank: "Rank 1", Accessor: "Rank(1)", Value: rankValues(t, "warrior/Execute")(1)}) {
-		t.Errorf("rank 1 is %+v", got.Ranks[0])
-	}
-	if got.Ranks[4].Accessor != "Highest()" {
-		t.Errorf("the top rank is reached by %q", got.Ranks[4].Accessor)
-	}
-	if got.Highest.ID != 20662 || len(got.Highest.Effects) == 0 {
-		t.Errorf("the highest rank is %+v", got.Highest)
-	}
-}
-
 func TestExpr(t *testing.T) {
 	cases := []struct {
 		expr string

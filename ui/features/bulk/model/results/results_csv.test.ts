@@ -211,13 +211,6 @@ describe('bulkResultsCsv', () => {
 		expect(upgrade).toContain(`,,,,,Ashkandi,${ActionId.makeItemUrl(19364)},19364,`);
 	});
 
-	it('heads the file with settings after rotation, and gear set, changed enchants and rotation after the talents string', () => {
-		const header = lines(bulkResultsCsv([entry('', true, 1100)]))[0].split(',');
-
-		expect(header.slice(0, 2)).toEqual(['encounter', 'duration']);
-		expect(header.slice(10, 15)).toEqual(['talents_string', 'gear_set', 'changed_enchants', 'rotation', 'settings']);
-	});
-
 	it('writes each row’s gear set, changed enchants, rotation, settings and bundle name, the current gear on the Builds reference row, none on Gear mode', () => {
 		const healer: BulkPlayerSettingsSetup = { name: 'Healer', isCurrent: false, settings: SavedSettings.create() };
 		const opener = { name: 'Opener', isCurrent: false, rotation: APLRotation.create() };

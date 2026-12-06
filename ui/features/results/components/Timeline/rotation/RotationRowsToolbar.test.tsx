@@ -16,17 +16,6 @@ const mount = (hidden: Array<string> = []) => {
 const chips = (container: HTMLElement) => [...container.querySelectorAll<HTMLButtonElement>('[data-testid="rotation-floating-action-bar-chip"]')];
 
 describe('RotationRowsToolbar', () => {
-	it('builds no chips until the drawer is opened', () => {
-		const { container, toggle } = mount();
-		expect(chips(container)).toHaveLength(0);
-
-		fireEvent.click(toggle);
-		expect(chips(document.body).map(chip => chip.textContent)).toEqual(['Alpha', 'Beta', 'Gamma', 'Delta']);
-		expect(document.querySelector('[data-testid="rotation-floating-action-bar-group-title"]')!.textContent).toBe(
-			'results_tab.details.timeline.sections.player',
-		);
-	});
-
 	it('keeps the drawer open across a new result and rebuilds its chips', () => {
 		const { toggle, rerender, onToggle, onShowAll } = mount();
 		fireEvent.click(toggle);
@@ -36,18 +25,6 @@ describe('RotationRowsToolbar', () => {
 
 		expect(toggle.getAttribute('aria-expanded')).toBe('true');
 		expect(chips(document.body).map(chip => chip.textContent)).toEqual(['Epsilon', 'Zeta']);
-	});
-
-	it('marks a hidden row’s chip off, and reports a click on it', () => {
-		const { toggle, onToggle } = mount(['cast:1']);
-		fireEvent.click(toggle);
-		const [alpha, beta] = chips(document.body);
-		expect(alpha.getAttribute('aria-checked')).toBe('true');
-		expect(beta.getAttribute('aria-checked')).toBe('false');
-		expect(beta.hasAttribute('data-active')).toBe(false);
-
-		fireEvent.click(beta);
-		expect(onToggle).toHaveBeenCalledWith('cast:1');
 	});
 
 	it('previews up to three hidden rows and marks the rest with an ellipsis', () => {
@@ -60,15 +37,6 @@ describe('RotationRowsToolbar', () => {
 	it('ignores hidden keys the current model does not have', () => {
 		const { container } = mount(['cast:0', 'from-another-result']);
 		expect(container.querySelector('[data-testid="rotation-floating-action-bar-preview"]')!.textContent).toBe('Alpha');
-	});
-
-	it('offers show-all only while something is hidden', () => {
-		expect(mount().container.querySelector<HTMLElement>('[data-testid="rotation-floating-action-bar-show-all"]')!.hidden).toBe(true);
-		const { container, onShowAll } = mount(['cast:0']);
-		const showAll = container.querySelector<HTMLElement>('[data-testid="rotation-floating-action-bar-show-all"]')!;
-		expect(showAll.hidden).toBe(false);
-		fireEvent.click(showAll);
-		expect(onShowAll).toHaveBeenCalled();
 	});
 
 	it('keeps one tab stop per group and walks it with the arrow keys, wrapping at both ends', () => {

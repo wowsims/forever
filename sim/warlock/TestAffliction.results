@@ -246,10 +246,10 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 872.28861
-  tps: 692.06524
-  dtps: 8.19024
-  hps: 37.27634
+  dps: 880.55011
+  tps: 698.23152
+  dtps: 8.4154
+  hps: 36.25186
  }
 }
 dps_results: {

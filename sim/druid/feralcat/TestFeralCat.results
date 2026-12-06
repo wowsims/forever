@@ -241,8 +241,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 869.34402
-  tps: 641.35269
+  dps: 868.33232
+  tps: 640.63438
   hps: 45.00444
  }
 }

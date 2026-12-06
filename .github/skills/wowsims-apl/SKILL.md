@@ -176,7 +176,7 @@ for another race's racial or an untaken talent.
 - **The earliest prepull line the rotation keeps starts the prepull, even when it casts nothing**
   (`PrepullStartTime` in `sim/core/environment.go`), and mana regen counts from that start (`sim/core/mana.go`). A
   cast of a spell the character does not know drops its own line, but a group reference line stays when every cast
-  in the group drops; give such a line an `if spell(x).is_known` (Balance's Read Leyline line). A prepull hardcast
+  in the group drops; give such a line an `if spell(x).is_known`. A prepull hardcast
   whose GCD outlasts its cast, as Read Leyline's does, blocks the next prepull cast with no validation warning, so
   time that cast after the GCD (`spell(x).gcd_hasted_duration`).
 - **A rotation with a Move line looks every reaction time through the GCD**, not once at its end

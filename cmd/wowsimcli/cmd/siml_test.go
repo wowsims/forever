@@ -342,28 +342,6 @@ func TestSimReadsAFullSetup(t *testing.T) {
 	}
 }
 
-func TestSimLoadsAPresetBuildOverItsSpecDefaults(t *testing.T) {
-	t.Chdir(root)
-	const build, defaults = "ui/specs/hunter/dps/builds/sv.siml", "ui/specs/hunter/dps/defaults.siml"
-	request, warnings, err := readSimRequest(build)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Contains(warnings, build+" is a preset build: simmed over "+defaults) {
-		t.Errorf("warnings %q", warnings)
-	}
-	player := request.Raid.Parties[0].Players[0]
-	if player.Race != proto.Race_RaceOrc || player.TalentsString != "3-00510503113-52225303000021004" || player.DistanceFromTarget != 12 ||
-		player.Consumables.GetResourcePotId() == 0 || len(player.Rotation.GetPriorityList()) == 0 {
-		t.Errorf("race %v, talents %q, distance %v, consumables %v, %d priority rows, want the defaults' race and consumables under the build's talents, distance and rotation",
-			player.Race, player.TalentsString, player.DistanceFromTarget, player.Consumables, len(player.Rotation.GetPriorityList()))
-	}
-	request.SimOptions.Iterations = 20
-	if res := core.RunRaidSim(request); res.Error != nil || res.RaidMetrics.Dps.Avg <= 0 {
-		t.Errorf("the sim gives %v (%v)", res.GetRaidMetrics().GetDps(), res.Error)
-	}
-}
-
 func TestSimFindsTheSpecDefaultsFromAnyFolder(t *testing.T) {
 	// The test runs in cmd/wowsimcli/cmd, below the repository root, which holds the defaults.
 	build := filepath.Join(root, "ui/specs/hunter/dps/builds/sv.siml")

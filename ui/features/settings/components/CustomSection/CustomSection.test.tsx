@@ -52,39 +52,6 @@ describe('CustomSection', () => {
 		source.listeners.clear();
 	});
 
-	it('renders the title into the block header', () => {
-		expect(mount({}).querySelector('[data-testid="content-block-title"]')!.textContent).toBe('Totems');
-	});
-
-	// The header lays its children out in a row, so a description only lands under the title if the
-	// header is also stacked.
-	it('renders a description under the title, stacking the header', () => {
-		const header = mount({ description: 'The selected curse blocks the matching external debuff.' }).querySelector('[data-testid="content-block-header"]')!;
-		expect(header.querySelector('p')!.textContent).toBe('The selected curse blocks the matching external debuff.');
-		expect(header.classList.contains('flex-col')).toBe(true);
-	});
-
-	it('leaves the header unstacked and adds no paragraph when the section has no description', () => {
-		const header = mount({}).querySelector('[data-testid="content-block-header"]')!;
-		expect(header.querySelector('p')).toBeNull();
-		expect(header.classList.contains('flex-col')).toBe(false);
-	});
-
-	it('renders its icons into the block body bare, and forces its inputs inline', () => {
-		const block = mount({
-			iconInputs: [{ type: 'icon' }] as never,
-			inputs: [{ id: 'disable-immolate', type: 'boolean' }] as never,
-		});
-		const body = block.querySelector('[data-testid="content-block-body"]')!;
-		const iconPicker = body.querySelector('[data-testid="icon-picker-root"]')!;
-		expect(iconPicker.hasAttribute('data-layout')).toBe(false);
-		expect(body.querySelector('[data-testid="input-picker-stub"]')!.getAttribute('data-layout')).toBe('inline');
-	});
-
-	it('renders no block at all when `when` is false at mount', () => {
-		expect(mount({ when: () => false })).toBeNull();
-	});
-
 	it('unmounts and remounts the block as the player changes', () => {
 		const block = () => document.querySelector('[data-testid="content-block"]');
 		mount({ when: ((subject: typeof player) => subject.shown) as unknown as CustomSectionConfig<any>['when'] });

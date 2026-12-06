@@ -246,10 +246,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 992.79083
-  tps: 776.52169
-  dtps: 8.95445
-  hps: 0.83128
+  dps: 996.795
+  tps: 780.31009
+  dtps: 8.81782
+  hps: 0.93519
  }
 }
 dps_results: {

@@ -255,10 +255,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 900.24072
-  tps: 666.74592
-  dtps: 5.26262
-  hps: 100.03131
+  dps: 896.70014
+  tps: 664.1937
+  dtps: 6.02103
+  hps: 99.6553
  }
 }
 dps_results: {

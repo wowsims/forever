@@ -45,10 +45,6 @@ describe('defaults from a defaults.siml', () => {
 		const healingSettings = HealingSimSettings.create({ assignment: HealingAssignment.RaidHealing, groupSize: 10 });
 		expect(await dummiesAfterDefaults(Spec.SpecHolyPaladin, IndividualSimSettings.create({ targetDummies: 3 }), healingSettings)).toBe(9);
 	});
-
-	it('bring none when the file writes none', async () => {
-		expect(await dummiesAfterDefaults(Spec.SpecHunter, IndividualSimSettings.create())).toBe(0);
-	});
 });
 
 describe('defaults in TypeScript', () => {

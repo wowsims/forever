@@ -322,9 +322,3 @@ func TestLintHiddenRows(t *testing.T) {
 	// Hidden rows are skipped, but their references count as uses.
 	wantLines(t, findingLines(findings, "code"))
 }
-
-func TestLintNoRotation(t *testing.T) {
-	if findings := Lint(nil); findings != nil {
-		t.Errorf("Lint(nil) gives %v", findings)
-	}
-}

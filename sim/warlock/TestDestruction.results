@@ -225,9 +225,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 957.86077
-  tps: 750.27101
-  dtps: 10.03008
+  dps: 959.26365
+  tps: 751.71347
+  dtps: 10.06
  }
 }
 dps_results: {

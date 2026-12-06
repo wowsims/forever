@@ -104,7 +104,7 @@ func (rogue *Rogue) registerDeadlyPoisonSpell(deadlyPoisonRank *spelldata.Spell)
 	config := spelldata.SpellConfig(&rogue.Unit, deadlyPoisonRank, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Triggered())
 	config.ClassSpellMask = RogueSpellDeadlyPoison
 	tick := deadlyPoisonRank.PeriodicEffect()
-	apScaling := 0.0086 * deadlyPoisonApShareRaise // Per tick and stack; share measurement in EV-0086.
+	apScaling := 0.0089 * deadlyPoisonApShareRaise // Per tick and stack; share measurement in EV-0086.
 
 	config.Dot = spelldata.DotConfig(deadlyPoisonRank, tick)
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
@@ -140,7 +140,7 @@ func (rogue *Rogue) registerInstantPoisonSpell(instantPoisonRank *spelldata.Spel
 	config.ClassSpellMask = RogueSpellInstantPoison
 	// The base and the attack power share roll together in one roll; how they roll is unmeasured (EV-0267).
 	config.DirectVariance = ipDamage.Variance
-	apScaling := 0.0095 * instantPoisonApShareRaise // Share measurement in EV-0086.
+	apScaling := 0.0100 * instantPoisonApShareRaise // Share measurement in EV-0086.
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		spell.CalcAndDealDamage(sim, target, ipBaseDamage+apScaling*spell.MeleeAttackPower(target), spell.OutcomeMagicHitAndCrit)
