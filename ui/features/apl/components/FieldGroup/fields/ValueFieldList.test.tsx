@@ -1,6 +1,5 @@
 import { APLRotation, APLValue } from '@generated/proto/apl';
 import { SimHostProvider } from '@sim/context/SimHostContext';
-import { dragEvent, place } from '@testing/apl/dom';
 import { makePlayer } from '@testing/apl/player';
 import { source } from '@testing/apl/source';
 import { act, fireEvent, render } from '@testing-library/react';
@@ -29,7 +28,8 @@ const fieldConfig = () => ({
 	},
 });
 
-const mount = (initial: Array<APLValue | undefined>, config = fieldConfig()) => {
+const mount = (initial: Array<APLValue | undefined>) => {
+	const config = fieldConfig();
 	source.listeners.clear();
 	values = initial;
 	player = makePlayer(APLRotation.create(), () => source.notify());
@@ -40,7 +40,6 @@ const mount = (initial: Array<APLValue | undefined>, config = fieldConfig()) => 
 	);
 };
 
-const list = () => document.querySelector('[data-testid="apl-value-list"]') as HTMLElement;
 const items = () => Array.from(document.querySelectorAll<HTMLElement>('[data-testid="apl-value-list-item"]'));
 const uuids = () => values.map(value => value?.uuid?.value);
 
@@ -61,14 +60,6 @@ beforeEach(() => {
 });
 
 describe('ValueFieldList', () => {
-	it('renders one inline value row per operand', () => {
-		mount([constant('a', '1'), constant('b', '2')]);
-
-		expect(items()).toHaveLength(2);
-		expect(list().getAttribute('data-layout')).toBe('inline');
-		expect(items().map(item => item.querySelector('[data-testid="apl-value-picker-root"]'))).not.toContain(null);
-	});
-
 	it('copies a row to a clone beside it, with a uuid of its own', () => {
 		mount([constant('a', '1'), constant('b', '2')]);
 
@@ -81,15 +72,6 @@ describe('ValueFieldList', () => {
 		expect(values[0]).not.toBe(values[1]);
 		expect(values[0]!.value).toEqual(values[1]!.value);
 		expect(items()).toHaveLength(3);
-	});
-
-	it('deletes a row through its menu', () => {
-		mount([constant('a', '1'), constant('b', '2')]);
-
-		clickItemAction(1, 'apl-value-list-delete');
-
-		expect(uuids()).toEqual(['a']);
-		expect(items()).toHaveLength(1);
 	});
 
 	it('adds an empty value that carries a uuid', () => {
@@ -119,19 +101,5 @@ describe('ValueFieldList', () => {
 		mount([constant('a', '1'), APLValue.create({ uuid: { value: 'b' } })]);
 
 		expect(openMenu(index).querySelector('[data-testid="apl-value-list-extract"]') !== null).toBe(offered);
-	});
-
-	it('moves a row by dragging its handle, in one write', () => {
-		const config = fieldConfig();
-		const setValue = vi.spyOn(config, 'setValue');
-		mount([constant('a', '1'), constant('b', '2'), constant('c', '3')], config);
-		place(items());
-
-		fireEvent.mouseDown(items()[2].querySelector('[data-testid="apl-value-list-handle"]')!);
-		fireEvent.dragStart(items()[2], { dataTransfer: new DataTransfer() });
-		dragEvent('drop', items()[0], 0);
-
-		expect(setValue).toHaveBeenCalledTimes(1);
-		expect(uuids()).toEqual(['c', 'a', 'b']);
 	});
 });

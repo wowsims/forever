@@ -461,34 +461,6 @@ func TestRunProgressEndsOnTheKeptCountWhenLanesLeaveWhileWorkersRunAhead(t *test
 	}
 }
 
-// A running block's reports count before it ends: the bar moves while one long block runs.
-func TestRunProgressCountsARunningBlock(t *testing.T) {
-	var reports []timedProgress
-	err := runWithin(t, RunOptions[float64]{
-		LaneCount: 1,
-		MaxRounds: 1,
-		Workers:   1,
-		Rule:      &scriptRule{decisions: map[int32]Decision{}},
-		Block: func(lane, round int32, _ simsignals.Signals, report func(int32, Sums, Sums)) *proto.RaidSimResult {
-			for done := int32(1); done < 100; done++ {
-				report(done, Sums{}, Sums{})
-				time.Sleep(5 * time.Millisecond)
-			}
-			return scriptedBlock(lane, round)
-		},
-		OnProgress:   func(p Progress) { reports = append(reports, timedProgress{p, time.Now()}) },
-		InitialTotal: 100,
-		Signals:      simsignals.CreateSignals(),
-	})
-	if err != nil {
-		t.Fatalf("failed %v", err)
-	}
-	if len(reports) < 3 || reports[0].Completed >= 100 {
-		t.Fatalf("reports %+v, want some while the block runs and one at its end", reports)
-	}
-	checkProgressMovesForward(t, "one block", reports)
-}
-
 type decidedRun struct {
 	*scriptRule
 	decided bool

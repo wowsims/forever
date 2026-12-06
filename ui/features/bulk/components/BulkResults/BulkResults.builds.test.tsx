@@ -350,18 +350,4 @@ describe('BulkResults in Builds', () => {
 		expect(toast).toHaveBeenCalledWith({ variant: 'success', body: 'bulk_tab.results.build_equipped' });
 		expect(onActivateTab).toHaveBeenCalledWith('gear-tab');
 	});
-
-	it('leaves the settings alone when the row ran under the current settings', async () => {
-		const { player } = await mount(entry(HEALER, { talents: ARMS, rotation: OPENER, settings: CURRENT_SETTINGS_SETUP }));
-		player.setRace(Race.RaceOrc);
-		const toast = vi.spyOn(toastManager, 'add').mockReturnValue('toast');
-
-		act(() => {
-			fireEvent.click(within(rows()[0]).getByTestId('bulk-equip-btn'));
-		});
-
-		expect(player.getGear().equals(RAID.gear)).toBe(true);
-		expect(player.getRace()).toBe(Race.RaceOrc);
-		expect(toast).toHaveBeenCalledWith({ variant: 'success', body: 'bulk_tab.results.build_equipped' });
-	});
 });

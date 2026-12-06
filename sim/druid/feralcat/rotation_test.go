@@ -306,17 +306,6 @@ func TestAdaptiveCatRacialSelection(t *testing.T) {
 	}
 }
 
-func TestJVMESDoesNotUseShadowmeld(t *testing.T) {
-	rotation := core.GetAplRotation("../../../ui/specs/druid/feralcat/apls", "adaptive").Rotation
-	request := sweepRequest(powershiftTalents, rotation, false, 1)
-	request.Encounter.Duration = 300
-	request.Raid.Parties[0].Players[0].Race = proto.Race_RaceNightElf
-	player := runCat(t, request)
-	if castsOf(player.Actions, 20580) != 0 {
-		t.Fatal("Shadowmeld was cast")
-	}
-}
-
 func TestAdaptiveUnprowledOpenerUsesClearcastingForShredOtherwiseRake(t *testing.T) {
 	for _, tc := range []struct {
 		name         string

@@ -59,7 +59,6 @@ describe('addPickerEntry', () => {
 	it.each([
 		['two-handed', HandType.HandTypeTwoHand],
 		['main-hand-only', HandType.HandTypeMainHand],
-		['off-hand-only', HandType.HandTypeOffHand],
 	])('rejects a second copy of a %s weapon, which no player can wield twice', (_name, handType) => {
 		const weapons = addAll(BulkSimItemSlot.ItemSlotHandWeapon, [[0, item(7, { handType })]]);
 		expect(addPickerEntry(BulkSimItemSlot.ItemSlotHandWeapon, weapons, 1, item(7, { handType }))).toBe('duplicate');

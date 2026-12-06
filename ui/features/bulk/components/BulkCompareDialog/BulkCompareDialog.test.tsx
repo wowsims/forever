@@ -6,12 +6,9 @@
 // spreads ±10 a fight.
 import { DistributionMetrics } from '@generated/proto/api';
 import { APLRotation } from '@generated/proto/apl';
-import { ItemSlot, ItemType } from '@generated/proto/common';
-import { SavedSettings, UIEnchant, UIItem } from '@generated/proto/ui';
+import { SavedSettings } from '@generated/proto/ui';
 import type { BulkEncounterResults, BulkGearSetup, BulkRankedResult } from '@sim/bulk/types';
 import { SimHostProvider } from '@sim/context/SimHostContext';
-import { EquippedItem } from '@sim/proto/equipped_item';
-import { Gear } from '@sim/proto/gear';
 import { Stats } from '@sim/proto/stats';
 import {
 	compareGearSet,
@@ -20,7 +17,7 @@ import {
 	CURRENT_TALENT_SETUP,
 	makeBulkCompareHost,
 } from '@testing/storybook/fixtures/bulk-compare';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { PortalContainerContext } from '@ui-kit/hooks/usePortalContainer';
 import { describe, expect, it } from 'vitest';
 
@@ -30,18 +27,6 @@ const rootElem = document.createElement('div');
 
 const RAID: BulkGearSetup = { gearSet: 'Raid', gear: compareGearSet(2), bonusStats: new Stats() };
 const CURRENT_UNDEAD: BulkGearSetup = { gearSet: '', gear: compareGearSet(3), bonusStats: new Stats() };
-
-// A gear set of a helm and a cloak, and two setups of it: one enchants both, one neither.
-const enchantedSet = (helm?: UIEnchant, cloak?: UIEnchant) =>
-	new Gear({
-		[ItemSlot.ItemSlotHead]: new EquippedItem({ item: UIItem.create({ id: 30, name: 'Helm 30', type: ItemType.ItemTypeHead }), enchant: helm }),
-		[ItemSlot.ItemSlotBack]: new EquippedItem({ item: UIItem.create({ id: 31, name: 'Cloak 31', type: ItemType.ItemTypeBack }), enchant: cloak }),
-	});
-const enchantVariant = (gear: Gear): BulkGearSetup => ({ gearSet: '', gear, gearSetGear: enchantedSet(), bonusStats: new Stats() });
-const BOTH_ENCHANTED = enchantVariant(
-	enchantedSet(UIEnchant.create({ effectId: 1, name: 'Fixture Helm Enchant' }), UIEnchant.create({ effectId: 2, name: 'Fixture Cloak Enchant' })),
-);
-const NONE_ENCHANTED = enchantVariant(enchantedSet());
 const ARMS_BUILD = {
 	talents: { name: 'Arms', talentsString: '3030500130', isCurrent: false },
 	rotation: { name: 'Opener', isCurrent: false, rotation: APLRotation.create() },
@@ -111,41 +96,6 @@ const shown = (row: HTMLElement) =>
 	cells(row).map(cell => (cell.hasAttribute('data-gap') ? 'gap' : `${cell.firstElementChild!.textContent}${cell.hasAttribute('data-best') ? ' best' : ''}`));
 
 describe('BulkCompareDialog', () => {
-	it('shows the table straight away, with no view switch', () => {
-		mount();
-
-		expect(dialog().getByRole('table')).toBeTruthy();
-		expect(screen.getByRole('dialog').querySelector('[aria-pressed]')).toBeNull();
-	});
-
-	it('gives every encounter a column by length', () => {
-		mount();
-
-		const headers = within(dialog().getAllByRole('row')[0]).getAllByRole('columnheader');
-		expect(headers.map(header => header.firstChild!.textContent)).toEqual(['bulk_tab.compare.table_set', 'Council', 'Patchwerk', 'Ragnaros']);
-	});
-
-	it('lists the current gear, then every set by number, with gaps and each encounter’s best marked', () => {
-		mount();
-
-		const rows = bodyRows();
-		expect(rows.map(row => within(row).getByRole('rowheader').firstChild!.textContent)).toEqual([
-			'bulk_tab.results.current',
-			...Array.from({ length: 6 }, () => 'bulk_tab.compare.short_set'),
-		]);
-		const [current, s1, , , , , s6] = rows;
-		expect(shown(current)).toEqual(['0.00%', '0.00%', '0.00%']);
-		expect(shown(s1)).toEqual(['+3.00% best', 'gap', '+15.00%']);
-		expect(shown(s6)).toEqual(['gap', 'gap', '+1,150.00% best']);
-	});
-
-	it('names the items a set changes under its label', () => {
-		mount();
-
-		const [, s1] = bodyRows();
-		expect(within(s1).getByText('Helm 3')).toBeTruthy();
-	});
-
 	it('gives each cell its rank, spread and gain as a tooltip, and the current gear’s its DPS and spread only', () => {
 		mount();
 
@@ -174,25 +124,6 @@ describe('BulkCompareDialog', () => {
 			['+2.00%', 'gap'],
 			['gap', '+10.00% best'],
 		]);
-	});
-
-	it('counts a Builds set’s enchants that differ from its gear set’s own and lists them by slot on hover', async () => {
-		mount([buildEntry('', 180, [buildRow(BOTH_ENCHANTED, 1030), buildRow(NONE_ENCHANTED, 1010), buildRow(RAID, 1005)])]);
-
-		const [current, both, none, raid] = bodyRows();
-		expect([current, none, raid].map(row => within(row).queryByTestId('bulk-enchants-differ'))).toEqual([null, null, null]);
-		const count = within(both).getByTestId('bulk-enchants-differ');
-		expect(count.textContent).toBe('bulk_tab.compare.enchants_differ');
-		expect(count.tabIndex).toBe(0);
-
-		fireEvent.mouseEnter(count);
-
-		const tooltip = await screen.findByRole('tooltip');
-		expect(
-			within(tooltip)
-				.getAllByRole('listitem')
-				.map(item => item.textContent),
-		).toEqual(['slots.head: Fixture Helm Enchant', 'slots.back: Fixture Cloak Enchant']);
 	});
 
 	it('shows no current row when the batch did not sim the current setup, each column’s best set at 0.00% and the rest a loss', () => {

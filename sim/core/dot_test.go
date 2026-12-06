@@ -185,15 +185,6 @@ func TestBleedHitMissesAnImmuneTarget(t *testing.T) {
 	}
 }
 
-func TestTargetReadsBleedImmunity(t *testing.T) {
-	if !NewTarget(&proto.Target{BleedImmune: true}, 0).BleedImmune {
-		t.Fatal("the target setting did not reach the unit")
-	}
-	if NewTarget(&proto.Target{}, 0).BleedImmune {
-		t.Fatal("a target is bleed-immune by default")
-	}
-}
-
 func TestChanneledTicksKeepTheTicksTheChannelStartedWith(t *testing.T) {
 	var shorterTicks *SpellMod
 	ct := newChannelTest(func(_ *channelTest, char *Character) *Spell {

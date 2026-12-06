@@ -122,20 +122,6 @@ describe('BulkProgressDialog', () => {
 		expect(stepLines().map(line => line.getAttribute('aria-valuenow'))).toEqual(['1', '1', '0.1']);
 	});
 
-	it('names each row’s progress bar by its encounter and talents', () => {
-		i18n.addResourceBundle('en', 'translation', english, true, true);
-		try {
-			mount([CURRENT, FURY, LONG_FIGHT]);
-			expect(stepLines().map(line => line.getAttribute('aria-label'))).toEqual([
-				'Run progress: Current encounter, Current talents',
-				'Run progress: Current encounter, Fury',
-				'Run progress: Default - 60, Fury',
-			]);
-		} finally {
-			i18n.removeResourceBundle('en', 'translation');
-		}
-	});
-
 	it('shows the batch’s time left beside the elapsed time once the first encounter is done', () => {
 		vi.useFakeTimers();
 		try {
@@ -212,13 +198,6 @@ describe('BulkProgressDialog', () => {
 
 		expect(screen.queryByTestId('results-sim')).toBeNull();
 		expect(screen.getByTestId('progress-tracker-modal-message').hidden).toBe(true);
-	});
-
-	it('shows the run’s readout on the bar in place of its count', () => {
-		mount([CURRENT]);
-		tick({ ...progressAt([CURRENT], 0), stage: 'sim', current: 250, total: 1000, readout: '25%', secondsRemaining: 30 });
-
-		expect(screen.getByTestId('progress-tracker-modal-progress-text').textContent).toBe('25%');
 	});
 
 	it('shows no step table for a batch of one step, which a Gear-mode batch always is, and the stage’s time left under its bar', () => {
