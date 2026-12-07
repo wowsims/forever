@@ -62,7 +62,7 @@ const meta = {
 		topResults: null,
 		batchEncounter: <BatchEncounterView {...batchEncounterProps()} />,
 		combinationsCount: <CombinationsCountView pending={false} ready combinations={48} iterations={96000} iterationsLimit={1000000} builds={null} />,
-		wornGear: <BulkGearStripView gear={new Gear({ [ItemSlot.ItemSlotMainHand]: makeEquippedItem() })} onOpen={fn()} />,
+		wornGear: <BulkGearStripView gear={new Gear({ [ItemSlot.ItemSlotMainHand]: makeEquippedItem() })} frozenSlots={[]} onOpen={fn()} />,
 		canRun: true,
 		onRun: fn(),
 		openGroups: ['freezes'],
@@ -120,6 +120,7 @@ export const Builds: Story = {
 		topResults: <BulkTopResultsFieldView value={0} max={5000} onChange={fn()} />,
 		groups: 'none',
 		batchEncounter: null,
+		wornGear: null,
 		combinationsCount: (
 			<CombinationsCountView
 				pending={false}

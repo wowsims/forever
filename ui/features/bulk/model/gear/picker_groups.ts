@@ -10,7 +10,7 @@ import type { EquippedItem } from '@sim/proto/equipped_item';
 // makes a same-item combo (two identical rings, one weapon in each hand) a valid input. Mirrors
 // canStackTwoCopies in the backend: accepting a pair it refuses inflates the combination count
 // the Simulate button is gated on and generates duplicate candidates.
-const canStackTwoCopies = (bulkSlot: BulkSimItemSlot, item: EquippedItem): boolean => {
+export const canStackTwoCopies = (bulkSlot: BulkSimItemSlot, item: EquippedItem): boolean => {
 	if (item._item.unique || item._item.limitCategory !== 0) return false;
 	switch (bulkSlot) {
 		case BulkSimItemSlot.ItemSlotFinger:
@@ -50,10 +50,9 @@ export const removePickerEntry = (entries: readonly BulkPickerEntry[], index: nu
 	entries.filter(entry => entry.index !== index);
 
 /**
- * One slot group's entries with `item` at `index`, in render order, or `'duplicate'`.
+ * One slot group's entries with `item` at `index`, or `'duplicate'`.
  *
- * Equipped entries are unshifted and user entries pushed: the equipped pair ends up reversed
- * against slot order, and the batch's own items follow in index order.
+ * Worn entries go to the front. The batch's own items follow in index order, the order their rows are drawn in.
  */
 export const addPickerEntry = (
 	bulkSlot: BulkSimItemSlot,
@@ -61,8 +60,8 @@ export const addPickerEntry = (
 	index: number,
 	item: EquippedItem,
 ): readonly BulkPickerEntry[] | 'duplicate' => {
-	// Equipped entries (index < 0) report what is worn rather than offering a choice, so they
-	// always render. The guard must never hide one. They evict redundant batch entries instead.
+	// A worn entry (index < 0) is never refused. The duplicate rule counts it, and it evicts the batch entries it makes
+	// redundant.
 	if (index < 0) {
 		const redundant = redundantAddedIndices(bulkSlot, entries, item);
 		return [{ index, item }, ...removePickerEntry(entries, index).filter(entry => !redundant.includes(entry.index))];

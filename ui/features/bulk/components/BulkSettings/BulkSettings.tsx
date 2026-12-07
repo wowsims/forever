@@ -46,7 +46,7 @@ export interface BulkSettingsViewProps {
 	/** The Batch encounter block above the run button, or null in Builds mode. */
 	batchEncounter: ReactNode;
 	combinationsCount: ReactNode;
-	/** The worn gear, between the run card and the setting groups. */
+	/** The worn gear, between the run card and the setting groups, or null in Builds mode. */
 	wornGear: ReactNode;
 	canRun: boolean;
 	/** What the run still needs, shown under the run button while that is all that keeps it off. */
@@ -268,7 +268,7 @@ const BulkSettingsContainer = ({ builds, drops, dock }: BulkSettingsContainerPro
 					<DropsRunCount ready={ready} picked={drops.picked} twoHanderSkipped={drops.twoHanderSkipped} />
 				)
 			}
-			wornGear={<BulkGearStrip />}
+			wornGear={builds ? null : <BulkGearStrip />}
 			canRun={ready && (builds ? canRunBuildsBatch(isRunning, builds, combinationsLimit, iterationsLimit) : drops === null ? canRunGear : canRunDrops)}
 			onRun={() => void runBulkBatch(host)}
 			openGroups={openGroups}

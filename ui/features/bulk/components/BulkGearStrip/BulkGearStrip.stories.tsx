@@ -15,7 +15,7 @@ const meta = {
 	title: 'Features/Bulk/BulkGearStrip',
 	component: BulkGearStripView,
 	tags: ['autodocs'],
-	args: { gear: PARTIAL_GEAR, onOpen: fn() },
+	args: { gear: PARTIAL_GEAR, frozenSlots: [], onOpen: fn() },
 	argTypes: { gear: { control: false } },
 } satisfies Meta<typeof BulkGearStripView>;
 
@@ -36,6 +36,12 @@ export const Narrow: Story = {
 		fireEvent.click(within(canvasElement).getAllByTestId('bulk-gear-strip-icon')[2]);
 		await expect(args.onOpen).toHaveBeenCalledWith(ItemSlot.ItemSlotShoulder);
 	},
+};
+
+/** The main hand is frozen: its icon carries the lock. */
+export const FrozenSlot: Story = {
+	args: { frozenSlots: [ItemSlot.ItemSlotMainHand] },
+	decorators: Narrow.decorators,
 };
 
 /** As wide as the sidebar on a large screen: nine icons per row. */

@@ -1531,7 +1531,8 @@
 			"no_results": "No results found.",
 			"item_added": "{{itemName}} was added to the batch.",
 			"item_removed": "{{itemName}} was removed from the batch.",
-			"item_unique": "{{itemName}} is unique and already added."
+			"item_unique": "{{itemName}} is unique and already added.",
+			"item_equipped": "{{itemName}} is already equipped."
 		},
 		"settings": {
 			"combinations": "Combinations",
@@ -1623,7 +1624,8 @@
 			}
 		},
 		"gear_strip": {
-			"title": "Your gear"
+			"title": "Your gear",
+			"frozen": "This slot is frozen: the batch keeps it as worn."
 		},
 		"progress": {
 			"total_combinations": "{{count}} total combinations.",
@@ -1661,11 +1663,9 @@
 			"lower_top_results": "Lower Top results to sim fewer iterations."
 		},
 		"picker": {
-			"no_items": "No items selected.",
 			"add_items": "Add items",
 			"add_items_to": "Add items to {{slot}}",
 			"remove_tooltip": "Remove this item from the batch.",
-			"frozen_tooltip": "This slot is frozen: the batch keeps this item.",
 			"failed_update": "Failed to update item, please report this issue.",
 			"failed_remove": "Failed to remove item, please report this issue."
 		},

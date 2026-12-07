@@ -38,7 +38,15 @@ const eligibleBulkSlots = (player: Player<any>, equippedItem: EquippedItem, play
 const addToGroup = (groups: PickerGroups, bulkSlot: BulkSimItemSlot, idx: number, item: EquippedItem, silent: boolean): boolean => {
 	const next = addPickerEntry(bulkSlot, groups.get(bulkSlot)!, idx, item);
 	if (next === 'duplicate') {
-		if (!silent) toastManager.add({ delay: 1000, variant: 'error', body: i18n.t('bulk_tab.search.item_unique', { itemName: item._item.name }) });
+		if (!silent) {
+			// A worn item has no row in its slot group, so the message says the item is worn when no pick holds it.
+			const worn = !groups.get(bulkSlot)!.some(entry => entry.index >= 0 && entry.item.id === item.id);
+			toastManager.add({
+				delay: 1000,
+				variant: 'error',
+				body: i18n.t(worn ? 'bulk_tab.search.item_equipped' : 'bulk_tab.search.item_unique', { itemName: item._item.name }),
+			});
+		}
 		return false;
 	}
 	groups.set(bulkSlot, next);

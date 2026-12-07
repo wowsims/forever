@@ -72,7 +72,7 @@ vi.mock('@features/encounter/components/EncounterCard', () => ({ ConnectedEncoun
 // The stub host has none of the raid and player getters the live settings are read from.
 vi.mock('@features/settings/hooks/useCurrentSettings', () => ({ useCurrentSettings: () => null }));
 // A worn item's icon and tooltip load the item database, which no test serves.
-vi.mock('../BulkGearStrip', () => ({ BulkGearStrip: () => null }));
+vi.mock('../BulkGearStrip', () => ({ BulkGearStrip: () => <div data-testid="bulk-gear-strip" /> }));
 // Passing the web limit takes some hundred candidates in one run, so the warning case sets a limit of its own.
 vi.mock('../../model/run/limits', async () => {
 	const actual = await vi.importActual<typeof import('../../model/run/limits')>('../../model/run/limits');
@@ -457,6 +457,17 @@ describe('BulkSettings', () => {
 		cleanup();
 		mount({ mode: 'builds' });
 		expect(screen.queryByTestId('bulk-batch-encounter')).toBeNull();
+	});
+
+	it('shows the worn gear in Gear and Drops mode, and not in Builds', () => {
+		mount();
+		expect(screen.getByTestId('bulk-gear-strip')).toBeTruthy();
+		cleanup();
+		mount({ mode: 'drops' });
+		expect(screen.getByTestId('bulk-gear-strip')).toBeTruthy();
+		cleanup();
+		mount({ mode: 'builds' });
+		expect(screen.queryByTestId('bulk-gear-strip')).toBeNull();
 	});
 
 	it('offers the top results only with power tools on, Gear at 5 and Builds at All', () => {

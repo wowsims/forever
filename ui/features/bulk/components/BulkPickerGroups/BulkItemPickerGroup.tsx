@@ -15,6 +15,7 @@ export interface BulkItemPickerGroupProps {
 	onAddItem: () => void;
 }
 
+// The slot's picks, then a row shaped like one that adds more. The worn entries stay out: the run panel's strip shows the worn gear.
 export const BulkItemPickerGroup = ({ bulkSlot, entries, onAddItem }: BulkItemPickerGroupProps) => {
 	const slotKey = getBulkSlotI18nKey(bulkSlot);
 	const slotName = translateBulkSlotName(bulkSlot);
@@ -23,23 +24,23 @@ export const BulkItemPickerGroup = ({ bulkSlot, entries, onAddItem }: BulkItemPi
 		<ContentBlock
 			rootDataAttributes={{ 'data-gear-group': slotKey.replace(/_/g, '-') }}
 			config={{ header: { title: slotName, className: 'border-b-0 mb-0 pb-0' }, bodyClassName: 'gap-2' }}
-			headerChildren={
-				<Button
-					variant={null}
-					size="none"
-					className="ml-auto self-center focus-visible:focus-ring"
-					aria-label={i18n.t('bulk_tab.picker.add_items_to', { slot: slotName })}
-					onClick={onAddItem}>
-					{i18n.t('bulk_tab.picker.add_items')}
-					<Icon name="plus" />
-				</Button>
-			}
 			flush>
-			{entries.length ? (
-				entries.map(entry => <BulkItemPicker key={entry.index} bulkSlot={bulkSlot} index={entry.index} item={entry.item} />)
-			) : (
-				<span>{i18n.t('bulk_tab.picker.no_items')}</span>
-			)}
+			{entries
+				.filter(entry => entry.index >= 0)
+				.map(entry => (
+					<BulkItemPicker key={entry.index} bulkSlot={bulkSlot} index={entry.index} item={entry.item} />
+				))}
+			<Button
+				variant="unstyled"
+				className="ui-bulk-add-items focus-visible:focus-ring"
+				aria-label={i18n.t('bulk_tab.picker.add_items_to', { slot: slotName })}
+				data-testid="bulk-add-items"
+				onClick={onAddItem}>
+				<span className="ui-item-picker-icon-wrapper flex items-center justify-center text-xl" data-size="md">
+					<Icon name="plus" />
+				</span>
+				{i18n.t('bulk_tab.picker.add_items')}
+			</Button>
 		</ContentBlock>
 	);
 };

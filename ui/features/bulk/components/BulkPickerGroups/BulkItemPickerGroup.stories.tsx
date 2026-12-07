@@ -15,5 +15,5 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A slot group with no items in the batch. A filled group's entries are `BulkItemPicker`s, storied as `BulkItemPickerView`. */
+/** A slot group with no items in the batch: the row that adds them. A filled group's entries are `BulkItemPicker`s, storied as `BulkItemPickerView`. */
 export const Empty: Story = {};

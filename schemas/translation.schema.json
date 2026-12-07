@@ -5444,10 +5444,13 @@
 						},
 						"item_unique": {
 							"type": "string"
+						},
+						"item_equipped": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["no_results", "item_added", "item_removed", "item_unique"]
+					"required": ["no_results", "item_added", "item_removed", "item_unique", "item_equipped"]
 				},
 				"settings": {
 					"type": "object",
@@ -5783,10 +5786,13 @@
 					"properties": {
 						"title": {
 							"type": "string"
+						},
+						"frozen": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["title"]
+					"required": ["title", "frozen"]
 				},
 				"progress": {
 					"type": "object",
@@ -5917,9 +5923,6 @@
 				"picker": {
 					"type": "object",
 					"properties": {
-						"no_items": {
-							"type": "string"
-						},
 						"add_items": {
 							"type": "string"
 						},
@@ -5927,9 +5930,6 @@
 							"type": "string"
 						},
 						"remove_tooltip": {
-							"type": "string"
-						},
-						"frozen_tooltip": {
 							"type": "string"
 						},
 						"failed_update": {
@@ -5940,7 +5940,7 @@
 						}
 					},
 					"additionalProperties": false,
-					"required": ["no_items", "add_items", "add_items_to", "remove_tooltip", "frozen_tooltip", "failed_update", "failed_remove"]
+					"required": ["add_items", "add_items_to", "remove_tooltip", "failed_update", "failed_remove"]
 				},
 				"results": {
 					"type": "object",
