@@ -441,7 +441,7 @@ describe('DropsResults', () => {
 		expect(slotSections()).toEqual([[`slots.weapons: ${RESULTS}.slot_upgrades#1`, FELSTRIKER]]);
 	});
 
-	it('offers Run Drops again on the equip toast once the recount is in', () => {
+	it('offers Run again on the equip toast once the recount is in', () => {
 		mount();
 		act(() => patchBulkState(player, { mode: 'drops', dropsSources: bulkState(player).dropsRunSources, combinationsPending: true, combinations: 3 }));
 		fireEvent.click(view('items'));

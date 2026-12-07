@@ -651,12 +651,12 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - Only Recommended numbers the cards. `DropsBossCard` dims on a null `best`.
 - Equip from a Drops row or card icon equips in place and stays on the Upgrades side (`equipAndToast`). A Gear or
   Builds row's equip opens the gear tab (`equipAndAnnounce`).
-    - The Drops toast carries Run Drops again. That button holds the run button's gate (`canRunDropsBatch`,
+    - The Drops toast carries Run again. That button holds the run button's gate (`canRunDropsBatch`,
       `bulkRunLimits`, Drops mode, sim ready). So it stays off until the equip's recount clears `combinationsPending`.
     - The button closes the toast and calls `runBulkBatch`, which takes the gear it starts on as the baseline.
 - Drops results read as out of date once the worn gear is no longer `BulkResults.currentGear`, or the picks are no
   longer the run's (`dropsStale`, against `BulkSlice.dropsRunPicks`, which `runBulkBatch` sets with the run's sources).
-    - A notice with Run Drops again then takes the place of the "Next upgrades only" one, the summary dims, and every
+    - A notice with Run again then takes the place of the "Next upgrades only" one, the summary dims, and every
       row's gain loses its colour. It is derived, so wearing the run's gear again or restoring the picks clears it.
     - Its title is the same for both causes. A gear change names no item, so it covers any change to the worn gear. A
       picks change gives the picked counts when they differ.

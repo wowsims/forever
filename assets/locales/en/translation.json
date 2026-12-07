@@ -1440,7 +1440,7 @@
 				"equip_item": "Equip {{name}}",
 				"run_simulation": "Run a Drops simulation to view results",
 				"next_upgrade_title": "Next upgrades only",
-				"next_upgrade_note": "Each item was simmed on its own against what you wear now. Once you equip one, run Drops again to see what comes next. Your long-term goals, like a set bonus, might still point somewhere else.",
+				"next_upgrade_note": "Each item was simmed on its own against what you wear now. Once you equip one, run again to see what comes next. Your long-term goals, like a set bonus, might still point somewhere else.",
 				"stale": {
 					"title": "These results are outdated",
 					"gear": "You changed your gear after this run.",
@@ -1461,7 +1461,7 @@
 				},
 				"slot_upgrades_one": "{{count}} upgrade",
 				"slot_upgrades_other": "{{count}} upgrades",
-				"run_again": "Run Drops again",
+				"run_again": "Run again",
 				"combined_gain": "Combined gain",
 				"combined_help": "About the combined gain",
 				"combined_tooltip": "The DPS gain from wearing this source's marked upgrades together, simmed as one gear set. Drops are not guaranteed, so you may get only some of them.",
