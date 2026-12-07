@@ -65,12 +65,12 @@ export const OtherDefaults: Partial<SimUIOtherDefaults> = {
 	tanks: [{ type: UnitReference_Type.Player, index: 0 }],
 	reactionTime: 150,
 	reactionTimeMax: 350,
-	// 2.4 x the 806 damage taken per second of the Bear gear against the default target, as for Protection Warrior.
+	// Every tank spec takes Protection Warrior's healing model.
 	healingModel: HealingModel.create({
-		hps: 1930,
-		cadenceSeconds: 0.4,
-		cadenceVariation: 1.2,
-		absorbFrac: 0.02,
+		hps: 2050,
+		cadenceSeconds: 0.3,
+		cadenceVariation: 0.64,
+		absorbFrac: 0.015,
 		burstWindow: 6,
 		inspirationUptime: 0.25,
 	}),

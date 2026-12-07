@@ -11,11 +11,11 @@ settings:
   reaction_time 150ms 350ms
   in_front_of_target
   distance_from_target 5
-  // 2.4 x the 795 damage taken per second of the default gear against the default target, as for Protection Warrior.
-  healing_model(hps=1900,
-      cadence_seconds=0.4,
-      cadence_variation=1.2,
-      absorb_frac=0.02,
+  // Every tank spec takes Protection Warrior's healing model.
+  healing_model(hps=2050,
+      cadence_seconds=0.3,
+      cadence_variation=0.64,
+      absorb_frac=0.015,
       burst_window=6,
       inspiration_uptime=0.25)
   tanks player1
