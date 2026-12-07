@@ -85,7 +85,7 @@ func thunderClapSlowPercent(t *testing.T) float64 {
 	return rowAmount(t, 11581, dbcenums.A_MOD_MELEE_HASTE_3)
 }
 
-// The raid config's debuffs are each permanent, so the fight starts with all of them activated; the
+// The raid config's debuffs are each permanent, so the fight starts with all of them activated. The
 // reset that does it in the sim needs a whole environment, which this stands in for.
 func applyGeneratedTestDebuffs(target *core.Unit, debuffs *proto.Debuffs) *core.Simulation {
 	sim := &core.Simulation{}
@@ -284,7 +284,7 @@ func TestGeneratedRaidsSunderNeverLandsUnderExposeArmor(t *testing.T) {
 }
 
 // Every debuff in a shared category is on the target, but only the one holding the stat's slot in it
-// applies its reduction, the strongest; taking that one off hands the reduction to the next.
+// applies its reduction, the strongest. Taking that one off hands the reduction to the next.
 func checkOneReductionApplies(t *testing.T, debuffs *proto.Debuffs, category string, stat stats.Stat, values map[string]float64,
 	prepare ...func(*core.Simulation, *core.Unit)) {
 	t.Helper()
@@ -484,7 +484,7 @@ func hexOfWeakness(t *testing.T) float64 {
 	return rowAmount(t, 19285, dbcenums.A_MOD_ATTACK_POWER)
 }
 
-// The two judgements are bare auras in the game files; what they do to whoever
+// The two judgements are bare auras in the game files, and what they do to whoever
 // strikes the target is the driver's proc trigger.
 func TestGeneratedJudgementsCarryTheDriversProcTriggers(t *testing.T) {
 	target := core.NewGeneratedDebuffTestTarget()
@@ -926,7 +926,7 @@ func TestHuntersMarkOnTheCharacterSheetMatchesTheSim(t *testing.T) {
 	}
 }
 
-// Vindication's talent rank prices it; the raid's copy is the full 3/3 amount.
+// Vindication's talent rank prices it. The raid's copy is the full 3/3 amount.
 func TestGeneratedVindicationScalesWithTheTalentRank(t *testing.T) {
 	full := buffs.VindicationValue(0)
 	if full >= 0 {

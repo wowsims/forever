@@ -47,7 +47,7 @@ export const swapValueKind = (source: APLValue | undefined, newKind: ValidAPLVal
 	const listField = LIST_KINDS[listKindName];
 	if (listField) {
 		const pair = LIST_PAIR[listKindName];
-		// and <-> or and min <-> max keep their operand list; anything else becomes the first operand.
+		// and <-> or and min <-> max keep their operand list. Anything else becomes the first operand.
 		nextValue[newKind][listField] = pair && oldKind === pair ? sourceValue[pair].vals : [wrapValue(oldKind, implOf(source, oldKind))];
 		return next;
 	}

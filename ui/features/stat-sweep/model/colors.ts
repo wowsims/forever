@@ -1,4 +1,4 @@
-// One per colour slot, in slot order; the order keeps neighbouring slots apart under colour-vision deficiency.
+// One per colour slot, in slot order. The order keeps neighbouring slots apart under colour-vision deficiency.
 export const SERIES_SWATCH_CLASSES = [
 	'bg-chart-series-1',
 	'bg-chart-series-2',

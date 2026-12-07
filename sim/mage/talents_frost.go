@@ -134,7 +134,7 @@ func (mage *Mage) registerIceLance() {
 // "Adds a Chill effect to your Blizzard spell. This effect lowers the target's movement speed by 40%
 // for 1.5 sec."
 //
-// The slow (12484) does nothing to a boss; the talent makes Blizzard a Chill effect, which isChill reads.
+// The slow (12484) does nothing to a boss. The talent makes Blizzard a Chill effect, which isChill reads.
 func (mage *Mage) registerImprovedBlizzard() {
 	if mage.Talents.ImprovedBlizzard == 0 {
 		return
@@ -334,7 +334,7 @@ func (mage *Mage) registerWinterChill() {
 		aura.AddStack(sim)
 	}
 
-	// PROC_FLAG_DEAL_HARMFUL_SPELL decodes to the cast, which names no target; the debuff goes on
+	// PROC_FLAG_DEAL_HARMFUL_SPELL decodes to the cast, which names no target. The debuff goes on
 	// the one the bolt landed on, when it lands.
 	trigger := spelldata.ProcTrigger(&mage.Character, talentRank, addStack)
 	trigger.Name = "Winter's Chill - Trigger"
@@ -395,7 +395,7 @@ func (mage *Mage) isFrozen(_ *core.Unit) bool {
 }
 
 // Raises matching spells' crit by bonus for the target during their effects, where the crit rolls whatever
-// the travel time; Shatter's bonus is a dummy effect with no aura on the target to parse onto.
+// the travel time. Shatter's bonus is a dummy effect with no aura on the target to parse onto.
 func (mage *Mage) addTargetCritBonus(matches func(*core.Spell) bool, bonus func(target *core.Unit) float64) {
 	mage.Env.RegisterPreFinalizeEffect(func() {
 		for _, spell := range mage.Spellbook {

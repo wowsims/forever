@@ -26,7 +26,7 @@ const placeTooltip = (host: HTMLElement | null, anchorX: number, anchorY: number
 };
 
 export interface HoverTooltip<T> {
-	/** Put it on the tooltip's own element; the hook positions that element and nothing else. */
+	/** Put it on the tooltip's own element. The hook positions that element and nothing else. */
 	ref: RefObject<HTMLDivElement | null>;
 	content: T | null;
 	/** Opens the tooltip on `content`, anchored at a point in client coordinates. */

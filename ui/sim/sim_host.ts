@@ -67,7 +67,7 @@ export interface IndividualSimHost<SpecType extends Spec> extends SimHost {
 }
 
 // `instanceof SimHostObject` is not available to features (the host lives
-// in app/); narrow structurally instead.
+// in app/). Narrow structurally instead.
 export function isIndividualSimHost(simUI: SimHost): simUI is IndividualSimHost<any> {
 	return 'player' in simUI;
 }

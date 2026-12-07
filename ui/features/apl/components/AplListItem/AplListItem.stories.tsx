@@ -56,7 +56,7 @@ export const PrePull: Story = {
 
 const waitFor = (val: string) => ({ action: { oneofKind: 'wait' as const, wait: { duration: constant(val) } } });
 
-/** A sequence keeps its own condition; the actions it runs have none. */
+/** A sequence keeps its own condition, and the actions it runs have none. */
 export const Sequence: Story = {
 	args: rowOf(
 		APLRotation.create({

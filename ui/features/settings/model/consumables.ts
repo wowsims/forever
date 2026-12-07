@@ -84,7 +84,7 @@ const offeredTo =
 		consumableAllowed(consumable, player) && (!trimmed(consumable, relevance, player) || picked(player)) && (!includeIf || includeIf(consumable, player));
 
 // Defaults are the stats and percents the spec weighs consumables by and the stats it displays (a
-// pseudo-stat by its root rating); the universe adds every one a consumable grants. A default no
+// pseudo-stat by its root rating). The universe adds every one a consumable grants. A default no
 // consumable grants stays in the universe, so the defaults show in full.
 const grantedByDatabase = new WeakMap<Database, UnitStat[]>();
 const scopeByPlayer = new WeakMap<Player<any>, { db: Database; scope: StatFilterScope }>();

@@ -131,7 +131,7 @@ func TestBookRanksBesideTrainerRanks(t *testing.T) {
 	}
 }
 
-// An Arcane Missiles that Missile Barrage pays for keeps Clearcasting up; one it does not pay for uses it.
+// An Arcane Missiles that Missile Barrage pays for keeps Clearcasting up. One it does not pay for uses it.
 func TestMissileBarrageArcaneMissilesKeepsClearcasting(t *testing.T) {
 	for _, withBarrage := range []bool{true, false} {
 		sim, mage := newMageSim(ArcaneTalents)

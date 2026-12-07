@@ -59,7 +59,7 @@ export const SOCIALS = [
 export type Social = (typeof SOCIALS)[number];
 
 // Root-relative path of the individual sim page for the given spec. Resolve it
-// against the page origin at the point of use; this layer has no `window`.
+// against the page origin at the point of use. This layer has no `window`.
 // Lives here rather than in proto/utils so that player/specs/<class>.ts (which
 // calls it at module scope) does not import the proto <-> player/specs cycle;
 // the evaluation order of that cycle decides whether PlayerSpecs' lookup table

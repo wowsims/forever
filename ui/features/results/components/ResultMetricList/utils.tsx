@@ -32,7 +32,7 @@ const hasLongFormTooltip = (metric: keyof ResultMetrics): boolean => metric === 
 /** Whether a metric draws a tooltip at all — asked before rendering one, so it must not build the content to answer. */
 export const hasMetricTooltip = (metric: keyof ResultMetrics | null, layout: ResultMetricLayout): boolean => !!metric && (layout === 'row' || metric !== 'oom');
 
-/** The row layout gets the one-line form on every metric; the list gets the long form and skips out-of-mana. Stays a function: it is a `render` prop's return value, not an element in a tree. */
+/** The row layout gets the one-line form on every metric. The list gets the long form and skips out-of-mana. Stays a function: it is a `render` prop's return value, not an element in a tree. */
 export const resultMetricTooltip = (metric: keyof ResultMetrics | null, layout: ResultMetricLayout): ReactNode => {
 	if (!metric) return null;
 

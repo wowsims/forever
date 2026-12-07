@@ -3,7 +3,7 @@ import { createSimStore, patchSlice, type SimSettingsSlice } from '@sim/state/si
 
 // No vitest import here: Storybook loads this module in the browser through the stories.
 
-/** A Sim stand-in holding the iteration count and the precision settings in a real store; a run takes them as saved. */
+/** A Sim stand-in holding the iteration count and the precision settings in a real store. A run takes them as saved. */
 export const makePrecisionSim = (settings: Partial<SimSettingsSlice> = {}): Sim => {
 	const store = createSimStore();
 	patchSlice(store, 'sim', settings);

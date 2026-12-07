@@ -62,7 +62,7 @@ func actionCategory(source ActionSource, isConsumable bool, isMajorCooldown bool
 	return sourceCategories[source]
 }
 
-// A spell a talent grants is listed with the class's own spells; only talent auras get their own
+// A spell a talent grants is listed with the class's own spells. Only talent auras get their own
 // submenu.
 func (spell *Spell) category() proto.ActionCategory {
 	source := spell.Source

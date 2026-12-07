@@ -19,7 +19,7 @@ import { ResultMetricList } from '../ResultMetricList';
 
 export interface SimResultSummaryViewProps {
 	metrics: Array<ResultMetric>;
-	/** Set exactly while a reference run is saved; each metric's delta against it. */
+	/** Set exactly while a reference run is saved, and holds each metric's delta against it. */
 	referenceDiffs?: ReferenceDiffs;
 	/** Whether the sim's inputs changed since the run that produced these metrics started. */
 	freshness?: ResultFreshness;

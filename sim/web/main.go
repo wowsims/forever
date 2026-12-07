@@ -60,7 +60,7 @@ var (
 	versionSeen versionInfo
 )
 
-// Checks for a newer release and records the result; a failed check keeps the previous one.
+// Checks for a newer release and records the result. A failed check keeps the previous one.
 func checkVersion(timeout time.Duration) *selfupdate.Release {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()

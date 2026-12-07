@@ -22,7 +22,7 @@ export interface TourCardProps {
 	/** 1-based, of `total`: the counted steps, the welcome and the last card left out. */
 	position: number;
 	total: number;
-	/** The part of the page the card sits beside; null centres it. */
+	/** The part of the page the card sits beside, or null to centre it. */
 	anchor: Element | null;
 	onNext: () => void;
 	/** Absent on the first card. */

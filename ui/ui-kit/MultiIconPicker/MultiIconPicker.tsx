@@ -19,12 +19,12 @@ export interface MultiIconPickerProps extends Pick<IconSwatchProps, 'keptTooltip
 	 */
 	state?: ImprovedState;
 	onClear: () => void;
-	/** Horizontal, the default, opens the menu to the right as a row; vertical opens it below, in `numColumns` columns. */
+	/** Horizontal, the default, opens the menu to the right as a row. Vertical opens it below, in `numColumns` columns. */
 	direction?: IconEnumPickerDirection;
 	numColumns?: number;
 	/** Shown on hovering the trigger, and its name where there is no label. */
 	tooltip?: string;
-	/** One menu entry per child, each an icon toggle; a child that renders nothing takes no entry. The popup unmounts while closed, and the children with it. */
+	/** One menu entry per child, each an icon toggle. A child that renders nothing takes no entry. The popup unmounts while closed, and the children with it. */
 	children: ReactNode;
 	testId?: string;
 }

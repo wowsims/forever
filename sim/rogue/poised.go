@@ -9,7 +9,7 @@ var poisedPassive = spelldata.MustFind(1328825)
 var poisedBuff = poisedPassive.Refs()[0]
 
 // "While at maximum Energy, and out of combat, reduce the Energy cost of your next ability." No full-energy
-// rule in game files; the passive only procs a marker aura on entering combat. Every fight starts out of combat
+// rule in game files. The passive only procs a marker aura on entering combat. Every fight starts out of combat
 // at full energy, so the buff is up from the start, and it comes back whenever energy refills before the pull.
 func (rogue *Rogue) registerPoised() {
 	aura := rogue.RegisterAura(spelldata.AuraConfig(poisedBuff))

@@ -37,10 +37,10 @@ CREATE TABLE ItemSparse (ID INTEGER PRIMARY KEY, Display_lang TEXT, OverallQuali
 
 // Scourge shoulder enchant 2717 (grant 29467, a profession ability) and its re-issue 7884 (grant
 // 1219512, on an item without an ItemSparse row) share a name. Enchant 8203 is granted by a bracer
-// and a boots recipe under two names; each is taught by two items, and the boots' lower item has no
+// and a boots recipe under two names. Each is taught by two items, and the boots' lower item has no
 // ItemSparse row. Enchant 1523 (grant 15427) is used only by a placeholder ([PH]) item. Grand
 // Crusader 7940 is taught by a Season of Discovery formula of item level 80 and applied by a level 1
-// scroll; Minor Agility 247 has only a level 1 scroll, and Superior Intellect 7659 a level 1 scroll and
+// scroll. Minor Agility 247 has only a level 1 scroll, and Superior Intellect 7659 a level 1 scroll and
 // a level 1 formula. Presence of Sight 2588 is applied only by a mage item.
 const rawEnchantFixture = `
 INSERT INTO SpellItemEnchantment (ID, Name_lang, Flags, RequiredSkillID, RequiredSkillRank, Effect, EffectPointsMin, EffectArg) VALUES

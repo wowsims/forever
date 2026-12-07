@@ -63,7 +63,7 @@ export const VirtualList = ({
 	});
 
 	// The virtualiser first looks for its scroller in a layout effect, which runs before a parent's ref
-	// is attached; when it found none at mount but one is there now, one more render lets it subscribe.
+	// is attached. If it found none at mount but one is there now, one more render lets it subscribe.
 	const [, rerender] = useReducer((renders: number) => renders + 1, 0);
 	const subscribedTo = virtualizer.scrollElement;
 	useEffect(() => {

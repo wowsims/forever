@@ -143,7 +143,7 @@ func ApplyItemSetClasses(db *WowDatabase) {
 }
 
 // Where two sets with items share a name, a piece of the lower set id ships only when the higher set has no piece of
-// its type, and then joins the higher set and takes the classes its pieces allow; an ItemAllowList item stays. The
+// its type, and then joins the higher set and takes the classes its pieces allow. An ItemAllowList item stays. The
 // Classic pieces allow every class, while their quests and the reissued pieces name one.
 // Reissued set pieces in EV-0144.
 func DropLowerSameNameSets(db *WowDatabase) {
@@ -241,7 +241,8 @@ var ItemDenyList = map[int32]struct{}{
 	22736: {},
 	23363: {}, // Titanic Breastplate
 	24265: {},
-	// Season of Discovery items the game files still carry. Forever gives most of what it keeps a new id; SoD ids whose rows Forever re-budgeted itself, or that Forever players wear (EV-0258), are not listed.
+	// Season of Discovery items the game files still carry. Forever gives most of what it keeps a new id. SoD ids whose
+	// rows Forever re-budgeted itself, or that Forever players wear (EV-0258), are not listed.
 	202256: {}, // Privateer's Ornate Pistol
 	205218: {}, // Libram of Discovery
 	205420: {}, // Libram of Judgement

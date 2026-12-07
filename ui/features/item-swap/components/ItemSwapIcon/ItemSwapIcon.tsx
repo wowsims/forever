@@ -15,7 +15,7 @@ import { createItemSwapGearData } from '../../model/gear_data';
 
 export interface ItemSwapIconViewProps {
 	slot: ItemSlot;
-	/** The swap item in the slot; `null` draws the slot's empty art. */
+	/** The swap item in the slot, or `null` to draw the slot's empty art. */
 	item: EquippedItem | null;
 	iconUrl: string;
 	name: string;

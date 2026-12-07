@@ -5,7 +5,7 @@ export type SimulationState = 'idle' | 'running' | 'done';
 
 /**
  * One card of a tour. A step with no target sits in the middle of the page (the welcome and the last
- * card); `Context` is what the page tells the tour about itself, for `applies`.
+ * card). `Context` is what the page tells the tour about itself, for `applies`.
  */
 export interface TourStep<Context = unknown> {
 	id: string;

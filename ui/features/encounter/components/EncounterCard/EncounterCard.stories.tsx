@@ -66,7 +66,7 @@ type Story = StoryObj<typeof meta>;
 
 export const RaidTarget: Story = {};
 
-/** The boss carries the adds' inputs on a line under its row, the add has none; with no zone the zone reads None. */
+/** The boss carries the adds' inputs on a line under its row, the add has none. With no zone the zone reads None. */
 export const DynamicAdds: Story = {
 	args: {
 		name: 'Dynamic Adds',

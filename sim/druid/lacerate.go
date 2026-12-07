@@ -5,11 +5,11 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// The weapon hit every Lacerate rank casts by script; the store carries it as an extra spell.
+// The weapon hit every Lacerate rank casts by script. The store carries it as an extra spell.
 const lacerateHitSpellID = 414647
 
 // The tooltip's "Causes a high amount of threat", which the game files state no effect for. The hit and Rank 5's
-// ticks threaten for these multiples of their damage (EV-0034); the lower ranks' ticks take the same.
+// ticks threaten for these multiples of their damage (EV-0034). The lower ranks' ticks take the same.
 const (
 	lacerateHitThreatMultiplier  = 1.5
 	lacerateTickThreatMultiplier = 2.3
@@ -32,7 +32,7 @@ func (druid *Druid) registerLacerateSpell() {
 	}
 	// The hit is its own spell. Natural Instinct's mask covers its class flags as well as the rank's, so
 	// the hit's crits and the ticks' crits both take the talent's crit damage (EV-0033). Its weapon
-	// percent is not what lands; the rank's $s2 is.
+	// percent is not what lands. The rank's $s2 is.
 	hitConfig := spelldata.SpellConfig(&druid.Unit, spelldata.MustFind(lacerateHitSpellID),
 		spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.Proc())
 	hitConfig.ThreatMultiplier = lacerateHitThreatMultiplier

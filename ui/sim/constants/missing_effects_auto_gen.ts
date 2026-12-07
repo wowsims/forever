@@ -2381,7 +2381,7 @@ export const MISSING_ENCHANT_EFFECTS = new Map<number, string[]>([
 	],
 ])
 
-// Keyed by set id, then by the bonus's piece count; the tooltips of the spells the sim leaves out.
+// The tooltips of the spells the sim leaves out, keyed by set id, then by the bonus's piece count.
 export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 	[
 		1, // The Gladiator

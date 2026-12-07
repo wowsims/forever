@@ -26,7 +26,7 @@ describe('LogSearchGroup', () => {
 		expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ values: ['crit', 'miss'] }));
 	});
 
-	// A picked field offers a menu; a numeric one offers a box, and never both.
+	// A picked field offers a menu. A numeric one offers a box, and never both.
 	it('offers a picker for a picked field and a typed box for a numeric one', () => {
 		expect(within(mount(group({ field: 'spell' })).container).queryByRole('combobox')).not.toBeNull();
 		expect(mount(group({ field: 'spell' })).container.querySelector('[data-testid="log-search-group-input"]')).toBeNull();

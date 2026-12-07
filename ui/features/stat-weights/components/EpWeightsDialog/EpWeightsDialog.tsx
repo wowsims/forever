@@ -95,7 +95,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	const progressRef = useRef<ProgressTrackerHandle>(null);
 	const statProgressRef = useRef<EpStatProgressHandle>(null);
 	const powerTools = useUiStore('showPowerTools');
-	// When the run started and its iterations as last reported; Target ± moves the total as each round projects it.
+	// When the run started and its iterations as last reported. Target ± moves the total as each round projects it.
 	const runCounts = useRef({ startedAt: 0, completed: 0, total: 0 });
 	const {
 		isRunning,
@@ -135,7 +135,8 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	const epRatios = useStoreSubscribe(subscribePlayerField(player, 'epRatios'), () => player.getEpRatios());
 	const epWeights = usePlayerStore('epWeights');
 	const savedPrecision = useStoreSubscribe(subscribeStatWeightsChange(settings), () => settings.precision);
-	// The precision block is a power tool; without it a calculation takes the defaults and leaves the saved precision alone.
+	// The precision block is a power tool. Without it a calculation takes the defaults and leaves the saved precision
+	// alone.
 	const precision = powerTools ? savedPrecision : STAT_WEIGHTS_PRECISION_DEFAULTS;
 	const defaultIterations = useSimStore('iterations');
 

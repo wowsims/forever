@@ -17,7 +17,8 @@ import (
 	googleProto "google.golang.org/protobuf/proto"
 )
 
-// A measured Source needs no notice; a carry-over names its version, an observed fit says so, and anything else is an error.
+// A measured Source needs no notice. A carry-over names its version, an observed fit says so, and anything else is an
+// error.
 func TestRateOriginReadsTheSource(t *testing.T) {
 	for source, want := range map[string]string{
 		"EV-0001":           "",
@@ -473,7 +474,7 @@ func TestGeneratedSetsTakeTheSetsNoRegisteredSetCovers(t *testing.T) {
 	}
 }
 
-// A set with a supported bonus is a registration whose other bonuses are TODO comments; a set with none
+// A set with a supported bonus is a registration whose other bonuses are TODO comments. A set with none
 // is commented out whole. A set with a profession registers gated on it.
 func TestGeneratedSetsRender(t *testing.T) {
 	sets := []GeneratedSet{

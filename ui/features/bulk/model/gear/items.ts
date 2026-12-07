@@ -178,7 +178,7 @@ export const loadEquippedBulkItems = (player: Player<any>) => {
 
 	patchBulkState(player, { pickerGroups: groups }, ['items']);
 
-	// The groups above dropped the redundant entries they render; the batch still holds their
+	// The groups above dropped the redundant entries they render. The batch still holds their
 	// specs, which autosave would re-persist. Removing by index also clears the other groups an
 	// item is eligible for, which would otherwise point at a batch slot that no longer exists.
 	redundant.forEach(idx => removeBulkItemByIndex(player, idx, true));

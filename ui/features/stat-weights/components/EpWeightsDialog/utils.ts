@@ -8,12 +8,15 @@ import { formatToNumber } from '@sim/utils/format';
 import type { StatsTableColumn } from '../../model/stats_table';
 import type { EpColumn } from './types';
 
-/** One tooltip serves every anchor in the dialog; each anchor carries its own `data-tooltip-content`. */
+/** One tooltip serves every anchor in the dialog, and each anchor carries its own `data-tooltip-content`. */
 export const EP_TOOLTIP_ID = 'ep-weights-tooltip';
 
 export const statName = (stat: Stat | undefined): string => (stat !== undefined ? translateStat(stat) : '??');
 
-/** How far the sim moved the stat to measure it, in percent for a stat shown as one, with + for a stat run above the baseline only; undefined without a run. */
+/**
+ * How far the sim moved the stat to measure it, in percent for a stat shown as one, with + for a stat run above the
+ * baseline only. It is undefined without a run.
+ */
 const simulatedStepText = (stat: UnitStat, result: StatWeightsResult | null): string | undefined => {
 	const stepAbove = result?.stepAbove ? stat.getProtoValue(result.stepAbove) : 0;
 	if (stepAbove === 0) return undefined;
@@ -25,7 +28,7 @@ const simulatedStepText = (stat: UnitStat, result: StatWeightsResult | null): st
 	return `${sign}${formatToNumber(stepAbove)}`;
 };
 
-/** The step of the last run; empty before one. */
+/** The step of the last run, or empty before one. */
 export const statHelpLines = (stat: UnitStat, result: StatWeightsResult | null): string[] => {
 	const step = simulatedStepText(stat, result);
 	return step ? [i18n.t('sidebar.buttons.stat_weights.modal.simulated_step', { step })] : [];

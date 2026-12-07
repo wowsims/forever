@@ -23,7 +23,7 @@ const placeholderAction = (name: string) => ({
 let player: ReturnType<typeof makePlayer>;
 let parentValue: { groupName?: string; variables: Array<any> };
 
-/** `groupName` names a group in `rotation.groups`; the referenced group defines the placeholders. */
+/** `groupName` names a group in `rotation.groups`, and the referenced group defines the placeholders. */
 const setup = (opts: { groupName?: string; placeholders?: Array<string>; existingVariables?: Array<any>; variableNames?: Array<string> } = {}) => {
 	source.listeners.clear();
 	// Built as a plain object, not `APLRotation.create(...)`: `.create()` only knows the real
