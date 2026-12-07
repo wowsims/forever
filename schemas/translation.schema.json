@@ -4560,6 +4560,9 @@
 								"saved": {
 									"type": "string"
 								},
+								"current": {
+									"type": "string"
+								},
 								"swing": {
 									"type": "string"
 								},
@@ -4599,7 +4602,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["preset", "saved", "swing", "damage", "mob_type", "seconds", "variation", "flags"]
+							"required": ["preset", "saved", "current", "swing", "damage", "mob_type", "seconds", "variation", "flags"]
 						}
 					},
 					"additionalProperties": false,
@@ -5234,10 +5237,7 @@
 									"additionalProperties": false,
 									"required": ["one_change", "slots", "hands"]
 								},
-								"two_hander_skipped_one": {
-									"type": "string"
-								},
-								"two_hander_skipped_other": {
+								"two_hander_skipped": {
 									"type": "string"
 								},
 								"combined_gain": {
@@ -5248,15 +5248,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": [
-								"items_picked",
-								"candidates",
-								"notes",
-								"two_hander_skipped_one",
-								"two_hander_skipped_other",
-								"combined_gain",
-								"combined_gain_tooltip"
-							]
+							"required": ["items_picked", "candidates", "notes", "two_hander_skipped", "combined_gain", "combined_gain_tooltip"]
 						}
 					},
 					"additionalProperties": false,
