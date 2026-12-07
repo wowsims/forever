@@ -1,9 +1,10 @@
 # EV-0219: Kindling Stave proc rate
 
-- Claim: Kindling Stave 11750's Ignition 1300781 rolls once for each enemy a harmful spell the wearer casts lands on,
-  at 1.85 procs per minute on the cast time of the cast behind the hit, at least 1.5 s, and its 10 ms cooldown lets
-  one cast proc it once. A killing blow shows no proc. An area channel's cast landing on each enemy is priced on 1 s, as
-  EV-0115 measures for Moonshadow Stave on Hurricane.
+- Claim: Kindling Stave 11750's Ignition 1300781 rolls once for each enemy a harmful spell the wearer casts lands on, at
+  1.85 procs per minute on the cast time of the cast behind the hit, at least 1.5 s, and its 10 ms cooldown lets one
+  cast proc it once. A killing blow shows no proc. An area channel's cast landing on each enemy is priced on 1 s, as
+  EV-0115 measures for Moonshadow Stave on Hurricane. An Arcane Missiles channel rolls it at its start, priced as an
+  instant, and on each missile's landing.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every wearer stream of the item, listed with the fights
   each wearer had it on under §Reports; 389 reports, 397 wearers
 - Game build: 1.60.1.70888 to 1.60.1.71139 by report date (70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19
@@ -13,23 +14,27 @@
   player ran is not recorded
 - Date: 2026-11-11 to 2026-11-26
 - Pull request: #1253; the harmful spells that deal no damage, #1255
+- Later count: what Arcane Missiles rolls, §Count of the 2026-11-11 to 2026-12-01 reports
 
-The proc is 1300782's fire damage on the target of the hit that rolled it, logged 0 to 49 ms after that hit (median
-26 ms). The game files state no rate: the column reads 100 and no procs per minute row exists, while the tooltip reads
-"Harmful spell casts have a chance".
+The proc is 1300782's fire damage on the target of the hit that rolled it. It logs 0 to 49 ms after that hit (median 26
+ms). The game files state no rate. The column reads 100 and no procs per minute row exists. The tooltip reads "Harmful
+spell casts have a chance".
 
 ## Method
 
-A roll is a landing on an enemy by an ability the wearer casts: direct damage or a debuff apply or refresh. Periodic
-ticks, misses and resists, wand Shoot, Auto Shot and physical hits are left out, and so are killing blows and
-Devouring Plague's applies within 50 ms after it drops from a dying target: neither ever shows an Ignition (Mind Blast
-0 of 346 killing blows, Shadow Word: Death 0 of 1,234, Fire Blast 0 of 763; moved Devouring Plague 0 of 4,017), and
-the proc lands on the enemy the hit struck, so the logs cannot tell a roll on a dead target from no roll. A wearer's
-landings within 10 ms of the first form one roll group (the cooldown is the wearer's), which procs at most once, with
-chance 1 − (1 − p)^N for N landings. A group procs when an Ignition lands on one of its targets at most 60 ms after it.
-p is the procs per minute times the median cast time of the ability, at least 1.5 s, over 60. Runs logged in two
-reports (same wearer, start within 2 minutes) keep one copy (6 dropped), and a wearer's last stretch with no proc where
-8 or more were due is cut (1,196 groups).
+A roll is a landing on an enemy by an ability the wearer casts: direct damage or a debuff apply or refresh. Leave out
+periodic ticks, misses and resists, wand Shoot, Auto Shot and physical hits. Leave out killing blows too, and Devouring
+Plague's applies within 50 ms after it drops from a dying target. Neither ever shows an Ignition:
+
+- Killing blows: Mind Blast 0 of 346, Shadow Word: Death 0 of 1,234 and Fire Blast 0 of 763.
+- Moved Devouring Plague applies: 0 of 4,017.
+
+The proc lands on the enemy the hit struck, so the logs cannot tell a roll on a dead target from no roll. A wearer's
+landings within 10 ms of the first form one roll group (the cooldown is the wearer's). A group procs at most once, with
+chance 1 − (1 − p)^N for N landings. Count a group as a proc when an Ignition lands on a group target at most 60 ms
+after it. Take the chance p as procs per minute times a cast time over 60. Take that cast time as the median of the
+ability, at least 1.5 s. Keep one copy of a run logged in two reports (same wearer, start within 2 minutes): 6 dropped.
+Cut a wearer's last stretch with no proc where 8 or more were due (1,196 groups).
 
 ## Rate
 
@@ -51,21 +56,29 @@ reports (same wearer, start within 2 minutes) keep one copy (6 dropped), and a w
 | Druid            |  14,974 |   802 | 1.870 (1.750–1.995) |
 | Shaman           |   5,298 |   273 | 1.515 (1.345–1.695) |
 
-Single-target groups by cast time: 1.5 s or instant 4.74 % (6,610 of 139,588), 1.5 to 2.2 s 5.52 % (224 of 4,056), 2.2
-to 2.8 s 7.55 % (1,395 of 18,469), 2.8 s and longer 8.97 % (464 of 5,170). Per landing, before the cooldown grouping,
-the cut and the killing blow rule, the rate reads 1.65 before push 114313, 1.65 from it to 2026-11-23 and 1.69 after.
+Single-target groups by cast time:
+
+- 1.5 s or instant: 4.74 % (6,610 of 139,588).
+- 1.5 to 2.2 s: 5.52 % (224 of 4,056).
+- 2.2 to 2.8 s: 7.55 % (1,395 of 18,469).
+- 2.8 s and longer: 8.97 % (464 of 5,170).
+
+Per landing, before the cooldown grouping, the cut and the killing blow rule, the rate reads:
+
+- 1.65 before push 114313.
+- 1.65 from it to 2026-11-23.
+- 1.69 after.
 
 ## Per ability
 
-Per landing, killing blows and moved Devouring Plague applies out; each Ignition is shared equally among the cast
-landings on its target in the 60 ms before it, so a debuff landing in the same millisecond as a hit (a queued Mind
-Flay beside Mind Blast) takes no proc from it. Cast time is the median measured from each cast's start, talents and
-cast speed included.
+The table counts per landing, with killing blows and moved Devouring Plague applies left out. Share each Ignition
+equally among the cast landings on its target in the 60 ms before it. So a debuff landing in the same millisecond as a
+hit (a queued Mind Flay beside Mind Blast) takes no proc from it. Take cast time as the median measured from each cast's
+start, talents and cast speed included.
 
 | Spell              | Cast time | Landings | Procs | Chance |
 | ------------------ | --------- | -------: | ----: | -----: |
 | Arcane Explosion   | instant   |   60,288 | 2,682 |  4.45% |
-| Arcane Missiles    | instant   |   26,041 | 1,358 |  5.21% |
 | Mind Flay          | instant   |   12,186 |   588 |  4.83% |
 | Shadow Word: Pain  | instant   |    9,836 |   490 |  4.98% |
 | Fire Blast         | instant   |    7,444 |   337 |  4.53% |
@@ -81,23 +94,28 @@ cast speed included.
 | Flamestrike        | 3.0 s     |    7,220 |   500 |  6.93% |
 | Arcane Wrath       | 3.04 s    |    3,099 |   286 |  9.23% |
 
-Each Arcane Missiles missile rolls, and Mind Flay rolls once a cast, on the landing that starts its channel. Cone of
-Cold (3.55 %) and Frost Nova (3.24 %) read below the instants on several targets and are not explained.
+Each Arcane Missiles missile rolls, as its channel's start does (§Count of the 2026-11-11 to 2026-12-01 reports). Mind
+Flay rolls once a cast, on the landing that starts its channel. Cone of Cold (3.55 %) and Frost Nova (3.24 %) read below
+the instants on several targets and are not explained.
 
 ## What else rolls in game
 
-- Blizzard, Rain of Fire and Hurricane casts proc it on an enemy in their area at the cast (about 840 procs), while their
-  pulses roll nothing (Blizzard 5 of 127,274, Hurricane 2 of 43,516, Rain of Fire 2 of 24,817).
+- Blizzard, Rain of Fire and Hurricane casts proc it on an enemy in their area at the cast (about 840 procs).
+- The pulses of Blizzard, Rain of Fire and Hurricane roll nothing (Blizzard 5 of 127,274, Hurricane 2 of 43,516, Rain
+  of Fire 2 of 24,817).
 - Counterspell's interrupt procs it (about 190 procs).
 - Harmful spells that deal no damage roll it like any other landing. Per landing, as §Per ability counts them before
-  the killing blow rule: Curse of the Elements 4.65 % (77 of 1,655), Curse of Recklessness 5.10 % (23 of 451) and
-  4.35 % (5 of 115) on its lower rank, Curse of Tongues 6.47 % (9 of 139), Silence 4.11 % (12 of 292), Faerie Fire
-  4.03 % (10 of 248), and Polymorph 3.85 % (7 of 182) on rank 12825 and 6.16 % (13 of 211) on rank 12826.
-- Flamestrike's pulses 1279990 and 1279989 roll at 3.4 % a landing (818 of 23,905), about what an instant-priced roll
-  on several targets under the cooldown gives (Arcane Explosion 4.15 %).
-- Arcane Missiles rolls on its missiles' landings alone. The game logs one cast for each missile (10274 and 10273,
-  31,752 casts), and 13 Ignitions land on a cast's target within 60 ms of the cast with no missile landing before them,
-  0.04 % of the casts against the 4.6 % a roll at the cast would give.
+  the killing blow rule:
+    - Curse of the Elements 4.65 % (77 of 1,655).
+    - Curse of Recklessness 5.10 % (23 of 451), and 4.35 % (5 of 115) on its lower rank.
+    - Curse of Tongues 6.47 % (9 of 139).
+    - Silence 4.11 % (12 of 292).
+    - Faerie Fire 4.03 % (10 of 248).
+    - Polymorph 3.85 % (7 of 182) on rank 12825 and 6.16 % (13 of 211) on rank 12826.
+- Flamestrike's pulses 1279990 and 1279989 roll at 3.4 % a landing (818 of 23,905). That is about what an
+  instant-priced roll on several targets under the cooldown gives (Arcane Explosion 4.15 %).
+- Arcane Missiles rolls it at its channel's start and on each missile's landing (§Count of the 2026-11-11 to 2026-12-01
+  reports).
 - Hellfire Effect rolls nothing (0 of 39,595), nor do the wearer's spells fired as a proc (Ignite, Shadow Weaving,
   Winter's Chill, Frostbite).
 
@@ -185,3 +203,23 @@ ZDC9VMWpvBFb4q61/1, V4dBhLwD3YZpgPJk/11-17, 71nbzXNW2aFBrQjw/1-13, LkYjKP3HpcG7Z
 38rbjAPwy1hak6GT/1-3, abVGnzLr3M4QhkwK/2-3, JBtCDYzLrFfx7And/1-3, Gz3Jn1xBHqWhMbwZ/37, GBxPQhTArwWnpFYK/2-3,
 B7wJytbHDT9FpYkx/1-16, RjKZgWQXzCDy96fB/4-19, wM6tJNAgXHK1mZ2r/1-4, jBmVP6JK84hcXnAQ/1-3, gvB82YpHJRF67ack/1-2,
 P8hC7DK3wgbdH4FM/1, tCRgfnBTbPxGD2kz/1, DTpqWL4GgkJ6mX7M/2-5, 98gKMZXRxqaHL4zN/1
+
+## Count of the 2026-11-11 to 2026-12-01 reports
+
+- Count: what Arcane Missiles rolls
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the streams of the 145 mage wearers with a lone channel
+  start, in 144 reports, too many to list
+- Game build: 1.60.1.70888 to 1.60.1.71139 by report date, with the date each build went live in EV-0243; the hotfix
+  each player ran is not recorded
+- Date: 2026-11-11 to 2026-11-30
+- Pull request: #1368
+
+Run EV-0025's §Count of the 2026-11-11 to 2026-12-01 reports. A proc is an Ignition 1300782 on an enemy.
+
+| Roll          | Counted                                                   |       Procs |             Rate |
+| ------------- | --------------------------------------------------------- | ----------: | ---------------: |
+| Channel start | 2,039 lone starts: 372 plain, 1,667 under Missile Barrage | 110: 22, 88 | 5.4%: 5.9%, 5.3% |
+| Missile       | 28,185 lone missiles                                      |       1,417 |             5.0% |
+
+20 of the start procs log within 30 ms of a plain channel's start and 78 of a Missile Barrage channel's. An
+instant-priced roll is 4.6%.

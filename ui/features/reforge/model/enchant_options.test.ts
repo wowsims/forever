@@ -1,6 +1,6 @@
 import { enchantPresetPool, saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
 import { BulkEnchantSlotOptions } from '@generated/proto/api';
-import { Class, EnchantProcKind, HandType, ItemSlot, ItemType, PseudoStat, RangedWeaponType, Stat, WeaponType } from '@generated/proto/common';
+import { EnchantProcKind, HandType, ItemSlot, ItemType, PseudoStat, RangedWeaponType, Stat, WeaponType } from '@generated/proto/common';
 import type { UIEnchant, UIItem } from '@generated/proto/ui';
 import type { Player } from '@sim/player/player';
 import { Gear } from '@sim/proto/gear';
@@ -68,7 +68,7 @@ const makePresetPlayer = (checked: Record<string, PresetSlots>, { enchants = ALL
 
 const optimize = (player: Player<any>, gear: Gear, frozenSlots: ItemSlot[], weights: Stats, presetPool?: BulkEnchantSlotOptions[]) => {
 	const slots = classifyEnchantSlots(player, gear, frozenSlots, presetPool);
-	return { options: buildEnchantOptions(slots, weights, Class.ClassWarrior, !!presetPool), skipped: skippedEnchantSlots(slots) };
+	return { options: buildEnchantOptions(slots, weights, [], !!presetPool), skipped: skippedEnchantSlots(slots) };
 };
 
 const fromPresets = (player: Player<any>, gear: Gear) => optimize(player, gear, [], WEIGHTS, enchantPresetPool(player));
@@ -161,15 +161,6 @@ describe('buildEnchantOptions and skippedEnchantSlots from the checked enchant p
 		const player = makePresetPlayer({ Raid: [[ItemSlot.ItemSlotRanged, [SCOPE.effectId]]] });
 
 		expect(fromPresets(player, makeGear({ [ItemSlot.ItemSlotRanged]: WAND }))).toEqual({ options: [], skipped: [] });
-	});
-
-	it('reports a slot that takes enchants when the presets list none of them', () => {
-		const player = makePresetPlayer({ Raid: [[ItemSlot.ItemSlotWrist, [WRIST_STRENGTH.effectId]]] });
-
-		expect(fromPresets(player, makeGear({ [ItemSlot.ItemSlotRanged]: BOW }))).toEqual({
-			options: [],
-			skipped: [{ slot: ItemSlot.ItemSlotRanged, reason: 'unlisted' }],
-		});
 	});
 
 	it('leaves a slot to the sim when a preset lists an implemented proc beside static enchants', () => {

@@ -94,9 +94,9 @@
 			"foodId": 250072,
 			"conjuredId": 12662,
 			"explosiveId": 18588,
-			"mhImbueId": 20748,
-			"extraIds": [10646, 10310, 12460, 12217, 8412],
-			"elixirIds": [13452, 250341],
+			"mhImbueId": 20745,
+			"extraIds": [10646, 12460, 12217, 8412],
+			"elixirIds": [13452, 9206, 250341],
 			"resourcePotId": 13444,
 			"offensivePotId": 250943
 		},
@@ -257,6 +257,53 @@
 					}
 				},
 				{
+					"notes": "Four or more targets: Volley.",
+					"action": {
+						"condition": {
+							"cmp": {
+								"op": "OpGe",
+								"lhs": {
+									"numberTargets": {}
+								},
+								"rhs": {
+									"const": {
+										"val": "4"
+									}
+								}
+							}
+						},
+						"channelSpell": {
+							"spellId": {
+								"spellId": 14295,
+								"rank": 3
+							}
+						}
+					}
+				},
+				{
+					"notes": "Two or more targets: Multi-Shot first.",
+					"action": {
+						"condition": {
+							"cmp": {
+								"op": "OpGe",
+								"lhs": {
+									"numberTargets": {}
+								},
+								"rhs": {
+									"const": {
+										"val": "2"
+									}
+								}
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"spellId": 2643
+							}
+						}
+					}
+				},
+				{
 					"action": {
 						"condition": {
 							"not": {
@@ -274,6 +321,23 @@
 							"spellId": {
 								"spellId": 13555,
 								"rank": 8
+							}
+						}
+					}
+				},
+				{
+					"notes": "Serpent Sting on up to three targets.",
+					"action": {
+						"multidot": {
+							"spellId": {
+								"spellId": 13555,
+								"rank": 8
+							},
+							"maxDots": 3,
+							"maxOverlap": {
+								"const": {
+									"val": "0ms"
+								}
 							}
 						}
 					}
@@ -749,6 +813,7 @@
 		"reactionTimeMs": 150,
 		"reactionTimeMaxMs": 350,
 		"channelClipDelayMs": 100,
+		"channelClipDelayMaxMs": 250,
 		"distanceFromTarget": 12
 	},
 	"encounter": {

@@ -23,12 +23,12 @@ func TestInferPhases(t *testing.T) {
 	if openRaid == 0 || openRaidFaction == 0 || unknownFaction == 0 {
 		t.Fatal("raids lists no open raid with a map, no open raid with a faction, or no closed raid with a faction")
 	}
-	var unknownQuestZone, unknownItem int32
-	for zone := range unknownQuestZones {
-		unknownQuestZone = zone
-	}
+	var unknownItem, unknownNpc int32
 	for id := range unknownItems {
 		unknownItem = id
+	}
+	for id := range unknownDropNpcs {
+		unknownNpc = id
 	}
 	const (
 		openWorld, openRaidZone, unknownRaidZone, unknownRaidSubzone int32 = 10, 11, 12, 13
@@ -36,6 +36,9 @@ func TestInferPhases(t *testing.T) {
 	)
 	drop := func(zone int32) *proto.UIItemSource {
 		return &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{ZoneId: zone}}}
+	}
+	npcDrop := func(npc int32) *proto.UIItemSource {
+		return &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: npc, ZoneId: openWorld}}}
 	}
 	craft := func(spell int32) *proto.UIItemSource {
 		return &proto.UIItemSource{Source: &proto.UIItemSource_Crafted{Crafted: &proto.CraftedSource{SpellId: spell}}}
@@ -70,14 +73,14 @@ func TestInferPhases(t *testing.T) {
 		item(115, 1, 0, craft(504)),
 		item(116, 1, 0, drop(openRaidZone)),
 		item(117, phase1MaxIlvl+1, 0, rep(openRaidFaction)),
-		item(118, 1, 0, quest(602)),
 		item(119, 1, 0, quest(603)),
-		item(120, 1, 0, drop(unknownQuestZone)),
 		item(121, phase1MaxIlvl+1, 3, drop(openWorld)),
 		item(122, 1, 3, drop(openWorld)),
 		item(123, phase1MaxIlvl+1, 4, drop(openWorld)),
 		item(124, phase1MaxIlvl+1, 4, drop(openWorld)),
 		item(125, 1, 0, drop(unknownRaidZone)),
+		item(126, 1, 0, npcDrop(unknownNpc)),
+		item(127, 1, 0, npcDrop(unknownNpc), drop(openWorld)),
 	} {
 		db.Items[item.Id] = item
 	}
@@ -104,7 +107,6 @@ func TestInferPhases(t *testing.T) {
 		Quests: map[int32]*QuestieQuest{
 			600: {Zone: unknownRaidZone},
 			601: {Zone: openWorld, Items: []int32{101}},
-			602: {Zone: unknownQuestZone},
 			603: {Zone: openWorld, Items: []int32{unknownItem}},
 		},
 		RaidMaps: map[int32]int32{openRaidZone: openRaid, unknownRaidZone: unknownRaid, unknownRaidSubzone: unknownRaid},
@@ -130,12 +132,12 @@ func TestInferPhases(t *testing.T) {
 		115: {phase1, "reagents that are only crafted from each other are not Unknown"},
 		116: {phase1, "a drop in an open raid is phase 1"},
 		117: {phase1, "an open raid's reputation reward stays phase 1 above the item level cap"},
-		118: {unknownPhase, "a quest filed under a zone whose quests phase 1 does not hold is Unknown"},
 		119: {unknownPhase, "a quest asking for an item of an event phase 1 does not hold is Unknown"},
-		120: {phase1, "a drop in that zone keeps its own phase"},
 		121: {phase1, "a piece above the item level cap follows its set when its other pieces are phase 1"},
 		123: {unknownPhase, "a set whose every piece is above the item level cap stays Unknown"},
 		125: {phase1, "an open source the inputs give and the database item does not show makes it phase 1"},
+		126: {unknownPhase, "a drop from a boss of an event phase 1 does not hold is Unknown"},
+		127: {phase1, "an item such a boss drops stays phase 1 beside an open drop"},
 	} {
 		if got := db.Items[id].Phase; got != want.phase {
 			t.Errorf("item %d has phase %d, want %d: %s", id, got, want.phase, want.why)

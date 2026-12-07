@@ -14,24 +14,25 @@
 
 ## Method
 
-44 rogues (all dual wielding), 7 druids (3 with Cat Form stretches) and 4 hunters (6 runs), with all 5 pieces worn per fight's
-CombatantInfo. Only events the wearer is the source of count (pets left out). A run logged in several reports counts
-once: two runs of one player whose damage events share over 30% of their seconds are one run. A proc is an applybuff or refreshbuff of 1324683. The buff holds one stack and logs a refresh when it procs again while up (5,460 refreshes against 5,104
-applies). It logs 0 to 70 ms after the hit that rolled it, mostly at 17, 33 or 50 ms, so a hit gets credit for a proc 20
-ms before to 120 ms after it. Druid swings are priced on the paw: Cat Form 1.0 s, Bear Form 2.5 s.
+44 rogues (all dual wielding), 7 druids (3 with Cat Form stretches) and 4 hunters (6 runs), with all 5 pieces worn per
+fight's CombatantInfo. Count only events the wearer is the source of (pets left out). Count a run logged in several
+reports once. Take two runs of one player whose damage events share over 30% of their seconds as one run. A proc is an
+applybuff or refreshbuff of 1324683. The buff holds one stack and logs a refresh when it procs again while up (5,460
+refreshes against 5,104 applies). It logs 0 to 70 ms after the hit that rolled it, mostly at 17, 33 or 50 ms. So credit
+a hit with a proc from 20 ms before to 120 ms after it. Price druid swings on the paw: Cat Form 1.0 s, Bear Form 2.5 s.
 
-- All hits (rogues and druids in Cat Form): landed white swings of both hands, each priced on its own hand's speed;
-  melee specials priced on the main hand (Swipe (Bear), Cleave and Maul left out); and the landing of a melee debuff
-  with no damage (Kidney Shot, Garrote and the like), priced on the main hand. Procs from 120 ms before to 20 ms after
-  a trigger outside this table (Distract, Slice and Dice, traps, Demoralizing Roar, Gouge, Blind, Expose Armor) are
-  dropped: 197 procs. Hands are split by Otsu on log damage (crits halved). Where the split fails (close speeds or few
-  swings), the swing is priced on the harmonic mean of the two speeds.
-- Lone units: a hit with no other event of the wearer within 200 ms. White swings count only where the damage split
-  and a swing-timing split name the same hand.
-- Shape: on all lone units, a PPM model (chance = PPM × speed / 60) is set against one flat chance per hit by likelihood,
-  with a bootstrap over wearers.
-- Swap check: between two procs, the rolls due at 1.05 PPM were summed. 33 of 8,964 such stretches of rogues had 5
-  or more due and no proc, fewer than chance alone gives (about 60, e^-5 of them), so no stretch is dropped as a swap.
+- All hits (rogues and druids in Cat Form): landed white swings of both hands, each priced on its own hand's speed.
+  Price melee specials on the main hand (leave out Swipe (Bear), Cleave and Maul). Price the landing of a melee debuff
+  with no damage (Kidney Shot, Garrote and the like) on the main hand. Drop procs from 120 ms before to 20 ms after a
+  trigger outside this table: 197 procs. The triggers are Distract, Slice and Dice, traps, Demoralizing Roar, Gouge,
+  Blind and Expose Armor. Split hands by Otsu on log damage (crits halved). Where the split fails (close speeds or few
+  swings), price the swing on the harmonic mean of the two speeds.
+- Lone units: a hit with no other event of the wearer within 200 ms. Count white swings only where the damage split and
+  a swing-timing split name the same hand.
+- Shape: on all lone units, set a PPM model (chance = PPM × speed / 60) against one flat chance per hit by likelihood.
+  Use a bootstrap over wearers for the comparison.
+- Swap check: between two procs, sum the rolls due at 1.05 PPM. 33 of 8,964 such stretches of rogues had 5 or more due
+  and no proc. That is fewer than chance alone gives (about 60, e^-5 of them). So no stretch is dropped as a swap.
 
 ## Rate
 
@@ -47,21 +48,35 @@ ms before to 120 ms after it. Druid swings are priced on the paw: Cat Form 1.0 s
 | Every lone unit pooled             |  1,490 / 40,827 | 1.000 [0.926, 1.064]              | 3.65%           |      51 |
 | Hunters, lone white and specials   |     154 / 5,167 | 0.63 to 1.10 by kind              | 3.0%            |       4 |
 
-The PPM model fits the lone units better than a flat chance: the log-likelihood is 55.3 higher (bootstrap 95% from 14.3
-to 101.2). The chance per swing follows the speed: Cat Form's 1.0 s paw reads 1.87% and Bear Form's 2.5 s paw 4.32%;
-rogue specials read 1.9% on a 1.7 s main hand (5 of 265) and 4.4% on 2.7 s (330 of 7,432).
+The PPM model fits the lone units better than a flat chance. The log-likelihood is 55.3 higher (bootstrap 95% from 14.3
+to 101.2). The chance per swing follows the speed. Cat Form's 1.0 s paw reads 1.87%, and Bear Form's 2.5 s paw reads
+4.32%. Rogue specials read 1.9% on a 1.7 s main hand (5 of 265) and 4.4% on 2.7 s (330 of 7,432).
 
-The off hand procs it. Lone off-hand white swings on 1.3 to 1.5 s off-hand weapons, where the damage split is
-cleanest, read 2.84% (55 of 1,935, 7 wearers), 1.2 PPM. All lone off-hand swings read 1.05 PPM, the main hand 0.93.
-A check with no hand labels: rogues' lone white swings proc 1,364 of 37,316 times (3.66%). With the main hand taking
-42% of the swings (2.57 s against 1.84 s), a main-hand-only proc would need 8.8% on main-hand swings, 2.05 PPM, twice
-what main-hand specials read (1.04 PPM). Both hands at 1.04 PPM give 3.71%.
+The off hand procs it. Lone off-hand white swings on 1.3 to 1.5 s off-hand weapons read 2.84% (55 of 1,935, 7 wearers),
+1.2 PPM. The damage split is cleanest there. All lone off-hand swings read 1.05 PPM, the main hand 0.93.
+A check with no hand labels: rogues' lone white swings proc 1,364 of 37,316 times (3.66%). The main hand takes 42% of
+the swings (2.57 s against 1.84 s). So a main-hand-only proc would need 8.8% on main-hand swings, 2.05 PPM. That is
+twice what main-hand specials read (1.04 PPM). Both hands at 1.04 PPM give 3.71%.
 
-The all-hits count reads 10% above the lone units. Procs land beside rolls the table leaves out or may misprice: poison
-applications, Blade Flurry's copied hits, Windfury Totem hits, and harmful casts with no damage. Which of these roll is
-not settled. On rogues' lone units Distract procs it 111 of 1,145 times (a debuff on every mob in its area), Slice and
-Dice 71 of 3,157 and Kick 24 of 366. Sap (0 of 181), misses (5 of 17,306), ticks (0 of 6,290) and spell hits such as
-Instant Poison (0 of 1,616) do not proc it.
+The all-hits count reads 10% above the lone units. Procs land beside rolls the table leaves out or may misprice:
+
+- poison applications
+- Blade Flurry's copied hits
+- Windfury Totem hits
+- harmful casts with no damage
+
+Which of these roll is not settled. On rogues' lone units, these proc it:
+
+- Distract: 111 of 1,145 times (a debuff on every mob in its area).
+- Slice and Dice: 71 of 3,157.
+- Kick: 24 of 366.
+
+These do not proc it:
+
+- Sap (0 of 181).
+- Misses (5 of 17,306).
+- Ticks (0 of 6,290).
+- Spell hits such as Instant Poison (0 of 1,616).
 
 ## Reports
 

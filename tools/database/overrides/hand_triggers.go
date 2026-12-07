@@ -114,7 +114,7 @@ var HandTriggers = []HandTrigger{
 		Triggers: 456544,
 		Reason: "Shieldsworn's talent aura (a cooldown modifier) makes Holy Strike strike with the shield, and the hit " +
 			"that deals the active Holy Shield's damage is 456544: Holy Shield's name, Holy school, class set and mask, " +
-			"a school damage with no base points and the 0.08 coefficient, spell level 30",
+			"a school damage with no base points and Holy Shield's coefficient, spell level 30",
 		Source: "EV-0161",
 	},
 	{

@@ -89,7 +89,7 @@ describe('BulkProgressDialog', () => {
 			i18n.t('bulk_tab.builds.parts.settings'),
 			i18n.t('bulk_tab.builds.parts.talents'),
 			i18n.t('bulk_tab.builds.parts.rotation'),
-			i18n.t('bulk_tab.progress.status'),
+			i18n.t('common.progress.status'),
 		]);
 		expect(bodyRows().map(cells)).toEqual([
 			['Current encounter3:00 ±5s · 1 target', 'Current settings', 'Current talents', 'Current rotation'],
@@ -103,8 +103,8 @@ describe('BulkProgressDialog', () => {
 		expect(bodyRows().map(row => row.getAttribute('data-state'))).toEqual(['done', 'running', 'pending']);
 		expect(bodyRows().map(row => row.getAttribute('aria-current'))).toEqual([null, 'step', null]);
 		expect(within(bodyRows()[1]).getByTestId('progress-step-spinner')).toBeTruthy();
-		expect(within(bodyRows()[0]).getByRole('img', { name: i18n.t('bulk_tab.progress.done') })).toBeTruthy();
-		expect(within(bodyRows()[1]).getByRole('img', { name: i18n.t('bulk_tab.progress.running') })).toBeTruthy();
+		expect(within(bodyRows()[0]).getByRole('img', { name: i18n.t('common.progress.done') })).toBeTruthy();
+		expect(within(bodyRows()[1]).getByRole('img', { name: i18n.t('common.progress.running') })).toBeTruthy();
 		expect(within(bodyRows()[2]).queryByRole('img')).toBeNull();
 		expect(within(bodyRows()[2]).getByText(i18n.t('bulk_tab.progress.pending'))).toBeTruthy();
 	});
@@ -120,20 +120,6 @@ describe('BulkProgressDialog', () => {
 
 		runStep(rows, 2, 0.1);
 		expect(stepLines().map(line => line.getAttribute('aria-valuenow'))).toEqual(['1', '1', '0.1']);
-	});
-
-	it('names each row’s progress bar by its encounter and talents', () => {
-		i18n.addResourceBundle('en', 'translation', english, true, true);
-		try {
-			mount([CURRENT, FURY, LONG_FIGHT]);
-			expect(stepLines().map(line => line.getAttribute('aria-label'))).toEqual([
-				'Run progress: Current encounter, Current talents',
-				'Run progress: Current encounter, Fury',
-				'Run progress: Default - 60, Fury',
-			]);
-		} finally {
-			i18n.removeResourceBundle('en', 'translation');
-		}
 	});
 
 	it('shows the batch’s time left beside the elapsed time once the first encounter is done', () => {
@@ -184,6 +170,22 @@ describe('BulkProgressDialog', () => {
 
 			tick({ ...progressAt([CURRENT], 0), stage: 'preparing', current: 1, total: 4, secondsRemaining: 30 });
 			expect(screen.queryByTestId('results-sim')).toBeNull();
+		} finally {
+			i18n.removeResourceBundle('en', 'translation');
+		}
+	});
+
+	it('shows the ranking’s ± against its target in place of the iterations in a batch of one step, and the iterations again without one', () => {
+		i18n.addResourceBundle('en', 'translation', english, true, true);
+		try {
+			mount([CURRENT]);
+			const sim = { ...progressAt([CURRENT], 0), stage: 'sim', current: 3, total: 8, secondsRemaining: 30, iterations: { completed: 400, total: 1000 } };
+
+			tick({ ...sim, precision: '±0.31% → 0.20%' });
+			expect(screen.getByTestId('results-sim').textContent).toBe('±0.31% → 0.20%');
+
+			tick(sim);
+			expect(screen.getByTestId('results-sim').textContent).toBe('400 / 1000iterations complete');
 		} finally {
 			i18n.removeResourceBundle('en', 'translation');
 		}

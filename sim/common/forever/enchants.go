@@ -462,24 +462,26 @@ func init() {
 		ranged.BaseDamageMax += 12
 	})
 
-	movementSpeedEnchants := []int32{
-		911,  // Enchant Boots - Minor Speed
-		2939, // Enchant Boots - Cat's Swiftness
-		2940, // Enchant Boots - Boar's Speed
+	// Each run speed enchant and the spell that states its speed.
+	movementSpeedEnchants := []struct{ enchantID, spellID int32 }{
+		{911, 13889},    // Enchant Boots - Minor Speed
+		{2939, 13889},   // Enchant Boots - Cat's Swiftness
+		{2940, 13889},   // Enchant Boots - Boar's Speed
+		{8737, 1328947}, // Enchant Boots - Speed
 	}
 
-	for _, enchantID := range movementSpeedEnchants {
-		core.NewEnchantEffect(enchantID, func(agent core.Agent) {
+	for _, e := range movementSpeedEnchants {
+		core.NewEnchantEffect(e.enchantID, func(agent core.Agent) {
 			character := agent.GetCharacter()
 			// The game files state the run speed as A_MOD_INCREASE_SPEED, and only the highest of those
 			// counts, so it bids in the active category.
 			aura := core.MakePermanent(character.GetOrRegisterAura(core.Aura{
-				Label:    "Minor Run Speed",
-				ActionID: core.ActionID{SpellID: 13889},
+				Label:    core.GetEnchantByEffectID(e.enchantID).Name,
+				ActionID: core.ActionID{SpellID: e.spellID},
 			}))
-			aura.NewActiveMovementSpeedEffect(spelldata.MustFind(13889).EffectN(1).Percent())
+			aura.NewActiveMovementSpeedEffect(spelldata.MustFind(e.spellID).EffectN(1).Percent())
 
-			character.ItemSwap.RegisterEnchantProc(enchantID, aura)
+			character.ItemSwap.RegisterEnchantProc(e.enchantID, aura)
 		})
 	}
 }

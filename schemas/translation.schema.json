@@ -1247,6 +1247,16 @@
 					"additionalProperties": false,
 					"required": ["label", "mode_iterations", "mode_target", "iterations", "max_multiplier", "max_multiplier_none"]
 				},
+				"progress": {
+					"type": "object",
+					"properties": {
+						"status": { "type": "string" },
+						"done": { "type": "string" },
+						"running": { "type": "string" }
+					},
+					"additionalProperties": false,
+					"required": ["status", "done", "running"]
+				},
 				"preset": {
 					"type": "object",
 					"properties": {
@@ -1743,6 +1753,7 @@
 				"code_text_area",
 				"list_picker",
 				"precision",
+				"progress",
 				"preset",
 				"dungeon_difficulties",
 				"rep_levels",
@@ -2034,6 +2045,9 @@
 								"newly_discovered": {
 									"type": "string"
 								},
+								"reset": {
+									"type": "string"
+								},
 								"stats": {
 									"type": "object",
 									"properties": {
@@ -2095,6 +2109,7 @@
 								"source",
 								"raids",
 								"newly_discovered",
+								"reset",
 								"quality",
 								"stats",
 								"bonus",
@@ -2945,6 +2960,19 @@
 							"additionalProperties": false,
 							"required": ["label", "tooltip"]
 						},
+						"channel_clip_delay_max": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
 						"in_front_of_target": {
 							"type": "object",
 							"properties": {
@@ -3630,6 +3658,7 @@
 						"input_delay",
 						"input_delay_max",
 						"channel_clip_delay",
+						"channel_clip_delay_max",
 						"in_front_of_target",
 						"distance_from_target",
 						"tank_assignment",
@@ -4272,6 +4301,37 @@
 						"advanced": {
 							"type": "string"
 						},
+						"targets_summary_one": {
+							"type": "string"
+						},
+						"targets_summary_other": {
+							"type": "string"
+						},
+						"groups": {
+							"type": "object",
+							"properties": {
+								"defenses": {
+									"type": "string"
+								},
+								"resistances": {
+									"type": "string"
+								},
+								"attacks": {
+									"type": "string"
+								},
+								"timing": {
+									"type": "string"
+								},
+								"targets_zone": {
+									"type": "string"
+								},
+								"target_options": {
+									"type": "string"
+								}
+							},
+							"required": ["defenses", "resistances", "attacks", "timing", "targets_zone", "target_options"],
+							"additionalProperties": false
+						},
 						"target": {
 							"type": "string"
 						},
@@ -4481,6 +4541,56 @@
 						},
 						"disabled_at_start": {
 							"type": "string"
+						},
+						"card": {
+							"type": "object",
+							"properties": {
+								"preset": {
+									"type": "string"
+								},
+								"saved": {
+									"type": "string"
+								},
+								"swing": {
+									"type": "string"
+								},
+								"damage": {
+									"type": "string"
+								},
+								"mob_type": {
+									"type": "string"
+								},
+								"seconds": {
+									"type": "string"
+								},
+								"variation": {
+									"type": "string"
+								},
+								"flags": {
+									"type": "object",
+									"properties": {
+										"parry_haste": {
+											"type": "string"
+										},
+										"can_crush": {
+											"type": "string"
+										},
+										"bleed_immune": {
+											"type": "string"
+										},
+										"dual_wield": {
+											"type": "string"
+										},
+										"suppress_dodge": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["parry_haste", "can_crush", "bleed_immune", "dual_wield", "suppress_dodge"]
+								}
+							},
+							"additionalProperties": false,
+							"required": ["preset", "saved", "swing", "damage", "mob_type", "seconds", "variation", "flags"]
 						}
 					},
 					"additionalProperties": false,
@@ -4495,6 +4605,9 @@
 						"zone",
 						"area_types",
 						"advanced",
+						"targets_summary_one",
+						"targets_summary_other",
+						"groups",
 						"target",
 						"num_allies",
 						"min_base_damage",
@@ -4514,7 +4627,8 @@
 						"damage_spread",
 						"suppress_dodge",
 						"second_tank_index",
-						"disabled_at_start"
+						"disabled_at_start",
+						"card"
 					]
 				},
 				"player": {
@@ -5249,16 +5363,10 @@
 						"refining_rounds": {
 							"type": "string"
 						},
-						"low_iteration_rounds": {
+						"narrow_step": {
 							"type": "string"
 						},
-						"medium_iteration_rounds": {
-							"type": "string"
-						},
-						"high_iteration_rounds": {
-							"type": "string"
-						},
-						"finalist_iteration_rounds": {
+						"sort_step": {
 							"type": "string"
 						},
 						"iterations_complete": {
@@ -5268,15 +5376,6 @@
 							"type": "string"
 						},
 						"title": {
-							"type": "string"
-						},
-						"status": {
-							"type": "string"
-						},
-						"done": {
-							"type": "string"
-						},
-						"running": {
 							"type": "string"
 						},
 						"pending": {
@@ -5292,16 +5391,11 @@
 						"building_candidate_gear_sets",
 						"baseline_round",
 						"refining_rounds",
-						"low_iteration_rounds",
-						"medium_iteration_rounds",
-						"high_iteration_rounds",
-						"finalist_iteration_rounds",
+						"narrow_step",
+						"sort_step",
 						"iterations_complete",
 						"seconds_remaining",
 						"title",
-						"status",
-						"done",
-						"running",
 						"pending",
 						"step_progress"
 					]
@@ -11944,8 +12038,61 @@
 		"sidebar": {
 			"type": "object",
 			"properties": {
-				"iterations": {
-					"type": "string"
+				"precision": {
+					"type": "object",
+					"properties": {
+						"settings": {
+							"type": "string"
+						},
+						"target": {
+							"type": "string"
+						},
+						"target_tooltip": {
+							"type": "string"
+						},
+						"iterations_tooltip": {
+							"type": "string"
+						},
+						"max_multiplier_tooltip": {
+							"type": "string"
+						},
+						"result": {
+							"type": "string"
+						},
+						"result_cap_reached": {
+							"type": "string"
+						},
+						"running": {
+							"type": "string"
+						},
+						"running_order": {
+							"type": "string"
+						},
+						"running_target": {
+							"type": "string"
+						},
+						"running_unit": {
+							"type": "string"
+						},
+						"running_unit_target": {
+							"type": "string"
+						}
+					},
+					"additionalProperties": false,
+					"required": [
+						"settings",
+						"target",
+						"target_tooltip",
+						"iterations_tooltip",
+						"max_multiplier_tooltip",
+						"result",
+						"result_cap_reached",
+						"running",
+						"running_order",
+						"running_target",
+						"running_unit",
+						"running_unit_target"
+					]
 				},
 				"warnings": {
 					"type": "object",
@@ -12025,6 +12172,16 @@
 										},
 										"mitigation_reference": {
 											"type": "string"
+										},
+										"progress": {
+											"type": "object",
+											"properties": {
+												"stat_progress": {
+													"type": "string"
+												}
+											},
+											"additionalProperties": false,
+											"required": ["stat_progress"]
 										},
 										"reference_description": {
 											"type": "string"
@@ -12275,19 +12432,6 @@
 											"additionalProperties": false,
 											"required": ["normalized_by", "copy_to_current_ep", "restore_default_ep", "compute_weighted_ep"]
 										},
-										"progress": {
-											"type": "object",
-											"properties": {
-												"simulations_complete": {
-													"type": "string"
-												},
-												"iterations_complete": {
-													"type": "string"
-												}
-											},
-											"additionalProperties": false,
-											"required": ["simulations_complete", "iterations_complete"]
-										},
 										"notifications": {
 											"type": "object",
 											"properties": {
@@ -12312,6 +12456,7 @@
 										"dps_tps_reference",
 										"healing_reference",
 										"mitigation_reference",
+										"progress",
 										"reference_description",
 										"simulated_step_percent",
 										"simulated_step_description",
@@ -12341,7 +12486,6 @@
 										"not_applicable",
 										"column_headers",
 										"tooltips",
-										"progress",
 										"notifications"
 									]
 								},
@@ -12359,12 +12503,12 @@
 									"type": "object",
 									"properties": {
 										"iterations_tooltip": { "type": "string" },
-										"target_ci": { "type": "string" },
-										"target_ci_tooltip": { "type": "string" },
+										"target": { "type": "string" },
+										"target_tooltip": { "type": "string" },
 										"max_multiplier_tooltip": { "type": "string" }
 									},
 									"additionalProperties": false,
-									"required": ["iterations_tooltip", "target_ci", "target_ci_tooltip", "max_multiplier_tooltip"]
+									"required": ["iterations_tooltip", "target", "target_tooltip", "max_multiplier_tooltip"]
 								}
 							},
 							"additionalProperties": false,
@@ -12436,12 +12580,12 @@
 									"type": "object",
 									"properties": {
 										"iterations_tooltip": { "type": "string" },
-										"target_ci": { "type": "string" },
-										"target_ci_tooltip": { "type": "string" },
+										"target": { "type": "string" },
+										"target_tooltip": { "type": "string" },
 										"max_multiplier_tooltip": { "type": "string" }
 									},
 									"additionalProperties": false,
-									"required": ["iterations_tooltip", "target_ci", "target_ci_tooltip", "max_multiplier_tooltip"]
+									"required": ["iterations_tooltip", "target", "target_tooltip", "max_multiplier_tooltip"]
 								}
 							},
 							"additionalProperties": false,
@@ -12671,6 +12815,9 @@
 								"starting": {
 									"type": "string"
 								},
+								"calculating": {
+									"type": "string"
+								},
 								"iterations": {
 									"type": "string"
 								},
@@ -12682,7 +12829,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["running", "starting", "presim_running", "iterations", "time_remaining"]
+							"required": ["running", "starting", "calculating", "presim_running", "iterations", "time_remaining"]
 						},
 						"reference": {
 							"type": "object",
@@ -13250,7 +13397,7 @@
 				}
 			},
 			"additionalProperties": false,
-			"required": ["iterations", "warnings", "buttons", "header", "results", "character_stats"]
+			"required": ["precision", "warnings", "buttons", "header", "results", "character_stats"]
 		},
 		"saved_data_transfer": {
 			"type": "object",

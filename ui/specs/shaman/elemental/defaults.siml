@@ -7,9 +7,10 @@ settings:
   race windshaper_skyborne
   profession1 leatherworking
   profession2 enchanting
-  reaction_time 100ms
+  reaction_time 150ms 350ms
   distance_from_target 20
   healing_model()
+  healing_settings(group_size=10)
 
 gear:
   head       coif_of_the_five_thunders_ilvl60 + arcanum_of_focus
@@ -39,6 +40,7 @@ consumables:
   mh_imbue wizard_oil
   extra cerebral_cortex_compound
   elixir elixir_of_nature_power,
+      elixir_of_fire_power,
       greater_arcane_elixir,
       elixir_of_sages,
       greater_mageblood_elixir,
@@ -49,11 +51,11 @@ buffs:
   greater_blessing_of_kings
   greater_blessing_of_wisdom 1
 
-party_buffs:
+party_buffs: dark_inspiration 1
 
 raid_buffs: arcane_intellect, prayer_of_spirit, mark_of_the_wild, power_word_fortitude, moonkin_aura
 
-debuffs: judgement_of_wisdom, curse_of_elements
+debuffs: curse_of_elements
 
 encounter:
   duration 180
@@ -88,7 +90,8 @@ prepull:
 
 priority:
   cast other.resource_potion if current_mana_percent < 80%
-  cast item.demonic_rune if current_mana_percent < 70%
+  cast item.dark_rune if selected_conjured(item.dark_rune) and current_mana_percent < 70%
+  cast item.demonic_rune if selected_conjured(item.demonic_rune) and current_mana_percent < 70%
   cast mana_tide_totem if current_mana_percent < 50%
   # cast water_shield if not aura(water_shield).is_active(include_reaction_time=true)
   group "Recast Totems"
@@ -98,14 +101,10 @@ priority:
   cast berserking if $use_cooldowns
   cast chain_lightning
       if $multi_target
-      or aura(clearcasting).is_active(include_reaction_time=true) and not aura(elemental_mastery).is_active(include_reaction_time=true)
+      or not aura(elemental_mastery).is_active(include_reaction_time=true)
   cast fire_nova if $multi_target
   multidot(flame_shock, max_dots=3, max_overlap=0ms)
-  cast earth_shock
-      if $single_target
-      and aura(revelation_1323418).is_known
-      and aura(revelation_1323418).is_active(include_reaction_time=true)
-  cast lightning_bolt_10392_tag0 if current_mana_percent < 20%
+  cast lightning_bolt_rank8 if current_mana_percent < 20%
   cast lightning_bolt
 
 group "Recast Totems":

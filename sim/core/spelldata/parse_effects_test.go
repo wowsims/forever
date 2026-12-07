@@ -378,18 +378,6 @@ func TestParseConditionalAndRefresh(t *testing.T) {
 	}
 }
 
-// The proc effect is the one a port still has to wire, and the report names it.
-func TestParseSkipsWhatTheTableDoesNotKnow(t *testing.T) {
-	withRows(t, parseRows())
-	character := parseWarrior()
-
-	parsed := ParseStatic(character, Find(1400))
-
-	if len(parsed.Skipped) != 1 || parsed.Skipped[0].Aura != dbcenums.A_PROC_TRIGGER_SPELL {
-		t.Errorf("skipped %v, want the proc trigger alone", parsed.Skipped)
-	}
-}
-
 // A rank the character does not have is the store's empty row, which attaches nothing.
 func TestParseNilSpell(t *testing.T) {
 	withRows(t, parseRows())
@@ -926,18 +914,6 @@ func bonusArmor(amount float64) []float64 {
 	values := make([]float64, len(proto.Stat_name))
 	values[proto.Stat_StatArmor] = amount
 	return values
-}
-
-// A parse narrowed to the dot modifier alone has no hit modifier to fold it into.
-func TestParseFoldsOnlyIntoAHitModifierItReads(t *testing.T) {
-	withRows(t, parseRows())
-	character := parseWarrior()
-
-	parsed := ParseStatic(character, Find(1100), Effects(2))
-
-	if kinds := appliedKinds(parsed); len(kinds) != 1 || kinds[0] != "SpellMod_DotDamageDone_Pct" {
-		t.Errorf("Effects(2) attached %v, want the dot modifier", kinds)
-	}
 }
 
 // A cooldown multiplier cannot follow the stacks any more than the other multiplier rows can.

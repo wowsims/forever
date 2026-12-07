@@ -531,7 +531,7 @@ var Debuffs = []BuffSpec{
 	{
 		Field:    "curse_of_recklessness",
 		SpellID:  11717,
-		Category: "MinorArmorReduction", // TODO: verify in game that Curse of Recklessness, Faerie Fire and Dust Cloud share one slot.
+		Category: "MinorArmorReduction", // Curse of Recklessness and Faerie Fire both stay on the target, and one counts (EV-0256).
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
@@ -539,17 +539,18 @@ var Debuffs = []BuffSpec{
 	{
 		Field:    "faerie_fire",
 		SpellID:  9907,
-		Category: "MinorArmorReduction", // TODO: verify in game that Curse of Recklessness, Faerie Fire and Dust Cloud share one slot.
+		Category: "MinorArmorReduction", // Curse of Recklessness and Faerie Fire both stay on the target, and one counts (EV-0256).
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
 	},
 	// The -450 armor is per combo point, so the raid config's debuff is the five-point finisher. A
-	// rogue using fewer needs a driver that prices the aura, and there is none.
+	// rogue using fewer needs the aura priced by its combo points, which nothing does.
 	{
 		Field:    "expose_armor",
 		SpellID:  11198,
 		Category: "MajorArmorReduction",
+		Driver:   true, // Expose Armor landing takes Sunder Armor off the target (EV-0256).
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
@@ -653,7 +654,7 @@ var Debuffs = []BuffSpec{
 		Field:    "dust_cloud",
 		SpellID:  1265904,
 		CastID:   1265911,
-		Category: "MinorArmorReduction", // TODO: verify in game that Curse of Recklessness, Faerie Fire and Dust Cloud share one slot.
+		Category: "MinorArmorReduction", // TODO: verify the armor while Dust Cloud and Faerie Fire are both up (EV-0256).
 		Driver:   true,
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,

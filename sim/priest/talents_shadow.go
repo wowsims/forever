@@ -180,7 +180,7 @@ func (priest *Priest) applyVampiricEmbrace() {
 	spellData.VampiricEmbrace.Each(priest.registerVampiricEmbrace)
 }
 
-// Your Shadow damage spells have a X% chance to increase the Shadow damage you deal by 2% for 15 sec, stacking up to 5 times.
+// Your Shadow damage spells have a X% chance to increase the Shadow damage you deal by 3% for 15 sec, stacking up to 5 times.
 func (priest *Priest) applyShadowWeaving() {
 	if priest.Talents.ShadowWeaving == 0 {
 		return

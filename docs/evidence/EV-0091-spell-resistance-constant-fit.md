@@ -7,7 +7,25 @@
 - Pull request: #961
 - Later count: K at level 60, §Count of the 2026-11-19 to 2026-11-27 reports
 
-The mage at levels 49 to 51 with 15 Spell Piercing had a bonus on 1,500 of 5,756 direct hits, which is 7.5a, so a = 0.0347 and K = 417 (399 to 435). 9L gives 450 there, 3.7 sigma off. The 5,756 hits are those of the spells that took a bonus then: Arcane Explosion 2,284, Arcane Missiles 2,208, Arcane Blast 844, Fire Blast 337 and Shoot 83. The binary spells, which took none before the hotfix (Arcane Wrath 0 of 554, Flamestrike 0 of 506, Cone of Cold 0 of 80, Frostbolt 0 of 67), are left out, so the hotfix does not touch the fit.
+The mage at levels 49 to 51 with 15 Spell Piercing had a bonus on 1,500 of 5,756 direct hits. That is 7.5a, so a =
+0.0347 and K = 417 (399 to 435). 9L gives 450 there, 3.7 sigma off.
+
+The 5,756 hits are those of the spells that took a bonus then:
+
+- Arcane Explosion 2,284
+- Arcane Missiles 2,208
+- Arcane Blast 844
+- Fire Blast 337
+- Shoot 83
+
+Leave out the binary spells, which took none before the hotfix:
+
+- Arcane Wrath 0 of 554
+- Flamestrike 0 of 506
+- Cone of Cold 0 of 80
+- Frostbolt 0 of 67
+
+So the hotfix does not touch the fit.
 
 | Level                      | Measured K       | 8L + 19                 | 9L   | ArmorConstant × 0.088 |
 | -------------------------- | ---------------- | ----------------------- | ---- | --------------------- |
@@ -23,17 +41,25 @@ The mage at levels 49 to 51 with 15 Spell Piercing had a bonus on 1,500 of 5,756
 
 - Count: §Count of the 2026-11-19 to 2026-11-27 reports
 
-At level 60 the candidates give 499 (8L + 19), 484 (ArmorConstant × 0.088) and 540 (9L). Mages without Arcane Subtlety,
-by their gear piercing p from 6 to 21, read K = 509.5 (504.5 to 514.0) over 256,570 hits of Arcane Explosion and
-Blizzard, but their 15 groups scatter more than their counts allow (chi-squared 289 on 14 degrees of freedom), which
-widens it to 487 to 530. Mages with the talent at rank 2 read 499 if it gives 14 piercing and 522 if it gives 15. Read
-against the median of the caster's other hits instead of the hit before resists, the same mages give 551 (545 to 557);
-the hit before resists is the reading a combat log confirmed one to one (EV-0092).
+At level 60 the candidates give 499 (8L + 19), 484 (ArmorConstant × 0.088) and 540 (9L).
 
-8L + 19 lies inside the spread, ArmorConstant × 0.088 at its edge and 9L outside it. The 3% between 499 and 484 is under
-the scatter and under the talent's 14 or 15, so the reports do not separate them. A level 60 combat log, whose negative
-resisted amount reads every bonus, at known gear piercing tells 499 from 484 at P 0.01 on each side with about 60,600
-direct hits at 20 piercing or 86,400 at 15, and 499 from 9L's 540 with about 9,700 at 20.
+- Mages without Arcane Subtlety, by their gear piercing p from 6 to 21, read K = 509.5 (504.5 to 514.0). That is over
+  256,570 hits of Arcane Explosion and Blizzard. Their 15 groups scatter more than their counts allow (chi-squared 289
+  on 14 degrees of freedom), which widens the range to 487 to 530.
+- Mages with the talent at rank 2 read 499 if it gives 14 piercing and 522 if it gives 15.
+- Against the median of the caster's other hits, instead of the hit before resists, the same mages give 551 (545 to
+  557).
+
+The hit before resists is the reading a combat log confirmed one to one (EV-0092).
+
+8L + 19 lies inside the spread. ArmorConstant × 0.088 lies at its edge, and 9L lies outside it. The 3% between 499 and
+484 is under the scatter and under the talent's 14 or 15, so the reports do not separate them.
+
+A level 60 combat log would read every bonus in its negative resisted amount. At known gear piercing, such a log tells
+the candidates apart at P 0.01 on each side with these direct hits:
+
+- 499 from 484: about 60,600 at 20 piercing, or 86,400 at 15.
+- 499 from 9L's 540: about 9,700 at 20 piercing.
 
 ## Count of the 2026-11-19 to 2026-11-27 reports
 
@@ -45,10 +71,11 @@ direct hits at 20 piercing or 86,400 at 15, and 499 from 9L's 540 with about 9,7
 - Date: 2026-11-19 23:03 to 2026-11-27 05:50 UTC
 - Pull request: #1267
 
-A bonus is a hit with nothing resisted whose damage is 1.1, 1.2 or 1.3 times the hit before resists (within 2.5%), on
-mobs whose plain direct hits of the school show 3% or fewer partial resists; the rate of mages whose own bonus rate is
-under 4% (1.45%) is taken off. K comes from the rate r as p (7.5 / r − 1), and over the groups from a maximum
-likelihood fit; level and gear piercing are those of the hit's fight. Arcane Subtlety's rank comes from the fight's
-talents.
+A bonus is a hit with nothing resisted whose damage is 1.1, 1.2 or 1.3 times the hit before resists, within 2.5%. Count
+only mobs whose plain direct hits of the school show 3% or fewer partial resists. Take off the rate of mages whose own
+bonus rate is under 4% (1.45%).
+
+Compute K from the rate r as p (7.5 / r − 1). Fit K over the groups by maximum likelihood. Take level and gear piercing
+from the hit's fight. Take Arcane Subtlety's rank from the fight's talents.
 
 Scripts and tables: `forever-piercing-posthotfix-1127` (RESULTS.md, `tables/kfit_abs.txt`, `tables/kfit.txt`).

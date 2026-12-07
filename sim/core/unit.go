@@ -71,7 +71,8 @@ type Unit struct {
 	reactionDrawnAt time.Duration // The instant ReactionTime was drawn at.
 
 	// Amount of time following a post-GCD channel tick, to when the next action can be performed.
-	ChannelClipDelay time.Duration
+	ChannelClipDelay    time.Duration
+	channelClipDelayMax time.Duration // Above ChannelClipDelay, each channel draws its clip delay evenly between the two.
 
 	// How far this unit is from its target(s). Measured in yards.
 	StartDistanceFromTarget float64
@@ -459,7 +460,7 @@ func (unit *Unit) processDynamicBonus(sim *Simulation, bonus *stats.Stats) {
 	if bonus[stats.Health] != 0 && unit.HasHealthBar() {
 		unit.currentHealth = unit.followMaxResource(sim, "health", unit.currentHealth, bonus[stats.Health], unit.MaxHealth())
 	}
-	if (bonus[stats.Health] != 0 || bonus[stats.HP5] != 0) && unit.HasHealthBar() {
+	if (bonus[stats.Health] != 0 || bonus[stats.HP5] != 0 || bonus[stats.Spirit] != 0) && unit.HasHealthBar() {
 		unit.wakeHealthRegen(sim)
 	}
 	if bonus[stats.HasteRating] != 0 {
@@ -678,7 +679,7 @@ func (unit *Unit) MultiplyMeleeSpeed(sim *Simulation, amount float64) {
 
 // For an attack speed aura that swings the weapon as a faster, lighter one: the swings speed up as
 // melee speed does, and WeaponSpeedMultiplier carries the factor for the procs that read the weapon's
-// speed.
+// speed and the strikes that read its damage.
 func (unit *Unit) MultiplyWeaponSpeed(sim *Simulation, amount float64) {
 	unit.PseudoStats.WeaponSpeedMultiplier *= amount
 	unit.MultiplyMeleeSpeed(sim, amount)
@@ -832,16 +833,13 @@ var RatingChannelTable = []RatingChannels{
 	},
 }
 
-// The classes whose Ranged Hit % never falls back to hit rating: a warrior's Thunder Clap rolls spell hit, a shaman has
-// no ranged attack, and the paladin specs weigh the ranged hit Judgement of Righteousness, Judgement of Fury and Hammer
-// of Wrath roll as Ranged Hit % of its own. CLASSES_WITHOUT_RANGED_HIT_FALLBACK in ui/sim/proto/stats.ts is the UI's copy; the two are kept in sync
-// by hand.
-var ClassesWithoutRangedHitFallback = []proto.Class{proto.Class_ClassWarrior, proto.Class_ClassPaladin, proto.Class_ClassShaman}
-
-// Whether EP falls back to a rating's weight for a channel percent the weights leave at 0. For a class in
-// ClassesWithoutRangedHitFallback, hit that reaches ranged attacks alone is worth only the Ranged Hit % weight.
-func ChannelHasEPFallback(pseudoStat proto.PseudoStat, class proto.Class) bool {
-	return pseudoStat != proto.PseudoStat_PseudoStatRangedHitPercent || !slices.Contains(ClassesWithoutRangedHitFallback, class)
+// Whether EP falls back to the rating's weight for a channel percent the weights leave at 0: where epChannels, the
+// channel percents the spec shows, list it, or where they list none of the rating's channels. channelHasEPFallback in
+// ui/sim/proto/stats.ts is the UI's copy of the rule; the two are kept in sync by hand.
+func (channels RatingChannels) ChannelHasEPFallback(pseudoStat proto.PseudoStat, epChannels []proto.PseudoStat) bool {
+	return slices.Contains(epChannels, pseudoStat) || !slices.ContainsFunc(channels.Channels(), func(channel proto.PseudoStat) bool {
+		return slices.Contains(epChannels, channel)
+	})
 }
 
 // The channels of a rating, and whether RatingChannelTable lists it.

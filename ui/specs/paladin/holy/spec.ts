@@ -12,7 +12,7 @@ import { defineSpec } from '@sim/spec_config';
 
 import * as Presets from './presets';
 
-// Gear planner only: no healing spells are implemented, so there is no simulation for this spec.
+// Gear planner only: the spec has no healing rotation, so nothing is simulated for it.
 export default defineSpec<Spec.SpecHolyPaladin>({
 	spec: Spec.SpecHolyPaladin,
 	// Nothing is simulated, so the incoming-healing model stays off.

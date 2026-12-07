@@ -885,6 +885,93 @@ func TestCounterspellLandingIsHeard(t *testing.T) {
 	}
 }
 
+// Channel start roll in EV-0219.
+func TestArcaneMissilesChannelStartRollsKindlingStave(t *testing.T) {
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand].Id = 11750
+	encounter := longEncounter(1)
+	encounter.Duration = 5 * 3600
+	sim, mage := newMageSimWearing(ArcaneTalents, encounter, &proto.EquipmentSpec{Items: items})
+	target := mage.CurrentTarget
+	channel := mage.GetSpell(core.ActionID{SpellID: arcaneMissilesBookRank.ID})
+	ignition := mage.GetSpell(core.ActionID{SpellID: 1300782})
+	if ignition == nil {
+		t.Fatal("11750 registers no 1300782")
+	}
+	mage.AddDynamicMod(core.SpellModConfig{Kind: core.SpellMod_PowerCost_Pct, FloatValue: -1}).Activate()
+
+	const channels = 10000
+	for range channels {
+		if !channel.Cast(sim, target) {
+			t.Fatalf("Arcane Missiles did not cast at %v", sim.CurrentTime)
+		}
+		stepFor(sim, 100*time.Millisecond)
+		channel.Dot(target).Deactivate(sim)
+		stepFor(sim, 1400*time.Millisecond)
+	}
+
+	chance := core.CastTimePPMChance(float64(spelldata.MustFind(1300781).RPPM), 0)
+	if chance <= 0 || chance >= 1 {
+		t.Fatalf("1300781 gives a chance of %v, want one between none and certain", chance)
+	}
+	procs := float64(ignition.SpellMetrics[target.UnitIndex].Casts)
+	if mean, deviation := chance*channels, math.Sqrt(chance*(1-chance)*channels); math.Abs(procs-mean) > 4*deviation {
+		t.Errorf("%d channel starts procced it %.0f times, want about %.0f", channels, procs, mean)
+	}
+}
+
+// Insight on Arcane Missiles in EV-0229.
+func TestInsightRollsOnArcaneMissilesStartAndOnItsMissiles(t *testing.T) {
+	const staff = 1613
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: staff, Enchant: 8216}
+	sim, mage := newMageSimWearing(ArcaneTalents, longEncounter(1), &proto.EquipmentSpec{Items: items})
+	buff := mage.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := mage.GetAura("Enchant Weapon - Insight")
+	if buff == nil || trigger == nil || trigger.Icd == nil {
+		t.Fatal("8216 registers no buff 1299796 or no trigger with a cooldown")
+	}
+	target := mage.CurrentTarget
+	channel := mage.GetSpell(core.ActionID{SpellID: arcaneMissilesBookRank.ID})
+	mage.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
+	mage.AddDynamicMod(core.SpellModConfig{Kind: core.SpellMod_PowerCost_Pct, FloatValue: -1}).Activate()
+
+	const channels = 500
+	starts, missiles := 0, 0
+	for range channels {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		if !channel.Cast(sim, target) {
+			t.Fatalf("Arcane Missiles did not cast at %v", sim.CurrentTime)
+		}
+		stepFor(sim, 100*time.Millisecond)
+		if buff.IsActive() {
+			starts++
+		}
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		stepFor(sim, 6*time.Second)
+		if buff.IsActive() {
+			missiles++
+		}
+	}
+
+	chance := spelldata.MustFind(1248758).StatedChance()
+	if mean, deviation := chance*channels, math.Sqrt(chance*(1-chance)*channels); math.Abs(float64(starts)-mean) > 4*deviation {
+		t.Errorf("%d channel starts procced Insight %d times, want about %.0f", channels, starts, mean)
+	}
+	perMissile := 1 - math.Pow(1-chance, float64(arcaneMissilesBookRank.Duration()/arcaneMissilesBookRank.PeriodicEffect().Period()))
+	if mean, deviation := perMissile*channels, math.Sqrt(perMissile*(1-perMissile)*channels); math.Abs(float64(missiles)-mean) > 4*deviation {
+		t.Errorf("the missiles of %d channels procced Insight after %d of them, want about %.0f", channels, missiles, mean)
+	}
+}
+
 // Frostfire Bolt's damage over time ticks meet the target's full resistance, so Spell Piercing beyond it
 // gives them its bonus.
 func TestFrostfireBoltTicksTakeTheSpellPiercingBonus(t *testing.T) {

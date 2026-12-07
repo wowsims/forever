@@ -16,25 +16,37 @@
 
 ## Method
 
-Every player whose gear shows the mace: 6 runs of 4 characters, 1 shaman (2 runs) and 3 paladins (4 runs), 2 runs in
-Korea, 2 in the EU and 2 in China. All hold it in the main hand with a shield, and every gear snapshot inside the 6 runs
-shows it. A fifth player deals the proc's damage in two more reports (8 damage lines) with no gear snapshot of the mace
-and is left out. No zone 3000 report read shows the mace or the spell before 2026-11-19.
+Count every player whose gear shows the mace. That gives 6 runs of 4 characters: 1 shaman (2 runs) and 3 paladins (4
+runs). 2 runs are in Korea, 2 in the EU and 2 in China. All hold the mace in the main hand with a shield. Every gear
+snapshot inside the 6 runs shows it. A fifth player deals the proc's damage in two more reports (8 damage lines) with no
+gear snapshot of the mace. Leave that player out. No zone 3000 report read shows the mace or the spell before
+2026-11-19.
 
-The proc logs damage lines only, up to 3 a proc, and a jump is read off the amount before the target's resistance and
-absorbs: the first jump rolls 105 to 145, the second 73.5 to 101.5 and the third 51.45 to 71.05, and the three ranges do
-not overlap. A line of the first range is one proc. Of the 249 procs, 11 have no first jump among their damage lines: 5
-start with a line on an immune target, which logs 186 to 340 ms before the jumps that land, and 6 show later jumps
-alone. Lines inside one proc are not in jump order, and a third jump lands up to 900 ms after the first.
+The proc logs damage lines only, up to 3 a proc. Read a jump off the amount before the target's resistance and
+absorbs:
 
-A roll is a landed hit of the wearer on the melee table, a white swing or a spell whose `DefenseType` is 2, with ticks
-left out and each ability counted as EV-0155 counts it. A hit with a killing blow is no roll, as in EV-0153; 108 are
-left out. The spell is a missile of speed 20, and its first jump lands 22 to 330 ms after a lone white swing (median
-159 ms, 39 swings), so no proc is given to a hit. Each run's procs after its first are set against its rolls after the
-first proc up to the last: 243 procs on 9,911 rolls. The longest stretch with no proc is 287 rolls.
+- The first jump rolls 105 to 145.
+- The second jump rolls 73.5 to 101.5.
+- The third jump rolls 51.45 to 71.05.
 
-A lone white swing is a white swing with no other roll of the wearer within 500 ms either side, and it has a proc when
-a first jump lands 20 to 500 ms after it. Every wearer swings at the mace's 1.6 s, so these logs cannot tell procs per
+The three ranges do not overlap. A line of the first range is one proc. Of the 249 procs, 11 have no first jump among
+their damage lines:
+
+- 5 start with a line on an immune target, which logs 186 to 340 ms before the jumps that land.
+- 6 show later jumps alone.
+
+Lines inside one proc are not in jump order. A third jump lands up to 900 ms after the first.
+
+A roll is a landed hit of the wearer on the melee table, a white swing or a spell whose `DefenseType` is 2. Leave out
+ticks. Count each ability as EV-0155 counts it. A hit with a killing blow is no roll, as in EV-0153. 108 such hits are
+left out.
+
+The spell is a missile of speed 20. Its first jump lands 22 to 330 ms after a lone white swing (median 159 ms, 39
+swings). So no proc is given to a hit. Set each run's procs after its first against its rolls after the first proc up to
+the last. That is 243 procs on 9,911 rolls. The longest stretch with no proc is 287 rolls.
+
+A lone white swing is a white swing with no other roll of the wearer within 500 ms either side. It has a proc when a
+first jump lands 20 to 500 ms after it. Every wearer swings at the mace's 1.6 s, so these logs cannot tell procs per
 minute from a flat chance per hit.
 
 ## Rates
@@ -49,15 +61,19 @@ minute from a flat chance per hit.
 | Lone white swings, the shaman  |    2 |    23 |  1,040 |           2.21% | 0.83 [0.55, 1.24] |
 | Lone white swings, paladins    |    4 |    16 |    439 |           3.64% | 1.37 [0.85, 2.19] |
 
-The intervals are Wilson intervals on the chance. The whole-run row counts every proc and every roll of a run. The rate
-is the rate over all rolls of both classes, rounded to 0.05. Paladins are in the rate (owner ruling, 2026-11-23): they
-count by EV-0155's and EV-0156's rolls wherever their rate does not read apart from the other classes'. Every run here
-is after the hotfix of the Judgement rows on 2026-11-13, and no run casts Judgement of Command. The two classes' rates
-over all rolls have overlapping intervals, and across the 6 runs the chance per roll gives a chi-square of 4.7 on 5
-degrees of freedom. The lone white swings do not check the rate: the paladins' read 3.64% on 16 procs where the shaman's
-read 2.21%, and both classes together have 39 procs, under the 50 EV-0153 asks of a lone-unit rate. The rate is
-observed: 4 wearers give it, where a measured rate takes 5, and its interval reaches further than 10% from the read. At
-0.5 procs per minute the 9,911 rolls give 132 procs.
+- Intervals: Wilson intervals on the chance.
+- Whole-run row: it counts every proc and every roll of a run.
+- Rate: the rate over all rolls of both classes, rounded to 0.05.
+- Paladins are in the rate (owner ruling, 2026-11-23). They count by EV-0155's and EV-0156's rolls wherever their rate
+  does not read apart from the other classes'.
+- Every run here is after the hotfix of the Judgement rows on 2026-11-13. No run casts Judgement of Command.
+- The two classes' rates over all rolls have overlapping intervals. Across the 6 runs the chance per roll gives a
+  chi-square of 4.7 on 5 degrees of freedom.
+- The lone white swings do not check the rate. The paladins' read 3.64% on 16 procs where the shaman's read 2.21%. Both
+  classes together have 39 procs, under the 50 EV-0153 asks of a lone-unit rate.
+- The rate is observed. 4 wearers give it, where a measured rate takes 5. The interval reaches further than 10% from
+  the read.
+- At 0.5 procs per minute the 9,911 rolls give 132 procs.
 
 | Report           | Fight | Class   | Region | Build          | Procs | Rolls |  PPM | Longest stretch with no proc |
 | ---------------- | ----: | ------- | ------ | -------------- | ----: | ----: | ---: | ---------------------------: |
@@ -83,8 +99,8 @@ The rolls by ability:
 | Paladin | Holy Strike           |   622 |
 | Paladin | Seal of Righteousness |   108 |
 
-A white swing by the rolls within 500 ms of it, with no second white swing there, and the swings with a proc, for each
-group of 50 swings or more:
+Group white swings in the table by the rolls within 500 ms of each, with no second white swing there. Give the swings
+with a proc for each group of 50 swings or more:
 
 | Class   | Rolls beside the white swing         | Rolls | Swings | With a proc | Chance | Per roll |
 | ------- | ------------------------------------ | ----: | -----: | ----------: | -----: | -------: |
@@ -99,22 +115,33 @@ group of 50 swings or more:
 | Paladin | Seal of Righteousness                |     2 |     77 |           3 |  3.90% |    1.95% |
 | Paladin | Holy Strike                          |     2 |     60 |           4 |  6.67% |    3.33% |
 
-The shaman's white swings alone would read 63 procs on 1,649 swings, 3.82% a swing, where the lone white swings read
-2.21%. Stormstrike is one roll in EV-0155, and a white swing beside one has a proc on 7 of 122 here; with its 316 rolls
-left out the shaman reads 0.90 [0.71, 1.15] and both classes 0.95 [0.84, 1.07]. Two procs start within 35 ms of each
-other four times: off a white swing and its two Windfury Weapon hits; off a white swing and its Seal of Righteousness
-hit; off a white swing, its Seal of Fury hit and a Holy Strike; and off two white swings 38 ms apart with their Seal of
-Fury hits.
+- White swings alone: the shaman's would read 63 procs on 1,649 swings, 3.82% a swing, where the lone white swings read
+  2.21%.
+- Stormstrike: it is one roll in EV-0155, and a white swing beside one has a proc on 7 of 122 here. With the 316
+  Stormstrike rolls left out, the shaman reads 0.90 [0.71, 1.15] and both classes 0.95 [0.84, 1.07].
+- Two procs start within 35 ms of each other four times, in these cases:
+    - Off a white swing and its two Windfury Weapon hits.
+    - Off a white swing and its Seal of Righteousness hit.
+    - Off a white swing, its Seal of Fury hit and a Holy Strike.
+    - Off two white swings 38 ms apart with their Seal of Fury hits.
 
-A Judgement of Fury (20414), which EV-0156 has rolling nothing, has no proc after it on the 163 landings with no roll
-within 500 ms either side.
+A Judgement of Fury (20414) has no proc after it on the 163 landings with no roll within 500 ms either side. EV-0156
+has it rolling nothing.
 
 ## The chain
 
-Of the 530 damage lines 423 hit, 92 crit, 14 meet an immune target and 1 misses; none is logged as a resist, in part or
-in full. The 515 lines that deal damage are 238 first jumps, 163 second jumps and 114 third jumps, and no line reads
-under 51, where a fourth jump would fall. The sim rolls each jump on the spell hit table. Whether the proc rolls it is
-not settled here: the logs give neither the wearer's level nor the mob's.
+Of the 530 damage lines, 423 hit, 92 crit, 14 meet an immune target and 1 misses. None is logged as a resist, in part or
+in full. The 515 lines that deal damage are 238 first jumps, 163 second jumps and 114 third jumps. No line reads under
+51, where a fourth jump would fall.
+
+In the sim, each jump rolls on the spell hit table. The one miss shows that a jump can miss in the game. All four
+wearers are level 60, by 51 talent points in every CombatantInfo. 512 lines are not immune and hit a mob of known
+level. On them, the sim's table with the wearer's spell hit expects 0.4 to 0.7 misses. One is seen. Without that hit,
+the table expects 7.3 to 10.4. One miss cannot tell the table from another small miss chance. So whether the game rolls
+each jump on the spell hit table is not settled here.
+
+In the sim, only melee and ranged hits cast the chain, so a jump never starts a new proc. Whether a jump can start a
+new proc in the game is not settled here.
 
 | Jump | Lines | Lowest | Highest | The row's range |
 | ---- | ----: | -----: | ------: | --------------- |
@@ -122,10 +149,10 @@ not settled here: the logs give neither the wearer's level nor the mob's.
 | 2    |   163 |     73 |     102 | 73.5 to 101.5   |
 | 3    |   114 |     51 |      72 | 51.45 to 71.05  |
 
-Three first jumps read above 145: 146, and 148 and 153 on one mob. Each jump rolls on its own: of the 127 procs with no
-other proc within 2 s and one first and one second jump on record, 12 have the second within 1 of 0.7 times the first,
-and the second reads 0.53 to 0.94 times the first. A crit deals 1.5 times the amount: 88 of the 92 crits read 1.48 to
-1.55 times the amount before the target.
+Three first jumps read above 145: 146, and 148 and 153 on one mob. Each jump rolls on its own. Look at the procs with no
+other proc within 2 s and one first and one second jump on record. They number 127. 12 of them have the second within 1
+of 0.7 times the first. The second reads 0.53 to 0.94 times the first. A crit deals 1.5 times the amount. 88 of the 92
+crits read 1.48 to 1.55 times the amount before the target.
 
 The four pairs above start 0, 15, 31 and 32 ms apart, so the proc has no cooldown.
 

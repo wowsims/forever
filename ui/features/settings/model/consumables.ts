@@ -174,7 +174,6 @@ function consumablePicker(
 	const values: Array<IconEnumValueConfig<Player<any>, number>> = consumables.map(consumable => ({
 		value: consumable.id,
 		actionId: ActionId.fromItemId(consumable.id),
-		tooltip: consumable.name,
 		showWhen: player => offered.get(consumable)!(player) && (pickedOf(consumable)(player) || !outclassed(consumable, player)),
 	}));
 	const none: IconEnumValueConfig<Player<any>, number> = { value: 0, iconUrl: '', tooltip: i18n.t('common.none') };
@@ -185,7 +184,7 @@ function consumablePicker(
 		numColumns: (p: Player<any>) => consumableColumns(values.filter(value => value.showWhen!(p)).length),
 		values: (player: Player<any>) => {
 			const order = consumableOrderOf(player);
-			return ordered([order.weights, order.playerClass, order.mobType], () => [none, ...orderedByEp(values, value => byId.get(value.value)!, order)]);
+			return ordered([order.weights, order.epChannels, order.mobType], () => [none, ...orderedByEp(values, value => byId.get(value.value)!, order)]);
 		},
 		equals: (a: number, b: number) => a === b,
 		zeroValue: 0,

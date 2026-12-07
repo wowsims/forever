@@ -5,10 +5,10 @@ description: "Use when WoWSims Forever Go code depends on what sim/core does aro
 
 # wowsims-core-mechanics
 
-The game files say what a spell is; `sim/core` decides when its effects run, what the cast uses, which targets it
-reaches and whose state it reads, so a spell that matches the game files can still be wrong here. The rule this
-skill exists for: a claim about core's timing (an order, a use, a refund) is proven at runtime, never by reading the
-call order alone. The rulings the code follows are in `references/rulings.md`; text here follows `wowsims-conventions`.
+The game files say what a spell is. `sim/core` decides when its effects run, what the cast uses, which targets it
+reaches and whose state it reads. So a spell that matches the game files can still be wrong here. The rule this
+skill exists for: prove a claim about core's timing (an order, a use, a refund) at runtime, never by reading the
+call order alone. The rulings the code follows are in `references/rulings.md`. Text here follows `wowsims-conventions`.
 
 ## Where things live
 
@@ -37,98 +37,114 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
 ## Cast order
 
 - **`applyEffects` runs before `OnCastComplete`** (`cast.go`): `OnApplyEffects`, then the spell's `ApplyEffects`.
-- **A proc handler runs inside `applyEffects` only with `TriggerImmediately`.** Without it, which is how
-  `spelldata.ProcTrigger` builds one, it is a pending action one `SpellBatchWindow` (10 ms) later (`aura_helpers.go`),
-  after `OnCastComplete`; a stepped test needs `sim.Step()` to see it fire.
+- **A proc handler runs inside `applyEffects` only with `TriggerImmediately`.** Without it, it is a pending action one
+  `SpellBatchWindow` (10 ms) later (`aura_helpers.go`), after `OnCastComplete`. That is how `spelldata.ProcTrigger`
+  builds one. A stepped test needs `sim.Step()` to see it fire.
 - **`sim.RunAfterCurrentEvent` from a deferred handler runs after the other deferred handlers of that instant.**
-  Pending actions at one time and priority run in the order queued (`AddPendingAction`); Vengeance's stack uses it.
+  Same-time, same-priority pending actions run in queue order (`AddPendingAction`). Vengeance's stack uses it.
 - **`CallbackOnCastComplete` carries no result**, so `Outcome` and `RequireDamageDealt` are never read and no manager
-  rolls (`aura_helpers.go`). A proc off the cast's hit roll uses `CallbackOnCastResult` (`spell_result.go`). Prove an order at runtime: `wowsims-testing` `## Proving a claim at runtime`.
+  rolls (`aura_helpers.go`). A proc off the cast's hit roll uses `CallbackOnCastResult` (`spell_result.go`). Prove an
+  order at runtime: `wowsims-testing` `## Proving a claim at runtime`.
 
 ## What a cast uses
 
-- **Core takes the cost at the cast; a refund is the spell's own call.** `spell.IssueRefund(sim)` gives back the cost's
-  `Refund` share and a mana cost refunds nothing (`mana.go`). `SpellConfig` sets the share from the row's `MissRefund()`
-  (0.8 where the spell flags Discount Power On Miss), the default unless verified spell-specific behaviour differs.
+- **Core takes the cost at the cast, and a refund is the spell's own call.** `spell.IssueRefund(sim)` gives back the
+  cost's `Refund` share. A mana cost refunds nothing (`mana.go`). `SpellConfig` sets the share from the row's
+  `MissRefund()` (0.8 where the spell flags Discount Power On Miss). That is the default unless verified
+  spell-specific behaviour differs.
 - **Combo points are not part of the cost.** The spell uses them through `SpendComboPoints` (`energy.go`), each
-  resource on its own: a failed Ferocious Bite gets 80% of its base cost back and keeps its points and its extra
-  energy. The points sit on one unit: a gain on another unit drops them (booked as a loss on the gain's metrics), a target swap
-  alone keeps them, and finishers and Current Combo Points read the points on their cast or given target.
-- **A one-charge buff is used by the cast it modifies**; the spender is `wowsims-procs`. A spell's own charges
+  resource on its own. A failed Ferocious Bite gets 80% of its base cost back and keeps its points and its extra
+  energy. The points sit on one unit. A gain on another unit drops them (booked as a loss on the gain's metrics), and a
+  target swap alone keeps them. Finishers and Current Combo Points read the points on their cast or given target.
+- **A one-charge buff is used by the cast it modifies.** The spender is `wowsims-procs`. A spell's own charges
   (`MaxCharges`) are used by `ConsumeCharge` and refuse the cast at zero.
 
 ## What scales
 
 - **A flat weapon bonus is added before the weapon percent multiplies it** (`WeaponStrike` in `sim/core/spelldata/`).
-- **`PointsPerResource` is the amount per combo point** (a parsed stat takes it at full points), and a tick that should
+- **`PointsPerResource` is the amount per combo point** (a parsed stat takes it at full points). A tick that should
   scale with stacks or combo points reads them.
-- **A damage spell's low rank takes no level penalty on its spell power coefficient at level 60** (EV-0246), so a class
+- **A damage spell's low rank takes no level penalty on its spell power coefficient at level 60** (EV-0246). So a class
   registers a rank with the coefficient its spell states. Only the priest heals scale theirs down by the rank's
   MaxLevel (`downrankMultiplier` in `sim/priest/priest.go`, EV-0243).
 - **Crit damage** is `(base × CritMultiplierPct × CritDamageMultiplier × table − 1) × (CritMultiplierAdditive + 1) + 1`
   (`spell.go`).
 - **The versus tag on a damage line names the stats the hit's damage read against the mob type** (`versusLogTag` in
-  `sim/core/attack_table_helpers.go`). `MeleeAttackPower`, `RangedAttackPower` and `BonusDamage` mark each versus stat
-  they read on the spell, and each result takes the marks made since the spell's last result, so a single-target spell
-  or an item declares nothing and a second hit in one cast names only its own reads. An area or cleave hit whose base damage
-  reads attack power once, on its first target, passes the stat and the damage a point of it adds (`core.StatRead`)
-  to `CalcCleaveDamageReading` or `CalcAoeDamageReading`. Each target's hit then takes its own versus share of the
-  stat, and its tag names the stat only when that share is not 0 (Whirlwind, Thunder Clap, Cleave, Multi-Shot,
-  Ravager's Bladestorm). The weapon helpers' `PerAttackPower` forms (`sim/core/attack.go`) and a spell's
-  `WeaponPercent` give the damage per point. The other area and cleave iterations (`CalcAoeDamage`,
-  `CalcCleaveDamage` and their deal and periodic forms) hand the marks read before them to every target's result.
-  The attack power a target grants its attackers (`BonusAttackPower`, and `BonusRangedAttackPower` from Hunter's
-  Mark) still comes from the first target alone. A formula that adds a versus
-  stat by hand reads it through `spell.VersusStat` (Seal of Command), not the attack table. A read outside the damage
-  stays off the tag: threat's attack power share, an expected-damage value, and a read before the cast or tick. An
-  item's versus bonus is named by the item when its spell is parsed with `spelldata.ForItem`.
+  `sim/core/attack_table_helpers.go`).
+    - `MeleeAttackPower`, `RangedAttackPower` and `BonusDamage` mark each versus stat they read on the spell. Each
+      result takes the marks made since the spell's last result. So a single-target spell or an item declares nothing,
+      and a second hit in one cast names only its own reads.
+    - Some area or cleave hits read attack power once, on the first target, in their base damage. Such a hit passes the
+      stat and the damage a point of it adds (`core.StatRead`) to `CalcCleaveDamageReading` or
+      `CalcAoeDamageReading`. Each target's
+      hit then takes its own versus share of the stat. Its tag names the stat only when that share is not 0 (Whirlwind,
+      Thunder Clap, Cleave, Multi-Shot, Ravager's Bladestorm). The weapon helpers' `PerAttackPower` forms
+      (`sim/core/attack.go`) and a spell's `WeaponPercent` give the damage per point.
+    - The other area and cleave iterations (`CalcAoeDamage`, `CalcCleaveDamage` and their deal and periodic forms) hand
+      the marks read before them to every target's result.
+    - The attack power a target grants its attackers (`BonusAttackPower`, and `BonusRangedAttackPower` from Hunter's
+      Mark) still comes from the first target alone.
+    - A formula that adds a versus stat by hand reads it through `spell.VersusStat` (Seal of Command), not the attack
+      table.
+    - A read outside the damage stays off the tag: threat's attack power share, an expected-damage value, and a read
+      before the cast or tick.
+    - An item's versus bonus is named by the item when its spell is parsed with `spelldata.ForItem`.
 - **Spell power read by hand takes no spell damage against the target's creature type.** `BonusDamage`, which a spell's
-  or dot's `BonusCoefficient` adds, takes it, and `MeleeAttackPower(target)` and `RangedAttackPower(target)` take the
-  attack power; `spell.SpellDamage(target)` leaves it out. A formula that multiplies `spell.SpellDamage(target)` itself
-  adds `coefficient * spell.VersusStat(target, stats.SpellDamage)` where the logs show the spell takes it (Seal of
-  Command) and leaves it out where they show it does not (Holy Strike, Seal of Fury; EV-0143, EV-0189). A damage shield
-  sets `SpellFlagIgnoreTargetSchoolBonus` (EV-0141), and a totem's attack `SpellFlagNoDamageVersus`, which drops the
+  or dot's `BonusCoefficient` adds, takes it. `MeleeAttackPower(target)` and `RangedAttackPower(target)` take the
+  attack power. `spell.SpellDamage(target)` leaves it out. If a formula multiplies `spell.SpellDamage(target)` itself,
+  add `coefficient * spell.VersusStat(target, stats.SpellDamage)` where the logs show the spell takes it (Seal of
+  Command). Leave it out where they show it does not (Holy Strike and Seal of Fury, EV-0143, EV-0189). A damage shield
+  sets `SpellFlagIgnoreTargetSchoolBonus` (EV-0141). A totem's attack sets `SpellFlagNoDamageVersus`, which drops the
   aura 168 multiplier.
 - **The versus tag names every versus effect and nothing else**, so a versus effect coded by hand goes through a
-  tracked helper, never a bare check of `MobType` or `CreatureFamily`. Stats, damage and crit damage against a mob type
-  go through `AddMobTypeBonusStats`, `AttachMobTypeBonusStats`, `MultiplyDamageVersus` or `MultiplyCritDamageVersus`
-  ("+81 AttackPower", "x1.05", "x1.5 crit"). Crit chance against one target goes through `AddCritChanceVersus`
-  ("+10% crit chance"). A factor on base damage is `SpellConfig.VersusBonus` ("x2 base"). A spell cast by a proc that
-  fires only, or more often, against some targets sets `VersusProc` ("x3 proc chance", "proc only"). The header names
-  the target's family when an entry matched it by its family. A versus factor on something other than damage, such as
-  a stun's duration or a restore, and a cast allowed only on some targets, get no tag. Which targets an effect names is
-  a `core.VersusTargets` (`Matches`, `AnyIn`): a spell's `TargetCreatureTypes()`, a mask's `spelldata.TargetCreatures`,
-  and `shared.OnlyAgainst` for a proc that fires only on hits against them. A target of a creature family and no mob
-  type of its own counts as the family's mob type in every versus check (`creatureFamilyMobTypes` in
-  `sim/core/versus.go`, which `NewTarget` reads; `gen_db -gen=go-to-ts` copies it for the UI's `targetMobType` in
-  `ui/sim/proto/target.ts`). A source's factor goes through
-  `character.RegisterVersus` or `shared.RegisterVersus` with its `VersusEffectKind` (`Damage`, `Restore`,
-  `ProcChance`, `CritChance`, `Duration`), or `RegisterVersusProc` for a proc against the targets alone (`ProcOnly`),
-  which list it on the stats sheet. A buff's stats against mob types, attached with `AttachMobTypeBonusStats` or
-  parsed onto an aura that expires, are listed through `Aura.RegisterVersusStats` as `VersusEffectKindStats`
-  ("+35 Spell Damage while active"); a permanent aura's, or one the build phase turns on, show in the sheet's own
-  versus stats instead. Each
-  helper takes the `ActionID` the bonus is credited to (the item for an item's stats and spells, the spell for an
-  enchant with no item, a set bonus, a talent or a racial); the stats sheet's Versus bonuses group shows one row per
-  credited source. An item's factor is listed only while the item is worn, and in its gear chip's tooltip; an
-  enchant's or a set bonus's only while the worn gear gives it, so one only the item swap set holds is left out
-  (`registerSwapOnly`).
+  tracked helper, never a bare check of `MobType` or `CreatureFamily`.
+    - Stats, damage and crit damage against a mob type go through `AddMobTypeBonusStats`, `AttachMobTypeBonusStats`,
+      `MultiplyDamageVersus` or `MultiplyCritDamageVersus` ("+81 AttackPower", "x1.05", "x1.5 crit").
+    - Crit chance against one target goes through `AddCritChanceVersus` ("+10% crit chance").
+    - A factor on base damage is `SpellConfig.VersusBonus` ("x2 base").
+    - A spell cast by a proc that fires only, or more often, against some targets sets `VersusProc` ("x3 proc chance",
+      "proc only").
+    - The header names the target's family when an entry matched it by its family.
+    - A versus factor on something other than damage, such as a stun's duration or a restore, gets no tag. A cast
+      allowed only on some targets gets none either.
+    - A `core.VersusTargets` (`Matches`, `AnyIn`) names which targets an effect covers. A spell's
+      `TargetCreatureTypes()` and a mask's `spelldata.TargetCreatures` return one. `shared.OnlyAgainst` takes one for a
+      proc that fires only on hits against them.
+    - A target of a creature family and no mob type of its own counts as the family's mob type in every versus check.
+      `NewTarget` reads `creatureFamilyMobTypes` in `sim/core/versus.go`. `gen_db -gen=go-to-ts` copies that map for the
+      UI's `targetMobType` in `ui/sim/proto/target.ts`.
+    - A source's factor goes through `character.RegisterVersus` or `shared.RegisterVersus` with its `VersusEffectKind`
+      (`Damage`, `Restore`, `ProcChance`, `CritChance`, `Duration`). A proc against the targets alone goes through
+      `RegisterVersusProc` (`ProcOnly`). Both list it on the stats sheet.
+    - A buff's stats against mob types are listed through `Aura.RegisterVersusStats` as `VersusEffectKindStats` ("+35
+      Spell Damage while active"). That covers stats attached with `AttachMobTypeBonusStats` or parsed onto an aura that
+      expires. A permanent aura's, or one the build phase turns on, show in the sheet's own versus stats instead.
+    - Each helper takes the `ActionID` the bonus is credited to. Use the item for an item's stats and spells. Use the
+      spell for an enchant with no item, a set bonus, a talent or a racial. The stats sheet's Versus bonuses group shows
+      one row per credited source.
+    - An item's factor is listed only while the item is worn, and in its gear chip's tooltip. An enchant's or a set
+      bonus's is listed only while the worn gear gives it. So one only the item swap set holds is left out
+      (`registerSwapOnly`).
 - **An area factor goes through `character.RegisterArea`** (`sim/core/area.go`) with a `core.AreaBonus` (the
-  `AreaTargets` and the factor) and a `VersusEffectKind` (`Effect` for stats, regeneration or a heal). It returns the
-  factor in the encounter, 1 outside its areas, since the areas are fixed for the run, and lists it on the stats sheet
-  under its area in every encounter. A spell's `overrides.AreaBonuses` entry reads as `spelldata.Spell.AreaBonus()`. A
-  rule on top of the factor stays at its site (Everlook Delivery Bot's halved counts rounded down, listed as
-  `HitsNeeded`). A flat amount in
-  the areas goes through `character.RegisterAreaAmount`, which lists the amount and returns whether the encounter is
-  in them (Krol'dok Battlegear's `FlatHeal`); a check with nothing to list is `AreaTargets.In` or `Encounter.InArea`.
+  `AreaTargets` and the factor) and a `VersusEffectKind` (`Effect` for stats, regeneration or a heal). The areas are
+  fixed for the run, so it returns the factor in the encounter and 1 outside its areas. It lists the factor on the
+  stats sheet under its area in every encounter. A spell's `overrides.AreaBonuses` entry reads as
+  `spelldata.Spell.AreaBonus()`. A rule on top of the factor stays at its site (Everlook Delivery Bot's halved counts
+  rounded down, listed as `HitsNeeded`). A flat amount in the areas goes through `character.RegisterAreaAmount`. It
+  lists the amount and returns whether the encounter is in them (Krol'dok Battlegear's `FlatHeal`). A check with
+  nothing to list is `AreaTargets.In` or `Encounter.InArea`.
 - **Periodic physical damage meets the armor its attributes name, most item bleeds aside** (EV-0194).
-  `SpellConfig` reads them: none where the spell sets Attributes[6] 0x200000 (Garrote, Rip, the warrior's Rend), a
-  tenth of what armor penetration leaves where it sets only Attributes[0] 0x40000 (`SpellFlagTenthResistance`, the
-  hunter's Lacerate), and the whole armor where it sets neither (`SpellFlagApplyArmorReduction`, Wound). A bleed in no
-  class family that sets only Attributes[0] 0x40000 ignores armor (Barman Shanker's and Gatorbite Axe's Rends, Devious
-  Strike), except the two `itemBleedsMeetingATenth` lists by id, Hameya's Slayer's Rend and Bloodmail, which meet a tenth.
-  A periodic spell built by hand with no row ignores armor, and one that pays out damage that already met armor
-  (Death Mark, Lacerating Strikes) sets `SpellFlagIgnoreResists` (`sim/core/spell_resistances.go`).
+  `SpellConfig` reads the attributes.
+    - A spell that sets Attributes[6] 0x200000 meets none (Garrote, Rip, the warrior's Rend).
+    - A spell that sets only Attributes[0] 0x40000 meets a tenth of what armor penetration leaves
+      (`SpellFlagTenthResistance`, the hunter's Lacerate).
+    - A spell that sets neither meets the whole armor (`SpellFlagApplyArmorReduction`, Wound).
+    - A bleed in no class family that sets only Attributes[0] 0x40000 ignores armor (Barman Shanker's and Gatorbite
+      Axe's Rends, Devious Strike). The two `itemBleedsMeetingATenth` lists by id, Hameya's Slayer's Rend and Bloodmail,
+      meet a tenth instead.
+    - A periodic spell built by hand with no row ignores armor.
+    - A periodic spell that pays out damage that already met armor (Death Mark, Lacerating Strikes) sets
+      `SpellFlagIgnoreResists` (`sim/core/spell_resistances.go`).
 
 ## How many targets
 
@@ -136,124 +152,306 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   `sim/core/spelldata/resolve_spell.go`). `MaxTargets` has no `SpellConfig` field: a caller that caps reads
   `s.MaxTargets`, and "up to $s3 targets" or `SPELLMOD_JUMP_TARGETS` is the total count.
 - **An area limited to creature types skips the enemies outside them.** They take no roll (Holy Wrath, and Stratholme
-  Holy Water's 17291 through `calcMultiTargetDamage` in `sim/common/shared/shared_utils.go`, EV-0231) and count toward
-  neither a split, `MaxTargets` nor the AoE cap (R-0058). `spell.CalcDamageOnEach` rolls the damage on the enemies
-  kept, and `core.AOECapMultiplierOf` gives the cap for their count.
-- **An area with no `MaxTargets` takes the AoE cap** (R-0061, EV-0236): past 20 enemies each takes 20 / enemies of
+  Holy Water's 17291 through `calcMultiTargetDamage` in `sim/common/shared/shared_utils.go`, EV-0231). They count
+  toward neither a split, `MaxTargets` nor the AoE cap (R-0058). `spell.CalcDamageOnEach` rolls the damage on the
+  enemies kept, and `core.AOECapMultiplierOf` gives the cap for their count.
+- **An area with no `MaxTargets` takes the AoE cap** (R-0061, EV-0236). Past 20 enemies each takes 20 / enemies of
   the damage, spell power included, before its own crit and Spell Piercing rolls. `CalcAoeDamage` and the other
-  `aoeIteration` helpers in `sim/core/spell_result.go` set it; a spell that loops over the targets itself calls
-  `spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())` before its hits and `spell.UncapAreaDamage()` after them,
-  and a caller of `spell.CalcDamageOnEach` does the same. A multiplier on the base damage argument would leave the power the
-  coefficient adds uncapped.
+  `aoeIteration` helpers in `sim/core/spell_result.go` set it. If a spell loops over the targets itself, call
+  `spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())` before its hits and `spell.UncapAreaDamage()` after them.
+  A caller of `spell.CalcDamageOnEach` does the same. A multiplier on the base damage argument would leave the power
+  the coefficient adds uncapped.
 
 ## What the row forbids
 
-- **Core checks `CastRequirement` on every cast**: form or stance, weapon or shield, "not usable in combat"
-  (`castRequirementFailure` in `shapeshift.go`), in `Cast` and in `CanCompleteCast` (so in `CanCast`), before
-  `ExtraCastCondition`, which never restates it (`wowsims-abilities-auras` §An ability; ranks: `auras-and-dots.md`).
+- **Core checks `CastRequirement` on every cast.** It covers form or stance, weapon or shield, and "not usable in
+  combat" (`castRequirementFailure` in `shapeshift.go`). The check runs in `Cast` and in `CanCompleteCast` (so in
+  `CanCast`), before `ExtraCastCondition`, which never restates it (`wowsims-abilities-auras` §An
+  ability, and for ranks `auras-and-dots.md`).
 
 ## Hooks
 
-- **A hook is attached once, at registration, on every path that needs it** (every attack that breaks stealth, a
-  queued swing for every spec that registers it), and never in a reset, which runs every iteration. A rule every class
-  needs goes in core once. `RegisterSpell` panics past 1000 spells, the sign of a per-iteration registration, and on a
-  `DamageMultiplier` or `ThreatMultiplier` other than 0 with `ProcMaskUnknown` (`spell.go`).
+- **A hook is attached once, at registration, on every path that needs it.** Examples are every attack that breaks
+  stealth and a queued swing for every spec that registers it. Never attach one in a reset, which runs every
+  iteration. A rule every class needs goes in core once. `RegisterSpell` panics past 1000 spells, the sign of a
+  per-iteration registration. It also panics on a `DamageMultiplier` or `ThreatMultiplier` other than 0 with
+  `ProcMaskUnknown` (`spell.go`).
 
 ## Whose state
 
-- **An effect on several targets reads each hit target's state**, never the primary target's, and a map read for a key
-  it may lack does not stand for 0.
+- **An effect on several targets reads each hit target's state**, never the primary target's. A map read for a key it
+  may lack does not stand for 0.
 - **Tags are every caster's.** `GetAurasWithTag` on a unit returns every registered aura with the tag, any caster's,
-  active or not, and `HasAuraWithTag` is true for a registered aura that is not up (`aura.go`); filter by caster and use
+  active or not. `HasAuraWithTag` is true for a registered aura that is not up (`aura.go`). Filter by caster and use
   `GetActiveAuraWithTag` or `IsActive()`. A per-caster debuff's label and slots are `wowsims-abilities-auras` §An aura
   or dot.
 - **A per-hand copy's `ActionID.Tag` is its hand's `ItemSlot`.** `ActionID.WithHand` (`sim/core/agent.go`) tags the
-  main-hand copy 14 and the off-hand copy 15, the auto attack's two swings included, and the UI names those two tags as
-  the hands (`ui/sim/proto/action_id/index.ts`). An extra attack is the main-hand swing tagged with the granting spell's
-  id. Tags 1 and 2 are not hands: each spell or item gives them its own meaning, such as a queue spell or Weaponmaster's
-  weapon branches.
+  main-hand copy 14 and the off-hand copy 15. That includes the auto attack's two swings. The UI names those two tags as
+  the hands (`ui/sim/proto/action_id/index.ts`). An extra attack is the main-hand swing tagged with the granting
+  spell's id. Tags 1 and 2 are not hands. Each spell or item gives them its own meaning, such as a queue spell or
+  Weaponmaster's weapon branches.
 
 ## Auras and exclusive effects
 
-- **`MakePermanent` sets `NeverExpires` and re-activates the aura in its `OnReset`** (`aura_helpers.go`); an aura with
+- **`MakePermanent` sets `NeverExpires` and re-activates the aura in its `OnReset`** (`aura_helpers.go`). An aura with
   duration 0 panics on activation (`aura.go`).
-- **A dot tick rolls its amount, not its hit** (`docs/spell_data/auras-and-dots.md`); a spell whose ticks roll hit
-  passes `Spell.OutcomeTickMagicHitAndCrit` or `Dot.OutcomeTickMagicHit`. Always Hit on a triggered spell:
+- **A dot tick rolls its amount, not its hit** (`docs/spell_data/auras-and-dots.md`). If a spell's ticks roll hit,
+  pass `Spell.OutcomeTickMagicHitAndCrit` or `Dot.OutcomeTickMagicHit`. Always Hit on a triggered spell:
   `.github/skills/wowsims-abilities-auras/references/rulings.md`.
-- **`Dot.Apply` on an active dot deactivates and reactivates it, so its tick timer restarts** (`dot.go`). A stack that
-  keeps the tick grid calls `Dot.Refresh` and then sets the stacks: `SetStacks` in Lacerate, `AddStack` in Deadly
+- **`Dot.Apply` on an active dot deactivates and reactivates it, so its tick timer restarts** (`dot.go`). To keep the
+  tick grid on a stack, call `Dot.Refresh` and then set the stacks: `SetStacks` in Lacerate, `AddStack` in Deadly
   Poison.
-- **Within an exclusive category the enabled effect with the highest `Priority` applies**; `YieldsTies` takes the
+- **Within an exclusive category the enabled effect with the highest `Priority` applies.** `YieldsTies` takes the
   category only by outbidding (`exclusive_effect.go`). The `SingleAura` reset is `wowsims-abilities-auras` §Buffs and
   debuffs.
 
 ## Targets
 
-- **Zero active targets is a legal state** (`Target.Disable`, `moveRaidOffTarget` in `target.go`). Units on a disabled
-  target, its tank among them, move to the enabled target with the lowest index and look at their rotation again; with
-  none left they keep the disabled target, their auto attacks stop and `Target.Enable` resumes them
-  (`returnStrandedRaid`). A target disabled at start strands the raid at the pull the same way
-  (`moveRaidOffDisabledTargets`), and a tank starts on the first enabled target it tanks. Code that reads the current
-  target may meet a disabled one. `Target.Disable` interrupts the target's own hardcast, so it does not land once the
-  target is back, and ends every raid unit's channel on the target with no further tick; a ground channel lives on its
-  caster and runs on. A dot keeps ticking on a target disabled without clearing its debuffs.
+- **Zero active targets is a legal state** (`Target.Disable`, `moveRaidOffTarget` in `target.go`).
+    - Units on a disabled target, its tank among them, move to the enabled target with the lowest index and look at
+      their rotation again. With none left they keep the disabled target, their auto attacks stop, and `Target.Enable`
+      resumes them (`returnStrandedRaid`).
+    - A target disabled at start strands the raid at the pull the same way (`moveRaidOffDisabledTargets`). A tank starts
+      on the first enabled target it tanks.
+    - Code that reads the current target may meet a disabled one.
+    - `Target.Disable` interrupts the target's own hardcast, so it does not land once the target is back. It also ends
+      every raid unit's channel on the target with no further tick. A ground channel lives on its caster and runs on.
+    - A dot keeps ticking on a target disabled without clearing its debuffs.
 - **A target disabled while the sim resets only starts the iteration disabled.** A target AI's `Reset` runs before the
-  raid resets, so `Disable` then skips the raid side (channels, moving the raid, waking rotations), and the pull moves
-  the raid off it. The Dynamic Adds boss disables its add this way (`sim/encounters/dynamic_adds_ai.go`).
-- **The AI that spawns an add decides when it gets the raid's debuffs** (`SourceExternalDebuff`). Every target's
-  reset puts them on, so a target up from the pull, the boss or an add with no AI, gets them at the pull. An AI that
-  spawns adds sets their `Schedule` and calls `Encounter.ScheduleAddRaidDebuffs` at each spawn with its own apply,
-  delay and jitter: the debuffs land delay ± jitter later, or stay off with apply off
-  (`target_raid_debuffs.go`). The Dynamic Adds boss reads them from its Apply debuffs to adds, Debuff delay and Debuff
-  jitter inputs, after Kill share %; a boss saved without them applies with no delay
-  (`sim/encounters/dynamic_adds_ai.go`). The jitter rolls on `sim.addDebuffRand`, a stream apart from the combat rolls
-  like `sim.deathRand`, so gear does not move a landing.
-- **`Disable` with its auras expired leaves every permanent aura on**, the raid's debuffs among them: `expireAll`
-  walks only the auras with a duration (`aura.go`). An AI that takes a target away disables the raid's debuffs with
-  `Target.DisableRaidDebuffs` and lands them after a spawn with `ApplyRaidDebuffsAt`, through
-  `Encounter.ScheduleAddRaidDebuffs` or at times of its own, which runs each one's `OnReset` again, so Sunder Armor ramps
-  up anew. A held target's reset skips those `OnReset`s. Every target's hold clears as the sim's reset starts, and the
-  boss's reset, which runs before its add's, holds the add again. A landing due while the sim resets, before the
-  target's own reset, only releases the hold, so that reset puts the debuffs on before the raid's reset reads them. A
-  raid debuff on a timer of its own (`scheduledAura` in `sim/core/buffs/drivers.go`) ticks nothing on a held target,
-  and each landing replaces the schedule still running. A player's own cast of the same debuff is untouched.
-- **A death runs in one order** (`Target.Die`, `target_death.go`): the kill share is rolled once on `sim.deathRand`, a
-  stream apart from the combat rolls, `OnTargetDies` runs for every raid unit, `OnKill` after it when the roll credits
-  the raid, `Disable` last. A death listener gets a nil spell; an aura on the dying target is checked in
-  `ExtraCondition`, which runs inside `Die`. The proc side is `docs/spell_data/procs.md`, which also says why a rated
-  trigger hears no death. In a normal sim only the Dynamic Adds add dies, at the end of its lifetime, with the boss's
-  Kill share % input as the share.
+  raid resets. So `Disable` then skips the raid side (channels, moving the raid, waking rotations). The pull moves the
+  raid off it. The Dynamic Adds boss disables its add this way (`sim/encounters/dynamic_adds_ai.go`).
+- **The AI that spawns an add decides when it gets the raid's debuffs** (`SourceExternalDebuff`).
+    - Every target's reset puts them on. So a target up from the pull, the boss or an add with no AI, gets them at the
+      pull.
+    - An AI that spawns adds sets their `Schedule` and calls `Encounter.ScheduleAddRaidDebuffs` at each spawn with its
+      own apply, delay and jitter. The debuffs land delay ± jitter later, or stay off with apply off
+      (`target_raid_debuffs.go`).
+    - The Dynamic Adds boss reads its apply, delay and jitter from three inputs after Kill share %: Apply debuffs to
+      adds, Debuff delay and Debuff jitter. A boss saved without them applies with no delay
+      (`sim/encounters/dynamic_adds_ai.go`).
+    - The jitter rolls on `sim.addDebuffRand`, a stream apart from the combat rolls like `sim.deathRand`. So gear does
+      not move a landing.
+- **`Disable` with its auras expired leaves every permanent aura on**, the raid's debuffs among them. `expireAll`
+  walks only the auras with a duration (`aura.go`).
+    - An AI that takes a target away disables the raid's debuffs with `Target.DisableRaidDebuffs`. It lands them after a
+      spawn with `ApplyRaidDebuffsAt`, through `Encounter.ScheduleAddRaidDebuffs` or at times of its own. That runs each
+      one's `OnReset` again, so Sunder Armor ramps up anew.
+    - A held target's reset skips those `OnReset`s.
+    - Every target's hold clears as the sim's reset starts. The boss's reset, which runs before its add's, holds the add
+      again.
+    - A landing due while the sim resets, before the target's own reset, only releases the hold. So that reset puts the
+      debuffs on before the raid's reset reads them.
+    - A raid debuff on a timer of its own (`scheduledAura` in `sim/core/buffs/drivers.go`) ticks nothing on a held
+      target. Each landing replaces the schedule still running.
+    - A player's own cast of the same debuff is untouched.
+- **A death runs in one order** (`Target.Die`, `target_death.go`). The kill share is rolled once on `sim.deathRand`, a
+  stream apart from the combat rolls. `OnTargetDies` runs for every raid unit, `OnKill` after it when the roll credits
+  the raid, and `Disable` last.
+    - A death listener gets a nil spell. An aura on the dying target is checked in `ExtraCondition`, which runs inside
+      `Die`.
+    - The proc side is `docs/spell_data/procs.md`, which also says why a rated trigger hears no death.
+    - In a normal sim only the Dynamic Adds add dies, at the end of its lifetime. The boss's Kill share % input is the
+      share.
 - **Execute phases are per target** (`target_health.go`): an Execute-type check reads `result.Target` or the cast's
-  target, never the encounter's first target. Each target keeps only the times it reaches 35% and 20%, at the
-  encounter's execute proportions of the fight, and 25% two thirds of the way between them (`resetExecutePhases`);
-  `IsBelowExecuteHealth` reads any of the three. An enemy has no health bar to read. A buff a
-  target's phase grants sits on the caster and carries to another target (Decimation's 440873); a bonus whose spells
-  state no buff counts per target (Quietus, Early Demise).
+  target, never the encounter's first target.
+    - Each target keeps only the times it reaches 35%, 20% and 25%. 35% and 20% fall at the encounter's execute
+      proportions of the fight, and 25% falls two thirds of the way between them (`resetExecutePhases`).
+      `IsBelowExecuteHealth` reads any of the three.
+    - An enemy has no health bar to read.
+    - A buff a target's phase grants sits on the caster and carries to another target (Decimation's 440873). A bonus
+      whose spells state no buff counts per target (Quietus, Early Demise).
 - **Fights are time-based**: there is no health-based fight length, and no damage taken moves a target's execute
   phases.
+
+## Target ± runs
+
+- **Target ± runs in 100-iteration blocks, and a fixed count in one block per worker.** Block `k` of a run uses seed
+  `RandomSeed + k·blockSize`. A block is not split across workers.
+    - `RunSim` (one goroutine) and the `RunRaidSimConcurrent` entries (`SimWorkers`) all go through `dispatchSim` in
+      `sim/core/sim.go`. It asks the mode once (`IsPrecisionRun`: a precision is set) and calls `runPrecisionTargetSim`
+      or `runFixedSim`. Both run one lane on `RunLanes`.
+    - `runPrecisionTargetSim` runs on `rounds.PrecisionTarget` in blocks of `rounds.BlockIterations` (100).
+    - `runFixedSim` splits the count evenly into one block per worker (`ceil(count / workers)`, the last block shorter).
+      It runs them on `rounds.Fixed`, which combines every block in block order.
+    - A fixed count of one block of 100 or less, or one on a single worker, is one plain sim.
+    - Iteration `i` runs at seed `RandomSeed + i` however the count is split. So every worker count runs the same
+      iterations. Only the float summation order depends on the worker count, so only the last digits do (about 1e-13
+      relative).
+    - Results match one sim of the whole count within that float noise. `CompareResults` in `sim/core/test_suite.go`
+      checks it for every class suite test.
+    - Target ±, stat weights, the stat sweep and Batch keep blocks of 100. Their results stay independent of the worker
+      count.
+- **`runIterations` is one sim of the request's iterations at its seed.** Only what cannot be blocks runs on it. That
+  is each block, the presim's own sim, a count of one block or less and a count on one worker. `RunSimWithAPLHook` runs
+  on it too, as its hook keeps state across one sim's iterations. A browser runner's block and a wasm worker's whole
+  fixed-count request are such a sim, so neither nests a run of blocks.
+- **Each tool asks its mode through one helper** (`sim/core/precision.go`): `IsPrecisionRun` for the single sim and
+  Batch, `isStatWeightsPrecisionRun`, `isStatSweepPrecisionRun`, and `Sweep.IsPrecisionRun` on the sweep's rule. The
+  browser has the same names in `ui/sim/settings/precision.ts` (`isPrecisionRun`, `simMaxIterations`,
+  `isStatWeightsPrecisionRun`, `isStatSweepPrecisionRun`).
+    - A target message that is set is Target ±. One that is not is the fixed count.
+    - A set target of 0 or below, or one that is not a number, ends the run with an error naming the field. The checks
+      are `ValidateSimPrecision`, `validateStatWeightsTarget`, `validateStatSweepTarget` and `validateBulkSimFinish`.
+      `core.RoundDecide` refuses the same rule.
+    - Batch with neither a precision nor a count is an error too.
+- **The single sim's rule (`rounds.PrecisionTarget`, `sim/core/rounds`) stops the run once the 95 % ± of the role
+  metric's mean is at most the target percent, or at the cap.**
+    - The cap is `SimPrecision.max_iteration_multiplier` thousand iterations. Without it, the cap is
+      `SimOptions.iterations`, which carries the cap of a request without the field. With neither, it is the int32 range
+      (`simMaxIterations`).
+    - Below the cap, nothing stops before 1,000 iterations.
+    - The browser decides with the same rule through `core.RoundDecide`. It rebuilds the rule from the request and loads
+      the state the last decision returned, so the call holds nothing between rounds.
+- **A block's panic reaches the caller.** `rounds.Run` recovers a panic on a block's goroutine. It panics with it, the
+  block's stack in the message, on the goroutine that called it. A sim with `IsTest` set recovers nothing, so a class
+  suite test whose sim panics fails under its own name.
+- **The stop is a pure function of the in-order prefix of rounds.** A round is decided only after every earlier one.
+  A block's error counts only when its round is decided. So the same seed gives the same stop point and result
+  whatever the worker count. A fixed count alone sizes its blocks by the worker count, so its last digits vary with it.
+- **Presims resolve once per lane**, natively in `resolveRequestPresims` (`sim/core/presim.go`). In the browser
+  `WorkerPool.resolvePresims` resolves them, and it reaches `ResolvePresims` through the wasm worker.
+    - `RunLanes` resolves lane 0 before the first block. Only when lane 0 had something to presim, it resolves every
+      other lane on the worker that takes its first block.
+    - A presim writes only the healing model (`ApplyToConfig` in `health.go`). So lane 0 keeps its resolved request, and
+      every other lane keeps only the healing models it resolved to. Each block writes them into the lane's request as
+      it builds it.
+    - A presim that comes to 0 healing per second writes its model too, marked `HealingModel.presimmed`. A sim applies
+      that model as it stands without a presim, so no block presims again.
+    - A panic of a lane's presim is the run's error, as a sim's is. Outside tests, the async entry points
+      (`StatWeightsAsync`, `StatSweepAsync`, `bulk.BulkSimAsync`) recover a panic outside every sim the same way
+      (`RecoveredError`).
+    - The single sim announces lane 0's presim in both runners (`OnPresim`, `onPresim`: a report with `presim_running`
+      before it and one without after). The browser reads whether the request presims from a copy of Go's
+      `requestNeedsPresim` in `round_runner.ts`, so a new presimmer changes both.
+    - Stat weights, the sweep and Batch announce none.
+- **The code is `RunLanes` in `sim/core/round_runner.go` over `rounds.Run` natively and `runLanes` in
+  `ui/sim/wasm/round_runner.ts` in the browser.**
+    - In the browser `runPrecisionTargetSim` (`ui/sim/wasm/precision_target_sim.ts`) decides each round through
+      `WorkerPool.roundDecide` on the worker whose block completed it.
+    - In the browser `runFixedSim` (`ui/sim/wasm/fixed_sim.ts`) runs one block per pool worker
+      (`RunLanesOptions.blockIterations`) and combines every block of the count with no decision.
+    - Both run on `runSingleSim` (`ui/sim/wasm/single_sim.ts`).
+    - Natively `raidSimResultCombiner` (`sim/core/sim_concurrent.go`) takes each block as its round is decided.
+    - In the browser worker 0 holds the combiner as a session (`sim/core/sim_combination_session.go`:
+      `raidSimResultCombinationOpen`, `Add`, `Close`) under an id the page chooses. The page sends the open and then
+      each decided round's block in block order without waiting for any answer. So the blocks start while the open is
+      out. The page keeps only what the progress averages read, and it drops the session on every early end.
+    - `Sim.dispatchSim` (`ui/sim/sim.ts`) asks the mode first and then whether wasm workers run concurrently. Without
+      them, and for a count of one block or less, one worker runs the request whole through `raidSimAsync`. That is
+      Go's `dispatchSim` on one worker, where a fixed count is one plain sim.
+    - Every run gives its lanes as a count and a builder (`RunLanesOptions.LaneCount` and `LaneRequest`, `laneCount` and
+      `laneRequest`). The builder makes a lane's request when a block or a presim needs it. So every lane runs at lane
+      0's seed, and the run holds no request per lane but lane 0's.
+- **Both runners count progress the same way.**
+    - A block stops counting once its lane has left in an earlier round. So the count steps back when a lane leaves
+      with blocks run ahead. The last report reads the iterations of the rounds each lane was decided in. That is what
+      the result keeps, plus a stat sweep's dropped lanes up to the cap's round.
+    - A one-lane run also counts only the blocks that start below the rule's projection. So its count steps back when
+      the projection falls. A run of many lanes raises the total to the count.
+    - The fraction shown never falls, because the total is lowered to hold it. Both runners report the total before that
+      alongside (`Progress.Projected`, `LanesProgress.projected`) for a time left to read.
+    - The single sim's time left starts at its first report with a ± after the presim. It starts again when the count
+      steps back (`ui/features/results/components/SimResultsPanel/results_panel_store.ts`).
+    - The browser reports nothing while a decision is pending. It counts a block's last message only once the block is
+      handed in. This is because Go decides a round before it reports again, and a Go block's reports stop one iteration
+      short of its count.
+- **Progress carries the ± the rule stops on and its target** (`ProgressMetrics.precision_error`, `precision_target`),
+  in the target's unit. So a Target ± run reads out the ± narrowing toward the target while the bar stays on the
+  iterations.
+    - The value is the rule's after its last decision. For the single sim it is `ErrorPct`. For stat weights it is the
+      widest EP ± among the stats the round decided in the targeted metrics. For a stat sweep it is the widest 90 % ±
+      among the lanes the round decided (lanes dropped at the capped step left out). In Batch it is the widest ± among
+      the shown rows and the baseline (`BulkRankingDecideResult.error_pct`, its target from
+      `BulkRankingOpenResult.target_error_pct`).
+    - Before the first decision the ± is 0, and without a target both are.
+    - The single sim reports its count from the first block's report on, against the cap until the first decision. It
+      reports its DPS and HPS as the average of every block counted. That means the decided rounds and the pending
+      blocks past them, with a running block at its last report. The code is `Progress.PendingDps` and `PendingHps` in
+      `sim/core/rounds/run.go`, and `LanesProgress` in the browser.
+    - Round 0 cannot be decided before block 0 ends, and with many workers a whole wave of blocks ends with it. So until
+      the first ± the sidebar shows that average, "calculating" for a readout and a pulsing bar with no fraction. That
+      is because the cap forecasts nothing (`hasKnownTotal` in `ui/features/results/model/target_precision.ts`). The
+      sidebar shows no count there, because one would give way to the ± a moment later.
+    - In the browser `RoundDecideResult.precision_error` carries the ± and each tool keeps the last decided value.
+      Natively the progress closure reads the rule's field on the goroutine that decides it.
+    - A ± that is not a number is left out of a widest.
+    - The readout (`runningPrecisionLine` in `ui/features/results/model/target_precision.ts`) shows the target alone for
+      a ± of 0. It shows a ± at one decimal more than its target, so a ± that rounds to the target reads as still above
+      it.
+    - Without power tools the target is not the user's to set. The sidebar and the stat weights dialog then read how far
+      the run is in whole percent in its place, "calculating" before a forecast (`runningReadout`). Batch then shows no
+      ± and no count, because its bar already reads the batch in whole percent.
+    - A single sim forecasts its total before its first decision. A block reports the sums of its raid DPS and HPS as it
+      runs (`ProgressMetrics.dps_sum_sq` and `hps_sum_sq` from a wasm block). Once every block that has reported holds
+      `rounds.ForecastFloorIterations` between them, the rule's own projection over those sums is the total. The code is
+      `PrecisionTarget.Forecast` and `forecast` in `ui/sim/wasm/precision_target_sim.ts`, with the same cases in both
+      tests. The total sits inside the runner's hold so the fraction never falls.
+    - `ProgressMetrics.projected_iterations` says a forecast is there, and the bar and the percent run from it. So on
+      many workers they do not wait for the whole first wave.
+    - Threat, DTPS and TMI targets get no forecast, as a running block reports raid DPS and HPS alone.
+- **Stat weights decide the same way.** `statWeightRule` (`sim/core/statweight_rule.go`) decides natively inside
+  `RunLanes`.
+    - In the browser `runConcurrentStatWeights` (`ui/sim/wasm/stat_weights.ts`) sends each round to `core.RoundDecide`
+      with the rule from `StatWeightRequestsData.rule`. The round that ends the run returns the inputs
+      `statWeightCompute` takes (`RoundDecideResult.weights_calc`). TS adds no floats.
+    - The rule lists every stat after each round, whether it has left and how far it is toward that
+      (`RoundDecideResult.weight_stats`, `ProgressMetrics.weight_stats`). Each round gets a list of its own, as the
+      progress message keeps it on another goroutine.
+    - With a target, how far a stat is toward leaving is the iterations per side it ran over those `perSide` expects it
+      to reach. The count `perSide` expects includes the floor and the wait for the reference stats, the same count the
+      run's projection sums. With a fixed count every stat runs it in the same rounds, so each is as far as the count
+      is run.
+    - The dialog shows a row per stat as a Batch step reads (`EpStatProgress`). The row has a spinner while the stat
+      runs and a mark once it has left. Its progress is a line along its bottom edge, held where it would fall.
+    - The stats all run in the same rounds, so the run's ± is the widest among the stats the round decided.
+- **A stat sweep runs each stat as one run whose lanes are its steps** (`rounds.Sweep` in `sim/core/rounds/sweep.go`).
+  Natively it is `runStatSweep` in `sim/core/statsweep.go`, also on `/statSweepAsync`. On two or more wasm workers it
+  is `runConcurrentStatSweep` in `ui/sim/wasm/stat_sweep.ts`.
+    - Lane 0 is change 0, then the steps above it going up, then the steps below it going down, all at one seed.
+    - Each lane folds its five metrics one value at a time from `all_values`. So a step's point is a plain sim's of its
+      request at the same seed and count. It matches within the float noise of the plain sim's combining its blocks.
+    - Without a target every lane runs the count. With one, a lane leaves once its metric's 90 % ± is at most the
+      target, at 1,000 iterations or later. Otherwise it leaves at Max × 1,000. A stdev that is not a number reads as 0.
+    - Two upward steps in a row whose five sums equal the step below's, bit for bit, cap the stat. The check runs in the
+      round where lanes reach 1,000 iterations, or the count when lower. The step before them is the capped step. The
+      second repeat leaves with what it ran, and every step above it leaves with none.
+    - `RoundDecideResult.sweep` and `ProgressMetrics.sweep_lanes` carry every lane that has left. So the dialog draws a
+      point as its lane leaves, and a stopped sweep keeps them.
+- **Batch is a rule on the same runners.** The ranking (`sim/core/bulk/ranking.go`) decides natively inside
+  `RunLanes`. In the browser one wasm worker holds it as a session (`ranking_session.go`). It gets each round's values
+  from `runLanes`, which holds no worker while the decision waits (`decideWorker`). `wowsims-bulk-sim` §The ranking has
+  the rule.
+- **TMI is not bit-equal across platforms** (owner, 2026-11-30): amd64 and wasm differ in the last digits of TMI and of
+  the TMI weights. DPS, HPS, TPS, DTPS and chance of death are equal. Accepted as is. Every stat sweep compares
+  TMI with the other four metrics for the cap. A sweep that follows TMI stops on it. So a sweep's cap, stops and TMI
+  points can differ between native and wasm.
 
 ## Protos
 
 - **On a merge, master keeps its field numbers and the branch renumbers its own new fields.** No saved setting holds
-  a field master does not have yet, so renumbering a branch field costs nothing, while renumbering master's breaks
-  every branch built on it.
+  a field master does not have yet, so renumbering a branch field costs nothing. Renumbering master's breaks every
+  branch built on it.
 - **No proto3 `optional` field**: the `npx protoc` behind `make ui/generated/proto/api.ts` rejects it. "Unset means X"
   is a plain field whose zero value means none or the default, or a message-typed field.
-- **A new field takes the next free number at the end of its message**, and no field is dropped, moved or reused: the
-  sim is live in alpha and saved settings carry the numbers. The full ruling is in `references/rulings.md`.
+- **A new field takes the next free number at the end of its message**, and no field is dropped, moved or reused. The
+  sim is live in alpha and saved settings carry the numbers. A field, enum value or message that only travels within a
+  run may be removed with its number and name reserved. Progress, results and a session's calls are such fields. It may
+  also be renamed under its number with its old name reserved. Either needs the same change to raise
+  `current_version_number`. The full ruling is in `references/rulings.md`.
 - **`TestProtoVersioning` (`sim/core/proto_test.go`) runs `buf breaking` against master** (a deploy run: the master
-  tip before its push, a release: the released commit). A breaking change fails unless `current_version_number` in
-  `proto/common.proto` goes up with it, and a raised number with no breaking change fails too. After a raise,
-  `make update-tests` writes the number to `sim/core/TestProtoVersioning.results`, and the deploy run commits it to
-  `.deployedprotoversion`. A raise comes with a UI migration in `applyIndividualSimSettings`
-  (`ui/sim/state/serialization.ts`) for settings and sim links saved under the older number; `AGENTS.md` has the
-  steps.
+  tip before its push, a release: the released commit).
+    - A breaking change fails unless `current_version_number` in `proto/common.proto` goes up with it. A raised number
+      with no breaking change fails too.
+    - After a raise, `make update-tests` writes the number to `sim/core/TestProtoVersioning.results`. The deploy run
+      commits it to `.deployedprotoversion`.
+    - A raise comes with a UI migration in `applyIndividualSimSettings` (`ui/sim/state/serialization.ts`) for settings
+      and sim links saved under the older number. `AGENTS.md` has the steps.
 
 ## Keeping this skill true
 
-The code is right where this skill and the code disagree; fix the skill in the same change. The commands that
-re-derive each claim, the "You changed → Update" table and the path check are in `references/maintenance.md`.
+Where this skill and the code disagree, the code is right. Fix the skill in the same change. The commands that re-derive
+each claim, the "You changed → Update" table and the path check are in `references/maintenance.md`.
 
-A ruling, trap or workflow fact learned while using this skill is written down in the same change that uses it, where
-`AGENTS.md` says: a comment at the code when one file owns the rule, this skill, or a `docs/rulings/` file its `references/rulings.md` indexes, otherwise. A memory file is a pointer
-to this skill, not a second copy.
+When this skill teaches you a ruling, trap or workflow fact, write it down in the same change. `AGENTS.md` says where.
+If one file owns the rule, write a comment at the code. Otherwise write it in this skill, or in a `docs/rulings/` file
+that `references/rulings.md` indexes. A memory file is a pointer to this skill, not a second copy.

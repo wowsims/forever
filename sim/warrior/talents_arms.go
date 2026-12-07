@@ -315,8 +315,8 @@ func (warrior *Warrior) registerWeaponmaster() {
 	}
 
 	// 1290261 states no proc flags at all, so the shape, the mask and the rate's effect are the caller's.
-	// Hits that roll in EV-0002, EV-0054. Cleave rolls it once a cast, on its first landed hit; no log
-	// measures Cleave. Swings other procs grant (Hand of Justice) roll it as well.
+	// Hits that roll in EV-0002, EV-0054, Execute's cast attack in EV-0272. Cleave rolls it once a cast, on its
+	// first landed hit; no log measures Cleave. Swings other procs grant (Hand of Justice) roll it as well.
 	firstCleaveHit, resetFirstCleaveHit := core.OncePerCast()
 	firstWhirlwindGrant, resetFirstWhirlwindGrant := core.OncePerCast()
 	swordTrigger := core.ProcTrigger{

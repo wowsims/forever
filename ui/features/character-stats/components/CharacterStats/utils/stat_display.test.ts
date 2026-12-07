@@ -13,7 +13,7 @@ const STRINGS: Record<string, string> = {
 };
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => STRINGS[key] ?? key } }));
 
-const { bonusStatClass, critCapClass, critImmunityCapDisplayString, critImmunityClass, statDisplayString } = await import('./stat_display');
+const { critCapClass, critImmunityCapDisplayString, critImmunityClass, statDisplayString } = await import('./stat_display');
 
 const fakePlayer = (overrides: Record<string, unknown> = {}) =>
 	({
@@ -109,13 +109,6 @@ describe('statDisplayString, percent stats', () => {
 	});
 });
 
-describe('statDisplayString, a percent pseudo stat as the sheet reads it', () => {
-	it('reads a negative delta as a signed percent', () => {
-		const stats = new Stats().withPseudoStat(PseudoStat.PseudoStatMeleeCritPercent, -1.5);
-		expect(show(stats, UnitStat.fromPseudoStat(PseudoStat.PseudoStatMeleeCritPercent))).toBe('-1.50%');
-	});
-});
-
 describe('statDisplayString, speed multipliers', () => {
 	const melee = UnitStat.fromPseudoStat(PseudoStat.PseudoStatMeleeSpeedMultiplier);
 	const ranged = UnitStat.fromPseudoStat(PseudoStat.PseudoStatRangedSpeedMultiplier);
@@ -148,14 +141,6 @@ describe('crit immunity readout', () => {
 		expect(critImmunityClass(0.001)).toBe('text-white');
 		expect(critImmunityClass(1.5)).toBe('text-danger');
 		expect(critImmunityClass(-1.5)).toBe('text-success');
-	});
-});
-
-describe('bonusStatClass', () => {
-	it('is neutral at zero, green above it and red below', () => {
-		expect(bonusStatClass(0)).toBe('text-white');
-		expect(bonusStatClass(12)).toBe('text-success');
-		expect(bonusStatClass(-12)).toBe('text-danger');
 	});
 });
 

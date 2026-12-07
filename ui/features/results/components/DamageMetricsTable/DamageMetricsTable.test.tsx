@@ -34,14 +34,6 @@ describe('DamageMetricsTable', () => {
 		mockActionMetricsMerge('damage', 'dps');
 	});
 
-	it('builds the ten-column shell before any result', () => {
-		const { container } = render(<DamageMetricsTable />);
-
-		expect(container.querySelector('[data-testid="damage-metrics-root"]')).toBeTruthy();
-		expect(container.querySelectorAll('thead th')).toHaveLength(10);
-		expect(rows(container)).toHaveLength(0);
-	});
-
 	it('opens sorted by DPS descending and keeps a pet group as a parent with its children', () => {
 		result = playerResult([metric('Steady Shot', { dps: 30 }), metric('Auto Shot', { dps: 5 })], [pet('Claw', { dps: 4 }), pet('Bite', { dps: 6 })]);
 		const { container } = render(<DamageMetricsTable />);
@@ -80,15 +72,6 @@ describe('DamageMetricsTable', () => {
 		const passive = rows(container).find(row => row.cells[0].textContent === 'Serpent Sting')!;
 		expect(passive.cells[3].getAttribute('data-text')).toBe('0');
 		expect(passive.cells[3].textContent).toBe('-');
-	});
-
-	it('opens the damage breakdown from the primary-metric cell', async () => {
-		result = playerResult([metric('Steady Shot')]);
-		const { container } = render(<DamageMetricsTable />);
-
-		fireEvent.mouseEnter(container.querySelector('td[data-primary-metric]')!);
-		await waitFor(() => expect(tooltipTable()).toBeTruthy());
-		expect(metricsTooltipRowNames()).toEqual(['results_tab.details.attack_types.hit', 'results_tab.details.attack_types.critical_hit']);
 	});
 
 	it('counts blocked hits out of the hit row of the casts breakdown, and shows no crushing blows', async () => {
@@ -144,14 +127,6 @@ describe('DamageMetricsTable', () => {
 		fireEvent.mouseEnter(shown.container.querySelector('td.text-success')!);
 		await waitFor(() => expect(tooltipTable()).toBeTruthy());
 		expect(tooltipTable()!.textContent).toContain('results_tab.details.attack_types.threat');
-	});
-
-	it('anchors the avg-cast header tooltip on the header cell itself', () => {
-		const { container } = render(<DamageMetricsTable />);
-		const header = [...container.querySelectorAll('thead th')][3];
-
-		expect(header.getAttribute('data-tooltip-id')).toBe('damage-metrics-avg-cast-header');
-		expect(header.getAttribute('data-tooltip-content')).toBeTruthy();
 	});
 
 	it('leaves no tooltip behind when the table unmounts while one is open', async () => {

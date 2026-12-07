@@ -135,8 +135,9 @@ func (rogue *Rogue) registerColdBlood() {
 
 	coldBloodAura := rogue.RegisterAura(spelldata.AuraConfig(coldBloodRank))
 
-	coldBloodAura.OnCastComplete = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
-		if spell.Flags.Matches(SpellFlagColdBlooded) && spell.ProcMask.Matches(core.ProcMaskMeleeMH) {
+	coldBloodAura.OnCastResult = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
+		// Both Mutilate strikes take Cold Blood, so the off-hand strike, cast second, spends it (EV-0223).
+		if spell.Flags.Matches(SpellFlagColdBlooded) && spell != rogue.MutilateMH && result.Landed() {
 			aura.Deactivate(sim)
 		}
 	}
@@ -212,8 +213,9 @@ func (rogue *Rogue) registerMutilate() {
 			rogue.AddComboPoints(sim, target, int32(pointGen), spell.ComboPointMetrics())
 			// TODO: Detect any poison on the target, not just rogue poisons
 			poisoned = (rogue.DeadlyPoison != nil && rogue.DeadlyPoison.Dot(target).IsActive()) || rogue.WoundPoisonDebuffAuras.Get(target).IsActive()
-			rogue.MutilateOH.Cast(sim, target)
+			// The main-hand strike lands before the off-hand strike (EV-0223).
 			rogue.MutilateMH.Cast(sim, target)
+			rogue.MutilateOH.Cast(sim, target)
 		} else {
 			spell.IssueRefund(sim)
 		}

@@ -921,12 +921,66 @@ func TestMutilateTakesThePoisonBonusFromThePoisonsAtTheCast(t *testing.T) {
 	}
 }
 
+// Cold Blood crits both Mutilate strikes and is spent by the cast.
+func TestColdBloodCritsBothMutilateStrikes(t *testing.T) {
+	player := &proto.Player{
+		Name:          "Rogue",
+		Race:          proto.Race_RaceHuman,
+		Class:         proto.Class_ClassRogue,
+		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+		TalentsString: "00530311231251031-32030302020103-001",
+		Spec:          DefaultOptions,
+		Rotation:      &proto.APLRotation{},
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{core.NewDefaultTarget()}},
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	rogue := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue()
+	target := sim.Encounter.AllTargetUnits[0]
+	if rogue.Mutilate == nil || rogue.ColdBlood == nil {
+		t.Fatal("the rogue has no Mutilate or no Cold Blood")
+	}
+	rogue.AutoAttacks.CancelAutoSwing(sim)
+	tables := rogue.AttackTables[target.UnitIndex]
+	for _, hand := range []*core.AttackTableHand{&tables.MH, &tables.OH} {
+		hand.BaseMissChance, hand.BaseDodgeChance, hand.BaseParryChance, hand.BaseBlockChance = 0, 0, 0, 0
+	}
+	coldBlood := rogue.GetAuraByID(core.ActionID{SpellID: coldBloodRank.ID})
+	if coldBlood == nil {
+		t.Fatal("the rogue has no Cold Blood aura")
+	}
+	crits := func(strike *core.Spell) int32 { return strike.SpellMetrics[target.UnitIndex].Crits }
+
+	for range 20 {
+		rogue.ColdBlood.CD.Reset()
+		rogue.GCD.Reset()
+		rogue.AddEnergy(sim, 100, rogue.EnergyRefundMetrics)
+		if !rogue.ColdBlood.Cast(sim, target) {
+			t.Fatal("Cold Blood did not cast")
+		}
+		mh, oh := crits(rogue.MutilateMH), crits(rogue.MutilateOH)
+		if !rogue.Mutilate.Cast(sim, target) {
+			t.Fatal("Mutilate did not cast")
+		}
+		if crits(rogue.MutilateMH) != mh+1 || crits(rogue.MutilateOH) != oh+1 {
+			t.Fatalf("under Cold Blood the main-hand strike crit %d and the off-hand strike %d times, want 1 each",
+				crits(rogue.MutilateMH)-mh, crits(rogue.MutilateOH)-oh)
+		}
+		if coldBlood.IsActive() {
+			t.Fatal("Cold Blood is still up after the Mutilate")
+		}
+	}
+}
+
 // Death Mark under 31 Subtlety points, with and without Coup de Grace 3/3.
 const deathMarkTalents = "--335223031321001101"
 const deathMarkCoupDeGraceTalents = "-3-335223031321001101"
 
-// Death Mark stores its share of the rogue's physical damage per point and pays out what it stored up to the cap.
-// Coup de Grace raises the stored share below the cap and the cap itself, each on its own.
+// Death Mark stores its share of the rogue's physical damage per point, Windfury Totem hits left out, and pays out
+// what it stored up to the cap. Coup de Grace raises the stored share below the cap and the cap itself, each on its own.
 func TestDeathMarkStoresAndPaysOut(t *testing.T) {
 	for _, c := range []struct {
 		name        string
@@ -974,6 +1028,8 @@ func TestDeathMarkStoresAndPaysOut(t *testing.T) {
 			target.OnSpellHitTaken(sim, rogue.SinisterStrike, &core.SpellResult{Target: target, Damage: hit, Outcome: core.OutcomeHit})
 			target.OnPeriodicDamageTaken(sim, rogue.Rupture, &core.SpellResult{Target: target, Damage: hit, Outcome: core.OutcomeHit})
 			target.OnSpellHitTaken(sim, &core.Spell{Unit: targets[1], SpellSchool: core.SpellSchoolPhysical}, &core.SpellResult{Target: target, Damage: hit, Outcome: core.OutcomeHit})
+			windfuryTotemHit := &core.Spell{ActionID: core.ActionID{SpellID: 10610}, Unit: &rogue.Unit, SpellSchool: core.SpellSchoolPhysical}
+			target.OnSpellHitTaken(sim, windfuryTotemHit, &core.SpellResult{Target: target, Damage: hit, Outcome: core.OutcomeHit})
 			poison := &core.Spell{Unit: &rogue.Unit, SpellSchool: core.SpellSchoolNature}
 			target.OnSpellHitTaken(sim, poison, &core.SpellResult{Target: target, Damage: hit, Outcome: core.OutcomeHit})
 			target.OnPeriodicDamageTaken(sim, poison, &core.SpellResult{Target: target, Damage: hit, Outcome: core.OutcomeHit})
@@ -985,7 +1041,7 @@ func TestDeathMarkStoresAndPaysOut(t *testing.T) {
 			mark(5)
 			target.OnSpellHitTaken(sim, rogue.SinisterStrike, &core.SpellResult{Target: target, Damage: 1e7, Outcome: core.OutcomeHit})
 			wantCap := (deathMarkCapBase + 5*deathMarkCapPerPoint + 5*deathMarkCapAPPerPoint*deathMark.MeleeAttackPower(target)) *
-				(1 + rogue.GetStat(stats.PhysicalCritPercent)/100) * coup
+				(1 + rogue.GetStat(stats.PhysicalCritPercent)/100) * coup * deathMarkCapCoup
 			if got := payout(); math.Abs(got-wantCap) > 1e-6 {
 				t.Errorf("Death Mark at 5 points pays out %.4f, want its cap %.4f, raised by Coup de Grace", got, wantCap)
 			}
@@ -1001,7 +1057,7 @@ func TestDeathMarkStoresAndPaysOut(t *testing.T) {
 			rogue.AddStatDynamic(sim, stats.PhysicalCritPercent, 100)
 			target.OnSpellHitTaken(sim, rogue.SinisterStrike, &core.SpellResult{Target: target, Damage: 1e7, Outcome: core.OutcomeHit})
 			highCap := (deathMarkCapBase + 4*deathMarkCapPerPoint + 4*deathMarkCapAPPerPoint*deathMark.MeleeAttackPower(target)) *
-				(1 + rogue.GetStat(stats.PhysicalCritPercent)/100) * coup
+				(1 + rogue.GetStat(stats.PhysicalCritPercent)/100) * coup * deathMarkCapCoup
 			if got := dot.SnapshotBaseDamage; math.Abs(got-highCap) > 1e-6 {
 				t.Errorf("Death Mark at 4 points stored %.4f after a high-cap hit, want its rolling cap %.4f", got, highCap)
 			}
@@ -1019,6 +1075,21 @@ func TestDeathMarkStoresAndPaysOut(t *testing.T) {
 				t.Errorf("Death Mark's payout crit %d times at +100%% crit, want never", crits)
 			}
 		})
+	}
+}
+
+// Preparation finishes the cooldown of Shank with the other rogue abilities.
+func TestPreparationResetsShank(t *testing.T) {
+	sim, rogue, targets := newTankSim(t, deathMarkTalents)
+	if rogue.Preparation == nil || rogue.Shank == nil {
+		t.Fatalf("Preparation %v, Shank %v; want both registered", rogue.Preparation, rogue.Shank)
+	}
+	rogue.Shank.CD.Set(sim.CurrentTime + time.Minute)
+	if !rogue.Preparation.Cast(sim, targets[0]) {
+		t.Fatal("Preparation did not cast")
+	}
+	if !rogue.Shank.CD.IsReady(sim) {
+		t.Errorf("Shank's cooldown runs %v after Preparation, want it finished", rogue.Shank.CD.TimeToReady(sim))
 	}
 }
 
@@ -1286,5 +1357,49 @@ func TestBladeFlurryCopyPaysTheSecondTargetsArmor(t *testing.T) {
 		if want := hit / firstArmor * secondArmor; hit == 0 || math.Abs(copyDamage-want) > 1e-6*want {
 			t.Fatalf("a Sinister Strike of %v brings a copy of %v, want %v", hit, copyDamage, want)
 		}
+	}
+}
+
+// A prepull Blade Flurry uses Poised, and the buff is back at the pull once energy refills out of combat.
+func TestPoisedReturnsWhenEnergyRefillsBeforeThePull(t *testing.T) {
+	player := &proto.Player{
+		Race:          proto.Race_RaceHuman,
+		Class:         proto.Class_ClassRogue,
+		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+		TalentsString: "00530320201-3200132202012321551",
+		Spec:          DefaultOptions,
+		Rotation: &proto.APLRotation{PrepullActions: []*proto.APLPrepullAction{{
+			DoAtValue: &proto.APLValue{Value: &proto.APLValue_Const{Const: &proto.APLValueConst{Val: "-3s"}}},
+			Action: &proto.APLAction{Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{
+				SpellId: &proto.ActionID{RawId: &proto.ActionID_SpellId{SpellId: bladeFlurryRank.ID}},
+			}}},
+		}}},
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	rogue := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue()
+	poised := auraOf(t, rogue, poisedBuff.ID)
+	sim.Reset()
+	sim.PrePull()
+
+	used, refilled := false, false
+	for sim.CurrentTime < 0 {
+		sim.Step()
+		used = used || rogue.BladeFlurryAura.IsActive() && !poised.IsActive()
+		refilled = refilled || used && sim.CurrentTime < 0 && rogue.CurrentEnergy() == rogue.MaximumEnergy()
+	}
+	if !used || !refilled {
+		t.Fatalf("before the pull Blade Flurry used Poised %v and energy refilled after it %v, want both", used, refilled)
+	}
+	if !poised.IsActive() {
+		t.Fatal("Poised is down at the pull after energy refilled out of combat")
+	}
+	withBuff := rogue.SinisterStrike.Cost.GetCurrentCost()
+	poised.Deactivate(sim)
+	if without := rogue.SinisterStrike.Cost.GetCurrentCost(); withBuff >= without {
+		t.Errorf("Sinister Strike costs %v with Poised and %v without, want less with it", withBuff, without)
 	}
 }

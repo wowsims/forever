@@ -216,7 +216,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 	async runIndividualSim(onProgress: WorkerProgressCallback, options: RunSimOptions = {}) {
 		this.resultsViewer.setPending();
 		try {
-			const result = await this.sim.runs.start(SimRunKind.IndividualSim, () => this.sim.runSim({ ...options, onProgress, raw: false }));
+			const result = await this.sim.runs.start(SimRunKind.IndividualSim, () => this.sim.runSim({ ...options, precision: true, onProgress, raw: false }));
 			this.notifyIfCancelled(result);
 			return result;
 		} catch (e) {
@@ -259,8 +259,14 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 	applyDefaultConfigOptions(config: IndividualSimUIConfig<SpecType>): IndividualSimUIConfig<SpecType> {
 		config.otherInputs.inputs = [
 			...(this.player.getPlayerSpec().isTankSpec ? [OtherInputs.RetributionAuraSpellPower, OtherInputs.ThornsSpellPower] : []),
-			// Every page with an Input Delay also takes its slowest one, which makes the reaction a range.
-			...config.otherInputs.inputs.flatMap(input => (input === OtherInputs.InputDelay ? [input, OtherInputs.InputDelayMax] : [input])),
+			// Every page with an Input Delay or a Channel Clip Delay also takes its slowest one, which makes it a range.
+			...config.otherInputs.inputs.flatMap(input =>
+				input === OtherInputs.InputDelay
+					? [input, OtherInputs.InputDelayMax]
+					: input === OtherInputs.ChannelClipDelay
+						? [input, OtherInputs.ChannelClipDelayMax]
+						: [input],
+			),
 		];
 
 		return config;

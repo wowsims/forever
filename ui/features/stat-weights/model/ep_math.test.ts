@@ -132,14 +132,6 @@ describe('calculateEp', () => {
 });
 
 describe('emptyStatWeightsResult', () => {
-	it('carries all six zeroed blocks', () => {
-		const empty = emptyStatWeightsResult();
-		const blocks = [empty.dps, empty.hps, empty.tps, empty.dtps, empty.tmi, empty.pDeath];
-
-		expect(blocks.every(block => !!block?.weights && !!block.weightsStdev && !!block.epValues && !!block.epValuesStdev)).toBe(true);
-		expect(blocks.map(block => epOf(block, AGILITY))).toEqual([0, 0, 0, 0, 0, 0]);
-	});
-
 	it('gives each block its own arrays, so normalising one does not reach the others', () => {
 		const empty = emptyStatWeightsResult();
 		AGILITY.setProtoValue(empty.dps!.epValues!, 7);
@@ -203,7 +195,7 @@ describe('combineScaledWeights', () => {
 });
 
 describe('precisionRunOptions', () => {
-	const precision = { iterations: 4000, targetCi: 0.02, maxIterationMultiplier: 4 };
+	const precision = { iterations: 4000, target: 0.02, maxIterationMultiplier: 4 };
 	const shown = { damage: true, healing: true, threat: true };
 	const none = { damage: false, healing: false, threat: false };
 

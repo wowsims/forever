@@ -64,7 +64,8 @@ export const OtherDefaults: Partial<SimUIOtherDefaults> = {
 	distanceFromTarget: 25,
 	inFrontOfTarget: true,
 	tanks: [{ type: UnitReference_Type.Player, index: 0 }],
-	reactionTime: 250,
+	reactionTime: 150,
+	reactionTimeMax: 350,
 	healingModel: HealingModel.create({
 		hps: 1300,
 		cadenceSeconds: 0.4,

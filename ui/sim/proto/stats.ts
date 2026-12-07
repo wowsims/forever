@@ -287,6 +287,10 @@ export class UnitStat {
 	static getAll(): Array<UnitStat> {
 		return [UnitStat.getAllStats(), UnitStat.getAllPseudoStats()].flat();
 	}
+	/** The unit stat at an index of the sim's: the stats, then the pseudo stats (UnitStatFromIdx in sim/core/stats/stats.go). */
+	static fromIndex(index: number): UnitStat {
+		return UnitStat.getAll()[index];
+	}
 
 	// Returns the "parent" Stat (such as HitRating) associated with a
 	// "child" PseudoStat (such as PhysicalHitPercent), or null if there is
@@ -370,16 +374,15 @@ const RATING_CHANNELS = new Map<Stat, { channels: [PseudoStat, PseudoStat, Pseud
 ]);
 const CHANNEL_PSEUDO_STATS = new Set([...RATING_CHANNELS.values()].flatMap(({ channels }) => channels));
 
-// The classes whose Ranged Hit % never falls back to hit rating, so hit that reaches ranged attacks alone is worth the
-// weight the weights give Ranged Hit % and nothing when they leave it out. A warrior's Thunder Clap rolls spell hit and
-// a shaman has no ranged attack. A paladin's Judgement of Righteousness, Judgement of Fury and Hammer of Wrath roll
-// ranged hit on top of melee hit, a small share of what hit rating is worth, which the paladin specs weigh as Ranged
-// Hit % of its own.
-// ClassesWithoutRangedHitFallback in sim/core/unit.go is the back end's copy; the two are kept in sync by hand.
-const CLASSES_WITHOUT_RANGED_HIT_FALLBACK: ReadonlySet<Class> = new Set([Class.ClassWarrior, Class.ClassPaladin, Class.ClassShaman]);
+// The rating channel percents among a spec's display stats: the channels its hit, crit and haste rating weights
+// stand for.
+export const epChannelsOf = (displayStats: ReadonlyArray<UnitStat>): PseudoStat[] =>
+	displayStats.flatMap(stat => (stat.isPseudoStat() && CHANNEL_PSEUDO_STATS.has(stat.getPseudoStat()) ? [stat.getPseudoStat()] : []));
 
-const channelHasEPFallback = (pseudoStat: PseudoStat, playerClass: Class): boolean =>
-	pseudoStat !== PseudoStat.PseudoStatRangedHitPercent || !CLASSES_WITHOUT_RANGED_HIT_FALLBACK.has(playerClass);
+// Whether a channel percent the weights leave at 0 may fall back to its rating's weight: where the spec shows it, or
+// where it shows none of that rating's channels. ChannelHasEPFallback in sim/core/unit.go is the back end's copy; the two are kept in sync by hand.
+const channelHasEPFallback = (channels: ReadonlyArray<PseudoStat>, pseudoStat: PseudoStat, epChannels: ReadonlyArray<PseudoStat>): boolean =>
+	epChannels.includes(pseudoStat) || !channels.some(channel => epChannels.includes(channel));
 
 const displayStatOrder: Array<UnitStat> = [
 	UnitStat.fromStat(Stat.StatHealth),
@@ -548,10 +551,11 @@ export class Stats {
 	// The part of a rating's melee, ranged and spell percents every channel holds is worth the rating's
 	// weight, or, where the weights leave the rating at 0, the sum of the channel weights they give.
 	// What a channel holds beyond it is worth that percent's own weight. A channel the weights leave at
-	// 0 falls back to what the rating is worth past the channels they weigh, and any other percent to
-	// its rating's weight. The fallbacks of one rating count once, as the largest, since the one rating
-	// raises them all. A class in CLASSES_WITHOUT_RANGED_HIT_FALLBACK gets no fallback for Ranged Hit %.
-	computeEP(epWeights: Stats, playerClass: Class): number {
+	// 0 falls back to what the rating is worth past the channels they weigh where channelHasEPFallback
+	// allows it for epChannels, the channel percents the spec shows (epChannelsOf), and any other percent
+	// to its rating's weight. The fallbacks of one rating count once, as the largest, since the one rating
+	// raises them all.
+	computeEP(epWeights: Stats, epChannels: ReadonlyArray<PseudoStat>): number {
 		let total = 0;
 		this.stats.forEach((stat, idx) => {
 			total += stat * epWeights.stats[idx];
@@ -581,7 +585,7 @@ export class Stats {
 			total += common * (perPercent || weighted);
 			const residual = Math.max(0, perPercent - weighted);
 			channels.forEach((pseudoStat, i) =>
-				addPercent(rating, pseudoStat, values[i] - common, channelHasEPFallback(pseudoStat, playerClass) ? residual : 0),
+				addPercent(rating, pseudoStat, values[i] - common, channelHasEPFallback(channels, pseudoStat, epChannels) ? residual : 0),
 			);
 		});
 

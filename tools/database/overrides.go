@@ -60,6 +60,7 @@ var IgnoreMissingEffectBySpellID = map[int]string{
 	1298517: "Book of the Dead - a dummy aura with no tooltip; whatever it does in game, the skeleton's measured numbers hold it (EV-0217)",
 	1317479: "Gnomish Battle Chicken - a dummy aura with no tooltip; whatever it does in game, the chicken's measured numbers hold it (EV-0241)",
 	1317480: "Gnomish Battle Chicken's Battle Squawk - a dummy aura with no tooltip; whatever it does in game, the chicken's measured numbers hold it (EV-0241)",
+	1318325: "Arcanite Dragonling - a dummy aura with no tooltip; whatever it does in game, the dragonling's measured numbers hold it (EV-0270)",
 	1318846: "Eye of the Beast - no tooltip and no mechanic; the item's crit and its on-use are its other two effects",
 }
 
@@ -117,6 +118,12 @@ var ItemSetClasses = map[int32]proto.Class{
 	528: proto.Class_ClassPaladin, // Redemption Armor
 	529: proto.Class_ClassWarlock, // Plagueheart Raiment
 	530: proto.Class_ClassHunter,  // Cryptstalker Armor
+}
+
+// Quest rewards every class wears in Forever, which ApplyQuestClasses leaves open whatever their quests' classes,
+// keyed by item id.
+var QuestClassExemptions = map[int32]string{
+	219345: "Infernal Lasso: its quest names hunters and druids, and wearers of all nine classes are seen (EV-0258)",
 }
 
 // NPCs QuestieDB lists as vendors that sell nothing in game, keyed by NPC id.
@@ -234,7 +241,7 @@ var ItemDenyList = map[int32]struct{}{
 	22736: {},
 	23363: {}, // Titanic Breastplate
 	24265: {},
-	// Season of Discovery items the game files still carry. Forever gives most of what it keeps a new id; SoD ids whose rows Forever re-budgeted itself are not listed.
+	// Season of Discovery items the game files still carry. Forever gives most of what it keeps a new id; SoD ids whose rows Forever re-budgeted itself, or that Forever players wear (EV-0258), are not listed.
 	202256: {}, // Privateer's Ornate Pistol
 	205218: {}, // Libram of Discovery
 	205420: {}, // Libram of Judgement
@@ -257,7 +264,6 @@ var ItemDenyList = map[int32]struct{}{
 	208851: {}, // Libram of Justice
 	210195: {}, // Unbalanced Idol
 	210534: {}, // Idol of the Wild
-	210781: {}, // Phoenix Bindings
 	211472: {}, // Libram of Banishment
 	211500: {}, // Resilient Cloth Headband
 	211856: {}, // Resilient Mail Coif
@@ -276,13 +282,8 @@ var ItemDenyList = map[int32]struct{}{
 	213594: {}, // Idol of the Heckler
 	215112: {}, // UNUSED - Cloak of Arcane Insulation
 	215113: {}, // UNUSED - Razor-Lined Shoulderpads
-	215365: {}, // Invoker's Mantle
-	215366: {}, // Invoker's Cord
 	217270: {}, // Turtle Scale Gloves
 	217273: {}, // Golden Scale Gauntlets
-	217287: {}, // Greater Mystic Wand
-	217314: {}, // Moonsight Rifle
-	219345: {}, // Infernal Lasso
 	220794: {}, // Knight's Plate Hauberk
 	220795: {}, // Knight-Lieutenant's Plate Pauldrons
 	220796: {}, // Blood Guard's Plate Pauldrons
@@ -1058,6 +1059,7 @@ var ConsumableAllowList = []int32{
 	13452, // Elixir of the Mongoose
 	13454, // Greater Arcane Elixir
 	12662, // Demonic Rune
+	20520, // Dark Rune, a Trade Goods item as Demonic Rune is
 	12217, // Dragonbreath Chili, whose proc sim/common/forever registers by hand
 	12451, // Juju Power, a Quest-class item
 	12460, // Juju Might, a Quest-class item
@@ -1108,6 +1110,9 @@ var ConsumableDenyList = []int32{
 	275069, // Scroll of Rat Familiar
 	277483, // Scroll of Frog Familiar
 	277493, // Scroll of Cat Familiar
+	// Scourge Invasion rewards, which phase 1 does not hold
+	23122, // Consecrated Sharpening Stone
+	23123, // Blessed Wizard Oil
 	// Season of Discovery consumables the game files still carry
 	206177, // Pine Nut Butter
 	210708, // Elixir of Coalesced Regret

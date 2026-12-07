@@ -10,7 +10,7 @@ import {
 	type Stat,
 	type WeaponType,
 } from '@generated/proto/common';
-import { type DatabaseFilters, FactionFilter } from '@generated/proto/ui';
+import { DatabaseFilters, FactionFilter } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import {
 	translateAreaType,
@@ -31,12 +31,14 @@ import { itemOwnStats } from '@sim/proto/items';
 import { Sim } from '@sim/sim';
 import { subscribePlayerField, subscribeSimField } from '@sim/state/subscriptions';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
+import { Button } from '@ui-kit/Button';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import { Dialog } from '@ui-kit/Dialog';
 import { MultiComboBox } from '@ui-kit/MultiComboBox';
 import { NumberField } from '@ui-kit/TextField';
 import { useMemo } from 'react';
 
+import { resetGearFilters } from '../../model/active_filters';
 import { MenuSection } from './MenuSection';
 
 const factionLabels: Record<Faction, string> = {
@@ -151,6 +153,8 @@ export const FiltersMenuView = ({
 		);
 	};
 	const multiCount = (field: MultiPickField, types: ReadonlyArray<number>) => types.length + filters[field].length;
+	const defaults = DatabaseFilters.clone(filters);
+	resetGearFilters(defaults, armorTypes);
 
 	return (
 		<Dialog
@@ -160,7 +164,17 @@ export const FiltersMenuView = ({
 			size="md"
 			elevated
 			bodyClassName="gap-2"
-			title={i18n.t('gear_tab.gear_picker.filters.title')}>
+			title={i18n.t('gear_tab.gear_picker.filters.title')}
+			footer={
+				<Button
+					variant="outline-primary"
+					size="sm"
+					data-testid="filters-reset"
+					disabled={DatabaseFilters.equals(defaults, filters)}
+					onClick={() => onFiltersChange(next => resetGearFilters(next, armorTypes))}>
+					{i18n.t('gear_tab.gear_picker.filters.reset')}
+				</Button>
+			}>
 			<MenuSection name={i18n.t('gear_tab.gear_picker.filters.general')}>
 				<div className="relative grid grid-cols-2 gap-x-(--modal-padding)">
 					{numberInput('minIlvl', 'filters-min-ilvl', i18n.t('gear_tab.gear_picker.filters.min_ilvl'), { showZeroes: false })}

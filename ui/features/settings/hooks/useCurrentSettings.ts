@@ -23,6 +23,7 @@ export const useCurrentSettings = () => {
 			subscribePlayerField(host.player, 'reactionTime'),
 			subscribePlayerField(host.player, 'reactionTimeMax'),
 			subscribePlayerField(host.player, 'channelClipDelay'),
+			subscribePlayerField(host.player, 'channelClipDelayMax'),
 			subscribePlayerField(host.player, 'inFrontOfTarget'),
 			subscribePlayerField(host.player, 'distanceFromTarget'),
 			subscribePlayerField(host.player, 'healingModel'),

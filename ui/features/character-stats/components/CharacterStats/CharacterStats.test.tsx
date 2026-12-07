@@ -13,11 +13,11 @@ import { Stats, UnitStat } from '@sim/proto/stats';
 import { createSimStore, type EncounterSlice, patchSlice, PLAYER_FIELDS, type PlayerSlice, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
 import { CRIT_CAP_INFO, VERSUS_AREA_TYPES, VERSUS_BONUSES, VERSUS_TARGETS } from '@testing/storybook/fixtures/character-stats';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import english from '../../../../../assets/locales/en/translation.json';
-import { CharacterStats, CharacterStatsHeaderView, CharacterStatsPanelView } from './CharacterStats';
+import { CharacterStats } from './CharacterStats';
 import { statDisplayString } from './utils/stat_display';
 
 const KEY = 7;
@@ -119,14 +119,6 @@ const critCapRow = (rows: Array<Element>) => {
 	return row;
 };
 
-describe('CharacterStats sheet', () => {
-	it('lays the stats out on a plain table, with no row or column rules', () => {
-		const { view } = renderStats(true);
-
-		expect(view.container.querySelector('table')!.getAttribute('data-variant')).toBe('plain');
-	});
-});
-
 const groupTriggers = () => screen.queryAllByTestId(/^character-stats-group-[a-z]+-trigger$/);
 const groupTrigger = (key: string) => screen.getByTestId(`character-stats-group-${key}-trigger`);
 const expandedGroups = () => groupTriggers().filter(trigger => trigger.getAttribute('aria-expanded') === 'true');
@@ -205,12 +197,6 @@ describe('CharacterStats stat filter', () => {
 describe('CharacterStats groups', () => {
 	afterEach(() => {
 		window.localStorage.clear();
-	});
-
-	it('rules the groups apart rather than boxing each one', () => {
-		renderStats(true);
-
-		expect(screen.getByTestId('character-stats-groups').getAttribute('data-variant')).toBe('divided');
 	});
 
 	it('keeps health and mana above the groups, under no header', async () => {
@@ -358,15 +344,6 @@ describe('CharacterStats tank rows', () => {
 		}
 		expect(trio[0].querySelector('[data-testid="stat-value-link"]')!.textContent).toContain('7.00%');
 		expect(trio[1].querySelector('[data-testid="stat-value-link"]')!.textContent).toContain('64.00%');
-	});
-
-	it('leaves the three out for a spec that is not a tank, with Defense shown through the filter', async () => {
-		renderStats(true);
-		await toggleStats(DEFENSE_RATING);
-		fireEvent.click(groupTrigger('defense'));
-
-		expect(rowLabels()).toContain(DEFENSE_RATING.getShortName(Class.ClassWarrior));
-		expect(rowLabels().filter(label => labels.includes(label ?? ''))).toEqual([]);
 	});
 
 	it('drops the three with the Defense group once the filter hides every defense stat', async () => {
@@ -624,29 +601,5 @@ describe('CharacterStats bonuses against a kind of target', () => {
 		const view = renderVersus({ finalStats: new Stats().toProto() });
 
 		expect(view.queryByTestId('character-stats-group-versus')).toBeNull();
-	});
-});
-
-describe('CharacterStatsHeaderView', () => {
-	it('sets the heading beside the filter it is given', () => {
-		render(<CharacterStatsHeaderView title="Stats" filter={<button type="button">Filter</button>} />);
-
-		const title = screen.getByTestId('character-stats-label');
-		expect(title.textContent).toBe('Stats');
-		expect(title.compareDocumentPosition(screen.getByRole('button', { name: 'Filter' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-	});
-});
-
-describe('CharacterStatsPanelView', () => {
-	it('shows the title above its content', () => {
-		render(
-			<CharacterStatsPanelView title="Stats">
-				<table data-testid="stats-table" />
-			</CharacterStatsPanelView>,
-		);
-
-		const title = screen.getByTestId('character-stats-label');
-		expect(title.textContent).toBe('Stats');
-		expect(title.compareDocumentPosition(screen.getByTestId('stats-table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});
 });

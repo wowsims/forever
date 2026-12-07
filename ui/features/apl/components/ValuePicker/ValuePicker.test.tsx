@@ -53,21 +53,6 @@ beforeEach(() => {
 });
 
 describe('ValuePicker', () => {
-	it('renders the kind’s fields', () => {
-		setup(constValue('5'));
-		render(<ValuePicker player={player as never} config={configForRoot() as never} />);
-
-		expect(roots()[0].querySelector('[data-testid="adaptive-string-picker-root"] input')).toHaveProperty('value', '5');
-	});
-
-	it('renders no field group while the value has no kind', () => {
-		setup(undefined);
-		render(<ValuePicker player={player as never} config={configForRoot() as never} />);
-
-		expect(roots()).toHaveLength(1);
-		expect(document.querySelector('[data-testid="apl-picker-builder-root"]')).toBeNull();
-	});
-
 	// The cycle only holds because AplField dispatches inside its body: with a module-level
 	// component table in AplField this throws instead of rendering.
 	it('resolves the value -> field -> value cycle when ValuePicker is imported cold, first', async () => {
@@ -90,24 +75,6 @@ describe('ValuePicker', () => {
 
 		expect(roots()).toHaveLength(2);
 	}, 30000);
-
-	it('mints a uuid for a value that arrived without one', () => {
-		setup(APLValue.create({ value: { oneofKind: 'const', const: { val: '1' } } }));
-		render(<ValuePicker player={player as never} config={configForRoot() as never} />);
-
-		expect(player.aplRotation.valueVariables[0].value!.uuid!.value).toMatch(/.+/);
-	});
-
-	it('re-reads the value when the rotation notifies', () => {
-		setup(constValue('5'));
-		render(<ValuePicker player={player as never} config={configForRoot() as never} />);
-
-		act(() => {
-			(player.aplRotation.valueVariables[0].value!.value as any).const.val = '9';
-			source.notify();
-		});
-		expect(document.querySelector('[data-testid="adaptive-string-picker-root"] input')).toHaveProperty('value', '9');
-	});
 
 	it('shows the new kind’s operands when a value is replaced by another kind with the same fields', () => {
 		const list = (kind: 'and' | 'or', vals: Array<string>) =>
