@@ -217,7 +217,7 @@ export class Encounter {
 				[Stat.StatBlockValue]: 54,
 				[Stat.StatHealth]: 1428900,
 			}).asProtoArray(),
-			minBaseDamage: 2601,
+			minBaseDamage: 3757,
 			damageSpread: 0.5,
 			tankIndex: 0,
 			swingSpeed: 2,

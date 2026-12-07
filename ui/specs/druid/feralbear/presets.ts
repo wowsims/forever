@@ -18,7 +18,6 @@ export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalent
 const encounter = Encounter.defaultEncounterProto();
 encounter.duration = 180;
 encounter.durationVariation = 5;
-encounter.targets[0].minBaseDamage = 6500;
 export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', encounter);
 
 export const DefaultEp = BearEp;
