@@ -11,7 +11,8 @@ settings:
   reaction_time 150ms 350ms
   in_front_of_target
   distance_from_target 5
-  healing_model(hps=2200,
+  // 2.4 x the 795 damage taken per second of the default gear against the default target, as for Protection Warrior.
+  healing_model(hps=1900,
       cadence_seconds=0.4,
       cadence_variation=1.2,
       absorb_frac=0.02,

@@ -130,8 +130,8 @@ export const DefaultConsumables = ConsumesSpec.create({
 });
 
 // Classic Era Molten Core logs: the healing that lands on the main tank, overhealing included, comes to 2.4 x
-// its damage taken, in heals about 0.3 s apart, 1.5% of it as absorbs. The HPS is 2.4 x the 318 damage taken per
-// second of the Balanced Pre-BiS gear against the default target, rounded down to 760. The Inspiration uptime is not
+// its damage taken, in heals about 0.3 s apart, 1.5% of it as absorbs. The HPS is 2.4 x the 854 damage taken per
+// second of the Balanced Pre-BiS gear against the default target, rounded down to 2050. The Inspiration uptime is not
 // from the logs.
 export const OtherDefaults: Partial<SimUIOtherDefaults> = {
 	profession1: Profession.Engineering,
@@ -139,7 +139,7 @@ export const OtherDefaults: Partial<SimUIOtherDefaults> = {
 	race: Race.RaceOrc,
 	distanceFromTarget: 0,
 	healingModel: HealingModel.create({
-		hps: 760,
+		hps: 2050,
 		cadenceSeconds: 0.3,
 		cadenceVariation: 0.64,
 		absorbFrac: 0.015,
