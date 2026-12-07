@@ -754,7 +754,7 @@ func TestBulkRankingRankToBaselineLeavesEachCandidateOnItsPair(t *testing.T) {
 	values := func(lane, _ int32) []float64 {
 		return [][]float64{swinging(0, -1, 19), swinging(5, -1, 19), swinging(1, 1, 19), swinging(-2.05, 1, 121)}[lane]
 	}
-	ranking := newBulkRanking(3, 3, defaultTarget)
+	ranking := newBulkRanking(3, 3, targetOptions)
 	ranking.toBaseline = true
 	decidedRounds := runRanking(t, ranking, values)
 
