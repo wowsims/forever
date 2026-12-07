@@ -44,10 +44,7 @@ export const ItemListHeaderRow = ({ label, ep, sortBy, sortDirection, onSort }: 
 				</h6>
 			)}
 			{ep && (
-				<h6
-					className="float-right flex w-24 items-center select-none max-md:w-16"
-					data-testid="ep-label"
-					style={{ display: ep.showValues ? undefined : 'none' }}>
+				<h6 className="flex w-24 items-center select-none max-md:w-16" data-testid="ep-label" style={{ display: ep.showValues ? undefined : 'none' }}>
 					<Button
 						variant="unstyled"
 						className="flex items-center text-inherit [font:inherit] focus-visible:focus-ring"
