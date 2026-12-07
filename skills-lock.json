@@ -75,12 +75,12 @@
     "wowsims-siml": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "f16741149fd6e064c27cb0541844224f4d1d30781f6507f4a2fdcfc3ee321a76"
+      "computedHash": "2898c17fa3b434370a0bd34cb7d3d49581b1ce04557c2640883a1522cb3ff292"
     },
     "wowsims-spec-implementation": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "01ce0f4f416983ffcbd0be4ed25af01f1e6e64fe9285de6bf77d474ecc0d8dff"
+      "computedHash": "77b583f666e2203e535a396d6e8560583bf2c2450b3c616fc1e83279228918b3"
     },
     "wowsims-spell-store": {
       "source": "./.github/skills",
@@ -100,7 +100,7 @@
     "wowsims-ui": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "4938448c99fcc450c89ddf4b78f58d32fd884a899db788735a13de97a07b05cf"
+      "computedHash": "1060c249af8222bcad1f434f5606c471dcc9e1d393b1e5d29595f11f12df6532"
     }
   }
 }
