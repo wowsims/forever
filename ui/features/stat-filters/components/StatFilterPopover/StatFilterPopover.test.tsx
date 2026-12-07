@@ -62,7 +62,7 @@ describe('StatFilterList', () => {
 		]);
 	});
 
-	// The test setup loads no locale, so every stat reads as its own key; the real names are what collide.
+	// The test setup loads no locale, so every stat reads as its own key. The real names are what collide.
 	describe('with the English names', () => {
 		beforeAll(() => {
 			i18n.addResourceBundle('en', 'translation', english, true, true);

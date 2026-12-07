@@ -4,7 +4,7 @@ import { useReadyStoreSubscribe } from '@sim/hooks/useReadyStoreSubscribe';
 import { useSimReady } from '@sim/hooks/useSimReady';
 import { subscribeAll, subscribePartyBuffs, subscribePlayerField, subscribeRaidField } from '@sim/state/subscriptions';
 
-// The live settings as the Saved Settings panel saves them; null until the sim is ready.
+// The live settings as the Saved Settings panel saves them, or null until the sim is ready.
 export const useCurrentSettings = () => {
 	const host = useSimHost();
 	const ready = useSimReady();

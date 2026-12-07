@@ -4,7 +4,7 @@ import clsx from 'clsx';
 
 export interface EpCellProps {
 	ep: number;
-	/** What the equipped item is worth; null when nothing is equipped to compare against. */
+	/** What the equipped item is worth, or null when nothing is equipped to compare against. */
 	equippedEP: number | null;
 }
 

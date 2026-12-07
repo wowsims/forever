@@ -11,7 +11,7 @@ interface ItemSortableOptions {
 	disabled: boolean;
 }
 
-/** Registers the item with the sortable above it and reads its drag marks; inert without one. */
+/** Registers the item with the sortable above it and reads its drag marks. It is inert without one. */
 export const useItemSortable = ({ key, element, place, disabled }: ItemSortableOptions) => {
 	const sortable = useContext(SortableContext);
 	const { group, id, index, parentId } = place;

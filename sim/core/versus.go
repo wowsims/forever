@@ -105,7 +105,7 @@ func (character *Character) RegisterVersusProc(source ActionID, targets VersusTa
 }
 
 // Lists an expiring aura's stats against the mob types on the stats sheet, whose own versus stats show
-// them only while it is up; a build-phase aura shows there already. Each stat is listed, also two
+// them only while it is up. A build-phase aura shows there already. Each stat is listed, also two
 // against the same mob types.
 func (aura *Aura) RegisterVersusStats(source ActionID, bonus stats.Stats, mobTypes []proto.MobType) {
 	statMap := versusStatMap(bonus)

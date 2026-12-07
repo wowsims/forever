@@ -802,7 +802,7 @@ func TestShankPutsVenomUpBeforeItsPoisonProcs(t *testing.T) {
 }
 
 // Mutilate's strikes take the poison bonus from the target's poisons at the cast. On a clean target, a Deadly Poison
-// either strike puts up raises neither strike; on a target poisoned before the cast, both strikes take the bonus.
+// either strike puts up raises neither strike. On a target poisoned before the cast, both strikes take the bonus.
 func TestMutilateTakesThePoisonBonusFromThePoisonsAtTheCast(t *testing.T) {
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
 	for i := range items {
@@ -841,7 +841,7 @@ func TestMutilateTakesThePoisonBonusFromThePoisonsAtTheCast(t *testing.T) {
 	rogue.AutoAttacks.SetOH(oh)
 	poison := rogue.DeadlyPoison.Dot(target)
 
-	// One Mutilate; each strike's damage, 0 for a strike that was not a normal hit, and whether Deadly Poison was up
+	// One Mutilate: each strike's damage, 0 for a strike that was not a normal hit, and whether Deadly Poison was up
 	// at the cast and after it.
 	mutilate := func(poisoned bool) (mhDamage, ohDamage float64, before, after bool) {
 		t.Helper()

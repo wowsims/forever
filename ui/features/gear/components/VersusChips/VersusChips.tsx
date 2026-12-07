@@ -49,7 +49,7 @@ export interface VersusChipsViewProps {
 	item: UIItem;
 	targets: ReadonlyArray<Target>;
 	areaTypes: ReadonlyArray<AreaType>;
-	/** The sim's factors for the worn items, matched to `item` by id; an item not worn has none. */
+	/** The sim's factors for the worn items, matched to `item` by id. An item not worn has none. */
 	versusEffects: ReadonlyArray<VersusEffect>;
 }
 

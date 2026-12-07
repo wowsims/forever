@@ -10,8 +10,8 @@ import (
 )
 
 // One rank of a paladin aura: the spell the caster used and the number it states. Retribution
-// Aura's damage shield deals Value; every other aura reads its amount off the spell. The paladin
-// registers an aura per rank; each joins the same categories as the generated party-buff copy, which
+// Aura's damage shield deals Value. Every other aura reads its amount off the spell. The paladin
+// registers an aura per rank. Each joins the same categories as the generated party-buff copy, which
 // is the top rank.
 type PaladinAuraRank struct {
 	SpellID int32
@@ -21,7 +21,7 @@ type PaladinAuraRank struct {
 
 var RetributionAuraMaxRank = PaladinAuraRank{SpellID: 10301, Value: RetributionAuraValue(0)}
 
-// A name with the rank the paladin cast; the max rank the raid config applies carries none.
+// A name with the rank the paladin cast. The max rank the raid config applies carries none.
 func paladinRankName(name string, rank int32) string {
 	if rank > 0 {
 		return fmt.Sprintf("%s Rank %d", name, rank)
@@ -65,7 +65,7 @@ func NewSpellDataRetributionAuraRank(char *core.Character, isPlayer bool, rank P
 }
 
 // One rank of a judgement debuff: the spell the target shows and the number it states. The
-// paladin registers a rank per row; the debuff panel applies the max rank, carried by the *MaxRank
+// paladin registers a rank per row. The debuff panel applies the max rank, carried by the *MaxRank
 // values with Rank 0.
 type JudgementRank struct {
 	SpellID int32
@@ -162,7 +162,7 @@ func NewSpellDataJudgementOfLightAuraRank(target *core.Unit, caster *core.Unit, 
 
 // Whoever lands a damaging melee hit on the judged target rolls the judgement's chance to be healed for
 // the rank's amount. The caster's proc chance mods, e.g. Improved Judgement of Light, raise that
-// chance; the raid's copy has no caster. The heal is the attacker's own spell, so its threat goes to
+// chance. The raid's copy has no caster. The heal is the attacker's own spell, so its threat goes to
 // the attacker.
 func AttachJudgementOfLightHeal(aura *core.Aura, caster *core.Unit, rank JudgementRank) *core.Aura {
 	healRow := spelldata.MustFind(rank.HealID)

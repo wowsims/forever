@@ -44,7 +44,7 @@ type statWeightLane struct {
 // Lane 0 is the baseline, and each stat adds a lane below the baseline where it has one, then one above. Every lane
 // runs at least the floor. With a target, the reference stats of the targeted metrics leave
 // together once each of their EPs is within the target, and any other stat leaves once the reference stats have and
-// its own EP is within it; a stat whose weight is 0 in every targeted metric leaves without waiting, from the floor on,
+// its own EP is within it. A stat whose weight is 0 in every targeted metric leaves without waiting, from the floor on,
 // as a stat whose runs repeat the baseline does at the floor. A stat never comes back, so the ± it leaves at is the ±
 // the result shows. The baseline leaves with the last stat, and every lane at the cap leaves. Without a target every
 // lane runs the request's count.
@@ -125,7 +125,7 @@ func (rule *statWeightRule) progressOf(perSide []float64) []*proto.StatWeightsSt
 }
 
 // The rule a run of the requests decides by. With a target every lane runs at least the requests' count and at most Max
-// times it, or the int32 range without a Max; without one every lane runs the count.
+// times it, or the int32 range without a Max. Without a target every lane runs the count.
 func statWeightRoundRule(target *proto.StatWeightsTarget, requests *proto.StatWeightRequestsData) *proto.RoundRule {
 	iterations := requests.BaseRequest.SimOptions.Iterations
 	precision := &proto.StatWeightsRule{

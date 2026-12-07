@@ -38,7 +38,7 @@ export const parseFooterContent = (manifest: unknown): FooterContent | null => {
 	};
 };
 
-/** Fetches the shared manifest; resolves to null when it cannot be read. */
+/** Fetches the shared manifest, and resolves to null when it cannot be read. */
 export const fetchFooterContent = (signal?: AbortSignal): Promise<FooterContent | null> =>
 	fetch(VERSIONS_MANIFEST_URL, { signal })
 		.then(response => (response.ok ? response.json() : null))

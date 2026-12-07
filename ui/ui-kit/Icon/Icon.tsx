@@ -17,7 +17,7 @@ export interface IconProps extends Omit<HTMLAttributes<HTMLElement>, 'style'> {
 	/** One width for every glyph (`fa-fw`), so icons in a column line up; otherwise the icon is as wide as its glyph (`fa-width-auto`). */
 	fixedWidth?: boolean;
 	className?: string;
-	/** The icon's accessible name (`aria-label`); without one the icon is hidden from assistive tech. */
+	/** The icon's accessible name (`aria-label`). Without one the icon is hidden from assistive tech. */
 	title?: string;
 	testId?: string;
 }

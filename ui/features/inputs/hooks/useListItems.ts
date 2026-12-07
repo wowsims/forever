@@ -36,7 +36,7 @@ export const useListItems = <M, T>(modObject: M, config: ListItemsConfig<M, T>) 
 
 	const indexOfKey = (list: ReadonlyArray<T>, key: number) => list.findIndex((candidate, i) => keyFor(candidate, i) === key);
 
-	// Indices name rows of the render the caller saw; each operation finds that row in a fresh read,
+	// Indices name rows of the render the caller saw. Each operation finds that row in a fresh read,
 	// so a write the render has not caught up with moves the index along with its row.
 	const rendered = value;
 	const locate = (list: ReadonlyArray<T>, index: number) => (index >= 0 && index < rendered.length ? indexOfKey(list, keyFor(rendered[index], index)) : -1);

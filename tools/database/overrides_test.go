@@ -562,7 +562,7 @@ func TestListedSetPieceIsDroppedBesideAnUnlistedOne(t *testing.T) {
 	}
 }
 
-// Of two sets sharing a name, the lower set id's pieces of a type the higher set has go and the higher's stay; the
+// Of two sets sharing a name, the lower set id's pieces of a type the higher set has go and the higher's stay. The
 // lower set's piece of a type the higher set lacks stays and joins the higher set with its classes, and a set alone
 // under its name, an item with no set and an ItemAllowList item of the lower set stay.
 func TestLowerSameNameSetIsDropped(t *testing.T) {

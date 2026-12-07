@@ -113,7 +113,7 @@ type Override struct {
 	Source  string // "EV-<n>" (docs/evidence), "tbc-carryover", "vanilla-carryover", "observed", "tooltip", "owner decision", "estimate"
 }
 
-// Tooltip-only area bonuses ("doubled in X areas"). Groups are AreaGroup ids; any counts.
+// Tooltip-only area bonuses ("doubled in X areas"). Groups are AreaGroup ids, and any counts.
 type AreaBonus struct {
 	SpellID            int32
 	Groups             []int32

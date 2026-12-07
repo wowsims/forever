@@ -7,7 +7,7 @@ import (
 )
 
 // Frigid Power, the Frost damage buff every Ice Barrier cast applies. No effect of Ice Barrier names
-// it; its tooltip does ("$1326891s1%").
+// it. Its tooltip does ("$1326891s1%").
 var frigidPowerRank = spellData.IceBarrierTriggered.ByID(1326891)
 
 // Only the highest rank is registered.

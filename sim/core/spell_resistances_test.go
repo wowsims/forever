@@ -44,7 +44,7 @@ func TestSchoolSpellPiercingLowersOnlyItsSchool(t *testing.T) {
 }
 
 // A Frostfire spell meets the lower of the target's fire and frost resistance after each school's
-// piercing, so piercing beyond both makes the share negative; a mask with Holy meets none.
+// piercing, so piercing beyond both makes the share negative. A mask with Holy meets none.
 func TestMultiSchoolSpellMeetsItsLowestResistance(t *testing.T) {
 	defender := Unit{Type: EnemyUnit, Level: 60, PseudoStats: stats.NewPseudoStats()}
 	defender.stats[stats.FireResistance] = 100

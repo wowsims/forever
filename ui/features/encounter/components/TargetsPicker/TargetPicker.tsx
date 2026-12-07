@@ -41,7 +41,7 @@ export interface TargetPickerViewProps {
 	/** Health, armor and, in a threat sim, block value. */
 	defenses: ReactNode;
 	resistances: ReactNode;
-	/** The fields only a threat sim reads; without them the other two groups share the width. */
+	/** The fields only a threat sim reads. Without them the other two groups share the width. */
 	attacks?: ReactNode;
 	attackFlags?: ReactNode;
 }

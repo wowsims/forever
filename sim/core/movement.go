@@ -184,7 +184,7 @@ func registerMovementAction(unit *Unit, sim *Simulation, speed float64, endTime 
 		// SetMetricsSplit would tag the action id the log records, and the timeline draws every walk
 		// from those casts in one Moving row.
 		unit.moveSpell.recordInSplit(TernaryInt32(byHand, 0, 1))
-		// A walk by hand from standing is one press; turning a walk under way is none.
+		// A walk by hand from standing is one press. Turning a walk under way is none.
 		if unit.moveSpell.Cast(sim, unit.CurrentTarget) && byHand {
 			unit.moveSpell.CountManualCast(unit.CurrentTarget)
 		}
@@ -252,7 +252,7 @@ func (unit *Unit) MultiplyMovementSpeed(sim *Simulation, amount float64) {
 		unit.Log(sim, "[DEBUG] Movement speed changed from %.2f (%.2f%%) to %.2f (%.2f%%)", oldSpeed, (oldMultiplier-1)*100.0, unit.GetMovementSpeed(), (unit.PseudoStats.MovementSpeedMultiplier-1)*100.0)
 	}
 
-	// A walk under way keeps its destination and covers the rest at the new speed; a timed walk keeps its own speed.
+	// A walk under way keeps its destination and covers the rest at the new speed. A timed walk keeps its own speed.
 	if unit.movementAction != nil && unit.movementAction.speed != 0 && !unit.movementAction.keepsSpeed {
 		dest := unit.movementAction.srcPosition + unit.movementAction.moveDistance
 		unit.MoveTo(dest, sim)

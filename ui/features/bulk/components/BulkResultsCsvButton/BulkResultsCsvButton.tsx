@@ -17,7 +17,7 @@ export const BulkResultsCsvButtonView = ({ onExport }: BulkResultsCsvButtonViewP
 	</Button>
 );
 
-// Exports every finished encounter of the shown mode's last run; renders nothing before a run has finished one.
+// Exports every finished encounter of the shown mode's last run. It renders nothing before a run has finished one.
 export const BulkResultsCsvButton = () => {
 	const results = useBulkResults();
 	if (!results) return null;

@@ -15,7 +15,7 @@ import (
 
 // Prints DPS, threat and survival EP for the default bear. DPS and threat EP have agility as 1. Survival EP
 // is TMI with stamina as 1, the way the EP dialog scales it with the bear's tank reference stat.
-// Pass the UI's iteration count; stat weights then split it above and below the baseline.
+// Pass the UI's iteration count. Stat weights then split the count above and below the baseline.
 func TestDefaultEp(t *testing.T) {
 	if os.Getenv("EP_SWEEP") == "" {
 		t.Skip("set EP_SWEEP=1 (and EP_SWEEP_ITERATIONS) to compute default EP")

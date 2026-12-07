@@ -24,5 +24,5 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The sidebar button while Show power tools is on; it opens the stat sweep on a sim that answers every step at once. */
+/** The sidebar button while Show power tools is on. It opens the stat sweep on a sim that answers every step at once. */
 export const Default: Story = {};

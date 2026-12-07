@@ -208,7 +208,7 @@ func TestDocRotationSpansAndRefs(t *testing.T) {
 	}
 }
 
-// A file with an error keeps the spans and refs of what reads; a name in a section the file kind does not hold has no
+// A file with an error keeps the spans and refs of what reads. A name in a section the file kind does not hold has no
 // path, as it lies outside the rotation.
 func TestDocRefsWithErrors(t *testing.T) {
 	text := strings.Replace(refsText, "item.goblin_sapper_charge", "item.goblin_sapper_chrge", 1)

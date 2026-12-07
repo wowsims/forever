@@ -8,7 +8,7 @@ import { type ReactNode, useId } from 'react';
 import { resolvedIconStyle } from '../utils/icons';
 
 export interface IconSwatchProps extends Omit<WowheadAnchorProps, 'children' | 'icon'> {
-	/** The background; `style` replaces it. The link is `href`, which the swatch never takes from the icon. */
+	/** The background, which `style` replaces. The link is `href`, which the swatch never takes from the icon. */
 	icon?: ResolvedIcon;
 	active?: boolean;
 	disabled?: boolean;

@@ -37,7 +37,7 @@ type PresimOptions struct {
 }
 
 // Runs the request's presims once, for the wasm worker call. The result's request is a clone with each presimmer's
-// outcome written into its player config, so sims of the clone run no presim; a request with nothing to presim comes
+// outcome written into its player config, so sims of the clone run no presim. A request with nothing to presim comes
 // back unchanged, and no sim runs. An outcome of 0 healing is written too, marked presimmed, so no sim of the clone
 // presims again. A failed presim, or a panic, comes back as the result's error, as a sim's does. HasPresim tells
 // whether a presim ran.

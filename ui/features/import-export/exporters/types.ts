@@ -13,7 +13,7 @@ export interface ExporterDefinition {
 	downloadFileName?: string;
 	downloadMimeType?: string;
 	selectCategories?: boolean;
-	/** The text is a link, which a plain box shows; a data file gets the code box. */
+	/** The text is a link, which a plain box shows, and a data file gets the code box. */
 	holdsLink?: boolean;
 	/** The text is one line, which a one-line field shows in place of a box. */
 	singleLine?: boolean;

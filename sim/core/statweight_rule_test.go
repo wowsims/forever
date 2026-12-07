@@ -134,7 +134,7 @@ func decideMadeUpRun(t *testing.T, rule *statWeightRule, run madeUpRun) decidedR
 	return decided
 }
 
-// The round a stat's lanes left in; fails when its lanes left in different rounds.
+// The round a stat's lanes left in. The helper fails the test when the stat's lanes left in different rounds.
 func (decided decidedRun) statLeftIn(t *testing.T, rule *statWeightRule, stat stats.UnitStat) int32 {
 	t.Helper()
 	index := slices.IndexFunc(rule.precision.Stats, func(data *proto.StatWeightsStatData) bool { return data.UnitStat == int32(stat) })
@@ -271,7 +271,7 @@ func (r *statWeightErrorRecorder) Decide(round int32, live []int32, blocks []sta
 }
 
 // With a target the rule carries the widest EP ± of the stats each round decided, over the target past the floor until
-// the run ends; without one, none.
+// the run ends. Without one, it carries none.
 func TestStatWeightRuleCarriesTheWidestEpCiOfTheStatsItDecided(t *testing.T) {
 	requests := madeUpStatWeightRequests([]proto.Stat{proto.Stat_StatAgility, proto.Stat_StatHitRating, proto.Stat_StatStrength}, proto.Stat_StatAgility, proto.Stat_StatAgility)
 	madeUp := map[stats.UnitStat]madeUpStat{

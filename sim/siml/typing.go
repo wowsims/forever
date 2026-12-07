@@ -23,7 +23,7 @@ import (
 // message or field value it writes. Typing reads every node it can: an error in one argument does not stop its
 // siblings, and a node whose kind, property or field is unknown is not read further.
 
-// The group whose statements are being typed; the zero scope is outside every group.
+// The group whose statements are being typed. The zero scope is outside every group.
 type scope struct {
 	group   string
 	inGroup bool
@@ -87,7 +87,7 @@ type pathSpan struct {
 	path []any
 }
 
-// Types what follows at the JSON path keys lead to from the current one; gives what restores the current one.
+// Types what follows at the JSON path keys lead to from the current one. It gives what restores the current one.
 func (t *typer) in(keys ...any) func() {
 	n := len(t.at)
 	t.at = append(t.at, keys...)
@@ -131,7 +131,7 @@ func (t *typer) warn(code, message string, at span) {
 	t.add(diag{span: at, severity: Warning, code: code, message: message})
 }
 
-// Adds d, at the def call it is in when it lies in a def's value (SPEC.md §6.10), unless it is reported there already.
+// Adds d, at the def call it is in when d lies in a def's value (SPEC.md §6.10), unless it is reported there already.
 // The calls it came through are no part of that, so a def that a call reaches through other defs by several paths
 // reports it once, with the first path.
 func (t *typer) add(d diag) {
@@ -318,7 +318,7 @@ func (t *typer) valueOf(n node) *proto.APLValue {
 	return nil
 }
 
-// Each of nodes as a value of the vals of op, and or or; false when any fails, after typing them all.
+// Each of nodes as a value of the vals of op, and or or. The bool is false when any fails, after typing them all.
 func (t *typer) values(op string, nodes []node) ([]*proto.APLValue, bool) {
 	out := make([]*proto.APLValue, len(nodes))
 	ok := true
@@ -343,7 +343,7 @@ func kindAction(k *aplKind, body protoreflect.Message) *proto.APLAction {
 	return a
 }
 
-// A kind's message from its arguments; a kind written with no arguments has none of its fields set.
+// A kind's message from its arguments. A kind written with no arguments has none of its fields set.
 func (t *typer) kindBody(k *aplKind, args *argList) protoreflect.Message {
 	body := newMessage(k.message.desc)
 	if args == nil {
@@ -493,7 +493,7 @@ func (t *typer) accessor(a *accessorNode) *proto.APLValue {
 }
 
 // The arguments of a generic or plain-argument kind (SPEC.md §8.3 rules 5 and 6): the positional field, or
-// the list's items, unnamed; every other field named; a bool field also by its name alone.
+// the list's items, unnamed. Every other field is named, and a bool field also by its name alone.
 func (t *typer) kindArgs(k *aplKind, args *argList, body protoreflect.Message) bool {
 	fields := k.message.fields
 	given := map[*field]bool{}
@@ -562,7 +562,7 @@ func (t *typer) kindArgs(k *aplKind, args *argList, body protoreflect.Message) b
 	return true
 }
 
-// Named arguments, and bare bool flags; any other unnamed argument is positional-not-allowed.
+// Named arguments, and bare bool flags. Any other unnamed argument is positional-not-allowed.
 func (t *typer) namedArgs(k *aplKind, args *argList, body protoreflect.Message, given map[*field]bool, positionalMessage string) bool {
 	ok := true
 	for _, a := range args.items {
@@ -632,7 +632,7 @@ func (t *typer) setFlag(f *field, at span, body protoreflect.Message, given map[
 
 // --- Terms: the value of a field, by its printed type (SPEC.md §5.2, §8.3)
 
-// m as a field value; false when typing it failed, which leaves m a nil pointer.
+// m as a field value, false when typing it failed, which leaves m a nil pointer.
 func messageValue(m googleProto.Message) (protoreflect.Value, bool) {
 	r := m.ProtoReflect()
 	if !r.IsValid() {
@@ -641,7 +641,7 @@ func messageValue(m googleProto.Message) (protoreflect.Value, bool) {
 	return protoreflect.ValueOfMessage(r), true
 }
 
-// Whether f holds a list whose items are written one by one; an indexed array is written whole, as one value.
+// Whether f holds a list whose items are written one by one. An indexed array is written whole, as one value.
 func (f *field) isList() bool { return f.Repeated && f.Printed != "indexed" }
 
 // f as a value written after name reads it: a duration written by its full name takes a number with no unit (SPEC.md
@@ -793,7 +793,8 @@ func (t *typer) number(f *field, n node) (protoreflect.Value, bool) {
 	return intValue(f.desc, v.Int64()), true
 }
 
-// A duration as the whole milliseconds the int32 field f holds (SPEC.md §5.2); what names the value in a diagnostic.
+// A duration as the whole milliseconds the int32 field f holds (SPEC.md §5.2). A diagnostic names the value by
+// what.
 func (t *typer) milliseconds(f *field, what string, n node) (protoreflect.Value, bool) {
 	l, ok := n.(*literalNode)
 	if !ok {
@@ -818,7 +819,7 @@ func (t *typer) milliseconds(f *field, what string, n node) (protoreflect.Value,
 	return protoreflect.Value{}, false
 }
 
-// A decimal as the double nearest it; false past the range of a double. -0 reads as 0, as a JSON number has no
+// A decimal as the double nearest it, false past the range of a double. -0 reads as 0, as a JSON number has no
 // negative zero.
 func parseDouble(text string) (float64, bool) {
 	v, err := strconv.ParseFloat(text, 64)
@@ -826,7 +827,7 @@ func parseDouble(text string) (float64, bool) {
 }
 
 // A decimal as a float field holds it (SPEC.md §5.2): the double nearest it, rounded to a float32, as the site holds
-// it; false past the range of a float32.
+// it, false past the range of a float32.
 func parseFloat(text string) (float32, bool) {
 	v, ok := parseDouble(text)
 	return float32(v), ok && !math.IsInf(float64(float32(v)), 0)
@@ -871,7 +872,7 @@ func intValue(fd protoreflect.FieldDescriptor, n int64) protoreflect.Value {
 	return protoreflect.ValueOfInt32(int32(n))
 }
 
-// An enum value by its short or proto name; a stat field holds the number.
+// An enum value by its short or proto name. A stat field holds the number.
 func (t *typer) enumValue(enumName string, n node, f *field, stat bool) (protoreflect.Value, bool) {
 	c, ok := n.(*callNode)
 	if !ok || c.args != nil {
@@ -912,7 +913,7 @@ func (t *typer) ref(f *field, n node) (protoreflect.Value, bool) {
 }
 
 // `field(args)` for a message field: named arguments, bare bool flags and flag-value enums, and nested
-// `field(args)` for message fields; or none for the empty message.
+// `field(args)` for message fields, or none for the empty message.
 func (t *typer) message(f *field, n node) (protoreflect.Value, bool) {
 	if _, ok := n.(*noneNode); ok {
 		return protoreflect.ValueOfMessage(newMessage(f.desc.Message())), true
@@ -1348,7 +1349,7 @@ func (t *typer) actionTerm(n node) *proto.APLAction {
 
 // --- Raw JSON (SPEC.md §11): it must type-check against the node it stands for.
 
-// The message raw JSON of type md writes; nil, and bad-raw, when it is none.
+// The message raw JSON of type md writes, or nil with bad-raw when it is none.
 func (t *typer) raw(md protoreflect.MessageDescriptor, r *rawNode) protoreflect.Message {
 	m := newMessage(md)
 	if problem := t.ix.readJSON(r.json, m, protojson.UnmarshalOptions{}); problem != "" {
@@ -1469,7 +1470,7 @@ func writeParsedMessage(b *strings.Builder, object map[string]any, md protorefle
 }
 
 // v as JSON.stringify writes it, where v is a value of fd, an element of it when it is a list or the values of a map
-// when fd is a map's value; fd is nil where no field types v.
+// when fd is a map's value, and fd is nil where no field types v.
 func writeParsed(b *strings.Builder, v any, fd protoreflect.FieldDescriptor) error {
 	switch v := v.(type) {
 	case nil:
@@ -1734,7 +1735,7 @@ type jsonEntry struct {
 }
 
 // The members of a JSON object in the order their keys first appear, a repeated key holding its last value as
-// JSON.parse reads it; false when text is no object.
+// JSON.parse reads it, false when text is no object.
 func objectEntries(text string) ([]jsonEntry, bool) {
 	var object map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(text), &object); err != nil || object == nil {

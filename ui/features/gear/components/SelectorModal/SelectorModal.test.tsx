@@ -44,7 +44,7 @@ const item = (id: number): EquippedItem => {
 	return stub as unknown as EquippedItem;
 };
 
-// `GearTabBody` holds the state and the pickers open it; the harness stands in for that pair, and
+// `GearTabBody` holds the state and the pickers open it. The harness stands in for that pair, and
 // records what the modal's own rail asks for.
 const openSpy = vi.fn<OpenSelectorModal>();
 let openModal: OpenSelectorModal;

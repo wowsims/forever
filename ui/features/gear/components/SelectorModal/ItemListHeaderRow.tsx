@@ -9,7 +9,7 @@ import { columnHeaderLabel } from './utils';
 
 export interface ItemListHeaderRowProps {
 	label: SelectorModalTabs;
-	/** The EP column; omitted for a list with none. `showValues` shows or hides it. */
+	/** The EP column. It is omitted for a list with none. `showValues` shows or hides it. */
 	ep?: { showValues: boolean; tooltipId: string };
 	sortBy: ItemListSortBy;
 	sortDirection: SortDirection;
