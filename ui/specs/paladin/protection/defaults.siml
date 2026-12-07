@@ -12,7 +12,7 @@ settings:
   in_front_of_target
   distance_from_target 5
   // Every tank spec takes Protection Warrior's healing model.
-  healing_model(hps=2050,
+  healing_model(hps=985,
       cadence_seconds=0.3,
       cadence_variation=0.64,
       absorb_frac=0.015,

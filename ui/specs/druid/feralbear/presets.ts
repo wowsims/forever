@@ -67,7 +67,7 @@ export const OtherDefaults: Partial<SimUIOtherDefaults> = {
 	reactionTimeMax: 350,
 	// Every tank spec takes Protection Warrior's healing model.
 	healingModel: HealingModel.create({
-		hps: 2050,
+		hps: 985,
 		cadenceSeconds: 0.3,
 		cadenceVariation: 0.64,
 		absorbFrac: 0.015,
