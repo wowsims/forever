@@ -76,11 +76,11 @@ export const ItemListRowView = ({
 					data-testid="selector-modal-list-item-name"
 					data-quality={quality}>
 					{name}
-					{!!nameDescription && <NameDescriptionLabel nameDescription={nameDescription} />}
+					{!!nameDescription && <NameDescriptionLabel className="ml-1" nameDescription={nameDescription} />}
 				</span>
 			</WowheadAnchor>
 			<div className="ui-selector-modal-list-item-notice">{notice}</div>
-			<div className="ui-selector-modal-list-item-versus">{versus}</div>
+			<div className="ui-selector-modal-list-item-versus *:flex-nowrap">{versus}</div>
 			{discovered && (
 				// The icon's box, outside the link, so hovering the dot opens its own tooltip and not the item's.
 				<div className="pointer-events-none absolute top-1/2 left-0 z-1 size-12 -translate-y-1/2">
