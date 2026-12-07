@@ -11,7 +11,7 @@ import { Button } from '@ui-kit/Button';
 import { ChoiceField, type ChoiceFieldProps } from '@ui-kit/ChoiceField';
 import { RunCard } from '@ui-kit/RunCard';
 import { Spinner } from '@ui-kit/Spinner';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useBulkBuildsPlan } from '../../context/BulkBuildsContext';
@@ -46,6 +46,8 @@ export interface BulkSettingsViewProps {
 	batchEncounter: ReactNode;
 	combinationsCount: ReactNode;
 	canRun: boolean;
+	/** What the run still needs, shown under the run button while that is all that keeps it off. */
+	hint?: string | null;
 	onRun: () => void;
 	openGroups: string[];
 	onOpenGroupsChange: (groups: string[]) => void;
@@ -73,6 +75,7 @@ export const BulkSettingsView = ({
 	batchEncounter,
 	combinationsCount,
 	canRun,
+	hint = null,
 	onRun,
 	openGroups,
 	onOpenGroupsChange,
@@ -85,8 +88,14 @@ export const BulkSettingsView = ({
 	dock,
 	summary,
 }: BulkSettingsViewProps) => {
+	const hintId = useId();
 	const runButton = (
-		<Button className={dock ? undefined : 'w-full'} data-testid="bulk-settings-btn" disabled={!canRun} onClick={onRun}>
+		<Button
+			className={dock ? undefined : 'w-full'}
+			data-testid="bulk-settings-btn"
+			aria-describedby={hint ? hintId : undefined}
+			disabled={!canRun}
+			onClick={onRun}>
 			{runLabel}
 		</Button>
 	);
@@ -102,6 +111,11 @@ export const BulkSettingsView = ({
 					dock.summary,
 				)}
 			<RunCard testId="bulk-run-card" controls={batchEncounter} action={dock ? undefined : runButton}>
+				{hint && (
+					<p id={hintId} className="mb-0 text-sm text-gray-400" data-testid="bulk-run-hint">
+						{hint}
+					</p>
+				)}
 				{combinationsCount}
 				{topResults}
 			</RunCard>
@@ -175,7 +189,7 @@ const FROZEN_PAIRS: readonly FrozenPair[] = [
 interface BulkSettingsContainerProps {
 	builds: BulkBuildsCount | null;
 	/** The items Drops mode picks and how many of them the worn two-hander skips, or null outside Drops mode. */
-	drops: { picked: number; twoHanderSkipped: number } | null;
+	drops: { picked: number; twoHanderSkipped: number; sourcesTicked: boolean } | null;
 	dock?: BulkSettingsDock | null;
 }
 
@@ -194,6 +208,7 @@ const BulkSettingsContainer = ({ builds, drops, dock }: BulkSettingsContainerPro
 	const isRunning = useBulkState(slice => slice.isRunning);
 	const combinations = useBulkState(slice => (drops === null ? slice.combinations : bulkDropsCandidates(slice)));
 	const combinationsPending = useBulkState(slice => slice.combinationsPending);
+	const combinationsError = useBulkState(slice => slice.combinationsError);
 	const gear = usePlayerStore('gear');
 	const [openGroups, setOpenGroups] = useBulkSettingsGroups();
 
@@ -218,9 +233,18 @@ const BulkSettingsContainer = ({ builds, drops, dock }: BulkSettingsContainerPro
 		onChange: (newValue: number) => setBulkFrozenItem(player, pair.bulkSlot, newValue === -1 ? null : player.getGear().getEquippedItem(newValue)),
 	});
 
+	// Only the cases the card does not explain itself: a count in flight, a run, a count error and a Builds card each show their own.
+	const runHint = () => {
+		if (!ready || isRunning || combinationsPending || combinationsError || builds) return null;
+		if (drops === null) return combinations < 2 ? i18n.t('bulk_tab.settings.no_items_hint') : null;
+		if (drops.picked > 0) return null;
+		return i18n.t(`bulk_tab.drops.run.hints.${drops.sourcesTicked ? 'no_picks' : 'no_sources'}`);
+	};
+
 	return (
 		<BulkSettingsView
 			dock={dock}
+			hint={runHint()}
 			summary={
 				builds
 					? { label: i18n.t('bulk_tab.settings.gear_setups'), value: builds.setups, pending: !ready }
@@ -271,11 +295,15 @@ const BulkSettingsContainer = ({ builds, drops, dock }: BulkSettingsContainerPro
 const DropsBulkSettings = (props: BulkSettingsProps) => {
 	const player = usePlayer();
 	const gear = usePlayerStore('gear');
-	const { list } = useDropsSetup();
+	const { list, ticked } = useDropsSetup();
 	return (
 		<BulkSettingsContainer
 			builds={null}
-			drops={{ picked: dropsPickedItemIds(list).length, twoHanderSkipped: dropsTwoHanderSkipped(list, gear, player.getPlayerSpec()) }}
+			drops={{
+				picked: dropsPickedItemIds(list).length,
+				twoHanderSkipped: dropsTwoHanderSkipped(list, gear, player.getPlayerSpec()),
+				sourcesTicked: ticked.size > 0,
+			}}
 			{...props}
 		/>
 	);

@@ -4,6 +4,7 @@ import { translateBulkSlotName, translateSlotName } from '@i18n/localization';
 import type { BulkDropsCombined, BulkRankedResult, BulkResults } from '@sim/bulk/types';
 import { getBulkPlayerCanDualWield } from '@sim/bulk/utils';
 import { useSimHost } from '@sim/context/SimHostContext';
+import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { BULK_DROPS_ITEM_ORDERS, BULK_DROPS_ORDERS, type BulkDropsItemOrder, type BulkDropsOrder, type BulkDropsView } from '@sim/state/sim_store';
 import { formatDeltaText, formatSignificance } from '@sim/utils/format';
 import { percentOf } from '@sim/utils/math';
@@ -13,6 +14,7 @@ import { Chip } from '@ui-kit/Chip';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import { createToastManager, ToastArea, toastManager } from '@ui-kit/Toast';
 import { ToggleGroup } from '@ui-kit/ToggleGroup';
+import clsx from 'clsx';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 
 import { useBulkMode } from '../../hooks/useBulkMode';
@@ -31,6 +33,8 @@ import {
 	dropsRunGroups,
 	dropsSlotSections,
 	dropsSourceText,
+	type DropsStale,
+	dropsStale,
 	dropsSummary,
 	topUpgrade,
 } from '../../model/drops/results';
@@ -47,9 +51,11 @@ import { DropsItemLabel } from '../DropsItemLabel';
 import { DropsSlotSection } from '../DropsSlotSection';
 import { DropsSummaryView } from '../DropsSummary';
 
-const t = (key: string) => i18n.t(`bulk_tab.drops.results.${key}`);
+const t = (key: string, options: { name?: string; from?: number; to?: number } = {}) => i18n.t(`bulk_tab.drops.results.${key}`, options);
 
 export interface DropsResultsViewProps {
+	/** Set once the gear or the picks are no longer the run's. Its notice takes the place of the "Next upgrades only" one. */
+	stale?: { title: string; text: string; action: ReactNode } | null;
 	summary: ReactNode;
 	view: BulkDropsView;
 	onViewChange: (view: BulkDropsView) => void;
@@ -71,18 +77,27 @@ export interface DropsResultsViewProps {
 	actions?: ReactNode;
 }
 
-// A warning toast held in flow at the top of the results, with no close button: it stays as long as they do.
-const DropsNextUpgradeNote = () => {
+interface DropsNoteProps {
+	title: string;
+	body: ReactNode;
+	testId: string;
+}
+
+// A warning toast held in flow at the top of the results, with no close button: it stays as long as they do. It shows the
+// title and body it mounted with, so a caller keys it by its text.
+const DropsNote = ({ title, body, testId }: DropsNoteProps) => {
 	const manager = useMemo(createToastManager, []);
+	const [content] = useState({ title, body });
 	// Added once the area is mounted and subscribed, as a toast added earlier is dropped.
 	useEffect(() => {
-		manager.add({ variant: 'warning', title: t('next_upgrade_title'), body: t('next_upgrade_note'), autohide: false, canClose: false });
+		manager.add({ variant: 'warning', ...content, autohide: false, canClose: false });
 		return () => manager.close();
-	}, [manager]);
-	return <ToastArea manager={manager} inline testId="drops-next-upgrade-note" />;
+	}, [manager, content]);
+	return <ToastArea manager={manager} inline testId={testId} />;
 };
 
 export const DropsResultsView = ({
+	stale = null,
 	summary,
 	view,
 	onViewChange,
@@ -97,9 +112,23 @@ export const DropsResultsView = ({
 	sections,
 	actions,
 }: DropsResultsViewProps) => (
-	<div className="grid content-start gap-4" data-testid="drops-results">
-		<DropsNextUpgradeNote />
-		{summary}
+	<div className="grid content-start gap-4" data-testid="drops-results" data-stale={stale ? '' : undefined}>
+		{stale ? (
+			<DropsNote
+				key={`${stale.title} ${stale.text}`}
+				testId="drops-stale-note"
+				title={stale.title}
+				body={
+					<>
+						<p className="mb-0">{stale.text}</p>
+						{stale.action}
+					</>
+				}
+			/>
+		) : (
+			<DropsNote testId="drops-next-upgrade-note" title={t('next_upgrade_title')} body={t('next_upgrade_note')} />
+		)}
+		<div className={clsx(stale && 'opacity-60')}>{summary}</div>
 		<div className="flex flex-wrap items-center gap-2">
 			<ToggleGroup
 				size="sm"
@@ -153,7 +182,12 @@ export const DropsResultsView = ({
 			{actions && <div className="ms-auto">{actions}</div>}
 		</div>
 		{view === 'bosses' ? (
-			<div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">{cards}</div>
+			<>
+				<p className="mb-0 text-xs text-gray-400" data-testid="drops-legend">
+					{t('legend')}
+				</p>
+				<div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">{cards}</div>
+			</>
 		) : (
 			<div>
 				{rows}
@@ -172,6 +206,11 @@ const DropsRerunButton = ({ onRun }: { onRun: () => void }) => {
 			{t('run_again')}
 		</Button>
 	);
+};
+
+const staleText = (stale: DropsStale): string => {
+	if (stale.kind === 'gear') return t('stale.gear');
+	return stale.from === stale.to ? t('stale.picks') : t('stale.picks_count', { from: stale.from, to: stale.to });
 };
 
 // Long enough to reach the button.
@@ -198,6 +237,10 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 		setSource(null);
 	}
 	const { originalGearResults: current, currentGear, iterations } = results;
+	const gear = usePlayerStore('gear');
+	const runPicks = useBulkState(slice => slice.dropsRunPicks);
+	const { list } = useDropsSetup();
+	const stale = useMemo(() => dropsStale(results, gear, runPicks, dropsPickedItemIds(list)), [results, gear, runPicks, list]);
 
 	const db = player.sim.db;
 	const { itemById, names, runKeys, items, groups } = useMemo(
@@ -283,8 +326,9 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 				avg={avg}
 				plusMinus={plusMinus}
 				isBase={isCurrent}
-				delta={formatDeltaText(current.dpsMetrics.avg, current.dpsMetrics.avg + gap, 2, undefined, !significance.isDiff, true)}
+				delta={formatDeltaText(current.dpsMetrics.avg, current.dpsMetrics.avg + gap, 2, undefined, stale !== null || !significance.isDiff, true)}
 				significance={isCurrent ? '' : formatSignificance(significance)}
+				equipped={!isCurrent && row.gear.equals(gear)}
 				onEquip={() => equip(row)}>
 				{!isCurrent && (
 					<BulkResultSlots
@@ -300,6 +344,13 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 
 	return (
 		<DropsResultsView
+			stale={
+				stale && {
+					title: t('stale.title'),
+					text: staleText(stale),
+					action: <DropsRerunButton onRun={() => void runBulkBatch(host)} />,
+				}
+			}
 			summary={
 				<DropsSummaryView
 					current={{ avg: current.dpsMetrics.avg, plusMinus: rowConf95(current, iterations) }}

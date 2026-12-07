@@ -38,8 +38,9 @@ export interface DropsBossCardViewProps {
 const t = (key: string, options: { count?: number; name?: string; items?: string; included?: number; total?: number } = {}) =>
 	i18n.t(`bulk_tab.drops.results.${key}`, options);
 
-// "N / M upgrades", plural on M: N counts the strip's upgrades, M its items, worn ones included.
-// The card selects through a button laid under its content, so each icon's [+] equip button can sit on top of it.
+// "N of M are upgrades": N counts the strip's upgrades, M its items, worn ones included.
+// The card selects through a button laid under its content, so each icon's [+] equip button can sit on top of it. The [+]
+// always shows, as a touch screen has no hover. Under the pointer or the keyboard focus it widens to a bar that reads "Equip".
 export const DropsBossCardView = ({ rank, label, strip, best, combined, selected, onSelect }: DropsBossCardViewProps) => {
 	const tooltipId = useId();
 	const combinedTooltipId = useId();
@@ -76,7 +77,7 @@ export const DropsBossCardView = ({ rank, label, strip, best, combined, selected
 				{strip.map(entry => (
 					<span
 						key={entry.itemId}
-						className="pointer-events-none relative flex w-14 flex-col items-center gap-1 text-xs"
+						className="group/tile pointer-events-none relative flex min-w-14 flex-col items-center gap-1 text-xs"
 						data-testid="drops-boss-strip-item"
 						data-worn={entry.gainPct === null ? '' : undefined}
 						data-upgrade={entry.upgrade ? '' : undefined}>
@@ -90,12 +91,18 @@ export const DropsBossCardView = ({ rank, label, strip, best, combined, selected
 							{entry.onEquip && (
 								<Button
 									variant="unstyled"
-									className="pointer-events-auto absolute right-0 bottom-0 flex size-4 items-center justify-center bg-black/75 text-2xs text-white hover:text-primary focus-visible:focus-ring"
+									className={clsx(
+										'group/equip pointer-events-auto absolute right-0 bottom-0 flex h-6 min-w-6 items-center justify-center bg-black/75 text-2xs text-white',
+										'group-hover/tile:left-0 hover:text-primary focus-visible:left-0 focus-visible:focus-ring',
+									)}
 									aria-label={t('equip_item', { name: entry.name })}
 									{...tooltipAnchorProps(tooltipId, t('equip_item', { name: entry.name }))}
 									data-testid="drops-boss-equip"
 									onClick={entry.onEquip}>
-									<Icon name="plus" />
+									<Icon name="plus" className="group-hover/tile:hidden group-focus-visible/equip:hidden" />
+									<span className="hidden group-hover/tile:inline group-focus-visible/equip:inline" aria-hidden>
+										{i18n.t('bulk_tab.results.equip_button')}
+									</span>
 								</Button>
 							)}
 						</DropsItemIcon>
@@ -115,7 +122,7 @@ export const DropsBossCardView = ({ rank, label, strip, best, combined, selected
 					<span className="text-gray-400">{t('no_upgrade')}</span>
 				)}
 				<span className="text-xs text-gray-400" data-testid="drops-boss-upgrades">
-					{upgrades} / {strip.length} {t('upgrades', { count: strip.length })}
+					{t('card_upgrades', { count: upgrades, total: strip.length })}
 				</span>
 			</span>
 			{combined && (

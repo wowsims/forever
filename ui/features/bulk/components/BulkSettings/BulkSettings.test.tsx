@@ -63,9 +63,9 @@ vi.mock('@sim/bulk/utils', async () => {
 });
 vi.mock('../../model/run/run', () => ({ runBulkBatch: vi.fn() }));
 // The Drops pick comes off the database and the live gear, which the stub host has none of. The card reads only the count.
-const drops = vi.hoisted(() => ({ picked: [] as number[] }));
+const drops = vi.hoisted(() => ({ picked: [] as number[], ticked: [] as string[] }));
 vi.mock('../../hooks/useDropsSetup', () => ({
-	useDropsSetup: () => ({ list: { items: drops.picked.map(id => ({ item: { id }, included: true, worn: false })) } }),
+	useDropsSetup: () => ({ list: { items: drops.picked.map(id => ({ item: { id }, included: true, worn: false })) }, ticked: new Set(drops.ticked) }),
 }));
 // An encounter option's hover card reads the display metrics and zones off a full sim, which the stub host has none of.
 vi.mock('@features/encounter/components/EncounterCard', () => ({ ConnectedEncounterCard: () => null }));
@@ -275,6 +275,7 @@ beforeEach(() => {
 	localStorage.clear();
 	limits.iterations = null;
 	drops.picked = [];
+	drops.ticked = [];
 	init.ready = true;
 });
 
@@ -364,6 +365,18 @@ describe('BulkSettings', () => {
 		expect(simulate().disabled).toBe(false);
 		expect(screen.queryByTestId('bulk-runs-hint')).toBeNull();
 		expect(bulkState(player).bundles).toEqual([twin]);
+	});
+
+	it('says under an off Find best combination to add an item, with a dash for the estimate, until there is a set to compare', () => {
+		const { player } = mount({ combinations: 1 });
+
+		expect(text('bulk-run-hint')).toBe('Add an item to any slot to compare it with your gear.');
+		expect(text('bulk-total-iterations')).toBe('–');
+
+		act(() => patchBulkState(player, { combinations: 2 }));
+
+		expect(screen.queryByTestId('bulk-run-hint')).toBeNull();
+		expect(text('bulk-total-iterations')).not.toBe('–');
 	});
 
 	it('keeps Simulate off in Gear mode until the sim is ready', () => {
@@ -565,6 +578,39 @@ describe('BulkSettings in Drops mode', () => {
 
 		act(() => patchBulkState(player, { combinations: 1 }));
 		expect(simulate().disabled).toBe(true);
+	});
+
+	it('says under an off Find next drop to tick a source, with a dash for the estimate', () => {
+		mount({ mode: 'drops', combinations: 0 });
+
+		expect(text('bulk-run-hint')).toBe('Tick a source to pick items.');
+		expect(simulate().getAttribute('aria-describedby')).toBe(screen.getByTestId('bulk-run-hint').id);
+		expect(text('bulk-total-iterations')).toBe('–');
+	});
+
+	it('says that no ticked item is left to sim once a source is ticked and nothing is picked', () => {
+		drops.ticked = ['drop:1583:10429'];
+		mount({ mode: 'drops', combinations: 0 });
+
+		expect(text('bulk-run-hint')).toBe('No ticked item is left to sim. Tick more sources or items.');
+	});
+
+	it('shows no hint once an item is picked', () => {
+		drops.picked = [7];
+		mount({ mode: 'drops', combinations: 1 });
+
+		expect(screen.queryByTestId('bulk-run-hint')).toBeNull();
+		expect(simulate().getAttribute('aria-describedby')).toBeNull();
+		expect(text('bulk-total-iterations')).toBe('11,000');
+	});
+
+	it('shows no hint while the count is pending', () => {
+		const { player } = mount({ mode: 'drops', combinations: 0 });
+		expect(screen.getByTestId('bulk-run-hint')).toBeTruthy();
+
+		act(() => patchBulkState(player, { combinationsPending: true }));
+
+		expect(screen.queryByTestId('bulk-run-hint')).toBeNull();
 	});
 
 	it('turns Find next drop on once an item is picked and counted', () => {

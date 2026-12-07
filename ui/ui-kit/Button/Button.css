@@ -127,6 +127,23 @@
 		}
 	}
 
+	/* The `field` button without its surface: the unpressed side of a toggle whose pressed side is `field`. */
+	.ui-button-outline-field {
+		@apply border-surface-border text-muted;
+
+		&:where(:not([data-disabled])) {
+			&:hover,
+			&:focus-visible,
+			&:active {
+				@apply border-input-focus-border text-foreground;
+			}
+		}
+
+		&:focus-visible {
+			@apply shadow-focus-input;
+		}
+	}
+
 	.ui-button-danger {
 		@apply border-danger bg-danger text-white;
 

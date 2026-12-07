@@ -18,6 +18,7 @@ const VARIANTS: Array<ButtonVariant> = [
 	'outline-light',
 	'outline-cancel',
 	'field',
+	'outline-field',
 	'unstyled',
 ];
 
@@ -62,6 +63,8 @@ export const OutlineLight: Story = { args: { variant: 'outline-light' } };
 export const OutlineCancel: Story = { args: { variant: 'outline-cancel' } };
 /** A quiet button that sits with form fields, drawn as a text input is. */
 export const Field: Story = { args: { variant: 'field' } };
+/** The unpressed side of a neutral toggle: the field's border with no surface. */
+export const OutlineField: Story = { args: { variant: 'outline-field' } };
 export const Unstyled: Story = { args: { variant: 'unstyled' } };
 
 /** `sm` is the default. A button inside a sized Field takes the field's size. */

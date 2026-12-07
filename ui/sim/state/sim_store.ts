@@ -299,6 +299,8 @@ export interface BulkSlice {
 	runGear: Gear | null;
 	// The ticked leaf keys the last Drops run started with. Its boss cards group by these, not by the tree as it is now.
 	dropsRunSources: readonly string[];
+	// The item ids the last Drops run picked, lowest first. Its results read as out of date once the picks differ.
+	dropsRunPicks: readonly number[];
 	// The side the last Drops run started on. Its item lookup filters by it, not by the race as it is now.
 	dropsRunFaction: Faction;
 	// The last Drops run's combined sets by source card key, or null when the run simmed none.

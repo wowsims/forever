@@ -67,7 +67,13 @@ export const DropsRunCountView = ({
 					help={twoHanderSkipped > 0 ? runText('two_hander_skipped') : undefined}
 				/>
 				<BulkCountRow label={runText('candidates')} value={candidates} pending={countPending} testId="drops-run-candidates" help={<CandidatesHelp />} />
-				<TotalIterations pending={countPending} iterations={iterations} overLimit={overLimit} iterationsLimit={iterationsLimit} />
+				<TotalIterations
+					pending={countPending}
+					iterations={iterations}
+					empty={candidates === 0}
+					overLimit={overLimit}
+					iterationsLimit={iterationsLimit}
+				/>
 			</dl>
 			<BooleanPicker
 				id="drops-combined-gain"

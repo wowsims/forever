@@ -12,6 +12,8 @@ export interface TotalIterationsProps {
 	/** A spinner replaces the number while the count is not final. */
 	pending: boolean;
 	iterations: number;
+	/** Nothing to run yet: a dash stands in for the number. */
+	empty?: boolean;
 	overLimit: boolean;
 	/** The limit the warning icon names when `overLimit`. */
 	iterationsLimit: number;
@@ -21,7 +23,7 @@ export interface TotalIterationsProps {
 
 // The Minimum iterations row of a run card's count list: a label with its help, and the number with the limit warning. In a
 // narrow card the label wraps, and the help, the number and the warning stay on its first line.
-export const TotalIterations = ({ pending, iterations, overLimit, iterationsLimit, topResultsHint = false }: TotalIterationsProps) => {
+export const TotalIterations = ({ pending, iterations, empty = false, overLimit, iterationsLimit, topResultsHint = false }: TotalIterationsProps) => {
 	const tooltipId = useId();
 	const limitText = i18n.t('bulk_tab.warning.iterations_limit', { limit: formatToNumber(iterationsLimit) });
 	const warningText = topResultsHint ? `${limitText} ${i18n.t('bulk_tab.warning.lower_top_results')}` : limitText;
@@ -54,7 +56,7 @@ export const TotalIterations = ({ pending, iterations, overLimit, iterationsLimi
 						<Tooltip id={tooltipId} place="left" content={warningText} />
 					</>
 				)}
-				{pending ? <Spinner size="xs" /> : formatToNumber(iterations)}
+				{pending ? <Spinner size="xs" /> : empty ? '–' : formatToNumber(iterations)}
 			</dd>
 		</>
 	);

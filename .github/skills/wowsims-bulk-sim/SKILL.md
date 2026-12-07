@@ -434,6 +434,10 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
 - **Drops** answers which drop from the ticked sources beats the worn gear.
     - The Setup pane (`DropsSetup`) holds the Sources tree (`dropsSourceTree`) and the Items card.
     - The run card holds `DropsRunCount` and the Batch encounter block, with no Top results field.
+    - While the run button is off and the card shows no other reason, a line under it says what the run still needs
+      (`BulkSettingsView.hint`). Drops says to tick a source, or that no ticked item is left once a source is ticked.
+      Gear says to add an item while its count is under 2. A pending count, a run, a count error and a Builds card show
+      none. With nothing to run, the iterations row shows a dash (`TotalIterations.empty`) and the estimate stays as it is.
     - Gear's Enchant presets group (`EnchantPresets`) is the one settings group under the run card. Its ticks are
       Gear's.
 - The Drops leaf keys:
@@ -534,7 +538,9 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       filter. So a run keeps its cards after a phase switch.
 - `DropsResults` shows `DropsSummary`, then the Bosses view or the Items view.
     - The Bosses view holds one `DropsBossCard` per ticked leaf the rows reach. Best gain comes first, and cards with no
-      upgrade come last. Each icon but a worn one carries a [+] that equips the item's best row.
+      upgrade come last. Each icon but a worn one carries a [+] that equips the item's best row. The [+] always shows
+      and widens to an "Equip" bar under the pointer or the keyboard focus. A legend line above the cards explains the
+      green border and the dimmed icon.
     - The Items view holds Gear's result rows with no header and no rank, in the `BulkRankingList` all modes share.
     - An Items row shows the new item's name, with a BoE pill (`DropsBoePill`) when its `UIItem.bind_type` is on
       equip. The Items dialog's rows show the pill after the name too.
@@ -573,7 +579,10 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
 - The summary's Farm first tile is `DropsSummary.farmFirst`, the Recommended order's first card whatever order the
   view shows. It reads "N of M drops" as the card counts them. It is null when no card holds an upgrade. The tile then
   shows a dash beside a best drop.
-- M in "N / M" counts the card's strip, the source's worn items too.
+- A card's footer reads "N of M are upgrades". M counts the card's strip, the source's worn items too.
+- `lookupEquipmentSpec` packs a result's items into the first free slot each fits. A ring or trinket simmed in the
+  second slot beside an empty first one then shows the first slot's gear, so `dropsResultItems` keeps one row of two
+  that show the same gear (`distinctGear`). The run still sims both candidates.
 - The Drops cache (`ui/sim/cache/drops_cache.ts`) is its own IndexedDB database, `__forever_drops-cache`, apart from
   the reforge cache's. A rerun sims only the picks no earlier run under the same request simmed.
     - A pick's candidates hold no other pick (`single_change` places one new item against the worn gear). So the cache
@@ -626,7 +635,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
 - The Bosses view's Order by menu (`dropsOrderedGroups`) applies at the view only. `dropsSummary` takes Farm first from
   the Recommended order whatever the menu shows.
     - Recommended puts best gain first and cards with no upgrade last. A run of cards whose best upgrade rows
-      `buildTieChains` brackets together goes by upgrade share (N / M), then best gain.
+      `buildTieChains` brackets together goes by upgrade share (N of M), then best gain.
     - Biggest upgrade is `dropsSourceGroups`' order.
     - Most upgrades goes by count, then share.
     - Zone goes by the label's detail, Recommended within a zone.
@@ -639,6 +648,13 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - The Drops toast carries Run Drops again. That button holds the run button's gate (`canRunDropsBatch`,
       `bulkRunLimits`, Drops mode, sim ready). So it stays off until the equip's recount clears `combinationsPending`.
     - The button closes the toast and calls `runBulkBatch`, which takes the gear it starts on as the baseline.
+- Drops results read as out of date once the worn gear is no longer `BulkResults.currentGear`, or the picks are no
+  longer the run's (`dropsStale`, against `BulkSlice.dropsRunPicks`, which `runBulkBatch` sets with the run's sources).
+    - A notice with Run Drops again then takes the place of the "Next upgrades only" one, the summary dims, and every
+      row's gain loses its colour. It is derived, so wearing the run's gear again or restoring the picks clears it.
+    - Its title is the same for both causes. A gear change names no item, so it covers any change to the worn gear. A
+      picks change gives the picked counts when they differ.
+    - A row whose gear is worn reads "Equipped" in place of Equip (`BulkResultRowView.equipped`).
 - Drops rows show their DPS whatever the hide-damage display setting says, since every Drops output is a DPS ranking.
 - In a Drops CSV the `rank` column skips the current gear's row. Gear and Builds rank it like any other row.
 - Drops has no Compare button and no encounter list, since a Drops run has one encounter. Its CSV export sits at the
@@ -915,6 +931,9 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - A batch of more than one step lists its steps in the progress dialog as a table (`BulkProgressSteps`: Encounter,
       Settings, Talents, Rotation, status). It has one row per encounter and bundle group, named from the group's first
       bundle. Gear mode is one step and shows none.
+    - The dialog is titled by the mode the run started in (`bulk_tab.progress.titles`). A Drops run with Combined gain
+      on lists its two requests under the bar (`DropsProgressSteps`). The second is marked once `steps.running` passes
+      the run's own step, which is where `runDropsCombined` sets it.
     - Each row carries its own progress line (`ProgressTrackerBar variant="line"` over the row separator), named by its
       encounter and talents ("Run progress: <encounter>, <talents>"). The line shows each request's completed iterations
       over its total, held so it never falls (`requestIterationsProgress`). Each request is weighted by

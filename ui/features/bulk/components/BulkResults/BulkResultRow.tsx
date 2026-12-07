@@ -6,6 +6,7 @@ import type { TalentsConfig } from '@sim/talents/config';
 import { classTalentsConfig } from '@sim/talents/factory';
 import { type DeltaText, formatDeltaText, formatSignificance } from '@sim/utils/format';
 import { Button } from '@ui-kit/Button';
+import { Icon } from '@ui-kit/Icon';
 import { Pill } from '@ui-kit/Pill';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import clsx from 'clsx';
@@ -49,6 +50,8 @@ export interface BulkResultRowViewProps {
 	bundle?: string | null;
 	/** The current gear with other talents, rotation or settings: says so in place of the gear cells. */
 	gearUnchanged?: boolean;
+	/** The row's gear is worn now: says so in place of Equip. */
+	equipped?: boolean;
 	onEquip: () => void;
 	children: ReactNode;
 }
@@ -72,6 +75,7 @@ export const BulkResultRowView = ({
 	settings = null,
 	bundle = null,
 	gearUnchanged = false,
+	equipped = false,
 	onEquip,
 	children,
 }: BulkResultRowViewProps) => {
@@ -163,9 +167,16 @@ export const BulkResultRowView = ({
 				)}
 			</div>
 			<div className="ml-auto flex shrink-0 items-center justify-end gap-4">
-				<Button className={clsx(isBase && 'hidden')} data-testid="bulk-equip-btn" data-hidden={isBase ? '' : undefined} onClick={onEquip}>
-					{i18n.t('bulk_tab.results.equip_button')}
-				</Button>
+				{equipped ? (
+					<Pill tone="positive" rounded="xs" className="flex items-center gap-1" testId="bulk-result-equipped">
+						<Icon name="check" />
+						{i18n.t('bulk_tab.results.equipped')}
+					</Pill>
+				) : (
+					<Button className={clsx(isBase && 'hidden')} data-testid="bulk-equip-btn" data-hidden={isBase ? '' : undefined} onClick={onEquip}>
+						{i18n.t('bulk_tab.results.equip_button')}
+					</Button>
+				)}
 			</div>
 		</div>
 	);

@@ -1,5 +1,6 @@
 import { EnchantPresetsView } from '@features/enchant-presets/components/EnchantPresets/EnchantPresets';
 import { ItemSlot } from '@generated/proto/common';
+import i18n from '@i18n/config';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { batchEncounterProps } from '@testing/storybook/fixtures/bulk-builds';
 import { StoryBoolean } from '@testing/storybook/fixtures/settings_reforge_bulk';
@@ -103,6 +104,9 @@ export const Default: Story = {};
 export const DualWield: Story = { args: { weaponFreeze: { value: -1, weaponTypes: WEAPON_TYPES } } };
 
 export const CannotRun: Story = { args: { canRun: false } };
+
+/** Nothing to compare yet: the line under the button says what the run still needs. */
+export const CannotRunWithHint: Story = { args: { canRun: false, hint: i18n.t('bulk_tab.settings.no_items_hint') } };
 
 export const PowerTools: Story = { args: { topResults: <BulkTopResultsFieldView value={5} max={5000} onChange={fn()} /> } };
 

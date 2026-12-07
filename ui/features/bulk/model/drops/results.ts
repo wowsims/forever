@@ -79,6 +79,12 @@ export interface DropsResultItem {
 export const byGain = <T extends TopGearResult>(rows: readonly T[], current: TopGearResult): T[] =>
 	[...rows].sort((a, b) => dropsGap(b, current) - dropsGap(a, current));
 
+// `lookupEquipmentSpec` packs a result's items into the first free slot each fits. So a ring or trinket simmed in the
+// second slot beside an empty first one reads as the first slot's candidate, and the two rows show one gear with one
+// result. The first row stands for both.
+const distinctGear = <T extends TopGearResult>(rows: readonly T[]): T[] =>
+	rows.filter((row, index) => !rows.slice(0, index).some(earlier => earlier.gear.equals(row.gear)));
+
 /** By the best row's gain, largest first, with the current gear's row left out. */
 const dropsResultItems = (results: BulkResults): DropsResultItem[] => {
 	const { originalGearResults: current, iterations } = results;
@@ -90,7 +96,7 @@ const dropsResultItems = (results: BulkResults): DropsResultItem[] => {
 	}
 	return [...rowsById]
 		.map(([itemId, rows]) => {
-			const ranked = byGain(rows, current);
+			const ranked = distinctGear(byGain(rows, current));
 			const proven = ranked.filter(row => isDropsUpgrade(row, current, iterations));
 			const best = proven[0] ?? ranked[0];
 			return { itemId, best, upgradeRows: proven, upgrade: proven.length > 0, gain: dropsGap(best, current) };
@@ -187,7 +193,7 @@ const dropsSourceGroups = (
 		.sort(byBestGain);
 };
 
-// The card's upgrades over its strip, worn items included, as its "N / M" reads.
+// The card's upgrades over its strip, worn items included, as its "N of M" reads.
 const upgradeShare = (group: DropsSourceGroup) => group.upgrades / (group.items.length + group.wornIds.length);
 
 const byShare = (a: DropsSourceGroup, b: DropsSourceGroup) => upgradeShare(b) - upgradeShare(a) || bestGain(b) - bestGain(a);
@@ -337,6 +343,20 @@ export const dropsSlotSections = (
 			upgrades: new Set(rows.filter(row => upgradeRows.has(row)).map(row => rowDetails.get(row)!.newItem!.id)).size,
 			chains: buildTieChains(rows, null, results.iterations),
 		}));
+};
+
+/**
+ * Why a run's results no longer describe the player. `gear`: the worn gear differs from the gear the run started on.
+ * `picks`: the gear is the run's, and the picked items went from `from` to `to`.
+ */
+export type DropsStale = { kind: 'gear' } | { kind: 'picks'; from: number; to: number };
+
+/** Null while the worn gear and the picks are the run's. Both pick lists are sorted, as `dropsPickedItemIds` gives them. */
+export const dropsStale = (results: BulkResults, gear: Gear, runPicks: readonly number[], picks: readonly number[]): DropsStale | null => {
+	if (!results.currentGear.equals(gear)) return { kind: 'gear' };
+	if (runPicks.length !== picks.length || runPicks.some((id, index) => id !== picks[index]))
+		return { kind: 'picks', from: runPicks.length, to: picks.length };
+	return null;
 };
 
 export interface DropsSummary {

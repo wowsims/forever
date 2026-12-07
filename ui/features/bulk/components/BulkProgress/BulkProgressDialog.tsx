@@ -1,13 +1,16 @@
 import i18n from '@i18n/config';
 import { useSimHost } from '@sim/context/SimHostContext';
+import { bulkState } from '@sim/settings/bulk_settings';
 import type { ProgressTrackerHandle } from '@ui-kit/ProgressTrackerDialog';
 import { ProgressTrackerDialog, TimeLeft } from '@ui-kit/ProgressTrackerDialog';
 import { useEffect, useRef, useState } from 'react';
 
+import { bulkRunMode } from '../../model/mode';
 import { batchSecondsRemaining } from '../../model/run/progress';
 import { bulkProgress, cancelBulkBatch, subscribeBulkProgress } from '../../model/run/run';
 import { BulkIterations } from './BulkIterations';
 import { type BulkProgressStepsHandle, HandleBulkProgressSteps } from './BulkProgressSteps';
+import { HandleDropsProgressSteps } from './DropsProgressSteps';
 
 /** One element, so an iterations tick commits only the leaf. */
 const ITERATIONS = <BulkIterations />;
@@ -19,6 +22,12 @@ export const BulkProgressDialog = () => {
 	const [state, setState] = useState({ stage: 'preparing', hasIterations: false });
 	// The run emits its first progress before it is marked running, so the encounter list is complete at mount.
 	const [rows] = useState(() => bulkProgress(host.player)?.steps.rows ?? []);
+	// The mode the run started in, and whether a Drops run sends its Combined gain request after its own.
+	const [{ mode, twoRequests }] = useState(() => {
+		const slice = bulkState(host.player);
+		const mode = bulkRunMode(host.sim.getShowPowerTools(), slice.mode);
+		return { mode, twoRequests: mode === 'drops' && slice.dropsCombinedGain };
+	});
 	const barRef = useRef<ProgressTrackerHandle>(null);
 	const stepsRef = useRef<BulkProgressStepsHandle>(null);
 	const secondsRemaining = () => {
@@ -51,10 +60,10 @@ export const BulkProgressDialog = () => {
 		<ProgressTrackerDialog
 			open
 			testId="bulk-sim-progress-tracker"
-			title={i18n.t('bulk_tab.progress.title')}
+			title={i18n.t(`bulk_tab.progress.titles.${mode}`)}
 			state={{ stage: state.stage, message: state.hasIterations ? ITERATIONS : undefined }}
 			hasProgressBar
-			belowBar={rows.length > 1 && <HandleBulkProgressSteps ref={stepsRef} rows={rows} />}
+			belowBar={rows.length > 1 ? <HandleBulkProgressSteps ref={stepsRef} rows={rows} /> : twoRequests && <HandleDropsProgressSteps ref={stepsRef} />}
 			afterElapsed={<TimeLeft secondsRemaining={secondsRemaining} />}
 			onCancel={() => void cancelBulkBatch(host)}
 			ref={barRef}

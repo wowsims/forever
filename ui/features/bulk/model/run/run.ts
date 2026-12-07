@@ -472,13 +472,14 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 
 	await sim.waitForInit();
 	const bulkSettings = bulkRequestSettingsFor(runMode, player);
-	// The ticks and the side the Drops request was built from, which its results group by.
+	// The ticks, the picks and the side the Drops request was built from. Its results group by the ticks and the side.
 	const dropsRunSources = bulkState(player).dropsSources;
+	const dropsRunPicks = drops ? bulkSettings.items.map(item => item.id) : [];
 	const dropsRunFaction = player.getFaction();
 	const dropsCombinedGain = drops && bulkState(player).dropsCombinedGain;
 	let dropsCombined: ReadonlyMap<string, BulkDropsCombined> | null = null;
 	const resultsPatch = (results: BulkEncounterResults[] | null) => {
-		const patch: Partial<Omit<BulkSlice, 'v'>> = drops ? { dropsRunSources, dropsRunFaction, dropsCombined } : {};
+		const patch: Partial<Omit<BulkSlice, 'v'>> = drops ? { dropsRunSources, dropsRunPicks, dropsRunFaction, dropsCombined } : {};
 		patch[modeFields.results] = results;
 		return patch;
 	};

@@ -70,13 +70,15 @@ const SourceRow = ({ node, ticked, onTick }: SourceRowProps) => {
 export const DropsSourcesView = ({ tree, ticked, onTick, onQuickPick }: DropsSourcesViewProps) => (
 	<div className="grid content-start gap-4" data-testid="drops-sources">
 		<div className="grid gap-2">
-			<h5 className="mb-0">{t('sources_title')}</h5>
-			<div className="flex flex-wrap gap-2">
-				<Button variant="secondary" size="sm" onClick={() => onQuickPick('endgame_dungeons')}>
-					{t('quick_picks.endgame_dungeons')}
-				</Button>
-				<Button variant="secondary" size="sm" onClick={() => onQuickPick('clear')}>
+			<div className="flex items-center gap-2">
+				<h5 className="mr-auto mb-0">{t('sources_title')}</h5>
+				<Button variant="link" size="sm" data-testid="drops-sources-clear" onClick={() => onQuickPick('clear')}>
 					{i18n.t('common.clear')}
+				</Button>
+			</div>
+			<div className="flex flex-wrap gap-2">
+				<Button variant="field" size="sm" onClick={() => onQuickPick('endgame_dungeons')}>
+					{t('quick_picks.endgame_dungeons')}
 				</Button>
 			</div>
 		</div>

@@ -35,6 +35,9 @@ export const Default: Story = {};
 
 export const CombinedGain: Story = { args: { combinedGain: true } };
 
+/** Nothing picked: a dash stands in for the estimate. */
+export const NothingPicked: Story = { args: { picked: 0, candidates: 0, iterations: 10000 } };
+
 /** Under a worn two-hander, Items picked gains a help icon: the picked one-handers and off-hand items are skipped. */
 export const WornTwoHander: Story = { args: { twoHanderSkipped: 4 } };
 

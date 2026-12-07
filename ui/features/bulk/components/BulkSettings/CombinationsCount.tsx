@@ -74,6 +74,7 @@ export const CombinationsCountView = ({
 				<TotalIterations
 					pending={countPending}
 					iterations={builds ? builds.totalIterations : iterations}
+					empty={!builds && !error && combinations < 2}
 					overLimit={overLimit}
 					iterationsLimit={iterationsLimit}
 					topResultsHint={topResultsHint}

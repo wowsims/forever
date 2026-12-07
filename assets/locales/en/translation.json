@@ -1429,8 +1429,9 @@
 					"bosses": "Bosses",
 					"items": "Items"
 				},
-				"upgrades_one": "upgrade",
-				"upgrades_other": "upgrades",
+				"legend": "Green border: upgrade. Dimmed: what you wear now.",
+				"card_upgrades_one": "{{count}} of {{total}} is an upgrade",
+				"card_upgrades_other": "{{count}} of {{total}} are upgrades",
 				"best": "Best",
 				"filtered_by": "Source:",
 				"clear_filter": "Clear the source filter",
@@ -1440,6 +1441,12 @@
 				"run_simulation": "Run a Drops simulation to view results",
 				"next_upgrade_title": "Next upgrades only",
 				"next_upgrade_note": "Each item was simmed on its own against what you wear now. Once you equip one, run Drops again to see what comes next. Your long-term goals, like a set bonus, might still point somewhere else.",
+				"stale": {
+					"title": "These results are outdated",
+					"gear": "You changed your gear after this run.",
+					"picks": "Your picks changed since this run.",
+					"picks_count": "Your picks changed since this run ({{from}} to {{to}} items)."
+				},
 				"order_label": "Order by",
 				"order": {
 					"recommended": "Recommended",
@@ -1460,7 +1467,7 @@
 				"combined_tooltip": "The DPS gain from wearing this source's marked upgrades together, simmed as one gear set. Drops are not guaranteed, so you may get only some of them.",
 				"combined_items": "In the set: {{items}}",
 				"combined_left_out": "Left out, as they cannot be worn with the set: {{items}}",
-				"combined_partial": "{{included}} of {{total}} upgrades",
+				"combined_partial": "{{included}} of {{total}} upgrades worn together",
 				"combined_unproven": "Within the sim's error of your current gear, so the gain is not proven."
 			},
 			"run": {
@@ -1472,6 +1479,10 @@
 					"hands": "A one-hander is simmed in each hand (if allowed)."
 				},
 				"two_hander_skipped": "You are wearing a two-handed weapon. One-handed weapons are skipped.",
+				"hints": {
+					"no_sources": "Tick a source to pick items.",
+					"no_picks": "No ticked item is left to sim. Tick more sources or items."
+				},
 				"combined_gain": "Calculate combined gain",
 				"combined_gain_tooltip": "Runs an additional simulation for the total upgrade gain of a drop source, for example one boss with several upgrades."
 			}
@@ -1524,6 +1535,7 @@
 		},
 		"settings": {
 			"combinations": "Combinations",
+			"no_items_hint": "Add an item to any slot to compare it with your gear.",
 			"gear_setups": "Gear setups",
 			"total_iterations": "Estimated iterations",
 			"total_iterations_tooltip": "About how many iterations the batch sims. Results that are hard to tell apart run longer, up to 40,000 each.",
@@ -1621,10 +1633,18 @@
 			"sort_step": "Sorting top {{count}}",
 			"drops_step_one": "Comparing {{count}} drop to your gear",
 			"drops_step_other": "Comparing {{count}} drops to your gear",
-			"title": "Bulk Sim",
+			"titles": {
+				"gear": "Finding the best combination",
+				"drops": "Finding your next drop",
+				"builds": "Comparing builds"
+			},
 			"pending": "Pending",
 			"step_progress": "Run progress: {{encounter}}, {{talents}}",
-			"combined_gain_rounds": "Simming each source's upgrades together"
+			"combined_gain_rounds": "Simming combined upgrades",
+			"drops_steps": {
+				"compare": "Comparing each drop with your gear",
+				"combined": "Sim combined upgrades"
+			}
 		},
 		"notifications": {
 			"bulk_sim_cancelled": "Bulk sim cancelled.",
@@ -1649,6 +1669,7 @@
 		"results": {
 			"run_simulation": "Run a simulation to view results",
 			"equip_button": "Equip",
+			"equipped": "Equipped",
 			"gear_equipped": "Gear equipped.",
 			"build_equipped": "Batch build equipped!",
 			"gear_unchanged": "No gear changes",

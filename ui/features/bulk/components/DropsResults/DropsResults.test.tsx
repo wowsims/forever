@@ -9,7 +9,16 @@ import { ActionId } from '@sim/proto/action_id';
 import { EquippedItem } from '@sim/proto/equipped_item';
 import type { Gear } from '@sim/proto/gear';
 import { bulkState, loadStoredBulkDropsItemOrder, loadStoredBulkDropsOrder, loadStoredBulkDropsView, patchBulkState } from '@sim/settings/bulk_settings';
-import { type BulkDropsItemOrder, type BulkSlice, patchSlice, PLAYER_FIELDS, type PlayerSlice, seedKeyed, zeroVersions } from '@sim/state/sim_store';
+import {
+	type BulkDropsItemOrder,
+	type BulkSlice,
+	patchKeyed,
+	patchSlice,
+	PLAYER_FIELDS,
+	type PlayerSlice,
+	seedKeyed,
+	zeroVersions,
+} from '@sim/state/sim_store';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import {
 	BLACKBLADE,
@@ -212,16 +221,16 @@ describe('DropsResults', () => {
 		expect(cards().map(card => card.getAttribute('data-upgrade'))).toEqual([null, null, null, 'none']);
 	});
 
-	it('shows N / M upgrade, pluralised on M, with the worn item in the strip and each item’s level', () => {
+	it('counts a card’s upgrades of its items, with the worn item in the strip and each item’s level', () => {
 		mount();
 		const rend = cards()[0];
-		expect(within(rend).getByTestId('drops-boss-upgrades').textContent).toContain(`1 / 2 ${RESULTS}.upgrades#2`);
+		expect(within(rend).getByTestId('drops-boss-upgrades').textContent).toBe(`${RESULTS}.card_upgrades#1`);
 		const strip = within(rend).getAllByTestId('drops-boss-strip-item');
 		expect(strip.map(stripName)).toEqual(['Felstriker', 'Blackhand Doomsaw']);
 		expect(strip.map(item => within(item).getByTestId('item-picker-ilvl').textContent)).toEqual(['63', '63']);
 		expect(strip[0].getAttribute('data-worn')).toBeNull();
 		expect(strip[1].hasAttribute('data-worn')).toBe(true);
-		expect(within(cards()[3]).getByTestId('drops-boss-upgrades').textContent).toContain(`0 / 1 ${RESULTS}.upgrades#1`);
+		expect(within(cards()[3]).getByTestId('drops-boss-upgrades').textContent).toBe(`${RESULTS}.card_upgrades#0`);
 	});
 
 	it('shows a card’s combined gain over the combined request’s own baseline, and marks a set that left an upgrade out', () => {
@@ -450,6 +459,51 @@ describe('DropsResults', () => {
 
 		expect(toastClose).toHaveBeenCalledWith('toast-1');
 		expect(runBulkBatch).toHaveBeenCalledTimes(1);
+	});
+
+	it('says the results are outdated once an item is equipped, marks its row and offers the run again', async () => {
+		mount();
+		act(() => patchBulkState(player, { mode: 'drops', dropsSources: bulkState(player).dropsRunSources, combinations: 3 }, ['settings']));
+		fireEvent.click(view('items'));
+		fireEvent.click(within(rowOf(FELSTRIKER)).getByRole('button', { name: 'bulk_tab.results.equip_button' }));
+		// The stub player's `setGear` holds the gear, and the store's player slice is what the results read.
+		act(() => patchKeyed(player.sim.store, 'players', 0, { gear }));
+
+		expect(screen.queryByTestId('drops-next-upgrade-note')).toBeNull();
+		const note = await within(screen.getByTestId('drops-stale-note')).findByTestId('sim-toast');
+		expect(within(note).getByTestId('sim-toast-title').textContent).toBe(`${RESULTS}.stale.title`);
+		expect(within(note).getByTestId('sim-toast-body').textContent).toContain(`${RESULTS}.stale.gear`);
+		expect(screen.getByTestId('drops-results').hasAttribute('data-stale')).toBe(true);
+		expect(within(rowOf(FELSTRIKER)).getByTestId('bulk-result-equipped').textContent).toBe('bulk_tab.results.equipped');
+		expect(within(rowOf(FELSTRIKER)).queryByRole('button', { name: 'bulk_tab.results.equip_button' })).toBeNull();
+
+		fireEvent.click(within(note).getByTestId('drops-run-again'));
+		expect(runBulkBatch).toHaveBeenCalledTimes(1);
+	});
+
+	it('says the results are outdated once the picks differ from the run’s, and goes back when they match', async () => {
+		mount();
+		expect(screen.getByTestId('drops-results').hasAttribute('data-stale')).toBe(false);
+
+		act(() => patchBulkState(player, { dropsSources: bulkState(player).dropsRunSources }, ['settings']));
+
+		const note = await within(screen.getByTestId('drops-stale-note')).findByTestId('sim-toast');
+		expect(within(note).getByTestId('sim-toast-title').textContent).toBe(`${RESULTS}.stale.title`);
+		expect(within(note).getByTestId('sim-toast-body').textContent).toContain(`${RESULTS}.stale.picks_count`);
+
+		act(() => patchBulkState(player, { dropsSources: [] }, ['settings']));
+
+		expect(screen.queryByTestId('drops-stale-note')).toBeNull();
+		expect(screen.getByTestId('drops-next-upgrade-note')).toBeTruthy();
+	});
+
+	it('explains the card strip under the view switch, on the Bosses view alone', () => {
+		mount();
+		expect(screen.getByTestId('drops-legend').textContent).toBe(`${RESULTS}.legend`);
+
+		fireEvent.click(view('items'));
+
+		expect(screen.queryByTestId('drops-legend')).toBeNull();
 	});
 
 	it('keeps the run’s cards under a phase that lists none of its items', () => {

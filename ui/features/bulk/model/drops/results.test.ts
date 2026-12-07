@@ -40,6 +40,7 @@ import {
 	dropsSlotSections,
 	type DropsSourceGroup,
 	dropsSourceText,
+	dropsStale,
 	dropsSummary,
 } from './results';
 import { dropsSourceLabel } from './sources';
@@ -174,6 +175,14 @@ describe('dropsRunGroups items', () => {
 		expect(items.filter(entry => entry.upgrade).every(entry => entry.gain > 0)).toBe(true);
 	});
 
+	it('keeps one row of two that show the same gear, as a trinket simmed in either empty slot reads', () => {
+		const helm = () => paired(wearing({ [ItemSlot.ItemSlotHead]: HELM }), 760);
+		const { items } = runOf(rank([helm(), helm()]));
+
+		expect(items.map(entry => entry.itemId)).toEqual([HELM.id]);
+		expect(items[0].upgradeRows).toHaveLength(1);
+	});
+
 	it('measures an item’s gain by its paired difference, so an upgrade never shows a loss', () => {
 		const [belt] = runOf(rank([paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), 748, { pairedDpsDiffToBaseline: 5 })])).items;
 		expect([belt.upgrade, belt.gain]).toEqual([true, 5]);
@@ -291,7 +300,7 @@ describe('dropsRunGroups cards', () => {
 		expect([summary.best?.itemId, summary.farmFirst?.key]).toEqual([RING.id, REND_KEY]);
 	});
 
-	it('counts a worn item of a ticked source in N / M without an upgrade', () => {
+	it('counts a worn item of a ticked source in N of M without an upgrade', () => {
 		const rend = group(REND_KEY);
 		expect(rend.items.map(entry => entry.itemId)).toEqual([RING.id, FELSTRIKER.id, GLOVES.id]);
 		expect(rend.wornIds).toEqual([WORN_GLOVES.id]);
@@ -559,5 +568,23 @@ describe('dropsOrderedGroups', () => {
 	it('returns a copy and leaves the groups in their order', () => {
 		dropsOrderedGroups(GROUPS, 'upgrades', DROPS_ITERATIONS, null);
 		expect(keys(GROUPS)).toEqual(['A', 'B', 'C', 'D']);
+	});
+});
+
+describe('dropsStale', () => {
+	const PICKS = [FELSTRIKER.id, GLOVES.id];
+
+	it('reads as the run’s while the worn gear and the picks are the run’s', () => {
+		expect(dropsStale(RESULTS, CURRENT_GEAR, PICKS, PICKS)).toBeNull();
+	});
+
+	it('reads as a gear change once the worn gear differs, whatever the picks', () => {
+		expect(dropsStale(RESULTS, FELSTRIKER_GEAR, PICKS, [GLOVES.id])).toEqual({ kind: 'gear' });
+		expect(dropsStale(RESULTS, wearing({ [ItemSlot.ItemSlotHands]: null }), PICKS, PICKS)).toEqual({ kind: 'gear' });
+	});
+
+	it('counts the picks of the run and of now once they differ under the run’s gear', () => {
+		expect(dropsStale(RESULTS, CURRENT_GEAR, PICKS, [...PICKS, RING.id])).toEqual({ kind: 'picks', from: 2, to: 3 });
+		expect(dropsStale(RESULTS, CURRENT_GEAR, PICKS, [FELSTRIKER.id, RING.id])).toEqual({ kind: 'picks', from: 2, to: 2 });
 	});
 });

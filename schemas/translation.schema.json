@@ -5073,10 +5073,13 @@
 									"additionalProperties": false,
 									"required": ["bosses", "items"]
 								},
-								"upgrades_one": {
+								"legend": {
 									"type": "string"
 								},
-								"upgrades_other": {
+								"card_upgrades_one": {
+									"type": "string"
+								},
+								"card_upgrades_other": {
 									"type": "string"
 								},
 								"view_label": {
@@ -5108,6 +5111,25 @@
 								},
 								"next_upgrade_note": {
 									"type": "string"
+								},
+								"stale": {
+									"type": "object",
+									"properties": {
+										"title": {
+											"type": "string"
+										},
+										"gear": {
+											"type": "string"
+										},
+										"picks": {
+											"type": "string"
+										},
+										"picks_count": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["title", "gear", "picks", "picks_count"]
 								},
 								"order_label": {
 									"type": "string"
@@ -5186,8 +5208,9 @@
 								"farm_first_upgrades_other",
 								"no_upgrade",
 								"view",
-								"upgrades_one",
-								"upgrades_other",
+								"legend",
+								"card_upgrades_one",
+								"card_upgrades_other",
 								"view_label",
 								"best",
 								"filtered_by",
@@ -5198,6 +5221,7 @@
 								"run_simulation",
 								"next_upgrade_title",
 								"next_upgrade_note",
+								"stale",
 								"order_label",
 								"order",
 								"item_order",
@@ -5240,6 +5264,19 @@
 								"two_hander_skipped": {
 									"type": "string"
 								},
+								"hints": {
+									"type": "object",
+									"properties": {
+										"no_sources": {
+											"type": "string"
+										},
+										"no_picks": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["no_sources", "no_picks"]
+								},
 								"combined_gain": {
 									"type": "string"
 								},
@@ -5248,7 +5285,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["items_picked", "candidates", "notes", "two_hander_skipped", "combined_gain", "combined_gain_tooltip"]
+							"required": ["items_picked", "candidates", "notes", "two_hander_skipped", "hints", "combined_gain", "combined_gain_tooltip"]
 						}
 					},
 					"additionalProperties": false,
@@ -5416,6 +5453,9 @@
 					"type": "object",
 					"properties": {
 						"combinations": {
+							"type": "string"
+						},
+						"no_items_hint": {
 							"type": "string"
 						},
 						"gear_setups": {
@@ -5719,6 +5759,7 @@
 					"additionalProperties": false,
 					"required": [
 						"combinations",
+						"no_items_hint",
 						"gear_setups",
 						"total_iterations",
 						"total_iterations_tooltip",
@@ -5770,8 +5811,21 @@
 						"seconds_remaining": {
 							"type": "string"
 						},
-						"title": {
-							"type": "string"
+						"titles": {
+							"type": "object",
+							"properties": {
+								"gear": {
+									"type": "string"
+								},
+								"drops": {
+									"type": "string"
+								},
+								"builds": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["gear", "drops", "builds"]
 						},
 						"pending": {
 							"type": "string"
@@ -5781,6 +5835,19 @@
 						},
 						"combined_gain_rounds": {
 							"type": "string"
+						},
+						"drops_steps": {
+							"type": "object",
+							"properties": {
+								"compare": {
+									"type": "string"
+								},
+								"combined": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["compare", "combined"]
 						}
 					},
 					"additionalProperties": false,
@@ -5795,10 +5862,11 @@
 						"drops_step_other",
 						"iterations_complete",
 						"seconds_remaining",
-						"title",
+						"titles",
 						"pending",
 						"step_progress",
-						"combined_gain_rounds"
+						"combined_gain_rounds",
+						"drops_steps"
 					]
 				},
 				"notifications": {
@@ -5873,6 +5941,9 @@
 						"equip_button": {
 							"type": "string"
 						},
+						"equipped": {
+							"type": "string"
+						},
 						"gear_equipped": {
 							"type": "string"
 						},
@@ -5935,6 +6006,7 @@
 					"required": [
 						"run_simulation",
 						"equip_button",
+						"equipped",
 						"gear_equipped",
 						"build_equipped",
 						"gear_unchanged",

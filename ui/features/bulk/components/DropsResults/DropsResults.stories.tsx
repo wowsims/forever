@@ -1,6 +1,8 @@
+import i18n from '@i18n/config';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { dropsCardsFixture, dropsRowsFixture } from '@testing/storybook/fixtures/bulk-drops';
 import { dropsResultRow as row } from '@testing/storybook/fixtures/bulk-result-cells';
+import { Button } from '@ui-kit/Button';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { DropsBossCardView } from '../DropsBossCard';
@@ -102,6 +104,36 @@ export const FilteredBySource: Story = {
 		view: 'items',
 		filter: { label: 'Warchief Rend Blackhand', onClear: fn() },
 		rows: [rows[0], rows[2]].map(row),
+	},
+};
+
+/** The worn gear changed after the run: the notice says so and offers the run again, and the summary dims. */
+export const StaleGear: Story = {
+	args: {
+		stale: {
+			title: i18n.t('bulk_tab.drops.results.stale.title'),
+			text: i18n.t('bulk_tab.drops.results.stale.gear'),
+			action: (
+				<Button size="sm" className="mt-2">
+					{i18n.t('bulk_tab.drops.results.run_again')}
+				</Button>
+			),
+		},
+	},
+};
+
+/** The picks changed under the run's gear. */
+export const StalePicks: Story = {
+	args: {
+		stale: {
+			title: i18n.t('bulk_tab.drops.results.stale.title'),
+			text: i18n.t('bulk_tab.drops.results.stale.picks_count', { from: 40, to: 657 }),
+			action: (
+				<Button size="sm" className="mt-2">
+					{i18n.t('bulk_tab.drops.results.run_again')}
+				</Button>
+			),
+		},
 	},
 };
 
