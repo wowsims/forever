@@ -78,7 +78,7 @@ call site. A preset rotation follows `wowsims-apl` `## Timing`. Judge its cast c
 
 A spec's presets are files under `ui/specs/<class>/<spec>/`. The hunter, the Balance druid and the Retribution and
 Protection paladins write them in SIML, which `sim/siml/SPEC.md` describes. So do the Shadow priest and the
-Elemental shaman. The Feral druids write their rotations and gear sets in SIML too. The other specs keep JSON until
+Elemental and Enhancement shamans. The Feral druids write their rotations and gear sets in SIML too. The other specs keep JSON until
 their developers move them. `core.GetAplRotation` and `core.GetGearSet` read an `.apl.siml` or `.gear.siml` when one
 is there and the JSON otherwise. To move a spec, print each JSON file with
 `go run --tags=with_db ./cmd/wowsimcli siml print -kind apl|gear|siml -spec <field>`. Check it with `siml verify`.
