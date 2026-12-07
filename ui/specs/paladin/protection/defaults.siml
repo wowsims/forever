@@ -1,7 +1,7 @@
 siml 1
 spec protection_paladin
-talents "050050002-05302102213301531-502"
-use "gear_sets/default.gear.siml"
+talents "-05302102313501531-50233000201"
+use "gear_sets/balanced_bis.gear.siml"
 use "apls/default.apl.siml"
 
 settings:
