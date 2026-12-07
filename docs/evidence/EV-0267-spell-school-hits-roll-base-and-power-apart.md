@@ -180,6 +180,7 @@ Ice Lance shows the whole base points directly. In the mage's log all 46 rank 1 
 from 54 to 58 and M 1, 1.25, 4 or 5. With Frigid Power and Fingers of Frost, 28 hits land on exactly 5 values, 273 to
 293 in steps of 5. So the base rolls whole points, 28 ± 2.33 rounding to 26 to 30, and the rest, whose fraction is the
 0.6 and which holds the spell power part, does not roll; under C, 5 or fewer values come up 0.19% of the time.
+The 181 frozen hits of §Count of the 2026-11-29 to 2026-12-04 mage logs show it at 7 spell powers.
 
 ## Fire Blast in the mage's log
 
@@ -253,6 +254,37 @@ The sd of the hit's offset from the base's middle, over half the variance, by th
 | Wrath         | 0.343 |  276 | 0.412 ± 0.018 | 0.428 | 0.577 |
 | Starfire      | 0.597 |  143 | 0.420 ± 0.025 | 0.416 | 0.577 |
 | Moonfire, hit | 0.742 |   23 | 0.416 ± 0.063 | 0.454 | 0.577 |
+
+## Count of the 2026-11-29 to 2026-12-04 mage logs
+
+- Sources: local combat logs of one level 60 mage, 2026-11-29 13:34 to 2026-12-04 (`WoWCombatLog-112926_133418` to
+  `WoWCombatLog-120426_093905`, 9 logs), each hit with the spell power of the mage's last cast
+- Game build: 1.60.1.71139 by log date, the hotfix push not recorded
+- Date: 2026-11-29 to 2026-12-04
+- Pull request: #1423
+
+Take every direct hit of the mage with no resist, on its unmitigated amount before the crit. Take its spell power from
+the mage's last cast within 10 s, or for Ice Lance from its own cast within 3 s. For a spell with a cast, pair
+consecutive hits on one target at one spell power and target level, under 2.5 s apart. For an area spell, pair two hits
+of one cast on two targets of one level. Read k0 as §Method gives it. The logs hold one character, so take its range
+from 2,000 resamples of the pairs.
+
+- Ice Lance: a frozen hit takes ×4, the spell's 300% dummy. If only the whole base points roll, every frozen hit at one
+  spell power leaves the same remainder mod 4. 174 of 181 frozen hits do, in 5 rank 6 groups at 251 to 339 spell power
+  and 2 rank 1 groups at 251 and 267. C puts 31 to 45% of a group on its most common remainder. Each group's P under C
+  is 0.002 or less.
+- Arcane Explosion rank 6: 2,719 hits at 251 and 267 spell power, on targets of level 41 and 42, have a flat middle
+  and a ramp about 3 points wide at each end. C's power roll, ±1.4 at 251 spell power, makes those ramps. On the
+  histogram C beats B by 123 and 66 in log-likelihood, and A by 159 and 51. The pair test cannot tell B from C at
+  β 0.87 (k0 −1.23 [−4.22, 1.82], A reads 16.0).
+- Frostbolt rank 11: 100 pairs under 2.5 s read k0 1.00 [0.26, 1.86], where A reads 4.24. Pairs up to 15 s apart read
+  14.5, the drift of §By the time between hits.
+- Arcane Missiles rank 8 and Blizzard, both variance 0: 169 of 175 Arcane Missiles pairs under 2.5 s show one amount.
+  339,723 of 339,759 pairs of Blizzard hits from one tick show one amount.
+- Fire Blast rank 7: the logs hold 10 pairs within 15 s. Its 27 hits at 251 spell power, all on the spell's mean, have
+  an sd of 24.3 ± 3.4, against 21.8 for C and 27.0 for A.
+- Cone of Cold and Frost Nova: Cone of Cold's β of 0.91 leaves B and C alike. Frost Nova's side of 1 point is smaller
+  than its rounding.
 
 ## Open
 
