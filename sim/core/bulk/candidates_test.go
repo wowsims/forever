@@ -620,6 +620,71 @@ func TestPairedSlotMatrixPerSpec(t *testing.T) {
 	}
 }
 
+func TestBuildCandidatesWearsAnItemAloneWhenNoPairFits(t *testing.T) {
+	registerPairedSlotItems()
+
+	testCases := []struct {
+		name     string
+		worn     core.Equipment
+		items    []int32
+		freeze   proto.ItemSlot
+		bulkSlot BulkSimItemSlot
+		want     []pairKey
+	}{
+		{
+			name:     "one trinket worn in the second slot, none picked",
+			worn:     bulkEnchantEquipment(bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotTrinket2, id: pairTrinketPlain}),
+			bulkSlot: BulkSimItemSlotTrinket,
+			want:     []pairKey{{0, pairTrinketPlain}},
+		},
+		{
+			name:     "a unique trinket worn and picked again",
+			worn:     bulkEnchantEquipment(bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotTrinket1, id: pairTrinketUnique}),
+			items:    []int32{pairTrinketUnique},
+			bulkSlot: BulkSimItemSlotTrinket,
+			want:     []pairKey{{pairTrinketUnique, 0}},
+		},
+		{
+			name:     "two rings of one limit category picked, none worn",
+			items:    []int32{pairRingLimitAID, pairRingLimitBID},
+			bulkSlot: BulkSimItemSlotFinger,
+			want:     []pairKey{{pairRingLimitAID, 0}, {pairRingLimitBID, 0}},
+		},
+		{
+			name:     "a frozen ring worn alone and a ring of its limit category picked",
+			worn:     bulkEnchantEquipment(bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotFinger2, id: pairRingLimitAID}),
+			items:    []int32{pairRingLimitBID},
+			freeze:   proto.ItemSlot_ItemSlotFinger2,
+			bulkSlot: BulkSimItemSlotFinger,
+			want:     []pairKey{{0, pairRingLimitAID}},
+		},
+		{
+			name:     "one trinket worn and another picked",
+			worn:     bulkEnchantEquipment(bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotTrinket1, id: pairTrinketPlain}),
+			items:    []int32{pairTrinketOther},
+			bulkSlot: BulkSimItemSlotTrinket,
+			want:     []pairKey{{pairTrinketOther, pairTrinketPlain}},
+		},
+	}
+
+	for _, testCase := range testCases {
+		settings := &proto.BulkSettings{
+			Items:             bulkEnchantSelection(testCase.items...),
+			FreezeRingSlot:    int32(testCase.freeze),
+			FreezeTrinketSlot: int32(testCase.freeze),
+		}
+		generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecDpsWarrior, proto.Class_ClassWarrior, true, testCase.worn, settings)
+		slots := BulkSimItemSlotToItemSlotPairs[testCase.bulkSlot]
+		var got []pairKey
+		for _, gear := range bulkEnchantCandidateGear(t, generator) {
+			got = append(got, pairKey{gear.Items[slots[0]].GetId(), gear.Items[slots[1]].GetId()})
+		}
+		if !slices.Equal(got, testCase.want) {
+			t.Errorf("%s: candidates wear %v, want %v", testCase.name, got, testCase.want)
+		}
+	}
+}
+
 // Enchant pools.
 
 const (

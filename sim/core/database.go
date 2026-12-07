@@ -693,6 +693,16 @@ func (equipment *Equipment) Stats(spec proto.Spec) stats.Stats {
 	return equipStats
 }
 
+func (equipment *Equipment) temporaryEnchantStats() stats.Stats {
+	sum := stats.Stats{}
+	for _, item := range equipment {
+		if item.ID != 0 && item.TempEnchantStats != nil {
+			sum = sum.Add(*item.TempEnchantStats)
+		}
+	}
+	return sum
+}
+
 // Returns the base stats on the equipment. That is all stats without Enchants
 func ItemEquipmentBaseStats(item Item) stats.Stats {
 	equipStats := stats.Stats{}
