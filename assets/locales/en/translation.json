@@ -1622,6 +1622,9 @@
 				"save": "Save"
 			}
 		},
+		"gear_strip": {
+			"title": "Your gear"
+		},
 		"progress": {
 			"total_combinations": "{{count}} total combinations.",
 			"building_candidate_gear_sets": "Building candidate gear sets",

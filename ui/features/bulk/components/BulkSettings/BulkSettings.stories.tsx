@@ -1,13 +1,16 @@
 import { EnchantPresetsView } from '@features/enchant-presets/components/EnchantPresets/EnchantPresets';
 import { ItemSlot } from '@generated/proto/common';
 import i18n from '@i18n/config';
+import { Gear } from '@sim/proto/gear';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { batchEncounterProps } from '@testing/storybook/fixtures/bulk-builds';
+import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { StoryBoolean } from '@testing/storybook/fixtures/settings_reforge_bulk';
 import { useState } from 'react';
 import { fn } from 'storybook/test';
 
 import { BatchEncounterView } from '../BatchEncounter';
+import { BulkGearStripView } from '../BulkGearStrip';
 import { DropsRunCountView } from '../DropsRunCount';
 import { BulkSettingsView, type BulkSettingsViewProps } from './BulkSettings';
 import { BulkTopResultsFieldView } from './BulkTopResultsField';
@@ -59,6 +62,7 @@ const meta = {
 		topResults: null,
 		batchEncounter: <BatchEncounterView {...batchEncounterProps()} />,
 		combinationsCount: <CombinationsCountView pending={false} ready combinations={48} iterations={96000} iterationsLimit={1000000} builds={null} />,
+		wornGear: <BulkGearStripView gear={new Gear({ [ItemSlot.ItemSlotMainHand]: makeEquippedItem() })} onOpen={fn()} />,
 		canRun: true,
 		onRun: fn(),
 		openGroups: ['freezes'],
@@ -90,6 +94,7 @@ const meta = {
 		topResults: { control: false },
 		batchEncounter: { control: false },
 		combinationsCount: { control: false },
+		wornGear: { control: false },
 		enchants: { control: false },
 		frozenItems: { control: false },
 		weaponFreeze: { control: false },

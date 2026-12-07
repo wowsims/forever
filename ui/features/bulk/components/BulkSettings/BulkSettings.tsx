@@ -28,6 +28,7 @@ import { runBulkBatch } from '../../model/run/run';
 import { bulkTopResults } from '../../model/run/top_results';
 import { bulkDropsCandidates, bulkGearIterations, bulkRunLimits, canRunBatch, canRunBuildsBatch } from '../../model/selectors';
 import { BatchEncounter } from '../BatchEncounter';
+import { BulkGearStrip } from '../BulkGearStrip';
 import { DropsRunCount } from '../DropsRunCount';
 import { BulkTopResultsField } from './BulkTopResultsField';
 import { CombinationsCount } from './CombinationsCount';
@@ -45,6 +46,8 @@ export interface BulkSettingsViewProps {
 	/** The Batch encounter block above the run button, or null in Builds mode. */
 	batchEncounter: ReactNode;
 	combinationsCount: ReactNode;
+	/** The worn gear, between the run card and the setting groups. */
+	wornGear: ReactNode;
 	canRun: boolean;
 	/** What the run still needs, shown under the run button while that is all that keeps it off. */
 	hint?: string | null;
@@ -74,6 +77,7 @@ export const BulkSettingsView = ({
 	topResults,
 	batchEncounter,
 	combinationsCount,
+	wornGear,
 	canRun,
 	hint = null,
 	onRun,
@@ -119,6 +123,7 @@ export const BulkSettingsView = ({
 				{combinationsCount}
 				{topResults}
 			</RunCard>
+			{wornGear}
 			{groups !== 'none' && (
 				<Accordion value={openGroups} onValueChange={onOpenGroupsChange} variant="boxed">
 					<AccordionItem
@@ -263,6 +268,7 @@ const BulkSettingsContainer = ({ builds, drops, dock }: BulkSettingsContainerPro
 					<DropsRunCount ready={ready} picked={drops.picked} twoHanderSkipped={drops.twoHanderSkipped} />
 				)
 			}
+			wornGear={<BulkGearStrip />}
 			canRun={ready && (builds ? canRunBuildsBatch(isRunning, builds, combinationsLimit, iterationsLimit) : drops === null ? canRunGear : canRunDrops)}
 			onRun={() => void runBulkBatch(host)}
 			openGroups={openGroups}

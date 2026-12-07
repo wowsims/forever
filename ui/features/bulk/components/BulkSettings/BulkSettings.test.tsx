@@ -71,6 +71,8 @@ vi.mock('../../hooks/useDropsSetup', () => ({
 vi.mock('@features/encounter/components/EncounterCard', () => ({ ConnectedEncounterCard: () => null }));
 // The stub host has none of the raid and player getters the live settings are read from.
 vi.mock('@features/settings/hooks/useCurrentSettings', () => ({ useCurrentSettings: () => null }));
+// A worn item's icon and tooltip load the item database, which no test serves.
+vi.mock('../BulkGearStrip', () => ({ BulkGearStrip: () => null }));
 // Passing the web limit takes some hundred candidates in one run, so the warning case sets a limit of its own.
 vi.mock('../../model/run/limits', async () => {
 	const actual = await vi.importActual<typeof import('../../model/run/limits')>('../../model/run/limits');

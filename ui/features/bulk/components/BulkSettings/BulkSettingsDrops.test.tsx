@@ -25,6 +25,8 @@ import { BulkSettings } from './BulkSettings';
 vi.mock('@sim/hooks/useSimReady', () => ({ useSimReady: () => true }));
 vi.mock('@features/settings/hooks/useCurrentSettings', () => ({ useCurrentSettings: () => null }));
 vi.mock('../BatchEncounter', () => ({ BatchEncounter: () => null }));
+// A worn item's icon and tooltip load the item database, which no test serves.
+vi.mock('../BulkGearStrip', () => ({ BulkGearStrip: () => null }));
 
 beforeAll(() => {
 	i18n.addResourceBundle('en', 'translation', english, true, true);

@@ -1,0 +1,50 @@
+import { ItemSlot } from '@generated/proto/common';
+import { Gear } from '@sim/proto/gear';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
+import { expect, fireEvent, fn, within } from 'storybook/test';
+
+import { BulkGearStripView } from './BulkGearStrip';
+
+const PARTIAL_GEAR = new Gear({
+	[ItemSlot.ItemSlotMainHand]: makeEquippedItem(),
+	[ItemSlot.ItemSlotHands]: makeEquippedItem({ item: { id: 16863, name: 'Gauntlets of Might', icon: 'inv_gauntlets_10' } }),
+});
+
+const meta = {
+	title: 'Features/Bulk/BulkGearStrip',
+	component: BulkGearStripView,
+	tags: ['autodocs'],
+	args: { gear: PARTIAL_GEAR, onOpen: fn() },
+	argTypes: { gear: { control: false } },
+} satisfies Meta<typeof BulkGearStripView>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** As wide as the sidebar on a laptop: six icons per row. */
+export const Narrow: Story = {
+	decorators: [
+		Story => (
+			<div className="w-62">
+				<Story />
+			</div>
+		),
+	],
+	play: async ({ args, canvasElement }) => {
+		// A click without the hover: the empty slot's tooltip opening on hover would land after the story ends.
+		fireEvent.click(within(canvasElement).getAllByTestId('bulk-gear-strip-icon')[2]);
+		await expect(args.onOpen).toHaveBeenCalledWith(ItemSlot.ItemSlotShoulder);
+	},
+};
+
+/** As wide as the sidebar on a large screen: nine icons per row. */
+export const Wide: Story = {
+	decorators: [
+		Story => (
+			<div className="w-84">
+				<Story />
+			</div>
+		),
+	],
+};

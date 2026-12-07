@@ -404,6 +404,12 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - A slot the set empties renders an empty cell.
 - Starting a run clears its mode's results and returns to the Setup pane. A finished run opens Results. Switching
   modes leaves Setup or Results open as it is (`BulkTabBody`).
+- The run panel shows the worn gear under the run card (`BulkGearStrip`), in every mode: one icon per gear slot, in
+  slot order.
+    - An icon opens the Gear tab's selector on its slot and equips what it picks. The strip has its own selector state
+      and modal id. The Combinations picker in `BulkTabBody` edits the batch's picks and has no slot rail.
+    - A row holds six icons, and nine once the strip is 20rem wide. The rows stop growing at 26rem, which keeps the
+      icons small in the phone dock's sheet on a tablet.
 - The batch has three modes:
     - Gear crosses the picked items and the enchant presets under the current encounter, settings, talents and
       rotation. It is labelled Combinations, so it does not read as the Gear tab.

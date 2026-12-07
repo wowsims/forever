@@ -5778,6 +5778,16 @@
 						"enchant_presets"
 					]
 				},
+				"gear_strip": {
+					"type": "object",
+					"properties": {
+						"title": {
+							"type": "string"
+						}
+					},
+					"additionalProperties": false,
+					"required": ["title"]
+				},
 				"progress": {
 					"type": "object",
 					"properties": {
@@ -6103,6 +6113,7 @@
 				"actions",
 				"search",
 				"settings",
+				"gear_strip",
 				"progress",
 				"notifications",
 				"warning",
