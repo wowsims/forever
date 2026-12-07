@@ -70,7 +70,7 @@ func AtlasLootSourcesBeside(existing, atlasLoot []*proto.UIItemSource) []*proto.
 }
 
 // The zones and NPCs the drop sources of from's items and enchants name, each only where db lacks it, so a row db holds
-// stays as it is. A zone takes its AreaTable name and an NPC its QuestieDB row; AtlasLoot's are already in db whole.
+// stays as it is. A zone takes its AreaTable name and an NPC its QuestieDB row. AtlasLoot's are already in db whole.
 func AddSourceZonesAndNpcs(db, from *WowDatabase, areaNames map[int32]string, questie *WowDatabase) {
 	add := func(sources []*proto.UIItemSource) {
 		for _, source := range sources {

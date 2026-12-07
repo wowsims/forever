@@ -3,7 +3,7 @@ package core
 import "time"
 
 // Shoot's scheduler. Shoot applies a channel that carries the channeling state (Is Channeling, the
-// rotation's hold, the timeline bar) but never ticks; the wand fires the shots at its own slots.
+// rotation's hold, the timeline bar) but never ticks. The wand fires the shots at its own slots.
 type Wand struct {
 	unit  *Unit
 	shoot *Spell
@@ -20,7 +20,7 @@ type Wand struct {
 
 const wandWindup = 500 * time.Millisecond
 
-// Shoot's channel. The wand sets its length to the rest of the fight when Shoot starts; ChanneledTicks(Shoot)
+// Shoot's channel. The wand sets its length to the rest of the fight when Shoot starts. ChanneledTicks(Shoot)
 // reads 0, since the shots are not its ticks. NumberOfTicks stays 1: the rotation and the dot end a channel
 // with no ticks left.
 func WandChannel() DotConfig {
@@ -32,7 +32,7 @@ func WandChannel() DotConfig {
 }
 
 // Makes shoot the unit's wand Shoot, which starts wanding once its own ApplyEffects has run and fires
-// shot at each of its slots; Shoot cannot be cast while it runs.
+// shot at each of its slots. Shoot cannot be cast while it runs.
 func (unit *Unit) EnableWand(shoot *Spell, swingSpeed func() time.Duration, shot func(sim *Simulation, target *Unit)) {
 	wand := &Wand{unit: unit, shoot: shoot, speed: swingSpeed, shot: shot}
 	unit.Wand = wand
@@ -129,7 +129,7 @@ func (wand *Wand) fire(sim *Simulation) {
 // Whether the rotation takes the slot: interruptIf holds and the rotation, with Shoot ended, would do
 // something other than Shoot. With nothing else ready Shoot keeps shooting. Inside a strict sequence
 // (which Shoot started) the slot goes to its current subaction once that is ready, read without asking
-// the sequence for its next action, which moves it on; any other controlling action takes the slot.
+// the sequence for its next action, which moves it on. Any other controlling action takes the slot.
 func (wand *Wand) slotTaken(sim *Simulation) bool {
 	rot := wand.unit.Rotation
 	rot.evalGeneration++
@@ -170,7 +170,7 @@ func (wand *Wand) nextShotAt() (time.Duration, bool) {
 	return 0, false
 }
 
-// Zero while idle; otherwise the time to the next slot.
+// Zero while idle. Otherwise the time to the next slot.
 func (wand *Wand) timeToNext(sim *Simulation) time.Duration {
 	if at, ok := wand.nextShotAt(); ok {
 		return max(0, at-sim.CurrentTime)
@@ -185,7 +185,7 @@ func (wand *Wand) timeSinceLast(sim *Simulation) time.Duration {
 	return sim.CurrentTime - wand.lastShotAt
 }
 
-// The running Shoot's shot interval, fixed when it started; otherwise the wand speed at the current cast
+// The running Shoot's shot interval, fixed when it started. Otherwise the wand speed at the current cast
 // speed, the interval of a Shoot started now. Zero with no wand.
 func (wand *Wand) swingSpeed() time.Duration {
 	if wand == nil {

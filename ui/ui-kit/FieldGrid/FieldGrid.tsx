@@ -9,7 +9,7 @@ const COLUMNS = {
 } as const;
 
 export interface FieldGridProps extends Omit<ComponentPropsWithoutRef<'div'>, 'className'> {
-	/** A fixed column count at every width; without it the grid fits as many 130px columns as the width holds. */
+	/** A fixed column count at every width. Without it the grid fits as many 130px columns as the width holds. */
 	columns?: keyof typeof COLUMNS;
 	className?: ClassValue;
 	testId?: string;

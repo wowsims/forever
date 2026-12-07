@@ -257,7 +257,7 @@ func TestRunInWasmChecksTheAbortBeforeTheNextBlock(t *testing.T) {
 	}
 }
 
-// Lane 0's round 1 block has reported 90 iterations when lane 0 leaves after round 0; those leave Completed with it,
+// When lane 0 leaves after round 0, its round 1 block has reported 90 iterations. Those leave Completed with it,
 // the fraction shown never falls, and the last report reads the 10 + 3 × 100 iterations the run keeps.
 func TestRunProgressNeverFallsWhenALaneLeaves(t *testing.T) {
 	var reports []Progress
@@ -310,7 +310,7 @@ func TestRunProgressNeverFallsWhenALaneLeaves(t *testing.T) {
 	}
 }
 
-// An error in a block past the end never fails the run; one in a decided round does.
+// An error in a block past the end never fails the run. One in a decided round does.
 func TestRunErrorCountsWhenItsRoundIsDecided(t *testing.T) {
 	for _, endAtRound0 := range []bool{true, false} {
 		decisions := map[int32]Decision{}
@@ -351,7 +351,7 @@ type timedProgress struct {
 	at time.Time
 }
 
-// The fraction never falls; the count steps back as a lane leaves with blocks run ahead, or with a one-lane run's
+// The fraction never falls. The count steps back as a lane leaves with blocks run ahead, or with a one-lane run's
 // projection that falls.
 func checkProgressMovesForward(t *testing.T, name string, reports []timedProgress) {
 	t.Helper()
@@ -420,7 +420,7 @@ func TestRunProgressUnderShuffledPartialReports(t *testing.T) {
 				t.Fatalf("%s: no progress", name)
 			}
 			checkProgressMovesForward(t, name, reports)
-			// The six decided rounds keep 4, 4, 3, 3, 2 and 2 blocks; the blocks run ahead of a lane's leave never count.
+			// The six decided rounds keep 4, 4, 3, 3, 2 and 2 blocks. The blocks run ahead of a lane's leave never count.
 			if end := reports[len(reports)-1].Completed; end != 1800 {
 				t.Errorf("%s: %d iterations at the end, want the 1800 kept", name, end)
 			}
@@ -639,7 +639,7 @@ func TestRunProgressForecastsTheTotalFromTheBlocksUntilTheFirstDecision(t *testi
 			}
 		},
 		InitialTotal: 100 * 100,
-		// Blocks 1 to 3 start at 100, 200 and 300; a total of 300 counts the first two of them.
+		// Blocks 1 to 3 start at 100, 200 and 300. A total of 300 counts the first two of them.
 		Forecast: func(dps, _ Sums) int64 {
 			asked = append(asked, dps.N)
 			if dps.N < 180 {
@@ -664,7 +664,7 @@ func TestRunProgressForecastsTheTotalFromTheBlocksUntilTheFirstDecision(t *testi
 }
 
 // A one-lane run counts only the blocks below the projected stop. Three workers run ahead while block 0 holds the
-// first decision; once it projects the stop at 200, the count steps back to block 0 and block 1's report, the blocks
+// first decision. Once it projects the stop at 200, the count steps back to block 0 and block 1's report, the blocks
 // past the stop run on uncounted, and the last report reads the 200 iterations the run keeps.
 func TestRunProgressOfOneLaneEndsOnTheKeptCount(t *testing.T) {
 	rule := &decidedRun{scriptRule: &scriptRule{decisions: map[int32]Decision{0: {ProjectedIterations: 200}, 1: {End: true}}}}

@@ -29,7 +29,7 @@ export interface LanesDecision {
 	/** Ascending. */
 	leave: readonly number[];
 	end: boolean;
-	/** Sizes the progress bar, and a one-lane run counts only the blocks that start below it; 0 counts every block. */
+	/** Sizes the progress bar, and a one-lane run counts only the blocks that start below it. 0 counts every block. */
 	projectedIterations: number;
 	/** Ends the run with this error. */
 	error?: ErrorOutcome;
@@ -60,20 +60,20 @@ interface RunLanesOptions<B> {
 	laneCount: number;
 	/**
 	 * A lane's request, built when a block or a presim needs it, so the run holds no request per lane but lane 0's. Every
-	 * lane runs at lane 0's seed; a seed of 0 is drawn once for the run.
+	 * lane runs at lane 0's seed. A seed of 0 is drawn once for the run.
 	 */
 	laneRequest: (lane: number) => RaidSimRequest;
 	/** Per lane. */
 	maxIterations: number;
-	/** Block `k` runs this many iterations from iteration `k·blockIterations`; `ROUND_BLOCK_ITERATIONS` without it. */
+	/** Block `k` runs this many iterations from iteration `k·blockIterations`, or `ROUND_BLOCK_ITERATIONS` without it. */
 	blockIterations?: number;
 	/**
 	 * The progress bar's total until the first decision: exact or an upper bound, as a fraction shown against a lower total
-	 * is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
+	 * is held. A one-lane run counts only the blocks that start below it. 0 counts every block.
 	 */
 	initialTotal: number;
 	/**
-	 * Until round 0 is decided, the bar's total as the sums of every block that has reported forecast it, counted or not;
+	 * Until round 0 is decided, the bar's total as the sums of every block that has reported forecast it, counted or not.
 	 * 0 keeps the total it had.
 	 */
 	forecast?: (dps: Sums, hps: Sums) => number;
@@ -85,7 +85,7 @@ interface RunLanesOptions<B> {
 	 */
 	decide: (round: number, live: readonly number[], blocks: readonly B[], workerIndex: number) => Promise<LanesDecision>;
 	onProgress: (progress: LanesProgress) => void;
-	/** Hears true before lane 0's presim runs and false once it is done; nothing when there is nothing to presim. */
+	/** Hears true before lane 0's presim runs and false once it is done, and nothing when there is nothing to presim. */
 	onPresim?: (running: boolean) => void;
 	/**
 	 * The worker every decision goes to. Without it a decision goes to the worker whose block completed the round, which
@@ -216,7 +216,7 @@ const resolvedRequest = ({ error, request }: PresimResolveResult): { request: Ra
 	if (!request) return { error: errorOutcome('Resolving the presims returned no request.') };
 	return { request };
 };
-// A block's abort only asks its worker to stop; a failed request changes nothing for the run.
+// A block's abort only asks its worker to stop. A failed request changes nothing for the run.
 const abortBlock = (block: RunningBlock) => block.signals.abort.trigger().catch(noop);
 
 /**
@@ -241,7 +241,7 @@ export const runLanes = async <B>(run: RunLanesOptions<B>, workerPool: WorkerPoo
 	let presimRan = false;
 	const announcesPresim = !!run.onPresim && requestNeedsPresim(base);
 	if (announcesPresim) run.onPresim!(true);
-	// Stop ends the run at once; the worker finishes the presim it holds, which takes no signal.
+	// Stop ends the run at once. The worker finishes the presim it holds, which takes no signal.
 	let unsubscribePresimAbort = noop;
 	const stopped = new Promise<undefined>(resolve => {
 		unsubscribePresimAbort = signals.abort.onTrigger(async () => resolve(undefined));

@@ -121,7 +121,7 @@ export const TurretHawkPlaystyleAPL: any = TurretHawkAPL;
 export const TurretAPLRotation = PresetUtils.makePresetAPLRotation('Turret', TurretAPL);
 export const TurretMultiAPLRotation = PresetUtils.makePresetAPLRotation('Turret (Multi-Shot)', TurretMultiAPL);
 export const TurretHawkAPLRotation = PresetUtils.makePresetAPLRotation('Turret (Hawks)', TurretHawkAPL);
-// The max weave walks in after every Auto Shot; the normal weave walks in only once the shots are cooling and stays
+// The max weave walks in after every Auto Shot. The normal weave walks in only once the shots are cooling and stays
 // for the melee cooldowns.
 export const WeaveAPLRotation = PresetUtils.makePresetAPLRotation('Melee Weave (Max)', WeaveAPL);
 export const NormalWeaveAPLRotation = PresetUtils.makePresetAPLRotation('Melee Weave (Normal)', NormalWeaveAPL);

@@ -37,7 +37,7 @@ var ExtraSpells = []Extra{
 	{SpellID: 20871, Reason: "Rockbiter Weapon Proc, the threat of the shaman's Rockbiter Weapon", Source: "owner decision"},
 	{SpellID: 439440, Reason: "Windfury Weapon's extra attack, which the combat log reports each Windfury Weapon hit under; the rank's 16361 casts it by script, and no row links it to the imbue", Source: "EV-0012"},
 	{SpellID: 9591, Reason: "Acid Spit, cast by the Emerald Dragon Whelp (creature 8776) that Dragon's Call 13049 summons; a creature's spells are on the server, so no row links it", Source: "EV-0021"},
-	// The spells Shahram (creature 10718) casts once per summon by Blackblade of Shahram's 16602; a
+	// The spells Shahram (creature 10718) casts once per summon by Blackblade of Shahram's 16602. A
 	// creature's spells are on the server, so no row links them.
 	{SpellID: 16596, Reason: "Flames of Shahram, cast by Shahram (creature 10718) that Blackblade of Shahram 16602 summons", Source: "EV-0125"},
 	{SpellID: 16597, Reason: "Curse of Shahram, cast by Shahram (creature 10718) that Blackblade of Shahram 16602 summons", Source: "EV-0125"},
@@ -45,11 +45,11 @@ var ExtraSpells = []Extra{
 	{SpellID: 16599, Reason: "Blessing of Shahram, cast by Shahram (creature 10718) that Blackblade of Shahram 16602 summons", Source: "EV-0125"},
 	{SpellID: 16600, Reason: "Might of Shahram, cast by Shahram (creature 10718) that Blackblade of Shahram 16602 summons", Source: "EV-0125"},
 	{SpellID: 16601, Reason: "Fist of Shahram, cast by Shahram (creature 10718) that Blackblade of Shahram 16602 summons", Source: "EV-0125"},
-	// The spells the Battle Chicken (creature 8836) casts, which Gnomish Battle Chicken's 13166 summons; a
+	// The spells the Battle Chicken (creature 8836) casts, which Gnomish Battle Chicken's 13166 summons. A
 	// creature's spells are on the server, so no row links them.
 	{SpellID: 13168, Reason: "Chicken Fury, cast by the Battle Chicken (creature 8836) that Gnomish Battle Chicken 13166 summons", Source: "EV-0241"},
 	{SpellID: 23060, Reason: "Battle Squawk, cast by the Battle Chicken (creature 8836) that Gnomish Battle Chicken 13166 summons", Source: "EV-0241"},
-	// The spells the Arcanite Dragonling (creature 12473) casts, which Arcanite Dragonling's 19804 summons; a
+	// The spells the Arcanite Dragonling (creature 12473) casts, which Arcanite Dragonling's 19804 summons. A
 	// creature's spells are on the server, so no row links them.
 	{SpellID: 9658, Reason: "Flame Buffet, cast by the Arcanite Dragonling (creature 12473) that Arcanite Dragonling 19804 summons", Source: "EV-0270"},
 	{SpellID: 8873, Reason: "Flame Breath, cast by the Arcanite Dragonling (creature 12473) that Arcanite Dragonling 19804 summons", Source: "EV-0270"},

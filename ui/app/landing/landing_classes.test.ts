@@ -26,7 +26,7 @@ describe('SPEC_THEME_CLASS', () => {
 });
 
 describe('classLaunchStatus', () => {
-	// A class whose specs sit at the given statuses; `classLaunchStatus` reads only `specs`.
+	// A class whose specs sit at the given statuses. `classLaunchStatus` reads only `specs`.
 	const classWith = (...statuses: LaunchStatus[]) =>
 		({ specs: Object.fromEntries(statuses.map((status, i) => [i, { launch: { status } }])) }) as unknown as Parameters<typeof classLaunchStatus>[0];
 

@@ -156,7 +156,7 @@ func TestWeaponSkillSettingSetsTheSwordHandsTableAgainstALevel63Target(t *testin
 	}
 }
 
-// Weapon skill above the target's defense lowers its block by 0.1% a point; skill below it leaves block at 5%.
+// Weapon skill above the target's defense lowers its block by 0.1% a point. Skill below it leaves block at 5%.
 func TestWeaponSkillAboveTheTargetsDefenseLowersItsBlock(t *testing.T) {
 	sword := &Item{WeaponType: proto.WeaponType_WeaponTypeSword, HandType: proto.HandType_HandTypeOneHand}
 	for _, tc := range []struct {

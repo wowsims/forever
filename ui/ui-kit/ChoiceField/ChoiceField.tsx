@@ -12,7 +12,7 @@ import type { ChoiceFieldProps, ChoiceOption } from './types';
 import { flattenChoices, hasSubmenus, optionAnchorProps } from './utils';
 
 /**
- * One choice among options, on Base UI's `Select`; options filed under submenus open as a menu.
+ * One choice among options, on Base UI's `Select`. Options filed under submenus open as a menu.
  *
  * The select and the menu compare an option's position in the flat list, never its value: `equals`
  * alone decides which option `value` selects, so a number enum and a message compare alike, and an
@@ -47,7 +47,7 @@ export const ChoiceField = <V,>({
 	const selectedIndex = flat.findIndex(option => equals(option.value, value));
 	const selected: ChoiceOption<V> | undefined = flat[selectedIndex];
 	const select = (index: number) => onChange(flat[index].value);
-	// Without a placeholder, the select look shows its first option while nothing matches; nothing is written back.
+	// Without a placeholder, the select look shows its first option while nothing matches. Nothing is written back.
 	const shown = selected ?? (variant === 'select' && placeholder === undefined ? flat[0] : undefined);
 
 	const rooted = hasFieldFrame(frameProps);

@@ -23,7 +23,7 @@ describe('buildTieChains', () => {
 	});
 
 	it('takes the tighter paired error against the baseline when the backend supplied one', () => {
-		// Unpaired, these two are indistinguishable; the paired error of 1 says the difference is real.
+		// Unpaired, these two are indistinguishable. The paired error of 1 says the difference is real.
 		const baseline = result(1000, 500);
 		const candidate = result(1010, 500, { pairedErrorToBaseline: 1 });
 		expect(shape(buildTieChains([candidate, baseline], baseline, 100))).toEqual([[1010], [1000]]);

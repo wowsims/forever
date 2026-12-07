@@ -12,7 +12,7 @@ export interface TabNavTab {
 	ariaControls?: string;
 	dataLabel?: string;
 	buttonClassName?: string;
-	/** The `sim` variant places the built tab through it, e.g. as a menu's trigger; returning it unchanged leaves a plain tab. */
+	/** The `sim` variant places the built tab through it, e.g. as a menu's trigger, and returning it unchanged leaves a plain tab. */
 	renderTab?: (tab: ReactElement) => ReactNode;
 }
 
@@ -24,7 +24,7 @@ export interface TabNavProps {
 	placement?: 'top' | 'bottom';
 	tabItemClassName?: string;
 	bordered?: boolean;
-	/** From `lg` up; below it the tabs stay on one row and scroll sideways. */
+	/** From `lg` up. Below it the tabs stay on one row and scroll sideways. */
 	wrap?: boolean;
 	testId?: string;
 }

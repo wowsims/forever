@@ -12,7 +12,7 @@ export const healingTargetDummies = (settings: HealingSimSettings): number => {
 	return groupSize - 1;
 };
 
-/** Healing assignments determine the count; other specs can use dummies only while their talent or item allows them. */
+/** Healing assignments determine the count. Other specs can use dummies only while their talent or item allows them. */
 export const watchTargetDummies = (player: Player<any>, sim: Sim): void => {
 	if (!player.canEnableTargetDummies()) return;
 

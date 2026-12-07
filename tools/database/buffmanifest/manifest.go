@@ -109,7 +109,7 @@ type BuffSpec struct {
 	SpellID int32
 	CastID  int32
 	// TooltipID is the spell the settings input shows as its icon and tooltip, for a row whose aura
-	// states no text and whose CastID is not that spell either. 0 defers to CastID, then SpellID; it
+	// states no text and whose CastID is not that spell either. 0 defers to CastID, then SpellID. TooltipID
 	// never changes the numbers the row reads.
 	TooltipID int32
 	// TooltipItemID is the item the settings input shows instead of a spell, for a row an item's use
@@ -132,7 +132,7 @@ type BuffSpec struct {
 	Owner proto.Class
 	Kind  BuffKind
 	Proto BuffProtoType // override of the derived type
-	// Reason says what a Flag row is, since no spell does; the shell it renders as carries it.
+	// Reason says what a Flag row is, since no spell does. The shell it renders as carries it.
 	Reason string
 	// A rank select's states: 0 is off and state N applies Ranks[N-1] in place of the row's SpellID.
 	Ranks []BuffRank

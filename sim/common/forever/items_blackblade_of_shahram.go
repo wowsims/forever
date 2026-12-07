@@ -157,7 +157,7 @@ func registerWillOfShahram(character *core.Character) *core.Spell {
 	return character.RegisterSpell(spell)
 }
 
-// Slows the attacks of every enemy around Shahram it lands on; the movement slow does nothing in the sim.
+// Slows the attacks of every enemy around Shahram it lands on. The movement slow does nothing in the sim.
 func registerCurseOfShahram(character *core.Character) *core.Spell {
 	row := spelldata.MustFind(16597)
 	debuffs := shared.EnemyDebuffAuras(character, row, row.Duration(), row.DebuffEffects())

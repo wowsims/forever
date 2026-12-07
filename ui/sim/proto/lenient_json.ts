@@ -5,7 +5,7 @@ import { isJsonObject } from '@protobuf-ts/runtime';
 // ignoreUnknownFields, protobuf-ts picks a oneof's case before it reads the value, so an enum name it
 // doesn't know (an APL placeholder the protos do not list, in an ActionID, say) leaves the case set
 // with an undefined value, which throws once the message is written to binary. Those oneofs are
-// cleared here. A save can hold a bool in a TristateEffect field, which protobuf-ts refuses; it reads as
+// cleared here. A save can hold a bool in a TristateEffect field, which protobuf-ts refuses. The bool reads as
 // Missing or Regular, so a Judgement of the Crusader saved as true loads as TristateEffectRegular.
 export function fromJsonLenient<T extends object>(type: IMessageType<T>, json: JsonValue, options?: Partial<JsonReadOptions>): T {
 	return clearUnreadOneofs(type, type.fromJson(tristatesFromBools(type, json), { ...options, ignoreUnknownFields: true }));

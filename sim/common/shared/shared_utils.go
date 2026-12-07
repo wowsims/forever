@@ -26,7 +26,7 @@ type ProcStatBonusEffect struct {
 	RequireDamageComponent bool
 	// The listener's Can Proc From Procs attribute. See core.ProcTrigger.
 	CanProcFromProcs bool
-	// A "Chance on hit" item effect or a combat enchant (core.ProcTrigger); the generator reads it
+	// A "Chance on hit" item effect or a combat enchant (core.ProcTrigger). The generator reads it
 	// from the trigger type.
 	IsWeaponProc bool
 	// The generator sets SpellFlagSuppressWeaponProcs here when the listener's aura is marked Aura Is
@@ -256,7 +256,7 @@ func procHandler(config ProcStatBonusEffect, effect *proto.ItemEffect, procAura 
 	}
 }
 
-// The three shapes a proc buff comes in; only the window shape returns a second aura.
+// The three shapes a proc buff comes in. Only the window shape returns a second aura.
 func buildProcAura(character *core.Character, config ProcStatBonusEffect, effect *proto.ItemEffect) (*core.StatBuffAura, *core.Aura) {
 	label := config.Name + " Proc"
 	action := core.ActionID{SpellID: effect.BuffId}
@@ -320,7 +320,7 @@ func dpmForMask(character *core.Character, source effectSource, ppm float64, mas
 	return character.NewDynamicLegacyProcForWeapon(source.id, ppm, 0)
 }
 
-// Event-driven stacks come from their own trigger, on the container's proc flags; a timer-driven
+// Event-driven stacks come from their own trigger, on the container's proc flags. A timer-driven
 // stacking aura needs none.
 func attachStackTrigger(character *core.Character, config ProcStatBonusEffect, effect *proto.ItemEffect, statAura *core.StatBuffAura, windowAura *core.Aura) {
 	stackProc := effect.GetStackProc()
@@ -328,7 +328,7 @@ func attachStackTrigger(character *core.Character, config ProcStatBonusEffect, e
 		return
 	}
 
-	// The stack trigger follows the opener's proc-ness rules; no stacking item in the database
+	// The stack trigger follows the opener's proc-ness rules. No stacking item in the database
 	// differs between the two.
 	windowAura.AttachProcTriggerCallback(&character.Unit, core.ProcTrigger{
 		Name:              config.Name + " Stack Trigger",
@@ -504,7 +504,7 @@ func spellDataProcListener(character *core.Character, cfg SpellDataProc, source 
 	return config
 }
 
-// A weapon proc's listener, which the game files do not state; anything else keeps the one its spell
+// A weapon proc's listener, which the game files do not state. Anything else keeps the one its spell
 // decodes to.
 func weaponProcShape(cfg SpellDataProc) spelldata.ProcOpt {
 	if !cfg.IsWeaponProc {
@@ -596,7 +596,7 @@ func spellDataProcAura(character *core.Character, cfg SpellDataProc, trigger *sp
 		return core.MakeStackingAura(character, core.StackingStatAura{Aura: aura, BonusPerStack: buffStats})
 	}
 
-	// Charges are the buff's own; the trigger's, where it has any, count the trigger's fires and are
+	// Charges are the buff's own. The trigger's charges, where it has any, count the trigger's fires and are
 	// not this aura's.
 	aura.MaxStacks = int32(buff.ProcCharges)
 
@@ -604,7 +604,7 @@ func spellDataProcAura(character *core.Character, cfg SpellDataProc, trigger *sp
 		config.MaxStacks = aura.MaxStacks
 	})
 	attachVersusStats(procAura.Aura, buff, cfg.effectSource().versusSource(buff))
-	// The item effect entry carries the buff's stats alone; its speed auras come from the spell
+	// The item effect entry carries the buff's stats alone. Its speed auras come from the spell
 	// (Ragehammer's Enrage 12686 states attack power and melee attack speed).
 	procAura.AttachHastePseudoStats(buff.SpeedPseudoStats())
 	return procAura
@@ -828,7 +828,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 
 type afterDealt func(sim *core.Simulation, spell *core.Spell, target *core.Unit, results core.SpellResultSlice)
 
-// Runs first, then second; either may be nil.
+// Runs first, then second. Either may be nil.
 func bothAfter(first, second afterDealt) afterDealt {
 	if first == nil {
 		return second
@@ -918,7 +918,7 @@ func dealResults(sim *core.Simulation, spell *core.Spell, target *core.Unit, res
 }
 
 // The damage over time goes on with the roll that carries it: over an area, on every enemy whose roll
-// landed and that is still active when it lands; else on the target alone, where its roll landed.
+// landed and that is still active when it lands, else on the target alone, where its roll landed.
 func applyDotIfLanded(area bool) afterDealt {
 	return func(sim *core.Simulation, spell *core.Spell, target *core.Unit, results core.SpellResultSlice) {
 		for _, result := range results {
@@ -1087,7 +1087,7 @@ func attachProcDamage(character *core.Character, trigger *core.ProcTrigger, cfg 
 }
 
 // The mask a proc's damage spell casts with. A weapon proc's spell of melee defense is a weapon's
-// strike, a main-hand special as a triggered melee spell is; one of ranged defense is a ranged
+// strike, a main-hand special as a triggered melee spell is. One of ranged defense is a ranged
 // special. The weapon procs, combat enchants and oils that hear those hits hear it, except where
 // procDamageHandler's cast carries Suppress Weapon Procs. Only a spell flagged as a proc is a
 // strike: any aura on melee specials would hear one without the flag, so it keeps no mask.
@@ -1478,7 +1478,7 @@ func AbsorbBreakDamage(absorb *spelldata.Spell) (int32, bool) {
 }
 
 // The spells dealing damage that an absorb triggers or its tooltip references. The shield deals
-// only the one AbsorbBreakDamage names; any other is damage the absorb shape does not model.
+// only the one AbsorbBreakDamage names. Any other is damage the absorb shape does not model.
 func AbsorbLinkedDamage(absorb *spelldata.Spell) []int32 {
 	linked := slices.Clone(absorb.RefIDs)
 	for _, e := range absorb.Effects {
@@ -1629,7 +1629,7 @@ type StackingStatBonusCD struct {
 }
 
 // Where the stacks live. A database-resolved stacking trinket keeps them on the nested aura, always
-// bounded by the window whatever the config asks; a flat trinket states the count and the per-stack
+// bounded by the window whatever the config asks. A flat trinket states the count and the per-stack
 // stats on the effect.
 type stackingStats struct {
 	actionID      core.ActionID

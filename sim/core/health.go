@@ -11,7 +11,7 @@ import (
 // Threat per point of health a heal restores, before the spell's and the unit's threat multipliers.
 const ThreatPerHealingDone = 0.5
 
-// The game's regen tick, counted from the pull and kept at 2.02 s; no base health regenerates in combat (EV-0158).
+// The game's regen tick, counted from the pull and kept at 2.02 s. No base health regenerates in combat (EV-0158).
 const healthRegenTickDuration = time.Millisecond * 2020
 
 type healthBar struct {
@@ -85,7 +85,7 @@ func (hb *healthBar) RunTask(sim *Simulation) time.Duration {
 	return hb.nextHealthTick
 }
 
-// Whether a tick credits health; a pet that is away is not enabled.
+// Whether a tick credits health. A pet that is away is not enabled.
 func (hb *healthBar) canRegenerate() bool {
 	return hb.canGainHealth() && hb.regenPerTick() > 0
 }
@@ -103,7 +103,7 @@ func (hb *healthBar) enable(sim *Simulation) {
 	}
 }
 
-// Wakes on the grid from the pull, which runs on through full health (EV-0158); the part of a tick before
+// Wakes on the grid from the pull, which runs on through full health (EV-0158). The part of a tick before
 // the wake earns nothing. A wake while the sim resets reads the last iteration's health, so enable decides then.
 func (hb *healthBar) wakeHealthRegen(sim *Simulation) {
 	if sim.isResetting || hb.nextHealthTick != NeverExpires || !hb.canRegenerate() {
@@ -148,7 +148,7 @@ func (hb *healthBar) CurrentHealthPercent() float64 {
 const leechHealTag = 99996
 
 // The heal a leech makes on its caster for the damage it dealt (EV-0251), under the leech's id with its own tag: an
-// action with healing drops out of the damage and threat tabs. Only the caster's healing taken scales it; it never
+// action with healing drops out of the damage and threat tabs. Only the caster's healing taken scales it. It never
 // crits, reads no healing power and takes no healing done bonus. It makes heal threat, an owner ruling the logs cannot
 // check. Its proc mask is empty, so only an on-heal listener that names no proc mask hears it.
 func (unit *Unit) RegisterLeechHeal(leech SpellConfig) func(sim *Simulation, dealt float64) {

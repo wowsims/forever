@@ -50,7 +50,7 @@ func (dpm *DynamicProcManager) chanceFor(procMask ProcMask, sim *Simulation) (fl
 	return 0, false
 }
 
-// A chance that depends on the hit being rolled. A trigger asks it about each hit; Chance answers
+// A chance that depends on the hit being rolled. A trigger asks it about each hit, and Chance answers
 // without one.
 type hitDynamicProc interface {
 	DynamicProc

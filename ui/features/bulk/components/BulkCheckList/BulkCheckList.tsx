@@ -14,9 +14,12 @@ export interface BulkCheckRow {
 }
 
 export interface BulkCheckListProps {
-	/** `presets` heads the presets and `duplicate` describes a row flagged `duplicate`; a list with no presets, or with no row flagged, leaves the string out. */
+	/**
+	 * `presets` heads the presets and `duplicate` describes a row flagged `duplicate`. A list with no presets, or with no
+	 * row flagged, leaves the string out.
+	 */
 	strings: { presets?: string; saved: string; empty: string; duplicate?: string };
-	/** The first row; null for a list with no current entry. */
+	/** The first row, or null for a list with no current entry. */
 	current: { label: string; summary: string; checked: boolean; onCheckedChange: (checked: boolean) => void } | null;
 	presets: readonly BulkCheckRow[];
 	saved: readonly BulkCheckRow[];

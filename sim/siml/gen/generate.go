@@ -105,9 +105,9 @@ func means(f *siml.File, pin Pin, names *siml.Names) bool {
 	return slices.ContainsFunc(f.Names, func(r siml.NameRef) bool { return r.Name == pin.Name && r.Namespace == pin.Namespace })
 }
 
-// Writes the report: the entries added, or their count by scope unless verbose; the new class entries a shared name
-// holds the plain name of; the repinned names; the dropped names; the stale pinned names; and what could not be
-// built, or its count unless verbose.
+// Writes the report: the entries added (or their count by scope unless verbose), the new class entries a shared name
+// holds the plain name of, the repinned names, the dropped names, the stale pinned names, and what could not be
+// built (or its count unless verbose).
 func (r *Report) Write(w io.Writer, verbose bool) {
 	if verbose || len(r.Added) <= 50 {
 		for _, line := range r.Added {

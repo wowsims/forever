@@ -35,7 +35,7 @@ func (hunter *Hunter) registerVolley() {
 	config := spelldata.SpellConfig(&hunter.Unit, volleyRank, spelldata.Melee(core.ProcMaskEmpty))
 	config.Dot = spelldata.DotConfig(volleyRank, volleyRank.Effect(dbcenums.A_PERIODIC_DUMMY, 0))
 	config.Dot.IsAOE = true
-	// Cast speed shortens the ticks and the channel with them; the wave count stays the spell's.
+	// Cast speed shortens the ticks and the channel with them. The wave count stays the spell's.
 	config.Dot.AffectedByCastSpeed = true
 	config.Dot.HasteReducesDuration = true
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, _ *core.Dot) {

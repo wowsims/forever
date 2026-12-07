@@ -7,7 +7,7 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// A random suffix is one bonus list of an item's bonus tree; its ID is the bonus list's.
+// A random suffix is one bonus list of an item's bonus tree. Its ID is the bonus list's.
 type RandomSuffix struct {
 	ID               int
 	Name             string

@@ -212,7 +212,7 @@ func TestCastInsideARotationCastLogsNoEntryPath(t *testing.T) {
 	}
 }
 
-// A queued spell goes off with no entry running; its Casting line names the entry that queued it.
+// A queued spell goes off with no entry running. Its Casting line names the entry that queued it.
 func TestQueuedCastCarriesTheEntryPathThatQueuedIt(t *testing.T) {
 	t.Run("a spell picked at a hardcast's end", func(t *testing.T) {
 		var slow, nuke *Spell

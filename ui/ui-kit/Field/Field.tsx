@@ -29,7 +29,7 @@ const FieldSugar = ({
 }: FieldProps) => {
 	const generatedLabelId = useId();
 	const labelId = labelIdProp ?? generatedLabelId;
-	// A group's own caption names it; without one there is nothing yet to point aria-labelledby at.
+	// A group's own caption names it. Without one there is nothing yet to point aria-labelledby at.
 	const groupLabelledBy = role === 'group' && label ? labelId : undefined;
 
 	return (

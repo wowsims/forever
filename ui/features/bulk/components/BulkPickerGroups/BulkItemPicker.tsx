@@ -92,7 +92,7 @@ export const BulkItemPickerView = ({ slot, item, state, onOpen, onRemove }: Bulk
 
 export interface BulkItemPickerProps {
 	bulkSlot: BulkSimItemSlot;
-	/** Below zero for the two equipped slots the group covers; those report what is worn rather than offering a choice. */
+	/** Below zero for the two equipped slots the group covers, which report what is worn rather than offering a choice. */
 	index: number;
 	item: EquippedItem;
 }

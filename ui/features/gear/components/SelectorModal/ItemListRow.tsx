@@ -31,16 +31,16 @@ export interface ItemListRowViewProps extends RowActionsProps {
 	nameDescription: string;
 	iconUrl: string;
 	href: string;
-	/** The level column: an item's ilvl on the items tab, an enchant's lvl on the enchants tab; 0 leaves the cell empty. */
+	/** The level column: an item's ilvl on the items tab, an enchant's lvl on the enchants tab. A 0 leaves the cell empty. */
 	ilvl?: number;
 	active: boolean;
 	onEquip: () => void;
-	/** The day an item discovered within the last week was discovered; set, it puts a dot on the icon. */
+	/** The day an item discovered within the last week was discovered. When set, it puts a dot on the icon. */
 	discovered?: string;
 	notice?: ReactNode;
 	/** The chips for the kinds of target and area the item's effects name. */
 	versus?: ReactNode;
-	/** The source column; the items and enchants tabs have one. */
+	/** The source column. The items and enchants tabs have one. */
 	source?: ReactNode;
 	/** Omitted for a slot the list computes no EP for. */
 	ep?: EpCellProps;
@@ -109,7 +109,7 @@ export interface ItemListRowProps {
 	compareTooltipId: string;
 	/** The character's side, whose quests and vendors the source column shows. */
 	faction?: Faction;
-	/** The unix second the sim's database first held the item; unset when unknown. */
+	/** The unix second the sim's database first held the item. It is unset when unknown. */
 	firstSeen?: number;
 	onEquip: () => void;
 	onToggleFavourite: () => void;

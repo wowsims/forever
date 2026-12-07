@@ -39,7 +39,7 @@ func TestAddAreaStatsKeepsOneEntryPerArea(t *testing.T) {
 }
 
 // An equip spell raising only a weapon skill or a stat against a creature type the item's own stats state
-// leaves the item; one that states the bonus at another value than the stats stops the build.
+// leaves the item. One that states the bonus at another value than the stats stops the build.
 func TestEquipSpellRestatingAnItemStatLeavesTheItem(t *testing.T) {
 	const fistLine, undeadMask, demonAndUndeadMask = 162, 32, 36
 	const fistSpell, fistAndArmorSpell, undeadAttackPowerSpell, undeadSpellDamageSpell, demonAndUndeadSpell = 1, 2, 3, 4, 5

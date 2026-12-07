@@ -10,7 +10,7 @@ const group = (name: string | undefined, data: MetricsCombinedTooltipGroup['data
 	data,
 });
 
-// The count cell holds a total bar: its share, the bar, then the amount; the amount is the bar's last child.
+// The count cell holds a total bar: its share, the bar, then the amount. The amount is the bar's last child.
 const cellText = (cell: HTMLTableCellElement) =>
 	cell.querySelector('[data-testid="metrics-total-bar-fill"]') ? cell.firstElementChild?.lastElementChild?.textContent : cell.textContent;
 

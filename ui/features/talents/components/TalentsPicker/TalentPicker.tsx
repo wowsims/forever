@@ -75,7 +75,7 @@ export const TalentPicker = <TalentsProto,>({ config, points, canAdd, broken, al
 			// Cancelling the release keeps the browser from following it with a mousedown, which would spend a second point.
 			if (event.cancelable) event.preventDefault();
 			if (!tracking) return;
-			// The long press already fired and cleared the timer; releasing must not then re-spend it.
+			// The long press already fired and cleared the timer. Releasing must not then re-spend it.
 			const tapped = timer !== undefined;
 			abort();
 			if (tapped) handlers.current.cycle();

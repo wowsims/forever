@@ -23,7 +23,7 @@ func timeUntil(sim *Simulation, at time.Duration) time.Duration {
 	return max(at-sim.CurrentTime, 0)
 }
 
-// The current time while the target is enabled; else its schedule's next spawn, or NeverExpires with none.
+// The current time while the target is enabled, else its schedule's next spawn, or NeverExpires with none.
 func (target *Target) NextActiveAt(sim *Simulation) time.Duration {
 	if target.IsEnabled() {
 		return sim.CurrentTime

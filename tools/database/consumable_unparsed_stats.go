@@ -12,7 +12,7 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// The zones the Natural flasks' tooltip names for their bonus; the Barrow Deeps has no AreaTable row.
+// The zones the Natural flasks' tooltip names for their bonus. The Barrow Deeps has no AreaTable row.
 var naturalFlaskZones = []int32{616, 3606}
 
 // Adds to the stats, pseudo stats, mob type stats and zone stats db.json lists for a consumable,

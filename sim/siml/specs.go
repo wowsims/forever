@@ -35,7 +35,7 @@ func SpecNamed(field string) (SpecInfo, bool) {
 	return specWhere(func(info SpecInfo) bool { return string(info.Field.Name()) == field })
 }
 
-// What the spec line of spec reads; false for SpecUnknown.
+// What the spec line of spec reads. False for SpecUnknown.
 func SpecOf(spec proto.Spec) (SpecInfo, bool) {
 	return specWhere(func(info SpecInfo) bool { return info.Spec == spec })
 }

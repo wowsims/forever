@@ -1,8 +1,8 @@
 import { PseudoStat, Stat } from '@generated/proto/common';
 import { Stats } from '@sim/proto/stats';
 
-// Four races, 180s ±5s; both roles use their Hybrid gear and talents.
-// Hit uses 7–8% and expertise uses 5.5–6.5%; rating weights are per point.
+// Four races, 180s ±5s. Both roles use their Hybrid gear and talents.
+// Hit uses 7–8% and expertise uses 5.5–6.5%. Rating weights are per point.
 // Bear adds 0.6809523132780807 times TMI reduction and 0.021943136856483227 times physical EHP in DPS-equivalent units.
 // HP5 adds no EHP, so its Bear weight is Defense's times their TMI ratio in TestDefaultEp.
 export const CatEp = Stats.fromMap(

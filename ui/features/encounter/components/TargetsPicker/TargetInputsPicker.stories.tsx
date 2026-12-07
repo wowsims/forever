@@ -35,7 +35,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** One picker per declared input, dispatched on its type; the Bool input's checkbox comes at the xs size its config sets. */
+/** One picker per declared input, dispatched on its type. The Bool input's checkbox comes at the xs size its config sets. */
 export const Default: Story = {};
 
 /** The Dynamic Boss preset's inputs. */

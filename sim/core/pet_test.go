@@ -11,7 +11,7 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// A pet set on the target before the pull swings from then on; one left alone waits for the pull.
+// A pet set on the target before the pull swings from then on. One left alone waits for the pull.
 func TestPetAttackStartsThePetBeforeThePull(t *testing.T) {
 	prepullAt := func(doAt string, action *proto.APLAction) *proto.APLPrepullAction {
 		return &proto.APLPrepullAction{

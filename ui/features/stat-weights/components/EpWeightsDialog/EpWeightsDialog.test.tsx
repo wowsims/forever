@@ -1,4 +1,4 @@
-// The store, the worker and the saved-data manager are stubbed; every source the view reads is
+// The store, the worker and the saved-data manager are stubbed. Every source the view reads is
 // driven directly.
 import { ErrorOutcomeType, ProgressMetrics, type StatWeightsResult, StatWeightsTargetMetric } from '@generated/proto/api';
 import { Class, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
@@ -56,7 +56,7 @@ vi.mock('@sim/state/subscriptions', () => {
 	const combined = new Map<string, (onChange: () => void) => () => void>();
 	const runs = (onChange: () => void) => runsStore.store!.subscribe(onChange);
 	return {
-		// `useDisplayMetrics` folds its three ui fields into one source; the real `subscribeAll` collapses
+		// `useDisplayMetrics` folds its three ui fields into one source. The real `subscribeAll` collapses
 		// same-store selectors into one, which a mock cannot, so it fans out and unsubscribes each.
 		subscribeAll: (subs: Array<((onChange: () => void) => () => void) & { key?: string }>) => {
 			const key = subs.map(sub => sub.key ?? '?').join('|');
@@ -211,7 +211,7 @@ let settings: FakeSettings;
 let host: any;
 let abortType: ReturnType<typeof vi.fn>;
 
-// The server returns `epValues` already normalised by `epReferenceStat`; `calculateEp` only
+// The server returns `epValues` already normalised by `epReferenceStat`. `calculateEp` only
 // re-normalises when the user has picked a different reference stat.
 const weightsResult = (values: Array<[UnitStat, number]>): StatWeightsResult => {
 	const result = emptyStatWeightsResult();
@@ -242,7 +242,7 @@ const setup = () => {
 			getShowThreatMetrics() {
 				return this.showThreatMetrics;
 			},
-			// `useDisplayMetrics` reads all three through one subscription; only threat varies here.
+			// `useDisplayMetrics` reads all three through one subscription. Only threat varies here.
 			getShowDamageMetrics: () => true,
 			getShowHealingMetrics: () => true,
 			getRunPrecision: () => ({ iterations: 1000 }),
@@ -261,7 +261,7 @@ const setup = () => {
 	};
 };
 
-// `SimApp` owns the open state; the harness stands in for it, and records what the dialog asks for.
+// `SimApp` owns the open state. The harness stands in for it, and records what the dialog asks for.
 const openChanges: boolean[] = [];
 const DialogHarness = () => {
 	const [open, setOpen] = useState(true);
@@ -745,7 +745,7 @@ describe('EpWeightsDialog', () => {
 				fireEvent.click(calculate());
 			});
 			expect(calculate().disabled).toBe(true);
-			// The pre-run abort has already fired; this counts only the one the close triggers.
+			// The pre-run abort has already fired. This counts only the one the close triggers.
 			abortType.mockClear();
 			const closeButton = popup().querySelector<HTMLButtonElement>('button[data-testid="sim-dialog-close"]')!;
 
@@ -915,7 +915,7 @@ describe('EpWeightsDialog', () => {
 	});
 
 	// A percent pseudo-stat's weight, school hit included, is stored per percentage point, and a rating's per
-	// rating point; both are shown per percentage point.
+	// rating point. Both are shown per percentage point.
 	describe('percent pseudo-stats', () => {
 		const RANGED_HIT = UnitStat.fromPseudoStat(PseudoStat.PseudoStatRangedHitPercent);
 		const FIRE_HIT = UnitStat.fromPseudoStat(PseudoStat.PseudoStatSchoolHitPercentFire);

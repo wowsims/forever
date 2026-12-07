@@ -41,7 +41,7 @@ func parsedSetBonus(row *spelldata.Spell) core.ApplySetBonus {
 	}
 }
 
-// The PvP sets share their three spells; the sets differ only in the piece counts they grant them at.
+// The PvP sets share their three spells. The sets differ only in the piece counts they grant them at.
 func pvpSetBonuses(spellDamageAt, immolateAt, staminaAt int32) map[int32]core.ApplySetBonus {
 	return map[int32]core.ApplySetBonus{
 		spellDamageAt: parsedSetBonus(pvpSpellDamage),

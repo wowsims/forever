@@ -448,7 +448,7 @@ const openInactive = (view: ReturnType<typeof renderVersus>, name: string) => {
 	expect(toggle.getAttribute('aria-expanded')).toBe('true');
 };
 
-// The test setup loads no locale, so an interpolated heading or factor reads as its bare key; the English
+// The test setup loads no locale, so an interpolated heading or factor reads as its bare key. The English
 // strings are what show which target a heading names and which factor a line carries.
 const SOURCE_NAMES: Record<number, string> = {
 	20557: 'Beast Slaying',
