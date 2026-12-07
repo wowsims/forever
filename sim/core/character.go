@@ -326,6 +326,9 @@ func (character *Character) applyAllEffects(agent Agent, raidBuffs *proto.RaidBu
 	playerStats.BaseStats = measureStats()
 
 	character.applyEquipment()
+	// The stats of the temporary enchants and weapon imbues ride on their items but show among the consumables.
+	temporaryEnchantStats := character.Equipment.temporaryEnchantStats().ApplyMultipliers(character.itemStatMultipliers)
+	character.AddStats(temporaryEnchantStats.Invert())
 	character.WithSource(SourceItem, func() {
 		character.applyItemEffects(agent)
 		character.applyItemSetBonusEffects(agent)
@@ -343,6 +346,7 @@ func (character *Character) applyAllEffects(agent Agent, raidBuffs *proto.RaidBu
 	character.applyBuildPhaseAuras(CharacterBuildPhaseBuffs)
 	playerStats.BuffsStats = measureStats()
 
+	character.AddStats(temporaryEnchantStats)
 	character.WithSource(SourceConsumable, func() { applyConsumeEffects(agent) })
 	character.applyBuildPhaseAuras(CharacterBuildPhaseConsumes)
 	playerStats.ConsumesStats = measureStats()

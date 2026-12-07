@@ -69,7 +69,7 @@ describe('bulk requests', () => {
 
 	it('keep a selection with no combination as its reason beside the count, not a crash, and clear it once it gives some', async () => {
 		const player = makeBulkPlayer({ getGear: () => ({ getEquippedItem: () => null }) });
-		const reason = 'no equippable pair of items available for grouped bulk slot 11';
+		const reason = 'selected bulk item 12345 is missing from the database';
 		const getBulkCombinationCount = vi.fn(async () => ({ combinations: 0, error: { type: 0, message: reason } }));
 		const handleCrash = vi.fn();
 		const host = { player, sim: { getBulkCombinationCount }, handleCrash } as unknown as IndividualSimHost<any>;
