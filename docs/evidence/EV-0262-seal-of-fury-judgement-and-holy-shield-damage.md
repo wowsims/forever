@@ -27,13 +27,18 @@
 
 ## Method
 
-Only non-crit hits with no resist count, deduplicated across reports by paladin, time, spell and amount, each with the
-spell power of the paladin's own last cast before it (or the next within 30 s). Paladins whose combatant info shows
-Improved Seals or Vengeance are left out, and so are paladins below level 60; for Judgement of Fury so are wearers of
-Libram of Law. Only hits after 05:12 UTC on 2026-12-05 count; report paZG97R1nDgQ4q6f, which switches at 04:59:58, is
-left out. Each fit is a line through each paladin's mean hit at each spell power, weighted by hits, with errors
-bootstrapped over paladins. The same fit over the hits before 05:09 UTC returns that build's base and spell power share
-for all three within two standard errors.
+Count only non-crit hits with no resist. Deduplicate them across reports by paladin, time, spell and amount. Give each
+hit the spell power of the paladin's own last cast before it, or the next within 30 s.
+
+Leave out paladins whose combatant info shows Improved Seals or Vengeance, and paladins below level 60. For Judgement of
+Fury, also leave out wearers of Libram of Law.
+
+Count only hits after 05:12 UTC on 2026-12-05. Report paZG97R1nDgQ4q6f switches at 04:59:58, so leave it out.
+
+Fit a line through each paladin's mean hit at each spell power, weighted by hits. Bootstrap the errors over paladins.
+
+The same fit over the hits before 05:09 UTC returns that build's base and spell power share for all three within two
+standard errors.
 
 | Fit               | Paladins | Reports |   Hits | Base        | Spell power     | Game files   |
 | ----------------- | -------: | ------: | -----: | ----------- | --------------- | ------------ |
@@ -41,10 +46,18 @@ for all three within two standard errors.
 | Judgement of Fury |       58 |      57 |  7,453 | 130.9 ± 0.3 | 0.3523 ± 0.0019 | 131.1, 0.352 |
 | Holy Shield       |       69 |      68 | 23,566 | 181.5 ± 0.3 | 0.0638 ± 0.0013 | 181, 0.065   |
 
-The fits span 26 to 482 spell power, Judgement of Fury's 26 to 345. Seal of Fury's base reads 0.2 under the game files'
-29, more than its error, which is not explained. Without the talent filter, each paladin's median hit after the switch
-over the one before (45, 44 and 43 paladins) reads 0.830 for Seal of Fury, 0.819 for Judgement of Fury and 0.818 for
-Holy Shield; the game files give 0.826, 0.818 and 0.819 at those paladins' spell power.
+The fits span 26 to 482 spell power, Judgement of Fury's 26 to 345.
+
+Seal of Fury's base reads 0.2 under the game files' 29, more than its error. That is not explained.
+
+Without the talent filter, each paladin's median hit after the switch over the one before (45, 44 and 43 paladins)
+reads:
+
+- Seal of Fury: 0.830.
+- Judgement of Fury: 0.819.
+- Holy Shield: 0.818.
+
+The game files give 0.826, 0.818 and 0.819 at those paladins' spell power.
 
 ## Count of the 2026-12-01 to 2026-12-05 reports
 

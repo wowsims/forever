@@ -264,10 +264,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 896.70014
-  tps: 664.1937
-  dtps: 6.02103
-  hps: 99.6553
+  dps: 899.76756
+  tps: 666.27276
+  dtps: 5.26262
+  hps: 100.03131
  }
 }
 dps_results: {
@@ -515,6 +515,15 @@ dps_results: {
 }
 dps_results: {
  key: "TestShadowPriest-AllItems-EnchantBoots-MinorSpeed-911"
+ value: {
+  dps: 898.1373
+  tps: 662.93144
+  dtps: 6.21527
+  hps: 102.64425
+ }
+}
+dps_results: {
+ key: "TestShadowPriest-AllItems-EnchantBoots-Speed-8737"
  value: {
   dps: 898.1373
   tps: 662.93144

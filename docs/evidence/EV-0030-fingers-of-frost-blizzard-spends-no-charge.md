@@ -6,8 +6,8 @@
 - Date: not recorded
 - Pull request: #343
 
-Seven Blizzard casts made with charges up spent none. With Frostbite the gain lands 0 to 1 ms before or between a tick's
-damage lines, rolled per target, and never at the channel's cast. Raw logs without Frostbite put most Frostbolt procs 0 to
-3 ms after the hit and a Cone of Cold proc in the same millisecond; the few procs about 100 ms after the hit are ruled
-outliers. The Frostbolt order with Frostbite and the spending rules for direct damage spells and Arcane Missiles are the
-owner's in-game observations, with no counts recorded.
+Seven Blizzard casts made with charges up used none. With Frostbite, the gain lands 0 to 1 ms before or between a
+tick's damage lines. The gain is rolled per target, and never at the channel's cast. Raw logs without Frostbite put most
+Frostbolt procs 0 to 3 ms after the hit, and a Cone of Cold proc in the same millisecond. The few procs about 100 ms
+after the hit are ruled outliers. The Frostbolt order with Frostbite and the rules for how direct damage spells and
+Arcane Missiles use charges are the owner's in-game observations. No counts were recorded.

@@ -255,10 +255,10 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 880.55011
-  tps: 698.23152
-  dtps: 8.4154
-  hps: 36.25186
+  dps: 871.925
+  tps: 691.78017
+  dtps: 8.19024
+  hps: 37.27634
  }
 }
 dps_results: {
@@ -569,6 +569,15 @@ dps_results: {
 }
 dps_results: {
  key: "TestAffliction-AllItems-EnchantBoots-MinorSpeed-911"
+ value: {
+  dps: 888.82826
+  tps: 703.91109
+  dtps: 8.41346
+  hps: 36.51509
+ }
+}
+dps_results: {
+ key: "TestAffliction-AllItems-EnchantBoots-Speed-8737"
  value: {
   dps: 888.82826
   tps: 703.91109

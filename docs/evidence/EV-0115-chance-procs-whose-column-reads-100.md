@@ -16,10 +16,10 @@
 - Later count: Moonshadow Stave on a Hurricane cast, §Count of the 2026-11-18 to 2026-11-30 logs
 - Later count: Draconic Infused Emblem on an Arcane Missiles channel's start, §Count of the 2026-11-11 to 2026-12-01 reports
 
-Wearers come from a search of 3,226 zone 3000 reports for each proc's spell ids. Combatant info gives the gear, once per
-dungeon run; a wearer's fights run from the first combatant info that shows the item to the first that does not. The
-proc column of every trigger reads 100, a sentinel the tooltips ("Chance on harmful spellcast", "When struck in combat,
-has a chance", "Harmful spell casts have a chance") contradict.
+Find the wearers by searching 3,226 zone 3000 reports for each proc's spell ids. Combatant info gives the gear, once per
+dungeon run. A wearer's fights run from the first combatant info that shows the item to the first that does not. The
+proc column of every trigger reads 100, a sentinel. The tooltips contradict it ("Chance on harmful spellcast", "When
+struck in combat, has a chance", "Harmful spell casts have a chance").
 
 ## Draconic Infused Emblem
 
@@ -38,9 +38,9 @@ rBWb9Nyt4YpPFGH7/1-23, rDJL7nqX1VZHm9zk/1-8, rtQwP64YL7GqR1Hf/1-12, tY2jp7cVGaQx
 wa9fNCxj8JZLMDcq/5-7, x378BTAPqhCJryVW/2-12, xWKHB8qbYAcgJVRn/1-6, xbfy4DQZ6PWCFXYr/1-10, ymcTt8vprBnJFC9H/1-23,
 zptFCDJMLT7QGxvK/1-3. Builds: 70862 (5 reports), 70888 (8), 70938 (25).
 
-A proc counts each mana gain of 1294666. The denominator is landed auto swings taken (hit, crit, block, glancing,
-crushing) at least 15 s after the wearer's last proc; mob melee specials taken are left out of it, while their procs
-stay in, so the rate is a little high.
+Count each mana gain of 1294666 as a proc. Take as the denominator the landed auto swings taken (hit, crit, block,
+glancing, crushing). Count only those at least 15 s after the wearer's last proc. Leave mob melee specials taken out of
+the denominator, while their procs stay in. So the rate is a little high.
 
 | Procs | Landed melee swings taken outside the cooldown | All landed melee swings taken | Rate        |
 | ----: | ---------------------------------------------: | ----------------------------: | ----------- |
@@ -57,17 +57,23 @@ Reports, 10 druids: 24kgnZAXbKTW89x6/1-2, 7cpTkjaFB3mz6VgM/272-492, VqZ38vXydB7g
 cvRTFb1qhGBKNkCD/1-24, f36RaB12wyDcTCGY/1-3, hCfYgdqVk7QDRZGN/1-3, rPpHYfq3tNnwJRMd/5-19, x3njCmpkVYf7WDgh/1-39,
 z1kHPnyGtX7g4QqC/3. Builds: 70888 (4 reports), 70938 (6).
 
-A proc counts each hit of 1300437 (Shadow) or 1300438 (Arcane), 359 in all: 165 Shadow and 194 Arcane, an even split
-within chance (z = −1.5). Both are projectiles, so a proc lands one
-flight after the spell that rolled it; each is matched to its spell by target and Wrath's flight time to that target.
-The logs carry no positions. Two wearer windows end in long stretches with no proc (959 and 487 casts) and are cut at
-their last proc.
+Count each hit of 1300437 (Shadow) or 1300438 (Arcane) as a proc, 359 in all. Of them, 165 are Shadow and 194 Arcane, an
+even split within chance (z = −1.5). Both are projectiles, so a proc lands one flight after the spell that rolled it.
+Match each to its spell by target and Wrath's flight time to that target. The logs carry no positions. Cut the two
+wearer windows that end in long stretches with no proc at their last proc. The stretches hold 959 and 487 casts.
 
-The chance is procs per minute times the cast time of the launching cast, at least 1.5 s, divided by 60, rolled when a
-harmful spell lands on a target; the rate is in §Count of the 2026-11-11 to 2026-11-26 reports.
+The chance is procs per minute times the cast time of the launching cast, at least 1.5 s, divided by 60. It is rolled
+when a harmful spell lands on a target. The rate is in §Count of the 2026-11-11 to 2026-11-26 reports.
 
-Nothing else rolls it: Hurricane ticks 0 of 16,615, damage over time ticks 0.7 of 10,625, misses and resists 0 of 159,
-helpful casts 0 of 3,103, Thorns and melee 0 of 1,122. A Hurricane cast rolls it once for each enemy until one procs,
+Nothing else rolls it:
+
+- Hurricane ticks: 0 of 16,615.
+- Damage over time ticks: 0.7 of 10,625.
+- Misses and resists: 0 of 159.
+- Helpful casts: 0 of 3,103.
+- Thorns and melee: 0 of 1,122.
+
+A Hurricane cast rolls it once for each enemy until one procs,
 at the chance §Count of the 2026-11-18 to 2026-11-30 logs gives. 18 procs stay unmatched.
 
 ## Count of the 2026-11-11 to 2026-11-26 reports
@@ -82,14 +88,18 @@ at the chance §Count of the 2026-11-18 to 2026-11-30 logs gives. 18 procs stay 
 - Date: 2026-11-11 to 2026-11-26
 - Pull request: #1253
 
-The count runs EV-0219's method (§Method there): roll groups of the wearer's landings within the row's 10 ms cooldown,
-killing blows and moved Devouring Plague applies out, duplicate runs dropped (11), and each wearer's last stretch with
-no proc where 8 or more were due cut (12,858 groups). Both bolts fly at 20 yards a second, so a group procs when a bolt
-lands on one of its targets at most a travel window after it, and the window decides how many procs from other rolls
-(Hurricane casts) fall in by chance. Kindling Stave's druid wearers, whose proc lands at once, put that share at 0.3 %
-of procs for a 1.6 s window and 1.5 % for 2 s.
+Run EV-0219's method (§Method there):
 
-172,929 groups, 167,374 of them single target; Hurricane's cast and ticks are no roll here.
+- Roll groups of the wearer's landings within the row's 10 ms cooldown.
+- Leave killing blows and moved Devouring Plague applies out.
+- Drop duplicate runs (11).
+- Cut each wearer's last stretch with no proc where 8 or more were due (12,858 groups).
+
+Both bolts fly at 20 yards a second. So a group procs when a bolt lands on one of its targets at most a travel window
+after it. The window decides how many procs from other rolls (Hurricane casts) fall in by chance. Kindling Stave's druid
+wearers, whose proc lands at once, put that share at 0.3 % of procs for a 1.6 s window. They put it at 1.5 % for 2 s.
+
+172,929 groups, 167,374 of them single target. Hurricane's cast and ticks are no roll here.
 
 | Window | Procs | Procs per minute on cast time | Flat chance, log-likelihood against it |
 | -----: | ----: | ----------------------------- | -------------------------------------- |
@@ -189,11 +199,12 @@ H8hLvnkbazAcB16Y/1-2, yP8V12WGtDpjdcA4/1-5, BYaWg2t341pDvFTj/1-2
 - Date: 2026-11-11 to 2026-11-30
 - Pull request: #1268, #1318
 
-Only the fights whose combatant info shows the emblem count, and a run logged in two reports counts once. A proc is an
-apply or refresh of 1318930. A landing is a damage event that is no tick, or a debuff apply or refresh, of a spell with
-the magic defense type on an enemy, one per spell and target within 5 ms. A landing is lone with no other landing of the
-wearer within 60 ms, and has a proc when one logs from 20 ms before to 40 ms after it. The rate is taken on the lone
-landings of spells the wearer has a cast of, which leaves out item and talent procs (Fiery Weapon, Shadow Weaving).
+Count only the fights whose combatant info shows the emblem, and a run logged in two reports once. A proc is an
+apply or refresh of 1318930. A landing is a damage event that is no tick, or a debuff apply or refresh. It is of a spell
+with the magic defense type on an enemy. Count one landing per spell and target within 5 ms. A landing is lone with no
+other landing of the wearer within 60 ms. It has a proc when one logs from 20 ms before to 40 ms after it. Take the rate
+on the lone landings of spells the wearer has a cast of. That leaves out item and talent procs (Fiery Weapon, Shadow
+Weaving).
 
 | Class   | Lone landings of cast spells | Rate [95%]         | Direct hits | Debuff applies | Debuff refreshes |
 | ------- | ---------------------------: | ------------------ | ----------: | -------------: | ---------------: |
@@ -206,34 +217,60 @@ landings of spells the wearer has a cast of, which leaves out item and talent pr
 | All     |             58,762 / 735,654 | 7.99% [7.93, 8.05] |             |                |                  |
 
 The classes read from 6.97% (priest) to 8.34% (mage). Debuff-only landings read about 7.3% in every class with enough
-of them but the mage (the warlocks' 197,798: 7.31% [7.19, 7.42]; the mage's 13,603 applies 9.03% [8.56, 9.53]), and
-direct hits from 6.57% (priest) to 9.56% (warlock). A few spells read well above 8% on lone hits: Frostbolt 10.8% (1,864
-of 17,180), Starfire 11.2% (2,102 of 18,746) and Arcane Wrath 13.8% (2,869 of 20,716), and their crits read like their
-other hits (in `diag_1127.py`, whose lone window ignores the landings of the eight spells it watches): Frostbolt
-crits 12.1% of 4,106 against 10.4% of 15,565 other hits with no debuff apply beside them (11.1% of 3,854 against 11.9%
-of 13,205 with one), Starfire 11.5% against 11.1% and Arcane Wrath 14.6% against 13.6%. This count does not explain the
-three.
+of them but the mage. The warlocks' 197,798 read 7.31% [7.19, 7.42], and the mage's 13,603 applies read 9.03% [8.56,
+9.53]. Direct hits read from 6.57% (priest) to 9.56% (warlock). A few spells read well above 8% on lone hits:
+
+- Frostbolt 10.8% (1,864 of 17,180).
+- Starfire 11.2% (2,102 of 18,746).
+- Arcane Wrath 13.8% (2,869 of 20,716).
+
+Their crits read like their other hits (in `diag_1127.py`, whose lone window ignores the landings of the eight spells it
+watches):
+
+- Frostbolt crits, with no debuff apply beside them: 12.1% of 4,106 against 10.4% of 15,565 other hits.
+- Frostbolt crits, with a debuff apply beside them: 11.1% of 3,854 against 11.9% of 13,205.
+- Starfire 11.5% against 11.1%.
+- Arcane Wrath 14.6% against 13.6%.
+
+This count does not explain the three.
 
 A spell fired as a proc never rolls it: Hellfire Effect 0 of 3,713 lone hits. Each Arcane Missiles missile rolls on its
-own, 10,032 of 130,457 lone missiles (7.7%), and the procs come after its landing, not its cast: 5 within 60 ms of
-126,379 missile casts. Most hardcasts read like instants (Arcane Blast 7.3%, Wrath 6.9%, Shadow Bolt 9.4%, Lightning
+own, 10,032 of 130,457 lone missiles (7.7%). The procs come after its landing, not its cast: 5 within 60 ms of 126,379
+missile casts. Most hardcasts read like instants (Arcane Blast 7.3%, Wrath 6.9%, Shadow Bolt 9.4%, Lightning
 Bolt 8.6%, against Fire Blast 7.3% and Earth Shock 7.5%).
 
-Every harmful warlock spell rolls once where it lands, by its hit or by its debuff, and a channel or damage over time
-rolls at its apply and never on a tick: Corruption 7.4% of 49,406 lone applies, Curse of Agony 7.3% of 46,740, Siphon
-Life 7.5% of 17,768, Immolate 7.2% of 9,679 (its direct hit lands with the apply and is one roll with it), Wrack 7.4%
-of 36,696, Drain Soul 7.6% of 3,523, Drain Life 7.7% of 1,924, Curse of the Elements 7.2% of 12,140, Curse of
-Recklessness 7.5% of 1,569, Curse of Tongues 8.3% of 1,169, Fear 8.8% of 137 and Banish 6.7% of 119; Shadow Bolt
-9.4% of 15,083, Incinerate 8.8% of 5,076, Soul Fire 11.6% of 2,290, Conflagrate 7.5% of 559 and Death Coil 6.9% of
-1,264. Searing Pain logs its Demonic Brand apply or refresh within 20 ms of its hit, so the lone window above leaves it
-out; taken with that Brand landing as one landing (`sp_rate_1130.py`), it procs 6.92% [6.67, 7.18] of 38,757 lone
+Every harmful warlock spell rolls once where it lands, by its hit or by its debuff. A channel or damage over time rolls
+at its apply and never on a tick. The applies read:
+
+- Corruption 7.4% of 49,406 lone applies.
+- Curse of Agony 7.3% of 46,740.
+- Siphon Life 7.5% of 17,768.
+- Immolate 7.2% of 9,679 (its direct hit lands with the apply and is one roll with it).
+- Wrack 7.4% of 36,696.
+- Drain Soul 7.6% of 3,523.
+- Drain Life 7.7% of 1,924.
+- Curse of the Elements 7.2% of 12,140.
+- Curse of Recklessness 7.5% of 1,569.
+- Curse of Tongues 8.3% of 1,169.
+- Fear 8.8% of 137.
+- Banish 6.7% of 119.
+
+The direct hits read:
+
+- Shadow Bolt 9.4% of 15,083.
+- Incinerate 8.8% of 5,076.
+- Soul Fire 11.6% of 2,290.
+- Conflagrate 7.5% of 559.
+- Death Coil 6.9% of 1,264.
+
+Searing Pain logs its Demonic Brand apply or refresh within 20 ms of its hit, so the lone window above leaves it
+out. Count it with that Brand landing as one landing (`sp_rate_1130.py`). It procs 6.92% [6.67, 7.18] of 38,757 lone
 hits, one roll for the pair. Hellfire rolls nothing: its cast 0 of 13,378 and its Hellfire Effect hits, which are a
 spell fired as a proc, 0 of 3,713. Shadowburn's debuff reads 3.9% of 1,917 applies, which this count does not explain.
 
-An area spell whose damage comes in pulses rolls the emblem at its cast, once for each enemy in its area: the procs
-log with the cast, and the chance a cast procs rises with the enemies its first pulse hits as 1 − 0.92ⁿ. Its pulses
-never roll: Blizzard 0 of 8,025 lone pulses, Hurricane 0 of 4,340, Rain of Fire 0 of 1,426 and Consecration 14 of
-72,882.
+An area spell whose damage comes in pulses rolls the emblem at its cast, once for each enemy in its area. The procs log
+with the cast. The chance a cast procs rises with the enemies its first pulse hits as 1 − 0.92ⁿ. Its pulses never roll:
+Blizzard 0 of 8,025 lone pulses, Hurricane 0 of 4,340, Rain of Fire 0 of 1,426 and Consecration 14 of 72,882.
 
 | Enemies the first pulse hits | Blizzard casts, procced | Consecration | Hurricane    | Rain of Fire | 1 − 0.92ⁿ |
 | ---------------------------: | ----------------------- | ------------ | ------------ | ------------ | --------: |
@@ -244,20 +281,27 @@ never roll: Blizzard 0 of 8,025 lone pulses, Hurricane 0 of 4,340, Rain of Fire 
 |                            5 | 2,785, 32.4%            | 1,054, 30.6% | 687, 30.4%   | 673, 35.1%   |     34.1% |
 |                    6 or more | 3,097, 42.4%            | 1,113, 42.7% | 999, 43.5%   | 1,220, 44.5% |     39.4% |
 
-The first pulse lands up to 3.5 s after the cast, and its enemies are those it hits within 300 ms; a cast counts only
+The first pulse lands up to 3.5 s after the cast. Take its enemies as those it hits within 300 ms. Count a cast only
 with no other landing of the wearer from 60 ms before it to 1.2 s after. The channels read high on one enemy, which
 enemies entering the area after the first pulse would give. Consecration reads a little under 1 − 0.92ⁿ at one to five
 enemies (24.6% of 2,593 casts against 28.4% at four). Flamestrike, with a direct hit as well, reads above one roll for
 each enemy (63.0% of 362 casts on 6 or more enemies).
 
-Consecration's cast never sets off Touch of the Grave: 0 drains in the 50 ms after 49,856 lone casts on one to six or
-more enemies, against 74,887 after 952,079 landed white swings (7.87%) of the same paladins. A cast counts here with no
-other damage, heal or cast of the paladin from 60 ms before it to 900 ms after.
+Consecration's cast never sets off Touch of the Grave. There are 0 drains in the 50 ms after 49,856 lone casts on one to
+six or more enemies. Against that, 74,887 drains come after 952,079 landed white swings (7.87%) of the same paladins.
+Count a cast here only when the paladin has no other damage, heal or cast around it. The span runs from 60 ms before it
+to 900 ms after.
 
-Scripts and output, in `forever-draconic-emblem`: `emblem_1127.py` (`out_1130.txt`, and `out_1130_posthotfix.txt` with
-the reports from 2026-11-24 01:00 UTC on), `emblem_1130_all.py`, which lists every ability (`out_1130_all.txt`),
-`sp_rate_1130.py`, `area_1127.py` (`area_out_1130.txt`), `diag_1127.py` (`diag_1130_out.txt`) and `src_1127.py`, which
-names the event logged before each proc; in `forever-consecration-cast-1127`: `cast.py` (`cast_out.txt`).
+Scripts and output, in `forever-draconic-emblem`:
+
+- `emblem_1127.py` (`out_1130.txt`, and `out_1130_posthotfix.txt` with the reports from 2026-11-24 01:00 UTC on)
+- `emblem_1130_all.py`, which lists every ability (`out_1130_all.txt`)
+- `sp_rate_1130.py`
+- `area_1127.py` (`area_out_1130.txt`)
+- `diag_1127.py` (`diag_1130_out.txt`)
+- `src_1127.py`, which names the event logged before each proc
+
+In `forever-consecration-cast-1127`: `cast.py` (`cast_out.txt`).
 
 ## Count of the 2026-11-18 to 2026-11-30 logs
 
@@ -271,10 +315,10 @@ names the event logged before each proc; in `forever-consecration-cast-1127`: `c
 - Date: 2026-11-18 to 2026-11-30
 - Pull request: #1316
 
-A Hurricane cast's enemies are the units its first tick hits. In the first set each bolt is matched to the
-latest landed cast of the wearer on its target within 3 s before it; 965 of 1,097 casts have first-tick enemies, and 108
-of them a bolt. In the second set a cast procs when a bolt lands on any enemy 0 to 1.5 s after it; 103 casts, 16 with a
-bolt. No cast of the first set procced it twice.
+A Hurricane cast's enemies are the units its first tick hits. In the first set, match each bolt to the
+latest landed cast of the wearer on its target within 3 s before it. 965 of 1,097 casts have first-tick enemies, and 108
+of them a bolt. In the second set, count a cast as procced when a bolt lands on any enemy 0 to 1.5 s after it. 103
+casts, 16 with a bolt. No cast of the first set procced it twice.
 
 | Enemies the first tick hits | Casts | Procced     |
 | --------------------------: | ----: | ----------- |
@@ -284,8 +328,8 @@ bolt. No cast of the first set procced it twice.
 |                      4 to 5 |   436 | 51 (11.7 %) |
 |                   6 or more |   259 | 43 (16.6 %) |
 
-The share rises with the enemies, though less than at one roll for each enemy at the chance of an instant on 1.5 s
-(4.0 %), which expects 72 procs at four or five enemies and 64 at six or more. One roll for each enemy fits:
+The share rises with the enemies. It rises less than at one roll for each enemy at the chance of an instant on 1.5 s
+(4.0 %). That model expects 72 procs at four or five enemies and 64 at six or more. One roll for each enemy fits:
 
 | Count                                                                                 | Chance for each enemy, 95 %                         |
 | ------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -306,7 +350,7 @@ The share rises with the enemies, though less than at one roll for each enemy at
 - Date: 2026-11-15 to 2026-12-01
 - Pull request: #1368
 
-The count runs EV-0025's §Count of the 2026-11-11 to 2026-12-01 reports. A proc is an apply or refresh of 1318930 on the wearer.
+Run EV-0025's §Count of the 2026-11-11 to 2026-12-01 reports. A proc is an apply or refresh of 1318930 on the wearer.
 
 | Roll          | Counted                                                      | Procs         | Rate             |
 | ------------- | ------------------------------------------------------------ | ------------- | ---------------- |

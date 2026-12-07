@@ -633,6 +633,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-EnchantBoots-Speed-8737"
+ value: {
+  dps: 533.74713
+  tps: 1859.35495
+  dtps: 313.6622
+  hps: 156.30445
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-EnchantChest-Absorption-8220"
  value: {
   dps: 531.18988

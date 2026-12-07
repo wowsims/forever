@@ -249,8 +249,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 868.33232
-  tps: 640.63438
+  dps: 868.44996
+  tps: 640.71791
   hps: 45.00444
  }
 }
@@ -504,6 +504,14 @@ dps_results: {
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantBoots-MinorSpeed-911"
+ value: {
+  dps: 864.66186
+  tps: 638.03824
+  hps: 45.00444
+ }
+}
+dps_results: {
+ key: "TestFeralCat-AllItems-EnchantBoots-Speed-8737"
  value: {
   dps: 864.66186
   tps: 638.03824

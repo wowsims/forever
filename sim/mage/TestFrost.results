@@ -232,8 +232,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 842.01417
-  tps: 778.20103
+  dps: 838.76899
+  tps: 775.28037
  }
 }
 dps_results: {
@@ -442,6 +442,13 @@ dps_results: {
 }
 dps_results: {
  key: "TestFrost-AllItems-EnchantBoots-MinorSpeed-911"
+ value: {
+  dps: 846.65627
+  tps: 781.58815
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-EnchantBoots-Speed-8737"
  value: {
   dps: 846.65627
   tps: 781.58815

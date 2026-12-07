@@ -14,30 +14,35 @@
 
 ## Method
 
-The count is EV-0183 §Method, run again by the automated sweep of 2026-11-26 17:57 over every wearer stream on disk for
-seven weapons: the two here, Electrified Dagger, whose home is EV-0183, Shimmering Platinum Warhammer, whose home is
-EV-0177, and Felstriker, Shadowblade and The Cruel Hand of Timmy, whose home is EV-0136. Analyzer version 19 differs
-from version 18 only on melee-table strike procs and on Torturing Poker, and touches none of these weapons: no proc row
-of theirs has DefenseType 2, the melee table. Paladins count in a rate by EV-0155's and EV-0156's rolls wherever their
-rate does not read apart from the other classes' (owner ruling, 2026-11-23; EV-0184). The sweep's counts leave paladins
-out and keep their lone white swings of one-hand wearers as a check, which each weapon's section gives; a check's
-"paladins in" read adds the paladins' lone units at their rate, on as many rolling hits per lone unit as the other
-wearers'. The count makes no cut for the 2026-11-23 hotfix ("Fixed an issue where a few spells and abilities were
-causing more weapon procs than intended"), where EV-0186 cut at 2026-11-24 01:00 UTC: 66 of its reports start after that
-time.
+The count is EV-0183 §Method, run again by the automated sweep of 2026-11-26 17:57 over every wearer stream on disk. The
+sweep covers seven weapons:
 
-Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-11-26-1757`, whose `results.json` (`analyze.py`
-version 19, cache `cache_v18`) holds each weapon's count. The rate is each result's `all_hits`, matched on item and
-`effect_spell` and rounded to the nearest 0.05 at full precision; the result's `ppm`, a lone-unit rate where one has
-enough procs, sets no rate. A lone-unit rate from fewer than 5 wearers takes a Poisson interval on its procs.
+- The two here.
+- Electrified Dagger, whose home is EV-0183.
+- Shimmering Platinum Warhammer, whose home is EV-0177.
+- Felstriker, Shadowblade and The Cruel Hand of Timmy, whose home is EV-0136.
 
-Each section also splits the count at 2026-11-24 01:00 UTC, by report start: each side's read is its runs' procs over
-their expected procs at 1 PPM, with an interval of 2,000 bootstrap draws over runs, and a Poisson interval beside it
-under 5 wearers. The analyzer run again on the reports from that time on alone (`analyze_posthotfix.py`, the run
-`runs/2026-11-26-posthotfix`) gives each of the 103 items with 100 or more procs and 5 or more wearers there an all-hits
-interval that overlaps the whole count's, so the hotfix moved no rate and each weapon takes the whole count's.
+Analyzer version 19 differs from version 18 only on melee-table strike procs and on Torturing Poker. The change touches
+none of these weapons: no proc row of theirs has DefenseType 2, the melee table. Count paladins in a rate by EV-0155's
+and EV-0156's rolls. Do so wherever their rate does not read apart from the other classes'. This follows the owner
+ruling of 2026-11-23 and EV-0184. The sweep's counts leave paladins out and keep their lone white swings of one-hand
+wearers as a check, which each weapon's section gives. Make a check's "paladins in" read by adding the paladins' lone
+units at their rate. Give each paladin lone unit as many rolling hits as the other wearers' lone units have. Make no cut
+for the 2026-11-23 hotfix. Its note reads "Fixed an issue where a few spells and abilities were causing more weapon
+procs than intended". EV-0186 cut at 2026-11-24 01:00 UTC instead. 66 of this count's reports start after that time.
+
+Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-11-26-1757`, whose `results.json` (`analyze.py` version
+19, cache `cache_v18`) holds each weapon's count. Take the rate from each result's `all_hits`, matched on item and
+`effect_spell`. Round it to the nearest 0.05 at full precision. The result's `ppm`, a lone-unit rate where one has
+enough procs, sets no rate. Give a lone-unit rate from fewer than 5 wearers a Poisson interval on its procs.
+
+Also split each section's count at 2026-11-24 01:00 UTC, by report start. Take each side's read as its runs' procs over
+their expected procs at 1 PPM. Take its interval from 2,000 bootstrap draws over runs, with a Poisson interval beside it
+under 5 wearers. Run the analyzer again on the reports from that time on alone (`analyze_posthotfix.py`, the run
+`runs/2026-11-26-posthotfix`). Each of the 103 items with 100 or more procs and 5 or more wearers there has an all-hits
+interval overlapping the whole count's. So the hotfix moved no rate, and each weapon takes the whole count's.
 Shadowblade's reports from that time on read lower than those before it (their intervals meet at 1.01), and Shimmering
-Platinum Warhammer's higher; by owner ruling of 2026-11-26 both stay observed.
+Platinum Warhammer's higher. The owner ruled on 2026-11-26 that both stay observed.
 
 ## Rates
 
@@ -58,9 +63,11 @@ lone units, 4 wearers (a Poisson interval: under 5 wearers). Two-roll abilities,
 lone units (Execute), left out of the rate. No paladin wears it in the count. Direct: window [-10, 100] ms, median 0 ms,
 98th percentile 1 ms, 120 isolated hits. Reports from 2026-11-18 to 2026-11-26.
 
-Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 1.94 [1.78, 2.09]
-(Poisson [1.72, 2.19]: under 5 wearers), 264 procs, 4 wearers; the reports from then on 1.96 [1.81, 2.15] (Poisson
-[1.75, 2.18]: under 5 wearers), 331 procs, 3 wearers.
+Across the 2026-11-23 hotfix, which sets no rate:
+
+- The reports before 2026-11-24 01:00 UTC read 1.94 [1.78, 2.09] (Poisson [1.72, 2.19]: under 5 wearers), 264 procs, 4
+  wearers.
+- The reports from then on read 1.96 [1.81, 2.15] (Poisson [1.75, 2.18]: under 5 wearers), 331 procs, 3 wearers.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
@@ -79,12 +86,14 @@ which the one-hand white rate agrees with. Observed: the interval is wider than 
 (a Poisson interval: under 5 wearers). Two-roll abilities, priced as one roll: 3.28, 8 procs on 43 lone units (Execute),
 left out of the rate. Its 2 paladin wearers in the count give no lone-unit rate, so the count holds no paladin check.
 Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 99 isolated hits. Left out: 3 of 9 runs in Cat or Bear
-Form. The sim does not simulate the stun (the generator lists it as a missing effect); the rate is recorded on the
+Form. The sim does not simulate the stun (the generator lists it as a missing effect). The rate is recorded on the
 item's effect. Reports from 2026-11-20 to 2026-11-26.
 
-Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 1.00 [1.00, 1.01]
-(Poisson [0.86, 1.15]: under 5 wearers), 188 procs, 3 wearers; the reports from then on 1.17 [1.04, 1.44] (Poisson
-[0.98, 1.39]: under 5 wearers), 130 procs, 3 wearers.
+Across the 2026-11-23 hotfix, which sets no rate:
+
+- The reports before 2026-11-24 01:00 UTC read 1.00 [1.00, 1.01] (Poisson [0.86, 1.15]: under 5 wearers), 188 procs, 3
+  wearers.
+- The reports from then on read 1.17 [1.04, 1.44] (Poisson [0.98, 1.39]: under 5 wearers), 130 procs, 3 wearers.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |

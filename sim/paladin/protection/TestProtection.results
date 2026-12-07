@@ -399,10 +399,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 382.33969
-  tps: 1214.99841
-  dtps: 328.32483
-  hps: 33.19544
+  dps: 383.2669
+  tps: 1217.65997
+  dtps: 328.51769
+  hps: 33.41144
  }
 }
 dps_results: {
@@ -722,6 +722,15 @@ dps_results: {
 }
 dps_results: {
  key: "TestProtection-AllItems-EnchantBoots-MinorSpeed-911"
+ value: {
+  dps: 375.64083
+  tps: 1199.22786
+  dtps: 319.80471
+  hps: 34.72439
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-EnchantBoots-Speed-8737"
  value: {
   dps: 375.64083
   tps: 1199.22786

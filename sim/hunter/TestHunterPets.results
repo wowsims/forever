@@ -481,9 +481,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 696.18692
-  tps: 460.72964
-  dtps: 4.30961
+  dps: 696.05555
+  tps: 460.59827
+  dtps: 4.25783
  }
 }
 dps_results: {
@@ -851,6 +851,14 @@ dps_results: {
   dps: 683.61532
   tps: 448.47665
   dtps: 4.38706
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-EnchantBoots-Speed-8737"
+ value: {
+  dps: 698.14864
+  tps: 458.94095
+  dtps: 4.88318
  }
 }
 dps_results: {
