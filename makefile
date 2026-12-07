@@ -80,6 +80,12 @@ ui/generated/proto/api.ts: proto/*.proto node_modules
 siml-names: sim/core/proto/api.pb.go
 	go run --tags=with_db ./sim/siml/cmd/simlnames -w
 
+# The bases short share links are compressed against (assets/link_bases/README.md). Run it after presets change and
+# commit the bases it adds. Links read either way, since a base is never rewritten or deleted.
+.PHONY: link-bases
+link-bases: sim/core/proto/api.pb.go
+	go run --tags=with_db ./tools/link_bases
+
 .PHONY: package.json
 
 package.json:

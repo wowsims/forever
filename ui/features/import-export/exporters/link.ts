@@ -2,7 +2,7 @@ import { IndividualSimSettings } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { SIM_CATEGORY_KEYS, SimSettingCategories } from '@sim/constants/sim_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
-import { encodeLinkHash, LINK_CATEGORY_PARAM, LINK_DEFAULT_CATEGORIES } from '@sim/state/sim_links';
+import { encodeLinkHash, encodeShortLinkHash, LINK_CATEGORY_PARAM, LINK_DEFAULT_CATEGORIES } from '@sim/state/sim_links';
 import { withoutStatFilters } from '@sim/state/stat_filter_sharing';
 import { arrayEquals } from '@sim/utils/collections';
 
@@ -16,10 +16,12 @@ export const createLink = async (host: IndividualSimHost<any>, exportCategories?
 	}
 
 	const proto = withoutStatFilters(host.toProto(exportCategories));
-	const encoded = await encodeLinkHash(IndividualSimSettings.toBinary(proto));
+	const bytes = IndividualSimSettings.toBinary(proto);
 
 	const linkUrl = new URL(window.location.href);
-	linkUrl.hash = encoded;
+	// The short form when the page has a base to write it against and it comes out shorter.
+	const [long, short] = await Promise.all([encodeLinkHash(bytes), encodeShortLinkHash(bytes, linkUrl.pathname)]);
+	linkUrl.hash = short && short.length < long.length ? short : long;
 	if (arrayEquals(exportCategories, LINK_DEFAULT_CATEGORIES)) {
 		linkUrl.searchParams.delete(LINK_CATEGORY_PARAM);
 	} else {

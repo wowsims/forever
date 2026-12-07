@@ -6,6 +6,7 @@ import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { tryParseUrlLocation } from '@sim/state/sim_links';
 import { fakeHost } from '@testing/sim/fake_host';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
+import { serveLinkBases } from '@testing/sim/link_bases';
 import { senderStatFilters } from '@testing/sim/stat_filters';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -62,6 +63,21 @@ describe('createLink', () => {
 
 		expect(IndividualSimSettings.equals(parsed.settings, FURY_SETTINGS)).toBe(true);
 		expect(url.searchParams.has('i')).toBe(false);
+	});
+
+	it('writes the short form on a spec page that has a base, and reads it back', async () => {
+		vi.stubGlobal('location', { href: 'https://www.wowsims.com/forever/warrior/dps/' });
+		serveLinkBases();
+		try {
+			const url = new URL(await createLink(fakeHost({ toProto: () => FURY_SETTINGS })));
+			const parsed = (await tryParseUrlLocation(url))!;
+
+			expect(url.hash.startsWith('#~')).toBe(true);
+			expect(IndividualSimSettings.equals(parsed.settings, FURY_SETTINGS)).toBe(true);
+		} finally {
+			vi.unstubAllGlobals();
+			serveDatabase();
+		}
 	});
 
 	it('leaves the stat filters out of a link that carries the other filters', async () => {

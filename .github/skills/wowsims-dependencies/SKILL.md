@@ -86,4 +86,6 @@ Once the pull request has a preview, open it too and check these:
 A package leaves this table in a change of its own, with its code adapted and the proof above repeated. `pako` left
 it that way. Share links go through the browser's `CompressionStream('deflate')` and `DecompressionStream('deflate')`,
 the zlib-wrapped format every older link has and `wowsimcli decodelink` reads. `link.test.ts` keeps a link the
-old encoder wrote as the proof that it still decodes.
+old encoder wrote as the proof that it still decodes. A short link (`wowsims-ui`, Short links in its persistence reference) is a
+zlib stream with a preset dictionary, which those browser streams do not take, so it goes through `fflate`, at an
+exact version and loaded only when a link is written or read.
