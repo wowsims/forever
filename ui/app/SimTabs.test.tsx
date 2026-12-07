@@ -8,7 +8,7 @@ import { SimTabs, SimTabsPanels, SimTabsStrip, useSideHidden } from './SimTabs';
 
 const trackPageView = vi.hoisted(() => vi.fn());
 vi.mock('../tracking/utils', () => ({ trackPageView }));
-// The Upgrades side's strip reads the player's batch mode; these tests cover only which tab and side are open.
+// The Upgrades side's strip reads the player's batch mode. These tests cover only which tab and side are open.
 vi.mock('@features/bulk/components/BulkModeTabs', () => ({ BulkModeTabs: () => null }));
 
 // How the bulk results renderer returns to the gear tab: a button inside one pane opening another.

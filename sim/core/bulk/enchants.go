@@ -109,8 +109,8 @@ func (generator *bulkSimCandidateGenerator) playerEnchantPools() enchantPools {
 	return pools
 }
 
-// Expands every option in a bulk slot with a pool. The frozen weapon keeps its own enchant;
-// frozen rings and trinkets are paired from frozenItems, not from these options.
+// Expands every option in a bulk slot with a pool. The frozen weapon keeps its own enchant.
+// Frozen rings and trinkets are paired from frozenItems, not from these options.
 func (generator *bulkSimCandidateGenerator) initEnchantVariants() {
 	pools := generator.playerEnchantPools()
 	if len(pools) == 0 {

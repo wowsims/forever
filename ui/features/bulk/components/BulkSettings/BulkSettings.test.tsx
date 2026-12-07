@@ -62,7 +62,7 @@ vi.mock('@sim/bulk/utils', async () => {
 	return { ...actual, getBulkPlayerCanDualWield: () => true, getBulkFreezeWeaponTypes: () => [] };
 });
 vi.mock('../../model/run/run', () => ({ runBulkBatch: vi.fn() }));
-// The Drops pick comes off the database and the live gear, which the stub host has none of; the card reads only the count.
+// The Drops pick comes off the database and the live gear, which the stub host has none of. The card reads only the count.
 const drops = vi.hoisted(() => ({ picked: [] as number[] }));
 vi.mock('../../hooks/useDropsSetup', () => ({
 	useDropsSetup: () => ({ list: { items: drops.picked.map(id => ({ item: { id }, included: true, worn: false })) } }),

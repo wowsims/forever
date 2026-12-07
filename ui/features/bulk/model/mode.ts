@@ -2,7 +2,7 @@ import type { Player } from '@sim/player/player';
 import { patchBulkState, storeBulkMode } from '@sim/settings/bulk_settings';
 import { BULK_MODES, type BulkMode, type BulkSlice } from '@sim/state/sim_store';
 
-// The mode a batch runs in. With power tools off a stored Builds runs as Gear; Drops is no power tool and stays.
+// The mode a batch runs in. With power tools off a stored Builds runs as Gear, but Drops is no power tool and stays.
 export const bulkRunMode = (powerTools: boolean, mode: BulkMode): BulkMode => (mode === 'builds' && !powerTools ? 'gear' : mode);
 
 export const bulkRunsBuilds = (powerTools: boolean, mode: BulkMode): boolean => bulkRunMode(powerTools, mode) === 'builds';

@@ -48,10 +48,10 @@ type Story = StoryObj<typeof meta>;
 // All picked on the rail: every listed item once, the worn one greyed out and the unticked one unchecked.
 export const BySlot: Story = {};
 
-// The rail lists the bosses; an item under two of them still shows once under All.
+// The rail lists the bosses. An item under two of them still shows once under All.
 export const BySource: Story = { args: { grouping: 'source' } };
 
-// Plate left unticked hides the gauntlets; the rail still counts them.
+// Plate left unticked hides the gauntlets. The rail still counts them.
 export const Filtered: Story = {
 	args: { filters: DatabaseFilters.create({ ...filters, armorTypes: [ArmorType.ArmorTypeMail] }), activeFilters: 1 },
 };

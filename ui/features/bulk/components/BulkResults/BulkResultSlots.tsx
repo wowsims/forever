@@ -12,7 +12,7 @@ export interface BulkResultSlotsProps {
 	currentGear: Gear;
 	/** Drawn after the slots, such as the name of the item a Drops row adds. */
 	label?: ReactNode;
-	/** The slot's name under each cell; off where the label already names the slot. */
+	/** The slot's name under each cell, off where the label already names the slot. */
 	slotNames?: boolean;
 }
 
@@ -25,7 +25,7 @@ export const BulkResultSlots = ({ gear, currentGear, label, slotNames = true }: 
 	const cells = resultAsSpec.items.map((spec, idx) => {
 		if (itemSlotUnchanged(resultAsSpec.items, originalEquipmentSpec.items, idx)) return null;
 
-		// The same item with a different enchant shows the compact change icon (enchant marker); a new
+		// The same item with a different enchant shows the compact change icon (enchant marker). A new
 		// item appearing at all already says the slot changed.
 		const sameItem = spec.id !== 0 && spec.id === originalEquipmentSpec.items[idx]?.id;
 		const cell = sameItem ? (

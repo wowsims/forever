@@ -32,10 +32,10 @@ export const canRunBatch = (slice: BulkSlice, combinationsLimit: number, iterati
 export const canRunBuildsBatch = (isRunning: boolean, count: BulkBuildsCount, combinationsLimit: number, iterationsLimit: number): boolean =>
 	!isRunning && count.builds > 1 && count.largestRequestCandidates <= combinationsLimit && count.largestRequestIterations <= iterationsLimit;
 
-/** The Drops run's estimated iterations, which ranks every candidate against the baseline; 0 while the count reports an error. */
+/** The Drops run's estimated iterations, which ranks every candidate against the baseline. It is 0 while the count reports an error. */
 export const bulkDropsIterations = (slice: BulkSlice): number => (slice.combinationsError ? 0 : estimateRankToBaselineIterations(slice.combinations));
 
-/** Every candidate of the Drops picks, the ones the cache holds too; `bulkDropsIterations` counts only the uncached ones. */
+/** Every candidate of the Drops picks, the ones the cache holds too. `bulkDropsIterations` counts only the uncached ones. */
 export const bulkDropsCandidates = (slice: BulkSlice): number => slice.combinations + slice.dropsCached;
 
 // One candidate is enough to run, and none while the cache holds a pick. Every pick worn counts 0.

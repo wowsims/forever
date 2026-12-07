@@ -11,7 +11,7 @@ import { TotalIterations } from '../TotalIterations';
 
 export interface DropsRunCountViewProps {
 	pending: boolean;
-	/** False until the sim is ready; the picked count comes from the database, so the numbers wait for it. */
+	/** False until the sim is ready. The picked count comes from the database, so the numbers wait for it. */
 	ready: boolean;
 	/** The items the Setup pane lists as included and not worn. */
 	picked: number;

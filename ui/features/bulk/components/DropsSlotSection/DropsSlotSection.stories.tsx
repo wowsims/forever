@@ -19,7 +19,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** A dual wielder's item in either hand, the two rows tied; the tie group stays inside the box. */
+/** A dual wielder's item in either hand, the two rows tied. The tie group stays inside the box. */
 export const WithTieGroup: Story = {
 	args: {
 		label: 'Weapons',

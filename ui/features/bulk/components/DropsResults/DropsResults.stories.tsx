@@ -58,7 +58,7 @@ export const Bosses: Story = {
 	},
 };
 
-/** A run with Combined gain offers that order too; an order other than Recommended hides the cards' rank. */
+/** A run with Combined gain offers that order too. An order other than Recommended hides the cards' rank. */
 export const OrderedByCombinedGain: Story = {
 	args: {
 		order: 'combined',

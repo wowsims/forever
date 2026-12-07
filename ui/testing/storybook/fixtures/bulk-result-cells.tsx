@@ -23,7 +23,7 @@ export const bulkResultItemCell = (icon: string, name: string, ilvl: number, slo
 );
 
 // A Drops result row as the Items view draws one: the new item's cell, then its label. The real row fills every slot from
-// the database; this one draws the new item's cell only.
+// the database. This one draws the new item's cell only.
 export const dropsResultRow = ({ label, ...props }: DropsRowFixture, key?: number) => (
 	<BulkResultRowView key={key} showDamage onEquip={fn()} {...props}>
 		{label && (

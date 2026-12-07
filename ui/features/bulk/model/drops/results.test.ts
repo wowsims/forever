@@ -302,7 +302,7 @@ describe('dropsRunGroups cards', () => {
 describe('dropsItemChains', () => {
 	it('lists every proven upgrade row of an item, the best row of one with none, and the current gear at its rank', () => {
 		const chains = dropsItemChains(RESULTS, ITEM_RESULTS, { source: null, ...chainOptions });
-		// The ring upgrades in both slots and lists both; the two-hander has one row and loses, so it lists that one.
+		// The ring upgrades in both slots and lists both. The two-hander has one row and loses, so it lists that one.
 		expect(avgs(chains)).toEqual([767.5, 765, 762.1, 760, 758, 756, 755, DROPS_CURRENT_DPS, 740]);
 		expect(chains.flat()).toContain(CURRENT);
 	});
@@ -339,7 +339,7 @@ describe('dropsSlotSections', () => {
 		sections.map(({ slot, upgrades, chains }) => ({ slot, upgrades, avgs: chains.map(chain => chain.map(row => row.dpsMetrics.avg)) }));
 
 	it('groups the shown rows by the slot group of their new item, in equipment order, best gain first, the current gear left out', () => {
-		// The ring upgrades in both slots and counts once; the chest sits inside its paired error, and the two-hander loses.
+		// The ring upgrades in both slots and counts once. The chest sits inside its paired error, and the two-hander loses.
 		expect(shape(sectionsOf(RESULTS))).toEqual([
 			{ slot: BulkSimItemSlot.ItemSlotHead, upgrades: 1, avgs: [[755]] },
 			{ slot: BulkSimItemSlot.ItemSlotChest, upgrades: 0, avgs: [[758]] },
@@ -485,7 +485,7 @@ describe('dropsOrderedGroups', () => {
 		wornIds: [],
 		upgrades,
 	});
-	// A is 0.5 DPS above B, inside the error, B upgrades with both its items and A with one of three; C is 10 DPS below both.
+	// A is 0.5 DPS above B, inside the error. B upgrades with both its items and A with one of three. C is 10 DPS below both.
 	const A = card('A', 'Stratholme', [20, -5, -8], 1);
 	const B = card('B', 'Blackrock Spire', [19.5, 3], 2);
 	const C = card('C', 'Blackrock Spire', [10, 9, 8], 3);

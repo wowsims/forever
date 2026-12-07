@@ -60,10 +60,10 @@ export interface DropsResultsViewProps {
 	/** The Items view's order. */
 	itemOrder: BulkDropsItemOrder;
 	onItemOrderChange: (order: BulkDropsItemOrder) => void;
-	/** The source the Items view is narrowed to; null shows every item. */
+	/** The source the Items view is narrowed to. Null shows every item. */
 	filter: { label: string; onClear: () => void } | null;
 	cards: ReactNode;
-	/** The Items view's rows; by slot, the current gear's row alone, above the sections. */
+	/** The Items view's rows. By slot they are the current gear's row alone, above the sections. */
 	rows: ReactNode;
 	/** The Items view's slot sections, shown by slot only, two per row from `xl`. */
 	sections: ReactNode;
@@ -224,7 +224,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 		setSource(key);
 		setDropsView(player, 'items');
 	};
-	// The equip stays on the Upgrades side; its announcement offers the same run again, with the gear it starts on as baseline.
+	// The equip stays on the Upgrades side. Its announcement offers the same run again, with the gear it starts on as baseline.
 	const equip = (row: BulkRankedResult) => {
 		const toastId = equipAndToast(host, row, text => ({
 			delay: RERUN_TOAST_DELAY,
@@ -345,7 +345,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	);
 };
 
-// The Results pane of a Drops run; before one it invites a run, and once one started and has no results yet it shows nothing,
+// The Results pane of a Drops run. Before one it invites a run, and once one started and has no results yet it shows nothing,
 // as `BulkResults` does.
 export const DropsResults = () => {
 	const results = useBulkState(slice => slice.dropsResults);

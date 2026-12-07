@@ -99,7 +99,7 @@ const resultsOf = (rows: TopGearResult[]) =>
 		0,
 	);
 
-// Rend drops every candidate but the belt; Felstriker moves the worn main hand across, and the two trinkets share a limit category.
+// Rend drops every candidate but the belt. Felstriker moves the worn main hand across, and the two trinkets share a limit category.
 const RESULTS = resultsOf([
 	row(wearing({ [ItemSlot.ItemSlotFinger1]: RING }), 20),
 	row(wearing({ [ItemSlot.ItemSlotFinger2]: RING }), 18),

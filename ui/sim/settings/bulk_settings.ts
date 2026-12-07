@@ -176,7 +176,7 @@ export const loadStoredBulkEncounters = (player: Player<any>): BulkEncounterSele
 export const storeBulkEncounters = (player: Player<any>, value: BulkEncounterSelection) =>
 	storeProto(player, BULK_ENCOUNTERS_STORAGE_KEY, BulkEncounterSelection, value);
 
-// Null when nothing is stored; a blob that does not parse loads as the empty ref, which is Current encounter.
+// Null when nothing is stored. A blob that does not parse loads as the empty ref, which is Current encounter.
 export const loadStoredBatchEncounter = (player: Player<any>): BulkEncounterRef | null =>
 	loadStoredProto(player, BULK_BATCH_ENCOUNTER_STORAGE_KEY, BulkEncounterRef);
 

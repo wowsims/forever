@@ -11,7 +11,7 @@ const CUSTOM = -1;
 export interface SimEncounterPickerViewProps {
 	/** The spec's preset encounters, then the saved ones. */
 	names: readonly string[];
-	/** The index in `names` of the first encounter the live one equals; -1 when none does, which shows Custom. */
+	/** The index in `names` of the first encounter the live one equals, or -1 when none does, which shows Custom. */
 	picked: number;
 	summary: string;
 	onPick(index: number): void;

@@ -19,7 +19,7 @@ export interface DropsTickRowProps {
 	active?: boolean;
 	/**
 	 * The items dialog's rail: a compact box and a grey, truncated label with the count at the end. The button is named
-	 * by its text, count included; without `compact` it is named by the label alone.
+	 * by its text, count included. Without `compact` it is named by the label alone.
 	 */
 	compact?: boolean;
 }

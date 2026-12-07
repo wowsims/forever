@@ -13,7 +13,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A second source shows "+1" after the first; a tap or a hover on it lists both. */
+/** A second source shows "+1" after the first. A tap or a hover on it lists both. */
 export const Default: Story = {};
 
 export const OneSource: Story = { args: { sources: ['Overlord Wyrmthalak'] } };

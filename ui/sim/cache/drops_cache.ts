@@ -59,7 +59,7 @@ const openDropsCacheDb = (): Promise<IDBPDatabase<DropsCacheDb>> =>
 		},
 	});
 
-/** The stored rows under each key the cache holds, read and marked used in one transaction; any failure reads as none held. */
+/** The stored rows under each key the cache holds, read and marked used in one transaction. Any failure reads as none held. */
 export const readDropsCache = async (keys: readonly string[]): Promise<Map<string, DropsCacheRow[]>> => {
 	const found = new Map<string, DropsCacheRow[]>();
 	if (!keys.length) return found;
@@ -90,7 +90,7 @@ const pruneDropsCache = async (db: IDBPDatabase<DropsCacheDb>, now: number) => {
 	await tx.done;
 };
 
-/** Stores each entry's rows under its key; a failure stores nothing and is no error. */
+/** Stores each entry's rows under its key. A failure stores nothing and is no error. */
 export const writeDropsCache = async (entries: ReadonlyArray<{ key: string; rows: DropsCacheRow[] }>): Promise<void> => {
 	if (!entries.length) return;
 	let db: IDBPDatabase<DropsCacheDb> | null = null;

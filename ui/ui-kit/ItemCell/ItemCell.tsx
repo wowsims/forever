@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 export interface ItemCellIconProps {
 	ilvl?: ReactNode;
 	/**
-	 * The tile's side in spacing steps: `lg` is 16, and 12 below the `lg` breakpoint; `md` is 14 and `sm` 8 at every
+	 * The tile's side in spacing steps. `lg` is 16, and 12 below the `lg` breakpoint. `md` is 14 and `sm` 8 at every
 	 * breakpoint, each with a smaller item-level badge.
 	 */
 	size?: 'lg' | 'md' | 'sm';

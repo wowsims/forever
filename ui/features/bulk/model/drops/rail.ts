@@ -48,7 +48,7 @@ export const dropsOtherSources = (entry: DropsItem, source: string | undefined, 
 export interface DropsRailState {
 	grouping: DropsGrouping;
 	picked: string;
-	/** From md up the rail is the tree of rows, where a parent only opens; below md it is a row of chips. */
+	/** From md up the rail is the tree of rows, where a parent only opens. Below md it is a row of chips. */
 	medium: boolean;
 	/** The parents open in the md-up rail. */
 	opened: ReadonlySet<string>;

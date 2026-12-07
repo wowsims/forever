@@ -116,7 +116,7 @@ export interface BulkSimOverrides {
 	 * A cap that covers every candidate skips culling.
 	 */
 	topResults?: number;
-	/** Ranks every candidate against the baseline alone and returns every one, each at its own count; `topResults` goes unread. */
+	/** Ranks every candidate against the baseline alone and returns every one, each at its own count. `topResults` goes unread. */
 	rankToBaseline?: boolean;
 }
 
@@ -138,7 +138,7 @@ export interface BulkDropsCombined {
 	leftOutIds: readonly number[];
 	/** The set's paired DPS difference to that request's own baseline. */
 	gain: number;
-	/** The gain's 95% confidence margin from its paired error; 0 on a row the sim could not pair. */
+	/** The gain's 95% confidence margin from its paired error, or 0 on a row the sim could not pair. */
 	margin: number;
 	/** That baseline's average DPS. */
 	baselineDps: number;

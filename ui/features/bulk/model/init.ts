@@ -94,7 +94,7 @@ export const initBulk = (host: IndividualSimHost<any>) => {
 		// Enchanting unlocks enchants, so it can change the enchant pool.
 		subscribeAll([subscribePlayerField(player, 'profession1'), subscribePlayerField(player, 'profession2')])(() => void refreshBulkCombinations(host));
 		// The phase and the race, whose side `player.getFaction()` reads, change the Drops list, and any input of the Drops
-		// request changes which picks the cache holds; neither changes another mode's count. A gear change recounts through
+		// request changes which picks the cache holds. Neither changes another mode's count. A gear change recounts through
 		// `loadEquippedBulkItems`, which bumps `items`.
 		subscribeSimChange(sim)(() => {
 			if (bulkRunsDrops(sim.getShowPowerTools(), bulkState(player).mode)) void refreshBulkCombinations(host);

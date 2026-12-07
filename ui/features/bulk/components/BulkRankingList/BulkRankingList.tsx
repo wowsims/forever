@@ -13,7 +13,7 @@ export interface BulkRankingListProps<T> {
 	boxed?: boolean;
 }
 
-// About one plain row; a tie group or a row with a note measures taller once it renders.
+// About one plain row. A tie group or a row with a note measures taller once it renders.
 const ESTIMATED_RANKING_HEIGHT = 120;
 
 // One entry per ranking, a row or a tie group, measured as it renders, since a note, a tie group or a wrapped name

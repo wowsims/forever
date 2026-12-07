@@ -30,7 +30,7 @@ const SingleSidebar = ({ host, sim, simReady }: Omit<SimSidebarProps, 'spec'>) =
 	);
 };
 
-// The Upgrades run panel's slot; the Upgrades tab body fills it.
+// The Upgrades run panel's slot, which the Upgrades tab body fills.
 const UpgradesSidebar = () => {
 	const hidden = useSideHidden('upgrades');
 	return (

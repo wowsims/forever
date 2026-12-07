@@ -14,7 +14,7 @@ export interface BulkCountRowProps {
 	/** A spinner replaces the number while the count is not final. */
 	pending: boolean;
 	testId: string;
-	/** A help icon after the label that opens this content; its test id is `${testId}-help`. */
+	/** A help icon after the label that opens this content. The icon's test id is `${testId}-help`. */
 	help?: ReactNode;
 }
 

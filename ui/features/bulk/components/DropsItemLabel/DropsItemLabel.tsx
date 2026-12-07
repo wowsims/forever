@@ -10,7 +10,7 @@ export interface DropsItemLabelProps {
 	/** The item the row adds to the worn gear. */
 	item: EquippedItem;
 	slot: string;
-	/** The run's sources of the item; empty when none drops it. */
+	/** The run's sources of the item, empty when none drops it. */
 	sources: readonly string[];
 }
 

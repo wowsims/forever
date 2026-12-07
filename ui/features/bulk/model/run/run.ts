@@ -152,7 +152,7 @@ const calculateBulkCombinations = async (host: IndividualSimHost<any>, requestVe
 	const { sim, player } = host;
 	try {
 		const runMode = bulkRunMode(sim.getShowPowerTools(), bulkState(player).mode);
-		// Builds counts off its plan; the stored count stays Gear's.
+		// Builds counts off its plan. The stored count stays Gear's.
 		const bulkSettings = bulkRequestSettingsFor(runMode === 'builds' ? 'gear' : runMode, player);
 		const hits = runMode === 'drops' ? await dropsCacheHits(sim, bulkSettings, dropsOverrides(host)) : null;
 		const combinationCountResult = await sim.getBulkCombinationCount(hits ? dropsUncachedSettings(bulkSettings, hits) : bulkSettings);
@@ -536,7 +536,7 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 				results: rankEncounterResults(finished, baseGear, drops ? 0 : topResults),
 			});
 		}
-		// Only a finished Drops request is stored; the Combined gain request after it is not.
+		// Only a finished Drops request is stored, not the Combined gain request after it.
 		if (dropsHits && dropsFinished) {
 			await storeDropsRows(dropsHits, dropsFinished.sent, dropsFinished.result, baseGear);
 			await refreshBulkCombinations(host);

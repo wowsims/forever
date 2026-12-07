@@ -105,7 +105,7 @@ export interface SimTabsStripProps {
 }
 
 // Single sim or Upgrades. The strip leaves the batch tab out, so this switch opens it.
-// It sits at the top of the sidebar; in the dock it shrinks to two icons at the start of the tab row.
+// It sits at the top of the sidebar. In the dock it shrinks to two icons at the start of the tab row.
 export const SimSideSwitch = ({ dock = false, className }: { dock?: boolean; className?: string }) => {
 	const list = use(SimTabsListContext);
 	const activate = use(TabActivationContext);

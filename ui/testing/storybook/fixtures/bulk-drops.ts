@@ -50,7 +50,7 @@ export const dropsNamesFixture = (): DropsNames => ({
 	faction: () => null,
 });
 
-/** A boss drop; the difficulty's default, Unknown, files it under World drops. */
+/** A boss drop. The difficulty's default, Unknown, files it under World drops. */
 export const dropSource = (zoneId: number, npcId: number, difficulty = DungeonDifficulty.DifficultyUnknown) =>
 	UIItemSource.create({ source: { oneofKind: 'drop', drop: { difficulty, npcId, zoneId, otherName: '', category: '' } } });
 
@@ -267,7 +267,7 @@ export const dropsCardsFixture = (): DropsBossCardViewProps[] => {
 	];
 };
 
-/** A Drops result row's view props, and the label of the item it adds; null on the current gear's row. */
+/** A Drops result row's view props, and the label of the item it adds, which is null on the current gear's row. */
 export type DropsRowFixture = Pick<BulkResultRowViewProps, 'avg' | 'plusMinus' | 'isBase' | 'delta' | 'significance'> & {
 	label: DropsItemLabelProps | null;
 };

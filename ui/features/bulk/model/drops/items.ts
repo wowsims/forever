@@ -44,7 +44,7 @@ const sourceOpensTo = (source: UIItemSource, faction: Faction): boolean => {
 	}
 };
 
-// An item keeps the sources `keep` passes, as itself when it keeps them all; an item left with none is dropped.
+// An item keeps the sources `keep` passes, as itself when it keeps them all. An item left with none is dropped.
 const keepSources = (items: readonly UIItem[], keep: (item: UIItem, source: UIItemSource) => boolean): UIItem[] => {
 	const kept: UIItem[] = [];
 	for (const item of items) {
@@ -55,13 +55,13 @@ const keepSources = (items: readonly UIItem[], keep: (item: UIItem, source: UIIt
 	return kept;
 };
 
-/** An item kept for `faction` carries only the sources open to it; an item left with none is dropped. */
+/** An item kept for `faction` carries only the sources open to it. An item left with none is dropped. */
 export const dropsFactionItems = (items: readonly UIItem[], faction: Faction): UIItem[] => {
 	const closed = faction === Faction.Horde ? UIItem_FactionRestriction.ALLIANCE_ONLY : UIItem_FactionRestriction.HORDE_ONLY;
 	return keepSources(items, (item, source) => (faction === Faction.Unknown || item.factionRestriction !== closed) && sourceOpensTo(source, faction));
 };
 
-// Drops lists what a level-60 character still wears; a dungeon's level is its loot's highest required level.
+// Drops lists what a level-60 character still wears. A dungeon's level is its loot's highest required level.
 export const DROPS_MIN_LEVEL = 45;
 
 /** The level of each dungeon zone: the highest `Player.requiredLevelOf` among all its drops. */
@@ -78,7 +78,7 @@ export const dropsDungeonLevels = (items: readonly UIItem[]): Map<number, number
 
 /**
  * Every raid drop, the drops of a dungeon at `DROPS_MIN_LEVEL` or above, and any other source only on an item that needs
- * that level; an item left with no source is dropped. `levels` is `dropsDungeonLevels` of the whole database.
+ * that level. An item left with no source is dropped. `levels` is `dropsDungeonLevels` of the whole database.
  */
 export const dropsLevelItems = (items: readonly UIItem[], levels: ReadonlyMap<number, number>): UIItem[] =>
 	keepSources(items, (item, { source }) => {
@@ -94,7 +94,7 @@ export const dropsLevelItems = (items: readonly UIItem[], levels: ReadonlyMap<nu
 		}
 	});
 
-/** The items that fit a gear slot and that the class can equip; a random-suffix item is left out. */
+/** The items that fit a gear slot and that the class can equip. A random-suffix item is left out. */
 export const dropsUsableItems = (items: readonly UIItem[], playerSpec: PlayerSpec<any>): UIItem[] =>
 	items.filter(item => getEligibleItemSlots(item).length > 0 && canEquipItem(item, playerSpec, undefined) && item.randomSuffixOptions.length === 0);
 
@@ -105,7 +105,7 @@ export interface DropsItem {
 	/** The item's ticked leaf keys. */
 	sourceKeys: readonly string[];
 	worn: boolean;
-	/** Not unticked by the user; a worn item is never sent whatever this says. */
+	/** Not unticked by the user. A worn item is never sent whatever this says. */
 	included: boolean;
 	tags: readonly DropsSlotTag[];
 	bulkSlot: BulkSimItemSlot;
@@ -135,7 +135,7 @@ const tagsOf = (item: UIItem, canDualWield: boolean): DropsSlotTag[] => {
 
 const byName = (a: UIItem, b: UIItem) => a.name.localeCompare(b.name);
 
-/** The listed `items` with a ticked source; `sourceKeysOf` gives an item's `dropsItemSourceKeys`. */
+/** The listed `items` with a ticked source. `sourceKeysOf` gives an item's `dropsItemSourceKeys`. */
 export const dropsItemList = (
 	items: readonly UIItem[],
 	ticked: ReadonlySet<string>,

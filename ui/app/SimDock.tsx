@@ -27,7 +27,7 @@ export interface SimDockProps {
 
 const SHEET_CLASS = 'bottom-sim-dock z-sidebar max-h-4/5 shadow-popup';
 
-// A side's bar, hidden while the other side is open; its sheet closes with it, and when another tab opens, such as
+// A side's bar, hidden while the other side is open. Its sheet closes with it, and when another tab opens, such as
 // Settings from the encounter field's pencil, so the sheet does not cover it.
 const useDockSheet = (side: SimSide) => {
 	const hidden = useSideHidden(side);
@@ -58,7 +58,7 @@ const SheetToggle = ({ open, testId, children, ...trigger }: ComponentPropsWithR
 	</Button>
 );
 
-// The single sim's result and actions; its sheet holds the rest of the sidebar.
+// The single sim's result and actions. The bar's sheet holds the rest of the sidebar.
 const SingleDockBar = ({ host, sim, spec, simReady }: SimDockProps & { host: SimHostObject<any> }) => {
 	const { open, barProps, sheetProps } = useDockSheet('single');
 	const [presetsOpen, setPresetsOpen] = useState(false);
@@ -89,12 +89,12 @@ const SingleDockBar = ({ host, sim, spec, simReady }: SimDockProps & { host: Sim
 	);
 };
 
-// The Upgrades run's count and button; its sheet holds the run panel. The Upgrades tab body fills all three slots, and
-// the sheet stays mounted while closed so the panel that portals the bar's button stays mounted with it.
+// The Upgrades run's count and button. The bar's sheet holds the run panel. The Upgrades tab body fills all three
+// slots, and the sheet stays mounted while closed so the panel that portals the bar's button stays mounted with it.
 const UpgradesDockBar = () => {
 	const slots = useUpgradesSlotRefs();
 	const { open, setOpen, barProps, sheetProps } = useDockSheet('upgrades');
-	// The run button is portalled in from the tab body, so React carries its clicks up that tree, not this one; a DOM
+	// The run button is portalled in from the tab body, so React carries its clicks up that tree, not this one. A DOM
 	// listener hears them. A run's results fill the page behind the sheet, so starting one closes it.
 	const action = useCallback(
 		(element: HTMLElement | null) => {

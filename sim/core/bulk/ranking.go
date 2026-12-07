@@ -69,7 +69,7 @@ type bulkRanking struct {
 	settledAt                      int32              // The count at the first round from the result floor where the shown order was settled.
 	pairs                          []rankingPair      // The shown rows' adjacent pairs as the last round left them.
 	narrowSnapshot                 narrowStepSnapshot // At the round the narrow step ended, when there was one.
-	errorPct                       float64            // With a Target ±, the widest ± among finishingLanes at the last round; 0 with a count.
+	errorPct                       float64            // With a Target ±, the widest ± among finishingLanes at the last round, or 0 with a count.
 	settledPairs, totalPairs       int32              // The order's counts at the last round (countPairs).
 	narrowEndedAt                  time.Time          // When the narrow step ended, for the result's step durations; no decision reads it.
 }

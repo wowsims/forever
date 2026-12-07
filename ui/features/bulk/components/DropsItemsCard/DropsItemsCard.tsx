@@ -12,7 +12,7 @@ import { bulkGroupItemSlots } from '../../model/gear/gear_data';
 
 export interface DropsItemsCardViewProps {
 	list: DropsItemList;
-	/** The ticked, non-worn items the dialog's filters hide; they still run. */
+	/** The ticked, non-worn items the dialog's filters hide. They still run. */
 	hidden: number;
 	onChoose: () => void;
 }

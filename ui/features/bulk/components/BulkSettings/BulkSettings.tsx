@@ -42,7 +42,7 @@ export interface BulkWeaponFreeze {
 export interface BulkSettingsViewProps {
 	/** The top results control under the counts, or null with power tools off and in Drops mode. */
 	topResults: ReactNode;
-	/** The Batch encounter block above the run button; null in Builds mode. */
+	/** The Batch encounter block above the run button, or null in Builds mode. */
 	batchEncounter: ReactNode;
 	combinationsCount: ReactNode;
 	canRun: boolean;
@@ -174,7 +174,7 @@ const FROZEN_PAIRS: readonly FrozenPair[] = [
 
 interface BulkSettingsContainerProps {
 	builds: BulkBuildsCount | null;
-	/** The items Drops mode picks and how many of them the worn two-hander skips; null outside Drops mode. */
+	/** The items Drops mode picks and how many of them the worn two-hander skips, or null outside Drops mode. */
 	drops: { picked: number; twoHanderSkipped: number } | null;
 	dock?: BulkSettingsDock | null;
 }

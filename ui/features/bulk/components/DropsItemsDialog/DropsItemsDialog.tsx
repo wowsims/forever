@@ -53,7 +53,7 @@ export interface DropsItemsDialogViewProps {
 // No source, raid, faction or required level row: the Sources tree and the level 45 cutoff decide those.
 const FILTER_ROWS: ReadonlyArray<FiltersMenuRow> = ['ilvl', 'stats', 'bonus', 'armor', 'weapons', 'ranged'];
 
-// Below md a row puts its sources under the name; both lines fit the same height.
+// Below md a row puts its sources under the name. Both lines fit the same height.
 const ROW_HEIGHT = 40;
 
 const t = (key: string) => i18n.t(`bulk_tab.drops.setup.${key}`);
@@ -176,8 +176,8 @@ const ItemRow = ({ entry, sources, onIncludedChange }: ItemRowProps) => {
 	);
 };
 
-// Search, the filters and the rail pick live here and reach nothing that runs; the rail is built from the items search
-// and the filters leave. From md up each rail row has a box and by source a parent only opens; below md the rail is a
+// Search, the filters and the rail pick live here and reach nothing that runs. The rail is built from the items search
+// and the filters leave. From md up each rail row has a box, and by source a parent only opens. Below md the rail is a
 // row of chips with no boxes, so Select all and Clear selection sit above the list.
 export const DropsItemsDialogView = ({
 	open,

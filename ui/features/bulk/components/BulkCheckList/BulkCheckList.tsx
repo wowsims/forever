@@ -7,7 +7,7 @@ export interface BulkCheckRow {
 	ref: SavedRef;
 	name: string;
 	summary: string;
-	/** The label's hover content in place of `summary`; the summary still describes the checkbox. */
+	/** The label's hover content in place of `summary`. The summary still describes the checkbox. */
 	tooltip?: ReactElement;
 	checked: boolean;
 	duplicate: boolean;

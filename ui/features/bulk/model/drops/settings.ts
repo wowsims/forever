@@ -108,7 +108,10 @@ const dropsLevelLayer = (db: Database, all: UIItem[]) =>
 		return { items, byId: new Map(items.map(item => [item.id, item])), dungeonLevels };
 	});
 
-/** An item with only the sources the level cutoff keeps, so a run's results name no source the Sources tree hides; an item the cutoff leaves out entirely, such as a worn one, as the database holds it. */
+/**
+ * An item with only the sources the level cutoff keeps, so a run's results name no source the Sources tree hides. An
+ * item the cutoff leaves out entirely, such as a worn one, is given as the database holds it.
+ */
 export const dropsLevelItemById =
 	(db: Database) =>
 	(id: number): UIItem | undefined =>

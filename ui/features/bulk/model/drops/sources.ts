@@ -5,7 +5,7 @@ import type { Database } from '@sim/proto/database';
 import { professionNames } from '@sim/proto/names';
 import { pushTo } from '@sim/utils/collections';
 
-/** The three drop categories share the `drop:` leaf keys; a drop's difficulty picks its category, so a stored tick keeps its key. */
+/** The three drop categories share the `drop:` leaf keys. A drop's difficulty picks its category, so a stored tick keeps its key. */
 export type DropsCategory = 'drop_dungeon' | 'drop_raid' | 'drop_world' | 'quest' | 'crafted' | 'rep' | 'soldBy';
 
 export interface DropsNames {
@@ -31,7 +31,7 @@ const OTHER_VENDOR_KEY = 'soldBy:0';
 
 const t = (key: string) => i18n.t(`bulk_tab.drops.sources.${key}`);
 
-/** The leaf key a source counts under; null for PvP and for a source with nothing to key on. */
+/** The leaf key a source counts under, or null for PvP and for a source with nothing to key on. */
 const dropsSourceKey = (source: UIItemSource, names: DropsNames): string | null => {
 	switch (source.source.oneofKind) {
 		case 'drop': {
@@ -80,7 +80,7 @@ export interface DropsSourceLabel {
 
 export const dropsSourceLabel = (key: string, names: DropsNames): DropsSourceLabel => {
 	const [category, first, second] = key.split(':');
-	// A drop's key holds no difficulty, so a drop with no zone reads as a world drop; only the other kinds name their category.
+	// A drop's key holds no difficulty, so a drop with no zone reads as a world drop. Only the other kinds name their category.
 	const categoryLabel = () => t(`categories.${category}`);
 	const id = Number(first);
 	switch (category) {
@@ -108,7 +108,7 @@ export interface DropsSourceNode {
 	label: string;
 	/** Items under the node, each once. */
 	itemIds: readonly number[];
-	/** Leaf keys under the node; a leaf lists itself. */
+	/** Leaf keys under the node. A leaf lists itself. */
 	leafKeys: readonly string[];
 	children: readonly DropsSourceNode[];
 }
@@ -124,7 +124,7 @@ const parent = (key: string, label: string, children: DropsSourceNode[]): DropsS
 	children,
 });
 
-/** Built from the items the phase lets through; a category with no item is left out. */
+/** Built from the items the phase lets through. A category with no item is left out. */
 export const dropsSourceTree = (items: readonly UIItem[], names: DropsNames): DropsSourceNode[] => {
 	const itemsByKey = new Map<string, number[]>();
 	const categoryByKey = new Map<string, DropsCategory>();
@@ -149,7 +149,7 @@ export const dropsSourceTree = (items: readonly UIItem[], names: DropsNames): Dr
 		...leaves.filter(l => l.key !== lastKey).sort(byLabel),
 		...leaves.filter(l => l.key === lastKey),
 	];
-	// Zones by name, each with its bosses and then its other drops; a drop with no zone after the zones.
+	// Zones by name, each with its bosses and then its other drops. A drop with no zone comes after the zones.
 	const byZone = (leaves: DropsSourceNode[]) => {
 		const zoned = new Map<number, DropsSourceNode[]>();
 		const unzoned: DropsSourceNode[] = [];
@@ -187,7 +187,7 @@ export const dropsSourceTree = (items: readonly UIItem[], names: DropsNames): Dr
 
 export type DropsNodeState = 'checked' | 'unchecked' | 'mixed';
 
-/** A box over `total` things of which `ticked` are ticked; none of none reads unchecked. */
+/** A box over `total` things of which `ticked` are ticked. None of none reads unchecked. */
 export const tickState = (ticked: number, total: number): DropsNodeState => {
 	if (ticked === 0) return 'unchecked';
 	return ticked === total ? 'checked' : 'mixed';

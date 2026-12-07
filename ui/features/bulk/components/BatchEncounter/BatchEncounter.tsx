@@ -18,7 +18,7 @@ export interface BatchEncounterViewProps {
 	options: ReadonlyArray<{ ref: BulkEncounterRef; name: string }>;
 	/** CURRENT_ENCOUNTER_REF while the batch uses the Encounter tab. */
 	picked: BulkEncounterRef;
-	/** The picked encounter's formatEncounterSummary; the Encounter tab's while Current is picked. */
+	/** The picked encounter's formatEncounterSummary, or the Encounter tab's while Current is picked. */
 	summary: string;
 	onChange(ref: BulkEncounterRef): void;
 	renderOptionTooltip?: EncounterChoiceProps<BulkEncounterRef>['renderOptionTooltip'];

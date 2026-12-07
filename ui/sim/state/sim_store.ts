@@ -283,7 +283,7 @@ export interface BulkSlice {
 	// Why the selection gives no combination (the engine's reason), or null when it gives some.
 	combinationsError: string | null;
 	combinationsPending: boolean;
-	// How many Drops candidate rows the cache holds under the request as it stands; `combinations` counts the uncached rest.
+	// How many Drops candidate rows the cache holds under the request as it stands. `combinations` counts the uncached rest.
 	dropsCached: number;
 	isRunning: boolean;
 	// Whether each mode has started a run. Each mode keeps its own, and the Results pane shows those of the mode the batch runs in.
@@ -297,11 +297,11 @@ export interface BulkSlice {
 	// The gear the last batch started from. The set-bonus feasibility check judges against it, not
 	// against the candidate gear a run swaps in and out of the player.
 	runGear: Gear | null;
-	// The ticked leaf keys the last Drops run started with; its boss cards group by these, not by the tree as it is now.
+	// The ticked leaf keys the last Drops run started with. Its boss cards group by these, not by the tree as it is now.
 	dropsRunSources: readonly string[];
-	// The side the last Drops run started on; its item lookup filters by it, not by the race as it is now.
+	// The side the last Drops run started on. Its item lookup filters by it, not by the race as it is now.
 	dropsRunFaction: Faction;
-	// The last Drops run's combined sets by source card key; null when the run simmed none.
+	// The last Drops run's combined sets by source card key, or null when the run simmed none.
 	dropsCombined: ReadonlyMap<string, BulkDropsCombined> | null;
 	v: { settings: number; items: number };
 }

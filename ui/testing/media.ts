@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 
 /**
  * Stubs `matchMedia`: `query`, or every query when it is left out, answers `matches` until `set` changes it and tells its
- * listeners; any other query keeps happy-dom's answer. `vi.unstubAllGlobals()` undoes it.
+ * listeners. Any other query keeps happy-dom's answer. `vi.unstubAllGlobals()` undoes it.
  */
 export const stubMatchMedia = (matches: boolean, query?: string) => {
 	const real = window.matchMedia.bind(window);

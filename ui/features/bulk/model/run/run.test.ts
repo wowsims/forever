@@ -49,7 +49,7 @@ import { setBulkTopResults } from './top_results';
 
 // i18n is not mocked: the test loader has no resources, so every label reads as its key.
 vi.mock('./core_sim', () => ({ runCoreBulkSim: vi.fn() }));
-// The test DOM has no IndexedDB; the Drops cache's key and switch stay real.
+// The test DOM has no IndexedDB. The Drops cache's key and switch stay real.
 const cachedRows = vi.hoisted(() => new Map<string, unknown>());
 vi.mock('@sim/cache/drops_cache', async importOriginal => ({
 	...(await importOriginal<object>()),
@@ -1186,7 +1186,7 @@ describe('the Drops count', () => {
 			.mock.calls.at(-1)![0]
 			.items.map(spec => spec.id);
 
-	// The batch's settings as stored, so `initBulk` loads them; it reseeds the slice.
+	// The batch's settings as stored, so `initBulk` loads them. It reseeds the slice.
 	const initedHost = async (mode: BulkMode) => {
 		const host = batchHost({ mode });
 		setBulkMode(host.player, mode);

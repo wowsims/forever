@@ -98,7 +98,7 @@ describe('BulkSettings Drops run card on the fixture database', () => {
 
 		act(() => setDropsSources(player, [`drop:${BLACKROCK_SPIRE}:${REND}`]));
 
-		// Felstriker; the Lionheart Gauntlets go in no hand.
+		// The skipped pick is Felstriker. The Lionheart Gauntlets go in no hand.
 		fireEvent.focus(screen.getByTestId('drops-run-picked-help'));
 		expect(await screen.findByText(english.bulk_tab.drops.run.two_hander_skipped)).toBeTruthy();
 	});

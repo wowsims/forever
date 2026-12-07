@@ -7,13 +7,13 @@ import { Field } from '@ui-kit/Field';
 import { Icon } from '@ui-kit/Icon';
 
 export interface EncounterChoiceProps<V> {
-	/** The block's test id; the select's id is `${id}-pick` and the summary's `${id}-summary`. */
+	/** The block's test id. The select's id is `${id}-pick` and the summary's `${id}-summary`. */
 	id: string;
 	label: string;
 	labelTooltip: string;
 	options: ReadonlyArray<ChoiceOption<V>>;
 	value: V;
-	/** Two values are the same pick; defaults to `Object.is`. */
+	/** Two values are the same pick. It defaults to `Object.is`. */
 	equals?(a: V, b: V): boolean;
 	/** The picked encounter's formatEncounterSummary. */
 	summary: string;

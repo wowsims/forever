@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 
 export interface DropsItemIconProps extends Pick<WowheadIconProps, 'navigate' | 'tabIndex'> {
 	id: number;
-	/** The database's item; undefined leaves out the item level. */
+	/** The database's item. Undefined leaves out the item level. */
 	item: UIItem | undefined;
 	/** The link's accessible name. */
 	name: string;
@@ -23,9 +23,9 @@ export interface DropsItemIconProps extends Pick<WowheadIconProps, 'navigate' | 
 }
 
 /**
- * An item's framed icon with its item level, linked to its wowhead page, whose tooltip it shows; `navigate={false}` keeps
- * the tooltip and cancels the click. An item the database names no icon for takes the one wowhead's tooltip gives; one
- * that fails to load keeps its tile.
+ * An item's framed icon with its item level, linked to its wowhead page, whose tooltip it shows. `navigate={false}` keeps
+ * the tooltip and cancels the click. An item the database names no icon for takes the one wowhead's tooltip gives. An
+ * item whose icon fails to load keeps its tile.
  */
 export const DropsItemIcon = ({ id, item, name, size, className, testId, navigate, tabIndex, children }: DropsItemIconProps) => {
 	const fetched = useActionId(item?.icon ? undefined : ActionId.fromItemId(id));

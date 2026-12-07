@@ -19,7 +19,7 @@ export interface MoreSourcesPopoverProps {
  */
 export const MoreSourcesPopover = ({ count, className, triggerTestId, children }: MoreSourcesPopoverProps) => {
 	const [open, setOpen] = useState(false);
-	// A dialog around the trigger takes Escape first when focus is elsewhere in it and the list is open under the pointer.
+	// When focus is elsewhere in a dialog around the trigger and the list is open under the pointer, the dialog takes Escape first.
 	useEffect(() => {
 		if (!open) return;
 		const closeList = (event: KeyboardEvent) => {
@@ -42,7 +42,7 @@ export const MoreSourcesPopover = ({ count, className, triggerTestId, children }
 				'aria-label': i18n.t('gear_tab.gear_picker.more_sources', { count }),
 				openOnHover: true,
 				delay: 0,
-				// Tab's release lands here when Tab brought the focus. A focus handler would also fire on a tap, whose click then
+				// When Tab brought the focus, Tab's release lands here. A focus handler would also fire on a tap, whose click then
 				// closes what it opened, and when Escape hands the focus back.
 				onKeyUp: event => {
 					if (event.key === 'Tab') setOpen(true);

@@ -4,7 +4,7 @@ import { createContext, type ReactNode, use, useMemo, useState } from 'react';
 // elements of the shell: the sidebar from `lg` up, the dock's sheet and bar below it.
 export interface UpgradesSlots {
 	panel: HTMLElement | null;
-	/** The dock bar's count and run button; null with no dock, where the panel keeps its own run button. */
+	/** The dock bar's count and run button, or null with no dock, where the panel keeps its own run button. */
 	summary: HTMLElement | null;
 	action: HTMLElement | null;
 }

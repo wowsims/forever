@@ -12,7 +12,7 @@ export interface DropsSummaryViewProps {
 	bestDrop: { name: string; dps: number; pct: number } | null;
 	/**
 	 * The card the Recommended order puts first, with its upgrades of its drops, worn ones included, as the card counts them.
-	 * Null when no card holds an upgrade; the tile then shows a dash beside a best drop.
+	 * Null when no card holds an upgrade. The tile then shows a dash beside a best drop.
 	 */
 	farmFirst: { label: string; detail: string; upgrades: number; total: number } | null;
 }

@@ -743,10 +743,11 @@ func TestBulkRankingCountsTheOrderOnceTheRowsMeetTheTarget(t *testing.T) {
 	}
 }
 
-// With rank_to_baseline each candidate leaves on its own pair with the baseline: lane 1, a constant 5 above it, at the
-// result floor; lane 2, 1.0 ± 38 above it, once that pair ties past the floor; lane 3, 2.05 ± 140 below it, which neither
-// ties nor clears by the cap, at the cap with the baseline. The order's counts take each candidate whose pair settled,
-// lane 3 never, and every projection counts each live candidate to the round it leaves in and the baseline to the cap.
+// With rank_to_baseline each candidate leaves on its own pair with the baseline. Lane 1, a constant 5 above it, leaves
+// at the result floor. Lane 2, 1.0 ± 38 above it, leaves once that pair ties past the floor. Lane 3, 2.05 ± 140 below
+// it, neither ties nor clears by the cap and leaves at the cap with the baseline. The order's counts take each
+// candidate whose pair settled, lane 3 never, and every projection counts each live candidate to the round it leaves
+// in and the baseline to the cap.
 func TestBulkRankingRankToBaselineLeavesEachCandidateOnItsPair(t *testing.T) {
 	values := func(lane, _ int32) []float64 {
 		return [][]float64{swinging(0, -1, 19), swinging(5, -1, 19), swinging(1, 1, 19), swinging(-2.05, 1, 121)}[lane]

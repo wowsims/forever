@@ -27,7 +27,7 @@ type Story = StoryObj<typeof meta>;
 
 const onEquip = fn();
 
-// A worn item shows "Equipped" in its strip slot; every other icon carries a [+] that equips it.
+// A worn item shows "Equipped" in its strip slot. Every other icon carries a [+] that equips it.
 export const Default: Story = {
 	args: { onSelect: fn(), strip: top.strip.map(entry => (entry.gainPct === null ? entry : { ...entry, onEquip })) },
 	play: async ({ args, canvasElement }) => {
@@ -42,7 +42,7 @@ export const Default: Story = {
 
 export const AllUpgrades: Story = { args: second };
 
-/** The source's upgrades simmed together as one set; the (i) names the items in it. */
+/** The source's upgrades simmed together as one set. The (i) names the items in it. */
 export const CombinedGain: Story = {
 	args: { ...second, combined: { dps: 768.2, pct: 2.43, marginPct: 0.12, proven: true, items: ['Mark of the Dragon Lord', 'Reiver Claws'], leftOut: [] } },
 };

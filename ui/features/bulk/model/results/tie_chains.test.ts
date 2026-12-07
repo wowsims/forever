@@ -82,7 +82,7 @@ describe('buildTieChains', () => {
 	});
 
 	it('judges a paired row by its paired difference to the baseline it ran with, not by the two means', () => {
-		// The rows' means sit against this run's baseline at 1000; their paired differences are against the baseline of the run that stored them.
+		// The rows' means sit against this run's baseline at 1000. Their paired differences are against the baseline of the run that stored them.
 		const baseline = result(1000, 500);
 		const closeMeanClearlyBelow = result(1001, 500, { pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: -10 });
 		const farMeanLevel = result(980, 500, { pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: -0.5 });
@@ -109,7 +109,7 @@ describe('buildTieChains', () => {
 	});
 
 	it('judges a row with a paired error but no paired difference by the averages', () => {
-		// A decoded response holds 0 for a difference the backend never set; 30 DPS at stdev 500 and 50,000 iterations each is z ≈ 9.5.
+		// A decoded response holds 0 for a difference the backend never set. 30 DPS at stdev 500 and 50,000 iterations each is z ≈ 9.5.
 		const at50k = (avg: number, overrides: Partial<TopGearResult> = {}) =>
 			result(avg, 500, { dpsMetrics: { avg, stdev: 500, aggregatorData: { n: 50000, sumSq: 0 } } as DistributionMetrics, ...overrides });
 		expect(isTiedWithBaseline(at50k(1030, { pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: 0 }), at50k(1000), 100)).toBe(false);

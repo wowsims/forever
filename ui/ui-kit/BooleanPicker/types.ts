@@ -13,7 +13,8 @@ export interface BooleanPickerOptions {
 	 */
 	focusableWhenDisabled?: boolean;
 	/**
-	 * Draws a mixed box, a dash, and marks it `aria-checked="mixed"`. `value` is not read for the look; a press reports `!value`, so a partly ticked parent passes `value` false and a press ticks it.
+	 * Draws a mixed box, a dash, and marks it `aria-checked="mixed"`. `value` is not read for the look. A press reports
+	 * `!value`, so a partly ticked parent passes `value` false and a press ticks it.
 	 */
 	indeterminate?: boolean;
 	/** A 1rem box with a smaller tick, for a dense list row, whatever the size. */

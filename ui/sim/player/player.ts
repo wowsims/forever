@@ -1363,7 +1363,7 @@ export class Player<SpecType extends Spec> {
 		return ilvl >= Mechanics.CHARACTER_LEVEL ? Mechanics.CHARACTER_LEVEL : Math.max(1, ilvl - 5);
 	}
 
-	/** The Filters menu's Min ilvl, Max ilvl and Required level; 0 leaves a bound unset. */
+	/** The Filters menu's Min ilvl, Max ilvl and Required level. A 0 leaves a bound unset. */
 	static passesLevelFilters(item: Item, { minIlvl, maxIlvl, maxRequiredLevel }: Pick<DatabaseFilters, 'minIlvl' | 'maxIlvl' | 'maxRequiredLevel'>): boolean {
 		const ilvl = () => baseIlvl(item);
 		return (

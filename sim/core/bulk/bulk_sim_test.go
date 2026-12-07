@@ -375,7 +375,7 @@ func TestBulkSimRefusesASettingThatCannotFinish(t *testing.T) {
 }
 
 // With rank_to_baseline every candidate is a row, ranked by mean. A candidate leaves at the result floor once its pair
-// with the baseline is settled, one in the baseline's gear at once, and its row reads its own values; the baseline runs
+// with the baseline is settled, one in the baseline's gear at once, and its row reads its own values. The baseline runs
 // on to the request's count.
 func TestBulkSimRankToBaselineGivesEveryCandidateItsOwnCount(t *testing.T) {
 	request := bulkSimWeaponRequest(8, 10, 0)

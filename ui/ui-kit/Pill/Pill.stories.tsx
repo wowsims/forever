@@ -39,7 +39,7 @@ export const Squared: Story = {
 	args: { rounded: 'xs' },
 };
 
-// A one-digit count is as wide as it is tall; a longer one grows.
+// A one-digit count is as wide as it is tall. A longer one grows.
 export const Count: Story = {
 	render: args => (
 		<div className="flex items-center gap-2">

@@ -32,7 +32,7 @@ export const DropsSetupView = ({ sources, items }: DropsSetupViewProps) => (
 	</div>
 );
 
-// Grouping and the dialog's search and pick are the pane's own state; the settings keep the sources, the excluded ids, the
+// Grouping and the dialog's search and pick are the pane's own state. The settings keep the sources, the excluded ids, the
 // filters and the preset pick.
 export const DropsSetup = () => {
 	const player = usePlayer();

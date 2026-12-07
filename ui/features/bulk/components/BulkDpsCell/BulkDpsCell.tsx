@@ -16,9 +16,9 @@ export interface BulkDpsCellProps {
 	/** A line above the DPS, such as "Current gear". */
 	label?: string;
 	avg: number;
-	/** The 95% confidence interval of the row's own mean; zero or null leaves it out. */
+	/** The 95% confidence interval of the row's own mean. Zero or null leaves it out. */
 	plusMinus: number | null;
-	/** The difference to the row it is measured against; null shows none. */
+	/** The difference to the row it is measured against. Null shows none. */
 	diff: ReferenceDiff | null;
 }
 

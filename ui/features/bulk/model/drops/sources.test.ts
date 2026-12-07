@@ -42,7 +42,7 @@ const NAMES: DropsNames = {
 	faction: id => FACTIONS.get(id) ?? null,
 };
 
-// A dungeon drop unless `difficulty` says otherwise; a world drop is difficulty 0.
+// A dungeon drop unless `difficulty` says otherwise. A world drop is difficulty 0.
 const drop = (fields: { zoneId?: number; npcId?: number; otherName?: string; difficulty?: DungeonDifficulty }) =>
 	UIItemSource.create({
 		source: { oneofKind: 'drop', drop: { difficulty: DungeonDifficulty.DifficultyDungeon, npcId: 0, zoneId: 0, otherName: '', category: '', ...fields } },

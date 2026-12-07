@@ -24,12 +24,12 @@ export interface DropsBossCardViewProps {
 		name: string;
 		gainPct: number | null /* null: worn */;
 		upgrade: boolean;
-		/** Equips the item's best row; absent on a worn item. */
+		/** Equips the item's best row. It is absent on a worn item. */
 		onEquip?: () => void;
 	}>;
 	/** Null on a card with no upgrade. */
 	best: { dps: number; pct: number } | null;
-	/** The source's upgrades simmed together as one set; absent when the run simmed none for it. */
+	/** The source's upgrades simmed together as one set, or absent when the run simmed none for it. */
 	combined?: DropsCombinedView | null;
 	selected: boolean;
 	onSelect: () => void;

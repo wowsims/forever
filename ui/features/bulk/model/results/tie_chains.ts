@@ -8,7 +8,7 @@ export const rowIterations = (result: TopGearResult, fallback: number): number =
 /** The 95% confidence interval of a row's own mean, at its own iteration count. */
 export const rowConf95 = (row: TopGearResult, iterations: number): number => stDevToConf95(row.dpsMetrics.stdev, rowIterations(row, iterations));
 
-/** The 95% margin of a row's paired difference to the baseline; 0 on a row with no paired error. */
+/** The 95% margin of a row's paired difference to the baseline, or 0 on a row with no paired error. */
 export const pairedMargin95 = (row: TopGearResult): number => ROUND_Z95 * (row.pairedErrorToBaseline ?? 0);
 
 /** The unpaired two-sample z-test on two rows' means, each at its own iteration count. */

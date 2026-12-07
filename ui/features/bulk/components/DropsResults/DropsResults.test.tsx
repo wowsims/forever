@@ -67,7 +67,7 @@ interface MountOptions {
 	itemOrder?: BulkDropsItemOrder;
 	runSources?: (all: string[]) => string[];
 	chains?: (chains: BulkRankedResult[][]) => BulkRankedResult[][];
-	/** The faction the run started with; the player's live one is `liveFaction`. */
+	/** The faction the run started with. The player's live one is `liveFaction`. */
 	runFaction?: Faction;
 	liveFaction?: Faction;
 	itemsOf?: (items: UIItem[]) => UIItem[];
@@ -271,7 +271,7 @@ describe('DropsResults', () => {
 		mount();
 		fireEvent.click(view('items'));
 
-		// Mark of the Dragon Lord upgrades in both ring slots; Blackblade of Shahram has one losing row. Reiver Claws ranks
+		// Mark of the Dragon Lord upgrades in both ring slots. Blackblade of Shahram has one losing row. Reiver Claws ranks
 		// above the current gear by its paired gain, though its average is below it.
 		expect(rowIds()).toEqual([FELSTRIKER, MARK, MARK, REIVER, 'current', BLACKBLADE, DRACORIAN]);
 	});
@@ -397,7 +397,7 @@ describe('DropsResults', () => {
 		expect(options.map(option => option.textContent)).toEqual([`${RESULTS}.item_order.gain`, `${RESULTS}.item_order.slot`]);
 		await userEvent.click(options[1]);
 
-		// Mark of the Dragon Lord upgrades in both ring slots and counts once; Blackblade of Shahram loses.
+		// Mark of the Dragon Lord upgrades in both ring slots and counts once. Blackblade of Shahram loses.
 		expect(rowIds()[0]).toBe('current');
 		expect(slotSections()).toEqual([
 			[`slots.hands: ${RESULTS}.slot_upgrades#1`, REIVER, DRACORIAN],
@@ -497,7 +497,7 @@ describe('DropsResults', () => {
 
 	it('draws a bracket around tied rows and keeps every row keyed once', () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-		// Mark of the Dragon Lord's two ring rows share a tie group; Reiver Claws ties with the current gear by its paired error.
+		// Mark of the Dragon Lord's two ring rows share a tie group. Reiver Claws ties with the current gear by its paired error.
 		mount({
 			view: 'items',
 			chains: chains => {

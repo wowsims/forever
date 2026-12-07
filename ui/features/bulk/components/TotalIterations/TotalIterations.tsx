@@ -15,7 +15,7 @@ export interface TotalIterationsProps {
 	overLimit: boolean;
 	/** The limit the warning icon names when `overLimit`. */
 	iterationsLimit: number;
-	/** Whether the warning ends with a hint to lower Top results; true while the Top results control shows. */
+	/** Whether the warning ends with a hint to lower Top results. It is true while the Top results control shows. */
 	topResultsHint?: boolean;
 }
 
