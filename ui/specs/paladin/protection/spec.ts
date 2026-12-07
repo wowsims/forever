@@ -130,6 +130,7 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 		rotations: [Presets.APL_PRESET],
 		// Preset gear configurations that the user can quickly select.
 		gear: [Presets.GEAR_BALANCED_BIS, Presets.GEAR_OFFENSIVE_BIS, Presets.GEAR_DEFAULT],
+		builds: [Presets.BalancedBisBuild, Presets.OffensiveBisBuild],
 	},
 
 	autoRotation: (_player: Player<Spec.SpecProtectionPaladin>): APLRotation => {

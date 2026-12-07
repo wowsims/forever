@@ -28,3 +28,17 @@ export const GEAR_OFFENSIVE_BIS = PresetUtils.makePresetGear('BiS', OffensiveBis
 });
 
 export const DefaultTalents = PresetUtils.makePresetTalents('Default', Defaults.talents);
+
+export const BalancedBisBuild = PresetUtils.makePresetBuild('BiS', {
+	group: 'Balanced',
+	gear: GEAR_BALANCED_BIS,
+	talents: DefaultTalents,
+	rotation: APL_PRESET,
+});
+
+export const OffensiveBisBuild = PresetUtils.makePresetBuild('BiS', {
+	group: 'Offensive',
+	gear: GEAR_OFFENSIVE_BIS,
+	talents: DefaultTalents,
+	rotation: APL_PRESET,
+});
