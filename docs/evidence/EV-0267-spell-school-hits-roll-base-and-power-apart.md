@@ -6,8 +6,8 @@
   number, so an end inside that spread comes up for its share of it, and the per-level gain is added after; shield
   spike damage and energizes roll their amount the same way (§Count of the 2026-10-14 to 2026-12-05 reports). The
   power part rolls by about ±variance/2: on hits under 2.5 s apart the highest ranks of the main nukes read 0.87 to
-  1.09 of it and pool to 1.00, and most wider reads come from hits further apart (§By the time between hits). Scorch,
-  Healing Wave and Lesser Healing Wave read wider at every gap (§Open). An effect with variance 0 does not roll. Ice
+  1.09 of it and pool to 1.00, and most wider reads come from hits further apart (§By the time between hits). Scorch and
+  Healing Wave read wider at every gap (§Open). An effect with variance 0 does not roll. Ice
   Lance is the exception whose spell power part does not roll. Oath of Light's flat add to Holy Light, Flash of Light
   and Holy Shock does not roll and takes the caster's healing multiplier; on a lower rank of Flash of Light or Holy
   Light it is clamp((spell level + 32 − caster level) / 20, 0, 1) of the add.
@@ -32,7 +32,7 @@ whole amount rolls (A), β² when the base alone rolls (B) and β² + (1 − β)
 the observed spread over each model's (sd/A, sd/B, sd/C, 1 for the true one) and k0, the rolled share of the power
 part, which reads 0 for B, 1 for C and the bracketed value for A. Ranges are 95% over characters. Every row was run
 again on its own pairs with A, B and C planted, and each read back as planted. A heal's logged spell power is not its
-healing power, so a heal takes β from its group's mean at a healing multiplier of 1.00. On a β of 0.8 or more, B and
+healing power, so a heal takes β from its group's mean (§Heals). On a β of 0.8 or more, B and
 C read alike. The roll width is taken over BasePoints, and each hit reads the store of its build: between 71139 and
 71309 only Holy Shock's heal bases and Oath of Light's add moved among the spells counted. A character's hits uploaded
 in two reports count once. Judgement of Righteousness and Judgement of Fury (EV-0262) come from the first count, which
@@ -82,28 +82,22 @@ Variance-0 rows show no roll: Immolate's direct hit 72% of 3,763 pairs within 1 
 Hits of one character drift apart with the time between them, every buff fixed and not with mana or health. Split by
 the time between the pair's hits, one rank each (a rank with 100 pairs or more in the bin; "–" has fewer):
 
-| Spell, rank           | Pairs, 0 to 2.5 s |  sd/C | k0                 | k0, 2.5 to 5 s | Pairs, 5 to 15 s |  sd/C |   k0 |
-| --------------------- | ----------------: | ----: | ------------------ | -------------: | ---------------: | ----: | ---: |
-| Frostbolt 10          |            36,187 | 1.011 | 1.08 [1.04, 1.13]  |           1.51 |           15,138 | 1.182 | 2.46 |
-| Scorch 7              |             3,607 | 1.085 | 1.51 [1.37, 1.66]  |           2.45 |              899 | 1.501 | 4.66 |
-| Fireball 11           |                 – |       |                    |           1.63 |              507 | 1.174 | 2.20 |
-| Fireball 1            |               931 | 1.037 | 1.08 [0.99, 1.16]  |           1.15 |              169 | 1.224 | 1.51 |
-| Shadow Bolt 9         |             5,491 | 1.013 | 1.04 [0.98, 1.10]  |           1.13 |            4,246 | 1.111 | 1.38 |
-| Incinerate 3          |             2,924 | 1.023 | 1.09 [1.00, 1.20]  |           1.52 |              590 | 1.178 | 1.71 |
-| Frostfire Bolt 3      |               313 | 1.074 | 1.37 [0.96, 1.76]  |           1.41 |              355 | 1.183 | 1.94 |
-| Searing Pain 6        |            17,997 | 1.000 | 1.00 [0.97, 1.03]  |           1.03 |            7,801 | 1.043 | 1.13 |
-| Wrath 8               |            26,843 | 0.989 | 0.97 [0.94, 0.99]  |           0.99 |            7,116 | 0.999 | 1.00 |
-| Starfire 6            |            13,667 | 0.983 | 0.88 [0.80, 0.96]  |           0.98 |            5,202 | 0.998 | 0.98 |
-| Lightning Bolt 10     |            23,376 | 0.984 | 0.87 [0.79, 0.94]  |           0.88 |           10,376 | 1.000 | 1.00 |
-| Chain Heal 3          |             2,233 | 0.986 | 0.94 [0.76, 1.10]  |           1.08 |            5,952 | 1.045 | 1.19 |
-| Flash Heal 7          |             2,745 | 1.011 | 1.19 [0.31, 1.85]  |           1.54 |            3,910 | 1.088 | 2.52 |
-| Healing Wave 7        |               174 | 1.077 | 1.34 [0.92, 1.79]  |           1.29 |            1,204 | 1.076 | 1.31 |
-| Healing Wave 9        |               290 | 1.004 | 1.03 [−0.09, 2.47] |           1.81 |            2,761 | 1.165 | 2.12 |
-| Lesser Healing Wave 6 |             2,785 | 1.048 | 2.08 [1.47, 2.70]  |           2.11 |            3,673 | 1.037 | 1.79 |
-| Flash of Light 6      |             9,290 | 1.021 | 1.10 [1.04, 1.18]  |           1.12 |            8,552 | 1.021 | 1.11 |
+| Spell, rank       | Pairs, 0 to 2.5 s |  sd/C | k0                | k0, 2.5 to 5 s | Pairs, 5 to 15 s |  sd/C |   k0 |
+| ----------------- | ----------------: | ----: | ----------------- | -------------: | ---------------: | ----: | ---: |
+| Frostbolt 10      |            36,187 | 1.011 | 1.08 [1.04, 1.13] |           1.51 |           15,138 | 1.182 | 2.46 |
+| Scorch 7          |             3,607 | 1.085 | 1.51 [1.37, 1.66] |           2.45 |              899 | 1.501 | 4.66 |
+| Fireball 11       |                 – |       |                   |           1.63 |              507 | 1.174 | 2.20 |
+| Fireball 1        |               931 | 1.037 | 1.08 [0.99, 1.16] |           1.15 |              169 | 1.224 | 1.51 |
+| Shadow Bolt 9     |             5,491 | 1.013 | 1.04 [0.98, 1.10] |           1.13 |            4,246 | 1.111 | 1.38 |
+| Incinerate 3      |             2,924 | 1.023 | 1.09 [1.00, 1.20] |           1.52 |              590 | 1.178 | 1.71 |
+| Frostfire Bolt 3  |               313 | 1.074 | 1.37 [0.96, 1.76] |           1.41 |              355 | 1.183 | 1.94 |
+| Searing Pain 6    |            17,997 | 1.000 | 1.00 [0.97, 1.03] |           1.03 |            7,801 | 1.043 | 1.13 |
+| Wrath 8           |            26,843 | 0.989 | 0.97 [0.94, 0.99] |           0.99 |            7,116 | 0.999 | 1.00 |
+| Starfire 6        |            13,667 | 0.983 | 0.88 [0.80, 0.96] |           0.98 |            5,202 | 0.998 | 0.98 |
+| Lightning Bolt 10 |            23,376 | 0.984 | 0.87 [0.79, 0.94] |           0.88 |           10,376 | 1.000 | 1.00 |
 
-The drift shows on the mage and warlock spells, Flash Heal, Greater Heal and the highest ranks of Healing Wave and Chain
-Heal, and not on Wrath, Starfire, Lightning Bolt, Lesser Healing Wave or Flash of Light. Scorch under 2.5 s reads
+The drift shows on the mage and warlock spells and on the priest's heals and Chain Heal (§Heals), and not on Wrath,
+Starfire, Lightning Bolt, Lesser Healing Wave or Flash of Light. Scorch under 2.5 s reads
 between its 5 to 15 s pairs and C. Fireball 11, Holy Fire and Soul Fire hold no pairs under 2.5 s apart. The drift lifts
 Frostbolt, Scorch, Shadow Bolt and Incinerate above C over 15 s, and Shadowburn (a third of its pairs dropped) and
 Shadow Word: Death read wide over 60 s. The corpus has Fire Blast, Pyroblast and Arcane Wrath pairs only 5 s or more
@@ -112,23 +106,31 @@ pair's drift added, run through Fire Blast's own pairs, reads sd/A 0.99 to 1.03,
 
 ## Heals
 
-| Spell                     |    β |  Pairs | Characters |  sd/A |  sd/B |  sd/C | k0 (A)                   |
-| ------------------------- | ---: | -----: | ---------: | ----: | ----: | ----: | ------------------------ |
-| Chain Heal, first         | 0.48 | 21,773 |      1,223 | 0.712 | 1.526 | 1.011 | 1.04 [1.00, 1.08] (2.83) |
-| Flash of Light, no Oath   | 0.54 | 29,281 |        762 | 0.721 | 1.351 | 1.020 | 1.10 [1.06, 1.13] (3.35) |
-| Healing Wave              | 0.57 | 12,066 |      1,042 | 0.787 | 1.437 | 1.120 | 1.68 [1.59, 1.77] (3.64) |
-| Lesser Healing Wave       | 0.75 | 13,114 |        958 | 0.824 | 1.107 | 1.046 | 1.89 [1.64, 2.15] (6.76) |
-| Flash Heal                | 0.72 | 12,735 |      1,248 | 0.814 | 1.133 | 1.059 | 1.91 [1.65, 2.14] (6.40) |
-| Heal                      | 0.68 |  9,287 |      1,016 | 0.793 | 1.173 | 1.067 | 1.79 [1.60, 1.96] (5.63) |
-| Lesser Heal               | 0.76 |  1,744 |        176 | 0.818 | 1.147 | 1.060 | 1.94 [1.36, 2.50] (6.23) |
-| Greater Heal              | 0.73 |  7,378 |      1,228 | 0.819 | 1.129 | 1.055 | 1.90 [1.60, 2.19] (6.26) |
-| Holy Light, no Oath       | 0.73 |    665 |        214 | 0.839 | 1.166 | 1.090 | 2.47 [1.48, 3.31] (6.52) |
-| Holy Shock, no Oath, wide | 0.57 |  1,751 |        294 | 0.747 | 1.290 | 1.037 | 1.21 [1.03, 1.40] (3.62) |
-| Regrowth, direct, wide    | 0.81 |  9,596 |      1,416 | 0.891 | 1.105 | 1.076 | 4.12 [3.52, 4.71] (9.85) |
-| Healing Touch             | 0.78 |  1,866 |        238 | 0.831 | 1.127 | 1.072 | 2.81 [2.07, 3.51] (8.16) |
+A heal's β is taken from its group's mean at the caster's own healing multiplier, from the talents in the run's
+CombatantInfo: Purification, Spiritual Healing, Gift of Nature and Healing Light at their store curves.
 
-No heal reads A. Chain Heal, Flash of Light and Holy Shock read C, and Healing Wave rules out B; on the others,
-whose β is 0.68 or more, B and C read alike and k0 moves with the healing multiplier taken for β.
+| Spell                   |    β |  Pairs | Characters |  sd/A |  sd/B |  sd/C | k0 (A)                     |
+| ----------------------- | ---: | -----: | ---------: | ----: | ----: | ----: | -------------------------- |
+| Chain Heal, first       | 0.53 | 21,497 |      1,203 | 0.712 | 1.390 | 1.012 | 1.06 [1.02, 1.09] (3.20)   |
+| Flash of Light, no Oath | 0.61 | 28,911 |        747 | 0.721 | 1.208 | 1.004 | 1.03 [0.98, 1.07] (4.03)   |
+| Healing Wave            | 0.62 | 11,892 |      1,021 | 0.787 | 1.312 | 1.102 | 1.76 [1.64, 1.87] (4.31)   |
+| Lesser Healing Wave     | 0.82 | 12,781 |        944 | 0.822 | 1.010 | 0.983 | 0.32 [−0.10, 0.74] (9.51)  |
+| Flash Heal              | 0.79 | 12,575 |      1,227 | 0.813 | 1.048 | 1.010 | 1.25 [0.85, 1.66] (8.54)   |
+| Heal                    | 0.74 |  9,215 |      1,000 | 0.792 | 1.083 | 1.024 | 1.46 [1.20, 1.73] (7.24)   |
+| Lesser Heal             | 0.83 |  1,726 |        171 | 0.817 | 1.075 | 1.024 | 1.50 [0.70, 2.34] (8.01)   |
+| Greater Heal            | 0.80 |  7,162 |      1,203 | 0.819 | 1.054 | 1.013 | 1.33 [0.87, 1.77] (8.09)   |
+| Holy Light, no Oath     | 0.81 |    652 |        211 | 0.835 | 1.042 | 1.013 | 1.51 [−0.22, 3.40] (9.90)  |
+| Holy Shock, no Oath     | 0.65 |    219 |        126 | 0.726 | 1.111 | 0.974 | 0.79 [0.11, 1.48] (4.45)   |
+| Regrowth, direct        | 0.89 |    464 |        258 | 0.885 | 1.003 | 0.995 | 0.14 [−7.25, 7.79] (16.85) |
+| Healing Touch           | 0.86 |  1,843 |        233 | 0.831 | 1.028 | 1.006 | 1.48 [0.20, 2.82] (12.39)  |
+
+No heal reads A, and every heal but Healing Wave reads C within 3% of its spread. Chain Heal, Flash of Light and Holy
+Shock tell C from B; on the others, whose β is 0.74 or more, B and C read alike. Taken at a multiplier of 1.00 instead,
+every heal but Chain Heal, Flash of Light and Holy Shock reads wider than C, k0 1.7 to 2.8, from too small a β. On pairs
+under 2.5 s apart Flash Heal, Heal, Greater Heal and Chain Heal read sd/C 0.94 to 0.98, against 1.01 to 1.02 within
+15 s; Lesser Healing Wave and Flash of Light do not move. Healing Wave reads wider at both multipliers and under 2.5 s
+(sd/C 1.068, k0 1.41 [1.04, 1.71]), and its pairs that follow three of the caster's Healing Waves on the target within
+15 s read the same (567 pairs, sd/C 1.104).
 
 ## Oath of Light's add
 
@@ -254,9 +256,9 @@ The sd of the hit's offset from the base's middle, over half the variance, by th
 
 ## Open
 
-- Scorch 7 (k0 1.51 [1.37, 1.66] under 2.5 s), Healing Wave ranks 6 to 8 (1.3 to 1.6 at every gap) and Lesser
-  Healing Wave 6 (about 2 at every gap) read wider than C. A heal's β is taken at a healing multiplier of 1.00, so the
-  heals' width may instead be a higher multiplier. The sim rolls the stated width.
+- Scorch 7 (k0 1.51 [1.37, 1.66] under 2.5 s) and Healing Wave (1.76 [1.64, 1.87]) read wider than C. No fire talent
+  separates Scorch's extra spread. Nearly every shaman runs Healing Way, whose stacks on the target the logs here do not
+  show. The sim rolls the stated width.
 - Lightning Bolt 10 and Starfire 6 read a little narrower than C under 2.5 s (k0 0.87 and 0.88) and at C further apart.
 - Frostfire Bolt, Fireball's highest rank, Holy Fire and Soul Fire have too few pairs under 2.5 s apart to tell their
   width from the drift.
