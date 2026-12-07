@@ -175,8 +175,8 @@ func TestTemporaryEnchantHasteFollowsTheEnchantedHand(t *testing.T) {
 	}
 }
 
-// On the hand from the start, the spellstone is gear on the character sheet.
-func TestTemporaryEnchantSpeedShowsAsGearOnTheSheet(t *testing.T) {
+// On the hand from the start, the spellstone is a consumable on the character sheet.
+func TestTemporaryEnchantShowsAsAConsumableOnTheSheet(t *testing.T) {
 	sheet := func(consumes *proto.ConsumesSpec) *proto.PlayerStats {
 		request := &proto.ComputeStatsRequest{Raid: imbueSwapRaid(imbueSwapPlayer(consumes, false)), Encounter: imbueSwapEncounter}
 		return core.ComputeStats(request).RaidStats.Parties[0].Players[0]
@@ -184,13 +184,18 @@ func TestTemporaryEnchantSpeedShowsAsGearOnTheSheet(t *testing.T) {
 	bare, stoned := sheet(&proto.ConsumesSpec{}), sheet(&proto.ConsumesSpec{MhWeaponImbueId: swapTestSpellstone})
 
 	for _, stat := range []stats.Stat{stats.FireDamage, stats.ShadowDamage} {
-		if got := stoned.GearStats.Stats[stat] - bare.GearStats.Stats[stat]; got != 21 {
-			t.Errorf("%s: the gear column gains %v, want the spellstone's 21", stat.StatName(), got)
+		if got := stoned.GearStats.Stats[stat] - bare.GearStats.Stats[stat]; got != 0 {
+			t.Errorf("%s: the gear column gains %v, want none", stat.StatName(), got)
+		}
+		if got := stoned.ConsumesStats.Stats[stat] - bare.ConsumesStats.Stats[stat]; got != 21 {
+			t.Errorf("%s: the consumes column gains %v, want the spellstone's 21", stat.StatName(), got)
 		}
 	}
 	haste := proto.PseudoStat_PseudoStatSpellHastePercent
+	if got, want := stoned.GearStats.PseudoStats[haste], bare.GearStats.PseudoStats[haste]; !core.WithinToleranceFloat64(want, got, 1e-9) {
+		t.Errorf("the gear column shows %v%% spell haste, want the bare wearer's %v%%", got, want)
+	}
 	for column, sheets := range map[string][2]*proto.UnitStats{
-		"gear":     {bare.GearStats, stoned.GearStats},
 		"consumes": {bare.ConsumesStats, stoned.ConsumesStats},
 		"final":    {bare.FinalStats, stoned.FinalStats},
 	} {
