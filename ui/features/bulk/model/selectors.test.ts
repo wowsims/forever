@@ -14,6 +14,10 @@ describe('Drops run gate', () => {
 		expect(bulkDropsIterations(slice({ combinations: 40, combinationsError: 'no candidate' }))).toBe(0);
 	});
 
+	it('estimates the cached candidates with the uncached ones', () => {
+		expect(bulkDropsIterations(slice({ combinations: 3, dropsCached: 4 }))).toBe(estimateRankToBaselineIterations(7));
+	});
+
 	it('counts the cached candidates with the uncached ones', () => {
 		expect(bulkDropsCandidates(slice({ combinations: 3, dropsCached: 4 }))).toBe(7);
 	});

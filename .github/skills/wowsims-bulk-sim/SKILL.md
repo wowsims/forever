@@ -511,7 +511,8 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
 - The Drops run card and the dock bar count candidates, not combinations. They count every candidate of the picks,
   the current gear left out.
     - `combinations` counts the ones the cache does not hold, and `BulkSlice.dropsCached` the candidate rows it holds.
-    - The card shows their sum (`bulkDropsCandidates`). The iterations read `combinations` alone.
+    - The card shows their sum (`bulkDropsCandidates`). The iterations read the sum too, so the estimate stays the
+      same after a run fills the cache.
     - An all-worn pick counts 0 and Simulate stays off. One uncached candidate is enough to run. While the cache holds a
       row, none is needed (`canRunDropsBatch`, `canRunBatch` with a minimum of 1, or 0).
     - `useCanRunDrops` holds Simulate off until the sim is ready.
@@ -521,9 +522,9 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       `estimateRankToBaselineIterations`).
     - The row for the iterations, `TotalIterations`, is shared with the Gear and Builds cards and carries the limit
       warning.
-    - Under a worn two-hander one note counts the picked one-handers and off-hand items it skips, which make no
-      candidate (`dropsTwoHanderSkipped`). The note places each pick in every slot `getEligibleItemSlots` and
-      `canEquipItem` allow, as `single_change` does. The generator itself says nothing.
+    - Under a worn two-hander a help icon on Items picked says the picked one-handers and off-hand items are skipped,
+      since they make no candidate (`dropsTwoHanderSkipped`). The count places each pick in every slot
+      `getEligibleItemSlots` and `canEquipItem` allow, as `single_change` does. The generator itself says nothing.
 - Drops results: `dropsStarted` and `dropsResults` are the mode's own, like Gear's and Builds'.
     - A run also stores `dropsRunSources` (the ticked leaf keys) and `dropsRunFaction` (`player.getFaction()`) as it
       started.

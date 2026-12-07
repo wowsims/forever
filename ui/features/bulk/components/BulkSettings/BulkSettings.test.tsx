@@ -549,13 +549,13 @@ describe('BulkSettings in Drops mode', () => {
 		expect(await screen.findAllByTestId('drops-run-note')).toHaveLength(3);
 	});
 
-	it('counts the candidates the cache holds, and estimates the iterations of the others alone', () => {
+	it('counts and estimates the candidates the cache holds with the others', () => {
 		drops.picked = [1, 2, 3];
 		const { player } = mount({ mode: 'drops', combinations: 2 });
 		act(() => patchBulkState(player, { dropsCached: 3 }));
 
 		expect(text('drops-run-candidates')).toBe('5');
-		expect(text('bulk-total-iterations')).toBe('12,000');
+		expect(text('bulk-total-iterations')).toBe('15,000');
 	});
 
 	it('keeps Find next drop off with nothing picked, whatever the count', () => {
