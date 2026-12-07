@@ -1440,7 +1440,7 @@
 				"equip_item": "Equip {{name}}",
 				"run_simulation": "Run a Drops simulation to view results",
 				"next_upgrade_title": "Next upgrades only",
-				"next_upgrade_note": "Each item was simmed on its own against what you wear now. Once you equip one, run again to see what comes next. Your long-term goals, like a set bonus, might still point somewhere else.",
+				"next_upgrade_note": "Each item was simmed by itself against what you have equipped now. Once you equip a new item, do a rerun to see what your next upgrade is.",
 				"stale": {
 					"title": "These results are outdated",
 					"gear": "You changed your gear after this run.",
