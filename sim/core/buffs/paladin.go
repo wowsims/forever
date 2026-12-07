@@ -163,10 +163,13 @@ func NewSpellDataJudgementOfLightAuraRank(target *core.Unit, caster *core.Unit, 
 // Whoever lands a damaging melee hit on the judged target rolls the judgement's chance to be healed for
 // the rank's amount. The caster's proc chance mods, e.g. Improved Judgement of Light, raise that
 // chance. The raid's copy has no caster. The heal is the attacker's own spell, so its threat goes to
-// the attacker.
+// the attacker. One Judgement of Light heals at a time: the raid's copy and every paladin's rank bid
+// for the target, and the copy with the largest heal rolls. The top rank shares the raid's spell id,
+// so on the tie the paladin's copy rolls with its chance mods.
 func AttachJudgementOfLightHeal(aura *core.Aura, caster *core.Unit, rank JudgementRank) *core.Aura {
 	healRow := spelldata.MustFind(rank.HealID)
 	heal := healRow.HealEffect().Average()
+	judgement := aura.NewExclusiveEffect("Judgement of Light", false, core.ExclusiveEffect{Priority: heal})
 	for _, unit := range aura.Unit.Env.Raid.AllUnits {
 		config := spelldata.SpellConfig(unit, healRow, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(),
 			spelldata.Flags(core.SpellFlagProc))
@@ -186,6 +189,9 @@ func AttachJudgementOfLightHeal(aura *core.Aura, caster *core.Unit, rank Judgeme
 		ProcChance:          judgementProcChance(rank.SpellID),
 		ProcSpellClassFlags: spelldata.MustFind(rank.SpellID).ClassFlags,
 		Caster:              caster,
+		ExtraCondition: func(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) bool {
+			return judgement.IsActive()
+		},
 		Handler: func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
 			spell.Unit.GetSpell(healID).Cast(sim, spell.Unit)
 		},
@@ -211,10 +217,12 @@ func NewSpellDataJudgementOfWisdomAuraRank(target *core.Unit, rank JudgementRank
 // chance to regain the rank's mana. A miss, dodge or parry never rolls the chance, and neither do
 // periodic ticks or damage shields. A landed hit that deals no damage still rolls: the trigger leaves
 // out the damage requirement the decode gives every row. Serpent Sting's application reaches the
-// judgement (R-0005).
+// judgement (R-0005). One Judgement of Wisdom pays at a time: the raid's copy and every paladin's rank
+// bid for the target, and the copy that grants the most mana rolls.
 func AttachJudgementOfWisdomMana(aura *core.Aura, rank JudgementRank) *core.Aura {
 	actionID := core.ActionID{SpellID: rank.SpellID}
 	mana := rank.Value
+	judgement := aura.NewExclusiveEffect("Judgement of Wisdom", false, core.ExclusiveEffect{Priority: mana})
 	row := spelldata.MustFind(rank.SpellID)
 	hears := core.DecodeProcTypeMask(row.ProcFlags, row.ProcHint)
 
@@ -226,6 +234,9 @@ func AttachJudgementOfWisdomMana(aura *core.Aura, rank JudgementRank) *core.Aura
 		ProcMask:        hears.ProcMask,
 		Outcome:         hears.Outcome,
 		Callback:        hears.Callback,
+		ExtraCondition: func(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) bool {
+			return judgement.IsActive()
+		},
 		Handler: func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
 			unit := spell.Unit
 			if !unit.HasManaBar() {
