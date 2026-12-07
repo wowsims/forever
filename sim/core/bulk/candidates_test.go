@@ -627,58 +627,61 @@ func TestPairedSlotMatrixPerSpec(t *testing.T) {
 func TestBuildCandidatesWearsAnItemAloneWhenNoPairFits(t *testing.T) {
 	registerPairedSlotItems()
 
-	type slotPair struct{ first, second int32 }
 	testCases := []struct {
-		name  string
-		worn  map[proto.ItemSlot]int32
-		items []int32
-		slots [2]proto.ItemSlot
-		want  []slotPair
+		name     string
+		worn     core.Equipment
+		items    []int32
+		freeze   proto.ItemSlot
+		bulkSlot BulkSimItemSlot
+		want     []pairKey
 	}{
 		{
-			name:  "one trinket worn in the second slot, none picked",
-			worn:  map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket2: pairTrinketPlain},
-			slots: [2]proto.ItemSlot{proto.ItemSlot_ItemSlotTrinket1, proto.ItemSlot_ItemSlotTrinket2},
-			want:  []slotPair{{0, pairTrinketPlain}},
+			name:     "one trinket worn in the second slot, none picked",
+			worn:     bulkEnchantEquipment(bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotTrinket2, id: pairTrinketPlain}),
+			bulkSlot: BulkSimItemSlotTrinket,
+			want:     []pairKey{{0, pairTrinketPlain}},
 		},
 		{
-			name:  "a unique trinket worn and picked again",
-			worn:  map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: pairTrinketUnique},
-			items: []int32{pairTrinketUnique},
-			slots: [2]proto.ItemSlot{proto.ItemSlot_ItemSlotTrinket1, proto.ItemSlot_ItemSlotTrinket2},
-			want:  []slotPair{{pairTrinketUnique, 0}},
+			name:     "a unique trinket worn and picked again",
+			worn:     bulkEnchantEquipment(bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotTrinket1, id: pairTrinketUnique}),
+			items:    []int32{pairTrinketUnique},
+			bulkSlot: BulkSimItemSlotTrinket,
+			want:     []pairKey{{pairTrinketUnique, 0}},
 		},
 		{
-			name:  "two rings of one limit category picked, none worn",
-			items: []int32{pairRingLimitAID, pairRingLimitBID},
-			slots: [2]proto.ItemSlot{proto.ItemSlot_ItemSlotFinger1, proto.ItemSlot_ItemSlotFinger2},
-			want:  []slotPair{{pairRingLimitAID, 0}, {pairRingLimitBID, 0}},
+			name:     "two rings of one limit category picked, none worn",
+			items:    []int32{pairRingLimitAID, pairRingLimitBID},
+			bulkSlot: BulkSimItemSlotFinger,
+			want:     []pairKey{{pairRingLimitAID, 0}, {pairRingLimitBID, 0}},
 		},
 		{
-			name:  "one trinket worn and another picked",
-			worn:  map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: pairTrinketPlain},
-			items: []int32{pairTrinketOther},
-			slots: [2]proto.ItemSlot{proto.ItemSlot_ItemSlotTrinket1, proto.ItemSlot_ItemSlotTrinket2},
-			want:  []slotPair{{pairTrinketOther, pairTrinketPlain}},
+			name:     "a frozen ring worn alone and a ring of its limit category picked",
+			worn:     bulkEnchantEquipment(bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotFinger2, id: pairRingLimitAID}),
+			items:    []int32{pairRingLimitBID},
+			freeze:   proto.ItemSlot_ItemSlotFinger2,
+			bulkSlot: BulkSimItemSlotFinger,
+			want:     []pairKey{{0, pairRingLimitAID}},
+		},
+		{
+			name:     "one trinket worn and another picked",
+			worn:     bulkEnchantEquipment(bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotTrinket1, id: pairTrinketPlain}),
+			items:    []int32{pairTrinketOther},
+			bulkSlot: BulkSimItemSlotTrinket,
+			want:     []pairKey{{pairTrinketOther, pairTrinketPlain}},
 		},
 	}
 
 	for _, testCase := range testCases {
-		var baseEquipment core.Equipment
-		for slot, id := range testCase.worn {
-			baseEquipment[slot] = core.NewItem(core.ItemSpec{ID: id})
+		settings := &proto.BulkSettings{
+			Items:             bulkEnchantSelection(testCase.items...),
+			FreezeRingSlot:    int32(testCase.freeze),
+			FreezeTrinketSlot: int32(testCase.freeze),
 		}
-		items := make([]*proto.ItemSpec, 0, len(testCase.items))
-		for _, id := range testCase.items {
-			items = append(items, &proto.ItemSpec{Id: id})
-		}
-		generator, err := newBulkSimCandidateGeneratorForSpec(&proto.BulkSettings{Items: items}, proto.Class_ClassWarrior, proto.Spec_SpecDpsWarrior, false, baseEquipment)
-		if err != nil {
-			t.Fatalf("%s: newBulkSimCandidateGeneratorForSpec: %v", testCase.name, err)
-		}
-		var got []slotPair
-		for _, candidate := range generator.buildCandidates() {
-			got = append(got, slotPair{candidate.Gear.Items[testCase.slots[0]].GetId(), candidate.Gear.Items[testCase.slots[1]].GetId()})
+		generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecDpsWarrior, proto.Class_ClassWarrior, testCase.worn, settings)
+		slots := BulkSimItemSlotToItemSlotPairs[testCase.bulkSlot]
+		var got []pairKey
+		for _, gear := range bulkEnchantCandidateGear(t, generator) {
+			got = append(got, pairKey{gear.Items[slots[0]].GetId(), gear.Items[slots[1]].GetId()})
 		}
 		if !slices.Equal(got, testCase.want) {
 			t.Errorf("%s: candidates wear %v, want %v", testCase.name, got, testCase.want)

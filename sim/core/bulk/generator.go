@@ -290,9 +290,18 @@ func (generator *bulkSimCandidateGenerator) initGroupedSlotPairs() {
 }
 
 // When no two items can be worn together, each item is a candidate alone and the other slot stays
-// empty. A worn item stays in the slot it is worn in, and any other item goes in the first slot.
+// empty. A worn item stays in the slot it is worn in, and any other item goes in the first slot. A
+// frozen item is the only candidate, in its own slot with its own enchant.
 func (generator *bulkSimCandidateGenerator) singleItemPairs(bulkSlot BulkSimItemSlot, options []bulkSimCandidateOption) [][2]bulkSimCandidateOption {
-	secondSlotItem := generator.baseEquipment[BulkSimItemSlotToItemSlotPairs[bulkSlot][1]]
+	slots := BulkSimItemSlotToItemSlotPairs[bulkSlot]
+	if frozenItem := generator.frozenItems[bulkSlot]; frozenItem != nil {
+		frozenOption := bulkSimCandidateOption{spec: frozenItem.ToItemSpecProto(), item: *frozenItem}
+		if generator.frozenSlots[bulkSlot] == slots[1] {
+			return [][2]bulkSimCandidateOption{{{}, frozenOption}}
+		}
+		return [][2]bulkSimCandidateOption{{frozenOption, {}}}
+	}
+	secondSlotItem := generator.baseEquipment[slots[1]]
 	pairs := make([][2]bulkSimCandidateOption, 0, len(options))
 	for _, option := range options {
 		if secondSlotItem.ID != 0 && candidateOptionEqualsItem(option, secondSlotItem) {
@@ -393,13 +402,12 @@ func (generator *bulkSimCandidateGenerator) newCombinationTable() combinationTab
 			pairs := generator.groupedPairsBySlot[bulkSlot]
 			choices := make([][]slotItem, 0, len(pairs))
 			for _, pair := range pairs {
-				choice := make([]slotItem, 0, 2)
+				choice := make([]slotItem, 2)
 				for i, option := range pair {
-					var spec core.ItemSpec // An empty half of a single-item pair leaves its slot empty.
-					if option.spec != nil {
-						spec = generator.slotSpec(slots[i], generator.resolveItem(slots[i], option))
+					choice[i].slot = slots[i]
+					if option.spec != nil { // The empty half of a single-item pair leaves its slot empty.
+						choice[i].spec = generator.slotSpec(slots[i], generator.resolveItem(slots[i], option))
 					}
-					choice = append(choice, slotItem{slot: slots[i], spec: spec})
 				}
 				choices = append(choices, choice)
 			}
