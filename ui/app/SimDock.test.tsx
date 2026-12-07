@@ -93,6 +93,26 @@ describe('SimDock', () => {
 		expect(toggle.getAttribute('aria-expanded')).toBe('false');
 	});
 
+	it('keeps the sheet open through a press inside a dialog, a dropdown list or a menu opened over it', () => {
+		render(
+			<>
+				{dock()}
+				<div role="dialog" data-testid="over-dialog" />
+				<div role="listbox">
+					<div role="option" data-testid="over-option" />
+				</div>
+				<div role="menu">
+					<div role="menuitem" data-testid="over-menu-item" />
+				</div>
+			</>,
+		);
+		fireEvent.click(screen.getByTestId('sim-dock-toggle'));
+
+		for (const over of ['over-dialog', 'over-option', 'over-menu-item']) press(screen.getByTestId(over));
+
+		expect(screen.getByTestId('sim-dock-toggle').getAttribute('aria-expanded')).toBe('true');
+	});
+
 	it('shows the single sim bar on the single side and hides the Upgrades bar', () => {
 		renderDock();
 		expect(isHidden('sim-dock-single-bar')).toBe(false);
