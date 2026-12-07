@@ -1,0 +1,17 @@
+{
+	"druid/balance": "e970dae9",
+	"druid/feralbear": "f3969a4b",
+	"druid/feralcat": "8b046a6f",
+	"hunter/dps": "a132869c",
+	"mage/dps": "0fdd7be4",
+	"paladin/holy": "bf2718e3",
+	"paladin/protection": "755af856",
+	"paladin/retribution": "1ae45fa8",
+	"priest/dps": "6c48141a",
+	"priest/healer": "2b731732",
+	"rogue/dps": "f88dc277",
+	"shaman/elemental": "bce848b2",
+	"warlock/dps": "b555a784",
+	"warrior/dps": "b4f7e0ca",
+	"warrior/protection": "afb9784f"
+}

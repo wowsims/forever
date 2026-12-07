@@ -412,6 +412,12 @@ jobs:
               if: matrix.shard == 0
               run: go test ./tools/database/... ./tools/gen_buffs_proto/...
 
+            # A link reads only against the exact base it was made with, so no committed base may change, and the
+            # Go side reads a link the site wrote.
+            - name: Test the link bases
+              if: matrix.shard == 0
+              run: go test ./assets/link_bases/...
+
             # The tools that read and sim SIML files, wowsimcli's check of the files under ui/specs among them, and
             # sim/siml built without the with_db tag, which holds no name table. The test that the table keeps its
             # entries runs with ./sim/... below.

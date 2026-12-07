@@ -68,6 +68,24 @@ defaults it loads keep the viewer's. The autosaved envelope keeps them. There ar
 character stats, buffs, debuffs, consumables). An unset one means the spec default. A pick a filter hides stays
 offered, dimmed with a kept badge. Restore defaults keeps the filters.
 
+## Short links
+
+A link's hash comes in two forms, and `decodeLinkHash` (`sim_links.ts`) reads both. The long form is standard base64 of
+the envelope's bytes as a zlib stream. The short form is `~`, then base64url of the same bytes as a zlib stream with a
+preset dictionary (`fflate`, loaded when a link is written or read). The dictionary is a base: the presets of one spec
+page as bytes, committed under `assets/link_bases` and served from `/forever/assets/link_bases`. The stream names its
+base by Adler-32, which is the base's file name.
+
+`createLink` (`ui/features/import-export/exporters/link.ts`) writes both forms and keeps the shorter, so a page without
+a base, or one whose base does not load, still gets a long link. A base is never edited or deleted, because a link reads
+only against the exact bytes it was made with; `assets/link_bases/README.md` has the rule and `make link-bases`
+refreshes the bases after presets change. `assets/link_bases/loader.go` is the Go side, which `wowsimcli decodelink`
+reads short links with, and each side's test reads a link the other wrote.
+
+The site answers a path it does not hold with a page of HTML and status 200, so `loadLinkBase` checks a base's bytes
+against its id before using them. fflate does not check a stream's own checksum either, so `decodeShortLinkHash` does,
+or a link cut short in a chat message would load as other settings.
+
 ## Moving saved entries between browsers
 
 `ui/features/saved-data-transfer/` exports and imports a saved panel's own entries, behind a cog in the panel's header

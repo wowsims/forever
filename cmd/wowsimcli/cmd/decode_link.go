@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	linkbases "github.com/wowsims/forever/assets/link_bases"
 	"github.com/wowsims/forever/sim/core/proto"
 	"google.golang.org/protobuf/encoding/protojson"
 	goproto "google.golang.org/protobuf/proto"
@@ -35,20 +36,9 @@ func decodeLink(link string) error {
 		return errInvalidLink
 	}
 
-	raw, err := base64.StdEncoding.DecodeString(parts[1])
+	data, err := linkSettings(parts[1])
 	if err != nil {
-		return fmt.Errorf("cannot decode proto from link: %w", err)
-	}
-
-	r, err := zlib.NewReader(bytes.NewReader(raw))
-	if err != nil {
-		return fmt.Errorf("cannot create zlib reader: %w", err)
-	}
-	defer r.Close()
-
-	var buf bytes.Buffer
-	if _, err := buf.ReadFrom(r); err != nil {
-		return fmt.Errorf("reading zlib data failed: %w", err)
+		return err
 	}
 
 	var settings goproto.Message
@@ -58,10 +48,34 @@ func decodeLink(link string) error {
 		settings = &proto.IndividualSimSettings{}
 	}
 
-	if err := goproto.Unmarshal(buf.Bytes(), settings); err != nil {
+	if err := goproto.Unmarshal(data, settings); err != nil {
 		return fmt.Errorf("cannot unmarshal raw proto: %w", err)
 	}
 
 	fmt.Println(protojson.Format(goproto.Message(settings)))
 	return nil
+}
+
+// The settings bytes of a link's hash: a short link's against its base, a long link's from base64 of a zlib stream.
+func linkSettings(hash string) ([]byte, error) {
+	if strings.HasPrefix(hash, linkbases.ShortMarker) {
+		return linkbases.Decode(hash)
+	}
+
+	raw, err := base64.StdEncoding.DecodeString(hash)
+	if err != nil {
+		return nil, fmt.Errorf("cannot decode proto from link: %w", err)
+	}
+
+	r, err := zlib.NewReader(bytes.NewReader(raw))
+	if err != nil {
+		return nil, fmt.Errorf("cannot create zlib reader: %w", err)
+	}
+	defer r.Close()
+
+	var buf bytes.Buffer
+	if _, err := buf.ReadFrom(r); err != nil {
+		return nil, fmt.Errorf("reading zlib data failed: %w", err)
+	}
+	return buf.Bytes(), nil
 }

@@ -50,7 +50,7 @@
     "wowsims-dependencies": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "e48bed085ceaf6f03a7fd6a5f0a61911d6b6bb5700de0c4e4a303e60a253778e"
+      "computedHash": "feb69b00114594220654962cd25f662448b044c77783af03216adac8580dc5d1"
     },
     "wowsims-evidence": {
       "source": "./.github/skills",
@@ -100,7 +100,7 @@
     "wowsims-ui": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "4938448c99fcc450c89ddf4b78f58d32fd884a899db788735a13de97a07b05cf"
+      "computedHash": "85aba23fa81065a49f74892a44c04652f6d1ba39c029851e7ae5289d927b6acc"
     }
   }
 }
