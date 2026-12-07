@@ -11,7 +11,7 @@
   public reports, and boss melee is set server-side, so a relog does not apply.
 - Date: 2026-12-05 16:13 to 2026-12-06 13:55 UTC (Valthalak runs); 2026-12-05 05:45 to 2026-12-06 14:22 UTC (armor
   check)
-- Pull request: #TBD
+- Pull request: #1455
 
 ## Method
 
