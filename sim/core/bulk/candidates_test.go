@@ -624,6 +624,68 @@ func TestPairedSlotMatrixPerSpec(t *testing.T) {
 	}
 }
 
+func TestBuildCandidatesWearsAnItemAloneWhenNoPairFits(t *testing.T) {
+	registerPairedSlotItems()
+
+	type slotPair struct{ first, second int32 }
+	testCases := []struct {
+		name  string
+		worn  map[proto.ItemSlot]int32
+		items []int32
+		slots [2]proto.ItemSlot
+		want  []slotPair
+	}{
+		{
+			name:  "one trinket worn in the second slot, none picked",
+			worn:  map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket2: pairTrinketPlain},
+			slots: [2]proto.ItemSlot{proto.ItemSlot_ItemSlotTrinket1, proto.ItemSlot_ItemSlotTrinket2},
+			want:  []slotPair{{0, pairTrinketPlain}},
+		},
+		{
+			name:  "a unique trinket worn and picked again",
+			worn:  map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: pairTrinketUnique},
+			items: []int32{pairTrinketUnique},
+			slots: [2]proto.ItemSlot{proto.ItemSlot_ItemSlotTrinket1, proto.ItemSlot_ItemSlotTrinket2},
+			want:  []slotPair{{pairTrinketUnique, 0}},
+		},
+		{
+			name:  "two rings of one limit category picked, none worn",
+			items: []int32{pairRingLimitAID, pairRingLimitBID},
+			slots: [2]proto.ItemSlot{proto.ItemSlot_ItemSlotFinger1, proto.ItemSlot_ItemSlotFinger2},
+			want:  []slotPair{{pairRingLimitAID, 0}, {pairRingLimitBID, 0}},
+		},
+		{
+			name:  "one trinket worn and another picked",
+			worn:  map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: pairTrinketPlain},
+			items: []int32{pairTrinketOther},
+			slots: [2]proto.ItemSlot{proto.ItemSlot_ItemSlotTrinket1, proto.ItemSlot_ItemSlotTrinket2},
+			want:  []slotPair{{pairTrinketOther, pairTrinketPlain}},
+		},
+	}
+
+	for _, testCase := range testCases {
+		var baseEquipment core.Equipment
+		for slot, id := range testCase.worn {
+			baseEquipment[slot] = core.NewItem(core.ItemSpec{ID: id})
+		}
+		items := make([]*proto.ItemSpec, 0, len(testCase.items))
+		for _, id := range testCase.items {
+			items = append(items, &proto.ItemSpec{Id: id})
+		}
+		generator, err := newBulkSimCandidateGeneratorForSpec(&proto.BulkSettings{Items: items}, proto.Class_ClassWarrior, proto.Spec_SpecDpsWarrior, false, baseEquipment)
+		if err != nil {
+			t.Fatalf("%s: newBulkSimCandidateGeneratorForSpec: %v", testCase.name, err)
+		}
+		var got []slotPair
+		for _, candidate := range generator.buildCandidates() {
+			got = append(got, slotPair{candidate.Gear.Items[testCase.slots[0]].GetId(), candidate.Gear.Items[testCase.slots[1]].GetId()})
+		}
+		if !slices.Equal(got, testCase.want) {
+			t.Errorf("%s: candidates wear %v, want %v", testCase.name, got, testCase.want)
+		}
+	}
+}
+
 // Enchant pools.
 
 const (
