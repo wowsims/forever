@@ -1,0 +1,97 @@
+{
+  "apiVersion": 2,
+  "raidBuffs": {
+    "arcaneIntellect": true,
+    "prayerOfSpirit": true,
+    "markOfTheWild": true,
+    "powerWordFortitude": true
+  },
+  "debuffs": {
+  },
+  "partyBuffs": {
+    "manaSpringTotem": "TristateEffectRegular"
+  },
+  "player": {
+    "apiVersion": 2,
+    "name": "Player",
+    "race": "RaceHuman",
+    "class": "ClassPaladin",
+    "consumables": {
+      "foodId": 249869,
+      "conjuredId": 12662,
+      "mhImbueId": 20748,
+      "elixirIds": [
+        250351,
+        250328,
+        250337,
+        250338,
+        250341,
+        250333
+      ],
+      "resourcePotId": 13444
+    },
+    "buffs": {
+      "greaterBlessingOfKings": true,
+      "greaterBlessingOfWisdom": 1,
+      "greaterBlessingOfLight": true
+    },
+    "holyPaladin": {
+      "options": {
+        "classOptions": {
+        }
+      }
+    },
+    "profession1": "Enchanting",
+    "cooldowns": {
+    },
+    "rotation": {
+      "type": "TypeAPL",
+      "prepullActions": [
+        {"action":{"castSpell":{"spellId":{"spellId":1328548},"target":{"type":"Player","index":1}}},"doAtValue":{"const":{"val":"-2s"}}}
+      ],
+      "priorityList": [
+        {"action":{"condition":{"cmp":{"op":"OpLe","lhs":{"currentManaPercent":{}},"rhs":{"const":{"val":"50%"}}}},"castSpell":{"spellId":{"itemId":13444}}}},
+        {"action":{"condition":{"and":{"vals":[{"selectedConjured":{"conjuredId":{"itemId":20520}}},{"cmp":{"op":"OpLe","lhs":{"currentManaPercent":{}},"rhs":{"const":{"val":"50%"}}}}]}},"castSpell":{"spellId":{"itemId":20520}}}},
+        {"action":{"condition":{"cmp":{"op":"OpLe","lhs":{"currentManaPercent":{}},"rhs":{"const":{"val":"50%"}}}},"castSpell":{"spellId":{"itemId":12662}}}},
+        {"action":{"condition":{"and":{"vals":[{"spellIsReady":{"spellId":{"spellId":25903,"rank":4}}},{"cmp":{"op":"OpGt","lhs":{"currentManaPercent":{}},"rhs":{"const":{"val":"50%"}}}}]}},"strictSequence":{"actions":[{"castSpell":{"spellId":{"spellId":1311595,"rank":3},"target":{"type":"Player","index":1}}},{"castSpell":{"spellId":{"spellId":25903,"rank":4},"target":{"type":"Player","index":1}}}]}}},
+        {"action":{"castSpell":{"spellId":{"spellId":25903,"rank":4},"target":{"type":"RandomFriendlyTarget"}}}},
+        {"action":{"condition":{"spellIsReady":{"spellId":{"spellId":20216}}},"strictSequence":{"actions":[{"castSpell":{"spellId":{"spellId":20216}}},{"castSpell":{"spellId":{"spellId":10329,"rank":8},"target":{"type":"RandomFriendlyTarget"}}}]}}},
+        {"action":{"condition":{"cmp":{"op":"OpGt","lhs":{"currentManaPercent":{}},"rhs":{"const":{"val":"80%"}}}},"castSpell":{"spellId":{"spellId":10329,"rank":8},"target":{"type":"RandomFriendlyTarget"}}}},
+        {"action":{"castSpell":{"spellId":{"spellId":19943,"rank":6},"target":{"type":"RandomFriendlyTarget"}}}}
+      ]
+    },
+    "reactionTimeMs": 150,
+    "reactionTimeMaxMs": 350,
+    "distanceFromTarget": 20,
+    "healingModel": {
+      "hps": 325.125,
+      "cadenceSeconds": 0.4,
+      "cadenceVariation": 2.6
+    }
+  },
+  "encounter": {
+    "apiVersion": 2,
+    "duration": 180,
+    "durationVariation": 5,
+    "executeProportion20": 0.2,
+    "executeProportion35": 0.35,
+    "targets": [
+      {
+        "id": 31146,
+        "name": "Raid Target",
+        "level": 63,
+        "mobType": "MobTypeMechanical",
+        "stats": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,320,0,0,0,0,0,0,0,0,0,54,0,0,3731,0,1299000,0,0,0,0,0,0,0,0],
+        "minBaseDamage": 2601,
+        "damageSpread": 0.5,
+        "swingSpeed": 2,
+        "parryHaste": true,
+        "canCrush": true
+      }
+    ]
+  },
+  "healingSettings": {
+    "assignment": "RaidHealing",
+    "groupSize": 10
+  }
+}
