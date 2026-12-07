@@ -537,7 +537,7 @@ func (item *Item) GetSpellSchool() proto.SpellSchool {
 	return damageTypeSchools[item.DamageType]
 }
 
-// The game files number bindings past BIND_QUEST too, unused or bound to an account; none of them is a binding the
+// The game files number bindings past BIND_QUEST too, unused or bound to an account. None of them is a binding the
 // sim or the gear picker reads, so they stay unset as no binding.
 func bindTypeOf(bonding int) proto.BindType {
 	if bonding < BIND_NONE || bonding > BIND_QUEST {
