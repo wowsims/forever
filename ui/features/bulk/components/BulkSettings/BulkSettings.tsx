@@ -40,7 +40,7 @@ export interface BulkWeaponFreeze {
 }
 
 export interface BulkSettingsViewProps {
-	/** The top results control under the counts; null with power tools off and in Drops mode. */
+	/** The top results control under the counts, or null with power tools off and in Drops mode. */
 	topResults: ReactNode;
 	/** The Batch encounter block above the run button; null in Builds mode. */
 	batchEncounter: ReactNode;
@@ -197,7 +197,7 @@ const BulkSettingsContainer = ({ builds, drops, dock }: BulkSettingsContainerPro
 	const gear = usePlayerStore('gear');
 	const [openGroups, setOpenGroups] = useBulkSettingsGroups();
 
-	// Clearing a frozen item whose slot no longer holds it writes to the store; that is not safe during render.
+	// Clearing a frozen item whose slot no longer holds it writes to the store, which is not safe during render.
 	useEffect(() => {
 		for (const pair of FROZEN_PAIRS) {
 			const frozenItem = frozenItems.get(pair.bulkSlot);

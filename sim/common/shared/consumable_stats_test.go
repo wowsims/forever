@@ -105,7 +105,7 @@ func TestWellFedTakesTheValueItsTriggerHandsOver(t *testing.T) {
 	}
 }
 
-// 17538 states Agility and critical strike chance for its duration; the flat stats the catalogue
+// 17538 states Agility and critical strike chance for its duration. The flat stats the catalogue
 // carries name only the Agility.
 func TestElixirTakesEveryEffectAndTheDurationOfItsRow(t *testing.T) {
 	registerStatConsumable(t, elixirOfTheMongooseID)

@@ -100,7 +100,7 @@ export const seedBulkSettings = (player: Player<any>) => seedKeyed(player.sim.st
 
 export const bulkState = (player: Player<any>): BulkSlice => player.sim.store.getState().bulk[player.storeKey];
 
-// A bump with an empty patch is a bare emit; a patch with no bumps is a silent field write.
+// A bump with an empty patch is a bare emit. A patch with no bumps is a silent field write.
 export const patchBulkState = (player: Player<any>, patch: Partial<Omit<BulkSlice, 'v'>>, bumps: ReadonlyArray<keyof BulkSlice['v']> = []) =>
 	patchKeyed(player.sim.store, 'bulk', player.storeKey, patch, bumps);
 
@@ -139,8 +139,8 @@ export const loadStoredBulkSettings = (player: Player<any>): BulkSettingsProto |
 	return loadStoredProto(player, BULK_SETTINGS_STORAGE_KEY, BulkSettingsProto);
 };
 
-// A batch's item list can outgrow the storage quota; drop the key rather than leave a
-// half-written blob behind.
+// If a batch's item list outgrows the storage quota, the key is removed, so no
+// half-written blob stays.
 export const storeBulkSettings = (player: Player<any>, settings: BulkSettingsProto) => {
 	const { storage } = player.sim.env;
 	const key = specStorageKey(player.getPlayerSpec(), BULK_SETTINGS_STORAGE_KEY);

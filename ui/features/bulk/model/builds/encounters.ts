@@ -18,7 +18,7 @@ export interface BulkEncounterEntry {
 
 const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(`bulk_tab.settings.encounters.${key}`, options);
 
-// The current encounter runs unnamed; every view calls it "Current".
+// The current encounter runs unnamed, and every view calls it "Current".
 export const encounterLabel = ({ isCurrent, name }: Pick<BulkEncounterResults, 'isCurrent' | 'name'>): string =>
 	isCurrent ? i18n.t('bulk_tab.results.current') : name;
 

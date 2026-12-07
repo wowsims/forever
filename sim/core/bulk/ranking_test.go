@@ -570,10 +570,11 @@ func swinging(offset, phase, amplitude float64) []float64 {
 }
 
 // With a Target ± both steps carry the widest ± of the shown rows and the baseline with its target, narrowing to the
-// result's; a run with a count carries neither.
+// result's. A run with a count carries neither.
 func TestBulkRankingCarriesTheWidestErrorInBothSteps(t *testing.T) {
 	values := func(lane, _ int32) []float64 {
-		// Lane 3 trails lane 1 by 1 ± 20 and leaves on the tie margin from the result floor; lane 2 trails by 55 and leaves at once.
+		// Lane 3 trails lane 1 by 1 ± 20 and leaves on the tie margin from the result floor. Lane 2 trails by 55 and leaves
+		// at once.
 		return [][]float64{swinging(-100, 1, 10), swinging(5, 1, 10), swinging(-50, 1, 10), swinging(4, -1, 10)}[lane]
 	}
 	const target = 0.03
@@ -615,7 +616,7 @@ func TestBulkRankingCarriesTheWidestErrorInBothSteps(t *testing.T) {
 }
 
 // Settled rows go on with the baseline until every one of them meets the request's Target ±, and leave in the first
-// round that holds it; a request with a count runs them to it. While a pair is unsettled the projection is every lane
+// round that holds it. A request with a count runs them to it. While a pair is unsettled the projection is every lane
 // to the count its difference is measured to the tie margin at, (3 · 20 / 0.3)², the cap here.
 func TestBulkRankingFinishesTheShownRowsAtTheSingleSimsPrecision(t *testing.T) {
 	values := func(lane, _ int32) []float64 {

@@ -128,8 +128,8 @@ export const TimelineChart = ({ spec }: TimelineChartProps) => {
 		if (spec) zoom.current.setDuration(spec.duration);
 	}, [spec]);
 
-	// The tooltip also closes on a scroll or a press elsewhere, while chart.js still holds the point; it lets go of it here,
-	// or a tap on that point again would change nothing chart.js tracks.
+	// The tooltip also closes on a scroll or a press elsewhere, while chart.js still holds the point. It lets go of it
+	// here, or a tap on that point again would change nothing chart.js tracks.
 	const tipOpen = tip !== null;
 	useEffect(() => {
 		if (!tipOpen) chartRef.current?.tooltip?.setActiveElements([], { x: 0, y: 0 });
@@ -154,7 +154,7 @@ export const TimelineChart = ({ spec }: TimelineChartProps) => {
 							options={options}
 							plugins={plugins.current}
 							// react-chartjs-2 otherwise matches a new result's datasets to the old ones by
-							// `label`, which is translated and can collide; `seriesId` is the stable key.
+							// `label`, which is translated and can collide. `seriesId` is the stable key.
 							datasetIdKey="seriesId"
 							updateMode="none"
 							// A vertical swipe scrolls the page and a horizontal one reaches the pan.

@@ -41,7 +41,7 @@ type fieldPlan struct {
 	hfSigned bool
 }
 
-// Row is one decoded record; Values align 1:1 with the version block's
+// Row is one decoded record. Values align 1:1 with the version block's
 // Definitions. Value dynamic types are limited to int64/uint64 scalars,
 // float32, string, []int64, []uint64, []float32 and []string, never []byte,
 // so encoding/json writes every array element-by-element as numbers (no
@@ -93,7 +93,7 @@ func buildFieldPlans(def dbd.DBDefinition, version dbd.VersionDefinitions, build
 			return nil, fmt.Errorf("column %q: unable to construct field type from %q", d.Name, col.Type)
 		}
 		// Capture the DBD-declared mapping before the non-inline-relation
-		// override; the hotfix decoder reads that type.
+		// override. The hotfix decoder reads that type.
 		p.hfKind, p.hfSize, p.hfSigned = p.kind, p.size, p.signed
 		if p.isNonInlineRel {
 			p.kind = kindInt
@@ -133,7 +133,7 @@ func (t *Table) DecodeRows(def dbd.DBDefinition, version dbd.VersionDefinitions,
 	if len(t.copyData) > 0 {
 		if hadInlineID {
 			// Never occurs on real data, and the id-field mapping would be
-			// ambiguous; refuse rather than guess.
+			// ambiguous. Refuse rather than guess.
 			return nil, fmt.Errorf("copy table present on a table with inline ids — unsupported")
 		}
 		idFieldIndex := int(t.IdFieldIndex)
@@ -257,7 +257,7 @@ func (t *Table) readScalarField(id int32, r *bitReader, fieldIndex int, p fieldP
 }
 
 // rawToInt reinterprets the low bits of the 64-bit read per the DBD-declared
-// width and signedness. Unsigned 64-bit stays uint64; every other case fits
+// width and signedness. Unsigned 64-bit stays uint64. Every other case fits
 // int64.
 func rawToInt(raw uint64, size int, signed bool) any {
 	switch size {

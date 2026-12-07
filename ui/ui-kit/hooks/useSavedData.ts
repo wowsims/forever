@@ -38,7 +38,7 @@ export const readSavedDataEntry = <T>(name: string, json: JsonValue, codec: Save
 	return { name, data, json: JSON.stringify(codec.toJson(data)) };
 };
 
-// The entries of a parsed slot, for a reader outside React; anything but a record holds none.
+// The entries of a parsed slot, for a reader outside React. Anything but a record holds none.
 export const savedDataEntries = <T>(value: unknown, codec: SavedDataCodec<T>): Array<SavedDataEntry<T>> => {
 	const stored = parseStoredRecord(value);
 	const parsed: Array<SavedDataEntry<T>> = [];

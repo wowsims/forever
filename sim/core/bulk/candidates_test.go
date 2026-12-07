@@ -45,7 +45,7 @@ func countSameWeaponBothHands(combos [][2]*bulkSimCandidateOption, id int32) int
 }
 
 // Two copies of the same 1H weapon (one equipped, one user-added) must allow wielding it in
-// both hands; a single copy must not.
+// both hands. A single copy must not.
 func TestGetAllWeaponCombosSameWeaponBothHandsNeedsTwoCopies(t *testing.T) {
 	testCases := []struct {
 		name       string
@@ -109,7 +109,7 @@ func TestGetAllWeaponCombosPairsDistinctWeaponsBothOrders(t *testing.T) {
 	}
 }
 
-// With no weapon selected, the baseline's two one-handers keep the hands they are worn in; with a
+// With no weapon selected, the baseline's two one-handers keep the hands they are worn in. With a
 // weapon selected, both orders are candidates.
 func TestGetAllWeaponCombosSwapsBaselineHandsOnlyWithSelectedWeapon(t *testing.T) {
 	const mainHandID, offHandID, selectedID = int32(910211), int32(910212), int32(910213)

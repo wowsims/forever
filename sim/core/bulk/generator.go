@@ -198,8 +198,8 @@ func (generator *bulkSimCandidateGenerator) initSelectedItems() error {
 		}
 	}
 
-	// Swapping the worn weapons between the hands is a choice only once a weapon is selected;
-	// otherwise each stays in the hand it is worn in.
+	// Swapping the worn weapons between the hands is a choice only once a weapon is selected.
+	// Otherwise each stays in the hand it is worn in.
 	for slot := range core.NumItemSlots {
 		equippedItem := equippedItemsBySlot[slot]
 		if equippedItem == nil {

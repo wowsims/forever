@@ -103,7 +103,7 @@ interface BundleParts {
 	settings: BulkPlayerSettingsSetup;
 }
 
-// As `bulkBundleRuns` gives them; the build key stands in for the picks by their names, which no two picks here share.
+// As `bulkBundleRuns` gives them. The build key stands in for the picks by their names, which no two picks here share.
 const bundleOf = (
 	index: number,
 	{
@@ -127,7 +127,7 @@ const planOf = (bundle: BulkBundleRun, setups: BulkGearSetup[]): BulkBundlePlan 
 
 const currentPlan = (setups: BulkGearSetup[]) => planOf(bundleOf(-1), setups);
 
-// As the player's resolver: a custom APL goes as it is; an Auto or Simple pick generates a new list each time, here by
+// As the player's resolver: a custom APL goes as it is. An Auto or Simple pick generates a new list each time, here by
 // the hands the gear fills alone, and the result keeps the pick's type and Simple settings.
 const resolve: ResolveBuildRotation = ({ gear, rotation }) => {
 	if (rotation.type === APLRotationType.TypeAPL) return rotation;

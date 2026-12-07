@@ -24,8 +24,8 @@ func (g GearKind) String() string {
 // The rate the gear tab shows for hand-written gear whose code rolls something its rows do not state: it
 // scales the chance by target type, halves it by area, adds a flat chance, prices spell hits on their cast time
 // or splits the procs. The generator reads the gear's rate from its proc rows, and a row here replaces it. With
-// no Kind the gear states no single rate and shows none; with one it shows Rate, though gear listed unvalidated
-// or missing its effect still shows none. Only the generator reads this table; the sim rolls what its code
+// no Kind the gear states no single rate and shows none. With one it shows Rate, though gear listed unvalidated
+// or missing its effect still shows none. Only the generator reads this table. The sim rolls what its code
 // rolls. Reason and Source weigh the same as an Override's.
 type GearProcRate struct {
 	Gear   GearKind

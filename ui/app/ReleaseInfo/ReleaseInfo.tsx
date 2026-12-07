@@ -5,9 +5,9 @@ import clsx from 'clsx';
 import { CommitLink, joinParts } from './CommitLink';
 
 export interface ReleaseInfoProps {
-	/** The game build to name, where the page reads only some parts of the spell data; the newest of all of them by default. */
+	/** The game build to name, where the page reads only some parts of the spell data, or the newest of all of them by default. */
 	gameVersion?: string;
-	/** Whether the line names the commit; a spec page leaves it to its details. */
+	/** Whether the line names the commit. A spec page leaves it to its details. */
 	withCommit?: boolean;
 	className?: string;
 }

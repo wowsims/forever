@@ -14,7 +14,7 @@ type VersusAuraEffect struct {
 	Stats []stats.Stat
 }
 
-// Every versus aura and the stats it gives; the damage and crit damage multipliers give none. Flat
+// Every versus aura and the stats it gives. The damage and crit damage multipliers give none. Flat
 // damage done against creature types reaches every school.
 var versusAuras = map[dbcenums.EffectAuraType]VersusAuraEffect{
 	dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS:  {Stats: []stats.Stat{stats.AttackPower}},

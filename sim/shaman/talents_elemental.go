@@ -82,7 +82,7 @@ func (shaman *Shaman) applyElementalDevastation() {
 		return
 	}
 
-	// The crit is the talent's own ladder, which is what the tooltip of 30160 reads; the buff spell
+	// The crit is the talent's own ladder, which is what the tooltip of 30160 reads. The buff spell
 	// states a flat 3.
 	critAura := shaman.RegisterAura(spelldata.AuraConfig(elementalDevastationBuff)).
 		AttachStatBuff(stats.PhysicalCritPercent, shaman.ElementalDevastationCritPercent())

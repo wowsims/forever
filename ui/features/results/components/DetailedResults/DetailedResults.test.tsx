@@ -20,7 +20,7 @@ vi.mock('../ResultsFilter', async importOriginal => ({
 		<button type="button" data-testid="results-filter-root" data-target={target} onClick={() => onTargetChange(1)} />
 	),
 }));
-// `updateResults` builds one of these per run; the only thing read off it here is the target list
+// `updateResults` builds one of these per run. The only thing read off it here is the target list
 // the filter is validated against.
 const run = vi.hoisted(() => ({ targets: 3 }));
 vi.mock('@sim/proto/sim_result', async importOriginal => ({

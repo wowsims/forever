@@ -104,7 +104,7 @@ func (item *Item) ToScaledUIItem(itemLevel int) *proto.UIItem {
 		Hp5:             item.GetHP5(item.ItemLevel),
 	}
 	if item.ItemClass == ITEM_CLASS_WEAPON {
-		// Equipped damage is rounded; a form that swings at its own speed needs the table cell itself.
+		// Equipped damage is rounded. A form that swings at its own speed needs the table cell itself.
 		dps, _ := dbcInstance.WeaponDPS(item, item.ItemLevel)
 		scalingProperties[0].UnroundedDps = float32(dps)
 		if item.hasReducedCasterDpsSuffix() {

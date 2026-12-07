@@ -674,7 +674,7 @@ func TestAttackAvoidedWording(t *testing.T) {
 	}
 }
 
-// A block the wearer makes is named on its own; a resist, a dodge or a parry taken is an outcome the
+// A block the wearer makes is named on its own. A resist, a dodge or a parry taken is an outcome the
 // mask has no bit for, and a block's magnitude names no trigger.
 func TestProcTooltipHintsNameTheBlock(t *testing.T) {
 	const outcomes = core.ProcHintBlocked | core.ProcHintOutcomeTaken

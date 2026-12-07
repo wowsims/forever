@@ -68,7 +68,7 @@ interface BulkEncounterSteps extends BulkStepsTiming {
 	rows: readonly BulkBuildStep[];
 }
 
-/** A stage's progress with the batch's encounter steps; the run emits a first one before it is marked running. */
+/** A stage's progress with the batch's encounter steps. The run emits a first one before it is marked running. */
 interface BulkRunProgress extends BulkProgress {
 	steps: BulkEncounterSteps;
 }

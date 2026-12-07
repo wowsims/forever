@@ -29,7 +29,7 @@ const SettingsOpener = () => {
 	return <button className="open-settings" data-side={useSideHidden('upgrades') ? 'single' : 'upgrades'} onClick={openSettings} />;
 };
 
-// The pane is whatever the declaration wraps; the tab and the panel are React's.
+// The pane is whatever the declaration wraps. The tab and the panel are React's.
 const makeTab = (id: string, index: number, ids: string[]) => (
 	<SimTabDef key={id} id={id} title={id}>
 		<div id={id} data-testid="sim-tab">

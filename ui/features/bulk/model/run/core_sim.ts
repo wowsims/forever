@@ -16,7 +16,10 @@ export interface CoreBulkSimContext {
 export interface CoreBulkSimResult {
 	referenceDpsMetrics: DistributionMetrics;
 	topGearResults: TopGearResult[];
-	/** Iterations per displayed result, the count the ranking's last step ran to; 0 when no step ran. Each row's own count is its `dpsMetrics.aggregatorData.n`. */
+	/**
+	 * Iterations per displayed result, the count the ranking's last step ran to, or 0 when no step ran.
+	 * Each row's own count is its `dpsMetrics.aggregatorData.n`.
+	 */
 	iterations: number;
 	metrics: Record<string, string | number>;
 }

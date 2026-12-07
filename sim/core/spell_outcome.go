@@ -283,7 +283,7 @@ func (spell *Spell) outcomeMeleeSpecialHit(sim *Simulation, result *SpellResult,
 
 // The table of a school-damage special (effect 2): block and crit roll separately, so a blocked hit
 // can crit. A weapon-damage special (effects 17, 31, 58, 121) takes the weapon variant, where a block
-// stops the crit as on white hits; the damage effect type picks between them.
+// stops the crit as on white hits. The damage effect type picks between them.
 func (spell *Spell) OutcomeMeleeSpecialHitAndCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
 	spell.outcomeMeleeSpecialHitAndCrit(sim, result, attackTable, true)
 }
@@ -844,7 +844,7 @@ func (spell *Spell) OutcomeExpectedMeleeWhite(_ *Simulation, result *SpellResult
 	result.Damage *= averageMultiplier
 }
 
-// The chances a white melee hit rolls before crit, as fractions; parry and block only from the front.
+// The chances a white melee hit rolls before crit, as fractions. Parry and block only from the front.
 type whiteHitTable struct {
 	miss, dodge, parry, glance, block float64
 }
@@ -868,7 +868,7 @@ func (spell *Spell) OutcomeExpectedMeleeWeaponSpecialHitAndCrit(_ *Simulation, r
 	result.Damage *= averageMultiplier
 }
 
-// The dodge, parry and block chances an expected melee outcome subtracts, as the rolls read them; parry and block
+// The dodge, parry and block chances an expected melee outcome subtracts, as the rolls read them. Parry and block
 // only from the front.
 func (spell *Spell) expectedDodgeParryBlock(target *Unit, attackTable *AttackTable) (dodge, parry, block float64) {
 	dodge = target.GetTotalDodgeChanceAsDefender(spell, attackTable)

@@ -302,7 +302,7 @@ func TestGuardianOnHealthSummonPropertiesIsOneGuardianWithTheBasePointsAsHealth(
 	}
 }
 
-// Battle Squawk 23060 lands once on the chicken and its owner, who keeps it for its whole duration; Chicken Fury 13168
+// Battle Squawk 23060 lands once on the chicken and its owner, who keeps it for its whole duration. Chicken Fury 13168
 // lands again and again on the chicken alone, with its attack speed and flat physical damage.
 func TestGuardianBuffLandsOnTheGuardianAndOnTheMasterItsSpellTargets(t *testing.T) {
 	squawk, fury := spelldata.MustFind(chickenSquawk), spelldata.MustFind(chickenFury)

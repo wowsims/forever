@@ -41,7 +41,7 @@ type rankingLane struct {
 // Batch's rule. Lane 0 is the baseline and lanes 1..C the candidates, all at the same seeds, and each round folds one
 // block of every live lane. The tie margin, the precision the run asks for, is the smallest difference the rule tells
 // apart. After the first look a candidate that cannot reach the shown rows leaves, at a threshold that pays for the look
-// after every block, and from the result floor one that cannot beat them by more than the tie margin leaves too; the
+// after every block, and from the result floor one that cannot beat them by more than the tie margin leaves too. The
 // live field is held under a ceiling. Once only shown rows run, they and the baseline run on together until every
 // adjacent pair of them is in settled order or has its difference measured to the tie margin, and every one of them
 // meets the single sim's precision, so every shown row ends at the same count and ranks by mean over the same
@@ -104,7 +104,7 @@ func validateBulkSimFinish(options *proto.SimOptions) string {
 }
 
 // The request's own setting, which validateBulkSimFinish has checked: its Target ±, else its iteration count. The ranking's
-// cap, BulkRankingMaxIterations or lower, holds over the count and over the Target ±; the setting's Max and the cap a
+// cap, BulkRankingMaxIterations or lower, holds over the count and over the Target ±. The setting's Max and the cap a
 // precision request carries in its iterations go unread.
 func bulkRankingFinish(options *proto.SimOptions, maxIterations int32) rankingFinish {
 	if core.IsPrecisionRun(options) {
@@ -204,7 +204,7 @@ func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks [][]float64) ro
 		}
 		ranking.pairs = pairs
 	} else {
-		// Progress alone reads these; topLanes holds this round's rank order.
+		// Only progress reads these, and topLanes holds this round's rank order.
 		pairs = ranking.adjacentPairs(ranking.topLanes)
 	}
 	if settled && n >= BulkRankingResultFloorIterations && ranking.settledAt == 0 {
@@ -324,7 +324,7 @@ func (ranking *bulkRanking) baselineAvg() float64 {
 	return ranking.mean(0)
 }
 
-// Highest mean first; equal means rank by lane index.
+// Highest mean first. Equal means rank by lane index.
 func (ranking *bulkRanking) rank(lanes []int32) {
 	slices.SortStableFunc(lanes, func(a, b int32) int {
 		if c := cmp.Compare(ranking.mean(b), ranking.mean(a)); c != 0 {
@@ -335,11 +335,11 @@ func (ranking *bulkRanking) rank(lanes []int32) {
 }
 
 // The candidates outside the shown rows, given in rank order, that leave. From the first look one that trails the
-// cutoff, the last shown row, by more than h(C) paired standard errors leaves; one that trails it by the same amount in
-// every iteration leaves, and one that sims the same as it stays. From the result floor, where the cutoff's rank is no
-// longer noise, one that sims the same as the cutoff in every iteration leaves too, and so does one that, given h(C)
-// paired standard errors in its favour, beats the cutoff by no more than the tie margin of the lower mean. Then the
-// lowest means leave until at most L(n) candidates are live.
+// cutoff, the last shown row, by more than h(C) paired standard errors leaves. From the first look too, one that
+// trails it by the same amount in every iteration leaves, and one that sims the same as it stays. From the result
+// floor, where the cutoff's rank is no longer noise, one that sims the same as the cutoff in every iteration leaves
+// too, and so does one that, given h(C) paired standard errors in its favour, beats the cutoff by no more than the
+// tie margin of the lower mean. Then the lowest means leave until at most L(n) candidates are live.
 func (ranking *bulkRanking) cull(outside []int32, n int32) []int32 {
 	if len(outside) == 0 {
 		return nil
@@ -601,9 +601,9 @@ func (ranking *bulkRanking) finishAt(pairs []rankingPair, after int64) int64 {
 
 // The count at which a live candidate outside the shown rows, `index` in their rank order, is expected to leave by
 // cull's rules as its paired difference d to the cutoff stands, in whole blocks from the next round to the cap: when
-// h(C) · d's stdev / √n falls to its gap d̄ plus the tie margin of the lower mean, at (h(C) · stdev / (d̄ + margin))²,
-// or, with no lower mean above 0, to d̄ alone; or when the ceiling L(n) leaves it no room. Near the cutoff d̄ is about
-// its own standard error early on, so the count moves between rounds until the values settle.
+// h(C) · d's stdev / √n falls to its gap d̄ plus the tie margin of the lower mean, at (h(C) · stdev / (d̄ + margin))²
+// (to d̄ alone with no lower mean above 0), or when the ceiling L(n) leaves it no room. Near the cutoff d̄ is about its
+// own standard error early on, so the count moves between rounds until the values settle.
 func (ranking *bulkRanking) leaveAt(lane int32, index int) int64 {
 	cutoff := ranking.topLanes[len(ranking.topLanes)-1]
 	d := ranking.paired(cutoff, lane)

@@ -44,5 +44,5 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The spec's other inputs, laid out split; a spec without item swap slots shows no swap picker. */
+/** The spec's other inputs, laid out split. A spec without item swap slots shows no swap picker. */
 export const Default: Story = {};

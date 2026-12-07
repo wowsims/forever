@@ -279,7 +279,7 @@ func TestTemporaryEnchantCombatSpellRegistersAWeaponProc(t *testing.T) {
 	}
 }
 
-// Scroll of Imbue Manablade's enchant 8715 names 1308913, which fires 1306613's mana gain; Scroll of
+// Scroll of Imbue Manablade's enchant 8715 names 1308913, which fires 1306613's mana gain. Scroll of
 // Imbue Spark's 8707 names 1307644, which fires 1306610's reduction of one category's cooldown.
 const (
 	manabladeProc int32 = 1308913
@@ -417,7 +417,7 @@ func TestManabladeRestoresManaOnTheImbuedHandsHits(t *testing.T) {
 }
 
 // A melee hit the wearer takes rolls the chance that takes the fired spell's reduction off its
-// category's cooldown, the one Fire Blast runs on; the wearer's own hits do not, and neither does a
+// category's cooldown, the one Fire Blast runs on. The wearer's own hits do not, and neither does a
 // hit inside the trigger's lockout.
 func TestSparkResetsItsCategoryOnHitsTaken(t *testing.T) {
 	editRow(t, sparkProc, func(s *spelldata.Spell) { s.ICDMs = 4000 })

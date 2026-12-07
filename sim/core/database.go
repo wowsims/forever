@@ -25,7 +25,7 @@ var spellEffectsById = map[int32]*proto.SpellEffect{}
 // These maps are written at request time by AddToDatabase while other requests are
 // mid-flight, and a concurrent map read/write is an unrecoverable fatal error rather than
 // a panic something can recover from. They are unexported so every access has to go
-// through an accessor below that holds dbMu; do not export them.
+// through an accessor below that holds dbMu. Do not export them.
 var dbMu sync.RWMutex
 
 // The only bulk scan of the item map. Runs fn for every item that belongs to a set, under the
@@ -124,7 +124,7 @@ type Consumable struct {
 	TemporaryEnchant        *Enchant
 	WeaponSubclassMask      int32
 	WeaponInventoryTypeMask int32
-	// The exclusive group, of which only the first consumable the spec names applies; empty on
+	// The exclusive group, of which only the first consumable the spec names applies. Empty on
 	// consumables that stack with everything.
 	GroupKey          string
 	CountsWithElixirs bool // Stats that count with the elixirs', though the game files do not type it as one (R-0054).
@@ -555,7 +555,7 @@ func ProtoToEquipmentSpec(es *proto.EquipmentSpec) EquipmentSpec {
 }
 
 func NewItem(itemSpec ItemSpec) Item {
-	// The lock is held across the whole function rather than reacquired per lookup; nothing
+	// The lock is held across the whole function rather than reacquired per lookup. Nothing
 	// in here takes dbMu again.
 	dbMu.RLock()
 	defer dbMu.RUnlock()

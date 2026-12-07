@@ -7,8 +7,8 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
-// Swaps the Dense sharpening stone and weightstone to match the weapon, 0 when neither fits it;
-// any other imbue passes through.
+// Swaps the Dense sharpening stone and weightstone to match the weapon, 0 when neither fits it.
+// Any other imbue passes through.
 func adjustWeaponImbueID(imbueID int32, weapon *proto.ItemSpec) int32 {
 	if imbueID != core.DenseSharpeningStoneID && imbueID != core.DenseWeightstoneID {
 		return imbueID

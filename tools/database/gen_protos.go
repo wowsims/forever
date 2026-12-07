@@ -404,7 +404,7 @@ func GenerateTalentJsonFromDB(dbHelper *DBHelper, only SpellDataGroups) error {
 	return nil
 }
 
-// Writes the talent protos, TS configs and tree JSON of the classes only takes; the others keep their
+// Writes the talent protos, TS configs and tree JSON of the classes only takes. The others keep their
 // committed files.
 func GenerateProtos(dbcData *dbc.DBC, db *WowDatabase, only SpellDataGroups) {
 	helper, err := NewDBHelper()

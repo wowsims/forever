@@ -3,7 +3,7 @@ import type { PresetBuild } from '@sim/presets/types';
 
 import { makeEquipmentSpec } from './protos';
 
-/** A build that sets gear and talents under its own name; `overrides` add or replace categories. */
+/** A build that sets gear and talents under its own name. The `overrides` add or replace categories. */
 export const makePresetBuild = (name: string, overrides: Partial<PresetBuild> = {}): PresetBuild => ({
 	name,
 	gear: { name, gear: makeEquipmentSpec() },

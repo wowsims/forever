@@ -51,7 +51,7 @@ describe('isBuildActive', () => {
 	const hostWithSwap = (itemSwap: ItemSwap) => ({ player: { itemSwapSettings: { getEnableItemSwap: () => true, toProto: () => itemSwap } } }) as any;
 	const swapBuild = (itemSwap: ItemSwap) => build({ settings: { name: 'P1', playerOptions: { enableItemSwap: true, itemSwap } } });
 
-	// The live swap always carries a prepull stats message; a preset's JSON leaves it out.
+	// The live swap always carries a prepull stats message. A preset's JSON leaves it out.
 	it('matches a preset item swap without prepull stats against the live all-zero ones', () => {
 		const live = { ...swapWith(15257), prepullBonusStats: { ...new Stats().toProto(), apiVersion: 2 } };
 

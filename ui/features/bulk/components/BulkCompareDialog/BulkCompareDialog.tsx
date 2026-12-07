@@ -46,12 +46,13 @@ const tableProps = (entries: readonly BulkEncounterResults[]): BulkCompareTableP
 	const { columns, rows, current } = compareMatrix(entries);
 	const tints = rows.flatMap(row => row.cells.flatMap(cell => cell?.tint ?? []));
 	return {
-		// The column gives the length alone; the variation is on the encounter list.
+		// The column gives the length alone. The variation is on the encounter list.
 		columns: columns.map(entry => ({
 			label: encounterLabel(entry),
 			length: formatEncounterDuration({ duration: entry.duration, durationVariation: null }),
 		})),
-		// A Builds set, which carries its settings, is named by every part of its build; a Gear-mode set by its items.
+		// A Builds set, which carries its settings, is named by every part of its build. A Gear-mode set is named by its
+		// items.
 		rows: rows.map(({ key, set, talents, rotation, settings, cells }) => ({
 			key,
 			label: set ? shortLabel(set.number) : currentLabel(),

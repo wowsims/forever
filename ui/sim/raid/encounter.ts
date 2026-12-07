@@ -61,7 +61,7 @@ export class Encounter {
 	}
 
 	// Read-only access. The returned protos are live objects — do NOT mutate
-	// them; route all writes through setTargets/modifyTarget so change events fire.
+	// them. Route all writes through setTargets/modifyTarget so change events fire.
 	get primaryTarget(): TargetProto {
 		return this.enc.targets[0];
 	}

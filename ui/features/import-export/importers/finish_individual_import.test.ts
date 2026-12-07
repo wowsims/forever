@@ -10,7 +10,7 @@ import { finishIndividualImport } from './finish_individual_import';
 const loadLeftovers = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock('@sim/proto/database', () => ({ Database: { loadLeftoversIfNecessary: loadLeftovers } }));
 
-// The real one gates store notifications; here it only has to run the body.
+// The real one gates store notifications. Here it only has to run the body.
 vi.mock('@sim/state/batch', () => ({ batch: (body: () => void) => body() }));
 
 const toasts = vi.hoisted(() => [] as Array<{ variant: string; body: unknown }>);

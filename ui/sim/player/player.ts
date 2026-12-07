@@ -134,7 +134,7 @@ const sourceTicked = (itemSrc: ItemSource, filters: DatabaseFilters, untickedRai
 export class UnitMetadata {
 	private name: string;
 	private auras: Array<AuraStats>;
-	// ICD triggers with no aura of their own; only icd_is_ready finds them.
+	// ICD triggers with no aura of their own. Only icd_is_ready finds them.
 	private icdAuras: Array<AuraStats>;
 	private spells: Array<SpellStats>;
 	private talents: Array<ActionId>;
@@ -170,7 +170,7 @@ export class UnitMetadata {
 		return this.talents.slice();
 	}
 
-	/** The order of the unit's APL menu groups, by full path; a group not listed follows them. */
+	/** The order of the unit's APL menu groups, by full path. A group not listed follows them. */
 	getMenuGroupOrder(): Array<string> {
 		return this.menuGroupOrder.slice();
 	}
@@ -279,7 +279,7 @@ export interface SpecConfigData<SpecType extends Spec> extends PlayerConfig<Spec
 	epStats: Array<Stat>;
 	epPseudoStats?: Array<PseudoStat>;
 	consumableStats?: Array<Stat>;
-	// Per-spec override for the default EP ratios; must be exactly numEpRatios long.
+	// Per-spec override for the default EP ratios. It must be exactly numEpRatios long.
 	epRatios?: Array<number>;
 	displayStats?: Array<UnitStat>;
 	includeBuffDebuffInputs?: Array<Stat | PseudoStat>;
@@ -312,13 +312,13 @@ export class Player<SpecType extends Spec> {
 	readonly playerSpec: PlayerSpec<SpecType>;
 	readonly playerClass: PlayerClass<SpecClasses<SpecType>>;
 
-	// Settings fields live in the sim store (players[storeKey]); see PlayerSlice.
+	// Settings fields live in the sim store (players[storeKey]). See PlayerSlice.
 	//private bulkEquipmentSpec: BulkEquipmentSpec = BulkEquipmentSpec.create();
 	itemSwapSettings: ItemSwapSettings;
 	private aplRotation_: APLRotation = APLRotation.create();
 
-	// Read-only access: the returned rotation is the live object — do NOT mutate
-	// it directly; route writes through setAplRotation/modifyAplRotation.
+	// Read-only access: the returned rotation is the live object, so do NOT mutate
+	// it directly. Route writes through setAplRotation/modifyAplRotation.
 	get aplRotation(): APLRotation {
 		return this.aplRotation_;
 	}
@@ -346,8 +346,8 @@ export class Player<SpecType extends Spec> {
 	private petMetadatas: UnitMetadataList = new UnitMetadataList();
 
 	private static nextStoreKey = 0;
-	// Key of this player's slice in sim.store; unique per Player instance.
-	// Call dispose() when an instance is discarded (see state/README.md).
+	// Key of this player's slice in sim.store, unique per Player instance.
+	// When an instance is discarded, call dispose() (see state/README.md).
 	readonly storeKey = Player.nextStoreKey++;
 	private readonly unsubscribers: Array<() => void> = [];
 	private disposed = false;
@@ -358,7 +358,7 @@ export class Player<SpecType extends Spec> {
 
 	// Writes `patch` and bumps the given version counters in one store write.
 	// The bump is what subscribers watch, so a setter notifies exactly when it
-	// calls write(); guard logic stays in the setters.
+	// calls write(). Guard logic stays in the setters.
 	private write(patch: Partial<Omit<PlayerSlice, 'v'>>, bumps: ReadonlyArray<PlayerField>) {
 		patchKeyed(this.sim.store, 'players', this.storeKey, patch, bumps);
 	}
@@ -451,7 +451,7 @@ export class Player<SpecType extends Spec> {
 	}
 
 	// Releases this instance's store subscriptions and slices. Only call when
-	// the Player is genuinely discarded; a player moved between parties is NOT discarded.
+	// the Player is genuinely discarded. A player moved between parties is NOT discarded.
 	dispose() {
 		if (this.disposed) return;
 		this.disposed = true;
@@ -466,8 +466,8 @@ export class Player<SpecType extends Spec> {
 		return this.disposed;
 	}
 
-	// Stat-weight reference stats (persisted with the settings; one shared
-	// 'epRefStat' version counter).
+	// Stat-weight reference stats, persisted with the settings and sharing one
+	// 'epRefStat' version counter.
 	getRefStat(kind: 'dpsRefStat' | 'healRefStat' | 'tankRefStat'): Stat | undefined {
 		return this.slice()[kind] as Stat | undefined;
 	}
@@ -662,8 +662,8 @@ export class Player<SpecType extends Spec> {
 		return !this.getSpecConfig().presets.epWeights.some(epw => epw.epWeights.equals(this.getEpWeights()));
 	}
 
-	// Error display (toasts) is the caller's responsibility; a result with
-	// result.error set or a thrown error must be handled by the UI layer.
+	// Error display (toasts) is the caller's responsibility. The UI layer must handle a result with
+	// result.error set or a thrown error.
 	async computeStatWeights(
 		epStats: Array<Stat>,
 		epPseudoStats: Array<PseudoStat>,
@@ -750,7 +750,7 @@ export class Player<SpecType extends Spec> {
 			this.setProfession2(newProfessions[1] || Profession.ProfessionUnknown);
 		});
 	}
-	// Skill ranks in profession1 and profession2; 0 is the maximum.
+	// Skill ranks in profession1 and profession2, where 0 is the maximum.
 	setProfessionRanks(prof1Rank: number, prof2Rank: number) {
 		const current = this.slice();
 		const changed = [...(prof1Rank != current.prof1Rank ? ['prof1Rank' as const] : []), ...(prof2Rank != current.prof2Rank ? ['prof2Rank' as const] : [])];
@@ -869,7 +869,7 @@ export class Player<SpecType extends Spec> {
 		const debuffs = this.sim.raid.getDebuffs();
 
 		// The value is spell 14325's, which HuntersMarkValue in sim/core/debuffs_auto_gen.go states.
-		// Nothing exports that value to TypeScript, so this is the second place to change;
+		// Nothing exports that value to TypeScript, so this is the second place to change.
 		// TestHuntersMarkOnTheCharacterSheetMatchesTheSim holds the two together.
 		if (debuffs.huntersMark) {
 			debuffStats = debuffStats.addStat(Stat.StatRangedAttackPower, 90);
@@ -1264,7 +1264,7 @@ export class Player<SpecType extends Spec> {
 	}
 
 	// The suffix's stats are allocations per 10000 of the item's random property points, rounded per stat
-	// the way they equip; its pseudo stats are flat.
+	// the way they equip. Its pseudo stats are flat.
 	computeRandomSuffixEP(randomSuffix: ItemRandomSuffix, randPropPoints: number): number {
 		const key = `${randomSuffix.id}:${randPropPoints}`;
 		let ep = this.randomSuffixEPCache.get(key);

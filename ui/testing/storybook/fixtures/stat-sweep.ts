@@ -123,7 +123,7 @@ export const SWEEP_HISTORY_BATCHES: SweepBatch<StatSweepHistoryEntry>[] = [
 	},
 ];
 
-/** One sweep step's lane, left over `iterations`, each metric moving with `dps`; TPS has the widest spread. */
+/** One sweep step's lane, left over `iterations`, each metric moving with `dps`. TPS has the widest spread. */
 export const makeSweepLane = (iterations: number, dps = 1000, tmi = dps / 100): StatSweepLane =>
 	StatSweepLane.create({
 		dps: { avg: dps, stdev: 100, n: iterations },
@@ -151,7 +151,7 @@ export const sweepStepDps = ({ bonusStats }: Pick<SweepLaneRun, 'bonusStats'>) =
 	1000 + bonusStats.getStat(Stat.StatStrength) + bonusStats.getStat(Stat.StatAgility);
 
 export interface StatSweepHostParts {
-	/** Each lane in lane order, one after another; an error ends the stat's run with the lanes before it. */
+	/** Each lane in lane order, one after another. An error ends the stat's run with the lanes before it. */
 	simulateLane?: (lane: SweepLaneRun) => Promise<StatSweepLane | ErrorOutcome>;
 	abortType?: (typeMask: number) => Promise<void>;
 	simDisabled?: boolean;

@@ -90,7 +90,7 @@ describe('TalentsPicker round trip', () => {
 		talentsString = MAGE_DEFAULT;
 		mount(mageTalentsConfig);
 
-		// Most spent talents are load-bearing in a full build; this finds one the rules actually let go.
+		// Most spent talents are load-bearing in a full build. This finds one the rules actually let go.
 		const freeable = talents().findIndex((el, idx) => {
 			if (Number(el.dataset.points) === 0) return false;
 			fireEvent.mouseDown(talents()[idx], { button: 2 });

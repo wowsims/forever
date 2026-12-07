@@ -102,7 +102,7 @@ const run = async (sim: Sim, overrides: BulkSimOverrides = {}) => {
 	return sent[0].baseRequest!.raid!;
 };
 
-// Every field applySavedSettings writes on the raid, the party and the player; one it gains belongs here too.
+// Every field applySavedSettings writes on the raid, the party and the player. One it gains belongs here too.
 const settingsFields = (raid: RaidProto) => {
 	const player = raid.parties[0].players[0];
 	return {

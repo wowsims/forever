@@ -82,7 +82,7 @@ export const bulkResultsCsv = (entries: readonly BulkEncounterResults[], { drops
 				changedEnchantLabels(result).join('; '),
 				csvText(rotationLabel(result.rotation)),
 				result.settings ? csvText(settingsLabel(result.settings)) : '',
-				// The name the user gave the row's bundle; the columns before it name its parts either way.
+				// The name the user gave the row's bundle. The columns before it name its parts either way.
 				csvText(result.gearSetup?.bundle ?? ''),
 				...slots.flatMap(slot => slotCells(result.gear.getEquippedItem(slot))),
 			];

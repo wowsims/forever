@@ -312,7 +312,7 @@ func TestRoundDecideRejectsARoundItCannotDecide(t *testing.T) {
 	}
 }
 
-// A made-up sweep lane: every iteration's five values, uniform around the metric's mean with the lane's spread; lanes
+// A made-up sweep lane: every iteration's five values, uniform around the metric's mean with the lane's spread. Lanes
 // with the same key repeat each other's values, and a spread of +Inf makes values whose stdev is not a number.
 type madeUpSweepLane struct {
 	key    int32

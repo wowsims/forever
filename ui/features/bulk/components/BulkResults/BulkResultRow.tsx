@@ -27,7 +27,7 @@ import { BulkResultSlots } from './BulkResultSlots';
 export interface BulkResultRowViewProps {
 	showDamage: boolean;
 	avg: number;
-	/** The 95% confidence interval of this row's own mean; zero leaves it out. */
+	/** The 95% confidence interval of this row's own mean. Zero leaves it out. */
 	plusMinus: number;
 	/** The current gear's row: named so, with no delta and no Equip. */
 	isBase: boolean;
@@ -35,15 +35,15 @@ export interface BulkResultRowViewProps {
 	isReference?: boolean;
 	delta: DeltaText;
 	significance: string;
-	/** The row's gear setup as its pill label, "Current gear" on a Builds batch's current gear row; none in Gear mode. */
+	/** The row's gear setup as its pill label, "Current gear" on a Builds batch's current gear row, or none in Gear mode. */
 	gearSetup?: string | null;
-	/** The gear setup's enchants that differ from its gear set's own, each as "Slot: Enchant"; empty shows no count. */
+	/** The gear setup's enchants that differ from its gear set's own, each as "Slot: Enchant". An empty list shows no count. */
 	enchants?: readonly string[];
-	/** The row's talent setup, with its talents in the label's tooltip; none in Gear mode. */
+	/** The row's talent setup, with its talents in the label's tooltip, or none in Gear mode. */
 	talents?: { label: string; talentsString: string; config: TalentsConfig<any> } | null;
-	/** The row's rotation; none in Gear mode. */
+	/** The row's rotation, or none in Gear mode. */
 	rotation?: { label: string } | null;
-	/** The row's settings; none in Gear mode. */
+	/** The row's settings, or none in Gear mode. */
 	settings?: { label: string } | null;
 	/** A named bundle's row: its name shows in place of the four parts, which its tooltip lists. */
 	bundle?: string | null;
@@ -182,8 +182,8 @@ export const BulkResultRow = ({ result, results, onActivateTab }: BulkResultRowP
 	const { damage: showDamage } = useDisplayMetrics(host.sim);
 	const { originalGearResults: baseResult, currentGear, iterations } = results;
 
-	// Deliberately the UNPAIRED error: it describes this row's own mean; tie grouping uses the much tighter paired error of
-	// the difference between rows.
+	// Deliberately the UNPAIRED error: it describes this row's own mean. Tie grouping uses the much tighter paired error
+	// of the difference between rows.
 	const plusMinusDps = rowConf95(result, iterations);
 	const isReference = bulkResultKey(result) === bulkResultKey(baseResult);
 	const isBaseResult = isReference && results.referenceIsCurrent;
@@ -192,7 +192,8 @@ export const BulkResultRow = ({ result, results, onActivateTab }: BulkResultRowP
 	const test = rowsZTest(result, baseResult, iterations);
 	const delta = formatDeltaText(baseResult.dpsMetrics.avg, result.dpsMetrics.avg, 2, undefined, !test.isDiff, true);
 
-	// Gear-mode rows carry no settings; a Builds row names all four parts of its build, shared with every other row or not.
+	// Gear-mode rows carry no settings. A Builds row names all four parts of its build, shared with every other row or
+	// not.
 	const builds = result.settings !== null;
 
 	return (

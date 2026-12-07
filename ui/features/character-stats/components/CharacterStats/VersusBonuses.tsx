@@ -37,7 +37,7 @@ export interface VersusBonusesViewProps {
 
 interface VersusLine {
 	key: string;
-	/** The source a line names by its icon and name; an area's stat line sums its items and has none. */
+	/** The source a line names by its icon and name. An area's stat line sums its items and has none. */
 	actionId?: ActionId;
 	/** The name shown in place of the source's own, or the stat an area line sums. */
 	label?: string;

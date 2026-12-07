@@ -10,7 +10,7 @@ import type { BooleanPickerOptions } from './types';
 export type BooleanPickerProps = FieldFrameProps & ControlledProps<boolean> & BooleanPickerOptions;
 
 // Rendered inside the field root, so a focusable disabled box reaches its label's tooltip. Base UI's disabled tabIndex of
-// -1 gives way to one passed here; an undefined tabIndex would override Base UI's 0 too, so it is spread only when set.
+// -1 gives way to one passed here. An undefined tabIndex would override Base UI's 0 too, so it is spread only when set.
 // Base UI drops its own key handlers on a disabled box, so the capture handler keeps Space from scrolling the page.
 // The tooltip opens at the label, not at the box, so a side placement sits beside the label text.
 const Box = ({ focusable, ...props }: Checkbox.Root.Props & { focusable: boolean }) => {

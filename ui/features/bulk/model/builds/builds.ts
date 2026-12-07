@@ -29,7 +29,7 @@ export interface BulkBuildReference {
 	bonusStats: Stats;
 	/** By the live professions. */
 	isEnchanter: boolean;
-	/** The live settings, which the current settings sim; null until the sim is ready. */
+	/** The live settings, which the current settings sim. It is null until the sim is ready. */
 	settings: SavedSettings | null;
 }
 
@@ -42,7 +42,7 @@ export interface BulkBuildRequest {
 	candidates: readonly BulkGearSetup[];
 	/** The setup the baseline stands for: on the reference request the one that wears the live gear, if any. */
 	baselineSetup: BulkGearSetup | null;
-	/** Null on the reference request, which keeps the live gear; only a ticked Current bundle has one. */
+	/** Null on the reference request, which keeps the live gear. Only a ticked Current bundle has one. */
 	baselineGear: Gear | null;
 	override: BulkBuildOverride;
 }
@@ -56,7 +56,10 @@ interface BulkBuildGroup {
 }
 
 interface BulkBuildPlan {
-	/** Each bundle that does not run, by stored index, with the earlier running bundle it sims the same as; -1 is the Current bundle. */
+	/**
+	 * Each bundle that does not run, by stored index, with the earlier running bundle it sims the same as.
+	 * The index -1 is the Current bundle.
+	 */
 	sameAs: ReadonlyMap<number, number>;
 	groups: readonly BulkBuildGroup[];
 }
@@ -162,7 +165,7 @@ const gearSetKey = ({ name, gear, bonusStats }: BulkGearSetPick): string => `${n
 type BulkGearSetSetups = (gearSets: readonly BulkGearSetPick[]) => Array<readonly BulkGearSetup[]>;
 
 // Each of a plan's gear sets' setups under the enchant picks. A gear set the last plan held keeps the setups built for
-// it, so another bundle of the plan or the next plan holding it builds none again; one the plan does not hold goes, so
+// it, so another bundle of the plan or the next plan holding it builds none again. One the plan does not hold goes, so
 // a live gear edit leaves no setups behind.
 export const bulkGearSetSetups = (player: Player<any>, enchantPicks: readonly BulkEnchantPick[]): BulkGearSetSetups => {
 	let last = new Map<string, readonly BulkGearSetup[]>();
@@ -207,7 +210,7 @@ const simKey = (keys: PlanKeys, live: SavedSettings | null, { bundle, setups }: 
 };
 
 // Each bundle that sims like an earlier running one once the rotations are resolved, with that earlier one. A ticked
-// Current bundle comes first and is the earlier one; unticked, it is not in the plans and keys nothing.
+// Current bundle comes first and is the earlier one. Unticked, it is not in the plans and keys nothing.
 const twinsOf = (plans: readonly BulkBundlePlan[], keys: PlanKeys, live: SavedSettings | null): Map<number, number> => {
 	const simmed = new Map<string, number>();
 	const twins = new Map<number, number>();
@@ -222,7 +225,7 @@ const twinsOf = (plans: readonly BulkBundlePlan[], keys: PlanKeys, live: SavedSe
 
 const splitKey = (keys: PlanKeys, bonusStats: Stats, resolved: ResolvedRotation): string => `${keys.bonusKeyOf(bonusStats)}|${resolved.simmedKey}`;
 
-// A settings entry sends its own professions; the current settings send the live ones.
+// A settings entry sends its own professions. The current settings send the live ones.
 const sendsEnchanting = ({ settings }: BulkPlayerSettingsSetup, reference: BulkBuildReference): boolean =>
 	settings ? settings.professions.includes(Profession.Enchanting) : reference.isEnchanter;
 
@@ -289,7 +292,7 @@ interface PlannedGroup {
 
 // Bundles with the same talents, rotation and Settings picks form a group, in the order of each group's first bundle,
 // and share its talents, rotation and settings, so a gear setup only ever sims with its own bundle's. A ticked Current
-// bundle is `plans[0]`, so its group is group 0, which carries the reference request; with it unticked no request sims
+// bundle is `plans[0]`, so its group is group 0, which carries the reference request. With it unticked, no request sims
 // the live gear. A twin does not run, and neither does a bundle whose every gear setup an earlier bundle of its group
 // already sends: it is the same as the bundle that sends its first setup. A twin of a bundle that does not run is the
 // same as the bundle that one is the same as, so every bundle left out names one that runs.
@@ -331,7 +334,7 @@ export const bulkBuildPlan = (plans: readonly BulkBundlePlan[], reference: BulkB
 	};
 };
 
-// Encounter outer, group inner; the requests do not depend on the encounter, so every encounter runs the same ones.
+// Encounter outer, group inner. The requests do not depend on the encounter, so every encounter runs the same ones.
 export const bulkPlanRuns = ({ groups }: BulkBuildPlan, encounters: readonly BulkEncounterSetup[]): BulkBuildRun[] =>
 	encounters.flatMap(encounter => groups.flatMap(group => (group.requests.length ? [{ encounter, ...group }] : [])));
 
@@ -339,7 +342,7 @@ export const bulkPlanRuns = ({ groups }: BulkBuildPlan, encounters: readonly Bul
 export const bulkRunningPlans = (plans: readonly BulkBundlePlan[], { sameAs }: BulkBuildPlan): BulkBundlePlan[] =>
 	plans.filter(({ bundle }) => !sameAs.has(bundle.index));
 
-/** `plans` are the ones that run, as `bulkRunningPlans` gives them; `topResults` is the batch's, 0 for All. */
+/** `plans` are the ones that run, as `bulkRunningPlans` gives them, and `topResults` is the batch's, 0 for All. */
 export const bulkBuildsCount = (plans: readonly BulkBundlePlan[], runs: readonly BulkBuildRun[], encounters: number, topResults: number): BulkBuildsCount => {
 	const requests = runs.flatMap(run => run.requests);
 	const iterations = requests.map(request => estimateBulkSimIterations(request.candidates.length, topResults || request.candidates.length));

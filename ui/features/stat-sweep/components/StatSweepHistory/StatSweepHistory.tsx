@@ -21,7 +21,7 @@ export interface StatSweepHistoryEntry {
 	overlaid: boolean;
 	/** Set while the run is drawn on the chart. */
 	colorSlot?: number;
-	/** The metric plotted when the run started, which Target ± followed; tagged on the row unless it is DPS. */
+	/** The metric plotted when the run started, which Target ± followed. It is tagged on the row unless it is DPS. */
 	metric: StatSweepMetric;
 }
 
@@ -30,7 +30,7 @@ export interface StatSweepHistoryProps {
 	batches: ReadonlyArray<SweepBatch<StatSweepHistoryEntry>>;
 	onOverlayChange: (ids: string[], overlaid: boolean) => void;
 	onDelete: (ids: string[]) => void;
-	/** Exports the runs the chart shows; unset while it shows none. */
+	/** Exports the runs the chart shows, and is unset while it shows none. */
 	onExportCsv?: () => void;
 }
 
@@ -67,7 +67,7 @@ interface EyeToggleProps {
 	onChange: (overlaid: boolean) => void;
 }
 
-/** The eye that draws or hides the runs it stands for; a click on a mixed group draws them all. */
+/** The eye that draws or hides the runs it stands for. A click on a mixed group draws them all. */
 const EyeToggle = ({ label, drawn, total, onChange }: EyeToggleProps) => {
 	const all = drawn === total;
 	const mixed = drawn > 0 && !all;
@@ -154,7 +154,7 @@ export const StatSweepHistory = ({ batches, onOverlayChange, onDelete, onExportC
 	const language = i18n.language;
 	const dateFormat = useMemo(() => new Intl.DateTimeFormat(language, { dateStyle: 'short', timeStyle: 'short' }), [language]);
 	const statsTooltipId = useId();
-	// The newest batch opens and the older ones close each time a newer run arrives; a delete leaves them as they are.
+	// The newest batch opens and the older ones close each time a newer run arrives. A delete leaves them as they are.
 	const [expanded, setExpanded] = useState(() => newestOnly(batches));
 	if (newestAt(batches) > expanded.at) setExpanded(newestOnly(batches));
 	const setOpen = (id: string, open: boolean) =>

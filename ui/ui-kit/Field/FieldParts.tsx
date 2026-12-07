@@ -190,7 +190,7 @@ export const After = ({ className, testId, children }: FieldSlotProps) => {
 	);
 };
 
-/** Wraps its control with an absolute clear button; `show: false` keeps the wrapper and hides the button. */
+/** Wraps its control with an absolute clear button, where `show: false` keeps the wrapper and hides the button. */
 export const Clear = ({ show, label, className, testId, onClear, children }: FieldClearPartProps) => {
 	return (
 		<div className="relative flex w-full">

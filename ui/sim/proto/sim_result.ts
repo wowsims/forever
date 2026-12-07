@@ -1614,7 +1614,7 @@ type TargetedActionMetricsOptions = {
 const rangeCount = (range: DistributionMetricsProto | undefined) => range?.aggregatorData?.n ?? 0;
 
 // Joins per-value ranges into one with Chan's pairwise update of the count, mean and sum of squared
-// deviations; a range carries only its count, so the bounds skip a side that landed no values.
+// deviations. A range carries only its count, so the bounds skip a side that landed no values.
 const mergeRanges = (ranges: Array<DistributionMetricsProto | undefined>): DistributionMetricsProto | undefined => {
 	const filled = ranges.filter((range): range is DistributionMetricsProto => rangeCount(range) > 0);
 	if (!filled.length) return undefined;

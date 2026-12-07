@@ -5,7 +5,7 @@ export interface BooleanPickerOptions {
 	invalid?: boolean;
 	/** Names a box drawn with no label, such as one at the start of a row whose text is a separate button. */
 	'aria-label'?: string;
-	/** Ids of extra text that describes the checkbox, such as an sr-only note; a field `description` is added to them. */
+	/** Ids of extra text that describes the checkbox, such as an sr-only note. A field `description` is added to them. */
 	'aria-describedby'?: string;
 	/**
 	 * Keeps a disabled box in the tab order, still marked disabled and not toggled by a click, Space or Enter, and opens

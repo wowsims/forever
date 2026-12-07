@@ -13,7 +13,7 @@ import { precisionFromProto, type PrecisionSettings, precisionToProto } from './
 export const STAT_WEIGHTS_PRECISION_DEFAULTS: PrecisionSettings = { precisionMode: 'target', iterations: 0, target: 0.1, maxIterationMultiplier: 0 };
 
 // Stat-weight modal settings. Values live in the sim store
-// (`statWeights[player.storeKey]`) with a version counter; persists itself to
+// (`statWeights[player.storeKey]`) with a version counter. The class persists itself to
 // localStorage on every change.
 export class StatWeightActionSettings {
 	private readonly storageKey: string;

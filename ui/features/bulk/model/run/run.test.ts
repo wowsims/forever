@@ -167,7 +167,7 @@ const cloak = (enchant?: UIEnchant) => makeEquippedItem({ item: { id: 101, type:
 const chest = () => makeEquippedItem({ item: { id: 102, type: ItemType.ItemTypeChest, unique: false } });
 const ring = () => makeEquippedItem({ item: { id: 103, type: ItemType.ItemTypeFinger, unique: false } });
 
-// The current gear already wears the Agility preset's cloak enchant; the Raid set does not.
+// The current gear already wears the Agility preset's cloak enchant. The Raid set does not.
 const CURRENT_GEAR = new Gear({ [ItemSlot.ItemSlotBack]: cloak(CLOAK_AGILITY) });
 const CURRENT_WITH_ARMOR = new Gear({ [ItemSlot.ItemSlotBack]: cloak(CLOAK_ARMOR) });
 const RAID_GEAR = new Gear({ [ItemSlot.ItemSlotBack]: cloak(), [ItemSlot.ItemSlotChest]: chest(), [ItemSlot.ItemSlotFinger1]: ring() });
@@ -676,7 +676,7 @@ describe('runBulkBatch', () => {
 		]);
 		expect(running).toEqual([0, 0]);
 		expect(steps(host).rows).toHaveLength(1);
-		// The reference row once and with no gear setup; the Buffed split's baseline is a row of its own.
+		// The reference row once and with no gear setup. The Buffed split's baseline is a row of its own.
 		expect(rowsOf(host).map(row => row.gearSetup?.gearSet ?? null)).toEqual([null, 'Buffed', 'Raid', 'Buffed', 'Raid']);
 	});
 
