@@ -1,0 +1,201 @@
+package restoration
+
+import (
+	"testing"
+
+	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/simsignals"
+	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/core/stats"
+	"github.com/wowsims/forever/sim/hunter"
+)
+
+func init() {
+	hunter.RegisterHunter()
+}
+
+// The Restoration list of EV-0274's later logs: Gift of Nature 5/5, Improved Rejuvenation 3/3,
+// Improved Regrowth 5/5, Naturalist 5/5, Wild Growth, Genesis 5/5 and Nature's Splendor among them.
+var healerTalents = "45302001--0553005103113051"
+
+// The healing power the tests give the druid.
+const healingPower = 351
+
+func restoPlayer(name string) *proto.Player {
+	return core.WithSpec(&proto.Player{
+		Name:          name,
+		Class:         proto.Class_ClassDruid,
+		Race:          proto.Race_RaceTauren,
+		Equipment:     &proto.EquipmentSpec{},
+		TalentsString: healerTalents,
+		Rotation:      &proto.APLRotation{},
+	}, PlayerOptions)
+}
+
+// A Restoration druid with an ally druid and a hunter with a pet in its party. Its heals cannot crit,
+// so each heal reads its amount.
+func healerSim(t *testing.T) (*core.Simulation, *RestorationDruid, *core.Unit) {
+	t.Helper()
+	raid := core.SinglePlayerRaidProto(restoPlayer("Druid"), &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
+	raid.Parties[0].Players = append(raid.Parties[0].Players, restoPlayer("Ally"), &proto.Player{
+		Name:      "Hunter",
+		Class:     proto.Class_ClassHunter,
+		Race:      proto.Race_RaceDwarf,
+		Equipment: &proto.EquipmentSpec{},
+		Spec: &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{
+			ClassOptions: &proto.HunterOptions{PetType: proto.HunterOptions_Cat, PetUptime: 1},
+		}}},
+		Rotation: &proto.APLRotation{},
+	})
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       raid,
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	druid := sim.Raid.Parties[0].Players[0].(*RestorationDruid)
+	ally := &sim.Raid.Parties[0].Players[1].(*RestorationDruid).Unit
+	druid.AddStatDynamic(sim, stats.HealingPower, healingPower-druid.GetStat(stats.HealingPower))
+	druid.AddStatDynamic(sim, stats.SpellCritPercent, -1000)
+	return sim, druid, ally
+}
+
+func spellByID(t *testing.T, druid *RestorationDruid, id int32) *core.Spell {
+	t.Helper()
+	for _, spell := range druid.Spellbook {
+		if spell.SpellID == id && spell.ActionID.Tag == 0 {
+			return spell
+		}
+	}
+	t.Fatalf("the druid has no spell %d", id)
+	return nil
+}
+
+// Runs the sim until the given time.
+func runUntil(t *testing.T, sim *core.Simulation, until float64) {
+	t.Helper()
+	for sim.CurrentTime.Seconds() < until {
+		if sim.Step() {
+			t.Fatal("the sim ended early")
+		}
+	}
+}
+
+// A talent's effect as a multiplier at its top rank.
+func talentMultiplier(id int32, ranks int32, effect int32) float64 {
+	return 1 + spelldata.Talent(id, ranks).EffectAt(effect).FractionAt(ranks)
+}
+
+// The HoT multipliers EV-0274 reads: Gift of Nature and Genesis on every tick, Improved Rejuvenation on
+// Rejuvenation's. Gift of Nature alone takes the direct heals.
+func TestHealsTakeTheirTalentMultipliers(t *testing.T) {
+	giftDirect, giftTicks := talentMultiplier(17104, 5, 1), talentMultiplier(17104, 5, 2)
+	genesisTicks := talentMultiplier(1223081, 5, 1)
+	improvedRejuvenation := talentMultiplier(17111, 3, 1)
+	if giftDirect != 1.1 || giftTicks != 1.1 || genesisTicks != 1.1 || improvedRejuvenation != 1.15 {
+		t.Fatalf("talent multipliers %v %v %v %v, want EV-0274's 1.1, 1.1, 1.1 and 1.15",
+			giftDirect, giftTicks, genesisTicks, improvedRejuvenation)
+	}
+
+	for _, heal := range []struct {
+		name  string
+		id    int32
+		ticks int32 // With Nature's Splendor.
+		mult  float64
+	}{
+		{"Rejuvenation Rank 10", 9841, 5, giftTicks * genesisTicks * improvedRejuvenation},
+		{"Regrowth Rank 9", 9858, 9, giftTicks * genesisTicks},
+	} {
+		sim, druid, ally := healerSim(t)
+		spell := spellByID(t, druid, heal.id)
+		row := spelldata.MustFind(heal.id)
+		tick := row.PeriodicEffect()
+		want := (tick.Average() + tick.Coeff()*spell.HealingPower(ally)) * heal.mult
+
+		spell.SkipCastAndApplyEffects(sim, ally)
+		before := spell.SpellMetrics[ally.UnitIndex].TotalHealing
+		if direct := row.HealEffect(); direct != nil {
+			// The direct heal lands at the cast. Its roll is spread over its range, so only its bounds are checked.
+			low := (direct.Min() + direct.Coeff()*spell.HealingPower(ally)) * giftDirect
+			high := (direct.Max() + direct.Coeff()*spell.HealingPower(ally)) * giftDirect
+			if before < low-1e-6 || before > high+1e-6 {
+				t.Errorf("%s's direct heal healed %.2f, want %.2f to %.2f with Gift of Nature alone", heal.name, before, low, high)
+			}
+		}
+		runUntil(t, sim, 60)
+		metrics := spell.SpellMetrics[ally.UnitIndex]
+		if metrics.Ticks != heal.ticks || metrics.CritTicks != 0 {
+			t.Fatalf("%s ticked %d times (%d crits), want %d", heal.name, metrics.Ticks, metrics.CritTicks, heal.ticks)
+		}
+		if got := (metrics.TotalHealing - before) / float64(metrics.Ticks); !core.WithinToleranceFloat64(want, got, 1e-6) {
+			t.Errorf("%s ticked %.3f at healing power %v, want %.3f", heal.name, got, spell.HealingPower(ally), want)
+		}
+	}
+}
+
+// Healing Touch takes Gift of Nature, and Naturalist takes 0.5 s off its cast (EV-0274).
+func TestHealingTouchTakesGiftOfNatureAndNaturalist(t *testing.T) {
+	sim, druid, ally := healerSim(t)
+	spell := spellByID(t, druid, 9889)
+	if got := spell.DefaultCast.CastTime.Seconds(); got != 3.0 {
+		t.Errorf("Healing Touch Rank 10 casts in %v s, want 3.5 less Naturalist's 0.5", got)
+	}
+	heal := spelldata.MustFind(9889).HealEffect()
+	gift := talentMultiplier(17104, 5, 1)
+	low := (heal.Min() + heal.Coeff()*spell.HealingPower(ally)) * gift
+	high := (heal.Max() + heal.Coeff()*spell.HealingPower(ally)) * gift
+	spell.SkipCastAndApplyEffects(sim, ally)
+	if got := spell.SpellMetrics[ally.UnitIndex].TotalHealing; got < low-1e-6 || got > high+1e-6 {
+		t.Errorf("Healing Touch healed %.2f, want %.2f to %.2f", got, low, high)
+	}
+}
+
+// A lower Regrowth on a target with a higher one's HoT lands its direct heal and no HoT (EV-0274).
+func TestRegrowthRanksShareOneHot(t *testing.T) {
+	sim, druid, ally := healerSim(t)
+	high, low := spellByID(t, druid, 9858), spellByID(t, druid, 8941)
+	high.SkipCastAndApplyEffects(sim, ally)
+	low.SkipCastAndApplyEffects(sim, ally)
+	if metrics := low.SpellMetrics[ally.UnitIndex]; metrics.Hits != 1 {
+		t.Errorf("Regrowth Rank 5 landed %d direct heals, want 1", metrics.Hits)
+	}
+	if low.Hot(ally).IsActive() || !high.Hot(ally).IsActive() {
+		t.Errorf("Rank 5's HoT active %v and Rank 9's %v, want only Rank 9's", low.Hot(ally).IsActive(), high.Hot(ally).IsActive())
+	}
+}
+
+// Wild Growth heals the druid's party, pets included. Its ticks step down by a seventh of the tick's
+// base under the tick's multipliers (EV-0274).
+func TestWildGrowthTicksStepDownOverTheDruidsParty(t *testing.T) {
+	sim, druid, ally := healerSim(t)
+	spell := spellByID(t, druid, 1238215)
+	tick := spelldata.MustFind(1238215).PeriodicEffect()
+	mult := talentMultiplier(17104, 5, 2) * talentMultiplier(1223081, 5, 1)
+	step := tick.Average() * mult / 7
+
+	spell.SkipCastAndApplyEffects(sim, &druid.Unit)
+	party := sim.Raid.Parties[0]
+	if len(party.Pets) == 0 {
+		t.Fatal("the party has no pets, want the hunter's")
+	}
+	for _, agent := range party.PlayersAndPets {
+		if unit := &agent.GetCharacter().Unit; !spell.Hot(unit).IsActive() {
+			t.Errorf("Wild Growth is not on %s", unit.Label)
+		}
+	}
+
+	healed := 0.0
+	for k := 1; k <= 7; k++ {
+		runUntil(t, sim, float64(k)+0.01)
+		metrics := spell.SpellMetrics[ally.UnitIndex]
+		if metrics.Ticks != int32(k) {
+			t.Fatalf("after %d s Wild Growth ticked %d times on the ally", k, metrics.Ticks)
+		}
+		want := (tick.Average()+tick.Coeff()*spell.HealingPower(ally))*mult + float64(4-k)*step
+		if got := metrics.TotalHealing - healed; !core.WithinToleranceFloat64(want, got, 1e-6) {
+			t.Errorf("tick %d healed %.3f, want %.3f", k, got, want)
+		}
+		healed = metrics.TotalHealing
+	}
+}

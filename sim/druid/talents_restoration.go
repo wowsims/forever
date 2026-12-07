@@ -81,14 +81,10 @@ func (druid *Druid) applyReflection() {
 	druid.parseTalent(druid.Talents.Reflection, spellData.Reflection)
 }
 
-// TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
-// the effect can be modelled.
-//
-// The heals it reaches in EV-0274.
+// Healing Touch's, Regrowth's and Swiftmend's direct heals, and the Rejuvenation, Regrowth and Wild
+// Growth ticks. Tranquility's ticks and Bloom are out of its reach (EV-0274).
 func (druid *Druid) applyGiftOfNature() {
-	if druid.Talents.GiftOfNature == 0 {
-		return
-	}
+	druid.parseTalent(druid.Talents.GiftOfNature, spellData.GiftOfNature)
 }
 
 // TODO: To be implemented. The heal on a Rejuvenation or Regrowth expiry needs those heals, which
@@ -101,22 +97,14 @@ func (druid *Druid) applyBloom() {
 	}
 }
 
-// TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
-// the effect can be modelled.
+// The mana cost of Healing Touch and Tranquility.
 func (druid *Druid) applyTranquilSpirit() {
-	if druid.Talents.TranquilSpirit == 0 {
-		return
-	}
+	druid.parseTalent(druid.Talents.TranquilSpirit, spellData.TranquilSpirit)
 }
 
-// TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
-// the effect can be modelled.
-//
-// Multiplier in EV-0274.
+// Rejuvenation's ticks, multiplied with Gift of Nature and Genesis (EV-0274).
 func (druid *Druid) applyImprovedRejuvenation() {
-	if druid.Talents.ImprovedRejuvenation == 0 {
-		return
-	}
+	druid.parseTalent(druid.Talents.ImprovedRejuvenation, spellData.ImprovedRejuvenation)
 }
 
 // TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
@@ -137,22 +125,14 @@ func (druid *Druid) applyImprovedTranquility() {
 	}
 }
 
-// TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
-// the effect can be modelled.
-//
-// Crit on the ticks in EV-0274.
+// Regrowth's crit chance, which its ticks take as well as its direct heal (EV-0274).
 func (druid *Druid) applyImprovedRegrowth() {
-	if druid.Talents.ImprovedRegrowth == 0 {
-		return
-	}
+	druid.parseTalent(druid.Talents.ImprovedRegrowth, spellData.ImprovedRegrowth)
 }
 
-// TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
-// the effect can be modelled.
-//
-// Each cast rolls Omen of Clarity once for each target it lands on (EV-0020).
-// The owner rules that this covers every rank.
-// Tick step in EV-0274.
+// TODO: To be implemented. The heal registers in RegisterHealingSpells. Each cast rolls Omen of
+// Clarity once for each target it lands on, which the Omen of Clarity triggers do not model yet
+// (EV-0020). The owner rules that this covers every rank.
 func (druid *Druid) applyWildGrowth() {
 	if !druid.Talents.WildGrowth {
 		return
