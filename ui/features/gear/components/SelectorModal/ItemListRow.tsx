@@ -76,7 +76,7 @@ export const ItemListRowView = ({
 					data-testid="selector-modal-list-item-name"
 					data-quality={quality}>
 					{name}
-					{!!nameDescription && <NameDescriptionLabel nameDescription={nameDescription} />}
+					{!!nameDescription && <NameDescriptionLabel className="ml-1" nameDescription={nameDescription} />}
 				</span>
 			</WowheadAnchor>
 			<div className="ui-selector-modal-list-item-notice">{notice}</div>

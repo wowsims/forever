@@ -13,15 +13,23 @@
 	.ui-selector-modal-list-label-cell {
 		@apply relative grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] grid-rows-[1fr_auto] items-center gap-x-1 gap-y-1;
 
+		/* Both rows take a share of the icon's spare height, so the name and the chips centre on it as a pair. */
 		&:has(.ui-selector-modal-list-item-versus:not(:empty)) {
+			@apply grid-rows-[auto_auto];
+
 			.ui-selector-modal-list-item-name,
 			.ui-selector-modal-list-item-notice {
 				@apply row-span-1 self-end;
 			}
 
+			/* The row is a fixed height, so a name above the chips keeps to one line. */
+			.ui-selector-modal-list-item-name {
+				@apply line-clamp-1;
+			}
+
 			/* The name's line height, so the notice centres on the name; the icon keeps the dialog's text-sm. */
 			.ui-selector-modal-list-item-notice {
-				@apply h-lh text-md *:text-sm;
+				@apply h-lh text-md *:text-sm max-md:text-sm;
 			}
 		}
 	}
@@ -34,8 +42,9 @@
 		}
 	}
 
+	/* The virtual list's rows are a fixed height, so a long name stops at two lines on a narrow screen. */
 	.ui-selector-modal-list-item-name {
-		@apply col-start-2 row-span-2 row-start-1 ml-2 flex cursor-pointer flex-wrap items-baseline gap-x-1 text-md font-normal tracking-normal;
+		@apply col-start-2 row-span-2 row-start-1 ml-2 line-clamp-2 cursor-pointer text-md font-normal tracking-normal max-md:text-sm;
 	}
 
 	.ui-selector-modal-list-item-notice {
@@ -44,6 +53,6 @@
 
 	/* It lies over the link's lower half, so only the chips take the pointer. */
 	.ui-selector-modal-list-item-versus {
-		@apply pointer-events-none relative z-2 col-span-2 col-start-1 row-start-2 self-start pl-14 empty:hidden [&_.ui-versus-chip]:pointer-events-auto;
+		@apply pointer-events-none relative z-2 col-span-2 col-start-1 row-start-2 self-start overflow-hidden pl-14 empty:hidden [&_.ui-versus-chip]:pointer-events-auto [&_.ui-versus-chip]:whitespace-nowrap *:flex-nowrap;
 	}
 }
