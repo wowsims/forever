@@ -11,7 +11,7 @@ import { patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { createSimStore } from '@sim/state/sim_store';
 
-// A set wearing the helm `id`, named `Helm <id>`; two sets built from one id are the same set to the gear identity key.
+// A set wearing the helm `id`, named `Helm <id>`. Two sets built from one id are the same set to the gear identity key.
 export const compareGearSet = (id: number) =>
 	new Gear({
 		[ItemSlot.ItemSlotHead]: new EquippedItem({
@@ -51,7 +51,7 @@ const encounter = (name: string, duration: number, ranked: Array<[number, number
 	};
 };
 
-// Run order Patchwerk, Council, Ragnaros; display order Council, Patchwerk, Ragnaros.
+// Run order Patchwerk, Council, Ragnaros. Display order Council, Patchwerk, Ragnaros.
 export const BULK_COMPARE_ENTRIES: BulkEncounterResults[] = [
 	encounter('Patchwerk', 300, [
 		[2, 1100],
@@ -95,7 +95,7 @@ const bestEncounter = (name: string, duration: number, ranked: BulkRankedResult[
 	};
 };
 
-// Three bundles over three encounters with the Current bundle unticked; display order Council, Patchwerk, Ragnaros.
+// Three bundles over three encounters with the Current bundle unticked. Display order Council, Patchwerk, Ragnaros.
 export const BULK_COMPARE_BEST_ENTRIES: BulkEncounterResults[] = [
 	bestEncounter('Patchwerk', 300, [
 		buildResult('Pre-BiS (Fury)', 2, 1100),

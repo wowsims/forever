@@ -197,7 +197,7 @@ func TestParseQuestieDataKeepsAZoneWhoseNpcsMoveApart(t *testing.T) {
 }
 
 // Placing the committed NPCs again moves none of them. The zone stand-in needs QuestieDB's other NPCs, so this cannot
-// see it; TestParseQuestieDataMovesAZoneWithItsPlacedNpcs covers it.
+// see it. TestParseQuestieDataMovesAZoneWithItsPlacedNpcs covers it.
 func TestCommittedQuestieNpcsKeepTheirPlacement(t *testing.T) {
 	DatabasePath = "wowsims.db"
 	if _, err := os.Stat(DatabasePath); err != nil {

@@ -12,7 +12,7 @@ var exposeArmorRank = spellData.ExposeArmor.Highest()
 
 func (rogue *Rogue) registerExposeArmorSpell() {
 	rogue.ExposeArmorAuras = rogue.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
-		// The generated aura is the five-point finisher; a cast that uses fewer combo points needs the aura
+		// The generated aura is the five-point finisher. A cast that uses fewer combo points needs the aura
 		// priced by rogue.ComboPoints, which nothing does yet.
 		return buffs.NewExposeArmorAura(target, true)
 	})

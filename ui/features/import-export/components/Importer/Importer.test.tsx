@@ -40,7 +40,7 @@ const renderImporter = (props: Partial<ImporterProps> = {}) => {
 	return { onImport, onOpenChange };
 };
 
-// The importer as the menus hold it, mounted while closed; what it gives opens the dialog again.
+// The importer as the menus hold it, mounted while closed. What it gives opens the dialog again.
 const renderReopenable = (onImport: ImporterProps['onImport']) => {
 	let setOpen: (open: boolean) => void = () => {};
 	const Menu = () => {

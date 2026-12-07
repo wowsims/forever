@@ -194,7 +194,7 @@ func (ranking *bulkRanking) result(baselineGear *proto.EquipmentSpec, candidates
 // The baseline and the shown rows by mean, each row's metrics from its values, its paired error to the baseline over
 // the iterations both ran, and each row's tie group (BulkGearResult.tie_group). The step metrics hold the narrow step, when
 // candidates outside the shown rows ran, and the sort step, when the shown rows ran alone, with the Target ± the rows
-// met and the widest ± among them and the baseline; their durations are the caller's.
+// met and the widest ± among them and the baseline. Their durations are the caller's.
 func bulkRankingResult(ranking *bulkRanking, baselineGear *proto.EquipmentSpec, candidates []BulkSimCandidate, seed int64, workers int) *proto.BulkSimResult {
 	result := &proto.BulkSimResult{
 		Baseline: &proto.BulkGearResult{CandidateIndex: -1, Gear: baselineGear, DpsMetrics: bulkSimDistributionMetrics(&ranking.lanes[0], seed)},

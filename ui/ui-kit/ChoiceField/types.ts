@@ -13,7 +13,7 @@ export interface ChoiceOption<V> {
 	icon?: ResolvedIcon | IconName;
 	/** Lands on the option **and** on the trigger while it is selected. */
 	className?: ClassValue;
-	/** Options filed under this one; the option stays selectable and also opens them. */
+	/** Options filed under this one. The option stays selectable and also opens them. */
 	submenu?: ReadonlyArray<ChoiceEntry<V>>;
 }
 
@@ -29,7 +29,7 @@ export type ChoiceEntry<V> = ChoiceOption<V> | ChoiceGroup<V>;
 export type ChoiceVariant = 'select' | 'link';
 
 /**
- * A field renders a `Field` root only for a label, description or layout; without any of them it
+ * A field renders a `Field` root only for a label, description or layout. Without any of them it
  * is the bare trigger. `className` and `testId` land on the outermost element either way.
  */
 export interface ChoiceFieldProps<V> extends FieldFrameProps, ControlledProps<V> {
@@ -40,7 +40,7 @@ export interface ChoiceFieldProps<V> extends FieldFrameProps, ControlledProps<V>
 	 * the field opens a menu, not a select. Keep its identity stable, or an open menu rebuilds on every render.
 	 */
 	optionTree?: () => ReadonlyArray<ChoiceEntry<V>>;
-	/** Two values are the same selection. Defaults to `Object.is`; a caller whose values are messages passes its own. */
+	/** Two values are the same selection. Defaults to `Object.is`, and a caller whose values are messages passes its own. */
 	equals?(a: V, b: V): boolean;
 	variant?: ChoiceVariant;
 	/** Marks the trigger `aria-invalid`; the `select` look draws a danger border. */
@@ -49,7 +49,7 @@ export interface ChoiceFieldProps<V> extends FieldFrameProps, ControlledProps<V>
 	placeholder?: ReactNode;
 	/**
 	 * The hover tooltip of an option, as a node, called while that option is hovered. A nullish return
-	 * falls back to the option's `tooltip`; with neither, the option shows no tooltip. With this set the
+	 * falls back to the option's `tooltip`. With neither, the option shows no tooltip. With this set the
 	 * tooltip opens beside the option and keeps its border and background, but has no padding and no width
 	 * cap, the string fallback included, so the node pads and sizes itself.
 	 */
@@ -58,7 +58,7 @@ export interface ChoiceFieldProps<V> extends FieldFrameProps, ControlledProps<V>
 	renderValue?(selected: ChoiceOption<V>): ReactNode;
 	/** Names a trigger that has no `label`. */
 	ariaLabel?: string;
-	/** Ids of extra text that describes the trigger, such as a message under it; a field `description` is added to them. */
+	/** Ids of extra text that describes the trigger, such as a message under it. A field `description` is added to them. */
 	'aria-describedby'?: string;
 	side?: Select.Positioner.Props['side'];
 	/**

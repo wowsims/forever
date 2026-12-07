@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { presetPreview } from '../../model/preset_preview';
 import { ConnectedEncounterCard } from './EncounterCard';
 
-// The card for a preset option as applying it would leave the encounter; Custom (-1) has none.
+// The card for a preset option as applying it would leave the encounter. Custom (-1) has none.
 export const presetEncounterCard = (encounter: Encounter) => {
 	const db = encounter.sim.db;
 	const presets = db.getAllPresetEncounters();

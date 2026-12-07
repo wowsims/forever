@@ -22,7 +22,7 @@ type consumableRegistration struct {
 	args []int32
 	// The spell penetration the imbue states on one school as a stat.
 	piercing shared.SchoolPiercing
-	// Why the builder refuses the consumable; its table entry is then written commented out beneath it.
+	// Why the builder refuses the consumable. Its table entry is then written commented out beneath it.
 	unsupported []string
 }
 

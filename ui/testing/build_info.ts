@@ -25,7 +25,7 @@ export const RELEASE: BuildInfo = {
 	},
 };
 
-/** Puts `info` in BUILD_INFO, for a story's `beforeEach` or a test; returns the restore. */
+/** Puts `info` in BUILD_INFO, for a story's `beforeEach` or a test, and returns the restore. */
 export const withRelease = (info: BuildInfo): (() => void) => {
 	const saved = { ...BUILD_INFO };
 	Object.assign(BUILD_INFO, info);

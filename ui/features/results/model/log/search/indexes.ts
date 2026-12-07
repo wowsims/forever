@@ -41,10 +41,10 @@ type TypeToken = keyof typeof TYPE_FILTERS;
 export const TYPE_SUGGESTIONS: ReadonlyArray<TypeToken> = Object.keys(TYPE_FILTERS) as Array<TypeToken>;
 
 // Parsed kinds no token reaches, each deliberately:
-//   'plain'       - the parser's fallback for a line it did not recognise; nothing to select on.
+//   'plain'       - the parser's fallback for a line it did not recognise, with nothing to select on.
 //   'damage'      - reached through the effect rows above, never through the kind index.
 //   'aura-stacks' - no token offers it, and filter values are picked rather than typed.
-//   'movement'    - a walk or a stop, which the Movement tab draws; the log keeps it as plain text.
+//   'movement'    - a walk or a stop, which the Movement tab draws, and the log keeps it as plain text.
 // A new ParsedKind that is neither covered by a row above nor listed here stops compiling below,
 // which is the only direction `satisfies` cannot catch on its own.
 type UnfilterableKind = 'plain' | 'damage' | 'aura-stacks' | 'movement';
@@ -54,7 +54,7 @@ type _UncoveredKinds = AssertNever<Exclude<ParsedKind, UnfilterableKind | Filter
 
 type NumericFilter = { min: number; minInclusive: boolean; max: number; maxInclusive: boolean };
 
-// Accepts 'a-b' ranges and '>', '>=', '<', '<=', '=' comparisons; a bare number is exact.
+// Accepts 'a-b' ranges and '>', '>=', '<', '<=', '=' comparisons. A bare number is exact.
 // The range separator and a negative sign are both '-', but the number pattern only stops
 // consuming at a non-digit, so '-5-10' still splits into -5 and 10.
 export function isNumericFilter(value: string): boolean {

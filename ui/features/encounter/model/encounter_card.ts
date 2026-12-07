@@ -16,7 +16,7 @@ export const zoneNameOf = (db: Database, proto: EncounterProto): string | undefi
 
 export const fightClock = (seconds: number): string => formatDurationSeconds(seconds, { separatorStyle: 'colon', minimumUnit: 'minutes' });
 
-// Both windows sit at the fight's end, the 35% one before the 20% one; a window with no width is left out.
+// Both windows sit at the fight's end, the 35% one before the 20% one. A window with no width is left out.
 export const executeWindows = (proportion20: number, proportion35: number) => {
 	const below20 = percentOf(proportion20);
 	const below35 = percentOf(proportion35);

@@ -9,7 +9,7 @@ import (
 )
 
 // A proc trigger spell registers when its rate is stated and the spell it fires deals damage at once, fills
-// the wearer's bar or puts auras on the wearer alone; any other spell goes to the parse.
+// the wearer's bar or puts auras on the wearer alone. Any other spell goes to the parse.
 func TestSetBonusUnsupportedReadsProcRowsOffTheirListenerAndFiredSpell(t *testing.T) {
 	for _, c := range []struct {
 		row  int32

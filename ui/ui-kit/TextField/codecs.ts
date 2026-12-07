@@ -21,7 +21,7 @@ export const stringCodec: TextCodec<string> = {
 	parse: text => text,
 };
 
-/** Comma-separated floats; an entry that does not parse is dropped. */
+/** Comma-separated floats. An entry that does not parse is dropped. */
 export const numberListCodec: TextCodec<Array<number>> = {
 	format: value => value.map(entry => String(entry)).join(','),
 	parse: text => {

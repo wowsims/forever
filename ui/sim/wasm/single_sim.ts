@@ -22,12 +22,12 @@ const COMBINER_WORKER = 0;
 interface SingleSimOptions {
 	maxIterations: number;
 	blockIterations?: number;
-	/** Decides round `round` from its block, which holds no error; the lane combines the block unless the decision fails. */
+	/** Decides round `round` from its block, which holds no error. The lane combines the block unless the decision fails. */
 	decide: (round: number, block: RaidSimResult, workerIndex: number) => Promise<LanesDecision>;
 	/** The total the presim's messages show. */
 	presimTotal: number;
 	forecast?: (dps: Sums, hps: Sums) => number;
-	/** The ± the last decision left and the target; none for a count. */
+	/** The ± the last decision left and the target, or none for a count. */
 	precision?: () => { precisionError: number; precisionTarget: number };
 }
 

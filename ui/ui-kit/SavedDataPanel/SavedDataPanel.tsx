@@ -30,7 +30,7 @@ export interface SavedDataPanelProps<T> {
 	// serialise differently and still be the same rotation.
 	isActive?: (entry: SavedDataPanelEntry<T>) => boolean;
 	loadOnly?: boolean;
-	// A node for an entry's hover tooltip; a nullish return keeps the entry's string `tooltip`. The tooltip is framed
+	// A node for an entry's hover tooltip. A nullish return keeps the entry's string `tooltip`. The tooltip is framed
 	// like ChoiceField's `renderOptionTooltip`.
 	renderEntryTooltip?: (entry: SavedDataPanelEntry<T>) => ReactNode;
 	onLoad: (entry: SavedDataPanelEntry<T>) => void;

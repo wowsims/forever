@@ -185,7 +185,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 		return this.resultsPanel;
 	}
 
-	// The same object as `individualConfig`; `SimHost` only narrows what features see of it.
+	// The same object as `individualConfig`. `SimHost` only narrows what features see of it.
 	get config(): IndividualSimUIConfig<SpecType> {
 		return this.individualConfig;
 	}

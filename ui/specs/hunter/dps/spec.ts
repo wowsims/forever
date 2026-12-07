@@ -168,7 +168,7 @@ export default defineSpec<Spec.SpecHunter>({
 		builds: Presets.Builds,
 	},
 
-	// With a two-hander in the main hand the hunter weaves it in; with anything else it stays at range.
+	// With a two-hander in the main hand the hunter weaves it in. With anything else it stays at range.
 	autoRotation: (player: Player<Spec.SpecHunter>): APLRotation => {
 		const twoHander = player.getGear().getEquippedItem(ItemSlot.ItemSlotMainHand)?.item.handType === HandType.HandTypeTwoHand;
 		return APLRotation.fromJson(Presets.PlaystyleAPLs[twoHander ? Playstyle.Weave : Playstyle.Turret]);

@@ -19,11 +19,11 @@ import PreBiSOffensiveGearJson from './gear_sets/prebis_offensive.gear.json';
 export const ROTATION_DEFAULT = PresetUtils.makePresetAPLRotation('Generic', GenericApl);
 
 // Dungeon and world drops, quest rewards, the warrior's dungeon tier set, crafted items whose reagents include no raid
-// materials and vendor items; no reputation, PvP or Silithus rewards, except one exalted PvP faction, Alterac Valley.
+// materials and vendor items. No reputation, PvP or Silithus rewards, except one exalted PvP faction, Alterac Valley.
 // Built for threat at the cost of more damage taken.
 export const PreBiSOffensiveGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSOffensiveGearJson, { group: 'Offensive' });
 
-// The same sources, built to take less damage at a small cost in threat; its defense stays far below the 140 that
+// The same sources, built to take less damage at a small cost in threat. Its defense stays far below the 140 that
 // makes a level 63 boss unable to crit.
 export const PreBiSBalancedGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSBalancedGearJson, { group: 'Balanced' });
 
@@ -34,7 +34,7 @@ export const BalancedTalents = PresetUtils.makePresetTalents('Balanced', SavedTa
 // Measured on each Pre-BiS gear set with its talents and the preset rotation, against the default target with no
 // creature type, on the default healing (TestPreBiSEp): 0.6 x the threat weights (Strength = 1) plus 1.15 x the TMI
 // weights (Stamina = 1). Both sets sit at or past the 8% hit cap, and hit is its value past it. Block rating measures
-// within noise of zero on both. ArmorNoMods weighs as Armor; the healing model's Inspiration scales only Armor, and the
+// within noise of zero on both. ArmorNoMods weighs as Armor. The healing model's Inspiration scales only Armor, and the
 // two measure less than 0.01 apart.
 export const PreBiSOffensiveEpWeights = PresetUtils.makePresetEpWeights(
 	'Pre-BiS - Offensive',
@@ -131,7 +131,7 @@ export const DefaultConsumables = ConsumesSpec.create({
 
 // Classic Era Molten Core logs: the healing that lands on the main tank, overhealing included, comes to 2.4 x
 // its damage taken, in heals about 0.3 s apart, 1.5% of it as absorbs. The HPS is 2.4 x the 318 damage taken per
-// second of the Balanced Pre-BiS gear against the default target, rounded down to 760; the Inspiration uptime is not
+// second of the Balanced Pre-BiS gear against the default target, rounded down to 760. The Inspiration uptime is not
 // from the logs.
 export const OtherDefaults: Partial<SimUIOtherDefaults> = {
 	profession1: Profession.Engineering,

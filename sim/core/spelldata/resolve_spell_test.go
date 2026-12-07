@@ -548,7 +548,7 @@ func TestSpellConfigMagicOption(t *testing.T) {
 	}
 }
 
-// School damage takes the flat physical bonus at its coefficient; a weapon strike takes it whole.
+// School damage takes the flat physical bonus at its coefficient. A weapon strike takes it whole.
 func TestFlatPhysicalBonusFollowsTheSchoolDamageCoefficient(t *testing.T) {
 	caster, _, target := casterScene()
 	damage := func(spell *core.Spell) float64 {

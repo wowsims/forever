@@ -10,7 +10,10 @@ import { useBulkMode } from '../../hooks/useBulkMode';
 import { setBulkMode } from '../../model/mode';
 
 export interface BulkModeMenuViewProps {
-	/** The batch tab, which opens the menu on mouseover, on a tap and from the keyboard; a click opens the tab in its mode. */
+	/**
+	 * The batch tab, which opens the menu on mouseover, on a tap and from the keyboard. A click opens the tab in its
+	 * mode.
+	 */
 	tab: ReactElement;
 	onPick: (mode: BulkMode) => void;
 }
@@ -25,13 +28,13 @@ export const BulkModeMenuView = ({ tab, onPick }: BulkModeMenuViewProps) => {
 	const pointerType = useRef('');
 	const tabRef = useRef<HTMLElement>(null);
 	// A closing menu hands focus back to the element that held it before a hover opened it, and the tab strip opens
-	// whichever tab takes focus. After a pick focus goes to this tab, so it stays open; any other close keeps the default.
+	// whichever tab takes focus. After a pick focus goes to this tab, so it stays open. Any other close keeps the default.
 	const [picked, setPicked] = useState(false);
 
 	// `nativeButton`: the tab renders a native button, which the kit cannot tell from the element, and a non-native
 	// trigger's role="button" would replace role="tab". Each item picks on click, so the current mode still opens the tab.
-	// A mouse press leaves the hover menu alone, since a toggle would keep it open after the pointer leaves; a tap opens the
-	// menu as well as the tab, having no hover to open it with.
+	// A mouse press leaves the hover menu alone, since a toggle would keep it open after the pointer leaves. A tap opens
+	// the menu as well as the tab, having no hover to open it with.
 	return (
 		<Menu
 			surface="menu"

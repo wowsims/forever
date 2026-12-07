@@ -1,5 +1,6 @@
 // Progress renders once per tick. A browser-level check waits for text to appear, so it passes on
-// tick two and can never see that tick one's numbers were dropped; that gap is what the "same commit" case below covers.
+// tick two and can never see that tick one's numbers were dropped. That gap is what the "same commit" case below
+// covers.
 import { ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import { createSimStore, patchSlice } from '@sim/state/sim_store';
@@ -17,7 +18,7 @@ import { SimResultsPanel } from './SimResultsPanel';
 
 vi.mock('@sim/state/subscriptions', async () => mockSubscriptions());
 
-// The summary needs a whole SimResult; SimResultSummary.test.tsx is where it is asserted.
+// The summary needs a whole SimResult. SimResultSummary.test.tsx is where it is asserted.
 vi.mock('./SimResultSummary', () => ({ SimResultSummary: () => <div data-testid="sim-result-summary-root" /> }));
 
 const progress = (dps: number, hps: number, completed: number, total: number, presimRunning = false) =>

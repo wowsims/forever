@@ -106,7 +106,7 @@ func versusLogTestOn(sim *Simulation, unit *Character) *versusLogTest {
 	return vt
 }
 
-// Deals 100 damage; the strike adds attack power to it, as a weapon strike does.
+// Deals 100 damage. The strike adds attack power to it, as a weapon strike does.
 func (vt *versusLogTest) deal(spell *Spell, outcome HitOutcome) {
 	baseDamage := 100.0
 	if spell == vt.strike {

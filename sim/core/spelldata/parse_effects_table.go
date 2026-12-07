@@ -42,7 +42,7 @@ var weaponSkillLines = map[int32]proto.WeaponSkill{
 	473: proto.WeaponSkill_WeaponSkillFistWeapons,
 }
 
-// The weapon skill an A_MOD_SKILL effect on the skill line raises; false for a line that is no weapon skill.
+// The weapon skill an A_MOD_SKILL effect on the skill line raises, or false for a line that is no weapon skill.
 func WeaponSkillOfLine(line int32) (proto.WeaponSkill, bool) {
 	skill, ok := weaponSkillLines[line]
 	return skill, ok
@@ -157,10 +157,10 @@ var auraTable = map[dbcenums.EffectAuraType]row{
 	},
 
 	// The damage the unit deals and takes, by school mask. A row that names ranged weapons alone is a
-	// mod on the attacks made with them; one that names a melee weapon holds while it is equipped. A
+	// mod on the attacks made with them, and one that names a melee weapon holds while it is equipped. A
 	// melee weapon's row of every school is one multiplier. Any other gives its Physical as a school
 	// multiplier and every other school the percent on its melee-defense spells only, whether the mask
-	// names that school or leaves it out; the game files hold no such row with a school past Physical. A
+	// names that school or leaves it out. The game files hold no such row with a school past Physical. A
 	// row whose aura reaches beyond its weapon (WeaponDamageSchools) gives every school of its mask as a
 	// school multiplier (EV-0022), and the schools past the mask the percent on their melee-defense spells.
 	dbcenums.A_MOD_DAMAGE_PERCENT_DONE: func(p *parser, e *Effect, v float64) *attachment {
@@ -242,7 +242,7 @@ var auraTable = map[dbcenums.EffectAuraType]row{
 		return nil
 	},
 
-	// Melee and ranged attacks alone. The melee multiplier reaches a melee attack of any school; the
+	// Melee and ranged attacks alone. The melee multiplier reaches a melee attack of any school. The
 	// flat ranged amount reaches physical ranged attacks, and a mask without physical has no field.
 	dbcenums.A_MOD_MELEE_DAMAGE_TAKEN_PCT: func(p *parser, e *Effect, v float64) *attachment {
 		return p.pseudoMultiplier("melee-damage-taken", "MeleeDamageTakenMultiplier",
@@ -375,7 +375,7 @@ var auraTable = map[dbcenums.EffectAuraType]row{
 	},
 
 	// Healing. 135 is the flat bonus to healing done, 136 the multiplier on it, and 118 the
-	// multiplier on healing taken; 115 is the flat bonus to healing taken.
+	// multiplier on healing taken. 115 is the flat bonus to healing taken.
 	dbcenums.A_MOD_HEALING_DONE: func(p *parser, e *Effect, v float64) *attachment {
 		return p.statBuff(stats.HealingPower, v)
 	},
@@ -457,7 +457,7 @@ var auraTable = map[dbcenums.EffectAuraType]row{
 		return p.statMultiplier([]stats.Stat{stats.Health}, core.MultiplierFromPercent(v))
 	},
 
-	// Armor is school 1 of the resistance aura; the other bits are the five magic resistances.
+	// Armor is school 1 of the resistance aura, and the other bits are the five magic resistances.
 	dbcenums.A_MOD_RESISTANCE: func(p *parser, e *Effect, v float64) *attachment {
 		return p.statsBuff(resistanceStats(e.Misc), v)
 	},
@@ -781,7 +781,7 @@ func skipRow(_ *parser, _ *Effect, _ float64) *attachment {
 }
 
 // The most power the unit's bar holds, by the power type the misc value names. The game files state
-// rage on a 0-1000 bar and energy as it is; mana is the Mana stat, which the sim keeps as the maximum.
+// rage on a 0-1000 bar and energy as it is. Mana is the Mana stat, which the sim keeps as the maximum.
 // A unit without the rage or energy bar the row names has no maximum to raise, so the row is skipped
 // there. A dry run's unit has no bar at all, so it answers what a unit with the bar would attach.
 func maxPowerRow(p *parser, e *Effect, v float64) *attachment {

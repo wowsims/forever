@@ -23,8 +23,8 @@ class TriggerSignal {
 
 	/**
 	 * Register an abort callback.
-	 * @returns A function that removes the callback again. Callers that register per
-	 * request against long-lived signals must call it when the request settles, or the
+	 * @returns A function that removes the callback again. When registering per
+	 * request against long-lived signals, call it when the request settles, or the
 	 * list grows for the life of the run.
 	 */
 	onTrigger(cb: () => Promise<void>): () => void {

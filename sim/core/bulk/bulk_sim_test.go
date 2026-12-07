@@ -401,7 +401,7 @@ func TestEstimateBulkSimIterationsCountsTheCeilingThenTheShownRows(t *testing.T)
 	}
 }
 
-// Iteration i is at seed `seed + i`; the first maximum and the last minimum keep their seeds.
+// Iteration i is at seed `seed + i`. The first maximum and the last minimum keep their seeds.
 func TestBulkSimDistributionMetricsFromValues(t *testing.T) {
 	lane := rankingLane{blocks: [][]float64{{8, 12, 24}, {8, 24}}}
 	for _, values := range lane.blocks {

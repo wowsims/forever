@@ -198,7 +198,7 @@ export interface CastBeganLog extends BaseLog {
 	readonly castTime: number;
 	readonly gcd: number;
 	readonly effectiveTime: number;
-	// The rotation entry that launched the cast; null when the Casting line names none.
+	// The rotation entry that launched the cast, or null when the Casting line names none.
 	readonly aplEntryPath: AplEntryPath | null;
 }
 

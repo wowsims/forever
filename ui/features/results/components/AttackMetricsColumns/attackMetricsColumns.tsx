@@ -40,7 +40,7 @@ export interface TicksColumnConfig {
 	format: (value: number) => string;
 	/** Sorts as 0 whatever the cell shows. */
 	zeroWhen?: (metric: ActionMetrics) => boolean;
-	/** Renders a dash instead of the numbers. Damage dashes a passive action's Avg Cast; dtps does not. */
+	/** Renders a dash instead of the numbers. Damage dashes a passive action's Avg Cast, and dtps does not. */
 	dashWhen?: (metric: ActionMetrics) => boolean;
 	meta?: MetricsColumnMeta;
 }
@@ -56,7 +56,7 @@ export interface RateColumnConfig {
  * The column shapes the damage, damage-taken and healing tables share.
  *
  * The caller writes its own array and hands every builder the metric fields, the header key and the
- * tooltip ids it wants; a builder fixes only how one named shape renders. A column shape none of these
+ * tooltip ids it wants. A builder fixes only how one named shape renders. A column shape none of these
  * covers is written inline with `createMetricsColumnHelper` and dropped into the same array.
  */
 export const attackMetricsColumns = {

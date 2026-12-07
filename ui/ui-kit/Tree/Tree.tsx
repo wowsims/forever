@@ -109,7 +109,7 @@ export const Items = ({ className, testId, children }: TreeItemsProps) => {
 			register,
 			unregister,
 			indexOf: key => order.indexOf(key),
-			// Two comparisons with the neighbours the order names; any mismatch re-sorts the whole list.
+			// Two comparisons with the neighbours the order names. Any mismatch re-sorts the whole list.
 			check: (key, index) => {
 				const element = elements.current.get(key);
 				if (!element) return;

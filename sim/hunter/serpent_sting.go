@@ -5,7 +5,7 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Rank 8 is the last rank the trainer teaches; rank 9 comes from the Guide: Serpent Sting IX book.
+// Rank 8 is the last rank the trainer teaches. Rank 9 comes from the Guide: Serpent Sting IX book.
 var serpentStingTrainerRank = spellData.SerpentSting.Trained().Highest()
 var serpentStingBookRank = spellData.SerpentSting.BookRank()
 

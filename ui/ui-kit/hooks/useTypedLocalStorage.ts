@@ -34,7 +34,7 @@ let watching = false;
 const watchOtherTabs = () => {
 	if (watching || typeof window === 'undefined') return;
 	watching = true;
-	// Only fires for writes made by other tabs; `key` is null when one of them called `clear()`.
+	// Only fires for writes made by other tabs, and `key` is null when one of them called `clear()`.
 	window.addEventListener('storage', event => {
 		if (event.key === null) [...listeners.keys()].forEach(refresh);
 		else if (listeners.has(event.key)) refresh(event.key);
@@ -61,7 +61,7 @@ const snapshotOf = (key: string) => () => {
 	return raw.get(key) ?? null;
 };
 
-/** `initialValue` is returned when the key is absent; it is never written. */
+/** `initialValue` is returned when the key is absent, and `initialValue` is never written. */
 export const useTypedLocalStorage = <T>(key: string, parse: LocalStorageParser<T>, initialValue?: T): [T | undefined, (value: T) => boolean, () => void] => {
 	const parseRef = useRef(parse);
 	parseRef.current = parse;

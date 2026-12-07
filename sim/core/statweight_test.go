@@ -64,7 +64,7 @@ func TestStatWeightsRaidPreservesTheRequestedRoster(t *testing.T) {
 	}
 }
 
-// A stat's runs below and above the baseline; low is nil for a stat simulated above it only.
+// A stat's runs below and above the baseline, and low is nil for a stat simulated above it only.
 type statWeightStatRuns struct {
 	statData  *proto.StatWeightsStatData
 	low, high *proto.RaidSimResult
@@ -324,7 +324,8 @@ func TestStatWeightsRunEveryRequestAtAFixedCount(t *testing.T) {
 	}
 }
 
-// A rating with a percent steps by its rating per percent and a percent pseudo stat by 1; defense, agility, armor penetration and weapon DPS keep their own steps.
+// A rating with a percent steps by its rating per percent and a percent pseudo stat by 1. Defense, agility, armor
+// penetration and weapon DPS keep their own steps.
 func TestStatWeightsStepEachPercentStatByOnePercent(t *testing.T) {
 	requests := buildStatWeightRequests(&proto.StatWeightsRequest{
 		Player:     &proto.Player{},
@@ -383,7 +384,7 @@ func TestStatWeightsStepEachPercentStatByOnePercent(t *testing.T) {
 	}
 }
 
-// Only a stat with a rating per percent, weapon DPS or a hand's weapon skill has a step to weigh it by; anything
+// Only a stat with a rating per percent, weapon DPS or a hand's weapon skill has a step to weigh it by. Anything
 // else, like a per-hand sheet value or reduced crit taken, panics.
 func TestStatWeightsRefuseAnUnsupportedPseudoStat(t *testing.T) {
 	for _, pseudoStat := range []proto.PseudoStat{
@@ -706,7 +707,7 @@ func TestStatWeightsSkipAStatWhoseRunRepeatsTheBaseline(t *testing.T) {
 	}
 }
 
-// A target caps each lane at Max times the floor, or at the int32 range without a Max; no target runs every lane the
+// A target caps each lane at Max times the floor, or at the int32 range without a Max. No target runs every lane the
 // request's count.
 func TestStatWeightRoundRuleCapsATarget(t *testing.T) {
 	const floor = StatWeightTargetProbeIterations / 2
@@ -791,7 +792,7 @@ func TestStatWeightsPairAStatThatStoppedEarlyWithTheBaselinePrefix(t *testing.T)
 	firstBase, firstRuns := noisyStatWeightResults(requests, 0, perSide)
 	longBase, longRuns := noisyStatWeightResults(requests, 0, 2*perSide)
 
-	// Hit rating keeps only its first iterations; agility and the baseline run on.
+	// Hit rating keeps only its first iterations. Agility and the baseline run on.
 	longRuns[slices.IndexFunc(longRuns, isHitRatingRuns)] = firstRuns[slices.IndexFunc(firstRuns, isHitRatingRuns)]
 	early := computeStatWeights(pairedStatWeightCalc(requests, longBase, longRuns))
 	trimmed := computeStatWeights(pairedStatWeightCalc(requests, firstBase, firstRuns))
@@ -883,7 +884,7 @@ func weaponTesterHitStatWeightsRequest() *proto.StatWeightsRequest {
 }
 
 // The probe of weaponTesterHitStatWeightsRequest, and the same request at a Target ± of half the probe's hit rating EP
-// ±, Max 8, with that run's result and progress reports. Run once for every test that reads them; read only.
+// ±, Max 8, with that run's result and progress reports. Run once for every test that reads them. Read only.
 type weaponTesterTargetRuns struct {
 	probe   *proto.StatWeightsResult
 	request *proto.StatWeightsRequest

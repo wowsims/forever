@@ -66,7 +66,7 @@ export const MultiComboBox = ({
 										<Chip
 											label={entry.name}
 											nameAs="span"
-											// Base UI marks a disabled chip data-disabled, which hides a kit Chip; the picks stay in view.
+											// Base UI marks a disabled chip data-disabled, which hides a kit Chip. The picks stay in view.
 											rootProps={{ ...props, title: entry.name, 'data-disabled': undefined }}
 											confirmDelete={false}
 											deleteLabel={removeLabel}

@@ -53,7 +53,7 @@ func Collect(root string, old *siml.Names) (*Collection, error) {
 	return c, nil
 }
 
-// The specs the sim can build, each with its talent ranks; the others are skipped.
+// The specs the sim can build, each with its talent ranks. The others are skipped.
 func (c *Collection) specBuilds(root string) ([]*specBuild, error) {
 	var specs []*specBuild
 	for _, info := range siml.Specs() {
@@ -695,7 +695,7 @@ func (s *specBuild) usable(id int32) (*core.Item, bool) {
 	return item, item != nil && wearable(item, s.info.Class) && len(core.EligibleSlotsForItem(item)) > 0
 }
 
-// The source configuration with the items on, each in its first free slot, with the profession it needs; nil when
+// The source configuration with the items on, each in its first free slot, with the profession it needs, or nil when
 // the class cannot wear one of them or no slot is free.
 func (s *specBuild) withGear(src *sources, source string, ids ...int32) *build {
 	player := googleClone(s.source)

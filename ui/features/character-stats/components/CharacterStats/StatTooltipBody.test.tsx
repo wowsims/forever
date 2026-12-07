@@ -4,7 +4,8 @@ import { makeStatAttribution, showStat } from '@testing/storybook/fixtures/chara
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-// The loader that feeds i18next is stubbed empty under vitest, so `t` would otherwise echo the key; only the percent sign is given a value.
+// The loader that feeds i18next is stubbed empty under vitest, so `t` would otherwise echo the key. Only the percent
+// sign is given a value.
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => (key === 'sidebar.character_stats.percent_suffix' ? '%' : key) } }));
 
 import { StatTooltipBody, type StatTooltipBodyProps } from './StatTooltipBody';
@@ -38,8 +39,8 @@ describe('StatTooltipBody', () => {
 		const MELEE_HIT = UnitStat.fromPseudoStat(PseudoStat.PseudoStatMeleeHitPercent);
 		const BLOCK = UnitStat.fromPseudoStat(PseudoStat.PseudoStatBlockPercent);
 
-		// The back end's cumulative gear stage holds the base, the real gear and the bonus rating's percent in one percent pseudo stat; a gated row holds 0.
-		// The bonus stats carry the rating alone.
+		// The back end's cumulative gear stage holds the base, the real gear and the bonus rating's percent in one percent
+		// pseudo stat. A gated row holds 0. The bonus stats carry the rating alone.
 		const tooltipRows = (
 			hand: UnitStat,
 			{ base = 0, realGear = 0, bonusPercent, gated = false }: { base?: number; realGear?: number; bonusPercent: number; gated?: boolean },

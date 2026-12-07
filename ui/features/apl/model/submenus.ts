@@ -2,7 +2,7 @@ import i18n from '@i18n/config';
 import type { ChoiceEntry, ChoiceOption } from '@ui-kit/ChoiceField';
 
 /**
- * An option filed by path. A string segment names a category submenu; a value segment files it
+ * An option filed by path. A string segment names a category submenu. A value segment files it
  * under the option carrying that value, which is how a pet is filed under its owner.
  */
 export interface PathOption<V> extends Omit<ChoiceOption<V>, 'submenu'> {

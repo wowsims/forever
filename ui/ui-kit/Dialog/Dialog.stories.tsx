@@ -119,7 +119,7 @@ export const ScrollContents: Story = {
 	},
 };
 
-/** The viewport inset in both directions, for a tool that wants all the room it can get; the body scrolls inside it. */
+/** The viewport inset in both directions, for a tool that wants all the room it can get. The body scrolls inside it. */
 export const Full: Story = {
 	args: { size: 'full', scrollContents: true, title: 'Stat sweep', footer: <Button>Run</Button> },
 };

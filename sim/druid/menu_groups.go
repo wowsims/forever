@@ -19,7 +19,7 @@ func (druid *Druid) registerFeralMenuGroups() {
 		{"spell.cat.stealth", []spelldata.Ladder{spellData.Prowl, spellData.Ravage, spellData.Pounce}},
 		{"spell.bear", []spelldata.Ladder{spellData.Maul, spellData.Swipe, spellData.Lacerate, spellData.PrimalBite, spellData.Enrage, spellData.DemoralizingRoar}},
 		{"spell.utility", []spelldata.Ladder{spellData.FaerieFire, spellData.Dash, spellData.Cower, spellData.Growl, spellData.ChallengingRoar, spellData.Bash, feralCharges}},
-		// Filed beside the major cooldowns; the bear's Barkskin is one.
+		// Filed beside the major cooldowns. The bear's Barkskin is one.
 		{"cooldowns", []spelldata.Ladder{spellData.Barkskin, spellData.FrenziedRegeneration}},
 	}
 	druid.OnSpellRegistered(func(spell *core.Spell) {

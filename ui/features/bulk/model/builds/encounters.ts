@@ -32,7 +32,7 @@ export const formatEncounterDuration = ({ duration, durationVariation }: Encount
 export const formatEncounterSummary = (encounter: EncounterSummaryFields): string =>
 	`${formatEncounterDuration(encounter)} · ${t('targets', { count: Math.max(1, encounter.targets.length) })}`;
 
-// The current encounter runs unnamed; every view calls it "Current".
+// The current encounter runs unnamed, and every view calls it "Current".
 export const encounterLabel = ({ isCurrent, name }: Pick<BulkEncounterResults, 'isCurrent' | 'name'>): string =>
 	isCurrent ? i18n.t('bulk_tab.results.current') : name;
 

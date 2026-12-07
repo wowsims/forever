@@ -81,7 +81,7 @@ export const BulkTabBody = () => {
 	const [selectedEncounter, selectEncounter] = useBulkResultSelection();
 	const selector = useSelectorModalState();
 	const resultsMode = useRef(builds);
-	// Starting a run clears its mode's results and drops back to setup; finishing one opens the results. Switching modes
+	// Starting a run clears its mode's results and drops back to setup. Finishing one opens the results. Switching modes
 	// swaps the results shown and keeps the pane.
 	useEffect(() => {
 		if (resultsMode.current !== builds) {

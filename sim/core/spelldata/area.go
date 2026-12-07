@@ -5,7 +5,7 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
-// Terrain area groups, each citing a tooltip; any other group is a single zone.
+// Terrain area groups, each citing a tooltip. Any other group is a single zone.
 var areaTypeByGroup = map[int32]proto.AreaType{
 	9161: proto.AreaType_AreaTypeForestGrassland,   // "in Forest and Grassland areas", Grovewalker 1306076
 	9165: proto.AreaType_AreaTypeMountainous,       // "in Mountainous areas", Might of Bedrock 1308764
