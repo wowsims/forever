@@ -2,7 +2,7 @@ import type { ContentRow, RotationModel, Row, RowItem } from '@features/results/
 import type { ActionId } from '@sim/proto/action_id';
 
 /** Enough of an `ActionId` for `useActionId` to resolve without filling. */
-export const actionId = (name: string): ActionId =>
+const actionId = (name: string): ActionId =>
 	({
 		equalityKey: () => name,
 		reforgeId: 0,

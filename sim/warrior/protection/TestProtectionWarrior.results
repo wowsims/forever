@@ -91,6 +91,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 565.43586
+  tps: 1898.59749
+  dtps: 333.95707
+  hps: 42.80222
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 561.45159
@@ -848,6 +857,15 @@ dps_results: {
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantBoots-MinorSpeed-911"
+ value: {
+  dps: 572.66894
+  tps: 1918.02042
+  dtps: 326.82654
+  hps: 42.75138
+ }
+}
+dps_results: {
+ key: "TestProtectionWarrior-AllItems-EnchantBoots-Speed-8737"
  value: {
   dps: 572.66894
   tps: 1918.02042

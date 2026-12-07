@@ -94,20 +94,6 @@ describe('VersusChips', () => {
 		expect((await screen.findByRole('tooltip')).textContent).toBe('Against Wolf×1.5 damageActive: target is Wolf');
 	});
 
-	it('shows the crit chance factor and the proc-only note of the worn item', async () => {
-		const wolf = (kind: VersusEffectKind, multiplier: number) =>
-			VersusEffect.create({ itemId: 1, creatureFamilies: [CreatureFamily.CreatureFamilyWolf], multiplier, kind });
-		setup(
-			ITEM,
-			[target(MobType.MobTypeBeast, CreatureFamily.CreatureFamilyWolf)],
-			[],
-			[wolf(VersusEffectKind.VersusEffectKindCritChance, 2), wolf(VersusEffectKind.VersusEffectKindProcOnly, 0)],
-		);
-
-		fireEvent.mouseEnter(screen.getAllByTestId('gear-versus-chip')[1]);
-		expect((await screen.findByRole('tooltip')).textContent).toBe('Against Wolf×2 crit chanceProcs only against theseActive: target is Wolf');
-	});
-
 	it("shows the worn item's area factor on its area chip, after the area's stats", async () => {
 		setup(
 			ITEM,

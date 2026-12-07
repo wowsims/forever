@@ -6,7 +6,7 @@ export type PillRounded = 'full' | 'xs';
 export type PillSize = 'xs' | 'sm' | 'md';
 
 export interface PillProps extends ComponentPropsWithoutRef<'span'> {
-	/** The text colour; the background is a tint of it. */
+	/** The text colour, with a background that is a tint of it. */
 	tone?: PillTone;
 	size?: PillSize;
 	rounded?: PillRounded;

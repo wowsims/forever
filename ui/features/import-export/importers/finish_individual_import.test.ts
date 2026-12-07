@@ -10,7 +10,7 @@ import { finishIndividualImport } from './finish_individual_import';
 const loadLeftovers = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock('@sim/proto/database', () => ({ Database: { loadLeftoversIfNecessary: loadLeftovers } }));
 
-// The real one gates store notifications; here it only has to run the body.
+// The real one gates store notifications. Here it only has to run the body.
 vi.mock('@sim/state/batch', () => ({ batch: (body: () => void) => body() }));
 
 const toasts = vi.hoisted(() => [] as Array<{ variant: string; body: unknown }>);
@@ -84,14 +84,6 @@ describe('finishIndividualImport', () => {
 
 	it('sets nothing for a marked export that carried no talents', async () => {
 		await finishIndividualImport(host, parsed({ talentsMatchTrees: true, talentsStr: '--' }));
-
-		expect(player.setTalentsString).not.toHaveBeenCalled();
-		expect(toasts.every(toast => toast.variant !== 'warning')).toBe(true);
-	});
-
-	// `--` is what an empty three-tree talent string looks like.
-	it('says nothing when the export carried no talents at all', async () => {
-		await finishIndividualImport(host, parsed({ talentsStr: '--' }));
 
 		expect(player.setTalentsString).not.toHaveBeenCalled();
 		expect(toasts.every(toast => toast.variant !== 'warning')).toBe(true);

@@ -67,7 +67,7 @@ var ItemSetImperialPlate = core.NewItemSet(core.ItemSet{
 // Blacksmithing - Plate
 // https://www.wowhead.com/forever/item-set=1968/blessed-plate
 //
-// The 4-piece bonus reaches party members within 30 yards; the sim gives it to the wearer alone (R-0059).
+// The 4-piece bonus reaches party members within 30 yards. The sim gives it to the wearer alone (R-0059).
 var ItemSetBlessedPlate = core.NewItemSet(core.ItemSet{
 	ID:    1968,
 	Name:  "Blessed Plate",
@@ -282,7 +282,7 @@ var (
 	wildHeartBuff    = spelldata.MustFind(1302707) // 4pc: the movement speed it gives
 )
 
-// The energize proc of Wildheart Raiment and of the Feralheart Raiment reissue; the dummy effect's 5 is
+// The energize proc of Wildheart Raiment and of the Feralheart Raiment reissue. The dummy effect's 5 is
 // not a chance.
 // PPM measurement in EV-0144.
 // Which casts roll in EV-0144.
@@ -311,7 +311,7 @@ func wildheartEnergize(name string) core.ApplySetBonus {
 }
 
 // The energy listener. A tick fills a rogue's bar and a druid's in Cat Form and in a bear form, whose gain
-// comes back with Cat Form; in caster form a tick is left out.
+// comes back with Cat Form. In caster form a tick is left out.
 // Swings and ticks in EV-0144.
 // TODO: The manager reads the main hand's speed when it is built, so a druid that shifts between Cat Form
 // and a bear form keeps the paw of the form it started in.
@@ -1187,7 +1187,7 @@ func summonArcaneElemental(agent core.Agent, setBonusAura *core.Aura) {
 	character := agent.GetCharacter()
 	elementals := shared.Guardians(character, arcaneElementalCall)
 
-	// A summon takes an elemental that is not up; the 15 s rest leaves one free whenever a summon comes.
+	// A summon takes an elemental that is not up. The 15 s rest leaves one free whenever a summon comes.
 	config := procSpellConfig(character, arcaneElementalCall)
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		shared.SummonGuardians(sim, elementals, target)

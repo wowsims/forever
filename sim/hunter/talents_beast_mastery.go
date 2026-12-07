@@ -82,7 +82,7 @@ func (hunter *Hunter) registerFerocity() {
 }
 
 // Effect 1 is the chance of Tamed Pet Passive (20784), which states 0, to cast Frenzy (19615) off
-// a crit. 20784 is not in the store; its ProcTypeMask is every direct hit dealt.
+// a crit. 20784 is not in the store. Its ProcTypeMask is every direct hit dealt.
 func (hunter *Hunter) registerFrenzy() {
 	if hunter.Talents.Frenzy == 0 || hunter.Pet == nil {
 		return

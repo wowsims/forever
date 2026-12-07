@@ -6,7 +6,7 @@ import (
 )
 
 // The internals the tests of the generated buffs read. Those tests sit in package core_test, beside
-// this file, because they import sim/core/buffs, which imports core; that import is also what
+// this file, because they import sim/core/buffs, which imports core. That import is also what
 // registers the buff hooks for every other test in this directory.
 
 func NewGeneratedBuffTestCharacter() *Character {

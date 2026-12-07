@@ -123,7 +123,7 @@ var ItemSetBattlegearOfWrath = core.NewItemSet(core.ItemSet{
 			consume.TriggerImmediately = true
 			parry.AttachProcTrigger(consume)
 
-			// The rate is the proc chance column, which the tooltip's $h% says is a real roll; the
+			// The rate is the proc chance column, which the tooltip's $h% says is a real roll. The
 			// block it fires on is the spell's.
 			trigger := spelldata.ProcTrigger(&warrior.Character, wrathParryProc,
 				func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {

@@ -147,6 +147,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 531.25206
+  tps: 1850.21455
+  dtps: 319.86596
+  hps: 154.52767
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 533.33525
@@ -621,6 +630,15 @@ dps_results: {
   tps: 1810.61051
   dtps: 315.9777
   hps: 105.09509
+ }
+}
+dps_results: {
+ key: "TestFeralBear-AllItems-EnchantBoots-Speed-8737"
+ value: {
+  dps: 533.74772
+  tps: 1859.35529
+  dtps: 313.66127
+  hps: 156.30384
  }
 }
 dps_results: {

@@ -22,26 +22,30 @@
 
 ## Method
 
-The reports hold 76 wearer streams, 73 runs once a run logged in two reports is counted once, and 14,699 Ancient
-Power (1265634) damage events. A run counts from the first fight its gear shows the tablet in. A stretch of more than
-5 minutes of combat with no proc is left out as the tablet swapped away (63 of 2,851 combat minutes; one run stops
-proccing after 10 minutes with no gear change logged).
+The reports hold 76 wearer streams and 14,699 Ancient Power (1265634) damage events. They hold 73 runs. Count a run
+logged in two reports once. Count a run from the first fight its gear shows the tablet in. Leave out a stretch of more
+than 5 minutes of combat with no proc. Take the tablet as swapped away in it (63 of 2,851 combat minutes). One run stops
+proccing after 10 minutes with no gear change logged.
 
-Ancient Power is a missile, and the log has no event for its launch: its damage lands about 100 ms after a melee hit
-and 300 to 800 ms after an Auto Shot lands. So a hit counts only when it is isolated, with no other damage event of the
-wearer and no Ancient Power within 400 ms of it (melee) or 1,200 ms (ranged and spells), and it procced when Ancient
-Power lands inside that window after it. Which hit a proc belongs to then has one answer, and a hit's timing does not
-depend on its roll. Dual wielders' white swings are split by hand on their damage before crits. Druid melee is taken at
-the form's speed, 1.0 s in Cat Form and 2.5 s in Bear Form, told apart by the white swing interval.
+Ancient Power is a missile, and the log has no event for its launch. Its damage lands about 100 ms after a melee hit,
+and 300 to 800 ms after an Auto Shot lands. Count a hit only when it is isolated. A hit is isolated when no other damage
+event of the wearer and no Ancient Power lands in its window. The window is within 400 ms of the hit (melee) or 1,200 ms
+(ranged and spells). A hit procs when Ancient Power lands inside that window after it. Each proc then has one hit, and a
+hit's timing does not depend on its roll. Split dual wielders' white swings by hand on their damage before crits. Take
+druid melee at the form's speed, 1.0 s in Cat Form and 2.5 s in Bear Form. Tell the form from the white swing interval.
 
-Only the wearer's own cast hits on their first target count as spells. Left out are an area spell's pulses (Volley,
-Blizzard, Consecration, Rain of Fire, Arcane Explosion, Chain Lightning and the like), a second target of the same hit
-within 10 ms, a hit with no cast event of its own, and Windfury, Seal and poison hits. An area spell's chance per target
-is unmeasured.
+Count as spells only the wearer's own cast hits on their first target. Leave out:
 
-Each rate carries two 95% intervals: one from the hits (Wilson for a chance, profile likelihood for a rate per minute)
-and one from 2,000 draws of whole wearers, which also carries how much wearers differ. The margin is the wider half.
-With no procs the wearer draws are all zero, so the bound from the hits is the one that holds.
+- an area spell's pulses (Volley, Blizzard, Consecration, Rain of Fire, Arcane Explosion, Chain Lightning and the like)
+- a second target of the same hit within 10 ms
+- a hit with no cast event of its own
+- Windfury, Seal and poison hits
+
+An area spell's chance per target is unmeasured.
+
+Each rate carries two 95% intervals. One comes from the hits: Wilson for a chance, profile likelihood for a rate per
+minute. The other comes from 2,000 draws of whole wearers, which also carries how much wearers differ. Take the margin
+as the wider half. With no procs, the wearer draws are all zero, so the bound from the hits holds.
 
 ## Rates
 
@@ -49,27 +53,42 @@ With no procs the wearer draws are all zero, so the bound from the hits is the o
 - Proc: equip proc 1318159
 - Rate: 2.95 PPM, measured
 
-24,735 procs on 214,662 rolling hits, 87 wearers, on weapon hits: all hits 2.94 [2.90, 2.98]. The rate is all hits,
-which the one-hand white rate agrees with. One-hand white: 2.88 [2.77, 2.97], 1,532 procs on 10,798 lone units, 46
-wearers. Dual-wield white, which sets no rate: 2.86 [2.75, 3.00], 2,521 procs on 26,614 lone units, 57 wearers. Lone
-Auto Shots: 2.75 [2.55, 2.98], 664 procs on 5,206 lone units, 68 wearers. Specials: 2.89 [2.77, 3.03], 1,859 procs on
-14,560 lone units, 88 wearers; Sinister Strike gives 702 procs on 5,521 of them. Two-roll abilities, priced as one roll:
-2.68, 37 procs on 296 lone units (Execute 13 on 100 and Mongoose Bite 24 on 196), left out of the rate. Travel time,
-pooled over melee and ranged hits: the proc lands a median 379 ms after its hit, 98th percentile 1132 ms, window [-20,
-1142] ms (1,455 isolated hits). Dropping the swapped stretches (167 active minutes, 3% of hits, in 9 runs) moved the
-read from 2.85 to 2.94. The paladin check, which sets no rate: lone white swings 3.00, 142 procs on 941 lone units, 13
-wearers. Left out: 11 of 187 runs in Cat or Bear Form. 6 runs logged in two reports count once. The one-hand white rate
-reads on the melee delivery's window, [-20, 276] ms (a median 130 ms, 98th percentile 266 ms, 4,527 isolated hits), and
-the lone Auto Shots and specials on the ranged delivery's, [-20, 1208] ms (a median 593 ms, 98th percentile 1198 ms, 888
-isolated hits), past 400 ms. The owner takes the rate as measured (2026-11-23). Casters' spell hits, each priced on its
-cast time and 1.5 s at least, read 2.84 [2.47, 3.24] on 445 procs over 5,958 lone units of 24 wearers, and fit better
-than a flat chance per spell hit, 7.47% [6.52, 8.63]. Of the hits no cast logs, direct hits in the log and not periodic
-ticks, Flamestrike's rolls it (73 procs on 896 lone units, 57 predicted) and Ignite's and Blizzard's do not. Thunder
-Clap never rolls it: the tablet investigation on the same sweep's v16 run (`runs/2026-11-22-2335-v16`) found 0 procs on
-1,370 lone Thunder Clap hits, and 0 attributed in its per-kind fit across 3,929 Thunder Clap hits. A warrior's Thunder
-Clap always lands batched with its debuff, so the lone count is a pass over those batches. Debuff-only landings roll
-nothing: 0 procs on 728 lone melee landings and 1,298 lone ranged ones, where the white chance predicts 71 and 175.
-Per-class reads are left out, since casters' runs mix spell procs into the weapon-hit count. Reports from 2026-11-10 to
+All hits read 2.94 [2.90, 2.98], from 24,735 procs on 214,662 rolling hits, 87 wearers, on weapon hits. The rate is all
+hits, which the one-hand white rate agrees with.
+
+- One-hand white: 2.88 [2.77, 2.97], 1,532 procs on 10,798 lone units, 46 wearers.
+- Dual-wield white, which sets no rate: 2.86 [2.75, 3.00], 2,521 procs on 26,614 lone units, 57 wearers.
+- Lone Auto Shots: 2.75 [2.55, 2.98], 664 procs on 5,206 lone units, 68 wearers.
+- Specials: 2.89 [2.77, 3.03], 1,859 procs on 14,560 lone units, 88 wearers. Sinister Strike gives 702 procs on 5,521
+  of them.
+- Two-roll abilities, priced as one roll: 2.68, 37 procs on 296 lone units (Execute 13 on 100 and Mongoose Bite 24 on
+  196). They are left out of the rate.
+- Travel time, pooled over melee and ranged hits: the proc lands a median 379 ms after its hit, 98th percentile 1132
+  ms. The window is [-20, 1142] ms (1,455 isolated hits).
+- Paladin check, which sets no rate: lone white swings 3.00, 142 procs on 941 lone units, 13 wearers.
+
+Dropping the swapped stretches (167 active minutes, 3% of hits, in 9 runs) moved the read from 2.85 to 2.94. Left out:
+11 of 187 runs in Cat or Bear Form. 6 runs logged in two reports count once.
+
+The one-hand white rate reads on the melee delivery's window, [-20, 276] ms (a median 130 ms, 98th percentile 266 ms,
+4,527 isolated hits). The lone Auto Shots and specials read on the ranged delivery's window, [-20, 1208] ms. That window
+has a median 593 ms, 98th percentile 1198 ms and 888 isolated hits. It is past 400 ms. The owner takes the rate as
+measured (2026-11-23).
+
+Casters' spell hits, each priced on its cast time and 1.5 s at least, read 2.84 [2.47, 3.24]. That is on 445 procs over
+5,958 lone units of 24 wearers. They fit better than a flat chance per spell hit, 7.47% [6.52, 8.63].
+
+Of the hits no cast logs (direct hits in the log, not periodic ticks), Flamestrike's rolls it: 73 procs on 896 lone
+units, 57 predicted. Ignite's and Blizzard's do not.
+
+Thunder Clap never rolls it. The tablet investigation on the same sweep's v16 run (`runs/2026-11-22-2335-v16`) found 0
+procs on 1,370 lone Thunder Clap hits. Its per-kind fit attributes 0 across 3,929 Thunder Clap hits. A warrior's Thunder
+Clap always lands batched with its debuff. So the lone count is a pass over those batches.
+
+Debuff-only landings roll nothing. They show 0 procs on 728 lone melee landings and 1,298 lone ranged ones. The white
+chance predicts 71 and 175 on those.
+
+Leave out per-class reads, since casters' runs mix spell procs into the weapon-hit count. Reports from 2026-11-10 to
 2026-11-22.
 
 Reports and fights: 12MCBnGNPTK9pwZD 1-16; 1GBhzTR8CZwcJfFV 89 fights from 1 to 99; 1JLq46yg7wYNhan9 1-28;
@@ -121,10 +140,15 @@ Wand Shoot spans too few speeds to tell a rate per minute from a flat chance.
 
 ## Auto Shot and haste
 
-Hunters shot faster than their bow's speed, three in four Auto Shots 10 to 50% faster. Over 2,415 Auto Shots fired in an unbroken string (each 0.5 to
-1.15 times the bow's speed after the one before), a rate on the bow's speed (2.54 PPM, 95% 2.27 to 2.82), a rate on the
-hasted interval (3.06 PPM, 95% 2.74 to 3.40) and a flat 12.1% fit equally well, within 0.2 of each other in
-log-likelihood. Most wearers shoot a 2.8 s bow, so the speeds span too little to tell them apart.
+Hunters shot faster than their bow's speed. Three in four Auto Shots came 10 to 50% faster. An unbroken string is a
+run of Auto Shots each 0.5 to 1.15 times the bow's speed after the one before. Over 2,415 Auto Shots fired in such
+strings, three models fit equally well, within 0.2 of each other in log-likelihood:
+
+- A rate on the bow's speed: 2.54 PPM, 95% 2.27 to 2.82.
+- A rate on the hasted interval: 3.06 PPM, 95% 2.74 to 3.40.
+- A flat 12.1% chance.
+
+Most wearers shoot a 2.8 s bow, so the speeds span too little to tell them apart.
 
 | Bow speed over interval | Shots | Procs | Chance | 95%          |
 | ----------------------- | ----- | ----- | ------ | ------------ |
@@ -135,9 +159,9 @@ log-likelihood. Most wearers shoot a 2.8 s bow, so the speeds span too little to
 
 ## Damage
 
-Ancient Power crits at the wearer's own rate, 12.4% over all procs and from 5.5% for warriors to 16.2% for druids, and
-2.7% of procs miss or are resisted. The median hit per class runs from 70 to 81 against the row's 69 to 81, and a
-mage's (77) sits inside the row's range as a warrior's (70) does, so spell power adds nothing.
+Ancient Power crits at the wearer's own rate: 12.4% over all procs, from 5.5% for warriors to 16.2% for druids. 2.7% of
+procs miss or are resisted. The median hit per class runs from 70 to 81, against the row's 69 to 81. A mage's median
+(77) sits inside the row's range, as a warrior's (70) does. So spell power adds nothing.
 
 ## Count of the 2026-11-06 to 2026-11-22 reports
 

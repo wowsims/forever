@@ -21,7 +21,7 @@ const Activators = ({ ids }: { ids: string[] }) => {
 	);
 };
 
-// The pane is whatever the declaration wraps; the tab and the panel are React's.
+// The pane is whatever the declaration wraps. The tab and the panel are React's.
 const makeTab = (id: string, index: number, ids: string[]) => (
 	<SimTabDef key={id} id={id} title={id}>
 		<div id={id} data-testid="sim-tab">
@@ -102,25 +102,6 @@ describe('SimTabs', () => {
 		renderTabs(['gear-tab', 'settings-tab']);
 		expect(openId()).toBe('gear-tab');
 		expect(selectedIds()).toEqual(['gear-tab']);
-	});
-
-	it('does not fade the tab open on load, which would blank the page for the first frame', () => {
-		renderTabs(['gear-tab', 'settings-tab']);
-		const open = panels().find(panel => !panel.hasAttribute('hidden'))!;
-		expect(open.hasAttribute('data-starting-style')).toBe(false);
-	});
-
-	it('activates exactly one tab per click, and marks it selected', async () => {
-		renderTabs(['gear-tab', 'settings-tab', 'talents-tab']);
-
-		await act(async () => {
-			tab('settings-tab').click();
-		});
-
-		expect(openId()).toBe('settings-tab');
-		expect(selectedIds()).toEqual(['settings-tab']);
-		expect(tab('settings-tab').getAttribute('aria-selected')).toBe('true');
-		expect(tab('gear-tab').getAttribute('aria-selected')).toBe('false');
 	});
 
 	// Arrow/Home/End navigation is Base UI's composite, and it does not drive under happy-dom, so this

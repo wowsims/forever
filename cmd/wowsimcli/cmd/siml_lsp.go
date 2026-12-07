@@ -18,8 +18,8 @@ import (
 //	go run --tags=with_db ./cmd/wowsimcli siml lsp
 //
 // It reads the name table and the item database from the repository each file sits in, so it checks files without
-// the with_db tag; siml/sim needs the tag, as `siml sim` does. It exits when the client sends exit or closes stdin,
-// with status 1 when no shutdown came first.
+// the with_db tag. The siml/sim request needs the tag, as `siml sim` does. It exits when the client sends exit or
+// closes stdin, with status 1 when no shutdown came first.
 func simlLSP(out, errOut io.Writer, args []string) error {
 	flags := newFlags("lsp [-stdio]", errOut)
 	flags.Bool("stdio", true, "serve on stdin and stdout (the only transport)")

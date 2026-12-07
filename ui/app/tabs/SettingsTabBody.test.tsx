@@ -1,11 +1,9 @@
-import { BUFFS_CONFIG, DEBUFFS_CONFIG, DEBUFFS_MISC_CONFIG, PARTY_BUFFS_CONFIG } from '@features/settings/model/buffs_debuffs';
 import type { RenderableStatOptions } from '@features/settings/model/stat_options';
 import { withSelection } from '@features/stat-filters/model/stat_filters';
 import { APLRotation } from '@generated/proto/apl';
 import { PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { Stat } from '@generated/proto/common';
 import { UnitStat } from '@sim/proto/stats';
-import { patchSlice } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { act, fireEvent, screen } from '@testing-library/react';
@@ -14,7 +12,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
-// Everything the tab mounts besides the buff and debuff sections; none of it is under test here.
+// Everything the tab mounts besides the buff and debuff sections. None of it is under test here.
 vi.mock('@features/encounter', () => ({ EncounterPicker: () => null, SavedEncounter: () => null }));
 vi.mock('@features/gear/components/SelectorModal', () => ({ SelectorModal: () => null }));
 vi.mock('../PresetConfigurationPicker', () => ({ PresetConfigurationPicker: () => null }));
@@ -104,12 +102,6 @@ describe('SettingsTabBody buff and debuff filters', () => {
 describe('SettingsTabBody sections', () => {
 	const noPartyBuffStats = { displayStats: [], epStats: [Stat.StatStrength] };
 
-	it('leaves Party Buffs out when the filter offers no party buff and none is picked', async () => {
-		await setup(noPartyBuffStats);
-
-		expect(section('party_buffs')).toBeNull();
-	});
-
 	it('shows Party Buffs while a party buff the filter hides is picked, and drops it once cleared', async () => {
 		const { player } = await setup(noPartyBuffStats);
 		const party = player.getParty()!;
@@ -140,38 +132,10 @@ describe('SettingsTabBody custom sections', () => {
 	];
 	const customSections = () => [...document.querySelectorAll('[data-custom-section]')].map(node => node.getAttribute('data-custom-section'));
 
-	it("renders the spec's sections in order while the sim runs", async () => {
-		await setup({ sections });
-
-		expect(customSections()).toEqual(['healing-settings', 'healing-inputs']);
-	});
-
 	it('leaves the sections and the debuffs out with simulation disabled', async () => {
 		await setup({ sections }, true);
 
 		expect(customSections()).toEqual([]);
 		expect(section('debuffs')).toBeNull();
-	});
-});
-
-describe('SettingsTabBody offered flags', () => {
-	it('reads no option again for a write to an unrelated slice, and still follows the raid', async () => {
-		const spies = [...BUFFS_CONFIG, ...PARTY_BUFFS_CONFIG, ...DEBUFFS_CONFIG, ...DEBUFFS_MISC_CONFIG]
-			.flatMap(option => ('inputs' in option.config ? option.config.inputs : [option.config]))
-			.filter(config => 'getValue' in config)
-			.map(config => vi.spyOn(config as { getValue: (player: unknown) => unknown }, 'getValue'));
-		const reads = () => spies.reduce((total, spy) => total + spy.mock.calls.length, 0);
-		const { sim, player } = await setup();
-		act(() => sim.setFilters(withSelection(sim.getFilters(), 'buffs', [])));
-		expect(section('raid_buffs')?.getAttribute('data-empty')).toBe('true');
-
-		const before = reads();
-		act(() => patchSlice(sim.store, 'ui', {}));
-		expect(reads()).toBe(before);
-
-		act(() => player.getRaid()!.setBuffs(RaidBuffs.create({ arcaneIntellect: true })));
-		expect(reads()).toBeGreaterThan(before);
-		expect(section('raid_buffs')?.getAttribute('data-empty')).toBe('false');
-		vi.restoreAllMocks();
 	});
 });

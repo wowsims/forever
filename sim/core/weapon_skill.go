@@ -8,7 +8,7 @@ import (
 )
 
 // The unit's bonus weapon skill for the weapon held in the slot, on top of its level-based skill. A
-// main-hand or off-hand weapon adds that hand's bonus; an empty hand and a feral form take none.
+// main-hand or off-hand weapon adds that hand's bonus. An empty hand and a feral form take none.
 func GetWeaponSkill(unit *Unit, weapon *Item, slot proto.ItemSlot) float64 {
 	if unit.PseudoStats.FeralCombatEnabled {
 		return unit.PseudoStats.FeralCombatSkill
@@ -53,7 +53,7 @@ func (character *Character) weaponSkillsProto() []*proto.WeaponSkillValue {
 	return skills
 }
 
-// Sets each listed skill's bonus over the level-based skill; a skill the list leaves out stays at the maximum.
+// Sets each listed skill's bonus over the level-based skill. A skill the list leaves out stays at the maximum.
 func (character *Character) applyWeaponSkills(weaponSkills []*proto.WeaponSkillValue) {
 	for _, weaponSkill := range weaponSkills {
 		if weaponSkill.Skill == proto.WeaponSkill_WeaponSkillFeralCombat && character.Class == proto.Class_ClassDruid {
@@ -64,7 +64,7 @@ func (character *Character) applyWeaponSkills(weaponSkills []*proto.WeaponSkillV
 	}
 }
 
-// An item's weapon skill goes on top of the stated skill, and every copy worn counts; sign -1 takes it off.
+// An item's weapon skill goes on top of the stated skill, and every copy worn counts. A sign of -1 takes it off.
 // A druid's item Feral Combat skill goes on top of the stated Feral Combat skill the same way.
 func (character *Character) addItemWeaponSkills(item *Item, sign float64) {
 	for _, weaponSkill := range item.ScalingOptions[0].GetWeaponSkills() {

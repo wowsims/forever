@@ -100,6 +100,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 392.52744
+  tps: 1212.88335
+  dtps: 329.8086
+  hps: 33.43267
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-ArgentAvenger-13246"
  value: {
   dps: 374.40072
@@ -390,8 +399,8 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 383.51074
-  tps: 1218.11285
+  dps: 383.27546
+  tps: 1217.68935
   dtps: 328.5173
   hps: 33.41144
  }
@@ -713,6 +722,15 @@ dps_results: {
 }
 dps_results: {
  key: "TestProtection-AllItems-EnchantBoots-MinorSpeed-911"
+ value: {
+  dps: 375.62999
+  tps: 1199.18877
+  dtps: 319.80463
+  hps: 34.72439
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-EnchantBoots-Speed-8737"
  value: {
   dps: 375.62999
   tps: 1199.18877

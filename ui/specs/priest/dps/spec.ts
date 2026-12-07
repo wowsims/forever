@@ -68,7 +68,7 @@ export default defineSpec<Spec.SpecDpsPriest>({
 		statCaps: (() => {
 			return new Stats().withPseudoStat(PseudoStat.PseudoStatSchoolHitPercentShadow, 17).withPseudoStat(PseudoStat.PseudoStatSchoolHitPercentHoly, 17);
 		})(),
-		// defaults.siml's rotation would make the page start on the APL; it starts on Auto, which runs the same APL.
+		// defaults.siml's rotation would make the page start on the APL. Instead it starts on Auto, which runs the same APL.
 		rotationType: APLRotation_Type.TypeAuto,
 	},
 

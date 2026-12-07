@@ -11,7 +11,7 @@ import { buildWowheadTooltipDataset, wowheadEntityUrl, wowheadIconUrl, WowheadTo
 
 // Shieldsworn's talent id, the tag on the Shield Specialization mana its Holy Strike causes.
 const SHIELDSWORN_TAG = 1328544;
-// The tag on the mana a regen boost or an energize buff adds (manaRegenBoostTag in sim/core/mana.go); it names no source.
+// The tag on the mana a regen boost or an energize buff adds (manaRegenBoostTag in sim/core/mana.go). It names no source.
 const MANA_REGEN_BOOST_TAG = 99997;
 // The tag on a leech's heal on its caster (leechHealTag in sim/core/health.go).
 const LEECH_HEAL_TAG = 99996;
@@ -214,8 +214,8 @@ export class ActionId {
 	private cachedEqualityKeyIgnoringTag?: string;
 
 	// A string form of exactly what equals() compares, for use as a Map/Set key. Keep in step
-	// with equalsIgnoringTag below; toString() is not a substitute, as it reports only the
-	// first non-zero of itemId/spellId/otherId and drops randomSuffixId.
+	// with equalsIgnoringTag below. The toString() method is not a substitute, as it reports only
+	// the first non-zero of itemId/spellId/otherId and drops randomSuffixId.
 	equalityKey(): string {
 		return (this.cachedEqualityKey ??= `${this.equalityKeyIgnoringTag()}|${this.tag}`);
 	}
@@ -391,11 +391,14 @@ export class ActionId {
 				}
 				break;
 			case 'Mutilate': {
-				// The cast is untagged; a strike it makes with one hand carries that hand's slot.
+				// The cast is untagged, and a strike it makes with one hand carries that hand's slot.
 				const label = tag == 0 ? i18n.t('common.action_tags.cast') : weaponHandName(tag);
 				if (label) name += ` (${label})`;
 				break;
 			}
+			case 'Execute':
+				if (tag == 1) name += ` (${i18n.t('common.action_tags.cast')})`;
+				break;
 			case 'Chain Lightning':
 			case 'Lightning Bolt':
 			case 'Lava Burst':
@@ -715,7 +718,7 @@ export class ActionId {
 					name += ` (${hand})`;
 				} else if (this.itemId && tag === 1) {
 					// A consumable's damage to its user is tagged 1 and a cloud's ticks 2 (sim/common/shared/consumable_explosives.go).
-					// A stat consumable with more than one buff also tags its auras 1, 2, … (consumable_stats.go); none has more than one.
+					// A stat consumable with more than one buff also tags its auras 1, 2, … (consumable_stats.go), and none has more than one.
 					name += ` (${i18n.t('common.action_tags.self')})`;
 				} else if (this.itemId && tag === 2) {
 					name += ` (${i18n.t('common.action_tags.dot')})`;

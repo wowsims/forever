@@ -14,10 +14,28 @@ import { ENCOUNTER_DEFAULTS } from '../constants/encounter';
 import * as Mechanics from '../constants/mechanics';
 import { CURRENT_API_VERSION } from '../constants/other';
 import { UnitMetadataList } from '../player/player';
+import type { Database } from '../proto/database';
 import { Stats } from '../proto/stats';
 import { Sim } from '../sim';
 import { batch } from '../state/batch';
 import { EncounterSlice, SimStore } from '../state/sim_store';
+
+// An encounter's area types are a set: duplicates and Unknown drop, and the order is the enum order.
+const areaTypeSet = (areaTypes: ReadonlyArray<AreaType>): Array<AreaType> =>
+	[...new Set(areaTypes)].filter(areaType => areaType != AreaType.AreaTypeUnknown).sort((a, b) => a - b);
+
+// What applying a preset sets. A preset's target proto is owned by `sim.db` and shared by every encounter naming that
+// preset, so the targets are clones. The zone is the first target's NPC zone when that zone has area types.
+export const presetChanges = (
+	db: Database | undefined,
+	preset: PresetEncounter,
+): Pick<EncounterProto, 'targets'> & Partial<Pick<EncounterProto, 'zoneId' | 'areaTypes'>> => {
+	const targets = preset.targets.map(presetTarget => (presetTarget.target ? TargetProto.clone(presetTarget.target) : TargetProto.create()));
+	const zoneId = db?.getNpc(preset.targets[0]?.target?.id ?? 0)?.zoneId ?? 0;
+	const areaTypes = zoneId ? db?.getZone(zoneId)?.areaTypes : undefined;
+	return areaTypes?.length ? { targets, zoneId, areaTypes: areaTypeSet(areaTypes) } : { targets };
+};
+
 // Manages all the settings for an Encounter. State lives in the Zustand
 // store's `encounter` slice.
 export class Encounter {
@@ -43,7 +61,7 @@ export class Encounter {
 	}
 
 	// Read-only access. The returned protos are live objects — do NOT mutate
-	// them; route all writes through setTargets/modifyTarget so change events fire.
+	// them. Route all writes through setTargets/modifyTarget so change events fire.
 	get primaryTarget(): TargetProto {
 		return this.enc.targets[0];
 	}
@@ -113,7 +131,7 @@ export class Encounter {
 		return this.enc.areaTypes;
 	}
 	setAreaTypes(newAreaTypes: Array<AreaType>, zoneId = 0) {
-		const areaTypes = [...new Set(newAreaTypes)].filter(areaType => areaType != AreaType.AreaTypeUnknown).sort((a, b) => a - b);
+		const areaTypes = areaTypeSet(newAreaTypes);
 		const current = this.enc.areaTypes;
 		const sameSet = areaTypes.length == current.length && areaTypes.every((areaType, i) => areaType == current[i]);
 		if (sameSet && zoneId == this.enc.zoneId) return;
@@ -134,13 +152,10 @@ export class Encounter {
 		return preset.targets.length == targets.length && targets.every((t, i) => TargetProto.equals(t, preset.targets[i].target));
 	}
 
-	// A preset's target proto is owned by `sim.db` and shared by every encounter naming that preset,
-	// so the store gets a clone: what it holds, it owns.
 	applyPreset(preset: PresetEncounter) {
-		this.set({ targets: preset.targets.map(presetTarget => (presetTarget.target ? TargetProto.clone(presetTarget.target) : TargetProto.create())) });
-
-		const zoneId = this.sim.db?.getNpc(preset.targets[0]?.target?.id ?? 0)?.zoneId ?? 0;
-		if (zoneId && this.sim.db.getZone(zoneId)?.areaTypes.length) this.setZone(zoneId);
+		const { targets, zoneId, areaTypes } = presetChanges(this.sim.db, preset);
+		this.set({ targets });
+		if (zoneId && areaTypes) this.setAreaTypes(areaTypes, zoneId);
 	}
 
 	applyPresetTarget(preset: PresetTarget, index: number) {

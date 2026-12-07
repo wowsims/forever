@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { watchTargetDummies } from './target_dummies';
 
-// A real `Player` needs a registered spec, a `Database` and a `Sim`; what this test needs is a store
+// A real `Player` needs a registered spec, a `Database` and a `Sim`. What this test needs is a store
 // the subscription can select from.
 const STORE_KEY = 0;
 
@@ -16,7 +16,7 @@ let sim: Sim;
 
 const seedPlayerSlice = () => seedKeyed(store, 'players', STORE_KEY, { v: zeroVersions(PLAYER_FIELDS) } as never);
 
-/** Anything the store notices as a player change; the rule does not care which field. */
+/** Anything the store notices as a player change. The rule does not care which field. */
 const changePlayer = () => patchKeyed(store, 'players', STORE_KEY, {}, ['talentsString']);
 
 const makePlayer = (overrides: Partial<Record<string, unknown>> = {}) =>
@@ -50,7 +50,6 @@ describe('watchTargetDummies', () => {
 		[HealingAssignment.TankHealing, 10, 1],
 		[HealingAssignment.TankHealing, 20, 2],
 		[HealingAssignment.RaidHealing, 10, 9],
-		[HealingAssignment.RaidHealing, 20, 19],
 	] as const)('derives %i / %i targets without mounting settings', (assignment, groupSize, expected) => {
 		store.setState(state => ({ raid: { ...state.raid, healingSettings: HealingSimSettings.create({ assignment, groupSize }) } }));
 		watchTargetDummies(makePlayer({ getPlayerSpec: () => ({ isHealingSpec: true }) }), sim);

@@ -39,7 +39,7 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 	const [playing, setPlaying] = useState(false);
 	const [speed, setSpeed] = useState<Speed>('1');
 
-	// Plays on while the tab is open; a closed tab holds the time where it was.
+	// Plays on while the tab is open. A closed tab holds the time where it was.
 	useEffect(() => {
 		if (!playing || !active) return;
 		let last: number | null = null;
@@ -74,7 +74,7 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 	// The theme does not change while the view is up, so both canvases read it once.
 	const palette = useRef<Palette | null>(null);
 
-	// Each spell's icon, requested once; one that finishes loading joins the map and paints the field again.
+	// Each spell's icon, requested once. One that finishes loading joins the map and paints the field again.
 	const requested = useRef(new Set<string>());
 	const [icons, setIcons] = useState<ReadonlyMap<string, HTMLImageElement>>(new Map());
 	useEffect(() => {
@@ -121,7 +121,7 @@ const MovementPlayback = ({ run, targetName, active }: MovementPlaybackProps) =>
 			}),
 		[run, yards, targetName, casting, goneOff],
 	);
-	// The strip changes only with the run; the time is a line drawn over it.
+	// The strip changes only with the run. The time is a line drawn over it.
 	const stripPaint = useCallback<CanvasPaint>(
 		(ctx, width, height) => paintStrip(ctx, width, height, (palette.current ??= readPalette(ctx.canvas)), run),
 		[run],
@@ -210,7 +210,7 @@ export interface MovementViewProps {
 	run: MovementRun | null;
 	/** The name drawn under the target in the middle. */
 	targetName: string;
-	/** The movement tab is open; playback holds while it is not. */
+	/** The movement tab is open, and playback holds while it is not. */
 	active: boolean;
 }
 
@@ -243,6 +243,6 @@ export const Movement = ({ active }: MovementProps) => {
 	const shown = useHeldSimResult(active);
 	const movement = useMemo(() => (shown ? movementOf(shown) : null), [shown]);
 	if (!shown) return null;
-	// A new run starts its playback over from the prepull; another filter on the same run keeps the time.
+	// A new run starts its playback over from the prepull. Another filter on the same run keeps the time.
 	return <MovementView key={shown.result.request.requestId} run={movement?.run ?? null} targetName={movement?.targetName ?? ''} active={active} />;
 };

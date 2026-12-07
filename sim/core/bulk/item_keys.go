@@ -21,7 +21,7 @@ const (
 	offHandOnly
 )
 
-// itemSpecCacheKey identifies the base item; copy counting runs on it, so enchant variants of one
+// itemSpecCacheKey identifies the base item. Copy counting runs on it, so enchant variants of one
 // item count as one copy.
 type itemSpecCacheKey struct {
 	id           int32

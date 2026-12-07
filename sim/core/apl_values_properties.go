@@ -20,7 +20,7 @@ func (value *APLValueChannelClipDelay) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeDuration
 }
 
-// During a channel, the channel's draw; otherwise the middle of the range, what the next channel draws on average.
+// During a channel, the channel's draw. Outside one, the middle of the range, what the next channel draws on average.
 func (value *APLValueChannelClipDelay) GetDuration(sim *Simulation) time.Duration {
 	unit := value.unit
 	if unit.ChanneledDot != nil {

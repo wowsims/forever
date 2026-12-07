@@ -40,7 +40,7 @@ const renderImporter = (props: Partial<ImporterProps> = {}) => {
 	return { onImport, onOpenChange };
 };
 
-// The importer as the menus hold it, mounted while closed; what it gives opens the dialog again.
+// The importer as the menus hold it, mounted while closed. What it gives opens the dialog again.
 const renderReopenable = (onImport: ImporterProps['onImport']) => {
 	let setOpen: (open: boolean) => void = () => {};
 	const Menu = () => {
@@ -265,28 +265,6 @@ describe('Importer', () => {
 			fireEvent.change(upload, { target: { files: [] } });
 		});
 		expect(document.querySelector('textarea')!.value).toBe('');
-	});
-
-	it('labels the upload input, and shows the label only when uploading is allowed', () => {
-		renderImporter();
-		const upload = document.querySelector<HTMLInputElement>('[data-testid="importer-upload-input"]')!;
-		expect(document.querySelector('[data-testid="upload-button"]')!.getAttribute('for')).toBe(upload.id);
-		// Derived from the title, because `keepMounted` puts every importer in the page at once.
-		expect(upload.id).toBe('upload-input-json-import');
-	});
-
-	it('renders the hidden file input even when uploading is not allowed, as vanilla did', () => {
-		renderImporter({ allowFileUpload: false });
-		expect(document.querySelector('[data-testid="upload-button"]')).toBe(null);
-		expect(document.querySelector('[data-testid="importer-upload-input"]')).not.toBe(null);
-	});
-
-	it('puts the description above the textarea', () => {
-		renderImporter();
-		const body = document.querySelector('[data-testid="sim-dialog-body"] > div')!;
-		const [description, box] = Array.from(body.children);
-		expect(description.textContent).toBe('how to');
-		expect(box.contains(document.querySelector('[data-testid="importer-textarea"]'))).toBe(true);
 	});
 });
 

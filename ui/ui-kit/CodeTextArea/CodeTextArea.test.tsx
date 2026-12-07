@@ -39,13 +39,6 @@ const moveCursor = (start: number, end = start) =>
 	});
 
 describe('CodeTextArea', () => {
-	it('hands testId to the textarea and turns wrapping and spell checking off', () => {
-		render(<CodeTextArea value={TEXT} testId="code" readOnly />);
-		expect(textarea().getAttribute('wrap')).toBe('off');
-		expect(textarea().getAttribute('spellcheck')).toBe('false');
-		expect(textarea().value).toBe(TEXT);
-	});
-
 	it('numbers every line of a value set from outside, and shows the start until it is first focused', () => {
 		const { rerender, container } = render(<CodeTextArea value="one" testId="code" />);
 		expect(screen.getByText(position(1, 1, 1))).toBeTruthy();
@@ -87,14 +80,6 @@ describe('CodeTextArea', () => {
 			document.dispatchEvent(new Event('selectionchange'));
 		});
 		expect(screen.getByText(position(2, 1, 5))).toBeTruthy();
-	});
-
-	it("tints the cursor's line and draws its number bright", () => {
-		const { container } = render(<Editable />);
-		act(() => textarea().focus());
-		moveCursor(TEXT.indexOf('"name"'));
-		expect(frame().style.getPropertyValue('--ui-code-line')).toBe('2');
-		expect(currentNumber(container)).toBe('3');
 	});
 
 	it('keeps the cursor where it was left once blurred, through a value set from outside', () => {

@@ -196,7 +196,7 @@ func NewWarlock(character *core.Character, options *proto.Player, warlockOptions
 // Settles which demon is sacrificed and which is out:
 //   - Without Demonic Sacrifice, nothing is sacrificed.
 //   - Without Demonic Pact, summoning any demon cancels the effect, so no demon is out.
-//   - With it, the demon out may be another; resummoning the sacrificed one still cancels the effect.
+//   - With it, the demon out may be another. Resummoning the sacrificed one still cancels the effect.
 func (warlock *Warlock) resolveSacrifice() {
 	options := warlock.Options
 	switch {

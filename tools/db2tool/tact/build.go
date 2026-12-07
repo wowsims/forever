@@ -28,7 +28,7 @@ type Build struct {
 	root     *rootTable
 }
 
-// Hands back the raw BLTE bytes behind an encoding key; the local CASC
+// Hands back the raw BLTE bytes behind an encoding key. The local CASC
 // archives and the CDN are the two implementations.
 type eKeyStore interface {
 	readEKey(eKey []byte) ([]byte, error)
@@ -73,7 +73,7 @@ func load(entry AvailableBuild, buildNumber uint32, buildConfig map[string][]str
 		store:       store,
 	}
 
-	// Encoding: the build config's `encoding` line is `ckey ekey`; open by the
+	// Encoding: the build config's `encoding` line is `ckey ekey`. Open by the
 	// EKey directly (BuildInstance.Load uses encoding[1]).
 	encodingKeys, ok := buildConfig["encoding"]
 	if !ok || len(encodingKeys) < 2 {
@@ -87,7 +87,7 @@ func load(entry AvailableBuild, buildNumber uint32, buildConfig map[string][]str
 		return nil, err
 	}
 
-	// Root: config gives the CKey; resolve via encoding.
+	// Root: config gives the CKey. Resolve via encoding.
 	rootKey, ok := buildConfig["root"]
 	if !ok || len(rootKey) < 1 {
 		return nil, fmt.Errorf("no root key in build config")

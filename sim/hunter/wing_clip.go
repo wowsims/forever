@@ -11,7 +11,7 @@ func (hunter *Hunter) registerWingClip() {
 	hunter.registerWingClipRank(spellData.WingClip.Highest())
 }
 
-// Effect 1 is the snare, which a boss ignores; effect 2 is the flat hit.
+// Effect 1 is the snare, which a boss ignores. Effect 2 is the flat hit.
 func (hunter *Hunter) registerWingClipRank(rank *spelldata.Spell) {
 	hit := rank.EffectN(2)
 	config := spelldata.SpellConfig(&hunter.Unit, rank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))

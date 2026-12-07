@@ -30,48 +30,52 @@ where it and `.oxlintrc.json` disagree, the lint config is right.
 `ui/features/*/model/**`. Code there that needs one takes the injected `Env` (`ui/sim/state/env.ts`): `sim.env` at
 runtime, `ui/app/browser_env.ts` in the browser, `memoryEnv` (`ui/testing/sim/memory_env.ts`) in tests.
 
-The kit's `@sim` group is a positive list, because a negated glob inside a group is unproven in oxlint: it names every
+The kit's `@sim` group is a positive list, because a negated glob inside a group is unproven in oxlint. It names every
 `ui/sim` directory and top-level module except `utils` and `constants`. A new top-level entry under `ui/sim` has to join
-it, and a directory with an `index.ts` needs both `@sim/<dir>` and `@sim/<dir>/**`, since the bare specifier resolves
+it. A directory with an `index.ts` needs both `@sim/<dir>` and `@sim/<dir>/**`, since the bare specifier resolves
 to it. A store binding belongs in `ui/features/inputs`, which is what the ban's message says.
 
-**Naming a DOM type is not being a view.** A sim-layer function that takes an `HTMLElement` it is handed and enriches it
-(an icon, an href, a Wowhead dataset) never creates an element and touches no browser global, so it satisfies the rule.
+**Naming a DOM type is not being a view.** A sim-layer function can take an `HTMLElement` it is handed and enrich it
+(an icon, an href, a Wowhead dataset). It never creates an element and touches no browser global, so it satisfies the
+rule.
 The test for `ui/sim` is browser globals and element creation, not whether `HTMLElement` appears in a signature, so
 leave such a function where it is.
 
 ## Where tests and fixtures go
 
-Only `ui/specs/` itself may import `@specs`: every layer block above bans it. A test that needs every real spec config
-(the shipped defaults, the display stats of each spec) therefore lives in `ui/specs/*.test.ts(x)`, not beside the code
-it tests.
+Only `ui/specs/` itself may import `@specs`: every layer block above bans it. So a test that needs every real spec
+config (the shipped defaults, the display stats of each spec) lives in `ui/specs/*.test.ts(x)`. It does not sit beside
+the code it tests.
 
 A fixture or stub that a test or story needs lives with the tests, never in production code (`AGENTS.md`):
-`ui/testing/sim/` for sim-level helpers that import neither `@features` nor `@ui-kit` (`makeIndividualSim` in
-`ui/testing/sim/individual_sim.ts`, `memoryEnv`, the stat-filter helpers), `ui/testing/storybook/fixtures/` for story
-fixtures, `ui/testing/react.tsx` for `renderWithHost`. A test-only export, prop or barrel re-export added to `ui/` breaks
-that rule even when it is small.
+
+- `ui/testing/sim/` holds sim-level helpers that import neither `@features` nor `@ui-kit` (`makeIndividualSim` in
+  `ui/testing/sim/individual_sim.ts`, `memoryEnv`, the stat-filter helpers).
+- `ui/testing/storybook/fixtures/` holds story fixtures.
+- `ui/testing/react.tsx` holds `renderWithHost`.
+
+A test-only export, prop or barrel re-export added to `ui/` breaks that rule even when it is small.
 
 ## Four ways these rules surprise people
 
 **`import type` helps in `ui/sim/**` and nowhere else.** Only that block sets `allowTypeImports: true`, so `ui/sim` may
 name an `@app`/`@features`/`@ui-kit` type as long as the import is erased. `no-restricted-imports` bans the specifier,
-not the binding, so `import type { SimHostObject } from '@app/individual_sim_ui'` inside `ui/ui-kit` is still a
+not the binding. So `import type { SimHostObject } from '@app/individual_sim_ui'` inside `ui/ui-kit` is still a
 violation although nothing survives to runtime.
 
-**Patterns must use `**`, not `*`.** oxlint matches one path segment per `*`, so `@features/*` silently misses
-`@features/gear/components/SelectorModal/ItemList` and the ban looks as if it works.
+**Patterns must use `**`, not `*`.** oxlint matches one path segment per `*`. So `@features/*` silently misses
+`@features/gear/components/SelectorModal/ItemList`, and the ban looks as if it works.
 
 **Scoping is an explicit file list.** Negated globs in `overrides.files` break scoping in oxlint, so a new top-level
-`ui/` directory needs its own override block. And `categories` is `{"correctness": "off"}`: a rule that is not listed
+`ui/` directory needs its own override block. `categories` is `{"correctness": "off"}`. A rule that is not listed
 by name does not run, which is why `react-hooks/rules-of-hooks` and `react-hooks/exhaustive-deps` sit in the root
 `rules` block. Deleting either line silently disables it.
 
-**A later block replaces a rule; it does not add to it.** When two blocks match a file and both set
+**A later block replaces a rule. It does not add to it.** When two blocks match a file and both set
 `no-restricted-imports`, the later block's options win whole. `excludeFiles` exists, but a block that excludes the
 tests leaves them with none of its bans. So the `@testing` ban sits in each production block, and each test and story
-block after it repeats its layer's groups without it. A new group in a layer block goes into that layer's test and story
-blocks too.
+block after it repeats its layer's groups without it. If a layer block gets a new group, add it to that layer's test
+and story blocks too.
 
 ## Aliases
 
@@ -89,16 +93,16 @@ The aliases are `tsconfig` `paths` rather than `package.json` `imports` because 
 
 ## Crossing layers without importing downward
 
-A lower layer that needs the shell uses a narrow host interface, never the class. They live in `ui/sim/sim_host.ts`:
+If a lower layer needs the shell, use a narrow host interface, never the class. They live in `ui/sim/sim_host.ts`:
 `SimWarning`, `SimHost`, `IndividualSimHost<Spec>`, and `isIndividualSimHost()`, which stands in for
 `instanceof SimHostObject`. `SimHostObject implements IndividualSimHost` (`ui/app/individual_sim_ui.tsx`), so add to the
 interface and let the compiler find the host. From React the host arrives through context: `useSimHost()`, `usePlayer()`
-and `useSim()` in `ui/sim/context/SimHostContext.tsx`, which is why `ui/sim` owns React context although it is the
+and `useSim()` in `ui/sim/context/SimHostContext.tsx`. That is why `ui/sim` owns React context although it is the
 bottom layer.
 
 The per-spec config schema is `ui/sim/spec_config.ts` (`IndividualSimUIConfig`, `InputConfig`, `CustomSection`,
 `SpecDefinition`, `defineSpec`, …). It names the picker configs of `ui/features/inputs/` and the kit's `SavedDataConfig`
-through `import type` only, which the `ui/sim/**` block permits; a value import there would break the build. List what
+through `import type` only. The `ui/sim/**` block permits that. A value import there would break the build. List what
 `ui/sim` names upward:
 
 ```
@@ -108,8 +112,8 @@ through `import type` only, which the `ui/sim/**` block permits; a value import 
 ## The module-evaluation-order trap
 
 `ui/sim/player/specs/<class>.ts` calls `getSpecSitePath()` at module scope to build each `PlayerSpec`'s `simLink`. If
-one of those files imports a value from a non-leaf module, the resulting cycle lets a bundler evaluate
-`ui/sim/player/specs/index.ts` before the class modules it aggregates, `specToPlayerSpec` is built from `undefined`s,
+one of those files imports a value from a non-leaf module, a cycle results. A bundler can then evaluate
+`ui/sim/player/specs/index.ts` before the class modules it aggregates. So `specToPlayerSpec` is built from `undefined`s,
 and `PlayerSpecs.fromProto` silently returns `undefined`. That surfaces as a crash inside `new Player`, far from the
 cause. So `player/specs/*` and `player/classes/*` import leaf modules only.
 
@@ -122,5 +126,5 @@ RTK_DISABLED=1 npx oxlint --import-plugin -D import/no-cycle ./ui 2>&1 | /usr/bi
 
 ## Moving a file
 
-There is no move tool; `ui/README.md` ("How to move a file") has the steps. The part that bites is that a move passes
-`type-check` and can still fail at runtime, so run every gate in `verification.md` and load a spec page afterwards.
+There is no move tool. `ui/README.md` ("How to move a file") has the steps. The part that bites is that a move passes
+`type-check` and can still fail at runtime. So run every gate in `verification.md` and load a spec page afterwards.

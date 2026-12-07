@@ -91,6 +91,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 1046.08929
+  tps: 751.32421
+  dtps: 9.44242
+  hps: 20.21472
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 1020.67443
@@ -291,8 +300,8 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 1017.75489
-  tps: 742.15561
+  dps: 1016.94212
+  tps: 741.58667
   dtps: 8.56414
   hps: 20.21472
  }
@@ -533,6 +542,15 @@ dps_results: {
 }
 dps_results: {
  key: "TestEnhancement-AllItems-EnchantBoots-MinorSpeed-911"
+ value: {
+  dps: 1024.54846
+  tps: 747.39121
+  dtps: 9.05006
+  hps: 20.40111
+ }
+}
+dps_results: {
+ key: "TestEnhancement-AllItems-EnchantBoots-Speed-8737"
  value: {
   dps: 1024.54846
   tps: 747.39121
@@ -1897,6 +1915,15 @@ dps_results: {
   tps: 744.36154
   dtps: 8.92874
   hps: 20.29944
+ }
+}
+dps_results: {
+ key: "TestEnhancement-AllItems-Treant'sBane-18538"
+ value: {
+  dps: 1023.15432
+  tps: 747.68351
+  dtps: 9.02867
+  hps: 27.50083
  }
 }
 dps_results: {

@@ -31,7 +31,7 @@ export interface PresetBuildChipTooltipProps {
 	builds: ReadonlyArray<PresetBuild>;
 }
 
-/** One tooltip for every chip anchored to `id`; it finds the hovered build by the name the anchor carries. */
+/** One tooltip for every chip anchored to `id`. The tooltip finds the hovered build by the name the anchor carries. */
 export const PresetBuildChipTooltip = ({ id, builds }: PresetBuildChipTooltipProps) => (
 	<Tooltip
 		id={id}

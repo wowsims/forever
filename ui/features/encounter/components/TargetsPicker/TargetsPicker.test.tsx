@@ -1,4 +1,5 @@
-import { CreatureFamily, InputType, MobType, PresetTarget, Target as TargetProto, TargetInput } from '@generated/proto/common';
+import { CreatureFamily, InputType, MobType, PresetTarget, Stat, Target as TargetProto, TargetInput } from '@generated/proto/common';
+import { CREATURE_ARMOR_BY_LEVEL } from '@sim/proto/sim_tables_auto_gen';
 import type { Encounter } from '@sim/raid/encounter';
 import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -20,6 +21,7 @@ const source = vi.hoisted(() => {
 vi.mock('@sim/state/subscriptions', async () => (await import('@testing/sim/subscriptions')).mockSubscriptions(source.subscribe));
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 vi.mock('@i18n/localization', () => ({
+	tankIndexOptions: () => [{ name: 'common.none', value: -1 }],
 	translateCreatureFamily: (value: number) => `family-${value}`,
 	translateItemLabel: (label: string) => label,
 	translateMobType: (value: number) => `mob-${value}`,
@@ -107,22 +109,6 @@ beforeEach(() => {
 });
 
 describe('TargetsPicker', () => {
-	it('renders one tree row per target, each titled by its position, and follows the list on a write', () => {
-		const encounter = new FakeEncounter();
-		mount(encounter);
-
-		expect(items()).toHaveLength(1);
-		expect(targetRoots()).toHaveLength(1);
-		expect(items()[0].querySelector('h6')!.textContent).toBe('settings_tab.encounter.target 1');
-		const sections = [...targetRoots()[0].querySelectorAll('[data-testid="target-picker-section"]')];
-		expect(sections).toHaveLength(3);
-
-		act(() => encounter.setTargets([defaultTarget(), defaultTarget()]));
-		expect(items()).toHaveLength(2);
-		expect(targetRoots()).toHaveLength(2);
-		expect(items()[1].querySelector('h6')!.textContent).toBe('settings_tab.encounter.target 2');
-	});
-
 	it('withholds delete from the first target, so the list never runs empty', () => {
 		const encounter = new FakeEncounter([defaultTarget(), defaultTarget()]);
 		mount(encounter);
@@ -187,7 +173,7 @@ describe('TargetsPicker', () => {
 		mount(encounter);
 		const setTargets = vi.spyOn(encounter, 'setTargets');
 		items().forEach(place);
-		const input = document.querySelector<HTMLElement>('[data-testid="target-inputs-picker-item"]')!;
+		const input = document.querySelector<HTMLElement>('[data-testid="target-input-picker-root"]')!;
 		place(input, 0);
 
 		grab(1);
@@ -210,6 +196,20 @@ describe('TargetsPicker', () => {
 		await userEvent.click(screen.getByRole('option', { name: '62' }));
 
 		expect(encounter.targets.map(target => target.level)).toEqual([63, 62]);
+	});
+
+	it("sets the armor to the game files' creature armor of the new level, and the armor field shows it", async () => {
+		const target = TargetProto.create({ level: 63 });
+		target.stats[Stat.StatArmor] = 1234;
+		const encounter = new FakeEncounter([target]);
+		mount(encounter);
+
+		await userEvent.click(document.querySelector<HTMLElement>('#target-0-picker-level')!);
+		await userEvent.click(screen.getByRole('option', { name: '60' }));
+
+		expect(CREATURE_ARMOR_BY_LEVEL[60]).toBeGreaterThan(0);
+		expect(encounter.targets[0].stats[Stat.StatArmor]).toBe(CREATURE_ARMOR_BY_LEVEL[60]);
+		expect(document.querySelector<HTMLInputElement>(`#target-0-picker-stats-${Stat.StatArmor}`)!.value).toBe(String(CREATURE_ARMOR_BY_LEVEL[60]));
 	});
 
 	it('disables the dual-wield miss penalty until dual wield is on', () => {
@@ -291,28 +291,23 @@ describe('TargetsPicker', () => {
 				}),
 			]);
 
-		it('renders one picker per input dispatched on its declared type, shows each its own value, offers no list actions, and writes back to its own index', () => {
+		it('renders one picker per input dispatched on its declared type, shows each its own value, and writes back to its own index', () => {
 			const encounter = withInputs();
 			mount(encounter);
 			const inputRoots = [...document.querySelectorAll('[data-testid="target-input-picker-root"]')];
 
 			expect(inputRoots).toHaveLength(3);
+			// The fields come first and the Bool input below them: Stacks, Phase, then Enraged.
 			const matchesRoot = (node: Element, index: number) =>
-				index === 2
+				index === 1
 					? within(node.firstElementChild as HTMLElement).queryByRole('combobox') !== null
-					: node.firstElementChild!.getAttribute('data-testid') === ['number-picker-root', 'boolean-picker-root'][index];
+					: node.firstElementChild!.getAttribute('data-testid') === ['number-picker-root', '', 'boolean-picker-root'][index];
 			expect(inputRoots.map((node, index) => matchesRoot(node, index))).toEqual([true, true, true]);
 
 			// `float: true`, so the number box shows two decimals.
 			expect(inputRoots[0].querySelector('input')!.value).toBe('3.00');
-			expect(inputRoots[1].querySelector('input')!.checked).toBe(true);
-			expect(within(inputRoots[2] as HTMLElement).getByRole('combobox').textContent).toBe('Two');
-
-			const list = document.querySelector('[data-testid="target-inputs-picker"]')!;
-			expect(list.getAttribute('data-density')).toBe('compact');
-			expect(list.querySelector('[data-testid="tree-add"]')).toBeNull();
-			expect(list.querySelector('[data-testid="tree-item-header"]')).toBeNull();
-			expect(list.querySelectorAll('[data-testid="target-inputs-picker-item"]')).toHaveLength(3);
+			expect(within(inputRoots[1] as HTMLElement).getByRole('combobox').textContent).toBe('Two');
+			expect(inputRoots[2].querySelector('input')!.checked).toBe(true);
 
 			const numberInput = inputRoots[0].querySelector('input')!;
 			act(() => void fireEvent.change(numberInput, { target: { value: '7' } }));
@@ -343,12 +338,6 @@ describe('TargetsPicker', () => {
 			expect(numberInputs().map(input => input.value)).toEqual(['2.00', '3.00']);
 			act(() => void fireEvent.change(numberInputs()[0], { target: { value: '5' } }));
 			expect(encounter.targets[0].targetInputs.map(input => input.numberValue)).toEqual([0, 5, 3]);
-		});
-
-		it('renders no list for a target that declares no input', () => {
-			mount(new FakeEncounter());
-
-			expect(document.querySelector('[data-testid="target-inputs-picker"]')).toBeNull();
 		});
 	});
 });

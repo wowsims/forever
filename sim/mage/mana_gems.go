@@ -22,7 +22,7 @@ var manaGems = []struct {
 
 // The cooldown the gems share: their items' on-use category, not the Replenish Mana spells' 60 sec
 // category 30. Every gem's item states the same category, so the first gem the consumables catalogue
-// carries sets it for all four; Mana Agate is not in the catalogue.
+// carries sets it for all four. Mana Agate is not in the catalogue.
 func (mage *Mage) manaGemCooldown() core.Cooldown {
 	for _, gem := range manaGems {
 		if onUses := core.GetConsumableByID(gem.itemID).OnUseEffects(); len(onUses) > 0 {

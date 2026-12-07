@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 
 export interface MenuSectionProps {
 	name: string;
-	/** Lays out the section's controls; a column with a gap when omitted. */
+	/** Lays out the section's controls. Without it they sit in a column with a gap. */
 	className?: ClassValue;
 	children: ReactNode;
 }

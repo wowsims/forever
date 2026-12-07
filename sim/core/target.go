@@ -408,7 +408,7 @@ func wakeRotation(sim *Simulation, unit *Unit) {
 	}
 }
 
-// The first enabled target after this one in index order, wrapping around and ending on this one; nil
+// The first enabled target after this one in index order, wrapping around and ending on this one, or nil
 // when no target is enabled.
 func (target *Target) NextActiveTarget() *Target {
 	count := target.Env.TotalTargetCount()
@@ -420,7 +420,7 @@ func (target *Target) NextActiveTarget() *Target {
 	return nil
 }
 
-// The first enabled target before this one in index order, wrapping around and ending on this one; nil
+// The first enabled target before this one in index order, wrapping around and ending on this one, or nil
 // when no target is enabled.
 func (target *Target) PreviousActiveTarget() *Target {
 	count := target.Env.TotalTargetCount()

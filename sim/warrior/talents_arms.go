@@ -140,7 +140,7 @@ func (warrior *Warrior) registerDeepWounds() {
 	var application float64
 
 	// A crit while the bleed is up adds the unticked damage to the new application and spreads the sum
-	// over a full set of ticks; the ticks keep the first application's timer.
+	// over a full set of ticks. The ticks keep the first application's timer.
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		spell.CalcAndDealOutcome(sim, target, spell.OutcomeAlwaysHitNoHitCounter)
 		dot := spell.Dot(target)
@@ -315,8 +315,8 @@ func (warrior *Warrior) registerWeaponmaster() {
 	}
 
 	// 1290261 states no proc flags at all, so the shape, the mask and the rate's effect are the caller's.
-	// Hits that roll in EV-0002, EV-0054. Cleave rolls it once a cast, on its first landed hit; no log
-	// measures Cleave. Swings other procs grant (Hand of Justice) roll it as well.
+	// Hits that roll in EV-0002, EV-0054, Execute's cast attack in EV-0272. Cleave rolls it once a cast, on its
+	// first landed hit. No log measures Cleave. Swings other procs grant (Hand of Justice) roll it as well.
 	firstCleaveHit, resetFirstCleaveHit := core.OncePerCast()
 	firstWhirlwindGrant, resetFirstWhirlwindGrant := core.OncePerCast()
 	swordTrigger := core.ProcTrigger{
@@ -422,7 +422,7 @@ func (warrior *Warrior) registerSweepingStrikes() {
 	var copyDamage float64
 	// The copy takes the hit's damage with the attacker's damage bonuses already in it, and those bonuses
 	// apply to it again, except one that needs a weapon equipped (EV-0182). The logs measure Enrage and
-	// Two-Handed Weapon Specialization; that every other bonus follows the same rule, Death Wish among
+	// Two-Handed Weapon Specialization. That every other bonus follows the same rule, Death Wish among
 	// them, is an owner decision.
 	twoHandSpec := 1.0
 	var twoHandSpecWeapon core.EquipRequirement

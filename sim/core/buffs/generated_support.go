@@ -13,7 +13,7 @@ import (
 )
 
 // The damage a damage shield deals back to whoever lands a melee hit, which
-// also scales with the wearer's spell power by bonusCoefficient; the generated
+// also scales with the wearer's spell power by bonusCoefficient. The generated
 // shields state none. category is the aura's own, which decides whether a
 // second copy of the shield can sit next to it.
 func NewDamageShield(unit *core.Unit, label string, actionID core.ActionID, duration time.Duration, category string, singleAura bool,
@@ -38,8 +38,8 @@ func NewDamageShield(unit *core.Unit, label string, actionID core.ActionID, dura
 // The same damage shield on an aura that already exists, live while the aura is up: an item's buff
 // whose spell states a damage shield beside its other effects. The spell that deals the damage takes
 // the aura's action id with its tag raised by 2. hits narrows the physical hits the shield answers to
-// the ones the spell's proc flags name; ProcMaskUnknown answers every one. lockout is the time the
-// shield waits between two reflections; 0 answers every hit.
+// the ones the spell's proc flags name, and ProcMaskUnknown answers every one. lockout is the time the
+// shield waits between two reflections, and 0 answers every hit.
 func AttachDamageShield(aura *core.Aura, school core.SpellSchool, damage float64, bonusCoefficient float64, hits core.ProcMask, lockout time.Duration) {
 	aura.AttachProcTrigger(damageShieldTrigger(aura.Unit, aura.Label, aura.ActionID, school, damage, bonusCoefficient, hits, lockout))
 }
@@ -107,7 +107,7 @@ type generatedExternalCD struct {
 
 // The external cooldown around a generated aura, approximated by NumSources
 // casters taking turns. The aura carries the buff's own label, duration and
-// effects; its tag is what tells the sim the buff is already up, so a row whose
+// effects. Its tag is what tells the sim the buff is already up, so a row whose
 // cooldown is driven states a category for the generator to tag it with.
 func newGeneratedExternalCD(char *core.Character, aura *core.Aura, config generatedExternalCD) {
 	if config.NumSources == 0 {
@@ -115,7 +115,7 @@ func newGeneratedExternalCD(char *core.Character, aura *core.Aura, config genera
 	}
 
 	// The external caster's copy of a permanent buff is up while the character
-	// sheet is measured; a cooldown is not, so it keeps its effects out of the
+	// sheet is measured, but a cooldown is not, so it keeps its effects out of the
 	// stats the build phase collects.
 	aura.BuildPhase = core.CharacterBuildPhaseNone
 

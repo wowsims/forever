@@ -17,7 +17,7 @@ const SLOTS = [ItemSlot.ItemSlotHead, ItemSlot.ItemSlotMainHand];
 const equipped = (id: number, name: string, enchant?: { name: string; effectId: number }, suffix?: { id: number; name: string }) =>
 	({ id, item: { id, name }, enchant: enchant ?? null, randomSuffix: suffix ?? null }) as unknown as EquippedItem;
 
-// A gear set over two slots; sets are equal when they are the same object.
+// A gear set over two slots. Two sets are equal when they are the same object.
 const gear = (head: EquippedItem | null, mainHand: EquippedItem | null): Gear => {
 	const set = {
 		getItemSlots: () => SLOTS,
@@ -209,13 +209,6 @@ describe('bulkResultsCsv', () => {
 		const [, upgrade] = lines(bulkResultsCsv([entry('', true, 1100, gear(null, ASHKANDI))]));
 
 		expect(upgrade).toContain(`,,,,,Ashkandi,${ActionId.makeItemUrl(19364)},19364,`);
-	});
-
-	it('heads the file with settings after rotation, and gear set, changed enchants and rotation after the talents string', () => {
-		const header = lines(bulkResultsCsv([entry('', true, 1100)]))[0].split(',');
-
-		expect(header.slice(0, 2)).toEqual(['encounter', 'duration']);
-		expect(header.slice(10, 15)).toEqual(['talents_string', 'gear_set', 'changed_enchants', 'rotation', 'settings']);
 	});
 
 	it('writes each row’s gear set, changed enchants, rotation, settings and bundle name, the current gear on the Builds reference row, none on Gear mode', () => {

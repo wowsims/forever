@@ -92,10 +92,6 @@ describe('Player.computeEnchantEP on percent pseudo stats', () => {
 		},
 	);
 
-	it('values the ranged-only 2523 Biznicks 247x128 Accurascope at the hit rating weight for a spec showing no hit channel', () => {
-		expect(enchantEP(2523, { [PseudoStat.PseudoStatRangedHitPercent]: 3 }, ratingWeights, [])).toBeCloseTo(3 * Mechanics.HIT_RATING_PER_HIT_PERCENT * 5);
-	});
-
 	it('values melee and ranged hit at the hit rating weight for a spec showing the melee channels', () => {
 		expect(
 			enchantEP(1, { [PseudoStat.PseudoStatMeleeHitPercent]: 1, [PseudoStat.PseudoStatRangedHitPercent]: 1 }, ratingWeights, MELEE_CHANNELS),

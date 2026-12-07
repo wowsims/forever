@@ -20,12 +20,12 @@ type CombinationsCountBuilds = Pick<BulkBuildsCount, 'setups' | 'bundles' | 'enc
 
 export interface CombinationsCountViewProps {
 	pending: boolean;
-	/** False until the sim is ready; Builds counts its gear setups from the database, so its numbers wait for it. */
+	/** False until the sim is ready. Builds counts its gear setups from the database, so its numbers wait for it. */
 	ready: boolean;
 	combinations: number;
 	iterations: number;
 	iterationsLimit: number;
-	/** Whether the limit warning ends with a hint to lower Top results; true while the Top results control shows. */
+	/** Whether the limit warning ends with a hint to lower Top results. It is true while the Top results control shows. */
 	topResultsHint?: boolean;
 	/** Null in Gear mode, which counts the combinations and iterations of its one run. */
 	builds: CombinationsCountBuilds | null;

@@ -1,7 +1,7 @@
 import { createEvent, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 
-/** happy-dom has no `IntersectionObserver`; this one records every instance so a test can fire its callback. */
+/** happy-dom has no `IntersectionObserver`. This one records every instance so a test can fire its callback. */
 export class FakeIntersectionObserver {
 	static instances: Array<FakeIntersectionObserver> = [];
 	constructor(

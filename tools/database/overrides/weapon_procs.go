@@ -4,7 +4,7 @@ package overrides
 // spell's ProcChance column reads the 100 or 101 sentinel, or the spell has no proc row at all. The
 // rate is the weapon's rather than the spell's, since two weapons can share a trigger spell at
 // different rates, so it goes onto the item effect. Reason and Source weigh the same as an
-// Override's; the database tests refuse a row without them, or one naming no effect of its item.
+// Override's. The database tests refuse a row without them, or one naming no effect of its item.
 type WeaponProc struct {
 	ItemID  int32
 	SpellID int32
@@ -653,7 +653,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Twilight Maul: no proc row",
 		Source:  "EV-0136",
 	},
-	// PPM measurement in EV-0121, EV-0136, EV-0146, EV-0150, EV-0153, EV-0177, EV-0183.
+	// PPM measurement in EV-0121, EV-0136, EV-0146, EV-0150, EV-0153, EV-0177, EV-0178, EV-0183.
 	{
 		ItemID:  811,
 		SpellID: 18104,
@@ -816,6 +816,13 @@ var WeaponProcs = []WeaponProc{
 		Source:  "EV-0136",
 	},
 	{
+		ItemID:  12583,
+		SpellID: 16549,
+		PPM:     1,
+		Reason:  "Blackhand Doomsaw: no proc row",
+		Source:  "EV-0178",
+	},
+	{
 		ItemID:  13016,
 		SpellID: 13318,
 		PPM:     1,
@@ -914,7 +921,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Spellsever Crossbow: no proc row",
 		Source:  "EV-0136",
 	},
-	// Observed PPM in EV-0120, EV-0136, EV-0146, EV-0153, EV-0157, EV-0177, EV-0178, EV-0183, EV-0209.
+	// Observed PPM in EV-0120, EV-0136, EV-0146, EV-0153, EV-0157, EV-0177, EV-0183, EV-0209.
 	{
 		ItemID:  810,
 		SpellID: 13439,
@@ -1088,13 +1095,6 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 16454,
 		PPM:     2.8,
 		Reason:  "Searing Needle: column reads 101; a log fit not yet validated (EV-0183)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  12583,
-		SpellID: 16549,
-		PPM:     1,
-		Reason:  "Blackhand Doomsaw: no proc row; a log fit not yet validated (EV-0178)",
 		Source:  "observed",
 	},
 	{
@@ -1400,6 +1400,14 @@ var WeaponProcs = []WeaponProc{
 		PPM:     4.8,
 		Reason:  "Mutilator: column reads 101",
 		Source:  "EV-0145",
+	},
+	// Observed PPM in EV-0271.
+	{
+		ItemID:  18538,
+		SpellID: 1302354,
+		PPM:     1.8,
+		Reason:  "Treant's Bane: no proc row; a log fit not yet validated (EV-0271)",
+		Source:  "observed",
 	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and
 	// none has been measured on this server. Replace each with a measured rate, its Source the id of a

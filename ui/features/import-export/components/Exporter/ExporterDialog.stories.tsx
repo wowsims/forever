@@ -31,7 +31,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Closed: Story = {};
 
-/** Category pickers and a download button; the text lists the categories ticked. */
+/** Category pickers and a download button. The text lists the categories ticked. */
 export const Json: Story = { args: { open: true } };
 
 /** Category pickers, no download. */

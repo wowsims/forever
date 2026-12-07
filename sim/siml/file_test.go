@@ -56,7 +56,7 @@ func TestDiagnosticsError(t *testing.T) {
 	}
 }
 
-// A byte order mark at the start is skipped, so columns count from the character after it; a second one is a
+// A byte order mark at the start is skipped, so columns count from the character after it. A second one is a
 // bad character, written as its escape.
 func TestByteOrderMark(t *testing.T) {
 	src := "\uFEFF\uFEFFsiml 1\nspec hunter\n"
@@ -180,7 +180,7 @@ func TestReadFile(t *testing.T) {
 	}
 }
 
-// A file with an error is not formatted; its diagnostics are the error.
+// A file with an error is not formatted. Its diagnostics are the error.
 func TestFormatError(t *testing.T) {
 	_, err := Format("x.apl.siml", []byte("siml 1\nspec hunter\n\npriority:\n  cast x\n"), &Names{}, nil)
 	var diags Diagnostics

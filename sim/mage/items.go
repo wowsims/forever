@@ -63,7 +63,7 @@ var ItemSetFrostfireRegalia = core.NewItemSet(core.ItemSet{
 				return aura.AttachProcTrigger(consume)
 			})
 
-			// PROC_FLAG_DEAL_HARMFUL_SPELL decodes to the cast, which names no target; the debuff goes
+			// PROC_FLAG_DEAL_HARMFUL_SPELL decodes to the cast, which names no target. The debuff goes
 			// on the one a damage spell landed on, the tooltip's "your damage spells".
 			trigger := spelldata.ProcTrigger(character, frostfireVulnerability,
 				func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
@@ -210,7 +210,7 @@ var ItemSetEnigmaVestments = core.NewItemSet(core.ItemSet{
 			answer := mage.RegisterAura(spelldata.AuraConfig(enigmaAnswer))
 			spelldata.ParseEffects(&mage.Character, answer, enigmaAnswer)
 
-			// The spell fires on every harmful spell, which decodes to the cast; its tooltip names
+			// The spell fires on every harmful spell, which decodes to the cast. Its tooltip names
 			// a resisted spell, an outcome the mask has no bit for and one only the hit knows. A
 			// resisted spell deals nothing, so the listener does not ask for damage.
 			trigger := spelldata.ProcTrigger(&mage.Character, enigmaResistProc,

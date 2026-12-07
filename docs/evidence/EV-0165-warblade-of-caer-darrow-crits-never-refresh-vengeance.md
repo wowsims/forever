@@ -10,14 +10,16 @@
 
 ## Method
 
-The wearers are every paladin with Warblade of Caer Darrow, Sword of Dismemberment or Blade of Hanna in a hand whose
+Take every paladin with Warblade of Caer Darrow, Sword of Dismemberment or Blade of Hanna in a hand. Keep those whose
 stream is on disk and holds Vengeance (buff 20050, which the reports name Conviction) applies or refreshes. Only
 Warblade of Caer Darrow's wearers have streams with Vengeance, 13 of them in 11 reports.
 
-Each of the wearer's crits (hit type 2 or 17, a report's repeated events counted once, periodic ticks left out) that has
-no other crit of the wearer within 150 ms on either side is checked for a Vengeance apply, refresh or stack from 5 ms
-before to 60 ms after it. Every other crit the same wearers dealt is counted the same way as the control. A refresh at
-full stacks does not always log, so the controls read under 100%; a spell that refreshes Vengeance reads near them.
+Take each of the wearer's crits (hit type 2 or 17, a report's repeated events counted once). Leave out periodic ticks.
+Keep the crits that have no other crit of the wearer within 150 ms on either side. Check each for a Vengeance apply,
+refresh or stack from 5 ms before to 60 ms after it.
+
+Count every other crit the same wearers dealt the same way as the control. A refresh at full stacks does not always log,
+so the controls read under 100%. A spell that refreshes Vengeance reads near them.
 
 ## Counts
 
@@ -33,8 +35,8 @@ full stacks does not always log, so the controls read under 100%; a spell that r
 | Hammer of Wrath                                  |            203 |              91 | 44.8% |
 | Frostbolt (a proc with no Suppress Caster Procs) |             20 |              10 | 50.0% |
 
-1298499 states Suppress Caster Procs and Suppress Target Procs (Attributes[3] 0x10000 and 0x20000). Against the
-controls' 36 to 53%, about 1,100 of its 3,045 crits would show a Vengeance event if it reached the paladin's procs.
+1298499 states Suppress Caster Procs and Suppress Target Procs (Attributes[3] 0x10000 and 0x20000). If it reached the
+paladin's procs, about 1,100 of its 3,045 crits would show a Vengeance event, against the controls' 36 to 53%.
 
 ## Reports and fights
 

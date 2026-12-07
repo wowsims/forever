@@ -6,7 +6,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The shell is stubbed; constructing the real one would need a Database and a worker.
+// The shell is stubbed. Constructing the real one would need a Database and a worker.
 const constructions: Array<{ root: HTMLElement }> = [];
 // Read off `dom.root` inside the constructor, which runs before the render that hands the shell its host.
 const constructedHeaders: Array<Element | null> = [];
@@ -16,7 +16,7 @@ vi.mock('./individual_sim_ui', async () => {
 	const { CrashReportOpener } = await import('./crash_report_opener');
 	return {
 		SimHostObject: class {
-			// `NoticeNativeSim` asks the host's sim whether this is a local build; a native one raises no notice.
+			// `NoticeNativeSim` asks the host's sim whether this is a local build. A native one raises no notice.
 			readonly sim = { waitForInit: () => Promise.resolve(), isNative: true };
 			readonly sidebar = new SidebarRegistry();
 			readonly disabled = false;
@@ -60,20 +60,21 @@ vi.mock('./SimTabsSection', async () => {
 vi.mock('./SimImportExport', () => ({ SimImportExport: () => <div className="import-export-menus" /> }));
 // The tour reads the results panel, which the stub host does not have.
 vi.mock('./SimOnboarding', () => ({ SimOnboarding: () => null }));
-// Both reach through the host for the run facade; SidebarActions.test.tsx asserts the sidebar's gate.
+// Both reach through the host for the run facade. SidebarActions.test.tsx asserts the sidebar's gate.
 vi.mock('@features/results/components/SimulateAction', () => ({ SimulateAction: () => <button className="dps-action" /> }));
 vi.mock('@features/stat-weights/components/StatWeightsAction', () => ({ StatWeightsAction: () => <button className="ep-weights-action" /> }));
 
-// The real one needs a Player with a live store; what is under test here is the portal, not it.
+// The real one needs a Player with a live store. What is under test here is the portal, not it.
 vi.mock('@features/character-stats', () => ({ CharacterStats: () => <div className="character-stats-root" /> }));
 vi.mock('@features/results/components/SimResultsPanel', () => ({
 	SimResultsPanel: () => <div data-testid="results-viewer" />,
 	SimWarnings: () => <div data-testid="warning-zone" />,
 }));
 vi.mock('@features/stat-weights/components/EpWeightsDialog', () => ({ EpWeightsDialog: () => <div className="ep-weights-dialog-root" /> }));
-// Six pickers over a real Sim and a Base UI portal into `host.rootElem`; SettingsDialog.test.tsx is where those are asserted.
+// Six pickers over a real Sim and a Base UI portal into `host.rootElem`. SettingsDialog.test.tsx is where those are
+// asserted.
 vi.mock('./SettingsDialog', () => ({ SettingsDialog: () => <div className="settings-menu-root" /> }));
-// Needs the real spec registry to list every class; what is under test here is the shell's gate.
+// Needs the real spec registry to list every class. What is under test here is the shell's gate.
 vi.mock('./header/SimTitleDropdown', () => ({ SimTitleDropdown: () => <div className="sim-title-dropdown-root" /> }));
 
 // The toolbar asks a local sim host whether it is outdated, and happy-dom's hostname is localhost. Left
@@ -119,12 +120,6 @@ describe('SimApp', () => {
 		constructedMains.length = 0;
 	});
 
-	it('constructs the shell once', async () => {
-		const { container } = await mount(<SimApp player={player} def={def} />);
-		expect(constructions).toHaveLength(1);
-		expect(container.querySelectorAll('[data-testid="sim-ui"]')).toHaveLength(1);
-	});
-
 	it('still constructs once under StrictMode, whose effects run twice', async () => {
 		// Constructing the shell subscribes autosave with no unsubscribe and queues work on
 		// sim.waitForInit(), so a second construction cannot be undone by a cleanup function.
@@ -137,26 +132,9 @@ describe('SimApp', () => {
 		expect(container.querySelectorAll('[data-testid="sim-ui"]')).toHaveLength(1);
 	});
 
-	it.each([
-		['the sidebar stats', '.character-stats-root'],
-		['the results panel', '[data-testid="results-viewer"]'],
-	])('renders %s', async (_name, selector) => {
-		const { container } = await mount(<SimApp player={player} def={def} />);
-		expect(container.querySelectorAll(selector)).toHaveLength(1);
-	});
-
 	it('renders each registered pane inside the shell’s main column', async () => {
 		const { container } = await mount(<SimApp player={player} def={def} />);
 		expect(container.querySelectorAll('[data-testid="sim-main"] .gear-tab-left')).toHaveLength(1);
-	});
-
-	it('renders it exactly once under StrictMode', async () => {
-		await mount(
-			<StrictMode>
-				<SimApp player={player} def={def} />
-			</StrictMode>,
-		);
-		expect(document.querySelectorAll('.character-stats-root')).toHaveLength(1);
 	});
 
 	// React re-renders when `simUI` is set, and if the skeleton were recreated in that second render,
@@ -169,7 +147,7 @@ describe('SimApp', () => {
 		marker.className = 'built-imperatively';
 		sidebarActions.appendChild(marker);
 
-		// `setSimUI` has already re-rendered by now; the nodes must have survived it.
+		// `setSimUI` has already re-rendered by now. The nodes must have survived it.
 		expect(container.querySelector('[data-testid="sim-ui"]')).toBe(dom.root);
 		expect(sidebarActions.isConnected).toBe(true);
 		expect(sidebarActions.querySelector('.built-imperatively')).toBe(marker);

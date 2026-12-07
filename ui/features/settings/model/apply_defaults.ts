@@ -58,7 +58,7 @@ export function applyEmptyAplRotation<SpecType extends Spec>(player: Player<Spec
 }
 
 // `host` rather than its parts: this runs from the persistence load queued on the first
-// `waitForInit()`, by which time the constructor has set `reforger`; capturing it up front
+// `waitForInit()`, by which time the constructor has set `reforger`. Capturing `reforger` up front
 // would silently skip the reforge defaults.
 export function applyIndividualDefaults<SpecType extends Spec>(host: DefaultsHost<SpecType>) {
 	const { player, sim, individualConfig: config } = host;
@@ -80,7 +80,7 @@ export function applyIndividualDefaults<SpecType extends Spec>(host: DefaultsHos
 		player.getParty()!.setBuffs(config.defaults.partyBuffs);
 		player.getRaid()!.setBuffs(config.defaults.raidBuffs);
 		player.setEpWeights(config.defaults.epWeights);
-		// Tank specs can name their own EP reference stat; without this the dialog
+		// Tank specs can name their own EP reference stat. Without this the dialog
 		// falls back to StatArmor for every one of them.
 		player.setRefStat('tankRefStat', config.tankRefStat);
 
@@ -97,7 +97,7 @@ export function applyIndividualDefaults<SpecType extends Spec>(host: DefaultsHos
 		player.setDistanceFromTarget(config.defaults.other?.distanceFromTarget || 0);
 		player.setChannelClipDelay(config.defaults.other?.channelClipDelay || 0);
 		player.setChannelClipDelayMax(config.defaults.other?.channelClipDelayMax || 0);
-		// A stated reaction without a top stays fixed, as the sim reads it; none stated keeps the shared 150 to 350 ms.
+		// A stated reaction without a top stays fixed, as the sim reads it. None stated keeps the shared 150 to 350 ms.
 		if (config.defaults.other?.reactionTime) {
 			player.setReactionTime(config.defaults.other.reactionTime);
 			player.setReactionTimeMax(config.defaults.other.reactionTimeMax || 0);

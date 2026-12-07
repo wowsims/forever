@@ -262,7 +262,7 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 		panic(fmt.Sprintf("Over 1000 registered spells when registering %s! There is probably a spell being registered every iteration.", config.ActionID))
 	}
 
-	// Default the other damage multiplier to 1 if only one or the other is set.
+	// If only one of the two damage multipliers is set, default the other to 1.
 	if config.DamageMultiplier != 0 && config.DamageMultiplierAdditive == 0 {
 		config.DamageMultiplierAdditive = 1
 	} else if config.DamageMultiplierAdditive != 0 && config.DamageMultiplier == 0 {
@@ -754,7 +754,7 @@ func (spell *Spell) rotationTimeToReady(sim *Simulation) time.Duration {
 }
 
 // How long the cooldown or shared cooldown the spell shares with the running cast keeps it from being ready
-// once that cast lands at the cast end; zero when it shares neither or the cast does not hold the rotation.
+// once that cast lands at the cast end. Zero when it shares neither or the cast does not hold the rotation.
 func (spell *Spell) cooldownAfterLanding(sim *Simulation) time.Duration {
 	hc := &spell.Unit.Hardcast
 	cast := hc.spell
@@ -816,8 +816,8 @@ func (spell *Spell) canStart(sim *Simulation, target *Unit) bool {
 }
 
 // The cost check runs after the other checks of its caller. A mana cost failure on a spell castable now
-// marks the rotation pass as waiting on mana; one during the GCD, a cast or the spell's cooldown, of an
-// off-GCD spell or inside the spell queue window, does not.
+// marks the rotation pass as waiting on mana. A mana cost failure during the GCD, a cast or the spell's cooldown, of
+// an off-GCD spell or inside the spell queue window, does not.
 func (spell *Spell) meetsCost(sim *Simulation, logCastFailure bool) bool {
 	if spell.Cost == nil || spell.Cost.MeetsRequirement(sim, spell) {
 		return true
@@ -985,7 +985,7 @@ func (spell *Spell) ExpectedTickDamageFromCurrentSnapshot(sim *Simulation, targe
 
 // The damage multiplier of a critical strike. The base comes from the DefenseType: spells crit
 // for 150%, melee and ranged attacks for 200%. Multiplicative modifiers (the slaying
-// talents on the attack table, SpellMod_CritMultiplier_Pct) scale that base; additive
+// talents on the attack table, SpellMod_CritMultiplier_Pct) scale that base. Additive
 // ones (Ruin, Impale, SpellMod_CritMultiplier_Flat) scale only the bonus part above 100%.
 // Aura 163 (aura 50 for healing) multiplies PseudoStats.CritDamageMultiplier, so 2% gives 204% melee
 // and 153% spell crits.
