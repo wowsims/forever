@@ -52,8 +52,8 @@ The talent lists, read from the StatLedger:
 | Tranquility Rank 4 (9863), tick    | 285, 0.067         | 337 on 34 ticks at H 318, model 336.9 | 85 ticks    | D   |
 | Wild Growth Rank 3 (1238215), tick | 97, 0.066          | §Wild Growth                          | 6,744 ticks | D   |
 
-- Every heal: a tick or heal is (base + c × H) times the multipliers. The mean residual to the model per build is −0.006
-  and −0.001 (Rejuvenation) and 0.000 and 0.000 (Regrowth Rank 9 ticks), so the mean over many ticks is the exact value.
+- Every heal: a tick or heal is (base + c × H) times the multipliers. The mean over many ticks is the exact value.
+  Per build its residual to the model is −0.006 and −0.001 for Rejuvenation, and 0.000 for Regrowth Rank 9 ticks.
 - Rejuvenation Ranks 8 and 9 (9839, 9840) and Regrowth Rank 8 (9857): their non-crit tick means fall within ±0.2 of the
   full-coefficient model (N).
 - HoTs: a tick reads H when it lands. Of 12 ticks after an H change, 10 match the new H, 2 neither, and none the H at
@@ -69,15 +69,15 @@ The talent lists, read from the StatLedger:
 | Naturalist 5/5, 10% damage     |                                                                                     | every heal         |
 
 - Rejuvenation: the multipliers multiply. In Restoration it takes 1.10 × 1.15 × 1.10 = 1.3915 and ticks 321.71 at H
-  351, the model's 321.71 (D). At H 263 it ticks 297.22, where adding them (1.35) gives 288.4 (N).
+  351, the model's 321.71 (D).
 - Regrowth and Wild Growth ticks: × 1.21 in Restoration, × 1.10 in Balance with Genesis. In Balance with Genesis the
   residual is 0.000 for Rejuvenation (64 ticks) and −0.002 for Regrowth (93 ticks) (D).
 - Balance before Genesis: Regrowth Rank 8 ticks 131.10 at H 255, the × 1.00 model's 131.10 (N).
-- Regrowth's and Healing Touch's direct heals: × 1.10 in Restoration and × 1.0 in Balance with Genesis put the non-crits
-  inside the spell's range after c × H. Regrowth Rank 9 lands inside on 113 of 116 in Restoration and 11 of 12 in
+- Regrowth's and Healing Touch's direct heals: × 1.10 in Restoration, × 1.0 in Balance with Genesis. With these, the
+  non-crits land inside the spell's range after c × H. Regrowth Rank 9 lands inside on 113 of 116 in Restoration and 11 of 12 in
   Balance. Healing Touch lands inside on 51 of 53 and 38 of 39 (D).
-- Tranquility ticks: × 1.10 in both lists. 339 and 340 at H 351 (model 339.4) in Restoration, and 339 at H 348 (339.1)
-  in Balance with Genesis (D). × 1.21 would give 366 where Restoration ticks 333 (N).
+- Tranquility ticks: × 1.10 in both lists. Restoration ticks 339 and 340 at H 351 (model 339.4), and Balance with
+  Genesis 339 at H 348 (339.1) (D).
 
 ## Regrowth ranks
 
@@ -85,11 +85,8 @@ The talent lists, read from the StatLedger:
   the ticks fit c 0.0462 (0.650 of 0.071). The direct heal fits c 0.1868, against 0.286 × 0.651 = 0.186.
 - Regrowth Rank 5 by build: the direct heal fits c 0.1877 on 1.60.1.71139 and 0.1846 on 1.60.1.71309. The ticks fit
   c 0.0461 on 1.60.1.71309 alone.
-- Regrowth Rank 5 direct heals: after 0.188 × H, the non-crits land inside 390 to 439 on 233 of 233 (1.60.1.71139) and
-  87 of 88 (1.60.1.71309) (D).
-- Regrowth Rank 5 in N: the ticks read 0.652 ± 0.013 of the coefficient over 1,851 ticks. The 668 direct heals fit
-  c 0.188 ± 0.002.
-- Higher ranks: Regrowth Rank 9, Healing Touch Rank 10 (D) and Rejuvenation Rank 8 (N) take their whole coefficient.
+- Regrowth Rank 5 direct heals: after 0.188 × H, the non-crits land inside 390 to 439 (D). They do on 233 of 233 on
+  1.60.1.71139 and 87 of 88 on 1.60.1.71309.
 - Regrowth ranks on one target: they do not stack. A Rank 9 replaces the druid's Rank 5, its removal and application in
   the same millisecond, 82 times. A Rank 5 cast on a target with the Rank 9 up lands its direct heal and no aura, 23 of
   23 (D).
@@ -98,8 +95,8 @@ The talent lists, read from the StatLedger:
 
 - Every heal: a crit heals 1.5 times. Tick crits over the model read 1.4998 to 1.5007 per spell and build, over 7,800
   crits. Tranquility (505 and 509), Swiftmend and Bloom crit for 1.5 times too (D).
-- Every heal: the crit chance is the sheet's nature crit. In Restoration on 1.60.1.71139 and 1.60.1.71309, the heals
-  other than Regrowth crit 15.5% and 15.8%, against a sheet of 15.2% and 14.6% (D).
+- Every heal: the crit chance reads near the sheet's nature crit. On 1.60.1.71139 the Restoration heals other than
+  Regrowth crit 15.5% [14.9, 16.2] against a sheet of 15.2% (D). On 1.60.1.71309 they read above the sheet (§Open).
 
 | Restoration, D            | 1.60.1.71139       | 1.60.1.71309       |
 | ------------------------- | ------------------ | ------------------ |
@@ -114,9 +111,13 @@ The talent lists, read from the StatLedger:
 
 - Improved Regrowth: its +50% crit reaches Regrowth's ticks as well as its direct heal. Balance with Genesis, without
   the talent, crits 15.5% on Regrowth ticks (D).
-- HoT ticks: each tick rolls its crit apart. Crits per application, observed and binomial expected (D):
-    - Rejuvenation: 0 crits 414 and 414, 1 crit 391 and 398, 2 crits 165 and 153, 3 crits 25 and 29.
-    - Wild Growth: 0 crits 360 and 353, 1 crit 448 and 449, 2 crits 227 and 245, 3 crits 85 and 74.
+- HoT ticks: each tick rolls its crit apart. Crits per application match the binomial (D):
+
+| Crits per application, observed / expected | 0         | 1         | 2         | 3       | 4       |
+| ------------------------------------------ | --------- | --------- | --------- | ------- | ------- |
+| Rejuvenation                               | 414 / 414 | 391 / 398 | 165 / 153 | 25 / 29 | 2 / 3   |
+| Wild Growth                                | 360 / 353 | 448 / 449 | 227 / 245 | 85 / 74 | 17 / 14 |
+
 - Rejuvenation: the first tick crits 15.8%, the later ticks 16.2% (D).
 - Regrowth: its ticks crit 65.5% after a direct crit and 65.2% after a direct non-crit (D).
 
@@ -150,21 +151,20 @@ The talent lists, read from the StatLedger:
 
 ## Swiftmend
 
-- Swiftmend: it consumes nothing. An aura left the target within 50 ms after the cast on 1 of 406 casts, a
-  Rejuvenation at its own expiry 15.0 s after it was applied (D).
+- Swiftmend: it consumes nothing. On 1 of 406 casts an aura left the target within 50 ms after the cast. That was a
+  Rejuvenation at its own expiry, 15.0 s after it was applied (D).
 - Swiftmend: it heals one full-duration total of the druid's Rejuvenation (5 ticks) or Regrowth (9 ticks) on the target,
   each with that HoT's own multipliers. With both up, it takes the larger total.
-- Swiftmend's amount: 392 of 406 match the larger total within 2.5. Of the rest, 11 are half values, 1 reads 0.25
-  times, and 2 matched a Rejuvenation while a Rank 9 landed in the same millisecond over a Rank 5 (D).
+- Swiftmend's amount: 392 of 406 match the larger total within 2.5. Of the rest, 11 are half values and 1 reads 0.25
+  times. The last 2 matched a Rejuvenation while a Rank 9 landed in the same millisecond over a Rank 5 (D).
 - Swiftmend's choice: with Rejuvenation and Regrowth Rank 5 up it takes Rejuvenation's total, 162 of 162. With
   Rejuvenation and Regrowth Rank 9 up it takes Rank 9's, 125 of 125 (D).
-- Swiftmend on Regrowth Rank 5: it uses the whole coefficient 0.071, 9 × (52 + 0.071 × H) × 1.21. 5 of 5 (D) and 10 of
-  10 (N).
+- Swiftmend on Regrowth Rank 5: it uses the whole coefficient 0.071, 9 × (52 + 0.071 × H) × 1.21. 5 of 5 (D).
 
 ## Bloom
 
 - Bloom: it heals 100% of the druid's spirit, Living Spirit included, when a Rejuvenation or Regrowth expires. No talent
-  multiplies it, and it crits for 1.5 times.
+  multiplies it.
 - Bloom's amount: it matches spirit within 1 on 1,502 of 1,508 (1.60.1.71139) and 487 of 490 (1.60.1.71309) (D).
 - Bloom's spirit: it reads spirit at the expiry. Where spirit changed between application and expiry, Bloom took the
   expiry value 32 of 32 times (D).
@@ -187,8 +187,8 @@ The talent lists, read from the StatLedger:
 
 ## Costs
 
-- Every heal: the mana taken is the spell's whole cost, with Moonglow at rank 3. The rest read 1 to 7 under, where an
-  energize landed in the same moment (D):
+- Every heal: the mana taken is the spell's whole cost. Moonglow at rank 3 cuts none of them. The rest read 1 to 7
+  under, where an energize landed in the same moment (D):
 
 | Spell           | Mana taken | Casts that match |
 | --------------- | ---------: | ---------------- |
@@ -210,16 +210,17 @@ The talent lists, read from the StatLedger:
 ## Nature's Swiftness
 
 - Nature's Swiftness: it makes the next spell its class flags name instant, and that spell uses it. Healing Touch 14,
-  Regrowth 11, Wild Growth 1 and Wrath 1 used it, and 1 went unused (D). In N, Healing Touch 13 and Regrowth 9 used it,
-  and 2 went unused.
+  Regrowth 11, Wild Growth 1 and Wrath 1 used it, and 1 went unused (D).
 - Nature's Swiftness's cooldown: recasts came at least 192.5 s apart, against its 180 s (D).
 
 ## Open
 
-- Regrowth Rank 5's 0.651: two ranks pin no rule. The priest rule of EV-0243, clamp((32 + MaxLevel − level) / 20),
-  gives 0.65 for Rank 5's MaxLevel of 41. This fit is a lead only. No druid rule is confirmed.
+- Regrowth Rank 5's 0.651: the priest rule of EV-0243, clamp((32 + MaxLevel − level) / 20), gives 0.65 for Rank 5's
+  MaxLevel of 41. Two ranks pin no druid rule, so this fit is a lead only.
+- Crit chance on 1.60.1.71309: the heals other than Regrowth crit 15.8% [14.8, 16.9] and Wild Growth 15.8% [14.4,
+  17.4], both above the sheet's 14.6% (D).
 - Swiftmend: the larger total and the higher spell level pick the same HoT on every pairing in these logs.
-- Tranquility: its crits read 16 of 150, 10.7% [6.7, 16.6], against a sheet of 14% to 16%.
+- Tranquility: its crits read 16 of 150 over N and D, 10.7% [6.7, 16.6], against a sheet of 14% to 16%.
 - Bloom on a dispel: 7 half values were not split into dispels and healing-taken debuffs.
 - Direct heals' roll: the non-crits put 3 heals just past the range edge, against 9.8 if the base and the spell power
   part rolled apart.

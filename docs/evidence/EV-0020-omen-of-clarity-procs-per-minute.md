@@ -6,7 +6,7 @@
 - Game build: not recorded
 - Date: not recorded
 - Pull request: #248, which set the override to the measured rate; the logs are issue #225's
-- Later count: Wild Growth, §Count of the 2026-11-24 to 2026-12-06 logs
+- Later count: Wild Growth and the single-target heals, §Count of the 2026-11-24 to 2026-12-06 logs
 
 The pull request quotes these readings from those logs. Specials landed at about 8.6% with weapons of about 3.1 s.
 A fixed 2.5 s and the weapon's speed at about 1.6 procs per minute fit equally well.
@@ -49,7 +49,7 @@ flat chance per cast.
 For the controls, run the same filter over the single-target heals of the logs from `WoWCombatLog-113026_190926` on. If
 several casts fall 0 to 300 ms before one gain, split the gain's credit evenly among them.
 
-Of the 174 casts counted, 58 gained (33.3%). One roll per cast at 8.33% gives P 7.66e-15 for 58 or more gains.
+Of the 174 casts counted, 58 gained (33.3%). One roll per cast at 8.33% gives P 1.0e-20 for 58 or more gains.
 
 | Targets | Gained / casts | One roll per target at 8.33% | One roll per target at 5% |
 | ------: | -------------- | ---------------------------: | ------------------------: |
@@ -67,6 +67,7 @@ A model fits when its log-likelihood is within 1.92 of the best (95%).
 | One roll per target at 0.0833           |                      |        −108.67 |
 | One roll per player target, chance free | 0.081 [0.063, 0.103] |        −109.72 |
 | A flat chance per cast, free            | 0.333                |        −110.75 |
+| One roll per target at 0.10 (3.0 s)     |                      |        −110.97 |
 | One roll per target at 0.05             |                      |        −113.09 |
 | One roll per cast at 0.0833             |                      |        −154.24 |
 
@@ -80,15 +81,14 @@ A model fits when its log-likelihood is within 1.92 of the best (95%).
   roll 4.69 worse.
 - Wild Growth's pets: counting pets as targets fits 1.32 better than counting players alone. That fit alone does not
   rule out players only.
-- Wild Growth: the chance counts talent reductions to the cast time. The spell's 3.0 s less Naturalist's 0.5 s is
-  2.5 s, so 2 × 2.5 / 60 gives 8.33% a roll. Naturalist names Wild Growth (class flags word 1, 0x4000000), and
-  EV-0274 holds the cast time count.
-- Wild Growth: the roll comes at the cast. All 66 gains within 1.5 s after a cast came 0 to 0.1 s after its cast
-  success.
+- Wild Growth: the chance uses the cast time after talents, 2.5 s with Naturalist (EV-0274), so 2 × 2.5 / 60 gives
+  8.33% a roll. The untalented 3.0 s, 10% a roll, fits 2.57 worse.
+- Wild Growth: the roll comes at the cast. All 66 gains within 1.5 s after a cast, eligible or not, came 0 to 0.1 s
+  after its cast success.
 - Wild Growth out of combat: 0 of 17 casts gained, with Clearcasting down and the cooldown ready.
 - Wild Growth by build: 48 of 133 casts gained on 1.60.1.71139 (per target 0.084 [0.063, 0.108]), and 10 of 41 on
   1.60.1.71309 (0.052 [0.027, 0.090]).
 - Wild Growth refreshes: all 900 landings counted were new applications, so whether a refresh rolls was not measured.
-- Wild Growth ranks: only Rank 3 (1238215) was measured.
+- Wild Growth ranks: only Rank 3 was measured.
 - Regrowth, Rejuvenation and Swiftmend: each rolls once per cast at 2 per minute times its cast time, with an instant
   at 1.5 s.
