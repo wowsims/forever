@@ -41,7 +41,7 @@ import { BuildBundles } from '../BuildBundles';
 
 const limits = vi.hoisted(() => ({ iterations: null as number | null }));
 
-// Until the sim is ready the harness's `sim.db` is null, as the real one is; `setReady` lands it.
+// Until the sim is ready the harness's `sim.db` is null, as the real one is. `setReady` lands it.
 const init = vi.hoisted(() => ({ ready: true, listeners: new Set<() => void>() }));
 vi.mock('@sim/hooks/useSimReady', async () => {
 	const { useSyncExternalStore } = await import('react');
@@ -99,7 +99,7 @@ const chest = (id: number) => makeEquippedItem({ item: { id, type: ItemType.Item
 const RING = makeEquippedItem({ item: { id: 102, type: ItemType.ItemTypeFinger, unique: false } });
 const TWO_HANDER = makeEquippedItem({ item: { id: 104, handType: HandType.HandTypeTwoHand, unique: false } });
 
-// The current gear already wears the Agility cloak enchant; the sets wear none.
+// The current gear already wears the Agility cloak enchant. The sets wear none.
 const CURRENT_GEAR = new Gear({ [ItemSlot.ItemSlotBack]: cloak(CLOAK_AGILITY), [ItemSlot.ItemSlotFinger1]: RING });
 const RAID_GEAR = new Gear({ [ItemSlot.ItemSlotBack]: cloak(), [ItemSlot.ItemSlotChest]: chest(103) });
 const DUNGEON_GEAR = new Gear({ [ItemSlot.ItemSlotBack]: cloak(), [ItemSlot.ItemSlotChest]: chest(105) });

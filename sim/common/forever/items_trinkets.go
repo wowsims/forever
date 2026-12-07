@@ -106,7 +106,7 @@ func init() {
 		})
 	})
 
-	// Each of the four buffs below takes its trigger and duration from the on-use spell; the stacks are a
+	// Each of the four buffs below takes its trigger and duration from the on-use spell. The stacks are a
 	// second, scripted spell. Where the spell store lacks that row, the count and the amount a stack carries
 	// are stated here with the spell they come from.
 
@@ -135,7 +135,7 @@ func init() {
 
 	// Zandalarian Hero Charm: 204 spell damage and 408 healing, less 17 and 34 for each spell cast.
 	// Unstable Power 24659: 17 spell damage and 34 healing a stack, 12 stacks. The on-use spell states
-	// no trigger; the stacks' spell states its ProcTypeMask, whose melee and ranged bits the tooltip's
+	// no trigger. The stacks' spell states its ProcTypeMask, whose melee and ranged bits the tooltip's
 	// "every time you cast a spell" leaves out, so the trigger is a damage or healing spell's cast.
 	core.NewItemEffect(19950, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -230,7 +230,7 @@ func init() {
 		heal := row.HealEffect()
 
 		config := spelldata.SpellConfig(&character.Unit, row, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(), spelldata.Triggered())
-		// No defense type in game files; a heal crits for the magic multiplier.
+		// No defense type in game files. A heal crits for the magic multiplier.
 		config.DefenseType = core.DefenseTypeMagic
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeHealingCrit)
@@ -382,7 +382,7 @@ func init() {
 	//
 	// 1311505's second effect holds the 3. The game files state no split between the wearer and the
 	// target. About a quarter of the shocks hit the wearer (EV-0202), and by the owner's ruling the sim
-	// sends one in four there; a shock on the wearer deals nothing the sim counts.
+	// sends one in four there. A shock on the wearer deals nothing the sim counts.
 	core.NewItemEffect(280032, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1315996)
@@ -439,7 +439,7 @@ func init() {
 	//
 	// Use: Increases your chance to Dodge by 20% for 20s or until you Dodge 3 attacks.
 	//
-	// Vigilant 1302264's ProcTypeMask names the melee and ranged attacks taken and no outcome; the dodge
+	// Vigilant 1302264's ProcTypeMask names the melee and ranged attacks taken and no outcome. The dodge
 	// is the tooltip's.
 	core.NewItemEffect(18370, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -591,7 +591,7 @@ func halvedOutside(itemID int32, areas ...proto.AreaType) spelldata.ProcOpt {
 	}
 }
 
-// The item's on-use effect; an item with none panics.
+// The item's on-use effect. An item with none panics.
 func itemOnUseEffect(itemID int32) *proto.ItemEffect {
 	effects := core.GetItemByID(itemID).ItemEffects
 	i := slices.IndexFunc(effects, func(effect *proto.ItemEffect) bool { return effect.GetOnUse() != nil })

@@ -128,7 +128,7 @@ describe('a slice deleted under a mounted subscriber', () => {
 		// throw on a missing slice needs its `?.` under every binding.
 		expect(readMisses).toEqual({ gated: 1, ungated: 1, useStore: 1 });
 		// The one place the bindings differ. subscribeWithSelector evaluates a source's selector
-		// exactly once per setState; zustand's useStore rebuilds getSnapshot every render, so React
+		// exactly once per setState, while zustand's useStore rebuilds getSnapshot every render, so React
 		// re-reads it several times per change (4 at react 19.2.8 / zustand 5.0.15).
 		expect(selectorMisses.gated).toBe(1);
 		expect(selectorMisses.ungated).toBe(1);

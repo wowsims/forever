@@ -62,7 +62,7 @@ const metricLabel = (metric: StatSweepMetric) => i18n.t(`sidebar.results.metrics
 
 const seriesColor = (slot: number) => cssVarColor(`--color-chart-series-${slot + 1}`);
 
-// The sim card's own formatting of a metric and its ±; TMI is the one the card gives in percent.
+// The sim card's own formatting of a metric and its ±. TMI is the one the card gives in percent.
 const cardMetric = (metric: StatSweepMetric, average: number, stdev = 0): ResultMetric => ({
 	metric,
 	name: '',
@@ -142,7 +142,8 @@ const shown = (value: number) => formatToNumber(value, { useGrouping: false });
 
 const withUnit = (unitStat: UnitStat, amount: string) => (unitStat.convertDefaultUnitsToPercent(1) === null ? amount : `${amount}%`);
 
-// The points a step added with their sign, as in +20 or -10. The sign shows at 0 too, since a tooltip with no total would read a bare 0 as the total; the other texts share this format.
+// The points a step added with their sign, as in +20 or -10. The sign shows at 0 too, since a tooltip with no total
+// would read a bare 0 as the total. The other texts share this format.
 const addedText = (offset: number) => formatToNumber(offset, { signDisplay: 'always', useGrouping: false });
 
 /** The run's label, with the points added at which more of the stat stopped changing any metric. */

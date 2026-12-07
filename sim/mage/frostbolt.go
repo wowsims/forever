@@ -5,7 +5,7 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Rank 10 is the last rank the trainer teaches; rank 11 comes from the Tome of Frostbolt XI book.
+// Rank 10 is the last rank the trainer teaches. Rank 11 comes from the Tome of Frostbolt XI book.
 var frostboltTrainerRank = spellData.Frostbolt.Trained().Highest()
 var frostboltBookRank = spellData.Frostbolt.BookRank()
 

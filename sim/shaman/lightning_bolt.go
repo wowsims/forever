@@ -9,7 +9,8 @@ func (shaman *Shaman) registerLightningBoltSpell() {
 	shaman.registerWithOverloads(spellData.LightningBolt, lightningBoltOverloadRanks, shaman.newLightningBoltSpellConfig)
 }
 
-// The cast, with the overload it may trigger; the overload itself, from its own spell, where overload is nil.
+// Builds the cast, with the overload it may trigger. If overload is nil, it builds the overload itself from its own
+// spell.
 func (shaman *Shaman) newLightningBoltSpellConfig(row *spelldata.Spell, overload *core.Spell) core.SpellConfig {
 	config, damage := shaman.newElectricSpellConfig(row, overload == nil)
 	config.ClassSpellMask = SpellMaskLightningBolt

@@ -102,7 +102,7 @@ var DefaultRangedWeaponTypes = []proto.RangedWeaponType{
 	proto.RangedWeaponType_RangedWeaponTypeIdol,
 }
 
-// Innervate on someone else still uses the cast and the cooldown; without Dreamstate the caster gains
+// Innervate on someone else still uses the cast and the cooldown. Without Dreamstate the caster gains
 // none of the mana.
 func TestGiftedInnervateCastsWithoutTheMana(t *testing.T) {
 	for _, c := range []struct {
@@ -276,7 +276,7 @@ func balanceDruid(t *testing.T, talents string, gift bool, incoming int32, targe
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
-// A Balance druid in a fresh sim with this many targets; a duration other than 0 resets the sim to run that long.
+// A Balance druid in a fresh sim with this many targets. A duration other than 0 resets the sim to run that long.
 func newBalanceDruid(t *testing.T, targets int, duration time.Duration) (*core.Simulation, *BalanceDruid) {
 	t.Helper()
 	sim, _ := balanceDruid(t, DefaultTalents, false, 0, targets)
@@ -478,7 +478,7 @@ func TestHelpfulCastsRollOmenInMoonkinFormOnly(t *testing.T) {
 	}
 
 	sim, druid := newDruid()
-	// A free shift, so the mana lasts; a roll would start the proc's cooldown on the spot.
+	// A free shift, so the mana lasts. A roll would start the proc's cooldown on the spot.
 	druid.MoonkinForm.Cost.PercentModifier = 0
 	for range casts {
 		druid.ClearForm(sim)
@@ -549,7 +549,7 @@ func TestLowRanksRegisterAndDealTheirOwnDamage(t *testing.T) {
 }
 
 // A lower rank of Moonfire or Insect Swarm under a higher one casts and lands its other effect, Moonfire's hit or
-// Insect Swarm's hit debuff, and leaves its own dot off; a higher rank over a lower one replaces its dot.
+// Insect Swarm's hit debuff, and leaves its own dot off. A higher rank over a lower one replaces its dot.
 func TestLowerRankLeavesTheHigherDotUp(t *testing.T) {
 	for _, c := range []struct {
 		name string

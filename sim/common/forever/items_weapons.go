@@ -109,7 +109,7 @@ func init() {
 	// Chance on hit: Calls forth an Emerald Dragon Whelp to protect you in battle for a short period of
 	// time.
 	//
-	// No rate for 13049 in game files; the item's chance-on-hit entry carries the one measured on
+	// No rate for 13049 in game files. The item's chance-on-hit entry carries the one measured on
 	// the sword's speed. Any landed hit rolls it, Rend's and Concussion Blow's applications included. The
 	// spell's category cooldown starts at the proc, and no hit rolls while it runs. The cast summons the
 	// Emerald Dragon Whelp 8776 its E_SUMMON names, on the hit enemy, for the spell's duration.
@@ -226,7 +226,7 @@ func init() {
 	//
 	// Chance to strike your ranged target with a Shadowbolt for 13 to 19 Shadow damage.
 	//
-	// No rate for 29626 in game files; the item's entry carries it, measured on the
+	// No rate for 29626 in game files. The item's entry carries it, measured on the
 	// crossbow's speed.
 	newEntryRateItemEffect(13040, 29640, func(character *core.Character, ppm float64) {
 		row := spelldata.MustFind(29640)
@@ -338,7 +338,7 @@ func init() {
 	// Chance on hit: All attacks are guaranteed to land and will be critical strikes for the next 3s.
 	//
 	// Felstriker 16551 goes up in the instant of the hit that procs it, so the Windfury Totem hit the same
-	// hit sets off rolls under it (EV-0225). An extra swing that hit sets off rolls under it too; that swing
+	// hit sets off rolls under it (EV-0225). An extra swing that hit sets off rolls under it too. That swing
 	// is not measured. The buff lasts one spell batch window past its 3 s, which the owner rules is server
 	// rounding (EV-0225).
 	shared.ProcTriggerExtras[12590] = func(trigger *core.ProcTrigger) {
@@ -479,7 +479,7 @@ func init() {
 	// occur more than once every 10 seconds.
 	//
 	// A wearer with a rage bar and no mana bar gains the rage, and so does a druid in Bear or Dire Bear
-	// Form at the killing blow; other forms gain the mana.
+	// Form at the killing blow. Other forms gain the mana.
 	core.NewItemEffect(288901, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(21185)
@@ -886,7 +886,7 @@ func init() {
 	// Chance on hit to restore 65 mana.
 	//
 	// PPM measurement in EV-0136.
-	// Each proc restores 1302350's mana; the tooltip's 65 is 1302348's (EV-0136).
+	// Each proc restores 1302350's mana. The tooltip's 65 is 1302348's (EV-0136).
 	newEntryRateItemEffect(18483, 1302350, func(character *core.Character, ppm float64) {
 		row := spelldata.MustFind(1302348)
 		handler := shared.FiredSpellHandler(character, core.ActionID{ItemID: 18483}, row)
@@ -902,7 +902,7 @@ func init() {
 }
 
 // Registers an item effect whose proc runs at the procs per minute the item's chance-on-hit entry states
-// for spellID, since the game files state none; while the entry states none it registers nothing. The
+// for spellID, since the game files state none, and it registers nothing while the entry states none. The
 // rate goes in overrides.WeaponProcs, never in a Spells PPM override: the entry carries only the first,
 // while the generator's missing-effect check counts either as a rate.
 func newEntryRateItemEffect(itemID int32, spellID int32, apply func(character *core.Character, ppm float64)) {

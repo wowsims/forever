@@ -109,7 +109,7 @@ func (e *Effect) levelGain(level int32) float32 {
 }
 
 // The low end of the tooltip range. EffectVariance spreads the base points, whose ends are rounded to
-// whole numbers, a half to the even one; the per-level gain is added to both, and each end is rounded
+// whole numbers, a half to the even one. The per-level gain is added to both, and each end is rounded
 // outward. An effect that does not roll answers the floored amount at both ends.
 func (e *Effect) MinAt(level int32) float64 {
 	low, _ := e.spread(level)
@@ -172,7 +172,7 @@ func (e *Effect) RollPerTarget(sim *core.Simulation, _ *core.Spell) float64 {
 }
 
 // What core.SpellConfig.PowerVariance takes: the Variance of a spell-school hit or of a heal of any
-// school, whose power rolls apart from the base; 0 for every other effect.
+// school, whose power rolls apart from the base. 0 for every other effect.
 func (e *Effect) PowerVariance() float64 {
 	switch {
 	case e.Type == dbcenums.E_HEAL:

@@ -58,7 +58,7 @@ const resultFor = (requestId: string, playerId: string, filter: unknown = {}) =>
 		filter,
 	}) as unknown as SimResultData;
 
-// A run of one player at raid index 0; the request holds its own copy of `rotation`, as a real request does.
+// A run of one player at raid index 0. The request holds its own copy of `rotation`, as a real request does.
 const runOf = (requestId: string, rotation: APLRotation) =>
 	({
 		...resultFor(requestId, 'p1'),

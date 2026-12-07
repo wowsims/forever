@@ -212,7 +212,7 @@ func wantCastTimeRate(t *testing.T, name string, rowID int32, castTime time.Dura
 }
 
 // The set spells 450625 and 450626 each hear melee swings and spell casts at their procs per minute: a
-// landed white swing rolls the rate on its weapon's speed, a spell cast on the time it took; a cast that
+// landed white swing rolls the rate on its weapon's speed, a spell cast on the time it took. A cast that
 // costs nothing or only rage, and a melee ability, never roll it, and neither does a Windfury Totem hit.
 func TestSwingAndCastSetProcsPriceASwingOnItsWeaponAndACastOnItsTime(t *testing.T) {
 	for _, tc := range []struct {
@@ -757,7 +757,7 @@ func TestKroldokBattlegearHealsOnBlocks(t *testing.T) {
 }
 
 // Krol'dok Battlegear's 5-piece 1324309 adds a stack of 1324308's Stamina on a landed melee or ranged hit
-// taken; a dodge and a spell hit add none.
+// taken. A dodge and a spell hit add none.
 func TestKroldokBattlegearStacksStaminaOnHitsTaken(t *testing.T) {
 	proc, buffRow := spelldata.MustFind(1324309), spelldata.MustFind(1324308)
 	stamina := buffRow.FirstAura(dbcenums.A_MOD_STAT).BasePoints
@@ -1145,7 +1145,7 @@ func TestNecropileRaimentDrainsOnSpellLandings(t *testing.T) {
 	}
 }
 
-// The five Violet Sorcerer's Vestments pieces; the robe and the mantle carry the two elementals.
+// The five Violet Sorcerer's Vestments pieces. The robe and the mantle carry the two elementals.
 var violetPieces = map[proto.ItemSlot]int32{
 	proto.ItemSlot_ItemSlotChest: 273044, proto.ItemSlot_ItemSlotShoulder: 273051, proto.ItemSlot_ItemSlotHands: 286989,
 	proto.ItemSlot_ItemSlotLegs: 286988, proto.ItemSlot_ItemSlotFeet: 286987,
@@ -1218,7 +1218,7 @@ func TestVioletSorcerersVestmentsRegenOnEachTargetALandingHits(t *testing.T) {
 }
 
 // Violet Sorcerer's Vestments' 5-piece 1324323 casts 1324322 off a landed damaging spell, never off a melee
-// hit, and then rests the spell's cooldown; a summon while an Arcane Elemental is up brings the other one.
+// hit, and then rests the spell's cooldown. A summon while an Arcane Elemental is up brings the other one.
 func TestVioletSorcerersVestmentsSummonTheArcaneElemental(t *testing.T) {
 	proc, call := spelldata.MustFind(1324323), spelldata.MustFind(1324322)
 	sim, paladin := itemWearerWithEquipment(t, proto.Class_ClassPaladin, setPieces(violetPieces))

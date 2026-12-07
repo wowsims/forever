@@ -56,7 +56,7 @@ type MajorCooldown struct {
 	// conditions will be ignored when the user specifies their own activation time.
 	ShouldActivate CooldownActivationCondition
 
-	// Autocast Other Cooldowns uses it only at a timing set in the cooldown settings; otherwise only the APL casts it.
+	// Autocast Other Cooldowns uses it only at a timing set in the cooldown settings. Otherwise only the APL casts it.
 	DisableAutocast bool
 
 	// Fixed timings at which to use this cooldown. If these are specified, they
@@ -107,7 +107,7 @@ func (mcd *MajorCooldown) shouldActivateHelper(sim *Simulation, character *Chara
 		return false
 	}
 
-	// A major cooldown never leaves the form, timed or not; an APL cast of its spell does.
+	// A major cooldown never leaves the form, timed or not. An APL cast of its spell does.
 	if mcd.Spell.hasCastRequirement {
 		if _, unshift := mcd.Spell.castRequirementFailure(sim, character.CurrentTarget); unshift {
 			return false
@@ -250,7 +250,7 @@ func (mcdm *majorCooldownManager) AddMajorCooldown(mcd MajorCooldown) {
 		mcd.Spell.Flags |= SpellFlagReactive
 	}
 
-	// A defensive cooldown that adds no damage or mana goes on its own only for a tank; a timing or an APL
+	// A defensive cooldown that adds no damage or mana goes on its own only for a tank. A timing or an APL
 	// action still uses it for anyone.
 	defensiveOnly := mcd.Type.Matches(CooldownTypeSurvival) && !mcd.Type.Matches(CooldownTypeDPS|CooldownTypeMana)
 	if defensiveOnly && !mcdm.character.isTank {
@@ -375,7 +375,7 @@ func (mcdm *majorCooldownManager) getFirstReadyMCD(sim *Simulation) *MajorCooldo
 		// is explosives, which should instead be cast right *after* incurring a GCD, since
 		// they are off-GCD but have small cast times. One whose cast fits in the shortest GCD
 		// also waits while less of the GCD is left than its cast, so it never delays the next
-		// spell; a longer one goes whenever the GCD runs.
+		// spell. A longer one goes whenever the GCD runs.
 		switch {
 		case mcd.Spell.Flags.Matches(SpellFlagReactive):
 		case mcd.Type.Matches(CooldownTypeExplosive):

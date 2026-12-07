@@ -1,7 +1,7 @@
 package database
 
 // A soulbound item only class spells create belongs to that class, though the game files leave it
-// open to every class; a tradable one stays open. Runs the query on a fixture shaped like the game
+// open to every class. A tradable one stays open. Runs the query on a fixture shaped like the game
 // files, holding only the columns it reads.
 
 import (

@@ -104,7 +104,7 @@ func (paladin *Paladin) applyConviction() {
 // 68/136/204 for 30 sec.
 //
 // No rate in game files. In game it is 5 procs a minute (EV-0062). Melee specials roll the
-// same chance (EV-0156); the talent's proc mask also hears them.
+// same chance (EV-0156). The talent's proc mask also hears them.
 const vindicationPPM = 5
 
 func (paladin *Paladin) applyVindication() {
@@ -292,7 +292,7 @@ func (paladin *Paladin) applyVengeance() {
 
 	// The stack a crit adds comes after every proc of that same hit: the stack queues behind them from
 	// its own deferred handler. A critical swing's Seal of Righteousness or Seal of Fury hit is priced
-	// on the stacks from before the crit (EV-0224); Seal of Command, a used Echo and Judgement of
+	// on the stacks from before the crit (EV-0224). Seal of Command, a used Echo and Judgement of
 	// Light's heal follow the same order unmeasured.
 	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.Vengeance.Rank(paladin.Talents.Vengeance), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 		sim.RunAfterCurrentEvent(func(sim *core.Simulation) {

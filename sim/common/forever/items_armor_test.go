@@ -528,7 +528,7 @@ func TestMawOfMinlothLeechesTheAttacker(t *testing.T) {
 	icd := spelldata.MustFind(1295064).ICD()
 
 	// The hit takeHit deals removes health, so every hit starts at half health and a hit that casts
-	// nothing shows what it costs; a cast's heal is what the wearer ends above that.
+	// nothing shows what it costs. A cast's heal is what the wearer ends above that.
 	struck := -1.0
 	landed, avoided := 0, 0
 	for hits := 0; hits < 5000 && (landed == 0 || avoided == 0); hits++ {

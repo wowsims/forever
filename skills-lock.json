@@ -35,7 +35,7 @@
     "wowsims-conventions": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "e0b25d22124f7f3602350e93fcfebd1044c3fe61557c9ae940d1f29e3245c235"
+      "computedHash": "7a5fa4cfcbc719590981b916ba3f3c1a65b4f44ccf5fb8c502d3d24223a82dcf"
     },
     "wowsims-core-mechanics": {
       "source": "./.github/skills",

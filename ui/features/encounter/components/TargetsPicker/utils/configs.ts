@@ -31,7 +31,8 @@ const mobTypeEnumValues = [
 	MobType.MobTypeUndead,
 ].map(value => ({ name: translateMobType(value), value }));
 
-// The families each mob type holds; Aquatic spans beasts, elementals and humanoids, Serpentine beasts and humanoids, Troll humanoids and undead.
+// The families each mob type holds. Aquatic spans beasts, elementals and humanoids, Serpentine beasts and humanoids,
+// Troll humanoids and undead.
 const creatureFamiliesByMobType: Partial<Record<MobType, ReadonlyArray<CreatureFamily>>> = {
 	[MobType.MobTypeBeast]: [
 		CreatureFamily.CreatureFamilyAquatic,

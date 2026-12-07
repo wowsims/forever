@@ -119,7 +119,7 @@ interface SimProps {
 	// The type of sim. Default `SimType.SimTypeIndividual`
 	type?: SimType;
 	// Browser adapter used by the domain layer (storage / location / hardware /
-	// page hide). Page entries pass `browserEnv`; test harnesses an in-memory one.
+	// page hide). Page entries pass `browserEnv`, test harnesses an in-memory one.
 	env: Env;
 }
 
@@ -148,7 +148,7 @@ export class Sim {
 	private readonly workerPool: WorkerPool;
 
 	readonly type: SimType;
-	// Browser adapter for the domain layer; see state/env.ts.
+	// Browser adapter for the domain layer (see state/env.ts).
 	readonly env: Env;
 	readonly raid: Raid;
 	readonly encounter: Encounter;
@@ -374,7 +374,7 @@ export class Sim {
 		}
 	}
 
-	// An aborted run comes back with its error set; any other error throws.
+	// An aborted run comes back with its error set. Any other error throws.
 	private async simulate(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals): Promise<RaidSimResult> {
 		const result = await this.dispatchSim(request, onProgress, signals);
 		if (result.error && result.error.type == ErrorOutcomeType.ErrorOutcomeError) throw new SimError(result.error.message);
@@ -463,7 +463,7 @@ export class Sim {
 		player.profession1 = profession1;
 		player.profession2 = profession2;
 		// The swap stones are matched to the entry's swap weapons. The hand stones stay as the entry has them, since the sim
-		// matches them to each candidate's weapons and the baseline's; matching them to the live gear would drop a stone
+		// matches them to each candidate's weapons and the baseline's. Matching them to the live gear would drop a stone
 		// for a hand the live gear leaves empty.
 		player.consumables = livePlayer.getConsumesFor({
 			race: player.race,
@@ -552,11 +552,11 @@ export class Sim {
 				);
 				const contentSeed = Number(BigInt('0x' + contentHash.slice(0, 8)));
 				baseRequest.simOptions!.randomSeed = BigInt(contentSeed);
-				// makeRaidSimRequest already drew and recorded a random seed; overwrite the
-				// record too so getLastUsedRngSeed() reflects the seed actually used.
+				// makeRaidSimRequest already drew and recorded a random seed. Overwrite the
+				// record too, so getLastUsedRngSeed() reflects the seed actually used.
 				this.setLastUsedRngSeed(contentSeed);
 			}
-			// The native sim generates the candidates itself when the request carries none; a wasm worker does not.
+			// When the request carries none, the native sim generates the candidates itself. A wasm worker does not.
 			let candidates: BulkGearCandidate[] = explicitCandidates ?? [];
 			if ((await this.isWasm()) && !explicitCandidates) {
 				const bulkCandidatesResult = await this.getBulkCandidates(bulkSettings);
@@ -946,7 +946,7 @@ export class Sim {
 			return;
 		}
 
-		// Make a defensive copy; replace-on-write, so subscribers can use
+		// Make a defensive copy (replace-on-write), so subscribers can use
 		// reference equality.
 		const filters = DatabaseFilters.clone(newFilters);
 		this.set({ filters });
@@ -1062,7 +1062,7 @@ export class Sim {
 	}
 
 	/**
-	 * The precision a run takes. Its controls show only with power tools on; without them a run takes the defaults, and
+	 * The precision a run takes. Its controls show only with power tools on. Without them a run takes the defaults, and
 	 * the saved precision waits for power tools to come back. Those defaults hold a Max: a metric that is mostly 0 never
 	 * reaches its target, and with no control in sight only Stop would end the run.
 	 */
@@ -1130,7 +1130,8 @@ export class Sim {
 	fromProto(proto: SimSettingsProto) {
 		batch(() => {
 			this.setIterations(proto.iterations || 12500);
-			// Settings saved with no mode run Target ± unless they hold an iteration count of their own: not 0, a preset or a spec's default.
+			// Unless settings saved with no mode hold an iteration count of their own (not 0, a preset or a spec's
+			// default), they run Target ±.
 			const ownCount = ![0, ...Sim.ITERATION_PRESETS].includes(proto.iterations);
 			this.setPrecisionMode(precisionModeFromProto(proto.precisionMode, ownCount ? 'iterations' : 'target'));
 			// Proto3 cannot tell an unset field from 0, so a target of 0 or less reads as the default.

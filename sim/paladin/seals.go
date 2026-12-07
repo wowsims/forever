@@ -105,7 +105,7 @@ func (paladin *Paladin) registerSealSpell(cfg *sealConfig) *core.Spell {
 
 func (paladin *Paladin) applySeal(sim *core.Simulation, cfg *sealConfig) {
 	paladin.currentSeal = cfg
-	// The seal category drops whatever seal was up; recasting the same seal refreshes it.
+	// The seal category drops whatever seal was up. Recasting the same seal refreshes it.
 	cfg.aura.Activate(sim)
 }
 

@@ -34,7 +34,7 @@ func (hunter *Hunter) registerTraps() {
 }
 
 // The placement spell. The trap lies at the hunter's distance from the target when placed, so moving
-// away afterwards does not stop it; a trap placed out of reach of the standing target never springs.
+// away afterwards does not stop it. A trap placed out of reach of the standing target never springs.
 func (hunter *Hunter) trapConfig(rank *spelldata.Spell, trigger *core.Spell) core.SpellConfig {
 	config := spelldata.SpellConfig(&hunter.Unit, rank, spelldata.Flags(core.SpellFlagAPL))
 	config.ProcMask = core.ProcMaskEmpty

@@ -33,7 +33,7 @@ func (paladin *Paladin) registerSealOfCommand(_ int32, rank *spelldata.Spell) {
 	// parried or blocked.
 	judgementConfig := spelldata.SpellConfig(&paladin.Unit, judgeRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.RemoveFlags(core.SpellFlagAPL))
 	judgementConfig.ClassSpellMask = SpellMaskJudgementOfCommand
-	// The dummy states no class flags; modifiers find the judgement by the damage spell's.
+	// The dummy states no class flags. Modifiers find the judgement by the damage spell's.
 	judgementConfig.ClassFlags = judgeDamageRank.ClassFlags
 	judgementConfig.BonusCoefficient = judgeDamage.Coeff()
 	judgementConfig.PowerVariance = judgeDamage.PowerVariance()
@@ -82,7 +82,7 @@ func (paladin *Paladin) registerSealOfCommand(_ int32, rank *spelldata.Spell) {
 	procSpell := paladin.RegisterSpell(procConfig)
 	echoSpell := paladin.registerEchoHit(procConfig, echoOfCommandID)
 
-	// The Echo rolls the seal's chance ("a chance to activate Seal of Command"); its stored copies ignore
+	// The Echo rolls the seal's chance ("a chance to activate Seal of Command"). The Echo's stored copies ignore
 	// the seal's 1 sec ICD and do not start it.
 	dpm := paladin.NewLegacyPPMManager(7, core.ProcMaskMeleeWhiteHit)
 	icd := core.Cooldown{Timer: paladin.NewTimer(), Duration: time.Second}

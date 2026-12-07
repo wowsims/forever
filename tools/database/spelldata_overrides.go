@@ -235,7 +235,7 @@ func applyAreaBonuses(rows []storeSpell, list []overrides.AreaBonus) error {
 }
 
 // Stale once the effect holding the factor turns into one that acts on its base points, or no longer
-// holds a factor above 1; a factor of the override's own is stale once the row states one.
+// holds a factor above 1. A factor of the override's own is stale once the row states one.
 func applyVersusBonuses(rows []storeSpell, list []overrides.VersusBonus) error {
 	byID := map[int32]*storeSpell{}
 	for i := range rows {

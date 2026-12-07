@@ -432,7 +432,8 @@ type auraTracker struct {
 	// IDs of Auras that may expire and are currently active, in no particular order.
 	activeAuras []*Aura
 
-	// caches the minimum expires time of all active auras; might be stale (too low) after Deactivate().
+	// caches the minimum expires time of all active auras. The cached value might be stale (too low) after
+	// Deactivate().
 	minExpires time.Duration
 
 	// Auras that have a non-nil XXX function set and are currently active.
@@ -1257,7 +1258,7 @@ func (auras AuraArray) ApplyOnExpire(onExpire OnExpire) {
 }
 
 // An aura on every unit allied to the caster, for raid-targeted buffs. An in-sim cast of a party or
-// raid area aura (paladin auras, shaman totems) reaches only the caster; the party and raid buff
+// raid area aura (paladin auras, shaman totems) reaches only the caster. The party and raid buff
 // settings stand in for the others.
 func (caster *Unit) NewAllyAuraArray(makeAura func(*Unit) *Aura) AuraArray {
 	auras := make([]*Aura, len(caster.Env.AllUnits))

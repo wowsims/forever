@@ -162,7 +162,7 @@ func registerCasterDamageSpell(character *core.Character, config core.SpellConfi
 	return spell
 }
 
-// Damage a spell deals to its own caster always lands; it can still crit, on the crit of its defense
+// Damage a spell deals to its own caster always lands. It can still crit, on the crit of its defense
 // type, unless the spell says it cannot.
 func casterDamageOutcome(spell *core.Spell, cannotCrit bool) core.OutcomeApplier {
 	switch {

@@ -6,7 +6,7 @@ import { freeName } from '@sim/utils/misc';
 import { useState } from 'react';
 
 export interface RenamedCopyOptions<T> {
-	/** The translated singular, e.g. "Group"; the dialog's title is built from it. */
+	/** The translated singular, e.g. "Group". The dialog's title is built from it. */
 	itemName: string;
 	inputLabel: string;
 	read: (rotation: APLRotation) => Array<T>;
@@ -26,7 +26,7 @@ export interface RenamedCopy {
  * are two entries the rotation cannot tell apart.
  */
 export interface FreeNameDialogOptions extends Omit<AplNameDialogProps, 'open' | 'defaultValue' | 'existingNames'> {
-	/** The name the new copy starts from; the dialog is open while it is set. */
+	/** The name the new copy starts from. The dialog is open while it is set. */
 	name: string | undefined;
 	/** The names already in the list. */
 	taken: Array<string>;

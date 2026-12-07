@@ -1,7 +1,7 @@
 package spelldata
 
 // The generated store as the package loads it, rather than the fixture the rest of the tests run
-// against; no amount is pinned.
+// against. No amount is pinned.
 
 import (
 	"math"
@@ -184,7 +184,8 @@ func TestRollEndsMatchTheTooltip(t *testing.T) {
 	}
 }
 
-// A physical hit rolls no power; a spell-school hit and a heal hand core their Variance for the power they add, an energize none.
+// A physical hit rolls no power. A spell-school hit and a heal hand core their Variance for the power they add, and an
+// energize hands core none.
 func TestRollWidthByEffectKind(t *testing.T) {
 	withRevengeRank1Row(t)
 	copied := MustFind(6572).DamageEffect()
@@ -245,7 +246,7 @@ func TestPhysicalRollIsAWholeNumber(t *testing.T) {
 }
 
 // Lightning Shield rank 1: the proc columns, and the two edges a proc row is read through. The aura
-// triggers the shared dispatcher 26545; the rank's own damage spell is named by the tooltip, which is
+// triggers the shared dispatcher 26545, and the rank's own damage spell is named by the tooltip, which is
 // what RefIDs carries.
 func TestGeneratedLightningShield(t *testing.T) {
 	withGeneratedStore(t)
@@ -269,7 +270,7 @@ func TestGeneratedLightningShield(t *testing.T) {
 	}
 }
 
-// Stolen Power's companion spell requires Forest and Grassland; Staff of Westfall's group is a single zone.
+// Stolen Power's companion spell requires Forest and Grassland, and Staff of Westfall's group is a single zone.
 func TestGeneratedRequiredAreas(t *testing.T) {
 	withGeneratedStore(t)
 

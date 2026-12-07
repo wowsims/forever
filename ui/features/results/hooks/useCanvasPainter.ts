@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from 'react';
 
-/** Paints in CSS pixels; `width` and `height` are the canvas's laid-out size. */
+/** Paints in CSS pixels, where `width` and `height` are the canvas's laid-out size. */
 export type CanvasPaint = (ctx: CanvasRenderingContext2D, width: number, height: number) => void;
 
 /**

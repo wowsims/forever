@@ -33,7 +33,8 @@ func (paladin *Paladin) registerHolyShockRank(_ int32, rank *spelldata.Spell) {
 	refs := rank.Refs()
 	damageRow, healRow := refs[0], refs[1]
 	damage, heal := damageRow.DamageEffect(), healRow.HealEffect()
-	// TODO: Measure Oath of Light's share on Holy Shock's lower ranks; the formula is Flash of Light's and Holy Light's (EV-0267).
+	// TODO: Measure Oath of Light's share on Holy Shock's lower ranks. The formula is Flash of Light's and Holy Light's
+	// (EV-0267).
 	oathShare := paladin.oathOfLightShare(rank)
 
 	damageConfig := paladin.holyShockConfig(rank, damageRow.ID, damageRow, damage, core.ProcMaskSpellDamage)

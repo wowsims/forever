@@ -10,7 +10,7 @@ import (
 )
 
 // The Arcanite Dragonling 12473 that Arcanite Dragonling's 19804 summons. Health, armor, swing and spell timing in
-// EV-0270. Flame Buffet comes first when both spells are due.
+// EV-0270. When both spells are due, Flame Buffet comes first.
 var arcaniteDragonling = shared.GuardianCreature{
 	Name:   "Arcanite Dragonling",
 	Health: 700 / core.CreatureHealthMaxLevel,

@@ -5,7 +5,7 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Rank 7 is the last rank the trainer teaches; rank 8 comes from the Tome of Arcane Missiles VIII book.
+// Rank 7 is the last rank the trainer teaches. Rank 8 comes from the Tome of Arcane Missiles VIII book.
 var arcaneMissilesTrainerRank = spellData.ArcaneMissiles.Trained().Highest()
 var arcaneMissilesBookRank = spellData.ArcaneMissiles.BookRank()
 
@@ -41,7 +41,7 @@ func (mage *Mage) registerArcaneMissilesRank(_ int32, rank *spelldata.Spell) {
 	spellConfig.Dot = dotConfig
 
 	spellConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		// The channel never misses; each missile rolls its own hit.
+		// The channel never misses. Each missile rolls its own hit.
 		spell.CalcAndDealOutcome(sim, target, spell.OutcomeAlwaysHit)
 
 		spell.Dot(target).Apply(sim)

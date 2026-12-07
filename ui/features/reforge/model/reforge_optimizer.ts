@@ -45,7 +45,7 @@ export type ReforgeOptimizerOptions = {
 	additionalSoftCapTooltipInformation?: StatTooltipContent;
 };
 
-// The spec-config values the model needs; the view reads them off `IndividualSimHost`.
+// The spec-config values the model needs. The view reads them off `IndividualSimHost`.
 export type ReforgeOptimizerModelOptions = ReforgeOptimizerOptions & {
 	defaults: IndividualSimUIConfig<any>['defaults'];
 	epStats: Stat[];
@@ -74,7 +74,7 @@ export interface ReforgeOptimizerModel {
 	updateGear(gear: Gear): Promise<Stats>;
 	computeReforgeSoftCaps(baseStats: Stats): StatCap[];
 	fromProto(proto: ReforgeSettings): void;
-	/** Applies a preset build's partial settings; see ReforgeSettingsState.applyPreset. */
+	/** Applies a preset build's partial settings. See ReforgeSettingsState.applyPreset. */
 	applyPresetSettings(proto: ReforgeSettings): void;
 	applyDefaults(): void;
 }
@@ -113,7 +113,7 @@ export const createReforgeOptimizer = (sim: Sim, player: Player<any>, options: R
 		return weights;
 	};
 
-	// `softCapsConfig()` is always an array and so always truthy; this reads as `!useSoftCapBreakpoints` today.
+	// `softCapsConfig()` is always an array and so always truthy. This reads as `!useSoftCapBreakpoints` today.
 	const isAllowedToOverrideStatCaps = () => !(settings.useSoftCapBreakpoints && softCapsConfig());
 
 	const processedStatCaps = () => (isAllowedToOverrideStatCaps() ? settings.statCaps : clearSoftCappedStats(settings.statCaps, softCapsConfigWithLimits()));
@@ -156,9 +156,9 @@ export const createReforgeOptimizer = (sim: Sim, player: Player<any>, options: R
 		const configHash = await getReforgeConfigHash({
 			player,
 			// THE cache-key contract for the 14-day optimizer cache. `makeReforgeConfigRequestFields` declares
-			// exactly which player/request state a solve depends on; when a new field that affects solve
-			// output is added to Player or ReforgeOptimizeRequest, it must be reflected there or stale
-			// results are served silently, and an irrelevant field left in busts every user's cache on
+			// exactly which player/request state a solve depends on. When a new field that affects solve
+			// output is added to Player or ReforgeOptimizeRequest, reflect it there or stale
+			// results are served silently. An irrelevant field left in busts every user's cache on
 			// unrelated changes. Raid and gear are excluded: those are separate components of the key.
 			reforgeRequest: ReforgeOptimizeRequest.create({ ...makeReforgeConfigRequestFields(config) }),
 			raidBuffs: sim.raid.getBuffs(),
@@ -226,7 +226,7 @@ export const createReforgeOptimizer = (sim: Sim, player: Player<any>, options: R
 		applyDefaults: () => settings.applyDefaults(),
 	};
 
-	// Closes the loop the option callbacks need; they only read it once a spec option runs.
+	// Closes the loop the option callbacks need. They only read it once a spec option runs.
 	const ctx: ReforgeOptimizerContext = { player, reforger: model, defaults };
 
 	subscribeAll([

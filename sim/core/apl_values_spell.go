@@ -227,7 +227,7 @@ func (value *APLValueRemainingCastTime) Type() proto.APLValueType {
 }
 
 // The time to the end of the unit's running hardcast, and 0 with nothing cast. A channel reads 0, as it
-// reads false for Spell Is Casting; the pick at the cast end reads 0, where Spell Is Casting still reads true.
+// reads false for Spell Is Casting. The pick at the cast end reads 0, where Spell Is Casting still reads true.
 func (value *APLValueRemainingCastTime) GetDuration(sim *Simulation) time.Duration {
 	hc := &value.unit.Hardcast
 	if hc.IsChanneled {

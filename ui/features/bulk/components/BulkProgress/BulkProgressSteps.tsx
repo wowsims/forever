@@ -7,7 +7,7 @@ import type { BulkBuildStep } from '../../model/builds/builds';
 
 export interface BulkProgressStepsProps {
 	rows: readonly BulkBuildStep[];
-	/** 0-based step being run; the ones before it are done. */
+	/** 0-based step being run. The ones before it are done. */
 	running: number;
 	/** How far the running step is, 0 to 1. */
 	progress: number;

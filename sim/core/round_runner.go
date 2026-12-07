@@ -130,7 +130,7 @@ func RunLanes[B any](options RunLanesOptions[B]) *proto.ErrorOutcome {
 }
 
 // The iteration counts a progress message of a run of many lanes carries as int32. Before its first round is decided a
-// Target ± run's total is its cap, the int32 range without a Max, so it reports its count with no total; past the int32
+// Target ± run's total is its cap, the int32 range without a Max, so it reports its count with no total. Past the int32
 // range both counts scale by one factor, which a run of up to MaxInt32 iterations per lane reaches over two lanes.
 func progressCounts(p rounds.Progress, beforeFirstDecision bool) (int32, int32) {
 	if beforeFirstDecision {
@@ -248,7 +248,7 @@ func validateRoundLanes(request *proto.RoundDecideRequest, live []int32) *proto.
 	return nil
 }
 
-// The round's blocks as the rule extracts them, each with all five metrics and `iterations` values in every one; a
+// The round's blocks as the rule extracts them, each with all five metrics and `iterations` values in every one. A
 // count that differs fails with countError, formatted with the round, the lane, the count and `iterations`.
 func extractRoundBlocks[B any](request *proto.RoundDecideRequest, extract func(int32, *proto.RaidSimResult) B, valuesOf func(B) rounds.MetricValues, iterations int64, countError string) ([]B, *proto.RoundDecideResult) {
 	blocks := make([]B, len(request.Blocks))

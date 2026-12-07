@@ -21,7 +21,7 @@ vi.mock('@i18n/localization', () => ({
 	translateStat: (value: number) => `stat-${value}`,
 }));
 
-// The real translator returns the key when no bundle is loaded, which would hide the rate; this one
+// The real translator returns the key when no bundle is loaded, which would hide the rate. This one
 // appends the interpolation values it was given.
 vi.mock('@i18n/config', () => ({
 	default: { t: (key: string, options?: { rate?: string }) => (options?.rate ? `${key} ${options.rate}` : key) },
