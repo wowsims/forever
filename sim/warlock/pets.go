@@ -5,6 +5,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/buffs"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
@@ -134,8 +135,8 @@ func meleeDemonStats(baseHealth float64) stats.Stats {
 }
 
 // What a demon takes from the warlock. Warlock Pet Scaling (416189) names the stats it inherits but states
-// no amounts for them, so the shares are hand-kept. Its one amount, -20% auto attack damage, does not reach a
-// demon's swing in game (EV-0280). The pet model sheet gives Stamina and Intellect a share of 0, yet its totals
+// no amounts for them, so the shares are hand-kept. Its one amount is the demon's -20% auto attack damage, which
+// a demon's swing does not take in game yet, a bug that is being fixed (EV-0280). The pet model sheet gives Stamina and Intellect a share of 0, yet its totals
 // give every demon more health and ~10,870 more mana than its own stats, all from the warlock.
 // Health is 2 a point of the warlock's Stamina, from the Nov 3 patch notes. Regen shares in EV-0080.
 // TODO: Ingame test needed: confirm on live that demons gain 2 health a point of the warlock's Stamina.
@@ -238,6 +239,7 @@ func (warlock *Warlock) registerPet(summon proto.WarlockOptions_Summon, name str
 			},
 			AutoSwingMelee: true,
 		})
+		pet.AutoAttacks.MHConfig().DamageMultiplier *= 1 + spellData.WarlockPetScaling.Highest().Effect(dbcenums.A_MOD_AUTOATTACK_DAMAGE, 0).Percent()
 	}
 
 	// The warlock's effects that last while a demon is out, and those that last while this one is
