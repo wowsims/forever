@@ -1,3 +1,4 @@
+import { TabActivationContext, useActivateTab } from '@features/hooks/useActivateTab';
 import { SimResultReadout } from '@features/results/components/SimResultsPanel';
 import i18n from '@i18n/config';
 import type { PlayerSpec } from '@sim/player/player_spec';
@@ -26,13 +27,14 @@ export interface SimDockProps {
 /**
  * The sidebar below `lg`: a bar pinned to the bottom of the screen with the run's result and actions and the tabs, and a
  * sheet over the page with the rest of the sidebar. The sheet stays open through a press on the bar, so a run started
- * from the bar fills the results it shows, and closes when its results link opens the Results tab under it. The bar
+ * from the bar fills the results it shows. It closes when a link in it opens a tab, since it covers the tab. The bar
  * stacks above the sheet, so a sheet dragged down slides under it.
  */
 export const SimDock = ({ host, sim, spec, simReady }: SimDockProps) => {
 	const bar = useRef<HTMLDivElement>(null);
 	const [open, setOpen] = useState(false);
 	const [presetsOpen, setPresetsOpen] = useState(false);
+	const activateTab = useActivateTab();
 
 	return (
 		<div className="fixed inset-x-0 bottom-0 z-sim-dock flex h-sim-dock flex-col border-t border-border bg-background" data-testid="sim-dock">
@@ -54,7 +56,13 @@ export const SimDock = ({ host, sim, spec, simReady }: SimDockProps) => {
 								</Button>
 							}>
 							<div className="@container flex flex-col gap-4">
-								<SimSidebarBody host={host} sim={sim} simReady={simReady} onBreakdownOpen={() => setOpen(false)} />
+								<TabActivationContext
+									value={id => {
+										activateTab(id);
+										setOpen(false);
+									}}>
+									<SimSidebarBody host={host} sim={sim} simReady={simReady} />
+								</TabActivationContext>
 								<SpecReleaseInfo spec={spec} className="border-t border-border pt-2 text-xs text-muted" />
 							</div>
 						</Drawer>

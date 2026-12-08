@@ -58,11 +58,9 @@ export interface SimRunCardProps {
 	sim: Sim;
 	/** At the top of the card. The dock carries them itself below `lg`. */
 	actions?: ReactNode;
-	/** Runs after the results link opens the Results tab, so the dock can close the sheet that covers it. */
-	onBreakdownOpen?: () => void;
 }
 
-export const SimRunCard = ({ host, sim, actions, onBreakdownOpen }: SimRunCardProps) => {
+export const SimRunCard = ({ host, sim, actions }: SimRunCardProps) => {
 	const activateTab = useActivateTab();
 	const runs = !host?.simDisabled;
 	const { status } = useSimStatus(sim);
@@ -75,14 +73,7 @@ export const SimRunCard = ({ host, sim, actions, onBreakdownOpen }: SimRunCardPr
 						<SimResultsPanel
 							panel={host.resultsPanel}
 							results={host.raidSimResultsManager}
-							onOpenBreakdown={
-								runs
-									? () => {
-											activateTab(RESULTS_TAB_ID);
-											onBreakdownOpen?.();
-										}
-									: undefined
-							}
+							onOpenBreakdown={runs ? () => activateTab(RESULTS_TAB_ID) : undefined}
 						/>
 						<NoticeNativeSim />
 					</>

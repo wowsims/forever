@@ -12,13 +12,12 @@ export interface SimSidebarBodyProps {
 	sim: Sim;
 	simReady: boolean;
 	actions?: ReactNode;
-	onBreakdownOpen?: () => void;
 }
 
 /** The run card, the warnings and the character stats: the aside's from `lg` up, the dock's sheet below it. */
-export const SimSidebarBody = ({ host, sim, simReady, actions, onBreakdownOpen }: SimSidebarBodyProps) => (
+export const SimSidebarBody = ({ host, sim, simReady, actions }: SimSidebarBodyProps) => (
 	<>
-		<SimRunCard host={host} sim={sim} actions={actions} onBreakdownOpen={onBreakdownOpen} />
+		<SimRunCard host={host} sim={sim} actions={actions} />
 		{host && <SimWarnings warnings={host.warnings} ready={simReady} className="my-auto" />}
 		{host && <CharacterStats className="mt-auto" />}
 	</>

@@ -67,7 +67,7 @@ describe('SimDock', () => {
 		expect(toggle.getAttribute('aria-expanded')).toBe('false');
 	});
 
-	it('closes the sheet when its results link opens the Results tab', () => {
+	it('closes the sheet when a link in it opens a tab', () => {
 		const activateTab = vi.fn();
 		renderDock(activateTab);
 		fireEvent.click(screen.getByTestId('sim-dock-toggle'));
