@@ -98,7 +98,6 @@ func (hunter *Hunter) NewHunterPet() *HunterPet {
 		MainHand:       petSwing,
 		AutoSwingMelee: true,
 	})
-	hp.AutoAttacks.MHConfig().DamageMultiplier *= 1 + hunterPetScaling.Effect(dbcenums.A_MOD_AUTOATTACK_DAMAGE, 0).Percent()
 
 	// Happiness
 	hp.PseudoStats.DamageDealtMultiplier *= 1.25
@@ -124,10 +123,9 @@ func rangedHasteOf(row *spelldata.Spell) float64 {
 	return 1 + row.Effect(dbcenums.A_MOD_RANGED_HASTE, 0).Percent()
 }
 
-var hunterPetScaling = spelldata.MustFind(415429)
-
 // Hunter Pet Scaling (415429) states every inherited stat without an amount, the server pricing
-// them; its one amount is the auto attack damage the pet's swing takes. The armor, attack power and crit are not linear in the owner's (EV-0070), so the pet
+// them. Its -20% auto attack damage is left out, as it does not reach a demon's swing (EV-0280).
+// TODO: Not yet read on a hunter pet's swing in game. The armor, attack power and crit are not linear in the owner's (EV-0070), so the pet
 // snapshots them.
 // TODO: The health a point of Stamina is not read; see petBaseStats.
 func (hunter *Hunter) makeStatInheritance() core.PetStatInheritance {
