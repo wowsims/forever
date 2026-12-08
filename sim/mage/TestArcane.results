@@ -504,6 +504,20 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestArcane-AllItems-EnchantWeapon-Demonslaying-912"
+ value: {
+  dps: 814.05647
+  tps: 706.85682
+ }
+}
+dps_results: {
+ key: "TestArcane-AllItems-EnchantWeapon-Dismantle-7210"
+ value: {
+  dps: 814.05647
+  tps: 706.85682
+ }
+}
+dps_results: {
  key: "TestArcane-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
   dps: 814.05647

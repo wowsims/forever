@@ -577,6 +577,22 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-EnchantWeapon-Demonslaying-912"
+ value: {
+  dps: 978.6971
+  tps: 795.5233
+  dtps: 11.37306
+ }
+}
+dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-EnchantWeapon-Dismantle-7210"
+ value: {
+  dps: 978.6971
+  tps: 795.5233
+  dtps: 11.37306
+ }
+}
+dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
   dps: 978.6971

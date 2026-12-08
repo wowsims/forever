@@ -575,6 +575,22 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-EnchantWeapon-Demonslaying-912"
+ value: {
+  dps: 849.34303
+  tps: 627.15198
+  hps: 45.00444
+ }
+}
+dps_results: {
+ key: "TestFeralCat-AllItems-EnchantWeapon-Dismantle-7210"
+ value: {
+  dps: 849.34303
+  tps: 627.15198
+  hps: 45.00444
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
   dps: 856.67025
