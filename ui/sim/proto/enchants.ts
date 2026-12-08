@@ -1,4 +1,5 @@
 import { UIEnchant as Enchant } from '@generated/proto/ui';
+import { localizeEnchantDescriptions } from '@i18n/db_names';
 
 let descriptionsPromise: Promise<Record<number, string>> | null = null;
 function fetchEnchantDescriptions(): Promise<Record<number, string>> {
@@ -10,7 +11,7 @@ function fetchEnchantDescriptions(): Promise<Record<number, string>> {
 				for (const idStr in json) {
 					descriptionsMap[parseInt(idStr)] = json[idStr];
 				}
-				return descriptionsMap;
+				return localizeEnchantDescriptions(descriptionsMap);
 			})
 			// Never memoize a failure: same reset as Database.get.
 			.catch(error => {

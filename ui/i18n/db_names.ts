@@ -4,7 +4,7 @@ import { getLang } from './locale_service';
 
 // The game files' names in one locale, written by tools/locales/gen_db_names.py. An enchant is keyed
 // effectId:itemId:spellId, as it has no id of its own. A name the file lacks stays English.
-type DbNames = Record<'items' | 'spells' | 'enchants' | 'randomSuffixes' | 'zones' | 'factions', Record<string, string>>;
+type DbNames = Record<'items' | 'spells' | 'enchants' | 'randomSuffixes' | 'zones' | 'factions' | 'enchantDescriptions', Record<string, string>>;
 
 let namesPromise: Promise<DbNames | null> | null = null;
 
@@ -36,6 +36,14 @@ export async function localizeDatabase(db: UIDatabase): Promise<UIDatabase> {
 		enchant.name = names.enchants[`${enchant.effectId}:${enchant.itemId}:${enchant.spellId}`] ?? enchant.name;
 	});
 	return db;
+}
+
+// Renames enchant descriptions, keyed by effect id, in place into the page's language.
+export async function localizeEnchantDescriptions(descriptions: Record<number, string>): Promise<Record<number, string>> {
+	const names = await loadDbNames();
+	if (!names) return descriptions;
+	for (const id in descriptions) descriptions[id] = names.enchantDescriptions[id] ?? descriptions[id];
+	return descriptions;
 }
 
 const WOWHEAD_ITEM = 3;

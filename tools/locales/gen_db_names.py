@@ -20,6 +20,7 @@ import concurrent.futures
 import csv
 import io
 import json
+import re
 import sys
 import urllib.request
 from pathlib import Path
@@ -103,6 +104,22 @@ def main(build, locale, era_build=None):
 			name = enchantments.get(effect_id)
 		if name:
 			out['enchants'][f'{effect_id}:{item_id}:{spell_id}'] = name
+
+	# assets/enchants/descriptions.json holds SpellItemEnchantment's English names with their $kN amounts filled in.
+	# The locale's name takes the same amounts. A description that does not match its English name stays English.
+	enchantments_en = names(fetch('SpellItemEnchantment', build, 'enUS'), 'Name_lang')
+	out['enchantDescriptions'] = {}
+	for effect_id, description in json.loads((ROOT / 'assets/enchants/descriptions.json').read_text()).items():
+		template, name = enchantments_en.get(int(effect_id)), enchantments.get(int(effect_id))
+		if not template or not name:
+			continue
+		spaced = lambda text: re.sub(r'\s*/\s*', ' / ', text)
+		pattern = re.escape(spaced(template))
+		for key in re.findall(r'\\\$k(\d)', pattern):
+			pattern = pattern.replace(f'\\$k{key}', f'(?P<k{key}>\\d+)', 1)
+		match = re.fullmatch(pattern, spaced(description))
+		if match:
+			out['enchantDescriptions'][effect_id] = re.sub(r'\$k(\d)', lambda k: match.group(f'k{k.group(1)}'), name)
 
 	path = ROOT / f'assets/database/locales/{locale[:2]}.json'
 	path.parent.mkdir(exist_ok=True)
