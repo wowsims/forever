@@ -7,7 +7,7 @@ import type { Gear } from '@sim/proto/gear';
 import { Stats } from '@sim/proto/stats';
 import type { IndividualSimHost } from '@sim/sim_host';
 
-import { storedSavedData } from './saved_refs';
+import { type SavedRef, storedSavedData } from './saved_refs';
 
 export interface BulkGearSetEntry {
 	ref: BulkGearSetRef;
@@ -58,6 +58,8 @@ export const pickableBulkGearSets = (host: IndividualSimHost<any>): BulkGearSetE
 		host.player,
 	);
 
+/** A ref's name, with its group when it has one. */
+export const refName = ({ name, group }: SavedRef): string => (group ? i18n.t('bulk_tab.results.grouped_gear_set', { name, group }) : name);
+
 // A grouped preset is named "<name> (<group>)", so the results, Compare and the CSV tell two presets of one name apart.
-export const bulkGearSetName = ({ ref, name }: BulkGearSetEntry): string =>
-	ref.group ? i18n.t('bulk_tab.results.grouped_gear_set', { name, group: ref.group }) : name;
+export const bulkGearSetName = ({ ref }: BulkGearSetEntry): string => refName(ref);

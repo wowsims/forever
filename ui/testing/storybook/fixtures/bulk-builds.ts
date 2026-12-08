@@ -3,6 +3,7 @@ import type { BulkBundleDialogViewProps } from '@features/bulk/components/BulkBu
 import type { BulkBundleListProps } from '@features/bulk/components/BulkBundleList';
 import type { BulkCheckRow } from '@features/bulk/components/BulkCheckList';
 import type { EncounterListViewProps } from '@features/bulk/components/EncounterList';
+import { BUNDLE_PART_KEYS } from '@features/bulk/model/builds/bundles';
 import type { SavedRef } from '@features/bulk/model/builds/saved_refs';
 import i18n from '@i18n/config';
 import { fn } from 'storybook/test';
@@ -126,12 +127,10 @@ const PICKER_OPTIONS: Record<BulkBundleDialogViewProps['pickers'][number]['id'],
 	],
 };
 
-const PICKER_LABEL_KEYS = { gearSet: 'gear_set', talents: 'talents', rotation: 'rotation', settings: 'settings' } as const;
-
 /**
  * `picks` holds the index of each picker's option, Current (0) when left out; `taken` marks the name as another bundle's label.
- * `missing` makes the Talents pick one no option holds, shown by its placeholder, and `replacedFor` picks Arms for it and
- * ticks the box for that many other bundles.
+ * `missing` makes the Talents pick one no option holds, shown by its placeholder. `replacedFor` picks Arms for it and ticks
+ * the box for that many other bundles.
  */
 export const bundleDialogProps = ({
 	title = i18n.t('bulk_tab.builds.bundles.dialog_new'),
@@ -150,7 +149,7 @@ export const bundleDialogProps = ({
 } = {}): BulkBundleDialogViewProps => {
 	const pickers = (Object.keys(PICKER_OPTIONS) as Array<keyof typeof PICKER_OPTIONS>).map(id => ({
 		id,
-		label: i18n.t(`bulk_tab.builds.parts.${PICKER_LABEL_KEYS[id]}`),
+		label: i18n.t(`bulk_tab.builds.parts.${BUNDLE_PART_KEYS[id]}`),
 		options: PICKER_OPTIONS[id],
 		value: PICKER_OPTIONS[id][picks[id] ?? 0].value,
 		onChange: fn(),

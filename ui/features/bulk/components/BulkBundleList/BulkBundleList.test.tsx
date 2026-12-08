@@ -51,6 +51,7 @@ describe('BulkBundleList', () => {
 
 		await userEvent.click(screen.getByRole('button', { name: 'Fix Orc Arms' }));
 		expect(onFix).toHaveBeenCalledTimes(1);
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Orc Arms' }));
 		expect(screen.queryByRole('button', { name: 'Fix Arms Sweeping' })).toBeNull();
 	});
 });

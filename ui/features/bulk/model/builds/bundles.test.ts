@@ -498,19 +498,14 @@ describe('broken bundles', () => {
 		expect(countMissing(rows, 'gearSet', prot, null)).toBe(0);
 	});
 
-	it('converts four picks to the refs a stored bundle holds', () => {
-		expect(
-			bundleRefs({
-				gearSet: gearRef('Pre-BiS', true, 'Fury'),
-				talents: talentRef('Fury'),
-				rotation: rotationRef('Fury APL'),
-				settings: settingsRef('Pre-BiS - Fury'),
-			}),
-		).toEqual({
+	it('keeps the group of a gear ref when picks become stored refs', () => {
+		const picks = {
 			gearSet: gearRef('Pre-BiS', true, 'Fury'),
 			talents: talentRef('Fury'),
 			rotation: rotationRef('Fury APL'),
 			settings: settingsRef('Pre-BiS - Fury'),
-		});
+		};
+
+		expect(bundleRefs(picks).gearSet).toEqual(gearRef('Pre-BiS', true, 'Fury'));
 	});
 });

@@ -66,8 +66,8 @@ export const Default: Story = {
 
 export const CurrentOnly: Story = { args: { rows: [] } };
 
-// A bundle with a missing part shows unticked and cannot be ticked, with its problem under the label and a Fix button when
-// the problem can be fixed. A bundle whose part is only not available right now has the line and no button.
+// A bundle with a missing part shows unticked and cannot be ticked. Its problem shows under the label, with a Fix button
+// when the problem can be fixed. A bundle whose part is only not available right now has the line and no button.
 export const Broken: Story = {
 	args: { rows: brokenBundleRows },
 	play: async ({ canvasElement }) => {

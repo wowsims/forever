@@ -11,11 +11,11 @@ import { useBulkEnchantPicks } from '../../hooks/useBulkEnchantPicks';
 import {
 	addBulkBundle,
 	bulkBundleList,
+	BUNDLE_PART_KEYS,
 	bundleOptions,
 	type BundlePart,
 	type BundleRepair,
 	countMissing,
-	refName,
 	removeBulkBundle,
 	repairBulkBundles,
 	replaceBulkBundle,
@@ -24,6 +24,7 @@ import {
 	takenBundleLabels,
 } from '../../model/builds/bundles';
 import { bulkEnchantPickList, formatEnchantPickSummary, setBulkEnchantPickChecked } from '../../model/builds/enchant_picks';
+import { refName } from '../../model/builds/gear_sets';
 import { BulkBundleDialog } from '../BulkBundleDialog';
 import { BulkBundleList, type BulkBundleListProps } from '../BulkBundleList';
 import { BulkCheckList, type BulkCheckRow } from '../BulkCheckList';
@@ -38,8 +39,6 @@ export interface BuildBundlesViewProps {
 	enchantPresetDialog: ReactNode;
 	enchantPicksRef?: Ref<HTMLDivElement>;
 }
-
-const PART_KEYS: Record<BundlePart, string> = { gearSet: 'gear_set', talents: 'talents', rotation: 'rotation', settings: 'settings' };
 
 const enchantPicksText = (key: string) => i18n.t(`bulk_tab.settings.enchant_picks.${key}`);
 
@@ -117,7 +116,7 @@ export const BuildBundles = () => {
 	const openDialog = (bundle: BulkBuildBundle | null) => setDialog(state => ({ open: true, bundle, key: state.key + 1 }));
 	const list = useMemo(() => bulkBundleList(current, parts, bundles, currentChecked), [current, parts, bundles, currentChecked]);
 	const rows = useMemo(() => {
-		const partName = (part: BundlePart) => i18n.t(`bulk_tab.builds.parts.${PART_KEYS[part]}`);
+		const partName = (part: BundlePart) => i18n.t(`bulk_tab.builds.parts.${BUNDLE_PART_KEYS[part]}`);
 		const labels = new Map<number, string>([[-1, i18n.t('bulk_tab.builds.bundles.current')], ...list.map(row => [row.index, row.label] as const)]);
 		// Until the sim is ready no gear set is listed, so a bundle holding one would read as broken.
 		return list

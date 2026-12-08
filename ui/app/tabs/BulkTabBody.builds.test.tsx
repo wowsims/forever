@@ -450,6 +450,56 @@ describe('BulkTabBody in Builds mode', () => {
 		expect(storedBundles(player)).toBeUndefined();
 	});
 
+	describe('fixing bundles whose saved talents are gone', () => {
+		const summary = (player: Player<any>) => bulkState(player).bundles.map(({ name, checked, talents }) => [name, checked, talents?.name]);
+		// A different rotation keeps the second bundle from being the first one's duplicate once both are repaired.
+		const named = (name: string, checked: boolean, rotation?: Part) => ({ ...bundle({ talents: ['Gone', false], rotation }, checked), name });
+		const mountBroken = () => {
+			const first = named('Raid A', true);
+			const second = named('Raid B', false, ['Simple', true]);
+			return { first, second, player: mount({ bundles: [first, second] }) };
+		};
+		const fixFirst = async () => {
+			await userEvent.click(within(column('builds')).getByRole('button', { name: 'Fix Raid A' }));
+			await pick('Talents', 'Arms');
+		};
+		const alsoUse = () => within(dialog()).getByRole('checkbox', { name: 'Also use it in 1 other bundle missing "Gone"' });
+
+		it('repairs the other bundle too while the box is ticked, keeping names and ticks', async () => {
+			const { player } = mountBroken();
+			expect(screen.getAllByText('⚠ Missing: Talents "Gone"')).toHaveLength(2);
+
+			await fixFirst();
+			expect(alsoUse().getAttribute('aria-checked')).toBe('true');
+			await userEvent.click(saveButton());
+
+			expect(summary(player)).toEqual([
+				['Raid A', true, 'Arms'],
+				['Raid B', false, 'Arms'],
+			]);
+			expect(screen.queryByText(/Missing:/)).toBeNull();
+			expect(bundleRows()).toEqual(['Current bundle', 'Raid A', 'Raid B']);
+			expect(state('Raid A')).toEqual(['true', null]);
+			expect(state('Raid B')).toEqual(['false', null]);
+		});
+
+		it('repairs only the edited bundle when the box is unticked', async () => {
+			const { second, player } = mountBroken();
+
+			await fixFirst();
+			await userEvent.click(alsoUse());
+			await userEvent.click(saveButton());
+
+			expect(summary(player)).toEqual([
+				['Raid A', true, 'Arms'],
+				['Raid B', false, 'Gone'],
+			]);
+			expect(bulkState(player).bundles[1]).toEqual(second);
+			expect(screen.getAllByText(/Missing:/).map(element => element.textContent)).toEqual(['⚠ Missing: Talents "Gone"']);
+			expect(state('Raid B')).toEqual(['false', 'true']);
+		});
+	});
+
 	it('lists a bundle with a part missing only once the sim is ready, and never drops a stored bundle', () => {
 		init.ready = false;
 		const raid = bundle({ gearSet: ['My raid set', false] });

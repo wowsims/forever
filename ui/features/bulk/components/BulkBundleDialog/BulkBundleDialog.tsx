@@ -9,6 +9,7 @@ import { Input } from '@ui-kit/FormControl';
 import { useId, useRef, useState } from 'react';
 
 import {
+	BUNDLE_PART_KEYS,
 	bundleLabel,
 	bundleNameTaken,
 	type bundleOptions,
@@ -17,8 +18,8 @@ import {
 	type BundleRepair,
 	CURRENT_REF,
 	type MissingPart,
-	refName,
 } from '../../model/builds/bundles';
+import { refName } from '../../model/builds/gear_sets';
 import { sameRef, type SavedRef } from '../../model/builds/saved_refs';
 
 export interface BulkBundleDialogViewProps {
@@ -125,11 +126,11 @@ export interface BulkBundleDialogProps {
 	onClose(): void;
 }
 
-const PICKERS: ReadonlyArray<{ id: BundlePart; options: keyof BulkBundleDialogProps['options']; labelKey: string }> = [
-	{ id: 'gearSet', options: 'gearSets', labelKey: 'gear_set' },
-	{ id: 'talents', options: 'talents', labelKey: 'talents' },
-	{ id: 'rotation', options: 'rotations', labelKey: 'rotation' },
-	{ id: 'settings', options: 'settings', labelKey: 'settings' },
+const PICKERS: ReadonlyArray<{ id: BundlePart; options: keyof BulkBundleDialogProps['options'] }> = [
+	{ id: 'gearSet', options: 'gearSets' },
+	{ id: 'talents', options: 'talents' },
+	{ id: 'rotation', options: 'rotations' },
+	{ id: 'settings', options: 'settings' },
 ];
 
 type Picks = Record<BundlePart, SavedRef>;
@@ -145,9 +146,9 @@ const optionLabel = (options: ReadonlyArray<{ ref: SavedRef; label: string }>, r
 
 const bundleOf = (picks: Picks, name: string): BulkBuildBundle => BulkBuildBundle.create({ ...bundleRefs(picks), checked: true, name: name.trim() });
 
-// Save stays off while every pick is Current, since that bundle is the Current bundle's row, while the name is another
-// bundle's label, and while a missing pick has no replacement. An unavailable pick stays and never blocks it. Each ticked
-// box repairs the other bundles missing the pick's original ref with the replacement.
+// Save stays off while every pick is Current, since that bundle is the Current bundle's row. It also stays off while the
+// name is another bundle's label, or a missing pick has no replacement. An unavailable pick stays and never blocks it.
+// Each ticked box repairs the other bundles missing the pick's original ref with the replacement.
 export const BulkBundleDialog = ({ open, bundle, options, takenLabels, missing, othersMissing, onSave, onClose }: BulkBundleDialogProps) => {
 	const [name, setName] = useState(bundle?.name ?? '');
 	const [picks, setPicks] = useState<Picks>(() => ({
@@ -190,7 +191,7 @@ export const BulkBundleDialog = ({ open, bundle, options, takenLabels, missing, 
 				const others = othersMissing[picker.id] ?? 0;
 				return {
 					id: picker.id,
-					label: i18n.t(`bulk_tab.builds.parts.${picker.labelKey}`),
+					label: i18n.t(`bulk_tab.builds.parts.${BUNDLE_PART_KEYS[picker.id]}`),
 					options: options[picker.options].map(({ ref, label }) => ({ value: ref, label })),
 					value: picks[picker.id],
 					onChange: (ref: SavedRef) => setPicks(current => ({ ...current, [picker.id]: ref })),

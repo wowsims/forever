@@ -18,7 +18,7 @@ import type { Stats } from '@sim/proto/stats';
 import { bulkState, patchBulkState, storeBulkBundles } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 
-import { type BulkGearSetEntry, bulkGearSetName, type BulkGearSetPick, pickableBulkGearSets, unavailableBulkGearSets } from './gear_sets';
+import { type BulkGearSetEntry, bulkGearSetName, type BulkGearSetPick, pickableBulkGearSets, refName, unavailableBulkGearSets } from './gear_sets';
 import { bonusStatsKey } from './gear_setups';
 import { type BulkRotationEntry, pickableBulkRotations, rotationKey, rotationLabel } from './rotations';
 import { sameRef, type SavedRef } from './saved_refs';
@@ -81,6 +81,9 @@ interface BulkBundlePartLabels {
 }
 
 export type BundlePart = 'gearSet' | 'talents' | 'rotation' | 'settings';
+
+/** The `bulk_tab.builds.parts` key naming each part. */
+export const BUNDLE_PART_KEYS: Record<BundlePart, string> = { gearSet: 'gear_set', talents: 'talents', rotation: 'rotation', settings: 'settings' };
 
 export interface MissingPart {
 	part: BundlePart;
@@ -151,9 +154,6 @@ const resolveBundle = (
 	if (gearSet === undefined || talents === undefined || rotation === undefined || settings === undefined) return { resolved: undefined, missing, labels };
 	return { resolved: { gearSet, talents, rotation, settings }, missing, labels };
 };
-
-// A grouped gear ref is named as `bulkGearSetName` names its entry.
-export const refName = ({ name, group }: SavedRef): string => (group ? i18n.t('bulk_tab.results.grouped_gear_set', { name, group }) : name);
 
 const gearSetLabel = ({ isCurrent, name }: BulkPart): string => (isCurrent ? i18n.t('bulk_tab.results.current_gear') : name);
 
@@ -321,7 +321,7 @@ export const bundleRefs = (picks: Record<BundlePart, SavedRef>): Pick<BulkBuildB
 });
 
 // Each repair replaces the ref in every stored bundle holding `from` in that part, and the bundle keeps its name and
-// checked state. A write only when a bundle changes.
+// checked state. It writes only when a bundle changes.
 export const repairBulkBundles = (player: Player<any>, repairs: readonly BundleRepair[]): void => {
 	const { bundles } = bulkState(player);
 	let changed = false;
@@ -337,7 +337,7 @@ export const repairBulkBundles = (player: Player<any>, repairs: readonly BundleR
 	if (changed) setBundles(player, repaired);
 };
 
-/** The rows of the other bundles missing the same part ref, which one repair fixes too. */
+/** How many other rows miss the same part ref, each one a repair fixes too. */
 export const countMissing = (rows: readonly BulkBundleRow[], part: BundlePart, ref: SavedRef, exceptIndex: number | null): number =>
 	rows.filter(
 		row => row.index !== exceptIndex && row.missing.some(missing => missing.kind === 'missing' && missing.part === part && sameRef(missing.ref, ref)),
