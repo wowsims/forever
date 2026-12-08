@@ -356,13 +356,15 @@ export const makePresetBuildFromJSON = (
 
 /**
  * A build from a .siml file's JSON that leaves "in front of target" as the page has it: a .siml file has no unset bool,
- * so its settings: section turns it off. Loading the build turns item swap on with its `itemSwap` and off without one.
+ * so its settings: section turns it off. Loading the build turns item swap on with its `itemSwap` and off without one:
+ * the one passed in, or else the file's own `item_swap:` set.
  */
 export const makePresetBuildFromSiml = (name: string, spec: Spec, json: any, buildOptions?: PresetBuildOptions): PresetBuild => {
 	const preset = makePresetBuildFromJSON(name, spec, json, buildOptions);
 	if (!preset.settings?.playerOptions) return preset;
-	const { inFrontOfTarget: _inFrontOfTarget, enableItemSwap: _enableItemSwap, ...playerOptions } = preset.settings.playerOptions;
-	return { ...preset, settings: { ...preset.settings, playerOptions } };
+	const { inFrontOfTarget: _inFrontOfTarget, enableItemSwap, ...playerOptions } = preset.settings.playerOptions;
+	const itemSwap = preset.itemSwap ?? (enableItemSwap && playerOptions.itemSwap ? makePresetItemSwapGearHelper(name, playerOptions.itemSwap) : undefined);
+	return { ...preset, ...(itemSwap && { itemSwap }), settings: { ...preset.settings, playerOptions } };
 };
 
 type SpecSettingsDefaults<SpecType extends Spec> = Pick<
