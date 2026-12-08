@@ -1,3 +1,4 @@
+import i18n from '@i18n/config';
 import type { IMessageType, JsonReadOptions } from '@protobuf-ts/runtime';
 import { fromJsonLenient } from '@sim/proto/lenient_json';
 import type { IndividualSimHost } from '@sim/sim_host';
@@ -11,12 +12,15 @@ export interface SavedRef {
 
 export const sameRef = (a: SavedRef, b: SavedRef) => a.name === b.name && a.preset === b.preset && (a.group ?? '') === (b.group ?? '');
 
-const isRefChecked = (checked: readonly SavedRef[], ref: SavedRef) => checked.some(item => sameRef(item, ref));
+export const holdsRef = (refs: readonly SavedRef[], ref: SavedRef) => refs.some(item => sameRef(item, ref));
+
+/** A ref's name, with its group when it has one. */
+export const refName = ({ name, group }: SavedRef): string => (group ? i18n.t('bulk_tab.results.grouped_gear_set', { name, group }) : name);
 
 // The checked refs, rebuilt from every pickable ref in list order, so the stored order follows the list, a ref the list
 // shows no row for keeps its state, and refs to deleted entries go.
 export const checkedRefsAfter = <R extends SavedRef>(stored: readonly R[], ref: R, checked: boolean, pickable: readonly R[]): R[] =>
-	pickable.filter(item => (sameRef(item, ref) ? checked : isRefChecked(stored, item)));
+	pickable.filter(item => (sameRef(item, ref) ? checked : holdsRef(stored, item)));
 
 // Each proto object is keyed once, so a list that shows again keys only the entries it has not seen.
 export const keyedOnce = <T extends object>(key: (value: T) => string): ((value: T) => string) => {

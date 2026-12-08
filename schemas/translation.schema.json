@@ -4918,6 +4918,36 @@
 								},
 								"name_taken": {
 									"type": "string"
+								},
+								"missing": {
+									"type": "string"
+								},
+								"unavailable": {
+									"type": "string"
+								},
+								"missing_part": {
+									"type": "string"
+								},
+								"missing_pick": {
+									"type": "string"
+								},
+								"unavailable_pick": {
+									"type": "string"
+								},
+								"missing_pick_help": {
+									"type": "string"
+								},
+								"replace_others_one": {
+									"type": "string"
+								},
+								"replace_others_other": {
+									"type": "string"
+								},
+								"fix": {
+									"type": "string"
+								},
+								"fix_label": {
+									"type": "string"
 								}
 							},
 							"additionalProperties": false,
@@ -4932,7 +4962,17 @@
 								"delete_confirm",
 								"duplicate",
 								"name",
-								"name_taken"
+								"name_taken",
+								"missing",
+								"unavailable",
+								"missing_part",
+								"missing_pick",
+								"unavailable_pick",
+								"missing_pick_help",
+								"replace_others_one",
+								"replace_others_other",
+								"fix",
+								"fix_label"
 							]
 						},
 						"parts": {
