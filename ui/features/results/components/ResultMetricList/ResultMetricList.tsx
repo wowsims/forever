@@ -25,7 +25,7 @@ export const ResultMetricList = ({ metrics, layout, referenceDiffs, size = 'md' 
 	return (
 		<>
 			{layout === 'row' ? (
-				// Each unit's left divider sits one pixel outside the row at the start of a line, where the row clips it.
+				// Each metric's left divider sits one pixel outside the row at the start of a line, where the row clips it.
 				<div className="flex flex-wrap gap-y-2 overflow-hidden">
 					{metrics.map(column => (
 						<div
