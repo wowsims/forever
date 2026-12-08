@@ -30,9 +30,13 @@ import {
 	bulkBundleRuns,
 	bundleNameTaken,
 	bundleOptions,
+	bundleProblem,
+	bundleRefs,
+	countMissing,
 	type CurrentBundle,
-	pruneBulkBundles,
+	type MissingPart,
 	removeBulkBundle,
+	repairBulkBundles,
 	replaceBulkBundle,
 	setBulkBundleChecked,
 	setBulkCurrentBundleChecked,
@@ -90,6 +94,7 @@ const PARTS: BulkBundleParts = {
 		],
 		gearPlayer(),
 	),
+	unavailableGearSets: [BulkGearSetRef.create({ name: 'Pre-BiS', preset: true, group: 'Prot' })],
 	talents: bulkTalentEntries(
 		[
 			{ name: 'Fury', data: SavedTalents.create({ talentsString: FURY_TALENTS }) },
@@ -197,16 +202,17 @@ describe('bundle pickers and labels', () => {
 });
 
 describe('bundle names', () => {
-	it('takes the Current bundle’s label, every other listed bundle’s label and every other stored bundle’s name, listed or not', () => {
-		const hidden = bundle({ ...FURY_REFS, talents: talentRef('Gone') });
-		const bundles = [{ ...FURY, name: 'Fury raid' }, ARMS, { ...hidden, name: 'Hidden' }];
+	it('takes the Current bundle’s label, every other bundle’s label, broken ones included, and every other stored bundle’s name', () => {
+		const broken = bundle({ ...FURY_REFS, talents: talentRef('Gone') });
+		const bundles = [{ ...FURY, name: 'Fury raid' }, ARMS, { ...broken, name: 'Hidden' }, broken];
 		const rows = bulkBundleList(CURRENT, PARTS, bundles, true);
 		const armsLabel = 'Pre-BiS (Arms) · Arms · Arms APL · Pre-BiS - Arms';
+		const brokenLabel = 'Pre-BiS (Fury) · Gone · Fury APL · Pre-BiS - Fury';
 
-		expect(rows.map(row => row.index)).toEqual([0, 1]);
-		expect(new Set(takenBundleLabels(rows, bundles, null))).toEqual(new Set(['Current bundle', 'Fury raid', armsLabel, 'Hidden']));
+		expect(rows.map(row => row.index)).toEqual([0, 1, 2, 3]);
+		expect(new Set(takenBundleLabels(rows, bundles, null))).toEqual(new Set(['Current bundle', 'Fury raid', armsLabel, 'Hidden', brokenLabel]));
 		// Editing a bundle leaves its own label and name out.
-		expect(new Set(takenBundleLabels(rows, bundles, 0))).toEqual(new Set(['Current bundle', armsLabel, 'Hidden']));
+		expect(new Set(takenBundleLabels(rows, bundles, 0))).toEqual(new Set(['Current bundle', armsLabel, 'Hidden', brokenLabel]));
 	});
 
 	it('finds a name taken trimmed and whatever the case, and an empty one never', () => {
@@ -402,6 +408,7 @@ describe('bulkBundleRuns', () => {
 
 // Each part's entries with one more saved one named "Gone", and a third group of the Pre-BiS preset.
 const PARTS_WITH_GONE: BulkBundleParts = {
+	unavailableGearSets: PARTS.unavailableGearSets,
 	gearSets: [
 		...PARTS.gearSets,
 		{ ref: gearRef('Gone'), name: 'Gone', gear: compareGearSet(8), bonusStats: new Stats() },
@@ -415,59 +422,105 @@ const PARTS_WITH_GONE: BulkBundleParts = {
 	],
 };
 
-describe('pruneBulkBundles', () => {
-	it.each<[string, BundleRefs]>([
-		['gear set', { gearSet: gearRef('Gone') }],
-		['talents', { talents: talentRef('Gone', false) }],
-		['rotation', { rotation: rotationRef('Gone', false) }],
-		['settings', { settings: settingsRef('Gone', false) }],
-	])(
-		'skips a bundle whose saved %s is missing, and pruning removes it from storage so an entry of that name coming back does not restore it',
-		(_, missing) => {
-			const player = makeBulkPlayer();
-			addBulkBundle(player, FURY);
-			addBulkBundle(player, bundle({ ...FURY_REFS, ...missing }));
-			addBulkBundle(player, ARMS);
-			const stored = bulkState(player).bundles;
-
-			expect(bulkBundleList(CURRENT, PARTS, stored, true).map(row => row.index)).toEqual([0, 2]);
-			expect(bulkBundleRuns(CURRENT, PARTS, stored, true).map(run => run.index)).toEqual([-1, 0, 2]);
-
-			pruneBulkBundles(player, PARTS);
-
-			expect(bulkState(player).bundles).toEqual([FURY, ARMS]);
-			expect(loadStoredBulkBundles(player)!.bundles).toEqual([FURY, ARMS]);
-			expect(bulkBundleList(CURRENT, PARTS_WITH_GONE, bulkState(player).bundles, true).map(row => row.label)).toEqual([
-				FURY_LABEL,
-				'Pre-BiS (Arms) · Arms · Arms APL · Pre-BiS - Arms',
-			]);
-
-			const setItem = vi.spyOn(player.sim.env.storage, 'setItem');
-			const pruned = bulkState(player).bundles;
-			pruneBulkBundles(player, PARTS);
-
-			expect(setItem).not.toHaveBeenCalled();
-			expect(bulkState(player).bundles).toBe(pruned);
-		},
-	);
-
-	it('keeps a bundle whose preset part is not pickable now stored, with no row and no run, until the preset is pickable again', () => {
-		const player = makeBulkPlayer();
-		const prot = bundle({ ...FURY_REFS, gearSet: gearRef('Pre-BiS', true, 'Prot') });
-		addBulkBundle(player, FURY);
-		addBulkBundle(player, prot);
-		const stored = bulkState(player).bundles;
-
-		pruneBulkBundles(player, PARTS);
-
-		expect(bulkState(player).bundles).toBe(stored);
-		expect(bulkBundleList(CURRENT, PARTS, stored, true).map(row => row.index)).toEqual([0]);
-		expect(bulkBundleRuns(CURRENT, PARTS, stored, true).map(run => run.index)).toEqual([-1, 0]);
-
-		expect(bulkBundleList(CURRENT, PARTS_WITH_GONE, stored, true).map(row => [row.index, row.label])).toEqual([
-			[0, FURY_LABEL],
-			[1, 'Pre-BiS (Prot) · Fury · Fury APL · Pre-BiS - Fury'],
+describe('broken bundles', () => {
+	it.each<[string, BundleRefs, MissingPart]>([
+		['saved gear set', { gearSet: gearRef('Gone') }, { part: 'gearSet', ref: gearRef('Gone'), kind: 'missing' }],
+		['saved talents', { talents: talentRef('Gone', false) }, { part: 'talents', ref: talentRef('Gone', false), kind: 'missing' }],
+		['saved rotation', { rotation: rotationRef('Gone', false) }, { part: 'rotation', ref: rotationRef('Gone', false), kind: 'missing' }],
+		['saved settings', { settings: settingsRef('Gone', false) }, { part: 'settings', ref: settingsRef('Gone', false), kind: 'missing' }],
+		['renamed preset talents', { talents: talentRef('Old fury') }, { part: 'talents', ref: talentRef('Old fury'), kind: 'missing' }],
+		['gated gear preset', { gearSet: gearRef('Pre-BiS', true, 'Prot') }, { part: 'gearSet', ref: gearRef('Pre-BiS', true, 'Prot'), kind: 'unavailable' }],
+	])('lists a bundle with a %s in its place, with the part, and does not run it', (_, refs, missing) => {
+		const stored = [FURY, bundle({ ...FURY_REFS, ...refs }), ARMS];
+		const rows = bulkBundleList(CURRENT, PARTS, stored, true);
+		expect(rows.map(row => [row.index, row.missing])).toEqual([
+			[0, []],
+			[1, [missing]],
+			[2, []],
 		]);
+		expect(rows[1].checked).toBe(true);
+		expect(bulkBundleRuns(CURRENT, PARTS, stored, true).map(run => run.index)).toEqual([-1, 0, 2]);
+	});
+
+	it('runs a bundle again once its saved part is back under that name', () => {
+		const stored = [FURY, bundle({ ...FURY_REFS, talents: talentRef('Gone', false) })];
 		expect(bulkBundleRuns(CURRENT, PARTS_WITH_GONE, stored, true).map(run => run.index)).toEqual([-1, 0, 1]);
+	});
+
+	it('labels a broken bundle with the missing names, and keeps it out of the duplicate check', () => {
+		const broken = bundle({ ...FURY_REFS, talents: talentRef('Gone', false) });
+		expect(bulkBundleList(CURRENT, PARTS, [broken, broken, FURY], true).map(row => [row.label, row.duplicateOf])).toEqual([
+			['Pre-BiS (Fury) · Gone · Fury APL · Pre-BiS - Fury', null],
+			['Pre-BiS (Fury) · Gone · Fury APL · Pre-BiS - Fury', null],
+			[FURY_LABEL, null],
+		]);
+	});
+
+	it('repairs every bundle missing the same ref, keeping names and ticks, and leaves others alone', () => {
+		const player = makeBulkPlayer();
+		const gone = talentRef('Gone', false);
+		addBulkBundle(player, bundle({ ...FURY_REFS, talents: gone }));
+		addBulkBundle(player, { ...bundle({ ...FURY_REFS, talents: gone }), name: 'Orc' });
+		setBulkBundleChecked(player, 1, false);
+		addBulkBundle(player, bundle({ ...FURY_REFS, talents: talentRef('Other gone', false) }));
+		repairBulkBundles(player, [{ part: 'talents', from: gone, to: talentRef('Mine', false) }]);
+		expect(storedOf(player)).toEqual([
+			['Mine', 'Pre-BiS - Fury', true],
+			['Mine', 'Pre-BiS - Fury', false],
+			['Other gone', 'Pre-BiS - Fury', true],
+		]);
+		expect(bulkState(player).bundles[1].name).toBe('Orc');
+		expect(loadStoredBulkBundles(player)!.bundles).toEqual(bulkState(player).bundles);
+	});
+
+	it('writes nothing when no bundle is missing the ref', () => {
+		const player = makeBulkPlayer();
+		addBulkBundle(player, FURY);
+		const setItem = vi.spyOn(player.sim.env.storage, 'setItem');
+		repairBulkBundles(player, [{ part: 'talents', from: talentRef('Gone', false), to: talentRef('Mine', false) }]);
+		expect(setItem).not.toHaveBeenCalled();
+	});
+
+	it('counts the other rows missing a ref, never an unavailable one', () => {
+		const gone = talentRef('Gone', false);
+		const prot = gearRef('Pre-BiS', true, 'Prot');
+		const rows = bulkBundleList(
+			CURRENT,
+			PARTS,
+			[
+				bundle({ ...FURY_REFS, talents: gone }),
+				bundle({ ...FURY_REFS, talents: gone, settings: settingsRef('Pre-BiS - Arms') }),
+				bundle({ ...FURY_REFS, gearSet: prot }),
+			],
+			true,
+		);
+		expect(countMissing(rows, 'talents', gone, 0)).toBe(1);
+		expect(countMissing(rows, 'talents', gone, null)).toBe(2);
+		expect(countMissing(rows, 'gearSet', prot, null)).toBe(0);
+	});
+
+	it('keeps the group of a gear ref when picks become stored refs', () => {
+		const picks = {
+			gearSet: gearRef('Pre-BiS', true, 'Fury'),
+			talents: talentRef('Fury'),
+			rotation: rotationRef('Fury APL'),
+			settings: settingsRef('Pre-BiS - Fury'),
+		};
+
+		expect(bundleRefs(picks).gearSet).toEqual(gearRef('Pre-BiS', true, 'Fury'));
+	});
+
+	it('words a bundle problem: danger and fixable when a part is missing, muted when parts are only unavailable', () => {
+		const talents: MissingPart = { part: 'talents', ref: talentRef('Gone', false), kind: 'missing' };
+		const gear: MissingPart = { part: 'gearSet', ref: gearRef('Pre-BiS', true, 'Prot'), kind: 'unavailable' };
+
+		expect(bundleProblem({ missing: [] })).toBeUndefined();
+		expect(bundleProblem({ missing: [talents] })).toEqual({ text: 'Missing: Talents "Gone"', tone: 'danger', fixable: true });
+		expect(bundleProblem({ missing: [gear, talents] })).toEqual({
+			text: 'Missing: Talents "Gone". Not available right now: Gear set "Pre-BiS (Prot)"',
+			tone: 'danger',
+			fixable: true,
+		});
+		expect(bundleProblem({ missing: [gear] })).toEqual({ text: 'Not available right now: Gear set "Pre-BiS (Prot)"', tone: 'muted', fixable: false });
 	});
 });
