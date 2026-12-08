@@ -35,7 +35,6 @@ import {
 	countMissing,
 	type CurrentBundle,
 	type MissingPart,
-	moveBulkBundle,
 	removeBulkBundle,
 	repairBulkBundles,
 	replaceBulkBundle,
@@ -261,18 +260,6 @@ describe('stored bundles', () => {
 		removeBulkBundle(player, 1);
 
 		expect(storedOf(player)).toEqual([['Fury', 'Pre-BiS - Arms', false]]);
-		expect(loadStoredBulkBundles(player)!.bundles).toEqual(bulkState(player).bundles);
-	});
-
-	it('moves a bundle and stores the new order', () => {
-		const player = makeBulkPlayer();
-		addBulkBundle(player, FURY);
-		addBulkBundle(player, ARMS);
-		const [fury, arms] = bulkState(player).bundles;
-
-		moveBulkBundle(player, 1, 0);
-
-		expect(bulkState(player).bundles).toEqual([arms, fury]);
 		expect(loadStoredBulkBundles(player)!.bundles).toEqual(bulkState(player).bundles);
 	});
 

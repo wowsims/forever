@@ -37,8 +37,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// The third and last bundles sim what the first one does, so they show unticked and cannot be ticked, and keep their pencil
-// and ×. The second and last are named: their label's tooltip lists their parts, after the last one's reason.
+// The third and last bundles sim what the first one does, so they show unticked and cannot be ticked, and keep their
+// handle, pencil and ×. The second and last are named: their label's tooltip lists their parts, after the last one's
+// reason.
 export const Default: Story = {
 	play: async ({ canvasElement }) => {
 		const box = within(canvasElement).getByRole('checkbox', { name: DUPLICATE_BUNDLE });

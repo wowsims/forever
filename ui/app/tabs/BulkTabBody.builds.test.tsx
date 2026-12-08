@@ -631,6 +631,22 @@ describe('BulkTabBody in Builds mode', () => {
 		expect(storedBundles(player)).toEqual([auto, simple]);
 	});
 
+	it('keeps a bundle hidden until the sim is ready in its stored place when another is dragged', () => {
+		init.ready = false;
+		const raid = bundle({ gearSet: ['My raid set', false] });
+		const simple = bundle({ talents: ['Arms', true], rotation: ['Simple', true] });
+		const player = mount({ bundles: [raid, ARMS_FURY, simple] });
+		const simpleLabel = 'Current gear · Arms · Simple · Current settings';
+		const [furyRow, simpleRow] = screen.getAllByTestId('bulk-bundle');
+		place([furyRow!, simpleRow!]);
+
+		fireEvent.mouseDown(within(simpleRow!).getByRole('button', { name: `Move ${simpleLabel}` }));
+		fireEvent.dragStart(simpleRow!, { dataTransfer: new DataTransfer() });
+		dragEvent('drop', furyRow!, 2);
+
+		expect(bulkState(player).bundles).toEqual([raid, simple, ARMS_FURY]);
+	});
+
 	it('shows a bundle whose gear is sent like an earlier one of its group disabled, naming it: without Enchanting the ring enchants drop', () => {
 		const stamina = bundle({ gearSet: ['Stamina ring', false], talents: ['Arms', true] });
 		const agility = bundle({ gearSet: ['Agility ring', false], talents: ['Arms', true] });

@@ -43,7 +43,8 @@ export const BulkBundleList = ({ current, rows, onCheckedChange, onEdit, onDelet
 		<div className="grid gap-2" data-testid={testIds.list}>
 			<BooleanPicker
 				id={`${idPrefix}-current`}
-				className="wrap-anywhere"
+				// Indented by the handle and its gap, so its box lines up with the bundles' boxes below.
+				className={rows.length > 0 ? 'pl-4 wrap-anywhere' : 'wrap-anywhere'}
 				label={current.label}
 				layout="inline"
 				size="xs"
