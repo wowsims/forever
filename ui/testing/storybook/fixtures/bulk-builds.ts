@@ -54,6 +54,27 @@ export const NAMED_DUPLICATE_BUNDLE = 'Fury again';
 
 const FURY_PARTS = { gear: 'Pre-BiS (Fury)', talents: 'Fury', rotation: 'Fury APL', settings: 'Pre-BiS - Fury' };
 
+/** The name of a bundle with a missing part, whose row offers Fix. */
+export const BROKEN_BUNDLE = 'Orc Arms';
+/** The name of a bundle whose part is only not available right now, so its row has no Fix. */
+export const UNAVAILABLE_BUNDLE = 'Arms Sweeping';
+
+/** The two problem rows of the Broken story. */
+export const brokenBundleRows: BulkBundleListProps['rows'] = [
+	{
+		key: '10',
+		label: BROKEN_BUNDLE,
+		checked: true,
+		problem: { text: 'Missing: Talents "Arms 31/20"', tone: 'danger', onFix: fn() },
+	},
+	{
+		key: '11',
+		label: UNAVAILABLE_BUNDLE,
+		checked: true,
+		problem: { text: 'Not available right now: Gear set "Pre-BiS (Prot)"', tone: 'muted' },
+	},
+];
+
 export const bundleListProps = (overrides: Partial<BulkBundleListProps> = {}): BulkBundleListProps => ({
 	current: { label: i18n.t('bulk_tab.builds.bundles.current'), checked: true, onCheckedChange: fn() },
 	rows: [

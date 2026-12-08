@@ -1384,7 +1384,12 @@
 				"delete_confirm": "Delete {{bundle}}?",
 				"duplicate": "Same as {{bundle}}",
 				"name": "Name",
-				"name_taken": "Name already used"
+				"name_taken": "Name already used",
+				"missing": "Missing: {{parts}}",
+				"unavailable": "Not available right now: {{parts}}",
+				"missing_part": "{{part}} \"{{name}}\"",
+				"fix": "Fix",
+				"fix_label": "Fix {{bundle}}"
 			},
 			"parts": {
 				"encounter": "Encounter",

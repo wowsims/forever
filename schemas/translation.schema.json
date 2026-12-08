@@ -4918,6 +4918,21 @@
 								},
 								"name_taken": {
 									"type": "string"
+								},
+								"missing": {
+									"type": "string"
+								},
+								"unavailable": {
+									"type": "string"
+								},
+								"missing_part": {
+									"type": "string"
+								},
+								"fix": {
+									"type": "string"
+								},
+								"fix_label": {
+									"type": "string"
 								}
 							},
 							"additionalProperties": false,
@@ -4932,7 +4947,12 @@
 								"delete_confirm",
 								"duplicate",
 								"name",
-								"name_taken"
+								"name_taken",
+								"missing",
+								"unavailable",
+								"missing_part",
+								"fix",
+								"fix_label"
 							]
 						},
 						"parts": {
