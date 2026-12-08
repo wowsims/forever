@@ -62,14 +62,14 @@ const BATCHED = fakeItem(1, 'Batched Ring');
 const WORN = fakeItem(2, 'Worn Ring');
 const PICKED = fakeItem(3, 'Picked Ring');
 const ENCHANTED = fakeItem(4, 'Enchanted Ring', 2928);
-const WORN_TWICE = fakeItem(5, 'Ring Worn In Both Slots', 0, 0);
+const STACKABLE_WORN = fakeItem(5, 'Stackable Worn Ring', 0, 0);
 
 const mount = (worn = WORN) => {
 	const store = createSimStore();
 	const gear = { getEquippedItem: () => null, getEquippedItems: () => [worn] };
 	seedKeyed(store, 'players', STORE_KEY, { gear, v: zeroVersions(PLAYER_FIELDS) } as never);
 
-	const db = { lookupItemSpec: (spec: ItemSpec) => [BATCHED, WORN, PICKED, ENCHANTED, WORN_TWICE].find(item => item.id === spec.id) ?? null };
+	const db = { lookupItemSpec: (spec: ItemSpec) => [BATCHED, WORN, PICKED, ENCHANTED, STACKABLE_WORN].find(item => item.id === spec.id) ?? null };
 	const player = {
 		sim: { store, db, isNative: false },
 		storeKey: STORE_KEY,
@@ -100,7 +100,7 @@ const mount = (worn = WORN) => {
 		</SimHostProvider>,
 	);
 
-	const cell = () => container.querySelector<HTMLElement>('[data-testid="bulk-item-picker"]')!;
+	const cell = (row = 0) => container.querySelectorAll<HTMLElement>('[data-testid="bulk-item-picker"]')[row]!;
 	return {
 		player,
 		cell,
@@ -109,9 +109,9 @@ const mount = (worn = WORN) => {
 			fireEvent.click(
 				within(container.querySelector<HTMLElement>(`[data-gear-group="${group}"]`)!).getByRole('button', { name: 'bulk_tab.picker.add_items_to' }),
 			),
-		view: () => ({
-			equipped: cell().hasAttribute('data-equipped'),
-			removable: !!cell().querySelector('[data-testid="item-picker-actions-btn"]'),
+		view: (row = 0) => ({
+			equipped: cell(row).hasAttribute('data-equipped'),
+			removable: !!cell(row).querySelector('[data-testid="item-picker-actions-btn"]'),
 		}),
 	};
 };
@@ -146,7 +146,7 @@ const mountWornWeapon = () => {
 	return player;
 };
 
-describe('BulkItemPicker when the batch entry is swapped for an item the player is wearing', () => {
+describe('BulkItemPicker when the batch entry is swapped', () => {
 	it('seeds one editable cell for the batched ring', () => {
 		const h = mount();
 		expect(bulkState(h.player).pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)).toEqual([{ index: 0, item: BATCHED }]);
@@ -157,28 +157,34 @@ describe('BulkItemPicker when the batch entry is swapped for an item the player 
 		const h = mount();
 		const before = h.cell();
 
-		act(() => createBulkGearData(h.player, BulkSimItemSlot.ItemSlotFinger, 0).equipItem(WORN));
+		act(() => createBulkGearData(h.player, BulkSimItemSlot.ItemSlotFinger, 0).equipItem(PICKED));
 
-		expect(bulkState(h.player).pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)).toEqual([{ index: 0, item: WORN }]);
+		expect(bulkState(h.player).pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)).toEqual([{ index: 0, item: PICKED }]);
 		expect(h.cell()).toBe(before);
 	});
 
-	it('marks the cell as equipped and non-removable in the commit that brings the worn item, and keeps it on the next unrelated bulk notification', () => {
-		const h = mount();
+	it.each([
+		['the worn ring', WORN],
+		['a worn ring both ring slots can hold', STACKABLE_WORN],
+	])('keeps the batched ring when the swap is to %s', (_name, worn) => {
+		const h = mount(worn);
 
-		act(() => createBulkGearData(h.player, BulkSimItemSlot.ItemSlotFinger, 0).equipItem(WORN));
-		expect(h.view()).toEqual({ equipped: true, removable: false });
+		act(() => createBulkGearData(h.player, BulkSimItemSlot.ItemSlotFinger, 0).equipItem(worn));
+
+		expect(bulkState(h.player).pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)).toEqual([{ index: 0, item: BATCHED }]);
+		expect(h.view()).toEqual({ equipped: false, removable: true });
+	});
+});
+
+describe('BulkItemPicker for a second copy of a worn ring', () => {
+	it('draws it as equipped and non-removable, and keeps it on the next unrelated bulk notification', () => {
+		const h = mount(STACKABLE_WORN);
+
+		act(() => addBulkItems(h.player, [STACKABLE_WORN.asSpec()], true));
+		expect(h.view(1)).toEqual({ equipped: true, removable: false });
 
 		act(() => patchBulkState(h.player, {}, ['items']));
-		expect(h.view()).toEqual({ equipped: true, removable: false });
-	});
-
-	it('keeps the cell editable when both ring slots can hold a copy of the worn item', () => {
-		const h = mount(WORN_TWICE);
-
-		act(() => createBulkGearData(h.player, BulkSimItemSlot.ItemSlotFinger, 0).equipItem(WORN_TWICE));
-
-		expect(h.view()).toEqual({ equipped: false, removable: true });
+		expect(h.view(1)).toEqual({ equipped: true, removable: false });
 	});
 });
 

@@ -1625,7 +1625,7 @@
 		},
 		"gear_strip": {
 			"title": "Your gear",
-			"frozen": "This slot is frozen: the batch keeps it as worn."
+			"frozen": "This slot is frozen: the batch keeps this item."
 		},
 		"progress": {
 			"total_combinations": "{{count}} total combinations.",

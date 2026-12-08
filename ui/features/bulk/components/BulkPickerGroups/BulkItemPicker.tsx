@@ -3,7 +3,7 @@ import { useOpenSelectorModal } from '@features/gear/hooks/useSelectorModal';
 import type { SelectorModalTabs } from '@features/gear/types';
 import type { ItemSlot } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { BulkSimItemSlot } from '@sim/bulk/utils';
+import type { BulkSimItemSlot } from '@sim/bulk/utils';
 import { usePlayer } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import type { EquippedItem } from '@sim/proto/equipped_item';
@@ -16,7 +16,7 @@ import { useId } from 'react';
 
 import { createBulkGearData } from '../../model/gear/gear_data';
 import { removeBulkItemByIndex } from '../../model/gear/items';
-import { canStackTwoCopies } from '../../model/gear/picker_groups';
+import { isWornPick } from '../../model/gear/picker_groups';
 
 export type BulkItemPickerState = 'equipped' | 'editable';
 
@@ -86,11 +86,7 @@ export const BulkItemPicker = ({ bulkSlot, index, item }: BulkItemPickerProps) =
 	const player = usePlayer();
 
 	const gear = usePlayerStore('gear');
-	// A pick of a worn item stays editable where both of the slot's places can hold a copy of it.
-	const isEditable =
-		bulkSlot === BulkSimItemSlot.ItemSlotHandWeapon ||
-		canStackTwoCopies(bulkSlot, item) ||
-		!gear.getEquippedItems().some(equipped => equipped?.id === item.id);
+	const isEditable = !isWornPick(bulkSlot, gear.getEquippedItems(), item);
 
 	const slot = getEligibleItemSlots(item.item)[0];
 

@@ -10,7 +10,7 @@ import type { EquippedItem } from '@sim/proto/equipped_item';
 // makes a same-item combo (two identical rings, one weapon in each hand) a valid input. Mirrors
 // canStackTwoCopies in the backend: accepting a pair it refuses inflates the combination count
 // the Simulate button is gated on and generates duplicate candidates.
-export const canStackTwoCopies = (bulkSlot: BulkSimItemSlot, item: EquippedItem): boolean => {
+const canStackTwoCopies = (bulkSlot: BulkSimItemSlot, item: EquippedItem): boolean => {
 	if (item._item.unique || item._item.limitCategory !== 0) return false;
 	switch (bulkSlot) {
 		case BulkSimItemSlot.ItemSlotFinger:
@@ -42,6 +42,11 @@ const isDuplicateOfExisting = (bulkSlot: BulkSimItemSlot, entries: readonly Bulk
  */
 export const redundantAddedIndices = (bulkSlot: BulkSimItemSlot, entries: readonly BulkPickerEntry[], equippedItem: EquippedItem): number[] =>
 	canStackTwoCopies(bulkSlot, equippedItem) ? [] : entries.filter(entry => entry.index >= 0 && entry.item.id === equippedItem.id).map(entry => entry.index);
+
+// A pick of an item the player wears, in any group but a dual-wielder's weapons: its row draws as worn gear, with
+// nothing to change or remove it, and a swap to it is refused.
+export const isWornPick = (bulkSlot: BulkSimItemSlot, worn: readonly (EquippedItem | null)[], item: EquippedItem): boolean =>
+	bulkSlot !== BulkSimItemSlot.ItemSlotHandWeapon && worn.some(equipped => equipped?.id === item.id);
 
 export const pickerEntryAt = (entries: readonly BulkPickerEntry[], index: number): BulkPickerEntry | null =>
 	entries.find(entry => entry.index === index) ?? null;
