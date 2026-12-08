@@ -192,7 +192,7 @@ func factory_StatBonusEffect(config ProcStatBonusEffect, extraSpell func(agent c
 				procSpell = extraSpell(agent)
 			}
 
-			triggerAura := character.MakeProcTriggerAura(core.ProcTrigger{
+			triggerAura := source.registerTrigger(character, core.ProcTrigger{
 				ActionID:           triggerActionID,
 				Name:               config.Name,
 				Callback:           config.Callback,
@@ -219,7 +219,6 @@ func factory_StatBonusEffect(config ProcStatBonusEffect, extraSpell func(agent c
 				procAura.Icd = triggerAura.Icd
 			}
 
-			source.registerProc(character, triggerAura, eligibleSlots)
 			source.registerWeaponEnchantBuff(character, procAura)
 			character.AddStatProcBuff(source.id, procAura, source.isEnchant, eligibleSlots)
 		}
@@ -2202,10 +2201,47 @@ func (s effectSource) enchantPlacement() enchantPlacement {
 	return enchantElsewhere
 }
 
+// The listener, once for each trinket or ring slot that can hold the item: each worn copy of a
+// non-unique item is an equip spell of its own, which rolls with its own ICD (EV-0115). The first
+// copy's trigger is returned, so the ICD a buff shows is that copy's.
 func (s effectSource) registerTrigger(character *core.Character, config core.ProcTrigger) *core.Aura {
-	triggerAura := character.MakeProcTriggerAura(config)
-	s.registerProc(character, triggerAura, s.eligibleSlots(character))
-	return triggerAura
+	slots := s.eligibleSlots(character)
+	if s.isEnchant || !pairedSlots(slots) {
+		triggerAura := character.MakeProcTriggerAura(config)
+		s.registerProc(character, triggerAura, slots)
+		return triggerAura
+	}
+
+	var first *core.Aura
+	for _, slot := range slots {
+		copyConfig := config
+		if first != nil {
+			// A second trigger under the first one's label would be the first one's aura.
+			copyConfig.Name = fmt.Sprintf("%s %s", config.Name, slot)
+		}
+		triggerAura := character.MakeProcTriggerAura(copyConfig)
+		s.registerProc(character, triggerAura, []proto.ItemSlot{slot})
+		if first == nil {
+			first = triggerAura
+		}
+	}
+	return first
+}
+
+// Whether the slots are the two trinket slots or the two ring slots. A weapon worn in both hands
+// already rolls once per hand.
+func pairedSlots(slots []proto.ItemSlot) bool {
+	if len(slots) != 2 {
+		return false
+	}
+	for _, slot := range slots {
+		switch slot {
+		case proto.ItemSlot_ItemSlotTrinket1, proto.ItemSlot_ItemSlotTrinket2, proto.ItemSlot_ItemSlotFinger1, proto.ItemSlot_ItemSlotFinger2:
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func (s effectSource) registerProc(character *core.Character, triggerAura *core.Aura, slots []proto.ItemSlot) {
