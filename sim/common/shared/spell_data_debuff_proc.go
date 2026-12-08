@@ -7,6 +7,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/buffs"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -149,6 +150,29 @@ func debuffOnLanding(character *core.Character, row *spelldata.Spell) afterDealt
 		for _, result := range results {
 			if result.Landed() {
 				applyDebuff(sim, debuffs.Get(result.Target))
+			}
+		}
+	}
+}
+
+// The stun a proc's damage spell puts on each enemy its hit lands on, or nil where the spell states none.
+// A stun-immune enemy refuses it (EV-0279). Freeze 18798's freeze mechanic is treated as a stun, unmeasured.
+func stunOnLanding(character *core.Character, row *spelldata.Spell) afterDealt {
+	if row.FirstAura(dbcenums.A_MOD_STUN).AuraTarget() != spelldata.AuraOnEnemy {
+		return nil
+	}
+
+	label := fmt.Sprintf("%s %d Stun", row.Name, row.ID)
+	stuns := character.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
+		if aura := target.GetAura(label); aura != nil {
+			return aura
+		}
+		return target.RegisterStunAura(label, core.ActionID{SpellID: row.ID}, row.Duration())
+	})
+	return func(sim *core.Simulation, _ *core.Spell, _ *core.Unit, results core.SpellResultSlice) {
+		for _, result := range results {
+			if result.Landed() {
+				core.ApplyStun(sim, stuns.Get(result.Target))
 			}
 		}
 	}

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
@@ -816,5 +817,66 @@ func TestDamageProcHitsOnlyTheCreatureTypesItsSpellNames(t *testing.T) {
 		if got := mustGetSpell(t, caster, smiteDemon).SpellMetrics[target.UnitIndex].Casts; got != tc.want {
 			t.Errorf("a main-hand swing on a %v cast %d %d times, want %d", tc.mobType, smiteDemon, got, tc.want)
 		}
+	}
+}
+
+// Smite Demon 13907 stuns through an effect, so a stun-immune target takes its hit without the stun. With the
+// stun mechanic on the spell, the hit misses that target whole.
+func TestDamageProcStunsTheTargetsItsHitLandsOn(t *testing.T) {
+	const swordID, enchantID, smiteDemon int32 = 991694, 991695, 13907
+	core.AddToDatabase(&proto.SimDatabase{
+		Items:    []*proto.SimItem{testOneHander(swordID)},
+		Enchants: []*proto.SimEnchant{{EffectId: enchantID, Name: "Test Stunning Enchant", Type: proto.ItemType_ItemTypeWeapon}},
+	})
+	registerSpellDataDamageProc(SpellDataProc{Name: "Test Stunning Enchant", EnchantID: enchantID, TriggerSpellID: smiteDemon,
+		BuffSpellID: smiteDemon, IsWeaponProc: true, Rate: spelldata.Chance(1)})
+	duration := spelldata.MustFind(smiteDemon).Duration()
+
+	for _, tc := range []struct {
+		name                 string
+		spellStun, immune    bool
+		wantDamage, wantStun bool
+	}{
+		{"a stun effect on a target", false, false, true, true},
+		{"a stun effect on a stun-immune target", false, true, true, false},
+		{"a stun spell on a target", true, false, true, true},
+		{"a stun spell on a stun-immune target", true, true, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			editRow(t, smiteDemon, func(s *spelldata.Spell) {
+				if tc.spellStun {
+					s.Mechanic = dbcenums.MECHANIC_STUN
+				}
+			})
+			sim, caster := newWielderSim(testHands(&proto.ItemSpec{Id: swordID, Enchant: enchantID}, &proto.ItemSpec{}))
+			caster.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
+			target := sim.Encounter.ActiveTargetUnits[0]
+			target.MobType = proto.MobType_MobTypeDemon
+			target.StunImmune = tc.immune
+
+			start := sim.CurrentTime
+			landMainHandSwing(sim, caster, target)
+			metrics := mustGetSpell(t, caster, smiteDemon).SpellMetrics[target.UnitIndex]
+			if metrics.Casts != 1 {
+				t.Fatalf("the swing cast %d %d times, want once", smiteDemon, metrics.Casts)
+			}
+			if dealt := metrics.TotalDamage > 0; dealt != tc.wantDamage {
+				t.Errorf("%d dealt %v damage, want damage: %v", smiteDemon, metrics.TotalDamage, tc.wantDamage)
+			}
+			if stunned := target.HasActiveAuraWithTag(core.StunAuraTag); stunned != tc.wantStun {
+				t.Fatalf("the target is stunned: %v, want %v", stunned, tc.wantStun)
+			}
+			if !tc.wantStun {
+				return
+			}
+			stepPast(t, sim, start+duration-time.Millisecond)
+			if !target.HasActiveAuraWithTag(core.StunAuraTag) {
+				t.Errorf("the stun ended before the spell's %v", duration)
+			}
+			stepPast(t, sim, start+duration+time.Millisecond)
+			if target.HasActiveAuraWithTag(core.StunAuraTag) {
+				t.Errorf("the stun outlasted the spell's %v", duration)
+			}
+		})
 	}
 }
