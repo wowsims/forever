@@ -26,6 +26,7 @@ const (
 	testCrystalID      int32 = 991203
 	testUnskilledSapID int32 = 991204
 	testHolyWaterID    int32 = 991205
+	testGrenadeID      int32 = 991206
 )
 
 func init() {
@@ -40,8 +41,9 @@ func init() {
 		explosive(testCrystalID, 15239, 0, proto.Profession_ProfessionUnknown),
 		explosive(testUnskilledSapID, 13241, 300000, proto.Profession_Engineering),
 		explosive(testHolyWaterID, 17291, 0, proto.Profession_ProfessionUnknown),
+		explosive(testGrenadeID, 4068, 0, proto.Profession_ProfessionUnknown),
 	}})
-	for _, id := range []int32{goblinSapperID, testDynamiteID, testCrystalID, testUnskilledSapID, testHolyWaterID} {
+	for _, id := range []int32{goblinSapperID, testDynamiteID, testCrystalID, testUnskilledSapID, testHolyWaterID, testGrenadeID} {
 		NewSpellDataExplosive(id)
 	}
 }
@@ -273,6 +275,27 @@ func TestStunExplosiveMissesAStunImmuneTarget(t *testing.T) {
 		}
 		if !c.hits && (metrics.TotalDamage != 0 || metrics.Misses == 0) {
 			t.Errorf("the charge dealt %v to the stun-immune level %d target (%d misses), want a miss", metrics.TotalDamage, c.level, metrics.Misses)
+		}
+	}
+}
+
+// Iron Grenade 4068 stuns every target its area hits, and a stun-immune target takes no stun.
+func TestStunExplosiveStunsEveryTargetItHits(t *testing.T) {
+	for _, c := range []struct {
+		level   int32
+		stunned bool
+	}{{60, true}, {63, false}} {
+		sim, caster := newExplosiveSimAt(t, &proto.ConsumesSpec{ExplosiveId: testGrenadeID}, proto.Profession_ProfessionUnknown, 3, c.level)
+		grenade := onUseSpell(t, caster, testGrenadeID)
+		landed := sim.CurrentTime + grenade.DefaultCast.CastTime + time.Millisecond
+		if !grenade.Cast(sim, sim.Encounter.ActiveTargetUnits[0]) {
+			t.Fatalf("the grenade could not be thrown at the level %d targets", c.level)
+		}
+		stepPast(t, sim, landed)
+		for _, target := range sim.Encounter.ActiveTargetUnits {
+			if got := target.HasActiveAuraWithTag(core.StunAuraTag); got != c.stunned {
+				t.Errorf("level %d target %d is stunned: %v, want %v", c.level, target.UnitIndex, got, c.stunned)
+			}
 		}
 	}
 }
