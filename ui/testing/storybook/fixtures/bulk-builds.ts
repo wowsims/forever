@@ -128,17 +128,25 @@ const PICKER_OPTIONS: Record<BulkBundleDialogViewProps['pickers'][number]['id'],
 
 const PICKER_LABEL_KEYS = { gearSet: 'gear_set', talents: 'talents', rotation: 'rotation', settings: 'settings' } as const;
 
-/** `picks` holds the index of each picker's option, Current (0) when left out; `taken` marks the name as another bundle's label. */
+/**
+ * `picks` holds the index of each picker's option, Current (0) when left out; `taken` marks the name as another bundle's label.
+ * `missing` makes the Talents pick one no option holds, shown by its placeholder, and `replacedFor` picks Arms for it and
+ * ticks the box for that many other bundles.
+ */
 export const bundleDialogProps = ({
 	title = i18n.t('bulk_tab.builds.bundles.dialog_new'),
 	picks = {},
 	name = '',
 	taken = false,
+	missing = false,
+	replacedFor = 0,
 }: {
 	title?: string;
 	picks?: Partial<Record<keyof typeof PICKER_OPTIONS, number>>;
 	name?: string;
 	taken?: boolean;
+	missing?: boolean;
+	replacedFor?: number;
 } = {}): BulkBundleDialogViewProps => {
 	const pickers = (Object.keys(PICKER_OPTIONS) as Array<keyof typeof PICKER_OPTIONS>).map(id => ({
 		id,
@@ -146,19 +154,40 @@ export const bundleDialogProps = ({
 		options: PICKER_OPTIONS[id],
 		value: PICKER_OPTIONS[id][picks[id] ?? 0].value,
 		onChange: fn(),
+		missing: undefined as BulkBundleDialogViewProps['pickers'][number]['missing'],
+		replaceOthers: undefined as BulkBundleDialogViewProps['pickers'][number]['replaceOthers'],
 	}));
+	if (missing) {
+		const talents = pickers.find(picker => picker.id === 'talents')!;
+		const gone = ref('Arms 31/20');
+		if (replacedFor > 0) {
+			talents.value = PICKER_OPTIONS.talents[2].value;
+			talents.replaceOthers = {
+				label: i18n.t('bulk_tab.builds.bundles.replace_others', { count: replacedFor, name: gone.name }),
+				checked: true,
+				onChange: fn(),
+			};
+		} else {
+			talents.value = gone;
+			talents.missing = {
+				placeholder: i18n.t('bulk_tab.builds.bundles.missing_pick', { name: gone.name }),
+				invalid: true,
+				help: i18n.t('bulk_tab.builds.bundles.missing_pick_help'),
+			};
+		}
+	}
 	return {
 		open: true,
 		onOpenChange: fn(),
 		title,
 		name: {
 			value: name,
-			placeholder: pickers.map(picker => picker.options.find(option => option.value === picker.value)!.label).join(' · '),
+			placeholder: pickers.map(picker => picker.options.find(option => option.value === picker.value)?.label ?? picker.value.name).join(' · '),
 			taken,
 			onChange: fn(),
 		},
 		pickers,
-		canSave: !taken && pickers.some(picker => picker.value !== CURRENT),
+		canSave: !taken && !(missing && replacedFor === 0) && pickers.some(picker => picker.value !== CURRENT),
 		onSave: fn(),
 	};
 };

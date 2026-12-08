@@ -90,7 +90,17 @@ const ARMS_BUNDLE = BulkBuildBundle.create({
 const renderDialog = (props: Partial<BulkBundleDialogProps> = {}) => {
 	const onSave = vi.fn();
 	render(
-		<BulkBundleDialog open bundle={null} options={OPTIONS} takenLabels={['Current bundle', 'Fury raid']} onSave={onSave} onClose={vi.fn()} {...props} />,
+		<BulkBundleDialog
+			open
+			bundle={null}
+			options={OPTIONS}
+			takenLabels={['Current bundle', 'Fury raid']}
+			missing={[]}
+			othersMissing={{}}
+			onSave={onSave}
+			onClose={vi.fn()}
+			{...props}
+		/>,
 	);
 	return onSave;
 };
@@ -130,6 +140,6 @@ describe('BulkBundleDialog names', () => {
 		await userEvent.clear(nameField());
 		await userEvent.type(nameField(), '  Arms main  {Enter}');
 
-		expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'Arms main' }));
+		expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'Arms main' }), []);
 	});
 });

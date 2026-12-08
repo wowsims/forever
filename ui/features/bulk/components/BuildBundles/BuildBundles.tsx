@@ -13,8 +13,11 @@ import {
 	bulkBundleList,
 	bundleOptions,
 	type BundlePart,
+	type BundleRepair,
+	countMissing,
 	refName,
 	removeBulkBundle,
+	repairBulkBundles,
 	replaceBulkBundle,
 	setBulkBundleChecked,
 	setBulkCurrentBundleChecked,
@@ -162,7 +165,14 @@ export const BuildBundles = () => {
 
 	// Found by identity, so removing an earlier bundle moves the edit along. Removing this one closes the dialog unsaved.
 	const editing = dialog.bundle === null ? null : bundles.indexOf(dialog.bundle);
-	const save = (bundle: BulkBuildBundle) => (editing === null ? addBulkBundle(player, bundle) : replaceBulkBundle(player, editing, bundle));
+	const save = (bundle: BulkBuildBundle, repairs: readonly BundleRepair[]) => {
+		if (editing === null) addBulkBundle(player, bundle);
+		else replaceBulkBundle(player, editing, bundle);
+		repairBulkBundles(player, repairs);
+	};
+	const editedMissing = list.find(row => row.index === editing)?.missing ?? [];
+	const othersMissing: Partial<Record<BundlePart, number>> = {};
+	for (const { part, ref, kind } of editedMissing) if (kind === 'missing') othersMissing[part] = countMissing(list, part, ref, editing);
 
 	return (
 		<BuildBundlesView
@@ -188,6 +198,8 @@ export const BuildBundles = () => {
 						bundle={dialog.bundle}
 						options={options}
 						takenLabels={takenBundleLabels(list, bundles, editing)}
+						missing={editedMissing}
+						othersMissing={othersMissing}
 						onSave={save}
 						onClose={() => setDialog(state => ({ ...state, open: false }))}
 					/>

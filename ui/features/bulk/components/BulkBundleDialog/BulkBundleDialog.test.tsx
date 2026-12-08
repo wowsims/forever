@@ -1,0 +1,118 @@
+import { BulkBuildBundle, BulkGearSetRef, BulkRotationRef, BulkSettingsRef, BulkTalentRef } from '@generated/proto/ui';
+import i18n from '@i18n/config';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import english from '../../../../../assets/locales/en/translation.json';
+import { CURRENT_REF, type MissingPart } from '../../model/builds/bundles';
+import type { SavedRef } from '../../model/builds/saved_refs';
+import { BulkBundleDialog, type BulkBundleDialogProps } from './BulkBundleDialog';
+
+beforeAll(() => {
+	i18n.addResourceBundle('en', 'translation', english, true, true);
+});
+afterAll(() => {
+	i18n.removeResourceBundle('en', 'translation');
+});
+
+const ref = (name: string, preset = false): SavedRef => ({ name, preset });
+const MINE = ref('Mine');
+const MISSING_TALENTS = ref('Arms 31/20');
+const GONE_GEAR: SavedRef = { name: 'Pre-BiS', preset: true, group: 'Prot' };
+
+const options: BulkBundleDialogProps['options'] = {
+	gearSets: [
+		{ ref: CURRENT_REF, label: 'Current gear' },
+		{ ref: ref('Raid set'), label: 'Raid set' },
+	],
+	talents: [
+		{ ref: CURRENT_REF, label: 'Current talents' },
+		{ ref: MINE, label: 'Mine' },
+	],
+	rotations: [
+		{ ref: CURRENT_REF, label: 'Current rotation' },
+		{ ref: ref('Arms APL', true), label: 'Arms APL' },
+	],
+	settings: [{ ref: CURRENT_REF, label: 'Current settings' }],
+};
+
+const bundle = (gearSet: SavedRef, talents: SavedRef) =>
+	BulkBuildBundle.create({
+		name: 'Orc Arms',
+		checked: true,
+		gearSet: BulkGearSetRef.create({ name: gearSet.name, preset: gearSet.preset, group: gearSet.group ?? '' }),
+		talents: BulkTalentRef.create({ name: talents.name, preset: talents.preset }),
+		rotation: BulkRotationRef.create({ name: 'Arms APL', preset: true }),
+		settings: BulkSettingsRef.create({}),
+	});
+
+const renderDialog = (props: Partial<BulkBundleDialogProps>) => {
+	const onSave = vi.fn();
+	render(
+		<BulkBundleDialog
+			open
+			bundle={bundle(ref('Raid set'), MISSING_TALENTS)}
+			options={options}
+			takenLabels={[]}
+			missing={[]}
+			othersMissing={{}}
+			onSave={onSave}
+			onClose={vi.fn()}
+			{...props}
+		/>,
+	);
+	return onSave;
+};
+
+const talentsMissing: MissingPart[] = [{ part: 'talents', ref: MISSING_TALENTS, kind: 'missing' }];
+
+const pickMine = async () => {
+	await userEvent.click(screen.getByRole('combobox', { name: /Talents/ }));
+	await userEvent.click(screen.getByRole('option', { name: 'Mine' }));
+};
+
+describe('BulkBundleDialog', () => {
+	it('keeps a missing pick marked and blocks Save until a replacement is picked', async () => {
+		renderDialog({ missing: talentsMissing, othersMissing: { talents: 2 } });
+		const trigger = screen.getByRole('combobox', { name: /Talents/ });
+		expect(trigger.textContent).toContain('Arms 31/20 (missing)');
+		expect(trigger.getAttribute('aria-invalid')).toBe('true');
+		expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true);
+	});
+
+	it('repairs the other bundles missing the part when the box stays ticked', async () => {
+		const onSave = renderDialog({ missing: talentsMissing, othersMissing: { talents: 2 } });
+		await pickMine();
+		const box = screen.getByRole('checkbox', { name: 'Also use it in 2 other bundles missing "Arms 31/20"' });
+		expect(box.getAttribute('aria-checked')).toBe('true');
+		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+		expect(onSave).toHaveBeenCalledTimes(1);
+		const [saved, repairs] = onSave.mock.calls[0];
+		expect(saved.talents).toMatchObject({ name: 'Mine', preset: false });
+		expect(repairs).toEqual([{ part: 'talents', from: MISSING_TALENTS, to: MINE }]);
+	});
+
+	it('repairs nothing else when the box is unticked', async () => {
+		const onSave = renderDialog({ missing: talentsMissing, othersMissing: { talents: 2 } });
+		await pickMine();
+		await userEvent.click(screen.getByRole('checkbox', { name: 'Also use it in 2 other bundles missing "Arms 31/20"' }));
+		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+		expect(onSave.mock.calls[0][0].talents).toMatchObject({ name: 'Mine', preset: false });
+		expect(onSave.mock.calls[0][1]).toEqual([]);
+	});
+
+	it('shows an unavailable pick without blocking Save, and keeps it', async () => {
+		const onSave = renderDialog({
+			bundle: bundle(GONE_GEAR, MINE),
+			missing: [{ part: 'gearSet', ref: GONE_GEAR, kind: 'unavailable' }],
+		});
+		const trigger = screen.getByRole('combobox', { name: /Gear set/ });
+		expect(trigger.textContent).toContain('Pre-BiS (Prot) (not available)');
+		expect(trigger.getAttribute('aria-invalid')).not.toBe('true');
+		await userEvent.type(screen.getByTestId('bulk-bundle-name'), 'Renamed');
+		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+		expect(onSave.mock.calls[0][0].gearSet).toMatchObject({ name: 'Pre-BiS', preset: true, group: 'Prot' });
+		expect(onSave.mock.calls[0][1]).toEqual([]);
+	});
+});
