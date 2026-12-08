@@ -6,6 +6,7 @@ import (
 	"github.com/wowsims/forever/sim/common" // imported to get item effects included.
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/siml"
 )
 
 func init() {
@@ -25,14 +26,14 @@ func TestEnhancement(t *testing.T) {
 				{Label: "Frostbrand", SpecOptions: imbueOptions(proto.ShamanImbue_FrostbrandWeapon)},
 				{Label: "Rockbiter", SpecOptions: imbueOptions(proto.ShamanImbue_RockbiterWeapon)},
 			},
-			GearSet:     defaultBuild.GearSet,
+			GearSet:     core.GearSetCombo{Label: "default", GearSet: defaults.Equipment()},
 			Talents:     DefaultTalents,
-			Consumables: defaultBuild.Consumables,
+			Consumables: defaults.Settings.GetPlayer().GetConsumables(),
 			Profession1: proto.Profession_Engineering,
 			Profession2: proto.Profession_Leatherworking,
-			Rotation:    defaultBuild.Rotation,
+			Rotation:    defaultRotation,
 			OtherRotations: []core.RotationCombo{
-				core.RotationWithSpellIds("testing_book_ranks", defaultBuild.Rotation, map[int32]int32{10442: 25361}),
+				core.RotationWithSpellIds("testing_book_ranks", defaultRotation, map[int32]int32{10442: 25361}),
 			},
 			ItemFilter: core.ItemFilter{
 				WeaponTypes: []proto.WeaponType{
@@ -61,8 +62,17 @@ func imbueOptions(imbue proto.ShamanImbue) *proto.Player_EnhancementShaman {
 	}
 }
 
-// The Default build's gear, talents, consumables and rotation, which the UI's defaults read too.
-var defaultBuild = core.GetTestBuildFromJSON(proto.Class_ClassShaman, "../../../ui/specs/shaman/enhancement/builds", "default",
-	core.ItemFilter{}, nil, nil)
+// The page's defaults, whose gear, talents, consumables and rotation the suite sims.
+var defaults = readDefaults()
 
-var DefaultTalents = defaultBuild.Talents
+var DefaultTalents = defaults.Settings.GetPlayer().GetTalentsString()
+
+var defaultRotation = core.RotationCombo{Label: "default", Rotation: defaults.Rotation()}
+
+func readDefaults() *siml.File {
+	f, err := siml.ReadFile("../../../ui/specs/shaman/enhancement/defaults.siml")
+	if err != nil {
+		panic(err)
+	}
+	return f
+}
