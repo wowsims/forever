@@ -642,19 +642,19 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-EnchantWeapon-Demonslaying-912"
  value: {
-  dps: 853.55512
-  tps: 676.10478
-  dtps: 8.3458
-  hps: 36.29508
+  dps: 854.69786
+  tps: 677.31273
+  dtps: 8.35907
+  hps: 36.26373
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EnchantWeapon-Dismantle-7210"
  value: {
-  dps: 853.55512
-  tps: 676.10478
-  dtps: 8.3458
-  hps: 36.29508
+  dps: 854.69786
+  tps: 677.31273
+  dtps: 8.35907
+  hps: 36.26373
  }
 }
 dps_results: {

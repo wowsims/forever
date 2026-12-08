@@ -682,8 +682,9 @@ func applySpellDataDamageProc(agent core.Agent, cfg SpellDataProc, source effect
 	if config.ICD == 0 && damage.ProcDamageEffect().Aura != dbcenums.A_PROC_TRIGGER_DAMAGE {
 		config.ICD = damage.Cooldown()
 	}
-	// A damage spell that names the creature types it hits never procs on any other target: Demonslaying.
-	if creatures := damage.TargetCreatureTypes(); !creatures.IsEmpty() {
+	// A proc whose damage spell names the creature types it hits rolls only on hits against them: Demonslaying.
+	creatures := damage.TargetCreatureTypes()
+	if !creatures.IsEmpty() {
 		callback, extra := config.Callback, config.ExtraCondition
 		config.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
 			target := procDamageTarget(character, callback, spell, result)
@@ -692,6 +693,9 @@ func applySpellDataDamageProc(agent core.Agent, cfg SpellDataProc, source effect
 	}
 	damageConfig := spellDataProcDamageSpell(character, damage, true)
 	damageConfig.VersusBonus = RegisterVersus(character, source.versusSource(trigger), proto.VersusEffectKind_VersusEffectKindDamage, trigger)
+	if !creatures.IsEmpty() {
+		damageConfig.VersusProc = character.RegisterVersusProc(source.versusSource(trigger), creatures)
+	}
 	if extra, ok := DamageProcExtras[source.id]; ok && !source.isEnchant {
 		extra(character, &damageConfig)
 	}

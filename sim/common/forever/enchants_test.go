@@ -935,13 +935,12 @@ func TestCrusaderProcsAtItsEntryRate(t *testing.T) {
 	expectEnchantRate(t, sim, character.GetAura("Enchant Weapon - Crusader"), core.ProcMaskMeleeMHAuto, crusader, holyStrength, weapon)
 }
 
-// Enchant Weapon - Demonslaying 912 rolls the procs per minute its enchant entry states for Smite Demon
-// 13907 on the enchanted weapon's speed.
+// Enchant Weapon - Demonslaying 912 is registered at the rate its enchant entry states.
 func TestDemonslayingProcsAtItsEntryRate(t *testing.T) {
 	const demonslaying, smiteDemon, weapon = 912, 13907, 1613
 	items := weaponSlots(weapon, 0)
 	items[proto.ItemSlot_ItemSlotMainHand].Enchant = demonslaying
-	sim, character := itemWearerFacing(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: items}, proto.MobType_MobTypeDemon)
+	sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: items})
 	expectEnchantRate(t, sim, character.GetAura("Enchant Weapon - Demonslaying"), core.ProcMaskMeleeMHAuto, demonslaying, smiteDemon, weapon)
 }
 

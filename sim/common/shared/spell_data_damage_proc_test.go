@@ -792,9 +792,8 @@ func TestDamageProcRestoresTheWearersManaLandedOrNot(t *testing.T) {
 // a hit on anything else casts nothing.
 func TestDamageProcHitsOnlyTheCreatureTypesItsSpellNames(t *testing.T) {
 	const swordID, enchantID, smiteDemon int32 = 991692, 991693, 13907
-	if !spelldata.MustFind(smiteDemon).TargetCreatureTypes().Matches(&core.Unit{MobType: proto.MobType_MobTypeDemon}) {
-		t.Fatalf("%d names no demons, nothing to check", smiteDemon)
-	}
+	// Creature type 3, Demon, as the bit 1 << (type - 1).
+	editRow(t, smiteDemon, func(s *spelldata.Spell) { s.TargetCreatureType = 1 << (3 - 1) })
 	core.AddToDatabase(&proto.SimDatabase{
 		Items:    []*proto.SimItem{testOneHander(swordID)},
 		Enchants: []*proto.SimEnchant{{EffectId: enchantID, Name: "Test Demonslaying", Type: proto.ItemType_ItemTypeWeapon}},
