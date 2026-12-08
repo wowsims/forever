@@ -546,14 +546,15 @@ func init() {
 			trigger.Outcome = core.OutcomeLanded
 			trigger.RequireDamageDealt = false
 			harmfulSpells(character, trigger)
-			chance, condition := trigger.ProcChance, trigger.ExtraCondition
+			stated, flags, condition := trigger.ProcChance, trigger.ProcSpellClassFlags, trigger.ExtraCondition
 			trigger.ProcChance = 1
 			trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
 				if !condition(sim, spell, result) {
 					return false
 				}
+				chance := character.ModifiedProcChance(flags, stated)
 				if character.Trinket1().ID == 22268 && character.Trinket2().ID == 22268 {
-					return sim.Proc(1-(1-chance)*(1-chance), "Draconic Infused Emblem")
+					chance = 1 - (1-chance)*(1-chance)
 				}
 				return sim.Proc(chance, "Draconic Infused Emblem")
 			}
