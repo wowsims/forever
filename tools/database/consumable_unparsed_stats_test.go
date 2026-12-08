@@ -133,9 +133,10 @@ func TestUnparsedStatsListVersusStatsUnderTheirMobTypes(t *testing.T) {
 		}},
 		250954: {1252558, []versus{{dbcenums.A_MOD_FLAT_SPELL_DAMAGE_VERSUS, proto.Stat_StatSpellDamage}}},
 	} {
+		row := spelldata.MustFind(consumable.spellID)
 		var want []*proto.MobTypeStats
 		for _, v := range consumable.versus {
-			e := spelldata.MustFind(consumable.spellID).FirstAura(v.aura)
+			e := row.FirstAura(v.aura)
 			mobTypes := spelldata.MobTypes(e.Misc)
 			if e.Average() == 0 || len(mobTypes) == 0 {
 				t.Fatalf("%d's versus aura states %v against %v, want an amount against some mob type", id, e.Average(), mobTypes)

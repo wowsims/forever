@@ -124,9 +124,10 @@ func rangedHasteOf(row *spelldata.Spell) float64 {
 }
 
 // Hunter Pet Scaling (415429) states every inherited stat without an amount, the server pricing
-// them. Its -20% auto attack damage is left out, as it does not reach a demon's swing (EV-0280).
-// TODO: Not yet read on a hunter pet's swing in game. The armor, attack power and crit are not linear in the owner's (EV-0070), so the pet
-// snapshots them.
+// them. The armor, attack power and crit are not linear in the owner's (EV-0070), so the pet
+// snapshots them. Its -20% auto attack damage is left out, as it does not reach a demon's swing
+// (EV-0280).
+// TODO: The -20% is not yet read on a hunter pet's swing in game.
 // TODO: The health a point of Stamina is not read; see petBaseStats.
 func (hunter *Hunter) makeStatInheritance() core.PetStatInheritance {
 	return func(ownerStats stats.Stats) stats.Stats {
