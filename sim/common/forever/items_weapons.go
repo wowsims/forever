@@ -717,11 +717,11 @@ func init() {
 	//
 	// Each swing alternates your attack speed between 100% faster and 50% slower.
 	//
-	// Every main-hand auto attack, landed or not, and every Windfury hit puts up the speed the one before it
-	// did not; Heroic Strike and Cleave keep it. The first swing picks either. 50% slower is 1.5 times the
-	// swing time (EV-0276).
+	// Which hits turn the state, and the first swing's pick, in EV-0276. 50% slower is 1.5 times the swing
+	// time (EV-0276). The wearer's pets keep their own speed, by the owner's ruling.
 	// TODO: Ingame test needed -- a white swing and the two Windfury Weapon hits it procs turn the state
 	// twice in the logs, not three times (EV-0276).
+	// TODO: The logs drop the state 10 to 25 s after the last swing, and the sim keeps it up (EV-0276).
 	pendulum := spelldata.MustFind(1293881)
 	fastRow, slowRow := spelldata.MustFind(1293885), spelldata.MustFind(1293886)
 	shared.ItemEffectExtras[9425] = shared.ItemEffectExtra{SpellID: pendulum.ID, Apply: func(agent core.Agent) {
@@ -739,11 +739,11 @@ func init() {
 				},
 			})
 		}
-		fast := speed(fastRow, "Pendulum of Doom - Fast", 1+fastRow.EffectN(1).Average()/100)
-		slow := speed(slowRow, "Pendulum of Doom - Slow", 1/(1+slowRow.EffectN(1).Average()/100))
+		fast := speed(fastRow, "Pendulum of Doom - Fast", core.MultiplierFromPercent(fastRow.EffectN(1).Average()))
+		slow := speed(slowRow, "Pendulum of Doom - Slow", 1/core.MultiplierFromPercent(slowRow.EffectN(1).Average()))
 
 		trigger := character.MakeProcTriggerAura(core.ProcTrigger{
-			Name:               "Pendulum of Doom",
+			Name:               "Pendulum of Doom - Swing Speed",
 			ActionID:           core.ActionID{SpellID: pendulum.ID},
 			Callback:           core.CallbackOnSpellHitDealt,
 			ProcMask:           core.ProcMaskMeleeMH,
@@ -754,7 +754,7 @@ func init() {
 			},
 			Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 				next := fast
-				if fast.IsActive() || !slow.IsActive() && sim.Proc(0.5, "Pendulum of Doom") {
+				if fast.IsActive() || !slow.IsActive() && sim.Proc(0.5, "Pendulum of Doom - Swing Speed") {
 					next = slow
 				}
 				fast.Deactivate(sim)

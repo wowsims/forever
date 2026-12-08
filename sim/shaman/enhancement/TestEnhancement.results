@@ -1317,10 +1317,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-PendulumofDoom-9425"
  value: {
-  dps: 990.38327
-  tps: 722.11892
-  dtps: 7.59189
-  hps: 20.14694
+  dps: 1000.76206
+  tps: 729.46793
+  dtps: 7.7657
+  hps: 20.53667
  }
 }
 dps_results: {

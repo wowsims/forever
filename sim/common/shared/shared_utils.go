@@ -416,8 +416,7 @@ type ItemEffectExtra struct {
 	Apply   core.ApplyEffect
 }
 
-// The extras by item id. Hand-written code fills it from init; the item needs at least one generated
-// effect for the extra to run.
+// The extras by item id, filled from init. An extra runs only on an item with a generated effect.
 var ItemEffectExtras = map[int32]ItemEffectExtra{}
 
 // How much longer than its spells state the buff of an item's generated proc lasts, by item id:

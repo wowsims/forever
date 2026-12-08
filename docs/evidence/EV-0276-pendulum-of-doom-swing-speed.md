@@ -1,9 +1,8 @@
 # EV-0276: Pendulum of Doom's swing speed
 
-- Claim: Pendulum of Doom's equip spell (1293881) puts up 1293885 or 1293886 on each main-hand white swing, landed or
-  not, and on each Windfury Totem hit. 1293885 halves the swing time and 1293886 makes it 1.5 times as long. A swing
-  puts up the state the one before it did not, Heroic Strike and Cleave put up none, and the first swing after the
-  wearer leaves combat puts up either one at even odds.
+- Claim: each main-hand white swing, landed or not, and each Windfury hit turns Pendulum of Doom's (1293881) state
+  between 1293885, which halves the swing time, and 1293886, which makes it 1.5 times as long, while Heroic Strike and
+  Cleave keep it and the first swing after both states drop puts up either at even odds.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the whole-report streams of the 58 wearer-report pairs
   with Pendulum of Doom in the main hand that the local corpus held on 2026-12-08: 22 paladins, 28 shamans and 8
   warriors in 58 reports. At least one run was uploaded twice (`19jyGhrLd32cw78k` and `kKnjDY836wH7aFQg`) and counts
@@ -35,14 +34,18 @@ the state up 200 ms after it.
 | Shaman  |  9,275 |      0.503 |          2.35 s |          4.56 s |
 | Warrior |  3,874 |      0.477 |          2.71 s |          5.02 s |
 
-- 1293885: 17 paladins read a median of 2.00 to 2.03 s after it on the 4.0 s weapon, half the swing time.
+The table counts swings with a state up 200 ms after them and the next white swing within 9 s.
+
+- 1293885: the 17 of 22 paladins with no haste read a median of 2.00 to 2.03 s after it on the 4.0 s weapon, half the
+  swing time. The other 5 read 1.76 to 1.80 s.
 - 1293886: the paladins' most common interval after it is 5.75 to 6.0 s, 1.5 times the swing time. The 17 medians
   run from 4.67 to 5.97 s, since early swings after slow pull them down (§Flip or refresh).
 - Fast share: about half the swings run under each state, so a swing pair takes about the weapon's own two swings.
 
 ## Flip or refresh
 
-With a state up, 20,859 swings flip it, 3,661 refresh it and 221 log neither.
+With a state up, 20,859 swings flip it, 3,661 refresh it and 221 log neither. A refresh keeps the swing time of the
+state it refreshes.
 
 | Swing timing, against the wearer's modal interval for the state | Swings | Refresh |
 | --------------------------------------------------------------- | -----: | ------: |
@@ -55,13 +58,14 @@ With a state up, 20,859 swings flip it, 3,661 refresh it and 221 log neither.
 | After slow, late by up to twice                                 |  2,095 |   15.0% |
 | After slow, late by more                                        |  1,008 |   24.3% |
 
-Leave out intervals with a state event between the two swings and swings with no state up before them.
+Take each wearer's modal interval per state from its intervals under 9 s. Leave out wearers with fewer than 30 such
+intervals in either state, intervals with a state event between the two swings and swings with no state up before them.
 
 - Back-to-back swings: on time, they flip 98.1% after fast and 90.4% after slow.
 - Refreshes: they gather on swings that come late after fast or early after slow. The rate runs from 0% to 31% by
   wearer. Same-batch hits, target switches, a 10 s periodic tick and the previous interval do not explain them.
 - Outcome: among the 10 streams with Windfury or Heroic Strike counts, a hit flips 2,404 of 3,061 swings, a miss 100 of
-  149, a dodge 138 of 183 and a parry 73 of 93. Every swing there logs a flip or a refresh.
+  149, a dodge 138 of 183 and a parry 73 of 93. All but 9 swings there log a flip or a refresh.
 
 ## Other attacks
 
@@ -75,5 +79,6 @@ Leave out intervals with a state event between the two swings and swings with no
 
 ## Start
 
-- After both states drop, the next state is slow 762 times and fast 714 times.
-- It matches the state before the drop 819 times and differs 869 times.
+- After a lone `removebuff` leaves no state up, the next state is slow 762 times and fast 714 times.
+- Over 1,688 drops of every state up, weapon swaps and gaps between logged fights included, the next state matches the
+  one before 819 times and differs 869 times.

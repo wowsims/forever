@@ -3270,7 +3270,7 @@ func RegisterAllProcs() {
 	// trigger 10373 (0.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 10373, BuffSpellID: 10373, IsWeaponProc: true},
 		[]shared.ItemVariant{
-			{ItemID: 9425, ItemName: "Pendulum of Doom - Fatal Wound"},
+			{ItemID: 9425, ItemName: "Pendulum of Doom"},
 		})
 
 	// Deal 84 Nature damage, increased by 2% per stack of Static Electricity. Deals 2 times as much damage to

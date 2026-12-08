@@ -1857,6 +1857,9 @@ func GenerateItemEffects(instance *dbc.DBC, db *WowDatabase) {
 		}
 
 		for _, itemEffect := range parsed.ItemEffects {
+			if extra, ok := shared.ItemEffectExtras[parsed.Id]; ok && extra.SpellID == itemEffect.BuffId {
+				continue
+			}
 			if !hand && !ItemEffectIsSupported(instance, int(itemEffect.BuffId)) {
 				// Commented into the generated file rather than dropped. These are deliberately out of scope.
 				skippedGroup := groupMapProc
@@ -2054,7 +2057,7 @@ func BuildItemNamePostfix(itemId int, instance *dbc.DBC) string {
 func TryParseProcEffect(parsed *proto.UIItem, itemEffect *proto.ItemEffect, instance *dbc.DBC, groupMapProc map[string]Group) EffectParseResult {
 	if itemEffect.GetProc() != nil && aboveEffectFloor(parsed) {
 		// Effect was already manually implemented
-		if extra, ok := shared.ItemEffectExtras[parsed.Id]; implementedByHand(parsed.Id) || ok && extra.SpellID == itemEffect.BuffId {
+		if implementedByHand(parsed.Id) {
 			return EffectParseResultSuccess
 		}
 

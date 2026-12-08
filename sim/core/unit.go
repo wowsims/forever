@@ -677,7 +677,7 @@ func (unit *Unit) MultiplyMeleeSpeed(sim *Simulation, amount float64) {
 	unit.AutoAttacks.UpdateSwingTimers(sim)
 }
 
-// MultiplyMeleeSpeed for a change to the unit's own swing that its pets do not inherit.
+// MultiplyMeleeSpeed for a change to the unit's own swing that the pets it already has do not inherit.
 func (unit *Unit) MultiplyOwnMeleeSpeed(sim *Simulation, amount float64) {
 	unit.PseudoStats.MeleeSpeedMultiplier *= amount
 	unit.updateMeleeAttackSpeed()

@@ -2395,7 +2395,7 @@ func TestFatalWoundDealsMoreBelowTheExecuteHealth(t *testing.T) {
 		itemID, spellID int32
 		procName        string
 	}{
-		{9425, 10373, "Pendulum of Doom - Fatal Wound"},
+		{9425, 10373, "Pendulum of Doom"},
 		{9475, 18206, "Diabolic Skiver"},
 		{2164, 18107, "Gut Ripper"},
 		{12583, 16549, "Blackhand Doomsaw"},
@@ -2637,7 +2637,7 @@ func TestTheChiefsEnforcerStunsWhetherOrNotTheStrikeLands(t *testing.T) {
 
 // Pendulum of Doom 9425's swings alternate between its fast state 1293885 and its slow state 1293886: half
 // and one and a half times the weapon's swing time. A main-hand special keeps the state, a Windfury Totem
-// hit turns it, and the first swing picks either state.
+// or Windfury Weapon hit turns it, and the first swing picks either state.
 func TestPendulumOfDoomAlternatesItsSwingSpeed(t *testing.T) {
 	sim, character := weaponWearer(t, proto.Class_ClassWarrior, 9425, 1)
 	enemy := character.CurrentTarget
@@ -2649,23 +2649,17 @@ func TestPendulumOfDoomAlternatesItsSwingSpeed(t *testing.T) {
 	speed := character.AutoAttacks.MH().SwingSpeed
 	fastRow, slowRow := spelldata.MustFind(1293885), spelldata.MustFind(1293886)
 	want := map[*core.Aura]time.Duration{
-		fast: core.DurationFromSeconds(speed / (1 + fastRow.EffectN(1).Average()/100)),
-		slow: core.DurationFromSeconds(speed * (1 + slowRow.EffectN(1).Average()/100)),
+		fast: core.DurationFromSeconds(speed / core.MultiplierFromPercent(fastRow.EffectN(1).Average())),
+		slow: core.DurationFromSeconds(speed * core.MultiplierFromPercent(slowRow.EffectN(1).Average())),
 	}
 
 	swing := character.AutoAttacks.MHAuto()
 	character.AutoAttacks.EnableAutoSwing(sim)
 	var swingAt []time.Duration
 	var states []*core.Aura
-	for steps := 0; len(swingAt) < 7; steps++ {
-		if steps > 10000 {
-			t.Fatalf("the wearer swung %d times in 10000 steps", len(swingAt))
-		}
+	for range 7 {
 		casts := swing.SpellMetrics[enemy.UnitIndex].Casts
-		sim.Step()
-		if swing.SpellMetrics[enemy.UnitIndex].Casts == casts {
-			continue
-		}
+		stepWhile(t, sim, func() bool { return swing.SpellMetrics[enemy.UnitIndex].Casts == casts })
 		if fast.IsActive() == slow.IsActive() {
 			t.Fatalf("after the swing at %v the fast state reads %v and the slow one %v, want one of them", sim.CurrentTime, fast.IsActive(), slow.IsActive())
 		}
@@ -2693,17 +2687,21 @@ func TestPendulumOfDoomAlternatesItsSwingSpeed(t *testing.T) {
 	if before.IsActive() {
 		t.Errorf("a missed Windfury Totem hit kept the %s state, want the other", before.Label)
 	}
+	after := core.Ternary(fast.IsActive(), fast, slow)
+	weapon := &core.Spell{ActionID: core.ActionID{SpellID: 439440}, ProcMask: core.ProcMaskMeleeMHSpecial, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit}
+	character.OnSpellHitDealt(sim, weapon, &core.SpellResult{Target: enemy, Outcome: core.OutcomeHit})
+	if after.IsActive() {
+		t.Errorf("a Windfury Weapon hit kept the %s state, want the other", after.Label)
+	}
 
 	firsts := map[string]int{}
-	for seed := range int64(40) {
-		sim, character := weaponWearer(t, proto.Class_ClassWarrior, 9425, 1)
-		sim.Reseed(seed)
-		fast, slow := character.GetAura(fast.Label), character.GetAura(slow.Label)
-		character.AutoAttacks.EnableAutoSwing(sim)
-		stepWhile(t, sim, func() bool { return !fast.IsActive() && !slow.IsActive() })
+	for range 40 {
+		fast.Deactivate(sim)
+		slow.Deactivate(sim)
+		character.OnSpellHitDealt(sim, meleeSwing(&character.Unit), &core.SpellResult{Target: enemy, Outcome: core.OutcomeHit})
 		firsts[core.Ternary(fast.IsActive(), fast, slow).Label]++
 	}
 	if len(firsts) != 2 {
-		t.Errorf("the first swings of 40 iterations put up %v, want both states", firsts)
+		t.Errorf("40 first swings put up %v, want both states", firsts)
 	}
 }
