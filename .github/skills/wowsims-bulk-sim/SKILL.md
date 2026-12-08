@@ -399,10 +399,11 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       (`sentGearSetupKey` in `gear_setups.ts`). An example is gear that differs only by ring enchants under settings
       without Enchanting. The merged bundle names the bundle that sends its first setup.
     - Neither a twin nor a merged bundle runs or counts.
-- `pruneBulkBundles` runs from an effect in `BuildBundles` once the sim is ready, since no gear set is listed before
-  then. It drops from storage every bundle with a saved part (`preset: false`) whose entry is gone. So a deleted or
-  renamed entry does not bring the bundle back. A bundle whose preset part is not pickable stays stored, with no row,
-  and does not run.
+- A bundle with a part no entry holds stays stored and listed in place. It does not run and is not in the duplicate
+  check. A saved part, or a preset no longer in the presets, reads "Missing" with a Fix link. A gear preset its
+  `enableWhen` hides reads "Not available right now" and recovers by itself. The dialog keeps the missing pick, blocks
+  Save on it, and can repair every bundle missing the same ref (`repairBulkBundles`). Broken rows stay hidden until the
+  sim is ready.
 - Enchant presets sit under the bundles and apply to every bundle.
     - Each slot keeps the gear set's own enchant (or none) or takes any fitting enchant a checked preset holds for it.
       The pick works as Gear mode's enchant pool does (Finger 1 for both rings, Main Hand for both hands). Every
