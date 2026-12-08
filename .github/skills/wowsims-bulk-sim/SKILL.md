@@ -558,8 +558,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
 - `DropsResults` shows `DropsSummary`, then the Bosses view or the Items view.
     - The Bosses view holds one `DropsBossCard` per ticked leaf the rows reach. Best gain comes first, and cards with no
       upgrade come last. Each icon but a worn one carries a [+] that equips the item's best row. The [+] always shows
-      and widens to an "Equip" bar under the pointer or the keyboard focus. A legend line above the cards explains the
-      green border and the dimmed icon.
+      and widens to an "Equip" bar under the pointer or the keyboard focus.
     - The Items view holds Gear's result rows with no header and no rank, in the `BulkRankingList` all modes share.
     - An Items row shows the new item's name, with a BoE pill (`DropsBoePill`) when its `UIItem.bind_type` is on
       equip. The Items dialog's rows show the pill after the name too.

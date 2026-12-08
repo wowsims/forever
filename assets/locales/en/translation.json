@@ -1429,7 +1429,6 @@
 					"bosses": "Bosses",
 					"items": "Items"
 				},
-				"legend": "Green border: upgrade. Dimmed: what you wear now.",
 				"card_upgrades_one": "{{count}} of {{total}} is an upgrade",
 				"card_upgrades_other": "{{count}} of {{total}} are upgrades",
 				"best": "Best",

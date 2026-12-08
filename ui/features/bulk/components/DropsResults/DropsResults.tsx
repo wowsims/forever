@@ -182,12 +182,7 @@ export const DropsResultsView = ({
 			{actions && <div className="ms-auto">{actions}</div>}
 		</div>
 		{view === 'bosses' ? (
-			<>
-				<p className="mb-0 text-xs text-gray-400" data-testid="drops-legend">
-					{t('legend')}
-				</p>
-				<div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">{cards}</div>
-			</>
+			<div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">{cards}</div>
 		) : (
 			<div>
 				{rows}

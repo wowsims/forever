@@ -497,15 +497,6 @@ describe('DropsResults', () => {
 		expect(screen.getByTestId('drops-next-upgrade-note')).toBeTruthy();
 	});
 
-	it('explains the card strip under the view switch, on the Bosses view alone', () => {
-		mount();
-		expect(screen.getByTestId('drops-legend').textContent).toBe(`${RESULTS}.legend`);
-
-		fireEvent.click(view('items'));
-
-		expect(screen.queryByTestId('drops-legend')).toBeNull();
-	});
-
 	it('keeps the run’s cards under a phase that lists none of its items', () => {
 		mount({ phase: ContentPhase.ContentPhaseNone });
 

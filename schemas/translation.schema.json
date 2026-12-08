@@ -5073,9 +5073,6 @@
 									"additionalProperties": false,
 									"required": ["bosses", "items"]
 								},
-								"legend": {
-									"type": "string"
-								},
 								"card_upgrades_one": {
 									"type": "string"
 								},
@@ -5208,7 +5205,6 @@
 								"farm_first_upgrades_other",
 								"no_upgrade",
 								"view",
-								"legend",
 								"card_upgrades_one",
 								"card_upgrades_other",
 								"view_label",
