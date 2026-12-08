@@ -939,9 +939,8 @@ func TestChainOfTheScarletCrusadeLightsMeleeHits(t *testing.T) {
 	}
 }
 
-// Deathbone Guardian's 5-piece 1213289 lowers the chance for the wearer's attacks to be dodged and to be
-// parried by the percent each of its effects states.
-func TestDeathboneGuardianLowersDodgeAndParry(t *testing.T) {
+// Deathbone Guardian's 5-piece 1213289 gives the expertise its effect states.
+func TestDeathboneGuardianGivesExpertise(t *testing.T) {
 	row := spelldata.MustFind(1213289)
 	pieces := map[proto.ItemSlot]int32{
 		proto.ItemSlot_ItemSlotWaist: 14620, proto.ItemSlot_ItemSlotFeet: 14621, proto.ItemSlot_ItemSlotHands: 14622,
@@ -954,14 +953,12 @@ func TestDeathboneGuardianLowersDodgeAndParry(t *testing.T) {
 	five := expertise()
 	delete(pieces, proto.ItemSlot_ItemSlotChest)
 	got := five - expertise()
-	for _, i := range []int{1, 2} {
-		want := -row.EffectN(i).BaseValue()
-		if want <= 0 {
-			t.Fatalf("effect %d of 1213289 lowers nothing", i)
-		}
-		if math.Abs(got-want) > 1e-9 {
-			t.Errorf("the fifth piece lowers the chance to be dodged and parried by %v%%, want effect %d's %v%%", got, i, want)
-		}
+	want := row.Effect(dbcenums.A_MOD_EXPERTISE, 0).BaseValue()
+	if want <= 0 {
+		t.Fatalf("1213289 states %v%% expertise, want some", want)
+	}
+	if math.Abs(got-want) > 1e-9 {
+		t.Errorf("the fifth piece gives %v%% expertise, want the row's %v%%", got, want)
 	}
 }
 
