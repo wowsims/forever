@@ -1618,7 +1618,7 @@
                 },
                 "castSpell": {
                   "spellId": {
-                    "itemId": 250937
+                    "otherId": "OtherActionOffensivePotion"
                   }
                 }
               }
@@ -2123,7 +2123,7 @@
                 },
                 "castSpell": {
                   "spellId": {
-                    "itemId": 250937
+                    "otherId": "OtherActionOffensivePotion"
                   }
                 }
               }
@@ -2665,7 +2665,7 @@
                           "rhs": {
                             "spellFullCooldown": {
                               "spellId": {
-                                "itemId": 250937
+                                "otherId": "OtherActionOffensivePotion"
                               }
                             }
                           }
@@ -2690,7 +2690,7 @@
                           "rhs": {
                             "spellFullCooldown": {
                               "spellId": {
-                                "itemId": 250937
+                                "otherId": "OtherActionOffensivePotion"
                               }
                             }
                           }
@@ -2719,7 +2719,7 @@
                               "rhs": {
                                 "spellFullCooldown": {
                                   "spellId": {
-                                    "itemId": 250937
+                                    "otherId": "OtherActionOffensivePotion"
                                   }
                                 }
                               }
@@ -2754,7 +2754,7 @@
                               "rhs": {
                                 "spellFullCooldown": {
                                   "spellId": {
-                                    "itemId": 250937
+                                    "otherId": "OtherActionOffensivePotion"
                                   }
                                 }
                               }
@@ -2785,7 +2785,7 @@
                               "rhs": {
                                 "spellFullCooldown": {
                                   "spellId": {
-                                    "itemId": 250937
+                                    "otherId": "OtherActionOffensivePotion"
                                   }
                                 }
                               }
@@ -2820,7 +2820,7 @@
                               "rhs": {
                                 "spellFullCooldown": {
                                   "spellId": {
-                                    "itemId": 250937
+                                    "otherId": "OtherActionOffensivePotion"
                                   }
                                 }
                               }
