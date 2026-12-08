@@ -35,6 +35,7 @@ describe('the bulk check lists', () => {
 					onCheckedChange={vi.fn()}
 					onEdit={vi.fn()}
 					onDelete={vi.fn()}
+					onMove={vi.fn()}
 					testIds={{ list: 'bulk-bundles', row: 'bulk-bundle', current: 'bulk-bundle-current' }}
 				/>
 			</>,

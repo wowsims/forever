@@ -25,6 +25,7 @@ import { Gear } from '@sim/proto/gear';
 import { Stats } from '@sim/proto/stats';
 import { bulkState, loadStoredBulkBundles, loadStoredBulkEncounters, patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
 import { type BulkMode, createSimStore, patchSlice, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
+import { dragEvent, place } from '@testing/apl/dom';
 import { memoryEnv } from '@testing/sim/memory_env';
 import { compareGearSet } from '@testing/storybook/fixtures/bulk-compare';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
@@ -605,6 +606,45 @@ describe('BulkTabBody in Builds mode', () => {
 		]);
 		expect(descriptions(twinLabel)).toEqual(['Same as Current bundle']);
 		expect(bulkState(player).bundles).toEqual([twin, healer]);
+	});
+
+	it('moves a dragged bundle above the row it is dropped on, stores the order, and disables the later of two duplicates', () => {
+		const simple = bundle({ talents: ['Arms', true], rotation: ['Simple', true] });
+		const auto = bundle({ talents: ['Arms', true], rotation: ['Auto', false] });
+		const player = mount({ bundles: [simple, auto] });
+		const simpleLabel = 'Current gear · Arms · Simple · Current settings';
+		const autoLabel = 'Current gear · Arms · Auto · Current settings';
+		const [simpleRow, autoRow] = screen.getAllByTestId('bulk-bundle');
+		place([simpleRow!, autoRow!]);
+
+		fireEvent.mouseDown(within(autoRow!).getByRole('button', { name: `Move ${autoLabel}` }));
+		fireEvent.dragStart(autoRow!, { dataTransfer: new DataTransfer() });
+		dragEvent('drop', simpleRow!, 2);
+
+		expect(bundleRows()).toEqual(['Current bundle', autoLabel, simpleLabel]);
+		expect([state(autoLabel), state(simpleLabel)]).toEqual([
+			['true', null],
+			['false', 'true'],
+		]);
+		expect(descriptions(simpleLabel)).toEqual([`Same as ${autoLabel}`]);
+		expect(bulkState(player).bundles).toEqual([auto, simple]);
+		expect(storedBundles(player)).toEqual([auto, simple]);
+	});
+
+	it('keeps a bundle hidden until the sim is ready in its stored place when another is dragged', () => {
+		init.ready = false;
+		const raid = bundle({ gearSet: ['My raid set', false] });
+		const simple = bundle({ talents: ['Arms', true], rotation: ['Simple', true] });
+		const player = mount({ bundles: [raid, ARMS_FURY, simple] });
+		const simpleLabel = 'Current gear · Arms · Simple · Current settings';
+		const [furyRow, simpleRow] = screen.getAllByTestId('bulk-bundle');
+		place([furyRow!, simpleRow!]);
+
+		fireEvent.mouseDown(within(simpleRow!).getByRole('button', { name: `Move ${simpleLabel}` }));
+		fireEvent.dragStart(simpleRow!, { dataTransfer: new DataTransfer() });
+		dragEvent('drop', furyRow!, 2);
+
+		expect(bulkState(player).bundles).toEqual([raid, simple, ARMS_FURY]);
 	});
 
 	it('shows a bundle whose gear is sent like an earlier one of its group disabled, naming it: without Enchanting the ring enchants drop', () => {
