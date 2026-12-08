@@ -37,10 +37,10 @@ export interface BuildBundlesViewProps {
 
 const enchantPicksText = (key: string) => i18n.t(`bulk_tab.settings.enchant_picks.${key}`);
 
-// Enchant presets are the user's own, so they all list under "Saved"; the presets heading never shows. Deleting a bundle
-// unmounts the × that held focus, so focus moves to New bundle. Saving the first enchant preset unmounts New preset, so
-// the dialog hands focus to the enchant picks column, whose first tabbable element is the new preset's box, or New preset
-// after a cancel.
+// Enchant presets are the user's own, so they all list under "Saved". The presets heading never shows. Deleting a
+// bundle unmounts the × that held focus, so focus moves to New bundle. Saving the first enchant preset unmounts New
+// preset, so the dialog hands focus to the enchant picks column, whose first tabbable element is the new preset's box,
+// or New preset after a cancel.
 export const BuildBundlesView = ({
 	list,
 	onNew,
@@ -145,7 +145,8 @@ export const BuildBundles = () => {
 	);
 
 	const openDialog = (bundle: BulkBuildBundle | null) => setDialog(state => ({ open: true, bundle, key: state.key + 1 }));
-	// Found by identity, so a prune of an earlier bundle moves the edit along; a prune of this one closes the dialog unsaved.
+	// Found by identity, so a prune of an earlier bundle moves the edit along. A prune of this one closes the dialog
+	// unsaved.
 	const editing = dialog.bundle === null ? null : bundles.indexOf(dialog.bundle);
 	const save = (bundle: BulkBuildBundle) => (editing === null ? addBulkBundle(player, bundle) : replaceBulkBundle(player, editing, bundle));
 

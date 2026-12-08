@@ -44,7 +44,7 @@ func TestStatSweepRequestsBuildTheRule(t *testing.T) {
 	}
 }
 
-// A target of 0 or below, or one that is not a number, is an error that names ci; deciding a round refuses a rule whose
+// A target of 0 or below, or one that is not a number, is an error that names ci. Deciding a round refuses a rule whose
 // target_ci is below 0 or not a number, where 0 is the rule without a target.
 func TestStatSweepTargetOfZeroIsAnError(t *testing.T) {
 	for _, ci := range []float64{0, -1, math.NaN()} {

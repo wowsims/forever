@@ -16,7 +16,7 @@ const renderPopover = (props: Partial<PopoverProps> = {}) =>
 const openPopover = (props: Partial<PopoverProps> = {}, triggerName = 'Settings') => {
 	const result = renderPopover(props);
 	const trigger = screen.getByRole('button', { name: triggerName });
-	// A real press focuses the button it lands on; `fireEvent.click` does not.
+	// A real press focuses the button it lands on. `fireEvent.click` does not.
 	trigger.focus();
 	fireEvent.click(trigger);
 	return { ...result, trigger };

@@ -357,7 +357,7 @@ func TestPrecisionStopsAtItsCap(t *testing.T) {
 }
 
 // The APL hook's run, a count of one block or less and a count on one worker run the request's iterations as one sim,
-// the hook hearing every action and a precision going unread; a count of 0 or below ends with an error on every entry.
+// the hook hearing every action and a precision going unread. A count of 0 or below ends with an error on every entry.
 func TestRunsThatStayOneSim(t *testing.T) {
 	request := precisionWarriorRequest()
 	request.SimOptions.Iterations = 250
@@ -819,10 +819,11 @@ func TestAsyncRunPanicIsTheError(t *testing.T) {
 	}
 }
 
-// The fraction never goes back, progress never reads past its total or the cap, ends on the result's count, and only a run with a
-// presimmer reports a presim. Each report carries the target; before the first decision its count runs against the cap with
-// no average and no ±, after it with the last decision's. The one-worker run reports from its first blocks on, while the
-// projection still moves at each decision; the three-worker run stops while its other workers run blocks past the stop.
+// The fraction never goes back, progress never reads past its total or the cap, ends on the result's count, and only a
+// run with a presimmer reports a presim. Each report carries the target. Before the first decision its count runs against
+// the cap with no average and no ±, and after it with the last decision's. The one-worker run reports from its first
+// blocks on, while the projection still moves at each decision. The three-worker run stops while its other workers run
+// blocks past the stop.
 func TestPrecisionProgress(t *testing.T) {
 	tank := presimTankRequest()
 	tank.SimOptions.Iterations = 1550

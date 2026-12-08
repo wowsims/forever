@@ -4,14 +4,14 @@ import clsx from 'clsx';
 
 export interface EpCellProps {
 	ep: number;
-	/** What the equipped item is worth; null when nothing is equipped to compare against. */
+	/** What the equipped item is worth, or null when nothing is equipped to compare against. */
 	equippedEP: number | null;
 }
 
 export const EpCell = ({ ep, equippedEP }: EpCellProps) => {
 	const delta = equippedEP !== null && equippedEP !== ep ? formatDeltaText(equippedEP, ep, Math.abs(ep - equippedEP) < 9.95 ? 1 : 0) : null;
 	return (
-		<div className="flex w-24 items-center in-data-hide-ep:hidden" data-testid="selector-modal-list-item-ep">
+		<div className="flex w-24 items-center in-data-hide-ep:hidden max-md:w-16" data-testid="selector-modal-list-item-ep">
 			<span className="inline-block text-right text-white" data-testid="selector-modal-list-item-ep-value">
 				{ep < 9.95 ? ep.toFixed(1) : Math.round(ep).toString()}
 			</span>

@@ -105,7 +105,7 @@ func expectSpeeds(t *testing.T, when string, target *core.Unit, melee float64, c
 	}
 }
 
-// Frostguard's Chilled 16927: a hit slows the target's attacks by the spell's share; a second hit halfway
+// Frostguard's Chilled 16927: a hit slows the target's attacks by the spell's share. A second hit halfway
 // through runs the slow for the spell's duration from then rather than slowing it twice.
 func TestFrostguardSlowsTheTargetsMeleeAttacks(t *testing.T) {
 	editRow(t, frostguardChilled, alwaysProcs)
@@ -187,7 +187,7 @@ func TestLobotomizersSlowSharesSlowsSlot(t *testing.T) {
 }
 
 // Annihilator's Armor Shatter 16928: each proc takes the spell's armor off the target up to its stack count
-// and leaves the wearer's armor untouched; a further proc keeps the full stacks and runs the spell's
+// and leaves the wearer's armor untouched. A further proc keeps the full stacks and runs the spell's
 // duration from itself.
 func TestAnnihilatorShattersTheTargetsArmor(t *testing.T) {
 	const armorShatter int32 = 16928

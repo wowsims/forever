@@ -6,7 +6,7 @@
 // Blizzard's version service (https://<region>.version.battle.net/<product>/
 // versions and /cdns) names the current build and the CDN hosts. Configs,
 // archive indexes and loose files come from <host>/<path>/{config,data}/
-// <xx>/<yy>/<hash>; a file that lives inside an archive is an HTTP range read
+// <xx>/<yy>/<hash>. A file that lives inside an archive is an HTTP range read
 // out of data/<xx>/<yy>/<archive>. The CDN serves no archive-group index for
 // this product (404), so the per-archive .index files are merged in memory.
 //
@@ -71,8 +71,8 @@ func OpenCDN(product, region, cacheDir string) (*Build, error) {
 	if err != nil {
 		return nil, err
 	}
-	// The Servers column carries full origins (http://host/?maxhosts=8); the
-	// Hosts column bare hostnames.
+	// The Servers column carries full origins (http://host/?maxhosts=8). The
+	// Hosts column holds bare hostnames.
 	for server := range strings.FieldsSeq(cdns["Servers"]) {
 		if u, _, ok := strings.Cut(server, "/?"); ok {
 			s.bases = append(s.bases, u+"/"+cdns["Path"])

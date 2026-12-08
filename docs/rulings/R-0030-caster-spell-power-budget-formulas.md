@@ -5,5 +5,7 @@
 - Pull request: #302
 - Evidence: pending
 
-`CASTER_SPELL_POWER` gives spell power ⌊20000 × budget / 10000⌋ and `CASTER_HEALING_POWER` gives healing ⌊37600 × budget
-/ 10000⌋ with spell damage ⌊healing / 3⌋, budget being RandPropPoints column 0.
+In these formulas, budget is RandPropPoints column 0:
+
+- `CASTER_SPELL_POWER` gives spell power ⌊20000 × budget / 10000⌋.
+- `CASTER_HEALING_POWER` gives healing ⌊37600 × budget / 10000⌋ with spell damage ⌊healing / 3⌋.

@@ -372,10 +372,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 958.44041
-  tps: 782.53171
-  dtps: 5.35283
-  hps: 40.42531
+  dps: 958.77056
+  tps: 782.79003
+  dtps: 5.31314
+  hps: 40.42481
  }
 }
 dps_results: {
@@ -682,6 +682,15 @@ dps_results: {
   tps: 784.40529
   dtps: 5.46257
   hps: 40.81351
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-EnchantBoots-Speed-8737"
+ value: {
+  dps: 961.84016
+  tps: 785.36612
+  dtps: 5.45169
+  hps: 40.52074
  }
 }
 dps_results: {
@@ -2559,8 +2568,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-Average-Default"
  value: {
-  dps: 969.1786
-  tps: 791.24067
+  dps: 969.17288
+  tps: 791.23609
   dtps: 5.88852
   hps: 41.73877
  }

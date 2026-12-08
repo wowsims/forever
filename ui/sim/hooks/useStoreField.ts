@@ -21,7 +21,7 @@ import {
 type BulkField = keyof BulkSlice['v'];
 type StatWeightsField = keyof StatWeightsSlice['v'];
 
-/** A store field named as data. A bare name is a player field; every other slice carries its scope. */
+/** A store field named as data. A bare name is a player field. Every other slice carries its scope. */
 export type StoreField =
 	| PlayerField
 	| `sim:${keyof SimSettingsSlice}`

@@ -86,7 +86,7 @@ var rapidKillingBuff = spellData.RapidKillingTriggered.Highest()
 // Effect 2 is the damage bonus 415407 gives the next Shot, where the buff spell states a flat 20, so
 // the amount is scaled by the ranks taken. The talent hears the killing blow, and a credited kill grants
 // the buff. The tooltip also grants it when the enemy dies with the hunter's Serpent Sting on it, which
-// the talent's proc flags do not state; a stung enemy grants it once, whether or not the raid gets the kill.
+// the talent's proc flags do not state. A stung enemy grants it once, whether or not the raid gets the kill.
 //
 // The Shots its damage mod names use its one charge at the cast's result, a miss included.
 func (hunter *Hunter) registerRapidKilling() {
@@ -185,7 +185,7 @@ func (hunter *Hunter) registerRapidRecuperation() {
 		return
 	}
 
-	// The buff spell states a flat 50; the talent's effects set the share, see gainRapidRecuperation.
+	// The buff spell states a flat 50. The talent's effects set the share, see gainRapidRecuperation.
 	rank := spellData.RapidRecuperation.Rank(hunter.Talents.RapidRecuperation)
 	hit := rank.EffectN(1).Percent()
 	hunter.rapidRecuperationSpend = rank.EffectN(2).Percent()

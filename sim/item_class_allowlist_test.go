@@ -87,7 +87,7 @@ func TestClassRestrictedOnUseRegistersOnlyForItsClass(t *testing.T) {
 	}
 }
 
-// Every gear set and build the specs ship holds only items its class may use; the class is the folder
+// Every gear set and build the specs ship holds only items its class may use. The class is the folder
 // the spec sits in.
 func TestGearSetsHoldOnlyTheirClassItems(t *testing.T) {
 	gearFiles, err := filepath.Glob("../ui/specs/*/*/gear_sets/*.gear.json")

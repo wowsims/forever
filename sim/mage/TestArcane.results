@@ -232,8 +232,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 829.63663
-  tps: 721.16902
+  dps: 828.71961
+  tps: 719.9622
  }
 }
 dps_results: {
@@ -442,6 +442,13 @@ dps_results: {
 }
 dps_results: {
  key: "TestArcane-AllItems-EnchantBoots-MinorSpeed-911"
+ value: {
+  dps: 826.05291
+  tps: 715.60382
+ }
+}
+dps_results: {
+ key: "TestArcane-AllItems-EnchantBoots-Speed-8737"
  value: {
   dps: 826.05291
   tps: 715.60382

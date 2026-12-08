@@ -187,7 +187,7 @@ func TestEnchantPercentStatBuffIsTheAppliedSpell(t *testing.T) {
 	}
 }
 
-// Recovery's equip aura 1248761 carries no description; its grant 1248760 reads "trigger Recovery when
+// Recovery's equip aura 1248761 carries no description. Its grant 1248760 reads "trigger Recovery when
 // you are Parried or Dodged", and the routing casts the E_HEAL_PCT heal 1248759 it applies.
 func TestRecoveryHealsOnTheWearersAttackDodgedOrParried(t *testing.T) {
 	withDBCInputs(t)

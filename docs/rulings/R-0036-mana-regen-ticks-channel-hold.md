@@ -5,4 +5,4 @@
 - Pull request: #249
 - Evidence: EV-0107
 
-Mana regenerates in 100 ms ticks; a paid channel holds regen until max(start + 5 s, end) and a free channel does not.
+Mana regenerates in 100 ms ticks. A paid channel holds regen until max(start + 5 s, end), and a free channel does not.

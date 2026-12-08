@@ -116,8 +116,8 @@ func TestCastRequirementCasterAura(t *testing.T) {
 	}
 }
 
-// A hand the requirement names must hold a matching weapon, both where it names both; with no hand
-// named any weapon slot will do.
+// A hand the requirement names must hold a matching weapon, both where it names both. With no hand
+// named, any weapon slot will do.
 func TestCastRequirementEquipment(t *testing.T) {
 	twoHandedAxe := Item{WeaponType: proto.WeaponType_WeaponTypeAxe, HandType: proto.HandType_HandTypeTwoHand}
 	oneHandedAxe := Item{WeaponType: proto.WeaponType_WeaponTypeAxe, HandType: proto.HandType_HandTypeOneHand}

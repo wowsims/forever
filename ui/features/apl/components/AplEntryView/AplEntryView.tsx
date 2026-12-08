@@ -19,7 +19,7 @@ const ignore = () => {};
  * the entry, and some of their paths still call `touchRotation` or write `valueVariables`; `inert`, with the
  * tooltip's `pointer-events-none`, keeps every picker shut so the rotation it came from stays as it ran.
  * The height is capped at three picker rows and starts at the marked step of a sequence, so the step that fired
- * shows; it fades at the top when scrolled to that step and at the bottom when cut off below.
+ * shows. It fades at the top when scrolled to that step and at the bottom when cut off below.
  */
 const AplEntryViewImpl = ({ entry }: { entry: ResolvedAplEntry }) => {
 	const player = usePlayer();

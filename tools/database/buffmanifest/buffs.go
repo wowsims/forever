@@ -132,7 +132,7 @@ var Raid = []BuffSpec{
 			proto.Stat_StatAgility,
 		},
 	},
-	// The totem's raid aura procs the Windfury Totem hit 10610 off main-hand hits; the hit is the driver's.
+	// The totem's raid aura procs the Windfury Totem hit 10610 off main-hand hits. The hit is the driver's.
 	{
 		Field:    "windfury_totem",
 		SpellID:  10612,
@@ -144,7 +144,7 @@ var Raid = []BuffSpec{
 			proto.Stat_StatAttackPower,
 		},
 	},
-	// The totem's raid aura procs 16389 on every main-hand auto attack; the fire damage is the driver's.
+	// The totem's raid aura procs 16389 on every main-hand auto attack. The fire damage is the driver's.
 	{
 		Field:    "flametongue_totem",
 		SpellID:  15036,
@@ -158,7 +158,7 @@ var Raid = []BuffSpec{
 	// Four states: off, the row's Rank 6 (the top rank the trainer teaches), Rank 7 from Manual of
 	// Battle Shout VII, and Rank 7 from a warrior wearing three pieces of Battlegear of Wrath, whose
 	// set spell 23563 adds 30 to every effect of the shout. No set spell is resolved, so
-	// driveBattleShout picks the rank and adds the 30; ImpAction keeps 23563 in the store.
+	// driveBattleShout picks the rank and adds the 30. ImpAction keeps 23563 in the store.
 	{
 		Field:      "battle_shout",
 		SpellID:    11551,
@@ -197,7 +197,7 @@ var Raid = []BuffSpec{
 			proto.Stat_StatNatureResistance,
 		},
 	},
-	// Raises all crit, as Moonkin Aura below does; the two share one category, so only one counts.
+	// Raises all crit, as Moonkin Aura below does. The two share one category, so only one counts.
 	{
 		Field:      "leader_of_the_pack",
 		SpellID:    24932,
@@ -686,7 +686,7 @@ var Debuffs = []BuffSpec{
 			proto.Stat_StatDefenseRating,
 		},
 	},
-	// The resistance is 21992's own; the slow is its triggered 27648, which the driver bids in the
+	// The resistance is 21992's own. The slow is its triggered 27648, which the driver bids in the
 	// attack-speed category on an aura of its own so that a tie there leaves the resistance up.
 	{
 		Field:   "thunderfury",

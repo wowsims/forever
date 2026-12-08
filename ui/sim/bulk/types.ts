@@ -67,7 +67,7 @@ export interface BulkGearSetup {
 	/** The gear set's own gear, before the enchant presets' enchants. */
 	gearSetGear?: Gear;
 	bonusStats: Stats;
-	/** The name the user gave the Builds bundle that sends it; absent when that bundle has none. */
+	/** The name the user gave the Builds bundle that sends it. It is absent when that bundle has none. */
 	bundle?: string;
 }
 
@@ -102,14 +102,17 @@ export interface BulkBuildOverride {
 
 export interface BulkSimOverrides {
 	encounter?: Encounter;
-	/** The Settings tab's saved settings the request runs under; absent for the current settings. */
+	/** The Settings tab's saved settings the request runs under. It is absent for the current settings. */
 	settings?: SavedSettings;
 	build?: BulkBuildOverride;
-	/** The gear the request sims as its baseline in place of the live gear; absent in Gear mode and on a Builds batch's reference request. */
+	/** The gear the request sims as its baseline in place of the live gear. It is absent in Gear mode and on a Builds batch's reference request. */
 	baselineGear?: Gear;
-	/** Sent in place of the generated ones, their ring enchants stripped without Enchanting; a candidate that repeats the baseline is dropped. */
+	/** Sent in place of the generated ones, their ring enchants stripped without Enchanting. A candidate that repeats the baseline is dropped. */
 	candidates?: readonly Gear[];
-	/** How many results the sim ranks and returns; 5 when absent, every candidate at 0. A cap that covers every candidate skips culling. */
+	/**
+	 * How many results the sim ranks and returns. It is 5 when absent, and 0 ranks every candidate.
+	 * A cap that covers every candidate skips culling.
+	 */
 	topResults?: number;
 }
 

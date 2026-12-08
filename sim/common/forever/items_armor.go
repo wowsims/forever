@@ -45,7 +45,7 @@ func init() {
 	//
 	// On successful melee or ranged attack gain 8 mana and if possible drain 8 mana from the target.
 	//
-	// 27522 casts a scripted dummy; the gain is 29471's. The drain (27526) takes mana from a target
+	// 27522 casts a scripted dummy, and the gain is 29471's. The drain (27526) takes mana from a target
 	// the sim gives none, so it is not simulated.
 	core.NewItemEffect(22194, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -68,8 +68,8 @@ func init() {
 	//
 	// Spells and attacks against Swine deal 2 Nature damage.
 	//
-	// The spells deal the Nature damage to any target; the tooltip limits it to Swine. The tooltip reads
-	// its amount from Cursed Murloc Eye's 1292675; the damage dealt is 1293782's own.
+	// The spells deal the Nature damage to any target, though the tooltip limits it to Swine. The tooltip reads
+	// its amount from Cursed Murloc Eye's 1292675. The damage dealt is 1293782's own.
 	core.NewItemEffect(10760, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1293782)
@@ -127,7 +127,7 @@ func init() {
 	// When struck by a non-periodic damage spell you have a 30% chance of getting a 6s spell shield
 	// that absorbs 400 of that school of damage.
 	//
-	// The shield is one row per school; only the Fire one, 27533, is in the spell store, and the other
+	// The shield is one row per school. Only the Fire one, 27533, is in the spell store, and the other
 	// five state the same absorb, roll and duration on their own school.
 	core.NewItemEffect(22196, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -237,7 +237,7 @@ func init() {
 	// When struck in combat has a 2% chance of dealing 115 Fire damage to all targets around you.
 	//
 	// Both roll on each landed melee hit taken. The sim has no attacker facing, so Drain Life takes the
-	// attacker's life only while the wearer is In Front of Target, an owner ruling; Flamestrike hits every
+	// attacker's life only while the wearer is In Front of Target, an owner ruling. Flamestrike hits every
 	// enemy around the wearer (EV-0227).
 	core.NewItemEffect(1168, func(agent core.Agent) {
 		character := agent.GetCharacter()

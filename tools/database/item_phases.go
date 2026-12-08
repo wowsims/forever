@@ -18,7 +18,7 @@ const (
 )
 
 // The raids phase 1 opens and the ones whose reputation it holds back, each with the factions that reputation comes
-// from; a raid the game files hold no map for yet has map 0. Every raid not listed is Unknown.
+// from. A raid the game files hold no map for yet has map 0. Every raid not listed is Unknown.
 var raids = []struct {
 	mapID    int32
 	factions []int32

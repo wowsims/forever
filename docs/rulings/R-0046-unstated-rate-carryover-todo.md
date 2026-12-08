@@ -5,6 +5,10 @@
 - Pull request: #322
 - Evidence: not needed: a repo process rule
 
-A rate the game files do not state takes the carry-over value (`vanilla-carryover`) with a TODO, or is written and
-commented out waiting for a procs-per-minute rate, and the gear tab shows an in-game validation notice for every
-unvalidated rate, driven by the override tables' `Source`; a measured rate's `Source` is its evidence id.
+If the game files do not state a rate, do one of these:
+
+- Give the rate the carry-over value (`vanilla-carryover`) with a TODO.
+- Write the rate and comment it out, waiting for a procs-per-minute rate.
+
+The gear tab shows an in-game validation notice for every unvalidated rate, driven by the override tables' `Source`.
+Give a measured rate its evidence id as its `Source`.

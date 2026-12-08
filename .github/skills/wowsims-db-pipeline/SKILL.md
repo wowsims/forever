@@ -9,7 +9,7 @@ Every committed file derived from the game files has a generator, and the genera
 class ladders (`gen_spelldata`), the item, enchant and consumable database with its registrations (`gen_db`), and the
 TS copies of Go tables (`gen_db -gen=go-to-ts`). The rule this skill exists for: never write generated output by hand,
 and never regenerate from a database that is behind what master committed. Where the local database cannot match
-master, splice your own change into master's files and prove the splice. Text here follows `wowsims-conventions`; the
+master, splice your own change into master's files and prove the splice. Text here follows `wowsims-conventions`. The
 pages below hold the detail, and this skill carries the traps and commands they lack.
 
 ## Where things live
@@ -43,9 +43,9 @@ pages below hold the detail, and this skill carries the traps and commands they 
 
 A full regeneration runs in this order, each step reading what the one before wrote (`update_db.yml`):
 
-1. `make db`: `db2tool` extracts `wowsims.db`, then `gen_spelldata`, then `gen_db -gen=db`;
-2. `make basestats`, which reads `wowsims.db` into `sim/core/base_stats_auto_gen.go`;
-3. `gen_spelldata` once more, then `make proto`, since `gen_db` rewrites the talent enums in `proto/`;
+1. `make db`: `db2tool` extracts `wowsims.db`, then `gen_spelldata`, then `gen_db -gen=db`.
+2. `make basestats`, which reads `wowsims.db` into `sim/core/base_stats_auto_gen.go`.
+3. `gen_spelldata` once more, then `make proto`, since `gen_db` rewrites the talent enums in `proto/`.
 4. `go run ./tools/database/gen_db -gen=go-to-ts` last, since the TS constants come from the regenerated Go.
 
 ```
@@ -57,123 +57,127 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
 ```
 
 - **A checkout keeps its own `wowsims.db`.** `gen_db` runs every numbered `.sql` in `tools/database/overrides/`
-  against the database it opens, in numeric order, before it reads a row, so a database shared with another checkout
-  changes under it.
-- **`make db` re-extracts.** For the items alone from the database you have, run the two generators above; a new
-  extraction can take hotfixes the committed rows do not hold.
+  against the database it opens. It runs them in numeric order before it reads a row, so a database shared with another
+  checkout changes under it.
+- **`make db` re-extracts.** A new extraction can take hotfixes the committed rows do not hold. For the items alone from
+  the database you have, run the two generators above.
 - **Edit the Go table, never its TS copy.** `make go-to-ts` writes the files in `AUTO_GEN_FILES_TS` from Go
-  constants; the EP pseudo-stat list and `getRootStat` stay hand-kept in TS. On a fresh checkout `make go-to-ts`
+  constants. The EP pseudo-stat list and `getRootStat` stay hand-kept in TS. On a fresh checkout `make go-to-ts`
   takes its outputs as up to date, so call `gen_db -gen=go-to-ts` directly.
 - **A new parse row moves generated output**: `wowsims-consumables-items` `## The pipeline`. Grep the hand-written
   code for the same effect before shipping the row.
 - **The proc audit list is a gitignored baseline its own test writes.** After new spell rows arrive, rewrite
-  `tools/database/unsupported_procs.txt` with `UPDATE_UNSUPPORTED_PROCS=1` on `TestEveryReachableProcIsSupportedOrListed`
-  instead of reading its diff as a regression; `UPDATE_UNSUPPORTED_CONSUMABLES` does the same for the consumables.
-- **`gen_db` sets every item source; the UI infers none.** The gear picker shows and filters the sources in the
-  database and never derives one from an item's name or random suffixes, so a new rule (the PvP name list in
-  `InferPvpSource`) goes into the generator. An item with no source shows none; it is not a world drop.
+  `tools/database/unsupported_procs.txt` with `UPDATE_UNSUPPORTED_PROCS=1` on
+  `TestEveryReachableProcIsSupportedOrListed`. Do not read its diff as a regression. `UPDATE_UNSUPPORTED_CONSUMABLES`
+  does the same for the consumables.
+- **`gen_db` sets every item source. The UI infers none.** The gear picker shows and filters the sources in the
+  database. It never derives one from an item's name or random suffixes. So put a new rule (the PvP name list in
+  `InferPvpSource`) into the generator. An item with no source shows none. It is not a world drop.
 - **An enchant's sources are its own item's and its recipes'.** `LoadAndWriteRawEnchants` collects the recipes for each
-  enchant row: the shipped items whose `ItemEffect` on the row's spell has `TriggerType` 6, Season of Discovery items
-  left out. Joining through the effect id alone crosses slots, since effect 66 is a bracer, a boots and a shield enchant
-  and only the boots has a recipe. The game files hold no trainers, so an enchant a trainer teaches has no source.
+  enchant row. These are the shipped items whose `ItemEffect` on the row's spell has `TriggerType` 6, Season of
+  Discovery items left out. Joining through the effect id alone crosses slots. Effect 66 is a bracer, a boots and a
+  shield enchant, and only the boots has a recipe. The game files hold no trainers, so an enchant a trainer teaches has
+  no source.
 - **QuestieDB's NPC drops reach items and recipes no vendor sells.** Its drop lists hold an item's vendors (Grunnda
-  Wolfheart is both on 19083), so `parseQuestieData` drops the list of a sold item before counting it. An NPC with no
-  zone is never listed but counts toward the five, so 287005, dropped by 15 Drowned City NPCs of which one has a zone,
-  reads `Multiple NPCs` and not as that one NPC's drop. An item with an AtlasLoot drop keeps it and skips QuestieDB's, which list every mob where
-  AtlasLoot names the boss or the trash. One to five NPCs are listed, each with its zone. More than five take one source:
-  `Multiple NPCs` in their zone when they share one, else `World Drop` with no zone or NPC, since the lists run to 629
-  mobs. Only QuestieDB's list makes either: an item with no drop data has no drop source. `PruneQuestieSources` removes a
-  drop in a zone with no `AreaTable` row after that decision, so two items (16673, 16713) read World Drop on a row it then
-  prunes, and sets a drop's difficulty from its zone, which stays unknown in the open world.
+  Wolfheart is both on 19083). So `parseQuestieData` drops the list of a sold item before counting it. An NPC with no
+  zone is never listed but counts toward the five. So 287005, dropped by 15 Drowned City NPCs of which one has a zone,
+  reads `Multiple NPCs` and not as that one NPC's drop. An item with an AtlasLoot drop keeps it and skips QuestieDB's,
+  which list every mob where AtlasLoot names the boss or the trash. One to five NPCs are listed, each with its zone.
+  More than five take one source. If they share a zone, it is `Multiple NPCs` in that zone. Otherwise it is
+  `World Drop` with no zone or NPC, since the lists run to 629 mobs. Only QuestieDB's list makes either. An item with
+  no drop data has no drop source. `PruneQuestieSources` removes a drop in a zone with no `AreaTable` row after that
+  decision. So two items (16673, 16713) read World Drop on a row it then prunes. `PruneQuestieSources` also sets a
+  drop's difficulty from its zone, which stays unknown in the open world.
 - **An NPC's drops take the instance the game files place it in.** `gen_db -gen=questie` reads `wowsims.db` (`Map`,
-  `AreaTable`, `DungeonEncounter`, `MapDifficulty`) and moves a QuestieDB NPC into a dungeon or raid zone before its
-  drop lists collapse, so it counts in that instance's list and `PruneQuestieSources` gives its drops the instance's
-  difficulty. The rule and the guard that keeps open-world NPCs out are the comments in
-  `tools/database/npc_placement.go`; no NPC or instance is placed by hand. A map with no zone to move to never takes
-  an NPC: Deadmines has `AreaTableID` 0 and no top-level area named as the map. A Questie zone with no `AreaTable` row
-  moves whole when every NPC placed out of it lands in one zone (`parseQuestieData`), so Verek in 1585 follows the
-  Blackrock Depths bosses to 1584 with no encounter or quest of his own. A build that adds an instance needs a
-  `-gen=questie` run before `-gen=db`.
+  `AreaTable`, `DungeonEncounter`, `MapDifficulty`). It moves a QuestieDB NPC into a dungeon or raid zone before its
+  drop lists collapse. So the NPC counts in that instance's list, and `PruneQuestieSources` gives its drops the
+  instance's difficulty. The rule and the guard that keeps open-world NPCs out are the comments in
+  `tools/database/npc_placement.go`. No NPC or instance is placed by hand. A map with no zone to move to never takes an
+  NPC. Deadmines has `AreaTableID` 0 and no top-level area named as the map. A Questie zone with no `AreaTable` row
+  moves whole when every NPC placed out of it lands in one zone (`parseQuestieData`). So Verek in 1585 follows the
+  Blackrock Depths bosses to 1584 with no encounter or quest of his own. After a build adds an instance, run
+  `-gen=questie` before `-gen=db`.
 - **AtlasLoot repeats the game files' crafting spells.** `AtlasLootSourcesBeside` removes them on both the item and the
   enchant path, since `MergeItem` concatenates lists.
-- **A drop source moves the picker.** A drop outranks a quest, a rep source and a vendor in `ItemSource`'s kind order,
-  so an item that gains one leads with it and shows the rest behind `+N`. A `pvp` source shows only on an item with
-  nothing else; the filter reads it either way. The World Drop toggle governs a drop of unknown difficulty, a world drop
+- **A drop source moves the picker.** A drop outranks a quest, a rep source and a vendor in `ItemSource`'s kind order.
+  So an item that gains one leads with it and shows the rest behind `+N`. A `pvp` source shows only on an item with
+  nothing else. The filter reads it either way. The World Drop toggle governs a drop of unknown difficulty, a world drop
   or an open-world NPC's, and Dungeon and Raid the rest. It is the bool `hide_world_drops`, since a saved partial
-  `sources` list would read a new `SourceFilterOption` as off. `questie_db.json` holds every item QuestieDB lists, most of
-  them never shipped, and `-gen=db` picks the ones it has.
+  `sources` list would read a new `SourceFilterOption` as off. `questie_db.json` holds every item QuestieDB lists, most
+  of them never shipped, and `-gen=db` picks the ones it has.
 - **Quests and vendors carry a side.** `parseQuestieData` reads a quest's `requiredRaces`, which holds the game's race
-  bits, and a vendor's `friendlyToFaction`; both sides, none or no data is `Unknown`. `ItemSource` leaves the other side's
-  out of the cell and `+N`, unless they are all an item has. The source filter, `factionFilter` and search read every
-  source.
-- **A class quest's reward takes the quest's classes.** The game files open many class quest rewards to every class
-  (the Sunken Temple and Silithus class quests). `parseQuestieData` reads a quest's `requiredClasses`, and
-  `ApplyQuestClasses` gives a bind-on-pickup item with no allowlist of its own the classes of its quests, when every
-  source it has is a quest that names classes; a craft or a drop beside the quest keeps it open, and so do quests that
-  together allow every class.
+  bits, and a vendor's `friendlyToFaction`. Both sides, none or no data is `Unknown`. `ItemSource` leaves the other
+  side's out of the cell and `+N`, unless they are all an item has. The source filter, `factionFilter` and search read
+  every source.
+- **A class quest's reward takes the quest's classes.** The game files open many class quest rewards to every class,
+  such as those of the Sunken Temple and Silithus class quests. `parseQuestieData` reads a quest's `requiredClasses`.
+  `ApplyQuestClasses` gives a bind-on-pickup item with no allowlist of its own the classes of its quests. It does so
+  only when every source the item has is a quest that names classes. A craft or a drop beside the quest keeps it open,
+  and so do quests that together allow every class.
 - **Reward links QuestieDB lacks are a hand-kept table.** QuestieDB has many Forever quests without the items they
   reward (quest 7862 rewards 270225). `QuestRewardLinks` (`tools/database/overrides/quest_reward_links.go`) maps an item
-  to those quests, one line per item with its name, and `parseQuestieData` adds them to the reward quests of the item's
-  row, so each quest's name, side, zone and classes come from its QuestieDB row as for QuestieDB's own links.
-  `-gen=questie` stops on an entry whose item or quest QuestieDB has no row for, and on a link QuestieDB already has,
-  so an entry goes once a QuestieDB release holds it. Season of Discovery items stay out: the quests listed for them
-  are Season of Discovery's and not observed in Forever. A new entry needs a `-gen=questie` run before `-gen=db`.
+  to those quests, one line per item with its name. `parseQuestieData` adds them to the reward quests of the item's
+  row. So each quest's name, side, zone and classes come from its QuestieDB row as for QuestieDB's own links.
+  `-gen=questie` stops on an entry whose item or quest QuestieDB has no row for. It stops on a link QuestieDB already
+  has as well. So an entry goes once a QuestieDB release holds it. Season of Discovery items stay out: the quests listed
+  for them are Season of Discovery's and not observed in Forever. After adding an entry, run `-gen=questie` before
+  `-gen=db`.
 
 ## Overrides
 
 `docs/spell_data/overrides.md` holds each field, the rule that makes it stale, and the hand triggers and extra
-spells. The generator refuses an override once the game files state the value; remove the row then, never the check.
+spells. The generator refuses an override once the game files state the value. Remove the row then, never the check.
 
 - **Read the overrides before quoting a value or claiming the sim lacks one.** `wowsims.db` holds only the game
-  files' values; the store also carries the hand-kept ones, each marked `// override:` in `spells_auto_gen.go`.
-- **The table follows whose number it is.** A rate that belongs to one weapon goes in `WeaponProcs`, keyed by item and
-  spell, since two weapons can share a trigger spell; an enchant's in `EnchantProcs`; a rate every carrier of the
-  spell shares (Omen of Clarity, Seal of Light) in `Spells` with `Field: PPM`. Hand-written gear whose code rolls
-  something the game files do not state goes in `GearProcRates` (`gear_proc_rates.go`), which only the gear tab's rate
-  reads. Proc wiring is `wowsims-procs`.
-- **Rows are keyed struct literals, one field per line.** `Source` and `Reason` name where the value comes from, and a
+  files' values. The store also carries the hand-kept ones, each marked `// override:` in `spells_auto_gen.go`.
+- **The table follows whose number it is.** A rate that belongs to one weapon goes in `WeaponProcs`. `WeaponProcs` rows
+  are keyed by item and spell, since two weapons can share a trigger spell. An enchant's rate goes in `EnchantProcs`. A
+  rate every carrier of the spell shares (Omen of Clarity, Seal of Light) goes in `Spells` with `Field: PPM`.
+  Hand-written gear whose code rolls something the game files do not state goes in `GearProcRates`
+  (`gear_proc_rates.go`), which only the gear tab's rate reads. Proc wiring is `wowsims-procs`.
+- **Rows are keyed struct literals, one field per line.** `Source` and `Reason` name where the value comes from. A
   `// TODO:` on the value line marks a row still to measure in game.
-- **A rate override's `Source` sets the gear tab's status for that rate** (`ProcRateStatus` in `proto/ui.proto`); a
+- **A rate override's `Source` sets the gear tab's status for that rate** (`ProcRateStatus` in `proto/ui.proto`). A
   rate with no override is the game files' chance. `gen_db` stamps each rate on the items, enchants and set bonuses in
-  `db.json` after the effects step, so a new override row moves the gear tab's line on the next run; the sim never
+  `db.json` after the effects step. So a new override row moves the gear tab's line on the next run. The sim never
   reads it. The `Source` values and which rates reach the gear tab are `wowsims-procs` `## Measuring a rate`.
 
 ## A database behind master
 
 The generators refuse a database older in hotfixes than the committed inputs (`RequireCommittedHotfixes`,
-`docs/spell_data/partial-updates.md`). Match master's database first, from
-the cache the Update Items pull request names; when it cannot match, splice your own change into master's files and
-prove the splice. Both, and merge conflicts in the store, `db.json`, `db.bin` and `item_first_seen.json`, are in `references/behind-master.md`.
-Proto field numbers on a merge are `wowsims-core-mechanics` `## Protos`.
+`docs/spell_data/partial-updates.md`). First match master's database, from the cache the Update Items pull request
+names. If it cannot match, splice your own change into master's files and prove the splice.
+`references/behind-master.md` covers both, and merge conflicts in the store, `db.json`, `db.bin` and
+`item_first_seen.json`. Proto field numbers on a merge are `wowsims-core-mechanics` `## Protos`.
 
 ## Hotfixes
 
 The end of `docs/spell_data/partial-updates.md` §Commands describes the hotfix flow, and `tools/db2tool/README.md`
 §Usage the carry rules. A single-item hotfix is the items-only run Update Items performs,
-`make db CLASSES=none SHARED=0 DB2TOOL_FLAGS="--cdn --dbcache <DBCache.bin> --carry-hotfixes"`, with raidbots'
-`forever` file. Only live `forever` files apply; a `classic_beta` file is never carried, so a row only the beta
-held stays out. A new `forever` file can be for an older build than the CDN serves and
-`--carry-hotfixes` carries it onto the extracted build, so that is the normal case, not a reason to wait. Update
-Items moves the items alone: a hotfix to a class, racial or shared row (Aspect of the Hawk, Trueshot Aura) reaches
-the store only through a run that takes that group, `make db` with the same flags. A checkout gets
-its `tools/database/wowsims.db` from `make db`, reading a WoW install (`WOW_DIR` or the settings' `BaseDir`), or from
-the same run with `DB2TOOL_FLAGS="--cdn"` and no install; the modes are `tools/db2tool/README.md` §Usage. Before
-dispatching Build and Deploy by hand, read its state: `gh api repos/wowsims/forever/actions/workflows/deploy.yml --jq .state`.
+`make db CLASSES=none SHARED=0 DB2TOOL_FLAGS="--cdn --dbcache <DBCache.bin> --carry-hotfixes"`, with raidbots' `forever`
+file. Only live `forever` files apply. A `classic_beta` file is never carried, so a row only the beta held stays out. A
+new `forever` file can be for an older build than the CDN serves. `--carry-hotfixes` carries it onto the extracted
+build. So that is the normal case, not a reason to wait. Update Items moves the items alone. A hotfix to a class, racial
+or shared row reaches the store only through a run that takes that group. Aspect of the Hawk and Trueshot Aura are such
+rows. That run is `make db` with the same flags. A checkout gets its `tools/database/wowsims.db` from `make db`, reading
+a WoW install (`WOW_DIR` or the settings' `BaseDir`). Or it gets it from the same run with `DB2TOOL_FLAGS="--cdn"` and
+no install. The modes are `tools/db2tool/README.md` §Usage. Before dispatching Build and Deploy by hand, read its state:
+`gh api repos/wowsims/forever/actions/workflows/deploy.yml --jq .state`.
 
 A `DBCache.bin` row carries no date. A row the game serves on demand has a synthetic `PushID` (0x01000000 and up,
-equal to its `UniqueID`) that is not ordered by time, so neither it nor a real push number dates a row on its own;
-the one date a cache gives is the `created` time of the file on raidbots, whose
+equal to its `UniqueID`) that is not ordered by time. So neither it nor a real push number dates a row on its own.
+The one date a cache gives is the `created` time of the file on raidbots. Raidbots'
 `https://www.raidbots.com/api/dbcache/verified` lists the newest 100 files across every version and does not page
 back. The first stamps in `item_first_seen.json` are such sightings (#913).
 
-A hotfix file need not hold every record up to its highest push, and two files at one push can differ, so a group's
-`Hotfixes` stamp does not prove it took them all. The classes stamped 113904 lacked Wild Growth's coefficient from
-push 113718 until a regeneration from a later file brought it in (#954). A hotfix the patch notes announce that no
+A hotfix file need not hold every record up to its highest push, and two files at one push can differ. So a group's
+`Hotfixes` stamp does not prove it took them all. The classes stamped 113904 lacked Wild Growth's coefficient from push
+113718 until a regeneration from a later file brought it in (#954). A hotfix the patch notes announce that no
 row shows stays out of the store until a file carries it.
 
 Every raidbots file up to push 114024 skips push 113722 (Stormstrike, Maelstrom Weapon, the imbue texts), which a
 logged-in game's own `_forever_/Cache/ADB/enUS/DBCache.bin` holds. When an announced change is in no raidbots file,
-read the local game's cache after a login, and regenerate from both: `--dbcache` repeats and combines the files.
+read the local game's cache after a login. Regenerate from both: `--dbcache` repeats and combines the files.
 `DB2TOOL_FLAGS` given on the `make` line replaces the makefile's `--basedir "$(WOW_DIR)"`, so a local-install run
 names the install itself:
 
@@ -181,63 +185,63 @@ names the install itself:
 make db CLASSES=shaman SHARED=0 DB2TOOL_FLAGS="--basedir '<WoW install>' --dbcache <game DBCache.bin> --dbcache <raidbots DBCache.bin>"
 ```
 
-One push can reach two files under different `UniqueID`s with different rows: raidbots held push 114344 with the
-Balance rows from before the rework, the game's cache with the rework. Records of one push apply in file order, so
-the last `--dbcache` wins; name the game's cache last, and check a renamed spell's `SpellName` row in the extracted
-`wowsims.db` before trusting the run.
+One push can reach two files under different `UniqueID`s with different rows. Raidbots held push 114344 with the
+Balance rows from before the rework. The game's cache held it with the rework. Records of one push apply in file
+order, so the last `--dbcache` wins. Name the game's cache last. Check a renamed spell's `SpellName` row in the
+extracted `wowsims.db` before trusting the run.
 
-The game writes that file when it exits, so quit the game before reading it; while it runs, the new records sit in a
+The game writes that file when it exits, so quit the game before reading it. While it runs, the new records sit in a
 locked `DBCache.bin<pid>.tmp` beside it. A hotfix can also arrive under a push number below the committed stamp, as
-113722 did under 114015, so compare the records of the two files as well as their highest push. A named file of an
+113722 did under 114015. So compare the records of the two files as well as their highest push. A named file of an
 older build than the install's is left out with no warning unless the run has `--carry-hotfixes`. With no `--dbcache`,
 a local `make db` reads every `DBCache.bin` under the install and every `.bin` in `tools/db2tool/caches`.
 
-The game's cache can reach a push past raidbots' newest, and the generators then refuse the Update Items runs
+The game's cache can reach a push past raidbots' newest. The generators then refuse the Update Items runs
 (`RequireCommittedHotfixes`) until raidbots publishes a file at that push. That check compares the stamp with
-`BuildInfo.HotfixPush`, the highest push in the database. Once raidbots passes the stamp with a file that still skips
-records the game's cache gave, the next Update Items run writes the items without them. The run merges itself when
-the suites pass, and they fail only where a reverted row moves a `.results` line, so compare that run's item rows
-with master's when it opens.
+`BuildInfo.HotfixPush`, the highest push in the database. Raidbots can pass the stamp with a file that still skips
+records the game's cache gave. Then the next Update Items run writes the items without them. The run merges itself when
+the suites pass. They fail only where a reverted row moves a `.results` line. So when the run opens, compare its item
+rows with master's.
 
 ## Tables the generator does not ship
 
-`wowsims.db` holds only the tables in `generator-settings.json`'s `Tables`; a name added there is extracted on every
+`wowsims.db` holds only the tables in `generator-settings.json`'s `Tables`. A name added there is extracted on every
 run. Never re-extract into the working `wowsims.db` to read another table. A table missing from the build aborts the
-run, and one the install lacks (`not found in local CASC indices`) comes from `db2tool --cdn --dbcache <DBCache.bin>`.
+run. A table the install lacks (`not found in local CASC indices`) comes from `db2tool --cdn --dbcache <DBCache.bin>`.
 Reading another table once, what the tables hold and how a script reads them: `references/game-files-tables.md`.
 
 ## Traps
 
-- `core.MinEffectItemLevel = 40` in `sim/core/item_effects.go` drops chance-on-hit items below item level 40 (Bloodpike),
-  and the class suites' AllItems tests skip every item below it, hand-written effects included.
-- `gen_db -gen=atlasloot` reads only the MoP fork's MoP files, so it writes 665 items over the 11,322 classic,
-  TBC and Wrath items `atlasloot_db.json` holds, which a scrape of the classic AtlasLoot repository wrote. That
-  repository is unchanged since May 2024; do not run the generator over the file until it reads those files
-  again. A wrong value in its classic entries is fixed by hand, with the same edit in `db.json` and `db.bin`
-  encoded from that `db.json`.
-- An item's phase follows its sources (`InferPhases` in `tools/database/item_phases.go`), so a scrape or a
+- `core.MinEffectItemLevel = 40` in `sim/core/item_effects.go` drops chance-on-hit items below item level 40
+  (Bloodpike). The class suites' AllItems tests skip every item below it, hand-written effects included.
+- `gen_db -gen=atlasloot` reads only the MoP fork's MoP files. So it writes 665 items over the 11,322 classic,
+  TBC and Wrath items `atlasloot_db.json` holds. A scrape of the classic AtlasLoot repository wrote those. That
+  repository is unchanged since May 2024. Do not run the generator over the file until it reads those files
+  again. Fix a wrong value in its classic entries by hand. Make the same edit in `db.json`, and encode `db.bin` from
+  that `db.json`.
+- An item's phase follows its sources (`InferPhases` in `tools/database/item_phases.go`). So a scrape or a
   regeneration that adds or removes a source can move phases in `db.json` with no phase rule changed. The phase reads
   every source the inputs give an item, the ones the picker hides included. A raid opens when its row in `raids` there
-  is set open; the row holds its `Map` id and the factions whose reputation it gives.
+  is set open. The row holds its `Map` id and the factions whose reputation it gives.
 - A test that assumes one build across every spell data group breaks once a partial update mixes the builds.
-- `make buffs-proto` needs the compiled protos; on a fresh checkout run `make sim/core/proto/api.pb.go` first.
-- A hotfix that turns an effect into an `A_DUMMY` with its value kept usually moves it into a server script, and
+- `make buffs-proto` needs the compiled protos. On a fresh checkout run `make sim/core/proto/api.pb.go` first.
+- A hotfix that turns an effect into an `A_DUMMY` with its value kept usually moves it into a server script.
   `ParseEffects` then drops it without a word. When `.results` move after a regeneration, check the changed rows
-  for one before taking the change as live; Missile Barrage's tick length is applied by hand for this reason.
-- When a regeneration drops spells from the store, `make db`'s `gen_db` step panics with `spell N is not in the
-  store`: it compiles the item registrations committed before the run, writes the new ones, then registers the old
-  ones. Run `go run tools/database/gen_db/*.go -outDir=./assets -gen=db` again; the second run compiles the new files.
-- A talent tree that gains or loses a talent needs the class's `TalentTreeSizes` changed by hand (`sim/warrior/warrior.go`
-  holds the warrior's). Nothing checks it against the tree file. With the old sizes the talents string fills the wrong
-  fields, and `gen_db`'s rotation agent panics on a talent given more points than its ladder holds. `gen_db` then skips
+  for one before taking the change as live. Missile Barrage's tick length is applied by hand for this reason.
+- When a regeneration drops spells from the store, `make db`'s `gen_db` step panics with `spell N is not in the store`.
+  It compiles the item registrations committed before the run, writes the new ones, then registers the old ones. Run
+  `go run tools/database/gen_db/*.go -outDir=./assets -gen=db` again. The second run compiles the new files.
+- When a talent tree gains or loses a talent, change the class's `TalentTreeSizes` by hand. `sim/warrior/warrior.go`
+  holds the warrior's. Nothing checks it against the tree file. With the old sizes the talents string fills the wrong
+  fields. `gen_db`'s rotation agent panics on a talent given more points than its ladder holds. `gen_db` then skips
   the spec with only a `[rotation] spec skipped` line, and `db.json` loses that class's rotation spell icons. After a
   tree change, check that `gen_db` prints no such line.
 
 ## Keeping this skill true
 
-The code is right where this skill and the code disagree; fix the skill in the same change. The commands that
+Where this skill and the code disagree, the code is right. Fix the skill in the same change. The commands that
 re-derive each claim, the "You changed → Update" table and the path check are in `references/maintenance.md`.
 
-A ruling, trap or workflow fact learned while using this skill is written down in the same change that uses it, where
-`AGENTS.md` says: a comment at the code when one file owns the rule, this skill otherwise. A memory file is a pointer
-to this skill, not a second copy.
+When this skill teaches you a ruling, trap or workflow fact, write it down in the same change. `AGENTS.md` says where.
+If one file owns the rule, write a comment at the code. Otherwise write it in this skill. A memory file is a pointer to
+this skill, not a second copy.

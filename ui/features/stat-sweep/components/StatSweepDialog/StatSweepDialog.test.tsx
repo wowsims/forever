@@ -1,5 +1,5 @@
-// Driven through the sidebar action as a user does. The sim and the history store are stubbed; the settings, the store and the
-// run flags are real.
+// Driven through the sidebar action as a user does. The sim and the history store are stubbed. The settings, the store
+// and the run flags are real.
 import { ErrorOutcomeType, PrecisionMetric, StatSweepLane, StatSweepTarget } from '@generated/proto/api';
 import { Class, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import i18n from '@i18n/config';
@@ -56,7 +56,7 @@ const setup = (simDisabled = false) => {
 	abortType = vi.fn(async () => {});
 	simulateLane = vi.fn(async (options: SweepLaneRun) => makeSweepLane(options.iterations, sweepStepDps(options)));
 	({ host, store, settings } = makeStatSweepHost({ simulateLane: simulateLane as never, abortType, simDisabled }));
-	// Most cases run a fixed count; the Target ± cases pick their mode themselves.
+	// Most cases run a fixed count. The Target ± cases pick their mode themselves.
 	settings.set({ precisionMode: 'iterations' });
 };
 
@@ -104,7 +104,7 @@ const precisionMode = (mode: 'iterations' | 'target') =>
 	// Also behind the modal progress dialog.
 	screen.getByRole<HTMLButtonElement>('button', { name: `common.precision.mode_${mode}`, hidden: true });
 const HISTORY_EYE = /^sidebar\.buttons\.stat_sweep\.history\.(show|hide|show_hidden)$/;
-// The eyes also include the runs inside a closed batch; a batch's own eye is the one whose nearest row is the batch's.
+// The eyes also include the runs inside a closed batch. A batch's own eye is the one whose nearest row is the batch's.
 const eyes = (inBatch: boolean) =>
 	screen
 		.getAllByRole<HTMLButtonElement>('button', { name: HISTORY_EYE, hidden: true })

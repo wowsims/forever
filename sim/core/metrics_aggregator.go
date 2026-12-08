@@ -31,7 +31,7 @@ func (distMetrics *DistributionMetrics) reset() {
 	distMetrics.Total = 0
 }
 
-// This should be called when a Sim iteration is complete.
+// When a Sim iteration is complete, call this.
 func (distMetrics *DistributionMetrics) doneIteration(sim *Simulation) {
 	dps := distMetrics.Total / sim.Duration.Seconds()
 	distMetrics.add(dps)
@@ -607,7 +607,7 @@ func (unitMetrics *UnitMetrics) reset() {
 	}
 }
 
-// This should be called when a Sim iteration is complete.
+// When a Sim iteration is complete, call this.
 func (unitMetrics *UnitMetrics) doneIteration(unit *Unit, sim *Simulation) {
 	if unit.HasManaBar() {
 		encounterDurationSeconds := sim.Duration.Seconds()
@@ -782,7 +782,7 @@ func (auraMetrics *AuraMetrics) reset() {
 	auraMetrics.Procs = 0
 }
 
-// This should be called when a Sim iteration is complete.
+// When a Sim iteration is complete, call this.
 func (auraMetrics *AuraMetrics) doneIteration() {
 	auraMetrics.add(auraMetrics.Uptime.Seconds())
 	auraMetrics.procsSum += auraMetrics.Procs

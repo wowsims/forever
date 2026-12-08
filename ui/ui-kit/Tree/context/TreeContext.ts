@@ -23,7 +23,7 @@ export interface TreeItemContextValue {
 	disabled: boolean;
 	bodyId: string;
 	childrenId: string;
-	/** The ids of the body and children parts that are mounted, for the trigger's `aria-controls`; `undefined` with neither. */
+	/** The ids of the body and children parts that are mounted, for the trigger's `aria-controls`, or `undefined` with neither. */
 	controls: string | undefined;
 	/** Body and Children announce themselves while mounted. */
 	mountPart: (part: 'body' | 'children') => () => void;
@@ -42,7 +42,7 @@ export interface TreeItemsContextValue {
 export const TreeRootContext = createContext<TreeRootContextValue | null>(null);
 export const TreeItemsContext = createContext<TreeItemsContextValue | null>(null);
 export const TreeItemContext = createContext<TreeItemContextValue | null>(null);
-/** Closes the actions menu an action sits in; `null` for an action outside a menu. */
+/** Closes the actions menu an action sits in, or `null` for an action outside a menu. */
 export const TreeActionsContext = createContext<(() => void) | null>(null);
-/** Whether a root sits in an item's body rather than in its children; every item resets it. */
+/** Whether a root sits in an item's body rather than in its children. Every item resets it. */
 export const TreeBodyContext = createContext(false);

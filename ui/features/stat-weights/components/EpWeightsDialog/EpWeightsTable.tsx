@@ -22,7 +22,7 @@ export interface EpWeightsTableViewProps {
 	onComputeEp: () => void;
 	showThreatMetrics: boolean;
 	showEpRatios: boolean;
-	/** The Update column picks which stats a calculation writes; a gear planner has no calculation. */
+	/** The Update column picks which stats a calculation writes. A gear planner has no calculation. */
 	showUpdateColumn?: boolean;
 	statAction?: ReactNode;
 	children: ReactNode;

@@ -14,7 +14,7 @@ func itemAuraEffect(index uint8, aura dbcenums.EffectAuraType, misc int32, point
 		Target: [2]dbcenums.ImplicitTarget{target}}
 }
 
-// 7000 is Nature Aligned 23734's three effects on the wearer; the others each put one refusal in.
+// 7000 is Nature Aligned 23734's three effects on the wearer. The others each put one refusal in.
 func itemAuraRows() []Spell {
 	return append(parseRows(),
 		Spell{ID: 7000, Name: "Wearer Aura", DurationMs: 20000, Effects: []Effect{
@@ -62,7 +62,7 @@ func itemAuraRows() []Spell {
 }
 
 // A damage shield on the wearer is attached beside the parse and a movement slow is left out, so
-// neither refuses the row; a damage shield on a pet is parsed, and refused.
+// neither refuses the row. A damage shield on a pet is parsed, and refused.
 func TestItemAuraParsedOnLeavesOutShieldsAndMovement(t *testing.T) {
 	withRows(t, itemAuraRows())
 
@@ -80,7 +80,7 @@ func TestItemAuraParsedOnLeavesOutShieldsAndMovement(t *testing.T) {
 	}
 }
 
-// A shield spell stating proc flags answers the hits they name; one stating none answers every hit.
+// A shield spell stating proc flags answers the hits they name, and one stating none answers every hit.
 func TestDamageShieldHitsFollowTheRowsProcFlags(t *testing.T) {
 	melee := Spell{ID: 7801, ProcFlags: [2]uint32{dbcenums.PROC_FLAG_TAKE_MELEE_SWING | dbcenums.PROC_FLAG_TAKE_MELEE_ABILITY}}
 	if got := DamageShieldHits(&melee); got != core.ProcMaskMeleeWhiteHit|core.ProcMaskMeleeSpecial {

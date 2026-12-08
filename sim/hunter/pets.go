@@ -86,7 +86,7 @@ func (hunter *Hunter) NewHunterPet() *HunterPet {
 			return hp.keepSummonStats(inherit(ownerStats))
 		},
 		EnabledOnStart: true,
-		// Rapid Fire's melee haste reaches the pet this way; the owner's ranged haste does not reach its swing.
+		// Rapid Fire's melee haste reaches the pet this way, and the owner's ranged haste does not reach its swing.
 		HasDynamicMeleeSpeedInheritance: true,
 	})
 
@@ -106,7 +106,7 @@ func (hunter *Hunter) NewHunterPet() *HunterPet {
 	return hp
 }
 
-// Focus regeneration haste in EV-0072; the quiver's haste does not count.
+// Focus regeneration haste in EV-0072. The quiver's haste does not count.
 func (hunter *Hunter) speedPetFocusWith(aura *core.Aura, multiplier float64) {
 	if hunter.Pet == nil {
 		return
@@ -197,7 +197,7 @@ func (hp *HunterPet) ApplyTalents() {
 	spelldata.ParseStatic(&hp.Character, hp.family.Passive.Highest(), spelldata.SkipEffects(2))
 
 	// An attack speed acts through a Simulation, which a static passive has none of, so these two
-	// are auras the pet is never without. Only a Cat carries a Faster or Slower Attack passive; every
+	// are auras the pet is never without. Only a Cat carries a Faster or Slower Attack passive, and every
 	// other family swings every 2 s.
 	if opts.PetType == proto.HunterOptions_Cat {
 		hp.applyAttackSpeed(petAttackSpeeds[opts.PetAttackSpeed].Highest())

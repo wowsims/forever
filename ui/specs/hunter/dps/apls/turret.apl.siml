@@ -20,13 +20,13 @@ prepull:
 priority:
   autocast_other_cooldowns if current_time >= 5s
   cast hunters_mark if not target.aura(hunters_mark).is_active
-  /// Five or more targets: Volley.
-  channel volley if number_targets >= 5
+  /// Four or more targets: Volley.
+  channel volley if number_targets >= 4
   /// Two or more targets: Multi-Shot first.
   cast multi_shot if number_targets >= 2
   cast serpent_sting if not dot(serpent_sting).is_active
-  /// Serpent Sting on up to three targets while I have mana to spare.
-  multidot(serpent_sting, max_dots=3, max_overlap=0ms) if current_mana_percent > 50%
+  /// Serpent Sting on up to three targets.
+  multidot(serpent_sting, max_dots=3, max_overlap=0ms)
   reset_sequence("HHA") if hawk_and_arcane and sequence("HHA").is_complete
   sequence "HHA" [cast summon_hawk, cast summon_hawk, cast arcane_shot] if hawk_and_arcane
   cast summon_hawk if $use_summon_hawk and not $use_arcane_shot

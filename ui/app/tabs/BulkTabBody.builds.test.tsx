@@ -44,7 +44,7 @@ afterAll(() => {
 	i18n.removeResourceBundle('en', 'translation');
 });
 
-// Until the sim is ready no gear set is listed; `setReady` lands it.
+// Until the sim is ready no gear set is listed, and `setReady` lands it.
 const init = vi.hoisted(() => ({ ready: true, listeners: new Set<() => void>() }));
 vi.mock('@sim/hooks/useSimReady', async () => {
 	const { useSyncExternalStore } = await import('react');
@@ -99,7 +99,7 @@ const LIVE_ROTATION = APLRotation.create({ type: APLRotationType.TypeAPL, priori
 
 const GENERATED = APLRotation.create({ type: APLRotationType.TypeAPL, priorityList: [APLListItem.create({ notes: 'generated' })] });
 
-// As the player's resolver, with one list that every Simple and Auto pick generates; any other rotation goes as it is.
+// As the player's resolver, with one list that every Simple and Auto pick generates. Any other rotation goes as it is.
 const resolve = ({ rotation }: { rotation: APLRotation }) =>
 	rotation.type === APLRotationType.TypeSimple || rotation.type === APLRotationType.TypeAuto ? GENERATED : rotation;
 

@@ -21,7 +21,7 @@ var httpClient = &http.Client{Timeout: 60 * time.Second}
 
 // Returns the path to a cached .dbd for tableName under cacheDir,
 // fetching from WoWDBDefs when the cached copy is absent or older than 24h.
-// On a failed refresh of an existing copy, the stale copy is used; a missing
+// On a failed refresh of an existing copy, the stale copy is used. A missing
 // copy that cannot be fetched is fatal.
 func FetchCached(cacheDir, tableName string) (string, error) {
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
