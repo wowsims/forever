@@ -3680,8 +3680,7 @@
 	"sidebar": {
 		"encounter": {
 			"label": "Encounter",
-			"tooltip": "Loads a preset or saved encounter into the Settings tab's encounter. Custom means it matches none of them.",
-			"edit": "Edit the encounter in Settings"
+			"tooltip": "Loads a preset or saved encounter into the Settings tab's encounter. Custom means it matches none of them."
 		},
 		"precision": {
 			"settings": "Precision settings",

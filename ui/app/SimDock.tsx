@@ -29,8 +29,8 @@ const SHEET_CLASS = 'bottom-sim-dock z-sidebar max-h-4/5 shadow-popup';
 // What the sheet's content opens is portalled out of the sheet, so a press inside one of these counts as a press outside it.
 const SHEET_OVERLAYS = '[role="dialog"], [role="listbox"], [role="menu"]';
 
-// A side's bar, hidden while the other side is open. Its sheet closes with it, and when another tab opens, such as
-// Settings from the encounter field's pencil, so the sheet does not cover it.
+// A side's bar, hidden while the other side is open. Its sheet closes with it, and when another tab opens, so the
+// sheet does not cover it.
 const useDockSheet = (side: SimSide) => {
 	const hidden = useSideHidden(side);
 	const tab = useActiveSimTab();

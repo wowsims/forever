@@ -1,6 +1,6 @@
 import { Tabs } from '@base-ui/react/tabs';
 import { BulkModeTabs } from '@features/bulk/components/BulkModeTabs';
-import { BULK_TAB_ID, OpenSettingsContext, SETTINGS_TAB_ID, TabActivationContext } from '@features/hooks/useActivateTab';
+import { BULK_TAB_ID, SETTINGS_TAB_ID, TabActivationContext } from '@features/hooks/useActivateTab';
 import i18n from '@i18n/config';
 import { childProps } from '@ui-kit/child_props';
 import { Icon } from '@ui-kit/Icon';
@@ -75,7 +75,6 @@ export const SimTabs = ({ defs, children }: SimTabsProps) => {
 		setUpgradesSettings(true);
 		track(SETTINGS_TAB_ID);
 	}, [track]);
-	const openSettings = useCallback(() => (side === 'upgrades' ? openUpgradesSettings() : activate(SETTINGS_TAB_ID)), [side, openUpgradesSettings, activate]);
 
 	const listContextValue = useMemo(
 		() => ({ tabs, singleTabs: tabs.filter(tab => tab.id !== BULK_TAB_ID), openUpgradesSettings }),
@@ -84,17 +83,15 @@ export const SimTabs = ({ defs, children }: SimTabsProps) => {
 
 	return (
 		<TabActivationContext value={activate}>
-			<OpenSettingsContext value={openSettings}>
-				<Tabs.Root className="contents" value={value} onValueChange={next => activate(String(next))}>
-					<SimTabsListContext value={listContextValue}>
-						<SimActiveTabContext value={value}>
-							<SimSideContext value={side}>
-								<SimLastSingleTabContext value={lastSingleId}>{children}</SimLastSingleTabContext>
-							</SimSideContext>
-						</SimActiveTabContext>
-					</SimTabsListContext>
-				</Tabs.Root>
-			</OpenSettingsContext>
+			<Tabs.Root className="contents" value={value} onValueChange={next => activate(String(next))}>
+				<SimTabsListContext value={listContextValue}>
+					<SimActiveTabContext value={value}>
+						<SimSideContext value={side}>
+							<SimLastSingleTabContext value={lastSingleId}>{children}</SimLastSingleTabContext>
+						</SimSideContext>
+					</SimActiveTabContext>
+				</SimTabsListContext>
+			</Tabs.Root>
 		</TabActivationContext>
 	);
 };

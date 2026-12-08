@@ -137,7 +137,7 @@ describe('SimDock', () => {
 		expect(screen.getByTestId('sim-dock-toggle').getAttribute('aria-expanded')).toBe('false');
 	});
 
-	it('closes the sheet when another tab opens, such as Settings from the encounter field', () => {
+	it('closes the sheet when another tab opens', () => {
 		const { rerender } = renderDock();
 		fireEvent.click(screen.getByTestId('sim-dock-toggle'));
 		expect(screen.getByTestId('sim-dock-toggle').getAttribute('aria-expanded')).toBe('true');

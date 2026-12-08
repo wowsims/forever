@@ -1,10 +1,10 @@
-import { useActivateTab, useOpenSettings } from '@features/hooks/useActivateTab';
+import { useActivateTab } from '@features/hooks/useActivateTab';
 import { act, render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SimTabDef } from './SimTabDef';
-import { SimTabs, SimTabsPanels, SimTabsStrip, useSideHidden } from './SimTabs';
+import { SimTabs, SimTabsPanels, SimTabsStrip } from './SimTabs';
 
 const trackPageView = vi.hoisted(() => vi.fn());
 vi.mock('../tracking/utils', () => ({ trackPageView }));
@@ -23,22 +23,11 @@ const Activators = ({ ids }: { ids: string[] }) => {
 	);
 };
 
-// How the encounter field's pencil opens Settings, with the side it leaves open.
-const SettingsOpener = () => {
-	const openSettings = useOpenSettings();
-	return <button className="open-settings" data-side={useSideHidden('upgrades') ? 'single' : 'upgrades'} onClick={openSettings} />;
-};
-
 // The pane is whatever the declaration wraps. The tab and the panel are React's.
 const makeTab = (id: string, index: number, ids: string[]) => (
 	<SimTabDef key={id} id={id} title={id}>
 		<div id={id} data-testid="sim-tab">
-			{index === 0 && (
-				<>
-					<Activators ids={ids} />
-					<SettingsOpener />
-				</>
-			)}
+			{index === 0 && <Activators ids={ids} />}
 		</div>
 	</SimTabDef>
 );
@@ -153,24 +142,6 @@ describe('SimTabs', () => {
 		await activate('gear-tab');
 		expect(trackPageView).toHaveBeenLastCalledWith('gear-tab', 'gear-tab');
 		expect(trackPageView).toHaveBeenCalledTimes(2);
-	});
-
-	it('opens Settings on the side that is open, so the Upgrades side keeps its strip', async () => {
-		renderTabs(['gear-tab', 'settings-tab', 'bulk-tab']);
-		const opener = () => panes.querySelector<HTMLElement>('.open-settings')!;
-		const openSettings = () =>
-			act(async () => {
-				opener().click();
-			});
-
-		await openSettings();
-		expect(openId()).toBe('settings-tab');
-		expect(opener().dataset.side).toBe('single');
-
-		await activate('bulk-tab');
-		await openSettings();
-		expect(openId()).toBe('settings-tab');
-		expect(opener().dataset.side).toBe('upgrades');
 	});
 
 	it('reads declarations out of a conditional group, so an entry list can be gated', () => {

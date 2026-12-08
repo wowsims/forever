@@ -12647,13 +12647,10 @@
 						},
 						"tooltip": {
 							"type": "string"
-						},
-						"edit": {
-							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["label", "tooltip", "edit"]
+					"required": ["label", "tooltip"]
 				},
 				"warnings": {
 					"type": "object",

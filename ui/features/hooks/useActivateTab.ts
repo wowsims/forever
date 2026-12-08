@@ -13,10 +13,3 @@ export const TabActivationContext = createContext<(id: string) => void>(() => {
 });
 
 export const useActivateTab = (): ((id: string) => void) => useContext(TabActivationContext);
-
-// The Settings tab on the side that is open: on the Upgrades side it keeps the Upgrades strip, as its own Settings tab does.
-export const OpenSettingsContext = createContext<() => void>(() => {
-	throw new Error('useOpenSettings must be used inside <SimTabs>');
-});
-
-export const useOpenSettings = (): (() => void) => useContext(OpenSettingsContext);
