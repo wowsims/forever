@@ -13,7 +13,7 @@ import { Icon } from '@ui-kit/Icon';
 import { Menu, MenuItem } from '@ui-kit/Menu';
 import type { SavedDataPanelEntry } from '@ui-kit/SavedDataPanel';
 
-import { presetGearSetName } from '../../model/builds/gear_sets';
+import { refName } from '../../model/builds/saved_refs';
 
 export interface BulkGearSetOption {
 	key: string;
@@ -115,7 +115,9 @@ export const BulkGearSetMenu = () => {
 	return (
 		<BulkGearSetMenuView
 			disabled={!ready}
-			presets={panel.presets.map((entry, index) => option(entry, `preset-${index}`, presetGearSetName(entry.name, specPresets.gear[index].group)))}
+			presets={panel.presets.map((entry, index) =>
+				option(entry, `preset-${index}`, refName({ name: entry.name, preset: true, group: specPresets.gear[index].group })),
+			)}
 			saved={panel.userData.map(entry => option(entry, `saved-${entry.name}`, entry.name))}
 		/>
 	);

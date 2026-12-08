@@ -441,27 +441,88 @@ describe('BulkTabBody in Builds mode', () => {
 		expect(within(column('builds')).queryByRole('button', { name: 'New preset' })).toBeNull();
 	});
 
-	it('drops a bundle from the list and from storage once its saved gear set is deleted', () => {
+	it('keeps a bundle in its place, unticked and marked missing, once its saved gear set is deleted', () => {
 		const raid = bundle({ gearSet: ['My raid set', false] });
 		const player = mount({ bundles: [raid, ARMS_FURY] });
+		const raidLabel = 'My raid set · Current talents · Current rotation · Current settings';
 
-		expect(bundleRows()).toEqual(['Current bundle', 'My raid set · Current talents · Current rotation · Current settings', ARMS_FURY_LABEL]);
+		expect(bundleRows()).toEqual(['Current bundle', raidLabel, ARMS_FURY_LABEL]);
 
 		act(() => {
 			localStorage.setItem(KEYS.gear, '{}');
 			window.dispatchEvent(new StorageEvent('storage', { key: KEYS.gear }));
 		});
 
-		expect(bundleRows()).toEqual(['Current bundle', ARMS_FURY_LABEL]);
-		expect(bulkState(player).bundles).toEqual([ARMS_FURY]);
-		expect(storedBundles(player)).toEqual([ARMS_FURY]);
+		expect(bundleRows()).toEqual(['Current bundle', raidLabel, ARMS_FURY_LABEL]);
+		expect(state(raidLabel)).toEqual(['false', 'true']);
+		expect(screen.getByText('Missing: Gear set "My raid set"')).toBeTruthy();
+		expect(bulkState(player).bundles).toEqual([raid, ARMS_FURY]);
+		expect(storedBundles(player)).toBeUndefined();
 	});
 
-	it('keeps every stored bundle until the sim is ready, then drops only one whose saved part is gone', () => {
+	describe('fixing bundles whose saved talents are gone', () => {
+		const summary = (player: Player<any>) => bulkState(player).bundles.map(({ name, checked, talents }) => [name, checked, talents?.name]);
+		// A different rotation keeps the second bundle from being the first one's duplicate once both are repaired.
+		const named = (name: string, checked: boolean, rotation?: Part) => ({ ...bundle({ talents: ['Gone', false], rotation }, checked), name });
+		const mountBroken = () => {
+			const first = named('Raid A', true);
+			const second = named('Raid B', false, ['Simple', true]);
+			return { first, second, player: mount({ bundles: [first, second] }) };
+		};
+		const fixFirst = async () => {
+			await userEvent.click(within(column('builds')).getByRole('button', { name: 'Fix Raid A' }));
+			await pick('Talents', 'Arms');
+		};
+		const alsoUse = () => within(dialog()).getByRole('checkbox', { name: 'Also use it in 1 other bundle missing "Gone"' });
+
+		it('repairs the other bundle too while the box is ticked, keeping names and ticks', async () => {
+			const { player } = mountBroken();
+			expect(screen.getAllByText('Missing: Talents "Gone"')).toHaveLength(2);
+
+			await fixFirst();
+			expect(alsoUse().getAttribute('aria-checked')).toBe('true');
+			await userEvent.click(saveButton());
+
+			expect(summary(player)).toEqual([
+				['Raid A', true, 'Arms'],
+				['Raid B', false, 'Arms'],
+			]);
+			expect(screen.queryByText(/Missing:/)).toBeNull();
+			expect(bundleRows()).toEqual(['Current bundle', 'Raid A', 'Raid B']);
+			expect(state('Raid A')).toEqual(['true', null]);
+			expect(state('Raid B')).toEqual(['false', null]);
+		});
+
+		it('repairs only the edited bundle when the box is unticked', async () => {
+			const { second, player } = mountBroken();
+
+			await fixFirst();
+			await userEvent.click(alsoUse());
+			await userEvent.click(saveButton());
+
+			expect(summary(player)).toEqual([
+				['Raid A', true, 'Arms'],
+				['Raid B', false, 'Gone'],
+			]);
+			expect(bulkState(player).bundles[1]).toEqual(second);
+			expect(screen.getAllByText(/Missing:/).map(element => element.textContent)).toEqual(['Missing: Talents "Gone"']);
+			expect(state('Raid B')).toEqual(['false', 'true']);
+		});
+	});
+
+	it('names an unavailable gear set after the missing part on one danger line, and keeps Fix', () => {
+		mount({ bundles: [bundle({ gearSet: ['Not for this player', true], talents: ['Gone', false] })] });
+		expect(screen.getByText('Missing: Talents "Gone". Not available right now: Gear set "Not for this player"')).toBeTruthy();
+		expect(screen.getByRole('button', { name: /^Fix / })).toBeTruthy();
+	});
+
+	it('lists a bundle with a part missing only once the sim is ready, and never drops a stored bundle', () => {
 		init.ready = false;
 		const raid = bundle({ gearSet: ['My raid set', false] });
 		const gone = bundle({ gearSet: ['Deleted set', false] });
 		const player = mount({ bundles: [raid, gone, ARMS_FURY] });
+		const raidLabel = 'My raid set · Current talents · Current rotation · Current settings';
+		const goneLabel = 'Deleted set · Current talents · Current rotation · Current settings';
 
 		expect(bundleRows()).toEqual(['Current bundle', ARMS_FURY_LABEL]);
 		expect(bulkState(player).bundles).toEqual([raid, gone, ARMS_FURY]);
@@ -469,9 +530,11 @@ describe('BulkTabBody in Builds mode', () => {
 
 		act(setReady);
 
-		expect(bundleRows()).toEqual(['Current bundle', 'My raid set · Current talents · Current rotation · Current settings', ARMS_FURY_LABEL]);
-		expect(bulkState(player).bundles).toEqual([raid, ARMS_FURY]);
-		expect(storedBundles(player)).toEqual([raid, ARMS_FURY]);
+		expect(bundleRows()).toEqual(['Current bundle', raidLabel, goneLabel, ARMS_FURY_LABEL]);
+		expect(state(raidLabel)).toEqual(['true', null]);
+		expect(state(goneLabel)).toEqual(['false', 'true']);
+		expect(screen.getAllByText(/^Missing: /).map(element => element.textContent)).toEqual(['Missing: Gear set "Deleted set"']);
+		expect(bulkState(player).bundles).toEqual([raid, gone, ARMS_FURY]);
 	});
 
 	it('shows the later of two bundles whose rotation picks resolve to the same list disabled, naming the earlier, and keeps it editable and deletable', () => {

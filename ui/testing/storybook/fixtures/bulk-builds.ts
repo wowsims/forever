@@ -4,6 +4,7 @@ import type { BulkBundleDialogViewProps } from '@features/bulk/components/BulkBu
 import type { BulkBundleListProps } from '@features/bulk/components/BulkBundleList';
 import type { BulkCheckRow } from '@features/bulk/components/BulkCheckList';
 import type { EncounterListViewProps } from '@features/bulk/components/EncounterList';
+import { bundlePartLabel } from '@features/bulk/model/builds/bundles';
 import { CURRENT_ENCOUNTER_REF } from '@features/bulk/model/builds/encounters';
 import type { SavedRef } from '@features/bulk/model/builds/saved_refs';
 import { BulkEncounterRef } from '@generated/proto/ui';
@@ -70,6 +71,27 @@ export const NAMED_DUPLICATE_BUNDLE = 'Fury again';
 
 const FURY_PARTS = { gear: 'Pre-BiS (Fury)', talents: 'Fury', rotation: 'Fury APL', settings: 'Pre-BiS - Fury' };
 
+/** The name of a bundle with a missing part, whose row offers Fix. */
+export const BROKEN_BUNDLE = 'Orc Arms';
+/** The name of a bundle whose part is only not available right now, so its row has no Fix. */
+export const UNAVAILABLE_BUNDLE = 'Arms Sweeping';
+
+/** The two problem rows of the Broken story. */
+export const brokenBundleRows: BulkBundleListProps['rows'] = [
+	{
+		key: '10',
+		label: BROKEN_BUNDLE,
+		checked: true,
+		problem: { text: 'Missing: Talents "Arms 31/20"', tone: 'danger', fixable: true },
+	},
+	{
+		key: '11',
+		label: UNAVAILABLE_BUNDLE,
+		checked: true,
+		problem: { text: 'Not available right now: Gear set "Pre-BiS (Prot)"', tone: 'muted' },
+	},
+];
+
 export const bundleListProps = (overrides: Partial<BulkBundleListProps> = {}): BulkBundleListProps => ({
 	current: { label: i18n.t('bulk_tab.builds.bundles.current'), checked: true, onCheckedChange: fn() },
 	rows: [
@@ -121,39 +143,64 @@ const PICKER_OPTIONS: Record<BulkBundleDialogViewProps['pickers'][number]['id'],
 	],
 };
 
-const PICKER_LABEL_KEYS = { gearSet: 'gear_set', talents: 'talents', rotation: 'rotation', settings: 'settings' } as const;
-
-/** `picks` holds the index of each picker's option, Current (0) when left out; `taken` marks the name as another bundle's label. */
+/**
+ * `picks` holds the index of each picker's option, Current (0) when left out; `taken` marks the name as another bundle's label.
+ * `missing` makes the Talents pick one no option holds, shown by its placeholder. `replacedFor` picks Arms for it and ticks
+ * the box for that many other bundles.
+ */
 export const bundleDialogProps = ({
 	title = i18n.t('bulk_tab.builds.bundles.dialog_new'),
 	picks = {},
 	name = '',
 	taken = false,
+	missing = false,
+	replacedFor = 0,
 }: {
 	title?: string;
 	picks?: Partial<Record<keyof typeof PICKER_OPTIONS, number>>;
 	name?: string;
 	taken?: boolean;
+	missing?: boolean;
+	replacedFor?: number;
 } = {}): BulkBundleDialogViewProps => {
-	const pickers = (Object.keys(PICKER_OPTIONS) as Array<keyof typeof PICKER_OPTIONS>).map(id => ({
+	const pickers: BulkBundleDialogViewProps['pickers'][number][] = (Object.keys(PICKER_OPTIONS) as Array<keyof typeof PICKER_OPTIONS>).map(id => ({
 		id,
-		label: i18n.t(`bulk_tab.builds.parts.${PICKER_LABEL_KEYS[id]}`),
+		label: bundlePartLabel(id),
 		options: PICKER_OPTIONS[id],
 		value: PICKER_OPTIONS[id][picks[id] ?? 0].value,
 		onChange: fn(),
 	}));
+	if (missing) {
+		const talents = pickers.find(picker => picker.id === 'talents')!;
+		const gone = ref('Arms 31/20');
+		if (replacedFor > 0) {
+			talents.value = PICKER_OPTIONS.talents[2].value;
+			talents.replaceOthers = {
+				label: i18n.t('bulk_tab.builds.bundles.replace_others', { count: replacedFor, name: gone.name }),
+				checked: true,
+				onChange: fn(),
+			};
+		} else {
+			talents.value = gone;
+			talents.missing = {
+				placeholder: i18n.t('bulk_tab.builds.bundles.missing_pick', { name: gone.name }),
+				invalid: true,
+				help: i18n.t('bulk_tab.builds.bundles.missing_pick_help'),
+			};
+		}
+	}
 	return {
 		open: true,
 		onOpenChange: fn(),
 		title,
 		name: {
 			value: name,
-			placeholder: pickers.map(picker => picker.options.find(option => option.value === picker.value)!.label).join(' · '),
+			placeholder: pickers.map(picker => picker.options.find(option => option.value === picker.value)?.label ?? picker.value.name).join(' · '),
 			taken,
 			onChange: fn(),
 		},
 		pickers,
-		canSave: !taken && pickers.some(picker => picker.value !== CURRENT),
+		canSave: !taken && !(missing && replacedFor === 0) && pickers.some(picker => picker.value !== CURRENT),
 		onSave: fn(),
 	};
 };

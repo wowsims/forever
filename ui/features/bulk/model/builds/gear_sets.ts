@@ -1,13 +1,12 @@
 import { EquipmentSpec, UnitStats } from '@generated/proto/common';
 import { BulkGearSetRef, SavedGearSet } from '@generated/proto/ui';
-import i18n from '@i18n/config';
 import type { Player } from '@sim/player/player';
 import type { PresetGear } from '@sim/presets/types';
 import type { Gear } from '@sim/proto/gear';
 import { Stats } from '@sim/proto/stats';
 import type { IndividualSimHost } from '@sim/sim_host';
 
-import { storedSavedData } from './saved_refs';
+import { refName, storedSavedData } from './saved_refs';
 
 export interface BulkGearSetEntry {
 	ref: BulkGearSetRef;
@@ -29,6 +28,8 @@ const entry = (name: string, preset: boolean, gear: Gear, bonusStats: Stats, gro
 	bonusStats,
 });
 
+const loadable = (preset: PresetGear, player: Player<any>) => !preset.enableWhen || preset.enableWhen(player);
+
 // Presets first, the ones the player can load, then the user's saved sets in the order the Saved Gear panel lists them.
 // A preset brings no bonus stats, and its `onLoad` never runs here. Its ref carries its group, so presets of one name
 // in two groups stay apart.
@@ -38,12 +39,16 @@ export const bulkGearSetEntries = (
 	player: Player<any>,
 ): BulkGearSetEntry[] => [
 	...presets
-		.filter(preset => !preset.enableWhen || preset.enableWhen(player))
+		.filter(preset => loadable(preset, player))
 		.map(preset => entry(preset.name, true, player.sim.db.lookupEquipmentSpec(preset.gear), new Stats(), preset.group)),
 	...saved.map(({ name, data }) =>
 		entry(name, false, player.sim.db.lookupEquipmentSpec(data.gear ?? EquipmentSpec.create()), Stats.fromProto(data.bonusStatsStats ?? UnitStats.create())),
 	),
 ];
+
+// The refs of the presets `bulkGearSetEntries` leaves out because their `enableWhen` fails for the player.
+export const unavailableBulkGearSets = (presets: readonly PresetGear[], player: Player<any>): BulkGearSetRef[] =>
+	presets.filter(preset => !loadable(preset, player)).map(preset => BulkGearSetRef.create({ name: preset.name, preset: true, group: preset.group }));
 
 export const pickableBulkGearSets = (host: IndividualSimHost<any>): BulkGearSetEntry[] =>
 	bulkGearSetEntries(
@@ -53,6 +58,4 @@ export const pickableBulkGearSets = (host: IndividualSimHost<any>): BulkGearSetE
 	);
 
 // A grouped preset is named "<name> (<group>)", so the results, Compare and the CSV tell two presets of one name apart.
-export const presetGearSetName = (name: string, group?: string): string => (group ? i18n.t('bulk_tab.results.grouped_gear_set', { name, group }) : name);
-
-export const bulkGearSetName = ({ ref, name }: BulkGearSetEntry): string => presetGearSetName(name, ref.group);
+export const bulkGearSetName = ({ ref }: BulkGearSetEntry): string => refName(ref);
