@@ -29,7 +29,7 @@ import { memoryEnv } from '@testing/sim/memory_env';
 import { compareGearSet } from '@testing/storybook/fixtures/bulk-compare';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant } from '@testing/storybook/fixtures/protos';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -602,6 +602,33 @@ describe('BulkTabBody in Builds mode', () => {
 		]);
 		expect(descriptions(twinLabel)).toEqual(['Same as Current bundle']);
 		expect(bulkState(player).bundles).toEqual([twin, healer]);
+	});
+
+	it('moves a dragged bundle above the row it is dropped on, stores the order, and disables the later of two duplicates', () => {
+		const simple = bundle({ talents: ['Arms', true], rotation: ['Simple', true] });
+		const auto = bundle({ talents: ['Arms', true], rotation: ['Auto', false] });
+		const player = mount({ bundles: [simple, auto] });
+		const simpleLabel = 'Current gear · Arms · Simple · Current settings';
+		const autoLabel = 'Current gear · Arms · Auto · Current settings';
+		const [simpleRow, autoRow] = screen.getAllByTestId('bulk-bundle');
+		// happy-dom lays nothing out, so each row gets a 20px box, and a drop at the top of a row lands above it.
+		[simpleRow!, autoRow!].forEach((row, index) => vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, index * 20, 200, 20)));
+
+		fireEvent.mouseDown(within(autoRow!).getByRole('button', { name: 'Move (Drag+Drop)' }));
+		fireEvent.dragStart(autoRow!, { dataTransfer: new DataTransfer() });
+		// happy-dom's DragEvent drops `clientY` from its init.
+		const drop = createEvent.drop(simpleRow!, { dataTransfer: new DataTransfer() });
+		Object.defineProperty(drop, 'clientY', { value: 2 });
+		fireEvent(simpleRow!, drop);
+
+		expect(bundleRows()).toEqual(['Current bundle', autoLabel, simpleLabel]);
+		expect([state(autoLabel), state(simpleLabel)]).toEqual([
+			['true', null],
+			['false', 'true'],
+		]);
+		expect(descriptions(simpleLabel)).toEqual([`Same as ${autoLabel}`]);
+		expect(bulkState(player).bundles).toEqual([auto, simple]);
+		expect(storedBundles(player)).toEqual([auto, simple]);
 	});
 
 	it('shows a bundle whose gear is sent like an earlier one of its group disabled, naming it: without Enchanting the ring enchants drop', () => {

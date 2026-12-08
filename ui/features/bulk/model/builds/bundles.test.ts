@@ -35,6 +35,7 @@ import {
 	countMissing,
 	type CurrentBundle,
 	type MissingPart,
+	moveBulkBundle,
 	removeBulkBundle,
 	repairBulkBundles,
 	replaceBulkBundle,
@@ -261,6 +262,29 @@ describe('stored bundles', () => {
 
 		expect(storedOf(player)).toEqual([['Fury', 'Pre-BiS - Arms', false]]);
 		expect(loadStoredBulkBundles(player)!.bundles).toEqual(bulkState(player).bundles);
+	});
+
+	it('moves a bundle to the index a drop names, read before the bundle leaves its place, keeping the stored bundles', () => {
+		const player = makeBulkPlayer();
+		addBulkBundle(player, FURY);
+		addBulkBundle(player, ARMS);
+		addBulkBundle(player, { ...ARMS, name: 'Arms raid' });
+		const [fury, arms, raid] = bulkState(player).bundles;
+		const order = () => bulkState(player).bundles;
+
+		moveBulkBundle(player, 2, 0);
+		expect(order()).toEqual([raid, fury, arms]);
+		expect(order()[0]).toBe(raid);
+
+		moveBulkBundle(player, 0, 3);
+		expect(order()).toEqual([fury, arms, raid]);
+
+		moveBulkBundle(player, 0, 2);
+		expect(order()).toEqual([arms, fury, raid]);
+
+		moveBulkBundle(player, 1, 1);
+		expect(order()).toEqual([arms, fury, raid]);
+		expect(loadStoredBulkBundles(player)!.bundles).toEqual(order());
 	});
 
 	it('stores the Current bundle unticked, and ticks it on fresh storage', () => {

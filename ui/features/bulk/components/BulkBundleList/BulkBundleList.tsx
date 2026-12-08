@@ -3,6 +3,7 @@ import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { Button } from '@ui-kit/Button';
 import { ConfirmPopover } from '@ui-kit/ConfirmPopover';
 import { Icon } from '@ui-kit/Icon';
+import { Tree } from '@ui-kit/Tree';
 import { useId, useRef, useState } from 'react';
 
 import { type BulkSetupLabels, BulkSetupLines, bulkSetupText } from '../BulkSetupLabel';
@@ -25,6 +26,8 @@ export interface BulkBundleListProps {
 	onCheckedChange(key: string, checked: boolean): void;
 	onEdit(key: string): void;
 	onDelete(key: string): void;
+	/** `to` is the row index the dragged row lands before, read against the rows as they are before it leaves. */
+	onMove(key: string, to: number): void;
 	testIds: { list: string; row: string; current: string };
 }
 
@@ -32,7 +35,7 @@ const t = (key: string, bundle: string) => i18n.t(`bulk_tab.builds.bundles.${key
 
 // A disabled row's reason, and a named row's parts after it, show below the row, clear of the row's own buttons, on
 // the label's hover, and on the box's focus when the row is disabled.
-export const BulkBundleList = ({ current, rows, onCheckedChange, onEdit, onDelete, testIds }: BulkBundleListProps) => {
+export const BulkBundleList = ({ current, rows, onCheckedChange, onEdit, onDelete, onMove, testIds }: BulkBundleListProps) => {
 	const idPrefix = useId();
 	const [confirming, setConfirming] = useState<string | null>(null);
 	const editButtons = useRef(new Map<string, HTMLButtonElement>());
@@ -48,90 +51,99 @@ export const BulkBundleList = ({ current, rows, onCheckedChange, onEdit, onDelet
 				onChange={current.onCheckedChange}
 				testId={testIds.current}
 			/>
-			{rows.map((row, index) => {
-				const detailsId = row.disabledReason || row.parts ? `${idPrefix}-${index}-details` : undefined;
-				const problemId = row.problem ? `${idPrefix}-${index}-problem` : undefined;
-				const describedBy = [detailsId, problemId].filter(Boolean).join(' ') || undefined;
-				return (
-					<div key={row.key} className="grid gap-1" data-testid={testIds.row}>
-						<div className="flex items-center gap-2">
-							<div className="min-w-0 flex-1">
-								<BooleanPicker
-									id={`${idPrefix}-${index}`}
-									className="min-w-0 wrap-anywhere"
-									label={row.label}
-									// An element, since a string tooltip is read as markup and this one quotes saved names.
-									labelTooltip={
-										detailsId && (
-											<>
-												{row.disabledReason && <span className="block">{row.disabledReason}</span>}
-												{row.parts && <BulkSetupLines labels={row.parts} />}
-											</>
-										)
-									}
-									labelTooltipPlace="bottom"
-									layout="inline"
-									size="xs"
-									value={row.disabledReason || row.problem ? false : row.checked}
-									disabled={!!row.disabledReason || !!row.problem}
-									focusableWhenDisabled
-									aria-describedby={describedBy}
-									onChange={checked => onCheckedChange(row.key, checked)}
-								/>
-							</div>
-							{detailsId && (
-								<span id={detailsId} className="sr-only">
-									{[row.disabledReason, row.parts && bulkSetupText(row.parts)].filter(Boolean).join('. ')}
-								</span>
-							)}
-							<Button
-								ref={element => {
-									if (element) editButtons.current.set(row.key, element);
-									else editButtons.current.delete(row.key);
-								}}
-								iconOnly
-								aria-label={t('edit', row.label)}
-								aria-describedby={describedBy}
-								onClick={() => onEdit(row.key)}>
-								<Icon name="pencil" />
-							</Button>
-							<ConfirmPopover
-								open={confirming === row.key}
-								onOpenChange={open => setConfirming(open ? row.key : null)}
-								trigger={<Icon name="xmark" />}
-								triggerClassName="text-link-danger"
-								triggerProps={{ 'aria-label': t('delete', row.label), 'aria-describedby': describedBy }}
-								confirmLabel={i18n.t('common.delete')}
-								onConfirm={() => onDelete(row.key)}>
-								{t('delete_confirm', row.label)}
-							</ConfirmPopover>
-						</div>
-						{row.problem && (
-							// Indented past the box and its gap, so the line starts under the label.
-							<div className="flex flex-wrap items-baseline gap-x-2 pl-8 text-xs">
-								<span className={row.problem.tone === 'danger' ? 'text-link-danger' : 'text-muted'}>
-									<Icon name="triangle-exclamation" aria-hidden className="mr-1" />
-									<span id={problemId}>{row.problem.text}</span>
-								</span>
-								{row.problem.fixable && (
-									<Button
-										variant="link"
-										size="sm"
-										aria-label={t('fix_label', row.label)}
-										onClick={() => {
-											// The Fix button leaves with the problem once saved, so focus moves to the row's Edit button,
-											// which the dialog returns it to.
-											editButtons.current.get(row.key)?.focus();
-											onEdit(row.key);
-										}}>
-										{i18n.t('bulk_tab.builds.bundles.fix')}
-									</Button>
-								)}
-							</div>
-						)}
-					</div>
-				);
-			})}
+			{rows.length > 0 && (
+				<Tree.Root density="compact" sortable={{ onMove: ({ from, to }) => onMove(from.id, to.index) }}>
+					<Tree.Items>
+						{rows.map((row, index) => {
+							const detailsId = row.disabledReason || row.parts ? `${idPrefix}-${index}-details` : undefined;
+							const problemId = row.problem ? `${idPrefix}-${index}-problem` : undefined;
+							const describedBy = [detailsId, problemId].filter(Boolean).join(' ') || undefined;
+							return (
+								<Tree.Item key={row.key} id={row.key} testId={testIds.row}>
+									<Tree.Item.Header>
+										<Tree.Item.Handle label={i18n.t('common.list_picker.move_drag_drop')} />
+										<Tree.Item.Title>
+											<BooleanPicker
+												id={`${idPrefix}-${index}`}
+												className="min-w-0 wrap-anywhere"
+												label={row.label}
+												// An element, since a string tooltip is read as markup and this one quotes saved names.
+												labelTooltip={
+													detailsId && (
+														<>
+															{row.disabledReason && <span className="block">{row.disabledReason}</span>}
+															{row.parts && <BulkSetupLines labels={row.parts} />}
+														</>
+													)
+												}
+												labelTooltipPlace="bottom"
+												layout="inline"
+												size="xs"
+												value={row.disabledReason || row.problem ? false : row.checked}
+												disabled={!!row.disabledReason || !!row.problem}
+												focusableWhenDisabled
+												aria-describedby={describedBy}
+												onChange={checked => onCheckedChange(row.key, checked)}
+											/>
+											{detailsId && (
+												<span id={detailsId} className="sr-only">
+													{[row.disabledReason, row.parts && bulkSetupText(row.parts)].filter(Boolean).join('. ')}
+												</span>
+											)}
+										</Tree.Item.Title>
+										<Tree.Item.Aside>
+											<Button
+												ref={element => {
+													if (element) editButtons.current.set(row.key, element);
+													else editButtons.current.delete(row.key);
+												}}
+												iconOnly
+												aria-label={t('edit', row.label)}
+												aria-describedby={describedBy}
+												onClick={() => onEdit(row.key)}>
+												<Icon name="pencil" />
+											</Button>
+											<ConfirmPopover
+												open={confirming === row.key}
+												onOpenChange={open => setConfirming(open ? row.key : null)}
+												trigger={<Icon name="xmark" />}
+												triggerClassName="text-link-danger"
+												triggerProps={{ 'aria-label': t('delete', row.label), 'aria-describedby': describedBy }}
+												confirmLabel={i18n.t('common.delete')}
+												onConfirm={() => onDelete(row.key)}>
+												{t('delete_confirm', row.label)}
+											</ConfirmPopover>
+										</Tree.Item.Aside>
+									</Tree.Item.Header>
+									{row.problem && (
+										// Indented past the handle, the box and their gaps, so the line starts under the label.
+										<Tree.Item.Body className="flex flex-wrap items-baseline gap-x-2 pl-12 text-xs">
+											<span className={row.problem.tone === 'danger' ? 'text-link-danger' : 'text-muted'}>
+												<Icon name="triangle-exclamation" aria-hidden className="mr-1" />
+												<span id={problemId}>{row.problem.text}</span>
+											</span>
+											{row.problem.fixable && (
+												<Button
+													variant="link"
+													size="sm"
+													aria-label={t('fix_label', row.label)}
+													onClick={() => {
+														// The Fix button leaves with the problem once saved, so focus moves to the row's Edit button,
+														// which the dialog returns it to.
+														editButtons.current.get(row.key)?.focus();
+														onEdit(row.key);
+													}}>
+													{i18n.t('bulk_tab.builds.bundles.fix')}
+												</Button>
+											)}
+										</Tree.Item.Body>
+									)}
+								</Tree.Item>
+							);
+						})}
+					</Tree.Items>
+				</Tree.Root>
+			)}
 		</div>
 	);
 };

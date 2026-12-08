@@ -1,3 +1,4 @@
+import { moveItem } from '@features/inputs/list_ids';
 import i18n from '@i18n/config';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
@@ -9,9 +10,10 @@ import {
 	NAMED_DUPLICATE_BUNDLE,
 	UNAVAILABLE_BUNDLE,
 } from '@testing/storybook/fixtures/bulk-builds';
+import { useState } from 'react';
 import { expect, within } from 'storybook/test';
 
-import { BulkBundleList } from './BulkBundleList';
+import { BulkBundleList, type BulkBundleListProps } from './BulkBundleList';
 
 const meta = {
 	title: 'Features/Bulk/BulkBundleList',
@@ -47,7 +49,7 @@ export const Default: Story = {
 			within(row)
 				.getAllByRole('button')
 				.map(button => (button as HTMLButtonElement).disabled),
-		).toEqual([false, false]);
+		).toEqual([false, false, false]);
 		const description = (name: string) => {
 			const id = within(canvasElement).getByRole('checkbox', { name }).getAttribute('aria-describedby');
 			return id ? canvasElement.ownerDocument.getElementById(id)!.textContent : null;
@@ -56,7 +58,9 @@ export const Default: Story = {
 		const named = description(NAMED_BUNDLE)!;
 		for (const part of ['Pre-BiS (Arms)', 'Arms', 'Arms APL', 'Pre-BiS - Arms']) await expect(named).toContain(part);
 		const namedBox = within(canvasElement).getByRole('checkbox', { name: NAMED_BUNDLE });
-		const [edit] = within(namedBox.closest<HTMLElement>('[data-testid="bulk-bundle"]')!).getAllByRole('button');
+		const edit = within(namedBox.closest<HTMLElement>('[data-testid="bulk-bundle"]')!).getByRole('button', {
+			name: i18n.t('bulk_tab.builds.bundles.edit', { bundle: NAMED_BUNDLE }),
+		});
 		await expect(edit.getAttribute('aria-describedby')).toBe(namedBox.getAttribute('aria-describedby'));
 		const namedDuplicate = description(NAMED_DUPLICATE_BUNDLE)!;
 		await expect(namedDuplicate.startsWith(`${description(DUPLICATE_BUNDLE)}. `)).toBe(true);
@@ -81,3 +85,26 @@ export const Broken: Story = {
 		await expect(row(UNAVAILABLE_BUNDLE).queryByRole('button', { name: fix(UNAVAILABLE_BUNDLE) })).toBeNull();
 	},
 };
+
+// Dragging a row by its handle, or by any part of it outside its buttons, drops it above or below the row under the
+// pointer. Current bundle stays on top.
+const ReorderableList = (args: BulkBundleListProps) => {
+	const [rows, setRows] = useState(args.rows);
+	return (
+		<BulkBundleList
+			{...args}
+			rows={rows}
+			onMove={(key, to) =>
+				setRows(
+					moveItem(
+						rows,
+						rows.findIndex(row => row.key === key),
+						to,
+					),
+				)
+			}
+		/>
+	);
+};
+
+export const Reorder: Story = { render: args => <ReorderableList {...args} /> };
