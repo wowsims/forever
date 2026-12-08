@@ -356,8 +356,8 @@ export const makePresetBuildFromJSON = (
 
 /**
  * A build from a .siml file's JSON that leaves "in front of target" as the page has it: a .siml file has no unset bool,
- * so its settings: section turns it off. Loading the build turns item swap on with its `itemSwap` and off without one:
- * the one passed in, or else the file's own `item_swap:` set.
+ * so its settings: section turns it off. Loading the build turns item swap on with its `itemSwap` and off without one,
+ * so the build takes the file's `item_swap:` set when the file turns swapping on and the caller passes none.
  */
 export const makePresetBuildFromSiml = (name: string, spec: Spec, json: any, buildOptions?: PresetBuildOptions): PresetBuild => {
 	const preset = makePresetBuildFromJSON(name, spec, json, buildOptions);

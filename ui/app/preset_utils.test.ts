@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { makePresetBuildFromJSON, makePresetBuildFromSiml, specDefaultsFromSettings } from './preset_utils';
 
 // A settings: section sets the spec's options, so these hold them whenever they state the player's settings.
-const buildFrom = (player: Record<string, unknown>) =>
-	makePresetBuildFromJSON('p', Spec.SpecProtectionWarrior, { player: { class: 'ClassWarrior', protectionWarrior: { options: {} }, ...player } });
+const warrior = (player: Record<string, unknown>) => ({ player: { class: 'ClassWarrior', protectionWarrior: { options: {} }, ...player } });
+const buildFrom = (player: Record<string, unknown>) => makePresetBuildFromJSON('p', Spec.SpecProtectionWarrior, warrior(player));
 
 describe('makePresetBuildFromJSON player timings', () => {
 	// proto3 hands back 0 for every scalar a file does not mention, and copying that 0 into the build would make it
@@ -59,8 +59,7 @@ describe('makePresetBuildFromJSON settings', () => {
 });
 
 describe('makePresetBuildFromSiml item swap', () => {
-	const sim = (player: Record<string, unknown>, options = {}) =>
-		makePresetBuildFromSiml('p', Spec.SpecProtectionWarrior, { player: { class: 'ClassWarrior', protectionWarrior: { options: {} }, ...player } }, options);
+	const sim = (player: Record<string, unknown>, options = {}) => makePresetBuildFromSiml('p', Spec.SpecProtectionWarrior, warrior(player), options);
 
 	// Loading a build turns item swap on only for a build with a swap set, so the file's own set has to reach it.
 	it("gives the build the file's item swap set", () => {
@@ -75,8 +74,11 @@ describe('makePresetBuildFromSiml item swap', () => {
 		expect(sim({ enableItemSwap: true, itemSwap: { items: [{ id: 1 }] } }, { itemSwap: passed }).itemSwap).toBe(passed);
 	});
 
-	it('gives a file without an item swap set none', () => {
-		expect(sim({})).not.toHaveProperty('itemSwap');
+	it.each([
+		['item swap off', { itemSwap: { items: [{ id: 1 }] } }],
+		['no set to swap to', { enableItemSwap: true }],
+	])('gives no item swap set for a file with %s', (_, player) => {
+		expect(sim(player)).not.toHaveProperty('itemSwap');
 	});
 });
 

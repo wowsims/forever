@@ -144,6 +144,7 @@ apl:
 cooldowns:
 
 prepull:
+  // Expects MCP in the swap set. Equipping it starts its 30s cooldown, which ends at the pull.
   -30s item_swap(swap1) if $using_mcp
   -5.5s cast water_shield
   -4s cast windfury_totem
