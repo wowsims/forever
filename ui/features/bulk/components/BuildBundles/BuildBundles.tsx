@@ -4,7 +4,7 @@ import i18n from '@i18n/config';
 import { usePlayer } from '@sim/context/SimHostContext';
 import { Button } from '@ui-kit/Button';
 import { Icon } from '@ui-kit/Icon';
-import { type ReactNode, type Ref, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, type Ref, useMemo, useRef, useState } from 'react';
 
 import { useBulkBuildsPlan } from '../../context/BulkBuildsContext';
 import { useBulkEnchantPicks } from '../../hooks/useBulkEnchantPicks';
@@ -12,7 +12,8 @@ import {
 	addBulkBundle,
 	bulkBundleList,
 	bundleOptions,
-	pruneBulkBundles,
+	type BundlePart,
+	refName,
 	removeBulkBundle,
 	replaceBulkBundle,
 	setBulkBundleChecked,
@@ -34,6 +35,8 @@ export interface BuildBundlesViewProps {
 	enchantPresetDialog: ReactNode;
 	enchantPicksRef?: Ref<HTMLDivElement>;
 }
+
+const PART_KEYS: Record<BundlePart, string> = { gearSet: 'gear_set', talents: 'talents', rotation: 'rotation', settings: 'settings' };
 
 const enchantPicksText = (key: string) => i18n.t(`bulk_tab.settings.enchant_picks.${key}`);
 
@@ -108,28 +111,41 @@ export const BuildBundles = () => {
 	const [creatingEnchantPreset, setCreatingEnchantPreset] = useState(false);
 	const enchantPicksRef = useRef<HTMLDivElement>(null);
 
-	// Dropping a bundle whose saved part is gone writes the store, so it runs in an effect after render. Until the sim is
-	// ready no gear set is listed, and every bundle holding a saved one would read as gone. It runs again on each change to
-	// the bundles, so one saved with a pick deleted while the dialog was open drops right away.
-	useEffect(() => {
-		if (ready) pruneBulkBundles(player, parts);
-	}, [player, ready, parts, bundles]);
-
+	const openDialog = (bundle: BulkBuildBundle | null) => setDialog(state => ({ open: true, bundle, key: state.key + 1 }));
 	const list = useMemo(() => bulkBundleList(current, parts, bundles, currentChecked), [current, parts, bundles, currentChecked]);
 	const rows = useMemo(() => {
+		const partName = (part: BundlePart) => i18n.t(`bulk_tab.builds.parts.${PART_KEYS[part]}`);
 		const labels = new Map<number, string>([[-1, i18n.t('bulk_tab.builds.bundles.current')], ...list.map(row => [row.index, row.label] as const)]);
-		return list.map(row => {
-			const earlier = sameAs.get(row.index);
-			const sameAsLabel = row.duplicateOf ?? (earlier === undefined ? undefined : labels.get(earlier));
-			return {
-				key: String(row.index),
-				label: row.label,
-				checked: row.checked,
-				disabledReason: sameAsLabel === undefined ? undefined : i18n.t('bulk_tab.builds.bundles.duplicate', { bundle: sameAsLabel }),
-				parts: row.bundle.name ? row.parts : undefined,
-			};
-		});
-	}, [list, sameAs]);
+		// Until the sim is ready no gear set is listed, so a bundle holding one would read as broken.
+		return list
+			.filter(row => ready || row.missing.length === 0)
+			.map(row => {
+				const earlier = sameAs.get(row.index);
+				const sameAsLabel = row.duplicateOf ?? (earlier === undefined ? undefined : labels.get(earlier));
+				const missingText = (kind: 'missing' | 'unavailable') =>
+					row.missing
+						.filter(part => part.kind === kind)
+						.map(part => i18n.t('bulk_tab.builds.bundles.missing_part', { part: partName(part.part), name: refName(part.ref) }))
+						.join(', ');
+				const problem: BulkBundleListProps['rows'][number]['problem'] = row.missing.some(part => part.kind === 'missing')
+					? {
+							tone: 'danger',
+							text: i18n.t('bulk_tab.builds.bundles.missing', { parts: missingText('missing') }),
+							onFix: () => openDialog(bundles[row.index]),
+						}
+					: row.missing.length
+						? { tone: 'muted', text: i18n.t('bulk_tab.builds.bundles.unavailable', { parts: missingText('unavailable') }) }
+						: undefined;
+				return {
+					key: String(row.index),
+					label: row.label,
+					checked: row.checked,
+					disabledReason: sameAsLabel === undefined ? undefined : i18n.t('bulk_tab.builds.bundles.duplicate', { bundle: sameAsLabel }),
+					problem,
+					parts: row.bundle.name ? row.parts : undefined,
+				};
+			});
+	}, [list, sameAs, ready, bundles]);
 	const options = useMemo(() => bundleOptions(parts), [parts]);
 
 	const enchantPickRows = useMemo(
@@ -144,9 +160,7 @@ export const BuildBundles = () => {
 		[enchantPickEntries, checkedEnchantPicks],
 	);
 
-	const openDialog = (bundle: BulkBuildBundle | null) => setDialog(state => ({ open: true, bundle, key: state.key + 1 }));
-	// Found by identity, so a prune of an earlier bundle moves the edit along. A prune of this one closes the dialog
-	// unsaved.
+	// Found by identity, so removing an earlier bundle moves the edit along. Removing this one closes the dialog unsaved.
 	const editing = dialog.bundle === null ? null : bundles.indexOf(dialog.bundle);
 	const save = (bundle: BulkBuildBundle) => (editing === null ? addBulkBundle(player, bundle) : replaceBulkBundle(player, editing, bundle));
 

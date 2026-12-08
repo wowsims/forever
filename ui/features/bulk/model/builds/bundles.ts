@@ -1,5 +1,13 @@
 import type { APLRotation } from '@generated/proto/apl';
-import { type BulkBuildBundle, BulkBuildBundles, type SavedSettings } from '@generated/proto/ui';
+import {
+	type BulkBuildBundle,
+	BulkBuildBundles,
+	BulkGearSetRef,
+	BulkRotationRef,
+	BulkSettingsRef,
+	BulkTalentRef,
+	type SavedSettings,
+} from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import type { BulkPlayerSettingsSetup, BulkRotationSetup, BulkTalentSetup } from '@sim/bulk/types';
 import type { Player } from '@sim/player/player';
@@ -10,7 +18,7 @@ import type { Stats } from '@sim/proto/stats';
 import { bulkState, patchBulkState, storeBulkBundles } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 
-import { type BulkGearSetEntry, bulkGearSetName, type BulkGearSetPick, pickableBulkGearSets } from './gear_sets';
+import { type BulkGearSetEntry, bulkGearSetName, type BulkGearSetPick, pickableBulkGearSets, unavailableBulkGearSets } from './gear_sets';
 import { bonusStatsKey } from './gear_setups';
 import { type BulkRotationEntry, pickableBulkRotations, rotationKey, rotationLabel } from './rotations';
 import { sameRef, type SavedRef } from './saved_refs';
@@ -26,6 +34,8 @@ export const CURRENT_REF: SavedRef = { name: '', preset: false };
 
 export interface BulkBundleParts {
 	gearSets: readonly BulkGearSetEntry[];
+	/** The gear presets whose `enableWhen` is false now. */
+	unavailableGearSets: readonly SavedRef[];
 	talents: readonly BulkTalentEntry[];
 	rotations: readonly BulkRotationEntry[];
 	settings: readonly BulkSettingsEntry[];
@@ -33,6 +43,7 @@ export interface BulkBundleParts {
 
 export const pickableBulkBundleParts = (host: IndividualSimHost<any>): BulkBundleParts => ({
 	gearSets: pickableBulkGearSets(host),
+	unavailableGearSets: unavailableBulkGearSets(host.individualConfig.presets.gear, host.player),
 	talents: pickableBulkTalents(host),
 	rotations: pickableBulkRotations(host),
 	settings: pickableBulkSettings(host),
@@ -69,7 +80,22 @@ interface BulkBundlePartLabels {
 	settings: string;
 }
 
-interface BulkBundleRow {
+export type BundlePart = 'gearSet' | 'talents' | 'rotation' | 'settings';
+
+export interface MissingPart {
+	part: BundlePart;
+	ref: SavedRef;
+	/** An unavailable part is a gear preset the player cannot load now, and it is back once it can. */
+	kind: 'missing' | 'unavailable';
+}
+
+export interface BundleRepair {
+	part: BundlePart;
+	from: SavedRef;
+	to: SavedRef;
+}
+
+export interface BulkBundleRow {
 	/** In the stored list. */
 	index: number;
 	bundle: BulkBuildBundle;
@@ -78,6 +104,8 @@ interface BulkBundleRow {
 	parts: BulkBundlePartLabels;
 	checked: boolean;
 	duplicateOf: string | null;
+	/** The parts the bundle holds no entry for, empty when it resolves. */
+	missing: readonly MissingPart[];
 }
 
 // A bundle's four entries, null for a current part.
@@ -96,15 +124,36 @@ const CURRENT_PART: BulkPart = { isCurrent: true, name: '' };
 const partEntry = <E extends { ref: SavedRef }>(entries: readonly E[], ref: SavedRef | undefined): E | null | undefined =>
 	!ref || ref.name === '' ? null : entries.find(entry => sameRef(entry.ref, ref));
 
-// Undefined when a saved part is missing.
-const resolveBundle = (parts: BulkBundleParts, bundle: BulkBuildBundle): ResolvedBundle | undefined => {
+// `resolved` is undefined when any part is missing, and `missing` then names each one. A gear preset in
+// `unavailableGearSets` is unavailable, any other ref with no entry is missing. A missing part's label is its ref's name.
+const resolveBundle = (
+	parts: BulkBundleParts,
+	bundle: BulkBuildBundle,
+): { resolved: ResolvedBundle | undefined; missing: MissingPart[]; labels: BulkBundlePartLabels } => {
 	const gearSet = partEntry(parts.gearSets, bundle.gearSet);
 	const talents = partEntry(parts.talents, bundle.talents);
 	const rotation = partEntry(parts.rotations, bundle.rotation);
 	const settings = partEntry(parts.settings, bundle.settings);
-	if (gearSet === undefined || talents === undefined || rotation === undefined || settings === undefined) return undefined;
-	return { gearSet, talents, rotation, settings };
+	const missing: MissingPart[] = [];
+	if (gearSet === undefined) {
+		const ref = bundle.gearSet!;
+		missing.push({ part: 'gearSet', ref, kind: parts.unavailableGearSets.some(gated => sameRef(gated, ref)) ? 'unavailable' : 'missing' });
+	}
+	if (talents === undefined) missing.push({ part: 'talents', ref: bundle.talents!, kind: 'missing' });
+	if (rotation === undefined) missing.push({ part: 'rotation', ref: bundle.rotation!, kind: 'missing' });
+	if (settings === undefined) missing.push({ part: 'settings', ref: bundle.settings!, kind: 'missing' });
+	const labels: BulkBundlePartLabels = {
+		gear: gearSet === undefined ? refName(bundle.gearSet!) : gearPartLabel(gearSet),
+		talents: talents === undefined ? refName(bundle.talents!) : talentsLabel(part(talents)),
+		rotation: rotation === undefined ? refName(bundle.rotation!) : rotationLabel(part(rotation)),
+		settings: settings === undefined ? refName(bundle.settings!) : settingsLabel(part(settings)),
+	};
+	if (gearSet === undefined || talents === undefined || rotation === undefined || settings === undefined) return { resolved: undefined, missing, labels };
+	return { resolved: { gearSet, talents, rotation, settings }, missing, labels };
 };
+
+// A grouped gear ref is named as `bulkGearSetName` names its entry.
+export const refName = ({ name, group }: SavedRef): string => (group ? i18n.t('bulk_tab.results.grouped_gear_set', { name, group }) : name);
 
 const gearSetLabel = ({ isCurrent, name }: BulkPart): string => (isCurrent ? i18n.t('bulk_tab.results.current_gear') : name);
 
@@ -113,12 +162,8 @@ export const bundleLabel = ({ gear, talents, rotation, settings }: BulkBundlePar
 
 const part = (entry: { name: string } | null): BulkPart => (entry === null ? CURRENT_PART : { isCurrent: false, name: entry.name });
 
-const resolvedParts = ({ gearSet, talents, rotation, settings }: ResolvedBundle): BulkBundlePartLabels => ({
-	gear: gearSetLabel(gearSet === null ? CURRENT_PART : { isCurrent: false, name: bulkGearSetName(gearSet) }),
-	talents: talentsLabel(part(talents)),
-	rotation: rotationLabel(part(rotation)),
-	settings: settingsLabel(part(settings)),
-});
+const gearPartLabel = (gearSet: BulkGearSetEntry | null): string =>
+	gearSetLabel(gearSet === null ? CURRENT_PART : { isCurrent: false, name: bulkGearSetName(gearSet) });
 
 const options = <E extends { ref: SavedRef; name: string }>(
 	entries: readonly E[],
@@ -147,31 +192,43 @@ const contentKey = (current: CurrentBundle, { gearSet, talents, rotation, settin
 	]);
 };
 
-// The stored bundles whose parts all exist, in stored order, each with the label of the bundle it duplicates: the
-// Current bundle while it is ticked, or an earlier checked one with the same content. A duplicate does not run, and its
-// stored checked state is left as it is, so it is back once the other bundle changes.
+interface FlaggedBundle {
+	index: number;
+	bundle: BulkBuildBundle;
+	/** Undefined for a bundle with a part missing. */
+	resolved: ResolvedBundle | undefined;
+	label: string;
+	parts: BulkBundlePartLabels;
+	duplicateOf: string | null;
+	missing: readonly MissingPart[];
+}
+
+// Every stored bundle, in stored order. A bundle with a part missing keeps its place and its checked state, is labelled
+// by the missing names, and neither duplicates nor is duplicated. Each other one carries the label of the bundle it
+// duplicates: the Current bundle while it is ticked, or an earlier checked one with the same content. A duplicate does
+// not run, and its stored checked state is left as it is, so it is back once the other bundle changes.
 const flaggedBundles = (current: CurrentBundle, parts: BulkBundleParts, bundles: readonly BulkBuildBundle[], currentChecked: boolean) => {
 	const picked = new Map<string, string>(currentChecked ? [[contentKey(current, CURRENT_PARTS), i18n.t('bulk_tab.builds.bundles.current')]] : []);
-	return bundles.flatMap((bundle, index) => {
-		const resolved = resolveBundle(parts, bundle);
-		if (!resolved) return [];
+	return bundles.flatMap((bundle, index): FlaggedBundle[] => {
+		const { resolved, missing, labels } = resolveBundle(parts, bundle);
+		const label = bundle.name || bundleLabel(labels);
+		if (!resolved) return [{ index, bundle, resolved, label, parts: labels, duplicateOf: null, missing }];
 		const content = contentKey(current, resolved);
-		const partLabels = resolvedParts(resolved);
-		const label = bundle.name || bundleLabel(partLabels);
 		const duplicateOf = picked.get(content) ?? null;
 		if (duplicateOf === null && bundle.checked) picked.set(content, label);
-		return [{ index, bundle, resolved, label, parts: partLabels, duplicateOf }];
+		return [{ index, bundle, resolved, label, parts: labels, duplicateOf, missing }];
 	});
 };
 
 export const bulkBundleList = (current: CurrentBundle, parts: BulkBundleParts, bundles: readonly BulkBuildBundle[], currentChecked: boolean): BulkBundleRow[] =>
-	flaggedBundles(current, parts, bundles, currentChecked).map(({ index, bundle, label, parts: partLabels, duplicateOf }) => ({
+	flaggedBundles(current, parts, bundles, currentChecked).map(({ index, bundle, label, parts: partLabels, duplicateOf, missing }) => ({
 		index,
 		bundle,
 		label,
 		parts: partLabels,
 		checked: bundle.checked,
 		duplicateOf,
+		missing,
 	}));
 
 const refKey = (entry: { ref: SavedRef } | null) => (entry === null ? [CURRENT_REF.name, CURRENT_REF.preset] : [entry.ref.name, entry.ref.preset]);
@@ -193,8 +250,8 @@ const bundleRun = (current: CurrentBundle, index: number, name: string, { gearSe
 	buildKey: JSON.stringify([talents, rotation, settings].map(refKey)),
 });
 
-// The Current bundle runs first while it is ticked, then every checked bundle the list shows that duplicates none, in
-// list order.
+// The Current bundle runs first while it is ticked, then every checked bundle with no part missing that duplicates none,
+// in list order.
 export const bulkBundleRuns = (
 	current: CurrentBundle,
 	parts: BulkBundleParts,
@@ -202,13 +259,13 @@ export const bulkBundleRuns = (
 	currentChecked: boolean,
 ): BulkBundleRun[] => [
 	...(currentChecked ? [bundleRun(current, -1, '', CURRENT_PARTS)] : []),
-	...flaggedBundles(current, parts, bundles, currentChecked)
-		.filter(({ bundle, duplicateOf }) => bundle.checked && duplicateOf === null)
-		.map(({ index, bundle, resolved }) => bundleRun(current, index, bundle.name, resolved)),
+	...flaggedBundles(current, parts, bundles, currentChecked).flatMap(({ index, bundle, resolved, duplicateOf }) =>
+		resolved && bundle.checked && duplicateOf === null ? [bundleRun(current, index, bundle.name, resolved)] : [],
+	),
 ];
 
-// The labels a bundle's name may not take: the Current bundle's, every other listed bundle's, and the name of every other
-// stored bundle, listed or not. `index` is the bundle being edited, null for a new one.
+// The labels a bundle's name may not take: the Current bundle's, every other row's, and every other stored bundle's
+// name. `index` is the bundle being edited, null for a new one.
 export const takenBundleLabels = (rows: readonly BulkBundleRow[], bundles: readonly BulkBuildBundle[], index: number | null): string[] => [
 	i18n.t('bulk_tab.builds.bundles.current'),
 	...rows.flatMap(row => (row.index === index ? [] : [row.label])),
@@ -249,21 +306,39 @@ export const setBulkBundleChecked = (player: Player<any>, index: number, checked
 
 export const setBulkCurrentBundleChecked = (player: Player<any>, checked: boolean) => setBundles(player, [...bulkState(player).bundles], checked);
 
-const savedPartGone = <E extends { ref: SavedRef }>(entries: readonly E[], ref: SavedRef | undefined): boolean =>
-	!!ref && !ref.preset && partEntry(entries, ref) === undefined;
-
-// Drops every stored bundle with a saved part that is missing, so an entry of that name coming back does not bring
-// the bundle back. A preset part that is not pickable now, such as one its `enableWhen` hides, keeps
-// the bundle stored. The bundle has no row and does not run until the preset is pickable again. It writes the store, so
-// it runs outside render.
-export const pruneBulkBundles = (player: Player<any>, parts: BulkBundleParts): void => {
-	const { bundles } = bulkState(player);
-	const kept = bundles.filter(
-		bundle =>
-			!savedPartGone(parts.gearSets, bundle.gearSet) &&
-			!savedPartGone(parts.talents, bundle.talents) &&
-			!savedPartGone(parts.rotations, bundle.rotation) &&
-			!savedPartGone(parts.settings, bundle.settings),
-	);
-	if (kept.length < bundles.length) setBundles(player, kept);
+const storedRef = {
+	gearSet: ({ name, preset, group }: SavedRef) => BulkGearSetRef.create({ name, preset, group: group ?? '' }),
+	talents: ({ name, preset }: SavedRef) => BulkTalentRef.create({ name, preset }),
+	rotation: ({ name, preset }: SavedRef) => BulkRotationRef.create({ name, preset }),
+	settings: ({ name, preset }: SavedRef) => BulkSettingsRef.create({ name, preset }),
 };
+
+export const bundleRefs = (picks: Record<BundlePart, SavedRef>): Pick<BulkBuildBundle, BundlePart> => ({
+	gearSet: storedRef.gearSet(picks.gearSet),
+	talents: storedRef.talents(picks.talents),
+	rotation: storedRef.rotation(picks.rotation),
+	settings: storedRef.settings(picks.settings),
+});
+
+// Each repair replaces the ref in every stored bundle holding `from` in that part, and the bundle keeps its name and
+// checked state. A write only when a bundle changes.
+export const repairBulkBundles = (player: Player<any>, repairs: readonly BundleRepair[]): void => {
+	const { bundles } = bulkState(player);
+	let changed = false;
+	const repaired = bundles.map(bundle => {
+		let next = bundle;
+		for (const { part, from, to } of repairs) {
+			if (!next[part] || !sameRef(next[part], from)) continue;
+			next = { ...next, [part]: storedRef[part](to) };
+		}
+		changed ||= next !== bundle;
+		return next;
+	});
+	if (changed) setBundles(player, repaired);
+};
+
+/** The rows of the other bundles missing the same part ref, which one repair fixes too. */
+export const countMissing = (rows: readonly BulkBundleRow[], part: BundlePart, ref: SavedRef, exceptIndex: number | null): number =>
+	rows.filter(
+		row => row.index !== exceptIndex && row.missing.some(missing => missing.kind === 'missing' && missing.part === part && sameRef(missing.ref, ref)),
+	).length;

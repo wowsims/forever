@@ -45,6 +45,12 @@ export const bulkGearSetEntries = (
 	),
 ];
 
+// The refs of the presets `bulkGearSetEntries` leaves out because their `enableWhen` fails for the player.
+export const unavailableBulkGearSets = (presets: readonly PresetGear[], player: Player<any>): BulkGearSetRef[] =>
+	presets
+		.filter(preset => preset.enableWhen && !preset.enableWhen(player))
+		.map(preset => BulkGearSetRef.create({ name: preset.name, preset: true, group: preset.group }));
+
 export const pickableBulkGearSets = (host: IndividualSimHost<any>): BulkGearSetEntry[] =>
 	bulkGearSetEntries(
 		host.individualConfig.presets.gear,

@@ -431,27 +431,32 @@ describe('BulkTabBody in Builds mode', () => {
 		expect(within(column('builds')).queryByRole('button', { name: 'New preset' })).toBeNull();
 	});
 
-	it('drops a bundle from the list and from storage once its saved gear set is deleted', () => {
+	it('keeps a bundle in its place, unticked and marked missing, once its saved gear set is deleted', () => {
 		const raid = bundle({ gearSet: ['My raid set', false] });
 		const player = mount({ bundles: [raid, ARMS_FURY] });
+		const raidLabel = 'My raid set · Current talents · Current rotation · Current settings';
 
-		expect(bundleRows()).toEqual(['Current bundle', 'My raid set · Current talents · Current rotation · Current settings', ARMS_FURY_LABEL]);
+		expect(bundleRows()).toEqual(['Current bundle', raidLabel, ARMS_FURY_LABEL]);
 
 		act(() => {
 			localStorage.setItem(KEYS.gear, '{}');
 			window.dispatchEvent(new StorageEvent('storage', { key: KEYS.gear }));
 		});
 
-		expect(bundleRows()).toEqual(['Current bundle', ARMS_FURY_LABEL]);
-		expect(bulkState(player).bundles).toEqual([ARMS_FURY]);
-		expect(storedBundles(player)).toEqual([ARMS_FURY]);
+		expect(bundleRows()).toEqual(['Current bundle', raidLabel, ARMS_FURY_LABEL]);
+		expect(state(raidLabel)).toEqual(['false', 'true']);
+		expect(screen.getByText('⚠ Missing: Gear set "My raid set"')).toBeTruthy();
+		expect(bulkState(player).bundles).toEqual([raid, ARMS_FURY]);
+		expect(storedBundles(player)).toBeUndefined();
 	});
 
-	it('keeps every stored bundle until the sim is ready, then drops only one whose saved part is gone', () => {
+	it('lists a bundle with a part missing only once the sim is ready, and never drops a stored bundle', () => {
 		init.ready = false;
 		const raid = bundle({ gearSet: ['My raid set', false] });
 		const gone = bundle({ gearSet: ['Deleted set', false] });
 		const player = mount({ bundles: [raid, gone, ARMS_FURY] });
+		const raidLabel = 'My raid set · Current talents · Current rotation · Current settings';
+		const goneLabel = 'Deleted set · Current talents · Current rotation · Current settings';
 
 		expect(bundleRows()).toEqual(['Current bundle', ARMS_FURY_LABEL]);
 		expect(bulkState(player).bundles).toEqual([raid, gone, ARMS_FURY]);
@@ -459,9 +464,11 @@ describe('BulkTabBody in Builds mode', () => {
 
 		act(setReady);
 
-		expect(bundleRows()).toEqual(['Current bundle', 'My raid set · Current talents · Current rotation · Current settings', ARMS_FURY_LABEL]);
-		expect(bulkState(player).bundles).toEqual([raid, ARMS_FURY]);
-		expect(storedBundles(player)).toEqual([raid, ARMS_FURY]);
+		expect(bundleRows()).toEqual(['Current bundle', raidLabel, goneLabel, ARMS_FURY_LABEL]);
+		expect(state(raidLabel)).toEqual(['true', null]);
+		expect(state(goneLabel)).toEqual(['false', 'true']);
+		expect(screen.getAllByText(/^⚠ Missing: /).map(element => element.textContent)).toEqual(['⚠ Missing: Gear set "Deleted set"']);
+		expect(bulkState(player).bundles).toEqual([raid, gone, ARMS_FURY]);
 	});
 
 	it('shows the later of two bundles whose rotation picks resolve to the same list disabled, naming the earlier, and keeps it editable and deletable', () => {
