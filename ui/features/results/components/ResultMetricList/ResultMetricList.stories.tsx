@@ -18,6 +18,16 @@ type Story = StoryObj<typeof meta>;
 
 export const Row: Story = {};
 
+export const RowOnAPhone: Story = {
+	decorators: [
+		Story => (
+			<div className="w-90">
+				<Story />
+			</div>
+		),
+	],
+};
+
 export const List: Story = {
 	args: { layout: 'list' },
 	decorators: [

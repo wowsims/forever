@@ -1,5 +1,4 @@
 import { Icon } from '@ui-kit/Icon';
-import { Table, TableCell, TableHeaderCell, TableRow } from '@ui-kit/Table';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import clsx from 'clsx';
 import { useId } from 'react';
@@ -26,40 +25,33 @@ export const ResultMetricList = ({ metrics, layout, referenceDiffs, size = 'md' 
 	return (
 		<>
 			{layout === 'row' ? (
-				<Table striped hover className="ui-metrics-table" testId="metrics-table">
-					<thead data-testid="metrics-table-header">
-						<TableRow testId="metrics-table-header-row">
-							{metrics.map(({ metric, name, extraClass }) => (
-								<TableHeaderCell
-									key={metric}
-									testId="metrics-table-header-cell"
-									className={['ui-metrics-header-cell font-bold', extraClass]}
-									data-metric={metric}
-									data-metric-category={resultMetricCategories[metric]}
-									{...anchorFor(metric)}>
-									{name}
-								</TableHeaderCell>
-							))}
-						</TableRow>
-					</thead>
-					<tbody data-testid="metrics-table-body">
-						<TableRow>
-							{metrics.map(column => (
-								<TableCell key={column.metric} className={['ui-metrics-cell text-center align-top font-bold', column.extraClass]}>
-									<div data-testid="topline-result-avg" className="text-2xl">
-										{formatAverage(column, layout)}
-									</div>
-									{column.stdev ? (
-										<div data-testid="topline-result-stdev" className="text-ui font-normal">
-											<Icon name="plus-minus" size="xs" /> {formatStdev(column, layout)}
-										</div>
-									) : undefined}
-									<ResultReferenceDiff diff={referenceDiffs?.[column.metric]} tooltipId={diffTooltipId} />
-								</TableCell>
-							))}
-						</TableRow>
-					</tbody>
-				</Table>
+				// One unit per metric, so a row that outgrows its width wraps whole metrics onto the next line. Each unit's left
+				// divider sits one pixel outside the row at the start of a line, where the row clips it.
+				<div className="flex flex-wrap gap-y-2 overflow-hidden" data-testid="topline-metrics">
+					{metrics.map(column => (
+						<div
+							key={column.metric}
+							data-testid="topline-metric"
+							className={clsx(
+								'-ml-px flex flex-auto cursor-pointer flex-col items-center border-l border-white/20 px-2 font-bold',
+								column.extraClass,
+							)}
+							data-metric={column.metric}
+							data-metric-category={resultMetricCategories[column.metric]}
+							{...anchorFor(column.metric)}>
+							<div className="whitespace-nowrap">{column.name}</div>
+							<div data-testid="topline-result-avg" className="text-2xl whitespace-nowrap">
+								{formatAverage(column, layout)}
+							</div>
+							{column.stdev ? (
+								<div data-testid="topline-result-stdev" className="text-ui font-normal">
+									<Icon name="plus-minus" size="xs" /> {formatStdev(column, layout)}
+								</div>
+							) : undefined}
+							<ResultReferenceDiff diff={referenceDiffs?.[column.metric]} tooltipId={diffTooltipId} />
+						</div>
+					))}
+				</div>
 			) : (
 				metrics.map(column => (
 					<div
