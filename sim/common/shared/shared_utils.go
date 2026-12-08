@@ -738,6 +738,10 @@ func withProcEnergize(character *core.Character, row *spelldata.Spell, handler c
 // rolls no miss, dodge or parry (EV-0164), and crits the way damage to its own caster does.
 func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell, asProc bool) core.SpellConfig {
 	config := spelldata.SpellConfig(&character.Unit, damage, damageShape(damage), castBy(asProc))
+	// A spell whose mechanic is stun misses a stun-immune target whole, its damage included (EV-0088).
+	if damage.IsStun() {
+		config.Flags |= core.SpellFlagStun
+	}
 
 	defenseType := damageDefenseType(config.DefenseType, config.SpellSchool, false)
 	config.DefenseType = defenseType
@@ -773,7 +777,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 
 	single := make(core.SpellResultSlice, 1)
 	creatureTypes := damage.TargetCreatureTypes()
-	onLanding := bothAfter(debuffOnLanding(character, damage), leechOnLanding(character, config, effect))
+	onLanding := bothAfter(bothAfter(debuffOnLanding(character, damage), stunOnLanding(character, damage)), leechOnLanding(character, config, effect))
 	periodic := damage.PeriodicDamageEffect()
 	if periodic == spelldata.NilEffect {
 		multiTarget := effect.HitsAnArea() || effect.ChainTargets > 1
