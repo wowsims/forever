@@ -2273,6 +2273,51 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_stealth-FullBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 962.59302
+  tps: 683.44104
+  hps: 67.79472
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_stealth-FullBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 841.63507
+  tps: 597.5609
+  hps: 67.79472
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_stealth-FullBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 928.31718
+  tps: 659.1052
+  hps: 71.5225
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_stealth-NoBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 378.59955
+  tps: 268.80568
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_stealth-NoBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 324.88775
+  tps: 230.6703
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_stealth-NoBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 368.26003
+  tps: 261.46462
+ }
+}
+dps_results: {
  key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
   dps: 1036.99552
@@ -2360,6 +2405,186 @@ dps_results: {
  value: {
   dps: 510.1417
   tps: 362.2006
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default_stealth-FullBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 1038.94597
+  tps: 737.65164
+  hps: 60.89833
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default_stealth-FullBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 1038.94597
+  tps: 737.65164
+  hps: 60.89833
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default_stealth-FullBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 1044.38233
+  tps: 741.51145
+  hps: 63.23667
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default_stealth-NoBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 507.43754
+  tps: 360.28066
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default_stealth-NoBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 507.43754
+  tps: 360.28066
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default_stealth-NoBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 499.79673
+  tps: 354.85568
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default-FullBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 1005.77934
+  tps: 714.10333
+  hps: 63.5925
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default-FullBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 1005.77934
+  tps: 714.10333
+  hps: 63.5925
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default-FullBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 1042.74033
+  tps: 740.34563
+  hps: 66.9475
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default-NoBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 412.22478
+  tps: 292.67959
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default-NoBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 412.22478
+  tps: 292.67959
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default-NoBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 417.63893
+  tps: 296.52364
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 1014.49736
+  tps: 720.29313
+  hps: 63.5925
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 1014.49736
+  tps: 720.29313
+  hps: 63.5925
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 1053.953
+  tps: 748.30663
+  hps: 66.9475
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 416.73243
+  tps: 295.88003
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 416.73243
+  tps: 295.88003
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 423.18929
+  tps: 300.4644
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default_stealth-FullBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 1008.68576
+  tps: 716.16689
+  hps: 63.60944
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default_stealth-FullBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 1008.68576
+  tps: 716.16689
+  hps: 63.60944
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default_stealth-FullBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 1058.36407
+  tps: 751.43849
+  hps: 66.49
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default_stealth-NoBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 424.3651
+  tps: 301.29922
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default_stealth-NoBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 424.3651
+  tps: 301.29922
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Hemo Seal Fate-Rogue-default_stealth-NoBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 429.82909
+  tps: 305.17865
  }
 }
 dps_results: {
@@ -2453,6 +2678,51 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default_stealth-FullBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 981.68612
+  tps: 696.99715
+  hps: 68.1675
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default_stealth-FullBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 981.68612
+  tps: 696.99715
+  hps: 68.1675
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default_stealth-FullBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 1077.41555
+  tps: 764.96504
+  hps: 69.3875
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default_stealth-NoBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 343.44286
+  tps: 243.84443
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default_stealth-NoBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 343.44286
+  tps: 243.84443
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default_stealth-NoBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 372.35983
+  tps: 264.37548
+ }
+}
+dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
   dps: 920.71583
@@ -2540,6 +2810,51 @@ dps_results: {
  value: {
   dps: 375.49475
   tps: 266.60127
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_stealth-FullBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 941.49331
+  tps: 668.46025
+  hps: 67.59139
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_stealth-FullBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 835.87951
+  tps: 593.47445
+  hps: 67.59139
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_stealth-FullBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 932.98698
+  tps: 662.42075
+  hps: 71.5225
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_stealth-NoBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 366.54546
+  tps: 260.24728
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_stealth-NoBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 322.87524
+  tps: 229.24142
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_stealth-NoBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 369.08875
+  tps: 262.05302
  }
 }
 dps_results: {
@@ -2633,6 +2948,186 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default_stealth-FullBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 1038.60504
+  tps: 737.40958
+  hps: 60.93222
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default_stealth-FullBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 1038.60504
+  tps: 737.40958
+  hps: 60.93222
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default_stealth-FullBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 1046.72391
+  tps: 743.17397
+  hps: 63.23667
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default_stealth-NoBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 505.32702
+  tps: 358.78218
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default_stealth-NoBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 505.32702
+  tps: 358.78218
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default_stealth-NoBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 496.96486
+  tps: 352.84505
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default-FullBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 1004.76964
+  tps: 713.38645
+  hps: 63.45694
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default-FullBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 1004.76964
+  tps: 713.38645
+  hps: 63.45694
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default-FullBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 1048.94785
+  tps: 744.75298
+  hps: 66.795
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default-NoBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 410.08988
+  tps: 291.16381
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default-NoBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 410.08988
+  tps: 291.16381
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default-NoBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 416.53058
+  tps: 295.73671
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 1013.18417
+  tps: 719.36076
+  hps: 63.45694
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 1013.18417
+  tps: 719.36076
+  hps: 63.45694
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 1060.00986
+  tps: 752.607
+  hps: 66.795
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 414.53347
+  tps: 294.31876
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 414.53347
+  tps: 294.31876
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 422.13711
+  tps: 299.71735
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default_stealth-FullBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 1003.58776
+  tps: 712.54731
+  hps: 63.49083
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default_stealth-FullBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 1003.58776
+  tps: 712.54731
+  hps: 63.49083
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default_stealth-FullBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 1061.7222
+  tps: 753.82276
+  hps: 66.49
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default_stealth-NoBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 416.88051
+  tps: 295.98516
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default_stealth-NoBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 416.88051
+  tps: 295.98516
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Hemo Seal Fate-Rogue-default_stealth-NoBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 428.21979
+  tps: 304.03605
+ }
+}
+dps_results: {
  key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
   dps: 979.98151
@@ -2720,6 +3215,51 @@ dps_results: {
  value: {
   dps: 379.97115
   tps: 269.77951
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default_stealth-FullBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 979.3467
+  tps: 695.33616
+  hps: 68.13361
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default_stealth-FullBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 979.3467
+  tps: 695.33616
+  hps: 68.13361
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default_stealth-FullBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 1072.63909
+  tps: 761.57376
+  hps: 69.33667
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default_stealth-NoBuffs-0.0yards-LongMultiTarget"
+ value: {
+  dps: 339.56276
+  tps: 241.08956
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default_stealth-NoBuffs-0.0yards-LongSingleTarget"
+ value: {
+  dps: 339.56276
+  tps: 241.08956
+ }
+}
+dps_results: {
+ key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default_stealth-NoBuffs-0.0yards-ShortSingleTarget"
+ value: {
+  dps: 366.98226
+  tps: 260.5574
  }
 }
 dps_results: {
