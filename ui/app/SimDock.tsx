@@ -26,7 +26,8 @@ export interface SimDockProps {
 /**
  * The sidebar below `lg`: a bar pinned to the bottom of the screen with the run's result and actions and the tabs, and a
  * sheet over the page with the rest of the sidebar. The sheet stays open through a press on the bar, so a run started
- * from the bar fills the results it shows. The bar stacks above the sheet, so a sheet dragged down slides under it.
+ * from the bar fills the results it shows, and closes when its results link opens the Results tab under it. The bar
+ * stacks above the sheet, so a sheet dragged down slides under it.
  */
 export const SimDock = ({ host, sim, spec, simReady }: SimDockProps) => {
 	const bar = useRef<HTMLDivElement>(null);
@@ -53,7 +54,7 @@ export const SimDock = ({ host, sim, spec, simReady }: SimDockProps) => {
 								</Button>
 							}>
 							<div className="@container flex flex-col gap-4">
-								<SimSidebarBody host={host} sim={sim} simReady={simReady} />
+								<SimSidebarBody host={host} sim={sim} simReady={simReady} onBreakdownOpen={() => setOpen(false)} />
 								<SpecReleaseInfo spec={spec} className="border-t border-border pt-2 text-xs text-muted" />
 							</div>
 						</Drawer>

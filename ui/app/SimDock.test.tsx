@@ -1,4 +1,4 @@
-import { TabActivationContext } from '@features/hooks/useActivateTab';
+import { RESULTS_TAB_ID, TabActivationContext } from '@features/hooks/useActivateTab';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -15,16 +15,18 @@ vi.mock('./SimPresetsDialog', () => ({ SimPresetsDialog: () => null }));
 vi.mock('@features/character-stats', () => ({ CharacterStats: () => <div data-testid="character-stats" /> }));
 vi.mock('@sim/hooks/useSimStatus', () => ({ useSimStatus: () => ({ status: 'ready', error: null }) }));
 vi.mock('@features/results/components/SimResultsPanel', () => ({
-	SimResultsPanel: () => <div data-testid="results-viewer" />,
+	SimResultsPanel: ({ onOpenBreakdown }: { onOpenBreakdown?: () => void }) => (
+		<div data-testid="results-viewer">{onOpenBreakdown && <button data-testid="results-open-breakdown" onClick={onOpenBreakdown} />}</div>
+	),
 	SimResultReadout: () => <span data-testid="sim-result-readout" />,
 	SimWarnings: () => <div data-testid="warning-zone" />,
 }));
 
 const host = { disabled: false, simDisabled: false, warnings: {} } as SimHostObject<any>;
 
-const renderDock = () =>
+const renderDock = (activateTab = vi.fn()) =>
 	render(
-		<TabActivationContext value={vi.fn()}>
+		<TabActivationContext value={activateTab}>
 			<SimDock host={host} sim={{} as never} spec={{} as never} simReady />
 		</TabActivationContext>,
 	);
@@ -63,5 +65,16 @@ describe('SimDock', () => {
 
 		press(screen.getByTestId('sim-tabs'));
 		expect(toggle.getAttribute('aria-expanded')).toBe('false');
+	});
+
+	it('closes the sheet when its results link opens the Results tab', () => {
+		const activateTab = vi.fn();
+		renderDock(activateTab);
+		fireEvent.click(screen.getByTestId('sim-dock-toggle'));
+
+		fireEvent.click(screen.getByTestId('results-open-breakdown'));
+
+		expect(activateTab).toHaveBeenCalledWith(RESULTS_TAB_ID);
+		expect(screen.getByTestId('sim-dock-toggle').getAttribute('aria-expanded')).toBe('false');
 	});
 });
