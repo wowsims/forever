@@ -1446,7 +1446,7 @@ func TestAreaFactorsListUnderTheirSourceOnTheSheet(t *testing.T) {
 
 // Draconic Infused Emblem 22268's 1318931 rolls the spell's chance on every landed harmful spell hit,
 // one that deals no damage and a magic spell with no proc mask, as a curse is, too, and on nothing
-// else.
+// else. Two worn copies roll once each.
 func TestDraconicInfusedEmblemRollsOnLandedSpellHits(t *testing.T) {
 	const hurricaneTick, flamestrikeTick = 1278759, 1279990
 	if !spelldata.MustFind(hurricaneTick).IsAProc() || spelldata.MustFind(flamestrikeTick).IsAProc() {
@@ -1476,22 +1476,37 @@ func TestDraconicInfusedEmblemRollsOnLandedSpellHits(t *testing.T) {
 		return procs
 	}
 
-	t.Run("chance", func(t *testing.T) {
-		sim, character, buff := wearer(t)
-		spell := fireSpell(&character.Unit)
-		want := spelldata.MustFind(1318931).StatedChance()
-		if want <= 0 || want >= 1 {
-			t.Fatalf("1318931 states a chance of %v, want one between none and certain", want)
-		}
-		const hits = 4000
-		got := procs(t, sim, buff, hits, func() {
-			character.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit, Damage: 100})
+	chance := spelldata.MustFind(1318931).StatedChance()
+	if chance <= 0 || chance >= 1 {
+		t.Fatalf("1318931 states a chance of %v, want one between none and certain", chance)
+	}
+	for _, copies := range []struct {
+		name   string
+		second int32
+		want   float64
+	}{
+		{"chance", 0, chance},
+		{"chance with two copies", 22268, 1 - (1-chance)*(1-chance)},
+	} {
+		t.Run(copies.name, func(t *testing.T) {
+			equipment := equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 22268})
+			equipment.Items[proto.ItemSlot_ItemSlotTrinket2].Id = copies.second
+			sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, equipment)
+			buff := character.GetAuraByID(core.ActionID{SpellID: 1318930})
+			if buff == nil {
+				t.Fatal("22268 registers no 1318930")
+			}
+			spell := fireSpell(&character.Unit)
+			const hits = 4000
+			got := procs(t, sim, buff, hits, func() {
+				character.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit, Damage: 100})
+			})
+			mean, deviation := copies.want*hits, math.Sqrt(copies.want*(1-copies.want)*hits)
+			if math.Abs(float64(got)-mean) > 4*deviation {
+				t.Errorf("%d landed spell hits procced it %d times, want about %.0f", hits, got, mean)
+			}
 		})
-		mean, deviation := want*hits, math.Sqrt(want*(1-want)*hits)
-		if math.Abs(float64(got)-mean) > 4*deviation {
-			t.Errorf("%d landed spell hits procced it %d times, want about %.0f", hits, got, mean)
-		}
-	})
+	}
 
 	for _, event := range []struct {
 		name string

@@ -536,7 +536,9 @@ func init() {
 	// This spell damage increase is doubled against Dragonkin.
 	//
 	// The spell's lone harmful-spell bit decodes to a cast, so the listener is moved to landed spell hits
-	// by hand. Misses are undetermined, so only landed spells roll.
+	// by hand. Misses are undetermined, so only landed spells roll. Each of two worn copies rolls on its
+	// own for the one buff, so the effect registered once rolls the chance that either procs, on the
+	// trinkets worn when the hit lands.
 	// Proc chance measurement in EV-0115.
 	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 1318931, BuffSpellID: 1318930,
 		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
@@ -544,6 +546,17 @@ func init() {
 			trigger.Outcome = core.OutcomeLanded
 			trigger.RequireDamageDealt = false
 			harmfulSpells(character, trigger)
+			chance, condition := trigger.ProcChance, trigger.ExtraCondition
+			trigger.ProcChance = 1
+			trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+				if !condition(sim, spell, result) {
+					return false
+				}
+				if character.Trinket1().ID == 22268 && character.Trinket2().ID == 22268 {
+					return sim.Proc(1-(1-chance)*(1-chance), "Draconic Infused Emblem")
+				}
+				return sim.Proc(chance, "Draconic Infused Emblem")
+			}
 		}},
 		[]shared.ItemVariant{
 			{ItemID: 22268, ItemName: "Draconic Infused Emblem"},
