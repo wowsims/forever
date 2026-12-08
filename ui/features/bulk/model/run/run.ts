@@ -3,7 +3,7 @@ import { percentDone } from '@features/results/model/target_precision';
 import { readSavedSettings } from '@features/settings/model/saved_settings';
 import { BulkSettings, ProgressMetrics } from '@generated/proto/api';
 import { APLRotation } from '@generated/proto/apl';
-import { type Encounter, type Faction, Profession } from '@generated/proto/common';
+import { type Faction, Profession } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { BulkDropsCombined, BulkEncounterResults, BulkEncounterSetup, BulkResults, BulkSimOverrides } from '@sim/bulk/types';
 import type { Player } from '@sim/player/player';
@@ -25,7 +25,7 @@ import { bulkEncounterRuns, pickableBulkEncounters } from '../builds/encounters'
 import { dropsCacheHits, dropsUncachedRequest, dropsUncachedSettings, storeDropsRows, withDropsCachedRows } from '../drops/cache';
 import { dropsCombinedSets } from '../drops/combined';
 import { dropsGap } from '../drops/results';
-import { dropsRequestSettings } from '../drops/settings';
+import { dropsRequestSettings, dropsTargetErrorPct } from '../drops/settings';
 import { createBulkSettingsProto } from '../gear/settings';
 import { BULK_MODE_FIELDS, bulkRunMode } from '../mode';
 import { type BulkFinishedRequest, rankEncounterResults } from '../results/results';
@@ -144,6 +144,7 @@ const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, title: st
 const dropsOverrides = (host: IndividualSimHost<any>): BulkSimOverrides => ({
 	encounter: batchEncounterSetup(host).encounter,
 	rankToBaseline: true,
+	targetErrorPct: dropsTargetErrorPct(host.sim.getShowPowerTools(), bulkState(host.player)),
 });
 
 // A reply to an older request writes nothing: the workers can answer two overlapping counts out of order. Drops counts
@@ -379,14 +380,14 @@ const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, top
 	});
 };
 
-// One request for every Drops card's combined set, after the run's own steps. It ranks to the baseline, so every set is
-// a row and none is culled. The request's seed differs from the run's, so each gain is the paired difference to this request's own
-// baseline.
+// One request for every Drops card's combined set, after the run's own steps, on the Drops request's encounter and target.
+// It ranks to the baseline, so every set is a row and none is culled. The request's seed differs from the run's, so each
+// gain is the paired difference to this request's own baseline.
 const runDropsCombined = async (
 	host: IndividualSimHost<any>,
 	signal: AbortSignal,
 	results: BulkResults,
-	encounter: Encounter,
+	{ encounter, targetErrorPct }: BulkSimOverrides,
 	runSources: readonly string[],
 	runFaction: Faction,
 ): Promise<Map<string, BulkDropsCombined> | null> => {
@@ -406,7 +407,7 @@ const runDropsCombined = async (
 		host,
 		signal,
 		BulkSettings.create(),
-		{ encounter, candidates, rankToBaseline: true },
+		{ encounter, candidates, rankToBaseline: true, targetErrorPct },
 		i18n.t('bulk_tab.progress.combined_gain_rounds'),
 	);
 
@@ -544,7 +545,14 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 		}
 		// After the push, so a cancel or error here keeps the run's own results.
 		if (dropsCombinedGain && entries.length) {
-			dropsCombined = await runDropsCombined(host, abortSignal, entries[0].results, plan[0].encounter.encounter, dropsRunSources, dropsRunFaction);
+			dropsCombined = await runDropsCombined(
+				host,
+				abortSignal,
+				entries[0].results,
+				plan[0].steps[0].requests[0].overrides,
+				dropsRunSources,
+				dropsRunFaction,
+			);
 		}
 	} catch (error) {
 		runError = error;

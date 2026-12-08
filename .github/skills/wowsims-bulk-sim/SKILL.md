@@ -232,6 +232,9 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
   leave in that round. Every shown row therefore ends at the same count and ranks by mean over the same iterations, the
   order the rule settled. `rank_to_baseline` (below) is the exception. There each row ends at its own count.
 - The precision rule is the request's own setting, as Simulate sends it (`makeRaidSimRequest` with `precision`).
+    - Gear and Builds requests take Simulate's precision (`Sim.getRunPrecision`).
+    - A request with `BulkSimOverrides.targetErrorPct` runs Target ± at that target, whatever Simulate's mode and target.
+      It carries Simulate's Max, which the ranking leaves unread like any Max. Only Drops sends one (below).
     - With Target ± each one's 95 % ± of its DPS is at most the target (`rounds.ErrorPct`).
     - With a fixed count each runs at least that count in whole blocks.
     - A precision whose target is 0 or below, or not a number, is an error (`validateBulkSimFinish`). So is a request
@@ -453,6 +456,8 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
 - **Drops** answers which drop from the ticked sources beats the worn gear.
     - The Setup pane (`DropsSetup`) holds the Sources tree (`dropsSourceTree`) and the Items card.
     - The run card holds `DropsRunCount` and the Batch encounter block, with no Top results field.
+    - With power tools on, a cog beside the run button opens the Target ± field (`DropsTargetField`), as Simulate's
+      cog does (`BulkSettingsView.runPrecision`). The cog moves with the button into the dock's bar and is off during a run.
     - While the run button is off and the card shows no other reason, a line under it says what the run still needs
       (`BulkSettingsView.hint`). Drops says to tick a source, or that no ticked item is left once a source is ticked.
       Gear says to add an item while its count is under 2. A pending count, a run, a count error and a Builds card show
@@ -515,21 +520,27 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       `Player.passesItemFilters` holds the checks both lists run. Drops runs them for each item's first slot.
     - Search and filters only change what the dialog shows. A ticked item they hide stays ticked and is sent. Neither
       reaches `BulkSettings`, the seed or the count.
-- Seven keys store the Drops picks per spec:
+- Eight keys store the Drops picks per spec:
     - `bulk-drops-sources.v1` (the ticked leaf keys, sorted),
     - `bulk-drops-excluded.v1` (item ids unticked under them),
     - `bulk-drops-view.v1` (`bosses` or `items`),
     - `bulk-drops-order.v1` (the Bosses view's order, `BULK_DROPS_ORDERS`),
     - `bulk-drops-item-order.v1` (the Items view's order, `BULK_DROPS_ITEM_ORDERS`: `gain` until set, or `slot`),
     - `bulk-drops-filters.v1` (the dialog's filters),
-    - `bulk-drops-combined-gain.v1` (`true` or `false`, the Combined gain tick in `DropsRunCount`, off until set).
+    - `bulk-drops-combined-gain.v1` (`true` or `false`, the Combined gain tick in `DropsRunCount`, off until set),
+    - `bulk-drops-target.v1` (the Target ± in percent, `BulkSlice.dropsTarget`, `ROUND_DEFAULT_TARGET_ERROR_PCT` until
+      set). A blob that does not parse, or holds 0 or below, loads as nothing stored.
 
-    The sources and excluded ids bump `settings` so the count refreshes. The view, both orders, the filters and the
-    tick do not.
+    The sources, the excluded ids and the target bump `settings` so the count refreshes. The target moves the cache key.
+    The view, both orders, the filters and the tick do not bump it.
 
 - The Drops request (`dropsRequestSettings`) is `BulkSettings` with `single_change` on, the picked item ids as `items`
   and Gear's enchant pool (`enchantPresetPool`).
     - It sends `rankToBaseline`. So the ranking shows every candidate and returns each once in `top_results`.
+    - It always runs in Target ± mode, at its own target (`dropsTargetErrorPct`, sent as `BulkSimOverrides.targetErrorPct`).
+      With power tools on that is the stored target, and without them `ROUND_DEFAULT_TARGET_ERROR_PCT` (0.1).
+    - Simulate's mode, count and Target ± never reach a Drops request. The count and the cache read build the request
+      with the same target. The progress line's "→ N%" shows the target the request carries.
     - The run ranks every returned row (`rankEncounterResults` with 0).
 - The Drops run card and the dock bar count candidates, not combinations. They count every candidate of the picks,
   the current gear left out.
@@ -539,8 +550,8 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - An all-worn pick counts 0 and Simulate stays off. One uncached candidate is enough to run. While the cache holds a
       row, none is needed (`canRunDropsBatch`, `canRunBatch` with a minimum of 1, or 0).
     - `useCanRunDrops` holds Simulate off until the sim is ready.
-    - In Drops the count reruns on every sim change (`subscribeSimChange`), as any input of the request moves the cache
-      key.
+    - In Drops the count reruns on every sim change (`subscribeSimChange`), as any input of the request but the Max
+      moves the cache key.
     - Its iterations are the rank to the baseline's estimate (`bulkDropsIterations`,
       `estimateRankToBaselineIterations`).
     - The row for the iterations, `TotalIterations`, is shared with the Gear and Builds cards and carries the limit
@@ -608,6 +619,8 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - The key (`dropsCacheKey`) is the request `Sim.makeBulkSimRequest` builds, seed included, with its request ids,
       the player's database and `BulkSettings.items` cleared. `CURRENT_API_VERSION` and `BUILD_INFO.commit` follow,
       then `:<item id>`.
+    - The key hashes `simOptions.precision`, its Max cleared, with the rest of the request. So a pick simmed at another
+      Target ± is simmed again.
     - A local dev flow names the commit it started on, which a Go edit does not move. The dev flows are `vite serve`
       in `make devmode`, and `vite build -m development --watch` beside the air-rebuilt Go server in
       `make rundevserver`.
@@ -637,8 +650,8 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - The row brings every slot it changed, so the generator's hand rules carry over. A ring may take the other ring
       slot.
     - A card where fewer than two fit gets no set.
-    - The request sends the sets as `candidates` with `rankToBaseline` and `BulkSettings.create()`. They are deduped by
-      gear key (two cards can share a set), so every set is a row.
+    - The request sends the sets as `candidates` with `rankToBaseline` and `BulkSettings.create()`, on the Drops
+      request's encounter and target. They are deduped by gear key (two cards can share a set), so every set is a row.
     - The request's seed is its own. So each gain is the row's `dropsGap` against that request's own baseline.
     - `dropsCombined` stores by card key the gain, its margin, the baseline's DPS and the included and left-out ids.
       The margin is `ROUND_Z95` × `pairedErrorToBaseline`, 0 on an unpaired row.
@@ -892,7 +905,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - `bulk-mode.v1`,
     - `bulk-batch-encounter.v1` (the Batch encounter ref).
 
-    None of the Builds picks bumps the slice's `settings` counter. Drops' seven keys are under Drops above.
+    None of the Builds picks bumps the slice's `settings` counter. Drops' eight keys are under Drops above.
 
 - With two or more finished encounters and power tools on, the encounter list offers Compare encounters. It is a table
   (`compareMatrix` in `ui/features/bulk/model/results/compare.ts`) with the current gear's row, then every set's. It

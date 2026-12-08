@@ -13,6 +13,7 @@ import {
 	loadStoredBulkDropsItemOrder,
 	loadStoredBulkDropsOrder,
 	loadStoredBulkDropsSources,
+	loadStoredBulkDropsTarget,
 	loadStoredBulkDropsView,
 	loadStoredBulkEncounters,
 	loadStoredBulkMode,
@@ -72,6 +73,7 @@ const loadSettings = (player: Player<any>) => {
 	patchStored(loadStoredBulkDropsItemOrder(player), dropsItemOrder => ({ dropsItemOrder }));
 	patchStored(loadStoredBulkDropsFilters(player), dropsFilters => ({ dropsFilters }));
 	patchStored(loadStoredBulkDropsCombinedGain(player), dropsCombinedGain => ({ dropsCombinedGain }));
+	patchStored(loadStoredBulkDropsTarget(player), dropsTarget => ({ dropsTarget }));
 	patchStored(loadStoredBulkMode(player), mode => ({ mode }));
 	patchStored(loadStoredBulkTopResults(player), ({ gear, builds }) => ({ gearTopResults: gear, buildsTopResults: builds }));
 };

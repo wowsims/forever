@@ -128,6 +128,7 @@ export type RunSimOptions = {
 	singleIteration?: boolean; // If true, only run a single iteration (for testing purposes).
 	iterations?: number;
 	precision?: boolean; // In Target ± mode, runs until the setting's ± is reached, in place of singleIteration or iterations.
+	targetErrorPct?: number; // Runs until this ± is reached in any precision mode, with the setting's cap.
 	// Replaces the request player's equipment and database, rather than merging into them.
 	gear?: Gear;
 	onProgress?: WorkerProgressCallback;
@@ -316,7 +317,7 @@ export class Sim {
 		const encounter = this.encounter.toProto();
 
 		const runPrecision = this.getRunPrecision();
-		const precise = options.precision && runPrecision.precisionMode === 'target';
+		const precise = options.targetErrorPct !== undefined || (options.precision && runPrecision.precisionMode === 'target');
 		const fixedIterations = options.singleIteration ? 1 : (options.iterations ?? runPrecision.iterations);
 
 		// TODO: remove any replenishment from sim request here? probably makes more sense to do it inside the sim to protect against accidents
@@ -332,7 +333,7 @@ export class Sim {
 				debug: options.debug ?? false,
 				precision: precise
 					? SimPrecision.create({
-							targetErrorPct: runPrecision.target,
+							targetErrorPct: options.targetErrorPct ?? runPrecision.target,
 							metric: this.precisionMetric(),
 							maxIterationMultiplier: Math.min(runPrecision.maxIterationMultiplier, MAX_ITERATIONS),
 						})
@@ -495,8 +496,9 @@ export class Sim {
 
 	private prepareBulkSimRequest(bulkSettings: BulkSettings, overrides: BulkSimOverrides) {
 		const requestId = generateRequestId(SimRequest.bulkSimAsync);
-		// The ranking finishes the shown rows at the precision Simulate runs at, so the request carries it as Simulate's does.
-		const baseRequest = this.makeRaidSimRequest({ precision: true });
+		// The ranking finishes the shown rows at the precision Simulate runs at, or at the overrides' target, so the request
+		// carries it as Simulate's does.
+		const baseRequest = this.makeRaidSimRequest({ precision: true, targetErrorPct: overrides.targetErrorPct });
 		if (overrides.encounter) {
 			baseRequest.encounter = EncounterProto.clone(overrides.encounter);
 		}

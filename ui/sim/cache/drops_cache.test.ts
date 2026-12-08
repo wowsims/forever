@@ -1,17 +1,25 @@
-import { BulkSettings, BulkSimRequest, RaidSimRequest } from '@generated/proto/api';
+import { BulkSettings, BulkSimRequest, RaidSimRequest, SimPrecision } from '@generated/proto/api';
 import { ItemSpec, Race } from '@generated/proto/common';
 import { RELEASE, withRelease } from '@testing/build_info';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { dropsCacheKey, dropsCacheOn, readDropsCache, writeDropsCache } from './drops_cache';
 
-const request = ({ requestId = 'a', seed = 7n, race = Race.RaceHuman, items = [30], database = true, iterations = 100 } = {}) =>
+const request = ({
+	requestId = 'a',
+	seed = 7n,
+	race = Race.RaceHuman,
+	items = [30],
+	database = true,
+	iterations = 100,
+	precision = undefined as Partial<SimPrecision> | undefined,
+} = {}) =>
 	BulkSimRequest.create({
 		requestId,
 		baseRequest: RaidSimRequest.create({
 			requestId,
 			raid: { parties: [{ players: [{ race, database: database ? { items: [{ id: 30 }] } : undefined }] }] },
-			simOptions: { iterations, randomSeed: seed },
+			simOptions: { iterations, randomSeed: seed, precision: precision && SimPrecision.create(precision) },
 		}),
 		bulkSettings: BulkSettings.create({ singleChange: true, items: items.map(id => ItemSpec.create({ id })) }),
 		allResults: true,
@@ -36,6 +44,12 @@ describe('dropsCacheKey', () => {
 		expect(dropsCacheKey({ ...request(), allResults: false })).not.toBe(key);
 		withRelease({ ...RELEASE, commit: 'other' });
 		expect(dropsCacheKey(request())).not.toBe(key);
+	});
+
+	it('moves with the Target ± and not with the Max', () => {
+		const key = dropsCacheKey(request({ iterations: 0, precision: { targetErrorPct: 0.1, maxIterationMultiplier: 100 } }));
+		expect(dropsCacheKey(request({ iterations: 0, precision: { targetErrorPct: 0.1, maxIterationMultiplier: 500 } }))).toBe(key);
+		expect(dropsCacheKey(request({ iterations: 0, precision: { targetErrorPct: 0.2, maxIterationMultiplier: 100 } }))).not.toBe(key);
 	});
 });
 

@@ -118,6 +118,8 @@ export interface BulkSimOverrides {
 	topResults?: number;
 	/** Ranks every candidate against the baseline alone and returns every one, each at its own count. `topResults` goes unread. */
 	rankToBaseline?: boolean;
+	/** The Target ± in percent the request runs to, whatever Simulate's precision mode and target. */
+	targetErrorPct?: number;
 }
 
 export interface BulkEncounterResults {

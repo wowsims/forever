@@ -13,10 +13,12 @@ import {
 	storeBulkDropsItemOrder,
 	storeBulkDropsOrder,
 	storeBulkDropsSources,
+	storeBulkDropsTarget,
 	storeBulkDropsView,
 } from '@sim/settings/bulk_settings';
-import type { BulkDropsItemOrder, BulkDropsOrder, BulkDropsView } from '@sim/state/sim_store';
+import type { BulkDropsItemOrder, BulkDropsOrder, BulkDropsView, BulkSlice } from '@sim/state/sim_store';
 import { memoLast } from '@sim/utils/misc';
+import { ROUND_DEFAULT_TARGET_ERROR_PCT } from '@sim/wasm/rounds_constants_auto_gen';
 
 import { dropsDefaultFilters } from './filters';
 import {
@@ -71,6 +73,15 @@ export const setDropsCombinedGain = (player: Player<any>, on: boolean) => {
 	patchBulkState(player, { dropsCombinedGain: on });
 	storeBulkDropsCombinedGain(player, on);
 };
+
+// A bump: the target is part of the request, so it moves which picks the cache holds.
+export const setDropsTarget = (player: Player<any>, target: number) => {
+	patchBulkState(player, { dropsTarget: target }, ['settings']);
+	storeBulkDropsTarget(player, target);
+};
+
+export const dropsTargetErrorPct = (powerTools: boolean, slice: Pick<BulkSlice, 'dropsTarget'>): number =>
+	powerTools ? slice.dropsTarget : ROUND_DEFAULT_TARGET_ERROR_PCT;
 
 export const dropsFiltersOf = (player: Player<any>): DatabaseFilters => bulkState(player).dropsFilters ?? dropsDefaultFilters(player.getPlayerClass());
 

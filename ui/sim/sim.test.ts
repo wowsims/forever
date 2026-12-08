@@ -747,6 +747,29 @@ describe('Sim.runBulkSim', () => {
 		expect(sim.getLastUsedRngSeed()).toBe(plain);
 	});
 
+	it('runs an override target in Target ± with Simulate’s cap whatever Simulate’s mode, and Simulate’s precision without one', () => {
+		const sim = makeEmptyBulkSim();
+		vi.mocked(sim.makeRaidSimRequest).mockRestore();
+		vi.spyOn(sim, 'getModifiedRaidProto').mockReturnValue(RaidProto.create({ parties: [{ players: [{}] }] }));
+		vi.spyOn(sim.raid, 'getActivePlayers').mockReturnValue([{ getGear: () => new Gear({}), getPlayerSpec: () => undefined }] as any);
+		sim.setShowPowerTools(true);
+		sim.setPrecisionMode('iterations');
+		sim.setIterations(3000);
+		sim.setPrecisionTarget(0.2);
+		sim.setMaxIterationMultiplier(40);
+
+		const sentOptions = (overrides: BulkSimOverrides) => sim.makeBulkSimRequest(BulkSettings.create(), overrides).baseRequest!.simOptions!;
+
+		expect(sentOptions({ targetErrorPct: 0.35 })).toMatchObject({
+			iterations: 0,
+			precision: { targetErrorPct: 0.35, metric: PrecisionMetric.PrecisionMetricDps, maxIterationMultiplier: 40 },
+		});
+		expect(sentOptions({}).iterations).toBe(3000);
+		expect(sentOptions({}).precision).toBeUndefined();
+		sim.setPrecisionMode('target');
+		expect(sentOptions({}).precision).toMatchObject({ targetErrorPct: 0.2, maxIterationMultiplier: 40 });
+	});
+
 	const cloakGear = (id: number, enchant?: UIEnchant) =>
 		new Gear({
 			[ItemSlot.ItemSlotBack]: new EquippedItem({

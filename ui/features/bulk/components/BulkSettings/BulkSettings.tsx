@@ -8,7 +8,10 @@ import { useSimReady } from '@sim/hooks/useSimReady';
 import { formatToNumber } from '@sim/utils/format';
 import { Accordion, AccordionItem } from '@ui-kit/Accordion';
 import { Button } from '@ui-kit/Button';
+import { ButtonGroup } from '@ui-kit/ButtonGroup';
 import { ChoiceField, type ChoiceFieldProps } from '@ui-kit/ChoiceField';
+import { Icon } from '@ui-kit/Icon';
+import { Popover } from '@ui-kit/Popover';
 import { RunCard } from '@ui-kit/RunCard';
 import { Spinner } from '@ui-kit/Spinner';
 import { type ReactNode, useEffect, useId } from 'react';
@@ -32,6 +35,7 @@ import { BulkGearStrip } from '../BulkGearStrip';
 import { DropsRunCount } from '../DropsRunCount';
 import { BulkTopResultsField } from './BulkTopResultsField';
 import { CombinationsCount } from './CombinationsCount';
+import { DropsTargetField } from './DropsTargetField';
 import { FreezeWeaponTypes } from './FreezeWeaponTypes';
 
 export interface BulkWeaponFreeze {
@@ -40,9 +44,16 @@ export interface BulkWeaponFreeze {
 	weaponTypes: ReactNode;
 }
 
+export interface BulkRunPrecision {
+	field: ReactNode;
+	disabled: boolean;
+}
+
 export interface BulkSettingsViewProps {
 	/** The top results control under the counts, or null with power tools off and in Drops mode. */
 	topResults: ReactNode;
+	/** The field a cog beside the run button opens, Drops mode's Target ± with power tools on, else null. */
+	runPrecision?: BulkRunPrecision | null;
 	/** The Batch encounter block above the run button, or null in Builds mode. */
 	batchEncounter: ReactNode;
 	combinationsCount: ReactNode;
@@ -75,6 +86,7 @@ export interface BulkSettingsDock {
 
 export const BulkSettingsView = ({
 	topResults,
+	runPrecision = null,
 	batchEncounter,
 	combinationsCount,
 	wornGear,
@@ -103,9 +115,26 @@ export const BulkSettingsView = ({
 			{runLabel}
 		</Button>
 	);
+	const runAction = runPrecision ? (
+		<ButtonGroup className={dock ? undefined : 'flex w-full'}>
+			{runButton}
+			<Popover
+				side="right"
+				align="start"
+				backdrop
+				triggerRender={<Button variant="primary" className="shrink-0" />}
+				triggerTestId="drops-precision-settings"
+				triggerProps={{ 'aria-label': i18n.t('sidebar.precision.settings'), disabled: runPrecision.disabled }}
+				trigger={<Icon name="gear" />}>
+				{runPrecision.field}
+			</Popover>
+		</ButtonGroup>
+	) : (
+		runButton
+	);
 	return (
 		<div className="grid gap-6" data-testid="bulk-settings-container">
-			{dock?.action && createPortal(runButton, dock.action)}
+			{dock?.action && createPortal(runAction, dock.action)}
 			{dock?.summary &&
 				createPortal(
 					<span className="flex items-center gap-2 whitespace-nowrap" data-testid="bulk-dock-summary">
@@ -114,7 +143,7 @@ export const BulkSettingsView = ({
 					</span>,
 					dock.summary,
 				)}
-			<RunCard testId="bulk-run-card" controls={batchEncounter} action={dock ? undefined : runButton}>
+			<RunCard testId="bulk-run-card" controls={batchEncounter} action={dock ? undefined : runAction}>
 				{hint && (
 					<p id={hintId} className="mb-0 text-sm text-gray-400" data-testid="bulk-run-hint">
 						{hint}
@@ -260,6 +289,7 @@ const BulkSettingsContainer = ({ builds, drops, dock }: BulkSettingsContainerPro
 						}
 			}
 			topResults={powerTools && drops === null ? <BulkTopResultsField /> : null}
+			runPrecision={powerTools && drops !== null ? { field: <DropsTargetField />, disabled: isRunning } : null}
 			batchEncounter={builds ? null : <BatchEncounter />}
 			combinationsCount={
 				drops === null ? (

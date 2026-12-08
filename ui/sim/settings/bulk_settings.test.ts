@@ -15,6 +15,7 @@ import {
 	loadStoredBulkDropsItemOrder,
 	loadStoredBulkDropsOrder,
 	loadStoredBulkDropsSources,
+	loadStoredBulkDropsTarget,
 	loadStoredBulkDropsView,
 	loadStoredBulkMode,
 	loadStoredBulkTopResults,
@@ -25,6 +26,7 @@ import {
 	storeBulkDropsItemOrder,
 	storeBulkDropsOrder,
 	storeBulkDropsSources,
+	storeBulkDropsTarget,
 	storeBulkDropsView,
 	storeBulkMode,
 	storeBulkTopResults,
@@ -157,5 +159,17 @@ describe('Drops storage', () => {
 		setRaw(player, 'bulk-drops-combined-gain.v1', '1');
 
 		expect(loadStoredBulkDropsCombinedGain(player)).toBeNull();
+	});
+
+	it('loads the Drops target it stored, and a blob that does not parse or holds 0 or below as nothing stored', () => {
+		const player = playerOn();
+		expect(loadStoredBulkDropsTarget(player)).toBeNull();
+		storeBulkDropsTarget(player, 0.25);
+		expect(loadStoredBulkDropsTarget(player)).toBe(0.25);
+
+		for (const blob of ['{', '', '0', '-0.2']) {
+			setRaw(player, 'bulk-drops-target.v1', blob);
+			expect(loadStoredBulkDropsTarget(player), blob).toBeNull();
+		}
 	});
 });

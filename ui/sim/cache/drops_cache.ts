@@ -48,6 +48,8 @@ export const dropsCacheKey = (request: BulkSimRequest): string => {
 	sent.requestId = '';
 	sent.baseRequest!.requestId = '';
 	sent.baseRequest!.raid!.parties[0].players[0].database = undefined;
+	// The ranking leaves the Max unread (bulkRankingFinish), so it moves no result.
+	if (sent.baseRequest!.simOptions!.precision) sent.baseRequest!.simOptions!.precision.maxIterationMultiplier = 0;
 	if (sent.bulkSettings) sent.bulkSettings.items = [];
 	return `api-v${CURRENT_API_VERSION}:${BUILD_INFO.commit}:${hashString(BulkSimRequest.toJsonString(sent))}`;
 };

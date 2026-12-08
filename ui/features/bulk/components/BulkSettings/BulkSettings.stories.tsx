@@ -16,6 +16,7 @@ import { DropsRunCountView } from '../DropsRunCount';
 import { BulkSettingsView, type BulkSettingsViewProps } from './BulkSettings';
 import { BulkTopResultsFieldView } from './BulkTopResultsField';
 import { CombinationsCountView } from './CombinationsCount';
+import { DropsTargetFieldView } from './DropsTargetField';
 
 const pair = (id: string, label: string, first: [string, ItemSlot], second: [string, ItemSlot]) => ({
 	id,
@@ -100,6 +101,7 @@ const meta = {
 	},
 	argTypes: {
 		topResults: { control: false },
+		runPrecision: { control: false },
 		batchEncounter: { control: false },
 		combinationsCount: { control: false },
 		wornGear: { control: false },
@@ -162,4 +164,9 @@ export const Drops: Story = {
 			/>
 		),
 	},
+};
+
+/** With power tools on, a cog beside the run button opens Drops' own Target ±. */
+export const DropsPowerTools: Story = {
+	args: { ...Drops.args, runPrecision: { field: <DropsTargetFieldView value={0.1} onChange={fn()} />, disabled: false } },
 };

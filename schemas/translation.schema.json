@@ -5278,10 +5278,22 @@
 								},
 								"combined_gain_tooltip": {
 									"type": "string"
+								},
+								"target_tooltip": {
+									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["items_picked", "candidates", "notes", "two_hander_skipped", "hints", "combined_gain", "combined_gain_tooltip"]
+							"required": [
+								"items_picked",
+								"candidates",
+								"notes",
+								"two_hander_skipped",
+								"hints",
+								"combined_gain",
+								"combined_gain_tooltip",
+								"target_tooltip"
+							]
 						}
 					},
 					"additionalProperties": false,

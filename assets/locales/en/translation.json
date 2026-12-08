@@ -1483,7 +1483,8 @@
 					"no_picks": "No ticked item is left to sim. Tick more sources or items."
 				},
 				"combined_gain": "Calculate combined gain",
-				"combined_gain_tooltip": "Runs an additional simulation for the total upgrade gain of a drop source, for example one boss with several upgrades."
+				"combined_gain_tooltip": "Runs an additional simulation for the total upgrade gain of a drop source, for example one boss with several upgrades.",
+				"target_tooltip": "Each item keeps simulating until it clearly beats or trails your current gear, or until its gain is known to within this percent of the DPS. Your current gear keeps simulating while any item does, and until its 95% ± is at most this percent of its DPS. Both stop at the iteration cap, settled or not."
 			}
 		},
 		"builds": {

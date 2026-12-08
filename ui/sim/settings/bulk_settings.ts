@@ -30,6 +30,7 @@ import {
 } from '../state/sim_store';
 import { specStorageKey } from '../state/storage_keys';
 import { BULK_SIM_DEFAULT_TOP_RESULTS } from '../wasm/bulk_sim/constants_auto_gen';
+import { ROUND_DEFAULT_TARGET_ERROR_PCT } from '../wasm/rounds_constants_auto_gen';
 
 const BULK_SETTINGS_STORAGE_KEY = 'bulk-settings.v2';
 const LEGACY_BULK_SETTINGS_STORAGE_KEY = 'bulk-settings.v1';
@@ -45,6 +46,7 @@ const BULK_DROPS_ORDER_STORAGE_KEY = 'bulk-drops-order.v1';
 const BULK_DROPS_ITEM_ORDER_STORAGE_KEY = 'bulk-drops-item-order.v1';
 const BULK_DROPS_FILTERS_STORAGE_KEY = 'bulk-drops-filters.v1';
 const BULK_DROPS_COMBINED_GAIN_STORAGE_KEY = 'bulk-drops-combined-gain.v1';
+const BULK_DROPS_TARGET_STORAGE_KEY = 'bulk-drops-target.v1';
 const BULK_MODE_STORAGE_KEY = 'bulk-mode.v1';
 const BULK_TOP_RESULTS_STORAGE_KEY = 'bulk-top-results.v1';
 
@@ -74,6 +76,7 @@ const initialBulkSlice = (): BulkSlice => ({
 	dropsItemOrder: 'gain',
 	dropsFilters: null,
 	dropsCombinedGain: false,
+	dropsTarget: ROUND_DEFAULT_TARGET_ERROR_PCT,
 	mode: 'gear',
 	gearTopResults: BULK_SIM_DEFAULT_TOP_RESULTS,
 	buildsTopResults: 0,
@@ -251,3 +254,11 @@ export const loadStoredBulkDropsCombinedGain = (player: Player<any>): boolean | 
 };
 
 export const storeBulkDropsCombinedGain = (player: Player<any>, on: boolean) => writeStored(player, BULK_DROPS_COMBINED_GAIN_STORAGE_KEY, String(on));
+
+// Null when nothing is stored, when the blob does not parse as a number and when it holds 0 or below.
+export const loadStoredBulkDropsTarget = (player: Player<any>): number | null => {
+	const stored = Number(readStored(player, BULK_DROPS_TARGET_STORAGE_KEY) ?? NaN);
+	return stored > 0 ? stored : null;
+};
+
+export const storeBulkDropsTarget = (player: Player<any>, target: number) => writeStored(player, BULK_DROPS_TARGET_STORAGE_KEY, String(target));

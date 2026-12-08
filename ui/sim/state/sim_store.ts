@@ -274,6 +274,8 @@ export interface BulkSlice {
 	dropsFilters: DatabaseFilters | null;
 	// Whether a Drops run sims each source card's upgrades together once the single items are done.
 	dropsCombinedGain: boolean;
+	// The Target ± in percent a Drops run takes while power tools are on. Without them it takes the default.
+	dropsTarget: number;
 	// Picked in the top navigation. Drops is no power tool, and Builds counts only with power tools on.
 	mode: BulkMode;
 	// How many results each mode ranks per encounter while power tools are on. A 0 is All. Without power tools Gear ranks 5.

@@ -24,8 +24,16 @@ import type { PresetEncounter } from '@sim/presets/types';
 import { Gear } from '@sim/proto/gear';
 import { getGearIdentityKey } from '@sim/proto/items';
 import { Stats } from '@sim/proto/stats';
-import { bulkState, loadStoredBatchEncounter, loadStoredBulkTopResults, patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
+import {
+	bulkState,
+	loadStoredBatchEncounter,
+	loadStoredBulkDropsTarget,
+	loadStoredBulkTopResults,
+	patchBulkState,
+	seedBulkSettings,
+} from '@sim/settings/bulk_settings';
 import { type BulkMode, createSimStore, patchSlice, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
+import { ROUND_DEFAULT_TARGET_ERROR_PCT } from '@sim/wasm/rounds_constants_auto_gen';
 import { memoryEnv } from '@testing/sim/memory_env';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant } from '@testing/storybook/fixtures/protos';
@@ -559,6 +567,29 @@ describe('BulkSettings in Drops mode', () => {
 		expect(screen.queryByTestId('bulk-top-results')).toBeNull();
 		expect(screen.getByTestId('bulk-batch-encounter')).toBeTruthy();
 		expect(simulate().textContent).toBe('Find next drop');
+	});
+
+	it('offers its own Target ± in a cog beside the run button only in Drops with power tools on, at the default until set, and keeps a typed one for the next run', () => {
+		const cog = () => screen.queryByTestId('drops-precision-settings');
+		mount({ mode: 'drops', powerTools: false });
+		expect(cog()).toBeNull();
+		cleanup();
+		mount();
+		expect(cog()).toBeNull();
+		cleanup();
+		mount({ mode: 'builds' });
+		expect(cog()).toBeNull();
+		cleanup();
+		const { player } = mount({ mode: 'drops' });
+		fireEvent.click(cog()!);
+		const input = () => within(screen.getByTestId('drops-target')).getByRole('textbox') as HTMLInputElement;
+		expect(Number(input().value)).toBe(ROUND_DEFAULT_TARGET_ERROR_PCT);
+
+		fireEvent.change(input(), { target: { value: '0.35' } });
+		fireEvent.change(input(), { target: { value: '' } });
+
+		expect(loadStoredBulkDropsTarget(player)).toBe(0.35);
+		expect(input().value).toBe('0.35');
 	});
 
 	it('lists the picked items, the candidates with how they are built behind a help icon, and the expected iterations', async () => {

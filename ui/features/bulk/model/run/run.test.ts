@@ -30,7 +30,7 @@ import { raceToFaction } from '@sim/proto/utils';
 import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { type BulkMode, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
-import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
+import { ROUND_DEFAULT_TARGET_ERROR_PCT, ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
 import { RELEASE, withRelease } from '@testing/build_info';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { dropSource } from '@testing/storybook/fixtures/bulk-drops';
@@ -38,7 +38,7 @@ import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant, makeUIItem } from '@testing/storybook/fixtures/protos';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
-import { setDropsCombinedGain, setDropsFilters, setDropsSources } from '../drops/settings';
+import { setDropsCombinedGain, setDropsFilters, setDropsSources, setDropsTarget } from '../drops/settings';
 import { initBulk } from '../init';
 import { setBulkMode } from '../mode';
 import { compareMatrix } from '../results/compare';
@@ -998,7 +998,7 @@ describe('runBulkBatch', () => {
 		await runBulkBatch(host);
 
 		expect(calls()).toHaveLength(1);
-		expect(calls()[0][3]).toEqual({ encounter: CURRENT, rankToBaseline: true });
+		expect(calls()[0][3]).toEqual({ encounter: CURRENT, rankToBaseline: true, targetErrorPct: ROUND_DEFAULT_TARGET_ERROR_PCT });
 		expect(calls()[0][2].singleChange).toBe(true);
 		expect(calls()[0][2].items.map(spec => spec.id)).toEqual([102]);
 		expect(host.sim.getBulkCombinationCount).toHaveBeenCalledWith(calls()[0][2]);
@@ -1024,15 +1024,30 @@ describe('runBulkBatch', () => {
 		expect(host.player.setGearAsync).toHaveBeenLastCalledWith(equipped);
 	});
 
-	it('runs a stored Drops with power tools off', async () => {
+	it('runs a stored Drops with power tools off, at the default target whatever target is stored', async () => {
 		const host = batchHost({ mode: 'drops', powerTools: false, batchEncounter: COUNCIL_REF });
 		setDropsSources(host.player, [DRAKKISATH]);
+		setDropsTarget(host.player, 0.35);
 		vi.mocked(runCoreBulkSim).mockResolvedValue(DROPS_CORE_RESULT as never);
 
 		await runBulkBatch(host);
 
-		expect(calls()[0][3]).toEqual({ encounter: COUNCIL, rankToBaseline: true });
+		expect(calls()[0][3]).toEqual({ encounter: COUNCIL, rankToBaseline: true, targetErrorPct: ROUND_DEFAULT_TARGET_ERROR_PCT });
 		expect(bulkState(host.player).dropsResults).toHaveLength(1);
+	});
+
+	it('sends Drops the stored target with power tools on, and Gear no target of its own', async () => {
+		const host = batchHost({ mode: 'drops' });
+		setDropsSources(host.player, [DRAKKISATH]);
+		setDropsTarget(host.player, 0.35);
+		vi.mocked(runCoreBulkSim).mockResolvedValue(DROPS_CORE_RESULT as never);
+
+		await runBulkBatch(host);
+		setBulkMode(host.player, 'gear');
+		await runBulkBatch(host);
+
+		expect(calls()[0][3].targetErrorPct).toBe(0.35);
+		expect(calls()[1][3]).toEqual({ encounter: CURRENT, topResults: 5 });
 	});
 
 	it('drops an encounter whose requests did not all finish', async () => {
@@ -1100,9 +1115,10 @@ describe('the Drops combined gain', () => {
 		expect(bulkState(host.player).dropsCombined).toBeNull();
 	});
 
-	it('sims a card’s upgrades together in one more request that shows every set, reading the gain from its own baseline', async () => {
+	it('sims a card’s upgrades together in one more request that shows every set at the Drops target, reading the gain from its own baseline', async () => {
 		const host = dropsHost();
 		setDropsCombinedGain(host.player, true);
+		setDropsTarget(host.player, 0.35);
 		vi.mocked(runCoreBulkSim)
 			.mockResolvedValueOnce(MAIN_RESULT as never)
 			.mockImplementationOnce(combinedResult as never);
@@ -1112,7 +1128,7 @@ describe('the Drops combined gain', () => {
 		expect(calls()).toHaveLength(2);
 		const [, , settings, overrides] = calls()[1];
 		expect(settings).toEqual(BulkSettings.create());
-		expect(overrides).toEqual({ encounter: CURRENT, candidates: [expect.any(Gear)], rankToBaseline: true });
+		expect(overrides).toEqual({ encounter: CURRENT, candidates: [expect.any(Gear)], rankToBaseline: true, targetErrorPct: 0.35 });
 		const ids = overrides.candidates![0].asArray().flatMap(equipped => (equipped ? [equipped.id] : []));
 		expect(ids.sort()).toEqual([101, 102, 103]);
 		expect(bulkState(host.player).dropsCombined).toEqual(new Map([[DRAKKISATH, SET]]));
@@ -1235,6 +1251,19 @@ describe('the Drops count', () => {
 		);
 	});
 
+	it('loads the stored Drops target, and recounts when it changes', async () => {
+		const host = batchHost({ mode: 'drops' });
+		setBulkMode(host.player, 'drops');
+		setDropsTarget(host.player, 0.35);
+		initBulk(host);
+		await vi.waitFor(() => expect(bulkState(host.player)).toMatchObject({ dropsTarget: 0.35, combinationsPending: false }));
+		const counted = vi.mocked(host.sim.getBulkCombinationCount).mock.calls.length;
+
+		setDropsTarget(host.player, 0.5);
+
+		await vi.waitFor(() => expect(vi.mocked(host.sim.getBulkCombinationCount).mock.calls.length).toBeGreaterThan(counted));
+	});
+
 	it('recounts Drops when the phase, the race or the gear changes, whatever the gear picker’s level filters', async () => {
 		const host = await initedHost('drops');
 		const { store } = host.player.sim;
@@ -1292,7 +1321,8 @@ describe('the Drops cache', () => {
 		pairedDpsDiffToBaseline: -11,
 	};
 
-	// The sim's request reads the encounter and the settings it is given, on one seed and a fresh request id each time.
+	// The sim's request reads the encounter, the target and the settings it is given, on one seed and a fresh request id
+	// each time.
 	const cacheHost = () => {
 		const host = batchHost({ mode: 'drops' });
 		setDropsSources(host.player, [DRAKKISATH]);
@@ -1305,7 +1335,7 @@ describe('the Drops cache', () => {
 					baseRequest: RaidSimRequest.create({
 						raid: { parties: [{ players: [{ equipment: CURRENT_GEAR.asSpec() }] }] },
 						encounter: overrides.encounter,
-						simOptions: { randomSeed: 7n },
+						simOptions: { randomSeed: 7n, precision: { targetErrorPct: overrides.targetErrorPct } },
 					}),
 					bulkSettings,
 					topResults: overrides.topResults ?? 0,
@@ -1330,7 +1360,7 @@ describe('the Drops cache', () => {
 		await runBulkBatch(host);
 
 		expect(calls()[1][2].items.map(spec => spec.id)).toEqual([103]);
-		expect(calls()[1][3]).toEqual({ encounter: CURRENT, rankToBaseline: true });
+		expect(calls()[1][3]).toEqual({ encounter: CURRENT, rankToBaseline: true, targetErrorPct: ROUND_DEFAULT_TARGET_ERROR_PCT });
 		expect(rows(host)).toHaveLength(3);
 		const chest = rowOf(host, CHEST_GEAR)!;
 		expect(chest).toMatchObject({ pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: 48 });
@@ -1349,7 +1379,7 @@ describe('the Drops cache', () => {
 		await runBulkBatch(host);
 
 		expect(calls()[1][2].items).toEqual([]);
-		expect(calls()[1][3]).toEqual({ encounter: CURRENT, rankToBaseline: true, candidates: [] });
+		expect(calls()[1][3]).toEqual({ encounter: CURRENT, rankToBaseline: true, targetErrorPct: ROUND_DEFAULT_TARGET_ERROR_PCT, candidates: [] });
 		expect(bulkState(host.player).dropsResults![0].results.originalGearResults.dpsMetrics.avg).toBe(1001);
 		expect(rowOf(host, RING_GEAR)).toMatchObject({ pairedDpsDiffToBaseline: -11 });
 		expect(rowOf(host, CHEST_GEAR)!.dpsMetrics.avg).toBe(1050);
@@ -1377,6 +1407,17 @@ describe('the Drops cache', () => {
 		await runBulkBatch(host);
 
 		expect(calls().map(call => call[2].items.map(spec => spec.id))).toEqual([[102], [102], [102]]);
+	});
+
+	it('sims every pick again at another Drops target', async () => {
+		const host = cacheHost();
+		vi.mocked(runCoreBulkSim).mockResolvedValue({ ...CORE_RESULT, topGearResults: [CHEST_ROW] } as never);
+		await runBulkBatch(host);
+
+		setDropsTarget(host.player, 0.35);
+		await runBulkBatch(host);
+
+		expect(calls().map(call => call[2].items.map(spec => spec.id))).toEqual([[102], [102]]);
 	});
 
 	it('stores nothing from a cancelled or failed run', async () => {
