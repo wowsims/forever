@@ -51,6 +51,10 @@ var sayaadSwingAverage = 0.698 * core.CreatureStatsByLevel[core.CharacterLevel].
 // Average swing in EV-0076.
 var voidwalkerSwingAverage = 0.494 * core.CreatureStatsByLevel[core.CharacterLevel].AutoAttackDps * 2
 
+// The Felhunter's 70 to 97 swing over the level 60 creature dps before push 114504 (60.45).
+// TODO: Not yet read in game.
+var felhunterSwingAverage = 0.691 * core.CreatureStatsByLevel[core.CharacterLevel].AutoAttackDps * 2
+
 // The sheet gives no crit from Agility or Intellect, and the Felhunter has no armor of its own.
 var petModels = map[proto.WarlockOptions_Summon]petModel{
 	proto.WarlockOptions_Imp: {
@@ -109,8 +113,8 @@ var petModels = map[proto.WarlockOptions_Summon]petModel{
 		manaPerIntellect:     11.55,
 		apPerStrength:        2,
 		mp5PerOwnerIntellect: 0.10, // The Voidwalker's and Sayaad's share, until the Felhunter's is read in game.
-		meleeMin:             70,
-		meleeMax:             97,
+		meleeMin:             felhunterSwingAverage * (1 - 0.162),
+		meleeMax:             felhunterSwingAverage * (1 + 0.162),
 		swingSpeed:           2,
 		damageMod:            0.8,
 	},
