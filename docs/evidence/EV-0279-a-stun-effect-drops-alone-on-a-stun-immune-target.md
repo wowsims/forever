@@ -9,7 +9,7 @@
 - Game build: the Smite Demon reports ran on 1.60.1.70938, 70959 and 71139. The control reports' builds are not looked
   up. The logs ran on the live hotfix state of each date.
 - Date: 2026-11-11 to 2026-12-07
-- Pull request: not opened yet
+- Pull request: #1479
 
 Count the damage, miss, immune and debuff events of each spell cast by players and pets on NPCs, with duplicates
 removed (report G7X1CkT8z6PrfjWM repeats events under several fight ids). A Smite Demon stun aura is an applydebuff or
