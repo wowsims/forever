@@ -748,6 +748,24 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-EnchantWeapon-Demonslaying-912"
+ value: {
+  dps: 937.67849
+  tps: 766.08607
+  dtps: 5.6222
+  hps: 40.84011
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-EnchantWeapon-Dismantle-7210"
+ value: {
+  dps: 937.67849
+  tps: 766.08607
+  dtps: 5.6222
+  hps: 40.84011
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
   dps: 949.62717

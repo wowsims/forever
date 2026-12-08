@@ -719,6 +719,22 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-EnchantWeapon-Demonslaying-912"
+ value: {
+  dps: 1021.33326
+  tps: 725.14662
+  hps: 60.94917
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-EnchantWeapon-Dismantle-7210"
+ value: {
+  dps: 1021.33326
+  tps: 725.14662
+  hps: 60.94917
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
   dps: 1031.11053

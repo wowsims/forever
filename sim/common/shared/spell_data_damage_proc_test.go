@@ -787,3 +787,34 @@ func TestDamageProcRestoresTheWearersManaLandedOrNot(t *testing.T) {
 		})
 	}
 }
+
+// Demonslaying casts Smite Demon 13907, whose TargetCreatureType names demons: a hit on a demon casts it,
+// a hit on anything else casts nothing.
+func TestDamageProcHitsOnlyTheCreatureTypesItsSpellNames(t *testing.T) {
+	const swordID, enchantID, smiteDemon int32 = 991692, 991693, 13907
+	// Creature type 3, Demon, as the bit 1 << (type - 1).
+	editRow(t, smiteDemon, func(s *spelldata.Spell) { s.TargetCreatureType = 1 << (3 - 1) })
+	core.AddToDatabase(&proto.SimDatabase{
+		Items:    []*proto.SimItem{testOneHander(swordID)},
+		Enchants: []*proto.SimEnchant{{EffectId: enchantID, Name: "Test Demonslaying", Type: proto.ItemType_ItemTypeWeapon}},
+	})
+	registerSpellDataDamageProc(SpellDataProc{Name: "Test Demonslaying", EnchantID: enchantID, TriggerSpellID: smiteDemon,
+		BuffSpellID: smiteDemon, IsWeaponProc: true, Rate: spelldata.Chance(1)})
+
+	for _, tc := range []struct {
+		mobType proto.MobType
+		want    int32
+	}{
+		{proto.MobType_MobTypeDemon, 1},
+		{proto.MobType_MobTypeBeast, 0},
+	} {
+		sim, caster := newWielderSim(testHands(&proto.ItemSpec{Id: swordID, Enchant: enchantID}, &proto.ItemSpec{}))
+		target := sim.Encounter.ActiveTargetUnits[0]
+		target.MobType = tc.mobType
+		landMainHandSwing(sim, caster, target)
+		settleChains(t, sim)
+		if got := mustGetSpell(t, caster, smiteDemon).SpellMetrics[target.UnitIndex].Casts; got != tc.want {
+			t.Errorf("a main-hand swing on a %v cast %d %d times, want %d", tc.mobType, smiteDemon, got, tc.want)
+		}
+	}
+}
