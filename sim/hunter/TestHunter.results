@@ -2649,10 +2649,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-TheNeedler-13060"
  value: {
-  dps: 720.27194
-  tps: 743.93875
-  dtps: 9.4677
-  hps: 15.53806
+  dps: 713.04042
+  tps: 736.65137
+  dtps: 9.62249
+  hps: 15.47028
  }
 }
 dps_results: {

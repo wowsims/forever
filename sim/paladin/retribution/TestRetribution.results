@@ -2316,10 +2316,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-TheNeedler-13060"
  value: {
-  dps: 864.8919
-  tps: 712.823
-  dtps: 7.25581
-  hps: 49.31577
+  dps: 870.32425
+  tps: 717.68762
+  dtps: 7.05996
+  hps: 50.15767
  }
 }
 dps_results: {
