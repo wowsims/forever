@@ -156,7 +156,9 @@ is registered. Items and enchants work differently:
   states it into the item aura shape. Put equip-only types in `equipAuraKinds` and on-use-only ones in
   `onUseAuraKinds`. Core takes one effect per item. The generated registrations compose theirs
   (`generatedItemEffects` in `sim/common/shared`), so an item's equip aura registers beside its proc. A
-  hand-written effect on the id keeps every generated one off.
+  hand-written effect on the id keeps every generated one off. An equip spell no builder runs, on an item whose
+  other effects stay generated, goes into `shared.ItemEffectExtras` by item id and spell id: the composed effect
+  applies it, and the generator counts that spell as implemented (Pendulum of Doom's swing speed).
 - **Shapes the builders already cover.**
     - Damage shields attach through `buffs.AttachDamageShield`.
     - An on-use that lowers threat registers as `CooldownTypeUnknown` and is never used on its own.
