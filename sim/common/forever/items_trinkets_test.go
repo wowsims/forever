@@ -1632,3 +1632,66 @@ func TestFlameBuffetStacksRaiseTheFireDamageTakenAtTheSpellsCoefficient(t *testi
 		t.Errorf("the stacks add %v to a fire hit at coefficient %v, want %v", got, breath.BonusCoefficient, want)
 	}
 }
+
+// Two worn copies of Orb of Fire 12805 each cast 13441 on a hit that procs both, and with an ICD on
+// the trigger each copy waits out its own.
+func TestOrbOfFireWornTwiceCastsOncePerCopy(t *testing.T) {
+	const icd = 8 * time.Second
+	editSpellRow(t, 16982, func(s *spelldata.Spell) {
+		s.ProcChance, s.ProcChanceSource, s.ICDMs = 100, spelldata.ProcChanceColumn, int32(icd.Milliseconds())
+	})
+	for _, copies := range []struct {
+		second int32
+		want   int32
+	}{{0, 1}, {12805, 2}} {
+		equipment := equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 12805})
+		equipment.Items[proto.ItemSlot_ItemSlotTrinket2].Id = copies.second
+		sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, equipment)
+		firebolt := character.GetSpell(core.ActionID{SpellID: 13441})
+		if firebolt == nil {
+			t.Fatal("12805 registers no 13441")
+		}
+		casts := func() int32 { return firebolt.SpellMetrics[character.CurrentTarget.UnitIndex].Casts }
+
+		dealHit(t, sim, character, meleeSwing(&character.Unit))
+		if got := casts(); got != copies.want {
+			t.Errorf("with %d worn a swing cast it %d times, want %d", copies.want, got, copies.want)
+		}
+		dealHit(t, sim, character, meleeSwing(&character.Unit))
+		if got := casts(); got != copies.want {
+			t.Errorf("with %d worn a swing inside the ICD cast it %d times in all, want %d", copies.want, got, copies.want)
+		}
+		stepTo(t, sim, sim.CurrentTime+icd)
+		dealHit(t, sim, character, meleeSwing(&character.Unit))
+		if got := casts(); got != 2*copies.want {
+			t.Errorf("with %d worn a swing after the ICD cast it %d times in all, want %d", copies.want, got, 2*copies.want)
+		}
+	}
+}
+
+// Two worn copies of Scented Runewood Brooch 269741 each price a spell hit on the time of the cast that
+// dealt it.
+func TestScentedRunewoodBroochWornTwicePricesEachCopyOnTheCastTime(t *testing.T) {
+	sim, character := wearing(t, proto.Class_ClassWarlock, &proto.Player_Warlock{Warlock: &proto.Warlock{}},
+		map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: 269741, proto.ItemSlot_ItemSlotTrinket2: 269741})
+	damage := character.GetSpell(core.ActionID{SpellID: 1318324})
+	if damage == nil {
+		t.Fatal("269741 registers no 1318324")
+	}
+	enemy := character.CurrentTarget
+	enemy.CreatureFamily = proto.CreatureFamily_CreatureFamilyFurbolg
+	spell := fireSpell(&character.Unit)
+	const castTime, landings = 2 * castTimeFloor, 6000
+	for range landings {
+		result := &core.SpellResult{Target: enemy, Outcome: core.OutcomeHit, Damage: 100}
+		spell.CurCast.CastTime = castTime
+		character.OnCastResult(sim, spell, result)
+		character.OnSpellHitDealt(sim, spell, result)
+		stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+	}
+	want := castTimeChance(t, 1318323, castTime)
+	mean, deviation := 2*want*landings, math.Sqrt(2*want*(1-want)*landings)
+	if got := float64(damage.SpellMetrics[enemy.UnitIndex].Casts); math.Abs(got-mean) > 4*deviation {
+		t.Errorf("%d hits of a %v cast cast it %v times with two worn, want about %.0f", landings, castTime, got, mean)
+	}
+}
