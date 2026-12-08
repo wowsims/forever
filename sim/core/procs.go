@@ -170,6 +170,11 @@ func (character *Character) NewLegacyPPMManagerWithCastTimeSpells(label string, 
 			spells.Reset()
 		},
 		OnCastResult: func(_ *Aura, _ *Simulation, spell *Spell, result *SpellResult) {
+			// A spell's results are pooled, so a second cast in the instant can hand back a result already read.
+			// It is a new hit, priced on its own cast.
+			if spells.read == result {
+				spells.read = nil
+			}
 			if spell.ProcMask.Matches(ProcMaskSpellDamage) {
 				spells.castTimes[result] = spell.CurCast.CastTime
 			}

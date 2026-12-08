@@ -1695,3 +1695,32 @@ func TestScentedRunewoodBroochWornTwicePricesEachCopyOnTheCastTime(t *testing.T)
 		t.Errorf("%d hits of a %v cast cast it %v times with two worn, want about %.0f", landings, castTime, got, mean)
 	}
 }
+
+func TestScentedRunewoodBroochPricesASecondCastInTheInstantOnItsOwnCastTime(t *testing.T) {
+	sim, character := wearing(t, proto.Class_ClassWarlock, &proto.Player_Warlock{Warlock: &proto.Warlock{}},
+		map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: 269741})
+	damage := character.GetSpell(core.ActionID{SpellID: 1318324})
+	if damage == nil {
+		t.Fatal("269741 registers no 1318324")
+	}
+	enemy := character.CurrentTarget
+	enemy.CreatureFamily = proto.CreatureFamily_CreatureFamilyFurbolg
+	spell := fireSpell(&character.Unit)
+	const hardcast, steps = 3 * castTimeFloor, 6000
+	// A spell's results are pooled: the instant cast in the same instant hands back the hardcast's result.
+	result := &core.SpellResult{Target: enemy, Outcome: core.OutcomeHit, Damage: 100}
+	for range steps {
+		for _, castTime := range []time.Duration{hardcast, 0} {
+			spell.CurCast.CastTime = castTime
+			character.OnCastResult(sim, spell, result)
+			character.OnSpellHitDealt(sim, spell, result)
+		}
+		stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+	}
+	slow, instant := castTimeChance(t, 1318323, hardcast), castTimeChance(t, 1318323, 0)
+	mean := (slow + instant) * steps
+	deviation := math.Sqrt((slow*(1-slow) + instant*(1-instant)) * steps)
+	if got := float64(damage.SpellMetrics[enemy.UnitIndex].Casts); math.Abs(got-mean) > 4*deviation {
+		t.Errorf("%d hardcasts each followed by an instant in the instant cast it %v times, want about %.0f", steps, got, mean)
+	}
+}
