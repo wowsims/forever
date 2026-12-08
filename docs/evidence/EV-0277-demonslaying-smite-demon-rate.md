@@ -20,7 +20,7 @@
   UTC, so a player of `wNGvqLb1AVCpmZr2` on a region outside the US and the EU ran 70938. Six of the seven reports start
   before hotfix push 114313 (2026-11-20 23:47 UTC); the hotfix each player ran is not recorded
 - Date: 2026-11-14 to 2026-12-01
-- Pull request: not recorded
+- Pull request: #1470
 
 ## Method
 
