@@ -4,7 +4,7 @@
 - Sources: Warcraft Logs reports on forever.warcraftlogs.com, zone 3000, 68 reports with The Needler in a player's gear. They hold 50 counted runs (49 paladins, 1 hunter, 43 wearers), 1 repeated run and 17 druid runs left out. Reports and fights below.
 - Game build: 1.60.1.70959 to 1.60.1.71309, taken from each report's start time against the US version file (table below). The logs ran on the live hotfix state of each report date. No patch note changed Wound or The Needler in that time.
 - Date: report start times from 2026-11-18 18:13 UTC to 2026-12-08 00:45 UTC.
-- Pull request: #N
+- Pull request: #1471
 
 Wound is a melee-defense strike of 75 physical damage. Hanzo Sword (8190) carries the same spell and is a separate row with its own rate. No counted wearer holds a Hanzo Sword or any off-hand item. The Needler is a two-hander, so no hand split enters the count.
 
