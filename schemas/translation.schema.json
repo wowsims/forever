@@ -4948,6 +4948,9 @@
 								},
 								"fix_label": {
 									"type": "string"
+								},
+								"move": {
+									"type": "string"
 								}
 							},
 							"additionalProperties": false,
@@ -4972,7 +4975,8 @@
 								"replace_others_one",
 								"replace_others_other",
 								"fix",
-								"fix_label"
+								"fix_label",
+								"move"
 							]
 						},
 						"parts": {

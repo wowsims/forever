@@ -352,9 +352,10 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
   It is the unit that runs.
     - The Current bundle (the live gear, talents, rotation and settings) heads the list, ticked by default. Unticked, it
       is stored as `current_unchecked`.
-    - The user's bundles follow in stored order. Each is labelled by the name the user gave it
-      (`BulkBuildBundle.name`). Without a name, the label comes from its parts (`bulkBundleList`: "<gear set> ·
-      <talents> · <rotation> · <settings>", a Current part as "Current gear", "Current talents" and so on).
+    - The user's bundles follow in stored order, which a drag of a row changes (`moveBulkBundle`, through the kit
+      `Tree`'s sortable, so by mouse only). Each is labelled by the name the user gave it (`BulkBuildBundle.name`).
+      Without a name, the label comes from its parts (`bulkBundleList`: "<gear set> · <talents> · <rotation> ·
+      <settings>", a Current part as "Current gear", "Current talents" and so on).
     - A named row's label tooltip lists the four parts, after the "Same as …" reason on a disabled row. It opens on the
       label's hover, and on the box's focus only when the row is disabled. The reason and the parts describe the box and
       the row's buttons for keyboard and screen reader users either way.

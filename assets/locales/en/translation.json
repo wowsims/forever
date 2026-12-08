@@ -1394,7 +1394,8 @@
 				"replace_others_one": "Also use it in {{count}} other bundle missing \"{{name}}\"",
 				"replace_others_other": "Also use it in {{count}} other bundles missing \"{{name}}\"",
 				"fix": "Fix",
-				"fix_label": "Fix {{bundle}}"
+				"fix_label": "Fix {{bundle}}",
+				"move": "Move {{bundle}}"
 			},
 			"parts": {
 				"encounter": "Encounter",
