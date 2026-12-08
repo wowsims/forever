@@ -368,7 +368,7 @@ reports before 2026-11-23 read 7.2% (113 of 1,568) and those after it 7.6% (726 
   combatant info (5 of them), one with two (7 of them)
 - Game build: 1.60.1 (the log header states no build number); hotfix state not recorded
 - Date: 2026-12-08
-- Pull request: #PRNUM
+- Pull request: #1467
 
 A proc is an apply or refresh of 1318930 on the wearer. Count each Consecration cast that applies its debuff to at least
 one enemy within 60 ms, and take as its enemies those debuffs. A cast procced it when a proc logs from 20 ms before to
