@@ -18,11 +18,12 @@ import { Icon } from '@ui-kit/Icon';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
 import clsx from 'clsx';
-import { useId, useMemo } from 'react';
+import { type ReactNode, useId, useMemo } from 'react';
 
 import { useBulkMode } from '../../hooks/useBulkMode';
 import { useBulkState } from '../../hooks/useBulkState';
 import { frozenItemSlot } from '../../model/gear/picker_groups';
+import { BulkGearSetMenu } from '../BulkGearSetMenu';
 
 interface StripIconProps {
 	slot: ItemSlot;
@@ -70,16 +71,21 @@ export interface BulkGearStripViewProps {
 	/** The slots the batch keeps as worn. Each one's icon carries a lock. */
 	frozenSlots: readonly ItemSlot[];
 	onOpen: (slot: ItemSlot) => void;
+	/** The gear set menu beside the title. */
+	gearSets: ReactNode;
 }
 
-export const BulkGearStripView = ({ gear, frozenSlots, onOpen }: BulkGearStripViewProps) => {
+export const BulkGearStripView = ({ gear, frozenSlots, onOpen, gearSets }: BulkGearStripViewProps) => {
 	const titleId = useId();
 	const tooltipId = useId();
 	const frozenId = useId();
 
 	return (
 		<div className="@container grid gap-2" role="group" aria-labelledby={titleId}>
-			<span id={titleId}>{i18n.t('bulk_tab.gear_strip.title')}</span>
+			<div className="flex max-w-104 items-center justify-between gap-2">
+				<span id={titleId}>{i18n.t('bulk_tab.gear_strip.title')}</span>
+				{gearSets}
+			</div>
 			{/* The phone dock's sheet is as wide as the screen, so the rows stop at 26rem to keep a tablet's icons small. */}
 			<div className="grid max-w-104 grid-cols-6 gap-1 @xs:grid-cols-9">
 				{ALL_ITEM_SLOTS.map(slot => (
@@ -126,6 +132,7 @@ export const BulkGearStrip = () => {
 				gear={gear}
 				frozenSlots={frozenSlots}
 				onOpen={slot => ready && selector.openTab(slot, SelectorModalTabs.Items, createGearData(host.player, slot))}
+				gearSets={<BulkGearSetMenu />}
 			/>
 			<SelectorModal state={selector} id="bulk-gear-selector-modal" />
 		</>

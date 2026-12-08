@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { expect, fireEvent, fn, within } from 'storybook/test';
 
+import { BulkGearSetMenuView } from '../BulkGearSetMenu';
 import { BulkGearStripView } from './BulkGearStrip';
 
 const PARTIAL_GEAR = new Gear({
@@ -11,12 +12,14 @@ const PARTIAL_GEAR = new Gear({
 	[ItemSlot.ItemSlotHands]: makeEquippedItem({ item: { id: 16863, name: 'Gauntlets of Might', icon: 'inv_gauntlets_10' } }),
 });
 
+const GEAR_SETS = <BulkGearSetMenuView presets={[{ key: 'fury', label: 'Pre-BiS (Fury)', active: true, onSelect: fn() }]} saved={[]} />;
+
 const meta = {
 	title: 'Features/Bulk/BulkGearStrip',
 	component: BulkGearStripView,
 	tags: ['autodocs'],
-	args: { gear: PARTIAL_GEAR, frozenSlots: [], onOpen: fn() },
-	argTypes: { gear: { control: false } },
+	args: { gear: PARTIAL_GEAR, frozenSlots: [], onOpen: fn(), gearSets: GEAR_SETS },
+	argTypes: { gear: { control: false }, gearSets: { control: false } },
 } satisfies Meta<typeof BulkGearStripView>;
 
 export default meta;

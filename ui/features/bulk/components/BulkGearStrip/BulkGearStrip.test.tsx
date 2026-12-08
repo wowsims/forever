@@ -1,22 +1,28 @@
 import type { SelectorModalProps } from '@features/gear/components/SelectorModal';
 import { ALL_ITEM_SLOTS } from '@features/gear/model/gear_data';
 import { SelectorModalTabs } from '@features/gear/types';
-import { ItemSlot } from '@generated/proto/common';
+import { EquipmentSpec, ItemSlot, Stat } from '@generated/proto/common';
+import { SavedGearSet } from '@generated/proto/ui';
+import i18n from '@i18n/config';
 import { BulkSimItemSlot } from '@sim/bulk/constants_auto_gen';
 import { Gear } from '@sim/proto/gear';
+import { Stats } from '@sim/proto/stats';
 import { patchBulkState } from '@sim/settings/bulk_settings';
 import type { BulkSlice } from '@sim/state/sim_store';
-import { PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
+import { patchKeyed, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
-import { fireEvent, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import english from '../../../../../assets/locales/en/translation.json';
 import { BulkGearStrip } from './BulkGearStrip';
 
 const sim = vi.hoisted(() => ({ ready: true }));
 vi.mock('@sim/hooks/useSimReady', () => ({ useSimReady: () => sim.ready }));
+// A set's load reports itself, and no test page carries the tracker.
+vi.mock('../../../../tracking/utils', () => ({ trackEvent: () => {} }));
 // A worn item's icon and tooltip load the item database, which no test serves.
 vi.mock('@sim/hooks/useActionId', () => ({ useActionId: () => ({ iconUrl: '', name: '', href: '', ready: true }) }));
 vi.mock('@sim/proto/action_id/tooltip_data', () => ({ equippedItemWowheadTooltipData: () => new Promise<string>(() => {}) }));
@@ -38,18 +44,73 @@ const RING = makeEquippedItem({ item: { id: 17713, name: 'Blackstone Ring', icon
 const RING_2 = ALL_ITEM_SLOTS.indexOf(ItemSlot.ItemSlotFinger2);
 const RING_FROZEN = { frozenItems: new Map([[BulkSimItemSlot.ItemSlotFinger, RING]]) };
 
-const mount = (bulk: Partial<BulkSlice> = {}) => {
-	const gear = new Gear({ [ItemSlot.ItemSlotHands]: WORN, [ItemSlot.ItemSlotFinger2]: RING });
-	const player = makeBulkPlayer({ getEquippedItem: (slot: ItemSlot) => gear.getEquippedItem(slot) });
-	seedKeyed(player.sim.store, 'players', player.storeKey, { gear, v: zeroVersions(PLAYER_FIELDS) } as never);
+const WORN_GEAR = new Gear({ [ItemSlot.ItemSlotHands]: WORN, [ItemSlot.ItemSlotFinger2]: RING });
+const ARMS_GEAR = new Gear({ [ItemSlot.ItemSlotHands]: WORN });
+const SAVED_GEAR = new Gear({ [ItemSlot.ItemSlotFinger2]: RING });
+const SETS = [WORN_GEAR, ARMS_GEAR, SAVED_GEAR];
+const SAVED_BONUS = new Stats().withStat(Stat.StatStrength, 10);
+const STORAGE_KEY = 'test-savedGearSets';
+const armsLoaded = vi.fn();
+const PRESETS = [
+	{ name: 'Pre-BiS', group: 'Fury', gear: WORN_GEAR.asSpec() },
+	{ name: 'Pre-BiS', group: 'Arms', gear: ARMS_GEAR.asSpec(), onLoad: armsLoaded },
+];
+
+const worn = { gear: WORN_GEAR, bonusStats: new Stats() };
+
+const mount = (bulk: Partial<BulkSlice> = {}, presets: object[] = []) => {
+	worn.gear = WORN_GEAR;
+	worn.bonusStats = new Stats();
+	const player = makeBulkPlayer({
+		sim: { db: { lookupEquipmentSpec: (spec: EquipmentSpec) => SETS.find(set => EquipmentSpec.equals(set.asSpec(), spec)) } },
+		getEquippedItem: (slot: ItemSlot) => worn.gear.getEquippedItem(slot),
+		getGear: () => worn.gear,
+		getBonusStats: () => worn.bonusStats,
+		setGear: (gear: Gear) => {
+			worn.gear = gear;
+			patchKeyed(player.sim.store, 'players', player.storeKey, { gear }, ['gear']);
+		},
+		setBonusStats: (bonusStats: Stats) => {
+			worn.bonusStats = bonusStats;
+			patchKeyed(player.sim.store, 'players', player.storeKey, {}, ['bonusStats']);
+		},
+	});
+	seedKeyed(player.sim.store, 'players', player.storeKey, { gear: WORN_GEAR, v: zeroVersions(PLAYER_FIELDS) } as never);
 	patchBulkState(player, bulk);
-	renderWithHost(<BulkGearStrip />, { player, sim: player.sim });
+	renderWithHost(<BulkGearStrip />, {
+		player,
+		sim: player.sim,
+		individualConfig: { presets: { gear: presets } },
+		getSavedGearStorageKey: () => STORAGE_KEY,
+	});
 	return screen.getAllByTestId('bulk-gear-strip-icon');
 };
+
+const saveSet = () =>
+	window.localStorage.setItem(
+		STORAGE_KEY,
+		JSON.stringify({ 'MC farm': SavedGearSet.toJson(SavedGearSet.create({ gear: SAVED_GEAR.asSpec(), bonusStatsStats: SAVED_BONUS.toProto() })) }),
+	);
+const setButton = () => screen.queryByTestId<HTMLButtonElement>('bulk-gear-set-menu');
+const shownAs = (name: string) => screen.getByRole('button', { name: `Gear set: ${name}` }).textContent;
+const openSets = async () => {
+	fireEvent.click(setButton()!);
+	return screen.findAllByTestId('bulk-gear-set-option');
+};
+
+// The set menu's button shows the real copy, and the test setup loads no locale, so this suite loads the English one.
+beforeAll(() => {
+	i18n.addResourceBundle('en', 'translation', english, true, true);
+});
+afterAll(() => {
+	i18n.removeResourceBundle('en', 'translation');
+});
 
 describe('BulkGearStrip', () => {
 	beforeEach(() => {
 		sim.ready = true;
+		window.localStorage.clear();
+		armsLoaded.mockClear();
 	});
 
 	it('shows one icon per gear slot, and names the item a slot holds', () => {
@@ -102,5 +163,63 @@ describe('BulkGearStrip', () => {
 		fireEvent.click(icons[0]);
 
 		expect(screen.getByTestId('selector').dataset.open).toBe('false');
+	});
+
+	describe('gear set menu', () => {
+		it('names the preset the worn gear is, and lists the presets before the saved sets', async () => {
+			saveSet();
+			mount({}, PRESETS);
+
+			expect(shownAs('Pre-BiS (Fury)')).toBe('Pre-BiS (Fury)');
+			const options = await openSets();
+			expect(options.map(option => option.textContent)).toEqual(['Pre-BiS (Fury)', 'Pre-BiS (Arms)', 'MC farm']);
+			expect(options.map(option => option.getAttribute('aria-current'))).toEqual(['true', null, null]);
+			expect(within(screen.getByRole('group', { name: 'Presets' })).getAllByRole('menuitem')).toHaveLength(2);
+			expect(within(screen.getByRole('group', { name: 'Saved' })).getAllByRole('menuitem')).toHaveLength(1);
+		});
+
+		it('loads a preset onto the character with no bonus stats and runs its onLoad', async () => {
+			mount({}, PRESETS);
+			worn.bonusStats = SAVED_BONUS;
+
+			fireEvent.click((await openSets())[1]);
+
+			expect(worn.gear).toBe(ARMS_GEAR);
+			expect(worn.bonusStats.equals(new Stats())).toBe(true);
+			expect(armsLoaded).toHaveBeenCalledTimes(1);
+			expect(shownAs('Pre-BiS (Arms)')).toBe('Pre-BiS (Arms)');
+		});
+
+		it('loads a saved set with its bonus stats', async () => {
+			saveSet();
+			mount({}, PRESETS);
+
+			fireEvent.click((await openSets())[2]);
+
+			expect(worn.gear).toBe(SAVED_GEAR);
+			expect(worn.bonusStats.equals(SAVED_BONUS)).toBe(true);
+			expect(shownAs('MC farm')).toBe('MC farm');
+		});
+
+		it('reads Custom while the worn gear is no set', () => {
+			saveSet();
+			mount();
+
+			expect(shownAs('Custom')).toBe('Custom');
+		});
+
+		it('is not shown with no preset and no saved set', () => {
+			mount();
+
+			expect(setButton()).toBeNull();
+		});
+
+		it('is disabled while the sim is not ready', () => {
+			sim.ready = false;
+			saveSet();
+			mount();
+
+			expect(setButton()!.disabled).toBe(true);
+		});
 	});
 });

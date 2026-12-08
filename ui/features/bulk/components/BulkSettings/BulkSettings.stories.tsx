@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { fn } from 'storybook/test';
 
 import { BatchEncounterView } from '../BatchEncounter';
+import { BulkGearSetMenuView } from '../BulkGearSetMenu';
 import { BulkGearStripView } from '../BulkGearStrip';
 import { DropsRunCountView } from '../DropsRunCount';
 import { BulkSettingsView, type BulkSettingsViewProps } from './BulkSettings';
@@ -62,7 +63,14 @@ const meta = {
 		topResults: null,
 		batchEncounter: <BatchEncounterView {...batchEncounterProps()} />,
 		combinationsCount: <CombinationsCountView pending={false} ready combinations={48} iterations={96000} iterationsLimit={1000000} builds={null} />,
-		wornGear: <BulkGearStripView gear={new Gear({ [ItemSlot.ItemSlotMainHand]: makeEquippedItem() })} frozenSlots={[]} onOpen={fn()} />,
+		wornGear: (
+			<BulkGearStripView
+				gear={new Gear({ [ItemSlot.ItemSlotMainHand]: makeEquippedItem() })}
+				frozenSlots={[]}
+				onOpen={fn()}
+				gearSets={<BulkGearSetMenuView presets={[{ key: 'fury', label: 'Pre-BiS (Fury)', active: true, onSelect: fn() }]} saved={[]} />}
+			/>
+		),
 		canRun: true,
 		onRun: fn(),
 		openGroups: ['freezes'],

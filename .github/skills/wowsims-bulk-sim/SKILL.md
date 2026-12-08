@@ -412,6 +412,14 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       icons small in the phone dock's sheet on a tablet.
     - In Combinations the icon of a frozen ring, trinket or weapon slot carries a lock. Drops sends no frozen slots, so
       its strip shows none.
+    - A button beside the strip's title (`BulkGearSetMenu`) names the set that matches the worn gear, enchants
+      included. It names a preset as Builds does and a saved set by its name. If no set matches, the button reads
+      "Custom".
+    - Its menu lists the spec's gear presets, then the user's saved sets. A pick loads onto the character through
+      `useSavedPanel` and `loadGearSet`. A preset clears the bonus stats and runs its `onLoad`. A saved set brings its
+      own bonus stats.
+    - If the spec has no preset and the user has no saved set, the button is not shown. Saving and deleting stay on
+      the Gear tab.
 - A Combinations slot group (`BulkItemPickerGroup`) lists the slot's picks and ends with the Add items row, which opens
   the item list on that slot. The worn entries stay in `pickerGroups` for the duplicate rules (`picker_groups.ts`) and
   are not drawn: the strip shows the worn gear.

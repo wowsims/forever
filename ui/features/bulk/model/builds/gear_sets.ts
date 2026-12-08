@@ -53,5 +53,6 @@ export const pickableBulkGearSets = (host: IndividualSimHost<any>): BulkGearSetE
 	);
 
 // A grouped preset is named "<name> (<group>)", so the results, Compare and the CSV tell two presets of one name apart.
-export const bulkGearSetName = ({ ref, name }: BulkGearSetEntry): string =>
-	ref.group ? i18n.t('bulk_tab.results.grouped_gear_set', { name, group: ref.group }) : name;
+export const presetGearSetName = (name: string, group?: string): string => (group ? i18n.t('bulk_tab.results.grouped_gear_set', { name, group }) : name);
+
+export const bulkGearSetName = ({ ref, name }: BulkGearSetEntry): string => presetGearSetName(name, ref.group);

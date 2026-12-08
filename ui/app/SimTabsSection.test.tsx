@@ -54,6 +54,7 @@ const mount = ({ powerTools }: { powerTools: boolean }) => {
 		sim: { store, isNative: false, env: memoryEnv(), waitForInit: () => Promise.resolve() },
 		storeKey: STORE_KEY,
 		getGear: () => gear,
+		getBonusStats: () => new Stats(),
 		getPlayerSpec: () => PlayerSpecs.DpsWarrior,
 		aplRotation: APLRotation.create(),
 		getResolvedAplRotationForBuild: ({ rotation }: { rotation: APLRotation }) => rotation,

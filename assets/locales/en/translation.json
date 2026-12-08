@@ -1624,8 +1624,14 @@
 			}
 		},
 		"gear_strip": {
-			"title": "Your gear",
-			"frozen": "This slot is frozen: the batch keeps this item."
+			"title": "Current gear",
+			"frozen": "This slot is frozen: the batch keeps this item.",
+			"sets": {
+				"label": "Gear set: {{name}}",
+				"custom": "Custom",
+				"presets": "Presets",
+				"saved": "Saved"
+			}
 		},
 		"progress": {
 			"total_combinations": "{{count}} total combinations.",

@@ -5789,10 +5789,29 @@
 						},
 						"frozen": {
 							"type": "string"
+						},
+						"sets": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"custom": {
+									"type": "string"
+								},
+								"presets": {
+									"type": "string"
+								},
+								"saved": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "custom", "presets", "saved"]
 						}
 					},
 					"additionalProperties": false,
-					"required": ["title", "frozen"]
+					"required": ["title", "frozen", "sets"]
 				},
 				"progress": {
 					"type": "object",
