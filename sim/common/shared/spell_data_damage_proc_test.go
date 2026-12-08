@@ -844,9 +844,6 @@ func TestDamageProcStunsTheTargetsItsHitLandsOn(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			editRow(t, smiteDemon, func(s *spelldata.Spell) {
-				// Creature type 3, Demon, as the bit 1 << (type - 1).
-				s.TargetCreatureType = 1 << (3 - 1)
-				s.Mechanic = dbcenums.MECHANIC_NONE
 				if tc.spellStun {
 					s.Mechanic = dbcenums.MECHANIC_STUN
 				}

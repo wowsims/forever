@@ -156,12 +156,9 @@ func debuffOnLanding(character *core.Character, row *spelldata.Spell) afterDealt
 }
 
 // The stun a proc's damage spell puts on each enemy its hit lands on, or nil where the spell states none.
-// A stun-immune enemy refuses the stun, and takes the damage unless the spell's mechanic is stun (EV-0279).
+// A stun-immune enemy refuses it (EV-0279). Freeze 18798's freeze mechanic is treated as a stun, unmeasured.
 func stunOnLanding(character *core.Character, row *spelldata.Spell) afterDealt {
-	stunsTheTarget := slices.ContainsFunc(spelldata.EffectsOn(row, spelldata.AuraOnEnemy), func(i int32) bool {
-		return row.EffectN(int(i)).Aura == dbcenums.A_MOD_STUN
-	})
-	if !stunsTheTarget {
+	if row.FirstAura(dbcenums.A_MOD_STUN).AuraTarget() != spelldata.AuraOnEnemy {
 		return nil
 	}
 

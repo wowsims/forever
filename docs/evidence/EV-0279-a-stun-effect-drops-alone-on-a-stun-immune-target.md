@@ -5,9 +5,9 @@
   whole cast immune (EV-0088).
 - Sources: Warcraft Logs reports on forever.warcraftlogs.com, zone 3000: QAgrxLyh1CVwcf6k, gmXwaKBfrC7V3jFL,
   zr7FWcyTxXRMVqwn, zNDcfg3x8R9ParwW, gBDMLv8J1K7nqkpd, 9Nn3zRw4YBa2gjGK, m8GqNRa9DCgkbVKT, cKzpbBGTj17vNZJH and
-  6Ab23vqJ9z1pRmH8 for Smite Demon, and 50 reports for the controls
-- Game build: the Smite Demon reports ran on 1.60.1.70938, 70959 and 71139. The control reports' builds are not looked
-  up. The logs ran on the live hotfix state of each date.
+  6Ab23vqJ9z1pRmH8 for Smite Demon, and 50 reports for the Intercept Stun control, codes not recorded
+- Game build: the Smite Demon reports ran on 1.60.1.70938, 70959 and 71139, on the live hotfix of each date. The control
+  reports' builds are not recorded.
 - Date: 2026-11-11 to 2026-12-07
 - Pull request: #1479
 
@@ -37,8 +37,6 @@ Putridus mobs, Doomguard Minion, Bloodhound, Atal'ai Slave, Pusillin) 55 of 55 d
 | Spell                            | On stun-immune targets                                                                                                                                                            | On stunnable targets                       |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | Intercept Stun 20253/20614/20615 | 110 of 110 immune with 0 damage, on 17 bosses (The Beast 70, Gyth 7, General Drakkisath 3, Alzzin 1, Baron Rivendare 1, Darkmaster Gandling 1, Warchief Rend Blackhand 1, others) | 397 damage events with the aura, 1 without |
-| Thorium Grenade 19769            | 4 of 4 immune with 0 damage (General Drakkisath, Warpwood Crusher, Impaan the Imprisoner, Lord Valthalak)                                                                         | 268 damage events with the aura            |
-| Iron Grenade 4068                | 3 of 3 immune (Baron Rivendare, Kormok, Corrupted Spirit)                                                                                                                         | 398 damage events with the aura            |
 
 ## Second witness
 
@@ -51,8 +49,7 @@ stunnable targets (Halycon 1, Pusillin 1, Rage Talon Dragon Guard 8).
 
 - Effect-level stun: a stun-immune target refuses the stun and takes the spell's damage. Smite Demon did damage 13 of 13
   times with no aura.
-- Spell-level stun: the whole cast comes back immune, damage included (EV-0088). Intercept Stun, Thorium Grenade and
-  Iron Grenade hold in Forever.
+- Spell-level stun: the whole cast comes back immune, damage included (EV-0088). Intercept Stun holds in Forever.
 - Smite Demon is the only player spell with an effect-level stun that hit a stun-immune target in the corpus.
 - No level 63 raid or world boss fight is in the corpus, so the count covers dungeon bosses only.
 - Freezing Band's Freeze 18798 (EffectMechanic 13) never hit a stun-immune target, so it is not counted.

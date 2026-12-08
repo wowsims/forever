@@ -94,8 +94,7 @@ func cloudDamageSpell(character *core.Character, itemID int32, row, cloud, damag
 // An explosive used from the bar: the damage its on-use spell deals, on the item's cooldown and the
 // category cooldown every explosive shares.
 //
-// Throwing one leaves the melee swing timer running (EV-0088). A bomb or grenade whose spell's mechanic
-// is stun is a stun as a whole: a stun-immune target is immune to its damage too.
+// Throwing one leaves the melee swing timer running (EV-0088).
 func NewSpellDataExplosive(itemID int32) {
 	core.NewSpellDataConsumableEffect(itemID, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -109,9 +108,6 @@ func NewSpellDataExplosive(itemID int32) {
 			config := consumableDamageSpell(character, itemID, row)
 			config.ActionID = core.ActionID{ItemID: itemID}
 			config.Flags |= core.SpellFlagExplosive | core.SpellFlagKeepsSwingTimer
-			if row.IsStun() {
-				config.Flags |= core.SpellFlagStun
-			}
 			config.Cast = consumableCast(character, itemEffect, row)
 			if config.Cast.DefaultCast.CastTime > 0 {
 				config.Flags |= core.SpellFlagDropsQueuedSwing

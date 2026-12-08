@@ -241,11 +241,11 @@ is the price both this listener and `castTimePPM` roll.
 Put what a generated damage proc does beyond the spell the generator builds from its row into `shared.DamageProcExtras`.
 Key it by item id and register it from `init` in `sim/common/forever`. Examples are a delayed second hit, an execute
 bonus, a shield on the wearer and a stun cast beside the strike. Sul'thraze the Lasher 9372, Pendulum of Doom 9425,
-Flame Wrath 11809, Gahz'rilla Fang 9467 and The Chief's Enforcer 9477 each have such extras. A stun that is an effect
-of the damage spell itself needs no extra. The generated spell stuns each enemy its hit lands on. A stun-immune enemy
-refuses the stun. It takes the damage unless the spell's mechanic is stun (EV-0279). The item stays generated,
+Flame Wrath 11809, Gahz'rilla Fang 9467 and The Chief's Enforcer 9477 each have such extras. The item stays generated,
 so the generator keeps listing its other effects no code simulates. A hand-written registration on the id would hide
-them, since it turns every generated effect of the item off. The variant's `ItemName` is the listener's name. In a test
+them, since it turns every generated effect of the item off. A stun that is an effect of the damage spell itself needs
+no extra. The generated spell stuns each enemy its hit lands on. A stun-immune enemy refuses the stun. It takes the
+damage unless the spell's mechanic is stun (EV-0088, EV-0279). The variant's `ItemName` is the listener's name. In a test
 run each roll label draws its own random stream. So renaming the `ItemName` moves the item's `AllItems` rows even where
 nothing else changed.
 
