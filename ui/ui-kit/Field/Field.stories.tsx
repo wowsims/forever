@@ -43,7 +43,7 @@ export const WithFramedTooltip: Story = {
 				<InfoCard.Section>Seconds of human reaction time before each cast.</InfoCard.Section>
 			</InfoCard>
 		),
-		labelTooltipFramed: true,
+		hasFramedLabelTooltip: true,
 	},
 };
 export const WithDescription: Story = { args: { description: 'Delay before the first cast.' } };

@@ -53,7 +53,7 @@ const CheckRow = ({ id, label, summary, tooltip, checked, duplicate = false, dup
 			// An element, since a string tooltip is read as markup and the reason quotes a saved name.
 			labelTooltip={<>{disabledReason ?? tooltip ?? summary}</>}
 			labelTooltipPlace={disabledReason || tooltip ? 'right' : undefined}
-			labelTooltipFramed={!disabledReason && !!tooltip}
+			hasFramedLabelTooltip={!disabledReason && !!tooltip}
 			layout="inline"
 			size="xs"
 			value={disabledReason ? false : checked}
