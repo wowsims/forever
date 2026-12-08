@@ -88,6 +88,19 @@ func init() {
 		IsWeaponProc:   true,
 	}, nil)
 
+	// Enchant Weapon - Demonslaying
+	// EffectID: 912, Proc SpellID: 13907
+	// Permanently enchant a melee weapon to have a chance of stunning and doing heavy damage to demons.
+	// https://www.wowhead.com/forever/spell=13915
+	// Observed PPM in EV-0277. The sim does not model the stun.
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{
+		Name:           "Enchant Weapon - Demonslaying",
+		EnchantID:      912,
+		TriggerSpellID: 13907,
+		BuffSpellID:    13907,
+		IsWeaponProc:   true,
+	}, nil)
+
 	// Enchant Weapon - Icy Chill
 	// EffectID: 1894, Proc SpellID: 20005
 	// Permanently enchant a melee weapon to often chill the target reducing their movement and attack speed.
