@@ -21,7 +21,7 @@ func (warlock *Warlock) registerRainOfFireRank(rankedSpell *spelldata.Spell) *co
 	waveRow := rankedSpell.Refs()[0]
 	waveHit := waveRow.DamageEffect()
 
-	// Fired by the channel; hits every enemy in the area
+	// Fired by the channel, hits every enemy in the area
 	waveConfig := spelldata.SpellConfig(&warlock.Unit, waveRow, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
 	waveConfig.ClassSpellMask = WarlockSpellRainOfFire
 	waveConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {

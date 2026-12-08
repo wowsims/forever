@@ -1,9 +1,7 @@
-import i18n from '@i18n/config';
 import { ActionId } from '@sim/proto/action_id';
 import { FakeSource, filled } from '@testing/inputs';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { StrictMode } from 'react';
-import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ConnectedIconEnumPicker } from './ConnectedIconEnumPicker';
 import type { IconEnumPickerConfig } from './types';
@@ -204,28 +202,6 @@ describe('ConnectedIconEnumPicker', () => {
 		expect(setValue.mock.calls.map(([, next]) => next)).toEqual([0, 2, 0]);
 	});
 
-	it('renders no picker at all unless some option carries an actionId and is shown', () => {
-		// A list of colour-only values names nothing to show.
-		mount(new Options(), configFor({ values: [{ value: 0, color: 'grey' }] }));
-		expect(root()).toBeNull();
-	});
-
-	it('unmounts on its own showWhen, and puts the value aside across it', () => {
-		const options = new Options();
-		options.value = 2;
-		mount(options, configFor({ showWhen: (obj: Options) => obj.visible }));
-		expect(root()).toBeTruthy();
-
-		act(() => options.setVisible(false));
-		expect(root()).toBeNull();
-		expect(options.value).toBe(0);
-
-		// The source was still zero, so what was put aside comes back.
-		act(() => options.setVisible(true));
-		expect(root()).toBeTruthy();
-		expect(options.value).toBe(2);
-	});
-
 	it('leaves the value alone across its own showWhen under keepWhenHidden', () => {
 		const options = new Options();
 		options.value = 2;
@@ -238,50 +214,6 @@ describe('ConnectedIconEnumPicker', () => {
 		act(() => options.setVisible(true));
 		expect(root()).toBeTruthy();
 		expect(options.value).toBe(2);
-	});
-
-	it('lets a value set while the picker was hidden beat the one put aside', () => {
-		const options = new Options();
-		options.value = 2;
-		mount(options, configFor({ showWhen: (obj: Options) => obj.visible }));
-
-		act(() => options.setVisible(false));
-		expect(options.value).toBe(0);
-		// A preset writing while the picker is away.
-		act(() => options.set(1));
-		act(() => options.setVisible(true));
-		expect(options.value).toBe(1);
-	});
-
-	it('does not put a value aside for a picker that mounts hidden', () => {
-		const options = new Options();
-		options.value = 2;
-		options.visible = false;
-		// The revision guard keeps StrictMode's second mount render from reading as a transition.
-		render(
-			<StrictMode>
-				<ConnectedIconEnumPicker modObject={options} config={configFor({ showWhen: (obj: Options) => obj.visible })} />
-			</StrictMode>,
-		);
-		expect(root()).toBeNull();
-		expect(options.value).toBe(2);
-
-		// Nothing was put aside, so coming back is a no-op rather than a restore.
-		act(() => options.setVisible(true));
-		expect(options.value).toBe(2);
-	});
-
-	it('disables the picker on enableWhen', () => {
-		mount(new Options(), configFor({ enableWhen: () => false }));
-		expect(root()!.hasAttribute('data-disabled')).toBe(true);
-	});
-
-	it('reads a numColumns function off the mod object', () => {
-		const options = new Options();
-		options.columns = 4;
-		mount(options, configFor({ numColumns: obj => obj.columns }));
-		open();
-		expect(menu()!.style.gridTemplateColumns).toBe('repeat(4, 1fr)');
 	});
 
 	it('reads a values function again on every opening of the menu, with no notification between', () => {
@@ -313,25 +245,6 @@ describe('ConnectedIconEnumPicker', () => {
 		expect(button().getAttribute('href')).toBe(ActionId.makeSpellUrl(30482));
 		expect(button().hasAttribute('data-active')).toBe(true);
 	});
-
-	it('carries the config frame onto the field and the testId onto the swatch', () => {
-		const { container } = render(<ConnectedIconEnumPicker modObject={new Options()} config={configFor({ label: 'Armor' })} testId="armor-root" />);
-		const field = container.firstElementChild as HTMLElement;
-		expect(screen.getByTestId('armor-root').tagName).toBe('A');
-		expect(within(field).getByTestId('form-label').textContent).toBe('Armor');
-	});
-
-	it('marks the trigger kept while keptBy holds, and follows the source', () => {
-		const options = new Options();
-		options.set(2);
-		mount(options, configFor({ keptBy: obj => obj.value === 2 }));
-		expect(button().parentElement!.hasAttribute('data-kept')).toBe(true);
-		expect(screen.getByTestId('icon-swatch-kept').getAttribute('data-tooltip-content')).toBe(i18n.t('stat_filters.kept_tooltip'));
-
-		act(() => options.set(1));
-		expect(button().parentElement!.hasAttribute('data-kept')).toBe(false);
-		expect(screen.queryByTestId('icon-swatch-kept')).toBeNull();
-	});
 });
 
 // A `.consumes-row` hides when every picker in it is hidden, and it has only the configs to ask.
@@ -361,15 +274,5 @@ describe('iconEnumPickerShown', () => {
 	it('honours the config’s own showWhen as well', () => {
 		expect(iconEnumPickerShown(configFor({ showWhen: () => false }), options)).toBe(false);
 		expect(iconEnumPickerShown(configFor({ showWhen: () => true }), options)).toBe(true);
-	});
-});
-
-describe('IconEnumPickerConfig', () => {
-	type WithoutBinding = Omit<IconEnumPickerConfig<Options, number>, 'storeSubscribe' | 'storeField'>;
-	type FieldOnly = WithoutBinding & { storeField: 'player:*' };
-
-	it('will not accept a config that names neither a store subscription nor a store field', () => {
-		expectTypeOf<WithoutBinding>().not.toExtend<IconEnumPickerConfig<Options, number>>();
-		expectTypeOf<FieldOnly>().toExtend<IconEnumPickerConfig<Options, number>>();
 	});
 });

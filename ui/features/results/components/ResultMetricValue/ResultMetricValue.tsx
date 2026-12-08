@@ -6,7 +6,7 @@ export interface ResultMetricValueProps {
 	average: string;
 	/** The metric's short name, set small after the number (e.g. "DPS"). */
 	unit: string;
-	/** Already formatted; left out when absent. */
+	/** Already formatted, and left out when absent. */
 	margin?: string;
 	marginTooltipId?: string;
 	size?: 'md' | 'sm';

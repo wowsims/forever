@@ -92,7 +92,7 @@ export const ReforgePanel = ({ model, options }: ReforgePanelProps) => {
 	const onReforgeError = useCallback(
 		(error: unknown) => {
 			if (isDevMode()) console.log(error);
-			// The gear is left as the optimizer set it; only the derived stats are recomputed from the
+			// The gear is left as the optimizer set it. Only the derived stats are recomputed from the
 			// gear the run started with.
 			if (model.previousGear) void model.updateGear(model.previousGear);
 			trackEvent({ action: 'settings', category: 'reforging', label: 'suggest_error', value: String(error) });
@@ -146,7 +146,7 @@ export const ReforgePanel = ({ model, options }: ReforgePanelProps) => {
 		try {
 			await model.abortReforgeOptimization();
 		} catch {
-			// The abort races the solve finishing on its own; either way the run is over.
+			// The abort races the solve finishing on its own. Either way the run is over.
 		}
 		if (model.previousGear) player.setGear(model.previousGear);
 		setProgressOpen(false);

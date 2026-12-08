@@ -53,7 +53,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	// Without the key list the few encrypted icons fail to decode and stay on zamimg; the rest still decode.
+	// Without the key list the few encrypted icons fail to decode and stay on zamimg. The rest still decode.
 	keyFile := filepath.Join(toolHome, "TACTKeys.txt")
 	build.Keys = tact.NewKeyStore()
 	if err := tact.RefreshKeyFile(keyFile, ""); err != nil {

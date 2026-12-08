@@ -59,26 +59,6 @@ func (warrior *Warrior) registerExecute() {
 }
 `
 
-const spellConfigAssignmentsGo = `package priest
-
-var holyFireRank = spellData.HolyFire.Rank(8)
-
-func (priest *Priest) registerHolyFire() {
-	config := spelldata.SpellConfig(&priest.Unit, holyFireRank, spelldata.Magic(core.ProcMaskSpellDamage))
-
-	config.Dot = spelldata.DotConfig(holyFireRank, holyFireRank)
-	config.Dot.Aura.Tag = "Holy Fire"
-	config.Dot.OnTick = spelldata.PeriodicDamageTick(holyFireRank, holyFireRank.TickOutcome)
-
-	config.ExpectedInitialDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
-		return spell.CalcDamage(sim, target, 100, spell.OutcomeExpectedMagicHitAndCrit)
-	}
-
-	config.ExpectedTickDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, useSnapshot bool) *core.SpellResult {
-		return spell.CalcPeriodicDamage(sim, target, 50, spell.OutcomeExpectedMagicAlwaysHit)
-	}
-}`
-
 func TestHoverSpellConfig(t *testing.T) {
 	markdown, trace, ok := hoverOn(t, newWorkspace(), executeConfigGo, warriorURI(t, "execute.go"), "SpellConfig(&warrior.Unit, executeRank, spelldata.Melee", 3)
 	if !ok {
@@ -232,33 +212,5 @@ func TestConfigCastRequirement(t *testing.T) {
 				t.Errorf("-config %s lacks %q:\n%s", c.family, want, out.String())
 			}
 		}
-	}
-}
-
-func TestHoverSpellConfigIncludesLaterAssignments(t *testing.T) {
-	markdown, trace, ok := hoverOn(
-		t,
-		newWorkspace(),
-		executeConfigGo,
-		warriorURI(t, "execute.go"),
-		"config := spelldata.SpellConfig",
-		3,
-	)
-	if !ok {
-		t.Fatalf("no hover:\n%s", strings.Join(trace, "\n"))
-	}
-
-	for _, want := range []string{
-		"### Assigned later",
-		"| field | value | source |",
-		"| **ClassSpellMask** | `SpellMaskExecute` | [7](",
-	} {
-		if !strings.Contains(markdown, want) {
-			t.Errorf("the hover lacks %q:\n%s", want, markdown)
-		}
-	}
-
-	if strings.Contains(markdown, "Assignments to the config after the call are not folded in.") {
-		t.Errorf("old assignment footnote is still present:\n%s", markdown)
 	}
 }

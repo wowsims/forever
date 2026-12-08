@@ -255,7 +255,7 @@ function isConsumableRelevant(consumable: Consumable, db: SpellEffectSource, sta
 	return !grantedStats.length && !grantedPseudoStats.length && !restores.length && !STAT_TYPES.includes(consumable.type);
 }
 
-// Roman-numeral ranks of one consumable share a name up to the numeral; a sim request lists the
+// Roman-numeral ranks of one consumable share a name up to the numeral. A sim request lists the
 // highest of those the player could use, so an unusable top rank leaves a usable lower one listed.
 const RANK_SUFFIX = / (I|II|III|IV|V|VI|VII|VIII|IX|X)$/;
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];

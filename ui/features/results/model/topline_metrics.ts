@@ -127,7 +127,7 @@ export const toplineResultMetrics = (simResult: SimResult, filter?: SimResultFil
 
 	return displayMetrics
 		? resultColumns.filter(({ metric }) => {
-				// Threat per second and actions per minute are the metrics every spec shows; the rest follow the setting.
+				// Threat per second and actions per minute are the metrics every spec shows. The rest follow the setting.
 				if (metric === 'tps' || metric === 'apm') return true;
 				const category = resultMetricCategories[metric];
 				return category !== 'damage' && category !== 'threat' && category !== 'healing' ? true : displayMetrics[category];

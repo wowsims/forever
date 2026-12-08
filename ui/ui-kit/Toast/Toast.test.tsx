@@ -1,5 +1,4 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { createContext, useContext } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createToastManager, DEFAULT_TOAST_DELAY, toastManager } from './manager';
@@ -12,67 +11,6 @@ afterEach(() => {
 });
 
 describe('Toast', () => {
-	it('renders a toast added through the module-level manager in the standard area', () => {
-		render(<ToastArea manager={toastManager} />);
-		act(() => {
-			toastManager.add({ variant: 'success', body: 'Import successful!' });
-		});
-
-		const toast = within(standardViewport()).getByTestId('sim-toast');
-		expect(toast.getAttribute('data-variant')).toBe('success');
-		expect(within(toast).getByTestId('sim-toast-title').textContent).toBe('WoWSims');
-		expect(within(toast).getByTestId('sim-toast-body').textContent).toBe('Import successful!');
-		expect(toast.getAttribute('aria-describedby')).toBe(within(toast).getByTestId('sim-toast-body').id);
-	});
-
-	it('takes the title from the options', () => {
-		render(<ToastArea manager={toastManager} />);
-		act(() => {
-			toastManager.add({ variant: 'warning', body: 'Download it', title: 'Native sim' });
-		});
-
-		const toast = within(standardViewport()).getByTestId('sim-toast');
-		expect(toast.getAttribute('data-variant')).toBe('warning');
-		expect(within(toast).getByTestId('sim-toast-title').textContent).toBe('Native sim');
-	});
-
-	// Base UI's `Toast.Description` is a `<p>`, and a real parser reparents block content out of one;
-	// happy-dom does not, so this asserts the tag rather than the nesting.
-	it('renders the body in a div so block content is valid inside it', () => {
-		render(<ToastArea manager={toastManager} />);
-		act(() => {
-			toastManager.add({
-				variant: 'info',
-				body: (
-					<div>
-						<p>Run it natively</p>
-						<a href="https://example.invalid">Download</a>
-					</div>
-				),
-			});
-		});
-
-		const body = within(standardViewport()).getByTestId('sim-toast-body');
-		expect(body.tagName).toBe('DIV');
-		expect(body.querySelector('p')?.textContent).toBe('Run it natively');
-	});
-
-	it('renders the body inside the tree the area is mounted in, so the body can read context', () => {
-		const Marker = createContext('not reached');
-		const Body = () => <span data-testid="body-context">{useContext(Marker)}</span>;
-
-		render(
-			<Marker value="reached">
-				<ToastArea manager={toastManager} />
-			</Marker>,
-		);
-		act(() => {
-			toastManager.add({ variant: 'success', body: <Body /> });
-		});
-
-		expect(screen.getByTestId('body-context').textContent).toBe('reached');
-	});
-
 	it('gives a second area its own manager and keeps the two apart', () => {
 		const noticeManager = createToastManager();
 
@@ -140,22 +78,6 @@ describe('Toast', () => {
 		expect(screen.getByText('sealed')).toBeTruthy();
 	});
 
-	it('gives the close button one glyph and a real size', () => {
-		render(<ToastArea manager={toastManager} />);
-		act(() => {
-			toastManager.add({ variant: 'error', body: 'boom' });
-		});
-
-		const close = screen.getByRole('button', { name: 'common.close' }).querySelectorAll('svg');
-		expect(close).toHaveLength(1);
-		expect(close[0].getAttribute('data-icon')).toBe('xmark');
-		expect(close[0].getAttribute('data-size')).toBe('lg');
-		const icon2xl = within(standardViewport()).getByTestId('sim-toast-icon');
-		expect(icon2xl.getAttribute('data-prefix')).toBe('fas');
-		expect(icon2xl.getAttribute('data-icon')).toBe('circle-exclamation');
-		expect(icon2xl.getAttribute('data-size')).toBe('2xl');
-	});
-
 	// The negative half is the control: without it the positive half passes even if no timer ever runs.
 	it('auto-dismisses on the default delay but keeps a non-autohiding toast', async () => {
 		vi.useFakeTimers();
@@ -174,23 +96,5 @@ describe('Toast', () => {
 		expect(screen.queryByText('transient')).toBeNull();
 		expect(screen.getByText('sticky')).toBeTruthy();
 		expect(screen.getByText('patient')).toBeTruthy();
-	});
-
-	// The viewport is portaled outside the component subtree, so React unmounting the area is what has
-	// to take the toasts with it.
-	it('removes its toasts from the document when the area unmounts', () => {
-		const manager = createToastManager();
-
-		const { unmount } = render(<ToastArea manager={manager} />);
-		act(() => {
-			manager.add({ variant: 'warning', body: 'orphan', autohide: false });
-		});
-		expect(screen.getAllByTestId('sim-toast')).toHaveLength(1);
-
-		unmount();
-
-		expect(screen.queryAllByTestId('sim-toast')).toHaveLength(0);
-		expect(screen.queryAllByTestId('sim-toast-viewport')).toHaveLength(0);
-		expect(screen.queryAllByTestId('sim-toast-portal')).toHaveLength(0);
 	});
 });

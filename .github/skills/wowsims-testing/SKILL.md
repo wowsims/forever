@@ -34,9 +34,9 @@ for a reason you did not intend. Text here follows `wowsims-conventions`.
 
 ## The gates
 
-When the gates run and where their results go is `AGENTS.md` (Pull requests); judging the diff
-before a commit is `wowsims-review`. Print the gates instead of quoting them from memory (the print gives the shard
-counts); the list after the print says what each Go step of CI catches.
+When the gates run and where their results go is `AGENTS.md` (Pull requests). Judging the diff
+before a commit is `wowsims-review`. Print the gates instead of quoting them from memory. The print gives the shard
+counts. The list after the print says what each Go step of CI catches.
 
 ```
 grep -n 'name:\|run:\|shard:' .github/workflows/run_tests.yml
@@ -44,19 +44,19 @@ node -e "console.log(require('./package.json').scripts)"
 grep -n -A3 '^test:\|^update-tests' makefile
 ```
 
-- **`make sim/core/proto/api.pb.go binary_dist/dist.go`**: the compiled protos and the dist stub; nothing under `sim/`
+- **`make sim/core/proto/api.pb.go binary_dist/dist.go`**: the compiled protos and the dist stub. Nothing under `sim/`
   builds without them.
 - **`go test ./tools/database/... ./tools/gen_buffs_proto/... ./tools/tooltip/...`**, untagged, on one shard: the buff
   manifest, the proto emitter, the buff generator and the tooltip compiler. Tests that need `wowsims.db` or the DBC inputs
-  skip there; run them locally.
+  skip there. Run them locally.
 - **`go test --tags=with_db` over `./sim/...`**, `GOARCH=amd64`: every class suite against its `.results`, the shared
-  and core tests, and `TestProtoVersioning`, which shells out to `npx buf` and so needs `npm ci`.
+  and core tests, and `TestProtoVersioning`. That test shells out to `npx buf` and so needs `npm ci`.
 - **`make skills-check`** in `build-ui`: every path, route and skill name the skills under `.github/skills/` mention.
   The format gate on markdown is `wowsims-conventions` `## Before committing`.
 
-Locally, also run `go vet -tags=with_db ./sim/... ./tools/...`, `go test --tags=with_db ./tools/spelldata/`, and
-`make spelldata-check` when a change touches spell data (it needs `wowsims.db`). A generator change regenerates and
-diffs (`wowsims-db-pipeline`). One test, for a throwaway print or a single suite, runs with `-v`, since in package-list
+Locally, also run `go vet -tags=with_db ./sim/... ./tools/...` and `go test --tags=with_db ./tools/spelldata/`. When a
+change touches spell data, also run `make spelldata-check` (it needs `wowsims.db`). A generator change regenerates and
+diffs (`wowsims-db-pipeline`). To run one test, for a throwaway print or a single suite, add `-v`. In package-list
 mode `go test` drops a passing package's output, `SPELLDATA_REPORT` lines included:
 
 ```
@@ -64,28 +64,28 @@ go test --tags=with_db ./sim/<class>/... -run <Test> -count=1 -v
 ```
 
 - **`with_db` decides what compiles.** Without the tag `sim/core/database_load.go` is left out and the item, enchant
-  and consumable tables start empty: the class suites panic with "No DB data for enchant" (`FindAllEnchants` in
-  `sim/core/test_generators.go`), which is the missing tag, not a data gap. Every test file that opens with
+  and consumable tables start empty. The class suites panic with "No DB data for enchant" (`FindAllEnchants` in
+  `sim/core/test_generators.go`). That panic is the missing tag, not a data gap. Every test file that opens with
   `//go:build with_db` (`sim/common/forever/`, the feral suites' mechanics tests, `sim/common/registered_effects_test.go`)
-  drops out too, so `go test ./sim/common/forever/` without the tag passes having compiled none of them.
+  drops out too. So `go test ./sim/common/forever/` without the tag passes having compiled none of them.
 - **Read the summary line, not the exit code.** A gate piped through `tail` or `grep` exits with the last command's
-  status, so a red run looks green; run it bare, or check for `FAIL` or vitest's "Test Files" line before committing.
+  status, so a red run looks green. Run it bare, or check for `FAIL` or vitest's "Test Files" line before committing.
 
 ## .results discipline
 
 Each class suite records its numbers in `<Suite>.results` beside it, under `sim/<class>/` or `sim/<class>/<spec>/`, and
-every run writes `<Suite>.results.tmp`, which git ignores; its presence means nothing.
+every run writes `<Suite>.results.tmp`, which git ignores. Its presence means nothing.
 
 - **A file that cannot move proves nothing.** Before reading a pass as evidence, check the suite can see the change:
-  `grep -rn <id> sim/<class> --include='*.results'`. Only the `*Coverage.results` files key cast counts by spell id;
-  the other suites key by test name and `AllItems` by item id, so for most classes the grep finds nothing and the
-  proof is a cast count or a value printed at runtime (§Proving a claim at runtime). Cast counts must be possible;
-  cases: `.github/skills/wowsims-review/references/defects.md` §What the row forbids.
-- **`make update-tests` deletes every `.results` before copying each `.results.tmp` over it**, so a suite that did not
+  `grep -rn <id> sim/<class> --include='*.results'`. Only the `*Coverage.results` files key cast counts by spell id.
+  The other suites key by test name and `AllItems` by item id. So for most classes the grep finds nothing. The
+  proof is a cast count or a value printed at runtime (§Proving a claim at runtime). Cast counts must be possible.
+  Cases: `.github/skills/wowsims-review/references/defects.md` §What the row forbids.
+- **`make update-tests` deletes every `.results` before copying each `.results.tmp` over it**. So a suite that did not
   run loses its file, and the next run fails every one of its tests as unexpected. Run the tests, `cmp` each
-  `.results.tmp` against its `.results`, and copy only the ones that moved on purpose; afterwards
+  `.results.tmp` against its `.results`, and copy only the ones that moved on purpose. Afterwards
   `git status --porcelain -- '*.results'` is empty unless a number was meant to move.
-- **One isolated cause per move**, found by reverting one change at a time; rows that move on their own are in
+- **One isolated cause per move**, found by reverting one change at a time. Rows that move on their own are in
   `references/traps.md`.
 - **`.results` carry no OOM metric**: `TestDPS` records DPS, TPS, DTPS, HPS and TMI (`proto/test.proto`). Compare an OOM
   change with a throwaway test on the merge base and on the branch.
@@ -97,47 +97,57 @@ every run writes `<Suite>.results.tmp`, which git ignores; its presence means no
 - **`DynamicProcManager.Chance` stays exported for the shared tests, which read an exact proc chance through it.**
   `sim/core/procs.go:35`, PR #187.
 - **Logic, not data.** Outside `sim/<class>/` a test asserts what an effect does (what it modifies, when it fires, what
-  it uses, how it scales), so a game build that changes an amount leaves it green. Expected values come from the raw
-  row, `spelldata.MustFind(id).EffectN(i)`, not from the generated accessor the production path reads or a literal; a
+  it uses, how it scales). So a game build that changes an amount leaves it green. Expected values come from the raw
+  row, `spelldata.MustFind(id).EffectN(i)`, not from the generated accessor the production path reads or a literal. A
   test over the real tables checks only data-independent invariants, never counts or specific ids.
-- **Pin the precondition on a row copy** (`withRows`, `editRow`), never `t.Skip`; a needed amount that reads 0 fails
+- **A test has to be able to catch a bug.** No test pins what the compiler already checks, the
+  standard library, or a one-line getter or wrapper. No test pins a constant or literal the code also holds, or the
+  calls a mock received. No two tests assert one behaviour. A slow integration test runs only the legs no cheaper test
+  covers. UI tests have their form
+  of it in `.github/skills/wowsims-ui/references/testing.md`.
+- **Pin the precondition on a row copy** (`withRows`, `editRow`), never `t.Skip`. A needed amount that reads 0 fails
   the test. Names and messages quote no game-file numbers. One exception: a generator test whose example item the
-  live game files do not hold yet skips that example by name (`skipWithoutItem` in `tools/database`), so it runs again
+  live game files do not hold yet skips that example by name (`skipWithoutItem` in `tools/database`). So it runs again
   once the live hotfix cache brings the item back.
-- **Where a new test goes.** A new class test outside the spec suites goes into `sim/<class>/<class>_test.go`, one test
-  per fixed bug or class rule; a change adds no ability-specific test file under `sim/<class>/` or a spec folder, and
-  proves an ability timing change with an uncommitted run stated in the pull request. A new test of cast requirement,
-  form, equipment, buff or proc mechanics goes in the generic core or `sim/common/shared` tests. Item, enchant and
-  generic aura behaviour goes in `sim/common/shared/spell_data_aura_test.go`; class items together in
-  `sim/common/forever/class_items_test.go`; buffs and debuffs in `sim/core/buffs/meta_constructors_test.go` (shapes)
-  and `sim/core/buffs/meta_test.go` (values). A versus effect is proven against a target with and without its `MobType`
-  or `CreatureFamily`, reading the factor off `spelldata.MustFind(id).VersusBonus()`
-  (`TestProcSpellsDealTheirVersusFactor` in `sim/common/forever/items_weapons_test.go`); the combat log tag's form is
-  tested in `sim/core/attack_table_helpers_test.go`, and the stats sheet's per-source shares in
-  `sim/core/character_sheet_test.go`. A target of a family and no mob type counts as the family's mob type only when
-  `NewTarget` builds it from a `proto.Target`, so a test that sets `CreatureFamily` on a built unit sets its `MobType`
-  too. UI component tests are `wowsims-ui`.
-- **A snapshot test writes its list when missing** and rewrites it under an `UPDATE_*` variable, and its path joins the
-  snapshot block in `.gitignore`; the suites' `.results` stay tracked.
+- **Where a new test goes.**
+    - A new class test outside the spec suites goes into `sim/<class>/<class>_test.go`, one test per fixed bug or class
+      rule.
+    - A change adds no ability-specific test file under `sim/<class>/` or a spec folder. It proves an ability timing
+      change with an uncommitted run stated in the pull request.
+    - A new test of cast requirement, form, equipment, buff or proc mechanics goes in the generic core or
+      `sim/common/shared` tests.
+    - Item, enchant and generic aura behaviour goes in `sim/common/shared/spell_data_aura_test.go`. Class items go
+      together in `sim/common/forever/class_items_test.go`. Buffs and debuffs go in
+      `sim/core/buffs/meta_constructors_test.go` (shapes) and `sim/core/buffs/meta_test.go` (values).
+    - A versus effect is proven against a target with and without its `MobType` or `CreatureFamily`. The test reads the
+      factor off `spelldata.MustFind(id).VersusBonus()`
+      (`TestProcSpellsDealTheirVersusFactor` in `sim/common/forever/items_weapons_test.go`).
+    - The combat log tag's form is tested in `sim/core/attack_table_helpers_test.go`. The stats sheet's per-source
+      shares are tested in `sim/core/character_sheet_test.go`.
+    - A target of a family and no mob type counts as the family's mob type only when `NewTarget` builds it from a
+      `proto.Target`. So a test that sets `CreatureFamily` on a built unit sets its `MobType` too.
+    - UI component tests are `wowsims-ui`.
+- **A snapshot test writes its list when missing** and rewrites it under an `UPDATE_*` variable. Its path joins the
+  snapshot block in `.gitignore`. The suites' `.results` stay tracked.
 
 ## Proving a claim at runtime
 
-A claim about a value, a count, an order or a consumption (which handler sees which cast, when a charge goes) is
-printed before it is made; reading the call order is not enough, and the orders themselves are
-`wowsims-core-mechanics` `## Cast order`. Write a throwaway `_test.go` in the package under test, build the sim with
-the helpers in `sim/core/test_utils.go` or the shared harness, `t.Logf` the value, run it as §The gates shows, and
-delete the file before committing. Name the printed value in the claim ("`maxEnergy=110` at rank 2").
+Print a value, a count, an order or a consumption before you claim it. That covers which handler sees which cast and
+when a charge goes. Reading the call order is not enough. The orders themselves are
+`wowsims-core-mechanics` `## Cast order`. Write a throwaway `_test.go` in the package under test. Build the sim with
+the helpers in `sim/core/test_utils.go` or the shared harness. Log the value with `t.Logf`. Run it as §The gates shows.
+Delete the file before committing. Name the printed value in the claim ("`maxEnergy=110` at rank 2").
 
-- **A weapon's `AllItems` row wears it** (`equipTestItem` in `sim/core/test_generators.go`), so a proc rate or a
-  weapon effect moves that row in every suite whose filter admits the weapon, and a rate change comes with those
+- **A weapon's `AllItems` row wears it** (`equipTestItem` in `sim/core/test_generators.go`). So a proc rate or a
+  weapon effect moves that row in every suite whose filter admits the weapon. A rate change comes with those
   `.results`. Prove the rate itself in `sim/common/shared` by building the listener and reading the chance or
   counting casts (`TestWeaponProcRateComesFromTheItemEffect` in `sim/common/shared/spell_data_weapon_rate_test.go`).
 
 ## Keeping this skill true
 
-The code is right where this skill and the code disagree; fix the skill in the same change. The commands that
+Where this skill and the code disagree, the code is right. Fix the skill in the same change. The commands that
 re-derive each claim, the "You changed → Update" table and the path check are in `references/maintenance.md`.
 
-A ruling, trap or workflow fact learned while using this skill is written down in the same change that uses it, where
-`AGENTS.md` says: a comment at the code when one file owns the rule, this skill otherwise. A memory file is a pointer
-to this skill, not a second copy.
+When this skill teaches you a ruling, trap or workflow fact, write it down in the same change. `AGENTS.md` says where.
+If one file owns the rule, write a comment at the code. Otherwise write it in this skill. A memory file is a pointer to
+this skill, not a second copy.

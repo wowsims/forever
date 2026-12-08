@@ -7,7 +7,9 @@
 - Pull request: #149
 - Later count: Swipe Rank 5, §Count of the 2026-12-05 logs
 
-A tester's table showed Rake and Rip ticks, the Rake hit and Claw rising by the talent's percent with a bleed on the target, and the Rake hit staying put without one. A tester's report stated that Rake's initial hit is not reduced by armor, although only the periodic effect states the bleed mechanic. No counts are recorded in the body.
+A tester's table showed Rake and Rip ticks, the Rake hit and Claw rising by the talent's percent with a bleed on the
+target. Without a bleed, the Rake hit stayed put. A tester's report stated that Rake's initial hit is not reduced by
+armor, although only the periodic effect states the bleed mechanic. No counts are recorded in the body.
 
 ## Count of the 2026-12-05 logs
 
@@ -17,7 +19,7 @@ A tester's table showed Rake and Rip ticks, the Rake hit and Claw rising by the 
 - Date: 2026-12-05
 - Pull request: #1426
 
-The method is EV-0268 §Method.
+Run EV-0268 §Method.
 
 | Spell               | Value                          | Fit             |
 | ------------------- | ------------------------------ | --------------- |

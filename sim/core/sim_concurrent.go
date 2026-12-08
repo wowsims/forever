@@ -386,7 +386,7 @@ func (rsrc *raidSimResultCombiner) combineResult(result *proto.RaidSimResult) {
 	}
 }
 
-// Keeps a value the block's weight multiplies; the first block also names the field it adds to.
+// Keeps a value the block's weight multiplies. The first block also names the field it adds to.
 func (rsrc *raidSimResultCombiner) weigh(field *float64, value float64) {
 	if len(rsrc.iterations) == 1 {
 		rsrc.weightedFields = append(rsrc.weightedFields, field)

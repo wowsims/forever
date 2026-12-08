@@ -35,7 +35,7 @@ export const memoLast = <T>() => {
 
 /**
  * Synchronous 64-bit string hash (FNV-1a paired with a djb2 variant). Collision-resistant enough
- * for local cache keys and content-derived seeds; unlike crypto.subtle it costs no async round-trip.
+ * for local cache keys and content-derived seeds. Unlike crypto.subtle, it costs no async round-trip.
  */
 export function hashString(value: string): string {
 	let h1 = 0x811c9dc5;

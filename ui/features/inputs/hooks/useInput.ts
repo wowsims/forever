@@ -48,7 +48,7 @@ export const useInput = <ModObject, T, V = T>(modObject: ModObject, config: Inpu
 			setSeed(undefined);
 			const { setValue: write, valueToSource, storeSubscribe, storeField } = configRef.current;
 			write(modObject, valueToSource ? valueToSource(next) : (next as unknown as T));
-			// A sourced write notifies on its own; ringing here too would re-read before the store has committed.
+			// A sourced write notifies on its own. Ringing here too would re-read before the store has committed.
 			if (!storeSubscribe && !storeField) notify.current();
 		},
 		[modObject],

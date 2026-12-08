@@ -6,7 +6,7 @@ import (
 )
 
 // The tooltip's "up to 10 Rage per second". The game files state only the health each point of rage heals,
-// as effect 1's $s1 percent; its periodic trigger names no spell, and the heal spell 22845 states 0.
+// as effect 1's $s1 percent. Its periodic trigger names no spell, and the heal spell 22845 states 0.
 const frenziedRegenerationRagePerTick = 10.0
 
 func (druid *Druid) registerFrenziedRegenerationSpell() {

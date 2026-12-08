@@ -20,13 +20,13 @@ export interface GearChangeIconViewProps {
 	iconUrl: string;
 	href: string;
 	tooltip?: TooltipAttributes;
-	/** The item's enchant; an empty iconUrl falls back to a glyph. */
+	/** The item's enchant. An empty iconUrl falls back to a glyph. */
 	enchant?: ResolvedIcon;
 	enchantChanged?: boolean;
 	enchantTooltip?: TooltipAttributes;
 }
 
-/** Parameterises the slot and the before/after pair; fixes the frame and the enchant change marker. */
+/** Parameterises the slot and the before/after pair, and fixes the frame and the enchant change marker. */
 export const GearChangeIconView = ({ slot, equipped, iconUrl, href, tooltip, enchant, enchantChanged, enchantTooltip }: GearChangeIconViewProps) => (
 	<div className="ui-item-picker-root" data-testid="gear-change-icon">
 		<div className="relative w-fit">

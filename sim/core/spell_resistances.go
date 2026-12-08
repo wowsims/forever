@@ -131,8 +131,8 @@ func (unit *Unit) binaryHitChance(spell *Spell, attacker *Unit) float64 {
 }
 
 // The chance of each step of the partial resist roll, in tenths of the damage, around the average
-// share a. Up to a = 10% it gives 0, 1 or 2 tenths at 1 - 7.5a, 5a and 2.5a; from 90% the same mirrored
-// from 10 tenths; in between each 10% step x within 20% of a at 0.5 - 2.5|x - a|.
+// share a. Up to a = 10% it gives 0, 1 or 2 tenths at 1 - 7.5a, 5a and 2.5a. From 90% it gives the same mirrored
+// from 10 tenths. In between it gives each 10% step x within 20% of a at 0.5 - 2.5|x - a|.
 func resistTenthsChances(a float64) (chances [11]float64) {
 	switch {
 	case a <= 0.1:

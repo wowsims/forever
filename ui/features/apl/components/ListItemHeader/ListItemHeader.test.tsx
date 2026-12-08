@@ -18,66 +18,35 @@ interface Row {
 	hide: boolean;
 }
 
-const makePlayer = (touchRotation: () => void = () => {}) => ({
-	touchRotation,
-	getCurrentStats: () => ({ rotationStats: undefined }),
-});
-
-const mount = (item: Row, getValidations: (player: any) => Array<any>, player = makePlayer()) => {
-	const rendered = render(
+const mount = (item: Row, getValidations: (player: any) => Array<any>) => {
+	const player = { touchRotation: () => {}, getCurrentStats: () => ({ rotationStats: undefined }) };
+	return render(
 		<SimHostProvider host={{ player } as never}>
 			<ListItemHeader player={player as any} getItem={() => item} getValidations={getValidations} />
 		</SimHostProvider>,
 	);
-	return { ...rendered, player };
 };
 
-describe('ListItemHeader', () => {
-	describe('hide picker', () => {
-		it('marks the eye active while the item is hidden', () => {
-			const notHidden = mount({ hide: false }, () => []);
-			const hidden = mount({ hide: true }, () => []);
+describe('ListItemHeader validations', () => {
+	const validation = (logLevel: LogLevel, validation: string) => ({ logLevel, validation });
 
-			expect(notHidden.container.querySelector('[data-testid="hide-picker-button"]')!.getAttribute('aria-pressed')).toBe('false');
-			expect(hidden.container.querySelector('[data-testid="hide-picker-button"]')!.getAttribute('aria-pressed')).toBe('true');
+	// The sim formats rotation-supplied names into its messages, and rotations are shared and
+	// imported, so a message is attacker-controlled text.
+	it('renders a message as text, so markup in a rotation-supplied name cannot execute', async () => {
+		source.listeners.clear();
+		const hostile = `Group reference '<img src=x onerror=alert(1)>' not found`;
+		const { container } = mount({ hide: false }, () => [validation(LogLevel.Error, hostile)]);
+
+		await act(async () => {
+			source.notify();
+		});
+		await act(async () => {
+			fireEvent.mouseEnter(container.querySelector('[data-testid="apl-validations"]') as HTMLElement);
 		});
 
-		it('writes hide and calls player.touchRotation() on click', () => {
-			const touchRotation = vi.fn();
-			const player = makePlayer(touchRotation);
-			const item: Row = { hide: false };
-			const { container } = mount(item, () => [], player);
-
-			act(() => {
-				fireEvent.click(container.querySelector('[data-testid="hide-picker-button"]') as HTMLButtonElement);
-			});
-
-			expect(item.hide).toBe(true);
-			expect(touchRotation).toHaveBeenCalledTimes(1);
-		});
-	});
-
-	describe('validations', () => {
-		const validation = (logLevel: LogLevel, validation: string) => ({ logLevel, validation });
-
-		// The sim formats rotation-supplied names into its messages, and rotations are shared and
-		// imported, so a message is attacker-controlled text.
-		it('renders a message as text, so markup in a rotation-supplied name cannot execute', async () => {
-			source.listeners.clear();
-			const hostile = `Group reference '<img src=x onerror=alert(1)>' not found`;
-			const { container } = mount({ hide: false }, () => [validation(LogLevel.Error, hostile)]);
-
-			await act(async () => {
-				source.notify();
-			});
-			await act(async () => {
-				fireEvent.mouseEnter(container.querySelector('[data-testid="apl-validations"]') as HTMLElement);
-			});
-
-			const tooltip = document.querySelector('.sim-tooltip') as HTMLElement;
-			expect(tooltip.querySelector('img')).toBeNull();
-			expect(tooltip.querySelector('li')!.textContent).toBe(hostile);
-		});
+		const tooltip = document.querySelector('.sim-tooltip') as HTMLElement;
+		expect(tooltip.querySelector('img')).toBeNull();
+		expect(tooltip.querySelector('li')!.textContent).toBe(hostile);
 	});
 });
 

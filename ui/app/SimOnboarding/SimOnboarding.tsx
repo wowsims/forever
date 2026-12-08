@@ -13,9 +13,9 @@ import type { SimHostObject } from '../individual_sim_ui';
 import { SIM_TOUR_STEPS, type SimTourContext } from './sim_tour';
 
 export interface SimOnboardingProps {
-	/** Null until the shell has built it; the tour waits for it. */
+	/** Null until the shell has built it. The tour waits for it. */
 	host: SimHostObject<any> | null;
-	/** The sim has loaded; the tour waits for it. */
+	/** The sim has loaded. The tour waits for it. */
 	simReady: boolean;
 }
 
@@ -53,7 +53,7 @@ const SimTour = ({ host, run }: { host: SimHostObject<any>; run: TourRun }) => {
 	const stage = useSyncExternalStore(host.resultsPanel.subscribe, host.resultsPanel.getStage);
 	const context = useMemo((): SimTourContext => ({ canSimulate: !host.simDisabled, hasResult: stage === ResultsPanelStage.Result }), [host, stage]);
 	const steps = useMemo(() => applicableSteps(SIM_TOUR_STEPS, context), [context]);
-	// The tour opens tabs as it goes; the player gets back the one they were on.
+	// The tour opens tabs as it goes. The player gets back the one they were on.
 	const [startTab] = useState(openTab);
 
 	useEffect(() => {

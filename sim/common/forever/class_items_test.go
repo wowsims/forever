@@ -303,7 +303,7 @@ func TestRaimentsOfConvictionAddSpellDamageAgainstUndead(t *testing.T) {
 	}
 }
 
-// Arcane Infused Gem 19336 grants Arcane Infused 23721. A landed Aimed Shot leaves it; the next landed
+// Arcane Infused Gem 19336 grants Arcane Infused 23721. A landed Aimed Shot leaves it. The next landed
 // Arcane Shot fires Arcane Detonation 23722 at every target and uses it.
 func TestArcaneInfusedGemDetonatesOnTheNextArcaneShot(t *testing.T) {
 	const gem = 19336
@@ -429,7 +429,7 @@ func TestPlateGlovesAndRageOfMugambaCutHamstringsRage(t *testing.T) {
 	}
 }
 
-// The PvP chain gloves' 23157 states a flat modifier on Arcane Shot's mana cost; the Premier chain
+// The PvP chain gloves' 23157 states a flat modifier on Arcane Shot's mana cost. The Premier chain
 // gloves' 28539 raises Multi-Shot's direct damage by its percentage and leaves Arcane Shot alone.
 func TestChainGlovesModifyTheirShot(t *testing.T) {
 	bareSim, bare := modWearer(t, proto.Class_ClassHunter, proto.ItemSlot_ItemSlotHands, 0)

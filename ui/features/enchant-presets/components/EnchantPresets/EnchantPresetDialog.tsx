@@ -273,7 +273,7 @@ export const EnchantPresetDialog = ({ open, preset, onClose, finalFocus }: Encha
 				label: slotLabel(slot),
 				iconUrl: getEmptySlotIconUrl(slot),
 				checkedCount: selected.get(slot)?.length ?? 0,
-				// One tile per enchant row; rows that share an effect id are one enchant to the sim, so they tick together.
+				// One tile per enchant row. Rows that share an effect id are one enchant to the sim, so they tick together.
 				tiles: enchants.map(enchant => (
 					<EnchantPresetTile
 						key={`${enchant.effectId}-${enchant.name}`}

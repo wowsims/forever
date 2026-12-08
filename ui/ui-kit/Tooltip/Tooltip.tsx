@@ -11,7 +11,7 @@ export type TooltipPlace = 'top' | 'right' | 'bottom' | 'left';
 const DEFAULT_MAX_WIDTH = 'max-w-tooltip max-xl:max-w-tooltip-lg max-md:max-w-tooltip-sm';
 
 export interface TooltipProps {
-	/** Anchors opt in with `data-tooltip-id={id}`; one Tooltip can serve many of them. */
+	/** Anchors opt in with `data-tooltip-id={id}`, and one Tooltip can serve many of them. */
 	id: string;
 	/** A selector for the anchors in place of `data-tooltip-id`, for a tooltip every element of a kind opens. */
 	anchorSelect?: string;

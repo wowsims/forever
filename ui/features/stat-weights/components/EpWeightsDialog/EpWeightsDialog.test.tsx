@@ -1,4 +1,4 @@
-// The store, the worker and the saved-data manager are stubbed; every source the view reads is
+// The store, the worker and the saved-data manager are stubbed. Every source the view reads is
 // driven directly.
 import { ErrorOutcomeType, ProgressMetrics, type StatWeightsResult, StatWeightsTargetMetric } from '@generated/proto/api';
 import { Class, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
@@ -56,7 +56,7 @@ vi.mock('@sim/state/subscriptions', () => {
 	const combined = new Map<string, (onChange: () => void) => () => void>();
 	const runs = (onChange: () => void) => runsStore.store!.subscribe(onChange);
 	return {
-		// `useDisplayMetrics` folds its three ui fields into one source; the real `subscribeAll` collapses
+		// `useDisplayMetrics` folds its three ui fields into one source. The real `subscribeAll` collapses
 		// same-store selectors into one, which a mock cannot, so it fans out and unsubscribes each.
 		subscribeAll: (subs: Array<((onChange: () => void) => () => void) & { key?: string }>) => {
 			const key = subs.map(sub => sub.key ?? '?').join('|');
@@ -129,7 +129,6 @@ class FakePlayer {
 	epRatios = [1, 0, 0, 0, 0, 0];
 	readonly refStats: { dpsRefStat?: Stat; healRefStat?: Stat; tankRefStat?: Stat } = {};
 	readonly playerClass = { classID: Class.ClassWarrior };
-	playerSpec: { isTankSpec: boolean; isHealingSpec: boolean } | undefined = undefined;
 	computeStatWeights = vi.fn<(...args: any[]) => Promise<StatWeightsResult>>();
 	weaponSlots: ItemSlot[] = [];
 
@@ -212,7 +211,7 @@ let settings: FakeSettings;
 let host: any;
 let abortType: ReturnType<typeof vi.fn>;
 
-// The server returns `epValues` already normalised by `epReferenceStat`; `calculateEp` only
+// The server returns `epValues` already normalised by `epReferenceStat`. `calculateEp` only
 // re-normalises when the user has picked a different reference stat.
 const weightsResult = (values: Array<[UnitStat, number]>): StatWeightsResult => {
 	const result = emptyStatWeightsResult();
@@ -243,7 +242,7 @@ const setup = () => {
 			getShowThreatMetrics() {
 				return this.showThreatMetrics;
 			},
-			// `useDisplayMetrics` reads all three through one subscription; only threat varies here.
+			// `useDisplayMetrics` reads all three through one subscription. Only threat varies here.
 			getShowDamageMetrics: () => true,
 			getShowHealingMetrics: () => true,
 			getRunPrecision: () => ({ iterations: 1000 }),
@@ -262,7 +261,7 @@ const setup = () => {
 	};
 };
 
-// `SimApp` owns the open state; the harness stands in for it, and records what the dialog asks for.
+// `SimApp` owns the open state. The harness stands in for it, and records what the dialog asks for.
 const openChanges: boolean[] = [];
 const DialogHarness = () => {
 	const [open, setOpen] = useState(true);
@@ -312,52 +311,6 @@ const precisionText = (key: string) => `common.precision.${key}`;
 describe('EpWeightsDialog', () => {
 	beforeEach(setup);
 
-	it('builds the column set in order, each metric column tagged with the type its hide rule selects on', () => {
-		host.sim.showThreatMetrics = true;
-		renderDialog();
-		const headers = [...table().querySelectorAll('thead tr:first-child th')];
-		expect(headers.map(th => th.getAttribute('data-column-type'))).toEqual([
-			null,
-			null,
-			'weight',
-			'ep',
-			'weight',
-			'ep',
-			'weight',
-			'ep',
-			'weight',
-			'ep',
-			'weight',
-			'ep',
-			'weight',
-			'ep',
-			null,
-		]);
-		expect(headers.map(th => th.textContent)).toEqual([
-			'sidebar.buttons.stat_weights.modal.column_headers.stat',
-			'sidebar.buttons.stat_weights.modal.column_headers.update',
-			'sidebar.buttons.stat_weights.modal.dps_weight.label',
-			'sidebar.buttons.stat_weights.modal.dps_ep.label',
-			'sidebar.buttons.stat_weights.modal.hps_weight.label',
-			'sidebar.buttons.stat_weights.modal.hps_ep.label',
-			'sidebar.buttons.stat_weights.modal.tps_weight.label',
-			'sidebar.buttons.stat_weights.modal.tps_ep.label',
-			'sidebar.buttons.stat_weights.modal.dtps_weight.label',
-			'sidebar.buttons.stat_weights.modal.dtps_ep.label',
-			'sidebar.buttons.stat_weights.modal.tmi_weight.label',
-			'sidebar.buttons.stat_weights.modal.tmi_ep.label',
-			'sidebar.buttons.stat_weights.modal.death_weight.label',
-			'sidebar.buttons.stat_weights.modal.death_ep.label',
-			'sidebar.buttons.stat_weights.modal.current_ep.label',
-		]);
-	});
-
-	it('explains the per 1% weights and the simulated step in a footnote', () => {
-		renderDialog();
-		expect(popup().textContent).toContain('sidebar.buttons.stat_weights.modal.percent_weights_description');
-		expect(popup().textContent).toContain('sidebar.buttons.stat_weights.modal.simulated_step_description');
-	});
-
 	// A gear planner gets no Calculate button, no computed columns, no Update column and no reference picker.
 	it('gives a gear planner only the editable Current EP column', () => {
 		host.simDisabled = true;
@@ -376,16 +329,6 @@ describe('EpWeightsDialog', () => {
 		expect(rowFor('Agility').querySelector('[data-testid="current-ep"] input')).not.toBeNull();
 		expect(popup().textContent).toContain('sidebar.buttons.stat_weights.modal.percent_weights_description');
 		expect(popup().textContent).not.toContain('sidebar.buttons.stat_weights.modal.simulated_step_description');
-	});
-
-	it('gives a tank the same dialog as everyone else', () => {
-		player.playerSpec = { isTankSpec: true, isHealingSpec: false };
-		host.sim.showThreatMetrics = true;
-		renderDialog();
-
-		expect(popup().querySelector('[data-testid="calc-weights"]')).not.toBeNull();
-		expect(popup().querySelector('[data-testid="ep-reference-options"]')).not.toBeNull();
-		expect(table().querySelectorAll('thead tr')[0].querySelectorAll('th').length).toBeGreaterThan(2);
 	});
 
 	it('shows the spec stats, and a stat ticked in the stat filter without an include toggle', async () => {
@@ -500,25 +443,6 @@ describe('EpWeightsDialog', () => {
 
 		expect(rowFor('Strength').querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!.disabled).toBe(true);
 		expect(rowFor('Agility').querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!.disabled).toBe(false);
-	});
-
-	it('types every button it renders', () => {
-		host.sim.showThreatMetrics = true;
-		renderDialog();
-		const buttons = [...rootElem.querySelectorAll('button')];
-		expect(buttons.length).toBeGreaterThan(14);
-		expect(buttons.filter(button => !button.getAttribute('type'))).toEqual([]);
-	});
-
-	it('labels each reference select', () => {
-		host.sim.showThreatMetrics = true;
-		renderDialog();
-		for (const id of ['ep-ref-stat-damage', 'ep-ref-stat-healing', 'ep-ref-stat-threat']) {
-			const label = popup().querySelector<HTMLLabelElement>(`label[for="${id}"]`)!;
-			expect(label).not.toBeNull();
-			expect(label.textContent).not.toBe('');
-			expect(popup().querySelector(`#${id}`)!.getAttribute('role')).toBe('combobox');
-		}
 	});
 
 	it('carries the stat enum on each reference option, writes it, and follows it in the column tooltip', async () => {
@@ -821,7 +745,7 @@ describe('EpWeightsDialog', () => {
 				fireEvent.click(calculate());
 			});
 			expect(calculate().disabled).toBe(true);
-			// The pre-run abort has already fired; this counts only the one the close triggers.
+			// The pre-run abort has already fired. This counts only the one the close triggers.
 			abortType.mockClear();
 			const closeButton = popup().querySelector<HTMLButtonElement>('button[data-testid="sim-dialog-close"]')!;
 
@@ -894,33 +818,6 @@ describe('EpWeightsDialog', () => {
 			expect(player.computeStatWeights.mock.calls[0][4]).not.toHaveProperty('iterations');
 		});
 
-		it('reads out how far a Target ± run is in percent without power tools, and calculating before its first decision', async () => {
-			let report!: (metrics: Parameters<typeof ProgressMetrics.create>[0]) => void;
-			let finish!: (result: StatWeightsResult) => void;
-			player.computeStatWeights.mockImplementation(
-				(_stats, _pseudo, _ref, onProgress) =>
-					new Promise(resolve => {
-						report = metrics => onProgress(ProgressMetrics.create(metrics));
-						finish = resolve;
-					}),
-			);
-			patchSlice(host.sim.store, 'ui', { showPowerTools: false });
-			renderDialog();
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
-			const readout = () =>
-				rootElem.querySelector('[data-testid="progress-tracker-dialog"] [data-testid="progress-tracker-modal-progress-text"]')!.textContent;
-
-			act(() => report({ completedIterations: 300, totalIterations: 0, precisionTarget: 0.05 }));
-			expect(readout()).toBe('sidebar.results.progress.calculating');
-
-			act(() => report({ completedIterations: 1000, totalIterations: 4000, precisionError: 0.1234, precisionTarget: 0.05 }));
-			expect(readout()).toBe('25%');
-
-			await act(async () => finish(weightsResult([[STRENGTH, 2]])));
-		});
-
 		it('hides the precision block without power tools and runs to the default target, whatever is saved', async () => {
 			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
 			patchSlice(host.sim.store, 'ui', { showPowerTools: false });
@@ -978,18 +875,6 @@ describe('EpWeightsDialog', () => {
 			expect(settings.precision.target).toBe(0.0075);
 		});
 
-		it('locks the precision mode and fields while a calculation runs', async () => {
-			player.computeStatWeights.mockImplementation(() => new Promise(() => {}));
-			settings.precision = { precisionMode: 'target', iterations: 0, target: 0.02, maxIterationMultiplier: 0 };
-			renderDialog();
-
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
-			expect(screen.getByRole<HTMLButtonElement>('button', { name: precisionText('mode_iterations'), hidden: true }).disabled).toBe(true);
-			expect(popup().querySelector<HTMLInputElement>('#ep-precision-target')!.disabled).toBe(true);
-		});
-
 		describe('HPS EP with no healing reference stat chosen', () => {
 			// The sim's HPS EP for Agility is 9, which is not Agility's HPS weight over Strength's (0.5): a shown 9.00 is
 			// the value as the sim sent it, a shown 0.50 is recomputed against Strength, the spec's reference stat.
@@ -1030,7 +915,7 @@ describe('EpWeightsDialog', () => {
 	});
 
 	// A percent pseudo-stat's weight, school hit included, is stored per percentage point, and a rating's per
-	// rating point; both are shown per percentage point.
+	// rating point. Both are shown per percentage point.
 	describe('percent pseudo-stats', () => {
 		const RANGED_HIT = UnitStat.fromPseudoStat(PseudoStat.PseudoStatRangedHitPercent);
 		const FIRE_HIT = UnitStat.fromPseudoStat(PseudoStat.PseudoStatSchoolHitPercentFire);

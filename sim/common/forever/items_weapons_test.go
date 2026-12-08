@@ -604,7 +604,7 @@ func TestFelstrikerCoversTheExtraHitsOfTheSwingThatProcsIt(t *testing.T) {
 	}
 }
 
-// Ragehammer 10626 procs Enrage 12686, whose spell states attack power and melee attack speed; the item
+// Ragehammer 10626 procs Enrage 12686, whose spell states attack power and melee attack speed. The item
 // effect entry carries only the attack power, and the speed comes from the spell.
 func TestRagehammerEnrageRaisesAttackPowerAndMeleeSpeed(t *testing.T) {
 	sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: weaponSlots(10626, 0)})
@@ -642,7 +642,7 @@ func TestRagehammerEnrageRaisesAttackPowerAndMeleeSpeed(t *testing.T) {
 }
 
 // Hand of Edward the Odd 2243 procs Focus 18803. Focus makes the next spell with a cast time instant,
-// on its whole global cooldown; an instant leaves it up.
+// on its whole global cooldown. An instant leaves it up.
 func TestHandOfEdwardTheOddMakesTheNextCastInstant(t *testing.T) {
 	if core.GetItemByID(2243) == nil {
 		t.Skip("item 2243 is not in the live game files; this runs again once they hold it")
@@ -983,7 +983,7 @@ func boedPriest(t *testing.T) (*core.Simulation, *priest.Priest, *core.Spell) {
 }
 
 // Hex of Weakness 9035, Shadow Word: Pain 589 and Holy Fire 14914 each roll Blade of Eternal Darkness
-// 17780 once a landing at the chance of their cast time; the ticks never roll it.
+// 17780 once a landing at the chance of their cast time. The ticks never roll it.
 func TestBladeOfEternalDarknessRollsEachLandingOfAHexOrDamageOverTimeOnce(t *testing.T) {
 	for _, id := range []int32{9035, 589, 14914} {
 		t.Run(fmt.Sprint(id), func(t *testing.T) {
@@ -1309,7 +1309,7 @@ func TestEnergeticRodRestoresManaOnLandedHarmfulSpellsOnTheirCastTime(t *testing
 }
 
 // A Judgement of Fury landing on an enemy rolls Energetic Rod 18321, which its ranged special attack
-// mask would otherwise leave out; Judgement of Righteousness, on the same mask, rolls nothing.
+// mask would otherwise leave out. Judgement of Righteousness, on the same mask, rolls nothing.
 func TestEnergeticRodRollsJudgementOfFuryAndNotJudgementOfRighteousness(t *testing.T) {
 	mana := spelldata.MustFind(1302191).EffectN(1).BaseValue()
 	restoresOf := func(t *testing.T, name string) (float64, int32) {
@@ -1424,10 +1424,10 @@ func TestDragonsCallCastsOnLandedHitsOutsideItsCooldown(t *testing.T) {
 	}
 }
 
-// The Emerald Dragon Whelp the wearer of Dragon's Call 10847 owns, or nil.
-func emeraldDragonWhelp(character *core.Character) *core.Pet {
+// The guardian of that name the character owns, or nil.
+func ownedGuardian(character *core.Character, name string) *core.Pet {
 	for _, pet := range character.Pets {
-		if pet.Name == "Emerald Dragon Whelp" {
+		if pet.Name == name {
 			return pet
 		}
 	}
@@ -1439,7 +1439,7 @@ func emeraldDragonWhelp(character *core.Character) *core.Pet {
 func TestDragonsCallSummonsTheWhelpForTheRowsDuration(t *testing.T) {
 	sim, character := weaponWearer(t, proto.Class_ClassWarrior, 10847, 1)
 	character.AutoAttacks.CancelAutoSwing(sim)
-	whelp := emeraldDragonWhelp(character)
+	whelp := ownedGuardian(character, "Emerald Dragon Whelp")
 	if whelp == nil {
 		t.Fatal("the wearer of 10847 owns no Emerald Dragon Whelp")
 	}
@@ -1469,7 +1469,7 @@ func TestAcidSpitDealsItsPercentOfTheCreatureDpsAtTheWhelpsLevel(t *testing.T) {
 	// Long enough for 100 summons a cooldown apart.
 	sim, character := weaponWearerFor(t, proto.Class_ClassWarrior, 10847, 1, 5000)
 	character.AutoAttacks.CancelAutoSwing(sim)
-	whelp := emeraldDragonWhelp(character)
+	whelp := ownedGuardian(character, "Emerald Dragon Whelp")
 	enemy := character.CurrentTarget
 	summon := character.GetSpell(core.ActionID{SpellID: 13049})
 	for range 100 {
@@ -1491,7 +1491,7 @@ func TestAcidSpitDealsItsPercentOfTheCreatureDpsAtTheWhelpsLevel(t *testing.T) {
 // summons it.
 func TestDragonsCallInTheSwapSetOwnsTheWhelp(t *testing.T) {
 	sim, character := stonedWarrior(t, &proto.ConsumesSpec{}, weaponSlots(10847, 0))
-	whelp := emeraldDragonWhelp(character)
+	whelp := ownedGuardian(character, "Emerald Dragon Whelp")
 	if whelp == nil {
 		t.Fatal("a swap set holding 10847 gives its owner no Emerald Dragon Whelp")
 	}
@@ -1501,7 +1501,7 @@ func TestDragonsCallInTheSwapSetOwnsTheWhelp(t *testing.T) {
 	}
 
 	_, without := stonedWarrior(t, &proto.ConsumesSpec{}, nil)
-	if emeraldDragonWhelp(without) != nil {
+	if ownedGuardian(without, "Emerald Dragon Whelp") != nil {
 		t.Error("a character with no 10847 owns an Emerald Dragon Whelp")
 	}
 }
@@ -2121,7 +2121,7 @@ func TestClaymoreOfTwoMoonsWaxesOrWanesOnEachProc(t *testing.T) {
 
 // White Obsidian Wand 274425 rolls 1294058 on a caster's wand shots and on nothing else, and Shoot
 // leaves it up. The next spell that pays mana, of a school 1294058 names, costs its amount less and
-// uses the buff; a free cast keeps it.
+// uses the buff. A free cast keeps it.
 func TestWhiteObsidianWandProcsOnLandedShotsAndCheapensTheNextSpell(t *testing.T) {
 	sim, wearer := priestWearing(t, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotRanged: 274425})
 	character := &wearer.Character

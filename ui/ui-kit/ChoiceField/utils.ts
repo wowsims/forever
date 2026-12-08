@@ -12,7 +12,7 @@ export const flattenChoices = <V>(entries: ReadonlyArray<ChoiceEntry<V>>): Array
 
 /**
  * A row's anchor on the options' shared tooltip. A field with `renderOptionTooltip` passes `optionIndex`, the option's
- * place in the list the tooltip reads, and every option anchors; otherwise only an option with a `tooltip` does.
+ * place in the list the tooltip reads, and every option anchors. Otherwise only an option with a `tooltip` does.
  */
 export const optionAnchorProps = <V>(tooltipId: string, option: ChoiceOption<V> | undefined, optionIndex?: number) => {
 	const indexed = option !== undefined && optionIndex !== undefined;

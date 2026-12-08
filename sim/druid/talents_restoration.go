@@ -83,6 +83,8 @@ func (druid *Druid) applyReflection() {
 
 // TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
 // the effect can be modelled.
+//
+// The heals it reaches in EV-0274.
 func (druid *Druid) applyGiftOfNature() {
 	if druid.Talents.GiftOfNature == 0 {
 		return
@@ -91,6 +93,8 @@ func (druid *Druid) applyGiftOfNature() {
 
 // TODO: To be implemented. The heal on a Rejuvenation or Regrowth expiry needs those heals, which
 // the sim does not register.
+//
+// Amount and trigger in EV-0274.
 func (druid *Druid) applyBloom() {
 	if !druid.Talents.Bloom {
 		return
@@ -107,6 +111,8 @@ func (druid *Druid) applyTranquilSpirit() {
 
 // TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
 // the effect can be modelled.
+//
+// Multiplier in EV-0274.
 func (druid *Druid) applyImprovedRejuvenation() {
 	if druid.Talents.ImprovedRejuvenation == 0 {
 		return
@@ -115,6 +121,8 @@ func (druid *Druid) applyImprovedRejuvenation() {
 
 // TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
 // the effect can be modelled.
+//
+// Heal amount and choice in EV-0274.
 func (druid *Druid) applySwiftmend() {
 	if !druid.Talents.Swiftmend {
 		return
@@ -131,6 +139,8 @@ func (druid *Druid) applyImprovedTranquility() {
 
 // TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
 // the effect can be modelled.
+//
+// Crit on the ticks in EV-0274.
 func (druid *Druid) applyImprovedRegrowth() {
 	if druid.Talents.ImprovedRegrowth == 0 {
 		return
@@ -139,6 +149,10 @@ func (druid *Druid) applyImprovedRegrowth() {
 
 // TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
 // the effect can be modelled.
+//
+// Each cast rolls Omen of Clarity once for each target it lands on (EV-0020).
+// The owner rules that this covers every rank.
+// Tick step in EV-0274.
 func (druid *Druid) applyWildGrowth() {
 	if !druid.Talents.WildGrowth {
 		return

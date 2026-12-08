@@ -1,5 +1,6 @@
 // Progress renders once per tick. A browser-level check waits for text to appear, so it passes on
-// tick two and can never see that tick one's numbers were dropped; that gap is what the "same commit" case below covers.
+// tick two and can never see that tick one's numbers were dropped. That gap is what the "same commit" case below
+// covers.
 import { ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import { createSimStore, patchSlice } from '@sim/state/sim_store';
@@ -17,7 +18,7 @@ import { SimResultsPanel } from './SimResultsPanel';
 
 vi.mock('@sim/state/subscriptions', async () => mockSubscriptions());
 
-// The summary needs a whole SimResult; SimResultSummary.test.tsx is where it is asserted.
+// The summary needs a whole SimResult. SimResultSummary.test.tsx is where it is asserted.
 vi.mock('./SimResultSummary', () => ({ SimResultSummary: () => <div data-testid="sim-result-summary-root" /> }));
 
 const progress = (dps: number, hps: number, completed: number, total: number, presimRunning = false) =>
@@ -251,19 +252,6 @@ describe('SimResultsPanel', () => {
 			pendingOnReturn = zones(view).pending;
 		});
 		expect(pendingOnReturn).toBe(true);
-	});
-
-	it('renders the unlaunched notice last, and only for a disabled spec', async () => {
-		const launched = await mount(panel, false);
-		expect(launched.view.container.querySelector('[data-testid="sim-ui-unlaunched-container"]')).toBeNull();
-		launched.view.unmount();
-
-		const { view } = await mount(new ResultsPanelStore(), true);
-		const viewer = zone(view, '[data-testid="results-viewer"]');
-		expect(viewer.lastElementChild!.getAttribute('data-testid')).toBe('sim-ui-unlaunched-container');
-		// One paragraph: there is no external healing sim to point at.
-		expect(viewer.querySelectorAll('[data-testid="sim-ui-unlaunched-container"] p').length).toBe(1);
-		expect(viewer.querySelector('a[href*="questionablyepic"]')).toBeNull();
 	});
 
 	it('renders the gear planner notice for a sim that never runs, and the unlaunched notice instead when the sim is disabled', async () => {

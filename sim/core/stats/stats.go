@@ -77,7 +77,7 @@ const (
 	ParryPercent
 	ReducedCritTakenPercent
 	ExpertisePercent
-	// DO NOT add new stats here without discussing it first; new stats come
+	// DO NOT add new stats here without discussing it first. New stats come
 	// with a performance penalty.
 
 	SimStatsLen
@@ -246,15 +246,15 @@ func FromProtoArray(values []float64) Stats {
 }
 
 // Runs FromProtoArray() on the stats array embedded in the UnitStats message, but additionally imports any
-// PseudoStats that we want to model as proper Stats in the back-end. Make sure to update this function if you
-// add any back-end Stat entries that are modeled as PseudoStats in the front-end.
+// PseudoStats that we want to model as proper Stats in the back-end. If you add any back-end Stat entries
+// that are modeled as PseudoStats in the front-end, update this function.
 func FromUnitStatsProto(unitStatsMessage *proto.UnitStats) Stats {
 	return FromProtoArray(unitStatsMessage.Stats).Add(FromPseudoStatsProto(unitStatsMessage.PseudoStats))
 }
 
 // The percent PseudoStats an item or enchant states, as the back-end Stats that model them. Ranged hit and
 // crit are totals that include the melee share. Dodge, parry and block are read as chance added to the
-// base; GetPseudoStatsProto writes them as the total chance.
+// base. GetPseudoStatsProto writes them as the total chance.
 func FromPseudoStatsProto(pseudoStats []float64) Stats {
 	var simStats Stats
 	for _, pair := range PercentPseudoStats {
@@ -530,7 +530,7 @@ type PseudoStats struct {
 	RangedSpeedMultiplier float64
 	RangedHasteMultiplier float64
 	AttackSpeedMultiplier float64 // Used for real haste effects that modify resoruce regen and are used for RPPM effects
-	WeaponSpeedMultiplier float64 // Seal of the Crusader's faster, lighter swings, which a rate on the weapon's speed divides by
+	WeaponSpeedMultiplier float64 // Seal of the Crusader's faster, lighter swings, which a reader of the weapon's speed or damage divides by
 
 	FiveSecondRuleRefreshTime time.Duration // last time a spell was cast
 	SpiritRegenRateCasting    float64       // percentage of spirit regen allowed during casting

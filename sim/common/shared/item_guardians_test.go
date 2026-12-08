@@ -259,6 +259,15 @@ const (
 // from then.
 func newChickenSim(t *testing.T, itemID int32) (*core.Simulation, *testCaster, *Guardian) {
 	t.Helper()
+	return newChickenSimCasting(t, itemID, []GuardianCast{
+		{FirstLabel: "Test Squawk", Config: GuardianBuff(chickenSquawk)},
+		{WaitMin: 15 * time.Second, WaitMax: 20 * time.Second, FirstLabel: "Test Fury", WaitLabel: "Test Fury Wait",
+			Config: GuardianBuff(chickenFury)},
+	})
+}
+
+func newChickenSimCasting(t *testing.T, itemID int32, casts []GuardianCast) (*core.Simulation, *testCaster, *Guardian) {
+	t.Helper()
 	editRow(t, chickenSummon, func(row *spelldata.Spell) {
 		row.Effects[0].Misc, row.Effects[0].Misc2, row.Effects[0].BasePoints = chickenCreature, 6866, 800
 		row.DurationMs = 90000
@@ -267,11 +276,7 @@ func newChickenSim(t *testing.T, itemID int32) (*core.Simulation, *testCaster, *
 		Name:  "Test Chicken",
 		Armor: 1,
 		Swing: GuardianSwing{Damage: 1, Speed: 2.0},
-		Casts: []GuardianCast{
-			{FirstLabel: "Test Squawk", Config: GuardianBuff(chickenSquawk)},
-			{WaitMin: 15 * time.Second, WaitMax: 20 * time.Second, FirstLabel: "Test Fury", WaitLabel: "Test Fury Wait",
-				Config: GuardianBuff(chickenFury)},
-		},
+		Casts: casts,
 	}
 	sim, wearer := newOnUseSim(t, func(id int32) {
 		NewGuardianOnUse(id, chickenSummon, map[int32]GuardianCreature{chickenCreature: chicken})
@@ -297,7 +302,7 @@ func TestGuardianOnHealthSummonPropertiesIsOneGuardianWithTheBasePointsAsHealth(
 	}
 }
 
-// Battle Squawk 23060 lands once on the chicken and its owner, who keeps it for its whole duration; Chicken Fury 13168
+// Battle Squawk 23060 lands once on the chicken and its owner, who keeps it for its whole duration. Chicken Fury 13168
 // lands again and again on the chicken alone, with its attack speed and flat physical damage.
 func TestGuardianBuffLandsOnTheGuardianAndOnTheMasterItsSpellTargets(t *testing.T) {
 	squawk, fury := spelldata.MustFind(chickenSquawk), spelldata.MustFind(chickenFury)
@@ -338,5 +343,30 @@ func TestGuardianBuffLandsOnTheGuardianAndOnTheMasterItsSpellTargets(t *testing.
 	aura := wearer.GetAuraByID(core.ActionID{SpellID: chickenSquawk})
 	if aura == nil || !aura.IsActive() || aura.ExpiresAt()-aura.StartedAt() != squawk.Duration() {
 		t.Errorf("the owner does not keep Battle Squawk for the spell's %v after the chicken is gone", squawk.Duration())
+	}
+}
+
+// A cast's first comes between FirstMin and FirstMax after the summon, never sooner, here Chicken Fury 13168's.
+func TestGuardianCastHoldsItsFirstCastBackUntilFirstMin(t *testing.T) {
+	sim, wearer, chicken := newChickenSimCasting(t, 993113, []GuardianCast{{
+		FirstMin:   10 * time.Second,
+		FirstMax:   10*time.Second + 100*time.Millisecond,
+		FirstLabel: "Test Fury",
+		Config:     GuardianBuff(chickenFury),
+	}})
+	target := wearer.CurrentTarget
+	casts := func() int32 {
+		return chicken.GetSpell(core.ActionID{SpellID: chickenFury}).SpellMetrics[target.UnitIndex].Casts
+	}
+
+	start := sim.CurrentTime
+	onUseSpell(t, wearer, 993113).Cast(sim, target)
+	stepPast(t, sim, start+10*time.Second-time.Millisecond)
+	if got := casts(); got != 0 {
+		t.Errorf("the chicken cast Chicken Fury %d times before FirstMin, want none", got)
+	}
+	stepPast(t, sim, start+11*time.Second)
+	if got := casts(); got != 1 {
+		t.Errorf("the chicken cast Chicken Fury %d times by FirstMax, want once", got)
 	}
 }

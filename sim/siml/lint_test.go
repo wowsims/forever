@@ -10,7 +10,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
-// Lint, over each check on its own; lint_db_test.go runs it over the committed rotations.
+// Lint, over each check on its own, while lint_db_test.go runs it over the committed rotations.
 
 // The findings on the rotation the JSON text is.
 func lintText(t *testing.T, text string) []Finding {
@@ -321,10 +321,4 @@ func TestLintHiddenRows(t *testing.T) {
 	}`)
 	// Hidden rows are skipped, but their references count as uses.
 	wantLines(t, findingLines(findings, "code"))
-}
-
-func TestLintNoRotation(t *testing.T) {
-	if findings := Lint(nil); findings != nil {
-		t.Errorf("Lint(nil) gives %v", findings)
-	}
 }

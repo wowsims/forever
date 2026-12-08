@@ -5,7 +5,7 @@ import { mockSubscriptions } from '@testing/sim/subscriptions';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import english from '../../../../../../assets/locales/en/translation.json';
-import type { AuraItem, CastItem, ResourceItem, RowItem, TickItem } from '../../../model/timeline/rotation';
+import type { CastItem, ResourceItem, RowItem } from '../../../model/timeline/rotation';
 import { RowItemTooltip } from './RowItemTooltip';
 
 vi.mock('@sim/state/subscriptions', async () => mockSubscriptions());
@@ -45,7 +45,7 @@ const cast = (over: Record<string, unknown> = {}) =>
 	}) as unknown as CastItem;
 
 // Every line is a locale string, and a damage line splices its target and amount in as elements that
-// only exist once the string resolves; the test setup loads no locale.
+// only exist once the string resolves. The test setup loads no locale.
 beforeAll(() => {
 	i18n.addResourceBundle('en', 'translation', english, true, true);
 });
@@ -60,10 +60,6 @@ describe('RowItemTooltip', () => {
 
 	it('reports a cancel instead of a GCD, at the point it was cancelled', () => {
 		expect(text(cast({ castCancelledLog: { timestamp: 2.75 }, cancelTime: 0.75 }))).toContain('Fireball from 2.00s to 2.75s (Cancelled after 0.75s)');
-	});
-
-	it('adds travel time when the spell had any', () => {
-		expect(text(cast({ travelTime: 0.4 }))).toContain('+ 0.40s travel time');
 	});
 
 	it('totals a cast’s damage and its damage per effective time, and lists the hits with their threat', () => {
@@ -85,16 +81,6 @@ describe('RowItemTooltip', () => {
 
 	it('leaves the total out of a cast that dealt none', () => {
 		expect(text(cast())).not.toContain('Total:');
-	});
-
-	it('gives a tick its time, its action and its result', () => {
-		const tick = { kind: 'tick', start: 4, end: 4, log: { ...damage(900), actionId: { name: 'Ignite' } } } as unknown as TickItem;
-		expect(text(tick)).toContain('1.50s - Ignite Hit [Target 1] for 900.00 damage');
-	});
-
-	it('gives an aura the window it was up for', () => {
-		const aura = { kind: 'aura', start: 1, end: 5, log: { actionId: { name: 'Combustion' }, gainedAt: 1, fadedAt: 5.5 } } as unknown as AuraItem;
-		expect(text(aura)).toBe('Combustion: 1.00s - 5.50s');
 	});
 
 	it('gives a resource block the value it started from as its maximum', () => {

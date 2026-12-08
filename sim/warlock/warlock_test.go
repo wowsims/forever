@@ -179,6 +179,50 @@ func TestDemonHitIsTheWarlocksSpellHit(t *testing.T) {
 	}
 }
 
+// Demonic Brand's hit counts the flat damage its target takes extra from the brand's school as the warlock's spell
+// power of that school: the Imp's brand deals the same with 240 Fire damage taken on the target as with 240 Fire
+// spell power on the warlock.
+func TestDemonicBrandCountsFlatSchoolDamageTakenAsSpellPower(t *testing.T) {
+	const flat = 240
+	brandDamage := func(setup func(sim *core.Simulation, warlock *Warlock, target *core.Unit)) float64 {
+		sim, warlock := newWarlockSim("-0005000000000301050", &proto.WarlockOptions{Summon: proto.WarlockOptions_Imp}, core.MakeSingleTargetEncounter(0))
+		target := sim.Encounter.AllTargetUnits[0]
+		if warlock.Talents.DemonicBrand == 0 {
+			t.Fatalf("the talents string takes no Demonic Brand")
+		}
+		brandHit := warlock.Imp.GetSpell(core.ActionID{SpellID: 1293698})
+		if brandHit == nil {
+			t.Fatalf("the Imp registers no Demonic Brand hit 1293698")
+		}
+		setup(sim, warlock, target)
+
+		brand := warlock.DemonicBrandAuras.Get(target)
+		brand.Activate(sim)
+		brand.SetStacks(sim, brand.MaxStacks)
+		stepFor(sim, 30*time.Second)
+		metrics := brandHit.SpellMetrics[target.UnitIndex]
+		if metrics.Hits+metrics.Crits == 0 {
+			t.Fatalf("the Imp's brand landed no hit in 30 s on a branded target")
+		}
+		return metrics.TotalDamage
+	}
+
+	plain := brandDamage(func(*core.Simulation, *Warlock, *core.Unit) {})
+	taken := brandDamage(func(_ *core.Simulation, _ *Warlock, target *core.Unit) {
+		target.PseudoStats.SchoolBonusSpellDamage[stats.SchoolIndexFire] += flat
+	})
+	spellPower := brandDamage(func(sim *core.Simulation, warlock *Warlock, _ *core.Unit) {
+		warlock.AddStatsDynamic(sim, stats.Stats{stats.FireDamage: flat})
+	})
+	if taken <= plain {
+		t.Fatalf("the brand dealt %.3f with %d Fire damage taken on the target and %.3f without, want more", taken, flat, plain)
+	}
+	if math.Abs(taken-spellPower) > 1e-6 {
+		t.Errorf("the brand dealt %.3f with %d Fire damage taken on the target, want the %.3f of %d more Fire spell power",
+			taken, flat, spellPower, flat)
+	}
+}
+
 // In execute, Decimation's buff (440873) comes with the cast of a Shadow Bolt or Searing Pain whose hit lands;
 // a miss grants nothing, and the bolt's impact grants nothing either.
 func TestDecimationGrantedOnLandedCast(t *testing.T) {
@@ -498,7 +542,7 @@ func TestBaneAndAssignedCurseOnAllTargets(t *testing.T) {
 	}
 }
 
-// A lower rank of Bane of Agony landing under a higher one leaves the higher rank up and its own dot off; a higher
+// A lower rank of Bane of Agony landing under a higher one leaves the higher rank up and its own dot off. A higher
 // rank landing over a lower one replaces it.
 func TestBaneOfAgonyLowerRankLeavesTheHigherUp(t *testing.T) {
 	sim, warlock := newWarlockSim("", &proto.WarlockOptions{}, core.MakeSingleTargetEncounter(0))
@@ -529,7 +573,7 @@ func newTwoTargetWarlockSim(talents string, options *proto.WarlockOptions) (*cor
 	return sim, warlock, sim.Encounter.AllTargets[0], sim.Encounter.AllTargets[1]
 }
 
-// A target that dies with any rank of Drain Soul's channel on it returns a Soul Shard, whoever gets the kill; a
+// A target that dies with any rank of Drain Soul's channel on it returns a Soul Shard, whoever gets the kill. A
 // death with the channel on another target returns none.
 func TestDrainSoulShardWhenTheChannelledTargetDies(t *testing.T) {
 	spellData.DrainSoul.Trained().Each(func(_ int32, rank *spelldata.Spell) {
@@ -566,7 +610,7 @@ func TestSoulShardsCapAt32(t *testing.T) {
 	}
 }
 
-// A target that dies within Shadowburn's debuff window returns a Soul Shard, whoever gets the kill; once the
+// A target that dies within Shadowburn's debuff window returns a Soul Shard, whoever gets the kill. Once the
 // window has passed, or for the same target enabled again and dying with no Shadowburn of its own, its death
 // returns none. Shadowburn is the 8th destruction talent.
 func TestShadowburnShardWhenTheTargetDiesInTheWindow(t *testing.T) {
@@ -741,7 +785,7 @@ func TestExpectedDotTickCountsItsCrits(t *testing.T) {
 
 // Wrack's half points on the warlock's Corruption, Siphon Life and Bane of Agony, each tick in full, Agony's ramp and
 // Siphon Life's heal included, and the metric wrack holding their damage (EV-0085). Another target's effects and a
-// second warlock's tick as without Wrack. Windows are in seconds from the application; one with no end runs out.
+// second warlock's tick as without Wrack. Windows are in seconds from the application. One with no end runs out.
 // Siphon Life is the 14th affliction talent, Wrack the 17th.
 func TestWrackTicksTheHalfPointsOfTheWarlocksDots(t *testing.T) {
 	type window struct{ from, to float64 }
@@ -1090,7 +1134,7 @@ func TestWrackRunningOutOnAHalfPointLeavesIt(t *testing.T) {
 }
 
 // Wrack's channel moved to a second target at 5 s ends it on the first, which keeps only its half point 4.5 s, and
-// gives the second's Corruption its points 7.5 s and 10.5 s; a first target dying at 5 s takes no half point after.
+// gives the second's Corruption its points 7.5 s and 10.5 s. A first target dying at 5 s takes no half point after.
 func TestWrackHalfPointsFollowTheChannelsTarget(t *testing.T) {
 	encounter := &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{core.FreshDefaultTargetConfig(), core.FreshDefaultTargetConfig()}}
 	for _, c := range []struct {
@@ -1146,8 +1190,8 @@ func TestWrackTicksAsManyHalfPointsWhereverItStarts(t *testing.T) {
 // up, leaves Corruption's last tick at the expiry dealt once, in full.
 func TestWrackEndingAtTheExpiryDealsTheLastTickOnce(t *testing.T) {
 	sim, warlock, corruption, wrack, start := newWrackOnCorruption(t)
-	// The channel's expiry is handled before Corruption's at an instant both expire when the channel sits before
-	// Corruption on the target: the curse taken off swaps the channel into its place.
+	// When the channel sits before Corruption on the target, the channel's expiry is handled before Corruption's at an
+	// instant both expire: the curse taken off swaps the channel into its place.
 	curse := warlock.CurseOfRecklessnessAuras.Get(corruption.Unit)
 	corruption.Deactivate(sim)
 	curse.Activate(sim)

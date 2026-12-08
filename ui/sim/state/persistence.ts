@@ -1,4 +1,4 @@
-// Load order is a contract; do not reorder:
+// Load order is a contract. Do not reorder:
 //   defaults → saved localStorage settings → URL-hash link import → clear hash
 //   → default player name → subscribe autosave LAST → stat-weight and stat
 //   sweep settings.

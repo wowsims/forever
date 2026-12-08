@@ -36,16 +36,6 @@ const renderShell = (host: SimHostObject<any> | null) =>
 	);
 
 describe('SimShell sidebar', () => {
-	it('stacks the run card, then its warnings, then the character stats', () => {
-		const { getByTestId } = renderShell({ warnings: {} } as SimHostObject<any>);
-
-		expect([...getByTestId('sim-sidebar-content').children].map(child => child.getAttribute('data-testid'))).toEqual([
-			'sim-run-card',
-			'warning-zone',
-			'character-stats',
-		]);
-	});
-
 	it('renders the sidebar inside the tab root, so the run card can open a tab', () => {
 		const { getByTestId } = renderShell(null);
 

@@ -57,7 +57,7 @@ export interface ItemDetailCellViewProps extends Pick<ItemCellProps, 'border' | 
 	href: string;
 	/** The equipped item's tooltip, on the icon and the name. */
 	tooltip?: TooltipAttributes;
-	/** Where the name and labels sit against the icon; `end` is the gear picker's right column. */
+	/** Where the name and labels sit against the icon, where `end` is the gear picker's right column. */
 	align?: 'start' | 'end';
 	className?: ClassValue;
 	/** Omitted for a cell nothing can be picked from — the batch results are read-only. */

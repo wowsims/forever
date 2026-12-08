@@ -113,7 +113,7 @@ type Override struct {
 	Source  string // "EV-<n>" (docs/evidence), "tbc-carryover", "vanilla-carryover", "observed", "tooltip", "owner decision", "estimate"
 }
 
-// Tooltip-only area bonuses ("doubled in X areas"). Groups are AreaGroup ids; any counts.
+// Tooltip-only area bonuses ("doubled in X areas"). Groups are AreaGroup ids, and any counts.
 type AreaBonus struct {
 	SpellID            int32
 	Groups             []int32
@@ -282,6 +282,13 @@ var VersusBonuses = []VersusBonus{
 		EffectIndex: 1,
 		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyPlant},
 		Reason:      "Hedgecutter: 'Deals $s2 times as much damage to Plants'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1302354,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyPlant},
+		Reason:      "Treant Slayer (Treant's Bane): 'Deals $s2 times as much damage to Plants'",
 		Source:      "tooltip",
 	},
 	{

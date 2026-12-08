@@ -5,7 +5,7 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Rank 11 is the last rank the trainer teaches; rank 12 comes from the Tome of Fireball XII book.
+// Rank 11 is the last rank the trainer teaches. Rank 12 comes from the Tome of Fireball XII book.
 var fireballTrainerRank = spellData.Fireball.Trained().Highest()
 var fireballBookRank = spellData.Fireball.BookRank()
 

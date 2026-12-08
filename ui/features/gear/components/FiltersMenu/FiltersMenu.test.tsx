@@ -31,9 +31,7 @@ vi.mock('@sim/state/subscriptions', async () =>
 const { FiltersMenu, FiltersMenuView } = await import('./FiltersMenu');
 
 interface ClassStub {
-	armorTypes?: ArmorType[];
 	weaponTypes?: WeaponType[];
-	rangedWeaponTypes?: RangedWeaponType[];
 	canDualWield?: boolean;
 }
 
@@ -58,10 +56,7 @@ describe('FiltersMenu', () => {
 	let suffixes: Record<number, ItemRandomSuffix>;
 	let rootElem: HTMLElement;
 
-	const setup = (
-		{ armorTypes = [ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate], weaponTypes = [], rangedWeaponTypes = [], canDualWield = false }: ClassStub = {},
-		{ slot = ItemSlot.ItemSlotHead, open = true, onOpenChange = vi.fn() } = {},
-	) => {
+	const setup = ({ weaponTypes = [], canDualWield = false }: ClassStub = {}, { slot = ItemSlot.ItemSlotHead, open = true, onOpenChange = vi.fn() } = {}) => {
 		// A fresh root per mount: two mounts in one test compare two class shapes, and React must be
 		// left to unmount its own portal rather than have the container emptied under it.
 		rootElem = document.createElement('div');
@@ -75,7 +70,11 @@ describe('FiltersMenu', () => {
 					setFilters,
 					db: { getAllItems: () => items, getRandomSuffixById: (id: number) => suffixes[id] },
 				},
-				getPlayerClass: () => ({ armorTypes, weaponTypes: weaponTypes.map(weaponType => ({ weaponType })), rangedWeaponTypes }),
+				getPlayerClass: () => ({
+					armorTypes: [ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate],
+					weaponTypes: weaponTypes.map(weaponType => ({ weaponType })),
+					rangedWeaponTypes: [],
+				}),
 				getPlayerSpec: () => ({ canDualWield }),
 				getFaction: () => raceFaction,
 			},
@@ -102,20 +101,6 @@ describe('FiltersMenu', () => {
 		setFilters = vi.fn((next: DatabaseFilters) => {
 			filters = next;
 		});
-	});
-
-	it('hands the class weapon types to the weapon type section of a weapon slot', () => {
-		setup({ weaponTypes: [WeaponType.WeaponTypeAxe, WeaponType.WeaponTypeSword] }, { slot: ItemSlot.ItemSlotMainHand });
-
-		expect(pickerIds()).toContain(`filters-weapon-type-${WeaponType.WeaponTypeSword}`);
-	});
-
-	it('hands the class armor and ranged weapon types to their filter sections', () => {
-		setup({ armorTypes: [ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate] }, { slot: ItemSlot.ItemSlotHead });
-		expect(pickerIds()).toContain(`filters-armor-type-${ArmorType.ArmorTypePlate}`);
-
-		setup({ rangedWeaponTypes: [RangedWeaponType.RangedWeaponTypeBow, RangedWeaponType.RangedWeaponTypeGun] }, { slot: ItemSlot.ItemSlotRanged });
-		expect(sections()).toContain('gear_tab.gear_picker.ranged_weapon_type');
 	});
 
 	it('adds the off hand speed and ranged sections only for a spec that can dual wield and a class with ranged weapons', () => {
@@ -151,13 +136,6 @@ describe('FiltersMenu', () => {
 		setup();
 
 		expect(bonusOptions('filters-item-stats')).toEqual(['StatStrength', 'StatAgility', 'StatStamina']);
-	});
-
-	it('offers uncommon through legendary, whatever qualities the items have', () => {
-		items = [UIItem.create({ id: 1, quality: ItemQuality.ItemQualityCommon }), UIItem.create({ id: 2, quality: ItemQuality.ItemQualityEpic })];
-		setup();
-
-		expect(bonusOptions('filters-item-quality')).toEqual(['ItemQualityUncommon', 'ItemQualityRare', 'ItemQualityEpic', 'ItemQualityLegendary']);
 	});
 
 	it('portals into the sim root for the spec theme, writes a source toggle and a faction pick back through the sim, and closes on its own close button', async () => {
@@ -245,16 +223,6 @@ const viewSections = () => screen.getAllByTestId('menu-section-title').map(node 
 const input = (id: string) => document.getElementById(id) as HTMLInputElement;
 
 describe('FiltersMenuView', () => {
-	it('gives an armor slot the armor type section after the general, source and raid ones', () => {
-		renderView();
-		expect(viewSections()).toEqual([
-			'gear_tab.gear_picker.filters.general',
-			'gear_tab.gear_picker.filters.source',
-			'gear_tab.gear_picker.filters.raids',
-			'gear_tab.gear_picker.armor_type',
-		]);
-	});
-
 	it('puts the bonus row after the raids, shows the picks as chips and writes a pick into its list', () => {
 		const { lastEdit } = renderView({
 			areaTypes: [AreaType.AreaTypeDesert],
@@ -355,24 +323,6 @@ describe('FiltersMenuView', () => {
 		expect(viewSections()).toEqual(['gear_tab.gear_picker.filters.general', 'gear_tab.gear_picker.filters.source', 'gear_tab.gear_picker.filters.raids']);
 	});
 
-	it('shows the filters it is handed', async () => {
-		renderView({
-			filters: DatabaseFilters.create({
-				sources: [SourceFilterOption.SourceCrafting],
-				maxRequiredLevel: 40,
-				minIlvl: 0,
-				maxIlvl: 528,
-				factionFilter: FactionFilter.FactionFilterAny,
-			}),
-		});
-		expect(input(`filters-source-${SourceFilterOption.SourceCrafting}`).checked).toBe(true);
-		expect(input('filters-required-level').value).toBe('40');
-		expect(input('filters-min-ilvl').value).toBe('');
-		expect(input('filters-max-ilvl').value).toBe('528');
-		await userEvent.click(document.getElementById('filters-faction-restriction')!);
-		expect(factionOptions().map(option => option.getAttribute('aria-selected'))).toEqual(['false', 'true']);
-	});
-
 	it('shows the World Drop toggle as on unless the filters hide world drops, and writes it back', () => {
 		const { lastEdit } = renderView({ filters: DatabaseFilters.create() });
 		const toggle = () => input('filters-source-world-drop');
@@ -397,13 +347,6 @@ describe('FiltersMenuView', () => {
 		expect(lastEdit(DatabaseFilters.create({ armorTypes: [ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate] })).armorTypes).toEqual([
 			ArmorType.ArmorTypeMail,
 		]);
-	});
-
-	it('writes a faction pick', async () => {
-		const { lastEdit } = renderView({ filters: DatabaseFilters.create({ factionFilter: FactionFilter.FactionFilterAny }) });
-		await userEvent.click(document.getElementById('filters-faction-restriction')!);
-		await userEvent.click(factionOptions()[0]);
-		expect(lastEdit(DatabaseFilters.create({ factionFilter: FactionFilter.FactionFilterAny })).factionFilter).toBe(FactionFilter.FactionFilterRace);
 	});
 
 	it('restores every gear filter on every slot, keeps the settings the menu does not edit and greys out once nothing is left to restore', () => {

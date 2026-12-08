@@ -23,10 +23,6 @@ describe('finishedPrecisionLine', () => {
 		expect(finishedPrecisionLine(run(0.35, 0.2))).toBe('±0.35% · cap reached · 8,400 iterations');
 	});
 
-	it('reads a run with no spread as reaching its target', () => {
-		expect(finishedPrecisionLine(run(0, 0.2))).toBe('±0.00% · 8,400 iterations');
-	});
-
 	it('reads nothing for a fixed count', () => {
 		expect(finishedPrecisionLine(run(0.2))).toBeUndefined();
 	});

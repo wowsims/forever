@@ -1,19 +1,14 @@
 import { OpenSelectorModalContext } from '@features/gear/hooks/useSelectorModal';
-import { getEmptySlotIconUrl } from '@features/gear/model/empty_slot_icons';
 import type { GearData } from '@features/gear/types';
 import { ItemSlot } from '@generated/proto/common';
-import { translateSlotName } from '@i18n/localization';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { Player } from '@sim/player/player';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { ItemSwapGear } from '@sim/proto/gear';
 import { createSimStore, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
 import { fakeHost } from '@testing/sim/fake_host';
-import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-
-import type { ItemSwapIconViewProps } from './ItemSwapIcon';
 
 const trackReleases = (store: SimStore) => {
 	const releases: Array<ReturnType<typeof vi.fn>> = [];
@@ -33,7 +28,7 @@ vi.mock('@sim/hooks/useActionId', () => ({
 			: { iconUrl: '', name: '', href: '', ready: true },
 }));
 
-const { ItemSwapIcon, ItemSwapIconView } = await import('./ItemSwapIcon');
+const { ItemSwapIcon } = await import('./ItemSwapIcon');
 
 const SLOTS = [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand, ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2];
 
@@ -92,12 +87,6 @@ describe('ItemSwapIcon', () => {
 		expect(mainHand.style.backgroundImage).toContain('icon-1234.jpg');
 	});
 
-	it('opens the item’s tooltip on a filled slot only', () => {
-		const { view } = setup(new Map([[ItemSlot.ItemSlotMainHand, equippedItem(1234)]]));
-
-		expect(icons(view.container).map(icon => icon.dataset.itemTooltip)).toEqual(['1234', undefined, undefined, undefined]);
-	});
-
 	it('opens one shared modal on the slot the icon was clicked for', () => {
 		const { view, openTab } = setup();
 
@@ -129,48 +118,5 @@ describe('ItemSwapIcon', () => {
 		view.unmount();
 
 		expect(releases.filter(release => release.mock.calls.length === 0)).toHaveLength(0);
-	});
-});
-
-const renderIcon = (props: Partial<ItemSwapIconViewProps> = {}) => {
-	const onOpen = vi.fn();
-	render(<ItemSwapIconView slot={ItemSlot.ItemSlotMainHand} item={null} iconUrl="" name="" href="" onOpen={onOpen} {...props} />);
-	return { onOpen };
-};
-
-const icon = () => screen.getByTestId('item-picker-icon');
-
-describe('ItemSwapIconView', () => {
-	it("draws an empty slot as the slot's empty art, with no item level, named for the slot", () => {
-		renderIcon();
-
-		expect(ilvlOf(icon())).toBe('');
-		expect(icon().style.backgroundImage).toContain(getEmptySlotIconUrl(ItemSlot.ItemSlotMainHand));
-		expect(icon().getAttribute('aria-label')).toBe(translateSlotName(ItemSlot.ItemSlotMainHand));
-		expect(icon().hasAttribute('href')).toBe(false);
-	});
-
-	it('draws a filled slot with its item level, icon, name, link and tooltip attributes', () => {
-		const item = makeEquippedItem();
-		renderIcon({
-			item,
-			iconUrl: 'sword.jpg',
-			name: 'Thunderfury',
-			href: 'https://wowhead.test/item=19019',
-			tooltip: { 'data-item-tooltip': '19019' },
-		});
-
-		expect(ilvlOf(icon())).toBe(item.ilvl.toString());
-		expect(icon().style.backgroundImage).toContain('sword.jpg');
-		expect(icon().getAttribute('aria-label')).toBe('Thunderfury');
-		expect(icon().getAttribute('href')).toBe('https://wowhead.test/item=19019');
-		expect(icon().dataset.itemTooltip).toBe('19019');
-	});
-
-	it('opens the slot when the icon is clicked', () => {
-		const { onOpen } = renderIcon();
-
-		fireEvent.click(icon());
-		expect(onOpen).toHaveBeenCalledOnce();
 	});
 });

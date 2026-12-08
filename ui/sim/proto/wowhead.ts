@@ -19,7 +19,7 @@ export function getWowheadLanguagePrefix(): string {
 }
 
 // Every wowhead link this app builds hangs off one of these. The entity links
-// keep the bare host they have always used; the gear planner page is the `www.`
+// keep the bare host they have always used. The gear planner page is the `www.`
 // form we show to users verbatim in the importer.
 export const WOWHEAD_BASE_URL = `https://wowhead.com/${WOWHEAD_DOMAIN}`;
 export const WOWHEAD_GEAR_PLANNER_URL = `https://www.wowhead.com/${WOWHEAD_DOMAIN}/gear-planner`;

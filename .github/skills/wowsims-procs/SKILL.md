@@ -9,7 +9,7 @@ A proc is a listener the game files describe: which hits it hears, how often it 
 `spelldata.ProcTrigger` builds all of that from the row, and the caller adds the name, the handler and only what the
 game files leave out. The rule this skill exists for: the `ProcChance` column is not a chance until
 `ProcChanceSource` says so, and a listener typed by hand around it fires on the wrong hits, or on every hit. The
-rulings the code follows are in `references/rulings.md`. Text here follows `wowsims-conventions`; the page below holds
+rulings the code follows are in `references/rulings.md`. Text here follows `wowsims-conventions`. The page below holds
 the detail.
 
 ## Where things live
@@ -41,19 +41,19 @@ the detail.
 
 What `ProcTrigger` fills and the Enrage example are in `procs.md`. What the page leaves to this skill:
 
-- **Register it one of two ways**, name set first (see Traps): `unit.MakeProcTriggerAura(trigger)` gives it an aura
-  of its own, up all fight; `buff.AttachProcTriggerCallback(&unit, trigger)` hears hits only while that buff is up.
-- **The ICD is the spell's** (`s.ICD()`); an ICD typed by hand where the game files state one is a defect.
-- **A buff with charges needs a spender.** `ProcCharges` becomes the buff's `MaxStacks` through `AuraConfig`, and
-  nothing takes a stack off until `spelldata.AttachChargeSpender(character, buff, row, name)` is attached. It uses
-  one charge per cast however many targets the cast hits (`core.OncePerCast`), and a channel's once at its end when
-  the buff names its spells by class flags; one that names none is used by the first hit it hears, mid-channel too. An
-  option's `ExtraCondition` narrows the spells that use it (Revelation turns melee and ranged attacks away); a charge
-  gained during a running channel its class flags name is still kept for that channel's end. Without a spender one proc pays for every cast
-  in the buff's duration.
+- **Register it one of two ways**, name set first (see Traps). `unit.MakeProcTriggerAura(trigger)` gives it an aura
+  of its own, up all fight. `buff.AttachProcTriggerCallback(&unit, trigger)` hears hits only while that buff is up.
+- **The ICD is the spell's** (`s.ICD()`). An ICD typed by hand where the game files state one is a defect.
+- **A buff with charges needs a spender.** `ProcCharges` becomes the buff's `MaxStacks` through `AuraConfig`. Nothing
+  takes a stack off until `spelldata.AttachChargeSpender(character, buff, row, name)` is attached. The spender uses one
+  charge per cast however many targets the cast hits (`core.OncePerCast`). It uses a channel's charge once at the
+  channel's end when the buff names its spells by class flags. A buff that names none is used by the first hit it
+  hears, mid-channel too. An option's `ExtraCondition` narrows the spells that use it (Revelation turns melee and
+  ranged attacks away). A charge gained during a running channel that the buff's class flags name is still kept for
+  that channel's end. Without a spender one proc pays for every cast in the buff's duration.
 - **An extra attack goes through `unit.ExtraAttackProc(&trigger, tagSpellID, count)`.** It sets `TriggerImmediately`
-  itself, swings once the triggering hit is dealt, never hears its own swing, and returns an `OnInit` for the proc's
-  aura (`.ApplyOnInit`). The item shape is `shared.NewSpellDataExtraAttackProc`.
+  itself and never hears its own swing. It swings once the triggering hit is dealt, and returns an `OnInit` for the
+  proc's aura (`.ApplyOnInit`). The item shape is `shared.NewSpellDataExtraAttackProc`.
 - **When a handler runs against the cast that procced it**, and what `TriggerImmediately` changes, is
   `wowsims-core-mechanics` `## Cast order`.
 
@@ -63,7 +63,7 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
 `procs.md`.
 
 - **A `ProcMask` set on the returned trigger narrows the listener but not a manager already built.**
-- **A cast listener on a proc that depends on the hit is a defect**: a dodged or missed cast still procs, for the
+- **A cast listener on a proc that depends on the hit is a defect.** A dodged or missed cast still procs, for the
   reason in `wowsims-core-mechanics` `## Cast order`. `ProcTrigger` on the rank decodes the hit listener the game
   files state.
 - **Read the chance off the effect the tooltip names**, never a look-alike effect whose ladder happens to fit.
@@ -73,95 +73,123 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
   procs. The rulings are in `references/rulings.md`.
 - **A Windfury Totem hit is a main-hand swing to a spell's melee swing bit** (`HearsCountedSwings`, EV-0136), though
   its mask is a main-hand special's. A `core.ProcTrigger` typed by hand on white hits does not hear it until it sets
-  that field, and a handler that tells swings apart by mask checks `core.SpellFlagCountsAsSwing` too.
+  that field. A handler that tells swings apart by mask checks `core.SpellFlagCountsAsSwing` too.
   `docs/spell_data/procs.md` §The decoder and the tooltip hints has the rule and its exceptions.
 - **A spell's own proc mask decides which listeners hear it**, and the hit table decides the mask, not the school.
   The cases (a weapon proc's strike off either hand, oils) are in `references/rulings.md`.
 - **Suppress Caster Procs and Suppress Target Procs keep a spell's hits from `ProcTrigger` listeners on the side each
-  bit names** (EV-0165), and Suppress Caster Procs keeps its completed cast from the caster's cast triggers too.
-  `rowFlags` passes all three suppress bits on only when an effect of the row does more than a dummy, a script or a cast
-  of another spell, so a dummy the sim folds with its damage (Execute 20662) carries none of them. A dummy the sim
-  registers as a spell of its own sets the bit from its row at the call site, as Judgement of Command's landing does
-  (`sim/paladin/seal_of_command.go`); an aura with hand-written hit callbacks checks the flag itself.
+  bit names** (EV-0165). Suppress Caster Procs also keeps its completed cast from the caster's cast triggers.
+  `rowFlags` passes all three suppress bits on only if a row effect does more than a dummy, a script or a cast of
+  another spell. So a dummy the sim folds with its damage (Execute 20662) carries none of them. A dummy the sim
+  registers as a spell of its own sets the bit from its row at the call site. Judgement of Command's landing does so
+  (`sim/paladin/seal_of_command.go`). An aura with hand-written hit callbacks checks the flag itself.
 - **A death listener (`CallbackOnKill`, `CallbackOnTargetDies`) gets a nil spell**, and a rated trigger hears no
-  death; both are in `procs.md` (the two death bits), the order of a death in `wowsims-core-mechanics` `## Targets`.
-- **A chance that falls with the spell's level takes `core.SpellLevelShare(level, spellLevel)`** of it: all of it to
-  12 levels under the caster and none from 32 under (EV-0149). Revelation and Insight take it on each spell (EV-0229),
-  and Arcane Concentration on Blizzard's cast alone, since a direct spell keeps its full chance at any rank (EV-0116).
-  Revelation rolls nothing on a spell with no SpellLevels row (EV-0149), and Insight its full chance.
+  death. `procs.md` has both (the two death bits). `wowsims-core-mechanics` `## Targets` has the order of a death.
+- **A chance that falls with the spell's level takes `core.SpellLevelShare(level, spellLevel)`** of it. The share is
+  all of it to 12 levels under the caster and none from 32 under (EV-0149). Revelation and Insight take it on each
+  spell (EV-0229). Arcane Concentration takes it on Blizzard's cast alone, since a direct spell keeps its full chance
+  at any rank (EV-0116). Revelation rolls nothing on a spell with no SpellLevels row (EV-0149), and Insight its full
+  chance.
 
 ## Item and enchant procs
 
-Registration, every `NewSpellData*Proc` shape, the enchant slot rules, `ItemProcUnsupportedWithRate` and the two local
-snapshot lists are in `procs.md` §Item and enchant procs; which builder an item effect routes to is
-`wowsims-consumables-items`.
+`procs.md` §Item and enchant procs covers:
+
+- registration
+- every `NewSpellData*Proc` shape
+- the enchant slot rules
+- `ItemProcUnsupportedWithRate`
+- the two local snapshot lists
+
+`wowsims-consumables-items` says which builder an item effect routes to.
 
 - **A rate the game files lack**: `wowsims-db-pipeline` `## Overrides`.
-- **A spell that deals, restores or procs N times as much against some creatures** names them only in its tooltip; its
-  spell id, effect index and the mob types or creature families go in `overrides.VersusBonuses`
-  (`tools/database/overrides/spell_overrides.go`, `docs/spell_data/overrides.md`), or the spell deals 1× and the
-  stats sheet's Versus bonuses group leaves the item out. A factor no effect states is the override's `Multiplier`. A hand-written effect
-  sets `SpellConfig.VersusBonus` through `shared.RegisterVersus` on the spell. A proc that is N times as likely against
-  them (Hand of Justice, Ironfoe, Argent Defender) takes the bonus with `VersusEffectKindProcChance` and passes
-  its `Against` to `NewTargetScaledChanceManager` or `NewAttackerSwingPPMManager` as the scale. The generated
-  damage, energize and on-use builders read a `VersusBonuses` row on the spell they build from as a factor on the damage
-  or the restore, so a "times as likely" row comes with a hand-written effect.
-  `go run ./tools/spelldata <id>` prints the versus and area overrides on `versus` and `area` lines.
+- **A spell that deals, restores or procs N times as much against some creatures** names them only in its tooltip.
+  Put its spell id, effect index and the mob types or creature families in `overrides.VersusBonuses`
+  (`tools/database/overrides/spell_overrides.go`, `docs/spell_data/overrides.md`). Without that, the spell deals 1× and
+  the stats sheet's Versus bonuses group leaves the item out. A factor no effect states is the override's
+  `Multiplier`. A hand-written effect sets `SpellConfig.VersusBonus` through `shared.RegisterVersus` on the spell. A
+  proc that is N times as likely against them (Hand of Justice, Ironfoe, Argent Defender) takes the bonus with
+  `VersusEffectKindProcChance`. Its `Against` goes to `NewTargetScaledChanceManager` or
+  `NewAttackerSwingPPMManager` as the scale. The generated damage, energize and on-use builders read a `VersusBonuses`
+  row on the spell they build from. They apply it as a factor on the damage or the restore. So a "times as likely" row
+  comes with a hand-written effect. `go run ./tools/spelldata <id>` prints the versus and area overrides on `versus` and
+  `area` lines.
 
 ## Measuring a rate
 
 - **Read the tooltip before the column.** The tooltip decides which `ProcChanceSource` shape a row is (the opening
-  table of `procs.md`); 101 usually means no proc at all. A rate the game files lack
-  is an override onto the row's `RPPM` first (`Field: PPM` in `spell_overrides.go`, Omen of Clarity is the case) or
-  an override row on gear, and a `PPM(n)` literal with a review TODO only where no override fits. An item whose code
-  reads its rate from its chance-on-hit entry (`newEntryRateItemEffect`) takes it in `WeaponProcs`, never in a `Spells`
-  PPM override: the entry carries only the first, while the generator's missing check counts either as a rate.
-- **A measured procs per minute is rounded to the nearest 0.05** from the fit at full precision (1.7269 is 1.75), and
-  the evidence file gives both. A fit printed on a finer grid (1.725) is not a rounded rate.
-- **A set proc whose pieces only one class can wear is measured on that class alone** (owner ruling, 2026-11-30):
-  its count needs no second class to call the rate final.
+  table of `procs.md`). A 101 usually means no proc at all. If the game files lack a rate, add an override. It goes
+  onto the row's `RPPM` first (`Field: PPM` in `spell_overrides.go`, as for Omen of Clarity), or into an override row
+  on gear. Use a `PPM(n)` literal with a review TODO only where no override fits. If an item's code reads its rate from
+  its chance-on-hit entry (`newEntryRateItemEffect`), put the rate in `WeaponProcs`, never in a `Spells` PPM override.
+  The entry carries only the `WeaponProcs` rate. The generator's missing check still counts either as a rate.
+- **A measured procs per minute is rounded to the nearest 0.05** from the fit at full precision (1.7269 is 1.75). The
+  evidence file gives both. A fit printed on a finer grid (1.725) is not a rounded rate.
+- **A set proc whose pieces only one class can wear is measured on that class alone** (owner ruling, 2026-11-30). Its
+  count needs no second class to call the rate final.
 - **An unstated rate follows the carry-over ruling** in `references/rulings.md`. Its `Source` sets the rate's
-  `ProcRateStatus` (`proto/ui.proto`, set by `rateOrigin` and `knownRates` in `tools/database/gen_effects.go`), which the gear tab's notice shows
-  (`ui/features/gear/item_notices.tsx`): `vanilla-carryover` and `tbc-carryover` name their origin, `observed` is a
-  rate measured on this server from too few logs to call final (the gear tab still warns), and a measured rate's
-  `Source` is its `EV-` evidence id (`docs/evidence/README.md`), which shows none. A hand-kept rate's `Source` is one of
-  those four, and the generator refuses any other. A gear rate kept as a literal in the sim gets no notice.
+  `ProcRateStatus` (`proto/ui.proto`, set by `rateOrigin` and `knownRates` in `tools/database/gen_effects.go`). The gear
+  tab's notice shows the status (`ui/features/gear/item_notices.tsx`). The values of `Source`:
+    - `vanilla-carryover` and `tbc-carryover` name their origin.
+    - `observed` is a rate measured on this server from too few logs to call final. The gear tab still warns.
+    - A measured rate's `Source` is its `EV-` evidence id (`docs/evidence/README.md`), which shows none.
+
+    A hand-kept rate's `Source` is one of those four, and the generator refuses any other. A gear rate kept as a literal
+    in the sim gets no notice.
+
 - **The gear tab states the rate the sim rolls** from the `proc_rate` `gen_db` writes on each item and enchant in
-  `db.json` and the database's `set_bonus_proc_rates` (`proto/ui.proto`); the sim never reads them. For hand-written
+  `db.json` and the database's `set_bonus_proc_rates` (`proto/ui.proto`). The sim never reads them. For hand-written
   gear the generator reads the rate from its rows (`shippedRateInputs` and `knownRates` in
-  `tools/database/gen_effects.go`). Each proc row (an item's chance-on-hit entry or equip spell with proc flags, an
-  enchant's proc slot, a set bonus row `shared.IsSetBonusProc` names) takes the gear's own `WeaponProcs` or
-  `EnchantProcs` rate for its spell, else the spell's rate override, else the row's procs per minute or chance. A
-  piece whose rows disagree or state none shows no rate, and so does one whose tooltip prints the chance as a fraction
-  of the column (`${$h/2}%`, The Lion Horn of Stormwind).
+  `tools/database/gen_effects.go`). The proc rows are:
+    - an item's chance-on-hit entry or equip spell with proc flags
+    - an enchant's proc slot
+    - a set bonus row `shared.IsSetBonusProc` names
+
+    Each proc row takes the first of these rates:
+    - the gear's own `WeaponProcs` or `EnchantProcs` rate for its spell
+    - the spell's rate override
+    - the row's procs per minute or chance
+
+    A piece whose rows disagree or state none shows no rate. So does one whose tooltip prints the chance as a fraction
+    of the column (`${$h/2}%`, The Lion Horn of Stormwind).
+
 - **Hand-written code that rolls something the game files do not state takes a row** in
-  `tools/database/overrides/gear_proc_rates.go`: code that scales the chance by target (Ironfoe), halves it by area,
-  adds a flat chance, prices spell hits on their cast time (Highborne Research Tablet) or splits the procs (Bolt's
-  Charged Eyeball). A row with no `Kind`
-  leaves the gear with no rate and may leave `Source` empty; one with a `Kind` states its `Rate`, with the status its
-  `Source` gives (`tooltip` is the game files'), though gear listed unvalidated or missing its effect still shows none
-  and the test refuses a `Kind` on gear whose tooltip prints a fraction of the column. Its `Reason` names what the code
-  rolls. Without the row the gear tab shows a number the sim does
-  not roll, and no test fails; `wowsims-review` step 4 checks for it.
+  `tools/database/overrides/gear_proc_rates.go`. The rows cover code that:
+    - scales the chance by target (Ironfoe)
+    - halves the chance by area
+    - adds a flat chance
+    - prices spell hits on their cast time (Highborne Research Tablet)
+    - splits the procs (Bolt's Charged Eyeball)
+
+    A row with no `Kind` leaves the gear with no rate and may leave `Source` empty. A row with a `Kind` states its
+    `Rate`, with the status its `Source` gives (`tooltip` is the game files'). Gear listed unvalidated or missing its
+    effect still shows none. The test refuses a `Kind` on gear whose tooltip prints a fraction of the column. The row's
+    `Reason` names what the code rolls. Without the row the gear tab shows a number the sim does not roll, and no test
+    fails. `wowsims-review` step 4 checks for it.
 
 - **The class `.results` never move on a proc rate**: `wowsims-testing` `## Proving a claim at runtime`.
 - **A measured rate that disagrees with the tooltip** is decided by `wowsims-spells`
-  `## When a sim number disagrees with the game files`, and the outcome is a comment at the proc's code: Omen of
-  Clarity's is in `sim/druid/omen_of_clarity.go`, Revelation's in `sim/common/forever/enchants.go`.
+  `## When a sim number disagrees with the game files`. The outcome is a comment at the proc's code. Omen of Clarity's
+  is in `sim/druid/omen_of_clarity.go` and Revelation's in `sim/common/forever/enchants.go`.
 - **Which hits a weapon rate counts** is EV-0155's class census: each landed hit that rolls, priced on its own weapon's
-  base speed. Execute and Judgement of Command roll the weapon once (EV-0155); a count of reports from before hotfix
-  push 114313 (2026-11-20 23:47 UTC) leaves Execute out with its procs, and one from before hotfix push 114399
-  (2026-11-25 01:15 UTC) Judgement of Command. Druids in a form are left out of every rate. Paladins count, by
-  EV-0155's and EV-0156's rolls, with each run dated against the Judgement hotfix of 2026-11-13. A weapon where their
-  rate reads apart from the other classes' even so leaves them out and says why (owner ruling, 2026-11-23; EV-0184; it
-  takes the place of the rulings of 2026-11-19 in EV-0153 and 2026-11-22 in EV-0179). A proc that lands on the target
-  logs almost never on a killing blow, so for such a proc a killing blow is no roll; and a report that lists one stretch
-  of the log under several fight ids repeats its events, which count once (EV-0153).
+  base speed. A weapon rate count also follows these rules:
+    - Execute and Judgement of Command roll the weapon once (EV-0155).
+    - A count of reports from before hotfix push 114313 (2026-11-20 23:47 UTC) leaves Execute out with its procs. A
+      count from before hotfix push 114399 (2026-11-25 01:15 UTC) leaves Judgement of Command out.
+    - Druids in a form are left out of every rate.
+    - Paladins count, by EV-0155's and EV-0156's rolls, with each run dated against the Judgement hotfix of 2026-11-13.
+    - A weapon where the paladins' rate reads apart from the other classes' even so leaves them out and says why (owner
+      ruling, 2026-11-23, EV-0184). The ruling takes the place of the rulings of 2026-11-19 in EV-0153 and 2026-11-22 in
+      EV-0179.
+    - A proc that lands on the target logs almost never on a killing blow, so for such a proc a killing blow is no roll.
+    - A report that lists one stretch of the log under several fight ids repeats its events, which count once
+      (EV-0153).
 
 ## Traps
 
 - **A trigger named after its spell never hears anything when the buff shares that name.** `ProcTrigger` names the
-  trigger after the spell, and `MakeProcTriggerAura` registers through `GetOrRegisterAura`, which hands back the
+  trigger after the spell. `MakeProcTriggerAura` registers through `GetOrRegisterAura`, which hands back the
   `AuraConfig` buff of the same label and drops the listener. Set `trigger.Name = "<X> - Trigger"` (PR #140). A death
   listener loses its kill or death the same way, so Rapid Killing (`sim/hunter/talents_marksmanship.go`) and Spirit
   Tap (`sim/priest/talents_shadow.go`) name their triggers.
@@ -169,37 +197,40 @@ snapshot lists are in `procs.md` §Item and enchant procs; which builder an item
   `PROC_FLAG_DEAL_HARMFUL_PERIODIC` under `ProcMaskSpellDamage`, and a bleed tick carries a melee mask. Set
   `trigger.ProcMask = core.ProcMaskUnknown` at the call site, as Thousand Cuts does (`sim/rogue/talents_subtlety.go`).
 - **A harmful-spell-only mask (0x10000) decodes to a cast trigger that ignores misses.** The decoder keeps that rule
-  for items, so a spell that must land to proc moves to the hit listener at its call site, as Nature's Grace does
+  for items. If a spell must land to proc, move it to the hit listener at its call site, as Nature's Grace does
   (`sim/druid/talents_balance.go`, PR #382).
 - **Two triggers on one aura with the same callback keep only the last.** `AttachProcTriggerCallback`
-  (`sim/core/aura_helpers.go`) assigns the aura's `OnCastComplete`, `OnSpellHitDealt` and the rest outright, so a
+  (`sim/core/aura_helpers.go`) assigns the aura's `OnCastComplete`, `OnSpellHitDealt` and the rest outright. So a
   second cast listener on a set bonus aura silently drops the first. Give each trigger its own callback or its own
   aura (`MakeProcTriggerAura`).
 - **A `core.ProcTrigger` typed by hand with no chance fires on every qualifying hit.** Core turns a `ProcChance` of 0
-  into 1; only `spelldata.ProcTrigger` panics on a row that states no rate.
-- **`spelldata.Proc()` does not make a spell a proc.** It marks the spell passive with no cast or cost, and leaves
-  `core.SpellFlagProc` off, so every trigger hears it. A spell the game triggers (a channel's tick, a wave, an item's
-  bolt, a poison's hit) adds the flag from its row with `spelldata.Triggered()`, as Volley's waves, Hellfire Effect,
-  Blizzard's tick and Consecration's pulses do. A spell built on the player's own cast row leaves it off.
+  into 1. Only `spelldata.ProcTrigger` panics on a row that states no rate.
+- **`spelldata.Proc()` does not make a spell a proc.** It marks the spell passive with no cast or cost. It leaves
+  `core.SpellFlagProc` off, so every trigger hears it. If the game triggers a spell (a channel's tick, a wave, an
+  item's bolt, a poison's hit), add the flag from its row with `spelldata.Triggered()`. Volley's waves, Hellfire
+  Effect, Blizzard's tick and Consecration's pulses use it. A spell built on the player's own cast row leaves it off.
 - **A dot's tick is no cast, but a tick its aura casts is.** A listener that cannot proc from procs hears every dot's
   ticks, a proc's dot's included (Deadly Poison, Wound, Immolation Trap). It does not hear a tick that is the hit of
-  a spell the aura casts each period: a Treat As Periodic spell (`ATTR_EX_3_TREAT_AS_PERIODIC`, Consecration's pulses),
-  or a periodic dummy or trigger with no periodic damage of its own (Ignite, Deep Wounds) (EV-0226).
-  `spelldata.SpellConfig` sets `SpellFlagTicksAreCasts` from the row. Such a spell holds the dot, carries the proc
-  flag and deals through `CalcPeriodicDamage` (`sim/paladin/consecration.go`). Whether a periodic listener that can
-  proc from procs hears those ticks is unmeasured; the sim lets it. A wave without the attribute, Hurricane's or Rain
-  of Fire's, is a direct hit.
-- **A poison's or an imbue's hit is a proc's spell damage** (R-0051): `ProcMaskSpellDamage` with `SpellFlagProc`, so
-  only a listener that can proc from procs hears it.
+  a spell the aura casts each period. Two cases (EV-0226):
+    - A Treat As Periodic spell (`ATTR_EX_3_TREAT_AS_PERIODIC`, Consecration's pulses).
+    - A periodic dummy or trigger with no periodic damage of its own (Ignite, Deep Wounds).
+
+    `spelldata.SpellConfig` sets `SpellFlagTicksAreCasts` from the row. Such a spell holds the dot, carries the proc
+    flag and deals through `CalcPeriodicDamage` (`sim/paladin/consecration.go`). Whether a periodic listener that can
+    proc from procs hears those ticks is unmeasured. The sim lets it. A wave without the attribute, Hurricane's or Rain
+    of Fire's, is a direct hit.
+
+- **A poison's or an imbue's hit is a proc's spell damage** (R-0051). It is `ProcMaskSpellDamage` with
+  `SpellFlagProc`, so only a listener that can proc from procs hears it.
 - **A mask that pairs the harmful-spell bit with melee or ranged bits needs damage.** A debuff or a dot's application
-  that lands for nothing rolls none of the three items measured with that shape, and `DecodeProcTypeMask` applies the
+  that lands for nothing rolls none of the three items measured with that shape. `DecodeProcTypeMask` applies the
   rule to every such mask (EV-0021, EV-0226). A mask of spell bits alone hears those landings.
 
 ## Keeping this skill true
 
-The code is right where this skill and the code disagree; fix the skill in the same change. The commands that
+Where this skill and the code disagree, the code is right. Fix the skill in the same change. The commands that
 re-derive each claim, the "You changed → Update" table and the path check are in `references/maintenance.md`.
 
-A ruling, trap or workflow fact learned while using this skill is written down in the same change that uses it, where
-`AGENTS.md` says: a comment at the code when one file owns the rule, otherwise this skill or a `docs/rulings/` file
-its `references/rulings.md` indexes. A memory file is a pointer to this skill, not a second copy.
+When this skill teaches you a ruling, trap or workflow fact, write it down in the same change. `AGENTS.md` says where.
+If one file owns the rule, write a comment at the code. Otherwise write it in this skill, or in a `docs/rulings/` file
+that `references/rulings.md` indexes. A memory file is a pointer to this skill, not a second copy.

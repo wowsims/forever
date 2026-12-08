@@ -40,6 +40,20 @@ func (dot *Dot) OutcomeTickMagicHit(sim *Simulation, result *SpellResult, attack
 	}
 }
 
+// A tick that rolls the spell hit, then crits at critChance in place of the caster's spell crit.
+func (dot *Dot) OutcomeTickMagicHitAndCritAt(critChance float64) OutcomeApplier {
+	return func(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+		spell := dot.Spell
+		if spell.MagicHitCheck(sim, attackTable) {
+			spell.outcomeTickCrit(result, attackTable, sim.Proc(critChance, "Magical Crit Roll"))
+		} else {
+			result.Outcome = OutcomeMiss
+			result.Damage = 0
+			spell.SpellMetrics[result.Target.UnitIndex].TickMisses++
+		}
+	}
+}
+
 func (spell *Spell) OutcomeMagicHitAndCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
 	spell.outcomeMagicHitAndCrit(sim, result, attackTable, true)
 }
@@ -157,8 +171,11 @@ func (spell *Spell) OutcomeTickPhysicalCrit(sim *Simulation, result *SpellResult
 
 // A tick of a damage over time whose hit was rolled when it was applied: only the spell crit.
 func (spell *Spell) OutcomeTickMagicCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+	spell.outcomeTickCrit(result, attackTable, spell.MagicCritCheck(sim, result.Target))
+}
+func (spell *Spell) outcomeTickCrit(result *SpellResult, attackTable *AttackTable, crit bool) {
 	partial := result.Outcome
-	if spell.MagicCritCheck(sim, result.Target) {
+	if crit {
 		result.Outcome = OutcomeCrit
 		result.Damage *= spell.CritDamageMultiplier(attackTable)
 		spell.SpellMetrics[result.Target.UnitIndex].countCritTick(partial)
@@ -266,7 +283,7 @@ func (spell *Spell) outcomeMeleeSpecialHit(sim *Simulation, result *SpellResult,
 
 // The table of a school-damage special (effect 2): block and crit roll separately, so a blocked hit
 // can crit. A weapon-damage special (effects 17, 31, 58, 121) takes the weapon variant, where a block
-// stops the crit as on white hits; the damage effect type picks between them.
+// stops the crit as on white hits. The damage effect type picks between them.
 func (spell *Spell) OutcomeMeleeSpecialHitAndCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
 	spell.outcomeMeleeSpecialHitAndCrit(sim, result, attackTable, true)
 }
@@ -827,7 +844,7 @@ func (spell *Spell) OutcomeExpectedMeleeWhite(_ *Simulation, result *SpellResult
 	result.Damage *= averageMultiplier
 }
 
-// The chances a white melee hit rolls before crit, as fractions; parry and block only from the front.
+// The chances a white melee hit rolls before crit, as fractions. Parry and block only from the front.
 type whiteHitTable struct {
 	miss, dodge, parry, glance, block float64
 }
@@ -851,7 +868,7 @@ func (spell *Spell) OutcomeExpectedMeleeWeaponSpecialHitAndCrit(_ *Simulation, r
 	result.Damage *= averageMultiplier
 }
 
-// The dodge, parry and block chances an expected melee outcome subtracts, as the rolls read them; parry and block
+// The dodge, parry and block chances an expected melee outcome subtracts, as the rolls read them. Parry and block
 // only from the front.
 func (spell *Spell) expectedDodgeParryBlock(target *Unit, attackTable *AttackTable) (dodge, parry, block float64) {
 	dodge = target.GetTotalDodgeChanceAsDefender(spell, attackTable)

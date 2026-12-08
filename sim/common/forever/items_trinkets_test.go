@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/wowsims/forever/sim/common/forever"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -18,6 +19,10 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/core/testagent"
 )
+
+func init() {
+	forever.RegisterAllItemGuardians()
+}
 
 func trinketWarrior(t *testing.T, trinketID int32) (*core.Simulation, *core.Character) {
 	t.Helper()
@@ -358,14 +363,14 @@ func fullAmounts(character *core.Character, before stats.Stats, of ...stats.Stat
 }
 
 // Chained Essence of Eranikus 10455 puts 1300240 on every enemy at its use. Each enemy takes the
-// periodic's amount whatever the wearer's spell power, one tick fewer than 12766's duration holds
-// periods, and a Troll takes the spell's factor on every tick.
+// periodic's amount whatever the wearer's spell power and spell crit, one tick fewer than 12766's
+// duration holds periods, and a Troll takes the spell's factor on every tick. A rogue has no base
+// spell crit, so no tick crits.
 func TestChainedEssenceOfEranikusTicksOnEveryEnemy(t *testing.T) {
-	sim, character := itemWearerAgainst(t, proto.Class_ClassPriest, equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 10455}),
+	sim, character := itemWearerAgainst(t, proto.Class_ClassRogue, equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 10455}),
 		&proto.Target{Name: "target", Level: 60},
 		&proto.Target{Name: "troll", Level: 60, CreatureFamily: proto.CreatureFamily_CreatureFamilyTroll})
-	character.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100, stats.SpellDamage: 500,
-		stats.SpellCritPercent: -character.GetStat(stats.SpellCritPercent)})
+	character.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100, stats.SpellDamage: 500, stats.SpellCritPercent: 100})
 	debuff := spelldata.MustFind(1300240)
 	amount := debuff.EffectN(1).Average()
 	period := debuff.EffectN(1).Period()
@@ -400,6 +405,40 @@ func TestChainedEssenceOfEranikusTicksOnEveryEnemy(t *testing.T) {
 		if poison.Dot(enemy).IsActive() {
 			t.Errorf("%s still carries 1300240 after the cloud's %v", enemy.Label, cloud)
 		}
+	}
+}
+
+// The ticks of 10455 crit at the wearer's base spell crit, whatever spell crit the wearer has on top of it,
+// and a crit deals 1.5 times the tick.
+func TestChainedEssenceOfEranikusTicksCritAtBaseSpellCrit(t *testing.T) {
+	targets := make([]*proto.Target, 200)
+	for i := range targets {
+		targets[i] = &proto.Target{Name: fmt.Sprintf("target %d", i), Level: 60}
+	}
+	sim, character := itemWearerAgainst(t, proto.Class_ClassPaladin, equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 10455}), targets...)
+	character.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100, stats.SpellCritPercent: 100})
+	base := character.GetBaseStats()[stats.SpellCritPercent] / 100
+	if base <= 0 {
+		t.Fatalf("a paladin has a base spell crit of %v, want one above 0", base)
+	}
+	poison := character.GetSpell(core.ActionID{SpellID: 1300240})
+
+	useTrinketAsEntryStates(t, sim, character, 10455, core.CooldownTypeDPS)
+	stepTo(t, sim, sim.CurrentTime+spelldata.MustFind(12766).Duration()+time.Millisecond)
+	var ticks, crits int32
+	var damage float64
+	for _, enemy := range sim.Encounter.ActiveTargetUnits {
+		metrics := poison.SpellMetrics[enemy.UnitIndex]
+		ticks += metrics.Ticks + metrics.CritTicks
+		crits += metrics.CritTicks
+		damage += metrics.TotalDamage
+	}
+	n := float64(ticks)
+	if spread := 4 * math.Sqrt(base*(1-base)/n); math.Abs(float64(crits)/n-base) > spread {
+		t.Errorf("%d of %d ticks crit, want %v ± %v", crits, ticks, base, spread)
+	}
+	if want := spelldata.MustFind(1300240).EffectN(1).Average() * (n + 0.5*float64(crits)); !statNear(damage, want) {
+		t.Errorf("1300240 dealt %v over %d ticks with %d crits, want %v", damage, ticks, crits, want)
 	}
 }
 
@@ -477,7 +516,7 @@ func TestLifegivingGemRaisesMaximumHealthByAShare(t *testing.T) {
 const armorDoublingNeckID int32 = 992741
 
 // Zandalarian Hero Badge 19948 grants armor and defense on 24574's stacks, and each melee or ranged
-// hit taken takes one stack's share of each off; a spell hit taken does not. Brittle Armor 24575
+// hit taken takes one stack's share of each off. A spell hit taken does not. Brittle Armor 24575
 // states a stack's armor with A_MOD_ARMOR_NO_MODS, so the full stacks' armor reaches the wearer whole
 // past the neck's doubling.
 func TestZandalarianHeroBadgeLosesArmorPerHitTaken(t *testing.T) {
@@ -536,7 +575,7 @@ func TestZandalarianHeroMedallionLosesDamagePerHit(t *testing.T) {
 }
 
 // Zandalarian Hero Charm 19950 grants spell damage and healing on 24658's stacks, one stack's share
-// less for each spell cast; a melee cast does not count.
+// less for each spell cast. A melee cast does not count.
 func TestZandalarianHeroCharmLosesPowerPerSpellCast(t *testing.T) {
 	sim, character := trinketWarrior(t, 19950)
 	before := character.GetStats()
@@ -578,7 +617,7 @@ func TestGlimmeringMithrilInsigniaGrantsTemporaryResistances(t *testing.T) {
 }
 
 // Petrified Scarab 21685 adds to every resistance on 26463's stacks for the spell's duration, one
-// stack's share less for each hostile spell that lands; a melee hit taken does not count.
+// stack's share less for each hostile spell that lands. A melee hit taken does not count.
 func TestPetrifiedScarabLosesResistancePerSpellTaken(t *testing.T) {
 	sim, character := trinketWarrior(t, 21685)
 	before := character.GetStats()
@@ -600,7 +639,7 @@ func TestPetrifiedScarabLosesResistancePerSpellTaken(t *testing.T) {
 	expectCountdown(t, "after a melee hit taken", character, before, full, stacks, 1)
 }
 
-// Everlook Delivery Bot 274760 marks the target with 1295271; once as many spells or attacks as the
+// Everlook Delivery Bot 274760 marks the target with 1295271. Once as many spells or attacks as the
 // mark's first two effects bound have landed on it, 1295633 deals its Fire to it. In a Snowy
 // area both bounds are halved.
 func TestEverlookDeliveryBotDeliversAfterItsCount(t *testing.T) {
@@ -1536,5 +1575,45 @@ func TestFlamebreakTalismanAddsItsSecondAgilityAgainstAnElemental(t *testing.T) 
 				t.Errorf("the use against a %s added %v Agility, want %v", c.name, got, c.want)
 			}
 		})
+	}
+}
+
+// Flame Buffet 9658's stacks add their amount to a fire hit at its coefficient, outlast the dragonling, go on expiry.
+func TestFlameBuffetStacksRaiseTheFireDamageTakenAtTheSpellsCoefficient(t *testing.T) {
+	sim, character := trinketWarrior(t, 16022)
+	character.AutoAttacks.CancelAutoSwing(sim)
+	dragonling := ownedGuardian(character, "Arcanite Dragonling")
+	if dragonling == nil {
+		t.Fatal("the wearer of 16022 owns no Arcanite Dragonling")
+	}
+	taken := spelldata.MustFind(9658).FirstAura(dbcenums.A_MOD_DAMAGE_TAKEN)
+	perStack := taken.BasePoints + taken.PPL*float64(dragonling.Level-int32(taken.BaseLevel))
+	if perStack <= 0 || taken.Misc != int32(core.SpellSchoolFire) {
+		t.Fatalf("9658 states %v fire damage taken a stack, want a positive amount on fire alone", perStack)
+	}
+	target := character.CurrentTarget
+	breath := dragonling.GetSpell(core.ActionID{SpellID: 8873})
+	hit := func() float64 {
+		result := breath.CalcDamage(sim, target, 100, breath.OutcomeAlwaysHit)
+		defer breath.DisposeResult(result)
+		return result.Damage
+	}
+
+	start := sim.CurrentTime
+	character.GetSpell(core.ActionID{ItemID: 16022}).Cast(sim, target)
+	stepTo(t, sim, start+spelldata.MustFind(19804).Duration())
+	debuff := target.GetAuraByID(core.ActionID{SpellID: 9658})
+	if dragonling.IsEnabled() || debuff == nil || !debuff.IsActive() || debuff.GetStacks() == 0 {
+		t.Fatal("as the summon runs out, the dragonling is up or its target carries no Flame Buffet stack")
+	}
+	stacks := float64(debuff.GetStacks())
+	with := hit()
+
+	stepTo(t, sim, debuff.ExpiresAt())
+	if debuff.IsActive() {
+		t.Fatal("the debuff is still up after it expires")
+	}
+	if got, want := with-hit(), breath.BonusCoefficient*stacks*perStack; breath.BonusCoefficient == 0 || math.Abs(got-want) > 1e-9 {
+		t.Errorf("the stacks add %v to a fire hit at coefficient %v, want %v", got, breath.BonusCoefficient, want)
 	}
 }

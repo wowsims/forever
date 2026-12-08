@@ -87,6 +87,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 875.11232
+  tps: 635.27498
+  hps: 44.76722
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 860.80343
@@ -241,8 +249,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 869.34402
-  tps: 641.35269
+  dps: 868.44996
+  tps: 640.71791
   hps: 45.00444
  }
 }
@@ -496,6 +504,14 @@ dps_results: {
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantBoots-MinorSpeed-911"
+ value: {
+  dps: 864.66186
+  tps: 638.03824
+  hps: 45.00444
+ }
+}
+dps_results: {
+ key: "TestFeralCat-AllItems-EnchantBoots-Speed-8737"
  value: {
   dps: 864.66186
   tps: 638.03824

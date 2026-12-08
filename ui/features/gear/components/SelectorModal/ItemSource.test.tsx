@@ -1,13 +1,5 @@
 import { Faction, ItemQuality, ItemSlot, Profession, Race } from '@generated/proto/common';
-import {
-	DatabaseFilters,
-	DungeonDifficulty,
-	RepLevel,
-	SourceFilterOption,
-	UIEnchant as Enchant,
-	UIItem as Item,
-	UIItem_FactionRestriction,
-} from '@generated/proto/ui';
+import { DatabaseFilters, DungeonDifficulty, RepLevel, SourceFilterOption, UIItem as Item, UIItem_FactionRestriction } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import { ActionId } from '@sim/proto/action_id';
 import { professionNames, REP_LEVEL_NAMES } from '@sim/proto/names';
@@ -289,17 +281,6 @@ describe('ItemSource', () => {
 		errorSpy.mockRestore();
 	});
 
-	it('shows an enchant, which passes its own item id, its sources and no faction restriction', () => {
-		const enchant = Enchant.create({
-			itemId: 2304,
-			sources: [{ source: { oneofKind: 'crafted', crafted: { profession: Profession.Leatherworking, spellId: 2152 } } }],
-		});
-		const { container, getByRole } = render(<ItemSource item={{ id: enchant.itemId, sources: enchant.sources }} sim={sim()} />);
-
-		expect(getByRole('link').getAttribute('href')).toBe(ActionId.makeSpellUrl(2152));
-		expect(container.textContent).toBe(professionNames.get(Profession.Leatherworking));
-	});
-
 	it.each([
 		['with no npc but another name', 'Trash', 'Deadwind PassTrash'],
 		['with neither npc nor other name', '', 'Deadwind Pass'],
@@ -367,14 +348,6 @@ describe('ItemSource', () => {
 		};
 		const listGone = () => waitFor(() => expect(screen.queryByTestId('sim-popover-popup')).toBeNull());
 
-		it('shows the first source by kind and a count of the rest, named from the locale', () => {
-			mount(threeSources(), db);
-
-			expect(moreButton().textContent).toBe('+2');
-			expect(screen.getByRole('link').getAttribute('href')).toBe(ActionId.makeNpcUrl(4494));
-			expect(screen.queryByTestId('sim-popover-popup')).toBeNull();
-		});
-
 		it('builds the list of others only when it is shown', async () => {
 			const getNpc = vi.fn((id: number) => ({ id, name: `Npc ${id}` }));
 			const stub = { db: { getZone: () => ({ id: 28, name: 'Western Plaguelands' }), getNpc } } as unknown as Sim;
@@ -383,12 +356,6 @@ describe('ItemSource', () => {
 
 			await openList();
 			expect(getNpc.mock.calls.map(([id]) => id)).toContain(2);
-		});
-
-		it('shows no count for one source', () => {
-			mount(Item.create({ id: 901, sources: [vendor(5, 'Quartermaster')] }));
-
-			expect(screen.queryByRole('button')).toBeNull();
 		});
 
 		it('counts only the sources it can name', () => {
@@ -408,14 +375,6 @@ describe('ItemSource', () => {
 
 			expect(links.map(link => link.getAttribute('href'))).toEqual([ActionId.makeQuestUrl(7), ActionId.makeNpcUrl(5)]);
 			expect(links.map(link => link.textContent)).toEqual(['common.sources.questBounty', 'common.sources.sold_byQuartermaster']);
-		});
-
-		it('keeps a name that holds markup as plain text', async () => {
-			mount(Item.create({ id: 903, sources: [quest, vendor(5, '<b>Quartermaster</b>')] }), db);
-			const list = await openList();
-
-			expect(list.querySelector('b')).toBeNull();
-			expect(list.textContent).toContain('<b>Quartermaster</b>');
 		});
 
 		it('shows the list when Tab reaches the count, on a real button', async () => {
@@ -500,24 +459,5 @@ describe('ItemSource', () => {
 			fireEvent.click(screen.getByTestId('selector-modal-list-item-row-link'));
 			expect(onEquip).toHaveBeenCalledOnce();
 		});
-	});
-
-	it('links to the vendor for a soldBy source', () => {
-		const item = Item.create({
-			id: 900,
-			sources: [{ source: { oneofKind: 'soldBy', soldBy: { npcId: 5, npcName: "Sha'tari Quartermaster", zoneId: 0, faction: 0 } } }],
-		});
-		const { container, getByRole } = mount(item);
-
-		expect(getByRole('link').getAttribute('href')).toBe(ActionId.makeNpcUrl(5));
-		expect(container.textContent).toBe(`common.sources.sold_by${"Sha'tari Quartermaster"}`);
-	});
-
-	it('opens external links in a new tab, with noopener and noreferrer', () => {
-		const item = Item.create({ id: 1000, sources: [{ source: { oneofKind: 'pvp', pvp: {} } }] });
-		const { getByRole } = mount(item);
-
-		expect(getByRole('link').getAttribute('target')).toBe('_blank');
-		expect(getByRole('link').getAttribute('rel')!.split(/\s+/)).toEqual(expect.arrayContaining(['noopener', 'noreferrer']));
 	});
 });

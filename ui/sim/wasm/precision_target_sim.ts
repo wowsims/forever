@@ -62,7 +62,7 @@ const projectedIterations = (sums: Sums, target: number, maxIterations: number) 
  * The run's total as the blocks that have reported forecast it before a round is decided, as PrecisionTarget.Forecast in
  * sim/core/rounds/precision_target.go does natively: the rule's projection over the raid's DPS or HPS sums, held between the
  * floor and the cap. 0 for no forecast: under the forecast floor, with no spread, or for a metric the blocks do not report
- * while they run. It sizes the bar only; Go decides every round.
+ * while they run. It sizes the bar only. Go decides every round.
  */
 const forecast = ({ targetErrorPct, metric }: SimPrecision, maxIterations: number, dps: Sums, hps: Sums): number => {
 	if (metric !== PrecisionMetric.PrecisionMetricDps && metric !== PrecisionMetric.PrecisionMetricHps) return 0;

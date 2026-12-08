@@ -14,15 +14,23 @@
 
 ## Method
 
-EV-0136's method on its reports and 1,003 more listed up to 2026-11-17: a proc is an event of the item's proc spell,
-counted once when it logs several events within 50 ms; the hits are the wearer's landed, non-periodic hits of the item's
-hand (white swings, melee-defense abilities, seals and Windfury Totem hits on the main hand; white swings on the off
-hand; Auto Shot and ranged-defense hits on the ranged weapon); a dual wielder's swings are split between the hands by
-swing timing; a run logged in two reports counts once and a stretch where the item was swapped away is dropped. The
-interval is the wider of the per-hit Wilson interval and 2,000 bootstrap draws of whole wearers. A rate is measured when
-5 or more wearers of more than one class give it and its interval lies within 10% of it either side, and observed
-otherwise. The hits a dual wielder's split gives are fractional, so each table's rows are rounded and sum to within a
-few hits of its total.
+Use EV-0136's method on its reports and 1,003 more listed up to 2026-11-17. A proc is an event of the item's proc spell,
+counted once when it logs several events within 50 ms. The hits are the wearer's landed, non-periodic hits of the item's
+hand:
+
+- On the main hand: white swings, melee-defense abilities, seals and Windfury Totem hits.
+- On the off hand: white swings.
+- On the ranged weapon: Auto Shot and ranged-defense hits.
+
+Split a dual wielder's swings between the hands by swing timing. Count a run logged in two reports once, and drop a
+stretch where the item was swapped away. Take the interval as the wider of the per-hit Wilson interval and 2,000
+bootstrap draws of whole wearers. A rate is measured when both hold:
+
+- 5 or more wearers of more than one class give it.
+- Its interval lies within 10% of it either side.
+
+Otherwise it is observed. The hits a dual wielder's split gives are fractional, so each table's rows are rounded and sum
+to within a few hits of its total.
 
 Barman Shanker has only rogue wearers and Blunderflame Bone Bow only hunters.
 
@@ -33,11 +41,11 @@ Barman Shanker has only rogue wearers and Blunderflame Bone Bow only hunters.
 8,754 procs on 101,721 rolling hits, 45 wearers, 64 runs, in the main hand: all hits 1.91 [1.87, 1.94]. The rate is all
 hits, which the one-hand white and specials rates agree with. One-hand white: 1.83 [1.39, 2.36], 58 procs on 705 lone
 units, 2 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.79 [1.64, 1.95], 499
-procs on 6,180 lone units, 41 wearers. Specials: 1.93 [1.80, 2.05], 802 procs on 9,217 lone units, 44 wearers; Sinister
+procs on 6,180 lone units, 41 wearers. Specials: 1.93 [1.80, 2.05], 802 procs on 9,217 lone units, 44 wearers. Sinister
 Strike gives 394 procs on 4,606 of them. Two-roll abilities, priced as one roll: 3.60, 65 procs on 401 lone units
-(Execute 57 on 318 and Mongoose Bite 8 on 83), left out of the rate. Travel time: the proc lands a median 146 ms after
-its hit, 98th percentile 350 ms, window [-20, 360] ms (1,052 isolated hits). Report D46Xm8ncR9WbTFrL logs the same run
-as DdKN3mXj6gH9yvpc and counts once. Reports from 2026-11-14 to 2026-11-22.
+(Execute 57 on 318 and Mongoose Bite 8 on 83). Leave them out of the rate. Travel time: the proc lands a median 146 ms
+after its hit, 98th percentile 350 ms, window [-20, 360] ms (1,052 isolated hits). Report D46Xm8ncR9WbTFrL logs the same
+run as DdKN3mXj6gH9yvpc and counts once. Reports from 2026-11-14 to 2026-11-22.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -67,7 +75,7 @@ zVAHZcQtTdbhMfLN 7-8; zaF4hYrwjyCqHKpv 1-2.
 8,668 procs on 132,617 rolling hits, 65 wearers, 100 runs, in the main hand: all hits 1.96 [1.92, 2.00]. The rate is all
 hits, which the specials rate agrees with. Observed: every wearer is a rogue. One-hand white: none. Dual-wield white,
 which sets no rate: 1.81 [1.72, 1.90], 2,556 procs on 42,262 lone units, 64 wearers. Specials: 1.87 [1.75, 2.02], 675
-procs on 10,817 lone units, 64 wearers; Eviscerate gives 1.91 (392 procs on 6,162 of them), Sinister Strike 1.89 (237 on
+procs on 10,817 lone units, 64 wearers. Eviscerate gives 1.91 (392 procs on 6,162 of them), Sinister Strike 1.89 (237 on
 3,770) and Kick 1.56 (46 on 884). Shank rolls none: 0 procs on 8,491 lone units. All hits by period: 1.97 [1.89, 2.04]
 before hotfix push 114313, 1.93 [1.89, 1.97] from it to the 2026-11-23 hotfix, and 1.99 [1.92, 2.06] after. Direct:
 window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 1,835 isolated hits. Dropping the swapped stretches (129 active
@@ -103,7 +111,7 @@ qTKRwYLvxgJp8Hkt 1, 4-8, 11-13, 15-17, 19-21, 23-34; tB6pZ1YcqAJ9NjRH 6, 8-35; t
 thqTyPArmkxfMnK7 5-36, 38; vH9PnJDV81wrthRj 2-5; vfBK4pHa9TtyG67w 1-3; wWC7rvKj98knXZDt 5; wafLQr31X6VYCmNZ 1-3;
 wjxdJBMkD8N3Z6c4 1-26; z6tKVbjgWGpdm3Yc 1; zp9yVrtfTNZJCv7g 5-7, 9-10; zy3r8qhGAH2BRp41 2.
 
-Its non-crit Rend ticks with no overkill, absorb or block fall in two groups before mitigation: 15,517 read 28 and
+Its non-crit Rend ticks with no overkill, absorb or block fall in two groups before mitigation. 15,517 read 28 and
 7,359 read 14 (a few hundred read 26 or 13). The doubled ticks are the Rends applied from behind the target, as
 1300787's second effect states. Of 10,184 Rend strikes, 1,433 (14%) land on targets immune to the Rend (elementals,
 golems, constructs, skeletons and ghosts).
@@ -116,8 +124,8 @@ EV-0194 holds how much of the target's armor its ticks meet.
 
 914 procs on 9,962 rolling hits, 13 wearers, 15 runs, in the ranged slot: all hits 1.97 [1.86, 2.10]. Its lone-unit
 rates of 50 or more procs read on a travel window past 400 ms, so none checks the all-hits rate. Observed: no lone-unit
-rate checks it; every wearer is a hunter. Lone Auto Shots: 1.86 [1.76, 2.12], 136 procs on 1,568 lone units, 13 wearers.
-Specials: 2.17 [1.73, 2.91], 107 procs on 1,059 lone units, 12 wearers; Multi-Shot gives 78 procs on 827 of them. Travel
+rate checks it. Every wearer is a hunter. Lone Auto Shots: 1.86 [1.76, 2.12], 136 procs on 1,568 lone units, 13 wearers.
+Specials: 2.17 [1.73, 2.91], 107 procs on 1,059 lone units, 12 wearers. Multi-Shot gives 78 procs on 827 of them. Travel
 time: the proc lands a median 639 ms after its hit, 98th percentile 1146 ms, window [-20, 1156] ms (132 isolated hits).
 Dropping the swapped stretches (6.0 active minutes, 2% of hits, in 1 run) moved the read from 1.93 to 1.97. Reports from
 2026-11-15 to 2026-11-22.

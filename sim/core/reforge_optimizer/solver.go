@@ -71,7 +71,7 @@ func solveLPModel(model *lpModel, timeout time.Duration, mipRelGap float64) (lpS
 const minSolveSeconds = 1.0
 
 // The relative MIP gap a solve may stop at. HiGHS's default (1e-4) times an objective of a few
-// hundred EP would swamp enchantTieBreak; this keeps the allowed gap below 1e-5 for any objective
+// hundred EP would swamp enchantTieBreak. This keeps the allowed gap below 1e-5 for any objective
 // under 10000 EP. It is positive because both HiGHS bridges read 0 as "keep the default".
 const mipRelGap = 1e-9
 
@@ -161,7 +161,7 @@ func (o *reforgeOptimizer) checkCaps(
 		statName := coeffKeyForUnitStat(unitStat)
 		if cap != 0 && value > cap && !constraints.has(statName) {
 			anyCapsExceeded = true
-			// Stats treated as upper bounds get a ceiling; the rest are pinned at the cap and lose
+			// Stats treated as upper bounds get a ceiling. The rest are pinned at the cap and lose
 			// their EP so the solver stops chasing them. Enchants only add stats, so a ceiling the
 			// baseline already exceeds allows none of that stat.
 			if getUnitStat(o.undershootCaps, unitStat) != 0 {

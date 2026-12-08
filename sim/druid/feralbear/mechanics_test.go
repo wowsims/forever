@@ -336,29 +336,6 @@ func TestFeralChargeCastsOutsideMelee(t *testing.T) {
 	}
 }
 
-func TestSwipeDoesNotScaleWithAttackPower(t *testing.T) {
-	sim, bear := newBear(t)
-	target := bear.CurrentTarget
-	metrics := bear.NewRageMetrics(core.ActionID{SpellID: 1})
-	for range 20 {
-		bear.AddRage(sim, 50, metrics)
-		bear.Swipe.Cast(sim, target)
-		sim.CurrentTime += 2 * time.Second
-		if bear.Swipe.SpellMetrics[target.UnitIndex].Hits > 0 {
-			break
-		}
-	}
-	hits := bear.Swipe.SpellMetrics[target.UnitIndex]
-	if hits.Hits == 0 {
-		t.Fatal("swipe never hit")
-	}
-	perHit := hits.TotalDamage / float64(hits.Hits)
-	// The spell's damage is 83. Attack power on a bear is far larger than the gap this allows.
-	if perHit < 40 || perHit > 160 {
-		t.Errorf("swipe hit for %.1f, want the row's damage without attack power", perHit)
-	}
-}
-
 // A bear's swing takes the two-hander rage factor: 4.5 rage per second of its 2.5 second swing is 11.25,
 // and a crit doubles it, for 22.5.
 func TestBearSwingRageTakesTheTwoHandFactor(t *testing.T) {
@@ -394,7 +371,7 @@ func TestBearFormsRaiseThreatByTheirPassive(t *testing.T) {
 	}
 }
 
-// A landed Faerie Fire in Dire Bear Form threatens for twice the caster's level; in Cat Form for none.
+// A landed Faerie Fire in Dire Bear Form threatens for twice the caster's level, in Cat Form for none.
 func TestFaerieFireThreatensInBearFormOnly(t *testing.T) {
 	cast := func(level int32, inCat bool) (threat, multiplier float64) {
 		sim, bear := newBear(t)

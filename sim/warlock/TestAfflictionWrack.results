@@ -91,6 +91,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAfflictionWrack-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 1009.72894
+  tps: 800.26479
+  dtps: 9.73223
+  hps: 80.02223
+ }
+}
+dps_results: {
  key: "TestAfflictionWrack-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 984.50324
@@ -246,8 +255,8 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 993.54435
-  tps: 798.22605
+  dps: 993.0738
+  tps: 797.85714
   dtps: 9.04913
   hps: 78.50876
  }
@@ -560,6 +569,15 @@ dps_results: {
 }
 dps_results: {
  key: "TestAfflictionWrack-AllItems-EnchantBoots-MinorSpeed-911"
+ value: {
+  dps: 999.02367
+  tps: 803.00977
+  dtps: 9.64414
+  hps: 78.06547
+ }
+}
+dps_results: {
+ key: "TestAfflictionWrack-AllItems-EnchantBoots-Speed-8737"
  value: {
   dps: 999.02367
   tps: 803.00977
@@ -921,7 +939,7 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 1000.49023
+  dps: 999.85502
   tps: 792.14498
   dtps: 9.33667
   hps: 77.70003

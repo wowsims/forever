@@ -33,7 +33,7 @@ export const valueListGroup = (owner: APLValue): string => `${VALUES}${owner.uui
 export const actionListGroup = (owner: APLAction): string => `${ACTIONS}${keyFor(owner, 0)}`;
 
 interface Slot {
-	/** Lists of one family exchange items; `prepull` and `priority` convert theirs on the way. */
+	/** Lists of one family exchange items, and `prepull` and `priority` convert theirs on the way. */
 	family: string;
 	list: Array<any>;
 	/** The list its owner holds now, which is `list` for as long as the slot is current. */
@@ -42,7 +42,10 @@ interface Slot {
 	owner?: object;
 }
 
-/** A drag's source list, resolved once per drag; `canApplyMove` takes it so a dragover walks the rotation for the target only. */
+/**
+ * A drag's source list, resolved once per drag. `canApplyMove` takes it so a dragover walks the rotation for the
+ * target only.
+ */
 export type MoveSource = Slot;
 
 const slot = (family: string, read: () => Array<any> | undefined, write: (next: Array<any>) => void, owner?: object): Slot | undefined => {

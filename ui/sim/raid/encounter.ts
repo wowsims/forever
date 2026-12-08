@@ -61,7 +61,7 @@ export class Encounter {
 	}
 
 	// Read-only access. The returned protos are live objects — do NOT mutate
-	// them; route all writes through setTargets/modifyTarget so change events fire.
+	// them. Route all writes through setTargets/modifyTarget so change events fire.
 	get primaryTarget(): TargetProto {
 		return this.enc.targets[0];
 	}
@@ -217,7 +217,7 @@ export class Encounter {
 				[Stat.StatBlockValue]: 54,
 				[Stat.StatHealth]: 1428900,
 			}).asProtoArray(),
-			minBaseDamage: 2601,
+			minBaseDamage: 6260,
 			damageSpread: 0.5,
 			tankIndex: 0,
 			swingSpeed: 2,

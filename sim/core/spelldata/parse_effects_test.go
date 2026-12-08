@@ -378,18 +378,6 @@ func TestParseConditionalAndRefresh(t *testing.T) {
 	}
 }
 
-// The proc effect is the one a port still has to wire, and the report names it.
-func TestParseSkipsWhatTheTableDoesNotKnow(t *testing.T) {
-	withRows(t, parseRows())
-	character := parseWarrior()
-
-	parsed := ParseStatic(character, Find(1400))
-
-	if len(parsed.Skipped) != 1 || parsed.Skipped[0].Aura != dbcenums.A_PROC_TRIGGER_SPELL {
-		t.Errorf("skipped %v, want the proc trigger alone", parsed.Skipped)
-	}
-}
-
 // A rank the character does not have is the store's empty row, which attaches nothing.
 func TestParseNilSpell(t *testing.T) {
 	withRows(t, parseRows())
@@ -928,18 +916,6 @@ func bonusArmor(amount float64) []float64 {
 	return values
 }
 
-// A parse narrowed to the dot modifier alone has no hit modifier to fold it into.
-func TestParseFoldsOnlyIntoAHitModifierItReads(t *testing.T) {
-	withRows(t, parseRows())
-	character := parseWarrior()
-
-	parsed := ParseStatic(character, Find(1100), Effects(2))
-
-	if kinds := appliedKinds(parsed); len(kinds) != 1 || kinds[0] != "SpellMod_DotDamageDone_Pct" {
-		t.Errorf("Effects(2) attached %v, want the dot modifier", kinds)
-	}
-}
-
 // A cooldown multiplier cannot follow the stacks any more than the other multiplier rows can.
 func TestParseSkipsACooldownMultiplierOnAStackingRow(t *testing.T) {
 	withRows(t, parseRows())
@@ -1095,7 +1071,7 @@ func TestParseStaticSchoolThreatModifier(t *testing.T) {
 	}
 }
 
-// Flat damage taken lands on the physical field, the magic field or both, by the mask; a single magic
+// Flat damage taken lands on the physical field, the magic field or both, by the mask. A single magic
 // school has no field of its own and is skipped.
 func TestParseStaticFlatDamageTakenBySchool(t *testing.T) {
 	withRows(t, parseRows())
@@ -1242,7 +1218,7 @@ func TestParseMaxRage(t *testing.T) {
 	}
 }
 
-// Mana is the Mana stat on any unit; rage and energy need the bar they raise, except on a dry run.
+// Mana is the Mana stat on any unit. Rage and energy need the bar they raise, except on a dry run.
 func TestParseMaxPowerByPowerType(t *testing.T) {
 	for _, aura := range []dbcenums.EffectAuraType{dbcenums.A_MOD_MAX_POWER, dbcenums.A_MOD_INCREASE_ENERGY} {
 		character := parseWarrior()

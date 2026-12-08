@@ -35,7 +35,7 @@ type petModel struct {
 
 	mp5PerOwnerIntellect float64 // MP5 per point of the warlock's Intellect
 
-	// Melee, for the demons that have it; damageMod multiplies everything the demon deals.
+	// Melee, for the demons that have it. The damageMod field multiplies everything the demon deals.
 	meleeMin, meleeMax float64
 	swingSpeed         float64
 	damageMod          float64
@@ -175,7 +175,7 @@ func (warlock *Warlock) registerPets() {
 	warlock.Succubus = warlock.registerPet(proto.WarlockOptions_Succubus, "Succubus")
 	warlock.Felhunter = warlock.registerPet(proto.WarlockOptions_Felhunter, "Felhunter")
 
-	// The demon out when the fight starts, if any; a summon in the APL changes it.
+	// The demon out when the fight starts, if any. A summon in the APL changes it.
 	startPet := warlock.demon(warlock.Options.Summon)
 	warlock.ActivePet = startPet
 	warlock.RegisterResetEffect(func(sim *core.Simulation) {
@@ -308,7 +308,7 @@ func (pet *WarlockPet) Reset(_ *core.Simulation) {
 func (pet *WarlockPet) OnEncounterStart(_ *core.Simulation) {
 }
 
-// Casts the first ability that is ready once the pet has its MinMana; otherwise waits until it has
+// Casts the first ability that is ready once the pet has its MinMana. Otherwise it waits until it has
 // the mana for the cheapest one, or until the GCD and the cooldown of an ability it has the mana for end.
 func (pet *WarlockPet) ExecuteCustomRotation(sim *core.Simulation) {
 	// The demon appears beside the warlock and walks in to its reach before it acts.
@@ -414,9 +414,10 @@ func (pet *WarlockPet) registerLashOfPain() {
 // --- Demonic Brand ---
 
 // Each of the demon's hits on a target the warlock branded consumes a charge and deals the brand's damage.
-// The brand spells state no amount; their description variables do: ((level - 26) * 1.5 + 14 to 17 + 0.078 * the
+// The brand spells state no amount. Their description variables do: ((level - 26) * 1.5 + 14 to 17 + 0.078 * the
 // warlock's spell power of the spell's school), times the demon's damage multipliers. The demon's own
-// multipliers apply them: Master Demonologist, Unholy Power, Soul Link and the base damage modifier. The 1
+// multipliers apply them: Master Demonologist, Unholy Power, Soul Link and the base damage modifier. Flat damage
+// the target takes extra from that school counts as that spell power, under the same multipliers (EV-0270). The 1
 // Physical damage spell (1293699), a threat marker, is left out.
 // TODO: The base damage modifier and Soul Link may not reach the brand in game, since the spells' multiplier
 // names only the pet's and the school's.
@@ -450,7 +451,8 @@ func (pet *WarlockPet) registerDemonicBrand() {
 				brand.Deactivate(sim)
 			}
 
-			spellPower := warlock.GetStat(stats.SpellDamage) + warlock.GetStat(schoolDamage)
+			spellPower := warlock.GetStat(stats.SpellDamage) + warlock.GetStat(schoolDamage) +
+				result.Target.PseudoStats.SchoolBonusSpellDamage[brandHit.SchoolIndex]
 			base := float64(warlock.Level-int32(brandRow.BaseLevel))*1.5 + 0.078*spellPower
 			brandHit.CalcAndDealDamage(sim, result.Target, sim.Roll(base+14, base+17), brandOutcome)
 		},

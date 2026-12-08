@@ -45,7 +45,10 @@ export const sweepHasTotal = (unitStat: UnitStat): boolean =>
 /** The bonus a step of `offset` points adds to `unitStat`: the points themselves, or for a percent stat the percent they give. */
 export const sweepBonus = (unitStat: UnitStat, offset: number): number => unitStat.convertRatingToDefaultUnits(offset) ?? offset;
 
-/** Each offset with the bonus it adds to `unitStat` and the stat total it reaches, `totals` in the same order; an offset whose total falls below 0 is dropped. */
+/**
+ * Each offset with the bonus it adds to `unitStat` and the stat total it reaches, `totals` in the same order. An offset
+ * whose total falls below 0 is dropped.
+ */
 export const sweepSteps = (unitStat: UnitStat, offsets: readonly number[], totals: readonly number[]): StatSweepStep[] =>
 	offsets.map((offset, index) => ({ offset, bonus: sweepBonus(unitStat, offset), statValue: roundFloat(totals[index]) })).filter(step => step.statValue >= 0);
 
@@ -59,7 +62,10 @@ export interface SweepBatch<R> {
 	runs: R[];
 }
 
-/** `runs`, given newest first, grouped by sweep, newest sweep first; a run with no batch id is a batch of its own, keyed by its id. */
+/**
+ * Groups `runs`, given newest first, by sweep, newest sweep first. A run with no batch id is a batch of its own, keyed
+ * by its id.
+ */
 export function sweepBatches<R extends Pick<StatSweepRecord, 'id' | 'batchId'>>(runs: readonly R[]): SweepBatch<R>[] {
 	const batches = new Map<string, R[]>();
 	for (const run of runs) {
@@ -104,12 +110,12 @@ export interface StatSweepProgress {
 	statCount: number;
 	/** The stat being simulated, 0-based. */
 	running: number;
-	/** Stats done, with the running stat's done share; never falls. */
+	/** Stats done, with the running stat's done share. The total never falls. */
 	completed: number;
-	/** The running stat's expected iterations, every step together; 0 until one is known. */
+	/** The running stat's expected iterations, every step together, or 0 until one is known. */
 	iterationsPerStat: number;
 	secondsRemaining?: number;
-	/** The running stat's ± and its target as its run reports them, in the metric's unit; both 0 without a target. */
+	/** The running stat's ± and its target as its run reports them, in the metric's unit. Both are 0 without a target. */
 	precisionError: number;
 	precisionTarget: number;
 }
@@ -145,7 +151,7 @@ export const nextColorSlot = (history: readonly Pick<StatSweepRecord, 'colorSlot
 
 /**
  * The slot each shown run is drawn in, given oldest first. A run keeps its own slot unless an earlier run holds it, which
- * happens once the slots wrap around; it then takes the next free one.
+ * happens once the slots wrap around. A run that loses its slot this way takes the next free one.
  */
 export function displayColorSlots(runs: readonly { id: string; colorSlot: number }[], slotCount: number): Record<string, number> {
 	const shown: Record<string, number> = {};

@@ -21,7 +21,7 @@ export const Button = (props: ButtonProps) => {
 			? props.className
 			: clsx(
 					base,
-					// `ui-button-link` is the link colour; an iconOnly link keeps it on top of the frameless base.
+					// `ui-button-link` is the link colour. An iconOnly link keeps it on top of the frameless base.
 					variant && (variant !== 'link' || props.iconOnly) && `ui-button-${variant}`,
 					props.className,
 				);

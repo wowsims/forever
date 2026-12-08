@@ -22,7 +22,7 @@ export const AplPasteDialog = ({ open, title, onSubmit, onClose }: AplPasteDialo
 	const inputRef = useRef<HTMLTextAreaElement>(null);
 	const [text, setText] = useState('');
 
-	// Each opening starts empty; the dialog focuses the box (`initialFocus`).
+	// Each opening starts empty. The dialog focuses the box (`initialFocus`).
 	useEffect(() => {
 		if (open) setText('');
 	}, [open]);

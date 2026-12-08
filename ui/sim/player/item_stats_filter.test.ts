@@ -19,7 +19,7 @@ const ITEMS = [
 	Item.create({ id: 2, scalingOptions: { 0: { stats: { [Stat.StatStrength]: 12, [Stat.StatStamina]: 8 } } } }),
 	// Strength alone.
 	Item.create({ id: 3, scalingOptions: { 0: { stats: { [Stat.StatStrength]: 15 } } } }),
-	// Nothing of its own; one suffix gives strength and stamina, the other agility.
+	// Nothing of its own. One suffix gives strength and stamina, the other agility.
 	Item.create({ id: 4, randomSuffixOptions: [100, 101] }),
 	// Stamina of its own, and agility from its only suffix.
 	Item.create({ id: 5, scalingOptions: { 0: { stats: { [Stat.StatStamina]: 6 } } }, randomSuffixOptions: [101] }),

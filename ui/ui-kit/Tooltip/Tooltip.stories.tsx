@@ -140,7 +140,7 @@ const SPELLS = [
 ];
 
 /**
- * `IndexedTooltip`: one tooltip serves every anchor and renders a card for the item the hovered anchor indexes; the last
+ * `IndexedTooltip`: one tooltip serves every anchor and renders a card for the item the hovered anchor indexes. The last
  * anchor indexes nothing, so its own text shows.
  */
 export const Indexed: Story = {

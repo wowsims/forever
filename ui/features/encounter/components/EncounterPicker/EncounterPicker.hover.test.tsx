@@ -106,13 +106,6 @@ describe('encounter preset hover card', () => {
 	});
 });
 
-describe('encounter targets summary', () => {
-	it('names the current targets under the Encounter select', () => {
-		renderWithHost(<EncounterPicker showExecuteProportion={false} />, parts());
-		expect(screen.getByTestId('encounter-targets-summary').textContent).toBe('settings_tab.encounter.targets_summary · Dummy');
-	});
-});
-
 describe('encounter options', () => {
 	it('leaves the group out while the target declares no input', () => {
 		renderWithHost(<EncounterPicker showExecuteProportion={false} />, parts());

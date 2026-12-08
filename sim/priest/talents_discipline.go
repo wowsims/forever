@@ -271,7 +271,7 @@ func (priest *Priest) applyDivineAegis() {
 		if sourceSpell.Matches(PriestSpellPenance) && sourceSpell.Flags.Matches(core.SpellFlagChanneled) {
 			return false
 		}
-		// Only the priest's own heals shield; an item heal's row names no priest class family.
+		// Only the priest's own heals shield. An item heal's row names no priest class family.
 		row := spelldata.Find(sourceSpell.ActionID.SpellID)
 		if row == spelldata.Nil || row.ClassFlags.Family != core.ClassSpellFamilies[priest.Class] || row.CannotCrit() {
 			return false

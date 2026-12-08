@@ -35,7 +35,7 @@ const countMatch = (matched: number, total: number): VersusMatch => ({
 export const mobTypeState = (mobType: MobType, targets: ReadonlyArray<Target>): VersusMatch =>
 	countMatch(mobType === MobType.MobTypeUnknown ? 0 : targets.filter(target => targetMobType(target) === mobType).length, targets.length);
 
-/** Matches on the target's family alone, as the sim does; a target of `CreatureFamilyUnknown` never matches. */
+/** Matches on the target's family alone, as the sim does. A target of `CreatureFamilyUnknown` never matches. */
 export const familyState = (family: CreatureFamily, targets: ReadonlyArray<Target>): VersusMatch =>
 	countMatch(family === CreatureFamily.CreatureFamilyUnknown ? 0 : targets.filter(target => target.creatureFamily === family).length, targets.length);
 

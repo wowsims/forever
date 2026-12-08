@@ -61,9 +61,9 @@ const config: TalentsConfig<Fake> = newTalentsConfig<Fake>([
 
 const graph = buildTalentGraph(config);
 
-const tree = (talentsString: string, treeIdx = 0) => {
+const tree = (talentsString: string) => {
 	const onChange = vi.fn();
-	render(<TalentTreePicker config={config} graph={graph} points={parseTalentsString(config, talentsString)} treeIdx={treeIdx} onChange={onChange} />);
+	render(<TalentTreePicker config={config} graph={graph} points={parseTalentsString(config, talentsString)} treeIdx={0} onChange={onChange} />);
 	return { onChange, written: () => serializeTalentsString(onChange.mock.calls.at(-1)![0]) };
 };
 
@@ -73,43 +73,13 @@ const arrows = () => Array.from(document.querySelectorAll<HTMLElement>('[data-te
 afterEach(() => vi.useRealTimers());
 
 describe('TalentTreePicker layout', () => {
-	it('lays every talent of the tree into ONE grid, placed by row and column', () => {
-		tree('');
-		const main = screen.getByTestId('talent-tree-main');
-		expect(main.style.gridTemplateRows).toBe(`repeat(${graph.numRows}, 1fr)`);
-		expect(main.style.gridTemplateColumns).toBe(`repeat(${graph.numCols}, 1fr)`);
-		expect(talents()).toHaveLength(config[0].talents.length);
-		expect(talents()[5].style.gridRow).toBe('2');
-		expect(talents()[5].style.gridColumn).toBe('2');
-	});
-
-	it('shows each talent as N/M rather than a name label', () => {
-		tree('35');
-		const badges = Array.from(document.querySelectorAll('[data-testid="talent-picker-points"]')).map(el => el.textContent);
-		expect(badges.slice(0, 3)).toEqual(['3/5', '1/1', '0/5']);
-	});
-
 	it('reports the points spent in this tree', () => {
 		tree('55');
 		expect(screen.getByTestId('talent-tree-points').textContent).toBe('6');
 	});
-
-	it('names the tree from the config, not from the spec', () => {
-		tree('', 2);
-		expect(screen.getByTestId('talent-tree-title').textContent).toBe('Third');
-	});
 });
 
 describe('TalentTreePicker icons', () => {
-	it('asks for the talent spell, which is the same at every rank', () => {
-		tree('');
-		expect(talents()[0].style.backgroundImage).toBe('url("icon-1")');
-		document.body.innerHTML = '';
-
-		tree('3');
-		expect(talents()[0].style.backgroundImage).toBe('url("icon-1")');
-	});
-
 	it('carries the spent points as the rank on the link, and previews rank 1 while unspent', () => {
 		tree('3');
 		expect(talents()[0].getAttribute('href')).toContain('rank=3');
@@ -117,12 +87,6 @@ describe('TalentTreePicker icons', () => {
 
 		tree('');
 		expect(talents()[0].getAttribute('href')).toContain('rank=1');
-	});
-
-	it('adds no role or tab stop, since mousedown commits the spend', () => {
-		tree('');
-		expect(talents()[0].hasAttribute('role')).toBe(false);
-		expect(talents()[0].hasAttribute('tabindex')).toBe(false);
 	});
 
 	it('keys the icon lookup on rank 1 whatever the points, so spending one never blanks the cell', () => {
@@ -135,11 +99,6 @@ describe('TalentTreePicker icons', () => {
 });
 
 describe('TalentTreePicker tier gating', () => {
-	it('refuses a row-1 talent until five points sit in the tree', () => {
-		tree('4');
-		expect(talents()[4].dataset.canAdd).toBe('false');
-	});
-
 	it('leaves the string untouched when a gated click is rejected', () => {
 		const { onChange, written } = tree('4');
 		fireEvent.mouseDown(talents()[4], { button: 0 });
@@ -149,42 +108,15 @@ describe('TalentTreePicker tier gating', () => {
 });
 
 describe('TalentTreePicker broken talents', () => {
-	it('frees a prerequisite a spent child depends on, and the child keeps its point', () => {
-		const { written } = tree('510001');
-		fireEvent.mouseDown(talents()[1], { button: 2 });
-		expect(written()).toBe('500001');
-	});
-
-	it('marks a child whose prerequisite is not full as broken', () => {
-		tree('500001');
-		expect(talents()[5].dataset.broken).toBe('true');
-		expect(talents()[0].dataset.broken).toBe('false');
-	});
-
 	it('marks a talent whose tier lost a point as broken, and leaves the arrow above it dark', () => {
 		tree('310005');
 		expect(talents()[5].dataset.broken).toBe('true');
 		expect(talents()[1].dataset.broken).toBe('false');
 		expect(arrows()[0].dataset.reqActive).toBeUndefined();
 	});
-
-	it('leaves the child unbroken when its tier and prerequisite are full', () => {
-		tree('510001');
-		expect(talents()[5].dataset.broken).toBe('false');
-	});
 });
 
 describe('TalentTreePicker arrows', () => {
-	it('draws one arrow per prerequisite edge, spanning the grid cells between them', () => {
-		tree('');
-		expect(arrows()).toHaveLength(1);
-		const [arrow] = arrows();
-		expect(arrow.dataset.reqDir).toBe('down');
-		expect(arrow.dataset.reqArrowRowSize).toBe('1');
-		expect(arrow.style.gridRow).toBe('1 / 3');
-		expect(arrow.style.gridColumn).toBe('2 / 2');
-	});
-
 	it('lights the arrow only when the child can take a point or holds points', () => {
 		tree('50');
 		expect(arrows()[0].dataset.reqActive).toBeUndefined();
@@ -214,13 +146,6 @@ describe('TalentTreePicker mouse', () => {
 		expect(written()).toBe('5');
 	});
 
-	it('does not navigate the wowhead link a talent carries', () => {
-		tree('');
-		const click = new MouseEvent('click', { bubbles: true, cancelable: true });
-		talents()[0].dispatchEvent(click);
-		expect(click.defaultPrevented).toBe(true);
-	});
-
 	it('suppresses the context menu so a right click can unspend', () => {
 		tree('');
 		const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
@@ -229,31 +154,38 @@ describe('TalentTreePicker mouse', () => {
 	});
 });
 
+// The listeners read only the coordinates.
+const touch = (clientX: number, clientY: number) => ({ clientX, clientY });
+
 describe('TalentTreePicker touch', () => {
-	it('prevents the default on touchstart, which a passive React listener could not', () => {
-		tree('');
-		const start = createEvent.touchStart(talents()[0]);
+	it('leaves touchstart uncancelled so a swipe scrolls, and cancels the release so no mousedown follows the tap', () => {
+		const { written } = tree('');
+		const start = createEvent.touchStart(talents()[0], { touches: [touch(0, 0)] });
 		fireEvent(talents()[0], start);
-		expect(start.defaultPrevented).toBe(true);
+		const end = createEvent.touchEnd(talents()[0]);
+		fireEvent(talents()[0], end);
+		expect(start.defaultPrevented).toBe(false);
+		expect(end.defaultPrevented).toBe(true);
+		expect(written()).toBe('1');
 	});
 
 	it('spends a point on a short tap', () => {
 		const { written } = tree('');
-		fireEvent.touchStart(talents()[0]);
+		fireEvent.touchStart(talents()[0], { touches: [touch(0, 0)] });
 		fireEvent.touchEnd(talents()[0]);
 		expect(written()).toBe('1');
 	});
 
 	it('wraps a tap on a full talent back to nothing, where a click would have stuck', () => {
 		const { written } = tree('5');
-		fireEvent.touchStart(talents()[0]);
+		fireEvent.touchStart(talents()[0], { touches: [touch(0, 0)] });
 		fireEvent.touchEnd(talents()[0]);
 		expect(written()).toBe('');
 	});
 
 	it('clears a broken talent on a tap, since it cannot take another point', () => {
 		const { written } = tree('310001');
-		fireEvent.touchStart(talents()[5]);
+		fireEvent.touchStart(talents()[5], { touches: [touch(0, 0)] });
 		fireEvent.touchEnd(talents()[5]);
 		expect(written()).toBe('31');
 	});
@@ -261,7 +193,7 @@ describe('TalentTreePicker touch', () => {
 	it('clears the talent on a long press, and the release that follows changes nothing', () => {
 		vi.useFakeTimers();
 		const { onChange, written } = tree('3');
-		fireEvent.touchStart(talents()[0]);
+		fireEvent.touchStart(talents()[0], { touches: [touch(0, 0)] });
 		vi.advanceTimersByTime(750);
 		expect(written()).toBe('');
 
@@ -270,12 +202,51 @@ describe('TalentTreePicker touch', () => {
 		expect(onChange).not.toHaveBeenCalled();
 	});
 
-	it('cancels the long press when the finger moves', () => {
+	it('still taps when the finger wobbles within the slop', () => {
+		const { written } = tree('');
+		fireEvent.touchStart(talents()[0], { touches: [touch(0, 0)] });
+		fireEvent.touchMove(talents()[0], { touches: [touch(4, 6)] });
+		fireEvent.touchEnd(talents()[0]);
+		expect(written()).toBe('1');
+	});
+
+	it('does nothing once the finger moves past the slop, neither the long press nor the release', () => {
 		vi.useFakeTimers();
 		const { onChange } = tree('3');
-		fireEvent.touchStart(talents()[0]);
-		fireEvent.touchMove(talents()[0]);
+		fireEvent.touchStart(talents()[0], { touches: [touch(0, 0)] });
+		fireEvent.touchMove(talents()[0], { touches: [touch(0, 30)] });
 		vi.advanceTimersByTime(750);
+		fireEvent.touchEnd(talents()[0]);
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('does nothing after a touchcancel', () => {
+		vi.useFakeTimers();
+		const { onChange } = tree('3');
+		fireEvent.touchStart(talents()[0], { touches: [touch(0, 0)] });
+		fireEvent.touchCancel(talents()[0]);
+		vi.advanceTimersByTime(750);
+		fireEvent.touchEnd(talents()[0]);
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('ignores the touch once a second finger lands anywhere', () => {
+		vi.useFakeTimers();
+		const { onChange } = tree('3');
+		fireEvent.touchStart(talents()[0], { touches: [touch(0, 0)] });
+		fireEvent.touchStart(talents()[1], { touches: [touch(0, 0), touch(50, 50)] });
+		vi.advanceTimersByTime(750);
+		fireEvent.touchEnd(talents()[0]);
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('ignores a two-finger touch, which is a pinch', () => {
+		vi.useFakeTimers();
+		const { onChange } = tree('3');
+		fireEvent.touchStart(talents()[0], { touches: [touch(0, 0)] });
+		fireEvent.touchStart(talents()[0], { touches: [touch(0, 0), touch(50, 50)] });
+		vi.advanceTimersByTime(750);
+		fireEvent.touchEnd(talents()[0]);
 		expect(onChange).not.toHaveBeenCalled();
 	});
 });

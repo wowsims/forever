@@ -74,7 +74,7 @@ export class StatSweepSettings {
 		patchKeyed(this.store, 'statSweep', this.storeKey, patch, ['settings']);
 	}
 
-	/** The stored values; the dialog plots the stored metric only while the display settings offer it. */
+	/** The stored values. The dialog plots the stored metric only while the display settings offer it. */
 	get values(): StatSweepValues {
 		const { v: _, ...values } = this.store.getState().statSweep[this.storeKey];
 		return values;

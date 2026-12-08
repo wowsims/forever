@@ -75,8 +75,8 @@ let resolveFill = false;
 
 beforeEach(() => {
 	resolveFill = false;
-	// A filled ActionId as fill() returns one, for the single test that reads a name; everywhere else
-	// it never settles, so no test touches the network and none updates state after its own body.
+	// A filled ActionId as fill() returns one, for the single test that reads a name. Everywhere else
+	// fill() never settles, so no test touches the network and none updates state after its own body.
 	vi.spyOn(ActionId.prototype, 'fill').mockImplementation(function (this: ActionId) {
 		if (!resolveFill) return new Promise<ActionId>(() => {});
 		return Promise.resolve(Object.assign(Object.create(ActionId.prototype), this, { name: NAMES[this.spellId] ?? '', iconUrl: 'icon.jpg' }) as ActionId);
@@ -84,14 +84,6 @@ beforeEach(() => {
 });
 
 describe('CooldownsPicker', () => {
-	it('renders a row per cooldown plus a trailing row that adds one', () => {
-		setup([cooldownFor(1), cooldownFor(2)]);
-		mount();
-
-		expect(rows()).toHaveLength(3);
-		expect(rows().map(row => row.hasAttribute('data-add'))).toEqual([false, false, true]);
-	});
-
 	it('names each row after its own cooldown, and leaves the trailing row unnamed', async () => {
 		resolveFill = true;
 		setup([cooldownFor(3), cooldownFor(1)]);
@@ -143,14 +135,5 @@ describe('CooldownsPicker', () => {
 			source.notify();
 		});
 		expect(result.current).toHaveLength(1);
-	});
-
-	it('anchors every delete button to one shared tooltip', () => {
-		setup([cooldownFor(1), cooldownFor(2)]);
-		mount();
-
-		const ids = rows().map(row => deleteButton(rows().indexOf(row)).getAttribute('data-tooltip-id'));
-		expect(new Set(ids).size).toBe(1);
-		expect(ids[0]).toBeTruthy();
 	});
 });

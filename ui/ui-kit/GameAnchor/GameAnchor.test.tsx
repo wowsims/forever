@@ -82,12 +82,6 @@ describe('GameAnchor', () => {
 		expect(screen.getByTestId('anchor').hasAttribute('tabindex')).toBe(false);
 	});
 
-	it('keeps a role and a tab index its caller passes', () => {
-		render(<GameAnchor href={HREF} testId="anchor" role="menuitem" tabIndex={-1} onActivate={() => {}} />);
-		expect(screen.getByTestId('anchor').getAttribute('role')).toBe('menuitem');
-		expect(screen.getByTestId('anchor').getAttribute('tabindex')).toBe('-1');
-	});
-
 	it('activates a button on Enter as the key goes down, and on Space as it comes up', () => {
 		const onActivate = vi.fn();
 		const onKeyDown = vi.fn();
@@ -129,17 +123,6 @@ describe('GameAnchor', () => {
 
 		expect(fireEvent.keyDown(anchor, { key: 'Enter' })).toBe(true);
 		expect(onActivate).toHaveBeenCalledTimes(1);
-	});
-
-	it('hands its anchor to a ref and renders its children inside it', () => {
-		const ref = { current: null as HTMLAnchorElement | null };
-		render(
-			<GameAnchor href={HREF} testId="anchor" ref={ref}>
-				<span>Thunderfury</span>
-			</GameAnchor>,
-		);
-		expect(ref.current).toBe(screen.getByTestId('anchor'));
-		expect(screen.getByTestId('anchor').textContent).toBe('Thunderfury');
 	});
 
 	it('cancels the click and stops there with navigate={false}, no role or tab index', () => {

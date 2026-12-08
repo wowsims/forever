@@ -11,7 +11,8 @@ Re-derive a claim before repeating it:
 - the override tables: `grep -nE '^var (WeaponProcs|EnchantProcs|GearProcRates)' tools/database/overrides/*.go`
 - the notice's origins: `grep -n 'func rateOrigin' tools/database/gen_effects.go`, the fields the UI reads:
   `grep -n 'ProcRate' proto/ui.proto`
-- how hand-written gear's rate is read from its rows: `grep -n 'func isItemProcEffect\|HandProcs\[' tools/database/gen_effects.go`
+- how hand-written gear's rate is read from its rows:
+  `grep -n 'func isItemProcEffect\|HandProcs\[' tools/database/gen_effects.go`
 
 | You changed…                                                    | Update                                                                       |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------- |
@@ -28,4 +29,5 @@ Then run the shared path check:
 sh .github/skills/check_paths.sh .github/skills/wowsims-procs
 ```
 
-After any edit to this skill, run `npm run skills:install` and commit the refreshed `skills-lock.json` with the change: the agents read the installed copy, and the lockfile records the skill's hash.
+After any edit to this skill, run `npm run skills:install` and commit the refreshed `skills-lock.json` with the
+change. The agents read the installed copy, and the lockfile records the skill's hash.

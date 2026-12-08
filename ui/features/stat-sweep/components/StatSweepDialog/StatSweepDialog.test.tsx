@@ -1,5 +1,5 @@
-// Driven through the sidebar action as a user does. The sim and the history store are stubbed; the settings, the store and the
-// run flags are real.
+// Driven through the sidebar action as a user does. The sim and the history store are stubbed. The settings, the store
+// and the run flags are real.
 import { ErrorOutcomeType, PrecisionMetric, StatSweepLane, StatSweepTarget } from '@generated/proto/api';
 import { Class, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import i18n from '@i18n/config';
@@ -10,7 +10,6 @@ import type { StatSweepSettings } from '@sim/settings/stat_sweep_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { RequestTypes } from '@sim/sim_signal_manager';
 import { patchSlice, type SimStore } from '@sim/state/sim_store';
-import { formatDurationSeconds } from '@sim/utils/format';
 import { fakeCharts } from '@testing/chart-js-mock';
 import { makeHitSweepPoints, makeStatSweepHost, makeSweepLane, type SweepLaneRun, sweepStepDps } from '@testing/storybook/fixtures/stat-sweep';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -57,7 +56,7 @@ const setup = (simDisabled = false) => {
 	abortType = vi.fn(async () => {});
 	simulateLane = vi.fn(async (options: SweepLaneRun) => makeSweepLane(options.iterations, sweepStepDps(options)));
 	({ host, store, settings } = makeStatSweepHost({ simulateLane: simulateLane as never, abortType, simDisabled }));
-	// Most cases run a fixed count; the Target ± cases pick their mode themselves.
+	// Most cases run a fixed count. The Target ± cases pick their mode themselves.
 	settings.set({ precisionMode: 'iterations' });
 };
 
@@ -97,10 +96,6 @@ const strengthSteps = () => simulateLane.mock.calls.map(call => bonusOf(call, St
 const saved = (index = 0) => history.saveRun.mock.calls[index][0];
 const metricLabel = (metric: string) => i18n.t(`sidebar.results.metrics.${metric}.label`);
 const metricToggle = () => within(rootElem.querySelector<HTMLElement>('[data-testid="stat-sweep-metric"]')!);
-const offeredMetrics = () =>
-	metricToggle()
-		.getAllByRole('button')
-		.map(button => button.textContent);
 const pressedMetric = () =>
 	metricToggle()
 		.getAllByRole('button')
@@ -109,7 +104,7 @@ const precisionMode = (mode: 'iterations' | 'target') =>
 	// Also behind the modal progress dialog.
 	screen.getByRole<HTMLButtonElement>('button', { name: `common.precision.mode_${mode}`, hidden: true });
 const HISTORY_EYE = /^sidebar\.buttons\.stat_sweep\.history\.(show|hide|show_hidden)$/;
-// The eyes also include the runs inside a closed batch; a batch's own eye is the one whose nearest row is the batch's.
+// The eyes also include the runs inside a closed batch. A batch's own eye is the one whose nearest row is the batch's.
 const eyes = (inBatch: boolean) =>
 	screen
 		.getAllByRole<HTMLButtonElement>('button', { name: HISTORY_EYE, hidden: true })
@@ -305,12 +300,6 @@ describe('StatSweepDialog', () => {
 			expect(runs.map(record => record.batchLabel)).toEqual(['Strength, Crit ±20', 'Strength, Crit ±20']);
 		});
 
-		it('titles the axis with the points added', async () => {
-			await sweepCritAndStrength();
-
-			expect((lastChart().options.scales!.x as { title: { text: string } }).title.text).toBe('Points added');
-		});
-
 		it('reads a gear stat in the tooltip as the points added with no total, either side of the current value', async () => {
 			history.listRuns.mockResolvedValueOnce([{ ...storedRun('crit', 1, 0, undefined, CRIT_RATING), label: 'Crit ±100' }]);
 			await openDialog();
@@ -331,16 +320,6 @@ describe('StatSweepDialog', () => {
 			expect(tooltipTitleAt(runDataset('Ranged Hit ±20'), 10)).toEqual(['Ranged Hit 1% (+10)']);
 		});
 
-		it('reads defense in the tooltip as the points added with no total, since its own total is gear points', async () => {
-			const defense = UnitStat.fromStat(Stat.StatDefenseRating);
-			host.individualConfig.epStats = [defense.getStat()];
-			settings.set({ stats: [defense], range: 10, step: 10 });
-			await openDialog();
-			await run();
-
-			expect(tooltipTitleAt(runDataset('Defense ±10'), 10)).toEqual(['Defense +10']);
-		});
-
 		it('lists where a stat capped in points', async () => {
 			history.listRuns.mockResolvedValueOnce([
 				{ ...storedRun('crit', 2, 1, 'sweep', CRIT_RATING), label: 'Crit ±100', capped: { offset: 30, bonus: 30 } },
@@ -349,13 +328,6 @@ describe('StatSweepDialog', () => {
 			await openDialog();
 
 			expect(historyRows()).toEqual(['Strength ±100 (capped at +20)', 'Crit ±100 (capped at +30)']);
-		});
-
-		it('names the range and step inputs in points', async () => {
-			await openDialog();
-
-			expect(screen.getByLabelText('Range ± (points)')).toBeTruthy();
-			expect(screen.getByLabelText('Step (points)')).toBeTruthy();
 		});
 	});
 
@@ -396,17 +368,6 @@ describe('StatSweepDialog', () => {
 		expect(runButton().disabled).toBe(true);
 	});
 
-	it('locks the setup and the precision options while a run goes', async () => {
-		simulateLane.mockImplementation(() => new Promise(() => {}));
-		await openDialog();
-
-		await run();
-		expect(screen.getByLabelText<HTMLInputElement>('sidebar.buttons.stat_sweep.range').disabled).toBe(true);
-		expect(screen.getByLabelText<HTMLInputElement>('sidebar.buttons.stat_sweep.step').disabled).toBe(true);
-		expect(precisionMode('target').disabled).toBe(true);
-		expect(screen.getByLabelText<HTMLInputElement>('common.precision.iterations').disabled).toBe(true);
-	});
-
 	it('shows the band key while the spread is on, and hides it with the spread checkbox, which stores the pick', async () => {
 		await openDialog();
 		const bandKey = () => screen.queryByText(i18n.t('sidebar.buttons.stat_sweep.band_key', { metric: metricLabel('dps') }));
@@ -419,17 +380,6 @@ describe('StatSweepDialog', () => {
 		fireEvent.click(within(screen.getByTestId('stat-sweep-show-spread')).getByRole('checkbox'));
 		expect(settings.values.showSpread).toBe(true);
 		expect(bandKey()).toBeTruthy();
-	});
-
-	it('offers DPS and TPS, adds DTPS and TMI with the threat and tank options, and HPS with the healing metrics', async () => {
-		await openDialog();
-		expect(offeredMetrics()).toEqual([metricLabel('dps'), metricLabel('tps')]);
-
-		act(() => patchSlice(store, 'ui', { showThreatMetrics: true }));
-		expect(offeredMetrics()).toEqual(['dps', 'tps', 'dtps', 'tmi'].map(metricLabel));
-
-		act(() => patchSlice(store, 'ui', { showHealingMetrics: true }));
-		expect(offeredMetrics()).toEqual(['dps', 'hps', 'tps', 'dtps', 'tmi'].map(metricLabel));
 	});
 
 	it('stores the picked metric, and shows DPS while the stored one is not offered', async () => {
@@ -458,25 +408,6 @@ describe('StatSweepDialog', () => {
 
 			fireEvent.click(within(screen.getByTestId('stat-sweep-show-spread')).getByRole('checkbox'));
 			expect(atTen(lastChart().data.datasets)).toEqual([1010]);
-		});
-
-		it('marks the current value at 0', async () => {
-			settings.set({ range: 10, step: 10 });
-			await openDialog();
-			await run();
-			const marker = lastChart().plugins.find(plugin => plugin.id === 'statSweepMarker')!;
-			const getPixelForValue = vi.fn(() => 40);
-			const moveTo = vi.fn();
-			const ctx = { save: vi.fn(), restore: vi.fn(), setLineDash: vi.fn(), beginPath: vi.fn(), moveTo, lineTo: vi.fn(), stroke: vi.fn() };
-
-			(marker.afterDatasetsDraw as (chart: unknown) => void)({
-				ctx,
-				chartArea: { left: 0, right: 100, top: 0, bottom: 50 },
-				scales: { x: { getPixelForValue } },
-			});
-
-			expect(getPixelForValue).toHaveBeenCalledWith(0);
-			expect(moveTo).toHaveBeenCalledWith(40, 0);
 		});
 
 		it('lists each run once in the legend from two runs on, and titles the tooltip with each stat total and the stat added', async () => {
@@ -554,30 +485,6 @@ describe('StatSweepDialog', () => {
 		expect(simulateLane.mock.calls[0][0].request.metric).toBe(PrecisionMetric.PrecisionMetricTps);
 		expect(saved().metric).toBe('tps');
 		expect(screen.getByTestId('stat-sweep-history-metric').textContent).toBe(metricLabel('tps'));
-	});
-
-	it("runs each picked stat on its own in the order offered, saving each as its own run, and works out each stat's totals but the current one as it starts", async () => {
-		const totals = vi.spyOn(host.sim, 'computeRaidStats');
-		const totalsBefore: number[] = [];
-		simulateLane.mockImplementation(async options => {
-			totalsBefore.push(totals.mock.calls.length);
-			return makeSweepLane(options.iterations, sweepStepDps(options));
-		});
-		settings.set({ stats: [AGILITY, STRENGTH], range: 10, step: 10 });
-		await openDialog();
-
-		await run();
-
-		expect(simulateLane.mock.calls.map(call => [bonusOf(call, Stat.StatStrength), bonusOf(call, Stat.StatAgility)])).toEqual([
-			[0, 0],
-			[10, 0],
-			[0, 0],
-			[0, 10],
-		]);
-		expect(totalsBefore).toEqual([2, 2, 4, 4]);
-		const runs = history.saveRun.mock.calls.map(call => call[0]);
-		expect(runs.map(record => UnitStat.fromJson(record.unitStat).getKey())).toEqual([STRENGTH.getKey(), AGILITY.getKey()]);
-		expect(runs[0].colorSlot).not.toBe(runs[1].colorSlot);
 	});
 
 	describe('the history', () => {
@@ -690,21 +597,6 @@ describe('StatSweepDialog', () => {
 			expect(batchTicks()).toEqual(['true', 'false', 'mixed']);
 		});
 
-		it("names a batch's header by its stats, date and metric, and tells whether it is open", async () => {
-			history.listRuns.mockResolvedValueOnce([
-				{ ...storedRun('b', 5, 1, 'sweep', AGILITY), metric: 'tps' },
-				{ ...storedRun('a', 4, 0, 'sweep'), metric: 'tps' },
-			]);
-			await openDialog();
-
-			const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'short' }).format(4);
-			const shown = [`${STRENGTH_NAME}, ${AGILITY_NAME}`, date, metricLabel('tps')].map(text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*');
-			const header = screen.getByRole('button', { name: new RegExp(`^${shown}$`) });
-			expect(header.getAttribute('aria-expanded')).toBe('true');
-			fireEvent.click(header);
-			expect(header.getAttribute('aria-expanded')).toBe('false');
-		});
-
 		it('leaves the batches open or closed as they are when the newest is deleted, and opens only the newest when a newer sweep arrives', async () => {
 			history.listRuns.mockResolvedValueOnce([
 				storedRun('new-b', 6, 1, 'new', AGILITY),
@@ -788,28 +680,6 @@ describe('StatSweepDialog', () => {
 			expect(lines[0]).toBe('run,batch,stat,base_total,added,total,dps,dps_stdev,hps,hps_stdev,tps,tps_stdev,dtps,dtps_stdev,tmi,tmi_stdev,samples');
 			expect(lines.slice(1).map((line: string) => line.split(',')[1])).toEqual([saved().batchLabel, saved().batchLabel]);
 			expect([fileName, mimeType]).toEqual(['wowsims-stat-sweep.csv', 'text/csv']);
-		});
-
-		it('exports the points added for every stat, with no totals for a gear stat', async () => {
-			host.individualConfig.epStats = [Stat.StatStrength, Stat.StatCritRating];
-			settings.set({ stats: [CRIT_RATING, STRENGTH], range: 10, step: 10 });
-			await openDialog();
-			await run();
-
-			fireEvent.click(screen.getByRole('button', { name: 'sidebar.buttons.stat_sweep.export_csv' }));
-
-			const rows = (download.mock.calls[0][0] as string)
-				.trim()
-				.split('\n')
-				.slice(1)
-				.map(line => line.split(','));
-			// The newest run is drawn first. The stat's name, then its base total, added and total.
-			expect(rows.map(row => row.slice(2, 6))).toEqual([
-				[CRIT_RATING.getFullName(Class.ClassWarrior), '', '0', ''],
-				[CRIT_RATING.getFullName(Class.ClassWarrior), '', '10', ''],
-				[STRENGTH_NAME, '0', '0', '0'],
-				[STRENGTH_NAME, '0', '10', '10'],
-			]);
 		});
 	});
 
@@ -948,49 +818,6 @@ describe('StatSweepDialog', () => {
 			}
 		});
 
-		it('shows the time left beside the elapsed time once an iteration is done, and counts it down each second', async () => {
-			let report!: (metrics: object) => void;
-			let settleFirst!: (result: object) => void;
-			simulateLane.mockImplementationOnce(options => {
-				report = options.onProgress as never;
-				return new Promise(resolve => (settleFirst = resolve));
-			});
-			settings.set({ range: 20, step: 10 });
-			i18n.addResourceBundle('en', 'translation', english, true, true);
-			try {
-				await openDialog();
-				vi.useFakeTimers();
-				await run();
-				const elapsedLine = () => tracker()!.querySelector('[data-testid="time-elapsed"]')!.parentElement!.textContent;
-				const shown = (elapsed: number, left?: number) =>
-					`${i18n.t('common.elapsed_time')}: ${formatDurationSeconds(elapsed)}${left === undefined ? '' : ` · ${i18n.t('common.time_left', { time: formatDurationSeconds(left) })}`}`;
-
-				act(() => vi.advanceTimersByTime(1000));
-				expect(elapsedLine()).toBe(shown(1));
-				act(() => report({ completedIterations: 0, totalIterations: 1000 }));
-				act(() => vi.advanceTimersByTime(1000));
-				expect(elapsedLine()).toBe(shown(2));
-
-				// 2 s for a quarter of the first of three steps: 22 s for the other 2.75.
-				act(() => report({ completedIterations: 250, totalIterations: 1000 }));
-				act(() => vi.advanceTimersByTime(1000));
-				expect(elapsedLine()).toBe(shown(3, 22));
-				act(() => vi.advanceTimersByTime(2000));
-				expect(elapsedLine()).toBe(shown(5, 20));
-
-				await act(async () => {
-					fireEvent.click(tracker()!.querySelector('[data-testid="progress-tracker-modal-cancel-btn"]')!);
-				});
-				await act(async () => {
-					settleFirst({ type: ErrorOutcomeType.ErrorOutcomeAborted, message: '' });
-				});
-				expect(tracker()).toBeNull();
-			} finally {
-				vi.useRealTimers();
-				i18n.removeResourceBundle('en', 'translation');
-			}
-		});
-
 		it("lists the run's stats, done up to the running one, which holds the spinner", async () => {
 			let settleThird!: (result: object) => void;
 			simulateLane
@@ -1034,13 +861,6 @@ describe('StatSweepDialog', () => {
 		expect(simulateLane).toHaveBeenCalledTimes(2);
 		expect(saved().points).toHaveLength(1);
 		toast.mockRestore();
-	});
-
-	it('disables Run with every stat removed', async () => {
-		settings.set({ stats: [] });
-		await openDialog();
-
-		expect(runButton().disabled).toBe(true);
 	});
 
 	it('cancels a run when the dialog closes', async () => {

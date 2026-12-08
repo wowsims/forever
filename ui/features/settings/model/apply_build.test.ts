@@ -102,14 +102,14 @@ describe('applyBuild player timings', () => {
 		expect(setChannelClipDelayMax).toHaveBeenCalledWith(200);
 	});
 
-	// A preset that means zero can say so; only `makePresetSettingsHelper` decides what "stated" is.
+	// A preset that means zero can say so. Only `makePresetSettingsHelper` decides what "stated" is.
 	it('applies a stated zero', () => {
 		applyBuild({ name: 'x', settings: { name: 'x', playerOptions: { reactionTimeMs: 0 } } } as any, host());
 
 		expect(setReactionTime).toHaveBeenCalledWith(0);
 	});
 
-	// The TS builds state a reaction with no top; one left from an earlier build or the page would make it a range.
+	// The TS builds state a reaction with no top. One left from an earlier build or the page would make it a range.
 	it('makes a reaction stated without a top a fixed one', () => {
 		applyBuild({ name: 'x', settings: { name: 'x', playerOptions: { reactionTimeMs: 100 } } } as any, host());
 
@@ -124,7 +124,7 @@ describe('applyBuild player timings', () => {
 });
 
 describe('applyBuild reforge settings', () => {
-	// Preset builds carry a partial; fromProto is the full-replace deserialization path.
+	// Preset builds carry a partial, and fromProto is the full-replace deserialization path.
 	it('merges the preset instead of replacing every field', () => {
 		const reforgeSettings = ReforgeSettingsProto.create({ useCustomEpValues: true });
 

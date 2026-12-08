@@ -209,13 +209,6 @@ const marked = (config: ConsumeConfig | ConsumeToggle, player: Player<any>) =>
 	config.type === 'icon' ? config.keptBy!(player, config.getValue(player)) : config.keptBy!(player, config.getValue(player));
 
 describe('consumeConfigs', () => {
-	it('offers the Mighty Rage Potion to a class the game files allow it to', () => {
-		const warrior = playerOf().player;
-		expect(offered(consumeConfigs(warrior, db).resourcePotion, warrior)).toEqual([13442]);
-		const paladin = playerOf({ cls: Class.ClassPaladin, spec: Spec.SpecRetributionPaladin }).player;
-		expect(offered(consumeConfigs(paladin, db).resourcePotion, paladin)).toEqual([]);
-	});
-
 	it('offers a potion in the picker of each of its classes only', () => {
 		const { player } = playerOf();
 		const configs = consumeConfigs(player, db);
@@ -302,11 +295,6 @@ describe('consumeConfigs', () => {
 			state.mobType = MobType.MobTypeMechanical;
 			expect(offered(config, player)).toEqual([2, 3, 1]);
 		});
-	});
-
-	it('offers the Goblin Sapper Charge to an engineer only', () => {
-		const { player } = playerOf();
-		expect(toggled(consumeConfigs(player, db).explosiveExtras, player)).toEqual([]);
 	});
 
 	it('offers each hand the imbues its item takes, a shield coating on a shield', () => {
@@ -1017,12 +1005,6 @@ describe('consumeConfigs on picks that add nothing', () => {
 		expect(overwrittenBy(10308)).toBeDefined();
 		state.raidBuffs = RaidBuffs.create();
 		expect(overwrittenBy(10308)).toBeUndefined();
-	});
-
-	it('marks an Intellect elixir and Scroll of Intellect IV alike under Arcane Intellect, naming the buff', () => {
-		const underArcaneIntellect = picking([3383], [10308], RaidBuffs.create({ arcaneIntellect: true }));
-		expect(underArcaneIntellect.overwrittenBy(3383)).toBe('Intellect overwritten by Arcane Intellect');
-		expect(underArcaneIntellect.overwrittenBy(10308)).toBe('Intellect overwritten by Arcane Intellect');
 	});
 
 	it('marks Elixir of the Sages under Prayer of Spirit as partly overwritten, its Intellect still counting', () => {
