@@ -119,26 +119,35 @@ func TestUnparsedStatsListVersusStatsUnderTheirMobTypes(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for id, versus := range map[int32]struct {
+	type versus struct {
+		aura dbcenums.EffectAuraType
+		stat proto.Stat
+	}
+	for id, consumable := range map[int32]struct {
 		spellID int32
-		aura    dbcenums.EffectAuraType
-		stat    proto.Stat
+		versus  []versus
 	}{
-		9224:   {11406, dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, proto.Stat_StatAttackPower},
-		250954: {1252558, dbcenums.A_MOD_FLAT_SPELL_DAMAGE_VERSUS, proto.Stat_StatSpellDamage},
+		9224: {11406, []versus{
+			{dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, proto.Stat_StatAttackPower},
+			{dbcenums.A_MOD_RANGED_ATTACK_POWER_VERSUS, proto.Stat_StatRangedAttackPower},
+		}},
+		250954: {1252558, []versus{{dbcenums.A_MOD_FLAT_SPELL_DAMAGE_VERSUS, proto.Stat_StatSpellDamage}}},
 	} {
-		e := spelldata.MustFind(versus.spellID).FirstAura(versus.aura)
-		mobTypes := spelldata.MobTypes(e.Misc)
-		if e.Average() == 0 || len(mobTypes) == 0 {
-			t.Fatalf("%d's versus aura states %v against %v, want an amount against some mob type", id, e.Average(), mobTypes)
+		var want []*proto.MobTypeStats
+		for _, v := range consumable.versus {
+			e := spelldata.MustFind(consumable.spellID).FirstAura(v.aura)
+			mobTypes := spelldata.MobTypes(e.Misc)
+			if e.Average() == 0 || len(mobTypes) == 0 {
+				t.Fatalf("%d's versus aura states %v against %v, want an amount against some mob type", id, e.Average(), mobTypes)
+			}
+			want = append(want, &proto.MobTypeStats{MobTypes: mobTypes, Stats: map[int32]float64{int32(v.stat): e.Average()}})
 		}
-		consumable := db.Consumables[id]
-		if len(consumable.Stats) != 0 || len(consumable.PseudoStats) != 0 {
-			t.Errorf("%d lists %v %v, want its versus stat kept out of the unconditional stats", id, consumable.Stats, consumable.PseudoStats)
+		got := db.Consumables[id]
+		if len(got.Stats) != 0 || len(got.PseudoStats) != 0 {
+			t.Errorf("%d lists %v %v, want its versus stats kept out of the unconditional stats", id, got.Stats, got.PseudoStats)
 		}
-		want := []*proto.MobTypeStats{{MobTypes: mobTypes, Stats: map[int32]float64{int32(versus.stat): e.Average()}}}
-		if !slices.EqualFunc(consumable.MobTypeStats, want, func(a, b *proto.MobTypeStats) bool { return googleProto.Equal(a, b) }) {
-			t.Errorf("%d lists mob type stats %v, want %v", id, consumable.MobTypeStats, want)
+		if !slices.EqualFunc(got.MobTypeStats, want, func(a, b *proto.MobTypeStats) bool { return googleProto.Equal(a, b) }) {
+			t.Errorf("%d lists mob type stats %v, want %v", id, got.MobTypeStats, want)
 		}
 	}
 }

@@ -98,6 +98,7 @@ func (hunter *Hunter) NewHunterPet() *HunterPet {
 		MainHand:       petSwing,
 		AutoSwingMelee: true,
 	})
+	hp.AutoAttacks.MHConfig().DamageMultiplier *= 1 + hunterPetScaling.Effect(dbcenums.A_MOD_AUTOATTACK_DAMAGE, 0).Percent()
 
 	// Happiness
 	hp.PseudoStats.DamageDealtMultiplier *= 1.25
@@ -122,6 +123,8 @@ func (hunter *Hunter) speedPetFocusWith(aura *core.Aura, multiplier float64) {
 func rangedHasteOf(row *spelldata.Spell) float64 {
 	return 1 + row.Effect(dbcenums.A_MOD_RANGED_HASTE, 0).Percent()
 }
+
+var hunterPetScaling = spelldata.MustFind(415429)
 
 // Hunter Pet Scaling (415429) states every inherited stat without an amount, the server pricing
 // them. The armor, attack power and crit are not linear in the owner's (EV-0070), so the pet

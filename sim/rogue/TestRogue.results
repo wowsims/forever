@@ -553,7 +553,7 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Dragon'sCall-10847"
  value: {
-  dps: 1003.79726
+  dps: 1006.65877
   tps: 702.5188
   hps: 52.98528
  }
