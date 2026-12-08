@@ -25,11 +25,12 @@ import { Gear } from '@sim/proto/gear';
 import { Stats } from '@sim/proto/stats';
 import { bulkState, loadStoredBulkBundles, loadStoredBulkEncounters, patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
 import { type BulkMode, createSimStore, patchSlice, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
+import { dragEvent, place } from '@testing/apl/dom';
 import { memoryEnv } from '@testing/sim/memory_env';
 import { compareGearSet } from '@testing/storybook/fixtures/bulk-compare';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant } from '@testing/storybook/fixtures/protos';
-import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -611,15 +612,11 @@ describe('BulkTabBody in Builds mode', () => {
 		const simpleLabel = 'Current gear · Arms · Simple · Current settings';
 		const autoLabel = 'Current gear · Arms · Auto · Current settings';
 		const [simpleRow, autoRow] = screen.getAllByTestId('bulk-bundle');
-		// happy-dom lays nothing out, so each row gets a 20px box, and a drop at the top of a row lands above it.
-		[simpleRow!, autoRow!].forEach((row, index) => vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, index * 20, 200, 20)));
+		place([simpleRow!, autoRow!]);
 
-		fireEvent.mouseDown(within(autoRow!).getByRole('button', { name: 'Move (Drag+Drop)' }));
+		fireEvent.mouseDown(within(autoRow!).getByRole('button', { name: `Move ${autoLabel}` }));
 		fireEvent.dragStart(autoRow!, { dataTransfer: new DataTransfer() });
-		// happy-dom's DragEvent drops `clientY` from its init.
-		const drop = createEvent.drop(simpleRow!, { dataTransfer: new DataTransfer() });
-		Object.defineProperty(drop, 'clientY', { value: 2 });
-		fireEvent(simpleRow!, drop);
+		dragEvent('drop', simpleRow!, 2);
 
 		expect(bundleRows()).toEqual(['Current bundle', autoLabel, simpleLabel]);
 		expect([state(autoLabel), state(simpleLabel)]).toEqual([

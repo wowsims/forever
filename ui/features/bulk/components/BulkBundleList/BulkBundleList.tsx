@@ -61,8 +61,8 @@ export const BulkBundleList = ({ current, rows, onCheckedChange, onEdit, onDelet
 							return (
 								<Tree.Item key={row.key} id={row.key} testId={testIds.row}>
 									<Tree.Item.Header>
-										<Tree.Item.Handle label={i18n.t('common.list_picker.move_drag_drop')} />
-										<Tree.Item.Title>
+										<Tree.Item.Handle label={t('move', row.label)} />
+										<Tree.Item.Title as="div">
 											<BooleanPicker
 												id={`${idPrefix}-${index}`}
 												className="min-w-0 wrap-anywhere"

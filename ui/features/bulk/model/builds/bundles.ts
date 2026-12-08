@@ -295,7 +295,6 @@ export const replaceBulkBundle = (player: Player<any>, index: number, bundle: Bu
 		bulkState(player).bundles.map((stored, i) => (i === index ? { ...bundle, checked: stored.checked } : stored)),
 	);
 
-// `to` is read against the list before the bundle leaves it, as a drag reports it.
 export const moveBulkBundle = (player: Player<any>, from: number, to: number) => setBundles(player, moveItem(bulkState(player).bundles, from, to));
 
 export const removeBulkBundle = (player: Player<any>, index: number) =>

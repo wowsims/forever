@@ -86,8 +86,6 @@ export const Broken: Story = {
 	},
 };
 
-// Dragging a row by its handle, or by any part of it outside its buttons, drops it above or below the row under the
-// pointer. Current bundle stays on top.
 const ReorderableList = (args: BulkBundleListProps) => {
 	const [rows, setRows] = useState(args.rows);
 	return (
@@ -107,4 +105,5 @@ const ReorderableList = (args: BulkBundleListProps) => {
 	);
 };
 
+// Current bundle stays on top.
 export const Reorder: Story = { render: args => <ReorderableList {...args} /> };
