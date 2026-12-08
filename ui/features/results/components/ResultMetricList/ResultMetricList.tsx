@@ -25,22 +25,21 @@ export const ResultMetricList = ({ metrics, layout, referenceDiffs, size = 'md' 
 	return (
 		<>
 			{layout === 'row' ? (
-				// One unit per metric, so a row that outgrows its width wraps whole metrics onto the next line. Each unit's left
-				// divider sits one pixel outside the row at the start of a line, where the row clips it.
-				<div className="flex flex-wrap gap-y-2 overflow-hidden" data-testid="topline-metrics">
+				// Each unit's left divider sits one pixel outside the row at the start of a line, where the row clips it.
+				<div className="flex flex-wrap gap-y-2 overflow-hidden">
 					{metrics.map(column => (
 						<div
 							key={column.metric}
 							data-testid="topline-metric"
 							className={clsx(
-								'-ml-px flex flex-auto cursor-pointer flex-col items-center border-l border-white/20 px-2 font-bold',
+								'-ml-px flex flex-1 cursor-pointer flex-col items-center border-l border-white/20 px-2 font-bold whitespace-nowrap',
 								column.extraClass,
 							)}
 							data-metric={column.metric}
 							data-metric-category={resultMetricCategories[column.metric]}
 							{...anchorFor(column.metric)}>
-							<div className="whitespace-nowrap">{column.name}</div>
-							<div data-testid="topline-result-avg" className="text-2xl whitespace-nowrap">
+							<div className="text-xs">{column.name}</div>
+							<div data-testid="topline-result-avg" className="text-2xl">
 								{formatAverage(column, layout)}
 							</div>
 							{column.stdev ? (

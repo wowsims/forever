@@ -18,7 +18,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Row: Story = {};
 
-export const RowOnAPhone: Story = {
+export const RowNarrow: Story = {
 	decorators: [
 		Story => (
 			<div className="w-90">
