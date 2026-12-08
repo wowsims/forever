@@ -8,7 +8,7 @@ import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { compareGearSet } from '@testing/storybook/fixtures/bulk-compare';
 import { describe, expect, it, vi } from 'vitest';
 
-import { bulkGearSetEntries, pickableBulkGearSets } from './gear_sets';
+import { bulkGearSetEntries, pickableBulkGearSets, unavailableBulkGearSets } from './gear_sets';
 
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 
@@ -53,6 +53,18 @@ describe('bulkGearSetEntries', () => {
 
 		expect(entries.map(e => e.bonusStats.getStat(Stat.StatStrength))).toEqual([0, 10, 0]);
 		expect(entries[0].bonusStats.equals(new Stats())).toBe(true);
+	});
+});
+
+describe('unavailableBulkGearSets', () => {
+	it('lists the refs of the presets whose condition fails for the player', () => {
+		const player = gearPlayer();
+		const presets: PresetGear[] = [
+			{ name: 'Not for this player', gear: spec(3), group: 'Prot', enableWhen: () => false },
+			{ name: 'Raid', gear: spec(4), enableWhen: candidate => candidate === player },
+		];
+
+		expect(unavailableBulkGearSets(presets, player).map(ref => [ref.name, ref.preset, ref.group])).toEqual([['Not for this player', true, 'Prot']]);
 	});
 });
 

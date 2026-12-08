@@ -1,5 +1,14 @@
+import i18n from '@i18n/config';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { bundleListProps, DUPLICATE_BUNDLE, NAMED_BUNDLE, NAMED_DUPLICATE_BUNDLE } from '@testing/storybook/fixtures/bulk-builds';
+import {
+	BROKEN_BUNDLE,
+	brokenBundleRows,
+	bundleListProps,
+	DUPLICATE_BUNDLE,
+	NAMED_BUNDLE,
+	NAMED_DUPLICATE_BUNDLE,
+	UNAVAILABLE_BUNDLE,
+} from '@testing/storybook/fixtures/bulk-builds';
 import { expect, within } from 'storybook/test';
 
 import { BulkBundleList } from './BulkBundleList';
@@ -56,3 +65,19 @@ export const Default: Story = {
 };
 
 export const CurrentOnly: Story = { args: { rows: [] } };
+
+// A bundle with a missing part shows unticked and cannot be ticked. Its problem shows under the label, with a Fix button
+// when the problem can be fixed. A bundle whose part is only not available right now has the line and no button.
+export const Broken: Story = {
+	args: { rows: brokenBundleRows },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const box = canvas.getByRole('checkbox', { name: BROKEN_BUNDLE });
+		await expect(box.getAttribute('aria-disabled')).toBe('true');
+		await expect(box.getAttribute('aria-checked')).toBe('false');
+		const fix = (bundle: string) => i18n.t('bulk_tab.builds.bundles.fix_label', { bundle });
+		const row = (name: string) => within(canvas.getByRole('checkbox', { name }).closest<HTMLElement>('[data-testid="bulk-bundle"]')!);
+		await expect(row(BROKEN_BUNDLE).getByRole('button', { name: fix(BROKEN_BUNDLE) })).toBeTruthy();
+		await expect(row(UNAVAILABLE_BUNDLE).queryByRole('button', { name: fix(UNAVAILABLE_BUNDLE) })).toBeNull();
+	},
+};
