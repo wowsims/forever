@@ -5,6 +5,7 @@ const STORAGE_KEY = 'lang';
 
 export const supportedLanguages: Record<string, string> = {
 	en: 'English',
+	ko: '한국어',
 	//'fr': 'Français',
 };
 

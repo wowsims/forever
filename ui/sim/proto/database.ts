@@ -2,6 +2,7 @@ import { EquipmentSpec, ItemRandomSuffix, ItemSlot, ItemSpec, ItemSwap, PresetEn
 import { Consumable, ItemEffectRandPropPoints, SimDatabase } from '@generated/proto/db';
 import { SpellEffect } from '@generated/proto/spell';
 import { IconData, SetBonusProcRate, UIDatabase, UIEnchant as Enchant, UIFaction, UIItem as Item, UINPC as Npc, UIZone as Zone } from '@generated/proto/ui';
+import { localizeDatabase } from '@i18n/db_names';
 
 import { CacheHandler } from '../cache/cache_handler';
 import { CHARACTER_LEVEL } from '../constants/mechanics';
@@ -50,10 +51,10 @@ export class Database {
 			try {
 				if (READ_JSON) {
 					const resp = await fetch(dbUrlJson);
-					return UIDatabase.fromJson(await resp.json());
+					return await localizeDatabase(UIDatabase.fromJson(await resp.json()));
 				}
 				const buf = await fetch(dbUrlBin).then(r => r.arrayBuffer());
-				return UIDatabase.fromBinary(new Uint8Array(buf));
+				return await localizeDatabase(UIDatabase.fromBinary(new Uint8Array(buf)));
 			} catch (error) {
 				if (attempt >= attempts) throw error;
 				console.warn(`Database load attempt ${attempt} failed, retrying:`, error);
@@ -87,11 +88,11 @@ export class Database {
 		if (READ_JSON) {
 			return fetch(leftoversUrlJson)
 				.then(response => response.json())
-				.then(json => UIDatabase.fromJson(json));
+				.then(json => localizeDatabase(UIDatabase.fromJson(json)));
 		} else {
 			return fetch(leftoversUrlBin)
 				.then(response => response.arrayBuffer())
-				.then(buffer => UIDatabase.fromBinary(new Uint8Array(buffer)));
+				.then(buffer => localizeDatabase(UIDatabase.fromBinary(new Uint8Array(buffer))));
 		}
 	}
 
