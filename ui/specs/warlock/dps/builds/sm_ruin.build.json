@@ -131,7 +131,8 @@
         6373
       ],
       "mhWeaponImbueId": 13603,
-      "resourcePotId": 13444
+      "resourcePotId": 13444,
+      "offensivePotId": 250937
     },
     "buffs": {
       "greaterBlessingOfKings": true,
