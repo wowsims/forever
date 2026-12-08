@@ -3,21 +3,21 @@ import { PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { SavedTalents } from '@generated/proto/ui';
 import { Stats } from '@sim/proto/stats';
 
-import DefaultBuildJson from './builds/default.build.json';
+import DefaultsJson from './defaults.siml';
 
-// The spec's defaults, from the Default build.
-export const Defaults = PresetUtils.specDefaultsFromSettings(Spec.SpecEnhancementShaman, DefaultBuildJson);
+// The spec's defaults, from defaults.siml.
+export const Defaults = PresetUtils.specDefaultsFromSettings(Spec.SpecEnhancementShaman, DefaultsJson);
 
-export const ROTATION_PRESET_DEFAULT = PresetUtils.makePresetAPLRotation('Default', DefaultBuildJson.player.rotation);
+export const ROTATION_PRESET_DEFAULT = PresetUtils.makePresetAPLRotation('Default', DefaultsJson.player.rotation);
 
-export const DefaultGear = PresetUtils.makePresetGear('Default', DefaultBuildJson.player.equipment);
+export const DefaultGear = PresetUtils.makePresetGear('Default', DefaultsJson.player.equipment);
 
-export const DefaultBuild = PresetUtils.makePresetBuildFromJSON('Default', Spec.SpecEnhancementShaman, DefaultBuildJson, { gear: DefaultGear });
+export const DefaultBuild = PresetUtils.makePresetBuildFromSiml('Default', Spec.SpecEnhancementShaman, DefaultsJson, { gear: DefaultGear });
 
 export const StandardTalents = {
 	name: 'Standard',
 	data: SavedTalents.create({
-		talentsString: DefaultBuildJson.player.talentsString,
+		talentsString: DefaultsJson.player.talentsString,
 	}),
 };
 

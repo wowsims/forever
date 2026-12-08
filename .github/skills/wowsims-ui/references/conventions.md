@@ -27,7 +27,7 @@ A new preset JSON directory needs its own ignore entry.
 
 - The hunter's, the Balance druid's and the Retribution and Protection paladins' rotations, gear sets, builds and
   defaults.
-- The Shadow priest's and the Elemental shaman's defaults, gear sets and rotations.
+- The Shadow priest's, the Elemental shaman's and the Enhancement shaman's defaults, gear sets and rotations.
 - The Feral druids' rotations and gear sets.
 
 Format them with `go run --tags=with_db ./cmd/wowsimcli siml fmt -w <files>`. `siml fmt -check ui/specs` fails on a
@@ -77,8 +77,8 @@ build-config edit and no HTML file.
 
 Preset data: gear sets, APLs, builds and the spec's defaults are files under the spec folder, never TS literals.
 
-- The hunter, the Balance druid, the Retribution and Protection paladins, the Shadow priest and the Elemental shaman
-  write them in SIML (`gear_sets/*.gear.siml`, `apls/*.apl.siml`, `builds/*.siml`, `defaults.siml`).
+- The hunter, the Balance druid, the Retribution and Protection paladins, the Shadow priest and the Elemental and
+  Enhancement shamans write them in SIML (`gear_sets/*.gear.siml`, `apls/*.apl.siml`, `builds/*.siml`, `defaults.siml`).
 - The Feral druids write `apls/*.apl.siml` and `gear_sets/*.gear.siml` and keep their defaults in TypeScript.
 - Every other spec keeps JSON (`*.gear.json`, `*.apl.json`, `*.build.json`) with its defaults in `spec.ts`, until it
   moves.
