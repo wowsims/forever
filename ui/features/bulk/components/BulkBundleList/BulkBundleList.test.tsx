@@ -14,14 +14,14 @@ afterAll(() => {
 });
 
 describe('BulkBundleList', () => {
-	it('shows a problem under its row, unticked and untickable, and offers Fix only when asked', async () => {
-		const onFix = vi.fn();
+	it('shows a problem under its row, unticked and untickable, and offers Fix only when fixable', async () => {
+		const onEdit = vi.fn();
 		const onCheckedChange = vi.fn();
 		render(
 			<BulkBundleList
 				current={{ label: 'Current bundle', checked: true, onCheckedChange: vi.fn() }}
 				rows={[
-					{ key: '1', label: 'Orc Arms', checked: true, problem: { text: 'Missing: Talents "Arms 31/20"', tone: 'danger', onFix } },
+					{ key: '1', label: 'Orc Arms', checked: true, problem: { text: 'Missing: Talents "Arms 31/20"', tone: 'danger', fixable: true } },
 					{
 						key: '2',
 						label: 'Arms Sweeping',
@@ -30,7 +30,7 @@ describe('BulkBundleList', () => {
 					},
 				]}
 				onCheckedChange={onCheckedChange}
-				onEdit={vi.fn()}
+				onEdit={onEdit}
 				onDelete={vi.fn()}
 				testIds={{ list: 'bulk-bundles', row: 'bulk-bundle', current: 'bulk-bundle-current' }}
 			/>,
@@ -50,7 +50,8 @@ describe('BulkBundleList', () => {
 		expect(onCheckedChange).not.toHaveBeenCalled();
 
 		await userEvent.click(screen.getByRole('button', { name: 'Fix Orc Arms' }));
-		expect(onFix).toHaveBeenCalledTimes(1);
+		expect(onEdit).toHaveBeenCalledTimes(1);
+		expect(onEdit).toHaveBeenCalledWith('1');
 		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Orc Arms' }));
 		expect(screen.queryByRole('button', { name: 'Fix Arms Sweeping' })).toBeNull();
 	});

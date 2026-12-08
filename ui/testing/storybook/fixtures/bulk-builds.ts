@@ -3,7 +3,7 @@ import type { BulkBundleDialogViewProps } from '@features/bulk/components/BulkBu
 import type { BulkBundleListProps } from '@features/bulk/components/BulkBundleList';
 import type { BulkCheckRow } from '@features/bulk/components/BulkCheckList';
 import type { EncounterListViewProps } from '@features/bulk/components/EncounterList';
-import { BUNDLE_PART_KEYS } from '@features/bulk/model/builds/bundles';
+import { bundlePartLabel } from '@features/bulk/model/builds/bundles';
 import type { SavedRef } from '@features/bulk/model/builds/saved_refs';
 import i18n from '@i18n/config';
 import { fn } from 'storybook/test';
@@ -66,7 +66,7 @@ export const brokenBundleRows: BulkBundleListProps['rows'] = [
 		key: '10',
 		label: BROKEN_BUNDLE,
 		checked: true,
-		problem: { text: 'Missing: Talents "Arms 31/20"', tone: 'danger', onFix: fn() },
+		problem: { text: 'Missing: Talents "Arms 31/20"', tone: 'danger', fixable: true },
 	},
 	{
 		key: '11',
@@ -147,14 +147,12 @@ export const bundleDialogProps = ({
 	missing?: boolean;
 	replacedFor?: number;
 } = {}): BulkBundleDialogViewProps => {
-	const pickers = (Object.keys(PICKER_OPTIONS) as Array<keyof typeof PICKER_OPTIONS>).map(id => ({
+	const pickers: BulkBundleDialogViewProps['pickers'][number][] = (Object.keys(PICKER_OPTIONS) as Array<keyof typeof PICKER_OPTIONS>).map(id => ({
 		id,
-		label: i18n.t(`bulk_tab.builds.parts.${BUNDLE_PART_KEYS[id]}`),
+		label: bundlePartLabel(id),
 		options: PICKER_OPTIONS[id],
 		value: PICKER_OPTIONS[id][picks[id] ?? 0].value,
 		onChange: fn(),
-		missing: undefined as BulkBundleDialogViewProps['pickers'][number]['missing'],
-		replaceOthers: undefined as BulkBundleDialogViewProps['pickers'][number]['replaceOthers'],
 	}));
 	if (missing) {
 		const talents = pickers.find(picker => picker.id === 'talents')!;

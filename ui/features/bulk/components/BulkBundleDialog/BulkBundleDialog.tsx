@@ -6,21 +6,20 @@ import { ChoiceField } from '@ui-kit/ChoiceField';
 import { Dialog } from '@ui-kit/Dialog';
 import { Field } from '@ui-kit/Field';
 import { Input } from '@ui-kit/FormControl';
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 
 import {
-	BUNDLE_PART_KEYS,
 	bundleLabel,
 	bundleNameTaken,
 	type bundleOptions,
 	type BundlePart,
+	bundlePartLabel,
 	bundleRefs,
 	type BundleRepair,
 	CURRENT_REF,
 	type MissingPart,
 } from '../../model/builds/bundles';
-import { refName } from '../../model/builds/gear_sets';
-import { sameRef, type SavedRef } from '../../model/builds/saved_refs';
+import { holdsRef, refName, sameRef, type SavedRef } from '../../model/builds/saved_refs';
 
 export interface BulkBundleDialogViewProps {
 	open: boolean;
@@ -118,10 +117,8 @@ export interface BulkBundleDialogProps {
 	options: ReturnType<typeof bundleOptions>;
 	/** The labels the name may not take, the bundle's own left out. */
 	takenLabels: readonly string[];
-	/** The edited bundle's parts no entry holds, empty for a new bundle. */
-	missing: readonly MissingPart[];
-	/** For each missing part, how many other bundles miss the same ref. */
-	othersMissing: Partial<Record<BundlePart, number>>;
+	/** The edited bundle's parts no entry holds, empty for a new bundle, each with how many other bundles miss the same ref. */
+	missing: ReadonlyArray<MissingPart & { others: number }>;
 	onSave(bundle: BulkBuildBundle, repairs: readonly BundleRepair[]): void;
 	onClose(): void;
 }
@@ -138,8 +135,6 @@ type Picks = Record<BundlePart, SavedRef>;
 // A ref no option holds stays, so a missing pick shows as missing. A bundle without the part starts at Current.
 const startPick = (ref: SavedRef | undefined): SavedRef => ref ?? CURRENT_REF;
 
-const holds = (options: ReadonlyArray<{ ref: SavedRef }>, ref: SavedRef): boolean => options.some(option => sameRef(option.ref, ref));
-
 // A ref no option holds reads as its own name.
 const optionLabel = (options: ReadonlyArray<{ ref: SavedRef; label: string }>, ref: SavedRef): string =>
 	options.find(option => sameRef(option.ref, ref))?.label ?? refName(ref);
@@ -148,8 +143,8 @@ const bundleOf = (picks: Picks, name: string): BulkBuildBundle => BulkBuildBundl
 
 // Save stays off while every pick is Current, since that bundle is the Current bundle's row. It also stays off while the
 // name is another bundle's label, or a missing pick has no replacement. An unavailable pick stays and never blocks it.
-// Each ticked box repairs the other bundles missing the pick's original ref with the replacement.
-export const BulkBundleDialog = ({ open, bundle, options, takenLabels, missing, othersMissing, onSave, onClose }: BulkBundleDialogProps) => {
+// Each ticked box repairs the other bundles missing the pick's original ref with the replacement, unless that is Current.
+export const BulkBundleDialog = ({ open, bundle, options, takenLabels, missing, onSave, onClose }: BulkBundleDialogProps) => {
 	const [name, setName] = useState(bundle?.name ?? '');
 	const [picks, setPicks] = useState<Picks>(() => ({
 		gearSet: startPick(bundle?.gearSet),
@@ -159,15 +154,20 @@ export const BulkBundleDialog = ({ open, bundle, options, takenLabels, missing, 
 	}));
 	const [declined, setDeclined] = useState<readonly BundlePart[]>([]);
 	const nameTaken = bundleNameTaken(name, takenLabels);
-	const startRefs = useRef(picks).current;
-	const optionsOf = (id: BundlePart) => options[PICKERS.find(picker => picker.id === id)!.options];
-	const kindOf = (id: BundlePart) => missing.find(part => part.part === id)?.kind;
-	const blocked = (id: BundlePart) => kindOf(id) === 'missing' && !holds(optionsOf(id), picks[id]);
-	const repairs: BundleRepair[] = PICKERS.flatMap(({ id }) =>
-		kindOf(id) === 'missing' && holds(optionsOf(id), picks[id]) && (othersMissing[id] ?? 0) > 0 && !declined.includes(id)
-			? [{ part: id, from: startRefs[id], to: picks[id] }]
-			: [],
-	);
+	// Current is no replacement for another bundle, since one whose other parts are Current would become the Current
+	// bundle's row.
+	const states = PICKERS.map(({ id, options: key }) => {
+		const part = missing.find(item => item.part === id);
+		const held = holdsRef(
+			options[key].map(option => option.ref),
+			picks[id],
+		);
+		const others = part?.kind === 'missing' && held && !sameRef(picks[id], CURRENT_REF) ? part.others : 0;
+		return { id, key, kind: part?.kind, from: part?.ref, held, others };
+	});
+	const repairs: BundleRepair[] = states
+		.filter(state => state.others > 0 && !declined.includes(state.id))
+		.map(state => ({ part: state.id, from: state.from!, to: picks[state.id] }));
 
 	return (
 		<BulkBundleDialogView
@@ -185,38 +185,34 @@ export const BulkBundleDialog = ({ open, bundle, options, takenLabels, missing, 
 				taken: nameTaken,
 				onChange: setName,
 			}}
-			pickers={PICKERS.map(picker => {
-				const kind = kindOf(picker.id);
-				const unheld = !holds(options[picker.options], picks[picker.id]);
-				const others = othersMissing[picker.id] ?? 0;
-				return {
-					id: picker.id,
-					label: i18n.t(`bulk_tab.builds.parts.${BUNDLE_PART_KEYS[picker.id]}`),
-					options: options[picker.options].map(({ ref, label }) => ({ value: ref, label })),
-					value: picks[picker.id],
-					onChange: (ref: SavedRef) => setPicks(current => ({ ...current, [picker.id]: ref })),
-					missing:
-						kind === 'missing' && unheld
-							? {
-									placeholder: i18n.t('bulk_tab.builds.bundles.missing_pick', { name: refName(picks[picker.id]) }),
-									invalid: true,
-									help: i18n.t('bulk_tab.builds.bundles.missing_pick_help'),
-								}
-							: kind === 'unavailable' && unheld
-								? { placeholder: i18n.t('bulk_tab.builds.bundles.unavailable_pick', { name: refName(picks[picker.id]) }), invalid: false }
-								: undefined,
-					replaceOthers:
-						kind === 'missing' && !unheld && others > 0
-							? {
-									label: i18n.t('bulk_tab.builds.bundles.replace_others', { count: others, name: refName(startRefs[picker.id]) }),
-									checked: !declined.includes(picker.id),
-									onChange: (checked: boolean) =>
-										setDeclined(current => (checked ? current.filter(id => id !== picker.id) : [...current, picker.id])),
-								}
+			pickers={states.map(({ id, key, kind, from, held, others }) => ({
+				id,
+				label: bundlePartLabel(id),
+				options: options[key].map(({ ref, label }) => ({ value: ref, label })),
+				value: picks[id],
+				onChange: (ref: SavedRef) => setPicks(current => ({ ...current, [id]: ref })),
+				missing:
+					kind === 'missing' && !held
+						? {
+								placeholder: i18n.t('bulk_tab.builds.bundles.missing_pick', { name: refName(picks[id]) }),
+								invalid: true,
+								help: i18n.t('bulk_tab.builds.bundles.missing_pick_help'),
+							}
+						: kind === 'unavailable' && !held
+							? { placeholder: i18n.t('bulk_tab.builds.bundles.unavailable_pick', { name: refName(picks[id]) }), invalid: false }
 							: undefined,
-				};
-			})}
-			canSave={!nameTaken && !PICKERS.some(({ id }) => blocked(id)) && Object.values(picks).some(ref => !sameRef(ref, CURRENT_REF))}
+				replaceOthers:
+					others > 0
+						? {
+								label: i18n.t('bulk_tab.builds.bundles.replace_others', { count: others, name: refName(from!) }),
+								checked: !declined.includes(id),
+								onChange: (checked: boolean) => setDeclined(current => (checked ? current.filter(item => item !== id) : [...current, id])),
+							}
+						: undefined,
+			}))}
+			canSave={
+				!nameTaken && !states.some(state => state.kind === 'missing' && !state.held) && Object.values(picks).some(ref => !sameRef(ref, CURRENT_REF))
+			}
 			onSave={() => {
 				onSave(bundleOf(picks, name), repairs);
 				onClose();

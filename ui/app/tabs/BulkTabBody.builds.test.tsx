@@ -445,7 +445,7 @@ describe('BulkTabBody in Builds mode', () => {
 
 		expect(bundleRows()).toEqual(['Current bundle', raidLabel, ARMS_FURY_LABEL]);
 		expect(state(raidLabel)).toEqual(['false', 'true']);
-		expect(screen.getByText('⚠ Missing: Gear set "My raid set"')).toBeTruthy();
+		expect(screen.getByText('Missing: Gear set "My raid set"')).toBeTruthy();
 		expect(bulkState(player).bundles).toEqual([raid, ARMS_FURY]);
 		expect(storedBundles(player)).toBeUndefined();
 	});
@@ -467,7 +467,7 @@ describe('BulkTabBody in Builds mode', () => {
 
 		it('repairs the other bundle too while the box is ticked, keeping names and ticks', async () => {
 			const { player } = mountBroken();
-			expect(screen.getAllByText('⚠ Missing: Talents "Gone"')).toHaveLength(2);
+			expect(screen.getAllByText('Missing: Talents "Gone"')).toHaveLength(2);
 
 			await fixFirst();
 			expect(alsoUse().getAttribute('aria-checked')).toBe('true');
@@ -495,9 +495,15 @@ describe('BulkTabBody in Builds mode', () => {
 				['Raid B', false, 'Gone'],
 			]);
 			expect(bulkState(player).bundles[1]).toEqual(second);
-			expect(screen.getAllByText(/Missing:/).map(element => element.textContent)).toEqual(['⚠ Missing: Talents "Gone"']);
+			expect(screen.getAllByText(/Missing:/).map(element => element.textContent)).toEqual(['Missing: Talents "Gone"']);
 			expect(state('Raid B')).toEqual(['false', 'true']);
 		});
+	});
+
+	it('names an unavailable gear set after the missing part on one danger line, and keeps Fix', () => {
+		mount({ bundles: [bundle({ gearSet: ['Not for this player', true], talents: ['Gone', false] })] });
+		expect(screen.getByText('Missing: Talents "Gone". Not available right now: Gear set "Not for this player"')).toBeTruthy();
+		expect(screen.getByRole('button', { name: /^Fix / })).toBeTruthy();
 	});
 
 	it('lists a bundle with a part missing only once the sim is ready, and never drops a stored bundle', () => {
@@ -517,7 +523,7 @@ describe('BulkTabBody in Builds mode', () => {
 		expect(bundleRows()).toEqual(['Current bundle', raidLabel, goneLabel, ARMS_FURY_LABEL]);
 		expect(state(raidLabel)).toEqual(['true', null]);
 		expect(state(goneLabel)).toEqual(['false', 'true']);
-		expect(screen.getAllByText(/^⚠ Missing: /).map(element => element.textContent)).toEqual(['⚠ Missing: Gear set "Deleted set"']);
+		expect(screen.getAllByText(/^Missing: /).map(element => element.textContent)).toEqual(['Missing: Gear set "Deleted set"']);
 		expect(bulkState(player).bundles).toEqual([raid, gone, ARMS_FURY]);
 	});
 

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import english from '../../../../../assets/locales/en/translation.json';
-import { CURRENT_REF, type MissingPart } from '../../model/builds/bundles';
+import { CURRENT_REF } from '../../model/builds/bundles';
 import type { SavedRef } from '../../model/builds/saved_refs';
 import { BulkBundleDialog, type BulkBundleDialogProps } from './BulkBundleDialog';
 
@@ -56,7 +56,6 @@ const renderDialog = (props: Partial<BulkBundleDialogProps>) => {
 			options={options}
 			takenLabels={[]}
 			missing={[]}
-			othersMissing={{}}
 			onSave={onSave}
 			onClose={vi.fn()}
 			{...props}
@@ -65,7 +64,7 @@ const renderDialog = (props: Partial<BulkBundleDialogProps>) => {
 	return onSave;
 };
 
-const talentsMissing: MissingPart[] = [{ part: 'talents', ref: MISSING_TALENTS, kind: 'missing' }];
+const talentsMissing: BulkBundleDialogProps['missing'] = [{ part: 'talents', ref: MISSING_TALENTS, kind: 'missing', others: 2 }];
 
 const pickMine = async () => {
 	await userEvent.click(screen.getByRole('combobox', { name: /Talents/ }));
@@ -74,7 +73,7 @@ const pickMine = async () => {
 
 describe('BulkBundleDialog', () => {
 	it('keeps a missing pick marked and blocks Save until a replacement is picked', async () => {
-		renderDialog({ missing: talentsMissing, othersMissing: { talents: 2 } });
+		renderDialog({ missing: talentsMissing });
 		const trigger = screen.getByRole('combobox', { name: /Talents/ });
 		expect(trigger.textContent).toContain('Arms 31/20 (missing)');
 		expect(trigger.getAttribute('aria-invalid')).toBe('true');
@@ -82,7 +81,7 @@ describe('BulkBundleDialog', () => {
 	});
 
 	it('repairs the other bundles missing the part when the box stays ticked', async () => {
-		const onSave = renderDialog({ missing: talentsMissing, othersMissing: { talents: 2 } });
+		const onSave = renderDialog({ missing: talentsMissing });
 		await pickMine();
 		const box = screen.getByRole('checkbox', { name: 'Also use it in 2 other bundles missing "Arms 31/20"' });
 		expect(box.getAttribute('aria-checked')).toBe('true');
@@ -94,7 +93,7 @@ describe('BulkBundleDialog', () => {
 	});
 
 	it('repairs nothing else when the box is unticked', async () => {
-		const onSave = renderDialog({ missing: talentsMissing, othersMissing: { talents: 2 } });
+		const onSave = renderDialog({ missing: talentsMissing });
 		await pickMine();
 		await userEvent.click(screen.getByRole('checkbox', { name: 'Also use it in 2 other bundles missing "Arms 31/20"' }));
 		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -102,10 +101,19 @@ describe('BulkBundleDialog', () => {
 		expect(onSave.mock.calls[0][1]).toEqual([]);
 	});
 
+	it('offers no repair of the other bundles when the replacement is Current', async () => {
+		const onSave = renderDialog({ missing: talentsMissing });
+		await userEvent.click(screen.getByRole('combobox', { name: /Talents/ }));
+		await userEvent.click(screen.getByRole('option', { name: 'Current talents' }));
+		expect(screen.queryByRole('checkbox')).toBeNull();
+		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+		expect(onSave.mock.calls[0][1]).toEqual([]);
+	});
+
 	it('shows an unavailable pick without blocking Save, and keeps it', async () => {
 		const onSave = renderDialog({
 			bundle: bundle(GONE_GEAR, MINE),
-			missing: [{ part: 'gearSet', ref: GONE_GEAR, kind: 'unavailable' }],
+			missing: [{ part: 'gearSet', ref: GONE_GEAR, kind: 'unavailable', others: 0 }],
 		});
 		const trigger = screen.getByRole('combobox', { name: /Gear set/ });
 		expect(trigger.textContent).toContain('Pre-BiS (Prot) (not available)');
@@ -114,5 +122,44 @@ describe('BulkBundleDialog', () => {
 		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 		expect(onSave.mock.calls[0][0].gearSet).toMatchObject({ name: 'Pre-BiS', preset: true, group: 'Prot' });
 		expect(onSave.mock.calls[0][1]).toEqual([]);
+	});
+
+	describe('names', () => {
+		const withName = { bundle: bundle(ref('Raid set'), MINE), takenLabels: ['Current bundle', 'Fury raid'] };
+		const nameField = () => screen.getByRole('textbox', { name: 'Name' });
+
+		it('shows the label the picks give the bundle as the name’s placeholder, following the picks', async () => {
+			renderDialog({ ...withName, bundle: null });
+
+			expect(nameField().getAttribute('placeholder')).toBe('Current gear · Current talents · Current rotation · Current settings');
+			await pickMine();
+			expect(nameField().getAttribute('placeholder')).toBe('Current gear · Mine · Current rotation · Current settings');
+		});
+
+		it('keeps Save off while the name is another bundle’s label, whatever its case and spaces, and says so', async () => {
+			renderDialog(withName);
+			const save = screen.getByTestId('bulk-bundle-save');
+
+			await userEvent.clear(nameField());
+			await userEvent.type(nameField(), ' fury RAID ');
+
+			expect(save.hasAttribute('disabled')).toBe(true);
+			expect(nameField().getAttribute('aria-invalid')).toBe('true');
+			expect(screen.getByText('Name already used')).toBeTruthy();
+
+			await userEvent.type(nameField(), '2');
+
+			expect(save.hasAttribute('disabled')).toBe(false);
+			expect(screen.queryByText('Name already used')).toBeNull();
+		});
+
+		it('saves the name trimmed on Enter', async () => {
+			const onSave = renderDialog(withName);
+
+			await userEvent.clear(nameField());
+			await userEvent.type(nameField(), '  Arms main  {Enter}');
+
+			expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'Arms main' }), []);
+		});
 	});
 });

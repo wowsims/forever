@@ -11,9 +11,8 @@ import { useBulkEnchantPicks } from '../../hooks/useBulkEnchantPicks';
 import {
 	addBulkBundle,
 	bulkBundleList,
-	BUNDLE_PART_KEYS,
 	bundleOptions,
-	type BundlePart,
+	bundleProblem,
 	type BundleRepair,
 	countMissing,
 	removeBulkBundle,
@@ -24,7 +23,6 @@ import {
 	takenBundleLabels,
 } from '../../model/builds/bundles';
 import { bulkEnchantPickList, formatEnchantPickSummary, setBulkEnchantPickChecked } from '../../model/builds/enchant_picks';
-import { refName } from '../../model/builds/gear_sets';
 import { BulkBundleDialog } from '../BulkBundleDialog';
 import { BulkBundleList, type BulkBundleListProps } from '../BulkBundleList';
 import { BulkCheckList, type BulkCheckRow } from '../BulkCheckList';
@@ -116,7 +114,6 @@ export const BuildBundles = () => {
 	const openDialog = (bundle: BulkBuildBundle | null) => setDialog(state => ({ open: true, bundle, key: state.key + 1 }));
 	const list = useMemo(() => bulkBundleList(current, parts, bundles, currentChecked), [current, parts, bundles, currentChecked]);
 	const rows = useMemo(() => {
-		const partName = (part: BundlePart) => i18n.t(`bulk_tab.builds.parts.${BUNDLE_PART_KEYS[part]}`);
 		const labels = new Map<number, string>([[-1, i18n.t('bulk_tab.builds.bundles.current')], ...list.map(row => [row.index, row.label] as const)]);
 		// Until the sim is ready no gear set is listed, so a bundle holding one would read as broken.
 		return list
@@ -124,30 +121,16 @@ export const BuildBundles = () => {
 			.map(row => {
 				const earlier = sameAs.get(row.index);
 				const sameAsLabel = row.duplicateOf ?? (earlier === undefined ? undefined : labels.get(earlier));
-				const missingText = (kind: 'missing' | 'unavailable') =>
-					row.missing
-						.filter(part => part.kind === kind)
-						.map(part => i18n.t('bulk_tab.builds.bundles.missing_part', { part: partName(part.part), name: refName(part.ref) }))
-						.join(', ');
-				const problem: BulkBundleListProps['rows'][number]['problem'] = row.missing.some(part => part.kind === 'missing')
-					? {
-							tone: 'danger',
-							text: i18n.t('bulk_tab.builds.bundles.missing', { parts: missingText('missing') }),
-							onFix: () => openDialog(bundles[row.index]),
-						}
-					: row.missing.length
-						? { tone: 'muted', text: i18n.t('bulk_tab.builds.bundles.unavailable', { parts: missingText('unavailable') }) }
-						: undefined;
 				return {
 					key: String(row.index),
 					label: row.label,
 					checked: row.checked,
 					disabledReason: sameAsLabel === undefined ? undefined : i18n.t('bulk_tab.builds.bundles.duplicate', { bundle: sameAsLabel }),
-					problem,
+					problem: bundleProblem(row),
 					parts: row.bundle.name ? row.parts : undefined,
 				};
 			});
-	}, [list, sameAs, ready, bundles]);
+	}, [list, sameAs, ready]);
 	const options = useMemo(() => bundleOptions(parts), [parts]);
 
 	const enchantPickRows = useMemo(
@@ -169,9 +152,10 @@ export const BuildBundles = () => {
 		else replaceBulkBundle(player, editing, bundle);
 		repairBulkBundles(player, repairs);
 	};
-	const editedMissing = list.find(row => row.index === editing)?.missing ?? [];
-	const othersMissing: Partial<Record<BundlePart, number>> = {};
-	for (const { part, ref, kind } of editedMissing) if (kind === 'missing') othersMissing[part] = countMissing(list, part, ref, editing);
+	const editedMissing = (list.find(row => row.index === editing)?.missing ?? []).map(missing => ({
+		...missing,
+		others: missing.kind === 'missing' ? countMissing(list, missing.part, missing.ref, editing) : 0,
+	}));
 
 	return (
 		<BuildBundlesView
@@ -198,7 +182,6 @@ export const BuildBundles = () => {
 						options={options}
 						takenLabels={takenBundleLabels(list, bundles, editing)}
 						missing={editedMissing}
-						othersMissing={othersMissing}
 						onSave={save}
 						onClose={() => setDialog(state => ({ ...state, open: false }))}
 					/>

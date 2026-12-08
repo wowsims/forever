@@ -12,14 +12,14 @@ export interface BulkBundleListProps {
 	/**
 	 * A row with a `disabledReason` shows unchecked and cannot be ticked, whatever `checked` says. A named row's label is
 	 * its name, and `parts` holds its four parts. A row with a `problem` is the same, and its text shows under the label,
-	 * with a Fix button when it has an `onFix`.
+	 * with a Fix button when it is `fixable`, which opens the row's edit.
 	 */
 	rows: ReadonlyArray<{
 		key: string;
 		label: string;
 		checked: boolean;
 		disabledReason?: string;
-		problem?: { text: string; tone: 'danger' | 'muted'; onFix?: () => void };
+		problem?: { text: string; tone: 'danger' | 'muted'; fixable?: boolean };
 		parts?: BulkSetupLabels;
 	}>;
 	onCheckedChange(key: string, checked: boolean): void;
@@ -109,10 +109,11 @@ export const BulkBundleList = ({ current, rows, onCheckedChange, onEdit, onDelet
 						{row.problem && (
 							// Indented past the box and its gap, so the line starts under the label.
 							<div className="flex flex-wrap items-baseline gap-x-2 pl-8 text-xs">
-								<span id={problemId} className={row.problem.tone === 'danger' ? 'text-link-danger' : 'text-muted'}>
-									{`⚠ ${row.problem.text}`}
+								<span className={row.problem.tone === 'danger' ? 'text-link-danger' : 'text-muted'}>
+									<Icon name="triangle-exclamation" aria-hidden className="mr-1" />
+									<span id={problemId}>{row.problem.text}</span>
 								</span>
-								{row.problem.onFix && (
+								{row.problem.fixable && (
 									<Button
 										variant="link"
 										size="sm"
@@ -121,7 +122,7 @@ export const BulkBundleList = ({ current, rows, onCheckedChange, onEdit, onDelet
 											// The Fix button leaves with the problem once saved, so focus moves to the row's Edit button,
 											// which the dialog returns it to.
 											editButtons.current.get(row.key)?.focus();
-											row.problem?.onFix?.();
+											onEdit(row.key);
 										}}>
 										{i18n.t('bulk_tab.builds.bundles.fix')}
 									</Button>

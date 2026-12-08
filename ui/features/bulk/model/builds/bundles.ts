@@ -18,10 +18,10 @@ import type { Stats } from '@sim/proto/stats';
 import { bulkState, patchBulkState, storeBulkBundles } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 
-import { type BulkGearSetEntry, bulkGearSetName, type BulkGearSetPick, pickableBulkGearSets, refName, unavailableBulkGearSets } from './gear_sets';
+import { type BulkGearSetEntry, bulkGearSetName, type BulkGearSetPick, pickableBulkGearSets, unavailableBulkGearSets } from './gear_sets';
 import { bonusStatsKey } from './gear_setups';
 import { type BulkRotationEntry, pickableBulkRotations, rotationKey, rotationLabel } from './rotations';
-import { sameRef, type SavedRef } from './saved_refs';
+import { holdsRef, refName, sameRef, type SavedRef } from './saved_refs';
 import { type BulkSettingsEntry, pickableBulkSettings, settingsContentKey, settingsLabel } from './settings_entries';
 import { type BulkTalentEntry, pickableBulkTalents, talentsLabel } from './talents';
 
@@ -83,7 +83,9 @@ interface BulkBundlePartLabels {
 export type BundlePart = 'gearSet' | 'talents' | 'rotation' | 'settings';
 
 /** The `bulk_tab.builds.parts` key naming each part. */
-export const BUNDLE_PART_KEYS: Record<BundlePart, string> = { gearSet: 'gear_set', talents: 'talents', rotation: 'rotation', settings: 'settings' };
+const BUNDLE_PART_KEYS: Record<BundlePart, string> = { gearSet: 'gear_set', talents: 'talents', rotation: 'rotation', settings: 'settings' };
+
+export const bundlePartLabel = (part: BundlePart): string => i18n.t(`bulk_tab.builds.parts.${BUNDLE_PART_KEYS[part]}`);
 
 export interface MissingPart {
 	part: BundlePart;
@@ -98,7 +100,7 @@ export interface BundleRepair {
 	to: SavedRef;
 }
 
-export interface BulkBundleRow {
+interface BulkBundleRow {
 	/** In the stored list. */
 	index: number;
 	bundle: BulkBuildBundle;
@@ -140,7 +142,7 @@ const resolveBundle = (
 	const missing: MissingPart[] = [];
 	if (gearSet === undefined) {
 		const ref = bundle.gearSet!;
-		missing.push({ part: 'gearSet', ref, kind: parts.unavailableGearSets.some(gated => sameRef(gated, ref)) ? 'unavailable' : 'missing' });
+		missing.push({ part: 'gearSet', ref, kind: holdsRef(parts.unavailableGearSets, ref) ? 'unavailable' : 'missing' });
 	}
 	if (talents === undefined) missing.push({ part: 'talents', ref: bundle.talents!, kind: 'missing' });
 	if (rotation === undefined) missing.push({ part: 'rotation', ref: bundle.rotation!, kind: 'missing' });
@@ -335,6 +337,21 @@ export const repairBulkBundles = (player: Player<any>, repairs: readonly BundleR
 		return next;
 	});
 	if (changed) setBundles(player, repaired);
+};
+
+/** The line under a bundle that holds a missing part. It is fixable while a part is missing, and muted when parts are only unavailable. */
+export const bundleProblem = ({ missing }: { missing: readonly MissingPart[] }): { text: string; tone: 'danger' | 'muted'; fixable: boolean } | undefined => {
+	const text = (kind: MissingPart['kind']) => {
+		const parts = missing
+			.filter(part => part.kind === kind)
+			.map(part => i18n.t('bulk_tab.builds.bundles.missing_part', { part: bundlePartLabel(part.part), name: refName(part.ref) }))
+			.join(', ');
+		return i18n.t(`bulk_tab.builds.bundles.${kind}`, { parts });
+	};
+	const hasMissing = missing.some(part => part.kind === 'missing');
+	const hasUnavailable = missing.some(part => part.kind === 'unavailable');
+	if (hasMissing) return { text: [text('missing'), ...(hasUnavailable ? [text('unavailable')] : [])].join('. '), tone: 'danger', fixable: true };
+	return hasUnavailable ? { text: text('unavailable'), tone: 'muted', fixable: false } : undefined;
 };
 
 /** How many other rows miss the same part ref, each one a repair fixes too. */

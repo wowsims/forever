@@ -30,6 +30,7 @@ import {
 	bulkBundleRuns,
 	bundleNameTaken,
 	bundleOptions,
+	bundleProblem,
 	bundleRefs,
 	countMissing,
 	type CurrentBundle,
@@ -507,5 +508,19 @@ describe('broken bundles', () => {
 		};
 
 		expect(bundleRefs(picks).gearSet).toEqual(gearRef('Pre-BiS', true, 'Fury'));
+	});
+
+	it('words a bundle problem: danger and fixable when a part is missing, muted when parts are only unavailable', () => {
+		const talents: MissingPart = { part: 'talents', ref: talentRef('Gone', false), kind: 'missing' };
+		const gear: MissingPart = { part: 'gearSet', ref: gearRef('Pre-BiS', true, 'Prot'), kind: 'unavailable' };
+
+		expect(bundleProblem({ missing: [] })).toBeUndefined();
+		expect(bundleProblem({ missing: [talents] })).toEqual({ text: 'Missing: Talents "Gone"', tone: 'danger', fixable: true });
+		expect(bundleProblem({ missing: [gear, talents] })).toEqual({
+			text: 'Missing: Talents "Gone". Not available right now: Gear set "Pre-BiS (Prot)"',
+			tone: 'danger',
+			fixable: true,
+		});
+		expect(bundleProblem({ missing: [gear] })).toEqual({ text: 'Not available right now: Gear set "Pre-BiS (Prot)"', tone: 'muted', fixable: false });
 	});
 });

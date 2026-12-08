@@ -50,8 +50,13 @@ export const useBulkBundles = (): {
 		(): CurrentBundle => ({ gear, bonusStats, talentsString, rotation, settings }),
 		[gear, bonusStats, talentsString, rotation, settings],
 	);
-	const gearSets = useMemo(() => (ready ? bulkGearSetEntries(presets.gear, savedGear, player) : NO_GEAR_SETS), [ready, presets, savedGear, player]);
-	const unavailableGearSets = useMemo(() => (ready ? unavailableBulkGearSets(presets.gear, player) : NO_GEAR_REFS), [ready, presets, player]);
+	const { gearSets, unavailableGearSets } = useMemo(
+		() =>
+			ready
+				? { gearSets: bulkGearSetEntries(presets.gear, savedGear, player), unavailableGearSets: unavailableBulkGearSets(presets.gear, player) }
+				: { gearSets: NO_GEAR_SETS, unavailableGearSets: NO_GEAR_REFS },
+		[ready, presets, savedGear, player],
+	);
 	const talents = useMemo(() => bulkTalentEntries(presets.talents, savedTalents), [presets, savedTalents]);
 	const rotations = useMemo(() => bulkRotationEntries(presets.rotations, savedRotations), [presets, savedRotations]);
 	const settingsEntries = useMemo(() => bulkSettingsEntries(presets, savedSettings, host), [presets, savedSettings, host]);
