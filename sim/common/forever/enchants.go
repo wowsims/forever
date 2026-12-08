@@ -92,7 +92,7 @@ func init() {
 	// EffectID: 912, Proc SpellID: 13907
 	// Permanently enchant a melee weapon to have a chance of stunning and doing heavy damage to demons.
 	// https://www.wowhead.com/forever/spell=13915
-	// Observed PPM in EV-0277. The sim does not model the stun.
+	// Observed PPM in EV-0277.
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{
 		Name:           "Enchant Weapon - Demonslaying",
 		EnchantID:      912,
