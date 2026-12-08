@@ -2054,7 +2054,7 @@ func BuildItemNamePostfix(itemId int, instance *dbc.DBC) string {
 func TryParseProcEffect(parsed *proto.UIItem, itemEffect *proto.ItemEffect, instance *dbc.DBC, groupMapProc map[string]Group) EffectParseResult {
 	if itemEffect.GetProc() != nil && aboveEffectFloor(parsed) {
 		// Effect was already manually implemented
-		if implementedByHand(parsed.Id) {
+		if extra, ok := shared.ItemEffectExtras[parsed.Id]; implementedByHand(parsed.Id) || ok && extra.SpellID == itemEffect.BuffId {
 			return EffectParseResultSuccess
 		}
 

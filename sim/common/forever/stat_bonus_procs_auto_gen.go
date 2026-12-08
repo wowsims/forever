@@ -321,21 +321,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Each swing alternates your attack speed between 100% faster and 50% slower.
-	// https://www.wowhead.com/forever/spell=1293881
-	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
-	//	Callback:           core.CallbackEmpty,
-	//	ProcMask:           core.ProcMaskUnknown,
-	//	Outcome:            core.OutcomeEmpty,
-	//	RequireDamageDealt: false
-	// }, []shared.ItemVariant{
-	//	{ItemID: 9425, ItemName: "Pendulum of Doom - Pendulum of Doom"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Punctures target's armor, lowering it by 100.
 	// https://www.wowhead.com/forever/spell=1293005
 	// unsupported: states no rate

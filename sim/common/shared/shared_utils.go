@@ -409,6 +409,17 @@ var ProcTriggerExtras = map[int32]func(trigger *core.ProcTrigger){}
 // The same for an enchant's generated proc, by enchant id, given the wearer: Insight rolls once per cast.
 var EnchantProcTriggerExtras = map[int32]func(character *core.Character, trigger *core.ProcTrigger){}
 
+// An effect of an item's equip spell that no builder runs, applied beside the item's generated effects
+// so they stay generated: Pendulum of Doom's swing speed. The generator lists the spell as implemented.
+type ItemEffectExtra struct {
+	SpellID int32 // The equip spell the effect implements.
+	Apply   core.ApplyEffect
+}
+
+// The extras by item id. Hand-written code fills it from init; the item needs at least one generated
+// effect for the extra to run.
+var ItemEffectExtras = map[int32]ItemEffectExtra{}
+
 // How much longer than its spells state the buff of an item's generated proc lasts, by item id:
 // Felstriker's buff counts its 3 s from the spell batch its proc would land in.
 var ProcBuffDurationExtras = map[int32]time.Duration{}
@@ -2029,6 +2040,9 @@ func (s effectSource) registerEffect(apply core.ApplyEffect) {
 			core.NewItemEffect(s.id, func(agent core.Agent) {
 				for _, apply := range generatedItemEffects[s.id] {
 					apply(agent)
+				}
+				if extra, ok := ItemEffectExtras[s.id]; ok {
+					extra.Apply(agent)
 				}
 			})
 		}

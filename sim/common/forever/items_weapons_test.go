@@ -2634,3 +2634,76 @@ func TestTheChiefsEnforcerStunsWhetherOrNotTheStrikeLands(t *testing.T) {
 		}
 	}
 }
+
+// Pendulum of Doom 9425's swings alternate between its fast state 1293885 and its slow state 1293886: half
+// and one and a half times the weapon's swing time. A main-hand special keeps the state, a Windfury Totem
+// hit turns it, and the first swing picks either state.
+func TestPendulumOfDoomAlternatesItsSwingSpeed(t *testing.T) {
+	sim, character := weaponWearer(t, proto.Class_ClassWarrior, 9425, 1)
+	enemy := character.CurrentTarget
+	fast := character.GetAura("Pendulum of Doom - Fast")
+	slow := character.GetAura("Pendulum of Doom - Slow")
+	if fast == nil || slow == nil {
+		t.Fatal("9425 registers no fast or no slow state")
+	}
+	speed := character.AutoAttacks.MH().SwingSpeed
+	fastRow, slowRow := spelldata.MustFind(1293885), spelldata.MustFind(1293886)
+	want := map[*core.Aura]time.Duration{
+		fast: core.DurationFromSeconds(speed / (1 + fastRow.EffectN(1).Average()/100)),
+		slow: core.DurationFromSeconds(speed * (1 + slowRow.EffectN(1).Average()/100)),
+	}
+
+	swing := character.AutoAttacks.MHAuto()
+	character.AutoAttacks.EnableAutoSwing(sim)
+	var swingAt []time.Duration
+	var states []*core.Aura
+	for steps := 0; len(swingAt) < 7; steps++ {
+		if steps > 10000 {
+			t.Fatalf("the wearer swung %d times in 10000 steps", len(swingAt))
+		}
+		casts := swing.SpellMetrics[enemy.UnitIndex].Casts
+		sim.Step()
+		if swing.SpellMetrics[enemy.UnitIndex].Casts == casts {
+			continue
+		}
+		if fast.IsActive() == slow.IsActive() {
+			t.Fatalf("after the swing at %v the fast state reads %v and the slow one %v, want one of them", sim.CurrentTime, fast.IsActive(), slow.IsActive())
+		}
+		swingAt = append(swingAt, sim.CurrentTime)
+		states = append(states, core.Ternary(fast.IsActive(), fast, slow))
+	}
+	for i := 1; i < len(swingAt); i++ {
+		if states[i] == states[i-1] {
+			t.Errorf("swing %d keeps the %s state of the swing before it, want the other", i, states[i].Label)
+		}
+		if got := swingAt[i] - swingAt[i-1]; got != want[states[i-1]] {
+			t.Errorf("swing %d comes %v after the one that put up %s, want %v", i, got, states[i-1].Label, want[states[i-1]])
+		}
+	}
+
+	character.AutoAttacks.CancelAutoSwing(sim)
+	before := core.Ternary(fast.IsActive(), fast, slow)
+	special := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit}
+	character.OnSpellHitDealt(sim, special, &core.SpellResult{Target: enemy, Outcome: core.OutcomeHit})
+	if !before.IsActive() {
+		t.Errorf("a main-hand special turned the %s state off, want it kept", before.Label)
+	}
+	totem := &core.Spell{ActionID: core.ActionID{SpellID: 10610}, ProcMask: core.ProcMaskMeleeMHSpecial, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit}
+	character.OnSpellHitDealt(sim, totem, &core.SpellResult{Target: enemy, Outcome: core.OutcomeMiss})
+	if before.IsActive() {
+		t.Errorf("a missed Windfury Totem hit kept the %s state, want the other", before.Label)
+	}
+
+	firsts := map[string]int{}
+	for seed := range int64(40) {
+		sim, character := weaponWearer(t, proto.Class_ClassWarrior, 9425, 1)
+		sim.Reseed(seed)
+		fast, slow := character.GetAura(fast.Label), character.GetAura(slow.Label)
+		character.AutoAttacks.EnableAutoSwing(sim)
+		stepWhile(t, sim, func() bool { return !fast.IsActive() && !slow.IsActive() })
+		firsts[core.Ternary(fast.IsActive(), fast, slow).Label]++
+	}
+	if len(firsts) != 2 {
+		t.Errorf("the first swings of 40 iterations put up %v, want both states", firsts)
+	}
+}

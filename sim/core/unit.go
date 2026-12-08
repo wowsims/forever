@@ -677,6 +677,13 @@ func (unit *Unit) MultiplyMeleeSpeed(sim *Simulation, amount float64) {
 	unit.AutoAttacks.UpdateSwingTimers(sim)
 }
 
+// MultiplyMeleeSpeed for a change to the unit's own swing that its pets do not inherit.
+func (unit *Unit) MultiplyOwnMeleeSpeed(sim *Simulation, amount float64) {
+	unit.PseudoStats.MeleeSpeedMultiplier *= amount
+	unit.updateMeleeAttackSpeed()
+	unit.AutoAttacks.UpdateSwingTimers(sim)
+}
+
 // For an attack speed aura that swings the weapon as a faster, lighter one: the swings speed up as
 // melee speed does, and WeaponSpeedMultiplier carries the factor for the procs that read the weapon's
 // speed and the strikes that read its damage.

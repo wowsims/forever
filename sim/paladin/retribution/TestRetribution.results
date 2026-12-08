@@ -1677,10 +1677,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-PendulumofDoom-9425"
  value: {
-  dps: 921.99573
-  tps: 753.546
-  dtps: 6.30816
-  hps: 41.186
+  dps: 903.13995
+  tps: 737.47584
+  dtps: 5.25272
+  hps: 39.49761
  }
 }
 dps_results: {
