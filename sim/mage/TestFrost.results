@@ -504,6 +504,20 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-EnchantWeapon-Demonslaying-912"
+ value: {
+  dps: 827.40525
+  tps: 764.28314
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-EnchantWeapon-Dismantle-7210"
+ value: {
+  dps: 827.40525
+  tps: 764.28314
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
   dps: 827.40525

@@ -918,6 +918,22 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-EnchantWeapon-Demonslaying-912"
+ value: {
+  dps: 683.61361
+  tps: 448.47501
+  dtps: 4.3868
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-EnchantWeapon-Dismantle-7210"
+ value: {
+  dps: 683.61361
+  tps: 448.47501
+  dtps: 4.3868
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
   dps: 683.61361

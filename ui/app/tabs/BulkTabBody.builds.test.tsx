@@ -30,7 +30,7 @@ import { memoryEnv } from '@testing/sim/memory_env';
 import { compareGearSet } from '@testing/storybook/fixtures/bulk-compare';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant } from '@testing/storybook/fixtures/protos';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -189,7 +189,10 @@ const mount = ({
 			store,
 			isNative: false,
 			env: memoryEnv(),
-			db: { lookupEquipmentSpec: gearOfSpec, getEnchants: () => [] },
+			db: { lookupEquipmentSpec: gearOfSpec, getEnchants: () => [], getZone: () => undefined },
+			getShowDamageMetrics: () => true,
+			getShowHealingMetrics: () => false,
+			getShowThreatMetrics: () => false,
 		},
 		storeKey: STORE_KEY,
 		getPlayerSpec: () => PlayerSpecs.DpsWarrior,
@@ -646,6 +649,30 @@ describe('BulkTabBody in Builds mode', () => {
 		]);
 		expect(descriptions(later)).toEqual([`Same as ${earlier}`]);
 		expect(bulkState(player).bundles).toEqual([stamina, agility]);
+	});
+
+	it("shows an encounter's card on its label's hover, with no source badge on the current encounter's", async () => {
+		mount({ currentEncounter: encounter(120) });
+		const label = (name: string) => within(screen.getByTestId('bulk-encounters')).getByText(name, { selector: 'label' });
+		// react-tooltip mounts a tooltip before it shows it, so the card is read once the show class is on.
+		const shown = () => screen.queryAllByRole('tooltip').filter(tooltip => tooltip.classList.contains('react-tooltip__show'));
+		const shownCard = async () => {
+			await waitFor(() => expect(shown()).toHaveLength(1));
+			return within(shown()[0]!).getByTestId('encounter-card');
+		};
+
+		for (const [name, badges] of [
+			['Patchwerk', ['Preset']],
+			['Council', ['Saved']],
+			['Current encounter', []],
+		] as const) {
+			await userEvent.hover(label(name));
+			const card = await shownCard();
+			expect(within(card).getByText(name)).toBeTruthy();
+			expect(texts(within(card).queryAllByTestId('encounter-card-source'))).toEqual(badges);
+			await userEvent.unhover(label(name));
+			await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+		}
 	});
 
 	it('disables an encounter that sims like the ticked current one and a later duplicate of an earlier ticked one, naming it, keeping its stored state', () => {
