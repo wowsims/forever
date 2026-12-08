@@ -705,6 +705,24 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-EnchantWeapon-Demonslaying-912"
+ value: {
+  dps: 533.8347
+  tps: 1806.90747
+  dtps: 315.9777
+  hps: 105.09509
+ }
+}
+dps_results: {
+ key: "TestFeralBear-AllItems-EnchantWeapon-Dismantle-7210"
+ value: {
+  dps: 533.8347
+  tps: 1806.90747
+  dtps: 315.9777
+  hps: 105.09509
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
   dps: 544.24138

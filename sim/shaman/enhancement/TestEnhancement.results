@@ -604,6 +604,24 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-EnchantWeapon-Demonslaying-912"
+ value: {
+  dps: 937.08102
+  tps: 691.34549
+  dtps: 7.18275
+  hps: 36.71861
+ }
+}
+dps_results: {
+ key: "TestEnhancement-AllItems-EnchantWeapon-Dismantle-7210"
+ value: {
+  dps: 937.08102
+  tps: 691.34549
+  dtps: 7.18275
+  hps: 36.71861
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
   dps: 952.67093
