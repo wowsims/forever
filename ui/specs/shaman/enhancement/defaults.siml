@@ -29,13 +29,13 @@ gear:
   finger2    don_julios_band
   trinket1   heart_of_wyrmthalak
   trinket2   blackhands_breadth
-  main_hand  manual_crowd_pummeler + weapon_crusader
+  main_hand  the_unstoppable_force + enchant_2h_weapon_spellblasting
   ranged     totem_of_the_maelstrom
   bonus_stats()
   enable_item_swap
 
 item_swap:
-  main_hand  the_unstoppable_force + enchant_2h_weapon_spellblasting
+  main_hand  manual_crowd_pummeler + weapon_crusader
   prepull_bonus_stats()
 
 consumables:
@@ -43,7 +43,7 @@ consumables:
   food bat_hachee
   conjured demonic_rune
   explosive saf_t_clever_dynamite
-  mh_imbue frost_oil
+  mh_imbue shadow_oil
   potions full_moonshine,
       minor_mana_potion,
       minor_rejuvenation_potion,
@@ -100,7 +100,7 @@ consumables:
       gift_of_arthas,
       elixir_of_the_phalanx,
       elixir_of_fire_power
-  swap_mh_imbue shadow_oil
+  swap_mh_imbue frost_oil
   resource_pot major_mana_potion
 
 buffs:
@@ -144,6 +144,8 @@ apl:
 cooldowns:
 
 prepull:
+  // Expects MCP in the swap set. Equipping it starts its 30s cooldown, which ends at the pull.
+  -30s item_swap(swap1) if $using_mcp
   -5.5s cast water_shield
   -4s cast windfury_totem
   -3s cast mana_spring_totem
@@ -160,8 +162,8 @@ priority:
   cast mana_spring_totem if totem_remaining_time(water) <= 2s
   cast magma_totem if totem_remaining_time(fire) <= 2s
   autocast_other_cooldowns
-  item_swap(swap1)
-      if spell(item.manual_crowd_pummeler).is_known
+  item_swap(main)
+      if $using_mcp
       and not spell(item.manual_crowd_pummeler).is_ready
       and not aura(haste).is_active
   group "Single Target Rotation" if number_targets == 1
