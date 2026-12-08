@@ -15,6 +15,7 @@ import {
 	bundleProblem,
 	type BundleRepair,
 	countMissing,
+	moveBulkBundle,
 	removeBulkBundle,
 	repairBulkBundles,
 	replaceBulkBundle,
@@ -169,6 +170,8 @@ export const BuildBundles = () => {
 				onCheckedChange: (key, checked) => setBulkBundleChecked(player, Number(key), checked),
 				onEdit: key => openDialog(bundles[Number(key)]),
 				onDelete: key => removeBulkBundle(player, Number(key)),
+				// Rows hidden until the sim is ready keep their stored places, so the drop lands before the row it names.
+				onMove: (key, to) => moveBulkBundle(player, Number(key), to < rows.length ? Number(rows[to]!.key) : bundles.length),
 				testIds: { list: 'bulk-bundles', row: 'bulk-bundle', current: 'bulk-bundle-current' },
 			}}
 			onNew={() => openDialog(null)}
