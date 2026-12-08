@@ -7,7 +7,7 @@ export interface BulkCheckRow {
 	ref: SavedRef;
 	name: string;
 	summary: string;
-	/** The label's tooltip in place of the summary. */
+	/** The label's tooltip in place of the summary. A row with a `disabledReason` shows the reason instead. */
 	tooltip?: ReactNode;
 	checked: boolean;
 	duplicate: boolean;

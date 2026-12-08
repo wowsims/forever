@@ -35,7 +35,6 @@ type Story = StoryObj<typeof meta>;
 export const Inline: Story = { args: { layout: 'inline' } };
 export const Split: Story = { args: { layout: 'split' } };
 export const WithTooltip: Story = { args: { labelTooltip: 'Seconds of <b>human</b> reaction time before each cast.' } };
-// A card frames itself, so the tooltip drops its padding and width cap.
 export const WithFramedTooltip: Story = {
 	args: {
 		labelTooltip: (

@@ -568,13 +568,10 @@ describe('BulkTabBody in Builds mode', () => {
 		mount({ currentEncounter: encounter(120) });
 		const label = (name: string) => within(screen.getByTestId('bulk-encounters')).getByText(name, { selector: 'label' });
 		// react-tooltip mounts a tooltip before it shows it, so the card is read once the show class is on.
+		const shown = () => screen.queryAllByRole('tooltip').filter(tooltip => tooltip.classList.contains('react-tooltip__show'));
 		const shownCard = async () => {
-			let card: HTMLElement | undefined;
-			await waitFor(() => {
-				const tooltip = screen.getAllByRole('tooltip').find(element => element.classList.contains('react-tooltip__show'));
-				card = within(tooltip!).getByTestId('encounter-card');
-			});
-			return card!;
+			await waitFor(() => expect(shown()).toHaveLength(1));
+			return within(shown()[0]!).getByTestId('encounter-card');
 		};
 
 		for (const [name, badges] of [
