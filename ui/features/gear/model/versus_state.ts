@@ -2,7 +2,7 @@ import { type VersusEffect, VersusEffectKind } from '@generated/proto/api';
 import { type AreaType, CreatureFamily, MobType, type Stat, type Target } from '@generated/proto/common';
 import type { UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { translateStat } from '@i18n/localization';
+import { translateAreaType, translateCreatureFamily, translateMobType, translateStat } from '@i18n/localization';
 import { signedStatAmount } from '@sim/proto/stats';
 import { targetMobType } from '@sim/proto/target';
 import type { PillTone } from '@ui-kit/Pill';
@@ -48,6 +48,14 @@ export const itemVersusChips = (item: UIItem, targets: ReadonlyArray<Target>, ar
 	...item.creatureFamilies.map(value => ({ kind: 'family' as const, value, ...familyState(value, targets) })),
 	...item.areaTypes.map(value => ({ kind: 'area' as const, value, ...areaState(value, areaTypes) })),
 ];
+
+export const chipName = (chip: Pick<VersusChip, 'kind' | 'value'>) =>
+	chip.kind === 'mobType' ? translateMobType(chip.value) : chip.kind === 'family' ? translateCreatureFamily(chip.value) : translateAreaType(chip.value);
+
+export const chipLabel = (chip: VersusChip) => {
+	const name = chipName(chip);
+	return chip.state === 'partial' ? i18n.t('gear_tab.versus.partial', { name, matched: chip.matched, total: chip.total }) : name;
+};
 
 /** The mob types, creature families or area types the effect names, by `kind`. */
 export const versusEffectValues = (effect: VersusEffect, kind: VersusChip['kind']): ReadonlyArray<number> =>

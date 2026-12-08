@@ -2,7 +2,7 @@ import type { VersusEffect } from '@generated/proto/api';
 import { type AreaType, CreatureFamily, type Target } from '@generated/proto/common';
 import type { UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { translateAreaType, translateCreatureFamily, translateMobType } from '@i18n/localization';
+import { translateCreatureFamily, translateMobType } from '@i18n/localization';
 import { useSim } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { targetMobType } from '@sim/proto/target';
@@ -11,10 +11,17 @@ import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { Fragment, useId } from 'react';
 import { useStore } from 'zustand';
 
-import { itemVersusChips, namesVersus, VERSUS_TONES, type VersusChip, versusEffectFactor, versusEffectValues, versusStatLines } from '../../model/versus_state';
-
-const chipName = (chip: VersusChip) =>
-	chip.kind === 'mobType' ? translateMobType(chip.value) : chip.kind === 'family' ? translateCreatureFamily(chip.value) : translateAreaType(chip.value);
+import {
+	chipLabel,
+	chipName,
+	itemVersusChips,
+	namesVersus,
+	VERSUS_TONES,
+	type VersusChip,
+	versusEffectFactor,
+	versusEffectValues,
+	versusStatLines,
+} from '../../model/versus_state';
 
 // A family chip names a target by its family, or by its mob type when it has none.
 const targetName = (chip: VersusChip, target: Target) =>
@@ -81,7 +88,7 @@ export const VersusChipsView = ({ item, targets, areaTypes, versusEffects }: Ver
 							aria-describedby={`${id}-text`}
 							testId="gear-versus-chip"
 							{...tooltipAnchorProps(id)}>
-							{chip.state === 'partial' ? i18n.t('gear_tab.versus.partial', { name, matched: chip.matched, total: chip.total }) : name}
+							{chipLabel(chip)}
 						</Pill>
 						<span id={`${id}-text`} className="sr-only">
 							{[...values, reason].join('. ')}

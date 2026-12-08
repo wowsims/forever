@@ -311,9 +311,10 @@ new field.
 
 ## The guard tests
 
-`go test ./tools/database/...` needs no game files database. It is the "Test the buff generator" step
-of `.github/workflows/run_tests.yml`, the gate list run locally before each commit. Only
-`TestManifestAnchorsMatchTheGameFiles` and `TestProcShapeOfNamedSpells` skip without a database.
+`go test ./tools/database/...` needs no game files database. It is the "Test the buff generator and the tooltip compiler"
+step of `.github/workflows/run_tests.yml`, the gate list run locally before each commit. The tests that read `wowsims.db`
+or the DBC inputs skip without them: every test that calls `withDBCInputs`, `TestItemSpellTextsCompile` among them, and
+those that open the database, such as `TestManifestAnchorsMatchTheGameFiles` and `TestProcShapeOfNamedSpells`.
 
 | Test                                                                       | What it holds                                                                                                                                        |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |

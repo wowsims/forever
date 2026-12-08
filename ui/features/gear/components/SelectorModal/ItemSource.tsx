@@ -3,10 +3,11 @@ import { type DropSource, DungeonDifficulty, UIItem as Item, UIItem_FactionRestr
 import i18n from '@i18n/config';
 import { ActionId } from '@sim/proto/action_id';
 import { difficultyNames, professionNames, REP_LEVEL_NAMES } from '@sim/proto/names';
+import { sourceTooltipAnchor } from '@sim/proto/tooltips';
 import type { Sim } from '@sim/sim';
 import { Button } from '@ui-kit/Button';
+import { GameAnchor } from '@ui-kit/GameAnchor';
 import { Popover } from '@ui-kit/Popover';
-import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
 import { type ReactNode, useEffect, useState } from 'react';
 
 export interface ItemSourceProps {
@@ -33,10 +34,11 @@ const FactionIcon = ({ restriction }: { restriction?: UIItem_FactionRestriction 
 // A world drop has a name and no zone.
 const isWorldDrop = ({ zoneId, otherName }: DropSource): boolean => !zoneId && !!otherName;
 
-const SourceLink = ({ href, children }: { href: string; children: ReactNode }) => (
-	<WowheadAnchor href={href} target="_blank" className="relative z-1">
+// Every source but PvP opens the source's own tooltip; PvP's link is the item's page, and its tooltip the item's.
+const SourceLink = ({ href, tooltip, children }: { href: string; tooltip?: Record<string, string>; children: ReactNode }) => (
+	<GameAnchor href={href} target="_blank" className="relative z-1" {...tooltip}>
 		<small>{children}</small>
-	</WowheadAnchor>
+	</GameAnchor>
 );
 
 // False for a source it cannot name: a quest with no name, or a drop in a zone the database lacks.
@@ -47,16 +49,27 @@ const canShowSource = ({ source }: ItemSourceEntry, { item, sim }: SourceContext
 	return false;
 };
 
-const renderSource = ({ source }: ItemSourceEntry, { item, sim }: SourceContext): ReactNode => {
+const renderSource = (entry: ItemSourceEntry, { item, sim }: SourceContext): ReactNode => {
+	const { source } = entry;
+	const tooltip = sourceTooltipAnchor(entry, item.id);
 	switch (source.oneofKind) {
 		case 'crafted': {
 			const src = source.crafted;
 			const href = src.spellId ? ActionId.makeSpellUrl(src.spellId) : ActionId.makeItemUrl(item.id);
-			return <SourceLink href={href}>{professionNames.get(src.profession) ?? i18n.t('common.sources.unknown')}</SourceLink>;
+			return (
+				<SourceLink tooltip={tooltip} href={href}>
+					{professionNames.get(src.profession) ?? i18n.t('common.sources.unknown')}
+				</SourceLink>
+			);
 		}
 		case 'drop': {
 			const src = source.drop;
-			if (isWorldDrop(src)) return <SourceLink href={ActionId.makeItemUrl(item.id)}>{src.otherName}</SourceLink>;
+			if (isWorldDrop(src))
+				return (
+					<SourceLink tooltip={tooltip} href={ActionId.makeItemUrl(item.id)}>
+						{src.otherName}
+					</SourceLink>
+				);
 
 			const zone = sim.db.getZone(src.zoneId)!;
 			const npc = sim.db.getNpc(src.npcId);
@@ -70,7 +83,7 @@ const renderSource = ({ source }: ItemSourceEntry, { item, sim }: SourceContext)
 			const category = src.category ? ` - ${src.category}` : '';
 			if (npc) {
 				return (
-					<SourceLink href={ActionId.makeNpcUrl(npc.id)}>
+					<SourceLink tooltip={tooltip} href={ActionId.makeNpcUrl(npc.id)}>
 						<span>
 							{zoneText}
 							<br />
@@ -81,7 +94,7 @@ const renderSource = ({ source }: ItemSourceEntry, { item, sim }: SourceContext)
 			}
 			if (src.otherName) {
 				return (
-					<SourceLink href={ActionId.makeZoneUrl(zone.id)}>
+					<SourceLink tooltip={tooltip} href={ActionId.makeZoneUrl(zone.id)}>
 						<span>
 							{zoneText}
 							<br />
@@ -90,12 +103,16 @@ const renderSource = ({ source }: ItemSourceEntry, { item, sim }: SourceContext)
 					</SourceLink>
 				);
 			}
-			return <SourceLink href={ActionId.makeZoneUrl(zone.id)}>{zone.name}</SourceLink>;
+			return (
+				<SourceLink tooltip={tooltip} href={ActionId.makeZoneUrl(zone.id)}>
+					{zone.name}
+				</SourceLink>
+			);
 		}
 		case 'quest': {
 			const src = source.quest;
 			return (
-				<SourceLink href={ActionId.makeQuestUrl(src.id)}>
+				<SourceLink tooltip={tooltip} href={ActionId.makeQuestUrl(src.id)}>
 					<span>
 						{i18n.t('common.sources.quest')}
 						<FactionIcon restriction={item.factionRestriction} />
@@ -108,7 +125,7 @@ const renderSource = ({ source }: ItemSourceEntry, { item, sim }: SourceContext)
 		case 'rep': {
 			const src = source.rep;
 			return (
-				<SourceLink href={ActionId.makeFactionUrl(src.repFactionId)}>
+				<SourceLink tooltip={tooltip} href={ActionId.makeFactionUrl(src.repFactionId)}>
 					<span>
 						{sim.db.getRepFaction(src.repFactionId)?.name || i18n.t('common.sources.unknown')} - {REP_LEVEL_NAMES[src.repLevel]}
 						<FactionIcon restriction={item.factionRestriction} />
@@ -121,7 +138,7 @@ const renderSource = ({ source }: ItemSourceEntry, { item, sim }: SourceContext)
 		case 'soldBy': {
 			const src = source.soldBy;
 			return (
-				<SourceLink href={ActionId.makeNpcUrl(src.npcId)}>
+				<SourceLink tooltip={tooltip} href={ActionId.makeNpcUrl(src.npcId)}>
 					<span>
 						{i18n.t('common.sources.sold_by')}
 						<br />

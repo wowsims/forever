@@ -36,6 +36,8 @@ export interface UISlice {
 	showHealingMetrics: boolean;
 	showExperimental: boolean;
 	showPowerTools: boolean;
+	/** Tooltips show the game files' base values instead of the player's. */
+	staticTooltips: boolean;
 	wasmConcurrency: number;
 	showQuickSwap: boolean;
 	showEPValues: boolean;
@@ -321,6 +323,7 @@ const initialState = (): SimState => ({
 		showHealingMetrics: false,
 		showExperimental: false,
 		showPowerTools: false,
+		staticTooltips: false,
 		wasmConcurrency: 0,
 		showQuickSwap: true,
 		showEPValues: false,

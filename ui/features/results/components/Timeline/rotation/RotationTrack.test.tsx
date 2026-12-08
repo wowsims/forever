@@ -18,8 +18,7 @@ import { RotationTrack } from './RotationTrack';
 
 vi.mock('@sim/state/subscriptions', async () => mockSubscriptions());
 
-// The row icon is `useActionId` plus `useWowheadDataset`. Letting them run here would put a
-// Wowhead fetch behind every row.
+// The row icon runs `useActionId`; letting it run here would put an icon fetch behind every row.
 vi.mock('./RotationRowIcon', () => ({ RotationRowIcon: () => <a data-testid="rotation-row-icon" /> }));
 
 // The player's rotation, unchanged since the run in the cases that click a cast.

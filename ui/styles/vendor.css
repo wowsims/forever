@@ -11,9 +11,10 @@
 	padding: 0;
 }
 
-/* The tooltip can open over the next option of a hover-opened menu, and a pointer landing on it leaves the menu. */
+/* The game tooltip is clickable and covers the next options of a hover-opened menu or popover, so moving onto it would close
+   the menu. While the pointer is in one, the tooltip lets the pointer through. */
 @media (pointer: fine) {
-	.wowhead-tooltip {
+	body:has([role='menu']:hover, .ui-popover:hover) #spell-tooltip {
 		pointer-events: none;
 	}
 }

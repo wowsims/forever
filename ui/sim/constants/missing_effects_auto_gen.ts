@@ -517,7 +517,7 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 	[
 		9492, // Electromagnetic Gigaflux Reactivator
 		[
-			"Channels a bolt of lightning and hurls it towards all enemies in front of the caster causing 162 Nature damage. The caster is then surrounded by a barrier of electricity for 5min.", // 11826 - https://www.wowhead.com/forever/spell=11826
+			"Channels a bolt of lightning and hurls it towards all enemies in front of the caster causing 199 Nature damage. The caster is then surrounded by a barrier of electricity for 5min.", // 11826 - https://www.wowhead.com/forever/spell=11826
 		]
 	],
 	[
@@ -2434,7 +2434,7 @@ export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 			[
 				6,
 				[
-					"Taking damage while at or below 20% health grants you a shield, absorbing 1 damage for 10s. This effect can only trigger once every 4 min.", // 1293670 - https://www.wowhead.com/forever/spell=1293670
+					"Taking damage while at or below 20% health grants you a shield, absorbing 0 damage for 10s. This effect can only trigger once every 4 min.", // 1293670 - https://www.wowhead.com/forever/spell=1293670
 				],
 			],
 		]),

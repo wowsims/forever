@@ -20,10 +20,10 @@ import { ActionId } from '@sim/proto/action_id';
 import { signedStatAmount } from '@sim/proto/stats';
 import { AccordionItem } from '@ui-kit/Accordion';
 import { Button } from '@ui-kit/Button';
+import { GameIcon } from '@ui-kit/GameIcon';
 import { Icon } from '@ui-kit/Icon';
 import { Pill } from '@ui-kit/Pill';
 import { Table, TableCell, TableHeaderCell, TableRow } from '@ui-kit/Table';
-import { WowheadIcon } from '@ui-kit/WowheadIcon';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useStore } from 'zustand';
@@ -130,7 +130,7 @@ const SourceLabel = ({ actionId, label }: { actionId: ActionId; label?: string }
 	const { iconUrl, name } = useActionId(actionId);
 	return (
 		<>
-			<WowheadIcon as="div" className="size-4 flex-none border border-border" testId="character-stats-versus-source-icon" iconUrl={iconUrl} />
+			<GameIcon as="div" className="size-4 flex-none border border-border" testId="character-stats-versus-source-icon" iconUrl={iconUrl} />
 			{label ?? name}
 		</>
 	);

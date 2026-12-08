@@ -119,3 +119,6 @@ export const formatName = (name: string): string => {
 };
 
 export const kebabCase = (text: string): string => text.toLowerCase().replaceAll(' ', '-');
+
+/** "Undead and Demon", in the language's own list. */
+export const formatList = (names: ReadonlyArray<string>) => new Intl.ListFormat(i18n.language || 'en', { type: 'conjunction' }).format(names);

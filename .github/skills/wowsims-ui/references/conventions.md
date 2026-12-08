@@ -111,7 +111,9 @@ Two traps:
 ## Localization
 
 `en` is the only locale. A new user-facing string goes into `assets/locales/en/`, and its key needs a matching property
-in `schemas/<name>.schema.json` (`verification.md`, "Locales"). With no second locale, that is the whole change.
+in `schemas/<name>.schema.json` (`verification.md`, "Locales"). With no second locale, that is the whole change. Each
+file is its own i18next namespace, named after the file: `translation` by default, `character`, `talents`, and `tooltips`
+for every string the game tooltips show, read as `i18n.t(key, { ns: 'tooltips' })`.
 
 ## Stats read as percents
 

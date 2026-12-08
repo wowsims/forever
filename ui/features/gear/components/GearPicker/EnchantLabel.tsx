@@ -1,7 +1,7 @@
 import type { UIEnchant as Enchant } from '@generated/proto/ui';
-import { useActionIdWowheadDataset } from '@sim/hooks/useActionIdWowheadDataset';
 import { ActionId } from '@sim/proto/action_id';
-import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
+import { enchantTooltipAnchor } from '@sim/proto/tooltips';
+import { GameAnchor } from '@ui-kit/GameAnchor';
 import { useMemo } from 'react';
 
 import { useEnchantDescription } from '../../hooks/useEnchantDescription';
@@ -22,15 +22,22 @@ export const EnchantLabel = ({ className, testId, enchant, onActivate, tooltipId
 		[enchant],
 	);
 
-	const wowheadProps = useActionIdWowheadDataset(actionId);
+	const tooltip = useMemo(() => (enchant ? enchantTooltipAnchor(enchant) : {}), [enchant]);
 
 	const href = actionId ? (actionId.spellId ? ActionId.makeSpellUrl(actionId.spellId) : ActionId.makeItemUrl(actionId.itemId)) : undefined;
 
 	if (!enchant) return null;
 
 	return (
-		<WowheadAnchor className={className} testId={testId} href={href} onActivate={onActivate} data-tooltip-id={tooltipId} {...wowheadProps}>
+		// A label that opens the quick enchant list on hover keeps it; the enchant's own tooltip shows on the others.
+		<GameAnchor
+			className={className}
+			testId={testId}
+			href={href}
+			onActivate={onActivate}
+			{...tooltip}
+			data-tooltip-id={tooltipId ?? tooltip['data-tooltip-id']}>
 			{description}
-		</WowheadAnchor>
+		</GameAnchor>
 	);
 };

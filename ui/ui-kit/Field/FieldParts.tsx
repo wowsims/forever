@@ -103,7 +103,7 @@ export const Label = ({ as, id, tooltip, tooltipPlace, className, testId, childr
 
 	// A group's caption and an icon field's label both name a control they cannot carry a `for` to,
 	// so both fall back to `field.labelId`. An icon field's label also clicks the control it names,
-	// since it is the only thing a wowhead anchor swatch can be labelled by.
+	// since it is the only thing an icon anchor swatch can be labelled by.
 	const spanned = !as && (field.role === 'group' || field.layout === 'icon');
 	const tag = as ?? (spanned ? 'span' : 'label');
 	const activates = spanned && field.layout === 'icon';

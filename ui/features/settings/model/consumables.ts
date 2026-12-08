@@ -13,6 +13,7 @@ import { ActionId } from '@sim/proto/action_id';
 import type { Database } from '@sim/proto/database';
 import { UnitStat, unitStatsOf } from '@sim/proto/stats';
 import { consumableAllowed, consumableOrderOf, consumablePseudoStatsOf, consumableStatsOf, consumableUniverse, orderedByEp } from '@sim/settings/consumables';
+import { formatList } from '@sim/utils/format';
 import { memoLast } from '@sim/utils/misc';
 
 import { ArcaneIntellect, GENERATED_OVERWRITING_BUFFS } from './buffs_debuffs_auto_gen';
@@ -358,11 +359,9 @@ function elixirOverwrites(
 	return { full, partly };
 }
 
-const listOf = (names: ReadonlyArray<string>) => new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(names);
-
 // One line per pick or buff that overwrites some of what the pick grants.
 const overwrittenTooltipOf = (lost: ReadonlyArray<Lost>): string =>
-	lost.map(({ by, stats }) => i18n.t('settings_tab.consumables.overwritten_tooltip', { stats: listOf(stats), name: by.name })).join('\n');
+	lost.map(({ by, stats }) => i18n.t('settings_tab.consumables.overwritten_tooltip', { stats: formatList(stats), name: by.name })).join('\n');
 
 // The overwriting raid buff the sim turns on whatever the inputs say (`AddRaidBuffs`): Arcane Intellect for every
 // mage (sim/mage/mage.go).
