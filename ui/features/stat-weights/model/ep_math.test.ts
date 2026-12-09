@@ -30,6 +30,7 @@ const result = (overrides: Partial<StatWeightsResult> = {}): StatWeightsResult =
 	dtps: values({}),
 	tmi: values({}),
 	pDeath: values({}),
+	droppedMetrics: [],
 	...overrides,
 });
 
@@ -124,6 +125,22 @@ describe('calculateEp', () => {
 		expect(epOf(input.dps, AGILITY)).toBe(0);
 	});
 
+	it('leaves the zero eps of each metric the run dropped and normalises the rest', () => {
+		const block = () => values({ [Stat.StatStrength]: 4, [Stat.StatAgility]: 2 }, { [Stat.StatAgility]: 3 });
+		const calculated = calculateEp(
+			result({
+				dps: block(),
+				hps: block(),
+				tps: block(),
+				droppedMetrics: [StatWeightsTargetMetric.StatWeightsTargetMetricHps, StatWeightsTargetMetric.StatWeightsTargetMetricTps],
+			}),
+			{ ...noRefs, dps: Stat.StatStrength, heal: Stat.StatStrength },
+		);
+
+		expect(epOf(calculated.dps, AGILITY)).toBe(0.5);
+		for (const dropped of [calculated.hps, calculated.tps]) expect([epOf(dropped, AGILITY), epStdevOf(dropped, AGILITY)]).toEqual([0, 0]);
+	});
+
 	it('writes no ep value at all when every ref stat is undefined', () => {
 		const calculated = calculateEp(result({ dps: values({ [Stat.StatStrength]: 4, [Stat.StatAgility]: 2 }) }), noRefs);
 
@@ -150,7 +167,7 @@ describe('combineScaledEpValues', () => {
 			epValuesStdev: new Stats().toProto(),
 		});
 		const [dps, hps, tps, dtps, tmi, pDeath] = perBlock.map(block);
-		return { dps, hps, tps, dtps, tmi, pDeath };
+		return { dps, hps, tps, dtps, tmi, pDeath, droppedMetrics: [] };
 	};
 
 	it('applies the ratios in dps, hps, tps, dtps, tmi, pDeath order', () => {
@@ -188,6 +205,7 @@ describe('combineScaledWeights', () => {
 			dtps: block(0, 99),
 			tmi: block(0, 99),
 			pDeath: block(0, 99),
+			droppedMetrics: [],
 		};
 
 		expect(combineScaledWeights(results, [2, 1, 1, 1, 1, 1]).getStat(Stat.StatAgility)).toBe(6);

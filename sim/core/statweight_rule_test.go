@@ -423,18 +423,19 @@ func referenceWeightRun(intellectHps, intellectHpsNoise float64) (*proto.StatWei
 	}
 }
 
-// A targeted metric leaves the target in the first round from the floor on whose reference weight is within its ± of
-// 0, and stays out, through Save and Load and after the weight grows clear of 0. The HPS reference then holds no stat
-// back, so every stat leaves in the round it leaves when DPS alone is targeted. The result still carries the EPs and ±.
+// A targeted metric leaves the target in a round from the floor on whose reference weight is within its ± of 0, and
+// stays out, through Save and Load and after the weight grows clear of 0. The HPS reference then holds no stat back, so
+// every stat leaves in the round it leaves when DPS alone is targeted. The result reads the dropped metric's EPs as 0
+// and keeps its weights.
 func TestStatWeightRuleDropsAMetricWhoseReferenceWeighsNothing(t *testing.T) {
-	intellect := stats.UnitStatFromStat(stats.Intellect)
+	agility := int(proto.Stat_StatAgility)
 	for _, c := range []struct {
-		name            string
-		intellectHps    float64
-		dropsAtTheFloor bool // Else it drops later, and its weight ends clear of 0.
+		name         string
+		intellectHps float64
+		endsClear    bool // Its weight ends outside its ± of 0, where a rule that tested a drop again would let HPS back in.
 	}{
-		{"a weight of 0", 0, true},
-		{"a small weight unclear at first", 0.15, false},
+		{"a weight of 0", 0, false},
+		{"a small weight, unclear for a few rounds", 0.08, true},
 	} {
 		requests, madeUp := referenceWeightRun(c.intellectHps, noisy)
 		rule := &statWeightErrorRecorder{statWeightRule: madeUpStatWeightRule(requests, dpsAndHpsTarget, 50000)}
@@ -443,24 +444,30 @@ func TestStatWeightRuleDropsAMetricWhoseReferenceWeighsNothing(t *testing.T) {
 		decidedDpsAlone := decideMadeUpRun(t, dpsAlone, madeUpRun{stats: madeUp})
 
 		dropped := slices.IndexFunc(rule.targeted, func(metrics []proto.StatWeightsTargetMetric) bool { return !slices.Contains(metrics, hpsMetric) })
-		if (dropped == madeUpFloorRound) != c.dropsAtTheFloor || dropped < madeUpFloorRound {
-			t.Fatalf("%s: HPS left the target in round %d, want %s %d", c.name, dropped, Ternary(c.dropsAtTheFloor, "the floor's", "a round after the floor's"), madeUpFloorRound)
+		if dropped < madeUpFloorRound {
+			t.Fatalf("%s: HPS left the target in round %d, want a round from the floor's %d on", c.name, dropped, madeUpFloorRound)
 		}
 		for round, metrics := range rule.targeted[dropped:] {
 			if !slices.Equal(metrics, []proto.StatWeightsTargetMetric{dpsMetric}) {
 				t.Fatalf("%s: HPS left the target in round %d, and round %d targets %v", c.name, dropped, dropped+round, metrics)
 			}
 		}
-		weights, err := calcStatWeights(rule.calc())
-		if err != nil {
-			t.Fatal(err.Message)
+		result := computeStatWeights(rule.calc())
+		if !slices.Equal(result.DroppedMetrics, []proto.StatWeightsTargetMetric{hpsMetric}) {
+			t.Errorf("%s: the result names %v as dropped, want HPS", c.name, result.DroppedMetrics)
 		}
-		weight, ci := weights.Hps.Weights.Get(intellect), rounds.HalfWidth(rounds.Z90, weights.Hps.WeightsStdev.Get(intellect), weights.SampleCounts.Get(intellect))
-		if !c.dropsAtTheFloor && math.Abs(weight) < ci {
+		weight, stdev, n := result.Hps.Weights.Stats[stats.Intellect], result.Hps.WeightsStdev.Stats[stats.Intellect], result.SampleCounts.Stats[stats.Intellect]
+		if ci := rounds.HalfWidth(rounds.Z50, stdev, n); c.endsClear && math.Abs(weight) < ci {
 			t.Errorf("%s: intellect's HPS weight ends at %v ± %v, want it clear of 0", c.name, weight, ci)
 		}
-		if ep, stdev := weights.Hps.EpValues.Get(agilityUnitStat), weights.Hps.EpValuesStdev.Get(agilityUnitStat); ep == 0 || stdev == 0 {
-			t.Errorf("%s: agility's HPS EP is %v ± %v, want both reported", c.name, ep, stdev)
+		if ep, epStdev := result.Hps.EpValues.Stats[agility], result.Hps.EpValuesStdev.Stats[agility]; ep != 0 || epStdev != 0 {
+			t.Errorf("%s: agility's HPS EP is %v ± %v, want 0 ± 0", c.name, ep, epStdev)
+		}
+		if weight, stdev := result.Hps.Weights.Stats[agility], result.Hps.WeightsStdev.Stats[agility]; weight == 0 || stdev == 0 {
+			t.Errorf("%s: agility's HPS weight is %v ± %v, want it kept", c.name, weight, stdev)
+		}
+		if ep := result.Dps.EpValues.Stats[agility]; ep == 0 {
+			t.Errorf("%s: agility's DPS EP is 0, want it measured", c.name)
 		}
 		for _, data := range requests.Rule.Weights.Stats {
 			stat := stats.UnitStatFromIdx(int(data.UnitStat))
@@ -479,25 +486,21 @@ func TestStatWeightRuleDropsAMetricWhoseReferenceWeighsNothing(t *testing.T) {
 	}
 }
 
-// A targeted metric whose reference weight is small but measured stays targeted, and every EP in it ends within the
-// target.
+// A targeted metric whose reference weight is small, about twice its noise at the floor, stays targeted, and its EPs
+// hold the run past the round it ends in when DPS alone is targeted.
 func TestStatWeightRuleKeepsAMetricWhoseReferenceWeighsLittle(t *testing.T) {
-	requests, madeUp := referenceWeightRun(0.2, quiet)
+	requests, madeUp := referenceWeightRun(0.1, noisy)
 	rule := &statWeightErrorRecorder{statWeightRule: madeUpStatWeightRule(requests, dpsAndHpsTarget, 50000)}
-	decideMadeUpRun(t, rule.statWeightRule, madeUpRun{stats: madeUp, decider: rule})
+	decided := decideMadeUpRun(t, rule.statWeightRule, madeUpRun{stats: madeUp, decider: rule})
+	dpsAlone := madeUpStatWeightRule(requests, madeUpTarget, 50000)
+	decidedDpsAlone := decideMadeUpRun(t, dpsAlone, madeUpRun{stats: madeUp})
 	for round, metrics := range rule.targeted {
 		if !slices.Equal(metrics, dpsAndHpsTarget.Metrics) {
 			t.Fatalf("round %d targets %v, want %v", round, metrics, dpsAndHpsTarget.Metrics)
 		}
 	}
-	weights, err := calcStatWeights(rule.calc())
-	if err != nil {
-		t.Fatal(err.Message)
-	}
-	for stat := range rule.statLanes {
-		if ci := rule.epCi(weights, stat, hpsMetric); ci > dpsAndHpsTarget.EpCi {
-			t.Errorf("stat %d ends at an HPS EP ± of %v, over the target", rule.unitStat(stat), ci)
-		}
+	if got, dpsOnly := len(decided.decisions), len(decidedDpsAlone.decisions); got <= dpsOnly {
+		t.Errorf("the run ends after %d rounds, want more than the %d it runs with DPS alone targeted", got, dpsOnly)
 	}
 }
 

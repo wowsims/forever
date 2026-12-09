@@ -172,9 +172,9 @@ func TestRoundDecideMatchesTheStatWeightsRule(t *testing.T) {
 	noReference := maps.Clone(madeUp)
 	noReference[agilityUnitStat] = madeUpStat{repeatsBaseline: true}
 	// Intellect, the HPS reference, has an HPS weight that cannot be told from 0 at the floor, so HPS leaves the target.
-	// Intellect runs on for DPS until its HPS weight is clear of 0, and only the saved state keeps HPS out.
+	// Intellect's noisy DPS keeps its lanes running, its HPS weight ends clear of 0, and only the saved state keeps HPS out.
 	noHpsReference := maps.Clone(madeUp)
-	noHpsReference[intellect] = madeUpStat{dps: 2, hps: 0.1, dpsNoise: 2 * noisy, hpsNoise: noisy}
+	noHpsReference[intellect] = madeUpStat{dps: 2, hps: 0.06, dpsNoise: 2 * noisy, hpsNoise: noisy}
 	for _, c := range []struct {
 		name   string
 		rule   *statWeightRule

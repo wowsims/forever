@@ -32,12 +32,14 @@ const normaliseEpValue = (refStat: Stat, values: StatWeightValues) => {
 
 export const calculateEp = (weights: StatWeightsResult, refStats: EpRefStats): StatWeightsResult => {
 	const result = StatWeightsResult.clone(weights);
+	// A metric the run dropped keeps the EPs of 0 the sim gave it.
+	const measured = (metric: StatWeightsTargetMetric) => !result.droppedMetrics.includes(metric);
 
 	if (refStats.dps !== undefined) {
-		normaliseEpValue(refStats.dps, result.dps!);
-		normaliseEpValue(refStats.dps, result.tps!);
+		if (measured(StatWeightsTargetMetric.StatWeightsTargetMetricDps)) normaliseEpValue(refStats.dps, result.dps!);
+		if (measured(StatWeightsTargetMetric.StatWeightsTargetMetricTps)) normaliseEpValue(refStats.dps, result.tps!);
 	}
-	if (refStats.heal !== undefined) {
+	if (refStats.heal !== undefined && measured(StatWeightsTargetMetric.StatWeightsTargetMetricHps)) {
 		normaliseEpValue(refStats.heal, result.hps!);
 	}
 	if (refStats.tank !== undefined) {

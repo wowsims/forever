@@ -1036,6 +1036,7 @@ message StatWeightsCalcRequest {
 	int32 baseline_iterations = 6; // The baseline's iterations.
 	double base_chance_of_death = 7; // The baseline's, over the same iterations as each side's chance_of_death.
 	repeated StatWeightsStatPairs stat_pairs = 8;
+	repeated StatWeightsTargetMetric dropped_metrics = 9; // The targeted metrics whose reference weight could not be told from 0: their EPs and EP stdevs read 0.
 }
 
 // The three top-up messages below are not sent; they stay declared so their names and field numbers are not reused.
@@ -1067,6 +1068,7 @@ message StatWeightsResult {
 	UnitStats sample_counts = 8; // Paired samples behind each stat's weight.
 	UnitStats step_below = 9; // How far each stat's run below the baseline moved it, as a negative; 0 without such a run.
 	UnitStats step_above = 10; // How far each stat's run above the baseline moved it, in the stat's own unit; 0 for a stat without runs.
+	repeated StatWeightsTargetMetric dropped_metrics = 11; // As StatWeightsCalcRequest.dropped_metrics: their EPs read 0 whatever reference stat divides the weights.
 }
 
 // RPC StatSweep: one stat's steps as lanes of one run, every lane at the base request's seed.

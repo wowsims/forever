@@ -283,13 +283,14 @@ func (rule *statWeightRule) Decide(round int32, live []int32, blocks []statWeigh
 	return rounds.Decision{Leave: leave, ProjectedIterations: rule.projected(perSide)}
 }
 
-// Drops each targeted metric whose reference stat's weight is within its own 90 % ± of 0, as every EP in that metric
-// divides by it. A weight near 0 lands outside its ± about one round in ten, so a dropped metric never comes back. A
-// weight of 0 with no spread, or one with no samples, does not drop: its EPs count as within the target.
+// Drops each targeted metric whose reference stat's weight is within its own 50 % ± of 0, as every EP in that metric
+// divides by it. The test runs every round and a drop is for good, so the band is narrow: a weight of 0 lands inside it
+// about every other round and drops within a few, and a real weight's signal grows each round. A weight of 0 with no
+// spread, or one with no samples, does not drop: its EPs count as within the target.
 func (rule *statWeightRule) dropUnmeasurableMetrics(weights *StatWeightsResult) {
 	for _, metric := range rule.metrics {
 		values, refStat := statWeightTargetValues(weights, rule.precision.EpReferenceStat, rule.precision.HpsReferenceStat, metric)
-		ci := rounds.HalfWidth(rounds.Z90, values.WeightsStdev.Stats[refStat], weights.SampleCounts.Get(stats.UnitStatFromStat(refStat)))
+		ci := rounds.HalfWidth(rounds.Z50, values.WeightsStdev.Stats[refStat], weights.SampleCounts.Get(stats.UnitStatFromStat(refStat)))
 		if math.Abs(values.Weights.Stats[refStat]) < ci {
 			rule.dropped = append(rule.dropped, metric)
 		}
@@ -417,6 +418,7 @@ func (rule *statWeightRule) calc() *proto.StatWeightsCalcRequest {
 		HpsReferenceStat:   rule.precision.HpsReferenceStat,
 		BaselineIterations: rule.iterations,
 		BaseChanceOfDeath:  chanceOfDeath(rule.lanes[0]),
+		DroppedMetrics:     rule.dropped,
 	}
 	for stat, lanes := range rule.statLanes {
 		pairs := &proto.StatWeightsStatPairs{StatData: rule.precision.Stats[stat]}
