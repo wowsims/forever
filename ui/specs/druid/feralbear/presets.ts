@@ -6,18 +6,20 @@ import { SavedTalents } from '@generated/proto/ui';
 import { Encounter } from '@sim/raid/encounter';
 import { OtherDefaults as SimUIOtherDefaults } from '@sim/spec_config';
 
-import { BearEp, HybridEp } from '../feral_ep';
+import { HybridEp } from '../feral_ep';
 import AdaptiveApl from './apls/adaptive.apl.siml';
+import { BearEp } from './ep';
 import RoleGearSet from './gear_sets/bear.gear.siml';
 import HybridGearSet from './gear_sets/hybrid.gear.siml';
 export const ROTATION_ADAPTIVE = PresetUtils.makePresetAPLRotation('Adaptive Bear', AdaptiveApl);
 
-export const BearTalents = PresetUtils.makePresetTalents('Bear', SavedTalents.create({ talentsString: '050022-5023030212310112501-055' }));
+export const BearTalents = PresetUtils.makePresetTalents('Bear', SavedTalents.create({ talentsString: '-50230332123110125511-055' }));
 export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalents.create({ talentsString: '050012-50230302123110125011-055' }));
 
 const encounter = Encounter.defaultEncounterProto();
 encounter.duration = 180;
 encounter.durationVariation = 5;
+encounter.targets[0].minBaseDamage = 7640;
 export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', encounter);
 
 export const DefaultEp = BearEp;
@@ -34,31 +36,21 @@ export const DefaultConsumables = ConsumesSpec.create({
 	flaskId: Consumables.FlaskOfTheTitans.id,
 	foodId: Consumables.SavoryTurtleStew.id,
 	conjuredId: Consumables.MajorHealthstone9421.id,
-	explosiveId: Consumables.EZThroDarkBomb.id,
-	mhImbueId: Consumables.DenseWeightstone.id,
 	extraIds: [
 		Consumables.GoblinSapperCharge.id,
 		Consumables.JujuMight.id,
 		Consumables.LungJuiceCocktail.id,
-		Consumables.RumseyRumBlackLabel.id,
 		Consumables.JujuPower.id,
-		Consumables.DragonbreathChili.id,
+		Consumables.RumseyRumBlackLabel.id,
 	],
-	elixirIds: [
-		Consumables.GiftOfArthas.id,
-		Consumables.ElixirOfTheMongoose.id,
-		Consumables.ElixirOfThePhalanx.id,
-		Consumables.ElixirOfMinorForce.id,
-		Consumables.GreaterArcaneElixir.id,
-		Consumables.ElixirOfFirePower.id,
-	],
+	elixirIds: [Consumables.GiftOfArthas.id, Consumables.ElixirOfThePhalanx.id, Consumables.ElixirOfTheMongoose.id, Consumables.TrollsBloodElixir.id],
 	defensivePotId: Consumables.GreaterStoneshieldPotion.id,
 	offensivePotId: Consumables.MightyRagePotion.id,
 });
 
 export const OtherDefaults: Partial<SimUIOtherDefaults> = {
 	profession1: Profession.Engineering,
-	profession2: Profession.Enchanting,
+	profession2: Profession.Blacksmithing,
 	race: Race.RaceTauren,
 	distanceFromTarget: 25,
 	inFrontOfTarget: true,
@@ -83,5 +75,5 @@ export const HybridGear = PresetUtils.makePresetGear('Hybrid', HybridGearSet, {
 
 export const DefaultBuild = PresetUtils.makePresetBuild('Default', {
 	gear: BearGear,
-	talents: HybridTalents,
+	talents: BearTalents,
 });
