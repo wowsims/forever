@@ -3,26 +3,24 @@ import { ItemDetailCell } from '@features/gear/components/ItemCell';
 import { translateSlotName } from '@i18n/localization';
 import { useSimHost } from '@sim/context/SimHostContext';
 import type { Gear } from '@sim/proto/gear';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment } from 'react';
 
 import { itemSlotUnchanged } from '../../model/gear/swappable_slots';
 
 export interface BulkResultSlotsProps {
 	gear: Gear;
 	currentGear: Gear;
-	/** Drawn after the slots, such as the name of the item a Drops row adds. */
-	label?: ReactNode;
-	/** The slot's name under each cell, off where the label already names the slot. */
+	/** The slot's name under each cell, off where the row names the slot itself. */
 	slotNames?: boolean;
 }
 
 /** A result row's gear: one cell per slot whose item differs from the current gear, with the slot's name under it. */
-export const BulkResultSlots = ({ gear, currentGear, label, slotNames = true }: BulkResultSlotsProps) => {
+export const BulkResultSlots = ({ gear, currentGear, slotNames = true }: BulkResultSlotsProps) => {
 	const host = useSimHost();
 	const resultAsSpec = gear.asSpec();
 	const originalEquipmentSpec = currentGear.asSpec();
 
-	const cells = resultAsSpec.items.map((spec, idx) => {
+	return resultAsSpec.items.map((spec, idx) => {
 		if (itemSlotUnchanged(resultAsSpec.items, originalEquipmentSpec.items, idx)) return null;
 
 		// The same item with a different enchant shows the compact change icon (enchant marker). A new
@@ -53,11 +51,4 @@ export const BulkResultSlots = ({ gear, currentGear, label, slotNames = true }: 
 			</div>
 		);
 	});
-	if (!label) return cells;
-	return (
-		<>
-			{cells}
-			<div className="flex min-w-0 flex-1 items-center pl-1">{label}</div>
-		</>
-	);
 };

@@ -282,6 +282,8 @@ export const dropsCardsFixture = (): DropsBossCardViewProps[] => {
 				{ ...entry(WORN_ITEM_ID, 'inv_weapon_halberd_04'), gainPct: null, upgrade: false },
 			],
 			best: { dps: 780, pct: 4 },
+			upgrades: 1,
+			total: 2,
 		},
 		{
 			...base,
@@ -292,6 +294,8 @@ export const dropsCardsFixture = (): DropsBossCardViewProps[] => {
 				{ ...entry(REIVER, 'inv_gauntlets_29'), gainPct: 0.4, upgrade: true },
 			],
 			best: { dps: 765, pct: 2 },
+			upgrades: 2,
+			total: 2,
 		},
 		{
 			...base,
@@ -299,6 +303,8 @@ export const dropsCardsFixture = (): DropsBossCardViewProps[] => {
 			label: { label: 'General Drakkisath', detail: 'Blackrock Spire' },
 			strip: [{ ...entry(BLACKBLADE, 'inv_sword_43'), gainPct: -0.27, upgrade: false }],
 			best: null,
+			upgrades: 0,
+			total: 1,
 		},
 	];
 };

@@ -44,45 +44,30 @@ export const isTiedWithBaseline = (row: TopGearResult, baseline: TopGearResult, 
 	!baselineSignificance(row, baseline, iterations).isDiff;
 
 /**
- * Whether a row ties with the first row of its chain, which decides where the results table draws a "tied" box.
+ * Whether two rows cannot be told apart, which decides where the results table draws a "tied" box.
  *
- * Two rows that both carry the backend's tie group tie when the groups match. Against the baseline the backend returns
- * a *paired* error, the error of the difference between two runs that shared their random seeds, which the Z95 test
- * reads on the other row's paired difference, or on the gap between the means where it has none. A row that sims as the
- * baseline ties with it. Anywhere else, or where the backend returned no paired error, this falls back to an unpaired
- * two-sample z-test on the two means.
+ * A pair with the baseline ties by `isTiedWithBaseline`, the rule that decides a delta's colour and a Drops upgrade. Two
+ * other rows that both carry the backend's tie group tie when the groups match. Any other pair falls back to an
+ * unpaired two-sample z-test on the two means.
  */
-const pairTied = (first: TopGearResult, row: TopGearResult, baseline: TopGearResult | null, iterations: number): boolean => {
-	if (baseline && (first === baseline || row === baseline)) {
-		const other = first === baseline ? row : first;
-		if (other.pairedErrorToBaseline) {
-			const gap = hasPairedDiffToBaseline(other) ? other.pairedDpsDiffToBaseline : first.dpsMetrics.avg - row.dpsMetrics.avg;
-			return Math.abs(gap) <= pairedMargin95(other);
-		}
-		if (simsAsBaseline(other, baseline)) return true;
-	} else if (first.tieGroup && row.tieGroup) {
-		return first.tieGroup === row.tieGroup;
-	}
+export const rowsTied = (first: TopGearResult, row: TopGearResult, baseline: TopGearResult | null, iterations: number): boolean => {
+	if (baseline && (first === baseline || row === baseline)) return isTiedWithBaseline(first === baseline ? row : first, baseline, iterations);
+	if (first.tieGroup && row.tieGroup) return first.tieGroup === row.tieGroup;
 	return !rowsZTest(first, row, iterations).isDiff;
 };
 
 /**
- * Whether the row at `index` is the baseline and the first row below it with a tie group shares the chain's first row's
- * group. Its mean lies between two rows the backend tied, so it ties with the first row too.
- */
-const baselineInsideTie = (results: readonly TopGearResult[], index: number, first: TopGearResult, baseline: TopGearResult | null): boolean =>
-	!!baseline && results[index] === baseline && !!first.tieGroup && results.slice(index + 1).find(row => row.tieGroup)?.tieGroup === first.tieGroup;
-
-/**
  * The results split into runs of rows that cannot be told apart from each run's first row. A row joins a run only
  * while it ties with that first row, so two neighbours across a run's edge can still tie with each other, and a row
- * that heads a run, the baseline above a tie group for one, can split that group.
+ * that heads a run, the baseline above a tie group for one, can split that group. The baseline never shares a run with
+ * a row it is told apart from, so it splits a tie group whose rows it sits between and differs from.
  */
 export const buildTieChains = <T extends TopGearResult>(results: readonly T[], baseline: T | null, iterations: number): T[][] => {
 	const chains: T[][] = [];
-	results.forEach((result, index) => {
+	const apart = (a: T, b: T) => !!baseline && (a === baseline || b === baseline) && !rowsTied(a, b, baseline, iterations);
+	results.forEach(result => {
 		const chain = chains.at(-1);
-		if (chain && (baselineInsideTie(results, index, chain[0], baseline) || pairTied(chain[0], result, baseline, iterations))) {
+		if (chain && rowsTied(chain[0], result, baseline, iterations) && !chain.some(row => apart(row, result))) {
 			chain.push(result);
 		} else {
 			chains.push([result]);

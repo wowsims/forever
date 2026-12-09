@@ -247,7 +247,7 @@ describe('DropsResults', () => {
 		const [combined] = screen.getAllByTestId('drops-boss-combined');
 		expect(within(cards()[2]).getByTestId('drops-boss-combined')).toBe(combined);
 		expect(combined.textContent).toContain('+2.50%');
-		expect(within(combined).getByTestId('drops-boss-combined-margin').textContent).toBe('±0.25');
+		expect(within(combined).getByTestId('drops-gain-margin').textContent).toBe('±0.25');
 		expect(combined.textContent).toContain('769.00');
 		expect(within(combined).getByTestId('drops-boss-combined-partial')).toBeTruthy();
 	});

@@ -11,10 +11,9 @@ import { gearSetupLabel } from '../builds/gear_setups';
 import { rotationLabel } from '../builds/rotations';
 import { settingsLabel } from '../builds/settings_entries';
 import { talentsLabel } from '../builds/talents';
-import { byGain, dropsGap, dropsRowDps } from '../drops/results';
 import { changedEnchantLabels } from './compare';
 import { formatBulkItemLabel } from './format';
-import { rowConf95 } from './tie_chains';
+import { bulkRowMetrics, byGain } from './row_metrics';
 
 export const BULK_RESULTS_CSV_FILE_NAME = 'wowsims-batch-results.csv';
 
@@ -49,20 +48,19 @@ const slotCells = (equipped: EquippedItem | null): CsvValue[] => {
 	return [formatBulkItemLabel(equipped), ActionId.makeItemUrl(equipped.id, equipped.randomSuffix?.id), equipped.id, equipped.enchant?.effectId ?? ''];
 };
 
-// One row per ranked set of every finished encounter, in the order the Results pane lists them, with the full gear set.
-// In Drops the rows run largest `dropsGap` first, DPS and margin are `dropsRowDps`, the diff is `dropsGap` and the current
-// gear's row has no rank, as the pane shows it.
+// One row per ranked set of every finished encounter, in the order the Results pane lists them, with the full gear set
+// and each row's DPS, margin and diff as `bulkRowMetrics` gives them. In Drops the rows run largest gain first and the
+// current gear's row has no rank, as the pane shows it.
 export const bulkResultsCsv = (entries: readonly BulkEncounterResults[], { drops = false }: { drops?: boolean } = {}): string => {
 	const slots: ItemSlot[] = entries[0]?.results.originalGearResults.gear.getItemSlots() ?? [];
 	const rows = entries.flatMap(entry => {
 		let rank = 0;
-		const { chains, originalGearResults: base, currentGear, iterations } = entry.results;
+		const { chains, originalGearResults: base, currentGear } = entry.results;
 		const encounter = csvText(encounterLabel(entry));
 		return (drops ? byGain(chains.flat(), base) : chains.flat()).map((result): CsvValue[] => {
 			const ranked = !drops || result !== base;
 			if (ranked) rank += 1;
-			const { avg, plusMinus } = drops ? dropsRowDps(result, base, iterations) : { avg: result.dpsMetrics.avg, plusMinus: rowConf95(result, iterations) };
-			const diff = drops ? dropsGap(result, base) : avg - base.dpsMetrics.avg;
+			const { dps, plusMinus, diff } = bulkRowMetrics(result, entry.results, { drops });
 			// In percent of the reference's DPS, as the result rows show it.
 			const diffPct = (diff / (base.dpsMetrics.avg || 1)) * 100;
 			return [
@@ -71,7 +69,7 @@ export const bulkResultsCsv = (entries: readonly BulkEncounterResults[], { drops
 				entry.durationVariation ?? '',
 				ranked ? rank : '',
 				result.gear.equals(currentGear) ? 'yes' : '',
-				avg,
+				dps,
 				plusMinus,
 				diff,
 				diffPct,

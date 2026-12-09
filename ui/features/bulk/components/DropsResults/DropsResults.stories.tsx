@@ -2,15 +2,15 @@ import i18n from '@i18n/config';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { dropsCardsFixture, dropsRowsFixture } from '@testing/storybook/fixtures/bulk-drops';
 import { dropsResultRow as row } from '@testing/storybook/fixtures/bulk-result-cells';
+import { Box } from '@ui-kit/Box';
 import { Button } from '@ui-kit/Button';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
+import { BulkRankingList } from '../BulkRankingList';
 import { DropsBossCardView } from '../DropsBossCard';
 import { DropsSlotSection } from '../DropsSlotSection';
 import { DropsSummaryView } from '../DropsSummary';
 import { DropsResultsView } from './DropsResults';
-
-const ORDERS = ['recommended', 'gain', 'upgrades', 'zone'] as const;
 
 const cards = dropsCardsFixture();
 const rows = dropsRowsFixture();
@@ -32,20 +32,18 @@ const meta = {
 		view: 'sources',
 		onViewChange: fn(),
 		order: 'recommended',
-		orders: ORDERS,
+		combinedOrder: false,
 		onOrderChange: fn(),
 		itemOrder: 'gain',
 		onItemOrderChange: fn(),
 		filter: null,
 		cards: cards.map(card => <DropsBossCardView key={card.label.label} {...card} />),
-		rows: rows.map(row),
-		sections: null,
+		items: <BulkRankingList chains={rows.map(entry => [entry])} renderRow={row} boxed />,
 	},
 	argTypes: {
 		summary: { control: false },
 		cards: { control: false },
-		rows: { control: false },
-		sections: { control: false },
+		items: { control: false },
 		filter: { control: false },
 	},
 } satisfies Meta<typeof DropsResultsView>;
@@ -64,7 +62,7 @@ export const Bosses: Story = {
 export const OrderedByCombinedGain: Story = {
 	args: {
 		order: 'combined',
-		orders: [...ORDERS, 'combined'],
+		combinedOrder: true,
 		cards: cards.map(card => <DropsBossCardView key={card.label.label} {...card} rank={null} />),
 	},
 };
@@ -75,7 +73,13 @@ export const Items: Story = { args: { view: 'items' } };
 export const ItemsTwoUpgradeRows: Story = {
 	args: {
 		view: 'items',
-		rows: [rows[0], rows[1], { ...rows[1], label: { ...rows[1].label!, slot: 'Finger 2' }, avg: 762.1 }, ...rows.slice(2)].map(row),
+		items: (
+			<BulkRankingList
+				chains={[rows[0], rows[1], { ...rows[1], label: { ...rows[1].label!, slot: 'Finger 2' }, avg: 762.1 }, ...rows.slice(2)].map(entry => [entry])}
+				renderRow={row}
+				boxed
+			/>
+		),
 	},
 };
 
@@ -84,18 +88,21 @@ export const ItemsBySlot: Story = {
 	args: {
 		view: 'items',
 		itemOrder: 'slot',
-		rows: row(rows[3], 3),
-		sections: [
-			<DropsSlotSection key="hands" label="Hands" upgrades={1} chains={[[rows[2]], [rows[4]]]} renderRow={row} />,
-			<DropsSlotSection
-				key="rings"
-				label="Rings"
-				upgrades={1}
-				chains={[[rows[1], { ...rows[1], label: { ...rows[1].label!, slot: 'Finger 2' }, avg: 764.2 }]]}
-				renderRow={row}
-			/>,
-			<DropsSlotSection key="weapons" label="Weapons" upgrades={1} chains={[[rows[0]]]} renderRow={row} />,
-		],
+		items: (
+			<>
+				<Box className="mb-6">{row(rows[3])}</Box>
+				<div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+					<DropsSlotSection label="Hands" upgrades={1} chains={[[rows[2]], [rows[4]]]} renderRow={row} />
+					<DropsSlotSection
+						label="Rings"
+						upgrades={1}
+						chains={[[rows[1], { ...rows[1], label: { ...rows[1].label!, slot: 'Finger 2' }, avg: 764.2 }]]}
+						renderRow={row}
+					/>
+					<DropsSlotSection label="Weapons" upgrades={1} chains={[[rows[0]]]} renderRow={row} />
+				</div>
+			</>
+		),
 	},
 };
 
@@ -103,7 +110,7 @@ export const FilteredBySource: Story = {
 	args: {
 		view: 'items',
 		filter: { label: 'Warchief Rend Blackhand', onClear: fn() },
-		rows: [rows[0], rows[2]].map(row),
+		items: <BulkRankingList chains={[[rows[0]], [rows[2]]]} renderRow={row} boxed />,
 	},
 };
 

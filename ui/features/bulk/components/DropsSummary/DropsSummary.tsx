@@ -3,19 +3,12 @@ import { Box } from '@ui-kit/Box';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { type ReactNode, useId } from 'react';
 
+import type { DropsSummary } from '../../model/drops/results';
 import { formatBulkDps, formatBulkPct } from '../../model/results/format';
 import { BulkDpsCell } from '../BulkDpsCell';
 
-export interface DropsSummaryViewProps {
-	current: { avg: number; plusMinus: number };
-	/** Null when nothing upgrades. */
-	bestDrop: { name: string; dps: number; pct: number } | null;
-	/**
-	 * The card the Recommended order puts first, with its upgrades of its drops, worn ones included, as the card counts them.
-	 * Null when no card holds an upgrade. The tile then shows a dash beside a best drop.
-	 */
-	farmFirst: { label: string; detail: string; upgrades: number; total: number } | null;
-}
+/** With no card to farm first, the tile shows a dash beside a best drop. */
+export type DropsSummaryViewProps = DropsSummary;
 
 const t = (key: string, options: { count?: number; total?: number } = {}) => i18n.t(`bulk_tab.drops.results.${key}`, options);
 

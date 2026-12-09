@@ -5,9 +5,10 @@ import type { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
 import { gearIdentityKey, itemsExcludeEachOther } from '@sim/proto/items';
 
+import { baselineGap } from '../results/row_metrics';
 import { hasPairedDiffToBaseline, pairedMargin95 } from '../results/tie_chains';
 import type { CoreBulkSimResult } from '../run/core_sim';
-import { byGain, dropsGap, dropsRunGroups, type DropsSourceGroup } from './results';
+import { dropsRunGroups, type DropsSourceGroup } from './results';
 
 export interface DropsCombinedSet {
 	gear: Gear;
@@ -27,7 +28,7 @@ const changedSlots = (gear: Gear, current: Gear): ItemSlot[] =>
  * the first pick's gear, which keys as the sim will return it.
  */
 const dropsCombinedSet = (group: DropsSourceGroup, results: BulkResults): DropsCombinedSet | null => {
-	const { currentGear, originalGearResults: current } = results;
+	const { currentGear } = results;
 	let slots: Partial<Record<ItemSlot, EquippedItem | null>> | null = null;
 	const taken = new Set<ItemSlot>();
 	const itemIds: number[] = [];
@@ -39,10 +40,8 @@ const dropsCombinedSet = (group: DropsSourceGroup, results: BulkResults): DropsC
 		const incoming = changed.flatMap(slot => row.gear.getEquippedItem(slot)?.item ?? []);
 		return !incoming.some(item => kept.some(other => itemsExcludeEachOther(item, other)));
 	};
-	for (const entry of group.items.filter(item => item.upgrade).sort((a, b) => b.gain - a.gain)) {
-		const pick = byGain(entry.upgradeRows, current)
-			.map(row => ({ row, changed: changedSlots(row.gear, currentGear) }))
-			.find(({ row, changed }) => fits(row, changed));
+	for (const entry of group.items.filter(item => item.upgrade)) {
+		const pick = entry.upgradeRows.map(row => ({ row, changed: changedSlots(row.gear, currentGear) })).find(({ row, changed }) => fits(row, changed));
 		if (!pick) {
 			leftOutIds.push(entry.itemId);
 			continue;
@@ -59,9 +58,9 @@ const dropsCombinedSet = (group: DropsSourceGroup, results: BulkResults): DropsC
 
 /** By source card key, each card of a Drops run with more than one upgrade and a set of two or more, of the cards `dropsRunGroups` builds. */
 export const dropsCombinedSets = (db: Database, results: BulkResults, runSources: readonly string[], runFaction: Faction): Map<string, DropsCombinedSet> => {
-	const { groups } = dropsRunGroups(db, results, runSources, runFaction);
+	const { cards } = dropsRunGroups(db, results, runSources, runFaction);
 	return new Map(
-		groups.flatMap(group => {
+		cards.flatMap(group => {
 			const set = group.upgrades > 1 ? dropsCombinedSet(group, results) : null;
 			return set ? [[group.key, set] as const] : [];
 		}),
@@ -88,7 +87,7 @@ export const dropsCombinedGains = (
 		combined.set(groupKey, {
 			itemIds,
 			leftOutIds,
-			gain: dropsGap(row, baseline),
+			gain: baselineGap(row, baseline),
 			margin: hasPairedDiffToBaseline(row) ? pairedMargin95(row) : 0,
 			baselineDps: baseline.dpsMetrics.avg,
 		});

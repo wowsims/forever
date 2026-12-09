@@ -201,6 +201,24 @@ describe('BulkResults in Builds', () => {
 		expect(rows().map(buildLine)).toEqual([null, null]);
 	});
 
+	it('colours a Gear-mode delta by the paired test: a gap inside the means’ error reads as a gain when its paired error is small', async () => {
+		const gearMode = { talents: CURRENT_TALENT_SETUP, rotation: CURRENT_ROTATION_SETUP, gearSetup: null, settings: null };
+		const base = ranked(1000, { gear: compareGearSet(1), ...gearMode });
+		// Unpaired z = 2 / √(10²/100 · 2) ≈ 1.41, paired z = 2 / 0.5 = 4.
+		const upgrade = { ...ranked(1002, { gear: RAID.gear, ...gearMode }), pairedDpsDiffToBaseline: 2, pairedErrorToBaseline: 0.5 };
+		await mount({
+			name: '',
+			isCurrent: true,
+			duration: 180,
+			durationVariation: 5,
+			results: { chains: [[upgrade], [base]], originalGearResults: base, referenceIsCurrent: true, currentGear: compareGearSet(1), iterations: 100 },
+		});
+
+		const diff = within(rows()[0]).getByTestId('results-reference-diff');
+		expect(diff.getAttribute('data-sign')).toBe('positive');
+		expect(diff.textContent).toBe('+2.00 (0.20%)');
+	});
+
 	it('lists the talents that hold points under their trees in the talent pill’s tooltip, each with its rank', async () => {
 		const { player } = await mount(entry(CURRENT_SETTINGS_SETUP, ARMS_BUILD));
 		const config = classTalentsConfig[player.getClass()];

@@ -1470,8 +1470,8 @@
 				"stale": {
 					"title": "These results are outdated",
 					"gear": "You changed your gear after this run.",
-					"picks": "Your picks changed since this run.",
-					"picks_count": "Your picks changed since this run ({{from}} to {{to}} items)."
+					"picks": "Your configuration changed since this run.",
+					"picks_count": "Your configuration changed since this run ({{from}} to {{to}} items)."
 				},
 				"order_label": "Order by",
 				"order": {

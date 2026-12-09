@@ -1,1 +1,1 @@
-export { BulkRankingList, type BulkRankingListProps } from './BulkRankingList';
+export { BulkRankingBox, type BulkRankingBoxProps, BulkRankingList, type BulkRankingListProps } from './BulkRankingList';

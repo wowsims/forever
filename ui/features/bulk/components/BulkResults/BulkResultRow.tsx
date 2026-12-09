@@ -18,7 +18,7 @@ import { settingsLabel } from '../../model/builds/settings_entries';
 import { talentsLabel } from '../../model/builds/talents';
 import { changedEnchantLabels } from '../../model/results/compare';
 import { bulkResultKey, equipAndAnnounce } from '../../model/results/results';
-import { rowConf95, rowsZTest } from '../../model/results/tie_chains';
+import { bulkRowMetrics } from '../../model/results/row_metrics';
 import { BulkDpsCell } from '../BulkDpsCell';
 import { BulkEnchantsDiffer } from '../BulkEnchantsDiffer';
 import { BulkSetupLabel, type BulkSetupLabels, BulkSetupLines, bulkSetupText } from '../BulkSetupLabel';
@@ -28,7 +28,7 @@ import { BulkResultSlots } from './BulkResultSlots';
 export interface BulkResultRowViewProps {
 	showDamage: boolean;
 	avg: number;
-	/** The 95% confidence interval of this row's own mean. Zero leaves it out. */
+	/** The 95% margin of `avg` (`bulkRowMetrics`). Zero leaves it out. */
 	plusMinus: number;
 	/** The current gear's row: named so, with no delta and no Equip. */
 	isBase: boolean;
@@ -191,17 +191,13 @@ export interface BulkResultRowProps {
 export const BulkResultRow = ({ result, results, onActivateTab }: BulkResultRowProps) => {
 	const host = useSimHost();
 	const { damage: showDamage } = useDisplayMetrics(host.sim);
-	const { originalGearResults: baseResult, currentGear, iterations } = results;
+	const { originalGearResults: baseResult, currentGear } = results;
 
-	// Deliberately the UNPAIRED error: it describes this row's own mean. Tie grouping uses the much tighter paired error
-	// of the difference between rows.
-	const plusMinusDps = rowConf95(result, iterations);
+	const { dps, plusMinus, diff, significance } = bulkRowMetrics(result, results);
 	const isReference = bulkResultKey(result) === bulkResultKey(baseResult);
 	const isBaseResult = isReference && results.referenceIsCurrent;
 	const gearUnchanged = !isBaseResult && result.gear.equals(currentGear);
-
-	const test = rowsZTest(result, baseResult, iterations);
-	const delta = formatDeltaText(baseResult.dpsMetrics.avg, result.dpsMetrics.avg, 2, undefined, !test.isDiff, true);
+	const delta = formatDeltaText(baseResult.dpsMetrics.avg, baseResult.dpsMetrics.avg + diff, 2, undefined, !significance.isDiff, true);
 
 	// Gear-mode rows carry no settings. A Builds row names all four parts of its build, shared with every other row or
 	// not.
@@ -210,12 +206,12 @@ export const BulkResultRow = ({ result, results, onActivateTab }: BulkResultRowP
 	return (
 		<BulkResultRowView
 			showDamage={showDamage}
-			avg={result.dpsMetrics.avg}
-			plusMinus={plusMinusDps}
+			avg={dps}
+			plusMinus={plusMinus}
 			isBase={isBaseResult}
 			isReference={isReference}
 			delta={delta}
-			significance={formatSignificance(test)}
+			significance={formatSignificance(significance)}
 			gearSetup={result.gearSetup ? gearSetupLabel(result.gearSetup) : builds ? i18n.t('bulk_tab.results.current_gear') : null}
 			enchants={changedEnchantLabels(result)}
 			talents={

@@ -14,6 +14,7 @@ import type { Gear } from '@sim/proto/gear';
 import { itemSlotUnchanged } from '../gear/swappable_slots';
 import { formatBulkItemLabel } from './format';
 import { bulkResultKey } from './results';
+import { gainPct } from './row_metrics';
 
 interface ComparedSet {
 	key: string;
@@ -47,8 +48,6 @@ const changedEnchants = (gear: Gear, gearSetGear: Gear): Array<{ slot: ItemSlot;
 // Each as "Slot: Enchant", or none for a row with no gear setup.
 export const changedEnchantLabels = ({ gear, gearSetup }: Pick<BulkRankedResult, 'gear' | 'gearSetup'>): string[] =>
 	gearSetup?.gearSetGear ? changedEnchants(gear, gearSetup.gearSetGear).map(({ slot, name }) => `${translateSlotName(slot)}: ${name}`) : [];
-
-const percentOf = (value: number, of: number) => (of ? (value / of) * 100 : 0);
 
 /** A matrix cell's tint: the gain's sign and its size against its encounter's largest, 0 for next to no change, ±5 for the largest. */
 export type GainTint = -5 | -4 | -3 | -2 | -1 | 0 | 1 | 2 | 3 | 4 | 5;
@@ -146,7 +145,7 @@ export const compareMatrix = (entries: readonly BulkEncounterResults[]): Compare
 			const ranked = byKey.get(key);
 			if (!ranked) return null;
 			const { avg } = ranked.result.dpsMetrics;
-			return { ...ranked, gainPct: percentOf(avg - base, base), best: avg === top };
+			return { ...ranked, gainPct: gainPct(avg - base, base), best: avg === top };
 		}),
 	});
 	const rows = [...(reference ? [rowOf(currentKey, null, reference)] : []), ...[...sets.values()].map(set => rowOf(set.key, set, set))];

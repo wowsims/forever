@@ -42,22 +42,24 @@ describe('buildTieChains', () => {
 		expect(shape(buildTieChains(rows, null, 100))).toEqual([[1005, 995], [990]]);
 	});
 
-	it('ties the baseline with a tie group it sits inside, and at its edge by the paired error to the first row', () => {
-		// The paired errors against the baseline alone separate it from both rows.
-		const rows = (lowerGroup: number) => {
-			const baseline = result(1005, 500);
-			const upper = result(1010, 500, { pairedErrorToBaseline: 1, tieGroup: 1 });
-			const lower = result(1000, 500, { pairedErrorToBaseline: 1, tieGroup: lowerGroup });
-			return shape(buildTieChains([upper, baseline, lower], baseline, 100));
-		};
-		expect(rows(1)).toEqual([[1010, 1005, 1000]]);
-		expect(rows(2)).toEqual([[1010], [1005], [1000]]);
+	it('never boxes the baseline with a row it is told apart from, inside a tie group or at its edge', () => {
+		// The paired errors against the baseline separate it from both rows, which share a tie group around it.
+		const baseline = result(1005, 500);
+		const upper = result(1010, 500, { pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: 5, tieGroup: 1 });
+		const lower = result(1000, 500, { pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: -5, tieGroup: 1 });
+		expect(shape(buildTieChains([upper, baseline, lower], baseline, 100))).toEqual([[1010], [1005], [1000]]);
 
-		// Below the group's last row the baseline joins when it ties with the group's first row, 10 apart.
+		// The baseline ties with the box's wide first row, and the box holds a tight row it is told apart from.
+		const current = result(750, 500);
+		const wide = result(760, 500, { pairedErrorToBaseline: 10, pairedDpsDiffToBaseline: 10, tieGroup: 1 });
+		const tight = result(755, 500, { pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: 5, tieGroup: 1 });
+		expect(shape(buildTieChains([wide, tight, current], current, 100))).toEqual([[760, 755], [750]]);
+
+		// Below the group's last row the baseline joins when it ties with every row of the group.
 		const edge = (pairedErrorToBaseline: number) => {
 			const baseline = result(1000, 1);
-			const first = result(1010, 1, { pairedErrorToBaseline, tieGroup: 1 });
-			const second = result(1005, 1, { pairedErrorToBaseline: 100, tieGroup: 1 });
+			const first = result(1010, 1, { pairedErrorToBaseline, pairedDpsDiffToBaseline: 10, tieGroup: 1 });
+			const second = result(1005, 1, { pairedErrorToBaseline: 100, pairedDpsDiffToBaseline: 5, tieGroup: 1 });
 			return shape(buildTieChains([first, second, baseline], baseline, 100));
 		};
 		expect(edge(10)).toEqual([[1010, 1005, 1000]]);
@@ -66,8 +68,8 @@ describe('buildTieChains', () => {
 
 	it('splits a tie group under a baseline above it that ties with its first row alone, the box the baseline heads', () => {
 		const baseline = result(1015, 1);
-		const first = result(1010, 1, { pairedErrorToBaseline: 10, tieGroup: 1 });
-		const second = result(1005, 1, { pairedErrorToBaseline: 1, tieGroup: 1 });
+		const first = result(1010, 1, { pairedErrorToBaseline: 10, pairedDpsDiffToBaseline: -5, tieGroup: 1 });
+		const second = result(1005, 1, { pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: -10, tieGroup: 1 });
 		expect(shape(buildTieChains([baseline, first, second], baseline, 100))).toEqual([[1015, 1010], [1005]]);
 	});
 
@@ -113,6 +115,14 @@ describe('buildTieChains', () => {
 		const at50k = (avg: number, overrides: Partial<TopGearResult> = {}) =>
 			result(avg, 500, { dpsMetrics: { avg, stdev: 500, aggregatorData: { n: 50000, sumSq: 0 } } as DistributionMetrics, ...overrides });
 		expect(isTiedWithBaseline(at50k(1030, { pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: 0 }), at50k(1000), 100)).toBe(false);
+	});
+
+	it('boxes a row with the baseline by the rule that decides its delta, on a row with a paired error but no paired difference', () => {
+		// The averages decide: 5 DPS at stdev 1 over 100 iterations each is far past Z95, though its paired margin of 19.6 covers it.
+		const baseline = result(1000, 1);
+		const row = result(1005, 1, { pairedErrorToBaseline: 10 });
+		expect(isTiedWithBaseline(row, baseline, 100)).toBe(false);
+		expect(shape(buildTieChains([row, baseline], baseline, 100))).toEqual([[1005], [1000]]);
 	});
 
 	it('reads two rows with no paired error at each row’s own iteration count', () => {

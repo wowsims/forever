@@ -61,6 +61,8 @@ export const CombinedGainPartial: Story = {
 				upgrade: true,
 			},
 		],
+		upgrades: 3,
+		total: 3,
 		combined: {
 			dps: 768.2,
 			pct: 2.43,
@@ -98,5 +100,6 @@ export const MissingIcons: Story = {
 			{ ...noIcon(3, 'Missing icon too', 63), gainPct: -25.35, upgrade: false },
 			{ ...noIcon(4, 'Worn, missing icon', 58), gainPct: null, upgrade: false },
 		],
+		total: 4,
 	},
 };

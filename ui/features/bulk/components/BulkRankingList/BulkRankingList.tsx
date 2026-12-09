@@ -5,6 +5,28 @@ import { Fragment, type ReactNode, useRef } from 'react';
 
 import { BulkResultTieGroup } from '../BulkResults/BulkResultTieGroup';
 
+export interface BulkRankingBoxProps<T> {
+	/** One row, or the rows of a tie group. */
+	chain: readonly T[];
+	renderRow: (row: T) => ReactNode;
+	/** Spaces the box among its siblings. */
+	className?: string;
+}
+
+/** One place of a boxed ranking: a row alone in a `Box`, or the rows of a tie group in the group's own box. */
+export const BulkRankingBox = <T,>({ chain, renderRow, className }: BulkRankingBoxProps<T>) =>
+	chain.length > 1 ? (
+		<div className={className}>
+			<BulkResultTieGroup boxed>
+				{chain.map((row, rowIdx) => (
+					<Fragment key={rowIdx}>{renderRow(row)}</Fragment>
+				))}
+			</BulkResultTieGroup>
+		</div>
+	) : (
+		<Box className={className}>{renderRow(chain[0])}</Box>
+	);
+
 export interface BulkRankingListProps<T> {
 	/** The ranking in order: each entry one row, or the rows of a tie group. */
 	chains: readonly (readonly T[])[];
@@ -28,18 +50,15 @@ export const BulkRankingList = <T,>({ chains, renderRow, boxed = false }: BulkRa
 	const renderRanking = (index: number) => {
 		const chain = chains[index];
 		const last = index === chains.length - 1;
+		if (boxed) return <BulkRankingBox chain={chain} renderRow={renderRow} className={clsx(!last && 'mb-2')} />;
 		if (chain.length > 1) {
-			const group = (
-				<BulkResultTieGroup boxed={boxed}>
+			return (
+				<BulkResultTieGroup>
 					{chain.map((row, rowIdx) => (
 						<Fragment key={rowIdx}>{renderRow(row)}</Fragment>
 					))}
 				</BulkResultTieGroup>
 			);
-			return boxed ? <div className={clsx(!last && 'mb-2')}>{group}</div> : group;
-		}
-		if (boxed) {
-			return <Box className={clsx(!last && 'mb-2')}>{renderRow(chain[0])}</Box>;
 		}
 		const beforeGroup = (chains[index + 1]?.length ?? 0) > 1;
 		return <div className={clsx(!last && 'mb-6', !last && !beforeGroup && 'border-b border-b-border pb-6')}>{renderRow(chain[0])}</div>;
@@ -54,7 +73,6 @@ export const BulkRankingList = <T,>({ chains, renderRow, boxed = false }: BulkRa
 				getScrollElement={() => scroller}
 				scrollMargin={scrollMargin}
 				renderRow={renderRanking}
-				testId="bulk-ranking-list"
 			/>
 		</div>
 	);

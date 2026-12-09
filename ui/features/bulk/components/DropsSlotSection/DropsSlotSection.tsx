@@ -1,8 +1,7 @@
 import i18n from '@i18n/config';
-import { Box } from '@ui-kit/Box';
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-import { BulkResultTieGroup } from '../BulkResults/BulkResultTieGroup';
+import { BulkRankingBox } from '../BulkRankingList';
 
 export interface DropsSlotSectionProps<T> {
 	label: string;
@@ -29,16 +28,8 @@ export const DropsSlotSection = <T,>({ label, upgrades, chains, renderRow }: Dro
 				{upgrades > 0 ? t('slot_upgrades', { count: upgrades }) : t('no_upgrade')}
 			</span>
 		</div>
-		{chains.map((chain, index) =>
-			chain.length > 1 ? (
-				<BulkResultTieGroup key={index} boxed>
-					{chain.map((row, rowIdx) => (
-						<Fragment key={rowIdx}>{renderRow(row)}</Fragment>
-					))}
-				</BulkResultTieGroup>
-			) : (
-				<Box key={index}>{renderRow(chain[0])}</Box>
-			),
-		)}
+		{chains.map((chain, index) => (
+			<BulkRankingBox key={index} chain={chain} renderRow={renderRow} />
+		))}
 	</section>
 );

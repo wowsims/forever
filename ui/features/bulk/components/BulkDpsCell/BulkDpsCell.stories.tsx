@@ -7,12 +7,18 @@ const meta = {
 	component: BulkDpsCell,
 	tags: ['autodocs'],
 	args: {
-		className: 'w-52',
 		avg: 767.5,
 		plusMinus: 2.4,
 		diff: { text: '+17.50 (2.33%)', tone: 'positive', significance: 'Difference is significantly different (Z = 17.500).' },
 	},
 	argTypes: { diff: { control: 'object' } },
+	decorators: [
+		Story => (
+			<div className="w-52">
+				<Story />
+			</div>
+		),
+	],
 } satisfies Meta<typeof BulkDpsCell>;
 
 export default meta;

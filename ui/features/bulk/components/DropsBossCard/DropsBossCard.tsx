@@ -1,36 +1,28 @@
-import type { UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { formatToNumber } from '@sim/utils/format';
+import { Box } from '@ui-kit/Box';
 import { Button } from '@ui-kit/Button';
 import { Icon } from '@ui-kit/Icon';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import clsx from 'clsx';
 import { useId } from 'react';
 
-import type { DropsCombinedView } from '../../model/drops/results';
-import type { DropsSourceLabel } from '../../model/drops/sources';
-import { formatBulkDps, formatBulkPct } from '../../model/results/format';
+import type { DropsCardView, DropsStripEntry } from '../../model/drops/results';
+import { formatBulkPct } from '../../model/results/format';
+import { DropsGainText } from '../DropsGainText';
 import { DropsItemIcon } from '../DropsItemIcon';
 
-export interface DropsBossCardViewProps {
+export interface DropsBossCardViewProps extends Pick<DropsCardView, 'label' | 'best' | 'upgrades' | 'total'> {
 	/** Null hides it. */
 	rank: number | null;
-	label: DropsSourceLabel;
 	/** Every item the source dropped, best first, then the worn ones. */
-	strip: ReadonlyArray<{
-		itemId: number;
-		/** Undefined when the database does not hold the item. */
-		item: UIItem | undefined;
-		name: string;
-		gainPct: number | null /* null: worn */;
-		upgrade: boolean;
-		/** Equips the item's best row. It is absent on a worn item. */
-		onEquip?: () => void;
-	}>;
-	/** Null on a card with no upgrade. */
-	best: { dps: number; pct: number } | null;
+	strip: ReadonlyArray<
+		Omit<DropsStripEntry, 'best'> & {
+			/** Equips the item's best row. It is absent on a worn item. */
+			onEquip?: () => void;
+		}
+	>;
 	/** The source's upgrades simmed together as one set, or absent when the run simmed none for it. */
-	combined?: DropsCombinedView | null;
+	combined?: DropsCardView['combined'];
 	selected: boolean;
 	onSelect: () => void;
 }
@@ -38,20 +30,19 @@ export interface DropsBossCardViewProps {
 const t = (key: string, options: { count?: number; name?: string; items?: string; included?: number; total?: number } = {}) =>
 	i18n.t(`bulk_tab.drops.results.${key}`, options);
 
-// "N of M are upgrades": N counts the strip's upgrades, M its items, worn ones included.
+// "N of M are upgrades" reads `upgrades` of `total`, whose M counts the worn items too.
 // The card selects through a button laid under its content, so each icon's [+] equip button can sit on top of it. The [+]
 // always shows, as a touch screen has no hover. Under the pointer or the keyboard focus it widens to a bar that reads "Equip".
-export const DropsBossCardView = ({ rank, label, strip, best, combined, selected, onSelect }: DropsBossCardViewProps) => {
+export const DropsBossCardView = ({ rank, label, strip, best, upgrades, total, combined, selected, onSelect }: DropsBossCardViewProps) => {
 	const tooltipId = useId();
 	const combinedTooltipId = useId();
-	const upgrades = strip.filter(entry => entry.upgrade).length;
 	return (
-		<div
+		<Box
 			className={clsx(
-				'relative flex flex-col gap-2 border border-border p-2 text-left text-foreground',
+				'relative flex flex-col gap-2 text-left text-foreground',
 				'hover:border-primary has-focus-visible:border-primary data-selected:border-primary data-[upgrade=none]:opacity-60',
 			)}
-			data-testid="drops-boss-card"
+			testId="drops-boss-card"
 			data-upgrade={best === null ? 'none' : undefined}
 			data-selected={selected ? '' : undefined}>
 			<Button
@@ -115,29 +106,20 @@ export const DropsBossCardView = ({ rank, label, strip, best, combined, selected
 			<span className="mt-auto flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
 				{best ? (
 					<span>
-						{t('best')} <span className="font-bold text-success">{formatBulkPct(best.pct)}</span>{' '}
-						<span className="text-xs text-gray-400">{formatBulkDps(best.dps)}</span>
+						{t('best')} <DropsGainText pct={best.pct} dps={best.dps} />
 					</span>
 				) : (
 					<span className="text-gray-400">{t('no_upgrade')}</span>
 				)}
 				<span className="text-xs text-gray-400" data-testid="drops-boss-upgrades">
-					{t('card_upgrades', { count: upgrades, total: strip.length })}
+					{t('card_upgrades', { count: upgrades, total })}
 				</span>
 			</span>
 			{combined && (
 				<span className="flex flex-wrap items-center gap-x-2 text-sm" data-testid="drops-boss-combined">
 					<span>
 						{t('combined_gain')}{' '}
-						<span className={clsx('font-bold', combined.proven ? 'text-success' : 'text-gray-400')}>{formatBulkPct(combined.pct)}</span>{' '}
-						{combined.marginPct > 0 && (
-							<>
-								<span className="text-xs text-gray-400" data-testid="drops-boss-combined-margin">
-									±{formatToNumber(combined.marginPct, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-								</span>{' '}
-							</>
-						)}
-						<span className="text-xs text-gray-400">{formatBulkDps(combined.dps)}</span>
+						<DropsGainText pct={combined.pct} marginPct={combined.marginPct} dps={combined.dps} tone={combined.proven ? 'positive' : 'muted'} />
 					</span>
 					{combined.leftOut.length > 0 && (
 						<span className="text-xs text-gray-400" data-testid="drops-boss-combined-partial">
@@ -149,14 +131,13 @@ export const DropsBossCardView = ({ rank, label, strip, best, combined, selected
 						variant="unstyled"
 						className="relative flex items-center text-gray-400 hover:text-primary focus-visible:focus-ring"
 						aria-label={t('combined_help')}
-						data-testid="drops-boss-combined-help"
 						{...tooltipAnchorProps(combinedTooltipId)}>
 						<Icon name="circle-info" />
 					</Button>
 					<Tooltip
 						id={combinedTooltipId}
 						content={
-							<span className="grid max-w-xs gap-1" data-testid="drops-boss-combined-tooltip">
+							<span className="grid max-w-xs gap-1">
 								<span>{t('combined_tooltip')}</span>
 								{!combined.proven && <span>{t('combined_unproven')}</span>}
 								<span>{t('combined_items', { items: combined.items.join(', ') })}</span>
@@ -167,6 +148,6 @@ export const DropsBossCardView = ({ rank, label, strip, best, combined, selected
 				</span>
 			)}
 			<Tooltip id={tooltipId} />
-		</div>
+		</Box>
 	);
 };

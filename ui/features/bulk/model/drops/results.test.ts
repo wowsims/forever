@@ -25,24 +25,9 @@ import { makeUIItem } from '@testing/storybook/fixtures/protos';
 import { describe, expect, it } from 'vitest';
 
 import { rankEncounterResults } from '../results/results';
-import { baselineSignificance } from '../results/tie_chains';
+import { bulkRowMetrics } from '../results/row_metrics';
 import { wornIdSet } from './items';
-import {
-	dropsCombinedView,
-	dropsGap,
-	dropsItemChains,
-	dropsItemName,
-	dropsNewItem,
-	dropsOrderedGroups,
-	dropsRowDetails,
-	dropsRowDps,
-	dropsRunGroups,
-	dropsSlotSections,
-	type DropsSourceGroup,
-	dropsSourceText,
-	dropsStale,
-	dropsSummary,
-} from './results';
+import { dropsItemsView, dropsNewItem, dropsOrderedGroups, dropsOrders, dropsRunGroups, type DropsSourceGroup, dropsStale } from './results';
 import { dropsSourceLabel } from './sources';
 
 const REND_KEY = `drop:${BLACKROCK_SPIRE}:${REND}`;
@@ -76,7 +61,6 @@ const ITEMS = new Map<number, UIItem>(
 		entry,
 	]),
 );
-const itemById = (id: number) => ITEMS.get(id);
 const names = dropsNamesFixture();
 
 // A database of `items`, every one at level 60 so the level cutoff keeps their sources, naming zones and bosses as `names` does.
@@ -145,12 +129,23 @@ const RESULTS = rank([
 ]);
 const CURRENT = RESULTS.originalGearResults;
 // The run's items and cards, from the sources ticked when it started.
-const runOf = (results: BulkResults, runSources: ReadonlySet<string> = RUN_SOURCES) => dropsRunGroups(DB, results, [...runSources], Faction.Alliance);
-const { items: ITEM_RESULTS, groups: GROUPS } = runOf(RESULTS);
+const runOf = (
+	results: BulkResults,
+	{
+		runSources = RUN_SOURCES,
+		db = DB,
+		combined = null,
+	}: { runSources?: ReadonlySet<string>; db?: Database; combined?: ReadonlyMap<string, BulkDropsCombined> | null } = {},
+) => dropsRunGroups(db, results, [...runSources], Faction.Alliance, combined);
+const RUN = runOf(RESULTS);
+const card = (key: string, run = RUN) => run.cards.find(entry => entry.key === key)!;
 
 const avgs = (chains: TopGearResult[][]) => chains.flat().map(row => row.dpsMetrics.avg);
-
-const chainOptions = { groups: GROUPS };
+// The Items view by gain, of one source's items when `source` is given.
+const itemChains = (results: BulkResults, source: string | null = null) => {
+	const view = dropsItemsView(results, runOf(results), { source, bySlot: false, canDualWield: true });
+	return view.bySlot ? [] : view.chains;
+};
 
 describe('dropsNewItem', () => {
 	it('finds the new item of a row that moved the worn main hand to the off hand', () => {
@@ -165,7 +160,7 @@ describe('dropsNewItem', () => {
 
 describe('dropsRunGroups items', () => {
 	it('gathers an item’s rows into its best and its proven upgrade rows, best first', () => {
-		const items = ITEM_RESULTS;
+		const { items } = RUN;
 		expect(items[0].best.dpsMetrics.avg).toBe(767.5);
 		expect(items[0].upgradeRows.map(row => row.dpsMetrics.avg)).toEqual([767.5, 762.1]);
 		expect(items.find(entry => entry.itemId === GLOVES.id)!.upgradeRows.map(row => row.dpsMetrics.avg)).toEqual([760]);
@@ -203,12 +198,25 @@ describe('dropsRunGroups items', () => {
 		const results = rank([
 			paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), 753, { dpsMetrics: dropsMetrics(753, 1_000), pairedDpsDiffToBaseline: 0 }, 0),
 		]);
-		const current = results.originalGearResults;
 		const [belt] = runOf(results).items;
 		expect([belt.upgrade, belt.gain]).toEqual([false, 0]);
-		expect(baselineSignificance(belt.best, current, DROPS_ITERATIONS)).toEqual({ z: 0, isDiff: false });
-		expect(dropsRowDps(belt.best, current, DROPS_ITERATIONS)).toEqual({ avg: DROPS_CURRENT_DPS, plusMinus: 0 });
-		expect(dropsItemChains(results, [belt], { source: null, groups: [] })).toHaveLength(1);
+		expect(bulkRowMetrics(belt.best, results, { drops: true })).toEqual({
+			dps: DROPS_CURRENT_DPS,
+			plusMinus: 0,
+			diff: 0,
+			significance: { z: 0, isDiff: false },
+		});
+		expect(itemChains(results)).toHaveLength(1);
+	});
+
+	it('boxes an item with the current gear exactly when it is no proven upgrade, on a row with a paired error and no paired difference', () => {
+		const beltAt = (avg: number, error: number) => {
+			const results = rank([paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), avg, { pairedDpsDiffToBaseline: 0 }, error)]);
+			return { upgrade: runOf(results).items[0].upgrade, boxes: itemChains(results).length };
+		};
+		// Both read the averages by the unpaired test at ±1.41: 5 DPS above is past Z95 (z ≈ 3.5), 2.5 DPS above is not (z ≈ 1.8).
+		expect(beltAt(755, 10)).toEqual({ upgrade: true, boxes: 2 });
+		expect(beltAt(752.5, 1)).toEqual({ upgrade: false, boxes: 1 });
 	});
 
 	it('ranks the items, and an item’s rows, by gain, not by average', () => {
@@ -222,7 +230,7 @@ describe('dropsRunGroups items', () => {
 			[RING.id, 6],
 			[BELT.id, 4],
 		]);
-		expect(avgs(dropsItemChains(results, items, { source: null, groups: [] }))).toEqual([751, 748, DROPS_CURRENT_DPS]);
+		expect(avgs(itemChains(results))).toEqual([751, 748, DROPS_CURRENT_DPS]);
 	});
 
 	it('leads an item with its proven upgrade, a tied row above it no upgrade row', () => {
@@ -234,83 +242,77 @@ describe('dropsRunGroups items', () => {
 	});
 });
 
-describe('dropsGap', () => {
-	it('takes the paired difference, not the gap between the averages', () => {
-		expect(dropsGap(paired(CURRENT_GEAR, 748, { pairedDpsDiffToBaseline: 5 }), CURRENT)).toBe(5);
-	});
-
-	it('measures a row with a paired error but no paired difference by the averages', () => {
-		// A decoded response holds 0 for a difference the backend never set.
-		expect(dropsGap(paired(CURRENT_GEAR, 760, { pairedDpsDiffToBaseline: 0 }), CURRENT)).toBe(10);
-	});
-});
-
-describe('dropsRowDps', () => {
-	it('shows a paired row at the current gear’s DPS plus its paired difference, ± its paired error at 95%', () => {
-		expect(dropsRowDps(paired(CURRENT_GEAR, 749, { pairedDpsDiffToBaseline: 3 }, 2), CURRENT, DROPS_ITERATIONS)).toEqual({
-			avg: 753,
-			plusMinus: ROUND_Z95 * 2,
-		});
-	});
-
-	it('shows the current gear and a row with no paired difference at their own mean and ±', () => {
-		// 1.96 * 100 / sqrt(2,500), and / sqrt(10,000).
-		const unpaired = dropsRowDps(
-			paired(CURRENT_GEAR, 760, { dpsMetrics: dropsMetrics(760, 2_500), pairedDpsDiffToBaseline: 0 }),
-			CURRENT,
-			DROPS_ITERATIONS,
-		);
-		const current = dropsRowDps(CURRENT, CURRENT, DROPS_ITERATIONS);
-		expect([unpaired.avg, current.avg]).toEqual([760, DROPS_CURRENT_DPS]);
-		expect(unpaired.plusMinus).toBeCloseTo(ROUND_Z95 * 2);
-		expect(current.plusMinus).toBeCloseTo(ROUND_Z95);
-	});
-});
-
 describe('dropsRunGroups cards', () => {
-	const group = (key: string) => GROUPS.find(entry => entry.key === key)!;
-
 	it('puts an item with two ticked sources on both cards', () => {
-		expect(group(REND_KEY).items.map(entry => entry.itemId)).toContain(FELSTRIKER.id);
-		expect(group(RIVENDARE_KEY).items.map(entry => entry.itemId)).toEqual([FELSTRIKER.id, TWO_HANDER.id]);
-		expect(group(RIVENDARE_KEY).label).toEqual({ label: 'Baron Rivendare', detail: 'Stratholme' });
+		expect(card(REND_KEY).items.map(entry => entry.itemId)).toContain(FELSTRIKER.id);
+		expect(card(RIVENDARE_KEY).items.map(entry => entry.itemId)).toEqual([FELSTRIKER.id, TWO_HANDER.id]);
+		expect(card(RIVENDARE_KEY).label).toEqual({ label: 'Baron Rivendare', detail: 'Stratholme' });
 	});
 
 	it('groups by the sources the run started with', () => {
-		expect(GROUPS.map(entry => entry.key)).not.toContain(BARTHILAS_KEY);
+		expect(RUN.cards.map(entry => entry.key)).not.toContain(BARTHILAS_KEY);
 		const nowTicked = new Set([...RUN_SOURCES, BARTHILAS_KEY]);
-		expect(runOf(RESULTS, nowTicked).groups.map(entry => entry.key)).toContain(BARTHILAS_KEY);
+		expect(runOf(RESULTS, { runSources: nowTicked }).cards.map(entry => entry.key)).toContain(BARTHILAS_KEY);
 	});
 
 	it('sorts the cards by best gain, the ones with no upgrade last', () => {
 		// Drakkisath's chest gains more than Wyrmthalak's belt but sits inside its paired error.
-		expect(GROUPS.map(entry => entry.key)).toEqual([REND_KEY, RIVENDARE_KEY, WYRMTHALAK_KEY, DRAKKISATH_KEY]);
-		expect([group(DRAKKISATH_KEY).upgrades, group(DRAKKISATH_KEY).items.length, group(DRAKKISATH_KEY).wornIds]).toEqual([0, 1, []]);
+		expect(RUN.cards.map(entry => entry.key)).toEqual([REND_KEY, RIVENDARE_KEY, WYRMTHALAK_KEY, DRAKKISATH_KEY]);
+		const drakkisath = card(DRAKKISATH_KEY);
+		expect([drakkisath.upgrades, drakkisath.total, drakkisath.wornIds, drakkisath.best]).toEqual([0, 1, [], null]);
 	});
 
 	it('ranks a card by its best upgrade, not by a tied row above it', () => {
-		const results = rank([
-			paired(wearing({ [ItemSlot.ItemSlotBack]: CLOAK }), 770, {}, 15),
-			paired(wearing({ [ItemSlot.ItemSlotFinger1]: RING }), 760),
-			paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), 756),
-		]);
-		const { items, groups } = runOf(results);
-		expect(groups.map(entry => entry.key)).toEqual([REND_KEY, WYRMTHALAK_KEY]);
-		const summary = dropsSummary(results, items, groups);
-		expect([summary.best?.itemId, summary.farmFirst?.key]).toEqual([RING.id, REND_KEY]);
+		const { cards, summary } = runOf(
+			rank([
+				paired(wearing({ [ItemSlot.ItemSlotBack]: CLOAK }), 770, {}, 15),
+				paired(wearing({ [ItemSlot.ItemSlotFinger1]: RING }), 760),
+				paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), 756),
+			]),
+		);
+		expect(cards.map(entry => entry.key)).toEqual([REND_KEY, WYRMTHALAK_KEY]);
+		expect([summary.bestDrop?.name, summary.farmFirst?.label]).toEqual([RING.name, names.npc(REND)]);
 	});
 
-	it('counts a worn item of a ticked source in N of M without an upgrade', () => {
-		const rend = group(REND_KEY);
+	it('counts a worn item of a ticked source in N of M without an upgrade, and shows it last in the strip', () => {
+		const rend = card(REND_KEY);
 		expect(rend.items.map(entry => entry.itemId)).toEqual([RING.id, FELSTRIKER.id, GLOVES.id]);
 		expect(rend.wornIds).toEqual([WORN_GLOVES.id]);
-		expect(rend.upgrades).toBe(3);
+		expect([rend.upgrades, rend.total]).toEqual([3, 4]);
+		expect(rend.strip.map(entry => [entry.itemId, entry.upgrade, entry.gainPct === null, entry.best !== null])).toEqual([
+			[RING.id, true, false, true],
+			[FELSTRIKER.id, true, false, true],
+			[GLOVES.id, true, false, true],
+			[WORN_GLOVES.id, false, true, false],
+		]);
+	});
+
+	it('gives each strip item its gain and a card its best upgrade in % of the current gear’s DPS, and the DPS that upgrade reaches', () => {
+		const rend = card(REND_KEY);
+		expect(rend.strip[0].gainPct).toBeCloseTo((17.5 / DROPS_CURRENT_DPS) * 100);
+		expect(rend.strip[0].best).toBe(RUN.items[0].best);
+		expect(rend.best?.dps).toBeCloseTo(767.5);
+		expect(rend.best?.pct).toBeCloseTo((17.5 / DROPS_CURRENT_DPS) * 100);
+	});
+
+	it('names a drop’s card by its boss, and any other source’s with its category', () => {
+		const quest = `quest:${BLACKROCK_SPIRE}`;
+		const questItem = makeUIItem({
+			id: 204,
+			sources: [UIItemSource.create({ source: { oneofKind: 'quest', quest: { id: 1, name: 'q', faction: Faction.Unknown, zoneId: BLACKROCK_SPIRE } } })],
+		});
+		const run = runOf(rank([paired(wearing({ [ItemSlot.ItemSlotWaist]: questItem }), 760)]), {
+			runSources: new Set([quest]),
+			db: dropsDb([...ITEMS.values(), questItem]),
+		});
+		expect(card(quest, run).text).toBe(`${names.zone(BLACKROCK_SPIRE)} (${dropsSourceLabel(quest, names).detail})`);
+		expect(card(REND_KEY).text).toBe(names.npc(REND));
 	});
 });
 
-describe('dropsItemChains', () => {
+describe('dropsItemsView', () => {
 	it('lists every proven upgrade row of an item, the best row of one with none, and the current gear at its rank', () => {
-		const chains = dropsItemChains(RESULTS, ITEM_RESULTS, { source: null, ...chainOptions });
+		const chains = itemChains(RESULTS);
 		// The ring upgrades in both slots and lists both. The two-hander has one row and loses, so it lists that one.
 		expect(avgs(chains)).toEqual([767.5, 765, 762.1, 760, 758, 756, 755, DROPS_CURRENT_DPS, 740]);
 		expect(chains.flat()).toContain(CURRENT);
@@ -321,95 +323,100 @@ describe('dropsItemChains', () => {
 			paired(wearing({ [ItemSlot.ItemSlotFinger1]: RING }), 749, { pairedDpsDiffToBaseline: -1 }),
 			paired(wearing({ [ItemSlot.ItemSlotFinger2]: RING }), 745, { pairedDpsDiffToBaseline: -5 }),
 		]);
-		const { items } = runOf(results);
-		expect(avgs(dropsItemChains(results, items, { source: null, groups: [] }))).toEqual([DROPS_CURRENT_DPS, 749]);
+		expect(avgs(itemChains(results))).toEqual([DROPS_CURRENT_DPS, 749]);
 	});
 
 	it('narrows the chains to one source’s items, the current gear kept', () => {
-		expect(avgs(dropsItemChains(RESULTS, ITEM_RESULTS, { source: RIVENDARE_KEY, ...chainOptions }))).toEqual([765, DROPS_CURRENT_DPS, 740]);
-		expect(avgs(dropsItemChains(RESULTS, ITEM_RESULTS, { source: REND_KEY, ...chainOptions }))).toEqual([767.5, 765, 762.1, 760, DROPS_CURRENT_DPS]);
+		expect(avgs(itemChains(RESULTS, RIVENDARE_KEY))).toEqual([765, DROPS_CURRENT_DPS, 740]);
+		expect(avgs(itemChains(RESULTS, REND_KEY))).toEqual([767.5, 765, 762.1, 760, DROPS_CURRENT_DPS]);
 		// The chest's paired error ties it with the current gear once nothing ranks between them.
-		const drakkisath = dropsItemChains(RESULTS, ITEM_RESULTS, { source: DRAKKISATH_KEY, ...chainOptions });
-		expect(drakkisath.map(chain => chain.map(row => row.dpsMetrics.avg))).toEqual([[758, DROPS_CURRENT_DPS]]);
+		expect(itemChains(RESULTS, DRAKKISATH_KEY).map(chain => chain.map(row => row.dpsMetrics.avg))).toEqual([[758, DROPS_CURRENT_DPS]]);
 	});
-});
 
-describe('dropsSlotSections', () => {
-	const sectionsOf = (results: BulkResults, options: { source?: string | null; canDualWield?: boolean } = {}) => {
-		const { items, groups, runKeys } = runOf(results);
-		return dropsSlotSections(results, items, {
-			source: options.source ?? null,
-			groups,
-			rowDetails: dropsRowDetails(results, runKeys, names, itemById),
-			canDualWield: options.canDualWield ?? true,
+	describe('by slot', () => {
+		const sectionsOf = (results: BulkResults, options: { source?: string | null; canDualWield?: boolean } = {}) => {
+			const view = dropsItemsView(results, runOf(results), { source: options.source ?? null, bySlot: true, canDualWield: options.canDualWield ?? true });
+			return view.bySlot ? view.sections : [];
+		};
+		const shape = (sections: ReturnType<typeof sectionsOf>) =>
+			sections.map(({ slot, upgrades, chains }) => ({ slot, upgrades, avgs: chains.map(chain => chain.map(row => row.dpsMetrics.avg)) }));
+
+		it('groups the shown rows by the slot group of their new item, in equipment order, best gain first, the current gear left out', () => {
+			// The ring upgrades in both slots and counts once. The chest sits inside its paired error, and the two-hander loses.
+			expect(shape(sectionsOf(RESULTS))).toEqual([
+				{ slot: BulkSimItemSlot.ItemSlotHead, upgrades: 1, avgs: [[755]] },
+				{ slot: BulkSimItemSlot.ItemSlotChest, upgrades: 0, avgs: [[758]] },
+				{ slot: BulkSimItemSlot.ItemSlotHands, upgrades: 1, avgs: [[760]] },
+				{ slot: BulkSimItemSlot.ItemSlotWaist, upgrades: 1, avgs: [[756]] },
+				{ slot: BulkSimItemSlot.ItemSlotFinger, upgrades: 1, avgs: [[767.5], [762.1]] },
+				{ slot: BulkSimItemSlot.ItemSlotHandWeapon, upgrades: 1, avgs: [[765], [740]] },
+			]);
 		});
-	};
-	const shape = (sections: ReturnType<typeof sectionsOf>) =>
-		sections.map(({ slot, upgrades, chains }) => ({ slot, upgrades, avgs: chains.map(chain => chain.map(row => row.dpsMetrics.avg)) }));
 
-	it('groups the shown rows by the slot group of their new item, in equipment order, best gain first, the current gear left out', () => {
-		// The ring upgrades in both slots and counts once. The chest sits inside its paired error, and the two-hander loses.
-		expect(shape(sectionsOf(RESULTS))).toEqual([
-			{ slot: BulkSimItemSlot.ItemSlotHead, upgrades: 1, avgs: [[755]] },
-			{ slot: BulkSimItemSlot.ItemSlotChest, upgrades: 0, avgs: [[758]] },
-			{ slot: BulkSimItemSlot.ItemSlotHands, upgrades: 1, avgs: [[760]] },
-			{ slot: BulkSimItemSlot.ItemSlotWaist, upgrades: 1, avgs: [[756]] },
-			{ slot: BulkSimItemSlot.ItemSlotFinger, upgrades: 1, avgs: [[767.5], [762.1]] },
-			{ slot: BulkSimItemSlot.ItemSlotHandWeapon, upgrades: 1, avgs: [[765], [740]] },
-		]);
-	});
+		it('puts the hands apart for a class that does not dual wield', () => {
+			expect(sectionsOf(RESULTS, { canDualWield: false }).map(section => section.slot)).toContain(BulkSimItemSlot.ItemSlotMainHand);
+			expect(sectionsOf(RESULTS, { canDualWield: false }).map(section => section.slot)).not.toContain(BulkSimItemSlot.ItemSlotHandWeapon);
+		});
 
-	it('puts the hands apart for a class that does not dual wield', () => {
-		expect(sectionsOf(RESULTS, { canDualWield: false }).map(section => section.slot)).toContain(BulkSimItemSlot.ItemSlotMainHand);
-		expect(sectionsOf(RESULTS, { canDualWield: false }).map(section => section.slot)).not.toContain(BulkSimItemSlot.ItemSlotHandWeapon);
-	});
+		it('narrows the sections to one source’s items, and shows no section that holds none', () => {
+			expect(shape(sectionsOf(RESULTS, { source: RIVENDARE_KEY }))).toEqual([
+				{ slot: BulkSimItemSlot.ItemSlotHandWeapon, upgrades: 1, avgs: [[765], [740]] },
+			]);
+		});
 
-	it('narrows the sections to one source’s items, and shows no section that holds none', () => {
-		expect(shape(sectionsOf(RESULTS, { source: RIVENDARE_KEY }))).toEqual([
-			{ slot: BulkSimItemSlot.ItemSlotHandWeapon, upgrades: 1, avgs: [[765], [740]] },
-		]);
-	});
+		it('ties rows only within their section', () => {
+			const results = rank([
+				paired(wearing({ [ItemSlot.ItemSlotFinger1]: RING }), 767.5, { tieGroup: 1 }),
+				paired(FELSTRIKER_GEAR, 765, { tieGroup: 1 }),
+				paired(wearing({ [ItemSlot.ItemSlotFinger2]: RING }), 762.1, { tieGroup: 1 }),
+			]);
+			expect(itemChains(results).map(chain => chain.length)).toEqual([3, 1]);
 
-	it('ties rows only within their section', () => {
-		const results = rank([
-			paired(wearing({ [ItemSlot.ItemSlotFinger1]: RING }), 767.5, { tieGroup: 1 }),
-			paired(FELSTRIKER_GEAR, 765, { tieGroup: 1 }),
-			paired(wearing({ [ItemSlot.ItemSlotFinger2]: RING }), 762.1, { tieGroup: 1 }),
-		]);
-		const { items } = runOf(results);
-		expect(dropsItemChains(results, items, { source: null, groups: [] }).map(chain => chain.length)).toEqual([3, 1]);
-
-		expect(shape(sectionsOf(results)).map(section => section.avgs)).toEqual([[[767.5, 762.1]], [[765]]]);
+			expect(shape(sectionsOf(results)).map(section => section.avgs)).toEqual([[[767.5, 762.1]], [[765]]]);
+		});
 	});
 });
 
-describe('dropsSummary', () => {
-	it('names the best drop and the card to farm first', () => {
-		const summary = dropsSummary(RESULTS, ITEM_RESULTS, GROUPS);
-		expect(summary.current).toBe(CURRENT);
-		expect(summary.best?.itemId).toBe(RING.id);
-		expect(summary.farmFirst?.key).toBe(REND_KEY);
-		expect(summary.farmFirst?.items).toContain(summary.best);
+describe('dropsRunGroups summary', () => {
+	it('shows the current gear’s DPS and ±, the best drop, and the card to farm first with its upgrades of its strip', () => {
+		expect(RUN.summary.current.avg).toBe(DROPS_CURRENT_DPS);
+		// 1.96 * 100 / sqrt(10,000).
+		expect(RUN.summary.current.plusMinus).toBeCloseTo(ROUND_Z95);
+		expect(RUN.summary.bestDrop).toMatchObject({ name: RING.name, dps: 767.5 });
+		expect(RUN.summary.bestDrop?.pct).toBeCloseTo((17.5 / DROPS_CURRENT_DPS) * 100);
+		expect(RUN.summary.farmFirst).toEqual({ label: names.npc(REND), detail: names.zone(BLACKROCK_SPIRE), upgrades: 3, total: 4 });
 	});
 
 	it('names the upgrade with the largest gain as the best drop, on the best boss’s card', () => {
 		// The ring ranks higher by its average, but its paired difference is the smaller one.
-		const results = rank([
-			paired(wearing({ [ItemSlot.ItemSlotFinger1]: RING }), 770, { pairedDpsDiffToBaseline: 4 }),
-			paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), 765),
-		]);
-		const { items, groups } = runOf(results);
-		const summary = dropsSummary(results, items, groups);
-		expect([summary.best?.itemId, summary.farmFirst?.key]).toEqual([BELT.id, WYRMTHALAK_KEY]);
-		expect(summary.farmFirst?.items).toContain(summary.best);
-		expect(groups.map(entry => entry.key)).toEqual([WYRMTHALAK_KEY, REND_KEY]);
+		const { cards, summary } = runOf(
+			rank([
+				paired(wearing({ [ItemSlot.ItemSlotFinger1]: RING }), 770, { pairedDpsDiffToBaseline: 4 }),
+				paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), 765),
+			]),
+		);
+		expect([summary.bestDrop?.name, summary.farmFirst?.label]).toEqual([BELT.name, names.npc(WYRMTHALAK)]);
+		expect(cards.map(entry => entry.key)).toEqual([WYRMTHALAK_KEY, REND_KEY]);
+	});
+
+	it('takes the card to farm first from the Recommended order, not the card with the best gain', () => {
+		// The cloak and the chest are 0.5 DPS apart, inside the unpaired error of two rows at ±1.41. Wyrmthalak's belt loses,
+		// so Drakkisath's card holds the better share.
+		const { cards, summary } = runOf(
+			rank([
+				paired(wearing({ [ItemSlot.ItemSlotBack]: CLOAK }), 770),
+				paired(wearing({ [ItemSlot.ItemSlotChest]: CHEST }), 769.5),
+				paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), 740),
+			]),
+		);
+		expect(cards.map(entry => entry.key)).toEqual([WYRMTHALAK_KEY, DRAKKISATH_KEY]);
+		expect(summary.farmFirst?.label).toBe(names.npc(DRAKKISATH));
 	});
 
 	it('names no best drop or card to farm first when nothing upgrades', () => {
-		const results = rank([paired(wearing({ [ItemSlot.ItemSlotChest]: CHEST }), 752, {}, 1.5), paired(TWO_HANDER_GEAR, 740)]);
-		const { items, groups } = runOf(results);
-		expect(groups.map(entry => entry.upgrades)).toEqual([0, 0]);
-		expect(dropsSummary(results, items, groups)).toEqual({ current: results.originalGearResults, best: null, farmFirst: null });
+		const { cards, summary } = runOf(rank([paired(wearing({ [ItemSlot.ItemSlotChest]: CHEST }), 752, {}, 1.5), paired(TWO_HANDER_GEAR, 740)]));
+		expect(cards.map(entry => entry.upgrades)).toEqual([0, 0]);
+		expect([summary.bestDrop, summary.farmFirst]).toEqual([null, null]);
 	});
 });
 
@@ -420,61 +427,58 @@ describe('dropsRunGroups', () => {
 		const hordeOnly = makeUIItem({ id: 201, factionRestriction: UIItem_FactionRestriction.HORDE_ONLY, sources: [dropSource(BLACKROCK_SPIRE, REND)] });
 		const mixed = makeUIItem({ id: 202, sources: [quest(Faction.Horde), dropSource(BLACKROCK_SPIRE, REND)] });
 		const later = makeUIItem({ id: 203, phase: 6, sources: [dropSource(BLACKROCK_SPIRE, REND)] });
-		const db = dropsDb([...ITEMS.values(), hordeOnly, mixed, later]);
+		const results = rank([hordeOnly, mixed, later].map(entry => paired(wearing({ [ItemSlot.ItemSlotWaist]: entry }), 760)));
 
-		const run = dropsRunGroups(db, RESULTS, [...RUN_SOURCES], Faction.Alliance);
+		const run = runOf(results, { runSources: new Set([REND_KEY, `quest:${BLACKROCK_SPIRE}`]), db: dropsDb([...ITEMS.values(), hordeOnly, mixed, later]) });
 
-		expect(run.itemById(hordeOnly.id)).toBeUndefined();
-		expect(run.itemById(mixed.id)?.sources).toEqual([dropSource(BLACKROCK_SPIRE, REND)]);
-		expect(run.itemById(later.id)).toBe(db.getItemById(later.id));
+		// The Horde-only item reaches no card, and the mixed one only through its drop.
+		expect(run.cards.map(entry => entry.key)).toEqual([REND_KEY]);
+		expect(card(REND_KEY, run).strip.map(entry => entry.itemId)).toEqual([mixed.id, later.id, WORN_GLOVES.id]);
 	});
 
-	it('builds the run’s cards from the sources it started with and names them from the database', () => {
-		const run = runOf(RESULTS);
-		expect(run.groups.map(group => group.key)).toEqual([REND_KEY, RIVENDARE_KEY, WYRMTHALAK_KEY, DRAKKISATH_KEY]);
-		expect(run.runKeys).toEqual(RUN_SOURCES);
-		expect(run.names.npc(REND)).toBe(names.npc(REND));
-	});
-});
-
-describe('dropsItemName', () => {
-	it('names an item the lookup does not resolve by its id', () => {
-		expect([dropsItemName(FELSTRIKER.id, itemById), dropsItemName(999, itemById)]).toEqual([FELSTRIKER.name, '#999']);
+	it('names an item of a combined set the database does not hold by its id', () => {
+		const set: BulkDropsCombined = { itemIds: [FELSTRIKER.id, 999], leftOutIds: [RING.id], gain: 19, margin: 1.9, baselineDps: 760 };
+		const { combined } = card(REND_KEY, runOf(RESULTS, { combined: new Map([[REND_KEY, set]]) }));
+		expect(combined).toMatchObject({ items: [FELSTRIKER.name, '#999'], leftOut: [RING.name] });
 	});
 });
 
-describe('dropsSourceText', () => {
-	it('names a drop by its boss, and any other source with its category', () => {
-		const quest = `quest:${BLACKROCK_SPIRE}`;
-		expect(dropsSourceText(REND_KEY, names)).toBe(names.npc(REND));
-		expect(dropsSourceText(quest, names)).toBe(`${names.zone(BLACKROCK_SPIRE)} (${dropsSourceLabel(quest, names).detail})`);
-	});
-});
-
-describe('dropsRowDetails', () => {
+describe('dropsRunGroups rowDetails', () => {
 	it('finds a row’s new item, the slot it sits in, and the run’s sources of it', () => {
-		const details = dropsRowDetails(RESULTS, RUN_SOURCES, names, itemById);
 		const rowOf = (entry: UIItem) => RESULTS.chains.flat().find(row => dropsNewItem(row.gear, wornIdSet(CURRENT_GEAR))?.id === entry.id)!;
 		const [felstriker, helm] = [rowOf(FELSTRIKER), rowOf(HELM)];
 
-		expect(details.get(felstriker)).toEqual({
+		expect(RUN.rowDetails.get(felstriker)).toEqual({
 			newItem: FELSTRIKER_GEAR.getEquippedItem(ItemSlot.ItemSlotMainHand),
 			slot: ItemSlot.ItemSlotMainHand,
 			sources: [names.npc(REND), names.npc(RIVENDARE)],
 		});
-		expect(details.get(helm)!.sources).toEqual([]);
-		expect(details.get(CURRENT)).toEqual({ newItem: null, slot: undefined, sources: [] });
+		expect(RUN.rowDetails.get(helm)!.sources).toEqual([]);
+		expect(RUN.rowDetails.get(CURRENT)).toEqual({ newItem: null, slot: undefined, sources: [] });
 	});
 });
 
-describe('dropsCombinedView', () => {
-	it('shows a set’s DPS on the current gear’s and its gain and margin in % of its own baseline, naming its items', () => {
-		const set: BulkDropsCombined = { itemIds: [FELSTRIKER.id, 999], leftOutIds: [RING.id], gain: 19, margin: 1.9, baselineDps: 760 };
-		const view = dropsCombinedView(set, DROPS_CURRENT_DPS, itemById);
+describe('dropsRunGroups combined', () => {
+	const combinedOf = (set: BulkDropsCombined) => card(REND_KEY, runOf(RESULTS, { combined: new Map([[REND_KEY, set]]) })).combined;
 
-		expect(view).toMatchObject({ dps: DROPS_CURRENT_DPS + 19, proven: true, items: [FELSTRIKER.name, '#999'], leftOut: [RING.name] });
-		expect(view.pct).toBeCloseTo(2.5);
-		expect(view.marginPct).toBeCloseTo(0.25);
+	it('shows a set’s DPS on the current gear’s and its gain and margin in % of its own baseline, naming its items', () => {
+		const view = combinedOf({ itemIds: [FELSTRIKER.id, RING.id], leftOutIds: [GLOVES.id], gain: 19, margin: 1.9, baselineDps: 760 });
+
+		expect(view).toMatchObject({ dps: DROPS_CURRENT_DPS + 19, proven: true, items: [FELSTRIKER.name, RING.name], leftOut: [GLOVES.name] });
+		expect(view?.pct).toBeCloseTo(2.5);
+		expect(view?.marginPct).toBeCloseTo(0.25);
+		expect(card(WYRMTHALAK_KEY).combined).toBeNull();
+	});
+
+	it('reads a gain over a baseline of 0 DPS as 0%', () => {
+		expect(combinedOf({ itemIds: [FELSTRIKER.id], leftOutIds: [], gain: 19, margin: 1.9, baselineDps: 0 })).toMatchObject({ pct: 0, marginPct: 0 });
+	});
+});
+
+describe('dropsOrders', () => {
+	it('offers Combined gain only on a run with combined results', () => {
+		expect(dropsOrders(false)).toEqual(['recommended', 'gain', 'upgrades', 'zone']);
+		expect(dropsOrders(true)).toEqual(['recommended', 'gain', 'upgrades', 'zone', 'combined']);
 	});
 });
 
@@ -493,6 +497,7 @@ describe('dropsOrderedGroups', () => {
 		})),
 		wornIds: [],
 		upgrades,
+		total: gains.length,
 	});
 	// A is 0.5 DPS above B, inside the error. B upgrades with both its items and A with one of three. C is 10 DPS below both.
 	const A = card('A', 'Stratholme', [20, -5, -8], 1);
@@ -507,11 +512,6 @@ describe('dropsOrderedGroups', () => {
 
 	it('Recommended breaks a tie between two best upgrades by upgrade share, and keeps cards with no upgrade last', () => {
 		expect(order('recommended')).toEqual(['B', 'A', 'C', 'D']);
-	});
-
-	it('gives the summary the Recommended order’s first card to farm first, not the card with the best gain', () => {
-		expect(dropsSummary({ ...RESULTS, iterations: DROPS_ITERATIONS }, [], GROUPS).farmFirst?.key).toBe('B');
-		expect(dropsSummary({ ...RESULTS, iterations: DROPS_ITERATIONS }, [], [D]).farmFirst).toBeNull();
 	});
 
 	it('Recommended keeps the gain order where the tie groups tell the two apart', () => {

@@ -9,9 +9,10 @@ import { getGearIdentityKey } from '@sim/proto/items';
 import { Stats } from '@sim/proto/stats';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { compareGearSet, CURRENT_ROTATION_SETUP, CURRENT_SETTINGS_SETUP, CURRENT_TALENT_SETUP } from '@testing/storybook/fixtures/bulk-compare';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { toastManager } from '@ui-kit/Toast';
+import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
-import { type BulkFinishedRequest, bulkResultKey, equipBulkResult, rankEncounterResults } from './results';
+import { type BulkFinishedRequest, bulkResultKey, equipAndToast, rankEncounterResults } from './results';
 
 vi.mock('@features/settings/model/saved_settings', () => ({ applySavedSettings: vi.fn() }));
 
@@ -415,22 +416,29 @@ describe('rankEncounterResults', () => {
 	});
 });
 
-describe('equipBulkResult', () => {
+describe('equipAndToast', () => {
 	const hostWith = () => {
 		const player = { setGear: vi.fn(), setTalentsString: vi.fn(), setAplRotation: vi.fn(), setBonusStats: vi.fn() };
 		return { player, host: { player } as unknown as IndividualSimHost<any> };
 	};
 	const opener = rotationNamed('Opener', simple('{"useOpener":true}'));
+	let toast: MockInstance<typeof toastManager.add>;
+	const equip = (host: IndividualSimHost<any>, result: BulkRankedResult) => {
+		equipAndToast(host, result);
+		return toast.mock.lastCall?.[0].body;
+	};
 
 	beforeEach(() => {
 		vi.mocked(applySavedSettings).mockClear();
+		toast = vi.spyOn(toastManager, 'add').mockReturnValue('toast');
 	});
 
 	it('sets gear, talents, rotation, bonus stats and the row’s settings for a Builds row and says it equipped a build', () => {
 		const build = row(set2, { talents: ARMS_SETUP, rotation: opener, gearSetup: RAID_2, settings: HEALER });
 		const { player, host } = hostWith();
 
-		expect(equipBulkResult(host, build)).toBe('build');
+		expect(equip(host, build)).toBe('bulk_tab.results.build_equipped');
+		expect(toast).toHaveBeenCalledWith({ variant: 'success', body: 'bulk_tab.results.build_equipped' });
 		expect(player.setGear).toHaveBeenCalledWith(set2);
 		expect(player.setTalentsString).toHaveBeenCalledWith(ARMS_SETUP.talentsString);
 		expect(player.setAplRotation).toHaveBeenCalledWith(opener.rotation);
@@ -444,7 +452,7 @@ describe('equipBulkResult', () => {
 		const { player, host } = hostWith();
 
 		// Still a build: its gear setup's talents, rotation and bonus stats apply.
-		expect(equipBulkResult(host, build)).toBe('build');
+		expect(equip(host, build)).toBe('bulk_tab.results.build_equipped');
 		expect(player.setTalentsString).toHaveBeenCalledWith(ARMS_SETUP.talentsString);
 		expect(applySavedSettings).not.toHaveBeenCalled();
 	});
@@ -452,7 +460,7 @@ describe('equipBulkResult', () => {
 	it('sets only the gear for a Gear-mode row and says it equipped gear', () => {
 		const { player, host } = hostWith();
 
-		expect(equipBulkResult(host, row(set2, { talents: ARMS_SETUP }))).toBe('gear');
+		expect(equip(host, row(set2, { talents: ARMS_SETUP }))).toBe('bulk_tab.results.gear_equipped');
 		expect(player.setGear).toHaveBeenCalledWith(set2);
 		expect(player.setTalentsString).not.toHaveBeenCalled();
 		expect(player.setAplRotation).not.toHaveBeenCalled();
