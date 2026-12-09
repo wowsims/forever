@@ -1,5 +1,4 @@
 import type { StatWeightsResult } from '@generated/proto/api';
-import type { Stat } from '@generated/proto/common';
 import type { DisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import type { Player } from '@sim/player/player';
 import type { Stats, UnitStat } from '@sim/proto/stats';
@@ -68,13 +67,15 @@ export interface EpWeightsTableProps {
 	stats: UnitStat[];
 	statsType: StatsType;
 	result: StatWeightsResult | null;
+	/** The stats the result weighed. The other rows show none of it. */
+	weighed?: EpStatSet;
 	iterations: number;
 	epRatios: number[];
 	epWeights: Stats;
 	settings: StatWeightActionSettings;
 	player: Player<any>;
 	epStatSet: EpStatSet;
-	epReferenceStat: Stat;
+	isReferenceStat: (stat: UnitStat) => boolean;
 	onComputeEp: () => void;
 	showThreatMetrics: boolean;
 	showEpRatios: boolean;
@@ -88,13 +89,14 @@ export const EpWeightsTable = ({
 	stats,
 	statsType,
 	result,
+	weighed,
 	iterations,
 	epRatios,
 	epWeights,
 	settings,
 	player,
 	epStatSet,
-	epReferenceStat,
+	isReferenceStat,
 	onComputeEp,
 	showThreatMetrics,
 	showEpRatios,
@@ -126,13 +128,13 @@ export const EpWeightsTable = ({
 				<StatWeightRow
 					key={stat.getKey()}
 					stat={stat}
-					result={result}
+					result={weighed && isEpStat(stat, weighed) ? result : null}
 					iterations={iterations}
 					epRatios={epRatios}
 					epWeights={epWeights}
 					settings={settings}
 					player={player}
-					epReferenceStat={epReferenceStat}
+					isReferenceStat={isReferenceStat}
 					includable={isEpStat(stat, epStatSet)}
 					showThreatMetrics={showThreatMetrics}
 					displayMetrics={displayMetrics}

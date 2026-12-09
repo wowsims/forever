@@ -25,8 +25,9 @@ export default defineSpec<Spec.SpecRestorationDruid>({
 
 	// All stats for which EP should be calculated.
 	epStats: [Stat.StatIntellect, Stat.StatSpirit, Stat.StatHealingPower, Stat.StatCritRating, Stat.StatHasteRating, Stat.StatMP5],
-	// Reference stat against which to calculate EP.
+	// Reference stat for the healing EP. dpsRefStat serves the DPS and TPS EP.
 	epReferenceStat: Stat.StatHealingPower,
+	dpsRefStat: Stat.StatSpellDamage,
 	// Which stats to display in the Character Stats section, at the bottom of the left-hand sidebar.
 	displayStats: UnitStat.createDisplayStatArray(
 		[Stat.StatHealth, Stat.StatMana, Stat.StatStamina, Stat.StatIntellect, Stat.StatSpirit, Stat.StatHealingPower, Stat.StatSpellDamage, Stat.StatMP5],
