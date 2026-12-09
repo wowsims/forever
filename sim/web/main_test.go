@@ -274,7 +274,7 @@ func TestUnpolledAsyncRunIsAborted(t *testing.T) {
 		t.Errorf("the polled run stayed at %d iterations", last)
 	}
 
-	// The run ends half a timeout after its page went quiet, and its unread final progress stays a full timeout.
+	// The run ends half a timeout after its page went quiet, and its unread final progress stays a timeout and a tenth.
 	time.Sleep(pollTimeout / 2)
 	aborted := &proto.AbortResponse{}
 	if postProto(t, "/abortById", &proto.AbortRequest{RequestId: "polled"}, aborted); !aborted.WasTriggered {

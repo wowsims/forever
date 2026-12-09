@@ -6,11 +6,12 @@ import type { SimSignals } from '../sim_signal_manager';
 import { noop } from '../utils/misc';
 import { WorkerPool } from './worker_pool';
 
-// A sim worker that is ready at once and answers every raid sim with its final result, or every request the
-// way `answer` says.
+// A sim worker that is ready at once, unless `readyAtOnce` is off, and answers every raid sim with its final result,
+// or every request the way `answer` says.
 class FakeWorker {
 	static instances: FakeWorker[] = [];
 	static answerRaidSims = true;
+	static readyAtOnce = true;
 	static wasm = true;
 	static answer: (message: WorkerReceiveMessage) => WorkerSendMessage | undefined = () => undefined;
 	readonly posted: WorkerReceiveMessage[] = [];
@@ -23,7 +24,11 @@ class FakeWorker {
 
 	addEventListener(_type: 'message', listener: (event: { data: WorkerSendMessage }) => void) {
 		this.listener = listener;
-		queueMicrotask(() => listener({ data: { msg: 'ready', outputData: new Uint8Array([+FakeWorker.wasm]) } as WorkerSendMessage }));
+		if (FakeWorker.readyAtOnce) queueMicrotask(() => this.becomeReady());
+	}
+
+	becomeReady() {
+		this.listener({ data: { msg: 'ready', outputData: new Uint8Array([+FakeWorker.wasm]) } as WorkerSendMessage });
 	}
 
 	postMessage(message: WorkerReceiveMessage) {
@@ -52,6 +57,7 @@ const request = (requestId: string) => RaidSimRequest.create({ requestId, simOpt
 beforeEach(() => {
 	FakeWorker.instances = [];
 	FakeWorker.answerRaidSims = true;
+	FakeWorker.readyAtOnce = true;
 	FakeWorker.wasm = true;
 	FakeWorker.answer = () => undefined;
 	vi.stubGlobal('Worker', FakeWorker);
@@ -147,5 +153,21 @@ describe('WorkerPool.abortOnServer', () => {
 
 	it('sends nothing for a wasm run, which stops with its worker', async () => {
 		expect(await abortsAfter(true)).toEqual([]);
+	});
+
+	it('sends nothing for a request on a worker still loading, which has not reached the server', async () => {
+		FakeWorker.wasm = false;
+		FakeWorker.readyAtOnce = false;
+		const fetch = vi.fn((_url: string, _init: RequestInit) => Promise.resolve(new Response()));
+		vi.stubGlobal('fetch', fetch);
+		const pool = new WorkerPool(1);
+		const raidSim = pool.raidSimAsync(request('loading'), noop, signals);
+		await new Promise(resolve => setTimeout(resolve));
+
+		pool.abortOnServer();
+		FakeWorker.instances[0].becomeReady();
+
+		await raidSim;
+		expect(fetch).not.toHaveBeenCalled();
 	});
 });

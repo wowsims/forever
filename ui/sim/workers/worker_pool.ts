@@ -297,7 +297,7 @@ export class WorkerPool {
 	/**
 	 * Asks the local server to abort every async request still running on it, with requests that outlive the page. The
 	 * worker's own abort may not reach the server, as the browser stops the worker with the page. A wasm run stops with
-	 * its worker.
+	 * its worker, and a request on a worker still loading has not reached the server, so neither gets one.
 	 */
 	abortOnServer() {
 		for (const [requestId, worker] of this.runningRequests) {
