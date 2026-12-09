@@ -128,7 +128,7 @@ var hunterPetScaling = spelldata.MustFind(415429)
 
 // Hunter Pet Scaling (415429) states every inherited stat without an amount, the server pricing
 // them. The armor, attack power and crit are not linear in the owner's (EV-0070), so the pet
-// snapshots them. Its one amount is the -17% auto attack damage the pet's swing takes (EV-0280).
+// snapshots them. Its one amount is the auto attack damage the pet's swing takes (EV-0280).
 // TODO: The health a point of Stamina is not read; see petBaseStats.
 func (hunter *Hunter) makeStatInheritance() core.PetStatInheritance {
 	return func(ownerStats stats.Stats) stats.Stats {

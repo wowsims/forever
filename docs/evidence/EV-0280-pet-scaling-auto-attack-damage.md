@@ -1,31 +1,12 @@
-# EV-0280: Pet Scaling's -20% auto attack damage after the 2026-12-08 hotfix
+# EV-0280: Pet Scaling's auto attack damage
 
-- Claim: A hunter pet's swing takes the -20% `A_MOD_AUTOATTACK_DAMAGE` of Hunter Pet Scaling (415429, effect 19). A
-  demon's swing does not yet take the same -20% of Warlock Pet Scaling (416189, effect 20). The owner ruled that
-  every pet takes it, as the demons' miss is a bug that is being fixed. A Sayaad swings for 0.698 of 2 s of the level
-  60 creature auto attack dps (72.54) plus its attack power, as before the hotfix.
-- Sources: in-game character sheet and combat log of one level 60 warlock (14/1/36, Unholy Power 1/5) with the same
-  Sayaad before and after the hotfix, in the Stockade; a second warlock's combat log (Unholy Power 5/5); Warcraft Logs,
-  §Count of the hunter pets
-- Game build: 1.60.1.71309, after the 2026-12-08 hotfix (push 114836); the demon was summoned again after the hotfix.
-- Date: 2026-12-02 and 2026-12-08
-- Pull request: #1477
-
-## The Sayaad
-
-Read the Sayaad's damage range off the pet sheet, and take the mean of its normal swings (no crits, no glancing
-blows) from the combat log. Keep the warlock's attack power and spell damage the same in both readings.
-
-| Reading                 | 2026-12-02 (before the hotfix) | 2026-12-08 (after the hotfix) |
-| ----------------------- | -----------------------------: | ----------------------------: |
-| Sheet damage range      |                     130 to 171 |                    133 to 174 |
-| Mean normal swing (log) |                          149.2 |               154.3 (40 hits) |
-| Sayaad attack power     |                            341 |                           341 |
-
-- Sayaad: 0.698 × 72.54 × 2 + 341 / 14 × 2, times Unholy Power's 1.02, gives 153.0, against 154.3 in the log. With
-  the -20% applied the same model gives 122.4.
-- Lash of Pain: 65, 50 plus 0.429 of the warlock's 34 spell damage, the same after the hotfix.
-- Second warlock: their demon's swings also fit the creature values as they stood before the hotfix.
+- Claim: A hunter pet's swing takes the `A_MOD_AUTOATTACK_DAMAGE` of Hunter Pet Scaling (415429, effect 19). A demon's
+  swing takes that of Warlock Pet Scaling (416189, effect 20). Both rows state -17% since push 114916. The counts
+  below ran while the rows stated -20%. No swing has been counted at -17%.
+- Sources: Warcraft Logs, §Count of the hunter pets and §Count of the demons
+- Game build: 1.60.1.71309, after the 2026-12-08 hotfix (push 114836)
+- Date: 2026-12-02 to 2026-12-09
+- Pull request: #1477, #1497
 
 ## Count of the hunter pets
 
@@ -45,4 +26,25 @@ Take the mean normal hit of the pet's melee swing, before and after the hotfix, 
 The first two keep their gear and swing speed. The third changed two items and its swing speed. A fourth hunter
 (P9bZ8rW76D1YBxyH, a3nhky79LGdgz8m2) reads 1.431 and is left out, as it is not the same pet. Over all level 60 hunter
 pets, the median of the owners' means is 120.8 after the hotfix (13 owners) and 139.2 on 2026-12-07 (80 owners),
-0.868 of it. The hawks of the same hunters read 0.94 to 1.02, and a Sayaad in the same reports 1.002.
+0.868 of it. The hawks of the same hunters read 0.94 to 1.02.
+
+## Count of the demons
+
+- Sources: Warcraft Logs; every report with a warlock's demon that started between 20:00 UTC on 2026-12-08 and
+  00:42 UTC on 2026-12-09, level 60 owners only, against the reports of 2026-12-07
+- Game build: 1.60.1.71309
+- Date: 2026-12-09
+
+Take the mean normal hit of the Sayaad's melee swing for each owner. For each hour a report started in, take the
+median of the owners' means and divide it by the same median on 2026-12-07.
+
+| Report start on 2026-12-08 (UTC) | Owners | Over 2026-12-07 |
+| -------------------------------- | ------ | --------------- |
+| 20:00 to 20:59                   | 22     | 0.801           |
+| 21:00 to 21:59                   | 19     | 0.799           |
+| 22:00 to 22:59                   | 18     | 0.791           |
+| 23:00 to 23:59                   | 14     | 0.798           |
+
+Seven owners also have a report of their own from 2026-12-02 to 2026-12-08. Their Sayaad reads 0.758 to 0.824 of it,
+with a median of 0.793. The Felhunter has two owners an hour and no usable reading on 2026-12-07. No level 60
+Voidwalker was found.
