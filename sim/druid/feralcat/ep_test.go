@@ -49,14 +49,16 @@ func TestDefaultEp(t *testing.T) {
 		// IsTest caps the sim at 3 workers. Labeled RNG is turned on inside stat weights.
 		base.SimOptions.IsTest = false
 		result := core.StatWeights(&proto.StatWeightsRequest{
-			Player:          base.Raid.Parties[0].Players[0],
-			RaidBuffs:       base.Raid.Buffs,
-			PartyBuffs:      base.Raid.Parties[0].Buffs,
-			Debuffs:         base.Raid.Debuffs,
-			Encounter:       base.Encounter,
-			SimOptions:      base.SimOptions,
-			StatsToWeigh:    weigh,
-			EpReferenceStat: proto.Stat_StatAgility,
+			Player:     base.Raid.Parties[0].Players[0],
+			RaidBuffs:  base.Raid.Buffs,
+			PartyBuffs: base.Raid.Parties[0].Buffs,
+			Debuffs:    base.Raid.Debuffs,
+			Encounter:  base.Encounter,
+			SimOptions: base.SimOptions,
+			Plan: &proto.EpPlan{
+				Stats:   weigh,
+				Metrics: []*proto.EpPlanMetric{{Metric: proto.EpMetric_EpMetricDps, Reference: proto.Stat_StatAgility}},
+			},
 		})
 		if result.Error != nil {
 			t.Fatal(result.Error.Message)
@@ -75,17 +77,14 @@ func TestDefaultEp(t *testing.T) {
 	hitResult := run(below)
 
 	fmt.Printf("hit %.2f%%; hit weighed at 6%%\n", hit)
-	fmt.Printf("%-22s %12s %12s %10s %10s\n", "stat", "dps/point", "stdev", "ep", "ep stdev")
+	fmt.Printf("%-22s %12s %12s %10s %10s\n", "stat", "dps/point", "90% ±", "ep", "ep 90% ±")
 	for _, s := range weigh {
-		i := int(s)
 		r := result
 		if s == proto.Stat_StatHitRating {
 			r = hitResult
 		}
-		fmt.Printf("%-22s %12.4f %12.4f %10.4f %10.4f\n",
-			stats.Stat(s).StatName(),
-			r.Dps.Weights.Stats[i], r.Dps.WeightsStdev.Stats[i],
-			r.Dps.EpValues.Stats[i], r.Dps.EpValuesStdev.Stats[i])
+		dps := core.EpValueOf(r, proto.EpMetric_EpMetricDps, stats.UnitStatFromStat(stats.Stat(s)))
+		fmt.Printf("%-22s %12.4f %12.4f %10.4f %10.4f\n", stats.Stat(s).StatName(), dps.Weight, dps.WeightCi, dps.Ep, dps.EpCi)
 	}
 }
 

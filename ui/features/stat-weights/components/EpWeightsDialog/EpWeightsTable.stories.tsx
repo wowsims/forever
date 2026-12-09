@@ -1,12 +1,15 @@
-import type { StatWeightsResult, StatWeightValues } from '@generated/proto/api';
+import { EpMetric, type StatWeightsResult } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { DisplayMetrics } from '@sim/hooks/useDisplayMetrics';
+import type { UnitStat } from '@sim/proto/stats';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { storyStatFilter } from '@testing/storybook/fixtures/stat-filters';
 import { makeEpColumns, makeStatWeightsResult, STAT_WEIGHT_STATS } from '@testing/storybook/fixtures/stat-weights';
 import { Tooltip } from '@ui-kit/Tooltip';
 import { expect, fn, within } from 'storybook/test';
 
+import { shownEpMetrics } from '../../model/ep_plan';
+import { epValueOf } from '../../model/ep_result';
 import { EpWeightsTableView } from './EpWeightsTable';
 import { StatWeightRowView } from './StatWeightRow';
 import { StatsType } from './types';
@@ -17,19 +20,12 @@ const EP_RATIOS = [1, 0, 0, 0, 0, 0];
 const DAMAGE: DisplayMetrics = { damage: true, healing: false, threat: false };
 const ALL: DisplayMetrics = { damage: true, healing: true, threat: true };
 
-const metricsOf = (result: StatWeightsResult | null, displayMetrics: DisplayMetrics) => {
-	const all: Array<[StatWeightValues | undefined, keyof DisplayMetrics]> = [
-		[result?.dps, 'damage'],
-		[result?.hps, 'healing'],
-		[result?.tps, 'threat'],
-		[result?.dtps, 'threat'],
-		[result?.tmi, 'threat'],
-		[result?.pDeath, 'threat'],
-	];
-	return all
-		.map(([statWeights, metric], ratioIndex) => ({ statWeights, metric, ratioIndex, epRatio: EP_RATIOS[ratioIndex] }))
-		.filter(entry => displayMetrics[entry.metric]);
-};
+const metricsOf = (stat: UnitStat, result: StatWeightsResult | null, displayMetrics: DisplayMetrics) =>
+	shownEpMetrics(displayMetrics, true).map(({ metric }) => ({
+		metric,
+		value: result ? epValueOf(result, metric, stat) : undefined,
+		epRatio: EP_RATIOS[metric],
+	}));
 
 const rows = (result: StatWeightsResult | null, displayMetrics: DisplayMetrics, showThreatMetrics: boolean, showUpdateColumn = true) =>
 	STAT_WEIGHT_STATS.map((stat, index) => (
@@ -38,10 +34,9 @@ const rows = (result: StatWeightsResult | null, displayMetrics: DisplayMetrics, 
 			stat={stat}
 			fullName={NAMES[index]}
 			shortName={NAMES[index]}
-			metrics={showUpdateColumn ? metricsOf(result, displayMetrics) : []}
-			iterations={1000}
+			metrics={showUpdateColumn ? metricsOf(stat, result, displayMetrics) : []}
 			epDelta={0}
-			currentEp={result ? stat.getProtoValue(result.dps!.epValues!) : 0}
+			currentEp={result ? epValueOf(result, EpMetric.EpMetricDps, stat)!.ep : 0}
 			onCurrentEpChange={fn()}
 			include={showUpdateColumn ? { value: true, disabled: index === 0, onChange: fn() } : undefined}
 			showThreatMetrics={showThreatMetrics}
@@ -58,7 +53,7 @@ const meta = {
 		statsType: StatsType.Ep,
 		epRatios: EP_RATIOS,
 		onEpRatioChange: fn(),
-		onComputeEp: fn(),
+		computeEp: { disabled: false, tooltip: 'Compute Weighted EP. The widest ± is 0.90, for 1% Crit.', onClick: fn() },
 		showThreatMetrics: false,
 		showEpRatios: true,
 		statAction: storyStatFilter('ep-stat-filter', i18n.t('stat_filters.triggers.ep')),
@@ -81,7 +76,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = {
+	args: {
+		columns: makeEpColumns(DAMAGE, null),
+		computeEp: { disabled: true, tooltip: 'Calculate the stat weights first.', onClick: fn() },
+	},
+};
 
 export const Calculated: Story = { args: { children: rows(makeStatWeightsResult(), DAMAGE, false) } };
 

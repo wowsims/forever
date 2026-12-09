@@ -1,3 +1,4 @@
+import type { EpMetric } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import { Button } from '@ui-kit/Button';
 import { Icon } from '@ui-kit/Icon';
@@ -6,18 +7,18 @@ import { NumberField } from '@ui-kit/TextField';
 import { tooltipAnchorProps } from '@ui-kit/Tooltip';
 import clsx from 'clsx';
 
-import type { EpColumn } from './types';
+import type { ComputeEpAction, EpColumn } from './types';
 import { EP_TOOLTIP_ID } from './utils';
 
 export interface EpRatiosRowProps {
 	columns: EpColumn[];
 	epRatios: number[];
-	onEpRatioChange: (ratioIndex: number, value: number) => void;
-	onComputeEp: () => void;
+	onEpRatioChange: (metric: EpMetric, value: number) => void;
+	computeEp: ComputeEpAction;
 	showThreatMetrics: boolean;
 }
 
-export const EpRatiosRow = ({ columns, epRatios, onEpRatioChange, onComputeEp, showThreatMetrics }: EpRatiosRowProps) => {
+export const EpRatiosRow = ({ columns, epRatios, onEpRatioChange, computeEp, showThreatMetrics }: EpRatiosRowProps) => {
 	const cellClassName = clsx('ui-ep-weights-table-cell', showThreatMetrics && 'max-lg:pl-0');
 
 	return (
@@ -26,20 +27,16 @@ export const EpRatiosRow = ({ columns, epRatios, onEpRatioChange, onComputeEp, s
 			<TableCell className={cellClassName} />
 			{columns
 				.filter(column => column.type !== 'action')
-				.map(column => (
+				.map(({ id, type, metric }) => (
 					<TableCell
-						key={column.id}
-						data-column-type={column.type}
-						className={[
-							cellClassName,
-							'text-right',
-							column.type === 'weight' ? 'in-data-[stats-type=ep]:hidden' : 'in-data-[stats-type=weight]:hidden',
-						]}>
+						key={id}
+						data-column-type={type}
+						className={[cellClassName, 'text-right', type === 'weight' ? 'in-data-[stats-type=ep]:hidden' : 'in-data-[stats-type=weight]:hidden']}>
 						<NumberField
-							id={`ep-ratio-${column.type}-${column.ratioIndex}`}
+							id={`ep-ratio-${type}-${metric}`}
 							float
-							value={epRatios[column.ratioIndex!]}
-							onChange={value => onEpRatioChange(column.ratioIndex!, value)}
+							value={epRatios[metric]}
+							onChange={value => onEpRatioChange(metric, value)}
 							inputClassName={clsx('ui-ep-weights-input-align-right ml-auto max-w-24', showThreatMetrics && 'ui-ep-weights-compact-input')}
 						/>
 					</TableCell>
@@ -48,8 +45,10 @@ export const EpRatiosRow = ({ columns, epRatios, onEpRatioChange, onComputeEp, s
 				<Button
 					data-testid="compute-ep"
 					className="whitespace-nowrap"
-					onClick={onComputeEp}
-					{...tooltipAnchorProps(EP_TOOLTIP_ID, i18n.t('sidebar.buttons.stat_weights.modal.tooltips.compute_weighted_ep'))}>
+					disabled={computeEp.disabled}
+					focusableWhenDisabled
+					onClick={computeEp.onClick}
+					{...tooltipAnchorProps(EP_TOOLTIP_ID, computeEp.tooltip)}>
 					<Icon name="calculator" className="inline align-middle" />
 					<span data-testid="not-tiny" className={clsx(showThreatMetrics && 'max-lg:hidden')}>
 						{i18n.t('sidebar.buttons.stat_weights.modal.column_headers.update_ep_button')}

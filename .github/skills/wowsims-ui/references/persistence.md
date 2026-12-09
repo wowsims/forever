@@ -54,7 +54,9 @@ shared key says so in a comment, since the shared form is easy to copy by accide
 `individualSimSettingsToProto(ctx, exportCategories?)` and `applyIndividualSimSettings(...)` in `serialization.ts`
 build and apply `IndividualSimSettings`. `SimHostObject.toProto` / `fromProto` wrap them. The envelope covers more than
 the store: `IndividualSimSerializationContext` also carries the gear-optimizer settings and the EP reference-stat
-selections. There are no load-time migrations of older envelopes.
+picks. One field loads in an older form: an envelope without `ep_references` holds the picks in `dps_ref_stat`,
+`heal_ref_stat` and `tank_ref_stat`, where 0 means no pick, and `loadEpReferencePicks`
+(`ui/sim/settings/stat_weight_settings.ts`) reads either.
 
 Category filtering is shared with link import through `SimSettingCategories`. `LINK_DEFAULT_CATEGORIES`
 (`sim_links.ts`) is every category except `UISettings`, so show-flags and language do not travel in a link.

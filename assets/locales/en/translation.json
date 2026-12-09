@@ -3567,7 +3567,8 @@
 					"title": "Calculate Stat Weights",
 					"ep": "EP",
 					"progress": {
-						"stat_progress": "{{stat}} progress"
+						"stat_progress": "{{stat}} progress",
+						"metric_dropped": "{{metric}} left the target: {{reference}} does not move it enough to measure."
 					},
 					"weights": "Weights",
 					"settings": "Settings",
@@ -3641,6 +3642,14 @@
 						"tooltip": "Current EP Weights. Used to sort the gear selector menus."
 					},
 					"not_applicable": "N/A",
+					"not_held_to_target": "± not held to the target",
+					"problems": {
+						"not_calculated": "Calculate the stat weights first.",
+						"metric_not_weighed": "The last calculation did not include {{metric}}. Calculate again.",
+						"dropped": "{{reference}} does not move {{metric}} enough to measure.",
+						"reference_weighs_nothing": "{{reference}} does not move {{metric}}.",
+						"reference_not_weighed": "The last calculation did not weigh {{reference}}. Calculate again."
+					},
 					"column_headers": {
 						"stat": "Stat",
 						"update": "Update",
@@ -3651,7 +3660,8 @@
 						"normalized_by": "Normalized by {{refStatName}}.",
 						"copy_to_current_ep": "Copy to Current EP",
 						"restore_default_ep": "Restore Default EP",
-						"compute_weighted_ep": "Compute Weighted EP"
+						"compute_weighted_ep": "Compute Weighted EP",
+						"compute_weighted_ep_widest": "Compute Weighted EP. The widest ± is {{ci}}, for {{stat}}."
 					},
 					"notifications": {
 						"cancelled": "Statweight sim cancelled.",

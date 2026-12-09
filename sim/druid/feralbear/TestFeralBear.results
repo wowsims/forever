@@ -79,23 +79,23 @@ stat_weights_results: {
   weights: 0
   weights: 0
   weights: 10.98817
-  weights: 2.6655
+  weights: -2.6655
   weights: 0
   weights: 0
-  weights: 1.97842
+  weights: -1.97842
   weights: 0
-  weights: 0.00109
-  weights: 0.00109
-  weights: 0.30025
-  weights: 0
-  weights: 0
-  weights: 0
+  weights: -0.00109
+  weights: -0.00109
+  weights: -0.30025
   weights: 0
   weights: 0
   weights: 0
   weights: 0
   weights: 0
-  weights: 0.04082
+  weights: 0
+  weights: 0
+  weights: 0
+  weights: -0.04082
   weights: 0
   weights: 0
   weights: 0

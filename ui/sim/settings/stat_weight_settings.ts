@@ -1,5 +1,5 @@
 import { PseudoStat, Stat } from '@generated/proto/common';
-import { SavedStatWeightSettings } from '@generated/proto/ui';
+import { type EpReferencePick, EpReferencePicks, type IndividualSimSettings, SavedStatWeightSettings } from '@generated/proto/ui';
 
 import { CURRENT_API_VERSION } from '../constants/other';
 import type { Player } from '../player/player';
@@ -11,6 +11,38 @@ import { isUnchangedPatch } from '../utils/collections';
 import { precisionFromProto, type PrecisionSettings, precisionToProto } from './precision';
 
 export const STAT_WEIGHTS_PRECISION_DEFAULTS: PrecisionSettings = { precisionMode: 'target', iterations: 0, target: 0.1, maxIterationMultiplier: 0 };
+
+export type EpReferenceGroup = keyof EpReferencePicks;
+
+/** The picked reference stat of each group. A group with no pick takes the spec's. */
+export type EpReferenceStats = Record<EpReferenceGroup, Stat | undefined>;
+
+export const EP_REFERENCE_FIELDS = { damage: 'dpsRefStat', healing: 'healRefStat', mitigation: 'tankRefStat' } as const satisfies Record<
+	EpReferenceGroup,
+	string
+>;
+
+const EP_REFERENCE_GROUPS = Object.keys(EP_REFERENCE_FIELDS) as EpReferenceGroup[];
+
+export const epReferencePicks = (player: Player<any>): EpReferenceStats => ({
+	damage: player.getRefStat(EP_REFERENCE_FIELDS.damage),
+	healing: player.getRefStat(EP_REFERENCE_FIELDS.healing),
+	mitigation: player.getRefStat(EP_REFERENCE_FIELDS.mitigation),
+});
+
+export const epReferencePicksToProto = (player: Player<any>): EpReferencePicks => {
+	const pickOf = (stat: Stat | undefined): EpReferencePick | undefined => (stat === undefined ? undefined : { stat });
+	const { damage, healing, mitigation } = epReferencePicks(player);
+	return EpReferencePicks.create({ damage: pickOf(damage), healing: pickOf(healing), mitigation: pickOf(mitigation) });
+};
+
+/** Settings without epReferences hold the picks in the three older fields, where 0 is no pick. */
+export const loadEpReferencePicks = (player: Player<any>, settings: IndividualSimSettings) => {
+	for (const group of EP_REFERENCE_GROUPS) {
+		const field = EP_REFERENCE_FIELDS[group];
+		player.setRefStat(field, settings.epReferences ? settings.epReferences[group]?.stat : settings[field] || undefined);
+	}
+};
 
 // Stat-weight modal settings. Values live in the sim store
 // (`statWeights[player.storeKey]`) with a version counter. The class persists itself to

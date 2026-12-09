@@ -1,5 +1,4 @@
-import type { StatWeightValues } from '@generated/proto/api';
-import type { UnitStats } from '@generated/proto/common';
+import type { EpValue } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { UnitStat } from '@sim/proto/stats';
 import { TableCell } from '@ui-kit/Table';
@@ -9,10 +8,9 @@ import { StatWeightValue } from './StatWeightValue';
 
 export interface StatWeightCellsProps {
 	stat: UnitStat;
-	statWeights?: StatWeightValues;
-	iterations: number;
+	value?: EpValue;
 	epRatio: number;
-	/** In the stored unit, like the weights. The cells show both per percentage point for a rating with a percent, as stored otherwise. */
+	/** In the stored unit, like the value. The cells show both per percentage point for a rating with a percent, as stored otherwise. */
 	epDelta: number;
 	cellClassName: string;
 }
@@ -23,12 +21,11 @@ const NotApplicable = () => (
 	</span>
 );
 
-export const StatWeightCells = ({ stat, statWeights, iterations, epRatio, epDelta, cellClassName }: StatWeightCellsProps) => {
-	const shown = (values: UnitStats) => stat.storedEpToShown(stat.getProtoValue(values));
+export const StatWeightCells = ({ stat, value, epRatio, epDelta, cellClassName }: StatWeightCellsProps) => {
 	const shownDelta = stat.storedEpToShown(epDelta);
-	const unused = !!statWeights && epRatio === 0;
+	const unused = !!value && epRatio === 0;
 	const rounded = shownDelta.toFixed(2);
-	const delta = !statWeights || unused || rounded === '0.00' ? undefined : shownDelta > 0 ? 'positive' : 'negative';
+	const delta = !value || unused || rounded === '0.00' ? undefined : shownDelta > 0 ? 'positive' : 'negative';
 
 	return (
 		<>
@@ -37,22 +34,17 @@ export const StatWeightCells = ({ stat, statWeights, iterations, epRatio, epDelt
 				data-column-type="weight"
 				className={['text-right in-data-[stats-type=ep]:hidden', cellClassName, unused && 'text-white/70']}
 				data-unused={unused ? '' : undefined}>
-				{statWeights ? (
-					<StatWeightValue value={shown(statWeights.weights!)} stdev={shown(statWeights.weightsStdev!)} iterations={iterations} />
-				) : (
-					<NotApplicable />
-				)}
+				{value ? <StatWeightValue value={stat.storedEpToShown(value.weight)} ci={stat.storedEpToShown(value.weightCi)} /> : <NotApplicable />}
 			</TableCell>
 			<TableCell
 				testId="stdev-cell"
 				data-column-type="ep"
 				className={['text-right in-data-[stats-type=weight]:hidden', cellClassName, unused && 'text-white/70']}
 				data-unused={unused ? '' : undefined}>
-				{statWeights ? (
+				{value ? (
 					<StatWeightValue
-						value={shown(statWeights.epValues!)}
-						stdev={shown(statWeights.epValuesStdev!)}
-						iterations={iterations}
+						value={stat.storedEpToShown(value.ep)}
+						ci={stat.storedEpToShown(value.epCi)}
 						className={toneTextClass(delta)}
 						sign={delta}
 					/>

@@ -1,10 +1,10 @@
+import { EpMetric } from '@generated/proto/api';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { makeStatWeightsResult, STAT_WEIGHT_STATS } from '@testing/storybook/fixtures/stat-weights';
 import { Table, TableRow } from '@ui-kit/Table';
 
+import { epValueOf } from '../../model/ep_result';
 import { StatWeightCells } from './StatWeightCells';
-
-const RESULT = makeStatWeightsResult();
 
 const meta = {
 	title: 'Features/StatWeights/EpWeightsDialog/Components/StatWeightCells',
@@ -12,15 +12,14 @@ const meta = {
 	tags: ['autodocs'],
 	args: {
 		stat: STAT_WEIGHT_STATS[1],
-		statWeights: RESULT.dps,
-		iterations: 1000,
+		value: epValueOf(makeStatWeightsResult(), EpMetric.EpMetricDps, STAT_WEIGHT_STATS[1]),
 		epRatio: 1,
 		epDelta: 0,
 		cellClassName: 'ui-ep-weights-table-cell',
 	},
 	argTypes: {
 		stat: { control: false },
-		statWeights: { control: false },
+		value: { control: false },
 	},
 	decorators: [
 		Story => (
@@ -42,4 +41,4 @@ export const Default: Story = {};
 export const AboveCurrentEp: Story = { args: { epDelta: 0.4 } };
 export const BelowCurrentEp: Story = { args: { epDelta: -0.4 } };
 export const UnusedMetric: Story = { args: { epRatio: 0 } };
-export const NotApplicable: Story = { args: { statWeights: undefined } };
+export const NotApplicable: Story = { args: { value: undefined } };

@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"log"
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
@@ -443,6 +444,17 @@ func GetTestBuildFromJSON(class proto.Class, dir string, file string, itemFilter
 	}
 
 	return config
+}
+
+// A stat's value in one metric of a stat weights result, or one with every field 0 when the result lacks the stat or the
+// metric.
+func EpValueOf(result *proto.StatWeightsResult, metric proto.EpMetric, unitStat stats.UnitStat) *proto.EpValue {
+	metricIndex := slices.IndexFunc(result.Metrics, func(m *proto.EpMetricResult) bool { return m.Metric == metric })
+	statIndex := slices.IndexFunc(result.Stats, func(s *proto.EpStatResult) bool { return s.UnitStat == int32(unitStat) })
+	if metricIndex < 0 || statIndex < 0 {
+		return &proto.EpValue{}
+	}
+	return result.Metrics[metricIndex].Values[statIndex]
 }
 
 func getPlayerSpecOptions(player *proto.Player) any {

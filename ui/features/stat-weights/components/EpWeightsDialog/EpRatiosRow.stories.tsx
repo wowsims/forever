@@ -16,7 +16,7 @@ const meta = {
 		columns: makeEpColumns(),
 		epRatios: [1, 0, 0, 0, 0, 0],
 		onEpRatioChange: fn(),
-		onComputeEp: fn(),
+		computeEp: { disabled: false, tooltip: 'Compute Weighted EP. The widest ± is 0.90, for 1% Crit.', onClick: fn() },
 		showThreatMetrics: false,
 	},
 	argTypes: { columns: { control: false } },
@@ -38,6 +38,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const BeforeACalculation: Story = {
+	args: { computeEp: { disabled: true, tooltip: 'Calculate the stat weights first.', onClick: fn() } },
+};
 
 export const ThreatMetrics: Story = {
 	args: {

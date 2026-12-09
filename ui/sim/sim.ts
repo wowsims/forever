@@ -10,6 +10,8 @@ import {
 	BulkSimResult,
 	ComputeStatsRequest,
 	type ComputeStatsResult,
+	type EpPlan,
+	type EpPlanMetric,
 	ErrorOutcome,
 	ErrorOutcomeType,
 	PlayerStats,
@@ -25,10 +27,9 @@ import {
 	SimType,
 	StatSweepRequest,
 	StatSweepResult,
+	type StatWeightsCalcRequest,
 	StatWeightsRequest,
 	StatWeightsResult,
-	StatWeightsTarget,
-	StatWeightsTargetMetric,
 } from '@generated/proto/api';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
@@ -46,7 +47,6 @@ import {
 	Profession,
 	PseudoStat,
 	RangedWeaponType,
-	Stat,
 	UnitReference,
 	UnitReference_Type as UnitType,
 	UnitStats,
@@ -133,14 +133,6 @@ export type RunSimOptions = {
 	gear?: Gear;
 	onProgress?: WorkerProgressCallback;
 	raw?: boolean;
-};
-
-export type StatWeightsOptions = {
-	iterations?: number; // Unset uses the sim's iteration setting; a target ignores it and starts every stat at 1,000.
-	targetEpCi?: number; // The 90% ± of each targeted EP to reach by adding iterations; unset runs the iterations once.
-	maxIterationMultiplier?: number;
-	targetMetrics?: StatWeightsTargetMetric[]; // The metrics the target applies to; unset means DPS only.
-	hpsReferenceStat?: Stat; // The stat HPS EP divides by; unset means the EP reference stat.
 };
 
 // Core Sim module which deals only with api types, no UI-related stuff.
@@ -772,14 +764,13 @@ export class Sim {
 		}
 	}
 
-	async statWeights(
-		player: Player<any>,
-		epStats: Array<Stat>,
-		epPseudoStats: Array<PseudoStat>,
-		epReferenceStat: Stat,
-		onProgress: WorkerProgressCallback,
-		options: StatWeightsOptions = {},
-	): Promise<StatWeightsResult> {
+	async recomputeStatWeights(measurement: StatWeightsCalcRequest, references: EpPlanMetric[]): Promise<StatWeightsResult> {
+		const result = await this.workerPool.statWeightCompute({ ...measurement, references });
+		if (result.error) throw new SimError(result.error.message);
+		return result;
+	}
+
+	async statWeights(player: Player<any>, plan: EpPlan, onProgress: WorkerProgressCallback, iterations?: number): Promise<StatWeightsResult> {
 		this.requireRunnableSetup();
 
 		await this.waitForInit();
@@ -808,24 +799,12 @@ export class Sim {
 				debuffs: this.raid.getDebuffs(),
 				encounter: this.encounter.toProto(),
 				simOptions: SimOptions.create({
-					iterations: options.iterations ?? this.getRunPrecision().iterations,
+					iterations: iterations ?? this.getRunPrecision().iterations,
 					randomSeed: BigInt(this.nextRngSeed()),
 					debug: false,
 				}),
 				tanks: tanks,
-
-				statsToWeigh: epStats,
-				pseudoStatsToWeigh: epPseudoStats,
-				epReferenceStat: epReferenceStat,
-				hpsReferenceStat: options.hpsReferenceStat ?? epReferenceStat,
-				target:
-					options.targetEpCi === undefined
-						? undefined
-						: StatWeightsTarget.create({
-								epCi: options.targetEpCi,
-								maxIterationMultiplier: options.maxIterationMultiplier,
-								metrics: options.targetMetrics,
-							}),
+				plan,
 			});
 
 			const signals = this.signalManager.registerRunning(RequestTypes.StatWeights);

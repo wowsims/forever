@@ -162,7 +162,7 @@ export class WorkerPool {
 		worker.log(() => 'Stat weights request: ' + StatWeightsRequest.toJsonString(request));
 		const id = generateRequestId(SimRequest.statWeightsAsync);
 
-		const iterations = request.simOptions ? request.simOptions.iterations * request.statsToWeigh.length : 30000;
+		const iterations = request.simOptions ? request.simOptions.iterations * request.plan!.stats.length : 30000;
 		const result = await this.doAsyncRequest(
 			SimRequest.statWeightsAsync,
 			StatWeightsRequest.toBinary(request),

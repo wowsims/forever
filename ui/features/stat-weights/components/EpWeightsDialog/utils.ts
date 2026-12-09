@@ -1,11 +1,13 @@
-import type { StatWeightsResult } from '@generated/proto/api';
-import type { Stat, UnitStats } from '@generated/proto/common';
+import { type EpMetric, EpMetricStatus, type EpPlan, type EpStatResult, type StatWeightsResult } from '@generated/proto/api';
+import type { Stat } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { translateStat } from '@i18n/localization';
 import type { UnitStat } from '@sim/proto/stats';
 import { formatToNumber } from '@sim/utils/format';
 
-import type { StatsTableColumn } from '../../model/stats_table';
+import { EP_METRICS } from '../../model/ep_plan';
+import { epMetricResult, type EpValueKind } from '../../model/ep_result';
+import type { MetricColumn } from '../../model/stats_table';
 import type { EpColumn } from './types';
 
 /** One tooltip serves every anchor in the dialog, and each anchor carries its own `data-tooltip-content`. */
@@ -13,14 +15,18 @@ export const EP_TOOLTIP_ID = 'ep-weights-tooltip';
 
 export const statName = (stat: Stat | undefined): string => (stat !== undefined ? translateStat(stat) : '??');
 
+const modalText = (key: string, values: Record<string, string> = {}) => i18n.t(`sidebar.buttons.stat_weights.modal.${key}`, values);
+
+const metricName = (metric: EpMetric): string => i18n.t(EP_METRICS[metric].nameKey);
+
 /**
  * How far the sim moved the stat to measure it, in percent for a stat shown as one, with + for a stat run above the
  * baseline only. It is undefined without a run.
  */
-const simulatedStepText = (stat: UnitStat, result: StatWeightsResult | null): string | undefined => {
-	const stepAbove = result?.stepAbove ? stat.getProtoValue(result.stepAbove) : 0;
-	if (stepAbove === 0) return undefined;
-	const sign = result?.stepBelow && stat.getProtoValue(result.stepBelow) !== 0 ? '±' : '+';
+const simulatedStepText = (stat: UnitStat, measured: EpStatResult | undefined): string | undefined => {
+	if (!measured?.stepAbove) return undefined;
+	const { stepAbove, stepBelow } = measured;
+	const sign = stepBelow !== 0 ? '±' : '+';
 	if (stat.isPercentRating() || stat.isRatingBackedPercent()) {
 		const percent = stat.isStat() ? stat.convertRatingToPercent(stepAbove)! : stepAbove;
 		return i18n.t('sidebar.buttons.stat_weights.modal.simulated_step_percent', { sign, percent: formatToNumber(percent) });
@@ -29,25 +35,55 @@ const simulatedStepText = (stat: UnitStat, result: StatWeightsResult | null): st
 };
 
 /** The step of the last run, or empty before one. */
-export const statHelpLines = (stat: UnitStat, result: StatWeightsResult | null): string[] => {
-	const step = simulatedStepText(stat, result);
+export const statHelpLines = (stat: UnitStat, measured: EpStatResult | undefined): string[] => {
+	const step = simulatedStepText(stat, measured);
 	return step ? [i18n.t('sidebar.buttons.stat_weights.modal.simulated_step', { step })] : [];
 };
 
-/** The reference stat is read at render, so the tooltip follows a change of it. */
-const columnLabelTooltip = (column: StatsTableColumn): string => {
-	if (!column.getEpRefStat) return column.labelTooltip;
-	const refStatName = statName(column.getEpRefStat());
-	return `${column.labelTooltip} ${i18n.t('sidebar.buttons.stat_weights.modal.tooltips.normalized_by', { refStatName })}`;
+export const missingValuesReason = (result: StatWeightsResult | null, metric: EpMetric, kind: EpValueKind): string | undefined => {
+	if (!result) return modalText('problems.not_calculated');
+	const measured = epMetricResult(result, metric);
+	if (!measured) return modalText('problems.metric_not_weighed', { metric: metricName(metric) });
+	if (kind === 'weight' || measured.status === EpMetricStatus.EpMetricStatusMeasured) return undefined;
+	const names = { metric: metricName(metric), reference: statName(measured.reference) };
+	if (measured.status === EpMetricStatus.EpMetricStatusDropped) return modalText('problems.dropped', names);
+	if (measured.status === EpMetricStatus.EpMetricStatusReferenceWeighsNothing) return modalText('problems.reference_weighs_nothing', names);
+	return modalText('problems.reference_not_weighed', names);
 };
 
-export const buildEpColumns = (columns: StatsTableColumn[], onCopy: (weights: UnitStats | undefined, column: StatsTableColumn) => void): EpColumn[] => {
-	const ratioIndexes = { ep: 0, weight: 0 };
-	return columns.map((column, index) => ({
-		...column,
-		id: `ep-col-${index}`,
-		ratioIndex: column.type === 'action' ? undefined : ratioIndexes[column.type]++,
-		labelTooltip: columnLabelTooltip(column),
-		onCopy: () => onCopy(column.getWeights(), column),
-	}));
+const planReference = (plan: EpPlan, metric: EpMetric) => plan.metrics.find(entry => entry.metric === metric)?.reference;
+
+export const droppedMetricText = (plan: EpPlan, metric: EpMetric): string =>
+	modalText('progress.metric_dropped', { metric: metricName(metric), reference: statName(planReference(plan, metric)) });
+
+const columnNotice = (result: StatWeightsResult | null, { metric, type }: MetricColumn, problem: string | undefined): EpColumn['notice'] => {
+	if (!result) return undefined;
+	if (problem) return { level: 'warning', text: problem };
+	const outsideTarget = type === 'ep' && !!result.plan?.target && !epMetricResult(result, metric)?.targeted;
+	return outsideTarget ? { level: 'info', text: modalText('not_held_to_target') } : undefined;
 };
+
+/** The label names the reference the shown EPs divide by, which is the result's until the result is computed again. */
+const columnLabelTooltip = (result: StatWeightsResult | null, plan: EpPlan, { metric, type, labelTooltip }: MetricColumn): string => {
+	if (type === 'weight') return labelTooltip;
+	const reference = (result && epMetricResult(result, metric)?.reference) ?? planReference(plan, metric);
+	return `${labelTooltip} ${modalText('tooltips.normalized_by', { refStatName: statName(reference) })}`;
+};
+
+export const buildMetricColumns = (
+	columns: MetricColumn[],
+	plan: EpPlan,
+	result: StatWeightsResult | null,
+	onCopy: (column: MetricColumn) => void,
+): EpColumn[] =>
+	columns.map(column => {
+		const problem = missingValuesReason(result, column.metric, column.type);
+		return {
+			...column,
+			id: `${column.type}-${column.metric}`,
+			labelTooltip: columnLabelTooltip(result, plan, column),
+			notice: columnNotice(result, column, problem),
+			copyBlockedReason: problem,
+			onCopy: () => onCopy(column),
+		};
+	});

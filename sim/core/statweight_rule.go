@@ -51,11 +51,11 @@ type statWeightLane struct {
 // lane at the cap leaves. Without a target every lane runs the request's count.
 type statWeightRule struct {
 	precision       *proto.StatWeightsRule
-	target          *proto.StatWeightsTarget        // Nil runs every lane to maxIterations.
-	metrics         []proto.StatWeightsTargetMetric // The targeted metrics less the dropped ones.
-	dropped         []proto.StatWeightsTargetMetric // The targeted metrics whose reference weight could not be told from 0.
-	floor           int32                           // Per lane.
-	maxIterations   int32                           // Per lane.
+	target          *proto.StatWeightsTarget // Nil runs every lane to maxIterations.
+	metrics         []*proto.EpPlanMetric    // The plan's targeted metrics less the dropped ones.
+	dropped         []proto.EpMetric         // The targeted metrics whose reference weight could not be told from 0. Only grows, as a progress message keeps the one it was sent with.
+	floor           int32                    // Per lane.
+	maxIterations   int32                    // Per lane.
 	lanes           []statWeightLane
 	statLanes       [][]int32 // Each stat's lanes, ascending.
 	isReference     []bool    // By stat: a reference stat of a targeted metric.
@@ -79,8 +79,8 @@ func newStatWeightRule(roundRule *proto.RoundRule) *statWeightRule {
 		lanes:         []statWeightLane{{stat: -1}},
 		deathRounds:   math.MaxInt32,
 	}
-	if precision.Target != nil {
-		rule.target = precision.Target
+	if precision.Plan.Target != nil {
+		rule.target = precision.Plan.Target
 		rule.deathRounds = int32(rounds.CeilDiv(int64(rule.floor), rounds.BlockIterations))
 	}
 	for stat, data := range precision.Stats {
@@ -99,22 +99,18 @@ func newStatWeightRule(roundRule *proto.RoundRule) *statWeightRule {
 	return rule
 }
 
-// The target's metrics, DPS alone when it names none, less the dropped ones, and the reference stats of those. The list
-// is a copy, so the request's target stays as sent.
+// With a target, the plan's targeted metrics less the dropped ones, and the reference stats of those. The list is a copy,
+// so the request's plan stays as sent.
 func (rule *statWeightRule) setMetrics() {
 	if rule.target != nil {
-		metrics := rule.target.Metrics
-		if len(metrics) == 0 {
-			metrics = []proto.StatWeightsTargetMetric{proto.StatWeightsTargetMetric_StatWeightsTargetMetricDps}
-		}
-		rule.metrics = slices.DeleteFunc(slices.Clone(metrics), func(metric proto.StatWeightsTargetMetric) bool {
-			return slices.Contains(rule.dropped, metric)
+		rule.metrics = slices.DeleteFunc(slices.Clone(rule.precision.Plan.Metrics), func(metric *proto.EpPlanMetric) bool {
+			return !metric.Targeted || slices.Contains(rule.dropped, metric.Metric)
 		})
 	}
 	rule.isReference = make([]bool, len(rule.statLanes))
 	for stat, data := range rule.precision.Stats {
-		rule.isReference[stat] = slices.ContainsFunc(rule.metrics, func(metric proto.StatWeightsTargetMetric) bool {
-			return data.UnitStat == int32(statWeightReference(rule.precision.EpReferenceStat, rule.precision.HpsReferenceStat, metric))
+		rule.isReference[stat] = slices.ContainsFunc(rule.metrics, func(metric *proto.EpPlanMetric) bool {
+			return data.UnitStat == int32(metric.Reference)
 		})
 	}
 }
@@ -142,20 +138,15 @@ func (rule *statWeightRule) progressOf(perSide []float64) []*proto.StatWeightsSt
 
 // The rule a run of the requests decides by. With a target every lane runs at least the requests' count and at most Max
 // times it, or the int32 range without a Max. Without a target every lane runs the count.
-func statWeightRoundRule(target *proto.StatWeightsTarget, requests *proto.StatWeightRequestsData) *proto.RoundRule {
+func statWeightRoundRule(plan *proto.EpPlan, requests *proto.StatWeightRequestsData) *proto.RoundRule {
 	iterations := requests.BaseRequest.SimOptions.Iterations
-	precision := &proto.StatWeightsRule{
-		EpReferenceStat:  requests.EpReferenceStat,
-		HpsReferenceStat: requests.HpsReferenceStat,
-		FloorIterations:  iterations,
-	}
+	precision := &proto.StatWeightsRule{Plan: plan, FloorIterations: iterations}
 	for _, request := range requests.StatSimRequests {
 		precision.Stats = append(precision.Stats, request.StatData)
 	}
 	maxIterations := iterations
-	if target != nil {
-		precision.Target = target
-		maxIterations = maxIterationsOf(target.MaxIterationMultiplier, int64(iterations))
+	if plan.Target != nil {
+		maxIterations = maxIterationsOf(plan.Target.MaxIterationMultiplier, int64(iterations))
 	}
 	return &proto.RoundRule{MaxIterations: maxIterations, Weights: precision}
 }
@@ -287,12 +278,10 @@ func (rule *statWeightRule) Decide(round int32, live []int32, blocks []statWeigh
 // divides by it. The test runs every round and a drop is for good, so the band is narrow: a weight of 0 lands inside it
 // about every other round and drops within a few, and a real weight's signal grows each round. A weight of 0 with no
 // spread, or one with no samples, does not drop: its EPs count as within the target.
-func (rule *statWeightRule) dropUnmeasurableMetrics(weights *StatWeightsResult) {
+func (rule *statWeightRule) dropUnmeasurableMetrics(weights []statWeights) {
 	for _, metric := range rule.metrics {
-		values, refStat := statWeightTargetValues(weights, rule.precision.EpReferenceStat, rule.precision.HpsReferenceStat, metric)
-		ci := rounds.HalfWidth(rounds.Z50, values.WeightsStdev.Stats[refStat], weights.SampleCounts.Get(stats.UnitStatFromStat(refStat)))
-		if math.Abs(values.Weights.Stats[refStat]) < ci {
-			rule.dropped = append(rule.dropped, metric)
+		if reference, _ := referenceWeights(weights, metric.Reference); reference.isUnmeasurable(metric.Metric) {
+			rule.dropped = append(rule.dropped, metric.Metric)
 		}
 	}
 	rule.setMetrics()
@@ -303,7 +292,7 @@ func (rule *statWeightRule) finish(stat int, leave []int32) []int32 {
 	return append(leave, rule.statLanes[stat]...)
 }
 
-func (rule *statWeightRule) allRefsMet(weights *StatWeightsResult) bool {
+func (rule *statWeightRule) allRefsMet(weights []statWeights) bool {
 	for stat, isRef := range rule.isReference {
 		if isRef && !rule.meetsTarget(weights, stat) {
 			return false
@@ -313,7 +302,7 @@ func (rule *statWeightRule) allRefsMet(weights *StatWeightsResult) bool {
 }
 
 // Whether the stat's EP ± is within the target in every targeted metric. A ± that is not a number counts as within.
-func (rule *statWeightRule) meetsTarget(weights *StatWeightsResult, stat int) bool {
+func (rule *statWeightRule) meetsTarget(weights []statWeights, stat int) bool {
 	for _, metric := range rule.metrics {
 		if rule.epCi(weights, stat, metric) > rule.target.EpCi {
 			return false
@@ -322,16 +311,23 @@ func (rule *statWeightRule) meetsTarget(weights *StatWeightsResult, stat int) bo
 	return true
 }
 
-// The 90 % ± of the stat's EP in one metric, per point.
-func (rule *statWeightRule) epCi(weights *StatWeightsResult, stat int, metric proto.StatWeightsTargetMetric) float64 {
-	unitStat := rule.unitStat(stat)
-	epStdev := statWeightEpStdev(weights, rule.precision.EpReferenceStat, rule.precision.HpsReferenceStat, metric, unitStat)
-	return rounds.HalfWidth(rounds.Z90, epStdev, weights.SampleCounts.Get(unitStat))
+// The stdev of the stat's EP in one metric, per rating point. Every stat meets the target per rating point, a percent
+// pseudo stat included, so the ± the dialog shows per 1% is the target times the stat's rating per percent.
+func (rule *statWeightRule) epStdev(weights []statWeights, stat int, metric *proto.EpPlanMetric) float64 {
+	reference, _ := referenceWeights(weights, metric.Reference)
+	_, epStdev := weights[stat].ep(reference, metric.Metric)
+	_, ratingPerUnit, _ := ratingBehindStat(rule.unitStat(stat))
+	return epStdev / ratingPerUnit
+}
+
+// The 90 % ± of the stat's EP in one metric, per rating point.
+func (rule *statWeightRule) epCi(weights []statWeights, stat int, metric *proto.EpPlanMetric) float64 {
+	return rounds.HalfWidth(rounds.Z90, rule.epStdev(weights, stat, metric), float64(weights[stat].samples))
 }
 
 // The widest EP ± among the stats not done, in every targeted metric, leaving out a ± that is not a number, which meetsTarget
 // counts as within the target.
-func (rule *statWeightRule) widestEpCi(weights *StatWeightsResult) float64 {
+func (rule *statWeightRule) widestEpCi(weights []statWeights) float64 {
 	widest := 0.0
 	for stat, done := range rule.done {
 		if done {
@@ -346,11 +342,9 @@ func (rule *statWeightRule) widestEpCi(weights *StatWeightsResult) float64 {
 	return widest
 }
 
-func (rule *statWeightRule) weighsNothing(weights *StatWeightsResult, stat int) bool {
-	unitStat := rule.unitStat(stat)
+func (rule *statWeightRule) weighsNothing(weights []statWeights, stat int) bool {
 	for _, metric := range rule.metrics {
-		values, _ := statWeightTargetValues(weights, rule.precision.EpReferenceStat, rule.precision.HpsReferenceStat, metric)
-		if values.Weights.Get(unitStat) != 0 {
+		if weights[stat].mean[metric.Metric] != 0 {
 			return false
 		}
 	}
@@ -375,7 +369,7 @@ func (rule *statWeightRule) projected(perSide []float64) int64 {
 // By stat, the iterations per side it is expected to reach: what its EP ± asks for, at least what it ran, at least
 // what the reference stats ask for while they run, and held between the floor and the cap. A stat that is done keeps
 // what it ran.
-func (rule *statWeightRule) perSide(weights *StatWeightsResult) []float64 {
+func (rule *statWeightRule) perSide(weights []statWeights) []float64 {
 	perSide := make([]float64, len(rule.statLanes))
 	refsNeed := 0.0
 	for stat, lanes := range rule.statLanes {
@@ -384,9 +378,8 @@ func (rule *statWeightRule) perSide(weights *StatWeightsResult) []float64 {
 		if rule.done[stat] {
 			continue
 		}
-		unitStat := rule.unitStat(stat)
 		for _, metric := range rule.metrics {
-			epStdev := statWeightEpStdev(weights, rule.precision.EpReferenceStat, rule.precision.HpsReferenceStat, metric, unitStat)
+			epStdev := rule.epStdev(weights, stat, metric)
 			if need := math.Ceil(math.Pow(rounds.Z90*epStdev/rule.target.EpCi, 2) / float64(len(lanes))); need > perSide[stat] {
 				perSide[stat] = need
 			}
@@ -404,7 +397,7 @@ func (rule *statWeightRule) perSide(weights *StatWeightsResult) []float64 {
 	return perSide
 }
 
-// The weights' inputs from the rounds decided so far. Each side's chance of death is its deaths over the counted
+// The measurement from the rounds decided so far. Each side's chance of death is its deaths over the counted
 // rounds, which every lane ran.
 func (rule *statWeightRule) calc() *proto.StatWeightsCalcRequest {
 	chanceOfDeath := func(lane statWeightLane) float64 {
@@ -414,11 +407,10 @@ func (rule *statWeightRule) calc() *proto.StatWeightsCalcRequest {
 		return float64(lane.deaths) / float64(rule.deathIterations)
 	}
 	calc := &proto.StatWeightsCalcRequest{
-		EpReferenceStat:    rule.precision.EpReferenceStat,
-		HpsReferenceStat:   rule.precision.HpsReferenceStat,
+		Plan:               rule.precision.Plan,
+		DroppedMetrics:     rule.dropped,
 		BaselineIterations: rule.iterations,
 		BaseChanceOfDeath:  chanceOfDeath(rule.lanes[0]),
-		DroppedMetrics:     rule.dropped,
 	}
 	for stat, lanes := range rule.statLanes {
 		pairs := &proto.StatWeightsStatPairs{StatData: rule.precision.Stats[stat]}

@@ -3,6 +3,9 @@ import {
 	BulkEnchantSlotOptions,
 	BulkSettings,
 	BulkSimResult,
+	EpMetric,
+	EpPlan,
+	EpPlanMetric,
 	ErrorOutcome,
 	ErrorOutcomeType,
 	Player as PlayerProto,
@@ -15,6 +18,7 @@ import {
 	SimPrecision,
 	StatSweepRequest,
 	StatSweepResult,
+	StatWeightsCalcRequest,
 	StatWeightsResult,
 } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
@@ -62,6 +66,7 @@ const mocks = vi.hoisted(() => ({
 	statSweepAsync: vi.fn(),
 	runConcurrentStatSweep: vi.fn(),
 	statWeightsAsync: vi.fn(),
+	statWeightCompute: vi.fn(),
 	db: {} as Record<string, unknown>,
 }));
 
@@ -78,6 +83,7 @@ vi.mock('./workers/worker_pool', () => ({
 		bulkCandidates = mocks.bulkCandidates;
 		statSweepAsync = mocks.statSweepAsync;
 		statWeightsAsync = mocks.statWeightsAsync;
+		statWeightCompute = mocks.statWeightCompute;
 	},
 }));
 
@@ -133,8 +139,9 @@ const makeSim = ({ iterations = 100, profession = Profession.ProfessionUnknown, 
 };
 
 describe('Sim.statWeights', () => {
-	it('sends the whole raid, target dummies included, for every spec', async () => {
+	it('sends the plan, and the whole raid, target dummies included, for every spec', async () => {
 		const sim = makeSim();
+		const plan = EpPlan.create({ stats: [Stat.StatHealingPower], metrics: [{ metric: EpMetric.EpMetricHps, reference: Stat.StatHealingPower }] });
 		const raid = RaidProto.create({ targetDummies: 9, numActiveParties: 2 });
 		vi.spyOn(sim.raid, 'toProto').mockReturnValue(raid);
 		vi.spyOn(sim.encounter, 'toProto').mockReturnValue(EncounterProto.create());
@@ -144,10 +151,32 @@ describe('Sim.statWeights', () => {
 			getRaidIndex: () => 0,
 			toProto: () => PlayerProto.create(),
 		} as never;
-		await sim.statWeights(player, [Stat.StatHealingPower], [], Stat.StatHealingPower, vi.fn());
-		const request = mocks.statWeightsAsync.mock.calls[0][0];
+		await sim.statWeights(player, plan, vi.fn());
+		await sim.statWeights(player, plan, vi.fn(), 4000);
+		const [request, counted] = mocks.statWeightsAsync.mock.calls.map(call => call[0]);
 		expect(request.raid).toEqual(raid);
-		expect(request.hpsReferenceStat).toBe(Stat.StatHealingPower);
+		expect(request.plan).toEqual(plan);
+		expect([request, counted].map(({ simOptions }) => simOptions.iterations)).toEqual([sim.getRunPrecision().iterations, 4000]);
+	});
+});
+
+describe('Sim.recomputeStatWeights', () => {
+	const measurement = StatWeightsCalcRequest.create({ baselineIterations: 1000 });
+	const references = [EpPlanMetric.create({ metric: EpMetric.EpMetricDps, reference: Stat.StatAgility })];
+
+	it('sends the measurement with the reference stats, and leaves the measurement as it was', async () => {
+		const answer = StatWeightsResult.create();
+		mocks.statWeightCompute.mockReset().mockResolvedValue(answer);
+
+		expect(await makeSim().recomputeStatWeights(measurement, references)).toBe(answer);
+		expect(mocks.statWeightCompute).toHaveBeenCalledExactlyOnceWith({ ...measurement, references });
+		expect(measurement.references).toEqual([]);
+	});
+
+	it('throws the error of an answer that has one', async () => {
+		mocks.statWeightCompute.mockReset().mockResolvedValue(StatWeightsResult.create({ error: { message: 'no such metric' } }));
+
+		await expect(makeSim().recomputeStatWeights(measurement, references)).rejects.toThrow('no such metric');
 	});
 });
 

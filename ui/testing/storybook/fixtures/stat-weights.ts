@@ -1,44 +1,76 @@
-import type { StatWeightsResult } from '@generated/proto/api';
-import { Stat, UnitStats } from '@generated/proto/common';
+import { EpMetric, EpMetricStatus, EpPlan, EpStatState, StatWeightsCalcRequest, StatWeightsResult } from '@generated/proto/api';
+import { Stat } from '@generated/proto/common';
 import type { DisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import { UnitStat } from '@sim/proto/stats';
 
 import type { EpColumn } from '../../../features/stat-weights/components/EpWeightsDialog/types';
-import { buildEpColumns } from '../../../features/stat-weights/components/EpWeightsDialog/utils';
-import { emptyStatWeightsResult } from '../../../features/stat-weights/model/ep_math';
-import { statsTableColumns } from '../../../features/stat-weights/model/stats_table';
+import { buildMetricColumns } from '../../../features/stat-weights/components/EpWeightsDialog/utils';
+import { EP_METRICS, shownEpMetrics } from '../../../features/stat-weights/model/ep_plan';
+import { currentEpColumn, metricColumns } from '../../../features/stat-weights/model/stats_table';
 
-export const STAT_WEIGHT_STATS = [Stat.StatStrength, Stat.StatAgility, Stat.StatAttackPower, Stat.StatCritRating].map(stat => UnitStat.fromStat(stat));
+const STATS = [Stat.StatStrength, Stat.StatAgility, Stat.StatAttackPower, Stat.StatCritRating];
+export const STAT_WEIGHT_STATS = STATS.map(stat => UnitStat.fromStat(stat));
 
-/** A finished run for a Strength-referenced melee spec. */
-export const makeStatWeightsResult = (): StatWeightsResult => {
-	const result = emptyStatWeightsResult();
-	const weights: Array<[UnitStat, number]> = STAT_WEIGHT_STATS.map((stat, index) => [stat, [2.4, 1.9, 1, 3.1][index]]);
-	const metrics = [result.dps!, result.hps!, result.tps!, result.dtps!, result.tmi!, result.pDeath!];
-	metrics.forEach((values, metricIndex) => {
-		const scale = metricIndex === 0 ? 1 : 0.5;
-		for (const [stat, weight] of weights) {
-			stat.setProtoValue(values.weights!, weight * scale);
-			stat.setProtoValue(values.weightsStdev!, weight * scale * 0.05);
-			stat.setProtoValue(values.epValues!, weight / 2.4);
-			stat.setProtoValue(values.epValuesStdev!, (weight / 2.4) * 0.05);
-		}
-	});
-	return result;
+export const STAT_WEIGHTS_PLAN = EpPlan.create({
+	stats: STATS,
+	metrics: EP_METRICS.map(({ metric }) => ({ metric, reference: Stat.StatStrength })),
+});
+
+const meleeWeight = (stat: UnitStat, metric: EpMetric) => {
+	const weight = [2.4, 1.9, 1, 3.1][STAT_WEIGHT_STATS.findIndex(entry => entry.equals(stat))] ?? 0;
+	return metric === EpMetric.EpMetricDps ? weight : weight * 0.5;
 };
 
-/** The dialog's column set for the metrics shown, reading its weights from `result`. */
+export const unitStatIndex = (stat: UnitStat) => UnitStat.getAll().findIndex(entry => entry.equals(stat));
+
+export interface StatWeightsRun {
+	plan?: EpPlan;
+	weightOf?: (stat: UnitStat, metric: EpMetric) => number;
+	droppedMetrics?: EpMetric[];
+}
+
+/** The plan's result as the sim computes it from these weights. Each ± is 5% of its value. */
+export const makeStatWeightsResult = ({ plan = STAT_WEIGHTS_PLAN, weightOf = meleeWeight, droppedMetrics = [] }: StatWeightsRun = {}): StatWeightsResult => {
+	const stats = [...plan.stats.map(stat => UnitStat.fromStat(stat)), ...plan.pseudoStats.map(pseudoStat => UnitStat.fromPseudoStat(pseudoStat))];
+	const statusOf = (metric: EpMetric, reference: Stat) => {
+		if (droppedMetrics.includes(metric)) return EpMetricStatus.EpMetricStatusDropped;
+		if (!plan.stats.includes(reference)) return EpMetricStatus.EpMetricStatusReferenceNotWeighed;
+		return weightOf(UnitStat.fromStat(reference), metric) === 0
+			? EpMetricStatus.EpMetricStatusReferenceWeighsNothing
+			: EpMetricStatus.EpMetricStatusMeasured;
+	};
+	return StatWeightsResult.create({
+		plan,
+		stats: stats.map(stat => ({
+			unitStat: unitStatIndex(stat),
+			state: EpStatState.EpStatStateMeasured,
+			samples: 1000,
+			stepBelow: -10,
+			stepAbove: 10,
+		})),
+		metrics: plan.metrics.map(({ metric, reference, targeted }) => {
+			const status = statusOf(metric, reference);
+			const referenceWeight = weightOf(UnitStat.fromStat(reference), metric);
+			return {
+				metric,
+				reference,
+				targeted,
+				status,
+				values: stats.map(stat => {
+					const weight = weightOf(stat, metric);
+					const ep = status === EpMetricStatus.EpMetricStatusMeasured ? weight / referenceWeight : 0;
+					return { weight, weightCi: Math.abs(weight) * 0.05, ep, epCi: Math.abs(ep) * 0.05 };
+				}),
+			};
+		}),
+		measurement: StatWeightsCalcRequest.create({ plan, droppedMetrics }),
+	});
+};
+
 export const makeEpColumns = (
 	displayMetrics: DisplayMetrics = { damage: true, healing: false, threat: false },
-	result: StatWeightsResult = makeStatWeightsResult(),
-): EpColumn[] =>
-	buildEpColumns(
-		statsTableColumns({
-			getPrevSimResult: () => result,
-			getDefaultEpWeights: () => UnitStats.create(),
-			getDpsEpRefStat: () => Stat.StatStrength,
-			getHealEpRefStat: () => Stat.StatStrength,
-			getTankEpRefStat: () => Stat.StatArmor,
-		}),
-		() => {},
-	).filter(column => !column.metric || displayMetrics[column.metric]);
+	result: StatWeightsResult | null = makeStatWeightsResult(),
+): EpColumn[] => [
+	...buildMetricColumns(metricColumns(shownEpMetrics(displayMetrics, true)), result?.plan ?? STAT_WEIGHTS_PLAN, result, () => {}),
+	{ ...currentEpColumn(), id: 'current-ep', onCopy: () => {} },
+];

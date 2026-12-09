@@ -12222,10 +12222,13 @@
 											"properties": {
 												"stat_progress": {
 													"type": "string"
+												},
+												"metric_dropped": {
+													"type": "string"
 												}
 											},
 											"additionalProperties": false,
-											"required": ["stat_progress"]
+											"required": ["stat_progress", "metric_dropped"]
 										},
 										"reference_description": {
 											"type": "string"
@@ -12438,6 +12441,31 @@
 										"not_applicable": {
 											"type": "string"
 										},
+										"not_held_to_target": {
+											"type": "string"
+										},
+										"problems": {
+											"type": "object",
+											"properties": {
+												"not_calculated": {
+													"type": "string"
+												},
+												"metric_not_weighed": {
+													"type": "string"
+												},
+												"dropped": {
+													"type": "string"
+												},
+												"reference_weighs_nothing": {
+													"type": "string"
+												},
+												"reference_not_weighed": {
+													"type": "string"
+												}
+											},
+											"additionalProperties": false,
+											"required": ["not_calculated", "metric_not_weighed", "dropped", "reference_weighs_nothing", "reference_not_weighed"]
+										},
 										"column_headers": {
 											"type": "object",
 											"properties": {
@@ -12471,10 +12499,19 @@
 												},
 												"compute_weighted_ep": {
 													"type": "string"
+												},
+												"compute_weighted_ep_widest": {
+													"type": "string"
 												}
 											},
 											"additionalProperties": false,
-											"required": ["normalized_by", "copy_to_current_ep", "restore_default_ep", "compute_weighted_ep"]
+											"required": [
+												"normalized_by",
+												"copy_to_current_ep",
+												"restore_default_ep",
+												"compute_weighted_ep",
+												"compute_weighted_ep_widest"
+											]
 										},
 										"notifications": {
 											"type": "object",
@@ -12528,6 +12565,8 @@
 										"death_ep",
 										"current_ep",
 										"not_applicable",
+										"not_held_to_target",
+										"problems",
 										"column_headers",
 										"tooltips",
 										"notifications"

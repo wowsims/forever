@@ -1,6 +1,6 @@
 // The store, the worker and the saved-data manager are stubbed. Every source the view reads is
 // driven directly.
-import { ErrorOutcomeType, ProgressMetrics, type StatWeightsResult, StatWeightsTargetMetric } from '@generated/proto/api';
+import { EpMetric, EpPlan, EpPlanMetric, ErrorOutcomeType, ProgressMetrics, type StatWeightsCalcRequest, StatWeightsResult } from '@generated/proto/api';
 import { Class, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { DatabaseFilters } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
@@ -10,14 +10,13 @@ import type { PrecisionSettings } from '@sim/settings/precision';
 import { SimRuns } from '@sim/sim_runs';
 import { createSimStore, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
 import { formatDurationSeconds } from '@sim/utils/format';
-import { stDevToConf90 } from '@sim/utils/math';
+import { makeStatWeightsResult } from '@testing/storybook/fixtures/stat-weights';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PortalContainerContext } from '@ui-kit/hooks/usePortalContainer';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { emptyStatWeightsResult } from '../../model/ep_math';
 import { EpWeightsDialog } from './EpWeightsDialog';
 
 const source = vi.hoisted(() => {
@@ -86,6 +85,7 @@ const STAT_NAMES: Partial<Record<Stat, string>> = {
 	[Stat.StatAgility]: 'Agility',
 	[Stat.StatCritRating]: 'Crit',
 	[Stat.StatSpellDamage]: 'Spell Damage',
+	[Stat.StatArmor]: 'Armor',
 };
 vi.mock('@i18n/localization', () => ({
 	translateStat: (stat: Stat) => STAT_NAMES[stat] ?? `Stat ${stat}`,
@@ -98,9 +98,9 @@ vi.mock('../SavedEpWeights', () => ({ SavedEpWeights: () => null }));
 // key and shows the interpolation beside it.
 vi.mock('@i18n/config', () => ({
 	default: {
-		t: (key: string, options?: Record<string, unknown>) => {
-			const precision = options?.target === undefined ? undefined : [options.error, options.target, options.unit].filter(Boolean).join(' ');
-			const shown = options?.refStatName ?? options?.time ?? precision;
+		t: (key: string, options: Record<string, unknown> = {}) => {
+			const { refStatName, time, error, target, unit, reference, metric, ci, stat } = options;
+			const shown = [refStatName, time, error, target, unit, reference, metric, ci, stat].filter(Boolean).join(' ');
 			return shown ? `${key}[${shown}]` : key;
 		},
 	},
@@ -120,9 +120,14 @@ vi.mock('@ui-kit/Toast', async importOriginal => ({
 const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock('../../../../tracking/utils', () => ({ trackEvent }));
 
+const { EpMetricDps: DPS, EpMetricHps: HPS, EpMetricTps: TPS, EpMetricDtps: DTPS, EpMetricTmi: TMI, EpMetricDeath: DEATH } = EpMetric;
 const STRENGTH = UnitStat.fromStat(Stat.StatStrength);
 const AGILITY = UnitStat.fromStat(Stat.StatAgility);
 const STAMINA = UnitStat.fromStat(Stat.StatStamina);
+const CRIT = UnitStat.fromStat(Stat.StatCritRating);
+const ARMOR = UnitStat.fromStat(Stat.StatArmor);
+
+type OnProgress = (metrics: ProgressMetrics) => void;
 
 class FakePlayer {
 	storeKey = 0;
@@ -131,7 +136,7 @@ class FakePlayer {
 	readonly refStats: { dpsRefStat?: Stat; healRefStat?: Stat; tankRefStat?: Stat } = {};
 	readonly playerClass = { classID: Class.ClassWarrior };
 	playerSpec = { isHealingSpec: true };
-	computeStatWeights = vi.fn<(...args: any[]) => Promise<StatWeightsResult>>();
+	computeStatWeights = vi.fn<(plan: EpPlan, onProgress: OnProgress, iterations?: number) => Promise<StatWeightsResult>>(async plan => simulate(plan));
 	weaponSlots: ItemSlot[] = [];
 
 	constructor(store: SimStore) {
@@ -186,15 +191,6 @@ class FakeSettings {
 		this.precision = { ...this.precision, ...patch };
 		source.notify('statWeights');
 	}
-	isStatExcludedFromCalc(stat: Stat) {
-		return this.excludedStats.includes(stat);
-	}
-	isPseudoStatExcludedFromCalc(pseudoStat: PseudoStat) {
-		return this.excludedPseudoStats.includes(pseudoStat);
-	}
-	isUnitStatExcludedFromCalc(stat: UnitStat) {
-		return stat.isStat() ? this.isStatExcludedFromCalc(stat.getStat()) : this.isPseudoStatExcludedFromCalc(stat.getPseudoStat());
-	}
 	setStatExcluded(stat: UnitStat, exclude: boolean) {
 		const list = stat.isStat() ? this.excludedStats : this.excludedPseudoStats;
 		const value = stat.isStat() ? stat.getStat() : stat.getPseudoStat();
@@ -213,21 +209,32 @@ let settings: FakeSettings;
 let host: any;
 let abortType: ReturnType<typeof vi.fn>;
 
-// The DPS `epValues` as the sim sends them, normalised by Strength's weight. The dialog divides the weights again by
-// its own reference stats.
-const weightsResult = (values: Array<[UnitStat, number]>): StatWeightsResult => {
-	const result = emptyStatWeightsResult();
-	const reference = values.find(([stat]) => stat.equalsStat(Stat.StatStrength))?.[1] ?? 1;
-	for (const [stat, value] of values) {
-		stat.setProtoValue(result.dps!.weights!, value);
-		stat.setProtoValue(result.dps!.epValues!, value / reference);
-	}
-	return result;
+// What the fake sim measures: a stat's weight in every metric, unless the stat has an entry of its own for the metric.
+let weights: Array<[stat: UnitStat, weight: number, metric?: EpMetric]>;
+let droppedMetrics: EpMetric[];
+
+const weightOf = (stat: UnitStat, metric: EpMetric) => {
+	const ofStat = weights.filter(([weighed]) => weighed.equals(stat));
+	return (ofStat.find(entry => entry[2] === metric) ?? ofStat.find(entry => entry[2] === undefined))?.[1] ?? 0;
+};
+const simulate = (plan: EpPlan) => makeStatWeightsResult({ plan, weightOf, droppedMetrics });
+
+const recompute = async ({ plan }: StatWeightsCalcRequest, references: EpPlanMetric[]) => {
+	const metrics = plan!.metrics.map(entry => {
+		const reference = references.find(({ metric }) => metric === entry.metric)!.reference;
+		return { ...entry, reference, targeted: entry.targeted && reference === entry.reference };
+	});
+	return { ...simulate({ ...plan!, metrics }), measurement: { ...simulate(plan!).measurement! } };
 };
 
 const setup = () => {
 	source.listeners.clear();
 	toasts.length = 0;
+	weights = [
+		[STRENGTH, 2],
+		[AGILITY, 1],
+	];
+	droppedMetrics = [];
 	const store = createSimStore();
 	patchSlice(store, 'ui', { showPowerTools: true });
 	player = new FakePlayer(store);
@@ -244,10 +251,11 @@ const setup = () => {
 			getShowThreatMetrics() {
 				return this.showThreatMetrics;
 			},
-			// `useDisplayMetrics` reads all three through one subscription. Only threat varies here.
+			// `useDisplayMetrics` reads all three through one subscription.
 			getShowDamageMetrics: () => true,
 			getShowHealingMetrics: () => true,
-			getRunPrecision: () => ({ iterations: 1000 }),
+			raid: { getPlayer: () => undefined },
+			recomputeStatWeights: vi.fn(recompute),
 			getFilters: () => DatabaseFilters.clone(store.getState().sim.filters),
 			setFilters: (filters: DatabaseFilters) => patchSlice(store, 'sim', { filters: DatabaseFilters.clone(filters) }),
 			store,
@@ -294,6 +302,11 @@ const renderDialog = () => {
 	);
 };
 
+const click = (element: Element) =>
+	act(async () => {
+		fireEvent.click(element);
+	});
+
 const popup = () => rootElem.querySelector('[data-testid="ep-weights-menu"]')!;
 const table = () => popup().querySelector('[data-testid="results-ep-table"]')!;
 const pickOption = async (id: string, index: number) => {
@@ -302,13 +315,35 @@ const pickOption = async (id: string, index: number) => {
 };
 const rowFor = (name: string) => [...table().querySelectorAll('tbody tr')].find(row => row.firstElementChild?.textContent === name)!;
 const includeToggle = (name: string) => rowFor(name).querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!;
+const clickInclude = (name: string) => click(rowFor(name).querySelector('[data-testid="swcalc-include-toggle"] [data-testid="boolean-picker-input"]')!);
 const epValue = (name: string) => rowFor(name).querySelector('[data-column-type="ep"] [data-testid="results-avg"]')!;
+const savedEps = (...stats: UnitStat[]) => stats.map(stat => player.epWeights.getUnitStat(stat));
 const calculate = () => popup().querySelector<HTMLButtonElement>('[data-testid="calc-weights"]')!;
-const statFilterTrigger = () => popup().querySelector<HTMLElement>('[data-testid="ep-stat-filter-button"]')!;
-const openStatFilter = () =>
+const updateEp = () => table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!;
+const header = (column: string) =>
+	[...table().querySelectorAll('thead tr:first-child th')].find(
+		th => th.querySelector('span')?.textContent === `sidebar.buttons.stat_weights.modal.${column}.label`,
+	)!;
+const copyButton = (column: string) => header(column).querySelector('[data-testid="col-action"]')!;
+const notice = (column: string) => header(column).querySelector('[data-testid="col-notice"]')?.getAttribute('aria-label');
+const tooltip = (element: Element) => element.getAttribute('data-tooltip-content');
+// A button that keeps its tooltip while disabled stays focusable, so it has no `disabled` attribute.
+const isDisabled = (button: Element) => button.hasAttribute('data-disabled');
+const problem = (key: string, ...names: string[]) =>
+	`sidebar.buttons.stat_weights.modal.problems.${key}${names.length ? `[${names.map(name => METRIC_NAMES[name] ?? name).join(' ')}]` : ''}`;
+const METRIC_NAMES: Record<string, string> = Object.fromEntries(
+	['dps', 'hps', 'tps', 'dtps', 'tmi', 'cod'].map(key => [key.toUpperCase(), `sidebar.results.metrics.${key}.label`]),
+);
+const sentPlan = () => player.computeStatWeights.mock.calls[0][0];
+const showMetric = (metric: 'Damage' | 'Healing' | 'Threat', shown: boolean) =>
 	act(async () => {
-		fireEvent.click(statFilterTrigger());
+		if (metric === 'Threat') host.sim.showThreatMetrics = shown;
+		else host.sim[`getShow${metric}Metrics`] = () => shown;
+		source.notify(`ui:show${metric}Metrics`);
 	});
+
+const statFilterTrigger = () => popup().querySelector<HTMLElement>('[data-testid="ep-stat-filter-button"]')!;
+const openStatFilter = () => click(statFilterTrigger());
 const statFilterBox = (stat: UnitStat) => rootElem.querySelector<HTMLElement>(`#ep-stat-filter-${stat.getKey()}`)!;
 const precisionText = (key: string) => `common.precision.${key}`;
 
@@ -341,30 +376,23 @@ describe('EpWeightsDialog', () => {
 		expect(names()).toEqual(['Strength', 'Agility', '1% Crit', '1% Spell Hit']);
 
 		await openStatFilter();
-		act(() => {
-			fireEvent.click(statFilterBox(STAMINA));
-		});
+		await click(statFilterBox(STAMINA));
 
 		const unweighted = STAMINA.getFullName(Class.ClassWarrior);
 		expect(names()).toEqual(['Strength', 'Agility', unweighted, '1% Crit', '1% Spell Hit']);
-		expect(rowFor(unweighted).querySelector('[data-testid="swcalc-include-toggle"] input')).toBeNull();
-		expect(rowFor('Strength').querySelector('[data-testid="swcalc-include-toggle"] input')).not.toBeNull();
+		expect(includeToggle(unweighted)).toBeNull();
+		expect(includeToggle('Strength')).not.toBeNull();
 	});
 
 	it('drops the row of a spec stat hidden in the stat filter, and still weights that stat', async () => {
-		player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
 		renderDialog();
 
 		await openStatFilter();
-		act(() => {
-			fireEvent.click(statFilterBox(AGILITY));
-		});
+		await click(statFilterBox(AGILITY));
 		expect(rowFor('Agility')).toBeUndefined();
 
-		await act(async () => {
-			fireEvent.click(calculate());
-		});
-		expect(player.computeStatWeights.mock.calls[0][0]).toEqual([Stat.StatStrength, Stat.StatAgility, Stat.StatCritRating]);
+		await click(calculate());
+		expect(sentPlan().stats).toEqual([Stat.StatStrength, Stat.StatAgility, Stat.StatCritRating]);
 	});
 
 	it("shows and weights a hand's weapon skill where a spec showing melee weapon skill weights that hand's weapon DPS and the hand holds a weapon", async () => {
@@ -374,30 +402,16 @@ describe('EpWeightsDialog', () => {
 		host.individualConfig.displayWeaponSkillGroups = [WeaponSkillGroup.Melee];
 		player.weaponSlots = [ItemSlot.ItemSlotMainHand];
 		player.epWeights = new Stats().withPseudoStat(PseudoStat.PseudoStatOffHandWeaponSkill, 9);
-		const result = weightsResult([
-			[STRENGTH, 2],
-			[mainHandSkill, 10],
-		]);
-		result.stepAbove = new Stats().withUnitStat(STRENGTH, 10).withUnitStat(mainHandSkill, 5).toProto();
-		player.computeStatWeights.mockResolvedValue(result);
+		weights.push([mainHandSkill, 10]);
 		renderDialog();
 
 		expect(rowFor(mainHandSkill.getWeightName(Class.ClassWarrior))).toBeDefined();
 		expect(rowFor(offHandSkill.getWeightName(Class.ClassWarrior))).toBeUndefined();
-		await act(async () => {
-			fireEvent.click(calculate());
-		});
-		expect(player.computeStatWeights.mock.calls[0][1]).toEqual([
-			PseudoStat.PseudoStatMainHandDps,
-			PseudoStat.PseudoStatOffHandDps,
-			PseudoStat.PseudoStatMainHandWeaponSkill,
-		]);
+		await click(calculate());
+		expect(sentPlan().pseudoStats).toEqual([PseudoStat.PseudoStatMainHandDps, PseudoStat.PseudoStatOffHandDps, PseudoStat.PseudoStatMainHandWeaponSkill]);
 
-		act(() => {
-			fireEvent.click(table().querySelector('thead th[data-column-type="ep"] [data-testid="col-action"]')!);
-		});
-		expect(player.epWeights.getPseudoStat(PseudoStat.PseudoStatMainHandWeaponSkill)).toBe(5);
-		expect(player.epWeights.getPseudoStat(PseudoStat.PseudoStatOffHandWeaponSkill)).toBe(9);
+		await click(copyButton('dps_ep'));
+		expect(savedEps(mainHandSkill, offHandSkill)).toEqual([5, 9]);
 	});
 
 	it('switches the table between EP and weight columns, and keeps that and the stat filter in step across a close and reopen', async () => {
@@ -407,17 +421,11 @@ describe('EpWeightsDialog', () => {
 		await pickOption('ep-type-select', 1);
 		expect(table().getAttribute('data-stats-type')).toBe('weight');
 		await openStatFilter();
-		act(() => {
-			fireEvent.click(statFilterBox(STAMINA));
-		});
+		await click(statFilterBox(STAMINA));
 
-		await act(async () => {
-			fireEvent.click(getByTestId('toggle-open'));
-		});
+		await click(getByTestId('toggle-open'));
 		expect(rootElem.querySelector('[data-testid="ep-weights-menu"]')).toBeNull();
-		await act(async () => {
-			fireEvent.click(getByTestId('toggle-open'));
-		});
+		await click(getByTestId('toggle-open'));
 
 		expect(table().getAttribute('data-stats-type')).toBe('weight');
 		expect(select().textContent).toBe('sidebar.buttons.stat_weights.modal.weights');
@@ -442,11 +450,11 @@ describe('EpWeightsDialog', () => {
 
 	it('sanitises the include-toggle id, and disables the toggle on the reference stat', () => {
 		renderDialog();
-		expect(rowFor('1% Spell Hit').querySelector('[data-testid="swcalc-include-toggle"] input')!.id).toBe('sw-stat-toggle-1%spellhit');
+		expect(includeToggle('1% Spell Hit').id).toBe('sw-stat-toggle-1%spellhit');
 		expect(rowFor('1% Crit').querySelector('[data-testid="current-ep"] input')!.id).toBe('ep-weight-stat-crit');
 
-		expect(rowFor('Strength').querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!.disabled).toBe(true);
-		expect(rowFor('Agility').querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!.disabled).toBe(false);
+		expect(includeToggle('Strength').disabled).toBe(true);
+		expect(includeToggle('Agility').disabled).toBe(false);
 	});
 
 	it('carries the stat enum on each reference option, writes it, and follows it in the column tooltip', async () => {
@@ -456,16 +464,16 @@ describe('EpWeightsDialog', () => {
 		expect(screen.getAllByRole('option').map(option => option.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
 		await userEvent.keyboard('{Escape}');
 
-		const dpsEpLabel = () => table().querySelectorAll('thead tr:first-child th')[3].querySelector('span')!;
-		expect(dpsEpLabel().getAttribute('data-tooltip-content')).toContain('Strength');
+		const label = () => tooltip(header('dps_ep').querySelector('span')!);
+		expect(label()).toContain('Strength');
 
 		await pickOption('ep-ref-stat-damage', 1);
 		expect(player.getRefStat('dpsRefStat')).toBe(Stat.StatAgility);
-		expect(dpsEpLabel().getAttribute('data-tooltip-content')).toContain('Agility');
-		expect(dpsEpLabel().getAttribute('data-tooltip-content')).not.toContain('Strength');
+		expect(label()).toContain('Agility');
+		expect(label()).not.toContain('Strength');
 	});
 
-	it('copies a column into the current EP weights, leaving excluded stats alone', () => {
+	it('restores the default EPs, leaving excluded stats alone', async () => {
 		host.sim.showThreatMetrics = true;
 		host.individualConfig.defaults.epWeights = new Stats().withStat(Stat.StatAgility, 7).withStat(Stat.StatStrength, 11);
 		renderDialog();
@@ -474,67 +482,95 @@ describe('EpWeightsDialog', () => {
 			settings.setStatExcluded(AGILITY, true);
 		});
 
-		act(() => {
-			fireEvent.click(table().querySelectorAll('thead tr:first-child th')[14].querySelector('[data-testid="col-action"]')!);
-		});
+		await click(copyButton('current_ep'));
 
-		expect(player.epWeights.getStat(Stat.StatStrength)).toBe(11);
-		expect(player.epWeights.getStat(Stat.StatAgility)).toBe(3);
+		expect(savedEps(STRENGTH, AGILITY)).toEqual([11, 3]);
+	});
+
+	it('disables Update EP and every copy button before a calculation, each with the reason, and leaves Restore Default EP alone', async () => {
+		player.epWeights = new Stats().withStat(Stat.StatAgility, 3);
+		renderDialog();
+
+		for (const button of [updateEp(), copyButton('dps_weight'), copyButton('dps_ep'), copyButton('hps_ep')]) {
+			expect([isDisabled(button), tooltip(button)]).toEqual([true, problem('not_calculated')]);
+			await click(button);
+		}
+		expect(savedEps(STRENGTH, AGILITY)).toEqual([0, 3]);
+		expect(isDisabled(copyButton('current_ep'))).toBe(false);
+		expect(notice('dps_ep')).toBeUndefined();
 	});
 
 	it('folds the ratios into the current EP weights on Update EP, per stats type', async () => {
-		player.computeStatWeights.mockResolvedValue(
-			weightsResult([
-				[STRENGTH, 2],
-				[AGILITY, 1],
-			]),
-		);
 		renderDialog();
-		await act(async () => {
-			fireEvent.click(calculate());
-		});
+		await click(calculate());
 		act(() => player.setEpWeights(new Stats().withStat(Stat.StatStrength, 5)));
 
-		act(() => {
-			fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
-		});
-		expect(player.epWeights.getStat(Stat.StatStrength)).toBe(1);
-		expect(player.epWeights.getStat(Stat.StatAgility)).toBe(0.5);
+		await click(updateEp());
+		expect(savedEps(STRENGTH, AGILITY)).toEqual([1, 0.5]);
 
 		await pickOption('ep-type-select', 1);
-		act(() => {
-			fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
-		});
-		expect(player.epWeights.getStat(Stat.StatStrength)).toBe(2);
-		expect(player.epWeights.getStat(Stat.StatAgility)).toBe(1);
+		await click(updateEp());
+		expect(savedEps(STRENGTH, AGILITY)).toEqual([2, 1]);
+	});
+
+	it('names the widest ± Update EP writes, as the table shows it', async () => {
+		weights.push([CRIT, 0.4]);
+		renderDialog();
+		await click(calculate());
+		const widest = (ci: string, stat: string) => `sidebar.buttons.stat_weights.modal.tooltips.compute_weighted_ep_widest[${ci} ${stat}]`;
+
+		// Crit's EP of 0.2 per point is 2.8 per 1%, and each ± is 5% of its value.
+		expect(tooltip(updateEp())).toBe(widest('0.14', '1% Crit'));
+
+		await clickInclude('1% Crit');
+		expect(tooltip(updateEp())).toBe(widest('0.05', 'Strength'));
+	});
+
+	it('keeps the saved EP of a stat the run did not weigh on Update EP and copy', async () => {
+		player.epWeights = new Stats().withUnitStat(STAMINA, 6);
+		renderDialog();
+		await click(calculate());
+
+		await click(updateEp());
+		expect(savedEps(STRENGTH, STAMINA)).toEqual([1, 6]);
+		await click(copyButton('dps_weight'));
+		expect(savedEps(STRENGTH, STAMINA)).toEqual([2, 6]);
 	});
 
 	describe('calculating', () => {
-		it('runs, shows progress, and fills the table, greying the columns whose EP ratio is zero', async () => {
-			let report: ((metrics: any) => void) | null = null;
-			let finish: ((result: StatWeightsResult) => void) | null = null;
+		const holdRun = () => {
+			const run = {} as { report: (metrics: Parameters<typeof ProgressMetrics.create>[0]) => void; finish: () => void };
 			player.computeStatWeights.mockImplementation(
-				(_stats, _pseudo, _ref, onProgress) =>
+				(plan, onProgress) =>
 					new Promise(resolve => {
-						report = metrics => onProgress(ProgressMetrics.create(metrics));
-						finish = resolve;
+						run.report = metrics => onProgress(ProgressMetrics.create(metrics));
+						run.finish = () => resolve(simulate(plan));
 					}),
 			);
+			return run;
+		};
+		const progressDialog = () => rootElem.querySelector('[data-testid="progress-tracker-dialog"]')!;
+
+		it('runs, shows progress, and fills the table, greying the columns whose EP ratio is zero', async () => {
+			const run = holdRun();
 			renderDialog();
 
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
+			await click(calculate());
 			expect(trackEvent).toHaveBeenCalledWith({ action: 'sim', category: 'stat_weights', label: 'calculate' });
 			expect(player.computeStatWeights).toHaveBeenCalledWith(
-				[Stat.StatStrength, Stat.StatAgility, Stat.StatCritRating],
-				[PseudoStat.PseudoStatSpellHitPercent],
-				Stat.StatStrength,
+				EpPlan.create({
+					stats: [Stat.StatStrength, Stat.StatAgility, Stat.StatCritRating],
+					pseudoStats: [PseudoStat.PseudoStatSpellHitPercent],
+					metrics: [
+						{ metric: DPS, reference: Stat.StatStrength },
+						{ metric: HPS, reference: Stat.StatStrength },
+					],
+				}),
 				expect.any(Function),
-				{ hpsReferenceStat: Stat.StatStrength },
+				undefined,
 			);
 
-			const progress = rootElem.querySelector('[data-testid="progress-tracker-dialog"]')!;
+			const progress = progressDialog();
 			expect(progress.hasAttribute('hidden')).toBe(false);
 			expect(popup().hasAttribute('hidden')).toBe(false);
 			// Read off the *outer* popup: Base UI counts the dialogs nested inside it, and it only counts
@@ -542,45 +578,28 @@ describe('EpWeightsDialog', () => {
 			// sibling would leave it at 0 and make the inner backdrop an outside press on the outer.
 			expect((popup() as HTMLElement).style.getPropertyValue('--nested-dialogs')).toBe('1');
 
-			act(() => report!({ completedSims: 2, totalSims: 8, completedIterations: 250, totalIterations: 1000 }));
+			act(() => run.report({ completedSims: 2, totalSims: 8, completedIterations: 250, totalIterations: 1000 }));
 			expect(progress.querySelector('[data-testid="progress-tracker-modal-progress-text"]')!.textContent).toBe('250/1000');
 			expect(progress.querySelector('[data-testid="progress-tracker-modal-progress-title"]')).toBeNull();
 
-			await act(async () =>
-				finish!(
-					weightsResult([
-						[STRENGTH, 2],
-						[AGILITY, 1],
-					]),
-				),
-			);
+			await act(async () => run.finish());
 
-			expect(rootElem.querySelector('[data-testid="progress-tracker-dialog"]')).toBeNull();
+			expect(progressDialog()).toBeNull();
 			const strength = rowFor('Strength');
 			expect(strength.querySelector('[data-column-type="weight"] [data-testid="results-avg"]')!.textContent).toBe('2.00');
-			expect(strength.querySelector('[data-column-type="ep"] [data-testid="results-avg"]')!.textContent).toBe('1.00');
-			expect(rowFor('Agility').querySelector('[data-column-type="ep"] [data-testid="results-avg"]')!.textContent).toBe('0.50');
+			expect(epValue('Strength').textContent).toBe('1.00');
+			expect(epValue('Agility').textContent).toBe('0.50');
 
-			const stdevCells = [...strength.querySelectorAll('[data-testid="stdev-cell"]')];
-			expect(stdevCells[0].hasAttribute('data-unused')).toBe(false);
-			expect(stdevCells[2].hasAttribute('data-unused')).toBe(true);
+			const cells = [...strength.querySelectorAll('[data-testid="stdev-cell"]')];
+			expect(cells[0].hasAttribute('data-unused')).toBe(false);
+			expect(cells[2].hasAttribute('data-unused')).toBe(true);
 		});
 
 		it('reads out a Target ± run’s widest EP ± against the target under the bar, the target alone before a ±, with the bar on the iterations and a row per stat the run names', async () => {
-			let report!: (metrics: Parameters<typeof ProgressMetrics.create>[0]) => void;
-			let finish!: (result: StatWeightsResult) => void;
-			player.computeStatWeights.mockImplementation(
-				(_stats, _pseudo, _ref, onProgress) =>
-					new Promise(resolve => {
-						report = metrics => onProgress(ProgressMetrics.create(metrics));
-						finish = resolve;
-					}),
-			);
+			const run = holdRun();
 			renderDialog();
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
-			const progress = rootElem.querySelector('[data-testid="progress-tracker-dialog"]')!;
+			await click(calculate());
+			const progress = progressDialog();
 			const readout = () => progress.querySelector('[data-testid="progress-tracker-modal-progress-text"]')!.textContent;
 
 			const statRows = () =>
@@ -591,12 +610,12 @@ describe('EpWeightsDialog', () => {
 			const open = [Stat.StatStrength, Stat.StatAgility].map(unitStat => ({ unitStat, progress: 0, done: false }));
 			const names = [STRENGTH, AGILITY].map(stat => stat.getWeightName(player.getClass()));
 
-			act(() => report({ completedSims: 0, totalSims: 8, completedIterations: 300, totalIterations: 0, precisionTarget: 0.05, weightStats: open }));
+			act(() => run.report({ completedSims: 0, totalSims: 8, completedIterations: 300, totalIterations: 0, precisionTarget: 0.05, weightStats: open }));
 			expect(readout()).toBe('sidebar.precision.running_unit_target[0.05 sidebar.buttons.stat_weights.modal.ep]');
 			expect(statRows()).toEqual(names.map(name => [name, 'running']));
 
 			act(() =>
-				report({
+				run.report({
 					completedSims: 2,
 					totalSims: 8,
 					completedIterations: 1000,
@@ -616,67 +635,65 @@ describe('EpWeightsDialog', () => {
 				[names[1], 'running'],
 			]);
 
-			act(() => report({ finalWeightResult: weightsResult([[STRENGTH, 2]]) }));
+			act(() => run.report({ finalWeightResult: simulate(sentPlan()) }));
 			expect(readout()).toBe('sidebar.precision.running_unit[0.123 0.05 sidebar.buttons.stat_weights.modal.ep]');
 
-			await act(async () => finish(weightsResult([[STRENGTH, 2]])));
+			await act(async () => run.finish());
+		});
+
+		it('lists each metric that leaves the target while the run goes on, with the reference that cannot be measured', async () => {
+			const run = holdRun();
+			player.refStats.healRefStat = Stat.StatAgility;
+			renderDialog();
+			await click(calculate());
+			const weightStats = [{ unitStat: Stat.StatStrength, progress: 0.1, done: false }];
+			const dropped = () => [...progressDialog().querySelectorAll('[data-testid="ep-dropped-metric"]')].map(line => line.textContent);
+
+			act(() => run.report({ weightStats }));
+			expect(dropped()).toEqual([]);
+			act(() => run.report({ weightStats, weightDroppedMetrics: [HPS] }));
+			expect(dropped()).toEqual([`sidebar.buttons.stat_weights.modal.progress.metric_dropped[Agility ${METRIC_NAMES.HPS}]`]);
+
+			await act(async () => run.finish());
 		});
 
 		it('shows the time left beside the elapsed time once an iteration is done, and raises it when Target ± plans more', async () => {
-			let report!: (metrics: Parameters<typeof ProgressMetrics.create>[0]) => void;
-			let finish!: (result: StatWeightsResult) => void;
-			player.computeStatWeights.mockImplementation(
-				(_stats, _pseudo, _ref, onProgress) =>
-					new Promise(resolve => {
-						report = metrics => onProgress(ProgressMetrics.create(metrics));
-						finish = resolve;
-					}),
-			);
+			const run = holdRun();
 			renderDialog();
 			vi.useFakeTimers();
 			try {
-				await act(async () => {
-					fireEvent.click(calculate());
-				});
+				await click(calculate());
 				const elapsedLine = () => rootElem.querySelector('[data-testid="time-elapsed"]')!.parentElement!.textContent;
 				const shown = (elapsed: number, left?: number) =>
 					`common.elapsed_time: ${formatDurationSeconds(elapsed)}${left === undefined ? '' : ` · common.time_left[${formatDurationSeconds(left)}]`}`;
 
-				act(() => report({ completedSims: 0, totalSims: 8, completedIterations: 0, totalIterations: 1000 }));
+				act(() => run.report({ completedSims: 0, totalSims: 8, completedIterations: 0, totalIterations: 1000 }));
 				act(() => vi.advanceTimersByTime(1000));
 				expect(elapsedLine()).toBe(shown(1));
 
 				// 3 s for 250 of 1000 iterations: 9 s for the other 750.
 				act(() => vi.advanceTimersByTime(1000));
-				act(() => report({ completedSims: 2, totalSims: 8, completedIterations: 250, totalIterations: 1000 }));
+				act(() => run.report({ completedSims: 2, totalSims: 8, completedIterations: 250, totalIterations: 1000 }));
 				act(() => vi.advanceTimersByTime(1000));
 				expect(elapsedLine()).toBe(shown(3, 9));
 
 				// A higher projection brings the total to 4000: 28 s left at that rate, which the shown time climbs toward.
-				act(() => report({ completedSims: 8, totalSims: 14, completedIterations: 500, totalIterations: 4000 }));
+				act(() => run.report({ completedSims: 8, totalSims: 14, completedIterations: 500, totalIterations: 4000 }));
 				act(() => vi.advanceTimersByTime(1000));
 				expect(elapsedLine()).toBe(shown(4, 14));
 
-				await act(async () => finish(weightsResult([[STRENGTH, 2]])));
-				expect(rootElem.querySelector('[data-testid="progress-tracker-dialog"]')).toBeNull();
+				await act(async () => run.finish());
+				expect(progressDialog()).toBeNull();
 			} finally {
 				vi.useRealTimers();
 			}
 		});
 
 		it('marks the EP cell against the current weight with a live colour utility, and not at all when they match', async () => {
-			player.computeStatWeights.mockResolvedValue(
-				weightsResult([
-					[STRENGTH, 2],
-					[AGILITY, 1],
-				]),
-			);
 			renderDialog();
 			act(() => player.setEpWeights(new Stats().withStat(Stat.StatAgility, 0.5)));
 
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
+			await click(calculate());
 
 			expect(epValue('Strength').getAttribute('data-sign')).toBe('positive');
 			expect([...epValue('Strength').classList]).toEqual(['text-success']);
@@ -688,34 +705,39 @@ describe('EpWeightsDialog', () => {
 			expect([...epValue('Agility').classList]).toEqual(['text-danger']);
 		});
 
-		it('shows N/A for a stat excluded from the calculation', async () => {
-			player.computeStatWeights.mockResolvedValue(
-				weightsResult([
-					[STRENGTH, 2],
-					[AGILITY, 1],
-				]),
-			);
+		it('leaves a stat excluded from the calculation out of the run, and shows N/A for it', async () => {
 			renderDialog();
 			act(() => settings.setStatExcluded(AGILITY, true));
 
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
-			expect(player.computeStatWeights.mock.calls[0][0]).toEqual([Stat.StatStrength, Stat.StatCritRating]);
-			expect(rowFor('Agility').querySelector('[data-column-type="ep"] [data-notapplicable]')).not.toBeNull();
+			await click(calculate());
+			expect(sentPlan().stats).toEqual([Stat.StatStrength, Stat.StatCritRating]);
+			expect(epValue('Agility').hasAttribute('data-notapplicable')).toBe(true);
+		});
+
+		it('shows N/A for a stat unticked after the run and writes it no EP, and shows its value again once ticked', async () => {
+			player.epWeights = new Stats().withStat(Stat.StatAgility, 3);
+			renderDialog();
+			await click(calculate());
+
+			await clickInclude('Agility');
+			expect(settings.excludedStats).toEqual([Stat.StatAgility]);
+			expect(epValue('Agility').hasAttribute('data-notapplicable')).toBe(true);
+			await click(updateEp());
+			expect(savedEps(STRENGTH, AGILITY)).toEqual([1, 3]);
+			await click(copyButton('dps_weight'));
+			expect(savedEps(STRENGTH, AGILITY)).toEqual([2, 3]);
+
+			await clickInclude('Agility');
+			expect(epValue('Agility').textContent).toBe('0.50');
 		});
 
 		it('aborts through the progress dialog and leaves the EP dialog open', async () => {
-			player.computeStatWeights.mockImplementation(() => new Promise(() => {}));
+			holdRun();
 			renderDialog();
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
+			await click(calculate());
 			abortType.mockClear();
 
-			await act(async () => {
-				fireEvent.click(rootElem.querySelector('button[data-testid="progress-tracker-modal-cancel-btn"]')!);
-			});
+			await click(rootElem.querySelector('button[data-testid="progress-tracker-modal-cancel-btn"]')!);
 
 			expect(abortType).toHaveBeenCalledTimes(1);
 			expect(openChanges).toEqual([]);
@@ -724,105 +746,91 @@ describe('EpWeightsDialog', () => {
 
 		it('stays usable after the pre-run abort rejects', async () => {
 			abortType.mockRejectedValueOnce(new Error('worker gone'));
-			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
 			renderDialog();
 
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
+			await click(calculate());
 			expect(player.computeStatWeights).not.toHaveBeenCalled();
 			expect(calculate().disabled).toBe(false);
 
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
+			await click(calculate());
 			expect(player.computeStatWeights).toHaveBeenCalledTimes(1);
 		});
 
 		it('aborts the run in flight when the dialog is closed', async () => {
-			let settle!: (result: StatWeightsResult) => void;
-			player.computeStatWeights.mockReturnValueOnce(new Promise<StatWeightsResult>(resolve => (settle = resolve)));
+			const run = holdRun();
 			renderDialog();
 
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
+			await click(calculate());
 			expect(calculate().disabled).toBe(true);
 			// The pre-run abort has already fired. This counts only the one the close triggers.
 			abortType.mockClear();
-			const closeButton = popup().querySelector<HTMLButtonElement>('button[data-testid="sim-dialog-close"]')!;
 
-			await act(async () => {
-				fireEvent.click(closeButton);
-			});
+			await click(popup().querySelector('button[data-testid="sim-dialog-close"]')!);
 			expect(abortType).toHaveBeenCalledTimes(1);
 
-			await act(async () => {
-				settle(weightsResult([[STRENGTH, 2]]));
-			});
+			await act(async () => run.finish());
 		});
 
 		it('reports a thrown run, then an aborted one, and closes afterwards without aborting', async () => {
 			player.computeStatWeights.mockRejectedValueOnce(new Error('sim exploded'));
 			renderDialog();
 
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
+			await click(calculate());
 			expect(toasts).toEqual([{ variant: 'error', body: 'sim exploded' }]);
 			expect(calculate().disabled).toBe(false);
-			expect(rootElem.querySelector('[data-testid="progress-tracker-dialog"]')).toBeNull();
+			expect(progressDialog()).toBeNull();
 
-			player.computeStatWeights.mockResolvedValue({ ...emptyStatWeightsResult(), error: { type: ErrorOutcomeType.ErrorOutcomeAborted, message: '' } });
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
+			player.computeStatWeights.mockResolvedValue(StatWeightsResult.create({ error: { type: ErrorOutcomeType.ErrorOutcomeAborted } }));
+			await click(calculate());
 			expect(toasts).toEqual([
 				{ variant: 'error', body: 'sim exploded' },
 				{ variant: 'info', body: 'sidebar.buttons.stat_weights.modal.notifications.cancelled' },
 			]);
-			expect(rowFor('Strength').querySelector('[data-column-type="ep"] [data-notapplicable]')).not.toBeNull();
+			expect(epValue('Strength').hasAttribute('data-notapplicable')).toBe(true);
 
 			abortType.mockClear();
-			await act(async () => {
-				fireEvent.click(popup().querySelector('button[data-testid="sim-dialog-close"]')!);
-			});
+			await click(popup().querySelector('button[data-testid="sim-dialog-close"]')!);
 			expect(openChanges).toEqual([false]);
 			expect(abortType).not.toHaveBeenCalled();
 		});
 
-		it('runs to the target ± in every shown metric, against the chosen DPS and healing reference stats, with no iteration count', async () => {
-			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
+		it('holds the shown DPS, HPS and TPS to the target ± and no other metric, each against its chosen reference stat, with no iteration count', async () => {
 			player.refStats.dpsRefStat = Stat.StatAgility;
 			player.refStats.healRefStat = Stat.StatIntellect;
 			host.sim.showThreatMetrics = true;
 			settings.precision = { precisionMode: 'target', iterations: 4000, target: 0.02, maxIterationMultiplier: 4 };
 			renderDialog();
 
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
+			await click(calculate());
 			expect(player.computeStatWeights).toHaveBeenCalledWith(
-				[Stat.StatStrength, Stat.StatAgility, Stat.StatCritRating],
-				[PseudoStat.PseudoStatSpellHitPercent],
-				Stat.StatAgility,
-				expect.any(Function),
-				{
-					targetEpCi: 0.02,
-					maxIterationMultiplier: 4,
-					targetMetrics: [
-						StatWeightsTargetMetric.StatWeightsTargetMetricDps,
-						StatWeightsTargetMetric.StatWeightsTargetMetricHps,
-						StatWeightsTargetMetric.StatWeightsTargetMetricTps,
+				EpPlan.create({
+					stats: [Stat.StatStrength, Stat.StatAgility, Stat.StatCritRating, Stat.StatIntellect, Stat.StatArmor],
+					pseudoStats: [PseudoStat.PseudoStatSpellHitPercent],
+					metrics: [
+						{ metric: DPS, reference: Stat.StatAgility, targeted: true },
+						{ metric: HPS, reference: Stat.StatIntellect, targeted: true },
+						{ metric: TPS, reference: Stat.StatAgility, targeted: true },
+						{ metric: DTPS, reference: Stat.StatArmor },
+						{ metric: TMI, reference: Stat.StatArmor },
+						{ metric: DEATH, reference: Stat.StatArmor },
 					],
-					hpsReferenceStat: Stat.StatIntellect,
-				},
+					target: { epCi: 0.02, maxIterationMultiplier: 4 },
+				}),
+				expect.any(Function),
+				undefined,
 			);
-			expect(player.computeStatWeights.mock.calls[0][4]).not.toHaveProperty('iterations');
+		});
+
+		it('runs the saved iteration count in iterations mode', async () => {
+			settings.precision = { precisionMode: 'iterations', iterations: 4000, target: 0.02, maxIterationMultiplier: 4 };
+			renderDialog();
+
+			await click(calculate());
+			const [plan, , iterations] = player.computeStatWeights.mock.calls[0];
+			expect([plan.target, iterations]).toEqual([undefined, 4000]);
 		});
 
 		it('weighs and shows the spec DPS reference stat when the player picked none', async () => {
-			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
 			host.individualConfig.dpsRefStat = Stat.StatAgility;
 			renderDialog();
 
@@ -830,40 +838,26 @@ describe('EpWeightsDialog', () => {
 			expect(screen.getAllByRole('option').map(option => option.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
 			await userEvent.keyboard('{Escape}');
 
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
-			expect(player.computeStatWeights.mock.calls[0][2]).toBe(Stat.StatAgility);
+			await click(calculate());
+			expect(sentPlan().metrics[0]).toMatchObject({ metric: DPS, reference: Stat.StatAgility });
 		});
 
 		it('counts a DPS reference stat excluded before as included: its toggle is on and locked, the run weighs it, its row shows it, and Update EP and copy write it', async () => {
-			player.computeStatWeights.mockResolvedValue(
-				weightsResult([
-					[STRENGTH, 2],
-					[AGILITY, 1],
-				]),
-			);
 			host.individualConfig.dpsRefStat = Stat.StatAgility;
 			settings.excludedStats = [Stat.StatAgility, Stat.StatCritRating];
 			renderDialog();
 
 			const toggle = includeToggle('Agility');
 			expect([toggle.checked, toggle.disabled]).toEqual([true, true]);
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
-			expect(player.computeStatWeights.mock.calls[0][0]).toEqual([Stat.StatStrength, Stat.StatAgility]);
+			await click(calculate());
+			expect(sentPlan().stats).toEqual([Stat.StatStrength, Stat.StatAgility]);
 			expect(epValue('Agility').textContent).toBe('1.00');
 
-			act(() => {
-				fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
-			});
-			expect(player.epWeights.getStat(Stat.StatAgility)).toBe(1);
+			await click(updateEp());
+			expect(savedEps(AGILITY)).toEqual([1]);
 			act(() => player.setEpWeights(new Stats().withStat(Stat.StatAgility, 3)));
-			act(() => {
-				fireEvent.click(table().querySelector('thead th[data-column-type="ep"] [data-testid="col-action"]')!);
-			});
-			expect(player.epWeights.getStat(Stat.StatAgility)).toBe(1);
+			await click(copyButton('dps_ep'));
+			expect(savedEps(AGILITY)).toEqual([1]);
 			expect(settings.excludedStats).toEqual([Stat.StatAgility, Stat.StatCritRating]);
 		});
 
@@ -875,58 +869,39 @@ describe('EpWeightsDialog', () => {
 
 			const toggle = includeToggle('Agility');
 			expect([toggle.checked, toggle.disabled]).toEqual([true, true]);
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
-			expect(player.computeStatWeights.mock.calls[0][0]).toContain(Stat.StatAgility);
+			await click(calculate());
+			expect(sentPlan().stats).toContain(Stat.StatAgility);
 		});
 
 		it('leaves a hidden metric’s saved EP ratio out of Update EP and the EP colouring, and keeps it saved', async () => {
-			const result = weightsResult([
-				[STRENGTH, 2],
-				[AGILITY, 1],
-			]);
-			STRENGTH.setProtoValue(result.hps!.weights!, 1);
-			AGILITY.setProtoValue(result.hps!.weights!, 5);
-			player.computeStatWeights.mockResolvedValue(result);
-			player.playerSpec = { isHealingSpec: false };
+			weights.push([STRENGTH, 1, HPS], [AGILITY, 5, HPS]);
 			player.epRatios = [1, 1, 0, 0, 0, 0];
 			host.sim.showThreatMetrics = true;
 			renderDialog();
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
+			await click(calculate());
+			await showMetric('Healing', false);
 
 			act(() => player.setEpWeights(new Stats().withStat(Stat.StatAgility, 0.5)));
 			expect(epValue('Agility').getAttribute('data-sign')).toBeNull();
 
-			act(() => {
-				fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
-			});
-			expect(player.epWeights.getStat(Stat.StatAgility)).toBe(0.5);
-			expect(player.epWeights.getStat(Stat.StatStrength)).toBe(1);
+			await click(updateEp());
+			expect(savedEps(STRENGTH, AGILITY)).toEqual([1, 0.5]);
 			await pickOption('ep-type-select', 1);
-			act(() => {
-				fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
-			});
-			expect(player.epWeights.getStat(Stat.StatAgility)).toBe(1);
+			await click(updateEp());
+			expect(savedEps(STRENGTH, AGILITY)).toEqual([2, 1]);
 			expect(player.epRatios).toEqual([1, 1, 0, 0, 0, 0]);
 		});
 
 		it('runs a healer showing only healing against the HPS reference, and neither locks nor adds the DPS reference stat', async () => {
-			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
 			host.sim.getShowDamageMetrics = () => false;
 			host.individualConfig.dpsRefStat = Stat.StatSpellDamage;
 			settings.excludedStats = [Stat.StatAgility];
 			renderDialog();
 
 			expect(rowFor('Spell Damage')).toBeUndefined();
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
-			const [call] = player.computeStatWeights.mock.calls;
-			expect(call[0]).toEqual([Stat.StatStrength, Stat.StatCritRating]);
-			expect(call[2]).toBe(Stat.StatStrength);
+			await click(calculate());
+			expect(sentPlan().stats).toEqual([Stat.StatStrength, Stat.StatCritRating]);
+			expect(sentPlan().metrics).toEqual([{ metric: HPS, reference: Stat.StatStrength, targeted: false }]);
 
 			act(() => player.setRefStat('dpsRefStat', Stat.StatAgility));
 			const toggle = includeToggle('Agility');
@@ -934,7 +909,6 @@ describe('EpWeightsDialog', () => {
 		});
 
 		it('gives a healer showing damage a row for the Spell Damage DPS reference outside its spec stats, weighs it, and keeps it an excludable row and a choice after another pick', async () => {
-			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
 			host.individualConfig.dpsRefStat = Stat.StatSpellDamage;
 			renderDialog();
 
@@ -948,119 +922,51 @@ describe('EpWeightsDialog', () => {
 
 			const toggle = includeToggle('Spell Damage');
 			expect([toggle.checked, toggle.disabled]).toEqual([true, true]);
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
-			const [call] = player.computeStatWeights.mock.calls;
-			expect(call[0]).toEqual([Stat.StatStrength, Stat.StatAgility, Stat.StatCritRating, Stat.StatSpellDamage]);
-			expect(call[2]).toBe(Stat.StatSpellDamage);
+			await click(calculate());
+			expect(sentPlan().stats).toEqual([Stat.StatStrength, Stat.StatAgility, Stat.StatCritRating, Stat.StatSpellDamage]);
+			expect(sentPlan().metrics.map(({ reference }) => reference)).toEqual([Stat.StatSpellDamage, Stat.StatStrength]);
 			expect(host.individualConfig.epStats).toEqual([Stat.StatStrength, Stat.StatAgility, Stat.StatCritRating]);
 
 			await pickOption('ep-ref-stat-damage', 1);
 			expect(player.getRefStat('dpsRefStat')).toBe(Stat.StatAgility);
 			expect(await dpsChoices()).toContainEqual(['Spell Damage', 'false']);
 			expect([includeToggle('Spell Damage').checked, includeToggle('Spell Damage').disabled]).toEqual([true, false]);
-			await userEvent.click(
-				rowFor('Spell Damage').querySelector<HTMLElement>('[data-testid="swcalc-include-toggle"] [data-testid="boolean-picker-input"]')!,
-			);
+			await clickInclude('Spell Damage');
 			expect(settings.excludedStats).toEqual([Stat.StatSpellDamage]);
 			expect(includeToggle('Spell Damage').checked).toBe(false);
 		});
 
-		it('divides the DPS EPs of a healer’s healing-only run by the Spell Damage DPS reference once damage shows, which that run did not weigh', async () => {
-			player.computeStatWeights.mockResolvedValue(
-				weightsResult([
-					[STRENGTH, 2],
-					[AGILITY, 1],
-				]),
-			);
-			host.sim.getShowDamageMetrics = () => false;
-			host.individualConfig.dpsRefStat = Stat.StatSpellDamage;
-			renderDialog();
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
-			expect(player.computeStatWeights.mock.calls[0][2]).toBe(Stat.StatStrength);
-
-			act(() => {
-				host.sim.getShowDamageMetrics = () => true;
-				source.notify('ui:showDamageMetrics');
-			});
-			expect(epValue('Agility').textContent).toBe('0.00');
-			expect(rowFor('Spell Damage').querySelector('[data-column-type="ep"] [data-notapplicable]')).not.toBeNull();
-		});
-
-		it('keeps the saved EP of a stat the run did not weigh when it becomes the DPS reference afterwards, and shows it no result', async () => {
-			player.computeStatWeights.mockResolvedValue(
-				weightsResult([
-					[STRENGTH, 2],
-					[AGILITY, 1],
-				]),
-			);
-			settings.excludedStats = [Stat.StatCritRating];
-			player.epWeights = new Stats().withStat(Stat.StatCritRating, 4).withStat(Stat.StatStrength, 1).withStat(Stat.StatAgility, 0.8);
-			renderDialog();
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
-
-			act(() => player.setRefStat('dpsRefStat', Stat.StatCritRating));
-			expect(rowFor('1% Crit').querySelector('[data-column-type="ep"] [data-notapplicable]')).not.toBeNull();
-			act(() => {
-				fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
-			});
-			expect([Stat.StatCritRating, Stat.StatStrength, Stat.StatAgility].map(stat => player.epWeights.getStat(stat))).toEqual([4, 1, 0.8]);
-
-			act(() => {
-				fireEvent.click(table().querySelector('thead th[data-column-type="ep"] [data-testid="col-action"]')!);
-			});
-			expect([Stat.StatCritRating, Stat.StatStrength, Stat.StatAgility].map(stat => player.epWeights.getStat(stat))).toEqual([4, 1, 0.8]);
-
-			act(() => {
-				fireEvent.click(table().querySelector('thead th[data-column-type="weight"] [data-testid="col-action"]')!);
-			});
-			expect([Stat.StatCritRating, Stat.StatStrength, Stat.StatAgility].map(stat => player.epWeights.getStat(stat))).toEqual([4, 2, 1]);
-		});
-
-		it('writes a healer’s HPS EPs on Update EP after a healing-only run when damage shows afterwards against a DPS reference the run did not weigh', async () => {
-			const result = weightsResult([[STRENGTH, 2]]);
-			STRENGTH.setProtoValue(result.hps!.weights!, 2);
-			AGILITY.setProtoValue(result.hps!.weights!, 1);
-			player.computeStatWeights.mockResolvedValue(result);
+		it('still updates from a healer’s healing-only run after damage shows, whose columns read N/A and ask for a new calculation', async () => {
 			player.epRatios = [0, 1, 0, 0, 0, 0];
 			host.sim.getShowDamageMetrics = () => false;
 			host.individualConfig.dpsRefStat = Stat.StatSpellDamage;
 			renderDialog();
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
+			await click(calculate());
+			await showMetric('Damage', true);
 
-			act(() => {
-				host.sim.getShowDamageMetrics = () => true;
-				source.notify('ui:showDamageMetrics');
-			});
+			const reason = problem('metric_not_weighed', 'DPS');
+			expect(epValue('Agility').hasAttribute('data-notapplicable')).toBe(true);
+			expect(epValue('Spell Damage').hasAttribute('data-notapplicable')).toBe(true);
+			expect([notice('dps_ep'), notice('hps_ep')]).toEqual([reason, undefined]);
+			expect([isDisabled(copyButton('dps_ep')), tooltip(copyButton('dps_ep'))]).toEqual([true, reason]);
+
 			act(() => player.setEpWeights(new Stats().withStat(Stat.StatStrength, 5)));
-			act(() => {
-				fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
-			});
-			expect(player.epWeights.getStat(Stat.StatStrength)).toBe(1);
-			expect(player.epWeights.getStat(Stat.StatAgility)).toBe(0.5);
+			await click(updateEp());
+			expect(savedEps(STRENGTH, AGILITY)).toEqual([1, 0.5]);
+
+			act(() => player.setEpRatios([1, 1, 0, 0, 0, 0]));
+			expect([isDisabled(updateEp()), tooltip(updateEp())]).toEqual([true, reason]);
 		});
 
-		it('runs against the DPS reference stat with no metric shown', async () => {
-			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
+		it('disables Calculate with no metric shown', () => {
 			host.sim.getShowDamageMetrics = () => false;
 			host.sim.getShowHealingMetrics = () => false;
-			player.refStats.dpsRefStat = Stat.StatAgility;
 			renderDialog();
 
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
-			expect(player.computeStatWeights.mock.calls[0][2]).toBe(Stat.StatAgility);
+			expect(calculate().disabled).toBe(true);
 		});
 
-		it('shows the DPS/TPS reference picker while threat shows without damage, offers it the Spell Damage DPS reference, and offers the healing and mitigation pickers the spec stats', async () => {
+		it('shows the DPS/TPS reference picker while threat shows without damage, and offers each picker the spec stats and the spec’s own reference', async () => {
 			host.sim.getShowDamageMetrics = () => false;
 			host.sim.showThreatMetrics = true;
 			host.individualConfig.dpsRefStat = Stat.StatSpellDamage;
@@ -1074,43 +980,32 @@ describe('EpWeightsDialog', () => {
 			};
 			expect(await choices('ep-ref-stat-damage')).toEqual(['Strength', 'Agility', 'Crit', 'Spell Damage']);
 			expect(await choices('ep-ref-stat-healing')).toEqual(['Strength', 'Agility', 'Crit']);
-			expect(await choices('ep-ref-stat-threat')).toEqual(['Strength', 'Agility', 'Crit']);
+			expect(await choices('ep-ref-stat-threat')).toEqual(['Strength', 'Agility', 'Crit', 'Armor']);
 		});
 
-		it('leaves healing out of the Target ± run, the columns and the reference stats for a spec that does not heal', async () => {
-			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
+		it('leaves healing out of the run, the columns and the reference stats for a spec that does not heal', async () => {
 			player.playerSpec = { isHealingSpec: false };
 			host.sim.showThreatMetrics = true;
-			settings.precision = { precisionMode: 'target', iterations: 4000, target: 0.02, maxIterationMultiplier: 4 };
 			renderDialog();
 
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
-			expect(player.computeStatWeights.mock.calls[0][4].targetMetrics).toEqual([
-				StatWeightsTargetMetric.StatWeightsTargetMetricDps,
-				StatWeightsTargetMetric.StatWeightsTargetMetricTps,
-			]);
-			const headers = table().querySelector('thead')!.textContent!;
-			expect(headers).toContain('dps_ep.label');
-			expect(headers).not.toContain('hps_ep.label');
+			await click(calculate());
+			expect(sentPlan().metrics.map(({ metric }) => metric)).toEqual([DPS, TPS, DTPS, TMI, DEATH]);
+			expect(header('dps_ep')).toBeDefined();
+			expect(header('hps_ep')).toBeUndefined();
 			expect(popup().querySelector('#ep-ref-stat-healing')).toBeNull();
 			expect(popup().querySelector('#ep-ref-stat-damage')).not.toBeNull();
 		});
 
 		it('hides the precision block without power tools and runs to the default target, whatever is saved', async () => {
-			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
 			patchSlice(host.sim.store, 'ui', { showPowerTools: false });
 			settings.precision = { precisionMode: 'iterations', iterations: 4000, target: 0.02, maxIterationMultiplier: 4 };
 			renderDialog();
 
 			expect(popup().querySelector('#ep-precision-iterations, #ep-precision-target')).toBeNull();
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
+			await click(calculate());
 
-			expect(player.computeStatWeights.mock.calls[0][4]).toMatchObject({ targetEpCi: 0.1, maxIterationMultiplier: 0 });
-			expect(player.computeStatWeights.mock.calls[0][4]).not.toHaveProperty('iterations');
+			const [plan, , iterations] = player.computeStatWeights.mock.calls[0];
+			expect([plan.target, iterations]).toEqual([{ epCi: 0.1, maxIterationMultiplier: 0 }, undefined]);
 			expect(settings.precision.iterations).toBe(4000);
 		});
 
@@ -1154,45 +1049,145 @@ describe('EpWeightsDialog', () => {
 			fireEvent.change(target, { target: { value: '0.0075' } });
 			expect(settings.precision.target).toBe(0.0075);
 		});
+	});
 
-		describe('HPS EP with no healing reference stat chosen', () => {
-			// The sim's HPS EP for Agility is 9, which is not Agility's HPS weight over Strength's (0.5): a shown 9.00 is
-			// the value as the sim sent it, a shown 0.50 is recomputed against Strength, the spec's reference stat, and a
-			// shown 1.00 against Agility, the DPS reference stat.
-			const hpsResult = () => {
-				const result = weightsResult([
-					[STRENGTH, 2],
-					[AGILITY, 1],
-				]);
-				STRENGTH.setProtoValue(result.hps!.weights!, 2);
-				STRENGTH.setProtoValue(result.hps!.epValues!, 1);
-				AGILITY.setProtoValue(result.hps!.weights!, 1);
-				AGILITY.setProtoValue(result.hps!.epValues!, 9);
-				return result;
-			};
-			const hpsEp = (stat: string) => rowFor(stat).querySelectorAll('[data-column-type="ep"] [data-testid="results-avg"]')[1].textContent;
+	describe('a column without EPs', () => {
+		it('says in its header, its copy button and Update EP that its metric was dropped, reads 0, and still copies its weights', async () => {
+			droppedMetrics = [DPS];
+			player.epWeights = new Stats().withStat(Stat.StatStrength, 5);
+			renderDialog();
+			await click(calculate());
 
-			beforeEach(() => {
-				player.computeStatWeights.mockResolvedValue(hpsResult());
-				player.refStats.dpsRefStat = Stat.StatAgility;
-			});
+			const reason = problem('dropped', 'Strength', 'DPS');
+			expect(epValue('Agility').textContent).toBe('0.00');
+			expect(epValue('Strength').getAttribute('data-sign')).toBeNull();
+			expect([notice('dps_ep'), notice('hps_ep'), notice('dps_weight')]).toEqual([reason, undefined, undefined]);
+			for (const button of [copyButton('dps_ep'), updateEp()]) {
+				expect([isDisabled(button), tooltip(button)]).toEqual([true, reason]);
+				await click(button);
+			}
+			expect(savedEps(STRENGTH, AGILITY)).toEqual([5, 0]);
 
-			it.each(['iterations', 'target'] as const)(
-				'runs in %s mode against the chosen DPS and the spec’s HPS reference stat, and shows HPS EP against the HPS one',
-				async precisionMode => {
-					settings.precision = { precisionMode, iterations: 4000, target: 0.02, maxIterationMultiplier: 4 };
-					renderDialog();
-
-					await act(async () => {
-						fireEvent.click(calculate());
-					});
-					const [call] = player.computeStatWeights.mock.calls;
-					expect(call[2]).toBe(Stat.StatAgility);
-					expect(call[4].hpsReferenceStat).toBe(Stat.StatStrength);
-					expect(hpsEp('Agility')).toBe('0.50');
-				},
-			);
+			await click(copyButton('dps_weight'));
+			expect(savedEps(STRENGTH, AGILITY)).toEqual([2, 1]);
 		});
+
+		it('does not block Update EP while its ratio is 0', async () => {
+			droppedMetrics = [HPS];
+			renderDialog();
+			await click(calculate());
+			expect(isDisabled(updateEp())).toBe(false);
+
+			act(() => player.setEpRatios([1, 0.5, 0, 0, 0, 0]));
+			expect([isDisabled(updateEp()), tooltip(updateEp())]).toEqual([true, problem('dropped', 'Strength', 'HPS')]);
+		});
+
+		it('names the reference that weighs nothing in the metric', async () => {
+			weights.push([ARMOR, 3, DTPS]);
+			host.sim.showThreatMetrics = true;
+			renderDialog();
+			await click(calculate());
+
+			expect(notice('dtps_ep')).toBeUndefined();
+			expect(notice('tmi_ep')).toBe(problem('reference_weighs_nothing', 'Armor', 'TMI'));
+		});
+	});
+
+	it('says which EP columns a Target ± run did not hold to the target, and nothing after a run without one', async () => {
+		weights.push([ARMOR, 3]);
+		host.sim.showThreatMetrics = true;
+		renderDialog();
+		const notices = () => ['dps_ep', 'hps_ep', 'tps_ep', 'dtps_ep', 'tmi_ep', 'death_ep', 'dtps_weight'].map(notice);
+
+		await click(calculate());
+		expect(notices()).toEqual(Array(7).fill(undefined));
+
+		act(() => settings.setPrecision({ precisionMode: 'target' }));
+		await click(calculate());
+		const outside = 'sidebar.buttons.stat_weights.modal.not_held_to_target';
+		expect(notices()).toEqual([undefined, undefined, undefined, outside, outside, outside, undefined]);
+		expect(isDisabled(copyButton('dtps_ep'))).toBe(false);
+	});
+
+	describe('a reference picked after a run', () => {
+		it('has the result computed again from the measurement, with no new run', async () => {
+			renderDialog();
+			await click(calculate());
+			const { measurement } = await player.computeStatWeights.mock.results[0].value;
+
+			await pickOption('ep-ref-stat-damage', 1);
+			expect(host.sim.recomputeStatWeights).toHaveBeenCalledExactlyOnceWith(measurement, [
+				EpPlanMetric.create({ metric: DPS, reference: Stat.StatAgility }),
+				EpPlanMetric.create({ metric: HPS, reference: Stat.StatStrength }),
+			]);
+			expect([epValue('Strength').textContent, epValue('Agility').textContent]).toEqual(['2.00', '1.00']);
+			expect(player.computeStatWeights).toHaveBeenCalledTimes(1);
+
+			await click(updateEp());
+			expect(savedEps(STRENGTH, AGILITY)).toEqual([2, 1]);
+		});
+
+		it('asks for a new calculation when the run did not weigh it, and keeps its saved EP', async () => {
+			settings.excludedStats = [Stat.StatCritRating];
+			player.epWeights = new Stats().withStat(Stat.StatCritRating, 4).withStat(Stat.StatStrength, 1).withStat(Stat.StatAgility, 0.8);
+			renderDialog();
+			await click(calculate());
+
+			await act(async () => player.setRefStat('dpsRefStat', Stat.StatCritRating));
+			const reason = problem('reference_not_weighed', 'Crit', 'DPS');
+			expect(epValue('1% Crit').hasAttribute('data-notapplicable')).toBe(true);
+			expect(notice('dps_ep')).toBe(reason);
+			for (const button of [updateEp(), copyButton('dps_ep')]) {
+				expect([isDisabled(button), tooltip(button)]).toEqual([true, reason]);
+				await click(button);
+			}
+			expect(savedEps(CRIT, STRENGTH, AGILITY)).toEqual([4, 1, 0.8]);
+
+			await click(copyButton('dps_weight'));
+			expect(savedEps(CRIT, STRENGTH, AGILITY)).toEqual([4, 2, 1]);
+		});
+
+		it('drops an answer another pick has overtaken', async () => {
+			renderDialog();
+			await click(calculate());
+			const answers: Array<() => void> = [];
+			host.sim.recomputeStatWeights.mockImplementation(
+				(...args: Parameters<typeof recompute>) => new Promise(resolve => answers.push(() => resolve(recompute(...args)))),
+			);
+
+			weights.push([CRIT, 4]);
+			await act(async () => player.setRefStat('dpsRefStat', Stat.StatAgility));
+			await act(async () => player.setRefStat('dpsRefStat', Stat.StatCritRating));
+			await act(async () => answers[1]());
+			expect(epValue('Strength').textContent).toBe('0.50');
+
+			await act(async () => answers[0]());
+			expect(epValue('Strength').textContent).toBe('0.50');
+			expect(host.sim.recomputeStatWeights).toHaveBeenCalledTimes(2);
+		});
+
+		it('reports a failed answer once, and keeps the values with the reference they divide by', async () => {
+			renderDialog();
+			await click(calculate());
+			host.sim.recomputeStatWeights.mockRejectedValue(new Error('no answer'));
+
+			await act(async () => player.setRefStat('dpsRefStat', Stat.StatAgility));
+			expect(toasts).toEqual([{ variant: 'error', body: 'no answer' }]);
+			expect(host.sim.recomputeStatWeights).toHaveBeenCalledTimes(1);
+			expect(epValue('Agility').textContent).toBe('0.50');
+			expect(tooltip(header('dps_ep').querySelector('span')!)).toContain('Strength');
+		});
+	});
+
+	it.each(['iterations', 'target'] as const)('divides HPS by the spec’s reference in %s mode when only the DPS reference is picked', async precisionMode => {
+		player.refStats.dpsRefStat = Stat.StatAgility;
+		settings.precision = { precisionMode, iterations: 4000, target: 0.02, maxIterationMultiplier: 4 };
+		renderDialog();
+
+		await click(calculate());
+		expect(sentPlan().metrics.map(({ reference }) => reference)).toEqual([Stat.StatAgility, Stat.StatStrength]);
+		const eps = [...rowFor('Agility').querySelectorAll('[data-column-type="ep"] [data-testid="results-avg"]')].map(value => value.textContent);
+		expect(eps).toEqual(['1.00', '0.50']);
 	});
 
 	// A percent pseudo-stat's weight, school hit included, is stored per percentage point, and a rating's per
@@ -1200,11 +1195,9 @@ describe('EpWeightsDialog', () => {
 	describe('percent pseudo-stats', () => {
 		const RANGED_HIT = UnitStat.fromPseudoStat(PseudoStat.PseudoStatRangedHitPercent);
 		const FIRE_HIT = UnitStat.fromPseudoStat(PseudoStat.PseudoStatSchoolHitPercentFire);
-		const CRIT = UnitStat.fromStat(Stat.StatCritRating);
 		const rangedHitRow = () => rowFor(RANGED_HIT.getWeightName(Class.ClassWarrior));
 		const fireHitRow = () => rowFor(FIRE_HIT.getWeightName(Class.ClassWarrior));
-		const shown = (row: Element, columnType: 'weight' | 'ep') =>
-			row.querySelector(`[data-column-type="${columnType}"] [data-testid="results-avg"]`)!.textContent;
+		const shown = (row: Element, columnType: 'weight' | 'ep') => row.querySelector(`[data-column-type="${columnType}"]`)!.textContent;
 		const currentEpInput = (row: Element) => row.querySelector<HTMLInputElement>('[data-testid="current-ep"] input')!;
 		const editCurrentEp = (row: Element, value: string) =>
 			act(() => {
@@ -1218,32 +1211,23 @@ describe('EpWeightsDialog', () => {
 		});
 
 		it('shows the computed weight, EP and ± per percentage point, and copies the stored unit', async () => {
-			const result = weightsResult([
+			weights = [
 				[STRENGTH, 1],
 				[RANGED_HIT, 9.28],
 				[FIRE_HIT, 23.2],
-				[CRIT, 1.15],
-			]);
-			RANGED_HIT.setProtoValue(result.dps!.weightsStdev!, 50);
-			RANGED_HIT.setProtoValue(result.dps!.epValuesStdev!, 50);
-			player.computeStatWeights.mockResolvedValue(result);
+				[CRIT, 1.2],
+			];
 			renderDialog();
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
+			await click(calculate());
 
 			for (const columnType of ['weight', 'ep'] as const) {
-				expect(shown(rangedHitRow(), columnType)).toBe('9.28');
-				expect(rangedHitRow().querySelector(`[data-column-type="${columnType}"]`)!.textContent).toContain(`(${stDevToConf90(50, 1000).toFixed(2)})`);
-				expect(shown(fireHitRow(), columnType)).toBe('23.20');
-				expect(shown(rowFor('1% Crit'), columnType)).toBe('16.10');
+				expect(shown(rangedHitRow(), columnType)).toBe('9.28 (0.46)');
+				expect(shown(fireHitRow(), columnType)).toBe('23.20 (1.16)');
+				expect(shown(rowFor('1% Crit'), columnType)).toBe('16.80 (0.84)');
 			}
 
-			act(() => {
-				fireEvent.click(table().querySelector('thead th[data-column-type="ep"] [data-testid="col-action"]')!);
-			});
-			expect(player.epWeights.getPseudoStat(PseudoStat.PseudoStatRangedHitPercent)).toBe(9.28);
-			expect(player.epWeights.getPseudoStat(PseudoStat.PseudoStatSchoolHitPercentFire)).toBe(23.2);
+			await click(copyButton('dps_ep'));
+			expect(savedEps(RANGED_HIT, FIRE_HIT)).toEqual([9.28, 23.2]);
 			expect(currentEpInput(rangedHitRow()).value).toBe('9.28');
 		});
 

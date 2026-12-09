@@ -29,6 +29,11 @@ type Story = StoryObj<typeof meta>;
 
 export const Running: Story = {};
 
+/** A metric whose reference stat cannot be measured leaves the target, and the run goes on without it. */
+export const DroppedMetric: Story = {
+	args: { dropped: ['HPS left the target: Strength does not move it enough to measure.'] },
+};
+
 /** Before the first round is decided no stat has a ±, so no line has moved. */
 export const BeforeTheFirstRound: Story = {
 	args: { rows: ['Strength', 'Agility', 'Hit', 'Crit', 'Haste'].map(name => ({ name, done: false, progress: 0 })) },

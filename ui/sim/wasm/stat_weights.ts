@@ -1,4 +1,12 @@
-import { ErrorOutcome, ProgressMetrics, StatWeightsCalcRequest, StatWeightsRequest, StatWeightsResult, StatWeightsStatProgress } from '@generated/proto/api';
+import {
+	EpMetric,
+	ErrorOutcome,
+	ProgressMetrics,
+	StatWeightsCalcRequest,
+	StatWeightsRequest,
+	StatWeightsResult,
+	StatWeightsStatProgress,
+} from '@generated/proto/api';
 
 import { isStatWeightsPrecisionRun } from '../settings/precision';
 import { SimSignals } from '../sim_signal_manager';
@@ -37,6 +45,7 @@ export const runConcurrentStatWeights = async (
 	let precisionError = 0;
 	// Every stat as the last decision left it, as the native run's progress names them: at no progress before the first.
 	let weightStats = rule.weights!.stats.map(({ unitStat }) => StatWeightsStatProgress.create({ unitStat }));
+	let weightDroppedMetrics: EpMetric[] = [];
 
 	const error = await runLanes(
 		{
@@ -50,6 +59,7 @@ export const runConcurrentStatWeights = async (
 				calc = result.weightsCalc;
 				precisionError = result.precisionError;
 				weightStats = result.weightStats;
+				weightDroppedMetrics = result.droppedMetrics;
 			}),
 			onProgress: ({ completed, total, lanesDone, lanes, decidedRounds }) =>
 				onProgress(
@@ -58,8 +68,9 @@ export const runConcurrentStatWeights = async (
 						completedSims: lanesDone,
 						totalSims: lanes,
 						precisionError,
-						precisionTarget: rule.weights?.target?.epCi ?? 0,
+						precisionTarget: rule.weights?.plan?.target?.epCi ?? 0,
 						weightStats,
+						weightDroppedMetrics,
 					}),
 				),
 		},

@@ -114,14 +114,15 @@ func TestAbort(t *testing.T) {
 				RandomSeed: 101,
 			},
 
-			StatsToWeigh: []proto.Stat{
-				proto.Stat_StatAgility,
-				proto.Stat_StatAttackPower,
-				proto.Stat_StatHitRating,
-				proto.Stat_StatExpertiseRating,
+			Plan: &proto.EpPlan{
+				Stats: []proto.Stat{
+					proto.Stat_StatAgility,
+					proto.Stat_StatAttackPower,
+					proto.Stat_StatHitRating,
+					proto.Stat_StatExpertiseRating,
+				},
+				Metrics: []*proto.EpPlanMetric{{Metric: proto.EpMetric_EpMetricDps, Reference: proto.Stat_StatAttackPower}},
 			},
-			EpReferenceStat:  proto.Stat_StatAttackPower,
-			HpsReferenceStat: proto.Stat_StatAttackPower,
 		}
 
 		reqId := "asdfstats"

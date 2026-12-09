@@ -6,7 +6,7 @@ const meta = {
 	title: 'Features/StatWeights/EpWeightsDialog/Components/StatWeightValue',
 	component: StatWeightValue,
 	tags: ['autodocs'],
-	args: { value: 1.92, stdev: 0.4, iterations: 1000 },
+	args: { value: 1.92, ci: 0.02 },
 	argTypes: { sign: { control: 'select', options: [undefined, 'positive', 'negative'] } },
 } satisfies Meta<typeof StatWeightValue>;
 

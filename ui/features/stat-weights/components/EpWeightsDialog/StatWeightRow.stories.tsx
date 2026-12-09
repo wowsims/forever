@@ -1,13 +1,17 @@
+import { EpMetric } from '@generated/proto/api';
+import type { UnitStat } from '@sim/proto/stats';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { makeStatWeightsResult, STAT_WEIGHT_STATS } from '@testing/storybook/fixtures/stat-weights';
 import { Table } from '@ui-kit/Table';
 import { fn } from 'storybook/test';
 
+import { epValueOf } from '../../model/ep_result';
 import { StatWeightRowView } from './StatWeightRow';
 import { StatsType } from './types';
 
-const RESULT = makeStatWeightsResult();
 const [STRENGTH, AGILITY, , CRIT] = STAT_WEIGHT_STATS;
+const dps = { metric: EpMetric.EpMetricDps, epRatio: 1 };
+const measuredDps = (stat: UnitStat) => ({ ...dps, value: epValueOf(makeStatWeightsResult(), dps.metric, stat) });
 
 const meta = {
 	title: 'Features/StatWeights/EpWeightsDialog/Components/StatWeightRow',
@@ -17,8 +21,7 @@ const meta = {
 		stat: AGILITY,
 		fullName: 'Agility',
 		shortName: 'Agi',
-		metrics: [{ ratioIndex: 0, epRatio: 1 }],
-		iterations: 1000,
+		metrics: [dps],
 		epDelta: 0,
 		currentEp: 0.79,
 		onCurrentEpChange: fn(),
@@ -48,7 +51,7 @@ export const Default: Story = {};
 
 /** After a calculation the EP cell is coloured by how far it sits from the current EP weight. */
 export const Calculated: Story = {
-	args: { helpLines: ['Simulated step: ±10'], metrics: [{ ratioIndex: 0, epRatio: 1, statWeights: RESULT.dps }], epDelta: 0.5, currentEp: 0.29 },
+	args: { helpLines: ['Simulated step: ±10'], metrics: [measuredDps(AGILITY)], epDelta: 0.5, currentEp: 0.29 },
 };
 
 /** After a calculation a percent stat's help icon gives its simulated step in percent. */
@@ -58,7 +61,7 @@ export const PercentStat: Story = {
 		fullName: 'Crit',
 		shortName: 'Crit',
 		helpLines: ['Simulated step: ±1%'],
-		metrics: [{ ratioIndex: 0, epRatio: 1, statWeights: RESULT.dps }],
+		metrics: [measuredDps(CRIT)],
 	},
 };
 
@@ -73,7 +76,7 @@ export const ReferenceStat: Story = {
 		fullName: 'Strength',
 		shortName: 'Str',
 		currentEp: 1,
-		metrics: [{ ratioIndex: 0, epRatio: 1, statWeights: RESULT.dps }],
+		metrics: [measuredDps(STRENGTH)],
 		include: { value: true, disabled: true, onChange: fn() },
 	},
 };

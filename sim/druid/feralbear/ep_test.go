@@ -49,50 +49,40 @@ func TestDefaultEp(t *testing.T) {
 		proto.Stat_StatArmorPenetration,
 	}
 	result := core.StatWeights(&proto.StatWeightsRequest{
-		Player:             base.Raid.Parties[0].Players[0],
-		RaidBuffs:          base.Raid.Buffs,
-		PartyBuffs:         base.Raid.Parties[0].Buffs,
-		Debuffs:            base.Raid.Debuffs,
-		Encounter:          base.Encounter,
-		SimOptions:         base.SimOptions,
-		Tanks:              base.Raid.Tanks,
-		StatsToWeigh:       weigh,
-		PseudoStatsToWeigh: []proto.PseudoStat{proto.PseudoStat_PseudoStatMainHandDps},
-		EpReferenceStat:    proto.Stat_StatStrength,
+		Player:     base.Raid.Parties[0].Players[0],
+		RaidBuffs:  base.Raid.Buffs,
+		PartyBuffs: base.Raid.Parties[0].Buffs,
+		Debuffs:    base.Raid.Debuffs,
+		Encounter:  base.Encounter,
+		SimOptions: base.SimOptions,
+		Tanks:      base.Raid.Tanks,
+		Plan: &proto.EpPlan{
+			Stats:       weigh,
+			PseudoStats: []proto.PseudoStat{proto.PseudoStat_PseudoStatMainHandDps},
+			Metrics: []*proto.EpPlanMetric{
+				{Metric: proto.EpMetric_EpMetricDps, Reference: proto.Stat_StatStrength},
+				{Metric: proto.EpMetric_EpMetricTps, Reference: proto.Stat_StatStrength},
+				{Metric: proto.EpMetric_EpMetricDtps, Reference: proto.Stat_StatArmor},
+				{Metric: proto.EpMetric_EpMetricTmi, Reference: proto.Stat_StatArmor},
+				{Metric: proto.EpMetric_EpMetricDeath, Reference: proto.Stat_StatArmor},
+			},
+		},
 	})
 	if result.Error != nil {
 		t.Fatal(result.Error.Message)
 	}
-	dpsRef := result.Dps.Weights.Stats[proto.Stat_StatStrength]
-	tpsRef := result.Tps.Weights.Stats[proto.Stat_StatStrength]
-	tmiRef := result.Tmi.Weights.Stats[proto.Stat_StatArmor]
-	deathRef := result.PDeath.Weights.Stats[proto.Stat_StatArmor]
 	fmt.Printf("%-22s %10s %9s %9s | %10s %9s %9s | %10s %9s %9s | %12s %9s | %13s\n",
-		"stat", "dps/pt", "dps ep", "ep stdev", "tps/pt", "tps ep", "ep stdev", "tmi/pt", "surv ep", "ep stdev", "death/pt", "death ep", "Bear score/pt")
-	row := func(name string, dps, dpsSd, tps, tpsSd, tmi, tmiSd, death, dtps float64) {
+		"stat", "dps/pt", "dps ep", "90% ±", "tps/pt", "tps ep", "90% ±", "tmi/pt", "surv ep", "90% ±", "death/pt", "death ep", "Bear score/pt")
+	row := func(name string, stat stats.UnitStat) {
+		dps, tps := core.EpValueOf(result, proto.EpMetric_EpMetricDps, stat), core.EpValueOf(result, proto.EpMetric_EpMetricTps, stat)
+		tmi, death := core.EpValueOf(result, proto.EpMetric_EpMetricTmi, stat), core.EpValueOf(result, proto.EpMetric_EpMetricDeath, stat)
+		dtps := core.EpValueOf(result, proto.EpMetric_EpMetricDtps, stat)
 		fmt.Printf("%-22s %10.4f %9.4f %9.4f | %10.4f %9.4f %9.4f | %10.5f %9.4f %9.4f | %12.3e %9.4f | %13.6f\n",
-			name, dps, dps/dpsRef, dpsSd/abs(dpsRef), tps, tps/tpsRef, tpsSd/abs(tpsRef),
-			tmi, tmi/tmiRef, tmiSd/abs(tmiRef), death, death/deathRef, dps-0.030384808158588433*dtps-25.454022400236774*tmi)
+			name, dps.Weight, dps.Ep, dps.EpCi, tps.Weight, tps.Ep, tps.EpCi, tmi.Weight, tmi.Ep, tmi.EpCi, death.Weight, death.Ep,
+			dps.Weight-0.030384808158588433*dtps.Weight-25.454022400236774*tmi.Weight)
 	}
 	for _, s := range weigh {
-		i := int(s)
-		row(stats.Stat(s).StatName(),
-			result.Dps.Weights.Stats[i], result.Dps.WeightsStdev.Stats[i],
-			result.Tps.Weights.Stats[i], result.Tps.WeightsStdev.Stats[i],
-			result.Tmi.Weights.Stats[i], result.Tmi.WeightsStdev.Stats[i],
-			result.PDeath.Weights.Stats[i], result.Dtps.Weights.Stats[i])
+		row(stats.Stat(s).StatName(), stats.UnitStatFromStat(stats.Stat(s)))
 	}
-	i := int(proto.PseudoStat_PseudoStatMainHandDps)
-	row("MainHandDps",
-		result.Dps.Weights.PseudoStats[i], result.Dps.WeightsStdev.PseudoStats[i],
-		result.Tps.Weights.PseudoStats[i], result.Tps.WeightsStdev.PseudoStats[i],
-		result.Tmi.Weights.PseudoStats[i], result.Tmi.WeightsStdev.PseudoStats[i],
-		result.PDeath.Weights.PseudoStats[i], result.Dtps.Weights.PseudoStats[i])
-}
-
-func abs(x float64) float64 {
-	if x < 0 {
-		return -x
-	}
-	return x
+	row("MainHandDps", stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatMainHandDps))
 }

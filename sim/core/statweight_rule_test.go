@@ -16,12 +16,12 @@ var (
 	staminaUnitStat  = stats.UnitStatFromStat(stats.Stamina)
 )
 
-// How a made-up stat's lanes differ from the baseline per point of their step: DPS and HPS gained, and the spread of
-// noise each lane adds per iteration. A stat that repeats the baseline sims the baseline's values.
+// How a made-up stat's lanes differ from the baseline per point of their step: DPS, HPS and DTPS gained, and the spread
+// of noise each lane adds per iteration. A stat that repeats the baseline sims the baseline's values.
 type madeUpStat struct {
-	dps, hps           float64
-	dpsNoise, hpsNoise float64
-	repeatsBaseline    bool
+	dps, hps, dtps                float64
+	dpsNoise, hpsNoise, dtpsNoise float64
+	repeatsBaseline               bool
 }
 
 // Each lane's noise is its own unless sharesNoiseWith names a stat whose lanes it copies. The ledger decides by decider,
@@ -44,27 +44,37 @@ func madeUpNoise(lane int32, iteration int) float64 {
 	return NewSplitMix(uint64(lane)<<32|uint64(iteration)).NextFloat64() - 0.5
 }
 
-func madeUpStatWeightRequests(statsToWeigh []proto.Stat, epReference, hpsReference proto.Stat) *proto.StatWeightRequestsData {
+func madeUpStatWeightRequests(statsToWeigh []proto.Stat, dpsReference, hpsReference proto.Stat) *proto.StatWeightRequestsData {
 	return buildStatWeightRequests(&proto.StatWeightsRequest{
-		Player:           &proto.Player{},
-		Encounter:        &proto.Encounter{},
-		SimOptions:       &proto.SimOptions{Iterations: StatWeightTargetProbeIterations, RandomSeed: 1},
-		StatsToWeigh:     statsToWeigh,
-		EpReferenceStat:  epReference,
-		HpsReferenceStat: hpsReference,
+		Player:     &proto.Player{},
+		Encounter:  &proto.Encounter{},
+		SimOptions: &proto.SimOptions{Iterations: StatWeightTargetProbeIterations, RandomSeed: 1},
+		Plan:       dpsAndHpsPlan(statsToWeigh, dpsReference, hpsReference),
 	})
 }
 
-// A rule over the requests' stats with the given target, floor and cap per lane.
-func statWeightRuleOver(requests *proto.StatWeightRequestsData, target *proto.StatWeightsTarget, floor, maxIterations int32) *statWeightRule {
+// A rule over the requests' stats with the given target, floor and cap per lane. The target holds the targeted metrics,
+// DPS alone when none is given.
+func statWeightRuleOver(requests *proto.StatWeightRequestsData, target *proto.StatWeightsTarget, floor, maxIterations int32, targeted ...proto.EpMetric) *statWeightRule {
 	precision := googleProto.Clone(requests.Rule.Weights).(*proto.StatWeightsRule)
-	precision.Target, precision.FloorIterations = target, floor
+	precision.Plan.Target, precision.FloorIterations = target, floor
+	for _, metric := range precision.Plan.Metrics {
+		metric.Targeted = slices.Contains(targeted, metric.Metric) || (len(targeted) == 0 && metric.Metric == dpsMetric)
+	}
 	return newStatWeightRule(&proto.RoundRule{MaxIterations: maxIterations, Weights: precision})
 }
 
 // A rule over made-up requests with every lane at the floor of a Target ± run, capped at maxIterations per lane.
-func madeUpStatWeightRule(requests *proto.StatWeightRequestsData, target *proto.StatWeightsTarget, maxIterations int32) *statWeightRule {
-	return statWeightRuleOver(requests, target, StatWeightTargetProbeIterations/2, maxIterations)
+func madeUpStatWeightRule(requests *proto.StatWeightRequestsData, target *proto.StatWeightsTarget, maxIterations int32, targeted ...proto.EpMetric) *statWeightRule {
+	return statWeightRuleOver(requests, target, StatWeightTargetProbeIterations/2, maxIterations, targeted...)
+}
+
+func (rule *statWeightRule) targetedMetrics() []proto.EpMetric {
+	var metrics []proto.EpMetric
+	for _, metric := range rule.metrics {
+		metrics = append(metrics, metric.Metric)
+	}
+	return metrics
 }
 
 // Runs the rule through a Ledger, block by block in lane order, until the run ends.
@@ -84,10 +94,10 @@ func decideMadeUpRun(t *testing.T, rule *statWeightRule, run madeUpRun) decidedR
 		n := int(min(rounds.BlockIterations, rule.maxIterations-round*rounds.BlockIterations))
 		for _, laneIndex := range live {
 			lane := rule.lanes[laneIndex]
-			dps, hps := make([]float64, n), make([]float64, n)
+			dps, hps, dtps := make([]float64, n), make([]float64, n), make([]float64, n)
 			for j := range n {
 				i := int(round)*rounds.BlockIterations + j
-				dps[j], hps[j] = 1000+20*madeUpNoise(0, i), 500+10*madeUpNoise(-1, i)
+				dps[j], hps[j], dtps[j] = 1000+20*madeUpNoise(0, i), 500+10*madeUpNoise(-1, i), 2000+20*madeUpNoise(1000, i)
 				if laneIndex == 0 {
 					continue
 				}
@@ -106,8 +116,10 @@ func decideMadeUpRun(t *testing.T, rule *statWeightRule, run madeUpRun) decidedR
 				}
 				dps[j] += stat.dps*mod + stat.dpsNoise*madeUpNoise(noiseLane, i)
 				hps[j] += stat.hps*mod + stat.hpsNoise*madeUpNoise(-noiseLane-1, i)
+				dtps[j] += stat.dtps*mod + stat.dtpsNoise*madeUpNoise(noiseLane+1000, i)
 			}
 			result := statWeightRunWithHps(dps, hps)
+			result.RaidMetrics.Parties[0].Players[0].Dtps = statWeightDistribution(dtps)
 			if run.chanceOfDeath != nil {
 				setChanceOfDeath(result, run.chanceOfDeath(laneIndex, round))
 			}
@@ -202,10 +214,7 @@ func TestStatWeightRuleLetsAStatWithNothingToMeasureLeaveAtTheFloor(t *testing.T
 func TestStatWeightRuleLetsTheReferenceStatsLeaveTogether(t *testing.T) {
 	intellect := stats.UnitStatFromStat(stats.Intellect)
 	requests := madeUpStatWeightRequests([]proto.Stat{proto.Stat_StatAgility, proto.Stat_StatIntellect}, proto.Stat_StatAgility, proto.Stat_StatIntellect)
-	target := &proto.StatWeightsTarget{EpCi: 0.05, Metrics: []proto.StatWeightsTargetMetric{
-		proto.StatWeightsTargetMetric_StatWeightsTargetMetricDps, proto.StatWeightsTargetMetric_StatWeightsTargetMetricHps,
-	}}
-	rule := madeUpStatWeightRule(requests, target, math.MaxInt32)
+	rule := madeUpStatWeightRule(requests, madeUpTarget, math.MaxInt32, dpsMetric, hpsMetric)
 	decided := decideMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
 		agilityUnitStat: {dps: 1, hps: 1, dpsNoise: quiet, hpsNoise: quiet},
 		intellect:       {hps: 2, hpsNoise: 2 * noisy},
@@ -246,13 +255,13 @@ type statWeightErrorRecorder struct {
 	*statWeightRule
 	errors, widest []float64
 	progress       [][]*proto.StatWeightsStatProgress // After each round.
-	targeted       [][]proto.StatWeightsTargetMetric  // After each round.
+	targeted       [][]proto.EpMetric                 // After each round.
 }
 
 func (r *statWeightErrorRecorder) Decide(round int32, live []int32, blocks []statWeightBlock) rounds.Decision {
 	decision := r.statWeightRule.Decide(round, live, blocks)
 	r.progress = append(r.progress, r.statProgress)
-	r.targeted = append(r.targeted, r.metrics)
+	r.targeted = append(r.targeted, r.targetedMetrics())
 	r.errors = append(r.errors, r.errorCi)
 	widest := 0.0
 	if r.target != nil {
@@ -261,10 +270,8 @@ func (r *statWeightErrorRecorder) Decide(round int32, live []int32, blocks []sta
 			if !slices.Contains(live, lanes[0]) {
 				continue
 			}
-			unitStat := r.unitStat(stat)
 			for _, metric := range r.metrics {
-				epStdev := statWeightEpStdev(weights, r.precision.EpReferenceStat, r.precision.HpsReferenceStat, metric, unitStat)
-				widest = max(widest, rounds.Z90*epStdev/math.Sqrt(weights.SampleCounts.Get(unitStat)))
+				widest = max(widest, rounds.Z90*r.epStdev(weights, stat, metric)/math.Sqrt(float64(weights[stat].samples)))
 			}
 		}
 	}
@@ -374,8 +381,8 @@ func TestStatWeightRuleReopensNothing(t *testing.T) {
 	}
 }
 
-// A reference stat with no weight has an EP ± that is not a number, which counts as within the target, so a run with
-// nothing to divide by ends at the floor whatever its other stats measure.
+// Under a reference stat that weighs nothing every EP ± is 0, so a run with nothing to divide by ends at the floor
+// whatever its other stats measure, and the result says why it has no EPs.
 func TestStatWeightRuleEndsAtTheFloorWithoutAReferenceWeight(t *testing.T) {
 	rule := madeUpStatWeightRule(agilityHitRequests(), madeUpTarget, 3000)
 	decided := decideMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
@@ -384,6 +391,13 @@ func TestStatWeightRuleEndsAtTheFloorWithoutAReferenceWeight(t *testing.T) {
 	}})
 	if last := len(decided.decisions) - 1; last != madeUpFloorRound || !decided.decisions[last].End {
 		t.Errorf("the run ends in round %d, want the floor's %d", last, madeUpFloorRound)
+	}
+	result := computeStatWeights(rule.calc())
+	if got := metricResultOf(result, dpsMetric).Status; got != proto.EpMetricStatus_EpMetricStatusReferenceWeighsNothing {
+		t.Errorf("DPS is %v, want its reference stat to weigh nothing", got)
+	}
+	if value := EpValueOf(result, dpsMetric, hitRatingUnitStat); value.Weight == 0 || value.WeightCi == 0 || value.Ep != 0 || value.EpCi != 0 {
+		t.Errorf("hit rating reads %v, want its weight and ± without an EP", value)
 	}
 }
 
@@ -405,11 +419,35 @@ func TestStatWeightRuleCountsTheTargetedMetricsReferencesAlone(t *testing.T) {
 	}
 }
 
-var (
-	dpsMetric       = proto.StatWeightsTargetMetric_StatWeightsTargetMetricDps
-	hpsMetric       = proto.StatWeightsTargetMetric_StatWeightsTargetMetricHps
-	dpsAndHpsTarget = &proto.StatWeightsTarget{EpCi: madeUpTarget.EpCi, Metrics: []proto.StatWeightsTargetMetric{dpsMetric, hpsMetric}}
-)
+// The target can hold a metric outside DPS, HPS and TPS: with DTPS targeted alone its reference stat leaves first, the run
+// goes on past the floor for the DTPS EPs, and every one ends within the target, where a noisy DPS EP does not.
+func TestStatWeightRuleTargetsDtps(t *testing.T) {
+	dtpsMetric := proto.EpMetric_EpMetricDtps
+	requests := madeUpStatWeightRequests([]proto.Stat{proto.Stat_StatAgility, proto.Stat_StatStrength, proto.Stat_StatStamina}, proto.Stat_StatAgility, proto.Stat_StatAgility)
+	plan := requests.Rule.Weights.Plan
+	plan.Metrics = append(plan.Metrics, &proto.EpPlanMetric{Metric: dtpsMetric, Reference: proto.Stat_StatStamina})
+	rule := madeUpStatWeightRule(requests, madeUpTarget, math.MaxInt32, dtpsMetric)
+	decided := decideMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
+		agilityUnitStat:  {dps: 1, dtps: -0.5, dpsNoise: 20 * noisy, dtpsNoise: quiet},
+		strengthUnitStat: {dps: 2, dtps: 0.5, dpsNoise: quiet, dtpsNoise: 2 * noisy},
+		staminaUnitStat:  {dtps: -1, dtpsNoise: noisy},
+	}})
+	if stamina, strength := decided.statLeftIn(t, rule, staminaUnitStat), decided.statLeftIn(t, rule, strengthUnitStat); stamina <= madeUpFloorRound || strength <= stamina {
+		t.Errorf("stamina, the reference, left in round %d and noisier strength in %d, want both after the floor and stamina first", stamina, strength)
+	}
+	result := computeStatWeights(rule.calc())
+	if dtps := metricResultOf(result, dtpsMetric); dtps.Status != proto.EpMetricStatus_EpMetricStatusMeasured || !dtps.Targeted {
+		t.Errorf("DTPS is %v and targeted %v, want it measured and targeted", dtps.Status, dtps.Targeted)
+	}
+	for _, stat := range []stats.UnitStat{agilityUnitStat, strengthUnitStat, staminaUnitStat} {
+		if value := EpValueOf(result, dtpsMetric, stat); value.Ep == 0 || value.EpCi == 0 || value.EpCi > madeUpTarget.EpCi {
+			t.Errorf("stat %d has a DTPS EP of %v ± %v, want one within the target %v", stat, value.Ep, value.EpCi, madeUpTarget.EpCi)
+		}
+	}
+	if ci := EpValueOf(result, dpsMetric, agilityUnitStat).EpCi; ci <= madeUpTarget.EpCi || metricResultOf(result, dpsMetric).Targeted {
+		t.Errorf("agility's DPS EP ends at ± %v, want it over the target, which does not hold DPS", ci)
+	}
+}
 
 // Agility is the DPS reference, noisy in DPS, and intellect the HPS reference. Every other weight is quiet, intellect's
 // HPS weight aside.
@@ -428,7 +466,6 @@ func referenceWeightRun(intellectHps, intellectHpsNoise float64) (*proto.StatWei
 // every stat leaves in the round it leaves when DPS alone is targeted. The result reads the dropped metric's EPs as 0
 // and keeps its weights.
 func TestStatWeightRuleDropsAMetricWhoseReferenceWeighsNothing(t *testing.T) {
-	agility := int(proto.Stat_StatAgility)
 	for _, c := range []struct {
 		name         string
 		intellectHps float64
@@ -438,12 +475,13 @@ func TestStatWeightRuleDropsAMetricWhoseReferenceWeighsNothing(t *testing.T) {
 		{"a small weight, unclear for a few rounds", 0.08, true},
 	} {
 		requests, madeUp := referenceWeightRun(c.intellectHps, noisy)
-		rule := &statWeightErrorRecorder{statWeightRule: madeUpStatWeightRule(requests, dpsAndHpsTarget, 50000)}
+		rule := &statWeightErrorRecorder{statWeightRule: madeUpStatWeightRule(requests, madeUpTarget, 50000, dpsMetric, hpsMetric)}
+		plan := googleProto.Clone(rule.precision.Plan).(*proto.EpPlan)
 		decided := decideMadeUpRun(t, rule.statWeightRule, madeUpRun{stats: madeUp, decider: rule})
 		dpsAlone := madeUpStatWeightRule(requests, madeUpTarget, 50000)
 		decidedDpsAlone := decideMadeUpRun(t, dpsAlone, madeUpRun{stats: madeUp})
 
-		dropped := slices.IndexFunc(rule.targeted, func(metrics []proto.StatWeightsTargetMetric) bool { return !slices.Contains(metrics, hpsMetric) })
+		dropped := slices.IndexFunc(rule.targeted, func(metrics []proto.EpMetric) bool { return !slices.Contains(metrics, hpsMetric) })
 		if dropped < 0 {
 			t.Fatalf("%s: HPS never left the target", c.name)
 		}
@@ -451,26 +489,28 @@ func TestStatWeightRuleDropsAMetricWhoseReferenceWeighsNothing(t *testing.T) {
 			t.Fatalf("%s: HPS left the target in round %d, want a round from the floor's %d on", c.name, dropped, madeUpFloorRound)
 		}
 		for round, metrics := range rule.targeted[dropped:] {
-			if !slices.Equal(metrics, []proto.StatWeightsTargetMetric{dpsMetric}) {
+			if !slices.Equal(metrics, []proto.EpMetric{dpsMetric}) {
 				t.Fatalf("%s: HPS left the target in round %d, and round %d targets %v", c.name, dropped, dropped+round, metrics)
 			}
 		}
 		result := computeStatWeights(rule.calc())
-		if !slices.Equal(result.DroppedMetrics, []proto.StatWeightsTargetMetric{hpsMetric}) {
-			t.Errorf("%s: the result names %v as dropped, want HPS", c.name, result.DroppedMetrics)
+		if !slices.Equal(result.Measurement.DroppedMetrics, []proto.EpMetric{hpsMetric}) {
+			t.Errorf("%s: the measurement names %v as dropped, want HPS", c.name, result.Measurement.DroppedMetrics)
 		}
-		weight, stdev, n := result.Hps.Weights.Stats[stats.Intellect], result.Hps.WeightsStdev.Stats[stats.Intellect], result.SampleCounts.Stats[stats.Intellect]
-		if ci := rounds.HalfWidth(rounds.Z50, stdev, n); c.endsClear && math.Abs(weight) < ci {
-			t.Errorf("%s: intellect's HPS weight ends at %v ± %v, want it clear of 0", c.name, weight, ci)
+		if dps, hps := metricResultOf(result, dpsMetric), metricResultOf(result, hpsMetric); dps.Status != proto.EpMetricStatus_EpMetricStatusMeasured || hps.Status != proto.EpMetricStatus_EpMetricStatusDropped || !hps.Targeted {
+			t.Errorf("%s: DPS is %v and HPS %v, targeted %v; want DPS measured and HPS dropped from the target", c.name, dps.Status, hps.Status, hps.Targeted)
 		}
-		if ep, epStdev := result.Hps.EpValues.Stats[agility], result.Hps.EpValuesStdev.Stats[agility]; ep != 0 || epStdev != 0 {
-			t.Errorf("%s: agility's HPS EP is %v ± %v, want 0 ± 0", c.name, ep, epStdev)
+		if isClear := clearOfZero(result, hpsMetric, intellectUnitStat); c.endsClear && !isClear {
+			t.Errorf("%s: intellect's HPS weight ends at %v, want it clear of 0", c.name, EpValueOf(result, hpsMetric, intellectUnitStat))
 		}
-		if weight, stdev := result.Hps.Weights.Stats[agility], result.Hps.WeightsStdev.Stats[agility]; weight == 0 || stdev == 0 {
-			t.Errorf("%s: agility's HPS weight is %v ± %v, want it kept", c.name, weight, stdev)
+		if value := EpValueOf(result, hpsMetric, agilityUnitStat); value.Ep != 0 || value.EpCi != 0 || value.Weight == 0 || value.WeightCi == 0 {
+			t.Errorf("%s: agility reads %v in HPS, want its weight kept and its EP 0 ± 0", c.name, value)
 		}
-		if ep := result.Dps.EpValues.Stats[agility]; ep == 0 {
-			t.Errorf("%s: agility's DPS EP is 0, want it measured", c.name)
+		if ep := EpValueOf(result, dpsMetric, agilityUnitStat).Ep; ep != 1 {
+			t.Errorf("%s: agility, the reference, has a DPS EP of %v, want 1", c.name, ep)
+		}
+		if !googleProto.Equal(rule.precision.Plan, plan) {
+			t.Errorf("%s: the rule's plan is %v, want the one it was built from, %v", c.name, rule.precision.Plan, plan)
 		}
 		for _, data := range requests.Rule.Weights.Stats {
 			stat := stats.UnitStatFromIdx(int(data.UnitStat))
@@ -484,8 +524,50 @@ func TestStatWeightRuleDropsAMetricWhoseReferenceWeighsNothing(t *testing.T) {
 			t.Errorf("%s: after Save and Load the rule targets %v with reference stats %v, want %v and %v", c.name, reloaded.metrics, reloaded.isReference, rule.metrics, rule.isReference)
 		}
 	}
-	if !slices.Equal(dpsAndHpsTarget.Metrics, []proto.StatWeightsTargetMetric{dpsMetric, hpsMetric}) {
-		t.Errorf("the request's target holds %v, want the metrics it was sent with", dpsAndHpsTarget.Metrics)
+}
+
+// Computed again under another reference stat, a targeted metric meets the run's test once, on the final sums: HPS,
+// dropped under intellect, is measured under agility, and DPS, measured under agility, drops under strength, whose weight
+// is within its ± of 0. The target held neither under the new reference. Under the run's own reference each keeps its
+// status, and a metric the run did not target is not tested.
+func TestComputeStatWeightsTestsATargetedMetricUnderAnotherReference(t *testing.T) {
+	measured, dropped := proto.EpMetricStatus_EpMetricStatusMeasured, proto.EpMetricStatus_EpMetricStatusDropped
+	requests := madeUpStatWeightRequests([]proto.Stat{proto.Stat_StatAgility, proto.Stat_StatIntellect, proto.Stat_StatStrength}, proto.Stat_StatAgility, proto.Stat_StatIntellect)
+	madeUp := map[stats.UnitStat]madeUpStat{
+		agilityUnitStat:   {dps: 1, hps: 1, dpsNoise: quiet, hpsNoise: quiet},
+		intellectUnitStat: {dps: 2, hps: 0, dpsNoise: quiet, hpsNoise: noisy},
+		strengthUnitStat:  {dps: -0.0002, hps: 2, dpsNoise: 0.5, hpsNoise: quiet},
+	}
+	targeted := madeUpStatWeightRule(requests, madeUpTarget, math.MaxInt32, dpsMetric, hpsMetric)
+	decideMadeUpRun(t, targeted, madeUpRun{stats: madeUp})
+	hpsAlone := madeUpStatWeightRule(requests, madeUpTarget, math.MaxInt32, hpsMetric)
+	decideMadeUpRun(t, hpsAlone, madeUpRun{stats: madeUp})
+	for _, c := range []struct {
+		name      string
+		rule      *statWeightRule
+		metric    proto.EpMetric
+		reference proto.Stat
+		status    proto.EpMetricStatus
+		targeted  bool
+	}{
+		{"HPS under the run's intellect", targeted, hpsMetric, proto.Stat_StatIntellect, dropped, true},
+		{"HPS under agility", targeted, hpsMetric, proto.Stat_StatAgility, measured, false},
+		{"DPS under the run's agility", targeted, dpsMetric, proto.Stat_StatAgility, measured, true},
+		{"DPS under strength", targeted, dpsMetric, proto.Stat_StatStrength, dropped, false},
+		{"untargeted DPS under strength", hpsAlone, dpsMetric, proto.Stat_StatStrength, measured, false},
+	} {
+		calc := c.rule.calc()
+		calc.References = []*proto.EpPlanMetric{{Metric: c.metric, Reference: c.reference}}
+		result := computeStatWeights(calc)
+		if c.reference == proto.Stat_StatStrength && (clearOfZero(result, dpsMetric, strengthUnitStat) || EpValueOf(result, dpsMetric, strengthUnitStat).Weight == 0) {
+			t.Fatalf("%s: strength weighs %v in DPS, want a weight other than 0 and within its ± of it", c.name, EpValueOf(result, dpsMetric, strengthUnitStat))
+		}
+		if got := metricResultOf(result, c.metric); got.Status != c.status || got.Targeted != c.targeted {
+			t.Errorf("%s is %v and targeted %v, want %v and %v", c.name, got.Status, got.Targeted, c.status, c.targeted)
+		}
+		if value := EpValueOf(result, c.metric, agilityUnitStat); (value.Ep != 0) != (c.status == measured) || (value.EpCi != 0) != (c.status == measured) {
+			t.Errorf("%s: agility's EP is %v ± %v, want one only where the metric is measured", c.name, value.Ep, value.EpCi)
+		}
 	}
 }
 
@@ -493,22 +575,19 @@ func TestStatWeightRuleDropsAMetricWhoseReferenceWeighsNothing(t *testing.T) {
 // it ends in when DPS alone is targeted, and every EP in it ends within the target.
 func TestStatWeightRuleKeepsAMetricWhoseReferenceWeighsLittle(t *testing.T) {
 	requests, madeUp := referenceWeightRun(0.4, noisy)
-	rule := &statWeightErrorRecorder{statWeightRule: madeUpStatWeightRule(requests, dpsAndHpsTarget, 50000)}
+	rule := &statWeightErrorRecorder{statWeightRule: madeUpStatWeightRule(requests, madeUpTarget, 50000, dpsMetric, hpsMetric)}
 	decided := decideMadeUpRun(t, rule.statWeightRule, madeUpRun{stats: madeUp, decider: rule})
 	dpsAlone := madeUpStatWeightRule(requests, madeUpTarget, 50000)
 	decidedDpsAlone := decideMadeUpRun(t, dpsAlone, madeUpRun{stats: madeUp})
 	for round, metrics := range rule.targeted {
-		if !slices.Equal(metrics, dpsAndHpsTarget.Metrics) {
-			t.Fatalf("round %d targets %v, want %v", round, metrics, dpsAndHpsTarget.Metrics)
+		if !slices.Equal(metrics, []proto.EpMetric{dpsMetric, hpsMetric}) {
+			t.Fatalf("round %d targets %v, want DPS and HPS", round, metrics)
 		}
 	}
-	weights, err := calcStatWeights(rule.calc())
-	if err != nil {
-		t.Fatal(err.Message)
-	}
+	result := computeStatWeights(rule.calc())
 	for stat := range rule.statLanes {
-		if ci := rule.epCi(weights, stat, hpsMetric); ci > dpsAndHpsTarget.EpCi {
-			t.Errorf("stat %d ends at an HPS EP ± of %v, over the target", rule.unitStat(stat), ci)
+		if value := EpValueOf(result, hpsMetric, rule.unitStat(stat)); value.Ep == 0 || value.EpCi > madeUpTarget.EpCi {
+			t.Errorf("stat %d ends at an HPS EP of %v ± %v, want one within the target", rule.unitStat(stat), value.Ep, value.EpCi)
 		}
 	}
 	if got, dpsOnly := len(decided.decisions), len(decidedDpsAlone.decisions); got <= dpsOnly {
@@ -624,13 +703,10 @@ func TestStatWeightRuleJudgesAPercentStatPerRatingPoint(t *testing.T) {
 	critRating := stats.UnitStatFromStat(stats.CritRating)
 	critPercent := stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedCritPercent)
 	requests := buildStatWeightRequests(&proto.StatWeightsRequest{
-		Player:             &proto.Player{},
-		Encounter:          &proto.Encounter{},
-		SimOptions:         &proto.SimOptions{Iterations: StatWeightTargetProbeIterations, RandomSeed: 1},
-		StatsToWeigh:       []proto.Stat{proto.Stat_StatAgility, proto.Stat_StatCritRating},
-		PseudoStatsToWeigh: []proto.PseudoStat{proto.PseudoStat_PseudoStatRangedCritPercent},
-		EpReferenceStat:    proto.Stat_StatAgility,
-		HpsReferenceStat:   proto.Stat_StatAgility,
+		Player:     &proto.Player{},
+		Encounter:  &proto.Encounter{},
+		SimOptions: &proto.SimOptions{Iterations: StatWeightTargetProbeIterations, RandomSeed: 1},
+		Plan:       dpsPlan(proto.Stat_StatAgility, []proto.Stat{proto.Stat_StatAgility, proto.Stat_StatCritRating}, proto.PseudoStat_PseudoStatRangedCritPercent),
 	})
 	rule := madeUpStatWeightRule(requests, madeUpTarget, math.MaxInt32)
 	decided := decideMadeUpRun(t, rule, madeUpRun{

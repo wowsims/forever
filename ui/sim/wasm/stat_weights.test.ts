@@ -1,6 +1,7 @@
 import {
 	ActionMetrics,
 	DistributionMetrics,
+	EpMetric,
 	ErrorOutcome,
 	ErrorOutcomeType,
 	PresimResolveResult,
@@ -56,7 +57,7 @@ const statWeightRequests = (maxIterations: number, target?: StatWeightsTarget) =
 			{ statData: STAT_DATA[1], requestHigh: laneRequest(3, maxIterations) },
 			{ statData: STAT_DATA[2], requestLow: laneRequest(4, maxIterations), requestHigh: laneRequest(5, maxIterations) },
 		],
-		rule: RoundRule.create({ maxIterations, weights: StatWeightsRule.create({ target, floorIterations: 500, stats: STAT_DATA }) }),
+		rule: RoundRule.create({ maxIterations, weights: StatWeightsRule.create({ plan: { target }, floorIterations: 500, stats: STAT_DATA }) }),
 	});
 
 // A block's values: lane·1000 + round·10 + metric + i/1000 at iteration i, beside a histogram, averages, a name and an
@@ -94,7 +95,7 @@ const makePool = (
 	{ hold = false } = {},
 ) => {
 	const blocks = heldBlockPool(workers, { result: blockResult, endOnAbort: true, endAfter: hold ? undefined : () => 0 });
-	const weights = StatWeightsResult.create({ sampleCounts: { stats: [1, 2, 3] } });
+	const weights = StatWeightsResult.create({ stats: STAT_DATA.map(({ unitStat }) => ({ unitStat, samples: 100 })) });
 	const pool = {
 		...blocks.pool,
 		statWeightRequests: vi.fn(async (_request: StatWeightsRequest) => StatWeightRequestsData.clone(requests)),
@@ -182,7 +183,7 @@ describe('runConcurrentStatWeights', () => {
 		expect(Math.max(...ran(1))).toBeLessThanOrEqual(5);
 	});
 
-	it("reports the iterations run with no total, the target with no ± and every stat of the rule at no progress until the first decision of a Target ± run, then the runner's fraction with the lanes that left and the last decision's ± and stats", async () => {
+	it("reports the iterations run with no total, the target with no ± and every stat of the rule at no progress until the first decision of a Target ± run, then the runner's fraction with the lanes that left and the last decision's ±, stats and dropped metrics", async () => {
 		const target = StatWeightsTarget.create({ epCi: 0.05 });
 		const requests = statWeightRequests(INT32_MAX, target);
 		// The stat above the baseline only is done in round 1, the others in the last.
@@ -191,6 +192,7 @@ describe('runConcurrentStatWeights', () => {
 			{ unitStat: 2, progress: [0.5, 1, 1][round], done: round > 0 },
 			{ unitStat: 3, progress: [0.2, 0.6, 1][round], done: round === 2 },
 		];
+		const droppedAfter = (round: number) => (round ? [EpMetric.EpMetricHps] : []);
 		const { workerPool, held } = makePool(
 			6,
 			requests,
@@ -201,14 +203,22 @@ describe('runConcurrentStatWeights', () => {
 							leave: round ? [3] : [],
 							precisionError: [0.4, 0.2][round],
 							weightStats: statsAfter(round),
+							droppedMetrics: droppedAfter(round),
 						}
-					: { end: true, leave: live, weightsCalc: StatWeightsCalcRequest.create(), precisionError: 0.04, weightStats: statsAfter(2) },
+					: {
+							end: true,
+							leave: live,
+							weightsCalc: StatWeightsCalcRequest.create(),
+							precisionError: 0.04,
+							weightStats: statsAfter(2),
+							droppedMetrics: droppedAfter(2),
+						},
 			{ hold: true },
 		);
 		const clock = advancingClock();
 		const reports: ProgressMetrics[] = [];
 
-		const running = runConcurrentStatWeights(StatWeightsRequest.create({ target }), workerPool, progress => reports.push(progress), newSignals());
+		const running = runConcurrentStatWeights(StatWeightsRequest.create({ plan: { target } }), workerPool, progress => reports.push(progress), newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(6));
 		held[0].report(40);
 		expect(reports.at(-1)).toMatchObject({
@@ -219,6 +229,7 @@ describe('runConcurrentStatWeights', () => {
 			precisionError: 0,
 			precisionTarget: 0.05,
 			weightStats: [1, 2, 3].map(unitStat => ({ unitStat, progress: 0, done: false })),
+			weightDroppedMetrics: [],
 		});
 		for (let block = 0; !held.every(({ ended }) => ended) || held.length < 17; block++) {
 			if (block > 100) throw new Error('the run never ends');
@@ -233,11 +244,12 @@ describe('runConcurrentStatWeights', () => {
 		expectForward(measured);
 		expect(measured.some(({ completedSims }) => completedSims === 1)).toBe(true);
 		expect(measured.at(-1)).toMatchObject({ completedSims: 6, totalSims: 6, precisionError: 0.04, precisionTarget: 0.05, weightStats: statsAfter(2) });
-		for (const { precisionError, precisionTarget, weightStats } of measured) {
+		for (const { precisionError, precisionTarget, weightStats, weightDroppedMetrics } of measured) {
 			const round = [0.4, 0.2, 0.04].indexOf(precisionError);
 			expect(round).toBeGreaterThanOrEqual(0);
 			expect(precisionTarget).toBe(0.05);
 			expect(weightStats).toEqual(statsAfter(round));
+			expect(weightDroppedMetrics).toEqual(droppedAfter(round));
 		}
 	});
 

@@ -7,6 +7,7 @@ import { SimSettingCategories } from '../constants/sim_settings';
 import type { Player } from '../player/player';
 import { Stats } from '../proto/stats';
 import type { ReforgeSettings } from '../settings/reforge_settings';
+import { epReferencePicksToProto, loadEpReferencePicks } from '../settings/stat_weight_settings';
 import type { Sim } from '../sim';
 import { getEnumValues } from '../utils/collections';
 import { batch } from './batch';
@@ -52,9 +53,7 @@ export function individualSimSettingsToProto(ctx: IndividualSimSerializationCont
 			settings: ctx.sim.toProto(),
 			epWeightsStats: ctx.player.getEpWeights().toProto(),
 			epRatios: ctx.player.getEpRatios(),
-			dpsRefStat: ctx.player.getRefStat('dpsRefStat'),
-			healRefStat: ctx.player.getRefStat('healRefStat'),
-			tankRefStat: ctx.player.getRefStat('tankRefStat'),
+			epReferences: epReferencePicksToProto(ctx.player),
 			reforgeSettings: ctx.reforgeSettings?.toProto(),
 		});
 	}
@@ -131,9 +130,7 @@ export function applyIndividualSimSettings(
 				ctx.reforgeSettings.fromProto(settings.reforgeSettings);
 			}
 
-			for (const kind of ['dpsRefStat', 'healRefStat', 'tankRefStat'] as const) {
-				if (settings[kind]) ctx.player.setRefStat(kind, settings[kind]);
-			}
+			loadEpReferencePicks(ctx.player, settings);
 
 			if (settings.settings) {
 				ctx.sim.fromProto(settings.settings);

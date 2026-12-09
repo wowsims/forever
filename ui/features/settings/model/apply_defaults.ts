@@ -4,7 +4,7 @@ import { Cooldowns, Profession, Spec } from '@generated/proto/common';
 import type { Player } from '@sim/player/player';
 import { Stats } from '@sim/proto/stats';
 import type { StatSweepSettings } from '@sim/settings/stat_sweep_settings';
-import type { StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
+import { EP_REFERENCE_FIELDS, loadEpReferencePicks, type StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import type { IndividualSimUIConfig } from '@sim/spec_config';
 import { batch } from '@sim/state/batch';
@@ -80,9 +80,7 @@ export function applyIndividualDefaults<SpecType extends Spec>(host: DefaultsHos
 		player.getParty()!.setBuffs(config.defaults.partyBuffs);
 		player.getRaid()!.setBuffs(config.defaults.raidBuffs);
 		player.setEpWeights(config.defaults.epWeights);
-		// Tank specs can name their own EP reference stat. Without this the dialog
-		// falls back to StatArmor for every one of them.
-		player.setRefStat('tankRefStat', config.tankRefStat);
+		for (const field of Object.values(EP_REFERENCE_FIELDS)) player.setRefStat(field, undefined);
 
 		const defaultRatios = player.getDefaultEpRatios(tankSpec, healingSpec);
 		player.setEpRatios(defaultRatios);
@@ -158,8 +156,6 @@ function applyFileDefaults<SpecType extends Spec>({ player, reforger, individual
 	if (file?.cooldowns) player.setSimpleCooldowns(file.cooldowns);
 	if (file?.bonusStats) player.setBonusStats(Stats.fromProto(file.bonusStats));
 	if (settings.epRatios.length) player.setEpRatios(settings.epRatios);
-	if (settings.dpsRefStat) player.setRefStat('dpsRefStat', settings.dpsRefStat);
-	if (settings.healRefStat) player.setRefStat('healRefStat', settings.healRefStat);
-	if (settings.tankRefStat) player.setRefStat('tankRefStat', settings.tankRefStat);
+	loadEpReferencePicks(player, settings);
 	if (settings.reforgeSettings) reforger?.applyPresetSettings(settings.reforgeSettings);
 }

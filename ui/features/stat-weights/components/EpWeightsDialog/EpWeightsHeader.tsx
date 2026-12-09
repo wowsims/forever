@@ -1,6 +1,7 @@
 import i18n from '@i18n/config';
 import { Button } from '@ui-kit/Button';
 import { Icon } from '@ui-kit/Icon';
+import { NoticeIcon } from '@ui-kit/Notice';
 import { TableHeaderCell, TableRow } from '@ui-kit/Table';
 import { tooltipAnchorProps } from '@ui-kit/Tooltip';
 import type { ReactNode } from 'react';
@@ -50,12 +51,19 @@ export const EpWeightsHeader = ({ columns, showThreatMetrics, showUpdateColumn =
 								],
 					]}>
 					<span {...tooltipAnchorProps(EP_TOOLTIP_ID, column.labelTooltip)}>{column.label}</span>
+					{column.notice && (
+						<NoticeIcon level={column.notice.level} size="1x" label={column.notice.text} className="ml-1" testId="col-notice">
+							{column.notice.text}
+						</NoticeIcon>
+					)}
 					<Button
 						variant="unstyled"
 						data-testid="col-action"
-						className="ml-1"
+						className="ml-1 data-disabled:cursor-default data-disabled:text-foreground-disabled"
+						disabled={!!column.copyBlockedReason}
+						focusableWhenDisabled
 						onClick={column.onCopy}
-						{...tooltipAnchorProps(EP_TOOLTIP_ID, column.actionTooltip)}>
+						{...tooltipAnchorProps(EP_TOOLTIP_ID, column.copyBlockedReason ?? column.actionTooltip)}>
 						<Icon name={isAction ? 'arrows-rotate' : 'copy'} />
 					</Button>
 				</TableHeaderCell>

@@ -330,7 +330,7 @@ func decideStatWeights(request *proto.RoundDecideRequest) *proto.RoundDecideResu
 	if slices.Contains(request.Rule.Weights.Stats, nil) {
 		return roundDecideError("The stat weights rule names a stat with no data.")
 	}
-	if err := validateStatWeightsTarget(request.Rule.Weights.Target); err != nil {
+	if err := validateEpPlan(request.Rule.Weights.Plan); err != nil {
 		return &proto.RoundDecideResult{Error: err}
 	}
 	rule := newStatWeightRule(request.Rule)
@@ -342,9 +342,9 @@ func decideStatWeights(request *proto.RoundDecideRequest) *proto.RoundDecideResu
 			return roundDecideError("The state names stat %d as done, where the rule has %d stats.", stat, len(rule.done))
 		}
 	}
-	for _, metric := range request.GetState().GetDroppedMetrics() {
-		if !slices.Contains(rule.metrics, metric) {
-			return roundDecideError("The state names metric %v as dropped, where the target has %v.", metric, rule.metrics)
+	for _, dropped := range request.GetState().GetDroppedMetrics() {
+		if !slices.ContainsFunc(rule.metrics, func(metric *proto.EpPlanMetric) bool { return metric.Metric == dropped }) {
+			return roundDecideError("The state names metric %v as dropped, where the target has %v.", dropped, rule.metrics)
 		}
 	}
 	rule.Load(request.State)
@@ -370,7 +370,7 @@ func decideStatWeights(request *proto.RoundDecideRequest) *proto.RoundDecideResu
 
 	decision := rule.Decide(request.Round, request.Live, blocks)
 	result := roundDecideResult(request, rule.Save(), decision, rule.errorCi)
-	result.WeightStats = rule.statProgress
+	result.WeightStats, result.DroppedMetrics = rule.statProgress, rule.dropped
 	if decision.End {
 		result.WeightsCalc = rule.calc()
 	}

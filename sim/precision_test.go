@@ -713,20 +713,26 @@ func brokenPresimTank() *proto.RaidSimRequest {
 	return request
 }
 
-// Stat weights of the raid's first player in a test sim at seed 101, strength the reference.
+// Stat weights of the raid's first player in a test sim at seed 101, in every metric with strength the reference. A
+// target holds DPS.
 func statWeightsRequestFor(raid *proto.RaidSimRequest, iterations int32, statsToWeigh []proto.Stat, target *proto.StatWeightsTarget) *proto.StatWeightsRequest {
+	plan := &proto.EpPlan{Stats: statsToWeigh, Target: target}
+	for metric := range int32(len(proto.EpMetric_name)) {
+		plan.Metrics = append(plan.Metrics, &proto.EpPlanMetric{
+			Metric:    proto.EpMetric(metric),
+			Reference: proto.Stat_StatStrength,
+			Targeted:  proto.EpMetric(metric) == proto.EpMetric_EpMetricDps,
+		})
+	}
 	return &proto.StatWeightsRequest{
-		Player:           raid.Raid.Parties[0].Players[0],
-		PartyBuffs:       core.FullPartyBuffs,
-		RaidBuffs:        core.FullRaidBuffs,
-		Debuffs:          core.FullDebuffs,
-		Encounter:        raid.Encounter,
-		Tanks:            raid.Raid.Tanks,
-		SimOptions:       &proto.SimOptions{Iterations: iterations, RandomSeed: 101, IsTest: true},
-		StatsToWeigh:     statsToWeigh,
-		EpReferenceStat:  proto.Stat_StatStrength,
-		HpsReferenceStat: proto.Stat_StatStrength,
-		Target:           target,
+		Player:     raid.Raid.Parties[0].Players[0],
+		PartyBuffs: core.FullPartyBuffs,
+		RaidBuffs:  core.FullRaidBuffs,
+		Debuffs:    core.FullDebuffs,
+		Encounter:  raid.Encounter,
+		Tanks:      raid.Raid.Tanks,
+		SimOptions: &proto.SimOptions{Iterations: iterations, RandomSeed: 101, IsTest: true},
+		Plan:       plan,
 	}
 }
 
@@ -985,8 +991,7 @@ func TestStatWeightsTankPresimsEachLane(t *testing.T) {
 		return &proto.StatWeightsSidePairs{Dps: sums[0], Hps: sums[1], Tps: sums[2], Dtps: sums[3], Tmi: sums[4], ChanceOfDeath: run.RaidMetrics.Parties[0].Players[0].ChanceOfDeath}
 	}
 	calc := &proto.StatWeightsCalcRequest{
-		EpReferenceStat:    requests.EpReferenceStat,
-		HpsReferenceStat:   requests.HpsReferenceStat,
+		Plan:               requests.Rule.Weights.Plan,
 		BaselineIterations: requests.BaseRequest.SimOptions.Iterations,
 		BaseChanceOfDeath:  baseline.RaidMetrics.Parties[0].Players[0].ChanceOfDeath,
 	}
@@ -1006,12 +1011,13 @@ func TestStatWeightsTankPresimsEachLane(t *testing.T) {
 // Decides each round through RoundDecide alone, as the browser's runner does: the state round-tripped as bytes between
 // rounds and each block cut to the values and the chance of death the browser sends.
 type roundDecideStatWeights struct {
-	t     *testing.T
-	rule  *proto.RoundRule
-	state *proto.RoundState
-	calc  *proto.StatWeightsCalcRequest
-	error float64                          // The last round's.
-	stats []*proto.StatWeightsStatProgress // The last round's.
+	t       *testing.T
+	rule    *proto.RoundRule
+	state   *proto.RoundState
+	calc    *proto.StatWeightsCalcRequest
+	error   float64                          // The last round's.
+	stats   []*proto.StatWeightsStatProgress // The last round's.
+	dropped []proto.EpMetric                 // The last round's.
 }
 
 func (r *roundDecideStatWeights) Extract(lane int32, result *proto.RaidSimResult) *proto.RoundBlock {
@@ -1029,12 +1035,13 @@ func (r *roundDecideStatWeights) Decide(round int32, live []int32, blocks []*pro
 	}
 	r.error = got.PrecisionError
 	r.stats = got.WeightStats
+	r.dropped = got.DroppedMetrics
 	return rounds.Decision{Leave: got.Leave, End: got.End, ProjectedIterations: got.ProjectedIterations}
 }
 
 // The request's lanes run natively and decided by RoundDecide alone give, byte for byte, the weights of the native run,
-// which stops every stat at the same count, and its last round's ± and stats are the native run's last report's. The
-// native run names every stat from its first report on. Returns the decided run's weights inputs.
+// which stops every stat at the same count, and its last round's ±, stats and dropped metrics are the native run's last
+// report's. The native run names every stat from its first report on. Returns the decided run's measurement.
 func checkStatWeightsThroughRoundDecide(t *testing.T, request *proto.StatWeightsRequest) *proto.StatWeightsCalcRequest {
 	t.Helper()
 	progress := make(chan *proto.ProgressMetrics, 10000)
@@ -1077,8 +1084,11 @@ func checkStatWeightsThroughRoundDecide(t *testing.T, request *proto.StatWeights
 	if want.Error != nil || !slices.Equal(gotBytes, wantBytes) {
 		t.Fatalf("weights through RoundDecide %v, want the native run's %v", got, want)
 	}
-	if last == nil || last.PrecisionError != rule.error || last.PrecisionTarget != request.GetTarget().GetEpCi() {
-		t.Fatalf("the native run's last report %v, want ± %v against %v", last, rule.error, request.GetTarget().GetEpCi())
+	if target := request.Plan.GetTarget().GetEpCi(); last == nil || last.PrecisionError != rule.error || last.PrecisionTarget != target {
+		t.Fatalf("the native run's last report %v, want ± %v against %v", last, rule.error, target)
+	}
+	if !slices.Equal(last.WeightDroppedMetrics, rule.dropped) || !slices.Equal(rule.calc.DroppedMetrics, rule.dropped) {
+		t.Fatalf("dropped are %v in the native run's last report, %v in the last round through RoundDecide and %v in its measurement", last.WeightDroppedMetrics, rule.dropped, rule.calc.DroppedMetrics)
 	}
 	if !slices.EqualFunc(last.WeightStats, rule.stats, func(a, b *proto.StatWeightsStatProgress) bool { return googleProto.Equal(a, b) }) {
 		t.Fatalf("the native run's last report names the stats %v, and the last round through RoundDecide %v", last.WeightStats, rule.stats)
@@ -1113,6 +1123,17 @@ func TestStatWeightsThroughRoundDecideMatchNativeWithATarget(t *testing.T) {
 	}
 	if len(stops) < 2 || !between {
 		t.Errorf("the stats stop at %v iterations per side, want two counts or more, one past %d and under %d", stops, floor, multiplier*floor)
+	}
+}
+
+// The tank's expertise weighs less in DTPS than its ± at these counts, so DTPS, targeted under it, leaves the target. The
+// native run's report names it as the last round through RoundDecide does.
+func TestStatWeightsThroughRoundDecideMatchNativeWithADroppedMetric(t *testing.T) {
+	request := statWeightsRequestFor(presimTankRequest(), 0, []proto.Stat{proto.Stat_StatStrength, proto.Stat_StatExpertiseRating}, &proto.StatWeightsTarget{EpCi: 0.3, MaxIterationMultiplier: 2})
+	dtps := request.Plan.Metrics[proto.EpMetric_EpMetricDtps]
+	dtps.Reference, dtps.Targeted = proto.Stat_StatExpertiseRating, true
+	if calc := checkStatWeightsThroughRoundDecide(t, request); !slices.Equal(calc.DroppedMetrics, []proto.EpMetric{dtps.Metric}) {
+		t.Errorf("the run dropped %v, want DTPS", calc.DroppedMetrics)
 	}
 }
 

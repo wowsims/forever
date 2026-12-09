@@ -64,7 +64,15 @@ func (testSuite *IndividualTestSuite) TestStatWeights(testName string, swr *prot
 	testSuite.testNames = append(testSuite.testNames, testName)
 
 	result := StatWeights(swr)
-	weights := stats.WeightsFromUnitStatsProto(result.Dps.EpValues)
+	if result.Error != nil {
+		panic("stat weights failed to run: " + result.Error.Message)
+	}
+	epValues := NewUnitStats()
+	for _, stat := range result.Stats {
+		unitStat := stats.UnitStatFromIdx(int(stat.UnitStat))
+		epValues.AddStat(unitStat, EpValueOf(result, proto.EpMetric_EpMetricDps, unitStat).Ep)
+	}
+	weights := stats.WeightsFromUnitStatsProto(epValues.ToProto())
 
 	testSuite.testResults.StatWeightsResults[testName] = &proto.StatWeightsTestResult{
 		Weights: toFixedStats(weights[:], storagePrecision),
