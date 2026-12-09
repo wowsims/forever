@@ -1,5 +1,5 @@
 // How many target dummies a page starts with: what its defaults.siml says, or the count of a spec that keeps its
-// defaults in TypeScript. And that it starts with no EP reference pick.
+// defaults in TypeScript, and that the defaults clear the EP reference picks.
 import { APLRotation } from '@generated/proto/apl';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { ConsumesSpec, EquipmentSpec, Spec, Stat } from '@generated/proto/common';

@@ -783,7 +783,7 @@ func TestStatWeightsRefuseAPlanThatCannotRun(t *testing.T) {
 		{"no plan", nil, "at least one metric"},
 		{"no metric", &proto.EpPlan{Stats: agility}, "at least one metric"},
 		{"a metric outside the enum", &proto.EpPlan{Stats: agility, Metrics: []*proto.EpPlanMetric{{Metric: 6, Reference: proto.Stat_StatAgility}}}, "unknown metric 6"},
-		{"a metric listed twice",&proto.EpPlan{Stats: agility, Metrics: []*proto.EpPlanMetric{dps(false), dps(true)}}, "EpMetricDps twice"},
+		{"a metric listed twice", &proto.EpPlan{Stats: agility, Metrics: []*proto.EpPlanMetric{dps(false), dps(true)}}, "EpMetricDps twice"},
 		{"a reference stat it does not weigh", &proto.EpPlan{Stats: []proto.Stat{proto.Stat_StatStrength}, Metrics: []*proto.EpPlanMetric{dps(false)}}, "StatAgility"},
 		{"the chance of death targeted", &proto.EpPlan{Stats: agility, Metrics: []*proto.EpPlanMetric{dps(true), deathTargeted}}, "EpMetricDeath"},
 		{"a target with no targeted metric", &proto.EpPlan{Stats: agility, Metrics: []*proto.EpPlanMetric{dps(false)}, Target: &proto.StatWeightsTarget{EpCi: 0.05}}, "targeted metric"},
@@ -1042,16 +1042,11 @@ func TestStatWeightsTargetRunAtTheCapIsTheFixedRun(t *testing.T) {
 // cap, and a run that needs more iterations gets them.
 func TestStatWeightsTargetModeRunsToTheTargetOrTheCap(t *testing.T) {
 	const probePerSide, multiplier = StatWeightTargetProbeIterations / 2, 4
-	weighed := []stats.UnitStat{attackPowerUnitStat, hitRatingUnitStat}
-	scales := map[stats.UnitStat]float64{attackPowerUnitStat: 1, hitRatingUnitStat: HitRatingPerHitPercent}
-
 	probe := weaponTesterTargetRun().probe
-	target := math.Inf(1)
-	for _, stat := range weighed {
-		target = min(target, EpValueOf(probe, dpsMetric, stat).EpCi/scales[stat]/2)
-	}
+	// Hit rating's probe ± over 1.5 needs about 2.25 times its probe's samples, inside the cap of 4.
+	target := EpValueOf(probe, dpsMetric, hitRatingUnitStat).EpCi / 1.5
 	if target == 0 {
-		t.Fatal("a stat has no spread, so there is nothing to top up")
+		t.Fatal("hit rating has no spread, so there is nothing to top up")
 	}
 
 	request := weaponTesterHitStatWeightsRequest()
@@ -1060,15 +1055,13 @@ func TestStatWeightsTargetModeRunsToTheTargetOrTheCap(t *testing.T) {
 	if result.Error != nil {
 		t.Fatal(result.Error.Message)
 	}
-	for _, stat := range weighed {
-		sides := map[stats.UnitStat]int32{attackPowerUnitStat: 2, hitRatingUnitStat: 1}[stat]
-		samples := statResultOf(result, stat).Samples
-		if samples <= statResultOf(probe, stat).Samples {
-			t.Errorf("stat %d kept its probe's %v samples", stat, samples)
+	for _, stat := range []stats.UnitStat{attackPowerUnitStat, hitRatingUnitStat} {
+		if ci := EpValueOf(result, dpsMetric, stat).EpCi; ci > target {
+			t.Errorf("stat %d shows ± %v over the target %v", stat, ci, target)
 		}
-		if ci := EpValueOf(result, dpsMetric, stat).EpCi / scales[stat]; ci > target && samples != sides*probePerSide*multiplier {
-			t.Errorf("stat %d shows ± %v over the target %v with %v samples, under the cap", stat, ci, target, samples)
-		}
+	}
+	if samples := statResultOf(result, hitRatingUnitStat).Samples; samples <= statResultOf(probe, hitRatingUnitStat).Samples || samples >= probePerSide*multiplier {
+		t.Errorf("hit rating stops at %d samples, want past its probe's and before the cap", samples)
 	}
 }
 

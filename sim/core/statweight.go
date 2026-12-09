@@ -58,14 +58,13 @@ func (weights statWeights) isUnmeasurable(metric proto.EpMetric) bool {
 	return math.Abs(weights.mean[metric]) < weights.halfWidth(rounds.Z50, metric)
 }
 
-// The stat's EP and the EP's stdev, per point of the stat. A weight of 0, the stat's or the reference stat's, gives 0
-// for both.
+// The stat's EP and the EP's stdev, per point of the stat. A reference weight of 0 gives 0 for both.
 func (weights statWeights) ep(reference statWeights, metric proto.EpMetric) (ep, stdev float64) {
-	weight, refWeight := weights.mean[metric], reference.mean[metric]
-	if weight == 0 || refWeight == 0 {
+	refWeight := reference.mean[metric]
+	if refWeight == 0 {
 		return 0, 0
 	}
-	return weight / refWeight, weights.stdev[metric] / math.Abs(refWeight)
+	return weights.mean[metric] / refWeight, weights.stdev[metric] / math.Abs(refWeight)
 }
 
 // The reference stat's weights, which are all 0 for a stat the run did not weigh.
@@ -308,7 +307,7 @@ func matchesBaseline(side *proto.StatWeightsSidePairs) bool {
 
 // The result of a run's measurement under the plan's reference stats, or under those calc.references names.
 func computeStatWeights(calc *proto.StatWeightsCalcRequest) *proto.StatWeightsResult {
-	// The plan as run: a reference stat the run did not weigh is the metric's status, not an error.
+	// Validates the plan as run. A reference stat from calc.references that the run did not weigh is the metric's status.
 	if err := validateEpPlan(calc.Plan); err != nil {
 		return &proto.StatWeightsResult{Error: err}
 	}

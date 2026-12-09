@@ -202,7 +202,7 @@ message StatWeightsRule {
 	reserved "target", "ep_reference_stat", "hps_reference_stat";
 	repeated StatWeightsStatData stats = 4;
 	int32 floor_iterations = 5; // Per lane: with a target, no lane leaves before it but at the cap.
-	EpPlan plan = 6; // Without a target, every lane runs max_iterations; deciding a round refuses a target with an ep_ci of 0 or below.
+	EpPlan plan = 6; // Without a target, every lane runs max_iterations. Deciding a round refuses a target with an ep_ci of 0 or below.
 }
 
 // A rule's state after a round. Only Go writes and reads it.
@@ -1058,6 +1058,24 @@ message StatWeightsCalcRequest {
 	repeated EpPlanMetric references = 11; // The reference stats to compute the result under, by metric. A metric with none keeps the plan's. Only metric and reference are read.
 }
 
+// The three top-up messages below are not sent; they stay declared so their names and field numbers are not reused.
+message StatWeightsTopUpRequest {
+	StatWeightsCalcRequest calc = 1;
+	StatWeightsTarget target = 2;
+	int32 passes = 3; // The top-up passes already run.
+}
+
+// Target iteration totals per side. An empty stats list means every stat has reached the target or
+// the passes have run out.
+message StatWeightsTopUpPlan {
+	int32 baseline_iterations = 1;
+	repeated StatWeightsStatIterations stats = 2;
+}
+message StatWeightsStatIterations {
+	int32 unit_stat = 1;
+	int32 iterations = 2;
+}
+
 enum EpMetricStatus {
 	EpMetricStatusUnknown = 0;
 	EpMetricStatusMeasured = 1;
@@ -1070,8 +1088,8 @@ enum EpMetricStatus {
 message EpValue {
 	double weight = 1; // The metric's change per point of the stat.
 	double weight_ci = 2; // Its 90% ±.
-	double ep = 3; // The weight over the reference stat's, with its sign; 0 unless the metric's status is measured.
-	double ep_ci = 4; // Its 90% ±, which a target holds per rating point; 0 where ep is.
+	double ep = 3; // The weight over the reference stat's, with its sign. 0 unless the metric's status is measured.
+	double ep_ci = 4; // Its 90% ±, in the stat's own unit. A target holds it per rating point. 0 unless the metric's status is measured.
 }
 
 message EpMetricResult {

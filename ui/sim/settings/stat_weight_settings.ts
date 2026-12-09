@@ -36,12 +36,20 @@ export const epReferencePicksToProto = (player: Player<any>): EpReferencePicks =
 	return EpReferencePicks.create({ damage: pickOf(damage), healing: pickOf(healing), mitigation: pickOf(mitigation) });
 };
 
-/** Settings without epReferences hold the picks in the three older fields, where 0 is no pick. */
-export const loadEpReferencePicks = (player: Player<any>, settings: IndividualSimSettings) => {
+/** The picks the settings hold: their epReferences, or without it the three older fields, where 0 is no pick. */
+export const epReferencePicksOf = (settings: IndividualSimSettings): EpReferencePicks => {
+	if (settings.epReferences) return settings.epReferences;
+	const picks = EpReferencePicks.create();
 	for (const group of EP_REFERENCE_GROUPS) {
-		const field = EP_REFERENCE_FIELDS[group];
-		player.setRefStat(field, settings.epReferences ? settings.epReferences[group]?.stat : settings[field] || undefined);
+		const stat = settings[EP_REFERENCE_FIELDS[group]];
+		if (stat) picks[group] = { stat };
 	}
+	return picks;
+};
+
+export const loadEpReferencePicks = (player: Player<any>, settings: IndividualSimSettings) => {
+	const picks = epReferencePicksOf(settings);
+	for (const group of EP_REFERENCE_GROUPS) player.setRefStat(EP_REFERENCE_FIELDS[group], picks[group]?.stat);
 };
 
 // Stat-weight modal settings. Values live in the sim store
@@ -119,33 +127,6 @@ export class StatWeightActionSettings {
 			excludedPseudoStats: this.excludedPseudoStats,
 			...precisionToProto(this.precision),
 		});
-	}
-
-	/**
-	 * Check if a stat should be excluded from weight calculation.
-	 * @param stat
-	 * @returns true if stat should be excluded.
-	 */
-	isStatExcludedFromCalc(stat: Stat): boolean {
-		return !!this.excludedStats.includes(stat);
-	}
-
-	/**
-	 * Check if a pseudostat should be excluded from weight calculation.
-	 * @param pseudoStat
-	 * @returns true if pseudostat should be excluded.
-	 */
-	isPseudoStatExcludedFromCalc(pseudoStat: PseudoStat): boolean {
-		return !!this.excludedPseudoStats.includes(pseudoStat);
-	}
-
-	/**
-	 * Check if a unitstat should be excluded from weight calculation.
-	 * @param unitstat
-	 * @returns true if unitstat should be excluded.
-	 */
-	isUnitStatExcludedFromCalc(unitstat: UnitStat): boolean {
-		return unitstat.isStat() ? this.isStatExcludedFromCalc(unitstat.getStat()) : this.isPseudoStatExcludedFromCalc(unitstat.getPseudoStat());
 	}
 
 	/**

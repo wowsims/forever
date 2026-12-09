@@ -37,7 +37,7 @@ import { trackEvent } from '../../../../tracking/utils';
 import { epWeightsWithoutExcluded } from '../../model/ep_math';
 import { buildEpPlan, EP_METRICS, epReferences, shownEpMetrics, weighableStats } from '../../model/ep_plan';
 import { columnEntries, combineEp, type EpEntry, widestEntry, withEpEntries } from '../../model/ep_result';
-import { epFilterScope, withWeaponSkillEpPseudoStats } from '../../model/ep_unit_stats';
+import { epFilterScope, isEpStat, withWeaponSkillEpPseudoStats } from '../../model/ep_unit_stats';
 import { currentEpColumn, metricColumns } from '../../model/stats_table';
 import { SavedEpWeights } from '../SavedEpWeights';
 import { EpReferenceOptions } from './EpReferenceOptions';
@@ -174,7 +174,8 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	}, [sim, result, references]);
 
 	const writeEntries = useCallback((entries: EpEntry[]) => player.setEpWeights(withEpEntries(player.getEpWeights(), entries)), [player]);
-	const included = useCallback((entries: EpEntry[]) => entries.filter(({ stat }) => !isExcluded(stat)), [isExcluded]);
+	// A stat the run weighed without a row of its own, such as Armor without modifiers, keeps its saved EP.
+	const included = useCallback((entries: EpEntry[]) => entries.filter(({ stat }) => isEpStat(stat, epStatSet) && !isExcluded(stat)), [epStatSet, isExcluded]);
 	const restoreDefaults = useCallback(
 		() =>
 			player.setEpWeights(

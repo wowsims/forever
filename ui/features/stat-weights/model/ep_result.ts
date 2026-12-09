@@ -14,11 +14,16 @@ export interface EpEntry {
 
 export interface CombinedEp {
 	entries: EpEntry[];
-	/** The first metric the ratios use that has no value to combine. The entries leave it at 0. */
+	/** The first metric the ratios use that has no EPs: the result lacks it, or its status is not measured. The entries leave it out. */
 	blockedBy?: EpMetric;
 }
 
-const statIndex = (result: StatWeightsResult, stat: UnitStat) => result.stats.findIndex(({ unitStat }) => UnitStat.fromIndex(unitStat).equals(stat));
+const UNIT_STATS = UnitStat.getAll();
+
+const statIndex = (result: StatWeightsResult, stat: UnitStat) => {
+	const index = UNIT_STATS.findIndex(entry => entry.equals(stat));
+	return result.stats.findIndex(({ unitStat }) => unitStat === index);
+};
 
 export const epMetricResult = (result: StatWeightsResult, metric: EpMetric): EpMetricResult | undefined =>
 	result.metrics.find(entry => entry.metric === metric);
@@ -30,7 +35,7 @@ export const epValueOf = (result: StatWeightsResult, metric: EpMetric, stat: Uni
 
 const weightedSum = (result: StatWeightsResult, parts: ReadonlyArray<{ ratio: number; values: EpValue[] }>, kind: EpValueKind): EpEntry[] =>
 	result.stats.map(({ unitStat }, index) => {
-		const entry = { stat: UnitStat.fromIndex(unitStat), value: 0, ci: 0 };
+		const entry = { stat: UNIT_STATS[unitStat], value: 0, ci: 0 };
 		for (const { ratio, values } of parts) {
 			const { ep, epCi, weight, weightCi } = values[index];
 			entry.value += ratio * (kind === 'ep' ? ep : weight);

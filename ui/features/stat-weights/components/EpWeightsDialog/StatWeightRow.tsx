@@ -140,7 +140,7 @@ export const StatWeightRow = ({
 	const excluded = isExcluded(stat);
 	const rowResult = excluded ? null : result;
 	const currentEp = epWeights.getUnitStat(stat);
-	// A blocked metric's EPs all read 0, so their sum says nothing about the current weight.
+	// A blocked metric has no EPs to sum, so the sum says nothing about the current weight.
 	const weightedEp = combinedEp?.blockedBy === undefined ? combinedEp?.entries.find(entry => entry.stat.equals(stat))?.value : undefined;
 
 	return (

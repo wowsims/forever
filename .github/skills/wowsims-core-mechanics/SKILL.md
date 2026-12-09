@@ -411,19 +411,26 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       (`ProgressMetrics.weight_dropped_metrics`, `RoundDecideResult.dropped_metrics`).
 - **One plan describes a stat weights run, and Go alone computes its result.** `StatWeightsRequest.plan` (`EpPlan`)
   lists the stats, the pseudo stats, each metric with its reference stat and whether the target holds it, and the
-  target. `validateEpPlan` (`sim/core/statweight.go`) refuses a plan with no metric, an unknown metric, a metric listed
-  twice, a reference stat the plan does not weigh, a targeted chance of death, and a target with no targeted metric.
-    - `computeStatWeights` writes every weight, EP and 90 % ±. The UI divides nothing and only sums columns by the EP
+  target.
+    - `validateEpPlan` (`sim/core/statweight.go`) refuses these plans:
+        - a plan with no metric, or with an unknown metric
+        - a plan that lists a metric twice
+        - a plan with a reference stat it does not weigh
+        - a plan that targets the chance of death
+        - a plan with a target and no targeted metric
+    - `computeStatWeights` writes every weight, EP and 90 % ±. The UI divides nothing. It only sums columns by the EP
       ratios (`combineEp` in `ui/features/stat-weights/model/ep_result.ts`).
     - An EP keeps its sign: the stat's weight over the reference stat's weight.
-    - Each metric has a status (`EpMetricStatus`). `Measured` has EPs. The others have weights only, and their EPs read
-      0: `Dropped`, `ReferenceWeighsNothing` (the reference stat's weight is exactly 0) and `ReferenceNotWeighed` (the
-      run has no lanes for the reference stat).
+    - Each metric has a status (`EpMetricStatus`). `Measured` has EPs. The other statuses have weights only, and their
+      EPs read 0:
+        - `Dropped`
+        - `ReferenceWeighsNothing`: the reference stat's weight is exactly 0.
+        - `ReferenceNotWeighed`: the run has no lanes for the reference stat.
     - The result carries the run's measurement (`StatWeightsResult.measurement`). `statWeightCompute` takes it again
-      with other reference stats (`StatWeightsCalcRequest.references`) and answers with no new sim, natively and in the
-      browser (`Sim.recomputeStatWeights` in `ui/sim/sim.ts`). A targeted metric under a reference stat the run did not
-      decide by reads `targeted` false, and it is `Dropped` when that reference stat's weight is within its own 50 % ±
-      of 0.
+      with other reference stats (`StatWeightsCalcRequest.references`). It answers with no new sim, natively and in the
+      browser (`Sim.recomputeStatWeights` in `ui/sim/sim.ts`).
+    - If the run did not decide by a targeted metric's reference stat, the metric reads `targeted` false. If that
+      reference stat's weight is within its own 50 % ± of 0, the metric is `Dropped`.
 - **A stat sweep runs each stat as one run whose lanes are its steps** (`rounds.Sweep` in `sim/core/rounds/sweep.go`).
   Natively it is `runStatSweep` in `sim/core/statsweep.go`, also on `/statSweepAsync`. On two or more wasm workers it
   is `runConcurrentStatSweep` in `ui/sim/wasm/stat_sweep.ts`.

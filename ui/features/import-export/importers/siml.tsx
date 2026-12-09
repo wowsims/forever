@@ -1,11 +1,12 @@
 import { Player as PlayerProto } from '@generated/proto/api';
 import { APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Cooldowns, EquipmentSpec, Spec } from '@generated/proto/common';
-import { IndividualSimSettings, SimSettings } from '@generated/proto/ui';
+import { EpReferencePicks, IndividualSimSettings, SimSettings } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import type { IMessageType, JsonObject } from '@protobuf-ts/runtime';
 import { SIM_CATEGORY_OF_KEY, SimSettingCategories } from '@sim/constants/sim_settings';
 import { Database } from '@sim/proto/database';
+import { epReferencePicksOf } from '@sim/settings/stat_weight_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { batch } from '@sim/state/batch';
 import { withViewerStatFilters } from '@sim/state/stat_filter_sharing';
@@ -18,7 +19,7 @@ import { located, parseSiml, specField } from '../siml_client';
 import { type ImporterDefinition, ImportProblems } from './types';
 
 // The messages whose every field is a setting of its own. Any other message is one setting.
-const BY_FIELD: ReadonlySet<IMessageType<any>> = new Set([IndividualSimSettings, PlayerProto, SimSettings]);
+const BY_FIELD: ReadonlySet<IMessageType<any>> = new Set([IndividualSimSettings, PlayerProto, SimSettings, EpReferencePicks]);
 
 /**
  * `page` with each field of `file` that its JSON writes: a message of BY_FIELD field by field, any other whole. The
@@ -48,6 +49,8 @@ const importSiml = async (host: IndividualSimHost<any>, text: string, path: stri
 	if (errors.length) throw new ImportProblems(i18n.t('import.siml.error_problems'), errors.map(located));
 
 	const settings = parsed.settings ?? IndividualSimSettings.create();
+	// The page's settings always hold epReferences, which a load reads before the older fields a file may write.
+	if (settings.dpsRefStat || settings.healRefStat || settings.tankRefStat) settings.epReferences = epReferencePicksOf(settings);
 	const player = settings.player ?? PlayerProto.create();
 	// `cooldowns:` is the one rotation section that leaves the rotation alone (sim/siml/SPEC.md §6.2): a file with no
 	// other loads no rotation, which the player would load as Auto.

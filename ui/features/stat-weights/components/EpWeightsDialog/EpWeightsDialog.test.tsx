@@ -537,6 +537,20 @@ describe('EpWeightsDialog', () => {
 		expect(savedEps(STRENGTH, STAMINA)).toEqual([2, 6]);
 	});
 
+	it('keeps the saved EP of a weighed stat without a row on Update EP and copy', async () => {
+		const armorNoMods = UnitStat.fromStat(Stat.StatArmorNoMods);
+		weights.push([armorNoMods, 4]);
+		player.computeStatWeights.mockImplementation(async plan => simulate({ ...plan, stats: [...plan.stats, Stat.StatArmorNoMods] }));
+		player.epWeights = new Stats().withUnitStat(armorNoMods, 6);
+		renderDialog();
+		await click(calculate());
+
+		await click(updateEp());
+		expect(savedEps(STRENGTH, armorNoMods)).toEqual([1, 6]);
+		await click(copyButton('dps_weight'));
+		expect(savedEps(STRENGTH, armorNoMods)).toEqual([2, 6]);
+	});
+
 	describe('calculating', () => {
 		const holdRun = () => {
 			const run = {} as { report: (metrics: Parameters<typeof ProgressMetrics.create>[0]) => void; finish: () => void };
