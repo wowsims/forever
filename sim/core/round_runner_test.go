@@ -195,7 +195,10 @@ func TestRoundDecideMatchesTheStatWeightsRule(t *testing.T) {
 			t.Errorf("%s: the rule dropped %v, want %v", name, rule.dropped, c.dropped)
 		}
 		if c.dropped != nil {
-			weights, _ := calcStatWeights(rule.calc())
+			weights, err := calcStatWeights(rule.calc())
+			if err != nil {
+				t.Fatalf("%s: %s", name, err.Message)
+			}
 			weight, ci := weights.Hps.Weights.Get(intellect), rounds.HalfWidth(rounds.Z50, weights.Hps.WeightsStdev.Get(intellect), weights.SampleCounts.Get(intellect))
 			if math.Abs(weight) < ci {
 				t.Errorf("%s: intellect's HPS weight ends at %v ± %v, want it clear of 0, so only the saved state keeps HPS out", name, weight, ci)
