@@ -105,6 +105,7 @@ export const generateRequestId = (type: SimRequest) => {
 
 export class WorkerPool {
 	private readonly concurrencyPool: WorkerPoolManager<SimWorker>;
+	private readonly runningRequestIds = new Set<string>();
 
 	constructor(numWorkers: number) {
 		this.concurrencyPool = new WorkerPoolManager<SimWorker>({
@@ -294,6 +295,16 @@ export class WorkerPool {
 	}
 
 	/**
+	 * Asks the local server to abort every async request still running, with requests that outlive the page. The
+	 * worker's own abort may not reach the server, as the browser stops the worker with the page.
+	 */
+	abortOnServer() {
+		for (const requestId of this.runningRequestIds) {
+			fetch('/abortById', { method: 'POST', body: AbortRequest.toBinary(AbortRequest.create({ requestId })) as BodyInit, keepalive: true }).catch(noop);
+		}
+	}
+
+	/**
 	 * Check if workers are net workers or wasm workers.
 	 * @returns True if workers are running wasm.
 	 */
@@ -325,6 +336,7 @@ export class WorkerPool {
 			await worker.sendAbortById(id);
 		});
 		try {
+			this.runningRequestIds.add(id);
 			worker.addSimTaskRunning(id, totalIterations);
 			const finalProgress: Promise<ProgressMetrics> = new Promise((resolve, reject) => {
 				// Add handler for the progress events
@@ -346,6 +358,7 @@ export class WorkerPool {
 			});
 			return await Promise.race([finalProgress, apiCallResult]);
 		} finally {
+			this.runningRequestIds.delete(id);
 			unsubscribeAbort?.();
 			worker.updateSimTask(id, 0);
 			worker.ignoreResultId(this.getProgressName(id));

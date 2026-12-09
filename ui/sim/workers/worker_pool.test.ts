@@ -1,4 +1,4 @@
-import { ComputeStatsRequest, ComputeStatsResult, ProgressMetrics, RaidSimRequest, RaidSimResult, SimOptions } from '@generated/proto/api';
+import { AbortRequest, ComputeStatsRequest, ComputeStatsResult, ProgressMetrics, RaidSimRequest, RaidSimResult, SimOptions } from '@generated/proto/api';
 import type { WorkerReceiveMessage, WorkerSendMessage } from '@worker/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -118,5 +118,24 @@ describe('WorkerPool on a worker whose sim runtime has stopped', () => {
 
 		await expect(pool.computeStats(ComputeStatsRequest.create())).rejects.toThrow('stopped');
 		await expect(raidSim).rejects.toThrow('stopped before answering');
+	});
+});
+
+describe('WorkerPool.abortOnServer', () => {
+	it('sends the server an abort that outlives the page for each request still running', async () => {
+		const fetch = vi.fn(() => Promise.resolve(new Response()));
+		vi.stubGlobal('fetch', fetch);
+		const pool = new WorkerPool(1);
+		await pool.raidSimAsync(request('finished'), noop, signals);
+		FakeWorker.answerRaidSims = false;
+		void pool.raidSimAsync(request('running'), noop, signals);
+		await vi.waitFor(() => expect(raidSimsPosted()).toEqual([2]));
+
+		pool.abortOnServer();
+
+		expect(fetch).toHaveBeenCalledOnce();
+		const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+		expect([url, init.method, init.keepalive]).toEqual(['/abortById', 'POST', true]);
+		expect(AbortRequest.fromBinary(init.body as Uint8Array).requestId).toBe('running');
 	});
 });

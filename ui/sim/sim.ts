@@ -208,6 +208,12 @@ export class Sim {
 		this.setWasmConcurrency(wasmConcurrencySetting);
 		this.setShowPowerTools(this.env.storage.getItem(SHOW_POWER_TOOLS_STORAGE_KEY) === 'true');
 
+		// A native run goes on in the local server after its page is gone, so the page aborts it on the way out. A wasm
+		// run stops with its worker. A page put in the back/forward cache loses its runs too.
+		this.env.onPageHide(() => {
+			if (this.isNative) this.workerPool.abortOnServer();
+		});
+
 		this.signalManager = new SimSignalManager();
 		this.runs = new SimRuns(this.store, this.signalManager);
 
