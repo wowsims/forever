@@ -97,7 +97,7 @@ describe('BulkSettings Drops run card on the fixture database', () => {
 		expect(simulate().disabled).toBe(false);
 	});
 
-	it('notes behind the Items picked help icon the one-handers and off-hand items the worn two-hander skips', async () => {
+	it('notes behind the Items selected help icon the one-handers and off-hand items the worn two-hander skips', async () => {
 		const player = mount();
 		expect(screen.queryByTestId('drops-run-picked-help')).toBeNull();
 

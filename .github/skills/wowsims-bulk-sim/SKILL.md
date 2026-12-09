@@ -616,7 +616,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       `estimateRankToBaselineIterations`).
     - The row for the iterations, `TotalIterations`, is shared with the Gear and Builds cards and carries the limit
       warning.
-    - Under a worn two-hander a help icon on Items picked says the picked one-handers and off-hand items are skipped,
+    - Under a worn two-hander a help icon on Items selected says the picked one-handers and off-hand items are skipped,
       since they make no candidate (`dropsTwoHanderSkipped`). The count places each pick in every slot
       `getEligibleItemSlots` and `canEquipItem` allow, as `single_change` does. The generator itself says nothing.
 - Drops results: `dropsStarted` and `dropsResults` are the mode's own, like Gear's and Builds'.
