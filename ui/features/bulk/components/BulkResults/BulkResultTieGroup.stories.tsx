@@ -13,7 +13,8 @@ const meta = {
 		children: [
 			<BulkResultRowView
 				key="sword"
-				showDamage
+				showValue
+				unit="DPS"
 				avg={1412.37}
 				plusMinus={11.8}
 				isBase={false}
@@ -24,7 +25,8 @@ const meta = {
 			</BulkResultRowView>,
 			<BulkResultRowView
 				key="ring"
-				showDamage
+				showValue
+				unit="DPS"
 				avg={1409.91}
 				plusMinus={11.6}
 				isBase={false}
@@ -46,7 +48,8 @@ export const Default: Story = {};
 const listRow = (key: string, avg: number, beforeGroup = false) => (
 	<BulkResultRowView
 		key={key}
-		showDamage
+		showValue
+		unit="DPS"
 		avg={avg}
 		plusMinus={11.8}
 		isBase={false}

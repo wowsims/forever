@@ -1,4 +1,4 @@
-import { DistributionMetrics } from '@generated/proto/api';
+import { DistributionMetrics, type PrecisionMetric } from '@generated/proto/api';
 import type { APLRotation } from '@generated/proto/apl';
 import type { Encounter, UnitStats } from '@generated/proto/common';
 import type { SavedSettings } from '@generated/proto/ui';
@@ -18,6 +18,7 @@ export type BulkRankingStepName = 'narrow' | 'sort';
 
 export interface TopGearResult {
 	gear: Gear;
+	/** The batch's ranking metric (`BulkResults.metric`), DPS unless the user picked another. */
 	dpsMetrics: DistributionMetrics;
 	pairedErrorToBaseline?: number;
 	tieGroup?: number;
@@ -40,6 +41,8 @@ export interface BulkPickerEntry {
 }
 
 export interface BulkResults {
+	/** What the rows rank by and their `dpsMetrics` measure. DTPS and TMI rank lower values first. */
+	metric: PrecisionMetric;
 	chains: BulkRankedResult[][];
 	/** The row every gain is measured against: the current gear's, or the best row when the batch did not sim the current setup. */
 	originalGearResults: BulkRankedResult;
@@ -114,6 +117,8 @@ export interface BulkSimOverrides {
 	 * A cap that covers every candidate skips culling.
 	 */
 	topResults?: number;
+	/** What the sim ranks by. It is DPS when absent. */
+	metric?: PrecisionMetric;
 }
 
 export interface BulkEncounterResults {
