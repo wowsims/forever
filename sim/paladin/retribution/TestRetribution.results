@@ -1317,8 +1317,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-JusticeBattlegear"
  value: {
-  dps: 938.45967
-  tps: 766.9821
+  dps: 943.06317
+  tps: 770.66489
   dtps: 5.50989
   hps: 41.92479
  }

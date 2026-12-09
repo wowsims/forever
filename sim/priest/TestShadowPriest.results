@@ -1407,10 +1407,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-RaimentsofConviction"
  value: {
-  dps: 882.33448
-  tps: 655.72614
+  dps: 890.15614
+  tps: 661.21144
   dtps: 5.8749
-  hps: 106.70177
+  hps: 107.53861
  }
 }
 dps_results: {

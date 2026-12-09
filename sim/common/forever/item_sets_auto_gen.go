@@ -1290,7 +1290,9 @@ func RegisterAllSetBonuses() {
 		3: {1301047},
 		// Increases Attack Power against Humanoids by 36.
 		// https://www.wowhead.com/forever/spell=1301088
-		4: {1301088},
+		// +24 Attack Power.
+		// https://www.wowhead.com/forever/spell=1335843
+		4: {1301088, 1335843},
 		// Reduces the cost of your Eviscerate and Death Mark abilities by 5 Energy.
 		// https://www.wowhead.com/forever/spell=1301708
 		5: {1301708},
@@ -1329,7 +1331,9 @@ func RegisterAllSetBonuses() {
 		3: {1301053},
 		// Increases damage done by your spells and effects by up to 21 when fighting Elementals.
 		// https://www.wowhead.com/forever/spell=1301092
-		4: {1301092},
+		// Increases damage and healing done by magical spells and effects by up to 14.
+		// https://www.wowhead.com/forever/spell=1335846
+		4: {1301092, 1335846},
 		// Reduces the cooldown of your Lightning Mastery spell by 30 sec.
 		// https://www.wowhead.com/forever/spell=1301711
 		5: {1301711},

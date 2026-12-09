@@ -1024,8 +1024,8 @@ dps_results: {
 dps_results: {
  key: "TestFFB-AllItems-ManaflareRegalia"
  value: {
-  dps: 905.41771
-  tps: 931.86143
+  dps: 916.23825
+  tps: 942.68196
  }
 }
 dps_results: {

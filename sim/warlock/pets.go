@@ -135,7 +135,7 @@ func meleeDemonStats(baseHealth float64) stats.Stats {
 }
 
 // What a demon takes from the warlock. Warlock Pet Scaling (416189) names the stats it inherits but states
-// no amounts for them, so the shares are hand-kept. Its one amount is the demon's -20% auto attack damage, which
+// no amounts for them, so the shares are hand-kept. Its one amount is the demon's -17% auto attack damage, which
 // a demon's swing does not take in game yet, a bug that is being fixed (EV-0280). The pet model sheet gives Stamina and Intellect a share of 0, yet its totals
 // give every demon more health and ~10,870 more mana than its own stats, all from the warlock.
 // Health is 2 a point of the warlock's Stamina, from the Nov 3 patch notes. Regen shares in EV-0080.

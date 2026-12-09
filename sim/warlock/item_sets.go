@@ -21,6 +21,7 @@ var (
 	unspokenPets      = spelldata.MustFind(26118)   // 3pc: the demons' damage
 	demonheartHit     = spelldata.MustFind(1300966) // 2pc: hit
 	demonheartDemons  = spelldata.MustFind(1301094) // 4pc: spell damage against Demons
+	demonheartPower   = spelldata.MustFind(1335846) // 4pc: spell damage and healing
 	demonheartLifeTap = spelldata.MustFind(1301715) // 5pc: Life Tap's mana
 )
 
@@ -182,8 +183,9 @@ var ItemSetDemonheartRaiment = core.NewItemSet(core.ItemSet{
 	Slots: sixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: parsedSetBonus(demonheartHit),
-		4: func(_ core.Agent, setBonusAura *core.Aura) {
+		4: func(agent core.Agent, setBonusAura *core.Aura) {
 			shared.AttachSpellDamageVersus(setBonusAura, demonheartDemons)
+			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, demonheartPower)
 		},
 		// "Your Life Tap generates 20% more Mana at no additional Health cost." No test wears it, since only
 		// four of the six pieces ship.

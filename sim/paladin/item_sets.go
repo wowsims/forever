@@ -39,8 +39,9 @@ var ItemSetJusticeBattlegear = core.NewItemSet(core.ItemSet{
 				ExposeToAPL(1300951)
 		},
 		4: func(agent core.Agent, setBonusAura *core.Aura) {
-			// +36 Attack Power against Undead.
+			// +36 Attack Power against Undead, and +24 Attack Power.
 			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, spelldata.MustFind(1301084))
+			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, spelldata.MustFind(1335843))
 			setBonusAura.ExposeToAPL(1301084)
 		},
 		5: func(_ core.Agent, setBonusAura *core.Aura) {

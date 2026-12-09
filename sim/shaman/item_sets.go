@@ -103,9 +103,9 @@ var ItemSetTheSpiritcallersRage = core.NewItemSet(core.ItemSet{
 		proto.ItemSlot_ItemSlotFeet,
 	},
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.ParsedSetBonus(spelldata.MustFind(1300957)), // +1% attack and casting speed
-		4: shared.ParsedSetBonus(spelldata.MustFind(1301090)), // +36 melee attack power against Elementals
-		5: shared.ParsedSetBonus(spelldata.MustFind(1301709)), // Stormstrike cooldown -0.5 sec
+		2: shared.ParsedSetBonus(spelldata.MustFind(1300957)),                              // +1% attack and casting speed
+		4: shared.ParsedSetBonus(spelldata.MustFind(1301090), spelldata.MustFind(1335843)), // +36 melee attack power against Elementals, +24 attack power
+		5: shared.ParsedSetBonus(spelldata.MustFind(1301709)),                              // Stormstrike cooldown -0.5 sec
 	},
 })
 
