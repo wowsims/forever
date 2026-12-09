@@ -78,7 +78,7 @@ Hand of Justice: 542 reports, too many to list; every warrior wearer stream on d
 - Game build: 1.60.1.71309 and 1.60.1.71346 by report date, after the hotfix of 2026-12-08 at about 21:00 UTC; whether
   each player relogged is not recorded
 - Date: casts from 2026-12-08 21:00 UTC to 2026-12-09 05:00 UTC
-- Pull request: not recorded
+- Pull request: #1490
 
 Take each wearer's own events in the fights whose gear puts the item in the main hand. Take every cast of the warrior
 that has a target, from 2026-12-08 21:00 UTC on. Leave a cast out if either of these holds:
