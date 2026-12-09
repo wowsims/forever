@@ -27,7 +27,7 @@ import { Gear } from '@sim/proto/gear';
 import { getGearIdentityKey } from '@sim/proto/items';
 import { Stats } from '@sim/proto/stats';
 import { raceToFaction } from '@sim/proto/utils';
-import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
+import { bulkState, loadStoredBulkDropsSettings, patchBulkState } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { type BulkMode, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
 import { ROUND_DEFAULT_TARGET_ERROR_PCT, ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
@@ -1138,6 +1138,28 @@ describe('the Drops combined gain', () => {
 		expect(bulkState(host.player).dropsResults).toHaveLength(1);
 	});
 
+	it('reads the combined request as the batch’s second step on the bar', async () => {
+		const host = dropsHost();
+		setDropsCombinedGain(host.player, true);
+		const bars: string[] = [];
+		const atTick = vi.fn();
+		vi.mocked(runCoreBulkSim)
+			.mockResolvedValueOnce(MAIN_RESULT as never)
+			.mockImplementationOnce(async (...args) => {
+				args[0].setSimProgress(ProgressMetrics.create({ completedIterations: 2_500, totalIterations: 10_000 }), 'title');
+				const { current, total, readout, steps } = bulkProgress(host.player)!;
+				bars.push(`${Math.ceil(current!)}/${total} ${readout}`);
+				atTick(steps.running);
+				return combinedResult(...args) as never;
+			});
+
+		await runBulkBatch(host);
+
+		// The Drops request is the first of two steps, and the one set is a quarter through.
+		expect(bars).toEqual(['625/1000 62%']);
+		expect(atTick).toHaveBeenCalledExactlyOnceWith(1);
+	});
+
 	it('sends a set two cards share once and gives it to both', async () => {
 		const host = dropsHost([DRAKKISATH, REND]);
 		const both = [UIItemSource.create(DROP_ITEMS[0].sources[0]), dropSource(1583, 10429)];
@@ -1195,6 +1217,7 @@ describe('the Drops combined gain', () => {
 
 		expect(calls()).toHaveLength(1);
 		expect(bulkState(host.player).dropsCombined).toBeNull();
+		expect(bulkProgress(host.player)).toMatchObject({ current: 1000, total: 1000 });
 	});
 });
 
@@ -1225,6 +1248,16 @@ describe('the Drops count', () => {
 
 		setBulkMode(host.player, 'drops');
 		await vi.waitFor(() => expect(vi.mocked(host.sim.getBulkCombinationCount).mock.calls.at(-1)![0].singleChange).toBe(true));
+	});
+
+	it('keeps the stored Drops picks when a setting changes before the sim is ready', () => {
+		const host = batchHost({ mode: 'drops' });
+		setDropsSources(host.player, [DRAKKISATH]);
+		initBulk(host);
+
+		setDropsCombinedGain(host.player, true);
+
+		expect(loadStoredBulkDropsSettings(host.player)).toMatchObject({ dropsSources: [DRAKKISATH], dropsCombinedGain: true });
 	});
 
 	it('loads the stored Drops filters, and counts the items they hide', async () => {
@@ -1421,6 +1454,39 @@ describe('the Drops cache', () => {
 		await runBulkBatch(host);
 
 		expect(calls().map(call => call[2].items.map(spec => spec.id))).toEqual([[102], [102]]);
+	});
+
+	it('builds the Combined gain sets from the held rows, and sends and stores the Combined gain request past the cache', async () => {
+		const host = cacheHost();
+		pickRing(host);
+		setDropsCombinedGain(host.player, true);
+		const ringUpgrade = { ...RING_ROW, dpsMetrics: { ...RING_ROW.dpsMetrics, avg: 1030 }, pairedDpsDiffToBaseline: 30 };
+		const combinedResult = async (_context: unknown, _signal: unknown, _settings: unknown, overrides: BulkSimOverrides) => ({
+			...CORE_RESULT,
+			topGearResults: (overrides.candidates ?? []).map(gear => ({
+				gear,
+				dpsMetrics: { avg: 1100, stdev: 1 },
+				pairedErrorToBaseline: 1,
+				pairedDpsDiffToBaseline: 70,
+			})),
+		});
+		vi.mocked(runCoreBulkSim)
+			.mockResolvedValueOnce({ ...CORE_RESULT, topGearResults: [CHEST_ROW, ringUpgrade] } as never)
+			.mockImplementationOnce(combinedResult as never);
+		await runBulkBatch(host);
+		const stored = [...cachedRows.keys()];
+		vi.mocked(runCoreBulkSim)
+			.mockResolvedValueOnce(CORE_RESULT as never)
+			.mockImplementationOnce(combinedResult as never);
+
+		await runBulkBatch(host);
+
+		// Each run's Drops request, the second with every pick held, then its Combined gain request with its one set.
+		expect(calls().map(call => call[3].candidates?.length)).toEqual([undefined, 1, 0, 1]);
+		expect(calls()[3][2]).toEqual(BulkSettings.create());
+		expect(bulkState(host.player).dropsCombined!.get(DRAKKISATH)).toMatchObject({ itemIds: [102, 103], gain: 70 });
+		expect(stored).toHaveLength(2);
+		expect([...cachedRows.keys()]).toEqual(stored);
 	});
 
 	it('stores nothing from a cancelled or failed run', async () => {

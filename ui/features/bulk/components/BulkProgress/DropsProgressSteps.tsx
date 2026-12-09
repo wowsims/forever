@@ -36,9 +36,9 @@ export const DropsProgressSteps = ({ running }: DropsProgressStepsProps) => (
 	</ol>
 );
 
-/** Takes the running step through `ref`, as `HandleBulkProgressSteps` does. The combined request runs past the run's last step. */
+/** Takes the running step through `ref`, as `HandleBulkProgressSteps` does. The run's two steps are the two requests. */
 export const HandleDropsProgressSteps = ({ ref }: { ref?: Ref<BulkProgressStepsHandle> }) => {
 	const [running, setRunning] = useState(0);
-	useImperativeHandle(ref, () => ({ setSteps: steps => setRunning(Math.min(steps.running, STEPS.length - 1)) }), []);
+	useImperativeHandle(ref, () => ({ setSteps: steps => setRunning(steps.running) }), []);
 	return <DropsProgressSteps running={running} />;
 };

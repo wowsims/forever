@@ -1,9 +1,7 @@
 import type { BulkEncounterResults } from '@sim/bulk/types';
-import { BULK_SIM_DEFAULT_TOP_RESULTS } from '@sim/wasm/bulk_sim/constants_auto_gen';
 import { describe, expect, it } from 'vitest';
 
 import { bulkMenuModes, bulkModeResults, bulkModeStarted, bulkRunMode, bulkRunsBuilds, bulkRunsDrops } from './mode';
-import { bulkTopResults } from './run/top_results';
 
 const GEAR = { name: 'gear' } as unknown as BulkEncounterResults;
 const DROPS = { name: 'drops' } as unknown as BulkEncounterResults;
@@ -35,9 +33,5 @@ describe('bulk mode gates', () => {
 		expect(bulkModeStarted('drops', slice)).toBe(false);
 		expect(bulkModeResults('builds', slice)).toBeNull();
 		expect(bulkModeResults('gear', slice)).toEqual([GEAR]);
-	});
-
-	it('ranks the default top results in Drops whatever is stored', () => {
-		expect(bulkTopResults(true, { mode: 'drops', gearTopResults: 0, buildsTopResults: 0 })).toBe(BULK_SIM_DEFAULT_TOP_RESULTS);
 	});
 });

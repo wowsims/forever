@@ -59,6 +59,7 @@ const mocks = vi.hoisted(() => ({
 	runConcurrentBulkSim: vi.fn(),
 	bulkSimAsync: vi.fn(),
 	bulkCandidates: vi.fn(),
+	bulkCombinationCount: vi.fn(),
 	statSweepAsync: vi.fn(),
 	runConcurrentStatSweep: vi.fn(),
 	statWeightsAsync: vi.fn(),
@@ -76,6 +77,7 @@ vi.mock('./workers/worker_pool', () => ({
 		reforgeOptimizeAsync = mocks.reforgeOptimizeAsync;
 		bulkSimAsync = mocks.bulkSimAsync;
 		bulkCandidates = mocks.bulkCandidates;
+		bulkCombinationCount = mocks.bulkCombinationCount;
 		statSweepAsync = mocks.statSweepAsync;
 		statWeightsAsync = mocks.statWeightsAsync;
 	},
@@ -745,6 +747,57 @@ describe('Sim.runBulkSim', () => {
 		});
 
 		expect(sim.getLastUsedRngSeed()).toBe(plain);
+	});
+
+	// The request is built for real, so its seed is drawn as a run draws it.
+	const makeSeededBulkSim = () => {
+		const sim = makeEmptyBulkSim();
+		vi.mocked(sim.makeRaidSimRequest).mockRestore();
+		vi.spyOn(sim, 'getModifiedRaidProto').mockReturnValue(RaidProto.create({ parties: [{ players: [{}] }] }));
+		vi.spyOn(sim.raid, 'getActivePlayers').mockReturnValue([{ getGear: () => new Gear({}), getPlayerSpec: () => undefined }] as any);
+		return sim;
+	};
+	const recordedSeed = (sim: Sim) => {
+		const { lastUsedRngSeed, lastUsedRngSeedVersion } = sim.store.getState().sim;
+		return { lastUsedRngSeed, lastUsedRngSeedVersion };
+	};
+
+	const sentSeed = () => Number(mocks.bulkSimAsync.mock.calls[0][0].baseRequest.simOptions.randomSeed);
+
+	it('records the seed a run sends after it asks the workers for candidates', async () => {
+		mocks.isWasm.mockResolvedValue(true);
+		const sim = makeSeededBulkSim();
+		mocks.bulkCandidates.mockResolvedValue(BulkCandidatesResult.create());
+
+		await sim.runBulkSim(() => {}, BulkSettings.create());
+
+		expect(mocks.bulkCandidates).toHaveBeenCalled();
+		expect(sim.getLastUsedRngSeed()).toBe(sentSeed());
+	});
+
+	it('records no seed for a request it builds or counts but does not run', async () => {
+		const sim = makeSeededBulkSim();
+		mocks.bulkCombinationCount.mockReset().mockResolvedValue({ combinations: 1 });
+		const drops = BulkSettings.create({ singleChange: true, items: [ItemSpec.create({ id: 30 })] });
+		await sim.runBulkSim(() => {}, drops, undefined, { rankToBaseline: true });
+		const ran = recordedSeed(sim);
+		expect(ran.lastUsedRngSeed).toBe(sentSeed());
+
+		// What the Drops recount does after a run: its cache read builds the run's request, then it counts.
+		sim.makeBulkSimRequest(drops, { rankToBaseline: true });
+		await sim.getBulkCombinationCount(drops);
+
+		expect(recordedSeed(sim)).toEqual(ran);
+	});
+
+	it('records the fixed seed a run sends', async () => {
+		const sim = makeSeededBulkSim();
+		sim.setFixedRngSeed(42);
+
+		await sim.runBulkSim(() => {}, BulkSettings.create());
+
+		expect(mocks.bulkSimAsync.mock.calls[0][0].baseRequest.simOptions.randomSeed).toBe(42n);
+		expect(sim.getLastUsedRngSeed()).toBe(42);
 	});
 
 	it('runs an override target in Target ± with Simulate’s cap whatever Simulate’s mode, and Simulate’s precision without one', () => {

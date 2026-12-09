@@ -312,7 +312,8 @@ export class Sim {
 		return raidProto;
 	}
 
-	makeRaidSimRequest(options: RunSimOptions = {}): RaidSimRequest {
+	// With `recordSeed` false the seed is not recorded as the last used, for a request that runs another seed or none.
+	makeRaidSimRequest(options: RunSimOptions = {}, recordSeed = true): RaidSimRequest {
 		const raid = this.getModifiedRaidProto();
 		const encounter = this.encounter.toProto();
 
@@ -328,7 +329,7 @@ export class Sim {
 			encounter: encounter,
 			simOptions: SimOptions.create({
 				iterations: precise ? 0 : fixedIterations,
-				randomSeed: BigInt(this.nextRngSeed()),
+				randomSeed: BigInt(this.nextRngSeed(recordSeed)),
 				debugFirstIteration: true,
 				debug: options.debug ?? false,
 				precision: precise
@@ -498,7 +499,7 @@ export class Sim {
 		const requestId = generateRequestId(SimRequest.bulkSimAsync);
 		// The ranking finishes the shown rows at the precision Simulate runs at, or at the overrides' target, so the request
 		// carries it as Simulate's does.
-		const baseRequest = this.makeRaidSimRequest({ precision: true, targetErrorPct: overrides.targetErrorPct });
+		const baseRequest = this.makeRaidSimRequest({ precision: true, targetErrorPct: overrides.targetErrorPct }, false);
 		if (overrides.encounter) {
 			baseRequest.encounter = EncounterProto.clone(overrides.encounter);
 		}
@@ -579,11 +580,8 @@ export class Sim {
 			await this.waitForInit();
 
 			const { request: bulkRequest, baselineGear, preparedCandidates } = this.prepareBulkSimRequest(bulkSettings, overrides);
-			if (!this.getFixedRngSeed()) {
-				// makeRaidSimRequest already drew and recorded a random seed. Overwrite the
-				// record too, so getLastUsedRngSeed() reflects the seed actually used.
-				this.setLastUsedRngSeed(Number(bulkRequest.baseRequest!.simOptions!.randomSeed));
-			}
+			// Building a bulk request records no seed, so a count or a Drops cache read leaves the last run's.
+			this.setLastUsedRngSeed(Number(bulkRequest.baseRequest!.simOptions!.randomSeed));
 			const player = bulkRequest.baseRequest!.raid!.parties[0].players[0];
 			// When the request carries none, the native sim generates the candidates itself. A wasm worker does not.
 			if ((await this.isWasm()) && !preparedCandidates) {
@@ -624,7 +622,7 @@ export class Sim {
 	}
 
 	private makeBulkBaseRequest(bulkSettings: BulkSettings): RaidSimRequest {
-		const baseRequest = this.makeRaidSimRequest({ precision: true });
+		const baseRequest = this.makeRaidSimRequest({ precision: true }, false);
 		const player = baseRequest.raid!.parties[0].players[0];
 		const isEnchanter = [player.profession1, player.profession2].includes(Profession.Enchanting);
 		const baselineGear = Sim.prepareGear(this.raid.getActivePlayers()[0].getGear(), isEnchanter);
@@ -920,7 +918,7 @@ export class Sim {
 
 	static MAX_RNG_SEED = Math.pow(2, 32) - 1;
 	// Never 0: the sim replaces a 0 seed with the clock, so a seed shared by several requests would not hold.
-	private nextRngSeed(): number {
+	private nextRngSeed(record = true): number {
 		let rngSeed = 0;
 		if (this.getFixedRngSeed()) {
 			rngSeed = this.getFixedRngSeed();
@@ -928,7 +926,7 @@ export class Sim {
 			rngSeed = Math.floor(Math.random() * Sim.MAX_RNG_SEED) + 1;
 		}
 
-		this.setLastUsedRngSeed(rngSeed);
+		if (record) this.setLastUsedRngSeed(rngSeed);
 		return rngSeed;
 	}
 	// Counts as a change on every call, so

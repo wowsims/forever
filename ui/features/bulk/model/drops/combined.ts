@@ -1,11 +1,13 @@
 import type { Faction, ItemSlot } from '@generated/proto/common';
-import type { BulkRankedResult, BulkResults } from '@sim/bulk/types';
+import type { BulkDropsCombined, BulkRankedResult, BulkResults } from '@sim/bulk/types';
 import type { Database } from '@sim/proto/database';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
-import { itemsExcludeEachOther } from '@sim/proto/items';
+import { gearIdentityKey, itemsExcludeEachOther } from '@sim/proto/items';
 
-import { byGain, dropsRunGroups, type DropsSourceGroup } from './results';
+import { hasPairedDiffToBaseline, pairedMargin95 } from '../results/tie_chains';
+import type { CoreBulkSimResult } from '../run/core_sim';
+import { byGain, dropsGap, dropsRunGroups, type DropsSourceGroup } from './results';
 
 export interface DropsCombinedSet {
 	gear: Gear;
@@ -64,4 +66,32 @@ export const dropsCombinedSets = (db: Database, results: BulkResults, runSources
 			return set ? [[group.key, set] as const] : [];
 		}),
 	);
+};
+
+/** The sets as the Combined gain request sends them, each gear once, since two cards can share a set. */
+export const dropsCombinedCandidates = (sets: ReadonlyMap<string, DropsCombinedSet>): Gear[] => [
+	...new Map([...sets.values()].map(set => [gearIdentityKey(set.gear), set.gear])).values(),
+];
+
+/** By card key, each set's gain to the Combined gain request's own baseline, as its seed differs from the run's. */
+export const dropsCombinedGains = (
+	sets: ReadonlyMap<string, DropsCombinedSet>,
+	result: CoreBulkSimResult,
+	currentGear: Gear,
+): Map<string, BulkDropsCombined> => {
+	const baseline = { gear: currentGear, dpsMetrics: result.referenceDpsMetrics };
+	const rows = new Map(result.topGearResults.map(row => [gearIdentityKey(row.gear), row]));
+	const combined = new Map<string, BulkDropsCombined>();
+	for (const [groupKey, { gear, itemIds, leftOutIds }] of sets) {
+		const row = rows.get(gearIdentityKey(gear));
+		if (!row) continue;
+		combined.set(groupKey, {
+			itemIds,
+			leftOutIds,
+			gain: dropsGap(row, baseline),
+			margin: hasPairedDiffToBaseline(row) ? pairedMargin95(row) : 0,
+			baselineDps: baseline.dpsMetrics.avg,
+		});
+	}
+	return combined;
 };
