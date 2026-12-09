@@ -10,15 +10,12 @@ func (shaman *Shaman) registerRiptide() {
 		tick := row.PeriodicEffect()
 		config := shaman.healConfig(row)
 		config.Hot = spelldata.DotConfig(row, tick, spelldata.RankLabel(row, &shaman.Unit))
+		// Different ranks from one caster can coexist (EV-0281).
+		config.Hot.RankGroup = ""
 		config.Hot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
 			dot.Spell.CalcAndDealPeriodicHealing(sim, target, tick.Average(), dot.Spell.OutcomeTickHealingCrit)
 		}
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			for _, rank := range shaman.riptides {
-				if rank.spell != spell {
-					rank.spell.Hot(target).Deactivate(sim)
-				}
-			}
 			spell.Hot(target).Apply(sim)
 		}
 		shaman.riptides = append(shaman.riptides, riptideRank{

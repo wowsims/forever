@@ -108,6 +108,16 @@ func TestRiptideEmpowersSuccessiveChainHeals(t *testing.T) {
 		t.Fatal("the first Chain Heal removed Riptide")
 	}
 	check(cast(), base, boost)
+	lowRank := sh.GetSpell(core.ActionID{SpellID: 408521})
+	if lowRank == nil {
+		t.Fatal("rank 1 Riptide was not registered")
+	}
+	lowRank.SkipCastAndApplyEffects(sim, primary)
+	if !riptide.Hot(primary).IsActive() || !lowRank.Hot(primary).IsActive() {
+		t.Fatal("Riptide ranks did not coexist on the primary target")
+	}
+	check(cast(), base, boost)
+
 	expiry := riptide.Hot(primary).ExpiresAt()
 	for sim.CurrentTime <= expiry && !sim.Step() {
 	}
