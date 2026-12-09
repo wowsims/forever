@@ -224,6 +224,10 @@ const mount = ({
 			get db() {
 				return init.ready ? db : null;
 			},
+			getShowDamageMetrics: () => store.getState().ui.showDamageMetrics,
+			getShowHealingMetrics: () => store.getState().ui.showHealingMetrics,
+			getShowThreatMetrics: () => store.getState().ui.showThreatMetrics,
+			raid: { getPlayer: () => ({ playerSpec: PlayerSpecs.DpsWarrior }) },
 		},
 		storeKey: STORE_KEY,
 		getGear: () => CURRENT_GEAR,

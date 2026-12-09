@@ -1492,7 +1492,7 @@
 				"run_again": "Run again",
 				"combined_gain": "Combined gain",
 				"combined_help": "About the combined gain",
-				"combined_tooltip": "The DPS gain from wearing this source's marked upgrades together, simmed as one gear set. Drops are not guaranteed, so you may get only some of them.",
+				"combined_tooltip": "The gain from wearing this source's marked upgrades together, simmed as one gear set. Drops are not guaranteed, so you may get only some of them.",
 				"combined_items": "In the set: {{items}}",
 				"combined_left_out": "Left out, as they cannot be worn with the set: {{items}}",
 				"combined_partial": "{{included}} of {{total}} upgrades worn together",
@@ -1513,7 +1513,9 @@
 				},
 				"combined_gain": "Calculate combined gain",
 				"combined_gain_tooltip": "Runs an additional simulation for the total upgrade gain of a drop source, for example one boss with several upgrades.",
-				"target_tooltip": "Each item keeps simulating until it clearly beats or trails your current gear, or until its gain is known to within this percent of the DPS. Your current gear keeps simulating while any item does, and until its 95% ± is at most this percent of its DPS. Both stop at the iteration cap, settled or not."
+				"metric": "Rank by",
+				"metric_tooltip": "The metric each item is ranked on. DTPS and TMI rank the lowest first. TPS, DTPS and TMI are offered while threat metrics are shown, and HPS for a healer while healing metrics are.",
+				"target_tooltip": "Each item keeps simulating until it clearly beats or trails your current gear, or until its gain is known to within this percent of the {{metric}}. Your current gear keeps simulating while any item does, and until its 95% ± is at most this percent of its {{metric}}. Both stop at the iteration cap, settled or not."
 			}
 		},
 		"builds": {
@@ -1723,7 +1725,7 @@
 			"build_equipped": "Batch build equipped!",
 			"gear_unchanged": "No gear changes",
 			"current_gear": "Current gear",
-			"margin_of_error": "95% confidence interval of the mean DPS. Rankings closer than this can change between runs.",
+			"margin_of_error": "95% confidence interval of the mean {{metric}}. Rankings closer than this can change between runs.",
 			"tied_group": "Statistically tied — the order within this group can change between runs",
 			"encounters": "Encounters",
 			"encounters_caption": "The best set's DPS and its gain over your current gear, per encounter. Pick one to see its ranking.",

@@ -7,7 +7,7 @@ const meta = {
 	title: 'Features/Bulk/BulkSettings/DropsTargetField',
 	component: DropsTargetFieldView,
 	tags: ['autodocs'],
-	args: { value: 0.1, onChange: fn() },
+	args: { value: 0.1, metric: 'dps', onChange: fn() },
 } satisfies Meta<typeof DropsTargetFieldView>;
 
 export default meta;

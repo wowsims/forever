@@ -65,7 +65,7 @@ const storedRow = (row: TopGearResult, baseline: EquipmentSpec, iterations: numb
 	n: rowIterations(row, iterations),
 	sumSq: row.dpsMetrics.aggregatorData?.sumSq ?? 0,
 	pairedErrorToBaseline: row.pairedErrorToBaseline,
-	pairedDpsDiffToBaseline: row.pairedDpsDiffToBaseline,
+	pairedDiffToBaseline: row.pairedDiffToBaseline,
 });
 
 // No tie group: it groups the row with rows of the run that stored it.
@@ -79,7 +79,7 @@ const cachedRow = (sim: Sim, baseline: EquipmentSpec, row: DropsCacheRow): TopGe
 		gear: sim.db.lookupEquipmentSpec(spec),
 		dpsMetrics: DistributionMetrics.create({ avg: row.avg, stdev: row.stdev, aggregatorData: { n: row.n, sumSq: row.sumSq } }),
 		pairedErrorToBaseline: row.pairedErrorToBaseline,
-		pairedDpsDiffToBaseline: row.pairedDpsDiffToBaseline,
+		pairedDiffToBaseline: row.pairedDiffToBaseline,
 	};
 };
 

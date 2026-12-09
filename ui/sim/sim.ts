@@ -555,6 +555,7 @@ export class Sim {
 			topResults: overrides.topResults ?? 0,
 			allResults: overrides.topResults === 0,
 			rankToBaseline: overrides.rankToBaseline ?? false,
+			rankingMetric: overrides.rankingMetric ?? PrecisionMetric.PrecisionMetricDps,
 			// The native sim generates candidates for a request with bulk settings and no candidates, so an explicit list,
 			// which is empty once every candidate repeats the baseline, goes without bulk settings.
 			bulkSettings: explicitCandidates ? undefined : bulkSettings,
@@ -988,7 +989,7 @@ export class Sim {
 	}
 
 	// A plain field read: `toProto` serializes whatever this returns, so the "threat metrics on, and the
-	// player is a tank" term lives in `useDisplayMetrics`.
+	// player is a tank" term lives in `displayMetricsOf`.
 	getShowHealingMetrics(): boolean {
 		return this.ui.showHealingMetrics;
 	}

@@ -106,7 +106,7 @@ export const DropsBossCardView = ({ rank, label, strip, best, upgrades, total, c
 			<span className="mt-auto flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
 				{best ? (
 					<span>
-						{t('best')} <DropsGainText pct={best.pct} dps={best.dps} />
+						{t('best')} <DropsGainText pct={best.pct} value={best.value} />
 					</span>
 				) : (
 					<span className="text-gray-400">{t('no_upgrade')}</span>
@@ -119,7 +119,7 @@ export const DropsBossCardView = ({ rank, label, strip, best, upgrades, total, c
 				<span className="flex flex-wrap items-center gap-x-2 text-sm" data-testid="drops-boss-combined">
 					<span>
 						{t('combined_gain')}{' '}
-						<DropsGainText pct={combined.pct} marginPct={combined.marginPct} dps={combined.dps} tone={combined.proven ? 'positive' : 'muted'} />
+						<DropsGainText pct={combined.pct} marginPct={combined.marginPct} value={combined.value} tone={combined.proven ? 'positive' : 'muted'} />
 					</span>
 					{combined.leftOut.length > 0 && (
 						<span className="text-xs text-gray-400" data-testid="drops-boss-combined-partial">

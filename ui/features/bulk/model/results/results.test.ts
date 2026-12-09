@@ -93,7 +93,7 @@ describe('rankEncounterResults', () => {
 		const { chains, originalGearResults, referenceIsCurrent, currentGear } = rankEncounterResults(
 			[
 				referenceRequest(CURRENT_TALENT_SETUP, 1000, [
-					[set2, 1100, { pairedErrorToBaseline: 3, pairedDpsDiffToBaseline: 100 }],
+					[set2, 1100, { pairedErrorToBaseline: 3, pairedDiffToBaseline: 100 }],
 					[current, 1050],
 					[set3, 1020],
 				]),
@@ -102,7 +102,7 @@ describe('rankEncounterResults', () => {
 			ALL,
 		);
 		expect(chains.flat().map(r => r.dpsMetrics.avg)).toEqual([1100, 1020, 1000]);
-		expect([chains.flat()[0].pairedErrorToBaseline, chains.flat()[0].pairedDpsDiffToBaseline]).toEqual([3, 100]);
+		expect([chains.flat()[0].pairedErrorToBaseline, chains.flat()[0].pairedDiffToBaseline]).toEqual([3, 100]);
 		expect(originalGearResults.talents).toBe(CURRENT_TALENT_SETUP);
 		expect([referenceIsCurrent, currentGear]).toEqual([true, current]);
 	});
@@ -221,7 +221,7 @@ describe('rankEncounterResults', () => {
 		const rows = rankEncounterResults(
 			[
 				referenceRequest(CURRENT_TALENT_SETUP, 1000, [], { setups: { byGearKey: new Map(), baseline: null } }),
-				request(ARMS_SETUP, 900, [[set2, 1001, { pairedErrorToBaseline: 0.01, pairedDpsDiffToBaseline: 101, tieGroup: 1 }]], {
+				request(ARMS_SETUP, 900, [[set2, 1001, { pairedErrorToBaseline: 0.01, pairedDiffToBaseline: 101, tieGroup: 1 }]], {
 					setups: { byGearKey: byGearKey(RAID_2), baseline: RAID_CURRENT },
 				}),
 			],
@@ -229,7 +229,7 @@ describe('rankEncounterResults', () => {
 			ALL,
 		).chains;
 		const armsRow = rows.flat().find(r => r.talents === ARMS_SETUP && r.gear === set2)!;
-		expect([armsRow.pairedErrorToBaseline, armsRow.pairedDpsDiffToBaseline, armsRow.tieGroup]).toEqual([undefined, undefined, undefined]);
+		expect([armsRow.pairedErrorToBaseline, armsRow.pairedDiffToBaseline, armsRow.tieGroup]).toEqual([undefined, undefined, undefined]);
 		// Kept paired errors (0.01 against 1001) would split set2 from the reference, giving 3 chains. Dropped, 1001 against
 		// 1000 at a spread of 10 over 100 iterations ties unpaired, and the Arms baseline at 900 stands apart: 2 chains.
 		expect(rows).toHaveLength(2);

@@ -1,4 +1,4 @@
-import { BulkSettings, BulkSimRequest, RaidSimRequest, SimPrecision } from '@generated/proto/api';
+import { BulkSettings, BulkSimRequest, PrecisionMetric, RaidSimRequest, SimPrecision } from '@generated/proto/api';
 import { ItemSpec, Race } from '@generated/proto/common';
 import { RELEASE, withRelease } from '@testing/build_info';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -50,6 +50,15 @@ describe('dropsCacheKey', () => {
 		const key = dropsCacheKey(request({ iterations: 0, precision: { targetErrorPct: 0.1, maxIterationMultiplier: 100 } }));
 		expect(dropsCacheKey(request({ iterations: 0, precision: { targetErrorPct: 0.1, maxIterationMultiplier: 500 } }))).toBe(key);
 		expect(dropsCacheKey(request({ iterations: 0, precision: { targetErrorPct: 0.2, maxIterationMultiplier: 100 } }))).not.toBe(key);
+	});
+
+	it('moves with the ranking metric, and a DPS ranking keeps the key of a request that names none', () => {
+		const key = dropsCacheKey(request());
+		expect(dropsCacheKey({ ...request(), rankingMetric: PrecisionMetric.PrecisionMetricDps })).toBe(key);
+		expect(dropsCacheKey({ ...request(), rankingMetric: PrecisionMetric.PrecisionMetricDtps })).not.toBe(key);
+		expect(dropsCacheKey({ ...request(), rankingMetric: PrecisionMetric.PrecisionMetricTmi })).not.toBe(
+			dropsCacheKey({ ...request(), rankingMetric: PrecisionMetric.PrecisionMetricDtps }),
+		);
 	});
 });
 

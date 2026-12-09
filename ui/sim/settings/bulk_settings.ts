@@ -1,6 +1,6 @@
 // The bulk tab's store slice and its persisted settings blob, so the UI neither writes the
 // store directly nor owns a localStorage key.
-import { BulkSettings as BulkSettingsProto } from '@generated/proto/api';
+import { BulkSettings as BulkSettingsProto, PrecisionMetric } from '@generated/proto/api';
 import { Faction, ItemSlot } from '@generated/proto/common';
 import {
 	BulkBuildBundles,
@@ -58,6 +58,7 @@ const initialBulkSlice = (): BulkSlice => ({
 	dropsFilters: null,
 	dropsCombinedGain: false,
 	dropsTarget: ROUND_DEFAULT_TARGET_ERROR_PCT,
+	dropsMetric: PrecisionMetric.PrecisionMetricDps,
 	mode: 'drops',
 	gearTopResults: BULK_SIM_DEFAULT_TOP_RESULTS,
 	buildsTopResults: 0,
@@ -76,6 +77,7 @@ const initialBulkSlice = (): BulkSlice => ({
 	dropsRunSources: [],
 	dropsRunPicks: [],
 	dropsRunFaction: Faction.Unknown,
+	dropsRunMetric: PrecisionMetric.PrecisionMetricDps,
 	dropsCombined: null,
 	v: { settings: 0, items: 0 },
 });
@@ -185,7 +187,7 @@ export const storeBulkMode = (player: Player<any>, mode: BulkMode) => writeStore
 
 export type BulkDropsStored = Pick<
 	BulkSlice,
-	'dropsSources' | 'dropsExcluded' | 'dropsView' | 'dropsOrder' | 'dropsItemOrder' | 'dropsFilters' | 'dropsCombinedGain' | 'dropsTarget'
+	'dropsSources' | 'dropsExcluded' | 'dropsView' | 'dropsOrder' | 'dropsItemOrder' | 'dropsFilters' | 'dropsCombinedGain' | 'dropsTarget' | 'dropsMetric'
 >;
 
 // Null when nothing is stored and when the blob does not parse. An empty or unknown view or order and a target of 0 or
@@ -193,7 +195,7 @@ export type BulkDropsStored = Pick<
 export const loadStoredBulkDropsSettings = (player: Player<any>): Partial<BulkDropsStored> | null => {
 	const stored = loadStoredProto(player, BULK_DROPS_STORAGE_KEY, BulkDropsSettings, true);
 	if (stored == null) return null;
-	const { sources, excluded, view, order, itemOrder, filters, combinedGain, target } = stored;
+	const { sources, excluded, view, order, itemOrder, filters, combinedGain, target, metric } = stored;
 	const dropsView = BULK_DROPS_VIEWS.find(choice => choice === view);
 	const dropsOrder = BULK_DROPS_ORDERS.find(choice => choice === order);
 	const dropsItemOrder = BULK_DROPS_ITEM_ORDERS.find(choice => choice === itemOrder);
@@ -206,6 +208,7 @@ export const loadStoredBulkDropsSettings = (player: Player<any>): Partial<BulkDr
 		dropsFilters: filters ?? null,
 		dropsCombinedGain: combinedGain,
 		...(target > 0 ? { dropsTarget: target } : {}),
+		dropsMetric: metric,
 	};
 };
 
@@ -224,5 +227,6 @@ export const storeBulkDropsSettings = (player: Player<any>, slice: BulkDropsStor
 			combinedGain: slice.dropsCombinedGain,
 			// 0 loads as the default, so a target left at the default follows a change to it.
 			target: slice.dropsTarget === ROUND_DEFAULT_TARGET_ERROR_PCT ? 0 : slice.dropsTarget,
+			metric: slice.dropsMetric,
 		}),
 	);

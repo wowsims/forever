@@ -10,17 +10,19 @@ import { formatBulkDps } from '../../model/results/format';
 
 export interface BulkDpsCellProps {
 	testId?: string;
-	/** A line above the DPS, such as "Current gear". */
+	/** A line above the value, such as "Current gear". */
 	label?: string;
 	avg: number;
-	/** The 95% margin of the DPS. Zero leaves it out. */
+	/** The metric's label after the value, DPS when left out. */
+	unit?: string;
+	/** The 95% margin of the value. Zero leaves it out. */
 	plusMinus: number;
 	/** The difference to the row it is measured against. Null shows none. */
 	diff: ReferenceDiff | null;
 }
 
-// A result row's DPS with its margin and its difference, each with a tooltip.
-export const BulkDpsCell = ({ testId, label, avg, plusMinus, diff }: BulkDpsCellProps) => {
+// A result row's value with its margin and its difference, each with a tooltip.
+export const BulkDpsCell = ({ testId, label, avg, unit = i18n.t('sidebar.results.metrics.dps.label'), plusMinus, diff }: BulkDpsCellProps) => {
 	const marginTooltipId = useId();
 	const deltaTooltipId = useId();
 
@@ -30,13 +32,13 @@ export const BulkDpsCell = ({ testId, label, avg, plusMinus, diff }: BulkDpsCell
 			<div>
 				<ResultMetricValue
 					average={formatBulkDps(avg)}
-					unit={i18n.t('sidebar.results.metrics.dps.label')}
+					unit={unit}
 					margin={plusMinus > 0 ? formatToNumber(plusMinus, { maximumFractionDigits: 0 }) : undefined}
 					marginTooltipId={marginTooltipId}
 				/>
 			</div>
 			{diff && <ResultReferenceDiff diff={diff} tooltipId={deltaTooltipId} hideLabel />}
-			<Tooltip id={marginTooltipId} content={i18n.t('bulk_tab.results.margin_of_error')} />
+			<Tooltip id={marginTooltipId} content={i18n.t('bulk_tab.results.margin_of_error', { metric: unit })} />
 			<Tooltip id={deltaTooltipId} />
 		</div>
 	);

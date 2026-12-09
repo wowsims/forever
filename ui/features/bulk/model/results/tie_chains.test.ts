@@ -26,7 +26,7 @@ describe('buildTieChains', () => {
 	it('takes the tighter paired error against the baseline when the backend supplied one', () => {
 		// Unpaired, these two are indistinguishable. The paired error of 1 says the difference is real.
 		const baseline = result(1000, 500);
-		const candidate = result(1010, 500, { pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: 10 });
+		const candidate = result(1010, 500, { pairedErrorToBaseline: 1, pairedDiffToBaseline: 10 });
 		expect(shape(buildTieChains([candidate, baseline], baseline, 100))).toEqual([[1010], [1000]]);
 	});
 
@@ -45,21 +45,21 @@ describe('buildTieChains', () => {
 	it('never boxes the baseline with a row it is told apart from, inside a tie group or at its edge', () => {
 		// The paired errors against the baseline separate it from both rows, which share a tie group around it.
 		const baseline = result(1005, 500);
-		const upper = result(1010, 500, { pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: 5, tieGroup: 1 });
-		const lower = result(1000, 500, { pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: -5, tieGroup: 1 });
+		const upper = result(1010, 500, { pairedErrorToBaseline: 1, pairedDiffToBaseline: 5, tieGroup: 1 });
+		const lower = result(1000, 500, { pairedErrorToBaseline: 1, pairedDiffToBaseline: -5, tieGroup: 1 });
 		expect(shape(buildTieChains([upper, baseline, lower], baseline, 100))).toEqual([[1010], [1005], [1000]]);
 
 		// The baseline ties with the box's wide first row, and the box holds a tight row it is told apart from.
 		const current = result(750, 500);
-		const wide = result(760, 500, { pairedErrorToBaseline: 10, pairedDpsDiffToBaseline: 10, tieGroup: 1 });
-		const tight = result(755, 500, { pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: 5, tieGroup: 1 });
+		const wide = result(760, 500, { pairedErrorToBaseline: 10, pairedDiffToBaseline: 10, tieGroup: 1 });
+		const tight = result(755, 500, { pairedErrorToBaseline: 1, pairedDiffToBaseline: 5, tieGroup: 1 });
 		expect(shape(buildTieChains([wide, tight, current], current, 100))).toEqual([[760, 755], [750]]);
 
 		// Below the group's last row the baseline joins when it ties with every row of the group.
 		const edge = (pairedErrorToBaseline: number) => {
 			const baseline = result(1000, 1);
-			const first = result(1010, 1, { pairedErrorToBaseline, pairedDpsDiffToBaseline: 10, tieGroup: 1 });
-			const second = result(1005, 1, { pairedErrorToBaseline: 100, pairedDpsDiffToBaseline: 5, tieGroup: 1 });
+			const first = result(1010, 1, { pairedErrorToBaseline, pairedDiffToBaseline: 10, tieGroup: 1 });
+			const second = result(1005, 1, { pairedErrorToBaseline: 100, pairedDiffToBaseline: 5, tieGroup: 1 });
 			return shape(buildTieChains([first, second, baseline], baseline, 100));
 		};
 		expect(edge(10)).toEqual([[1010, 1005, 1000]]);
@@ -68,8 +68,8 @@ describe('buildTieChains', () => {
 
 	it('splits a tie group under a baseline above it that ties with its first row alone, the box the baseline heads', () => {
 		const baseline = result(1015, 1);
-		const first = result(1010, 1, { pairedErrorToBaseline: 10, pairedDpsDiffToBaseline: -5, tieGroup: 1 });
-		const second = result(1005, 1, { pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: -10, tieGroup: 1 });
+		const first = result(1010, 1, { pairedErrorToBaseline: 10, pairedDiffToBaseline: -5, tieGroup: 1 });
+		const second = result(1005, 1, { pairedErrorToBaseline: 1, pairedDiffToBaseline: -10, tieGroup: 1 });
 		expect(shape(buildTieChains([baseline, first, second], baseline, 100))).toEqual([[1015, 1010], [1005]]);
 	});
 
@@ -86,8 +86,8 @@ describe('buildTieChains', () => {
 	it('judges a paired row by its paired difference to the baseline it ran with, not by the two means', () => {
 		// The rows' means sit against this run's baseline at 1000. Their paired differences are against the baseline of the run that stored them.
 		const baseline = result(1000, 500);
-		const closeMeanClearlyBelow = result(1001, 500, { pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: -10 });
-		const farMeanLevel = result(980, 500, { pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: -0.5 });
+		const closeMeanClearlyBelow = result(1001, 500, { pairedErrorToBaseline: 1, pairedDiffToBaseline: -10 });
+		const farMeanLevel = result(980, 500, { pairedErrorToBaseline: 1, pairedDiffToBaseline: -0.5 });
 		expect(isTiedWithBaseline(closeMeanClearlyBelow, baseline, 100)).toBe(false);
 		expect(isTiedWithBaseline(farMeanLevel, baseline, 100)).toBe(true);
 	});
@@ -114,7 +114,7 @@ describe('buildTieChains', () => {
 		// A decoded response holds 0 for a difference the backend never set. 30 DPS at stdev 500 and 50,000 iterations each is z ≈ 9.5.
 		const at50k = (avg: number, overrides: Partial<TopGearResult> = {}) =>
 			result(avg, 500, { dpsMetrics: { avg, stdev: 500, aggregatorData: { n: 50000, sumSq: 0 } } as DistributionMetrics, ...overrides });
-		expect(isTiedWithBaseline(at50k(1030, { pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: 0 }), at50k(1000), 100)).toBe(false);
+		expect(isTiedWithBaseline(at50k(1030, { pairedErrorToBaseline: 1, pairedDiffToBaseline: 0 }), at50k(1000), 100)).toBe(false);
 	});
 
 	it('boxes a row with the baseline by the rule that decides its delta, on a row with a paired error but no paired difference', () => {
@@ -158,5 +158,9 @@ describe('rowsZTest', () => {
 		const at = (avg: number, n: number) => result(avg, 300, { dpsMetrics: { avg, stdev: 300, aggregatorData: { n, sumSq: 0 } } as DistributionMetrics });
 		expect(rowsZTest(at(815, 40000), at(810, 40000), 100).isDiff).toBe(true);
 		expect(rowsZTest(at(815, 40000), at(810, 10000), 100).isDiff).toBe(false);
+	});
+
+	it('reads two rows at 0 in every iteration, as a non-tank’s TMI, as level at z 0', () => {
+		expect(rowsZTest(result(0, 0), result(0, 0), 100)).toEqual({ z: 0, isDiff: false });
 	});
 });

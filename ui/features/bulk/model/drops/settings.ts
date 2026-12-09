@@ -1,11 +1,12 @@
 import { enchantPresetPool } from '@features/enchant-presets/model/enchant_presets';
-import { BulkSettings } from '@generated/proto/api';
+import { BulkSettings, type PrecisionMetric } from '@generated/proto/api';
 import { ItemSpec } from '@generated/proto/common';
 import type { DatabaseFilters, UIItem } from '@generated/proto/ui';
 import type { Player } from '@sim/player/player';
 import type { Database } from '@sim/proto/database';
 import { type BulkDropsStored, bulkState, patchBulkState, storeBulkDropsSettings } from '@sim/settings/bulk_settings';
-import type { BulkDropsItemOrder, BulkDropsOrder, BulkDropsView, BulkSlice } from '@sim/state/sim_store';
+import { metricKeyOf } from '@sim/settings/display_metrics';
+import type { BulkDropsItemOrder, BulkDropsOrder, BulkDropsView, BulkSlice, StatSweepMetric } from '@sim/state/sim_store';
 import { memoLast } from '@sim/utils/misc';
 import { ROUND_DEFAULT_TARGET_ERROR_PCT } from '@sim/wasm/rounds_constants_auto_gen';
 
@@ -53,6 +54,31 @@ export const setDropsTarget = (player: Player<any>, target: number) => patchDrop
 
 export const dropsTargetErrorPct = (powerTools: boolean, slice: Pick<BulkSlice, 'dropsTarget'>): number =>
 	powerTools ? slice.dropsTarget : ROUND_DEFAULT_TARGET_ERROR_PCT;
+
+// A bump: the metric is part of the request, so it moves which picks the cache holds.
+export const setDropsMetric = (player: Player<any>, metric: PrecisionMetric) => patchDropsSettings(player, { dropsMetric: metric }, ['settings']);
+
+/** The flags `dropsOfferedMetrics` reads. `healing` is the sim's own flag, without the tank's healing that shows with its threat. */
+export interface DropsMetricFlags {
+	healing: boolean;
+	threat: boolean;
+	healingSpec: boolean;
+}
+
+const DROPS_METRICS: readonly StatSweepMetric[] = ['dps', 'hps', 'tps', 'dtps', 'tmi'];
+
+/**
+ * The metrics a Drops run may rank on, in the picker's order: DPS always, HPS for a healing spec with the healing metrics
+ * shown, and TPS, DTPS and TMI with the threat metrics shown.
+ */
+export const dropsOfferedMetrics = ({ healing, threat, healingSpec }: DropsMetricFlags): StatSweepMetric[] =>
+	DROPS_METRICS.filter(metric => metric === 'dps' || (metric === 'hps' ? healingSpec && healing : threat));
+
+/** The metric the picker shows and a run ranks on: the stored one while it is offered, else DPS. */
+export const dropsShownMetric = (stored: PrecisionMetric, offered: readonly StatSweepMetric[]): StatSweepMetric => {
+	const key = metricKeyOf(stored);
+	return offered.includes(key) ? key : 'dps';
+};
 
 // No bump: the filters only change what the items dialog shows.
 export const setDropsFilters = (player: Player<any>, filters: DatabaseFilters) => patchDropsSettings(player, { dropsFilters: filters });

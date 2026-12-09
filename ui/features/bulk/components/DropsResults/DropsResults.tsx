@@ -1,3 +1,4 @@
+import type { PrecisionMetric } from '@generated/proto/api';
 import type { Faction } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { translateBulkSlotName, translateSlotName } from '@i18n/localization';
@@ -5,6 +6,7 @@ import type { BulkDropsCombined, BulkRankedResult, BulkResults } from '@sim/bulk
 import { getBulkPlayerCanDualWield } from '@sim/bulk/utils';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
+import { metricKeyOf, PRECISION_METRICS } from '@sim/settings/display_metrics';
 import { BULK_DROPS_ITEM_ORDERS, type BulkDropsItemOrder, type BulkDropsOrder, type BulkDropsView } from '@sim/state/sim_store';
 import { formatDeltaText, formatSignificance } from '@sim/utils/format';
 import { Box } from '@ui-kit/Box';
@@ -21,11 +23,12 @@ import { useBulkMode } from '../../hooks/useBulkMode';
 import { useBulkResults } from '../../hooks/useBulkResults';
 import { useBulkState } from '../../hooks/useBulkState';
 import { useCanRunDrops } from '../../hooks/useCanRunDrops';
+import { useDropsMetric } from '../../hooks/useDropsMetric';
 import { dropsItemsView, dropsOrderedGroups, dropsOrders, dropsRunGroups, type DropsStale, dropsStale } from '../../model/drops/results';
 import { setDropsItemOrder, setDropsOrder, setDropsView } from '../../model/drops/settings';
 import { bulkModeStarted } from '../../model/mode';
 import { equipAndToast } from '../../model/results/results';
-import { bulkRowMetrics } from '../../model/results/row_metrics';
+import { bulkRowMetrics, lowerIsBetter } from '../../model/results/row_metrics';
 import { runBulkBatch } from '../../model/run/run';
 import { BulkRankingList } from '../BulkRankingList';
 import { BulkResultRowView } from '../BulkResults/BulkResultRow';
@@ -165,6 +168,7 @@ const DropsRerunButton = ({ onRun }: { onRun: () => void }) => {
 
 const staleText = (stale: DropsStale): string => {
 	if (stale.kind === 'gear') return t('stale.gear');
+	if (stale.kind === 'metric') return t('stale.picks');
 	return stale.from === stale.to ? t('stale.picks') : t('stale.picks_count', { from: stale.from, to: stale.to });
 };
 
@@ -175,10 +179,11 @@ interface DropsResultsPaneProps {
 	results: BulkResults;
 	runSources: readonly string[];
 	runFaction: Faction;
+	runMetric: PrecisionMetric;
 	combined: ReadonlyMap<string, BulkDropsCombined> | null;
 }
 
-const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsResultsPaneProps) => {
+const DropsResultsPane = ({ results, runSources, runFaction, runMetric, combined }: DropsResultsPaneProps) => {
 	const host = useSimHost();
 	const { player } = host;
 	const view = useBulkState(slice => slice.dropsView);
@@ -195,10 +200,17 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	const gear = usePlayerStore('gear');
 	const runPicks = useBulkState(slice => slice.dropsRunPicks);
 	const { pickedIds } = useDropsSetup();
-	const stale = useMemo(() => dropsStale(results, gear, runPicks, pickedIds), [results, gear, runPicks, pickedIds]);
+	const metric = PRECISION_METRICS[useDropsMetric().shown];
+	const stale = useMemo(
+		() => dropsStale(results, gear, { picks: runPicks, metric: runMetric }, { picks: pickedIds, metric }),
+		[results, gear, runPicks, runMetric, pickedIds, metric],
+	);
 
 	const db = player.sim.db;
-	const run = useMemo(() => dropsRunGroups(db, results, runSources, runFaction, combined), [db, results, runSources, runFaction, combined]);
+	const run = useMemo(
+		() => dropsRunGroups(db, results, runSources, runFaction, runMetric, combined),
+		[db, results, runSources, runFaction, runMetric, combined],
+	);
 	const canDualWield = getBulkPlayerCanDualWield(player);
 	const items = useMemo(
 		() => dropsItemsView(results, run, { source, bySlot: itemOrder === 'slot', canDualWield }),
@@ -206,7 +218,8 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	);
 	// A stored Combined gain order reads as Recommended on a run with none, and stays stored.
 	const order = dropsOrders(combined !== null).includes(storedOrder) ? storedOrder : 'recommended';
-	const cards = useMemo(() => dropsOrderedGroups(run.cards, order, iterations, combined), [run, order, iterations, combined]);
+	const cards = useMemo(() => dropsOrderedGroups(run.cards, order, iterations, combined, runMetric), [run, order, iterations, combined, runMetric]);
+	const unit = i18n.t(`sidebar.results.metrics.${metricKeyOf(runMetric)}.label`);
 	const filterCard = source === null ? undefined : run.cards.find(card => card.key === source);
 
 	const selectCard = (key: string) => {
@@ -234,19 +247,20 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 		}));
 	};
 
-	// Every Drops output is a DPS ranking, so a row shows its DPS whatever the display settings hide.
+	// Every Drops output ranks on the run's metric, so a row shows that value whatever the display settings hide.
 	const renderRow = (row: BulkRankedResult) => {
 		const { newItem, slot, sources } = run.rowDetails.get(row)!;
 		const isCurrent = row === current;
-		const { dps, plusMinus, diff, significance } = bulkRowMetrics(row, results, { drops: true });
-		const currentDps = current.dpsMetrics.avg;
+		const { avg, plusMinus, diff, significance } = bulkRowMetrics(row, results, { drops: true });
+		const currentAvg = current.dpsMetrics.avg;
 		return (
 			<BulkResultRowView
 				showDamage
-				avg={dps}
+				avg={avg}
+				unit={unit}
 				plusMinus={plusMinus}
 				isBase={isCurrent}
-				delta={formatDeltaText(currentDps, currentDps + diff, 2, undefined, stale !== null || !significance.isDiff, true)}
+				delta={formatDeltaText(currentAvg, currentAvg + diff, 2, lowerIsBetter(runMetric), stale !== null || !significance.isDiff, true)}
 				significance={isCurrent ? '' : formatSignificance(significance)}
 				equipped={!isCurrent && row.gear.equals(gear)}
 				onEquip={() => equip(row)}>
@@ -273,7 +287,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 					action: <DropsRerunButton onRun={() => void runBulkBatch(host)} />,
 				}
 			}
-			summary={<DropsSummaryView {...run.summary} />}
+			summary={<DropsSummaryView {...run.summary} unit={unit} />}
 			view={view}
 			onViewChange={next => setDropsView(player, next)}
 			order={order}
@@ -325,8 +339,9 @@ export const DropsResults = () => {
 	const started = useBulkState(slice => bulkModeStarted(runMode, slice));
 	const runSources = useBulkState(slice => slice.dropsRunSources);
 	const runFaction = useBulkState(slice => slice.dropsRunFaction);
+	const runMetric = useBulkState(slice => slice.dropsRunMetric);
 	const combined = useBulkState(slice => slice.dropsCombined);
 
 	if (!results?.[0]) return started ? null : <div className="flex items-center justify-center p-6">{t('run_simulation')}</div>;
-	return <DropsResultsPane results={results[0].results} runSources={runSources} runFaction={runFaction} combined={combined} />;
+	return <DropsResultsPane results={results[0].results} runSources={runSources} runFaction={runFaction} runMetric={runMetric} combined={combined} />;
 };

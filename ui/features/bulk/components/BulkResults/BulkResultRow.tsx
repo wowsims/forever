@@ -28,6 +28,8 @@ import { BulkResultSlots } from './BulkResultSlots';
 export interface BulkResultRowViewProps {
 	showDamage: boolean;
 	avg: number;
+	/** The label after `avg`, DPS when left out. */
+	unit?: string;
 	/** The 95% margin of `avg` (`bulkRowMetrics`). Zero leaves it out. */
 	plusMinus: number;
 	/** The current gear's row: named so, with no delta and no Equip. */
@@ -63,6 +65,7 @@ const NO_ENCHANTS: readonly string[] = [];
 export const BulkResultRowView = ({
 	showDamage,
 	avg,
+	unit,
 	plusMinus,
 	isBase,
 	isReference = false,
@@ -94,6 +97,7 @@ export const BulkResultRowView = ({
 						testId="results-sim-dps"
 						label={isBase ? i18n.t('bulk_tab.results.current_gear') : undefined}
 						avg={avg}
+						unit={unit}
 						plusMinus={plusMinus}
 						diff={isBase || isReference ? null : { ...delta, significance }}
 					/>
@@ -193,7 +197,7 @@ export const BulkResultRow = ({ result, results, onActivateTab }: BulkResultRowP
 	const { damage: showDamage } = useDisplayMetrics(host.sim);
 	const { originalGearResults: baseResult, currentGear } = results;
 
-	const { dps, plusMinus, diff, significance } = bulkRowMetrics(result, results);
+	const { avg, plusMinus, diff, significance } = bulkRowMetrics(result, results);
 	const isReference = bulkResultKey(result) === bulkResultKey(baseResult);
 	const isBaseResult = isReference && results.referenceIsCurrent;
 	const gearUnchanged = !isBaseResult && result.gear.equals(currentGear);
@@ -206,7 +210,7 @@ export const BulkResultRow = ({ result, results, onActivateTab }: BulkResultRowP
 	return (
 		<BulkResultRowView
 			showDamage={showDamage}
-			avg={dps}
+			avg={avg}
 			plusMinus={plusMinus}
 			isBase={isBaseResult}
 			isReference={isReference}

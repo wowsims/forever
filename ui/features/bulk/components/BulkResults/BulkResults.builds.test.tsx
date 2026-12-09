@@ -205,7 +205,7 @@ describe('BulkResults in Builds', () => {
 		const gearMode = { talents: CURRENT_TALENT_SETUP, rotation: CURRENT_ROTATION_SETUP, gearSetup: null, settings: null };
 		const base = ranked(1000, { gear: compareGearSet(1), ...gearMode });
 		// Unpaired z = 2 / √(10²/100 · 2) ≈ 1.41, paired z = 2 / 0.5 = 4.
-		const upgrade = { ...ranked(1002, { gear: RAID.gear, ...gearMode }), pairedDpsDiffToBaseline: 2, pairedErrorToBaseline: 0.5 };
+		const upgrade = { ...ranked(1002, { gear: RAID.gear, ...gearMode }), pairedDiffToBaseline: 2, pairedErrorToBaseline: 0.5 };
 		await mount({
 			name: '',
 			isCurrent: true,

@@ -1,7 +1,7 @@
 import { enchantPresetPool } from '@features/enchant-presets/model/enchant_presets';
 import { percentDone } from '@features/results/model/target_precision';
 import { readSavedSettings } from '@features/settings/model/saved_settings';
-import { BulkSettings, ProgressMetrics } from '@generated/proto/api';
+import { BulkSettings, PrecisionMetric, ProgressMetrics } from '@generated/proto/api';
 import { APLRotation } from '@generated/proto/apl';
 import { Profession } from '@generated/proto/common';
 import i18n from '@i18n/config';
@@ -418,24 +418,26 @@ const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild): Bulk
 	const slice = bulkState(player);
 	const drops = dropsRequest(host);
 	const plan = gearModePlan(host, current, drops);
-	// The ticks, the picks and the side the request was built from. Its results group by the ticks and the side.
+	// The ticks, the picks, the side and the metric the request was built from. Its results group by the ticks and the
+	// side, and show the metric.
 	const runSources = slice.dropsSources;
 	const runPicks = drops.bulkSettings.items.map(item => item.id);
 	const runFaction = player.getFaction();
+	const runMetric = drops.overrides.rankingMetric ?? PrecisionMetric.PrecisionMetricDps;
 	let combined: ReadonlyMap<string, BulkDropsCombined> | null = null;
 
-	// One request for every card's combined set, on the Drops request's encounter and target. It ranks to the baseline, so
-	// every set is a row and none is culled.
+	// One request for every card's combined set, on the Drops request's encounter, target and metric. It ranks to the
+	// baseline, so every set is a row and none is culled.
 	const runCombined = async (entries: readonly BulkEncounterResults[], runStep: RunStep) => {
 		const { results } = entries[0];
-		const sets = dropsCombinedSets(player.sim.db, results, runSources, runFaction);
+		const sets = dropsCombinedSets(player.sim.db, results, runSources, runFaction, runMetric);
 		const candidates = dropsCombinedCandidates(sets);
 		if (!candidates.length) return;
 		const { encounter, targetErrorPct } = drops.overrides;
 		const [result] = await runStep([
 			{
 				bulkSettings: BulkSettings.create(),
-				overrides: { encounter, candidates, rankToBaseline: true, targetErrorPct },
+				overrides: { encounter, candidates, rankToBaseline: true, targetErrorPct, rankingMetric: runMetric },
 				title: i18n.t('bulk_tab.progress.combined_gain_rounds'),
 			},
 		]);
@@ -457,7 +459,13 @@ const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild): Bulk
 			await refreshBulkCombinations(host);
 			return withDropsCachedRows(sim, result, hits);
 		},
-		fields: () => ({ dropsRunSources: runSources, dropsRunPicks: runPicks, dropsRunFaction: runFaction, dropsCombined: combined }),
+		fields: () => ({
+			dropsRunSources: runSources,
+			dropsRunPicks: runPicks,
+			dropsRunFaction: runFaction,
+			dropsRunMetric: runMetric,
+			dropsCombined: combined,
+		}),
 	};
 };
 

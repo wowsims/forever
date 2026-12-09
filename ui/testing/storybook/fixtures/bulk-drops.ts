@@ -220,7 +220,7 @@ export const dropsResultsFixture = (): { dropsResults: BulkEncounterResults[]; d
 		gear: currentGear.withEquippedItem(slot, equipped(id)),
 		dpsMetrics: dropsMetrics(avg),
 		pairedErrorToBaseline: 1,
-		pairedDpsDiffToBaseline: avg - DROPS_CURRENT_DPS,
+		pairedDiffToBaseline: avg - DROPS_CURRENT_DPS,
 		...extra,
 	});
 	const results = rankEncounterResults(
@@ -238,7 +238,7 @@ export const dropsResultsFixture = (): { dropsResults: BulkEncounterResults[]; d
 						row(ItemSlot.ItemSlotFinger1, MARK, 765, { tieGroup: 2 }),
 						row(ItemSlot.ItemSlotFinger2, MARK, 762.1, { tieGroup: 3 }),
 						row(ItemSlot.ItemSlotMainHand, BLACKBLADE, 748, { tieGroup: 4 }),
-						row(ItemSlot.ItemSlotHands, REIVER, 749, { pairedDpsDiffToBaseline: 3 }),
+						row(ItemSlot.ItemSlotHands, REIVER, 749, { pairedDiffToBaseline: 3 }),
 						row(ItemSlot.ItemSlotHands, DRACORIAN, 745, {
 							pairedErrorToBaseline: 2,
 							gear: currentGear.withEquippedItem(
@@ -281,7 +281,7 @@ export const dropsCardsFixture = (): DropsBossCardViewProps[] => {
 				{ ...entry(FELSTRIKER, 'inv_sword_39'), gainPct: 4, upgrade: true },
 				{ ...entry(WORN_ITEM_ID, 'inv_weapon_halberd_04'), gainPct: null, upgrade: false },
 			],
-			best: { dps: 780, pct: 4 },
+			best: { value: 780, pct: 4 },
 			upgrades: 1,
 			total: 2,
 		},
@@ -293,7 +293,7 @@ export const dropsCardsFixture = (): DropsBossCardViewProps[] => {
 				{ ...entry(MARK, 'inv_jewelry_ring_36'), gainPct: 2, upgrade: true },
 				{ ...entry(REIVER, 'inv_gauntlets_29'), gainPct: 0.4, upgrade: true },
 			],
-			best: { dps: 765, pct: 2 },
+			best: { value: 765, pct: 2 },
 			upgrades: 2,
 			total: 2,
 		},

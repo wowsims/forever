@@ -1,3 +1,4 @@
+import i18n from '@i18n/config';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { DropsSummaryView } from './DropsSummary';
@@ -8,8 +9,9 @@ const meta = {
 	tags: ['autodocs'],
 	args: {
 		current: { avg: 750, plusMinus: 2 },
-		bestDrop: { name: 'Felstriker', dps: 780, pct: 4 },
+		bestDrop: { name: 'Felstriker', value: 780, pct: 4 },
 		farmFirst: { label: 'Warchief Rend Blackhand', detail: 'Blackrock Spire', upgrades: 2, total: 5 },
+		unit: i18n.t('sidebar.results.metrics.dps.label'),
 	},
 	argTypes: { current: { control: 'object' }, bestDrop: { control: 'object' }, farmFirst: { control: 'object' } },
 } satisfies Meta<typeof DropsSummaryView>;

@@ -1,3 +1,4 @@
+import { PrecisionMetric } from '@generated/proto/api';
 import { Faction, HandType, ItemSlot, ItemType } from '@generated/proto/common';
 import type { UIItem, UIItemSource } from '@generated/proto/ui';
 import type { TopGearResult } from '@sim/bulk/types';
@@ -80,7 +81,7 @@ const row = (gear: Gear, gain: number): TopGearResult => ({
 	gear,
 	dpsMetrics: dropsMetrics(DROPS_CURRENT_DPS + gain),
 	pairedErrorToBaseline: 1,
-	pairedDpsDiffToBaseline: gain,
+	pairedDiffToBaseline: gain,
 });
 
 const resultsOf = (rows: TopGearResult[]) =>
@@ -113,7 +114,7 @@ const RESULTS = resultsOf([
 	row(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), 9),
 	row(wearing({ [ItemSlot.ItemSlotChest]: LOSING_CHEST }), -4),
 ]);
-const SETS = dropsCombinedSets(DB, RESULTS, [REND_KEY, RIVENDARE_KEY, WYRMTHALAK_KEY], Faction.Alliance);
+const SETS = dropsCombinedSets(DB, RESULTS, [REND_KEY, RIVENDARE_KEY, WYRMTHALAK_KEY], Faction.Alliance, PrecisionMetric.PrecisionMetricDps);
 
 const ids = (gear: Gear) =>
 	Object.fromEntries(gear.getItemSlots().flatMap(slot => (gear.getEquippedItem(slot) ? [[slot, gear.getEquippedItem(slot)!.id]] : [])));

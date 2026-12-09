@@ -1,3 +1,4 @@
+import type { PrecisionMetric } from '@generated/proto/api';
 import type { Faction, ItemSlot } from '@generated/proto/common';
 import type { BulkDropsCombined, BulkRankedResult, BulkResults } from '@sim/bulk/types';
 import type { Database } from '@sim/proto/database';
@@ -57,8 +58,14 @@ const dropsCombinedSet = (group: DropsSourceGroup, results: BulkResults): DropsC
 };
 
 /** By source card key, each card of a Drops run with more than one upgrade and a set of two or more, of the cards `dropsRunGroups` builds. */
-export const dropsCombinedSets = (db: Database, results: BulkResults, runSources: readonly string[], runFaction: Faction): Map<string, DropsCombinedSet> => {
-	const { cards } = dropsRunGroups(db, results, runSources, runFaction);
+export const dropsCombinedSets = (
+	db: Database,
+	results: BulkResults,
+	runSources: readonly string[],
+	runFaction: Faction,
+	metric: PrecisionMetric,
+): Map<string, DropsCombinedSet> => {
+	const { cards } = dropsRunGroups(db, results, runSources, runFaction, metric);
 	return new Map(
 		cards.flatMap(group => {
 			const set = group.upgrades > 1 ? dropsCombinedSet(group, results) : null;
@@ -89,7 +96,7 @@ export const dropsCombinedGains = (
 			leftOutIds,
 			gain: baselineGap(row, baseline),
 			margin: hasPairedDiffToBaseline(row) ? pairedMargin95(row) : 0,
-			baselineDps: baseline.dpsMetrics.avg,
+			baselineAvg: baseline.dpsMetrics.avg,
 		});
 	}
 	return combined;

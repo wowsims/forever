@@ -16,6 +16,7 @@ import { DropsRunCountView } from '../DropsRunCount';
 import { type BulkFreezes, type BulkSettingsAccordion, BulkSettingsView, type BulkSettingsViewProps } from './BulkSettings';
 import { BulkTopResultsFieldView } from './BulkTopResultsField';
 import { CombinationsCountView } from './CombinationsCount';
+import { DropsMetricFieldView } from './DropsMetricField';
 import { DropsTargetFieldView } from './DropsTargetField';
 
 const pair = (id: string, label: string, first: [string, ItemSlot], second: [string, ItemSlot]) => ({
@@ -115,6 +116,7 @@ const meta = {
 		topResults: { control: false },
 		runPrecision: { control: false },
 		batchEncounter: { control: false },
+		rankingMetric: { control: false },
 		combinationsCount: { control: false },
 		wornGear: { control: false },
 		groups: { control: false },
@@ -156,6 +158,7 @@ export const Builds: Story = {
 export const Drops: Story = {
 	args: {
 		groups: { ...GROUPS, open: ['enchants'], freezes: null },
+		rankingMetric: <DropsMetricFieldView options={['dps', 'tps', 'dtps', 'tmi']} value="dps" disabled={false} onChange={fn()} />,
 		runLabel: 'Find next drop',
 		combinationsCount: (
 			<DropsRunCountView
@@ -175,7 +178,7 @@ export const Drops: Story = {
 
 /** With power tools on, a cog beside the run button opens Drops' own Target ±. */
 export const DropsPowerTools: Story = {
-	args: { ...Drops.args, runPrecision: { field: <DropsTargetFieldView value={0.1} onChange={fn()} />, disabled: false } },
+	args: { ...Drops.args, runPrecision: { field: <DropsTargetFieldView value={0.1} metric="dps" onChange={fn()} />, disabled: false } },
 };
 
 /** On a phone the dock lays the parts out: the count and the run button on its bar, the rest in its sheet. */

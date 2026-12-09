@@ -16,8 +16,8 @@ export const rowsZTest = (a: TopGearResult, b: TopGearResult, iterations: number
 	zTest(rowIterations(a, iterations), a.dpsMetrics.avg, a.dpsMetrics.stdev, rowIterations(b, iterations), b.dpsMetrics.avg, b.dpsMetrics.stdev);
 
 /** A paired error > 0 and a paired difference other than 0: a decoded response holds 0 for a difference the backend never set. */
-export const hasPairedDiffToBaseline = (row: TopGearResult): row is TopGearResult & { pairedErrorToBaseline: number; pairedDpsDiffToBaseline: number } =>
-	!!row.pairedErrorToBaseline && !!row.pairedDpsDiffToBaseline;
+export const hasPairedDiffToBaseline = (row: TopGearResult): row is TopGearResult & { pairedErrorToBaseline: number; pairedDiffToBaseline: number } =>
+	!!row.pairedErrorToBaseline && !!row.pairedDiffToBaseline;
 
 /**
  * A row other than the baseline whose paired error to it is 0, at another iteration count than the baseline's: its
@@ -32,7 +32,7 @@ export const simsAsBaseline = (row: TopGearResult, baseline: TopGearResult): boo
  * difference, which a cached row keeps from the run that stored it, and never the shown baseline's mean. */
 export const baselineSignificance = (row: TopGearResult, baseline: TopGearResult, iterations: number): { z: number; isDiff: boolean } => {
 	if (hasPairedDiffToBaseline(row)) {
-		const gap = Math.abs(row.pairedDpsDiffToBaseline);
+		const gap = Math.abs(row.pairedDiffToBaseline);
 		return { z: gap / row.pairedErrorToBaseline, isDiff: gap > pairedMargin95(row) };
 	}
 	if (simsAsBaseline(row, baseline)) return { z: 0, isDiff: false };

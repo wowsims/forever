@@ -359,7 +359,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
   settles a pair's order. Two rows with the same values tie. So a gap between 1.96 and 3.0 paired standard errors shows
   as tied too. Each row gets one paired pass, so two neighbours across a group's edge can still tie with each other. The
   per-iteration values stay in Go. A row's metrics are built from them and never carry them.
-- `BulkGearResult.paired_dps_diff_to_baseline` is the mean per-iteration DPS difference (the row minus the baseline).
+- `BulkGearResult.paired_diff_to_baseline` is the mean per-iteration DPS difference (the row minus the baseline).
   It covers the iterations `paired_error_to_baseline` pairs. So a Drops row keeps its gain to the baseline when it is
   cached and shown beside rows of another run (`hasPairedDiffToBaseline`, `baselineSignificance` in `tie_chains.ts`).
 - A decoded response holds 0 for a difference the backend never set. So a row with a paired error and a difference of
@@ -387,7 +387,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
   the box's first row.
     - Two rows that carry a tie group tie when the groups match, so a row the UI drops does not split a group.
     - The baseline row takes the Z95 test on the other row's `pairedErrorToBaseline`. The test reads the row's
-      `pairedDpsDiffToBaseline`, or the gap between the means where it has none.
+      `pairedDiffToBaseline`, or the gap between the means where it has none.
     - The baseline ties with a row that sims as it does (`simsAsBaseline`: a paired error of 0, at another count than
       the baseline's). A row that never paired, as a Builds row of another request, is not one.
     - The baseline joins a box whose first row shares its tie group with the first row below the baseline that carries
@@ -650,7 +650,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       (`BulkResultTieGroup`'s `boxed`).
     - The sections render whole, outside the virtual list, as a run holds a few hundred rows at most.
 - Every % and every delta uses `dropsGap`, never `row.avg - current.avg`. `dropsGap` is:
-    - the paired difference (`paired_dps_diff_to_baseline`) on a row with a paired error and a paired difference,
+    - the paired difference (`paired_diff_to_baseline`) on a row with a paired error and a paired difference,
     - 0 on a row that sims as the current gear (`simsAsBaseline`),
     - the gap between the averages on any other row.
 

@@ -1,3 +1,4 @@
+import type { PrecisionMetric } from '@generated/proto/api';
 import type { Faction, ItemSlot } from '@generated/proto/common';
 import type { UIItem } from '@generated/proto/ui';
 import type { BulkDropsCombined, BulkRankedResult, BulkResults, TopGearResult } from '@sim/bulk/types';
@@ -8,7 +9,7 @@ import type { Gear } from '@sim/proto/gear';
 import { BULK_DROPS_ORDERS, type BulkDropsOrder } from '@sim/state/sim_store';
 import { pushTo } from '@sim/utils/collections';
 
-import { baselineGap, byGain, gainPct } from '../results/row_metrics';
+import { baselineGap, byGain, gainPct, metricLead } from '../results/row_metrics';
 import { buildTieChains, isTiedWithBaseline, rowConf95, rowsTied } from '../results/tie_chains';
 import { dropsFactionItems, wornIdSet } from './items';
 import { dropsLevelItemById } from './settings';
@@ -40,9 +41,9 @@ const largest = <T>(entries: readonly T[], value: (entry: T) => number): T | und
 export const dropsNewItem = (gear: Gear, worn: ReadonlySet<number>): EquippedItem | null =>
 	gear.asArray().find(equipped => equipped !== null && !worn.has(equipped.id)) ?? null;
 
-/** Above the current gear by `baselineGap` and told apart from it. */
-const isDropsUpgrade = (row: TopGearResult, current: TopGearResult, iterations: number): boolean =>
-	baselineGap(row, current) > 0 && !isTiedWithBaseline(row, current, iterations);
+/** Ahead of the current gear by `metricLead` and told apart from it. */
+const isDropsUpgrade = (row: TopGearResult, current: TopGearResult, iterations: number, metric: PrecisionMetric): boolean =>
+	metricLead(baselineGap(row, current), metric) > 0 && !isTiedWithBaseline(row, current, iterations);
 
 export interface DropsResultItem {
 	itemId: number;
@@ -51,8 +52,10 @@ export interface DropsResultItem {
 	/** Every row of the item that is a proven upgrade, largest gain first. It is empty when none is. */
 	upgradeRows: readonly BulkRankedResult[];
 	upgrade: boolean;
-	/** `baselineGap` of the best row, negative for a loss. */
+	/** `metricLead` of the best row, negative for a loss. */
 	gain: number;
+	/** `baselineGap` of the best row: the row minus the current gear, whichever way the metric ranks. */
+	diff: number;
 }
 
 export interface DropsRowDetails {
@@ -71,7 +74,7 @@ const distinctGear = <T extends TopGearResult>(rows: readonly T[]): T[] =>
 	rows.filter((row, index) => !rows.slice(0, index).some(earlier => earlier.gear.equals(row.gear)));
 
 /** By the best row's gain, largest first, with the current gear's row left out. */
-const dropsResultItems = (results: BulkResults, rowDetails: ReadonlyMap<BulkRankedResult, DropsRowDetails>): DropsResultItem[] => {
+const dropsResultItems = (results: BulkResults, rowDetails: ReadonlyMap<BulkRankedResult, DropsRowDetails>, metric: PrecisionMetric): DropsResultItem[] => {
 	const { originalGearResults: current, iterations } = results;
 	const rowsById = new Map<number, BulkRankedResult[]>();
 	for (const [row, { newItem }] of rowDetails) {
@@ -79,10 +82,11 @@ const dropsResultItems = (results: BulkResults, rowDetails: ReadonlyMap<BulkRank
 	}
 	return [...rowsById]
 		.map(([itemId, rows]) => {
-			const ranked = distinctGear(byGain(rows, current));
-			const proven = ranked.filter(row => isDropsUpgrade(row, current, iterations));
+			const ranked = distinctGear(byGain(rows, current, metric));
+			const proven = ranked.filter(row => isDropsUpgrade(row, current, iterations, metric));
 			const best = proven[0] ?? ranked[0];
-			return { itemId, best, upgradeRows: proven, upgrade: proven.length > 0, gain: baselineGap(best, current) };
+			const diff = baselineGap(best, current);
+			return { itemId, best, upgradeRows: proven, upgrade: proven.length > 0, gain: metricLead(diff, metric), diff };
 		})
 		.sort((a, b) => b.gain - a.gain);
 };
@@ -194,16 +198,16 @@ const recommendedOrder = <T extends DropsSourceGroup>(groups: readonly T[], iter
 	return [...runs.flatMap(run => run.groups.sort(byShare)), ...sorted.filter(group => !group.upgrades)];
 };
 
-/** A combined set beats the current gear by more than its 95% margin, the rule a single upgrade passes. An unpaired set never does. */
-const isProvenCombined = (set: BulkDropsCombined): boolean => set.margin > 0 && set.gain > set.margin;
+/** A combined set leads the current gear by more than its 95% margin, the rule a single upgrade passes. An unpaired set never does. */
+const isProvenCombined = (set: BulkDropsCombined, metric: PrecisionMetric): boolean => set.margin > 0 && metricLead(set.gain, metric) > set.margin;
 
 /**
- * A card's combined gain as it shows: its DPS on the current gear's, and its gain and margin in % of the combined
+ * A card's combined gain as it shows: its value on the current gear's, and its gain and margin in % of the combined
  * request's own baseline (`marginPct` 0 to leave it out). `proven` is true when the gain clears that margin, as a single
  * upgrade must. `leftOut` names the upgrades a conflict kept out.
  */
 export interface DropsCombinedView {
-	dps: number;
+	value: number;
 	pct: number;
 	marginPct: number;
 	proven: boolean;
@@ -211,11 +215,11 @@ export interface DropsCombinedView {
 	leftOut: readonly string[];
 }
 
-const dropsCombinedView = (set: BulkDropsCombined, currentDps: number, itemById: DropsItemLookup): DropsCombinedView => ({
-	dps: currentDps + set.gain,
-	pct: gainPct(set.gain, set.baselineDps),
-	marginPct: gainPct(set.margin, set.baselineDps),
-	proven: isProvenCombined(set),
+const dropsCombinedView = (set: BulkDropsCombined, currentAvg: number, itemById: DropsItemLookup, metric: PrecisionMetric): DropsCombinedView => ({
+	value: currentAvg + set.gain,
+	pct: gainPct(set.gain, set.baselineAvg),
+	marginPct: gainPct(set.margin, set.baselineAvg),
+	proven: isProvenCombined(set, metric),
 	items: set.itemIds.map(id => dropsItemName(id, itemById)),
 	leftOut: set.leftOutIds.map(id => dropsItemName(id, itemById)),
 });
@@ -239,15 +243,15 @@ export interface DropsCardView extends DropsSourceGroup {
 	/** Every item the source dropped, best first, then the worn ones. */
 	strip: readonly DropsStripEntry[];
 	/** The card's best upgrade, null on a card with no upgrade. */
-	best: { dps: number; pct: number } | null;
+	best: { value: number; pct: number } | null;
 	/** The source's upgrades simmed together as one set, or null when the run simmed none for it. */
 	combined: DropsCombinedView | null;
 }
 
 const dropsCardView = (
 	group: DropsSourceGroup,
-	currentDps: number,
-	{ itemById, names }: { itemById: DropsItemLookup; names: DropsNames },
+	currentAvg: number,
+	{ itemById, names, metric }: { itemById: DropsItemLookup; names: DropsNames; metric: PrecisionMetric },
 	set: BulkDropsCombined | undefined,
 ): DropsCardView => {
 	const named = (id: number) => ({ itemId: id, item: itemById(id), name: dropsItemName(id, itemById) });
@@ -256,20 +260,20 @@ const dropsCardView = (
 		...group,
 		text: dropsSourceText(group.key, names),
 		strip: [
-			...group.items.map(entry => ({ ...named(entry.itemId), gainPct: gainPct(entry.gain, currentDps), upgrade: entry.upgrade, best: entry.best })),
+			...group.items.map(entry => ({ ...named(entry.itemId), gainPct: gainPct(entry.diff, currentAvg), upgrade: entry.upgrade, best: entry.best })),
 			...group.wornIds.map(id => ({ ...named(id), gainPct: null, upgrade: false, best: null })),
 		],
-		best: top ? { dps: currentDps + top.gain, pct: gainPct(top.gain, currentDps) } : null,
-		combined: set ? dropsCombinedView(set, currentDps, itemById) : null,
+		best: top ? { value: currentAvg + top.diff, pct: gainPct(top.diff, currentAvg) } : null,
+		combined: set ? dropsCombinedView(set, currentAvg, itemById, metric) : null,
 	};
 };
 
 /** The summary tiles of a Drops run. */
 export interface DropsSummary {
-	/** The current gear's DPS and the 95% margin of its mean. */
+	/** The current gear's mean of the ranked metric and the 95% margin of that mean. */
 	current: { avg: number; plusMinus: number };
 	/** The upgrade with the largest gain, or null when nothing upgrades. */
-	bestDrop: { name: string; dps: number; pct: number } | null;
+	bestDrop: { name: string; value: number; pct: number } | null;
 	/** The Recommended order's first card whatever order the view shows, or null when no card holds an upgrade. */
 	farmFirst: { label: string; detail: string; upgrades: number; total: number } | null;
 }
@@ -281,12 +285,12 @@ const dropsSummaryView = (
 	itemById: DropsItemLookup,
 ): DropsSummary => {
 	const { originalGearResults: current, iterations } = results;
-	const currentDps = current.dpsMetrics.avg;
+	const currentAvg = current.dpsMetrics.avg;
 	const best = topUpgrade(items);
 	const [first] = recommendedOrder(cards, iterations);
 	return {
-		current: { avg: currentDps, plusMinus: rowConf95(current, iterations) },
-		bestDrop: best ? { name: dropsItemName(best.itemId, itemById), dps: currentDps + best.gain, pct: gainPct(best.gain, currentDps) } : null,
+		current: { avg: currentAvg, plusMinus: rowConf95(current, iterations) },
+		bestDrop: best ? { name: dropsItemName(best.itemId, itemById), value: currentAvg + best.diff, pct: gainPct(best.diff, currentAvg) } : null,
 		farmFirst: first?.upgrades ? { ...first.label, upgrades: first.upgrades, total: first.total } : null,
 	};
 };
@@ -299,30 +303,34 @@ export interface DropsRun {
 	summary: DropsSummary;
 	/** By row, each row's new item, its slot and the run's sources of it. */
 	rowDetails: ReadonlyMap<BulkRankedResult, DropsRowDetails>;
+	/** The metric the run ranked on. */
+	metric: PrecisionMetric;
 }
 
 /**
  * A Drops run as its results show it, from the sources it started with: the items through the faction the run started
  * on and no phase filter, so a run's items keep their cards after a phase switch. The level cutoff applies, so a stale
- * tick on a source the tree hides makes no card. `combined` holds the run's Combined gain sets by card key.
+ * tick on a source the tree hides makes no card. Gains go the way `metric` ranks. `combined` holds the run's Combined
+ * gain sets by card key.
  */
 export const dropsRunGroups = (
 	db: Database,
 	results: BulkResults,
 	runSources: readonly string[],
 	runFaction: Faction,
+	metric: PrecisionMetric,
 	combined: ReadonlyMap<string, BulkDropsCombined> | null = null,
 ): DropsRun => {
 	const itemById = dropsItemLookup(dropsLevelItemById(db), runFaction);
 	const names = dropsNamesOf(db);
 	const runKeys: ReadonlySet<string> = new Set(runSources);
 	const rowDetails = dropsRowDetails(results, runKeys, names, itemById);
-	const items = dropsResultItems(results, rowDetails);
-	const currentDps = results.originalGearResults.dpsMetrics.avg;
+	const items = dropsResultItems(results, rowDetails, metric);
+	const currentAvg = results.originalGearResults.dpsMetrics.avg;
 	const cards = dropsSourceGroups(items, runKeys, results.currentGear, itemById, names).map(group =>
-		dropsCardView(group, currentDps, { itemById, names }, combined?.get(group.key)),
+		dropsCardView(group, currentAvg, { itemById, names, metric }, combined?.get(group.key)),
 	);
-	return { items, cards, summary: dropsSummaryView(results, items, cards, itemById), rowDetails };
+	return { items, cards, summary: dropsSummaryView(results, items, cards, itemById), rowDetails, metric };
 };
 
 /** The Bosses view's orders, Combined gain only on a run with combined results. */
@@ -330,13 +338,15 @@ export const dropsOrders = (combined: boolean): BulkDropsOrder[] => BULK_DROPS_O
 
 /**
  * The cards in the Bosses view's order, where `zone` goes by the label's detail, a drop's zone or any other source's
- * category. Groups with no upgrade come last under every order but `zone`, where they come last in their zone.
+ * category. Groups with no upgrade come last under every order but `zone`, where they come last in their zone. Combined
+ * gains go the way `metric` ranks.
  */
 export const dropsOrderedGroups = <T extends DropsSourceGroup>(
 	groups: readonly T[],
 	order: BulkDropsOrder,
 	iterations: number,
 	combined: ReadonlyMap<string, BulkDropsCombined> | null,
+	metric: PrecisionMetric,
 ): T[] => {
 	switch (order) {
 		case 'recommended':
@@ -352,7 +362,10 @@ export const dropsOrderedGroups = <T extends DropsSourceGroup>(
 			return [...groups].sort((a, b) => {
 				const [setA, setB] = [of(a), of(b)];
 				if (setA === undefined || setB === undefined) return Number(setA === undefined) - Number(setB === undefined) || byBestGain(a, b);
-				return Number(isProvenCombined(setB)) - Number(isProvenCombined(setA)) || setB.gain - setA.gain;
+				return (
+					Number(isProvenCombined(setB, metric)) - Number(isProvenCombined(setA, metric)) ||
+					metricLead(setB.gain, metric) - metricLead(setA.gain, metric)
+				);
 			});
 		}
 	}
@@ -376,7 +389,7 @@ export type DropsItemsView = { bySlot: false; chains: BulkRankedResult[][] } | {
 
 export const dropsItemsView = (
 	results: BulkResults,
-	{ items, cards, rowDetails }: DropsRun,
+	{ items, cards, rowDetails, metric }: DropsRun,
 	{ source, bySlot, canDualWield }: { source: string | null; bySlot: boolean; canDualWield: boolean },
 ): DropsItemsView => {
 	const { originalGearResults: current, iterations } = results;
@@ -385,6 +398,7 @@ export const dropsItemsView = (
 	const rows = byGain(
 		results.chains.flat().filter(row => kept.has(row)),
 		current,
+		metric,
 	);
 	if (!bySlot) return { bySlot, chains: buildTieChains(rows, current, iterations) };
 	const upgradeRows = new Set(items.flatMap(entry => entry.upgradeRows));
@@ -405,14 +419,22 @@ export const dropsItemsView = (
 
 /**
  * Why a run's results no longer describe the player. `gear`: the worn gear differs from the gear the run started on.
- * `picks`: the gear is the run's, and the picked items went from `from` to `to`.
+ * `picks`: the gear is the run's, and the picked items went from `from` to `to`. `metric`: the gear and the picks are
+ * the run's, and a run now would rank on another metric.
  */
-export type DropsStale = { kind: 'gear' } | { kind: 'picks'; from: number; to: number };
+export type DropsStale = { kind: 'gear' } | { kind: 'picks'; from: number; to: number } | { kind: 'metric' };
 
-/** Null while the worn gear and the picks are the run's. Both pick lists are sorted, as `dropsPickedItemIds` gives them. */
-export const dropsStale = (results: BulkResults, gear: Gear, runPicks: readonly number[], picks: readonly number[]): DropsStale | null => {
+/** The picked items, sorted as `dropsPickedItemIds` gives them, and the metric a run ranks on. */
+export interface DropsStaleSetup {
+	picks: readonly number[];
+	metric: PrecisionMetric;
+}
+
+/** Null while the worn gear, the picks and the metric are the run's. */
+export const dropsStale = (results: BulkResults, gear: Gear, run: DropsStaleSetup, now: DropsStaleSetup): DropsStale | null => {
 	if (!results.currentGear.equals(gear)) return { kind: 'gear' };
-	if (runPicks.length !== picks.length || runPicks.some((id, index) => id !== picks[index]))
-		return { kind: 'picks', from: runPicks.length, to: picks.length };
+	if (run.picks.length !== now.picks.length || run.picks.some((id, index) => id !== now.picks[index]))
+		return { kind: 'picks', from: run.picks.length, to: now.picks.length };
+	if (run.metric !== now.metric) return { kind: 'metric' };
 	return null;
 };

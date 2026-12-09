@@ -1,5 +1,5 @@
 import { saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
-import { BulkEnchantSlotOptions, BulkRankingStep, BulkSettings, BulkSimRequest, ProgressMetrics, RaidSimRequest } from '@generated/proto/api';
+import { BulkEnchantSlotOptions, BulkRankingStep, BulkSettings, BulkSimRequest, PrecisionMetric, ProgressMetrics, RaidSimRequest } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Encounter, type EquipmentSpec, Faction, ItemSlot, ItemSpec, ItemType, Profession, Race, Stat, Target } from '@generated/proto/common';
 import {
@@ -23,6 +23,7 @@ import {
 	UIItemSource,
 } from '@generated/proto/ui';
 import type { BulkEncounterResults, BulkSimOverrides } from '@sim/bulk/types';
+import { PlayerSpecs } from '@sim/player/specs';
 import { Gear } from '@sim/proto/gear';
 import { getGearIdentityKey } from '@sim/proto/items';
 import { Stats } from '@sim/proto/stats';
@@ -38,7 +39,8 @@ import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant, makeUIItem } from '@testing/storybook/fixtures/protos';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
-import { setDropsCombinedGain, setDropsFilters, setDropsSources, setDropsTarget } from '../drops/settings';
+import { dropsRequest } from '../drops/request';
+import { setDropsCombinedGain, setDropsFilters, setDropsMetric, setDropsSources, setDropsTarget } from '../drops/settings';
 import { initBulk } from '../init';
 import { setBulkMode } from '../mode';
 import { compareMatrix } from '../results/compare';
@@ -66,6 +68,7 @@ vi.mock('@features/settings/model/saved_settings', async importOriginal => {
 });
 
 const AGILITY = 10;
+const DPS = PrecisionMetric.PrecisionMetricDps;
 
 describe('bulk requests', () => {
 	it('carry the enchant pool', async () => {
@@ -129,7 +132,7 @@ const dropsRow = (id: number, avg: number) => ({
 	gear: new Gear({ [ItemSlot.ItemSlotChest]: makeEquippedItem({ item: { id, type: ItemType.ItemTypeChest, unique: false } }) }),
 	dpsMetrics: { avg, stdev: 1 },
 	pairedErrorToBaseline: 1,
-	pairedDpsDiffToBaseline: avg - 1000,
+	pairedDiffToBaseline: avg - 1000,
 });
 // Seven rows, five of them above the current gear.
 const DROPS_CORE_RESULT = {
@@ -325,7 +328,10 @@ const batchHost = ({
 			signalManager: { abortType: vi.fn(async () => {}) },
 			getBulkCombinationCount: vi.fn(async () => ({ combinations: 1 })),
 			getShowPowerTools: () => player.sim.store.getState().ui.showPowerTools,
-			raid: { setBuffs: vi.fn() },
+			getShowDamageMetrics: () => player.sim.store.getState().ui.showDamageMetrics,
+			getShowHealingMetrics: () => player.sim.store.getState().ui.showHealingMetrics,
+			getShowThreatMetrics: () => player.sim.store.getState().ui.showThreatMetrics,
+			raid: { setBuffs: vi.fn(), getPlayer: () => ({ playerSpec: player.getPlayerSpec() }) },
 		},
 		individualConfig: {
 			presets: {
@@ -1001,7 +1007,7 @@ describe('runBulkBatch', () => {
 		await runBulkBatch(host);
 
 		expect(calls()).toHaveLength(1);
-		expect(calls()[0][3]).toEqual({ encounter: CURRENT, rankToBaseline: true, targetErrorPct: ROUND_DEFAULT_TARGET_ERROR_PCT });
+		expect(calls()[0][3]).toEqual({ encounter: CURRENT, rankToBaseline: true, targetErrorPct: ROUND_DEFAULT_TARGET_ERROR_PCT, rankingMetric: DPS });
 		expect(calls()[0][2].singleChange).toBe(true);
 		expect(calls()[0][2].items.map(spec => spec.id)).toEqual([102]);
 		expect(host.sim.getBulkCombinationCount).toHaveBeenCalledWith(calls()[0][2]);
@@ -1035,7 +1041,7 @@ describe('runBulkBatch', () => {
 
 		await runBulkBatch(host);
 
-		expect(calls()[0][3]).toEqual({ encounter: COUNCIL, rankToBaseline: true, targetErrorPct: ROUND_DEFAULT_TARGET_ERROR_PCT });
+		expect(calls()[0][3]).toEqual({ encounter: COUNCIL, rankToBaseline: true, targetErrorPct: ROUND_DEFAULT_TARGET_ERROR_PCT, rankingMetric: DPS });
 		expect(bulkState(host.player).dropsResults).toHaveLength(1);
 	});
 
@@ -1051,6 +1057,35 @@ describe('runBulkBatch', () => {
 
 		expect(calls()[0][3].targetErrorPct).toBe(0.35);
 		expect(calls()[1][3]).toEqual({ encounter: CURRENT, topResults: 5 });
+	});
+
+	it('ranks Drops on the stored metric while the display settings offer it, else on DPS, and keeps it with the results', async () => {
+		const host = batchHost({ mode: 'drops' });
+		setDropsSources(host.player, [DRAKKISATH]);
+		setDropsMetric(host.player, PrecisionMetric.PrecisionMetricDtps);
+		vi.mocked(runCoreBulkSim).mockResolvedValue(DROPS_CORE_RESULT as never);
+
+		await runBulkBatch(host);
+		patchSlice(host.player.sim.store, 'ui', { showThreatMetrics: true });
+		await runBulkBatch(host);
+
+		expect(calls().map(call => call[3].rankingMetric)).toEqual([PrecisionMetric.PrecisionMetricDps, PrecisionMetric.PrecisionMetricDtps]);
+		expect(bulkState(host.player).dropsRunMetric).toBe(PrecisionMetric.PrecisionMetricDtps);
+	});
+
+	it('ranks Drops on a stored HPS for a healing spec with healing metrics shown, and on DPS for any other spec, a tank with threat metrics shown too', () => {
+		const host = batchHost({ mode: 'drops' });
+		setDropsMetric(host.player, PrecisionMetric.PrecisionMetricHps);
+		const spec = vi.spyOn(host.player, 'getPlayerSpec');
+		const ranksOn = () => dropsRequest(host).overrides.rankingMetric;
+
+		patchSlice(host.player.sim.store, 'ui', { showHealingMetrics: true });
+		expect(ranksOn()).toBe(PrecisionMetric.PrecisionMetricDps);
+		spec.mockReturnValue(PlayerSpecs.HealerPriest);
+		expect(ranksOn()).toBe(PrecisionMetric.PrecisionMetricHps);
+		spec.mockReturnValue(PlayerSpecs.ProtectionWarrior);
+		patchSlice(host.player.sim.store, 'ui', { showHealingMetrics: false, showThreatMetrics: true });
+		expect(ranksOn()).toBe(PrecisionMetric.PrecisionMetricDps);
 	});
 
 	it('drops an encounter whose requests did not all finish', async () => {
@@ -1086,7 +1121,7 @@ describe('the Drops combined gain', () => {
 		gear,
 		dpsMetrics: { avg: 1000 + gain, stdev: 1 },
 		pairedErrorToBaseline: 1,
-		pairedDpsDiffToBaseline: gain,
+		pairedDiffToBaseline: gain,
 	});
 	// Drakkisath's chest and ring both upgrade.
 	const MAIN_RESULT = { ...CORE_RESULT, topGearResults: [upgrade(CHEST_GEAR, 50), upgrade(RING_GEAR, 30)] };
@@ -1098,7 +1133,7 @@ describe('the Drops combined gain', () => {
 			gear,
 			dpsMetrics: { avg: 1100, stdev: 1 },
 			pairedErrorToBaseline: 1,
-			pairedDpsDiffToBaseline: 37,
+			pairedDiffToBaseline: 37,
 		})),
 	});
 	const dropsHost = (sources = [DRAKKISATH]) => {
@@ -1106,7 +1141,7 @@ describe('the Drops combined gain', () => {
 		setDropsSources(host.player, sources);
 		return host;
 	};
-	const SET = { itemIds: [102, 103], leftOutIds: [], gain: 37, margin: ROUND_Z95, baselineDps: 1003 };
+	const SET = { itemIds: [102, 103], leftOutIds: [], gain: 37, margin: ROUND_Z95, baselineAvg: 1003 };
 
 	it('is off until set, and a run then sends the one Drops request', async () => {
 		const host = dropsHost();
@@ -1131,7 +1166,7 @@ describe('the Drops combined gain', () => {
 		expect(calls()).toHaveLength(2);
 		const [, , settings, overrides] = calls()[1];
 		expect(settings).toEqual(BulkSettings.create());
-		expect(overrides).toEqual({ encounter: CURRENT, candidates: [expect.any(Gear)], rankToBaseline: true, targetErrorPct: 0.35 });
+		expect(overrides).toEqual({ encounter: CURRENT, candidates: [expect.any(Gear)], rankToBaseline: true, targetErrorPct: 0.35, rankingMetric: DPS });
 		const ids = overrides.candidates![0].asArray().flatMap(equipped => (equipped ? [equipped.id] : []));
 		expect(ids.sort()).toEqual([101, 102, 103]);
 		expect(bulkState(host.player).dropsCombined).toEqual(new Map([[DRAKKISATH, SET]]));
@@ -1347,14 +1382,14 @@ describe('the Drops cache', () => {
 		dpsMetrics: { avg: 1050, stdev: 4, aggregatorData: { n: 300, sumSq: 9 } },
 		pairedErrorToBaseline: 1,
 		tieGroup: 1,
-		pairedDpsDiffToBaseline: 48,
+		pairedDiffToBaseline: 48,
 	};
 	const RING_ROW = {
 		gear: RING_GEAR,
 		dpsMetrics: { avg: 990, stdev: 6, aggregatorData: { n: 80, sumSq: 4 } },
 		pairedErrorToBaseline: 3,
 		tieGroup: 2,
-		pairedDpsDiffToBaseline: -11,
+		pairedDiffToBaseline: -11,
 	};
 
 	// The sim's request reads the encounter, the target and the settings it is given, on one seed and a fresh request id
@@ -1396,10 +1431,10 @@ describe('the Drops cache', () => {
 		await runBulkBatch(host);
 
 		expect(calls()[1][2].items.map(spec => spec.id)).toEqual([103]);
-		expect(calls()[1][3]).toEqual({ encounter: CURRENT, rankToBaseline: true, targetErrorPct: ROUND_DEFAULT_TARGET_ERROR_PCT });
+		expect(calls()[1][3]).toEqual({ encounter: CURRENT, rankToBaseline: true, targetErrorPct: ROUND_DEFAULT_TARGET_ERROR_PCT, rankingMetric: DPS });
 		expect(rows(host)).toHaveLength(3);
 		const chest = rowOf(host, CHEST_GEAR)!;
-		expect(chest).toMatchObject({ pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: 48 });
+		expect(chest).toMatchObject({ pairedErrorToBaseline: 1, pairedDiffToBaseline: 48 });
 		expect(chest.dpsMetrics).toMatchObject({ avg: 1050, stdev: 4, aggregatorData: { n: 300, sumSq: 9 } });
 		expect(chest.tieGroup).toBeUndefined();
 		expect(rowOf(host, RING_GEAR)!.tieGroup).toBe(2);
@@ -1415,9 +1450,15 @@ describe('the Drops cache', () => {
 		await runBulkBatch(host);
 
 		expect(calls()[1][2].items).toEqual([]);
-		expect(calls()[1][3]).toEqual({ encounter: CURRENT, rankToBaseline: true, targetErrorPct: ROUND_DEFAULT_TARGET_ERROR_PCT, candidates: [] });
+		expect(calls()[1][3]).toEqual({
+			encounter: CURRENT,
+			rankToBaseline: true,
+			targetErrorPct: ROUND_DEFAULT_TARGET_ERROR_PCT,
+			candidates: [],
+			rankingMetric: DPS,
+		});
 		expect(bulkState(host.player).dropsResults![0].results.originalGearResults.dpsMetrics.avg).toBe(1001);
-		expect(rowOf(host, RING_GEAR)).toMatchObject({ pairedDpsDiffToBaseline: -11 });
+		expect(rowOf(host, RING_GEAR)).toMatchObject({ pairedDiffToBaseline: -11 });
 		expect(rowOf(host, CHEST_GEAR)!.dpsMetrics.avg).toBe(1050);
 	});
 
@@ -1460,14 +1501,14 @@ describe('the Drops cache', () => {
 		const host = cacheHost();
 		pickRing(host);
 		setDropsCombinedGain(host.player, true);
-		const ringUpgrade = { ...RING_ROW, dpsMetrics: { ...RING_ROW.dpsMetrics, avg: 1030 }, pairedDpsDiffToBaseline: 30 };
+		const ringUpgrade = { ...RING_ROW, dpsMetrics: { ...RING_ROW.dpsMetrics, avg: 1030 }, pairedDiffToBaseline: 30 };
 		const combinedResult = async (_context: unknown, _signal: unknown, _settings: unknown, overrides: BulkSimOverrides) => ({
 			...CORE_RESULT,
 			topGearResults: (overrides.candidates ?? []).map(gear => ({
 				gear,
 				dpsMetrics: { avg: 1100, stdev: 1 },
 				pairedErrorToBaseline: 1,
-				pairedDpsDiffToBaseline: 70,
+				pairedDiffToBaseline: 70,
 			})),
 		});
 		vi.mocked(runCoreBulkSim)

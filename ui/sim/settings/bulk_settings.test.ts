@@ -1,3 +1,4 @@
+import { PrecisionMetric } from '@generated/proto/api';
 import { ArmorType } from '@generated/proto/common';
 import { BulkEncounterRef, BulkTopResults, DatabaseFilters } from '@generated/proto/ui';
 import { memoryEnv } from '@testing/sim/memory_env';
@@ -73,6 +74,7 @@ describe('Drops storage', () => {
 			dropsFilters: DatabaseFilters.create({ armorTypes: [ArmorType.ArmorTypePlate], minIlvl: 58, oneHandedWeapons: true }),
 			dropsCombinedGain: true,
 			dropsTarget: 0.25,
+			dropsMetric: PrecisionMetric.PrecisionMetricTmi,
 		};
 
 		storeBulkDropsSettings(player, drops);
@@ -91,7 +93,7 @@ describe('Drops storage', () => {
 
 	it('leaves out an empty or unknown view or order and a target of 0 or below, and loads unset filters as unset', () => {
 		const player = playerOn();
-		const kept = { dropsSources: [], dropsExcluded: [], dropsFilters: null, dropsCombinedGain: false };
+		const kept = { dropsSources: [], dropsExcluded: [], dropsFilters: null, dropsCombinedGain: false, dropsMetric: PrecisionMetric.PrecisionMetricDps };
 		setRaw(player, 'bulk-drops.v1', '{}');
 		expect(loadStoredBulkDropsSettings(player)).toEqual(kept);
 
@@ -112,6 +114,7 @@ describe('Drops storage', () => {
 			dropsFilters: DatabaseFilters.create(),
 			dropsCombinedGain: false,
 			dropsTarget: 0.5,
+			dropsMetric: PrecisionMetric.PrecisionMetricDps,
 		});
 
 		expect(loadStoredBulkDropsSettings(player)?.dropsFilters).toEqual(DatabaseFilters.create());

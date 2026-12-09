@@ -22,7 +22,7 @@ export interface DropsCacheRow {
 	n: number;
 	sumSq: number;
 	pairedErrorToBaseline?: number;
-	pairedDpsDiffToBaseline?: number;
+	pairedDiffToBaseline?: number;
 }
 
 interface DropsCacheRecord {

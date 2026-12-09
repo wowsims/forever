@@ -1,5 +1,5 @@
 import { saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
-import { BulkEnchantSlotOptions } from '@generated/proto/api';
+import { BulkEnchantSlotOptions, PrecisionMetric } from '@generated/proto/api';
 import { ArmorType, Class, Faction, ItemSlot, ItemType } from '@generated/proto/common';
 import { ContentPhase, DatabaseFilters, DungeonDifficulty, UIEnchant, type UIItem } from '@generated/proto/ui';
 import type { Player } from '@sim/player/player';
@@ -21,6 +21,7 @@ import {
 	setDropsFilters,
 	setDropsItemOrder,
 	setDropsItemsIncluded,
+	setDropsMetric,
 	setDropsOrder,
 	setDropsSources,
 	setDropsTarget,
@@ -191,6 +192,7 @@ describe('Drops setters', () => {
 		setDropsItemOrder(player, 'slot');
 		setDropsCombinedGain(player, true);
 		setDropsTarget(player, 0.35);
+		setDropsMetric(player, PrecisionMetric.PrecisionMetricTmi);
 		const narrowed = DatabaseFilters.create({ ...dropsDefaultFilters(player.getPlayerClass()), minIlvl: 55 });
 		setDropsFilters(player, narrowed);
 
@@ -203,6 +205,7 @@ describe('Drops setters', () => {
 			dropsFilters: narrowed,
 			dropsCombinedGain: true,
 			dropsTarget: 0.35,
+			dropsMetric: PrecisionMetric.PrecisionMetricTmi,
 		});
 	});
 

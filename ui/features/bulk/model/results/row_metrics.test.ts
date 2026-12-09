@@ -15,29 +15,29 @@ const paired = (avg: number, extra: Partial<TopGearResult> = {}, error = 1): Top
 	gear: GEAR,
 	dpsMetrics: dropsMetrics(avg),
 	pairedErrorToBaseline: error,
-	pairedDpsDiffToBaseline: avg - DROPS_CURRENT_DPS,
+	pairedDiffToBaseline: avg - DROPS_CURRENT_DPS,
 	...extra,
 });
 
 describe('baselineGap', () => {
 	it('takes the paired difference, not the gap between the averages', () => {
-		expect(baselineGap(paired(748, { pairedDpsDiffToBaseline: 5 }), BASELINE)).toBe(5);
+		expect(baselineGap(paired(748, { pairedDiffToBaseline: 5 }), BASELINE)).toBe(5);
 	});
 
 	it('measures a row with a paired error but no paired difference by the averages', () => {
 		// A decoded response holds 0 for a difference the backend never set.
-		expect(baselineGap(paired(760, { pairedDpsDiffToBaseline: 0 }), BASELINE)).toBe(10);
+		expect(baselineGap(paired(760, { pairedDiffToBaseline: 0 }), BASELINE)).toBe(10);
 	});
 
 	it('levels a row that sims as the baseline, at another count, whatever its average reads', () => {
-		expect(baselineGap(paired(753, { dpsMetrics: dropsMetrics(753, 1_000), pairedDpsDiffToBaseline: 0 }, 0), BASELINE)).toBe(0);
+		expect(baselineGap(paired(753, { dpsMetrics: dropsMetrics(753, 1_000), pairedDiffToBaseline: 0 }, 0), BASELINE)).toBe(0);
 	});
 });
 
 describe('bulkRowMetrics', () => {
 	it('shows a paired Drops row at the baseline’s DPS plus its paired difference, ± its paired error at 95%', () => {
-		expect(bulkRowMetrics(paired(749, { pairedDpsDiffToBaseline: 3 }, 2), RESULTS, { drops: true })).toMatchObject({
-			dps: 753,
+		expect(bulkRowMetrics(paired(749, { pairedDiffToBaseline: 3 }, 2), RESULTS, { drops: true })).toMatchObject({
+			avg: 753,
 			plusMinus: ROUND_Z95 * 2,
 			diff: 3,
 		});
@@ -45,16 +45,16 @@ describe('bulkRowMetrics', () => {
 
 	it('shows the baseline and a Drops row with no paired difference at their own mean and ±', () => {
 		// 1.96 * 100 / sqrt(2,500), and / sqrt(10,000).
-		const unpaired = bulkRowMetrics(paired(760, { dpsMetrics: dropsMetrics(760, 2_500), pairedDpsDiffToBaseline: 0 }), RESULTS, { drops: true });
+		const unpaired = bulkRowMetrics(paired(760, { dpsMetrics: dropsMetrics(760, 2_500), pairedDiffToBaseline: 0 }), RESULTS, { drops: true });
 		const baseline = bulkRowMetrics(BASELINE, RESULTS, { drops: true });
-		expect([unpaired.dps, unpaired.diff, baseline.dps, baseline.diff]).toEqual([760, 10, DROPS_CURRENT_DPS, 0]);
+		expect([unpaired.avg, unpaired.diff, baseline.avg, baseline.diff]).toEqual([760, 10, DROPS_CURRENT_DPS, 0]);
 		expect(unpaired.plusMinus).toBeCloseTo(ROUND_Z95 * 2);
 		expect(baseline.plusMinus).toBeCloseTo(ROUND_Z95);
 	});
 
 	it('shows a Gear row at its own mean and ±, with the gap between the means, whatever its paired difference', () => {
-		const metrics = bulkRowMetrics(paired(749, { pairedDpsDiffToBaseline: 3 }, 2), RESULTS);
-		expect([metrics.dps, metrics.diff]).toEqual([749, -1]);
+		const metrics = bulkRowMetrics(paired(749, { pairedDiffToBaseline: 3 }, 2), RESULTS);
+		expect([metrics.avg, metrics.diff]).toEqual([749, -1]);
 		expect(metrics.plusMinus).toBeCloseTo(ROUND_Z95);
 	});
 
@@ -69,7 +69,11 @@ describe('bulkRowMetrics', () => {
 });
 
 describe('gainPct', () => {
-	it('reads a gain in percent of the baseline, and as 0% over a baseline of 0 DPS', () => {
+	it('reads a gain in percent of the baseline, and as 0% over a baseline of 0', () => {
 		expect([gainPct(15, 750), gainPct(15, 0), gainPct(0, 0)]).toEqual([2, 0, 0]);
+	});
+
+	it('keeps the gain’s sign over a negative baseline, as TMI can read', () => {
+		expect([gainPct(-5, -50), gainPct(5, -50)]).toEqual([-10, 10]);
 	});
 });

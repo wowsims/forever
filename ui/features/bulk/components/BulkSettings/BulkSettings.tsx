@@ -33,6 +33,7 @@ import { BulkGearStrip } from '../BulkGearStrip';
 import { DropsRunCount } from '../DropsRunCount';
 import { BulkTopResultsField } from './BulkTopResultsField';
 import { CombinationsCount } from './CombinationsCount';
+import { DropsMetricField } from './DropsMetricField';
 import { DropsTargetField } from './DropsTargetField';
 import { FreezeWeaponTypes } from './FreezeWeaponTypes';
 
@@ -69,6 +70,8 @@ export interface BulkSettingsViewProps {
 	runPrecision?: BulkRunPrecision | null;
 	/** The Batch encounter block above the run button, or null in Builds mode. */
 	batchEncounter: ReactNode;
+	/** The metric Drops ranks on, under the Batch encounter, or null outside Drops mode. */
+	rankingMetric?: ReactNode;
 	combinationsCount: ReactNode;
 	/** The worn gear, between the run card and the setting groups, or null in Builds mode. */
 	wornGear: ReactNode;
@@ -103,6 +106,7 @@ export const BulkSettingsView = ({
 	topResults,
 	runPrecision = null,
 	batchEncounter,
+	rankingMetric = null,
 	combinationsCount,
 	wornGear,
 	canRun,
@@ -147,7 +151,19 @@ export const BulkSettingsView = ({
 	);
 	const panel = (
 		<div className="grid gap-6" data-testid="bulk-settings-container">
-			<RunCard testId="bulk-run-card" controls={batchEncounter} action={dock ? undefined : runAction}>
+			<RunCard
+				testId="bulk-run-card"
+				controls={
+					rankingMetric ? (
+						<>
+							{batchEncounter}
+							{rankingMetric}
+						</>
+					) : (
+						batchEncounter
+					)
+				}
+				action={dock ? undefined : runAction}>
 				{hint && (
 					<p id={hintId} className="mb-0 text-sm text-gray-400" data-testid="bulk-run-hint">
 						{hint}
@@ -370,6 +386,7 @@ const DropsBulkSettings = ({ dock }: BulkSettingsProps) => {
 			topResults={null}
 			runPrecision={powerTools ? { field: <DropsTargetField />, disabled: isRunning } : null}
 			batchEncounter={<BatchEncounter />}
+			rankingMetric={<DropsMetricField />}
 			combinationsCount={<DropsRunCount />}
 			wornGear={<BulkGearStrip />}
 			canRun={canRun}

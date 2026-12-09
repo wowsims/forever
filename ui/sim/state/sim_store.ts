@@ -2,7 +2,7 @@
 // (Sim/Raid/Encounter/Player) write it via store.setState(...), and consumers
 // subscribe through the helpers in subscriptions.ts. A slice absent from this
 // file still lives in its class.
-import type { PlayerStats } from '@generated/proto/api';
+import type { PlayerStats, PrecisionMetric } from '@generated/proto/api';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import {
 	type AreaType,
@@ -276,6 +276,8 @@ export interface BulkSlice {
 	dropsCombinedGain: boolean;
 	// The Target ± in percent a Drops run takes while power tools are on. Without them it takes the default.
 	dropsTarget: number;
+	// The metric a Drops run ranks on while the display settings offer it. Otherwise it ranks on DPS.
+	dropsMetric: PrecisionMetric;
 	// Picked in the top navigation. Drops is no power tool, and Builds counts only with power tools on.
 	mode: BulkMode;
 	// How many results each mode ranks per encounter while power tools are on. A 0 is All. Without power tools Gear ranks 5.
@@ -307,6 +309,8 @@ export interface BulkSlice {
 	dropsRunPicks: readonly number[];
 	// The side the last Drops run started on. Its item lookup filters by it, not by the race as it is now.
 	dropsRunFaction: Faction;
+	// The metric the last Drops run ranked on. Its results show it, not the one picked now.
+	dropsRunMetric: PrecisionMetric;
 	// The last Drops run's combined sets by source card key, or null when the run simmed none.
 	dropsCombined: ReadonlyMap<string, BulkDropsCombined> | null;
 	v: { settings: number; items: number };

@@ -84,7 +84,7 @@ export async function runCoreBulkSim(
 			gear: context.simUI.sim.db.lookupEquipmentSpec(topResult.gear!),
 			dpsMetrics: cleanBulkDpsMetrics(topResult.dpsMetrics!),
 			pairedErrorToBaseline: topResult.pairedErrorToBaseline,
-			pairedDpsDiffToBaseline: topResult.pairedDpsDiffToBaseline,
+			pairedDiffToBaseline: topResult.pairedDiffToBaseline,
 			tieGroup: topResult.tieGroup,
 		}));
 

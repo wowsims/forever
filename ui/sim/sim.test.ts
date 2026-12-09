@@ -2,6 +2,7 @@ import {
 	BulkCandidatesResult,
 	BulkEnchantSlotOptions,
 	BulkSettings,
+	BulkSimRequest,
 	BulkSimResult,
 	ErrorOutcome,
 	ErrorOutcomeType,
@@ -971,6 +972,26 @@ describe('Sim.runBulkSim', () => {
 		expect({ ...built, baseRequest: undefined }).toEqual({ ...sent, baseRequest: undefined });
 		expect(built.baseRequest!.raid!.parties[0].players[0].database).toBeUndefined();
 		expect(sent.baseRequest.raid.parties[0].players[0].database).toBeDefined();
+	});
+
+	it('sends a DPS ranking as the bytes of a request with no ranking metric, and another metric as the last field on the same seed', () => {
+		const sim = makeSeededBulkSim();
+		const settings = BulkSettings.create({ singleChange: true, items: [ItemSpec.create({ id: 30 })] });
+		const built = (overrides: BulkSimOverrides) => {
+			const request = sim.makeBulkSimRequest(settings, { rankToBaseline: true, ...overrides });
+			request.requestId = '';
+			request.baseRequest!.requestId = '';
+			return request;
+		};
+		const plain = built({});
+		const dps = built({ rankingMetric: PrecisionMetric.PrecisionMetricDps });
+		const tmi = built({ rankingMetric: PrecisionMetric.PrecisionMetricTmi });
+
+		expect(BulkSimRequest.toBinary(dps)).toEqual(BulkSimRequest.toBinary(plain));
+		expect(BulkSimRequest.toJsonString(dps)).not.toContain('rankingMetric');
+		// Field 10 as a varint: its tag 10 << 3 = 0x50, then the enum's 4.
+		expect(BulkSimRequest.toBinary(tmi)).toEqual(new Uint8Array([...BulkSimRequest.toBinary(dps), 0x50, PrecisionMetric.PrecisionMetricTmi]));
+		expect(tmi.baseRequest!.simOptions!.randomSeed).toBe(dps.baseRequest!.simOptions!.randomSeed);
 	});
 
 	const armsGear = (enchant?: UIEnchant) => cloakGear(50, enchant);

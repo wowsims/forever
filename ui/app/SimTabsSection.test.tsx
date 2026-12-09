@@ -59,7 +59,16 @@ const mount = ({ powerTools, dock = false }: { powerTools: boolean; dock?: boole
 	const gear = new Gear({});
 	seedKeyed(store, 'players', STORE_KEY, { gear, bonusStats: new Stats(), talentsString: '', v: zeroVersions(PLAYER_FIELDS) } as never);
 	const player = {
-		sim: { store, isNative: false, env: memoryEnv(), waitForInit: () => Promise.resolve() },
+		sim: {
+			store,
+			isNative: false,
+			env: memoryEnv(),
+			waitForInit: () => Promise.resolve(),
+			getShowDamageMetrics: () => store.getState().ui.showDamageMetrics,
+			getShowHealingMetrics: () => store.getState().ui.showHealingMetrics,
+			getShowThreatMetrics: () => store.getState().ui.showThreatMetrics,
+			raid: { getPlayer: () => ({ playerSpec: PlayerSpecs.DpsWarrior }) },
+		},
 		storeKey: STORE_KEY,
 		getGear: () => gear,
 		getBonusStats: () => new Stats(),

@@ -44,7 +44,7 @@ export const AllUpgrades: Story = { args: second };
 
 /** The source's upgrades simmed together as one set. The (i) names the items in it. */
 export const CombinedGain: Story = {
-	args: { ...second, combined: { dps: 768.2, pct: 2.43, marginPct: 0.12, proven: true, items: ['Mark of the Dragon Lord', 'Reiver Claws'], leftOut: [] } },
+	args: { ...second, combined: { value: 768.2, pct: 2.43, marginPct: 0.12, proven: true, items: ['Mark of the Dragon Lord', 'Reiver Claws'], leftOut: [] } },
 };
 
 /** Two hand upgrades cannot both be worn, so the set leaves the smaller one out and says so. */
@@ -64,7 +64,7 @@ export const CombinedGainPartial: Story = {
 		upgrades: 3,
 		total: 3,
 		combined: {
-			dps: 768.2,
+			value: 768.2,
 			pct: 2.43,
 			marginPct: 0.12,
 			proven: true,
@@ -76,7 +76,7 @@ export const CombinedGainPartial: Story = {
 
 /** A set whose gain stays within the sim's error: grey, and the (i) says it is not proven. */
 export const CombinedGainUnproven: Story = {
-	args: { ...second, combined: { dps: 752.1, pct: 0.06, marginPct: 0.11, proven: false, items: ['Mark of the Dragon Lord', 'Reiver Claws'], leftOut: [] } },
+	args: { ...second, combined: { value: 752.1, pct: 0.06, marginPct: 0.11, proven: false, items: ['Mark of the Dragon Lord', 'Reiver Claws'], leftOut: [] } },
 };
 
 export const Selected: Story = { args: { selected: true } };

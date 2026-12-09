@@ -1,3 +1,4 @@
+import { PrecisionMetric } from '@generated/proto/api';
 import { APLRotation } from '@generated/proto/apl';
 import { ItemSlot } from '@generated/proto/common';
 import { SavedSettings } from '@generated/proto/ui';
@@ -13,6 +14,7 @@ import { dropsResultsFixture } from '@testing/storybook/fixtures/bulk-drops';
 import { describe, expect, it } from 'vitest';
 
 import { bulkResultsCsv } from './results_csv';
+import { gainPct } from './row_metrics';
 
 const SLOTS = [ItemSlot.ItemSlotHead, ItemSlot.ItemSlotMainHand];
 
@@ -69,9 +71,11 @@ const entry = (name: string, isCurrent: boolean, best: number, upgrade = UPGRADE
 
 const lines = (csv: string) => csv.trimEnd().split('\n');
 
+const DPS = { metric: PrecisionMetric.PrecisionMetricDps };
+
 describe('bulkResultsCsv', () => {
 	it('heads the file with the result columns, then four columns per gear slot', () => {
-		expect(lines(bulkResultsCsv([entry('', true, 1100)]))[0]).toBe(
+		expect(lines(bulkResultsCsv([entry('', true, 1100)], DPS))[0]).toBe(
 			[
 				'encounter,duration,variation,rank,current_gear,dps,dps_margin_95,diff,diff_pct,talents,talents_string,gear_set,changed_enchants,rotation,settings,bundle',
 				'slots.head,slots.head wowhead,slots.head item id,slots.head enchant id',
@@ -81,7 +85,7 @@ describe('bulkResultsCsv', () => {
 	});
 
 	it('writes one row per ranked set of every encounter, in ranked order, with the length in seconds', () => {
-		const rows = lines(bulkResultsCsv([entry('', true, 1100), entry('Patchwerk', false, 1050)])).slice(1);
+		const rows = lines(bulkResultsCsv([entry('', true, 1100), entry('Patchwerk', false, 1050)], DPS)).slice(1);
 
 		expect(rows.map(row => row.split(',').slice(0, 5))).toEqual([
 			['bulk_tab.results.current', '180', '5', '1', ''],
@@ -92,7 +96,7 @@ describe('bulkResultsCsv', () => {
 	});
 
 	it('keeps the DPS and the difference from the current gear at full precision', () => {
-		const [, upgrade, current] = lines(bulkResultsCsv([entry('', true, 1036.125)]));
+		const [, upgrade, current] = lines(bulkResultsCsv([entry('', true, 1036.125)], DPS));
 
 		expect(upgrade.split(',').slice(5, 9)).toEqual(['1036.125', String(stDevToConf95(10, 100)), '36.125', '3.6125']);
 		expect(current.split(',').slice(7, 9)).toEqual(['0', '0']);
@@ -111,7 +115,7 @@ describe('bulkResultsCsv', () => {
 				iterations: 100,
 			},
 		};
-		const rows = lines(bulkResultsCsv([noCurrent]))
+		const rows = lines(bulkResultsCsv([noCurrent], DPS))
 			.slice(1)
 			.map(row => row.split(','));
 
@@ -123,7 +127,7 @@ describe('bulkResultsCsv', () => {
 	});
 
 	it('writes each slot as its name, wowhead link, item id and enchant id, quoting names holding commas or quotes', () => {
-		const [, upgrade, current] = lines(bulkResultsCsv([entry('', true, 1100)]));
+		const [, upgrade, current] = lines(bulkResultsCsv([entry('', true, 1100)], DPS));
 		const link = (id: number, suffixId?: number) => ActionId.makeItemUrl(id, suffixId);
 
 		const thunderfury = `"Thunderfury, Blessed Blade of the Windseeker (Crusader)",${link(19019)},19019,1900`;
@@ -132,7 +136,7 @@ describe('bulkResultsCsv', () => {
 	});
 
 	it('links a suffixed item to wowhead with the suffix as its bonus', () => {
-		const [, upgrade] = lines(bulkResultsCsv([entry('', true, 1100)]));
+		const [, upgrade] = lines(bulkResultsCsv([entry('', true, 1100)], DPS));
 
 		expect(upgrade).toMatch(/,https:\/\/wowhead\.com\/forever\/item=10001\?level=\d+&bonus=23,10001,/);
 	});
@@ -153,7 +157,7 @@ describe('bulkResultsCsv', () => {
 				iterations: 100,
 			},
 		};
-		const [header, ...rows] = lines(bulkResultsCsv([twoSetups]));
+		const [header, ...rows] = lines(bulkResultsCsv([twoSetups], DPS));
 
 		expect(header.split(',').slice(9, 11)).toEqual(['talents', 'talents_string']);
 		expect(rows.map(row => row.split(',').slice(9, 11))).toEqual([
@@ -183,7 +187,7 @@ describe('bulkResultsCsv', () => {
 			},
 		};
 
-		const [, row] = lines(bulkResultsCsv([named]));
+		const [, row] = lines(bulkResultsCsv([named], DPS));
 
 		expect(row.startsWith(`${quoted},180,5,1,`)).toBe(true);
 		expect(row).toContain(`,${quoted},${ARMS},${quoted},,${quoted},${quoted},${quoted},`);
@@ -202,13 +206,31 @@ describe('bulkResultsCsv', () => {
 			},
 		};
 
-		const cells = lines(bulkResultsCsv([below]))[1].split(',');
+		const cells = lines(bulkResultsCsv([below], DPS))[1].split(',');
 
 		expect(cells.slice(7, 11)).toEqual(['-100', '-10', 'Fury', '-2305']);
 	});
 
+	it('writes the diff in percent as a Drops card shows it, 0 over a baseline of 0', () => {
+		const zero: BulkEncounterResults = {
+			...entry('Patchwerk', false, 5),
+			results: {
+				chains: [[result(UPGRADE, 5, 10)]],
+				originalGearResults: result(CURRENT_GEAR, 0, 10),
+				referenceIsCurrent: true,
+				currentGear: CURRENT_GEAR,
+				iterations: 100,
+			},
+		};
+
+		const cells = lines(bulkResultsCsv([zero], DPS))[1].split(',');
+
+		expect(cells.slice(7, 9)).toEqual(['5', String(gainPct(5, 0))]);
+		expect(cells[8]).toBe('0');
+	});
+
 	it('leaves all four cells of an empty slot empty', () => {
-		const [, upgrade] = lines(bulkResultsCsv([entry('', true, 1100, gear(null, ASHKANDI))]));
+		const [, upgrade] = lines(bulkResultsCsv([entry('', true, 1100, gear(null, ASHKANDI))], DPS));
 
 		expect(upgrade).toContain(`,,,,,Ashkandi,${ActionId.makeItemUrl(19364)},19364,`);
 	});
@@ -237,7 +259,7 @@ describe('bulkResultsCsv', () => {
 				iterations: 100,
 			},
 		};
-		const rows = lines(bulkResultsCsv([builds, entry('', true, 1100)]))
+		const rows = lines(bulkResultsCsv([builds, entry('', true, 1100)], DPS))
 			.slice(1)
 			.map(row => row.split(','));
 
@@ -253,7 +275,7 @@ describe('bulkResultsCsv', () => {
 	describe('in Drops', () => {
 		const { dropsResults } = dropsResultsFixture();
 		const reiver = () =>
-			lines(bulkResultsCsv(dropsResults, { drops: true }))
+			lines(bulkResultsCsv(dropsResults, { drops: true, ...DPS }))
 				.find(line => line.includes('Band 2101') && line.includes('2005'))!
 				.split(',');
 
@@ -261,14 +283,14 @@ describe('bulkResultsCsv', () => {
 			// Reiver Claws averages 749 against 750 and pairs +3.
 			expect(reiver().slice(7, 9)).toEqual(['3', String((3 / 750) * 100)]);
 			expect(
-				lines(bulkResultsCsv(dropsResults))
+				lines(bulkResultsCsv(dropsResults, DPS))
 					.find(line => line.includes('2005'))!
 					.split(',')[7],
 			).toBe('-1');
 		});
 
 		it('ranks the rows after the current gear’s without a rank on its own row, as the pane does', () => {
-			const rows = lines(bulkResultsCsv(dropsResults, { drops: true }))
+			const rows = lines(bulkResultsCsv(dropsResults, { drops: true, ...DPS }))
 				.slice(1)
 				.map(row => row.split(','));
 			const current = rows.filter(row => row[4] === 'yes');
@@ -278,19 +300,29 @@ describe('bulkResultsCsv', () => {
 		});
 
 		it('shows a paired row at the current gear’s DPS plus its gain, ± its paired error, above the current gear', () => {
-			const rows = lines(bulkResultsCsv(dropsResults, { drops: true })).map(line => line.split(','));
+			const rows = lines(bulkResultsCsv(dropsResults, { drops: true, ...DPS })).map(line => line.split(','));
 			const reiverRow = rows.findIndex(row => row.includes('2005') && row.includes('Band 2101'));
 
 			expect(rows[reiverRow].slice(5, 7)).toEqual(['753', String(ROUND_Z95)]);
 			expect(reiverRow).toBeLessThan(rows.findIndex(row => row[4] === 'yes'));
 		});
 
+		it('names the value columns after a DTPS run’s metric and lists its lowest row first', () => {
+			const [header, first] = lines(bulkResultsCsv(dropsResults, { drops: true, metric: PrecisionMetric.PrecisionMetricDtps })).map(line =>
+				line.split(','),
+			);
+
+			expect(header.slice(5, 7)).toEqual(['dtps', 'dtps_margin_95']);
+			// Dracorian Gauntlets pair 5 below the current gear's 750.
+			expect(first.slice(5, 9)).toEqual(['745', String(2 * ROUND_Z95), '-5', String((-5 / 750) * 100)]);
+		});
+
 		it('takes the margin of a row with no paired difference at its own iteration count', () => {
 			const felstriker = dropsResults[0].results.chains.flat()[0];
 			felstriker.pairedErrorToBaseline = undefined;
-			felstriker.pairedDpsDiffToBaseline = undefined;
+			felstriker.pairedDiffToBaseline = undefined;
 			felstriker.dpsMetrics = { ...felstriker.dpsMetrics, aggregatorData: { n: 2500, sumSq: 0 } };
-			const csv = lines(bulkResultsCsv(dropsResults, { drops: true }));
+			const csv = lines(bulkResultsCsv(dropsResults, { drops: true, ...DPS }));
 
 			expect(csv.find(line => line.includes('2001'))!.split(',')[6]).toBe(String(stDevToConf95(100, 2500)));
 		});

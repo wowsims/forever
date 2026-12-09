@@ -32,15 +32,15 @@ describe('runCoreBulkSim', () => {
 		const runBulkSim = vi.fn(async (..._args: unknown[]) => ({
 			...RESULT,
 			topResults: [
-				{ gear, dpsMetrics: { avg: 1010, stdev: 1 }, pairedErrorToBaseline: 2, pairedDpsDiffToBaseline: 10, tieGroup: 1 },
-				{ gear, dpsMetrics: { avg: 1005, stdev: 1 }, pairedErrorToBaseline: 2, pairedDpsDiffToBaseline: 5, tieGroup: 1 },
-				{ gear, dpsMetrics: { avg: 1000, stdev: 1 }, pairedErrorToBaseline: 3, pairedDpsDiffToBaseline: 0.5, tieGroup: 2 },
+				{ gear, dpsMetrics: { avg: 1010, stdev: 1 }, pairedErrorToBaseline: 2, pairedDiffToBaseline: 10, tieGroup: 1 },
+				{ gear, dpsMetrics: { avg: 1005, stdev: 1 }, pairedErrorToBaseline: 2, pairedDiffToBaseline: 5, tieGroup: 1 },
+				{ gear, dpsMetrics: { avg: 1000, stdev: 1 }, pairedErrorToBaseline: 3, pairedDiffToBaseline: 0.5, tieGroup: 2 },
 			],
 		}));
 
 		const { topGearResults } = await runCoreBulkSim(context(runBulkSim), new AbortController().signal, {} as never, { encounter: Encounter.create() });
 
-		expect(topGearResults.map(row => [row.pairedErrorToBaseline, row.pairedDpsDiffToBaseline, row.tieGroup])).toEqual([
+		expect(topGearResults.map(row => [row.pairedErrorToBaseline, row.pairedDiffToBaseline, row.tieGroup])).toEqual([
 			[2, 10, 1],
 			[2, 5, 1],
 			[3, 0.5, 2],

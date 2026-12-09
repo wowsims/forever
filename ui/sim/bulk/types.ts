@@ -1,4 +1,4 @@
-import { DistributionMetrics } from '@generated/proto/api';
+import { DistributionMetrics, type PrecisionMetric } from '@generated/proto/api';
 import type { APLRotation } from '@generated/proto/apl';
 import type { Encounter, UnitStats } from '@generated/proto/common';
 import type { SavedSettings } from '@generated/proto/ui';
@@ -20,8 +20,8 @@ export interface TopGearResult {
 	gear: Gear;
 	dpsMetrics: DistributionMetrics;
 	pairedErrorToBaseline?: number;
-	/** The mean paired DPS difference to the baseline over the iterations `pairedErrorToBaseline` pairs. */
-	pairedDpsDiffToBaseline?: number;
+	/** The mean paired difference to the baseline in the ranked metric over the iterations `pairedErrorToBaseline` pairs. */
+	pairedDiffToBaseline?: number;
 	tieGroup?: number;
 }
 
@@ -120,6 +120,8 @@ export interface BulkSimOverrides {
 	rankToBaseline?: boolean;
 	/** The Target ± in percent the request runs to, whatever Simulate's precision mode and target. */
 	targetErrorPct?: number;
+	/** The metric the candidates rank on. It is DPS when absent. */
+	rankingMetric?: PrecisionMetric;
 }
 
 export interface BulkEncounterResults {
@@ -138,10 +140,10 @@ export interface BulkDropsCombined {
 	itemIds: readonly number[];
 	/** The card's upgrades a slot or Unique-Equipped conflict kept out of the set. */
 	leftOutIds: readonly number[];
-	/** The set's paired DPS difference to that request's own baseline. */
+	/** The set's paired difference in the ranked metric to that request's own baseline. */
 	gain: number;
 	/** The gain's 95% confidence margin from its paired error, or 0 on a row the sim could not pair. */
 	margin: number;
-	/** That baseline's average DPS. */
-	baselineDps: number;
+	/** That baseline's average of the ranked metric. */
+	baselineAvg: number;
 }

@@ -141,8 +141,8 @@ func TestBulkSimRankingResultRanksTheShownRowsWithTheirPairedErrors(t *testing.T
 			t.Errorf("row %d has no paired error to the baseline", i)
 		}
 		// A shown row ends at the baseline's count, so its paired difference is the gap between the two means.
-		if gap := metrics.Avg - baseline.DpsMetrics.Avg; n == baseline.DpsMetrics.AggregatorData.N && math.Abs(row.PairedDpsDiffToBaseline-gap) > 1e-6 {
-			t.Errorf("row %d has a paired difference of %v to the baseline, want %v", i, row.PairedDpsDiffToBaseline, gap)
+		if gap := metrics.Avg - baseline.DpsMetrics.Avg; n == baseline.DpsMetrics.AggregatorData.N && math.Abs(row.PairedDiffToBaseline-gap) > 1e-6 {
+			t.Errorf("row %d has a paired difference of %v to the baseline, want %v", i, row.PairedDiffToBaseline, gap)
 		}
 		if i > 1 && row.DpsMetrics.Avg > result.TopResults[i-2].DpsMetrics.Avg {
 			t.Errorf("row %d ranks above a lower mean", i)
@@ -400,8 +400,8 @@ func TestBulkSimRankToBaselineGivesEveryCandidateItsOwnCount(t *testing.T) {
 		if i > 0 && row.DpsMetrics.Avg > result.TopResults[i-1].DpsMetrics.Avg {
 			t.Errorf("row %d ranks above a lower mean", i)
 		}
-		if row.CandidateIndex == 8 && (row.PairedDpsDiffToBaseline != 0 || row.PairedErrorToBaseline != 0) {
-			t.Errorf("the baseline's gear has a paired difference of %v ± %v", row.PairedDpsDiffToBaseline, row.PairedErrorToBaseline)
+		if row.CandidateIndex == 8 && (row.PairedDiffToBaseline != 0 || row.PairedErrorToBaseline != 0) {
+			t.Errorf("the baseline's gear has a paired difference of %v ± %v", row.PairedDiffToBaseline, row.PairedErrorToBaseline)
 		}
 	}
 	steps := core.MapSlice(result.StepMetrics, func(metrics *proto.BulkRankingStepMetrics) proto.BulkRankingStep { return metrics.Step })

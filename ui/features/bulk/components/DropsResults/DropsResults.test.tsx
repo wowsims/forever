@@ -1,3 +1,4 @@
+import { PrecisionMetric } from '@generated/proto/api';
 import { Faction, ItemSlot, ItemSpec } from '@generated/proto/common';
 import { ContentPhase, DungeonDifficulty, type UIEnchant, type UIItem, UIItem_FactionRestriction, UIItemSource } from '@generated/proto/ui';
 import { translateSlotName } from '@i18n/localization';
@@ -42,7 +43,7 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DropsSetupProvider } from '../../context/DropsSetupContext';
-import { setDropsOrder, setDropsSources } from '../../model/drops/settings';
+import { setDropsMetric, setDropsOrder, setDropsSources } from '../../model/drops/settings';
 import { runBulkBatch } from '../../model/run/run';
 import { DropsResults } from './DropsResults';
 
@@ -82,6 +83,8 @@ interface MountOptions {
 	liveFaction?: Faction;
 	itemsOf?: (items: UIItem[]) => UIItem[];
 	combined?: BulkSlice['dropsCombined'];
+	runMetric?: PrecisionMetric;
+	threat?: boolean;
 }
 
 const mount = ({
@@ -95,6 +98,8 @@ const mount = ({
 	liveFaction = Faction.Alliance,
 	itemsOf,
 	combined = null,
+	runMetric = PrecisionMetric.PrecisionMetricDps,
+	threat = false,
 }: MountOptions = {}) => {
 	const items = itemsOf ? itemsOf(dropsItemsFixture()) : dropsItemsFixture();
 	const { dropsResults, dropsRunSources } = dropsResultsFixture();
@@ -128,9 +133,11 @@ const mount = ({
 	// The item cells' tooltips read the worn gear from the player's slice.
 	seedKeyed(player.sim.store, 'players', 0, { gear, v: zeroVersions(PLAYER_FIELDS) } as unknown as PlayerSlice);
 	if (phase !== undefined) patchSlice(player.sim.store, 'sim', { phase });
+	patchSlice(player.sim.store, 'ui', { showThreatMetrics: threat });
 	patchBulkState(player, {
 		dropsStarted: started,
 		dropsRunFaction: runFaction,
+		dropsRunMetric: runMetric,
 		dropsResults: started ? dropsResults : null,
 		dropsRunSources: runSources ? runSources(dropsRunSources) : dropsRunSources,
 		dropsCombined: combined,
@@ -243,7 +250,7 @@ describe('DropsResults', () => {
 		const wyrmthalak = `drop:${BLACKROCK_SPIRE}:${WYRMTHALAK}`;
 		act(() =>
 			patchBulkState(player, {
-				dropsCombined: new Map([[wyrmthalak, { itemIds: [MARK, REIVER], leftOutIds: [DRACORIAN], gain: 19, margin: 1.9, baselineDps: 760 }]]),
+				dropsCombined: new Map([[wyrmthalak, { itemIds: [MARK, REIVER], leftOutIds: [DRACORIAN], gain: 19, margin: 1.9, baselineAvg: 760 }]]),
 			}),
 		);
 
@@ -307,11 +314,54 @@ describe('DropsResults', () => {
 		expect(within(rowOf(REIVER)).getByTestId('results-reference-diff').textContent).toBe('+3.00 (0.40%)');
 	});
 
+	it('ranks a DTPS run lowest first, shows a drop as a green upgrade in DTPS, and keeps the run’s metric, outdated, when the picker changes', async () => {
+		mount({ view: 'items', runMetric: PrecisionMetric.PrecisionMetricDtps, threat: true });
+		act(() => setDropsMetric(player, PrecisionMetric.PrecisionMetricDtps));
+		const shows = () => {
+			// Dracorian Gauntlets pair 5 below the current gear, Felstriker 30 above.
+			const drop = within(rowOf(DRACORIAN)).getByTestId('results-reference-diff');
+			const rise = within(rowOf(FELSTRIKER)).getByTestId('results-reference-diff');
+			return {
+				first: rowIds()[0],
+				drop: [drop.textContent, drop.getAttribute('data-sign')],
+				rise: [rise.textContent, rise.getAttribute('data-sign')],
+				unit: within(rowOf(DRACORIAN)).getByTestId('topline-result-avg').textContent,
+			};
+		};
+		const dtps = {
+			first: DRACORIAN,
+			drop: ['-5.00 (0.67%)', 'positive'],
+			rise: ['+30.00 (4.00%)', 'negative'],
+			unit: '745.00 sidebar.results.metrics.dtps.label',
+		};
+		expect(shows()).toEqual(dtps);
+		expect(screen.getByTestId('drops-results').hasAttribute('data-stale')).toBe(false);
+
+		act(() => setDropsMetric(player, PrecisionMetric.PrecisionMetricTps));
+		const { first, drop, rise, unit } = shows();
+		expect([first, drop[0], rise[0], unit]).toEqual([dtps.first, dtps.drop[0], dtps.rise[0], dtps.unit]);
+		const note = await within(screen.getByTestId('drops-stale-note')).findByTestId('sim-toast');
+		expect(within(note).getByTestId('sim-toast-body').textContent).toContain(`${RESULTS}.stale.picks`);
+		expect(within(note).getByTestId('sim-toast-body').textContent).not.toContain(`${RESULTS}.stale.picks_count`);
+	});
+
+	it('says the results are outdated once the shown metric differs from the run’s, and not for a stored pick the display settings hide', async () => {
+		mount();
+		act(() => setDropsMetric(player, PrecisionMetric.PrecisionMetricTmi));
+		expect(screen.getByTestId('drops-results').hasAttribute('data-stale')).toBe(false);
+
+		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
+
+		const note = await within(screen.getByTestId('drops-stale-note')).findByTestId('sim-toast');
+		expect(within(note).getByTestId('sim-toast-body').textContent).toContain(`${RESULTS}.stale.picks`);
+		expect(within(note).getByTestId('sim-toast-body').textContent).not.toContain(`${RESULTS}.stale.picks_count`);
+	});
+
 	it('reads a row with a paired error but no paired difference by the averages', () => {
 		mount({
 			view: 'items',
 			chains: chains => {
-				chains.flat()[0].pairedDpsDiffToBaseline = 0;
+				chains.flat()[0].pairedDiffToBaseline = 0;
 				return chains;
 			},
 		});
@@ -378,7 +428,7 @@ describe('DropsResults', () => {
 
 	it('offers Combined gain on a run with combined results, the cards with one first', async () => {
 		const wyrmthalak = `drop:${BLACKROCK_SPIRE}:${WYRMTHALAK}`;
-		mount({ combined: new Map([[wyrmthalak, { itemIds: [MARK, REIVER], leftOutIds: [], gain: 19, margin: 1.9, baselineDps: 760 }]]) });
+		mount({ combined: new Map([[wyrmthalak, { itemIds: [MARK, REIVER], leftOutIds: [], gain: 19, margin: 1.9, baselineAvg: 760 }]]) });
 
 		const options = await orderOptions();
 		expect(options.at(-1)!.textContent).toBe(`${RESULTS}.order.combined`);
@@ -607,7 +657,7 @@ describe('DropsResults', () => {
 			chains: chains => {
 				const felstriker = chains.flat()[0];
 				felstriker.dpsMetrics = { ...felstriker.dpsMetrics, aggregatorData: { n: 2500, sumSq: 0 } };
-				felstriker.pairedDpsDiffToBaseline = 0;
+				felstriker.pairedDiffToBaseline = 0;
 				return chains;
 			},
 		});
@@ -670,7 +720,7 @@ describe('DropsResults', () => {
 		mount({
 			chains: chains => {
 				const felstriker = chains.flat()[0];
-				felstriker.pairedDpsDiffToBaseline = 20;
+				felstriker.pairedDiffToBaseline = 20;
 				return chains;
 			},
 		});
