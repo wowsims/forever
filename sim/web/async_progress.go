@@ -12,11 +12,12 @@ type asyncProgress struct {
 	id             string
 	latestProgress atomic.Value
 	lastPoll       atomic.Pointer[time.Time] // The run's start, its last /asyncProgress read, or its last abort for want of one.
+	finalRead      chan struct{}             // Closed when a poll reads the final progress and drops the entry.
 }
 
 func (s *server) addNewSim() *asyncProgress {
 	newID := uuid.NewString()
-	simProgress := &asyncProgress{id: newID}
+	simProgress := &asyncProgress{id: newID, finalRead: make(chan struct{})}
 	simProgress.latestProgress.Store(&proto.ProgressMetrics{})
 	simProgress.polled()
 

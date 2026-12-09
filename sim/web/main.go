@@ -340,29 +340,36 @@ func (s *server) handleAsyncAPI(w http.ResponseWriter, r *http.Request) {
 	s.writeAsyncAPIResult(w, simProgress.id)
 }
 
-// Stores each progress the run reports. If no one reads its progress for pollTimeout and a tenth more, the run is
-// aborted, and a final progress no one reads for as long is dropped.
+// Stores each progress the run reports, until a poll reads the final one. If no one reads its progress for pollTimeout
+// and a tenth more, the run is aborted, and a final progress no one reads for as long is dropped.
 func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.ProgressMetrics, requestId string, pollTimeout time.Duration) {
+	defer func() {
+		s.progMut.Lock()
+		delete(s.asyncProgresses, simProgress.id)
+		s.progMut.Unlock()
+	}()
 	silence := time.NewTimer(asyncProgressSilenceTimeout)
 	defer silence.Stop()
+	pollCheck := time.NewTimer(pollTimeout)
+	defer pollCheck.Stop()
 	var graceEnd time.Time
 	for {
-		pollCheck := simProgress.lastPoll.Load().Add(pollTimeout)
+		checkAt := simProgress.lastPoll.Load().Add(pollTimeout)
 		if !graceEnd.IsZero() {
-			pollCheck = graceEnd
+			checkAt = graceEnd
 		}
+		pollCheck.Reset(time.Until(checkAt))
 		select {
+		case <-simProgress.finalRead:
+			return
 		case <-silence.C:
 			// Nothing drains reporter after this, so the pipeline behind it would block
 			// on a full buffer for the process lifetime.
 			if requestId != "" {
 				simsignals.AbortById(requestId)
 			}
-			s.progMut.Lock()
-			delete(s.asyncProgresses, simProgress.id)
-			s.progMut.Unlock()
 			return
-		case <-time.After(time.Until(pollCheck)):
+		case <-pollCheck.C:
 			switch {
 			case time.Since(*simProgress.lastPoll.Load()) < pollTimeout:
 				graceEnd = time.Time{}
@@ -370,10 +377,8 @@ func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.Pro
 				// Go's timers on Windows count the time a machine sleeps, so one fires on waking, before the
 				// page's next poll.
 				graceEnd = time.Now().Add(pollTimeout / 10)
-			case reporter == nil:
-				s.progMut.Lock()
-				delete(s.asyncProgresses, simProgress.id)
-				s.progMut.Unlock()
+			case reporter == nil || requestId == "":
+				// An unread final progress, or a run with no signal to abort, is dropped.
 				return
 			default:
 				// The entry stays, and the clock starts again, so a page that comes back reads the aborted outcome.
@@ -390,7 +395,7 @@ func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.Pro
 			silence.Reset(asyncProgressSilenceTimeout)
 			simProgress.latestProgress.Store(progMetric)
 			if core.IsFinalProgress(progMetric) {
-				// Only the poll check is left, to drop the final progress if no one reads it.
+				// What is left is a poll reading the final progress, or the poll check dropping it.
 				reporter = nil
 				silence.Stop()
 			}
@@ -457,7 +462,10 @@ func (s *server) setupAsyncServer() {
 		// If this was the last result, delete the cache for this simulation.
 		if core.IsFinalProgress(latest) {
 			s.progMut.Lock()
-			delete(s.asyncProgresses, msg.ProgressId)
+			if _, ok := s.asyncProgresses[msg.ProgressId]; ok {
+				delete(s.asyncProgresses, msg.ProgressId)
+				close(progress.finalRead)
+			}
 			s.progMut.Unlock()
 		}
 	})))

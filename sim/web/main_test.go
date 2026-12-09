@@ -219,11 +219,12 @@ func TestUnpolledAsyncRunIsAborted(t *testing.T) {
 		}()
 		return &proto.AsyncAPIResult{ProgressId: simProgress.id}, done
 	}
-	returned := func(done chan struct{}) {
+	returned := func(done chan struct{}, within time.Duration) {
+		t.Helper()
 		select {
 		case <-done:
-		case <-time.After(time.Minute):
-			t.Fatal("a run's loop did not return in a minute")
+		case <-time.After(within):
+			t.Fatalf("a run's loop did not return within %v", within)
 		}
 	}
 	poll := func(started *proto.AsyncAPIResult) (*proto.ProgressMetrics, int) {
@@ -245,11 +246,22 @@ func TestUnpolledAsyncRunIsAborted(t *testing.T) {
 
 	unpolled, unpolledDone := start("unpolled")
 	running(unpolled)
-	// Past the timeout and its grace, and before the aborted outcome goes unread as long.
+	// Past the timeout and its grace, then until the aborted outcome lands, well before a retried abort.
 	time.Sleep(pollTimeout * 3 / 2)
-	if progress, status := poll(unpolled); status != http.StatusOK || progress.FinalRaidResult.GetError().GetType() != proto.ErrorOutcomeType_ErrorOutcomeAborted {
-		t.Errorf("the unpolled run answered %d with %v", status, progress)
+	for deadline := time.Now().Add(2 * pollTimeout); ; time.Sleep(50 * time.Millisecond) {
+		progress, status := poll(unpolled)
+		if status != http.StatusOK || time.Now().After(deadline) {
+			t.Fatalf("the unpolled run answered %d with %v", status, progress)
+		}
+		if core.IsFinalProgress(progress) {
+			if progress.FinalRaidResult.GetError().GetType() != proto.ErrorOutcomeType_ErrorOutcomeAborted {
+				t.Errorf("the unpolled run ended with %v", progress)
+			}
+			break
+		}
 	}
+	// Once read, the final progress needs no poll check.
+	returned(unpolledDone, pollTimeout/2)
 
 	polled, polledDone := start("polled")
 	first := running(polled)
@@ -266,9 +278,8 @@ func TestUnpolledAsyncRunIsAborted(t *testing.T) {
 	if postProto(t, "/abortById", &proto.AbortRequest{RequestId: "polled"}, aborted); !aborted.WasTriggered {
 		t.Fatal("the polled run had no signals")
 	}
-	returned(polledDone)
+	returned(polledDone, time.Minute)
 	if progress, status := poll(polled); status != http.StatusNoContent {
 		t.Errorf("the polled run's unread final progress answered %d with %v", status, progress)
 	}
-	returned(unpolledDone)
 }
