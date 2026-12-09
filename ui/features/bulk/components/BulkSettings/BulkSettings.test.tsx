@@ -668,16 +668,16 @@ describe('BulkSettings in Drops mode', () => {
 	it('says under an off Find next drop to tick a source, with a dash for the estimate', () => {
 		mount({ mode: 'drops', combinations: 0 });
 
-		expect(text('bulk-run-hint')).toBe('Tick a source to pick items.');
+		expect(text('bulk-run-hint')).toBe('Select a source to pick items.');
 		expect(simulate().getAttribute('aria-describedby')).toBe(screen.getByTestId('bulk-run-hint').id);
 		expect(text('bulk-total-iterations')).toBe('–');
 	});
 
-	it('says that no ticked item is left to sim once a source is ticked and nothing is picked', () => {
+	it('says that no selected item is left to sim once a source is ticked and nothing is picked', () => {
 		drops.ticked = ['drop:1583:10429'];
 		mount({ mode: 'drops', combinations: 0 });
 
-		expect(text('bulk-run-hint')).toBe('No ticked item is left to sim. Tick more sources or items.');
+		expect(text('bulk-run-hint')).toBe('No selected item is left to sim. Select more sources or items.');
 	});
 
 	it('shows no hint once an item is picked', () => {
@@ -695,7 +695,7 @@ describe('BulkSettings in Drops mode', () => {
 
 		act(() => patchBulkState(player, { combinationsPending: true }));
 
-		expect(text('bulk-run-hint')).toBe('Tick a source to pick items.');
+		expect(text('bulk-run-hint')).toBe('Select a source to pick items.');
 	});
 
 	it('turns Find next drop on once an item is picked and counted', () => {

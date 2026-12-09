@@ -82,7 +82,9 @@ export const DropsItemsCardView = ({ list, hidden, onChoose, onShowHidden, onCle
 										style={{ backgroundImage: `url(${getEmptySlotIconUrl(bulkGroupItemSlots(slot.slot)[0])})` }}
 										onClick={() => onChoose(slot.slot)}
 										{...tooltipAnchorProps(tooltipId, label)}>
-										<span className="absolute inset-x-0 bottom-0 bg-black py-px text-center text-2xs leading-none tabular-nums" aria-hidden>
+										<span
+											className="absolute inset-x-0 bottom-0 bg-black py-px text-center text-2xs leading-none text-white tabular-nums"
+											aria-hidden>
 											{slot.ticked}
 										</span>
 									</Button>

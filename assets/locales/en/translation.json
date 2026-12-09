@@ -1425,12 +1425,12 @@
 				"empty": "Pick a source to list its items.",
 				"choose_items": "Choose items",
 				"clear_items": "Clear items",
-				"items_ticked": "{{ticked}} of {{total}} items ticked",
+				"items_ticked": "{{ticked}} of {{total}} items selected",
 				"hidden_items_one": "{{count}} item hidden by filters",
 				"hidden_items_other": "{{count}} items hidden by filters",
 				"hidden_bar": "Hidden by filters ({{total}})",
-				"hidden_still_simmed": "{{ticked}} ticked and will still be simmed",
-				"hidden_none_ticked": "None ticked",
+				"hidden_still_simmed": "{{ticked}} selected and will still be simmed",
+				"hidden_none_ticked": "None selected",
 				"hidden_all": "The filters hide every item here.",
 				"show_hidden": "Show them",
 				"clear_hidden": "Clear selected",
@@ -1508,8 +1508,8 @@
 				},
 				"two_hander_skipped": "You are wearing a two-handed weapon. One-handed weapons are skipped.",
 				"hints": {
-					"no_sources": "Tick a source to pick items.",
-					"no_picks": "No ticked item is left to sim. Tick more sources or items."
+					"no_sources": "Select a source to pick items.",
+					"no_picks": "No selected item is left to sim. Select more sources or items."
 				},
 				"combined_gain": "Calculate combined gain",
 				"combined_gain_tooltip": "Runs an additional simulation for the total upgrade gain of a drop source, for example one boss with several upgrades.",

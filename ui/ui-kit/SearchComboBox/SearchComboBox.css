@@ -20,6 +20,6 @@
 	}
 
 	.ui-search-combo-box-group-label {
-		@apply px-2 pt-2 pb-1 text-xs text-gray-400 uppercase;
+		@apply px-2 pt-2 pb-1 font-semibold text-gray-400;
 	}
 }

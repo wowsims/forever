@@ -200,8 +200,8 @@ export const DropsSourcesView = ({ tree, ticked, onTick, quickPicks, onQuickPick
 				</Button>
 			</div>
 			{quickPicks.length > 0 && (
-				<div role="group" aria-labelledby={quickPicksLabel} className="flex flex-wrap items-center gap-2">
-					<span id={quickPicksLabel} className="text-xs text-gray-400 uppercase">
+				<div role="group" aria-labelledby={quickPicksLabel} className="flex flex-wrap items-center justify-end gap-2">
+					<span id={quickPicksLabel} className="mr-auto text-sm text-gray-400">
 						{t('quick_picks_title')}
 					</span>
 					{quickPicks.map(pick => (

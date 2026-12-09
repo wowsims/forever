@@ -3,7 +3,6 @@ import { Profession } from '@generated/proto/common';
 import { usePlayer } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { bulkState } from '@sim/settings/bulk_settings';
-import { Box } from '@ui-kit/Box';
 import { type ReactNode, type RefObject, useMemo, useRef, useState } from 'react';
 
 import { useDropsSetup } from '../../context/DropsSetupContext';
@@ -24,9 +23,9 @@ export interface DropsSetupViewProps {
 }
 
 export const DropsSetupView = ({ sources, items }: DropsSetupViewProps) => (
-	<div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
-		<Box className="grid content-start gap-4">{sources}</Box>
-		<Box className="grid content-start gap-4">{items}</Box>
+	<div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:items-start">
+		<div className="grid content-start gap-4">{sources}</div>
+		<div className="grid content-start gap-4">{items}</div>
 	</div>
 );
 
