@@ -723,8 +723,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-DefiasEnforcer'sGarb"
  value: {
-  dps: 730.67706
-  tps: 753.21027
+  dps: 730.38301
+  tps: 752.91622
   dtps: 8.12178
   hps: 14.87722
  }

@@ -417,10 +417,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-DefiasEnforcer'sGarb"
  value: {
-  dps: 965.16233
-  tps: 707.88453
-  dtps: 10.21139
-  hps: 21.89222
+  dps: 967.02608
+  tps: 709.06867
+  dtps: 10.17744
+  hps: 21.92611
  }
 }
 dps_results: {
