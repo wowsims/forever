@@ -8,12 +8,11 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/rounds"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/stats"
 	googleProto "google.golang.org/protobuf/proto"
 )
-
-const DTPSReferenceStat = stats.Armor
 
 type UnitStats struct {
 	Stats       stats.Stats
@@ -32,13 +31,6 @@ func (s *UnitStats) AddStat(stat stats.UnitStat, value float64) {
 		s.PseudoStats[stat.PseudoStatIdx()] += value
 	}
 }
-func (s *UnitStats) Get(stat stats.UnitStat) float64 {
-	if stat.IsStat() {
-		return s.Stats[stat.StatIdx()]
-	} else {
-		return s.PseudoStats[stat.PseudoStatIdx()]
-	}
-}
 
 func (s *UnitStats) ToProto() *proto.UnitStats {
 	return &proto.UnitStats{
@@ -48,72 +40,41 @@ func (s *UnitStats) ToProto() *proto.UnitStats {
 	}
 }
 
-type StatWeightValues struct {
-	Weights       UnitStats
-	WeightsStdev  UnitStats
-	EpValues      UnitStats
-	EpValuesStdev UnitStats
+// One stat's weights, by EpMetric. The chance of death has no stdev.
+type statWeights struct {
+	unitStat int32
+	samples  int32 // The paired samples of both sides together.
+	noEffect bool  // The run above the baseline repeats it, and every weight is 0.
+	mean     [6]float64
+	stdev    [6]float64
 }
 
-func NewStatWeightValues() StatWeightValues {
-	return StatWeightValues{
-		Weights:       NewUnitStats(),
-		WeightsStdev:  NewUnitStats(),
-		EpValues:      NewUnitStats(),
-		EpValuesStdev: NewUnitStats(),
+func (weights statWeights) halfWidth(z float64, metric proto.EpMetric) float64 {
+	return rounds.HalfWidth(z, weights.stdev[metric], float64(weights.samples))
+}
+
+// Whether the weight is within its own 50 % ± of 0, too close to it for an EP that divides by it.
+func (weights statWeights) isUnmeasurable(metric proto.EpMetric) bool {
+	return math.Abs(weights.mean[metric]) < weights.halfWidth(rounds.Z50, metric)
+}
+
+// The stat's EP and the EP's stdev, per point of the stat. A reference weight of 0 gives 0 for both.
+func (weights statWeights) ep(reference statWeights, metric proto.EpMetric) (ep, stdev float64) {
+	refWeight := reference.mean[metric]
+	if refWeight == 0 {
+		return 0, 0
 	}
+	return weights.mean[metric] / refWeight, weights.stdev[metric] / math.Abs(refWeight)
 }
 
-func (swv *StatWeightValues) ToProto() *proto.StatWeightValues {
-	return &proto.StatWeightValues{
-		Weights:       swv.Weights.ToProto(),
-		WeightsStdev:  swv.WeightsStdev.ToProto(),
-		EpValues:      swv.EpValues.ToProto(),
-		EpValuesStdev: swv.EpValuesStdev.ToProto(),
+// The reference stat's weights, which are all 0 for a stat the run did not weigh.
+func referenceWeights(weights []statWeights, reference proto.Stat) (statWeights, bool) {
+	for _, stat := range weights {
+		if stat.unitStat == int32(reference) {
+			return stat, true
+		}
 	}
-}
-
-type StatWeightsResult struct {
-	Dps    StatWeightValues
-	Hps    StatWeightValues
-	Tps    StatWeightValues
-	Dtps   StatWeightValues
-	Tmi    StatWeightValues
-	PDeath StatWeightValues
-
-	SampleCounts UnitStats
-	StepBelow    UnitStats
-	StepAbove    UnitStats
-}
-
-func NewStatWeightsResult() *StatWeightsResult {
-	return &StatWeightsResult{
-		Dps:    NewStatWeightValues(),
-		Hps:    NewStatWeightValues(),
-		Tps:    NewStatWeightValues(),
-		Dtps:   NewStatWeightValues(),
-		Tmi:    NewStatWeightValues(),
-		PDeath: NewStatWeightValues(),
-
-		SampleCounts: NewUnitStats(),
-		StepBelow:    NewUnitStats(),
-		StepAbove:    NewUnitStats(),
-	}
-}
-
-func (swr *StatWeightsResult) ToProto() *proto.StatWeightsResult {
-	return &proto.StatWeightsResult{
-		Dps:    swr.Dps.ToProto(),
-		Hps:    swr.Hps.ToProto(),
-		Tps:    swr.Tps.ToProto(),
-		Dtps:   swr.Dtps.ToProto(),
-		Tmi:    swr.Tmi.ToProto(),
-		PDeath: swr.PDeath.ToProto(),
-
-		SampleCounts: swr.SampleCounts.ToProto(),
-		StepBelow:    swr.StepBelow.ToProto(),
-		StepAbove:    swr.StepAbove.ToProto(),
-	}
+	return statWeights{}, false
 }
 
 // Hit and expertise stop counting at a cap, so a run below the baseline near one measures points the
@@ -162,8 +123,38 @@ func handHoldsWeapon(player *proto.Player, stat stats.UnitStat) bool {
 	return holds(player.GetEquipment().GetItems()) || (player.GetEnableItemSwap() && holds(player.GetItemSwap().GetItems()))
 }
 
+// Why a plan cannot run, or nil for one that can.
+func validateEpPlan(plan *proto.EpPlan) *proto.ErrorOutcome {
+	if len(plan.GetMetrics()) == 0 {
+		return &proto.ErrorOutcome{Message: "A stat weights plan needs at least one metric."}
+	}
+	hasTargeted := false
+	for i, metric := range plan.Metrics {
+		if _, known := proto.EpMetric_name[int32(metric.Metric)]; !known {
+			return &proto.ErrorOutcome{Message: fmt.Sprintf("The stat weights plan lists the unknown metric %d.", metric.Metric)}
+		}
+		if slices.ContainsFunc(plan.Metrics[:i], func(other *proto.EpPlanMetric) bool { return other.Metric == metric.Metric }) {
+			return &proto.ErrorOutcome{Message: fmt.Sprintf("The stat weights plan lists %v twice.", metric.Metric)}
+		}
+		if !slices.Contains(plan.Stats, metric.Reference) {
+			return &proto.ErrorOutcome{Message: fmt.Sprintf("The stat weights plan does not weigh %v, the reference stat of %v.", metric.Reference, metric.Metric)}
+		}
+		if metric.Targeted && metric.Metric == proto.EpMetric_EpMetricDeath {
+			return &proto.ErrorOutcome{Message: fmt.Sprintf("The stat weights plan targets %v, which has no ±.", metric.Metric)}
+		}
+		hasTargeted = hasTargeted || metric.Targeted
+	}
+	if err := validateStatWeightsTarget(plan.Target); err != nil {
+		return err
+	}
+	if plan.Target != nil && !hasTargeted {
+		return &proto.ErrorOutcome{Message: "A Target ± stat weights run needs at least one targeted metric."}
+	}
+	return nil
+}
+
 func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightRequestsData {
-	if err := validateStatWeightsTarget(swr.Target); err != nil {
+	if err := validateEpPlan(swr.Plan); err != nil {
 		return &proto.StatWeightRequestsData{Error: err}
 	}
 	if swr.Player.BonusStats == nil {
@@ -202,17 +193,13 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 	// Reduce variance even more by using test-level RNG controls.
 	swr.SimOptions.UseLabeledRands = true
 
-	hpsReferenceStat := swr.HpsReferenceStat
-
 	swBaseResponse := &proto.StatWeightRequestsData{
 		BaseRequest: &proto.RaidSimRequest{
 			Raid:       raidProto,
 			Encounter:  swr.Encounter,
 			SimOptions: swr.SimOptions,
 		},
-		EpReferenceStat:  swr.EpReferenceStat,
-		HpsReferenceStat: hpsReferenceStat,
-		StatSimRequests:  []*proto.StatWeightsStatRequestData{},
+		StatSimRequests: []*proto.StatWeightsStatRequestData{},
 	}
 
 	// Do half the iterations with a positive, and half with a negative value for better accuracy.
@@ -220,12 +207,7 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 	const defaultStatMod = 10.0
 	statMods := make([]float64, stats.UnitStatsLen)
 
-	// Make sure the reference stats are included.
-	for _, referenceStat := range []proto.Stat{swr.EpReferenceStat, hpsReferenceStat} {
-		statMods[referenceStat] = defaultStatMod
-	}
-
-	statsToWeigh := stats.ProtoArrayToStatsList(swr.StatsToWeigh)
+	statsToWeigh := stats.ProtoArrayToStatsList(swr.Plan.Stats)
 	// An Armor weight is per point of armor from items, which the armor modifiers scale, so armor
 	// they leave alone is weighed beside it.
 	if slices.Contains(statsToWeigh, stats.Armor) && !slices.Contains(statsToWeigh, stats.ArmorNoMods) {
@@ -242,7 +224,7 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 		statMods[stat] = statMod
 	}
 
-	for _, s := range swr.PseudoStatsToWeigh {
+	for _, s := range swr.Plan.PseudoStats {
 		stat := stats.UnitStatFromPseudoStat(s)
 		statName := proto.PseudoStat_name[int32(s)]
 
@@ -295,7 +277,7 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 			RequestHigh: highSimRequest,
 		})
 	}
-	swBaseResponse.Rule = statWeightRoundRule(swr.Target, swBaseResponse)
+	swBaseResponse.Rule = statWeightRoundRule(swr.Plan, swBaseResponse)
 
 	return swBaseResponse
 }
@@ -323,153 +305,108 @@ func matchesBaseline(side *proto.StatWeightsSidePairs) bool {
 	return true
 }
 
-func computeStatWeights(swcr *proto.StatWeightsCalcRequest) *proto.StatWeightsResult {
-	result, err := calcStatWeights(swcr)
+// The result of a run's measurement under the plan's reference stats, or under those calc.references names.
+func computeStatWeights(calc *proto.StatWeightsCalcRequest) *proto.StatWeightsResult {
+	// Validates the plan as run. A reference stat from calc.references that the run did not weigh is the metric's status.
+	if err := validateEpPlan(calc.Plan); err != nil {
+		return &proto.StatWeightsResult{Error: err}
+	}
+	plan := googleProto.Clone(calc.Plan).(*proto.EpPlan)
+	for _, pick := range calc.References {
+		i := slices.IndexFunc(plan.Metrics, func(metric *proto.EpPlanMetric) bool { return metric.Metric == pick.Metric })
+		if i < 0 {
+			return &proto.StatWeightsResult{Error: &proto.ErrorOutcome{Message: fmt.Sprintf("The stat weights plan does not hold %v, which a reference stat is set for.", pick.Metric)}}
+		}
+		plan.Metrics[i].Reference = pick.Reference
+	}
+	weights, err := calcStatWeights(calc)
 	if err != nil {
 		return &proto.StatWeightsResult{Error: err}
 	}
-	// A dropped metric's EPs were not measured, so they read 0. Its weights were, and stay.
-	for _, metric := range swcr.DroppedMetrics {
-		values, _ := statWeightTargetValues(result, swcr.EpReferenceStat, swcr.HpsReferenceStat, metric)
-		values.EpValues, values.EpValuesStdev = NewUnitStats(), NewUnitStats()
+
+	measurement := googleProto.Clone(calc).(*proto.StatWeightsCalcRequest)
+	measurement.References = nil
+	result := &proto.StatWeightsResult{Plan: plan, Measurement: measurement}
+	for i, stat := range weights {
+		data := calc.StatPairs[i].StatData
+		result.Stats = append(result.Stats, &proto.EpStatResult{
+			UnitStat:  stat.unitStat,
+			State:     Ternary(stat.noEffect, proto.EpStatState_EpStatStateNoEffect, proto.EpStatState_EpStatStateMeasured),
+			Samples:   stat.samples,
+			StepBelow: data.ModLow,
+			StepAbove: data.ModHigh,
+		})
 	}
-	weights := result.ToProto()
-	weights.DroppedMetrics = swcr.DroppedMetrics
-	return weights
+	for i, planned := range plan.Metrics {
+		metric := planned.Metric
+		wasTargeted := plan.Target != nil && planned.Targeted
+		underRunReference := planned.Reference == calc.Plan.Metrics[i].Reference
+		reference, isWeighed := referenceWeights(weights, planned.Reference)
+
+		status := proto.EpMetricStatus_EpMetricStatusMeasured
+		switch {
+		case !isWeighed:
+			status = proto.EpMetricStatus_EpMetricStatusReferenceNotWeighed
+		case underRunReference && slices.Contains(calc.DroppedMetrics, metric):
+			status = proto.EpMetricStatus_EpMetricStatusDropped
+		case reference.mean[metric] == 0:
+			status = proto.EpMetricStatus_EpMetricStatusReferenceWeighsNothing
+		case wasTargeted && !underRunReference && reference.isUnmeasurable(metric):
+			status = proto.EpMetricStatus_EpMetricStatusDropped
+		}
+
+		metricResult := &proto.EpMetricResult{Metric: metric, Reference: planned.Reference, Targeted: wasTargeted && underRunReference, Status: status}
+		for _, stat := range weights {
+			value := &proto.EpValue{Weight: stat.mean[metric], WeightCi: stat.halfWidth(rounds.Z90, metric)}
+			if status == proto.EpMetricStatus_EpMetricStatusMeasured {
+				ep, epStdev := stat.ep(reference, metric)
+				value.Ep, value.EpCi = ep, rounds.HalfWidth(rounds.Z90, epStdev, float64(stat.samples))
+			}
+			metricResult.Values = append(metricResult.Values, value)
+		}
+		result.Metrics = append(result.Metrics, metricResult)
+	}
+	return result
 }
 
-func calcStatWeights(swcr *proto.StatWeightsCalcRequest) (*StatWeightsResult, *proto.ErrorOutcome) {
-	haveRefStat := false
-	for _, statPairs := range swcr.StatPairs {
-		if statPairs.StatData.UnitStat == int32(swcr.EpReferenceStat) {
-			haveRefStat = true
-			break
-		}
-	}
-	if !haveRefStat {
-		return nil, &proto.ErrorOutcome{Message: "No result for reference stat exists!"}
-	}
-
-	result := NewStatWeightsResult()
-
-	for _, statPairs := range swcr.StatPairs {
-		stat := stats.UnitStatFromIdx(int(statPairs.StatData.UnitStat))
-
+// Every stat's weights, in the order of stat_pairs.
+func calcStatWeights(calc *proto.StatWeightsCalcRequest) ([]statWeights, *proto.ErrorOutcome) {
+	weights := make([]statWeights, len(calc.StatPairs))
+	for i, statPairs := range calc.StatPairs {
 		low, high := statPairs.Low, statPairs.High
-		hasLowMeasurement := low != nil
-		if high.Dps.N > swcr.BaselineIterations || low.GetDps().GetN() > swcr.BaselineIterations {
+		if high.Dps.N > calc.BaselineIterations || low.GetDps().GetN() > calc.BaselineIterations {
 			return nil, &proto.ErrorOutcome{Message: "A stat run has more iterations than the baseline!"}
 		}
 
-		modLow, modHigh := statPairs.StatData.ModLow, statPairs.StatData.ModHigh
-		result.StepBelow.AddStat(stat, modLow)
-		result.StepAbove.AddStat(stat, modHigh)
+		stat := &weights[i]
+		stat.unitStat, stat.samples = statPairs.StatData.UnitStat, high.Dps.N+low.GetDps().GetN()
 
 		// Check for hard caps. Hard caps will have results identical to the baseline because RNG is fixed.
 		if matchesBaseline(high) {
+			stat.noEffect = true
 			continue
 		}
 
-		calcWeightResults := func(lowSums *proto.StatWeightsPairedSums, highSums *proto.StatWeightsPairedSums, weightResults *StatWeightValues) int {
-			var lo aggregator
-			if hasLowMeasurement {
-				lo = statWeightAggregator(lowSums)
+		modLow, modHigh := statPairs.StatData.ModLow, statPairs.StatData.ModHigh
+		for metric, highSums := range statWeightSideSums(high) {
+			aggr := statWeightAggregator(*highSums)
+			aggr.scale(1 / modHigh)
+			if low != nil {
+				lo := statWeightAggregator(*statWeightSideSums(low)[metric])
 				lo.scale(1 / modLow)
+				aggr = *aggr.merge(&lo)
 			}
-
-			hi := statWeightAggregator(highSums)
-			hi.scale(1 / modHigh)
-
-			var aggr = &hi
-			if hasLowMeasurement {
-				aggr = aggr.merge(&lo)
-			}
-
-			mean, stdev := aggr.meanAndStdDev()
-
-			weightResults.Weights.AddStat(stat, mean)
-			weightResults.WeightsStdev.AddStat(stat, stdev)
-			return aggr.n
+			stat.mean[metric], stat.stdev[metric] = aggr.meanAndStdDev()
 		}
 
-		samples := calcWeightResults(low.GetDps(), high.Dps, &result.Dps)
-		result.SampleCounts.AddStat(stat, float64(samples))
-		calcWeightResults(low.GetHps(), high.Hps, &result.Hps)
-		calcWeightResults(low.GetTps(), high.Tps, &result.Tps)
-		calcWeightResults(low.GetDtps(), high.Dtps, &result.Dtps)
-		calcWeightResults(low.GetTmi(), high.Tmi, &result.Tmi)
-
-		meanLow := (low.GetChanceOfDeath() - swcr.BaseChanceOfDeath) / modLow
-		meanHigh := (high.ChanceOfDeath - swcr.BaseChanceOfDeath) / modHigh
-
-		pDeathAvg := meanHigh
-		if hasLowMeasurement {
-			pDeathAvg += meanLow
-			pDeathAvg /= 2
+		pDeath := (high.ChanceOfDeath - calc.BaseChanceOfDeath) / modHigh
+		if low != nil {
+			pDeath += (low.ChanceOfDeath - calc.BaseChanceOfDeath) / modLow
+			pDeath /= 2
 		}
-
-		result.PDeath.Weights.AddStat(stat, pDeathAvg)
-		result.PDeath.WeightsStdev.AddStat(stat, 0)
+		stat.mean[proto.EpMetric_EpMetricDeath] = pDeath
 	}
-
-	referenceStat := stats.Stat(swcr.EpReferenceStat)
-
-	// Compute EP results.
-	for _, statData := range swcr.StatPairs {
-		stat := stats.UnitStatFromIdx(int(statData.StatData.UnitStat))
-
-		calcEpResults := func(weightResults *StatWeightValues, refStat stats.Stat) {
-			if weightResults.Weights.Stats[refStat] == 0 {
-				return
-			}
-			mean := weightResults.Weights.Get(stat) / weightResults.Weights.Stats[refStat]
-			stdev := weightResults.WeightsStdev.Get(stat) / math.Abs(weightResults.Weights.Stats[refStat])
-			weightResults.EpValues.AddStat(stat, math.Abs(mean))
-			weightResults.EpValuesStdev.AddStat(stat, math.Abs(stdev))
-		}
-
-		calcEpResults(&result.Dps, referenceStat)
-		calcEpResults(&result.Hps, stats.Stat(swcr.HpsReferenceStat))
-		calcEpResults(&result.Tps, referenceStat)
-		calcEpResults(&result.Dtps, DTPSReferenceStat)
-		calcEpResults(&result.Tmi, DTPSReferenceStat)
-		calcEpResults(&result.PDeath, DTPSReferenceStat)
-	}
-
-	return result, nil
-}
-
-// The stat a targeted metric's EP divides by.
-func statWeightReference(epReferenceStat, hpsReferenceStat proto.Stat, metric proto.StatWeightsTargetMetric) stats.Stat {
-	if metric == proto.StatWeightsTargetMetric_StatWeightsTargetMetricHps {
-		return stats.Stat(hpsReferenceStat)
-	}
-	return stats.Stat(epReferenceStat)
-}
-
-func statWeightTargetValues(result *StatWeightsResult, epReferenceStat, hpsReferenceStat proto.Stat, metric proto.StatWeightsTargetMetric) (*StatWeightValues, stats.Stat) {
-	refStat := statWeightReference(epReferenceStat, hpsReferenceStat, metric)
-	switch metric {
-	case proto.StatWeightsTargetMetric_StatWeightsTargetMetricHps:
-		return &result.Hps, refStat
-	case proto.StatWeightsTargetMetric_StatWeightsTargetMetricTps:
-		return &result.Tps, refStat
-	default:
-		return &result.Dps, refStat
-	}
-}
-
-// The stdev of a stat's EP in a targeted metric, per rating point, or 0 when the stat's or the reference's weight in it
-// is 0. Every stat meets the target per rating point, a percent pseudo stat included, so the ± the dialog shows per 1%
-// is the target times the stat's rating per percent.
-func statWeightEpStdev(result *StatWeightsResult, epReferenceStat, hpsReferenceStat proto.Stat, metric proto.StatWeightsTargetMetric, stat stats.UnitStat) float64 {
-	values, refStat := statWeightTargetValues(result, epReferenceStat, hpsReferenceStat, metric)
-	refWeight := values.Weights.Stats[refStat]
-	if values.Weights.Get(stat) == 0 || refWeight == 0 {
-		return 0
-	}
-	_, ratingPerUnit, _ := ratingBehindStat(stat)
-	return values.WeightsStdev.Get(stat) / math.Abs(refWeight) / ratingPerUnit
+	return weights, nil
 }
 
 // Runs the baseline and every stat's runs as lanes of one run and computes the weights. With a target each stat runs
@@ -481,7 +418,8 @@ func runStatWeights(request *proto.StatWeightsRequest, progress chan *proto.Prog
 	}
 	rule := newStatWeightRule(requestData.Rule)
 	err := runRequestsAsLanes(statWeightLaneRequests(requestData), requestData.Rule.MaxIterations, request.SimOptions, rule, isStatWeightsPrecisionRun(request), progress, func(message *proto.ProgressMetrics) {
-		message.PrecisionError, message.PrecisionTarget, message.WeightStats = rule.errorCi, rule.target.GetEpCi(), rule.statProgress
+		message.PrecisionError, message.PrecisionTarget = rule.errorCi, rule.target.GetEpCi()
+		message.WeightStats, message.WeightDroppedMetrics = rule.statProgress, rule.dropped
 	}, signals)
 	if err != nil {
 		return &proto.StatWeightsResult{Error: err}

@@ -1,5 +1,5 @@
 import { PseudoStat, Stat } from '@generated/proto/common';
-import { SavedStatWeightSettings } from '@generated/proto/ui';
+import { type EpReferencePick, EpReferencePicks, type IndividualSimSettings, SavedStatWeightSettings } from '@generated/proto/ui';
 
 import { CURRENT_API_VERSION } from '../constants/other';
 import type { Player } from '../player/player';
@@ -11,6 +11,46 @@ import { isUnchangedPatch } from '../utils/collections';
 import { precisionFromProto, type PrecisionSettings, precisionToProto } from './precision';
 
 export const STAT_WEIGHTS_PRECISION_DEFAULTS: PrecisionSettings = { precisionMode: 'target', iterations: 0, target: 0.1, maxIterationMultiplier: 0 };
+
+export type EpReferenceGroup = keyof EpReferencePicks;
+
+/** The picked reference stat of each group. A group with no pick takes the spec's. */
+export type EpReferenceStats = Record<EpReferenceGroup, Stat | undefined>;
+
+export const EP_REFERENCE_FIELDS = { damage: 'dpsRefStat', healing: 'healRefStat', mitigation: 'tankRefStat' } as const satisfies Record<
+	EpReferenceGroup,
+	string
+>;
+
+const EP_REFERENCE_GROUPS = Object.keys(EP_REFERENCE_FIELDS) as EpReferenceGroup[];
+
+export const epReferencePicks = (player: Player<any>): EpReferenceStats => ({
+	damage: player.getRefStat(EP_REFERENCE_FIELDS.damage),
+	healing: player.getRefStat(EP_REFERENCE_FIELDS.healing),
+	mitigation: player.getRefStat(EP_REFERENCE_FIELDS.mitigation),
+});
+
+export const epReferencePicksToProto = (player: Player<any>): EpReferencePicks => {
+	const pickOf = (stat: Stat | undefined): EpReferencePick | undefined => (stat === undefined ? undefined : { stat });
+	const { damage, healing, mitigation } = epReferencePicks(player);
+	return EpReferencePicks.create({ damage: pickOf(damage), healing: pickOf(healing), mitigation: pickOf(mitigation) });
+};
+
+/** The picks the settings hold: their epReferences, or without it the three older fields, where 0 is no pick. */
+export const epReferencePicksOf = (settings: IndividualSimSettings): EpReferencePicks => {
+	if (settings.epReferences) return settings.epReferences;
+	const picks = EpReferencePicks.create();
+	for (const group of EP_REFERENCE_GROUPS) {
+		const stat = settings[EP_REFERENCE_FIELDS[group]];
+		if (stat) picks[group] = { stat };
+	}
+	return picks;
+};
+
+export const loadEpReferencePicks = (player: Player<any>, settings: IndividualSimSettings) => {
+	const picks = epReferencePicksOf(settings);
+	for (const group of EP_REFERENCE_GROUPS) player.setRefStat(EP_REFERENCE_FIELDS[group], picks[group]?.stat);
+};
 
 // Stat-weight modal settings. Values live in the sim store
 // (`statWeights[player.storeKey]`) with a version counter. The class persists itself to
@@ -87,33 +127,6 @@ export class StatWeightActionSettings {
 			excludedPseudoStats: this.excludedPseudoStats,
 			...precisionToProto(this.precision),
 		});
-	}
-
-	/**
-	 * Check if a stat should be excluded from weight calculation.
-	 * @param stat
-	 * @returns true if stat should be excluded.
-	 */
-	isStatExcludedFromCalc(stat: Stat): boolean {
-		return !!this.excludedStats.includes(stat);
-	}
-
-	/**
-	 * Check if a pseudostat should be excluded from weight calculation.
-	 * @param pseudoStat
-	 * @returns true if pseudostat should be excluded.
-	 */
-	isPseudoStatExcludedFromCalc(pseudoStat: PseudoStat): boolean {
-		return !!this.excludedPseudoStats.includes(pseudoStat);
-	}
-
-	/**
-	 * Check if a unitstat should be excluded from weight calculation.
-	 * @param unitstat
-	 * @returns true if unitstat should be excluded.
-	 */
-	isUnitStatExcludedFromCalc(unitstat: UnitStat): boolean {
-		return unitstat.isStat() ? this.isStatExcludedFromCalc(unitstat.getStat()) : this.isPseudoStatExcludedFromCalc(unitstat.getPseudoStat());
 	}
 
 	/**

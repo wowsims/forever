@@ -1,7 +1,7 @@
 // What a SIML import leaves on a real page. The sim's reading is tested in Go (sim/siml/api_test.go). Here it is
 // the JSON `wowsimcli siml serve` gives.
 import { APLRotation } from '@generated/proto/apl';
-import { Cooldowns, Faction, Profession, Race, Spec } from '@generated/proto/common';
+import { Cooldowns, Faction, Profession, Race, Spec, Stat } from '@generated/proto/common';
 import { IndividualSimSettings, SimlParseResult } from '@generated/proto/ui';
 import type { JsonObject } from '@protobuf-ts/runtime';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
@@ -102,6 +102,17 @@ describe('a section that leaves fields out', () => {
 		expect(sim.getShowDamageMetrics()).toBe(true);
 		expect(sim.getFaction()).toBe(Faction.Horde);
 		expect(player.getEpRatios().slice(0, 3)).toEqual([1, 0.5, 0]);
+	});
+
+	it("sets the pick of an older reference field and keeps the page's picks of the other groups", async () => {
+		const { player, host } = await page();
+		player.setRefStat('tankRefStat', Stat.StatStamina);
+		reads({ dpsRefStat: 'StatAttackPower', player: { class: 'ClassHunter', hunter: {} } }, ['u']);
+
+		await SIML_IMPORTER.onImport(host, 'the text');
+
+		expect(player.getRefStat('dpsRefStat')).toBe(Stat.StatAttackPower);
+		expect(player.getRefStat('tankRefStat')).toBe(Stat.StatStamina);
 	});
 
 	it('empties a category whose section the text writes empty', async () => {

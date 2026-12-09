@@ -1,7 +1,7 @@
 // Arithmetic and statistics: sums, standard deviation and confidence intervals
 // for sim results, and the combinatorics the bulk sim enumerates with.
 
-import { ROUND_Z90, ROUND_Z95 } from '../wasm/rounds_constants_auto_gen';
+import { ROUND_Z95 } from '../wasm/rounds_constants_auto_gen';
 import { distinct } from './collections';
 
 export function sum(arr: Array<number>): number {
@@ -59,10 +59,6 @@ export function zTest(
 }
 
 export const halfWidth = (z: number, sd: number, n: number) => (z * sd) / Math.sqrt(n);
-
-export function stDevToConf90(stDev: number, N: number) {
-	return halfWidth(ROUND_Z90, stDev, N);
-}
 
 export function stDevToConf95(stDev: number, N: number) {
 	return halfWidth(ROUND_Z95, stDev, N);

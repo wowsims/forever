@@ -159,6 +159,7 @@
 						"dps_ref_stat",
 						"heal_ref_stat",
 						"tank_ref_stat",
+						"ep_references",
 						"reforge_settings",
 						"stat_caps",
 						"breakpoint_limits"

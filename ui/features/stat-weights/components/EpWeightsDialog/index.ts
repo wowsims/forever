@@ -1,5 +1,3 @@
-export { EpRatiosRow, type EpRatiosRowProps } from './EpRatiosRow';
-export { EpReferenceOptions, type EpReferenceOptionsProps } from './EpReferenceOptions';
 export { EpWeightsDialog, type EpWeightsDialogProps } from './EpWeightsDialog';
 export { EpWeightsHeader, type EpWeightsHeaderProps } from './EpWeightsHeader';
 export { EpWeightsOptions, type EpWeightsOptionsProps } from './EpWeightsOptions';

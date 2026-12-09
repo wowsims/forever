@@ -22,7 +22,7 @@ export const simMaxIterations = ({ iterations, precision }: SimOptions) => {
 	return iterations > 0 ? iterations : MAX_ITERATIONS;
 };
 
-export const isStatWeightsPrecisionRun = (request: StatWeightsRequest) => !!request.target;
+export const isStatWeightsPrecisionRun = (request: StatWeightsRequest) => !!request.plan?.target;
 
 export const isStatSweepPrecisionRun = (request: StatSweepRequest) => !!request.target;
 

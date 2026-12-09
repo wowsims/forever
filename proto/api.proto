@@ -198,11 +198,11 @@ message StatSweepRule {
 // What the stat weights rule is built from. Lane 0 is the baseline, then each stat in order adds its lane below the
 // baseline when its mod_low is not 0, then its lane above.
 message StatWeightsRule {
-	StatWeightsTarget target = 1; // Unset, every lane runs max_iterations; deciding a round refuses one with an ep_ci of 0 or below.
-	Stat ep_reference_stat = 2;
-	Stat hps_reference_stat = 3;
+	reserved 1, 2, 3;
+	reserved "target", "ep_reference_stat", "hps_reference_stat";
 	repeated StatWeightsStatData stats = 4;
 	int32 floor_iterations = 5; // Per lane: with a target, no lane leaves before it but at the cap.
+	EpPlan plan = 6; // Without a target, every lane runs max_iterations. Deciding a round refuses a target with an ep_ci of 0 or below.
 }
 
 // A rule's state after a round. Only Go writes and reads it.
@@ -216,7 +216,7 @@ message RoundState {
 	int32 iterations = 6; // The baseline's.
 	int32 death_iterations = 7; // The iterations of the rounds whose deaths count.
 	repeated StatSweepLaneState sweep_lanes = 8; // The stat sweep rule's, by lane, lane 0 first.
-	repeated StatWeightsTargetMetric dropped_metrics = 9; // The stat weights rule's targeted metrics whose reference weight could not be told from 0, in the order they left the target.
+	repeated EpMetric dropped_metrics = 9; // The stat weights rule's targeted metrics whose reference weight could not be told from 0, in the order they left the target.
 }
 
 message StatWeightsLaneState {
@@ -250,6 +250,7 @@ message RoundDecideResult {
 	StatWeightsCalcRequest weights_calc = 7; // The stat weights rule's, set in the round that ends the run.
 	StatSweepResult sweep = 8; // The stat sweep rule's, every lane that has left by this round.
 	repeated StatWeightsStatProgress weight_stats = 9; // The stat weights rule's, every stat after this round.
+	repeated EpMetric dropped_metrics = 10; // The stat weights rule's targeted metrics that have left the target by this round.
 }
 
 // A stat of a running stat weights run.
@@ -960,29 +961,44 @@ message StatWeightsRequest {
 	SimOptions sim_options = 5;
 	repeated UnitReference tanks = 8;
 
-	repeated Stat stats_to_weigh = 6;
-	repeated PseudoStat pseudo_stats_to_weigh = 10;
-	Stat ep_reference_stat = 7;
-
-	// The stat HPS EP divides by, simulated like ep_reference_stat. Callers without an HPS reference send ep_reference_stat.
-	Stat hps_reference_stat = 11;
-	// Unset runs the request's iteration count once. Set, every run starts with a fixed count the sim picks
-	// and the request's count plays no part.
-	StatWeightsTarget target = 12;
+	reserved 6, 7, 10, 11, 12;
+	reserved "stats_to_weigh", "ep_reference_stat", "pseudo_stats_to_weigh", "hps_reference_stat", "target";
 	Raid raid = 13;
+	EpPlan plan = 14;
 }
 
-// The ± each targeted EP runs extra iterations to reach.
+// The metrics a stat weights run measures, in the order of IndividualSimSettings.ep_ratios.
+enum EpMetric {
+	EpMetricDps = 0;
+	EpMetricHps = 1;
+	EpMetricTps = 2;
+	EpMetricDtps = 3;
+	EpMetricTmi = 4;
+	EpMetricDeath = 5; // The chance of death, which has no ±.
+}
+
+message EpPlanMetric {
+	EpMetric metric = 1;
+	Stat reference = 2; // The stat the metric's EPs divide by, one of the plan's stats.
+	bool targeted = 3; // The plan's target holds the metric's EPs. EpMetricDeath cannot be targeted.
+}
+
+// What a stat weights run measures. The request carries it and the result repeats it.
+message EpPlan {
+	repeated Stat stats = 1;
+	repeated PseudoStat pseudo_stats = 2;
+	repeated EpPlanMetric metrics = 3; // At least one, and each metric once.
+	// Unset runs the request's iteration count once. Set, every run starts with a fixed count the sim picks
+	// and the request's count plays no part.
+	StatWeightsTarget target = 4;
+}
+
+// The ± each EP of a targeted metric runs extra iterations to reach.
 message StatWeightsTarget {
 	double ep_ci = 1; // The 90% ± of each EP to reach; a percent pseudo stat's ± is per rating point. One of 0 or below, or not a number, ends the run with an error.
 	int32 max_iteration_multiplier = 2; // Caps each run at this multiple of the count it starts with; 0 means no cap.
-	repeated StatWeightsTargetMetric metrics = 3; // The metrics whose EP ± the target applies to; empty means DPS only.
-}
-
-enum StatWeightsTargetMetric {
-	StatWeightsTargetMetricDps = 0;
-	StatWeightsTargetMetricHps = 1;
-	StatWeightsTargetMetricTps = 2;
+	reserved 3;
+	reserved "metrics";
 }
 
 message StatWeightsStatData {
@@ -998,9 +1014,9 @@ message StatWeightsStatRequestData {
 }
 message StatWeightRequestsData {
 	RaidSimRequest base_request = 1;
-	Stat ep_reference_stat = 2;
+	reserved 2, 4;
+	reserved "ep_reference_stat", "hps_reference_stat";
 	repeated StatWeightsStatRequestData stat_sim_requests = 3;
-	Stat hps_reference_stat = 4;
 	RoundRule rule = 5; // The run's rule, the requests in its lane order.
 	ErrorOutcome error = 6; // A request that cannot run, with nothing else set.
 }
@@ -1029,14 +1045,17 @@ message StatWeightsStatPairs {
 	StatWeightsSidePairs high = 3;
 }
 
+// A run's measurement: what StatWeightCompute computes its result from, and computes it again from under other
+// reference stats.
 message StatWeightsCalcRequest {
-	Stat ep_reference_stat = 2;
-	Stat hps_reference_stat = 4;
-	int32 probe_iterations = 5; // Not read.
+	reserved 2, 4, 5;
+	reserved "ep_reference_stat", "hps_reference_stat", "probe_iterations";
 	int32 baseline_iterations = 6; // The baseline's iterations.
 	double base_chance_of_death = 7; // The baseline's, over the same iterations as each side's chance_of_death.
 	repeated StatWeightsStatPairs stat_pairs = 8;
-	repeated StatWeightsTargetMetric dropped_metrics = 9; // The targeted metrics whose reference weight could not be told from 0: their EPs and EP stdevs read 0.
+	repeated EpMetric dropped_metrics = 9; // The targeted metrics the run dropped under its plan's reference stats, whose weight could not be told from 0.
+	EpPlan plan = 10; // As run.
+	repeated EpPlanMetric references = 11; // The reference stats to compute the result under, by metric. A metric with none keeps the plan's. Only metric and reference are read.
 }
 
 // The three top-up messages below are not sent; they stay declared so their names and field numbers are not reused.
@@ -1057,18 +1076,52 @@ message StatWeightsStatIterations {
 	int32 iterations = 2;
 }
 
+enum EpMetricStatus {
+	EpMetricStatusUnknown = 0;
+	EpMetricStatusMeasured = 1;
+	EpMetricStatusDropped = 2; // Targeted, and its reference stat's weight could not be told from 0.
+	EpMetricStatusReferenceWeighsNothing = 3; // Its reference stat's weight is 0.
+	EpMetricStatusReferenceNotWeighed = 4; // The run did not weigh its reference stat.
+}
+
+// One stat's weight and EP in one metric, in the stat's own unit.
+message EpValue {
+	double weight = 1; // The metric's change per point of the stat.
+	double weight_ci = 2; // Its 90% ±.
+	double ep = 3; // The weight over the reference stat's, with its sign. 0 unless the metric's status is measured.
+	double ep_ci = 4; // Its 90% ±, in the stat's own unit. A target holds it per rating point. 0 unless the metric's status is measured.
+}
+
+message EpMetricResult {
+	EpMetric metric = 1;
+	Stat reference = 2;
+	bool targeted = 3; // The run's target held the metric's EPs under the reference stat it ran with.
+	EpMetricStatus status = 4;
+	repeated EpValue values = 5; // One per StatWeightsResult.stats entry, in its order.
+}
+
+enum EpStatState {
+	EpStatStateUnknown = 0;
+	EpStatStateMeasured = 1;
+	EpStatStateNoEffect = 2; // Its runs repeat the baseline, as at a hard cap: every weight is 0.
+}
+
+message EpStatResult {
+	int32 unit_stat = 1; // As StatWeightsStatData.unit_stat.
+	EpStatState state = 2;
+	int32 samples = 3; // The paired samples behind its weights.
+	double step_below = 4; // How far its run below the baseline moved it, as a negative; 0 without such a run.
+	double step_above = 5; // How far its run above the baseline moved it.
+}
+
 message StatWeightsResult {
-	StatWeightValues dps = 1;
-	StatWeightValues hps = 4;
-	StatWeightValues tps = 2;
-	StatWeightValues dtps = 3;
-	StatWeightValues tmi = 5;
-	StatWeightValues p_death = 6;
+	reserved 1, 2, 3, 4, 5, 6, 8, 9, 10, 11;
+	reserved "dps", "hps", "tps", "dtps", "tmi", "p_death", "sample_counts", "step_below", "step_above", "dropped_metrics";
 	ErrorOutcome error = 7;
-	UnitStats sample_counts = 8; // Paired samples behind each stat's weight.
-	UnitStats step_below = 9; // How far each stat's run below the baseline moved it, as a negative; 0 without such a run.
-	UnitStats step_above = 10; // How far each stat's run above the baseline moved it, in the stat's own unit; 0 for a stat without runs.
-	repeated StatWeightsTargetMetric dropped_metrics = 11; // As StatWeightsCalcRequest.dropped_metrics: their EPs read 0 whatever reference stat divides the weights.
+	EpPlan plan = 12; // The run's plan, with the reference stats the result is computed under.
+	repeated EpMetricResult metrics = 13; // In the plan's order.
+	repeated EpStatResult stats = 14; // Every stat the run weighed, in the run's order.
+	StatWeightsCalcRequest measurement = 15; // What StatWeightCompute takes to compute the result again under other reference stats.
 }
 
 // RPC StatSweep: one stat's steps as lanes of one run, every lane at the base request's seed.
@@ -1113,13 +1166,6 @@ message StatSweepResult {
 	ErrorOutcome error = 2; // An aborted run keeps the lanes that left before it.
 }
 
-message StatWeightValues {
-	UnitStats weights = 1;
-	UnitStats weights_stdev = 2;
-	UnitStats ep_values = 3;
-	UnitStats ep_values_stdev = 4;
-}
-
 message AsyncAPIResult {
 	string progress_id = 1;
 }
@@ -1154,6 +1200,7 @@ message ProgressMetrics {
 	double hps_sum_sq = 21; // The same of its raid HPS.
 	int32 settled_pairs = 22; // Batch, from the result floor once the shown rows and the baseline meet the Target ±: the adjacent pairs of shown rows that are settled, by order or as a tie; 0 otherwise.
 	int32 total_pairs = 23; // The same: the adjacent pairs of shown rows plus one for each candidate still live outside them.
+	repeated EpMetric weight_dropped_metrics = 24; // A running stat weights run's targeted metrics that have left the target.
 }
 
 message BulkSettings {

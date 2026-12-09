@@ -722,6 +722,10 @@ func FullCharacterTestSuiteGenerator(configs []CharacterSuiteConfig) []TestGener
 		}
 
 		if len(config.StatsToWeigh) > 0 {
+			statsToWeigh := config.StatsToWeigh
+			if !slices.Contains(statsToWeigh, config.EPReferenceStat) {
+				statsToWeigh = append(slices.Clone(statsToWeigh), config.EPReferenceStat)
+			}
 			generator.subgenerators = append(generator.subgenerators, SubGenerator{
 				name: "StatWeights",
 				generator: &SingleStatWeightsTestGenerator{
@@ -735,10 +739,11 @@ func FullCharacterTestSuiteGenerator(configs []CharacterSuiteConfig) []TestGener
 						SimOptions: StatWeightsDefaultSimTestOptions,
 						Tanks:      defaultRaid.Tanks,
 
-						StatsToWeigh:       config.StatsToWeigh,
-						PseudoStatsToWeigh: config.PseudoStatsToWeigh,
-						EpReferenceStat:    config.EPReferenceStat,
-						HpsReferenceStat:   config.EPReferenceStat,
+						Plan: &proto.EpPlan{
+							Stats:       statsToWeigh,
+							PseudoStats: config.PseudoStatsToWeigh,
+							Metrics:     []*proto.EpPlanMetric{{Metric: proto.EpMetric_EpMetricDps, Reference: config.EPReferenceStat}},
+						},
 					},
 				},
 			})

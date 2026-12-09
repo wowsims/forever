@@ -419,6 +419,18 @@ message IndividualSimSettings {
 	UnitStats breakpoint_limits = 17 [deprecated=true];
 	ReforgeSettings reforge_settings = 18;
 	HealingSimSettings healing_settings = 19;
+	EpReferencePicks ep_references = 20; // The reference stats the user picked. Unset, dps_ref_stat, heal_ref_stat and tank_ref_stat are read, each a pick unless it is 0.
+}
+
+message EpReferencePick {
+	Stat stat = 1;
+}
+
+// A group with no pick takes the spec's reference stat.
+message EpReferencePicks {
+	EpReferencePick damage = 1; // DPS and TPS.
+	EpReferencePick healing = 2;
+	EpReferencePick mitigation = 3; // DTPS, TMI and the chance of death.
 }
 
 message HealingSimSettings {

@@ -1,5 +1,6 @@
-import type { StatWeightsStatProgress } from '@generated/proto/api';
+import type { EpMetric, StatWeightsStatProgress } from '@generated/proto/api';
 import i18n from '@i18n/config';
+import { Notice } from '@ui-kit/Notice';
 import { ProgressStatusCell, ProgressStatusHeaderCell } from '@ui-kit/ProgressStatusCell';
 import { Table, TableCell, TableHeaderCell, TableRow } from '@ui-kit/Table';
 import { type Ref, useImperativeHandle, useState } from 'react';
@@ -13,6 +14,7 @@ interface EpStatProgressRow {
 
 interface EpStatProgressProps {
 	rows: readonly EpStatProgressRow[];
+	dropped?: readonly string[];
 }
 
 /**
@@ -20,7 +22,7 @@ interface EpStatProgressProps {
  * without one through the count, in step. A row reads as a Batch step does: a spinner while it runs, a mark once it is
  * done, and its own progress as a hairline over its bottom border.
  */
-export const EpStatProgress = ({ rows }: EpStatProgressProps) =>
+export const EpStatProgress = ({ rows, dropped = [] }: EpStatProgressProps) =>
 	rows.length ? (
 		<div className="w-full overflow-clip text-left">
 			<Table dense flush size="sm" variant="rows" testId="ep-stat-progress">
@@ -48,20 +50,32 @@ export const EpStatProgress = ({ rows }: EpStatProgressProps) =>
 					))}
 				</tbody>
 			</Table>
+			{dropped.map(text => (
+				<Notice key={text} level="warning" className="mt-2" testId="ep-dropped-metric">
+					{text}
+				</Notice>
+			))}
 		</div>
 	) : null;
 
 export interface EpStatProgressHandle {
-	setStats: (stats: readonly StatWeightsStatProgress[]) => void;
+	setProgress: (stats: readonly StatWeightsStatProgress[], droppedMetrics: readonly EpMetric[]) => void;
 }
 
-/** Takes the run's stats through `ref`, so a progress tick renders this leaf and never the dialog. */
-export const HandleEpStatProgress = ({ nameOf, ref }: { nameOf: (unitStat: number) => string; ref?: Ref<EpStatProgressHandle> }) => {
+interface HandleEpStatProgressProps {
+	nameOf: (unitStat: number) => string;
+	droppedText: (metric: EpMetric) => string;
+	ref?: Ref<EpStatProgressHandle>;
+}
+
+/** Takes the run's progress through `ref`, so a progress tick renders this leaf and never the dialog. */
+export const HandleEpStatProgress = ({ nameOf, droppedText, ref }: HandleEpStatProgressProps) => {
 	const [rows, setRows] = useState<readonly EpStatProgressRow[]>([]);
+	const [dropped, setDropped] = useState<readonly EpMetric[]>([]);
 	useImperativeHandle(
 		ref,
 		() => ({
-			setStats: stats =>
+			setProgress: (stats, droppedMetrics) => {
 				// The rule's progress is an estimate from the ± so far and can fall from one round to the next. A row's line
 				// holds what it has shown.
 				setRows(last =>
@@ -70,9 +84,11 @@ export const HandleEpStatProgress = ({ nameOf, ref }: { nameOf: (unitStat: numbe
 						done,
 						progress: Math.max(last[stat]?.progress ?? 0, progress),
 					})),
-				),
+				);
+				setDropped(droppedMetrics);
+			},
 		}),
 		[nameOf],
 	);
-	return <EpStatProgress rows={rows} />;
+	return <EpStatProgress rows={rows} dropped={dropped.map(droppedText)} />;
 };

@@ -1,17 +1,14 @@
-import type { ProgressMetrics, StatWeightsResult } from '@generated/proto/api';
-import type { PseudoStat, Stat } from '@generated/proto/common';
+import type { EpPlan, ProgressMetrics, StatWeightsResult } from '@generated/proto/api';
 import { useCallback, useRef } from 'react';
 
 import { usePlayer, useSim } from '../context/SimHostContext';
-import type { StatWeightsOptions } from '../sim';
 import { SimRunKind } from '../state/sim_store';
 import { type SimRunState, useSimRun } from './useSimRun';
 
 export interface StatWeightsArgs {
-	epStats: Array<Stat>;
-	epPseudoStats: Array<PseudoStat>;
-	epReferenceStat: Stat;
-	options?: StatWeightsOptions;
+	plan: EpPlan;
+	/** Unset uses the sim's iteration setting. A plan with a target ignores it. */
+	iterations?: number;
 }
 
 export interface UseStatWeightsOptions {
@@ -32,17 +29,15 @@ export const useStatWeights = ({ onProgress }: UseStatWeightsOptions = {}): UseS
 	progressRef.current = onProgress;
 
 	const start = useCallback(
-		(args: StatWeightsArgs) =>
+		({ plan, iterations }: StatWeightsArgs) =>
 			sim.runs.start<StatWeightsResult, ProgressMetrics>(SimRunKind.StatWeights, ctx =>
 				player.computeStatWeights(
-					args.epStats,
-					args.epPseudoStats,
-					args.epReferenceStat,
+					plan,
 					metrics => {
 						ctx.emit(metrics);
 						progressRef.current?.(metrics);
 					},
-					args.options,
+					iterations,
 				),
 			),
 		[sim, player],

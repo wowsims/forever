@@ -1,5 +1,6 @@
 import {
 	AuraStats as AuraStatsProto,
+	type EpPlan,
 	type MeleeCritCapInfo,
 	Player as PlayerProto,
 	PlayerStats,
@@ -61,7 +62,7 @@ import { MAX_PARTY_SIZE, Party } from '../raid/party';
 import { Raid } from '../raid/raid';
 import { ConsumableSlot, isEnchantRelevantFor, relevantConsumableIds } from '../settings/consumables';
 import { ItemSwapSettings } from '../settings/item_swap_settings';
-import { Sim, type StatWeightsOptions } from '../sim';
+import { Sim } from '../sim';
 import { batch } from '../state/batch';
 import { deleteKeyed, patchKeyed, PLAYER_FIELDS, PlayerField, PlayerSlice, seedKeyed, zeroVersions } from '../state/sim_store';
 import { playerBrokenTalentNames, playerNormalizedTalentsString, playerTalentStringToProto } from '../talents/factory';
@@ -664,14 +665,8 @@ export class Player<SpecType extends Spec> {
 
 	// Error display (toasts) is the caller's responsibility. The UI layer must handle a result with
 	// result.error set or a thrown error.
-	async computeStatWeights(
-		epStats: Array<Stat>,
-		epPseudoStats: Array<PseudoStat>,
-		epReferenceStat: Stat,
-		onProgress: WorkerProgressCallback,
-		options?: StatWeightsOptions,
-	): Promise<StatWeightsResult> {
-		return await this.sim.statWeights(this, epStats, epPseudoStats, epReferenceStat, onProgress, options);
+	async computeStatWeights(plan: EpPlan, onProgress: WorkerProgressCallback, iterations?: number): Promise<StatWeightsResult> {
+		return await this.sim.statWeights(this, plan, onProgress, iterations);
 	}
 
 	getCurrentStats(): PlayerStats {

@@ -12222,13 +12222,13 @@
 											"properties": {
 												"stat_progress": {
 													"type": "string"
+												},
+												"metric_dropped": {
+													"type": "string"
 												}
 											},
 											"additionalProperties": false,
-											"required": ["stat_progress"]
-										},
-										"reference_description": {
-											"type": "string"
+											"required": ["stat_progress", "metric_dropped"]
 										},
 										"simulated_step_percent": {
 											"type": "string"
@@ -12262,6 +12262,54 @@
 										},
 										"calculate": {
 											"type": "string"
+										},
+										"run": {
+											"type": "object",
+											"properties": {
+												"none": {
+													"type": "string"
+												},
+												"last_run": {
+													"type": "string"
+												},
+												"iterations": {
+													"type": "string"
+												},
+												"targeted": {
+													"type": "string"
+												},
+												"not_targeted": {
+													"type": "string"
+												},
+												"setup_changed": {
+													"type": "string"
+												},
+												"earlier_setup": {
+													"type": "string"
+												},
+												"calculate_target": {
+													"type": "string"
+												},
+												"calculate_iterations": {
+													"type": "string"
+												},
+												"calculate_again": {
+													"type": "string"
+												}
+											},
+											"additionalProperties": false,
+											"required": [
+												"none",
+												"last_run",
+												"iterations",
+												"targeted",
+												"not_targeted",
+												"setup_changed",
+												"earlier_setup",
+												"calculate_target",
+												"calculate_iterations",
+												"calculate_again"
+											]
 										},
 										"compute_weighted_ep": {
 											"type": "string"
@@ -12435,8 +12483,140 @@
 											"additionalProperties": false,
 											"required": ["label", "tooltip"]
 										},
+										"new_ep": {
+											"type": "object",
+											"properties": {
+												"label": {
+													"type": "string"
+												},
+												"tooltip": {
+													"type": "string"
+												}
+											},
+											"additionalProperties": false,
+											"required": ["label", "tooltip"]
+										},
+										"formula": {
+											"type": "object",
+											"properties": {
+												"add_metric": {
+													"type": "string"
+												},
+												"no_terms": {
+													"type": "string"
+												},
+												"apply": {
+													"type": "string"
+												},
+												"apply_metric": {
+													"type": "string"
+												},
+												"widest": {
+													"type": "string"
+												},
+												"hidden_columns": {
+													"type": "string"
+												},
+												"show_columns": {
+													"type": "string"
+												},
+												"hide_columns": {
+													"type": "string"
+												}
+											},
+											"additionalProperties": false,
+											"required": [
+												"add_metric",
+												"no_terms",
+												"apply",
+												"apply_metric",
+												"widest",
+												"hidden_columns",
+												"show_columns",
+												"hide_columns"
+											]
+										},
+										"weigh": {
+											"type": "object",
+											"properties": {
+												"locked": {
+													"type": "string"
+												},
+												"not_weighed": {
+													"type": "string"
+												},
+												"next_run": {
+													"type": "string"
+												},
+												"kept": {
+													"type": "string"
+												},
+												"kept_tooltip": {
+													"type": "string"
+												}
+											},
+											"additionalProperties": false,
+											"required": ["locked", "not_weighed", "next_run", "kept", "kept_tooltip"]
+										},
 										"not_applicable": {
 											"type": "string"
+										},
+										"not_held_to_target": {
+											"type": "string"
+										},
+										"column_notice": {
+											"type": "object",
+											"properties": {
+												"target": {
+													"type": "string"
+												},
+												"not_held": {
+													"type": "string"
+												},
+												"no_eps": {
+													"type": "string"
+												},
+												"no_weights": {
+													"type": "string"
+												}
+											},
+											"additionalProperties": false,
+											"required": ["target", "not_held", "no_eps", "no_weights"]
+										},
+										"reference_pick": {
+											"type": "object",
+											"properties": {
+												"per": {
+													"type": "string"
+												},
+												"heading": {
+													"type": "string"
+												}
+											},
+											"additionalProperties": false,
+											"required": ["per", "heading"]
+										},
+										"problems": {
+											"type": "object",
+											"properties": {
+												"not_calculated": {
+													"type": "string"
+												},
+												"metric_not_weighed": {
+													"type": "string"
+												},
+												"dropped": {
+													"type": "string"
+												},
+												"reference_weighs_nothing": {
+													"type": "string"
+												},
+												"reference_not_weighed": {
+													"type": "string"
+												}
+											},
+											"additionalProperties": false,
+											"required": ["not_calculated", "metric_not_weighed", "dropped", "reference_weighs_nothing", "reference_not_weighed"]
 										},
 										"column_headers": {
 											"type": "object",
@@ -12444,18 +12624,12 @@
 												"stat": {
 													"type": "string"
 												},
-												"update": {
-													"type": "string"
-												},
-												"ep_ratio": {
-													"type": "string"
-												},
-												"update_ep_button": {
+												"weigh": {
 													"type": "string"
 												}
 											},
 											"additionalProperties": false,
-											"required": ["stat", "update", "ep_ratio", "update_ep_button"]
+											"required": ["stat", "weigh"]
 										},
 										"tooltips": {
 											"type": "object",
@@ -12468,13 +12642,10 @@
 												},
 												"restore_default_ep": {
 													"type": "string"
-												},
-												"compute_weighted_ep": {
-													"type": "string"
 												}
 											},
 											"additionalProperties": false,
-											"required": ["normalized_by", "copy_to_current_ep", "restore_default_ep", "compute_weighted_ep"]
+											"required": ["normalized_by", "copy_to_current_ep", "restore_default_ep"]
 										},
 										"notifications": {
 											"type": "object",
@@ -12501,7 +12672,6 @@
 										"healing_reference",
 										"mitigation_reference",
 										"progress",
-										"reference_description",
 										"simulated_step_percent",
 										"simulated_step_description",
 										"current_ep_description",
@@ -12513,6 +12683,7 @@
 										"ep_ratio",
 										"update_ep",
 										"calculate",
+										"run",
 										"compute_weighted_ep",
 										"dps_weight",
 										"dps_ep",
@@ -12527,7 +12698,14 @@
 										"death_weight",
 										"death_ep",
 										"current_ep",
+										"new_ep",
+										"formula",
+										"weigh",
 										"not_applicable",
+										"not_held_to_target",
+										"column_notice",
+										"reference_pick",
+										"problems",
 										"column_headers",
 										"tooltips",
 										"notifications"

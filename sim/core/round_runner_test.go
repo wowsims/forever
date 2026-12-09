@@ -132,6 +132,9 @@ func (twin *statWeightsDecideTwin) Decide(round int32, live []int32, blocks []st
 		t.Fatalf("round %d: RoundDecide ends %v, projects %d, leaves %v at ± %v; the rule ends %v, projects %d, leaves %v at ± %v",
 			round, got.End, got.ProjectedIterations, got.Leave, got.PrecisionError, want.End, want.ProjectedIterations, want.Leave, twin.held.errorCi)
 	}
+	if !slices.Equal(got.DroppedMetrics, twin.held.dropped) {
+		t.Fatalf("round %d: RoundDecide names %v dropped, want the rule's %v", round, got.DroppedMetrics, twin.held.dropped)
+	}
 	if (got.WeightsCalc != nil) != want.End {
 		t.Fatalf("round %d: RoundDecide carries weights inputs %v where the run ends %v", round, got.WeightsCalc != nil, want.End)
 	}
@@ -165,10 +168,9 @@ func TestRoundDecideMatchesTheStatWeightsRule(t *testing.T) {
 		staminaUnitStat:   {repeatsBaseline: true},
 	}
 	chance := func(lane, round int32) float64 { return float64((lane*7+round*3)%10) / 100 }
-	precisionTarget := &proto.StatWeightsTarget{EpCi: 0.05, Metrics: []proto.StatWeightsTargetMetric{
-		proto.StatWeightsTargetMetric_StatWeightsTargetMetricDps, proto.StatWeightsTargetMetric_StatWeightsTargetMetricHps,
-	}}
-	// Agility, the DPS reference, repeats the baseline, so it has no samples and its EP ± is not a number.
+	targetRule := func(maxIterations int32) *statWeightRule {
+		return madeUpStatWeightRule(requests, madeUpTarget, maxIterations, dpsMetric, hpsMetric)
+	}
 	noReference := maps.Clone(madeUp)
 	noReference[agilityUnitStat] = madeUpStat{repeatsBaseline: true}
 	// Intellect, the HPS reference, has an HPS weight inside its 50 % band of 0 in a round from the floor on, so HPS leaves the target.
@@ -179,13 +181,13 @@ func TestRoundDecideMatchesTheStatWeightsRule(t *testing.T) {
 		name    string
 		rule    *statWeightRule
 		madeUp  map[stats.UnitStat]madeUpStat
-		dropped []proto.StatWeightsTargetMetric
+		dropped []proto.EpMetric
 	}{
-		{"Target ±", madeUpStatWeightRule(requests, precisionTarget, math.MaxInt32), madeUp, nil},
-		{"Target ± at the cap", madeUpStatWeightRule(requests, precisionTarget, 1550), madeUp, nil},
+		{"Target ±", targetRule(math.MaxInt32), madeUp, nil},
+		{"Target ± at the cap", targetRule(1550), madeUp, nil},
 		{"fixed", statWeightRuleOver(requests, nil, 1250, 1250), madeUp, nil},
-		{"a ± that is not a number", madeUpStatWeightRule(requests, precisionTarget, math.MaxInt32), noReference, nil},
-		{"a metric that leaves the target", madeUpStatWeightRule(requests, precisionTarget, math.MaxInt32), noHpsReference, []proto.StatWeightsTargetMetric{proto.StatWeightsTargetMetric_StatWeightsTargetMetricHps}},
+		{"a DPS reference stat that repeats the baseline", targetRule(math.MaxInt32), noReference, nil},
+		{"a metric that leaves the target", targetRule(math.MaxInt32), noHpsReference, []proto.EpMetric{hpsMetric}},
 	} {
 		name, rule := c.name, c.rule
 		roundRule := &proto.RoundRule{MaxIterations: rule.maxIterations, Weights: rule.precision}
@@ -195,20 +197,8 @@ func TestRoundDecideMatchesTheStatWeightsRule(t *testing.T) {
 			t.Errorf("%s: the rule dropped %v, want %v", name, rule.dropped, c.dropped)
 		}
 		if c.dropped != nil {
-			weights, err := calcStatWeights(rule.calc())
-			if err != nil {
-				t.Fatalf("%s: %s", name, err.Message)
-			}
-			weight, ci := weights.Hps.Weights.Get(intellect), rounds.HalfWidth(rounds.Z50, weights.Hps.WeightsStdev.Get(intellect), weights.SampleCounts.Get(intellect))
-			if math.Abs(weight) < ci {
-				t.Errorf("%s: intellect's HPS weight ends at %v ± %v, want it clear of 0, so only the saved state keeps HPS out", name, weight, ci)
-			}
-		}
-		if c.madeUp[agilityUnitStat].repeatsBaseline {
-			weights, _ := calcStatWeights(rule.calc())
-			epStdev := statWeightEpStdev(weights, rule.precision.EpReferenceStat, rule.precision.HpsReferenceStat, proto.StatWeightsTargetMetric_StatWeightsTargetMetricDps, agilityUnitStat)
-			if ci := rounds.Z90 * epStdev / math.Sqrt(weights.SampleCounts.Get(agilityUnitStat)); !math.IsNaN(ci) {
-				t.Errorf("%s: agility's EP ± is %v, want one that is not a number", name, ci)
+			if result := computeStatWeights(rule.calc()); !clearOfZero(result, hpsMetric, intellect) {
+				t.Errorf("%s: intellect's HPS weight ends at %v, want it clear of 0, so only the saved state keeps HPS out", name, EpValueOf(result, hpsMetric, intellect))
 			}
 		}
 		leftIn := map[int32]bool{}
@@ -250,7 +240,7 @@ func TestRoundDecideRejectsAStatWeightsRoundItCannotDecide(t *testing.T) {
 	pastTheStats := roundTrip(t, first.State)
 	pastTheStats.DoneStats = []int32{7}
 	unlistedMetric := roundTrip(t, first.State)
-	unlistedMetric.DroppedMetrics = []proto.StatWeightsTargetMetric{proto.StatWeightsTargetMetric_StatWeightsTargetMetricHps}
+	unlistedMetric.DroppedMetrics = []proto.EpMetric{hpsMetric}
 	nilStat := request(nil, 0, every, 100, 100, 100, 100)
 	nilStat.Rule = googleProto.Clone(rule).(*proto.RoundRule)
 	nilStat.Rule.Weights.Stats[1] = nil

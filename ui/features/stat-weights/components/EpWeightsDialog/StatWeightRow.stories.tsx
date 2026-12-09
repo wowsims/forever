@@ -1,13 +1,19 @@
+import { EpMetric } from '@generated/proto/api';
+import type { UnitStat } from '@sim/proto/stats';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { makeStatWeightsResult, STAT_WEIGHT_STATS } from '@testing/storybook/fixtures/stat-weights';
+import { makeStatWeightsResult, STAT_WEIGHT_STATS, STORY_REFERENCE_PICK } from '@testing/storybook/fixtures/stat-weights';
 import { Table } from '@ui-kit/Table';
 import { fn } from 'storybook/test';
 
+import { epValueOf } from '../../model/ep_result';
 import { StatWeightRowView } from './StatWeightRow';
 import { StatsType } from './types';
 
-const RESULT = makeStatWeightsResult();
 const [STRENGTH, AGILITY, , CRIT] = STAT_WEIGHT_STATS;
+const dps = { metric: EpMetric.EpMetricDps, epRatio: 1 };
+const measuredDps = (stat: UnitStat) => ({ ...dps, value: epValueOf(makeStatWeightsResult(), dps.metric, stat) });
+
+const DPS_TAG = { text: 'DPS/TPS reference', pick: STORY_REFERENCE_PICK };
 
 const meta = {
 	title: 'Features/StatWeights/EpWeightsDialog/Components/StatWeightRow',
@@ -17,12 +23,11 @@ const meta = {
 		stat: AGILITY,
 		fullName: 'Agility',
 		shortName: 'Agi',
-		metrics: [{ ratioIndex: 0, epRatio: 1 }],
-		iterations: 1000,
+		metrics: [dps],
 		epDelta: 0,
 		currentEp: 0.79,
 		onCurrentEpChange: fn(),
-		include: { value: true, disabled: false, onChange: fn() },
+		include: { value: true, onChange: fn() },
 		showThreatMetrics: false,
 	},
 	argTypes: {
@@ -48,7 +53,7 @@ export const Default: Story = {};
 
 /** After a calculation the EP cell is coloured by how far it sits from the current EP weight. */
 export const Calculated: Story = {
-	args: { helpLines: ['Simulated step: ±10'], metrics: [{ ratioIndex: 0, epRatio: 1, statWeights: RESULT.dps }], epDelta: 0.5, currentEp: 0.29 },
+	args: { helpLines: ['Simulated step: ±10'], metrics: [measuredDps(AGILITY)], epDelta: 0.5, currentEp: 0.29 },
 };
 
 /** After a calculation a percent stat's help icon gives its simulated step in percent. */
@@ -58,24 +63,43 @@ export const PercentStat: Story = {
 		fullName: 'Crit',
 		shortName: 'Crit',
 		helpLines: ['Simulated step: ±1%'],
-		metrics: [{ ratioIndex: 0, epRatio: 1, statWeights: RESULT.dps }],
+		metrics: [measuredDps(CRIT)],
 	},
 };
 
+/** An unticked stat is not weighed, and Apply keeps its Current EP. */
 export const ExcludedFromCalculation: Story = {
-	args: { include: { value: false, disabled: false, onChange: fn() } },
+	args: { include: { value: false, onChange: fn() }, missing: 'not_weighed' },
 };
 
-/** The reference stat is always part of the calculation, so its toggle is locked. */
+/** A ticked stat the last run has no value for. */
+export const InTheNextRun: Story = { args: { missing: 'next_run' } };
+
+/** Every run weighs a reference stat, so a lock takes its toggle's place, and a tag names the metrics that divide by it. */
 export const ReferenceStat: Story = {
 	args: {
 		stat: STRENGTH,
 		fullName: 'Strength',
 		shortName: 'Str',
+		referenceTags: [DPS_TAG],
 		currentEp: 1,
-		metrics: [{ ratioIndex: 0, epRatio: 1, statWeights: RESULT.dps }],
-		include: { value: true, disabled: true, onChange: fn() },
+		metrics: [measuredDps(STRENGTH)],
+		include: { value: true, lockedReason: 'The DPS EPs are per point of Strength, so every run weighs it.', onChange: fn() },
 	},
+};
+
+/** A stat that is the reference of two groups gets a tag for each. */
+export const ReferenceOfTwoGroups: Story = {
+	args: { ...ReferenceStat.args, referenceTags: [DPS_TAG, { text: 'Healing reference', pick: STORY_REFERENCE_PICK }] },
+};
+
+/** New EP above Current EP gets a green ▲, below it a red ▼. */
+export const NewEpAbove: Story = {
+	args: { metrics: [measuredDps(AGILITY)], showNewEp: true, newEp: 0.95, currentEp: 0.79 },
+};
+
+export const NewEpBelow: Story = {
+	args: { metrics: [measuredDps(AGILITY)], showNewEp: true, newEp: 0.6, currentEp: 0.79 },
 };
 
 export const OutsideTheEpSet: Story = { args: { include: undefined } };

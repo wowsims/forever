@@ -54,23 +54,15 @@ func TestPreBiSEp(t *testing.T) {
 		if result.Error != nil {
 			t.Fatal(result.Error.Message)
 		}
-		tpsRef := result.Tps.Weights.Stats[proto.Stat_StatStrength]
-		tmiRef := result.Tmi.Weights.Stats[proto.Stat_StatStamina]
-		// HP5, hit and expertise are weighed above the baseline only, on half the iterations.
-		ep := func(n, tps, tpsSd, tmi, tmiSd float64) (float64, float64) {
-			root := math.Sqrt(n)
-			a, b := 0.6*tps/tpsRef, 1.15*tmi/tmiRef
-			sa, sb := 0.6*tpsSd/math.Abs(tpsRef)/root, 1.15*tmiSd/math.Abs(tmiRef)/root
-			return a + b, math.Sqrt(sa*sa + sb*sb)
+		fmt.Printf("%s\n%-18s %9s %8s\n", build.name, "stat", "ep", "90% ±")
+		row := func(name string, stat stats.UnitStat) {
+			tps, tmi := core.EpValueOf(result, proto.EpMetric_EpMetricTps, stat), core.EpValueOf(result, proto.EpMetric_EpMetricTmi, stat)
+			fmt.Printf("%-18s %9.4f %8.4f\n", name, 0.6*tps.Ep+1.15*tmi.Ep, math.Hypot(0.6*tps.EpCi, 1.15*tmi.EpCi))
 		}
-		fmt.Printf("%s\n%-18s %9s %8s\n", build.name, "stat", "ep", "± se")
 		for _, s := range weigh {
-			v, se := ep(result.SampleCounts.Stats[s], result.Tps.Weights.Stats[s], result.Tps.WeightsStdev.Stats[s], result.Tmi.Weights.Stats[s], result.Tmi.WeightsStdev.Stats[s])
-			fmt.Printf("%-18s %9.4f %8.4f\n", stats.Stat(s).StatName(), v, se)
+			row(stats.Stat(s).StatName(), stats.UnitStatFromStat(stats.Stat(s)))
 		}
-		i := int(proto.PseudoStat_PseudoStatMainHandDps)
-		v, se := ep(result.SampleCounts.PseudoStats[i], result.Tps.Weights.PseudoStats[i], result.Tps.WeightsStdev.PseudoStats[i], result.Tmi.Weights.PseudoStats[i], result.Tmi.WeightsStdev.PseudoStats[i])
-		fmt.Printf("%-18s %9.4f %8.4f\n", "MainHandDps", v, se)
+		row("MainHandDps", stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatMainHandDps))
 	}
 }
 
@@ -113,10 +105,15 @@ func preBiSEpRequest(gear, talents string, weigh []proto.Stat, iterations int32)
 			Duration: 180, DurationVariation: 5, ExecuteProportion_20: 0.2, ExecuteProportion_35: 0.35,
 			Targets: []*proto.Target{target},
 		},
-		SimOptions:         &proto.SimOptions{RandomSeed: 101, Iterations: iterations},
-		Tanks:              []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}},
-		StatsToWeigh:       weigh,
-		PseudoStatsToWeigh: []proto.PseudoStat{proto.PseudoStat_PseudoStatMainHandDps},
-		EpReferenceStat:    proto.Stat_StatStrength,
+		SimOptions: &proto.SimOptions{RandomSeed: 101, Iterations: iterations},
+		Tanks:      []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}},
+		Plan: &proto.EpPlan{
+			Stats:       weigh,
+			PseudoStats: []proto.PseudoStat{proto.PseudoStat_PseudoStatMainHandDps},
+			Metrics: []*proto.EpPlanMetric{
+				{Metric: proto.EpMetric_EpMetricTps, Reference: proto.Stat_StatStrength},
+				{Metric: proto.EpMetric_EpMetricTmi, Reference: proto.Stat_StatStamina},
+			},
+		},
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -64,7 +65,15 @@ func (testSuite *IndividualTestSuite) TestStatWeights(testName string, swr *prot
 	testSuite.testNames = append(testSuite.testNames, testName)
 
 	result := StatWeights(swr)
-	weights := stats.WeightsFromUnitStatsProto(result.Dps.EpValues)
+	if result.Error != nil {
+		panic("stat weights failed to run: " + result.Error.Message)
+	}
+	epValues := NewUnitStats()
+	dps := result.Metrics[slices.IndexFunc(result.Metrics, func(metric *proto.EpMetricResult) bool { return metric.Metric == proto.EpMetric_EpMetricDps })]
+	for i, stat := range result.Stats {
+		epValues.AddStat(stats.UnitStatFromIdx(int(stat.UnitStat)), dps.Values[i].Ep)
+	}
+	weights := stats.WeightsFromUnitStatsProto(epValues.ToProto())
 
 	testSuite.testResults.StatWeightsResults[testName] = &proto.StatWeightsTestResult{
 		Weights: toFixedStats(weights[:], storagePrecision),
