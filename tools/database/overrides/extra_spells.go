@@ -66,4 +66,7 @@ var ExtraSpells = []Extra{
 	{SpellID: 1259817, Reason: "Eureka!, the mage row of the gnome racial", Source: "owner decision", SpellDataGroup: "racials"},
 	{SpellID: 1259821, Reason: "Eureka!, the warlock row of the gnome racial", Source: "owner decision", SpellDataGroup: "racials"},
 	{SpellID: 1259823, Reason: "Eureka!, the priest row of the gnome racial", Source: "owner decision", SpellDataGroup: "racials"},
+	{SpellID: 1260189, Reason: "Touch of the Grave, the warrior, paladin and rogue aura of the undead racial", Source: "Spell 1260189", SpellDataGroup: "racials"},
+	{SpellID: 1260201, Reason: "Touch of the Grave, the aura of the undead racial for the other classes", Source: "Spell 1260201", SpellDataGroup: "racials"},
+	{SpellID: 1260198, Reason: "Touch of the Grave, the drain the undead racial's auras cast; no row links it to them", Source: "Spell 1260198", SpellDataGroup: "racials"},
 }
