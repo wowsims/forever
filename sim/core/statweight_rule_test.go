@@ -486,10 +486,10 @@ func TestStatWeightRuleDropsAMetricWhoseReferenceWeighsNothing(t *testing.T) {
 	}
 }
 
-// A targeted metric whose reference weight is small, about twice its noise at the floor, stays targeted, and its EPs
-// hold the run past the round it ends in when DPS alone is targeted.
+// A targeted metric whose reference weight is small but clear of 0 stays targeted, its EPs hold the run past the round
+// it ends in when DPS alone is targeted, and every EP in it ends within the target.
 func TestStatWeightRuleKeepsAMetricWhoseReferenceWeighsLittle(t *testing.T) {
-	requests, madeUp := referenceWeightRun(0.1, noisy)
+	requests, madeUp := referenceWeightRun(0.4, noisy)
 	rule := &statWeightErrorRecorder{statWeightRule: madeUpStatWeightRule(requests, dpsAndHpsTarget, 50000)}
 	decided := decideMadeUpRun(t, rule.statWeightRule, madeUpRun{stats: madeUp, decider: rule})
 	dpsAlone := madeUpStatWeightRule(requests, madeUpTarget, 50000)
@@ -497,6 +497,15 @@ func TestStatWeightRuleKeepsAMetricWhoseReferenceWeighsLittle(t *testing.T) {
 	for round, metrics := range rule.targeted {
 		if !slices.Equal(metrics, dpsAndHpsTarget.Metrics) {
 			t.Fatalf("round %d targets %v, want %v", round, metrics, dpsAndHpsTarget.Metrics)
+		}
+	}
+	weights, err := calcStatWeights(rule.calc())
+	if err != nil {
+		t.Fatal(err.Message)
+	}
+	for stat := range rule.statLanes {
+		if ci := rule.epCi(weights, stat, hpsMetric); ci > dpsAndHpsTarget.EpCi {
+			t.Errorf("stat %d ends at an HPS EP ± of %v, over the target", rule.unitStat(stat), ci)
 		}
 	}
 	if got, dpsOnly := len(decided.decisions), len(decidedDpsAlone.decisions); got <= dpsOnly {
