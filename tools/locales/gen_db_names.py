@@ -10,10 +10,13 @@ The tables come as CSV from wago.tools, for one build:
 The Forever build's ItemSparse leaves out about half the database's items, which reach the game through hotfixes.
 Those take their name from the Classic Era build's ItemSparse, but only where its English name is the database's, case aside: Forever renamed some items.
 Items still unnamed after that, Forever's new ones, take their name from Wowhead's tooltip in the locale. Wowhead
-writes a name it has not translated in brackets, and those are left out.
+writes a name it has not translated in brackets, and those are left out. It also answers some items with another
+locale's name, so for koKR a Wowhead name is kept only when it has Hangul in it.
 
 An enchant has no id of its own in the database, so its name is keyed effectId:itemId:spellId. It takes the
 locale's name from the same table its English name came from: the item, the spell, or SpellItemEnchantment.
+Forever's new enchanting scrolls have an English name in the koKR ItemSparse, so for koKR an item name without
+Hangul gives way to the spell's.
 """
 
 import concurrent.futures
@@ -30,6 +33,14 @@ DB_FILES = [ROOT / 'assets/database/db.json', ROOT / 'assets/database/leftover_d
 ITEM_BONUS_SUFFIX = 5
 
 csv.field_size_limit(sys.maxsize)
+
+# Letters a name in the locale must have. Only koKR has an entry, so another locale keeps every name.
+LOCALE_LETTERS = {'koKR': re.compile('[\uac00-\ud7a3]')}
+
+
+def localized(name, locale):
+	letters = LOCALE_LETTERS.get(locale)
+	return name if name and (letters is None or letters.search(name)) else None
 
 
 def fetch(table, build, locale=None):
@@ -49,7 +60,7 @@ def wowhead_name(item_id, locale):
 			name = json.load(response).get('name', '')
 	except Exception:
 		return None
-	return None if not name or name.startswith('[') else name
+	return None if not name or name.startswith('[') else localized(name, locale)
 
 
 def names(rows, column):
@@ -73,7 +84,7 @@ def main(build, locale, era_build=None):
 		if int(row['Type']) == ITEM_BONUS_SUFFIX and int(row['Value_0']) in descriptions
 	}
 
-	dbs = [json.loads(path.read_text()) for path in DB_FILES]
+	dbs = [json.loads(path.read_text(encoding='utf-8')) for path in DB_FILES]
 	rows = lambda key: [row for db in dbs for row in db.get(key, [])]
 	pick = lambda table, ids: {str(i): table[i] for i in sorted(set(ids)) if i in table}
 	for row in rows('items') + rows('itemIcons') + rows('consumables'):
@@ -96,10 +107,10 @@ def main(build, locale, era_build=None):
 	}
 	for enchant in rows('enchants'):
 		effect_id, item_id, spell_id = enchant.get('effectId', 0), enchant.get('itemId', 0), enchant.get('spellId', 0)
-		if item_id and items_en.get(item_id) == enchant['name'] and item_id in items:
-			name = items[item_id]
-		elif spell_id and spells_en.get(spell_id) == enchant['name'] and spell_id in spells:
-			name = spells[spell_id]
+		from_item = item_id and items_en.get(item_id) == enchant['name']
+		from_spell = spell_id and spells_en.get(spell_id) == enchant['name']
+		if from_item or from_spell:
+			name = (from_item and localized(items.get(item_id), locale)) or (from_spell and localized(spells.get(spell_id), locale))
 		else:
 			name = enchantments.get(effect_id)
 		if name:
@@ -109,7 +120,7 @@ def main(build, locale, era_build=None):
 	# The locale's name takes the same amounts. A description that does not match its English name stays English.
 	enchantments_en = names(fetch('SpellItemEnchantment', build, 'enUS'), 'Name_lang')
 	out['enchantDescriptions'] = {}
-	for effect_id, description in json.loads((ROOT / 'assets/enchants/descriptions.json').read_text()).items():
+	for effect_id, description in json.loads((ROOT / 'assets/enchants/descriptions.json').read_text(encoding='utf-8')).items():
 		template, name = enchantments_en.get(int(effect_id)), enchantments.get(int(effect_id))
 		if not template or not name:
 			continue
@@ -123,7 +134,7 @@ def main(build, locale, era_build=None):
 
 	path = ROOT / f'assets/database/locales/{locale[:2]}.json'
 	path.parent.mkdir(exist_ok=True)
-	path.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')) + '\n')
+	path.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8', newline='\n')
 	for key, value in out.items():
 		if isinstance(value, dict):
 			print(f'{key}: {len(value)}')
