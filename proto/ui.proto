@@ -633,6 +633,19 @@ message BulkTopResults {
 	int32 builds = 2;
 }
 
+// Local storage data for Drops mode. The view and both orders hold a value of `BULK_DROPS_VIEWS`, `BULK_DROPS_ORDERS`
+// and `BULK_DROPS_ITEM_ORDERS` (`ui/sim/state/sim_store.ts`); an empty or unknown one loads as its default.
+message BulkDropsSettings {
+	repeated string sources = 1; // The ticked leaf keys, sorted.
+	repeated int32 excluded = 2; // The item ids unticked under them, sorted.
+	string view = 3;
+	string order = 4;
+	string item_order = 5;
+	DatabaseFilters filters = 6; // Unset, the items dialog shows the class defaults.
+	bool combined_gain = 7;
+	double target = 8; // The Target ± in percent; 0 or below loads as ROUND_DEFAULT_TARGET_ERROR_PCT.
+}
+
 // Local storage data for a saved encounter.
 message SavedEncounter {
 	Encounter encounter = 1;

@@ -7,14 +7,7 @@ import {
 	loadStoredBatchEncounter,
 	loadStoredBulkBuildEnchantPresets,
 	loadStoredBulkBundles,
-	loadStoredBulkDropsCombinedGain,
-	loadStoredBulkDropsExcluded,
-	loadStoredBulkDropsFilters,
-	loadStoredBulkDropsItemOrder,
-	loadStoredBulkDropsOrder,
-	loadStoredBulkDropsSources,
-	loadStoredBulkDropsTarget,
-	loadStoredBulkDropsView,
+	loadStoredBulkDropsSettings,
 	loadStoredBulkEncounters,
 	loadStoredBulkMode,
 	loadStoredBulkSettings,
@@ -66,14 +59,6 @@ const loadSettings = (player: Player<any>) => {
 	patchStored(loadStoredBulkBundles(player), ({ bundles, currentUnchecked }) => ({ bundles, currentBundleChecked: !currentUnchecked }));
 	patchStored(loadStoredBulkEncounters(player), ({ encounters }) => ({ encounters }));
 	patchStored(loadStoredBatchEncounter(player), batchEncounter => ({ batchEncounter }));
-	patchStored(loadStoredBulkDropsSources(player), dropsSources => ({ dropsSources }));
-	patchStored(loadStoredBulkDropsExcluded(player), dropsExcluded => ({ dropsExcluded }));
-	patchStored(loadStoredBulkDropsView(player), dropsView => ({ dropsView }));
-	patchStored(loadStoredBulkDropsOrder(player), dropsOrder => ({ dropsOrder }));
-	patchStored(loadStoredBulkDropsItemOrder(player), dropsItemOrder => ({ dropsItemOrder }));
-	patchStored(loadStoredBulkDropsFilters(player), dropsFilters => ({ dropsFilters }));
-	patchStored(loadStoredBulkDropsCombinedGain(player), dropsCombinedGain => ({ dropsCombinedGain }));
-	patchStored(loadStoredBulkDropsTarget(player), dropsTarget => ({ dropsTarget }));
 	patchStored(loadStoredBulkMode(player), mode => ({ mode }));
 	patchStored(loadStoredBulkTopResults(player), ({ gear, builds }) => ({ gearTopResults: gear, buildsTopResults: builds }));
 };
@@ -85,6 +70,9 @@ const loadSettings = (player: Player<any>) => {
 export const initBulk = (host: IndividualSimHost<any>) => {
 	const { sim, player } = host;
 	seedBulkSettings(player);
+	// Each Drops setter stores the whole message, so one that ran before this load would store the defaults over it.
+	const drops = loadStoredBulkDropsSettings(player);
+	if (drops) patchBulkState(player, drops);
 	seedBulkPickerGroups(player);
 
 	sim.waitForInit().then(() => {

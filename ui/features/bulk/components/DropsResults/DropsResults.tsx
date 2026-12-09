@@ -136,12 +136,12 @@ export const DropsResultsView = ({
 				aria-label={t('view_label')}
 				value={view}
 				options={[
-					{ value: 'bosses', label: t('view.bosses') },
+					{ value: 'sources', label: t('view.sources') },
 					{ value: 'items', label: t('view.items') },
 				]}
 				onChange={onViewChange}
 			/>
-			{view === 'bosses' && (
+			{view === 'sources' && (
 				<ChoiceField
 					id="drops-order"
 					label={t('order_label')}
@@ -181,7 +181,7 @@ export const DropsResultsView = ({
 			)}
 			{actions && <div className="ms-auto">{actions}</div>}
 		</div>
-		{view === 'bosses' ? (
+		{view === 'sources' ? (
 			<div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">{cards}</div>
 		) : (
 			<div>

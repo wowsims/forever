@@ -7,7 +7,7 @@ import type { Player } from '@sim/player/player';
 import { PlayerSpecs } from '@sim/player/specs';
 import { Gear } from '@sim/proto/gear';
 import { raceToFaction } from '@sim/proto/utils';
-import { bulkState, loadStoredBulkDropsExcluded, loadStoredBulkDropsFilters, loadStoredBulkDropsSources, patchBulkState } from '@sim/settings/bulk_settings';
+import { bulkState, loadStoredBulkDropsSettings, patchBulkState } from '@sim/settings/bulk_settings';
 import { patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
 import { stubMatchMedia } from '@testing/media';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
@@ -210,12 +210,12 @@ describe('DropsSetup', () => {
 	it('ticks the endgame dungeons from the quick pick, shows the fully ticked Dungeons as one chip, and clears them', () => {
 		tickEndgame();
 
-		expect(loadStoredBulkDropsSources(player)).toEqual([...BRS_LEAVES, key(STRATHOLME, RIVENDARE), key(STRATHOLME, BARTHILAS)].sort());
+		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual([...BRS_LEAVES, key(STRATHOLME, RIVENDARE), key(STRATHOLME, BARTHILAS)].sort());
 		expect(chips()).toEqual([`${DUNGEONS}8`]);
 
 		fireEvent.click(screen.getByTestId('drops-sources-clear'));
 
-		expect(loadStoredBulkDropsSources(player)).toEqual([]);
+		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual([]);
 		expect(screen.getByText(`${SETUP}.sources_empty`)).toBeTruthy();
 	});
 
@@ -231,7 +231,9 @@ describe('DropsSetup', () => {
 		fireEvent.click(quickPick('world_drops')!);
 		fireEvent.click(quickPick('all_dungeons')!);
 
-		expect(loadStoredBulkDropsSources(player)).toEqual([...BRS_LEAVES, key(STRATHOLME, RIVENDARE), key(STRATHOLME, BARTHILAS), WORLD_DROP].sort());
+		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual(
+			[...BRS_LEAVES, key(STRATHOLME, RIVENDARE), key(STRATHOLME, BARTHILAS), WORLD_DROP].sort(),
+		);
 	});
 
 	it('finds sources by name, grouped by category with a boss’s zone, and ticks a zone from its hit', () => {
@@ -246,13 +248,13 @@ describe('DropsSetup', () => {
 
 		fireEvent.click(hit('Blackrock Spire'));
 
-		expect(loadStoredBulkDropsSources(player)).toEqual(BRS_LEAVES);
+		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual(BRS_LEAVES);
 		expect(hit('Blackrock Spire').getAttribute('aria-selected')).toBe('true');
 		expect(chips()).toEqual(['Blackrock Spire6']);
 
 		fireEvent.click(hit('Blackrock Spire'));
 
-		expect(loadStoredBulkDropsSources(player)).toEqual([]);
+		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual([]);
 	});
 
 	it('keeps the query when it falls below two letters and the list closes', async () => {
@@ -268,14 +270,14 @@ describe('DropsSetup', () => {
 		searchSources('rivendare');
 		fireEvent.keyDown(searchBox(), { key: 'Enter' });
 
-		expect(loadStoredBulkDropsSources(player)).toEqual([key(STRATHOLME, RIVENDARE)]);
+		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual([key(STRATHOLME, RIVENDARE)]);
 		expect(chips()).toEqual(['Stratholme1/22']);
 
 		searchSources('stra');
 		fireEvent.keyDown(searchBox(), { key: 'ArrowDown' });
 		fireEvent.keyDown(searchBox(), { key: 'Enter' });
 
-		expect(loadStoredBulkDropsSources(player)).toEqual([key(STRATHOLME, RIVENDARE), key(STRATHOLME, BARTHILAS)].sort());
+		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual([key(STRATHOLME, RIVENDARE), key(STRATHOLME, BARTHILAS)].sort());
 
 		expect(searchBox().getAttribute('aria-expanded')).toBe('true');
 	});
@@ -287,7 +289,7 @@ describe('DropsSetup', () => {
 
 		removeChip(SPIRE_CHIP);
 
-		expect(loadStoredBulkDropsSources(player)).toEqual([WORLD_DROP]);
+		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual([WORLD_DROP]);
 		expect(document.activeElement).toBe(searchBox());
 	});
 
@@ -356,7 +358,7 @@ describe('DropsSetup', () => {
 
 		fireEvent.click(box('Blackrock Spire'));
 
-		expect(loadStoredBulkDropsSources(player)).toEqual(BRS_LEAVES);
+		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual(BRS_LEAVES);
 		expect(box('Blackrock Spire').getAttribute('aria-checked')).toBe('true');
 		expect(tabs()[0]).toBe(`${DUNGEONS}1 / 2`);
 		expect(screen.queryByRole('button', { name: /^Overlord Wyrmthalak/ })).toBeNull();
@@ -368,13 +370,13 @@ describe('DropsSetup', () => {
 		expect(wyrmthalak().getAttribute('aria-pressed')).toBe('true');
 		fireEvent.click(wyrmthalak());
 
-		expect(loadStoredBulkDropsSources(player)).toEqual(BRS_LEAVES.filter(leaf => leaf !== key(BLACKROCK_SPIRE, WYRMTHALAK)));
+		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual(BRS_LEAVES.filter(leaf => leaf !== key(BLACKROCK_SPIRE, WYRMTHALAK)));
 		expect(box('Blackrock Spire').getAttribute('aria-checked')).toBe('mixed');
 		expect(wyrmthalak().getAttribute('aria-pressed')).toBe('false');
 
 		fireEvent.click(box('Blackrock Spire'));
 
-		expect(loadStoredBulkDropsSources(player)).toEqual(BRS_LEAVES);
+		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual(BRS_LEAVES);
 	});
 
 	it('counts the ticked items on the card, the worn one left out, with a tile for each slot the list reaches', () => {
@@ -406,7 +408,7 @@ describe('DropsSetup', () => {
 		fireEvent.click(clear());
 
 		expect(text('drops-items-ticked')).toBe(`${SETUP}.items_ticked ticked=0 total=7`);
-		expect(loadStoredBulkDropsExcluded(player)).toEqual(NON_WORN);
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(NON_WORN);
 		expect(clear().disabled).toBe(true);
 	});
 
@@ -462,7 +464,7 @@ describe('DropsSetup', () => {
 		fireEvent.click(stratholme());
 
 		expect(rail()).toEqual([`${SETUP}.all4/7`, 'Blackrock Spire4/5', 'Stratholme0/3']);
-		expect(loadStoredBulkDropsExcluded(player)).toEqual(expect.arrayContaining([FELSTRIKER, DRACORIAN, DEATH_GRIPS]));
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(expect.arrayContaining([FELSTRIKER, DRACORIAN, DEATH_GRIPS]));
 
 		fireEvent.click(stratholme());
 
@@ -643,7 +645,7 @@ describe('DropsSetup', () => {
 		fireEvent.click(document.getElementById(`filters-armor-type-${ArmorType.ArmorTypePlate}`)!);
 
 		expect(sorted(rowIds())).toEqual([FELSTRIKER, BLACKBLADE, WORN_ITEM_ID, MARK]);
-		expect(loadStoredBulkDropsFilters(player)!.armorTypes).not.toContain(ArmorType.ArmorTypePlate);
+		expect(loadStoredBulkDropsSettings(player)!.dropsFilters!.armorTypes).not.toContain(ArmorType.ArmorTypePlate);
 		expect(filtersButton().textContent).toBe('gear_tab.gear_picker.filters_button_active active=1');
 		expect(text('drops-items-hidden-bar')).toBe(HIDDEN_BAR(4, 4));
 		expect(text('drops-items-hidden')).toBe(`${SETUP}.hidden_items count=4 · ${SETUP}.hidden_still_simmed ticked=4${SETUP}.show_hidden`);
@@ -655,7 +657,7 @@ describe('DropsSetup', () => {
 		fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
 		fireEvent.click(railBox(`${SETUP}.all`));
 
-		expect(loadStoredBulkDropsExcluded(player)).toEqual(NON_WORN);
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(NON_WORN);
 
 		pick(slotName(BulkSimItemSlot.ItemSlotHands));
 
@@ -695,7 +697,7 @@ describe('DropsSetup', () => {
 		fireEvent.click(clear());
 
 		expect(hiddenRowIds()).toEqual([]);
-		expect(loadStoredBulkDropsExcluded(player)).toEqual(HANDS);
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(HANDS);
 		expect(text('drops-items-hidden-bar')).toBe(`${SETUP}.hidden_bar total=4${SETUP}.hidden_none_ticked${SETUP}.clear_hidden`);
 		expect(clear().disabled).toBe(true);
 		expect(rail()[0]).toBe(`${SETUP}.all3/7`);
@@ -719,7 +721,7 @@ describe('DropsSetup', () => {
 		expect(hiddenRowIds()).toEqual([FELSTRIKER, BLACKBLADE]);
 
 		press('clear_hidden');
-		expect(loadStoredBulkDropsExcluded(player)).toEqual([FELSTRIKER, BLACKBLADE]);
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual([FELSTRIKER, BLACKBLADE]);
 	});
 
 	it('opens the dialog from the card’s Show them on All, with the search cleared and the hidden sheet open', () => {
@@ -765,11 +767,11 @@ describe('DropsSetup', () => {
 		expect(within(dialog()).queryByRole('button', { name: `${SETUP}.clear_selection` })).toBeNull();
 
 		fireEvent.click(railBox(slotName(BulkSimItemSlot.ItemSlotHands)));
-		expect(loadStoredBulkDropsExcluded(player)).toEqual(HANDS);
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(HANDS);
 
 		search('claws');
 		fireEvent.click(railBox(slotName(BulkSimItemSlot.ItemSlotHands)));
-		expect(loadStoredBulkDropsExcluded(player)).toEqual(HANDS.filter(id => id !== WEARABLE_ITEM_ID));
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(HANDS.filter(id => id !== WEARABLE_ITEM_ID));
 	});
 
 	it('selects all or clears the found rows that are not worn below md, the hidden ones with them', () => {
@@ -781,17 +783,17 @@ describe('DropsSetup', () => {
 		pick(slotName(BulkSimItemSlot.ItemSlotHands));
 		expect(rows()).toHaveLength(0);
 		press('clear_selection');
-		expect(loadStoredBulkDropsExcluded(player)).toEqual(HANDS);
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(HANDS);
 		hide(filters => filters.armorTypes.push(ArmorType.ArmorTypePlate));
 
 		search('claws');
 		press('select_all');
-		expect(loadStoredBulkDropsExcluded(player)).toEqual(HANDS.filter(id => id !== WEARABLE_ITEM_ID));
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(HANDS.filter(id => id !== WEARABLE_ITEM_ID));
 
 		search('');
 		pick(slotName(BulkSimItemSlot.ItemSlotHandWeapon));
 		press('clear_selection');
-		expect(loadStoredBulkDropsExcluded(player)).toEqual(sorted([FELSTRIKER, BLACKBLADE, DRACORIAN, DEATH_GRIPS, LIONHEART]));
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(sorted([FELSTRIKER, BLACKBLADE, DRACORIAN, DEATH_GRIPS, LIONHEART]));
 	});
 
 	it('lists a worn item greyed out and unticked items unchecked', () => {
@@ -824,7 +826,7 @@ describe('DropsSetup', () => {
 
 		fireEvent.click(within(row(FELSTRIKER)!).getByText('Warchief Rend Blackhand'));
 
-		expect(loadStoredBulkDropsExcluded(player)).toEqual([FELSTRIKER]);
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual([FELSTRIKER]);
 	});
 
 	it('lists only what the class can use, with no word of the class-only and random-suffix items', () => {
@@ -869,12 +871,12 @@ describe('DropsSetup', () => {
 
 		fireEvent.click(box('Reiver Claws'));
 
-		expect(loadStoredBulkDropsExcluded(player)).toEqual([WEARABLE_ITEM_ID]);
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual([WEARABLE_ITEM_ID]);
 		expect(box('Reiver Claws').getAttribute('aria-checked')).toBe('false');
 
 		fireEvent.click(box('Reiver Claws'));
 
-		expect(loadStoredBulkDropsExcluded(player)).toEqual([]);
+		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual([]);
 	});
 });
 

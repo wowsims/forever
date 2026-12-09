@@ -4,30 +4,18 @@ import { BulkSettings as BulkSettingsProto } from '@generated/proto/api';
 import { Faction, ItemSlot } from '@generated/proto/common';
 import {
 	BulkBuildBundles,
+	BulkDropsSettings,
 	BulkEnchantPresets,
 	BulkEnchantPresetSelection,
 	BulkEncounterRef,
 	BulkEncounterSelection,
 	BulkTopResults,
-	DatabaseFilters,
 } from '@generated/proto/ui';
 import type { IMessageType } from '@protobuf-ts/runtime';
 
 import { BulkSimItemSlot } from '../bulk/constants_auto_gen';
 import type { Player } from '../player/player';
-import {
-	BULK_DROPS_ITEM_ORDERS,
-	BULK_DROPS_ORDERS,
-	BULK_DROPS_VIEWS,
-	BULK_MODES,
-	type BulkDropsItemOrder,
-	type BulkDropsOrder,
-	type BulkDropsView,
-	type BulkMode,
-	BulkSlice,
-	patchKeyed,
-	seedKeyed,
-} from '../state/sim_store';
+import { BULK_DROPS_ITEM_ORDERS, BULK_DROPS_ORDERS, BULK_DROPS_VIEWS, BULK_MODES, type BulkMode, BulkSlice, patchKeyed, seedKeyed } from '../state/sim_store';
 import { specStorageKey } from '../state/storage_keys';
 import { BULK_SIM_DEFAULT_TOP_RESULTS } from '../wasm/bulk_sim/constants_auto_gen';
 import { ROUND_DEFAULT_TARGET_ERROR_PCT } from '../wasm/rounds_constants_auto_gen';
@@ -39,14 +27,7 @@ const BULK_BUILD_ENCHANT_PRESETS_STORAGE_KEY = 'bulk-build-enchant-presets.v1';
 const BULK_BUILD_BUNDLES_STORAGE_KEY = 'bulk-build-bundles.v1';
 const BULK_ENCOUNTERS_STORAGE_KEY = 'bulk-encounters.v1';
 const BULK_BATCH_ENCOUNTER_STORAGE_KEY = 'bulk-batch-encounter.v1';
-const BULK_DROPS_SOURCES_STORAGE_KEY = 'bulk-drops-sources.v1';
-const BULK_DROPS_EXCLUDED_STORAGE_KEY = 'bulk-drops-excluded.v1';
-const BULK_DROPS_VIEW_STORAGE_KEY = 'bulk-drops-view.v1';
-const BULK_DROPS_ORDER_STORAGE_KEY = 'bulk-drops-order.v1';
-const BULK_DROPS_ITEM_ORDER_STORAGE_KEY = 'bulk-drops-item-order.v1';
-const BULK_DROPS_FILTERS_STORAGE_KEY = 'bulk-drops-filters.v1';
-const BULK_DROPS_COMBINED_GAIN_STORAGE_KEY = 'bulk-drops-combined-gain.v1';
-const BULK_DROPS_TARGET_STORAGE_KEY = 'bulk-drops-target.v1';
+const BULK_DROPS_STORAGE_KEY = 'bulk-drops.v1';
 const BULK_MODE_STORAGE_KEY = 'bulk-mode.v1';
 const BULK_TOP_RESULTS_STORAGE_KEY = 'bulk-top-results.v1';
 
@@ -71,7 +52,7 @@ const initialBulkSlice = (): BulkSlice => ({
 	batchEncounter: BulkEncounterRef.create(),
 	dropsSources: [],
 	dropsExcluded: [],
-	dropsView: 'bosses',
+	dropsView: 'sources',
 	dropsOrder: 'recommended',
 	dropsItemOrder: 'gain',
 	dropsFilters: null,
@@ -202,63 +183,46 @@ export const loadStoredBulkMode = (player: Player<any>): BulkMode | null => load
 
 export const storeBulkMode = (player: Player<any>, mode: BulkMode) => writeStored(player, BULK_MODE_STORAGE_KEY, mode);
 
-// Null when nothing is stored, when the blob does not parse and when it is not an array of what `isItem` accepts.
-const loadStoredJsonArray = <T>(player: Player<any>, key: string, isItem: (value: unknown) => value is T): T[] | null => {
-	const stored = readStored(player, key);
+export type BulkDropsStored = Pick<
+	BulkSlice,
+	'dropsSources' | 'dropsExcluded' | 'dropsView' | 'dropsOrder' | 'dropsItemOrder' | 'dropsFilters' | 'dropsCombinedGain' | 'dropsTarget'
+>;
+
+// Null when nothing is stored and when the blob does not parse. An empty or unknown view or order and a target of 0 or
+// below are left out, so the slice keeps its default.
+export const loadStoredBulkDropsSettings = (player: Player<any>): Partial<BulkDropsStored> | null => {
+	const stored = loadStoredProto(player, BULK_DROPS_STORAGE_KEY, BulkDropsSettings, true);
 	if (stored == null) return null;
-	try {
-		const parsed: unknown = JSON.parse(stored);
-		return Array.isArray(parsed) && parsed.every(isItem) ? parsed : null;
-	} catch {
-		return null;
-	}
+	const { sources, excluded, view, order, itemOrder, filters, combinedGain, target } = stored;
+	const dropsView = BULK_DROPS_VIEWS.find(choice => choice === view);
+	const dropsOrder = BULK_DROPS_ORDERS.find(choice => choice === order);
+	const dropsItemOrder = BULK_DROPS_ITEM_ORDERS.find(choice => choice === itemOrder);
+	return {
+		dropsSources: sources,
+		dropsExcluded: excluded,
+		...(dropsView ? { dropsView } : {}),
+		...(dropsOrder ? { dropsOrder } : {}),
+		...(dropsItemOrder ? { dropsItemOrder } : {}),
+		dropsFilters: filters ?? null,
+		dropsCombinedGain: combinedGain,
+		...(target > 0 ? { dropsTarget: target } : {}),
+	};
 };
 
-const storeJsonArray = (player: Player<any>, key: string, values: readonly unknown[]) => writeStored(player, key, JSON.stringify(values));
-
-export const loadStoredBulkDropsSources = (player: Player<any>): string[] | null =>
-	loadStoredJsonArray(player, BULK_DROPS_SOURCES_STORAGE_KEY, (value): value is string => typeof value === 'string');
-
-export const storeBulkDropsSources = (player: Player<any>, keys: readonly string[]) => storeJsonArray(player, BULK_DROPS_SOURCES_STORAGE_KEY, keys);
-
-export const loadStoredBulkDropsExcluded = (player: Player<any>): number[] | null =>
-	loadStoredJsonArray(player, BULK_DROPS_EXCLUDED_STORAGE_KEY, (value): value is number => Number.isInteger(value));
-
-export const storeBulkDropsExcluded = (player: Player<any>, ids: readonly number[]) => storeJsonArray(player, BULK_DROPS_EXCLUDED_STORAGE_KEY, ids);
-
-export const loadStoredBulkDropsView = (player: Player<any>): BulkDropsView | null => loadStoredChoice(player, BULK_DROPS_VIEW_STORAGE_KEY, BULK_DROPS_VIEWS);
-
-export const storeBulkDropsView = (player: Player<any>, view: BulkDropsView) => writeStored(player, BULK_DROPS_VIEW_STORAGE_KEY, view);
-
-export const loadStoredBulkDropsOrder = (player: Player<any>): BulkDropsOrder | null =>
-	loadStoredChoice(player, BULK_DROPS_ORDER_STORAGE_KEY, BULK_DROPS_ORDERS);
-
-export const storeBulkDropsOrder = (player: Player<any>, order: BulkDropsOrder) => writeStored(player, BULK_DROPS_ORDER_STORAGE_KEY, order);
-
-export const loadStoredBulkDropsItemOrder = (player: Player<any>): BulkDropsItemOrder | null =>
-	loadStoredChoice(player, BULK_DROPS_ITEM_ORDER_STORAGE_KEY, BULK_DROPS_ITEM_ORDERS);
-
-export const storeBulkDropsItemOrder = (player: Player<any>, order: BulkDropsItemOrder) => writeStored(player, BULK_DROPS_ITEM_ORDER_STORAGE_KEY, order);
-
-// Null when nothing is stored and when the blob does not parse: empty filters would hide every item.
-export const loadStoredBulkDropsFilters = (player: Player<any>): DatabaseFilters | null =>
-	loadStoredProto(player, BULK_DROPS_FILTERS_STORAGE_KEY, DatabaseFilters, true);
-
-export const storeBulkDropsFilters = (player: Player<any>, filters: DatabaseFilters) =>
-	storeProto(player, BULK_DROPS_FILTERS_STORAGE_KEY, DatabaseFilters, filters);
-
-// Null when nothing or anything but `true` or `false` is stored.
-export const loadStoredBulkDropsCombinedGain = (player: Player<any>): boolean | null => {
-	const stored = readStored(player, BULK_DROPS_COMBINED_GAIN_STORAGE_KEY);
-	return stored === 'true' ? true : stored === 'false' ? false : null;
-};
-
-export const storeBulkDropsCombinedGain = (player: Player<any>, on: boolean) => writeStored(player, BULK_DROPS_COMBINED_GAIN_STORAGE_KEY, String(on));
-
-// Null when nothing is stored, when the blob does not parse as a number and when it holds 0 or below.
-export const loadStoredBulkDropsTarget = (player: Player<any>): number | null => {
-	const stored = Number(readStored(player, BULK_DROPS_TARGET_STORAGE_KEY) ?? NaN);
-	return stored > 0 ? stored : null;
-};
-
-export const storeBulkDropsTarget = (player: Player<any>, target: number) => writeStored(player, BULK_DROPS_TARGET_STORAGE_KEY, String(target));
+export const storeBulkDropsSettings = (player: Player<any>, slice: BulkDropsStored) =>
+	storeProto(
+		player,
+		BULK_DROPS_STORAGE_KEY,
+		BulkDropsSettings,
+		BulkDropsSettings.create({
+			sources: [...slice.dropsSources],
+			excluded: [...slice.dropsExcluded],
+			view: slice.dropsView,
+			order: slice.dropsOrder,
+			itemOrder: slice.dropsItemOrder,
+			filters: slice.dropsFilters ?? undefined,
+			combinedGain: slice.dropsCombinedGain,
+			// 0 loads as the default, so a target left at the default follows a change to it.
+			target: slice.dropsTarget === ROUND_DEFAULT_TARGET_ERROR_PCT ? 0 : slice.dropsTarget,
+		}),
+	);

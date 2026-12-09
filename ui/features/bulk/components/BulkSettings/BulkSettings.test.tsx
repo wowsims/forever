@@ -27,7 +27,7 @@ import { Stats } from '@sim/proto/stats';
 import {
 	bulkState,
 	loadStoredBatchEncounter,
-	loadStoredBulkDropsTarget,
+	loadStoredBulkDropsSettings,
 	loadStoredBulkTopResults,
 	patchBulkState,
 	seedBulkSettings,
@@ -588,7 +588,7 @@ describe('BulkSettings in Drops mode', () => {
 		fireEvent.change(input(), { target: { value: '0.35' } });
 		fireEvent.change(input(), { target: { value: '' } });
 
-		expect(loadStoredBulkDropsTarget(player)).toBe(0.35);
+		expect(loadStoredBulkDropsSettings(player)?.dropsTarget).toBe(0.35);
 		expect(input().value).toBe('0.35');
 	});
 

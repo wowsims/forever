@@ -29,7 +29,7 @@ const meta = {
 	tags: ['autodocs'],
 	args: {
 		summary,
-		view: 'bosses',
+		view: 'sources',
 		onViewChange: fn(),
 		order: 'recommended',
 		orders: ORDERS,

@@ -8,7 +8,7 @@ import type { Player } from '@sim/player/player';
 import { PlayerSpecs } from '@sim/player/specs';
 import { Gear } from '@sim/proto/gear';
 import { raceToFaction } from '@sim/proto/utils';
-import { bulkState, loadStoredBulkDropsCombinedGain, patchBulkState } from '@sim/settings/bulk_settings';
+import { bulkState, loadStoredBulkDropsSettings, patchBulkState } from '@sim/settings/bulk_settings';
 import { patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { BLACKROCK_SPIRE, dropsItemsFixture, dropsNamesFixture, REND, WORN_ITEM_ID } from '@testing/storybook/fixtures/bulk-drops';
@@ -114,7 +114,7 @@ describe('BulkSettings Drops run card on the fixture database', () => {
 		await userEvent.click(box);
 
 		expect(bulkState(player).dropsCombinedGain).toBe(true);
-		expect(loadStoredBulkDropsCombinedGain(player)).toBe(true);
+		expect(loadStoredBulkDropsSettings(player)?.dropsCombinedGain).toBe(true);
 		expect(bulkState(player).v.settings).toBe(version);
 		expect(box.getAttribute('aria-checked')).toBe('true');
 	});

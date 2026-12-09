@@ -229,7 +229,7 @@ export const BULK_MODES = ['drops', 'gear', 'builds'] as const;
 export type BulkMode = (typeof BULK_MODES)[number];
 
 // Drops lists its results by the sources the items drop from, or by the items.
-export const BULK_DROPS_VIEWS = ['bosses', 'items'] as const;
+export const BULK_DROPS_VIEWS = ['sources', 'items'] as const;
 export type BulkDropsView = (typeof BULK_DROPS_VIEWS)[number];
 
 // How the Bosses view orders its cards. `combined` reads the Combined gain and is offered only with it.

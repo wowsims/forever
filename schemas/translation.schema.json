@@ -5183,7 +5183,7 @@
 								"view": {
 									"type": "object",
 									"properties": {
-										"bosses": {
+										"sources": {
 											"type": "string"
 										},
 										"items": {
@@ -5191,7 +5191,7 @@
 										}
 									},
 									"additionalProperties": false,
-									"required": ["bosses", "items"]
+									"required": ["sources", "items"]
 								},
 								"card_upgrades_one": {
 									"type": "string"

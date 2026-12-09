@@ -1457,7 +1457,7 @@
 				"no_upgrade": "No upgrade",
 				"view_label": "View",
 				"view": {
-					"bosses": "Bosses",
+					"sources": "Bosses",
 					"items": "Items"
 				},
 				"card_upgrades_one": "{{count}} of {{total}} is an upgrade",

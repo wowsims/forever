@@ -8,7 +8,7 @@ import { PlayerSpecs } from '@sim/player/specs';
 import { ActionId } from '@sim/proto/action_id';
 import { EquippedItem } from '@sim/proto/equipped_item';
 import type { Gear } from '@sim/proto/gear';
-import { bulkState, loadStoredBulkDropsItemOrder, loadStoredBulkDropsOrder, loadStoredBulkDropsView, patchBulkState } from '@sim/settings/bulk_settings';
+import { bulkState, loadStoredBulkDropsSettings, patchBulkState } from '@sim/settings/bulk_settings';
 import {
 	type BulkDropsItemOrder,
 	type BulkSlice,
@@ -72,7 +72,7 @@ let gear: Gear;
 interface MountOptions {
 	started?: boolean;
 	phase?: ContentPhase;
-	view?: 'bosses' | 'items';
+	view?: 'sources' | 'items';
 	itemOrder?: BulkDropsItemOrder;
 	runSources?: (all: string[]) => string[];
 	chains?: (chains: BulkRankedResult[][]) => BulkRankedResult[][];
@@ -185,11 +185,11 @@ describe('DropsResults', () => {
 	it('opens on the stored view, Bosses by default, and stores a switch to Items', () => {
 		mount();
 		expect(cards().length).toBeGreaterThan(0);
-		expect(view('bosses').getAttribute('aria-pressed')).toBe('true');
+		expect(view('sources').getAttribute('aria-pressed')).toBe('true');
 
 		fireEvent.click(view('items'));
 
-		expect(loadStoredBulkDropsView(player)).toBe('items');
+		expect(loadStoredBulkDropsSettings(player)?.dropsView).toBe('items');
 		expect(cards()).toHaveLength(0);
 		expect(resultRows().length).toBeGreaterThan(0);
 	});
@@ -256,7 +256,7 @@ describe('DropsResults', () => {
 		mount();
 		fireEvent.click(within(cards()[0]).getByTestId('drops-boss-select'));
 
-		expect(loadStoredBulkDropsView(player)).toBe('items');
+		expect(loadStoredBulkDropsSettings(player)?.dropsView).toBe('items');
 		expect(rowIds()).toEqual([FELSTRIKER, 'current']);
 		expect(screen.getByTestId('drops-source-filter').textContent).toContain('Warchief Rend Blackhand');
 
@@ -366,7 +366,7 @@ describe('DropsResults', () => {
 		expect(options.map(option => option.textContent)).toEqual(['recommended', 'gain', 'upgrades', 'zone'].map(order => `${RESULTS}.order.${order}`));
 		await userEvent.click(options[2]);
 
-		expect([bulkState(player).dropsOrder, loadStoredBulkDropsOrder(player)]).toEqual(['upgrades', 'upgrades']);
+		expect([bulkState(player).dropsOrder, loadStoredBulkDropsSettings(player)?.dropsOrder]).toEqual(['upgrades', 'upgrades']);
 		expect(cardLabels()).toEqual(['Overlord Wyrmthalak', 'Warchief Rend Blackhand', 'Baron Rivendare', 'General Drakkisath']);
 		expect(ranks()).toEqual([null, null, null, null]);
 		expect(cards().map(card => card.getAttribute('data-upgrade'))).toEqual([null, null, null, 'none']);
@@ -381,7 +381,7 @@ describe('DropsResults', () => {
 		expect(options.at(-1)!.textContent).toBe(`${RESULTS}.order.combined`);
 		await userEvent.click(options.at(-1)!);
 
-		expect(loadStoredBulkDropsOrder(player)).toBe('combined');
+		expect(loadStoredBulkDropsSettings(player)?.dropsOrder).toBe('combined');
 		expect(cardLabels()).toEqual(['Overlord Wyrmthalak', 'Warchief Rend Blackhand', 'Baron Rivendare', 'General Drakkisath']);
 	});
 
@@ -392,7 +392,7 @@ describe('DropsResults', () => {
 		expect(orderField().textContent).toBe(`${RESULTS}.order.recommended`);
 		expect(ranks()).toEqual(['1', '2', '3', null]);
 		expect((await orderOptions()).map(option => option.textContent)).not.toContain(`${RESULTS}.order.combined`);
-		expect(loadStoredBulkDropsOrder(player)).toBe('combined');
+		expect(loadStoredBulkDropsSettings(player)?.dropsOrder).toBe('combined');
 	});
 
 	it('orders the Items view by slot on a pick: the current gear on top, then a section per slot group with its upgrades, rows by gain within it', async () => {
@@ -413,7 +413,7 @@ describe('DropsResults', () => {
 			[`slots.rings: ${RESULTS}.slot_upgrades#1`, MARK, MARK],
 			[`slots.weapons: ${RESULTS}.slot_upgrades#1`, FELSTRIKER, BLACKBLADE],
 		]);
-		expect([bulkState(player).dropsItemOrder, loadStoredBulkDropsItemOrder(player)]).toEqual(['slot', 'slot']);
+		expect([bulkState(player).dropsItemOrder, loadStoredBulkDropsSettings(player)?.dropsItemOrder]).toEqual(['slot', 'slot']);
 	});
 
 	it('opens the Items view by slot when it is the stored order, and names a slot group with no upgrade', () => {

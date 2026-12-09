@@ -8,26 +8,13 @@ import { PlayerSpecs } from '../player/specs';
 import { specStorageKey } from '../state/storage_keys';
 import { BULK_SIM_DEFAULT_TOP_RESULTS } from '../wasm/bulk_sim/constants_auto_gen';
 import {
+	type BulkDropsStored,
 	loadStoredBatchEncounter,
-	loadStoredBulkDropsCombinedGain,
-	loadStoredBulkDropsExcluded,
-	loadStoredBulkDropsFilters,
-	loadStoredBulkDropsItemOrder,
-	loadStoredBulkDropsOrder,
-	loadStoredBulkDropsSources,
-	loadStoredBulkDropsTarget,
-	loadStoredBulkDropsView,
+	loadStoredBulkDropsSettings,
 	loadStoredBulkMode,
 	loadStoredBulkTopResults,
 	storeBatchEncounter,
-	storeBulkDropsCombinedGain,
-	storeBulkDropsExcluded,
-	storeBulkDropsFilters,
-	storeBulkDropsItemOrder,
-	storeBulkDropsOrder,
-	storeBulkDropsSources,
-	storeBulkDropsTarget,
-	storeBulkDropsView,
+	storeBulkDropsSettings,
 	storeBulkMode,
 	storeBulkTopResults,
 } from './bulk_settings';
@@ -74,102 +61,59 @@ describe('Drops storage', () => {
 		expect(loadStoredBulkMode(player)).toBeNull();
 	});
 
-	it('round-trips the Drops sources, excluded ids and view', () => {
+	it('round-trips every Drops setting under one key per spec', () => {
 		const player = playerOn();
-		expect(loadStoredBulkDropsSources(player)).toBeNull();
+		expect(loadStoredBulkDropsSettings(player)).toBeNull();
+		const drops: BulkDropsStored = {
+			dropsSources: ['drop:1584:9019', 'quest:other'],
+			dropsExcluded: [3, 17],
+			dropsView: 'items',
+			dropsOrder: 'zone',
+			dropsItemOrder: 'slot',
+			dropsFilters: DatabaseFilters.create({ armorTypes: [ArmorType.ArmorTypePlate], minIlvl: 58, oneHandedWeapons: true }),
+			dropsCombinedGain: true,
+			dropsTarget: 0.25,
+		};
 
-		storeBulkDropsSources(player, ['drop:1584:9019', 'quest:other']);
-		storeBulkDropsExcluded(player, [3, 17]);
-		storeBulkDropsView(player, 'items');
+		storeBulkDropsSettings(player, drops);
 
-		expect(loadStoredBulkDropsSources(player)).toEqual(['drop:1584:9019', 'quest:other']);
-		expect(loadStoredBulkDropsExcluded(player)).toEqual([3, 17]);
-		expect(loadStoredBulkDropsView(player)).toBe('items');
+		expect(loadStoredBulkDropsSettings(player)).toEqual(drops);
+		expect(player.sim.env.storage.getItem(specStorageKey(PlayerSpecs.DpsWarrior, 'bulk-drops.v1'))).not.toBeNull();
 	});
 
-	it('loads Drops sources that do not parse, or hold a non-string, as nothing stored', () => {
+	it('loads a Drops blob that does not parse, or holds a value of the wrong type, as nothing stored', () => {
 		const player = playerOn();
-		setRaw(player, 'bulk-drops-sources.v1', '{');
-		expect(loadStoredBulkDropsSources(player)).toBeNull();
-
-		setRaw(player, 'bulk-drops-sources.v1', '[1]');
-
-		expect(loadStoredBulkDropsSources(player)).toBeNull();
-	});
-
-	it('loads excluded ids that hold a non-integer as nothing stored', () => {
-		const player = playerOn();
-		setRaw(player, 'bulk-drops-excluded.v1', '["a"]');
-		expect(loadStoredBulkDropsExcluded(player)).toBeNull();
-
-		setRaw(player, 'bulk-drops-excluded.v1', '[1.5]');
-
-		expect(loadStoredBulkDropsExcluded(player)).toBeNull();
-	});
-
-	it('round-trips the Drops filters per spec, and loads a blob that does not parse as nothing stored', () => {
-		const player = playerOn();
-		expect(loadStoredBulkDropsFilters(player)).toBeNull();
-		const filters = DatabaseFilters.create({ armorTypes: [ArmorType.ArmorTypePlate], minIlvl: 58, oneHandedWeapons: true });
-
-		storeBulkDropsFilters(player, filters);
-
-		expect(loadStoredBulkDropsFilters(player)).toEqual(filters);
-		expect(player.sim.env.storage.getItem(specStorageKey(PlayerSpecs.DpsWarrior, 'bulk-drops-filters.v1'))).not.toBeNull();
-
-		setRaw(player, 'bulk-drops-filters.v1', '{');
-
-		expect(loadStoredBulkDropsFilters(player)).toBeNull();
-	});
-
-	it('loads an unknown Drops view as nothing stored', () => {
-		const player = playerOn();
-		setRaw(player, 'bulk-drops-view.v1', 'cards');
-		expect(loadStoredBulkDropsView(player)).toBeNull();
-	});
-
-	it('loads the Bosses order it stored, and an unknown one as nothing stored', () => {
-		const player = playerOn();
-		expect(loadStoredBulkDropsOrder(player)).toBeNull();
-		storeBulkDropsOrder(player, 'zone');
-		expect(loadStoredBulkDropsOrder(player)).toBe('zone');
-
-		setRaw(player, 'bulk-drops-order.v1', 'boss');
-
-		expect(loadStoredBulkDropsOrder(player)).toBeNull();
-	});
-
-	it('loads the Items order it stored per spec, and an unknown one as nothing stored', () => {
-		const player = playerOn();
-		expect(loadStoredBulkDropsItemOrder(player)).toBeNull();
-		storeBulkDropsItemOrder(player, 'slot');
-		expect(loadStoredBulkDropsItemOrder(player)).toBe('slot');
-		expect(player.sim.env.storage.getItem(specStorageKey(PlayerSpecs.DpsWarrior, 'bulk-drops-item-order.v1'))).toBe('slot');
-
-		setRaw(player, 'bulk-drops-item-order.v1', 'zone');
-
-		expect(loadStoredBulkDropsItemOrder(player)).toBeNull();
-	});
-
-	it('loads the Combined gain tick it stored, and anything else as nothing stored', () => {
-		const player = playerOn();
-		storeBulkDropsCombinedGain(player, false);
-		expect(loadStoredBulkDropsCombinedGain(player)).toBe(false);
-
-		setRaw(player, 'bulk-drops-combined-gain.v1', '1');
-
-		expect(loadStoredBulkDropsCombinedGain(player)).toBeNull();
-	});
-
-	it('loads the Drops target it stored, and a blob that does not parse or holds 0 or below as nothing stored', () => {
-		const player = playerOn();
-		expect(loadStoredBulkDropsTarget(player)).toBeNull();
-		storeBulkDropsTarget(player, 0.25);
-		expect(loadStoredBulkDropsTarget(player)).toBe(0.25);
-
-		for (const blob of ['{', '', '0', '-0.2']) {
-			setRaw(player, 'bulk-drops-target.v1', blob);
-			expect(loadStoredBulkDropsTarget(player), blob).toBeNull();
+		for (const blob of ['{', '', '{"sources":[1]}', '{"excluded":["a"]}', '{"excluded":[1.5]}', '{"target":"far"}']) {
+			setRaw(player, 'bulk-drops.v1', blob);
+			expect(loadStoredBulkDropsSettings(player), blob).toBeNull();
 		}
+	});
+
+	it('leaves out an empty or unknown view or order and a target of 0 or below, and loads unset filters as unset', () => {
+		const player = playerOn();
+		const kept = { dropsSources: [], dropsExcluded: [], dropsFilters: null, dropsCombinedGain: false };
+		setRaw(player, 'bulk-drops.v1', '{}');
+		expect(loadStoredBulkDropsSettings(player)).toEqual(kept);
+
+		for (const target of [0, -0.2]) {
+			setRaw(player, 'bulk-drops.v1', JSON.stringify({ view: 'cards', order: 'boss', itemOrder: 'zone', target }));
+			expect(loadStoredBulkDropsSettings(player), String(target)).toEqual(kept);
+		}
+	});
+
+	it('loads filters stored empty as set, apart from unset ones', () => {
+		const player = playerOn();
+		storeBulkDropsSettings(player, {
+			dropsSources: [],
+			dropsExcluded: [],
+			dropsView: 'sources',
+			dropsOrder: 'recommended',
+			dropsItemOrder: 'gain',
+			dropsFilters: DatabaseFilters.create(),
+			dropsCombinedGain: false,
+			dropsTarget: 0.5,
+		});
+
+		expect(loadStoredBulkDropsSettings(player)?.dropsFilters).toEqual(DatabaseFilters.create());
 	});
 });

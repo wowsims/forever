@@ -4,18 +4,7 @@ import { ItemSpec } from '@generated/proto/common';
 import type { DatabaseFilters, UIItem } from '@generated/proto/ui';
 import type { Player } from '@sim/player/player';
 import type { Database } from '@sim/proto/database';
-import {
-	bulkState,
-	patchBulkState,
-	storeBulkDropsCombinedGain,
-	storeBulkDropsExcluded,
-	storeBulkDropsFilters,
-	storeBulkDropsItemOrder,
-	storeBulkDropsOrder,
-	storeBulkDropsSources,
-	storeBulkDropsTarget,
-	storeBulkDropsView,
-} from '@sim/settings/bulk_settings';
+import { type BulkDropsStored, bulkState, patchBulkState, storeBulkDropsSettings } from '@sim/settings/bulk_settings';
 import type { BulkDropsItemOrder, BulkDropsOrder, BulkDropsView, BulkSlice } from '@sim/state/sim_store';
 import { memoLast } from '@sim/utils/misc';
 import { ROUND_DEFAULT_TARGET_ERROR_PCT } from '@sim/wasm/rounds_constants_auto_gen';
@@ -35,17 +24,15 @@ import {
 } from './items';
 import { dropsItemSourceKeys, type DropsNames, dropsNamesOf, type DropsSourceNode, dropsSourceTree } from './sources';
 
-export const setDropsSources = (player: Player<any>, keys: readonly string[]) => {
-	const dropsSources = [...keys].sort();
-	patchBulkState(player, { dropsSources }, ['settings']);
-	storeBulkDropsSources(player, dropsSources);
+const patchDropsSettings = (player: Player<any>, patch: Partial<BulkDropsStored>, bumps: ReadonlyArray<keyof BulkSlice['v']> = []) => {
+	patchBulkState(player, patch, bumps);
+	storeBulkDropsSettings(player, bulkState(player));
 };
 
-export const setDropsExcluded = (player: Player<any>, ids: readonly number[]) => {
-	const dropsExcluded = [...new Set(ids)].sort((a, b) => a - b);
-	patchBulkState(player, { dropsExcluded }, ['settings']);
-	storeBulkDropsExcluded(player, dropsExcluded);
-};
+export const setDropsSources = (player: Player<any>, keys: readonly string[]) => patchDropsSettings(player, { dropsSources: [...keys].sort() }, ['settings']);
+
+export const setDropsExcluded = (player: Player<any>, ids: readonly number[]) =>
+	patchDropsSettings(player, { dropsExcluded: [...new Set(ids)].sort((a, b) => a - b) }, ['settings']);
 
 export const setDropsItemsIncluded = (player: Player<any>, ids: readonly number[], included: boolean) => {
 	const { dropsExcluded } = bulkState(player);
@@ -53,32 +40,17 @@ export const setDropsItemsIncluded = (player: Player<any>, ids: readonly number[
 	setDropsExcluded(player, included ? dropsExcluded.filter(id => !changed.has(id)) : [...dropsExcluded, ...ids]);
 };
 
-export const setDropsView = (player: Player<any>, view: BulkDropsView) => {
-	patchBulkState(player, { dropsView: view });
-	storeBulkDropsView(player, view);
-};
+export const setDropsView = (player: Player<any>, view: BulkDropsView) => patchDropsSettings(player, { dropsView: view });
 
-export const setDropsOrder = (player: Player<any>, order: BulkDropsOrder) => {
-	patchBulkState(player, { dropsOrder: order });
-	storeBulkDropsOrder(player, order);
-};
+export const setDropsOrder = (player: Player<any>, order: BulkDropsOrder) => patchDropsSettings(player, { dropsOrder: order });
 
-export const setDropsItemOrder = (player: Player<any>, order: BulkDropsItemOrder) => {
-	patchBulkState(player, { dropsItemOrder: order });
-	storeBulkDropsItemOrder(player, order);
-};
+export const setDropsItemOrder = (player: Player<any>, order: BulkDropsItemOrder) => patchDropsSettings(player, { dropsItemOrder: order });
 
 // No bump: the setting adds a request after the run and leaves the candidate count alone.
-export const setDropsCombinedGain = (player: Player<any>, on: boolean) => {
-	patchBulkState(player, { dropsCombinedGain: on });
-	storeBulkDropsCombinedGain(player, on);
-};
+export const setDropsCombinedGain = (player: Player<any>, on: boolean) => patchDropsSettings(player, { dropsCombinedGain: on });
 
 // A bump: the target is part of the request, so it moves which picks the cache holds.
-export const setDropsTarget = (player: Player<any>, target: number) => {
-	patchBulkState(player, { dropsTarget: target }, ['settings']);
-	storeBulkDropsTarget(player, target);
-};
+export const setDropsTarget = (player: Player<any>, target: number) => patchDropsSettings(player, { dropsTarget: target }, ['settings']);
 
 export const dropsTargetErrorPct = (powerTools: boolean, slice: Pick<BulkSlice, 'dropsTarget'>): number =>
 	powerTools ? slice.dropsTarget : ROUND_DEFAULT_TARGET_ERROR_PCT;
@@ -86,10 +58,7 @@ export const dropsTargetErrorPct = (powerTools: boolean, slice: Pick<BulkSlice, 
 export const dropsFiltersOf = (player: Player<any>): DatabaseFilters => bulkState(player).dropsFilters ?? dropsDefaultFilters(player.getPlayerClass());
 
 // No bump: the filters only change what the items dialog shows.
-export const setDropsFilters = (player: Player<any>, filters: DatabaseFilters) => {
-	patchBulkState(player, { dropsFilters: filters });
-	storeBulkDropsFilters(player, filters);
-};
+export const setDropsFilters = (player: Player<any>, filters: DatabaseFilters) => patchDropsSettings(player, { dropsFilters: filters });
 
 export interface DropsSetupData {
 	/** Built from the items the level cutoff, the phase, the player's side and the class let through, so a source with none is absent. */

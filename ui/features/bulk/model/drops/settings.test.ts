@@ -4,15 +4,8 @@ import { ArmorType, Class, Faction, ItemSlot, ItemType } from '@generated/proto/
 import { ContentPhase, DatabaseFilters, DungeonDifficulty, UIEnchant, type UIItem } from '@generated/proto/ui';
 import type { Player } from '@sim/player/player';
 import { Gear } from '@sim/proto/gear';
-import {
-	bulkState,
-	loadStoredBulkDropsExcluded,
-	loadStoredBulkDropsFilters,
-	loadStoredBulkDropsItemOrder,
-	loadStoredBulkDropsOrder,
-	loadStoredBulkDropsSources,
-	loadStoredBulkDropsView,
-} from '@sim/settings/bulk_settings';
+import { bulkState, loadStoredBulkDropsSettings } from '@sim/settings/bulk_settings';
+import { ROUND_DEFAULT_TARGET_ERROR_PCT } from '@sim/wasm/rounds_constants_auto_gen';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { dropSource } from '@testing/storybook/fixtures/bulk-drops';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
@@ -24,12 +17,14 @@ import {
 	dropsFiltersOf,
 	dropsRequestSettings,
 	dropsSetupFor,
+	setDropsCombinedGain,
 	setDropsExcluded,
 	setDropsFilters,
 	setDropsItemOrder,
 	setDropsItemsIncluded,
 	setDropsOrder,
 	setDropsSources,
+	setDropsTarget,
 	setDropsView,
 } from './settings';
 
@@ -173,12 +168,52 @@ describe('dropsSetupFor level 45 cutoff', () => {
 });
 
 describe('Drops setters', () => {
-	it('stores the sources and excluded ids, each bumping the count', () => {
+	const stored = () => loadStoredBulkDropsSettings(player);
+
+	it('holds the defaults while nothing is stored', () => {
+		expect(stored()).toBeNull();
+		expect(bulkState(player)).toMatchObject({
+			dropsSources: [],
+			dropsExcluded: [],
+			dropsView: 'sources',
+			dropsOrder: 'recommended',
+			dropsItemOrder: 'gain',
+			dropsFilters: null,
+			dropsCombinedGain: false,
+			dropsTarget: ROUND_DEFAULT_TARGET_ERROR_PCT,
+		});
+	});
+
+	it('stores every setting in one blob, so a later setter keeps the ones before', () => {
+		setDropsSources(player, [DRAKKISATH]);
+		setDropsExcluded(player, [205]);
+		setDropsView(player, 'items');
+		setDropsOrder(player, 'zone');
+		setDropsItemOrder(player, 'slot');
+		setDropsCombinedGain(player, true);
+		setDropsTarget(player, 0.35);
+		const narrowed = DatabaseFilters.create({ ...dropsDefaultFilters(player.getPlayerClass()), minIlvl: 55 });
+		setDropsFilters(player, narrowed);
+
+		expect(stored()).toEqual({
+			dropsSources: [DRAKKISATH],
+			dropsExcluded: [205],
+			dropsView: 'items',
+			dropsOrder: 'zone',
+			dropsItemOrder: 'slot',
+			dropsFilters: narrowed,
+			dropsCombinedGain: true,
+			dropsTarget: 0.35,
+		});
+	});
+
+	it('stores the sources, excluded ids and target, each bumping the count', () => {
 		const steps: Array<[() => void, () => unknown, unknown]> = [
-			[() => setDropsSources(player, [WYRMTHALAK, DRAKKISATH]), () => loadStoredBulkDropsSources(player), [WYRMTHALAK, DRAKKISATH].sort()],
-			[() => setDropsExcluded(player, [310, 101, 310]), () => loadStoredBulkDropsExcluded(player), [101, 310]],
-			[() => setDropsItemsIncluded(player, [205, 101], false), () => loadStoredBulkDropsExcluded(player), [101, 205, 310]],
-			[() => setDropsItemsIncluded(player, [101], true), () => loadStoredBulkDropsExcluded(player), [205, 310]],
+			[() => setDropsSources(player, [WYRMTHALAK, DRAKKISATH]), () => stored()?.dropsSources, [WYRMTHALAK, DRAKKISATH].sort()],
+			[() => setDropsExcluded(player, [310, 101, 310]), () => stored()?.dropsExcluded, [101, 310]],
+			[() => setDropsItemsIncluded(player, [205, 101], false), () => stored()?.dropsExcluded, [101, 205, 310]],
+			[() => setDropsItemsIncluded(player, [101], true), () => stored()?.dropsExcluded, [205, 310]],
+			[() => setDropsTarget(player, 0.5), () => stored()?.dropsTarget, 0.5],
 		];
 		for (const [step, stored, expected] of steps) {
 			const before = settingsVersion();
@@ -193,19 +228,25 @@ describe('Drops setters', () => {
 	it('stores the view without recounting', () => {
 		const before = settingsVersion();
 		setDropsView(player, 'items');
-		expect([bulkState(player).dropsView, loadStoredBulkDropsView(player), settingsVersion()]).toEqual(['items', 'items', before]);
+		expect([bulkState(player).dropsView, stored()?.dropsView, settingsVersion()]).toEqual(['items', 'items', before]);
 	});
 
 	it('stores the Bosses order without recounting', () => {
 		const before = settingsVersion();
 		setDropsOrder(player, 'upgrades');
-		expect([bulkState(player).dropsOrder, loadStoredBulkDropsOrder(player), settingsVersion()]).toEqual(['upgrades', 'upgrades', before]);
+		expect([bulkState(player).dropsOrder, stored()?.dropsOrder, settingsVersion()]).toEqual(['upgrades', 'upgrades', before]);
 	});
 
 	it('stores the Items order without recounting', () => {
 		const before = settingsVersion();
 		setDropsItemOrder(player, 'slot');
-		expect([bulkState(player).dropsItemOrder, loadStoredBulkDropsItemOrder(player), settingsVersion()]).toEqual(['slot', 'slot', before]);
+		expect([bulkState(player).dropsItemOrder, stored()?.dropsItemOrder, settingsVersion()]).toEqual(['slot', 'slot', before]);
+	});
+
+	it('stores the Combined gain tick without recounting', () => {
+		const before = settingsVersion();
+		setDropsCombinedGain(player, true);
+		expect([bulkState(player).dropsCombinedGain, stored()?.dropsCombinedGain, settingsVersion()]).toEqual([true, true, before]);
 	});
 
 	it('reads the class defaults until the filters are set, then stores them without recounting', () => {
@@ -215,7 +256,7 @@ describe('Drops setters', () => {
 		const narrowed = DatabaseFilters.create({ ...dropsDefaultFilters(player.getPlayerClass()), armorTypes: [ArmorType.ArmorTypeMail], minIlvl: 55 });
 		setDropsFilters(player, narrowed);
 
-		expect([dropsFiltersOf(player), loadStoredBulkDropsFilters(player), settingsVersion()]).toEqual([narrowed, narrowed, before]);
+		expect([dropsFiltersOf(player), stored()?.dropsFilters, settingsVersion()]).toEqual([narrowed, narrowed, before]);
 	});
 });
 
