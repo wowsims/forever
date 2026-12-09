@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
-	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -27,18 +26,10 @@ const trapLateCheckChance = 0.24
 var immolationTrapRank = spellData.ImmolationTrap.Highest()
 var immolationTrapEffectRank = spellData.ImmolationTrapTriggered.Highest()
 var explosiveTrapRank = spellData.ExplosiveTrap.Highest()
-var explosiveTrapEffectRank = explosiveTrapHitRank()
 
-// The triggered ladder also holds the ground effects, since each rank's tooltip names its trap and the
-// trap's ground effect, so the rank's trap is the one ref that deals damage on its own.
-func explosiveTrapHitRank() *spelldata.Spell {
-	for _, ref := range explosiveTrapRank.Refs() {
-		if ref.DamageEffect().Type == dbcenums.E_SCHOOL_DAMAGE {
-			return ref
-		}
-	}
-	panic("Explosive Trap's highest rank names no trap that deals damage")
-}
+// The triggered ladder holds each rank's ground effect beside its trap, so the trap comes from the
+// tooltip, which names it first.
+var explosiveTrapEffectRank = explosiveTrapRank.Refs()[0]
 
 func (hunter *Hunter) registerTraps() {
 	hunter.registerImmolationTrap()
@@ -103,8 +94,7 @@ func (hunter *Hunter) registerImmolationTrap() {
 
 func (hunter *Hunter) registerExplosiveTrap() {
 	hit := explosiveTrapEffectRank.EffectN(1)
-	// Effect 2 casts the ground effect, a persistent area aura the resolvers do not read, so its dot is
-	// built here.
+	// Effect 2 casts the ground effect, whose ticks hit every enemy in it.
 	areaRank := explosiveTrapEffectRank.EffectN(2).Trigger()
 	area := areaRank.EffectN(1)
 	tickDamage := area.Average()
@@ -117,18 +107,10 @@ func (hunter *Hunter) registerExplosiveTrap() {
 	// The hit rolls its base once, below, and the attack power share not at all (EV-0134).
 	config.DirectVariance = 0
 
-	config.Dot = core.DotConfig{
-		IsAOE: true,
-		Aura: core.Aura{
-			ActionID: core.ActionID{SpellID: areaRank.ID},
-			Label:    areaRank.RankedLabel(&hunter.Unit),
-		},
-		NumberOfTicks: int32(areaRank.Duration() / area.Period()),
-		TickLength:    area.Period(),
-		OnTick: func(sim *core.Simulation, _ *core.Unit, dot *core.Dot) {
-			outcome := areaRank.TickOutcome(dot)
-			dot.Spell.CalcAndDealPeriodicAoeDamage(sim, tickDamage, outcome)
-		},
+	config.Dot = spelldata.DotConfig(areaRank, area, spelldata.RankLabel(areaRank, &hunter.Unit))
+	config.Dot.IsAOE = true
+	config.Dot.OnTick = func(sim *core.Simulation, _ *core.Unit, dot *core.Dot) {
+		dot.Spell.CalcAndDealPeriodicAoeDamage(sim, tickDamage, areaRank.TickOutcome(dot))
 	}
 
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {

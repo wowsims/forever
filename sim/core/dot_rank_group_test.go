@@ -309,7 +309,7 @@ func TestDotRankGroundEffectReplacedByAnyRank(t *testing.T) {
 	sim, target, _, rank1, rank2 := newRankPair(t, func(c *core.Character, id int32) *core.Spell {
 		row := spelldata.MustFind(id)
 		config := spelldata.SpellConfig(&c.Unit, row, spelldata.Magic(core.ProcMaskSpellDamage))
-		config.Dot = spelldata.DotConfig(row, &row.Effects[0]) // The persistent area aura.
+		config.Dot = spelldata.DotConfig(row, &row.Effects[0])
 		config.Dot.IsAOE = true
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 			spell.AOEDot().Apply(sim)
@@ -320,7 +320,7 @@ func TestDotRankGroundEffectReplacedByAnyRank(t *testing.T) {
 	rank2.Cast(sim, target)
 	stepTo(t, sim, 2*time.Second)
 	if !rank1.CanCast(sim, target) || !rank1.Cast(sim, target) {
-		t.Fatalf("Explosive Trap Effect Rank 1 was refused while Rank 2's ground effect is down")
+		t.Fatalf("Explosive Trap Rank 1's ground effect was refused while Rank 2's ground effect is down")
 	}
 	if !rank1.AOEDot().IsActive() || rank2.AOEDot().IsActive() {
 		t.Errorf("after Rank 1 over Rank 2: Rank 1 up %v, Rank 2 up %v; want only Rank 1",

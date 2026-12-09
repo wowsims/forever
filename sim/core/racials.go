@@ -433,14 +433,14 @@ type TouchOfTheGrave struct {
 
 var touchOfTheGrave func(auraID int32) TouchOfTheGrave
 
-// The rows sit in the spell store, which imports core, so the store registers their reader from its
-// init.
+// The rows sit in the spell store, which imports core, so sim/core/buffs registers their reader from
+// its init.
 func RegisterTouchOfTheGrave(read func(auraID int32) TouchOfTheGrave) {
 	touchOfTheGrave = read
 }
 
-// The drain takes no downrank scaling from a low-level trigger and no Shadow modifiers. The logs agree
-// with the 15 s cooldown (EV-0022).
+// The drain takes no downrank scaling from a low-level trigger and no Shadow modifiers. Cooldown
+// check in EV-0022.
 func applyTouchOfTheGrave(character *Character) {
 	auraID := int32(1260201)
 	switch character.Class {
@@ -449,7 +449,7 @@ func applyTouchOfTheGrave(character *Character) {
 	}
 
 	if touchOfTheGrave == nil {
-		panic(`no Touch of the Grave rows are registered: import _ "github.com/wowsims/forever/sim/core/spelldata"`)
+		panic(`no Touch of the Grave rows are registered: import _ "github.com/wowsims/forever/sim/core/buffs"`)
 	}
 	rows := touchOfTheGrave(auraID)
 
