@@ -68,6 +68,8 @@ func (hunter *Hunter) registerImmolationTrap() {
 	config := spelldata.SpellConfig(&hunter.Unit, immolationTrapEffectRank,
 		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.RemoveFlags(core.SpellFlagAPL),
 		spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagPassiveSpell), spelldata.Triggered())
+	// Reports as the placement tagged 1, so the results show the trap and its burn in one row.
+	config.ActionID = core.ActionID{SpellID: immolationTrapRank.ID, Tag: 1}
 	config.DamageMultiplier = 1
 	config.ThreatMultiplier = 1
 
@@ -76,6 +78,7 @@ func (hunter *Hunter) registerImmolationTrap() {
 	config.MaxRange = 0
 
 	config.Dot = spelldata.DotConfig(immolationTrapEffectRank, tick)
+	config.Dot.Aura.ActionID = config.ActionID
 	tickAPShare := trapTotalAPShare / float64(config.Dot.NumberOfTicks)
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
 		baseDamage := tick.Average() + tickAPShare*dot.Spell.RangedAttackPower(target)
