@@ -343,7 +343,8 @@ func (s *server) handleAsyncAPI(w http.ResponseWriter, r *http.Request) {
 }
 
 // Stores each progress the run reports, until a poll reads the final one. If no one reads its progress for pollTimeout
-// and a tenth more, the run is aborted, and a final progress no one reads for as long is dropped.
+// and a tenth more, the run is aborted, and a final progress no one reads for as long is dropped. A run that reports
+// nothing for asyncProgressSilenceTimeout and a tenth more is aborted and dropped, polled or not.
 func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.ProgressMetrics, requestId string, pollTimeout time.Duration) {
 	defer func() {
 		s.progMut.Lock()
