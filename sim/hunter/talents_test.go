@@ -65,7 +65,7 @@ func TestSurvivalTacticsRaisesTrapHit(t *testing.T) {
 		{"--0000000002", 10},
 	} {
 		_, hunter := newTalentSim(tc.talents, proto.HunterOptions_PetNone)
-		for _, id := range []core.ActionID{{SpellID: immolationTrapEffectRank.ID}, {SpellID: explosiveTrapRank.ID, Tag: 1}} {
+		for _, id := range []core.ActionID{{SpellID: immolationTrapRank.ID, Tag: 1}, {SpellID: explosiveTrapRank.ID, Tag: 1}} {
 			spell := hunter.GetSpell(id)
 			if spell == nil {
 				t.Fatalf("the hunter has no trap effect %v", id)
