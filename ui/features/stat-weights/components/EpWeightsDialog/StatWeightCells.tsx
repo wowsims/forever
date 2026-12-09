@@ -5,6 +5,7 @@ import { TableCell } from '@ui-kit/Table';
 import { toneTextClass } from '@ui-kit/utils/css';
 
 import { StatWeightValue } from './StatWeightValue';
+import type { MissingValue } from './types';
 
 export interface StatWeightCellsProps {
 	stat: UnitStat;
@@ -12,16 +13,23 @@ export interface StatWeightCellsProps {
 	epRatio: number;
 	/** In the stored unit, like the value. The cells show both per percentage point for a rating with a percent, as stored otherwise. */
 	epDelta: number;
+	missing?: MissingValue;
 	cellClassName: string;
 }
 
-const NotApplicable = () => (
-	<span data-testid="results-avg" data-notapplicable className="pr-6 font-bold">
-		{i18n.t('sidebar.buttons.stat_weights.modal.not_applicable')}
+const MISSING_TEXT: Record<MissingValue, string> = {
+	not_applicable: 'not_applicable',
+	not_weighed: 'weigh.not_weighed',
+	next_run: 'weigh.next_run',
+};
+
+const Missing = ({ reason }: { reason: MissingValue }) => (
+	<span data-testid="results-avg" data-missing={reason} className={reason === 'not_applicable' ? 'pr-6 font-bold' : 'text-muted'}>
+		{i18n.t(`sidebar.buttons.stat_weights.modal.${MISSING_TEXT[reason]}`)}
 	</span>
 );
 
-export const StatWeightCells = ({ stat, value, epRatio, epDelta, cellClassName }: StatWeightCellsProps) => {
+export const StatWeightCells = ({ stat, value, epRatio, epDelta, missing = 'not_applicable', cellClassName }: StatWeightCellsProps) => {
 	const shownDelta = stat.storedEpToShown(epDelta);
 	const unused = !!value && epRatio === 0;
 	const rounded = shownDelta.toFixed(2);
@@ -34,7 +42,11 @@ export const StatWeightCells = ({ stat, value, epRatio, epDelta, cellClassName }
 				data-column-type="weight"
 				className={['text-right in-data-[stats-type=ep]:hidden', cellClassName, unused && 'text-white/70']}
 				data-unused={unused ? '' : undefined}>
-				{value ? <StatWeightValue value={stat.storedEpToShown(value.weight)} ci={stat.storedEpToShown(value.weightCi)} /> : <NotApplicable />}
+				{value ? (
+					<StatWeightValue value={stat.storedEpToShown(value.weight)} ci={stat.storedEpToShown(value.weightCi)} />
+				) : (
+					<Missing reason={missing} />
+				)}
 			</TableCell>
 			<TableCell
 				testId="stdev-cell"
@@ -49,7 +61,7 @@ export const StatWeightCells = ({ stat, value, epRatio, epDelta, cellClassName }
 						sign={delta}
 					/>
 				) : (
-					<NotApplicable />
+					<Missing reason={missing} />
 				)}
 			</TableCell>
 		</>

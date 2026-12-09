@@ -3,7 +3,7 @@ import { Stat } from '@generated/proto/common';
 import type { DisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import { UnitStat } from '@sim/proto/stats';
 
-import type { EpColumn } from '../../../features/stat-weights/components/EpWeightsDialog/types';
+import type { EpColumn, EpReferencePick } from '../../../features/stat-weights/components/EpWeightsDialog/types';
 import { buildMetricColumns } from '../../../features/stat-weights/components/EpWeightsDialog/utils';
 import { EP_METRICS, shownEpMetrics } from '../../../features/stat-weights/model/ep_plan';
 import { currentEpColumn, metricColumns } from '../../../features/stat-weights/model/stats_table';
@@ -67,10 +67,25 @@ export const makeStatWeightsResult = ({ plan = STAT_WEIGHTS_PLAN, weightOf = mel
 	});
 };
 
+const REFERENCE_CHOICES = [
+	{ stat: Stat.StatStrength, name: 'Strength' },
+	{ stat: Stat.StatAgility, name: 'Agility' },
+	{ stat: Stat.StatArmor, name: 'Armor' },
+];
+
+// Every metric divides by Strength, as in STAT_WEIGHTS_PLAN.
+const storyReferencePick = (): EpReferencePick => ({
+	stat: Stat.StatStrength,
+	label: 'per Strength',
+	heading: 'DPS EP and TPS EP per…',
+	choices: REFERENCE_CHOICES,
+	onPick: () => {},
+});
+
 export const makeEpColumns = (
 	displayMetrics: DisplayMetrics = { damage: true, healing: false, threat: false },
 	result: StatWeightsResult | null = makeStatWeightsResult(),
 ): EpColumn[] => [
-	...buildMetricColumns(metricColumns(shownEpMetrics(displayMetrics, true)), result?.plan ?? STAT_WEIGHTS_PLAN, result, () => {}),
+	...buildMetricColumns(metricColumns(shownEpMetrics(displayMetrics, true)), result?.plan ?? STAT_WEIGHTS_PLAN, result, () => {}, storyReferencePick),
 	{ ...currentEpColumn(), id: 'current-ep', onCopy: () => {} },
 ];

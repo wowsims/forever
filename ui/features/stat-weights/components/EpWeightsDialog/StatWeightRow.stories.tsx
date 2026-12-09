@@ -25,7 +25,7 @@ const meta = {
 		epDelta: 0,
 		currentEp: 0.79,
 		onCurrentEpChange: fn(),
-		include: { value: true, disabled: false, onChange: fn() },
+		include: { value: true, onChange: fn() },
 		showThreatMetrics: false,
 	},
 	argTypes: {
@@ -65,20 +65,39 @@ export const PercentStat: Story = {
 	},
 };
 
+/** An unticked stat is not weighed, and Apply keeps its Current EP. */
 export const ExcludedFromCalculation: Story = {
-	args: { include: { value: false, disabled: false, onChange: fn() } },
+	args: { include: { value: false, onChange: fn() }, missing: 'not_weighed' },
 };
 
-/** The reference stat is always part of the calculation, so its toggle is locked. */
+/** A ticked stat the last run has no value for. */
+export const InTheNextRun: Story = { args: { missing: 'next_run' } };
+
+/** Every run weighs a reference stat, so a lock takes its toggle's place, and a tag names the metrics that divide by it. */
 export const ReferenceStat: Story = {
 	args: {
 		stat: STRENGTH,
 		fullName: 'Strength',
 		shortName: 'Str',
+		referenceTags: ['DPS/TPS reference'],
 		currentEp: 1,
 		metrics: [measuredDps(STRENGTH)],
-		include: { value: true, disabled: true, onChange: fn() },
+		include: { value: true, lockedReason: 'The DPS EPs are per point of Strength, so every run weighs it.', onChange: fn() },
 	},
+};
+
+/** A stat that is the reference of two groups gets a tag for each. */
+export const ReferenceOfTwoGroups: Story = {
+	args: { ...ReferenceStat.args, referenceTags: ['DPS/TPS reference', 'Healing reference'] },
+};
+
+/** New EP above Current EP gets a green ▲, below it a red ▼. */
+export const NewEpAbove: Story = {
+	args: { metrics: [measuredDps(AGILITY)], showNewEp: true, newEp: 0.95, currentEp: 0.79 },
+};
+
+export const NewEpBelow: Story = {
+	args: { metrics: [measuredDps(AGILITY)], showNewEp: true, newEp: 0.6, currentEp: 0.79 },
 };
 
 export const OutsideTheEpSet: Story = { args: { include: undefined } };

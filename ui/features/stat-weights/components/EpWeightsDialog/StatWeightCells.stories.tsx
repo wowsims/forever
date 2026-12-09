@@ -42,3 +42,5 @@ export const AboveCurrentEp: Story = { args: { epDelta: 0.4 } };
 export const BelowCurrentEp: Story = { args: { epDelta: -0.4 } };
 export const UnusedMetric: Story = { args: { epRatio: 0 } };
 export const NotApplicable: Story = { args: { value: undefined } };
+export const NotWeighed: Story = { args: { value: undefined, missing: 'not_weighed' } };
+export const InTheNextRun: Story = { args: { value: undefined, missing: 'next_run' } };

@@ -30,7 +30,7 @@ const helpText = (stat: UnitStat, result: StatWeightsResult | null) => {
 					epWeights={new Stats()}
 					settings={{} as StatWeightActionSettings}
 					player={player}
-					isReferenceStat={() => false}
+					lockedReason={() => undefined}
 					isExcluded={() => false}
 					includable
 					showThreatMetrics={false}

@@ -1,27 +1,43 @@
 import { PrecisionOptions } from '@features/components/PrecisionOptions';
+import { resultInputsKey } from '@features/results/model/result_freshness';
 import { showsEpRatios } from '@features/results/model/sim_results';
 import { runningReadout } from '@features/results/model/target_precision';
 import { StatFilterPopover, useStatFilter } from '@features/stat-filters';
-import { EpPlanMetric, ErrorOutcomeType, type ProgressMetrics, type StatWeightsResult } from '@generated/proto/api';
+import {
+	type EpMetric,
+	type EpMetricResult,
+	EpMetricStatus,
+	EpPlanMetric,
+	ErrorOutcomeType,
+	type ProgressMetrics,
+	type StatWeightsResult,
+} from '@generated/proto/api';
 import { ItemSlot } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { useSimHost, useSpecConfig } from '@sim/context/SimHostContext';
 import { type DisplayMetrics, useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
+import { useReadyStoreSubscribe } from '@sim/hooks/useReadyStoreSubscribe';
 import { useSimStore } from '@sim/hooks/useSimStore';
 import { useStatWeights } from '@sim/hooks/useStatWeights';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import { useUiStore } from '@sim/hooks/useUiStore';
 import { UnitStat } from '@sim/proto/stats';
 import { precisionRunnable } from '@sim/settings/precision';
-import { epReferencePicks, STAT_WEIGHTS_PRECISION_DEFAULTS, type StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
-import { subscribeAll, subscribePlayerField, subscribeStatWeightsChange } from '@sim/state/subscriptions';
+import {
+	EP_REFERENCE_FIELDS,
+	type EpReferenceGroup,
+	epReferencePicks,
+	STAT_WEIGHTS_PRECISION_DEFAULTS,
+	type StatWeightActionSettings,
+} from '@sim/settings/stat_weight_settings';
+import { subscribeGated } from '@sim/state/batch';
+import { shallowArrayEquals, type StoreSubscribe, subscribeAll, subscribePlayerField, subscribeStatWeightsChange } from '@sim/state/subscriptions';
+import { formatToNumber } from '@sim/utils/format';
 import { timeRemainingAtRate } from '@sim/utils/math';
-import { Button } from '@ui-kit/Button';
 import { ContentBlock } from '@ui-kit/ContentBlock';
 import { Dialog } from '@ui-kit/Dialog';
 import { DialogColumns } from '@ui-kit/DialogColumns';
-import { Icon } from '@ui-kit/Icon';
 import {
 	ProgressTrackerDialog,
 	type ProgressTrackerHandle,
@@ -35,19 +51,36 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { trackEvent } from '../../../../tracking/utils';
 import { epWeightsWithoutExcluded } from '../../model/ep_math';
-import { buildEpPlan, EP_METRICS, epReferences, shownEpMetrics, weighableStats } from '../../model/ep_plan';
-import { columnEntries, combineEp, type EpEntry, widestEntry, withEpEntries } from '../../model/ep_result';
+import { buildEpPlan, EP_METRICS, epReferenceChoices, epReferences, shownEpMetrics, weighableStats } from '../../model/ep_plan';
+import { columnEntries, combineEp, type EpEntry, epMetricResult, widestEntry, withEpEntries } from '../../model/ep_result';
 import { epFilterScope, isEpStat, withWeaponSkillEpPseudoStats } from '../../model/ep_unit_stats';
 import { currentEpColumn, metricColumns } from '../../model/stats_table';
 import { SavedEpWeights } from '../SavedEpWeights';
-import { EpReferenceOptions } from './EpReferenceOptions';
+import { EpFormulaStrip } from './EpFormulaStrip';
+import { EpHiddenColumns } from './EpHiddenColumns';
+import { type EpLastRun, EpRunSummary } from './EpRunSummary';
 import { type EpStatProgressHandle, HandleEpStatProgress } from './EpStatProgress';
 import { EpWeightsOptions } from './EpWeightsOptions';
 import { EpWeightsTable } from './EpWeightsTable';
-import { type EpColumn, StatsType } from './types';
-import { buildMetricColumns, droppedMetricText, EP_TOOLTIP_ID, missingValuesReason } from './utils';
+import { type ApplyEpAction, type EpColumn, type EpReferencePick, StatsType } from './types';
+import { buildMetricColumns, droppedMetricText, EP_TOOLTIP_ID, metricName, missingValuesReason, modalText, statName, targetText } from './utils';
 
 const precisionText = (key: string) => i18n.t(`sidebar.buttons.stat_weights.precision.${key}`);
+const listOf = (names: string[]) => new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(names);
+
+// In the order the reference rows pin to the top.
+const REFERENCE_TAG_KEYS: ReadonlyArray<[EpReferenceGroup, string]> = [
+	['damage', 'dps_tps_reference'],
+	['healing', 'healing_reference'],
+	['mitigation', 'mitigation_reference'],
+];
+
+interface RunFacts {
+	iterations: number;
+	seconds: number;
+	/** The sim inputs as Calculate found them. */
+	inputsKey: unknown[];
+}
 
 const trackerProgress = (metrics: ProgressMetrics, powerTools: boolean): ProgressTrackerProgress => ({
 	current: metrics.completedIterations,
@@ -87,6 +120,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 
 	const [statsType, setStatsType] = useState<StatsType>(StatsType.Ep);
 	const [result, setResult] = useState<StatWeightsResult | null>(null);
+	const [runFacts, setRunFacts] = useState<RunFacts | null>(null);
 	const [progress, setProgress] = useState<ProgressTrackerState>({ stage: 'initializing' });
 	const progressRef = useRef<ProgressTrackerHandle>(null);
 	const statProgressRef = useRef<EpStatProgressHandle>(null);
@@ -143,11 +177,25 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	const precision = powerTools ? saved.precision : STAT_WEIGHTS_PRECISION_DEFAULTS;
 	const defaultIterations = useSimStore('iterations');
 
+	// The key is built on every store write, so it is tracked only while the open dialog shows a run.
+	const inputsSource = useMemo<StoreSubscribe>(() => onChange => subscribeGated(sim.store.subscribe, resultInputsKey, onChange, shallowArrayEquals), [sim]);
+	const liveInputsKey = useReadyStoreSubscribe(inputsSource, () => resultInputsKey(sim.store.getState()), open && runFacts !== null);
+	const setupChanged = !!runFacts && !!liveInputsKey && !shallowArrayEquals(runFacts.inputsKey, liveInputsKey);
+
 	const plan = useMemo(
 		() => buildEpPlan({ ...epStatSet, metrics, references, excluded: saved, precision }),
 		[epStatSet, metrics, references, saved, precision],
 	);
-	const isReferenceStat = useCallback((stat: UnitStat) => stat.isStat() && plan.metrics.some(({ reference }) => reference === stat.getStat()), [plan]);
+	const lockedReason = useCallback(
+		(stat: UnitStat) => {
+			const measured = plan.metrics.filter(({ reference }) => stat.isStat() && reference === stat.getStat());
+			return measured.length
+				? modalText('weigh.locked', { metric: listOf(measured.map(({ metric }) => metricName(metric))), reference: statName(stat.getStat()) })
+				: undefined;
+		},
+		[plan],
+	);
+	const isReferenceStat = useCallback((stat: UnitStat) => lockedReason(stat) !== undefined, [lockedReason]);
 	const isExcluded = useCallback(
 		(stat: UnitStat) =>
 			stat.isStat() ? saved.excludedStats.includes(stat.getStat()) && !isReferenceStat(stat) : saved.excludedPseudoStats.includes(stat.getPseudoStat()),
@@ -187,42 +235,121 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 		[player, individualConfig, saved, isExcluded],
 	);
 
+	const savedEpRatios = useStoreSubscribe(subscribePlayerField(player, 'epRatios'), () => player.getEpRatios());
+	// A metric the display toggles leave out weighs nothing here. The saved ratios keep it.
+	const epRatios = useMemo(() => savedEpRatios.map((ratio, index) => (metrics.some(({ metric }) => metric === index) ? ratio : 0)), [savedEpRatios, metrics]);
+	const setEpRatio = useCallback(
+		(metric: EpMetric, ratio: number) => {
+			const next = player.getEpRatios();
+			next[metric] = ratio;
+			player.setEpRatios(next);
+		},
+		[player],
+	);
+
+	// Only the table drops a metric with ratio 0. The run still weighs it, so its column can be shown again with no new run.
+	const [zeroRatioColumnsShown, setZeroRatioColumnsShown] = useState(false);
+	const zeroRatioMetrics = useMemo(() => (showEpRatios ? metrics.filter(({ metric }) => !epRatios[metric]) : []), [showEpRatios, metrics, epRatios]);
+	const tableMetrics = useMemo(
+		() => (zeroRatioColumnsShown ? metrics : metrics.filter(entry => !zeroRatioMetrics.includes(entry))),
+		[zeroRatioColumnsShown, metrics, zeroRatioMetrics],
+	);
+	const shownMetricColumns = useMemo(() => metricColumns(metrics), [metrics]);
+	const tableMetricColumns = useMemo(
+		() => shownMetricColumns.filter(({ metric }) => tableMetrics.some(entry => entry.metric === metric)),
+		[shownMetricColumns, tableMetrics],
+	);
+	const columnLabel = useCallback(
+		(metric: EpMetric) => shownMetricColumns.find(column => column.metric === metric && column.type === statsType)?.label ?? '',
+		[shownMetricColumns, statsType],
+	);
+
+	const referencePick = useCallback(
+		(metric: EpMetric): EpReferencePick => {
+			const group = EP_METRICS[metric].reference;
+			const sharing = tableMetricColumns.filter(column => column.type === 'ep' && EP_METRICS[column.metric].reference === group);
+			// The values divide by the result's reference until the result is computed again.
+			const shown = (result && epMetricResult(result, metric)?.reference) ?? references[group];
+			return {
+				stat: references[group],
+				label: modalText('reference_pick.per', { reference: statName(shown) }),
+				heading: modalText('reference_pick.heading', { columns: listOf(sharing.map(({ label }) => label)) }),
+				choices: epReferenceChoices(individualConfig, group).map(stat => ({ stat, name: statName(stat) })),
+				onPick: stat => player.setRefStat(EP_REFERENCE_FIELDS[group], stat),
+			};
+		},
+		[tableMetricColumns, result, references, individualConfig, player],
+	);
+
 	const columns = useMemo(
 		(): EpColumn[] => [
 			...buildMetricColumns(
-				metricColumns(metrics),
+				tableMetricColumns,
 				plan,
 				result,
 				({ metric, type }) => result && writeEntries(included(columnEntries(result, metric, type))),
+				referencePick,
 			),
 			{ ...currentEpColumn(), id: 'current-ep', onCopy: restoreDefaults },
 		],
-		[metrics, plan, result, included, writeEntries, restoreDefaults],
+		[tableMetricColumns, plan, result, included, writeEntries, referencePick, restoreDefaults],
 	);
-	const savedEpRatios = useStoreSubscribe(subscribePlayerField(player, 'epRatios'), () => player.getEpRatios());
-	// A hidden column's ratio weighs nothing here. The saved ratios keep it.
-	const epRatios = useMemo(() => savedEpRatios.map((ratio, index) => (metrics.some(({ metric }) => metric === index) ? ratio : 0)), [savedEpRatios, metrics]);
 
-	const combinedEp = useMemo(() => result && combineEp(result, epRatios, 'ep'), [result, epRatios]);
-	const computeEp = useMemo(() => {
-		const combined = statsType === StatsType.Ep ? combinedEp : result && combineEp(result, epRatios, 'weight');
-		const entries = included(combined?.entries ?? []);
-		const widest = widestEntry(entries);
-		const blockedBy = result ? combined?.blockedBy : metrics[0]?.metric;
-		const blockedReason = blockedBy === undefined ? undefined : missingValuesReason(result, blockedBy, statsType);
+	const referenceRows = useMemo(
+		() =>
+			REFERENCE_TAG_KEYS.filter(([group]) => metrics.some(({ reference }) => reference === group)).map(([group, key]) => ({
+				stat: references[group],
+				tag: modalText(key),
+			})),
+		[metrics, references],
+	);
+	const referenceTags = useCallback(
+		(stat: UnitStat) => referenceRows.filter(row => stat.isStat() && stat.getStat() === row.stat).map(({ tag }) => tag),
+		[referenceRows],
+	);
+	const tableStats = useMemo(() => {
+		const pinned = [...new Set(referenceRows.map(({ stat }) => stat))].flatMap(reference =>
+			statFilter.shown.filter(stat => stat.isStat() && stat.getStat() === reference),
+		);
+		return [...pinned, ...statFilter.shown.filter(stat => !pinned.includes(stat))];
+	}, [referenceRows, statFilter.shown]);
+
+	// A spec with one metric applies that metric's column, whatever its saved ratios.
+	const applyRatios = useMemo(
+		() => (showEpRatios || !metrics[0] ? epRatios : epRatios.map((_, index) => (index === metrics[0].metric ? 1 : 0))),
+		[showEpRatios, metrics, epRatios],
+	);
+	// With every shown ratio at 0 there is nothing to apply, and the sum would only write 0.
+	const noTerms = showEpRatios && !metrics.some(({ metric }) => applyRatios[metric]);
+	const combinedEp = useMemo(() => result && combineEp(result, applyRatios, 'ep'), [result, applyRatios]);
+	// What Apply writes and New EP shows, in the shown kind.
+	const combined = useMemo(
+		() => (result ? (statsType === StatsType.Ep ? combinedEp : combineEp(result, applyRatios, 'weight')) : null),
+		[result, statsType, combinedEp, applyRatios],
+	);
+	const applyEntries = useMemo(
+		() => (combined && !noTerms && combined.blockedBy === undefined ? included(combined.entries) : []),
+		[combined, noTerms, included],
+	);
+	const apply = useMemo((): ApplyEpAction | undefined => {
+		if (!metrics.length) return undefined;
+		const blockedBy = !result ? metrics[0].metric : combined?.blockedBy;
+		const blockedReason =
+			noTerms && result ? modalText('formula.no_terms') : blockedBy === undefined ? undefined : missingValuesReason(result, blockedBy, statsType);
+		const widest = widestEntry(applyEntries);
 		return {
+			label: showEpRatios ? modalText('formula.apply') : modalText('formula.apply_metric', { metric: columnLabel(metrics[0].metric) }),
 			disabled: !!blockedReason,
-			tooltip:
+			note:
 				blockedReason ??
-				(widest
-					? i18n.t('sidebar.buttons.stat_weights.modal.tooltips.compute_weighted_ep_widest', {
-							ci: widest.stat.storedEpToShown(widest.ci).toFixed(2),
-							stat: widest.stat.getWeightName(player.getClass()),
-						})
-					: i18n.t('sidebar.buttons.stat_weights.modal.tooltips.compute_weighted_ep')),
-			onClick: () => writeEntries(entries),
+				(widest &&
+					modalText('formula.widest', {
+						ci: widest.stat.storedEpToShown(widest.ci).toFixed(2),
+						stat: widest.stat.getWeightName(player.getClass()),
+					})),
+			onClick: () => writeEntries(applyEntries),
 		};
-	}, [statsType, combinedEp, result, epRatios, metrics, included, writeEntries, player]);
+	}, [metrics, result, showEpRatios, noTerms, combined, statsType, applyEntries, columnLabel, player, writeEntries]);
 
 	const handleOpenChange = useCallback(
 		(next: boolean) => {
@@ -244,17 +371,43 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 		trackEvent({ action: 'sim', category: 'stat_weights', label: 'calculate' });
 		if (isRunning) return;
 		setProgress({ stage: 'running' });
+		const inputsKey = resultInputsKey(sim.store.getState());
 		runCounts.current = { startedAt: Date.now(), completed: 0, total: 0 };
 
 		try {
 			const next = await startStatWeights({ plan, iterations: plan.target ? undefined : precision.iterations || undefined });
-			if (!next.error) setResult(next);
-			else if (next.error.type === ErrorOutcomeType.ErrorOutcomeAborted)
+			if (!next.error) {
+				const { startedAt, completed } = runCounts.current;
+				setResult(next);
+				setRunFacts({ iterations: completed, seconds: (Date.now() - startedAt) / 1000, inputsKey });
+			} else if (next.error.type === ErrorOutcomeType.ErrorOutcomeAborted)
 				toastManager.add({ variant: 'info', body: i18n.t('sidebar.buttons.stat_weights.modal.notifications.cancelled') });
 		} catch (error) {
 			showError(error);
 		}
-	}, [plan, precision, isRunning, startStatWeights]);
+	}, [plan, precision, isRunning, startStatWeights, sim]);
+
+	// A fixed count needs power tools, and with them a count of 0 runs the sim's iteration setting.
+	const calculateLabel = useMemo(() => {
+		if (!plan.target) return modalText('run.calculate_iterations', { iterations: formatToNumber(precision.iterations || defaultIterations) });
+		const targeted = plan.metrics.filter(({ targeted }) => targeted).map(({ metric }) => metricName(metric));
+		if (!targeted.length || !(plan.target.epCi > 0)) return modalText('calculate');
+		return modalText('run.calculate_target', { metric: listOf(targeted), target: targetText(plan.target.epCi) });
+	}, [plan, precision, defaultIterations]);
+
+	const lastRun = useMemo((): EpLastRun | undefined => {
+		if (!runFacts || !result) return undefined;
+		const target = result.plan?.target;
+		const measured = metrics.flatMap(({ metric }) => epMetricResult(result, metric) ?? []);
+		const isTargeted = (entry: EpMetricResult) => entry.targeted && entry.status === EpMetricStatus.EpMetricStatusMeasured;
+		const namesOf = (targeted: boolean) => measured.filter(entry => isTargeted(entry) === targeted).map(({ metric }) => metricName(metric));
+		return {
+			iterations: runFacts.iterations,
+			seconds: runFacts.seconds,
+			target: target && { ci: targetText(target.epCi), targeted: namesOf(true), notTargeted: namesOf(false) },
+			setupChanged,
+		};
+	}, [runFacts, result, metrics, setupChanged]);
 
 	return (
 		<Dialog
@@ -263,19 +416,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 			testId="ep-weights-menu"
 			size="xl"
 			scrollContents
-			title={i18n.t('sidebar.buttons.stat_weights.modal.title')}
-			footer={
-				// A gear planner keeps the editor and drops the calculation: there is no sim to run it on.
-				host.simDisabled ? undefined : (
-					<Button
-						data-testid="calc-weights"
-						disabled={isRunning || !precisionRunnable(precision) || !metrics.length}
-						onClick={() => void onCalculate()}>
-						<Icon name="calculator" />
-						{i18n.t('sidebar.buttons.stat_weights.modal.calculate')}
-					</Button>
-				)
-			}>
+			title={i18n.t('sidebar.buttons.stat_weights.modal.title')}>
 			<DialogColumns.Root>
 				<DialogColumns.Main>
 					<p>
@@ -287,24 +428,64 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 							</>
 						)}
 					</p>
+					{!editOnly && (
+						<EpRunSummary
+							lastRun={lastRun}
+							calculate={{
+								label: calculateLabel,
+								disabled: isRunning || !precisionRunnable(precision) || !metrics.length,
+								onClick: () => void onCalculate(),
+							}}
+						/>
+					)}
+					{apply && (
+						<EpFormulaStrip
+							formula={
+								showEpRatios
+									? {
+											terms: metrics
+												.filter(({ metric }) => epRatios[metric])
+												.map(({ metric }) => ({
+													metric,
+													label: columnLabel(metric),
+													ratio: epRatios[metric],
+													blocked: !!result && missingValuesReason(result, metric, statsType) !== undefined,
+												})),
+											addable: zeroRatioMetrics.map(({ metric }) => ({ metric, label: columnLabel(metric) })),
+											onRatioChange: setEpRatio,
+											onAdd: metric => setEpRatio(metric, 1),
+										}
+									: undefined
+							}
+							apply={apply}
+						/>
+					)}
+					{zeroRatioMetrics.length > 0 && (
+						<EpHiddenColumns
+							zeroRatioMetricNames={zeroRatioMetrics.map(({ metric }) => metricName(metric))}
+							columnsShown={zeroRatioColumnsShown}
+							onColumnsShownChange={setZeroRatioColumnsShown}
+						/>
+					)}
 					<EpWeightsTable
 						columns={columns}
-						metrics={metrics}
-						stats={statFilter.shown}
+						metrics={tableMetrics}
+						stats={tableStats}
+						referenceTags={referenceTags}
 						statsType={statsType}
 						result={result}
-						epRatios={epRatios}
+						epRatios={applyRatios}
 						combinedEp={combinedEp}
+						newEpEntries={applyEntries}
 						epWeights={epWeights}
 						settings={settings}
 						player={player}
 						epStatSet={epStatSet}
-						isReferenceStat={isReferenceStat}
+						lockedReason={lockedReason}
 						isExcluded={isExcluded}
-						computeEp={computeEp}
 						showThreatMetrics={showThreatMetrics}
-						showEpRatios={showEpRatios}
 						showUpdateColumn={!editOnly}
+						showNewEp={showEpRatios}
 						statAction={<StatFilterPopover {...statFilter} ariaLabel={i18n.t('stat_filters.triggers.ep')} testId="ep-stat-filter" />}
 					/>
 					<p className="mt-2 mb-0 text-muted">
@@ -324,21 +505,16 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 							<div className="ui-ep-weights-settings-grid">
 								<EpWeightsOptions statsType={statsType} onStatsTypeChange={setStatsType} />
 							</div>
-							{!editOnly && (
-								<>
-									<EpReferenceOptions metrics={metrics} />
-									{powerTools && (
-										<PrecisionOptions
-											value={precision}
-											onChange={patch => settings.setPrecision(patch)}
-											defaultIterations={defaultIterations}
-											idPrefix="ep-precision"
-											text={precisionText}
-											maxDecimalDigits={4}
-											disabled={isRunning}
-										/>
-									)}
-								</>
+							{!editOnly && powerTools && (
+								<PrecisionOptions
+									value={precision}
+									onChange={patch => settings.setPrecision(patch)}
+									defaultIterations={defaultIterations}
+									idPrefix="ep-precision"
+									text={precisionText}
+									maxDecimalDigits={4}
+									disabled={isRunning}
+								/>
 							)}
 						</div>
 					</ContentBlock>

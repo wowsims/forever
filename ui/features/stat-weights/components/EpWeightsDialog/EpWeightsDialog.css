@@ -15,6 +15,15 @@
 		}
 	}
 
+	/* A background image, so the tint sits over the row stripe and the sticky header's background colour. */
+	.ui-ep-weights-new-ep {
+		@apply bg-linear-to-r from-primary/10 to-primary/10;
+	}
+
+	.ui-ep-weights-stat-row[data-reference] {
+		@apply bg-linear-to-r from-primary/5 to-primary/5;
+	}
+
 	.ui-ep-weights-input-align-right {
 		@apply text-right;
 	}

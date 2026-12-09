@@ -27,18 +27,23 @@ const metricsOf = (stat: UnitStat, result: StatWeightsResult | null, displayMetr
 		epRatio: EP_RATIOS[metric],
 	}));
 
-const rows = (result: StatWeightsResult | null, displayMetrics: DisplayMetrics, showThreatMetrics: boolean, showUpdateColumn = true) =>
+const LOCKED = 'The DPS EPs are per point of Strength, so every run weighs it.';
+
+const rows = (result: StatWeightsResult | null, displayMetrics: DisplayMetrics, showThreatMetrics: boolean, showUpdateColumn = true, showNewEp = false) =>
 	STAT_WEIGHT_STATS.map((stat, index) => (
 		<StatWeightRowView
 			key={NAMES[index]}
 			stat={stat}
 			fullName={NAMES[index]}
 			shortName={NAMES[index]}
+			referenceTags={showUpdateColumn && index === 0 ? ['DPS/TPS reference'] : undefined}
 			metrics={showUpdateColumn ? metricsOf(stat, result, displayMetrics) : []}
 			epDelta={0}
+			newEp={showNewEp && result ? epValueOf(result, EpMetric.EpMetricDps, stat)!.ep * 1.1 : undefined}
+			showNewEp={showNewEp}
 			currentEp={result ? epValueOf(result, EpMetric.EpMetricDps, stat)!.ep : 0}
 			onCurrentEpChange={fn()}
-			include={showUpdateColumn ? { value: true, disabled: index === 0, onChange: fn() } : undefined}
+			include={showUpdateColumn ? { value: true, lockedReason: index === 0 ? LOCKED : undefined, onChange: fn() } : undefined}
 			showThreatMetrics={showThreatMetrics}
 			showUpdateColumn={showUpdateColumn}
 		/>
@@ -51,11 +56,7 @@ const meta = {
 	args: {
 		columns: makeEpColumns(DAMAGE),
 		statsType: StatsType.Ep,
-		epRatios: EP_RATIOS,
-		onEpRatioChange: fn(),
-		computeEp: { disabled: false, tooltip: 'Compute Weighted EP. The widest ± is 0.90, for 1% Crit.', onClick: fn() },
 		showThreatMetrics: false,
-		showEpRatios: true,
 		statAction: storyStatFilter('ep-stat-filter', i18n.t('stat_filters.triggers.ep')),
 		children: rows(null, DAMAGE, false),
 	},
@@ -76,12 +77,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
-	args: {
-		columns: makeEpColumns(DAMAGE, null),
-		computeEp: { disabled: true, tooltip: 'Calculate the stat weights first.', onClick: fn() },
-	},
-};
+export const Default: Story = { args: { columns: makeEpColumns(DAMAGE, null) } };
 
 export const Calculated: Story = { args: { children: rows(makeStatWeightsResult(), DAMAGE, false) } };
 
@@ -90,6 +86,11 @@ export const Weights: Story = { args: { statsType: StatsType.Weight, children: r
 /** With threat metrics on every metric shows, and the inputs go compact to fit the columns. */
 export const ThreatMetrics: Story = {
 	args: { columns: makeEpColumns(ALL), showThreatMetrics: true, children: rows(makeStatWeightsResult(), ALL, true) },
+};
+
+/** With several metrics, New EP shows what Apply writes and how far it moves Current EP. */
+export const NewEp: Story = {
+	args: { columns: makeEpColumns(ALL), showThreatMetrics: true, showNewEp: true, children: rows(makeStatWeightsResult(), ALL, true, true, true) },
 };
 
 /** Scrolled inside a short dialog: the header, and the rule under it, stay put while the rows pass beneath. */
@@ -113,7 +114,6 @@ export const ScrolledUnderHeader: Story = {
 export const GearPlanner: Story = {
 	args: {
 		columns: makeEpColumns({ damage: false, healing: false, threat: false }),
-		showEpRatios: false,
 		showUpdateColumn: false,
 		children: rows(null, DAMAGE, false, false),
 	},

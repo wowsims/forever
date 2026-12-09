@@ -1,29 +1,25 @@
-import type { EpMetric, StatWeightsResult } from '@generated/proto/api';
+import type { StatWeightsResult } from '@generated/proto/api';
 import type { Player } from '@sim/player/player';
 import type { Stats, UnitStat } from '@sim/proto/stats';
 import type { StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
 import { Table } from '@ui-kit/Table';
-import { type ReactNode, useCallback } from 'react';
+import type { ReactNode } from 'react';
 
 import type { EpMetricInfo } from '../../model/ep_plan';
-import type { CombinedEp } from '../../model/ep_result';
+import type { CombinedEp, EpEntry } from '../../model/ep_result';
 import type { EpStatSet } from '../../model/ep_unit_stats';
 import { isEpStat } from '../../model/ep_unit_stats';
-import { EpRatiosRow } from './EpRatiosRow';
 import { EpWeightsHeader } from './EpWeightsHeader';
 import { StatWeightRow } from './StatWeightRow';
-import type { ComputeEpAction, EpColumn, StatsType } from './types';
+import type { EpColumn, StatsType } from './types';
 
 export interface EpWeightsTableViewProps {
 	columns: EpColumn[];
 	statsType: StatsType;
-	epRatios: number[];
-	onEpRatioChange: (metric: EpMetric, value: number) => void;
-	computeEp: ComputeEpAction;
 	showThreatMetrics: boolean;
-	showEpRatios: boolean;
-	/** The Update column picks which stats a calculation writes. A gear planner has no calculation. */
+	/** The Weigh column picks which stats a calculation weighs and Apply writes. A gear planner has no calculation. */
 	showUpdateColumn?: boolean;
+	showNewEp?: boolean;
 	statAction?: ReactNode;
 	children: ReactNode;
 }
@@ -31,12 +27,9 @@ export interface EpWeightsTableViewProps {
 export const EpWeightsTableView = ({
 	columns,
 	statsType,
-	epRatios,
-	onEpRatioChange,
-	computeEp,
 	showThreatMetrics,
-	showEpRatios,
 	showUpdateColumn = true,
+	showNewEp = false,
 	statAction,
 	children,
 }: EpWeightsTableViewProps) => (
@@ -47,16 +40,13 @@ export const EpWeightsTableView = ({
 			className={[showThreatMetrics && 'max-lg:pr-0', `stats-type-${statsType}`]}
 			data-stats-type={statsType}>
 			<thead>
-				<EpWeightsHeader columns={columns} showThreatMetrics={showThreatMetrics} showUpdateColumn={showUpdateColumn} statAction={statAction} />
-				{showEpRatios && (
-					<EpRatiosRow
-						columns={columns}
-						epRatios={epRatios}
-						onEpRatioChange={onEpRatioChange}
-						computeEp={computeEp}
-						showThreatMetrics={showThreatMetrics}
-					/>
-				)}
+				<EpWeightsHeader
+					columns={columns}
+					showThreatMetrics={showThreatMetrics}
+					showUpdateColumn={showUpdateColumn}
+					showNewEp={showNewEp}
+					statAction={statAction}
+				/>
 			</thead>
 			<tbody>{children}</tbody>
 		</Table>
@@ -65,22 +55,24 @@ export const EpWeightsTableView = ({
 
 export interface EpWeightsTableProps {
 	columns: EpColumn[];
+	/** The metrics with a column in the table. */
 	metrics: readonly EpMetricInfo[];
 	stats: UnitStat[];
+	referenceTags: (stat: UnitStat) => string[];
 	statsType: StatsType;
 	result: StatWeightsResult | null;
 	epRatios: number[];
 	combinedEp: CombinedEp | null;
+	newEpEntries?: readonly EpEntry[];
 	epWeights: Stats;
 	settings: StatWeightActionSettings;
 	player: Player<any>;
 	epStatSet: EpStatSet;
-	isReferenceStat: (stat: UnitStat) => boolean;
+	lockedReason: (stat: UnitStat) => string | undefined;
 	isExcluded: (stat: UnitStat) => boolean;
-	computeEp: ComputeEpAction;
 	showThreatMetrics: boolean;
-	showEpRatios: boolean;
 	showUpdateColumn?: boolean;
+	showNewEp?: boolean;
 	statAction?: ReactNode;
 }
 
@@ -88,60 +80,50 @@ export const EpWeightsTable = ({
 	columns,
 	metrics,
 	stats,
+	referenceTags,
 	statsType,
 	result,
 	epRatios,
 	combinedEp,
+	newEpEntries,
 	epWeights,
 	settings,
 	player,
 	epStatSet,
-	isReferenceStat,
+	lockedReason,
 	isExcluded,
-	computeEp,
 	showThreatMetrics,
-	showEpRatios,
 	showUpdateColumn = true,
+	showNewEp = false,
 	statAction,
-}: EpWeightsTableProps) => {
-	const onEpRatioChange = useCallback(
-		(metric: EpMetric, value: number) => {
-			const next = player.getEpRatios();
-			next[metric] = value;
-			player.setEpRatios(next);
-		},
-		[player],
-	);
-
-	return (
-		<EpWeightsTableView
-			columns={columns}
-			statsType={statsType}
-			epRatios={epRatios}
-			onEpRatioChange={onEpRatioChange}
-			computeEp={computeEp}
-			showThreatMetrics={showThreatMetrics}
-			showEpRatios={showEpRatios}
-			showUpdateColumn={showUpdateColumn}
-			statAction={statAction}>
-			{stats.map(stat => (
-				<StatWeightRow
-					key={stat.getKey()}
-					stat={stat}
-					metrics={metrics}
-					result={result}
-					epRatios={epRatios}
-					combinedEp={combinedEp}
-					epWeights={epWeights}
-					settings={settings}
-					player={player}
-					isReferenceStat={isReferenceStat}
-					isExcluded={isExcluded}
-					includable={isEpStat(stat, epStatSet)}
-					showThreatMetrics={showThreatMetrics}
-					showUpdateColumn={showUpdateColumn}
-				/>
-			))}
-		</EpWeightsTableView>
-	);
-};
+}: EpWeightsTableProps) => (
+	<EpWeightsTableView
+		columns={columns}
+		statsType={statsType}
+		showThreatMetrics={showThreatMetrics}
+		showUpdateColumn={showUpdateColumn}
+		showNewEp={showNewEp}
+		statAction={statAction}>
+		{stats.map(stat => (
+			<StatWeightRow
+				key={stat.getKey()}
+				stat={stat}
+				metrics={metrics}
+				referenceTags={referenceTags(stat)}
+				result={result}
+				epRatios={epRatios}
+				combinedEp={combinedEp}
+				newEpEntries={newEpEntries}
+				showNewEp={showNewEp}
+				epWeights={epWeights}
+				settings={settings}
+				player={player}
+				lockedReason={lockedReason}
+				isExcluded={isExcluded}
+				includable={isEpStat(stat, epStatSet)}
+				showThreatMetrics={showThreatMetrics}
+				showUpdateColumn={showUpdateColumn}
+			/>
+		))}
+	</EpWeightsTableView>
+);

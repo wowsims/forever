@@ -3573,10 +3573,9 @@
 					"weights": "Weights",
 					"settings": "Settings",
 					"show_as": "Show as:",
-					"dps_tps_reference": "DPS/TPS reference:",
-					"healing_reference": "Healing reference:",
-					"mitigation_reference": "Mitigation reference:",
-					"reference_description": "The above stat selectors control which reference stat is used for EP normalisation for the different EP columns.",
+					"dps_tps_reference": "DPS/TPS reference",
+					"healing_reference": "Healing reference",
+					"mitigation_reference": "Mitigation reference",
 					"simulated_step_percent": "{{sign}}{{percent}}%",
 					"simulated_step": "Simulated step: {{step}}",
 					"simulated_step_description": "After a calculation, the help icon next to each stat name gives the simulated step, how far the sim moved that stat to measure it. ± ran it both lower and higher, + only higher.",
@@ -3588,6 +3587,18 @@
 					"ep_ratio": "EP Ratio",
 					"update_ep": "Update EP",
 					"calculate": "Calculate",
+					"run": {
+						"none": "No run yet for this setup.",
+						"last_run": "Last run",
+						"iterations": "{{iterations}} iterations over all stats",
+						"targeted": "target ±{{target}}: {{metric}}",
+						"not_targeted": "± not held: {{metric}}",
+						"setup_changed": "setup changed since this run",
+						"earlier_setup": "The EPs below are of the earlier setup.",
+						"calculate_target": "Calculate · {{metric}} to ±{{target}}",
+						"calculate_iterations": "Calculate · {{iterations}} iterations",
+						"calculate_again": "Calculate again"
+					},
 					"compute_weighted_ep": "Compute Weighted EP",
 					"dps_weight": {
 						"label": "DPS Weight",
@@ -3641,8 +3652,39 @@
 						"label": "Current EP",
 						"tooltip": "Current EP Weights. Used to sort the gear selector menus."
 					},
+					"new_ep": {
+						"label": "New EP",
+						"tooltip": "What Apply to Current EP writes: each metric's value times its ratio, added up."
+					},
+					"formula": {
+						"add_metric": "Add metric",
+						"no_terms": "Give a metric a ratio first.",
+						"apply": "Apply to Current EP",
+						"apply_metric": "Apply {{metric}} to Current EP",
+						"widest": "widest ± {{ci}} ({{stat}})",
+						"hidden_columns": "{{metric}} hidden: ratio 0, not part of New EP.",
+						"show_columns": "Show columns",
+						"hide_columns": "Hide columns with ratio 0"
+					},
+					"weigh": {
+						"locked": "The {{metric}} EPs are per point of {{reference}}, so every run weighs it.",
+						"not_weighed": "not weighed",
+						"next_run": "in the next run",
+						"kept": "kept",
+						"kept_tooltip": "Apply leaves the Current EP of a stat that is not weighed as it is."
+					},
 					"not_applicable": "N/A",
 					"not_held_to_target": "± not held to the target",
+					"column_notice": {
+						"target": "target ±{{target}}",
+						"not_held": "± not held",
+						"no_eps": "no EPs",
+						"no_weights": "no weights"
+					},
+					"reference_pick": {
+						"per": "per {{reference}}",
+						"heading": "{{columns}} per…"
+					},
 					"problems": {
 						"not_calculated": "Calculate the stat weights first.",
 						"metric_not_weighed": "The last calculation did not include {{metric}}. Calculate again.",
@@ -3652,16 +3694,12 @@
 					},
 					"column_headers": {
 						"stat": "Stat",
-						"update": "Update",
-						"ep_ratio": "EP Ratio",
-						"update_ep_button": "Update EP"
+						"weigh": "Weigh"
 					},
 					"tooltips": {
 						"normalized_by": "Normalized by {{refStatName}}.",
 						"copy_to_current_ep": "Copy to Current EP",
-						"restore_default_ep": "Restore Default EP",
-						"compute_weighted_ep": "Compute Weighted EP",
-						"compute_weighted_ep_widest": "Compute Weighted EP. The widest ± is {{ci}}, for {{stat}}."
+						"restore_default_ep": "Restore Default EP"
 					},
 					"notifications": {
 						"cancelled": "Statweight sim cancelled.",
