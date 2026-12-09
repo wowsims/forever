@@ -69,3 +69,7 @@ edge-value and regression cases above stay. When the reason is unclear, the case
 - A real sim comes from `makeIndividualSim` (`@testing/sim/individual_sim`). Fixtures shared with
   stories live under `@testing/storybook/fixtures`.
 - A mock set or option a case no longer reads goes with the case that read it.
+- The kit's `NumberField` reports on the native `change` event, so on blur or Enter. `user-event` fires no `change` on
+  Enter, so a case commits a typed value with a blur (`userEvent.tab()` or a click elsewhere).
+- A Base UI dialog takes focus a tick after it opens. That blur commits a field a case is already typing in, so a case
+  that types into a field of a dialog first waits until focus is inside the dialog.
