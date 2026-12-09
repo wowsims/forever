@@ -1873,9 +1873,9 @@ func TestExecuteCastAttackRollsWindfuryTotem(t *testing.T) {
 	}
 }
 
-// Execute's cast attack always lands and deals no damage, so Iceblade Hacker's every-hit swing
-// damage answers it as well as the damage: two per landed Execute (EV-0272).
-func TestExecuteCastAttackCastsIcebladeHackersSwingDamage(t *testing.T) {
+// Execute's cast attack deals no damage, so Iceblade Hacker's every-hit swing damage answers only
+// the damage: one per landed Execute (EV-0272).
+func TestExecuteCastsIcebladeHackersSwingDamageOnce(t *testing.T) {
 	const executeID = 20662 // The top rank.
 	gear := googleProto.Clone(core.GetGearSet("../../ui/specs/warrior/dps/gear_sets", "p1_arms").GearSet).(*proto.EquipmentSpec)
 	gear.Items[mainHandSlot] = &proto.ItemSpec{Id: 13952}
@@ -1909,8 +1909,8 @@ func TestExecuteCastAttackCastsIcebladeHackersSwingDamage(t *testing.T) {
 		execute.SkipCastAndApplyEffects(sim, target)
 		stepPastBatch(t, sim)
 	}
-	if got := swingDamage.SpellMetrics[target.UnitIndex].Casts; got != 2*casts {
-		t.Errorf("%d landed Executes cast the swing damage %d times, want %d", casts, got, 2*casts)
+	if got := swingDamage.SpellMetrics[target.UnitIndex].Casts; got != casts {
+		t.Errorf("%d landed Executes cast the swing damage %d times, want %d", casts, got, casts)
 	}
 }
 

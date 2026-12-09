@@ -2197,8 +2197,8 @@ func TestWhiteObsidianWandProcsOnLandedShotsAndCheapensTheNextSpell(t *testing.T
 }
 
 // Iceblade Hacker 13952 carries both its procs: every landed main-hand swing casts 1298414 on the
-// target, and 1298416 casts its Frostbolt. A landed main-hand special that deals no damage casts
-// 1298414 too.
+// target, and 1298416 casts its Frostbolt. A landed main-hand special that deals no damage does
+// not cast 1298414 (EV-0195).
 func TestIcebladeHackerCarriesBothProcs(t *testing.T) {
 	editSpellRow(t, 1298414, func(s *spelldata.Spell) { s.Attr[dbcenums.ATTR_INDEX_EX_3] |= dbcenums.ATTR_EX_3_ALWAYS_HIT })
 	sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: weaponSlots(13952, 0)})
@@ -2227,8 +2227,8 @@ func TestIcebladeHackerCarriesBothProcs(t *testing.T) {
 	sunder := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit}
 	character.OnSpellHitDealt(sim, sunder, &core.SpellResult{Target: enemy, Outcome: core.OutcomeHit})
 	stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
-	if casts(chill) != 2 {
-		t.Errorf("a landed special that deals no damage left the swing damage at %d casts in all, want 2", casts(chill))
+	if casts(chill) != 1 {
+		t.Errorf("a landed special that deals no damage left the swing damage at %d casts in all, want 1", casts(chill))
 	}
 	for range 500 {
 		chill.Cast(sim, enemy)

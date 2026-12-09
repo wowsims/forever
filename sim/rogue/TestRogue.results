@@ -561,8 +561,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-DreadfrostSaber-274603"
  value: {
-  dps: 952.33091
-  tps: 676.15495
+  dps: 953.46183
+  tps: 676.9579
   hps: 53.62917
  }
 }
@@ -1225,8 +1225,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-IcebladeHacker-13952"
  value: {
-  dps: 990.10126
-  tps: 702.9719
+  dps: 982.58034
+  tps: 697.63204
   hps: 57.08583
  }
 }

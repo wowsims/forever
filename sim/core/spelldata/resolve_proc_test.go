@@ -177,15 +177,14 @@ func TestWeaponProcHearsALandedHitThatDealsNoDamage(t *testing.T) {
 	}
 }
 
-// A spell that fires on every main-hand hit hears a landed hit that deals no damage. A rolled
-// main-hand spell and an every-hit spell without the main-hand bit still need damage.
-func TestEveryHitMainHandRowHearsALandedHitThatDealsNoDamage(t *testing.T) {
+// A melee spell needs damage dealt, one that fires on every main-hand hit included (EV-0195).
+func TestEveryHitMainHandRowNeedsDamageDealt(t *testing.T) {
 	withRows(t, procRows())
 
 	for _, row := range []struct {
 		id   int32
 		want bool
-	}{{2810, false}, {2820, true}, {2830, true}} {
+	}{{2810, true}, {2820, true}, {2830, true}} {
 		if got := ProcTrigger(testCharacter(), Find(row.id), noopHandler).RequireDamageDealt; got != row.want {
 			t.Errorf("%s: RequireDamageDealt = %v, want %v", Find(row.id).Name, got, row.want)
 		}
