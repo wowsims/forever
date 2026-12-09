@@ -194,6 +194,13 @@ func TestRoundDecideMatchesTheStatWeightsRule(t *testing.T) {
 		if !slices.Equal(rule.dropped, c.dropped) {
 			t.Errorf("%s: the rule dropped %v, want %v", name, rule.dropped, c.dropped)
 		}
+		if c.dropped != nil {
+			weights, _ := calcStatWeights(rule.calc())
+			weight, ci := weights.Hps.Weights.Get(intellect), rounds.HalfWidth(rounds.Z50, weights.Hps.WeightsStdev.Get(intellect), weights.SampleCounts.Get(intellect))
+			if math.Abs(weight) < ci {
+				t.Errorf("%s: intellect's HPS weight ends at %v ± %v, want it clear of 0, so only the saved state keeps HPS out", name, weight, ci)
+			}
+		}
 		if c.madeUp[agilityUnitStat].repeatsBaseline {
 			weights, _ := calcStatWeights(rule.calc())
 			epStdev := statWeightEpStdev(weights, rule.precision.EpReferenceStat, rule.precision.HpsReferenceStat, proto.StatWeightsTargetMetric_StatWeightsTargetMetricDps, agilityUnitStat)

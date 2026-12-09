@@ -140,7 +140,8 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	const precision = powerTools ? savedPrecision : STAT_WEIGHTS_PRECISION_DEFAULTS;
 	const defaultIterations = useSimStore('iterations');
 
-	// `calculateEp` writes `epValues` from `weights`, which normalisation leaves alone.
+	// `calculateEp` writes `epValues` from `weights` for each metric the run measured, which normalisation leaves alone.
+	// A metric the run dropped keeps the 0 EPs the sim gave it.
 	const result = useMemo(() => (simResult ? calculateEp(simResult, refStats) : null), [simResult, refStats]);
 	const prevSimResult = useMemo(() => result ?? emptyStatWeightsResult(), [result]);
 

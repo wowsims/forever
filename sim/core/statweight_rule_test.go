@@ -444,6 +444,9 @@ func TestStatWeightRuleDropsAMetricWhoseReferenceWeighsNothing(t *testing.T) {
 		decidedDpsAlone := decideMadeUpRun(t, dpsAlone, madeUpRun{stats: madeUp})
 
 		dropped := slices.IndexFunc(rule.targeted, func(metrics []proto.StatWeightsTargetMetric) bool { return !slices.Contains(metrics, hpsMetric) })
+		if dropped < 0 {
+			t.Fatalf("%s: HPS never left the target", c.name)
+		}
 		if dropped < madeUpFloorRound {
 			t.Fatalf("%s: HPS left the target in round %d, want a round from the floor's %d on", c.name, dropped, madeUpFloorRound)
 		}
