@@ -73,18 +73,16 @@ const RAIL_ENTRY = clsx(
 
 interface RailProps {
 	label: string;
-	/** The rail key the dialog opened on. */
-	target: string | null;
 	children: ReactNode;
 }
 
 // The rail scrolls, sideways below md, so the entry the dialog opens on can sit outside it. The rail mounts with the
 // dialog's popup, later than the dialog itself, so the scroll is its own.
-const Rail = ({ label, target, children }: RailProps) => {
+const Rail = ({ label, children }: RailProps) => {
 	const ref = useRef<HTMLElement>(null);
 	useEffect(() => {
-		if (target) ref.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' });
-	}, [target]);
+		ref.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' });
+	}, []);
 	return (
 		<nav ref={ref} aria-label={label} className={RAIL_NAV} data-testid="drops-items-rail">
 			{children}
@@ -164,7 +162,7 @@ const ItemRow = ({ entry, sources, onIncludedChange }: ItemRowProps) => {
 
 	return (
 		<div
-			className="flex h-full min-w-0 cursor-pointer items-center gap-2 px-1 hover:bg-gray-800 in-data-[stripe=even]:not-hover:bg-table-odd in-data-[stripe=odd]:not-hover:bg-table-even"
+			className="flex h-full cursor-pointer items-center gap-2 px-1 hover:bg-gray-800 in-data-[stripe=even]:not-hover:bg-table-odd in-data-[stripe=odd]:not-hover:bg-table-even"
 			data-testid="drops-item-row"
 			data-worn={worn ? '' : undefined}
 			onClick={event => {
@@ -222,10 +220,13 @@ export const DropsItemsDialogView = ({
 	const [search, setSearch] = useState('');
 	const [pick, setPick] = useState(DROPS_RAIL_ALL);
 	const [shownTarget, setShownTarget] = useState<string | null>(null);
-	// A new target picks its entry once, so an entry picked after it stays.
+	// A new target picks its entry once, so an entry picked after it stays. It clears the search, which could hide the entry.
 	if (target !== shownTarget) {
 		setShownTarget(target);
-		if (target) setPick(target);
+		if (target) {
+			setPick(target);
+			setSearch('');
+		}
 	}
 	const [filtersOpen, setFiltersOpen] = useState(false);
 	const listRef = useRef<HTMLDivElement>(null);
@@ -303,13 +304,11 @@ export const DropsItemsDialogView = ({
 				/>
 			</div>
 			<div className="flex min-h-0 flex-1 gap-(--modal-padding) max-md:flex-col max-md:gap-2">
-				{!medium ? (
-					<Rail label={t(grouping === 'slot' ? 'by_slot' : 'by_source')} target={target}>
-						{(grouping === 'slot' ? groups : [groups[0], ...parents.map(parent => parent.group)]).map(group => railEntry(group))}
-					</Rail>
-				) : grouping === 'slot' ? (
-					<Rail label={t('by_slot')} target={target}>
-						{groups.map(group => (
+				<Rail label={t(grouping === 'slot' ? 'by_slot' : 'by_source')}>
+					{!medium ? (
+						(grouping === 'slot' ? groups : [groups[0], ...parents.map(parent => parent.group)]).map(group => railEntry(group))
+					) : grouping === 'slot' ? (
+						groups.map(group => (
 							<RailRow
 								key={group.key}
 								group={group}
@@ -317,45 +316,45 @@ export const DropsItemsDialogView = ({
 								onClick={() => setPick(group.key)}
 								onIncludedChange={onIncludedChange}
 							/>
-						))}
-					</Rail>
-				) : (
-					<Rail label={t('by_source')} target={target}>
-						<RailRow
-							group={groups[0]}
-							active={groups[0].key === picked.key}
-							onClick={() => setPick(DROPS_RAIL_ALL)}
-							onIncludedChange={onIncludedChange}
-						/>
-						{parents.map(parent => {
-							const expanded = opened.has(parent.group.key);
-							return (
-								<Fragment key={parent.group.key}>
-									<RailRow
-										group={parent.group}
-										active={parent.group.key === picked.key}
-										expanded={expanded}
-										onClick={() => toggle(parent.group.key)}
-										onIncludedChange={onIncludedChange}
-									/>
-									{expanded && (
-										<div className="ms-2 grid border-s border-border pb-1">
-											{parent.leaves.map(leaf => (
-												<RailRow
-													key={leaf.key}
-													group={leaf}
-													active={leaf.key === picked.key}
-													onClick={() => setPick(leaf.key)}
-													onIncludedChange={onIncludedChange}
-												/>
-											))}
-										</div>
-									)}
-								</Fragment>
-							);
-						})}
-					</Rail>
-				)}
+						))
+					) : (
+						<>
+							<RailRow
+								group={groups[0]}
+								active={groups[0].key === picked.key}
+								onClick={() => setPick(DROPS_RAIL_ALL)}
+								onIncludedChange={onIncludedChange}
+							/>
+							{parents.map(parent => {
+								const expanded = opened.has(parent.group.key);
+								return (
+									<Fragment key={parent.group.key}>
+										<RailRow
+											group={parent.group}
+											active={parent.group.key === picked.key}
+											expanded={expanded}
+											onClick={() => toggle(parent.group.key)}
+											onIncludedChange={onIncludedChange}
+										/>
+										{expanded && (
+											<div className="ms-2 grid border-s border-border pb-1">
+												{parent.leaves.map(leaf => (
+													<RailRow
+														key={leaf.key}
+														group={leaf}
+														active={leaf.key === picked.key}
+														onClick={() => setPick(leaf.key)}
+														onIncludedChange={onIncludedChange}
+													/>
+												))}
+											</div>
+										)}
+									</Fragment>
+								);
+							})}
+						</>
+					)}
+				</Rail>
 				{grouping === 'source' && !medium && pickedParent && (
 					<nav aria-label={pickedParent.group.title} className={clsx(RAIL_NAV, 'max-md:-mt-2')} data-testid="drops-items-subrail">
 						{railEntry(pickedParent.group, {

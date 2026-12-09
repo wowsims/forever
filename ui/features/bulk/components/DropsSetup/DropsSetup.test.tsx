@@ -31,7 +31,7 @@ import {
 	WYRMTHALAK,
 } from '@testing/storybook/fixtures/bulk-drops';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -143,6 +143,7 @@ const tickSpireButWyrmthalak = () =>
 const chooseButton = () => screen.getByRole('button', { name: `${SETUP}.choose_items` });
 const openDialog = () => fireEvent.click(chooseButton());
 const dialog = () => screen.getByTestId('drops-items-dialog');
+const closeItems = () => fireEvent.click(within(dialog()).getByRole('button', { name: 'common.close' }));
 const rows = () => screen.queryAllByTestId('drops-item-row');
 const ITEMS = dropsItemsFixture();
 // A row's item, by the name it shows.
@@ -160,6 +161,9 @@ const group = (grouping: 'by_slot' | 'by_source') => fireEvent.click(within(dial
 const text = (testId: string) => screen.queryByTestId(testId)?.textContent;
 const sorted = (ids: number[]) => [...ids].sort((a, b) => a - b);
 const tiles = () => screen.getAllByTestId('drops-items-slot').map(tile => `${tile.getAttribute('aria-label')} ${tile.getAttribute('data-state')}`);
+const slotTile = (slot: BulkSimItemSlot) =>
+	screen.getAllByTestId('drops-items-slot').find(shown => shown.getAttribute('aria-label')!.startsWith(slotName(slot)))!;
+const searchValue = () => (within(dialog()).getByTestId('drops-items-search') as HTMLInputElement).value;
 
 // The md breakpoint query matches until `atWidth('phone')`.
 const MD_QUERY = '(min-width: 768px)';
@@ -272,7 +276,7 @@ describe('DropsSetup', () => {
 		expect(document.activeElement).toBe(searchBox());
 	});
 
-	it('opens the source list from a chip on its category’s tab, over the tab it showed last, with a zone’s bosses folded out', () => {
+	it('opens the source list from a chip on its category’s tab, over the tab it showed last, with a zone’s sources folded out', () => {
 		tickSpireButWyrmthalak();
 		browse();
 		fireEvent.click(within(sourcesDialog()).getAllByRole('tab')[2]);
@@ -282,12 +286,33 @@ describe('DropsSetup', () => {
 		fireEvent.click(showButton(SPIRE_CHIP));
 
 		expect(shownTab()).toBe(`${DUNGEONS}1 / 2`);
-		expect(screen.getByRole('button', { name: 'Overlord Wyrmthalak' }).getAttribute('aria-pressed')).toBe('false');
+		expect(screen.getByRole('button', { name: /^Overlord Wyrmthalak/ }).getAttribute('aria-pressed')).toBe('false');
 
 		closeSources();
 		fireEvent.click(showButton(WORLD_DROPS));
 
 		expect(shownTab()).toBe(`${WORLD_DROPS}1 / 1`);
+	});
+
+	it('focuses the box of the tile a chip opens the source list on', async () => {
+		tickSpireButWyrmthalak();
+
+		fireEvent.click(showButton(SPIRE_CHIP));
+
+		await waitFor(() => expect(document.activeElement).toBe(box('Blackrock Spire')));
+	});
+
+	it('returns focus to the search when the chip that opened the source list is gone at its close', async () => {
+		tickSpireButWyrmthalak();
+		showButton(SPIRE_CHIP).focus();
+		fireEvent.click(showButton(SPIRE_CHIP));
+		fireEvent.click(box('Blackrock Spire'));
+		fireEvent.click(box('Blackrock Spire'));
+		expect(chips()).toEqual([`${WORLD_DROPS}1`]);
+
+		closeSources();
+
+		await waitFor(() => expect(document.activeElement).toBe(searchBox()));
 	});
 
 	it('describes a zone chip by its picked and unpicked sources, and a category chip not at all', () => {
@@ -319,12 +344,12 @@ describe('DropsSetup', () => {
 		expect(loadStoredBulkDropsSources(player)).toEqual(BRS_LEAVES);
 		expect(box('Blackrock Spire').getAttribute('aria-checked')).toBe('true');
 		expect(tabs()[0]).toBe(`${DUNGEONS}1 / 2`);
-		expect(screen.queryByRole('button', { name: 'Overlord Wyrmthalak' })).toBeNull();
+		expect(screen.queryByRole('button', { name: /^Overlord Wyrmthalak/ })).toBeNull();
 
 		const bosses = screen.getByRole('button', { name: `${SETUP}.show_sources name=Blackrock Spire` });
 		fireEvent.click(bosses);
 		expect(bosses.getAttribute('aria-expanded')).toBe('true');
-		const wyrmthalak = () => screen.getByRole('button', { name: 'Overlord Wyrmthalak' });
+		const wyrmthalak = () => screen.getByRole('button', { name: /^Overlord Wyrmthalak/ });
 		expect(wyrmthalak().getAttribute('aria-pressed')).toBe('true');
 		fireEvent.click(wyrmthalak());
 
@@ -359,7 +384,7 @@ describe('DropsSetup', () => {
 	});
 
 	it('unticks every listed item from the card’s Clear, the worn one left alone, and turns Clear off with nothing ticked', () => {
-		const clear = () => screen.getByTestId('drops-items-clear') as HTMLButtonElement;
+		const clear = () => screen.getByRole('button', { name: `${SETUP}.clear_items` }) as HTMLButtonElement;
 		expect(clear().disabled).toBe(true);
 		tickEndgame();
 
@@ -457,25 +482,84 @@ describe('DropsSetup', () => {
 		tickEndgame();
 		openDialog();
 		group('by_source');
-		fireEvent.click(within(dialog()).getByRole('button', { name: 'common.close' }));
+		closeItems();
 
-		const tile = (slot: BulkSimItemSlot) =>
-			screen.getAllByTestId('drops-items-slot').find(shown => shown.getAttribute('aria-label')!.startsWith(slotName(slot)))!;
-		fireEvent.click(tile(BulkSimItemSlot.ItemSlotHands));
+		fireEvent.click(slotTile(BulkSimItemSlot.ItemSlotHands));
 
 		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`);
 		expect(sorted(rowIds())).toEqual(HANDS);
 
 		pick(slotName(BulkSimItemSlot.ItemSlotFinger));
-		fireEvent.click(within(dialog()).getByRole('button', { name: 'common.close' }));
+		closeItems();
 		openDialog();
 
 		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotFinger)}1/1`);
 
-		fireEvent.click(within(dialog()).getByRole('button', { name: 'common.close' }));
-		fireEvent.click(tile(BulkSimItemSlot.ItemSlotHands));
+		closeItems();
+		fireEvent.click(slotTile(BulkSimItemSlot.ItemSlotHands));
 
 		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`);
+	});
+
+	it('clears the dialog’s search when a slot tile opens it, and keeps it when Choose items does', () => {
+		tickEndgame();
+		openDialog();
+		search('claws');
+		closeItems();
+
+		fireEvent.click(slotTile(BulkSimItemSlot.ItemSlotFinger));
+
+		expect(searchValue()).toBe('');
+		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotFinger)}1/1`);
+
+		search('claws');
+		closeItems();
+		openDialog();
+
+		expect(searchValue()).toBe('claws');
+	});
+
+	it('scrolls the rail to the entry the dialog opens on', async () => {
+		tickEndgame();
+		const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+		const scrolledTo = () => scrolled.mock.contexts.map(element => (element as Element).textContent);
+
+		fireEvent.click(slotTile(BulkSimItemSlot.ItemSlotHandWeapon));
+
+		expect(scrolledTo()).toEqual([`${slotName(BulkSimItemSlot.ItemSlotHandWeapon)}2/2`]);
+
+		pick(slotName(BulkSimItemSlot.ItemSlotFinger));
+		closeItems();
+		await waitFor(() => expect(screen.queryByTestId('drops-items-dialog')).toBeNull());
+		scrolled.mockClear();
+		openDialog();
+
+		expect(scrolledTo()).toEqual([`${slotName(BulkSimItemSlot.ItemSlotFinger)}1/1`]);
+		scrolled.mockRestore();
+	});
+
+	it('lists the items across as many columns as the list’s width holds', () => {
+		cleanup();
+		// Only the list's pane reports a width. Every other observer hears nothing, as in happy-dom.
+		vi.stubGlobal(
+			'ResizeObserver',
+			class {
+				constructor(readonly report: ResizeObserverCallback) {}
+				observe(element: Element) {
+					if (element.querySelector(':scope > [data-testid="drops-item-list"]'))
+						this.report([{ contentRect: { width: 1000 } } as ResizeObserverEntry], this as unknown as ResizeObserver);
+				}
+				unobserve() {}
+				disconnect() {}
+			},
+		);
+		mount();
+		tickEndgame();
+		openDialog();
+
+		expect([...screen.getByTestId('virtual-list').children].map(shown => within(shown as HTMLElement).queryAllByTestId('drops-item-row').length)).toEqual([
+			2, 2, 2, 2,
+		]);
 	});
 
 	it('goes back to All when the grouping changes', () => {

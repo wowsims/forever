@@ -39,7 +39,7 @@ export const DropsItemsCardView = ({ list, hidden, onChoose, onClear }: DropsIte
 				<Button size="sm" disabled={list.items.length === 0} onClick={() => onChoose()}>
 					{t('choose_items')}
 				</Button>
-				<Button variant="link" size="sm" data-testid="drops-items-clear" disabled={ticked === 0} onClick={onClear}>
+				<Button variant="link" size="sm" aria-label={t('clear_items')} data-testid="drops-items-clear" disabled={ticked === 0} onClick={onClear}>
 					{i18n.t('common.clear')}
 				</Button>
 			</div>

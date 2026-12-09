@@ -2,7 +2,7 @@ import type { BulkResultRowViewProps } from '@features/bulk/components/BulkResul
 import type { DropsBossCardViewProps } from '@features/bulk/components/DropsBossCard';
 import type { DropsItemLabelProps } from '@features/bulk/components/DropsItemLabel';
 import { type DropsItemList, dropsItemList, dropsUsableItems } from '@features/bulk/model/drops/items';
-import { dropsItemSourceKeys, type DropsNames, type DropsSourceNode, dropsSourceTree } from '@features/bulk/model/drops/sources';
+import { dropsItemSourceKeys, type DropsNames, type DropsQuickPick, type DropsSourceNode, dropsSourceTree } from '@features/bulk/model/drops/sources';
 import { rankEncounterResults } from '@features/bulk/model/results/results';
 import { DistributionMetrics } from '@generated/proto/api';
 import { ArmorType, Class, Faction, HandType, ItemQuality, ItemSlot, ItemType, Profession, WeaponType } from '@generated/proto/common';
@@ -182,6 +182,12 @@ export const dropsItemListFixture = (): DropsItemList => {
 /** The Sources tree with the dungeon bosses ticked. */
 export const dropsTickedFixture = (): ReadonlySet<string> =>
 	new Set(['drop:1583:10429', 'drop:1583:10363', 'drop:1583:9568', 'drop:2017:10440', 'drop:2017:10435']);
+
+export const dropsQuickPicksFixture = (): DropsQuickPick[] => [
+	{ id: 'endgame_dungeons', keys: [] },
+	{ id: 'all_dungeons', keys: [] },
+	{ id: 'world_drops', keys: [] },
+];
 
 export const DROPS_CURRENT_DPS = 750;
 export const DROPS_ITERATIONS = 10_000;

@@ -6,7 +6,7 @@ import { usePlayer } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { bulkState } from '@sim/settings/bulk_settings';
 import { Box } from '@ui-kit/Box';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, type RefObject, useMemo, useRef, useState } from 'react';
 
 import { useBulkState } from '../../hooks/useBulkState';
 import { useDropsSetup } from '../../hooks/useDropsSetup';
@@ -61,6 +61,18 @@ export const DropsSetup = () => {
 	const [grouping, setGrouping] = useState<DropsGrouping>('slot');
 	const [choose, setChoose] = useState<{ open: boolean; target: string | null }>({ open: false, target: null });
 	const [browse, setBrowse] = useState<{ open: boolean; target: string | null }>({ open: false, target: null });
+	const searchRef = useRef<HTMLInputElement>(null);
+	const browseOpener = useRef<Element | null>(null);
+	// A chip that opened the source list leaves the page when the dialog unticks its zone or fills its category. Focus
+	// then goes to the search at the close.
+	const browseReturn = useMemo<RefObject<HTMLElement | null>>(
+		() => ({
+			get current() {
+				return browseOpener.current?.isConnected === false ? searchRef.current : null;
+			},
+		}),
+		[],
+	);
 	const onTick = (node: DropsSourceNode, checked: boolean) => setDropsSources(player, dropsTicksAfter(bulkState(player).dropsSources, node, checked));
 
 	return (
@@ -75,13 +87,18 @@ export const DropsSetup = () => {
 						onQuickPick={pick =>
 							setDropsSources(player, pick === 'clear' ? [] : dropsTicksAfter(bulkState(player).dropsSources, { leafKeys: pick.keys }, true))
 						}
-						onBrowse={node => setBrowse({ open: true, target: node?.key ?? null })}
+						onBrowse={node => {
+							browseOpener.current = document.activeElement;
+							setBrowse({ open: true, target: node?.key ?? null });
+						}}
 						items={dropsTickCount(list.items).total}
+						searchRef={searchRef}
 					/>
 					<DropsSourcesDialogView
 						open={browse.open}
 						onOpenChange={open => setBrowse({ open, target: null })}
 						target={browse.target}
+						finalFocus={browseReturn}
 						tree={tree}
 						ticked={ticked}
 						onTick={onTick}

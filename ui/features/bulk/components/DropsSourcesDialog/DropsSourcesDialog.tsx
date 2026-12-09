@@ -19,6 +19,8 @@ export interface DropsSourcesDialogViewProps {
 	onTick: (node: DropsSourceNode, checked: boolean) => void;
 	/** The key of a category or of a node under one. The dialog opens on its tab, with its tile open, in view and focused. */
 	target?: string | null;
+	/** Where focus goes at the close. An empty one leaves it to the dialog. */
+	finalFocus?: RefObject<HTMLElement | null>;
 }
 
 const t = (key: string, values: Record<string, unknown> = {}) => i18n.t(`bulk_tab.drops.setup.${key}`, values);
@@ -54,7 +56,7 @@ const SourceTile = ({ node, ticked, onTick, focusRef }: SourceTileProps) => {
 	const frame = useRef<HTMLDivElement>(null);
 	const metaId = useId();
 	const state = dropsNodeState(node, ticked);
-	// A tile can stay mounted from an earlier opening, so its bosses fold out whenever it becomes the target.
+	// A tile can stay mounted from an earlier opening, so its sources fold out whenever it becomes the target.
 	if (targeted !== wasTargeted) {
 		setWasTargeted(targeted);
 		if (targeted && zone) setOpen(true);
@@ -103,20 +105,19 @@ const SourceTile = ({ node, ticked, onTick, focusRef }: SourceTileProps) => {
 			</div>
 			{open && (
 				<div className="-mx-2 -mb-2 flex flex-wrap gap-2 bg-background p-2">
-					{node.children.map(boss => {
-						const pressed = ticked.has(boss.key);
+					{node.children.map(source => {
+						const pressed = ticked.has(source.key);
 						return (
 							<Button
-								key={boss.key}
+								key={source.key}
 								variant={pressed ? 'field' : 'outline-field'}
 								size="sm"
 								aria-pressed={pressed}
-								aria-label={boss.label}
 								className="max-w-full min-w-0"
-								onClick={() => onTick(boss, !pressed)}>
+								onClick={() => onTick(source, !pressed)}>
 								<Icon name={pressed ? 'check' : 'plus'} fixedWidth className={pressed ? 'shrink-0 text-primary' : 'shrink-0 text-gray-400'} />
-								<span className="truncate">{boss.label}</span>
-								<span className="shrink-0 text-gray-400 tabular-nums">{boss.itemIds.length}</span>
+								<span className="truncate">{source.label}</span>
+								<span className="shrink-0 text-gray-400 tabular-nums">{source.itemIds.length}</span>
 							</Button>
 						);
 					})}
@@ -127,7 +128,7 @@ const SourceTile = ({ node, ticked, onTick, focusRef }: SourceTileProps) => {
 };
 
 // Only the open tab mounts its tiles, since Quests and Vendors hold many zones.
-export const DropsSourcesDialogView = ({ open, onOpenChange, tree, ticked, onTick, target = null }: DropsSourcesDialogViewProps) => {
+export const DropsSourcesDialogView = ({ open, onOpenChange, tree, ticked, onTick, target = null, finalFocus }: DropsSourcesDialogViewProps) => {
 	const [tab, setTab] = useState<string | null>(null);
 	const [shownTarget, setShownTarget] = useState<string | null>(null);
 	const targetBox = useRef<HTMLElement>(null);
@@ -140,7 +141,14 @@ export const DropsSourcesDialogView = ({ open, onOpenChange, tree, ticked, onTic
 	const active = tree.find(category => tabId(category) === tab) ?? tree[0];
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange} initialFocus={targetBox} size="xl" title={t('sources_title')} testId="drops-sources-dialog">
+		<Dialog
+			open={open}
+			onOpenChange={onOpenChange}
+			initialFocus={targetBox}
+			finalFocus={finalFocus}
+			size="xl"
+			title={t('sources_title')}
+			testId="drops-sources-dialog">
 			{active === undefined ? (
 				<p className="mb-0 text-gray-400">{t('sources_none')}</p>
 			) : (

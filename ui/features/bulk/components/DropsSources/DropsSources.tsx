@@ -32,6 +32,8 @@ export interface DropsSourcesViewProps {
 	onBrowse: (node?: DropsSourceNode) => void;
 	/** The distinct items of the ticked sources, as the Items card counts them. */
 	items: number;
+	/** The search field, which takes focus when a chip that held it leaves. */
+	searchRef: RefObject<HTMLInputElement | null>;
 }
 
 const t = (key: string, values: Record<string, unknown> = {}) => i18n.t(`bulk_tab.drops.setup.${key}`, values);
@@ -160,7 +162,9 @@ interface SourceChipProps {
 const SourceChip = ({ chip, ticked, listsSources, onShow, onRemove }: SourceChipProps) => {
 	const { node, detail, ticks } = chip;
 	const tooltipId = useId();
-	const name = [node.label, ...(detail ? [detail] : []), ...(ticks ? [t('sources_of', { ticked: ticks.leaves, total: node.leafKeys.length })] : [])];
+	const name = [node.label, ...(detail ? [detail] : []), ...(ticks ? [t('sources_of', { ticked: ticks.leaves, total: node.leafKeys.length })] : [])].join(
+		', ',
+	);
 	const names = (sources: readonly DropsSourceNode[]) => sources.map(source => source.label).join(', ');
 	const picked = node.children.filter(source => ticked.has(source.key));
 	const unpicked = node.children.filter(source => !ticked.has(source.key));
@@ -170,7 +174,7 @@ const SourceChip = ({ chip, ticked, listsSources, onShow, onRemove }: SourceChip
 			<Chip
 				nameProps={{
 					className: 'ui-chip-name min-w-0',
-					'aria-label': t('show_source', { name: name.join(', ') }),
+					'aria-label': t('show_source', { name }),
 					...(listsSources ? { 'aria-describedby': `${tooltipId}-text`, ...tooltipAnchorProps(tooltipId) } : {}),
 				}}
 				className="max-w-full min-w-0"
@@ -192,7 +196,7 @@ const SourceChip = ({ chip, ticked, listsSources, onShow, onRemove }: SourceChip
 					</span>
 				}
 				confirmDelete={false}
-				deleteLabel={t('remove', { name: name.join(', ') })}
+				deleteLabel={t('remove', { name })}
 				onDelete={onRemove}
 				testId="drops-source-chip"
 			/>
@@ -209,7 +213,7 @@ const SourceChip = ({ chip, ticked, listsSources, onShow, onRemove }: SourceChip
 						align="start"
 						maxWidth={twoColumns ? 'max-w-tooltip-dropdown max-md:max-w-tooltip-sm' : undefined}
 						content={
-							<ul className={clsx('m-0 list-none p-0', twoColumns && 'columns-2 gap-x-4')}>
+							<ul aria-hidden className={clsx('m-0 list-none p-0', twoColumns && 'columns-2 gap-x-4')}>
 								{node.children.map(source => (
 									<li key={source.key} className={clsx('break-inside-avoid truncate py-px', !ticked.has(source.key) && 'opacity-40')}>
 										{source.label}
@@ -224,14 +228,13 @@ const SourceChip = ({ chip, ticked, listsSources, onShow, onRemove }: SourceChip
 	);
 };
 
-export const DropsSourcesView = ({ tree, ticked, onTick, quickPicks, onQuickPick, onBrowse, items }: DropsSourcesViewProps) => {
+export const DropsSourcesView = ({ tree, ticked, onTick, quickPicks, onQuickPick, onBrowse, items, searchRef }: DropsSourcesViewProps) => {
 	const chips = useMemo(() => dropsSourceChips(tree, ticked), [tree, ticked]);
 	const quickPicksLabel = useId();
-	const searchInput = useRef<HTMLInputElement>(null);
 	// A removed chip takes its delete button with it, so focus goes to the search.
 	const remove = (node: DropsSourceNode) => {
 		onTick(node, false);
-		searchInput.current?.focus();
+		searchRef.current?.focus();
 	};
 
 	return (
@@ -260,7 +263,7 @@ export const DropsSourcesView = ({ tree, ticked, onTick, quickPicks, onQuickPick
 					))}
 				</div>
 			)}
-			<SourceSearch tree={tree} ticked={ticked} onTick={onTick} inputRef={searchInput} />
+			<SourceSearch tree={tree} ticked={ticked} onTick={onTick} inputRef={searchRef} />
 			{chips.length === 0 ? (
 				<p className="mb-0 text-sm text-gray-400">{t('sources_empty')}</p>
 			) : (

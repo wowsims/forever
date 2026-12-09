@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { dropsItemListFixture, dropsTickedFixture, dropsTreeFixture } from '@testing/storybook/fixtures/bulk-drops';
+import { dropsItemListFixture, dropsQuickPicksFixture, dropsTickedFixture, dropsTreeFixture } from '@testing/storybook/fixtures/bulk-drops';
 import { fn } from 'storybook/test';
 
 import { dropsTickCount } from '../../model/drops/items';
@@ -17,14 +17,11 @@ const meta = {
 				tree={dropsTreeFixture()}
 				ticked={dropsTickedFixture()}
 				onTick={fn()}
-				quickPicks={[
-					{ id: 'endgame_dungeons', keys: [] },
-					{ id: 'all_dungeons', keys: [] },
-					{ id: 'world_drops', keys: [] },
-				]}
+				quickPicks={dropsQuickPicksFixture()}
 				onQuickPick={fn()}
 				onBrowse={fn()}
 				items={dropsTickCount(dropsItemListFixture().items).total}
+				searchRef={{ current: null }}
 			/>
 		),
 		items: <DropsItemsCardView list={dropsItemListFixture()} hidden={0} onChoose={fn()} onClear={fn()} />,

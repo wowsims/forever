@@ -1426,6 +1426,7 @@
 				"by_source": "By source",
 				"empty": "Pick a source to list its items.",
 				"choose_items": "Choose items",
+				"clear_items": "Clear items",
 				"items_ticked": "{{ticked}} of {{total}} items ticked",
 				"hidden_ticked_one": "{{count}} ticked item hidden by filters",
 				"hidden_ticked_other": "{{count}} ticked items hidden by filters",

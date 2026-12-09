@@ -496,7 +496,8 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
           ticked sources of all, as in "Scholomance 7/10", and counts the items of the ticked sources.
         - In a category whose children are leaves, such as Crafted or Reputation, each ticked leaf is one chip.
         - A press on a chip's name opens `DropsSourcesDialog` on its category's tab. A zone's or leaf's tile is
-          scrolled into view and focused, and a zone's tile has its sources folded out.
+          scrolled into view and focused, and a zone's tile has its sources folded out. When the chip is gone at the
+          close, focus goes to the search.
         - A zone's chip lists the zone's sources in a tooltip, the unticked ones faded. Screen readers get the same
           list as the chip's description, split into picked and not picked.
 - Browse all opens `DropsSourcesDialog`, with a tab per category and a tile per zone or source.
@@ -521,10 +522,13 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - how many non-worn items are ticked, of how many are listed,
     - how many ticked ones the dialog's filters hide,
     - a tile per slot with its ticked count.
-- The card's Clear link unticks every listed item, and the worn ones stay as they are.
+- The card's Clear link unticks every listed item, and the worn ones stay as they are. Screen readers hear it as
+  "Clear items", which tells it from the Sources card's Clear.
 - The card's Choose items button opens `DropsItemsDialog`, laid out like the gear picker.
-    - A press on a slot's tile opens it By slot on that slot's entry (`dropsSlotRailKey`). Choose items opens it on the
-      entry it closed with.
+    - A press on a slot's tile opens it By slot on that slot's entry (`dropsSlotRailKey`) and clears the dialog's
+      search. Filters that hide every item of the slot leave it on All. Choose items opens it on the entry it closed
+      with, the search kept.
+    - Each opening scrolls the rail to its picked entry.
     - On top sit a search field, a Filters button and the By slot / By source switch.
     - A rail holds All and then one entry per slot or source, each with its ticked and listed non-worn counts.
     - The picked entry's items sit in a `VirtualList`. A row of it holds one item per `COLUMN_MIN_WIDTH` (480) pixels

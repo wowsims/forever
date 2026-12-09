@@ -1,5 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { BLACKROCK_SPIRE, DRAKKISATH, dropsTreeFixture, MOLTEN_CORE, RAGNAROS, REND, RIVENDARE, STRATHOLME } from '@testing/storybook/fixtures/bulk-drops';
+import {
+	BLACKROCK_SPIRE,
+	DRAKKISATH,
+	dropsQuickPicksFixture,
+	dropsTreeFixture,
+	MOLTEN_CORE,
+	RAGNAROS,
+	REND,
+	RIVENDARE,
+	STRATHOLME,
+} from '@testing/storybook/fixtures/bulk-drops';
 import { fn } from 'storybook/test';
 
 import { DropsSourcesView } from './DropsSources';
@@ -12,16 +22,13 @@ const meta = {
 		tree: dropsTreeFixture(),
 		ticked: new Set<string>(),
 		onTick: fn(),
-		quickPicks: [
-			{ id: 'endgame_dungeons', keys: [] },
-			{ id: 'all_dungeons', keys: [] },
-			{ id: 'world_drops', keys: [] },
-		],
+		quickPicks: dropsQuickPicksFixture(),
 		onQuickPick: fn(),
 		onBrowse: fn(),
 		items: 0,
+		searchRef: { current: null },
 	},
-	argTypes: { tree: { control: false }, ticked: { control: false } },
+	argTypes: { tree: { control: false }, ticked: { control: false }, searchRef: { control: false } },
 	decorators: [
 		Story => (
 			<div className="w-full max-w-96">
