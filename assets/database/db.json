@@ -10434,9 +10434,7 @@
 {"id":14278,"name":"Ghostly Strike","icon":"spell_shadow_curse","hasBuff":true},
 {"id":14287,"name":"Arcane Shot","icon":"ability_impalingbolt","rank":8},
 {"id":14295,"name":"Volley","icon":"ability_marksmanship","rank":3},
-{"id":14301,"name":"Immolation Trap","icon":"spell_fire_flameshock","rank":5,"hasBuff":true},
 {"id":14305,"name":"Immolation Trap","icon":"spell_fire_flameshock","rank":5},
-{"id":14315,"name":"Explosive Trap","icon":"spell_fire_selfdestruct","rank":3,"hasBuff":true},
 {"id":14317,"name":"Explosive Trap","icon":"spell_fire_selfdestruct","rank":3},
 {"id":14322,"name":"Aspect of the Hawk","icon":"spell_nature_ravenform","rank":6,"hasBuff":true},
 {"id":14325,"name":"Hunter's Mark","icon":"ability_hunter_snipershot","rank":4,"hasBuff":true},
@@ -12150,8 +12148,7 @@
 {"id":1329326,"name":"Ghostly Strike","icon":"spell_holy_removecurse","hasBuff":true},
 {"id":1329328,"name":"Venom","icon":"inv_sword_31"},
 {"id":1329549,"name":"Shank","icon":"ability_theblackarrow","rank":2},
-{"id":1329555,"name":"Reckless Swings","icon":"ability_warrior_bloodfrenzy","hasBuff":true},
-{"id":1334709,"name":"Explosive Trap","icon":"spell_fire_selfdestruct","rank":3,"hasBuff":true}
+{"id":1329555,"name":"Reckless Swings","icon":"ability_warrior_bloodfrenzy","hasBuff":true}
 ],
 "encounters":[
 {"path":"Default/Raid Target","targets":[{"path":"Default/Raid Target","target":{"id":31146,"name":"Raid Target","level":63,"stats":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,320,0,0,0,0,0,0,0,0,0,0,0,0,3731,0,1428900,0,0,0,0,0,0,0,0,0,0],"minBaseDamage":6260,"damageSpread":0.5,"swingSpeed":2,"parryHaste":true,"canCrush":true}}]},
