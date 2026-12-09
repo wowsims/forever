@@ -1,12 +1,12 @@
 import { Button } from '@ui-kit/Button';
 import { Icon } from '@ui-kit/Icon';
-import { Menu, MenuItem } from '@ui-kit/Menu';
 import { Pill } from '@ui-kit/Pill';
 import { TableHeaderCell, TableRow } from '@ui-kit/Table';
 import { tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { Fragment, type ReactNode } from 'react';
 
-import type { EpColumn, EpReferencePick } from './types';
+import { ReferenceMenu } from './ReferenceMenu';
+import type { EpColumn } from './types';
 import { EP_TOOLTIP_ID, modalText } from './utils';
 
 export interface EpWeightsHeaderProps {
@@ -16,37 +16,6 @@ export interface EpWeightsHeaderProps {
 	showNewEp?: boolean;
 	statAction?: ReactNode;
 }
-
-const ReferenceMenu = ({ pick }: { pick: EpReferencePick }) => (
-	<div className="text-xs font-normal">
-		<Menu
-			surface="menu"
-			align="end"
-			triggerRender={<Button variant="link" size="none" className="inline-flex items-center gap-1" data-testid="ref-stat-select" />}
-			trigger={
-				<>
-					{pick.label}
-					<Icon name="chevron-down" />
-				</>
-			}>
-			<li role="none" className="px-2 py-1 text-xs text-muted">
-				{pick.heading}
-			</li>
-			{pick.choices.map(({ stat, name }) => (
-				<MenuItem
-					key={stat}
-					layout="block"
-					role="menuitemradio"
-					aria-checked={stat === pick.stat}
-					data-checked={stat === pick.stat ? '' : undefined}
-					onClick={() => pick.onPick(stat)}>
-					{name}
-					{stat === pick.stat && <Icon name="check" className="ml-2" />}
-				</MenuItem>
-			))}
-		</Menu>
-	</div>
-);
 
 // Every label wraps: with threat metrics on, fourteen metric columns share the dialog's width.
 // The sticky cells draw the row's bottom rule themselves, in its transparent border's place: a
@@ -119,7 +88,20 @@ export const EpWeightsHeader = ({ columns, showThreatMetrics, showUpdateColumn =
 							{...tooltipAnchorProps(EP_TOOLTIP_ID, column.copyBlockedReason ?? column.actionTooltip)}>
 							<Icon name={isAction ? 'arrows-rotate' : 'copy'} />
 						</Button>
-						{column.reference && <ReferenceMenu pick={column.reference} />}
+						{column.reference && (
+							<div className="text-xs font-normal">
+								<ReferenceMenu
+									pick={column.reference.pick}
+									triggerRender={<Button variant="link" size="none" className="inline-flex items-center gap-1" />}
+									trigger={
+										<>
+											{column.reference.label}
+											<Icon name="chevron-down" />
+										</>
+									}
+								/>
+							</div>
+						)}
 					</TableHeaderCell>
 				</Fragment>
 			);

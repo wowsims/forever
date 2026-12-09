@@ -1,7 +1,7 @@
 import { EpMetric } from '@generated/proto/api';
 import type { UnitStat } from '@sim/proto/stats';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { makeStatWeightsResult, STAT_WEIGHT_STATS } from '@testing/storybook/fixtures/stat-weights';
+import { makeStatWeightsResult, STAT_WEIGHT_STATS, STORY_REFERENCE_PICK } from '@testing/storybook/fixtures/stat-weights';
 import { Table } from '@ui-kit/Table';
 import { fn } from 'storybook/test';
 
@@ -12,6 +12,8 @@ import { StatsType } from './types';
 const [STRENGTH, AGILITY, , CRIT] = STAT_WEIGHT_STATS;
 const dps = { metric: EpMetric.EpMetricDps, epRatio: 1 };
 const measuredDps = (stat: UnitStat) => ({ ...dps, value: epValueOf(makeStatWeightsResult(), dps.metric, stat) });
+
+const DPS_TAG = { text: 'DPS/TPS reference', pick: STORY_REFERENCE_PICK };
 
 const meta = {
 	title: 'Features/StatWeights/EpWeightsDialog/Components/StatWeightRow',
@@ -79,7 +81,7 @@ export const ReferenceStat: Story = {
 		stat: STRENGTH,
 		fullName: 'Strength',
 		shortName: 'Str',
-		referenceTags: ['DPS/TPS reference'],
+		referenceTags: [DPS_TAG],
 		currentEp: 1,
 		metrics: [measuredDps(STRENGTH)],
 		include: { value: true, lockedReason: 'The DPS EPs are per point of Strength, so every run weighs it.', onChange: fn() },
@@ -88,7 +90,7 @@ export const ReferenceStat: Story = {
 
 /** A stat that is the reference of two groups gets a tag for each. */
 export const ReferenceOfTwoGroups: Story = {
-	args: { ...ReferenceStat.args, referenceTags: ['DPS/TPS reference', 'Healing reference'] },
+	args: { ...ReferenceStat.args, referenceTags: [DPS_TAG, { text: 'Healing reference', pick: STORY_REFERENCE_PICK }] },
 };
 
 /** New EP above Current EP gets a green ▲, below it a red ▼. */

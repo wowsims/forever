@@ -18,8 +18,9 @@ import clsx from 'clsx';
 
 import type { EpMetricInfo } from '../../model/ep_plan';
 import { type CombinedEp, type EpEntry, epStatResult, epValueOf } from '../../model/ep_result';
+import { ReferenceMenu } from './ReferenceMenu';
 import { StatWeightCells } from './StatWeightCells';
-import type { MissingValue } from './types';
+import type { EpReferenceTag, MissingValue } from './types';
 import { EP_TOOLTIP_ID, statHelpLines } from './utils';
 
 /** One shown metric's pair of cells: its value (none before a run, or for a stat or metric the run did not weigh, or an excluded stat) and its EP ratio. */
@@ -61,7 +62,7 @@ export interface StatWeightRowViewProps {
 	/** The tooltip of the icon next to the stat name, one line each, with no icon without any. */
 	helpLines?: string[];
 	/** One per group of shown metrics whose EPs divide by this stat. */
-	referenceTags?: string[];
+	referenceTags?: EpReferenceTag[];
 	metrics: StatWeightRowMetric[];
 	missing?: MissingValue;
 	/** The row's weighted EP minus its current EP weight, which colours the EP cells. */
@@ -112,10 +113,18 @@ export const StatWeightRowView = ({
 						/>
 					)}
 				</span>
-				{referenceTags.map(tag => (
-					<Pill key={tag} tone="primary" size="xs" className={clsx('ml-1 font-normal', showThreatMetrics && 'max-lg:hidden')}>
-						{tag}
-					</Pill>
+				{referenceTags.map(({ text, pick }) => (
+					<ReferenceMenu
+						key={text}
+						pick={pick}
+						triggerRender={<Button variant="unstyled" className={clsx('ml-1', showThreatMetrics && 'max-lg:hidden')} />}
+						trigger={
+							<Pill tone="primary" size="xs" className="font-normal">
+								{text}
+								<Icon name="chevron-down" />
+							</Pill>
+						}
+					/>
 				))}
 			</TableCell>
 			{showUpdateColumn && (
@@ -162,7 +171,7 @@ export const StatWeightRowView = ({
 export interface StatWeightRowProps {
 	stat: UnitStat;
 	metrics: readonly EpMetricInfo[];
-	referenceTags?: string[];
+	referenceTags?: EpReferenceTag[];
 	result: StatWeightsResult | null;
 	epRatios: number[];
 	combinedEp: CombinedEp | null;

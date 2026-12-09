@@ -8,7 +8,7 @@ import { formatToNumber } from '@sim/utils/format';
 import { EP_METRICS } from '../../model/ep_plan';
 import { epMetricResult, type EpValueKind } from '../../model/ep_result';
 import type { MetricColumn } from '../../model/stats_table';
-import type { EpColumn, EpReferencePick } from './types';
+import type { EpColumn, EpColumnReference } from './types';
 
 /** One tooltip serves every anchor in the dialog, and each anchor carries its own `data-tooltip-content`. */
 export const EP_TOOLTIP_ID = 'ep-weights-tooltip';
@@ -83,7 +83,7 @@ export const buildMetricColumns = (
 	plan: EpPlan,
 	result: StatWeightsResult | null,
 	onCopy: (column: MetricColumn) => void,
-	referencePick: (metric: EpMetric) => EpReferencePick,
+	referencePick: (metric: EpMetric) => EpColumnReference,
 ): EpColumn[] =>
 	columns.map(column => {
 		const problem = missingValuesReason(result, column.metric, column.type);

@@ -62,7 +62,7 @@ import { type EpLastRun, EpRunSummary } from './EpRunSummary';
 import { type EpStatProgressHandle, HandleEpStatProgress } from './EpStatProgress';
 import { EpWeightsOptions } from './EpWeightsOptions';
 import { EpWeightsTable } from './EpWeightsTable';
-import { type ApplyEpAction, type EpColumn, type EpReferencePick, StatsType } from './types';
+import { type ApplyEpAction, type EpColumn, type EpColumnReference, type EpReferencePick, StatsType } from './types';
 import { buildMetricColumns, droppedMetricText, EP_TOOLTIP_ID, metricName, missingValuesReason, modalText, statName, targetText } from './utils';
 
 const precisionText = (key: string) => i18n.t(`sidebar.buttons.stat_weights.precision.${key}`);
@@ -264,21 +264,27 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 		[shownMetricColumns, statsType],
 	);
 
+	// One pick per group: its heading names the group's EP columns among all the shown metrics, folded or not.
+	const groupPick = useCallback(
+		(group: EpReferenceGroup): EpReferencePick => ({
+			stat: references[group],
+			heading: modalText('reference_pick.heading', {
+				columns: listOf(
+					shownMetricColumns.filter(column => column.type === 'ep' && EP_METRICS[column.metric].reference === group).map(({ label }) => label),
+				),
+			}),
+			choices: epReferenceChoices(individualConfig, group).map(stat => ({ stat, name: statName(stat) })),
+			onPick: stat => player.setRefStat(EP_REFERENCE_FIELDS[group], stat),
+		}),
+		[shownMetricColumns, references, individualConfig, player],
+	);
 	const referencePick = useCallback(
-		(metric: EpMetric): EpReferencePick => {
-			const group = EP_METRICS[metric].reference;
-			const sharing = tableMetricColumns.filter(column => column.type === 'ep' && EP_METRICS[column.metric].reference === group);
+		(metric: EpMetric): EpColumnReference => {
 			// The values divide by the result's reference until the result is computed again.
-			const shown = (result && epMetricResult(result, metric)?.reference) ?? references[group];
-			return {
-				stat: references[group],
-				label: modalText('reference_pick.per', { reference: statName(shown) }),
-				heading: modalText('reference_pick.heading', { columns: listOf(sharing.map(({ label }) => label)) }),
-				choices: epReferenceChoices(individualConfig, group).map(stat => ({ stat, name: statName(stat) })),
-				onPick: stat => player.setRefStat(EP_REFERENCE_FIELDS[group], stat),
-			};
+			const shown = (result && epMetricResult(result, metric)?.reference) ?? references[EP_METRICS[metric].reference];
+			return { label: modalText('reference_pick.per', { reference: statName(shown) }), pick: groupPick(EP_METRICS[metric].reference) };
 		},
-		[tableMetricColumns, result, references, individualConfig, player],
+		[result, references, groupPick],
 	);
 
 	const columns = useMemo(
@@ -299,9 +305,9 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 		() =>
 			REFERENCE_TAG_KEYS.filter(([group]) => metrics.some(({ reference }) => reference === group)).map(([group, key]) => ({
 				stat: references[group],
-				tag: modalText(key),
+				tag: { text: modalText(key), pick: groupPick(group) },
 			})),
-		[metrics, references],
+		[metrics, references, groupPick],
 	);
 	const referenceTags = useCallback(
 		(stat: UnitStat) => referenceRows.filter(row => stat.isStat() && stat.getStat() === row.stat).map(({ tag }) => tag),

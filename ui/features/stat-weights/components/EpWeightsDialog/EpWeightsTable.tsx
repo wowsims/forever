@@ -11,7 +11,7 @@ import type { EpStatSet } from '../../model/ep_unit_stats';
 import { isEpStat } from '../../model/ep_unit_stats';
 import { EpWeightsHeader } from './EpWeightsHeader';
 import { StatWeightRow } from './StatWeightRow';
-import type { EpColumn, StatsType } from './types';
+import type { EpColumn, EpReferenceTag, StatsType } from './types';
 
 export interface EpWeightsTableViewProps {
 	columns: EpColumn[];
@@ -58,7 +58,7 @@ export interface EpWeightsTableProps {
 	/** The metrics with a column in the table. */
 	metrics: readonly EpMetricInfo[];
 	stats: UnitStat[];
-	referenceTags: (stat: UnitStat) => string[];
+	referenceTags: (stat: UnitStat) => EpReferenceTag[];
 	statsType: StatsType;
 	result: StatWeightsResult | null;
 	epRatios: number[];

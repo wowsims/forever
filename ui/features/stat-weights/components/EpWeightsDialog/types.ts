@@ -8,20 +8,31 @@ export enum StatsType {
 	Weight = 'weight',
 }
 
-/** The reference stat an EP column divides by, and the stats it can be picked from. */
+/** The reference stat a group of EP columns divides by, and the stats it can be picked from. */
 export interface EpReferencePick {
 	stat: Stat;
-	label: string;
-	/** Names the shown columns that share the pick. */
+	/** Names the group's shown EP columns. */
 	heading: string;
 	choices: Array<{ stat: Stat; name: string }>;
 	onPick: (stat: Stat) => void;
 }
 
+/** The tag on a reference stat's row, which opens its group's pick. */
+export interface EpReferenceTag {
+	text: string;
+	pick: EpReferencePick;
+}
+
+/** An EP column's pick, with the reference its values divide by. */
+export interface EpColumnReference {
+	label: string;
+	pick: EpReferencePick;
+}
+
 export type EpColumn = StatsTableColumn & {
 	id: string;
 	notice?: { tone: PillTone; label: string; tooltip?: string };
-	reference?: EpReferencePick;
+	reference?: EpColumnReference;
 	copyBlockedReason?: string;
 	onCopy: () => void;
 };

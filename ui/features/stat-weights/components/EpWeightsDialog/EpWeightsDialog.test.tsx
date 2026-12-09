@@ -11,7 +11,7 @@ import { SimRuns } from '@sim/sim_runs';
 import { createSimStore, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
 import { formatDurationSeconds } from '@sim/utils/format';
 import { makeStatWeightsResult } from '@testing/storybook/fixtures/stat-weights';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PortalContainerContext } from '@ui-kit/hooks/usePortalContainer';
 import { useState } from 'react';
@@ -573,7 +573,7 @@ describe('EpWeightsDialog', () => {
 		expect([refTrigger('dps_weight'), refTrigger('hps_weight')]).toEqual([null, null]);
 	});
 
-	it('heads a reference menu with the shown EP columns that share its pick', async () => {
+	it('heads a reference menu with the group’s shown EP columns, folded or not', async () => {
 		host.sim.showThreatMetrics = true;
 		player.playerSpec = { isHealingSpec: false };
 		player.epRatios = [1, 0, 1, 1, 0, 1];
@@ -582,9 +582,66 @@ describe('EpWeightsDialog', () => {
 			`sidebar.buttons.stat_weights.modal.reference_pick.heading[${new Intl.ListFormat(undefined, { type: 'conjunction' }).format(columns.map(column => `sidebar.buttons.stat_weights.modal.${column}.label`))}]`;
 
 		expect((await refChoices('dps_ep')).heading).toBe(heading('dps_ep', 'tps_ep'));
-		expect((await refChoices('dtps_ep')).heading).toBe(heading('dtps_ep', 'death_ep'));
+		expect((await refChoices('dtps_ep')).heading).toBe(heading('dtps_ep', 'tmi_ep', 'death_ep'));
 		await showColumns();
 		expect((await refChoices('tmi_ep')).heading).toBe(heading('dtps_ep', 'tmi_ep', 'death_ep'));
+	});
+
+	describe('the tag on a reference row', () => {
+		const tagButton = (name: string, key: string) =>
+			within(rowFor(name) as HTMLElement).getByRole('button', { name: `sidebar.buttons.stat_weights.modal.${key}` });
+		const tagChoices = async (name: string, key: string) => {
+			await userEvent.click(tagButton(name, key));
+			const choices = screen.getAllByRole('menuitemradio').map(item => [item.textContent, item.getAttribute('aria-checked') === 'true']);
+			const heading = screen.getByRole('menu').firstElementChild!.textContent;
+			return { heading, choices };
+		};
+
+		it('picks the group’s reference, and the EP column is computed again from the measurement', async () => {
+			renderDialog();
+			await click(calculate());
+			const { measurement } = await player.computeStatWeights.mock.results[0].value;
+
+			expect((await tagChoices('Strength', 'dps_tps_reference')).choices).toEqual([
+				['Strength', true],
+				['Agility', false],
+				['Crit', false],
+			]);
+			await userEvent.click(screen.getByRole('menuitemradio', { name: 'Agility' }));
+			expect(player.getRefStat('dpsRefStat')).toBe(Stat.StatAgility);
+			expect(host.sim.recomputeStatWeights).toHaveBeenCalledExactlyOnceWith(measurement, [
+				EpPlanMetric.create({ metric: DPS, reference: Stat.StatAgility }),
+				EpPlanMetric.create({ metric: HPS, reference: Stat.StatStrength }),
+			]);
+			expect([epValue('Strength').textContent, epValue('Agility').textContent]).toEqual(['2.00', '1.00']);
+			expect(tagsOf('Agility')).toEqual(['sidebar.buttons.stat_weights.modal.dps_tps_reference']);
+		});
+
+		it('works in the Weights view, where the EP headers are hidden', async () => {
+			renderDialog();
+			await pickOption('ep-type-select', 1);
+
+			await tagChoices('Strength', 'dps_tps_reference');
+			await userEvent.click(screen.getByRole('menuitemradio', { name: 'Crit' }));
+			expect(player.getRefStat('dpsRefStat')).toBe(Stat.StatCritRating);
+		});
+
+		it('opens from a group whose columns are all folded, headed with the group’s EP columns', async () => {
+			host.sim.showThreatMetrics = true;
+			player.playerSpec = { isHealingSpec: false };
+			player.epRatios = [1, 0, 0, 0, 0, 0];
+			renderDialog();
+			const columns = ['dtps_ep', 'tmi_ep', 'death_ep'].map(column => `sidebar.buttons.stat_weights.modal.${column}.label`);
+
+			expect(headerKeys()).not.toContain('dtps_ep');
+			const { heading, choices } = await tagChoices('Armor', 'mitigation_reference');
+			expect(heading).toBe(
+				`sidebar.buttons.stat_weights.modal.reference_pick.heading[${new Intl.ListFormat(undefined, { type: 'conjunction' }).format(columns)}]`,
+			);
+			expect(choices).toContainEqual(['Armor', true]);
+			await userEvent.click(screen.getByRole('menuitemradio', { name: 'Crit' }));
+			expect(player.getRefStat('tankRefStat')).toBe(Stat.StatCritRating);
+		});
 	});
 
 	it('restores the default EPs, leaving excluded stats alone', async () => {

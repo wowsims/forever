@@ -74,18 +74,23 @@ const REFERENCE_CHOICES = [
 ];
 
 // Every metric divides by Strength, as in STAT_WEIGHTS_PLAN.
-const storyReferencePick = (): EpReferencePick => ({
+export const STORY_REFERENCE_PICK: EpReferencePick = {
 	stat: Stat.StatStrength,
-	label: 'per Strength',
 	heading: 'DPS EP and TPS EP per…',
 	choices: REFERENCE_CHOICES,
 	onPick: () => {},
-});
+};
 
 export const makeEpColumns = (
 	displayMetrics: DisplayMetrics = { damage: true, healing: false, threat: false },
 	result: StatWeightsResult | null = makeStatWeightsResult(),
 ): EpColumn[] => [
-	...buildMetricColumns(metricColumns(shownEpMetrics(displayMetrics, true)), result?.plan ?? STAT_WEIGHTS_PLAN, result, () => {}, storyReferencePick),
+	...buildMetricColumns(
+		metricColumns(shownEpMetrics(displayMetrics, true)),
+		result?.plan ?? STAT_WEIGHTS_PLAN,
+		result,
+		() => {},
+		() => ({ label: 'per Strength', pick: STORY_REFERENCE_PICK }),
+	),
 	{ ...currentEpColumn(), id: 'current-ep', onCopy: () => {} },
 ];

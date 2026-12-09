@@ -4,7 +4,7 @@ import type { DisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import type { UnitStat } from '@sim/proto/stats';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { storyStatFilter } from '@testing/storybook/fixtures/stat-filters';
-import { makeEpColumns, makeStatWeightsResult, STAT_WEIGHT_STATS } from '@testing/storybook/fixtures/stat-weights';
+import { makeEpColumns, makeStatWeightsResult, STAT_WEIGHT_STATS, STORY_REFERENCE_PICK } from '@testing/storybook/fixtures/stat-weights';
 import { Tooltip } from '@ui-kit/Tooltip';
 import { expect, fn, within } from 'storybook/test';
 
@@ -36,7 +36,7 @@ const rows = (result: StatWeightsResult | null, displayMetrics: DisplayMetrics, 
 			stat={stat}
 			fullName={NAMES[index]}
 			shortName={NAMES[index]}
-			referenceTags={showUpdateColumn && index === 0 ? ['DPS/TPS reference'] : undefined}
+			referenceTags={showUpdateColumn && index === 0 ? [{ text: 'DPS/TPS reference', pick: STORY_REFERENCE_PICK }] : undefined}
 			metrics={showUpdateColumn ? metricsOf(stat, result, displayMetrics) : []}
 			epDelta={0}
 			newEp={showNewEp && result ? epValueOf(result, EpMetric.EpMetricDps, stat)!.ep * 1.1 : undefined}
