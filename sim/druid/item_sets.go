@@ -40,7 +40,7 @@ var ItemSetGrovekeeperEclipse = core.NewItemSet(core.ItemSet{
 			row := spelldata.MustFind(1301073)
 			shared.AttachSpellDamageVersus(setBonusAura, row).ExposeToAPL(row.ID)
 		},
-		5: parsedSetBonus(spelldata.MustFind(1301242)), // Insect Swarm lasts 3 sec longer
+		5: parsedSetBonus(spelldata.MustFind(1301242)), // Insect Swarm lasts 4 sec longer
 	},
 })
 

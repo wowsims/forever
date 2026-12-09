@@ -39,7 +39,7 @@ var ItemSetWildstalkerArmor = core.NewItemSet(core.ItemSet{
 		2: shared.ParsedSetBonus(spelldata.MustFind(1300945)), // +1% attack and casting speed
 		3: shared.ParsedSetBonus(spelldata.MustFind(1301012)), // trap cooldowns -3 sec
 		4: shared.ParsedSetBonus(spelldata.MustFind(1301078)), // +36 melee attack power against Beasts
-		5: shared.ParsedSetBonus(spelldata.MustFind(1301252)), // Aimed Shot cooldown -1 sec
+		5: shared.ParsedSetBonus(spelldata.MustFind(1301252)), // Aimed Shot, Multi-Shot and Strider Kick cooldowns -1 sec
 	},
 })
 

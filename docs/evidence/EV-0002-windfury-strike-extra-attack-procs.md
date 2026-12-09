@@ -9,7 +9,7 @@
 - Date: 2026-11-14
 - Pull request: #1012
 - Later count: Windfury Totem Rank 3's attack power, §Count of the 2026-12-05 logs
-- Later count: Execute, §Count of the 2026-11-21 to 2026-12-04 reports
+- Later count: Execute, §Count of the 2026-11-21 to 2026-12-09 reports
 
 Count only clean Windfury hits. A hit is clean when the parent hit has no grant of its own and nothing else happens
 within 150 ms. Count each child in its own measured lag window. On parents with no Windfury hit, the same window expects
@@ -81,14 +81,16 @@ Run EV-0268 §Method.
 | Windfury Totem Rank 3 hit 10610, Cat Form       | +246 attack power on 220 of 220; with no extra attack power 55 of 220; any X in [240, 252] fits |
 | Windfury Totem Rank 3 hit 10610, Dire Bear Form | +246 attack power on 88 of 88; with no extra attack power 19 of 88; any X in [244, 252] fits    |
 
-## Count of the 2026-11-21 to 2026-12-04 reports
+## Count of the 2026-11-21 to 2026-12-09 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), 1,500 warrior streams on disk drawn at random from the
-  1,383 reports after hotfix push 114313 that hold an Overpower (EV-0272), too many to list
-- Game build: not recorded; every report starts after hotfix push 114313 (2026-11-20 23:47 UTC), and the hotfix each
+  1,383 reports after hotfix push 114313 that hold an Overpower (EV-0272), and the 125 warriors under Windfury Totem
+  among the streams of EV-0195 §Count of the 2026-12-08 to 2026-12-09 reports, too many to list
+- Game build: not recorded up to 2026-12-04, every report starting after hotfix push 114313 (2026-11-20 23:47 UTC);
+  1.60.1.71309 and 1.60.1.71346 by report date after the hotfix of 2026-12-08 at about 21:00 UTC. The hotfix each
   player ran is not recorded
-- Date: 2026-11-21 to 2026-12-04
-- Pull request: #1437
+- Date: 2026-11-21 to 2026-12-04, and 2026-12-08 21:00 UTC to 2026-12-09 05:00 UTC
+- Pull request: #1437, #1486
 
 A parent is an Execute's damage 20647 or a landed Mortal Strike, Bloodthirst or Heroic Strike of the warrior. Count
 parents standing alone and under the totem as in EV-0008 §Count of the 2026-11-14 to 2026-12-02 reports. A parent procs
@@ -98,9 +100,10 @@ One roll predicts q. Two rolls predict 1 − (1 − q)^2.
 
 | Parent                   | Parents | Procs | One roll | Two rolls |
 | ------------------------ | ------: | ----: | -------: | --------: |
-| Execute, damage landed   |  15,433 | 5,196 |  2,702.8 |   4,896.9 |
-| Execute, damage avoided  |   1,522 |   269 |    259.7 |     471.4 |
-| Mortal Strike and others |  43,727 | 7,685 |          |           |
+| Execute, damage landed   |  15,585 | 5,249 |  2,730.1 |   4,946.3 |
+| Execute, damage avoided  |   1,545 |   272 |    263.7 |     478.6 |
+| Mortal Strike and others |  46,498 | 8,145 |          |           |
 
-The cast attack rolls the totem on every Execute at a landed special's chance, so it always lands, and the landed
-damage rolls it again.
+- Execute: the cast attack rolls the totem on every Execute at a landed special's chance, so it always lands, and the
+  landed damage rolls it again.
+- Execute from 2026-12-08 21:00 UTC: 53 procs on 152 landed Executes, against 27.3 for one roll and 49.4 for two.
