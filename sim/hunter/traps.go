@@ -26,7 +26,10 @@ const trapLateCheckChance = 0.24
 var immolationTrapRank = spellData.ImmolationTrap.Highest()
 var immolationTrapEffectRank = spellData.ImmolationTrapTriggered.Highest()
 var explosiveTrapRank = spellData.ExplosiveTrap.Highest()
-var explosiveTrapEffectRank = spellData.ExplosiveTrapTriggered.Highest()
+
+// The triggered ladder holds each rank's ground effect beside its trap, so the trap comes from the
+// tooltip, which names it first.
+var explosiveTrapEffectRank = explosiveTrapRank.Refs()[0]
 
 func (hunter *Hunter) registerTraps() {
 	hunter.registerImmolationTrap()
@@ -91,30 +94,26 @@ func (hunter *Hunter) registerImmolationTrap() {
 
 func (hunter *Hunter) registerExplosiveTrap() {
 	hit := explosiveTrapEffectRank.EffectN(1)
-	// Effect 2 is a persistent area aura the resolvers do not read, so its dot is built here.
-	area := explosiveTrapEffectRank.EffectN(2)
+	// Effect 2 casts the ground effect, whose ticks hit every enemy in it.
+	areaRank := explosiveTrapEffectRank.EffectN(2).Trigger()
+	area := areaRank.EffectN(1)
 	tickDamage := area.Average()
 
 	config := spelldata.SpellConfig(&hunter.Unit, explosiveTrapEffectRank,
 		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.RemoveFlags(core.SpellFlagAPL),
 		spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagPassiveSpell))
+	// Reports as the placement tagged 1, so the results show the trap, its hit and its ground effect in one row.
+	config.ActionID = core.ActionID{SpellID: explosiveTrapRank.ID, Tag: 1}
 	config.DamageMultiplier = 1
 	config.ThreatMultiplier = 1
 	// The hit rolls its base once, below, and the attack power share not at all (EV-0134).
 	config.DirectVariance = 0
 
-	config.Dot = core.DotConfig{
-		IsAOE: true,
-		Aura: core.Aura{
-			ActionID: core.ActionID{SpellID: explosiveTrapEffectRank.ID},
-			Label:    explosiveTrapEffectRank.RankedLabel(&hunter.Unit),
-		},
-		NumberOfTicks: int32(explosiveTrapEffectRank.Duration() / area.Period()),
-		TickLength:    area.Period(),
-		OnTick: func(sim *core.Simulation, _ *core.Unit, dot *core.Dot) {
-			outcome := explosiveTrapEffectRank.TickOutcome(dot)
-			dot.Spell.CalcAndDealPeriodicAoeDamage(sim, tickDamage, outcome)
-		},
+	config.Dot = spelldata.DotConfig(areaRank, area, spelldata.RankLabel(areaRank, &hunter.Unit))
+	config.Dot.Aura.ActionID = config.ActionID
+	config.Dot.IsAOE = true
+	config.Dot.OnTick = func(sim *core.Simulation, _ *core.Unit, dot *core.Dot) {
+		dot.Spell.CalcAndDealPeriodicAoeDamage(sim, tickDamage, areaRank.TickOutcome(dot))
 	}
 
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
