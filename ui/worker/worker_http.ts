@@ -51,23 +51,21 @@ export const setupHttpWorker = (baseURL: string) => {
 
 	const asyncHandler: HandlerFunction = async (inputData, progress, id, msg) => {
 		const asyncApiResult = await syncHandler(inputData, noop, id, msg);
-		let outputData = new Uint8Array();
 		while (true) {
 			const progressResponse = await makeHttpApiRequest('asyncProgress', asyncApiResult, id);
 
-			// If no new data available, stop querying.
+			// The server holds a run's progress until its final one is read, unless it dropped the run.
 			if ([204, 404].includes(progressResponse.status)) {
-				break;
+				throw new Error(`The sim server no longer holds the progress of ${msg}.`);
 			}
 
-			outputData = await readHttpApiResponse(progressResponse, 'asyncProgress');
+			const outputData = await readHttpApiResponse(progressResponse, 'asyncProgress');
 			progress(outputData);
 			if (isFinalProgress(outputData)) {
-				break;
+				return outputData;
 			}
 			await sleep(50);
 		}
-		return outputData;
 	};
 
 	const noWasmConcurrency: HandlerFunction = (_data, _progress, _id, msg) => {
