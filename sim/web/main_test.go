@@ -187,7 +187,7 @@ func postProto(t *testing.T, route string, req, result googleProto.Message) int 
 }
 
 // A run no one polls is aborted and a late poll reads its aborted outcome, a polled run keeps going, and a final
-// progress no one reads is dropped.
+// progress or a parse error no one reads is dropped.
 func TestUnpolledAsyncRunIsAborted(t *testing.T) {
 	const pollTimeout = 1 * time.Second
 	player := core.WithSpec(&proto.Player{
@@ -287,5 +287,18 @@ func TestUnpolledAsyncRunIsAborted(t *testing.T) {
 	}
 	if progress, status := poll(polled); status != http.StatusNoContent {
 		t.Errorf("the polled run's unread final progress answered %d with %v", status, progress)
+	}
+
+	// A request that fails to parse has no run behind it, and its unread error is dropped as a final progress is.
+	unparsed := testServer.addNewSim()
+	unparsed.latestProgress.Store(asyncAPIHandlers["/raidSimAsync"].errorProgress(&proto.ErrorOutcome{Message: "unparsed"}))
+	unparsedDone := make(chan struct{})
+	go func() {
+		testServer.drainAsync(unparsed, nil, "", pollTimeout)
+		close(unparsedDone)
+	}()
+	returned(unparsedDone, 2*pollTimeout)
+	if progress, status := poll(&proto.AsyncAPIResult{ProgressId: unparsed.id}); status != http.StatusNoContent {
+		t.Errorf("the unparsed request's unread error answered %d with %v", status, progress)
 	}
 }

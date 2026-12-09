@@ -325,6 +325,8 @@ func (s *server) handleAsyncAPI(w http.ResponseWriter, r *http.Request) {
 		log.Print(message)
 		simProgress := s.addNewSim()
 		simProgress.latestProgress.Store(handler.errorProgress(&proto.ErrorOutcome{Message: message}))
+		// With no run behind it, a poll reads the error, or the poll check drops it unread.
+		go s.drainAsync(simProgress, nil, "", asyncProgressPollTimeout)
 		s.writeAsyncAPIResult(w, simProgress.id)
 		return
 	}
@@ -352,12 +354,18 @@ func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.Pro
 	defer silence.Stop()
 	pollCheck := time.NewTimer(pollTimeout)
 	defer pollCheck.Stop()
-	inGrace := false
+	inGrace, silenceGrace := false, false
 	for {
 		select {
 		case <-simProgress.finalRead:
 			return
 		case <-silence.C:
+			if !silenceGrace {
+				// On waking, as for the poll check, the run gets a tenth more to report again.
+				silenceGrace = true
+				silence.Reset(asyncProgressSilenceTimeout / 10)
+				break
+			}
 			// Nothing drains reporter after this, so the pipeline behind it would block
 			// on a full buffer for the process lifetime.
 			if requestId != "" {
@@ -390,6 +398,7 @@ func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.Pro
 			if progMetric == nil {
 				return
 			}
+			silenceGrace = false
 			silence.Reset(asyncProgressSilenceTimeout)
 			simProgress.latestProgress.Store(progMetric)
 			if core.IsFinalProgress(progMetric) {
