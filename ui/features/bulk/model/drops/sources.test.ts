@@ -8,9 +8,12 @@ import {
 	dropsItemSourceKeys,
 	type DropsNames,
 	dropsNodeState,
-	dropsQuickPickTicks,
+	dropsNodeTicks,
+	dropsQuickPicks,
+	dropsSourceChips,
 	dropsSourceLabel,
 	type DropsSourceNode,
+	dropsSourceSearch,
 	dropsSourceTree,
 	dropsTicksAfter,
 	tickState,
@@ -164,9 +167,9 @@ describe('drops source tree', () => {
 		expect(tickState(3, 3)).toBe('checked');
 	});
 
-	it('ticks and unticks a whole zone, sorted, keeping ticks of other nodes', () => {
+	it('ticks and unticks a whole zone, sorted and each once, keeping ticks of other nodes', () => {
 		const zone = dropsSourceTree([item(1, drop({ zoneId: 1583, npcId: 10363 }), drop({ zoneId: 1583, npcId: 9568 }))], NAMES)[0].children[0];
-		const ticked = dropsTicksAfter(['quest:139', 'crafted:1'], zone, true);
+		const ticked = dropsTicksAfter(['quest:139', 'drop:1583:9568', 'crafted:1'], zone, true);
 		expect(ticked).toEqual(['crafted:1', 'drop:1583:10363', 'drop:1583:9568', 'quest:139']);
 		expect(dropsTicksAfter([...ticked, 'drop:1583:10363'], zone, false)).toEqual(['crafted:1', 'quest:139']);
 	});
@@ -175,26 +178,161 @@ describe('drops source tree', () => {
 		expect(dropsTicksAfter(['drop:2717:11502'], treeNode('quest'), true)).toContain('drop:2717:11502');
 	});
 
-	it('adds the dungeons at the endgame level to the ticks and ignores a zone the tree lacks or the levels do not rate', () => {
-		const tree = dropsSourceTree(
-			[
-				item(1, drop({ zoneId: 1584, npcId: 9016 })),
-				item(2, drop({ zoneId: 2557, otherName: 'Trash' })),
-				item(3, drop({ zoneId: 491, otherName: 'Trash' })),
-				item(4, drop({ zoneId: 2717, npcId: 11502, difficulty: DungeonDifficulty.DifficultyRaid })),
-				item(5, drop({ zoneId: 1583, npcId: 10363 })),
-			],
+	it('counts the items and leaves under a node’s ticked leaves, each item once', () => {
+		const spire = dropsSourceTree(
+			[item(1, drop({ zoneId: 1583, npcId: 10363 }), drop({ zoneId: 1583, npcId: 9568 })), item(2, drop({ zoneId: 1583, npcId: 9568 }))],
 			NAMES,
-		);
-		const levels = new Map([
-			[1584, DROPS_ENDGAME_LEVEL],
-			[2557, 58],
-			[491, DROPS_ENDGAME_LEVEL - 1],
-			[2717, 60],
-		]);
-		expect(dropsQuickPickTicks(['quest:139', 'drop:1584:9016'], tree, levels)).toEqual(['drop:1584:9016', 'drop:2557:other:Trash', 'quest:139']);
+		)[0];
+		expect(dropsNodeTicks(spire, new Set())).toEqual({ items: 0, leaves: 0 });
+		expect(dropsNodeTicks(spire, new Set(['drop:1583:9568']))).toEqual({ items: 2, leaves: 1 });
+		expect(dropsNodeTicks(spire, new Set(['drop:1583:9568', 'drop:1583:10363', 'quest:139']))).toEqual({ items: 2, leaves: 2 });
+	});
+});
+
+// Dungeons: Blackrock Spire with three bosses, Blackrock Depths with one, Dire Maul and Razorfen Kraul with their trash.
+// Raids: Molten Core. Then a quest zone, two professions and a faction.
+const wideTree = () =>
+	dropsSourceTree(
+		[
+			item(1, drop({ zoneId: 1583, npcId: 10363 }), drop({ zoneId: 1583, npcId: 9568 })),
+			item(2, drop({ zoneId: 1583, otherName: 'Trash' })),
+			item(3, drop({ zoneId: 1584, npcId: 9016 })),
+			item(4, drop({ zoneId: 2557, otherName: 'Trash' })),
+			item(5, drop({ zoneId: 491, otherName: 'Trash' })),
+			item(6, drop({ zoneId: 2717, npcId: 11502, difficulty: DungeonDifficulty.DifficultyRaid })),
+			item(7, quest({ zoneId: 139 }), crafted(Profession.Alchemy), crafted(Profession.Blacksmithing), rep(529)),
+		],
+		NAMES,
+	);
+const SPIRE = ['drop:1583:10363', 'drop:1583:9568', 'drop:1583:other:Trash'];
+const LEVELS = new Map([
+	[1583, 60],
+	[1584, DROPS_ENDGAME_LEVEL],
+	[2557, 58],
+	[491, DROPS_ENDGAME_LEVEL - 1],
+	[2717, 60],
+]);
+const chipsOf = (ticked: string[]) =>
+	dropsSourceChips(wideTree(), new Set(ticked)).map(
+		({ node, detail, ticks }) =>
+			`${node.key}${detail ? ` (${detail})` : ''}${ticks ? ` ${ticks.leaves}/${node.leafKeys.length} items=${ticks.items}` : ''}`,
+	);
+
+describe('drops source chips', () => {
+	it('shows a fully ticked category as one chip and nothing for no tick or a key the tree does not list', () => {
+		expect(chipsOf([])).toEqual([]);
+		expect(chipsOf(['drop:2717:11502', 'drop:9999:1'])).toEqual(['drop_raid']);
 	});
 
+	it('shows a fully ticked zone as one chip, and a partly ticked zone as one chip counting its ticked leaves and their items', () => {
+		expect(chipsOf(SPIRE)).toEqual(['drop:1583']);
+		expect(chipsOf(SPIRE.slice(0, 2))).toEqual(['drop:1583 2/3 items=1']);
+		expect(chipsOf(SPIRE.slice(1))).toEqual(['drop:1583 2/3 items=2']);
+		expect(chipsOf(SPIRE.slice(0, 1))).toEqual(['drop:1583 1/3 items=1']);
+	});
+
+	it('unticks every ticked leaf of a partly ticked zone when its chip is removed, keeping the other ticks', () => {
+		const ticked = ['quest:139', ...SPIRE.slice(0, 2)];
+		const [zone] = dropsSourceChips(wideTree(), new Set(ticked));
+		expect(zone.node.key).toBe('drop:1583');
+		expect(dropsTicksAfter(ticked, zone.node, false)).toEqual(['quest:139']);
+	});
+
+	it('shows a ticked source with no zone above it under its category', () => {
+		expect(chipsOf(['quest:139', `crafted:${Profession.Alchemy}`])).toEqual([
+			'quest',
+			`crafted:${Profession.Alchemy} (bulk_tab.drops.sources.categories.crafted)`,
+		]);
+	});
+
+	it('gives one chip per dungeon for the endgame dungeons, since a category not fully ticked never collapses', () => {
+		const endgame = dropsQuickPicks(wideTree(), { dungeonLevels: LEVELS, professions: [] }).find(pick => pick.id === 'endgame_dungeons')!;
+		expect(chipsOf([...endgame.keys])).toEqual(['drop:1584', 'drop:1583', 'drop:2557']);
+	});
+});
+
+describe('drops source search', () => {
+	const search = (query: string) =>
+		dropsSourceSearch(wideTree(), query).map(({ category, hits }) => [
+			category.key,
+			hits.map(({ node, detail }) => `${node.key}${detail ? ` (${detail})` : ''}`),
+		]);
+
+	it('finds zones and bosses by any part of their label, case aside, grouped by category in tree order with a boss’s zone', () => {
+		expect(search('BLACKROCK')).toEqual([['drop_dungeon', ['drop:1584', 'drop:1583']]]);
+		expect(search('  trash ')).toEqual([
+			['drop_dungeon', ['drop:1583:other:Trash (Blackrock Spire)', 'drop:2557:other:Trash (Dire Maul)', 'drop:491:other:Trash (Razorfen Kraul)']],
+		]);
+		expect(search('ra')).toEqual([
+			[
+				'drop_dungeon',
+				[
+					'drop:1583:10363 (Blackrock Spire)',
+					'drop:1583:other:Trash (Blackrock Spire)',
+					'drop:2557:other:Trash (Dire Maul)',
+					'drop:491',
+					'drop:491:other:Trash (Razorfen Kraul)',
+				],
+			],
+			['drop_raid', ['drop:2717:11502 (Molten Core)']],
+		]);
+	});
+
+	it('marks where the query first sits in each hit’s label, case aside', () => {
+		const matches = (query: string) => dropsSourceSearch(wideTree(), query).flatMap(({ hits }) => hits.map(({ node, match }) => [node.label, match]));
+		expect(matches(' KRAUL')).toEqual([['Razorfen Kraul', [9, 14]]]);
+		expect(matches('ra').slice(0, 2)).toEqual([
+			['General Drakkisath', [4, 6]],
+			['Trash', [1, 3]],
+		]);
+	});
+
+	it('never lists a category itself and finds nothing for a query shorter than two letters', () => {
+		expect(search('bulk_tab')).toEqual([]);
+		expect(search('b')).toEqual([]);
+		expect(search(' ')).toEqual([]);
+	});
+
+	it('lists fewer than all hits of a category with many, the first ones in tree order', () => {
+		const labels = Array.from({ length: 20 }, (_unused, index) => `Trash ${String(index).padStart(2, '0')}`);
+		const tree = dropsSourceTree(
+			labels.map((label, index) => item(index + 1, drop({ zoneId: 1583, otherName: label }))),
+			NAMES,
+		);
+		const shown = dropsSourceSearch(tree, 'trash')[0].hits.map(({ node }) => node.label);
+		expect(shown.length).toBeGreaterThan(1);
+		expect(shown.length).toBeLessThan(labels.length);
+		expect(shown).toEqual(labels.slice(0, shown.length));
+	});
+});
+
+describe('drops quick picks', () => {
+	const picks = (professions: Profession[] = []) =>
+		Object.fromEntries(dropsQuickPicks(wideTree(), { dungeonLevels: LEVELS, professions }).map(pick => [pick.id, [...pick.keys].sort()]));
+
+	it('ticks the dungeons at the endgame level, every dungeon, the crafted sources of the player’s professions and every faction', () => {
+		expect(picks([Profession.Blacksmithing, Profession.Mining])).toEqual({
+			endgame_dungeons: ['drop:1583:10363', 'drop:1583:9568', 'drop:1583:other:Trash', 'drop:1584:9016', 'drop:2557:other:Trash'],
+			all_dungeons: ['drop:1583:10363', 'drop:1583:9568', 'drop:1583:other:Trash', 'drop:1584:9016', 'drop:2557:other:Trash', 'drop:491:other:Trash'],
+			my_professions: [`crafted:${Profession.Blacksmithing}`],
+			reputation: ['rep:529'],
+		});
+	});
+
+	it('offers no pick the tree has nothing for: no world drops here, and no professions without one the tree lists', () => {
+		expect(Object.keys(picks())).toEqual(['endgame_dungeons', 'all_dungeons', 'reputation']);
+		expect(Object.keys(picks([Profession.Mining]))).not.toContain('my_professions');
+	});
+
+	it('ticks every world drop', () => {
+		const tree = dropsSourceTree([item(1, worldDrop({ otherName: 'World Drop' }), worldDrop({ zoneId: 139, npcId: 1847 }))], NAMES);
+		expect(dropsQuickPicks(tree, { dungeonLevels: new Map(), professions: [] })).toEqual([
+			{ id: 'world_drops', keys: ['drop:139:1847', 'drop:0:other:World Drop'] },
+		]);
+	});
+});
+
+describe('drops source labels', () => {
 	it('labels a boss by its NPC under its zone, and a quest zone with no row as Other quests', () => {
 		expect(dropsSourceLabel('drop:1583:10363', NAMES)).toEqual({ label: 'General Drakkisath', detail: 'Blackrock Spire' });
 		expect(dropsSourceLabel('drop:491:other:Trash', NAMES)).toEqual({ label: 'Trash', detail: 'Razorfen Kraul' });

@@ -1,4 +1,4 @@
-import { ArmorType, ItemSlot, Race } from '@generated/proto/common';
+import { ArmorType, ItemSlot, Profession, Race } from '@generated/proto/common';
 import { ContentPhase, DatabaseFilters } from '@generated/proto/ui';
 import { translateBulkSlotName } from '@i18n/localization';
 import { BulkSimItemSlot } from '@sim/bulk/utils';
@@ -63,6 +63,9 @@ const SETUP = 'bulk_tab.drops.setup';
 const key = (zoneId: number, npcId: number) => `drop:${zoneId}:${npcId}`;
 const names = dropsNamesFixture();
 const BRS_LEAVES = [REND, DRAKKISATH, WYRMTHALAK].map(npc => key(BLACKROCK_SPIRE, npc)).sort();
+const WORLD_DROP = 'drop:0:other:World Drop';
+const DUNGEONS = 'bulk_tab.drops.sources.categories.drop_dungeon';
+const WORLD_DROPS = 'bulk_tab.drops.sources.categories.drop_world';
 
 const WORN_SLOTS = [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotHands];
 let player: Player<any>;
@@ -93,7 +96,12 @@ const mount = () => {
 		},
 	});
 	patchSlice(player.sim.store, 'sim', { phase: ContentPhase.ContentPhase1 });
-	seedKeyed(player.sim.store, 'players', player.storeKey, { race: Race.RaceHuman, v: zeroVersions(PLAYER_FIELDS) } as never);
+	seedKeyed(player.sim.store, 'players', player.storeKey, {
+		race: Race.RaceHuman,
+		profession1: Profession.Blacksmithing,
+		profession2: Profession.ProfessionUnknown,
+		v: zeroVersions(PLAYER_FIELDS),
+	} as never);
 	render(
 		<SimHostProvider host={{ player, sim: player.sim } as never}>
 			<DropsSetup />
@@ -102,18 +110,35 @@ const mount = () => {
 };
 
 const box = (name: string) => screen.getByRole('checkbox', { name });
-const disclose = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
-const category = 'bulk_tab.drops.sources.categories.drop_dungeon';
 const LIONHEART = ALLIANCE_ITEM_ID;
 const NON_WORN = [FELSTRIKER, BLACKBLADE, DRACORIAN, WEARABLE_ITEM_ID, MARK, DEATH_GRIPS, LIONHEART].sort((a, b) => a - b);
 const HANDS = [DRACORIAN, WEARABLE_ITEM_ID, DEATH_GRIPS, LIONHEART].sort((a, b) => a - b);
 const slotName = (slot: BulkSimItemSlot) => translateBulkSlotName(slot);
 
-const openBlackrockSpire = () => {
-	disclose(category);
-	disclose('Blackrock Spire');
-};
-const tickEndgame = () => fireEvent.click(screen.getByRole('button', { name: `${SETUP}.quick_picks.endgame_dungeons` }));
+const quickPick = (pick: string) => screen.queryByRole('button', { name: `${SETUP}.quick_picks.${pick}` });
+const tickEndgame = () => fireEvent.click(quickPick('endgame_dungeons')!);
+const chips = () => screen.queryAllByTestId('drops-source-chip').map(chip => chip.textContent);
+const removeChip = (name: string) => fireEvent.click(screen.getByRole('button', { name: `${SETUP}.remove name=${name}` }));
+const searchBox = () => screen.getByRole('combobox', { name: `${SETUP}.search_sources` });
+// Typed, since Base UI opens the list only on an input that names its type.
+const searchSources = (value: string) => fireEvent.input(searchBox(), { target: { value }, inputType: 'insertText' });
+const hits = () => screen.queryAllByRole('option').map(option => option.textContent);
+const hit = (label: string) => screen.getAllByRole('option').find(option => option.textContent!.startsWith(label))!;
+const browse = () => fireEvent.click(screen.getByRole('button', { name: `${SETUP}.browse_all` }));
+const sourcesDialog = () => screen.getByTestId('drops-sources-dialog');
+const tabs = () =>
+	within(sourcesDialog())
+		.getAllByRole('tab')
+		.map(tab => tab.textContent);
+const shownTab = () =>
+	within(sourcesDialog())
+		.getAllByRole('tab')
+		.find(tab => tab.getAttribute('aria-selected') === 'true')?.textContent;
+const showButton = (name: string) => screen.getByRole('button', { name: `${SETUP}.show_source name=${name}` });
+const closeSources = () => fireEvent.click(within(sourcesDialog()).getByRole('button', { name: 'common.close' }));
+const SPIRE_CHIP = `Blackrock Spire, ${SETUP}.sources_of ticked=2 total=3`;
+const tickSpireButWyrmthalak = () =>
+	act(() => patchBulkState(player, { dropsSources: [...BRS_LEAVES.filter(leaf => leaf !== key(BLACKROCK_SPIRE, WYRMTHALAK)), WORLD_DROP] }, ['settings']));
 
 const chooseButton = () => screen.getByRole('button', { name: `${SETUP}.choose_items` });
 const openDialog = () => fireEvent.click(chooseButton());
@@ -156,54 +181,160 @@ afterEach(() => {
 });
 
 describe('DropsSetup', () => {
-	it('ticks nothing on fresh storage and lists no item', () => {
-		expect(box(category).getAttribute('aria-checked')).toBe('false');
+	it('picks nothing on fresh storage and lists no item', () => {
+		expect(chips()).toEqual([]);
+		expect(screen.getByText(`${SETUP}.sources_empty`)).toBeTruthy();
 		expect(screen.getByText(`${SETUP}.empty`)).toBeTruthy();
 		expect(chooseButton().hasAttribute('disabled') || chooseButton().getAttribute('aria-disabled') === 'true').toBe(true);
 	});
 
-	it('ticks a zone with all its bosses, shows it mixed after unticking one, and stores the leaves', () => {
-		openBlackrockSpire();
-		fireEvent.click(box('Blackrock Spire'));
-
-		expect(box('Blackrock Spire').getAttribute('aria-checked')).toBe('true');
-		expect(loadStoredBulkDropsSources(player)).toEqual(BRS_LEAVES);
-
-		fireEvent.click(box('Overlord Wyrmthalak'));
-
-		expect(box('Blackrock Spire').getAttribute('aria-checked')).toBe('mixed');
-		expect(box(category).getAttribute('aria-checked')).toBe('mixed');
-		expect(loadStoredBulkDropsSources(player)).toEqual(BRS_LEAVES.filter(leaf => leaf !== key(BLACKROCK_SPIRE, WYRMTHALAK)));
-	});
-
-	it('opens a node from a press anywhere on its row but the box, and leaves it unticked', () => {
-		fireEvent.click(screen.getAllByTestId('drops-source-count')[0]);
-
-		expect(screen.getByRole('button', { name: category }).getAttribute('aria-expanded')).toBe('true');
-		expect(box(category).getAttribute('aria-checked')).toBe('false');
-	});
-
-	it('opens a node on its row button, with its children mounted while open', () => {
-		expect(screen.queryByRole('checkbox', { name: 'Blackrock Spire' })).toBeNull();
-		disclose(category);
-		expect(screen.getByRole('button', { name: category }).getAttribute('aria-expanded')).toBe('true');
-		expect(screen.queryByRole('checkbox', { name: 'Overlord Wyrmthalak' })).toBeNull();
-		disclose('Blackrock Spire');
-		expect(box('Overlord Wyrmthalak')).toBeTruthy();
-		disclose('Blackrock Spire');
-		expect(screen.queryByRole('checkbox', { name: 'Overlord Wyrmthalak' })).toBeNull();
-	});
-
-	it('ticks the endgame dungeons from the quick pick and clears them', () => {
+	it('ticks the endgame dungeons from the quick pick, shows the fully ticked Dungeons as one chip, and clears them', () => {
 		tickEndgame();
 
 		expect(loadStoredBulkDropsSources(player)).toEqual([...BRS_LEAVES, key(STRATHOLME, RIVENDARE), key(STRATHOLME, BARTHILAS)].sort());
-		expect(screen.queryByRole('button', { name: /molten|onyxia/i })).toBeNull();
+		expect(chips()).toEqual([`${DUNGEONS}8`]);
 
-		fireEvent.click(screen.getByRole('button', { name: 'common.clear' }));
+		fireEvent.click(screen.getByTestId('drops-sources-clear'));
 
 		expect(loadStoredBulkDropsSources(player)).toEqual([]);
-		expect(screen.getByText(`${SETUP}.empty`)).toBeTruthy();
+		expect(screen.getByText(`${SETUP}.sources_empty`)).toBeTruthy();
+	});
+
+	it('offers the picks the tree has a source for, adds to the ticks, and leaves out My professions with no crafted source', () => {
+		expect(
+			within(screen.getByRole('group', { name: `${SETUP}.quick_picks_title` }))
+				.getAllByRole('button')
+				.map(button => button.textContent),
+		).toEqual(['endgame_dungeons', 'all_dungeons', 'world_drops'].map(pick => `${SETUP}.quick_picks.${pick}`));
+		expect(quickPick('my_professions')).toBeNull();
+		expect(quickPick('reputation')).toBeNull();
+
+		fireEvent.click(quickPick('world_drops')!);
+		fireEvent.click(quickPick('all_dungeons')!);
+
+		expect(loadStoredBulkDropsSources(player)).toEqual([...BRS_LEAVES, key(STRATHOLME, RIVENDARE), key(STRATHOLME, BARTHILAS), WORLD_DROP].sort());
+	});
+
+	it('finds sources by name, grouped by category with a boss’s zone, and ticks a zone from its hit', () => {
+		searchSources('b');
+		expect(screen.queryByRole('listbox')).toBeNull();
+
+		searchSources('black');
+
+		expect(hits()).toEqual([`Blackrock Spire${SETUP}.item_count count=6`, `Warchief Rend Blackhand · Blackrock Spire${SETUP}.item_count count=3`]);
+		expect(within(hit('Warchief Rend Blackhand')).getByText('Black', { selector: 'strong' })).toBeTruthy();
+		expect(screen.getByRole('group', { name: DUNGEONS })).toBeTruthy();
+
+		fireEvent.click(hit('Blackrock Spire'));
+
+		expect(loadStoredBulkDropsSources(player)).toEqual(BRS_LEAVES);
+		expect(hit('Blackrock Spire').getAttribute('aria-selected')).toBe('true');
+		expect(chips()).toEqual(['Blackrock Spire6']);
+
+		fireEvent.click(hit('Blackrock Spire'));
+
+		expect(loadStoredBulkDropsSources(player)).toEqual([]);
+	});
+
+	it('keeps the query when it falls below two letters and the list closes', async () => {
+		searchSources('bl');
+		searchSources('b');
+		// Base UI clears the input after the closed list unmounts, a step later.
+		await act(() => new Promise(resolve => setTimeout(resolve, 100)));
+
+		expect((searchBox() as HTMLInputElement).value).toBe('b');
+	});
+
+	it('picks the highlighted hit with Enter and keeps the list open', () => {
+		searchSources('rivendare');
+		fireEvent.keyDown(searchBox(), { key: 'Enter' });
+
+		expect(loadStoredBulkDropsSources(player)).toEqual([key(STRATHOLME, RIVENDARE)]);
+		expect(chips()).toEqual(['Stratholme1/22']);
+
+		searchSources('stra');
+		fireEvent.keyDown(searchBox(), { key: 'ArrowDown' });
+		fireEvent.keyDown(searchBox(), { key: 'Enter' });
+
+		expect(loadStoredBulkDropsSources(player)).toEqual([key(STRATHOLME, RIVENDARE), key(STRATHOLME, BARTHILAS)].sort());
+
+		expect(searchBox().getAttribute('aria-expanded')).toBe('true');
+	});
+
+	it('shows a partly ticked zone as one chip with its ticked bosses and their items, and unticks them all from it', () => {
+		tickSpireButWyrmthalak();
+
+		expect(chips()).toEqual(['Blackrock Spire2/34', `${WORLD_DROPS}1`]);
+
+		removeChip(SPIRE_CHIP);
+
+		expect(loadStoredBulkDropsSources(player)).toEqual([WORLD_DROP]);
+		expect(document.activeElement).toBe(searchBox());
+	});
+
+	it('opens the source list from a chip on its category’s tab, over the tab it showed last, with a zone’s bosses folded out', () => {
+		tickSpireButWyrmthalak();
+		browse();
+		fireEvent.click(within(sourcesDialog()).getAllByRole('tab')[2]);
+		expect(shownTab()).toBe(`${WORLD_DROPS}1 / 1`);
+		closeSources();
+
+		fireEvent.click(showButton(SPIRE_CHIP));
+
+		expect(shownTab()).toBe(`${DUNGEONS}1 / 2`);
+		expect(screen.getByRole('button', { name: 'Overlord Wyrmthalak' }).getAttribute('aria-pressed')).toBe('false');
+
+		closeSources();
+		fireEvent.click(showButton(WORLD_DROPS));
+
+		expect(shownTab()).toBe(`${WORLD_DROPS}1 / 1`);
+	});
+
+	it('describes a zone chip by its picked and unpicked sources, and a category chip not at all', () => {
+		tickSpireButWyrmthalak();
+
+		const spire = showButton(SPIRE_CHIP);
+		expect(document.getElementById(spire.getAttribute('aria-describedby')!)!.textContent).toBe(
+			`${SETUP}.sources_picked names=General Drakkisath, Warchief Rend Blackhand. ${SETUP}.sources_not_picked names=Overlord Wyrmthalak`,
+		);
+		expect(showButton(WORLD_DROPS).hasAttribute('aria-describedby')).toBe(false);
+	});
+
+	it('counts the ticked sources’ items in the Sources header as the Items card does, the worn one left out, and nothing with no tick', () => {
+		expect(text('drops-sources-items')).toBe('');
+
+		tickEndgame();
+
+		expect(text('drops-sources-items')).toBe(`${SETUP}.item_count count=7`);
+		expect(text('drops-items-ticked')).toBe(`${SETUP}.items_ticked ticked=7 total=7`);
+	});
+
+	it('browses every category as tabs of tiles, ticks a zone from its tile and one boss from inside it', () => {
+		browse();
+
+		expect(tabs()).toEqual([`${DUNGEONS}0 / 2`, 'bulk_tab.drops.sources.categories.drop_raid0 / 1', `${WORLD_DROPS}0 / 1`]);
+
+		fireEvent.click(box('Blackrock Spire'));
+
+		expect(loadStoredBulkDropsSources(player)).toEqual(BRS_LEAVES);
+		expect(box('Blackrock Spire').getAttribute('aria-checked')).toBe('true');
+		expect(tabs()[0]).toBe(`${DUNGEONS}1 / 2`);
+		expect(screen.queryByRole('button', { name: 'Overlord Wyrmthalak' })).toBeNull();
+
+		const bosses = screen.getByRole('button', { name: `${SETUP}.show_sources name=Blackrock Spire` });
+		fireEvent.click(bosses);
+		expect(bosses.getAttribute('aria-expanded')).toBe('true');
+		const wyrmthalak = () => screen.getByRole('button', { name: 'Overlord Wyrmthalak' });
+		expect(wyrmthalak().getAttribute('aria-pressed')).toBe('true');
+		fireEvent.click(wyrmthalak());
+
+		expect(loadStoredBulkDropsSources(player)).toEqual(BRS_LEAVES.filter(leaf => leaf !== key(BLACKROCK_SPIRE, WYRMTHALAK)));
+		expect(box('Blackrock Spire').getAttribute('aria-checked')).toBe('mixed');
+		expect(wyrmthalak().getAttribute('aria-pressed')).toBe('false');
+
+		fireEvent.click(box('Blackrock Spire'));
+
+		expect(loadStoredBulkDropsSources(player)).toEqual(BRS_LEAVES);
 	});
 
 	it('counts the ticked items on the card, the worn one left out, with a tile for each slot the list reaches', () => {
@@ -225,6 +356,18 @@ describe('DropsSetup', () => {
 			`${slotName(BulkSimItemSlot.ItemSlotFinger)} 0/1 unchecked`,
 			`${slotName(BulkSimItemSlot.ItemSlotHandWeapon)} 2/2 checked`,
 		]);
+	});
+
+	it('unticks every listed item from the card’s Clear, the worn one left alone, and turns Clear off with nothing ticked', () => {
+		const clear = () => screen.getByTestId('drops-items-clear') as HTMLButtonElement;
+		expect(clear().disabled).toBe(true);
+		tickEndgame();
+
+		fireEvent.click(clear());
+
+		expect(text('drops-items-ticked')).toBe(`${SETUP}.items_ticked ticked=0 total=7`);
+		expect(loadStoredBulkDropsExcluded(player)).toEqual(NON_WORN);
+		expect(clear().disabled).toBe(true);
 	});
 
 	it('opens the dialog from the card on All, with every listed item once and each group’s ticked and listed counts', () => {
@@ -308,6 +451,31 @@ describe('DropsSetup', () => {
 		pick('Baron Rivendare');
 		expect(within(row(FELSTRIKER)!).getByText('Warchief Rend Blackhand')).toBeTruthy();
 		expect(within(row(FELSTRIKER)!).queryByTestId('drops-source-more')).toBeNull();
+	});
+
+	it('opens the dialog from a slot tile by slot on that slot, and from Choose items again on the pick it closed with', () => {
+		tickEndgame();
+		openDialog();
+		group('by_source');
+		fireEvent.click(within(dialog()).getByRole('button', { name: 'common.close' }));
+
+		const tile = (slot: BulkSimItemSlot) =>
+			screen.getAllByTestId('drops-items-slot').find(shown => shown.getAttribute('aria-label')!.startsWith(slotName(slot)))!;
+		fireEvent.click(tile(BulkSimItemSlot.ItemSlotHands));
+
+		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`);
+		expect(sorted(rowIds())).toEqual(HANDS);
+
+		pick(slotName(BulkSimItemSlot.ItemSlotFinger));
+		fireEvent.click(within(dialog()).getByRole('button', { name: 'common.close' }));
+		openDialog();
+
+		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotFinger)}1/1`);
+
+		fireEvent.click(within(dialog()).getByRole('button', { name: 'common.close' }));
+		fireEvent.click(tile(BulkSimItemSlot.ItemSlotHands));
+
+		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`);
 	});
 
 	it('goes back to All when the grouping changes', () => {

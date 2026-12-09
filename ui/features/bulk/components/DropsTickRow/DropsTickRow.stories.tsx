@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Pill } from '@ui-kit/Pill';
 import { fn } from 'storybook/test';
 
 import { DropsTickRow } from './DropsTickRow';
@@ -18,11 +17,7 @@ const meta = {
 		label: 'Blackrock Spire',
 		state: 'mixed',
 		onTick: fn(),
-		count: (
-			<Pill size="xs" count className="shrink-0">
-				6
-			</Pill>
-		),
+		count: railCount(4, 5),
 		expanded: false,
 		onClick: fn(),
 	},
@@ -39,15 +34,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// A Sources tree parent, part ticked and closed, with its item count.
-export const Default: Story = {};
-
-export const Open: Story = { args: { state: 'checked', expanded: true } };
-
 // A picked parent on the items dialog's rail, with its ticked and listed counts.
-export const Rail: Story = { args: { compact: true, active: true, count: railCount(4, 5) } };
+export const Rail: Story = { args: { active: true } };
 
 // A rail row by slot, which has no chevron, every item of it worn.
 export const RailNothingToTick: Story = {
-	args: { label: 'Hands', compact: true, state: 'unchecked', disabled: true, expanded: undefined, count: railCount(0, 0) },
+	args: { label: 'Hands', state: 'unchecked', disabled: true, expanded: undefined, count: railCount(0, 0) },
 };

@@ -197,7 +197,7 @@ export const dropsNodeState = (node: DropsSourceNode, ticked: ReadonlySet<string
 	tickState(node.leafKeys.filter(key => ticked.has(key)).length, node.leafKeys.length);
 
 /** The stored ticks after a node is ticked or unticked: sorted, each once, keys not in the tree kept. */
-export const dropsTicksAfter = (ticked: readonly string[], node: DropsSourceNode, checked: boolean): string[] => {
+export const dropsTicksAfter = (ticked: readonly string[], node: Pick<DropsSourceNode, 'leafKeys'>, checked: boolean): string[] => {
 	const next = new Set(ticked);
 	for (const key of node.leafKeys) {
 		if (checked) next.add(key);
@@ -206,14 +206,117 @@ export const dropsTicksAfter = (ticked: readonly string[], node: DropsSourceNode
 	return [...next].sort();
 };
 
-// The quick pick ticks every dungeon whose loot reaches this level, rated as `dropsDungeonLevels` rates it.
+const tickedLeaves = (node: DropsSourceNode, ticked: ReadonlySet<string>): DropsSourceNode[] =>
+	node.children.length === 0 ? (ticked.has(node.key) ? [node] : []) : node.children.flatMap(child => tickedLeaves(child, ticked));
+
+interface DropsNodeTicks {
+	/** Items under the ticked leaves, each once. */
+	items: number;
+	leaves: number;
+}
+
+export const dropsNodeTicks = (node: DropsSourceNode, ticked: ReadonlySet<string>): DropsNodeTicks => {
+	const leaves = tickedLeaves(node, ticked);
+	return { items: new Set(leaves.flatMap(leaf => leaf.itemIds)).size, leaves: leaves.length };
+};
+
+export interface DropsSourceChip {
+	node: DropsSourceNode;
+	/** The category of a source with no zone above it. */
+	detail: string | null;
+	/** What is ticked under a partly ticked zone, or null when the node is fully ticked. */
+	ticks: DropsNodeTicks | null;
+}
+
+/**
+ * One chip per fully ticked category. Under a category that is partly ticked, one chip per zone with a tick, which counts
+ * its ticks when the zone is partly ticked, and one per ticked source with no zone above it. Ticks the tree does not
+ * list give no chip.
+ */
+export const dropsSourceChips = (tree: readonly DropsSourceNode[], ticked: ReadonlySet<string>): DropsSourceChip[] => {
+	const chips: DropsSourceChip[] = [];
+	for (const category of tree) {
+		const state = dropsNodeState(category, ticked);
+		if (state === 'checked') chips.push({ node: category, detail: null, ticks: null });
+		if (state !== 'mixed') continue;
+		for (const child of category.children) {
+			const childState = dropsNodeState(child, ticked);
+			if (childState === 'unchecked') continue;
+			chips.push({
+				node: child,
+				detail: child.children.length === 0 ? category.label : null,
+				ticks: childState === 'mixed' ? dropsNodeTicks(child, ticked) : null,
+			});
+		}
+	}
+	return chips;
+};
+
+export const DROPS_SEARCH_MIN_LENGTH = 2;
+const DROPS_SEARCH_GROUP_LIMIT = 8;
+
+export interface DropsSearchHit {
+	node: DropsSourceNode;
+	/** A boss's zone. */
+	detail: string | null;
+	/** Where the query first sits in the label, as start and end index. */
+	match: readonly [number, number];
+}
+
+interface DropsSearchGroup {
+	category: DropsSourceNode;
+	hits: DropsSearchHit[];
+}
+
+/** The nodes under a category whose label holds the query, in tree order. A category is never a hit. */
+export const dropsSourceSearch = (tree: readonly DropsSourceNode[], query: string): DropsSearchGroup[] => {
+	const needle = query.trim().toLowerCase();
+	if (needle.length < DROPS_SEARCH_MIN_LENGTH) return [];
+	const groups: DropsSearchGroup[] = [];
+	for (const category of tree) {
+		const hits: DropsSearchHit[] = [];
+		const add = (node: DropsSourceNode, detail: string | null) => {
+			const start = node.label.toLowerCase().indexOf(needle);
+			if (start >= 0) hits.push({ node, detail, match: [start, start + needle.length] });
+		};
+		for (const child of category.children) {
+			add(child, null);
+			for (const leaf of child.children) add(leaf, child.label);
+		}
+		if (hits.length > 0) groups.push({ category, hits: hits.slice(0, DROPS_SEARCH_GROUP_LIMIT) });
+	}
+	return groups;
+};
+
+// Endgame dungeons ticks every dungeon whose loot reaches this level, rated as `dropsDungeonLevels` rates it.
 export const DROPS_ENDGAME_LEVEL = 55;
 
-export const dropsQuickPickTicks = (ticked: readonly string[], tree: readonly DropsSourceNode[], dungeonLevels: ReadonlyMap<number, number>): string[] => {
-	const zones = tree.find(node => node.key === 'drop_dungeon')?.children ?? [];
-	const next = new Set(ticked);
-	for (const zone of zones) {
-		if ((dungeonLevels.get(Number(zone.key.split(':')[1])) ?? 0) >= DROPS_ENDGAME_LEVEL) for (const key of zone.leafKeys) next.add(key);
-	}
-	return [...next].sort();
+type DropsQuickPickId = 'endgame_dungeons' | 'all_dungeons' | 'my_professions' | 'reputation' | 'world_drops';
+
+export interface DropsQuickPick {
+	id: DropsQuickPickId;
+	keys: readonly string[];
+}
+
+interface DropsQuickPickContext {
+	dungeonLevels: ReadonlyMap<number, number>;
+	professions: readonly Profession[];
+}
+
+/** The picks that have a leaf to tick, in the card's order. */
+export const dropsQuickPicks = (tree: readonly DropsSourceNode[], { dungeonLevels, professions }: DropsQuickPickContext): DropsQuickPick[] => {
+	const leavesOf = (category: DropsCategory) => tree.find(node => node.key === category)?.leafKeys ?? [];
+	const dungeons = tree.find(node => node.key === 'drop_dungeon')?.children ?? [];
+	const crafted = new Set(professions.map(profession => `crafted:${profession}`));
+	const picks: Array<[DropsQuickPickId, readonly string[]]> = [
+		[
+			'endgame_dungeons',
+			dungeons.filter(zone => (dungeonLevels.get(Number(zone.key.split(':')[1])) ?? 0) >= DROPS_ENDGAME_LEVEL).flatMap(zone => zone.leafKeys),
+		],
+		['all_dungeons', leavesOf('drop_dungeon')],
+		['my_professions', leavesOf('crafted').filter(key => crafted.has(key))],
+		['reputation', leavesOf('rep')],
+		['world_drops', leavesOf('drop_world')],
+	];
+	return picks.filter(([, keys]) => keys.length > 0).map(([id, keys]) => ({ id, keys }));
 };

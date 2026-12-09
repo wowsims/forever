@@ -1,5 +1,6 @@
 import i18n from '@i18n/config';
 import { translateBulkSlotName } from '@i18n/localization';
+import type { BulkSimItemSlot } from '@sim/bulk/utils';
 
 import { type DropsItem, type DropsItemList, dropsItemsBySlot, dropsItemsBySourceParent } from './items';
 import { type DropsNames, dropsSourceLabel, type DropsSourceNode } from './sources';
@@ -27,6 +28,8 @@ export interface DropsRailParent {
 
 const parentKey = (key: string) => `parent:${key}`;
 
+export const dropsSlotRailKey = (slot: BulkSimItemSlot) => `slot:${slot}`;
+
 export const dropsRailParents = (list: DropsItemList, tree: readonly DropsSourceNode[], names: DropsNames): DropsRailParent[] =>
 	dropsItemsBySourceParent(list, tree, names).map(parent => ({
 		group: { key: parentKey(parent.key), title: parent.label, items: parent.items },
@@ -37,7 +40,7 @@ export const dropsRailParents = (list: DropsItemList, tree: readonly DropsSource
 export const dropsRailGroups = (list: DropsItemList, grouping: DropsGrouping, parents: readonly DropsRailParent[]): DropsRailGroup[] => [
 	{ key: DROPS_RAIL_ALL, title: i18n.t('bulk_tab.drops.setup.all'), items: list.items },
 	...(grouping === 'slot'
-		? dropsItemsBySlot(list).map(({ slot, items }) => ({ key: `slot:${slot}`, title: translateBulkSlotName(slot), items }))
+		? dropsItemsBySlot(list).map(({ slot, items }) => ({ key: dropsSlotRailKey(slot), title: translateBulkSlotName(slot), items }))
 		: parents.flatMap(parent => [parent.group, ...parent.leaves])),
 ];
 

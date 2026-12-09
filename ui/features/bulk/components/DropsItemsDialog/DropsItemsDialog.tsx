@@ -14,7 +14,8 @@ import { ToggleGroup } from '@ui-kit/ToggleGroup';
 import { itemQualityClassName } from '@ui-kit/utils/css';
 import { VirtualList } from '@ui-kit/VirtualList';
 import clsx from 'clsx';
-import { Fragment, type KeyboardEvent, useId, useMemo, useRef, useState } from 'react';
+import { Fragment, type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useMeasure } from 'react-use';
 
 import { dropsMatchesSearch, dropsPassesFilters } from '../../model/drops/filters';
 import { type DropsItem, type DropsItemList, dropsPickableIds, dropsPicked, dropsTickCount } from '../../model/drops/items';
@@ -48,6 +49,8 @@ export interface DropsItemsDialogViewProps {
 	filtersMenu: Omit<FiltersMenuViewProps, 'open' | 'onOpenChange' | 'slot' | 'rows' | 'filters'>;
 	/** Called with the shown, non-worn ids under a rail box, Select all or Clear selection, or one row's id. */
 	onIncludedChange: (ids: readonly number[], included: boolean) => void;
+	/** The rail key the dialog opens on. */
+	target?: string | null;
 }
 
 // No source, raid, faction or required level row: the Sources tree and the level 45 cutoff decide those.
@@ -55,6 +58,9 @@ const FILTER_ROWS: ReadonlyArray<FiltersMenuRow> = ['ilvl', 'stats', 'bonus', 'a
 
 // Below md a row puts its sources under the name. Both lines fit the same height.
 const ROW_HEIGHT = 40;
+// The list holds a column of items per this many pixels of its width, up to the limit, and fills them across.
+const COLUMN_MIN_WIDTH = 480;
+const MAX_COLUMNS = 3;
 
 const t = (key: string) => i18n.t(`bulk_tab.drops.setup.${key}`);
 
@@ -64,6 +70,27 @@ const RAIL_NAV = clsx(
 const RAIL_ENTRY = clsx(
 	'flex shrink-0 cursor-pointer items-center border-b-2 border-transparent p-2 leading-normal text-link transition-colors duration-150 ease-in-out select-none hover:text-link-hover focus-visible:focus-ring-inset data-active:border-primary data-active:text-white',
 );
+
+interface RailProps {
+	label: string;
+	/** The rail key the dialog opened on. */
+	target: string | null;
+	children: ReactNode;
+}
+
+// The rail scrolls, sideways below md, so the entry the dialog opens on can sit outside it. The rail mounts with the
+// dialog's popup, later than the dialog itself, so the scroll is its own.
+const Rail = ({ label, target, children }: RailProps) => {
+	const ref = useRef<HTMLElement>(null);
+	useEffect(() => {
+		if (target) ref.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' });
+	}, [target]);
+	return (
+		<nav ref={ref} aria-label={label} className={RAIL_NAV} data-testid="drops-items-rail">
+			{children}
+		</nav>
+	);
+};
 
 interface RailEntryProps {
 	group: DropsRailGroup;
@@ -100,13 +127,12 @@ interface RailRowProps {
 	expanded?: boolean;
 }
 
-// The rail from md up, laid out as the Sources tree: a box that ticks every shown, non-worn item of the row, then
-// the name and counts, which pick the row or open a parent, and a parent's chevron at the end.
+// The rail from md up: a box that ticks every shown, non-worn item of the row, then the name and counts, which pick the
+// row or open a parent, and a parent's chevron at the end.
 const RailRow = ({ group, active, onClick, onIncludedChange, expanded }: RailRowProps) => {
 	const { ticked, total } = dropsTickCount(group.items);
 	return (
 		<DropsTickRow
-			compact
 			label={group.title}
 			state={tickState(ticked, total)}
 			disabled={total === 0}
@@ -138,7 +164,7 @@ const ItemRow = ({ entry, sources, onIncludedChange }: ItemRowProps) => {
 
 	return (
 		<div
-			className="flex h-full cursor-pointer items-center gap-2 px-1"
+			className="flex h-full min-w-0 cursor-pointer items-center gap-2 px-1 hover:bg-gray-800 in-data-[stripe=even]:not-hover:bg-table-odd in-data-[stripe=odd]:not-hover:bg-table-even"
 			data-testid="drops-item-row"
 			data-worn={worn ? '' : undefined}
 			onClick={event => {
@@ -191,11 +217,20 @@ export const DropsItemsDialogView = ({
 	activeFilters,
 	filtersMenu,
 	onIncludedChange,
+	target = null,
 }: DropsItemsDialogViewProps) => {
 	const [search, setSearch] = useState('');
 	const [pick, setPick] = useState(DROPS_RAIL_ALL);
+	const [shownTarget, setShownTarget] = useState<string | null>(null);
+	// A new target picks its entry once, so an entry picked after it stays.
+	if (target !== shownTarget) {
+		setShownTarget(target);
+		if (target) setPick(target);
+	}
 	const [filtersOpen, setFiltersOpen] = useState(false);
 	const listRef = useRef<HTMLDivElement>(null);
+	const [paneRef, { width }] = useMeasure<HTMLDivElement>();
+	const columns = Math.max(1, Math.min(MAX_COLUMNS, Math.floor(width / COLUMN_MIN_WIDTH)));
 
 	const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
 	const medium = useMediumLayout();
@@ -269,11 +304,11 @@ export const DropsItemsDialogView = ({
 			</div>
 			<div className="flex min-h-0 flex-1 gap-(--modal-padding) max-md:flex-col max-md:gap-2">
 				{!medium ? (
-					<nav aria-label={t(grouping === 'slot' ? 'by_slot' : 'by_source')} className={RAIL_NAV} data-testid="drops-items-rail">
+					<Rail label={t(grouping === 'slot' ? 'by_slot' : 'by_source')} target={target}>
 						{(grouping === 'slot' ? groups : [groups[0], ...parents.map(parent => parent.group)]).map(group => railEntry(group))}
-					</nav>
+					</Rail>
 				) : grouping === 'slot' ? (
-					<nav aria-label={t('by_slot')} className={RAIL_NAV} data-testid="drops-items-rail">
+					<Rail label={t('by_slot')} target={target}>
 						{groups.map(group => (
 							<RailRow
 								key={group.key}
@@ -283,9 +318,9 @@ export const DropsItemsDialogView = ({
 								onIncludedChange={onIncludedChange}
 							/>
 						))}
-					</nav>
+					</Rail>
 				) : (
-					<nav aria-label={t('by_source')} className={RAIL_NAV} data-testid="drops-items-rail">
+					<Rail label={t('by_source')} target={target}>
 						<RailRow
 							group={groups[0]}
 							active={groups[0].key === picked.key}
@@ -319,7 +354,7 @@ export const DropsItemsDialogView = ({
 								</Fragment>
 							);
 						})}
-					</nav>
+					</Rail>
 				)}
 				{grouping === 'source' && !medium && pickedParent && (
 					<nav aria-label={pickedParent.group.title} className={clsx(RAIL_NAV, 'max-md:-mt-2')} data-testid="drops-items-subrail">
@@ -330,7 +365,7 @@ export const DropsItemsDialogView = ({
 						{pickedParent.leaves.map(leaf => railEntry(leaf, { compact: true }))}
 					</nav>
 				)}
-				<div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+				<div ref={paneRef} className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
 					{!medium && (
 						<div className="flex flex-wrap items-center justify-end gap-2">
 							<Button variant="field" size="sm" disabled={shownIds.length === 0} onClick={() => onIncludedChange(shownIds, true)}>
@@ -348,11 +383,16 @@ export const DropsItemsDialogView = ({
 					) : (
 						<div ref={listRef} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto" data-testid="drops-item-list" tabIndex={0}>
 							<VirtualList
-								count={shown.length}
+								count={Math.ceil(shown.length / columns)}
 								rowHeight={ROW_HEIGHT}
 								getScrollElement={() => listRef.current}
-								striped
-								renderRow={index => <ItemRow entry={shown[index]} sources={sourcesOf(shown[index])} onIncludedChange={onIncludedChange} />}
+								renderRow={index => (
+									<div className="grid h-full gap-x-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+										{shown.slice(index * columns, (index + 1) * columns).map(entry => (
+											<ItemRow key={entry.item.id} entry={entry} sources={sourcesOf(entry)} onIncludedChange={onIncludedChange} />
+										))}
+									</div>
+								)}
 							/>
 						</div>
 					)}

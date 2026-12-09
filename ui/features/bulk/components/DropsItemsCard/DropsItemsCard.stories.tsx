@@ -8,7 +8,7 @@ const meta = {
 	title: 'Features/Bulk/DropsItemsCard',
 	component: DropsItemsCardView,
 	tags: ['autodocs'],
-	args: { list: dropsItemListFixture(), hidden: 0, onChoose: fn() },
+	args: { list: dropsItemListFixture(), hidden: 0, onChoose: fn(), onClear: fn() },
 	argTypes: { list: { control: false } },
 	decorators: [
 		Story => (

@@ -1,7 +1,9 @@
 import { useFiltersMenuPlayerProps } from '@features/gear/hooks/useFiltersMenuPlayerProps';
 import { filterOptionsOf } from '@features/gear/model/filter_options';
+import { Profession } from '@generated/proto/common';
 import { DatabaseFilters } from '@generated/proto/ui';
 import { usePlayer } from '@sim/context/SimHostContext';
+import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { bulkState } from '@sim/settings/bulk_settings';
 import { Box } from '@ui-kit/Box';
 import { type ReactNode, useMemo, useState } from 'react';
@@ -9,12 +11,14 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { useBulkState } from '../../hooks/useBulkState';
 import { useDropsSetup } from '../../hooks/useDropsSetup';
 import { dropsActiveFilterCount, dropsDefaultFilters, dropsHiddenTicked } from '../../model/drops/filters';
-import type { DropsGrouping } from '../../model/drops/rail';
+import { dropsPickableIds, dropsTickCount } from '../../model/drops/items';
+import { type DropsGrouping, dropsSlotRailKey } from '../../model/drops/rail';
 import { dropsFiltersOf, setDropsFilters, setDropsItemsIncluded, setDropsSources } from '../../model/drops/settings';
-import { dropsQuickPickTicks, dropsTicksAfter } from '../../model/drops/sources';
+import { dropsQuickPicks, type DropsSourceNode, dropsTicksAfter } from '../../model/drops/sources';
 import { DropsItemsCardView } from '../DropsItemsCard';
 import { DropsItemsDialogView } from '../DropsItemsDialog';
 import { DropsSourcesView } from '../DropsSources';
+import { DropsSourcesDialogView } from '../DropsSourcesDialog';
 
 export interface DropsSetupViewProps {
 	sources: ReactNode;
@@ -22,7 +26,7 @@ export interface DropsSetupViewProps {
 }
 
 export const DropsSetupView = ({ sources, items }: DropsSetupViewProps) => (
-	<div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start" data-testid="drops-setup">
+	<div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start" data-testid="drops-setup">
 		<Box className="grid content-start gap-4" testId="drops-setup-sources">
 			{sources}
 		</Box>
@@ -32,7 +36,8 @@ export const DropsSetupView = ({ sources, items }: DropsSetupViewProps) => (
 	</div>
 );
 
-// Grouping and the dialog's search and pick are the pane's own state. The settings keep the sources, the excluded ids, the
+// Which dialog is open, the source the sources dialog opens on, the slot the items dialog opens on, and the items
+// dialog's grouping, search and pick are the pane's own state. The settings keep the sources, the excluded ids, the
 // filters and the preset pick.
 export const DropsSetup = () => {
 	const player = usePlayer();
@@ -49,27 +54,55 @@ export const DropsSetup = () => {
 			),
 		[list],
 	);
+	const profession1 = usePlayerStore('profession1');
+	const profession2 = usePlayerStore('profession2');
+	const professions = useMemo(() => [profession1, profession2].filter(profession => profession !== Profession.ProfessionUnknown), [profession1, profession2]);
+	const quickPicks = useMemo(() => dropsQuickPicks(tree, { dungeonLevels, professions }), [tree, dungeonLevels, professions]);
 	const [grouping, setGrouping] = useState<DropsGrouping>('slot');
-	const [open, setOpen] = useState(false);
+	const [choose, setChoose] = useState<{ open: boolean; target: string | null }>({ open: false, target: null });
+	const [browse, setBrowse] = useState<{ open: boolean; target: string | null }>({ open: false, target: null });
+	const onTick = (node: DropsSourceNode, checked: boolean) => setDropsSources(player, dropsTicksAfter(bulkState(player).dropsSources, node, checked));
 
 	return (
 		<DropsSetupView
 			sources={
-				<DropsSourcesView
-					tree={tree}
-					ticked={ticked}
-					onTick={(node, checked) => setDropsSources(player, dropsTicksAfter(bulkState(player).dropsSources, node, checked))}
-					onQuickPick={pick =>
-						setDropsSources(player, pick === 'clear' ? [] : dropsQuickPickTicks(bulkState(player).dropsSources, tree, dungeonLevels))
-					}
-				/>
+				<>
+					<DropsSourcesView
+						tree={tree}
+						ticked={ticked}
+						onTick={onTick}
+						quickPicks={quickPicks}
+						onQuickPick={pick =>
+							setDropsSources(player, pick === 'clear' ? [] : dropsTicksAfter(bulkState(player).dropsSources, { leafKeys: pick.keys }, true))
+						}
+						onBrowse={node => setBrowse({ open: true, target: node?.key ?? null })}
+						items={dropsTickCount(list.items).total}
+					/>
+					<DropsSourcesDialogView
+						open={browse.open}
+						onOpenChange={open => setBrowse({ open, target: null })}
+						target={browse.target}
+						tree={tree}
+						ticked={ticked}
+						onTick={onTick}
+					/>
+				</>
 			}
 			items={
 				<>
-					<DropsItemsCardView list={list} hidden={dropsHiddenTicked(list, filters)} onChoose={() => setOpen(true)} />
+					<DropsItemsCardView
+						list={list}
+						hidden={dropsHiddenTicked(list, filters)}
+						onChoose={slot => {
+							if (slot !== undefined) setGrouping('slot');
+							setChoose({ open: true, target: slot === undefined ? null : dropsSlotRailKey(slot) });
+						}}
+						onClear={() => setDropsItemsIncluded(player, dropsPickableIds(list.items), false)}
+					/>
 					<DropsItemsDialogView
-						open={open}
-						onOpenChange={setOpen}
+						open={choose.open}
+						onOpenChange={open => setChoose({ open, target: null })}
+						target={choose.target}
 						list={list}
 						grouping={grouping}
 						onGroupingChange={setGrouping}

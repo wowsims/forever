@@ -5,7 +5,7 @@ import { type DropsItemList, dropsItemList, dropsUsableItems } from '@features/b
 import { dropsItemSourceKeys, type DropsNames, type DropsSourceNode, dropsSourceTree } from '@features/bulk/model/drops/sources';
 import { rankEncounterResults } from '@features/bulk/model/results/results';
 import { DistributionMetrics } from '@generated/proto/api';
-import { ArmorType, Class, Faction, HandType, ItemQuality, ItemSlot, ItemType, WeaponType } from '@generated/proto/common';
+import { ArmorType, Class, Faction, HandType, ItemQuality, ItemSlot, ItemType, Profession, WeaponType } from '@generated/proto/common';
 import { BindType, ContentPhase, DungeonDifficulty, UIEnchant, type UIItem, UIItem_FactionRestriction, UIItemSource } from '@generated/proto/ui';
 import type { BulkEncounterResults, TopGearResult } from '@sim/bulk/types';
 import { PlayerSpecs } from '@sim/player/specs';
@@ -26,6 +26,9 @@ export const RIVENDARE = 10440;
 export const BARTHILAS = 10435;
 export const RAGNAROS = 11502;
 
+const EASTERN_PLAGUELANDS = 139;
+const ARGENT_DAWN = 529;
+
 const ZONES: Record<number, string> = {
 	[BLACKROCK_SPIRE]: 'Blackrock Spire',
 	1584: 'Blackrock Depths',
@@ -33,7 +36,10 @@ const ZONES: Record<number, string> = {
 	2057: 'Scholomance',
 	[STRATHOLME]: 'Stratholme',
 	[MOLTEN_CORE]: 'Molten Core',
+	[EASTERN_PLAGUELANDS]: 'Eastern Plaguelands',
 };
+
+const FACTIONS: Record<number, string> = { [ARGENT_DAWN]: 'Argent Dawn' };
 
 const NPCS: Record<number, string> = {
 	[REND]: 'Warchief Rend Blackhand',
@@ -47,7 +53,7 @@ const NPCS: Record<number, string> = {
 export const dropsNamesFixture = (): DropsNames => ({
 	zone: id => ZONES[id] ?? null,
 	npc: id => NPCS[id] ?? null,
-	faction: () => null,
+	faction: id => FACTIONS[id] ?? null,
 });
 
 /** A boss drop. The difficulty's default, Unknown, files it under World drops. */
@@ -130,6 +136,30 @@ const usableItems = () => dropsUsableItems(dropsItemsFixture(), PlayerSpecs.DpsW
 
 /** The Sources tree of the items the class can use, as the setup builds it. */
 export const dropsTreeFixture = (): DropsSourceNode[] => dropsSourceTree(usableItems(), dropsNamesFixture());
+
+const otherSource = (source: UIItemSource['source']) => UIItemSource.create({ source });
+
+/** The Sources tree with a source of every other kind too: a quest reward, two crafted items, a reputation reward and a vendor's item. */
+export const dropsAllSourcesTreeFixture = (): DropsSourceNode[] =>
+	dropsSourceTree(
+		[
+			...usableItems(),
+			gear(2101, 'Argent Boots', ItemType.ItemTypeFeet, [
+				otherSource({ oneofKind: 'quest', quest: { id: 1, name: 'q', zoneId: EASTERN_PLAGUELANDS, faction: Faction.Unknown } }),
+				otherSource({ oneofKind: 'rep', rep: { repFactionId: ARGENT_DAWN, repLevel: 0, factionId: Faction.Unknown } }),
+			]),
+			gear(2102, 'Lionheart Helm', ItemType.ItemTypeHead, [
+				otherSource({ oneofKind: 'crafted', crafted: { profession: Profession.Blacksmithing, spellId: 0 } }),
+			]),
+			gear(2103, 'Devilsaur Gauntlets', ItemType.ItemTypeHands, [
+				otherSource({ oneofKind: 'crafted', crafted: { profession: Profession.Leatherworking, spellId: 0 } }),
+			]),
+			gear(2104, 'Merchant Belt', ItemType.ItemTypeWaist, [
+				otherSource({ oneofKind: 'soldBy', soldBy: { npcId: 1, npcName: 'v', zoneId: 0, faction: Faction.Unknown } }),
+			]),
+		],
+		dropsNamesFixture(),
+	);
 
 /** Every dungeon boss ticked and the raid not: the worn weapon, a boss's unticked item, two items the list leaves out and an item from two ticked sources. */
 export const dropsItemListFixture = (): DropsItemList => {

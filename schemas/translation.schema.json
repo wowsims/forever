@@ -4981,10 +4981,82 @@
 									"properties": {
 										"endgame_dungeons": {
 											"type": "string"
+										},
+										"all_dungeons": {
+											"type": "string"
+										},
+										"my_professions": {
+											"type": "string"
+										},
+										"reputation": {
+											"type": "string"
+										},
+										"world_drops": {
+											"type": "string"
 										}
 									},
 									"additionalProperties": false,
-									"required": ["endgame_dungeons"]
+									"required": ["endgame_dungeons", "all_dungeons", "my_professions", "reputation", "world_drops"]
+								},
+								"quick_picks_title": {
+									"type": "string"
+								},
+								"browse_all": {
+									"type": "string"
+								},
+								"search_sources": {
+									"type": "string"
+								},
+								"search_sources_placeholder": {
+									"type": "string"
+								},
+								"search_sources_empty": {
+									"type": "string"
+								},
+								"partly_picked": {
+									"type": "string"
+								},
+								"sources_empty": {
+									"type": "string"
+								},
+								"sources_none": {
+									"type": "string"
+								},
+								"picked_sources": {
+									"type": "string"
+								},
+								"item_count_one": {
+									"type": "string"
+								},
+								"item_count_other": {
+									"type": "string"
+								},
+								"source_count_one": {
+									"type": "string"
+								},
+								"source_count_other": {
+									"type": "string"
+								},
+								"items_of": {
+									"type": "string"
+								},
+								"sources_of": {
+									"type": "string"
+								},
+								"remove": {
+									"type": "string"
+								},
+								"show_source": {
+									"type": "string"
+								},
+								"sources_picked": {
+									"type": "string"
+								},
+								"sources_not_picked": {
+									"type": "string"
+								},
+								"show_sources": {
+									"type": "string"
 								},
 								"by_slot": {
 									"type": "string"
@@ -5028,6 +5100,26 @@
 								"sources_title",
 								"items_title",
 								"quick_picks",
+								"quick_picks_title",
+								"browse_all",
+								"search_sources",
+								"search_sources_placeholder",
+								"search_sources_empty",
+								"partly_picked",
+								"sources_empty",
+								"sources_none",
+								"picked_sources",
+								"item_count_one",
+								"item_count_other",
+								"source_count_one",
+								"source_count_other",
+								"items_of",
+								"sources_of",
+								"remove",
+								"show_source",
+								"sources_picked",
+								"sources_not_picked",
+								"show_sources",
 								"by_slot",
 								"all_of",
 								"by_source",

@@ -66,11 +66,11 @@ paths and TypeScript adds no floats.
     - `rail.ts` holds the items dialog's rail groups and the entries the arrow keys reach (`dropsRailKeys`).
     - `cache.ts` reads, merges and writes the run's cache. The store and its key are in `ui/sim/cache/drops_cache.ts`.
 - Drops components, under `ui/features/bulk/components/`:
-    - `DropsSetup` holds the `DropsSources` tree, the `DropsItemsCard` summary and `DropsItemsDialog`.
+    - `DropsSetup` holds the `DropsSources` card, `DropsSourcesDialog`, the `DropsItemsCard` summary and
+      `DropsItemsDialog`.
     - `DropsRunCount` sits in the run card.
     - `DropsResults` holds `DropsSummary`, `DropsBossCard`, `DropsItemLabel` and `DropsSlotSection`.
-    - `DropsTickRow` is a row with a tick box. The Sources tree's parent rows and the items dialog's rail use it. The
-      tree's leaf rows keep a `BooleanPicker`.
+    - `DropsTickRow` is a row of the items dialog's rail, with a tick box.
     - `DropsSourceList` shows an item's first source, and every source behind a `+N` popover.
     - `DropsItemIcon` shows an item's framed icon with its item level.
 - Components the modes share, under `ui/features/bulk/components/`:
@@ -454,7 +454,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - The block never writes the Encounter tab.
     - A pick bumps `settings`, since the Drops count leaves out the picks the cache holds for the encounter.
 - **Drops** answers which drop from the ticked sources beats the worn gear.
-    - The Setup pane (`DropsSetup`) holds the Sources tree (`dropsSourceTree`) and the Items card.
+    - The Setup pane (`DropsSetup`) holds the Sources card (`DropsSources`) and the Items card.
     - The run card holds `DropsRunCount` and the Batch encounter block, with no Top results field.
     - With power tools on, a cog beside the run button opens the Target ± field (`DropsTargetField`), as Simulate's
       cog does (`BulkSettingsView.runPrecision`). The cog moves with the button into the dock's bar and is off during a run.
@@ -469,7 +469,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - `quest:<zoneId>`, `crafted:<Profession>` (the numeric enum), `rep:<repFactionId>` and `soldBy:<zoneId>`.
     - A quest or vendor zone with no `zones` row folds into `quest:other` or `soldBy:0`.
     - PvP and a source with nothing to key on have no key.
-- The Sources tree:
+- The Sources tree (`dropsSourceTree`):
     - Its categories are Dungeons, Raids and World drops, then Quest rewards, Crafted, Reputation and Vendors. The drop
       categories are `drop_dungeon`, `drop_raid` and `drop_world`, by the drop's `DropSource.difficulty`: 1, 2, and 0
       or unset.
@@ -477,8 +477,35 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       the source. A stored tick keeps its key whichever category shows it.
     - Each drop category lists zones, each with its bosses and then its other drops. After the zones come the drops
       with no zone (World Drop).
-    - The Endgame dungeons quick pick ticks every zone of Dungeons whose level is `DROPS_ENDGAME_LEVEL` (55) or more
-      (`DropsSetupData.dungeonLevels`). The dungeon's level is the one below.
+- The Sources card (`DropsSources`) picks nodes of the tree. Each pick stores the node's leaf keys (`dropsTicksAfter`).
+    - Its header holds the item total, a Browse all button and a Clear link. The total is the Items card's count of
+      listed non-worn items, and it is hidden at 0.
+    - Five quick picks add leaves to the ticks (`dropsQuickPicks`). A pick shows only when the tree has a leaf for it.
+        - Endgame dungeons ticks every zone of Dungeons whose level is `DROPS_ENDGAME_LEVEL` (55) or more
+          (`DropsSetupData.dungeonLevels`). The dungeon's level is the one below.
+        - All dungeons ticks every zone of Dungeons.
+        - My professions ticks the Crafted sources of the player's professions.
+        - Reputation ticks every faction, and World drops every leaf of World drops.
+    - The search (`dropsSourceSearch`) finds the zones and sources whose name holds the query in any case, from two
+      letters on. It lists the hits by category, at most `DROPS_SEARCH_GROUP_LIMIT` (8) for each, with the matched
+      text in bold.
+    - A press on a hit ticks or unticks its node and keeps the query and the list open.
+    - Chips read back the ticks (`dropsSourceChips`). Removing a chip unticks every leaf under its node.
+        - A fully ticked category is one chip.
+        - Under a partly ticked category, each zone with a tick is one chip. A partly ticked zone's chip shows its
+          ticked sources of all, as in "Scholomance 7/10", and counts the items of the ticked sources.
+        - In a category whose children are leaves, such as Crafted or Reputation, each ticked leaf is one chip.
+        - A press on a chip's name opens `DropsSourcesDialog` on its category's tab. A zone's or leaf's tile is
+          scrolled into view and focused, and a zone's tile has its sources folded out.
+        - A zone's chip lists the zone's sources in a tooltip, the unticked ones faded. Screen readers get the same
+          list as the chip's description, split into picked and not picked.
+- Browse all opens `DropsSourcesDialog`, with a tab per category and a tile per zone or source.
+    - Each tab counts its zones or sources with a tick. Only the open tab mounts its tiles.
+    - A tile's box ticks or unticks the whole node. A zone's tile counts its items and its sources, and a partly
+      ticked one says how many of each are ticked. Every label says "sources", never "bosses": a zone also holds
+      drops no boss owns.
+    - A zone's tile folds out a toggle button per source. A ticked source is a `field` button with a check and an
+      unticked one an `outline-field` button with a plus.
 - Drops lists what a level-60 character still wears (`dropsLevelItems`, `DROPS_MIN_LEVEL` 45).
     - A dungeon's level (`dropsDungeonLevels`) is the highest `Player.requiredLevelOf` of every database item it drops,
       whatever the class or phase. A dungeon below 45 leaves the tree.
@@ -494,15 +521,20 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - how many non-worn items are ticked, of how many are listed,
     - how many ticked ones the dialog's filters hide,
     - a tile per slot with its ticked count.
+- The card's Clear link unticks every listed item, and the worn ones stay as they are.
 - The card's Choose items button opens `DropsItemsDialog`, laid out like the gear picker.
+    - A press on a slot's tile opens it By slot on that slot's entry (`dropsSlotRailKey`). Choose items opens it on the
+      entry it closed with.
     - On top sit a search field, a Filters button and the By slot / By source switch.
     - A rail holds All and then one entry per slot or source, each with its ticked and listed non-worn counts.
-    - The picked entry's rows sit in a `VirtualList`.
+    - The picked entry's items sit in a `VirtualList`. A row of it holds one item per `COLUMN_MIN_WIDTH` (480) pixels
+      of the list's width, three at most, so the items read across. A press, the hover and the tick box are each
+      item's own.
     - The dialog is full size, as the stat sweep's is. The rail and the list fill its height.
     - By source, the rail lists each Sources tree node that holds sources (`dropsItemsBySourceParent`: a dungeon over
       its bosses, a category over its zones). A press on a node opens it to its sources. The sources are what a press
       picks.
-    - From `md` up, every rail row, by slot or by source, has a box, as in the Sources tree. The box ticks or unticks
+    - From `md` up, every rail row, by slot or by source, has a box (`DropsTickRow`). The box ticks or unticks
       every shown, non-worn item under it.
     - The rail is built from the items the search and the filters leave. So its counts and boxes follow them, and a
       group they empty leaves the rail.
@@ -539,8 +571,11 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - It sends `rankToBaseline`. So the ranking shows every candidate and returns each once in `top_results`.
     - It always runs in Target ± mode, at its own target (`dropsTargetErrorPct`, sent as `BulkSimOverrides.targetErrorPct`).
       With power tools on that is the stored target, and without them `ROUND_DEFAULT_TARGET_ERROR_PCT` (0.1).
-    - Simulate's mode, count and Target ± never reach a Drops request. The count and the cache read build the request
-      with the same target. The progress line's "→ N%" shows the target the request carries.
+    - Simulate's mode, count and Target ± never reach a Drops run's request. The progress line's "→ N%" shows the
+      target the request carries.
+    - The combination count request (`Sim.getBulkCombinationCount`) carries Simulate's precision, which a count does not
+      read. The count's cache read builds the run's request with the Drops target (`dropsOverrides` in
+      `ui/features/bulk/model/run/run.ts`).
     - The run ranks every returned row (`rankEncounterResults` with 0).
 - The Drops run card and the dock bar count candidates, not combinations. They count every candidate of the picks,
   the current gear left out.
