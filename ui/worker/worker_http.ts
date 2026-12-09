@@ -54,9 +54,9 @@ export const setupHttpWorker = (baseURL: string) => {
 		while (true) {
 			const progressResponse = await makeHttpApiRequest('asyncProgress', asyncApiResult, id);
 
-			// The server holds a run's progress until its final one is read, unless no one polled it for minutes.
+			// The server holds a run's progress until its final one is read, unless it dropped the run.
 			if ([204, 404].includes(progressResponse.status)) {
-				throw new Error(`The sim server dropped ${msg} before its final result, as no one read its progress for too long.`);
+				throw new Error(`The sim server no longer holds the progress of ${msg}.`);
 			}
 
 			const outputData = await readHttpApiResponse(progressResponse, 'asyncProgress');

@@ -105,7 +105,7 @@ export const generateRequestId = (type: SimRequest) => {
 
 export class WorkerPool {
 	private readonly concurrencyPool: WorkerPoolManager<SimWorker>;
-	private readonly runningRequestIds = new Set<string>();
+	private readonly runningRequests = new Map<string, SimWorker>();
 
 	constructor(numWorkers: number) {
 		this.concurrencyPool = new WorkerPoolManager<SimWorker>({
@@ -295,12 +295,15 @@ export class WorkerPool {
 	}
 
 	/**
-	 * Asks the local server to abort every async request still running, with requests that outlive the page. The
-	 * worker's own abort may not reach the server, as the browser stops the worker with the page.
+	 * Asks the local server to abort every async request still running on it, with requests that outlive the page. The
+	 * worker's own abort may not reach the server, as the browser stops the worker with the page. A wasm run stops with
+	 * its worker.
 	 */
 	abortOnServer() {
-		for (const requestId of this.runningRequestIds) {
-			fetch('/abortById', { method: 'POST', body: AbortRequest.toBinary(AbortRequest.create({ requestId })) as BodyInit, keepalive: true }).catch(noop);
+		for (const [requestId, worker] of this.runningRequests) {
+			if (worker.runsWasm) continue;
+			const body = AbortRequest.toBinary(AbortRequest.create({ requestId })) as BodyInit;
+			fetch(`/${SimRequest.abortById}`, { method: 'POST', body, keepalive: true }).catch(noop);
 		}
 	}
 
@@ -336,7 +339,7 @@ export class WorkerPool {
 			await worker.sendAbortById(id);
 		});
 		try {
-			this.runningRequestIds.add(id);
+			this.runningRequests.set(id, worker);
 			worker.addSimTaskRunning(id, totalIterations);
 			const finalProgress: Promise<ProgressMetrics> = new Promise((resolve, reject) => {
 				// Add handler for the progress events
@@ -358,7 +361,7 @@ export class WorkerPool {
 			});
 			return await Promise.race([finalProgress, apiCallResult]);
 		} finally {
-			this.runningRequestIds.delete(id);
+			this.runningRequests.delete(id);
 			unsubscribeAbort?.();
 			worker.updateSimTask(id, 0);
 			worker.ignoreResultId(this.getProgressName(id));
@@ -541,6 +544,11 @@ class SimWorker {
 	async isWasmWorker() {
 		if (!this.onReady || this.shouldDestroy) throw new Error('Disabled worker was used!');
 		await this.onReady;
+		return this.wasmWorker;
+	}
+
+	/** False until the worker is ready. */
+	get runsWasm() {
 		return this.wasmWorker;
 	}
 

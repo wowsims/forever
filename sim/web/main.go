@@ -352,13 +352,8 @@ func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.Pro
 	defer silence.Stop()
 	pollCheck := time.NewTimer(pollTimeout)
 	defer pollCheck.Stop()
-	var graceEnd time.Time
+	inGrace := false
 	for {
-		checkAt := simProgress.lastPoll.Load().Add(pollTimeout)
-		if !graceEnd.IsZero() {
-			checkAt = graceEnd
-		}
-		pollCheck.Reset(time.Until(checkAt))
 		select {
 		case <-simProgress.finalRead:
 			return
@@ -370,23 +365,26 @@ func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.Pro
 			}
 			return
 		case <-pollCheck.C:
+			since := time.Since(*simProgress.lastPoll.Load())
 			switch {
-			case time.Since(*simProgress.lastPoll.Load()) < pollTimeout:
-				graceEnd = time.Time{}
-			case graceEnd.IsZero():
+			case since < pollTimeout:
+				inGrace = false
+				pollCheck.Reset(pollTimeout - since)
+			case !inGrace:
 				// Go's timers on Windows count the time a machine sleeps, so one fires on waking, before the
 				// page's next poll.
-				graceEnd = time.Now().Add(pollTimeout / 10)
+				inGrace = true
+				pollCheck.Reset(pollTimeout / 10)
 			case reporter == nil || requestId == "":
 				// An unread final progress, or a run with no signal to abort, is dropped.
 				return
 			default:
-				// The entry stays, and the clock starts again, so a page that comes back reads the aborted outcome.
-				// The run keeps reporting until its abort lands, so this keeps draining reporter. A bulk sim
-				// registers its id twice, and an abort between the two misses, so it is tried again a timeout later.
+				// The entry stays a timeout more, so a page that comes back reads the aborted outcome. The run keeps
+				// reporting until its abort lands, so this keeps draining reporter. A bulk sim registers its id
+				// twice, and an abort between the two misses, so it is tried again a timeout later.
 				simsignals.AbortById(requestId)
-				graceEnd = time.Time{}
-				simProgress.polled()
+				inGrace = false
+				pollCheck.Reset(pollTimeout)
 			}
 		case progMetric := <-reporter:
 			if progMetric == nil {
@@ -398,8 +396,8 @@ func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.Pro
 				// What is left is a poll reading the final progress, or the poll check dropping it a full timeout
 				// from now, as a page gone quiet gets after an abort.
 				reporter = nil
-				silence.Stop()
-				simProgress.polled()
+				inGrace = false
+				pollCheck.Reset(pollTimeout)
 			}
 		}
 	}

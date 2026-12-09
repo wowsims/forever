@@ -25,6 +25,6 @@ describe('the http worker', () => {
 
 		await listener?.({ data: { msg: 'raidSimAsync', id: 'raidSimAsync-1', inputData: new Uint8Array() } as WorkerReceiveMessage });
 
-		expect(posted.at(-1)).toMatchObject({ msg: 'raidSimAsync', id: 'raidSimAsync-1', error: expect.stringContaining('dropped') });
+		expect(posted.at(-1)).toMatchObject({ msg: 'raidSimAsync', id: 'raidSimAsync-1', error: expect.stringContaining('no longer holds') });
 	});
 });

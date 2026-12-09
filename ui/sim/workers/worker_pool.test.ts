@@ -11,6 +11,7 @@ import { WorkerPool } from './worker_pool';
 class FakeWorker {
 	static instances: FakeWorker[] = [];
 	static answerRaidSims = true;
+	static wasm = true;
 	static answer: (message: WorkerReceiveMessage) => WorkerSendMessage | undefined = () => undefined;
 	readonly posted: WorkerReceiveMessage[] = [];
 	terminated = false;
@@ -22,7 +23,7 @@ class FakeWorker {
 
 	addEventListener(_type: 'message', listener: (event: { data: WorkerSendMessage }) => void) {
 		this.listener = listener;
-		queueMicrotask(() => listener({ data: { msg: 'ready', outputData: new Uint8Array([1]) } as WorkerSendMessage }));
+		queueMicrotask(() => listener({ data: { msg: 'ready', outputData: new Uint8Array([+FakeWorker.wasm]) } as WorkerSendMessage }));
 	}
 
 	postMessage(message: WorkerReceiveMessage) {
@@ -51,6 +52,7 @@ const request = (requestId: string) => RaidSimRequest.create({ requestId, simOpt
 beforeEach(() => {
 	FakeWorker.instances = [];
 	FakeWorker.answerRaidSims = true;
+	FakeWorker.wasm = true;
 	FakeWorker.answer = () => undefined;
 	vi.stubGlobal('Worker', FakeWorker);
 });
@@ -122,8 +124,9 @@ describe('WorkerPool on a worker whose sim runtime has stopped', () => {
 });
 
 describe('WorkerPool.abortOnServer', () => {
-	it('sends the server an abort that outlives the page for each request still running', async () => {
-		const fetch = vi.fn(() => Promise.resolve(new Response()));
+	const abortsAfter = async (wasm: boolean) => {
+		FakeWorker.wasm = wasm;
+		const fetch = vi.fn((_url: string, _init: RequestInit) => Promise.resolve(new Response()));
 		vi.stubGlobal('fetch', fetch);
 		const pool = new WorkerPool(1);
 		await pool.raidSimAsync(request('finished'), noop, signals);
@@ -133,9 +136,16 @@ describe('WorkerPool.abortOnServer', () => {
 
 		pool.abortOnServer();
 
-		expect(fetch).toHaveBeenCalledOnce();
-		const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
-		expect([url, init.method, init.keepalive]).toEqual(['/abortById', 'POST', true]);
+		return fetch.mock.calls;
+	};
+
+	it('sends the server an abort that outlives the page for each request still running', async () => {
+		const [[url, init], ...rest] = await abortsAfter(false);
+		expect([url, init.method, init.keepalive, rest]).toEqual(['/abortById', 'POST', true, []]);
 		expect(AbortRequest.fromBinary(init.body as Uint8Array).requestId).toBe('running');
+	});
+
+	it('sends nothing for a wasm run, which stops with its worker', async () => {
+		expect(await abortsAfter(true)).toEqual([]);
 	});
 });

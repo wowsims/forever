@@ -189,7 +189,7 @@ func postProto(t *testing.T, route string, req, result googleProto.Message) int 
 // A run no one polls is aborted and a late poll reads its aborted outcome, a polled run keeps going, and a final
 // progress no one reads is dropped.
 func TestUnpolledAsyncRunIsAborted(t *testing.T) {
-	const pollTimeout = 2 * time.Second
+	const pollTimeout = 1 * time.Second
 	player := core.WithSpec(&proto.Player{
 		Class:         proto.Class_ClassWarrior,
 		Race:          proto.Race_RaceOrc,
@@ -265,7 +265,7 @@ func TestUnpolledAsyncRunIsAborted(t *testing.T) {
 
 	polled, polledDone := start("polled")
 	first := running(polled)
-	for end := time.Now().Add(2 * pollTimeout); time.Now().Before(end); time.Sleep(100 * time.Millisecond) {
+	for end := time.Now().Add(pollTimeout * 3 / 2); time.Now().Before(end); time.Sleep(100 * time.Millisecond) {
 		if progress, status := poll(polled); status != http.StatusOK || core.IsFinalProgress(progress) {
 			t.Fatalf("the polled run answered %d with %v", status, progress)
 		}
