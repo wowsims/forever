@@ -303,7 +303,7 @@ var spellData = generatedSpellData{
 	EnduranceTraining:               spelldata.Talent(19583, 5),
 	Entrapment:                      spelldata.Talent(19184, 5),
 	ExplosiveTrap:                   spelldata.Ranked(13813, 14316, 14317),
-	ExplosiveTrapTriggered:          spelldata.Ranked(13812, 14314, 14315),
+	ExplosiveTrapTriggered:          spelldata.Ranked(13812, 14314, 14315, 1334709, 1334724, 1334727),
 	ExposePrey:                      spelldata.Talent(1310532, 2),
 	ExposePreyTriggered:             spelldata.Ranked(1310726),
 	EyesOfTheBeast:                  spelldata.Ranked(1002),
