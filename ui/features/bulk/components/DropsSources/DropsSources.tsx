@@ -199,19 +199,22 @@ export const DropsSourcesView = ({ tree, ticked, onTick, quickPicks, onQuickPick
 					{i18n.t('common.clear')}
 				</Button>
 			</div>
+			<SourceSearch tree={tree} ticked={ticked} onTick={onTick} inputRef={searchRef} />
 			{quickPicks.length > 0 && (
-				<div role="group" aria-labelledby={quickPicksLabel} className="flex flex-wrap items-center justify-end gap-2">
-					<span id={quickPicksLabel} className="mr-auto text-sm text-gray-400">
+				<div role="group" aria-labelledby={quickPicksLabel} className="grid gap-2">
+					<span id={quickPicksLabel} className="text-sm text-gray-400">
 						{t('quick_picks_title')}
 					</span>
-					{quickPicks.map(pick => (
-						<Button key={pick.id} variant="field" size="sm" onClick={() => onQuickPick(pick)}>
-							{t(`quick_picks.${pick.id}`)}
-						</Button>
-					))}
+					<div className="flex flex-wrap gap-2">
+						{quickPicks.map(pick => (
+							<Button key={pick.id} variant="field" size="sm" className="text-xs" onClick={() => onQuickPick(pick)}>
+								{t(`quick_picks.${pick.id}`)}
+								<Icon name="plus" />
+							</Button>
+						))}
+					</div>
 				</div>
 			)}
-			<SourceSearch tree={tree} ticked={ticked} onTick={onTick} inputRef={searchRef} />
 			{chips.length === 0 ? (
 				<p className="mb-0 text-sm text-gray-400">{t('sources_empty')}</p>
 			) : (
