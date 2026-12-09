@@ -381,7 +381,7 @@ func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.Pro
 			default:
 				// The entry stays a timeout more, so a page that comes back reads the aborted outcome. The run keeps
 				// reporting until its abort lands, so this keeps draining reporter. A bulk sim registers its id
-				// twice, and an abort between the two misses, so it is tried again a timeout later.
+				// twice, and an abort between the two misses, so it is tried again a timeout and a tenth later.
 				simsignals.AbortById(requestId)
 				inGrace = false
 				pollCheck.Reset(pollTimeout)
@@ -393,9 +393,10 @@ func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.Pro
 			silence.Reset(asyncProgressSilenceTimeout)
 			simProgress.latestProgress.Store(progMetric)
 			if core.IsFinalProgress(progMetric) {
-				// What is left is a poll reading the final progress, or the poll check dropping it a full timeout
-				// from now, as a page gone quiet gets after an abort.
+				// What is left is a poll reading the final progress, or the poll check dropping it a timeout and a
+				// tenth from now, as a page gone quiet gets after an abort.
 				reporter = nil
+				silence.Stop()
 				inGrace = false
 				pollCheck.Reset(pollTimeout)
 			}

@@ -301,7 +301,7 @@ export class WorkerPool {
 	 */
 	abortOnServer() {
 		for (const [requestId, worker] of this.runningRequests) {
-			if (worker.runsWasm) continue;
+			if (!worker.runsNative) continue;
 			const body = AbortRequest.toBinary(AbortRequest.create({ requestId })) as BodyInit;
 			fetch(`/${SimRequest.abortById}`, { method: 'POST', body, keepalive: true }).catch(noop);
 		}
@@ -409,6 +409,7 @@ class SimWorker {
 	private onReady: Promise<void> | undefined;
 	private resolveReady: (() => void) | undefined;
 	private wasmWorker: boolean;
+	private ready: boolean;
 	private shouldDestroy: boolean;
 
 	constructor(id: number) {
@@ -417,6 +418,7 @@ class SimWorker {
 		this.taskIdsToPromiseFuncs = {};
 		this.ignoredResultIds = new Set();
 		this.wasmWorker = false;
+		this.ready = false;
 		this.shouldDestroy = false;
 		this.onReady = new Promise((_resolve, _reject) => {
 			this.resolveReady = _resolve;
@@ -427,6 +429,7 @@ class SimWorker {
 
 	private setupWorker() {
 		this.setTaskActive('setup', true); // Make it prefer ready workers.
+		this.ready = false;
 
 		this.onReady = new Promise((_resolve, _reject) => {
 			this.resolveReady = _resolve;
@@ -439,6 +442,7 @@ class SimWorker {
 			switch (msg) {
 				case 'ready':
 					this.wasmWorker = !!outputData && !!outputData[0];
+					this.ready = true;
 					this.postMessage({ msg: 'setID', id: this.workerId.toString() });
 					this.resolveReady!();
 					this.setTaskActive('setup', false);
@@ -547,9 +551,9 @@ class SimWorker {
 		return this.wasmWorker;
 	}
 
-	/** False until the worker is ready. */
-	get runsWasm() {
-		return this.wasmWorker;
+	/** False until the worker is ready, as a request on a worker still loading has not reached the server. */
+	get runsNative() {
+		return this.ready && !this.wasmWorker;
 	}
 
 	addPromiseFunc(id: string, callback: (result: Uint8Array) => void, onError: (error: any) => void) {
