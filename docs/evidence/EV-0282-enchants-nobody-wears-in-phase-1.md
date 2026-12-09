@@ -1,7 +1,7 @@
 # EV-0282: Enchants nobody wears in phase 1
 
-- Claim: No Forever player is seen with the Ahn'Qiraj glove and cloak enchants, Winter's Might, Arcanum of Binding or
-  the enchants of Forever's enchant items with no source.
+- Claim: No Forever player is seen with the 22 enchants of the first table: seven Ahn'Qiraj glove and cloak enchants,
+  Winter's Might, Arcanum of Binding and 13 enchants of Forever's enchant items with no source.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the 400 public reports with at least five players that
   ended from 2026-12-09 09:19 to 12:31 UTC; for the procs, 102,025 public reports from 2026-10-08 to 2026-12-09
 - Game build: by report date, 1.60.1.71309 until 2026-12-09 00:58 UTC and 1.60.1.71346 after it; the procs, every build
@@ -12,7 +12,7 @@
 ## Worn enchants
 
 Read the permanent enchant of every gear slot from each report's CombatantInfo. Count a player once per report and
-enchant, however many fights show it. The 400 reports hold 3,055 players counted this way.
+enchant, however many fights show it. 382 of the 400 reports hold CombatantInfo, with 3,055 players counted this way.
 
 | Effect | Enchant            | Slot      | Players |
 | ------ | ------------------ | --------- | ------: |
@@ -42,8 +42,8 @@ enchant, however many fights show it. The 400 reports hold 3,055 players counted
 - Enchant Bracer - Agility: the count cannot tell it apart. Its effect 7656 is also Superior Agility's, a Stratholme
   drop, and 166 players wear the effect on their bracers.
 - Superior Agility on gloves: its effect 2564 shows on weapons alone, where it is Enchant Weapon - Agility.
-- The same slots do carry other enchants. 256 players wear Greater Agility on their gloves, 114 wear Wisdom on the
-  off-hand and 56 wear Greater Stamina on the shield.
+- Other enchants on the same slots: 256 players wear Greater Agility on their gloves, 114 wear Wisdom on the off-hand
+  and 56 wear Greater Stamina on the shield.
 - Lotus Claw: 11 players wear it, so it is to be had although it has no source.
 
 ## Procs

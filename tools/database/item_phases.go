@@ -35,40 +35,16 @@ var raids = []struct {
 // badges are Unknown. The Abyssal Council's lords are summoned at wind stones not known to be open, so their drops are
 // Unknown, and with them A Humble Offering, which asks for their scepter. The invasion's rewards cost the runes and
 // insignias its mobs drop everywhere while it runs, so those items are Unknown whatever their sources say. Its bosses
-// spawn in their dungeons only while it runs, so their drops are Unknown.
+// spawn in their dungeons only while it runs, so their drops are Unknown. The Winter's Might formula belongs to Winter
+// Veil. The items from 273590 on are enchants with no source that no player is known to wear (EV-0282).
 var unknownItems = map[int32]bool{
-	20800: true, // Cenarion Logistics Badge.
-	20801: true, // Cenarion Tactical Badge.
-	20802: true, // Cenarion Combat Badge.
-	22484: true, // Necrotic Rune.
-	22523: true, // Insignia of the Dawn.
-	22524: true, // Insignia of the Crusade.
-}
-var unknownDropNpcs = map[int32]bool{
-	14682: true, // Sever.
-	14684: true, // Balzaphon.
-	14686: true, // Lady Falther'ess.
-	14690: true, // Revanchion.
-	14693: true, // Scorn.
-	14695: true, // Lord Blackwood.
-	15203: true, // Prince Skaldrenox.
-	15204: true, // High Marshal Whirlaxis.
-	15205: true, // Baron Kazum.
-	15305: true, // Lord Skwol.
-}
-
-// The enchant items phase 1 does not hold although their sources say nothing against it. The Ahn'Qiraj formulas drop
-// from trash the sources do not list. The Winter Veil formula belongs to an event. The rest are Forever's enchant items
-// with no source that no player is known to wear, the Season of Discovery ones among them (EV-0282).
-var unknownEnchantItems = map[int32]bool{
 	17725:  true, // Formula: Enchant Weapon - Winter's Might.
-	20727:  true, // Formula: Enchant Gloves - Shadow Power.
-	20728:  true, // Formula: Enchant Gloves - Frost Power.
-	20729:  true, // Formula: Enchant Gloves - Fire Power.
-	20730:  true, // Formula: Enchant Gloves - Healing Power.
-	20731:  true, // Formula: Enchant Gloves - Superior Agility.
-	20734:  true, // Formula: Enchant Cloak - Stealth.
-	20736:  true, // Formula: Enchant Cloak - Dodge.
+	20800:  true, // Cenarion Logistics Badge.
+	20801:  true, // Cenarion Tactical Badge.
+	20802:  true, // Cenarion Combat Badge.
+	22484:  true, // Necrotic Rune.
+	22523:  true, // Insignia of the Dawn.
+	22524:  true, // Insignia of the Crusade.
 	273590: true, // Enchant Weapon - Dismantle.
 	273591: true, // Enchant Chest - Retricutioner.
 	273592: true, // Enchant Shield - Law of Nature.
@@ -84,6 +60,18 @@ var unknownEnchantItems = map[int32]bool{
 	273609: true, // Enchant Weapon - Grand Sorcerer.
 	273610: true, // Enchant 2H Weapon - Grand Inquisitor.
 	282707: true, // Arcanum of Binding.
+}
+var unknownDropNpcs = map[int32]bool{
+	14682: true, // Sever.
+	14684: true, // Balzaphon.
+	14686: true, // Lady Falther'ess.
+	14690: true, // Revanchion.
+	14693: true, // Scorn.
+	14695: true, // Lord Blackwood.
+	15203: true, // Prince Skaldrenox.
+	15204: true, // High Marshal Whirlaxis.
+	15205: true, // Baron Kazum.
+	15305: true, // Lord Skwol.
 }
 
 // The highest item level phase 1 rewards outside its raids: its dungeons, Onyxia's quest rewards and Forever's own
@@ -121,7 +109,7 @@ func InferPhases(db *WowDatabase, inputs PhaseInputs) {
 			sources = append(sources, p.sources[int32(id)]...)
 		}
 		enchant.Phase = phase1
-		if p.allUnknown(sources) || unknownEnchantItems[enchant.ItemId] {
+		if unknownItems[enchant.ItemId] || p.allUnknown(sources) {
 			enchant.Phase = unknownPhase
 		}
 	}

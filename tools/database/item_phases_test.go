@@ -23,12 +23,9 @@ func TestInferPhases(t *testing.T) {
 	if openRaid == 0 || openRaidFaction == 0 || unknownFaction == 0 {
 		t.Fatal("raids lists no open raid with a map, no open raid with a faction, or no closed raid with a faction")
 	}
-	var unknownItem, unknownNpc, unknownEnchantItem int32
+	var unknownItem, unknownNpc int32
 	for id := range unknownItems {
 		unknownItem = id
-	}
-	for id := range unknownEnchantItems {
-		unknownEnchantItem = id
 	}
 	for id := range unknownDropNpcs {
 		unknownNpc = id
@@ -88,26 +85,25 @@ func TestInferPhases(t *testing.T) {
 		db.Items[item.Id] = item
 	}
 	enchants := map[int32]*proto.UIEnchant{}
-	for effect, enchantItem := range map[int32]int32{1: 101, 2: 106, 3: 100, 4: 0, 5: 0, 6: unknownEnchantItem} {
+	for effect, enchantItem := range map[int32]int32{1: 101, 2: 106, 3: 100, 4: 0, 5: 0, 6: unknownItem} {
 		enchants[effect] = &proto.UIEnchant{EffectId: effect, ItemId: enchantItem}
 		db.Enchants[EnchantToDBKey(enchants[effect])] = enchants[effect]
 	}
 
 	InferPhases(db, PhaseInputs{
 		Sources: map[int32][]*proto.UIItemSource{
-			125:                {drop(openWorld)},
-			900:                {drop(unknownRaidSubzone)},
-			901:                {drop(openWorld), rep(unknownFaction)},
-			902:                {craft(503)},
-			903:                {drop(unknownRaidZone)},
-			904:                {craft(505)},
-			905:                {craft(504)},
-			906:                {drop(unknownRaidZone)},
-			unknownEnchantItem: {drop(openWorld)},
+			125: {drop(openWorld)},
+			900: {drop(unknownRaidSubzone)},
+			901: {drop(openWorld), rep(unknownFaction)},
+			902: {craft(503)},
+			903: {drop(unknownRaidZone)},
+			904: {craft(505)},
+			905: {craft(504)},
+			906: {drop(unknownRaidZone)},
 		},
 		Reagents:       map[int32][]int32{500: {900}, 502: {902}, 503: {903}, 504: {904}, 505: {905}},
 		Recipes:        map[int32][]int32{501: {901}},
-		EnchantRecipes: map[EnchantDBKey][]int{EnchantToDBKey(enchants[5]): {906}},
+		EnchantRecipes: map[EnchantDBKey][]int{EnchantToDBKey(enchants[5]): {906}, EnchantToDBKey(enchants[6]): {100}},
 		Quests: map[int32]*QuestieQuest{
 			600: {Zone: unknownRaidZone},
 			601: {Zone: openWorld, Items: []int32{101}},
