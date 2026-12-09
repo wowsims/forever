@@ -129,6 +129,7 @@ class FakePlayer {
 	epRatios = [1, 0, 0, 0, 0, 0];
 	readonly refStats: { dpsRefStat?: Stat; healRefStat?: Stat; tankRefStat?: Stat } = {};
 	readonly playerClass = { classID: Class.ClassWarrior };
+	playerSpec = { isHealingSpec: true };
 	computeStatWeights = vi.fn<(...args: any[]) => Promise<StatWeightsResult>>();
 	weaponSlots: ItemSlot[] = [];
 
@@ -816,6 +817,55 @@ describe('EpWeightsDialog', () => {
 				},
 			);
 			expect(player.computeStatWeights.mock.calls[0][4]).not.toHaveProperty('iterations');
+		});
+
+		it('weighs and shows the spec DPS reference stat when the player picked none', async () => {
+			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
+			host.individualConfig.dpsRefStat = Stat.StatAgility;
+			renderDialog();
+
+			await userEvent.click(popup().querySelector<HTMLElement>('#ep-ref-stat-damage')!);
+			expect(screen.getAllByRole('option').map(option => option.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
+			await userEvent.keyboard('{Escape}');
+
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+			expect(player.computeStatWeights.mock.calls[0][2]).toBe(Stat.StatAgility);
+		});
+
+		it('keeps the DPS reference stat in the run and locks its include toggle, even when it was excluded before', async () => {
+			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
+			host.individualConfig.dpsRefStat = Stat.StatAgility;
+			settings.excludedStats = [Stat.StatAgility, Stat.StatCritRating];
+			renderDialog();
+
+			expect(rowFor('Agility').querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!.disabled).toBe(true);
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+			expect(player.computeStatWeights.mock.calls[0][0]).toEqual([Stat.StatStrength, Stat.StatAgility]);
+		});
+
+		it('leaves healing out of the Target ± run, the columns and the reference stats for a spec that does not heal', async () => {
+			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
+			player.playerSpec = { isHealingSpec: false };
+			host.sim.showThreatMetrics = true;
+			settings.precision = { precisionMode: 'target', iterations: 4000, target: 0.02, maxIterationMultiplier: 4 };
+			renderDialog();
+
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+			expect(player.computeStatWeights.mock.calls[0][4].targetMetrics).toEqual([
+				StatWeightsTargetMetric.StatWeightsTargetMetricDps,
+				StatWeightsTargetMetric.StatWeightsTargetMetricTps,
+			]);
+			const headers = table().querySelector('thead')!.textContent!;
+			expect(headers).toContain('dps_ep.label');
+			expect(headers).not.toContain('hps_ep.label');
+			expect(popup().querySelector('#ep-ref-stat-healing')).toBeNull();
+			expect(popup().querySelector('#ep-ref-stat-damage')).not.toBeNull();
 		});
 
 		it('hides the precision block without power tools and runs to the default target, whatever is saved', async () => {

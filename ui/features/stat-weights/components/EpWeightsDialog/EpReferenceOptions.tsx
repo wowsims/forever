@@ -11,6 +11,7 @@ import { statName } from './utils';
 export interface EpReferenceOptionsProps {
 	epStats: Stat[];
 	epReferenceStat: Stat;
+	dpsReferenceStat: Stat;
 	displayMetrics: DisplayMetrics;
 }
 
@@ -22,7 +23,7 @@ type Reference = {
 	setValue: (player: Player<any>, value: Stat) => void;
 };
 
-export const EpReferenceOptions = ({ epStats, epReferenceStat, displayMetrics }: EpReferenceOptionsProps) => {
+export const EpReferenceOptions = ({ epStats, epReferenceStat, dpsReferenceStat, displayMetrics }: EpReferenceOptionsProps) => {
 	const player = usePlayer();
 
 	const references = useMemo(() => {
@@ -31,7 +32,7 @@ export const EpReferenceOptions = ({ epStats, epReferenceStat, displayMetrics }:
 				id: 'ep-ref-stat-damage',
 				metric: 'damage',
 				label: i18n.t('sidebar.buttons.stat_weights.modal.dps_tps_reference'),
-				getValue: subject => subject.getRefStat('dpsRefStat') ?? epReferenceStat,
+				getValue: subject => subject.getRefStat('dpsRefStat') ?? dpsReferenceStat,
 				setValue: (subject, value) => subject.setRefStat('dpsRefStat', value),
 			},
 			{
@@ -50,7 +51,7 @@ export const EpReferenceOptions = ({ epStats, epReferenceStat, displayMetrics }:
 			},
 		];
 		return all.filter(reference => displayMetrics[reference.metric]);
-	}, [epReferenceStat, displayMetrics]);
+	}, [epReferenceStat, dpsReferenceStat, displayMetrics]);
 
 	const values = useMemo(() => epStats.map(stat => ({ name: statName(stat), value: stat })), [epStats]);
 

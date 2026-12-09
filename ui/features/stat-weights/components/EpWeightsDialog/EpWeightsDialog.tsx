@@ -120,9 +120,14 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 
 	const simDisplayMetrics = useDisplayMetrics(sim);
 	// A gear planner never computes weights, so none of the computed columns apply: only the
-	// editable Current EP column is left.
+	// editable Current EP column is left. The dialog weighs healing only for a healing spec, while the results still show a
+	// tank's healing.
 	const editOnly = !!host.simDisabled;
-	const displayMetrics = useMemo(() => (editOnly ? { damage: false, healing: false, threat: false } : simDisplayMetrics), [editOnly, simDisplayMetrics]);
+	const weighsHealing = player.playerSpec.isHealingSpec;
+	const displayMetrics = useMemo(
+		() => (editOnly ? { damage: false, healing: false, threat: false } : { ...simDisplayMetrics, healing: simDisplayMetrics.healing && weighsHealing }),
+		[editOnly, simDisplayMetrics, weighsHealing],
+	);
 	const { threat: showThreatMetrics } = displayMetrics;
 	const showEpRatios = !editOnly && showsEpRatios(displayMetrics);
 	const refStats = useStoreSubscribe(subscribePlayerField(player, 'epRefStat'), () => ({
@@ -130,8 +135,10 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 		heal: player.getRefStat('healRefStat'),
 		tank: player.getRefStat('tankRefStat'),
 	}));
-	const dpsReferenceStat = refStats.dps ?? epReferenceStat;
+	const dpsReferenceStat = refStats.dps ?? individualConfig.dpsRefStat ?? epReferenceStat;
 	const hpsReferenceStat = refStats.heal ?? epReferenceStat;
+	// The run measures these, so none can be left out of it.
+	const referenceStats = useMemo(() => [dpsReferenceStat, hpsReferenceStat], [dpsReferenceStat, hpsReferenceStat]);
 	const epRatios = useStoreSubscribe(subscribePlayerField(player, 'epRatios'), () => player.getEpRatios());
 	const epWeights = usePlayerStore('epWeights');
 	const savedPrecision = useStoreSubscribe(subscribeStatWeightsChange(settings), () => settings.precision);
@@ -202,7 +209,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 			runIterations = precision.iterations || sim.getRunPrecision().iterations;
 			setProgress({ stage: 'running' });
 			result = await startStatWeights({
-				epStats: epStats.filter(stat => !settings.isStatExcludedFromCalc(stat)),
+				epStats: epStats.filter(stat => referenceStats.includes(stat) || !settings.isStatExcludedFromCalc(stat)),
 				epPseudoStats: epPseudoStats.filter(pseudoStat => !settings.isPseudoStatExcludedFromCalc(pseudoStat)),
 				// A target is measured against these stats' weights, so they have to be the ones the shown ± divides by.
 				epReferenceStat: dpsReferenceStat,
@@ -225,7 +232,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 		if (!result) return;
 		setIterations(runIterations);
 		setSimResult(result);
-	}, [sim, settings, precision, displayMetrics, dpsReferenceStat, hpsReferenceStat, epStats, epPseudoStats, isRunning, startStatWeights]);
+	}, [sim, settings, precision, displayMetrics, dpsReferenceStat, hpsReferenceStat, referenceStats, epStats, epPseudoStats, isRunning, startStatWeights]);
 
 	return (
 		<Dialog
@@ -266,7 +273,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 						settings={settings}
 						player={player}
 						epStatSet={epStatSet}
-						epReferenceStat={epReferenceStat}
+						referenceStats={referenceStats}
 						onComputeEp={onComputeEp}
 						showThreatMetrics={showThreatMetrics}
 						showEpRatios={showEpRatios}
@@ -293,7 +300,12 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 							</div>
 							{!editOnly && (
 								<>
-									<EpReferenceOptions epStats={epStats} epReferenceStat={epReferenceStat} displayMetrics={displayMetrics} />
+									<EpReferenceOptions
+										epStats={epStats}
+										epReferenceStat={epReferenceStat}
+										dpsReferenceStat={individualConfig.dpsRefStat ?? epReferenceStat}
+										displayMetrics={displayMetrics}
+									/>
 									{powerTools && (
 										<PrecisionOptions
 											value={precision}

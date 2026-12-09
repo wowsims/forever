@@ -125,7 +125,7 @@ export interface StatWeightRowProps {
 	epWeights: Stats;
 	settings: StatWeightActionSettings;
 	player: Player<any>;
-	epReferenceStat: Stat;
+	referenceStats: Stat[];
 	includable: boolean;
 	showThreatMetrics: boolean;
 	displayMetrics: DisplayMetrics;
@@ -140,7 +140,7 @@ export const StatWeightRow = ({
 	epWeights,
 	settings,
 	player,
-	epReferenceStat,
+	referenceStats,
 	includable,
 	showThreatMetrics,
 	displayMetrics,
@@ -178,7 +178,7 @@ export const StatWeightRow = ({
 				includable
 					? {
 							value: !excluded,
-							disabled: stat.isStat() && epReferenceStat === stat.getStat(),
+							disabled: stat.isStat() && referenceStats.includes(stat.getStat()),
 							onChange: included => settings.setStatExcluded(stat, !included),
 						}
 					: undefined

@@ -74,7 +74,7 @@ export interface EpWeightsTableProps {
 	settings: StatWeightActionSettings;
 	player: Player<any>;
 	epStatSet: EpStatSet;
-	epReferenceStat: Stat;
+	referenceStats: Stat[];
 	onComputeEp: () => void;
 	showThreatMetrics: boolean;
 	showEpRatios: boolean;
@@ -94,7 +94,7 @@ export const EpWeightsTable = ({
 	settings,
 	player,
 	epStatSet,
-	epReferenceStat,
+	referenceStats,
 	onComputeEp,
 	showThreatMetrics,
 	showEpRatios,
@@ -132,7 +132,7 @@ export const EpWeightsTable = ({
 					epWeights={epWeights}
 					settings={settings}
 					player={player}
-					epReferenceStat={epReferenceStat}
+					referenceStats={referenceStats}
 					includable={isEpStat(stat, epStatSet)}
 					showThreatMetrics={showThreatMetrics}
 					displayMetrics={displayMetrics}
