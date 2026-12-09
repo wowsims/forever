@@ -874,7 +874,6 @@ describe('EpWeightsDialog', () => {
 			]);
 			STRENGTH.setProtoValue(result.hps!.weights!, 1);
 			AGILITY.setProtoValue(result.hps!.weights!, 5);
-			AGILITY.setProtoValue(result.hps!.epValues!, 5);
 			player.computeStatWeights.mockResolvedValue(result);
 			player.playerSpec = { isHealingSpec: false };
 			player.epRatios = [1, 1, 0, 0, 0, 0];
@@ -891,6 +890,7 @@ describe('EpWeightsDialog', () => {
 				fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
 			});
 			expect(player.epWeights.getStat(Stat.StatAgility)).toBe(0.5);
+			expect(player.epWeights.getStat(Stat.StatStrength)).toBe(1);
 			await pickOption('ep-type-select', 1);
 			act(() => {
 				fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
@@ -996,6 +996,41 @@ describe('EpWeightsDialog', () => {
 				fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
 			});
 			expect([Stat.StatCritRating, Stat.StatStrength, Stat.StatAgility].map(stat => player.epWeights.getStat(stat))).toEqual([4, 1, 0.8]);
+
+			act(() => {
+				fireEvent.click(table().querySelector('thead th[data-column-type="ep"] [data-testid="col-action"]')!);
+			});
+			expect([Stat.StatCritRating, Stat.StatStrength, Stat.StatAgility].map(stat => player.epWeights.getStat(stat))).toEqual([4, 1, 0.8]);
+
+			act(() => {
+				fireEvent.click(table().querySelector('thead th[data-column-type="weight"] [data-testid="col-action"]')!);
+			});
+			expect([Stat.StatCritRating, Stat.StatStrength, Stat.StatAgility].map(stat => player.epWeights.getStat(stat))).toEqual([4, 2, 1]);
+		});
+
+		it('writes a healer’s HPS EPs on Update EP after a healing-only run when damage shows afterwards against a DPS reference the run did not weigh', async () => {
+			const result = weightsResult([[STRENGTH, 2]]);
+			STRENGTH.setProtoValue(result.hps!.weights!, 2);
+			AGILITY.setProtoValue(result.hps!.weights!, 1);
+			player.computeStatWeights.mockResolvedValue(result);
+			player.epRatios = [0, 1, 0, 0, 0, 0];
+			host.sim.getShowDamageMetrics = () => false;
+			host.individualConfig.dpsRefStat = Stat.StatSpellDamage;
+			renderDialog();
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+
+			act(() => {
+				host.sim.getShowDamageMetrics = () => true;
+				source.notify('ui:showDamageMetrics');
+			});
+			act(() => player.setEpWeights(new Stats().withStat(Stat.StatStrength, 5)));
+			act(() => {
+				fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
+			});
+			expect(player.epWeights.getStat(Stat.StatStrength)).toBe(1);
+			expect(player.epWeights.getStat(Stat.StatAgility)).toBe(0.5);
 		});
 
 		it('runs against the DPS reference stat with no metric shown', async () => {
