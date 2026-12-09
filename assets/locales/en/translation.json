@@ -1384,7 +1384,18 @@
 				"delete_confirm": "Delete {{bundle}}?",
 				"duplicate": "Same as {{bundle}}",
 				"name": "Name",
-				"name_taken": "Name already used"
+				"name_taken": "Name already used",
+				"missing": "Missing: {{parts}}",
+				"unavailable": "Not available right now: {{parts}}",
+				"missing_part": "{{part}} \"{{name}}\"",
+				"missing_pick": "{{name}} (missing)",
+				"unavailable_pick": "{{name}} (not available)",
+				"missing_pick_help": "Pick a replacement.",
+				"replace_others_one": "Also use it in {{count}} other bundle missing \"{{name}}\"",
+				"replace_others_other": "Also use it in {{count}} other bundles missing \"{{name}}\"",
+				"fix": "Fix",
+				"fix_label": "Fix {{bundle}}",
+				"move": "Move {{bundle}}"
 			},
 			"parts": {
 				"encounter": "Encounter",

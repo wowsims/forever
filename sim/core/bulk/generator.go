@@ -64,24 +64,9 @@ func newBulkSimCandidateGeneratorForSpec(settings *proto.BulkSettings, playerCla
 		return nil, err
 	}
 	generator.initGroupedSlotPairs()
-	if err := generator.validateGroupedSlots(); err != nil {
-		return nil, err
-	}
 	generator.weaponCombos = generator.getAllWeaponCombos()
 
 	return generator, nil
-}
-
-func (generator *bulkSimCandidateGenerator) validateGroupedSlots() error {
-	for _, bulkSlot := range []BulkSimItemSlot{BulkSimItemSlotFinger, BulkSimItemSlotTrinket} {
-		if len(generator.selectedByBulkSlot[bulkSlot]) == 0 {
-			continue
-		}
-		if len(generator.groupedPairsBySlot[bulkSlot]) == 0 {
-			return fmt.Errorf("no equippable pair of items available for grouped bulk slot %d", bulkSlot)
-		}
-	}
-	return nil
 }
 
 func (generator *bulkSimCandidateGenerator) buildCandidates() []*proto.BulkGearCandidate {
@@ -297,8 +282,35 @@ func (generator *bulkSimCandidateGenerator) initGroupedSlotPairs() {
 				}
 			}
 		}
+		if len(pairs) == 0 {
+			pairs = generator.singleItemPairs(bulkSlot, options)
+		}
 		generator.groupedPairsBySlot[bulkSlot] = pairs
 	}
+}
+
+// When no two items can be worn together, each item is a candidate alone and the other slot stays
+// empty. A worn item stays in the slot it is worn in, and any other item goes in the first slot. A
+// frozen item is the only candidate, in its own slot with its own enchant.
+func (generator *bulkSimCandidateGenerator) singleItemPairs(bulkSlot BulkSimItemSlot, options []bulkSimCandidateOption) [][2]bulkSimCandidateOption {
+	slots := BulkSimItemSlotToItemSlotPairs[bulkSlot]
+	if frozenItem := generator.frozenItems[bulkSlot]; frozenItem != nil {
+		frozenOption := bulkSimCandidateOption{spec: frozenItem.ToItemSpecProto(), item: *frozenItem}
+		if generator.frozenSlots[bulkSlot] == slots[1] {
+			return [][2]bulkSimCandidateOption{{{}, frozenOption}}
+		}
+		return [][2]bulkSimCandidateOption{{frozenOption, {}}}
+	}
+	secondSlotItem := generator.baseEquipment[slots[1]]
+	pairs := make([][2]bulkSimCandidateOption, 0, len(options))
+	for _, option := range options {
+		if secondSlotItem.ID != 0 && candidateOptionEqualsItem(option, secondSlotItem) {
+			pairs = append(pairs, [2]bulkSimCandidateOption{{}, option})
+		} else {
+			pairs = append(pairs, [2]bulkSimCandidateOption{option, {}})
+		}
+	}
+	return pairs
 }
 
 // The raw combination space is a plain product over the bulk slots and nothing bounds it.
@@ -390,10 +402,14 @@ func (generator *bulkSimCandidateGenerator) newCombinationTable() combinationTab
 			pairs := generator.groupedPairsBySlot[bulkSlot]
 			choices := make([][]slotItem, 0, len(pairs))
 			for _, pair := range pairs {
-				choices = append(choices, []slotItem{
-					{slot: slots[0], spec: generator.slotSpec(slots[0], generator.resolveItem(slots[0], pair[0]))},
-					{slot: slots[1], spec: generator.slotSpec(slots[1], generator.resolveItem(slots[1], pair[1]))},
-				})
+				choice := make([]slotItem, 2)
+				for i, option := range pair {
+					choice[i].slot = slots[i]
+					if option.spec != nil { // The empty half of a single-item pair leaves its slot empty.
+						choice[i].spec = generator.slotSpec(slots[i], generator.resolveItem(slots[i], option))
+					}
+				}
+				choices = append(choices, choice)
 			}
 			table.digits = append(table.digits, choices)
 			continue

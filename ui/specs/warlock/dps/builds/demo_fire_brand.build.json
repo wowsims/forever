@@ -1604,7 +1604,7 @@
                 },
                 "castSpell": {
                   "spellId": {
-                    "itemId": 250937
+                    "otherId": "OtherActionOffensivePotion"
                   }
                 }
               }

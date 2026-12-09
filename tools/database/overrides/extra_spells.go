@@ -21,6 +21,7 @@ var ExtraSpells = []Extra{
 	{SpellID: 1328570, Reason: "Holy Binding's self heal; nothing links it to the talent", Source: "Spell 1328570"},
 	{SpellID: 1249755, Reason: "Summoning Disorientation, a 6 sec stun; no skill line row reaches it and no summon row triggers it", Source: "Spell 1249755"},
 	{SpellID: 1328825, Reason: "Poised, the rogue passive; its subtext reads Passive, so no ladder names it", Source: "Spell 1328825"},
+	{SpellID: 415429, Reason: "Hunter Pet Scaling, the hunter pet's passive and its auto attack damage; the pet abilities' Beast Training lines do not carry it", Source: "Spell 415429"},
 	// Enchant Weapon - Revelation 8217: its proc spell 1248806 names no trigger, and each class with
 	// spells to crit has a buff of its own, which the sim picks by the wearer's class.
 	{SpellID: 1248808, Reason: "Revelation, the mage buff of enchant 8217", Source: "owner decision"},
@@ -65,4 +66,7 @@ var ExtraSpells = []Extra{
 	{SpellID: 1259817, Reason: "Eureka!, the mage row of the gnome racial", Source: "owner decision", SpellDataGroup: "racials"},
 	{SpellID: 1259821, Reason: "Eureka!, the warlock row of the gnome racial", Source: "owner decision", SpellDataGroup: "racials"},
 	{SpellID: 1259823, Reason: "Eureka!, the priest row of the gnome racial", Source: "owner decision", SpellDataGroup: "racials"},
+	{SpellID: 1260189, Reason: "Touch of the Grave, the warrior, paladin and rogue aura of the undead racial", Source: "Spell 1260189", SpellDataGroup: "racials"},
+	{SpellID: 1260201, Reason: "Touch of the Grave, the aura of the undead racial for the other classes", Source: "Spell 1260201", SpellDataGroup: "racials"},
+	{SpellID: 1260198, Reason: "Touch of the Grave, the drain the undead racial's auras cast; no row links it to them", Source: "Spell 1260198", SpellDataGroup: "racials"},
 }

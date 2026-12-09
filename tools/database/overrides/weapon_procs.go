@@ -1443,9 +1443,9 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  13060,
 		SpellID: 16405,
-		PPM:     3, // TODO: Vanilla value - verify in-game
-		Reason:  "The Needler: column reads 101; shares the trigger with Hanzo Sword",
-		Source:  "vanilla-carryover",
+		PPM:     2.6,
+		Reason:  "The Needler: column reads 101; shares the trigger with Hanzo Sword; a log fit not yet validated (EV-0278)",
+		Source:  "observed",
 	},
 	{
 		ItemID:  17073,

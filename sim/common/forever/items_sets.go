@@ -848,14 +848,9 @@ func enragingLight(agent core.Agent, setBonusAura *core.Aura) {
 	setBonusAura.AttachProcTrigger(trigger).ExposeToAPL(enragingLightProc.ID)
 }
 
-var deathboneExpertise = spelldata.MustFind(1213289) // 5pc: the dodge and the parry it takes off
-
 // https://www.wowhead.com/forever/item-set=124/deathbone-guardian
 //
 // (5) Set: Reduces the chance for your attacks to be dodged or parried by 2%.
-//
-// The two effects state the same percent, one for the dodge and one for the parry, which the sim's
-// expertise lowers together.
 var ItemSetDeathboneGuardian = core.NewItemSet(core.ItemSet{
 	ID:   124,
 	Name: "Deathbone Guardian",
@@ -865,12 +860,7 @@ var ItemSetDeathboneGuardian = core.NewItemSet(core.ItemSet{
 		2: shared.ParsedSetBonus(spelldata.MustFind(7516)),    // +3 defense
 		3: shared.ParsedSetBonus(spelldata.MustFind(1299743)), // a spell damage surge when struck
 		4: shared.ParsedSetBonus(spelldata.MustFind(18676)),   // +5 all resistances
-		// TODO: Ingame test needed -- whether the dodge and parry reduction works as expertise.
-		5: func(_ core.Agent, setBonusAura *core.Aura) {
-			setBonusAura.
-				AttachStatBuff(stats.ExpertisePercent, -deathboneExpertise.EffectN(1).BaseValue()).
-				ExposeToAPL(deathboneExpertise.ID)
-		},
+		5: shared.ParsedSetBonus(spelldata.MustFind(1213289)), // +2% expertise
 	},
 })
 

@@ -1,3 +1,4 @@
+import { ConnectedEncounterCard } from '@features/encounter/components/EncounterCard';
 import { BulkEncounterRef } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { usePlayer } from '@sim/context/SimHostContext';
@@ -43,6 +44,7 @@ export const EncounterList = () => {
 			ref: row.ref,
 			name: row.name,
 			summary: formatEncounterSummary(row.encounter),
+			tooltip: <ConnectedEncounterCard name={row.name} source={row.ref.preset ? 'preset' : 'saved'} encounter={row.encounter} />,
 			checked: row.checked,
 			duplicate: false,
 			disabledReason: row.duplicateOf === null ? undefined : t('duplicate', { encounter: row.duplicateOf }),
@@ -63,6 +65,7 @@ export const EncounterList = () => {
 			current={{
 				label: t('current'),
 				summary: formatEncounterSummary(current),
+				tooltip: <ConnectedEncounterCard name={t('current')} encounter={current} />,
 				checked: currentEncounterChecked(checked),
 				onCheckedChange: isChecked => onCheckedChange(CURRENT_ENCOUNTER_REF, isChecked),
 			}}

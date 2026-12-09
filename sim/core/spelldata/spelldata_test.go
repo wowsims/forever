@@ -82,6 +82,10 @@ func TestMain(m *testing.M) {
 	handTriggers = map[int32][]int32{}
 	setSpells(fixture())
 	curves = map[int32][][]float64{}
+	// The weapon tests build undead sims, and the fixture holds no Touch of the Grave rows.
+	core.RegisterTouchOfTheGrave(func(int32) core.TouchOfTheGrave {
+		return core.TouchOfTheGrave{ProcChance: 0.2, ICD: 15 * time.Second, HealthShare: 0.05, HealShare: 1}
+	})
 	os.Exit(m.Run())
 }
 

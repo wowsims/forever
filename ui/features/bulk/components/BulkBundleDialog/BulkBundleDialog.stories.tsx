@@ -30,3 +30,24 @@ export const EditBundle: Story = {
 export const NameTaken: Story = {
 	args: bundleDialogProps({ picks: { gearSet: 2, talents: 2, rotation: 2, settings: 2 }, name: 'Current bundle', taken: true }),
 };
+
+/** A part no option holds keeps its name, marked missing, and keeps Save off until a replacement is picked. */
+export const MissingPart: Story = {
+	args: bundleDialogProps({
+		title: i18n.t('bulk_tab.builds.bundles.dialog_edit'),
+		picks: { gearSet: 1, rotation: 1, settings: 1 },
+		name: 'Orc Arms',
+		missing: true,
+	}),
+};
+
+/** The replacement offers the same repair to the other bundles missing the part. */
+export const MissingPartReplaced: Story = {
+	args: bundleDialogProps({
+		title: i18n.t('bulk_tab.builds.bundles.dialog_edit'),
+		picks: { gearSet: 1, rotation: 1, settings: 1 },
+		name: 'Orc Arms',
+		missing: true,
+		replacedFor: 2,
+	}),
+};

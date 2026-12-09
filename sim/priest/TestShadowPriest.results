@@ -595,6 +595,24 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-EnchantWeapon-Demonslaying-912"
+ value: {
+  dps: 865.77863
+  tps: 640.23043
+  dtps: 6.21527
+  hps: 99.36433
+ }
+}
+dps_results: {
+ key: "TestShadowPriest-AllItems-EnchantWeapon-Dismantle-7210"
+ value: {
+  dps: 865.77863
+  tps: 640.23043
+  dtps: 6.21527
+  hps: 99.36433
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
   dps: 865.77863
@@ -2147,8 +2165,8 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-Settings-Undead-default-Shadow-default-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 904.10154
-  tps: 668.38362
+  dps: 902.00633
+  tps: 666.91697
   dtps: 6.15023
   hps: 114.15774
  }
@@ -2156,8 +2174,8 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-Settings-Undead-default-Shadow-default-FullBuffs-20.0yards-LongSingleTarget"
  value: {
-  dps: 904.10154
-  tps: 668.38362
+  dps: 902.00633
+  tps: 666.91697
   dtps: 6.15023
   hps: 114.15774
  }
@@ -2165,8 +2183,8 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-Settings-Undead-default-Shadow-default-FullBuffs-20.0yards-ShortSingleTarget"
  value: {
-  dps: 912.34216
-  tps: 670.13479
+  dps: 909.88186
+  tps: 668.41259
   dtps: 2.76132
   hps: 113.43349
  }
@@ -2174,24 +2192,24 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-Settings-Undead-default-Shadow-default-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 488.01599
-  tps: 358.22065
+  dps: 487.03234
+  tps: 357.5321
   hps: 59.02748
  }
 }
 dps_results: {
  key: "TestShadowPriest-Settings-Undead-default-Shadow-default-NoBuffs-20.0yards-LongSingleTarget"
  value: {
-  dps: 488.01599
-  tps: 358.22065
+  dps: 487.03234
+  tps: 357.5321
   hps: 59.02748
  }
 }
 dps_results: {
  key: "TestShadowPriest-Settings-Undead-default-Shadow-default-NoBuffs-20.0yards-ShortSingleTarget"
  value: {
-  dps: 630.68142
-  tps: 472.9916
+  dps: 629.30542
+  tps: 472.0284
   hps: 80.58171
  }
 }

@@ -69,10 +69,11 @@ func TestPotionOfDemonSlayingIsAPotion(t *testing.T) {
 	}
 
 	attackPower := row.FirstAura(dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS).Average()
-	if attackPower == 0 {
-		t.Fatal("11406 states no attack power against a creature type")
+	rangedAttackPower := row.FirstAura(dbcenums.A_MOD_RANGED_ATTACK_POWER_VERSUS).Average()
+	if attackPower == 0 || rangedAttackPower == 0 {
+		t.Fatal("11406 states no melee or ranged attack power against a creature type")
 	}
-	want := stats.Stats{stats.AttackPower: attackPower}
+	want := stats.Stats{stats.AttackPower: attackPower, stats.RangedAttackPower: rangedAttackPower}
 	if got := bonusAgainstTarget(character); got != (stats.Stats{}) {
 		t.Errorf("before the potion, the bonus against Demons is %v, want none", got)
 	}

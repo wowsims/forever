@@ -192,7 +192,7 @@ func factory_StatBonusEffect(config ProcStatBonusEffect, extraSpell func(agent c
 				procSpell = extraSpell(agent)
 			}
 
-			triggerAura := character.MakeProcTriggerAura(core.ProcTrigger{
+			triggerAura := source.registerTrigger(character, core.ProcTrigger{
 				ActionID:           triggerActionID,
 				Name:               config.Name,
 				Callback:           config.Callback,
@@ -219,7 +219,6 @@ func factory_StatBonusEffect(config ProcStatBonusEffect, extraSpell func(agent c
 				procAura.Icd = triggerAura.Icd
 			}
 
-			source.registerProc(character, triggerAura, eligibleSlots)
 			source.registerWeaponEnchantBuff(character, procAura)
 			character.AddStatProcBuff(source.id, procAura, source.isEnchant, eligibleSlots)
 		}
@@ -682,8 +681,20 @@ func applySpellDataDamageProc(agent core.Agent, cfg SpellDataProc, source effect
 	if config.ICD == 0 && damage.ProcDamageEffect().Aura != dbcenums.A_PROC_TRIGGER_DAMAGE {
 		config.ICD = damage.Cooldown()
 	}
+	// A proc whose damage spell names the creature types it hits rolls only on hits against them: Demonslaying.
+	creatures := damage.TargetCreatureTypes()
+	if !creatures.IsEmpty() {
+		callback, extra := config.Callback, config.ExtraCondition
+		config.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+			target := procDamageTarget(character, callback, spell, result)
+			return target != nil && creatures.Matches(target) && (extra == nil || extra(sim, spell, result))
+		}
+	}
 	damageConfig := spellDataProcDamageSpell(character, damage, true)
 	damageConfig.VersusBonus = RegisterVersus(character, source.versusSource(trigger), proto.VersusEffectKind_VersusEffectKindDamage, trigger)
+	if !creatures.IsEmpty() {
+		damageConfig.VersusProc = character.RegisterVersusProc(source.versusSource(trigger), creatures)
+	}
 	if extra, ok := DamageProcExtras[source.id]; ok && !source.isEnchant {
 		extra(character, &damageConfig)
 	}
@@ -726,6 +737,10 @@ func withProcEnergize(character *core.Character, row *spelldata.Spell, handler c
 // rolls no miss, dodge or parry (EV-0164), and crits the way damage to its own caster does.
 func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell, asProc bool) core.SpellConfig {
 	config := spelldata.SpellConfig(&character.Unit, damage, damageShape(damage), castBy(asProc))
+	// A spell whose mechanic is stun misses a stun-immune target whole, its damage included (EV-0088).
+	if damage.IsStun() {
+		config.Flags |= core.SpellFlagStun
+	}
 
 	defenseType := damageDefenseType(config.DefenseType, config.SpellSchool, false)
 	config.DefenseType = defenseType
@@ -761,7 +776,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 
 	single := make(core.SpellResultSlice, 1)
 	creatureTypes := damage.TargetCreatureTypes()
-	onLanding := bothAfter(debuffOnLanding(character, damage), leechOnLanding(character, config, effect))
+	onLanding := bothAfter(bothAfter(debuffOnLanding(character, damage), stunOnLanding(character, damage)), leechOnLanding(character, config, effect))
 	periodic := damage.PeriodicDamageEffect()
 	if periodic == spelldata.NilEffect {
 		multiTarget := effect.HitsAnArea() || effect.ChainTargets > 1
@@ -2182,10 +2197,47 @@ func (s effectSource) enchantPlacement() enchantPlacement {
 	return enchantElsewhere
 }
 
+// The listener, once for each trinket or ring slot that can hold the item: each worn copy of a
+// non-unique item is an equip spell of its own, which rolls with its own ICD (EV-0115). The first
+// copy's trigger is returned, so the ICD a buff shows is that copy's.
 func (s effectSource) registerTrigger(character *core.Character, config core.ProcTrigger) *core.Aura {
-	triggerAura := character.MakeProcTriggerAura(config)
-	s.registerProc(character, triggerAura, s.eligibleSlots(character))
-	return triggerAura
+	slots := s.eligibleSlots(character)
+	if s.isEnchant || !pairedSlots(slots) {
+		triggerAura := character.MakeProcTriggerAura(config)
+		s.registerProc(character, triggerAura, slots)
+		return triggerAura
+	}
+
+	var first *core.Aura
+	for _, slot := range slots {
+		copyConfig := config
+		if first != nil {
+			// A second trigger under the first one's label would be the first one's aura.
+			copyConfig.Name = fmt.Sprintf("%s %s", config.Name, slot)
+		}
+		triggerAura := character.MakeProcTriggerAura(copyConfig)
+		s.registerProc(character, triggerAura, []proto.ItemSlot{slot})
+		if first == nil {
+			first = triggerAura
+		}
+	}
+	return first
+}
+
+// Whether the slots are the two trinket slots or the two ring slots. A weapon worn in both hands
+// already rolls once per hand.
+func pairedSlots(slots []proto.ItemSlot) bool {
+	if len(slots) != 2 {
+		return false
+	}
+	for _, slot := range slots {
+		switch slot {
+		case proto.ItemSlot_ItemSlotTrinket1, proto.ItemSlot_ItemSlotTrinket2, proto.ItemSlot_ItemSlotFinger1, proto.ItemSlot_ItemSlotFinger2:
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func (s effectSource) registerProc(character *core.Character, triggerAura *core.Aura, slots []proto.ItemSlot) {

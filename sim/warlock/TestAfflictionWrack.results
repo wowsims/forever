@@ -640,6 +640,24 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAfflictionWrack-AllItems-EnchantWeapon-Demonslaying-912"
+ value: {
+  dps: 950.34042
+  tps: 764.83337
+  dtps: 9.6443
+  hps: 75.36561
+ }
+}
+dps_results: {
+ key: "TestAfflictionWrack-AllItems-EnchantWeapon-Dismantle-7210"
+ value: {
+  dps: 950.34042
+  tps: 764.83337
+  dtps: 9.6443
+  hps: 75.36561
+ }
+}
+dps_results: {
  key: "TestAfflictionWrack-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
   dps: 950.34042

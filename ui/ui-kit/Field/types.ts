@@ -15,6 +15,8 @@ export interface FieldFrameProps {
 	labelTooltip?: FieldTooltip;
 	/** The side of the label the tooltip opens on, which is above it by default. */
 	labelTooltipPlace?: TooltipPlace;
+	/** The tooltip is a node that frames itself, such as a card, so it drops its padding and width cap. */
+	hasFramedLabelTooltip?: boolean;
 	description?: string;
 	layout?: FieldLayout;
 	/**
@@ -101,6 +103,8 @@ export interface FieldLabelProps {
 	tooltip?: FieldTooltip;
 	/** The side of the label the tooltip opens on, which is above it by default. */
 	tooltipPlace?: TooltipPlace;
+	/** The tooltip is a node that frames itself, such as a card, so it drops its padding and width cap. */
+	hasFramedTooltip?: boolean;
 	className?: ClassValue;
 	testId?: string;
 	children: string;

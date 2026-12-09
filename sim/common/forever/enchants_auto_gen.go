@@ -12,22 +12,6 @@ func RegisterAllEnchants() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Permanently enchant a melee weapon to have a chance of stunning and doing heavy damage to demons.
-	// https://www.wowhead.com/forever/spell=13915
-	// unsupported: states no rate; the damage spell hits demons (TargetCreatureType 4) only
-	// trigger 13907 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{
-	//	Name:           "Enchant Weapon - Demonslaying",
-	//	EnchantID:      912,
-	//	TriggerSpellID: 13907,
-	//	BuffSpellID:    13907,
-	//	IsWeaponProc:   true,
-	// }, nil)
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Permanently enchant a melee weapon to often inflict a curse on the target reducing their melee damage.
 	// https://www.wowhead.com/forever/spell=20033
 	// unsupported: states no rate
@@ -46,28 +30,12 @@ func RegisterAllEnchants() {
 	// Permanently enchant a Weapon to cause all spells and attacks to sometimes deal 75 additional damage to
 	// mechanical creatures.
 	// https://www.wowhead.com/forever/spell=435481
-	// unsupported: states no rate; the damage spell hits mechanicals (TargetCreatureType 256) only
+	// unsupported: states no rate
 	// trigger 435467 (no stated rate, core.CallbackOnSpellHitDealt, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial | core.ProcMaskRangedAuto | core.ProcMaskRangedSpecial) -> buff 439164
 	// shared.NewSpellDataDamageProc(shared.SpellDataProc{
 	//	Name:           "Enchant Weapon - Dismantle",
 	//	EnchantID:      7210,
 	//	TriggerSpellID: 435467,
-	//	BuffSpellID:    439164,
-	// }, nil)
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Permanently enchant a Weapon to cause all spells and attacks to sometimes deal 75 additional damage to
-	// mechanical creatures.
-	// https://www.wowhead.com/forever/spell=435481
-	// unsupported: the damage spell hits mechanicals (TargetCreatureType 256) only
-	// trigger 442206 (30%, core.CallbackOnCastComplete, core.ProcMaskSpellDamage) -> buff 439164
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{
-	//	Name:           "Enchant Weapon - Dismantle",
-	//	EnchantID:      7210,
-	//	TriggerSpellID: 442206,
 	//	BuffSpellID:    439164,
 	// }, nil)
 
@@ -221,6 +189,17 @@ func RegisterAllEnchants() {
 		EnchantID:      1704,
 		TriggerSpellID: 16624,
 		BuffSpellID:    16624,
+	}, nil)
+
+	// Permanently enchant a Weapon to cause all spells and attacks to sometimes deal 75 additional damage to
+	// mechanical creatures.
+	// https://www.wowhead.com/forever/spell=435481
+	// trigger 442206 (30%, core.CallbackOnCastComplete, core.ProcMaskSpellDamage) -> buff 439164
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{
+		Name:           "Enchant Weapon - Dismantle",
+		EnchantID:      7210,
+		TriggerSpellID: 442206,
+		BuffSpellID:    439164,
 	}, nil)
 
 	// Teaches you how to permanently enchant a piece of chest armor to reflect 9 damage back to the attacker

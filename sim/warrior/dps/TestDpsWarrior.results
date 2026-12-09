@@ -525,10 +525,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-DefiasEnforcer'sGarb"
  value: {
-  dps: 619.10364
-  tps: 542.22665
+  dps: 613.57903
+  tps: 537.97079
   dtps: 2.89705
-  hps: 46.24139
+  hps: 46.15667
  }
 }
 dps_results: {
@@ -633,7 +633,7 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Dragon'sCall-10847"
  value: {
-  dps: 592.38937
+  dps: 595.26337
   tps: 504.9178
   dtps: 2.94371
   hps: 41.80194
@@ -651,8 +651,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-DreadfrostSaber-274603"
  value: {
-  dps: 555.04199
-  tps: 487.67452
+  dps: 554.21516
+  tps: 487.01306
   dtps: 2.94371
   hps: 42.63222
  }
@@ -826,6 +826,24 @@ dps_results: {
   tps: 511.68551
   dtps: 2.94371
   hps: 44.20806
+ }
+}
+dps_results: {
+ key: "TestDpsWarrior-AllItems-EnchantWeapon-Demonslaying-912"
+ value: {
+  dps: 566.49164
+  tps: 497.01367
+  dtps: 2.94371
+  hps: 44.0725
+ }
+}
+dps_results: {
+ key: "TestDpsWarrior-AllItems-EnchantWeapon-Dismantle-7210"
+ value: {
+  dps: 566.49164
+  tps: 497.01367
+  dtps: 2.94371
+  hps: 44.0725
  }
 }
 dps_results: {
@@ -1389,10 +1407,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-IcebladeHacker-13952"
  value: {
-  dps: 596.5079
-  tps: 522.21783
+  dps: 583.65361
+  tps: 510.65435
   dtps: 2.94371
-  hps: 45.00444
+  hps: 44.80111
  }
 }
 dps_results: {
@@ -2460,10 +2478,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-WarbladeofCaerDarrow-13982"
  value: {
-  dps: 559.06129
-  tps: 486.14536
+  dps: 557.1122
+  tps: 483.08472
   dtps: 2.97707
-  hps: 25.41667
+  hps: 25.50139
  }
 }
 dps_results: {

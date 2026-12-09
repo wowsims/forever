@@ -58,6 +58,8 @@ export const IDS_TO_GROUP_FOR_ROTATION: Array<number> = [
 	11198, // Rogue - Expose Armor
 	1325758, // Rogue - Death Mark
 	5019, // Wand - Shoot (the channel and its shots)
+	14317, // Hunter - Explosive Trap (the placement, its hit and its ground effect)
+	14305, // Hunter - Immolation Trap (the placement and its burn)
 	10438, // Shaman - Searing Totem (the totem and its attacks)
 	10587, // Shaman - Magma Totem (the totem and its pulses)
 	8190, // Shaman - Magma Totem Rank 1

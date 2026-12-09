@@ -212,6 +212,9 @@ Reading another table once, what the tables hold and how a script reads them: `r
 
 ## Traps
 
+- `db2tool` keeps the `.dbd` files it downloads in `tools/db2tool/DBDCache/` and does not fetch them again, so a
+  new game build stops it with `build N not found in the .dbd definition` after WoWDBDefs has added the build.
+  Delete the folder, or point `--dbddir` at an empty one, and the run downloads the current definitions.
 - `core.MinEffectItemLevel = 40` in `sim/core/item_effects.go` drops chance-on-hit items below item level 40
   (Bloodpike). The class suites' AllItems tests skip every item below it, hand-written effects included.
 - `gen_db -gen=atlasloot` reads only the MoP fork's MoP files. So it writes 665 items over the 11,322 classic,

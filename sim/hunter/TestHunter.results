@@ -723,8 +723,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-DefiasEnforcer'sGarb"
  value: {
-  dps: 730.67566
-  tps: 753.20903
+  dps: 730.38161
+  tps: 752.91498
   dtps: 8.1229
   hps: 14.87722
  }
@@ -831,7 +831,7 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Dragon'sCall-10847"
  value: {
-  dps: 714.58534
+  dps: 716.90296
   tps: 726.69385
   dtps: 9.78434
   hps: 15.555
@@ -1023,6 +1023,24 @@ dps_results: {
   dps: 798.74787
   tps: 821.16453
   dtps: 8.83884
+  hps: 15.19917
+ }
+}
+dps_results: {
+ key: "TestHunter-AllItems-EnchantWeapon-Demonslaying-912"
+ value: {
+  dps: 795.65235
+  tps: 818.76258
+  dtps: 9.43155
+  hps: 15.19917
+ }
+}
+dps_results: {
+ key: "TestHunter-AllItems-EnchantWeapon-Dismantle-7210"
+ value: {
+  dps: 795.65235
+  tps: 818.76258
+  dtps: 9.43155
   hps: 15.19917
  }
 }
@@ -2631,10 +2649,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-TheNeedler-13060"
  value: {
-  dps: 720.269
-  tps: 743.9355
-  dtps: 9.4665
-  hps: 15.53806
+  dps: 713.03746
+  tps: 736.64833
+  dtps: 9.62155
+  hps: 15.47028
  }
 }
 dps_results: {

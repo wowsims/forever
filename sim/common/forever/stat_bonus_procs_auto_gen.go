@@ -3426,7 +3426,7 @@ func RegisterAllProcs() {
 			{ItemID: 10805, ItemName: "Eater of the Dead"},
 		})
 
-	// Shields the wielder from physical damage, absorbing 84 damage. Lasts 20s.
+	// Shields the wielder from physical damage, absorbing 105 damage. Lasts 20s.
 	// https://www.wowhead.com/forever/spell=11657
 	// trigger 11657 (2.9 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataAbsorbProc(shared.SpellDataProc{TriggerSpellID: 11657, BuffSpellID: 11657, IsWeaponProc: true},
@@ -3695,7 +3695,7 @@ func RegisterAllProcs() {
 
 	// Wounds the target for 75 damage.
 	// https://www.wowhead.com/forever/spell=16405
-	// trigger 16405 (3 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 16405 (2.6 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 16405, BuffSpellID: 16405, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 13060, ItemName: "The Needler"},
