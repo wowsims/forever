@@ -142,12 +142,18 @@ func (twin *statWeightsDecideTwin) Decide(round int32, live []int32, blocks []st
 			t.Fatalf("round %d: RoundDecide's weights inputs %v, want the rule's %v", round, got.WeightsCalc, twin.held.calc())
 		}
 	}
+	held := twin.held.Save()
+	held.Rounds = round + 1
+	if !googleProto.Equal(got.State, held) {
+		t.Fatalf("round %d: RoundDecide's state %v, want the rule's %v", round, got.State, held)
+	}
 	twin.state = roundTrip(t, got.State)
 	return want
 }
 
 // Every round's decision, and the weights' inputs at the end, of the stateless decision equal the rule's held in memory:
-// with a target, where stats leave in different rounds and the deaths count over the floor, and at a fixed count.
+// with a target, where stats leave in different rounds, the deaths count over the floor and a metric leaves the target,
+// and at a fixed count.
 func TestRoundDecideMatchesTheStatWeightsRule(t *testing.T) {
 	intellect := stats.UnitStatFromStat(stats.Intellect)
 	requests := madeUpStatWeightRequests([]proto.Stat{proto.Stat_StatAgility, proto.Stat_StatIntellect, proto.Stat_StatHitRating, proto.Stat_StatStrength, proto.Stat_StatStamina}, proto.Stat_StatAgility, proto.Stat_StatIntellect)
@@ -165,6 +171,10 @@ func TestRoundDecideMatchesTheStatWeightsRule(t *testing.T) {
 	// Agility, the DPS reference, repeats the baseline, so it has no samples and its EP ± is not a number.
 	noReference := maps.Clone(madeUp)
 	noReference[agilityUnitStat] = madeUpStat{repeatsBaseline: true}
+	// Intellect, the HPS reference, has an HPS weight that cannot be told from 0 at the floor, so HPS leaves the target.
+	// Intellect runs on for DPS until its HPS weight is clear of 0, and only the saved state keeps HPS out.
+	noHpsReference := maps.Clone(madeUp)
+	noHpsReference[intellect] = madeUpStat{dps: 2, hps: 0.1, dpsNoise: 2 * noisy, hpsNoise: noisy}
 	for _, c := range []struct {
 		name   string
 		rule   *statWeightRule
@@ -174,6 +184,7 @@ func TestRoundDecideMatchesTheStatWeightsRule(t *testing.T) {
 		{"Target ± at the cap", madeUpStatWeightRule(requests, precisionTarget, 1550), madeUp},
 		{"fixed", statWeightRuleOver(requests, nil, 1250, 1250), madeUp},
 		{"a ± that is not a number", madeUpStatWeightRule(requests, precisionTarget, math.MaxInt32), noReference},
+		{"a metric that leaves the target", madeUpStatWeightRule(requests, precisionTarget, math.MaxInt32), noHpsReference},
 	} {
 		name, rule := c.name, c.rule
 		roundRule := &proto.RoundRule{MaxIterations: rule.maxIterations, Weights: rule.precision}

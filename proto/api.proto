@@ -216,6 +216,7 @@ message RoundState {
 	int32 iterations = 6; // The baseline's.
 	int32 death_iterations = 7; // The iterations of the rounds whose deaths count.
 	repeated StatSweepLaneState sweep_lanes = 8; // The stat sweep rule's, by lane, lane 0 first.
+	repeated StatWeightsTargetMetric dropped_metrics = 9; // The stat weights rule's targeted metrics whose reference weight could not be told from 0, in the order they left the target.
 }
 
 message StatWeightsLaneState {
