@@ -15,7 +15,6 @@ import { Popover } from '@ui-kit/Popover';
 import { RunCard } from '@ui-kit/RunCard';
 import { Spinner } from '@ui-kit/Spinner';
 import { type ReactNode, useEffect, useId } from 'react';
-import { createPortal } from 'react-dom';
 
 import { useBulkBuildsPlan } from '../../context/BulkBuildsContext';
 import { useDropsSetup } from '../../context/DropsSetupContext';
@@ -80,15 +79,24 @@ export interface BulkSettingsViewProps {
 	/** The setting groups under the run card, or null in Builds mode. */
 	groups: BulkSettingsAccordion | null;
 	runLabel: string;
-	/** The phone dock's bar: the run button and a one-line count move there, out of the sheet the panel sits in. */
+	/** The phone dock, which lays the run button and a one-line count out on its bar and the rest in its sheet. */
 	dock?: BulkSettingsDock | null;
 	/** The count the dock's bar shows. */
 	summary: { label: string; value: number; pending: boolean };
 }
 
+interface BulkSettingsDockParts {
+	/** The run button, with the Target ± cog beside it when there is one. */
+	action: ReactNode;
+	summary: ReactNode;
+	/** The run card and everything under it. */
+	panel: ReactNode;
+}
+
 export interface BulkSettingsDock {
-	summary: HTMLElement | null;
-	action: HTMLElement | null;
+	layout: (parts: BulkSettingsDockParts) => ReactNode;
+	/** Called on a press of the run button. */
+	onRunStart: () => void;
 }
 
 export const BulkSettingsView = ({
@@ -113,7 +121,10 @@ export const BulkSettingsView = ({
 			data-testid="bulk-settings-btn"
 			aria-describedby={hint ? hintId : undefined}
 			disabled={!canRun}
-			onClick={onRun}>
+			onClick={() => {
+				onRun();
+				dock?.onRunStart();
+			}}>
 			{runLabel}
 		</Button>
 	);
@@ -134,17 +145,8 @@ export const BulkSettingsView = ({
 	) : (
 		runButton
 	);
-	return (
+	const panel = (
 		<div className="grid gap-6" data-testid="bulk-settings-container">
-			{dock?.action && createPortal(runAction, dock.action)}
-			{dock?.summary &&
-				createPortal(
-					<span className="flex items-center gap-2 whitespace-nowrap" data-testid="bulk-dock-summary">
-						{summary.label}
-						<b className="tabular-nums">{summary.pending ? <Spinner size="xs" /> : formatToNumber(summary.value)}</b>
-					</span>,
-					dock.summary,
-				)}
 			<RunCard testId="bulk-run-card" controls={batchEncounter} action={dock ? undefined : runAction}>
 				{hint && (
 					<p id={hintId} className="mb-0 text-sm text-gray-400" data-testid="bulk-run-hint">
@@ -195,6 +197,17 @@ export const BulkSettingsView = ({
 			)}
 		</div>
 	);
+	if (!dock) return panel;
+	return dock.layout({
+		action: runAction,
+		summary: (
+			<span className="flex items-center gap-2 whitespace-nowrap" data-testid="bulk-dock-summary">
+				{summary.label}
+				<b className="tabular-nums">{summary.pending ? <Spinner size="xs" /> : formatToNumber(summary.value)}</b>
+			</span>
+		),
+		panel,
+	});
 };
 
 interface FrozenPair {

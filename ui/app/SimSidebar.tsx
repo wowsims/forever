@@ -6,9 +6,9 @@ import { SimTitleDropdown } from './header/SimTitleDropdown';
 import type { SimHostObject } from './individual_sim_ui';
 import { SpecReleaseInfo } from './ReleaseInfo';
 import { SimRunActions } from './SimRunCard';
+import { SimSideSwitch, useSideHidden } from './SimSide';
 import { SimSidebarBody } from './SimSidebarBody';
-import { SimSideSwitch, useSideHidden } from './SimTabs';
-import { useUpgradesSlotRefs } from './UpgradesSlots';
+import { useUpgradesRunSlotRef } from './UpgradesRunSlot';
 
 export interface SimSidebarProps {
 	/** Null on the render that builds the containers it is constructed from. */
@@ -35,7 +35,7 @@ const UpgradesSidebar = () => {
 	const hidden = useSideHidden('upgrades');
 	return (
 		<div
-			ref={useUpgradesSlotRefs().panel}
+			ref={useUpgradesRunSlotRef(null)}
 			className={clsx('flex-1 flex-col overflow-y-auto p-sidebar', hidden ? 'hidden' : 'flex')}
 			data-testid="sim-sidebar-upgrades"
 		/>

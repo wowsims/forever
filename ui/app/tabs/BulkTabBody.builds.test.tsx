@@ -36,7 +36,7 @@ import type { ReactNode } from 'react';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import english from '../../../assets/locales/en/translation.json';
-import { UpgradesSlotsProvider, useUpgradesSlotRefs } from '../UpgradesSlots';
+import { UpgradesRunSlotProvider, useUpgradesRunSlotRef } from '../UpgradesRunSlot';
 import { BulkTabBody } from './BulkTabBody';
 
 // No i18n mock: the columns show the real copy, and the test setup loads no locale, so this suite loads the English one.
@@ -50,12 +50,12 @@ afterAll(() => {
 // Until the sim is ready no gear set is listed, and `setReady` lands it.
 const init = vi.hoisted(() => ({ ready: true, listeners: new Set<() => void>() }));
 // The shell's Upgrades run panel slot, which the Upgrades tab body portals its settings into.
-const SlotPanel = () => <div ref={useUpgradesSlotRefs().panel} data-testid="upgrades-slot-panel" />;
+const SlotPanel = () => <div ref={useUpgradesRunSlotRef(null)} data-testid="upgrades-slot-panel" />;
 const UpgradesPanelSlot = ({ children }: { children: ReactNode }) => (
-	<UpgradesSlotsProvider>
+	<UpgradesRunSlotProvider>
 		<SlotPanel />
 		{children}
-	</UpgradesSlotsProvider>
+	</UpgradesRunSlotProvider>
 );
 
 vi.mock('@sim/hooks/useSimReady', async () => {

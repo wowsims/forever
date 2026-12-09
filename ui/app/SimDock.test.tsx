@@ -1,3 +1,4 @@
+import type { BulkSettingsDock } from '@features/bulk/components/BulkSettings';
 import { RESULTS_TAB_ID, TabActivationContext } from '@features/hooks/useActivateTab';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -6,31 +7,34 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SimHostObject } from './individual_sim_ui';
 import { SimDock } from './SimDock';
-import { UpgradesSlotsProvider, useUpgradesSlotRefs, useUpgradesSlots } from './UpgradesSlots';
+import { UpgradesRunPanel, UpgradesRunSlotProvider, useUpgradesRunSlot } from './UpgradesRunSlot';
 
-// The shell's Upgrades run panel slot, which the Upgrades tab body portals its settings into.
-const SlotPanel = () => <div ref={useUpgradesSlotRefs().panel} data-testid="upgrades-slot-panel" />;
-// What the tab body portals onto the dock's bar: the run button and a button that opens a popup.
-const SlotAction = () => {
-	const { action } = useUpgradesSlots();
-	return (
-		action &&
-		createPortal(
-			<>
-				<button data-testid="slot-run" />
-				<button data-testid="slot-popup-trigger" aria-haspopup="dialog" />
-			</>,
-			action,
-		)
-	);
+// The Upgrades tab body, which portals the run panel into the dock's bar.
+const TabBody = () => {
+	const element = useUpgradesRunSlot();
+	return element && createPortal(<UpgradesRunPanel />, element);
 };
 const UpgradesPanelSlot = ({ children }: { children: ReactNode }) => (
-	<UpgradesSlotsProvider>
-		<SlotPanel />
-		<SlotAction />
+	<UpgradesRunSlotProvider>
+		<TabBody />
 		{children}
-	</UpgradesSlotsProvider>
+	</UpgradesRunSlotProvider>
 );
+
+// The run panel's parts: the run button, a button that opens a popup, the count and the panel.
+vi.mock('@features/bulk/components/BulkSettings', () => ({
+	BulkSettings: ({ dock }: { dock: BulkSettingsDock | null }) =>
+		dock?.layout({
+			action: (
+				<>
+					<button data-testid="slot-run" onClick={dock.onRunStart} />
+					<button data-testid="slot-popup-trigger" />
+				</>
+			),
+			summary: <span data-testid="slot-summary" />,
+			panel: <div data-testid="slot-panel" />,
+		}),
+}));
 
 vi.mock('@features/encounter/components/SimEncounterPicker', () => ({ SimEncounterPicker: () => <div data-testid="sim-encounter" /> }));
 vi.mock('@features/results/components/SimulateAction', () => ({ SimulateAction: () => <button data-testid="dps-action" /> }));
@@ -39,7 +43,8 @@ vi.mock('./SidebarActions', () => ({ SidebarActions: () => <div data-testid="reg
 vi.mock('./NoticeNativeSim', () => ({ NoticeNativeSim: () => null }));
 vi.mock('./ReleaseInfo', () => ({ SpecReleaseInfo: () => <div data-testid="release-info" /> }));
 const side = vi.hoisted(() => ({ current: 'single' as 'single' | 'upgrades' }));
-vi.mock('./SimTabs', () => ({ SimTabsStrip: () => <div data-testid="sim-tabs" />, useSideHidden: (shown: 'single' | 'upgrades') => side.current !== shown }));
+vi.mock('./SimTabs', () => ({ SimTabsStrip: () => <div data-testid="sim-tabs" /> }));
+vi.mock('./SimSide', () => ({ useSideHidden: (shown: 'single' | 'upgrades') => side.current !== shown }));
 vi.mock('./SimPresetsDialog', () => ({ SimPresetsDialog: () => null }));
 vi.mock('@features/character-stats', () => ({ CharacterStats: () => <div data-testid="character-stats" /> }));
 vi.mock('@sim/hooks/useSimStatus', () => ({ useSimStatus: () => ({ status: 'ready', error: null }) }));
@@ -164,19 +169,21 @@ describe('SimDock', () => {
 		side.current = 'upgrades';
 		renderDock();
 		const expanded = () => screen.getByTestId('sim-dock-upgrades-toggle').getAttribute('aria-expanded');
-		fireEvent.click(screen.getByTestId('sim-dock-upgrades-toggle'));
-
-		fireEvent.click(screen.getByTestId('slot-popup-trigger'));
+		press(screen.getByTestId('slot-summary'));
 		expect(expanded()).toBe('true');
 
-		fireEvent.click(screen.getByTestId('slot-run'));
+		press(screen.getByTestId('slot-popup-trigger'));
+		expect(expanded()).toBe('true');
+
+		press(screen.getByTestId('slot-run'));
 		expect(expanded()).toBe('false');
 	});
 
-	it('keeps the Upgrades sheet mounted while closed, for the panel the tab body portals into it', () => {
+	it('keeps the Upgrades sheet and its panel mounted while closed', () => {
 		side.current = 'upgrades';
 		renderDock();
-		expect(screen.getByTestId('sim-dock-upgrades-sheet')).toBeTruthy();
 		expect(screen.getByTestId('sim-dock-upgrades-toggle').getAttribute('aria-expanded')).toBe('false');
+		expect(screen.getByTestId('sim-dock-upgrades-sheet').contains(screen.getByTestId('slot-panel'))).toBe(true);
+		expect(screen.getByTestId('sim-dock-upgrades-bar').contains(screen.getByTestId('slot-run'))).toBe(true);
 	});
 });

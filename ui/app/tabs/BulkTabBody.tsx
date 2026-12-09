@@ -6,7 +6,6 @@ import { BulkPickerGroups } from '@features/bulk/components/BulkPickerGroups';
 import { BulkProgressDialog } from '@features/bulk/components/BulkProgress';
 import { BulkResults } from '@features/bulk/components/BulkResults';
 import { BulkResultsCsvButton } from '@features/bulk/components/BulkResultsCsvButton';
-import { BulkSettings } from '@features/bulk/components/BulkSettings';
 import { DropsResults } from '@features/bulk/components/DropsResults';
 import { DropsSetup } from '@features/bulk/components/DropsSetup';
 import { BulkBuildsProvider } from '@features/bulk/context/BulkBuildsContext';
@@ -33,7 +32,7 @@ import { TabPanelColumns } from '@ui-kit/TabPanelColumns';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { useUpgradesSlots } from '../UpgradesSlots';
+import { UpgradesRunPanel, useUpgradesRunSlot } from '../UpgradesRunSlot';
 
 const PANES = [
 	{ id: 'bulkSetupTab', labelKey: 'bulk_tab.tabs.setup' },
@@ -86,7 +85,7 @@ export const BulkTabBody = () => {
 	const [importOpen, setImportOpen] = useState(false);
 	const [selectedEncounter, selectEncounter] = useBulkResultSelection();
 	const selector = useSelectorModalState();
-	const slots = useUpgradesSlots();
+	const runSlot = useUpgradesRunSlot();
 	const resultsMode = useRef(runMode);
 	// Starting a run clears its mode's results and drops back to setup. Finishing one opens the results. Switching modes
 	// swaps the results shown and keeps the pane.
@@ -130,7 +129,7 @@ export const BulkTabBody = () => {
 		<OpenSelectorModalContext value={selector.openTab}>
 			<BulkBuildsProvider>
 				<DropsSetupProvider>
-					{slots.panel && createPortal(<BulkSettings dock={slots.action ? slots : null} />, slots.panel)}
+					{runSlot && createPortal(<UpgradesRunPanel />, runSlot)}
 					<Tabs.Root className="w-full pt-2" data-testid="bulk-tab-tabs" value={activeId} onValueChange={next => setActiveId(next as BulkPaneId)}>
 						<TabNav tabs={PANES.map(tab => ({ id: tab.id, label: i18n.t(tab.labelKey) }))} />
 						<TabPanels>

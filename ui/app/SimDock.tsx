@@ -1,3 +1,4 @@
+import type { BulkSettingsDock } from '@features/bulk/components/BulkSettings';
 import { TabActivationContext, useActivateTab } from '@features/hooks/useActivateTab';
 import { SimResultReadout } from '@features/results/components/SimResultsPanel';
 import i18n from '@i18n/config';
@@ -8,15 +9,16 @@ import { Drawer } from '@ui-kit/Drawer';
 import { Icon } from '@ui-kit/Icon';
 import { SidebarIconAction } from '@ui-kit/SidebarIconAction';
 import clsx from 'clsx';
-import { type ComponentPropsWithRef, useCallback, useEffect, useRef, useState } from 'react';
+import { type ComponentPropsWithRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { SimHostObject } from './individual_sim_ui';
 import { SpecReleaseInfo } from './ReleaseInfo';
 import { SimPresetsDialog } from './SimPresetsDialog';
 import { SimRunActions } from './SimRunCard';
+import { type SimSide, useSideHidden } from './SimSide';
 import { SimSidebarBody } from './SimSidebarBody';
-import { type SimSide, SimTabsStrip, useSideHidden } from './SimTabs';
-import { useUpgradesSlotRefs } from './UpgradesSlots';
+import { SimTabsStrip } from './SimTabs';
+import { useUpgradesRunSlotRef } from './UpgradesRunSlot';
 
 export interface SimDockProps {
 	/** Null on the render that builds the containers it is constructed from. */
@@ -39,14 +41,17 @@ const useDockSheet = (side: SimSide) => {
 		if (hidden) setOpen(false);
 	}, [hidden]);
 	const barProps = { ref: bar, className: clsx('flex h-sim-dock-bar items-center gap-2 px-sidebar', hidden && 'hidden') };
-	const sheetProps = {
-		side: 'bottom' as const,
-		open,
-		onOpenChange: setOpen,
-		modal: false,
-		ignoreOutsidePress: ({ target }: Event) => !!bar.current?.contains(target as Node) || !!(target as Element).closest(SHEET_OVERLAYS),
-		className: SHEET_CLASS,
-	};
+	const sheetProps = useMemo(
+		() => ({
+			side: 'bottom' as const,
+			open,
+			onOpenChange: setOpen,
+			modal: false,
+			ignoreOutsidePress: ({ target }: Event) => !!bar.current?.contains(target as Node) || !!(target as Element).closest(SHEET_OVERLAYS),
+			className: SHEET_CLASS,
+		}),
+		[open],
+	);
 	return { open, setOpen, barProps, sheetProps };
 };
 
@@ -97,50 +102,51 @@ const SingleDockBar = ({ host, sim, spec, simReady }: SimDockProps & { host: Sim
 	);
 };
 
-// The Upgrades run's count and button. The bar's sheet holds the run panel. The Upgrades tab body fills all three
-// slots, and the sheet stays mounted while closed so the panel that portals the bar's button stays mounted with it.
+// The Upgrades run's count and button, with the run panel in the bar's sheet. The Upgrades tab body portals the panel
+// into the bar, and the panel places its parts through `dock`. The sheet stays mounted while closed, so the panel in it
+// lives on between openings.
 const UpgradesDockBar = () => {
-	const slots = useUpgradesSlotRefs();
 	const { open, setOpen, barProps, sheetProps } = useDockSheet('upgrades');
-	// The run button is portalled in from the tab body, so React carries its clicks up that tree, not this one. A DOM
-	// listener hears them. A run's results fill the page behind the sheet, so starting one closes it. A button beside
-	// the run button that opens a popup starts no run, so the sheet stays open through it.
-	const action = useCallback(
-		(element: HTMLElement | null) => {
-			slots.action(element);
-			element?.addEventListener(
-				'click',
-				({ target }) => {
-					if (!(target as Element).closest('[aria-haspopup]')) setOpen(false);
-				},
-				true,
-			);
+	const dock = useMemo(
+		(): BulkSettingsDock => ({
+			// A run's results fill the page behind the sheet, so starting one closes it.
+			onRunStart: () => setOpen(false),
+			layout: ({ action, summary, panel }) => (
+				<>
+					<Drawer
+						{...sheetProps}
+						keepMounted
+						testId="sim-dock-upgrades-sheet"
+						trigger={
+							<SheetToggle open={open} testId="sim-dock-upgrades-toggle">
+								<span className="min-w-0 truncate">{summary}</span>
+							</SheetToggle>
+						}>
+						<div className="@container flex flex-col">{panel}</div>
+					</Drawer>
+					<div className="shrink-0">{action}</div>
+				</>
+			),
+		}),
+		[open, setOpen, sheetProps],
+	);
+	const slot = useUpgradesRunSlotRef(dock);
+	const { ref: bar, className } = barProps;
+	const ref = useCallback(
+		(element: HTMLDivElement | null) => {
+			bar.current = element;
+			slot(element);
 		},
-		[slots, setOpen],
+		[bar, slot],
 	);
-	return (
-		<div {...barProps} data-testid="sim-dock-upgrades-bar">
-			<Drawer
-				{...sheetProps}
-				keepMounted
-				testId="sim-dock-upgrades-sheet"
-				trigger={
-					<SheetToggle open={open} testId="sim-dock-upgrades-toggle">
-						{/* Portalled content too: without pointer events a press on the count lands on the toggle. */}
-						<span ref={slots.summary} className="pointer-events-none min-w-0 truncate" />
-					</SheetToggle>
-				}>
-				<div ref={slots.panel} className="@container flex flex-col" />
-			</Drawer>
-			<div ref={action} className="shrink-0" />
-		</div>
-	);
+	return <div ref={ref} className={className} data-testid="sim-dock-upgrades-bar" />;
 };
 
 /**
  * The sidebar below `lg`: a bar pinned to the bottom of the screen with the open side's run and the tabs, and a sheet
  * over the page with the rest of that side's sidebar. Both sides' bars stay mounted and the other one hides, as in the
- * aside. A sheet stays open through a press on its bar, so a run started from the bar fills the results it shows.
+ * aside. A sheet stays open through a press on its bar. The single sim's sheet shows the result a run from its bar
+ * fills, and the Upgrades sheet closes as its run starts.
  */
 export const SimDock = ({ host, sim, spec, simReady }: SimDockProps) => (
 	<div className="fixed inset-x-0 bottom-0 z-sim-dock flex h-sim-dock flex-col border-t border-border bg-background" data-testid="sim-dock">

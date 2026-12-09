@@ -49,6 +49,7 @@ import { setBulkEnchantPickChecked } from '../../model/builds/enchant_picks';
 import { CURRENT_ENCOUNTER_REF, setBulkEncounterChecked } from '../../model/builds/encounters';
 import { setBulkFrozenItem } from '../../model/gear/settings';
 import { BuildBundles } from '../BuildBundles';
+import type { BulkSettingsDock } from './BulkSettings';
 
 const limits = vi.hoisted(() => ({ iterations: null as number | null }));
 
@@ -183,6 +184,7 @@ interface MountOptions {
 	encounterPresets?: PresetEncounter[];
 	savedEncounters?: Record<string, unknown>;
 	batchEncounter?: BulkEncounterRef;
+	dock?: BulkSettingsDock;
 }
 
 const lookupEquipmentSpec = (spec: EquipmentSpec) => KNOWN_GEAR.find(known => getGearIdentityKey(known.asSpec()) === getGearIdentityKey(spec)) ?? new Gear({});
@@ -198,6 +200,7 @@ const mount = ({
 	encounterPresets = [],
 	savedEncounters = SAVED.encounters,
 	batchEncounter = BulkEncounterRef.create(),
+	dock,
 }: MountOptions = {}) => {
 	for (const [kind, key] of Object.entries(KEYS)) localStorage.setItem(key, JSON.stringify(SAVED[kind as keyof typeof KEYS]));
 	localStorage.setItem(KEYS.encounters, JSON.stringify(savedEncounters));
@@ -255,7 +258,7 @@ const mount = ({
 		<SimHostProvider host={host}>
 			<BulkBuildsProvider>
 				<DropsSetupProvider>
-					<BulkSettings />
+					<BulkSettings dock={dock} />
 					{buildBundles && <BuildBundles />}
 				</DropsSetupProvider>
 			</BulkBuildsProvider>
@@ -561,6 +564,29 @@ describe('BulkSettings', () => {
 
 		expect(screen.getByTestId('warning')).toBeTruthy();
 		expect(simulate().disabled).toBe(true);
+	});
+
+	it('hands the run button and the count to the dock for its bar and the rest for its sheet, and tells it as a run starts', () => {
+		const onRunStart = vi.fn();
+		const layout: BulkSettingsDock['layout'] = ({ action, summary, panel }) => (
+			<>
+				<div data-testid="dock-bar">
+					{summary}
+					{action}
+				</div>
+				<div data-testid="dock-sheet">{panel}</div>
+			</>
+		);
+		mount({ combinations: 4, dock: { layout, onRunStart } });
+
+		const bar = screen.getByTestId('dock-bar');
+		expect(bar.contains(simulate())).toBe(true);
+		expect(bar.contains(screen.getByTestId('bulk-dock-summary'))).toBe(true);
+		expect(screen.getByTestId('dock-sheet').contains(screen.getByTestId('bulk-run-card'))).toBe(true);
+
+		fireEvent.click(simulate());
+
+		expect(onRunStart).toHaveBeenCalledOnce();
 	});
 });
 

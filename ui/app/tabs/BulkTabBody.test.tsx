@@ -8,16 +8,16 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { UpgradesSlotsProvider, useUpgradesSlotRefs } from '../UpgradesSlots';
+import { UpgradesRunSlotProvider, useUpgradesRunSlotRef } from '../UpgradesRunSlot';
 import { BulkTabBody } from './BulkTabBody';
 
 // The shell's Upgrades run panel slot, which the Upgrades tab body portals its settings into.
-const SlotPanel = () => <div ref={useUpgradesSlotRefs().panel} data-testid="upgrades-slot-panel" />;
+const SlotPanel = () => <div ref={useUpgradesRunSlotRef(null)} data-testid="upgrades-slot-panel" />;
 const UpgradesPanelSlot = ({ children }: { children: ReactNode }) => (
-	<UpgradesSlotsProvider>
+	<UpgradesRunSlotProvider>
 		<SlotPanel />
 		{children}
-	</UpgradesSlotsProvider>
+	</UpgradesRunSlotProvider>
 );
 
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));

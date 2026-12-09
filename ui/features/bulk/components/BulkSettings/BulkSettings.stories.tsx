@@ -177,3 +177,22 @@ export const Drops: Story = {
 export const DropsPowerTools: Story = {
 	args: { ...Drops.args, runPrecision: { field: <DropsTargetFieldView value={0.1} onChange={fn()} />, disabled: false } },
 };
+
+/** On a phone the dock lays the parts out: the count and the run button on its bar, the rest in its sheet. */
+export const Dock: Story = {
+	args: {
+		dock: {
+			layout: ({ action, summary, panel }) => (
+				<div className="grid gap-4">
+					<div className="flex items-center justify-between gap-2">
+						{summary}
+						{action}
+					</div>
+					{panel}
+				</div>
+			),
+			onRunStart: fn(),
+		},
+	},
+	argTypes: { dock: { control: false } },
+};

@@ -1,15 +1,13 @@
 import { Tabs } from '@base-ui/react/tabs';
 import { BulkModeTabs } from '@features/bulk/components/BulkModeTabs';
 import { BULK_TAB_ID, SETTINGS_TAB_ID, TabActivationContext } from '@features/hooks/useActivateTab';
-import i18n from '@i18n/config';
 import { childProps } from '@ui-kit/child_props';
-import { Icon } from '@ui-kit/Icon';
 import { TabNav, type TabNavProps } from '@ui-kit/TabNav';
-import { ToggleGroup } from '@ui-kit/ToggleGroup';
 import clsx from 'clsx';
 import { createContext, type ReactNode, use, useCallback, useMemo, useState } from 'react';
 
 import { trackPageView } from '../tracking/utils';
+import { SimSideProvider, SimSideSwitch, useSimSide, useSimSideState } from './SimSide';
 import type { SimTabDefProps } from './SimTabDef';
 
 export interface SimTabsProps {
@@ -26,35 +24,19 @@ interface SimTabsListContextValue {
 
 const SimTabsListContext = createContext<SimTabsListContextValue | null>(null);
 const SimActiveTabContext = createContext<string | null>(null);
-const SimSideContext = createContext<SimSide>('single');
-// The single sim tab open before the Upgrades side, which the switch returns to.
-const SimLastSingleTabContext = createContext<string | null>(null);
 
 /** The open tab's id, apart from the list so that a tab change re-renders only what follows it. */
 export const useActiveSimTab = () => use(SimActiveTabContext);
-
-/** Single sim or Upgrades: the Upgrades side is the batch tab and the Settings tab its strip opens, every other tab is the single sim's. */
-export type SimSide = 'single' | 'upgrades';
-
-const useSimSide = () => use(SimSideContext);
-
-/** Renders its children on one side only, and unmounts them on the other. */
-export const SimSideOnly = ({ side, children }: { side: SimSide; children: ReactNode }) => (useSimSide() === side ? children : null);
-
-/** Whether `side` is the closed one, for a part that stays mounted on both sides and hides. */
-export const useSideHidden = (side: SimSide) => useSimSide() !== side;
 
 // `Tabs.Root` mounts with no `defs` at all (before a host exists) and keeps mounting through every later
 // render: swapping it out for a plain fragment on the render `defs` first arrives would remount the sidebar,
 // the header and `main`.
 export const SimTabs = ({ defs, children }: SimTabsProps) => {
 	const [activeId, setActiveId] = useState<string | null>(null);
-	const [lastSingleId, setLastSingleId] = useState<string | null>(null);
-	const [upgradesSettings, setUpgradesSettings] = useState(false);
+	const { lastSingleId, sideOf, onActivate, onOpenUpgradesSettings } = useSimSideState();
 	const tabs = useMemo(() => childProps<SimTabDefProps>(defs), [defs]);
 	// With no tabs yet the value falls back to `null`, not `undefined`, so `Tabs.Root` is controlled from its first render.
 	const value = tabs.find(tab => tab.id === activeId)?.id ?? tabs[0]?.id ?? null;
-	const side: SimSide = value === BULK_TAB_ID || (upgradesSettings && value === SETTINGS_TAB_ID) ? 'upgrades' : 'single';
 
 	// Base UI fires `onValueChange` for a user interaction only, so a pane opening a sibling tab
 	// reports the page view through here instead. Stable, so a shell re-render unrelated to the tabs
@@ -63,32 +45,32 @@ export const SimTabs = ({ defs, children }: SimTabsProps) => {
 	const activate = useCallback(
 		(id: string) => {
 			setActiveId(id);
-			setUpgradesSettings(false);
-			if (id !== BULK_TAB_ID) setLastSingleId(id);
+			onActivate(id);
 			track(id);
 		},
-		[track],
+		[onActivate, track],
 	);
-	// Settings from the Upgrades strip: the side stays Upgrades, and Single sim does not return to it.
 	const openUpgradesSettings = useCallback(() => {
 		setActiveId(SETTINGS_TAB_ID);
-		setUpgradesSettings(true);
+		onOpenUpgradesSettings();
 		track(SETTINGS_TAB_ID);
-	}, [track]);
+	}, [onOpenUpgradesSettings, track]);
 
 	const listContextValue = useMemo(
 		() => ({ tabs, singleTabs: tabs.filter(tab => tab.id !== BULK_TAB_ID), openUpgradesSettings }),
 		[tabs, openUpgradesSettings],
 	);
+	const { singleTabs } = listContextValue;
+	const singleTabId = singleTabs.length && singleTabs.length !== tabs.length ? (lastSingleId ?? singleTabs[0].id) : null;
 
 	return (
 		<TabActivationContext value={activate}>
 			<Tabs.Root className="contents" value={value} onValueChange={next => activate(String(next))}>
 				<SimTabsListContext value={listContextValue}>
 					<SimActiveTabContext value={value}>
-						<SimSideContext value={side}>
-							<SimLastSingleTabContext value={lastSingleId}>{children}</SimLastSingleTabContext>
-						</SimSideContext>
+						<SimSideProvider side={sideOf(value)} singleTabId={singleTabId}>
+							{children}
+						</SimSideProvider>
 					</SimActiveTabContext>
 				</SimTabsListContext>
 			</Tabs.Root>
@@ -100,34 +82,6 @@ export interface SimTabsStripProps {
 	placement?: TabNavProps['placement'];
 	className?: string;
 }
-
-// Single sim or Upgrades. The strip leaves the batch tab out, so this switch opens it.
-// It sits at the top of the sidebar. In the dock it shrinks to two icons at the start of the tab row.
-export const SimSideSwitch = ({ dock = false, className }: { dock?: boolean; className?: string }) => {
-	const list = use(SimTabsListContext);
-	const activate = use(TabActivationContext);
-	const side = useSimSide();
-	const lastSingle = use(SimLastSingleTabContext);
-	const singleTabs = list?.singleTabs ?? [];
-	if (!singleTabs.length || singleTabs.length === list?.tabs.length) return null;
-	const singleTabId = lastSingle ?? singleTabs[0].id;
-	const label = (value: SimSide, icon: 'user' | 'arrow-up') =>
-		dock ? <Icon name={icon} title={i18n.t(`sim_sides.${value}`)} /> : i18n.t(`sim_sides.${value}`);
-	return (
-		<ToggleGroup<SimSide>
-			className={clsx(dock ? 'mx-2 shrink-0 self-center' : 'flex w-full *:flex-1', className)}
-			size="sm"
-			aria-label={i18n.t('sim_sides.label')}
-			testId="sim-side-switch"
-			options={[
-				{ value: 'single', label: label('single', 'user') },
-				{ value: 'upgrades', label: label('upgrades', 'arrow-up') },
-			]}
-			value={side}
-			onChange={next => activate(next === 'upgrades' ? BULK_TAB_ID : singleTabId)}
-		/>
-	);
-};
 
 export const SimTabsStrip = ({ placement, className }: SimTabsStripProps) => {
 	const list = use(SimTabsListContext);

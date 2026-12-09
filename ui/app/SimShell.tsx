@@ -15,11 +15,12 @@ import { simUiAttributes, simUiClasses } from './shell_classes';
 import { SimDock } from './SimDock';
 import { SimImportExport } from './SimImportExport';
 import { SimOnboarding } from './SimOnboarding';
+import { SimSideOnly } from './SimSide';
 import { SimSidebar } from './SimSidebar';
-import { SimSideOnly, SimTabsPanels, SimTabsStrip } from './SimTabs';
+import { SimTabsPanels, SimTabsStrip } from './SimTabs';
 import { SimTabsSection } from './SimTabsSection';
 import type { ShellDom } from './types/shell_dom';
-import { UpgradesSlotsProvider } from './UpgradesSlots';
+import { UpgradesRunSlotProvider } from './UpgradesRunSlot';
 
 export interface SimShellProps {
 	domRef: RefObject<ShellDom | null>;
@@ -60,7 +61,7 @@ export const SimShell = ({ domRef, host, sim, className, spec, noticeText, known
 
 	return (
 		<StickyHeaderContext value={headerEl}>
-			<UpgradesSlotsProvider>
+			<UpgradesRunSlotProvider>
 				<div
 					ref={root}
 					className={clsx(
@@ -112,7 +113,7 @@ export const SimShell = ({ domRef, host, sim, className, spec, noticeText, known
 					</div>
 					<ToastArea manager={toastManager} />
 				</div>
-			</UpgradesSlotsProvider>
+			</UpgradesRunSlotProvider>
 		</StickyHeaderContext>
 	);
 };
