@@ -92,20 +92,20 @@ fits the Frost damage's 0.4 s travel. Take the same window 1 s later as the back
 
 Casts by the number of Frost damage events in the window, then the share with one or more and the background share.
 
-| Cast                          |  Casts |      0 |      1 | 2 or more | One or more | Background |
-| ----------------------------- | -----: | -----: | -----: | --------: | ----------: | ---------: |
-| Sunder Armor 11597, no damage | 14,432 | 14,418 |     12 |         2 |        0.00 |       0.13 |
-| Rend 11574, no damage         |  1,137 |  1,136 |      1 |         0 |        0.00 |       0.12 |
-| Concussion Blow 12809         |    777 |    776 |      0 |         1 |        0.00 |       0.15 |
-| Disarm 676                    |    108 |    108 |      0 |         0 |        0.00 |       0.18 |
-| Taunt 355                     |  4,221 |  4,220 |      1 |         0 |        0.00 |       0.18 |
-| Heroic Strike 11567, damage   |  4,745 |    340 |  4,403 |         2 |        0.93 |       0.07 |
-| Revenge 11601, damage         | 16,058 |    850 | 15,077 |       131 |        0.95 |       0.12 |
-| Shield Slam 23925, damage     | 19,412 |    957 | 18,281 |       174 |        0.95 |       0.11 |
-| Cleave 20569, damage          | 16,178 |    616 | 15,548 |        14 |        0.96 |       0.08 |
-| Bloodthirst 23894, damage     |    585 |     59 |    526 |         0 |        0.90 |       0.18 |
-| Victory Rush 402927, damage   |    730 |     60 |    670 |         0 |        0.92 |       0.12 |
-| Shield Bash 1672, damage      |  1,282 |     39 |  1,233 |        10 |        0.97 |       0.10 |
+| Cast                             |  Casts |      0 |      1 | 2 or more | One or more | Background |
+| -------------------------------- | -----: | -----: | -----: | --------: | ----------: | ---------: |
+| Sunder Armor 11597, no damage    | 14,432 | 14,418 |     12 |         2 |        0.00 |       0.13 |
+| Rend 11574, no damage            |  1,137 |  1,136 |      1 |         0 |        0.00 |       0.12 |
+| Concussion Blow 12809, no damage |    777 |    776 |      0 |         1 |        0.00 |       0.15 |
+| Disarm 676, no damage            |    108 |    108 |      0 |         0 |        0.00 |       0.18 |
+| Taunt 355, no damage             |  4,221 |  4,220 |      1 |         0 |        0.00 |       0.18 |
+| Heroic Strike 11567, damage      |  4,745 |    340 |  4,403 |         2 |        0.93 |       0.07 |
+| Revenge 11601, damage            | 16,058 |    850 | 15,077 |       131 |        0.95 |       0.12 |
+| Shield Slam 23925, damage        | 19,412 |    957 | 18,281 |       174 |        0.95 |       0.11 |
+| Cleave 20569, damage             | 16,178 |    616 | 15,548 |        14 |        0.96 |       0.08 |
+| Bloodthirst 23894, damage        |    585 |     59 |    526 |         0 |        0.90 |       0.18 |
+| Victory Rush 402927, damage      |    730 |     60 |    670 |         0 |        0.92 |       0.12 |
+| Shield Bash 1672, damage         |  1,282 |     39 |  1,233 |        10 |        0.97 |       0.10 |
 
 - Sunder Armor, Rend, Concussion Blow and Disarm: 16 of 16,454 casts that deal no damage show the Frost damage.
 - Taunt: 1 of 4,221 casts shows it.

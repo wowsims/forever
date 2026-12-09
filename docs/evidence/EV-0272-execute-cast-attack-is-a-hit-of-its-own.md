@@ -29,8 +29,8 @@ that deals no damage rarely rolls, rolls once per Execute (EV-0155).
 ## Overpower
 
 The cast attack logs no outcome of its own. Windfury Totem says it always lands. An Execute whose damage is avoided
-rolls the totem at a landed special's chance. The count is 269 against 259.7 for one roll (EV-0002 §Count of the
-2026-11-21 to 2026-12-04 reports). A cast attack avoided as often as a special would read about 6% lower.
+rolls the totem at a landed special's chance. The count is 272 against 263.7 for one roll (EV-0002 §Count of the
+2026-11-21 to 2026-12-09 reports). A cast attack avoided as often as a special would read about 6% lower.
 
 For the Overpower count, take each cast within 10 s of an Overpower of the warrior. The casts are Execute, Mortal
 Strike, Heroic Strike, Slam, Bloodthirst, Sunder Armor and Hamstring. Count a cast only when none of its own logged hits
@@ -97,6 +97,6 @@ takes its damage 20647 as its own hit.
 
 - Iceblade Hacker: 200 of the 222 landed Executes show one 1298414, and none shows two. None of the 8 avoided
   Executes shows it.
-- Windfury Totem still rolls twice on a landed Execute in the same reports (EV-0002 §Count of the 2026-12-08 to
+- Windfury Totem rolls twice on a landed Execute in the same reports (EV-0002 §Count of the 2026-11-21 to
   2026-12-09 reports).
 - Warblade of Caer Darrow and Dreadfrost Saber were not counted.

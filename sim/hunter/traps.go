@@ -102,7 +102,7 @@ func (hunter *Hunter) registerExplosiveTrap() {
 	config := spelldata.SpellConfig(&hunter.Unit, explosiveTrapEffectRank,
 		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.RemoveFlags(core.SpellFlagAPL),
 		spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagPassiveSpell))
-	// The hit and the ground effect show under the placement.
+	// Reports as the placement tagged 1, so the results show the trap, its hit and its ground effect in one row.
 	config.ActionID = core.ActionID{SpellID: explosiveTrapRank.ID, Tag: 1}
 	config.DamageMultiplier = 1
 	config.ThreatMultiplier = 1

@@ -32,9 +32,9 @@ warrior.MakeProcTriggerAura(trigger)
 
 A spell that is a weapon proc aura also excludes the hits of spells flagged Suppress Weapon Procs.
 
-A melee spell keeps `RequireDamageDealt` even when it fires on every hit and states the main-hand-only bit (word 1,
-`0x20`). So it does not hear a landed special that deals no damage, such as Sunder Armor or Execute's cast attack
-(EV-0195).
+A melee spell that fires on every main-hand hit needs damage dealt, as other melee procs do. Iceblade Hacker, Warblade
+of Caer Darrow and Dreadfrost Saber miss a landed special that deals no damage, such as Sunder Armor or Execute's
+cast attack. Iceblade Hacker is counted (EV-0195, EV-0272), and the owner ruled the other two the same (2026-12-09).
 
 The trigger carries the class flags of the spell that procs as `ProcSpellClassFlags`. Those flags are
 what a `SPELLMOD_CHANCE_OF_SUCCESS` names. Its class mask reaches the proc auras and the poison spells
