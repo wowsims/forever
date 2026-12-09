@@ -41,10 +41,10 @@ import {
 	emptyStatWeightsResult,
 	epWeightsWithoutExcluded,
 	precisionRunOptions,
-	withUnmeasuredWeaponSkillsKept,
+	withWeighedStats,
 } from '../../model/ep_math';
-import { epFilterScope, withWeaponSkillEpPseudoStats } from '../../model/ep_unit_stats';
-import { statsTableColumns } from '../../model/stats_table';
+import { epFilterScope, type EpStatSet, withWeaponSkillEpPseudoStats } from '../../model/ep_unit_stats';
+import { type StatsTableColumn, statsTableColumns } from '../../model/stats_table';
 import { SavedEpWeights } from '../SavedEpWeights';
 import { EpReferenceOptions } from './EpReferenceOptions';
 import { type EpStatProgressHandle, HandleEpStatProgress } from './EpStatProgress';
@@ -67,12 +67,16 @@ export interface EpWeightsDialogProps {
 	settings: StatWeightActionSettings;
 }
 
+// An EP column divides by its reference's weight. When that weight is 0, or the run dropped the metric, the
+// reference's own EP reads 0 and so does every EP in the column, so the column is not written.
+const epColumnMeasured = (column: StatsTableColumn) =>
+	column.type !== 'ep' || UnitStat.fromStat(column.getEpRefStat!()).getProtoValue(column.getWeights()!) !== 0;
+
 export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialogProps) => {
 	const host = useSimHost();
 	const { player, sim } = host;
 	const individualConfig = useSpecConfig();
 
-	const epStats = individualConfig.epStats;
 	const epReferenceStat = individualConfig.epReferenceStat;
 	const gearChange = subscribeAll([subscribePlayerField(player, 'gear'), subscribePlayerField(player, 'itemSwap')]);
 	const mainHandArmed = useStoreSubscribe(gearChange, () => player.holdsWeaponIn(ItemSlot.ItemSlotMainHand));
@@ -84,13 +88,10 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 			),
 		[individualConfig, mainHandArmed, offHandArmed],
 	);
-	const epStatSet = useMemo(() => ({ epStats, epPseudoStats }), [epStats, epPseudoStats]);
-	const scope = useMemo(() => epFilterScope(epStatSet), [epStatSet]);
-	const statFilter = useStatFilter('ep', scope);
 
 	const [statsType, setStatsType] = useState<StatsType>(StatsType.Ep);
 	const [iterations, setIterations] = useState(0);
-	const [simResult, setSimResult] = useState<StatWeightsResult | null>(null);
+	const [lastRun, setLastRun] = useState<{ result: StatWeightsResult; weighed: EpStatSet } | null>(null);
 	const [progress, setProgress] = useState<ProgressTrackerState>({ stage: 'initializing' });
 	const progressRef = useRef<ProgressTrackerHandle>(null);
 	const statProgressRef = useRef<EpStatProgressHandle>(null);
@@ -122,7 +123,12 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	// A gear planner never computes weights, so none of the computed columns apply: only the
 	// editable Current EP column is left.
 	const editOnly = !!host.simDisabled;
-	const displayMetrics = useMemo(() => (editOnly ? { damage: false, healing: false, threat: false } : simDisplayMetrics), [editOnly, simDisplayMetrics]);
+	// The dialog weighs healing only for a healing spec, while the results still show a tank's healing.
+	const weighsHealing = player.playerSpec.isHealingSpec;
+	const displayMetrics = useMemo(
+		() => (editOnly ? { damage: false, healing: false, threat: false } : { ...simDisplayMetrics, healing: simDisplayMetrics.healing && weighsHealing }),
+		[editOnly, simDisplayMetrics, weighsHealing],
+	);
 	const { threat: showThreatMetrics } = displayMetrics;
 	const showEpRatios = !editOnly && showsEpRatios(displayMetrics);
 	const refStats = useStoreSubscribe(subscribePlayerField(player, 'epRefStat'), () => ({
@@ -130,9 +136,31 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 		heal: player.getRefStat('healRefStat'),
 		tank: player.getRefStat('tankRefStat'),
 	}));
-	const dpsReferenceStat = refStats.dps ?? epReferenceStat;
+	const usesDpsReference = displayMetrics.damage || displayMetrics.threat;
+	const dpsReferenceStat = refStats.dps ?? individualConfig.dpsRefStat ?? epReferenceStat;
 	const hpsReferenceStat = refStats.heal ?? epReferenceStat;
-	const epRatios = useStoreSubscribe(subscribePlayerField(player, 'epRatios'), () => player.getEpRatios());
+	const tankReferenceStat = refStats.tank ?? Stat.StatArmor;
+	// The shown metrics' reference stats. The run measures them, so each counts as included whatever the saved
+	// exclusions say.
+	const referenceStats = useMemo(
+		() => [
+			...(usesDpsReference ? [dpsReferenceStat] : []),
+			...(displayMetrics.healing ? [hpsReferenceStat] : []),
+			...(displayMetrics.threat ? [tankReferenceStat] : []),
+		],
+		[usesDpsReference, dpsReferenceStat, displayMetrics.healing, hpsReferenceStat, displayMetrics.threat, tankReferenceStat],
+	);
+	const isReferenceStat = useCallback((stat: UnitStat) => stat.isStat() && referenceStats.includes(stat.getStat()), [referenceStats]);
+	const isExcluded = useCallback((stat: UnitStat) => !isReferenceStat(stat) && settings.isUnitStatExcludedFromCalc(stat), [isReferenceStat, settings]);
+	// The spec's DPS reference stat outside its list, such as a healer's Spell Damage, gets a row, is weighed and can be
+	// picked.
+	const epStats = useMemo(() => {
+		const { epStats: specEpStats, dpsRefStat } = individualConfig;
+		return usesDpsReference && dpsRefStat !== undefined && !specEpStats.includes(dpsRefStat) ? [...specEpStats, dpsRefStat] : specEpStats;
+	}, [usesDpsReference, individualConfig]);
+	const epStatSet = useMemo(() => ({ epStats, epPseudoStats }), [epStats, epPseudoStats]);
+	const scope = useMemo(() => epFilterScope(epStatSet), [epStatSet]);
+	const statFilter = useStatFilter('ep', scope);
 	const epWeights = usePlayerStore('epWeights');
 	const savedPrecision = useStoreSubscribe(subscribeStatWeightsChange(settings), () => settings.precision);
 	// The precision block is a power tool. Without it a calculation takes the defaults and leaves the saved precision
@@ -140,17 +168,27 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	const precision = powerTools ? savedPrecision : STAT_WEIGHTS_PRECISION_DEFAULTS;
 	const defaultIterations = useSimStore('iterations');
 
-	// `calculateEp` writes `epValues` from `weights`, which normalisation leaves alone.
-	const result = useMemo(() => (simResult ? calculateEp(simResult, refStats) : null), [simResult, refStats]);
+	// The run divides by the reference it was sent, which need not be the one shown now. `calculateEp` writes `epValues`
+	// and leaves `weights` alone.
+	const result = useMemo(
+		() => (lastRun ? calculateEp(lastRun.result, { dps: dpsReferenceStat, heal: hpsReferenceStat, tank: tankReferenceStat }) : null),
+		[lastRun, dpsReferenceStat, hpsReferenceStat, tankReferenceStat],
+	);
 	const prevSimResult = useMemo(() => result ?? emptyStatWeightsResult(), [result]);
 
 	const applyWeights = useCallback(
-		(newWeights: Stats) => player.setEpWeights(epWeightsWithoutExcluded(newWeights, player.getEpWeights(), settings)),
-		[player, settings],
+		(newWeights: Stats) =>
+			player.setEpWeights(
+				epWeightsWithoutExcluded(newWeights, player.getEpWeights(), {
+					excludedStats: settings.excludedStats.filter(stat => isExcluded(UnitStat.fromStat(stat))),
+					excludedPseudoStats: settings.excludedPseudoStats,
+				}),
+			),
+		[player, settings, isExcluded],
 	);
 	const applyResultWeights = useCallback(
-		(newWeights: Stats) => applyWeights(withUnmeasuredWeaponSkillsKept(newWeights, player.getEpWeights(), prevSimResult)),
-		[player, prevSimResult, applyWeights],
+		(newWeights: Stats) => lastRun && applyWeights(withWeighedStats(newWeights, player.getEpWeights(), lastRun.weighed)),
+		[player, lastRun, applyWeights],
 	);
 
 	const columns = useMemo(
@@ -161,18 +199,32 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 					getDefaultEpWeights: () => individualConfig.defaults.epWeights.toProto(),
 					getDpsEpRefStat: () => dpsReferenceStat,
 					getHealEpRefStat: () => hpsReferenceStat,
-					getTankEpRefStat: () => refStats.tank ?? Stat.StatArmor,
+					getTankEpRefStat: () => tankReferenceStat,
 				}),
-				(weights, column) => (column.type === 'action' ? applyWeights : applyResultWeights)(Stats.fromProto(weights)),
+				(weights, column) =>
+					column.type === 'action'
+						? applyWeights(Stats.fromProto(weights))
+						: epColumnMeasured(column) && applyResultWeights(Stats.fromProto(weights)),
 			),
-		[prevSimResult, individualConfig, dpsReferenceStat, hpsReferenceStat, refStats, applyWeights, applyResultWeights],
+		[prevSimResult, individualConfig, dpsReferenceStat, hpsReferenceStat, tankReferenceStat, applyWeights, applyResultWeights],
 	);
 	const visibleColumns = useMemo(() => columns.filter(column => !column.metric || displayMetrics[column.metric]), [columns, displayMetrics]);
+	const savedEpRatios = useStoreSubscribe(subscribePlayerField(player, 'epRatios'), () => player.getEpRatios());
+	// A hidden column's ratio weighs nothing here. The saved ratios keep it.
+	const epRatios = useMemo(
+		() => savedEpRatios.map((ratio, index) => (visibleColumns.some(column => column.type === 'ep' && column.ratioIndex === index) ? ratio : 0)),
+		[savedEpRatios, visibleColumns],
+	);
 
 	const onComputeEp = useCallback(() => {
+		if (
+			statsType === StatsType.Ep &&
+			visibleColumns.some(column => column.type === 'ep' && epRatios[column.ratioIndex!] !== 0 && !epColumnMeasured(column))
+		)
+			return;
 		const combine = statsType === StatsType.Ep ? combineScaledEpValues : combineScaledWeights;
-		applyResultWeights(combine(prevSimResult, player.getEpRatios()));
-	}, [statsType, prevSimResult, player, applyResultWeights]);
+		applyResultWeights(combine(prevSimResult, epRatios));
+	}, [statsType, visibleColumns, prevSimResult, epRatios, applyResultWeights]);
 
 	const handleOpenChange = useCallback(
 		(next: boolean) => {
@@ -198,14 +250,17 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 
 		let result: StatWeightsResult | null = null;
 		let runIterations = 0;
+		const weighed = {
+			epStats: epStats.filter(stat => !isExcluded(UnitStat.fromStat(stat))),
+			epPseudoStats: epPseudoStats.filter(pseudoStat => !settings.isPseudoStatExcludedFromCalc(pseudoStat)),
+		};
 		try {
 			runIterations = precision.iterations || sim.getRunPrecision().iterations;
 			setProgress({ stage: 'running' });
 			result = await startStatWeights({
-				epStats: epStats.filter(stat => !settings.isStatExcludedFromCalc(stat)),
-				epPseudoStats: epPseudoStats.filter(pseudoStat => !settings.isPseudoStatExcludedFromCalc(pseudoStat)),
+				...weighed,
 				// A target is measured against these stats' weights, so they have to be the ones the shown ± divides by.
-				epReferenceStat: dpsReferenceStat,
+				epReferenceStat: displayMetrics.healing && !usesDpsReference ? hpsReferenceStat : dpsReferenceStat,
 				options: { ...precisionRunOptions(precision, displayMetrics), hpsReferenceStat },
 			});
 			if (result.error) {
@@ -224,8 +279,21 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 
 		if (!result) return;
 		setIterations(runIterations);
-		setSimResult(result);
-	}, [sim, settings, precision, displayMetrics, dpsReferenceStat, hpsReferenceStat, epStats, epPseudoStats, isRunning, startStatWeights]);
+		setLastRun({ result, weighed });
+	}, [
+		sim,
+		settings,
+		precision,
+		displayMetrics,
+		usesDpsReference,
+		dpsReferenceStat,
+		hpsReferenceStat,
+		isExcluded,
+		epStats,
+		epPseudoStats,
+		isRunning,
+		startStatWeights,
+	]);
 
 	return (
 		<Dialog
@@ -260,13 +328,14 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 						stats={statFilter.shown}
 						statsType={statsType}
 						result={result}
+						weighed={lastRun?.weighed}
 						iterations={iterations || 1}
 						epRatios={epRatios}
 						epWeights={epWeights}
 						settings={settings}
 						player={player}
 						epStatSet={epStatSet}
-						epReferenceStat={epReferenceStat}
+						isReferenceStat={isReferenceStat}
 						onComputeEp={onComputeEp}
 						showThreatMetrics={showThreatMetrics}
 						showEpRatios={showEpRatios}
@@ -293,7 +362,12 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 							</div>
 							{!editOnly && (
 								<>
-									<EpReferenceOptions epStats={epStats} epReferenceStat={epReferenceStat} displayMetrics={displayMetrics} />
+									<EpReferenceOptions
+										dpsEpStats={epStats}
+										epReferenceStat={epReferenceStat}
+										dpsReferenceStat={dpsReferenceStat}
+										displayMetrics={displayMetrics}
+									/>
 									{powerTools && (
 										<PrecisionOptions
 											value={precision}
