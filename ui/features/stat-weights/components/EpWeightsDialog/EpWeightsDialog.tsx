@@ -143,8 +143,12 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	// The shown metrics' reference stats. The run measures them, so each counts as included whatever the saved
 	// exclusions say.
 	const referenceStats = useMemo(
-		() => [...(usesDpsReference ? [dpsReferenceStat] : []), ...(displayMetrics.healing ? [hpsReferenceStat] : [])],
-		[usesDpsReference, dpsReferenceStat, displayMetrics.healing, hpsReferenceStat],
+		() => [
+			...(usesDpsReference ? [dpsReferenceStat] : []),
+			...(displayMetrics.healing ? [hpsReferenceStat] : []),
+			...(displayMetrics.threat ? [tankReferenceStat] : []),
+		],
+		[usesDpsReference, dpsReferenceStat, displayMetrics.healing, hpsReferenceStat, displayMetrics.threat, tankReferenceStat],
 	);
 	const isReferenceStat = useCallback((stat: UnitStat) => stat.isStat() && referenceStats.includes(stat.getStat()), [referenceStats]);
 	const isExcluded = useCallback((stat: UnitStat) => !isReferenceStat(stat) && settings.isUnitStatExcludedFromCalc(stat), [isReferenceStat, settings]);

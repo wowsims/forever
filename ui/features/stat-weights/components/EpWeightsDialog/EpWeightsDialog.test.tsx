@@ -867,6 +867,20 @@ describe('EpWeightsDialog', () => {
 			expect(settings.excludedStats).toEqual([Stat.StatAgility, Stat.StatCritRating]);
 		});
 
+		it('counts the mitigation reference stat excluded before as included while threat shows, and the run weighs it', async () => {
+			player.refStats.tankRefStat = Stat.StatAgility;
+			settings.excludedStats = [Stat.StatAgility];
+			host.sim.showThreatMetrics = true;
+			renderDialog();
+
+			const toggle = includeToggle('Agility');
+			expect([toggle.checked, toggle.disabled]).toEqual([true, true]);
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+			expect(player.computeStatWeights.mock.calls[0][0]).toContain(Stat.StatAgility);
+		});
+
 		it('leaves a hidden metric’s saved EP ratio out of Update EP and the EP colouring, and keeps it saved', async () => {
 			const result = weightsResult([
 				[STRENGTH, 2],
