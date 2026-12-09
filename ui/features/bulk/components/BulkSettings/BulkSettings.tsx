@@ -18,18 +18,17 @@ import { type ReactNode, useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useBulkBuildsPlan } from '../../context/BulkBuildsContext';
+import { useDropsSetup } from '../../context/DropsSetupContext';
 import { useBulkMode } from '../../hooks/useBulkMode';
 import { BULK_SETTINGS_GROUP, useBulkSettingsGroups } from '../../hooks/useBulkSettingsGroups';
 import { useBulkState } from '../../hooks/useBulkState';
 import { useCanRunDrops } from '../../hooks/useCanRunDrops';
-import { useDropsSetup } from '../../hooks/useDropsSetup';
 import type { BulkBuildsCount } from '../../model/builds/builds';
-import { dropsPickedItemIds, dropsTwoHanderSkipped } from '../../model/drops/items';
 import { frozenItemSlot } from '../../model/gear/picker_groups';
 import { setBulkFrozenItem, setBulkFrozenWeaponSlot } from '../../model/gear/settings';
 import { runBulkBatch } from '../../model/run/run';
 import { bulkTopResults } from '../../model/run/top_results';
-import { bulkDropsCandidates, bulkGearIterations, bulkRunLimits, canRunBatch, canRunBuildsBatch } from '../../model/selectors';
+import { bulkCountPending, bulkDropsCandidates, bulkGearIterations, bulkRunLimits, canRunBatch, canRunBuildsBatch } from '../../model/selectors';
 import { BatchEncounter } from '../BatchEncounter';
 import { BulkGearStrip } from '../BulkGearStrip';
 import { DropsRunCount } from '../DropsRunCount';
@@ -49,6 +48,21 @@ export interface BulkRunPrecision {
 	disabled: boolean;
 }
 
+export interface BulkFreezes {
+	items: ReadonlyArray<ChoiceFieldProps<number>>;
+	/** Null for a player who cannot dual wield. */
+	weapon: BulkWeaponFreeze | null;
+	onWeaponSlotChange: (slot: number) => void;
+}
+
+export interface BulkSettingsAccordion {
+	open: string[];
+	onOpenChange: (groups: string[]) => void;
+	enchants: ReactNode;
+	/** The Frozen slots group, Gear mode's alone. */
+	freezes: BulkFreezes | null;
+}
+
 export interface BulkSettingsViewProps {
 	/** The top results control under the counts, or null with power tools off and in Drops mode. */
 	topResults: ReactNode;
@@ -63,16 +77,9 @@ export interface BulkSettingsViewProps {
 	/** What the run still needs, shown under the run button while that is all that keeps it off. */
 	hint?: string | null;
 	onRun: () => void;
-	openGroups: string[];
-	onOpenGroupsChange: (groups: string[]) => void;
-	/** The setting groups under the run card: all of them in Gear mode, the enchant presets alone in Drops mode, none in Builds mode. */
-	groups: 'all' | 'enchants' | 'none';
+	/** The setting groups under the run card, or null in Builds mode. */
+	groups: BulkSettingsAccordion | null;
 	runLabel: string;
-	enchants: ReactNode;
-	frozenItems: ReadonlyArray<ChoiceFieldProps<number>>;
-	/** Null for a player who cannot dual wield. */
-	weaponFreeze: BulkWeaponFreeze | null;
-	onFrozenWeaponSlotChange: (slot: number) => void;
 	/** The phone dock's bar: the run button and a one-line count move there, out of the sheet the panel sits in. */
 	dock?: BulkSettingsDock | null;
 	/** The count the dock's bar shows. */
@@ -93,18 +100,13 @@ export const BulkSettingsView = ({
 	canRun,
 	hint = null,
 	onRun,
-	openGroups,
-	onOpenGroupsChange,
 	groups,
 	runLabel,
-	enchants,
-	frozenItems,
-	weaponFreeze,
-	onFrozenWeaponSlotChange,
 	dock,
 	summary,
 }: BulkSettingsViewProps) => {
 	const hintId = useId();
+	const freezes = groups?.freezes;
 	const runButton = (
 		<Button
 			className={dock ? undefined : 'w-full'}
@@ -153,24 +155,24 @@ export const BulkSettingsView = ({
 				{topResults}
 			</RunCard>
 			{wornGear}
-			{groups !== 'none' && (
-				<Accordion value={openGroups} onValueChange={onOpenGroupsChange} variant="boxed">
+			{groups && (
+				<Accordion value={groups.open} onValueChange={groups.onOpenChange} variant="boxed">
 					<AccordionItem
 						value={BULK_SETTINGS_GROUP.enchants}
 						title={i18n.t('bulk_tab.settings.groups.enchants')}
 						testId="bulk-settings-group-enchants">
-						{enchants}
+						{groups.enchants}
 					</AccordionItem>
-					{groups === 'all' && (
+					{freezes && (
 						<AccordionItem
 							value={BULK_SETTINGS_GROUP.freezes}
 							title={i18n.t('bulk_tab.settings.groups.frozen_slots')}
 							panelClassName="grid gap-4"
 							testId="bulk-settings-group-freezes">
-							{frozenItems.map(props => (
+							{freezes.items.map(props => (
 								<ChoiceField key={props.id} {...props} />
 							))}
-							{weaponFreeze && (
+							{freezes.weapon && (
 								<>
 									<ChoiceField
 										id="freeze-weapon"
@@ -181,10 +183,10 @@ export const BulkSettingsView = ({
 											{ value: ItemSlot.ItemSlotMainHand, label: i18n.t('slots.main_hand', { ns: 'character' }) },
 											{ value: ItemSlot.ItemSlotOffHand, label: i18n.t('slots.off_hand', { ns: 'character' }) },
 										]}
-										value={weaponFreeze.value}
-										onChange={onFrozenWeaponSlotChange}
+										value={freezes.weapon.value}
+										onChange={freezes.onWeaponSlotChange}
 									/>
-									{weaponFreeze.weaponTypes}
+									{freezes.weapon.weaponTypes}
 								</>
 							)}
 						</AccordionItem>
@@ -220,39 +222,25 @@ const FROZEN_PAIRS: readonly FrozenPair[] = [
 	},
 ];
 
-interface BulkSettingsContainerProps {
-	builds: BulkBuildsCount | null;
-	/** The items Drops mode picks and how many of them the worn two-hander skips, or null outside Drops mode. */
-	drops: { picked: number; twoHanderSkipped: number; sourcesTicked: boolean } | null;
-	dock?: BulkSettingsDock | null;
-}
-
-const BulkSettingsContainer = ({ builds, drops, dock }: BulkSettingsContainerProps) => {
-	const host = useSimHost();
+// Clearing a frozen item whose slot no longer holds it writes to the store, which is not safe during render. It runs in
+// every mode, so an item taken off in Drops or Builds and worn again does not come back frozen in Gear.
+const useClearMovedFreezes = () => {
 	const player = usePlayer();
-	const ready = useSimReady();
 	const frozenItems = useBulkState(slice => slice.frozenItems);
-	const frozenWeaponSlot = useBulkState(slice => slice.frozenWeaponSlot);
-	const { powerTools } = useBulkMode();
-	const { combinations: combinationsLimit, iterations: iterationsLimit } = bulkRunLimits(player.sim.isNative, powerTools);
-	const canRunGear = useBulkState(slice =>
-		canRunBatch(slice, combinationsLimit, iterationsLimit, bulkGearIterations(slice, bulkTopResults(powerTools, slice))),
-	);
-	const canRunDrops = useCanRunDrops(drops?.picked ?? 0);
-	const isRunning = useBulkState(slice => slice.isRunning);
-	const combinations = useBulkState(slice => (drops === null ? slice.combinations : bulkDropsCandidates(slice)));
-	const combinationsPending = useBulkState(slice => slice.combinationsPending);
-	const combinationsError = useBulkState(slice => slice.combinationsError);
 	const gear = usePlayerStore('gear');
-	const [openGroups, setOpenGroups] = useBulkSettingsGroups();
-
-	// Clearing a frozen item whose slot no longer holds it writes to the store, which is not safe during render.
 	useEffect(() => {
 		for (const pair of FROZEN_PAIRS) {
 			const frozenItem = frozenItems.get(pair.bulkSlot);
 			if (frozenItem && frozenItemSlot(gear, pair.slots, frozenItem) === null) setBulkFrozenItem(player, pair.bulkSlot, null);
 		}
 	}, [player, gear, frozenItems]);
+};
+
+const useFreezes = (): BulkFreezes => {
+	const player = usePlayer();
+	const frozenItems = useBulkState(slice => slice.frozenItems);
+	const frozenWeaponSlot = useBulkState(slice => slice.frozenWeaponSlot);
+	const gear = usePlayerStore('gear');
 
 	const freezeItemProps = (pair: FrozenPair): ChoiceFieldProps<number> => ({
 		id: pair.id,
@@ -267,91 +255,123 @@ const BulkSettingsContainer = ({ builds, drops, dock }: BulkSettingsContainerPro
 		onChange: (newValue: number) => setBulkFrozenItem(player, pair.bulkSlot, newValue === -1 ? null : player.getGear().getEquippedItem(newValue)),
 	});
 
-	// Only the cases the card does not explain itself: a count in flight, a run, a count error and a Builds card each show their own.
-	const runHint = () => {
-		if (!ready || isRunning || combinationsPending || combinationsError || builds) return null;
-		if (drops === null) return combinations < 2 ? i18n.t('bulk_tab.settings.no_items_hint') : null;
-		if (drops.picked > 0) return null;
-		return i18n.t(`bulk_tab.drops.run.hints.${drops.sourcesTicked ? 'no_picks' : 'no_sources'}`);
+	return {
+		items: FROZEN_PAIRS.map(freezeItemProps),
+		weapon: getBulkPlayerCanDualWield(player)
+			? {
+					value: frozenWeaponSlot ?? -1,
+					weaponTypes: (
+						<>
+							<FreezeWeaponTypes slot={ItemSlot.ItemSlotMainHand} />
+							<FreezeWeaponTypes slot={ItemSlot.ItemSlotOffHand} />
+						</>
+					),
+				}
+			: null,
+		onWeaponSlotChange: newValue => setBulkFrozenWeaponSlot(player, newValue === -1 ? null : newValue),
 	};
-
-	return (
-		<BulkSettingsView
-			dock={dock}
-			hint={runHint()}
-			summary={
-				builds
-					? { label: i18n.t('bulk_tab.settings.gear_setups'), value: builds.setups, pending: !ready }
-					: {
-							label: i18n.t(drops === null ? 'bulk_tab.settings.combinations' : 'bulk_tab.drops.run.candidates'),
-							value: combinations,
-							pending: combinationsPending || !ready,
-						}
-			}
-			topResults={powerTools && drops === null ? <BulkTopResultsField /> : null}
-			runPrecision={powerTools && drops !== null ? { field: <DropsTargetField />, disabled: isRunning } : null}
-			batchEncounter={builds ? null : <BatchEncounter />}
-			combinationsCount={
-				drops === null ? (
-					<CombinationsCount builds={builds} ready={ready} />
-				) : (
-					<DropsRunCount ready={ready} picked={drops.picked} twoHanderSkipped={drops.twoHanderSkipped} />
-				)
-			}
-			wornGear={builds ? null : <BulkGearStrip />}
-			canRun={ready && (builds ? canRunBuildsBatch(isRunning, builds, combinationsLimit, iterationsLimit) : drops === null ? canRunGear : canRunDrops)}
-			onRun={() => void runBulkBatch(host)}
-			openGroups={openGroups}
-			onOpenGroupsChange={setOpenGroups}
-			groups={builds ? 'none' : drops === null ? 'all' : 'enchants'}
-			runLabel={i18n.t(
-				builds ? 'bulk_tab.actions.simulate_builds' : drops === null ? 'bulk_tab.actions.simulate_batch' : 'bulk_tab.actions.simulate_drops',
-			)}
-			enchants={<EnchantPresets />}
-			frozenItems={FROZEN_PAIRS.map(freezeItemProps)}
-			weaponFreeze={
-				getBulkPlayerCanDualWield(player)
-					? {
-							value: frozenWeaponSlot ?? -1,
-							weaponTypes: (
-								<>
-									<FreezeWeaponTypes slot={ItemSlot.ItemSlotMainHand} />
-									<FreezeWeaponTypes slot={ItemSlot.ItemSlotOffHand} />
-								</>
-							),
-						}
-					: null
-			}
-			onFrozenWeaponSlotChange={newValue => setBulkFrozenWeaponSlot(player, newValue === -1 ? null : newValue)}
-		/>
-	);
 };
 
-// The picked count reads the database and the live gear, so only Drops mode subscribes to it.
-const DropsBulkSettings = (props: BulkSettingsProps) => {
-	const player = usePlayer();
-	const gear = usePlayerStore('gear');
-	const { list, ticked } = useDropsSetup();
-	return (
-		<BulkSettingsContainer
-			builds={null}
-			drops={{
-				picked: dropsPickedItemIds(list).length,
-				twoHanderSkipped: dropsTwoHanderSkipped(list, gear, player.getPlayerSpec()),
-				sourcesTicked: ticked.size > 0,
-			}}
-			{...props}
-		/>
-	);
+const useRunCard = () => {
+	const host = useSimHost();
+	const ready = useSimReady();
+	const isRunning = useBulkState(slice => slice.isRunning);
+	const { powerTools } = useBulkMode();
+	return { ready, isRunning, powerTools, limits: bulkRunLimits(host.sim.isNative, powerTools), onRun: () => void runBulkBatch(host) };
+};
+
+const useSettingsAccordion = (freezes: BulkFreezes | null): BulkSettingsAccordion => {
+	const [open, onOpenChange] = useBulkSettingsGroups();
+	return { open, onOpenChange, enchants: <EnchantPresets />, freezes };
+};
+
+// Gear and Drops count through the count request. A hint shows only where the card explains nothing itself: a run and a
+// count error each show their own. Gear's hint reads the count, so it waits for a count in flight too. Drops' reads the
+// picks, which need no count, so it stays through one and the rows under it keep their place.
+const useCountRequest = (ready: boolean, isRunning: boolean) => {
+	const pending = useBulkState(slice => bulkCountPending(slice, ready));
+	const error = useBulkState(slice => slice.combinationsError);
+	return { pending, canHint: ready && !isRunning && !error };
 };
 
 export interface BulkSettingsProps {
 	dock?: BulkSettingsDock | null;
 }
 
-// In Builds mode the count comes off the plan a `BulkBuildsProvider` above builds.
+const GearBulkSettings = ({ dock }: BulkSettingsProps) => {
+	const { ready, isRunning, powerTools, limits, onRun } = useRunCard();
+	const { pending, canHint } = useCountRequest(ready, isRunning);
+	const combinations = useBulkState(slice => slice.combinations);
+	const canRun = useBulkState(slice =>
+		canRunBatch(slice, limits.combinations, limits.iterations, bulkGearIterations(slice, bulkTopResults(powerTools, slice))),
+	);
+	const groups = useSettingsAccordion(useFreezes());
+	return (
+		<BulkSettingsView
+			dock={dock}
+			hint={canHint && !pending && combinations < 2 ? i18n.t('bulk_tab.settings.no_items_hint') : null}
+			summary={{ label: i18n.t('bulk_tab.settings.combinations'), value: combinations, pending }}
+			topResults={powerTools ? <BulkTopResultsField /> : null}
+			batchEncounter={<BatchEncounter />}
+			combinationsCount={<CombinationsCount builds={null} pending={pending} />}
+			wornGear={<BulkGearStrip />}
+			canRun={ready && canRun}
+			onRun={onRun}
+			groups={groups}
+			runLabel={i18n.t('bulk_tab.actions.simulate_batch')}
+		/>
+	);
+};
+
+// Builds runs only with power tools on. Its plan reads the gear sets from the database, so its numbers wait for the sim.
+const BuildsBulkSettings = ({ dock, count }: BulkSettingsProps & { count: BulkBuildsCount }) => {
+	const { ready, isRunning, limits, onRun } = useRunCard();
+	return (
+		<BulkSettingsView
+			dock={dock}
+			summary={{ label: i18n.t('bulk_tab.settings.gear_setups'), value: count.setups, pending: !ready }}
+			topResults={<BulkTopResultsField />}
+			batchEncounter={null}
+			combinationsCount={<CombinationsCount builds={count} pending={!ready} />}
+			wornGear={null}
+			canRun={ready && canRunBuildsBatch(isRunning, count, limits.combinations, limits.iterations)}
+			onRun={onRun}
+			groups={null}
+			runLabel={i18n.t('bulk_tab.actions.simulate_builds')}
+		/>
+	);
+};
+
+const DropsBulkSettings = ({ dock }: BulkSettingsProps) => {
+	const { ready, isRunning, powerTools, onRun } = useRunCard();
+	const { pending, canHint } = useCountRequest(ready, isRunning);
+	const { pickedIds, sourcesTicked } = useDropsSetup();
+	const candidates = useBulkState(bulkDropsCandidates);
+	const canRun = useCanRunDrops();
+	const groups = useSettingsAccordion(null);
+	return (
+		<BulkSettingsView
+			dock={dock}
+			hint={canHint && pickedIds.length === 0 ? i18n.t(`bulk_tab.drops.run.hints.${sourcesTicked ? 'no_picks' : 'no_sources'}`) : null}
+			summary={{ label: i18n.t('bulk_tab.drops.run.candidates'), value: candidates, pending }}
+			topResults={null}
+			runPrecision={powerTools ? { field: <DropsTargetField />, disabled: isRunning } : null}
+			batchEncounter={<BatchEncounter />}
+			combinationsCount={<DropsRunCount />}
+			wornGear={<BulkGearStrip />}
+			canRun={canRun}
+			onRun={onRun}
+			groups={groups}
+			runLabel={i18n.t('bulk_tab.actions.simulate_drops')}
+		/>
+	);
+};
+
+// A `BulkBuildsProvider` above builds the Builds plan in Builds mode alone.
 export const BulkSettings = (props: BulkSettingsProps) => {
-	const builds = useBulkBuildsPlan()?.count ?? null;
+	useClearMovedFreezes();
+	const plan = useBulkBuildsPlan();
 	const { drops } = useBulkMode();
-	return drops ? <DropsBulkSettings {...props} /> : <BulkSettingsContainer builds={builds} drops={null} {...props} />;
+	if (drops) return <DropsBulkSettings {...props} />;
+	return plan ? <BuildsBulkSettings count={plan.count} {...props} /> : <GearBulkSettings {...props} />;
 };

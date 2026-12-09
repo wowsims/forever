@@ -281,6 +281,8 @@ export interface BulkSlice {
 	// How many results each mode ranks per encounter while power tools are on. A 0 is All. Without power tools Gear ranks 5.
 	gearTopResults: number;
 	buildsTopResults: number;
+	// The count request's answer: in Drops the candidates the cache does not hold, otherwise Gear's combinations, the
+	// current gear among them, which Builds does not read.
 	combinations: number;
 	// Why the selection gives no combination (the engine's reason), or null when it gives some.
 	combinationsError: string | null;

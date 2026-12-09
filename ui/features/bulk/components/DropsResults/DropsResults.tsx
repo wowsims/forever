@@ -16,12 +16,11 @@ import { ToggleGroup } from '@ui-kit/ToggleGroup';
 import clsx from 'clsx';
 import { type ReactNode, useMemo, useState } from 'react';
 
+import { DropsSetupProvider, useDropsSetup } from '../../context/DropsSetupContext';
 import { useBulkMode } from '../../hooks/useBulkMode';
 import { useBulkResults } from '../../hooks/useBulkResults';
 import { useBulkState } from '../../hooks/useBulkState';
 import { useCanRunDrops } from '../../hooks/useCanRunDrops';
-import { useDropsSetup } from '../../hooks/useDropsSetup';
-import { dropsPickedItemIds } from '../../model/drops/items';
 import { dropsItemsView, dropsOrderedGroups, dropsOrders, dropsRunGroups, type DropsStale, dropsStale } from '../../model/drops/results';
 import { setDropsItemOrder, setDropsOrder, setDropsView } from '../../model/drops/settings';
 import { bulkModeStarted } from '../../model/mode';
@@ -156,7 +155,7 @@ export const DropsResultsView = ({
 // The rerun is the run button's own start, under its gate: off until the equip's recount is in, and off outside Drops.
 const DropsRerunButton = ({ onRun }: { onRun: () => void }) => {
 	const { drops } = useBulkMode();
-	const canRun = useCanRunDrops(dropsPickedItemIds(useDropsSetup().list).length);
+	const canRun = useCanRunDrops();
 	return (
 		<Button size="sm" className="mt-2" data-testid="drops-run-again" disabled={!(drops && canRun)} onClick={onRun}>
 			{t('run_again')}
@@ -195,8 +194,8 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	const { originalGearResults: current, currentGear, iterations } = results;
 	const gear = usePlayerStore('gear');
 	const runPicks = useBulkState(slice => slice.dropsRunPicks);
-	const { list } = useDropsSetup();
-	const stale = useMemo(() => dropsStale(results, gear, runPicks, dropsPickedItemIds(list)), [results, gear, runPicks, list]);
+	const { pickedIds } = useDropsSetup();
+	const stale = useMemo(() => dropsStale(results, gear, runPicks, pickedIds), [results, gear, runPicks, pickedIds]);
 
 	const db = player.sim.db;
 	const run = useMemo(() => dropsRunGroups(db, results, runSources, runFaction, combined), [db, results, runSources, runFaction, combined]);
@@ -215,18 +214,21 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 		setDropsView(player, 'items');
 	};
 	// The equip stays on the Upgrades side. Its announcement offers the same run again, with the gear it starts on as baseline.
+	// The toast renders outside the tab, so its button reads the picks through a provider of its own.
 	const equip = (row: BulkRankedResult) => {
 		const toastId = equipAndToast(host, row, text => ({
 			delay: RERUN_TOAST_DELAY,
 			body: (
 				<>
 					<p className="mb-0">{text}</p>
-					<DropsRerunButton
-						onRun={() => {
-							toastManager.close(toastId);
-							void runBulkBatch(host);
-						}}
-					/>
+					<DropsSetupProvider>
+						<DropsRerunButton
+							onRun={() => {
+								toastManager.close(toastId);
+								void runBulkBatch(host);
+							}}
+						/>
+					</DropsSetupProvider>
 				</>
 			),
 		}));

@@ -10,7 +10,6 @@ import type { DropsItemList } from '../model/drops/items';
 import { dropsSetupFor } from '../model/drops/settings';
 import type { DropsNames, DropsSourceNode } from '../model/drops/sources';
 
-/** Empty until the database is loaded. */
 export interface DropsSetupState {
 	tree: DropsSourceNode[];
 	ticked: ReadonlySet<string>;
@@ -19,19 +18,15 @@ export interface DropsSetupState {
 	dungeonLevels: ReadonlyMap<number, number>;
 }
 
-const NOT_READY: DropsSetupState = {
-	tree: [],
-	ticked: new Set(),
-	list: { items: [] },
-	names: { zone: () => null, npc: () => null, faction: () => null },
-	dungeonLevels: new Map(),
-};
+// Null outside Drops mode. Drops runs with power tools on or off, so the mode alone says whether it runs. It reads the
+// live mode, whose switch bumps `settings`, so the first render in Drops already holds the setup.
+const readSetup = (player: Player<any>): DropsSetupState | null =>
+	bulkState(player).mode === 'drops' ? { ...dropsSetupFor(player), ticked: new Set(bulkState(player).dropsSources) } : null;
 
-const readSetup = (player: Player<any>): DropsSetupState => ({ ...dropsSetupFor(player), ticked: new Set(bulkState(player).dropsSources) });
-
-// Rebuilt when the database lands, the phase, the race (which sets the side `getFaction` reads), the gear or a Drops pick changes.
-// The picks bump `settings` and a gear change bumps `items`, both of which `subscribeBulkChange` watches.
-export const useDropsSetup = (): DropsSetupState => {
+// Null until the database is loaded. Rebuilt when the database lands, and when the phase, the race (which sets the side
+// `getFaction` reads), the gear, the mode or a Drops pick changes. The mode and the picks bump `settings` and a gear
+// change bumps `items`, both of which `subscribeBulkChange` watches.
+export const useDropsSetupRead = (): DropsSetupState | null => {
 	const player = usePlayer();
 	const ready = useSimReady();
 	const subscribe = useMemo(
@@ -44,5 +39,5 @@ export const useDropsSetup = (): DropsSetupState => {
 			]),
 		[player],
 	);
-	return useReadyStoreSubscribe(subscribe, () => readSetup(player), ready) ?? NOT_READY;
+	return useReadyStoreSubscribe(subscribe, () => readSetup(player), ready);
 };

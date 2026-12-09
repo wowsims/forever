@@ -32,7 +32,7 @@ import {
 	patchBulkState,
 	seedBulkSettings,
 } from '@sim/settings/bulk_settings';
-import { type BulkMode, createSimStore, patchSlice, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
+import { type BulkMode, createSimStore, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { ROUND_DEFAULT_TARGET_ERROR_PCT } from '@sim/wasm/rounds_constants_auto_gen';
 import { memoryEnv } from '@testing/sim/memory_env';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
@@ -43,9 +43,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import english from '../../../../../assets/locales/en/translation.json';
 import { BulkBuildsProvider } from '../../context/BulkBuildsContext';
+import { DropsSetupProvider } from '../../context/DropsSetupContext';
 import { setBulkCurrentBundleChecked } from '../../model/builds/bundles';
 import { setBulkEnchantPickChecked } from '../../model/builds/enchant_picks';
 import { CURRENT_ENCOUNTER_REF, setBulkEncounterChecked } from '../../model/builds/encounters';
+import { setBulkFrozenItem } from '../../model/gear/settings';
 import { BuildBundles } from '../BuildBundles';
 
 const limits = vi.hoisted(() => ({ iterations: null as number | null }));
@@ -72,8 +74,8 @@ vi.mock('@sim/bulk/utils', async () => {
 vi.mock('../../model/run/run', () => ({ runBulkBatch: vi.fn() }));
 // The Drops pick comes off the database and the live gear, which the stub host has none of. The card reads only the count.
 const drops = vi.hoisted(() => ({ picked: [] as number[], ticked: [] as string[] }));
-vi.mock('../../hooks/useDropsSetup', () => ({
-	useDropsSetup: () => ({ list: { items: drops.picked.map(id => ({ item: { id }, included: true, worn: false })) }, ticked: new Set(drops.ticked) }),
+vi.mock('../../hooks/useDropsSetupRead', () => ({
+	useDropsSetupRead: () => ({ list: { items: drops.picked.map(id => ({ item: { id }, included: true, worn: false })) }, ticked: new Set(drops.ticked) }),
 }));
 // An encounter option's hover card reads the display metrics and zones off a full sim, which the stub host has none of.
 vi.mock('@features/encounter/components/EncounterCard', () => ({ ConnectedEncounterCard: () => null }));
@@ -252,8 +254,10 @@ const mount = ({
 	const { container } = render(
 		<SimHostProvider host={host}>
 			<BulkBuildsProvider>
-				<BulkSettings />
-				{buildBundles && <BuildBundles />}
+				<DropsSetupProvider>
+					<BulkSettings />
+					{buildBundles && <BuildBundles />}
+				</DropsSetupProvider>
 			</BulkBuildsProvider>
 		</SimHostProvider>,
 	);
@@ -389,16 +393,17 @@ describe('BulkSettings', () => {
 		expect(text('bulk-total-iterations')).not.toBe('–');
 	});
 
-	it('keeps Simulate off in Gear mode until the sim is ready', () => {
+	it('keeps Simulate off and shows a spinner for the count in Gear mode until the sim is ready', () => {
 		init.ready = false;
 		const { player } = mount();
 		act(() => patchBulkState(player, { combinations: 2 }));
 
-		expect(text('bulk-combinations')).toBe('2');
+		expect(screen.getByTestId('bulk-combinations').querySelector('[data-testid="loader"]')).not.toBeNull();
 		expect(simulate().disabled).toBe(true);
 
 		act(setReady);
 
+		expect(text('bulk-combinations')).toBe('2');
 		expect(simulate().disabled).toBe(false);
 	});
 
@@ -658,13 +663,13 @@ describe('BulkSettings in Drops mode', () => {
 		expect(text('bulk-total-iterations')).toBe('11,000');
 	});
 
-	it('shows no hint while the count is pending', () => {
+	it('keeps the hint while the count is pending', () => {
 		const { player } = mount({ mode: 'drops', combinations: 0 });
 		expect(screen.getByTestId('bulk-run-hint')).toBeTruthy();
 
 		act(() => patchBulkState(player, { combinationsPending: true }));
 
-		expect(screen.queryByTestId('bulk-run-hint')).toBeNull();
+		expect(text('bulk-run-hint')).toBe('Tick a source to pick items.');
 	});
 
 	it('turns Find next drop on once an item is picked and counted', () => {
@@ -688,6 +693,16 @@ describe('BulkSettings in Drops mode', () => {
 		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: true }));
 
 		expect(simulate().disabled).toBe(true);
+	});
+
+	it('unfreezes a frozen ring taken off in Drops, so wearing it again leaves it unfrozen', () => {
+		const { player } = mount({ mode: 'drops' });
+		act(() => setBulkFrozenItem(player, BulkSimItemSlot.ItemSlotFinger, RING));
+
+		act(() => patchKeyed(player.sim.store, 'players', STORE_KEY, { gear: new Gear({ [ItemSlot.ItemSlotBack]: cloak(CLOAK_AGILITY) }) }));
+		act(() => patchKeyed(player.sim.store, 'players', STORE_KEY, { gear: CURRENT_GEAR }));
+
+		expect(bulkState(player).frozenItems.get(BulkSimItemSlot.ItemSlotFinger)).toBeNull();
 	});
 
 	it('ticks an enchant preset in Drops that Gear shows ticked too', async () => {

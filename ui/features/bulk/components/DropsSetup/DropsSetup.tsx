@@ -6,8 +6,8 @@ import { bulkState } from '@sim/settings/bulk_settings';
 import { Box } from '@ui-kit/Box';
 import { type ReactNode, type RefObject, useMemo, useRef, useState } from 'react';
 
+import { useDropsSetup } from '../../context/DropsSetupContext';
 import { useBulkState } from '../../hooks/useBulkState';
-import { useDropsSetup } from '../../hooks/useDropsSetup';
 import { dropsDefaultFilters, dropsHiddenIds } from '../../model/drops/filters';
 import { dropsPickableIds, dropsTickCount } from '../../model/drops/items';
 import { DROPS_RAIL_ALL, type DropsGrouping, dropsSlotRailKey } from '../../model/drops/rail';

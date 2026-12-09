@@ -9,7 +9,6 @@ const meta = {
 	tags: ['autodocs'],
 	args: {
 		pending: false,
-		ready: true,
 		picked: 12,
 		twoHanderSkipped: 0,
 		candidates: 19,

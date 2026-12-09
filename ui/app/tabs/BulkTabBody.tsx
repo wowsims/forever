@@ -10,6 +10,7 @@ import { BulkSettings } from '@features/bulk/components/BulkSettings';
 import { DropsResults } from '@features/bulk/components/DropsResults';
 import { DropsSetup } from '@features/bulk/components/DropsSetup';
 import { BulkBuildsProvider } from '@features/bulk/context/BulkBuildsContext';
+import { DropsSetupProvider } from '@features/bulk/context/DropsSetupContext';
 import { useBulkMode } from '@features/bulk/hooks/useBulkMode';
 import { useBulkResults } from '@features/bulk/hooks/useBulkResults';
 import { useBulkResultSelection } from '@features/bulk/hooks/useBulkResultSelection';
@@ -24,11 +25,12 @@ import i18n from '@i18n/config';
 import { REPO_RELEASES_URL } from '@sim/constants/other';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { useSimReady } from '@sim/hooks/useSimReady';
+import type { BulkMode } from '@sim/state/sim_store';
 import { Button } from '@ui-kit/Button';
 import { Icon } from '@ui-kit/Icon';
 import { TabNav, TabPanel, TabPanels } from '@ui-kit/TabNav';
 import { TabPanelColumns } from '@ui-kit/TabPanelColumns';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useUpgradesSlots } from '../UpgradesSlots';
@@ -78,7 +80,7 @@ export const BulkTabBody = () => {
 	const activateTab = useActivateTab();
 	const results = useBulkResults();
 	const isRunning = useBulkState(slice => slice.isRunning);
-	const { builds, drops, runMode } = useBulkMode();
+	const { runMode } = useBulkMode();
 
 	const [activeId, setActiveId] = useState<BulkPaneId>('bulkSetupTab');
 	const [importOpen, setImportOpen] = useState(false);
@@ -96,61 +98,67 @@ export const BulkTabBody = () => {
 		setActiveId(results ? 'bulkResultsTab' : 'bulkSetupTab');
 	}, [results, runMode]);
 
+	const bulkResults = <BulkResults onActivateTab={activateTab} selected={selectedEncounter} />;
+	// A Drops run has one encounter, so its pane carries the export itself and there is no encounter list.
+	const panes: Record<BulkMode, { setup: ReactNode; results: ReactNode; encounterList: boolean }> = {
+		gear: {
+			setup: (
+				<>
+					<BulkTabActionsView
+						showNativeDownload={ready && host.sim.isNative === false}
+						onImportBags={() => setImportOpen(true)}
+						onImportFavorites={() =>
+							addBulkItems(
+								host.player,
+								host.sim.getFilters().favoriteItems.map(itemID => ItemSpec.create({ id: itemID })),
+							)
+						}
+						onClear={() => clearBulkItems(host.player)}
+					/>
+					<BulkPickerGroups />
+				</>
+			),
+			results: bulkResults,
+			encounterList: true,
+		},
+		builds: { setup: <BulkBuildsColumns />, results: bulkResults, encounterList: true },
+		drops: { setup: <DropsSetup />, results: <DropsResults />, encounterList: false },
+	};
+	const pane = panes[runMode];
+
 	return (
 		<OpenSelectorModalContext value={selector.openTab}>
 			<BulkBuildsProvider>
-				{slots.panel && createPortal(<BulkSettings dock={slots.action ? slots : null} />, slots.panel)}
-				<Tabs.Root className="w-full pt-2" data-testid="bulk-tab-tabs" value={activeId} onValueChange={next => setActiveId(next as BulkPaneId)}>
-					<TabNav tabs={PANES.map(pane => ({ id: pane.id, label: i18n.t(pane.labelKey) }))} />
-					<TabPanels>
-						<TabPanel value="bulkSetupTab">
-							<TabPanelColumns.Root fullWidth>
-								<TabPanelColumns.Left variant="auto-columns">
-									{builds ? (
-										<BulkBuildsColumns />
-									) : drops ? (
-										<DropsSetup />
-									) : (
-										<>
-											<BulkTabActionsView
-												showNativeDownload={ready && host.sim.isNative === false}
-												onImportBags={() => setImportOpen(true)}
-												onImportFavorites={() =>
-													addBulkItems(
-														host.player,
-														host.sim.getFilters().favoriteItems.map(itemID => ItemSpec.create({ id: itemID })),
-													)
-												}
-												onClear={() => clearBulkItems(host.player)}
-											/>
-											<BulkPickerGroups />
-										</>
+				<DropsSetupProvider>
+					{slots.panel && createPortal(<BulkSettings dock={slots.action ? slots : null} />, slots.panel)}
+					<Tabs.Root className="w-full pt-2" data-testid="bulk-tab-tabs" value={activeId} onValueChange={next => setActiveId(next as BulkPaneId)}>
+						<TabNav tabs={PANES.map(tab => ({ id: tab.id, label: i18n.t(tab.labelKey) }))} />
+						<TabPanels>
+							<TabPanel value="bulkSetupTab">
+								<TabPanelColumns.Root fullWidth>
+									<TabPanelColumns.Left variant="auto-columns">{pane.setup}</TabPanelColumns.Left>
+								</TabPanelColumns.Root>
+							</TabPanel>
+							<TabPanel value="bulkResultsTab">
+								<TabPanelColumns.Root fullWidth>
+									<TabPanelColumns.Left variant="stacked">{pane.results}</TabPanelColumns.Left>
+									{pane.encounterList && results && results.length > 0 && (
+										<BulkEncounterResults
+											selected={selectedEncounter}
+											onSelect={selectEncounter}
+											footer={
+												<div className="flex flex-wrap gap-2">
+													<BulkResultsCsvButton />
+													{results.length > 1 && <BulkCompareButton />}
+												</div>
+											}
+										/>
 									)}
-								</TabPanelColumns.Left>
-							</TabPanelColumns.Root>
-						</TabPanel>
-						<TabPanel value="bulkResultsTab">
-							<TabPanelColumns.Root fullWidth>
-								<TabPanelColumns.Left variant="stacked">
-									{drops ? <DropsResults /> : <BulkResults onActivateTab={activateTab} selected={selectedEncounter} />}
-								</TabPanelColumns.Left>
-								{/* A Drops run has one encounter, so its pane carries the export itself. */}
-								{!drops && results && results.length > 0 && (
-									<BulkEncounterResults
-										selected={selectedEncounter}
-										onSelect={selectEncounter}
-										footer={
-											<div className="flex flex-wrap gap-2">
-												<BulkResultsCsvButton />
-												{results.length > 1 && <BulkCompareButton />}
-											</div>
-										}
-									/>
-								)}
-							</TabPanelColumns.Root>
-						</TabPanel>
-					</TabPanels>
-				</Tabs.Root>
+								</TabPanelColumns.Root>
+							</TabPanel>
+						</TabPanels>
+					</Tabs.Root>
+				</DropsSetupProvider>
 			</BulkBuildsProvider>
 			{importOpen && <BulkGearImporterDialog open onOpenChange={setImportOpen} />}
 			<SelectorModal state={selector} id="bulk-selector-modal" rail={false} />

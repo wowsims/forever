@@ -35,6 +35,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DropsSetupProvider } from '../../context/DropsSetupContext';
 import { dropsDefaultFilters } from '../../model/drops/filters';
 import { setDropsFilters } from '../../model/drops/settings';
 import { DropsSetup } from './DropsSetup';
@@ -106,7 +107,9 @@ const mount = () => {
 	} as never);
 	render(
 		<SimHostProvider host={{ player, sim: player.sim } as never}>
-			<DropsSetup />
+			<DropsSetupProvider>
+				<DropsSetup />
+			</DropsSetupProvider>
 		</SimHostProvider>,
 	);
 };

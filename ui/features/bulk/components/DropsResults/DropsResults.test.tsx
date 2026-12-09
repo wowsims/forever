@@ -41,7 +41,8 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { setDropsOrder } from '../../model/drops/settings';
+import { DropsSetupProvider } from '../../context/DropsSetupContext';
+import { setDropsOrder, setDropsSources } from '../../model/drops/settings';
 import { runBulkBatch } from '../../model/run/run';
 import { DropsResults } from './DropsResults';
 
@@ -138,7 +139,9 @@ const mount = ({
 	});
 	return render(
 		<SimHostProvider host={{ player, sim: player.sim } as never}>
-			<DropsResults />
+			<DropsSetupProvider>
+				<DropsResults />
+			</DropsSetupProvider>
 		</SimHostProvider>,
 	);
 };
@@ -459,6 +462,28 @@ describe('DropsResults', () => {
 
 		expect(toastClose).toHaveBeenCalledWith('toast-1');
 		expect(runBulkBatch).toHaveBeenCalledTimes(1);
+	});
+
+	it('turns Run again on the equip toast, outside the tab, off and on as the picks change', () => {
+		mount();
+		const runSources = bulkState(player).dropsRunSources;
+		act(() => {
+			setDropsSources(player, runSources);
+			patchBulkState(player, { combinations: 3 });
+		});
+		fireEvent.click(view('items'));
+		fireEvent.click(within(rowOf(FELSTRIKER)).getByRole('button', { name: 'bulk_tab.results.equip_button' }));
+
+		const [[toast]] = toastAdd.mock.calls as unknown as [[{ variant: string; body: ReactNode }]];
+		const { container } = render(<SimHostProvider host={{ player, sim: player.sim } as never}>{toast.body}</SimHostProvider>);
+		const again = () => within(container).getByTestId('drops-run-again') as HTMLButtonElement;
+		expect(again().disabled).toBe(false);
+
+		act(() => setDropsSources(player, []));
+		expect(again().disabled).toBe(true);
+
+		act(() => setDropsSources(player, runSources));
+		expect(again().disabled).toBe(false);
 	});
 
 	it('says the results are outdated once an item is equipped, marks its row and offers the run again', async () => {

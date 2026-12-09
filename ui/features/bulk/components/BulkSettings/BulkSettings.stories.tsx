@@ -13,7 +13,7 @@ import { BatchEncounterView } from '../BatchEncounter';
 import { BulkGearSetMenuView } from '../BulkGearSetMenu';
 import { BulkGearStripView } from '../BulkGearStrip';
 import { DropsRunCountView } from '../DropsRunCount';
-import { BulkSettingsView, type BulkSettingsViewProps } from './BulkSettings';
+import { type BulkFreezes, type BulkSettingsAccordion, BulkSettingsView, type BulkSettingsViewProps } from './BulkSettings';
 import { BulkTopResultsFieldView } from './BulkTopResultsField';
 import { CombinationsCountView } from './CombinationsCount';
 import { DropsTargetFieldView } from './DropsTargetField';
@@ -41,16 +41,49 @@ const WEAPON_TYPES = (
 	</div>
 );
 
+const FREEZES: BulkFreezes = {
+	items: [
+		pair('story-freeze-ring', 'Freeze ring', ['Finger 1', ItemSlot.ItemSlotFinger1], ['Finger 2', ItemSlot.ItemSlotFinger2]),
+		pair('story-freeze-trinket', 'Freeze trinket', ['Trinket 1', ItemSlot.ItemSlotTrinket1], ['Trinket 2', ItemSlot.ItemSlotTrinket2]),
+	],
+	weapon: null,
+	onWeaponSlotChange: fn(),
+};
+
+const GROUPS: BulkSettingsAccordion = {
+	open: ['freezes'],
+	onOpenChange: fn(),
+	enchants: (
+		<EnchantPresetsView
+			presets={[
+				{ name: 'Undead', checked: true },
+				{ name: 'Outdoor', checked: false },
+			]}
+			onCheckedChange={fn()}
+			onNew={fn()}
+			onEdit={fn()}
+			onDelete={fn()}
+			dialog={null}
+		/>
+	),
+	freezes: FREEZES,
+};
+
 const StatefulBulkSettings = (props: BulkSettingsViewProps) => {
-	const [openGroups, setOpenGroups] = useState(props.openGroups);
+	const [openGroups, setOpenGroups] = useState(props.groups?.open ?? []);
 	return (
 		<BulkSettingsView
 			{...props}
-			openGroups={openGroups}
-			onOpenGroupsChange={groups => {
-				setOpenGroups(groups);
-				props.onOpenGroupsChange(groups);
-			}}
+			groups={
+				props.groups && {
+					...props.groups,
+					open: openGroups,
+					onOpenChange: groups => {
+						setOpenGroups(groups);
+						props.groups?.onOpenChange(groups);
+					},
+				}
+			}
 		/>
 	);
 };
@@ -63,7 +96,7 @@ const meta = {
 	args: {
 		topResults: null,
 		batchEncounter: <BatchEncounterView {...batchEncounterProps()} />,
-		combinationsCount: <CombinationsCountView pending={false} ready combinations={48} iterations={96000} iterationsLimit={1000000} builds={null} />,
+		combinationsCount: <CombinationsCountView pending={false} combinations={48} iterations={96000} iterationsLimit={1000000} builds={null} />,
 		wornGear: (
 			<BulkGearStripView
 				gear={new Gear({ [ItemSlot.ItemSlotMainHand]: makeEquippedItem() })}
@@ -74,30 +107,9 @@ const meta = {
 		),
 		canRun: true,
 		onRun: fn(),
-		openGroups: ['freezes'],
-		onOpenGroupsChange: fn(),
-		groups: 'all',
+		groups: GROUPS,
 		runLabel: 'Find best combination',
 		summary: { label: 'Combinations', value: 48, pending: false },
-		enchants: (
-			<EnchantPresetsView
-				presets={[
-					{ name: 'Undead', checked: true },
-					{ name: 'Outdoor', checked: false },
-				]}
-				onCheckedChange={fn()}
-				onNew={fn()}
-				onEdit={fn()}
-				onDelete={fn()}
-				dialog={null}
-			/>
-		),
-		frozenItems: [
-			pair('story-freeze-ring', 'Freeze ring', ['Finger 1', ItemSlot.ItemSlotFinger1], ['Finger 2', ItemSlot.ItemSlotFinger2]),
-			pair('story-freeze-trinket', 'Freeze trinket', ['Trinket 1', ItemSlot.ItemSlotTrinket1], ['Trinket 2', ItemSlot.ItemSlotTrinket2]),
-		],
-		weaponFreeze: null,
-		onFrozenWeaponSlotChange: fn(),
 	},
 	argTypes: {
 		topResults: { control: false },
@@ -105,9 +117,7 @@ const meta = {
 		batchEncounter: { control: false },
 		combinationsCount: { control: false },
 		wornGear: { control: false },
-		enchants: { control: false },
-		frozenItems: { control: false },
-		weaponFreeze: { control: false },
+		groups: { control: false },
 	},
 } satisfies Meta<typeof BulkSettingsView>;
 
@@ -116,7 +126,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-export const DualWield: Story = { args: { weaponFreeze: { value: -1, weaponTypes: WEAPON_TYPES } } };
+export const DualWield: Story = { args: { groups: { ...GROUPS, freezes: { ...FREEZES, weapon: { value: -1, weaponTypes: WEAPON_TYPES } } } } };
 
 export const CannotRun: Story = { args: { canRun: false } };
 
@@ -128,13 +138,12 @@ export const PowerTools: Story = { args: { topResults: <BulkTopResultsFieldView 
 export const Builds: Story = {
 	args: {
 		topResults: <BulkTopResultsFieldView value={0} max={5000} onChange={fn()} />,
-		groups: 'none',
+		groups: null,
 		batchEncounter: null,
 		wornGear: null,
 		combinationsCount: (
 			<CombinationsCountView
 				pending={false}
-				ready
 				combinations={0}
 				iterations={0}
 				iterationsLimit={1000000}
@@ -146,13 +155,11 @@ export const Builds: Story = {
 
 export const Drops: Story = {
 	args: {
-		groups: 'enchants',
+		groups: { ...GROUPS, open: ['enchants'], freezes: null },
 		runLabel: 'Find next drop',
-		openGroups: ['enchants'],
 		combinationsCount: (
 			<DropsRunCountView
 				pending={false}
-				ready
 				picked={12}
 				twoHanderSkipped={0}
 				candidates={19}

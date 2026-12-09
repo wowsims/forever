@@ -40,7 +40,7 @@ export const TotalIterations = ({ pending, iterations, empty = false, overLimit,
 				</span>
 			</dt>
 			<dd
-				className={clsx('mb-0 flex items-center justify-end gap-2 self-start font-bold tabular-nums', overLimit && 'text-danger')}
+				className={clsx('mb-0 flex min-h-lh items-center justify-end gap-2 self-start font-bold tabular-nums', overLimit && 'text-danger')}
 				data-testid="bulk-total-iterations"
 				data-over-limit={overLimit ? '' : undefined}>
 				{overLimit && (

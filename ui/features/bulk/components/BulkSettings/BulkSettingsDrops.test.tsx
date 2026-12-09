@@ -18,10 +18,11 @@ import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import english from '../../../../../assets/locales/en/translation.json';
+import { DropsSetupProvider } from '../../context/DropsSetupContext';
 import { dropsRequestSettings, setDropsSources } from '../../model/drops/settings';
 import { BulkSettings } from './BulkSettings';
 
-// The Drops pick comes off the fixture database and the live gear: nothing here mocks `useDropsSetup`.
+// The Drops pick comes off the fixture database and the live gear: nothing here mocks `useDropsSetupRead`.
 vi.mock('@sim/hooks/useSimReady', () => ({ useSimReady: () => true }));
 vi.mock('@features/settings/hooks/useCurrentSettings', () => ({ useCurrentSettings: () => null }));
 vi.mock('../BatchEncounter', () => ({ BatchEncounter: () => null }));
@@ -69,7 +70,9 @@ const mount = () => {
 	patchBulkState(player, { mode: 'drops' });
 	render(
 		<SimHostProvider host={{ player, sim: player.sim, getStorageKey: (key: string) => `test-${key}` } as never}>
-			<BulkSettings />
+			<DropsSetupProvider>
+				<BulkSettings />
+			</DropsSetupProvider>
 		</SimHostProvider>,
 	);
 	return player;

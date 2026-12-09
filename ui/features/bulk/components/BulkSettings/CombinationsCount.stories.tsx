@@ -16,7 +16,7 @@ const meta = {
 	title: 'Features/Bulk/BulkSettings/Components/CombinationsCount',
 	component: CombinationsCountView,
 	tags: ['autodocs'],
-	args: { pending: false, ready: true, combinations: 48, iterations: 96000, iterationsLimit: 1000000, builds: null },
+	args: { pending: false, combinations: 48, iterations: 96000, iterationsLimit: 1000000, builds: null },
 } satisfies Meta<typeof CombinationsCountView>;
 
 export default meta;
@@ -39,7 +39,7 @@ export const NoCombination: Story = {
 export const Builds: Story = { args: { builds: BUILDS } };
 
 export const BuildsBeforeTheSimIsReady: Story = {
-	args: { ready: false, builds: { setups: 0, bundles: 0, encounters: 1, runs: 0, builds: 0, totalIterations: 0, largestRequestIterations: 0 } },
+	args: { pending: true, builds: { setups: 0, bundles: 0, encounters: 1, runs: 0, builds: 0, totalIterations: 0, largestRequestIterations: 0 } },
 };
 
 export const BuildsWithNoBundleTicked: Story = {

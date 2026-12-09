@@ -33,7 +33,7 @@ export const BulkCountRow = ({ label, value, pending, testId, help }: BulkCountR
 				</>
 			)}
 		</dt>
-		<dd className={clsx('mb-0 text-right font-bold tabular-nums', help !== undefined && 'self-start')} data-testid={testId}>
+		<dd className={clsx('mb-0 flex min-h-lh items-center justify-end font-bold tabular-nums', help !== undefined && 'self-start')} data-testid={testId}>
 			{pending ? <Spinner size="xs" /> : formatToNumber(value)}
 		</dd>
 	</>

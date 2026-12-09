@@ -1,18 +1,19 @@
 import i18n from '@i18n/config';
 import { usePlayer, useSim } from '@sim/context/SimHostContext';
+import { useSimReady } from '@sim/hooks/useSimReady';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
 
+import { useDropsSetup } from '../../context/DropsSetupContext';
 import { useBulkState } from '../../hooks/useBulkState';
 import { setDropsCombinedGain } from '../../model/drops/settings';
 import { bulkIterationsLimit } from '../../model/run/limits';
-import { bulkDropsCandidates, bulkDropsIterations } from '../../model/selectors';
+import { bulkCountPending, bulkDropsCandidates, bulkDropsIterations } from '../../model/selectors';
 import { BULK_COUNT_LIST_CLASS, BulkCountError, BulkCountRow } from '../BulkCountRow';
 import { TotalIterations } from '../TotalIterations';
 
 export interface DropsRunCountViewProps {
+	/** A spinner replaces the numbers while the count is not final. */
 	pending: boolean;
-	/** False until the sim is ready. The picked count comes from the database, so the numbers wait for it. */
-	ready: boolean;
 	/** The items the Setup pane lists as included and not worn. */
 	picked: number;
 	/** The picks a worn two-hander skips, noted when above 0. */
@@ -43,7 +44,6 @@ const CandidatesHelp = () => (
 
 export const DropsRunCountView = ({
 	pending,
-	ready,
 	picked,
 	twoHanderSkipped,
 	candidates,
@@ -53,8 +53,7 @@ export const DropsRunCountView = ({
 	combinedGain,
 	onCombinedGainChange,
 }: DropsRunCountViewProps) => {
-	const countPending = pending || !ready;
-	const overLimit = !countPending && iterations > iterationsLimit;
+	const overLimit = !pending && iterations > iterationsLimit;
 
 	return (
 		<div className="grid gap-4" data-testid="drops-run-count">
@@ -62,18 +61,12 @@ export const DropsRunCountView = ({
 				<BulkCountRow
 					label={runText('items_picked')}
 					value={picked}
-					pending={countPending}
+					pending={pending}
 					testId="drops-run-picked"
 					help={twoHanderSkipped > 0 ? runText('two_hander_skipped') : undefined}
 				/>
-				<BulkCountRow label={runText('candidates')} value={candidates} pending={countPending} testId="drops-run-candidates" help={<CandidatesHelp />} />
-				<TotalIterations
-					pending={countPending}
-					iterations={iterations}
-					empty={candidates === 0}
-					overLimit={overLimit}
-					iterationsLimit={iterationsLimit}
-				/>
+				<BulkCountRow label={runText('candidates')} value={candidates} pending={pending} testId="drops-run-candidates" help={<CandidatesHelp />} />
+				<TotalIterations pending={pending} iterations={iterations} empty={candidates === 0} overLimit={overLimit} iterationsLimit={iterationsLimit} />
 			</dl>
 			<BooleanPicker
 				id="drops-combined-gain"
@@ -85,15 +78,17 @@ export const DropsRunCountView = ({
 				value={combinedGain}
 				onChange={onCombinedGainChange}
 			/>
-			{!countPending && error && <BulkCountError error={error} />}
+			{!pending && error && <BulkCountError error={error} />}
 		</div>
 	);
 };
 
-export const DropsRunCount = ({ ready, picked, twoHanderSkipped }: Pick<DropsRunCountViewProps, 'ready' | 'picked' | 'twoHanderSkipped'>) => {
+export const DropsRunCount = () => {
 	const sim = useSim();
 	const player = usePlayer();
-	const pending = useBulkState(slice => slice.combinationsPending);
+	const ready = useSimReady();
+	const { pickedIds, twoHanderSkipped } = useDropsSetup();
+	const pending = useBulkState(slice => bulkCountPending(slice, ready));
 	const candidates = useBulkState(bulkDropsCandidates);
 	const iterations = useBulkState(bulkDropsIterations);
 	const error = useBulkState(slice => slice.combinationsError);
@@ -102,8 +97,7 @@ export const DropsRunCount = ({ ready, picked, twoHanderSkipped }: Pick<DropsRun
 	return (
 		<DropsRunCountView
 			pending={pending}
-			ready={ready}
-			picked={picked}
+			picked={pickedIds.length}
 			twoHanderSkipped={twoHanderSkipped}
 			candidates={candidates}
 			iterations={iterations}

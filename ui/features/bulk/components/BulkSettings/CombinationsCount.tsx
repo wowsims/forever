@@ -14,9 +14,8 @@ import { TotalIterations } from '../TotalIterations';
 type CombinationsCountBuilds = Pick<BulkBuildsCount, 'setups' | 'bundles' | 'encounters' | 'runs' | 'builds' | 'totalIterations' | 'largestRequestIterations'>;
 
 export interface CombinationsCountViewProps {
+	/** A spinner replaces the numbers while the count is not final. */
 	pending: boolean;
-	/** False until the sim is ready. Builds counts its gear setups from the database, so its numbers wait for it. */
-	ready: boolean;
 	combinations: number;
 	iterations: number;
 	iterationsLimit: number;
@@ -38,7 +37,6 @@ const untickedColumns = (builds: CombinationsCountBuilds) =>
 
 export const CombinationsCountView = ({
 	pending,
-	ready,
 	combinations,
 	iterations,
 	iterationsLimit,
@@ -46,7 +44,6 @@ export const CombinationsCountView = ({
 	builds,
 	error,
 }: CombinationsCountViewProps) => {
-	const countPending = builds ? !ready : pending;
 	// A Builds batch sends its runs one at a time, so the limit is per run.
 	const overLimit = builds ? builds.largestRequestIterations > iterationsLimit : !pending && iterations > iterationsLimit;
 
@@ -54,7 +51,7 @@ export const CombinationsCountView = ({
 		<>
 			<dl className={BULK_COUNT_LIST_CLASS} data-testid="bulk-combinations-count">
 				{builds ? (
-					<BulkCountRow label={i18n.t('bulk_tab.settings.gear_setups')} value={builds.setups} pending={countPending} testId="bulk-gear-setups" />
+					<BulkCountRow label={i18n.t('bulk_tab.settings.gear_setups')} value={builds.setups} pending={pending} testId="bulk-gear-setups" />
 				) : (
 					<BulkCountRow label={i18n.t('bulk_tab.settings.combinations')} value={combinations} pending={pending} testId="bulk-combinations" />
 				)}
@@ -72,14 +69,14 @@ export const CombinationsCountView = ({
 					</>
 				)}
 				<TotalIterations
-					pending={countPending}
+					pending={pending}
 					iterations={builds ? builds.totalIterations : iterations}
 					empty={!builds && !error && combinations < 2}
 					overLimit={overLimit}
 					iterationsLimit={iterationsLimit}
 					topResultsHint={topResultsHint}
 				/>
-				{builds && !countPending && builds.runs === 0 && (
+				{builds && !pending && builds.runs === 0 && (
 					<dd className="col-span-2 mb-0 text-sm text-gray-400" data-testid="bulk-runs-hint">
 						{untickedColumns(builds).map(column => (
 							<p key={column} className="mb-0">
@@ -89,7 +86,7 @@ export const CombinationsCountView = ({
 					</dd>
 				)}
 				{/* Simulate Batch waits for a second build to compare, as `canRunBuildsBatch` does. */}
-				{builds && !countPending && builds.runs > 0 && builds.builds <= 1 && (
+				{builds && !pending && builds.runs > 0 && builds.builds <= 1 && (
 					<dd className="col-span-2 mb-0 text-sm text-gray-400" data-testid="bulk-runs-hint">
 						{i18n.t('bulk_tab.settings.runs.second_build')}
 					</dd>
@@ -100,9 +97,8 @@ export const CombinationsCountView = ({
 	);
 };
 
-export const CombinationsCount = ({ builds, ready }: Pick<CombinationsCountViewProps, 'builds' | 'ready'>) => {
+export const CombinationsCount = ({ builds, pending }: Pick<CombinationsCountViewProps, 'builds' | 'pending'>) => {
 	const sim = useSim();
-	const pending = useBulkState(slice => slice.combinationsPending);
 	const combinations = useBulkState(slice => slice.combinations);
 	const { powerTools } = useBulkMode();
 	const iterations = useBulkState(slice => bulkGearIterations(slice, bulkTopResults(powerTools, slice)));
@@ -111,7 +107,6 @@ export const CombinationsCount = ({ builds, ready }: Pick<CombinationsCountViewP
 	return (
 		<CombinationsCountView
 			pending={pending}
-			ready={ready}
 			combinations={combinations}
 			iterations={iterations}
 			iterationsLimit={bulkIterationsLimit(sim.isNative)}
