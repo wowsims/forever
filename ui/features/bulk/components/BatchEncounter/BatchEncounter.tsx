@@ -5,11 +5,10 @@ import type { BulkEncounterRef } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { usePlayer } from '@sim/context/SimHostContext';
 
-import { useBatchEncounter } from '../../hooks/useBatchEncounter';
 import { useBulkEncounters } from '../../hooks/useBulkEncounters';
 import { useBulkState } from '../../hooks/useBulkState';
-import { setBatchEncounter } from '../../model/batch_encounter';
-import { CURRENT_ENCOUNTER_REF } from '../../model/builds/encounters';
+import { batchEncounterEntry, setBatchEncounter } from '../../model/batch_encounter';
+import { bulkEncounterRef, CURRENT_ENCOUNTER_REF } from '../../model/builds/encounters';
 import { sameRef } from '../../model/builds/saved_refs';
 
 export interface BatchEncounterViewProps {
@@ -44,21 +43,21 @@ export const BatchEncounter = () => {
 	const player = usePlayer();
 	const { current, entries } = useBulkEncounters();
 	const ref = useBulkState(slice => slice.batchEncounter);
-	const encounter = useBatchEncounter();
+	const picked = batchEncounterEntry(entries, ref);
 
 	const currentName = i18n.t('bulk_tab.settings.encounters.current');
-	const options = [{ ref: CURRENT_ENCOUNTER_REF, name: currentName }, ...entries.map(({ ref, name }) => ({ ref, name }))];
+	const options = [{ ref: CURRENT_ENCOUNTER_REF, name: currentName }, ...entries.map(entry => ({ ref: bulkEncounterRef(entry), name: entry.name }))];
 
 	return (
 		<BatchEncounterView
 			options={options}
-			picked={encounter ? ref : CURRENT_ENCOUNTER_REF}
-			summary={formatEncounterSummary(encounter ?? current)}
+			picked={picked ? ref : CURRENT_ENCOUNTER_REF}
+			summary={formatEncounterSummary(picked?.encounter ?? current)}
 			onChange={newRef => setBatchEncounter(player, newRef)}
 			renderOptionTooltip={({ value }) => {
 				if (sameRef(value, CURRENT_ENCOUNTER_REF)) return <ConnectedEncounterCard name={currentName} encounter={current} />;
-				const entry = entries.find(({ ref: entryRef }) => sameRef(entryRef, value));
-				return entry && <ConnectedEncounterCard name={entry.name} source={entry.ref.preset ? 'preset' : 'saved'} encounter={entry.encounter} />;
+				const entry = batchEncounterEntry(entries, value);
+				return entry && <ConnectedEncounterCard {...entry} />;
 			}}
 		/>
 	);

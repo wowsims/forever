@@ -1,6 +1,5 @@
 import { ConnectedEncounterCard } from '@features/encounter/components/EncounterCard';
 import { formatEncounterSummary } from '@features/encounter/model/encounter_list';
-import { BulkEncounterRef } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { usePlayer } from '@sim/context/SimHostContext';
 import { useMemo } from 'react';
@@ -36,10 +35,10 @@ export const EncounterList = () => {
 
 	const rows = useMemo(() => {
 		const list = bulkEncounterList(current, entries, checked).map((row): BulkCheckRow => ({
-			ref: row.ref,
+			ref: row,
 			name: row.name,
 			summary: formatEncounterSummary(row.encounter),
-			tooltip: <ConnectedEncounterCard name={row.name} source={row.ref.preset ? 'preset' : 'saved'} encounter={row.encounter} />,
+			tooltip: <ConnectedEncounterCard name={row.name} preset={row.preset} encounter={row.encounter} />,
 			checked: row.checked,
 			duplicate: false,
 			disabledReason: row.duplicateOf === null ? undefined : t('duplicate', { encounter: row.duplicateOf }),
@@ -47,13 +46,7 @@ export const EncounterList = () => {
 		return { presets: list.filter(row => row.ref.preset), saved: list.filter(row => !row.ref.preset) };
 	}, [current, entries, checked]);
 
-	const onCheckedChange = (ref: SavedRef, isChecked: boolean) =>
-		setBulkEncounterChecked(
-			player,
-			BulkEncounterRef.create({ name: ref.name, preset: ref.preset }),
-			isChecked,
-			entries.map(entry => entry.ref),
-		);
+	const onCheckedChange = (ref: SavedRef, isChecked: boolean) => setBulkEncounterChecked(player, ref, isChecked, entries);
 
 	return (
 		<EncounterListView

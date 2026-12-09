@@ -9,7 +9,7 @@ import type { Gear } from '@sim/proto/gear';
 import { gearIdentityKey } from '@sim/proto/items';
 import { withLiveSpecOptions } from '@sim/proto/spec_functions';
 import type { Stats } from '@sim/proto/stats';
-import { omitDeep } from '@sim/utils/collections';
+import { keyedOnce, omitDeep } from '@sim/utils/collections';
 import { estimateBulkSimIterations } from '@sim/wasm/bulk_sim/estimate';
 
 import type { BulkBundleRun } from './bundles';
@@ -17,7 +17,6 @@ import type { BulkEnchantPick } from './enchant_picks';
 import type { BulkGearSetPick } from './gear_sets';
 import { bonusStatsKey, bulkGearSetups, gearSetupsSentWith, sentGearSetupKey } from './gear_setups';
 import { rotationLabel } from './rotations';
-import { keyedOnce } from './saved_refs';
 import { settingsContentKey, settingsLabel } from './settings_entries';
 import { talentsLabel } from './talents';
 

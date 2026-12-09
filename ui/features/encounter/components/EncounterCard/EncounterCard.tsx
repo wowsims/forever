@@ -154,8 +154,14 @@ export const EncounterCard = ({ name, source, encounter, zoneName, showAttacks =
 	);
 };
 
-export const ConnectedEncounterCard = ({ name, source, encounter }: Pick<EncounterCardProps, 'name' | 'source' | 'encounter'>) => {
+interface ConnectedEncounterCardProps extends Pick<EncounterCardProps, 'name' | 'encounter'> {
+	/** A preset's card or a saved encounter's. Left out for the current encounter, whose card has no badge. */
+	preset?: boolean;
+}
+
+export const ConnectedEncounterCard = ({ name, preset, encounter }: ConnectedEncounterCardProps) => {
 	const sim = useSim();
 	const { threat } = useDisplayMetrics(sim);
+	const source = preset === undefined ? undefined : preset ? 'preset' : 'saved';
 	return <EncounterCard name={name} source={source} encounter={encounter} zoneName={zoneNameOf(sim.db, encounter)} showAttacks={threat} />;
 };

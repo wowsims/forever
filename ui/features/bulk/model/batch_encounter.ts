@@ -1,15 +1,16 @@
-import { BulkEncounterRef } from '@generated/proto/ui';
+import type { PickableEncounter } from '@features/encounter/model/encounter_list';
+import type { BulkEncounterRef } from '@generated/proto/ui';
 import type { BulkEncounterSetup } from '@sim/bulk/types';
 import type { Player } from '@sim/player/player';
 import { bulkState, patchBulkState, storeBatchEncounter } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 
-import { type BulkEncounterEntry, pickableBulkEncounters } from './builds/encounters';
-import { sameRef } from './builds/saved_refs';
+import { pickableBulkEncounters } from './builds/encounters';
+import { sameRef, type SavedRef } from './builds/saved_refs';
 
 // Undefined for the empty ref, which is the Current encounter, and for a ref no entry holds.
-export const batchEncounterEntry = (entries: readonly BulkEncounterEntry[], ref: BulkEncounterRef): BulkEncounterEntry | undefined =>
-	entries.find(entry => sameRef(entry.ref, ref));
+export const batchEncounterEntry = (entries: readonly PickableEncounter[], ref: SavedRef): PickableEncounter | undefined =>
+	entries.find(entry => sameRef(entry, ref));
 
 // The picked encounter, or the Encounter tab's when none is picked or the pick is gone.
 export const batchEncounterSetup = (host: IndividualSimHost<any>): BulkEncounterSetup => {

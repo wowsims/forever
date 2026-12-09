@@ -3,12 +3,15 @@ import { Encounter, Target } from '@generated/proto/common';
 import { SavedEncounter } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { renderWithHost } from '@testing/react';
+import { chipNamed } from '@testing/saved_panel';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import english from '../../../../../assets/locales/en/translation.json';
+import { SavedEncounter as SavedEncounterPanel } from '../SavedEncounter';
 import { SimEncounterPicker } from './SimEncounterPicker';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
@@ -27,15 +30,17 @@ afterAll(() => {
 });
 beforeEach(() => window.localStorage.clear());
 
-const renderPicker = async () => {
-	window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ Council: SavedEncounter.toJson(SavedEncounter.create({ encounter: encounter(90, 3) })) }));
+const COUNCIL = encounter(90, 3);
+
+const renderPicker = async (ui: ReactElement = <SimEncounterPicker />) => {
+	window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ Council: SavedEncounter.toJson(SavedEncounter.create({ encounter: COUNCIL })) }));
 	const config = {
 		autoRotation: () => APLRotation.create(),
 		epStats: [],
 		presets: { epWeights: [], encounters: [{ name: 'Patchwerk', encounter: encounter(300) }] },
 	};
 	const { sim, host } = await makeIndividualSim({ config });
-	renderWithHost(<SimEncounterPicker />, { ...host, getSavedEncounterStorageKey: () => STORAGE_KEY } as unknown as Record<string, unknown>);
+	renderWithHost(ui, { ...host, getSavedEncounterStorageKey: () => STORAGE_KEY } as unknown as Record<string, unknown>);
 	return sim;
 };
 
@@ -71,5 +76,29 @@ describe('SimEncounterPicker', () => {
 
 		expect(trigger().textContent).toBe('Custom');
 		expect(summary()).toBe('4:00 ±5s · 1 target');
+	});
+
+	it('names the encounter the Saved Encounters panel marks as loaded, by the same rule', async () => {
+		const sim = await renderPicker(
+			<>
+				<SimEncounterPicker />
+				<SavedEncounterPanel />
+			</>,
+		);
+		await act(async () => {});
+		const marked = () => ['Patchwerk', 'Council'].filter(name => chipNamed(name).hasAttribute('data-active'));
+		expect([trigger().textContent, marked()]).toEqual(['Custom', []]);
+
+		await pick('Council');
+		expect([trigger().textContent, marked()]).toEqual(['Council', ['Council']]);
+
+		// Another zone and other target names sim the same.
+		act(() =>
+			sim.encounter.fromProto(Encounter.create({ ...COUNCIL, zoneId: 1, targets: COUNCIL.targets.map(target => ({ ...target, name: 'Renamed' })) })),
+		);
+		expect([trigger().textContent, marked()]).toEqual(['Council', ['Council']]);
+
+		act(() => sim.encounter.setDuration(240));
+		expect([trigger().textContent, marked()]).toEqual(['Custom', []]);
 	});
 });

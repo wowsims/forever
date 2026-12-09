@@ -6,7 +6,6 @@ import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
-	bulkEncounterEntriesOf,
 	bulkEncounterList,
 	bulkEncounterRuns,
 	CURRENT_ENCOUNTER_REF,
@@ -36,23 +35,6 @@ const hostWith = (presets: Array<{ name: string; encounter?: Encounter }>, saved
 	} as unknown as IndividualSimHost<any>;
 };
 
-describe('bulkEncounterEntriesOf', () => {
-	it('gives each pickable encounter a ref by its name and whether it is a preset', () => {
-		const patchwerk = encounter(300);
-		const council = encounter(90);
-
-		expect(
-			bulkEncounterEntriesOf([
-				{ name: 'Patchwerk', preset: true, encounter: patchwerk },
-				{ name: 'Council', preset: false, encounter: council },
-			]),
-		).toEqual([
-			{ ref: BulkEncounterRef.create({ name: 'Patchwerk', preset: true }), name: 'Patchwerk', encounter: patchwerk },
-			{ ref: BulkEncounterRef.create({ name: 'Council', preset: false }), name: 'Council', encounter: council },
-		]);
-	});
-});
-
 describe('pickableBulkEncounters', () => {
 	it('leaves out a preset or a saved encounter with no target', () => {
 		const host = hostWith(
@@ -75,7 +57,7 @@ describe('pickableBulkEncounters', () => {
 			{ Council: encounter(90), Patchwerk: encounter(120) },
 		);
 
-		expect(pickableBulkEncounters(host).map(entry => [entry.name, entry.ref.preset, entry.encounter.duration])).toEqual([
+		expect(pickableBulkEncounters(host).map(entry => [entry.name, entry.preset, entry.encounter.duration])).toEqual([
 			['Patchwerk', true, 300],
 			['Council', false, 90],
 			['Patchwerk', false, 120],
@@ -87,7 +69,7 @@ const CURRENT = encounter(180);
 
 const ref = (name: string, preset = false) => BulkEncounterRef.create({ name, preset });
 
-const entryOf = (name: string, proto: Encounter, preset = false) => ({ ref: ref(name, preset), name, encounter: proto });
+const entryOf = (name: string, proto: Encounter, preset = false) => ({ name, preset, encounter: proto });
 
 describe('bulkEncounterList', () => {
 	it('lists every preset and saved encounter, each checked by its stored ref, and the current encounter checked on fresh storage', () => {
@@ -97,7 +79,7 @@ describe('bulkEncounterList', () => {
 		const rows = bulkEncounterList(CURRENT, pickableBulkEncounters(host), [...stored, ref('Patchwerk')]);
 
 		expect(currentEncounterChecked(stored)).toBe(true);
-		expect(rows.map(row => [row.name, row.ref.preset, row.checked, row.duplicateOf])).toEqual([
+		expect(rows.map(row => [row.name, row.preset, row.checked, row.duplicateOf])).toEqual([
 			['Patchwerk', true, false, null],
 			['Council', false, false, null],
 			['Patchwerk', false, true, null],
@@ -152,7 +134,7 @@ describe('bulkEncounterList', () => {
 			bulkEncounterList(
 				CURRENT,
 				entries,
-				entries.map(entry => entry.ref),
+				entries.map(entry => ref(entry.name)),
 			).map(row => row.duplicateOf),
 		).toEqual([null, 'Raid', null]);
 	});
@@ -173,7 +155,7 @@ describe('bulkEncounterRuns', () => {
 describe('setBulkEncounterChecked', () => {
 	it('stores the checked refs in list order so they load back, the current one included, dropping refs that are not pickable', () => {
 		const player = makeBulkPlayer();
-		const pickable = [ref('Raid', true), ref('Council')];
+		const pickable = [entryOf('Raid', encounter(300), true), entryOf('Council', encounter(90))];
 		const { settings } = bulkState(player).v;
 
 		setBulkEncounterChecked(player, ref('Council'), true, pickable);

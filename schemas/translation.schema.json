@@ -4301,12 +4301,6 @@
 						"advanced": {
 							"type": "string"
 						},
-						"targets_summary_one": {
-							"type": "string"
-						},
-						"targets_summary_other": {
-							"type": "string"
-						},
 						"groups": {
 							"type": "object",
 							"properties": {
@@ -4333,9 +4327,6 @@
 							"additionalProperties": false
 						},
 						"target": {
-							"type": "string"
-						},
-						"summary_targets": {
 							"type": "string"
 						},
 						"summary_targets_one": {
@@ -4560,9 +4551,6 @@
 								"saved": {
 									"type": "string"
 								},
-								"current": {
-									"type": "string"
-								},
 								"swing": {
 									"type": "string"
 								},
@@ -4602,7 +4590,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["preset", "saved", "current", "swing", "damage", "mob_type", "seconds", "variation", "flags"]
+							"required": ["preset", "saved", "swing", "damage", "mob_type", "seconds", "variation", "flags"]
 						}
 					},
 					"additionalProperties": false,
@@ -4617,11 +4605,8 @@
 						"zone",
 						"area_types",
 						"advanced",
-						"targets_summary_one",
-						"targets_summary_other",
 						"groups",
 						"target",
-						"summary_targets",
 						"summary_targets_one",
 						"summary_targets_other",
 						"num_allies",

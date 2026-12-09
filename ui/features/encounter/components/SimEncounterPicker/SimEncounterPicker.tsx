@@ -2,7 +2,7 @@ import i18n from '@i18n/config';
 import { useSimHost } from '@sim/context/SimHostContext';
 
 import { usePickableEncounters } from '../../hooks/usePickableEncounters';
-import { encounterContent, formatEncounterSummary } from '../../model/encounter_list';
+import { formatEncounterSummary, isLoadedEncounter, loadEncounter } from '../../model/encounter_list';
 import { ConnectedEncounterCard } from '../EncounterCard';
 import { EncounterChoice, type EncounterChoiceProps } from '../EncounterChoice';
 
@@ -36,19 +36,18 @@ export const SimEncounterPickerView = ({ names, picked, summary, onPick, renderO
 );
 
 export const SimEncounterPicker = () => {
-	const { sim } = useSimHost();
+	const host = useSimHost();
 	const { current, encounters } = usePickableEncounters();
-	const liveContent = encounterContent(current);
 
 	return (
 		<SimEncounterPickerView
 			names={encounters.map(({ name }) => name)}
-			picked={encounters.findIndex(({ encounter }) => encounterContent(encounter) === liveContent)}
+			picked={encounters.findIndex(({ encounter }) => isLoadedEncounter(encounter, current))}
 			summary={formatEncounterSummary(current)}
-			onPick={index => sim.encounter.fromProto(encounters[index].encounter)}
+			onPick={index => loadEncounter(host, encounters[index].encounter)}
 			renderOptionTooltip={({ value }) => {
 				const entry = encounters[value];
-				return entry && <ConnectedEncounterCard name={entry.name} source={entry.preset ? 'preset' : 'saved'} encounter={entry.encounter} />;
+				return entry && <ConnectedEncounterCard {...entry} />;
 			}}
 		/>
 	);
