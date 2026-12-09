@@ -1,4 +1,4 @@
-import { DistributionMetrics } from '@generated/proto/api';
+import { DistributionMetrics, PrecisionMetric } from '@generated/proto/api';
 import { APLRotation } from '@generated/proto/apl';
 import { Class, ItemSlot, ItemType, Spec } from '@generated/proto/common';
 import { UIItem } from '@generated/proto/ui';
@@ -47,7 +47,14 @@ const encounter = (name: string, duration: number, ranked: Array<[number, number
 		isCurrent: false,
 		duration,
 		durationVariation: 5,
-		results: { chains: results.map(ranking => [ranking]), originalGearResults: base, referenceIsCurrent: true, currentGear: CURRENT, iterations: 100 },
+		results: {
+			chains: results.map(ranking => [ranking]),
+			originalGearResults: base,
+			metric: PrecisionMetric.PrecisionMetricDps,
+			referenceIsCurrent: true,
+			currentGear: CURRENT,
+			iterations: 100,
+		},
 	};
 };
 
@@ -88,6 +95,7 @@ const bestEncounter = (name: string, duration: number, ranked: BulkRankedResult[
 		results: {
 			chains: results.map(ranking => [ranking]),
 			originalGearResults: results[0],
+			metric: PrecisionMetric.PrecisionMetricDps,
 			referenceIsCurrent: false,
 			currentGear: CURRENT,
 			iterations: 100,

@@ -10,6 +10,7 @@ import {
 	BulkSimTimings,
 	ErrorOutcome,
 	ErrorOutcomeType,
+	PrecisionMetric,
 	ProgressMetrics,
 	RaidSimRequest,
 	RaidSimResult,
@@ -40,6 +41,9 @@ const bulkRequest = (candidates: number, seed = SEED) =>
 		topResults: 1,
 	});
 
+// A block's healing, apart from its damage.
+const healingOf = (damage: number) => damage + 0.5;
+
 // A block's values name its lane and round.
 const blockResult = (request: RaidSimRequest) => {
 	const iterations = request.simOptions!.iterations;
@@ -47,6 +51,7 @@ const blockResult = (request: RaidSimRequest) => {
 		iterationsDone: iterations,
 		raidMetrics: {
 			dps: { avg: 1, allValues: valuesOf(laneOf(request), roundOf(request, SEED), iterations) },
+			hps: { allValues: valuesOf(laneOf(request), roundOf(request, SEED), iterations).map(healingOf) },
 			parties: [{ players: [{ name: 'x' }] }],
 		},
 	});
@@ -148,6 +153,14 @@ describe('runConcurrentBulkSim', () => {
 		for (const pm of progress.slice(0, -1)) expect(pm.projectedIterations).toBeGreaterThanOrEqual(pm.totalIterations);
 		// The session opened with a count, so no report carries a ± or a target.
 		for (const pm of progress) expect(pm).toMatchObject({ precisionError: 0, precisionTarget: 0 });
+	});
+
+	it('sends the session each block’s values of the metric the request ranks by', async () => {
+		const { workerPool, decideCalls } = makePool(3, threeRounds);
+
+		await runConcurrentBulkSim({ ...bulkRequest(3), metric: PrecisionMetric.PrecisionMetricHps }, workerPool, () => {}, newSignals());
+
+		expect(decideCalls[0].request.blocks.map(block => block.values)).toEqual([0, 1, 2, 3].map(lane => valuesOf(lane, 0, 100).map(healingOf)));
 	});
 
 	it('carries the ± and the order’s settled and total pairs from the last decision and the target the session opened with in both steps, the ± from the first decision on', async () => {

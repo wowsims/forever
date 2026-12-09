@@ -64,6 +64,7 @@ const tableArgs = (columns: BulkCompareTableColumn[], currentDps: number[], rows
 		columns,
 		rows: tableRows,
 		legend: { lowTint: Math.min(0, ...tints) as GainTint, highTint: Math.max(0, ...tints) as GainTint },
+		metric: 'DPS',
 	};
 };
 

@@ -8,6 +8,7 @@ import {
 	BulkSimRequest,
 	BulkSimResult,
 	ErrorOutcome,
+	PrecisionMetric,
 	ProgressMetrics,
 	RaidSimRequest,
 	RaidSimResult,
@@ -15,6 +16,7 @@ import {
 import { EquipmentSpec, ItemSlot } from '@generated/proto/common';
 import { SimRequest } from '@worker/types';
 
+import { bulkRankingValues } from '../../bulk/metric';
 import { Database } from '../../proto/database';
 import { adjustImbues } from '../../proto/utils';
 import { MAX_ITERATIONS } from '../../settings/precision';
@@ -76,9 +78,11 @@ const laneRequestOf = (base: RaidSimRequest, gear: EquipmentSpec | undefined): R
 	return { ...base, raid: { ...raid, parties: [{ ...party, players: [{ ...player, equipment: gear, consumables }, ...players] }, ...parties] } };
 };
 
-// What the ranking reads of a block: the raid's DPS by iteration.
-const rankingBlockOf = (lane: number, result: RaidSimResult): BulkRankingBlock =>
-	BulkRankingBlock.create({ lane, values: result.raidMetrics?.dps?.allValues ?? [] });
+// What the ranking reads of a block: the request's metric by iteration.
+const rankingBlockOf =
+	(metric: PrecisionMetric) =>
+	(lane: number, result: RaidSimResult): BulkRankingBlock =>
+		BulkRankingBlock.create({ lane, values: bulkRankingValues(result, metric) });
 
 /**
  * Batch in the browser, as runBulkRanking in sim/core/bulk/bulk_sim.go runs it natively: the baseline and every candidate
@@ -127,7 +131,7 @@ export const runConcurrentBulkSim = async (
 			{
 				laneCount: gears.length,
 				laneRequest: lane => laneRequestOf(base, gears[lane]),
-				extract: rankingBlockOf,
+				extract: rankingBlockOf(request.metric),
 				maxIterations: opened.maxIterations,
 				initialTotal: Number(opened.projectedIterations),
 				decide,

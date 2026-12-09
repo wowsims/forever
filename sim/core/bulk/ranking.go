@@ -33,7 +33,7 @@ const (
 )
 
 type rankingLane struct {
-	blocks [][]float64 // Per-iteration raid DPS by block, kept while the lane runs or is shown.
+	blocks [][]float64 // The ranking metric's per-iteration values by block, kept while the lane runs or is shown.
 	sums   rounds.Sums // Over every value, in iteration order.
 	state  rankingLaneState
 }
@@ -49,8 +49,9 @@ type rankingLane struct {
 type bulkRanking struct {
 	candidateCount                 int32
 	topResults                     int
-	threshold                      float64 // h(C), in paired standard errors.
-	maxIterations                  int32   // Per lane.
+	metric                         proto.PrecisionMetric // What the lanes rank by (BulkSimRequest.metric).
+	threshold                      float64               // h(C), in paired standard errors.
+	maxIterations                  int32                 // Per lane.
 	finish                         rankingFinish
 	lanes                          []rankingLane
 	iterations                     int32 // Every live lane's.
@@ -111,6 +112,14 @@ func bulkRankingFinish(options *proto.SimOptions, maxIterations int32) rankingFi
 	return rankingFinish{iterations: int32(min(blocks*BulkRankingBlockIterations, int64(maxIterations)))}
 }
 
+// A request's ranking: by its metric, to its precision or count.
+func newBulkRequestRanking(request *proto.BulkSimRequest, candidateCount int, topResults int) *bulkRanking {
+	ranking := newBulkRanking(int32(candidateCount), topResults, request.BaseRequest.SimOptions)
+	ranking.metric = request.Metric
+	return ranking
+}
+
+// A ranking by DPS.
 func newBulkRanking(candidateCount int32, topResults int, options *proto.SimOptions) *bulkRanking {
 	ranking := &bulkRanking{
 		candidateCount: candidateCount,
@@ -151,11 +160,10 @@ func bulkRankingCeiling(candidateCount int64, topResults int, iterations int64) 
 	return max(least, rounds.CeilDiv(candidateCount*BulkRankingMinCompareIterations, iterations))
 }
 
-// The ranking reads raid DPS for every spec, whatever metric the request's precision names: its Target ± applies to raid
-// DPS too.
-// TODO: explore letting healers and tanks pick the metric the ranking reads (HPS, TPS, DTPS, TMI or chance of death).
+// The ranking reads its own metric, whatever metric the request's precision names: its Target ± applies to the ranking
+// metric too.
 func (ranking *bulkRanking) Extract(_ int32, result *proto.RaidSimResult) []float64 {
-	return result.RaidMetrics.Dps.AllValues
+	return bulkRankingValues(result, ranking.metric)
 }
 
 func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks [][]float64) rounds.Decision {
@@ -260,10 +268,16 @@ func (ranking *bulkRanking) baselineAvg() float64 {
 	return ranking.mean(0)
 }
 
-// Highest mean first. Equal means rank by lane index.
+// Best mean first: the highest, or the lowest for a metric that ranks lower values first. Equal means rank by lane
+// index.
 func (ranking *bulkRanking) rank(lanes []int32) {
+	lowerIsBetter := bulkRankingLowerIsBetter(ranking.metric)
 	slices.SortStableFunc(lanes, func(a, b int32) int {
-		if c := cmp.Compare(ranking.mean(b), ranking.mean(a)); c != 0 {
+		c := cmp.Compare(ranking.mean(b), ranking.mean(a))
+		if lowerIsBetter {
+			c = -c
+		}
+		if c != 0 {
 			return c
 		}
 		return cmp.Compare(a, b)
@@ -284,7 +298,7 @@ func (ranking *bulkRanking) cull(outside []int32, n int32) []int32 {
 	var kept, dropped []int32
 	for _, lane := range outside {
 		if n >= BulkRankingMinCompareIterations {
-			d := ranking.paired(cutoff, lane)
+			d := ranking.lead(cutoff, lane)
 			se := pairedError(d)
 			if d.Mean() > ranking.threshold*se {
 				ranking.thresholdDrops++
@@ -428,6 +442,15 @@ func (ranking *bulkRanking) paired(a, b int32) rounds.Sums {
 	return d
 }
 
+// How far lane a is ahead of lane b: paired(a, b), or paired(b, a) for a metric that ranks lower values first, so a
+// positive mean is a's lead whichever way the metric ranks.
+func (ranking *bulkRanking) lead(a, b int32) rounds.Sums {
+	if bulkRankingLowerIsBetter(ranking.metric) {
+		return ranking.paired(b, a)
+	}
+	return ranking.paired(a, b)
+}
+
 // Whether a paired difference's mean is past BulkRankingSettleZ paired standard errors: with no spread, whether it is
 // not 0.
 func pastSettleZ(d rounds.Sums) bool {
@@ -509,7 +532,7 @@ func (ranking *bulkRanking) finishAt(pairs []rankingPair, after int64) int64 {
 // own standard error early on, so the count moves between rounds until the values settle.
 func (ranking *bulkRanking) leaveAt(lane int32, index int) int64 {
 	cutoff := ranking.topLanes[len(ranking.topLanes)-1]
-	d := ranking.paired(cutoff, lane)
+	d := ranking.lead(cutoff, lane)
 	at := int64(ranking.maxIterations)
 	reach := d.Mean()
 	if lower := min(ranking.mean(cutoff), ranking.mean(lane)); lower > 0 {

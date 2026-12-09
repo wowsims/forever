@@ -10,7 +10,8 @@ const meta = {
 	component: BulkResultRowView,
 	tags: ['autodocs'],
 	args: {
-		showDamage: true,
+		showValue: true,
+		unit: 'DPS',
 		avg: 1412.37,
 		plusMinus: 11.8,
 		isBase: false,
@@ -45,7 +46,7 @@ export const NotSignificant: Story = {
 /** The current gear: labelled instead of compared, with no item cells and no equip button. */
 export const CurrentGear: Story = { args: { avg: 1370.27, isBase: true, children: null } };
 
-export const DamageHidden: Story = { args: { showDamage: false } };
+export const DamageHidden: Story = { args: { showValue: false } };
 
 /** A Builds row: its gear setup with the enchants it changes, then its talents, rotation and settings above the gear. */
 export const Build: Story = {

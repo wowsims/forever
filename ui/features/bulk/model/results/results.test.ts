@@ -1,5 +1,5 @@
 import { applySavedSettings } from '@features/settings/model/saved_settings';
-import { DistributionMetrics } from '@generated/proto/api';
+import { DistributionMetrics, PrecisionMetric } from '@generated/proto/api';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Race, Stat } from '@generated/proto/common';
 import { SavedSettings } from '@generated/proto/ui';
@@ -66,6 +66,7 @@ const request = (
 	settings,
 	setups,
 	result: {
+		metric: PrecisionMetric.PrecisionMetricDps,
 		referenceDpsMetrics: metrics(reference),
 		topGearResults: rows.map(([gear, avg, extra]) => ({ gear, dpsMetrics: metrics(avg), ...extra })),
 		iterations,
@@ -103,6 +104,20 @@ describe('rankEncounterResults', () => {
 		expect(chains.flat()[0].pairedErrorToBaseline).toBe(3);
 		expect(originalGearResults.talents).toBe(CURRENT_TALENT_SETUP);
 		expect([referenceIsCurrent, currentGear]).toEqual([true, current]);
+	});
+
+	it('ranks by the metric the requests ranked by, the lowest DTPS first and the top results the lowest', () => {
+		const reference = referenceRequest(CURRENT_TALENT_SETUP, 1000, [
+			[set2, 1100],
+			[set3, 900],
+		]);
+		const byDtps = { ...reference, result: { ...reference.result, metric: PrecisionMetric.PrecisionMetricDtps } };
+
+		const { metric, chains } = rankEncounterResults([byDtps], current, 1);
+
+		expect(metric).toBe(PrecisionMetric.PrecisionMetricDtps);
+		expect(chains.flat().map(r => r.dpsMetrics.avg)).toEqual([900, 1000]);
+		expect(rankEncounterResults([reference], current, 1).metric).toBe(PrecisionMetric.PrecisionMetricDps);
 	});
 
 	it('with no reference request ranks the best row as the reference, every other row below it, all unpaired', () => {

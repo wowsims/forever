@@ -266,7 +266,10 @@ interface CurrentBuild {
 	rotation: APLRotation;
 }
 
-const gearModePlan = (host: IndividualSimHost<any>, { talentsString, rotation }: CurrentBuild, topResults: number): BulkEncounterPlan[] => {
+// What every request of a batch asks for besides its own setup: the rows it ranks and the metric it ranks them by.
+type BulkRanking = Required<Pick<BulkSimOverrides, 'topResults' | 'metric'>>;
+
+const gearModePlan = (host: IndividualSimHost<any>, { talentsString, rotation }: CurrentBuild, ranking: BulkRanking): BulkEncounterPlan[] => {
 	const encounter: BulkEncounterSetup = { name: '', isCurrent: true, encounter: host.sim.encounter.toProto() };
 	const bundle = {
 		talents: { name: '', talentsString, isCurrent: true },
@@ -283,7 +286,7 @@ const gearModePlan = (host: IndividualSimHost<any>, { talentsString, rotation }:
 					requests: [
 						{
 							request: { reference: true, talents: bundle.talents, rotation: bundle.rotation, settings: null, setups: null },
-							overrides: { encounter: encounter.encounter, topResults },
+							overrides: { encounter: encounter.encounter, ...ranking },
 						},
 					],
 				},
@@ -296,7 +299,7 @@ const gearModePlan = (host: IndividualSimHost<any>, { talentsString, rotation }:
 // candidates, an empty list too: given a baseline gear and no candidates, the sim would generate them. Every request asks
 // for the batch's top results, every candidate with All, so a cap that covers a request's candidates shows them all and
 // culls none.
-const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, topResults: number): BulkEncounterPlan[] => {
+const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, ranking: BulkRanking): BulkEncounterPlan[] => {
 	const { sim, player } = host;
 	const slice = bulkState(player);
 	const reference = {
@@ -341,7 +344,7 @@ const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, top
 						build: request.override,
 						candidates: request.candidates.map(setup => setup.gear),
 						baselineGear: request.baselineGear ?? undefined,
-						topResults,
+						...ranking,
 					},
 				})),
 			}));
@@ -357,9 +360,10 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 	const powerTools = sim.getShowPowerTools();
 	const builds = bulkRunsBuilds(powerTools, bulkState(player).mode);
 	const topResults = bulkTopResults(powerTools, bulkState(player));
+	const ranking: BulkRanking = { topResults, metric: bulkState(player).metric };
 	const current = { talentsString: player.getTalentsString(), rotation: APLRotation.clone(player.aplRotation) };
 	// Read before `waitForInit`: Simulate is enabled only once the sim is ready, so the database is loaded.
-	const plan = builds ? buildsModePlan(host, current, topResults) : gearModePlan(host, current, topResults);
+	const plan = builds ? buildsModePlan(host, current, ranking) : gearModePlan(host, current, ranking);
 	if (!plan.length) return;
 	const resultsPatch = (results: BulkEncounterResults[] | null) => (builds ? { buildsResults: results } : { gearResults: results });
 

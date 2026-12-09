@@ -1,4 +1,4 @@
-import { DistributionMetrics } from '@generated/proto/api';
+import { DistributionMetrics, PrecisionMetric } from '@generated/proto/api';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { ItemSlot, ItemType, Stat } from '@generated/proto/common';
 import { SavedSettings, UIEnchant, UIItem } from '@generated/proto/ui';
@@ -52,7 +52,14 @@ const entry = (
 		isCurrent: false,
 		duration,
 		durationVariation: 5,
-		results: { chains, originalGearResults: base, referenceIsCurrent: true, currentGear: CURRENT, iterations: 100 },
+		results: {
+			chains,
+			originalGearResults: base,
+			metric: PrecisionMetric.PrecisionMetricDps,
+			referenceIsCurrent: true,
+			currentGear: CURRENT,
+			iterations: 100,
+		},
 	};
 };
 
@@ -64,6 +71,7 @@ const finishedOf = (reference: boolean, baseline: [BulkGearSetup, number] | null
 	settings: CURRENT_SETTINGS_SETUP,
 	setups: { byGearKey: new Map(candidates.map(([setup]) => [getGearIdentityKey(setup.gear.asSpec()), setup])), baseline: baseline?.[0] ?? null },
 	result: {
+		metric: PrecisionMetric.PrecisionMetricDps,
 		referenceDpsMetrics: DistributionMetrics.create({ avg: baseline?.[1] ?? 1000, stdev: 1 }),
 		topGearResults: candidates.map(([setup, avg]) => ({ gear: setup.gear, dpsMetrics: DistributionMetrics.create({ avg, stdev: 1 }) })),
 		iterations: 100,
@@ -220,6 +228,23 @@ describe('compareMatrix', () => {
 				[5, 3, false],
 				[4, 5, true],
 			],
+		]);
+	});
+
+	it('tints a fall as a gain and marks the lowest value best for a metric that ranks lower values first', () => {
+		const byDtps = entry('Short', 60, [
+			[A, 900],
+			[B, 1100],
+		]);
+		byDtps.results.metric = PrecisionMetric.PrecisionMetricDtps;
+		byDtps.results.chains.reverse();
+
+		const { rows } = compareMatrix([byDtps]);
+
+		expect(rows.map(row => [row.set?.number ?? null, ...cellsOf(row)])).toEqual([
+			[null, [0, 0, false]],
+			[1, [-10, 5, true]],
+			[2, [10, -5, false]],
 		]);
 	});
 

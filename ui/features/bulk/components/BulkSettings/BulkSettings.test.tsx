@@ -1,4 +1,4 @@
-import { BulkEnchantSlotOptions } from '@generated/proto/api';
+import { BulkEnchantSlotOptions, PrecisionMetric } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Encounter, type EquipmentSpec, HandType, ItemSlot, ItemType, Target } from '@generated/proto/common';
 import {
@@ -23,7 +23,7 @@ import { PlayerSpecs } from '@sim/player/specs';
 import { Gear } from '@sim/proto/gear';
 import { getGearIdentityKey } from '@sim/proto/items';
 import { Stats } from '@sim/proto/stats';
-import { bulkState, loadStoredBulkTopResults, patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
+import { bulkState, loadStoredBulkMetric, loadStoredBulkTopResults, patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
 import { type BulkMode, createSimStore, patchSlice, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { memoryEnv } from '@testing/sim/memory_env';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
@@ -378,6 +378,21 @@ describe('BulkSettings', () => {
 		expect(text('bulk-gear-setups')).toBe('5');
 		expect(simulate().disabled).toBe(false);
 		expect(bulkState(player).bundles).toEqual([raid]);
+	});
+
+	it('ranks by DPS until a metric is picked, offers every metric with power tools off too, and stores the pick', async () => {
+		const { player, pick } = mount({ powerTools: false });
+		const picked = () => document.getElementById('bulk-metric')!.textContent;
+		expect(picked()).toBe('DPS');
+		expect(bulkState(player).metric).toBe(PrecisionMetric.PrecisionMetricDps);
+		expect(loadStoredBulkMetric(player)).toBeNull();
+
+		// DPS, HPS, TPS, DTPS and TMI.
+		const [, label] = await pick('bulk-metric', 3);
+
+		expect([label, picked(), screen.getAllByRole('option', { hidden: true }).length]).toEqual(['DTPS', 'DTPS', 5]);
+		expect(bulkState(player).metric).toBe(PrecisionMetric.PrecisionMetricDtps);
+		expect(loadStoredBulkMetric(player)).toBe(PrecisionMetric.PrecisionMetricDtps);
 	});
 
 	it('offers the top results only with power tools on, Gear at 5 and Builds at All', () => {
