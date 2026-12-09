@@ -15,7 +15,7 @@ import { SpecReleaseInfo } from './ReleaseInfo';
 import { SimPresetsDialog } from './SimPresetsDialog';
 import { SimRunActions } from './SimRunCard';
 import { SimSidebarBody } from './SimSidebarBody';
-import { type SimSide, SimTabsStrip, useActiveSimTab, useSideHidden } from './SimTabs';
+import { type SimSide, SimTabsStrip, useSideHidden } from './SimTabs';
 import { useUpgradesSlotRefs } from './UpgradesSlots';
 
 export interface SimDockProps {
@@ -30,17 +30,14 @@ const SHEET_CLASS = 'bottom-sim-dock z-sidebar max-h-4/5 shadow-popup';
 // What the sheet's content opens is portalled out of the sheet, so a press inside one of these counts as a press outside it.
 const SHEET_OVERLAYS = '[role="dialog"], [role="listbox"], [role="menu"]';
 
-// A side's bar, hidden while the other side is open. Its sheet closes with it, and when another tab opens, so the
-// sheet does not cover it.
+// A side's bar, hidden while the other side is open. Its sheet closes with it.
 const useDockSheet = (side: SimSide) => {
 	const hidden = useSideHidden(side);
-	const tab = useActiveSimTab();
 	const bar = useRef<HTMLDivElement>(null);
 	const [open, setOpen] = useState(false);
 	useEffect(() => {
 		if (hidden) setOpen(false);
 	}, [hidden]);
-	useEffect(() => setOpen(false), [tab]);
 	const barProps = { ref: bar, className: clsx('flex h-sim-dock-bar items-center gap-2 px-sidebar', hidden && 'hidden') };
 	const sheetProps = {
 		side: 'bottom' as const,
@@ -106,11 +103,18 @@ const UpgradesDockBar = () => {
 	const slots = useUpgradesSlotRefs();
 	const { open, setOpen, barProps, sheetProps } = useDockSheet('upgrades');
 	// The run button is portalled in from the tab body, so React carries its clicks up that tree, not this one. A DOM
-	// listener hears them. A run's results fill the page behind the sheet, so starting one closes it.
+	// listener hears them. A run's results fill the page behind the sheet, so starting one closes it. A button beside
+	// the run button that opens a popup starts no run, so the sheet stays open through it.
 	const action = useCallback(
 		(element: HTMLElement | null) => {
 			slots.action(element);
-			element?.addEventListener('click', () => setOpen(false), true);
+			element?.addEventListener(
+				'click',
+				({ target }) => {
+					if (!(target as Element).closest('[aria-haspopup]')) setOpen(false);
+				},
+				true,
+			);
 		},
 		[slots, setOpen],
 	);

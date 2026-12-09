@@ -592,6 +592,16 @@ describe('BulkSettings in Drops mode', () => {
 		expect(input().value).toBe('0.35');
 	});
 
+	it('turns the Target ± cog off while a batch runs', () => {
+		const { player } = mount({ mode: 'drops' });
+		const cog = () => screen.getByTestId('drops-precision-settings') as HTMLButtonElement;
+		expect(cog().disabled).toBe(false);
+
+		act(() => patchBulkState(player, { isRunning: true }));
+
+		expect(cog().disabled).toBe(true);
+	});
+
 	it('lists the picked items, the candidates with how they are built behind a help icon, and the expected iterations', async () => {
 		drops.picked = [1, 2, 3];
 		mount({ mode: 'drops', combinations: 5 });
