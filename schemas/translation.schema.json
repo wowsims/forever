@@ -5079,10 +5079,28 @@
 								"items_ticked": {
 									"type": "string"
 								},
-								"hidden_ticked_one": {
+								"hidden_items_one": {
 									"type": "string"
 								},
-								"hidden_ticked_other": {
+								"hidden_items_other": {
+									"type": "string"
+								},
+								"hidden_bar": {
+									"type": "string"
+								},
+								"hidden_still_simmed": {
+									"type": "string"
+								},
+								"hidden_none_ticked": {
+									"type": "string"
+								},
+								"hidden_all": {
+									"type": "string"
+								},
+								"show_hidden": {
+									"type": "string"
+								},
+								"clear_hidden": {
 									"type": "string"
 								},
 								"all": {
@@ -5130,8 +5148,14 @@
 								"choose_items",
 								"clear_items",
 								"items_ticked",
-								"hidden_ticked_one",
-								"hidden_ticked_other",
+								"hidden_items_one",
+								"hidden_items_other",
+								"hidden_bar",
+								"hidden_still_simmed",
+								"hidden_none_ticked",
+								"hidden_all",
+								"show_hidden",
+								"clear_hidden",
 								"all",
 								"select_all",
 								"clear_selection",

@@ -7,29 +7,34 @@ import { Meter } from '@ui-kit/Meter';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { useId } from 'react';
 
-import { type DropsItemList, dropsItemsBySlot, dropsTickCount } from '../../model/drops/items';
+import { type DropsItem, type DropsItemList, dropsItemsBySlot, dropsTickCount } from '../../model/drops/items';
 import { tickState } from '../../model/drops/sources';
 import { bulkGroupItemSlots } from '../../model/gear/gear_data';
 
 export interface DropsItemsCardViewProps {
 	list: DropsItemList;
-	/** The ticked, non-worn items the dialog's filters hide. They still run. */
-	hidden: number;
+	/** The ids of the listed items the dialog's filters hide. A ticked one still runs. */
+	hidden: ReadonlySet<number>;
 	/** Opens the items dialog, on the slot's group when a slot tile was pressed. */
 	onChoose: (slot?: BulkSimItemSlot) => void;
+	/** Opens the items dialog on All with its hidden sheet open. */
+	onShowHidden: () => void;
 	/** Unticks every listed item. */
 	onClear: () => void;
 }
 
-const t = (key: string) => i18n.t(`bulk_tab.drops.setup.${key}`);
+const t = (key: string, values: Record<string, unknown> = {}) => i18n.t(`bulk_tab.drops.setup.${key}`, values);
 
 // One tile per slot the list reaches: its empty-slot icon over a strip with its ticked count, edged in the
-// accent when every item is ticked and dimmed when none are.
-export const DropsItemsCardView = ({ list, hidden, onChoose, onClear }: DropsItemsCardViewProps) => {
+// accent when every item is ticked and dimmed when none are. Every count holds the items the filters hide, and
+// the hidden line and a tile's tooltip say how many of them those are.
+export const DropsItemsCardView = ({ list, hidden, onChoose, onShowHidden, onClear }: DropsItemsCardViewProps) => {
 	const tooltipId = useId();
 	const { ticked, total } = dropsTickCount(list.items);
+	const hiddenOf = (items: readonly DropsItem[]) => dropsTickCount(items.filter(entry => hidden.has(entry.item.id)));
+	const hiddenCount = hiddenOf(list.items);
 	const slots = dropsItemsBySlot(list)
-		.map(({ slot, items }) => ({ slot, ...dropsTickCount(items) }))
+		.map(({ slot, items }) => ({ slot, ...dropsTickCount(items), hidden: hiddenOf(items).total }))
 		.filter(slot => slot.total > 0);
 
 	return (
@@ -51,14 +56,21 @@ export const DropsItemsCardView = ({ list, hidden, onChoose, onClear }: DropsIte
 						{i18n.t('bulk_tab.drops.setup.items_ticked', { ticked, total })}
 					</p>
 					<Meter value={ticked} max={total} track="gray" />
-					{hidden > 0 && (
-						<p className="mb-0 text-sm text-gray-400" data-testid="drops-items-hidden">
-							{i18n.t('bulk_tab.drops.setup.hidden_ticked', { count: hidden })}
+					{hiddenCount.total > 0 && (
+						<p className="mb-0 flex flex-wrap items-center gap-x-2 text-sm text-gray-400" data-testid="drops-items-hidden">
+							<span>
+								{t('hidden_items', { count: hiddenCount.total })}
+								{hiddenCount.ticked > 0 && ` · ${t('hidden_still_simmed', { ticked: hiddenCount.ticked })}`}
+							</span>
+							<Button variant="link" size="sm" onClick={onShowHidden}>
+								{t('show_hidden')}
+							</Button>
 						</p>
 					)}
 					<ul className="mb-0 flex list-none flex-wrap gap-2 p-0">
 						{slots.map(slot => {
-							const label = `${translateBulkSlotName(slot.slot)} ${slot.ticked}/${slot.total}`;
+							const count = `${translateBulkSlotName(slot.slot)} ${slot.ticked}/${slot.total}`;
+							const label = slot.hidden > 0 ? `${count} · ${t('hidden_items', { count: slot.hidden })}` : count;
 							return (
 								<li key={slot.slot}>
 									<Button

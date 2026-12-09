@@ -1,3 +1,4 @@
+import { Collapsible } from '@base-ui/react/collapsible';
 import { FiltersButton, type FiltersMenuRow, FiltersMenuView, type FiltersMenuViewProps } from '@features/gear/components/FiltersMenu';
 import { railStep } from '@features/gear/model/rail';
 import type { DatabaseFilters } from '@generated/proto/ui';
@@ -17,7 +18,7 @@ import clsx from 'clsx';
 import { Fragment, type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useMeasure } from 'react-use';
 
-import { dropsMatchesSearch, dropsPassesFilters } from '../../model/drops/filters';
+import { dropsMatchesSearch } from '../../model/drops/filters';
 import { type DropsItem, type DropsItemList, dropsPickableIds, dropsPicked, dropsTickCount } from '../../model/drops/items';
 import {
 	DROPS_RAIL_ALL,
@@ -45,12 +46,19 @@ export interface DropsItemsDialogViewProps {
 	names: DropsNames;
 	/** Drops' own filters, which only change what the dialog shows. */
 	filters: DatabaseFilters;
+	/** The ids of the listed items the filters hide. They sit in the hidden sheet, and a ticked one still runs. */
+	hidden: ReadonlySet<number>;
 	activeFilters: number;
 	filtersMenu: Omit<FiltersMenuViewProps, 'open' | 'onOpenChange' | 'slot' | 'rows' | 'filters'>;
-	/** Called with the shown, non-worn ids under a rail box, Select all or Clear selection, or one row's id. */
+	/**
+	 * Called with an entry's non-worn ids, the hidden ones included, from its rail box, Select all or Clear selection.
+	 * Called with its hidden ids from Clear selected, or with one row's id.
+	 */
 	onIncludedChange: (ids: readonly number[], included: boolean) => void;
 	/** The rail key the dialog opens on. */
 	target?: string | null;
+	/** Whether a new `target` opens the hidden sheet or closes it. */
+	showHidden?: boolean;
 }
 
 // No source, raid, faction or required level row: the Sources tree and the level 45 cutoff decide those.
@@ -62,7 +70,7 @@ const ROW_HEIGHT = 40;
 const COLUMN_MIN_WIDTH = 480;
 const MAX_COLUMNS = 3;
 
-const t = (key: string) => i18n.t(`bulk_tab.drops.setup.${key}`);
+const t = (key: string, values: Record<string, unknown> = {}) => i18n.t(`bulk_tab.drops.setup.${key}`, values);
 
 const RAIL_NAV = clsx(
 	'shrink-0 border-border max-md:-mx-(--modal-padding) max-md:flex max-md:scrollbar-none max-md:overflow-x-auto max-md:border-b max-md:px-(--modal-padding) md:w-72 md:overflow-y-auto md:border-e',
@@ -125,8 +133,8 @@ interface RailRowProps {
 	expanded?: boolean;
 }
 
-// The rail from md up: a box that ticks every shown, non-worn item of the row, then the name and counts, which pick the
-// row or open a parent, and a parent's chevron at the end.
+// The rail from md up: a box that ticks every non-worn item of the row, the ones the filters hide included, then the
+// name and counts, which pick the row or open a parent, and a parent's chevron at the end.
 const RailRow = ({ group, active, onClick, onIncludedChange, expanded }: RailRowProps) => {
 	const { ticked, total } = dropsTickCount(group.items);
 	return (
@@ -144,6 +152,48 @@ const RailRow = ({ group, active, onClick, onIncludedChange, expanded }: RailRow
 			onClick={onClick}
 			active={active}
 		/>
+	);
+};
+
+interface HiddenBarProps {
+	hidden: readonly DropsItem[];
+	open: boolean;
+	onToggle: () => void;
+	onIncludedChange: DropsItemsDialogViewProps['onIncludedChange'];
+	/** The label's id, which names the sheet. */
+	labelId: string;
+}
+
+// Pinned under the list, with Clear selected and the chevron at its end. Below md the message sits under the label. A
+// press anywhere on the bar but Clear selected opens or closes the sheet, and the label, the collapsible's trigger, is
+// the keyboard's way in. The bar lights up under the pointer as a whole, so the label has no hover colour of its own.
+// The sheet opens upward, so the chevron points up while it is closed.
+const HiddenBar = ({ hidden, open, onToggle, onIncludedChange, labelId }: HiddenBarProps) => {
+	const { ticked, total } = dropsTickCount(hidden);
+	return (
+		<div
+			className="flex min-h-10 shrink-0 cursor-pointer flex-wrap content-center items-center gap-x-4 border-t border-border bg-table-odd px-2 py-1 text-sm text-gray-400 hover:bg-gray-800"
+			data-testid="drops-items-hidden-bar"
+			onClick={event => {
+				if (!(event.target as Element).closest('button')) onToggle();
+			}}>
+			<Collapsible.Trigger render={<Button variant="link" size="sm" id={labelId} className="hover:text-link" />}>
+				{t('hidden_bar', { total })}
+			</Collapsible.Trigger>
+			<span className="max-md:order-last max-md:basis-full max-md:text-xs">
+				{ticked > 0 ? t('hidden_still_simmed', { ticked }) : t('hidden_none_ticked')}
+			</span>
+			{/* A link button takes no press while it is off, so the press would reach the bar and toggle the sheet. */}
+			<Button
+				variant="link"
+				size="sm"
+				className="ms-auto disabled:pointer-events-auto"
+				disabled={ticked === 0}
+				onClick={() => onIncludedChange(dropsPickableIds(hidden), false)}>
+				{t('clear_hidden')}
+			</Button>
+			<Icon name={open ? 'chevron-down' : 'chevron-up'} fixedWidth className="shrink-0" />
+		</div>
 	);
 };
 
@@ -200,9 +250,12 @@ const ItemRow = ({ entry, sources, onIncludedChange }: ItemRowProps) => {
 	);
 };
 
-// Search, the filters and the rail pick live here and reach nothing that runs. The rail is built from the items search
-// and the filters leave. From md up each rail row has a box, and by source a parent only opens. Below md the rail is a
-// row of chips with no boxes, so Select all and Clear selection sit above the list.
+// Search, the filters and the rail pick live here and reach nothing that runs. The rail is built from the items the
+// search leaves, and its counts and boxes hold the ones the filters hide. The list leaves those out. A bar pinned under
+// it counts them and opens them in a sheet over the list's lower part, the rest of the list dimmed and inert behind a
+// backdrop that closes the sheet. From md up each rail row has a box, and by source a parent only opens. Below md the
+// rail is a row of chips with no boxes, so Select all and Clear selection sit above the list and reach the hidden
+// items too.
 export const DropsItemsDialogView = ({
 	open,
 	onOpenChange,
@@ -212,13 +265,16 @@ export const DropsItemsDialogView = ({
 	tree,
 	names,
 	filters,
+	hidden,
 	activeFilters,
 	filtersMenu,
 	onIncludedChange,
 	target = null,
+	showHidden = false,
 }: DropsItemsDialogViewProps) => {
 	const [search, setSearch] = useState('');
 	const [pick, setPick] = useState(DROPS_RAIL_ALL);
+	const [hiddenOpen, setHiddenOpen] = useState(false);
 	const [shownTarget, setShownTarget] = useState<string | null>(null);
 	// A new target picks its entry once, so an entry picked after it stays. It clears the search, which could hide the entry.
 	if (target !== shownTarget) {
@@ -226,22 +282,22 @@ export const DropsItemsDialogView = ({
 		if (target) {
 			setPick(target);
 			setSearch('');
+			setHiddenOpen(showHidden);
 		}
 	}
 	const [filtersOpen, setFiltersOpen] = useState(false);
 	const listRef = useRef<HTMLDivElement>(null);
+	const sheetRef = useRef<HTMLDivElement>(null);
+	const hiddenLabelId = useId();
 	const [paneRef, { width }] = useMeasure<HTMLDivElement>();
 	const columns = Math.max(1, Math.min(MAX_COLUMNS, Math.floor(width / COLUMN_MIN_WIDTH)));
 
 	const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
 	const medium = useMediumLayout();
 
-	const visible = useMemo(
-		() => ({ items: list.items.filter(entry => dropsPassesFilters(entry.item, filters) && dropsMatchesSearch(entry, search, names)) }),
-		[list, filters, search, names],
-	);
-	const parents = useMemo(() => (grouping === 'source' ? dropsRailParents(visible, tree, names) : []), [visible, grouping, tree, names]);
-	const groups = useMemo(() => dropsRailGroups(visible, grouping, parents), [visible, grouping, parents]);
+	const found = useMemo(() => ({ items: list.items.filter(entry => dropsMatchesSearch(entry, search, names)) }), [list, search, names]);
+	const parents = useMemo(() => (grouping === 'source' ? dropsRailParents(found, tree, names) : []), [found, grouping, tree, names]);
+	const groups = useMemo(() => dropsRailGroups(found, grouping, parents), [found, grouping, parents]);
 	const picked = groups.find(group => group.key === pick) ?? groups[0];
 	const pickedParent = parents.find(parent => parent.group.key === (picked.parent ?? picked.key));
 	const toggle = (key: string) =>
@@ -250,9 +306,27 @@ export const DropsItemsDialogView = ({
 			if (!next.delete(key)) next.add(key);
 			return next;
 		});
-	const shown = picked.items;
-	const shownIds = dropsPickableIds(shown);
+	const pickedIds = dropsPickableIds(picked.items);
+	const shown = picked.items.filter(entry => !hidden.has(entry.item.id));
+	const hiddenItems = picked.items.filter(entry => hidden.has(entry.item.id));
+	// A pick, a search or a filters edit that leaves the entry no hidden item closes the sheet, so a later entry does not
+	// reopen it.
+	if (hiddenOpen && hiddenItems.length === 0) setHiddenOpen(false);
 	const sourcesOf = (entry: DropsItem) => dropsOtherSources(entry, picked.source, names);
+	const rows = (items: readonly DropsItem[], getScrollElement: () => HTMLElement | null) => (
+		<VirtualList
+			count={Math.ceil(items.length / columns)}
+			rowHeight={ROW_HEIGHT}
+			getScrollElement={getScrollElement}
+			renderRow={index => (
+				<div className="grid h-full gap-x-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+					{items.slice(index * columns, (index + 1) * columns).map(entry => (
+						<ItemRow key={entry.item.id} entry={entry} sources={sourcesOf(entry)} onIncludedChange={onIncludedChange} />
+					))}
+				</div>
+			)}
+		/>
+	);
 
 	const railEntry = (group: DropsRailGroup, extra?: Partial<RailEntryProps>) => (
 		<RailEntry key={group.key} group={group} active={group.key === picked.key} onClick={() => setPick(group.key)} {...extra} />
@@ -364,37 +438,63 @@ export const DropsItemsDialogView = ({
 						{pickedParent.leaves.map(leaf => railEntry(leaf, { compact: true }))}
 					</nav>
 				)}
-				<div ref={paneRef} className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+				<div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
 					{!medium && (
 						<div className="flex flex-wrap items-center justify-end gap-2">
-							<Button variant="field" size="sm" disabled={shownIds.length === 0} onClick={() => onIncludedChange(shownIds, true)}>
+							<Button variant="field" size="sm" disabled={pickedIds.length === 0} onClick={() => onIncludedChange(pickedIds, true)}>
 								<Icon name="check" />
 								{t('select_all')}
 							</Button>
-							<Button variant="outline-secondary" size="sm" disabled={shownIds.length === 0} onClick={() => onIncludedChange(shownIds, false)}>
+							<Button variant="outline-secondary" size="sm" disabled={pickedIds.length === 0} onClick={() => onIncludedChange(pickedIds, false)}>
 								<Icon name="xmark" />
 								{t('clear_selection')}
 							</Button>
 						</div>
 					)}
-					{shown.length === 0 ? (
-						<p className="mb-0 text-sm text-gray-400">{t('no_match')}</p>
-					) : (
-						<div ref={listRef} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto" data-testid="drops-item-list" tabIndex={0}>
-							<VirtualList
-								count={Math.ceil(shown.length / columns)}
-								rowHeight={ROW_HEIGHT}
-								getScrollElement={() => listRef.current}
-								renderRow={index => (
-									<div className="grid h-full gap-x-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-										{shown.slice(index * columns, (index + 1) * columns).map(entry => (
-											<ItemRow key={entry.item.id} entry={entry} sources={sourcesOf(entry)} onIncludedChange={onIncludedChange} />
-										))}
-									</div>
-								)}
-							/>
+					<Collapsible.Root open={hiddenOpen} onOpenChange={setHiddenOpen} className="flex min-h-0 flex-1 flex-col">
+						<div ref={paneRef} className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+							{picked.items.length === 0 ? (
+								<p className="mb-0 text-sm text-gray-400">{t('no_match')}</p>
+							) : shown.length === 0 ? (
+								<p className="mb-0 text-sm text-gray-400">{t('hidden_all')}</p>
+							) : (
+								<div
+									ref={listRef}
+									inert={hiddenOpen}
+									className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
+									data-testid="drops-item-list"
+									tabIndex={0}>
+									{rows(shown, () => listRef.current)}
+								</div>
+							)}
+							{/* Base UI unmounts the panel when its own fade ends, so the sheet's slide lasts as long as --transition-fade. */}
+							<Collapsible.Panel className="group/sheet absolute inset-0 fade-in-out motion-reduce:transition-none">
+								<div
+									aria-hidden
+									className="absolute inset-0 bg-black/50"
+									data-testid="drops-items-hidden-backdrop"
+									onClick={() => setHiddenOpen(false)}
+								/>
+								<div
+									ref={sheetRef}
+									role="region"
+									aria-labelledby={hiddenLabelId}
+									className="absolute inset-x-0 bottom-0 h-3/5 overflow-x-hidden overflow-y-auto bg-background transition-transform duration-150 ease-out group-data-ending-style/sheet:translate-y-full group-data-starting-style/sheet:translate-y-full motion-reduce:transition-none"
+									tabIndex={0}>
+									{rows(hiddenItems, () => sheetRef.current)}
+								</div>
+							</Collapsible.Panel>
 						</div>
-					)}
+						{hiddenItems.length > 0 && (
+							<HiddenBar
+								hidden={hiddenItems}
+								open={hiddenOpen}
+								onToggle={() => setHiddenOpen(wasOpen => !wasOpen)}
+								onIncludedChange={onIncludedChange}
+								labelId={hiddenLabelId}
+							/>
+						)}
+					</Collapsible.Root>
 				</div>
 			</div>
 			<FiltersMenuView rows={FILTER_ROWS} open={filtersOpen} onOpenChange={setFiltersOpen} filters={filters} {...filtersMenu} />

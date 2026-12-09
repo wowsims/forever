@@ -5,7 +5,7 @@ import { Player } from '@sim/player/player';
 import type { PlayerClass } from '@sim/player/player_class';
 import { getEligibleItemSlots } from '@sim/proto/items';
 
-import { type DropsItem, type DropsItemList, dropsPicked } from './items';
+import type { DropsItem, DropsItemList } from './items';
 import { type DropsNames, dropsSourceLabel } from './sources';
 
 // Search and these filters only change what the items dialog shows: a ticked item they hide still runs.
@@ -47,5 +47,9 @@ export const dropsActiveFilterCount = (filters: DatabaseFilters, playerClass: Dr
 		filters.minRangedWeaponSpeed || filters.maxRangedWeaponSpeed,
 	].filter(Boolean).length;
 
-export const dropsHiddenTicked = (list: DropsItemList, filters: DatabaseFilters): number =>
-	list.items.filter(entry => dropsPicked(entry) && !dropsPassesFilters(entry.item, filters)).length;
+/**
+ * The ids of the listed items the filters hide. They stay listed, in the dialog's hidden sheet, and a ticked one still
+ * runs. The filters hide no worn item, which has no box and sits in no count.
+ */
+export const dropsHiddenIds = (list: DropsItemList, filters: DatabaseFilters): ReadonlySet<number> =>
+	new Set(list.items.filter(entry => !entry.worn && !dropsPassesFilters(entry.item, filters)).map(entry => entry.item.id));

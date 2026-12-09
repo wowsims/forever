@@ -35,6 +35,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { dropsFiltersOf, setDropsFilters } from '../../model/drops/settings';
 import { DropsSetup } from './DropsSetup';
 
 // Appends the values a string takes to its key, so a test reads the numbers in the text.
@@ -164,6 +165,20 @@ const tiles = () => screen.getAllByTestId('drops-items-slot').map(tile => `${til
 const slotTile = (slot: BulkSimItemSlot) =>
 	screen.getAllByTestId('drops-items-slot').find(shown => shown.getAttribute('aria-label')!.startsWith(slotName(slot)))!;
 const searchValue = () => (within(dialog()).getByTestId('drops-items-search') as HTMLInputElement).value;
+// Stores the dialog's filters after an edit, as its filters menu does.
+const hide = (edit: (filters: DatabaseFilters) => void) =>
+	act(() => {
+		const filters = DatabaseFilters.clone(dropsFiltersOf(player));
+		edit(filters);
+		setDropsFilters(player, filters);
+	});
+const HIDDEN_BAR = (total: number, ticked: number) => `${SETUP}.hidden_bar total=${total}${SETUP}.hidden_still_simmed ticked=${ticked}${SETUP}.clear_hidden`;
+const hiddenToggle = (total: number) => within(dialog()).getByRole('button', { name: `${SETUP}.hidden_bar total=${total}` });
+const hiddenRowIds = () => {
+	const sheet = within(dialog()).queryByRole('region', { name: /hidden_bar/ });
+	return sheet ? sorted(within(sheet).getAllByTestId('drops-item-row').map(rowId)) : [];
+};
+const listRows = () => within(screen.getByTestId('drops-item-list')).getAllByTestId('drops-item-row');
 
 // The md breakpoint query matches until `atWidth('phone')`.
 const MD_QUERY = '(min-width: 768px)';
@@ -616,33 +631,134 @@ describe('DropsSetup', () => {
 		expect(rail()[0]).toBe(`${SETUP}.all7/7`);
 	});
 
-	it('narrows the rows to the filters, stores them per spec, and keeps the hidden ticks in what runs', () => {
+	it('takes the items the filters hide out of the list, counts them in the bar under it and in the rail’s counts and boxes, and stores the filters per spec', () => {
 		tickEndgame();
 		openDialog();
 		const settingsBefore = bulkState(player).v.settings;
 		const filtersButton = () => within(dialog()).getByTestId('drops-items-filters-button');
 		expect(filtersButton().textContent).toBe('gear_tab.gear_picker.filters_button');
+		expect(screen.queryByTestId('drops-items-hidden-bar')).toBeNull();
 
 		fireEvent.click(filtersButton());
 		fireEvent.click(document.getElementById(`filters-armor-type-${ArmorType.ArmorTypePlate}`)!);
 
-		expect(rowIds()).not.toEqual(expect.arrayContaining([DRACORIAN]));
 		expect(sorted(rowIds())).toEqual([FELSTRIKER, BLACKBLADE, WORN_ITEM_ID, MARK]);
 		expect(loadStoredBulkDropsFilters(player)!.armorTypes).not.toContain(ArmorType.ArmorTypePlate);
 		expect(filtersButton().textContent).toBe('gear_tab.gear_picker.filters_button_active active=1');
-		expect(text('drops-items-hidden')).toBe(`${SETUP}.hidden_ticked count=4`);
+		expect(text('drops-items-hidden-bar')).toBe(HIDDEN_BAR(4, 4));
+		expect(text('drops-items-hidden')).toBe(`${SETUP}.hidden_items count=4 · ${SETUP}.hidden_still_simmed ticked=4${SETUP}.show_hidden`);
 		expect(text('drops-items-ticked')).toBe(`${SETUP}.items_ticked ticked=7 total=7`);
-		expect(rail()[0]).toBe(`${SETUP}.all3/3`);
+		expect(rail().slice(0, 2)).toEqual([`${SETUP}.all7/7`, `${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`]);
 		expect(bulkState(player).dropsExcluded).toEqual([]);
 		expect(bulkState(player).v.settings).toBe(settingsBefore);
 
 		fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
 		fireEvent.click(railBox(`${SETUP}.all`));
 
-		expect(loadStoredBulkDropsExcluded(player)).toEqual([FELSTRIKER, BLACKBLADE, MARK]);
+		expect(loadStoredBulkDropsExcluded(player)).toEqual(NON_WORN);
+
+		pick(slotName(BulkSimItemSlot.ItemSlotHands));
+
+		expect(rows()).toHaveLength(0);
+		expect(screen.queryByText(`${SETUP}.no_match`)).toBeNull();
+		expect(screen.getByText(`${SETUP}.hidden_all`)).toBeTruthy();
 	});
 
-	it('ticks or unticks a slot’s shown rows that are not worn from its box in the rail, with no buttons over the list', () => {
+	it('opens the hidden sheet from the bar, closes it from the bar or the backdrop, and unticks its items from Clear selected', () => {
+		tickEndgame();
+		act(() => patchBulkState(player, { dropsExcluded: [DEATH_GRIPS] }, ['settings']));
+		hide(filters => (filters.armorTypes = filters.armorTypes.filter(type => type !== ArmorType.ArmorTypePlate)));
+		openDialog();
+		const clear = () => within(dialog()).getByRole('button', { name: `${SETUP}.clear_hidden` }) as HTMLButtonElement;
+
+		expect(text('drops-items-hidden-bar')).toBe(HIDDEN_BAR(4, 3));
+		expect(hiddenToggle(4).getAttribute('aria-expanded')).toBe('false');
+		expect(hiddenRowIds()).toEqual([]);
+
+		fireEvent.click(hiddenToggle(4));
+
+		expect(hiddenToggle(4).getAttribute('aria-expanded')).toBe('true');
+		expect(hiddenRowIds()).toEqual(HANDS);
+		expect(listRows()).toHaveLength(4);
+		expect(screen.getByTestId('drops-item-list').hasAttribute('inert')).toBe(true);
+
+		fireEvent.click(screen.getByTestId('drops-items-hidden-bar'));
+		expect(hiddenToggle(4).getAttribute('aria-expanded')).toBe('false');
+		expect(hiddenRowIds()).toEqual([]);
+		expect(screen.getByTestId('drops-item-list').hasAttribute('inert')).toBe(false);
+		fireEvent.click(screen.getByTestId('drops-items-hidden-bar'));
+		expect(hiddenRowIds()).toEqual(HANDS);
+		fireEvent.click(screen.getByTestId('drops-items-hidden-backdrop'));
+		expect(hiddenToggle(4).getAttribute('aria-expanded')).toBe('false');
+		expect(hiddenRowIds()).toEqual([]);
+
+		fireEvent.click(clear());
+
+		expect(hiddenRowIds()).toEqual([]);
+		expect(loadStoredBulkDropsExcluded(player)).toEqual(HANDS);
+		expect(text('drops-items-hidden-bar')).toBe(`${SETUP}.hidden_bar total=4${SETUP}.hidden_none_ticked${SETUP}.clear_hidden`);
+		expect(clear().disabled).toBe(true);
+		expect(rail()[0]).toBe(`${SETUP}.all3/7`);
+		expect(text('drops-items-hidden')).toBe(`${SETUP}.hidden_items count=4${SETUP}.show_hidden`);
+	});
+
+	it('keeps a worn item the filters do not pass in the list, out of the sheet and out of every hidden count', () => {
+		tickEndgame();
+		hide(filters => (filters.weaponTypes = []));
+
+		expect(text('drops-items-hidden')).toBe(`${SETUP}.hidden_items count=2 · ${SETUP}.hidden_still_simmed ticked=2${SETUP}.show_hidden`);
+		expect(tiles()[2]).toBe(`${slotName(BulkSimItemSlot.ItemSlotHandWeapon)} 2/2 · ${SETUP}.hidden_items count=2 checked`);
+
+		fireEvent.click(slotTile(BulkSimItemSlot.ItemSlotHandWeapon));
+
+		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHandWeapon)}2/2`);
+		expect(rowIds()).toEqual([WORN_ITEM_ID]);
+		expect(text('drops-items-hidden-bar')).toBe(HIDDEN_BAR(2, 2));
+
+		fireEvent.click(hiddenToggle(2));
+		expect(hiddenRowIds()).toEqual([FELSTRIKER, BLACKBLADE]);
+
+		press('clear_hidden');
+		expect(loadStoredBulkDropsExcluded(player)).toEqual([FELSTRIKER, BLACKBLADE]);
+	});
+
+	it('opens the dialog from the card’s Show them on All, with the search cleared and the hidden sheet open', () => {
+		tickEndgame();
+		hide(filters => (filters.armorTypes = filters.armorTypes.filter(type => type !== ArmorType.ArmorTypePlate)));
+		openDialog();
+		pick(slotName(BulkSimItemSlot.ItemSlotFinger));
+		search('mark');
+		closeItems();
+
+		fireEvent.click(screen.getByRole('button', { name: `${SETUP}.show_hidden` }));
+
+		expect(picked()).toBe(`${SETUP}.all7/7`);
+		expect(searchValue()).toBe('');
+		expect(hiddenToggle(4).getAttribute('aria-expanded')).toBe('true');
+		expect(hiddenRowIds()).toEqual(HANDS);
+	});
+
+	it('closes the hidden sheet on an entry with no hidden item, and opens the dialog from a slot tile with it closed', () => {
+		tickEndgame();
+		hide(filters => (filters.armorTypes = filters.armorTypes.filter(type => type !== ArmorType.ArmorTypePlate)));
+		fireEvent.click(screen.getByRole('button', { name: `${SETUP}.show_hidden` }));
+		expect(hiddenRowIds()).toEqual(HANDS);
+
+		pick(slotName(BulkSimItemSlot.ItemSlotFinger));
+		pick(slotName(BulkSimItemSlot.ItemSlotHands));
+
+		expect(hiddenToggle(4).getAttribute('aria-expanded')).toBe('false');
+		expect(hiddenRowIds()).toEqual([]);
+
+		fireEvent.click(hiddenToggle(4));
+		closeItems();
+		fireEvent.click(slotTile(BulkSimItemSlot.ItemSlotHands));
+
+		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`);
+		expect(hiddenRowIds()).toEqual([]);
+	});
+
+	it('ticks or unticks a slot’s found rows that are not worn from its box in the rail, with no buttons over the list', () => {
 		tickEndgame();
 		openDialog();
 
@@ -656,14 +772,17 @@ describe('DropsSetup', () => {
 		expect(loadStoredBulkDropsExcluded(player)).toEqual(HANDS.filter(id => id !== WEARABLE_ITEM_ID));
 	});
 
-	it('selects all or clears the shown rows that are not worn below md', () => {
+	it('selects all or clears the found rows that are not worn below md, the hidden ones with them', () => {
 		tickEndgame();
+		hide(filters => (filters.armorTypes = filters.armorTypes.filter(type => type !== ArmorType.ArmorTypePlate)));
 		openDialog();
 		atWidth('phone');
 
 		pick(slotName(BulkSimItemSlot.ItemSlotHands));
+		expect(rows()).toHaveLength(0);
 		press('clear_selection');
 		expect(loadStoredBulkDropsExcluded(player)).toEqual(HANDS);
+		hide(filters => filters.armorTypes.push(ArmorType.ArmorTypePlate));
 
 		search('claws');
 		press('select_all');

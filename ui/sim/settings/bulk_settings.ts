@@ -77,7 +77,7 @@ const initialBulkSlice = (): BulkSlice => ({
 	dropsFilters: null,
 	dropsCombinedGain: false,
 	dropsTarget: ROUND_DEFAULT_TARGET_ERROR_PCT,
-	mode: 'gear',
+	mode: 'drops',
 	gearTopResults: BULK_SIM_DEFAULT_TOP_RESULTS,
 	buildsTopResults: 0,
 	combinations: 0,

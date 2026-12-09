@@ -436,10 +436,10 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
   single sim's tabs.
     - It holds one tab per mode, with the mode's description in a tooltip (`TabNavTab.renderTab`). Then comes
       Settings, which opens the single sim's Settings pane.
-    - Gear and Drops are always shown. Builds is shown only with power tools on (`bulkMenuModes`, `showPowerTools` in
-      the UI slice).
+    - Drops and Gear are always shown, Drops first. Builds comes last and only with power tools on (`bulkMenuModes`,
+      `showPowerTools` in the UI slice).
     - Picking a mode sets it and bumps `settings` so the count refreshes. From Settings it also opens the batch tab.
-    - The mode is `BulkSlice.mode`, stored per spec under `bulk-mode.v1` (default Gear). The stored mode outlives power
+    - The mode is `BulkSlice.mode`, stored per spec under `bulk-mode.v1` (default Drops). The stored mode outlives power
       tools being turned off.
     - `bulkRunMode` is the mode a batch runs in. With power tools off a stored Builds runs as Gear, and a stored Drops
       stays Drops.
@@ -520,14 +520,16 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - A worn item is listed but never sent.
 - The Items column is a summary card (`DropsItemsCard`). It shows:
     - how many non-worn items are ticked, of how many are listed,
-    - how many ticked ones the dialog's filters hide,
-    - a tile per slot with its ticked count.
+    - how many of them the dialog's filters hide (`dropsHiddenIds`) and how many of those are ticked, with a Show them
+      link,
+    - a tile per slot with its ticked count. The tile's tooltip adds the slot's hidden count.
+- Every count on the card holds the items the filters hide. A worn item is in none of them.
+- Show them opens the dialog on All with the search cleared and the hidden sheet open.
 - The card's Clear link unticks every listed item, and the worn ones stay as they are. Screen readers hear it as
   "Clear items", which tells it from the Sources card's Clear.
 - The card's Choose items button opens `DropsItemsDialog`, laid out like the gear picker.
     - A press on a slot's tile opens it By slot on that slot's entry (`dropsSlotRailKey`) and clears the dialog's
-      search. Filters that hide every item of the slot leave it on All. Choose items opens it on the entry it closed
-      with, the search kept.
+      search. Choose items opens it on the entry it closed with, the search kept.
     - Each opening scrolls the rail to its picked entry.
     - On top sit a search field, a Filters button and the By slot / By source switch.
     - A rail holds All and then one entry per slot or source, each with its ticked and listed non-worn counts.
@@ -539,13 +541,32 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       its bosses, a category over its zones). A press on a node opens it to its sources. The sources are what a press
       picks.
     - From `md` up, every rail row, by slot or by source, has a box (`DropsTickRow`). The box ticks or unticks
-      every shown, non-worn item under it.
-    - The rail is built from the items the search and the filters leave. So its counts and boxes follow them, and a
-      group they empty leaves the rail.
+      every non-worn item under it.
+    - The rail is built from the items the search leaves. So its counts and boxes follow the search, and a group the
+      search empties leaves the rail. The filters take nothing out of the rail. An entry's counts and its box hold the
+      items the filters hide, so the rail reads the same numbers as the card.
+    - The list holds the picked entry's items that pass the filters. A bar pinned under the list, "Hidden by filters
+      (N)", counts the hidden ones. The bar shows only while the picked entry has hidden items.
+        - The filters hide no worn item (`dropsHiddenIds`). It has no box and sits in no count, so it stays in the list.
+        - Clear selected unticks the hidden items and is off when none is ticked. It sits at the bar's end, before the
+          chevron. Below `md` the ticked count sits under the label.
+        - A press anywhere on the bar but Clear selected opens or closes the hidden sheet. The label is the button the
+          keyboard and screen readers use. The bar has the hover colour, and the label has none of its own.
+        - The sheet covers the lower three fifths of the list and has its own `VirtualList` of the hidden items. The
+          list above it is dimmed by a backdrop and inert. A press on the backdrop closes the sheet.
+        - Bar and sheet are a Base UI `Collapsible`: the label is its trigger and the backdrop with the sheet its
+          panel. The panel fades and the sheet slides on `data-starting-style` and `data-ending-style`, so the sheet
+          leaves the DOM only after it has closed.
+        - An open sheet stays open across rail picks and across Choose items openings, and a rail pick changes its
+          items. A pick, a search or a filters edit that leaves the entry no hidden item closes it. A slot tile opens the dialog with
+          the sheet closed.
+        - An entry whose items are all hidden shows "The filters hide every item here." in place of the list. "No item
+          matches the search." shows only when the search leaves the entry nothing.
     - Below `md` (`useMediumLayout`) the rail is one row of chips that scrolls sideways above the list. By source it has
       one chip per parent. A chip picks all of its items and opens a second row of its sources under the first.
-    - The chips have no boxes. So below `md`, Select all and Clear selection above the list tick or untick the shown,
-      non-worn rows. Each item row's sources sit under its name, at the same row height.
+    - The chips have no boxes. So below `md`, Select all and Clear selection above the list tick or untick the picked
+      entry's non-worn items, the hidden ones with them. Each item row's sources sit under its name, at the same
+      row height.
     - All lists each item once. A source's rows leave out that source.
     - Arrow up and down move the rail pick (`railStep`, shared with the gear picker's slot rail) over the entries a
       press could pick (`dropsRailKeys`). From a pick whose row is hidden, they step on from its place in the rail. A
@@ -554,8 +575,8 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       These are item level, stats, bonuses, armor, weapon and ranged.
     - The menu works over Drops' own `DatabaseFilters` (`dropsFiltersOf`, the class's defaults until set).
       `Player.passesItemFilters` holds the checks both lists run. Drops runs them for each item's first slot.
-    - Search and filters only change what the dialog shows. A ticked item they hide stays ticked and is sent. Neither
-      reaches `BulkSettings`, the seed or the count.
+    - Search and filters only change what the dialog shows. A ticked item the search hides, or the filters put in the
+      hidden sheet, stays ticked and is sent. Neither reaches `BulkSettings`, the seed or the count.
 - Eight keys store the Drops picks per spec:
     - `bulk-drops-sources.v1` (the ticked leaf keys, sorted),
     - `bulk-drops-excluded.v1` (item ids unticked under them),

@@ -18,8 +18,8 @@ describe('bulk mode gates', () => {
 	});
 
 	it('lists Builds in the menu only with power tools on', () => {
-		expect(bulkMenuModes(false)).toEqual(['gear', 'drops']);
-		expect(bulkMenuModes(true)).toEqual(['gear', 'drops', 'builds']);
+		expect(bulkMenuModes(false)).toEqual(['drops', 'gear']);
+		expect(bulkMenuModes(true)).toEqual(['drops', 'gear', 'builds']);
 	});
 
 	it('reads each mode’s own results and started flag', () => {

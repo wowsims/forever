@@ -73,6 +73,7 @@ describe('bulk requests', () => {
 			getGear: () => ({ getEquippedItem: () => null }),
 			getEnchants: (slot: ItemSlot) => (slot === ItemSlot.ItemSlotBack ? [UIEnchant.create({ effectId: AGILITY })] : []),
 		});
+		patchBulkState(player, { mode: 'gear' });
 		saveEnchantPreset(player, { name: 'Undead', slots: [{ slot: ItemSlot.ItemSlotBack, effectIds: [AGILITY] }] });
 		setEnchantPresetChecked(player, 'Undead', true);
 		const getBulkCombinationCount = vi.fn(async (_settings: BulkSettings) => ({ combinations: 2 }));
@@ -90,6 +91,7 @@ describe('bulk requests', () => {
 
 	it('keep a selection with no combination as its reason beside the count, not a crash, and clear it once it gives some', async () => {
 		const player = makeBulkPlayer({ getGear: () => ({ getEquippedItem: () => null }) });
+		patchBulkState(player, { mode: 'gear' });
 		const reason = 'selected bulk item 12345 is missing from the database';
 		const getBulkCombinationCount = vi.fn(async () => ({ combinations: 0, error: { type: 0, message: reason } }));
 		const handleCrash = vi.fn();
@@ -106,6 +108,7 @@ describe('bulk requests', () => {
 
 	it('keep the later count when two overlapping counts come back out of order', async () => {
 		const player = makeBulkPlayer({ getGear: () => ({ getEquippedItem: () => null }) });
+		patchBulkState(player, { mode: 'gear' });
 		const replies: Array<(reply: { combinations: number }) => void> = [];
 		const getBulkCombinationCount = vi.fn(() => new Promise(resolve => replies.push(resolve)));
 		const host = { player, sim: { getBulkCombinationCount, getShowPowerTools: () => false }, handleCrash: vi.fn() } as unknown as IndividualSimHost<any>;

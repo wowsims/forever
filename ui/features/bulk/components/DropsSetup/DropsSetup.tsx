@@ -10,9 +10,9 @@ import { type ReactNode, type RefObject, useMemo, useRef, useState } from 'react
 
 import { useBulkState } from '../../hooks/useBulkState';
 import { useDropsSetup } from '../../hooks/useDropsSetup';
-import { dropsActiveFilterCount, dropsDefaultFilters, dropsHiddenTicked } from '../../model/drops/filters';
+import { dropsActiveFilterCount, dropsDefaultFilters, dropsHiddenIds } from '../../model/drops/filters';
 import { dropsPickableIds, dropsTickCount } from '../../model/drops/items';
-import { type DropsGrouping, dropsSlotRailKey } from '../../model/drops/rail';
+import { DROPS_RAIL_ALL, type DropsGrouping, dropsSlotRailKey } from '../../model/drops/rail';
 import { dropsFiltersOf, setDropsFilters, setDropsItemsIncluded, setDropsSources } from '../../model/drops/settings';
 import { dropsQuickPicks, type DropsSourceNode, dropsTicksAfter } from '../../model/drops/sources';
 import { DropsItemsCardView } from '../DropsItemsCard';
@@ -59,7 +59,8 @@ export const DropsSetup = () => {
 	const professions = useMemo(() => [profession1, profession2].filter(profession => profession !== Profession.ProfessionUnknown), [profession1, profession2]);
 	const quickPicks = useMemo(() => dropsQuickPicks(tree, { dungeonLevels, professions }), [tree, dungeonLevels, professions]);
 	const [grouping, setGrouping] = useState<DropsGrouping>('slot');
-	const [choose, setChoose] = useState<{ open: boolean; target: string | null }>({ open: false, target: null });
+	const hidden = useMemo(() => dropsHiddenIds(list, filters), [list, filters]);
+	const [choose, setChoose] = useState<{ open: boolean; target: string | null; showHidden?: boolean }>({ open: false, target: null });
 	const [browse, setBrowse] = useState<{ open: boolean; target: string | null }>({ open: false, target: null });
 	const searchRef = useRef<HTMLInputElement>(null);
 	const browseOpener = useRef<Element | null>(null);
@@ -109,23 +110,26 @@ export const DropsSetup = () => {
 				<>
 					<DropsItemsCardView
 						list={list}
-						hidden={dropsHiddenTicked(list, filters)}
+						hidden={hidden}
 						onChoose={slot => {
 							if (slot !== undefined) setGrouping('slot');
 							setChoose({ open: true, target: slot === undefined ? null : dropsSlotRailKey(slot) });
 						}}
+						onShowHidden={() => setChoose({ open: true, target: DROPS_RAIL_ALL, showHidden: true })}
 						onClear={() => setDropsItemsIncluded(player, dropsPickableIds(list.items), false)}
 					/>
 					<DropsItemsDialogView
 						open={choose.open}
 						onOpenChange={open => setChoose({ open, target: null })}
 						target={choose.target}
+						showHidden={choose.showHidden}
 						list={list}
 						grouping={grouping}
 						onGroupingChange={setGrouping}
 						tree={tree}
 						names={names}
 						filters={filters}
+						hidden={hidden}
 						activeFilters={dropsActiveFilterCount(filters, playerClass)}
 						filtersMenu={{
 							onFiltersChange: edit => {

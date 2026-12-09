@@ -5,10 +5,13 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { dropsItemListFixture, dropsNamesFixture, dropsTreeFixture } from '@testing/storybook/fixtures/bulk-drops';
 import { fn } from 'storybook/test';
 
-import { dropsDefaultFilters } from '../../model/drops/filters';
+import { dropsDefaultFilters, dropsHiddenIds } from '../../model/drops/filters';
+import { DROPS_RAIL_ALL } from '../../model/drops/rail';
 import { DropsItemsDialogView } from './DropsItemsDialog';
 
+const list = dropsItemListFixture();
 const filters = dropsDefaultFilters(PlayerSpecs.getPlayerClass(PlayerSpecs.DpsWarrior));
+const mailOnly = DatabaseFilters.create({ ...filters, armorTypes: [ArmorType.ArmorTypeMail] });
 
 const meta = {
 	title: 'Features/Bulk/DropsItemsDialog',
@@ -17,12 +20,13 @@ const meta = {
 	args: {
 		open: true,
 		onOpenChange: fn(),
-		list: dropsItemListFixture(),
+		list,
 		grouping: 'slot',
 		onGroupingChange: fn(),
 		tree: dropsTreeFixture(),
 		names: dropsNamesFixture(),
 		filters,
+		hidden: new Set(),
 		activeFilters: 0,
 		filtersMenu: {
 			onFiltersChange: fn(),
@@ -51,10 +55,11 @@ export const BySlot: Story = {};
 // The rail lists the bosses. An item under two of them still shows once under All.
 export const BySource: Story = { args: { grouping: 'source' } };
 
-// Plate left unticked hides the gauntlets. The rail still counts them.
-export const Filtered: Story = {
-	args: { filters: DatabaseFilters.create({ ...filters, armorTypes: [ArmorType.ArmorTypeMail] }), activeFilters: 1 },
-};
+// Plate left unticked takes the gauntlets out of the list. The bar under it counts them, and so does the rail.
+export const Filtered: Story = { args: { filters: mailOnly, hidden: dropsHiddenIds(list, mailOnly), activeFilters: 1 } };
+
+// The card's Show them opens the dialog on All with the hidden sheet open over the list.
+export const HiddenShown: Story = { args: { ...Filtered.args, target: DROPS_RAIL_ALL, showHidden: true } };
 
 // A phone's width: the rail is a row of chips that scrolls sideways, and each row's sources sit under its name.
 export const Phone: Story = { globals: { viewport: { value: 'mobile1', isRotated: false } } };

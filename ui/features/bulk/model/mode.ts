@@ -10,7 +10,7 @@ export const bulkRunsBuilds = (powerTools: boolean, mode: BulkMode): boolean => 
 export const bulkRunsDrops = (powerTools: boolean, mode: BulkMode): boolean => bulkRunMode(powerTools, mode) === 'drops';
 
 // Builds is offered only with power tools on.
-export const bulkMenuModes = (powerTools: boolean): readonly BulkMode[] => (powerTools ? BULK_MODES : ['gear', 'drops']);
+export const bulkMenuModes = (powerTools: boolean): readonly BulkMode[] => (powerTools ? BULK_MODES : ['drops', 'gear']);
 
 // The slice fields that hold each mode's own results and started flag.
 export const BULK_MODE_FIELDS = {

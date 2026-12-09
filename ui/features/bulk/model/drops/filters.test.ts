@@ -15,7 +15,7 @@ import {
 } from '@testing/storybook/fixtures/bulk-drops';
 import { describe, expect, it } from 'vitest';
 
-import { dropsActiveFilterCount, dropsDefaultFilters, dropsHiddenTicked, dropsMatchesSearch, dropsPassesFilters } from './filters';
+import { dropsActiveFilterCount, dropsDefaultFilters, dropsHiddenIds, dropsMatchesSearch, dropsPassesFilters } from './filters';
 import type { DropsItemList } from './items';
 
 const WARRIOR = PlayerSpecs.getPlayerClass(PlayerSpecs.DpsWarrior);
@@ -85,11 +85,15 @@ describe('dropsActiveFilterCount', () => {
 	});
 });
 
-describe('dropsHiddenTicked', () => {
-	it('counts the ticked, non-worn items the filters hide', () => {
-		const filters = filtersWith({ armorTypes: [ArmorType.ArmorTypeMail] });
-		// Plate hands: Dracorian, Reiver and Lionheart are ticked, Death Grips is not. The worn Doomsaw passes anyway.
-		expect(dropsHiddenTicked(list, filters)).toBe(3);
-		expect(dropsHiddenTicked(list, filtersWith({ weaponTypes: [] }))).toBe(2);
+describe('dropsHiddenIds', () => {
+	it('holds every listed item the filters hide, ticked or not, and no worn item', () => {
+		const hidden = (filters: DatabaseFilters) => [...dropsHiddenIds(list, filters)].sort((a, b) => a - b);
+		// The plate hands, of which Death Grips is unticked.
+		expect(hidden(filtersWith({ armorTypes: [ArmorType.ArmorTypeMail] }))).toEqual(
+			allIds.filter(id => ![FELSTRIKER, BLACKBLADE, WORN_ITEM_ID, MARK].includes(id)),
+		);
+		// The weapons but the worn Doomsaw.
+		expect(hidden(filtersWith({ weaponTypes: [] }))).toEqual([FELSTRIKER, BLACKBLADE].sort((a, b) => a - b));
+		expect(hidden(dropsDefaultFilters(WARRIOR))).toEqual([]);
 	});
 });

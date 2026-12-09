@@ -122,14 +122,15 @@ describe('SimTabsSection side switch', () => {
 	});
 
 	it('opens the Upgrades side with the mode tabs in place of the single sim tabs', async () => {
-		mount({ powerTools: false });
+		const player = mount({ powerTools: false });
+		act(() => patchBulkState(player, { mode: 'gear' }));
 
 		await click(sideButton('upgrades'));
 
 		expect(sideButton('upgrades').getAttribute('aria-pressed')).toBe('true');
 		expect(openPanelId()).toBe(BULK_TAB_ID);
 		expect(screen.queryByTestId('sim-tabs')).toBeNull();
-		expect(modeTabs()).toEqual(['bulk-mode-gear', 'bulk-mode-drops', 'bulk-mode-settings']);
+		expect(modeTabs()).toEqual(['bulk-mode-drops', 'bulk-mode-gear', 'bulk-mode-settings']);
 		expect(groups()).toEqual(['bulk-settings-group-enchants-trigger', 'bulk-settings-group-freezes-trigger']);
 	});
 
@@ -156,6 +157,13 @@ describe('SimTabsSection side switch', () => {
 });
 
 describe('SimTabsSection Upgrades modes', () => {
+	it('opens on Drops when no mode is stored', async () => {
+		mount({ powerTools: false });
+		await click(sideButton('upgrades'));
+
+		expect(selectedMode()).toEqual(['bulk-mode-drops']);
+	});
+
 	it('marks Gear as the mode in a stored Builds with power tools off', async () => {
 		const player = mount({ powerTools: false });
 		act(() => patchBulkState(player, { mode: 'builds' }));
@@ -166,6 +174,7 @@ describe('SimTabsSection Upgrades modes', () => {
 
 	it('switches to Drops from its tab without power tools', async () => {
 		const player = mount({ powerTools: false });
+		act(() => patchBulkState(player, { mode: 'gear' }));
 		await click(sideButton('upgrades'));
 
 		await click(screen.getByTestId('bulk-mode-drops'));
@@ -180,7 +189,7 @@ describe('SimTabsSection Upgrades modes', () => {
 	it('offers Builds with power tools on and opens the run card alone from it', async () => {
 		const player = mount({ powerTools: true });
 		await click(sideButton('upgrades'));
-		expect(modeTabs()).toEqual(['bulk-mode-gear', 'bulk-mode-drops', 'bulk-mode-builds', 'bulk-mode-settings']);
+		expect(modeTabs()).toEqual(['bulk-mode-drops', 'bulk-mode-gear', 'bulk-mode-builds', 'bulk-mode-settings']);
 
 		await click(screen.getByTestId('bulk-mode-builds'));
 
@@ -196,7 +205,7 @@ describe('SimTabsSection Upgrades modes', () => {
 		act(() => patchBulkState(player, { mode: 'builds' }));
 		await click(sideButton('upgrades'));
 
-		expect(modeTabs()).toEqual(['bulk-mode-gear', 'bulk-mode-drops', 'bulk-mode-settings']);
+		expect(modeTabs()).toEqual(['bulk-mode-drops', 'bulk-mode-gear', 'bulk-mode-settings']);
 		expect(groups()).toEqual(['bulk-settings-group-enchants-trigger', 'bulk-settings-group-freezes-trigger']);
 
 		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: true }));

@@ -78,7 +78,7 @@ describe('BulkTabBody', () => {
 		const store = createSimStore();
 		const player = { sim: { store, isNative: false }, storeKey: STORE_KEY } as unknown as Player<any>;
 		seedBulkSettings(player);
-		patchBulkState(player, { gearStarted: entries !== null, gearResults: entries });
+		patchBulkState(player, { mode: 'gear', gearStarted: entries !== null, gearResults: entries });
 		const host = { player, sim: player.sim } as never;
 		render(
 			<SimHostProvider host={host}>

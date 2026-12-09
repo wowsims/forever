@@ -76,7 +76,7 @@ const mount = (bulk: Partial<BulkSlice> = {}, presets: object[] = []) => {
 		},
 	});
 	seedKeyed(player.sim.store, 'players', player.storeKey, { gear: WORN_GEAR, v: zeroVersions(PLAYER_FIELDS) } as never);
-	patchBulkState(player, bulk);
+	patchBulkState(player, { mode: 'gear', ...bulk });
 	renderWithHost(<BulkGearStrip />, {
 		player,
 		sim: player.sim,

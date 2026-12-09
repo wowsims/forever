@@ -225,7 +225,7 @@ export interface StatSweepSlice {
 
 // Gear runs the current encounter and talents alone. Drops runs each picked item from the ticked sources on its own, kept
 // when it beats the worn gear. Builds runs the ticked bundles on the ticked encounters.
-export const BULK_MODES = ['gear', 'drops', 'builds'] as const;
+export const BULK_MODES = ['drops', 'gear', 'builds'] as const;
 export type BulkMode = (typeof BULK_MODES)[number];
 
 // Drops lists its results by the sources the items drop from, or by the items.
