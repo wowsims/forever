@@ -1,3 +1,4 @@
+import i18n from '@i18n/config';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
 	BLACKROCK_SPIRE,
@@ -10,7 +11,7 @@ import {
 	RIVENDARE,
 	STRATHOLME,
 } from '@testing/storybook/fixtures/bulk-drops';
-import { fn } from 'storybook/test';
+import { expect, fn, screen, userEvent, within } from 'storybook/test';
 
 import { DropsSourcesView } from './DropsSources';
 
@@ -59,3 +60,23 @@ export const Picked: Story = {
 };
 
 export const Empty: Story = { args: { tree: [], quickPicks: [] } };
+
+// Two of the Spire's three bosses ticked: Rend's hit reads picked, the Spire's partly picked and Rivendare's not.
+export const Search: Story = {
+	args: { ticked: new Set([`drop:${BLACKROCK_SPIRE}:${REND}`, `drop:${BLACKROCK_SPIRE}:${DRAKKISATH}`]), items: 4 },
+	play: async ({ canvasElement }) => {
+		await userEvent.type(within(canvasElement).getByRole('combobox'), 're');
+		const options = await screen.findAllByRole('option');
+		const hit = (label: string) => options.find(option => option.textContent.startsWith(label))?.getAttribute('aria-selected');
+		await expect(hit('Warchief Rend Blackhand')).toBe('true');
+		await expect(hit('Blackrock Spire')).toBe('false');
+		await expect(hit('Baron Rivendare')).toBe('false');
+	},
+};
+
+export const SearchNoMatch: Story = {
+	play: async ({ canvasElement }) => {
+		await userEvent.type(within(canvasElement).getByRole('combobox'), 'zzz');
+		await expect(await screen.findByText(i18n.t('bulk_tab.drops.setup.search_sources_empty'))).toBeTruthy();
+	},
+};

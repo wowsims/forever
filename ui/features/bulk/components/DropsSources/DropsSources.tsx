@@ -1,14 +1,12 @@
-import { Combobox } from '@base-ui/react/combobox';
 import i18n from '@i18n/config';
 import { Button } from '@ui-kit/Button';
 import { Chip } from '@ui-kit/Chip';
-import { Input } from '@ui-kit/FormControl';
-import { usePortalContainer } from '@ui-kit/hooks/usePortalContainer';
 import { Icon } from '@ui-kit/Icon';
 import { Pill } from '@ui-kit/Pill';
+import { SearchComboBox } from '@ui-kit/SearchComboBox';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import clsx from 'clsx';
-import { type RefObject, useId, useMemo, useRef, useState } from 'react';
+import { type RefObject, useId, useMemo, useState } from 'react';
 
 import {
 	DROPS_SEARCH_MIN_LENGTH,
@@ -52,98 +50,48 @@ const HitLabel = ({ hit }: { hit: DropsSearchHit }) => {
 	);
 };
 
+const SourceHit = ({ hit, ticked }: { hit: DropsSearchHit; ticked: ReadonlySet<string> }) => {
+	const state = dropsNodeState(hit.node, ticked);
+	return (
+		<>
+			<Icon name={HIT_ICONS[state]} fixedWidth className={state === 'unchecked' ? 'shrink-0 text-gray-400' : 'shrink-0 text-primary'} />
+			<span className="min-w-0 grow truncate">
+				<HitLabel hit={hit} />
+				{hit.detail && <span className="text-gray-400"> · {hit.detail}</span>}
+				{state === 'mixed' && <span className="sr-only">, {t('partly_picked')}</span>}
+			</span>
+			<span className="shrink-0 text-xs text-gray-400">{t('item_count', { count: hit.node.itemIds.length })}</span>
+		</>
+	);
+};
+
 type SearchProps = Pick<DropsSourcesViewProps, 'tree' | 'ticked' | 'onTick'> & { inputRef: RefObject<HTMLInputElement | null> };
 
-// Base UI's multiple combobox with the shown hits that read checked as its value, so a press on a hit toggles its node.
-// A press keeps the query and the list open, so several hits of one query can be picked in a row.
+// A hit reads as picked only while its node is wholly ticked, so a press on a partly ticked zone ticks the rest of it.
 const SourceSearch = ({ tree, ticked, onTick, inputRef }: SearchProps) => {
 	const [query, setQuery] = useState('');
-	const [open, setOpen] = useState(false);
-	const portalContainer = usePortalContainer();
-	const anchor = useRef<HTMLDivElement>(null);
-
-	const groups = useMemo(() => dropsSourceSearch(tree, query), [tree, query]);
-	const items = useMemo(() => groups.map(group => ({ value: group.category.key, label: group.category.label, items: group.hits })), [groups]);
-	const selected = groups.flatMap(group => group.hits).filter(hit => dropsNodeState(hit.node, ticked) === 'checked');
-	const searchable = query.trim().length >= DROPS_SEARCH_MIN_LENGTH;
+	const groups = useMemo(
+		() => dropsSourceSearch(tree, query).map(group => ({ key: group.category.key, label: group.category.label, items: group.hits })),
+		[tree, query],
+	);
 
 	return (
-		<Combobox.Root
-			multiple
-			autoHighlight
-			items={items}
-			filter={null}
-			value={selected}
-			onValueChange={(next: DropsSearchHit[], details) => {
-				if (details.reason !== 'item-press') return;
-				const keys = new Set(next.map(hit => hit.node.key));
-				const was = new Set(selected.map(hit => hit.node.key));
-				const changed = next.find(hit => !was.has(hit.node.key)) ?? selected.find(hit => !keys.has(hit.node.key));
-				if (changed) onTick(changed.node, keys.has(changed.node.key));
-			}}
-			inputValue={query}
-			onInputValueChange={(next, details) => {
-				if (details.isItemPress) return;
-				// Base UI clears the input once the list unmounts, which a query below the minimum does without a close.
-				if (details.reason === 'input-clear' && query.trim().length < DROPS_SEARCH_MIN_LENGTH) return;
-				setQuery(next);
-			}}
-			open={open && searchable}
-			onOpenChange={(next, details) => {
-				if (!next && details.reason === 'item-press') details.cancel();
-				else setOpen(next);
-			}}
-			itemToStringLabel={(hit: DropsSearchHit) => hit.node.label}
-			isItemEqualToValue={(a: DropsSearchHit, b: DropsSearchHit) => a.node.key === b.node.key}>
-			<Combobox.InputGroup ref={anchor} className="relative">
-				<Icon name="magnifying-glass" className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-gray-400" />
-				<Combobox.Input
-					ref={inputRef}
-					render={<Input className="pl-8" />}
-					aria-label={t('search_sources')}
-					placeholder={t('search_sources_placeholder')}
-				/>
-			</Combobox.InputGroup>
-			<Combobox.Portal container={portalContainer ?? undefined}>
-				<Combobox.Positioner className="z-dropdown w-(--anchor-width) max-w-(--available-width)" anchor={anchor} align="start" sideOffset={2}>
-					<Combobox.Popup className="flex max-h-(--available-height) flex-col border border-surface-border bg-surface-raised py-1 text-ui text-foreground shadow-popup">
-						<Combobox.Empty className="px-2 py-1 text-secondary empty:hidden">{t('search_sources_empty')}</Combobox.Empty>
-						<Combobox.List className="max-h-96 min-h-0 overflow-y-auto">
-							{(group: (typeof items)[number]) => (
-								<Combobox.Group key={group.value} items={group.items}>
-									<Combobox.GroupLabel className="px-2 pt-2 pb-1 text-xs text-gray-400 uppercase">{group.label}</Combobox.GroupLabel>
-									<Combobox.Collection>
-										{(hit: DropsSearchHit) => {
-											const state = dropsNodeState(hit.node, ticked);
-											return (
-												<Combobox.Item
-													key={hit.node.key}
-													value={hit}
-													className="flex cursor-pointer items-center gap-2 px-2 py-1 outline-none select-none data-highlighted:bg-surface-hover">
-													<Icon
-														name={HIT_ICONS[state]}
-														fixedWidth
-														className={state === 'unchecked' ? 'shrink-0 text-gray-400' : 'shrink-0 text-primary'}
-													/>
-													<span className="min-w-0 grow truncate">
-														<HitLabel hit={hit} />
-														{hit.detail && <span className="text-gray-400"> · {hit.detail}</span>}
-														{state === 'mixed' && <span className="sr-only">, {t('partly_picked')}</span>}
-													</span>
-													<span className="shrink-0 text-xs text-gray-400">
-														{t('item_count', { count: hit.node.itemIds.length })}
-													</span>
-												</Combobox.Item>
-											);
-										}}
-									</Combobox.Collection>
-								</Combobox.Group>
-							)}
-						</Combobox.List>
-					</Combobox.Popup>
-				</Combobox.Positioner>
-			</Combobox.Portal>
-		</Combobox.Root>
+		<SearchComboBox
+			query={query}
+			onQueryChange={setQuery}
+			groups={groups}
+			itemKey={hit => hit.node.key}
+			itemLabel={hit => hit.node.label}
+			isItemSelected={hit => dropsNodeState(hit.node, ticked) === 'checked'}
+			onItemPress={(hit, selected) => onTick(hit.node, selected)}
+			renderItem={hit => <SourceHit hit={hit} ticked={ticked} />}
+			label={t('search_sources')}
+			placeholder={t('search_sources_placeholder')}
+			emptyText={t('search_sources_empty')}
+			icon="magnifying-glass"
+			minQueryLength={DROPS_SEARCH_MIN_LENGTH}
+			inputRef={inputRef}
+		/>
 	);
 };
 
@@ -173,7 +121,7 @@ const SourceChip = ({ chip, ticked, listsSources, onShow, onRemove }: SourceChip
 		<li className="flex max-w-full min-w-0">
 			<Chip
 				nameProps={{
-					className: 'ui-chip-name min-w-0',
+					className: 'min-w-0',
 					'aria-label': t('show_source', { name }),
 					...(listsSources ? { 'aria-describedby': `${tooltipId}-text`, ...tooltipAnchorProps(tooltipId) } : {}),
 				}}
