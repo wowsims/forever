@@ -301,6 +301,8 @@ const pickOption = async (id: string, index: number) => {
 	await userEvent.click(screen.getAllByRole('option')[index]);
 };
 const rowFor = (name: string) => [...table().querySelectorAll('tbody tr')].find(row => row.firstElementChild?.textContent === name)!;
+const includeToggle = (name: string) => rowFor(name).querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!;
+const epValue = (name: string) => rowFor(name).querySelector('[data-column-type="ep"] [data-testid="results-avg"]')!;
 const calculate = () => popup().querySelector<HTMLButtonElement>('[data-testid="calc-weights"]')!;
 const statFilterTrigger = () => popup().querySelector<HTMLElement>('[data-testid="ep-stat-filter-button"]')!;
 const openStatFilter = () =>
@@ -676,7 +678,6 @@ describe('EpWeightsDialog', () => {
 				fireEvent.click(calculate());
 			});
 
-			const epValue = (stat: string) => rowFor(stat).querySelector('[data-column-type="ep"] [data-testid="results-avg"]')!;
 			expect(epValue('Strength').getAttribute('data-sign')).toBe('positive');
 			expect([...epValue('Strength').classList]).toEqual(['text-success']);
 			expect(epValue('Agility').getAttribute('data-sign')).toBeNull();
@@ -846,13 +847,13 @@ describe('EpWeightsDialog', () => {
 			settings.excludedStats = [Stat.StatAgility, Stat.StatCritRating];
 			renderDialog();
 
-			const toggle = rowFor('Agility').querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!;
+			const toggle = includeToggle('Agility');
 			expect([toggle.checked, toggle.disabled]).toEqual([true, true]);
 			await act(async () => {
 				fireEvent.click(calculate());
 			});
 			expect(player.computeStatWeights.mock.calls[0][0]).toEqual([Stat.StatStrength, Stat.StatAgility]);
-			expect(rowFor('Agility').querySelector('[data-column-type="ep"] [data-testid="results-avg"]')!.textContent).toBe('1.00');
+			expect(epValue('Agility').textContent).toBe('1.00');
 
 			act(() => {
 				fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
@@ -871,6 +872,7 @@ describe('EpWeightsDialog', () => {
 				[STRENGTH, 2],
 				[AGILITY, 1],
 			]);
+			STRENGTH.setProtoValue(result.hps!.weights!, 1);
 			AGILITY.setProtoValue(result.hps!.weights!, 5);
 			AGILITY.setProtoValue(result.hps!.epValues!, 5);
 			player.computeStatWeights.mockResolvedValue(result);
@@ -883,7 +885,7 @@ describe('EpWeightsDialog', () => {
 			});
 
 			act(() => player.setEpWeights(new Stats().withStat(Stat.StatAgility, 0.5)));
-			expect(rowFor('Agility').querySelector('[data-column-type="ep"] [data-testid="results-avg"]')!.getAttribute('data-sign')).toBeNull();
+			expect(epValue('Agility').getAttribute('data-sign')).toBeNull();
 
 			act(() => {
 				fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
@@ -913,7 +915,7 @@ describe('EpWeightsDialog', () => {
 			expect(call[2]).toBe(Stat.StatStrength);
 
 			act(() => player.setRefStat('dpsRefStat', Stat.StatAgility));
-			const toggle = rowFor('Agility').querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!;
+			const toggle = includeToggle('Agility');
 			expect([toggle.checked, toggle.disabled]).toEqual([false, false]);
 		});
 
@@ -930,7 +932,7 @@ describe('EpWeightsDialog', () => {
 			};
 			expect(await dpsChoices()).toContainEqual(['Spell Damage', 'true']);
 
-			const toggle = rowFor('Spell Damage').querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!;
+			const toggle = includeToggle('Spell Damage');
 			expect([toggle.checked, toggle.disabled]).toEqual([true, true]);
 			await act(async () => {
 				fireEvent.click(calculate());
@@ -943,13 +945,12 @@ describe('EpWeightsDialog', () => {
 			await pickOption('ep-ref-stat-damage', 1);
 			expect(player.getRefStat('dpsRefStat')).toBe(Stat.StatAgility);
 			expect(await dpsChoices()).toContainEqual(['Spell Damage', 'false']);
-			const spellDamageToggle = () => rowFor('Spell Damage').querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!;
-			expect([spellDamageToggle().checked, spellDamageToggle().disabled]).toEqual([true, false]);
+			expect([includeToggle('Spell Damage').checked, includeToggle('Spell Damage').disabled]).toEqual([true, false]);
 			await userEvent.click(
 				rowFor('Spell Damage').querySelector<HTMLElement>('[data-testid="swcalc-include-toggle"] [data-testid="boolean-picker-input"]')!,
 			);
 			expect(settings.excludedStats).toEqual([Stat.StatSpellDamage]);
-			expect(spellDamageToggle().checked).toBe(false);
+			expect(includeToggle('Spell Damage').checked).toBe(false);
 		});
 
 		it('divides the DPS EPs of a healer’s healing-only run by the Spell Damage DPS reference once damage shows, which that run did not weigh', async () => {
@@ -971,7 +972,7 @@ describe('EpWeightsDialog', () => {
 				host.sim.getShowDamageMetrics = () => true;
 				source.notify('ui:showDamageMetrics');
 			});
-			expect(rowFor('Agility').querySelector('[data-column-type="ep"] [data-testid="results-avg"]')!.textContent).toBe('0.00');
+			expect(epValue('Agility').textContent).toBe('0.00');
 			expect(rowFor('Spell Damage').querySelector('[data-column-type="ep"] [data-notapplicable]')).not.toBeNull();
 		});
 
@@ -983,7 +984,7 @@ describe('EpWeightsDialog', () => {
 				]),
 			);
 			settings.excludedStats = [Stat.StatCritRating];
-			player.epWeights = new Stats().withStat(Stat.StatCritRating, 4);
+			player.epWeights = new Stats().withStat(Stat.StatCritRating, 4).withStat(Stat.StatStrength, 1).withStat(Stat.StatAgility, 0.8);
 			renderDialog();
 			await act(async () => {
 				fireEvent.click(calculate());
@@ -994,7 +995,7 @@ describe('EpWeightsDialog', () => {
 			act(() => {
 				fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
 			});
-			expect(player.epWeights.getStat(Stat.StatCritRating)).toBe(4);
+			expect([Stat.StatCritRating, Stat.StatStrength, Stat.StatAgility].map(stat => player.epWeights.getStat(stat))).toEqual([4, 1, 0.8]);
 		});
 
 		it('runs against the DPS reference stat with no metric shown', async () => {
