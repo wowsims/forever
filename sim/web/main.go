@@ -395,9 +395,11 @@ func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.Pro
 			silence.Reset(asyncProgressSilenceTimeout)
 			simProgress.latestProgress.Store(progMetric)
 			if core.IsFinalProgress(progMetric) {
-				// What is left is a poll reading the final progress, or the poll check dropping it.
+				// What is left is a poll reading the final progress, or the poll check dropping it a full timeout
+				// from now, as a page gone quiet gets after an abort.
 				reporter = nil
 				silence.Stop()
+				simProgress.polled()
 			}
 		}
 	}

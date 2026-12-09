@@ -11,7 +11,7 @@ import (
 type asyncProgress struct {
 	id             string
 	latestProgress atomic.Value
-	lastPoll       atomic.Pointer[time.Time] // The run's start, its last /asyncProgress read, or its last abort for want of one.
+	lastPoll       atomic.Pointer[time.Time] // The run's start, its last /asyncProgress read, its final progress, or its last abort for want of a read.
 	finalRead      chan struct{}             // Closed when a poll reads the final progress and drops the entry.
 }
 
