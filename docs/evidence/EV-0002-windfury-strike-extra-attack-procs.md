@@ -113,7 +113,7 @@ damage rolls it again.
 - Game build: 1.60.1.71309 and 1.60.1.71346 by report date, after the hotfix of 2026-12-08 at about 21:00 UTC; whether
   each player relogged is not recorded
 - Date: parents from 2026-12-08 21:00 UTC to 2026-12-09 05:00 UTC
-- Pull request: not recorded
+- Pull request: #1486
 
 Count as §Count of the 2026-11-21 to 2026-12-04 reports counts.
 

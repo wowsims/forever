@@ -85,7 +85,7 @@ jqMzKCVw2pQDNYrh 1, 2; kL7chzHqxmZPtd14 1; kpMx7HTQGZKb62Xc 2, 5.
 - Game build: 1.60.1.71309 and 1.60.1.71346 by report date, after the hotfix of 2026-12-08 at about 21:00 UTC; whether
   each player relogged is not recorded
 - Date: casts from 2026-12-08 21:00 UTC to 2026-12-09 05:00 UTC
-- Pull request: not recorded
+- Pull request: #1486
 
 For Iceblade Hacker, count as EV-0195 §Count of the 2026-12-08 to 2026-12-09 reports counts. An Execute cast 20662
 takes its damage 20647 as its own hit.
