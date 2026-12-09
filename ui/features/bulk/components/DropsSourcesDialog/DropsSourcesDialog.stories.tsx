@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { BLACKROCK_SPIRE, DRAKKISATH, dropsAllSourcesTreeFixture, REND, RIVENDARE, STRATHOLME } from '@testing/storybook/fixtures/bulk-drops';
-import { fn } from 'storybook/test';
+import { BLACKROCK_SPIRE, DRAKKISATH, dropsAllSourcesTreeFixture, REND, RIVENDARE, STRATHOLME, WYRMTHALAK } from '@testing/storybook/fixtures/bulk-drops';
+import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { DropsSourcesDialogView } from './DropsSourcesDialog';
 
@@ -19,6 +19,10 @@ const meta = {
 			'drop:0:other:World Drop',
 		]),
 		onTick: fn(),
+		dungeonLevels: new Map([
+			[BLACKROCK_SPIRE, 58],
+			[STRATHOLME, 60],
+		]),
 	},
 	argTypes: { tree: { control: false }, ticked: { control: false } },
 } satisfies Meta<typeof DropsSourcesDialogView>;
@@ -33,6 +37,19 @@ export const Default: Story = {};
 export const FromChip: Story = { args: { target: `drop:${BLACKROCK_SPIRE}` } };
 
 export const NothingTicked: Story = { args: { ticked: new Set() } };
+
+// Blackrock Spire wholly ticked, Stratholme not at all: each tile's box in its two other states.
+export const ZoneTicked: Story = {
+	args: { ticked: new Set([REND, DRAKKISATH, WYRMTHALAK].map(npc => `drop:${BLACKROCK_SPIRE}:${npc}`)) },
+	play: async ({ args, canvasElement }) => {
+		const dialog = within(canvasElement.ownerDocument.body);
+		const spire = dialog.getByText('Blackrock Spire').closest<HTMLElement>('[data-testid="check-tile"]')!;
+		await expect(within(spire).getByRole('checkbox').getAttribute('aria-checked')).toBe('true');
+		await expect(within(spire).getByTestId('drops-source-level')).toBeVisible();
+		await userEvent.click(dialog.getByText('Stratholme'));
+		await expect(args.onTick).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Stratholme' }), true);
+	},
+};
 
 // A phone's width: the dialog fills the screen and the tiles stack in one column.
 export const Phone: Story = { globals: { viewport: { value: 'mobile1', isRotated: false } } };

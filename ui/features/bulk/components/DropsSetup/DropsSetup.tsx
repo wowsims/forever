@@ -1,7 +1,5 @@
-import { useFiltersMenuPlayerProps } from '@features/gear/hooks/useFiltersMenuPlayerProps';
-import { filterOptionsOf } from '@features/gear/model/filter_options';
+import { useFiltersMenu } from '@features/gear/hooks/useFiltersMenu';
 import { Profession } from '@generated/proto/common';
-import { DatabaseFilters } from '@generated/proto/ui';
 import { usePlayer } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { bulkState } from '@sim/settings/bulk_settings';
@@ -10,10 +8,10 @@ import { type ReactNode, type RefObject, useMemo, useRef, useState } from 'react
 
 import { useBulkState } from '../../hooks/useBulkState';
 import { useDropsSetup } from '../../hooks/useDropsSetup';
-import { dropsActiveFilterCount, dropsDefaultFilters, dropsHiddenIds } from '../../model/drops/filters';
+import { dropsDefaultFilters, dropsHiddenIds } from '../../model/drops/filters';
 import { dropsPickableIds, dropsTickCount } from '../../model/drops/items';
 import { DROPS_RAIL_ALL, type DropsGrouping, dropsSlotRailKey } from '../../model/drops/rail';
-import { dropsFiltersOf, setDropsFilters, setDropsItemsIncluded, setDropsSources } from '../../model/drops/settings';
+import { setDropsFilters, setDropsItemsIncluded, setDropsSources } from '../../model/drops/settings';
 import { dropsQuickPicks, type DropsSourceNode, dropsTicksAfter } from '../../model/drops/sources';
 import { DropsItemsCardView } from '../DropsItemsCard';
 import { DropsItemsDialogView } from '../DropsItemsDialog';
@@ -26,34 +24,24 @@ export interface DropsSetupViewProps {
 }
 
 export const DropsSetupView = ({ sources, items }: DropsSetupViewProps) => (
-	<div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start" data-testid="drops-setup">
-		<Box className="grid content-start gap-4" testId="drops-setup-sources">
-			{sources}
-		</Box>
-		<Box className="grid content-start gap-4" testId="drops-setup-items">
-			{items}
-		</Box>
+	<div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
+		<Box className="grid content-start gap-4">{sources}</Box>
+		<Box className="grid content-start gap-4">{items}</Box>
 	</div>
 );
 
-// Which dialog is open, the source the sources dialog opens on, the slot the items dialog opens on, and the items
-// dialog's grouping, search and pick are the pane's own state. The settings keep the sources, the excluded ids, the
-// filters and the preset pick.
+// Which dialog is open, the source the sources dialog opens on, the entry the items dialog opens on and its grouping
+// are the pane's own state. The items dialog keeps its search and rail pick. The settings keep the sources, the
+// excluded ids and the filters.
 export const DropsSetup = () => {
 	const player = usePlayer();
 	const playerClass = player.getPlayerClass();
-	const playerProps = useFiltersMenuPlayerProps(player);
 	const { tree, ticked, list, names, dungeonLevels } = useDropsSetup();
 	const stored = useBulkState(slice => slice.dropsFilters);
 	const filters = useMemo(() => stored ?? dropsDefaultFilters(playerClass), [stored, playerClass]);
-	const options = useMemo(
-		() =>
-			filterOptionsOf(
-				list.items.map(entry => entry.item),
-				() => undefined,
-			),
-		[list],
-	);
+	const items = useMemo(() => list.items.map(entry => entry.item), [list]);
+	// One list holds both hands' weapons, so the menu shows one speed pair, which bounds every weapon but an off-hand-only one.
+	const filtersMenu = { ...useFiltersMenu({ filters, setFilters: next => setDropsFilters(player, next), items }), canDualWield: false };
 	const profession1 = usePlayerStore('profession1');
 	const profession2 = usePlayerStore('profession2');
 	const professions = useMemo(() => [profession1, profession2].filter(profession => profession !== Profession.ProfessionUnknown), [profession1, profession2]);
@@ -103,6 +91,7 @@ export const DropsSetup = () => {
 						tree={tree}
 						ticked={ticked}
 						onTick={onTick}
+						dungeonLevels={dungeonLevels}
 					/>
 				</>
 			}
@@ -128,20 +117,8 @@ export const DropsSetup = () => {
 						onGroupingChange={setGrouping}
 						tree={tree}
 						names={names}
-						filters={filters}
 						hidden={hidden}
-						activeFilters={dropsActiveFilterCount(filters, playerClass)}
-						filtersMenu={{
-							onFiltersChange: edit => {
-								const next = DatabaseFilters.clone(dropsFiltersOf(player));
-								edit(next);
-								setDropsFilters(player, next);
-							},
-							...playerProps,
-							...options,
-							// The dialog has no quality row.
-							itemQualities: [],
-						}}
+						filtersMenu={filtersMenu}
 						onIncludedChange={(ids, included) => setDropsItemsIncluded(player, ids, included)}
 					/>
 				</>

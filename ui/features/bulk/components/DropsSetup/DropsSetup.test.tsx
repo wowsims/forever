@@ -35,7 +35,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { dropsFiltersOf, setDropsFilters } from '../../model/drops/settings';
+import { dropsDefaultFilters } from '../../model/drops/filters';
+import { setDropsFilters } from '../../model/drops/settings';
 import { DropsSetup } from './DropsSetup';
 
 // Appends the values a string takes to its key, so a test reads the numbers in the text.
@@ -137,6 +138,8 @@ const shownTab = () =>
 		.find(tab => tab.getAttribute('aria-selected') === 'true')?.textContent;
 const showButton = (name: string) => screen.getByRole('button', { name: `${SETUP}.show_source name=${name}` });
 const closeSources = () => fireEvent.click(within(sourcesDialog()).getByRole('button', { name: 'common.close' }));
+// A dungeon's tile names its level, the highest level its loot needs.
+const SPIRE_TILE = `${SETUP}.source_level name=Blackrock Spire level=58`;
 const SPIRE_CHIP = `Blackrock Spire, ${SETUP}.sources_of ticked=2 total=3`;
 const tickSpireButWyrmthalak = () =>
 	act(() => patchBulkState(player, { dropsSources: [...BRS_LEAVES.filter(leaf => leaf !== key(BLACKROCK_SPIRE, WYRMTHALAK)), WORLD_DROP] }, ['settings']));
@@ -168,7 +171,7 @@ const searchValue = () => (within(dialog()).getByTestId('drops-items-search') as
 // Stores the dialog's filters after an edit, as its filters menu does.
 const hide = (edit: (filters: DatabaseFilters) => void) =>
 	act(() => {
-		const filters = DatabaseFilters.clone(dropsFiltersOf(player));
+		const filters = DatabaseFilters.clone(bulkState(player).dropsFilters ?? dropsDefaultFilters(player.getPlayerClass()));
 		edit(filters);
 		setDropsFilters(player, filters);
 	});
@@ -297,18 +300,18 @@ describe('DropsSetup', () => {
 		tickSpireButWyrmthalak();
 		browse();
 		fireEvent.click(within(sourcesDialog()).getAllByRole('tab')[2]);
-		expect(shownTab()).toBe(`${WORLD_DROPS}1 / 1`);
+		expect(shownTab()).toBe(`${WORLD_DROPS}1/1`);
 		closeSources();
 
 		fireEvent.click(showButton(SPIRE_CHIP));
 
-		expect(shownTab()).toBe(`${DUNGEONS}1 / 2`);
+		expect(shownTab()).toBe(`${DUNGEONS}1/2`);
 		expect(screen.getByRole('button', { name: /^Overlord Wyrmthalak/ }).getAttribute('aria-pressed')).toBe('false');
 
 		closeSources();
 		fireEvent.click(showButton(WORLD_DROPS));
 
-		expect(shownTab()).toBe(`${WORLD_DROPS}1 / 1`);
+		expect(shownTab()).toBe(`${WORLD_DROPS}1/1`);
 	});
 
 	it('focuses the box of the tile a chip opens the source list on', async () => {
@@ -316,15 +319,15 @@ describe('DropsSetup', () => {
 
 		fireEvent.click(showButton(SPIRE_CHIP));
 
-		await waitFor(() => expect(document.activeElement).toBe(box('Blackrock Spire')));
+		await waitFor(() => expect(document.activeElement).toBe(box(SPIRE_TILE)));
 	});
 
 	it('returns focus to the search when the chip that opened the source list is gone at its close', async () => {
 		tickSpireButWyrmthalak();
 		showButton(SPIRE_CHIP).focus();
 		fireEvent.click(showButton(SPIRE_CHIP));
-		fireEvent.click(box('Blackrock Spire'));
-		fireEvent.click(box('Blackrock Spire'));
+		fireEvent.click(box(SPIRE_TILE));
+		fireEvent.click(box(SPIRE_TILE));
 		expect(chips()).toEqual([`${WORLD_DROPS}1`]);
 
 		closeSources();
@@ -354,13 +357,20 @@ describe('DropsSetup', () => {
 	it('browses every category as tabs of tiles, ticks a zone from its tile and one boss from inside it', () => {
 		browse();
 
-		expect(tabs()).toEqual([`${DUNGEONS}0 / 2`, 'bulk_tab.drops.sources.categories.drop_raid0 / 1', `${WORLD_DROPS}0 / 1`]);
+		expect(tabs()).toEqual([`${DUNGEONS}0/2`, 'bulk_tab.drops.sources.categories.drop_raid0/1', `${WORLD_DROPS}0/1`]);
+		expect(screen.getAllByTestId('drops-source-level').map(pill => pill.textContent)).toEqual([
+			`${SETUP}.level_tag level=58`,
+			`${SETUP}.level_tag level=58`,
+		]);
+		fireEvent.click(within(sourcesDialog()).getAllByRole('tab')[1]);
+		expect(within(box('Molten Core').closest<HTMLElement>('[data-testid="check-tile"]')!).queryByTestId('drops-source-level')).toBeNull();
+		fireEvent.click(within(sourcesDialog()).getAllByRole('tab')[0]);
 
-		fireEvent.click(box('Blackrock Spire'));
+		fireEvent.click(box(SPIRE_TILE));
 
 		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual(BRS_LEAVES);
-		expect(box('Blackrock Spire').getAttribute('aria-checked')).toBe('true');
-		expect(tabs()[0]).toBe(`${DUNGEONS}1 / 2`);
+		expect(box(SPIRE_TILE).getAttribute('aria-checked')).toBe('true');
+		expect(tabs()[0]).toBe(`${DUNGEONS}1/2`);
 		expect(screen.queryByRole('button', { name: /^Overlord Wyrmthalak/ })).toBeNull();
 
 		const bosses = screen.getByRole('button', { name: `${SETUP}.show_sources name=Blackrock Spire` });
@@ -371,10 +381,10 @@ describe('DropsSetup', () => {
 		fireEvent.click(wyrmthalak());
 
 		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual(BRS_LEAVES.filter(leaf => leaf !== key(BLACKROCK_SPIRE, WYRMTHALAK)));
-		expect(box('Blackrock Spire').getAttribute('aria-checked')).toBe('mixed');
+		expect(box(SPIRE_TILE).getAttribute('aria-checked')).toBe('mixed');
 		expect(wyrmthalak().getAttribute('aria-pressed')).toBe('false');
 
-		fireEvent.click(box('Blackrock Spire'));
+		fireEvent.click(box(SPIRE_TILE));
 
 		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual(BRS_LEAVES);
 	});
@@ -633,6 +643,27 @@ describe('DropsSetup', () => {
 		expect(rail()[0]).toBe(`${SETUP}.all7/7`);
 	});
 
+	it('leaves the arrow keys to the focused list, and steps the rail from a row’s box', () => {
+		tickEndgame();
+		openDialog();
+		const before = picked();
+
+		fireEvent.keyDown(screen.getByTestId('drops-item-list'), { key: 'ArrowDown' });
+		expect(picked()).toBe(before);
+
+		fireEvent.keyDown(within(listRows()[0]).getByRole('checkbox'), { key: 'ArrowDown' });
+		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`);
+	});
+
+	it('shows a dual wielder one weapon speed pair, as one list holds both hands', () => {
+		tickEndgame();
+		openDialog();
+		fireEvent.click(within(dialog()).getByTestId('drops-items-filters-button'));
+
+		expect(document.getElementById('filters-min-weapon-speed')).not.toBeNull();
+		expect(document.getElementById('filters-min-oh-weapon-speed')).toBeNull();
+	});
+
 	it('takes the items the filters hide out of the list, counts them in the bar under it and in the rail’s counts and boxes, and stores the filters per spec', () => {
 		tickEndgame();
 		openDialog();
@@ -802,7 +833,6 @@ describe('DropsSetup', () => {
 		openDialog();
 
 		const worn = row(WORN_ITEM_ID)!;
-		expect(worn.hasAttribute('data-worn')).toBe(true);
 		expect(within(worn).getByRole('checkbox').getAttribute('aria-disabled')).toBe('true');
 		expect(within(worn).getByText('bulk_tab.drops.worn')).toBeTruthy();
 		expect(box('Mark of the Dragon Lord').getAttribute('aria-checked')).toBe('false');
@@ -842,7 +872,7 @@ describe('DropsSetup', () => {
 		tickEndgame();
 		openDialog();
 		expect(row(ALLIANCE_ITEM_ID)).toBeTruthy();
-		expect(row(WEARABLE_ITEM_ID)!.hasAttribute('data-worn')).toBe(false);
+		expect(within(row(WEARABLE_ITEM_ID)!).getByRole('checkbox').getAttribute('aria-disabled')).not.toBe('true');
 
 		// Orc is Horde: the Alliance-only item leaves.
 		act(() => patchKeyed(player.sim.store, 'players', player.storeKey, { race: Race.RaceOrc }, ['race']));
@@ -852,7 +882,7 @@ describe('DropsSetup', () => {
 		// Wearing an item greys its row out.
 		worn.push(WEARABLE_ITEM_ID);
 		act(() => patchKeyed(player.sim.store, 'players', player.storeKey, {}, ['gear']));
-		expect(row(WEARABLE_ITEM_ID)!.hasAttribute('data-worn')).toBe(true);
+		expect(within(row(WEARABLE_ITEM_ID)!).getByRole('checkbox').getAttribute('aria-disabled')).toBe('true');
 
 		// Every fixture item is above the gear picker's Max ilvl of 1 and still listed.
 		const listed = rowIds();

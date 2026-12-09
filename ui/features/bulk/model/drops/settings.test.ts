@@ -14,7 +14,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { dropsDefaultFilters, dropsPassesFilters } from './filters';
 import {
-	dropsFiltersOf,
 	dropsRequestSettings,
 	dropsSetupFor,
 	setDropsCombinedGain,
@@ -249,14 +248,14 @@ describe('Drops setters', () => {
 		expect([bulkState(player).dropsCombinedGain, stored()?.dropsCombinedGain, settingsVersion()]).toEqual([true, true, before]);
 	});
 
-	it('reads the class defaults until the filters are set, then stores them without recounting', () => {
-		expect(dropsFiltersOf(player)).toEqual(dropsDefaultFilters(player.getPlayerClass()));
+	it('stores no filters until they are set, then stores them without recounting', () => {
+		expect(bulkState(player).dropsFilters).toBeNull();
 
 		const before = settingsVersion();
 		const narrowed = DatabaseFilters.create({ ...dropsDefaultFilters(player.getPlayerClass()), armorTypes: [ArmorType.ArmorTypeMail], minIlvl: 55 });
 		setDropsFilters(player, narrowed);
 
-		expect([dropsFiltersOf(player), stored()?.dropsFilters, settingsVersion()]).toEqual([narrowed, narrowed, before]);
+		expect([bulkState(player).dropsFilters, stored()?.dropsFilters, settingsVersion()]).toEqual([narrowed, narrowed, before]);
 	});
 });
 
@@ -268,7 +267,7 @@ describe('Drops filters', () => {
 
 		setDropsFilters(player, DatabaseFilters.create({ ...dropsDefaultFilters(player.getPlayerClass()), armorTypes: [ArmorType.ArmorTypeMail] }));
 
-		expect(dropsPassesFilters(CHEST, dropsFiltersOf(player))).toBe(false);
+		expect(dropsPassesFilters(CHEST, bulkState(player).dropsFilters!)).toBe(false);
 		expect(sentIds()).toEqual(sent);
 	});
 });

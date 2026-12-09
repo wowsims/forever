@@ -1,4 +1,5 @@
-import { ArmorType, RangedWeaponType, Stat, WeaponType } from '@generated/proto/common';
+import { activeFilterCount } from '@features/gear/model/active_filters';
+import { ArmorType, ItemQuality, RangedWeaponType, Stat, WeaponType } from '@generated/proto/common';
 import { DatabaseFilters } from '@generated/proto/ui';
 import { PlayerSpecs } from '@sim/player/specs';
 import {
@@ -15,7 +16,7 @@ import {
 } from '@testing/storybook/fixtures/bulk-drops';
 import { describe, expect, it } from 'vitest';
 
-import { dropsActiveFilterCount, dropsDefaultFilters, dropsHiddenIds, dropsMatchesSearch, dropsPassesFilters } from './filters';
+import { DROPS_FILTER_ROWS, dropsDefaultFilters, dropsHiddenIds, dropsMatchesSearch, dropsPassesFilters } from './filters';
 import type { DropsItemList } from './items';
 
 const WARRIOR = PlayerSpecs.getPlayerClass(PlayerSpecs.DpsWarrior);
@@ -67,19 +68,23 @@ describe('dropsMatchesSearch', () => {
 	});
 });
 
-describe('dropsActiveFilterCount', () => {
-	it('counts nothing at the defaults, and each narrowed row once', () => {
-		expect(dropsActiveFilterCount(dropsDefaultFilters(WARRIOR), WARRIOR)).toBe(0);
+describe('DROPS_FILTER_ROWS', () => {
+	const count = (filters: DatabaseFilters) =>
+		activeFilterCount(filters, DROPS_FILTER_ROWS, { ...WARRIOR, weaponTypes: WARRIOR.weaponTypes.map(({ weaponType }) => weaponType) });
+
+	it('count nothing at the defaults, each narrowed row once, and no filter of a row the dialog leaves out', () => {
+		expect(count(dropsDefaultFilters(WARRIOR))).toBe(0);
 		expect(
-			dropsActiveFilterCount(
+			count(
 				filtersWith({
 					minIlvl: 60,
 					itemStats: [Stat.StatStrength, Stat.StatAgility],
 					armorTypes: [ArmorType.ArmorTypePlate],
 					rangedWeaponTypes: [RangedWeaponType.RangedWeaponTypeBow],
 					maxMhWeaponSpeed: 2.6,
+					itemQualities: [ItemQuality.ItemQualityEpic],
+					hideWorldDrops: true,
 				}),
-				WARRIOR,
 			),
 		).toBe(5);
 	});

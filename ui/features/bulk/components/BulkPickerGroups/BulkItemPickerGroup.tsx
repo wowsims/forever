@@ -6,6 +6,7 @@ import type { BulkSimItemSlot } from '@sim/bulk/utils';
 import { Button } from '@ui-kit/Button';
 import { ContentBlock } from '@ui-kit/ContentBlock';
 import { Icon } from '@ui-kit/Icon';
+import { ItemCellIcon } from '@ui-kit/ItemCell';
 
 import { BulkItemPicker } from './BulkItemPicker';
 
@@ -36,9 +37,11 @@ export const BulkItemPickerGroup = ({ bulkSlot, entries, onAddItem }: BulkItemPi
 				aria-label={i18n.t('bulk_tab.picker.add_items_to', { slot: slotName })}
 				data-testid="bulk-add-items"
 				onClick={onAddItem}>
-				<span className="ui-item-picker-icon-wrapper flex items-center justify-center text-xl" data-size="md">
-					<Icon name="plus" />
-				</span>
+				<ItemCellIcon size="md">
+					<span className="flex size-full items-center justify-center text-xl">
+						<Icon name="plus" />
+					</span>
+				</ItemCellIcon>
 				{i18n.t('bulk_tab.picker.add_items')}
 			</Button>
 		</ContentBlock>

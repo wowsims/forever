@@ -1,15 +1,15 @@
-import { Checkbox } from '@base-ui/react/checkbox';
 import { Tabs } from '@base-ui/react/tabs';
 import i18n from '@i18n/config';
 import { Box } from '@ui-kit/Box';
 import { Button } from '@ui-kit/Button';
+import { CheckTile } from '@ui-kit/CheckTile';
 import { Dialog } from '@ui-kit/Dialog';
 import { DisclosureChevron, Icon } from '@ui-kit/Icon';
 import { Pill } from '@ui-kit/Pill';
 import { TabNav } from '@ui-kit/TabNav';
-import { type RefObject, useEffect, useId, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 
-import { type DropsNodeState, dropsNodeState, dropsNodeTicks, type DropsSourceNode } from '../../model/drops/sources';
+import { type DropsNodeState, dropsNodeState, dropsNodeTicks, type DropsSourceNode, dropsZoneId } from '../../model/drops/sources';
 
 export interface DropsSourcesDialogViewProps {
 	open: boolean;
@@ -17,6 +17,8 @@ export interface DropsSourcesDialogViewProps {
 	tree: readonly DropsSourceNode[];
 	ticked: ReadonlySet<string>;
 	onTick: (node: DropsSourceNode, checked: boolean) => void;
+	/** Each dungeon zone's level, which its tile shows after the name. */
+	dungeonLevels?: ReadonlyMap<number, number>;
 	/** The key of a category or of a node under one. The dialog opens on its tab, with its tile open, in view and focused. */
 	target?: string | null;
 	/** Where focus goes at the close. An empty one leaves it to the dialog. */
@@ -42,19 +44,22 @@ const tileMeta = (node: DropsSourceNode, state: DropsNodeState, ticked: Readonly
 
 interface SourceTileProps {
 	node: DropsSourceNode;
+	/** A dungeon's level. */
+	level?: number;
 	ticked: ReadonlySet<string>;
 	onTick: DropsSourcesDialogViewProps['onTick'];
 	/** Only the target's tile has one: it takes the box the dialog focuses. */
 	focusRef: RefObject<HTMLElement | null> | null;
 }
 
-const SourceTile = ({ node, ticked, onTick, focusRef }: SourceTileProps) => {
+// A press anywhere on the tile but its fold-out ticks or unticks the whole node, and on a partly ticked one ticks the
+// rest. The fold-out is a separate button.
+const SourceTile = ({ node, level, ticked, onTick, focusRef }: SourceTileProps) => {
 	const zone = node.children.length > 0;
 	const targeted = focusRef !== null;
 	const [open, setOpen] = useState(false);
 	const [wasTargeted, setWasTargeted] = useState(false);
 	const frame = useRef<HTMLDivElement>(null);
-	const metaId = useId();
 	const state = dropsNodeState(node, ticked);
 	// A tile can stay mounted from an earlier opening, so its sources fold out whenever it becomes the target.
 	if (targeted !== wasTargeted) {
@@ -71,38 +76,39 @@ const SourceTile = ({ node, ticked, onTick, focusRef }: SourceTileProps) => {
 			ref={frame}
 			border="surface-border"
 			data-state={state}
-			className="grid content-start gap-2 bg-surface data-[state=checked]:border-primary data-[state=checked]:bg-primary-dampened data-[state=mixed]:border-dashed data-[state=mixed]:border-primary"
-			testId="drops-source-tile">
-			<div className="flex items-start gap-2">
-				<Checkbox.Root
-					ref={focusRef}
-					checked={state === 'checked'}
-					indeterminate={state === 'mixed'}
-					onCheckedChange={checked => onTick(node, checked)}
-					aria-label={node.label}
-					aria-describedby={metaId}
-					className="flex min-w-0 grow cursor-pointer items-start gap-2 text-left outline-none select-none focus-visible:focus-ring">
-					<span className="grid min-w-0 grow gap-1">
+			className="grid content-start gap-2 bg-surface data-[state=checked]:border-primary data-[state=checked]:bg-primary-dampened data-[state=mixed]:border-dashed data-[state=mixed]:border-primary">
+			<CheckTile
+				boxRef={focusRef}
+				className="select-none"
+				size="xs"
+				value={state === 'checked'}
+				indeterminate={state === 'mixed'}
+				onChange={checked => onTick(node, checked)}
+				aria-label={level ? t('source_level', { name: node.label, level }) : undefined}
+				title={
+					<>
 						<span className="truncate font-semibold">{node.label}</span>
-						<span id={metaId} className="text-xs text-gray-400">
-							{tileMeta(node, state, ticked)}
-						</span>
-					</span>
-					<Checkbox.Indicator className="shrink-0 text-primary">
-						<Icon name={state === 'mixed' ? 'minus' : 'check'} />
-					</Checkbox.Indicator>
-				</Checkbox.Root>
-				{zone && (
-					<Button
-						iconOnly
-						aria-label={t('show_sources', { name: node.label })}
-						aria-expanded={open}
-						className="shrink-0 text-gray-400"
-						onClick={() => setOpen(wasOpen => !wasOpen)}>
-						<DisclosureChevron open={open} className="size-4" />
-					</Button>
-				)}
-			</div>
+						{level ? (
+							<Pill size="xs" rounded="xs" className="shrink-0 tabular-nums" testId="drops-source-level">
+								{t('level_tag', { level })}
+							</Pill>
+						) : null}
+					</>
+				}
+				meta={tileMeta(node, state, ticked)}
+				trailing={
+					zone && (
+						<Button
+							iconOnly
+							aria-label={t('show_sources', { name: node.label })}
+							aria-expanded={open}
+							className="shrink-0 text-gray-400"
+							onClick={() => setOpen(wasOpen => !wasOpen)}>
+							<DisclosureChevron open={open} className="size-4" />
+						</Button>
+					)
+				}
+			/>
 			{open && (
 				<div className="-mx-2 -mb-2 flex flex-wrap gap-2 bg-background p-2">
 					{node.children.map(source => {
@@ -128,7 +134,7 @@ const SourceTile = ({ node, ticked, onTick, focusRef }: SourceTileProps) => {
 };
 
 // Only the open tab mounts its tiles, since Quests and Vendors hold many zones.
-export const DropsSourcesDialogView = ({ open, onOpenChange, tree, ticked, onTick, target = null, finalFocus }: DropsSourcesDialogViewProps) => {
+export const DropsSourcesDialogView = ({ open, onOpenChange, tree, ticked, onTick, dungeonLevels, target = null, finalFocus }: DropsSourcesDialogViewProps) => {
 	const [tab, setTab] = useState<string | null>(null);
 	const [shownTarget, setShownTarget] = useState<string | null>(null);
 	const targetBox = useRef<HTMLElement>(null);
@@ -162,7 +168,7 @@ export const DropsSourcesDialogView = ({ open, onOpenChange, tree, ticked, onTic
 									<span className="flex items-center gap-2">
 										{category.label}
 										<Pill size="xs" tone={reached > 0 ? 'primary' : 'neutral'} className="tabular-nums">
-											{reached} / {category.children.length}
+											{reached}/{category.children.length}
 										</Pill>
 									</span>
 								),
@@ -176,7 +182,14 @@ export const DropsSourcesDialogView = ({ open, onOpenChange, tree, ticked, onTic
 							id={tabId(category)}
 							className="grid grid-cols-1 content-start items-start gap-2 pt-4 sm:grid-cols-2 lg:grid-cols-3">
 							{category.children.map(child => (
-								<SourceTile key={child.key} node={child} ticked={ticked} onTick={onTick} focusRef={child.key === target ? targetBox : null} />
+								<SourceTile
+									key={child.key}
+									node={child}
+									level={category.key === 'drop_dungeon' ? dungeonLevels?.get(dropsZoneId(child.key)) : undefined}
+									ticked={ticked}
+									onTick={onTick}
+									focusRef={child.key === target ? targetBox : null}
+								/>
 							))}
 						</Tabs.Panel>
 					))}

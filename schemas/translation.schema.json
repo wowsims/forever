@@ -5043,6 +5043,12 @@
 								"show_sources": {
 									"type": "string"
 								},
+								"source_level": {
+									"type": "string"
+								},
+								"level_tag": {
+									"type": "string"
+								},
 								"by_slot": {
 									"type": "string"
 								},
@@ -5126,6 +5132,8 @@
 								"sources_picked",
 								"sources_not_picked",
 								"show_sources",
+								"source_level",
+								"level_tag",
 								"by_slot",
 								"all_of",
 								"by_source",

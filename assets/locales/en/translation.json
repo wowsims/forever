@@ -1418,6 +1418,8 @@
 				"sources_picked": "Picked: {{names}}",
 				"sources_not_picked": "Not picked: {{names}}",
 				"show_sources": "Sources in {{name}}",
+				"source_level": "{{name}}, level {{level}}",
+				"level_tag": "LVL {{level}}",
 				"by_slot": "By slot",
 				"by_source": "By source",
 				"empty": "Pick a source to list its items.",

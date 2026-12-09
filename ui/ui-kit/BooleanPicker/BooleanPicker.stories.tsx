@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
-import { BooleanPicker, type BooleanPickerProps } from './BooleanPicker';
+import { BooleanPicker, BooleanPickerBox, type BooleanPickerProps } from './BooleanPicker';
 
 const BooleanPickerStory = ({ value: initialValue, onChange, ...props }: BooleanPickerProps) => {
 	const [value, setValue] = useState(initialValue);
@@ -88,8 +88,25 @@ export const Compact: Story = {
 	render: args => (
 		<div className="flex items-center gap-2">
 			<BooleanPickerStory {...args} label={undefined} size="xs" value />
-			<BooleanPickerStory {...args} id="boolean-picker-compact" label={undefined} aria-label="Compact" compact value />
-			<BooleanPickerStory {...args} id="boolean-picker-compact-mixed" label={undefined} aria-label="Compact, partly ticked" compact indeterminate />
+			<BooleanPickerStory {...args} id="boolean-picker-compact" label={undefined} aria-label="Compact" density="compact" value />
+			<BooleanPickerStory
+				{...args}
+				id="boolean-picker-compact-mixed"
+				label={undefined}
+				aria-label="Compact, partly ticked"
+				density="compact"
+				indeterminate
+			/>
+		</div>
+	),
+};
+// The box alone, drawn inside an element that is the checkbox itself: unticked, ticked and mixed.
+export const BoxAlone: Story = {
+	render: () => (
+		<div className="flex items-center gap-2">
+			<BooleanPickerBox checked={false} size="xs" />
+			<BooleanPickerBox checked size="xs" />
+			<BooleanPickerBox checked={false} indeterminate size="xs" />
 		</div>
 	),
 };

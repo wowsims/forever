@@ -20,14 +20,14 @@ import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 
-import { activeFilterCount } from '../../model/active_filters';
+import { useFiltersMenuPlayerProps } from '../../hooks/useFiltersMenuPlayerProps';
+import { activeFilterCount, filtersMenuRows } from '../../model/active_filters';
 import { applyFavourite, isItemFavourited } from '../../model/favourites';
 import { getItemIdByItemType } from '../../model/item_ids';
 import { matchesSearch } from '../../model/item_search';
 import { defaultSortBy, ItemListSortBy, slotSortsByEP, sortItemIdxs } from '../../model/item_sort';
 import { type ItemDataFields, type ItemListType, SelectorModalTabs } from '../../types';
-import { FiltersMenu } from '../FiltersMenu';
-import { FiltersButton } from '../FiltersMenu/FiltersButton';
+import { FiltersButton, FiltersMenu } from '../FiltersMenu';
 import { ItemListHeaderRow } from './ItemListHeaderRow';
 import { ItemListRow } from './ItemListRow';
 import { removeButtonLabel, type SelectorTab } from './utils';
@@ -155,6 +155,7 @@ export const ItemList = ({ tab, slot, itemSlots, equippedItem }: ItemListProps) 
 	const tooltipId = useId();
 
 	const filters = useStoreSubscribe(subscribeSimField(sim, 'filters'), () => sim.getFilters());
+	const filterTypes = useFiltersMenuPlayerProps(player);
 	const phase = useSimStore('phase');
 	const race = usePlayerStore('race');
 	const faction = player.getFaction();
@@ -248,7 +249,7 @@ export const ItemList = ({ tab, slot, itemSlots, equippedItem }: ItemListProps) 
 				onSearchChange={setSearch}
 				filtersMenu={label === SelectorModalTabs.Items ? <FiltersMenu slot={slot} open={filtersOpen} onOpenChange={setFiltersOpen} /> : undefined}
 				onOpenFilters={() => setFiltersOpen(true)}
-				activeFilters={activeFilterCount(filters)}
+				activeFilters={activeFilterCount(filters, filtersMenuRows(slot), filterTypes)}
 				phase={phase}
 				onPhaseChange={next => sim.setPhase(next)}
 				toggles={toggles}

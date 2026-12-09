@@ -38,13 +38,13 @@ export const DropsItemsCardView = ({ list, hidden, onChoose, onShowHidden, onCle
 		.filter(slot => slot.total > 0);
 
 	return (
-		<div className="grid content-start gap-2" data-testid="drops-items">
+		<div className="grid content-start gap-2">
 			<div className="flex flex-wrap items-center gap-2">
 				<h5 className="mr-auto mb-0">{t('items_title')}</h5>
 				<Button size="sm" disabled={list.items.length === 0} onClick={() => onChoose()}>
 					{t('choose_items')}
 				</Button>
-				<Button variant="link" size="sm" aria-label={t('clear_items')} data-testid="drops-items-clear" disabled={ticked === 0} onClick={onClear}>
+				<Button variant="link" size="sm" aria-label={t('clear_items')} disabled={ticked === 0} onClick={onClear}>
 					{i18n.t('common.clear')}
 				</Button>
 			</div>
@@ -53,7 +53,7 @@ export const DropsItemsCardView = ({ list, hidden, onChoose, onShowHidden, onCle
 			) : (
 				<>
 					<p className="mb-0 text-sm" data-testid="drops-items-ticked">
-						{i18n.t('bulk_tab.drops.setup.items_ticked', { ticked, total })}
+						{t('items_ticked', { ticked, total })}
 					</p>
 					<Meter value={ticked} max={total} track="gray" />
 					{hiddenCount.total > 0 && (

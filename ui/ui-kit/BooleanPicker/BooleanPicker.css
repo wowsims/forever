@@ -27,7 +27,7 @@
 			@apply text-sm;
 		}
 
-		&[data-compact] {
+		&[data-density='compact'] {
 			@apply size-4;
 
 			> .ui-boolean-picker-indicator {

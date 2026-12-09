@@ -3,25 +3,18 @@ import { fn } from 'storybook/test';
 
 import { DropsTickRow } from './DropsTickRow';
 
-const railCount = (ticked: number, total: number) => (
-	<span className="shrink-0 tabular-nums">
-		{ticked}/{total}
-	</span>
-);
-
 const meta = {
 	title: 'Features/Bulk/DropsTickRow',
 	component: DropsTickRow,
 	tags: ['autodocs'],
 	args: {
 		label: 'Blackrock Spire',
-		state: 'mixed',
+		ticked: 4,
+		total: 5,
 		onTick: fn(),
-		count: railCount(4, 5),
 		expanded: false,
 		onClick: fn(),
 	},
-	argTypes: { count: { control: false } },
 	decorators: [
 		Story => (
 			<div className="w-72">
@@ -38,6 +31,4 @@ type Story = StoryObj<typeof meta>;
 export const Rail: Story = { args: { active: true } };
 
 // A rail row by slot, which has no chevron, every item of it worn.
-export const RailNothingToTick: Story = {
-	args: { label: 'Hands', state: 'unchecked', disabled: true, expanded: undefined, count: railCount(0, 0) },
-};
+export const RailNothingToTick: Story = { args: { label: 'Hands', ticked: 0, total: 0, expanded: undefined } };

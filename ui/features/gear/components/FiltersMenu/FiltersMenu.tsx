@@ -4,13 +4,13 @@ import {
 	type CreatureFamily,
 	Faction,
 	ItemQuality,
-	ItemSlot,
+	type ItemSlot,
 	type MobType,
 	type RangedWeaponType,
 	type Stat,
 	type WeaponType,
 } from '@generated/proto/common';
-import { DatabaseFilters, FactionFilter } from '@generated/proto/ui';
+import { type DatabaseFilters, FactionFilter } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import {
 	translateAreaType,
@@ -24,9 +24,8 @@ import {
 	translateStat,
 	translateWeaponType,
 } from '@i18n/localization';
-import { useSimHost } from '@sim/context/SimHostContext';
+import { usePlayer } from '@sim/context/SimHostContext';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
-import { Player } from '@sim/player/player';
 import { Sim } from '@sim/sim';
 import { subscribeSimField } from '@sim/state/subscriptions';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
@@ -37,9 +36,8 @@ import { MultiComboBox } from '@ui-kit/MultiComboBox';
 import { NumberField } from '@ui-kit/TextField';
 import { useMemo } from 'react';
 
-import { useFiltersMenuPlayerProps } from '../../hooks/useFiltersMenuPlayerProps';
-import { resetGearFilters } from '../../model/active_filters';
-import { filterOptionsOf } from '../../model/filter_options';
+import { useFiltersMenu } from '../../hooks/useFiltersMenu';
+import { activeFilterCount, type FiltersMenuRow, filtersMenuRows, resetGearFilters } from '../../model/active_filters';
 import { MenuSection } from './MenuSection';
 
 const factionLabels: Record<Faction, string> = {
@@ -58,34 +56,9 @@ const SPEED_OPTIONS = { float: true, positive: true };
 // Lower qualities are never worth filtering for, and the database holds no higher one.
 const FILTER_QUALITIES = [ItemQuality.ItemQualityUncommon, ItemQuality.ItemQualityRare, ItemQuality.ItemQualityEpic, ItemQuality.ItemQualityLegendary];
 
-export type FiltersMenuRow =
-	| 'ilvl'
-	| 'requiredLevel'
-	| 'faction'
-	| 'newlyDiscovered'
-	| 'quality'
-	| 'stats'
-	| 'sources'
-	| 'raids'
-	| 'bonus'
-	| 'armor'
-	| 'weapons'
-	| 'ranged';
-
-const EVERY_SLOT_ROWS: ReadonlyArray<FiltersMenuRow> = ['ilvl', 'requiredLevel', 'faction', 'newlyDiscovered', 'quality', 'stats', 'sources', 'raids', 'bonus'];
-
-const slotRows = (slot: ItemSlot | undefined): ReadonlyArray<FiltersMenuRow> => {
-	if (slot === undefined) return EVERY_SLOT_ROWS;
-	if (Player.ARMOR_SLOTS.includes(slot)) return [...EVERY_SLOT_ROWS, 'armor'];
-	if (Player.WEAPON_SLOTS.includes(slot)) return [...EVERY_SLOT_ROWS, 'weapons'];
-	return slot === ItemSlot.ItemSlotRanged ? [...EVERY_SLOT_ROWS, 'ranged'] : EVERY_SLOT_ROWS;
-};
-
 export interface FiltersMenuViewProps {
-	/** The slot whose list the menu narrows, which picks the armor, weapon or ranged rows. */
-	slot?: ItemSlot;
-	/** The rows to show, for a list that spans several slots. Without it every row shows but the armor, weapon and ranged ones, of which `slot` picks one. */
-	rows?: ReadonlyArray<FiltersMenuRow>;
+	/** The rows to show: a slot's (`filtersMenuRows`), or the ones a list of several slots can use. */
+	rows: ReadonlyArray<FiltersMenuRow>;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	filters: DatabaseFilters;
@@ -95,20 +68,20 @@ export interface FiltersMenuViewProps {
 	weaponTypes: ReadonlyArray<WeaponType>;
 	rangedWeaponTypes: ReadonlyArray<RangedWeaponType>;
 	/** The areas, mob types and creature groups some item has a bonus in or against. Picking one narrows the list to those items. */
-	areaTypes: ReadonlyArray<AreaType>;
-	mobTypes: ReadonlyArray<MobType>;
-	creatureFamilies: ReadonlyArray<CreatureFamily>;
+	areaTypes?: ReadonlyArray<AreaType>;
+	mobTypes?: ReadonlyArray<MobType>;
+	creatureFamilies?: ReadonlyArray<CreatureFamily>;
 	/** The stats some item carries, by itself or with a random suffix. Picking several narrows the list to the items with all of them. */
-	itemStats: ReadonlyArray<Stat>;
+	itemStats?: ReadonlyArray<Stat>;
 	/** The qualities on offer. Picking several narrows the list to the items of any of them. */
-	itemQualities: ReadonlyArray<ItemQuality>;
+	itemQualities?: ReadonlyArray<ItemQuality>;
 	canDualWield: boolean;
 	/** The player's race's faction, which names the faction filter's default option. */
 	raceFaction: Faction;
 }
 
+// Reset is off while no shown row narrows the list, as the Filters button's count is then 0. A press resets every row, the ones another slot shows included.
 export const FiltersMenuView = ({
-	slot,
 	rows,
 	open,
 	onOpenChange,
@@ -117,15 +90,15 @@ export const FiltersMenuView = ({
 	armorTypes,
 	weaponTypes,
 	rangedWeaponTypes,
-	areaTypes,
-	mobTypes,
-	creatureFamilies,
-	itemStats,
-	itemQualities,
+	areaTypes = [],
+	mobTypes = [],
+	creatureFamilies = [],
+	itemStats = [],
+	itemQualities = [],
 	canDualWield,
 	raceFaction,
 }: FiltersMenuViewProps) => {
-	const shown = new Set(rows ?? slotRows(slot));
+	const shown = new Set(rows);
 	const listToggle = (field: FilterListField, value: number, id: string, label: string) => (
 		<BooleanPicker
 			key={id}
@@ -182,8 +155,6 @@ export const FiltersMenuView = ({
 		);
 	};
 	const multiCount = (field: MultiPickField, types: ReadonlyArray<number>) => types.length + filters[field].length;
-	const defaults = DatabaseFilters.clone(filters);
-	resetGearFilters(defaults, armorTypes);
 
 	return (
 		<Dialog
@@ -198,7 +169,7 @@ export const FiltersMenuView = ({
 					variant="outline-primary"
 					size="sm"
 					data-testid="filters-reset"
-					disabled={DatabaseFilters.equals(defaults, filters)}
+					disabled={activeFilterCount(filters, rows, { armorTypes, weaponTypes, rangedWeaponTypes }) === 0}
 					onClick={() => onFiltersChange(next => resetGearFilters(next, armorTypes))}>
 					{i18n.t('gear_tab.gear_picker.filters.reset')}
 				</Button>
@@ -360,32 +331,10 @@ export interface FiltersMenuProps {
 }
 
 export const FiltersMenu = ({ slot, open, onOpenChange }: FiltersMenuProps) => {
-	const player = useSimHost().player;
-	const sim = player.sim;
+	const sim = usePlayer().sim;
 	const filters = useStoreSubscribe(subscribeSimField(sim, 'filters'), () => sim.getFilters());
-	const playerProps = useFiltersMenuPlayerProps(player);
-	const { areaTypes, mobTypes, creatureFamilies, itemStats } = useMemo(
-		() => filterOptionsOf(sim.db.getAllItems(), id => sim.db.getRandomSuffixById(id)),
-		[sim.db],
-	);
+	const items = useMemo(() => sim.db.getAllItems(), [sim.db]);
+	const menu = useFiltersMenu({ filters, setFilters: next => sim.setFilters(next), items });
 
-	return (
-		<FiltersMenuView
-			slot={slot}
-			open={open}
-			onOpenChange={onOpenChange}
-			filters={filters}
-			onFiltersChange={edit => {
-				const next = sim.getFilters();
-				edit(next);
-				sim.setFilters(next);
-			}}
-			{...playerProps}
-			areaTypes={areaTypes}
-			mobTypes={mobTypes}
-			creatureFamilies={creatureFamilies}
-			itemStats={itemStats}
-			itemQualities={FILTER_QUALITIES}
-		/>
-	);
+	return <FiltersMenuView rows={filtersMenuRows(slot)} open={open} onOpenChange={onOpenChange} {...menu} itemQualities={FILTER_QUALITIES} />;
 };

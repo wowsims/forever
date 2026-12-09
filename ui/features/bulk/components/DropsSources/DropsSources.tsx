@@ -186,7 +186,7 @@ export const DropsSourcesView = ({ tree, ticked, onTick, quickPicks, onQuickPick
 	};
 
 	return (
-		<div className="grid content-start gap-4" data-testid="drops-sources">
+		<div className="grid content-start gap-4">
 			<div className="flex items-center gap-2">
 				<h5 className="mb-0">{t('sources_title')}</h5>
 				<span className="mr-auto text-sm text-gray-400" data-testid="drops-sources-items">

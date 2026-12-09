@@ -9,7 +9,6 @@ import type { BulkDropsItemOrder, BulkDropsOrder, BulkDropsView, BulkSlice } fro
 import { memoLast } from '@sim/utils/misc';
 import { ROUND_DEFAULT_TARGET_ERROR_PCT } from '@sim/wasm/rounds_constants_auto_gen';
 
-import { dropsDefaultFilters } from './filters';
 import {
 	dropsDungeonLevels,
 	dropsFactionItems,
@@ -54,8 +53,6 @@ export const setDropsTarget = (player: Player<any>, target: number) => patchDrop
 
 export const dropsTargetErrorPct = (powerTools: boolean, slice: Pick<BulkSlice, 'dropsTarget'>): number =>
 	powerTools ? slice.dropsTarget : ROUND_DEFAULT_TARGET_ERROR_PCT;
-
-export const dropsFiltersOf = (player: Player<any>): DatabaseFilters => bulkState(player).dropsFilters ?? dropsDefaultFilters(player.getPlayerClass());
 
 // No bump: the filters only change what the items dialog shows.
 export const setDropsFilters = (player: Player<any>, filters: DatabaseFilters) => patchDropsSettings(player, { dropsFilters: filters });

@@ -113,6 +113,9 @@ export interface DropsSourceNode {
 	children: readonly DropsSourceNode[];
 }
 
+/** The zone of a drop key ('drop:<zoneId>' and the leaves under it), 0 for a drop with no zone. */
+export const dropsZoneId = (key: string): number => Number(key.split(':')[1]);
+
 // Ties go by key, so siblings that share a label keep one order whatever items the tree is built from.
 const byLabel = (a: DropsSourceNode, b: DropsSourceNode) => a.label.localeCompare(b.label) || a.key.localeCompare(b.key);
 
@@ -154,7 +157,7 @@ export const dropsSourceTree = (items: readonly UIItem[], names: DropsNames): Dr
 		const zoned = new Map<number, DropsSourceNode[]>();
 		const unzoned: DropsSourceNode[] = [];
 		for (const node of leaves) {
-			const zoneId = Number(node.key.split(':')[1]);
+			const zoneId = dropsZoneId(node.key);
 			if (zoneId > 0) pushTo(zoned, zoneId, node);
 			else unzoned.push(node);
 		}
@@ -309,10 +312,7 @@ export const dropsQuickPicks = (tree: readonly DropsSourceNode[], { dungeonLevel
 	const dungeons = tree.find(node => node.key === 'drop_dungeon')?.children ?? [];
 	const crafted = new Set(professions.map(profession => `crafted:${profession}`));
 	const picks: Array<[DropsQuickPickId, readonly string[]]> = [
-		[
-			'endgame_dungeons',
-			dungeons.filter(zone => (dungeonLevels.get(Number(zone.key.split(':')[1])) ?? 0) >= DROPS_ENDGAME_LEVEL).flatMap(zone => zone.leafKeys),
-		],
+		['endgame_dungeons', dungeons.filter(zone => (dungeonLevels.get(dropsZoneId(zone.key)) ?? 0) >= DROPS_ENDGAME_LEVEL).flatMap(zone => zone.leafKeys)],
 		['all_dungeons', leavesOf('drop_dungeon')],
 		['my_professions', leavesOf('crafted').filter(key => crafted.has(key))],
 		['reputation', leavesOf('rep')],

@@ -12,6 +12,17 @@ import { DropsItemsDialogView } from './DropsItemsDialog';
 const list = dropsItemListFixture();
 const filters = dropsDefaultFilters(PlayerSpecs.getPlayerClass(PlayerSpecs.DpsWarrior));
 const mailOnly = DatabaseFilters.create({ ...filters, armorTypes: [ArmorType.ArmorTypeMail] });
+const filtersMenu = {
+	filters,
+	onFiltersChange: fn(),
+	armorTypes: [ArmorType.ArmorTypeCloth, ArmorType.ArmorTypeLeather, ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate],
+	weaponTypes: [WeaponType.WeaponTypeAxe, WeaponType.WeaponTypeSword, WeaponType.WeaponTypeMace],
+	rangedWeaponTypes: [RangedWeaponType.RangedWeaponTypeBow, RangedWeaponType.RangedWeaponTypeGun],
+	mobTypes: [MobType.MobTypeUndead],
+	itemStats: [Stat.StatStrength, Stat.StatAgility, Stat.StatStamina],
+	canDualWield: true,
+	raceFaction: Faction.Alliance,
+};
 
 const meta = {
 	title: 'Features/Bulk/DropsItemsDialog',
@@ -25,25 +36,11 @@ const meta = {
 		onGroupingChange: fn(),
 		tree: dropsTreeFixture(),
 		names: dropsNamesFixture(),
-		filters,
 		hidden: new Set(),
-		activeFilters: 0,
-		filtersMenu: {
-			onFiltersChange: fn(),
-			armorTypes: [ArmorType.ArmorTypeCloth, ArmorType.ArmorTypeLeather, ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate],
-			weaponTypes: [WeaponType.WeaponTypeAxe, WeaponType.WeaponTypeSword, WeaponType.WeaponTypeMace],
-			rangedWeaponTypes: [RangedWeaponType.RangedWeaponTypeBow, RangedWeaponType.RangedWeaponTypeGun],
-			areaTypes: [],
-			mobTypes: [MobType.MobTypeUndead],
-			creatureFamilies: [],
-			itemStats: [Stat.StatStrength, Stat.StatAgility, Stat.StatStamina],
-			itemQualities: [],
-			canDualWield: true,
-			raceFaction: Faction.Alliance,
-		},
+		filtersMenu,
 		onIncludedChange: fn(),
 	},
-	argTypes: { list: { control: false }, tree: { control: false }, names: { control: false }, filters: { control: false }, filtersMenu: { control: false } },
+	argTypes: { list: { control: false }, tree: { control: false }, names: { control: false }, filtersMenu: { control: false } },
 } satisfies Meta<typeof DropsItemsDialogView>;
 
 export default meta;
@@ -56,7 +53,7 @@ export const BySlot: Story = {};
 export const BySource: Story = { args: { grouping: 'source' } };
 
 // Plate left unticked takes the gauntlets out of the list. The bar under it counts them, and so does the rail.
-export const Filtered: Story = { args: { filters: mailOnly, hidden: dropsHiddenIds(list, mailOnly), activeFilters: 1 } };
+export const Filtered: Story = { args: { filtersMenu: { ...filtersMenu, filters: mailOnly }, hidden: dropsHiddenIds(list, mailOnly) } };
 
 // The card's Show them opens the dialog on All with the hidden sheet open over the list.
 export const HiddenShown: Story = { args: { ...Filtered.args, target: DROPS_RAIL_ALL, showHidden: true } };
