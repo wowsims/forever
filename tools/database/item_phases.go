@@ -57,6 +57,35 @@ var unknownDropNpcs = map[int32]bool{
 	15305: true, // Lord Skwol.
 }
 
+// The enchant items phase 1 does not hold although their sources say nothing against it. The Ahn'Qiraj formulas drop
+// from trash the sources do not list. The Winter Veil formula belongs to an event. The rest are Forever's enchant items
+// with no source that no player is known to wear, the Season of Discovery ones among them (EV-0282).
+var unknownEnchantItems = map[int32]bool{
+	17725:  true, // Formula: Enchant Weapon - Winter's Might.
+	20727:  true, // Formula: Enchant Gloves - Shadow Power.
+	20728:  true, // Formula: Enchant Gloves - Frost Power.
+	20729:  true, // Formula: Enchant Gloves - Fire Power.
+	20730:  true, // Formula: Enchant Gloves - Healing Power.
+	20731:  true, // Formula: Enchant Gloves - Superior Agility.
+	20734:  true, // Formula: Enchant Cloak - Stealth.
+	20736:  true, // Formula: Enchant Cloak - Dodge.
+	273590: true, // Enchant Weapon - Dismantle.
+	273591: true, // Enchant Chest - Retricutioner.
+	273592: true, // Enchant Shield - Law of Nature.
+	273593: true, // Enchant Chest - Living Stats.
+	273596: true, // Enchant Bracer - Spell Power.
+	273597: true, // Enchant Bracer - Agility.
+	273598: true, // Enchant Off-Hand - Superior Intellect.
+	273599: true, // Enchant Off-Hand - Excellent Spirit.
+	273602: true, // Enchant Shield - Excellent Stamina.
+	273605: true, // Enchant Shield - Critical Strike.
+	273607: true, // Enchant Weapon - Grand Crusader.
+	273608: true, // Enchant 2H Weapon - Grand Arcanist.
+	273609: true, // Enchant Weapon - Grand Sorcerer.
+	273610: true, // Enchant 2H Weapon - Grand Inquisitor.
+	282707: true, // Arcanum of Binding.
+}
+
 // The highest item level phase 1 rewards outside its raids: its dungeons, Onyxia's quest rewards and Forever's own
 // crafted epics. An item above it is Unknown unless an open raid drops it, an open raid's faction sells it, or every
 // piece of its set the item level does not make Unknown is phase 1.
@@ -92,7 +121,7 @@ func InferPhases(db *WowDatabase, inputs PhaseInputs) {
 			sources = append(sources, p.sources[int32(id)]...)
 		}
 		enchant.Phase = phase1
-		if p.allUnknown(sources) {
+		if p.allUnknown(sources) || unknownEnchantItems[enchant.ItemId] {
 			enchant.Phase = unknownPhase
 		}
 	}
