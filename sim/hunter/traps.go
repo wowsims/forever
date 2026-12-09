@@ -102,12 +102,15 @@ func (hunter *Hunter) registerExplosiveTrap() {
 	config := spelldata.SpellConfig(&hunter.Unit, explosiveTrapEffectRank,
 		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.RemoveFlags(core.SpellFlagAPL),
 		spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagPassiveSpell))
+	// The hit and the ground effect show under the placement.
+	config.ActionID = core.ActionID{SpellID: explosiveTrapRank.ID, Tag: 1}
 	config.DamageMultiplier = 1
 	config.ThreatMultiplier = 1
 	// The hit rolls its base once, below, and the attack power share not at all (EV-0134).
 	config.DirectVariance = 0
 
 	config.Dot = spelldata.DotConfig(areaRank, area, spelldata.RankLabel(areaRank, &hunter.Unit))
+	config.Dot.Aura.ActionID = config.ActionID
 	config.Dot.IsAOE = true
 	config.Dot.OnTick = func(sim *core.Simulation, _ *core.Unit, dot *core.Dot) {
 		dot.Spell.CalcAndDealPeriodicAoeDamage(sim, tickDamage, areaRank.TickOutcome(dot))
