@@ -49,13 +49,14 @@ var p1Equip = &proto.EquipmentSpec{
 	},
 }
 
+var testServer = &server{
+	progMut:         sync.RWMutex{},
+	asyncProgresses: map[string]*asyncProgress{},
+}
+
 func init() {
-	s := &server{
-		progMut:         sync.RWMutex{},
-		asyncProgresses: map[string]*asyncProgress{},
-	}
 	go func() {
-		s.runServer(true, "localhost:3339", false, "", false, bufio.NewReader(bytes.NewBuffer([]byte{})))
+		testServer.runServer(true, "localhost:3339", false, "", false, bufio.NewReader(bytes.NewBuffer([]byte{})))
 	}()
 
 	time.Sleep(time.Second) // hack so we have time for server to startup. Probably could repeatedly curl the endpoint until it responds.
@@ -185,12 +186,10 @@ func postProto(t *testing.T, route string, req, result googleProto.Message) int 
 	return r.StatusCode
 }
 
-// A run no one polls is aborted and its progress dropped, while a polled run keeps going.
+// A run no one polls is aborted and a late poll reads its aborted outcome, a polled run keeps going, and a final
+// progress no one reads is dropped.
 func TestUnpolledAsyncRunIsAborted(t *testing.T) {
-	saved := asyncProgressPollTimeout
-	asyncProgressPollTimeout = 2 * time.Second
-	defer func() { asyncProgressPollTimeout = saved }()
-
+	const pollTimeout = 2 * time.Second
 	player := core.WithSpec(&proto.Player{
 		Class:         proto.Class_ClassWarrior,
 		Race:          proto.Race_RaceOrc,
@@ -204,14 +203,28 @@ func TestUnpolledAsyncRunIsAborted(t *testing.T) {
 			DefaultStance:  proto.WarriorStance_WarriorStanceBerserker,
 		}},
 	}})
-	start := func(requestId string) *proto.AsyncAPIResult {
-		started := &proto.AsyncAPIResult{}
-		postProto(t, "/raidSimAsync?requestId="+requestId, &proto.RaidSimRequest{
+	// Starts a run as /raidSimAsync does, with the short poll timeout. The channel closes when its loop returns.
+	start := func(requestId string) (*proto.AsyncAPIResult, chan struct{}) {
+		reporter := make(chan *proto.ProgressMetrics, 100)
+		asyncAPIHandlers["/raidSimAsync"].handle(&proto.RaidSimRequest{
 			Raid:       core.SinglePlayerRaidProto(player, core.FullPartyBuffs, core.FullRaidBuffs, core.FullDebuffs),
 			Encounter:  &proto.Encounter{Duration: 180, Targets: []*proto.Target{core.NewDefaultTarget()}},
 			SimOptions: &proto.SimOptions{Iterations: 100000000, IsTest: true, RandomSeed: 1},
-		}, started)
-		return started
+		}, reporter, requestId)
+		simProgress := testServer.addNewSim()
+		done := make(chan struct{})
+		go func() {
+			testServer.drainAsync(simProgress, reporter, requestId, pollTimeout)
+			close(done)
+		}()
+		return &proto.AsyncAPIResult{ProgressId: simProgress.id}, done
+	}
+	returned := func(done chan struct{}) {
+		select {
+		case <-done:
+		case <-time.After(time.Minute):
+			t.Fatal("a run's loop did not return in a minute")
+		}
 	}
 	poll := func(started *proto.AsyncAPIResult) (*proto.ProgressMetrics, int) {
 		progress := &proto.ProgressMetrics{}
@@ -230,11 +243,17 @@ func TestUnpolledAsyncRunIsAborted(t *testing.T) {
 		return 0
 	}
 
-	unpolled := start("unpolled")
+	unpolled, unpolledDone := start("unpolled")
 	running(unpolled)
-	polled := start("polled")
+	// Past the timeout and its grace, and before the aborted outcome goes unread as long.
+	time.Sleep(pollTimeout * 3 / 2)
+	if progress, status := poll(unpolled); status != http.StatusOK || progress.FinalRaidResult.GetError().GetType() != proto.ErrorOutcomeType_ErrorOutcomeAborted {
+		t.Errorf("the unpolled run answered %d with %v", status, progress)
+	}
+
+	polled, polledDone := start("polled")
 	first := running(polled)
-	for end := time.Now().Add(3 * asyncProgressPollTimeout); time.Now().Before(end); time.Sleep(100 * time.Millisecond) {
+	for end := time.Now().Add(2 * pollTimeout); time.Now().Before(end); time.Sleep(100 * time.Millisecond) {
 		if progress, status := poll(polled); status != http.StatusOK || core.IsFinalProgress(progress) {
 			t.Fatalf("the polled run answered %d with %v", status, progress)
 		}
@@ -243,28 +262,13 @@ func TestUnpolledAsyncRunIsAborted(t *testing.T) {
 		t.Errorf("the polled run stayed at %d iterations", last)
 	}
 
-	if progress, status := poll(unpolled); status != http.StatusNoContent {
-		t.Errorf("the unpolled run's progress answered %d with %v", status, progress)
-	}
-	// Its signals go once the run returns, so an abort finding none shows the run stopped.
 	aborted := &proto.AbortResponse{}
-	if postProto(t, "/abortById", &proto.AbortRequest{RequestId: "unpolled"}, aborted); aborted.WasTriggered {
-		t.Error("the unpolled run still had its signals")
-	}
-
 	if postProto(t, "/abortById", &proto.AbortRequest{RequestId: "polled"}, aborted); !aborted.WasTriggered {
 		t.Fatal("the polled run had no signals")
 	}
-	for deadline := time.Now().Add(time.Minute); ; time.Sleep(50 * time.Millisecond) {
-		progress, _ := poll(polled)
-		if core.IsFinalProgress(progress) {
-			if progress.FinalRaidResult.GetError().GetType() != proto.ErrorOutcomeType_ErrorOutcomeAborted {
-				t.Errorf("the polled run ended with %v", progress.FinalRaidResult.GetError())
-			}
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("the polled run did not end a minute after its abort")
-		}
+	returned(polledDone)
+	if progress, status := poll(polled); status != http.StatusNoContent {
+		t.Errorf("the polled run's unread final progress answered %d with %v", status, progress)
 	}
+	returned(unpolledDone)
 }

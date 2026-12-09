@@ -254,7 +254,7 @@ const asyncProgressSilenceTimeout = 10 * time.Minute
 // A run whose progress no one reads for this long, and a tenth more, is aborted: its page went away without sending the
 // abort, as after a crash or a killed browser. The page polls from a dedicated Web Worker every 50 ms. Even throttled as
 // Chrome throttles a hidden page's own timers, to one wake a minute, it polls several times within this.
-var asyncProgressPollTimeout = 5 * time.Minute
+const asyncProgressPollTimeout = 5 * time.Minute
 
 func ReforgeOptimizeAsync(request *proto.ReforgeOptimizeRequest, progress chan *proto.ProgressMetrics, requestId string) {
 	if requestId == "" {
@@ -335,60 +335,67 @@ func (s *server) handleAsyncAPI(w http.ResponseWriter, r *http.Request) {
 
 	// Generate a new async simulation
 	simProgress := s.addNewSim()
+	go s.drainAsync(simProgress, reporter, requestId, asyncProgressPollTimeout)
 
-	go func() {
-		silence := time.NewTimer(asyncProgressSilenceTimeout)
-		defer silence.Stop()
-		var graceEnd time.Time
-		for {
-			pollCheck := simProgress.lastPoll.Load().Add(asyncProgressPollTimeout)
-			if !graceEnd.IsZero() {
-				pollCheck = graceEnd
+	s.writeAsyncAPIResult(w, simProgress.id)
+}
+
+// Stores each progress the run reports. If no one reads its progress for pollTimeout and a tenth more, the run is
+// aborted, and a final progress no one reads for as long is dropped.
+func (s *server) drainAsync(simProgress *asyncProgress, reporter chan *proto.ProgressMetrics, requestId string, pollTimeout time.Duration) {
+	silence := time.NewTimer(asyncProgressSilenceTimeout)
+	defer silence.Stop()
+	var graceEnd time.Time
+	for {
+		pollCheck := simProgress.lastPoll.Load().Add(pollTimeout)
+		if !graceEnd.IsZero() {
+			pollCheck = graceEnd
+		}
+		select {
+		case <-silence.C:
+			// Nothing drains reporter after this, so the pipeline behind it would block
+			// on a full buffer for the process lifetime.
+			if requestId != "" {
+				simsignals.AbortById(requestId)
 			}
-			select {
-			case <-silence.C:
-				// Nothing drains reporter after this, so the pipeline behind it would block
-				// on a full buffer for the process lifetime.
-				if requestId != "" {
-					simsignals.AbortById(requestId)
-				}
+			s.progMut.Lock()
+			delete(s.asyncProgresses, simProgress.id)
+			s.progMut.Unlock()
+			return
+		case <-time.After(time.Until(pollCheck)):
+			switch {
+			case time.Since(*simProgress.lastPoll.Load()) < pollTimeout:
+				graceEnd = time.Time{}
+			case graceEnd.IsZero():
+				// Go's timers on Windows count the time a machine sleeps, so one fires on waking, before the
+				// page's next poll.
+				graceEnd = time.Now().Add(pollTimeout / 10)
+			case reporter == nil:
 				s.progMut.Lock()
 				delete(s.asyncProgresses, simProgress.id)
 				s.progMut.Unlock()
 				return
-			case <-time.After(time.Until(pollCheck)):
-				switch {
-				case time.Since(*simProgress.lastPoll.Load()) < asyncProgressPollTimeout:
-					graceEnd = time.Time{}
-				case graceEnd.IsZero():
-					// Go's timers on Windows count the time a machine sleeps, so one fires on waking, before the
-					// page's next poll.
-					graceEnd = time.Now().Add(asyncProgressPollTimeout / 10)
-				default:
-					// The run keeps reporting until its abort lands, so this keeps draining reporter. Without a
-					// requestId there is no signal to abort, and the run is only dropped. A bulk sim registers its id
-					// twice, and an abort between the two misses, so it is tried again a timeout later.
-					simsignals.AbortById(requestId)
-					s.progMut.Lock()
-					delete(s.asyncProgresses, simProgress.id)
-					s.progMut.Unlock()
-					graceEnd = time.Time{}
-					simProgress.polled()
-				}
-			case progMetric := <-reporter:
-				if progMetric == nil {
-					return
-				}
-				silence.Reset(asyncProgressSilenceTimeout)
-				simProgress.latestProgress.Store(progMetric)
-				if core.IsFinalProgress(progMetric) {
-					return
-				}
+			default:
+				// The entry stays, and the clock starts again, so a page that comes back reads the aborted outcome.
+				// The run keeps reporting until its abort lands, so this keeps draining reporter. A bulk sim
+				// registers its id twice, and an abort between the two misses, so it is tried again a timeout later.
+				simsignals.AbortById(requestId)
+				graceEnd = time.Time{}
+				simProgress.polled()
+			}
+		case progMetric := <-reporter:
+			if progMetric == nil {
+				return
+			}
+			silence.Reset(asyncProgressSilenceTimeout)
+			simProgress.latestProgress.Store(progMetric)
+			if core.IsFinalProgress(progMetric) {
+				// Only the poll check is left, to drop the final progress if no one reads it.
+				reporter = nil
+				silence.Stop()
 			}
 		}
-	}()
-
-	s.writeAsyncAPIResult(w, simProgress.id)
+	}
 }
 
 func (s *server) writeAsyncAPIResult(w http.ResponseWriter, progressId string) {
