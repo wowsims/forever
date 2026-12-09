@@ -160,7 +160,10 @@ var ItemSetManaflareRegalia = core.NewItemSet(core.ItemSet{
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(manaflareHit),
 		3: shared.ParsedSetBonus(manaflareCounterspell),
-		4: shared.ParsedSetBonus(manaflareElementals, manaflareSpellPower),
+		4: func(agent core.Agent, setBonusAura *core.Aura) {
+			shared.AttachSpellDamageVersus(setBonusAura, manaflareElementals).ExposeToAPL(manaflareElementals.ID)
+			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, manaflareSpellPower)
+		},
 		// "Reduces the cooldown on Arcane Power by 60 sec, causes Combustion to last until you have dealt 4
 		// critical strikes, and increases your chance to trigger Fingers of Frost by 5%."
 		//
