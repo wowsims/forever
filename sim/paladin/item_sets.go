@@ -38,7 +38,7 @@ var ItemSetJusticeBattlegear = core.NewItemSet(core.ItemSet{
 				AttachMultiplyCastSpeed(1.01).
 				ExposeToAPL(1300951)
 		},
-		4: shared.ParsedSetBonus(spelldata.MustFind(1301084), spelldata.MustFind(1335843)), // +36 Attack Power against Undead, +24 Attack Power
+		4: shared.ParsedSetBonus(spelldata.MustFind(1301084), spelldata.MustFind(1335843)), // +36 melee attack power against Undead, +24 attack power
 		5: func(_ core.Agent, setBonusAura *core.Aura) {
 			// Reduces the cooldown on your Judgement spell by 0.5 sec.
 			setBonusAura.
