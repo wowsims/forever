@@ -10,6 +10,7 @@
 - Pull request: #1012
 - Later count: Windfury Totem Rank 3's attack power, §Count of the 2026-12-05 logs
 - Later count: Execute, §Count of the 2026-11-21 to 2026-12-04 reports
+- Later count: Execute after the 2026-12-08 hotfix, §Count of the 2026-12-08 to 2026-12-09 reports
 
 Count only clean Windfury hits. A hit is clean when the parent hit has no grant of its own and nothing else happens
 within 150 ms. Count each child in its own measured lag window. On parents with no Windfury hit, the same window expects
@@ -104,3 +105,21 @@ One roll predicts q. Two rolls predict 1 − (1 − q)^2.
 
 The cast attack rolls the totem on every Execute at a landed special's chance, so it always lands, and the landed
 damage rolls it again.
+
+## Count of the 2026-12-08 to 2026-12-09 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the streams of EV-0195 §Count of the 2026-12-08 to
+  2026-12-09 reports, 125 warriors with Iceblade Hacker in the main hand
+- Game build: 1.60.1.71309 and 1.60.1.71346 by report date, after the hotfix of 2026-12-08 at about 21:00 UTC; whether
+  each player relogged is not recorded
+- Date: parents from 2026-12-08 21:00 UTC to 2026-12-09 05:00 UTC
+- Pull request: not recorded
+
+Count as §Count of the 2026-11-21 to 2026-12-04 reports counts.
+
+| Parent                  | Parents | Procs | One roll | Two rolls |
+| ----------------------- | ------: | ----: | -------: | --------: |
+| Execute, damage landed  |     152 |    53 |     27.3 |      49.4 |
+| Execute, damage avoided |      23 |     3 |      4.0 |       7.2 |
+
+The hotfix that took Execute's cast attack away from Iceblade Hacker (EV-0195) left the totem's two rolls.

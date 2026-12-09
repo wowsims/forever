@@ -750,10 +750,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DreadfrostSaber-274603"
  value: {
-  dps: 538.13133
-  tps: 1841.77115
-  dtps: 328.87184
-  hps: 45.21024
+  dps: 536.79395
+  tps: 1841.26444
+  dtps: 327.34314
+  hps: 45.3476
  }
 }
 dps_results: {
@@ -1569,10 +1569,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-IcebladeHacker-13952"
  value: {
-  dps: 577.37501
-  tps: 1931.96746
-  dtps: 329.28197
-  hps: 47.79518
+  dps: 569.94353
+  tps: 1911.99359
+  dtps: 331.18077
+  hps: 47.96815
  }
 }
 dps_results: {

@@ -32,8 +32,9 @@ warrior.MakeProcTriggerAura(trigger)
 
 A spell that is a weapon proc aura also excludes the hits of spells flagged Suppress Weapon Procs.
 
-A spell can state the main-hand-only bit (word 1, `0x20`) and fire on every hit. If its rate then settles with no roll
-and no manager, `RequireDamageDealt` is cleared. So it hears a landed main-hand special that deals no damage (EV-0195).
+A melee spell keeps `RequireDamageDealt` even when it fires on every hit and states the main-hand-only bit (word 1,
+`0x20`). So it does not hear a landed special that deals no damage, such as Sunder Armor or Execute's cast attack
+(EV-0195).
 
 The trigger carries the class flags of the spell that procs as `ProcSpellClassFlags`. Those flags are
 what a `SPELLMOD_CHANCE_OF_SUCCESS` names. Its class mask reaches the proc auras and the poison spells
