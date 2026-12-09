@@ -56,7 +56,7 @@ export const BatchEncounter = () => {
 			summary={formatEncounterSummary(encounter ?? current)}
 			onChange={newRef => setBatchEncounter(player, newRef)}
 			renderOptionTooltip={({ value }) => {
-				if (sameRef(value, CURRENT_ENCOUNTER_REF)) return <ConnectedEncounterCard name={currentName} source="current" encounter={current} />;
+				if (sameRef(value, CURRENT_ENCOUNTER_REF)) return <ConnectedEncounterCard name={currentName} encounter={current} />;
 				const entry = entries.find(({ ref: entryRef }) => sameRef(entryRef, value));
 				return entry && <ConnectedEncounterCard name={entry.name} source={entry.ref.preset ? 'preset' : 'saved'} encounter={entry.encounter} />;
 			}}

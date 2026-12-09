@@ -1,3 +1,4 @@
+import { TabActivationContext, useActivateTab } from '@features/hooks/useActivateTab';
 import { SimResultReadout } from '@features/results/components/SimResultsPanel';
 import i18n from '@i18n/config';
 import type { PlayerSpec } from '@sim/player/player_spec';
@@ -60,10 +61,12 @@ const SheetToggle = ({ open, testId, children, ...trigger }: ComponentPropsWithR
 	</Button>
 );
 
-// The single sim's result and actions. The bar's sheet holds the rest of the sidebar.
+// The single sim's result and actions. The bar's sheet holds the rest of the sidebar, and closes when a link in it
+// opens a tab, since it covers the tab.
 const SingleDockBar = ({ host, sim, spec, simReady }: SimDockProps & { host: SimHostObject<any> }) => {
-	const { open, barProps, sheetProps } = useDockSheet('single');
+	const { open, setOpen, barProps, sheetProps } = useDockSheet('single');
 	const [presetsOpen, setPresetsOpen] = useState(false);
+	const activateTab = useActivateTab();
 	return (
 		<div {...barProps} data-testid="sim-dock-single-bar">
 			<Drawer
@@ -75,7 +78,13 @@ const SingleDockBar = ({ host, sim, spec, simReady }: SimDockProps & { host: Sim
 					</SheetToggle>
 				}>
 				<div className="@container flex flex-col gap-4">
-					<SimSidebarBody host={host} sim={sim} simReady={simReady} />
+					<TabActivationContext
+						value={id => {
+							activateTab(id);
+							setOpen(false);
+						}}>
+						<SimSidebarBody host={host} sim={sim} simReady={simReady} />
+					</TabActivationContext>
 					<SpecReleaseInfo spec={spec} className="border-t border-border pt-2 text-xs text-muted" />
 				</div>
 			</Drawer>

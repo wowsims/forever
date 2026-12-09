@@ -30,6 +30,7 @@ const StatefulBundles = () => {
 				onCheckedChange: vi.fn(),
 				onEdit: vi.fn(),
 				onDelete: key => setRows(current => current.filter(row => row.key !== key)),
+				onMove: vi.fn(),
 				testIds: { list: 'bulk-bundles', row: 'bulk-bundle', current: 'bulk-bundle-current' },
 			}}
 			onNew={vi.fn()}

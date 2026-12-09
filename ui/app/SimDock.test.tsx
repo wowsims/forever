@@ -1,4 +1,4 @@
-import { TabActivationContext } from '@features/hooks/useActivateTab';
+import { RESULTS_TAB_ID, TabActivationContext } from '@features/hooks/useActivateTab';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -33,7 +33,9 @@ vi.mock('./SimPresetsDialog', () => ({ SimPresetsDialog: () => null }));
 vi.mock('@features/character-stats', () => ({ CharacterStats: () => <div data-testid="character-stats" /> }));
 vi.mock('@sim/hooks/useSimStatus', () => ({ useSimStatus: () => ({ status: 'ready', error: null }) }));
 vi.mock('@features/results/components/SimResultsPanel', () => ({
-	SimResultsPanel: () => <div data-testid="results-viewer" />,
+	SimResultsPanel: ({ onOpenBreakdown }: { onOpenBreakdown?: () => void }) => (
+		<div data-testid="results-viewer">{onOpenBreakdown && <button data-testid="results-open-breakdown" onClick={onOpenBreakdown} />}</div>
+	),
 	SimResultReadout: () => <span data-testid="sim-result-readout" />,
 	SimWarnings: () => <div data-testid="warning-zone" />,
 }));
@@ -47,8 +49,8 @@ beforeEach(() => {
 
 const isHidden = (testId: string) => screen.getByTestId(testId).classList.contains('hidden');
 
-const dock = () => (
-	<TabActivationContext value={vi.fn()}>
+const dock = (activateTab = vi.fn()) => (
+	<TabActivationContext value={activateTab}>
 		<UpgradesPanelSlot>
 			<SimDock host={host} sim={{} as never} spec={{} as never} simReady />
 		</UpgradesPanelSlot>
@@ -134,6 +136,17 @@ describe('SimDock', () => {
 		side.current = 'upgrades';
 		rerender(dock());
 
+		expect(screen.getByTestId('sim-dock-toggle').getAttribute('aria-expanded')).toBe('false');
+	});
+
+	it('closes the sheet when a link in it opens a tab', () => {
+		const activateTab = vi.fn();
+		render(dock(activateTab));
+		fireEvent.click(screen.getByTestId('sim-dock-toggle'));
+
+		fireEvent.click(screen.getByTestId('results-open-breakdown'));
+
+		expect(activateTab).toHaveBeenCalledWith(RESULTS_TAB_ID);
 		expect(screen.getByTestId('sim-dock-toggle').getAttribute('aria-expanded')).toBe('false');
 	});
 

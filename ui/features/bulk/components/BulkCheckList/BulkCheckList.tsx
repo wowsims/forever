@@ -1,5 +1,5 @@
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
-import { type ReactElement, useId } from 'react';
+import { type ReactNode, useId } from 'react';
 
 import type { SavedRef } from '../../model/builds/saved_refs';
 
@@ -7,8 +7,8 @@ export interface BulkCheckRow {
 	ref: SavedRef;
 	name: string;
 	summary: string;
-	/** The label's hover content in place of `summary`. The summary still describes the checkbox. */
-	tooltip?: ReactElement;
+	/** The label's tooltip in place of the summary. A row with a `disabledReason` shows the reason instead. */
+	tooltip?: ReactNode;
 	checked: boolean;
 	duplicate: boolean;
 	/** A row with one shows unchecked and cannot be ticked, whatever `checked` says. */
@@ -22,7 +22,7 @@ export interface BulkCheckListProps {
 	 */
 	strings: { presets?: string; saved: string; empty: string; duplicate?: string };
 	/** The first row, or null for a list with no current entry. */
-	current: { label: string; summary: string; tooltip?: ReactElement; checked: boolean; onCheckedChange: (checked: boolean) => void } | null;
+	current: { label: string; summary: string; tooltip?: ReactNode; checked: boolean; onCheckedChange: (checked: boolean) => void } | null;
 	presets: readonly BulkCheckRow[];
 	saved: readonly BulkCheckRow[];
 	onCheckedChange: (ref: SavedRef, checked: boolean) => void;
@@ -33,7 +33,7 @@ interface CheckRowProps {
 	id: string;
 	label: string;
 	summary: string;
-	tooltip?: ReactElement;
+	tooltip?: ReactNode;
 	checked: boolean;
 	duplicate?: boolean;
 	duplicateText?: string;
@@ -51,9 +51,9 @@ const CheckRow = ({ id, label, summary, tooltip, checked, duplicate = false, dup
 			className="wrap-anywhere"
 			label={label}
 			// An element, since a string tooltip is read as markup and the reason quotes a saved name.
-			labelTooltip={disabledReason ? <>{disabledReason}</> : (tooltip ?? <>{summary}</>)}
-			labelTooltipPlace={disabledReason ? 'right' : undefined}
-			labelTooltipFramed={!disabledReason && !!tooltip}
+			labelTooltip={<>{disabledReason ?? tooltip ?? summary}</>}
+			labelTooltipPlace={disabledReason || tooltip ? 'right' : undefined}
+			hasFramedLabelTooltip={!disabledReason && !!tooltip}
 			layout="inline"
 			size="xs"
 			value={disabledReason ? false : checked}

@@ -114,6 +114,7 @@ export const bundleListProps = (overrides: Partial<BulkBundleListProps> = {}): B
 	onCheckedChange: fn(),
 	onEdit: fn(),
 	onDelete: fn(),
+	onMove: fn(),
 	testIds: { list: 'bulk-bundles', row: 'bulk-bundle', current: 'bulk-bundle-current' },
 	...overrides,
 });

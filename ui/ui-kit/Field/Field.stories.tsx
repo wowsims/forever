@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { Button } from '@ui-kit/Button';
 import { Input } from '@ui-kit/FormControl';
+import { InfoCard } from '@ui-kit/InfoCard';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { Field } from './Field';
@@ -33,6 +34,17 @@ type Story = StoryObj<typeof meta>;
 export const Inline: Story = { args: { layout: 'inline' } };
 export const Split: Story = { args: { layout: 'split' } };
 export const WithTooltip: Story = { args: { labelTooltip: 'Seconds of <b>human</b> reaction time before each cast.' } };
+export const WithFramedTooltip: Story = {
+	args: {
+		labelTooltip: (
+			<InfoCard>
+				<InfoCard.Header title="Cast Delay" />
+				<InfoCard.Section>Seconds of human reaction time before each cast.</InfoCard.Section>
+			</InfoCard>
+		),
+		hasFramedLabelTooltip: true,
+	},
+};
 export const WithDescription: Story = { args: { description: 'Delay before the first cast.' } };
 export const IconField: Story = {
 	args: { layout: 'icon', leading: <span className="ui-icon-picker-swatch" />, children: undefined },

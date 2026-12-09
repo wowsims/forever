@@ -1481,13 +1481,13 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 	[
 		21119, // Talisman of Arathor
 		[
-			"Absorbs 308 physical damage. Lasts 15s.", // 25750 - https://www.wowhead.com/forever/spell=25750
+			"Absorbs 385 physical damage. Lasts 15s.", // 25750 - https://www.wowhead.com/forever/spell=25750
 		]
 	],
 	[
 		21120, // Defiler's Talisman
 		[
-			"Absorbs 308 physical damage. Lasts 15s.", // 25750 - https://www.wowhead.com/forever/spell=25750
+			"Absorbs 385 physical damage. Lasts 15s.", // 25750 - https://www.wowhead.com/forever/spell=25750
 		]
 	],
 	[

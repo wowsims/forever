@@ -162,13 +162,19 @@ func (character *Character) NewLegacyPPMManager(ppm float64, procMask ProcMask) 
 // or wand behind it, such as Hammer of Wrath. With no main-hand weapon it is the sim's unarmed weapon's
 // speed. label names the aura that records the cast times.
 func (character *Character) NewLegacyPPMManagerWithCastTimeSpells(label string, ppm float64, procMask ProcMask) *DynamicProcManager {
-	spells := castTimeProc{ppm: ppm, castTimes: map[*SpellResult]time.Duration{}}
+	spells := &castTimeProc{ppm: ppm, castTimes: map[*SpellResult]time.Duration{}}
 	MakePermanent(character.RegisterAura(Aura{
 		Label: label + " Cast Times",
 		OnReset: func(_ *Aura, _ *Simulation) {
 			clear(spells.castTimes)
+			spells.Reset()
 		},
 		OnCastResult: func(_ *Aura, _ *Simulation, spell *Spell, result *SpellResult) {
+			// A spell's results are pooled, so a second cast in the instant can hand back a result already read.
+			// It is a new hit, priced on its own cast.
+			if spells.read == result {
+				spells.read = nil
+			}
 			if spell.ProcMask.Matches(ProcMaskSpellDamage) {
 				spells.castTimes[result] = spell.CurCast.CastTime
 			}
@@ -351,20 +357,27 @@ func (character *Character) newDynamicWeaponProcManager(ppm float64, fixedProcCh
 }
 
 // The rate on a spell hit's cast time, as its cast result recorded it, 1.5 s at least. Read without
-// a hit, the chance is an instant's.
+// a hit, the chance is an instant's. A hit's cast time leaves the record when read and is kept for the
+// hit's later reads in the same instant, since each worn copy of an item rolls the hit on the one
+// manager.
 type castTimeProc struct {
 	ppm       float64
 	castTimes map[*SpellResult]time.Duration
+	read      *SpellResult
+	readAt    time.Duration
+	castTime  time.Duration
 }
 
-func (cp castTimeProc) Reset()                       {}
-func (cp castTimeProc) Chance(_ *Simulation) float64 { return CastTimePPMChance(cp.ppm, 0) }
-func (cp castTimeProc) ChanceOn(_ *Simulation, _ *Spell, result *SpellResult) float64 {
-	castTime := cp.castTimes[result]
-	delete(cp.castTimes, result)
-	return CastTimePPMChance(cp.ppm, castTime)
+func (cp *castTimeProc) Reset()                       { cp.read = nil }
+func (cp *castTimeProc) Chance(_ *Simulation) float64 { return CastTimePPMChance(cp.ppm, 0) }
+func (cp *castTimeProc) ChanceOn(sim *Simulation, _ *Spell, result *SpellResult) float64 {
+	if result != cp.read || sim.CurrentTime != cp.readAt {
+		cp.read, cp.readAt, cp.castTime = result, sim.CurrentTime, cp.castTimes[result]
+		delete(cp.castTimes, result)
+	}
+	return CastTimePPMChance(cp.ppm, cp.castTime)
 }
-func (cp castTimeProc) Proc(sim *Simulation, label string) bool {
+func (cp *castTimeProc) Proc(sim *Simulation, label string) bool {
 	return sim.Proc(cp.Chance(sim), label)
 }
 

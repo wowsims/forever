@@ -60,7 +60,7 @@ export const EncounterList = () => {
 			current={{
 				label: t('current'),
 				summary: formatEncounterSummary(current),
-				tooltip: <ConnectedEncounterCard name={t('current')} source="current" encounter={current} />,
+				tooltip: <ConnectedEncounterCard name={t('current')} encounter={current} />,
 				checked: currentEncounterChecked(checked),
 				onCheckedChange: isChecked => onCheckedChange(CURRENT_ENCOUNTER_REF, isChecked),
 			}}

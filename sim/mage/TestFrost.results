@@ -211,7 +211,7 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-BookoftheDead-13353"
  value: {
-  dps: 849.15689
+  dps: 851.57168
   tps: 772.73639
  }
 }

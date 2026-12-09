@@ -16,8 +16,8 @@ import { TARGET_FLAGS } from '../../model/target_flags';
 
 export interface EncounterCardProps {
 	name: string;
-	/** Where the encounter comes from: a spec preset, a saved encounter, or the one on the Encounter tab. */
-	source: 'preset' | 'saved' | 'current';
+	/** The header badge. The current encounter is neither and shows none. */
+	source?: 'preset' | 'saved';
 	encounter: EncounterProto;
 	zoneName?: string;
 	/** Swing and Damage columns, which only matter to a tank. */
@@ -76,9 +76,11 @@ export const EncounterCard = ({ name, source, encounter, zoneName, showAttacks =
 			<InfoCard.Header
 				title={name}
 				badge={
-					<Pill size="xs" rounded="xs" testId="encounter-card-source">
-						{card(source)}
-					</Pill>
+					source && (
+						<Pill size="xs" rounded="xs" testId="encounter-card-source">
+							{card(source)}
+						</Pill>
+					)
 				}
 			/>
 			<InfoCard.Section rule={false}>

@@ -25,11 +25,12 @@ import { Gear } from '@sim/proto/gear';
 import { Stats } from '@sim/proto/stats';
 import { bulkState, loadStoredBulkBundles, loadStoredBulkEncounters, patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
 import { type BulkMode, createSimStore, patchSlice, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
+import { dragEvent, place } from '@testing/apl/dom';
 import { memoryEnv } from '@testing/sim/memory_env';
 import { compareGearSet } from '@testing/storybook/fixtures/bulk-compare';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant } from '@testing/storybook/fixtures/protos';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -198,7 +199,10 @@ const mount = ({
 			store,
 			isNative: false,
 			env: memoryEnv(),
-			db: { lookupEquipmentSpec: gearOfSpec, getEnchants: () => [] },
+			db: { lookupEquipmentSpec: gearOfSpec, getEnchants: () => [], getZone: () => undefined },
+			getShowDamageMetrics: () => true,
+			getShowHealingMetrics: () => false,
+			getShowThreatMetrics: () => false,
 		},
 		storeKey: STORE_KEY,
 		getPlayerSpec: () => PlayerSpecs.DpsWarrior,
@@ -614,6 +618,45 @@ describe('BulkTabBody in Builds mode', () => {
 		expect(bulkState(player).bundles).toEqual([twin, healer]);
 	});
 
+	it('moves a dragged bundle above the row it is dropped on, stores the order, and disables the later of two duplicates', () => {
+		const simple = bundle({ talents: ['Arms', true], rotation: ['Simple', true] });
+		const auto = bundle({ talents: ['Arms', true], rotation: ['Auto', false] });
+		const player = mount({ bundles: [simple, auto] });
+		const simpleLabel = 'Current gear · Arms · Simple · Current settings';
+		const autoLabel = 'Current gear · Arms · Auto · Current settings';
+		const [simpleRow, autoRow] = screen.getAllByTestId('bulk-bundle');
+		place([simpleRow!, autoRow!]);
+
+		fireEvent.mouseDown(within(autoRow!).getByRole('button', { name: `Move ${autoLabel}` }));
+		fireEvent.dragStart(autoRow!, { dataTransfer: new DataTransfer() });
+		dragEvent('drop', simpleRow!, 2);
+
+		expect(bundleRows()).toEqual(['Current bundle', autoLabel, simpleLabel]);
+		expect([state(autoLabel), state(simpleLabel)]).toEqual([
+			['true', null],
+			['false', 'true'],
+		]);
+		expect(descriptions(simpleLabel)).toEqual([`Same as ${autoLabel}`]);
+		expect(bulkState(player).bundles).toEqual([auto, simple]);
+		expect(storedBundles(player)).toEqual([auto, simple]);
+	});
+
+	it('keeps a bundle hidden until the sim is ready in its stored place when another is dragged', () => {
+		init.ready = false;
+		const raid = bundle({ gearSet: ['My raid set', false] });
+		const simple = bundle({ talents: ['Arms', true], rotation: ['Simple', true] });
+		const player = mount({ bundles: [raid, ARMS_FURY, simple] });
+		const simpleLabel = 'Current gear · Arms · Simple · Current settings';
+		const [furyRow, simpleRow] = screen.getAllByTestId('bulk-bundle');
+		place([furyRow!, simpleRow!]);
+
+		fireEvent.mouseDown(within(simpleRow!).getByRole('button', { name: `Move ${simpleLabel}` }));
+		fireEvent.dragStart(simpleRow!, { dataTransfer: new DataTransfer() });
+		dragEvent('drop', furyRow!, 2);
+
+		expect(bulkState(player).bundles).toEqual([raid, simple, ARMS_FURY]);
+	});
+
 	it('shows a bundle whose gear is sent like an earlier one of its group disabled, naming it: without Enchanting the ring enchants drop', () => {
 		const stamina = bundle({ gearSet: ['Stamina ring', false], talents: ['Arms', true] });
 		const agility = bundle({ gearSet: ['Agility ring', false], talents: ['Arms', true] });
@@ -632,6 +675,30 @@ describe('BulkTabBody in Builds mode', () => {
 		]);
 		expect(descriptions(later)).toEqual([`Same as ${earlier}`]);
 		expect(bulkState(player).bundles).toEqual([stamina, agility]);
+	});
+
+	it("shows an encounter's card on its label's hover, with no source badge on the current encounter's", async () => {
+		mount({ currentEncounter: encounter(120) });
+		const label = (name: string) => within(screen.getByTestId('bulk-encounters')).getByText(name, { selector: 'label' });
+		// react-tooltip mounts a tooltip before it shows it, so the card is read once the show class is on.
+		const shown = () => screen.queryAllByRole('tooltip').filter(tooltip => tooltip.classList.contains('react-tooltip__show'));
+		const shownCard = async () => {
+			await waitFor(() => expect(shown()).toHaveLength(1));
+			return within(shown()[0]!).getByTestId('encounter-card');
+		};
+
+		for (const [name, badges] of [
+			['Patchwerk', ['Preset']],
+			['Council', ['Saved']],
+			['Current encounter', []],
+		] as const) {
+			await userEvent.hover(label(name));
+			const card = await shownCard();
+			expect(within(card).getByText(name)).toBeTruthy();
+			expect(texts(within(card).queryAllByTestId('encounter-card-source'))).toEqual(badges);
+			await userEvent.unhover(label(name));
+			await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+		}
 	});
 
 	it('disables an encounter that sims like the ticked current one and a later duplicate of an earlier ticked one, naming it, keeping its stored state', () => {

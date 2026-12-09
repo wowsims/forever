@@ -72,7 +72,7 @@ export const Root = ({
 	);
 };
 
-export const Label = ({ as, id, tooltip, tooltipPlace, tooltipFramed = false, className, testId, children }: FieldLabelProps) => {
+export const Label = ({ as, id, tooltip, tooltipPlace, hasFramedTooltip, className, testId, children }: FieldLabelProps) => {
 	const field = useField();
 	const renderable = typeof tooltip === 'string' || isValidElement(tooltip);
 	if (tooltip !== undefined && !renderable) {
@@ -92,11 +92,11 @@ export const Label = ({ as, id, tooltip, tooltipPlace, tooltipFramed = false, cl
 				id={tooltipId}
 				content={content}
 				place={tooltipPlace}
-				maxWidth={tooltipFramed ? 'max-w-none' : undefined}
-				padded={!tooltipFramed}
+				maxWidth={hasFramedTooltip ? 'max-w-none' : undefined}
+				padded={!hasFramedTooltip}
 			/>
 		);
-	}, [tooltipId, tooltip, tooltipPlace, tooltipFramed]);
+	}, [tooltipId, tooltip, tooltipPlace, hasFramedTooltip]);
 	// A control that opens the tooltip on its own focus opens it here, anchored at the label, so a side placement sits
 	// beside the label text rather than over it.
 	const { labelTooltip } = field;

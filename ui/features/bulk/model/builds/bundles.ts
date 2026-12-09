@@ -1,3 +1,4 @@
+import { moveItem } from '@features/inputs/list_ids';
 import type { APLRotation } from '@generated/proto/apl';
 import {
 	type BulkBuildBundle,
@@ -293,6 +294,8 @@ export const replaceBulkBundle = (player: Player<any>, index: number, bundle: Bu
 		player,
 		bulkState(player).bundles.map((stored, i) => (i === index ? { ...bundle, checked: stored.checked } : stored)),
 	);
+
+export const moveBulkBundle = (player: Player<any>, from: number, to: number) => setBundles(player, moveItem(bulkState(player).bundles, from, to));
 
 export const removeBulkBundle = (player: Player<any>, index: number) =>
 	setBundles(
