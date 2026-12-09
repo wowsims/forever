@@ -10,7 +10,7 @@ import {
 	emptyStatWeightsResult,
 	epWeightsWithoutExcluded,
 	precisionRunOptions,
-	withUnmeasuredWeaponSkillsKept,
+	withWeighedStats,
 } from './ep_math';
 
 const AGILITY = UnitStat.fromStat(Stat.StatAgility);
@@ -273,26 +273,16 @@ describe('epWeightsWithoutExcluded', () => {
 	});
 });
 
-describe('withUnmeasuredWeaponSkillsKept', () => {
+describe('withWeighedStats', () => {
 	const mhSkill = PseudoStat.PseudoStatMainHandWeaponSkill;
 	const ohSkill = PseudoStat.PseudoStatOffHandWeaponSkill;
-	const newWeights = Stats.fromMap({ [Stat.StatStrength]: 10 }, { [mhSkill]: 5, [ohSkill]: 0 });
-	const oldWeights = Stats.fromMap({ [Stat.StatStrength]: 1 }, { [mhSkill]: 2, [ohSkill]: 9 });
+	const newWeights = Stats.fromMap({ [Stat.StatStrength]: 10, [Stat.StatAgility]: 0 }, { [mhSkill]: 5, [ohSkill]: 0 });
+	const oldWeights = Stats.fromMap({ [Stat.StatStrength]: 1, [Stat.StatAgility]: 7 }, { [mhSkill]: 2, [ohSkill]: 9 });
 
-	it('takes the new weight of a weapon skill the result stepped, and keeps the old one of a weapon skill it did not', () => {
-		const result = emptyStatWeightsResult();
-		result.stepAbove = new Stats().withPseudoStat(mhSkill, 5).toProto();
-		const merged = withUnmeasuredWeaponSkillsKept(newWeights, oldWeights, result);
+	it('takes the new weight of each stat and pseudo-stat the run weighed, and keeps the old one of the rest', () => {
+		const merged = withWeighedStats(newWeights, oldWeights, { epStats: [Stat.StatStrength], epPseudoStats: [mhSkill] });
 
-		expect(merged.getPseudoStat(mhSkill)).toBe(5);
-		expect(merged.getPseudoStat(ohSkill)).toBe(9);
-		expect(merged.getStat(Stat.StatStrength)).toBe(10);
-	});
-
-	it('keeps both weapon skills for a result with no steps', () => {
-		const merged = withUnmeasuredWeaponSkillsKept(newWeights, oldWeights, emptyStatWeightsResult());
-
-		expect(merged.getPseudoStat(mhSkill)).toBe(2);
-		expect(merged.getPseudoStat(ohSkill)).toBe(9);
+		expect([merged.getStat(Stat.StatStrength), merged.getStat(Stat.StatAgility)]).toEqual([10, 7]);
+		expect([merged.getPseudoStat(mhSkill), merged.getPseudoStat(ohSkill)]).toEqual([5, 9]);
 	});
 });

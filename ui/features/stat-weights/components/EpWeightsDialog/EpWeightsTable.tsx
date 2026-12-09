@@ -67,6 +67,8 @@ export interface EpWeightsTableProps {
 	stats: UnitStat[];
 	statsType: StatsType;
 	result: StatWeightsResult | null;
+	/** The stats the result weighed. The other rows show none of it. */
+	weighed?: EpStatSet;
 	iterations: number;
 	epRatios: number[];
 	epWeights: Stats;
@@ -87,6 +89,7 @@ export const EpWeightsTable = ({
 	stats,
 	statsType,
 	result,
+	weighed,
 	iterations,
 	epRatios,
 	epWeights,
@@ -125,7 +128,7 @@ export const EpWeightsTable = ({
 				<StatWeightRow
 					key={stat.getKey()}
 					stat={stat}
-					result={result}
+					result={weighed && isEpStat(stat, weighed) ? result : null}
 					iterations={iterations}
 					epRatios={epRatios}
 					epWeights={epWeights}

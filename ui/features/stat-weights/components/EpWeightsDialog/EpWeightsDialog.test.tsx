@@ -213,8 +213,8 @@ let settings: FakeSettings;
 let host: any;
 let abortType: ReturnType<typeof vi.fn>;
 
-// The server returns `epValues` already normalised by `epReferenceStat`. `calculateEp` only
-// re-normalises when the user has picked a different reference stat.
+// The DPS `epValues` as the sim sends them, normalised by Strength's weight. The dialog divides the weights again by
+// its own reference stats.
 const weightsResult = (values: Array<[UnitStat, number]>): StatWeightsResult => {
 	const result = emptyStatWeightsResult();
 	const reference = values.find(([stat]) => stat.equalsStat(Stat.StatStrength))?.[1] ?? 1;
@@ -852,17 +852,17 @@ describe('EpWeightsDialog', () => {
 				fireEvent.click(calculate());
 			});
 			expect(player.computeStatWeights.mock.calls[0][0]).toEqual([Stat.StatStrength, Stat.StatAgility]);
-			expect(rowFor('Agility').querySelector('[data-column-type="ep"] [data-testid="results-avg"]')!.textContent).toBe('0.50');
+			expect(rowFor('Agility').querySelector('[data-column-type="ep"] [data-testid="results-avg"]')!.textContent).toBe('1.00');
 
 			act(() => {
 				fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
 			});
-			expect(player.epWeights.getStat(Stat.StatAgility)).toBe(0.5);
+			expect(player.epWeights.getStat(Stat.StatAgility)).toBe(1);
 			act(() => player.setEpWeights(new Stats().withStat(Stat.StatAgility, 3)));
 			act(() => {
 				fireEvent.click(table().querySelector('thead th[data-column-type="ep"] [data-testid="col-action"]')!);
 			});
-			expect(player.epWeights.getStat(Stat.StatAgility)).toBe(0.5);
+			expect(player.epWeights.getStat(Stat.StatAgility)).toBe(1);
 			expect(settings.excludedStats).toEqual([Stat.StatAgility, Stat.StatCritRating]);
 		});
 
@@ -952,6 +952,81 @@ describe('EpWeightsDialog', () => {
 			expect(spellDamageToggle().checked).toBe(false);
 		});
 
+		it('divides the DPS EPs of a healer’s healing-only run by the Spell Damage DPS reference once damage shows, which that run did not weigh', async () => {
+			player.computeStatWeights.mockResolvedValue(
+				weightsResult([
+					[STRENGTH, 2],
+					[AGILITY, 1],
+				]),
+			);
+			host.sim.getShowDamageMetrics = () => false;
+			host.individualConfig.dpsRefStat = Stat.StatSpellDamage;
+			renderDialog();
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+			expect(player.computeStatWeights.mock.calls[0][2]).toBe(Stat.StatStrength);
+
+			act(() => {
+				host.sim.getShowDamageMetrics = () => true;
+				source.notify('ui:showDamageMetrics');
+			});
+			expect(rowFor('Agility').querySelector('[data-column-type="ep"] [data-testid="results-avg"]')!.textContent).toBe('0.00');
+			expect(rowFor('Spell Damage').querySelector('[data-column-type="ep"] [data-notapplicable]')).not.toBeNull();
+		});
+
+		it('keeps the saved EP of a stat the run did not weigh when it becomes the DPS reference afterwards, and shows it no result', async () => {
+			player.computeStatWeights.mockResolvedValue(
+				weightsResult([
+					[STRENGTH, 2],
+					[AGILITY, 1],
+				]),
+			);
+			settings.excludedStats = [Stat.StatCritRating];
+			player.epWeights = new Stats().withStat(Stat.StatCritRating, 4);
+			renderDialog();
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+
+			act(() => player.setRefStat('dpsRefStat', Stat.StatCritRating));
+			expect(rowFor('1% Crit').querySelector('[data-column-type="ep"] [data-notapplicable]')).not.toBeNull();
+			act(() => {
+				fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
+			});
+			expect(player.epWeights.getStat(Stat.StatCritRating)).toBe(4);
+		});
+
+		it('runs against the DPS reference stat with no metric shown', async () => {
+			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
+			host.sim.getShowDamageMetrics = () => false;
+			host.sim.getShowHealingMetrics = () => false;
+			player.refStats.dpsRefStat = Stat.StatAgility;
+			renderDialog();
+
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+			expect(player.computeStatWeights.mock.calls[0][2]).toBe(Stat.StatAgility);
+		});
+
+		it('shows the DPS/TPS reference picker while threat shows without damage, offers it the Spell Damage DPS reference, and offers the healing and mitigation pickers the spec stats', async () => {
+			host.sim.getShowDamageMetrics = () => false;
+			host.sim.showThreatMetrics = true;
+			host.individualConfig.dpsRefStat = Stat.StatSpellDamage;
+			renderDialog();
+
+			const choices = async (id: string) => {
+				await userEvent.click(popup().querySelector<HTMLElement>(`#${id}`)!);
+				const names = screen.getAllByRole('option').map(option => option.textContent);
+				await userEvent.keyboard('{Escape}');
+				return names;
+			};
+			expect(await choices('ep-ref-stat-damage')).toEqual(['Strength', 'Agility', 'Crit', 'Spell Damage']);
+			expect(await choices('ep-ref-stat-healing')).toEqual(['Strength', 'Agility', 'Crit']);
+			expect(await choices('ep-ref-stat-threat')).toEqual(['Strength', 'Agility', 'Crit']);
+		});
+
 		it('leaves healing out of the Target ± run, the columns and the reference stats for a spec that does not heal', async () => {
 			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
 			player.playerSpec = { isHealingSpec: false };
@@ -1032,7 +1107,8 @@ describe('EpWeightsDialog', () => {
 
 		describe('HPS EP with no healing reference stat chosen', () => {
 			// The sim's HPS EP for Agility is 9, which is not Agility's HPS weight over Strength's (0.5): a shown 9.00 is
-			// the value as the sim sent it, a shown 0.50 is recomputed against Strength, the spec's reference stat.
+			// the value as the sim sent it, a shown 0.50 is recomputed against Strength, the spec's reference stat, and a
+			// shown 1.00 against Agility, the DPS reference stat.
 			const hpsResult = () => {
 				const result = weightsResult([
 					[STRENGTH, 2],
@@ -1052,7 +1128,7 @@ describe('EpWeightsDialog', () => {
 			});
 
 			it.each(['iterations', 'target'] as const)(
-				'runs in %s mode against the chosen DPS and the spec’s HPS reference stat, and shows HPS EP as the sim sent it',
+				'runs in %s mode against the chosen DPS and the spec’s HPS reference stat, and shows HPS EP against the HPS one',
 				async precisionMode => {
 					settings.precision = { precisionMode, iterations: 4000, target: 0.02, maxIterationMultiplier: 4 };
 					renderDialog();
@@ -1063,7 +1139,7 @@ describe('EpWeightsDialog', () => {
 					const [call] = player.computeStatWeights.mock.calls;
 					expect(call[2]).toBe(Stat.StatAgility);
 					expect(call[4].hpsReferenceStat).toBe(Stat.StatStrength);
-					expect(hpsEp('Agility')).toBe('9.00');
+					expect(hpsEp('Agility')).toBe('0.50');
 				},
 			);
 		});
@@ -1093,6 +1169,7 @@ describe('EpWeightsDialog', () => {
 
 		it('shows the computed weight, EP and ± per percentage point, and copies the stored unit', async () => {
 			const result = weightsResult([
+				[STRENGTH, 1],
 				[RANGED_HIT, 9.28],
 				[FIRE_HIT, 23.2],
 				[CRIT, 1.15],

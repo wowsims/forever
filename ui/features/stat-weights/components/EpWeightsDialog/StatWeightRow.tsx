@@ -16,7 +16,7 @@ import clsx from 'clsx';
 import { StatWeightCells } from './StatWeightCells';
 import { statHelpLines } from './utils';
 
-/** One shown metric's pair of cells: the weights it computed (none before a run, or for an excluded stat) and its EP ratio. */
+/** One shown metric's pair of cells: the weights it computed (none before a run, or for a stat the run did not weigh or that is excluded) and its EP ratio. */
 export interface StatWeightRowMetric {
 	ratioIndex: number;
 	statWeights?: StatWeightValues;
