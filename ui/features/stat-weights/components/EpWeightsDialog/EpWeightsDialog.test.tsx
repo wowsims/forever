@@ -85,6 +85,7 @@ const STAT_NAMES: Partial<Record<Stat, string>> = {
 	[Stat.StatStrength]: 'Strength',
 	[Stat.StatAgility]: 'Agility',
 	[Stat.StatCritRating]: 'Crit',
+	[Stat.StatSpellDamage]: 'Spell Damage',
 };
 vi.mock('@i18n/localization', () => ({
 	translateStat: (stat: Stat) => STAT_NAMES[stat] ?? `Stat ${stat}`,
@@ -834,17 +835,121 @@ describe('EpWeightsDialog', () => {
 			expect(player.computeStatWeights.mock.calls[0][2]).toBe(Stat.StatAgility);
 		});
 
-		it('keeps the DPS reference stat in the run and locks its include toggle, even when it was excluded before', async () => {
-			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
+		it('counts a DPS reference stat excluded before as included: its toggle is on and locked, the run weighs it, its row shows it, and Update EP and copy write it', async () => {
+			player.computeStatWeights.mockResolvedValue(
+				weightsResult([
+					[STRENGTH, 2],
+					[AGILITY, 1],
+				]),
+			);
 			host.individualConfig.dpsRefStat = Stat.StatAgility;
 			settings.excludedStats = [Stat.StatAgility, Stat.StatCritRating];
 			renderDialog();
 
-			expect(rowFor('Agility').querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!.disabled).toBe(true);
+			const toggle = rowFor('Agility').querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!;
+			expect([toggle.checked, toggle.disabled]).toEqual([true, true]);
 			await act(async () => {
 				fireEvent.click(calculate());
 			});
 			expect(player.computeStatWeights.mock.calls[0][0]).toEqual([Stat.StatStrength, Stat.StatAgility]);
+			expect(rowFor('Agility').querySelector('[data-column-type="ep"] [data-testid="results-avg"]')!.textContent).toBe('0.50');
+
+			act(() => {
+				fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
+			});
+			expect(player.epWeights.getStat(Stat.StatAgility)).toBe(0.5);
+			act(() => player.setEpWeights(new Stats().withStat(Stat.StatAgility, 3)));
+			act(() => {
+				fireEvent.click(table().querySelector('thead th[data-column-type="ep"] [data-testid="col-action"]')!);
+			});
+			expect(player.epWeights.getStat(Stat.StatAgility)).toBe(0.5);
+			expect(settings.excludedStats).toEqual([Stat.StatAgility, Stat.StatCritRating]);
+		});
+
+		it('leaves a hidden metric’s saved EP ratio out of Update EP and the EP colouring, and keeps it saved', async () => {
+			const result = weightsResult([
+				[STRENGTH, 2],
+				[AGILITY, 1],
+			]);
+			AGILITY.setProtoValue(result.hps!.weights!, 5);
+			AGILITY.setProtoValue(result.hps!.epValues!, 5);
+			player.computeStatWeights.mockResolvedValue(result);
+			player.playerSpec = { isHealingSpec: false };
+			player.epRatios = [1, 1, 0, 0, 0, 0];
+			host.sim.showThreatMetrics = true;
+			renderDialog();
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+
+			act(() => player.setEpWeights(new Stats().withStat(Stat.StatAgility, 0.5)));
+			expect(rowFor('Agility').querySelector('[data-column-type="ep"] [data-testid="results-avg"]')!.getAttribute('data-sign')).toBeNull();
+
+			act(() => {
+				fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
+			});
+			expect(player.epWeights.getStat(Stat.StatAgility)).toBe(0.5);
+			await pickOption('ep-type-select', 1);
+			act(() => {
+				fireEvent.click(table().querySelector('[data-testid="ep-ratios"] [data-testid="compute-ep"]')!);
+			});
+			expect(player.epWeights.getStat(Stat.StatAgility)).toBe(1);
+			expect(player.epRatios).toEqual([1, 1, 0, 0, 0, 0]);
+		});
+
+		it('runs a healer showing only healing against the HPS reference, and neither locks nor adds the DPS reference stat', async () => {
+			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
+			host.sim.getShowDamageMetrics = () => false;
+			host.individualConfig.dpsRefStat = Stat.StatSpellDamage;
+			settings.excludedStats = [Stat.StatAgility];
+			renderDialog();
+
+			expect(rowFor('Spell Damage')).toBeUndefined();
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+			const [call] = player.computeStatWeights.mock.calls;
+			expect(call[0]).toEqual([Stat.StatStrength, Stat.StatCritRating]);
+			expect(call[2]).toBe(Stat.StatStrength);
+
+			act(() => player.setRefStat('dpsRefStat', Stat.StatAgility));
+			const toggle = rowFor('Agility').querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!;
+			expect([toggle.checked, toggle.disabled]).toEqual([false, false]);
+		});
+
+		it('gives a healer showing damage a row for the Spell Damage DPS reference outside its spec stats, weighs it, and keeps it an excludable row and a choice after another pick', async () => {
+			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
+			host.individualConfig.dpsRefStat = Stat.StatSpellDamage;
+			renderDialog();
+
+			const dpsChoices = async () => {
+				await userEvent.click(popup().querySelector<HTMLElement>('#ep-ref-stat-damage')!);
+				const options = screen.getAllByRole('option').map(option => [option.textContent, option.getAttribute('aria-selected')]);
+				await userEvent.keyboard('{Escape}');
+				return options;
+			};
+			expect(await dpsChoices()).toContainEqual(['Spell Damage', 'true']);
+
+			const toggle = rowFor('Spell Damage').querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!;
+			expect([toggle.checked, toggle.disabled]).toEqual([true, true]);
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+			const [call] = player.computeStatWeights.mock.calls;
+			expect(call[0]).toEqual([Stat.StatStrength, Stat.StatAgility, Stat.StatCritRating, Stat.StatSpellDamage]);
+			expect(call[2]).toBe(Stat.StatSpellDamage);
+			expect(host.individualConfig.epStats).toEqual([Stat.StatStrength, Stat.StatAgility, Stat.StatCritRating]);
+
+			await pickOption('ep-ref-stat-damage', 1);
+			expect(player.getRefStat('dpsRefStat')).toBe(Stat.StatAgility);
+			expect(await dpsChoices()).toContainEqual(['Spell Damage', 'false']);
+			const spellDamageToggle = () => rowFor('Spell Damage').querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!;
+			expect([spellDamageToggle().checked, spellDamageToggle().disabled]).toEqual([true, false]);
+			await userEvent.click(
+				rowFor('Spell Damage').querySelector<HTMLElement>('[data-testid="swcalc-include-toggle"] [data-testid="boolean-picker-input"]')!,
+			);
+			expect(settings.excludedStats).toEqual([Stat.StatSpellDamage]);
+			expect(spellDamageToggle().checked).toBe(false);
 		});
 
 		it('leaves healing out of the Target ± run, the columns and the reference stats for a spec that does not heal', async () => {

@@ -24,17 +24,8 @@ export default defineSpec<Spec.SpecHealerPriest>({
 	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Priest),
 
 	// All stats for which EP should be calculated.
-	epStats: [
-		Stat.StatIntellect,
-		Stat.StatSpirit,
-		Stat.StatHealingPower,
-		Stat.StatSpellDamage,
-		Stat.StatCritRating,
-		Stat.StatHasteRating,
-		Stat.StatMP5,
-		Stat.StatMana,
-	],
-	// Reference stat against which to calculate EP.
+	epStats: [Stat.StatIntellect, Stat.StatSpirit, Stat.StatHealingPower, Stat.StatCritRating, Stat.StatHasteRating, Stat.StatMP5, Stat.StatMana],
+	// Reference stat for the healing EP. dpsRefStat serves the DPS and TPS EP.
 	epReferenceStat: Stat.StatHealingPower,
 	dpsRefStat: Stat.StatSpellDamage,
 	// Which stats to display in the Character Stats section, at the bottom of the left-hand sidebar.

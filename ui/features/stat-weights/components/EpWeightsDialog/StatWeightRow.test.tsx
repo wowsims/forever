@@ -50,7 +50,7 @@ const setup = (editResult: (result: StatWeightsResult) => void = () => {}, stat:
 					epWeights={new Stats()}
 					settings={settings}
 					player={player}
-					referenceStats={[Stat.StatStrength]}
+					isReferenceStat={() => false}
 					includable
 					showThreatMetrics={false}
 					displayMetrics={{ damage: true, healing: false, threat: false }}

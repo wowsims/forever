@@ -1,5 +1,4 @@
 import type { StatWeightsResult } from '@generated/proto/api';
-import type { Stat } from '@generated/proto/common';
 import type { DisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import type { Player } from '@sim/player/player';
 import type { Stats, UnitStat } from '@sim/proto/stats';
@@ -74,7 +73,7 @@ export interface EpWeightsTableProps {
 	settings: StatWeightActionSettings;
 	player: Player<any>;
 	epStatSet: EpStatSet;
-	referenceStats: Stat[];
+	isReferenceStat: (stat: UnitStat) => boolean;
 	onComputeEp: () => void;
 	showThreatMetrics: boolean;
 	showEpRatios: boolean;
@@ -94,7 +93,7 @@ export const EpWeightsTable = ({
 	settings,
 	player,
 	epStatSet,
-	referenceStats,
+	isReferenceStat,
 	onComputeEp,
 	showThreatMetrics,
 	showEpRatios,
@@ -132,7 +131,7 @@ export const EpWeightsTable = ({
 					epWeights={epWeights}
 					settings={settings}
 					player={player}
-					referenceStats={referenceStats}
+					isReferenceStat={isReferenceStat}
 					includable={isEpStat(stat, epStatSet)}
 					showThreatMetrics={showThreatMetrics}
 					displayMetrics={displayMetrics}
