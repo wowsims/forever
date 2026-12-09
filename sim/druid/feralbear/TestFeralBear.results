@@ -491,10 +491,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-DefiasEnforcer'sGarb"
  value: {
-  dps: 537.16407
-  tps: 1862.83696
-  dtps: 363.68612
-  hps: 147.94007
+  dps: 536.93991
+  tps: 1863.35325
+  dtps: 363.7141
+  hps: 147.6719
  }
 }
 dps_results: {

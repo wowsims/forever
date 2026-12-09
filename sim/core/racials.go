@@ -424,15 +424,34 @@ func applyEureka(character *Character) {
 	})
 }
 
-// The drain takes no downrank scaling from a low-level trigger and no Shadow modifiers. Its amount (5%
-// of max health), chance and 15 s cooldown are the game files' values, typed in here. The logs agree with
-// the cooldown (EV-0022).
+type TouchOfTheGrave struct {
+	ProcChance  float64
+	ICD         time.Duration
+	HealthShare float64 // The drain's share of the undead's max health.
+	HealShare   float64 // The heal's share of the damage the drain dealt.
+}
+
+var touchOfTheGrave func(auraID int32) TouchOfTheGrave
+
+// The rows sit in the spell store, which imports core, so the store registers their reader from its
+// init.
+func RegisterTouchOfTheGrave(read func(auraID int32) TouchOfTheGrave) {
+	touchOfTheGrave = read
+}
+
+// The drain takes no downrank scaling from a low-level trigger and no Shadow modifiers. The logs agree
+// with the 15 s cooldown (EV-0022).
 func applyTouchOfTheGrave(character *Character) {
-	auraID, procChance := int32(1260201), 0.3
+	auraID := int32(1260201)
 	switch character.Class {
 	case proto.Class_ClassWarrior, proto.Class_ClassPaladin, proto.Class_ClassRogue:
-		auraID, procChance = 1260189, 0.2
+		auraID = 1260189
 	}
+
+	if touchOfTheGrave == nil {
+		panic(`no Touch of the Grave rows are registered: import _ "github.com/wowsims/forever/sim/core/spelldata"`)
+	}
+	rows := touchOfTheGrave(auraID)
 
 	config := SpellConfig{
 		ActionID:    ActionID{SpellID: 1260198},
@@ -446,8 +465,8 @@ func applyTouchOfTheGrave(character *Character) {
 	}
 	heal := character.RegisterLeechHeal(config)
 	config.ApplyEffects = func(sim *Simulation, target *Unit, spell *Spell) {
-		result := spell.CalcAndDealDamage(sim, target, 0.05*spell.Unit.MaxHealth(), spell.OutcomeMagicHit)
-		heal(sim, result.Damage)
+		result := spell.CalcAndDealDamage(sim, target, rows.HealthShare*spell.Unit.MaxHealth(), spell.OutcomeMagicHit)
+		heal(sim, rows.HealShare*result.Damage)
 	}
 	drain := character.RegisterSpell(config)
 
@@ -457,8 +476,8 @@ func applyTouchOfTheGrave(character *Character) {
 		Callback:   CallbackOnSpellHitDealt,
 		ProcMask:   ProcMaskMelee | ProcMaskRanged | ProcMaskSpellDamage,
 		Outcome:    OutcomeLanded,
-		ProcChance: procChance,
-		ICD:        time.Second * 15,
+		ProcChance: rows.ProcChance,
+		ICD:        rows.ICD,
 
 		RequireDamageComponent: true,
 

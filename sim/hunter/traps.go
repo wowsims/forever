@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -26,7 +27,18 @@ const trapLateCheckChance = 0.24
 var immolationTrapRank = spellData.ImmolationTrap.Highest()
 var immolationTrapEffectRank = spellData.ImmolationTrapTriggered.Highest()
 var explosiveTrapRank = spellData.ExplosiveTrap.Highest()
-var explosiveTrapEffectRank = spellData.ExplosiveTrapTriggered.Highest()
+var explosiveTrapEffectRank = explosiveTrapHitRank()
+
+// The triggered ladder also holds the ground effects, since each rank's tooltip names its trap and the
+// trap's ground effect, so the rank's trap is the one ref that deals damage on its own.
+func explosiveTrapHitRank() *spelldata.Spell {
+	for _, ref := range explosiveTrapRank.Refs() {
+		if ref.DamageEffect().Type == dbcenums.E_SCHOOL_DAMAGE {
+			return ref
+		}
+	}
+	panic("Explosive Trap's highest rank names no trap that deals damage")
+}
 
 func (hunter *Hunter) registerTraps() {
 	hunter.registerImmolationTrap()
@@ -91,8 +103,10 @@ func (hunter *Hunter) registerImmolationTrap() {
 
 func (hunter *Hunter) registerExplosiveTrap() {
 	hit := explosiveTrapEffectRank.EffectN(1)
-	// Effect 2 is a persistent area aura the resolvers do not read, so its dot is built here.
-	area := explosiveTrapEffectRank.EffectN(2)
+	// Effect 2 casts the ground effect, a persistent area aura the resolvers do not read, so its dot is
+	// built here.
+	areaRank := explosiveTrapEffectRank.EffectN(2).Trigger()
+	area := areaRank.EffectN(1)
 	tickDamage := area.Average()
 
 	config := spelldata.SpellConfig(&hunter.Unit, explosiveTrapEffectRank,
@@ -106,13 +120,13 @@ func (hunter *Hunter) registerExplosiveTrap() {
 	config.Dot = core.DotConfig{
 		IsAOE: true,
 		Aura: core.Aura{
-			ActionID: core.ActionID{SpellID: explosiveTrapEffectRank.ID},
-			Label:    explosiveTrapEffectRank.RankedLabel(&hunter.Unit),
+			ActionID: core.ActionID{SpellID: areaRank.ID},
+			Label:    areaRank.RankedLabel(&hunter.Unit),
 		},
-		NumberOfTicks: int32(explosiveTrapEffectRank.Duration() / area.Period()),
+		NumberOfTicks: int32(areaRank.Duration() / area.Period()),
 		TickLength:    area.Period(),
 		OnTick: func(sim *core.Simulation, _ *core.Unit, dot *core.Dot) {
-			outcome := explosiveTrapEffectRank.TickOutcome(dot)
+			outcome := areaRank.TickOutcome(dot)
 			dot.Spell.CalcAndDealPeriodicAoeDamage(sim, tickDamage, outcome)
 		},
 	}

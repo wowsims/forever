@@ -525,10 +525,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-DefiasEnforcer'sGarb"
  value: {
-  dps: 619.10326
-  tps: 542.22624
+  dps: 613.5785
+  tps: 537.97024
   dtps: 2.89629
-  hps: 46.24139
+  hps: 46.15667
  }
 }
 dps_results: {

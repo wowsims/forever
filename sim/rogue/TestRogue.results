@@ -489,8 +489,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-DefiasEnforcer'sGarb"
  value: {
-  dps: 957.89873
-  tps: 680.1081
+  dps: 957.11809
+  tps: 679.55384
   hps: 59.20389
  }
 }
