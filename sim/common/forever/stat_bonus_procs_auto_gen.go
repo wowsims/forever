@@ -3058,21 +3058,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Improves your chance to get a critical strike or heal by 6.0% against targets below 25% Health.
-	// https://www.wowhead.com/forever/spell=1306900
-	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
-	//	Callback:           core.CallbackEmpty,
-	//	ProcMask:           core.ProcMaskUnknown,
-	//	Outcome:            core.OutcomeEmpty,
-	//	RequireDamageDealt: false
-	// }, []shared.ItemVariant{
-	//	{ItemID: 278501, ItemName: "Blackthorne Boots"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Increases damage and healing done by magical spells and effects by up to 50 for 10s.
 	// https://www.wowhead.com/forever/spell=1308843
 	// unsupported: states no rate

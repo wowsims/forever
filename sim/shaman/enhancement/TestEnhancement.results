@@ -199,6 +199,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 1049.64419
+  tps: 764.48111
+  dtps: 7.49555
+  hps: 22.01083
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-BlazefuryMedallion-17111"
  value: {
   dps: 1036.14827
