@@ -65,7 +65,6 @@ export const areaChoiceConfigs = (): Array<ChoiceFieldConfig<Encounter>> =>
 export const inWaterConfig = (): BooleanPickerConfig<Encounter> => ({
 	id: 'encounter-in-water',
 	label: i18n.t('settings_tab.encounter.in_water.label'),
-	labelTooltip: i18n.t('settings_tab.encounter.in_water.tooltip'),
 	layout: 'inline',
 	size: 'xs',
 	reverse: true,
@@ -88,7 +87,7 @@ const sharedValue = (targets: ReadonlyArray<Target>, read: (target: Target) => n
 export const mobTypeConfig = (): ChoiceFieldConfig<Encounter> => ({
 	id: 'encounter-mob-type',
 	label: i18n.t('settings_tab.encounter.mob_type.label'),
-	labelTooltip: i18n.t('settings_tab.encounter.mob_type.all_targets_tooltip'),
+	labelTooltip: i18n.t('settings_tab.encounter.mob_type.tooltip'),
 	extraClassNames: ['w-full'],
 	values: mobTypeEnumValues,
 	storeField: 'encounter:targets',
@@ -107,7 +106,7 @@ export const creatureFamilyConfig = (targets: ReadonlyArray<Target>): ChoiceFiel
 	return {
 		id: 'encounter-creature-family',
 		label: i18n.t('settings_tab.encounter.creature_family.label'),
-		labelTooltip: i18n.t('settings_tab.encounter.creature_family.all_targets_tooltip'),
+		labelTooltip: i18n.t('settings_tab.encounter.creature_family.tooltip'),
 		extraClassNames: ['w-full'],
 		values,
 		storeField: 'encounter:targets',
