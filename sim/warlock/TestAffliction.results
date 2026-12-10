@@ -271,6 +271,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAffliction-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 859.0801
+  tps: 697.60231
+  dtps: 8.43943
+  hps: 36.64841
+ }
+}
+dps_results: {
  key: "TestAffliction-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 864.67438

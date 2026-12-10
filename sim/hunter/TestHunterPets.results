@@ -495,6 +495,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 686.70965
+  tps: 453.64078
+  dtps: 4.7949
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 690.46029
@@ -1123,6 +1131,14 @@ dps_results: {
   dps: 664.27237
   tps: 439.14416
   dtps: 4.3868
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-FeatherstormLongbow-278219"
+ value: {
+  dps: 696.39596
+  tps: 465.88158
+  dtps: 4.48715
  }
 }
 dps_results: {

@@ -271,6 +271,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 986.6343
+  tps: 783.13858
+  dtps: 8.17359
+  hps: 1.13727
+ }
+}
+dps_results: {
  key: "TestDemonologyFireBrand-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 991.9131

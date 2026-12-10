@@ -424,6 +424,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 570.05595
+  tps: 500.02369
+  dtps: 2.94293
+  hps: 44.59778
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 566.43508
@@ -1078,6 +1087,15 @@ dps_results: {
   tps: 496.98961
   dtps: 2.94293
   hps: 44.03861
+ }
+}
+dps_results: {
+ key: "TestDpsWarrior-AllItems-FeatherstormLongbow-278219"
+ value: {
+  dps: 563.74532
+  tps: 494.28345
+  dtps: 2.94293
+  hps: 44.02167
  }
 }
 dps_results: {

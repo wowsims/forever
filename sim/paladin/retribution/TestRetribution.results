@@ -397,6 +397,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 954.45566
+  tps: 776.09501
+  dtps: 5.52085
+  hps: 40.252
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 955.85223

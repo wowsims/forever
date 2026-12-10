@@ -363,6 +363,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 489.49414
+  tps: 1718.51718
+  dtps: 266.33268
+  hps: 151.96358
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 483.86646

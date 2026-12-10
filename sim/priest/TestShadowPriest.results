@@ -280,6 +280,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 893.96631
+  tps: 660.41452
+  dtps: 6.27058
+  hps: 101.95414
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 899.73457

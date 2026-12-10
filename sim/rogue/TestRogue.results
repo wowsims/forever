@@ -343,6 +343,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 1037.33925
+  tps: 733.61617
+  hps: 61.67778
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 1027.67952
@@ -932,6 +940,14 @@ dps_results: {
   dps: 992.91941
   tps: 704.97278
   hps: 62.03361
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-FeatherstormLongbow-278219"
+ value: {
+  dps: 1030.59868
+  tps: 731.72506
+  hps: 60.50861
  }
 }
 dps_results: {
