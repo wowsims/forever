@@ -182,6 +182,7 @@ type Unit struct {
 
 	AttackTables                 []*AttackTable
 	mobTypeBonuses               map[proto.MobType]*mobTypeBonus
+	statsBelowHealth             []statsBelowHealth
 	versusSources                []*versusSource
 	versusEffects                []*proto.VersusEffect // The versus effects of the unit's sources, for the stats sheet.
 	DynamicDamageTakenModifiers  []DynamicDamageTakenModifier

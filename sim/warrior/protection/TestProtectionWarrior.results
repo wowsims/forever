@@ -271,6 +271,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 559.52478
+  tps: 1880.81517
+  dtps: 338.59346
+  hps: 47.70494
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-BladeoftheWretched-10803"
  value: {
   dps: 543.22503
