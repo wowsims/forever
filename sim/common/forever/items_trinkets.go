@@ -164,6 +164,31 @@ func init() {
 		registerCountdownOnUse(character, 21685, row, 10, perStack, core.CooldownTypeSurvival, spelldata.ProcTrigger(character, row, nil))
 	})
 
+	// Shard of the Scale
+	// https://www.wowhead.com/forever/item=17064/shard-of-the-scale
+	//
+	// Restores 235 Mana when you kill a Dragonkin that gives experience. This effect cannot occur more than
+	// once every 10 sec.
+	//
+	// Bark of the Scale
+	// https://www.wowhead.com/forever/item=278476/bark-of-the-scale
+	//
+	// Restores 235 Health when you kill a Dragonkin that gives experience. This effect cannot occur more
+	// than once every 10 sec.
+	//
+	// The game files' trigger hears every kill, so the creature type is the tooltip's.
+	dragonkin := core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeDragonkin}}
+	for _, itemID := range []int32{17064, 278476} {
+		shared.ProcTriggerExtras[itemID] = func(character *core.Character, trigger *core.ProcTrigger) {
+			character.RegisterVersusProc(core.ActionID{ItemID: itemID}, dragonkin)
+			shared.OnlyAgainst(dragonkin)(character, trigger)
+		}
+	}
+	shared.NewSpellDataEnergizeProc(shared.SpellDataProc{TriggerSpellID: 1305424},
+		[]shared.ItemVariant{
+			{ItemID: 17064, ItemName: "Shard of the Scale"},
+		})
+
 	// Everlook Delivery Bot: 1295271 marks the target, and once as many spells or attacks as its first
 	// two effects bound have landed on it, 1295633 deals its Fire damage to it and the mark goes. The
 	// tooltip halves both bounds in Snowy areas, which the game files name no area for.

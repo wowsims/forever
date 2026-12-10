@@ -146,6 +146,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-BarkoftheScale-278476"
+ value: {
+  dps: 901.47055
+  tps: 828.65028
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-BarmanShanker-12791"
  value: {
   dps: 811.55975
@@ -450,6 +457,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-Deathbringer-17068"
+ value: {
+  dps: 811.55975
+  tps: 748.43745
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-Defender'sGripStabilizer-272440"
  value: {
   dps: 901.47055
@@ -736,6 +750,13 @@ dps_results: {
  value: {
   dps: 855.75862
   tps: 788.39158
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-Eskhandar'sRightClaw-18203"
+ value: {
+  dps: 811.55975
+  tps: 748.43745
  }
 }
 dps_results: {
@@ -1372,6 +1393,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-MoonmistMask-278929"
+ value: {
+  dps: 865.45303
+  tps: 779.59335
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-Naglering-11669"
  value: {
   dps: 884.17975
@@ -1492,6 +1520,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-RingofRootandStar-278506"
+ value: {
+  dps: 884.17975
+  tps: 816.67623
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-RingofSaviors-1447"
  value: {
   dps: 884.17975
@@ -1513,6 +1548,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-RobeofVeiledStars-278299"
+ value: {
+  dps: 877.45019
+  tps: 778.84689
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-RockonStick-279852"
  value: {
   dps: 811.55975
@@ -1524,6 +1566,13 @@ dps_results: {
  value: {
   dps: 811.55975
   tps: 748.43745
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-ScaleoftheGods"
+ value: {
+  dps: 901.47055
+  tps: 828.65028
  }
 }
 dps_results: {
@@ -1545,6 +1594,13 @@ dps_results: {
  value: {
   dps: 904.46949
   tps: 832.77637
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-SeedofEternity-278208"
+ value: {
+  dps: 901.47055
+  tps: 828.65028
  }
 }
 dps_results: {
@@ -1591,10 +1647,24 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-ShardoftheScale-17064"
+ value: {
+  dps: 901.22496
+  tps: 827.97142
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-ShimmeringPlatinumWarhammer-15418"
  value: {
   dps: 852.84051
   tps: 785.65419
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-SkywardenPendant-278298"
+ value: {
+  dps: 902.51203
+  tps: 829.64868
  }
 }
 dps_results: {
@@ -1637,6 +1707,13 @@ dps_results: {
  value: {
   dps: 896.64873
   tps: 824.7758
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-SpiritofEskhandar"
+ value: {
+  dps: 790.17415
+  tps: 732.45886
  }
 }
 dps_results: {
@@ -1903,22 +1980,22 @@ dps_results: {
 dps_results: {
  key: "TestElemental-AllItems-TheSpiritcaller"
  value: {
-  dps: 816.51763
-  tps: 755.06373
+  dps: 788.62002
+  tps: 730.1219
  }
 }
 dps_results: {
  key: "TestElemental-AllItems-TheSpiritcaller'sRage"
  value: {
-  dps: 809.57052
-  tps: 747.32232
+  dps: 769.50552
+  tps: 715.43662
  }
 }
 dps_results: {
  key: "TestElemental-AllItems-TheSpiritcaller'sStorm"
  value: {
-  dps: 865.60114
-  tps: 796.85499
+  dps: 854.27232
+  tps: 787.71004
  }
 }
 dps_results: {
@@ -1926,6 +2003,13 @@ dps_results: {
  value: {
   dps: 871.52362
   tps: 801.6424
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-ThornrotTreads-278238"
+ value: {
+  dps: 882.78881
+  tps: 811.88136
  }
 }
 dps_results: {
@@ -1957,6 +2041,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-TotemofElders-278963"
+ value: {
+  dps: 894.36191
+  tps: 822.47963
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-TotemofFlowingWater-23005"
  value: {
   dps: 894.36191
@@ -1968,6 +2059,13 @@ dps_results: {
  value: {
   dps: 896.32617
   tps: 824.4439
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-TotemofTheUndergrove-278440"
+ value: {
+  dps: 894.36191
+  tps: 822.47963
  }
 }
 dps_results: {
@@ -2031,6 +2129,13 @@ dps_results: {
  value: {
   dps: 905.29356
   tps: 832.09809
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-Vaelorian'sClutches-278264"
+ value: {
+  dps: 857.64923
+  tps: 792.89087
  }
 }
 dps_results: {

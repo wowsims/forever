@@ -145,6 +145,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-BarkoftheScale-278476"
+ value: {
+  dps: 1038.14296
+  tps: 755.95279
+  dtps: 7.37601
+  hps: 21.75667
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-BeaststalkerArmor"
  value: {
   dps: 903.12563
@@ -1288,6 +1297,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-MoonmistMask-278929"
+ value: {
+  dps: 1033.10114
+  tps: 738.48473
+  dtps: 7.81156
+  hps: 21.73972
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-Naglering-11669"
  value: {
   dps: 1028.49468
@@ -1432,12 +1450,39 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-RingofRootandStar-278506"
+ value: {
+  dps: 1038.33656
+  tps: 756.49113
+  dtps: 7.73016
+  hps: 21.55333
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-RingofSaviors-1447"
  value: {
   dps: 1028.49468
   tps: 749.34237
   dtps: 7.7918
   hps: 21.5025
+ }
+}
+dps_results: {
+ key: "TestEnhancement-AllItems-RobeofVeiledStars-278299"
+ value: {
+  dps: 1016.47965
+  tps: 712.7628
+  dtps: 7.6103
+  hps: 21.72278
+ }
+}
+dps_results: {
+ key: "TestEnhancement-AllItems-ScaleoftheGods"
+ value: {
+  dps: 1038.14296
+  tps: 755.95279
+  dtps: 7.37601
+  hps: 21.75667
  }
 }
 dps_results: {
@@ -1456,6 +1501,15 @@ dps_results: {
   tps: 760.72085
   dtps: 7.38416
   hps: 21.79056
+ }
+}
+dps_results: {
+ key: "TestEnhancement-AllItems-SeedofEternity-278208"
+ value: {
+  dps: 1038.14296
+  tps: 756.23144
+  dtps: 7.37601
+  hps: 21.75667
  }
 }
 dps_results: {
@@ -1504,12 +1558,30 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-ShardoftheScale-17064"
+ value: {
+  dps: 1038.15422
+  tps: 756.24681
+  dtps: 7.28773
+  hps: 21.75667
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-ShimmeringPlatinumWarhammer-15418"
  value: {
   dps: 1037.34295
   tps: 756.77554
   dtps: 7.38374
   hps: 24.50167
+ }
+}
+dps_results: {
+ key: "TestEnhancement-AllItems-SkywardenPendant-278298"
+ value: {
+  dps: 1048.23824
+  tps: 763.47275
+  dtps: 7.73492
+  hps: 21.87528
  }
 }
 dps_results: {
@@ -1839,28 +1911,28 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-TheSpiritcaller"
  value: {
-  dps: 991.98397
-  tps: 724.65607
-  dtps: 8.38723
-  hps: 21.23139
+  dps: 956.12416
+  tps: 698.837
+  dtps: 8.28015
+  hps: 20.77389
  }
 }
 dps_results: {
  key: "TestEnhancement-AllItems-TheSpiritcaller'sRage"
  value: {
-  dps: 1018.37065
-  tps: 743.33877
-  dtps: 8.55805
-  hps: 21.31611
+  dps: 999.50938
+  tps: 730.33594
+  dtps: 8.59603
+  hps: 21.23139
  }
 }
 dps_results: {
  key: "TestEnhancement-AllItems-TheSpiritcaller'sStorm"
  value: {
-  dps: 1025.8343
-  tps: 747.47975
-  dtps: 7.6303
-  hps: 21.67194
+  dps: 1002.46104
+  tps: 732.78263
+  dtps: 9.51861
+  hps: 21.60417
  }
 }
 dps_results: {
@@ -1870,6 +1942,15 @@ dps_results: {
   tps: 748.4771
   dtps: 7.50396
   hps: 21.90917
+ }
+}
+dps_results: {
+ key: "TestEnhancement-AllItems-ThornrotTreads-278238"
+ value: {
+  dps: 1029.88294
+  tps: 750.72346
+  dtps: 7.73881
+  hps: 21.87528
  }
 }
 dps_results: {
@@ -1891,6 +1972,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-TotemofElders-278963"
+ value: {
+  dps: 1052.47983
+  tps: 766.26129
+  dtps: 7.22355
+  hps: 21.97694
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-TotemofFlowingWater-23005"
  value: {
   dps: 1047.15762
@@ -1904,6 +1994,15 @@ dps_results: {
  value: {
   dps: 1051.44782
   tps: 765.65716
+  dtps: 7.30027
+  hps: 21.97694
+ }
+}
+dps_results: {
+ key: "TestEnhancement-AllItems-TotemofTheUndergrove-278440"
+ value: {
+  dps: 1047.15762
+  tps: 762.65402
   dtps: 7.30027
   hps: 21.97694
  }
@@ -1978,6 +2077,15 @@ dps_results: {
   tps: 757.86302
   dtps: 7.37601
   hps: 21.75667
+ }
+}
+dps_results: {
+ key: "TestEnhancement-AllItems-Vaelorian'sClutches-278264"
+ value: {
+  dps: 1019.53326
+  tps: 743.80044
+  dtps: 7.93013
+  hps: 21.57028
  }
 }
 dps_results: {

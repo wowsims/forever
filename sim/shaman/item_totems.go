@@ -1,8 +1,11 @@
 package shaman
 
 import (
+	"time"
+
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -103,4 +106,56 @@ func init() {
 		[]shared.ItemVariant{
 			{ItemID: 279249, ItemName: "Totem of Urgency"},
 		})
+
+	// Totem of The Undergrove
+	// https://www.wowhead.com/forever/item=278440/totem-of-the-undergrove
+	//
+	// Shock casts against Undead reduce the remaining cooldown on Stormstrike by 0.5 sec.
+	core.NewItemEffect(278440, func(agent core.Agent) {
+		shaman := agent.(ShamanAgent).GetShaman()
+		cut := -spelldata.MustFind(1307208).EffectN(1).TimeValue()
+		undead := shaman.RegisterVersusProc(core.ActionID{ItemID: 278440}, core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeUndead}})
+
+		shaman.ItemSwap.RegisterProc(278440, shaman.MakeProcTriggerAura(core.ProcTrigger{
+			Name:           "Totem of The Undergrove",
+			ActionID:       core.ActionID{SpellID: 1307208},
+			Callback:       core.CallbackOnApplyEffects,
+			ClassSpellMask: SpellMaskShock,
+			ExtraCondition: func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
+				return shaman.Stormstrike != nil && undead.Matches(result.Target)
+			},
+			Handler: func(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
+				shaman.Stormstrike.CD.Reduce(cut)
+			},
+		}))
+	})
+
+	// Totem of Elders
+	// https://www.wowhead.com/forever/item=278963/totem-of-elders
+	//
+	// Fire Nova damage extends the duration of your Flame Shock on the target by 1 sec. Against Beasts,
+	// this duration is extended by an additional 2 sec.
+	//
+	// TODO: Ingame test needed -- whether the extension has a cap. The tooltip states none.
+	core.NewItemEffect(278963, func(agent core.Agent) {
+		shaman := agent.(ShamanAgent).GetShaman()
+		row := spelldata.MustFind(1308939)
+		base, extra := row.EffectN(1).TimeValue(), row.EffectN(2).TimeValue()
+		beasts := shaman.RegisterVersus(core.ActionID{ItemID: 278963}, proto.VersusEffectKind_VersusEffectKindEffect, core.VersusBonus{
+			VersusTargets: core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeBeast}},
+			Multiplier:    float64(base+extra) / float64(base),
+		})
+
+		trigger := spelldata.ProcTrigger(&shaman.Character, row, func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			extension := time.Duration(float64(base) * beasts.Against(result.Target))
+			for _, flameShock := range shaman.FlameShock {
+				flameShock.Dot(result.Target).ExtendExpiry(extension)
+			}
+		})
+		trigger.Callback = core.CallbackOnSpellHitDealt
+		trigger.Outcome = core.OutcomeLanded
+		trigger.RequireDamageDealt = true
+		trigger.ClassSpellMask = SpellMaskFireNova
+		shaman.ItemSwap.RegisterProc(278963, shaman.MakeProcTriggerAura(trigger))
+	})
 }

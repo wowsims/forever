@@ -16,9 +16,7 @@ func parsedSetBonus(id int32) core.ApplySetBonus {
 	}
 }
 
-// The six slots of a Conviction set and of a PvP set. A Conviction ItemSet row lists six pieces the
-// game files do not ship. The shoulders, hands, legs and feet ship under other ids, and no head or
-// chest piece ships.
+// The six slots of a Conviction set and of a PvP set.
 var sixPieceSetSlots = []proto.ItemSlot{
 	proto.ItemSlot_ItemSlotHead,
 	proto.ItemSlot_ItemSlotShoulder,

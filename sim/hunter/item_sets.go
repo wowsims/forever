@@ -21,9 +21,6 @@ var (
 
 // Tier 1
 // https://www.wowhead.com/forever/item-set=2101/wildstalker-armor
-//
-// The game files ship four of the six pieces, so the 5-piece bonus waits on the head and chest the
-// ItemSet row lists.
 var ItemSetWildstalkerArmor = core.NewItemSet(core.ItemSet{
 	ID:   2101,
 	Name: "Wildstalker Armor",

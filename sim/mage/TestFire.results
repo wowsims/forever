@@ -76,6 +76,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFire-AllItems-AncientCornerstoneGrimoire-17067"
+ value: {
+  dps: 974.72272
+  tps: 956.45164
+ }
+}
+dps_results: {
  key: "TestFire-AllItems-AnkhofLife-1713"
  value: {
   dps: 948.7792
@@ -112,6 +119,13 @@ dps_results: {
 }
 dps_results: {
  key: "TestFire-AllItems-BadgeoftheSwarmguard-21670"
+ value: {
+  dps: 943.95533
+  tps: 941.93545
+ }
+}
+dps_results: {
+ key: "TestFire-AllItems-BarkoftheScale-278476"
  value: {
   dps: 943.95533
   tps: 941.93545
@@ -424,6 +438,13 @@ dps_results: {
  value: {
   dps: 876.88505
   tps: 878.36842
+ }
+}
+dps_results: {
+ key: "TestFire-AllItems-Eluvi'tor-284042"
+ value: {
+  dps: 876.93945
+  tps: 878.50237
  }
 }
 dps_results: {
@@ -1024,8 +1045,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-ManaflareRegalia"
  value: {
-  dps: 953.70128
-  tps: 948.54473
+  dps: 941.49558
+  tps: 936.49242
  }
 }
 dps_results: {
@@ -1156,10 +1177,31 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFire-AllItems-RingofRootandStar-278506"
+ value: {
+  dps: 937.32443
+  tps: 935.73393
+ }
+}
+dps_results: {
  key: "TestFire-AllItems-RingofSaviors-1447"
  value: {
   dps: 937.32443
   tps: 935.73393
+ }
+}
+dps_results: {
+ key: "TestFire-AllItems-RobeofVeiledStars-278299"
+ value: {
+  dps: 925.63249
+  tps: 888.23879
+ }
+}
+dps_results: {
+ key: "TestFire-AllItems-Rumination-278218"
+ value: {
+  dps: 876.88505
+  tps: 878.36842
  }
 }
 dps_results: {
@@ -1174,6 +1216,13 @@ dps_results: {
  value: {
   dps: 876.88505
   tps: 878.36842
+ }
+}
+dps_results: {
+ key: "TestFire-AllItems-ScaleoftheGods"
+ value: {
+  dps: 943.95533
+  tps: 941.93545
  }
 }
 dps_results: {
@@ -1195,6 +1244,13 @@ dps_results: {
  value: {
   dps: 950.62897
   tps: 949.38639
+ }
+}
+dps_results: {
+ key: "TestFire-AllItems-SeedofEternity-278208"
+ value: {
+  dps: 943.95533
+  tps: 941.93545
  }
 }
 dps_results: {
@@ -1226,6 +1282,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFire-AllItems-ShardoftheScale-17064"
+ value: {
+  dps: 947.82687
+  tps: 945.49488
+ }
+}
+dps_results: {
  key: "TestFire-AllItems-ShortswordofVengeance-754"
  value: {
   dps: 876.88505
@@ -1237,6 +1300,13 @@ dps_results: {
  value: {
   dps: 876.88505
   tps: 878.36842
+ }
+}
+dps_results: {
+ key: "TestFire-AllItems-SkywardenPendant-278298"
+ value: {
+  dps: 942.91472
+  tps: 941.11271
  }
 }
 dps_results: {
@@ -1447,6 +1517,13 @@ dps_results: {
  value: {
   dps: 943.95533
   tps: 941.93545
+ }
+}
+dps_results: {
+ key: "TestFire-AllItems-Vis'kagtheBloodletter-17075"
+ value: {
+  dps: 876.88505
+  tps: 878.36842
  }
 }
 dps_results: {
