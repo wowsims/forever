@@ -3681,7 +3681,7 @@ func RegisterAllProcs() {
 
 	// Delivers a fatal wound for 159 Physical damage. Deals 75% increased damage to targets below 25% health.
 	// https://www.wowhead.com/forever/spell=1300185
-	// trigger 1300185 (1.9 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1300185 (1.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1300185, BuffSpellID: 1300185, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 10628, ItemName: "Deathblow"},

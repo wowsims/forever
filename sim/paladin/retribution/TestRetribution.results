@@ -516,10 +516,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Deathblow-10628"
  value: {
-  dps: 862.68879
-  tps: 708.84139
-  dtps: 7.34033
-  hps: 44.69508
+  dps: 863.05503
+  tps: 708.94246
+  dtps: 7.3703
+  hps: 44.49922
  }
 }
 dps_results: {

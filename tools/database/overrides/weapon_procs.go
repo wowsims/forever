@@ -1409,11 +1409,11 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Treant's Bane: no proc row; a log fit not yet validated (EV-0271)",
 		Source:  "observed",
 	},
-	// PPM measurement in EV-0285, paladins included: their rolls are EV-0155's and EV-0156's.
+	// PPM measurement in EV-0285.
 	{
 		ItemID:  10628,
 		SpellID: 1300185,
-		PPM:     1.9,
+		PPM:     1.95,
 		Reason:  "Deathblow: no proc row",
 		Source:  "EV-0285",
 	},
