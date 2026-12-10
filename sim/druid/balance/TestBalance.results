@@ -111,6 +111,14 @@ stat_weights_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-AbysswalkerGreathammer-280206"
+ value: {
+  dps: 807.17938
+  tps: 825.96734
+  dtps: 6.94701
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-AdaptiveCombatAssistant-272437"
  value: {
   dps: 865.94387
