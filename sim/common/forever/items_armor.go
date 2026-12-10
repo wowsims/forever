@@ -40,6 +40,19 @@ func init() {
 		character.ItemSwap.RegisterProc(18168, character.MakeProcTriggerAura(trigger))
 	})
 
+	// Bulwark of Lost Seasons
+	// https://www.wowhead.com/forever/item=278216/bulwark-of-lost-seasons
+	//
+	// Deals 57 damage whenever you block. Damage range and school change with the Season.
+	//
+	// Each season has a damage spell of its own. The sim has no season and casts winter's 1306679, whose row
+	// is Shadow where its tooltip says Frost.
+	// TODO: Ingame test needed -- which school winter's hit has.
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1306676, BuffSpellID: 1306679},
+		[]shared.ItemVariant{
+			{ItemID: 278216, ItemName: "Bulwark of Lost Seasons"},
+		})
+
 	// Black Grasp of the Destroyer
 	// https://www.wowhead.com/forever/item=22194/black-grasp-of-the-destroyer
 	//

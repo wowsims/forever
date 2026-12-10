@@ -212,8 +212,6 @@ var ItemSetDreadnaughtsBattlegear = core.NewItemSet(core.ItemSet{
 })
 
 // The six pieces the Tier 1 ItemSet rows list.
-// TODO: only the shoulders, hands, legs and feet have ItemSparse rows in the game files, so the
-// 5-piece bonuses cannot be worn yet.
 var tierOneSlots = []proto.ItemSlot{
 	proto.ItemSlot_ItemSlotHead,
 	proto.ItemSlot_ItemSlotShoulder,

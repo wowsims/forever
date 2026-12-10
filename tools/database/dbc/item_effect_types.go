@@ -47,7 +47,7 @@ var tooltipTargetNames = []struct {
 }
 
 // The words a tooltip puts before the creatures an effect counts against.
-var tooltipTargetLead = regexp.MustCompile(`\b(?:against|damage to|when fighting|versus|there is an?|if attacking an?)\s+`)
+var tooltipTargetLead = regexp.MustCompile(`\b(?:against|damage to|when fighting|versus|there is an?|if attacking an?|when you kill an?)\s+`)
 
 // A sentence that opens with the creatures: "Trolls and Orcs take 2 times as much damage".
 var tooltipTargetSentence = regexp.MustCompile(`(?:^|[.!]\s+)`)
