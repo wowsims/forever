@@ -258,6 +258,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       proportions of the fight, and 25% falls two thirds of the way between them (`resetExecutePhases`).
       `IsBelowExecuteHealth` reads any of the three.
     - An enemy has no health bar to read.
+    - Stats against targets below 35%, 25% or 20% health go through `AttachStatsBelowHealth`
+      (`attack_table_helpers.go`), which reads a friendly target's health bar too. Only the stats its comment names
+      count.
     - A buff a target's phase grants sits on the caster and carries to another target (Decimation's 440873). A bonus
       whose spells state no buff counts per target (Quietus, Early Demise).
 - **Fights are time-based**: there is no health-based fight length, and no damage taken moves a target's execute

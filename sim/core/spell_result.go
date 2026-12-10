@@ -198,8 +198,8 @@ func (spell *Spell) RangedAttackPower(target *Unit) float64 {
 	return spell.Unit.stats[stats.RangedAttackPower] + target.PseudoStats.BonusRangedAttackPower + spell.VersusStat(target, stats.RangedAttackPower)
 }
 
-// The caster's stat against the target's mob type and low health. A damage spell that adds one by hand reads it here, so
-// the combat log's versus tag names it on the hit.
+// The caster's stat against the target's mob type and low health. A damage spell that adds one by hand reads
+// it here, so the combat log's versus tag names the mob type's share on the hit.
 func (spell *Spell) VersusStat(target *Unit, stat stats.Stat) float64 {
 	return spell.versusStat(spell.Unit.AttackTables[target.UnitIndex], stat)
 }

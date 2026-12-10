@@ -130,6 +130,36 @@ func (unit *Unit) AddCritChanceVersus(source ActionID, target *Unit, percent flo
 	at.versusCritChances = append(at.versusCritChances, &versusCritChance{source: source, percent: percent * mult, byFamily: versus.namesFamilyOf(target)})
 }
 
+// What the unit has against every target below one health percent.
+type statsBelowHealth struct {
+	healthPercent int32
+	stats         stats.Stats
+}
+
+// Adds stats the unit has against every target below the health percent: 35, 25 or 20, the execute phases.
+// Only the stats an attack, spell or heal reads against its target count: crit percent, attack power,
+// physical damage and spell damage. A negative bonus takes them away.
+func (unit *Unit) AddStatsBelowHealth(healthPercent int32, bonus stats.Stats) {
+	for i := range unit.statsBelowHealth {
+		if below := &unit.statsBelowHealth[i]; below.healthPercent == healthPercent {
+			below.stats.AddInplace(&bonus)
+			return
+		}
+	}
+	unit.statsBelowHealth = append(unit.statsBelowHealth, statsBelowHealth{healthPercent, bonus})
+}
+
+func (attackTable *AttackTable) statBelowHealth(stat stats.Stat) float64 {
+	total := 0.0
+	below := attackTable.Attacker.statsBelowHealth
+	for i := range below {
+		if value := below[i].stats[stat]; value != 0 && attackTable.Defender.isBelowHealth(below[i].healthPercent) {
+			total += value
+		}
+	}
+	return total
+}
+
 // Adds to the share of every defender's armor the unit's attacks ignore. A negative delta takes it away.
 func (unit *Unit) AddArmorIgnoreFactor(delta float64) {
 	for _, at := range unit.AttackTables {
@@ -152,6 +182,24 @@ func (parentAura *Aura) AttachMobTypeBonusStats(source ActionID, bonus stats.Sta
 
 	if parentAura.IsActive() {
 		parentAura.Unit.AddMobTypeBonusStats(source, bonus, mobTypes...)
+	}
+
+	return parentAura
+}
+
+// The stats against targets below the health percent while the aura is up.
+// Returns parent aura for chaining
+func (parentAura *Aura) AttachStatsBelowHealth(healthPercent int32, bonus stats.Stats) *Aura {
+	parentAura.ApplyOnGain(func(aura *Aura, _ *Simulation) {
+		aura.Unit.AddStatsBelowHealth(healthPercent, bonus)
+	})
+
+	parentAura.ApplyOnExpire(func(aura *Aura, _ *Simulation) {
+		aura.Unit.AddStatsBelowHealth(healthPercent, bonus.Invert())
+	})
+
+	if parentAura.IsActive() {
+		parentAura.Unit.AddStatsBelowHealth(healthPercent, bonus)
 	}
 
 	return parentAura
