@@ -37,6 +37,20 @@ func (unit *Unit) IsBelowExecuteHealth(percent int32) bool {
 	panic(fmt.Sprintf("no execute phase starts at %d%% health", percent))
 }
 
+// The percentage points of crit chance the attacker has against the defender for its low health. An enemy's
+// health is its execute phase, a friendly unit's its health bar.
+func (attackTable *AttackTable) critChanceBelowHealth() float64 {
+	bonus := attackTable.Attacker.PseudoStats.BonusCritPercentBelow25Health
+	if bonus == 0 {
+		return 0
+	}
+	defender := attackTable.Defender
+	if defender.IsBelowExecuteHealth(25) || (defender.Type != EnemyUnit && defender.HasHealthBar() && defender.CurrentHealthPercent() < 0.25) {
+		return bonus
+	}
+	return 0
+}
+
 // Every target reaches 35% and 20% at the encounter's execute proportions of the fight. Its health
 // falls at a steady rate between the two, so it reaches 25% two thirds of the way from the 35%
 // crossing to the 20% one. The first advance moves the targets into the phases already crossed.

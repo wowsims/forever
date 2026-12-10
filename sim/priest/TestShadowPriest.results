@@ -190,6 +190,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 900.10092
+  tps: 664.95715
+  dtps: 5.88002
+  hps: 103.09904
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-BladeofEternalDarkness-17780"
  value: {
   dps: 856.41845

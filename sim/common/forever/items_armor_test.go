@@ -758,3 +758,47 @@ func TestBulwarkOfLostSeasonsAnswersEveryBlock(t *testing.T) {
 		t.Errorf("after a full block the damage was cast %d times for %v, want 2 casts with damage", casts(), season.SpellMetrics[enemy.UnitIndex].TotalDamage)
 	}
 }
+
+// Blackthorne Boots 278501 add 1306900's crit chance to attacks and spells on an enemy past its 25% crossing,
+// and to heals on a friendly unit below 25% of its health.
+func TestBlackthorneBootsCritMoreBelowTheirHealth(t *testing.T) {
+	want := spelldata.MustFind(1306900).FirstAura(dbcenums.A_MOD_CRIT_CHANCE_VERSUS_TARGET_HEALTH).Average() / 100
+	if want <= 0 {
+		t.Fatal("1306900 states no crit chance")
+	}
+	// Below 35% from the start and 20% only at the end: the target crosses 25% two thirds of the way.
+	sim, character := itemWearerInEncounter(t, proto.Class_ClassPaladin, equipping(proto.ItemSlot_ItemSlotFeet, &proto.ItemSpec{Id: 278501}),
+		&proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 180, ExecuteProportion_35: 1})
+	enemy := character.CurrentTarget
+	swing, spell := meleeSwing(&character.Unit), &core.Spell{ProcMask: core.ProcMaskSpellDamage, SpellSchool: core.SpellSchoolHoly, Unit: &character.Unit}
+	enemyCrit := func() (float64, float64) {
+		return swing.PhysicalCritChance(character.AttackTables[enemy.UnitIndex]), spell.SpellCritChance(enemy)
+	}
+
+	stepTo(t, sim, 119*time.Second)
+	swingAbove, spellAbove := enemyCrit()
+	stepTo(t, sim, 121*time.Second)
+	swingBelow, spellBelow := enemyCrit()
+	if got := swingBelow - swingAbove; !statNear(got, want) {
+		t.Errorf("a swing gains %v crit chance below 25%%, want %v", got, want)
+	}
+	if got := spellBelow - spellAbove; !statNear(got, want) {
+		t.Errorf("a spell gains %v crit chance below 25%%, want %v", got, want)
+	}
+
+	heal := &core.Spell{ProcMask: core.ProcMaskSpellHealing, SpellSchool: core.SpellSchoolHoly, Unit: &character.Unit}
+	healCrit := func(health float64) float64 {
+		character.SetCurrentHealthPercent(health)
+		return heal.HealingCritChance(&character.Unit)
+	}
+	full := healCrit(1)
+	if !statNear(full, spellAbove) {
+		t.Errorf("a heal at full health has %v crit chance, want the spell's %v", full, spellAbove)
+	}
+	if got := healCrit(0.26) - full; got != 0 {
+		t.Errorf("a heal gains %v crit chance above 25%% health, want none", got)
+	}
+	if got := healCrit(0.24) - full; !statNear(got, want) {
+		t.Errorf("a heal gains %v crit chance below 25%% health, want %v", got, want)
+	}
+}
