@@ -43,7 +43,7 @@ const CountedField = ({ bonuses, inline = false, children }: CountedFieldProps) 
 						size="xs"
 						rounded="xs"
 						tabIndex={0}
-						className={clsx('absolute focus-visible:focus-ring', inline ? 'top-1 right-8' : 'top-0 right-0')}
+						className={clsx('absolute focus-visible:focus-ring', inline ? 'top-1 right-8' : 'top-0 right-0 leading-tight')}
 						testId="condition-bonus-count"
 						{...tooltipAnchorProps(tooltipId)}>
 						<span aria-hidden>{count}</span>
