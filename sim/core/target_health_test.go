@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/stats"
 )
 
 func executeTestSim(duration, p20, p35 float64, numTargets int) *Simulation {
@@ -126,6 +127,48 @@ func TestExecutePhase25StartsAtItsCrossing(t *testing.T) {
 	if !target.IsExecutePhase20() {
 		t.Error("at the 20% crossing the target is not in phase 20")
 	}
+}
+
+// Every bonus on one health percent adds up from that phase on, each percent starts with its own phase,
+// and a bonus taken away is gone.
+func TestStatsBelowHealthAddUpPerHealthPercent(t *testing.T) {
+	sim := executeTestSim(180, 0.2, 0.35, 1)
+	target := sim.Encounter.AllTargets[0]
+	player := &sim.Raid.Parties[0].Players[0].GetCharacter().Unit
+	table := player.AttackTables[target.UnitIndex]
+	swing := &Spell{Unit: player, SpellSchool: SpellSchoolPhysical, ProcMask: ProcMaskMeleeMHAuto}
+	shot := &Spell{Unit: player, SpellSchool: SpellSchoolPhysical, ProcMask: ProcMaskRangedAuto}
+	bolt := &Spell{Unit: player, SpellSchool: SpellSchoolFire, ProcMask: ProcMaskSpellDamage}
+	// Past the aura crit suppression, so every further point of crit counts in full.
+	player.stats[stats.PhysicalCritPercent] += 20
+	read := func() [7]float64 {
+		return [7]float64{
+			swing.MeleeAttackPower(&target.Unit), shot.RangedAttackPower(&target.Unit), swing.BonusDamage(table), bolt.BonusDamage(table),
+			swing.PhysicalCritChance(table) * 100, shot.PhysicalCritChance(table) * 100, bolt.SpellCritChance(&target.Unit) * 100,
+		}
+	}
+	base := read()
+	expect := func(when string, want [7]float64) {
+		t.Helper()
+		for i, got := range read() {
+			if !WithinToleranceFloat64(want[i], got-base[i], 1e-9) {
+				t.Errorf("%s: read %d gains %v, want %v", when, i, got-base[i], want[i])
+			}
+		}
+	}
+
+	player.AddStatsBelowHealth(35, stats.Stats{stats.AttackPower: 10})
+	player.AddStatsBelowHealth(25, stats.Stats{stats.AttackPower: 100, stats.RangedAttackPower: 50, stats.PhysicalCritPercent: 6, stats.SpellCritPercent: 5})
+	second := stats.Stats{stats.PhysicalDamage: 7, stats.SpellDamage: 30, stats.PhysicalCritPercent: 2, stats.RangedCritPercent: 1}
+	player.AddStatsBelowHealth(25, second)
+
+	expect("above 35%", [7]float64{})
+	sim.advance(target.executeAt35)
+	expect("below 35%", [7]float64{10})
+	sim.advance(target.executeAt25)
+	expect("below 25%", [7]float64{110, 50, 7, 30, 8, 9, 5})
+	player.AddStatsBelowHealth(25, second.Invert())
+	expect("below 25% with the second bonus gone", [7]float64{110, 50, 0, 0, 6, 6, 5})
 }
 
 func TestExecutePhasesWaitForTheFirstAdvance(t *testing.T) {

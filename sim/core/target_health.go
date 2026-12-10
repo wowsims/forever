@@ -3,6 +3,8 @@ package core
 import (
 	"fmt"
 	"time"
+
+	"github.com/wowsims/forever/sim/core/stats"
 )
 
 func (target *Target) nextExecuteAt() time.Duration {
@@ -37,18 +39,53 @@ func (unit *Unit) IsBelowExecuteHealth(percent int32) bool {
 	panic(fmt.Sprintf("no execute phase starts at %d%% health", percent))
 }
 
-// The percentage points of crit chance the attacker has against the defender for its low health. An enemy's
-// health is its execute phase, a friendly unit's its health bar.
-func (attackTable *AttackTable) critChanceBelowHealth() float64 {
-	bonus := attackTable.Attacker.PseudoStats.BonusCritPercentBelow25Health
-	if bonus == 0 {
-		return 0
+// An enemy's health is its execute phase, a friendly unit's its health bar.
+func (unit *Unit) isBelowHealth(percent int32) bool {
+	if unit.Type == EnemyUnit {
+		return unit.IsBelowExecuteHealth(percent)
 	}
-	defender := attackTable.Defender
-	if defender.IsBelowExecuteHealth(25) || (defender.Type != EnemyUnit && defender.HasHealthBar() && defender.CurrentHealthPercent() < 0.25) {
-		return bonus
+	return unit.HasHealthBar() && unit.CurrentHealthPercent() < float64(percent)/100
+}
+
+type statsBelowHealth struct {
+	healthPercent int32
+	stats         stats.Stats
+}
+
+// Adds stats the unit has against every target below the health percent: 35, 25 or 20, the execute phases.
+// Only the stats an attack, spell or heal reads against its target count: crit percent, attack power,
+// physical damage and spell damage. A negative bonus takes them away.
+func (unit *Unit) AddStatsBelowHealth(healthPercent int32, bonus stats.Stats) {
+	for i := range unit.statsBelowHealth {
+		if below := &unit.statsBelowHealth[i]; below.healthPercent == healthPercent {
+			below.stats.AddInplace(&bonus)
+			return
+		}
 	}
-	return 0
+	unit.statsBelowHealth = append(unit.statsBelowHealth, statsBelowHealth{healthPercent, bonus})
+}
+
+// The stats against targets below the health percent while the aura is up.
+// Returns parent aura for chaining
+func (parentAura *Aura) AttachStatsBelowHealth(healthPercent int32, bonus stats.Stats) *Aura {
+	parentAura.ApplyOnGain(func(aura *Aura, _ *Simulation) {
+		aura.Unit.AddStatsBelowHealth(healthPercent, bonus)
+	})
+	parentAura.ApplyOnExpire(func(aura *Aura, _ *Simulation) {
+		aura.Unit.AddStatsBelowHealth(healthPercent, bonus.Invert())
+	})
+	return parentAura
+}
+
+func (attackTable *AttackTable) statBelowHealth(stat stats.Stat) float64 {
+	total := 0.0
+	below := attackTable.Attacker.statsBelowHealth
+	for i := range below {
+		if value := below[i].stats[stat]; value != 0 && attackTable.Defender.isBelowHealth(below[i].healthPercent) {
+			total += value
+		}
+	}
+	return total
 }
 
 // Every target reaches 35% and 20% at the encounter's execute proportions of the fight. Its health

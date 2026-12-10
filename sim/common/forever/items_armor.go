@@ -1,13 +1,12 @@
 package forever
 
 import (
-	"fmt"
-
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/core/stats"
 )
 
 func init() {
@@ -338,23 +337,13 @@ func init() {
 	// Improves your chance to get a critical strike or heal by 6.0% against targets below 25% Health.
 	core.NewItemEffect(278501, func(agent core.Agent) {
 		character := agent.GetCharacter()
-		row := spelldata.MustFind(1306900)
-		effect := row.FirstAura(dbcenums.A_MOD_CRIT_CHANCE_VERSUS_TARGET_HEALTH)
-		if effect.Misc2 != 25 {
-			panic(fmt.Sprintf("Blackthorne Boots: %d states %d%% health, want 25%%", row.ID, effect.Misc2))
-		}
+		effect := spelldata.MustFind(1306900).FirstAura(dbcenums.A_MOD_CRIT_CHANCE_VERSUS_TARGET_HEALTH)
 		crit := effect.Average()
 
 		equip := core.MakePermanent(character.RegisterAura(core.Aura{
 			Label:    "Blackthorne Boots",
 			ActionID: core.ActionID{ItemID: 278501},
-			OnGain: func(_ *core.Aura, _ *core.Simulation) {
-				character.PseudoStats.BonusCritPercentBelow25Health += crit
-			},
-			OnExpire: func(_ *core.Aura, _ *core.Simulation) {
-				character.PseudoStats.BonusCritPercentBelow25Health -= crit
-			},
-		}))
+		})).AttachStatsBelowHealth(effect.Misc2, stats.Stats{stats.PhysicalCritPercent: crit, stats.SpellCritPercent: crit})
 		character.ItemSwap.RegisterProc(278501, equip)
 	})
 

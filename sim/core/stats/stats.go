@@ -566,7 +566,6 @@ type PseudoStats struct {
 	HealingDealtMultiplier         float64            // All non-shield healing
 	PeriodicHealingDealtMultiplier float64            // All periodic healing (on top of HealingDealtMultiplier)
 	CritDamageMultiplier           float64            // All multiplicative crit damage
-	BonusCritPercentBelow25Health  float64            // Attacks, spells and heals on a target below 25% health
 
 	BonusRangedAttackPower float64 // Hunter's mark
 	BonusAttackPower       float64 // Also Hunter's Mark
