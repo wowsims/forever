@@ -83,8 +83,12 @@ func NewHunter(character *core.Character, options *proto.Player, hunterOptions *
 
 	hunter.EnableManaBar()
 
-	// A gun is taken to fire arrows too, so no bullets are kept beside them.
-	hunter.PseudoStats.BonusRangedDps += arrows[hunterOptions.Ammo.String()].DPS
+	// Arrows and bullets fit any ranged weapon here.
+	ammo, ok := arrows[hunterOptions.Ammo.String()]
+	if !ok {
+		ammo = bullets[hunterOptions.Ammo.String()]
+	}
+	hunter.PseudoStats.BonusRangedDps += ammo.DPS
 	hunter.PseudoStats.RangedSpeedMultiplier *= core.SymmetricMultiplierFromPercent(quivers[hunterOptions.QuiverBonus.String()].Haste)
 
 	hunter.EnableAutoAttacks(hunter, core.AutoAttackOptions{
