@@ -758,3 +758,118 @@ func TestBulwarkOfLostSeasonsAnswersEveryBlock(t *testing.T) {
 		t.Errorf("after a full block the damage was cast %d times for %v, want 2 casts with damage", casts(), season.SpellMetrics[enemy.UnitIndex].TotalDamage)
 	}
 }
+
+// The encounter at a time of day, in a season, in or on water, or with none of them set.
+func encounterAt(set func(*proto.Encounter)) *proto.Encounter {
+	encounter := &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 180}
+	set(encounter)
+	return encounter
+}
+
+// Moonwoven Leggings 278203, Dawnbloom Bracers 278545 and Stillwater Striders 278930 give their equip spell's
+// amounts once more at night, by day and in water, and the stats sheet lists that share whatever is set.
+func TestEquipStatsDoubleAtTheTimeOrInTheWaterTheirTooltipsName(t *testing.T) {
+	night := func(e *proto.Encounter) { e.TimeOfDay = proto.AreaType_AreaTypeNight }
+	day := func(e *proto.Encounter) { e.TimeOfDay = proto.AreaType_AreaTypeDay }
+	water := func(e *proto.Encounter) { e.InWater = true }
+	healingThenDamage := func(row *spelldata.Spell) stats.Stats {
+		return stats.Stats{stats.HealingPower: row.EffectN(1).BasePoints, stats.SpellDamage: row.EffectN(2).BasePoints}
+	}
+	for _, tc := range []struct {
+		name               string
+		slot               proto.ItemSlot
+		itemID             int32
+		row                *spelldata.Spell
+		bonus              func(row *spelldata.Spell) stats.Stats
+		area               proto.AreaType
+		doubles, elsewhere func(*proto.Encounter)
+	}{
+		{"Moonwoven Leggings", proto.ItemSlot_ItemSlotLegs, 278203, spelldata.MustFind(1306158), healingThenDamage, proto.AreaType_AreaTypeNight, night, day},
+		{"Dawnbloom Bracers", proto.ItemSlot_ItemSlotWrist, 278545, spelldata.MustFind(1308023), healingThenDamage, proto.AreaType_AreaTypeDay, day, night},
+		{"Stillwater Striders", proto.ItemSlot_ItemSlotFeet, 278930, spelldata.MustFind(1308816), func(row *spelldata.Spell) stats.Stats {
+			return stats.Stats{stats.CritRating: row.EffectN(1).BasePoints}
+		}, proto.AreaType_AreaTypeWater, water, night},
+	} {
+		wearerIn := func(set func(*proto.Encounter)) *core.Character {
+			_, character := itemWearerInEncounter(t, proto.Class_ClassPaladin, equipping(tc.slot, &proto.ItemSpec{Id: tc.itemID}), encounterAt(set))
+			return character
+		}
+		unset, other, doubled := wearerIn(func(*proto.Encounter) {}), wearerIn(tc.elsewhere), wearerIn(tc.doubles)
+		bonus := tc.bonus(tc.row)
+		for stat, amount := range bonus {
+			if amount == 0 {
+				continue
+			}
+			if got := unset.GetStat(stats.Stat(stat)); got < amount || other.GetStat(stats.Stat(stat)) != got {
+				t.Errorf("%s: %v reads %v with nothing set and %v elsewhere, want the single amount of at least %v in both",
+					tc.name, stats.Stat(stat).StatName(), got, other.GetStat(stats.Stat(stat)), amount)
+			}
+			if got := doubled.GetStat(stats.Stat(stat)) - unset.GetStat(stats.Stat(stat)); got != amount {
+				t.Errorf("%s: %v gains %v in %v, want the spell's %v once more", tc.name, stats.Stat(stat).StatName(), got, tc.area, amount)
+			}
+		}
+		for _, character := range []*core.Character{unset, doubled} {
+			playerStats := &proto.PlayerStats{}
+			character.FillPlayerStats(playerStats)
+			if sheet := playerStats.AreaStats; len(sheet) != 1 || sheet[0].AreaType != tc.area || stats.FromProtoMap(sheet[0].Stats) != bonus {
+				t.Errorf("%s: the stats sheet lists %v, want %v in %v", tc.name, sheet, bonus, tc.area)
+			}
+		}
+	}
+}
+
+// Bulwark of Lost Seasons 278216 casts another spell in each season, winter's with none set. The stats sheet
+// lists every season's damage, and the set season's is the damage of the spell cast.
+func TestBulwarkOfLostSeasonsCastsItsSeasonsSpell(t *testing.T) {
+	seasons := []proto.AreaType{proto.AreaType_AreaTypeSpring, proto.AreaType_AreaTypeSummer, proto.AreaType_AreaTypeAutumn, proto.AreaType_AreaTypeWinter}
+	castIn := map[proto.AreaType]int32{}
+	for _, season := range append([]proto.AreaType{proto.AreaType_AreaTypeUnknown}, seasons...) {
+		sim, character := itemWearerInEncounter(t, proto.Class_ClassWarrior, equipping(proto.ItemSlot_ItemSlotOffHand, &proto.ItemSpec{Id: 278216}),
+			encounterAt(func(e *proto.Encounter) { e.Season = season }))
+		enemy := sim.Encounter.ActiveTargetUnits[0]
+		takeOutcome(t, sim, character, meleeSwing(enemy), core.OutcomeHit|core.OutcomeBlock, 50)
+
+		for _, id := range []int32{1306675, 1306677, 1306678, 1306679} {
+			spell := character.GetSpell(core.ActionID{SpellID: id})
+			if spell == nil || spell.SpellMetrics[enemy.UnitIndex].Casts == 0 {
+				continue
+			}
+			if castIn[season] != 0 {
+				t.Errorf("%v: a block cast %d and %d, want one spell", season, castIn[season], id)
+			}
+			castIn[season] = id
+			if row := spelldata.MustFind(id); spell.SpellSchool != row.SpellSchool() || spell.DirectVariance != row.DamageEffect().DirectVariance() {
+				t.Errorf("%v: %d deals school %v with variance %v, want its spell's %v and %v", season, id,
+					spell.SpellSchool, spell.DirectVariance, row.SpellSchool(), row.DamageEffect().DirectVariance())
+			}
+		}
+		if castIn[season] == 0 {
+			t.Fatalf("%v: a block cast none of the seasons' spells", season)
+		}
+
+		playerStats := &proto.PlayerStats{}
+		character.FillPlayerStats(playerStats)
+		var listed []proto.AreaType
+		for _, sheet := range playerStats.VersusEffects {
+			listed = append(listed, sheet.AreaTypes...)
+			row := spelldata.MustFind(castIn[season])
+			if damage := sheet.SchoolDamage; slices.Contains(sheet.AreaTypes, season) && (sheet.ItemId != 278216 ||
+				core.SpellSchoolFromProto(damage.School) != row.SpellSchool() || damage.Min != row.DamageEffect().Min() || damage.Max != row.DamageEffect().Max()) {
+				t.Errorf("%v: the stats sheet lists %v, and the block cast %d", season, sheet, row.ID)
+			}
+		}
+		if !slices.Equal(listed, seasons) {
+			t.Errorf("%v: the stats sheet lists the damage of %v, want every season's", season, listed)
+		}
+	}
+	if castIn[proto.AreaType_AreaTypeUnknown] != castIn[proto.AreaType_AreaTypeWinter] {
+		t.Errorf("with no season set a block cast %d, want winter's %d", castIn[proto.AreaType_AreaTypeUnknown], castIn[proto.AreaType_AreaTypeWinter])
+	}
+	distinct := map[int32]bool{}
+	for _, season := range seasons {
+		distinct[castIn[season]] = true
+	}
+	if len(distinct) != len(seasons) {
+		t.Errorf("the seasons cast %v, want a spell each", castIn)
+	}
+}

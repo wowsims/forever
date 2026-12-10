@@ -47,6 +47,15 @@ class FakeEncounter {
 	getZoneId() {
 		return 0;
 	}
+	getTimeOfDay() {
+		return 0;
+	}
+	getSeason() {
+		return 0;
+	}
+	getInWater() {
+		return false;
+	}
 	matchesPreset() {
 		return false;
 	}

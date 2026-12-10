@@ -109,6 +109,10 @@ var tooltipAreaNames = map[string]proto.AreaType{
 
 // "in" and the words after it joined by "and", "or" and commas.
 var tooltipAreaRun = regexp.MustCompile(`\bin ([a-z]+(?:(?:,| and| or) [a-z]+)*)`)
+
+// "Damage range and school change with the Season", which names all four.
+var tooltipSeasons = regexp.MustCompile(`with the Season\b`)
+
 var tooltipAreaWord = regexp.MustCompile(`[a-z]+`)
 
 // The terrain areas a tooltip names an effect in: "This effect is doubled in Snowy areas". The run of
@@ -126,6 +130,9 @@ func tooltipAreas(tooltip string) []proto.AreaType {
 			}
 			areaTypes = append(areaTypes, areaType)
 		}
+	}
+	if tooltipSeasons.MatchString(tooltip) {
+		areaTypes = append(areaTypes, proto.AreaType_AreaTypeSpring, proto.AreaType_AreaTypeSummer, proto.AreaType_AreaTypeAutumn, proto.AreaType_AreaTypeWinter)
 	}
 	return areaTypes
 }
@@ -167,6 +174,11 @@ func ItemEffectTypes(itemID int32, modelledItem bool, modelledSetBonus func(piec
 		}
 	}
 
+	addBonusAreas := func(spellID int) {
+		bonus, _ := spelldata.Find(int32(spellID)).AreaBonus()
+		areaTypes = append(areaTypes, bonus.Areas...)
+	}
+
 	w := newChainWalker()
 	var visit func(spellID int)
 	visit = func(spellID int) {
@@ -177,9 +189,7 @@ func ItemEffectTypes(itemID int32, modelledItem bool, modelledSetBonus func(piec
 		spell := dbcInstance.Spells[spellID]
 
 		addArea(spell.RequiredAreasID)
-		for _, group := range spelldata.Find(int32(spellID)).AreaBonusGroups {
-			addArea(group)
-		}
+		addBonusAreas(spellID)
 		if modelledItem {
 			areaTypes = append(areaTypes, tooltipAreas(spell.Description)...)
 		}
@@ -200,6 +210,7 @@ func ItemEffectTypes(itemID int32, modelledItem bool, modelledSetBonus func(piec
 		visit(itemEffect.SpellID)
 	}
 	for _, setSpell := range dbcInstance.ItemSetSpells[dbcInstance.Items[int(itemID)].ItemSetId] {
+		addBonusAreas(setSpell.SpellID)
 		if modelledSetBonus(int32(setSpell.Threshold)) {
 			areaTypes = append(areaTypes, tooltipAreas(dbcInstance.Spells[setSpell.SpellID].Description)...)
 		}

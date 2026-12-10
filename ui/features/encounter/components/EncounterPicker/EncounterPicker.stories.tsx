@@ -1,6 +1,7 @@
 import { Target as TargetProto } from '@generated/proto/common';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { makeDynamicBossTarget, makeStoryEncounter } from '@testing/storybook/fixtures/encounter';
+import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import { MultiComboBox } from '@ui-kit/MultiComboBox';
 import { NumberField } from '@ui-kit/TextField';
@@ -54,6 +55,22 @@ const meta = {
 				onChange={fn()}
 			/>
 		),
+		areaChoices: (
+			<>
+				<ChoiceField
+					id="story-time-of-day"
+					label="Time of Day"
+					options={[
+						{ value: 0, label: 'Not set' },
+						{ value: 12, label: 'Night' },
+					]}
+					value={12}
+					onChange={fn()}
+				/>
+				<ChoiceField id="story-season" label="Season" options={[{ value: 0, label: 'Not set' }]} value={0} onChange={fn()} />
+			</>
+		),
+		inWater: <BooleanPicker id="story-in-water" label="In or on Water" layout="inline" size="xs" reverse value={false} onChange={fn()} />,
 		preset: (
 			<ChoiceField
 				id="story-preset"
@@ -74,6 +91,8 @@ const meta = {
 		execute: { control: false },
 		zone: { control: false },
 		areaTypes: { control: false },
+		areaChoices: { control: false },
+		inWater: { control: false },
 		preset: { control: false },
 		allies: { control: false },
 		minBaseDamage: { control: false },

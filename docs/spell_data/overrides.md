@@ -88,14 +88,17 @@ in `sim/common/shared` pin both halves on those three rows with a rate that exis
 `TestEnchantPPMFollowsTheEnchantedWeapon` in `sim/core` pins the move across an item swap.
 
 `overrides.AreaBonuses` is the second table in the same file. It is for an effect whose tooltip says it is
-doubled in some kind of area, such as Molten Fury's "This effect is doubled in Volcanic areas".
-The table covers such an effect only while the game files state no companion row for it. A row names the AreaGroup
-ids (any one of them counts), the factor on the effect's amounts and the factor on its duration. These go onto
-`Spell.AreaBonusGroups`, `AreaMultiplier` and `AreaDurationMultiplier`. `row.AreaBonus()` reads them as two
+doubled in some kind of area, at a time of day or in water. Examples are Molten Fury's "This effect is doubled in
+Volcanic areas" and Moonwoven's "This effect is doubled at Night".
+The table covers such an effect only while the game files state no companion row for it. A row names the
+`proto.AreaType` values (any one of them counts), the factor on the effect's amounts and the factor on its duration.
+These go onto `Spell.AreaBonusTypes`, `AreaMultiplier` and `AreaDurationMultiplier`. `row.AreaBonus()` reads them as two
 `core.AreaBonus` values, which `character.RegisterArea` turns into the factors in the encounter and lists on the stats
 sheet. The override is stale once the spell states a `RequiredAreasID` of its own. The on-use stat actives that
 `shared.NewSimpleStatActive` registers read the area bonus. So do the on-use resource gains that
-`shared.NewSpellDataEnergizeOnUse` registers. A proc chance the tooltip says is doubled has no reader yet.
+`shared.NewSpellDataEnergizeOnUse` registers, and the set bonuses `shared.ParsedSetBonus` parses. An equip spell whose
+stats fold into its item keeps the single amount in the item's `stats`. `gen_db` writes the rest to the item's
+`areaStats`, which holds one area per spell. A proc chance the tooltip says is doubled has no reader yet.
 
 `overrides.VersusBonuses` is the third table. It is for a spell whose tooltip says it deals, restores or procs N times
 as much against some creatures. Examples are "Deals $s2 times as much damage to Plants" and "Attacks against Dwarves

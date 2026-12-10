@@ -426,6 +426,27 @@
 						},
 						"strongholds_cities": {
 							"type": "string"
+						},
+						"day": {
+							"type": "string"
+						},
+						"night": {
+							"type": "string"
+						},
+						"water": {
+							"type": "string"
+						},
+						"spring": {
+							"type": "string"
+						},
+						"summer": {
+							"type": "string"
+						},
+						"autumn": {
+							"type": "string"
+						},
+						"winter": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
@@ -440,7 +461,14 @@
 						"haunted",
 						"cavernous",
 						"volcanic",
-						"strongholds_cities"
+						"strongholds_cities",
+						"day",
+						"night",
+						"water",
+						"spring",
+						"summer",
+						"autumn",
+						"winter"
 					]
 				},
 				"sources": {
@@ -2464,9 +2492,6 @@
 								},
 								"partners_in_crime_2": {
 									"type": "string"
-								},
-								"spirit_of_eskhandar_3": {
-									"type": "string"
 								}
 							},
 							"required": [
@@ -2475,8 +2500,7 @@
 								"dreadnaughts_battlegear_4",
 								"dreadnaughts_battlegear_8",
 								"battleplate_of_glory_3",
-								"partners_in_crime_2",
-								"spirit_of_eskhandar_3"
+								"partners_in_crime_2"
 							],
 							"additionalProperties": false
 						},
@@ -2566,30 +2590,11 @@
 								"zumrahs_vexing_cane": {
 									"type": "string"
 								},
-								"moonwoven_leggings": {
-									"type": "string"
-								},
-								"bulwark_of_lost_seasons": {
-									"type": "string"
-								},
-								"dawnbloom_bracers": {
-									"type": "string"
-								},
-								"stillwater_striders": {
-									"type": "string"
-								},
 								"eluvitor": {
 									"type": "string"
 								}
 							},
-							"required": [
-								"zumrahs_vexing_cane",
-								"moonwoven_leggings",
-								"bulwark_of_lost_seasons",
-								"dawnbloom_bracers",
-								"stillwater_striders",
-								"eluvitor"
-							],
+							"required": ["zumrahs_vexing_cane", "eluvitor"],
 							"additionalProperties": false
 						},
 						"set_bonus_warnings": {
@@ -2690,6 +2695,12 @@
 						},
 						"inactive_area": {
 							"type": "string"
+						},
+						"active_setting": {
+							"type": "string"
+						},
+						"inactive_setting": {
+							"type": "string"
 						}
 					},
 					"required": [
@@ -2702,7 +2713,9 @@
 						"inactive_targets_other",
 						"no_targets",
 						"active_area",
-						"inactive_area"
+						"inactive_area",
+						"active_setting",
+						"inactive_setting"
 					],
 					"additionalProperties": false
 				}
@@ -4324,6 +4337,48 @@
 							"additionalProperties": false,
 							"required": ["label", "placeholder", "empty", "open", "remove", "tooltip"]
 						},
+						"not_set": {
+							"type": "string"
+						},
+						"time_of_day": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
+						"season": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
+						"in_water": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
 						"advanced": {
 							"type": "string"
 						},
@@ -4630,6 +4685,10 @@
 						"encounter_preset",
 						"zone",
 						"area_types",
+						"not_set",
+						"time_of_day",
+						"season",
+						"in_water",
 						"advanced",
 						"targets_summary_one",
 						"targets_summary_other",
@@ -13218,6 +13277,9 @@
 								"effect_stats": {
 									"type": "string"
 								},
+								"effect_school_damage": {
+									"type": "string"
+								},
 								"state_on": {
 									"type": "string"
 								},
@@ -13231,6 +13293,12 @@
 									"type": "string"
 								},
 								"state_area_off": {
+									"type": "string"
+								},
+								"state_setting_on": {
+									"type": "string"
+								},
+								"state_setting_off": {
 									"type": "string"
 								},
 								"inactive_one": {
@@ -13257,11 +13325,14 @@
 								"effect_flat_heal",
 								"effect_hits_needed",
 								"effect_stats",
+								"effect_school_damage",
 								"state_on",
 								"state_partial",
 								"state_off",
 								"state_area_on",
 								"state_area_off",
+								"state_setting_on",
+								"state_setting_off",
 								"inactive_one",
 								"inactive_other"
 							]

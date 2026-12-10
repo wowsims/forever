@@ -5,7 +5,7 @@
 import type { PlayerStats } from '@generated/proto/api';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import {
-	type AreaType,
+	AreaType,
 	ConsumesSpec,
 	Faction,
 	HealingModel,
@@ -51,6 +51,9 @@ export interface EncounterSlice {
 	executeProportion35: number;
 	areaTypes: Array<AreaType>;
 	zoneId: number;
+	timeOfDay: AreaType;
+	season: AreaType;
+	inWater: boolean;
 	targets: Array<TargetProto>;
 }
 
@@ -343,6 +346,9 @@ const initialState = (): SimState => ({
 		...ENCOUNTER_DEFAULTS,
 		areaTypes: [],
 		zoneId: 0,
+		timeOfDay: AreaType.AreaTypeUnknown,
+		season: AreaType.AreaTypeUnknown,
+		inWater: false,
 		targets: [],
 	},
 	players: {},

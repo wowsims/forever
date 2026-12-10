@@ -129,7 +129,14 @@
 			"haunted": "Haunted",
 			"cavernous": "Cavernous or Underground",
 			"volcanic": "Volcanic",
-			"strongholds_cities": "Strongholds and Cities"
+			"strongholds_cities": "Strongholds and Cities",
+			"day": "Day",
+			"night": "Night",
+			"water": "Water",
+			"spring": "Spring",
+			"summer": "Summer",
+			"autumn": "Autumn",
+			"winter": "Winter"
 		},
 		"sources": {
 			"unknown": "Unknown",
@@ -687,8 +694,7 @@
 				"dreadnaughts_battlegear_4": "Taunt and Challenging Shout always hit in the sim, so the bonus changes nothing.",
 				"dreadnaughts_battlegear_8": "only heals a healer casts in the sim take the bonus, not the incoming healing the tank sim models.",
 				"battleplate_of_glory_3": "the sim does not cast Intervene, so the bonus changes nothing.",
-				"partners_in_crime_2": "the Angry proc is not modelled.",
-				"spirit_of_eskhandar_3": "the doubled bonus at night is not modelled."
+				"partners_in_crime_2": "the Angry proc is not modelled."
 			},
 			"untested_set_bonus": {
 				"spiders_kiss_2": "Implemented as stacking with other armor debuffs.",
@@ -712,17 +718,13 @@
 			},
 			"partial_item": {
 				"zumrahs_vexing_cane": "Proc: Pet not modelled, adds below 1 DPS",
-				"moonwoven_leggings": "Equip: Doubled bonus at night not modelled",
-				"bulwark_of_lost_seasons": "Equip: Seasons not modelled, every block deals the same Shadow damage",
-				"dawnbloom_bracers": "Equip: Doubled bonus during the day not modelled",
-				"stillwater_striders": "Equip: Doubled bonus in or on water not modelled",
 				"eluvitor": "Use: Health regeneration in combat not modelled"
 			},
 			"set_bonus_warnings": "This item set has the following warnings:",
 			"set_bonus_piece": "{{pieces}}-piece:",
 			"proc_rate": "Proc rate: {{rate}} PPM",
 			"proc_chance": "Proc chance: {{rate}}%",
-			"area_stats": "Only while the encounter is in one of these areas:",
+			"area_stats": "Only while the encounter is set to one of these:",
 			"discovered_within_hour": "Discovered less than an hour ago",
 			"discovered_ago": "Discovered {{when}}",
 			"discovered_yesterday": "Discovered yesterday",
@@ -744,7 +746,9 @@
 			"inactive_targets_other": "Inactive: targets are {{targets}}",
 			"no_targets": "Inactive: the encounter has no targets",
 			"active_area": "Active: the encounter is in a {{area}} area",
-			"inactive_area": "Inactive: the encounter is not in a {{area}} area"
+			"inactive_area": "Inactive: the encounter is not in a {{area}} area",
+			"active_setting": "Active: {{area}} is set for the encounter",
+			"inactive_setting": "Inactive: {{area}} is not set for the encounter"
 		}
 	},
 	"settings_tab": {
@@ -1212,6 +1216,19 @@
 				"open": "Show all kinds of area",
 				"remove": "Remove area",
 				"tooltip": "Every kind of area the fight's zone counts as. Effects that only work in certain areas, such as Rune of the Guard Captain's extra attack power in Forest and Grassland areas, apply when their area is picked. A zone can count as several: Redridge Mountains is Forest and Mountainous, Deadwind Pass is Mountainous, Wasteland and Haunted."
+			},
+			"not_set": "Not set",
+			"time_of_day": {
+				"label": "Time of Day",
+				"tooltip": "Doubles the effects whose tooltips name Day or Night, such as Moonwoven Leggings at Night. Not set gives their single amount."
+			},
+			"season": {
+				"label": "Season",
+				"tooltip": "The season sets the damage range and school of Bulwark of Lost Seasons. Which season brings which damage is assumed from the schools. Not set uses the winter damage."
+			},
+			"in_water": {
+				"label": "In or on Water",
+				"tooltip": "Doubles the effects whose tooltips name Water, such as the critical strike of Stillwater Striders."
 			},
 			"advanced": "Advanced",
 			"targets_summary_one": "{{count}} target",
@@ -3880,11 +3897,14 @@
 				"effect_flat_heal": "heals {{amount}} (flat)",
 				"effect_hits_needed": "Procs after half the hits",
 				"effect_stats": "{{stats}} while active",
+				"effect_school_damage": "{{damage}} {{school}} damage",
 				"state_on": "All targets",
 				"state_partial": "{{matched}}/{{total}} targets",
 				"state_off": "No target",
 				"state_area_on": "In area",
 				"state_area_off": "Not in area",
+				"state_setting_on": "Active",
+				"state_setting_off": "Not set",
 				"inactive_one": "{{count}} inactive bonus",
 				"inactive_other": "{{count}} inactive bonuses"
 			},

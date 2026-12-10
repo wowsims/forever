@@ -18,6 +18,7 @@ import { useActionId } from '@sim/hooks/useActionId';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { ActionId } from '@sim/proto/action_id';
 import { signedStatAmount } from '@sim/proto/stats';
+import { encounterAreaTypes, isTerrain } from '@sim/raid/encounter';
 import { AccordionItem } from '@ui-kit/Accordion';
 import { Button } from '@ui-kit/Button';
 import { Icon } from '@ui-kit/Icon';
@@ -27,6 +28,7 @@ import { WowheadIcon } from '@ui-kit/WowheadIcon';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useStore } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
 
 export type VersusBonusSet = Pick<PlayerStats, 'mobTypeBonuses' | 'areaStats' | 'versusEffects'>;
 
@@ -50,14 +52,15 @@ interface VersusGroup {
 	key: string;
 	label: string;
 	match: VersusMatch;
-	area: boolean;
+	/** What the state pill speaks of: the targets, the terrain or an encounter setting. */
+	on: 'targets' | 'area' | 'setting';
 	lines: Array<VersusLine>;
 }
 
-const stateText = ({ match, area }: VersusGroup) =>
+const stateText = ({ match, on }: VersusGroup) =>
 	match.state === 'partial'
 		? i18n.t('sidebar.character_stats.versus.state_partial', { matched: match.matched, total: match.total })
-		: i18n.t(`sidebar.character_stats.versus.${area ? 'state_area_' : 'state_'}${match.state}`);
+		: i18n.t(`sidebar.character_stats.versus.${on === 'targets' ? 'state_' : `state_${on}_`}${match.state}`);
 
 const statEntries = (stats: { [key: number]: number }): Array<[Stat, number]> => Object.entries(stats).map(([key, value]) => [Number(key) as Stat, value]);
 
@@ -106,21 +109,21 @@ const versusGroups = ({ bonuses, targets, areaTypes }: VersusBonusesViewProps): 
 		key: `mob-type-${mobType}`,
 		label: translateMobType(mobType),
 		match: mobTypeState(mobType, targets),
-		area: false,
+		on: 'targets' as const,
 		lines: [...sourceLines(bonuses.mobTypeBonuses.find(entry => entry.mobType === mobType)?.sources ?? []), ...effectsOn('mobType', mobType)],
 	}));
 	const familyGroups = uniqueSorted(valuesOf('family')).map(family => ({
 		key: `creature-family-${family}`,
 		label: translateCreatureFamily(family),
 		match: familyState(family, targets),
-		area: false,
+		on: 'targets' as const,
 		lines: effectsOn('family', family),
 	}));
 	const areaGroups = uniqueSorted([...bonuses.areaStats.map(entry => entry.areaType), ...valuesOf('area')]).map(areaType => ({
 		key: `area-type-${areaType}`,
 		label: translateAreaType(areaType),
 		match: areaState(areaType, areaTypes),
-		area: true,
+		on: isTerrain(areaType) ? ('area' as const) : ('setting' as const),
 		lines: [...areaStatLines(bonuses.areaStats.find(entry => entry.areaType === areaType)?.stats ?? {}), ...effectsOn('area', areaType)],
 	}));
 	return [...mobTypeGroups, ...familyGroups, ...areaGroups];
@@ -212,7 +215,10 @@ export const VersusBonusesView = (props: VersusBonusesViewProps) => {
 export const VersusBonuses = () => {
 	const sim = useSim();
 	const targets = useStore(sim.store, state => state.encounter.targets);
-	const areaTypes = useStore(sim.store, state => state.encounter.areaTypes);
+	const areaTypes = useStore(
+		sim.store,
+		useShallow(state => encounterAreaTypes(state.encounter)),
+	);
 	const bonuses = usePlayerStore('currentStats');
 	if (!bonuses.mobTypeBonuses.length && !bonuses.areaStats.length && !bonuses.versusEffects.length) return null;
 

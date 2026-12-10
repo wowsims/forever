@@ -1,5 +1,5 @@
 import { PlayerStats, VersusEffect, VersusEffectKind } from '@generated/proto/api';
-import { AreaStats, AreaType, CreatureFamily, MobType, MobTypeStats, ScalingItemProperties, Stat, Target } from '@generated/proto/common';
+import { AreaStats, AreaType, CreatureFamily, MobType, MobTypeStats, ScalingItemProperties, SpellSchool, Stat, Target } from '@generated/proto/common';
 import { UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { createSimStore, patchSlice, PLAYER_FIELDS, type PlayerSlice, seedKeyed, zeroVersions } from '@sim/state/sim_store';
@@ -33,6 +33,7 @@ const setup = (item: UIItem, targets: Array<Target>, areaTypes: Array<AreaType> 
 	seedKeyed(store, 'players', KEY, { currentStats: PlayerStats.create({ versusEffects }), v: zeroVersions(PLAYER_FIELDS) } as unknown as PlayerSlice);
 	renderWithHost(<VersusChips item={item} />, { player: { storeKey: KEY, sim: { store } }, sim: { store } });
 	return {
+		setSeason: (season: AreaType) => act(() => patchSlice(store, 'encounter', { season })),
 		setEncounter: (nextTargets: Array<Target>, nextAreaTypes: Array<AreaType>) =>
 			act(() => patchSlice(store, 'encounter', { targets: nextTargets, areaTypes: nextAreaTypes })),
 	};
@@ -109,6 +110,26 @@ describe('VersusChips', () => {
 		expect((await screen.findByRole('tooltip')).textContent).toBe(
 			'In Snowy+28 Attack PowerProcs after half the hitsActive: the encounter is in a Snowy area',
 		);
+	});
+
+	it('reads the season off the encounter setting and shows the damage the item deals in it', async () => {
+		const season = (areaType: AreaType, min: number, max: number, school: SpellSchool) =>
+			VersusEffect.create({ itemId: 1, areaTypes: [areaType], kind: VersusEffectKind.VersusEffectKindSchoolDamage, schoolDamage: { min, max, school } });
+		const item = UIItem.create({ id: 1, areaTypes: [AreaType.AreaTypeSummer, AreaType.AreaTypeWinter] });
+		const { setSeason } = setup(
+			item,
+			[],
+			[],
+			[season(AreaType.AreaTypeSummer, 1, 113, SpellSchool.SpellSchoolFire), season(AreaType.AreaTypeWinter, 57, 57, SpellSchool.SpellSchoolShadow)],
+		);
+		setSeason(AreaType.AreaTypeSummer);
+
+		expect(chips().map(({ state, description }) => [state, description])).toEqual([
+			['on', '1–113 Fire damage. Active: Summer is set for the encounter'],
+			['off', '57 Shadow damage. Inactive: Winter is not set for the encounter'],
+		]);
+		fireEvent.mouseEnter(screen.getAllByTestId('gear-versus-chip')[0]);
+		expect((await screen.findByRole('tooltip')).textContent).toBe('Summer1–113 Fire damageActive: Summer is set for the encounter');
 	});
 
 	it('shows nothing for an item that names no kind of target or area', () => {

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/wowsims/forever/sim/core/dbcenums"
+	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -90,15 +91,15 @@ func versusPhrase(s *spelldata.Spell) string {
 
 // The override's amount and duration factors in the areas it names.
 func areaPhrase(s *spelldata.Spell) string {
-	if len(s.AreaBonusGroups) == 0 {
+	if len(s.AreaBonusTypes) == 0 {
 		return ""
 	}
-	groups := make([]string, len(s.AreaBonusGroups))
-	for i, group := range s.AreaBonusGroups {
-		groups[i] = strconv.Itoa(int(group))
+	areas := make([]string, len(s.AreaBonusTypes))
+	for i, areaType := range s.AreaBonusTypes {
+		areas[i] = proto.AreaType(areaType).String()
 	}
-	return fmt.Sprintf("x%s (duration x%s) in area groups %s",
-		number(float64(s.AreaMultiplier)), number(float64(s.AreaDurationMultiplier)), strings.Join(groups, ", "))
+	return fmt.Sprintf("x%s (duration x%s) in %s",
+		number(float64(s.AreaMultiplier)), number(float64(s.AreaDurationMultiplier)), strings.Join(areas, ", "))
 }
 
 // SpellPower states either a flat amount out of the bar or a share of the caster's base.

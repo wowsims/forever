@@ -74,8 +74,9 @@ db.json lists outside the parse and §What the settings offer, which holds the E
   moves the settings and no sim number.
 - **An area type is an area group `areaTypeByGroup` maps** (`sim/core/spelldata/area.go`, each entry citing a tooltip). A
   spell whose `RequiredAreas` group it lacks counts as a single zone: the item aura builders refuse it and the gear names
-  no area. "Doubled in X areas" with no companion row is an `overrides.AreaBonuses` row (`docs/spell_data/overrides.md`).
-  An item the sim models by hand also takes the areas its spells' tooltips name after "in" (`tooltipAreas`). A set
+  no area. "Doubled in X areas" or "doubled at Night" with no companion row is an `overrides.AreaBonuses` row
+  (`docs/spell_data/overrides.md`). An item the sim models by hand also takes the areas its spells' tooltips name after
+  "in", and the four seasons where one says "with the Season" (`tooltipAreas`). A set
   piece takes the areas the tooltips of its hand-written set bonuses name. So a hand-written area effect needs no list
   for its chip, and an effect the sim does not model gets none.
 

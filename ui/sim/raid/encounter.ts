@@ -24,6 +24,23 @@ import { EncounterSlice, SimStore } from '../state/sim_store';
 const areaTypeSet = (areaTypes: ReadonlyArray<AreaType>): Array<AreaType> =>
 	[...new Set(areaTypes)].filter(areaType => areaType != AreaType.AreaTypeUnknown).sort((a, b) => a - b);
 
+export const TIMES_OF_DAY: ReadonlyArray<AreaType> = [AreaType.AreaTypeDay, AreaType.AreaTypeNight];
+
+export const SEASONS: ReadonlyArray<AreaType> = [AreaType.AreaTypeSpring, AreaType.AreaTypeSummer, AreaType.AreaTypeAutumn, AreaType.AreaTypeWinter];
+
+/** Whether the area is terrain, which a zone states. The time of day, the season and the water are settings of their own. */
+export const isTerrain = (areaType: AreaType): boolean =>
+	areaType !== AreaType.AreaTypeWater && !TIMES_OF_DAY.includes(areaType) && !SEASONS.includes(areaType);
+
+/** Every area an effect can name that the encounter is in, as the sim reads it: the terrain, the time of day, the season and the water. */
+export const encounterAreaTypes = ({
+	areaTypes,
+	timeOfDay,
+	season,
+	inWater,
+}: Pick<EncounterSlice, 'areaTypes' | 'timeOfDay' | 'season' | 'inWater'>): Array<AreaType> =>
+	areaTypeSet([...areaTypes, timeOfDay, season, ...(inWater ? [AreaType.AreaTypeWater] : [])]);
+
 // What applying a preset sets. A preset's target proto is owned by `sim.db` and shared by every encounter naming that
 // preset, so the targets are clones. The zone is the first target's NPC zone when that zone has area types.
 export const presetChanges = (
@@ -147,6 +164,30 @@ export class Encounter {
 		this.setAreaTypes(zone ? zone.areaTypes : this.enc.areaTypes, zone ? zoneId : 0);
 	}
 
+	getTimeOfDay(): AreaType {
+		return this.enc.timeOfDay;
+	}
+	setTimeOfDay(timeOfDay: AreaType) {
+		if (timeOfDay == this.enc.timeOfDay) return;
+		this.set({ timeOfDay });
+	}
+
+	getSeason(): AreaType {
+		return this.enc.season;
+	}
+	setSeason(season: AreaType) {
+		if (season == this.enc.season) return;
+		this.set({ season });
+	}
+
+	getInWater(): boolean {
+		return this.enc.inWater;
+	}
+	setInWater(inWater: boolean) {
+		if (inWater == this.enc.inWater) return;
+		this.set({ inWater });
+	}
+
 	matchesPreset(preset: PresetEncounter): boolean {
 		const targets = this.enc.targets;
 		return preset.targets.length == targets.length && targets.every((t, i) => TargetProto.equals(t, preset.targets[i].target));
@@ -173,6 +214,9 @@ export class Encounter {
 			executeProportion35: enc.executeProportion35,
 			areaTypes: enc.areaTypes,
 			zoneId: enc.zoneId,
+			timeOfDay: enc.timeOfDay,
+			season: enc.season,
+			inWater: enc.inWater,
 			targets: enc.targets,
 			apiVersion: CURRENT_API_VERSION,
 		});
@@ -185,6 +229,9 @@ export class Encounter {
 			this.setExecuteProportion20(proto.executeProportion20);
 			this.setExecuteProportion35(proto.executeProportion35);
 			this.setAreaTypes(proto.areaTypes, proto.zoneId);
+			this.setTimeOfDay(proto.timeOfDay);
+			this.setSeason(proto.season);
+			this.setInWater(proto.inWater);
 			// Clone so edits in the Advanced Encounter picker cannot mutate the
 			// saved entry's (or the config default's) own target protos.
 			this.setTargets(proto.targets.map(t => TargetProto.clone(t)));

@@ -6,10 +6,12 @@ import { translateAreaType, translateCreatureFamily, translateMobType } from '@i
 import { useSim } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { targetMobType } from '@sim/proto/target';
+import { encounterAreaTypes, isTerrain } from '@sim/raid/encounter';
 import { Pill } from '@ui-kit/Pill';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { Fragment, useId } from 'react';
 import { useStore } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
 
 import { itemVersusChips, namesVersus, VERSUS_TONES, type VersusChip, versusEffectFactor, versusEffectValues, versusStatLines } from '../../model/versus_state';
 
@@ -35,7 +37,9 @@ const valueLines = (chip: VersusChip, item: UIItem, versusEffects: ReadonlyArray
 };
 
 const reasonLine = (chip: VersusChip, targets: ReadonlyArray<Target>): string => {
-	if (chip.kind === 'area') return i18n.t(`gear_tab.versus.${chip.state === 'on' ? 'active_area' : 'inactive_area'}`, { area: chipName(chip) });
+	if (chip.kind === 'area') {
+		return i18n.t(`gear_tab.versus.${chip.state === 'on' ? 'active' : 'inactive'}_${isTerrain(chip.value) ? 'area' : 'setting'}`, { area: chipName(chip) });
+	}
 	if (chip.state === 'partial') return i18n.t('gear_tab.versus.active_some', { matched: chip.matched, total: chip.total });
 	if (!targets.length) return i18n.t('gear_tab.versus.no_targets');
 	const listed =
@@ -66,9 +70,11 @@ export const VersusChipsView = ({ item, targets, areaTypes, versusEffects }: Ver
 				const values = valueLines(chip, item, versusEffects);
 				const reason = reasonLine(chip, targets);
 				const title =
-					chip.kind === 'area'
-						? i18n.t('sidebar.character_stats.versus.in_area', { area: name })
-						: i18n.t('sidebar.character_stats.versus.against', { target: name });
+					chip.kind !== 'area'
+						? i18n.t('sidebar.character_stats.versus.against', { target: name })
+						: isTerrain(chip.value)
+							? i18n.t('sidebar.character_stats.versus.in_area', { area: name })
+							: name;
 				return (
 					<Fragment key={`${chip.kind}-${chip.value}`}>
 						<Pill
@@ -113,7 +119,10 @@ export interface VersusChipsProps {
 const ConnectedVersusChips = ({ item }: VersusChipsProps) => {
 	const sim = useSim();
 	const targets = useStore(sim.store, state => state.encounter.targets);
-	const areaTypes = useStore(sim.store, state => state.encounter.areaTypes);
+	const areaTypes = useStore(
+		sim.store,
+		useShallow(state => encounterAreaTypes(state.encounter)),
+	);
 	const { versusEffects } = usePlayerStore('currentStats');
 	return <VersusChipsView item={item} targets={targets} areaTypes={areaTypes} versusEffects={versusEffects} />;
 };

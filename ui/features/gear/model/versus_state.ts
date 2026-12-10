@@ -2,7 +2,7 @@ import { type VersusEffect, VersusEffectKind } from '@generated/proto/api';
 import { type AreaType, CreatureFamily, MobType, type Stat, type Target } from '@generated/proto/common';
 import type { UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { translateStat } from '@i18n/localization';
+import { translateSpellSchool, translateStat } from '@i18n/localization';
 import { signedStatAmount } from '@sim/proto/stats';
 import { targetMobType } from '@sim/proto/target';
 import type { PillTone } from '@ui-kit/Pill';
@@ -64,6 +64,7 @@ const EFFECT_KEYS: Record<VersusEffectKind, string> = {
 	[VersusEffectKind.VersusEffectKindFlatHeal]: 'effect_flat_heal',
 	[VersusEffectKind.VersusEffectKindHitsNeeded]: 'effect_hits_needed',
 	[VersusEffectKind.VersusEffectKindStats]: 'effect_stats',
+	[VersusEffectKind.VersusEffectKindSchoolDamage]: 'effect_school_damage',
 };
 
 /** A factor worded by its `sidebar.character_stats.versus` key, rounded to two decimals. */
@@ -77,7 +78,16 @@ export const versusStatLines = (stats: { [key: number]: number }): Array<string>
 		return `${signedStatAmount(stat, amount)} ${translateStat(stat)}`;
 	});
 
-export const versusEffectFactor = (effect: VersusEffect): string =>
-	effect.kind === VersusEffectKind.VersusEffectKindStats
-		? i18n.t('sidebar.character_stats.versus.effect_stats', { stats: versusStatLines(effect.stats).join(', ') })
-		: versusFactorText(EFFECT_KEYS[effect.kind], effect.multiplier, effect.amount);
+export const versusEffectFactor = (effect: VersusEffect): string => {
+	if (effect.kind === VersusEffectKind.VersusEffectKindStats) {
+		return i18n.t('sidebar.character_stats.versus.effect_stats', { stats: versusStatLines(effect.stats).join(', ') });
+	}
+	if (effect.schoolDamage) {
+		const { min, max, school } = effect.schoolDamage;
+		return i18n.t('sidebar.character_stats.versus.effect_school_damage', {
+			damage: min === max ? min : `${min}–${max}`,
+			school: translateSpellSchool(school),
+		});
+	}
+	return versusFactorText(EFFECT_KEYS[effect.kind], effect.multiplier, effect.amount);
+};
