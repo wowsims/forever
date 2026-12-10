@@ -237,6 +237,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 497.22802
+  tps: 1746.48503
+  dtps: 269.93273
+  hps: 149.94644
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-BladeofEternalDarkness-17780"
  value: {
   dps: 462.58404

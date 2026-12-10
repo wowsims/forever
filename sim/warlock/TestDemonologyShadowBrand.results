@@ -159,6 +159,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 1001.54094
+  tps: 837.56561
+  dtps: 11.18714
+ }
+}
+dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-BladeofEternalDarkness-17780"
  value: {
   dps: 983.26365

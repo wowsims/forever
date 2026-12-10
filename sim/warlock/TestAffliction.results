@@ -172,6 +172,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAffliction-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 883.17627
+  tps: 716.07984
+  dtps: 8.27365
+  hps: 36.65865
+ }
+}
+dps_results: {
  key: "TestAffliction-AllItems-BladeofEternalDarkness-17780"
  value: {
   dps: 842.91371

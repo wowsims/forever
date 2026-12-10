@@ -253,6 +253,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 953.33168
+  tps: 778.71021
+  dtps: 5.44858
+  hps: 40.80661
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-BladeofHanna-2801"
  value: {
   dps: 883.24573

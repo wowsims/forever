@@ -244,6 +244,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 566.58886
+  tps: 499.01283
+  dtps: 2.94293
+  hps: 43.93694
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-BladeofHanna-2801"
  value: {
   dps: 526.12879
