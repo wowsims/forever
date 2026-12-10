@@ -290,8 +290,7 @@ func init() {
 		}
 		ancientPower := character.RegisterSpell(config)
 
-		// Which spells roll in EV-0131.
-		// An area spell rolls the proc once per target, which is unmeasured.
+		// Which spells roll in EV-0131. Arcane Explosion rolls the proc once per target.
 		trigger := spelldata.ProcTrigger(character, triggerRow, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 			ancientPower.Cast(sim, result.Target)
 		}, func(character *core.Character, trigger *core.ProcTrigger) {
