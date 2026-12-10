@@ -3116,19 +3116,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Deal 168 Holy damage to the target. Deals 3 times as much damage to Undead and Demons.
-	// https://www.wowhead.com/forever/spell=1307940
-	// unsupported: states no rate
-	// trigger 1307940 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1307940, BuffSpellID: 1307940, IsWeaponProc: true},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 280206, ItemName: "Abysswalker Greathammer"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Increases movement speed by 4% in Mount Hyjal.
 	// https://www.wowhead.com/forever/spell=1311895
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
@@ -4605,6 +4592,14 @@ func RegisterAllProcs() {
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309967, BuffSpellID: 1309967, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 279852, ItemName: "Rock on Stick"},
+		})
+
+	// Deal 168 Holy damage to the target. Deals 3 times as much damage to Undead and Demons.
+	// https://www.wowhead.com/forever/spell=1307940
+	// trigger 1307940 (1.7 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1307940, BuffSpellID: 1307940, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 280206, ItemName: "Abysswalker Greathammer"},
 		})
 
 	// Blast the target with the fires of a forge, inflicting 51 Fire damage.
