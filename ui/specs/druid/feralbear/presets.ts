@@ -19,7 +19,6 @@ export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalent
 const encounter = Encounter.defaultEncounterProto();
 encounter.duration = 180;
 encounter.durationVariation = 5;
-encounter.targets[0].minBaseDamage = 7640;
 export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', encounter);
 
 export const DefaultEp = BearEp;
@@ -59,12 +58,12 @@ export const OtherDefaults: Partial<SimUIOtherDefaults> = {
 	reactionTimeMax: 350,
 	// Every tank spec takes Protection Warrior's healing model.
 	healingModel: HealingModel.create({
-		hps: 985,
-		cadenceSeconds: 0.3,
-		cadenceVariation: 0.64,
-		absorbFrac: 0.015,
+		hps: 750,
+		cadenceSeconds: 0.7,
+		cadenceVariation: 1.4,
+		absorbFrac: 0.04,
 		burstWindow: 6,
-		inspirationUptime: 0.25,
+		inspirationUptime: 0.7,
 	}),
 };
 

@@ -136,10 +136,7 @@ func (weapon *Weapon) GetBonusCoefficient() float64 {
 }
 
 func (weapon *Weapon) EnemyWeaponDamage(sim *Simulation, attackPower float64, damageSpread float64) float64 {
-	// Maximum damage range is 133% of minimum damage. AP contribution is % of minimum damage roll.
-	// Patchwerk follows special damage range rules.
-	// TODO: Scrape more logs to determine these values more accurately. AP defined in constants.go
-
+	// Attack power adds the same damage to a low and a high roll (EV-0287).
 	rand := 1 + damageSpread*sim.RandomFloat("Enemy Weapon Damage")
 	return weapon.BaseDamageMin * (rand + max(0, attackPower*EnemyAutoAttackAPCoefficient))
 }

@@ -24,18 +24,18 @@ func AddDefaultPresetEncounter() {
 			TankIndex: 0,
 
 			// A level-63 creature's armor and health from ExpectedStat, the health times 300 for a boss
-			// (4763 x 300). MinBaseDamage is Lord Valthalak's largest swing before armor times 1.8, the
-			// raid boss estimate: 3478 x 1.8 (EV-0275).
+			// (4763 x 300). The attack power, swing speed, base damage and spread are Ancient of Decay's
+			// in Hyjal Summit (EV-0287).
 			Stats: stats.Stats{
 				stats.Health:      1_428_900,
 				stats.Armor:       3731,
-				stats.AttackPower: 320,
+				stats.AttackPower: 450,
 			}.ToProtoArray(),
 
 			SpellSchool:      proto.SpellSchool_SpellSchoolPhysical,
-			SwingSpeed:       2,
-			MinBaseDamage:    6260,
-			DamageSpread:     0.5,
+			SwingSpeed:       3,
+			MinBaseDamage:    6780,
+			DamageSpread:     0.115,
 			SuppressDodge:    false,
 			ParryHaste:       true,
 			CanCrush:         true,

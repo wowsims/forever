@@ -36,7 +36,8 @@ const ArmorPenPerPercentArmor = 5.92
 const MissDodgeParryBlockCritChancePerDefense = 0.04
 const DefenseRatingPerAvoidancePercent = DefenseRatingPerDefenseLevel / MissDodgeParryBlockCritChancePerDefense
 
-const EnemyAutoAttackAPCoefficient = 0.00052
+// A creature's swing gains this share of its minimum base damage per point of attack power (EV-0287).
+const EnemyAutoAttackAPCoefficient = 0.00102
 
 // IDs for items used in core
 // const ()

@@ -12,12 +12,12 @@ settings:
   in_front_of_target
   distance_from_target 5
   // Every tank spec takes Protection Warrior's healing model.
-  healing_model(hps=985,
-      cadence_seconds=0.3,
-      cadence_variation=0.64,
-      absorb_frac=0.015,
+  healing_model(hps=750,
+      cadence_seconds=0.7,
+      cadence_variation=1.4,
+      absorb_frac=0.04,
       burst_window=6,
-      inspiration_uptime=0.25)
+      inspiration_uptime=0.7)
   tanks player1
 
 consumables:
@@ -65,9 +65,9 @@ encounter:
   targets(id=31146,
       name="Raid Target",
       level=63,
-      stats(attack_power=320, block_value=54, armor=3731, health=1428900),
-      min_base_damage=6260,
-      damage_spread=0.5,
-      swing_speed=2,
+      stats(attack_power=450, block_value=54, armor=3731, health=1428900),
+      min_base_damage=6780,
+      damage_spread=0.115,
+      swing_speed=3,
       parry_haste,
       can_crush)

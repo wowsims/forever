@@ -129,22 +129,21 @@ export const DefaultConsumables = ConsumesSpec.create({
 	offensivePotId: Consumables.MajorFrenzyPotion.id,
 });
 
-// Classic Era Molten Core logs: the healing that lands on the main tank, overhealing included, comes to 2.4 x
-// its damage taken, in heals about 0.3 s apart, 1.5% of it as absorbs. The HPS is lower than that: at 985 the
-// Balanced Pre-BiS gear dies in about 10% of fights against the default target. The Inspiration uptime is not from
-// the logs.
+// The healing Ancient of Decay's tanks receive, overhealing included (EV-0287). The default target deals only his melee,
+// so the HPS is a warrior's healing per damage taken in those logs times what this spec takes from the default target.
+// These defaults die in about 10% of fights.
 export const OtherDefaults: Partial<SimUIOtherDefaults> = {
 	profession1: Profession.Engineering,
 	profession2: Profession.Blacksmithing,
 	race: Race.RaceOrc,
 	distanceFromTarget: 0,
 	healingModel: HealingModel.create({
-		hps: 985,
-		cadenceSeconds: 0.3,
-		cadenceVariation: 0.64,
-		absorbFrac: 0.015,
+		hps: 750,
+		cadenceSeconds: 0.7,
+		cadenceVariation: 1.4,
+		absorbFrac: 0.04,
 		burstWindow: 6,
-		inspirationUptime: 0.25,
+		inspirationUptime: 0.7,
 	}),
 };
 
