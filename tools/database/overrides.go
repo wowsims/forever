@@ -186,6 +186,27 @@ func DropLowerSameNameSets(db *WowDatabase) {
 	}
 }
 
+// The reissued dungeon sets. Their ItemSet rows list the Classic pieces each reissue replaced (EV-0144). Keyed by
+// item set id.
+var ReissuedDungeonSets = map[int32]string{
+	1667: "Feralheart Raiment",
+	1668: "Beaststalker Armor",
+	1669: "Beastmaster Armor",
+	1670: "Magister's Regalia",
+	1671: "Sorcerer's Regalia",
+	1672: "Lightforge Armor",
+	1673: "Soulforge Armor",
+	1674: "Vestments of the Devout",
+	1675: "Vestments of the Virtuous",
+	1676: "Darkmantle Armor",
+	1677: "Shadowcraft Armor",
+	1678: "The Elements",
+	1679: "The Five Thunders",
+	1680: "Dreadmist Raiment",
+	1681: "Deathmist Raiment",
+	1778: "Battlegear of Heroism",
+}
+
 // Reissued dungeon sets list obsolete pieces in ItemSet (EV-0144). Raid sets can omit wearable crafted pieces.
 func DropObsoleteDungeonSetPieces(db *WowDatabase, listed map[int32]bool) {
 	type setPiece struct {
@@ -197,9 +218,8 @@ func DropObsoleteDungeonSetPieces(db *WowDatabase, listed map[int32]bool) {
 		if listed[id] {
 			continue
 		}
-		setID := item.SetId
-		if setID >= 1667 && setID <= 1681 || setID == 1778 {
-			unlisted[setPiece{setID, item.Type}] = true
+		if _, ok := ReissuedDungeonSets[item.SetId]; ok {
+			unlisted[setPiece{item.SetId, item.Type}] = true
 		}
 	}
 	for id, item := range db.Items {

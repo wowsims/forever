@@ -695,7 +695,9 @@ func (s *specBuild) usable(id int32) (*core.Item, bool) {
 	return item, item != nil && wearable(item, s.info.Class) && len(core.EligibleSlotsForItem(item)) > 0
 }
 
-// Crafted and raid pieces can share a slot. Equip the first piece that fits each slot to discover the set bonuses.
+// The source configuration with the items on, each in its first free slot, with the profession it needs, or nil when
+// the class cannot wear one of them. An item whose slots are all taken stays off, since a set's crafted and raid
+// pieces share their slots.
 func (s *specBuild) withGear(src *sources, source string, ids ...int32) *build {
 	player := googleClone(s.source)
 	taken := map[proto.ItemSlot]bool{}

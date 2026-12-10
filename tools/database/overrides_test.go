@@ -526,6 +526,9 @@ func TestShippedVersusBonusesAreWellFormed(t *testing.T) {
 	}
 }
 
+// A piece a reissued dungeon set's ItemSet row lists is dropped where the set ships an unlisted piece of that slot. A
+// listed piece with no unlisted one in its slot stays, as do a raid set's listed and unlisted crafted pieces, a set
+// outside the reissued ones, an item with no set and an ItemAllowList item.
 func TestObsoleteDungeonSetPiecesAreDropped(t *testing.T) {
 	var allowed int32
 	for id := range ItemAllowList {
