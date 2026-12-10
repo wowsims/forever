@@ -146,8 +146,9 @@ const SourceLabel = ({ actionId, label }: { actionId: ActionId; label?: string }
 	);
 };
 
-interface GroupRowsProps extends Pick<VersusBonusesViewProps, 'onToggle'> {
+interface GroupRowsProps {
 	group: VersusGroup;
+	onToggle: (group: VersusGroup, byPointer: boolean) => void;
 }
 
 const GroupRows = ({ group, onToggle }: GroupRowsProps) => {
@@ -170,12 +171,13 @@ const GroupRows = ({ group, onToggle }: GroupRowsProps) => {
 							aria-label={`${name}: ${stateText(group)}`}
 							aria-description={hint}
 							aria-pressed={VERSUS_PRESSED[state]}
-							onClick={() => onToggle(condition, state)}
+							// A key press is a click with no detail.
+							onClick={event => onToggle(group, event.detail > 0)}
 							testId="character-stats-versus-state"
 							{...tooltipAnchorProps(tooltipId)}>
 							{stateText(group)}
 						</PillButton>
-						<Tooltip id={tooltipId} content={hint} />
+						<Tooltip id={tooltipId} staysOnClick content={hint} />
 					</span>
 				</TableHeaderCell>
 			</TableRow>
@@ -205,9 +207,13 @@ const GroupRows = ({ group, onToggle }: GroupRowsProps) => {
 
 export const VersusBonusesView = (props: VersusBonusesViewProps) => {
 	const [showInactive, setShowInactive] = useState(false);
+	// The inactive groups as they were at a click, so the pill and its tooltip stay under the pointer until it leaves.
+	const [heldInactive, setHeldInactive] = useState<ReadonlyArray<string>>();
 	const groups = versusGroups(props);
-	const inactive = groups.filter(group => group.match.state === 'off');
-	const toggle: VersusBonusesViewProps['onToggle'] = (condition, state) => {
+	const isInactive = (group: VersusGroup) => (heldInactive ? heldInactive.includes(group.key) : group.match.state === 'off');
+	const inactive = groups.filter(isInactive);
+	const toggle: GroupRowsProps['onToggle'] = ({ condition, match: { state } }, byPointer) => {
+		if (byPointer) setHeldInactive(inactive.map(({ key }) => key));
 		// A cleared group moves to the inactive ones, which open so its pill stays in view.
 		if (state === 'on') setShowInactive(true);
 		props.onToggle(condition, state);
@@ -215,10 +221,10 @@ export const VersusBonusesView = (props: VersusBonusesViewProps) => {
 	const rows = (group: VersusGroup) => <GroupRows key={group.key} group={group} onToggle={toggle} />;
 
 	return (
-		<Table variant="plain" flush>
+		<Table variant="plain" flush onMouseLeave={() => setHeldInactive(undefined)}>
 			{/* One keyed list, so a pill keeps the focus when its group moves between the halves. */}
 			{[
-				...groups.filter(group => group.match.state !== 'off').map(rows),
+				...groups.filter(group => !isInactive(group)).map(rows),
 				inactive.length > 0 && (
 					<tbody key="inactive">
 						<TableRow className="ui-character-stats-row">

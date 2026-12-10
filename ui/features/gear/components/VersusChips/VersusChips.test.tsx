@@ -162,6 +162,26 @@ describe('VersusChips', () => {
 		expect(sim.encounter.getTargets().map(({ mobType }) => mobType)).toEqual([MobType.MobTypeUnknown, MobType.MobTypeUnknown]);
 	});
 
+	it('keeps the tooltip open on a click, with the new state', async () => {
+		const { sim, host } = await makeIndividualSim();
+		sim.encounter.setTargets([target(MobType.MobTypeMechanical)]);
+		render(
+			<SimHostProvider host={host}>
+				<VersusChips item={ITEM} />
+			</SimHostProvider>,
+		);
+		const undead = screen.getAllByTestId('gear-versus-chip')[0];
+		await userEvent.hover(undead);
+		await waitFor(() => expect(screen.getByRole('tooltip').className).toContain('__show'));
+
+		await userEvent.click(undead);
+		// Longer than a closing tooltip takes to start fading.
+		await act(() => new Promise(resolve => setTimeout(resolve, 100)));
+		const tooltip = screen.getByRole('tooltip');
+		expect(tooltip.textContent).toContain('Click to clear Undead');
+		expect(tooltip.className).toContain('__show');
+	});
+
 	it('opens the tooltip on the first tap and toggles on the second where nothing hovers', async () => {
 		hasHover.mockReturnValue(false);
 		const { sim, host } = await makeIndividualSim();

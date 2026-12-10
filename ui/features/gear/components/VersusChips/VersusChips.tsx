@@ -114,6 +114,7 @@ export const VersusChipsView = ({ item, targets, areaTypes, versusEffects, onTog
 						<Tooltip
 							id={id}
 							align="start"
+							staysOnClick
 							onOpenChange={open => setOpenId(current => (open ? id : current === id ? undefined : current))}
 							content={
 								<div className="flex flex-col gap-1">
