@@ -103,6 +103,17 @@ describe('encounter preset hover card', () => {
 	});
 });
 
+describe('the Targets group', () => {
+	it('is left out while the allies field is hidden and nothing else fills it', () => {
+		const { sim, player } = parts();
+		renderWithHost(<EncounterPicker showExecuteProportion={false} />, {
+			sim: { ...sim, getShowDamageMetrics: () => false },
+			player: { ...player, canEnableTargetDummies: () => true },
+		});
+		expect(screen.queryByTestId('encounter-targets')).toBeNull();
+	});
+});
+
 describe('encounter options', () => {
 	it('leaves the group out while the target declares no input', () => {
 		renderWithHost(<EncounterPicker showExecuteProportion={false} />, parts());

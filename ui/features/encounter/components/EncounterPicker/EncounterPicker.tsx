@@ -49,10 +49,12 @@ export const EncounterPickerView = ({
 		{(preset || allies || minBaseDamage) && (
 			<FieldSection title={i18n.t('settings_tab.encounter.groups.targets')} testId="encounter-targets">
 				{preset}
-				<FieldGrid columns={2} className="empty:hidden">
-					{allies}
-					{minBaseDamage}
-				</FieldGrid>
+				{(allies || minBaseDamage) && (
+					<FieldGrid columns={2}>
+						{allies}
+						{minBaseDamage}
+					</FieldGrid>
+				)}
 			</FieldSection>
 		)}
 		{conditions}
@@ -76,7 +78,8 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 	const duration = useMemo(() => durationConfigs(), []);
 	const execute = useMemo(() => (showExecuteProportion ? executeConfigs() : []), [showExecuteProportion]);
 	const preset = useMemo(() => presetEncounterConfig(encounter), [encounter]);
-	const allies = useMemo(() => numAlliesConfig(player), [player]);
+	const allies = useMemo(() => numAlliesConfig(), []);
+	const showAllies = useStoreSubscribe(useStoreField('itemSwap')!, () => player.shouldEnableTargetDummies());
 	const minBaseDamage = useMemo(() => minBaseDamageConfig(), []);
 	const presetCard = useMemo(() => presetEncounterCard(encounter), [encounter]);
 
@@ -99,7 +102,8 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 				}
 				allies={
 					player.canEnableTargetDummies() &&
-					!player.getPlayerSpec().isHealingSpec && <ConnectedNumberField modObject={host.sim.raid} config={allies} />
+					!player.getPlayerSpec().isHealingSpec &&
+					showAllies && <ConnectedNumberField modObject={host.sim.raid} config={allies} />
 				}
 				minBaseDamage={player.getPlayerSpec().isTankSpec && <ConnectedNumberField modObject={encounter} config={minBaseDamage} />}
 				conditions={<EncounterConditions />}
