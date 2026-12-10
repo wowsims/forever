@@ -32,7 +32,8 @@ ui/
                      useActivateTab), one per file, beside the capability folders
   features/components/   components several features share and none owns, one folder each
                      (PrecisionOptions: the single sim's, stat weights' and the stat sweep's
-                     precision fields)
+                     precision fields. PrecisionCog: the cog after the single sim's and
+                     Drops' run buttons that opens their precision fields)
   features/inputs/   the binding layer between the store and ui-kit's controlled pickers:
                      input.ts (InputConfig, StoreBinding, InputFrame), hooks/ (useInput,
                      useConnectedField, useHideZeroRestore, useListItems), components/Connected*/

@@ -30,7 +30,7 @@ const None = () => <span className="text-gray-400">{t('no_upgrade')}</span>;
 export const DropsSummaryView = ({ current, bestDrop, farmFirst, unit }: DropsSummaryViewProps) => {
 	const tooltipId = useId();
 	return (
-		<div className="grid grid-cols-1 gap-2 sm:grid-cols-3" data-testid="drops-summary">
+		<div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
 			<Tile title={i18n.t('bulk_tab.results.current_gear')} testId="drops-summary-current">
 				<BulkDpsCell avg={current.avg} unit={unit} plusMinus={current.plusMinus} diff={null} />
 			</Tile>

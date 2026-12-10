@@ -26,6 +26,7 @@ import {
 	BLACKROCK_SPIRE,
 	DRACORIAN,
 	DRAKKISATH,
+	dropsDbFixture,
 	dropsItemsFixture,
 	dropsNamesFixture,
 	dropsResultsFixture,
@@ -123,15 +124,11 @@ const mount = ({
 				return this.store.getState().sim.phase;
 			},
 			db: {
-				getItemById: (id: number) => items.find(item => item.id === id),
+				...dropsDbFixture(items),
 				lookupItemSpec: (spec: ItemSpec) => {
 					const item = items.find(candidate => candidate.id === spec.id);
 					return item ? new EquippedItem({ item }) : null;
 				},
-				getAllItems: () => items,
-				getZone: (id: number) => ({ name: names.zone(id) }),
-				getNpc: (id: number) => ({ name: names.npc(id) }),
-				getRepFaction: () => undefined,
 			},
 		},
 	});

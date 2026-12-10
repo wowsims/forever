@@ -16,7 +16,7 @@ import {
 } from '@testing/storybook/fixtures/bulk-drops';
 import { describe, expect, it } from 'vitest';
 
-import { DROPS_FILTER_ROWS, dropsDefaultFilters, dropsHiddenIds, dropsMatchesSearch, dropsPassesFilters } from './filters';
+import { DROPS_FILTER_ROWS, dropsDefaultFilters, dropsHiddenIds, dropsMatchesSearch } from './filters';
 import type { DropsItemList } from './items';
 
 const WARRIOR = PlayerSpecs.getPlayerClass(PlayerSpecs.DpsWarrior);
@@ -24,11 +24,12 @@ const LIONHEART = ALLIANCE_ITEM_ID;
 
 const list = dropsItemListFixture();
 const filtersWith = (fields: Partial<DatabaseFilters>) => ({ ...dropsDefaultFilters(WARRIOR), ...fields });
-const passing = (filters: DatabaseFilters, from: DropsItemList = list) =>
-	from.items
-		.filter(entry => dropsPassesFilters(entry.item, filters))
-		.map(entry => entry.item.id)
-		.sort((a, b) => a - b);
+// The filters hide no worn item, so this copy of the list marks none worn.
+const unworn: DropsItemList = { items: list.items.map(entry => ({ ...entry, worn: false })) };
+const passing = (filters: DatabaseFilters) => {
+	const hidden = dropsHiddenIds(unworn, filters);
+	return allIds.filter(id => !hidden.has(id));
+};
 const matching = (search: string) =>
 	list.items
 		.filter(entry => dropsMatchesSearch(entry, search, dropsNamesFixture()))
@@ -42,7 +43,7 @@ describe('dropsDefaultFilters', () => {
 	});
 });
 
-describe('dropsPassesFilters', () => {
+describe('the item filters', () => {
 	it('checks armor on the armor slots only, by the item’s own slot', () => {
 		expect(passing(filtersWith({ armorTypes: [ArmorType.ArmorTypeMail] }))).toEqual([FELSTRIKER, BLACKBLADE, WORN_ITEM_ID, MARK]);
 	});

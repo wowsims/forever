@@ -4840,9 +4840,6 @@
 				"title": {
 					"type": "string"
 				},
-				"modes_label": {
-					"type": "string"
-				},
 				"download_native": {
 					"type": "string"
 				},
@@ -5832,9 +5829,6 @@
 								"second_build"
 							]
 						},
-						"iterations": {
-							"type": "string"
-						},
 						"freeze_ring": {
 							"type": "object",
 							"properties": {
@@ -5978,7 +5972,6 @@
 						"talents",
 						"enchant_picks",
 						"runs",
-						"iterations",
 						"freeze_ring",
 						"freeze_trinket",
 						"freeze_weapon",
@@ -6021,9 +6014,6 @@
 				"progress": {
 					"type": "object",
 					"properties": {
-						"total_combinations": {
-							"type": "string"
-						},
 						"building_candidate_gear_sets": {
 							"type": "string"
 						},
@@ -6046,9 +6036,6 @@
 							"type": "string"
 						},
 						"iterations_complete": {
-							"type": "string"
-						},
-						"seconds_remaining": {
 							"type": "string"
 						},
 						"titles": {
@@ -6092,7 +6079,6 @@
 					},
 					"additionalProperties": false,
 					"required": [
-						"total_combinations",
 						"building_candidate_gear_sets",
 						"baseline_round",
 						"refining_rounds",
@@ -6101,7 +6087,6 @@
 						"drops_step_one",
 						"drops_step_other",
 						"iterations_complete",
-						"seconds_remaining",
 						"titles",
 						"pending",
 						"step_progress",
@@ -6158,13 +6143,10 @@
 						},
 						"failed_update": {
 							"type": "string"
-						},
-						"failed_remove": {
-							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["add_items", "add_items_to", "remove_tooltip", "failed_update", "failed_remove"]
+					"required": ["add_items", "add_items_to", "remove_tooltip", "failed_update"]
 				},
 				"results": {
 					"type": "object",
@@ -6328,7 +6310,6 @@
 			"additionalProperties": false,
 			"required": [
 				"title",
-				"modes_label",
 				"download_native",
 				"tabs",
 				"modes",

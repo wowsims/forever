@@ -56,7 +56,7 @@ export const DropsRunCountView = ({
 	const overLimit = !pending && iterations > iterationsLimit;
 
 	return (
-		<div className="grid gap-4" data-testid="drops-run-count">
+		<div className="grid gap-4">
 			<dl className={BULK_COUNT_LIST_CLASS}>
 				<BulkCountRow
 					label={runText('items_selected')}
@@ -74,7 +74,6 @@ export const DropsRunCountView = ({
 				labelTooltip={runText('combined_gain_tooltip')}
 				layout="inline"
 				size="xs"
-				testId="drops-combined-gain"
 				value={combinedGain}
 				onChange={onCombinedGainChange}
 			/>

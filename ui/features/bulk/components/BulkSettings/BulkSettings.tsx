@@ -1,3 +1,4 @@
+import { PrecisionCog } from '@features/components/PrecisionCog';
 import { EnchantPresets } from '@features/enchant-presets/components/EnchantPresets';
 import { ItemSlot } from '@generated/proto/common';
 import i18n from '@i18n/config';
@@ -11,8 +12,6 @@ import { Accordion, AccordionItem } from '@ui-kit/Accordion';
 import { Button } from '@ui-kit/Button';
 import { ButtonGroup } from '@ui-kit/ButtonGroup';
 import { ChoiceField, type ChoiceFieldProps } from '@ui-kit/ChoiceField';
-import { Icon } from '@ui-kit/Icon';
-import { Popover } from '@ui-kit/Popover';
 import { RunCard } from '@ui-kit/RunCard';
 import { Spinner } from '@ui-kit/Spinner';
 import { type ReactNode, useEffect, useId } from 'react';
@@ -138,16 +137,9 @@ export const BulkSettingsView = ({
 	const runAction = runPrecision ? (
 		<ButtonGroup className={dock ? undefined : 'flex w-full'}>
 			{runButton}
-			<Popover
-				side="right"
-				align="start"
-				backdrop
-				triggerRender={<Button variant="primary" className="shrink-0" />}
-				triggerTestId="drops-precision-settings"
-				triggerProps={{ 'aria-label': i18n.t('sidebar.precision.settings'), disabled: runPrecision.disabled }}
-				trigger={<Icon name="gear" />}>
+			<PrecisionCog testId="drops-precision-settings" disabled={runPrecision.disabled}>
 				{runPrecision.field}
-			</Popover>
+			</PrecisionCog>
 		</ButtonGroup>
 	) : (
 		runButton

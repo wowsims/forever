@@ -1,13 +1,8 @@
-import { Race } from '@generated/proto/common';
-import { ContentPhase } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
-import { PlayerSpecs } from '@sim/player/specs';
 import { Gear } from '@sim/proto/gear';
-import { raceToFaction } from '@sim/proto/utils';
 import { patchBulkState } from '@sim/settings/bulk_settings';
-import { patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
-import { makeBulkPlayer } from '@testing/sim/bulk_player';
-import { dropsItemsFixture, dropsNamesFixture } from '@testing/storybook/fixtures/bulk-drops';
+import { makeDropsPlayer } from '@testing/sim/bulk_player';
+import { dropsDbFixture } from '@testing/storybook/fixtures/bulk-drops';
 import { act, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -26,27 +21,7 @@ const Probe = () => {
 };
 
 const mount = () => {
-	const items = dropsItemsFixture();
-	const names = dropsNamesFixture();
-	const player = makeBulkPlayer({
-		getGear: () => new Gear({}),
-		getFaction: () => raceToFaction[Race.RaceHuman],
-		getSpec: () => PlayerSpecs.DpsWarrior.specID,
-		getClass: () => PlayerSpecs.DpsWarrior.classID,
-		sim: {
-			getPhase(this: { store: SimStore }) {
-				return this.store.getState().sim.phase;
-			},
-			db: {
-				getAllItems: () => items,
-				getZone: (id: number) => ({ name: names.zone(id) }),
-				getNpc: (id: number) => ({ name: names.npc(id) }),
-				getRepFaction: () => undefined,
-			},
-		},
-	});
-	patchSlice(player.sim.store, 'sim', { phase: ContentPhase.ContentPhase1 });
-	seedKeyed(player.sim.store, 'players', player.storeKey, { race: Race.RaceHuman, gear: new Gear({}), v: zeroVersions(PLAYER_FIELDS) } as never);
+	const player = makeDropsPlayer({ db: dropsDbFixture(), slice: { gear: new Gear({}) }, getGear: () => new Gear({}) });
 	patchBulkState(player, { mode: 'gear' });
 	render(
 		<SimHostProvider host={{ player, sim: player.sim } as never}>

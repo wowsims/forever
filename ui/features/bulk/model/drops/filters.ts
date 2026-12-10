@@ -20,7 +20,7 @@ export const dropsDefaultFilters = (playerClass: DropsFilterTypes): DatabaseFilt
 };
 
 // The checks run as for the gear picker's list of the item's first slot. Drops lists no random-suffix item.
-export const dropsPassesFilters = (item: UIItem, filters: DatabaseFilters): boolean =>
+const dropsPassesFilters = (item: UIItem, filters: DatabaseFilters): boolean =>
 	Player.passesItemFilters(item, filters, getEligibleItemSlots(item)[0], () => []);
 
 /** Every word of `search` is in the item's name or in the name of one of its selected sources, as in the gear picker. */

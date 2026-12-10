@@ -1,18 +1,16 @@
 import { saveEnchantPreset } from '@features/enchant-presets/model/enchant_presets';
 import { BulkEnchantSlotOptions, PrecisionMetric } from '@generated/proto/api';
-import { ItemSlot, Race } from '@generated/proto/common';
-import { ContentPhase, UIEnchant } from '@generated/proto/ui';
+import { ItemSlot } from '@generated/proto/common';
+import { UIEnchant } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { SimHostProvider } from '@sim/context/SimHostContext';
-import type { Player } from '@sim/player/player';
 import type { PlayerSpec } from '@sim/player/player_spec';
 import { PlayerSpecs } from '@sim/player/specs';
 import { Gear } from '@sim/proto/gear';
-import { raceToFaction } from '@sim/proto/utils';
 import { bulkState, loadStoredBulkDropsSettings, patchBulkState } from '@sim/settings/bulk_settings';
-import { patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
-import { makeBulkPlayer } from '@testing/sim/bulk_player';
-import { BLACKROCK_SPIRE, dropsItemsFixture, dropsNamesFixture, REND, WORN_ITEM_ID } from '@testing/storybook/fixtures/bulk-drops';
+import { patchSlice, type SimStore } from '@sim/state/sim_store';
+import { makeDropsPlayer } from '@testing/sim/bulk_player';
+import { BLACKROCK_SPIRE, dropsDbFixture, dropsItemsFixture, REND, WORN_ITEM_ID } from '@testing/storybook/fixtures/bulk-drops';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -37,7 +35,6 @@ afterAll(() => {
 	i18n.removeResourceBundle('en', 'translation');
 });
 
-const names = dropsNamesFixture();
 const WORN_SLOTS = [ItemSlot.ItemSlotMainHand];
 const CLOAK_AGILITY = 849;
 const text = (testId: string) => screen.getByTestId(testId).textContent;
@@ -47,18 +44,14 @@ const mount = (playerSpec: PlayerSpec<any> = PlayerSpecs.DpsWarrior) => {
 	const items = dropsItemsFixture();
 	// The worn Doomsaw is a two-hander.
 	const gear = new Gear({ [WORN_SLOTS[0]]: makeEquippedItem({ item: items.find(item => item.id === WORN_ITEM_ID)! }) });
-	const player: Player<any> = makeBulkPlayer({
+	const player = makeDropsPlayer({
+		db: dropsDbFixture(items),
+		slice: { gear },
 		getPlayerSpec: () => playerSpec,
 		getGear: () => gear,
-		getFaction: () => raceToFaction[player.sim.store.getState().players[player.storeKey].race as Race],
-		getSpec: () => PlayerSpecs.DpsWarrior.specID,
-		getClass: () => PlayerSpecs.DpsWarrior.classID,
 		getEnchants: (slot: ItemSlot) => (slot === ItemSlot.ItemSlotBack ? [UIEnchant.create({ effectId: CLOAK_AGILITY })] : []),
 		sim: {
 			isNative: false,
-			getPhase(this: { store: SimStore }) {
-				return this.store.getState().sim.phase;
-			},
 			getShowDamageMetrics(this: { store: SimStore }) {
 				return this.store.getState().ui.showDamageMetrics;
 			},
@@ -69,16 +62,8 @@ const mount = (playerSpec: PlayerSpec<any> = PlayerSpecs.DpsWarrior) => {
 				return this.store.getState().ui.showThreatMetrics;
 			},
 			raid: { getPlayer: () => ({ playerSpec }) },
-			db: {
-				getAllItems: () => items,
-				getZone: (id: number) => ({ name: names.zone(id) }),
-				getNpc: (id: number) => ({ name: names.npc(id) }),
-				getRepFaction: () => undefined,
-			},
 		},
 	});
-	patchSlice(player.sim.store, 'sim', { phase: ContentPhase.ContentPhase1 });
-	seedKeyed(player.sim.store, 'players', player.storeKey, { race: Race.RaceHuman, gear, v: zeroVersions(PLAYER_FIELDS) } as never);
 	patchBulkState(player, { mode: 'drops' });
 	render(
 		<SimHostProvider host={{ player, sim: player.sim, getStorageKey: (key: string) => `test-${key}` } as never}>

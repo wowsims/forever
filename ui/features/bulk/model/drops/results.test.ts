@@ -13,6 +13,7 @@ import {
 	DRAKKISATH,
 	DROPS_CURRENT_DPS,
 	DROPS_ITERATIONS,
+	dropsDbFixture,
 	dropsMetrics,
 	dropsNamesFixture,
 	dropSource,
@@ -64,17 +65,8 @@ const ITEMS = new Map<number, UIItem>(
 );
 const names = dropsNamesFixture();
 
-// A database of `items`, every one at level 60 so the level cutoff keeps their sources, naming zones and bosses as `names` does.
-const dropsDb = (items: readonly UIItem[]) => {
-	const all = items.map(entry => ({ ...entry, reqLvl: 60 }));
-	return {
-		getAllItems: () => all,
-		getItemById: (id: number) => all.find(entry => entry.id === id),
-		getZone: (id: number) => ({ name: names.zone(id) }),
-		getNpc: (id: number) => ({ name: names.npc(id) }),
-		getRepFaction: () => undefined,
-	} as unknown as Database;
-};
+// A database of `items`, every one at level 60 so the level cutoff keeps their sources.
+const dropsDb = (items: readonly UIItem[]) => dropsDbFixture(items.map(entry => ({ ...entry, reqLvl: 60 })));
 const DB = dropsDb([...ITEMS.values()]);
 
 const CURRENT_GEAR = wearingFrom(new Gear({}))({

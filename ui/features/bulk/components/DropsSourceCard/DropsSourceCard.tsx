@@ -64,7 +64,7 @@ export const DropsSourceCardView = ({ rank, label, strip, best, upgrades, total,
 				</span>
 			</span>
 			<span className="truncate text-xs text-gray-400">{label.detail}</span>
-			<span className="flex flex-wrap gap-2" data-testid="drops-source-strip">
+			<span className="flex flex-wrap gap-2">
 				{strip.map(entry => (
 					<span
 						key={entry.itemId}

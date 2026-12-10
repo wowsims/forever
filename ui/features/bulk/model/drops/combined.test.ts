@@ -2,15 +2,14 @@ import { PrecisionMetric } from '@generated/proto/api';
 import { Faction, HandType, ItemSlot, ItemType } from '@generated/proto/common';
 import type { UIItem, UIItemSource } from '@generated/proto/ui';
 import type { TopGearResult } from '@sim/bulk/types';
-import type { Database } from '@sim/proto/database';
 import { Gear } from '@sim/proto/gear';
 import { CURRENT_ROTATION_SETUP, CURRENT_TALENT_SETUP } from '@testing/storybook/fixtures/bulk-compare';
 import {
 	BLACKROCK_SPIRE,
 	DROPS_CURRENT_DPS,
 	DROPS_ITERATIONS,
+	dropsDbFixture,
 	dropsMetrics,
-	dropsNamesFixture,
 	dropSource,
 	REND,
 	RIVENDARE,
@@ -61,14 +60,7 @@ const ITEMS = [
 	BELT,
 ];
 
-const names = dropsNamesFixture();
-const DB = {
-	getAllItems: () => ITEMS,
-	getItemById: (id: number) => ITEMS.find(entry => entry.id === id),
-	getZone: (id: number) => ({ name: names.zone(id) }),
-	getNpc: (id: number) => ({ name: names.npc(id) }),
-	getRepFaction: () => undefined,
-} as unknown as Database;
+const DB = dropsDbFixture(ITEMS);
 
 const CURRENT_GEAR = wearingFrom(new Gear({}))({
 	[ItemSlot.ItemSlotMainHand]: WORN_MAIN_HAND,

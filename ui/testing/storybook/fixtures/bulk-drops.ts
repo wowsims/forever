@@ -9,6 +9,7 @@ import { ArmorType, Class, Faction, HandType, ItemQuality, ItemSlot, ItemType, P
 import { BindType, ContentPhase, DungeonDifficulty, UIEnchant, type UIItem, UIItem_FactionRestriction, UIItemSource } from '@generated/proto/ui';
 import type { BulkEncounterResults, TopGearResult } from '@sim/bulk/types';
 import { PlayerSpecs } from '@sim/player/specs';
+import type { Database } from '@sim/proto/database';
 import { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
 
@@ -131,6 +132,18 @@ export const dropsItemsFixture = (): UIItem[] => [
 	gear(2010, 'Sulfuras Hand', ItemType.ItemTypeWaist, [drop(MOLTEN_CORE, RAGNAROS)], { ilvl: 66, reqLvl: 60 }),
 	weapon(2012, 'Hand of Edward the Odd', HandType.HandTypeOneHand, [worldDrop], { weaponType: WeaponType.WeaponTypeMace, ilvl: 62, reqLvl: 57 }),
 ];
+
+/** The database the Drops setup and results read: `items`, and the zones and bosses `dropsNamesFixture` names. */
+export const dropsDbFixture = (items: readonly UIItem[] = dropsItemsFixture()): Database => {
+	const names = dropsNamesFixture();
+	return {
+		getAllItems: () => items,
+		getItemById: (id: number) => items.find(item => item.id === id),
+		getZone: (id: number) => ({ name: names.zone(id) }),
+		getNpc: (id: number) => ({ name: names.npc(id) }),
+		getRepFaction: () => undefined,
+	} as unknown as Database;
+};
 
 const usableItems = () => dropsUsableItems(dropsItemsFixture(), PlayerSpecs.DpsWarrior);
 

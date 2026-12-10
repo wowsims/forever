@@ -32,11 +32,7 @@ export const TotalIterations = ({ pending, iterations, empty = false, overLimit,
 			<dt className="flex items-start gap-1 self-start font-normal">
 				<span>{i18n.t('bulk_tab.settings.total_iterations')}</span>
 				<span className="flex h-lh shrink-0 items-center">
-					<TooltipButton
-						tooltip={i18n.t('bulk_tab.settings.total_iterations_tooltip')}
-						label={i18n.t('common.help')}
-						testId="bulk-total-iterations-help"
-					/>
+					<TooltipButton tooltip={i18n.t('bulk_tab.settings.total_iterations_tooltip')} label={i18n.t('common.help')} />
 				</span>
 			</dt>
 			<dd

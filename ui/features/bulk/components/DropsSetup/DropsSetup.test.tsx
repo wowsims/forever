@@ -4,13 +4,11 @@ import { translateBulkSlotName } from '@i18n/localization';
 import { BulkSimItemSlot } from '@sim/bulk/utils';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { Player } from '@sim/player/player';
-import { PlayerSpecs } from '@sim/player/specs';
 import { Gear } from '@sim/proto/gear';
-import { raceToFaction } from '@sim/proto/utils';
 import { bulkState, loadStoredBulkDropsSettings, patchBulkState } from '@sim/settings/bulk_settings';
-import { patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
+import { patchKeyed, patchSlice, type SimStore } from '@sim/state/sim_store';
 import { stubMatchMedia } from '@testing/media';
-import { makeBulkPlayer } from '@testing/sim/bulk_player';
+import { makeDropsPlayer } from '@testing/sim/bulk_player';
 import {
 	ALLIANCE_ITEM_ID,
 	BARTHILAS,
@@ -19,8 +17,8 @@ import {
 	DEATH_GRIPS,
 	DRACORIAN,
 	DRAKKISATH,
+	dropsDbFixture,
 	dropsItemsFixture,
-	dropsNamesFixture,
 	FELSTRIKER,
 	MARK,
 	MOLTEN_CORE,
@@ -66,7 +64,6 @@ vi.mock('@ui-kit/VirtualList', () => ({
 
 const SETUP = 'bulk_tab.drops.setup';
 const key = (zoneId: number, npcId: number) => `drop:${zoneId}:${npcId}`;
-const names = dropsNamesFixture();
 const BRS_LEAVES = [REND, DRAKKISATH, WYRMTHALAK].map(npc => key(BLACKROCK_SPIRE, npc)).sort();
 const WORLD_DROP = 'drop:0:other:World Drop';
 const DUNGEONS = 'bulk_tab.drops.sources.categories.drop_dungeon';
@@ -79,34 +76,17 @@ let worn: number[];
 const mount = () => {
 	worn = [WORN_ITEM_ID];
 	const items = dropsItemsFixture();
-	player = makeBulkPlayer({
+	player = makeDropsPlayer({
+		db: dropsDbFixture(items),
+		slice: { profession1: Profession.Blacksmithing, profession2: Profession.ProfessionUnknown },
 		getGear: () =>
 			new Gear(Object.fromEntries(worn.map((id, index) => [WORN_SLOTS[index], makeEquippedItem({ item: items.find(item => item.id === id)! })]))),
-		getFaction: () => raceToFaction[player.sim.store.getState().players[player.storeKey].race as Race],
-		getSpec: () => PlayerSpecs.DpsWarrior.specID,
-		getClass: () => PlayerSpecs.DpsWarrior.classID,
 		sim: {
 			getFilters(this: { store: SimStore }) {
 				return DatabaseFilters.clone(this.store.getState().sim.filters);
 			},
-			getPhase(this: { store: SimStore }) {
-				return this.store.getState().sim.phase;
-			},
-			db: {
-				getAllItems: () => items,
-				getZone: (id: number) => ({ name: names.zone(id) }),
-				getNpc: (id: number) => ({ name: names.npc(id) }),
-				getRepFaction: () => undefined,
-			},
 		},
 	});
-	patchSlice(player.sim.store, 'sim', { phase: ContentPhase.ContentPhase1 });
-	seedKeyed(player.sim.store, 'players', player.storeKey, {
-		race: Race.RaceHuman,
-		profession1: Profession.Blacksmithing,
-		profession2: Profession.ProfessionUnknown,
-		v: zeroVersions(PLAYER_FIELDS),
-	} as never);
 	render(
 		<SimHostProvider host={{ player, sim: player.sim } as never}>
 			<DropsSetupProvider>

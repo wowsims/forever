@@ -12,7 +12,7 @@ import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIItem } from '@testing/storybook/fixtures/protos';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { dropsDefaultFilters, dropsPassesFilters } from './filters';
+import { dropsDefaultFilters, dropsHiddenIds } from './filters';
 import {
 	dropsRequestSettings,
 	dropsSetupFor,
@@ -270,7 +270,7 @@ describe('Drops filters', () => {
 
 		setDropsFilters(player, DatabaseFilters.create({ ...dropsDefaultFilters(player.getPlayerClass()), armorTypes: [ArmorType.ArmorTypeMail] }));
 
-		expect(dropsPassesFilters(CHEST, bulkState(player).dropsFilters!)).toBe(false);
+		expect(dropsHiddenIds(dropsSetupFor(player).list, bulkState(player).dropsFilters!).has(CHEST.id)).toBe(true);
 		expect(sentIds()).toEqual(sent);
 	});
 });

@@ -1358,7 +1358,6 @@
 	},
 	"bulk_tab": {
 		"title": "Upgrades",
-		"modes_label": "What to look for",
 		"download_native": "Download the local sim for faster results.",
 		"tabs": {
 			"setup": "Setup",
@@ -1636,7 +1635,6 @@
 				"tick": "Tick at least one row under {{column}} to run.",
 				"second_build": "Tick a second build to compare."
 			},
-			"iterations": "Iterations",
 			"freeze_ring": {
 				"label": "Freeze ring slot",
 				"tooltip": "Freeze one equipped ring to reduce combination counts"
@@ -1684,13 +1682,11 @@
 			}
 		},
 		"progress": {
-			"total_combinations": "{{count}} total combinations.",
 			"building_candidate_gear_sets": "Building candidate gear sets",
 			"baseline_round": "Running baseline round",
 			"refining_rounds": "Running refining rounds",
 			"narrow_step": "Ranking gear sets: {{left}} → {{goal}}",
 			"iterations_complete": "{{completed}} / {{total}}<br />iterations complete",
-			"seconds_remaining": "{{seconds}} seconds remaining",
 			"sort_step": "Sorting top {{count}}",
 			"drops_step_one": "Comparing {{count}} drop to your gear",
 			"drops_step_other": "Comparing {{count}} drops to your gear",
@@ -1722,8 +1718,7 @@
 			"add_items": "Add items",
 			"add_items_to": "Add items to {{slot}}",
 			"remove_tooltip": "Remove this item from the batch.",
-			"failed_update": "Failed to update item, please report this issue.",
-			"failed_remove": "Failed to remove item, please report this issue."
+			"failed_update": "Failed to update item, please report this issue."
 		},
 		"results": {
 			"run_simulation": "Run a simulation to view results",
