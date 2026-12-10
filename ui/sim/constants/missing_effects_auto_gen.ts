@@ -878,33 +878,15 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		17064, // Shard of the Scale
-		[
-			"Restores 235 Mana when you kill a Dragonkin that gives experience. This effect cannot occur more than once every 10 sec.", // 1305426 - https://www.wowhead.com/forever/spell=1305426
-		]
-	],
-	[
 		17067, // Ancient Cornerstone Grimoire
 		[
 			"", // 1305405 - https://www.wowhead.com/forever/spell=1305405
 		]
 	],
 	[
-		17068, // Deathbringer
-		[
-			"Sends a shadowy bolt at the enemy, causing 140 Shadow damage.", // 1305398 - https://www.wowhead.com/forever/spell=1305398
-		]
-	],
-	[
 		17073, // Earthshaker
 		[
 			"Knocks down all nearby enemies for 3s.", // 21152 - https://www.wowhead.com/forever/spell=21152
-		]
-	],
-	[
-		17075, // Vis'kag the Bloodletter
-		[
-			"Delivers a fatal wound for 236 Physical damage. Deals 75% increased damage to targets below 25% health.", // 1305394 - https://www.wowhead.com/forever/spell=1305394
 		]
 	],
 	[
@@ -954,18 +936,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		[
 			"Reduces the duration of all poison effects applied to you by 10%.", // 1294777 - https://www.wowhead.com/forever/spell=1294777
 			"Removes 1 poison effect.", // 21954 - https://www.wowhead.com/forever/spell=21954
-		]
-	],
-	[
-		18202, // Eskhandar's Left Claw
-		[
-			"Slows enemy's movement by 60% and causes them to bleed for 105 damage over 5s.", // 22639 - https://www.wowhead.com/forever/spell=22639
-		]
-	],
-	[
-		18203, // Eskhandar's Right Claw
-		[
-			"Increases your Attack Speed by 10% for 6s.", // 22640 - https://www.wowhead.com/forever/spell=22640
 		]
 	],
 	[
@@ -2239,33 +2209,15 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		278208, // Seed of Eternity
-		[
-			"Increases healing received by up to 252 for 20s.", // 1308118 - https://www.wowhead.com/forever/spell=1308118
-		]
-	],
-	[
 		278211, // Grovewalker Treads
 		[
 			"Movement speed increased by 5% in Forest and Grassland areas.", // 1306076 - https://www.wowhead.com/forever/spell=1306076
 		]
 	],
 	[
-		278216, // Bulwark of Lost Seasons
-		[
-			"Deals 57 damage whenever you block. Damage range and school change with the Season.", // 1306676 - https://www.wowhead.com/forever/spell=1306676
-		]
-	],
-	[
 		278217, // Wyr'raendor, the Rotcleaver
 		[
 			"Deal 126 Nature damage to the target and their nearest ally. Deals 3 times as much damage to Plants and Undead.", // 1306622 - https://www.wowhead.com/forever/spell=1306622
-		]
-	],
-	[
-		278218, // Rumination
-		[
-			"Misses with Rumination have a 50% chance to strike again.", // 1306682 - https://www.wowhead.com/forever/spell=1306682
 		]
 	],
 	[
@@ -2306,18 +2258,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		278278, // Libram of the Wild Sky
-		[
-			"Judgement casts against Beasts reduce the remaining cooldown on Holy Strike by 1.0 sec.", // 1306786 - https://www.wowhead.com/forever/spell=1306786
-		]
-	],
-	[
-		278298, // Skywarden Pendant
-		[
-			"Reduces ranged damage taken by 12.", // 1306759 - https://www.wowhead.com/forever/spell=1306759
-		]
-	],
-	[
 		278304, // Prism of Duality
 		[
 			"Chance on harmful spellcast to deal 154 Nature or Arcane damage. Deals 3 times as much damage to Elves.", // 1308128 - https://www.wowhead.com/forever/spell=1308128
@@ -2330,12 +2270,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		278440, // Totem of The Undergrove
-		[
-			"Shock casts against Undead reduce the remaining cooldown on Stormstrike by 0.5 sec.", // 1307208 - https://www.wowhead.com/forever/spell=1307208
-		]
-	],
-	[
 		278452, // Warplate of Burden
 		[
 			"Increases Strength by 8 while carrying a full inventory.", // 1307760 - https://www.wowhead.com/forever/spell=1307760
@@ -2345,12 +2279,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		278456, // Rootbinder's Boots
 		[
 			"Call upon nature's protection for 10s. The first enemy to strike you with a melee attack becomes Rooted for 10s.", // 1307519 - https://www.wowhead.com/forever/spell=1307519
-		]
-	],
-	[
-		278460, // Idol of the Wild Court
-		[
-			"Wrath critical strikes extend the duration of your Insect Swarm on the target by 1 sec. Against Beasts, this duration is extended by an additional 2 sec.", // 1307400 - https://www.wowhead.com/forever/spell=1307400
 		]
 	],
 	[
@@ -2393,12 +2321,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		278939, // The Hanging Thread
 		[
 			"Negates the next Knockback effect taken within 10s, but prevents jumping while active.", // 17330 - https://www.wowhead.com/forever/spell=17330
-		]
-	],
-	[
-		278963, // Totem of Elders
-		[
-			"Fire Nova damage extends the duration of your Flame Shock on the target by 1 sec. Against Beasts, this duration is extended by an additional 2 sec.", // 1308939 - https://www.wowhead.com/forever/spell=1308939
 		]
 	],
 	[

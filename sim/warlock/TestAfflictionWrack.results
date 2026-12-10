@@ -127,6 +127,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAfflictionWrack-AllItems-BarkoftheScale-278476"
+ value: {
+  dps: 984.50324
+  tps: 807.22666
+  dtps: 9.41183
+  hps: 77.26562
+ }
+}
+dps_results: {
  key: "TestAfflictionWrack-AllItems-BarmanShanker-12791"
  value: {
   dps: 872.20044
@@ -435,10 +444,10 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-DemonheartRaiment"
  value: {
-  dps: 1003.60439
-  tps: 821.51559
-  dtps: 9.6307
-  hps: 79.31271
+  dps: 979.24284
+  tps: 802.14682
+  dtps: 9.36943
+  hps: 80.76138
  }
 }
 dps_results: {
@@ -547,6 +556,15 @@ dps_results: {
   tps: 718.2068
   dtps: 9.52021
   hps: 71.82092
+ }
+}
+dps_results: {
+ key: "TestAfflictionWrack-AllItems-Eluvi'tor-284042"
+ value: {
+  dps: 872.3185
+  tps: 718.33575
+  dtps: 9.52021
+  hps: 71.74949
  }
 }
 dps_results: {
@@ -1450,12 +1468,39 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAfflictionWrack-AllItems-RingofRootandStar-278506"
+ value: {
+  dps: 987.67053
+  tps: 809.98207
+  dtps: 9.55384
+  hps: 77.61962
+ }
+}
+dps_results: {
  key: "TestAfflictionWrack-AllItems-RingofSaviors-1447"
  value: {
   dps: 987.67053
   tps: 809.85744
   dtps: 9.55384
   hps: 77.61962
+ }
+}
+dps_results: {
+ key: "TestAfflictionWrack-AllItems-RobeofVeiledStars-278299"
+ value: {
+  dps: 971.69785
+  tps: 765.93811
+  dtps: 9.64414
+  hps: 77.26637
+ }
+}
+dps_results: {
+ key: "TestAfflictionWrack-AllItems-Rumination-278218"
+ value: {
+  dps: 872.20044
+  tps: 718.2068
+  dtps: 9.52021
+  hps: 71.82092
  }
 }
 dps_results: {
@@ -1474,6 +1519,15 @@ dps_results: {
   tps: 718.2068
   dtps: 9.52021
   hps: 71.82092
+ }
+}
+dps_results: {
+ key: "TestAfflictionWrack-AllItems-ScaleoftheGods"
+ value: {
+  dps: 984.50324
+  tps: 807.22666
+  dtps: 9.41183
+  hps: 77.26562
  }
 }
 dps_results: {
@@ -1501,6 +1555,15 @@ dps_results: {
   tps: 812.89756
   dtps: 9.19448
   hps: 78.87595
+ }
+}
+dps_results: {
+ key: "TestAfflictionWrack-AllItems-SeedofEternity-278208"
+ value: {
+  dps: 984.50324
+  tps: 807.37627
+  dtps: 9.41183
+  hps: 77.26562
  }
 }
 dps_results: {
@@ -1540,6 +1603,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAfflictionWrack-AllItems-ShardoftheScale-17064"
+ value: {
+  dps: 987.391
+  tps: 808.92238
+  dtps: 9.32237
+  hps: 77.58769
+ }
+}
+dps_results: {
  key: "TestAfflictionWrack-AllItems-ShortswordofVengeance-754"
  value: {
   dps: 872.20044
@@ -1555,6 +1627,15 @@ dps_results: {
   tps: 718.2068
   dtps: 9.52021
   hps: 71.82092
+ }
+}
+dps_results: {
+ key: "TestAfflictionWrack-AllItems-SkywardenPendant-278298"
+ value: {
+  dps: 992.39878
+  tps: 813.9597
+  dtps: 9.63082
+  hps: 79.01785
  }
 }
 dps_results: {
@@ -1816,6 +1897,15 @@ dps_results: {
   tps: 807.37627
   dtps: 9.41183
   hps: 77.26562
+ }
+}
+dps_results: {
+ key: "TestAfflictionWrack-AllItems-Vis'kagtheBloodletter-17075"
+ value: {
+  dps: 872.20044
+  tps: 718.2068
+  dtps: 9.52021
+  hps: 71.82092
  }
 }
 dps_results: {

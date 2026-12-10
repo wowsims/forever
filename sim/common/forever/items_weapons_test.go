@@ -2388,8 +2388,9 @@ func TestSulthrazeTheLasherLashesOnceAfterItsDuration(t *testing.T) {
 }
 
 // Pendulum of Doom 9425's Fatal Wound 10373, Diabolic Skiver 9475's Fatal Wound 18206, Blackhand
-// Doomsaw 12583's Fatal Wound 16549 and Gut Ripper 2164's Wound 18107 deal the percent their spell
-// states more to a target below the health percent their spell states, from that phase's start.
+// Doomsaw 12583's Fatal Wound 16549, Vis'kag the Bloodletter 17075's Fatal Wound 1305394 and Gut Ripper
+// 2164's Wound 18107 deal the percent their spell states more to a target below the health percent their
+// spell states, from that phase's start.
 func TestFatalWoundDealsMoreBelowTheExecuteHealth(t *testing.T) {
 	for _, item := range []struct {
 		itemID, spellID int32
@@ -2399,6 +2400,7 @@ func TestFatalWoundDealsMoreBelowTheExecuteHealth(t *testing.T) {
 		{9475, 18206, "Diabolic Skiver"},
 		{2164, 18107, "Gut Ripper"},
 		{12583, 16549, "Blackhand Doomsaw"},
+		{17075, 1305394, "Vis'kag the Bloodletter"},
 	} {
 		t.Run(item.procName, func(t *testing.T) {
 			row := spelldata.MustFind(item.spellID)
@@ -2632,5 +2634,74 @@ func TestTheChiefsEnforcerStunsWhetherOrNotTheStrikeLands(t *testing.T) {
 		if tc.stunned && (stun.Duration != row.Duration() || !enemy.PseudoStats.Stunned) {
 			t.Errorf("the stun lasts %v and marks the target stunned %v, want the row's %v and stunned", stun.Duration, enemy.PseudoStats.Stunned, row.Duration())
 		}
+	}
+}
+
+// Rumination 278218 answers a miss of the hand it is in, at the chance 1306682 states and no sooner than
+// its internal cooldown, with that hand's own strike.
+func TestRuminationStrikesAgainAfterItsHandMisses(t *testing.T) {
+	const otherWeapon = 278220
+	row := spelldata.MustFind(1306682)
+	if row.ICD() == 0 || row.ProcChance == 0 || row.ProcChance >= 100 {
+		t.Fatalf("1306682 states a chance of %d%% and an internal cooldown of %v, want both", row.ProcChance, row.ICD())
+	}
+	for _, tc := range []struct {
+		name                string
+		slot                proto.ItemSlot
+		other               proto.ItemSlot
+		own, away           core.ProcMask
+		strikeID, otherHand int32
+	}{
+		{"main hand", proto.ItemSlot_ItemSlotMainHand, proto.ItemSlot_ItemSlotOffHand, core.ProcMaskMeleeMHAuto, core.ProcMaskMeleeOHAuto, 1306683, 1306684},
+		{"off hand", proto.ItemSlot_ItemSlotOffHand, proto.ItemSlot_ItemSlotMainHand, core.ProcMaskMeleeOHAuto, core.ProcMaskMeleeMHAuto, 1306684, 1306683},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			equipment := equipping(tc.slot, &proto.ItemSpec{Id: 278218})
+			equipment.Items[tc.other] = &proto.ItemSpec{Id: otherWeapon}
+			sim, character := itemWearerInEncounter(t, proto.Class_ClassWarrior, equipment,
+				&proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 20000})
+			character.AutoAttacks.CancelAutoSwing(sim)
+			enemy := character.CurrentTarget
+			strike, other := character.GetSpell(core.ActionID{SpellID: tc.strikeID}), character.GetSpell(core.ActionID{SpellID: tc.otherHand})
+			if strike == nil || other == nil {
+				t.Fatal("the sword registers no strike for one of the hands")
+			}
+			casts := func() int32 { return strike.SpellMetrics[enemy.UnitIndex].Casts }
+			swing := func(mask core.ProcMask, outcome core.HitOutcome) {
+				character.OnSpellHitDealt(sim, &core.Spell{ProcMask: mask, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit},
+					&core.SpellResult{Target: enemy, Outcome: outcome})
+				stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+			}
+
+			for range 100 {
+				swing(tc.own, core.OutcomeHit)
+				swing(tc.own, core.OutcomeDodge)
+				swing(tc.away, core.OutcomeMiss)
+			}
+			if casts() != 0 {
+				t.Fatalf("hits, dodges and the other hand's misses cast %d strikes, want none", casts())
+			}
+
+			const misses = 1000
+			for range misses {
+				before := casts()
+				swing(tc.own, core.OutcomeMiss)
+				if casts() > before {
+					swing(tc.own, core.OutcomeMiss)
+					if casts() != before+1 {
+						t.Fatal("a miss inside the internal cooldown cast a strike")
+					}
+				}
+				stepTo(t, sim, sim.CurrentTime+row.ICD())
+			}
+			chance := float64(row.ProcChance) / 100
+			if got, want := float64(casts()), misses*chance; math.Abs(got-want) > 5*math.Sqrt(misses*chance*(1-chance)) {
+				t.Errorf("%d misses cast %v strikes, want around %v", misses, got, want)
+			}
+			if strike.SpellMetrics[enemy.UnitIndex].TotalDamage <= 0 || other.SpellMetrics[enemy.UnitIndex].Casts != 0 {
+				t.Errorf("the strikes dealt %v and the other hand's was cast %d times, want damage and none",
+					strike.SpellMetrics[enemy.UnitIndex].TotalDamage, other.SpellMetrics[enemy.UnitIndex].Casts)
+			}
+		})
 	}
 }

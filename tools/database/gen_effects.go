@@ -2551,7 +2551,7 @@ var itemAuraKinds = append([]dbcenums.EffectAuraType{
 // The auras an item's or an enchant's equip spell is emitted as an aura for, beside itemAuraKinds: a
 // damage shield kept up while it is worn. A proc's damage shield spell is left out: its proc flags state
 // when the shield deals damage, which the proc shapes would read as when it is applied.
-var equipAuraKinds = append(slices.Clone(itemAuraKinds), dbcenums.A_DAMAGE_SHIELD)
+var equipAuraKinds = append(slices.Clone(itemAuraKinds), dbcenums.A_DAMAGE_SHIELD, dbcenums.A_MOD_RANGED_DAMAGE_TAKEN)
 
 func keepsAnEquipAura(row *spelldata.Spell) bool {
 	return row.FirstAura(equipAuraKinds...) != spelldata.NilEffect
@@ -2559,11 +2559,12 @@ func keepsAnEquipAura(row *spelldata.Spell) bool {
 
 // The auras an on-use alone is emitted as an aura for, beside equipAuraKinds: the spell modifiers, which
 // many equip spells state too (class necks, relics, PvP gloves) where the item aura shape is not wanted,
-// and the attack speed an on-use slows an enemy by.
+// the attack speed an on-use slows an enemy by and the healing taken it raises.
 var onUseAuraKinds = append(slices.Clone(equipAuraKinds),
 	dbcenums.A_ADD_FLAT_MODIFIER,
 	dbcenums.A_ADD_PCT_MODIFIER,
 	dbcenums.A_MOD_MELEE_RANGED_HASTE_2,
+	dbcenums.A_MOD_HEALING,
 )
 
 func appliesAnItemAura(s *spelldata.Spell) bool {

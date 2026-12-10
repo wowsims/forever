@@ -40,6 +40,34 @@ func init() {
 		character.ItemSwap.RegisterProc(18168, character.MakeProcTriggerAura(trigger))
 	})
 
+	// Bulwark of Lost Seasons
+	// https://www.wowhead.com/forever/item=278216/bulwark-of-lost-seasons
+	//
+	// Deals 57 damage whenever you block. Damage range and school change with the Season.
+	//
+	// Each season has a damage spell of its own. The sim has no season and casts winter's 1306679.
+	core.NewItemEffect(278216, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(1306679)
+		damage := row.DamageEffect()
+
+		config := procSpellConfig(character, row)
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+		}
+		season := character.RegisterSpell(config)
+
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1306676), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
+			season.Cast(sim, spell.Unit)
+		})
+		trigger.Name = "Bulwark of Lost Seasons"
+		trigger.ActionID = core.ActionID{ItemID: 278216}
+		trigger.Outcome = core.OutcomeBlock
+		// A block that stops the whole hit counts.
+		trigger.RequireDamageDealt = false
+		character.ItemSwap.RegisterProc(278216, character.MakeProcTriggerAura(trigger))
+	})
+
 	// Black Grasp of the Destroyer
 	// https://www.wowhead.com/forever/item=22194/black-grasp-of-the-destroyer
 	//

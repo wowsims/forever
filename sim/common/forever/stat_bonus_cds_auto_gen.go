@@ -108,8 +108,6 @@ func RegisterAllOnUseCds() {
 	// shared.NewSimpleStatActive(277559) // Shen'dralar Relic - https://www.wowhead.com/forever/spell=1302359
 	// unsupported: 1302833 deals no damage and heals no one (A_MOD_SPEED_ALWAYS, E_DUMMY, E_FORCE_CAST)
 	// shared.NewSimpleStatActive(277844) // Mirage Mirror - https://www.wowhead.com/forever/spell=1302833
-	// unsupported: 1308118 deals no damage and heals no one (A_MOD_HEALING)
-	// shared.NewSimpleStatActive(278208) // Seed of Eternity - https://www.wowhead.com/forever/spell=1308118
 	// unsupported: 1307519 deals no damage and heals no one (A_PROC_TRIGGER_SPELL)
 	// shared.NewSimpleStatActive(278456) // Rootbinder's Boots - https://www.wowhead.com/forever/spell=1307519
 	// unsupported: 17330 deals no damage and heals no one (A_EFFECT_IMMUNITY, A_KEYBOUND_OVERRIDE)
@@ -237,6 +235,8 @@ func RegisterAllOnUseCds() {
 	shared.NewSpellDataAuraOnUse(272440) // Defender's Grip Stabilizer - https://www.wowhead.com/forever/spell=1291105
 	// on use: 1293820 (A_MOD_DODGE_PERCENT)
 	shared.NewSpellDataAuraOnUse(274386) // Toy Soldier - https://www.wowhead.com/forever/spell=1293820
+	// on use: 1308118 (A_MOD_HEALING)
+	shared.NewSpellDataAuraOnUse(278208) // Seed of Eternity - https://www.wowhead.com/forever/spell=1308118
 	// on use: 1315844 (A_MOD_DODGE_PERCENT)
 	shared.NewSpellDataAuraOnUse(280060) // Lucky Shovelnose Tuft - https://www.wowhead.com/forever/spell=1315844
 

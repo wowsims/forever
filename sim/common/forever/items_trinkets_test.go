@@ -1724,3 +1724,35 @@ func TestScentedRunewoodBroochPricesASecondCastInTheInstantOnItsOwnCastTime(t *t
 		t.Errorf("%d hardcasts each followed by an instant in the instant cast it %v times, want about %.0f", steps, got, mean)
 	}
 }
+
+// Shard of the Scale 17064 restores 1305426's mana and Bark of the Scale 278476 1307791's health on the
+// kill of a Dragonkin and of nothing else.
+func TestScaleTrinketsRestoreOnADragonkinKill(t *testing.T) {
+	for _, tc := range []struct {
+		itemID int32
+		want   float64
+		value  func(character *core.Character) float64
+	}{
+		{17064, spelldata.MustFind(1305426).EnergizeEffect().Average(), (*core.Character).CurrentMana},
+		{278476, spelldata.MustFind(1307791).HealEffect().Average(), (*core.Character).CurrentHealth},
+	} {
+		restored := func(mobType proto.MobType) float64 {
+			equipment := equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: tc.itemID})
+			sim, character := itemWearerAgainst(t, proto.Class_ClassPaladin, equipment,
+				&proto.Target{Name: "target", Level: 60, MobType: mobType}, &proto.Target{Name: "second", Level: 60})
+			character.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: -character.GetStat(stats.SpellCritPercent)})
+			character.SpendMana(sim, character.CurrentMana(), character.NewManaMetrics(core.ActionID{OtherID: proto.OtherAction_OtherActionManaRegen}))
+			character.RemoveHealth(sim, character.CurrentHealth()/2)
+			before := tc.value(character)
+			sim.Encounter.AllTargets[0].Die(sim, 1)
+			stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+			return tc.value(character) - before
+		}
+		if got := restored(proto.MobType_MobTypeBeast); got != 0 {
+			t.Errorf("%d restored %v on a Beast's death, want none", tc.itemID, got)
+		}
+		if got := restored(proto.MobType_MobTypeDragonkin); tc.want <= 0 || math.Abs(got-tc.want) > 1e-6 {
+			t.Errorf("%d restored %v on a Dragonkin's death, want %v", tc.itemID, got, tc.want)
+		}
+	}
+}

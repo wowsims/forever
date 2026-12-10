@@ -6,6 +6,7 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/dbcenums"
+	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -154,5 +155,31 @@ func init() {
 			Kind:       core.SpellMod_BonusCrit_Percent,
 			FloatValue: 6,
 		})
+	})
+
+	// Libram of the Wild Sky
+	// https://www.wowhead.com/forever/item=278278/libram-of-the-wild-sky
+	//
+	// Judgement casts against Beasts reduce the remaining cooldown on Holy Strike by 1.0 sec.
+	//
+	// The ranks of Holy Strike share their category's cooldown.
+	// TODO: Ingame test needed -- whether Swift Judgement counts; the sim lets it.
+	core.NewItemEffect(278278, func(agent core.Agent) {
+		paladin := agent.(PaladinAgent).GetPaladin()
+		cut := spelldata.MustFind(1306786).EffectN(1).TimeValue()
+		holyStrike := paladin.CategoryTimer(int32(HolyStrikeRankMap.Highest().Category))
+
+		paladin.ItemSwap.RegisterProc(278278, paladin.MakeProcTriggerAura(core.ProcTrigger{
+			Name:           "Libram of the Wild Sky" + paladin.Label,
+			ActionID:       core.ActionID{SpellID: 1306786},
+			Callback:       core.CallbackOnApplyEffects,
+			ClassSpellMask: SpellMaskJudgement | SpellMaskSwiftJudgement,
+			ExtraCondition: func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
+				return result.Target.MobType == proto.MobType_MobTypeBeast
+			},
+			Handler: func(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
+				holyStrike.Set(holyStrike.ReadyAt() + cut)
+			},
+		}))
 	})
 }
