@@ -145,10 +145,9 @@ git diff origin/master...HEAD -U0 -- sim/ tools/database/overrides/gear_proc_rat
 
 - **A hand-written proc that rolls something the game files do not state, with no row in the table**, shows the
   game files' number on the gear tab. The sim does not roll that number. Read each changed trigger for a factor on
-  `ProcChance` or a procs per minute literal. Look for a `NewTargetScaledChanceManager`,
-  `NewAttackerSwingPPMManager` or `NewLegacyPPMManagerWithCastTimeSpells`. Look for an `InArea` check or a
-  `sim.Proc` that drops some procs. Ironfoe, Argent
-  Defender, Highborne Research Tablet and Bolt's Charged Eyeball are the rows' cases. A row also guards gear whose
+  `ProcChance` or a procs per minute literal. Look for a `NewTargetScaledChanceManager` or
+  `NewAttackerSwingPPMManager`. Look for an `InArea` check or a `sim.Proc` that drops some procs. Ironfoe, Argent
+  Defender and Bolt's Charged Eyeball are the rows' cases. A row also guards gear whose
   override is not yet measured, so a later `Source` change in `spell_overrides.go` alone does not show the wrong
   number.
 - **A stale row** hides or misstates a rate: its gear's code now rolls what the game files state, or something other
