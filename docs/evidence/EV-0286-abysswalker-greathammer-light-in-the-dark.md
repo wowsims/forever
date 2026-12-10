@@ -4,7 +4,7 @@
 - Sources: Warcraft Logs reports on forever.warcraftlogs.com, seven paladins with the hammer and one with two procs of it. The rates table names the counted fights.
 - Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC. The reports are other players', so the hotfix each player ran is not recorded.
 - Date: fights from 2026-12-10 01:17 UTC to 08:46 UTC.
-- Pull request: not recorded
+- Pull request: #1512
 
 Light in the Dark states 168 Holy damage with a variance of 0.2, no coefficient and no proc row. Its second effect holds the 3 of the tooltip's "Deals 3 times as much damage to Undead and Demons". The hammer is a two-hander, so no hand split enters the count.
 
