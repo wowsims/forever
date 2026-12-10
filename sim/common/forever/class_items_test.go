@@ -575,6 +575,47 @@ func TestBurningTotemExtendsFlameShock(t *testing.T) {
 	}
 }
 
+// Totem of Charged Flames 263412's equip spell 1270478 states a flat cut on the mana cost of Flame Shock and
+// Lightning Bolt: every rank of both costs that much less, and no other spell's cost moves. The shaman is
+// untalented, since a percent cost talent scales the cut.
+func TestTotemOfChargedFlamesCheapensFlameShockAndLightningBolt(t *testing.T) {
+	untalented := func(totem int32) *core.Character {
+		spec := &proto.Player_EnhancementShaman{EnhancementShaman: &proto.EnhancementShaman{
+			Options: &proto.EnhancementShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}
+		_, wearer := wearing(t, proto.Class_ClassShaman, spec, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotRanged: totem})
+		return wearer
+	}
+	without, with := untalented(0), untalented(263412)
+	flat := spelldata.MustFind(1270478).EffectN(1).BaseValue()
+	if flat >= 0 {
+		t.Fatalf("the totem's row states %v, want a cost cut", flat)
+	}
+
+	base := map[core.ActionID]float64{}
+	for _, spell := range without.Spellbook {
+		if spell.Cost != nil {
+			base[spell.ActionID] = spell.Cost.GetCurrentCost()
+		}
+	}
+	cheapened := 0
+	for _, spell := range with.Spellbook {
+		if spell.Cost == nil {
+			continue
+		}
+		want := base[spell.ActionID]
+		if spell.Matches(shaman.SpellMaskFlameShock | shaman.SpellMaskLightningBolt) {
+			want += flat
+			cheapened++
+		}
+		if got := spell.Cost.GetCurrentCost(); got != want {
+			t.Errorf("%v costs %v with the totem, want %v", spell.ActionID, got, want)
+		}
+	}
+	if cheapened == 0 {
+		t.Fatal("the shaman registers no Flame Shock or Lightning Bolt with a cost")
+	}
+}
+
 // Totem of the Storm 272432 lets a landed Lightning Bolt grant a Maelstrom Weapon stack at the share
 // of a main-hand hit's chance its dummy 1291078 states.
 func TestTotemOfTheStormLetsLightningBoltGrantMaelstromWeapon(t *testing.T) {
