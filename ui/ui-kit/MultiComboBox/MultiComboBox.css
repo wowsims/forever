@@ -9,7 +9,7 @@
 	}
 
 	.ui-multi-combo-box-input {
-		@apply w-full min-w-0 flex-1 border-none bg-transparent px-(--control-padding-x) py-(--control-padding-y) text-(length:--control-font-size) text-foreground outline-none;
+		@apply w-full min-w-0 flex-1 border-none bg-transparent px-(--control-padding-x) py-(--control-padding-y) text-(length:--control-font-size) text-ellipsis text-foreground outline-none;
 
 		&::placeholder {
 			@apply text-secondary;

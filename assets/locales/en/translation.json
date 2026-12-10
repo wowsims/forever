@@ -1210,6 +1210,8 @@
 			},
 			"zone": {
 				"label": "Zone",
+				"empty": "No zone matches",
+				"open": "Show all zones",
 				"tooltip": "Will activate zone specific effects and also pre-select area type(s) that match this zone."
 			},
 			"area_types": {

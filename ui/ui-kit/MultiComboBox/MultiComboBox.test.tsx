@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -43,6 +43,24 @@ describe('MultiComboBox', () => {
 			expect(chip.getAttribute('aria-disabled')).toBe('true');
 		}
 		expect(screen.queryAllByRole('button', { name: 'Remove' })).toEqual([]);
+	});
+
+	it('shows a single pick in the field, swaps it on the next pick and keeps it when the field is emptied', async () => {
+		render(<Harness initial={[1]} single />);
+		const input = screen.getByTestId('multi-combo-box-input') as HTMLInputElement;
+		expect(input.value).toBe('Apple');
+
+		fireEvent.click(screen.getByTestId('multi-combo-box-trigger'));
+		expect(screen.getAllByRole('option')).toHaveLength(3);
+		fireEvent.change(input, { target: { value: 'che' } });
+		fireEvent.click(screen.getByRole('option'));
+		expect(input.value).toBe('Cherry');
+		expect(chips()).toEqual([]);
+
+		fireEvent.change(input, { target: { value: '' } });
+		expect(input.value).toBe('');
+		fireEvent.keyDown(input, { key: 'Escape' });
+		await waitFor(() => expect(input.value).toBe('Cherry'));
 	});
 });
 

@@ -1,4 +1,4 @@
-import type { BooleanPickerConfig, ChoiceFieldConfig } from '@features/inputs/configs';
+import type { BooleanPickerConfig, ChoiceFieldConfig, MultiComboBoxConfig } from '@features/inputs/configs';
 import { AreaType, CreatureFamily, MobType, type Target } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { translateAreaType } from '@i18n/localization';
@@ -9,7 +9,7 @@ import { trackEvent } from '../../../../../tracking/utils';
 import { modifyTargets, setMobType } from '../../../model/conditions';
 import { creatureFamilyValues, mobTypeEnumValues } from '../../TargetsPicker/utils/configs';
 
-export const zoneConfig = (encounter: Encounter): ChoiceFieldConfig<Encounter> => {
+export const zoneConfig = (encounter: Encounter): MultiComboBoxConfig<Encounter> => {
 	const zones = encounter.sim.db
 		.getAllZones()
 		.filter(zone => zone.areaTypes.length > 0)
@@ -18,11 +18,13 @@ export const zoneConfig = (encounter: Encounter): ChoiceFieldConfig<Encounter> =
 		id: 'encounter-zone',
 		label: i18n.t('settings_tab.encounter.zone.label'),
 		labelTooltip: i18n.t('settings_tab.encounter.zone.tooltip'),
-		extraClassNames: ['w-full'],
+		emptyText: i18n.t('settings_tab.encounter.zone.empty'),
+		openLabel: i18n.t('settings_tab.encounter.zone.open'),
+		single: true,
 		values: [{ name: i18n.t('common.custom'), value: 0 }, ...zones.map(zone => ({ name: zone.name, value: zone.id }))],
 		storeField: 'encounter:*',
-		getValue: (subject: Encounter) => subject.getZoneId(),
-		setValue: (subject: Encounter, newValue: number) => {
+		getValue: (subject: Encounter) => [subject.getZoneId()],
+		setValue: (subject: Encounter, [newValue]: Array<number>) => {
 			trackEvent({ action: 'settings', category: 'area', label: 'zone', value: newValue });
 			subject.setZone(newValue);
 		},

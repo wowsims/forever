@@ -1,6 +1,7 @@
 import { areaState, familyState, mobTypeState } from '@features/gear/model/versus_state';
 import { ConnectedBooleanPicker } from '@features/inputs/components/ConnectedBooleanPicker';
 import { ConnectedChoiceField } from '@features/inputs/components/ConnectedChoiceField';
+import { ConnectedMultiComboBox } from '@features/inputs/components/ConnectedMultiComboBox';
 import { AreaType } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { useSim } from '@sim/context/SimHostContext';
@@ -90,7 +91,7 @@ export const EncounterConditions = () => {
 		<FieldSection title={i18n.t('settings_tab.encounter.groups.conditions')} testId="encounter-conditions">
 			<FieldGrid columns={2}>
 				{/* First, since a zone fills in the areas beside it. */}
-				<ConnectedChoiceField modObject={encounter} config={zone} />
+				<ConnectedMultiComboBox modObject={encounter} config={zone} className="w-full min-w-0 flex-col items-stretch" testId="encounter-zone" />
 				<CountedField bonuses={inAreas(isTerrain)}>
 					<AreaTypesPicker encounter={encounter} />
 				</CountedField>

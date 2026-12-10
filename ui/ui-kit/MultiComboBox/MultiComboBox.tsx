@@ -8,7 +8,7 @@ import { useMemo, useRef } from 'react';
 
 import type { EnumValueConfig, MultiComboBoxProps } from './types';
 
-// base-ui's multi-select combobox, with the picks as chips below the field.
+// base-ui's combobox, with the picks as chips below the field, or the one pick in it.
 export const MultiComboBox = ({
 	value,
 	onChange,
@@ -18,6 +18,7 @@ export const MultiComboBox = ({
 	emptyText,
 	removeLabel,
 	openLabel,
+	single = false,
 	testId,
 	fitOptions,
 	...frameProps
@@ -34,16 +35,23 @@ export const MultiComboBox = ({
 			className={[fitOptions && 'ui-multi-combo-box-fit', frameProps.className]}
 			disabled={disabled}
 			testId={testId ?? 'multi-combo-box-root'}>
-			<Combobox.Root
-				multiple
+			<Combobox.Root<EnumValueConfig, boolean>
+				multiple={!single}
 				items={values}
-				value={selected}
-				onValueChange={(next: Array<EnumValueConfig>) => onChange(next.map(entry => entry.value))}
+				value={single ? (selected[0] ?? null) : selected}
+				onValueChange={next => next && onChange([next].flat().map(entry => entry.value))}
 				itemToStringLabel={(entry: EnumValueConfig) => entry.name}
 				isItemEqualToValue={(a: EnumValueConfig, b: EnumValueConfig) => a.value === b.value}
 				disabled={disabled}>
 				<Combobox.InputGroup ref={anchor} className="ui-multi-combo-box-field" data-size={size} data-testid="multi-combo-box-field">
-					<Combobox.Input id={frameProps.id} className="ui-multi-combo-box-input" placeholder={placeholder} data-testid="multi-combo-box-input" />
+					<Combobox.Input
+						id={frameProps.id}
+						className="ui-multi-combo-box-input"
+						placeholder={placeholder}
+						// Typing replaces the pick's name.
+						onClick={single ? event => event.currentTarget.select() : undefined}
+						data-testid="multi-combo-box-input"
+					/>
 					{fitOptions && (
 						<span className="ui-multi-combo-box-sizer" aria-hidden>
 							{[placeholder, ...values.map(entry => entry.name)].map((text, index) => (
@@ -55,30 +63,32 @@ export const MultiComboBox = ({
 						<Icon name="chevron-down" />
 					</Combobox.Trigger>
 				</Combobox.InputGroup>
-				<Combobox.Chips className="ui-multi-combo-box-chips" data-disabled={disabled ? '' : undefined} data-testid="multi-combo-box-chips">
-					<Combobox.Value>
-						{(picks: Array<EnumValueConfig>) =>
-							picks.map(entry => (
-								<Combobox.Chip
-									key={entry.value}
-									aria-label={entry.name}
-									render={props => (
-										<Chip
-											label={entry.name}
-											nameAs="span"
-											// Base UI marks a disabled chip data-disabled, which hides a kit Chip. The picks stay in view.
-											rootProps={{ ...props, title: entry.name, 'data-disabled': undefined }}
-											confirmDelete={false}
-											deleteLabel={removeLabel}
-											onDelete={disabled ? undefined : () => onChange(value.filter(picked => picked !== entry.value))}
-											testId="multi-combo-box-chip"
-										/>
-									)}
-								/>
-							))
-						}
-					</Combobox.Value>
-				</Combobox.Chips>
+				{!single && (
+					<Combobox.Chips className="ui-multi-combo-box-chips" data-disabled={disabled ? '' : undefined} data-testid="multi-combo-box-chips">
+						<Combobox.Value>
+							{(picks: Array<EnumValueConfig>) =>
+								picks.map(entry => (
+									<Combobox.Chip
+										key={entry.value}
+										aria-label={entry.name}
+										render={props => (
+											<Chip
+												label={entry.name}
+												nameAs="span"
+												// Base UI marks a disabled chip data-disabled, which hides a kit Chip. The picks stay in view.
+												rootProps={{ ...props, title: entry.name, 'data-disabled': undefined }}
+												confirmDelete={false}
+												deleteLabel={removeLabel}
+												onDelete={disabled ? undefined : () => onChange(value.filter(picked => picked !== entry.value))}
+												testId="multi-combo-box-chip"
+											/>
+										)}
+									/>
+								))
+							}
+						</Combobox.Value>
+					</Combobox.Chips>
+				)}
 				{/* Out of the box's own Field, so the popup's contents take no size from it. */}
 				<FieldContext.Provider value={null}>
 					<Combobox.Portal container={portalContainer ?? undefined}>

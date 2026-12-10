@@ -4317,12 +4317,18 @@
 								"label": {
 									"type": "string"
 								},
+								"empty": {
+									"type": "string"
+								},
+								"open": {
+									"type": "string"
+								},
 								"tooltip": {
 									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "tooltip"]
+							"required": ["label", "empty", "open", "tooltip"]
 						},
 						"area_types": {
 							"type": "object",
