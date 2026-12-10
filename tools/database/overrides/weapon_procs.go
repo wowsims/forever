@@ -1409,6 +1409,14 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Treant's Bane: no proc row; a log fit not yet validated (EV-0271)",
 		Source:  "observed",
 	},
+	// PPM measurement in EV-0285.
+	{
+		ItemID:  10628,
+		SpellID: 1300185,
+		PPM:     1.95,
+		Reason:  "Deathblow: no proc row",
+		Source:  "EV-0285",
+	},
 	// Observed PPM in EV-0286.
 	{
 		ItemID:  280206,
