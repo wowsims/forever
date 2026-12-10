@@ -23,6 +23,8 @@ import {
 	dropsNamesFixture,
 	FELSTRIKER,
 	MARK,
+	MOLTEN_CORE,
+	RAGNAROS,
 	REND,
 	RIVENDARE,
 	STRATHOLME,
@@ -231,7 +233,7 @@ describe('DropsSetup', () => {
 			within(screen.getByRole('group', { name: `${SETUP}.quick_picks_title` }))
 				.getAllByRole('button')
 				.map(button => button.textContent),
-		).toEqual(['endgame_dungeons', 'all_dungeons', 'world_drops'].map(pick => `${SETUP}.quick_picks.${pick}`));
+		).toEqual([`${SETUP}.quick_picks.endgame_dungeons`, `${SETUP}.quick_picks.all_dungeons`, 'Molten Core', `${SETUP}.quick_picks.world_drops`]);
 		expect(quickPick('my_professions')).toBeNull();
 		expect(quickPick('reputation')).toBeNull();
 
@@ -241,6 +243,12 @@ describe('DropsSetup', () => {
 		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual(
 			[...BRS_LEAVES, key(STRATHOLME, RIVENDARE), key(STRATHOLME, BARTHILAS), WORLD_DROP].sort(),
 		);
+	});
+
+	it('names a raid’s quick pick after the raid and selects that raid’s sources from it', () => {
+		fireEvent.click(within(screen.getByRole('group', { name: `${SETUP}.quick_picks_title` })).getByRole('button', { name: 'Molten Core' }));
+
+		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual([key(MOLTEN_CORE, RAGNAROS)]);
 	});
 
 	it('finds sources by name, grouped by category with a boss’s zone, and selects a zone from its hit', () => {

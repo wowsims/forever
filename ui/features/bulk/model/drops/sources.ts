@@ -296,10 +296,8 @@ export const DROPS_ENDGAME_LEVEL = 55;
 
 type DropsQuickPickId = 'endgame_dungeons' | 'all_dungeons' | 'my_professions' | 'reputation' | 'world_drops';
 
-export interface DropsQuickPick {
-	id: DropsQuickPickId;
-	keys: readonly string[];
-}
+/** A fixed pick, which the card names by its id, or a raid's, keyed and named as the raid's zone in the tree. */
+export type DropsQuickPick = { id: DropsQuickPickId; keys: readonly string[] } | { id: `drop:${number}`; label: string; keys: readonly string[] };
 
 interface DropsQuickPickContext {
 	dungeonLevels: ReadonlyMap<number, number>;
@@ -311,12 +309,20 @@ export const dropsQuickPicks = (tree: readonly DropsSourceNode[], { dungeonLevel
 	const leavesOf = (category: DropsCategory) => tree.find(node => node.key === category)?.leafKeys ?? [];
 	const dungeons = tree.find(node => node.key === 'drop_dungeon')?.children ?? [];
 	const crafted = new Set(professions.map(profession => `crafted:${profession}`));
-	const picks: Array<[DropsQuickPickId, readonly string[]]> = [
-		['endgame_dungeons', dungeons.filter(zone => (dungeonLevels.get(dropsZoneId(zone.key)) ?? 0) >= DROPS_ENDGAME_LEVEL).flatMap(zone => zone.leafKeys)],
-		['all_dungeons', leavesOf('drop_dungeon')],
-		['my_professions', leavesOf('crafted').filter(key => crafted.has(key))],
-		['reputation', leavesOf('rep')],
-		['world_drops', leavesOf('drop_world')],
+	// A raid drop with no zone gets no pick.
+	const raids = (tree.find(node => node.key === 'drop_raid')?.children ?? [])
+		.filter(zone => dropsZoneId(zone.key) > 0)
+		.map((zone): DropsQuickPick => ({ id: `drop:${dropsZoneId(zone.key)}`, label: zone.label, keys: zone.leafKeys }));
+	const picks: DropsQuickPick[] = [
+		{
+			id: 'endgame_dungeons',
+			keys: dungeons.filter(zone => (dungeonLevels.get(dropsZoneId(zone.key)) ?? 0) >= DROPS_ENDGAME_LEVEL).flatMap(zone => zone.leafKeys),
+		},
+		{ id: 'all_dungeons', keys: leavesOf('drop_dungeon') },
+		...raids,
+		{ id: 'my_professions', keys: leavesOf('crafted').filter(key => crafted.has(key)) },
+		{ id: 'reputation', keys: leavesOf('rep') },
+		{ id: 'world_drops', keys: leavesOf('drop_world') },
 	];
-	return picks.filter(([, keys]) => keys.length > 0).map(([id, keys]) => ({ id, keys }));
+	return picks.filter(pick => pick.keys.length > 0);
 };

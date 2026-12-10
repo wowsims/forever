@@ -30,12 +30,15 @@ const ZONES = new Map([
 	[491, 'Razorfen Kraul'],
 	[139, 'Eastern Plaguelands'],
 	[2717, 'Molten Core'],
+	[2677, 'Blackwing Lair'],
 ]);
 const NPCS = new Map([
 	[10363, 'General Drakkisath'],
 	[9568, 'Overlord Wyrmthalak'],
 	[9016, 'Bael’Gar'],
 	[11502, 'Ragnaros'],
+	[12118, 'Lucifron'],
+	[11583, 'Nefarian'],
 	[1847, 'Foulmane'],
 ]);
 const FACTIONS = new Map([[529, 'Argent Dawn']]);
@@ -310,18 +313,41 @@ describe('drops quick picks', () => {
 	const picks = (professions: Profession[] = []) =>
 		Object.fromEntries(dropsQuickPicks(wideTree(), { dungeonLevels: LEVELS, professions }).map(pick => [pick.id, [...pick.keys].sort()]));
 
-	it('selects the dungeons at the endgame level, every dungeon, the crafted sources of the player’s professions and every faction', () => {
+	it('selects the dungeons at the endgame level, every dungeon, each raid, the crafted sources of the player’s professions and every faction', () => {
 		expect(picks([Profession.Blacksmithing, Profession.Mining])).toEqual({
 			endgame_dungeons: ['drop:1583:10363', 'drop:1583:9568', 'drop:1583:other:Trash', 'drop:1584:9016', 'drop:2557:other:Trash'],
 			all_dungeons: ['drop:1583:10363', 'drop:1583:9568', 'drop:1583:other:Trash', 'drop:1584:9016', 'drop:2557:other:Trash', 'drop:491:other:Trash'],
+			'drop:2717': ['drop:2717:11502'],
 			my_professions: [`crafted:${Profession.Blacksmithing}`],
 			reputation: ['rep:529'],
 		});
 	});
 
-	it('offers no pick the tree has nothing for: no world drops here, and no professions without one the tree lists', () => {
-		expect(Object.keys(picks())).toEqual(['endgame_dungeons', 'all_dungeons', 'reputation']);
+	it('offers no pick the tree has nothing for: no world drops here, no professions without one the tree lists, and no raid pick without a raid', () => {
+		expect(Object.keys(picks())).toEqual(['endgame_dungeons', 'all_dungeons', 'drop:2717', 'reputation']);
 		expect(Object.keys(picks([Profession.Mining]))).not.toContain('my_professions');
+		const noRaid = dropsSourceTree([item(1, drop({ zoneId: 1583, npcId: 10363 }))], NAMES);
+		expect(dropsQuickPicks(noRaid, { dungeonLevels: LEVELS, professions: [] }).map(pick => pick.id)).toEqual(['endgame_dungeons', 'all_dungeons']);
+	});
+
+	it('gives each raid zone a pick named as the tree names it, in tree order between the dungeons and My professions, and none to a raid drop with no zone', () => {
+		const raid = (fields: { zoneId?: number; npcId?: number; otherName?: string }) => drop({ ...fields, difficulty: DungeonDifficulty.DifficultyRaid });
+		const tree = dropsSourceTree(
+			[
+				item(1, raid({ zoneId: 2717, npcId: 11502 }), drop({ zoneId: 1583, npcId: 10363 })),
+				item(2, raid({ zoneId: 2677, npcId: 11583 }), raid({ zoneId: 2717, npcId: 12118 }), raid({ otherName: 'Raid Trash' })),
+				item(3, crafted(Profession.Blacksmithing)),
+			],
+			NAMES,
+		);
+		expect(tree.find(node => node.key === 'drop_raid')!.children.map(node => node.key)).toEqual(['drop:2677', 'drop:2717', 'drop:0:other:Raid Trash']);
+		expect(dropsQuickPicks(tree, { dungeonLevels: LEVELS, professions: [Profession.Blacksmithing] })).toEqual([
+			{ id: 'endgame_dungeons', keys: ['drop:1583:10363'] },
+			{ id: 'all_dungeons', keys: ['drop:1583:10363'] },
+			{ id: 'drop:2677', label: 'Blackwing Lair', keys: ['drop:2677:11583'] },
+			{ id: 'drop:2717', label: 'Molten Core', keys: ['drop:2717:12118', 'drop:2717:11502'] },
+			{ id: 'my_professions', keys: [`crafted:${Profession.Blacksmithing}`] },
+		]);
 	});
 
 	it('selects every world drop', () => {

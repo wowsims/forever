@@ -211,7 +211,7 @@ export const DropsSourcesView = ({ tree, selectedKeys, onNodeSelectedChange, qui
 					<div className="flex flex-wrap gap-2">
 						{quickPicks.map(pick => (
 							<Button key={pick.id} variant="field" size="sm" className="text-xs" onClick={() => onQuickPick(pick)}>
-								{t(`quick_picks.${pick.id}`)}
+								{'label' in pick ? pick.label : t(`quick_picks.${pick.id}`)}
 								<Icon name="plus" />
 							</Button>
 						))}
