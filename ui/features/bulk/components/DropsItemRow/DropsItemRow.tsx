@@ -4,23 +4,23 @@ import { Pill } from '@ui-kit/Pill';
 import { itemQualityClassName } from '@ui-kit/utils/css';
 import clsx from 'clsx';
 
-import { type DropsItem, dropsPicked } from '../../model/drops/items';
+import { type DropsItem, dropsSelected } from '../../model/drops/items';
 import { DropsBoePill } from '../DropsBoePill';
 import { DropsItemIcon } from '../DropsItemIcon';
 import { DropsSourceList } from '../DropsSourceList';
 
 export interface DropsItemRowProps {
 	entry: DropsItem;
-	/** The item's sources but the one its rail entry picks. */
+	/** The item's sources but the one its rail entry names. */
 	sources: readonly string[];
-	onIncludedChange: (ids: readonly number[], included: boolean) => void;
+	onItemsSelectedChange: (ids: readonly number[], selected: boolean) => void;
 	/** From md up the sources sit beside the name, and below it under the name. */
 	medium: boolean;
 }
 
-// A press anywhere on the row ticks it, but on the icon's link or the sources' `+N`, and the box is the keyboard's way
-// in. A worn row dims its box, icon and name and ticks nothing.
-export const DropsItemRow = ({ entry, sources, onIncludedChange, medium }: DropsItemRowProps) => {
+// A press anywhere on the row selects it, but on the icon's link or the sources' `+N`, and the box is the keyboard's
+// way in. A worn row dims its box, icon and name and selects nothing.
+export const DropsItemRow = ({ entry, sources, onItemsSelectedChange, medium }: DropsItemRowProps) => {
 	const { item, worn, tags } = entry;
 	const sourceList = !worn && sources.length > 0 && (
 		<span className="flex min-w-0 text-xs text-gray-400 md:max-w-2/5">
@@ -33,9 +33,9 @@ export const DropsItemRow = ({ entry, sources, onIncludedChange, medium }: Drops
 			className="h-full px-1 hover:bg-gray-800 in-data-[stripe=even]:not-hover:bg-table-odd in-data-[stripe=odd]:not-hover:bg-table-even"
 			testId="drops-item-row"
 			size="xs"
-			value={dropsPicked(entry)}
+			value={dropsSelected(entry)}
 			disabled={worn}
-			onChange={checked => onIncludedChange([item.id], checked)}
+			onChange={checked => onItemsSelectedChange([item.id], checked)}
 			aria-label={item.name}
 			leading={<DropsItemIcon id={item.id} item={item} name={item.name} size="sm" navigate={false} tabIndex={-1} />}
 			title={

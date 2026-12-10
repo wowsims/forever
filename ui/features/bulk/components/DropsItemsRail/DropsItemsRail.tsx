@@ -3,10 +3,10 @@ import { Button } from '@ui-kit/Button';
 import clsx from 'clsx';
 import { Fragment, type ReactNode, useEffect, useRef } from 'react';
 
-import { dropsPickableIds, dropsTickCount } from '../../model/drops/items';
+import { dropsSelectableIds, dropsSelectedCount } from '../../model/drops/items';
 import type { DropsGrouping, DropsRailGroup, DropsRailParent } from '../../model/drops/rail';
 import type { DropsItemRowProps } from '../DropsItemRow';
-import { DropsTickRow } from '../DropsTickRow';
+import { DropsRailRow } from '../DropsRailRow';
 
 export interface DropsItemsRailProps {
 	grouping: DropsGrouping;
@@ -14,13 +14,13 @@ export interface DropsItemsRailProps {
 	groups: readonly DropsRailGroup[];
 	/** By source, the tree nodes that hold sources, each with its sources. */
 	parents: readonly DropsRailParent[];
-	picked: DropsRailGroup;
-	/** The parents open to their sources from md up. */
-	opened: ReadonlySet<string>;
-	onPick: (key: string) => void;
+	openGroup: DropsRailGroup;
+	/** The parents expanded to their sources from md up. */
+	expanded: ReadonlySet<string>;
+	onOpen: (key: string) => void;
 	onToggleParent: (key: string) => void;
 	/** Called with a row's non-worn ids, the hidden ones included, from its box. */
-	onIncludedChange: DropsItemRowProps['onIncludedChange'];
+	onItemsSelectedChange: DropsItemRowProps['onItemsSelectedChange'];
 	medium: boolean;
 }
 
@@ -57,13 +57,13 @@ interface RailEntryProps {
 	title?: string;
 	active: boolean;
 	onClick: () => void;
-	/** The smaller entry of the row of the picked parent's sources. */
+	/** The smaller entry of the row of the open parent's sources. */
 	compact?: boolean;
 }
 
 // A tab of the rail below md, its counts raised beside the name.
 const RailEntry = ({ group, title = group.title, active, onClick, compact }: RailEntryProps) => {
-	const { ticked, total } = dropsTickCount(group.items);
+	const { selected, total } = dropsSelectedCount(group.items);
 	return (
 		<Button
 			variant="unstyled"
@@ -73,54 +73,64 @@ const RailEntry = ({ group, title = group.title, active, onClick, compact }: Rai
 			onClick={onClick}>
 			<span className="min-w-0 grow truncate">{title}</span>
 			<span className="-mt-px shrink-0 self-start ps-px text-xs leading-none font-normal tabular-nums">
-				{ticked}/{total}
+				{selected}/{total}
 			</span>
 		</Button>
 	);
 };
 
-// From md up every row has a box that ticks its non-worn items, the ones the filters hide included, and by source a
-// parent's row only opens it. Below md the rail is a row of chips with no boxes, by source one per parent, and a second
-// row under it holds the picked parent's sources.
-export const DropsItemsRail = ({ grouping, groups, parents, picked, opened, onPick, onToggleParent, onIncludedChange, medium }: DropsItemsRailProps) => {
+// From md up every row has a box that selects its non-worn items, the ones the filters hide included, and by source a
+// parent's row only expands it. Below md the rail is a row of chips with no boxes, by source one per parent, and a
+// second row under it holds the open parent's sources.
+export const DropsItemsRail = ({
+	grouping,
+	groups,
+	parents,
+	openGroup,
+	expanded,
+	onOpen,
+	onToggleParent,
+	onItemsSelectedChange,
+	medium,
+}: DropsItemsRailProps) => {
 	const [all] = groups;
-	const pickedParent = grouping === 'source' ? parents.find(parent => parent.group.key === (picked.parent ?? picked.key)) : undefined;
+	const openParent = grouping === 'source' ? parents.find(parent => parent.group.key === (openGroup.parent ?? openGroup.key)) : undefined;
 
-	const tickRow = (group: DropsRailGroup, onClick: () => void, expanded?: boolean) => (
-		<DropsTickRow
+	const railRow = (group: DropsRailGroup, onClick: () => void, parentExpanded?: boolean) => (
+		<DropsRailRow
 			key={group.key}
 			label={group.title}
-			{...dropsTickCount(group.items)}
-			onTick={checked => onIncludedChange(dropsPickableIds(group.items), checked)}
-			expanded={expanded}
-			active={group.key === picked.key}
+			{...dropsSelectedCount(group.items)}
+			onSelectedChange={all => onItemsSelectedChange(dropsSelectableIds(group.items), all)}
+			expanded={parentExpanded}
+			active={group.key === openGroup.key}
 			onClick={onClick}
 		/>
 	);
-	const pickRow = (group: DropsRailGroup) => tickRow(group, () => onPick(group.key));
+	const openableRow = (group: DropsRailGroup) => railRow(group, () => onOpen(group.key));
 	const parentRows = (parent: DropsRailParent) => {
-		const expanded = opened.has(parent.group.key);
+		const parentExpanded = expanded.has(parent.group.key);
 		return (
 			<Fragment key={parent.group.key}>
-				{tickRow(parent.group, () => onToggleParent(parent.group.key), expanded)}
-				{expanded && <div className="ms-2 grid border-s border-border pb-1">{parent.leaves.map(pickRow)}</div>}
+				{railRow(parent.group, () => onToggleParent(parent.group.key), parentExpanded)}
+				{parentExpanded && <div className="ms-2 grid border-s border-border pb-1">{parent.leaves.map(openableRow)}</div>}
 			</Fragment>
 		);
 	};
-	const rows = grouping === 'slot' ? groups.map(pickRow) : [pickRow(all), ...parents.map(parentRows)];
+	const rows = grouping === 'slot' ? groups.map(openableRow) : [openableRow(all), ...parents.map(parentRows)];
 
 	const entry = (group: DropsRailGroup, extra?: Partial<RailEntryProps>) => (
-		<RailEntry key={group.key} group={group} active={group.key === picked.key} onClick={() => onPick(group.key)} {...extra} />
+		<RailEntry key={group.key} group={group} active={group.key === openGroup.key} onClick={() => onOpen(group.key)} {...extra} />
 	);
 	const chips = (grouping === 'slot' ? groups : [all, ...parents.map(parent => parent.group)]).map(group => entry(group));
 
 	return (
 		<>
 			<RailNav label={t(grouping === 'slot' ? 'by_slot' : 'by_source')}>{medium ? rows : chips}</RailNav>
-			{!medium && pickedParent && (
-				<nav aria-label={pickedParent.group.title} className={clsx(RAIL_NAV, 'max-md:-mt-2')} data-testid="drops-items-subrail">
-					{entry(pickedParent.group, { title: t('all_of', { name: pickedParent.group.title }), compact: true })}
-					{pickedParent.leaves.map(leaf => entry(leaf, { compact: true }))}
+			{!medium && openParent && (
+				<nav aria-label={openParent.group.title} className={clsx(RAIL_NAV, 'max-md:-mt-2')} data-testid="drops-items-subrail">
+					{entry(openParent.group, { title: t('all_of', { name: openParent.group.title }), compact: true })}
+					{openParent.leaves.map(leaf => entry(leaf, { compact: true }))}
 				</nav>
 			)}
 		</>

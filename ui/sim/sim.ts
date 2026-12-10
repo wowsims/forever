@@ -538,7 +538,7 @@ export class Sim {
 			// Derive the seed from the run's content: the same setup then reproduces
 			// bit-identical results, while any change to the setup draws a fresh
 			// sample. The parts are hashed individually and the digests combined,
-			// avoiding a second full serialization pass. Drops (`single_change`) hashes neither its picks nor a
+			// avoiding a second full serialization pass. Drops (`single_change`) hashes neither its selected items nor a
 			// candidate list, so every item, cached or not, and a baseline simmed alone run on one seed.
 			const singleChange = bulkSettings.singleChange;
 			const candidatesHash =

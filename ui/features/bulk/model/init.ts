@@ -4,12 +4,12 @@ import type { Player } from '@sim/player/player';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import {
 	bulkState,
-	loadStoredBatchEncounter,
 	loadStoredBulkBuildEnchantPresets,
 	loadStoredBulkBundles,
 	loadStoredBulkDropsSettings,
 	loadStoredBulkEncounters,
 	loadStoredBulkMode,
+	loadStoredBulkRunEncounter,
 	loadStoredBulkSettings,
 	loadStoredBulkTopResults,
 	loadStoredEnchantPresets,
@@ -58,7 +58,7 @@ const loadSettings = (player: Player<any>) => {
 	patchStored(loadStoredBulkBuildEnchantPresets(player), ({ names }) => ({ buildEnchantPresets: names }));
 	patchStored(loadStoredBulkBundles(player), ({ bundles, currentUnchecked }) => ({ bundles, currentBundleChecked: !currentUnchecked }));
 	patchStored(loadStoredBulkEncounters(player), ({ encounters }) => ({ encounters }));
-	patchStored(loadStoredBatchEncounter(player), batchEncounter => ({ batchEncounter }));
+	patchStored(loadStoredBulkRunEncounter(player), runEncounter => ({ runEncounter }));
 	patchStored(loadStoredBulkMode(player), mode => ({ mode }));
 	patchStored(loadStoredBulkTopResults(player), ({ gear, builds }) => ({ gearTopResults: gear, buildsTopResults: builds }));
 };
@@ -84,8 +84,8 @@ export const initBulk = (host: IndividualSimHost<any>) => {
 		// Enchanting unlocks enchants, so it can change the enchant pool.
 		subscribeAll([subscribePlayerField(player, 'profession1'), subscribePlayerField(player, 'profession2')])(() => void refreshBulkCombinations(host));
 		// The phase and the race, whose side `player.getFaction()` reads, change the Drops list, and any input of the Drops
-		// request changes which picks the cache holds. Neither changes another mode's count. A gear change recounts through
-		// `loadEquippedBulkItems`, which bumps `items`.
+		// request changes which selected items the cache holds. Neither changes another mode's count. A gear change
+		// recounts through `loadEquippedBulkItems`, which bumps `items`.
 		subscribeSimChange(sim)(() => {
 			if (bulkRunsDrops(sim.getShowPowerTools(), bulkState(player).mode)) void refreshBulkCombinations(host);
 		});

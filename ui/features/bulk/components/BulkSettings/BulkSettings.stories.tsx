@@ -3,15 +3,15 @@ import { ItemSlot } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { Gear } from '@sim/proto/gear';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { batchEncounterProps } from '@testing/storybook/fixtures/bulk-builds';
+import { bulkRunEncounterProps } from '@testing/storybook/fixtures/bulk-builds';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { StoryBoolean } from '@testing/storybook/fixtures/settings_reforge_bulk';
 import { useState } from 'react';
 import { fn } from 'storybook/test';
 
-import { BatchEncounterView } from '../BatchEncounter';
 import { BulkGearSetMenuView } from '../BulkGearSetMenu';
 import { BulkGearStripView } from '../BulkGearStrip';
+import { BulkRunEncounterView } from '../BulkRunEncounter';
 import { DropsRunCountView } from '../DropsRunCount';
 import { type BulkFreezes, type BulkSettingsAccordion, BulkSettingsView, type BulkSettingsViewProps } from './BulkSettings';
 import { BulkTopResultsFieldView } from './BulkTopResultsField';
@@ -96,7 +96,7 @@ const meta = {
 	render: args => <StatefulBulkSettings {...args} />,
 	args: {
 		topResults: null,
-		batchEncounter: <BatchEncounterView {...batchEncounterProps()} />,
+		runEncounter: <BulkRunEncounterView {...bulkRunEncounterProps()} />,
 		combinationsCount: <CombinationsCountView pending={false} combinations={48} iterations={96000} iterationsLimit={1000000} builds={null} />,
 		wornGear: (
 			<BulkGearStripView
@@ -115,7 +115,7 @@ const meta = {
 	argTypes: {
 		topResults: { control: false },
 		runPrecision: { control: false },
-		batchEncounter: { control: false },
+		runEncounter: { control: false },
 		rankingMetric: { control: false },
 		combinationsCount: { control: false },
 		wornGear: { control: false },
@@ -141,7 +141,7 @@ export const Builds: Story = {
 	args: {
 		topResults: <BulkTopResultsFieldView value={0} max={5000} onChange={fn()} />,
 		groups: null,
-		batchEncounter: null,
+		runEncounter: null,
 		wornGear: null,
 		combinationsCount: (
 			<CombinationsCountView
@@ -163,7 +163,7 @@ export const Drops: Story = {
 		combinationsCount: (
 			<DropsRunCountView
 				pending={false}
-				picked={12}
+				selected={12}
 				twoHanderSkipped={0}
 				candidates={19}
 				iterations={380000}

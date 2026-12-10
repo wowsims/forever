@@ -7,8 +7,8 @@ import { Button } from '@ui-kit/Button';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { BulkRankingList } from '../BulkRankingList';
-import { DropsBossCardView } from '../DropsBossCard';
 import { DropsSlotSection } from '../DropsSlotSection';
+import { DropsSourceCardView } from '../DropsSourceCard';
 import { DropsSummaryView } from '../DropsSummary';
 import { DropsResultsView } from './DropsResults';
 
@@ -40,7 +40,7 @@ const meta = {
 		itemOrder: 'gain',
 		onItemOrderChange: fn(),
 		filter: null,
-		cards: cards.map(card => <DropsBossCardView key={card.label.label} {...card} />),
+		cards: cards.map(card => <DropsSourceCardView key={card.label.label} {...card} />),
 		items: <BulkRankingList chains={rows.map(entry => [entry])} renderRow={row} boxed />,
 	},
 	argTypes: {
@@ -54,7 +54,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Bosses: Story = {
+export const Sources: Story = {
 	play: async ({ args, canvasElement }) => {
 		await userEvent.click(within(canvasElement).getByRole('button', { name: 'bulk_tab.drops.results.view.items' }));
 		await expect(args.onViewChange).toHaveBeenCalledWith('items');
@@ -66,7 +66,7 @@ export const OrderedByCombinedGain: Story = {
 	args: {
 		order: 'combined',
 		combinedOrder: true,
-		cards: cards.map(card => <DropsBossCardView key={card.label.label} {...card} rank={null} />),
+		cards: cards.map(card => <DropsSourceCardView key={card.label.label} {...card} rank={null} />),
 	},
 };
 
@@ -132,12 +132,12 @@ export const StaleGear: Story = {
 	},
 };
 
-/** The picks changed under the run's gear. */
-export const StalePicks: Story = {
+/** The selection changed under the run's gear. */
+export const StaleSelection: Story = {
 	args: {
 		stale: {
 			title: i18n.t('bulk_tab.drops.results.stale.title'),
-			text: i18n.t('bulk_tab.drops.results.stale.picks_count', { from: 40, to: 657 }),
+			text: i18n.t('bulk_tab.drops.results.stale.setup_count', { from: 40, to: 657 }),
 			action: (
 				<Button size="sm" className="mt-2">
 					{i18n.t('bulk_tab.drops.results.run_again')}
@@ -151,6 +151,6 @@ export const StalePicks: Story = {
 export const NoUpgrade: Story = {
 	args: {
 		summary: <DropsSummaryView current={{ avg: 750, plusMinus: 2 }} bestDrop={null} farmFirst={null} unit={DPS} />,
-		cards: cards.slice(2).map(card => <DropsBossCardView key={card.label.label} {...card} />),
+		cards: cards.slice(2).map(card => <DropsSourceCardView key={card.label.label} {...card} />),
 	},
 };

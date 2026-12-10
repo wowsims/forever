@@ -2,26 +2,26 @@ import { usePlayer } from '@sim/context/SimHostContext';
 import { createContext, type ReactNode, useContext, useMemo } from 'react';
 
 import { type DropsSetupState, useDropsSetupRead } from '../hooks/useDropsSetupRead';
-import { dropsPickedItemIds, dropsTwoHanderSkipped } from '../model/drops/items';
+import { dropsSelectedItemIds, dropsTwoHanderSkipped } from '../model/drops/items';
 
 interface DropsSetupValue extends DropsSetupState {
-	/** The ids a run sends, ascending: the ticked items not worn. */
-	pickedIds: readonly number[];
-	/** The picks a worn two-hander skips. */
+	/** The ids a run sends, ascending: the selected items. */
+	selectedIds: readonly number[];
+	/** The selected items a worn two-hander skips. */
 	twoHanderSkipped: number;
-	sourcesTicked: boolean;
+	sourcesSelected: boolean;
 }
 
 // Outside Drops mode, until the database is loaded and with no provider above.
 const EMPTY: DropsSetupValue = {
 	tree: [],
-	ticked: new Set(),
+	selectedKeys: new Set(),
 	list: { items: [] },
 	names: { zone: () => null, npc: () => null, faction: () => null },
 	dungeonLevels: new Map(),
-	pickedIds: [],
+	selectedIds: [],
 	twoHanderSkipped: 0,
-	sourcesTicked: false,
+	sourcesSelected: false,
 };
 
 const DropsSetupContext = createContext<DropsSetupValue>(EMPTY);
@@ -37,9 +37,9 @@ export const DropsSetupProvider = ({ children }: { children?: ReactNode }) => {
 			setup
 				? {
 						...setup,
-						pickedIds: dropsPickedItemIds(setup.list),
+						selectedIds: dropsSelectedItemIds(setup.list),
 						twoHanderSkipped: dropsTwoHanderSkipped(setup.list, player.getGear(), player.getPlayerSpec()),
-						sourcesTicked: setup.ticked.size > 0,
+						sourcesSelected: setup.selectedKeys.size > 0,
 					}
 				: EMPTY,
 		[setup, player],

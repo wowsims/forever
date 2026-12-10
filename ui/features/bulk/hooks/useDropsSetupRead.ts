@@ -12,7 +12,7 @@ import type { DropsNames, DropsSourceNode } from '../model/drops/sources';
 
 export interface DropsSetupState {
 	tree: DropsSourceNode[];
-	ticked: ReadonlySet<string>;
+	selectedKeys: ReadonlySet<string>;
 	list: DropsItemList;
 	names: DropsNames;
 	dungeonLevels: ReadonlyMap<number, number>;
@@ -21,11 +21,11 @@ export interface DropsSetupState {
 // Null outside Drops mode. Drops runs with power tools on or off, so the mode alone says whether it runs. It reads the
 // live mode, whose switch bumps `settings`, so the first render in Drops already holds the setup.
 const readSetup = (player: Player<any>): DropsSetupState | null =>
-	bulkState(player).mode === 'drops' ? { ...dropsSetupFor(player), ticked: new Set(bulkState(player).dropsSources) } : null;
+	bulkState(player).mode === 'drops' ? { ...dropsSetupFor(player), selectedKeys: new Set(bulkState(player).dropsSources) } : null;
 
 // Null until the database is loaded. Rebuilt when the database lands, and when the phase, the race (which sets the side
-// `getFaction` reads), the gear, the mode or a Drops pick changes. The mode and the picks bump `settings` and a gear
-// change bumps `items`, both of which `subscribeBulkChange` watches.
+// `getFaction` reads), the gear, the mode or the Drops selection changes. The mode and the selection bump `settings`
+// and a gear change bumps `items`, both of which `subscribeBulkChange` watches.
 export const useDropsSetupRead = (): DropsSetupState | null => {
 	const player = usePlayer();
 	const ready = useSimReady();

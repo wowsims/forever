@@ -36,7 +36,7 @@ const RIVENDARE_KEY = `drop:${STRATHOLME}:${RIVENDARE}`;
 const DRAKKISATH_KEY = `drop:${BLACKROCK_SPIRE}:${DRAKKISATH}`;
 const WYRMTHALAK_KEY = `drop:${BLACKROCK_SPIRE}:${WYRMTHALAK}`;
 const BARTHILAS_KEY = `drop:${STRATHOLME}:${BARTHILAS}`;
-// Barthilas is ticked now but was not when the run started.
+// Barthilas is selected now but was not when the run started.
 const RUN_SOURCES: ReadonlySet<string> = new Set([REND_KEY, RIVENDARE_KEY, DRAKKISATH_KEY, WYRMTHALAK_KEY]);
 
 const item = (id: number, type: ItemType, sources: UIItemSource[] = [], handType = HandType.HandTypeUnknown) =>
@@ -116,8 +116,8 @@ const rank = (rows: TopGearResult[]) =>
 	);
 
 // The gloves and the two-hander carry no tie group, as the cache's rows do, and the gloves sit above the current gear.
-// Drakkisath's chest sits inside its paired error, and Barthilas' helm upgrades but its source was not ticked when the
-// run started.
+// Drakkisath's chest sits inside its paired error, and Barthilas' helm upgrades but its source was not selected when
+// the run started.
 const RESULTS = rank([
 	paired(wearing({ [ItemSlot.ItemSlotFinger1]: RING }), 767.5, { tieGroup: 1 }),
 	paired(FELSTRIKER_GEAR, 765, { tieGroup: 2 }),
@@ -129,7 +129,7 @@ const RESULTS = rank([
 	paired(TWO_HANDER_GEAR, 740),
 ]);
 const CURRENT = RESULTS.originalGearResults;
-// The run's items and cards, from the sources ticked when it started.
+// The run's items and cards, from the sources selected when it started.
 const runOf = (
 	results: BulkResults,
 	{
@@ -254,7 +254,7 @@ describe('dropsRunGroups items', () => {
 });
 
 describe('dropsRunGroups cards', () => {
-	it('puts an item with two ticked sources on both cards', () => {
+	it('puts an item with two selected sources on both cards', () => {
 		expect(card(REND_KEY).items.map(entry => entry.itemId)).toContain(FELSTRIKER.id);
 		expect(card(RIVENDARE_KEY).items.map(entry => entry.itemId)).toEqual([FELSTRIKER.id, TWO_HANDER.id]);
 		expect(card(RIVENDARE_KEY).label).toEqual({ label: 'Baron Rivendare', detail: 'Stratholme' });
@@ -262,8 +262,8 @@ describe('dropsRunGroups cards', () => {
 
 	it('groups by the sources the run started with', () => {
 		expect(RUN.cards.map(entry => entry.key)).not.toContain(BARTHILAS_KEY);
-		const nowTicked = new Set([...RUN_SOURCES, BARTHILAS_KEY]);
-		expect(runOf(RESULTS, { runSources: nowTicked }).cards.map(entry => entry.key)).toContain(BARTHILAS_KEY);
+		const nowSelected = new Set([...RUN_SOURCES, BARTHILAS_KEY]);
+		expect(runOf(RESULTS, { runSources: nowSelected }).cards.map(entry => entry.key)).toContain(BARTHILAS_KEY);
 	});
 
 	it('sorts the cards by best gain, the ones with no upgrade last', () => {
@@ -285,7 +285,7 @@ describe('dropsRunGroups cards', () => {
 		expect([summary.bestDrop?.name, summary.farmFirst?.label]).toEqual([RING.name, names.npc(REND)]);
 	});
 
-	it('counts a worn item of a ticked source in N of M without an upgrade, and shows it last in the strip', () => {
+	it('counts a worn item of a selected source in N of M without an upgrade, and shows it last in the strip', () => {
 		const rend = card(REND_KEY);
 		expect(rend.items.map(entry => entry.itemId)).toEqual([RING.id, FELSTRIKER.id, GLOVES.id]);
 		expect(rend.wornIds).toEqual([WORN_GLOVES.id]);
@@ -613,30 +613,30 @@ describe('dropsOrderedGroups', () => {
 });
 
 describe('dropsStale', () => {
-	const PICKS = [FELSTRIKER.id, GLOVES.id];
+	const SELECTED = [FELSTRIKER.id, GLOVES.id];
 	const DPS = PrecisionMetric.PrecisionMetricDps;
-	const RUN = { picks: PICKS, metric: DPS };
-	const now = (picks: readonly number[], metric = DPS) => ({ picks, metric });
+	const RUN = { selectedIds: SELECTED, metric: DPS };
+	const now = (selectedIds: readonly number[], metric = DPS) => ({ selectedIds, metric });
 
-	it('reads as the run’s while the worn gear, the picks and the metric are the run’s', () => {
-		expect(dropsStale(RESULTS, CURRENT_GEAR, RUN, now(PICKS))).toBeNull();
+	it('reads as the run’s while the worn gear, the selection and the metric are the run’s', () => {
+		expect(dropsStale(RESULTS, CURRENT_GEAR, RUN, now(SELECTED))).toBeNull();
 	});
 
-	it('reads as a gear change once the worn gear differs, whatever the picks and the metric', () => {
+	it('reads as a gear change once the worn gear differs, whatever the selection and the metric', () => {
 		expect(dropsStale(RESULTS, FELSTRIKER_GEAR, RUN, now([GLOVES.id], PrecisionMetric.PrecisionMetricTps))).toEqual({ kind: 'gear' });
-		expect(dropsStale(RESULTS, wearing({ [ItemSlot.ItemSlotHands]: null }), RUN, now(PICKS))).toEqual({ kind: 'gear' });
+		expect(dropsStale(RESULTS, wearing({ [ItemSlot.ItemSlotHands]: null }), RUN, now(SELECTED))).toEqual({ kind: 'gear' });
 	});
 
-	it('counts the picks of the run and of now once they differ under the run’s gear, whatever the metric', () => {
-		expect(dropsStale(RESULTS, CURRENT_GEAR, RUN, now([...PICKS, RING.id]))).toEqual({ kind: 'picks', from: 2, to: 3 });
+	it('counts the selection of the run and of now once they differ under the run’s gear, whatever the metric', () => {
+		expect(dropsStale(RESULTS, CURRENT_GEAR, RUN, now([...SELECTED, RING.id]))).toEqual({ kind: 'selection', from: 2, to: 3 });
 		expect(dropsStale(RESULTS, CURRENT_GEAR, RUN, now([FELSTRIKER.id, RING.id], PrecisionMetric.PrecisionMetricTps))).toEqual({
-			kind: 'picks',
+			kind: 'selection',
 			from: 2,
 			to: 2,
 		});
 	});
 
-	it('reads as a metric change once a run now would rank on another metric under the run’s gear and picks', () => {
-		expect(dropsStale(RESULTS, CURRENT_GEAR, RUN, now(PICKS, PrecisionMetric.PrecisionMetricTmi))).toEqual({ kind: 'metric' });
+	it('reads as a metric change once a run now would rank on another metric under the run’s gear and selection', () => {
+		expect(dropsStale(RESULTS, CURRENT_GEAR, RUN, now(SELECTED, PrecisionMetric.PrecisionMetricTmi))).toEqual({ kind: 'metric' });
 	});
 });

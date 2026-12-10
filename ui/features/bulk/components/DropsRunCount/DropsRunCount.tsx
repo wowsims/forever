@@ -14,9 +14,9 @@ import { TotalIterations } from '../TotalIterations';
 export interface DropsRunCountViewProps {
 	/** A spinner replaces the numbers while the count is not final. */
 	pending: boolean;
-	/** The items the Setup pane lists as included and not worn. */
-	picked: number;
-	/** The picks a worn two-hander skips, noted when above 0. */
+	/** The items the Setup pane lists as selected. */
+	selected: number;
+	/** The selected items a worn two-hander skips, noted when above 0. */
 	twoHanderSkipped: number;
 	candidates: number;
 	iterations: number;
@@ -44,7 +44,7 @@ const CandidatesHelp = () => (
 
 export const DropsRunCountView = ({
 	pending,
-	picked,
+	selected,
 	twoHanderSkipped,
 	candidates,
 	iterations,
@@ -59,10 +59,10 @@ export const DropsRunCountView = ({
 		<div className="grid gap-4" data-testid="drops-run-count">
 			<dl className={BULK_COUNT_LIST_CLASS}>
 				<BulkCountRow
-					label={runText('items_picked')}
-					value={picked}
+					label={runText('items_selected')}
+					value={selected}
 					pending={pending}
-					testId="drops-run-picked"
+					testId="drops-run-selected"
 					help={twoHanderSkipped > 0 ? runText('two_hander_skipped') : undefined}
 				/>
 				<BulkCountRow label={runText('candidates')} value={candidates} pending={pending} testId="drops-run-candidates" help={<CandidatesHelp />} />
@@ -87,7 +87,7 @@ export const DropsRunCount = () => {
 	const sim = useSim();
 	const player = usePlayer();
 	const ready = useSimReady();
-	const { pickedIds, twoHanderSkipped } = useDropsSetup();
+	const { selectedIds, twoHanderSkipped } = useDropsSetup();
 	const pending = useBulkState(slice => bulkCountPending(slice, ready));
 	const candidates = useBulkState(bulkDropsCandidates);
 	const iterations = useBulkState(bulkDropsIterations);
@@ -97,7 +97,7 @@ export const DropsRunCount = () => {
 	return (
 		<DropsRunCountView
 			pending={pending}
-			picked={pickedIds.length}
+			selected={selectedIds.length}
 			twoHanderSkipped={twoHanderSkipped}
 			candidates={candidates}
 			iterations={iterations}

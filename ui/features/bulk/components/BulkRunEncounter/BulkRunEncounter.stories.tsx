@@ -1,15 +1,15 @@
 import { BulkEncounterRef } from '@generated/proto/ui';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { batchEncounterProps } from '@testing/storybook/fixtures/bulk-builds';
+import { bulkRunEncounterProps } from '@testing/storybook/fixtures/bulk-builds';
 import { expect, within } from 'storybook/test';
 
-import { BatchEncounterView } from './BatchEncounter';
+import { BulkRunEncounterView } from './BulkRunEncounter';
 
-const defaults = batchEncounterProps();
+const defaults = bulkRunEncounterProps();
 
 const meta = {
-	title: 'Features/Bulk/BatchEncounter',
-	component: BatchEncounterView,
+	title: 'Features/Bulk/BulkRunEncounter',
+	component: BulkRunEncounterView,
 	tags: ['autodocs'],
 	args: defaults,
 	argTypes: {
@@ -23,7 +23,7 @@ const meta = {
 			</div>
 		),
 	],
-} satisfies Meta<typeof BatchEncounterView>;
+} satisfies Meta<typeof BulkRunEncounterView>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

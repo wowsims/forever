@@ -7,11 +7,11 @@ import { usePlayer } from '@sim/context/SimHostContext';
 
 import { useBulkEncounters } from '../../hooks/useBulkEncounters';
 import { useBulkState } from '../../hooks/useBulkState';
-import { batchEncounterEntry, setBatchEncounter } from '../../model/batch_encounter';
 import { bulkEncounterRef, CURRENT_ENCOUNTER_REF } from '../../model/builds/encounters';
 import { sameRef } from '../../model/builds/saved_refs';
+import { bulkRunEncounterEntry, setBulkRunEncounter } from '../../model/run_encounter';
 
-export interface BatchEncounterViewProps {
+export interface BulkRunEncounterViewProps {
 	/** "Current encounter" (CURRENT_ENCOUNTER_REF) first, which the container prepends, then the spec's preset
 	 * encounters and the saved ones, in Builds' Encounters column order. Rendered as given. Never empty. */
 	options: ReadonlyArray<{ ref: BulkEncounterRef; name: string }>;
@@ -23,11 +23,11 @@ export interface BatchEncounterViewProps {
 	renderOptionTooltip?: EncounterChoiceProps<BulkEncounterRef>['renderOptionTooltip'];
 }
 
-const t = (key: string) => i18n.t(`bulk_tab.settings.batch_encounter.${key}`);
+const t = (key: string) => i18n.t(`bulk_tab.settings.run_encounter.${key}`);
 
-export const BatchEncounterView = ({ options, picked, summary, onChange, renderOptionTooltip }: BatchEncounterViewProps) => (
+export const BulkRunEncounterView = ({ options, picked, summary, onChange, renderOptionTooltip }: BulkRunEncounterViewProps) => (
 	<EncounterChoice
-		id="bulk-batch-encounter"
+		id="bulk-run-encounter"
 		label={t('label')}
 		labelTooltip={t('tooltip')}
 		options={options.map(({ ref, name }) => ({ value: ref, label: name }))}
@@ -39,24 +39,24 @@ export const BatchEncounterView = ({ options, picked, summary, onChange, renderO
 	/>
 );
 
-export const BatchEncounter = () => {
+export const BulkRunEncounter = () => {
 	const player = usePlayer();
 	const { current, entries } = useBulkEncounters();
-	const ref = useBulkState(slice => slice.batchEncounter);
-	const picked = batchEncounterEntry(entries, ref);
+	const ref = useBulkState(slice => slice.runEncounter);
+	const picked = bulkRunEncounterEntry(entries, ref);
 
 	const currentName = i18n.t('bulk_tab.settings.encounters.current');
 	const options = [{ ref: CURRENT_ENCOUNTER_REF, name: currentName }, ...entries.map(entry => ({ ref: bulkEncounterRef(entry), name: entry.name }))];
 
 	return (
-		<BatchEncounterView
+		<BulkRunEncounterView
 			options={options}
 			picked={picked ? ref : CURRENT_ENCOUNTER_REF}
 			summary={formatEncounterSummary(picked?.encounter ?? current)}
-			onChange={newRef => setBatchEncounter(player, newRef)}
+			onChange={newRef => setBulkRunEncounter(player, newRef)}
 			renderOptionTooltip={({ value }) => {
 				if (sameRef(value, CURRENT_ENCOUNTER_REF)) return <ConnectedEncounterCard name={currentName} encounter={current} />;
-				const entry = batchEncounterEntry(entries, value);
+				const entry = bulkRunEncounterEntry(entries, value);
 				return entry && <ConnectedEncounterCard {...entry} />;
 			}}
 		/>

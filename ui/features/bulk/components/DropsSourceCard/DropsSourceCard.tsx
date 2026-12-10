@@ -11,7 +11,7 @@ import { formatBulkPct } from '../../model/results/format';
 import { DropsGainText } from '../DropsGainText';
 import { DropsItemIcon } from '../DropsItemIcon';
 
-export interface DropsBossCardViewProps extends Pick<DropsCardView, 'label' | 'best' | 'upgrades' | 'total'> {
+export interface DropsSourceCardViewProps extends Pick<DropsCardView, 'label' | 'best' | 'upgrades' | 'total'> {
 	/** Null hides it. */
 	rank: number | null;
 	/** Every item the source dropped, best first, then the worn ones. */
@@ -23,53 +23,53 @@ export interface DropsBossCardViewProps extends Pick<DropsCardView, 'label' | 'b
 	>;
 	/** The source's upgrades simmed together as one set, or absent when the run simmed none for it. */
 	combined?: DropsCardView['combined'];
-	selected: boolean;
-	onSelect: () => void;
+	filtering: boolean;
+	onFilter: () => void;
 }
 
 const t = (key: string, options: { count?: number; name?: string; items?: string; included?: number; total?: number } = {}) =>
 	i18n.t(`bulk_tab.drops.results.${key}`, options);
 
 // "N of M are upgrades" reads `upgrades` of `total`, whose M counts the worn items too.
-// The card selects through a button laid under its content, so each icon's [+] equip button can sit on top of it. The [+]
+// The card filters through a button laid under its content, so each icon's [+] equip button can sit on top of it. The [+]
 // always shows, as a touch screen has no hover. Under the pointer or the keyboard focus it widens to a bar that reads "Equip".
-export const DropsBossCardView = ({ rank, label, strip, best, upgrades, total, combined, selected, onSelect }: DropsBossCardViewProps) => {
+export const DropsSourceCardView = ({ rank, label, strip, best, upgrades, total, combined, filtering, onFilter }: DropsSourceCardViewProps) => {
 	const tooltipId = useId();
 	const combinedTooltipId = useId();
 	return (
 		<Box
 			className={clsx(
 				'relative flex flex-col gap-2 text-left text-foreground',
-				'hover:border-primary has-focus-visible:border-primary data-selected:border-primary data-[upgrade=none]:opacity-60',
+				'hover:border-primary has-focus-visible:border-primary data-filtering:border-primary data-[upgrade=none]:opacity-60',
 			)}
-			testId="drops-boss-card"
+			testId="drops-source-card"
 			data-upgrade={best === null ? 'none' : undefined}
-			data-selected={selected ? '' : undefined}>
+			data-filtering={filtering ? '' : undefined}>
 			<Button
 				variant="unstyled"
 				className="absolute inset-0 focus-visible:focus-ring"
-				aria-pressed={selected}
+				aria-pressed={filtering}
 				aria-label={label.label}
-				data-testid="drops-boss-select"
-				onClick={onSelect}
+				data-testid="drops-source-filter-button"
+				onClick={onFilter}
 			/>
 			<span className="flex items-baseline gap-2">
 				{rank !== null && (
-					<span className="text-sm text-gray-400" data-testid="drops-boss-rank">
+					<span className="text-sm text-gray-400" data-testid="drops-source-rank">
 						{rank}
 					</span>
 				)}
-				<span className="min-w-0 truncate font-bold" data-testid="drops-boss-label">
+				<span className="min-w-0 truncate font-bold" data-testid="drops-source-label">
 					{label.label}
 				</span>
 			</span>
 			<span className="truncate text-xs text-gray-400">{label.detail}</span>
-			<span className="flex flex-wrap gap-2" data-testid="drops-boss-strip">
+			<span className="flex flex-wrap gap-2" data-testid="drops-source-strip">
 				{strip.map(entry => (
 					<span
 						key={entry.itemId}
 						className="group/tile pointer-events-none relative flex min-w-14 flex-col items-center gap-1 text-xs"
-						data-testid="drops-boss-strip-item"
+						data-testid="drops-source-strip-item"
 						data-worn={entry.gainPct === null ? '' : undefined}
 						data-upgrade={entry.upgrade ? '' : undefined}>
 						<DropsItemIcon
@@ -78,7 +78,7 @@ export const DropsBossCardView = ({ rank, label, strip, best, upgrades, total, c
 							name={entry.name}
 							size="md"
 							className={clsx('pointer-events-auto', entry.gainPct === null && 'opacity-50', entry.upgrade && 'ring-1 ring-success')}
-							testId="drops-boss-strip-icon">
+							testId="drops-source-strip-icon">
 							{entry.onEquip && (
 								<Button
 									variant="unstyled"
@@ -88,7 +88,7 @@ export const DropsBossCardView = ({ rank, label, strip, best, upgrades, total, c
 									)}
 									aria-label={t('equip_item', { name: entry.name })}
 									{...tooltipAnchorProps(tooltipId, t('equip_item', { name: entry.name }))}
-									data-testid="drops-boss-equip"
+									data-testid="drops-source-equip"
 									onClick={entry.onEquip}>
 									<Icon name="plus" className="group-hover/tile:hidden group-focus-visible/equip:hidden" />
 									<span className="hidden group-hover/tile:inline group-focus-visible/equip:inline" aria-hidden>
@@ -111,22 +111,22 @@ export const DropsBossCardView = ({ rank, label, strip, best, upgrades, total, c
 				) : (
 					<span className="text-gray-400">{t('no_upgrade')}</span>
 				)}
-				<span className="text-xs text-gray-400" data-testid="drops-boss-upgrades">
+				<span className="text-xs text-gray-400" data-testid="drops-source-upgrades">
 					{t('card_upgrades', { count: upgrades, total })}
 				</span>
 			</span>
 			{combined && (
-				<span className="flex flex-wrap items-center gap-x-2 text-sm" data-testid="drops-boss-combined">
+				<span className="flex flex-wrap items-center gap-x-2 text-sm" data-testid="drops-source-combined">
 					<span>
 						{t('combined_gain')}{' '}
 						<DropsGainText pct={combined.pct} marginPct={combined.marginPct} value={combined.value} tone={combined.proven ? 'positive' : 'muted'} />
 					</span>
 					{combined.leftOut.length > 0 && (
-						<span className="text-xs text-gray-400" data-testid="drops-boss-combined-partial">
+						<span className="text-xs text-gray-400" data-testid="drops-source-combined-partial">
 							{t('combined_partial', { included: combined.items.length, total: combined.items.length + combined.leftOut.length })}
 						</span>
 					)}
-					{/* Positioned, so it sits over the card's select button. */}
+					{/* Positioned, so it sits over the card's filter button. */}
 					<Button
 						variant="unstyled"
 						className="relative flex items-center text-gray-400 hover:text-primary focus-visible:focus-ring"

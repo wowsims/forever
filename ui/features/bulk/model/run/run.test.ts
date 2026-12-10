@@ -254,7 +254,7 @@ interface BatchOptions {
 	bundles?: BulkBuildBundle[];
 	currentBundleChecked?: boolean;
 	encounters?: BulkEncounterRef[];
-	batchEncounter?: BulkEncounterRef;
+	runEncounter?: BulkEncounterRef;
 	buildEnchantPresets?: string[];
 	enchanter?: boolean;
 }
@@ -266,7 +266,7 @@ const batchHost = ({
 	bundles = [RAID_BUNDLE],
 	currentBundleChecked = true,
 	encounters = [CURRENT_ENCOUNTER_REF],
-	batchEncounter = CURRENT_ENCOUNTER_REF,
+	runEncounter = CURRENT_ENCOUNTER_REF,
 	buildEnchantPresets = ['Agility'],
 	enchanter = false,
 }: BatchOptions = {}) => {
@@ -317,7 +317,7 @@ const batchHost = ({
 	const { composition } = player.sim.store.getState().raid;
 	patchSlice(player.sim.store, 'raid', { composition: [[player.storeKey, ...composition[0].slice(1)], ...composition.slice(1)] });
 	seedKeyed(player.sim.store, 'players', player.storeKey, { race: Race.RaceHuman, v: zeroVersions(PLAYER_FIELDS) } as never);
-	patchBulkState(player, { mode, bundles, currentBundleChecked, encounters, batchEncounter, enchantPresets: [AGILITY_PRESET], buildEnchantPresets });
+	patchBulkState(player, { mode, bundles, currentBundleChecked, encounters, runEncounter, enchantPresets: [AGILITY_PRESET], buildEnchantPresets });
 	const host = {
 		player,
 		sim: {
@@ -424,8 +424,8 @@ describe('runBulkBatch', () => {
 	it.each([
 		['a preset', eref('Patchwerk', true), PATCHWERK, 'Patchwerk'],
 		['a saved', COUNCIL_REF, Encounter.create({ ...COUNCIL, duration: 120 }), 'Council'],
-	])('runs Gear mode on %s batch encounter as it is stored when the batch starts, named after it', async (_kind, ref, sent, name) => {
-		const host = batchHost({ mode: 'gear', batchEncounter: ref });
+	])('runs Gear mode on %s run encounter as it is stored when the batch starts, named after it', async (_kind, ref, sent, name) => {
+		const host = batchHost({ mode: 'gear', runEncounter: ref });
 		vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
 		// Edited after the pick: the run reads the saved entry when it starts.
 		writeSaved(host, SAVED_KEY, SavedEncounter, { Council: SavedEncounter.create({ encounter: Encounter.create({ ...COUNCIL, duration: 120 }) }) });
@@ -439,21 +439,21 @@ describe('runBulkBatch', () => {
 	});
 
 	it('runs Gear mode on the Encounter tab when the picked saved encounter is gone', async () => {
-		const host = batchHost({ mode: 'gear', batchEncounter: eref('Gone') });
+		const host = batchHost({ mode: 'gear', runEncounter: eref('Gone') });
 		vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
 		await runBulkBatch(host);
 		expect(calls()[0][3]).toEqual({ encounter: CURRENT, topResults: 5 });
 		expect(bulkState(host.player).gearResults![0].isCurrent).toBe(true);
 	});
 
-	it('runs the batch encounter with a stored Builds mode and power tools off', async () => {
+	it('runs the run encounter with a stored Builds mode and power tools off', async () => {
 		vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
-		await runBulkBatch(batchHost({ mode: 'builds', powerTools: false, batchEncounter: COUNCIL_REF }));
+		await runBulkBatch(batchHost({ mode: 'builds', powerTools: false, runEncounter: COUNCIL_REF }));
 		expect(sentEncounters()).toEqual([COUNCIL]);
 	});
 
-	it('runs Builds mode on its ticked encounters whatever the batch encounter', async () => {
-		const host = batchHost({ bundles: [ARMS_BUNDLE], encounters: [CURRENT_ENCOUNTER_REF, COUNCIL_REF], batchEncounter: eref('Patchwerk', true) });
+	it('runs Builds mode on its ticked encounters whatever the run encounter', async () => {
+		const host = batchHost({ bundles: [ARMS_BUNDLE], encounters: [CURRENT_ENCOUNTER_REF, COUNCIL_REF], runEncounter: eref('Patchwerk', true) });
 		vi.mocked(runCoreBulkSim).mockImplementation(echoCandidates as never);
 		await runBulkBatch(host);
 		const durations = sentEncounters().map(encounter => encounter?.duration);
@@ -1034,7 +1034,7 @@ describe('runBulkBatch', () => {
 	});
 
 	it('runs a stored Drops with power tools off, at the default target whatever target is stored', async () => {
-		const host = batchHost({ mode: 'drops', powerTools: false, batchEncounter: COUNCIL_REF });
+		const host = batchHost({ mode: 'drops', powerTools: false, runEncounter: COUNCIL_REF });
 		setDropsSources(host.player, [DRAKKISATH]);
 		setDropsTarget(host.player, 0.35);
 		vi.mocked(runCoreBulkSim).mockResolvedValue(DROPS_CORE_RESULT as never);
@@ -1285,7 +1285,7 @@ describe('the Drops count', () => {
 		await vi.waitFor(() => expect(vi.mocked(host.sim.getBulkCombinationCount).mock.calls.at(-1)![0].singleChange).toBe(true));
 	});
 
-	it('keeps the stored Drops picks when a setting changes before the sim is ready', () => {
+	it('keeps the stored Drops selection when a setting changes before the sim is ready', () => {
 		const host = batchHost({ mode: 'drops' });
 		setDropsSources(host.player, [DRAKKISATH]);
 		initBulk(host);
@@ -1416,16 +1416,16 @@ describe('the Drops cache', () => {
 		return host;
 	};
 	// The Unknown phase lists the ring beside the chest.
-	const pickRing = (host: IndividualSimHost<any>) => patchSlice(host.player.sim.store, 'sim', { phase: ContentPhase.ContentPhaseUnknown });
+	const listRing = (host: IndividualSimHost<any>) => patchSlice(host.player.sim.store, 'sim', { phase: ContentPhase.ContentPhaseUnknown });
 	const rows = (host: IndividualSimHost<any>) => bulkState(host.player).dropsResults![0].results.chains.flat();
 	const rowOf = (host: IndividualSimHost<any>, gear: Gear) =>
 		rows(host).find(row => getGearIdentityKey(row.gear.asSpec()) === getGearIdentityKey(gear.asSpec()));
 
-	it('sims only the picks it holds no rows for, and ranks the held rows with their own numbers and no tie to another run’s rows', async () => {
+	it('sims only the selected items it holds no rows for, and ranks the held rows with their own numbers and no tie to another run’s rows', async () => {
 		const host = cacheHost();
 		vi.mocked(runCoreBulkSim).mockResolvedValueOnce({ ...CORE_RESULT, topGearResults: [CHEST_ROW] } as never);
 		await runBulkBatch(host);
-		pickRing(host);
+		listRing(host);
 		vi.mocked(runCoreBulkSim).mockResolvedValueOnce({ ...CORE_RESULT, topGearResults: [RING_ROW] } as never);
 
 		await runBulkBatch(host);
@@ -1440,9 +1440,9 @@ describe('the Drops cache', () => {
 		expect(rowOf(host, RING_GEAR)!.tieGroup).toBe(2);
 	});
 
-	it('sims the baseline alone on an empty candidate list when it holds every pick, keeping the held rows', async () => {
+	it('sims the baseline alone on an empty candidate list when it holds every selected item, keeping the held rows', async () => {
 		const host = cacheHost();
-		pickRing(host);
+		listRing(host);
 		vi.mocked(runCoreBulkSim).mockResolvedValueOnce({ ...CORE_RESULT, topGearResults: [CHEST_ROW, RING_ROW] } as never);
 		await runBulkBatch(host);
 		vi.mocked(runCoreBulkSim).mockResolvedValueOnce({ ...CORE_RESULT, referenceDpsMetrics: { avg: 1001, stdev: 1 } } as never);
@@ -1462,7 +1462,7 @@ describe('the Drops cache', () => {
 		expect(rowOf(host, CHEST_GEAR)!.dpsMetrics.avg).toBe(1050);
 	});
 
-	it('holds a pick that made no candidate, so it is not sent again', async () => {
+	it('holds a selected item that made no candidate, so it is not sent again', async () => {
 		const host = cacheHost();
 		vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
 		await runBulkBatch(host);
@@ -1472,21 +1472,21 @@ describe('the Drops cache', () => {
 		expect(calls()[1][3].candidates).toEqual([]);
 	});
 
-	it('sims every pick again on another encounter or another enchant pool', async () => {
+	it('sims every selected item again on another encounter or another enchant pool', async () => {
 		const host = cacheHost();
 		vi.mocked(runCoreBulkSim).mockResolvedValue({ ...CORE_RESULT, topGearResults: [CHEST_ROW] } as never);
 		await runBulkBatch(host);
 
-		patchBulkState(host.player, { batchEncounter: COUNCIL_REF });
+		patchBulkState(host.player, { runEncounter: COUNCIL_REF });
 		await runBulkBatch(host);
-		patchBulkState(host.player, { batchEncounter: CURRENT_ENCOUNTER_REF });
+		patchBulkState(host.player, { runEncounter: CURRENT_ENCOUNTER_REF });
 		setEnchantPresetChecked(host.player, 'Agility', true);
 		await runBulkBatch(host);
 
 		expect(calls().map(call => call[2].items.map(spec => spec.id))).toEqual([[102], [102], [102]]);
 	});
 
-	it('sims every pick again at another Drops target', async () => {
+	it('sims every selected item again at another Drops target', async () => {
 		const host = cacheHost();
 		vi.mocked(runCoreBulkSim).mockResolvedValue({ ...CORE_RESULT, topGearResults: [CHEST_ROW] } as never);
 		await runBulkBatch(host);
@@ -1499,7 +1499,7 @@ describe('the Drops cache', () => {
 
 	it('builds the Combined gain sets from the held rows, and sends and stores the Combined gain request past the cache', async () => {
 		const host = cacheHost();
-		pickRing(host);
+		listRing(host);
 		setDropsCombinedGain(host.player, true);
 		const ringUpgrade = { ...RING_ROW, dpsMetrics: { ...RING_ROW.dpsMetrics, avg: 1030 }, pairedDiffToBaseline: 30 };
 		const combinedResult = async (_context: unknown, _signal: unknown, _settings: unknown, overrides: BulkSimOverrides) => ({
@@ -1522,7 +1522,8 @@ describe('the Drops cache', () => {
 
 		await runBulkBatch(host);
 
-		// Each run's Drops request, the second with every pick held, then its Combined gain request with its one set.
+		// Each run's Drops request, the second with every selected item held, then its Combined gain request with its
+		// one set.
 		expect(calls().map(call => call[3].candidates?.length)).toEqual([undefined, 1, 0, 1]);
 		expect(calls()[3][2]).toEqual(BulkSettings.create());
 		expect(bulkState(host.player).dropsCombined!.get(DRAKKISATH)).toMatchObject({ itemIds: [102, 103], gain: 70 });
@@ -1543,9 +1544,9 @@ describe('the Drops cache', () => {
 		expect(cachedRows.size).toBe(0);
 	});
 
-	it('counts the candidates it holds no rows for apart from the rows it holds, and runs with every pick held while it holds a row', async () => {
+	it('counts the candidates it holds no rows for apart from the rows it holds, and runs with every selected item held while it holds a row', async () => {
 		const host = cacheHost();
-		pickRing(host);
+		listRing(host);
 		vi.mocked(runCoreBulkSim).mockResolvedValue({ ...CORE_RESULT, topGearResults: [CHEST_ROW] } as never);
 		await refreshBulkCombinations(host);
 		expect(bulkState(host.player)).toMatchObject({ combinations: 2, dropsCached: 0 });

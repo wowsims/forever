@@ -29,7 +29,7 @@ export interface CoreBulkSimResult {
  * rows being sorted. It reads sorting once a report of the run carried order counts (`sorting`), while candidates
  * outside the shown rows still run: those count as open pairs. Go sends the counts only while the rows meet the target,
  * so the title keeps sorting when they fall back to 0. A narrow-step report with no more candidates left than the
- * shown rows, as at the cap, reads sorting too. A rank to the baseline names the picked items it compares with the
+ * shown rows, as at the cap, reads sorting too. A rank to the baseline names the selected items it compares with the
  * current gear, which a ring or a one-hander makes two candidates of, and its candidates on a request with no items.
  * Lane 0 is the baseline.
  */

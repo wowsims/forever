@@ -91,7 +91,7 @@ const dropsResultItems = (results: BulkResults, rowDetails: ReadonlyMap<BulkRank
 		.sort((a, b) => b.gain - a.gain);
 };
 
-/** The item's source keys among the run's ticked ones. */
+/** The item's source keys among the run's selected ones. */
 const runSourceKeys = (id: number, runSources: ReadonlySet<string>, names: DropsNames, itemById: DropsItemLookup): string[] => {
 	const item = itemById(id);
 	return item ? dropsItemSourceKeys(item, names).filter(key => runSources.has(key)) : [];
@@ -146,7 +146,7 @@ const bestGain = (group: DropsSourceGroup) => (topUpgrade(group.items) ?? group.
 // Best gain first, groups with no upgrade last.
 const byBestGain = (a: DropsSourceGroup, b: DropsSourceGroup) => Number(b.upgrades > 0) - Number(a.upgrades > 0) || bestGain(b) - bestGain(a);
 
-/** One card per ticked leaf the run's rows reach, best gain first, groups with no upgrade last. */
+/** One card per selected leaf the run's rows reach, best gain first, groups with no upgrade last. */
 const dropsSourceGroups = (
 	items: readonly DropsResultItem[],
 	runSources: ReadonlySet<string>,
@@ -236,7 +236,7 @@ export interface DropsStripEntry {
 	best: BulkRankedResult | null;
 }
 
-/** A card as the Bosses view shows it, on the run's current gear. */
+/** A card as the Sources view shows it, on the run's current gear. */
 export interface DropsCardView extends DropsSourceGroup {
 	/** How the Items view's filter names the source. */
 	text: string;
@@ -298,7 +298,7 @@ const dropsSummaryView = (
 export interface DropsRun {
 	/** By the best row's gain, largest first, with the current gear's row left out. */
 	items: readonly DropsResultItem[];
-	/** One card per ticked leaf the run's rows reach, best gain first, cards with no upgrade last. */
+	/** One card per selected leaf the run's rows reach, best gain first, cards with no upgrade last. */
 	cards: readonly DropsCardView[];
 	summary: DropsSummary;
 	/** By row, each row's new item, its slot and the run's sources of it. */
@@ -310,8 +310,8 @@ export interface DropsRun {
 /**
  * A Drops run as its results show it, from the sources it started with: the items through the faction the run started
  * on and no phase filter, so a run's items keep their cards after a phase switch. The level cutoff applies, so a stale
- * tick on a source the tree hides makes no card. Gains go the way `metric` ranks. `combined` holds the run's Combined
- * gain sets by card key.
+ * selection of a source the tree hides makes no card. Gains go the way `metric` ranks. `combined` holds the run's
+ * Combined gain sets by card key.
  */
 export const dropsRunGroups = (
 	db: Database,
@@ -333,11 +333,11 @@ export const dropsRunGroups = (
 	return { items, cards, summary: dropsSummaryView(results, items, cards, itemById), rowDetails, metric };
 };
 
-/** The Bosses view's orders, Combined gain only on a run with combined results. */
+/** The Sources view's orders, Combined gain only on a run with combined results. */
 export const dropsOrders = (combined: boolean): BulkDropsOrder[] => BULK_DROPS_ORDERS.filter(order => order !== 'combined' || combined);
 
 /**
- * The cards in the Bosses view's order, where `zone` goes by the label's detail, a drop's zone or any other source's
+ * The cards in the Sources view's order, where `zone` goes by the label's detail, a drop's zone or any other source's
  * category. Groups with no upgrade come last under every order but `zone`, where they come last in their zone. Combined
  * gains go the way `metric` ranks.
  */
@@ -419,22 +419,22 @@ export const dropsItemsView = (
 
 /**
  * Why a run's results no longer describe the player. `gear`: the worn gear differs from the gear the run started on.
- * `picks`: the gear is the run's, and the picked items went from `from` to `to`. `metric`: the gear and the picks are
- * the run's, and a run now would rank on another metric.
+ * `selection`: the gear is the run's, and the selected items went from `from` to `to`. `metric`: the gear and the
+ * selection are the run's, and a run now would rank on another metric.
  */
-export type DropsStale = { kind: 'gear' } | { kind: 'picks'; from: number; to: number } | { kind: 'metric' };
+export type DropsStale = { kind: 'gear' } | { kind: 'selection'; from: number; to: number } | { kind: 'metric' };
 
-/** The picked items, sorted as `dropsPickedItemIds` gives them, and the metric a run ranks on. */
+/** The selected items, sorted as `dropsSelectedItemIds` gives them, and the metric a run ranks on. */
 export interface DropsStaleSetup {
-	picks: readonly number[];
+	selectedIds: readonly number[];
 	metric: PrecisionMetric;
 }
 
-/** Null while the worn gear, the picks and the metric are the run's. */
+/** Null while the worn gear, the selection and the metric are the run's. */
 export const dropsStale = (results: BulkResults, gear: Gear, run: DropsStaleSetup, now: DropsStaleSetup): DropsStale | null => {
 	if (!results.currentGear.equals(gear)) return { kind: 'gear' };
-	if (run.picks.length !== now.picks.length || run.picks.some((id, index) => id !== now.picks[index]))
-		return { kind: 'picks', from: run.picks.length, to: now.picks.length };
+	if (run.selectedIds.length !== now.selectedIds.length || run.selectedIds.some((id, index) => id !== now.selectedIds[index]))
+		return { kind: 'selection', from: run.selectedIds.length, to: now.selectedIds.length };
 	if (run.metric !== now.metric) return { kind: 'metric' };
 	return null;
 };

@@ -6,13 +6,13 @@ import { bulkRunLimits, canRunDropsBatch } from '../model/selectors';
 import { useBulkMode } from './useBulkMode';
 import { useBulkState } from './useBulkState';
 
-// The Drops run gate for the picked items, off until the sim is ready.
+// The Drops run gate for the selected items, off until the sim is ready.
 export const useCanRunDrops = (): boolean => {
 	const player = usePlayer();
 	const ready = useSimReady();
 	const { powerTools } = useBulkMode();
-	const picked = useDropsSetup().pickedIds.length;
+	const selected = useDropsSetup().selectedIds.length;
 	const limits = bulkRunLimits(player.sim.isNative, powerTools);
-	const canRun = useBulkState(slice => canRunDropsBatch(slice, picked, limits.combinations, limits.iterations));
+	const canRun = useBulkState(slice => canRunDropsBatch(slice, selected, limits.combinations, limits.iterations));
 	return ready && canRun;
 };

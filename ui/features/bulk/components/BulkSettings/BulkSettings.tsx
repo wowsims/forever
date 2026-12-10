@@ -28,8 +28,8 @@ import { setBulkFrozenItem, setBulkFrozenWeaponSlot } from '../../model/gear/set
 import { runBulkBatch } from '../../model/run/run';
 import { bulkTopResults } from '../../model/run/top_results';
 import { bulkCountPending, bulkDropsCandidates, bulkGearIterations, bulkRunLimits, canRunBatch, canRunBuildsBatch } from '../../model/selectors';
-import { BatchEncounter } from '../BatchEncounter';
 import { BulkGearStrip } from '../BulkGearStrip';
+import { BulkRunEncounter } from '../BulkRunEncounter';
 import { DropsRunCount } from '../DropsRunCount';
 import { BulkTopResultsField } from './BulkTopResultsField';
 import { CombinationsCount } from './CombinationsCount';
@@ -68,9 +68,9 @@ export interface BulkSettingsViewProps {
 	topResults: ReactNode;
 	/** The field a cog beside the run button opens, Drops mode's Target ± with power tools on, else null. */
 	runPrecision?: BulkRunPrecision | null;
-	/** The Batch encounter block above the run button, or null in Builds mode. */
-	batchEncounter: ReactNode;
-	/** The metric Drops ranks on, under the Batch encounter, or null outside Drops mode. */
+	/** The run encounter block above the run button, or null in Builds mode. */
+	runEncounter: ReactNode;
+	/** The metric Drops ranks on, under the run encounter, or null outside Drops mode. */
 	rankingMetric?: ReactNode;
 	combinationsCount: ReactNode;
 	/** The worn gear, between the run card and the setting groups, or null in Builds mode. */
@@ -105,7 +105,7 @@ export interface BulkSettingsDock {
 export const BulkSettingsView = ({
 	topResults,
 	runPrecision = null,
-	batchEncounter,
+	runEncounter,
 	rankingMetric = null,
 	combinationsCount,
 	wornGear,
@@ -156,11 +156,11 @@ export const BulkSettingsView = ({
 				controls={
 					rankingMetric ? (
 						<>
-							{batchEncounter}
+							{runEncounter}
 							{rankingMetric}
 						</>
 					) : (
-						batchEncounter
+						runEncounter
 					)
 				}
 				action={dock ? undefined : runAction}>
@@ -316,7 +316,7 @@ const useSettingsAccordion = (freezes: BulkFreezes | null): BulkSettingsAccordio
 
 // Gear and Drops count through the count request. A hint shows only where the card explains nothing itself: a run and a
 // count error each show their own. Gear's hint reads the count, so it waits for a count in flight too. Drops' reads the
-// picks, which need no count, so it stays through one and the rows under it keep their place.
+// selection, which needs no count, so it stays through one and the rows under it keep their place.
 const useCountRequest = (ready: boolean, isRunning: boolean) => {
 	const pending = useBulkState(slice => bulkCountPending(slice, ready));
 	const error = useBulkState(slice => slice.combinationsError);
@@ -341,7 +341,7 @@ const GearBulkSettings = ({ dock }: BulkSettingsProps) => {
 			hint={canHint && !pending && combinations < 2 ? i18n.t('bulk_tab.settings.no_items_hint') : null}
 			summary={{ label: i18n.t('bulk_tab.settings.combinations'), value: combinations, pending }}
 			topResults={powerTools ? <BulkTopResultsField /> : null}
-			batchEncounter={<BatchEncounter />}
+			runEncounter={<BulkRunEncounter />}
 			combinationsCount={<CombinationsCount builds={null} pending={pending} />}
 			wornGear={<BulkGearStrip />}
 			canRun={ready && canRun}
@@ -360,7 +360,7 @@ const BuildsBulkSettings = ({ dock, count }: BulkSettingsProps & { count: BulkBu
 			dock={dock}
 			summary={{ label: i18n.t('bulk_tab.settings.gear_setups'), value: count.setups, pending: !ready }}
 			topResults={<BulkTopResultsField />}
-			batchEncounter={null}
+			runEncounter={null}
 			combinationsCount={<CombinationsCount builds={count} pending={!ready} />}
 			wornGear={null}
 			canRun={ready && canRunBuildsBatch(isRunning, count, limits.combinations, limits.iterations)}
@@ -374,18 +374,18 @@ const BuildsBulkSettings = ({ dock, count }: BulkSettingsProps & { count: BulkBu
 const DropsBulkSettings = ({ dock }: BulkSettingsProps) => {
 	const { ready, isRunning, powerTools, onRun } = useRunCard();
 	const { pending, canHint } = useCountRequest(ready, isRunning);
-	const { pickedIds, sourcesTicked } = useDropsSetup();
+	const { selectedIds, sourcesSelected } = useDropsSetup();
 	const candidates = useBulkState(bulkDropsCandidates);
 	const canRun = useCanRunDrops();
 	const groups = useSettingsAccordion(null);
 	return (
 		<BulkSettingsView
 			dock={dock}
-			hint={canHint && pickedIds.length === 0 ? i18n.t(`bulk_tab.drops.run.hints.${sourcesTicked ? 'no_picks' : 'no_sources'}`) : null}
+			hint={canHint && selectedIds.length === 0 ? i18n.t(`bulk_tab.drops.run.hints.${sourcesSelected ? 'no_selection' : 'no_sources'}`) : null}
 			summary={{ label: i18n.t('bulk_tab.drops.run.candidates'), value: candidates, pending }}
 			topResults={null}
 			runPrecision={powerTools ? { field: <DropsTargetField />, disabled: isRunning } : null}
-			batchEncounter={<BatchEncounter />}
+			runEncounter={<BulkRunEncounter />}
 			rankingMetric={<DropsMetricField />}
 			combinationsCount={<DropsRunCount />}
 			wornGear={<BulkGearStrip />}

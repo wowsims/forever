@@ -12,42 +12,42 @@ const meta = {
 		open: true,
 		onOpenChange: fn(),
 		tree: dropsAllSourcesTreeFixture(),
-		ticked: new Set([
+		selectedKeys: new Set([
 			`drop:${BLACKROCK_SPIRE}:${REND}`,
 			`drop:${BLACKROCK_SPIRE}:${DRAKKISATH}`,
 			`drop:${STRATHOLME}:${RIVENDARE}`,
 			'drop:0:other:World Drop',
 		]),
-		onTick: fn(),
+		onNodeSelectedChange: fn(),
 		dungeonLevels: new Map([
 			[BLACKROCK_SPIRE, 58],
 			[STRATHOLME, 60],
 		]),
 	},
-	argTypes: { tree: { control: false }, ticked: { control: false } },
+	argTypes: { tree: { control: false }, selectedKeys: { control: false } },
 } satisfies Meta<typeof DropsSourcesDialogView>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Dungeons open, with both dungeons part ticked.
+// Dungeons open, with both dungeons partly selected.
 export const Default: Story = {};
 
 // Opened from Blackrock Spire's chip: its tile starts with its bosses folded out, and its box has focus.
 export const FromChip: Story = { args: { target: `drop:${BLACKROCK_SPIRE}` } };
 
-export const NothingTicked: Story = { args: { ticked: new Set() } };
+export const NothingSelected: Story = { args: { selectedKeys: new Set() } };
 
-// Blackrock Spire wholly ticked, Stratholme not at all: each tile's box in its two other states.
-export const ZoneTicked: Story = {
-	args: { ticked: new Set([REND, DRAKKISATH, WYRMTHALAK].map(npc => `drop:${BLACKROCK_SPIRE}:${npc}`)) },
+// Blackrock Spire wholly selected, Stratholme not at all: each tile's box in its two other states.
+export const ZoneSelected: Story = {
+	args: { selectedKeys: new Set([REND, DRAKKISATH, WYRMTHALAK].map(npc => `drop:${BLACKROCK_SPIRE}:${npc}`)) },
 	play: async ({ args, canvasElement }) => {
 		const dialog = within(canvasElement.ownerDocument.body);
 		const spire = dialog.getByText('Blackrock Spire').closest<HTMLElement>('[data-testid="check-tile"]')!;
 		await expect(within(spire).getByRole('checkbox').getAttribute('aria-checked')).toBe('true');
 		await expect(within(spire).getByTestId('drops-source-level')).toBeVisible();
 		await userEvent.click(dialog.getByText('Stratholme'));
-		await expect(args.onTick).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Stratholme' }), true);
+		await expect(args.onNodeSelectedChange).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Stratholme' }), true);
 	},
 };
 

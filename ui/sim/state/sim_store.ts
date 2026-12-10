@@ -223,8 +223,8 @@ export interface StatSweepSlice {
 	v: { settings: number };
 }
 
-// Gear runs the current encounter and talents alone. Drops runs each picked item from the ticked sources on its own, kept
-// when it beats the worn gear. Builds runs the ticked bundles on the ticked encounters.
+// Gear runs the current encounter and talents alone. Drops runs each selected item from the selected sources on its own,
+// kept when it beats the worn gear. Builds runs the ticked bundles on the ticked encounters.
 export const BULK_MODES = ['drops', 'gear', 'builds'] as const;
 export type BulkMode = (typeof BULK_MODES)[number];
 
@@ -232,7 +232,7 @@ export type BulkMode = (typeof BULK_MODES)[number];
 export const BULK_DROPS_VIEWS = ['sources', 'items'] as const;
 export type BulkDropsView = (typeof BULK_DROPS_VIEWS)[number];
 
-// How the Bosses view orders its cards. `combined` reads the Combined gain and is offered only with it.
+// How the Sources view orders its cards. `combined` reads the Combined gain and is offered only with it.
 export const BULK_DROPS_ORDERS = ['recommended', 'gain', 'upgrades', 'zone', 'combined'] as const;
 export type BulkDropsOrder = (typeof BULK_DROPS_ORDERS)[number];
 
@@ -262,10 +262,10 @@ export interface BulkSlice {
 	// ref.
 	encounters: readonly BulkEncounterRef[];
 	// Gear and Drops run on this encounter in place of the Encounter tab's. The empty ref and a ref whose encounter is gone read as Current encounter.
-	batchEncounter: BulkEncounterRef;
-	// The leaf keys of the sources Drops has ticked, sorted. A key stays when the tree does not list its node.
+	runEncounter: BulkEncounterRef;
+	// The leaf keys of the sources Drops has selected, sorted. A key stays when the tree does not list its node.
 	dropsSources: readonly string[];
-	// The ids of the items under the ticked sources that Drops has unticked, sorted.
+	// The ids of the items under the selected sources that Drops has deselected, sorted.
 	dropsExcluded: readonly number[];
 	dropsView: BulkDropsView;
 	dropsOrder: BulkDropsOrder;
@@ -303,10 +303,12 @@ export interface BulkSlice {
 	// The gear the last batch started from. The set-bonus feasibility check judges against it, not
 	// against the candidate gear a run swaps in and out of the player.
 	runGear: Gear | null;
-	// The ticked leaf keys the last Drops run started with. Its boss cards group by these, not by the tree as it is now.
+	// The selected leaf keys the last Drops run started with. Its source cards group by these, not by the tree as it
+	// is now.
 	dropsRunSources: readonly string[];
-	// The item ids the last Drops run picked, lowest first. Its results read as out of date once the picks differ.
-	dropsRunPicks: readonly number[];
+	// The item ids the last Drops run selected, lowest first. Its results read as out of date once the selection
+	// differs.
+	dropsRunSelectedIds: readonly number[];
 	// The side the last Drops run started on. Its item lookup filters by it, not by the race as it is now.
 	dropsRunFaction: Faction;
 	// The metric the last Drops run ranked on. Its results show it, not the one picked now.

@@ -5,13 +5,13 @@ import { PlayerSpecs } from '@sim/player/specs';
 import {
 	ALLIANCE_ITEM_ID,
 	BLACKBLADE,
+	DESELECTED_ITEM_ID,
 	DRACORIAN,
 	dropsItemListFixture,
 	dropsNamesFixture,
 	FELSTRIKER,
 	MARK,
 	REIVER,
-	UNTICKED_ITEM_ID,
 	WORN_ITEM_ID,
 } from '@testing/storybook/fixtures/bulk-drops';
 import { describe, expect, it } from 'vitest';
@@ -48,11 +48,11 @@ describe('dropsPassesFilters', () => {
 	});
 
 	it('checks weapon types on the weapons only', () => {
-		expect(passing(filtersWith({ weaponTypes: [WeaponType.WeaponTypeMace] }))).toEqual([DRACORIAN, REIVER, MARK, UNTICKED_ITEM_ID, LIONHEART]);
+		expect(passing(filtersWith({ weaponTypes: [WeaponType.WeaponTypeMace] }))).toEqual([DRACORIAN, REIVER, MARK, DESELECTED_ITEM_ID, LIONHEART]);
 	});
 
 	it('takes the item level bounds and the picked stats', () => {
-		expect(passing(filtersWith({ minIlvl: 62 }))).toEqual(allIds.filter(id => id !== REIVER && id !== UNTICKED_ITEM_ID));
+		expect(passing(filtersWith({ minIlvl: 62 }))).toEqual(allIds.filter(id => id !== REIVER && id !== DESELECTED_ITEM_ID));
 		expect(passing(filtersWith({ itemStats: [Stat.StatStrength] }))).toEqual([]);
 	});
 });
@@ -91,9 +91,9 @@ describe('DROPS_FILTER_ROWS', () => {
 });
 
 describe('dropsHiddenIds', () => {
-	it('holds every listed item the filters hide, ticked or not, and no worn item', () => {
+	it('holds every listed item the filters hide, selected or not, and no worn item', () => {
 		const hidden = (filters: DatabaseFilters) => [...dropsHiddenIds(list, filters)].sort((a, b) => a - b);
-		// The plate hands, of which Death Grips is unticked.
+		// The plate hands, of which Death Grips is deselected.
 		expect(hidden(filtersWith({ armorTypes: [ArmorType.ArmorTypeMail] }))).toEqual(
 			allIds.filter(id => ![FELSTRIKER, BLACKBLADE, WORN_ITEM_ID, MARK].includes(id)),
 		);

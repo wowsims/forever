@@ -42,7 +42,7 @@ type DropsCacheDb = {
 // on, which a Go edit does not move, so only a production build that names its commit keeps the cache.
 export const dropsCacheOn = (): boolean => import.meta.env.PROD && import.meta.env.MODE === 'production' && BUILD_INFO.commit !== '';
 
-/** The request as sent, its ids, the player's database and the picked items left out, with the API version and the build. */
+/** The request as sent, its ids, the player's database and the selected items left out, with the API version and the build. */
 export const dropsCacheKey = (request: BulkSimRequest): string => {
 	const sent = BulkSimRequest.clone(request);
 	sent.requestId = '';

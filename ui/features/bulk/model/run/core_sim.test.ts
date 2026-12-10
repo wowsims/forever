@@ -89,18 +89,21 @@ describe('the progress title', () => {
 		t.mockRestore();
 	});
 
-	it('names the picked items compared with the current gear on a rank to the baseline, and the candidates with none', async () => {
+	it('names the selected items compared with the current gear on a rank to the baseline, and the candidates with none', async () => {
 		const t = vi.spyOn(i18n, 't');
 		const titles: unknown[][] = [];
 		const setSimProgress = vi.fn(() => titles.push(t.mock.lastCall!));
 		const runBulkSim = vi.fn(async (onProgress: (progress: ProgressMetrics) => void) => {
-			// Two rings and a one-hander: each fits two slots, so three picks make six candidates.
+			// Two rings and a one-hander: each fits two slots, so three items make six candidates.
 			onProgress(ProgressMetrics.create({ rankingStep: BulkRankingStep.BulkRankingStepSort, totalSims: 7, completedSims: 2, totalIterations: 1 }));
 			return RESULT;
 		});
-		const picks = BulkSettings.create({ singleChange: true, items: [ItemSpec.create({ id: 1 }), ItemSpec.create({ id: 2 }), ItemSpec.create({ id: 3 })] });
+		const selected = BulkSettings.create({
+			singleChange: true,
+			items: [ItemSpec.create({ id: 1 }), ItemSpec.create({ id: 2 }), ItemSpec.create({ id: 3 })],
+		});
 
-		for (const settings of [picks, BulkSettings.create()]) {
+		for (const settings of [selected, BulkSettings.create()]) {
 			await runCoreBulkSim(context(runBulkSim, setSimProgress), new AbortController().signal, settings, {
 				encounter: Encounter.create(),
 				rankToBaseline: true,

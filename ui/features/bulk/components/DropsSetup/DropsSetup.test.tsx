@@ -121,7 +121,7 @@ const HANDS = [DRACORIAN, WEARABLE_ITEM_ID, DEATH_GRIPS, LIONHEART].sort((a, b) 
 const slotName = (slot: BulkSimItemSlot) => translateBulkSlotName(slot);
 
 const quickPick = (pick: string) => screen.queryByRole('button', { name: `${SETUP}.quick_picks.${pick}` });
-const tickEndgame = () => fireEvent.click(quickPick('endgame_dungeons')!);
+const selectEndgame = () => fireEvent.click(quickPick('endgame_dungeons')!);
 const chips = () => screen.queryAllByTestId('drops-source-chip').map(chip => chip.textContent);
 const removeChip = (name: string) => fireEvent.click(screen.getByRole('button', { name: `${SETUP}.remove name=${name}` }));
 const searchBox = () => screen.getByRole('combobox', { name: `${SETUP}.search_sources` });
@@ -143,8 +143,8 @@ const showButton = (name: string) => screen.getByRole('button', { name: `${SETUP
 const closeSources = () => fireEvent.click(within(sourcesDialog()).getByRole('button', { name: 'common.close' }));
 // A dungeon's tile names its level, the highest level its loot needs.
 const SPIRE_TILE = `${SETUP}.source_level name=Blackrock Spire level=58`;
-const SPIRE_CHIP = `Blackrock Spire, ${SETUP}.sources_of ticked=2 total=3`;
-const tickSpireButWyrmthalak = () =>
+const SPIRE_CHIP = `Blackrock Spire, ${SETUP}.sources_of selected=2 total=3`;
+const selectSpireButWyrmthalak = () =>
 	act(() => patchBulkState(player, { dropsSources: [...BRS_LEAVES.filter(leaf => leaf !== key(BLACKROCK_SPIRE, WYRMTHALAK)), WORLD_DROP] }, ['settings']));
 
 const chooseButton = () => screen.getByRole('button', { name: `${SETUP}.choose_items` });
@@ -160,8 +160,8 @@ const row = (id: number) => rows().find(shown => rowId(shown) === id);
 // `hidden`, since the filters menu over the dialog hides the dialog from the accessibility tree.
 const railEntries = () => within(screen.getByTestId('drops-items-rail')).getAllByRole('button', { hidden: true });
 const rail = () => railEntries().map(entry => entry.textContent);
-const picked = () => railEntries().find(entry => entry.getAttribute('aria-current') === 'true')?.textContent;
-const pick = (title: string) => fireEvent.click(railEntries().find(entry => entry.textContent!.startsWith(title))!);
+const openEntry = () => railEntries().find(entry => entry.getAttribute('aria-current') === 'true')?.textContent;
+const pressRail = (title: string) => fireEvent.click(railEntries().find(entry => entry.textContent!.startsWith(title))!);
 const press = (name: string) => fireEvent.click(within(dialog()).getByRole('button', { name: `${SETUP}.${name}` }));
 const search = (value: string) => fireEvent.input(within(dialog()).getByTestId('drops-items-search'), { target: { value } });
 const group = (grouping: 'by_slot' | 'by_source') => fireEvent.click(within(dialog()).getByRole('button', { name: `${SETUP}.${grouping}` }));
@@ -178,7 +178,8 @@ const hide = (edit: (filters: DatabaseFilters) => void) =>
 		edit(filters);
 		setDropsFilters(player, filters);
 	});
-const HIDDEN_BAR = (total: number, ticked: number) => `${SETUP}.hidden_bar total=${total}${SETUP}.hidden_still_simmed ticked=${ticked}${SETUP}.clear_hidden`;
+const HIDDEN_BAR = (total: number, selected: number) =>
+	`${SETUP}.hidden_bar total=${total}${SETUP}.hidden_still_simmed selected=${selected}${SETUP}.clear_hidden`;
 const hiddenToggle = (total: number) => within(dialog()).getByRole('button', { name: `${SETUP}.hidden_bar total=${total}` });
 const hiddenRowIds = () => {
 	const sheet = within(dialog()).queryByRole('region', { name: /hidden_bar/ });
@@ -206,15 +207,15 @@ afterEach(() => {
 });
 
 describe('DropsSetup', () => {
-	it('picks nothing on fresh storage and lists no item', () => {
+	it('selects nothing on fresh storage and lists no item', () => {
 		expect(chips()).toEqual([]);
 		expect(screen.getByText(`${SETUP}.sources_empty`)).toBeTruthy();
 		expect(screen.getByText(`${SETUP}.empty`)).toBeTruthy();
 		expect(chooseButton().hasAttribute('disabled') || chooseButton().getAttribute('aria-disabled') === 'true').toBe(true);
 	});
 
-	it('ticks the endgame dungeons from the quick pick, shows the fully ticked Dungeons as one chip, and clears them', () => {
-		tickEndgame();
+	it('selects the endgame dungeons from the quick pick, shows the fully selected Dungeons as one chip, and clears them', () => {
+		selectEndgame();
 
 		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual([...BRS_LEAVES, key(STRATHOLME, RIVENDARE), key(STRATHOLME, BARTHILAS)].sort());
 		expect(chips()).toEqual([`${DUNGEONS}8`]);
@@ -225,7 +226,7 @@ describe('DropsSetup', () => {
 		expect(screen.getByText(`${SETUP}.sources_empty`)).toBeTruthy();
 	});
 
-	it('offers the picks the tree has a source for, adds to the ticks, and leaves out My professions with no crafted source', () => {
+	it('offers the picks the tree has a source for, adds to the selection, and leaves out My professions with no crafted source', () => {
 		expect(
 			within(screen.getByRole('group', { name: `${SETUP}.quick_picks_title` }))
 				.getAllByRole('button')
@@ -242,7 +243,7 @@ describe('DropsSetup', () => {
 		);
 	});
 
-	it('finds sources by name, grouped by category with a boss’s zone, and ticks a zone from its hit', () => {
+	it('finds sources by name, grouped by category with a boss’s zone, and selects a zone from its hit', () => {
 		searchSources('b');
 		expect(screen.queryByRole('listbox')).toBeNull();
 
@@ -272,7 +273,7 @@ describe('DropsSetup', () => {
 		expect((searchBox() as HTMLInputElement).value).toBe('b');
 	});
 
-	it('picks the highlighted hit with Enter and keeps the list open', () => {
+	it('selects the highlighted hit with Enter and keeps the list open', () => {
 		searchSources('rivendare');
 		fireEvent.keyDown(searchBox(), { key: 'Enter' });
 
@@ -288,8 +289,8 @@ describe('DropsSetup', () => {
 		expect(searchBox().getAttribute('aria-expanded')).toBe('true');
 	});
 
-	it('shows a partly ticked zone as one chip with its ticked bosses and their items, and unticks them all from it', () => {
-		tickSpireButWyrmthalak();
+	it('shows a partly selected zone as one chip with its selected bosses and their items, and deselects them all from it', () => {
+		selectSpireButWyrmthalak();
 
 		expect(chips()).toEqual(['Blackrock Spire2/34', `${WORLD_DROPS}1`]);
 
@@ -300,7 +301,7 @@ describe('DropsSetup', () => {
 	});
 
 	it('opens the source list from a chip on its category’s tab, over the tab it showed last, with a zone’s sources folded out', () => {
-		tickSpireButWyrmthalak();
+		selectSpireButWyrmthalak();
 		browse();
 		fireEvent.click(within(sourcesDialog()).getAllByRole('tab')[2]);
 		expect(shownTab()).toBe(`${WORLD_DROPS}1/1`);
@@ -318,7 +319,7 @@ describe('DropsSetup', () => {
 	});
 
 	it('focuses the box of the tile a chip opens the source list on', async () => {
-		tickSpireButWyrmthalak();
+		selectSpireButWyrmthalak();
 
 		fireEvent.click(showButton(SPIRE_CHIP));
 
@@ -326,7 +327,7 @@ describe('DropsSetup', () => {
 	});
 
 	it('returns focus to the search when the chip that opened the source list is gone at its close', async () => {
-		tickSpireButWyrmthalak();
+		selectSpireButWyrmthalak();
 		showButton(SPIRE_CHIP).focus();
 		fireEvent.click(showButton(SPIRE_CHIP));
 		fireEvent.click(box(SPIRE_TILE));
@@ -338,26 +339,26 @@ describe('DropsSetup', () => {
 		await waitFor(() => expect(document.activeElement).toBe(searchBox()));
 	});
 
-	it('describes a zone chip by its picked and unpicked sources, and a category chip not at all', () => {
-		tickSpireButWyrmthalak();
+	it('describes a zone chip by its selected and deselected sources, and a category chip not at all', () => {
+		selectSpireButWyrmthalak();
 
 		const spire = showButton(SPIRE_CHIP);
 		expect(document.getElementById(spire.getAttribute('aria-describedby')!)!.textContent).toBe(
-			`${SETUP}.sources_picked names=General Drakkisath, Warchief Rend Blackhand. ${SETUP}.sources_not_picked names=Overlord Wyrmthalak`,
+			`${SETUP}.sources_selected names=General Drakkisath, Warchief Rend Blackhand. ${SETUP}.sources_not_selected names=Overlord Wyrmthalak`,
 		);
 		expect(showButton(WORLD_DROPS).hasAttribute('aria-describedby')).toBe(false);
 	});
 
-	it('counts the ticked sources’ items in the Sources header as the Items card does, the worn one left out, and nothing with no tick', () => {
+	it('counts the selected sources’ items in the Sources header as the Items card does, the worn one left out, and nothing with no selection', () => {
 		expect(text('drops-sources-items')).toBe('');
 
-		tickEndgame();
+		selectEndgame();
 
 		expect(text('drops-sources-items')).toBe(`${SETUP}.item_count count=7`);
-		expect(text('drops-items-ticked')).toBe(`${SETUP}.items_ticked ticked=7 total=7`);
+		expect(text('drops-items-selected')).toBe(`${SETUP}.items_selected selected=7 total=7`);
 	});
 
-	it('browses every category as tabs of tiles, ticks a zone from its tile and one boss from inside it', () => {
+	it('browses every category as tabs of tiles, selects a zone from its tile and one boss from inside it', () => {
 		browse();
 
 		expect(tabs()).toEqual([`${DUNGEONS}0/2`, 'bulk_tab.drops.sources.categories.drop_raid0/1', `${WORLD_DROPS}0/1`]);
@@ -392,10 +393,10 @@ describe('DropsSetup', () => {
 		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual(BRS_LEAVES);
 	});
 
-	it('counts the ticked items on the card, the worn one left out, with a tile for each slot the list reaches', () => {
-		tickEndgame();
+	it('counts the selected items on the card, the worn one left out, with a tile for each slot the list reaches', () => {
+		selectEndgame();
 
-		expect(text('drops-items-ticked')).toBe(`${SETUP}.items_ticked ticked=7 total=7`);
+		expect(text('drops-items-selected')).toBe(`${SETUP}.items_selected selected=7 total=7`);
 		expect(screen.queryByTestId('drops-items-hidden')).toBeNull();
 		expect(tiles()).toEqual([
 			`${slotName(BulkSimItemSlot.ItemSlotHands)} 4/4 checked`,
@@ -405,7 +406,7 @@ describe('DropsSetup', () => {
 
 		act(() => patchBulkState(player, { dropsExcluded: [MARK, DEATH_GRIPS] }, ['settings']));
 
-		expect(text('drops-items-ticked')).toBe(`${SETUP}.items_ticked ticked=5 total=7`);
+		expect(text('drops-items-selected')).toBe(`${SETUP}.items_selected selected=5 total=7`);
 		expect(tiles()).toEqual([
 			`${slotName(BulkSimItemSlot.ItemSlotHands)} 3/4 mixed`,
 			`${slotName(BulkSimItemSlot.ItemSlotFinger)} 0/1 unchecked`,
@@ -413,25 +414,25 @@ describe('DropsSetup', () => {
 		]);
 	});
 
-	it('unticks every listed item from the card’s Clear, the worn one left alone, and turns Clear off with nothing ticked', () => {
+	it('deselects every listed item from the card’s Clear, the worn one left alone, and turns Clear off with nothing selected', () => {
 		const clear = () => screen.getByRole('button', { name: `${SETUP}.clear_items` }) as HTMLButtonElement;
 		expect(clear().disabled).toBe(true);
-		tickEndgame();
+		selectEndgame();
 
 		fireEvent.click(clear());
 
-		expect(text('drops-items-ticked')).toBe(`${SETUP}.items_ticked ticked=0 total=7`);
+		expect(text('drops-items-selected')).toBe(`${SETUP}.items_selected selected=0 total=7`);
 		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(NON_WORN);
 		expect(clear().disabled).toBe(true);
 	});
 
-	it('opens the dialog from the card on All, with every listed item once and each group’s ticked and listed counts', () => {
-		tickEndgame();
+	it('opens the dialog from the card on All, with every listed item once and each group’s selected and listed counts', () => {
+		selectEndgame();
 		expect(screen.queryByTestId('drops-items-dialog')).toBeNull();
 
 		openDialog();
 
-		expect(picked()).toBe(`${SETUP}.all7/7`);
+		expect(openEntry()).toBe(`${SETUP}.all7/7`);
 		expect(sorted(rowIds())).toEqual(sorted([...NON_WORN, WORN_ITEM_ID]));
 		expect(rail()).toEqual([
 			`${SETUP}.all7/7`,
@@ -446,7 +447,7 @@ describe('DropsSetup', () => {
 	});
 
 	it('lists each item once under All by source, a dungeon opening to its bosses, and under a boss only that boss’s rows', () => {
-		tickEndgame();
+		selectEndgame();
 		openDialog();
 		group('by_source');
 
@@ -454,22 +455,22 @@ describe('DropsSetup', () => {
 		expect(rowIds().filter(id => id === FELSTRIKER)).toHaveLength(1);
 		expect(sorted(rowIds())).toEqual(sorted([...NON_WORN, WORN_ITEM_ID]));
 
-		pick('Stratholme');
+		pressRail('Stratholme');
 
 		expect(rail()).toEqual([`${SETUP}.all7/7`, 'Blackrock Spire5/5', 'Stratholme3/3', 'Baron Rivendare2/2', 'Magistrate Barthilas1/1']);
-		expect(picked()).toBe(`${SETUP}.all7/7`);
+		expect(openEntry()).toBe(`${SETUP}.all7/7`);
 
-		pick('Baron Rivendare');
+		pressRail('Baron Rivendare');
 
 		expect(sorted(rowIds())).toEqual([FELSTRIKER, DRACORIAN]);
 
-		pick('Stratholme');
+		pressRail('Stratholme');
 
 		expect(rail()).toEqual([`${SETUP}.all7/7`, 'Blackrock Spire5/5', 'Stratholme3/3']);
 	});
 
-	it('ticks or unticks every item of a dungeon from its box in the source rail', () => {
-		tickEndgame();
+	it('selects or deselects every item of a dungeon from its box in the source rail', () => {
+		selectEndgame();
 		openDialog();
 		group('by_source');
 		const stratholme = () => railBox('Stratholme');
@@ -485,7 +486,7 @@ describe('DropsSetup', () => {
 	});
 
 	it('names an item’s first source with a count of the rest, and under a boss only the other sources', () => {
-		tickEndgame();
+		selectEndgame();
 		openDialog();
 
 		expect(within(row(FELSTRIKER)!).getByText('Warchief Rend Blackhand')).toBeTruthy();
@@ -497,42 +498,42 @@ describe('DropsSetup', () => {
 		).toEqual(['bulk_tab.drops.items.tags.mh', 'bulk_tab.drops.items.tags.oh']);
 
 		group('by_source');
-		pick('Blackrock Spire');
-		pick('Stratholme');
-		pick('Warchief Rend Blackhand');
+		pressRail('Blackrock Spire');
+		pressRail('Stratholme');
+		pressRail('Warchief Rend Blackhand');
 		expect(within(row(FELSTRIKER)!).queryByText('Warchief Rend Blackhand')).toBeNull();
 		expect(within(row(FELSTRIKER)!).getByText('Baron Rivendare')).toBeTruthy();
 
-		pick('Baron Rivendare');
+		pressRail('Baron Rivendare');
 		expect(within(row(FELSTRIKER)!).getByText('Warchief Rend Blackhand')).toBeTruthy();
 		expect(within(row(FELSTRIKER)!).queryByTestId('drops-source-more')).toBeNull();
 	});
 
-	it('opens the dialog from a slot tile by slot on that slot, and from Choose items again on the pick it closed with', () => {
-		tickEndgame();
+	it('opens the dialog from a slot tile by slot on that slot, and from Choose items again on the entry it closed on', () => {
+		selectEndgame();
 		openDialog();
 		group('by_source');
 		closeItems();
 
 		fireEvent.click(slotTile(BulkSimItemSlot.ItemSlotHands));
 
-		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`);
+		expect(openEntry()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`);
 		expect(sorted(rowIds())).toEqual(HANDS);
 
-		pick(slotName(BulkSimItemSlot.ItemSlotFinger));
+		pressRail(slotName(BulkSimItemSlot.ItemSlotFinger));
 		closeItems();
 		openDialog();
 
-		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotFinger)}1/1`);
+		expect(openEntry()).toBe(`${slotName(BulkSimItemSlot.ItemSlotFinger)}1/1`);
 
 		closeItems();
 		fireEvent.click(slotTile(BulkSimItemSlot.ItemSlotHands));
 
-		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`);
+		expect(openEntry()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`);
 	});
 
 	it('clears the dialog’s search when a slot tile opens it, and keeps it when Choose items does', () => {
-		tickEndgame();
+		selectEndgame();
 		openDialog();
 		search('claws');
 		closeItems();
@@ -540,7 +541,7 @@ describe('DropsSetup', () => {
 		fireEvent.click(slotTile(BulkSimItemSlot.ItemSlotFinger));
 
 		expect(searchValue()).toBe('');
-		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotFinger)}1/1`);
+		expect(openEntry()).toBe(`${slotName(BulkSimItemSlot.ItemSlotFinger)}1/1`);
 
 		search('claws');
 		closeItems();
@@ -550,7 +551,7 @@ describe('DropsSetup', () => {
 	});
 
 	it('scrolls the rail to the entry the dialog opens on', async () => {
-		tickEndgame();
+		selectEndgame();
 		const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
 		const scrolledTo = () => scrolled.mock.contexts.map(element => (element as Element).textContent);
 
@@ -558,7 +559,7 @@ describe('DropsSetup', () => {
 
 		expect(scrolledTo()).toEqual([`${slotName(BulkSimItemSlot.ItemSlotHandWeapon)}2/2`]);
 
-		pick(slotName(BulkSimItemSlot.ItemSlotFinger));
+		pressRail(slotName(BulkSimItemSlot.ItemSlotFinger));
 		closeItems();
 		await waitFor(() => expect(screen.queryByTestId('drops-items-dialog')).toBeNull());
 		scrolled.mockClear();
@@ -584,7 +585,7 @@ describe('DropsSetup', () => {
 			},
 		);
 		mount();
-		tickEndgame();
+		selectEndgame();
 		openDialog();
 
 		expect([...screen.getByTestId('virtual-list').children].map(shown => within(shown as HTMLElement).queryAllByTestId('drops-item-row').length)).toEqual([
@@ -593,45 +594,45 @@ describe('DropsSetup', () => {
 	});
 
 	it('goes back to All when the grouping changes', () => {
-		tickEndgame();
+		selectEndgame();
 		openDialog();
-		pick(slotName(BulkSimItemSlot.ItemSlotHands));
+		pressRail(slotName(BulkSimItemSlot.ItemSlotHands));
 		expect(sorted(rowIds())).toEqual(HANDS);
 
 		group('by_source');
 
-		expect(picked()).toBe(`${SETUP}.all7/7`);
+		expect(openEntry()).toBe(`${SETUP}.all7/7`);
 	});
 
-	it('moves the pick down and up the rail with the arrow keys, wrapping at the ends', () => {
-		tickEndgame();
+	it('moves the open entry down and up the rail with the arrow keys, wrapping at the ends', () => {
+		selectEndgame();
 		openDialog();
 
 		fireEvent.keyDown(dialog(), { key: 'ArrowDown' });
-		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`);
+		expect(openEntry()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`);
 		expect(sorted(rowIds())).toEqual(HANDS);
 
 		fireEvent.keyDown(dialog(), { key: 'ArrowUp' });
 		fireEvent.keyDown(dialog(), { key: 'ArrowUp' });
-		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHandWeapon)}2/2`);
+		expect(openEntry()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHandWeapon)}2/2`);
 		expect(sorted(rowIds())).toEqual([FELSTRIKER, BLACKBLADE, WORN_ITEM_ID]);
 	});
 
-	it('steps on from a picked boss once its dungeon is closed', () => {
-		tickEndgame();
+	it('steps on from an open boss once its dungeon is collapsed', () => {
+		selectEndgame();
 		openDialog();
 		group('by_source');
-		pick('Stratholme');
-		pick('Baron Rivendare');
-		pick('Stratholme');
+		pressRail('Stratholme');
+		pressRail('Baron Rivendare');
+		pressRail('Stratholme');
 
 		fireEvent.keyDown(dialog(), { key: 'ArrowDown' });
 
-		expect(picked()).toBe(`${SETUP}.all7/7`);
+		expect(openEntry()).toBe(`${SETUP}.all7/7`);
 	});
 
 	it('narrows the rows and the rail to the search', () => {
-		tickEndgame();
+		selectEndgame();
 		openDialog();
 
 		search('claws');
@@ -647,19 +648,19 @@ describe('DropsSetup', () => {
 	});
 
 	it('leaves the arrow keys to the focused list, and steps the rail from a row’s box', () => {
-		tickEndgame();
+		selectEndgame();
 		openDialog();
-		const before = picked();
+		const before = openEntry();
 
 		fireEvent.keyDown(screen.getByTestId('drops-item-list'), { key: 'ArrowDown' });
-		expect(picked()).toBe(before);
+		expect(openEntry()).toBe(before);
 
 		fireEvent.keyDown(within(listRows()[0]).getByRole('checkbox'), { key: 'ArrowDown' });
-		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`);
+		expect(openEntry()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`);
 	});
 
 	it('shows a dual wielder one weapon speed pair, as one list holds both hands', () => {
-		tickEndgame();
+		selectEndgame();
 		openDialog();
 		fireEvent.click(within(dialog()).getByTestId('drops-items-filters-button'));
 
@@ -668,7 +669,7 @@ describe('DropsSetup', () => {
 	});
 
 	it('takes the items the filters hide out of the list, counts them in the bar under it and in the rail’s counts and boxes, and stores the filters per spec', () => {
-		tickEndgame();
+		selectEndgame();
 		openDialog();
 		const settingsBefore = bulkState(player).v.settings;
 		const filtersButton = () => within(dialog()).getByTestId('drops-items-filters-button');
@@ -682,8 +683,8 @@ describe('DropsSetup', () => {
 		expect(loadStoredBulkDropsSettings(player)!.dropsFilters!.armorTypes).not.toContain(ArmorType.ArmorTypePlate);
 		expect(filtersButton().textContent).toBe('gear_tab.gear_picker.filters_button_active active=1');
 		expect(text('drops-items-hidden-bar')).toBe(HIDDEN_BAR(4, 4));
-		expect(text('drops-items-hidden')).toBe(`${SETUP}.hidden_items count=4 · ${SETUP}.hidden_still_simmed ticked=4${SETUP}.show_hidden`);
-		expect(text('drops-items-ticked')).toBe(`${SETUP}.items_ticked ticked=7 total=7`);
+		expect(text('drops-items-hidden')).toBe(`${SETUP}.hidden_items count=4 · ${SETUP}.hidden_still_simmed selected=4${SETUP}.show_hidden`);
+		expect(text('drops-items-selected')).toBe(`${SETUP}.items_selected selected=7 total=7`);
 		expect(rail().slice(0, 2)).toEqual([`${SETUP}.all7/7`, `${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`]);
 		expect(bulkState(player).dropsExcluded).toEqual([]);
 		expect(bulkState(player).v.settings).toBe(settingsBefore);
@@ -693,15 +694,15 @@ describe('DropsSetup', () => {
 
 		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(NON_WORN);
 
-		pick(slotName(BulkSimItemSlot.ItemSlotHands));
+		pressRail(slotName(BulkSimItemSlot.ItemSlotHands));
 
 		expect(rows()).toHaveLength(0);
 		expect(screen.queryByText(`${SETUP}.no_match`)).toBeNull();
 		expect(screen.getByText(`${SETUP}.hidden_all`)).toBeTruthy();
 	});
 
-	it('opens the hidden sheet from the bar, closes it from the bar or the backdrop, and unticks its items from Clear selected', () => {
-		tickEndgame();
+	it('opens the hidden sheet from the bar, closes it from the bar or the backdrop, and deselects its items from Clear selected', () => {
+		selectEndgame();
 		act(() => patchBulkState(player, { dropsExcluded: [DEATH_GRIPS] }, ['settings']));
 		hide(filters => (filters.armorTypes = filters.armorTypes.filter(type => type !== ArmorType.ArmorTypePlate)));
 		openDialog();
@@ -732,22 +733,22 @@ describe('DropsSetup', () => {
 
 		expect(hiddenRowIds()).toEqual([]);
 		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(HANDS);
-		expect(text('drops-items-hidden-bar')).toBe(`${SETUP}.hidden_bar total=4${SETUP}.hidden_none_ticked${SETUP}.clear_hidden`);
+		expect(text('drops-items-hidden-bar')).toBe(`${SETUP}.hidden_bar total=4${SETUP}.hidden_none_selected${SETUP}.clear_hidden`);
 		expect(clear().disabled).toBe(true);
 		expect(rail()[0]).toBe(`${SETUP}.all3/7`);
 		expect(text('drops-items-hidden')).toBe(`${SETUP}.hidden_items count=4${SETUP}.show_hidden`);
 	});
 
 	it('keeps a worn item the filters do not pass in the list, out of the sheet and out of every hidden count', () => {
-		tickEndgame();
+		selectEndgame();
 		hide(filters => (filters.weaponTypes = []));
 
-		expect(text('drops-items-hidden')).toBe(`${SETUP}.hidden_items count=2 · ${SETUP}.hidden_still_simmed ticked=2${SETUP}.show_hidden`);
+		expect(text('drops-items-hidden')).toBe(`${SETUP}.hidden_items count=2 · ${SETUP}.hidden_still_simmed selected=2${SETUP}.show_hidden`);
 		expect(tiles()[2]).toBe(`${slotName(BulkSimItemSlot.ItemSlotHandWeapon)} 2/2 · ${SETUP}.hidden_items count=2 checked`);
 
 		fireEvent.click(slotTile(BulkSimItemSlot.ItemSlotHandWeapon));
 
-		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHandWeapon)}2/2`);
+		expect(openEntry()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHandWeapon)}2/2`);
 		expect(rowIds()).toEqual([WORN_ITEM_ID]);
 		expect(text('drops-items-hidden-bar')).toBe(HIDDEN_BAR(2, 2));
 
@@ -759,29 +760,29 @@ describe('DropsSetup', () => {
 	});
 
 	it('opens the dialog from the card’s Show them on All, with the search cleared and the hidden sheet open', () => {
-		tickEndgame();
+		selectEndgame();
 		hide(filters => (filters.armorTypes = filters.armorTypes.filter(type => type !== ArmorType.ArmorTypePlate)));
 		openDialog();
-		pick(slotName(BulkSimItemSlot.ItemSlotFinger));
+		pressRail(slotName(BulkSimItemSlot.ItemSlotFinger));
 		search('mark');
 		closeItems();
 
 		fireEvent.click(screen.getByRole('button', { name: `${SETUP}.show_hidden` }));
 
-		expect(picked()).toBe(`${SETUP}.all7/7`);
+		expect(openEntry()).toBe(`${SETUP}.all7/7`);
 		expect(searchValue()).toBe('');
 		expect(hiddenToggle(4).getAttribute('aria-expanded')).toBe('true');
 		expect(hiddenRowIds()).toEqual(HANDS);
 	});
 
 	it('closes the hidden sheet on an entry with no hidden item, and opens the dialog from a slot tile with it closed', () => {
-		tickEndgame();
+		selectEndgame();
 		hide(filters => (filters.armorTypes = filters.armorTypes.filter(type => type !== ArmorType.ArmorTypePlate)));
 		fireEvent.click(screen.getByRole('button', { name: `${SETUP}.show_hidden` }));
 		expect(hiddenRowIds()).toEqual(HANDS);
 
-		pick(slotName(BulkSimItemSlot.ItemSlotFinger));
-		pick(slotName(BulkSimItemSlot.ItemSlotHands));
+		pressRail(slotName(BulkSimItemSlot.ItemSlotFinger));
+		pressRail(slotName(BulkSimItemSlot.ItemSlotHands));
 
 		expect(hiddenToggle(4).getAttribute('aria-expanded')).toBe('false');
 		expect(hiddenRowIds()).toEqual([]);
@@ -790,12 +791,12 @@ describe('DropsSetup', () => {
 		closeItems();
 		fireEvent.click(slotTile(BulkSimItemSlot.ItemSlotHands));
 
-		expect(picked()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`);
+		expect(openEntry()).toBe(`${slotName(BulkSimItemSlot.ItemSlotHands)}4/4`);
 		expect(hiddenRowIds()).toEqual([]);
 	});
 
-	it('ticks or unticks a slot’s found rows that are not worn from its box in the rail, with no buttons over the list', () => {
-		tickEndgame();
+	it('selects or deselects a slot’s found rows that are not worn from its box in the rail, with no buttons over the list', () => {
+		selectEndgame();
 		openDialog();
 
 		expect(within(dialog()).queryByRole('button', { name: `${SETUP}.clear_selection` })).toBeNull();
@@ -809,12 +810,12 @@ describe('DropsSetup', () => {
 	});
 
 	it('selects all or clears the found rows that are not worn below md, the hidden ones with them', () => {
-		tickEndgame();
+		selectEndgame();
 		hide(filters => (filters.armorTypes = filters.armorTypes.filter(type => type !== ArmorType.ArmorTypePlate)));
 		openDialog();
 		atWidth('phone');
 
-		pick(slotName(BulkSimItemSlot.ItemSlotHands));
+		pressRail(slotName(BulkSimItemSlot.ItemSlotHands));
 		expect(rows()).toHaveLength(0);
 		press('clear_selection');
 		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(HANDS);
@@ -825,13 +826,13 @@ describe('DropsSetup', () => {
 		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(HANDS.filter(id => id !== WEARABLE_ITEM_ID));
 
 		search('');
-		pick(slotName(BulkSimItemSlot.ItemSlotHandWeapon));
+		pressRail(slotName(BulkSimItemSlot.ItemSlotHandWeapon));
 		press('clear_selection');
 		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual(sorted([FELSTRIKER, BLACKBLADE, DRACORIAN, DEATH_GRIPS, LIONHEART]));
 	});
 
-	it('lists a worn item greyed out and unticked items unchecked', () => {
-		tickEndgame();
+	it('lists a worn item greyed out and deselected items unchecked', () => {
+		selectEndgame();
 		act(() => patchBulkState(player, { dropsExcluded: [MARK] }, ['settings']));
 		openDialog();
 
@@ -846,15 +847,15 @@ describe('DropsSetup', () => {
 	});
 
 	it('marks a row of an item that binds on equip with the BoE pill', () => {
-		tickEndgame();
+		selectEndgame();
 		openDialog();
 
 		expect(within(row(WEARABLE_ITEM_ID)!).getByTestId('drops-item-boe').textContent).toBe('bulk_tab.drops.results.boe');
 		expect(within(row(FELSTRIKER)!).queryByTestId('drops-item-boe')).toBeNull();
 	});
 
-	it('ticks a row from a press on its sources', () => {
-		tickEndgame();
+	it('selects a row from a press on its sources', () => {
+		selectEndgame();
 		openDialog();
 
 		fireEvent.click(within(row(FELSTRIKER)!).getByText('Warchief Rend Blackhand'));
@@ -872,7 +873,7 @@ describe('DropsSetup', () => {
 	});
 
 	it('rebuilds the list when the phase, the race or the gear changes', () => {
-		tickEndgame();
+		selectEndgame();
 		openDialog();
 		expect(row(ALLIANCE_ITEM_ID)).toBeTruthy();
 		expect(within(row(WEARABLE_ITEM_ID)!).getByRole('checkbox').getAttribute('aria-disabled')).not.toBe('true');
@@ -898,8 +899,8 @@ describe('DropsSetup', () => {
 		expect(rows()).toHaveLength(0);
 	});
 
-	it('stores one unticked row and ticks it again', () => {
-		tickEndgame();
+	it('stores one deselected row and selects it again', () => {
+		selectEndgame();
 		openDialog();
 
 		fireEvent.click(box('Reiver Claws'));
@@ -914,8 +915,8 @@ describe('DropsSetup', () => {
 });
 
 describe('DropsSetup by source below md', () => {
-	it('picks a dungeon from the chip row, and a boss from the row of its bosses under it', () => {
-		tickEndgame();
+	it('opens a dungeon from the chip row, and a boss from the row of its bosses under it', () => {
+		selectEndgame();
 		openDialog();
 		group('by_source');
 		atWidth('phone');
@@ -923,9 +924,9 @@ describe('DropsSetup by source below md', () => {
 		expect(rail()).toEqual([`${SETUP}.all7/7`, 'Blackrock Spire5/5', 'Stratholme3/3']);
 		expect(screen.queryByTestId('drops-items-subrail')).toBeNull();
 
-		pick('Stratholme');
+		pressRail('Stratholme');
 
-		expect(picked()).toBe('Stratholme3/3');
+		expect(openEntry()).toBe('Stratholme3/3');
 		expect(subrail()).toEqual([`${SETUP}.all_of name=Stratholme3/3`, 'Baron Rivendare2/2', 'Magistrate Barthilas1/1']);
 		expect(sorted(rowIds())).toEqual([FELSTRIKER, DRACORIAN, DEATH_GRIPS]);
 
@@ -935,16 +936,16 @@ describe('DropsSetup by source below md', () => {
 		expect(subrail()).toHaveLength(3);
 	});
 
-	it('steps the chip row on from a boss picked in the row of its bosses', () => {
-		tickEndgame();
+	it('steps the chip row on from a boss opened in the row of its bosses', () => {
+		selectEndgame();
 		openDialog();
 		group('by_source');
 		atWidth('phone');
-		pick('Stratholme');
+		pressRail('Stratholme');
 		fireEvent.click(within(screen.getByTestId('drops-items-subrail')).getByRole('button', { name: /^Baron Rivendare/ }));
 
 		fireEvent.keyDown(dialog(), { key: 'ArrowUp' });
 
-		expect(picked()).toBe('Stratholme3/3');
+		expect(openEntry()).toBe('Stratholme3/3');
 	});
 });

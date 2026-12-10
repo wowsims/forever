@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { dropsItemListFixture, dropsQuickPicksFixture, dropsTickedFixture, dropsTreeFixture } from '@testing/storybook/fixtures/bulk-drops';
+import { dropsItemListFixture, dropsQuickPicksFixture, dropsSelectedKeysFixture, dropsTreeFixture } from '@testing/storybook/fixtures/bulk-drops';
 import { fn } from 'storybook/test';
 
-import { dropsTickCount } from '../../model/drops/items';
+import { dropsSelectedCount } from '../../model/drops/items';
 import { DropsItemsCardView } from '../DropsItemsCard';
 import { DropsSourcesView } from '../DropsSources';
 import { DropsSetupView } from './DropsSetup';
@@ -15,12 +15,12 @@ const meta = {
 		sources: (
 			<DropsSourcesView
 				tree={dropsTreeFixture()}
-				ticked={dropsTickedFixture()}
-				onTick={fn()}
+				selectedKeys={dropsSelectedKeysFixture()}
+				onNodeSelectedChange={fn()}
 				quickPicks={dropsQuickPicksFixture()}
 				onQuickPick={fn()}
 				onBrowse={fn()}
-				items={dropsTickCount(dropsItemListFixture().items).total}
+				items={dropsSelectedCount(dropsItemListFixture().items).total}
 				searchRef={{ current: null }}
 			/>
 		),

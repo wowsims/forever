@@ -21,14 +21,14 @@ const meta = {
 		grouping: 'slot',
 		groups: bySlot,
 		parents: [],
-		picked: bySlot[0],
-		opened: new Set(),
-		onPick: fn(),
+		openGroup: bySlot[0],
+		expanded: new Set(),
+		onOpen: fn(),
 		onToggleParent: fn(),
-		onIncludedChange: fn(),
+		onItemsSelectedChange: fn(),
 		medium: true,
 	},
-	argTypes: { groups: { control: false }, parents: { control: false }, picked: { control: false }, opened: { control: false } },
+	argTypes: { groups: { control: false }, parents: { control: false }, openGroup: { control: false }, expanded: { control: false } },
 	decorators: [
 		Story => (
 			<div className="flex h-96 max-md:flex-col">
@@ -41,16 +41,16 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// A row per slot under All, each with a box and its ticked and listed counts.
+// A row per slot under All, each with a box and its selected and listed counts.
 export const BySlot: Story = {};
 
-// The first dungeon opened to its bosses, one of them picked.
+// The first dungeon expanded to its bosses, one of them open.
 export const BySource: Story = {
-	args: { grouping: 'source', groups: bySource, parents, picked: leaf, opened: new Set([parent.group.key]) },
+	args: { grouping: 'source', groups: bySource, parents, openGroup: leaf, expanded: new Set([parent.group.key]) },
 };
 
 // Below md the rail is a row of chips with no boxes.
 export const PhoneBySlot: Story = { args: { medium: false }, globals: phone };
 
-// By source a chip per dungeon, and a second row under it holds the picked dungeon's bosses.
+// By source a chip per dungeon, and a second row under it holds the open dungeon's bosses.
 export const PhoneBySource: Story = { args: { ...BySource.args, medium: false }, globals: phone };

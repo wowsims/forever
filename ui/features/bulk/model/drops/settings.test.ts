@@ -20,7 +20,7 @@ import {
 	setDropsExcluded,
 	setDropsFilters,
 	setDropsItemOrder,
-	setDropsItemsIncluded,
+	setDropsItemsSelected,
 	setDropsMetric,
 	setDropsOrder,
 	setDropsSources,
@@ -81,7 +81,7 @@ const sentIds = () => dropsRequestSettings(player).items.map(spec => spec.id);
 const settingsVersion = () => bulkState(player).v.settings;
 
 describe('dropsRequestSettings', () => {
-	it('sends the picked items sorted, one change at a time, with the enchant pool of the presets Gear has ticked', () => {
+	it('sends the selected items sorted, one change at a time, with the enchant pool of the presets Gear has ticked', () => {
 		setDropsSources(player, [DRAKKISATH]);
 		setEnchantPresetChecked(player, 'Agility', true);
 
@@ -93,15 +93,15 @@ describe('dropsRequestSettings', () => {
 		expect(settings.freezeRingSlot).toBe(0);
 	});
 
-	it('sends nothing worn and nothing the user unticked', () => {
+	it('sends nothing worn and nothing the user deselected', () => {
 		setDropsSources(player, [DRAKKISATH, WYRMTHALAK]);
-		setDropsItemsIncluded(player, [205], false);
+		setDropsItemsSelected(player, [205], false);
 
-		expect(dropsSetupFor(player).list.items.map(entry => [entry.item.id, entry.worn, entry.included])).toEqual([
-			[101, false, true],
-			[150, true, true],
-			[205, false, false],
-			[310, false, true],
+		expect(dropsSetupFor(player).list.items.map(entry => [entry.item.id, entry.worn, entry.excluded])).toEqual([
+			[101, false, false],
+			[150, true, false],
+			[205, false, true],
+			[310, false, false],
 		]);
 		expect(sentIds()).toEqual([101, 310]);
 	});
@@ -137,7 +137,7 @@ describe('dropsSetupFor level 45 cutoff', () => {
 	const PRINCESS = 'drop:2100:12201';
 	const leafKeys = () => dropsSetupFor(player).tree.flatMap(node => node.leafKeys);
 
-	it('leaves a dungeon whose loot needs at most level 44 out of the tree, and a stored tick on it sends nothing', () => {
+	it('leaves a dungeon whose loot needs at most level 44 out of the tree, and a stored selection of it sends nothing', () => {
 		items = [
 			...ITEMS,
 			item(400, ItemType.ItemTypeLegs, 2748, { sources: [drop(2748, ULDAMAN)], reqLvl: 44 }),
@@ -213,8 +213,8 @@ describe('Drops setters', () => {
 		const steps: Array<[() => void, () => unknown, unknown]> = [
 			[() => setDropsSources(player, [WYRMTHALAK, DRAKKISATH]), () => stored()?.dropsSources, [WYRMTHALAK, DRAKKISATH].sort()],
 			[() => setDropsExcluded(player, [310, 101, 310]), () => stored()?.dropsExcluded, [101, 310]],
-			[() => setDropsItemsIncluded(player, [205, 101], false), () => stored()?.dropsExcluded, [101, 205, 310]],
-			[() => setDropsItemsIncluded(player, [101], true), () => stored()?.dropsExcluded, [205, 310]],
+			[() => setDropsItemsSelected(player, [205, 101], false), () => stored()?.dropsExcluded, [101, 205, 310]],
+			[() => setDropsItemsSelected(player, [101], true), () => stored()?.dropsExcluded, [205, 310]],
 			[() => setDropsTarget(player, 0.5), () => stored()?.dropsTarget, 0.5],
 		];
 		for (const [step, stored, expected] of steps) {
@@ -233,7 +233,7 @@ describe('Drops setters', () => {
 		expect([bulkState(player).dropsView, stored()?.dropsView, settingsVersion()]).toEqual(['items', 'items', before]);
 	});
 
-	it('stores the Bosses order without recounting', () => {
+	it('stores the Sources order without recounting', () => {
 		const before = settingsVersion();
 		setDropsOrder(player, 'upgrades');
 		expect([bulkState(player).dropsOrder, stored()?.dropsOrder, settingsVersion()]).toEqual(['upgrades', 'upgrades', before]);
@@ -263,7 +263,7 @@ describe('Drops setters', () => {
 });
 
 describe('Drops filters', () => {
-	it('leave a ticked item the filters hide in the request', () => {
+	it('leave a selected item the filters hide in the request', () => {
 		setDropsSources(player, [DRAKKISATH]);
 		const sent = sentIds();
 		expect(sent).toContain(CHEST.id);

@@ -34,20 +34,20 @@ import { BulkRankingList } from '../BulkRankingList';
 import { BulkResultRowView } from '../BulkResults/BulkResultRow';
 import { BulkResultSlots } from '../BulkResults/BulkResultSlots';
 import { BulkResultsCsvButton } from '../BulkResultsCsvButton';
-import { DropsBossCardView } from '../DropsBossCard';
 import { DropsItemLabel } from '../DropsItemLabel';
 import { DropsSlotSection } from '../DropsSlotSection';
+import { DropsSourceCardView } from '../DropsSourceCard';
 import { DropsSummaryView } from '../DropsSummary';
 
 const t = (key: string, options: { name?: string; from?: number; to?: number } = {}) => i18n.t(`bulk_tab.drops.results.${key}`, options);
 
 export interface DropsResultsViewProps {
-	/** Set once the gear or the picks are no longer the run's. Its notice takes the place of the "Next upgrades only" one. */
+	/** Set once the gear or the selection are no longer the run's. Its notice takes the place of the "Next upgrades only" one. */
 	stale?: { title: string; text: string; action: ReactNode } | null;
 	summary: ReactNode;
 	view: BulkDropsView;
 	onViewChange: (view: BulkDropsView) => void;
-	/** The Bosses view's order. */
+	/** The Sources view's order. */
 	order: BulkDropsOrder;
 	/** Offers the Combined gain order, on a run with combined results. */
 	combinedOrder: boolean;
@@ -168,8 +168,8 @@ const DropsRerunButton = ({ onRun }: { onRun: () => void }) => {
 
 const staleText = (stale: DropsStale): string => {
 	if (stale.kind === 'gear') return t('stale.gear');
-	if (stale.kind === 'metric') return t('stale.picks');
-	return stale.from === stale.to ? t('stale.picks') : t('stale.picks_count', { from: stale.from, to: stale.to });
+	if (stale.kind === 'metric') return t('stale.setup');
+	return stale.from === stale.to ? t('stale.setup') : t('stale.setup_count', { from: stale.from, to: stale.to });
 };
 
 // Long enough to reach the button.
@@ -198,12 +198,12 @@ const DropsResultsPane = ({ results, runSources, runFaction, runMetric, combined
 	}
 	const { originalGearResults: current, currentGear, iterations } = results;
 	const gear = usePlayerStore('gear');
-	const runPicks = useBulkState(slice => slice.dropsRunPicks);
-	const { pickedIds } = useDropsSetup();
+	const runSelectedIds = useBulkState(slice => slice.dropsRunSelectedIds);
+	const { selectedIds } = useDropsSetup();
 	const metric = PRECISION_METRICS[useDropsMetric().shown];
 	const stale = useMemo(
-		() => dropsStale(results, gear, { picks: runPicks, metric: runMetric }, { picks: pickedIds, metric }),
-		[results, gear, runPicks, runMetric, pickedIds, metric],
+		() => dropsStale(results, gear, { selectedIds: runSelectedIds, metric: runMetric }, { selectedIds, metric }),
+		[results, gear, runSelectedIds, runMetric, selectedIds, metric],
 	);
 
 	const db = player.sim.db;
@@ -222,12 +222,12 @@ const DropsResultsPane = ({ results, runSources, runFaction, runMetric, combined
 	const unit = i18n.t(`sidebar.results.metrics.${metricKeyOf(runMetric)}.label`);
 	const filterCard = source === null ? undefined : run.cards.find(card => card.key === source);
 
-	const selectCard = (key: string) => {
+	const filterByCard = (key: string) => {
 		setSource(key);
 		setDropsView(player, 'items');
 	};
 	// The equip stays on the Upgrades side. Its announcement offers the same run again, with the gear it starts on as baseline.
-	// The toast renders outside the tab, so its button reads the picks through a provider of its own.
+	// The toast renders outside the tab, so its button reads the selection through a provider of its own.
 	const equip = (row: BulkRankedResult) => {
 		const toastId = equipAndToast(host, row, text => ({
 			delay: RERUN_TOAST_DELAY,
@@ -298,7 +298,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, runMetric, combined
 			filter={filterCard ? { label: filterCard.text, onClear: () => setSource(null) } : null}
 			// The rank follows the Recommended order alone.
 			cards={cards.map((card, index) => (
-				<DropsBossCardView
+				<DropsSourceCardView
 					key={card.key}
 					rank={order === 'recommended' && card.upgrades > 0 ? index + 1 : null}
 					label={card.label}
@@ -307,8 +307,8 @@ const DropsResultsPane = ({ results, runSources, runFaction, runMetric, combined
 					upgrades={card.upgrades}
 					total={card.total}
 					combined={card.combined}
-					selected={source === card.key}
-					onSelect={() => selectCard(card.key)}
+					filtering={source === card.key}
+					onFilter={() => filterByCard(card.key)}
 				/>
 			))}
 			items={

@@ -6,20 +6,20 @@ import { VirtualList } from '@ui-kit/VirtualList';
 import { type KeyboardEvent, useId, useRef } from 'react';
 import { useMeasure } from 'react-use';
 
-import { type DropsItem, dropsPickableIds, dropsTickCount } from '../../model/drops/items';
+import { type DropsItem, dropsSelectableIds, dropsSelectedCount } from '../../model/drops/items';
 import { DropsItemRow, type DropsItemRowProps } from '../DropsItemRow';
 
 export interface DropsItemsListProps {
-	/** The picked entry's items the filters pass. */
+	/** The open entry's items the filters pass. */
 	shown: readonly DropsItem[];
-	/** The picked entry's items the filters hide, which the sheet lists. */
+	/** The open entry's items the filters hide, which the sheet lists. */
 	hidden: readonly DropsItem[];
 	sheetOpen: boolean;
 	onSheetOpenChange: (open: boolean) => void;
-	/** An item's sources but the one the rail entry picks. */
+	/** An item's sources but the one the rail entry names. */
 	sourcesOf: (entry: DropsItem) => readonly string[];
 	/** Called with one row's id, or with the hidden ids from Clear selected. */
-	onIncludedChange: DropsItemRowProps['onIncludedChange'];
+	onItemsSelectedChange: DropsItemRowProps['onItemsSelectedChange'];
 	medium: boolean;
 }
 
@@ -40,7 +40,7 @@ interface HiddenBarProps {
 	hidden: readonly DropsItem[];
 	open: boolean;
 	onToggle: () => void;
-	onIncludedChange: DropsItemsListProps['onIncludedChange'];
+	onItemsSelectedChange: DropsItemsListProps['onItemsSelectedChange'];
 	/** The label's id, which names the sheet. */
 	labelId: string;
 }
@@ -49,8 +49,8 @@ interface HiddenBarProps {
 // press anywhere on the bar but Clear selected opens or closes the sheet, and the label, the collapsible's trigger, is
 // the keyboard's way in. The bar lights up under the pointer as a whole, so the label has no hover colour of its own.
 // The sheet opens upward, so the chevron points up while it is closed.
-const HiddenBar = ({ hidden, open, onToggle, onIncludedChange, labelId }: HiddenBarProps) => {
-	const { ticked, total } = dropsTickCount(hidden);
+const HiddenBar = ({ hidden, open, onToggle, onItemsSelectedChange, labelId }: HiddenBarProps) => {
+	const { selected, total } = dropsSelectedCount(hidden);
 	return (
 		<div
 			className="flex min-h-10 shrink-0 cursor-pointer flex-wrap content-center items-center gap-x-4 border-t border-border bg-table-odd px-2 py-1 text-sm text-gray-400 hover:bg-gray-800"
@@ -62,15 +62,15 @@ const HiddenBar = ({ hidden, open, onToggle, onIncludedChange, labelId }: Hidden
 				{t('hidden_bar', { total })}
 			</Collapsible.Trigger>
 			<span className="max-md:order-last max-md:basis-full max-md:text-xs">
-				{ticked > 0 ? t('hidden_still_simmed', { ticked }) : t('hidden_none_ticked')}
+				{selected > 0 ? t('hidden_still_simmed', { selected }) : t('hidden_none_selected')}
 			</span>
 			{/* A link button takes no press while it is off, so the press would reach the bar and toggle the sheet. */}
 			<Button
 				variant="link"
 				size="sm"
 				className="ms-auto disabled:pointer-events-auto"
-				disabled={ticked === 0}
-				onClick={() => onIncludedChange(dropsPickableIds(hidden), false)}>
+				disabled={selected === 0}
+				onClick={() => onItemsSelectedChange(dropsSelectableIds(hidden), false)}>
 				{t('clear_hidden')}
 			</Button>
 			<Icon name={open ? 'chevron-down' : 'chevron-up'} fixedWidth className="shrink-0" />
@@ -78,9 +78,9 @@ const HiddenBar = ({ hidden, open, onToggle, onIncludedChange, labelId }: Hidden
 	);
 };
 
-// The picked entry's items, with a bar pinned under them that counts the ones the filters hide and opens them in a sheet
+// The open entry's items, with a bar pinned under them that counts the ones the filters hide and opens them in a sheet
 // over the list's lower part, the rest of the list dimmed and inert behind a backdrop that closes the sheet.
-export const DropsItemsList = ({ shown, hidden, sheetOpen, onSheetOpenChange, sourcesOf, onIncludedChange, medium }: DropsItemsListProps) => {
+export const DropsItemsList = ({ shown, hidden, sheetOpen, onSheetOpenChange, sourcesOf, onItemsSelectedChange, medium }: DropsItemsListProps) => {
 	const listRef = useRef<HTMLDivElement>(null);
 	const sheetRef = useRef<HTMLDivElement>(null);
 	const sheetLabelId = useId();
@@ -94,7 +94,13 @@ export const DropsItemsList = ({ shown, hidden, sheetOpen, onSheetOpenChange, so
 			renderRow={index => (
 				<div className="grid h-full gap-x-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
 					{items.slice(index * columns, (index + 1) * columns).map(entry => (
-						<DropsItemRow key={entry.item.id} entry={entry} sources={sourcesOf(entry)} onIncludedChange={onIncludedChange} medium={medium} />
+						<DropsItemRow
+							key={entry.item.id}
+							entry={entry}
+							sources={sourcesOf(entry)}
+							onItemsSelectedChange={onItemsSelectedChange}
+							medium={medium}
+						/>
 					))}
 				</div>
 			)}
@@ -141,7 +147,7 @@ export const DropsItemsList = ({ shown, hidden, sheetOpen, onSheetOpenChange, so
 					hidden={hidden}
 					open={sheetOpen}
 					onToggle={() => onSheetOpenChange(!sheetOpen)}
-					onIncludedChange={onIncludedChange}
+					onItemsSelectedChange={onItemsSelectedChange}
 					labelId={sheetLabelId}
 				/>
 			)}

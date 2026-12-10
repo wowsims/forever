@@ -11,8 +11,8 @@ import { wornIdSet } from './items';
 import { dropsNewItem } from './results';
 
 /**
- * A Drops request's cache read: its key, the baseline as the request sends it, and the stored rows of each pick the cache
- * holds. A pick's candidates never hold another pick, so each pick is cached on its own.
+ * A Drops request's cache read: its key, the baseline as the request sends it, and the stored rows of each selected
+ * item the cache holds. A selected item's candidates never hold another one, so each is cached on its own.
  */
 export interface DropsCacheHits {
 	key: string;
@@ -43,7 +43,7 @@ export const dropsUncachedSettings = (bulkSettings: BulkSettings, hits: DropsCac
 });
 
 /**
- * What a Drops run sends: the picks the cache does not hold. With every pick cached it sends an empty candidate list,
+ * What a Drops run sends: the selected items the cache does not hold. With all cached it sends an empty candidate list,
  * which sims the baseline alone and goes with no bulk settings, since settings with no candidates have the sim generate them.
  */
 export const dropsUncachedRequest = (
@@ -83,13 +83,13 @@ const cachedRow = (sim: Sim, baseline: EquipmentSpec, row: DropsCacheRow): TopGe
 	};
 };
 
-/** The run's rows, then the cached picks' rows, which pair with the baseline only and tie with the others by their own iterations. */
+/** The run's rows, then the cached items' rows, which pair with the baseline only and tie with the others by their own iterations. */
 export const withDropsCachedRows = (sim: Sim, result: CoreBulkSimResult, hits: DropsCacheHits): CoreBulkSimResult => ({
 	...result,
 	topGearResults: [...result.topGearResults, ...[...hits.rows.values()].flat().map(row => cachedRow(sim, hits.baseline, row))],
 });
 
-/** Stores a finished run's own rows under each pick it sent, an empty list for a pick that made no candidate. */
+/** Stores a finished run's own rows under each item it sent, an empty list for an item that made no candidate. */
 export const storeDropsRows = (hits: DropsCacheHits, sent: BulkSettings, result: CoreBulkSimResult, currentGear: Gear): Promise<void> => {
 	const worn = wornIdSet(currentGear);
 	const rowsById = new Map(sent.items.map(item => [item.id, [] as DropsCacheRow[]]));

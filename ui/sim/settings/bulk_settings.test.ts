@@ -10,13 +10,13 @@ import { specStorageKey } from '../state/storage_keys';
 import { BULK_SIM_DEFAULT_TOP_RESULTS } from '../wasm/bulk_sim/constants_auto_gen';
 import {
 	type BulkDropsStored,
-	loadStoredBatchEncounter,
 	loadStoredBulkDropsSettings,
 	loadStoredBulkMode,
+	loadStoredBulkRunEncounter,
 	loadStoredBulkTopResults,
-	storeBatchEncounter,
 	storeBulkDropsSettings,
 	storeBulkMode,
+	storeBulkRunEncounter,
 	storeBulkTopResults,
 } from './bulk_settings';
 
@@ -32,20 +32,20 @@ describe('loadStoredBulkTopResults', () => {
 	});
 });
 
-describe('loadStoredBatchEncounter', () => {
+describe('loadStoredBulkRunEncounter', () => {
 	it('loads nothing stored as null and a blob that does not parse as off', () => {
 		const player = playerOn();
-		expect(loadStoredBatchEncounter(player)).toBeNull();
+		expect(loadStoredBulkRunEncounter(player)).toBeNull();
 
-		player.sim.env.storage.setItem(specStorageKey(PlayerSpecs.DpsWarrior, 'bulk-batch-encounter.v1'), '{');
+		player.sim.env.storage.setItem(specStorageKey(PlayerSpecs.DpsWarrior, 'bulk-run-encounter.v1'), '{');
 
-		expect(loadStoredBatchEncounter(player)).toEqual(BulkEncounterRef.create());
+		expect(loadStoredBulkRunEncounter(player)).toEqual(BulkEncounterRef.create());
 	});
 
 	it('loads the stored pick back', () => {
 		const player = playerOn();
-		storeBatchEncounter(player, BulkEncounterRef.create({ name: 'Council' }));
-		expect(loadStoredBatchEncounter(player)).toEqual(BulkEncounterRef.create({ name: 'Council' }));
+		storeBulkRunEncounter(player, BulkEncounterRef.create({ name: 'Council' }));
+		expect(loadStoredBulkRunEncounter(player)).toEqual(BulkEncounterRef.create({ name: 'Council' }));
 	});
 });
 

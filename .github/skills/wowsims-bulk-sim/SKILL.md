@@ -46,7 +46,7 @@ paths and TypeScript adds no floats.
   and `estimate.ts` (the run card's estimate).
 - Feature:
     - `ui/features/bulk/model/run/run.ts` (`runBulkBatch`, cancel, combination refresh), `run/core_sim.ts`,
-      `batch_encounter.ts`, `results/tie_chains.ts` and `gear/settings.ts`.
+      `run_encounter.ts`, `results/tie_chains.ts` and `gear/settings.ts`.
     - Components are under `ui/features/bulk/components/`. The tab is `ui/app/tabs/BulkTabBody.tsx`.
     - `ui/sim/settings/bulk_settings.ts` stores the settings, the enchant presets, the mode and the Builds picks.
 - Builds mode, `ui/features/bulk/model/builds/`: `builds.ts` (the planner: `bulkGearSetSetups`, `bulkBundlePlans`,
@@ -58,7 +58,7 @@ paths and TypeScript adds no floats.
   `useBulkBuildsPlan` (null outside Builds) hands them to the Builds column and the run card.
 - Drops mode, in `ui/features/bulk/model/drops/`:
     - `sources.ts` holds the source leaf keys, labels and tree.
-    - `items.ts` holds the pickable list, and `filters.ts` the items dialog's search and filters.
+    - `items.ts` holds the item list and its selection, and `filters.ts` the items dialog's search and filters.
     - `settings.ts` holds the setters and `dropsRequestSettings`.
     - `results.ts` holds `dropsGap`. It groups the rows by item and by source. For the Items view by slot, it groups
       them by slot group.
@@ -69,8 +69,8 @@ paths and TypeScript adds no floats.
     - `DropsSetup` holds the `DropsSources` card, `DropsSourcesDialog`, the `DropsItemsCard` summary and
       `DropsItemsDialog`.
     - `DropsRunCount` sits in the run card.
-    - `DropsResults` holds `DropsSummary`, `DropsBossCard`, `DropsItemLabel` and `DropsSlotSection`.
-    - `DropsTickRow` is a row of the items dialog's rail, with a tick box.
+    - `DropsResults` holds `DropsSummary`, `DropsSourceCard`, `DropsItemLabel` and `DropsSlotSection`.
+    - `DropsRailRow` is a row of the items dialog's rail, with a box that selects its items.
     - `DropsSourceList` shows an item's first source, and every source behind a `+N` popover.
     - `DropsItemIcon` shows an item's framed icon with its item level.
 - Components the modes share, under `ui/features/bulk/components/`:
@@ -379,8 +379,8 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
 - The encounter, settings and build overrides stay out of the hash. But a settings entry without Enchanting strips the
   ring enchants from the baseline and the candidates, which are hashed. So the seed moves with it. A fixed RNG seed
   takes precedence, and `lastUsedRngSeed` records the seed actually used.
-- Under `single_change` (Drops) the hash takes `BulkSettings` without its `items`, and no candidate list. So adding a
-  pick reseeds no other pick. A cached pick's rows, a new pick's and a baseline simmed alone share one seed.
+- Under `single_change` (Drops) the hash takes `BulkSettings` without its `items`, and no candidate list. So selecting
+  another item reseeds no other item. A cached item's rows, a new item's and a baseline simmed alone share one seed.
 - `Sim.makeBulkSimRequest` builds the request `runBulkSim` sends, seed included, without the generated candidates and
   the bulk gear database.
 - `buildTieChains` boxes each row with the rows below it that tie with it. A row joins a box only by its test against
@@ -429,7 +429,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
 - The batch has three modes:
     - Gear crosses the picked items and the enchant presets under the current encounter, settings, talents and
       rotation. It is labelled Combinations, so it does not read as the Gear tab.
-    - Drops sims each picked item from the ticked sources on its own (below).
+    - Drops sims each selected item from the selected sources on its own (below).
     - Builds has two columns (`BulkBuildsColumns`), Builds and Encounters, the first the wider. It runs every ticked
       bundle on every ticked encounter.
 - Upgrades on the side switch (`SimSideSwitch`) opens the batch tab. On that side `BulkModeTabs` takes the place of the
@@ -443,23 +443,24 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       tools being turned off.
     - `bulkRunMode` is the mode a batch runs in. With power tools off a stored Builds runs as Gear, and a stored Drops
       stays Drops.
-- Gear and Drops hold the Batch encounter block (`BatchEncounter`, `BulkSlice.batchEncounter`) in the run card. It is
+- Gear and Drops hold the run encounter block (`BulkRunEncounter`, `BulkSlice.runEncounter`) in the run card. It is
   one dropdown (`EncounterChoice`, as in the single sim's encounter picker), stored per spec under
-  `bulk-batch-encounter.v1` as a `BulkEncounterRef`.
+  `bulk-run-encounter.v1` as a `BulkEncounterRef`.
     - The empty ref is "Current encounter", and the run uses the Encounter tab.
     - A picked preset or saved encounter from `pickableBulkEncounters` runs as `BulkSimOverrides.encounter`. The
       results name it.
     - A ref whose encounter is gone reads as Current encounter and stays stored.
     - Builds shows no block (`BulkSettings` passes none while the Builds plan exists). Its plan never reads the ref.
     - The block never writes the Encounter tab.
-    - A pick bumps `settings`, since the Drops count leaves out the picks the cache holds for the encounter.
-- **Drops** answers which drop from the ticked sources beats the worn gear.
+    - A pick bumps `settings`, since the Drops count leaves out the selected items the cache holds for the encounter.
+- **Drops** answers which drop from the selected sources beats the worn gear.
     - The Setup pane (`DropsSetup`) holds the Sources card (`DropsSources`) and the Items card.
-    - The run card holds `DropsRunCount` and the Batch encounter block, with no Top results field.
+    - The run card holds `DropsRunCount` and the run encounter block, with no Top results field.
     - With power tools on, a cog beside the run button opens the Target ± field (`DropsTargetField`), as Simulate's
       cog does (`BulkSettingsView.runPrecision`). The cog moves with the button into the dock's bar and is off during a run.
     - While the run button is off and the card shows no other reason, a line under it says what the run still needs
-      (`BulkSettingsView.hint`). Drops says to tick a source, or that no ticked item is left once a source is ticked.
+      (`BulkSettingsView.hint`). Drops says to select a source, or that no selected item is left once a source is
+      selected.
       Gear says to add an item while its count is under 2. A pending count, a run, a count error and a Builds card show
       none. With nothing to run, the iterations row shows a dash (`TotalIterations.empty`) and the estimate stays as it is.
     - Gear's Enchant presets group (`EnchantPresets`) is the one settings group under the run card. Its ticks are
@@ -474,39 +475,41 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       categories are `drop_dungeon`, `drop_raid` and `drop_world`, by the drop's `DropSource.difficulty`: 1, 2, and 0
       or unset.
     - The three drop categories share the `drop:` leaf keys, so the difficulty is not in a key. The tree reads it from
-      the source. A stored tick keeps its key whichever category shows it.
+      the source. A stored selection keeps its key whichever category shows it.
     - Each drop category lists zones, each with its bosses and then its other drops. After the zones come the drops
       with no zone (World Drop).
-- The Sources card (`DropsSources`) picks nodes of the tree. Each pick stores the node's leaf keys (`dropsTicksAfter`).
+- The Sources card (`DropsSources`) selects nodes of the tree. A selection stores the node's leaf keys
+  (`dropsSelectionAfter`).
     - Its header holds the item total, a Browse all button and a Clear link. The total is the Items card's count of
       listed non-worn items, and it is hidden at 0.
-    - Five quick picks add leaves to the ticks (`dropsQuickPicks`). A pick shows only when the tree has a leaf for it.
-        - Endgame dungeons ticks every zone of Dungeons whose level is `DROPS_ENDGAME_LEVEL` (55) or more
+    - Five quick picks add leaves to the selection (`dropsQuickPicks`). A pick shows only when the tree has a leaf for
+      it.
+        - Endgame dungeons selects every zone of Dungeons whose level is `DROPS_ENDGAME_LEVEL` (55) or more
           (`DropsSetupData.dungeonLevels`). The dungeon's level is the one below.
-        - All dungeons ticks every zone of Dungeons.
-        - My professions ticks the Crafted sources of the player's professions.
-        - Reputation ticks every faction, and World drops every leaf of World drops.
+        - All dungeons selects every zone of Dungeons.
+        - My professions selects the Crafted sources of the player's professions.
+        - Reputation selects every faction, and World drops every leaf of World drops.
     - The search (`dropsSourceSearch`) finds the zones and sources whose name holds the query in any case, from two
       letters on. It lists the hits by category, at most `DROPS_SEARCH_GROUP_LIMIT` (8) for each, with the matched
       text in bold.
-    - A press on a hit ticks or unticks its node and keeps the query and the list open.
-    - Chips read back the ticks (`dropsSourceChips`). Removing a chip unticks every leaf under its node.
-        - A fully ticked category is one chip.
-        - Under a partly ticked category, each zone with a tick is one chip. A partly ticked zone's chip shows its
-          ticked sources of all, as in "Scholomance 7/10", and counts the items of the ticked sources.
-        - In a category whose children are leaves, such as Crafted or Reputation, each ticked leaf is one chip.
+    - A press on a hit selects or deselects its node and keeps the query and the list open.
+    - Chips read back the selection (`dropsSourceChips`). Removing a chip deselects every leaf under its node.
+        - A fully selected category is one chip.
+        - Under a partly selected category, each zone with a selected leaf is one chip. A partly selected zone's chip
+          shows its selected sources of all, as in "Scholomance 7/10", and counts the items of the selected sources.
+        - In a category whose children are leaves, such as Crafted or Reputation, each selected leaf is one chip.
         - A press on a chip's name opens `DropsSourcesDialog` on its category's tab. A zone's or leaf's tile is
           scrolled into view and focused, and a zone's tile has its sources folded out. When the chip is gone at the
           close, focus goes to the search.
-        - A zone's chip lists the zone's sources in a tooltip, the unticked ones faded. Screen readers get the same
-          list as the chip's description, split into picked and not picked.
+        - A zone's chip lists the zone's sources in a tooltip, the deselected ones faded. Screen readers get the same
+          list as the chip's description, split into selected and not selected.
 - Browse all opens `DropsSourcesDialog`, with a tab per category and a tile per zone or source.
-    - Each tab counts its zones or sources with a tick. Only the open tab mounts its tiles.
-    - A tile's box ticks or unticks the whole node. A zone's tile counts its items and its sources, and a partly
-      ticked one says how many of each are ticked. Every label says "sources", never "bosses": a zone also holds
+    - Each tab counts its zones or sources with a selected leaf. Only the open tab mounts its tiles.
+    - A tile's box selects or deselects the whole node. A zone's tile counts its items and its sources, and a partly
+      selected one says how many of each are selected. Every label says "sources", never "bosses": a zone also holds
       drops no boss owns.
-    - A zone's tile folds out a toggle button per source. A ticked source is a `field` button with a check and an
-      unticked one an `outline-field` button with a plus.
+    - A zone's tile folds out a toggle button per source. A selected source is a `field` button with a check and a
+      deselected one an `outline-field` button with a plus.
 - Drops lists what a level-60 character still wears (`dropsLevelItems`, `DROPS_MIN_LEVEL` 45).
     - A dungeon's level (`dropsDungeonLevels`) is the highest `Player.requiredLevelOf` of every database item it drops,
       whatever the class or phase. A dungeon below 45 leaves the tree.
@@ -519,37 +522,37 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       keys and the tree until one of those changes, or the phase, the side or the class.
     - A worn item is listed but never sent.
 - The Items column is a summary card (`DropsItemsCard`). It shows:
-    - how many non-worn items are ticked, of how many are listed,
-    - how many of them the dialog's filters hide (`dropsHiddenIds`) and how many of those are ticked, with a Show them
-      link,
-    - a tile per slot with its ticked count. The tile's tooltip adds the slot's hidden count.
+    - how many non-worn items are selected, of how many are listed,
+    - how many of them the dialog's filters hide (`dropsHiddenIds`) and how many of those are selected, with a Show
+      them link,
+    - a tile per slot with its selected count. The tile's tooltip adds the slot's hidden count.
 - Every count on the card holds the items the filters hide. A worn item is in none of them.
 - Show them opens the dialog on All with the search cleared and the hidden sheet open.
-- The card's Clear link unticks every listed item, and the worn ones stay as they are. Screen readers hear it as
+- The card's Clear link deselects every listed item, and the worn ones stay as they are. Screen readers hear it as
   "Clear items", which tells it from the Sources card's Clear.
 - The card's Choose items button opens `DropsItemsDialog`, laid out like the gear picker.
     - A press on a slot's tile opens it By slot on that slot's entry (`dropsSlotRailKey`) and clears the dialog's
       search. Choose items opens it on the entry it closed with, the search kept.
-    - Each opening scrolls the rail to its picked entry.
+    - Each opening scrolls the rail to its open entry.
     - On top sit a search field, a Filters button and the By slot / By source switch.
-    - A rail holds All and then one entry per slot or source, each with its ticked and listed non-worn counts.
-    - The picked entry's items sit in a `VirtualList`. A row of it holds one item per `COLUMN_MIN_WIDTH` (480) pixels
-      of the list's width, three at most, so the items read across. A press, the hover and the tick box are each
-      item's own.
+    - A rail holds All and then one entry per slot or source, each with its selected and listed non-worn counts.
+    - The open entry's items sit in a `VirtualList`. A row of it holds one item per `COLUMN_MIN_WIDTH` (480) pixels
+      of the list's width, three at most, so the items read across. A press, the hover and the box are each item's
+      own.
     - The dialog is full size, as the stat sweep's is. The rail and the list fill its height.
     - By source, the rail lists each Sources tree node that holds sources (`dropsItemsBySourceParent`: a dungeon over
-      its bosses, a category over its zones). A press on a node opens it to its sources. The sources are what a press
-      picks.
-    - From `md` up, every rail row, by slot or by source, has a box (`DropsTickRow`). The box ticks or unticks
+      its bosses, a category over its zones). A press on a node expands it to its sources. The sources are what a
+      press opens.
+    - From `md` up, every rail row, by slot or by source, has a box (`DropsRailRow`). The box selects or deselects
       every non-worn item under it.
     - The rail is built from the items the search leaves. So its counts and boxes follow the search, and a group the
       search empties leaves the rail. The filters take nothing out of the rail. An entry's counts and its box hold the
       items the filters hide, so the rail reads the same numbers as the card.
-    - The list holds the picked entry's items that pass the filters. A bar pinned under the list, "Hidden by filters
-      (N)", counts the hidden ones. The bar shows only while the picked entry has hidden items.
+    - The list holds the open entry's items that pass the filters. A bar pinned under the list, "Hidden by filters
+      (N)", counts the hidden ones. The bar shows only while the open entry has hidden items.
         - The filters hide no worn item (`dropsHiddenIds`). It has no box and sits in no count, so it stays in the list.
-        - Clear selected unticks the hidden items and is off when none is ticked. It sits at the bar's end, before the
-          chevron. Below `md` the ticked count sits under the label.
+        - Clear selected deselects the hidden items and is off when none is selected. It sits at the bar's end, before
+          the chevron. Below `md` the selected count sits under the label.
         - A press anywhere on the bar but Clear selected opens or closes the hidden sheet. The label is the button the
           keyboard and screen readers use. The bar has the hover colour, and the label has none of its own.
         - The sheet covers the lower three fifths of the list and has its own `VirtualList` of the hidden items. The
@@ -557,31 +560,31 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
         - Bar and sheet are a Base UI `Collapsible`: the label is its trigger and the backdrop with the sheet its
           panel. The panel fades and the sheet slides on `data-starting-style` and `data-ending-style`, so the sheet
           leaves the DOM only after it has closed.
-        - An open sheet stays open across rail picks and across Choose items openings, and a rail pick changes its
-          items. A pick, a search or a filters edit that leaves the entry no hidden item closes it. A slot tile opens the dialog with
-          the sheet closed.
+        - An open sheet stays open as the rail opens another entry and across Choose items openings, and the entry
+          the rail opens changes its items. Opening an entry, a search or a filters edit that leaves the entry no
+          hidden item closes it. A slot tile opens the dialog with the sheet closed.
         - An entry whose items are all hidden shows "The filters hide every item here." in place of the list. "No item
           matches the search." shows only when the search leaves the entry nothing.
     - Below `md` (`useMediumLayout`) the rail is one row of chips that scrolls sideways above the list. By source it has
-      one chip per parent. A chip picks all of its items and opens a second row of its sources under the first.
-    - The chips have no boxes. So below `md`, Select all and Clear selection above the list tick or untick the picked
-      entry's non-worn items, the hidden ones with them. Each item row's sources sit under its name, at the same
+      one chip per parent. A chip opens all of its items and a second row of its sources under the first.
+    - The chips have no boxes. So below `md`, Select all and Clear selection above the list select or deselect the
+      open entry's non-worn items, the hidden ones with them. Each item row's sources sit under its name, at the same
       row height.
     - All lists each item once. A source's rows leave out that source.
-    - Arrow up and down move the rail pick (`railStep`, shared with the gear picker's slot rail) over the entries a
-      press could pick (`dropsRailKeys`). From a pick whose row is hidden, they step on from its place in the rail. A
-      row is hidden under a closed parent, or when it was picked in the row of sources below `md`.
+    - Arrow up and down move the open entry (`railStep`, shared with the gear picker's slot rail) over the entries a
+      press could open (`dropsRailKeys`). From an open entry whose row is hidden, they step on from its place in the
+      rail. A row is hidden under a collapsed parent, or when it was opened in the row of sources below `md`.
     - The Filters button opens the gear picker's `FiltersMenuView` with only the rows a list of every slot can use.
       These are item level, stats, bonuses, armor, weapon and ranged.
     - The menu works over Drops' own `DatabaseFilters` (`dropsFiltersOf`, the class's defaults until set).
       `Player.passesItemFilters` holds the checks both lists run. Drops runs them for each item's first slot.
-    - Search and filters only change what the dialog shows. A ticked item the search hides, or the filters put in the
-      hidden sheet, stays ticked and is sent. Neither reaches `BulkSettings`, the seed or the count.
-- Eight keys store the Drops picks per spec:
-    - `bulk-drops-sources.v1` (the ticked leaf keys, sorted),
-    - `bulk-drops-excluded.v1` (item ids unticked under them),
-    - `bulk-drops-view.v1` (`bosses` or `items`),
-    - `bulk-drops-order.v1` (the Bosses view's order, `BULK_DROPS_ORDERS`),
+    - Search and filters only change what the dialog shows. A selected item the search hides, or the filters put in
+      the hidden sheet, stays selected and is sent. Neither reaches `BulkSettings`, the seed or the count.
+- Eight keys store the Drops settings per spec:
+    - `bulk-drops-sources.v1` (the selected leaf keys, sorted),
+    - `bulk-drops-excluded.v1` (item ids deselected under them),
+    - `bulk-drops-view.v1` (`sources` or `items`),
+    - `bulk-drops-order.v1` (the Sources view's order, `BULK_DROPS_ORDERS`),
     - `bulk-drops-item-order.v1` (the Items view's order, `BULK_DROPS_ITEM_ORDERS`: `gain` until set, or `slot`),
     - `bulk-drops-filters.v1` (the dialog's filters),
     - `bulk-drops-combined-gain.v1` (`true` or `false`, the Combined gain tick in `DropsRunCount`, off until set),
@@ -591,7 +594,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     The sources, the excluded ids and the target bump `settings` so the count refreshes. The target moves the cache key.
     The view, both orders, the filters and the tick do not bump it.
 
-- The Drops request (`dropsRequestSettings`) is `BulkSettings` with `single_change` on, the picked item ids as `items`
+- The Drops request (`dropsRequestSettings`) is `BulkSettings` with `single_change` on, the selected item ids as `items`
   and Gear's enchant pool (`enchantPresetPool`).
     - It sends `rankToBaseline`. So the ranking shows every candidate and returns each once in `top_results`.
     - It always runs in Target ± mode, at its own target (`dropsTargetErrorPct`, sent as `BulkSimOverrides.targetErrorPct`).
@@ -602,13 +605,13 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       read. The count's cache read builds the run's request with the Drops target (`dropsOverrides` in
       `ui/features/bulk/model/run/run.ts`).
     - The run ranks every returned row (`rankEncounterResults` with 0).
-- The Drops run card and the dock bar count candidates, not combinations. They count every candidate of the picks,
-  the current gear left out.
+- The Drops run card and the dock bar count candidates, not combinations. They count every candidate of the selected
+  items, the current gear left out.
     - `combinations` counts the ones the cache does not hold, and `BulkSlice.dropsCached` the candidate rows it holds.
     - The card shows their sum (`bulkDropsCandidates`). The iterations read the sum too, so the estimate stays the
       same after a run fills the cache.
-    - An all-worn pick counts 0 and Simulate stays off. One uncached candidate is enough to run. While the cache holds a
-      row, none is needed (`canRunDropsBatch`, `canRunBatch` with a minimum of 1, or 0).
+    - An all-worn selection counts 0 and Simulate stays off. One uncached candidate is enough to run. While the cache
+      holds a row, none is needed (`canRunDropsBatch`, `canRunBatch` with a minimum of 1, or 0).
     - `useCanRunDrops` holds Simulate off until the sim is ready.
     - In Drops the count reruns on every sim change (`subscribeSimChange`), as any input of the request but the Max
       moves the cache key.
@@ -616,20 +619,20 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       `estimateRankToBaselineIterations`).
     - The row for the iterations, `TotalIterations`, is shared with the Gear and Builds cards and carries the limit
       warning.
-    - Under a worn two-hander a help icon on Items selected says the picked one-handers and off-hand items are skipped,
-      since they make no candidate (`dropsTwoHanderSkipped`). The count places each pick in every slot
+    - Under a worn two-hander a help icon on Items selected says the selected one-handers and off-hand items are
+      skipped, since they make no candidate (`dropsTwoHanderSkipped`). The count places each selected item in every slot
       `getEligibleItemSlots` and `canEquipItem` allow, as `single_change` does. The generator itself says nothing.
 - Drops results: `dropsStarted` and `dropsResults` are the mode's own, like Gear's and Builds'.
-    - A run also stores `dropsRunSources` (the ticked leaf keys) and `dropsRunFaction` (`player.getFaction()`) as it
+    - A run also stores `dropsRunSources` (the selected leaf keys) and `dropsRunFaction` (`player.getFaction()`) as it
       started.
-    - The boss cards group by those, never by the tree or the race as they are now. The grouping is `dropsRunGroups`,
+    - The source cards group by those, never by the tree or the race as they are now. The grouping is `dropsRunGroups`,
       the one card pipeline `DropsResults` and `dropsCombinedSets` share.
     - `dropsItemLookup` resolves items one id at a time (`getItemById`) through the faction filter but not the phase
       filter. So a run keeps its cards after a phase switch.
-- `DropsResults` shows `DropsSummary`, then the Bosses view or the Items view.
-    - The Bosses view holds one `DropsBossCard` per ticked leaf the rows reach. Best gain comes first, and cards with no
-      upgrade come last. Each icon but a worn one carries a [+] that equips the item's best row. The [+] always shows
-      and widens to an "Equip" bar under the pointer or the keyboard focus.
+- `DropsResults` shows `DropsSummary`, then the Sources view or the Items view.
+    - The Sources view holds one `DropsSourceCard` per selected leaf the rows reach. Best gain comes first, and cards
+      with no upgrade come last. Each icon but a worn one carries a [+] that equips the item's best row. The [+]
+      always shows and widens to an "Equip" bar under the pointer or the keyboard focus.
     - The Items view holds Gear's result rows with no header and no rank, in the `BulkRankingList` all modes share.
     - An Items row shows the new item's name, with a BoE pill (`DropsBoePill`) when its `UIItem.bind_type` is on
       equip. The Items dialog's rows show the pill after the name too.
@@ -637,7 +640,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       `DropsItemLabel` beside its slot.
     - The Items view lists the current gear's row and, per item, every row that is a proven upgrade. A ring upgrading
       in both slots lists both. An item with no proven upgrade lists its best row.
-    - A card click filters the Items view by the one source it picked. The click switches the stored view to Items. The
+    - A card click filters the Items view by the card's source. The click switches the stored view to Items. The
       filter is not stored.
 - The Items view's Order by is Gain or Slot.
     - Gain puts every row by `dropsGap`, with the current gear's at its rank.
@@ -673,25 +676,25 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
   second slot beside an empty first one then shows the first slot's gear, so `dropsResultItems` keeps one row of two
   that show the same gear (`distinctGear`). The run still sims both candidates.
 - The Drops cache (`ui/sim/cache/drops_cache.ts`) is its own IndexedDB database, `__forever_drops-cache`, apart from
-  the reforge cache's. A rerun sims only the picks no earlier run under the same request simmed.
-    - A pick's candidates hold no other pick (`single_change` places one new item against the worn gear). So the cache
-      is per pick.
+  the reforge cache's. A rerun sims only the selected items no earlier run under the same request simmed.
+    - An item's candidates hold no other item (`single_change` places one new item against the worn gear). So the
+      cache is per item.
     - The key (`dropsCacheKey`) is the request `Sim.makeBulkSimRequest` builds, seed included, with its request ids,
       the player's database and `BulkSettings.items` cleared. `CURRENT_API_VERSION` and `BUILD_INFO.commit` follow,
       then `:<item id>`.
-    - The key hashes `simOptions.precision`, its Max cleared, with the rest of the request. So a pick simmed at another
+    - The key hashes `simOptions.precision`, its Max cleared, with the rest of the request. So an item simmed at another
       Target ± is simmed again.
     - A local dev flow names the commit it started on, which a Go edit does not move. The dev flows are `vite serve`
       in `make devmode`, and `vite build -m development --watch` beside the air-rebuilt Go server in
       `make rundevserver`.
     - So the cache holds only in a production build (`import.meta.env.PROD` and mode `production`) that names its
       commit (`dropsCacheOn`). A production build from a dirty tree still names its HEAD.
-    - Each entry holds the pick's rows. A row holds the slots it changes on the baseline as sent, avg, stdev, its own
-      `n` and `sumSq`, and the paired error and difference to the baseline. A pick that made no candidate holds an
+    - Each entry holds the item's rows. A row holds the slots it changes on the baseline as sent, avg, stdev, its own
+      `n` and `sumSq`, and the paired error and difference to the baseline. An item that made no candidate holds an
       empty list.
-    - `runBulkBatch` reads every pick in one transaction (`dropsCacheHits`) and sends the rest
-      (`dropsUncachedRequest`). With every pick held, it sends an empty candidate list that sims the baseline alone and
-      sends no bulk settings. It puts the held rows after the sim's (`withDropsCachedRows`).
+    - `runBulkBatch` reads every selected item in one transaction (`dropsCacheHits`) and sends the rest
+      (`dropsUncachedRequest`). With every selected item held, it sends an empty candidate list that sims the
+      baseline alone and sends no bulk settings. It puts the held rows after the sim's (`withDropsCachedRows`).
     - A held row has no `tieGroup`, since one would group it with rows of the run that stored it. So it ties with the
       baseline by its paired error, and with any other row by the unpaired test at its own `n`.
     - Only a finished Drops request is stored (`storeDropsRows`). A cancelled or failed one is never stored, and the
@@ -723,7 +726,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       freezes its rows at mount.
     - It runs after the encounter push. So a cancel or error in it keeps the Drops results and restores the gear.
     - Every run clears `dropsCombined`.
-- The Bosses view's Order by menu (`dropsOrderedGroups`) applies at the view only. `dropsSummary` takes Farm first from
+- The Sources view's Order by menu (`dropsOrderedGroups`) applies at the view only. `dropsSummary` takes Farm first from
   the Recommended order whatever the menu shows.
     - Recommended puts best gain first and cards with no upgrade last. A run of cards whose best upgrade rows
       `buildTieChains` brackets together goes by upgrade share (N of M), then best gain.
@@ -733,18 +736,19 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - Combined gain is offered only while `dropsCombined` is set. It puts proven sets first, then goes by the combined
       gain. The cards without one follow by best gain.
     - A stored Combined gain order reads as Recommended on a run without it, and stays stored.
-    - Only Recommended numbers the cards. `DropsBossCard` dims on a null `best`.
+    - Only Recommended numbers the cards. `DropsSourceCard` dims on a null `best`.
 - Equip from a Drops row or card icon equips in place and stays on the Upgrades side (`equipAndToast`). A Gear or
   Builds row's equip opens the gear tab (`equipAndAnnounce`).
     - The Drops toast carries Run again. That button holds the run button's gate (`canRunDropsBatch`,
       `bulkRunLimits`, Drops mode, sim ready). So it stays off until the equip's recount clears `combinationsPending`.
     - The button closes the toast and calls `runBulkBatch`, which takes the gear it starts on as the baseline.
-- Drops results read as out of date once the worn gear is no longer `BulkResults.currentGear`, or the picks are no
-  longer the run's (`dropsStale`, against `BulkSlice.dropsRunPicks`, which `runBulkBatch` sets with the run's sources).
+- Drops results read as out of date once the worn gear is no longer `BulkResults.currentGear`, or the selected items
+  are no longer the run's (`dropsStale`, against `BulkSlice.dropsRunSelectedIds`, which `runBulkBatch` sets with the
+  run's sources).
     - A notice with Run again then takes the place of the "Next upgrades only" one, the summary dims, and every
-      row's gain loses its colour. It is derived, so wearing the run's gear again or restoring the picks clears it.
+      row's gain loses its colour. It is derived, so wearing the run's gear again or restoring the selection clears it.
     - Its title is the same for both causes. A gear change names no item, so it covers any change to the worn gear. A
-      picks change gives the picked counts when they differ.
+      selection change gives the selected counts when they differ.
     - A row whose gear is worn reads "Equipped" in place of Equip (`BulkResultRowView.equipped`).
 - Drops rows show their DPS whatever the hide-damage display setting says, since every Drops output is a DPS ranking.
 - In a Drops CSV the `rank` column skips the current gear's row. Gear and Builds rank it like any other row.
@@ -964,7 +968,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - `bulk-build-enchant-presets.v1` (the enchant presets checked in Builds, apart from Gear mode's pick in
       `bulk-enchant-presets.v1`),
     - `bulk-mode.v1`,
-    - `bulk-batch-encounter.v1` (the Batch encounter ref).
+    - `bulk-run-encounter.v1` (the run encounter ref).
 
     None of the Builds picks bumps the slice's `settings` counter. Drops' eight keys are under Drops above.
 
@@ -1003,8 +1007,8 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       above 0) on. Candidates outside the shown rows still run, and the counts may fall back to 0. The title also reads
       "Sorting top T" in a report with no more candidates left than the shown rows, as at the cap.
     - A `rankToBaseline` request (Drops) reads "Comparing N drops to your gear" throughout. N is the items it sends
-      (`BulkSettings.items`, the picks the cache does not hold), which a ring or a one-hander makes two candidates of.
-      On a request with no items, N is its candidates.
+      (`BulkSettings.items`, the selected items the cache does not hold), which a ring or a one-hander makes two
+      candidates of. On a request with no items, N is its candidates.
     - With a Target ±, both ranking steps carry the widest ± among the baseline and the current shown rows, and its
       target. These are `precision_error` and `precision_target`, both 0 with a count. With `rankToBaseline` the ± is
       the baseline's alone. With power tools a one-step batch's dialog reads it, "±0.31% → 0.20%", in place of the

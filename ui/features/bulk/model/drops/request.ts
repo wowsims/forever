@@ -4,11 +4,11 @@ import { bulkState } from '@sim/settings/bulk_settings';
 import { PRECISION_METRICS } from '@sim/settings/display_metrics';
 import type { IndividualSimHost } from '@sim/sim_host';
 
-import { batchEncounterSetup } from '../batch_encounter';
+import { bulkRunEncounterSetup } from '../run_encounter';
 import { dropsOfferedMetrics, dropsRequestSettings, dropsShownMetric, dropsTargetErrorPct } from './settings';
 
 /**
- * The Drops request a run sends, which the count's cache read builds too: on the batch encounter, ranked to the baseline
+ * The Drops request a run sends, which the count's cache read builds too: on the run encounter, ranked to the baseline
  * at the Drops target on the shown metric.
  */
 export const dropsRequest = (host: IndividualSimHost<any>): { bulkSettings: BulkSettings; overrides: BulkSimOverrides } => {
@@ -21,7 +21,7 @@ export const dropsRequest = (host: IndividualSimHost<any>): { bulkSettings: Bulk
 	return {
 		bulkSettings: dropsRequestSettings(player),
 		overrides: {
-			encounter: batchEncounterSetup(host).encounter,
+			encounter: bulkRunEncounterSetup(host).encounter,
 			rankToBaseline: true,
 			targetErrorPct: dropsTargetErrorPct(sim.getShowPowerTools(), bulkState(player)),
 			rankingMetric: PRECISION_METRICS[dropsShownMetric(bulkState(player).dropsMetric, offered)],

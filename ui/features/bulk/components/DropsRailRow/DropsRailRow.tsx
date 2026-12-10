@@ -3,15 +3,15 @@ import { Button } from '@ui-kit/Button';
 import { DisclosureChevron } from '@ui-kit/Icon';
 import clsx from 'clsx';
 
-import { tickState } from '../../model/drops/sources';
+import { selectionState } from '../../model/drops/sources';
 
-export interface DropsTickRowProps {
+export interface DropsRailRowProps {
 	label: string;
-	/** The row's ticked items of its non-worn ones. A row with none has its box off. */
-	ticked: number;
+	/** The row's selected items of its non-worn ones. A row with none has its box off. */
+	selected: number;
 	total: number;
-	onTick: (checked: boolean) => void;
-	/** Set on a parent: the chevron at the end shows whether its children are open. */
+	onSelectedChange: (all: boolean) => void;
+	/** Set on a parent: the chevron at the end shows whether its children are expanded. */
 	expanded?: boolean;
 	onClick: () => void;
 	active?: boolean;
@@ -22,11 +22,11 @@ const BUTTON = clsx(
 	'flex min-w-0 grow cursor-pointer items-center gap-2 border border-transparent py-1 pe-2 text-left text-sm leading-normal text-gray-400 select-none group-data-active:text-white focus-visible:focus-ring-inset',
 );
 
-// The items dialog's rail row: a compact box that ticks the row, then one button named by its text, which holds the grey,
-// truncated label, the counts and a parent's chevron. A partly ticked row passes `value={false}` with `indeterminate`, so
-// pressing the box reports `true` and ticks the rest.
-export const DropsTickRow = ({ label, ticked, total, onTick, expanded, onClick, active }: DropsTickRowProps) => {
-	const state = tickState(ticked, total);
+// A compact box that selects the row's items, then one button named by its text, which holds the
+// grey, truncated label, the counts and a parent's chevron. A partly selected row passes `value={false}` with
+// `indeterminate`, so pressing the box reports `true` and selects the rest.
+export const DropsRailRow = ({ label, selected, total, onSelectedChange, expanded, onClick, active }: DropsRailRowProps) => {
+	const state = selectionState(selected, total);
 	return (
 		<div data-active={active ? '' : undefined} className={ROW}>
 			<BooleanPicker
@@ -35,12 +35,12 @@ export const DropsTickRow = ({ label, ticked, total, onTick, expanded, onClick, 
 				value={state === 'checked'}
 				indeterminate={state === 'mixed'}
 				disabled={total === 0}
-				onChange={onTick}
+				onChange={onSelectedChange}
 			/>
 			<Button variant="unstyled" aria-current={active ? 'true' : undefined} aria-expanded={expanded} className={BUTTON} onClick={onClick}>
 				<span className="min-w-0 grow truncate">{label}</span>
 				<span className="shrink-0 tabular-nums">
-					{ticked}/{total}
+					{selected}/{total}
 				</span>
 				{expanded !== undefined && <DisclosureChevron open={expanded} className="size-4 shrink-0" />}
 			</Button>

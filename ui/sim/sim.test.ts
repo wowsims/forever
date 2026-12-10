@@ -927,7 +927,7 @@ describe('Sim.runBulkSim', () => {
 		expect(await seedWith({ candidates: [cloakGear(30)] })).toBe(withCloakA);
 	});
 
-	it('draws one Drops seed whatever the picks, the baseline alone on an empty candidate list included, and another for other settings', async () => {
+	it('draws one Drops seed whatever the selected items, the baseline alone on an empty candidate list included, and another for other settings', async () => {
 		const sim = makeEmptyBulkSim();
 		const drops = (ids: number[], enchants: BulkEnchantSlotOptions[] = []) =>
 			BulkSettings.create({ singleChange: true, items: ids.map(id => ItemSpec.create({ id })), enchants });

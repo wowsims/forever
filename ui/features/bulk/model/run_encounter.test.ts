@@ -1,13 +1,13 @@
 import { pickableEncounters } from '@features/encounter/model/encounter_list';
 import { Encounter, Target } from '@generated/proto/common';
 import { BulkEncounterRef, SavedEncounter } from '@generated/proto/ui';
-import { bulkState, loadStoredBatchEncounter } from '@sim/settings/bulk_settings';
+import { bulkState, loadStoredBulkRunEncounter } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { describe, expect, it, vi } from 'vitest';
 
-import { batchEncounterEntry, batchEncounterSetup, setBatchEncounter } from './batch_encounter';
 import { CURRENT_ENCOUNTER_REF } from './builds/encounters';
+import { bulkRunEncounterEntry, bulkRunEncounterSetup, setBulkRunEncounter } from './run_encounter';
 
 vi.mock('@i18n/config', () => ({
 	default: { t: (key: string) => key },
@@ -21,26 +21,26 @@ const ENTRIES = pickableEncounters([{ name: 'Patchwerk', encounter: PATCHWERK }]
 
 const ref = (name: string, preset = false) => BulkEncounterRef.create({ name, preset });
 
-describe('batchEncounterEntry', () => {
-	it('reads the empty ref as Current encounter', () => expect(batchEncounterEntry(ENTRIES, CURRENT_ENCOUNTER_REF)).toBeUndefined());
+describe('bulkRunEncounterEntry', () => {
+	it('reads the empty ref as Current encounter', () => expect(bulkRunEncounterEntry(ENTRIES, CURRENT_ENCOUNTER_REF)).toBeUndefined());
 	it('tells a preset from a saved encounter of the same name', () => {
-		expect(batchEncounterEntry(ENTRIES, ref('Patchwerk', true))?.encounter).toEqual(PATCHWERK);
-		expect(batchEncounterEntry(ENTRIES, ref('Patchwerk'))?.encounter).toEqual(COUNCIL);
+		expect(bulkRunEncounterEntry(ENTRIES, ref('Patchwerk', true))?.encounter).toEqual(PATCHWERK);
+		expect(bulkRunEncounterEntry(ENTRIES, ref('Patchwerk'))?.encounter).toEqual(COUNCIL);
 	});
-	it('reads a ref no entry holds as Current encounter', () => expect(batchEncounterEntry(ENTRIES, ref('Gone'))).toBeUndefined());
+	it('reads a ref no entry holds as Current encounter', () => expect(bulkRunEncounterEntry(ENTRIES, ref('Gone'))).toBeUndefined());
 });
 
-describe('setBatchEncounter', () => {
+describe('setBulkRunEncounter', () => {
 	it('stores the pick per spec and bumps the settings counter, so the Drops count rereads the cache', () => {
 		const player = makeBulkPlayer();
-		setBatchEncounter(player, ref('Council'));
-		expect(bulkState(player).batchEncounter).toEqual(ref('Council'));
-		expect(loadStoredBatchEncounter(player)).toEqual(ref('Council'));
+		setBulkRunEncounter(player, ref('Council'));
+		expect(bulkState(player).runEncounter).toEqual(ref('Council'));
+		expect(loadStoredBulkRunEncounter(player)).toEqual(ref('Council'));
 		expect(bulkState(player).v.settings).toBe(1);
 	});
 });
 
-describe('batchEncounterSetup', () => {
+describe('bulkRunEncounterSetup', () => {
 	const SAVED_KEY = 'saved-encounters';
 	const current = encounter(60);
 	const hostWith = (saved: Record<string, Encounter>) => {
@@ -59,19 +59,19 @@ describe('batchEncounterSetup', () => {
 
 	it('runs the picked encounter under its name', () => {
 		const host = hostWith({});
-		setBatchEncounter(host.player, ref('Patchwerk', true));
-		expect(batchEncounterSetup(host)).toEqual({ name: 'Patchwerk', isCurrent: false, encounter: PATCHWERK });
+		setBulkRunEncounter(host.player, ref('Patchwerk', true));
+		expect(bulkRunEncounterSetup(host)).toEqual({ name: 'Patchwerk', isCurrent: false, encounter: PATCHWERK });
 	});
 
 	it('runs the Encounter tab on Current encounter or when the pick is gone, and the pick returns once it is saved again', () => {
 		const host = hostWith({});
-		expect(batchEncounterSetup(host)).toEqual({ name: '', isCurrent: true, encounter: current });
-		setBatchEncounter(host.player, ref('Council'));
-		expect(batchEncounterSetup(host)).toEqual({ name: '', isCurrent: true, encounter: current });
-		expect(bulkState(host.player).batchEncounter).toEqual(ref('Council'));
+		expect(bulkRunEncounterSetup(host)).toEqual({ name: '', isCurrent: true, encounter: current });
+		setBulkRunEncounter(host.player, ref('Council'));
+		expect(bulkRunEncounterSetup(host)).toEqual({ name: '', isCurrent: true, encounter: current });
+		expect(bulkState(host.player).runEncounter).toEqual(ref('Council'));
 
 		const again = hostWith({ Council: COUNCIL });
-		setBatchEncounter(again.player, ref('Council'));
-		expect(batchEncounterSetup(again)).toEqual({ name: 'Council', isCurrent: false, encounter: COUNCIL });
+		setBulkRunEncounter(again.player, ref('Council'));
+		expect(bulkRunEncounterSetup(again)).toEqual({ name: 'Council', isCurrent: false, encounter: COUNCIL });
 	});
 });

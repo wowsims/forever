@@ -44,31 +44,31 @@ export const dropsRailGroups = (list: DropsItemList, grouping: DropsGrouping, pa
 		: parents.flatMap(parent => [parent.group, ...parent.leaves])),
 ];
 
-/** The labels of the item's ticked sources but `source`, the source group its row sits in. */
+/** The labels of the item's selected sources but `source`, the source group its row sits in. */
 export const dropsOtherSources = (entry: DropsItem, source: string | undefined, names: DropsNames): string[] =>
 	entry.sourceKeys.filter(key => key !== source).map(key => dropsSourceLabel(key, names).label);
 
 export interface DropsRailState {
 	grouping: DropsGrouping;
-	picked: string;
-	/** From md up the rail is the tree of rows, where a parent only opens. Below md it is a row of chips. */
+	openKey: string;
+	/** From md up the rail is the tree of rows, where a parent only expands. Below md it is a row of chips. */
 	medium: boolean;
-	/** The parents open in the md-up rail. */
-	opened: ReadonlySet<string>;
+	/** The parents expanded in the md-up rail. */
+	expanded: ReadonlySet<string>;
 }
 
 /**
- * The keys of the entries a press can pick, in rail order, which the arrow keys step over. By source, that is the
- * sources of the open parents from md up and the parents below md. The pick keeps its place among them when its row is
- * hidden, so the keys step on from it.
+ * The keys of the entries a press can open, in rail order, which the arrow keys step over. By source, that is the
+ * sources of the expanded parents from md up and the parents below md. The open entry keeps its place among them when
+ * its row is hidden, so the keys step on from it.
  */
-export const dropsRailKeys = (groups: readonly DropsRailGroup[], { grouping, picked, medium, opened }: DropsRailState): string[] =>
+export const dropsRailKeys = (groups: readonly DropsRailGroup[], { grouping, openKey, medium, expanded }: DropsRailState): string[] =>
 	groups
 		.filter(
 			group =>
 				grouping === 'slot' ||
 				group.key === DROPS_RAIL_ALL ||
-				group.key === picked ||
-				(medium ? group.parent !== undefined && opened.has(group.parent) : group.parent === undefined),
+				group.key === openKey ||
+				(medium ? group.parent !== undefined && expanded.has(group.parent) : group.parent === undefined),
 		)
 		.map(group => group.key);

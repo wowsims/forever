@@ -102,11 +102,11 @@ export type DropsSlotTag = 'mh' | 'oh' | '2h';
 
 export interface DropsItem {
 	item: UIItem;
-	/** The item's ticked leaf keys. */
+	/** The item's selected leaf keys. */
 	sourceKeys: readonly string[];
 	worn: boolean;
-	/** Not unticked by the user. A worn item is never sent whatever this says. */
-	included: boolean;
+	/** Deselected by the user. A worn item is never sent whatever this says. */
+	excluded: boolean;
 	tags: readonly DropsSlotTag[];
 	bulkSlot: BulkSimItemSlot;
 }
@@ -135,23 +135,23 @@ const tagsOf = (item: UIItem, canDualWield: boolean): DropsSlotTag[] => {
 
 const byName = (a: UIItem, b: UIItem) => a.name.localeCompare(b.name);
 
-/** The listed `items` with a ticked source. `sourceKeysOf` gives an item's `dropsItemSourceKeys`. */
+/** The listed `items` with a selected source. `sourceKeysOf` gives an item's `dropsItemSourceKeys`. */
 export const dropsItemList = (
 	items: readonly UIItem[],
-	ticked: ReadonlySet<string>,
+	selectedKeys: ReadonlySet<string>,
 	excluded: ReadonlySet<number>,
 	context: DropsItemContext,
 	sourceKeysOf: (item: UIItem) => readonly string[],
 ): DropsItemList => {
 	const listed: DropsItem[] = [];
 	for (const item of items) {
-		const sourceKeys = sourceKeysOf(item).filter(key => ticked.has(key));
+		const sourceKeys = sourceKeysOf(item).filter(key => selectedKeys.has(key));
 		if (sourceKeys.length === 0) continue;
 		listed.push({
 			item,
 			sourceKeys,
 			worn: context.wornIds.has(item.id),
-			included: !excluded.has(item.id),
+			excluded: excluded.has(item.id),
 			tags: tagsOf(item, context.canDualWield),
 			bulkSlot: getBulkItemSlotFromSlot(getEligibleItemSlots(item)[0], context.canDualWield),
 		});
@@ -160,17 +160,17 @@ export const dropsItemList = (
 	return { items: listed };
 };
 
-/** Ticked and not worn: an item the run sends. */
-export const dropsPicked = (entry: DropsItem): boolean => entry.included && !entry.worn;
+/** Not excluded and not worn: an item the run sends. */
+export const dropsSelected = (entry: DropsItem): boolean => !entry.excluded && !entry.worn;
 
-export const dropsPickedItemIds = (list: DropsItemList): number[] =>
+export const dropsSelectedItemIds = (list: DropsItemList): number[] =>
 	list.items
-		.filter(dropsPicked)
+		.filter(dropsSelected)
 		.map(entry => entry.item.id)
 		.sort((a, b) => a - b);
 
 /**
- * The picked items a worn two-hander skips, 0 under any other main hand. An item goes in each slot it fits, as
+ * The selected items a worn two-hander skips, 0 under any other main hand. An item goes in each slot it fits, as
  * `single_change` places it, and under a worn two-hander only a two-hander makes a candidate: any other item in either
  * hand would leave the other hand empty.
  */
@@ -178,7 +178,7 @@ export const dropsTwoHanderSkipped = (list: DropsItemList, gear: Gear, playerSpe
 	if (gear.getEquippedItem(ItemSlot.ItemSlotMainHand)?.item.handType !== HandType.HandTypeTwoHand) return 0;
 	return list.items.filter(entry => {
 		const { item } = entry;
-		if (!dropsPicked(entry) || item.handType === HandType.HandTypeTwoHand) return false;
+		if (!dropsSelected(entry) || item.handType === HandType.HandTypeTwoHand) return false;
 		const slots = getEligibleItemSlots(item).filter(slot => canEquipItem(item, playerSpec, slot));
 		return slots.includes(ItemSlot.ItemSlotMainHand) || slots.includes(ItemSlot.ItemSlotOffHand);
 	}).length;
@@ -196,7 +196,7 @@ interface DropsSourceLeaf {
 	items: DropsItem[];
 }
 
-/** One group per source key the list reaches, in the order `tree`, the Sources tree the list was picked from, lists its leaves. */
+/** One group per source key the list reaches, in the order `tree`, the Sources tree the list was built from, lists its leaves. */
 const dropsItemsBySource = (list: DropsItemList, tree: readonly DropsSourceNode[], names: DropsNames): DropsSourceLeaf[] => {
 	const bySource = new Map<string, DropsItem[]>();
 	for (const entry of list.items) {
@@ -235,11 +235,11 @@ export const dropsItemsBySourceParent = (list: DropsItemList, tree: readonly Dro
 	return parents;
 };
 
-/** The ticked and the listed items, the worn ones left out of both. */
-export const dropsTickCount = (items: readonly DropsItem[]): { ticked: number; total: number } => ({
-	ticked: items.filter(dropsPicked).length,
+/** The selected and the listed items, the worn ones left out of both. */
+export const dropsSelectedCount = (items: readonly DropsItem[]): { selected: number; total: number } => ({
+	selected: items.filter(dropsSelected).length,
 	total: items.filter(entry => !entry.worn).length,
 });
 
-/** The ids of the non-worn items, which a box over them ticks or unticks. */
-export const dropsPickableIds = (items: readonly DropsItem[]): number[] => items.filter(entry => !entry.worn).map(entry => entry.item.id);
+/** The ids of the non-worn items, which a box over them selects or deselects. */
+export const dropsSelectableIds = (items: readonly DropsItem[]): number[] => items.filter(entry => !entry.worn).map(entry => entry.item.id);

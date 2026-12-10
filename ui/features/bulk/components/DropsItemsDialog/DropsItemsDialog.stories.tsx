@@ -38,7 +38,7 @@ const meta = {
 		names: dropsNamesFixture(),
 		hidden: new Set(),
 		filtersMenu,
-		onIncludedChange: fn(),
+		onItemsSelectedChange: fn(),
 	},
 	argTypes: { list: { control: false }, tree: { control: false }, names: { control: false }, filtersMenu: { control: false } },
 } satisfies Meta<typeof DropsItemsDialogView>;
@@ -46,7 +46,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// All picked on the rail: every listed item once, the worn one greyed out and the unticked one unchecked.
+// All open on the rail: every listed item once, the worn one greyed out and the deselected one unchecked.
 export const BySlot: Story = {};
 
 // The rail lists the bosses. An item under two of them still shows once under All.

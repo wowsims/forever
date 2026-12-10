@@ -32,7 +32,7 @@ describe('dropsCacheKey', () => {
 	});
 	afterEach(() => restore());
 
-	it('leaves out the request ids, the player database and the picks', () => {
+	it('leaves out the request ids, the player database and the selected items', () => {
 		expect(dropsCacheKey(request({ requestId: 'b', items: [31, 32], database: false }))).toBe(dropsCacheKey(request()));
 	});
 

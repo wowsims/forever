@@ -8,10 +8,10 @@ import { type ReactNode, type RefObject, useMemo, useRef, useState } from 'react
 import { useDropsSetup } from '../../context/DropsSetupContext';
 import { useBulkState } from '../../hooks/useBulkState';
 import { dropsDefaultFilters, dropsHiddenIds } from '../../model/drops/filters';
-import { dropsPickableIds, dropsTickCount } from '../../model/drops/items';
+import { dropsSelectableIds, dropsSelectedCount } from '../../model/drops/items';
 import { DROPS_RAIL_ALL, type DropsGrouping, dropsSlotRailKey } from '../../model/drops/rail';
-import { setDropsFilters, setDropsItemsIncluded, setDropsSources } from '../../model/drops/settings';
-import { dropsQuickPicks, type DropsSourceNode, dropsTicksAfter } from '../../model/drops/sources';
+import { setDropsFilters, setDropsItemsSelected, setDropsSources } from '../../model/drops/settings';
+import { dropsQuickPicks, dropsSelectionAfter, type DropsSourceNode } from '../../model/drops/sources';
 import { DropsItemsCardView } from '../DropsItemsCard';
 import { DropsItemsDialogView } from '../DropsItemsDialog';
 import { DropsSourcesView } from '../DropsSources';
@@ -30,12 +30,12 @@ export const DropsSetupView = ({ sources, items }: DropsSetupViewProps) => (
 );
 
 // Which dialog is open, the source the sources dialog opens on, the entry the items dialog opens on and its grouping
-// are the pane's own state. The items dialog keeps its search and rail pick. The settings keep the sources, the
-// excluded ids and the filters.
+// are the pane's own state. The items dialog keeps its search and its rail's open entry. The settings keep the sources,
+// the excluded ids and the filters.
 export const DropsSetup = () => {
 	const player = usePlayer();
 	const playerClass = player.getPlayerClass();
-	const { tree, ticked, list, names, dungeonLevels } = useDropsSetup();
+	const { tree, selectedKeys, list, names, dungeonLevels } = useDropsSetup();
 	const stored = useBulkState(slice => slice.dropsFilters);
 	const filters = useMemo(() => stored ?? dropsDefaultFilters(playerClass), [stored, playerClass]);
 	const items = useMemo(() => list.items.map(entry => entry.item), [list]);
@@ -51,7 +51,7 @@ export const DropsSetup = () => {
 	const [browse, setBrowse] = useState<{ open: boolean; target: string | null }>({ open: false, target: null });
 	const searchRef = useRef<HTMLInputElement>(null);
 	const browseOpener = useRef<Element | null>(null);
-	// A chip that opened the source list leaves the page when the dialog unticks its zone or fills its category. Focus
+	// A chip that opened the source list leaves the page when the dialog deselects its zone or fills its category. Focus
 	// then goes to the search at the close.
 	const browseReturn = useMemo<RefObject<HTMLElement | null>>(
 		() => ({
@@ -61,7 +61,8 @@ export const DropsSetup = () => {
 		}),
 		[],
 	);
-	const onTick = (node: DropsSourceNode, checked: boolean) => setDropsSources(player, dropsTicksAfter(bulkState(player).dropsSources, node, checked));
+	const onNodeSelectedChange = (node: DropsSourceNode, selected: boolean) =>
+		setDropsSources(player, dropsSelectionAfter(bulkState(player).dropsSources, node, selected));
 
 	return (
 		<DropsSetupView
@@ -69,17 +70,17 @@ export const DropsSetup = () => {
 				<>
 					<DropsSourcesView
 						tree={tree}
-						ticked={ticked}
-						onTick={onTick}
+						selectedKeys={selectedKeys}
+						onNodeSelectedChange={onNodeSelectedChange}
 						quickPicks={quickPicks}
 						onQuickPick={pick =>
-							setDropsSources(player, pick === 'clear' ? [] : dropsTicksAfter(bulkState(player).dropsSources, { leafKeys: pick.keys }, true))
+							setDropsSources(player, pick === 'clear' ? [] : dropsSelectionAfter(bulkState(player).dropsSources, { leafKeys: pick.keys }, true))
 						}
 						onBrowse={node => {
 							browseOpener.current = document.activeElement;
 							setBrowse({ open: true, target: node?.key ?? null });
 						}}
-						items={dropsTickCount(list.items).total}
+						items={dropsSelectedCount(list.items).total}
 						searchRef={searchRef}
 					/>
 					<DropsSourcesDialogView
@@ -88,8 +89,8 @@ export const DropsSetup = () => {
 						target={browse.target}
 						finalFocus={browseReturn}
 						tree={tree}
-						ticked={ticked}
-						onTick={onTick}
+						selectedKeys={selectedKeys}
+						onNodeSelectedChange={onNodeSelectedChange}
 						dungeonLevels={dungeonLevels}
 					/>
 				</>
@@ -104,7 +105,7 @@ export const DropsSetup = () => {
 							setChoose({ open: true, target: slot === undefined ? null : dropsSlotRailKey(slot) });
 						}}
 						onShowHidden={() => setChoose({ open: true, target: DROPS_RAIL_ALL, showHidden: true })}
-						onClear={() => setDropsItemsIncluded(player, dropsPickableIds(list.items), false)}
+						onClear={() => setDropsItemsSelected(player, dropsSelectableIds(list.items), false)}
 					/>
 					<DropsItemsDialogView
 						open={choose.open}
@@ -118,7 +119,7 @@ export const DropsSetup = () => {
 						names={names}
 						hidden={hidden}
 						filtersMenu={filtersMenu}
-						onIncludedChange={(ids, included) => setDropsItemsIncluded(player, ids, included)}
+						onItemsSelectedChange={(ids, selected) => setDropsItemsSelected(player, ids, selected)}
 					/>
 				</>
 			}

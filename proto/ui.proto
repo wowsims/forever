@@ -636,8 +636,8 @@ message BulkTopResults {
 // Local storage data for Drops mode. The view and both orders hold a value of `BULK_DROPS_VIEWS`, `BULK_DROPS_ORDERS`
 // and `BULK_DROPS_ITEM_ORDERS` (`ui/sim/state/sim_store.ts`); an empty or unknown one loads as its default.
 message BulkDropsSettings {
-	repeated string sources = 1; // The ticked leaf keys, sorted.
-	repeated int32 excluded = 2; // The item ids unticked under them, sorted.
+	repeated string sources = 1; // The selected leaf keys, sorted.
+	repeated int32 excluded = 2; // The item ids deselected under them, sorted.
 	string view = 3;
 	string order = 4;
 	string item_order = 5;

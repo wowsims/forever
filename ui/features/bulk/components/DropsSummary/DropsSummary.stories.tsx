@@ -23,5 +23,5 @@ export const Default: Story = {};
 
 export const NoUpgrade: Story = { args: { bestDrop: null, farmFirst: null } };
 
-/** No card holds an upgrade, as when no ticked source reaches the best drop. */
+/** No card holds an upgrade, as when no selected source reaches the best drop. */
 export const BestDropWithoutCard: Story = { args: { farmFirst: null } };

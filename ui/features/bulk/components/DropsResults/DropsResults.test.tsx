@@ -153,8 +153,8 @@ const mount = ({
 	);
 };
 
-const cards = () => screen.queryAllByTestId('drops-boss-card');
-const cardLabels = () => cards().map(card => within(card).getByTestId('drops-boss-label').textContent);
+const cards = () => screen.queryAllByTestId('drops-source-card');
+const cardLabels = () => cards().map(card => within(card).getByTestId('drops-source-label').textContent);
 const resultRows = () => screen.queryAllByTestId('bulk-sim-result-root');
 // A row reads as the current gear's by its label, and as an item's by the name its label shows.
 const isCurrentRow = (row: HTMLElement) => within(row).queryByText('bulk_tab.results.current_gear') !== null;
@@ -164,8 +164,8 @@ const rowItemId = (row: HTMLElement) => {
 };
 const rowIds = () => resultRows().map(row => (isCurrentRow(row) ? 'current' : rowItemId(row)));
 const rowOf = (id: number) => resultRows().find(row => !isCurrentRow(row) && rowItemId(row) === id)!;
-// A boss card's strip item reads as the item its icon names.
-const stripName = (entry: HTMLElement) => within(entry).getByTestId('drops-boss-strip-icon').getAttribute('aria-label');
+// A source card's strip item reads as the item its icon names.
+const stripName = (entry: HTMLElement) => within(entry).getByTestId('drops-source-strip-icon').getAttribute('aria-label');
 const view = (name: string) => screen.getByRole('button', { name: `${RESULTS}.view.${name}` });
 
 beforeEach(() => {
@@ -180,7 +180,7 @@ const orderOptions = async () => {
 	await userEvent.click(orderField());
 	return screen.getAllByRole('option');
 };
-const ranks = () => cards().map(card => within(card).queryByTestId('drops-boss-rank')?.textContent ?? null);
+const ranks = () => cards().map(card => within(card).queryByTestId('drops-source-rank')?.textContent ?? null);
 const itemOrderField = () => within(screen.getByTestId('drops-item-order')).getByRole('combobox');
 // The Items view by slot: each section as its label and count, then its rows as `rowIds` names them.
 const slotSections = () =>
@@ -192,7 +192,7 @@ const slotSections = () =>
 	]);
 
 describe('DropsResults', () => {
-	it('opens on the stored view, Bosses by default, and stores a switch to Items', () => {
+	it('opens on the stored view, Sources by default, and stores a switch to Items', () => {
 		mount();
 		expect(cards().length).toBeGreaterThan(0);
 		expect(view('sources').getAttribute('aria-pressed')).toBe('true');
@@ -234,18 +234,18 @@ describe('DropsResults', () => {
 	it('counts a card’s upgrades of its items, with the worn item in the strip and each item’s level', () => {
 		mount();
 		const rend = cards()[0];
-		expect(within(rend).getByTestId('drops-boss-upgrades').textContent).toBe(`${RESULTS}.card_upgrades#1`);
-		const strip = within(rend).getAllByTestId('drops-boss-strip-item');
+		expect(within(rend).getByTestId('drops-source-upgrades').textContent).toBe(`${RESULTS}.card_upgrades#1`);
+		const strip = within(rend).getAllByTestId('drops-source-strip-item');
 		expect(strip.map(stripName)).toEqual(['Felstriker', 'Blackhand Doomsaw']);
 		expect(strip.map(item => within(item).getByTestId('item-picker-ilvl').textContent)).toEqual(['63', '63']);
 		expect(strip[0].getAttribute('data-worn')).toBeNull();
 		expect(strip[1].hasAttribute('data-worn')).toBe(true);
-		expect(within(cards()[3]).getByTestId('drops-boss-upgrades').textContent).toBe(`${RESULTS}.card_upgrades#0`);
+		expect(within(cards()[3]).getByTestId('drops-source-upgrades').textContent).toBe(`${RESULTS}.card_upgrades#0`);
 	});
 
 	it('shows a card’s combined gain over the combined request’s own baseline, and marks a set that left an upgrade out', () => {
 		mount();
-		expect(screen.queryByTestId('drops-boss-combined')).toBeNull();
+		expect(screen.queryByTestId('drops-source-combined')).toBeNull();
 
 		const wyrmthalak = `drop:${BLACKROCK_SPIRE}:${WYRMTHALAK}`;
 		act(() =>
@@ -254,17 +254,17 @@ describe('DropsResults', () => {
 			}),
 		);
 
-		const [combined] = screen.getAllByTestId('drops-boss-combined');
-		expect(within(cards()[2]).getByTestId('drops-boss-combined')).toBe(combined);
+		const [combined] = screen.getAllByTestId('drops-source-combined');
+		expect(within(cards()[2]).getByTestId('drops-source-combined')).toBe(combined);
 		expect(combined.textContent).toContain('+2.50%');
 		expect(within(combined).getByTestId('drops-gain-margin').textContent).toBe('±0.25');
 		expect(combined.textContent).toContain('769.00');
-		expect(within(combined).getByTestId('drops-boss-combined-partial')).toBeTruthy();
+		expect(within(combined).getByTestId('drops-source-combined-partial')).toBeTruthy();
 	});
 
 	it('filters the item list to a card’s source on a click, and clears it', () => {
 		mount();
-		fireEvent.click(within(cards()[0]).getByTestId('drops-boss-select'));
+		fireEvent.click(within(cards()[0]).getByTestId('drops-source-filter-button'));
 
 		expect(loadStoredBulkDropsSettings(player)?.dropsView).toBe('items');
 		expect(rowIds()).toEqual([FELSTRIKER, 'current']);
@@ -278,7 +278,7 @@ describe('DropsResults', () => {
 
 	it('shows a new run’s results unfiltered', () => {
 		mount();
-		fireEvent.click(within(cards()[0]).getByTestId('drops-boss-select'));
+		fireEvent.click(within(cards()[0]).getByTestId('drops-source-filter-button'));
 
 		act(() => patchBulkState(player, { dropsResults: dropsResultsFixture().dropsResults }));
 
@@ -341,8 +341,8 @@ describe('DropsResults', () => {
 		const { first, drop, rise, unit } = shows();
 		expect([first, drop[0], rise[0], unit]).toEqual([dtps.first, dtps.drop[0], dtps.rise[0], dtps.unit]);
 		const note = await within(screen.getByTestId('drops-stale-note')).findByTestId('sim-toast');
-		expect(within(note).getByTestId('sim-toast-body').textContent).toContain(`${RESULTS}.stale.picks`);
-		expect(within(note).getByTestId('sim-toast-body').textContent).not.toContain(`${RESULTS}.stale.picks_count`);
+		expect(within(note).getByTestId('sim-toast-body').textContent).toContain(`${RESULTS}.stale.setup`);
+		expect(within(note).getByTestId('sim-toast-body').textContent).not.toContain(`${RESULTS}.stale.setup_count`);
 	});
 
 	it('says the results are outdated once the shown metric differs from the run’s, and not for a stored pick the display settings hide', async () => {
@@ -353,8 +353,8 @@ describe('DropsResults', () => {
 		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
 
 		const note = await within(screen.getByTestId('drops-stale-note')).findByTestId('sim-toast');
-		expect(within(note).getByTestId('sim-toast-body').textContent).toContain(`${RESULTS}.stale.picks`);
-		expect(within(note).getByTestId('sim-toast-body').textContent).not.toContain(`${RESULTS}.stale.picks_count`);
+		expect(within(note).getByTestId('sim-toast-body').textContent).toContain(`${RESULTS}.stale.setup`);
+		expect(within(note).getByTestId('sim-toast-body').textContent).not.toContain(`${RESULTS}.stale.setup_count`);
 	});
 
 	it('reads a row with a paired error but no paired difference by the averages', () => {
@@ -398,15 +398,15 @@ describe('DropsResults', () => {
 	it('equips an item’s best row from the [+] on its card icon, and leaves a worn item without one', () => {
 		mount();
 		const felstriker = cards()
-			.flatMap(card => within(card).getAllByTestId('drops-boss-strip-item'))
+			.flatMap(card => within(card).getAllByTestId('drops-source-strip-item'))
 			.find(entry => stripName(entry) === 'Felstriker')!;
 
-		fireEvent.click(within(felstriker).getByTestId('drops-boss-equip'));
+		fireEvent.click(within(felstriker).getByTestId('drops-source-equip'));
 
 		expect(player.getGear().getEquippedItem(ItemSlot.ItemSlotMainHand)?.item.id).toBe(FELSTRIKER);
 		expect(toastAdd).toHaveBeenCalledTimes(1);
-		for (const worn of screen.queryAllByTestId('drops-boss-strip-item').filter(entry => entry.hasAttribute('data-worn'))) {
-			expect(within(worn).queryByTestId('drops-boss-equip')).toBeNull();
+		for (const worn of screen.queryAllByTestId('drops-source-strip-item').filter(entry => entry.hasAttribute('data-worn'))) {
+			expect(within(worn).queryByTestId('drops-source-equip')).toBeNull();
 		}
 	});
 
@@ -488,7 +488,7 @@ describe('DropsResults', () => {
 
 	it('keeps a card’s source filter in the slot order', () => {
 		mount({ itemOrder: 'slot' });
-		fireEvent.click(within(cards()[0]).getByTestId('drops-boss-select'));
+		fireEvent.click(within(cards()[0]).getByTestId('drops-source-filter-button'));
 
 		expect(rowIds()[0]).toBe('current');
 		expect(slotSections()).toEqual([[`slots.weapons: ${RESULTS}.slot_upgrades#1`, FELSTRIKER]]);
@@ -514,7 +514,7 @@ describe('DropsResults', () => {
 		expect(runBulkBatch).toHaveBeenCalledTimes(1);
 	});
 
-	it('turns Run again on the equip toast, outside the tab, off and on as the picks change', () => {
+	it('turns Run again on the equip toast, outside the tab, off and on as the selection changes', () => {
 		mount();
 		const runSources = bulkState(player).dropsRunSources;
 		act(() => {
@@ -556,7 +556,7 @@ describe('DropsResults', () => {
 		expect(runBulkBatch).toHaveBeenCalledTimes(1);
 	});
 
-	it('says the results are outdated once the picks differ from the run’s, and goes back when they match', async () => {
+	it('says the results are outdated once the selection differs from the run’s, and goes back when they match', async () => {
 		mount();
 		expect(screen.getByTestId('drops-results').hasAttribute('data-stale')).toBe(false);
 
@@ -564,7 +564,7 @@ describe('DropsResults', () => {
 
 		const note = await within(screen.getByTestId('drops-stale-note')).findByTestId('sim-toast');
 		expect(within(note).getByTestId('sim-toast-title').textContent).toBe(`${RESULTS}.stale.title`);
-		expect(within(note).getByTestId('sim-toast-body').textContent).toContain(`${RESULTS}.stale.picks_count`);
+		expect(within(note).getByTestId('sim-toast-body').textContent).toContain(`${RESULTS}.stale.setup_count`);
 
 		act(() => patchBulkState(player, { dropsSources: [] }, ['settings']));
 
@@ -586,7 +586,7 @@ describe('DropsResults', () => {
 		expect(resultRows().length).toBeGreaterThan(0);
 	});
 
-	it('names no card to farm first when no ticked source of the run holds an upgrade', () => {
+	it('names no card to farm first when no selected source of the run holds an upgrade', () => {
 		mount({ runSources: all => all.filter(key => ![REND, RIVENDARE, WYRMTHALAK].some(npc => key.endsWith(`:${npc}`))) });
 
 		expect(screen.getByTestId('drops-summary-best-drop').textContent).toContain('Felstriker');
@@ -594,7 +594,7 @@ describe('DropsResults', () => {
 	});
 
 	// Felstriker needs level 40 here, so it leaves Deadmines below the cutoff while Blackrock Spire's other loot keeps it.
-	it('makes no card for a ticked dungeon the level cutoff hides, though a run’s item drops there', () => {
+	it('makes no card for a selected dungeon the level cutoff hides, though a run’s item drops there', () => {
 		const DEADMINES = 1581;
 		const VANCLEEF = 639;
 		const deadminesDrop = UIItemSource.create({
@@ -634,7 +634,7 @@ describe('DropsResults', () => {
 		error.mockRestore();
 	});
 
-	it('groups by the sources the run started with, not the sources ticked now', () => {
+	it('groups by the sources the run started with, not the sources selected now', () => {
 		mount();
 		act(() => patchBulkState(player, { dropsSources: [`drop:${BLACKROCK_SPIRE}:${DRAKKISATH}`] }));
 
@@ -676,14 +676,14 @@ describe('DropsResults', () => {
 			itemsOf: items => items.map(item => (item.id === FELSTRIKER ? { ...item, factionRestriction: UIItem_FactionRestriction.ALLIANCE_ONLY } : item)),
 		});
 
-		expect(stripName(within(cards()[0]).getAllByTestId('drops-boss-strip-item')[0])).toBe('Felstriker');
+		expect(stripName(within(cards()[0]).getAllByTestId('drops-source-strip-item')[0])).toBe('Felstriker');
 		expect(cardLabels()).toEqual(['Warchief Rend Blackhand', 'Baron Rivendare', 'Overlord Wyrmthalak', 'General Drakkisath']);
 	});
 
 	it('links each card’s item icons to the item’s wowhead page, whose tooltip they show', () => {
 		mount();
 
-		const icon = within(cards()[0]).getAllByTestId('drops-boss-strip-icon')[0];
+		const icon = within(cards()[0]).getAllByTestId('drops-source-strip-icon')[0];
 		expect(icon.getAttribute('href')).toBe(ActionId.makeItemUrl(FELSTRIKER));
 		expect(icon.getAttribute('aria-label')).toBe('Felstriker');
 		expect(icon.hasAttribute('data-tooltip-content')).toBe(false);

@@ -34,11 +34,11 @@ export const canRunBuildsBatch = (isRunning: boolean, count: BulkBuildsCount, co
 
 /**
  * Whether the count request's number is still to come: one in flight, or the sim not ready, before which none is sent
- * and the Drops picks cannot be read.
+ * and the Drops selection cannot be read.
  */
 export const bulkCountPending = (slice: Pick<BulkSlice, 'combinationsPending'>, ready: boolean): boolean => slice.combinationsPending || !ready;
 
-/** Every candidate of the Drops picks, the ones the cache holds too. `combinations` counts the uncached ones. */
+/** Every candidate of the Drops selection, the ones the cache holds too. `combinations` counts the uncached ones. */
 export const bulkDropsCandidates = (slice: Pick<BulkSlice, 'combinations' | 'dropsCached'>): number => slice.combinations + slice.dropsCached;
 
 /**
@@ -47,6 +47,8 @@ export const bulkDropsCandidates = (slice: Pick<BulkSlice, 'combinations' | 'dro
  */
 export const bulkDropsIterations = (slice: BulkSlice): number => (slice.combinationsError ? 0 : estimateRankToBaselineIterations(bulkDropsCandidates(slice)));
 
-// One uncached candidate is enough to run, and none while the cache holds a row. Every pick worn counts 0.
-export const canRunDropsBatch = (slice: BulkSlice, picked: number, combinationsLimit: number, iterationsLimit: number): boolean =>
-	picked > 0 && !slice.combinationsError && canRunBatch(slice, combinationsLimit, iterationsLimit, bulkDropsIterations(slice), slice.dropsCached > 0 ? 0 : 1);
+// One uncached candidate is enough to run, and none while the cache holds a row. Every selected item worn counts 0.
+export const canRunDropsBatch = (slice: BulkSlice, selected: number, combinationsLimit: number, iterationsLimit: number): boolean =>
+	selected > 0 &&
+	!slice.combinationsError &&
+	canRunBatch(slice, combinationsLimit, iterationsLimit, bulkDropsIterations(slice), slice.dropsCached > 0 ? 0 : 1);

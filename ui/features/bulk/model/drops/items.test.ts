@@ -16,10 +16,10 @@ import {
 	dropsItemsBySourceParent,
 	dropsLevelItems,
 	dropsPhaseItems,
-	dropsPickableIds,
-	dropsPicked,
-	dropsPickedItemIds,
-	dropsTickCount,
+	dropsSelectableIds,
+	dropsSelected,
+	dropsSelectedCount,
+	dropsSelectedItemIds,
 	dropsTwoHanderSkipped,
 	dropsUsableItems,
 } from './items';
@@ -62,8 +62,8 @@ const DUAL: DropsItemContext = {
 };
 const ctx = (fields: Partial<DropsItemContext> = {}): DropsItemContext => ({ ...DUAL, ...fields });
 const BOTH = new Set(['drop:1583:10363', 'drop:1584:9568']);
-const list = (items: UIItem[], context = DUAL, ticked: ReadonlySet<string> = BOTH, excluded: ReadonlySet<number> = new Set()) =>
-	dropsItemList(items, ticked, excluded, context, item => dropsItemSourceKeys(item, NAMES));
+const list = (items: UIItem[], context = DUAL, selectedKeys: ReadonlySet<string> = BOTH, excluded: ReadonlySet<number> = new Set()) =>
+	dropsItemList(items, selectedKeys, excluded, context, item => dropsItemSourceKeys(item, NAMES));
 
 const TWO_SOURCE = item({ id: 50, name: 'Two Sources', sources: [dropSource(1583, 10363), dropSource(1584, 9568)] });
 
@@ -83,18 +83,18 @@ describe('dropsUsableItems', () => {
 });
 
 describe('dropsItemList', () => {
-	it('lists an item once when two of its sources are ticked, with both keys', () => {
+	it('lists an item once when two of its sources are selected, with both keys', () => {
 		const result = list([TWO_SOURCE]);
 		expect(result.items).toHaveLength(1);
 		expect(result.items[0].sourceKeys).toEqual(['drop:1583:10363', 'drop:1584:9568']);
 	});
 
-	it('lists an item with one ticked source of two under that source only', () => {
+	it('lists an item with one selected source of two under that source only', () => {
 		const parents = dropsItemsBySourceParent(list([TWO_SOURCE], DUAL, new Set(['drop:1583:10363'])), dropsSourceTree([TWO_SOURCE], NAMES), NAMES);
 		expect(parents.flatMap(parent => parent.leaves).map(leaf => leaf.key)).toEqual(['drop:1583:10363']);
 	});
 
-	it('skips an item none of whose sources is ticked', () => {
+	it('skips an item none of whose sources is selected', () => {
 		expect(list([TWO_SOURCE], DUAL, new Set(['crafted:1'])).items).toEqual([]);
 	});
 
@@ -103,42 +103,42 @@ describe('dropsItemList', () => {
 		expect(result.items.map(i => i.item.name)).toEqual(['Abe', 'Zed']);
 	});
 
-	it('greys out an item worn in either ring slot and does not pick it', () => {
+	it('greys out an item worn in either ring slot and does not select it', () => {
 		const ring = item({ id: 70, name: 'Ring', type: ItemType.ItemTypeFinger, armorType: ArmorType.ArmorTypeUnknown });
 		const result = list([ring], ctx({ wornIds: new Set([70]) }));
 		expect(result.items[0].worn).toBe(true);
-		expect(dropsPickedItemIds(result)).not.toContain(ring.id);
+		expect(dropsSelectedItemIds(result)).not.toContain(ring.id);
 	});
 
-	it('brings a worn item back ticked once it is taken off, unless the user unticked it', () => {
+	it('brings a worn item back selected once it is taken off, unless the user deselected it', () => {
 		const a = item({ id: 71, name: 'A' });
 		const b = item({ id: 72, name: 'B' });
 		const worn = list([a, b], ctx({ wornIds: new Set([71, 72]) }), BOTH, new Set([72]));
-		expect(dropsPickedItemIds(worn)).toEqual([]);
+		expect(dropsSelectedItemIds(worn)).toEqual([]);
 		const off = list([a, b], ctx(), BOTH, new Set([72]));
-		expect(off.items.map(i => [i.item.id, i.included])).toEqual([
-			[71, true],
-			[72, false],
+		expect(off.items.map(i => [i.item.id, i.excluded])).toEqual([
+			[71, false],
+			[72, true],
 		]);
-		expect(dropsPickedItemIds(off)).toEqual([71]);
+		expect(dropsSelectedItemIds(off)).toEqual([71]);
 	});
 
-	it('picks the included items sorted by id', () => {
+	it('returns the selected items sorted by id', () => {
 		const items = [item({ id: 330, name: 'A' }), item({ id: 101, name: 'B' }), item({ id: 205, name: 'C' }), item({ id: 99, name: 'D' })];
-		expect(dropsPickedItemIds(list(items, ctx(), BOTH, new Set([99])))).toEqual([101, 205, 330]);
+		expect(dropsSelectedItemIds(list(items, ctx(), BOTH, new Set([99])))).toEqual([101, 205, 330]);
 	});
 
-	it('counts a box over the non-worn items: ticked ones of all of them, a worn item in neither', () => {
+	it('counts a box over the non-worn items: selected ones of all of them, a worn item in neither', () => {
 		const items = [item({ id: 1, name: 'A' }), item({ id: 2, name: 'B' }), item({ id: 3, name: 'C' }), item({ id: 4, name: 'D' })];
 		const entries = list(items, ctx({ wornIds: new Set([1, 2]) }), BOTH, new Set([2, 3])).items;
-		expect(entries.map(entry => [entry.item.id, dropsPicked(entry)])).toEqual([
+		expect(entries.map(entry => [entry.item.id, dropsSelected(entry)])).toEqual([
 			[1, false],
 			[2, false],
 			[3, false],
 			[4, true],
 		]);
-		expect(dropsTickCount(entries)).toEqual({ ticked: 1, total: 2 });
-		expect(dropsPickableIds(entries)).toEqual([3, 4]);
+		expect(dropsSelectedCount(entries)).toEqual({ selected: 1, total: 2 });
+		expect(dropsSelectableIds(entries)).toEqual([3, 4]);
 	});
 
 	it('tags a dual wielder’s one-hander for both hands and a two-hander as 2H', () => {
@@ -169,7 +169,7 @@ describe('dropsItemList', () => {
 		]);
 	});
 
-	it('groups by source in tree order and lists an item under each ticked source', () => {
+	it('groups by source in tree order and lists an item under each selected source', () => {
 		const items = [TWO_SOURCE, item({ id: 51, name: 'Another' })];
 		const leaves = dropsItemsBySourceParent(list(items), dropsSourceTree(items, NAMES), NAMES).flatMap(parent => parent.leaves);
 		expect(leaves.map(g => [g.key, g.label.label, g.items.map(i => i.item.id)])).toEqual([
@@ -292,25 +292,25 @@ describe('dropsTwoHanderSkipped', () => {
 	const WORN_TWO = weapon(7, 'Worn Two', HandType.HandTypeTwoHand);
 	const WORN_ONE = weapon(8, 'Worn One', HandType.HandTypeOneHand);
 	const wearing = (mainHand: UIItem) => new Gear({ [ItemSlot.ItemSlotMainHand]: new EquippedItem({ item: mainHand }) });
-	const PICKS = [ONE, MAIN, OFF, SHIELD, TWO, CHEST];
+	const ITEMS = [ONE, MAIN, OFF, SHIELD, TWO, CHEST];
 
 	it('under a worn two-hander, skips every one-hander and off-hand item and keeps the two-hander', () => {
-		expect(dropsTwoHanderSkipped(list(PICKS), wearing(WORN_TWO), PlayerSpecs.DpsWarrior)).toBe(4);
+		expect(dropsTwoHanderSkipped(list(ITEMS), wearing(WORN_TWO), PlayerSpecs.DpsWarrior)).toBe(4);
 	});
 
 	it('leaves out an off-hand weapon the class cannot hold, which makes no candidate in any hand', () => {
 		const single = ctx({ playerSpec: PlayerSpecs.RetributionPaladin, canDualWield: false });
-		expect(dropsTwoHanderSkipped(list(PICKS, single), wearing(WORN_TWO), PlayerSpecs.RetributionPaladin)).toBe(3);
+		expect(dropsTwoHanderSkipped(list(ITEMS, single), wearing(WORN_TWO), PlayerSpecs.RetributionPaladin)).toBe(3);
 	});
 
-	it('counts the picks only: no worn item, and no item unticked', () => {
+	it('counts the selected items only: no worn item, and no item deselected', () => {
 		const context = ctx({ wornIds: new Set([ONE.id]) });
-		const picked = list(PICKS, context, BOTH, new Set([SHIELD.id]));
-		expect(dropsTwoHanderSkipped(picked, wearing(WORN_TWO), PlayerSpecs.DpsWarrior)).toBe(2);
+		const selected = list(ITEMS, context, BOTH, new Set([SHIELD.id]));
+		expect(dropsTwoHanderSkipped(selected, wearing(WORN_TWO), PlayerSpecs.DpsWarrior)).toBe(2);
 	});
 
 	it('skips nothing under a one-handed main hand or an empty one', () => {
-		expect(dropsTwoHanderSkipped(list(PICKS), wearing(WORN_ONE), PlayerSpecs.DpsWarrior)).toBe(0);
-		expect(dropsTwoHanderSkipped(list(PICKS), new Gear({}), PlayerSpecs.DpsWarrior)).toBe(0);
+		expect(dropsTwoHanderSkipped(list(ITEMS), wearing(WORN_ONE), PlayerSpecs.DpsWarrior)).toBe(0);
+		expect(dropsTwoHanderSkipped(list(ITEMS), new Gear({}), PlayerSpecs.DpsWarrior)).toBe(0);
 	});
 });

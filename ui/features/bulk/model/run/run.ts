@@ -18,7 +18,6 @@ import { estimateBulkSimIterations, estimateRankToBaselineIterations } from '@si
 import { toastManager } from '@ui-kit/Toast';
 
 import { trackEvent } from '../../../../tracking/utils';
-import { batchEncounterSetup } from '../batch_encounter';
 import { bulkBuildPlan, type BulkBuildStep, bulkBuildStep, bulkBundlePlans, bulkGearSetSetups, bulkPlanRuns } from '../builds/builds';
 import { bulkBundleRuns, pickableBulkBundleParts } from '../builds/bundles';
 import { bulkEnchantPickEntries, bulkEnchantPickRuns } from '../builds/enchant_picks';
@@ -29,6 +28,7 @@ import { dropsRequest } from '../drops/request';
 import { createBulkSettingsProto } from '../gear/settings';
 import { BULK_MODE_FIELDS, bulkRunMode } from '../mode';
 import { type BulkFinishedRequest, rankEncounterResults } from '../results/results';
+import { bulkRunEncounterSetup } from '../run_encounter';
 import { type CoreBulkSimResult, runCoreBulkSim as runCoreBulkSimImpl } from './core_sim';
 import { BulkProgress, type BulkRequestIterations, type BulkStepsTiming, candidateGearProgress, requestIterationsProgress, simProgress } from './progress';
 import { bulkTopResults } from './top_results';
@@ -135,7 +135,7 @@ const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, title: st
 };
 
 // A reply to an older request writes nothing: the workers can answer two overlapping counts out of order. Drops counts
-// the picks the cache does not hold, read under the run's key, and the candidate rows it holds apart.
+// the selected items the cache does not hold, read under the run's key, and the candidate rows it holds apart.
 const calculateBulkCombinations = async (host: IndividualSimHost<any>, requestVersion: number) => {
 	const { sim, player } = host;
 	try {
@@ -321,7 +321,7 @@ const gearModePlan = (
 	{ talentsString, rotation }: CurrentBuild,
 	{ bulkSettings, overrides }: BulkSentRequest,
 ): BulkEncounterPlan[] => {
-	const encounter = batchEncounterSetup(host);
+	const encounter = bulkRunEncounterSetup(host);
 	const bundle = {
 		talents: { name: '', talentsString, isCurrent: true },
 		rotation: { name: '', isCurrent: true, rotation },
@@ -411,17 +411,17 @@ const gearModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, topRes
 	topResults,
 });
 
-// Gear's one step on the Drops request, which sims only the picks the cache does not hold, by its own read rather than the
-// count's, and ranks every row. Combined gain is the step after it.
+// Gear's one step on the Drops request, which sims only the selected items the cache does not hold, by its own read
+// rather than the count's, and ranks every row. Combined gain is the step after it.
 const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild): BulkModeRun => {
 	const { sim, player } = host;
 	const slice = bulkState(player);
 	const drops = dropsRequest(host);
 	const plan = gearModePlan(host, current, drops);
-	// The ticks, the picks, the side and the metric the request was built from. Its results group by the ticks and the
-	// side, and show the metric.
+	// The selected sources and items, the side and the metric the request was built from. Its results group by the
+	// sources and the side, and show the metric.
 	const runSources = slice.dropsSources;
-	const runPicks = drops.bulkSettings.items.map(item => item.id);
+	const runSelectedIds = drops.bulkSettings.items.map(item => item.id);
 	const runFaction = player.getFaction();
 	const runMetric = drops.overrides.rankingMetric ?? PrecisionMetric.PrecisionMetricDps;
 	let combined: ReadonlyMap<string, BulkDropsCombined> | null = null;
@@ -461,7 +461,7 @@ const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild): Bulk
 		},
 		fields: () => ({
 			dropsRunSources: runSources,
-			dropsRunPicks: runPicks,
+			dropsRunSelectedIds: runSelectedIds,
 			dropsRunFaction: runFaction,
 			dropsRunMetric: runMetric,
 			dropsCombined: combined,

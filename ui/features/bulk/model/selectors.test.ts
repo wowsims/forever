@@ -22,19 +22,19 @@ describe('Drops run gate', () => {
 		expect(bulkDropsCandidates(slice({ combinations: 3, dropsCached: 4 }))).toBe(7);
 	});
 
-	it('runs one candidate and more, with an item picked, inside both limits', () => {
+	it('runs one candidate and more, with an item selected, inside both limits', () => {
 		expect(canRunDropsBatch(slice({ combinations: 1 }), 1, 10, Infinity)).toBe(true);
 		expect(canRunDropsBatch(slice({ combinations: 10 }), 3, 10, Infinity)).toBe(true);
 	});
 
 	it.each([
-		['with no item picked', slice(), 0, Infinity],
-		['when every pick is worn', slice({ combinations: 0 }), 2, Infinity],
+		['with no item selected', slice(), 0, Infinity],
+		['when every selected item is worn', slice({ combinations: 0 }), 2, Infinity],
 		['while the count is pending', slice({ combinationsPending: true }), 2, Infinity],
 		['while a batch runs', slice({ isRunning: true }), 2, Infinity],
 		['over the combinations limit', slice({ combinations: 11 }), 2, Infinity],
 		['over the iterations limit', slice(), 2, estimateRankToBaselineIterations(3) - 1],
-	])('stays off %s', (_case, state, picked, iterationsLimit) => {
-		expect(canRunDropsBatch(state, picked, 10, iterationsLimit)).toBe(false);
+	])('stays off %s', (_case, state, selected, iterationsLimit) => {
+		expect(canRunDropsBatch(state, selected, 10, iterationsLimit)).toBe(false);
 	});
 });

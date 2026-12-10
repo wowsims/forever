@@ -3,13 +3,13 @@ import { dropsCardsFixture } from '@testing/storybook/fixtures/bulk-drops';
 import { makeUIItem } from '@testing/storybook/fixtures/protos';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
-import { DropsBossCardView } from './DropsBossCard';
+import { DropsSourceCardView } from './DropsSourceCard';
 
 const [top, second, none] = dropsCardsFixture();
 
 const meta = {
-	title: 'Features/Bulk/DropsBossCard',
-	component: DropsBossCardView,
+	title: 'Features/Bulk/DropsSourceCard',
+	component: DropsSourceCardView,
 	tags: ['autodocs'],
 	args: top,
 	argTypes: { strip: { control: 'object' }, label: { control: 'object' }, best: { control: 'object' } },
@@ -20,7 +20,7 @@ const meta = {
 			</div>
 		),
 	],
-} satisfies Meta<typeof DropsBossCardView>;
+} satisfies Meta<typeof DropsSourceCardView>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -29,14 +29,14 @@ const onEquip = fn();
 
 // A worn item shows "Equipped" in its strip slot. Every other icon carries a [+] that equips it.
 export const Default: Story = {
-	args: { onSelect: fn(), strip: top.strip.map(entry => (entry.gainPct === null ? entry : { ...entry, onEquip })) },
+	args: { onFilter: fn(), strip: top.strip.map(entry => (entry.gainPct === null ? entry : { ...entry, onEquip })) },
 	play: async ({ args, canvasElement }) => {
 		const canvas = within(canvasElement);
-		await userEvent.click(canvas.getByTestId('drops-boss-select'));
-		await expect(args.onSelect).toHaveBeenCalledOnce();
-		await userEvent.click(canvas.getAllByTestId('drops-boss-equip')[0]);
+		await userEvent.click(canvas.getByTestId('drops-source-filter-button'));
+		await expect(args.onFilter).toHaveBeenCalledOnce();
+		await userEvent.click(canvas.getAllByTestId('drops-source-equip')[0]);
 		await expect(onEquip).toHaveBeenCalledOnce();
-		await expect(args.onSelect).toHaveBeenCalledOnce();
+		await expect(args.onFilter).toHaveBeenCalledOnce();
 	},
 };
 
@@ -79,7 +79,7 @@ export const CombinedGainUnproven: Story = {
 	args: { ...second, combined: { value: 752.1, pct: 0.06, marginPct: 0.11, proven: false, items: ['Mark of the Dragon Lord', 'Reiver Claws'], leftOut: [] } },
 };
 
-export const Selected: Story = { args: { selected: true } };
+export const Filtering: Story = { args: { filtering: true } };
 
 /** An upgrade card with its rank hidden, as every order but Recommended shows it. */
 export const Unranked: Story = { args: { rank: null } };

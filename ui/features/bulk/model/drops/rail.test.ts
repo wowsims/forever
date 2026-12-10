@@ -29,7 +29,7 @@ const names = dropsNamesFixture();
 const parents = dropsRailParents(list, dropsTreeFixture(), names);
 const bySource = dropsRailGroups(list, 'source', parents);
 const keys = (view: Partial<DropsRailState>) =>
-	dropsRailKeys(bySource, { grouping: 'source', picked: DROPS_RAIL_ALL, medium: true, opened: new Set(), ...view });
+	dropsRailKeys(bySource, { grouping: 'source', openKey: DROPS_RAIL_ALL, medium: true, expanded: new Set(), ...view });
 
 describe('dropsRailGroups', () => {
 	it('lists All, then each parent before its sources in tree order, each source under its parent', () => {
@@ -60,7 +60,7 @@ describe('dropsRailGroups', () => {
 });
 
 describe('dropsOtherSources', () => {
-	it('names every ticked source of the item but the one its row sits under', () => {
+	it('names every selected source of the item but the one its row sits under', () => {
 		const felstriker = list.items.find(entry => entry.item.id === FELSTRIKER)!;
 		expect(dropsOtherSources(felstriker, leaf(BLACKROCK_SPIRE, REND), names)).toEqual(['Baron Rivendare']);
 		expect(dropsOtherSources(felstriker, undefined, names)).toEqual(['Warchief Rend Blackhand', 'Baron Rivendare']);
@@ -70,17 +70,17 @@ describe('dropsOtherSources', () => {
 describe('dropsRailKeys', () => {
 	it('reaches every entry by slot', () => {
 		const bySlot = dropsRailGroups(list, 'slot', []);
-		expect(dropsRailKeys(bySlot, { grouping: 'slot', picked: DROPS_RAIL_ALL, medium: true, opened: new Set() })).toEqual(bySlot.map(group => group.key));
+		expect(dropsRailKeys(bySlot, { grouping: 'slot', openKey: DROPS_RAIL_ALL, medium: true, expanded: new Set() })).toEqual(bySlot.map(group => group.key));
 	});
 
-	it('reaches the sources of the open parents from md up, and a picked source under a closed one', () => {
+	it('reaches the sources of the expanded parents from md up, and an open source under a collapsed one', () => {
 		expect(keys({})).toEqual([DROPS_RAIL_ALL]);
-		expect(keys({ opened: new Set([STRAT]) })).toEqual([DROPS_RAIL_ALL, leaf(STRATHOLME, RIVENDARE), leaf(STRATHOLME, BARTHILAS)]);
-		expect(keys({ picked: leaf(STRATHOLME, BARTHILAS) })).toEqual([DROPS_RAIL_ALL, leaf(STRATHOLME, BARTHILAS)]);
+		expect(keys({ expanded: new Set([STRAT]) })).toEqual([DROPS_RAIL_ALL, leaf(STRATHOLME, RIVENDARE), leaf(STRATHOLME, BARTHILAS)]);
+		expect(keys({ openKey: leaf(STRATHOLME, BARTHILAS) })).toEqual([DROPS_RAIL_ALL, leaf(STRATHOLME, BARTHILAS)]);
 	});
 
-	it('reaches the parents below md, and the picked source in its place among them', () => {
-		expect(keys({ medium: false, opened: new Set([STRAT]) })).toEqual([DROPS_RAIL_ALL, BRS, STRAT]);
-		expect(keys({ medium: false, picked: leaf(BLACKROCK_SPIRE, REND) })).toEqual([DROPS_RAIL_ALL, BRS, leaf(BLACKROCK_SPIRE, REND), STRAT]);
+	it('reaches the parents below md, and the open source in its place among them', () => {
+		expect(keys({ medium: false, expanded: new Set([STRAT]) })).toEqual([DROPS_RAIL_ALL, BRS, STRAT]);
+		expect(keys({ medium: false, openKey: leaf(BLACKROCK_SPIRE, REND) })).toEqual([DROPS_RAIL_ALL, BRS, leaf(BLACKROCK_SPIRE, REND), STRAT]);
 	});
 });

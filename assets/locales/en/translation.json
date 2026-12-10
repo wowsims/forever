@@ -1403,20 +1403,20 @@
 				"search_sources": "Find a source",
 				"search_sources_placeholder": "Find a dungeon, boss, zone, profession or faction",
 				"search_sources_empty": "No source matches.",
-				"partly_picked": "partly selected",
+				"partly_selected": "partly selected",
 				"sources_empty": "No source selected. Find one above, use a quick pick or browse all.",
 				"sources_none": "No source has an item in this phase.",
-				"picked_sources": "Selected sources",
+				"selected_sources": "Selected sources",
 				"item_count_one": "{{count}} item",
 				"item_count_other": "{{count}} items",
 				"source_count_one": "{{count}} source",
 				"source_count_other": "{{count}} sources",
-				"items_of": "{{ticked}} of {{total}} items",
-				"sources_of": "{{ticked}} of {{total}} sources",
+				"items_of": "{{selected}} of {{total}} items",
+				"sources_of": "{{selected}} of {{total}} sources",
 				"remove": "Remove {{name}}",
 				"show_source": "Show {{name}} in the source list",
-				"sources_picked": "Selected: {{names}}",
-				"sources_not_picked": "Not selected: {{names}}",
+				"sources_selected": "Selected: {{names}}",
+				"sources_not_selected": "Not selected: {{names}}",
 				"show_sources": "Sources in {{name}}",
 				"source_level": "{{name}}, level {{level}}",
 				"level_tag": "LVL {{level}}",
@@ -1425,12 +1425,12 @@
 				"empty": "Select a source to list its items.",
 				"choose_items": "Choose items",
 				"clear_items": "Clear items",
-				"items_ticked": "{{ticked}} of {{total}} items selected",
+				"items_selected": "{{selected}} of {{total}} items selected",
 				"hidden_items_one": "{{count}} item hidden by filters",
 				"hidden_items_other": "{{count}} items hidden by filters",
 				"hidden_bar": "Hidden by filters ({{total}})",
-				"hidden_still_simmed": "{{ticked}} selected and will still be simmed",
-				"hidden_none_ticked": "None selected",
+				"hidden_still_simmed": "{{selected}} selected and will still be simmed",
+				"hidden_none_selected": "None selected",
 				"hidden_all": "The filters hide every item here.",
 				"show_hidden": "Show them",
 				"clear_hidden": "Clear selected",
@@ -1472,8 +1472,8 @@
 				"stale": {
 					"title": "These results are outdated",
 					"gear": "You changed your gear after this run.",
-					"picks": "Your configuration changed since this run.",
-					"picks_count": "Your configuration changed since this run ({{from}} to {{to}} items)."
+					"setup": "Your configuration changed since this run.",
+					"setup_count": "Your configuration changed since this run ({{from}} to {{to}} items)."
 				},
 				"order_label": "Order by",
 				"order": {
@@ -1499,7 +1499,7 @@
 				"combined_unproven": "Within the sim's error of your current gear, so the gain is not proven."
 			},
 			"run": {
-				"items_picked": "Items selected",
+				"items_selected": "Items selected",
 				"candidates": "Candidates",
 				"notes": {
 					"one_change": "Each candidate is one slot replaced in your current gear set.",
@@ -1509,7 +1509,7 @@
 				"two_hander_skipped": "You are wearing a two-handed weapon. One-handed weapons are skipped.",
 				"hints": {
 					"no_sources": "Select a source to pick items.",
-					"no_picks": "No selected item is left to sim. Select more sources or items."
+					"no_selection": "No selected item is left to sim. Select more sources or items."
 				},
 				"combined_gain": "Calculate combined gain",
 				"combined_gain_tooltip": "Runs an additional simulation for the total upgrade gain of a drop source, for example one boss with several upgrades.",
@@ -1587,7 +1587,7 @@
 				"tooltip": "How many results each encounter ranks. The batch drops a result early once it cannot reach them. With All, nothing is dropped and every result runs until its order is settled.",
 				"all": "All"
 			},
-			"batch_encounter": {
+			"run_encounter": {
 				"label": "Encounter",
 				"tooltip": "Runs on a preset or saved encounter and leaves the single sim's encounter as it is. Current encounter is the single sim's. Builds runs the encounters ticked in its Encounters column."
 			},

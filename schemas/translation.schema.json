@@ -4998,7 +4998,7 @@
 								"search_sources_empty": {
 									"type": "string"
 								},
-								"partly_picked": {
+								"partly_selected": {
 									"type": "string"
 								},
 								"sources_empty": {
@@ -5007,7 +5007,7 @@
 								"sources_none": {
 									"type": "string"
 								},
-								"picked_sources": {
+								"selected_sources": {
 									"type": "string"
 								},
 								"item_count_one": {
@@ -5034,10 +5034,10 @@
 								"show_source": {
 									"type": "string"
 								},
-								"sources_picked": {
+								"sources_selected": {
 									"type": "string"
 								},
-								"sources_not_picked": {
+								"sources_not_selected": {
 									"type": "string"
 								},
 								"show_sources": {
@@ -5067,7 +5067,7 @@
 								"clear_items": {
 									"type": "string"
 								},
-								"items_ticked": {
+								"items_selected": {
 									"type": "string"
 								},
 								"hidden_items_one": {
@@ -5082,7 +5082,7 @@
 								"hidden_still_simmed": {
 									"type": "string"
 								},
-								"hidden_none_ticked": {
+								"hidden_none_selected": {
 									"type": "string"
 								},
 								"hidden_all": {
@@ -5117,10 +5117,10 @@
 								"search_sources",
 								"search_sources_placeholder",
 								"search_sources_empty",
-								"partly_picked",
+								"partly_selected",
 								"sources_empty",
 								"sources_none",
-								"picked_sources",
+								"selected_sources",
 								"item_count_one",
 								"item_count_other",
 								"source_count_one",
@@ -5129,8 +5129,8 @@
 								"sources_of",
 								"remove",
 								"show_source",
-								"sources_picked",
-								"sources_not_picked",
+								"sources_selected",
+								"sources_not_selected",
 								"show_sources",
 								"source_level",
 								"level_tag",
@@ -5140,12 +5140,12 @@
 								"empty",
 								"choose_items",
 								"clear_items",
-								"items_ticked",
+								"items_selected",
 								"hidden_items_one",
 								"hidden_items_other",
 								"hidden_bar",
 								"hidden_still_simmed",
-								"hidden_none_ticked",
+								"hidden_none_selected",
 								"hidden_all",
 								"show_hidden",
 								"clear_hidden",
@@ -5231,15 +5231,15 @@
 										"gear": {
 											"type": "string"
 										},
-										"picks": {
+										"setup": {
 											"type": "string"
 										},
-										"picks_count": {
+										"setup_count": {
 											"type": "string"
 										}
 									},
 									"additionalProperties": false,
-									"required": ["title", "gear", "picks", "picks_count"]
+									"required": ["title", "gear", "setup", "setup_count"]
 								},
 								"order_label": {
 									"type": "string"
@@ -5348,7 +5348,7 @@
 						"run": {
 							"type": "object",
 							"properties": {
-								"items_picked": {
+								"items_selected": {
 									"type": "string"
 								},
 								"candidates": {
@@ -5379,12 +5379,12 @@
 										"no_sources": {
 											"type": "string"
 										},
-										"no_picks": {
+										"no_selection": {
 											"type": "string"
 										}
 									},
 									"additionalProperties": false,
-									"required": ["no_sources", "no_picks"]
+									"required": ["no_sources", "no_selection"]
 								},
 								"combined_gain": {
 									"type": "string"
@@ -5404,7 +5404,7 @@
 							},
 							"additionalProperties": false,
 							"required": [
-								"items_picked",
+								"items_selected",
 								"candidates",
 								"notes",
 								"two_hander_skipped",
@@ -5659,7 +5659,7 @@
 							"additionalProperties": false,
 							"required": ["label", "tooltip", "all"]
 						},
-						"batch_encounter": {
+						"run_encounter": {
 							"type": "object",
 							"properties": {
 								"label": {
@@ -5940,7 +5940,7 @@
 						"total_iterations",
 						"total_iterations_tooltip",
 						"top_results",
-						"batch_encounter",
+						"run_encounter",
 						"groups",
 						"encounters",
 						"talents",

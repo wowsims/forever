@@ -9,14 +9,14 @@ import { Pill } from '@ui-kit/Pill';
 import { TabNav } from '@ui-kit/TabNav';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 
-import { type DropsNodeState, dropsNodeState, dropsNodeTicks, type DropsSourceNode, dropsZoneId } from '../../model/drops/sources';
+import { dropsNodeSelection, dropsNodeSelectionState, type DropsSelectionState, type DropsSourceNode, dropsZoneId } from '../../model/drops/sources';
 
 export interface DropsSourcesDialogViewProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	tree: readonly DropsSourceNode[];
-	ticked: ReadonlySet<string>;
-	onTick: (node: DropsSourceNode, checked: boolean) => void;
+	selectedKeys: ReadonlySet<string>;
+	onNodeSelectedChange: (node: DropsSourceNode, selected: boolean) => void;
 	/** Each dungeon zone's level, which its tile shows after the name. */
 	dungeonLevels?: ReadonlyMap<number, number>;
 	/** The key of a category or of a node under one. The dialog opens on its tab, with its tile open, in view and focused. */
@@ -29,13 +29,13 @@ const t = (key: string, values: Record<string, unknown> = {}) => i18n.t(`bulk_ta
 
 const tabId = (category: DropsSourceNode) => `drops-sources-${category.key}`;
 
-// Only a zone can be partly ticked.
-const tileMeta = (node: DropsSourceNode, state: DropsNodeState, ticked: ReadonlySet<string>) => {
+// Only a zone can be partly selected.
+const tileMeta = (node: DropsSourceNode, state: DropsSelectionState, selectedKeys: ReadonlySet<string>) => {
 	if (state === 'mixed') {
-		const ticks = dropsNodeTicks(node, ticked);
+		const selection = dropsNodeSelection(node, selectedKeys);
 		return [
-			t('items_of', { ticked: ticks.items, total: node.itemIds.length }),
-			t('sources_of', { ticked: ticks.leaves, total: node.leafKeys.length }),
+			t('items_of', { selected: selection.items, total: node.itemIds.length }),
+			t('sources_of', { selected: selection.leaves, total: node.leafKeys.length }),
 		].join(' · ');
 	}
 	const zone = node.children.length > 0;
@@ -46,21 +46,21 @@ interface SourceTileProps {
 	node: DropsSourceNode;
 	/** A dungeon's level. */
 	level?: number;
-	ticked: ReadonlySet<string>;
-	onTick: DropsSourcesDialogViewProps['onTick'];
+	selectedKeys: ReadonlySet<string>;
+	onNodeSelectedChange: DropsSourcesDialogViewProps['onNodeSelectedChange'];
 	/** Only the target's tile has one: it takes the box the dialog focuses. */
 	focusRef: RefObject<HTMLElement | null> | null;
 }
 
-// A press anywhere on the tile but its fold-out ticks or unticks the whole node, and on a partly ticked one ticks the
-// rest. The fold-out is a separate button.
-const SourceTile = ({ node, level, ticked, onTick, focusRef }: SourceTileProps) => {
+// A press anywhere on the tile but its fold-out selects or deselects the whole node, and on a partly selected one
+// selects the rest. The fold-out is a separate button.
+const SourceTile = ({ node, level, selectedKeys, onNodeSelectedChange, focusRef }: SourceTileProps) => {
 	const zone = node.children.length > 0;
 	const targeted = focusRef !== null;
 	const [open, setOpen] = useState(false);
 	const [wasTargeted, setWasTargeted] = useState(false);
 	const frame = useRef<HTMLDivElement>(null);
-	const state = dropsNodeState(node, ticked);
+	const state = dropsNodeSelectionState(node, selectedKeys);
 	// A tile can stay mounted from an earlier opening, so its sources fold out whenever it becomes the target.
 	if (targeted !== wasTargeted) {
 		setWasTargeted(targeted);
@@ -83,7 +83,7 @@ const SourceTile = ({ node, level, ticked, onTick, focusRef }: SourceTileProps) 
 				size="xs"
 				value={state === 'checked'}
 				indeterminate={state === 'mixed'}
-				onChange={checked => onTick(node, checked)}
+				onChange={checked => onNodeSelectedChange(node, checked)}
 				aria-label={level ? t('source_level', { name: node.label, level }) : undefined}
 				title={
 					<>
@@ -95,7 +95,7 @@ const SourceTile = ({ node, level, ticked, onTick, focusRef }: SourceTileProps) 
 						) : null}
 					</>
 				}
-				meta={tileMeta(node, state, ticked)}
+				meta={tileMeta(node, state, selectedKeys)}
 				trailing={
 					zone && (
 						<Button
@@ -112,7 +112,7 @@ const SourceTile = ({ node, level, ticked, onTick, focusRef }: SourceTileProps) 
 			{open && (
 				<div className="-mx-2 -mb-2 flex flex-wrap gap-2 bg-background p-2">
 					{node.children.map(source => {
-						const pressed = ticked.has(source.key);
+						const pressed = selectedKeys.has(source.key);
 						return (
 							<Button
 								key={source.key}
@@ -120,7 +120,7 @@ const SourceTile = ({ node, level, ticked, onTick, focusRef }: SourceTileProps) 
 								size="sm"
 								aria-pressed={pressed}
 								className="max-w-full min-w-0"
-								onClick={() => onTick(source, !pressed)}>
+								onClick={() => onNodeSelectedChange(source, !pressed)}>
 								<Icon name={pressed ? 'check' : 'plus'} fixedWidth className={pressed ? 'shrink-0 text-primary' : 'shrink-0 text-gray-400'} />
 								<span className="truncate">{source.label}</span>
 								<span className="shrink-0 text-gray-400 tabular-nums">{source.itemIds.length}</span>
@@ -134,7 +134,16 @@ const SourceTile = ({ node, level, ticked, onTick, focusRef }: SourceTileProps) 
 };
 
 // Only the open tab mounts its tiles, since Quests and Vendors hold many zones.
-export const DropsSourcesDialogView = ({ open, onOpenChange, tree, ticked, onTick, dungeonLevels, target = null, finalFocus }: DropsSourcesDialogViewProps) => {
+export const DropsSourcesDialogView = ({
+	open,
+	onOpenChange,
+	tree,
+	selectedKeys,
+	onNodeSelectedChange,
+	dungeonLevels,
+	target = null,
+	finalFocus,
+}: DropsSourcesDialogViewProps) => {
 	const [tab, setTab] = useState<string | null>(null);
 	const [shownTarget, setShownTarget] = useState<string | null>(null);
 	const targetBox = useRef<HTMLElement>(null);
@@ -161,7 +170,7 @@ export const DropsSourcesDialogView = ({ open, onOpenChange, tree, ticked, onTic
 				<Tabs.Root className="contents" value={tabId(active)} onValueChange={next => setTab(String(next))}>
 					<TabNav
 						tabs={tree.map(category => {
-							const reached = category.children.filter(child => dropsNodeState(child, ticked) !== 'unchecked').length;
+							const reached = category.children.filter(child => dropsNodeSelectionState(child, selectedKeys) !== 'unchecked').length;
 							return {
 								id: tabId(category),
 								label: (
@@ -186,8 +195,8 @@ export const DropsSourcesDialogView = ({ open, onOpenChange, tree, ticked, onTic
 									key={child.key}
 									node={child}
 									level={category.key === 'drop_dungeon' ? dungeonLevels?.get(dropsZoneId(child.key)) : undefined}
-									ticked={ticked}
-									onTick={onTick}
+									selectedKeys={selectedKeys}
+									onNodeSelectedChange={onNodeSelectedChange}
 									focusRef={child.key === target ? targetBox : null}
 								/>
 							))}

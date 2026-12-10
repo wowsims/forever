@@ -26,8 +26,8 @@ import { getGearIdentityKey } from '@sim/proto/items';
 import { Stats } from '@sim/proto/stats';
 import {
 	bulkState,
-	loadStoredBatchEncounter,
 	loadStoredBulkDropsSettings,
+	loadStoredBulkRunEncounter,
 	loadStoredBulkTopResults,
 	patchBulkState,
 	seedBulkSettings,
@@ -73,10 +73,14 @@ vi.mock('@sim/bulk/utils', async () => {
 	return { ...actual, getBulkPlayerCanDualWield: () => true, getBulkFreezeWeaponTypes: () => [] };
 });
 vi.mock('../../model/run/run', () => ({ runBulkBatch: vi.fn() }));
-// The Drops pick comes off the database and the live gear, which the stub host has none of. The card reads only the count.
-const drops = vi.hoisted(() => ({ picked: [] as number[], ticked: [] as string[] }));
+// The Drops selection comes off the database and the live gear, which the stub host has none of. The card reads only
+// the count.
+const drops = vi.hoisted(() => ({ selectedIds: [] as number[], selectedKeys: [] as string[] }));
 vi.mock('../../hooks/useDropsSetupRead', () => ({
-	useDropsSetupRead: () => ({ list: { items: drops.picked.map(id => ({ item: { id }, included: true, worn: false })) }, ticked: new Set(drops.ticked) }),
+	useDropsSetupRead: () => ({
+		list: { items: drops.selectedIds.map(id => ({ item: { id }, excluded: false, worn: false })) },
+		selectedKeys: new Set(drops.selectedKeys),
+	}),
 }));
 // An encounter option's hover card reads the display metrics and zones off a full sim, which the stub host has none of.
 vi.mock('@features/encounter/components/EncounterCard', () => ({ ConnectedEncounterCard: () => null }));
@@ -183,7 +187,7 @@ interface MountOptions {
 	buildBundles?: boolean;
 	encounterPresets?: PresetEncounter[];
 	savedEncounters?: Record<string, unknown>;
-	batchEncounter?: BulkEncounterRef;
+	runEncounter?: BulkEncounterRef;
 	dock?: BulkSettingsDock;
 }
 
@@ -199,7 +203,7 @@ const mount = ({
 	buildBundles = false,
 	encounterPresets = [],
 	savedEncounters = SAVED.encounters,
-	batchEncounter = BulkEncounterRef.create(),
+	runEncounter = BulkEncounterRef.create(),
 	dock,
 }: MountOptions = {}) => {
 	for (const [kind, key] of Object.entries(KEYS)) localStorage.setItem(key, JSON.stringify(SAVED[kind as keyof typeof KEYS]));
@@ -243,7 +247,7 @@ const mount = ({
 		enchantPresets: [enchantPreset('Agility', [CLOAK_AGILITY.effectId]), enchantPreset('Cloaks', [CLOAK_AGILITY.effectId, CLOAK_ARMOR.effectId])],
 		buildEnchantPresets,
 		encounters,
-		batchEncounter,
+		runEncounter,
 	});
 	const host = {
 		player,
@@ -287,16 +291,16 @@ const runsLabel = () => text('bulk-runs-label');
 const simulate = () => screen.getByTestId('bulk-settings-btn') as HTMLButtonElement;
 const topResultsInput = () => within(screen.getByTestId('bulk-top-results')).getByRole('textbox') as HTMLInputElement;
 const allCheckbox = () => within(screen.getByTestId('bulk-top-results')).getByRole('checkbox');
-const batchBlock = () => screen.getByTestId('bulk-batch-encounter');
-const batchPick = (container: HTMLElement) => container.querySelector('#bulk-batch-encounter-pick')!;
+const runEncounterBlock = () => screen.getByTestId('bulk-run-encounter');
+const runEncounterPick = (container: HTMLElement) => container.querySelector('#bulk-run-encounter-pick')!;
 const PATCHWERK_PRESET = { name: 'Patchwerk', encounter: Encounter.create({ duration: 300, targets: [Target.create()] }) };
 const isAll = () => allCheckbox().getAttribute('aria-checked') === 'true';
 
 beforeEach(() => {
 	localStorage.clear();
 	limits.iterations = null;
-	drops.picked = [];
-	drops.ticked = [];
+	drops.selectedIds = [];
+	drops.selectedKeys = [];
 	init.ready = true;
 });
 
@@ -437,46 +441,46 @@ describe('BulkSettings', () => {
 
 	it('starts on Current encounter and stores the empty ref when Current is picked back', async () => {
 		const { player, container, pick } = mount({ encounterPresets: [PATCHWERK_PRESET] });
-		expect(batchPick(container).textContent).toBe('Current encounter');
-		await pick('bulk-batch-encounter-pick', 1);
-		expect(loadStoredBatchEncounter(player)).toEqual(BulkEncounterRef.create({ name: 'Patchwerk', preset: true }));
-		await pick('bulk-batch-encounter-pick', 0);
-		expect(loadStoredBatchEncounter(player)).toEqual(BulkEncounterRef.create());
+		expect(runEncounterPick(container).textContent).toBe('Current encounter');
+		await pick('bulk-run-encounter-pick', 1);
+		expect(loadStoredBulkRunEncounter(player)).toEqual(BulkEncounterRef.create({ name: 'Patchwerk', preset: true }));
+		await pick('bulk-run-encounter-pick', 0);
+		expect(loadStoredBulkRunEncounter(player)).toEqual(BulkEncounterRef.create());
 	});
 
 	it('lists the preset encounters, then the saved ones, and stores the one picked with its summary under it', async () => {
 		const { player, container, pick } = mount({
 			encounterPresets: [PATCHWERK_PRESET],
-			batchEncounter: BulkEncounterRef.create({ name: 'Patchwerk', preset: true }),
+			runEncounter: BulkEncounterRef.create({ name: 'Patchwerk', preset: true }),
 		});
-		const [, label] = await pick('bulk-batch-encounter-pick', 2);
+		const [, label] = await pick('bulk-run-encounter-pick', 2);
 		expect(label).toBe('Council');
-		expect(bulkState(player).batchEncounter).toEqual(COUNCIL);
-		const summaryId = batchPick(container).getAttribute('aria-describedby')!;
+		expect(bulkState(player).runEncounter).toEqual(COUNCIL);
+		const summaryId = runEncounterPick(container).getAttribute('aria-describedby')!;
 		expect(document.getElementById(summaryId)!.textContent).toContain('1:30');
 	});
 
 	it('reads a pick whose saved encounter is gone as Current encounter, and leaves it stored', () => {
-		const { player, container } = mount({ batchEncounter: BulkEncounterRef.create({ name: 'Gone' }) });
-		expect(batchPick(container).textContent).toBe('Current encounter');
-		expect(bulkState(player).batchEncounter).toEqual(BulkEncounterRef.create({ name: 'Gone' }));
+		const { player, container } = mount({ runEncounter: BulkEncounterRef.create({ name: 'Gone' }) });
+		expect(runEncounterPick(container).textContent).toBe('Current encounter');
+		expect(bulkState(player).runEncounter).toEqual(BulkEncounterRef.create({ name: 'Gone' }));
 	});
 
 	it('offers Current encounter alone with no preset or saved encounter to pick', async () => {
 		const { container } = mount({ savedEncounters: {} });
-		const trigger = batchPick(container) as HTMLButtonElement;
+		const trigger = runEncounterPick(container) as HTMLButtonElement;
 		expect(trigger.disabled).toBe(false);
 		expect(trigger.textContent).toBe('Current encounter');
 		await userEvent.click(trigger);
 		expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['Current encounter']);
 	});
 
-	it('shows the batch encounter in Gear mode, a stored Builds mode with power tools off included, and not in Builds', () => {
+	it('shows the run encounter in Gear mode, a stored Builds mode with power tools off included, and not in Builds', () => {
 		mount({ mode: 'builds', powerTools: false });
-		expect(batchBlock()).toBeTruthy();
+		expect(runEncounterBlock()).toBeTruthy();
 		cleanup();
 		mount({ mode: 'builds' });
-		expect(screen.queryByTestId('bulk-batch-encounter')).toBeNull();
+		expect(screen.queryByTestId('bulk-run-encounter')).toBeNull();
 	});
 
 	it('shows the worn gear in Gear and Drops mode, and not in Builds', () => {
@@ -600,7 +604,7 @@ describe('BulkSettings in Drops mode', () => {
 
 		expect(groups()).toEqual(['bulk-settings-group-enchants-trigger']);
 		expect(screen.queryByTestId('bulk-top-results')).toBeNull();
-		expect(screen.getByTestId('bulk-batch-encounter')).toBeTruthy();
+		expect(screen.getByTestId('bulk-run-encounter')).toBeTruthy();
 		expect(simulate().textContent).toBe('Find next drop');
 	});
 
@@ -637,22 +641,22 @@ describe('BulkSettings in Drops mode', () => {
 		expect(cog().disabled).toBe(true);
 	});
 
-	it('lists the picked items, the candidates with how they are built behind a help icon, and the expected iterations', async () => {
-		drops.picked = [1, 2, 3];
+	it('lists the selected items, the candidates with how they are built behind a help icon, and the expected iterations', async () => {
+		drops.selectedIds = [1, 2, 3];
 		mount({ mode: 'drops', combinations: 5 });
 
-		expect(text('drops-run-picked')).toBe('3');
+		expect(text('drops-run-selected')).toBe('3');
 		expect(text('drops-run-candidates')).toBe('5');
 		expect(screen.queryByTestId('drops-run-variants')).toBeNull();
 		expect(text('bulk-total-iterations')).toBe('15,000');
-		expect(screen.queryByTestId('drops-run-picked-help')).toBeNull();
+		expect(screen.queryByTestId('drops-run-selected-help')).toBeNull();
 
 		fireEvent.focus(screen.getByTestId('drops-run-candidates-help'));
 		expect(await screen.findAllByTestId('drops-run-note')).toHaveLength(3);
 	});
 
 	it('counts and estimates the candidates the cache holds with the others', () => {
-		drops.picked = [1, 2, 3];
+		drops.selectedIds = [1, 2, 3];
 		const { player } = mount({ mode: 'drops', combinations: 2 });
 		act(() => patchBulkState(player, { dropsCached: 3 }));
 
@@ -660,7 +664,7 @@ describe('BulkSettings in Drops mode', () => {
 		expect(text('bulk-total-iterations')).toBe('15,000');
 	});
 
-	it('keeps Find next drop off with nothing picked, whatever the count', () => {
+	it('keeps Find next drop off with nothing selected, whatever the count', () => {
 		const { player } = mount({ mode: 'drops', combinations: 0 });
 
 		expect(simulate().disabled).toBe(true);
@@ -669,7 +673,7 @@ describe('BulkSettings in Drops mode', () => {
 		expect(simulate().disabled).toBe(true);
 	});
 
-	it('says under an off Find next drop to tick a source, with a dash for the estimate', () => {
+	it('says under an off Find next drop to select a source, with a dash for the estimate', () => {
 		mount({ mode: 'drops', combinations: 0 });
 
 		expect(text('bulk-run-hint')).toBe('Select a source to pick items.');
@@ -677,15 +681,15 @@ describe('BulkSettings in Drops mode', () => {
 		expect(text('bulk-total-iterations')).toBe('–');
 	});
 
-	it('says that no selected item is left to sim once a source is ticked and nothing is picked', () => {
-		drops.ticked = ['drop:1583:10429'];
+	it('says that no selected item is left to sim once a source is selected and no item is', () => {
+		drops.selectedKeys = ['drop:1583:10429'];
 		mount({ mode: 'drops', combinations: 0 });
 
 		expect(text('bulk-run-hint')).toBe('No selected item is left to sim. Select more sources or items.');
 	});
 
-	it('shows no hint once an item is picked', () => {
-		drops.picked = [7];
+	it('shows no hint once an item is selected', () => {
+		drops.selectedIds = [7];
 		mount({ mode: 'drops', combinations: 1 });
 
 		expect(screen.queryByTestId('bulk-run-hint')).toBeNull();
@@ -702,8 +706,8 @@ describe('BulkSettings in Drops mode', () => {
 		expect(text('bulk-run-hint')).toBe('Select a source to pick items.');
 	});
 
-	it('turns Find next drop on once an item is picked and counted', () => {
-		drops.picked = [7];
+	it('turns Find next drop on once an item is selected and counted', () => {
+		drops.selectedIds = [7];
 		const { player } = mount({ mode: 'drops', combinations: 0 });
 
 		expect(simulate().disabled).toBe(true);
@@ -714,7 +718,7 @@ describe('BulkSettings in Drops mode', () => {
 
 	it('warns past the iterations limit with power tools off and gates on it with them on', () => {
 		limits.iterations = 10000;
-		drops.picked = [7];
+		drops.selectedIds = [7];
 		const { player } = mount({ mode: 'drops', combinations: 5, powerTools: false });
 
 		expect(screen.getByTestId('bulk-total-iterations').querySelector('[data-testid="warning"]')).not.toBeNull();

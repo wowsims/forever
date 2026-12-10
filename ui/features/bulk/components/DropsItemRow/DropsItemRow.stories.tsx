@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { dropsItemListFixture, FELSTRIKER, REIVER, UNTICKED_ITEM_ID, WORN_ITEM_ID } from '@testing/storybook/fixtures/bulk-drops';
+import { DESELECTED_ITEM_ID, dropsItemListFixture, FELSTRIKER, REIVER, WORN_ITEM_ID } from '@testing/storybook/fixtures/bulk-drops';
 import { fn } from 'storybook/test';
 
 import { DropsItemRow } from './DropsItemRow';
@@ -14,7 +14,7 @@ const meta = {
 	args: {
 		entry: entryOf(FELSTRIKER),
 		sources: ['Rend Blackhand', 'Baron Rivendare'],
-		onIncludedChange: fn(),
+		onItemsSelectedChange: fn(),
 		medium: true,
 	},
 	argTypes: { entry: { control: false } },
@@ -30,13 +30,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// A ticked one-hander from two sources, its slot tags at the end.
-export const Ticked: Story = {};
+// A selected one-hander from two sources, its slot tags at the end.
+export const Selected: Story = {};
 
-// The user unticked it, so it does not run.
-export const Unticked: Story = { args: { entry: entryOf(UNTICKED_ITEM_ID), sources: [] } };
+// The user deselected it, so it does not run.
+export const Deselected: Story = { args: { entry: entryOf(DESELECTED_ITEM_ID), sources: [] } };
 
-// Already worn: the box, icon and name dim and the row ticks nothing.
+// Already worn: the box, icon and name dim and the row selects nothing.
 export const Worn: Story = { args: { entry: entryOf(WORN_ITEM_ID), sources: [] } };
 
 // Bind on equip, marked beside the name.

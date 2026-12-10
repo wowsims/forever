@@ -19,7 +19,7 @@ import {
 	dropsItemList,
 	dropsLevelItems,
 	dropsPhaseItems,
-	dropsPickedItemIds,
+	dropsSelectedItemIds,
 	dropsUsableItems,
 } from './items';
 import { dropsItemSourceKeys, type DropsNames, dropsNamesOf, type DropsSourceNode, dropsSourceTree } from './sources';
@@ -34,10 +34,10 @@ export const setDropsSources = (player: Player<any>, keys: readonly string[]) =>
 export const setDropsExcluded = (player: Player<any>, ids: readonly number[]) =>
 	patchDropsSettings(player, { dropsExcluded: [...new Set(ids)].sort((a, b) => a - b) }, ['settings']);
 
-export const setDropsItemsIncluded = (player: Player<any>, ids: readonly number[], included: boolean) => {
+export const setDropsItemsSelected = (player: Player<any>, ids: readonly number[], selected: boolean) => {
 	const { dropsExcluded } = bulkState(player);
 	const changed = new Set(ids);
-	setDropsExcluded(player, included ? dropsExcluded.filter(id => !changed.has(id)) : [...dropsExcluded, ...ids]);
+	setDropsExcluded(player, selected ? dropsExcluded.filter(id => !changed.has(id)) : [...dropsExcluded, ...ids]);
 };
 
 export const setDropsView = (player: Player<any>, view: BulkDropsView) => patchDropsSettings(player, { dropsView: view });
@@ -49,13 +49,13 @@ export const setDropsItemOrder = (player: Player<any>, order: BulkDropsItemOrder
 // No bump: the setting adds a request after the run and leaves the candidate count alone.
 export const setDropsCombinedGain = (player: Player<any>, on: boolean) => patchDropsSettings(player, { dropsCombinedGain: on });
 
-// A bump: the target is part of the request, so it moves which picks the cache holds.
+// A bump: the target is part of the request, so it moves which selected items the cache holds.
 export const setDropsTarget = (player: Player<any>, target: number) => patchDropsSettings(player, { dropsTarget: target }, ['settings']);
 
 export const dropsTargetErrorPct = (powerTools: boolean, slice: Pick<BulkSlice, 'dropsTarget'>): number =>
 	powerTools ? slice.dropsTarget : ROUND_DEFAULT_TARGET_ERROR_PCT;
 
-// A bump: the metric is part of the request, so it moves which picks the cache holds.
+// A bump: the metric is part of the request, so it moves which selected items the cache holds.
 export const setDropsMetric = (player: Player<any>, metric: PrecisionMetric) => patchDropsSettings(player, { dropsMetric: metric }, ['settings']);
 
 /** The flags `dropsOfferedMetrics` reads. `healing` is the sim's own flag, without the tank's healing that shows with its threat. */
@@ -133,7 +133,7 @@ const dropsSourceLayer = (db: Database, context: DropsItemContext): DropsSourceL
 	});
 };
 
-/** The one read of the database, the live gear, the phase and the Drops picks that the Setup pane and the request both use. */
+/** The one read of the database, the live gear, the phase and the Drops selection that the Setup pane and the request both use. */
 export const dropsSetupFor = (player: Player<any>): DropsSetupData => {
 	const context = dropsItemContext(player);
 	const { dropsSources, dropsExcluded } = bulkState(player);
@@ -144,10 +144,10 @@ export const dropsSetupFor = (player: Player<any>): DropsSetupData => {
 };
 
 // One new item per candidate, sent with the enchant presets Gear mode has ticked and none of its frozen slots. The server
-// knows only the items a request ships, so every picked id goes in `items`.
+// knows only the items a request ships, so every selected id goes in `items`.
 export const dropsRequestSettings = (player: Player<any>): BulkSettings =>
 	BulkSettings.create({
-		items: dropsPickedItemIds(dropsSetupFor(player).list).map(id => ItemSpec.create({ id })),
+		items: dropsSelectedItemIds(dropsSetupFor(player).list).map(id => ItemSpec.create({ id })),
 		singleChange: true,
 		enchants: enchantPresetPool(player),
 	});

@@ -26,7 +26,7 @@ const meta = {
 		sheetOpen: false,
 		onSheetOpenChange: fn(),
 		sourcesOf: entry => dropsOtherSources(entry, undefined, names),
-		onIncludedChange: fn(),
+		onItemsSelectedChange: fn(),
 		medium: true,
 	},
 	argTypes: { shown: { control: false }, hidden: { control: false } },

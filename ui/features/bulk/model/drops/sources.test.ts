@@ -7,16 +7,16 @@ import {
 	DROPS_ENDGAME_LEVEL,
 	dropsItemSourceKeys,
 	type DropsNames,
-	dropsNodeState,
-	dropsNodeTicks,
+	dropsNodeSelection,
+	dropsNodeSelectionState,
 	dropsQuickPicks,
+	dropsSelectionAfter,
 	dropsSourceChips,
 	dropsSourceLabel,
 	type DropsSourceNode,
 	dropsSourceSearch,
 	dropsSourceTree,
-	dropsTicksAfter,
-	tickState,
+	selectionState,
 } from './sources';
 
 vi.mock('@i18n/config', () => ({
@@ -128,8 +128,8 @@ describe('drops source tree', () => {
 
 	it('reads a stored drop leaf under its new category', () => {
 		const tree = dropsSourceTree([item(1, drop({ zoneId: 1583, npcId: 10363 }), drop({ zoneId: 1583, npcId: 9568 }))], NAMES);
-		expect(dropsNodeState(tree[0], new Set(['drop:1583:10363']))).toBe('mixed');
-		expect(dropsNodeState(tree[0].children[0], new Set(['drop:1583:10363', 'drop:1583:9568']))).toBe('checked');
+		expect(dropsNodeSelectionState(tree[0], new Set(['drop:1583:10363']))).toBe('mixed');
+		expect(dropsNodeSelectionState(tree[0].children[0], new Set(['drop:1583:10363', 'drop:1583:9568']))).toBe('checked');
 	});
 
 	it('orders the categories and puts the catch-all quest and vendor leaves last', () => {
@@ -155,37 +155,37 @@ describe('drops source tree', () => {
 
 	it('reads a node as checked, unchecked or mixed from its leaves', () => {
 		const zone = dropsSourceTree([item(1, drop({ zoneId: 1583, npcId: 10363 }), drop({ zoneId: 1583, npcId: 9568 }))], NAMES)[0].children[0];
-		expect(dropsNodeState(zone, new Set())).toBe('unchecked');
-		expect(dropsNodeState(zone, new Set(['drop:1583:10363']))).toBe('mixed');
-		expect(dropsNodeState(zone, new Set(['drop:1583:10363', 'drop:1583:9568', 'quest:139']))).toBe('checked');
+		expect(dropsNodeSelectionState(zone, new Set())).toBe('unchecked');
+		expect(dropsNodeSelectionState(zone, new Set(['drop:1583:10363']))).toBe('mixed');
+		expect(dropsNodeSelectionState(zone, new Set(['drop:1583:10363', 'drop:1583:9568', 'quest:139']))).toBe('checked');
 	});
 
-	it('reads a box over nothing as unchecked, and one over some ticked things as mixed', () => {
-		expect(tickState(0, 0)).toBe('unchecked');
-		expect(tickState(0, 3)).toBe('unchecked');
-		expect(tickState(2, 3)).toBe('mixed');
-		expect(tickState(3, 3)).toBe('checked');
+	it('reads a box over nothing as unchecked, and one over some selected things as mixed', () => {
+		expect(selectionState(0, 0)).toBe('unchecked');
+		expect(selectionState(0, 3)).toBe('unchecked');
+		expect(selectionState(2, 3)).toBe('mixed');
+		expect(selectionState(3, 3)).toBe('checked');
 	});
 
-	it('ticks and unticks a whole zone, sorted and each once, keeping ticks of other nodes', () => {
+	it('selects and deselects a whole zone, sorted and each once, keeping the selection of other nodes', () => {
 		const zone = dropsSourceTree([item(1, drop({ zoneId: 1583, npcId: 10363 }), drop({ zoneId: 1583, npcId: 9568 }))], NAMES)[0].children[0];
-		const ticked = dropsTicksAfter(['quest:139', 'drop:1583:9568', 'crafted:1'], zone, true);
-		expect(ticked).toEqual(['crafted:1', 'drop:1583:10363', 'drop:1583:9568', 'quest:139']);
-		expect(dropsTicksAfter([...ticked, 'drop:1583:10363'], zone, false)).toEqual(['crafted:1', 'quest:139']);
+		const selected = dropsSelectionAfter(['quest:139', 'drop:1583:9568', 'crafted:1'], zone, true);
+		expect(selected).toEqual(['crafted:1', 'drop:1583:10363', 'drop:1583:9568', 'quest:139']);
+		expect(dropsSelectionAfter([...selected, 'drop:1583:10363'], zone, false)).toEqual(['crafted:1', 'quest:139']);
 	});
 
-	it('keeps a tick whose node the tree does not list', () => {
-		expect(dropsTicksAfter(['drop:2717:11502'], treeNode('quest'), true)).toContain('drop:2717:11502');
+	it('keeps a selected key whose node the tree does not list', () => {
+		expect(dropsSelectionAfter(['drop:2717:11502'], treeNode('quest'), true)).toContain('drop:2717:11502');
 	});
 
-	it('counts the items and leaves under a node’s ticked leaves, each item once', () => {
+	it('counts the items and leaves under a node’s selected leaves, each item once', () => {
 		const spire = dropsSourceTree(
 			[item(1, drop({ zoneId: 1583, npcId: 10363 }), drop({ zoneId: 1583, npcId: 9568 })), item(2, drop({ zoneId: 1583, npcId: 9568 }))],
 			NAMES,
 		)[0];
-		expect(dropsNodeTicks(spire, new Set())).toEqual({ items: 0, leaves: 0 });
-		expect(dropsNodeTicks(spire, new Set(['drop:1583:9568']))).toEqual({ items: 2, leaves: 1 });
-		expect(dropsNodeTicks(spire, new Set(['drop:1583:9568', 'drop:1583:10363', 'quest:139']))).toEqual({ items: 2, leaves: 2 });
+		expect(dropsNodeSelection(spire, new Set())).toEqual({ items: 0, leaves: 0 });
+		expect(dropsNodeSelection(spire, new Set(['drop:1583:9568']))).toEqual({ items: 2, leaves: 1 });
+		expect(dropsNodeSelection(spire, new Set(['drop:1583:9568', 'drop:1583:10363', 'quest:139']))).toEqual({ items: 2, leaves: 2 });
 	});
 });
 
@@ -212,40 +212,40 @@ const LEVELS = new Map([
 	[491, DROPS_ENDGAME_LEVEL - 1],
 	[2717, 60],
 ]);
-const chipsOf = (ticked: string[]) =>
-	dropsSourceChips(wideTree(), new Set(ticked)).map(
-		({ node, detail, ticks }) =>
-			`${node.key}${detail ? ` (${detail})` : ''}${ticks ? ` ${ticks.leaves}/${node.leafKeys.length} items=${ticks.items}` : ''}`,
+const chipsOf = (selectedKeys: string[]) =>
+	dropsSourceChips(wideTree(), new Set(selectedKeys)).map(
+		({ node, detail, selection }) =>
+			`${node.key}${detail ? ` (${detail})` : ''}${selection ? ` ${selection.leaves}/${node.leafKeys.length} items=${selection.items}` : ''}`,
 	);
 
 describe('drops source chips', () => {
-	it('shows a fully ticked category as one chip and nothing for no tick or a key the tree does not list', () => {
+	it('shows a fully selected category as one chip and nothing for no selection or a key the tree does not list', () => {
 		expect(chipsOf([])).toEqual([]);
 		expect(chipsOf(['drop:2717:11502', 'drop:9999:1'])).toEqual(['drop_raid']);
 	});
 
-	it('shows a fully ticked zone as one chip, and a partly ticked zone as one chip counting its ticked leaves and their items', () => {
+	it('shows a fully selected zone as one chip, and a partly selected zone as one chip counting its selected leaves and their items', () => {
 		expect(chipsOf(SPIRE)).toEqual(['drop:1583']);
 		expect(chipsOf(SPIRE.slice(0, 2))).toEqual(['drop:1583 2/3 items=1']);
 		expect(chipsOf(SPIRE.slice(1))).toEqual(['drop:1583 2/3 items=2']);
 		expect(chipsOf(SPIRE.slice(0, 1))).toEqual(['drop:1583 1/3 items=1']);
 	});
 
-	it('unticks every ticked leaf of a partly ticked zone when its chip is removed, keeping the other ticks', () => {
-		const ticked = ['quest:139', ...SPIRE.slice(0, 2)];
-		const [zone] = dropsSourceChips(wideTree(), new Set(ticked));
+	it('deselects every selected leaf of a partly selected zone when its chip is removed, keeping the rest of the selection', () => {
+		const selectedKeys = ['quest:139', ...SPIRE.slice(0, 2)];
+		const [zone] = dropsSourceChips(wideTree(), new Set(selectedKeys));
 		expect(zone.node.key).toBe('drop:1583');
-		expect(dropsTicksAfter(ticked, zone.node, false)).toEqual(['quest:139']);
+		expect(dropsSelectionAfter(selectedKeys, zone.node, false)).toEqual(['quest:139']);
 	});
 
-	it('shows a ticked source with no zone above it under its category', () => {
+	it('shows a selected source with no zone above it under its category', () => {
 		expect(chipsOf(['quest:139', `crafted:${Profession.Alchemy}`])).toEqual([
 			'quest',
 			`crafted:${Profession.Alchemy} (bulk_tab.drops.sources.categories.crafted)`,
 		]);
 	});
 
-	it('gives one chip per dungeon for the endgame dungeons, since a category not fully ticked never collapses', () => {
+	it('gives one chip per dungeon for the endgame dungeons, since a category not fully selected never collapses', () => {
 		const endgame = dropsQuickPicks(wideTree(), { dungeonLevels: LEVELS, professions: [] }).find(pick => pick.id === 'endgame_dungeons')!;
 		expect(chipsOf([...endgame.keys])).toEqual(['drop:1584', 'drop:1583', 'drop:2557']);
 	});
@@ -310,7 +310,7 @@ describe('drops quick picks', () => {
 	const picks = (professions: Profession[] = []) =>
 		Object.fromEntries(dropsQuickPicks(wideTree(), { dungeonLevels: LEVELS, professions }).map(pick => [pick.id, [...pick.keys].sort()]));
 
-	it('ticks the dungeons at the endgame level, every dungeon, the crafted sources of the player’s professions and every faction', () => {
+	it('selects the dungeons at the endgame level, every dungeon, the crafted sources of the player’s professions and every faction', () => {
 		expect(picks([Profession.Blacksmithing, Profession.Mining])).toEqual({
 			endgame_dungeons: ['drop:1583:10363', 'drop:1583:9568', 'drop:1583:other:Trash', 'drop:1584:9016', 'drop:2557:other:Trash'],
 			all_dungeons: ['drop:1583:10363', 'drop:1583:9568', 'drop:1583:other:Trash', 'drop:1584:9016', 'drop:2557:other:Trash', 'drop:491:other:Trash'],
@@ -324,7 +324,7 @@ describe('drops quick picks', () => {
 		expect(Object.keys(picks([Profession.Mining]))).not.toContain('my_professions');
 	});
 
-	it('ticks every world drop', () => {
+	it('selects every world drop', () => {
 		const tree = dropsSourceTree([item(1, worldDrop({ otherName: 'World Drop' }), worldDrop({ zoneId: 139, npcId: 1847 }))], NAMES);
 		expect(dropsQuickPicks(tree, { dungeonLevels: new Map(), professions: [] })).toEqual([
 			{ id: 'world_drops', keys: ['drop:139:1847', 'drop:0:other:World Drop'] },

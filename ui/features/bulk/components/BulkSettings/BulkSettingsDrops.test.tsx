@@ -23,10 +23,10 @@ import { DropsSetupProvider } from '../../context/DropsSetupContext';
 import { dropsRequestSettings, setDropsSources } from '../../model/drops/settings';
 import { BulkSettings } from './BulkSettings';
 
-// The Drops pick comes off the fixture database and the live gear: nothing here mocks `useDropsSetupRead`.
+// The Drops selection comes off the fixture database and the live gear: nothing here mocks `useDropsSetupRead`.
 vi.mock('@sim/hooks/useSimReady', () => ({ useSimReady: () => true }));
 vi.mock('@features/settings/hooks/useCurrentSettings', () => ({ useCurrentSettings: () => null }));
-vi.mock('../BatchEncounter', () => ({ BatchEncounter: () => null }));
+vi.mock('../BulkRunEncounter', () => ({ BulkRunEncounter: () => null }));
 // A worn item's icon and tooltip load the item database, which no test serves.
 vi.mock('../BulkGearStrip', () => ({ BulkGearStrip: () => null }));
 
@@ -91,17 +91,17 @@ const mount = (playerSpec: PlayerSpec<any> = PlayerSpecs.DpsWarrior) => {
 };
 
 describe('BulkSettings Drops run card on the fixture database', () => {
-	it('counts the picked items off the ticked source and turns Find next drop on once candidates are counted', () => {
+	it('counts the selected items off the selected source and turns Find next drop on once candidates are counted', () => {
 		const player = mount();
 		const simulate = () => screen.getByTestId('bulk-settings-btn') as HTMLButtonElement;
 
-		expect(text('drops-run-picked')).toBe('0');
+		expect(text('drops-run-selected')).toBe('0');
 		expect(simulate().disabled).toBe(true);
 
-		// Rend drops Felstriker, the worn Doomsaw (not picked) and the Alliance-only Lionheart Gauntlets, which a Human keeps.
+		// Rend drops Felstriker, the worn Doomsaw (not selected) and the Alliance-only Lionheart Gauntlets, which a Human keeps.
 		act(() => setDropsSources(player, [`drop:${BLACKROCK_SPIRE}:${REND}`]));
 
-		expect(text('drops-run-picked')).toBe('2');
+		expect(text('drops-run-selected')).toBe('2');
 		expect(simulate().disabled).toBe(true);
 
 		act(() => patchBulkState(player, { combinations: 2 }));
@@ -111,12 +111,12 @@ describe('BulkSettings Drops run card on the fixture database', () => {
 
 	it('notes behind the Items selected help icon the one-handers and off-hand items the worn two-hander skips', async () => {
 		const player = mount();
-		expect(screen.queryByTestId('drops-run-picked-help')).toBeNull();
+		expect(screen.queryByTestId('drops-run-selected-help')).toBeNull();
 
 		act(() => setDropsSources(player, [`drop:${BLACKROCK_SPIRE}:${REND}`]));
 
-		// The skipped pick is Felstriker. The Lionheart Gauntlets go in no hand.
-		fireEvent.focus(screen.getByTestId('drops-run-picked-help'));
+		// The skipped item is Felstriker. The Lionheart Gauntlets go in no hand.
+		fireEvent.focus(screen.getByTestId('drops-run-selected-help'));
 		expect(await screen.findByText(english.bulk_tab.drops.run.two_hander_skipped)).toBeTruthy();
 	});
 

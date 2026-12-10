@@ -1,6 +1,6 @@
 import type { BulkResultRowViewProps } from '@features/bulk/components/BulkResults/BulkResultRow';
-import type { DropsBossCardViewProps } from '@features/bulk/components/DropsBossCard';
 import type { DropsItemLabelProps } from '@features/bulk/components/DropsItemLabel';
+import type { DropsSourceCardViewProps } from '@features/bulk/components/DropsSourceCard';
 import { type DropsItemList, dropsItemList, dropsUsableItems } from '@features/bulk/model/drops/items';
 import { dropsItemSourceKeys, type DropsNames, type DropsQuickPick, type DropsSourceNode, dropsSourceTree } from '@features/bulk/model/drops/sources';
 import { rankEncounterResults } from '@features/bulk/model/results/results';
@@ -91,7 +91,7 @@ export const DRACORIAN = 2004;
 export const REIVER = 2005;
 export const MARK = 2006;
 export const DEATH_GRIPS = 2007;
-export const UNTICKED_ITEM_ID = DEATH_GRIPS;
+export const DESELECTED_ITEM_ID = DEATH_GRIPS;
 export const ALLIANCE_ITEM_ID = 2011;
 export const WEARABLE_ITEM_ID = REIVER;
 
@@ -161,13 +161,16 @@ export const dropsAllSourcesTreeFixture = (): DropsSourceNode[] =>
 		dropsNamesFixture(),
 	);
 
-/** Every dungeon boss ticked and the raid not: the worn weapon, a boss's unticked item, two items the list leaves out and an item from two ticked sources. */
+/**
+ * Every dungeon boss selected and the raid not: the worn weapon, a boss's deselected item, two items the list leaves
+ * out and an item from two selected sources.
+ */
 export const dropsItemListFixture = (): DropsItemList => {
-	const ticked = new Set(['drop:1583:10429', 'drop:1583:10363', 'drop:1583:9568', 'drop:2017:10440', 'drop:2017:10435']);
+	const selectedKeys = new Set(['drop:1583:10429', 'drop:1583:10363', 'drop:1583:9568', 'drop:2017:10440', 'drop:2017:10435']);
 	return dropsItemList(
 		usableItems().filter(item => item.id !== 2010),
-		ticked,
-		new Set([UNTICKED_ITEM_ID]),
+		selectedKeys,
+		new Set([DESELECTED_ITEM_ID]),
 		{
 			playerSpec: PlayerSpecs.DpsWarrior,
 			canDualWield: true,
@@ -179,8 +182,8 @@ export const dropsItemListFixture = (): DropsItemList => {
 	);
 };
 
-/** The Sources tree with the dungeon bosses ticked. */
-export const dropsTickedFixture = (): ReadonlySet<string> =>
+/** The Sources tree with the dungeon bosses selected. */
+export const dropsSelectedKeysFixture = (): ReadonlySet<string> =>
 	new Set(['drop:1583:10429', 'drop:1583:10363', 'drop:1583:9568', 'drop:2017:10440', 'drop:2017:10435']);
 
 export const dropsQuickPicksFixture = (): DropsQuickPick[] => [
@@ -204,7 +207,7 @@ export const wearingFrom =
 		});
 
 /**
- * A finished Drops run with the dungeon bosses ticked, for a warrior wearing Blackhand Doomsaw. Reiver Claws, a row the
+ * A finished Drops run with the dungeon bosses selected, for a warrior wearing Blackhand Doomsaw. Reiver Claws, a row the
  * cache held from another run, has an average below the current gear's but a paired difference of +3, an upgrade.
  */
 export const dropsResultsFixture = (): { dropsResults: BulkEncounterResults[]; dropsRunSources: string[] } => {
@@ -260,18 +263,18 @@ export const dropsResultsFixture = (): { dropsResults: BulkEncounterResults[]; d
 	);
 	return {
 		dropsResults: [{ name: '', isCurrent: true, duration: 180, durationVariation: 5, results }],
-		dropsRunSources: [...dropsTickedFixture()].sort(),
+		dropsRunSources: [...dropsSelectedKeysFixture()].sort(),
 	};
 };
 
 const PCT_DELTA = (text: string, tone: 'positive' | 'negative' | null) => ({ text, tone });
 
-/** The Bosses view's cards: a top card, a card with a worn item, and one with no upgrade. */
-export const dropsCardsFixture = (): DropsBossCardViewProps[] => {
+/** The Sources view's cards: a top card, a card with a worn item, and one with no upgrade. */
+export const dropsCardsFixture = (): DropsSourceCardViewProps[] => {
 	const items = new Map(dropsItemsFixture().map(item => [item.id, item]));
 	// The database's item with its own icon, and its name.
 	const entry = (id: number, icon: string) => ({ itemId: id, item: { ...items.get(id)!, icon }, name: items.get(id)!.name });
-	const base = { selected: false, onSelect: () => {} };
+	const base = { filtering: false, onFilter: () => {} };
 	return [
 		{
 			...base,
