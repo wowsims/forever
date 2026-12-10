@@ -1207,7 +1207,7 @@
 			},
 			"zone": {
 				"label": "Zone",
-				"tooltip": "Picks every kind of area the zone counts as; picking a preset boss fills it in from the boss's zone. Custom means the areas below were set by hand."
+				"tooltip": "Picks every kind of area the zone counts as; picking a preset boss fills it in from the boss's zone. Custom means the areas beside it were set by hand."
 			},
 			"area_types": {
 				"label": "Area",
@@ -1218,6 +1218,9 @@
 				"tooltip": "Every kind of area the fight's zone counts as. Effects that only work in certain areas, such as Rune of the Guard Captain's extra attack power in Forest and Grassland areas, apply when their area is picked. A zone can count as several: Redridge Mountains is Forest and Mountainous, Deadwind Pass is Mountainous, Wasteland and Haunted."
 			},
 			"not_set": "Not set",
+			"mixed": "Mixed",
+			"condition_bonuses_one": "{{count}} of your bonuses depends on this, {{active}} active",
+			"condition_bonuses_other": "{{count}} of your bonuses depend on this, {{active}} active",
 			"time_of_day": {
 				"label": "Time of Day",
 				"tooltip": "Doubles the effects whose tooltips name Day or Night, such as Moonwoven Leggings at Night. Not set gives their single amount."
@@ -1238,7 +1241,8 @@
 				"resistances": "Resistances",
 				"attacks": "Attacks",
 				"timing": "Timing",
-				"targets_zone": "Targets & zone",
+				"targets": "Targets",
+				"conditions": "Conditions",
 				"target_options": "{{name}} options"
 			},
 			"target": "Target",
@@ -1261,11 +1265,13 @@
 			"level": "Level",
 			"mob_type": {
 				"label": "Mob Type",
-				"tooltip": "The target's creature type. It decides which groups the Creature Family field offers, such as Troll for Humanoid or Plant for Elemental."
+				"tooltip": "The target's creature type. It decides which groups the Creature Family field offers, such as Troll for Humanoid or Plant for Elemental.",
+				"all_targets_tooltip": "The creature type of every target. Advanced sets it for each target. It decides which groups the Creature Family field offers, such as Troll for Humanoid or Plant for Elemental."
 			},
 			"creature_family": {
 				"label": "Creature Family",
-				"tooltip": "The group of creatures the target belongs to, for the items that deal extra damage to one group, such as Trolls, Plants, Naga or Earth Elementals."
+				"tooltip": "The group of creatures the target belongs to, for the items that deal extra damage to one group, such as Trolls, Plants, Naga or Earth Elementals.",
+				"all_targets_tooltip": "The group of creatures every target belongs to, for the items that deal extra damage to one group, such as Trolls, Plants, Naga or Earth Elementals."
 			},
 			"tanked_by": {
 				"label": "Tanked By",

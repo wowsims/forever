@@ -1,4 +1,3 @@
-import { ConnectedBooleanPicker } from '@features/inputs/components/ConnectedBooleanPicker';
 import { ConnectedChoiceField } from '@features/inputs/components/ConnectedChoiceField';
 import { ConnectedNumberField } from '@features/inputs/components/ConnectedTextField';
 import i18n from '@i18n/config';
@@ -15,30 +14,17 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { targetsSummaryText } from '../../model/encounter_card';
 import { AdvancedEncounterModal } from '../AdvancedEncounterModal';
 import { presetEncounterCard } from '../EncounterCard';
+import { EncounterConditions } from '../EncounterConditions';
 import { EncounterOptions } from '../EncounterOptions';
-import { AreaTypesPicker } from './AreaTypesPicker';
-import {
-	areaChoiceConfigs,
-	durationConfigs,
-	executeConfigs,
-	inWaterConfig,
-	minBaseDamageConfig,
-	numAlliesConfig,
-	presetEncounterConfig,
-	zoneConfig,
-} from './utils/configs';
+import { durationConfigs, executeConfigs, minBaseDamageConfig, numAlliesConfig, presetEncounterConfig } from './utils/configs';
 
 export interface EncounterPickerViewProps {
 	duration: ReactNode;
 	execute?: ReactNode;
-	zone: ReactNode;
-	areaTypes: ReactNode;
-	/** The time of day and the season, then the water below them. */
-	areaChoices: ReactNode;
-	inWater: ReactNode;
 	preset?: ReactNode;
 	allies?: ReactNode;
 	minBaseDamage?: ReactNode;
+	conditions: ReactNode;
 	targetInputs: ReactNode;
 	onAdvancedClick: () => void;
 }
@@ -46,13 +32,10 @@ export interface EncounterPickerViewProps {
 export const EncounterPickerView = ({
 	duration,
 	execute,
-	zone,
-	areaTypes,
-	areaChoices,
-	inWater,
 	preset,
 	allies,
 	minBaseDamage,
+	conditions,
 	targetInputs,
 	onAdvancedClick,
 }: EncounterPickerViewProps) => (
@@ -63,17 +46,16 @@ export const EncounterPickerView = ({
 				{execute}
 			</FieldGrid>
 		</FieldSection>
-		<FieldSection title={i18n.t('settings_tab.encounter.groups.targets_zone')} testId="encounter-targets-zone">
-			{preset}
-			<FieldGrid columns={2}>
-				{zone}
-				{areaTypes}
-				{areaChoices}
-				{allies}
-				{minBaseDamage}
-			</FieldGrid>
-			{inWater}
-		</FieldSection>
+		{(preset || allies || minBaseDamage) && (
+			<FieldSection title={i18n.t('settings_tab.encounter.groups.targets')} testId="encounter-targets">
+				{preset}
+				<FieldGrid columns={2} className="empty:hidden">
+					{allies}
+					{minBaseDamage}
+				</FieldGrid>
+			</FieldSection>
+		)}
+		{conditions}
 		{targetInputs}
 		<Button className="w-full" data-testid="advanced-button" onClick={onAdvancedClick}>
 			{i18n.t('settings_tab.encounter.advanced')}
@@ -97,9 +79,6 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 	const allies = useMemo(() => numAlliesConfig(player), [player]);
 	const minBaseDamage = useMemo(() => minBaseDamageConfig(), []);
 	const presetCard = useMemo(() => presetEncounterCard(encounter), [encounter]);
-	const zone = useMemo(() => zoneConfig(encounter), [encounter]);
-	const areaChoices = useMemo(() => areaChoiceConfigs(), []);
-	const inWater = useMemo(() => inWaterConfig(), []);
 
 	const [advancedOpen, setAdvancedOpen] = useState(false);
 
@@ -110,12 +89,6 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 					<ConnectedNumberField key={config.id} modObject={encounter} config={config} />
 				))}
 				execute={showExecuteProportion && execute.map(config => <ConnectedNumberField key={config.id} modObject={encounter} config={config} />)}
-				zone={<ConnectedChoiceField modObject={encounter} config={zone} />}
-				areaTypes={<AreaTypesPicker encounter={encounter} />}
-				areaChoices={areaChoices.map(config => (
-					<ConnectedChoiceField key={config.id} modObject={encounter} config={config} />
-				))}
-				inWater={<ConnectedBooleanPicker modObject={encounter} config={inWater} />}
 				preset={
 					showDamage && (
 						<div className="flex w-full flex-col gap-1">
@@ -129,6 +102,7 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 					!player.getPlayerSpec().isHealingSpec && <ConnectedNumberField modObject={host.sim.raid} config={allies} />
 				}
 				minBaseDamage={player.getPlayerSpec().isTankSpec && <ConnectedNumberField modObject={encounter} config={minBaseDamage} />}
+				conditions={<EncounterConditions />}
 				targetInputs={<EncounterOptions encounter={encounter} />}
 				onAdvancedClick={() => setAdvancedOpen(true)}
 			/>

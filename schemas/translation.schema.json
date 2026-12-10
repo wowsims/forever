@@ -4340,6 +4340,15 @@
 						"not_set": {
 							"type": "string"
 						},
+						"mixed": {
+							"type": "string"
+						},
+						"condition_bonuses_one": {
+							"type": "string"
+						},
+						"condition_bonuses_other": {
+							"type": "string"
+						},
 						"time_of_day": {
 							"type": "object",
 							"properties": {
@@ -4403,14 +4412,17 @@
 								"timing": {
 									"type": "string"
 								},
-								"targets_zone": {
+								"targets": {
+									"type": "string"
+								},
+								"conditions": {
 									"type": "string"
 								},
 								"target_options": {
 									"type": "string"
 								}
 							},
-							"required": ["defenses", "resistances", "attacks", "timing", "targets_zone", "target_options"],
+							"required": ["defenses", "resistances", "attacks", "timing", "targets", "conditions", "target_options"],
 							"additionalProperties": false
 						},
 						"target": {
@@ -4479,10 +4491,13 @@
 								},
 								"tooltip": {
 									"type": "string"
+								},
+								"all_targets_tooltip": {
+									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "tooltip"]
+							"required": ["label", "tooltip", "all_targets_tooltip"]
 						},
 						"creature_family": {
 							"type": "object",
@@ -4492,10 +4507,13 @@
 								},
 								"tooltip": {
 									"type": "string"
+								},
+								"all_targets_tooltip": {
+									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "tooltip"]
+							"required": ["label", "tooltip", "all_targets_tooltip"]
 						},
 						"tanked_by": {
 							"type": "object",
@@ -4686,6 +4704,9 @@
 						"zone",
 						"area_types",
 						"not_set",
+						"mixed",
+						"condition_bonuses_one",
+						"condition_bonuses_other",
 						"time_of_day",
 						"season",
 						"in_water",

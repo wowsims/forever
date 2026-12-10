@@ -14,7 +14,7 @@ vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock('../../../../tracking/utils', () => ({ trackEvent }));
 vi.mock('../TargetsPicker', async importOriginal => ({ ...(await importOriginal<typeof import('../TargetsPicker')>()), TargetsPicker: () => null }));
-vi.mock('./AreaTypesPicker', () => ({ AreaTypesPicker: () => null }));
+vi.mock('../EncounterConditions', () => ({ EncounterConditions: () => null }));
 
 const PRESETS = [
 	PresetEncounter.create({
@@ -26,7 +26,7 @@ const PRESETS = [
 class FakeEncounter {
 	proto = EncounterProto.create({ duration: 240, targets: [TargetProto.create({ name: 'Dummy', level: 63 })] });
 	readonly sim = {
-		db: { getAllPresetEncounters: () => PRESETS, getAllZones: () => [], getNpc: () => undefined, getZone: () => undefined },
+		db: { getAllPresetEncounters: () => PRESETS, getNpc: () => undefined, getZone: () => undefined },
 		...displayMetricsSim(),
 	};
 	toProto() {
@@ -43,18 +43,6 @@ class FakeEncounter {
 	}
 	getExecuteProportion35() {
 		return 0.35;
-	}
-	getZoneId() {
-		return 0;
-	}
-	getTimeOfDay() {
-		return 0;
-	}
-	getSeason() {
-		return 0;
-	}
-	getInWater() {
-		return false;
 	}
 	matchesPreset() {
 		return false;

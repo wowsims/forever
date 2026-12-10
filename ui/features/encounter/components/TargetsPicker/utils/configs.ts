@@ -19,7 +19,7 @@ import { randomUUID } from '@sim/utils/misc';
 import { trackEvent, type TrackEventProps } from '../../../../../tracking/utils';
 import { targetFlag } from '../../../model/target_flags';
 
-const mobTypeEnumValues = [
+export const mobTypeEnumValues = [
 	MobType.MobTypeUnknown,
 	MobType.MobTypeBeast,
 	MobType.MobTypeDemon,
@@ -64,7 +64,15 @@ const creatureFamiliesByMobType: Partial<Record<MobType, ReadonlyArray<CreatureF
 	[MobType.MobTypeUndead]: [CreatureFamily.CreatureFamilyTroll],
 };
 
-const creatureFamiliesOf = (mobType: MobType): ReadonlyArray<CreatureFamily> => creatureFamiliesByMobType[mobType] ?? [];
+export const creatureFamiliesOf = (mobType: MobType): ReadonlyArray<CreatureFamily> => creatureFamiliesByMobType[mobType] ?? [];
+
+/** A family the new mob type does not hold is cleared. */
+export const setMobType = (target: TargetProto, mobType: MobType) => {
+	target.mobType = mobType;
+	if (!creatureFamiliesOf(mobType).includes(target.creatureFamily)) {
+		target.creatureFamily = CreatureFamily.CreatureFamilyUnknown;
+	}
+};
 
 const spellSchoolValues = [
 	SpellSchool.SpellSchoolPhysical,
@@ -159,12 +167,7 @@ export const mobTypeConfig = ({ encounter, targetIndex, getTarget }: TargetField
 	getValue: () => getTarget().mobType,
 	setValue: (_: null, newValue: number) => {
 		trackEvent({ action: 'settings', category: 'targets', label: 'mob_type', value: newValue });
-		encounter.modifyTarget(targetIndex, target => {
-			target.mobType = newValue;
-			if (!creatureFamiliesOf(newValue).includes(target.creatureFamily)) {
-				target.creatureFamily = CreatureFamily.CreatureFamilyUnknown;
-			}
-		});
+		encounter.modifyTarget(targetIndex, target => setMobType(target, newValue));
 	},
 });
 

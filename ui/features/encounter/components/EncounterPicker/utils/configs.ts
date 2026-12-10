@@ -1,9 +1,7 @@
-import type { BooleanPickerConfig, ChoiceFieldConfig, NumberFieldConfig } from '@features/inputs/configs';
-import { AreaType } from '@generated/proto/common';
+import type { ChoiceFieldConfig, NumberFieldConfig } from '@features/inputs/configs';
 import i18n from '@i18n/config';
-import { translateAreaType } from '@i18n/localization';
 import type { Player } from '@sim/player/player';
-import { type Encounter, SEASONS, TIMES_OF_DAY } from '@sim/raid/encounter';
+import type { Encounter } from '@sim/raid/encounter';
 import type { Raid } from '@sim/raid/raid';
 
 import { trackEvent } from '../../../../../tracking/utils';
@@ -102,71 +100,3 @@ export const presetEncounterConfig = (encounter: Encounter): ChoiceFieldConfig<E
 		},
 	};
 };
-
-export const zoneConfig = (encounter: Encounter): ChoiceFieldConfig<Encounter> => {
-	const zones = encounter.sim.db
-		.getAllZones()
-		.filter(zone => zone.areaTypes.length > 0)
-		.sort((a, b) => a.name.localeCompare(b.name));
-	return {
-		id: 'encounter-zone',
-		label: i18n.t('settings_tab.encounter.zone.label'),
-		labelTooltip: i18n.t('settings_tab.encounter.zone.tooltip'),
-		extraClassNames: ['w-full'],
-		values: [{ name: i18n.t('common.custom'), value: 0 }, ...zones.map(zone => ({ name: zone.name, value: zone.id }))],
-		storeField: 'encounter:*',
-		getValue: (subject: Encounter) => subject.getZoneId(),
-		setValue: (subject: Encounter, newValue: number) => {
-			trackEvent({ action: 'settings', category: 'area', label: 'zone', value: newValue });
-			subject.setZone(newValue);
-		},
-	};
-};
-
-interface AreaChoice {
-	id: string;
-	key: 'time_of_day' | 'season';
-	areaTypes: ReadonlyArray<AreaType>;
-	get: (encounter: Encounter) => AreaType;
-	set: (encounter: Encounter, value: AreaType) => void;
-}
-
-const areaChoice = (spec: AreaChoice): ChoiceFieldConfig<Encounter> => ({
-	id: spec.id,
-	label: i18n.t(`settings_tab.encounter.${spec.key}.label`),
-	labelTooltip: i18n.t(`settings_tab.encounter.${spec.key}.tooltip`),
-	extraClassNames: ['w-full'],
-	values: [
-		{ name: i18n.t('settings_tab.encounter.not_set'), value: AreaType.AreaTypeUnknown },
-		...spec.areaTypes.map(areaType => ({ name: translateAreaType(areaType), value: areaType })),
-	],
-	storeField: 'encounter:*',
-	getValue: spec.get,
-	setValue: (subject: Encounter, newValue: number) => {
-		trackEvent({ action: 'settings', category: 'area', label: spec.key, value: newValue });
-		spec.set(subject, newValue);
-	},
-});
-
-export const areaChoiceConfigs = (): Array<ChoiceFieldConfig<Encounter>> =>
-	(
-		[
-			{ id: 'encounter-time-of-day', key: 'time_of_day', areaTypes: TIMES_OF_DAY, get: e => e.getTimeOfDay(), set: (e, v) => e.setTimeOfDay(v) },
-			{ id: 'encounter-season', key: 'season', areaTypes: SEASONS, get: e => e.getSeason(), set: (e, v) => e.setSeason(v) },
-		] satisfies Array<AreaChoice>
-	).map(areaChoice);
-
-export const inWaterConfig = (): BooleanPickerConfig<Encounter> => ({
-	id: 'encounter-in-water',
-	label: i18n.t('settings_tab.encounter.in_water.label'),
-	labelTooltip: i18n.t('settings_tab.encounter.in_water.tooltip'),
-	layout: 'inline',
-	size: 'xs',
-	reverse: true,
-	storeField: 'encounter:*',
-	getValue: (subject: Encounter) => subject.getInWater(),
-	setValue: (subject: Encounter, newValue: boolean) => {
-		trackEvent({ action: 'settings', category: 'area', label: 'in_water', value: newValue });
-		subject.setInWater(newValue);
-	},
-});
