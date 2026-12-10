@@ -136,10 +136,8 @@ type statsBelowHealth struct {
 	stats         stats.Stats
 }
 
-// Adds stats the unit has against every target below the health percent: 35, 25 or 20, the execute phases.
-// Only the stats an attack, spell or heal reads against its target count: crit percent, attack power,
-// physical damage and spell damage. A negative bonus takes them away.
-func (unit *Unit) AddStatsBelowHealth(healthPercent int32, bonus stats.Stats) {
+// Adds to the one entry every bonus on the health percent shares. A negative bonus takes the stats away.
+func (unit *Unit) addStatsBelowHealth(healthPercent int32, bonus stats.Stats) {
 	for i := range unit.statsBelowHealth {
 		if below := &unit.statsBelowHealth[i]; below.healthPercent == healthPercent {
 			below.stats.AddInplace(&bonus)
@@ -187,19 +185,21 @@ func (parentAura *Aura) AttachMobTypeBonusStats(source ActionID, bonus stats.Sta
 	return parentAura
 }
 
-// The stats against targets below the health percent while the aura is up.
+// The stats against targets below the health percent (35, 25 or 20, the execute phases) while the aura is up.
+// Only the stats an attack, spell or heal reads against its target count: crit percent, attack power,
+// physical damage and spell damage.
 // Returns parent aura for chaining
 func (parentAura *Aura) AttachStatsBelowHealth(healthPercent int32, bonus stats.Stats) *Aura {
 	parentAura.ApplyOnGain(func(aura *Aura, _ *Simulation) {
-		aura.Unit.AddStatsBelowHealth(healthPercent, bonus)
+		aura.Unit.addStatsBelowHealth(healthPercent, bonus)
 	})
 
 	parentAura.ApplyOnExpire(func(aura *Aura, _ *Simulation) {
-		aura.Unit.AddStatsBelowHealth(healthPercent, bonus.Invert())
+		aura.Unit.addStatsBelowHealth(healthPercent, bonus.Invert())
 	})
 
 	if parentAura.IsActive() {
-		parentAura.Unit.AddStatsBelowHealth(healthPercent, bonus)
+		parentAura.Unit.addStatsBelowHealth(healthPercent, bonus)
 	}
 
 	return parentAura

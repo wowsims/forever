@@ -708,8 +708,7 @@ type StatRead struct {
 // The step that hits a target with its own versus share of the stat in place of the one the base damage
 // read against readTarget, so the hit names the stat only when its own share is not 0.
 func (spell *Spell) ownVersusShare(readTarget *Unit, read StatRead) SpellResultIteration {
-	readTable := spell.Unit.AttackTables[readTarget.UnitIndex]
-	readShare := readTable.VersusStats[read.Stat] + readTable.statBelowHealth(read.Stat)
+	readShare := spell.VersusStat(readTarget, read.Stat)
 	return func(sim *Simulation, target *Unit, baseDamage float64, outcomeApplier OutcomeApplier) *SpellResult {
 		spell.versusRead &^= 1 << read.Stat
 		if own := spell.versusStat(spell.Unit.AttackTables[target.UnitIndex], read.Stat); own != readShare {

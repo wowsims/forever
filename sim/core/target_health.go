@@ -37,12 +37,12 @@ func (unit *Unit) IsBelowExecuteHealth(percent int32) bool {
 	panic(fmt.Sprintf("no execute phase starts at %d%% health", percent))
 }
 
-// An enemy's health is its execute phase, a friendly unit's its health bar.
+// A friendly unit's health is its health bar, an enemy's its execute phase.
 func (unit *Unit) isBelowHealth(percent int32) bool {
-	if unit.Type == EnemyUnit {
-		return unit.IsBelowExecuteHealth(percent)
+	if unit.HasHealthBar() {
+		return unit.CurrentHealthPercent() < float64(percent)/100
 	}
-	return unit.HasHealthBar() && unit.CurrentHealthPercent() < float64(percent)/100
+	return unit.IsBelowExecuteHealth(percent)
 }
 
 // Every target reaches 35% and 20% at the encounter's execute proportions of the fight. Its health

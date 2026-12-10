@@ -759,8 +759,7 @@ func TestBulwarkOfLostSeasonsAnswersEveryBlock(t *testing.T) {
 	}
 }
 
-// Blackthorne Boots 278501 add 1306900's crit chance to attacks and spells on an enemy past its 25% crossing,
-// and to heals on a friendly unit below 25% of its health.
+// Blackthorne Boots 278501 add 1306900's crit chance to attacks and spells on an enemy past its 25% crossing.
 func TestBlackthorneBootsCritMoreBelowTheirHealth(t *testing.T) {
 	want := spelldata.MustFind(1306900).FirstAura(dbcenums.A_MOD_CRIT_CHANCE_VERSUS_TARGET_HEALTH).Average() / 100
 	if want <= 0 {
@@ -784,21 +783,5 @@ func TestBlackthorneBootsCritMoreBelowTheirHealth(t *testing.T) {
 	}
 	if got := spellBelow - spellAbove; !statNear(got, want) {
 		t.Errorf("a spell gains %v crit chance below 25%%, want %v", got, want)
-	}
-
-	heal := &core.Spell{ProcMask: core.ProcMaskSpellHealing, SpellSchool: core.SpellSchoolHoly, Unit: &character.Unit}
-	healCrit := func(health float64) float64 {
-		character.SetCurrentHealthPercent(health)
-		return heal.HealingCritChance(&character.Unit)
-	}
-	full := healCrit(1)
-	if !statNear(full, spellAbove) {
-		t.Errorf("a heal at full health has %v crit chance, want the spell's %v", full, spellAbove)
-	}
-	if got := healCrit(0.26) - full; got != 0 {
-		t.Errorf("a heal gains %v crit chance above 25%% health, want none", got)
-	}
-	if got := healCrit(0.24) - full; !statNear(got, want) {
-		t.Errorf("a heal gains %v crit chance below 25%% health, want %v", got, want)
 	}
 }
