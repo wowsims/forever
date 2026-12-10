@@ -85,9 +85,9 @@ Of the hits no cast logs (direct hits in the log, not periodic ticks), Flamestri
 units, 110 predicted. These roll nothing, with no proc on any lone unit: Rain of Fire (2,018 units, 143 predicted),
 Ignite (609 units, 43 predicted), Blizzard (297 units, 21 predicted), Fire Nova (186 units, 13 predicted).
 
-Thunder Clap never rolls it. The tablet investigation on the 2026-11-22 sweep's v16 run (`runs/2026-11-22-2335-v16`) found 0
-procs on 1,370 lone Thunder Clap hits. Its per-kind fit attributes 0 across 3,929 Thunder Clap hits. A warrior's Thunder
-Clap always lands batched with its debuff. So the lone count is a pass over those batches.
+Thunder Clap never rolls it. The tablet investigation on the 2026-11-22 sweep's v16 run (`runs/2026-11-22-2335-v16`)
+found 0 procs on 1,370 lone Thunder Clap hits. Its per-kind fit attributes 0 across 3,929 Thunder Clap hits. A warrior's
+Thunder Clap always lands batched with its debuff. So the lone count is a pass over those batches.
 
 Debuff-only landings roll nothing. They show 5 procs on 3,175 lone melee landings and 1 on 4,511 lone ranged ones. The
 white chance predicts 302 and 616 on those.
