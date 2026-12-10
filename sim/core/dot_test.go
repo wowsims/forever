@@ -225,6 +225,43 @@ func TestDotTickCountKeepsTheTicksDoneOnExtend(t *testing.T) {
 	}
 }
 
+// Extensions shorter than a tick leave the ticks where they were and add up to the ticks they make room for.
+func TestDotExtendExpiryKeepsTheTickTimer(t *testing.T) {
+	ct := newChannelTest(func(_ *channelTest, char *Character) *Spell {
+		return char.RegisterSpell(fakeWarlockDot(910301, "Dot", ClassFlags{}, 0))
+	})
+	ct.start()
+	ct.spell.Cast(ct.sim, ct.fw.CurrentTarget)
+	dot := ct.spell.Dot(ct.fw.CurrentTarget)
+	ticks, period, end := dot.RemainingTicks(), dot.TickPeriod(), dot.ExpiresAt()
+
+	ct.runUntil(period + period/2)
+	next := dot.NextTickAt()
+	dot.ExtendExpiry(period * 3 / 4)
+	if dot.NextTickAt() != next || dot.ExpiresAt() != end+period*3/4 || dot.RemainingTicks() != ticks-1 {
+		t.Fatalf("after three quarters of a tick more: next tick %v, end %v, %d ticks left, want %v, %v, %d",
+			dot.NextTickAt(), dot.ExpiresAt(), dot.RemainingTicks(), next, end+period*3/4, ticks-1)
+	}
+	dot.ExtendExpiry(period * 3 / 4)
+	if dot.RemainingTicks() != ticks {
+		t.Fatalf("after one and a half ticks more %d ticks are left, want %d", dot.RemainingTicks(), ticks)
+	}
+
+	ct.runUntil(end + period*3/2 - time.Millisecond)
+	if !dot.IsActive() || dot.TickCount() != ticks+1 || dot.RemainingTicks() != 0 {
+		t.Errorf("just before the moved end the dot is up %v after %d ticks with %d left, want up after %d with none",
+			dot.IsActive(), dot.TickCount(), dot.RemainingTicks(), ticks+1)
+	}
+	ct.runUntil(end + period*3/2 + SpellBatchWindow)
+	if dot.IsActive() {
+		t.Error("the dot is up past its moved end")
+	}
+	dot.ExtendExpiry(period)
+	if dot.IsActive() {
+		t.Error("an extension put an ended dot back up")
+	}
+}
+
 func TestDotSnapshot(t *testing.T) {
 	sim := SetupFakeSim()
 	fa := sim.Raid.Parties[0].Players[0].(*FakeAgent)

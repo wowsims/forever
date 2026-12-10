@@ -303,6 +303,34 @@ func TestRaimentsOfConvictionAddSpellDamageAgainstUndead(t *testing.T) {
 	}
 }
 
+// A caster tier 1 set's 4-piece bonus adds spell damage against its creature type and no physical
+// damage: Manaflare Regalia's 1301079 and The Spiritcaller's Storm's 1301092, both against Elementals.
+func TestCasterTierOneFourPieceAddsOnlySpellDamageAgainstElementals(t *testing.T) {
+	for _, set := range []struct {
+		name  string
+		bonus int32
+		worn  map[proto.ItemSlot]int32
+	}{
+		{"Manaflare Regalia", 1301079, map[proto.ItemSlot]int32{
+			proto.ItemSlot_ItemSlotShoulder: 273906, proto.ItemSlot_ItemSlotHands: 273905,
+			proto.ItemSlot_ItemSlotLegs: 273904, proto.ItemSlot_ItemSlotFeet: 273907}},
+		{"The Spiritcaller's Storm", 1301092, map[proto.ItemSlot]int32{
+			proto.ItemSlot_ItemSlotShoulder: 276540, proto.ItemSlot_ItemSlotHands: 276539,
+			proto.ItemSlot_ItemSlotLegs: 276538, proto.ItemSlot_ItemSlotFeet: 276541}},
+	} {
+		sim, wearer := itemWearerAgainst(t, proto.Class_ClassShaman, setPieces(set.worn),
+			&proto.Target{Name: "elemental", Level: 60, MobType: proto.MobType_MobTypeElemental})
+		versus := wearer.AttackTables[sim.Encounter.ActiveTargetUnits[0].UnitIndex].VersusStats
+		want := spelldata.MustFind(set.bonus).EffectN(1).BaseValue()
+		if got := versus[stats.SpellDamage]; want == 0 || got != want {
+			t.Errorf("%s: with four pieces, %v spell damage against an Elemental, want %v", set.name, got, want)
+		}
+		if got := versus[stats.PhysicalDamage]; got != 0 {
+			t.Errorf("%s: with four pieces, %v physical damage against an Elemental, want 0", set.name, got)
+		}
+	}
+}
+
 // Arcane Infused Gem 19336 grants Arcane Infused 23721. A landed Aimed Shot leaves it. The next landed
 // Arcane Shot fires Arcane Detonation 23722 at every target and uses it.
 func TestArcaneInfusedGemDetonatesOnTheNextArcaneShot(t *testing.T) {
@@ -923,5 +951,116 @@ func TestFeralCostIdolsFollowEquipment(t *testing.T) {
 			sim.Reset()
 			check(false)
 		})
+	}
+}
+
+// Totem of The Undergrove 278440: a Shock cast at an Undead target takes 1307208's time off Stormstrike's
+// cooldown, whether it lands or not.
+func TestTotemOfTheUndergroveCutsStormstrike(t *testing.T) {
+	sim, wearer := enhancementShamanWithTotem(t, 278440)
+	wearer.AutoAttacks.CancelAutoSwing(sim)
+	cut := spelldata.MustFind(1307208).EffectN(1).TimeValue()
+	if cut >= 0 || wearer.Stormstrike == nil {
+		t.Fatalf("1307208 states %v, or the shaman has no Stormstrike", cut)
+	}
+	for mobType, want := range map[proto.MobType]time.Duration{proto.MobType_MobTypeUndead: cut, proto.MobType_MobTypeBeast: 0} {
+		wearer.CurrentTarget.MobType = mobType
+		for _, shocks := range [][]*core.Spell{wearer.EarthShock, wearer.FlameShock, wearer.FrostShock} {
+			ready := sim.CurrentTime + time.Hour
+			wearer.Stormstrike.CD.Set(ready)
+			shocks[len(shocks)-1].SkipCastAndApplyEffects(sim, wearer.CurrentTarget)
+			stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+			if got := wearer.Stormstrike.CD.ReadyAt() - ready; got != want {
+				t.Errorf("%v at %v moved Stormstrike by %v, want %v", shocks[len(shocks)-1].ActionID, mobType, got, want)
+			}
+		}
+	}
+}
+
+// Totem of Elders 278963: a landed Fire Nova hit moves the end of the Flame Shock on its target by
+// 1308939's first effect, and by its second as well on a Beast.
+func TestTotemOfEldersExtendsFlameShock(t *testing.T) {
+	sim, wearer := enhancementShamanWithTotem(t, 278963)
+	wearer.AutoAttacks.CancelAutoSwing(sim)
+	row := spelldata.MustFind(1308939)
+	base, beasts := row.EffectN(1).TimeValue(), row.EffectN(2).TimeValue()
+	if base <= 0 || beasts <= 0 {
+		t.Fatalf("1308939 states %v and %v, want both", base, beasts)
+	}
+	target := wearer.CurrentTarget
+	nova := wearer.GetSpell(wearer.FireNova.ActionID.WithTag(1))
+	if nova == nil {
+		t.Fatal("the shaman registers no Fire Nova hit")
+	}
+	for _, flameShock := range wearer.FlameShock {
+		dot := flameShock.Dot(target)
+		moved := func(outcome core.HitOutcome, damage float64) time.Duration {
+			dot.Apply(sim)
+			end := dot.ExpiresAt()
+			wearer.Unit.OnSpellHitDealt(sim, nova, &core.SpellResult{Target: target, Outcome: outcome, Damage: damage})
+			stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+			return dot.ExpiresAt() - end
+		}
+		target.MobType = proto.MobType_MobTypeUnknown
+		if got := moved(core.OutcomeMiss, 0); got != 0 {
+			t.Errorf("a missed Fire Nova moved %v by %v, want nothing", flameShock.ActionID, got)
+		}
+		if got := moved(core.OutcomeHit, 100); got != base {
+			t.Errorf("a Fire Nova hit moved %v by %v, want %v", flameShock.ActionID, got, base)
+		}
+		target.MobType = proto.MobType_MobTypeBeast
+		if got := moved(core.OutcomeHit, 100); got != base+beasts {
+			t.Errorf("a Fire Nova hit on a Beast moved %v by %v, want %v", flameShock.ActionID, got, base+beasts)
+		}
+		dot.Deactivate(sim)
+	}
+}
+
+// Idol of the Wild Court 278460: a Wrath crit moves the end of Insect Swarm and of its hit debuff on the
+// target by 1307400's first effect, and by its second as well on a Beast.
+func TestIdolOfTheWildCourtExtendsInsectSwarm(t *testing.T) {
+	req := bearItemRequest()
+	player := req.Raid.Parties[0].Players[0]
+	player.TalentsString = "5232220115201301--5053"
+	player.Equipment.Items[proto.ItemSlot_ItemSlotRanged].Id = 278460
+	sim, wearer := bearFromRequest(t, req)
+	if wearer.InsectSwarm == nil {
+		t.Fatal("the druid has no Insect Swarm")
+	}
+	// The bear registers no Wrath, so its hit comes under rank 8's id.
+	wrath := &core.Spell{ActionID: core.ActionID{SpellID: 9912}, ProcMask: core.ProcMaskSpellDamage, SpellSchool: core.SpellSchoolNature, Unit: &wearer.Unit}
+	row := spelldata.MustFind(1307400)
+	base, beasts := row.EffectN(1).TimeValue(), row.EffectN(2).TimeValue()
+	if base <= 0 || beasts <= 0 {
+		t.Fatalf("1307400 states %v and %v, want both", base, beasts)
+	}
+	target := wearer.CurrentTarget
+	dot := wearer.InsectSwarm.Dot(target)
+	var debuff *core.Aura
+	for _, debuffs := range wearer.InsectSwarm.RelatedAuraArrays {
+		debuff = debuffs.Get(target)
+	}
+
+	for _, tc := range []struct {
+		name    string
+		spell   *core.Spell
+		outcome core.HitOutcome
+		mobType proto.MobType
+		want    time.Duration
+	}{
+		{"a Wrath hit", wrath, core.OutcomeHit, proto.MobType_MobTypeBeast, 0},
+		{"another spell's crit", wearer.InsectSwarm.Spell, core.OutcomeCrit, proto.MobType_MobTypeBeast, 0},
+		{"a Wrath crit", wrath, core.OutcomeCrit, proto.MobType_MobTypeUnknown, base},
+		{"a Wrath crit on a Beast", wrath, core.OutcomeCrit, proto.MobType_MobTypeBeast, base + beasts},
+	} {
+		target.MobType = tc.mobType
+		dot.Apply(sim)
+		debuff.Activate(sim)
+		dotEnd, debuffEnd := dot.ExpiresAt(), debuff.ExpiresAt()
+		wearer.Unit.OnSpellHitDealt(sim, tc.spell, &core.SpellResult{Target: target, Outcome: tc.outcome, Damage: 100})
+		stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+		if gotDot, gotDebuff := dot.ExpiresAt()-dotEnd, debuff.ExpiresAt()-debuffEnd; gotDot != tc.want || gotDebuff != tc.want {
+			t.Errorf("%s moved the dot by %v and the hit debuff by %v, want %v for both", tc.name, gotDot, gotDebuff, tc.want)
+		}
 	}
 }

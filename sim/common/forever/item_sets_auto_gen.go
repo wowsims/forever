@@ -116,6 +116,34 @@ func RegisterAllSetBonuses() {
 		6: {7597},
 	})
 
+	// Scale of the Gods
+	// https://www.wowhead.com/forever/item-set=241
+	shared.NewParsedItemSet(241, "Scale of the Gods", []proto.ItemSlot{proto.ItemSlot_ItemSlotTrinket1, proto.ItemSlot_ItemSlotTrinket2}, map[int32][]int32{
+		// +10 All Resistances.
+		// https://www.wowhead.com/forever/spell=18681
+		// Increases damage done to Dragonkin by magical spells and effects by up to 53.
+		// https://www.wowhead.com/forever/spell=1308237
+		2: {18681, 1308237},
+	})
+
+	// Spirit of Eskhandar
+	// https://www.wowhead.com/forever/item-set=261
+	shared.NewParsedItemSet(261, "Spirit of Eskhandar", []proto.ItemSlot{proto.ItemSlot_ItemSlotNeck, proto.ItemSlot_ItemSlotBack, proto.ItemSlot_ItemSlotMainHand, proto.ItemSlot_ItemSlotOffHand}, map[int32][]int32{
+		// +30 Attack Power against Humanoids.
+		// https://www.wowhead.com/forever/spell=1298478
+		2: {1298478},
+		// Improves your chance to get a critical strike by 1.0%. This effect is doubled at Night.
+		// https://www.wowhead.com/forever/spell=1314828
+		3: {1314828},
+
+		// TODO: Manual implementation required
+		//
+		// 1% chance on a melee hit to call forth the spirit of Eskhandar to protect you in battle for 2min.
+		// https://www.wowhead.com/forever/spell=22648
+		// unsupported: 22648 fires 22649, which neither deals damage at once, fills a bar nor only applies auras
+		// 4: {22648},
+	})
+
 	// Champion's Battlegear
 	// https://www.wowhead.com/forever/item-set=281
 	shared.NewParsedItemSet(281, "Champion's Battlegear", []proto.ItemSlot{proto.ItemSlot_ItemSlotHead, proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotChest, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
@@ -1281,7 +1309,7 @@ func RegisterAllSetBonuses() {
 
 	// Grimstitch Armor
 	// https://www.wowhead.com/forever/item-set=2099
-	shared.NewParsedItemSet(2099, "Grimstitch Armor", []proto.ItemSlot{proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
+	shared.NewParsedItemSet(2099, "Grimstitch Armor", []proto.ItemSlot{proto.ItemSlot_ItemSlotHead, proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotChest, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
 		// Improves your chance to hit by 1.0%.
 		// https://www.wowhead.com/forever/spell=1300956
 		2: {1300956},
@@ -1290,7 +1318,9 @@ func RegisterAllSetBonuses() {
 		3: {1301047},
 		// Increases Attack Power against Humanoids by 36.
 		// https://www.wowhead.com/forever/spell=1301088
-		4: {1301088},
+		// +24 Attack Power.
+		// https://www.wowhead.com/forever/spell=1335843
+		4: {1301088, 1335843},
 		// Reduces the cost of your Eviscerate and Death Mark abilities by 5 Energy.
 		// https://www.wowhead.com/forever/spell=1301708
 		5: {1301708},
@@ -1298,7 +1328,7 @@ func RegisterAllSetBonuses() {
 
 	// The Spiritcaller
 	// https://www.wowhead.com/forever/item-set=2109
-	shared.NewParsedItemSet(2109, "The Spiritcaller", []proto.ItemSlot{proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
+	shared.NewParsedItemSet(2109, "The Spiritcaller", []proto.ItemSlot{proto.ItemSlot_ItemSlotHead, proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotChest, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
 		// Increases Spirit by 10.
 		// https://www.wowhead.com/forever/spell=1300960
 		2: {1300960},
@@ -1318,26 +1348,9 @@ func RegisterAllSetBonuses() {
 		5: {1301713},
 	})
 
-	// The Spiritcaller's Storm
-	// https://www.wowhead.com/forever/item-set=2111
-	shared.NewParsedItemSet(2111, "The Spiritcaller's Storm", []proto.ItemSlot{proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
-		// Improves your chance to hit by 1.0%.
-		// https://www.wowhead.com/forever/spell=1300959
-		2: {1300959},
-		// Reduces the cooldown of your Earthbind Totem spell by 2 sec.
-		// https://www.wowhead.com/forever/spell=1301053
-		3: {1301053},
-		// Increases damage done by your spells and effects by up to 21 when fighting Elementals.
-		// https://www.wowhead.com/forever/spell=1301092
-		4: {1301092},
-		// Reduces the cooldown of your Lightning Mastery spell by 30 sec.
-		// https://www.wowhead.com/forever/spell=1301711
-		5: {1301711},
-	})
-
 	// Grovekeeper Raiment
 	// https://www.wowhead.com/forever/item-set=2112
-	shared.NewParsedItemSet(2112, "Grovekeeper Raiment", []proto.ItemSlot{proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
+	shared.NewParsedItemSet(2112, "Grovekeeper Raiment", []proto.ItemSlot{proto.ItemSlot_ItemSlotHead, proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotChest, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
 		// Increases Spirit by 10.
 		// https://www.wowhead.com/forever/spell=1300943
 		2: {1300943},
