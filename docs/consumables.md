@@ -381,8 +381,8 @@ flask's `zone_stats` (`zoneStats` in db.json). It lists it at the rating one per
 - Precision: 50 expertise rating at `core.ExpertiseRatingPerExpertisePercent` (10).
 - Swiftness: 50 haste rating.
 
-The zones are those of `naturalFlaskZones`: Mount Hyjal 616 and Hyjal Summit 3606, which only the tooltip names.
-The Barrow Deeps has no AreaTable row. The pickers count those stats toward a flask's EP in every fight, as the
+The zones are those of `naturalFlaskZones`: Mount Hyjal 616, Hyjal Summit 16597 and The Barrow Deeps 16871, which only
+the tooltip names. The pickers count those stats toward a flask's EP in every fight, as the
 sim applies them. One rating feeds the physical and the spell percent alike, so a flask
 that grants both lists the rating once. The sim reads the rows, not those stats, and applies the bonus
 in every fight.
