@@ -277,10 +277,10 @@ describe('BulkTabBody in Builds mode', () => {
 		]);
 		expect(
 			within(column('builds')).getByText(
-				"Each bundle runs its gear set with its own talents, rotation and settings, and also tries each ticked enchant preset's enchants in their slots.",
+				"Each bundle runs its gear set with its own talents, rotation and settings, and also tries each selected enchant preset's enchants in their slots.",
 			),
 		).toBeTruthy();
-		expect(within(column('encounters')).getByText('Every ticked bundle runs on each encounter, and each encounter gets its own ranking.')).toBeTruthy();
+		expect(within(column('encounters')).getByText('Every selected bundle runs on each encounter, and each encounter gets its own ranking.')).toBeTruthy();
 		expect(screen.queryByTestId('bulk-picker-groups-stub')).toBeNull();
 		expect(screen.queryByTestId('bulk-gear-actions')).toBeNull();
 		expect(screen.getByTestId('bulk-settings-stub')).toBeTruthy();

@@ -951,7 +951,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       counts the requests after splits.
     - With the Current bundle unticked and no other bundle ticked, the card counts 0 bundles, shows the Builds hint and
       keeps Simulate off.
-    - With runs but only one build in total, the card shows "Tick a second build to compare." and Simulate stays off.
+    - With runs but only one build in total, the card shows "Select a second build to compare." and Simulate stays off.
     - The iterations limit applies per request. Simulate needs no request over the combinations limit. With power tools
       on it also needs no request whose estimated iterations pass the iterations limit (`canRunBatch`,
       `canRunBuildsBatch` in `selectors.ts`).
@@ -963,8 +963,8 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       100 candidates a request passes the browser's 1,000,000 limit, the card warns, and Simulate is off. With power
       tools on, the warning ends with a hint to lower Top results.
     - A stored negative top results loads as its mode's default.
-    - A column with nothing ticked leaves no run. The card names each such column ("Tick at least one row under
-      Builds", "… under Encounters").
+    - A column with nothing ticked leaves no run. The card names each such column ("Select at least one row
+      under Builds", "… under Encounters").
 - `rankEncounterResults` (`results.ts`) merges an encounter's requests into one list.
     - It takes the metric the requests ranked on, records it as `BulkResults.metric` and sorts best first by
       `metricLead` (`row_metrics.ts`, with `lowerIsBetter`, `byGain` and `gainPct`).

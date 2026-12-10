@@ -1460,7 +1460,7 @@
 				"no_upgrade": "No upgrade",
 				"view_label": "View",
 				"view": {
-					"sources": "Bosses",
+					"sources": "Sources",
 					"items": "Items"
 				},
 				"card_upgrades_one": "{{count}} of {{total}} is an upgrade",
@@ -1517,7 +1517,7 @@
 					"no_selection": "No selected item is left to sim. Select more sources or items."
 				},
 				"combined_gain": "Calculate combined gain",
-				"combined_gain_tooltip": "Runs an additional simulation for the total upgrade gain of a drop source, for example one boss with several upgrades.",
+				"combined_gain_tooltip": "Runs an additional simulation for the total upgrade gain of a source with several upgrades, such as a boss, a quest zone or a vendor.",
 				"target_tooltip": "Each item keeps simulating until it clearly beats or trails your current gear, or until its gain is known to within this percent of the {{metric}}. Your current gear keeps simulating while any item does, and until its 95% ± is at most this percent of its {{metric}}. Both stop at the iteration cap, settled or not."
 			}
 		},
@@ -1525,11 +1525,11 @@
 			"columns": {
 				"builds": {
 					"title": "Builds",
-					"hint": "Each bundle runs its gear set with its own talents, rotation and settings, and also tries each ticked enchant preset's enchants in their slots."
+					"hint": "Each bundle runs its gear set with its own talents, rotation and settings, and also tries each selected enchant preset's enchants in their slots."
 				},
 				"encounters": {
 					"title": "Encounters",
-					"hint": "Every ticked bundle runs on each encounter, and each encounter gets its own ranking."
+					"hint": "Every selected bundle runs on each encounter, and each encounter gets its own ranking."
 				}
 			},
 			"bundles": {
@@ -1596,7 +1596,7 @@
 			},
 			"run_encounter": {
 				"label": "Encounter",
-				"tooltip": "Runs on a preset or saved encounter and leaves the single sim's encounter as it is. Current encounter is the single sim's. Builds runs the encounters ticked in its Encounters column."
+				"tooltip": "Runs on a preset or saved encounter and leaves the single sim's encounter as it is. Current encounter is the single sim's. Builds runs the encounters selected in its Encounters column."
 			},
 			"groups": {
 				"enchants": "Enchants",
@@ -1632,8 +1632,8 @@
 				"total": "{{runs}} runs",
 				"total_one": "{{runs}} run",
 				"total_other": "{{runs}} runs",
-				"tick": "Tick at least one row under {{column}} to run.",
-				"second_build": "Tick a second build to compare."
+				"tick": "Select at least one row under {{column}} to run.",
+				"second_build": "Select a second build to compare."
 			},
 			"freeze_ring": {
 				"label": "Freeze ring slot",
@@ -1665,7 +1665,7 @@
 				"name_duplicate": "A preset with this name already exists.",
 				"name_placeholder": "e.g. Undead, Outdoor, Raid",
 				"show_all": "Show all enchants",
-				"show_all_tooltip": "Also list enchants whose stats are worth nothing to this spec's stat weights. Ticked enchants are always listed.",
+				"show_all_tooltip": "Also list enchants whose stats are worth nothing to this spec's stat weights. Selected enchants are always listed.",
 				"slot_weapons": "Weapons",
 				"slot_off_hand": "Off Hand (non-weapon)",
 				"save": "Save"

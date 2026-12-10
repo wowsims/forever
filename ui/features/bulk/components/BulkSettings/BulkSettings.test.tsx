@@ -356,7 +356,7 @@ describe('BulkSettings', () => {
 		expect(text('bulk-gear-setups')).toBe('1');
 		expect(text('bulk-runs-count')).toBe('1 run');
 		expect(simulate().disabled).toBe(true);
-		expect(text('bulk-runs-hint')).toBe('Tick a second build to compare.');
+		expect(text('bulk-runs-hint')).toBe('Select a second build to compare.');
 
 		act(() => setBulkEnchantPickChecked(player, 'Cloaks', true, ['Agility', 'Cloaks']));
 
@@ -373,11 +373,11 @@ describe('BulkSettings', () => {
 		act(() => setBulkCurrentBundleChecked(player, false));
 
 		expect(simulate().disabled).toBe(true);
-		expect(hints()).toEqual(['Tick at least one row under Builds to run.']);
+		expect(hints()).toEqual(['Select at least one row under Builds to run.']);
 
 		act(() => setBulkEncounterChecked(player, CURRENT_ENCOUNTER_REF, false, []));
 
-		expect(hints()).toEqual(['Tick at least one row under Builds to run.', 'Tick at least one row under Encounters to run.']);
+		expect(hints()).toEqual(['Select at least one row under Builds to run.', 'Select at least one row under Encounters to run.']);
 	});
 
 	it('counts a bundle that sims like the Current bundle in its place once the Current bundle is unticked, over two encounters too', () => {
