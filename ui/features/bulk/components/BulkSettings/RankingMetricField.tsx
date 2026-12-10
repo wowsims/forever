@@ -1,10 +1,7 @@
 import i18n from '@i18n/config';
-import { PRECISION_METRICS } from '@sim/settings/display_metrics';
 import type { StatSweepMetric } from '@sim/state/sim_store';
 import { Field } from '@ui-kit/Field';
 import { ToggleGroup } from '@ui-kit/ToggleGroup';
-
-import { metricLabel } from '../../model/run/metric';
 
 export interface RankingMetricFieldProps {
 	options: readonly StatSweepMetric[];
@@ -20,7 +17,7 @@ export const RankingMetricField = ({ options, value, disabled, onChange }: Ranki
 		<ToggleGroup<StatSweepMetric>
 			size="sm"
 			aria-label={t('label')}
-			options={options.map(metric => ({ value: metric, label: metricLabel(PRECISION_METRICS[metric]) }))}
+			options={options.map(metric => ({ value: metric, label: i18n.t(`sidebar.results.metrics.${metric}.label`) }))}
 			value={value}
 			onChange={onChange}
 			disabled={disabled}

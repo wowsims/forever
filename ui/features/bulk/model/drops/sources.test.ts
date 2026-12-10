@@ -23,6 +23,8 @@ vi.mock('@i18n/config', () => ({
 	default: { t: (key: string) => key },
 }));
 
+const SETUP_PICKS = 'bulk_tab.drops.setup.quick_picks';
+
 const ZONES = new Map([
 	[1583, 'Blackrock Spire'],
 	[1584, 'Blackrock Depths'],
@@ -346,16 +348,16 @@ describe('drops quick picks', () => {
 		expect(dropsQuickPicks(tree, { dungeonLevels: LEVELS, professions: [Profession.Blacksmithing] })).toEqual([
 			{ id: 'drop:2677', label: 'Blackwing Lair', keys: ['drop:2677:11583'] },
 			{ id: 'drop:2717', label: 'Molten Core', keys: ['drop:2717:12118', 'drop:2717:11502'] },
-			{ id: 'endgame_dungeons', keys: ['drop:1583:10363'] },
-			{ id: 'all_dungeons', keys: ['drop:1583:10363'] },
-			{ id: 'my_professions', keys: [`crafted:${Profession.Blacksmithing}`] },
+			{ id: 'endgame_dungeons', label: `${SETUP_PICKS}.endgame_dungeons`, keys: ['drop:1583:10363'] },
+			{ id: 'all_dungeons', label: `${SETUP_PICKS}.all_dungeons`, keys: ['drop:1583:10363'] },
+			{ id: 'my_professions', label: `${SETUP_PICKS}.my_professions`, keys: [`crafted:${Profession.Blacksmithing}`] },
 		]);
 	});
 
 	it('selects every world drop', () => {
 		const tree = dropsSourceTree([item(1, worldDrop({ otherName: 'World Drop' }), worldDrop({ zoneId: 139, npcId: 1847 }))], NAMES);
 		expect(dropsQuickPicks(tree, { dungeonLevels: new Map(), professions: [] })).toEqual([
-			{ id: 'world_drops', keys: ['drop:139:1847', 'drop:0:other:World Drop'] },
+			{ id: 'world_drops', label: `${SETUP_PICKS}.world_drops`, keys: ['drop:139:1847', 'drop:0:other:World Drop'] },
 		]);
 	});
 });

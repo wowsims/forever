@@ -296,8 +296,14 @@ export const DROPS_ENDGAME_LEVEL = 55;
 
 type DropsQuickPickId = 'endgame_dungeons' | 'all_dungeons' | 'my_professions' | 'reputation' | 'world_drops';
 
-/** A fixed pick, which the card names by its id, or a raid's, keyed and named as the raid's zone in the tree. */
-export type DropsQuickPick = { id: DropsQuickPickId; keys: readonly string[] } | { id: `drop:${number}`; label: string; keys: readonly string[] };
+/** A pick of the card's row: a raid's, named as its zone in the tree, or a fixed one. */
+export interface DropsQuickPick {
+	id: string;
+	label: string;
+	keys: readonly string[];
+}
+
+const fixed = (id: DropsQuickPickId, keys: readonly string[]): DropsQuickPick => ({ id, label: i18n.t(`bulk_tab.drops.setup.quick_picks.${id}`), keys });
 
 interface DropsQuickPickContext {
 	dungeonLevels: ReadonlyMap<number, number>;
@@ -312,17 +318,20 @@ export const dropsQuickPicks = (tree: readonly DropsSourceNode[], { dungeonLevel
 	// A raid drop with no zone gets no pick.
 	const raids = (tree.find(node => node.key === 'drop_raid')?.children ?? [])
 		.filter(zone => dropsZoneId(zone.key) > 0)
-		.map((zone): DropsQuickPick => ({ id: `drop:${dropsZoneId(zone.key)}`, label: zone.label, keys: zone.leafKeys }));
+		.map((zone): DropsQuickPick => ({ id: zone.key, label: zone.label, keys: zone.leafKeys }));
 	const picks: DropsQuickPick[] = [
 		...raids,
-		{
-			id: 'endgame_dungeons',
-			keys: dungeons.filter(zone => (dungeonLevels.get(dropsZoneId(zone.key)) ?? 0) >= DROPS_ENDGAME_LEVEL).flatMap(zone => zone.leafKeys),
-		},
-		{ id: 'all_dungeons', keys: leavesOf('drop_dungeon') },
-		{ id: 'my_professions', keys: leavesOf('crafted').filter(key => crafted.has(key)) },
-		{ id: 'reputation', keys: leavesOf('rep') },
-		{ id: 'world_drops', keys: leavesOf('drop_world') },
+		fixed(
+			'endgame_dungeons',
+			dungeons.filter(zone => (dungeonLevels.get(dropsZoneId(zone.key)) ?? 0) >= DROPS_ENDGAME_LEVEL).flatMap(zone => zone.leafKeys),
+		),
+		fixed('all_dungeons', leavesOf('drop_dungeon')),
+		fixed(
+			'my_professions',
+			leavesOf('crafted').filter(key => crafted.has(key)),
+		),
+		fixed('reputation', leavesOf('rep')),
+		fixed('world_drops', leavesOf('drop_world')),
 	];
 	return picks.filter(pick => pick.keys.length > 0);
 };

@@ -201,9 +201,9 @@ export const dropsSelectedKeysFixture = (): ReadonlySet<string> =>
 
 export const dropsQuickPicksFixture = (): DropsQuickPick[] => [
 	{ id: `drop:${MOLTEN_CORE}`, label: 'Molten Core', keys: [] },
-	{ id: 'endgame_dungeons', keys: [] },
-	{ id: 'all_dungeons', keys: [] },
-	{ id: 'world_drops', keys: [] },
+	{ id: 'endgame_dungeons', label: 'Endgame dungeons', keys: [] },
+	{ id: 'all_dungeons', label: 'All dungeons', keys: [] },
+	{ id: 'world_drops', label: 'World drops', keys: [] },
 ];
 
 export const DROPS_CURRENT_DPS = 750;

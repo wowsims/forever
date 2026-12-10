@@ -304,8 +304,6 @@ interface BulkModeRun {
 	plan: BulkEncounterPlan[];
 	/** The rows each encounter ranks, 0 for every row. */
 	topResults: number;
-	/** The metric every request of the plan ranks on. */
-	metric: PrecisionMetric;
 	/** A step after the plan's encounters, listed from the start, whose requests it builds from their results. */
 	lastStep?: BulkStepRow & { run: (entries: readonly BulkEncounterResults[], runStep: RunStep) => Promise<void> };
 	/** Wraps how the plan's requests are sent, from the gear the run starts on. */
@@ -413,7 +411,6 @@ const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, top
 const gearModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, topResults: number, rankingMetric: PrecisionMetric): BulkModeRun => ({
 	plan: gearModePlan(host, current, { bulkSettings: gearRequestSettings(host.player), overrides: { topResults, rankingMetric } }),
 	topResults,
-	metric: rankingMetric,
 });
 
 // Gear's one step on the Drops request, which sims only the selected items the cache does not hold, by its own read
@@ -423,8 +420,8 @@ const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, runMe
 	const slice = bulkState(player);
 	const drops = dropsRequest(host);
 	const plan = gearModePlan(host, current, drops);
-	// The selected sources and items, the side and the metric the request was built from. Its results group by the
-	// sources and the side, and show the metric.
+	// The selected sources and items and the side the request was built from. Its results group by the sources and the
+	// side.
 	const runSources = slice.dropsSources;
 	const runSelectedIds = drops.bulkSettings.items.map(item => item.id);
 	const runFaction = player.getFaction();
@@ -452,7 +449,6 @@ const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, runMe
 	return {
 		plan,
 		topResults: 0,
-		metric: runMetric,
 		lastStep: slice.dropsCombinedGain ? { row: plan[0].steps[0].row, group: 1, run: runCombined } : undefined,
 		// The recount after the store moves the cached rows from the count to the held count.
 		sendWith: (send, baseGear) => async request => {
@@ -517,7 +513,7 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 	const current = { talentsString: player.getTalentsString(), rotation: APLRotation.clone(player.aplRotation) };
 	// Read before `waitForInit`: Simulate is enabled only once the sim is ready, so the database is loaded.
 	const mode: BulkModeRun = builds
-		? { plan: buildsModePlan(host, current, topResults, metric), topResults, metric }
+		? { plan: buildsModePlan(host, current, topResults, metric), topResults }
 		: runMode === 'drops'
 			? dropsModeRun(host, current, metric)
 			: gearModeRun(host, current, topResults, metric);
@@ -588,7 +584,7 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 				isCurrent: encounterPlan.encounter.isCurrent,
 				duration: encounterPlan.encounter.encounter.duration,
 				durationVariation: encounterPlan.encounter.encounter.durationVariation,
-				results: rankEncounterResults(finished, baseGear, mode.topResults, mode.metric),
+				results: rankEncounterResults(finished, baseGear, mode.topResults, metric),
 			});
 		}
 		// After the push, so a cancel or error here keeps the run's own results. Its requests go out as they are, as the
