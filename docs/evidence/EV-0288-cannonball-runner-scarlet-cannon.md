@@ -14,7 +14,7 @@
 - Game build: every build live from 2026-11-14 to 2026-12-05 by report date, 1.60.1.70938 to 1.60.1.71309. The
   hotfix each player ran is not recorded.
 - Date: 2026-11-14 to 2026-12-05
-- Pull request: not yet opened
+- Pull request: #1519
 
 ## Method
 

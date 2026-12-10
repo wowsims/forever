@@ -9,7 +9,7 @@
 - Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC. The reports are other players', so the
   hotfix each player ran is not recorded.
 - Date: 2026-12-09 22:43 to 2026-12-10 01:53 UTC, by report start
-- Pull request: not yet opened
+- Pull request: #1519
 
 ## Method
 
