@@ -2566,11 +2566,30 @@
 								"zumrahs_vexing_cane": {
 									"type": "string"
 								},
+								"moonwoven_leggings": {
+									"type": "string"
+								},
+								"bulwark_of_lost_seasons": {
+									"type": "string"
+								},
+								"dawnbloom_bracers": {
+									"type": "string"
+								},
+								"stillwater_striders": {
+									"type": "string"
+								},
 								"eluvitor": {
 									"type": "string"
 								}
 							},
-							"required": ["zumrahs_vexing_cane", "eluvitor"],
+							"required": [
+								"zumrahs_vexing_cane",
+								"moonwoven_leggings",
+								"bulwark_of_lost_seasons",
+								"dawnbloom_bracers",
+								"stillwater_striders",
+								"eluvitor"
+							],
 							"additionalProperties": false
 						},
 						"set_bonus_warnings": {

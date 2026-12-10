@@ -712,6 +712,10 @@
 			},
 			"partial_item": {
 				"zumrahs_vexing_cane": "Proc: Pet not modelled, adds below 1 DPS",
+				"moonwoven_leggings": "Equip: Doubled bonus at night not modelled",
+				"bulwark_of_lost_seasons": "Equip: Seasons not modelled, every block deals the same Shadow damage",
+				"dawnbloom_bracers": "Equip: Doubled bonus during the day not modelled",
+				"stillwater_striders": "Equip: Doubled bonus in or on water not modelled",
 				"eluvitor": "Use: Health regeneration in combat not modelled"
 			},
 			"set_bonus_warnings": "This item set has the following warnings:",
