@@ -1425,10 +1425,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-RaimentsofConviction"
  value: {
-  dps: 880.93904
-  tps: 660.44081
-  dtps: 5.61815
-  hps: 98.5407
+  dps: 887.81095
+  tps: 665.67969
+  dtps: 5.82795
+  hps: 99.63671
  }
 }
 dps_results: {
@@ -1848,10 +1848,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-VestmentsofConviction"
  value: {
-  dps: 819.43145
-  tps: 612.76597
-  dtps: 5.30084
-  hps: 96.69219
+  dps: 823.0296
+  tps: 615.57654
+  dtps: 5.63787
+  hps: 96.87323
  }
 }
 dps_results: {

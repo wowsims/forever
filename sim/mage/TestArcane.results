@@ -1052,8 +1052,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-ManaflareRegalia"
  value: {
-  dps: 826.81299
-  tps: 714.12249
+  dps: 831.63185
+  tps: 718.57803
  }
 }
 dps_results: {
