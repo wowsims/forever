@@ -85,6 +85,8 @@ interface MountOptions {
 	combined?: BulkSlice['dropsCombined'];
 	runMetric?: PrecisionMetric;
 	threat?: boolean;
+	/** A Protection warrior, offered DTPS and TMI while threat metrics show. */
+	tank?: boolean;
 }
 
 const mount = ({
@@ -100,11 +102,13 @@ const mount = ({
 	combined = null,
 	runMetric = PrecisionMetric.PrecisionMetricDps,
 	threat = false,
+	tank = false,
 }: MountOptions = {}) => {
 	const items = itemsOf ? itemsOf(dropsItemsFixture()) : dropsItemsFixture();
 	const { dropsResults, dropsRunSources } = dropsResultsFixture();
 	gear = dropsResults[0].results.currentGear;
 	if (chains) dropsResults[0].results.chains = chains(dropsResults[0].results.chains);
+	for (const entry of dropsResults) entry.results.metric = runMetric;
 	player = makeBulkPlayer({
 		getGear: () => gear,
 		setGear: (next: Gear) => {
@@ -113,6 +117,7 @@ const mount = ({
 		getFaction: () => liveFaction,
 		getSpec: () => PlayerSpecs.DpsWarrior.specID,
 		getClass: () => PlayerSpecs.DpsWarrior.classID,
+		...(tank ? { getPlayerSpec: () => PlayerSpecs.ProtectionWarrior } : {}),
 		sim: {
 			getPhase(this: { store: { getState: () => any } }) {
 				return this.store.getState().sim.phase;
@@ -137,7 +142,6 @@ const mount = ({
 	patchBulkState(player, {
 		dropsStarted: started,
 		dropsRunFaction: runFaction,
-		dropsRunMetric: runMetric,
 		dropsResults: started ? dropsResults : null,
 		dropsRunSources: runSources ? runSources(dropsRunSources) : dropsRunSources,
 		dropsCombined: combined,
@@ -315,7 +319,7 @@ describe('DropsResults', () => {
 	});
 
 	it('ranks a DTPS run lowest first, shows a drop as a green upgrade in DTPS, and keeps the run’s metric, outdated, when the picker changes', async () => {
-		mount({ view: 'items', runMetric: PrecisionMetric.PrecisionMetricDtps, threat: true });
+		mount({ view: 'items', runMetric: PrecisionMetric.PrecisionMetricDtps, threat: true, tank: true });
 		act(() => setDropsMetric(player, PrecisionMetric.PrecisionMetricDtps));
 		const shows = () => {
 			// Dracorian Gauntlets pair 5 below the current gear, Felstriker 30 above.
@@ -346,7 +350,7 @@ describe('DropsResults', () => {
 	});
 
 	it('says the results are outdated once the shown metric differs from the run’s, and not for a stored pick the display settings hide', async () => {
-		mount();
+		mount({ tank: true });
 		act(() => setDropsMetric(player, PrecisionMetric.PrecisionMetricTmi));
 		expect(screen.getByTestId('drops-results').hasAttribute('data-stale')).toBe(false);
 

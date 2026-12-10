@@ -1,4 +1,4 @@
-import { BulkEnchantSlotOptions } from '@generated/proto/api';
+import { BulkEnchantSlotOptions, PrecisionMetric } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Encounter, type EquipmentSpec, HandType, ItemSlot, ItemType, Target } from '@generated/proto/common';
 import {
@@ -19,6 +19,7 @@ import i18n from '@i18n/config';
 import { BulkSimItemSlot } from '@sim/bulk/constants_auto_gen';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { Player } from '@sim/player/player';
+import type { PlayerSpec } from '@sim/player/player_spec';
 import { PlayerSpecs } from '@sim/player/specs';
 import type { PresetEncounter } from '@sim/presets/types';
 import { Gear } from '@sim/proto/gear';
@@ -27,6 +28,7 @@ import { Stats } from '@sim/proto/stats';
 import {
 	bulkState,
 	loadStoredBulkDropsSettings,
+	loadStoredBulkRankingMetrics,
 	loadStoredBulkRunEncounter,
 	loadStoredBulkTopResults,
 	patchBulkState,
@@ -189,6 +191,7 @@ interface MountOptions {
 	savedEncounters?: Record<string, unknown>;
 	runEncounter?: BulkEncounterRef;
 	dock?: BulkSettingsDock;
+	playerSpec?: PlayerSpec<any>;
 }
 
 const lookupEquipmentSpec = (spec: EquipmentSpec) => KNOWN_GEAR.find(known => getGearIdentityKey(known.asSpec()) === getGearIdentityKey(spec)) ?? new Gear({});
@@ -205,6 +208,7 @@ const mount = ({
 	savedEncounters = SAVED.encounters,
 	runEncounter = BulkEncounterRef.create(),
 	dock,
+	playerSpec = PlayerSpecs.DpsWarrior,
 }: MountOptions = {}) => {
 	for (const [kind, key] of Object.entries(KEYS)) localStorage.setItem(key, JSON.stringify(SAVED[kind as keyof typeof KEYS]));
 	localStorage.setItem(KEYS.encounters, JSON.stringify(savedEncounters));
@@ -231,11 +235,11 @@ const mount = ({
 			getShowDamageMetrics: () => store.getState().ui.showDamageMetrics,
 			getShowHealingMetrics: () => store.getState().ui.showHealingMetrics,
 			getShowThreatMetrics: () => store.getState().ui.showThreatMetrics,
-			raid: { getPlayer: () => ({ playerSpec: PlayerSpecs.DpsWarrior }) },
+			raid: { getPlayer: () => ({ playerSpec }) },
 		},
 		storeKey: STORE_KEY,
 		getGear: () => CURRENT_GEAR,
-		getPlayerSpec: () => PlayerSpecs.DpsWarrior,
+		getPlayerSpec: () => playerSpec,
 		aplRotation: LIVE_ROTATION,
 		getResolvedAplRotationForBuild: resolve,
 	} as unknown as Player<any>;
@@ -749,5 +753,57 @@ describe('BulkSettings in Drops mode', () => {
 		expect(bulkState(player).enchantPresets.find(preset => preset.name === 'Agility')!.checked).toBe(true);
 		act(() => patchBulkState(player, { mode: 'gear' }));
 		expect(agility().getAttribute('aria-checked')).toBe('true');
+	});
+});
+
+describe('BulkSettings Rank by', () => {
+	const metrics = english.sidebar.results.metrics;
+	const options = () => within(screen.getByTestId('bulk-ranking-metric')).getAllByRole('button') as HTMLButtonElement[];
+	const labels = () => options().map(option => option.textContent);
+	const pressed = () => options().find(option => option.getAttribute('aria-pressed') === 'true')?.textContent;
+	const picker = () => screen.queryByTestId('bulk-ranking-metric-field');
+	const MODES: BulkMode[] = ['gear', 'builds', 'drops'];
+
+	it.each(MODES)('in %s, offers DPS alone with damage metrics shown, so there is no picker', mode => {
+		const { player } = mount({ mode });
+		expect(picker()).toBeNull();
+
+		act(() => patchSlice(player.sim.store, 'ui', { showHealingMetrics: true }));
+		expect(picker()).toBeNull();
+	});
+
+	it.each(MODES)('in %s, offers a tank DPS, TPS, DTPS and TMI with threat metrics shown', mode => {
+		const { player } = mount({ mode, playerSpec: PlayerSpecs.ProtectionWarrior });
+		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
+
+		expect(labels()).toEqual([metrics.dps.label, metrics.tps.label, metrics.dtps.label, metrics.tmi.label]);
+	});
+
+	it.each([
+		['gear', 'builds'],
+		['builds', 'gear'],
+	] as const)('stores the %s pick under its own mode, leaves the %s one and the count alone, and shows each mode its own', async (mode, other) => {
+		const { player } = mount({ mode, playerSpec: PlayerSpecs.ProtectionWarrior });
+		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
+		const version = bulkState(player).v.settings;
+
+		await userEvent.click(options()[3]);
+
+		expect(pressed()).toBe(metrics.tmi.label);
+		expect(loadStoredBulkRankingMetrics(player)).toEqual({ [mode]: PrecisionMetric.PrecisionMetricTmi, [other]: PrecisionMetric.PrecisionMetricDps });
+		expect(bulkState(player).v.settings).toBe(version);
+
+		act(() => patchBulkState(player, { mode: other }));
+		expect(pressed()).toBe(metrics.dps.label);
+	});
+
+	it('shows the Gear metric for a stored Builds with power tools off, which runs as Gear', () => {
+		const { player } = mount({ mode: 'builds', powerTools: false, playerSpec: PlayerSpecs.ProtectionWarrior });
+		act(() => {
+			patchSlice(player.sim.store, 'ui', { showThreatMetrics: true });
+			patchBulkState(player, { gearMetric: PrecisionMetric.PrecisionMetricDtps, buildsMetric: PrecisionMetric.PrecisionMetricTmi });
+		});
+
+		expect(pressed()).toBe(metrics.dtps.label);
 	});
 });

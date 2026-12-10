@@ -1,4 +1,5 @@
 import { applySavedSettings } from '@features/settings/model/saved_settings';
+import type { PrecisionMetric } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { BulkGearSetup, BulkPlayerSettingsSetup, BulkRankedResult, BulkResults, BulkRotationSetup, BulkTalentSetup, TopGearResult } from '@sim/bulk/types';
 import type { Gear } from '@sim/proto/gear';
@@ -12,6 +13,7 @@ import { bonusStatsKey } from '../builds/gear_setups';
 import { rotationKey } from '../builds/rotations';
 import { settingsContentKey } from '../builds/settings_entries';
 import type { CoreBulkSimResult } from '../run/core_sim';
+import { metricLead } from './row_metrics';
 import { buildTieChains } from './tie_chains';
 
 export interface BulkFinishedRequest {
@@ -45,14 +47,15 @@ interface NamedRow {
 	gearSetup: BulkGearSetup | null;
 }
 
-// A reference request comes first, and its reference DPS is the current gear's row every delta is measured against. The
+// A reference request comes first, and its reference value is the current gear's row every delta is measured against. The
 // backend's paired errors are against that request's own baseline, so rows from any other request keep only their gear,
-// DPS and names, and their ties fall back to the unpaired test. With no reference request every row is such a row, and
+// value and names, and their ties fall back to the unpaired test. With no reference request every row is such a row, and
 // the best one is the reference. With gear setups, a row no setup stands for is dropped, and a row a setup stands for
 // carries the gear the setup holds, so it keys, compares and equips alike under every encounter whatever ring enchants
 // the request's professions sent. Any other request's baseline is a row only when a gear setup stands for it. The
-// ranking keeps the `topResults` best rows besides the current gear's, every row at 0.
-export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], currentGear: Gear, topResults: number): BulkResults => {
+// ranking keeps the `topResults` best rows besides the current gear's, every row at 0. Best is by `metric`, the one every
+// request ranked on, so DTPS and TMI keep the lowest.
+export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], currentGear: Gear, topResults: number, metric: PrecisionMetric): BulkResults => {
 	const currentKey = gearIdentityKey(currentGear);
 	const [first] = requests;
 	const current: BulkRankedResult | null = first.reference
@@ -86,10 +89,12 @@ export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], c
 			settings,
 		}));
 	});
-	const best = pool.sort((a, b) => b.dpsMetrics.avg - a.dpsMetrics.avg).slice(0, topResults || pool.length);
-	const ranked = current ? [...best, current].sort((a, b) => b.dpsMetrics.avg - a.dpsMetrics.avg) : best;
+	const bestFirst = (a: BulkRankedResult, b: BulkRankedResult) => metricLead(b.dpsMetrics.avg - a.dpsMetrics.avg, metric);
+	const best = pool.sort(bestFirst).slice(0, topResults || pool.length);
+	const ranked = current ? [...best, current].sort(bestFirst) : best;
 	const iterations = Math.max(1, Math.min(...requests.map(({ result }) => result.iterations || BULK_RANKING_TOP_RESULT_ITERATIONS)));
 	return {
+		metric,
 		chains: buildTieChains(ranked, current, iterations),
 		originalGearResults: current ?? ranked[0],
 		referenceIsCurrent: current !== null,

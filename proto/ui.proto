@@ -633,6 +633,13 @@ message BulkTopResults {
 	int32 builds = 2;
 }
 
+// Local storage data for the metric Gear and Builds each rank on (BulkSimRequest.ranking_metric). Drops keeps its own in
+// BulkDropsSettings.
+message BulkRankingMetrics {
+	PrecisionMetric gear = 1;
+	PrecisionMetric builds = 2;
+}
+
 // Local storage data for Drops mode. The view and both orders hold a value of `BULK_DROPS_VIEWS`, `BULK_DROPS_ORDERS`
 // and `BULK_DROPS_ITEM_ORDERS` (`ui/sim/state/sim_store.ts`); an empty or unknown one loads as its default.
 message BulkDropsSettings {

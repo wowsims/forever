@@ -5392,12 +5392,6 @@
 								"combined_gain_tooltip": {
 									"type": "string"
 								},
-								"metric": {
-									"type": "string"
-								},
-								"metric_tooltip": {
-									"type": "string"
-								},
 								"target_tooltip": {
 									"type": "string"
 								}
@@ -5411,8 +5405,6 @@
 								"hints",
 								"combined_gain",
 								"combined_gain_tooltip",
-								"metric",
-								"metric_tooltip",
 								"target_tooltip"
 							]
 						}
@@ -5658,6 +5650,19 @@
 							},
 							"additionalProperties": false,
 							"required": ["label", "tooltip", "all"]
+						},
+						"ranking_metric": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
 						},
 						"run_encounter": {
 							"type": "object",
@@ -5940,6 +5945,7 @@
 						"total_iterations",
 						"total_iterations_tooltip",
 						"top_results",
+						"ranking_metric",
 						"run_encounter",
 						"groups",
 						"encounters",

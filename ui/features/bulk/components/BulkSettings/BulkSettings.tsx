@@ -5,6 +5,7 @@ import { BulkSimItemSlot, getBulkPlayerCanDualWield } from '@sim/bulk/utils';
 import { usePlayer, useSimHost } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { useSimReady } from '@sim/hooks/useSimReady';
+import { PRECISION_METRICS } from '@sim/settings/display_metrics';
 import { formatToNumber } from '@sim/utils/format';
 import { Accordion, AccordionItem } from '@ui-kit/Accordion';
 import { Button } from '@ui-kit/Button';
@@ -22,9 +23,11 @@ import { useBulkMode } from '../../hooks/useBulkMode';
 import { BULK_SETTINGS_GROUP, useBulkSettingsGroups } from '../../hooks/useBulkSettingsGroups';
 import { useBulkState } from '../../hooks/useBulkState';
 import { useCanRunDrops } from '../../hooks/useCanRunDrops';
+import { useRankingMetric } from '../../hooks/useRankingMetric';
 import type { BulkBuildsCount } from '../../model/builds/builds';
 import { frozenItemSlot } from '../../model/gear/picker_groups';
 import { setBulkFrozenItem, setBulkFrozenWeaponSlot } from '../../model/gear/settings';
+import { setRankingMetric } from '../../model/run/metric';
 import { runBulkBatch } from '../../model/run/run';
 import { bulkTopResults } from '../../model/run/top_results';
 import { bulkCountPending, bulkDropsCandidates, bulkGearIterations, bulkRunLimits, canRunBatch, canRunBuildsBatch } from '../../model/selectors';
@@ -33,9 +36,9 @@ import { BulkRunEncounter } from '../BulkRunEncounter';
 import { DropsRunCount } from '../DropsRunCount';
 import { BulkTopResultsField } from './BulkTopResultsField';
 import { CombinationsCount } from './CombinationsCount';
-import { DropsMetricField } from './DropsMetricField';
 import { DropsTargetField } from './DropsTargetField';
 import { FreezeWeaponTypes } from './FreezeWeaponTypes';
+import { RankingMetricField } from './RankingMetricField';
 
 export interface BulkWeaponFreeze {
 	/** The frozen weapon slot, or -1 for none. */
@@ -70,7 +73,7 @@ export interface BulkSettingsViewProps {
 	runPrecision?: BulkRunPrecision | null;
 	/** The run encounter block above the run button, or null in Builds mode. */
 	runEncounter: ReactNode;
-	/** The metric Drops ranks on, under the run encounter, or null outside Drops mode. */
+	/** The metric the run ranks on, in the run card, or null while only DPS is offered. */
 	rankingMetric?: ReactNode;
 	combinationsCount: ReactNode;
 	/** The worn gear, between the run card and the setting groups, or null in Builds mode. */
@@ -301,12 +304,23 @@ const useFreezes = (): BulkFreezes => {
 	};
 };
 
+// With fewer than two metrics offered there is no picker, and the run ranks on DPS.
 const useRunCard = () => {
 	const host = useSimHost();
 	const ready = useSimReady();
 	const isRunning = useBulkState(slice => slice.isRunning);
 	const { powerTools } = useBulkMode();
-	return { ready, isRunning, powerTools, limits: bulkRunLimits(host.sim.isNative, powerTools), onRun: () => void runBulkBatch(host) };
+	const { runMode, offered, shown } = useRankingMetric();
+	const rankingMetric =
+		offered.length > 1 ? (
+			<RankingMetricField
+				options={offered}
+				value={shown}
+				disabled={isRunning}
+				onChange={metric => setRankingMetric(host.player, runMode, PRECISION_METRICS[metric])}
+			/>
+		) : null;
+	return { ready, isRunning, powerTools, limits: bulkRunLimits(host.sim.isNative, powerTools), rankingMetric, onRun: () => void runBulkBatch(host) };
 };
 
 const useSettingsAccordion = (freezes: BulkFreezes | null): BulkSettingsAccordion => {
@@ -328,7 +342,7 @@ export interface BulkSettingsProps {
 }
 
 const GearBulkSettings = ({ dock }: BulkSettingsProps) => {
-	const { ready, isRunning, powerTools, limits, onRun } = useRunCard();
+	const { ready, isRunning, powerTools, limits, rankingMetric, onRun } = useRunCard();
 	const { pending, canHint } = useCountRequest(ready, isRunning);
 	const combinations = useBulkState(slice => slice.combinations);
 	const canRun = useBulkState(slice =>
@@ -342,6 +356,7 @@ const GearBulkSettings = ({ dock }: BulkSettingsProps) => {
 			summary={{ label: i18n.t('bulk_tab.settings.combinations'), value: combinations, pending }}
 			topResults={powerTools ? <BulkTopResultsField /> : null}
 			runEncounter={<BulkRunEncounter />}
+			rankingMetric={rankingMetric}
 			combinationsCount={<CombinationsCount builds={null} pending={pending} />}
 			wornGear={<BulkGearStrip />}
 			canRun={ready && canRun}
@@ -354,13 +369,14 @@ const GearBulkSettings = ({ dock }: BulkSettingsProps) => {
 
 // Builds runs only with power tools on. Its plan reads the gear sets from the database, so its numbers wait for the sim.
 const BuildsBulkSettings = ({ dock, count }: BulkSettingsProps & { count: BulkBuildsCount }) => {
-	const { ready, isRunning, limits, onRun } = useRunCard();
+	const { ready, isRunning, limits, rankingMetric, onRun } = useRunCard();
 	return (
 		<BulkSettingsView
 			dock={dock}
 			summary={{ label: i18n.t('bulk_tab.settings.gear_setups'), value: count.setups, pending: !ready }}
 			topResults={<BulkTopResultsField />}
 			runEncounter={null}
+			rankingMetric={rankingMetric}
 			combinationsCount={<CombinationsCount builds={count} pending={!ready} />}
 			wornGear={null}
 			canRun={ready && canRunBuildsBatch(isRunning, count, limits.combinations, limits.iterations)}
@@ -372,7 +388,7 @@ const BuildsBulkSettings = ({ dock, count }: BulkSettingsProps & { count: BulkBu
 };
 
 const DropsBulkSettings = ({ dock }: BulkSettingsProps) => {
-	const { ready, isRunning, powerTools, onRun } = useRunCard();
+	const { ready, isRunning, powerTools, rankingMetric, onRun } = useRunCard();
 	const { pending, canHint } = useCountRequest(ready, isRunning);
 	const { selectedIds, sourcesSelected } = useDropsSetup();
 	const candidates = useBulkState(bulkDropsCandidates);
@@ -386,7 +402,7 @@ const DropsBulkSettings = ({ dock }: BulkSettingsProps) => {
 			topResults={null}
 			runPrecision={powerTools ? { field: <DropsTargetField />, disabled: isRunning } : null}
 			runEncounter={<BulkRunEncounter />}
-			rankingMetric={<DropsMetricField />}
+			rankingMetric={rankingMetric}
 			combinationsCount={<DropsRunCount />}
 			wornGear={<BulkGearStrip />}
 			canRun={canRun}

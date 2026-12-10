@@ -1,3 +1,4 @@
+import { PrecisionMetric } from '@generated/proto/api';
 import type { BulkEncounterResults, BulkRankedResult, TopGearResult } from '@sim/bulk/types';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { Player } from '@sim/player/player';
@@ -66,6 +67,7 @@ describe('BulkTabBody', () => {
 			duration: length[0],
 			durationVariation: length[1],
 			results: {
+				metric: PrecisionMetric.PrecisionMetricDps,
 				chains: [[result(best)], [baseline]],
 				originalGearResults: baseline,
 				referenceIsCurrent: true,

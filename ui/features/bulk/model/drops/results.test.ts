@@ -113,6 +113,7 @@ const rank = (rows: TopGearResult[]) =>
 		],
 		CURRENT_GEAR,
 		0,
+		PrecisionMetric.PrecisionMetricDps,
 	);
 
 // The gloves and the two-hander carry no tie group, as the cache's rows do, and the gloves sit above the current gear.
@@ -614,29 +615,30 @@ describe('dropsOrderedGroups', () => {
 
 describe('dropsStale', () => {
 	const SELECTED = [FELSTRIKER.id, GLOVES.id];
-	const DPS = PrecisionMetric.PrecisionMetricDps;
-	const RUN = { selectedIds: SELECTED, metric: DPS };
-	const now = (selectedIds: readonly number[], metric = DPS) => ({ selectedIds, metric });
+	const now = (selectedIds: readonly number[], metric = PrecisionMetric.PrecisionMetricDps) => ({ selectedIds, metric });
 
 	it('reads as the run’s while the worn gear, the selection and the metric are the run’s', () => {
-		expect(dropsStale(RESULTS, CURRENT_GEAR, RUN, now(SELECTED))).toBeNull();
+		expect(dropsStale(RESULTS, CURRENT_GEAR, SELECTED, now(SELECTED))).toBeNull();
 	});
 
 	it('reads as a gear change once the worn gear differs, whatever the selection and the metric', () => {
-		expect(dropsStale(RESULTS, FELSTRIKER_GEAR, RUN, now([GLOVES.id], PrecisionMetric.PrecisionMetricTps))).toEqual({ kind: 'gear' });
-		expect(dropsStale(RESULTS, wearing({ [ItemSlot.ItemSlotHands]: null }), RUN, now(SELECTED))).toEqual({ kind: 'gear' });
+		expect(dropsStale(RESULTS, FELSTRIKER_GEAR, SELECTED, now([GLOVES.id], PrecisionMetric.PrecisionMetricTps))).toEqual({ kind: 'gear' });
+		expect(dropsStale(RESULTS, wearing({ [ItemSlot.ItemSlotHands]: null }), SELECTED, now(SELECTED))).toEqual({ kind: 'gear' });
 	});
 
 	it('counts the selection of the run and of now once they differ under the run’s gear, whatever the metric', () => {
-		expect(dropsStale(RESULTS, CURRENT_GEAR, RUN, now([...SELECTED, RING.id]))).toEqual({ kind: 'selection', from: 2, to: 3 });
-		expect(dropsStale(RESULTS, CURRENT_GEAR, RUN, now([FELSTRIKER.id, RING.id], PrecisionMetric.PrecisionMetricTps))).toEqual({
+		expect(dropsStale(RESULTS, CURRENT_GEAR, SELECTED, now([...SELECTED, RING.id]))).toEqual({ kind: 'selection', from: 2, to: 3 });
+		expect(dropsStale(RESULTS, CURRENT_GEAR, SELECTED, now([FELSTRIKER.id, RING.id], PrecisionMetric.PrecisionMetricTps))).toEqual({
 			kind: 'selection',
 			from: 2,
 			to: 2,
 		});
 	});
 
-	it('reads as a metric change once a run now would rank on another metric under the run’s gear and selection', () => {
-		expect(dropsStale(RESULTS, CURRENT_GEAR, RUN, now(SELECTED, PrecisionMetric.PrecisionMetricTmi))).toEqual({ kind: 'metric' });
+	it('reads as a metric change once a run now would rank on another metric than the results’ under the run’s gear and selection', () => {
+		expect(dropsStale(RESULTS, CURRENT_GEAR, SELECTED, now(SELECTED, PrecisionMetric.PrecisionMetricTmi))).toEqual({ kind: 'metric' });
+		expect(
+			dropsStale({ ...RESULTS, metric: PrecisionMetric.PrecisionMetricTmi }, CURRENT_GEAR, SELECTED, now(SELECTED, PrecisionMetric.PrecisionMetricTmi)),
+		).toBeNull();
 	});
 });

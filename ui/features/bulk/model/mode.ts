@@ -12,12 +12,12 @@ export const bulkRunsDrops = (powerTools: boolean, mode: BulkMode): boolean => b
 // Builds is offered only with power tools on.
 export const bulkMenuModes = (powerTools: boolean): readonly BulkMode[] => (powerTools ? BULK_MODES : ['drops', 'gear']);
 
-// The slice fields that hold each mode's own results and started flag.
+// The slice fields that hold each mode's own results, started flag and stored ranking metric.
 export const BULK_MODE_FIELDS = {
-	gear: { results: 'gearResults', started: 'gearStarted' },
-	drops: { results: 'dropsResults', started: 'dropsStarted' },
-	builds: { results: 'buildsResults', started: 'buildsStarted' },
-} as const satisfies Record<BulkMode, { results: keyof BulkSlice; started: keyof BulkSlice }>;
+	gear: { results: 'gearResults', started: 'gearStarted', metric: 'gearMetric' },
+	drops: { results: 'dropsResults', started: 'dropsStarted', metric: 'dropsMetric' },
+	builds: { results: 'buildsResults', started: 'buildsStarted', metric: 'buildsMetric' },
+} as const satisfies Record<BulkMode, { results: keyof BulkSlice; started: keyof BulkSlice; metric: keyof BulkSlice }>;
 
 export const bulkModeResults = (runMode: BulkMode, slice: Pick<BulkSlice, 'gearResults' | 'dropsResults' | 'buildsResults'>) =>
 	slice[BULK_MODE_FIELDS[runMode].results];

@@ -9,6 +9,7 @@ import {
 	BulkEnchantPresetSelection,
 	BulkEncounterRef,
 	BulkEncounterSelection,
+	BulkRankingMetrics,
 	BulkTopResults,
 } from '@generated/proto/ui';
 import type { IMessageType } from '@protobuf-ts/runtime';
@@ -30,6 +31,7 @@ const BULK_RUN_ENCOUNTER_STORAGE_KEY = 'bulk-run-encounter.v1';
 const BULK_DROPS_STORAGE_KEY = 'bulk-drops.v1';
 const BULK_MODE_STORAGE_KEY = 'bulk-mode.v1';
 const BULK_TOP_RESULTS_STORAGE_KEY = 'bulk-top-results.v1';
+const BULK_RANKING_METRICS_STORAGE_KEY = 'bulk-ranking-metrics.v1';
 
 const initialBulkSlice = (): BulkSlice => ({
 	items: [],
@@ -62,6 +64,8 @@ const initialBulkSlice = (): BulkSlice => ({
 	mode: 'drops',
 	gearTopResults: BULK_SIM_DEFAULT_TOP_RESULTS,
 	buildsTopResults: 0,
+	gearMetric: PrecisionMetric.PrecisionMetricDps,
+	buildsMetric: PrecisionMetric.PrecisionMetricDps,
 	combinations: 0,
 	combinationsError: null,
 	combinationsPending: false,
@@ -77,7 +81,6 @@ const initialBulkSlice = (): BulkSlice => ({
 	dropsRunSources: [],
 	dropsRunSelectedIds: [],
 	dropsRunFaction: Faction.Unknown,
-	dropsRunMetric: PrecisionMetric.PrecisionMetricDps,
 	dropsCombined: null,
 	v: { settings: 0, items: 0 },
 });
@@ -180,6 +183,13 @@ export const loadStoredBulkTopResults = (player: Player<any>): BulkTopResults | 
 };
 
 export const storeBulkTopResults = (player: Player<any>, value: BulkTopResults) => storeProto(player, BULK_TOP_RESULTS_STORAGE_KEY, BulkTopResults, value);
+
+// Null when nothing is stored and when the blob does not parse.
+export const loadStoredBulkRankingMetrics = (player: Player<any>): BulkRankingMetrics | null =>
+	loadStoredProto(player, BULK_RANKING_METRICS_STORAGE_KEY, BulkRankingMetrics, true);
+
+export const storeBulkRankingMetrics = (player: Player<any>, value: BulkRankingMetrics) =>
+	storeProto(player, BULK_RANKING_METRICS_STORAGE_KEY, BulkRankingMetrics, value);
 
 export const loadStoredBulkMode = (player: Player<any>): BulkMode | null => loadStoredChoice(player, BULK_MODE_STORAGE_KEY, BULK_MODES);
 

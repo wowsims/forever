@@ -1513,8 +1513,6 @@
 				},
 				"combined_gain": "Calculate combined gain",
 				"combined_gain_tooltip": "Runs an additional simulation for the total upgrade gain of a drop source, for example one boss with several upgrades.",
-				"metric": "Rank by",
-				"metric_tooltip": "The metric each item is ranked on. DTPS and TMI rank the lowest first. TPS, DTPS and TMI are offered while threat metrics are shown, and HPS for a healer while healing metrics are.",
 				"target_tooltip": "Each item keeps simulating until it clearly beats or trails your current gear, or until its gain is known to within this percent of the {{metric}}. Your current gear keeps simulating while any item does, and until its 95% ± is at most this percent of its {{metric}}. Both stop at the iteration cap, settled or not."
 			}
 		},
@@ -1586,6 +1584,10 @@
 				"label": "Top results",
 				"tooltip": "How many results each encounter ranks. The batch drops a result early once it cannot reach them. With All, nothing is dropped and every result runs until its order is settled.",
 				"all": "All"
+			},
+			"ranking_metric": {
+				"label": "Rank by",
+				"tooltip": "The metric the results are ranked on. DTPS and TMI rank the lowest first. TPS is offered while threat metrics are shown, and DTPS and TMI too for a tank. HPS is offered to a healer while healing metrics are shown."
 			},
 			"run_encounter": {
 				"label": "Encounter",
@@ -1728,8 +1730,8 @@
 			"margin_of_error": "95% confidence interval of the mean {{metric}}. Rankings closer than this can change between runs.",
 			"tied_group": "Statistically tied — the order within this group can change between runs",
 			"encounters": "Encounters",
-			"encounters_caption": "The best set's DPS and its gain over your current gear, per encounter. Pick one to see its ranking.",
-			"encounters_caption_best": "The best set's DPS per encounter. Pick one to see its ranking.",
+			"encounters_caption": "The best set's {{metric}} and its difference from your current gear, per encounter. Pick one to see its ranking.",
+			"encounters_caption_best": "The best set's {{metric}} per encounter. Pick one to see its ranking.",
 			"current": "Current",
 			"gear": "Gear:",
 			"grouped_gear_set": "{{name}} ({{group}})",
@@ -1745,15 +1747,15 @@
 			"button": "Compare encounters",
 			"title": "Compare encounters",
 			"short_set": "S{{number}}",
-			"readout_rank": "#{{rank}} · {{dps}} DPS",
-			"readout_current": "{{dps}} DPS",
+			"readout_rank": "#{{rank}} · {{dps}} {{metric}}",
+			"readout_current": "{{dps}} {{metric}}",
 			"readout_spread": "±{{spread}} per fight",
 			"not_ranked": "Not ranked",
 			"enchants_differ": "{{count}} enchants differ",
 			"enchants_differ_one": "{{count}} enchant differs",
 			"enchants_differ_other": "{{count}} enchants differ",
-			"table_caption": "Each set's gain over your current gear in every encounter, its DPS underneath. A dashed cell is an encounter that did not rank the set; point at a cell for its rank and spread.",
-			"table_caption_best": "Each set's loss against the encounter's best set, its DPS underneath. A dashed cell is an encounter that did not rank the set; point at a cell for its rank and spread.",
+			"table_caption": "Each set's difference from your current gear in every encounter, its {{metric}} underneath. A dashed cell is an encounter that did not rank the set; point at a cell for its rank and spread.",
+			"table_caption_best": "Each set's difference from the encounter's best set, its {{metric}} underneath. A dashed cell is an encounter that did not rank the set; point at a cell for its rank and spread.",
 			"table_set": "Gear set",
 			"table_build": "Build",
 			"table_legend_loss": "Loss",

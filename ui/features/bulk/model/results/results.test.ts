@@ -1,5 +1,5 @@
 import { applySavedSettings } from '@features/settings/model/saved_settings';
-import { DistributionMetrics } from '@generated/proto/api';
+import { DistributionMetrics, PrecisionMetric } from '@generated/proto/api';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Race, Stat } from '@generated/proto/common';
 import { SavedSettings } from '@generated/proto/ui';
@@ -47,6 +47,8 @@ const simple = (specRotationJson: string) => APLRotation.create({ type: APLRotat
 const metrics = (avg: number, n = 100) => DistributionMetrics.create({ avg, stdev: 10, aggregatorData: { n, sumSq: 0 } });
 
 const ALL = 0;
+
+const DPS = PrecisionMetric.PrecisionMetricDps;
 
 const byGearKey = (...setups: BulkGearSetup[]) => new Map(setups.map(gearSetup => [getGearIdentityKey(gearSetup.gear.asSpec()), gearSetup]));
 
@@ -100,11 +102,32 @@ describe('rankEncounterResults', () => {
 			],
 			current,
 			ALL,
+			DPS,
 		);
 		expect(chains.flat().map(r => r.dpsMetrics.avg)).toEqual([1100, 1020, 1000]);
 		expect([chains.flat()[0].pairedErrorToBaseline, chains.flat()[0].pairedDiffToBaseline]).toEqual([3, 100]);
 		expect(originalGearResults.talents).toBe(CURRENT_TALENT_SETUP);
 		expect([referenceIsCurrent, currentGear]).toEqual([true, current]);
+	});
+
+	it('ranks by the metric the requests ranked on, the lowest DTPS first, and keeps the lowest as the top results', () => {
+		const requests = [
+			referenceRequest(CURRENT_TALENT_SETUP, 1000, [
+				[set2, 1100],
+				[set3, 900],
+				[set4, 950],
+			]),
+		];
+		const dtps = PrecisionMetric.PrecisionMetricDtps;
+		const avgs = (topResults: number) =>
+			rankEncounterResults(requests, current, topResults, dtps)
+				.chains.flat()
+				.map(r => r.dpsMetrics.avg);
+
+		expect(avgs(ALL)).toEqual([900, 950, 1000, 1100]);
+		expect(avgs(1)).toEqual([900, 1000]);
+		expect(rankEncounterResults(requests, current, ALL, dtps).metric).toBe(dtps);
+		expect(rankEncounterResults(requests, current, ALL, DPS).metric).toBe(DPS);
 	});
 
 	it('with no reference request ranks the best row as the reference, every other row below it, all unpaired', () => {
@@ -115,7 +138,7 @@ describe('rankEncounterResults', () => {
 			request(ARMS_SETUP, 1100, [[set4, 1080]], { setups: { byGearKey: byGearKey(RAID_4), baseline: ARMS_GEAR } }),
 		];
 
-		const { chains, originalGearResults, referenceIsCurrent, currentGear } = rankEncounterResults(requests, current, ALL);
+		const { chains, originalGearResults, referenceIsCurrent, currentGear } = rankEncounterResults(requests, current, ALL, DPS);
 
 		expect(chains.flat().map(r => [r.dpsMetrics.avg, r.gearSetup])).toEqual([
 			[1100, ARMS_GEAR],
@@ -129,7 +152,7 @@ describe('rankEncounterResults', () => {
 		expect(pairing).toEqual(Array(4).fill([undefined, undefined]));
 		// The reference is one of the top results.
 		expect(
-			rankEncounterResults(requests, current, 2)
+			rankEncounterResults(requests, current, 2, DPS)
 				.chains.flat()
 				.map(r => r.dpsMetrics.avg),
 		).toEqual([1100, 1080]);
@@ -153,6 +176,7 @@ describe('rankEncounterResults', () => {
 			],
 			current,
 			topResults,
+			DPS,
 		).chains.flat();
 		expect(rows.map(r => r.dpsMetrics.avg)).toEqual(expected);
 	});
@@ -186,6 +210,7 @@ describe('rankEncounterResults', () => {
 			],
 			current,
 			ALL,
+			DPS,
 		).chains.flat();
 		expect(rows.map(r => [r.dpsMetrics.avg, r.talents.name])).toEqual([
 			[1110, 'Arms'],
@@ -209,6 +234,7 @@ describe('rankEncounterResults', () => {
 			],
 			current,
 			ALL,
+			DPS,
 		).chains.flat();
 		expect(rows.map(r => [r.dpsMetrics.avg, r.talents.name])).toEqual([
 			[1080, 'Arms'],
@@ -227,6 +253,7 @@ describe('rankEncounterResults', () => {
 			],
 			current,
 			ALL,
+			DPS,
 		).chains;
 		const armsRow = rows.flat().find(r => r.talents === ARMS_SETUP && r.gear === set2)!;
 		expect([armsRow.pairedErrorToBaseline, armsRow.pairedDiffToBaseline, armsRow.tieGroup]).toEqual([undefined, undefined, undefined]);
@@ -237,7 +264,7 @@ describe('rankEncounterResults', () => {
 
 	it('takes the fewest iterations any of its requests reached', () => {
 		const requests = [referenceRequest(CURRENT_TALENT_SETUP, 1000, [], { iterations: 300 }), request(ARMS_SETUP, 1000, [], { iterations: 200 })];
-		expect(rankEncounterResults(requests, current, ALL).iterations).toBe(200);
+		expect(rankEncounterResults(requests, current, ALL, DPS).iterations).toBe(200);
 	});
 
 	it('takes the reference from the first request’s baseline with no gear setup, even when a setup wears the current gear', () => {
@@ -250,6 +277,7 @@ describe('rankEncounterResults', () => {
 			],
 			current,
 			ALL,
+			DPS,
 		);
 
 		expect(originalGearResults).toEqual(
@@ -276,6 +304,7 @@ describe('rankEncounterResults', () => {
 			],
 			current,
 			ALL,
+			DPS,
 		).chains.flat();
 
 		expect(rows.map(r => [r.dpsMetrics.avg, r.gear, r.gearSetup])).toEqual([
@@ -301,6 +330,7 @@ describe('rankEncounterResults', () => {
 			],
 			current,
 			ALL,
+			DPS,
 		).chains.flat();
 
 		expect(rows.map(r => [r.dpsMetrics.avg, r.gearSetup])).toEqual([
@@ -319,6 +349,7 @@ describe('rankEncounterResults', () => {
 			],
 			current,
 			ALL,
+			DPS,
 		).chains.flat();
 
 		expect(rows.map(r => [r.dpsMetrics.avg, r.gear, r.talents, r.gearSetup])).toEqual([
@@ -337,6 +368,7 @@ describe('rankEncounterResults', () => {
 			],
 			current,
 			ALL,
+			DPS,
 		).chains.flat();
 
 		expect(rows.map(r => [r.dpsMetrics.avg, r.gear, r.gearSetup])).toEqual([
@@ -354,6 +386,7 @@ describe('rankEncounterResults', () => {
 			],
 			current,
 			ALL,
+			DPS,
 		).chains.flat();
 
 		expect(rows.map(r => [r.dpsMetrics.avg, r.gear, r.talents, r.gearSetup])).toEqual([
@@ -374,6 +407,7 @@ describe('rankEncounterResults', () => {
 			],
 			current,
 			ALL,
+			DPS,
 		);
 
 		expect(originalGearResults.settings).toBe(CURRENT_SETTINGS_SETUP);

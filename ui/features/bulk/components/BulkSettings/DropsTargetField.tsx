@@ -4,7 +4,7 @@ import type { StatSweepMetric } from '@sim/state/sim_store';
 import { NumberField } from '@ui-kit/TextField';
 
 import { useBulkState } from '../../hooks/useBulkState';
-import { useDropsMetric } from '../../hooks/useDropsMetric';
+import { useRankingMetric } from '../../hooks/useRankingMetric';
 import { setDropsTarget } from '../../model/drops/settings';
 
 export interface DropsTargetFieldViewProps {
@@ -37,6 +37,6 @@ export const DropsTargetFieldView = ({ value, metric, onChange }: DropsTargetFie
 export const DropsTargetField = () => {
 	const player = usePlayer();
 	const value = useBulkState(slice => slice.dropsTarget);
-	const { shown } = useDropsMetric();
+	const { shown } = useRankingMetric();
 	return <DropsTargetFieldView value={value} metric={shown} onChange={target => setDropsTarget(player, target)} />;
 };

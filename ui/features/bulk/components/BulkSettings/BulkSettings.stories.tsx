@@ -16,8 +16,8 @@ import { DropsRunCountView } from '../DropsRunCount';
 import { type BulkFreezes, type BulkSettingsAccordion, BulkSettingsView, type BulkSettingsViewProps } from './BulkSettings';
 import { BulkTopResultsFieldView } from './BulkTopResultsField';
 import { CombinationsCountView } from './CombinationsCount';
-import { DropsMetricFieldView } from './DropsMetricField';
 import { DropsTargetFieldView } from './DropsTargetField';
+import { RankingMetricField } from './RankingMetricField';
 
 const pair = (id: string, label: string, first: [string, ItemSlot], second: [string, ItemSlot]) => ({
 	id,
@@ -137,6 +137,11 @@ export const CannotRunWithHint: Story = { args: { canRun: false, hint: i18n.t('b
 
 export const PowerTools: Story = { args: { topResults: <BulkTopResultsFieldView value={5} max={5000} onChange={fn()} /> } };
 
+/** A tank with threat metrics shown picks the metric the run ranks on, under the run encounter, in every mode. */
+export const RankingMetric: Story = {
+	args: { rankingMetric: <RankingMetricField options={['dps', 'tps', 'dtps', 'tmi']} value="dps" disabled={false} onChange={fn()} /> },
+};
+
 export const Builds: Story = {
 	args: {
 		topResults: <BulkTopResultsFieldView value={0} max={5000} onChange={fn()} />,
@@ -158,7 +163,7 @@ export const Builds: Story = {
 export const Drops: Story = {
 	args: {
 		groups: { ...GROUPS, open: ['enchants'], freezes: null },
-		rankingMetric: <DropsMetricFieldView options={['dps', 'tps', 'dtps', 'tmi']} value="dps" disabled={false} onChange={fn()} />,
+		rankingMetric: RankingMetric.args?.rankingMetric,
 		runLabel: 'Find next drop',
 		combinationsCount: (
 			<DropsRunCountView

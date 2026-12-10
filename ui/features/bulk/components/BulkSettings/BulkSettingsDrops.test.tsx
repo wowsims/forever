@@ -150,11 +150,11 @@ describe('BulkSettings Drops run card on the fixture database', () => {
 
 	describe('Rank by', () => {
 		const metrics = english.sidebar.results.metrics;
-		const options = () => within(screen.getByTestId('drops-metric')).getAllByRole('button') as HTMLButtonElement[];
+		const options = () => within(screen.getByTestId('bulk-ranking-metric')).getAllByRole('button') as HTMLButtonElement[];
 		const labels = () => options().map(option => option.textContent);
 		const pressed = () => options().find(option => option.getAttribute('aria-pressed') === 'true')?.textContent;
-		const picker = () => screen.queryByTestId('drops-metric-field');
-		const THREAT = [metrics.dps.label, metrics.tps.label, metrics.dtps.label, metrics.tmi.label];
+		const picker = () => screen.queryByTestId('bulk-ranking-metric-field');
+		const TANK = [metrics.dps.label, metrics.tps.label, metrics.dtps.label, metrics.tmi.label];
 
 		it('is left out with only DPS to offer, for damage metrics or for healing metrics on a spec that does not heal', () => {
 			const player = mount();
@@ -164,38 +164,31 @@ describe('BulkSettings Drops run card on the fixture database', () => {
 			expect(picker()).toBeNull();
 		});
 
-		it('offers DPS and HPS to a healing spec with healing metrics shown', () => {
-			const player = mount(PlayerSpecs.HealerPriest);
-			act(() => patchSlice(player.sim.store, 'ui', { showHealingMetrics: true }));
-
-			expect(labels()).toEqual([metrics.dps.label, metrics.hps.label]);
-		});
-
 		it('offers a tank DPS, TPS, DTPS and TMI with threat and healing metrics shown, and no HPS', () => {
 			const player = mount(PlayerSpecs.ProtectionWarrior);
 			act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true, showHealingMetrics: true }));
 
-			expect(labels()).toEqual(THREAT);
+			expect(labels()).toEqual(TANK);
 		});
 
-		it('offers DPS, TPS, DTPS and TMI with threat metrics shown, stores the pick, shows DPS while it is hidden, and turns off during a run', async () => {
+		it('offers a DPS spec DPS and TPS with threat metrics shown, stores the pick, shows DPS while it is hidden, and turns off during a run', async () => {
 			const player = mount();
 			act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
-			expect(labels()).toEqual(THREAT);
+			expect(labels()).toEqual([metrics.dps.label, metrics.tps.label]);
 			expect(pressed()).toBe(metrics.dps.label);
 
-			await userEvent.click(options()[2]);
+			await userEvent.click(options()[1]);
 
-			expect(bulkState(player).dropsMetric).toBe(PrecisionMetric.PrecisionMetricDtps);
-			expect(loadStoredBulkDropsSettings(player)?.dropsMetric).toBe(PrecisionMetric.PrecisionMetricDtps);
-			expect(pressed()).toBe(metrics.dtps.label);
+			expect(bulkState(player).dropsMetric).toBe(PrecisionMetric.PrecisionMetricTps);
+			expect(loadStoredBulkDropsSettings(player)?.dropsMetric).toBe(PrecisionMetric.PrecisionMetricTps);
+			expect(pressed()).toBe(metrics.tps.label);
 
 			act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: false, showHealingMetrics: true }));
 			expect(picker()).toBeNull();
-			expect(bulkState(player).dropsMetric).toBe(PrecisionMetric.PrecisionMetricDtps);
+			expect(bulkState(player).dropsMetric).toBe(PrecisionMetric.PrecisionMetricTps);
 
 			act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
-			expect(pressed()).toBe(metrics.dtps.label);
+			expect(pressed()).toBe(metrics.tps.label);
 			act(() => patchBulkState(player, { isRunning: true }));
 			expect(options().every(option => option.disabled)).toBe(true);
 		});

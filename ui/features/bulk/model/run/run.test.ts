@@ -7,6 +7,7 @@ import {
 	BulkEnchantPreset,
 	BulkEncounterRef,
 	BulkGearSetRef,
+	BulkRankingMetrics,
 	BulkRotationRef,
 	BulkSettingsRef,
 	BulkTalentRef,
@@ -28,7 +29,7 @@ import { Gear } from '@sim/proto/gear';
 import { getGearIdentityKey } from '@sim/proto/items';
 import { Stats } from '@sim/proto/stats';
 import { raceToFaction } from '@sim/proto/utils';
-import { bulkState, loadStoredBulkDropsSettings, patchBulkState } from '@sim/settings/bulk_settings';
+import { bulkState, loadStoredBulkDropsSettings, loadStoredBulkRankingMetrics, patchBulkState, storeBulkRankingMetrics } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { type BulkMode, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
 import { ROUND_DEFAULT_TARGET_ERROR_PCT, ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
@@ -46,6 +47,7 @@ import { setBulkMode } from '../mode';
 import { compareMatrix } from '../results/compare';
 import { canRunDropsBatch } from '../selectors';
 import { runCoreBulkSim } from './core_sim';
+import { rankingMetricOf, setRankingMetric } from './metric';
 import { bulkProgress, cancelBulkBatch, refreshBulkCombinations, runBulkBatch } from './run';
 import { setBulkTopResults } from './top_results';
 
@@ -408,7 +410,7 @@ describe('runBulkBatch', () => {
 		await runBulkBatch(host);
 
 		expect(calls()).toHaveLength(1);
-		expect(calls()[0][3]).toEqual({ encounter: CURRENT, topResults: 5 });
+		expect(calls()[0][3]).toEqual({ encounter: CURRENT, topResults: 5, rankingMetric: DPS });
 		expect(calls()[0][2].items).toEqual([ItemSpec.create({ id: 5 })]);
 		expect(calls()[0][2].enchants).toEqual([BulkEnchantSlotOptions.create({ slot: ItemSlot.ItemSlotBack, effectIds: [CLOAK_AGILITY.effectId] })]);
 		expect(host.sim.getBulkCombinationCount).toHaveBeenCalled();
@@ -432,7 +434,7 @@ describe('runBulkBatch', () => {
 
 		await runBulkBatch(host);
 
-		expect(calls()[0][3]).toEqual({ encounter: sent, topResults: 5 });
+		expect(calls()[0][3]).toEqual({ encounter: sent, topResults: 5, rankingMetric: DPS });
 		const [entry] = bulkState(host.player).gearResults!;
 		expect([entry.name, entry.isCurrent, entry.duration]).toEqual([name, false, sent.duration]);
 		expect(steps(host).rows[0].encounter).toBe(name);
@@ -442,7 +444,7 @@ describe('runBulkBatch', () => {
 		const host = batchHost({ mode: 'gear', runEncounter: eref('Gone') });
 		vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
 		await runBulkBatch(host);
-		expect(calls()[0][3]).toEqual({ encounter: CURRENT, topResults: 5 });
+		expect(calls()[0][3]).toEqual({ encounter: CURRENT, topResults: 5, rankingMetric: DPS });
 		expect(bulkState(host.player).gearResults![0].isCurrent).toBe(true);
 	});
 
@@ -902,7 +904,7 @@ describe('runBulkBatch', () => {
 
 		await runBulkBatch(host);
 
-		expect(calls().map(call => call[3])).toEqual([{ encounter: CURRENT, topResults: 5 }]);
+		expect(calls().map(call => call[3])).toEqual([{ encounter: CURRENT, topResults: 5, rankingMetric: DPS }]);
 		expect(steps(host).rows).toHaveLength(1);
 		expect(bulkState(host.player).encounters).toHaveLength(3);
 		expect(bulkState(host.player).bundles).toEqual([ARMS_BUNDLE]);
@@ -1056,11 +1058,12 @@ describe('runBulkBatch', () => {
 		await runBulkBatch(host);
 
 		expect(calls()[0][3].targetErrorPct).toBe(0.35);
-		expect(calls()[1][3]).toEqual({ encounter: CURRENT, topResults: 5 });
+		expect(calls()[1][3]).toEqual({ encounter: CURRENT, topResults: 5, rankingMetric: DPS });
 	});
 
 	it('ranks Drops on the stored metric while the display settings offer it, else on DPS, and keeps it with the results', async () => {
 		const host = batchHost({ mode: 'drops' });
+		vi.spyOn(host.player, 'getPlayerSpec').mockReturnValue(PlayerSpecs.ProtectionWarrior);
 		setDropsSources(host.player, [DRAKKISATH]);
 		setDropsMetric(host.player, PrecisionMetric.PrecisionMetricDtps);
 		vi.mocked(runCoreBulkSim).mockResolvedValue(DROPS_CORE_RESULT as never);
@@ -1070,7 +1073,67 @@ describe('runBulkBatch', () => {
 		await runBulkBatch(host);
 
 		expect(calls().map(call => call[3].rankingMetric)).toEqual([PrecisionMetric.PrecisionMetricDps, PrecisionMetric.PrecisionMetricDtps]);
-		expect(bulkState(host.player).dropsRunMetric).toBe(PrecisionMetric.PrecisionMetricDtps);
+		expect(bulkState(host.player).dropsResults![0].results.metric).toBe(PrecisionMetric.PrecisionMetricDtps);
+	});
+
+	it.each([
+		['gear', 'gearMetric', 'gearResults'],
+		['builds', 'buildsMetric', 'buildsResults'],
+	] as const)(
+		'asks every %s request to rank on its stored metric while the display settings offer it, else on DPS, and keeps it with the results',
+		async (mode, field, results) => {
+			const host = batchHost({ mode, bundles: [ARMS_BUNDLE], encounters: [CURRENT_ENCOUNTER_REF, COUNCIL_REF] });
+			patchBulkState(host.player, { [field]: PrecisionMetric.PrecisionMetricTps });
+			vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
+
+			await runBulkBatch(host);
+			expect(bulkState(host.player)[results]![0].results.metric).toBe(DPS);
+			patchSlice(host.player.sim.store, 'ui', { showThreatMetrics: true });
+			vi.mocked(runCoreBulkSim).mockClear();
+			await runBulkBatch(host);
+
+			expect(calls().length).toBeGreaterThan(0);
+			expect(calls().map(call => call[3].rankingMetric)).toEqual(calls().map(() => PrecisionMetric.PrecisionMetricTps));
+			expect(bulkState(host.player)[results]![0].results.metric).toBe(PrecisionMetric.PrecisionMetricTps);
+			expect(bulkState(host.player)[field]).toBe(PrecisionMetric.PrecisionMetricTps);
+		},
+	);
+
+	it('stores the Gear and the Builds metric apart, and loads both back on the next page load', () => {
+		const host = batchHost({ mode: 'gear' });
+		setRankingMetric(host.player, 'gear', PrecisionMetric.PrecisionMetricTps);
+		setRankingMetric(host.player, 'builds', PrecisionMetric.PrecisionMetricTmi);
+
+		initBulk(host);
+
+		expect([bulkState(host.player).gearMetric, bulkState(host.player).buildsMetric, bulkState(host.player).dropsMetric]).toEqual([
+			PrecisionMetric.PrecisionMetricTps,
+			PrecisionMetric.PrecisionMetricTmi,
+			DPS,
+		]);
+	});
+
+	it('shows DPS for a stored metric number no metric has, and leaves the stored blob as it was', () => {
+		const host = batchHost({ mode: 'gear' });
+		const stored = BulkRankingMetrics.create({ gear: 99 as PrecisionMetric, builds: 99 as PrecisionMetric });
+		storeBulkRankingMetrics(host.player, stored);
+
+		initBulk(host);
+
+		expect(rankingMetricOf(host, 'gear')).toBe(DPS);
+		expect(rankingMetricOf(host, 'builds')).toBe(DPS);
+		expect(loadStoredBulkRankingMetrics(host.player)).toEqual(stored);
+	});
+
+	it('ranks Gear on DTPS for a tank with threat metrics shown, and on DPS for a DPS spec that stored it', () => {
+		const host = batchHost({ mode: 'gear' });
+		patchBulkState(host.player, { gearMetric: PrecisionMetric.PrecisionMetricDtps });
+		patchSlice(host.player.sim.store, 'ui', { showThreatMetrics: true });
+
+		expect(rankingMetricOf(host, 'gear')).toBe(DPS);
+		vi.spyOn(host.player, 'getPlayerSpec').mockReturnValue(PlayerSpecs.ProtectionWarrior);
+		expect(rankingMetricOf(host, 'gear')).toBe(PrecisionMetric.PrecisionMetricDtps);
+		expect(rankingMetricOf(host, 'builds')).toBe(DPS);
 	});
 
 	it('ranks Drops on a stored HPS for a healing spec with healing metrics shown, and on DPS for any other spec, a tank with threat metrics shown too', () => {

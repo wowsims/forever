@@ -1,4 +1,4 @@
-import type { PrecisionMetric } from '@generated/proto/api';
+import { PrecisionMetric } from '@generated/proto/api';
 import type { ItemSlot } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { translateSlotName } from '@i18n/localization';
@@ -51,10 +51,12 @@ const slotCells = (equipped: EquippedItem | null): CsvValue[] => {
 };
 
 // One row per ranked set of every finished encounter, in the order the Results pane lists them, with the full gear set
-// and each row's value, margin and diff as `bulkRowMetrics` gives them. In Drops the rows run largest gain in `metric`
-// first and the current gear's row has no rank, as the pane shows it.
-export const bulkResultsCsv = (entries: readonly BulkEncounterResults[], { drops = false, metric }: { drops?: boolean; metric: PrecisionMetric }): string => {
+// and each row's value, margin and diff as `bulkRowMetrics` gives them. The value columns name the metric the run ranked
+// on. In Drops the rows run largest gain in that metric first and the current gear's row has no rank, as the pane shows
+// it.
+export const bulkResultsCsv = (entries: readonly BulkEncounterResults[], { drops = false }: { drops?: boolean }): string => {
 	const slots: ItemSlot[] = entries[0]?.results.originalGearResults.gear.getItemSlots() ?? [];
+	const metric = entries[0]?.results.metric ?? PrecisionMetric.PrecisionMetricDps;
 	const rows = entries.flatMap(entry => {
 		let rank = 0;
 		const { chains, originalGearResults: base, currentGear } = entry.results;

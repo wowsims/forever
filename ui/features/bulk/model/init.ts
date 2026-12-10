@@ -9,6 +9,7 @@ import {
 	loadStoredBulkDropsSettings,
 	loadStoredBulkEncounters,
 	loadStoredBulkMode,
+	loadStoredBulkRankingMetrics,
 	loadStoredBulkRunEncounter,
 	loadStoredBulkSettings,
 	loadStoredBulkTopResults,
@@ -70,9 +71,12 @@ const loadSettings = (player: Player<any>) => {
 export const initBulk = (host: IndividualSimHost<any>) => {
 	const { sim, player } = host;
 	seedBulkSettings(player);
-	// Each Drops setter stores the whole message, so one that ran before this load would store the defaults over it.
+	// Each Drops setter stores the whole message, so one that ran before this load would store the defaults over it. The
+	// ranking metrics' setter stores both modes' the same way.
 	const drops = loadStoredBulkDropsSettings(player);
 	if (drops) patchBulkState(player, drops);
+	const metrics = loadStoredBulkRankingMetrics(player);
+	if (metrics) patchBulkState(player, { gearMetric: metrics.gear, buildsMetric: metrics.builds });
 	seedBulkPickerGroups(player);
 
 	sim.waitForInit().then(() => {

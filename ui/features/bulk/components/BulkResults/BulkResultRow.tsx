@@ -1,3 +1,4 @@
+import { PrecisionMetric } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { BulkRankedResult, BulkResults } from '@sim/bulk/types';
 import { useSimHost } from '@sim/context/SimHostContext';
@@ -18,7 +19,8 @@ import { settingsLabel } from '../../model/builds/settings_entries';
 import { talentsLabel } from '../../model/builds/talents';
 import { changedEnchantLabels } from '../../model/results/compare';
 import { bulkResultKey, equipAndAnnounce } from '../../model/results/results';
-import { bulkRowMetrics } from '../../model/results/row_metrics';
+import { bulkRowMetrics, lowerIsBetter } from '../../model/results/row_metrics';
+import { metricLabel } from '../../model/run/metric';
 import { BulkDpsCell } from '../BulkDpsCell';
 import { BulkEnchantsDiffer } from '../BulkEnchantsDiffer';
 import { BulkSetupLabel, type BulkSetupLabels, BulkSetupLines, bulkSetupText } from '../BulkSetupLabel';
@@ -195,13 +197,13 @@ export interface BulkResultRowProps {
 export const BulkResultRow = ({ result, results, onActivateTab }: BulkResultRowProps) => {
 	const host = useSimHost();
 	const { damage: showDamage } = useDisplayMetrics(host.sim);
-	const { originalGearResults: baseResult, currentGear } = results;
+	const { originalGearResults: baseResult, currentGear, metric } = results;
 
 	const { avg, plusMinus, diff, significance } = bulkRowMetrics(result, results);
 	const isReference = bulkResultKey(result) === bulkResultKey(baseResult);
 	const isBaseResult = isReference && results.referenceIsCurrent;
 	const gearUnchanged = !isBaseResult && result.gear.equals(currentGear);
-	const delta = formatDeltaText(baseResult.dpsMetrics.avg, baseResult.dpsMetrics.avg + diff, 2, undefined, !significance.isDiff, true);
+	const delta = formatDeltaText(baseResult.dpsMetrics.avg, baseResult.dpsMetrics.avg + diff, 2, lowerIsBetter(metric), !significance.isDiff, true);
 
 	// Gear-mode rows carry no settings. A Builds row names all four parts of its build, shared with every other row or
 	// not.
@@ -209,8 +211,10 @@ export const BulkResultRow = ({ result, results, onActivateTab }: BulkResultRowP
 
 	return (
 		<BulkResultRowView
-			showDamage={showDamage}
+			// The damage toggle hides a batch's DPS, as it hides the sidebar's. Another metric is the user's pick and shows.
+			showDamage={showDamage || metric !== PrecisionMetric.PrecisionMetricDps}
 			avg={avg}
+			unit={metricLabel(metric)}
 			plusMinus={plusMinus}
 			isBase={isBaseResult}
 			isReference={isReference}

@@ -4,7 +4,7 @@ import type { DropsSourceCardViewProps } from '@features/bulk/components/DropsSo
 import { type DropsItemList, dropsItemList, dropsUsableItems } from '@features/bulk/model/drops/items';
 import { dropsItemSourceKeys, type DropsNames, type DropsQuickPick, type DropsSourceNode, dropsSourceTree } from '@features/bulk/model/drops/sources';
 import { rankEncounterResults } from '@features/bulk/model/results/results';
-import { DistributionMetrics } from '@generated/proto/api';
+import { DistributionMetrics, PrecisionMetric } from '@generated/proto/api';
 import { ArmorType, Class, Faction, HandType, ItemQuality, ItemSlot, ItemType, Profession, WeaponType } from '@generated/proto/common';
 import { BindType, ContentPhase, DungeonDifficulty, UIEnchant, type UIItem, UIItem_FactionRestriction, UIItemSource } from '@generated/proto/ui';
 import type { BulkEncounterResults, TopGearResult } from '@sim/bulk/types';
@@ -260,6 +260,7 @@ export const dropsResultsFixture = (): { dropsResults: BulkEncounterResults[]; d
 		],
 		currentGear,
 		0,
+		PrecisionMetric.PrecisionMetricDps,
 	);
 	return {
 		dropsResults: [{ name: '', isCurrent: true, duration: 180, durationVariation: 5, results }],

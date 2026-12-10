@@ -283,6 +283,9 @@ export interface BulkSlice {
 	// How many results each mode ranks per encounter while power tools are on. A 0 is All. Without power tools Gear ranks 5.
 	gearTopResults: number;
 	buildsTopResults: number;
+	// The metric Gear and Builds each rank on while the display settings offer it. Otherwise they rank on DPS.
+	gearMetric: PrecisionMetric;
+	buildsMetric: PrecisionMetric;
 	// The count request's answer: in Drops the candidates the cache does not hold, otherwise Gear's combinations, the
 	// current gear among them, which Builds does not read.
 	combinations: number;
@@ -311,8 +314,6 @@ export interface BulkSlice {
 	dropsRunSelectedIds: readonly number[];
 	// The side the last Drops run started on. Its item lookup filters by it, not by the race as it is now.
 	dropsRunFaction: Faction;
-	// The metric the last Drops run ranked on. Its results show it, not the one picked now.
-	dropsRunMetric: PrecisionMetric;
 	// The last Drops run's combined sets by source card key, or null when the run simmed none.
 	dropsCombined: ReadonlyMap<string, BulkDropsCombined> | null;
 	v: { settings: number; items: number };

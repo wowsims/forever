@@ -1,15 +1,17 @@
 // The Results pane over a real Sim and Player, with the real rows, for one finished Builds encounter. No i18n mock: with
 // no locale loaded every string is its key.
-import { DistributionMetrics } from '@generated/proto/api';
+import { DistributionMetrics, PrecisionMetric } from '@generated/proto/api';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { HandType, ItemSlot, ItemType, Race, Stat, WeaponType } from '@generated/proto/common';
 import { SavedSettings, UIEnchant, UIItem } from '@generated/proto/ui';
+import i18n from '@i18n/config';
 import type { BulkEncounterResults, BulkGearSetup, BulkPlayerSettingsSetup, BulkRankedResult } from '@sim/bulk/types';
 import { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
 import { Stats } from '@sim/proto/stats';
 import { patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
 import { subscribeGated } from '@sim/state/batch';
+import { patchSlice } from '@sim/state/sim_store';
 import { classTalentsConfig } from '@sim/talents/factory';
 import { parseTalentsString, treePointTotal } from '@sim/talents/talents_string';
 import { renderWithHost } from '@testing/react';
@@ -19,6 +21,7 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { toastManager } from '@ui-kit/Toast';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { BulkEncounterResults as BulkEncounterList } from '../BulkEncounterResults';
 import { BulkResults } from './BulkResults';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
@@ -69,6 +72,7 @@ const entry = (settings: BulkPlayerSettingsSetup, build: Partial<Build> = {}): B
 		results: {
 			chains: [[raid], [currentGear], [base]],
 			originalGearResults: base,
+			metric: PrecisionMetric.PrecisionMetricDps,
 			referenceIsCurrent: true,
 			currentGear: compareGearSet(1),
 			iterations: 100,
@@ -181,6 +185,47 @@ describe('BulkResults in Builds', () => {
 		expect(tooltip.textContent).toBe('bulk_tab.results.gearRaidbulk_tab.results.talentsArmsbulk_tab.results.rotationOpenerbulk_tab.results.settingsHealer');
 	});
 
+	it('names the metric the batch ranked by on every row and counts a fall as the gain for one that ranks lower values first', async () => {
+		const shown = entry(CURRENT_SETTINGS_SETUP);
+		const [[raid], [currentGear], [base]] = shown.results.chains;
+		raid.dpsMetrics = DistributionMetrics.create({ avg: 700, stdev: 10 });
+		currentGear.dpsMetrics = DistributionMetrics.create({ avg: 1300, stdev: 10 });
+		const { sim } = await mount({
+			...shown,
+			results: { ...shown.results, metric: PrecisionMetric.PrecisionMetricDtps, chains: [[raid], [base], [currentGear]] },
+		});
+
+		const [lower, , higher] = rows();
+		const delta = (row: HTMLElement) => within(row).getByTestId('results-reference-diff');
+		expect(rows().map(row => within(row).getByTestId('results-sim-dps').textContent)).toEqual(
+			rows().map(() => expect.stringContaining('sidebar.results.metrics.dtps.label')),
+		);
+		expect([delta(lower).textContent, delta(lower).getAttribute('data-sign')]).toEqual(['-300.00 (30.00%)', 'positive']);
+		expect([delta(higher).textContent, delta(higher).getAttribute('data-sign')]).toEqual(['+300.00 (30.00%)', 'negative']);
+
+		act(() => patchSlice(sim.store, 'ui', { showDamageMetrics: false }));
+		expect(rows().map(row => within(row).queryByTestId('results-sim-dps') !== null)).toEqual([true, true, true]);
+	});
+
+	it('names the metric the batch ranked by in the encounter list caption, not DPS', async () => {
+		const shown = entry(CURRENT_SETTINGS_SETUP);
+		const { sim, player } = await makeIndividualSim();
+		seedBulkSettings(player);
+		patchBulkState(player, {
+			mode: 'gear',
+			gearStarted: true,
+			gearResults: [{ ...shown, results: { ...shown.results, metric: PrecisionMetric.PrecisionMetricDtps } }],
+		});
+		const translate = vi.spyOn(i18n, 't');
+
+		renderWithHost(<BulkEncounterList selected={0} onSelect={vi.fn()} />, { sim, player });
+
+		const captions = (translate.mock.calls as unknown[][]).filter(([key]) => key === 'bulk_tab.results.encounters_caption');
+		translate.mockRestore();
+		expect(captions.length).toBeGreaterThan(0);
+		expect(captions.map(([, options]) => options)).toEqual(captions.map(() => ({ metric: 'sidebar.results.metrics.dtps.label' })));
+	});
+
 	it('shows no talents, rotation or settings pill on a Gear-mode row', async () => {
 		const gearMode = { talents: CURRENT_TALENT_SETUP, rotation: CURRENT_ROTATION_SETUP, gearSetup: null, settings: null };
 		const base = ranked(1000, { gear: compareGearSet(1), ...gearMode });
@@ -192,6 +237,7 @@ describe('BulkResults in Builds', () => {
 			results: {
 				chains: [[ranked(1100, { gear: RAID.gear, ...gearMode })], [base]],
 				originalGearResults: base,
+				metric: PrecisionMetric.PrecisionMetricDps,
 				referenceIsCurrent: true,
 				currentGear: compareGearSet(1),
 				iterations: 100,
@@ -211,7 +257,14 @@ describe('BulkResults in Builds', () => {
 			isCurrent: true,
 			duration: 180,
 			durationVariation: 5,
-			results: { chains: [[upgrade], [base]], originalGearResults: base, referenceIsCurrent: true, currentGear: compareGearSet(1), iterations: 100 },
+			results: {
+				chains: [[upgrade], [base]],
+				originalGearResults: base,
+				metric: PrecisionMetric.PrecisionMetricDps,
+				referenceIsCurrent: true,
+				currentGear: compareGearSet(1),
+				iterations: 100,
+			},
 		});
 
 		const diff = within(rows()[0]).getByTestId('results-reference-diff');
@@ -257,7 +310,14 @@ describe('BulkResults in Builds', () => {
 		});
 		await mount({
 			...entry(CURRENT_SETTINGS_SETUP),
-			results: { chains: [[arms], [base]], originalGearResults: base, referenceIsCurrent: true, currentGear: compareGearSet(1), iterations: 100 },
+			results: {
+				chains: [[arms], [base]],
+				originalGearResults: base,
+				metric: PrecisionMetric.PrecisionMetricDps,
+				referenceIsCurrent: true,
+				currentGear: compareGearSet(1),
+				iterations: 100,
+			},
 		});
 
 		const [armsRow, reference] = rows();
@@ -272,7 +332,14 @@ describe('BulkResults in Builds', () => {
 		const enchanted = ranked(71.17, { gear: CURRENT_ENCHANTED.gear, ...current, gearSetup: CURRENT_ENCHANTED });
 		await mount({
 			...entry(CURRENT_SETTINGS_SETUP),
-			results: { chains: [[raid], [enchanted]], originalGearResults: raid, referenceIsCurrent: false, currentGear: compareGearSet(1), iterations: 100 },
+			results: {
+				chains: [[raid], [enchanted]],
+				originalGearResults: raid,
+				metric: PrecisionMetric.PrecisionMetricDps,
+				referenceIsCurrent: false,
+				currentGear: compareGearSet(1),
+				iterations: 100,
+			},
 		});
 
 		const [best, other] = rows();

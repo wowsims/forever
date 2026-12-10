@@ -431,10 +431,10 @@ export interface DropsStaleSetup {
 }
 
 /** Null while the worn gear, the selection and the metric are the run's. */
-export const dropsStale = (results: BulkResults, gear: Gear, run: DropsStaleSetup, now: DropsStaleSetup): DropsStale | null => {
+export const dropsStale = (results: BulkResults, gear: Gear, runSelectedIds: readonly number[], now: DropsStaleSetup): DropsStale | null => {
 	if (!results.currentGear.equals(gear)) return { kind: 'gear' };
-	if (run.selectedIds.length !== now.selectedIds.length || run.selectedIds.some((id, index) => id !== now.selectedIds[index]))
-		return { kind: 'selection', from: run.selectedIds.length, to: now.selectedIds.length };
-	if (run.metric !== now.metric) return { kind: 'metric' };
+	if (runSelectedIds.length !== now.selectedIds.length || runSelectedIds.some((id, index) => id !== now.selectedIds[index]))
+		return { kind: 'selection', from: runSelectedIds.length, to: now.selectedIds.length };
+	if (results.metric !== now.metric) return { kind: 'metric' };
 	return null;
 };

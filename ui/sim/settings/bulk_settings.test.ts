@@ -1,6 +1,6 @@
 import { PrecisionMetric } from '@generated/proto/api';
 import { ArmorType } from '@generated/proto/common';
-import { BulkEncounterRef, BulkTopResults, DatabaseFilters } from '@generated/proto/ui';
+import { BulkEncounterRef, BulkRankingMetrics, BulkTopResults, DatabaseFilters } from '@generated/proto/ui';
 import { memoryEnv } from '@testing/sim/memory_env';
 import { describe, expect, it } from 'vitest';
 
@@ -12,10 +12,12 @@ import {
 	type BulkDropsStored,
 	loadStoredBulkDropsSettings,
 	loadStoredBulkMode,
+	loadStoredBulkRankingMetrics,
 	loadStoredBulkRunEncounter,
 	loadStoredBulkTopResults,
 	storeBulkDropsSettings,
 	storeBulkMode,
+	storeBulkRankingMetrics,
 	storeBulkRunEncounter,
 	storeBulkTopResults,
 } from './bulk_settings';
@@ -50,6 +52,20 @@ describe('loadStoredBulkRunEncounter', () => {
 });
 
 const setRaw = (player: Player<any>, key: string, value: string) => player.sim.env.storage.setItem(specStorageKey(PlayerSpecs.DpsWarrior, key), value);
+
+describe('loadStoredBulkRankingMetrics', () => {
+	it('round-trips the Gear and Builds metrics, and loads nothing stored or a blob that does not parse as null', () => {
+		const player = playerOn();
+		expect(loadStoredBulkRankingMetrics(player)).toBeNull();
+
+		const metrics = BulkRankingMetrics.create({ gear: PrecisionMetric.PrecisionMetricTps, builds: PrecisionMetric.PrecisionMetricTmi });
+		storeBulkRankingMetrics(player, metrics);
+		expect(loadStoredBulkRankingMetrics(player)).toEqual(metrics);
+
+		setRaw(player, 'bulk-ranking-metrics.v1', '{');
+		expect(loadStoredBulkRankingMetrics(player)).toBeNull();
+	});
+});
 
 describe('Drops storage', () => {
 	it('loads a stored Drops mode and drops an unknown one', () => {

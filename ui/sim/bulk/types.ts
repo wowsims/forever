@@ -42,6 +42,8 @@ export interface BulkPickerEntry {
 }
 
 export interface BulkResults {
+	/** The metric the requests ranked on (`BulkSimOverrides.rankingMetric`), which every row's `dpsMetrics` measure. */
+	metric: PrecisionMetric;
 	chains: BulkRankedResult[][];
 	/** The row every gain is measured against: the current gear's, or the best row when the batch did not sim the current setup. */
 	originalGearResults: BulkRankedResult;

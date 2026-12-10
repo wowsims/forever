@@ -1281,7 +1281,7 @@ message BulkRankingOpenResult {
 }
 message BulkRankingBlock {
 	int32 lane = 1;
-	repeated double values = 2; // The raid's DPS by iteration.
+	repeated double values = 2; // The ranked metric (BulkSimRequest.ranking_metric) by iteration.
 	ErrorOutcome error = 3;
 }
 message BulkRankingDecideRequest {

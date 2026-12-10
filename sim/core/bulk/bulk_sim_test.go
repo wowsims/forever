@@ -167,6 +167,25 @@ func TestBulkSimRankingResultRanksTheShownRowsWithTheirPairedErrors(t *testing.T
 	}
 }
 
+// A run ranked by HPS reports the first player's healing in every row. The warrior heals nothing, so every row reads 0
+// and, with no spread, stops at the result floor.
+func TestBulkSimRanksByTheRequestsMetric(t *testing.T) {
+	request := bulkSimWeaponRequest(6, 10, 0)
+	request.RankingMetric = proto.PrecisionMetric_PrecisionMetricHps
+	result := runBulkRanking(request, bulkRankingCandidates(request), 3, 2, nil, simsignals.CreateSignals())
+	if result.Error != nil {
+		t.Fatalf("error %v", result.Error)
+	}
+	if len(result.TopResults) != 3 {
+		t.Fatalf("%d rows, want 3", len(result.TopResults))
+	}
+	for i, row := range append([]*proto.BulkGearResult{result.Baseline}, result.TopResults...) {
+		if metrics := row.DpsMetrics; metrics.Avg != 0 || metrics.AggregatorData.N != BulkRankingResultFloorIterations {
+			t.Errorf("row %d heals %v over %d iterations, want 0 over %d", i, metrics.Avg, metrics.AggregatorData.N, BulkRankingResultFloorIterations)
+		}
+	}
+}
+
 // Progress names the narrow step until only shown rows run, then the sort step, counts lanes that left among every lane,
 // never reads more iterations than its total, and its fraction never falls.
 func TestBulkSimRankingReportsItsStepsInOrder(t *testing.T) {
