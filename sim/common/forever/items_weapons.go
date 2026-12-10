@@ -687,13 +687,19 @@ func init() {
 	// Chance on hit: Delivers a fatal wound for 448 Physical damage. Deals 50% increased damage to
 	// targets below 25% health.
 	//
+	// Deathblow
+	// https://www.wowhead.com/forever/item=10628/deathblow
+	//
+	// Chance on hit: Delivers a fatal wound for 159 Physical damage. Deals 75% increased damage to
+	// targets below 25% health.
+	//
 	// Vis'kag the Bloodletter
 	// https://www.wowhead.com/forever/item=17075/viskag-the-bloodletter
 	//
 	// Chance on hit: Delivers a fatal wound for 236 Physical damage. Deals 75% increased damage to
 	// targets below 25% health.
 	//
-	// The logs hold no target health, so the health threshold is the game files' alone (EV-0136).
+	// The logs hold no target health, so the health threshold is the game files' alone (EV-0136, EV-0285).
 	fatalWound := func(_ *core.Character, config *core.SpellConfig) {
 		row := spelldata.MustFind(config.ActionID.SpellID)
 		bonus := 1 + row.EffectN(2).Average()/100
@@ -717,6 +723,7 @@ func init() {
 	shared.DamageProcExtras[9475] = fatalWound
 	shared.DamageProcExtras[2164] = fatalWound
 	shared.DamageProcExtras[12583] = fatalWound
+	shared.DamageProcExtras[10628] = fatalWound
 	shared.DamageProcExtras[17075] = fatalWound
 
 	// Eskhandar's Right Claw

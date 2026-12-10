@@ -654,6 +654,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-Deathblow-10628"
+ value: {
+  dps: 678.04891
+  tps: 448.82618
+  dtps: 4.66887
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-Deathbringer-17068"
  value: {
   dps: 665.70246

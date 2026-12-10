@@ -523,6 +523,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-Deathblow-10628"
+ value: {
+  dps: 863.05503
+  tps: 708.94246
+  dtps: 7.3703
+  hps: 44.49922
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-DeathboneGuardian"
  value: {
   dps: 859.26761
