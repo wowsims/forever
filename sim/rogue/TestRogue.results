@@ -943,6 +943,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-FeatherstormLongbow-278219"
+ value: {
+  dps: 1030.59868
+  tps: 731.72506
+  hps: 60.50861
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-FetishofChitinousSpikes-21488"
  value: {
   dps: 1019.18812

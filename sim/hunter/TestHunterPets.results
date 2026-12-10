@@ -1134,6 +1134,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-FeatherstormLongbow-278219"
+ value: {
+  dps: 697.84023
+  tps: 467.45383
+  dtps: 4.45346
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-Felstriker-12590"
  value: {
   dps: 665.36125

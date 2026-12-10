@@ -1189,6 +1189,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-FeatherstormLongbow-278219"
+ value: {
+  dps: 569.79031
+  tps: 1916.40535
+  dtps: 326.92143
+  hps: 46.42861
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-FetishofChitinousSpikes-21488"
  value: {
   dps: 561.90079

@@ -1126,6 +1126,13 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
+		ItemID:  278219,
+		SpellID: 1306765,
+		PPM:     2.4,
+		Reason:  "Featherstorm Longbow: no proc row; a log fit not yet validated (EV-0289)",
+		Source:  "observed",
+	},
+	{
 		ItemID:  13204,
 		SpellID: 17315,
 		PPM:     3,
@@ -1686,13 +1693,6 @@ var WeaponProcs = []WeaponProc{
 	// 	SpellID: 1306622,
 	// 	PPM:     0, // TODO: waiting for PPM data
 	// 	Reason:  "Rotcleaver: no proc row",
-	// 	Source:  "vanilla-carryover",
-	// },
-	// {
-	// 	ItemID:  278219,
-	// 	SpellID: 1306765,
-	// 	PPM:     0, // TODO: waiting for PPM data
-	// 	Reason:  "Featherstorm Longbow: no proc row",
 	// 	Source:  "vanilla-carryover",
 	// },
 	// {
