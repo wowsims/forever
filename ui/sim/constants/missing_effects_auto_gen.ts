@@ -878,9 +878,33 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
+		17064, // Shard of the Scale
+		[
+			"Restores 235 Mana when you kill a Dragonkin that gives experience. This effect cannot occur more than once every 10 sec.", // 1305426 - https://www.wowhead.com/forever/spell=1305426
+		]
+	],
+	[
+		17067, // Ancient Cornerstone Grimoire
+		[
+			"", // 1305405 - https://www.wowhead.com/forever/spell=1305405
+		]
+	],
+	[
+		17068, // Deathbringer
+		[
+			"Sends a shadowy bolt at the enemy, causing 140 Shadow damage.", // 1305398 - https://www.wowhead.com/forever/spell=1305398
+		]
+	],
+	[
 		17073, // Earthshaker
 		[
 			"Knocks down all nearby enemies for 3s.", // 21152 - https://www.wowhead.com/forever/spell=21152
+		]
+	],
+	[
+		17075, // Vis'kag the Bloodletter
+		[
+			"Delivers a fatal wound for 236 Physical damage. Deals 75% increased damage to targets below 25% health.", // 1305394 - https://www.wowhead.com/forever/spell=1305394
 		]
 	],
 	[
@@ -930,6 +954,18 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		[
 			"Reduces the duration of all poison effects applied to you by 10%.", // 1294777 - https://www.wowhead.com/forever/spell=1294777
 			"Removes 1 poison effect.", // 21954 - https://www.wowhead.com/forever/spell=21954
+		]
+	],
+	[
+		18202, // Eskhandar's Left Claw
+		[
+			"Slows enemy's movement by 60% and causes them to bleed for 105 damage over 5s.", // 22639 - https://www.wowhead.com/forever/spell=22639
+		]
+	],
+	[
+		18203, // Eskhandar's Right Claw
+		[
+			"Increases your Attack Speed by 10% for 6s.", // 22640 - https://www.wowhead.com/forever/spell=22640
 		]
 	],
 	[
@@ -1660,6 +1696,12 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
+		228162, // Deceit
+		[
+			"Deceive enemies with a look-alike, causing nearby creatures to attack it for 15s.", // 1305416 - https://www.wowhead.com/forever/spell=1305416
+		]
+	],
+	[
 		249443, // Totem of Ancestral Protection
 		[
 			"Reduces the cooldown of Grounding Totem by 1 sec.", // 1249011 - https://www.wowhead.com/forever/spell=1249011
@@ -2191,6 +2233,175 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
+		278202, // Dreampiercer
+		[
+			"Dispels a magic effect on the current foe.", // 16908 - https://www.wowhead.com/forever/spell=16908
+		]
+	],
+	[
+		278208, // Seed of Eternity
+		[
+			"Increases healing received by up to 252 for 20s.", // 1308118 - https://www.wowhead.com/forever/spell=1308118
+		]
+	],
+	[
+		278211, // Grovewalker Treads
+		[
+			"Movement speed increased by 5% in Forest and Grassland areas.", // 1306076 - https://www.wowhead.com/forever/spell=1306076
+		]
+	],
+	[
+		278216, // Bulwark of Lost Seasons
+		[
+			"Deals 57 damage whenever you block. Damage range and school change with the Season.", // 1306676 - https://www.wowhead.com/forever/spell=1306676
+		]
+	],
+	[
+		278217, // Wyr'raendor, the Rotcleaver
+		[
+			"Deal 126 Nature damage to the target and their nearest ally. Deals 3 times as much damage to Plants and Undead.", // 1306622 - https://www.wowhead.com/forever/spell=1306622
+		]
+	],
+	[
+		278218, // Rumination
+		[
+			"Misses with Rumination have a 50% chance to strike again.", // 1306682 - https://www.wowhead.com/forever/spell=1306682
+		]
+	],
+	[
+		278219, // Featherstorm Longbow
+		[
+			"Strike your ranged target with a Storm Shot for 105 Nature damage.", // 1306765 - https://www.wowhead.com/forever/spell=1306765
+		]
+	],
+	[
+		278224, // Yjn'raathma, Sword of the Still Wind
+		[
+			"Blasts a target for 84 Frost damage. In Snowy areas, also deals an additional 84 Fire damage.", // 1306933 - https://www.wowhead.com/forever/spell=1306933
+		]
+	],
+	[
+		278229, // Soulrip Staff
+		[
+			"Chance on harmful spell cast to deal 98 Shadow damage to the target and drain 98 Mana. Deals 3 times as much damage to Undead. ", // 1307288 - https://www.wowhead.com/forever/spell=1307288
+		]
+	],
+	[
+		278237, // Mask of Festering Madness
+		[
+			"Reduces the duration of all Disease effects applied to you by 15%.", // 1306607 - https://www.wowhead.com/forever/spell=1306607
+		]
+	],
+	[
+		278250, // Sporebloom Bracers
+		[
+			"Restores 30 Health per 5 sec in Swamp areas.", // 1306672 - https://www.wowhead.com/forever/spell=1306672
+		]
+	],
+	[
+		278258, // Greathelm of the Colossus
+		[
+			"Increases melee attack range by 1 yds.", // 1306686 - https://www.wowhead.com/forever/spell=1306686
+			"", // 1306687 - https://www.wowhead.com/forever/spell=1306687
+		]
+	],
+	[
+		278278, // Libram of the Wild Sky
+		[
+			"Judgement casts against Beasts reduce the remaining cooldown on Holy Strike by 1.0 sec.", // 1306786 - https://www.wowhead.com/forever/spell=1306786
+		]
+	],
+	[
+		278298, // Skywarden Pendant
+		[
+			"Reduces ranged damage taken by 12.", // 1306759 - https://www.wowhead.com/forever/spell=1306759
+		]
+	],
+	[
+		278304, // Prism of Duality
+		[
+			"Chance on harmful spellcast to deal 154 Nature or Arcane damage. Deals 3 times as much damage to Elves.", // 1308128 - https://www.wowhead.com/forever/spell=1308128
+		]
+	],
+	[
+		278316, // Froststride Sabatons
+		[
+			"Movement speed increased by 3% in Snowy areas.", // 1306908 - https://www.wowhead.com/forever/spell=1306908
+		]
+	],
+	[
+		278440, // Totem of The Undergrove
+		[
+			"Shock casts against Undead reduce the remaining cooldown on Stormstrike by 0.5 sec.", // 1307208 - https://www.wowhead.com/forever/spell=1307208
+		]
+	],
+	[
+		278452, // Warplate of Burden
+		[
+			"Increases Strength by 8 while carrying a full inventory.", // 1307760 - https://www.wowhead.com/forever/spell=1307760
+		]
+	],
+	[
+		278456, // Rootbinder's Boots
+		[
+			"Call upon nature's protection for 10s. The first enemy to strike you with a melee attack becomes Rooted for 10s.", // 1307519 - https://www.wowhead.com/forever/spell=1307519
+		]
+	],
+	[
+		278460, // Idol of the Wild Court
+		[
+			"Wrath critical strikes extend the duration of your Insect Swarm on the target by 1 sec. Against Beasts, this duration is extended by an additional 2 sec.", // 1307400 - https://www.wowhead.com/forever/spell=1307400
+		]
+	],
+	[
+		278461, // Secare'alas, Edge of Shattering Skies
+		[
+			"Deal 61 Nature damage to the target. Deals 3 times as much damage to Dragonkin and Winged enemies.", // 1307696 - https://www.wowhead.com/forever/spell=1307696
+		]
+	],
+	[
+		278501, // Blackthorne Boots
+		[
+			"Improves your chance to get a critical strike or heal by 6.0% against targets below 25% Health.", // 1306900 - https://www.wowhead.com/forever/spell=1306900
+		]
+	],
+	[
+		278551, // Matron's Call
+		[
+			"Healing spells have a chance to call forth an Onyxia Whelpling to protect you in battle for 15s.", // 1305732 - https://www.wowhead.com/forever/spell=1305732
+		]
+	],
+	[
+		278661, // Hexcalibur
+		[
+			"Increases damage and healing done by magical spells and effects by up to 50 for 10s.", // 1308843 - https://www.wowhead.com/forever/spell=1308843
+		]
+	],
+	[
+		278936, // Mask of the Dreadmother
+		[
+			"Reduces the duration of all poison effects applied to you by 10%.", // 1294777 - https://www.wowhead.com/forever/spell=1294777
+		]
+	],
+	[
+		278938, // Venomclasp Gauntlets
+		[
+			"Your healing spells have a 7% chance to remove 1 Poison effect from the target.", // 1308910 - https://www.wowhead.com/forever/spell=1308910
+		]
+	],
+	[
+		278939, // The Hanging Thread
+		[
+			"Negates the next Knockback effect taken within 10s, but prevents jumping while active.", // 17330 - https://www.wowhead.com/forever/spell=17330
+		]
+	],
+	[
+		278963, // Totem of Elders
+		[
+			"Fire Nova damage extends the duration of your Flame Shock on the target by 1 sec. Against Beasts, this duration is extended by an additional 2 sec.", // 1308939 - https://www.wowhead.com/forever/spell=1308939
+		]
+	],
+	[
 		279891, // Guidance of Ursoc
 		[
 			"Movement speed increased by 2% in Forest and Grassland areas.", // 1308520 - https://www.wowhead.com/forever/spell=1308520
@@ -2206,6 +2417,12 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		280074, // Scalding Flamehoof
 		[
 			"Increases Fire damage taken by 14% and movement speed by 14% for 20s.", // 1309551 - https://www.wowhead.com/forever/spell=1309551
+		]
+	],
+	[
+		280206, // Abysswalker Greathammer
+		[
+			"Deal 168 Holy damage to the target. Deals 3 times as much damage to Undead and Demons.", // 1307940 - https://www.wowhead.com/forever/spell=1307940
 		]
 	],
 	[
@@ -2535,6 +2752,17 @@ export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 				6,
 				[
 					"Restores 15 health per 5 sec.", // 21347 - https://www.wowhead.com/forever/spell=21347
+				],
+			],
+		]),
+	],
+	[
+		261, // Spirit of Eskhandar
+		new Map([
+			[
+				4,
+				[
+					"1% chance on a melee hit to call forth the spirit of Eskhandar to protect you in battle for 2min.", // 22648 - https://www.wowhead.com/forever/spell=22648
 				],
 			],
 		]),
