@@ -60,7 +60,7 @@
     "wowsims-procs": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "cfd8329414b5bb7e9d7621a1bc5aeffb2c18fe0d65ffd358c8095fe053653820"
+      "computedHash": "3a40bf2bd2a4a02ac7fb82ea8518db326ae8bba4ab51792e967cf12b49d1959b"
     },
     "wowsims-reforge-optimizer": {
       "source": "./.github/skills",
@@ -70,7 +70,7 @@
     "wowsims-review": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "55263fb6f34ae7fee18d7b8c176b2ee303c93d0b543a1393ac42500f0f6d297b"
+      "computedHash": "e0028715f9ceb6de8a9bb228939eef54a80dc308f1e766012af6b4653de7920b"
     },
     "wowsims-siml": {
       "source": "./.github/skills",

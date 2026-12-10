@@ -41,7 +41,7 @@ Count as spells only the wearer's own cast hits on their first target. Leave out
 - a hit with no cast event of its own
 - Windfury, Seal and poison hits
 
-An area spell's chance per target is unmeasured.
+This count does not measure an area spell's chance per target. §Rates does, on Arcane Explosion.
 
 Each rate carries two 95% intervals. One comes from the hits: Wilson for a chance, profile likelihood for a rate per
 minute. The other comes from 2,000 draws of whole wearers, which also carries how much wearers differ. Take the margin
@@ -54,7 +54,7 @@ as the wider half. With no procs, the wearer draws are all zero, so the bound fr
 - Rate: 2.95 PPM, measured
 
 All hits read 2.93 [2.91, 2.95], from 195,196 procs on 1,839,488 rolling hits, 617 wearers, on weapon hits. The rate is
-all hits, which the one-hand white rate and the specials agree with.
+all hits.
 
 - One-hand white: 2.88 [2.80, 2.95], 5,658 procs on 37,635 lone units, 284 wearers.
 - Dual-wield white, which sets no rate: 2.86 [2.80, 2.93], 9,267 procs on 102,874 lone units, 464 wearers.
@@ -67,19 +67,29 @@ all hits, which the one-hand white rate and the specials agree with.
   The window is [-20, 1348] ms (5,599 isolated hits).
 - Paladin check, which sets no rate: lone white swings 2.84 [2.57, 3.10], 384 procs on 2,502 lone units, 72 wearers.
 
-A sample of players no earlier count held agrees: all hits 2.96 [2.93, 3.00], 79,686 procs on 720,063 rolling hits, 280
-wearers, reports from 2026-12-03 on.
+Ranged hits read below the rate. The 91 wearers whose weapon time is at least 90% ranged give 2.85 [2.79, 2.91] on all
+hits, 19,659 procs on 136,314 hits. The sim rolls 2.95 on them too.
+
+Part of this count is players with no earlier tablet stream on disk, in reports from 2026-12-03 on. On their own they
+read:
+
+- Weapon hits: 2.96 [2.93, 3.00], 79,686 procs on 720,063 rolling hits, 280 wearers.
+- Casters' spell hits on cast time: 3.30 [3.06, 3.65], 804 procs on 9,297 lone units, 25 wearers. The interval is above
+  2.95, and neither cast time nor a flat chance clearly fits better.
 
 Dropping the swapped stretches (828 active minutes, 2% of hits, in 49 runs) moved the read from 2.87 to 2.93. Left out:
 52 of 1,036 runs in Cat or Bear Form. 19 runs logged in two reports count once.
 
 The one-hand white rate reads on the melee delivery's window, [-20, 452] ms (a median 136 ms, 98th percentile 442 ms,
 12,512 isolated hits). The lone Auto Shots read on the ranged delivery's window, [-20, 1358] ms. That window has a
-median 633 ms, 98th percentile 1348 ms and 3,307 isolated hits. Both are past 400 ms. The owner takes the rate as
-measured (2026-11-23).
+median 633 ms, 98th percentile 1348 ms and 3,307 isolated hits. Both are past 400 ms, and so is the specials' longest
+window. So no lone-unit rate checks the rate by EV-0183 §Method. The owner takes the rate as measured (2026-11-23).
 
 Casters' spell hits, each priced on its cast time and 1.5 s at least, read 3.01 [2.84, 3.20]. That is on 1,715 procs
 over 21,887 lone units of 60 wearers. They fit better than a flat chance per spell hit, 7.84% [7.39, 8.42].
+
+Arcane Explosion rolls it on each target: 1,167 procs on 15,780 lone units (7.40%), 47 wearers. The rate on 1.5 s gives
+7.38%.
 
 Of the hits no cast logs (direct hits in the log, not periodic ticks), Flamestrike's rolls it: 129 procs on 1,551 lone
 units, 110 predicted. These roll nothing, with no proc on any lone unit: Rain of Fire (2,018 units, 143 predicted),
@@ -341,13 +351,15 @@ procs miss or are resisted. The median hit per class runs from 70 to 81, against
 
 ## Count of the 2026-11-10 to 2026-12-10 reports
 
-- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the 915 reports and fights §Rates lists, from every
-  wearer stream on disk for the tablet
-- Game build: 1.60.1.70888 to 1.60.1.71346 by report date (70888 from 2026-11-10 15:11 UTC in the US and 2026-11-11
-  02:19 UTC in the EU, 70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19 UTC, 71037 from 2026-11-20 18:23
-  UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC,
-  71309 from 2026-12-05 00:57 UTC, 71346 from 2026-12-09 00:58 UTC); the hotfix each player ran is not recorded
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003), the 915 reports and fights §Rates lists, from
+  every wearer stream on disk for the tablet
+- Game build: 1.60.1.70888 (the 2026-11-10 report possibly 1.60.1.70862) to 1.60.1.71346 by report date (70888 from
+  2026-11-10 15:11 UTC in the US and 2026-11-11 02:19 UTC in the EU, 70938 from 2026-11-13 01:36 UTC, 70959 from
+  2026-11-17 15:19 UTC, 71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19
+  UTC in the EU, 71139 from 2026-11-25 19:14 UTC, 71309 from 2026-12-05 00:57 UTC, 71346 from 2026-12-09 00:58 UTC); the
+  hotfix each player ran is not recorded
 - Date: 2026-11-10 to 2026-12-10
 - Pull request: #1509
 
-The count is EV-0183 §Method, run on the tablet.
+The count is EV-0183 §Method, run on the tablet with `analyze.py` version 21. Version 21 takes the hand of a dual
+wielder's Whirlwind hit from its spell id.
