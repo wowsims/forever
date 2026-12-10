@@ -54,6 +54,10 @@ var ExtraSpells = []Extra{
 	// creature's spells are on the server, so no row links them.
 	{SpellID: 9658, Reason: "Flame Buffet, cast by the Arcanite Dragonling (creature 12473) that Arcanite Dragonling 19804 summons", Source: "EV-0270"},
 	{SpellID: 8873, Reason: "Flame Breath, cast by the Arcanite Dragonling (creature 12473) that Arcanite Dragonling 19804 summons", Source: "EV-0270"},
+	// The spells two raid items cast by script.
+	{SpellID: 1306679, Reason: "Bulwark of Lost Seasons 278216's winter damage; its trigger 1306676 names only another season's 1306675", Source: "Spell 1306679"},
+	{SpellID: 1306683, Reason: "Rumination 278218's main-hand strike; no row links it to the sword's 1306682", Source: "Spell 1306683"},
+	{SpellID: 1306684, Reason: "Rumination 278218's off-hand strike; no row links it to the sword's 1306682", Source: "Spell 1306684"},
 	{SpellID: 1311703, Reason: "Seal of Command's Echo for Unsealed Wrath; the talent's tooltip names only Echo of Fury", Source: "Spell 1311703"},
 	{SpellID: 1311704, Reason: "Seal of Righteousness's Echo for Unsealed Wrath; the talent's tooltip names only Echo of Fury", Source: "Spell 1311704"},
 	{SpellID: 1311705, Reason: "Seal of Justice's Echo for Unsealed Wrath; the talent's tooltip names only Echo of Fury", Source: "Spell 1311705"},

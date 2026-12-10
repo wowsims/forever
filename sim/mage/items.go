@@ -145,14 +145,13 @@ var (
 )
 
 // Tier 1
-//
-// The ItemSet row lists six pieces, but the game files ship only the shoulders, hands, legs and feet, so the
-// 5-piece bonus cannot be worn yet.
 var ItemSetManaflareRegalia = core.NewItemSet(core.ItemSet{
 	ID:   2098,
 	Name: "Manaflare Regalia",
 	Slots: []proto.ItemSlot{
+		proto.ItemSlot_ItemSlotHead,
 		proto.ItemSlot_ItemSlotShoulder,
+		proto.ItemSlot_ItemSlotChest,
 		proto.ItemSlot_ItemSlotHands,
 		proto.ItemSlot_ItemSlotLegs,
 		proto.ItemSlot_ItemSlotFeet,

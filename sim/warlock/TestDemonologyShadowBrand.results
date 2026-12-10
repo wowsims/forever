@@ -119,6 +119,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-BarkoftheScale-278476"
+ value: {
+  dps: 983.44824
+  tps: 820.20584
+  dtps: 11.38051
+ }
+}
+dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-BarmanShanker-12791"
  value: {
   dps: 895.61116
@@ -148,6 +156,14 @@ dps_results: {
   dps: 985.77521
   tps: 822.43973
   dtps: 11.38051
+ }
+}
+dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 1001.54094
+  tps: 837.56561
+  dtps: 11.18714
  }
 }
 dps_results: {
@@ -394,9 +410,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DemonheartRaiment"
  value: {
-  dps: 1024.17865
-  tps: 857.51834
-  dtps: 11.45324
+  dps: 1011.46656
+  tps: 845.11261
+  dtps: 11.34276
  }
 }
 dps_results: {
@@ -494,6 +510,14 @@ dps_results: {
   dps: 895.61116
   tps: 742.48973
   dtps: 11.35322
+ }
+}
+dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-Eluvi'tor-284042"
+ value: {
+  dps: 897.74565
+  tps: 745.07951
+  dtps: 11.10621
  }
 }
 dps_results: {
@@ -1290,11 +1314,35 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-RingofRootandStar-278506"
+ value: {
+  dps: 963.78164
+  tps: 802.54547
+  dtps: 11.39169
+ }
+}
+dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-RingofSaviors-1447"
  value: {
   dps: 963.78164
   tps: 802.54547
   dtps: 11.39169
+ }
+}
+dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-RobeofVeiledStars-278299"
+ value: {
+  dps: 971.08577
+  tps: 778.81119
+  dtps: 11.10932
+ }
+}
+dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-Rumination-278218"
+ value: {
+  dps: 895.61116
+  tps: 742.48973
+  dtps: 11.35322
  }
 }
 dps_results: {
@@ -1311,6 +1359,14 @@ dps_results: {
   dps: 895.61116
   tps: 742.48973
   dtps: 11.35322
+ }
+}
+dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-ScaleoftheGods"
+ value: {
+  dps: 983.44824
+  tps: 820.20584
+  dtps: 11.38051
  }
 }
 dps_results: {
@@ -1335,6 +1391,14 @@ dps_results: {
   dps: 1003.91785
   tps: 839.72697
   dtps: 10.97639
+ }
+}
+dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-SeedofEternity-278208"
+ value: {
+  dps: 983.44824
+  tps: 820.20584
+  dtps: 11.38051
  }
 }
 dps_results: {
@@ -1370,6 +1434,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-ShardoftheScale-17064"
+ value: {
+  dps: 981.62698
+  tps: 817.92705
+  dtps: 11.18996
+ }
+}
+dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ShortswordofVengeance-754"
  value: {
   dps: 895.61116
@@ -1383,6 +1455,14 @@ dps_results: {
   dps: 895.61116
   tps: 742.48973
   dtps: 11.35322
+ }
+}
+dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-SkywardenPendant-278298"
+ value: {
+  dps: 984.4023
+  tps: 821.58446
+  dtps: 11.10995
  }
 }
 dps_results: {
@@ -1615,6 +1695,14 @@ dps_results: {
   dps: 983.44824
   tps: 820.20584
   dtps: 11.38051
+ }
+}
+dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-Vis'kagtheBloodletter-17075"
+ value: {
+  dps: 895.61116
+  tps: 742.48973
+  dtps: 11.35322
  }
 }
 dps_results: {

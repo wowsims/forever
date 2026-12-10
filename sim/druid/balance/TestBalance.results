@@ -111,6 +111,14 @@ stat_weights_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-AbysswalkerGreathammer-280206"
+ value: {
+  dps: 807.17938
+  tps: 825.96734
+  dtps: 6.94701
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-AdaptiveCombatAssistant-272437"
  value: {
   dps: 865.94387
@@ -175,6 +183,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-BarkoftheScale-278476"
+ value: {
+  dps: 865.94387
+  tps: 883.75614
+  dtps: 6.08296
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-BarmanShanker-12791"
  value: {
   dps: 757.70449
@@ -220,6 +236,14 @@ dps_results: {
   dps: 875.18952
   tps: 892.88853
   dtps: 5.84919
+ }
+}
+dps_results: {
+ key: "TestBalance-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 860.23529
+  tps: 878.35928
+  dtps: 6.42794
  }
 }
 dps_results: {
@@ -1018,33 +1042,33 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-GrovekeeperEclipse"
  value: {
-  dps: 832.81818
-  tps: 849.90746
-  dtps: 6.73617
+  dps: 824.28253
+  tps: 841.54336
+  dtps: 7.26748
  }
 }
 dps_results: {
  key: "TestBalance-AllItems-GrovekeeperFerocity"
  value: {
-  dps: 760.26635
-  tps: 778.55462
-  dtps: 8.52853
+  dps: 685.2508
+  tps: 702.71941
+  dtps: 7.66575
  }
 }
 dps_results: {
  key: "TestBalance-AllItems-GrovekeeperRage"
  value: {
-  dps: 751.96385
-  tps: 770.19138
-  dtps: 8.52267
+  dps: 679.23445
+  tps: 697.13875
+  dtps: 9.41696
  }
 }
 dps_results: {
  key: "TestBalance-AllItems-GrovekeeperRaiment"
  value: {
-  dps: 793.9952
-  tps: 810.55657
-  dtps: 6.25469
+  dps: 742.22288
+  tps: 758.66698
+  dtps: 5.48001
  }
 }
 dps_results: {
@@ -1221,6 +1245,14 @@ dps_results: {
   dps: 881.12535
   tps: 900.09044
   dtps: 6.7118
+ }
+}
+dps_results: {
+ key: "TestBalance-AllItems-IdoloftheWildCourt-278460"
+ value: {
+  dps: 884.71933
+  tps: 903.49295
+  dtps: 6.05264
  }
 }
 dps_results: {
@@ -1472,6 +1504,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-MoonmistMask-278929"
+ value: {
+  dps: 832.98271
+  tps: 834.1373
+  dtps: 6.47779
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-MoonshadowStave-22458"
  value: {
   dps: 859.8452
@@ -1577,11 +1617,27 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-RingofRootandStar-278506"
+ value: {
+  dps: 861.52927
+  tps: 879.71169
+  dtps: 6.0729
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-RingofSaviors-1447"
  value: {
   dps: 861.52927
   tps: 879.71169
   dtps: 6.0729
+ }
+}
+dps_results: {
+ key: "TestBalance-AllItems-RobeofVeiledStars-278299"
+ value: {
+  dps: 836.23465
+  tps: 820.84636
+  dtps: 6.20869
  }
 }
 dps_results: {
@@ -1609,6 +1665,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-ScaleoftheGods"
+ value: {
+  dps: 865.94387
+  tps: 883.75614
+  dtps: 6.08296
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-ScentedRunewoodBrooch-269741"
  value: {
   dps: 865.94387
@@ -1630,6 +1694,14 @@ dps_results: {
   dps: 875.30099
   tps: 893.87881
   dtps: 5.04134
+ }
+}
+dps_results: {
+ key: "TestBalance-AllItems-SeedofEternity-278208"
+ value: {
+  dps: 865.94387
+  tps: 883.75614
+  dtps: 6.08296
  }
 }
 dps_results: {
@@ -1673,11 +1745,27 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-ShardoftheScale-17064"
+ value: {
+  dps: 868.99887
+  tps: 886.91269
+  dtps: 5.57374
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-ShimmeringPlatinumWarhammer-15418"
  value: {
   dps: 807.17938
   tps: 825.96734
   dtps: 6.94701
+ }
+}
+dps_results: {
+ key: "TestBalance-AllItems-SkywardenPendant-278298"
+ value: {
+  dps: 861.54852
+  tps: 879.69311
+  dtps: 5.81196
  }
 }
 dps_results: {
@@ -1998,6 +2086,14 @@ dps_results: {
   dps: 870.45331
   tps: 888.26558
   dtps: 6.08296
+ }
+}
+dps_results: {
+ key: "TestBalance-AllItems-Vaelorian'sClutches-278264"
+ value: {
+  dps: 831.98754
+  tps: 850.28858
+  dtps: 5.63729
  }
 }
 dps_results: {

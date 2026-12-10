@@ -1409,6 +1409,22 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Treant's Bane: no proc row; a log fit not yet validated (EV-0271)",
 		Source:  "observed",
 	},
+	// PPM measurement in EV-0285.
+	{
+		ItemID:  10628,
+		SpellID: 1300185,
+		PPM:     1.95,
+		Reason:  "Deathblow: no proc row",
+		Source:  "EV-0285",
+	},
+	// Observed PPM in EV-0286.
+	{
+		ItemID:  280206,
+		SpellID: 1307940,
+		PPM:     1.7,
+		Reason:  "Abysswalker Greathammer: no proc row; a log fit not yet validated (EV-0286)",
+		Source:  "observed",
+	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and
 	// none has been measured on this server. Replace each with a measured rate, its Source the id of a
 	// docs/evidence file, when logs exist.
@@ -1559,6 +1575,34 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Darkmoon Card: Heroism: column reads 100",
 		Source:  "vanilla-carryover",
 	},
+	{
+		ItemID:  17068,
+		SpellID: 1305398,
+		PPM:     1, // TODO: Vanilla value - verify in-game
+		Reason:  "Deathbringer: no proc row",
+		Source:  "vanilla-carryover",
+	},
+	{
+		ItemID:  17075,
+		SpellID: 1305394,
+		PPM:     0.6, // TODO: Vanilla value - verify in-game
+		Reason:  "Vis'kag the Bloodletter: no proc row",
+		Source:  "vanilla-carryover",
+	},
+	{
+		ItemID:  18202,
+		SpellID: 22639,
+		PPM:     1, // TODO: Vanilla value - verify in-game
+		Reason:  "Eskhandar's Left Claw: column reads 101",
+		Source:  "vanilla-carryover",
+	},
+	{
+		ItemID:  18203,
+		SpellID: 22640,
+		PPM:     1, // TODO: Vanilla value - verify in-game
+		Reason:  "Eskhandar's Right Claw: no proc row; vanilla figures differ, 1.0 against 0.6",
+		Source:  "vanilla-carryover",
+	},
 	// TODO: waiting for PPM data. The rows below stay commented out until a rate is known.
 	// {
 	// 	ItemID:  1986,
@@ -1635,6 +1679,41 @@ var WeaponProcs = []WeaponProc{
 	// 	SpellID: 1315767,
 	// 	PPM:     0, // TODO: waiting for PPM data
 	// 	Reason:  "Howling Hide: no proc row",
+	// 	Source:  "vanilla-carryover",
+	// },
+	// {
+	// 	ItemID:  278217,
+	// 	SpellID: 1306622,
+	// 	PPM:     0, // TODO: waiting for PPM data
+	// 	Reason:  "Rotcleaver: no proc row",
+	// 	Source:  "vanilla-carryover",
+	// },
+	// {
+	// 	ItemID:  278219,
+	// 	SpellID: 1306765,
+	// 	PPM:     0, // TODO: waiting for PPM data
+	// 	Reason:  "Featherstorm Longbow: no proc row",
+	// 	Source:  "vanilla-carryover",
+	// },
+	// {
+	// 	ItemID:  278224,
+	// 	SpellID: 1306933,
+	// 	PPM:     0, // TODO: waiting for PPM data
+	// 	Reason:  "Yjn'raathma, Sword of the Still Wind: no proc row",
+	// 	Source:  "vanilla-carryover",
+	// },
+	// {
+	// 	ItemID:  278461,
+	// 	SpellID: 1307696,
+	// 	PPM:     0, // TODO: waiting for PPM data
+	// 	Reason:  "Secare'alas: no proc row",
+	// 	Source:  "vanilla-carryover",
+	// },
+	// {
+	// 	ItemID:  278661,
+	// 	SpellID: 1308843,
+	// 	PPM:     0, // TODO: waiting for PPM data
+	// 	Reason:  "Hexcalibur: no proc row",
 	// 	Source:  "vanilla-carryover",
 	// },
 }

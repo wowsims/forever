@@ -175,6 +175,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-BarkoftheScale-278476"
+ value: {
+  dps: 683.6812
+  tps: 453.81846
+  dtps: 4.24613
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-BarmanShanker-12791"
  value: {
   dps: 663.48549
@@ -276,6 +284,14 @@ dps_results: {
   dps: 680.5537
   tps: 448.82618
   dtps: 4.66887
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 679.43294
+  tps: 449.99483
+  dtps: 4.45004
  }
 }
 dps_results: {
@@ -638,6 +654,22 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-Deathblow-10628"
+ value: {
+  dps: 678.04891
+  tps: 448.82618
+  dtps: 4.66887
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-Deathbringer-17068"
+ value: {
+  dps: 665.70246
+  tps: 439.14416
+  dtps: 4.3868
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-Defender'sGripStabilizer-272440"
  value: {
   dps: 683.6812
@@ -838,6 +870,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-Eluvi'tor-284042"
+ value: {
+  dps: 662.75073
+  tps: 438.99461
+  dtps: 4.39045
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-Enchant2HWeapon-GrandArcanist-7941"
  value: {
   dps: 678.13826
@@ -1010,6 +1050,14 @@ dps_results: {
  value: {
   dps: 678.88667
   tps: 449.22343
+  dtps: 4.3868
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-Eskhandar'sRightClaw-18203"
+ value: {
+  dps: 665.65264
+  tps: 439.14416
   dtps: 4.3868
  }
 }
@@ -1734,6 +1782,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-MoonmistMask-278929"
+ value: {
+  dps: 667.92179
+  tps: 431.46962
+  dtps: 4.56269
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-Mutilator-12469"
  value: {
   dps: 677.88985
@@ -1902,6 +1958,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-RingofRootandStar-278506"
+ value: {
+  dps: 684.95064
+  tps: 453.11197
+  dtps: 4.75003
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-RingofSaviors-1447"
  value: {
   dps: 680.95274
@@ -1926,11 +1990,27 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-RobeofVeiledStars-278299"
+ value: {
+  dps: 663.73676
+  tps: 420.42225
+  dtps: 4.6052
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-Rot-CoveredHarpoon-274963"
  value: {
   dps: 675.80872
   tps: 448.82618
   dtps: 4.66887
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-Rumination-278218"
+ value: {
+  dps: 669.26775
+  tps: 442.15411
+  dtps: 4.3868
  }
 }
 dps_results: {
@@ -1947,6 +2027,14 @@ dps_results: {
   dps: 665.75875
   tps: 440.58046
   dtps: 4.6482
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-ScaleoftheGods"
+ value: {
+  dps: 683.6812
+  tps: 453.81846
+  dtps: 4.24613
  }
 }
 dps_results: {
@@ -1971,6 +2059,14 @@ dps_results: {
   dps: 683.67472
   tps: 455.25518
   dtps: 4.27899
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-SeedofEternity-278208"
+ value: {
+  dps: 683.6812
+  tps: 453.81846
+  dtps: 4.24613
  }
 }
 dps_results: {
@@ -2022,6 +2118,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-ShardoftheScale-17064"
+ value: {
+  dps: 683.61229
+  tps: 453.12034
+  dtps: 4.29757
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-ShellLauncherShotgun-13146"
  value: {
   dps: 693.46082
@@ -2051,6 +2155,14 @@ dps_results: {
   dps: 664.49682
   tps: 439.14416
   dtps: 4.3868
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-SkywardenPendant-278298"
+ value: {
+  dps: 689.38474
+  tps: 455.85984
+  dtps: 4.74491
  }
 }
 dps_results: {
@@ -2091,6 +2203,14 @@ dps_results: {
   dps: 680.01094
   tps: 451.57219
   dtps: 4.74819
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-SpiritofEskhandar"
+ value: {
+  dps: 665.32926
+  tps: 432.83368
+  dtps: 4.80909
  }
 }
 dps_results: {
@@ -2390,6 +2510,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-ThornrotTreads-278238"
+ value: {
+  dps: 671.46195
+  tps: 442.42822
+  dtps: 4.30239
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-ThrashBlade-17705"
  value: {
   dps: 663.21412
@@ -2462,6 +2590,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-Vaelorian'sClutches-278264"
+ value: {
+  dps: 676.2129
+  tps: 446.77195
+  dtps: 4.41551
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-VerdantKeeper'sAim-17753"
  value: {
   dps: 679.67604
@@ -2483,6 +2619,14 @@ dps_results: {
   dps: 683.6812
   tps: 453.81846
   dtps: 4.24613
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-Vis'kagtheBloodletter-17075"
+ value: {
+  dps: 665.71614
+  tps: 439.14416
+  dtps: 4.3868
  }
 }
 dps_results: {
@@ -2552,9 +2696,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-WildstalkerArmor"
  value: {
-  dps: 686.08924
-  tps: 452.71901
-  dtps: 4.95892
+  dps: 676.96667
+  tps: 446.16892
+  dtps: 4.30997
  }
 }
 dps_results: {

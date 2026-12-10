@@ -98,9 +98,7 @@ var spiritcallerSlots = []proto.ItemSlot{
 // Tier 1 - Enhancement
 // https://www.wowhead.com/forever/item-set=2110/the-spiritcallers-rage
 //
-// The game files ship four of the six pieces (shoulders, hands, legs, feet), so the 5-piece bonus
-// waits on the head and chest the ItemSet row lists. The 3-piece bonus widens the earth and air
-// totems' radius, which the sim does not model.
+// The 3-piece bonus widens the earth and air totems' radius, which the sim does not model.
 var ItemSetTheSpiritcallersRage = core.NewItemSet(core.ItemSet{
 	ID:    2110,
 	Name:  "The Spiritcaller's Rage",
@@ -114,9 +112,6 @@ var ItemSetTheSpiritcallersRage = core.NewItemSet(core.ItemSet{
 
 // Tier 1 - Elemental
 // https://www.wowhead.com/forever/item-set=2111/the-spiritcallers-storm
-//
-// The game files ship four of the six pieces (shoulders, hands, legs, feet), so the 5-piece bonus
-// waits on the head and chest the ItemSet row lists.
 var ItemSetTheSpiritcallersStorm = core.NewItemSet(core.ItemSet{
 	ID:    2111,
 	Name:  "The Spiritcaller's Storm",

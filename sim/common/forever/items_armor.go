@@ -6,6 +6,7 @@ import (
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/core/stats"
 )
 
 func init() {
@@ -39,6 +40,19 @@ func init() {
 		trigger.RequireDamageDealt = false
 		character.ItemSwap.RegisterProc(18168, character.MakeProcTriggerAura(trigger))
 	})
+
+	// Bulwark of Lost Seasons
+	// https://www.wowhead.com/forever/item=278216/bulwark-of-lost-seasons
+	//
+	// Deals 57 damage whenever you block. Damage range and school change with the Season.
+	//
+	// Each season has a damage spell of its own. The sim has no season and casts winter's 1306679, whose row
+	// is Shadow where its tooltip says Frost.
+	// TODO: Ingame test needed -- which school winter's hit has.
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1306676, BuffSpellID: 1306679},
+		[]shared.ItemVariant{
+			{ItemID: 278216, ItemName: "Bulwark of Lost Seasons"},
+		})
 
 	// Black Grasp of the Destroyer
 	// https://www.wowhead.com/forever/item=22194/black-grasp-of-the-destroyer
@@ -315,6 +329,22 @@ func init() {
 			},
 		}))
 		character.ItemSwap.RegisterProc(13955, equip)
+	})
+
+	// Blackthorne Boots
+	// https://www.wowhead.com/forever/item=278501/blackthorne-boots
+	//
+	// Improves your chance to get a critical strike or heal by 6.0% against targets below 25% Health.
+	core.NewItemEffect(278501, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		effect := spelldata.MustFind(1306900).FirstAura(dbcenums.A_MOD_CRIT_CHANCE_VERSUS_TARGET_HEALTH)
+		crit := effect.Average()
+
+		equip := core.MakePermanent(character.RegisterAura(core.Aura{
+			Label:    "Blackthorne Boots",
+			ActionID: core.ActionID{ItemID: 278501},
+		})).AttachStatsBelowHealth(effect.Misc2, stats.Stats{stats.PhysicalCritPercent: crit, stats.SpellCritPercent: crit})
+		character.ItemSwap.RegisterProc(278501, equip)
 	})
 
 	// Zealot Plate

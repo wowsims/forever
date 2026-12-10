@@ -76,6 +76,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-AncientCornerstoneGrimoire-17067"
+ value: {
+  dps: 864.32882
+  tps: 784.13641
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-AnkhofLife-1713"
  value: {
   dps: 847.63999
@@ -118,6 +125,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-BarkoftheScale-278476"
+ value: {
+  dps: 847.65503
+  tps: 782.74659
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-BarmanShanker-12791"
  value: {
   dps: 782.93485
@@ -143,6 +157,13 @@ dps_results: {
  value: {
   dps: 851.43032
   tps: 786.14435
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 831.8083
+  tps: 768.14911
  }
 }
 dps_results: {
@@ -424,6 +445,13 @@ dps_results: {
  value: {
   dps: 782.93485
   tps: 724.37073
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-Eluvi'tor-284042"
+ value: {
+  dps: 782.16674
+  tps: 723.57034
  }
 }
 dps_results: {
@@ -1024,8 +1052,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-ManaflareRegalia"
  value: {
-  dps: 847.07967
-  tps: 780.60134
+  dps: 863.99892
+  tps: 795.71982
  }
 }
 dps_results: {
@@ -1156,10 +1184,31 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-RingofRootandStar-278506"
+ value: {
+  dps: 834.62466
+  tps: 770.85013
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-RingofSaviors-1447"
  value: {
   dps: 834.62466
   tps: 770.85013
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-RobeofVeiledStars-278299"
+ value: {
+  dps: 817.45499
+  tps: 725.9649
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-Rumination-278218"
+ value: {
+  dps: 782.93485
+  tps: 724.37073
  }
 }
 dps_results: {
@@ -1174,6 +1223,13 @@ dps_results: {
  value: {
   dps: 782.93485
   tps: 724.37073
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-ScaleoftheGods"
+ value: {
+  dps: 847.65503
+  tps: 782.74659
  }
 }
 dps_results: {
@@ -1195,6 +1251,13 @@ dps_results: {
  value: {
   dps: 862.27703
   tps: 797.0922
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-SeedofEternity-278208"
+ value: {
+  dps: 847.65503
+  tps: 782.74659
  }
 }
 dps_results: {
@@ -1226,6 +1289,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-ShardoftheScale-17064"
+ value: {
+  dps: 854.43812
+  tps: 788.76559
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-ShortswordofVengeance-754"
  value: {
   dps: 782.93485
@@ -1237,6 +1307,13 @@ dps_results: {
  value: {
   dps: 782.93485
   tps: 724.37073
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-SkywardenPendant-278298"
+ value: {
+  dps: 840.23963
+  tps: 775.82517
  }
 }
 dps_results: {
@@ -1447,6 +1524,13 @@ dps_results: {
  value: {
   dps: 847.65503
   tps: 782.74659
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-Vis'kagtheBloodletter-17075"
+ value: {
+  dps: 782.93485
+  tps: 724.37073
  }
 }
 dps_results: {

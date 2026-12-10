@@ -127,6 +127,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-BarkoftheScale-278476"
+ value: {
+  dps: 892.64947
+  tps: 658.99375
+  dtps: 6.24029
+  hps: 103.29429
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-BarmanShanker-12791"
  value: {
   dps: 815.51649
@@ -178,6 +187,15 @@ dps_results: {
   tps: 662.48443
   dtps: 6.24029
   hps: 103.78896
+ }
+}
+dps_results: {
+ key: "TestShadowPriest-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 900.10092
+  tps: 664.95715
+  dtps: 5.88002
+  hps: 103.09904
  }
 }
 dps_results: {
@@ -1407,10 +1425,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-RaimentsofConviction"
  value: {
-  dps: 890.15614
-  tps: 661.21144
-  dtps: 5.8749
-  hps: 107.53861
+  dps: 880.93904
+  tps: 660.44081
+  dtps: 5.61815
+  hps: 98.5407
  }
 }
 dps_results: {
@@ -1432,12 +1450,30 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-RingofRootandStar-278506"
+ value: {
+  dps: 884.78369
+  tps: 654.13024
+  dtps: 6.14287
+  hps: 101.09668
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-RingofSaviors-1447"
  value: {
   dps: 884.78369
   tps: 653.63262
   dtps: 6.14287
   hps: 101.09668
+ }
+}
+dps_results: {
+ key: "TestShadowPriest-AllItems-RobeofVeiledStars-278299"
+ value: {
+  dps: 882.76759
+  tps: 627.84954
+  dtps: 6.21538
+  hps: 101.08768
  }
 }
 dps_results: {
@@ -1456,6 +1492,15 @@ dps_results: {
   tps: 603.01571
   dtps: 6.23872
   hps: 93.94147
+ }
+}
+dps_results: {
+ key: "TestShadowPriest-AllItems-ScaleoftheGods"
+ value: {
+  dps: 892.64947
+  tps: 658.99375
+  dtps: 6.24029
+  hps: 103.29429
  }
 }
 dps_results: {
@@ -1486,6 +1531,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-SeedofEternity-278208"
+ value: {
+  dps: 892.64947
+  tps: 660.39035
+  dtps: 6.24029
+  hps: 103.29429
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-SerenityField-272439"
  value: {
   dps: 897.69933
@@ -1510,6 +1564,24 @@ dps_results: {
   tps: 659.22817
   dtps: 5.78882
   hps: 97.75426
+ }
+}
+dps_results: {
+ key: "TestShadowPriest-AllItems-ShardoftheScale-17064"
+ value: {
+  dps: 893.83338
+  tps: 660.04815
+  dtps: 5.57786
+  hps: 102.67056
+ }
+}
+dps_results: {
+ key: "TestShadowPriest-AllItems-SkywardenPendant-278298"
+ value: {
+  dps: 892.3996
+  tps: 659.10254
+  dtps: 6.21538
+  hps: 102.14392
  }
 }
 dps_results: {
@@ -1776,10 +1848,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-VestmentsofConviction"
  value: {
-  dps: 854.31809
-  tps: 635.17455
-  dtps: 5.20019
-  hps: 97.95743
+  dps: 819.43145
+  tps: 612.76597
+  dtps: 5.30084
+  hps: 96.69219
  }
 }
 dps_results: {
