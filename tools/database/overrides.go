@@ -225,6 +225,7 @@ var ItemAllowList = map[int32]struct{}{
 	11815:  {}, // Hand of Justice
 	18168:  {}, // Force Reactive Disk
 	19337:  {}, // The Black Book
+	263412: {}, // Totem of Charged Flames: an item level 10 quest relic a level 60 shaman wears for its mana cost effect
 	282703: {}, // Needletooth's Needletooth
 }
 
