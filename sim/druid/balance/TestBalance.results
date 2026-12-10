@@ -1018,8 +1018,8 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-GrovekeeperEclipse"
  value: {
-  dps: 822.05433
-  tps: 839.14361
+  dps: 832.81818
+  tps: 849.90746
   dtps: 6.73617
  }
 }
