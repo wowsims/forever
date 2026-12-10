@@ -108,6 +108,10 @@ func RegisterAllOnUseCds() {
 	// shared.NewSimpleStatActive(277559) // Shen'dralar Relic - https://www.wowhead.com/forever/spell=1302359
 	// unsupported: 1302833 deals no damage and heals no one (A_MOD_SPEED_ALWAYS, E_DUMMY, E_FORCE_CAST)
 	// shared.NewSimpleStatActive(277844) // Mirage Mirror - https://www.wowhead.com/forever/spell=1302833
+	// unsupported: 1308118 deals no damage and heals no one (A_MOD_HEALING)
+	// shared.NewSimpleStatActive(278208) // Seed of Eternity - https://www.wowhead.com/forever/spell=1308118
+	// unsupported: 17330 deals no damage and heals no one (A_EFFECT_IMMUNITY, A_KEYBOUND_OVERRIDE)
+	// shared.NewSimpleStatActive(278939) // The Hanging Thread - https://www.wowhead.com/forever/spell=17330
 	// on use: 1309551 (A_MOD_DAMAGE_PERCENT_TAKEN, A_MOD_SPEED_ALWAYS)
 	// unsupported: effect 2 A_MOD_SPEED_ALWAYS misc 0 is not parsed on the wearer
 	// shared.NewSpellDataAuraOnUse(280074) // Scalding Flamehoof - https://www.wowhead.com/forever/spell=1309551
@@ -353,6 +357,8 @@ func RegisterAllOnUseCds() {
 	// https://www.wowhead.com/forever/spell=18308
 	// Not simulated: Arcanite Dragonling: "Arcanite Dragonling" (19804) - ignored effect type 28
 	// https://www.wowhead.com/forever/spell=19804
+	// Not simulated: Ancient Cornerstone Grimoire: "Summon Skeleton" (17490) - ignored effect type 28
+	// https://www.wowhead.com/forever/spell=17490
 	// Not simulated: Insignia of the Horde: "Immune Root/Snare/Stun" (5579) - ignored aura type 77
 	// https://www.wowhead.com/forever/spell=5579
 	// Not simulated: Insignia of the Horde: "Immune Root/Snare/Stun" (5579) - ignored aura type 77
@@ -425,6 +431,8 @@ func RegisterAllOnUseCds() {
 	// https://www.wowhead.com/forever/spell=5579
 	// Not simulated: Traveler's Symbols: "Traveler's Mark" (1306267) - ignored effect type 28
 	// https://www.wowhead.com/forever/spell=1306267
+	// Not simulated: Deceit: "Deceit" (1305416) - ignored effect type 28
+	// https://www.wowhead.com/forever/spell=1305416
 	// Not simulated: SAF-T Emergency Ripper: Everlook: "Everlook Transporter" (23442) - ignored effect type 252
 	// https://www.wowhead.com/forever/spell=23442
 	// Not simulated: Defender of the Barkskin: "Defender of the Barkskin" (1294063) - ignored effect type 28
@@ -441,6 +449,10 @@ func RegisterAllOnUseCds() {
 	// https://www.wowhead.com/forever/spell=1297448
 	// Not simulated: Zarla's Snack Pouch: "Zarla's Snack Pouch" (1315190) - ignored effect type 28
 	// https://www.wowhead.com/forever/spell=1315190
+	// Not simulated: Old Gloomlurker Eye: "Old Gloomlurker Eye" (1307014) - ignored aura type 17
+	// https://www.wowhead.com/forever/spell=1307014
+	// Not simulated: Gift of Cenarius: "Gift of Cenarius" (1308250) - ignored aura type 56
+	// https://www.wowhead.com/forever/spell=1308250
 	// Not simulated: Sand-Covered Silk Sash: "Immune Root" (9774) - ignored aura type 77
 	// https://www.wowhead.com/forever/spell=9774
 
