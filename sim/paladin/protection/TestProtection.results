@@ -1533,28 +1533,28 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-JusticeArmor"
  value: {
-  dps: 353.99257
-  tps: 1139.05054
-  dtps: 335.31051
-  hps: 33.01783
+  dps: 355.09027
+  tps: 1142.63908
+  dtps: 330.76667
+  hps: 33.27089
  }
 }
 dps_results: {
  key: "TestProtection-AllItems-JusticeBattlegear"
  value: {
-  dps: 396.58675
-  tps: 1253.67573
-  dtps: 331.54351
-  hps: 35.40336
+  dps: 399.81336
+  tps: 1264.57785
+  dtps: 327.56149
+  hps: 35.9495
  }
 }
 dps_results: {
  key: "TestProtection-AllItems-JusticeBattleplate"
  value: {
-  dps: 369.40951
-  tps: 1197.87898
-  dtps: 295.97658
-  hps: 35.52644
+  dps: 370.29091
+  tps: 1201.89461
+  dtps: 292.86996
+  hps: 35.875
  }
 }
 dps_results: {

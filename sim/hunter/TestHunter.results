@@ -3027,9 +3027,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-WildstalkerArmor"
  value: {
-  dps: 775.45579
-  tps: 798.45325
-  dtps: 8.5376
+  dps: 791.74271
+  tps: 814.78164
+  dtps: 8.55054
   hps: 14.64
  }
 }

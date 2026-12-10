@@ -410,9 +410,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DemonheartRaiment"
  value: {
-  dps: 1011.46656
-  tps: 845.11261
-  dtps: 11.34276
+  dps: 1024.68105
+  tps: 857.122
+  dtps: 11.36003
  }
 }
 dps_results: {

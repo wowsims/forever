@@ -1002,31 +1002,31 @@ dps_results: {
  key: "TestFeralCat-AllItems-GrovekeeperEclipse"
  value: {
   dps: 707.06289
-  tps: 526.85375
+  tps: 526.84391
   hps: 46.69889
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-GrovekeeperFerocity"
  value: {
-  dps: 819.33575
-  tps: 607.22544
-  hps: 45.2925
+  dps: 827.35822
+  tps: 612.96663
+  hps: 45.25861
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-GrovekeeperRage"
  value: {
-  dps: 781.36345
-  tps: 579.42796
-  hps: 46.08889
+  dps: 786.23112
+  tps: 582.93328
+  hps: 46.22444
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-GrovekeeperRaiment"
  value: {
   dps: 699.20144
-  tps: 520.18915
+  tps: 520.18289
   hps: 44.66556
  }
 }

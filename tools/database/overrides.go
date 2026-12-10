@@ -186,24 +186,27 @@ func DropLowerSameNameSets(db *WowDatabase) {
 	}
 }
 
-// Where a set ships a piece its ItemSet row does not list, a piece the row does list for that slot is dropped.
-// Reissued set pieces in EV-0144.
-func DropListedSetPiecesBesideUnlistedOnes(db *WowDatabase, listed map[int32]bool) {
+// Reissued dungeon sets list obsolete pieces in ItemSet (EV-0144). Raid sets can omit wearable crafted pieces.
+func DropObsoleteDungeonSetPieces(db *WowDatabase, listed map[int32]bool) {
 	type setPiece struct {
 		set      int32
 		itemType proto.ItemType
 	}
 	unlisted := map[setPiece]bool{}
 	for id, item := range db.Items {
-		if item.SetId > 0 && !listed[id] {
-			unlisted[setPiece{item.SetId, item.Type}] = true
+		if listed[id] {
+			continue
+		}
+		setID := item.SetId
+		if setID >= 1667 && setID <= 1681 || setID == 1778 {
+			unlisted[setPiece{setID, item.Type}] = true
 		}
 	}
 	for id, item := range db.Items {
 		if _, ok := ItemAllowList[id]; ok {
 			continue
 		}
-		if item.SetId > 0 && listed[id] && unlisted[setPiece{item.SetId, item.Type}] {
+		if listed[id] && unlisted[setPiece{item.SetId, item.Type}] {
 			delete(db.Items, id)
 		}
 	}
