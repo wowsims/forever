@@ -14,7 +14,8 @@ writes a name it has not translated in brackets, and those are left out. It also
 locale's name, so for koKR a Wowhead name is kept only when it has Hangul in it.
 
 An enchant has no id of its own in the database, so its name is keyed effectId:itemId:spellId. It takes the
-locale's name from the same table its English name came from: the item, the spell, or SpellItemEnchantment.
+locale's name from the same table its English name came from: the item, its own spell, the enchanting spell of
+the same English name, or SpellItemEnchantment.
 Forever's new enchanting scrolls have an English name in the koKR ItemSparse, so for koKR an item name without
 Hangul gives way to the spell's.
 """
@@ -105,6 +106,9 @@ def main(build, locale, era_build=None):
 		'zones': pick(zones, [r['id'] for r in rows('zones')]),
 		'factions': pick(factions, [r['id'] for r in rows('factions')]),
 	}
+	spell_ids_by_name = {}
+	for spell_id, name in spells_en.items():
+		spell_ids_by_name.setdefault(name, []).append(spell_id)
 	for enchant in rows('enchants'):
 		effect_id, item_id, spell_id = enchant.get('effectId', 0), enchant.get('itemId', 0), enchant.get('spellId', 0)
 		from_item = item_id and items_en.get(item_id) == enchant['name']
@@ -112,7 +116,9 @@ def main(build, locale, era_build=None):
 		if from_item or from_spell:
 			name = (from_item and localized(items.get(item_id), locale)) or (from_spell and localized(spells.get(spell_id), locale))
 		else:
-			name = enchantments.get(effect_id)
+			# Most enchants take their name from the enchanting spell, which is not the enchant's own spellId.
+			taught = {localized(spells.get(i), locale) for i in spell_ids_by_name.get(enchant['name'], [])} - {None}
+			name = taught.pop() if len(taught) == 1 else enchantments.get(effect_id)
 		if name:
 			out['enchants'][f'{effect_id}:{item_id}:{spell_id}'] = name
 

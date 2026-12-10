@@ -42,7 +42,12 @@ export async function localizeDatabase(db: UIDatabase): Promise<UIDatabase> {
 export async function localizeEnchantDescriptions(descriptions: Record<number, string>): Promise<Record<number, string>> {
 	const names = await loadDbNames();
 	if (!names) return descriptions;
-	for (const id in descriptions) descriptions[id] = names.enchantDescriptions[id] ?? descriptions[id];
+	const amounts = (text: string) => (text.match(/\d+/g) ?? []).sort().join();
+	for (const id in descriptions) {
+		const localized = names.enchantDescriptions[id];
+		// A description whose amounts changed after gen_db_names.py last ran stays English.
+		if (localized && amounts(localized) === amounts(descriptions[id])) descriptions[id] = localized;
+	}
 	return descriptions;
 }
 
