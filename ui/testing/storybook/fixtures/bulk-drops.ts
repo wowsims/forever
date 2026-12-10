@@ -133,7 +133,7 @@ export const dropsItemsFixture = (): UIItem[] => [
 	weapon(2012, 'Hand of Edward the Odd', HandType.HandTypeOneHand, [worldDrop], { weaponType: WeaponType.WeaponTypeMace, ilvl: 62, reqLvl: 57 }),
 ];
 
-/** The database the Drops setup and results read: `items`, and the zones and bosses `dropsNamesFixture` names. */
+/** A database of `items` that names the zones and bosses as `dropsNamesFixture` does. */
 export const dropsDbFixture = (items: readonly UIItem[] = dropsItemsFixture()): Database => {
 	const names = dropsNamesFixture();
 	return {
@@ -200,9 +200,9 @@ export const dropsSelectedKeysFixture = (): ReadonlySet<string> =>
 	new Set(['drop:1583:10429', 'drop:1583:10363', 'drop:1583:9568', 'drop:2017:10440', 'drop:2017:10435']);
 
 export const dropsQuickPicksFixture = (): DropsQuickPick[] => [
+	{ id: `drop:${MOLTEN_CORE}`, label: 'Molten Core', keys: [] },
 	{ id: 'endgame_dungeons', keys: [] },
 	{ id: 'all_dungeons', keys: [] },
-	{ id: `drop:${MOLTEN_CORE}`, label: 'Molten Core', keys: [] },
 	{ id: 'world_drops', keys: [] },
 ];
 

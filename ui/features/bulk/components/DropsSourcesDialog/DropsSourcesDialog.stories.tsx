@@ -11,6 +11,7 @@ const meta = {
 	args: {
 		open: true,
 		onOpenChange: fn(),
+		target: 'drop_dungeon',
 		tree: dropsAllSourcesTreeFixture(),
 		selectedKeys: new Set([
 			`drop:${BLACKROCK_SPIRE}:${REND}`,
@@ -30,8 +31,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Dungeons open, with both dungeons partly selected.
+// Opened from the Dungeons chip, with both dungeons partly selected.
 export const Default: Story = {};
+
+// Opened with no target: the first tab, Raids.
+export const FirstTab: Story = { args: { target: null } };
 
 // Opened from Blackrock Spire's chip: its tile starts with its bosses folded out, and its box has focus.
 export const FromChip: Story = { args: { target: `drop:${BLACKROCK_SPIRE}` } };

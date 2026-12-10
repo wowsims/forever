@@ -20,7 +20,7 @@ export const dropsNamesOf = (db: Database): DropsNames => ({
 	faction: id => db.getRepFaction(id)?.name ?? null,
 });
 
-const CATEGORIES: readonly DropsCategory[] = ['drop_dungeon', 'drop_raid', 'drop_world', 'quest', 'crafted', 'rep', 'soldBy'];
+const CATEGORIES: readonly DropsCategory[] = ['drop_raid', 'drop_dungeon', 'drop_world', 'quest', 'crafted', 'rep', 'soldBy'];
 const DROP_CATEGORIES: ReadonlyMap<DungeonDifficulty, DropsCategory> = new Map([
 	[DungeonDifficulty.DifficultyDungeon, 'drop_dungeon'],
 	[DungeonDifficulty.DifficultyRaid, 'drop_raid'],
@@ -314,12 +314,12 @@ export const dropsQuickPicks = (tree: readonly DropsSourceNode[], { dungeonLevel
 		.filter(zone => dropsZoneId(zone.key) > 0)
 		.map((zone): DropsQuickPick => ({ id: `drop:${dropsZoneId(zone.key)}`, label: zone.label, keys: zone.leafKeys }));
 	const picks: DropsQuickPick[] = [
+		...raids,
 		{
 			id: 'endgame_dungeons',
 			keys: dungeons.filter(zone => (dungeonLevels.get(dropsZoneId(zone.key)) ?? 0) >= DROPS_ENDGAME_LEVEL).flatMap(zone => zone.leafKeys),
 		},
 		{ id: 'all_dungeons', keys: leavesOf('drop_dungeon') },
-		...raids,
 		{ id: 'my_professions', keys: leavesOf('crafted').filter(key => crafted.has(key)) },
 		{ id: 'reputation', keys: leavesOf('rep') },
 		{ id: 'world_drops', keys: leavesOf('drop_world') },

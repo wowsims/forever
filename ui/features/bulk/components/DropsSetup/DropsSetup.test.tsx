@@ -213,7 +213,7 @@ describe('DropsSetup', () => {
 			within(screen.getByRole('group', { name: `${SETUP}.quick_picks_title` }))
 				.getAllByRole('button')
 				.map(button => button.textContent),
-		).toEqual([`${SETUP}.quick_picks.endgame_dungeons`, `${SETUP}.quick_picks.all_dungeons`, 'Molten Core', `${SETUP}.quick_picks.world_drops`]);
+		).toEqual(['Molten Core', `${SETUP}.quick_picks.endgame_dungeons`, `${SETUP}.quick_picks.all_dungeons`, `${SETUP}.quick_picks.world_drops`]);
 		expect(quickPick('my_professions')).toBeNull();
 		expect(quickPick('reputation')).toBeNull();
 
@@ -349,20 +349,19 @@ describe('DropsSetup', () => {
 	it('browses every category as tabs of tiles, selects a zone from its tile and one boss from inside it', () => {
 		browse();
 
-		expect(tabs()).toEqual([`${DUNGEONS}0/2`, 'bulk_tab.drops.sources.categories.drop_raid0/1', `${WORLD_DROPS}0/1`]);
+		expect(tabs()).toEqual(['bulk_tab.drops.sources.categories.drop_raid0/1', `${DUNGEONS}0/2`, `${WORLD_DROPS}0/1`]);
+		expect(within(box('Molten Core').closest<HTMLElement>('[data-testid="check-tile"]')!).queryByTestId('drops-source-level')).toBeNull();
+		fireEvent.click(within(sourcesDialog()).getAllByRole('tab')[1]);
 		expect(screen.getAllByTestId('drops-source-level').map(pill => pill.textContent)).toEqual([
 			`${SETUP}.level_tag level=58`,
 			`${SETUP}.level_tag level=58`,
 		]);
-		fireEvent.click(within(sourcesDialog()).getAllByRole('tab')[1]);
-		expect(within(box('Molten Core').closest<HTMLElement>('[data-testid="check-tile"]')!).queryByTestId('drops-source-level')).toBeNull();
-		fireEvent.click(within(sourcesDialog()).getAllByRole('tab')[0]);
 
 		fireEvent.click(box(SPIRE_TILE));
 
 		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual(BRS_LEAVES);
 		expect(box(SPIRE_TILE).getAttribute('aria-checked')).toBe('true');
-		expect(tabs()[0]).toBe(`${DUNGEONS}1/2`);
+		expect(tabs()[1]).toBe(`${DUNGEONS}1/2`);
 		expect(screen.queryByRole('button', { name: /^Overlord Wyrmthalak/ })).toBeNull();
 
 		const bosses = screen.getByRole('button', { name: `${SETUP}.show_sources name=Blackrock Spire` });
