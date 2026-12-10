@@ -583,7 +583,7 @@
 				},
 				"bonus": {
 					"title": "Bonus",
-					"area": "Area, time or season",
+					"area": "Where or when",
 					"mob_type": "Against mob type",
 					"creature": "Against creature",
 					"any": "Any",
