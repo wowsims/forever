@@ -532,6 +532,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-Deathblow-10628"
+ value: {
+  dps: 503.37151
+  tps: 442.99129
+  dtps: 2.97628
+  hps: 27.85667
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-Deathbringer-17068"
  value: {
   dps: 609.58989
