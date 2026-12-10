@@ -55,6 +55,15 @@ character_stats_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-AbysswalkerGreathammer-280206"
+ value: {
+  dps: 1066.70021
+  tps: 776.03821
+  dtps: 7.39387
+  hps: 21.73972
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-AdaptiveCombatAssistant-272437"
  value: {
   dps: 1050.08301
