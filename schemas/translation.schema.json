@@ -2464,6 +2464,9 @@
 								},
 								"partners_in_crime_2": {
 									"type": "string"
+								},
+								"spirit_of_eskhandar_3": {
+									"type": "string"
 								}
 							},
 							"required": [
@@ -2472,7 +2475,8 @@
 								"dreadnaughts_battlegear_4",
 								"dreadnaughts_battlegear_8",
 								"battleplate_of_glory_3",
-								"partners_in_crime_2"
+								"partners_in_crime_2",
+								"spirit_of_eskhandar_3"
 							],
 							"additionalProperties": false
 						},
@@ -2561,9 +2565,12 @@
 							"properties": {
 								"zumrahs_vexing_cane": {
 									"type": "string"
+								},
+								"eluvitor": {
+									"type": "string"
 								}
 							},
-							"required": ["zumrahs_vexing_cane"],
+							"required": ["zumrahs_vexing_cane", "eluvitor"],
 							"additionalProperties": false
 						},
 						"set_bonus_warnings": {

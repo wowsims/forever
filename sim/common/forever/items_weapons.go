@@ -341,7 +341,7 @@ func init() {
 	// hit sets off rolls under it (EV-0225). An extra swing that hit sets off rolls under it too. That swing
 	// is not measured. The buff lasts one spell batch window past its 3 s, which the owner rules is server
 	// rounding (EV-0225).
-	shared.ProcTriggerExtras[12590] = func(trigger *core.ProcTrigger) {
+	shared.ProcTriggerExtras[12590] = func(_ *core.Character, trigger *core.ProcTrigger) {
 		trigger.TriggerImmediately = true
 	}
 	shared.ProcBuffDurationExtras[12590] = core.SpellBatchWindow
@@ -733,7 +733,6 @@ func init() {
 	//
 	// Misses with Rumination have a 50% chance to strike again.
 	//
-	// Each hand has a strike of its own, for that hand's weapon damage.
 	// TODO: Ingame test needed -- whether a missed ability strikes again, and whether the strike rolls weapon
 	// procs. The sim lets both happen.
 	core.NewItemEffect(278218, func(agent core.Agent) {

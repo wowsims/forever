@@ -734,7 +734,7 @@ func TestSkullflameShieldDrainsOnlyInFrontAndBurnsEveryEnemy(t *testing.T) {
 }
 
 // Bulwark of Lost Seasons 278216 deals 1306679's damage to the attacker of every hit the wearer blocks,
-// one blocked in full included.
+// a full block included.
 func TestBulwarkOfLostSeasonsAnswersEveryBlock(t *testing.T) {
 	sim, character := itemWearer(t, proto.Class_ClassWarrior, proto.ItemSlot_ItemSlotOffHand, 278216)
 	character.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100, stats.SpellCritPercent: -character.GetStat(stats.SpellCritPercent)})

@@ -1,6 +1,8 @@
 package shaman
 
 import (
+	"time"
+
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -111,7 +113,8 @@ func init() {
 	// Shock casts against Undead reduce the remaining cooldown on Stormstrike by 0.5 sec.
 	core.NewItemEffect(278440, func(agent core.Agent) {
 		shaman := agent.(ShamanAgent).GetShaman()
-		cut := spelldata.MustFind(1307208).EffectN(1).TimeValue()
+		cut := -spelldata.MustFind(1307208).EffectN(1).TimeValue()
+		undead := shaman.RegisterVersusProc(core.ActionID{ItemID: 278440}, core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeUndead}})
 
 		shaman.ItemSwap.RegisterProc(278440, shaman.MakeProcTriggerAura(core.ProcTrigger{
 			Name:           "Totem of The Undergrove",
@@ -119,10 +122,10 @@ func init() {
 			Callback:       core.CallbackOnApplyEffects,
 			ClassSpellMask: SpellMaskShock,
 			ExtraCondition: func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
-				return shaman.Stormstrike != nil && result.Target.MobType == proto.MobType_MobTypeUndead
+				return shaman.Stormstrike != nil && undead.Matches(result.Target)
 			},
 			Handler: func(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-				shaman.Stormstrike.CD.Set(shaman.Stormstrike.CD.ReadyAt() + cut)
+				shaman.Stormstrike.CD.Reduce(cut)
 			},
 		}))
 	})
@@ -137,12 +140,14 @@ func init() {
 	core.NewItemEffect(278963, func(agent core.Agent) {
 		shaman := agent.(ShamanAgent).GetShaman()
 		row := spelldata.MustFind(1308939)
+		base, extra := row.EffectN(1).TimeValue(), row.EffectN(2).TimeValue()
+		beasts := shaman.RegisterVersus(core.ActionID{ItemID: 278963}, proto.VersusEffectKind_VersusEffectKindEffect, core.VersusBonus{
+			VersusTargets: core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeBeast}},
+			Multiplier:    float64(base+extra) / float64(base),
+		})
 
 		trigger := spelldata.ProcTrigger(&shaman.Character, row, func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			extension := row.EffectN(1).TimeValue()
-			if result.Target.MobType == proto.MobType_MobTypeBeast {
-				extension += row.EffectN(2).TimeValue()
-			}
+			extension := time.Duration(float64(base) * beasts.Against(result.Target))
 			for _, flameShock := range shaman.FlameShock {
 				flameShock.Dot(result.Target).ExtendExpiry(extension)
 			}

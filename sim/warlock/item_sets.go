@@ -174,9 +174,7 @@ var ItemSetPlagueheartRaiment = core.NewItemSet(core.ItemSet{
 })
 
 // Tier 1
-// The ItemSet row lists six pieces, head and chest among them, but the game files ship only the
-// shoulders, hands, legs and feet, so the 5-piece bonus cannot be worn yet. The 3-piece bonus
-// shortens Banish, which the sim does not cast.
+// The 3-piece bonus shortens Banish, which the sim does not cast.
 var ItemSetDemonheartRaiment = core.NewItemSet(core.ItemSet{
 	ID:    2100,
 	Name:  "Demonheart Raiment",
@@ -187,8 +185,7 @@ var ItemSetDemonheartRaiment = core.NewItemSet(core.ItemSet{
 			shared.AttachSpellDamageVersus(setBonusAura, demonheartDemons)
 			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, demonheartSpellPower)
 		},
-		// "Your Life Tap generates 20% more Mana at no additional Health cost." No test wears it, since only
-		// four of the six pieces ship.
+		// "Your Life Tap generates 20% more Mana at no additional Health cost."
 		// TODO: Ingame test needed -- whether the 20% adds to Improved Life Tap or multiplies with it, and
 		// whether the demon's Demonic Energies share grows with it.
 		5: func(agent core.Agent, setBonusAura *core.Aura) {

@@ -27,9 +27,7 @@ var sixPieceSlots = []proto.ItemSlot{
 // Tier 1 - Balance
 // https://www.wowhead.com/forever/item-set=2114/grovekeeper-eclipse
 //
-// The game files ship four of the six pieces (shoulders, hands, legs, feet), so the 5-piece bonus
-// waits on the head and chest the ItemSet row lists. The 3-piece bonus takes 15 sec off Nature's
-// Grasp's cooldown, which the sim does not cast.
+// The 3-piece bonus takes 15 sec off Nature's Grasp's cooldown, which the sim does not cast.
 var ItemSetGrovekeeperEclipse = core.NewItemSet(core.ItemSet{
 	ID:    2114,
 	Name:  "Grovekeeper Eclipse",
@@ -49,9 +47,7 @@ var ItemSetGrovekeeperEclipse = core.NewItemSet(core.ItemSet{
 // Tier 1 - Feral
 // https://www.wowhead.com/forever/item-set=2115/grovekeeper-ferocity
 //
-// The game files ship four of the six pieces (shoulders, hands, legs, feet), so the 5-piece bonus
-// waits on the head and chest the ItemSet row lists. The 3-piece bonus lets Hibernate be cast in Cat
-// Form, which the sim does not cast.
+// The 3-piece bonus lets Hibernate be cast in Cat Form, which the sim does not cast.
 var ItemSetGrovekeeperFerocity = core.NewItemSet(core.ItemSet{
 	ID:    2115,
 	Name:  "Grovekeeper Ferocity",
@@ -65,9 +61,6 @@ var ItemSetGrovekeeperFerocity = core.NewItemSet(core.ItemSet{
 
 // Tier 1 - Guardian
 // https://www.wowhead.com/forever/item-set=2113/grovekeeper-rage
-//
-// The game files ship four of the six pieces (shoulders, hands, legs, feet), so the 5-piece bonus
-// waits on the head and chest the ItemSet row lists.
 var ItemSetGrovekeeperRage = core.NewItemSet(core.ItemSet{
 	ID:    2113,
 	Name:  "Grovekeeper Rage",

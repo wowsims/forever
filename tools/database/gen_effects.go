@@ -2549,8 +2549,9 @@ var itemAuraKinds = append([]dbcenums.EffectAuraType{
 }, spelldata.VersusStatAuras()...)
 
 // The auras an item's or an enchant's equip spell is emitted as an aura for, beside itemAuraKinds: a
-// damage shield kept up while it is worn. A proc's damage shield spell is left out: its proc flags state
-// when the shield deals damage, which the proc shapes would read as when it is applied.
+// damage shield and the flat ranged damage taken, kept up while it is worn. A proc's damage shield spell is
+// left out: its proc flags state when the shield deals damage, which the proc shapes would read as when it
+// is applied.
 var equipAuraKinds = append(slices.Clone(itemAuraKinds), dbcenums.A_DAMAGE_SHIELD, dbcenums.A_MOD_RANGED_DAMAGE_TAKEN)
 
 func keepsAnEquipAura(row *spelldata.Spell) bool {

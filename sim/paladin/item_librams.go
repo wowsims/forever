@@ -163,11 +163,12 @@ func init() {
 	// Judgement casts against Beasts reduce the remaining cooldown on Holy Strike by 1.0 sec.
 	//
 	// The ranks of Holy Strike share their category's cooldown.
-	// TODO: Ingame test needed -- whether Swift Judgement counts; the sim lets it.
+	// TODO: Ingame test needed -- whether Swift Judgement counts. The sim lets it.
 	core.NewItemEffect(278278, func(agent core.Agent) {
 		paladin := agent.(PaladinAgent).GetPaladin()
 		cut := spelldata.MustFind(1306786).EffectN(1).TimeValue()
 		holyStrike := paladin.CategoryTimer(int32(HolyStrikeRankMap.Highest().Category))
+		beasts := paladin.RegisterVersusProc(core.ActionID{ItemID: 278278}, core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeBeast}})
 
 		paladin.ItemSwap.RegisterProc(278278, paladin.MakeProcTriggerAura(core.ProcTrigger{
 			Name:           "Libram of the Wild Sky" + paladin.Label,
@@ -175,7 +176,7 @@ func init() {
 			Callback:       core.CallbackOnApplyEffects,
 			ClassSpellMask: SpellMaskJudgement | SpellMaskSwiftJudgement,
 			ExtraCondition: func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
-				return result.Target.MobType == proto.MobType_MobTypeBeast
+				return beasts.Matches(result.Target)
 			},
 			Handler: func(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 				holyStrike.Set(holyStrike.ReadyAt() + cut)

@@ -1,6 +1,8 @@
 package druid
 
 import (
+	"time"
+
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -118,6 +120,11 @@ func init() {
 	core.NewItemEffect(278460, func(agent core.Agent) {
 		druid := agent.(DruidAgent).GetDruid()
 		row := spelldata.MustFind(1307400)
+		base, extra := row.EffectN(1).TimeValue(), row.EffectN(2).TimeValue()
+		beasts := druid.RegisterVersus(core.ActionID{ItemID: 278460}, proto.VersusEffectKind_VersusEffectKindEffect, core.VersusBonus{
+			VersusTargets: core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeBeast}},
+			Multiplier:    float64(base+extra) / float64(base),
+		})
 
 		var swarms []*core.Spell
 		druid.OnSpellRegistered(func(spell *core.Spell) {
@@ -127,10 +134,7 @@ func init() {
 		})
 
 		trigger := spelldata.ProcTrigger(&druid.Character, row, func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			extension := row.EffectN(1).TimeValue()
-			if result.Target.MobType == proto.MobType_MobTypeBeast {
-				extension += row.EffectN(2).TimeValue()
-			}
+			extension := time.Duration(float64(base) * beasts.Against(result.Target))
 			for _, swarm := range swarms {
 				dot := swarm.Dot(result.Target)
 				if !dot.IsActive() {
@@ -144,8 +148,6 @@ func init() {
 				}
 			}
 		})
-		trigger.Callback = core.CallbackOnSpellHitDealt
-		trigger.Outcome = core.OutcomeCrit
 		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			return spellData.Wrath.Contains(spell)
 		}

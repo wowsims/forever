@@ -177,13 +177,13 @@ func init() {
 	// than once every 10 sec.
 	//
 	// The game files' trigger hears every kill, so the creature type is the tooltip's.
-	killsDragonkin := func(trigger *core.ProcTrigger) {
-		trigger.ExtraCondition = func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
-			return result.Target.MobType == proto.MobType_MobTypeDragonkin
+	dragonkin := core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeDragonkin}}
+	for _, itemID := range []int32{17064, 278476} {
+		shared.ProcTriggerExtras[itemID] = func(character *core.Character, trigger *core.ProcTrigger) {
+			character.RegisterVersusProc(core.ActionID{ItemID: itemID}, dragonkin)
+			shared.OnlyAgainst(dragonkin)(character, trigger)
 		}
 	}
-	shared.ProcTriggerExtras[17064] = killsDragonkin
-	shared.ProcTriggerExtras[278476] = killsDragonkin
 	shared.NewSpellDataEnergizeProc(shared.SpellDataProc{TriggerSpellID: 1305424},
 		[]shared.ItemVariant{
 			{ItemID: 17064, ItemName: "Shard of the Scale"},

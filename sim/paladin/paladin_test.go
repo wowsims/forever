@@ -551,18 +551,15 @@ func TestLibramOfTheWildSkyCutsHolyStrike(t *testing.T) {
 	if cut >= 0 {
 		t.Fatalf("1306786 states %v, want a cut", cut)
 	}
+	seal := pal.GetSpell(core.ActionID{SpellID: paladin.SealOfRighteousnessRankMap.Highest().ID})
 	var strikes []*core.Spell
-	var seal *core.Spell
 	for _, spell := range pal.Spellbook {
 		if spell.Matches(paladin.SpellMaskHolyStrike) {
 			strikes = append(strikes, spell)
 		}
-		if spell.Matches(paladin.SpellMaskSealOfRighteousness) && spell.Flags.Matches(core.SpellFlagAPL) {
-			seal = spell
-		}
 	}
-	if len(strikes) < 2 || seal == nil {
-		t.Fatalf("the paladin has %d ranks of Holy Strike and the seal %v", len(strikes), seal)
+	if len(strikes) < 2 {
+		t.Fatalf("the paladin has %d ranks of Holy Strike, want several", len(strikes))
 	}
 	for _, tc := range []struct {
 		mobType proto.MobType

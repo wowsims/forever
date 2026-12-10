@@ -1740,7 +1740,7 @@ func TestScaleTrinketsRestoreOnADragonkinKill(t *testing.T) {
 			equipment := equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: tc.itemID})
 			sim, character := itemWearerAgainst(t, proto.Class_ClassPaladin, equipment,
 				&proto.Target{Name: "target", Level: 60, MobType: mobType}, &proto.Target{Name: "second", Level: 60})
-			character.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: -character.GetStat(stats.SpellCritPercent)})
+			withoutSpellCrit(sim, character)
 			character.SpendMana(sim, character.CurrentMana(), character.NewManaMetrics(core.ActionID{OtherID: proto.OtherAction_OtherActionManaRegen}))
 			character.RemoveHealth(sim, character.CurrentHealth()/2)
 			before := tc.value(character)

@@ -145,6 +145,7 @@ const WILL_NOT_BE_IMPLEMENTED_ITEMS: number[] = [];
 const TENTATIVE_IMPLEMENTATION_ITEMS: number[] = [];
 
 const ZumrahsVexingCaneNotice = () => <p className="mb-0">{i18n.t('gear_tab.item_notices.partial_item.zumrahs_vexing_cane')}</p>;
+const EluvitorNotice = () => <p className="mb-0">{i18n.t('gear_tab.item_notices.partial_item.eluvitor')}</p>;
 
 export const ITEM_NOTICES = new Map<number, ItemNoticeData>([
 	...WILL_NOT_BE_IMPLEMENTED_ITEMS.map((itemID): [number, ItemNoticeData] => [
@@ -160,6 +161,7 @@ export const ITEM_NOTICES = new Map<number, ItemNoticeData>([
 		},
 	]),
 	[18082, { [Spec.SpecUnknown]: <ZumrahsVexingCaneNotice /> }], // The cane's zombie adds below 1 DPS (EV-0124).
+	[284042, { [Spec.SpecUnknown]: <EluvitorNotice /> }],
 	...[...MISSING_ITEM_EFFECTS].map(([itemID, tooltips]): [number, ItemNoticeData] => [itemID, missingEffectNotice('item', tooltips)]),
 ]);
 
@@ -213,6 +215,7 @@ const PartlyImplementedBonus = ({ text }: { text: () => string }) => (
 
 // Bonuses the sim registers but models only in part, by set id and piece count.
 const PARTLY_IMPLEMENTED_SET_BONUSES = new Map<number, Map<number, () => string>>([
+	[261, new Map([[3, () => i18n.t('gear_tab.item_notices.partial_set_bonus.spirit_of_eskhandar_3')]])],
 	[500, new Map([[3, () => i18n.t('gear_tab.item_notices.partial_set_bonus.implements_of_unspoken_names_3')]])],
 	[
 		523,

@@ -399,10 +399,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-BulwarkofLostSeasons-278216"
  value: {
-  dps: 375.61288
-  tps: 1197.2563
-  dtps: 312.10748
-  hps: 33.21544
+  dps: 374.95737
+  tps: 1194.05068
+  dtps: 312.24015
+  hps: 33.23239
  }
 }
 dps_results: {
