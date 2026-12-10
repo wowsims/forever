@@ -18,7 +18,6 @@ func init() {
 		{ItemID: 23198, ItemName: "Idol of Brutality"},
 	})
 
-	// Mark of Urs'endris stays in the leftover database: no counted report holds it (EV-0284).
 	core.NewItemEffect(263435, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1270490)
