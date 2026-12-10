@@ -2330,12 +2330,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		280206, // Abysswalker Greathammer
-		[
-			"Deal 168 Holy damage to the target. Deals 3 times as much damage to Undead and Demons.", // 1307940 - https://www.wowhead.com/forever/spell=1307940
-		]
-	],
-	[
 		281598, // Rusthowl's Worn Collar
 		[
 			"Increases movement speed by 4% in Mount Hyjal.", // 1311895 - https://www.wowhead.com/forever/spell=1311895

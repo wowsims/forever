@@ -55,6 +55,14 @@ character_stats_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-AbysswalkerGreathammer-280206"
+ value: {
+  dps: 880.37613
+  tps: 649.23702
+  hps: 45.08917
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-AdaptiveCombatAssistant-272437"
  value: {
   dps: 868.47359
