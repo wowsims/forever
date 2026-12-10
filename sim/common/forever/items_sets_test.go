@@ -1339,7 +1339,7 @@ func TestSpiritOfEskhandarDoublesItsCritAtNight(t *testing.T) {
 	})
 	two := setPieces(map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotNeck: 18205, proto.ItemSlot_ItemSlotBack: 18204})
 	crit := func(equipment *proto.EquipmentSpec, time proto.AreaType) float64 {
-		_, character := itemWearerInEncounter(t, proto.Class_ClassWarrior, equipment, encounterAt(func(e *proto.Encounter) { e.TimeOfDay = time }))
+		_, character := itemWearerIn(t, proto.Class_ClassWarrior, equipment, time)
 		// Read before FillPlayerStats, which takes the set bonus auras off again.
 		critPercent := character.GetStat(stats.PhysicalCritPercent)
 		playerStats := &proto.PlayerStats{}

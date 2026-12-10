@@ -105,25 +105,25 @@ const versusGroups = ({ bonuses, targets, areaTypes }: VersusBonusesViewProps): 
 	const valuesOf = (kind: VersusChip['kind']) => versusEffects.flatMap(effect => versusEffectValues(effect, kind));
 	const effectsOn = (kind: VersusChip['kind'], value: number) =>
 		effectLines(versusEffects.filter(effect => versusEffectValues(effect, kind).includes(value)));
-	const mobTypeGroups = uniqueSorted([...bonuses.mobTypeBonuses.map(entry => entry.mobType), ...valuesOf('mobType')]).map(mobType => ({
+	const mobTypeGroups = uniqueSorted([...bonuses.mobTypeBonuses.map(entry => entry.mobType), ...valuesOf('mobType')]).map((mobType): VersusGroup => ({
 		key: `mob-type-${mobType}`,
 		label: translateMobType(mobType),
 		match: mobTypeState(mobType, targets),
-		on: 'targets' as const,
+		on: 'targets',
 		lines: [...sourceLines(bonuses.mobTypeBonuses.find(entry => entry.mobType === mobType)?.sources ?? []), ...effectsOn('mobType', mobType)],
 	}));
-	const familyGroups = uniqueSorted(valuesOf('family')).map(family => ({
+	const familyGroups = uniqueSorted(valuesOf('family')).map((family): VersusGroup => ({
 		key: `creature-family-${family}`,
 		label: translateCreatureFamily(family),
 		match: familyState(family, targets),
-		on: 'targets' as const,
+		on: 'targets',
 		lines: effectsOn('family', family),
 	}));
-	const areaGroups = uniqueSorted([...bonuses.areaStats.map(entry => entry.areaType), ...valuesOf('area')]).map(areaType => ({
+	const areaGroups = uniqueSorted([...bonuses.areaStats.map(entry => entry.areaType), ...valuesOf('area')]).map((areaType): VersusGroup => ({
 		key: `area-type-${areaType}`,
 		label: translateAreaType(areaType),
 		match: areaState(areaType, areaTypes),
-		on: isTerrain(areaType) ? ('area' as const) : ('setting' as const),
+		on: isTerrain(areaType) ? 'area' : 'setting',
 		lines: [...areaStatLines(bonuses.areaStats.find(entry => entry.areaType === areaType)?.stats ?? {}), ...effectsOn('area', areaType)],
 	}));
 	return [...mobTypeGroups, ...familyGroups, ...areaGroups];

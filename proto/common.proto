@@ -691,7 +691,8 @@ message Encounter {
 	// The zone the area set came from, for the UI only; 0 once edited by hand.
 	int32 zone_id = 12;
 
-	// Beside the terrain, so a new zone leaves them alone. Unknown is not set: no effect that names them applies.
+	// Beside the terrain, so a new zone leaves them alone. Unknown is not set: nothing doubles, and Bulwark of Lost
+	// Seasons casts winter's spell.
 	AreaType time_of_day = 13; // AreaTypeDay or AreaTypeNight.
 	AreaType season = 14; // AreaTypeSpring to AreaTypeWinter.
 	bool in_water = 15; // The player fights in or on water.

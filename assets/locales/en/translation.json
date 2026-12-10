@@ -1992,7 +1992,7 @@
 				},
 				"encounter_in_area": {
 					"label": "In Area",
-					"tooltip": "True if the encounter's areas include the chosen area type"
+					"tooltip": "True if the encounter's area, time of day, season or water setting matches the choice"
 				},
 				"target_is_active": {
 					"label": "Target Is Active",

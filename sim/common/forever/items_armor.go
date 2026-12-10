@@ -44,9 +44,7 @@ func init() {
 	// https://www.wowhead.com/forever/item=278216/bulwark-of-lost-seasons
 	//
 	// Deals 57 damage whenever you block. Damage range and school change with the Season.
-	//
-	// Each season has a damage spell of its own (bulwarkSeasons). With no season set the sim casts winter's.
-	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1306676, BuffSpellID: 1306679, BuffSpellFor: bulwarkSeasonSpell},
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1306676, BuffSpellFor: bulwarkSeasonSpell},
 		[]shared.ItemVariant{
 			{ItemID: 278216, ItemName: "Bulwark of Lost Seasons"},
 		})
