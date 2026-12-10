@@ -303,6 +303,34 @@ func TestRaimentsOfConvictionAddSpellDamageAgainstUndead(t *testing.T) {
 	}
 }
 
+// A caster tier 1 set's 4-piece bonus adds spell damage against its creature type and no physical
+// damage: Manaflare Regalia's 1301079 and The Spiritcaller's Storm's 1301092, both against Elementals.
+func TestCasterTierOneFourPieceAddsOnlySpellDamageAgainstElementals(t *testing.T) {
+	for _, set := range []struct {
+		name  string
+		bonus int32
+		worn  map[proto.ItemSlot]int32
+	}{
+		{"Manaflare Regalia", 1301079, map[proto.ItemSlot]int32{
+			proto.ItemSlot_ItemSlotShoulder: 273906, proto.ItemSlot_ItemSlotHands: 273905,
+			proto.ItemSlot_ItemSlotLegs: 273904, proto.ItemSlot_ItemSlotFeet: 273907}},
+		{"The Spiritcaller's Storm", 1301092, map[proto.ItemSlot]int32{
+			proto.ItemSlot_ItemSlotShoulder: 276540, proto.ItemSlot_ItemSlotHands: 276539,
+			proto.ItemSlot_ItemSlotLegs: 276538, proto.ItemSlot_ItemSlotFeet: 276541}},
+	} {
+		sim, wearer := itemWearerAgainst(t, proto.Class_ClassShaman, setPieces(set.worn),
+			&proto.Target{Name: "elemental", Level: 60, MobType: proto.MobType_MobTypeElemental})
+		versus := wearer.AttackTables[sim.Encounter.ActiveTargetUnits[0].UnitIndex].VersusStats
+		want := spelldata.MustFind(set.bonus).EffectN(1).BaseValue()
+		if got := versus[stats.SpellDamage]; want == 0 || got != want {
+			t.Errorf("%s: with four pieces, %v spell damage against an Elemental, want %v", set.name, got, want)
+		}
+		if got := versus[stats.PhysicalDamage]; got != 0 {
+			t.Errorf("%s: with four pieces, %v physical damage against an Elemental, want 0", set.name, got)
+		}
+	}
+}
+
 // Arcane Infused Gem 19336 grants Arcane Infused 23721. A landed Aimed Shot leaves it. The next landed
 // Arcane Shot fires Arcane Detonation 23722 at every target and uses it.
 func TestArcaneInfusedGemDetonatesOnTheNextArcaneShot(t *testing.T) {

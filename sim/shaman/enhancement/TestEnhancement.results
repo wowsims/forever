@@ -1848,8 +1848,8 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-TheSpiritcaller'sRage"
  value: {
-  dps: 1013.77094
-  tps: 740.11898
+  dps: 1018.37065
+  tps: 743.33877
   dtps: 8.55805
   hps: 21.31611
  }
@@ -1857,8 +1857,8 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-TheSpiritcaller'sStorm"
  value: {
-  dps: 1020.36071
-  tps: 743.64824
+  dps: 1025.8343
+  tps: 747.47975
   dtps: 7.6303
   hps: 21.67194
  }

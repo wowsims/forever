@@ -142,8 +142,8 @@ func TestCooldownMultiplierModBelowZero(t *testing.T) {
 	}
 }
 
-// A flat reduction longer than the cooldown, such as Raiments of Conviction's 60 s off Devouring
-// Plague's 24 s, stops the cooldown at 0, and removing the mods gives back exactly what they took.
+// A flat reduction longer than the cooldown stops the cooldown at 0, and removing the mods gives back
+// exactly what they took.
 func TestCooldownFlatModStopsAtZero(t *testing.T) {
 	sim := SetupFakeRageSim()
 	fw := sim.Raid.Parties[0].Players[0].(*FakeRageWarrior)

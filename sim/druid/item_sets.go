@@ -36,9 +36,11 @@ var ItemSetGrovekeeperEclipse = core.NewItemSet(core.ItemSet{
 	Slots: sixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: parsedSetBonus(spelldata.MustFind(1300940)), // +1% hit
-		4: func(_ core.Agent, setBonusAura *core.Aura) {
+		4: func(agent core.Agent, setBonusAura *core.Aura) {
 			row := spelldata.MustFind(1301073)
 			shared.AttachSpellDamageVersus(setBonusAura, row).ExposeToAPL(row.ID)
+			// Increases damage and healing done by magical spells and effects by up to 14.
+			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, spelldata.MustFind(1335846))
 		},
 		5: parsedSetBonus(spelldata.MustFind(1301242)), // Insect Swarm lasts 4 sec longer
 	},
@@ -55,9 +57,9 @@ var ItemSetGrovekeeperFerocity = core.NewItemSet(core.ItemSet{
 	Name:  "Grovekeeper Ferocity",
 	Slots: sixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.ParsedSetBonus(spelldata.MustFind(1300934)), // +1% attack and casting speed
-		4: shared.ParsedSetBonus(spelldata.MustFind(1301075)), // +36 melee attack power against Demons
-		5: shared.ParsedSetBonus(spelldata.MustFind(1301247)), // Shifting Power cooldown -1 sec
+		2: shared.ParsedSetBonus(spelldata.MustFind(1300934)),                              // +1% attack and casting speed
+		4: shared.ParsedSetBonus(spelldata.MustFind(1301075), spelldata.MustFind(1335843)), // +36 melee attack power against Demons, +24 attack power
+		5: shared.ParsedSetBonus(spelldata.MustFind(1301247)),                              // Shifting Power cooldown -1 sec
 	},
 })
 

@@ -977,8 +977,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-GrovekeeperFerocity"
  value: {
-  dps: 833.97052
-  tps: 616.20562
+  dps: 839.99526
+  tps: 620.48318
   hps: 45.08917
  }
 }

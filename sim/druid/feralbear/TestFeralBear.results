@@ -1130,8 +1130,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperFerocity"
  value: {
-  dps: 502.70551
-  tps: 1759.14918
+  dps: 507.73752
+  tps: 1774.41125
   dtps: 280.28049
   hps: 151.52959
  }

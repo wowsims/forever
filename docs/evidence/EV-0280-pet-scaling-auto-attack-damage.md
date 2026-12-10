@@ -1,48 +1,49 @@
-# EV-0280: Pet Scaling's -20% auto attack damage after the 2026-12-08 hotfix
+# EV-0280: Pet Scaling's auto attack damage
 
-- Claim: A hunter pet's swing takes the -20% `A_MOD_AUTOATTACK_DAMAGE` of Hunter Pet Scaling (415429, effect 19). A
-  demon's swing does not yet take the same -20% of Warlock Pet Scaling (416189, effect 20). The owner ruled that
-  every pet takes it, as the demons' miss is a bug that is being fixed. A Sayaad swings for 0.698 of 2 s of the level
-  60 creature auto attack dps (72.54) plus its attack power, as before the hotfix.
-- Sources: in-game character sheet and combat log of one level 60 warlock (14/1/36, Unholy Power 1/5) with the same
-  Sayaad before and after the hotfix, in the Stockade; a second warlock's combat log (Unholy Power 5/5); Warcraft Logs,
-  §Count of the hunter pets
-- Game build: 1.60.1.71309, after the 2026-12-08 hotfix (push 114836); the demon was summoned again after the hotfix.
-- Date: 2026-12-02 and 2026-12-08
-- Pull request: #1477
+- Claim: A hunter pet's swing and a demon's swing take the `A_MOD_AUTOATTACK_DAMAGE` of Hunter Pet Scaling (415429)
+  and Warlock Pet Scaling (416189), -17% since push 114916.
+- Sources: Warcraft Logs, §Count of the hunter pets and §Count of the demons
+- Game build: 1.60.1.71139 to 1.60.1.71346 by report date; each count states its own
+- Date: 2026-12-01 to 2026-12-09
+- Pull request: #1477, #1497
 
-## The Sayaad
-
-Read the Sayaad's damage range off the pet sheet, and take the mean of its normal swings (no crits, no glancing
-blows) from the combat log. Keep the warlock's attack power and spell damage the same in both readings.
-
-| Reading                 | 2026-12-02 (before the hotfix) | 2026-12-08 (after the hotfix) |
-| ----------------------- | -----------------------------: | ----------------------------: |
-| Sheet damage range      |                     130 to 171 |                    133 to 174 |
-| Mean normal swing (log) |                          149.2 |               154.3 (40 hits) |
-| Sayaad attack power     |                            341 |                           341 |
-
-- Sayaad: 0.698 × 72.54 × 2 + 341 / 14 × 2, times Unholy Power's 1.02, gives 153.0, against 154.3 in the log. With
-  the -20% applied the same model gives 122.4.
-- Lash of Pain: 65, 50 plus 0.429 of the warlock's 34 spell damage, the same after the hotfix.
-- Second warlock: their demon's swings also fit the creature values as they stood before the hotfix.
+Both counts read the -20% the two spells stated before push 114916. No swing has been counted at -17%.
 
 ## Count of the hunter pets
 
-- Sources: Warcraft Logs; for each hunter, the latest report before the hotfix and one started after 18:45 UTC on
-  2026-12-08 (all fights)
+- Sources: Warcraft Logs; for each hunter, the latest report before the 2026-12-08 hotfix and one started after
+  18:45 UTC on 2026-12-08 (all fights)
 - Game build: 1.60.1.71309 for the reports after the hotfix; whether the players relogged is not recorded
 - Date: 2026-12-02 to 2026-12-08, about 20:00 UTC
+- Pull request: #1477
 
-Take the mean normal hit of the pet's melee swing, before and after the hotfix, for the same hunter and the same pet.
+Take the mean normal hit before armor of the pet's melee swing, before and after the hotfix, for the same hunter and
+the same pet. Leave out a hunter whose pet is not the same. Compare the gear and swing speed of each pair, and note
+each pair where either changed. Read the same hunters' hawks the same way as a control. A hawk's own scaling spell
+(1293586) states no auto attack damage.
 
-| Before           | After            | Level | Hits after | Mean before | Mean after | After over before |
-| ---------------- | ---------------- | ----- | ---------- | ----------- | ---------- | ----------------- |
-| fpxBZ4AWJgN9cHDM | gy7BXKWp4CNfzMtG | <60   | 189        | 311.5       | 240.3      | 0.771             |
-| z3ykDabrqtWKPxLF | bjGxMA6T3tKC7WJF | 60    | 20         | 235.4       | 188.6      | 0.801             |
-| aYLdZyPKXfkNWqc1 | ZkYhJ9vp3yr8FHGx | 60    | 990        | 137.7       | 92.5       | 0.672             |
+## Count of the demons
 
-The first two keep their gear and swing speed. The third changed two items and its swing speed. A fourth hunter
-(P9bZ8rW76D1YBxyH, a3nhky79LGdgz8m2) reads 1.431 and is left out, as it is not the same pet. Over all level 60 hunter
-pets, the median of the owners' means is 120.8 after the hotfix (13 owners) and 139.2 on 2026-12-07 (80 owners),
-0.868 of it. The hawks of the same hunters read 0.94 to 1.02, and a Sayaad in the same reports 1.002.
+- Sources: Warcraft Logs; for each level 60 warlock and period, the reports fetched for them: the longest (up to 4 h)
+  that shows max rank Firebolt or Lash of Pain, for at most 535 warlocks a period picked at random, and the reports
+  of earlier counts. The earlier period is the reports that ran between 21:45 UTC on 2026-12-01 and 18:30 UTC on
+  2026-12-08. The later period is the reports started from 20:00 UTC on 2026-12-08 to 15:47 UTC on 2026-12-09
+- Game build: 1.60.1.71139, 1.60.1.71309 from 2026-12-05 00:57 UTC, and 1.60.1.71346, not recorded for each report;
+  whether the players relogged is not recorded
+- Date: 2026-12-01 to 2026-12-09
+- Pull request: #1497
+
+For each owner and period, keep the report with the most Sayaad melee hits, and for Lash of Pain the one with the
+most Lash of Pain hits. Take the mean normal hit before armor in that report. Leave out a report with fewer than 20
+such hits. Take the median of the owners' means in each period.
+
+| Reports                              | Owners | Hits   | Median of the owners' means |
+| ------------------------------------ | ------ | ------ | --------------------------- |
+| 2026-12-01 21:45 to 2026-12-08 18:30 | 212    | 89,454 | 173.1                       |
+| From 2026-12-08 20:00                | 204    | 73,445 | 137.85                      |
+
+- Sayaad: the later median is 0.796 of the earlier one.
+- Sayaad, same owner: 17 owners have a report in both periods. Their later mean reads 0.726 to 0.888 of the earlier
+  one, median 0.795.
+- Lash of Pain, the control: its median reads 131.85 in the earlier period (174 owners) and 131.0 in the later one
+  (159 owners).

@@ -1917,8 +1917,8 @@ dps_results: {
 dps_results: {
  key: "TestElemental-AllItems-TheSpiritcaller'sStorm"
  value: {
-  dps: 856.7535
-  tps: 788.87492
+  dps: 865.60114
+  tps: 796.85499
  }
 }
 dps_results: {

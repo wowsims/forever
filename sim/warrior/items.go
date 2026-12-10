@@ -223,10 +223,12 @@ var tierOneSlots = []proto.ItemSlot{
 	proto.ItemSlot_ItemSlotFeet,
 }
 
-// Every aura the Tier 1 spells state has a row in the parse table, so each bonus is its spell parsed.
-func parsedSetBonus(row *spelldata.Spell) core.ApplySetBonus {
+// Every aura the Tier 1 spells state has a row in the parse table, so each bonus is its spells parsed.
+func parsedSetBonus(rows ...*spelldata.Spell) core.ApplySetBonus {
 	return func(agent core.Agent, setBonusAura *core.Aura) {
-		spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, row)
+		for _, row := range rows {
+			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, row)
+		}
 	}
 }
 
@@ -234,6 +236,7 @@ var (
 	battlegearGloryHaste         = spelldata.MustFind(1300968) // 2pc: attack speed, and cast speed, which no physical ability takes
 	battlegearGloryShoutCooldown = spelldata.MustFind(1301069) // 3pc: Intimidating Shout's cooldown
 	battlegearGloryHumanoidPower = spelldata.MustFind(1301095) // 4pc: attack power against Humanoids
+	battlegearGloryAttackPower   = spelldata.MustFind(1335843) // 4pc: attack power
 	battlegearGloryBloodrageCD   = spelldata.MustFind(1301721) // 5pc: Bloodrage's cooldown
 )
 
@@ -245,7 +248,7 @@ var ItemSetBattlegearOfGlory = core.NewItemSet(core.ItemSet{
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: parsedSetBonus(battlegearGloryHaste),
 		3: parsedSetBonus(battlegearGloryShoutCooldown),
-		4: parsedSetBonus(battlegearGloryHumanoidPower),
+		4: parsedSetBonus(battlegearGloryHumanoidPower, battlegearGloryAttackPower),
 		5: parsedSetBonus(battlegearGloryBloodrageCD),
 	},
 })

@@ -23,7 +23,7 @@ var (
 // https://www.wowhead.com/forever/item-set=2101/wildstalker-armor
 //
 // The game files ship four of the six pieces, so the 5-piece bonus waits on the head and chest the
-// ItemSet row lists. The 5-piece's mask names Aimed Shot alone. Multi-Shot shares its cooldown category.
+// ItemSet row lists.
 var ItemSetWildstalkerArmor = core.NewItemSet(core.ItemSet{
 	ID:   2101,
 	Name: "Wildstalker Armor",
@@ -36,10 +36,10 @@ var ItemSetWildstalkerArmor = core.NewItemSet(core.ItemSet{
 		proto.ItemSlot_ItemSlotFeet,
 	},
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.ParsedSetBonus(spelldata.MustFind(1300945)), // +1% attack and casting speed
-		3: shared.ParsedSetBonus(spelldata.MustFind(1301012)), // trap cooldowns -3 sec
-		4: shared.ParsedSetBonus(spelldata.MustFind(1301078)), // +36 melee attack power against Beasts
-		5: shared.ParsedSetBonus(spelldata.MustFind(1301252)), // Aimed Shot, Multi-Shot and Strider Kick cooldowns -1 sec
+		2: shared.ParsedSetBonus(spelldata.MustFind(1300945)),                              // +1% attack and casting speed
+		3: shared.ParsedSetBonus(spelldata.MustFind(1301012)),                              // trap cooldowns -3 sec
+		4: shared.ParsedSetBonus(spelldata.MustFind(1301078), spelldata.MustFind(1335843)), // +36 melee attack power against Beasts, +24 melee and ranged attack power
+		5: shared.ParsedSetBonus(spelldata.MustFind(1301252)),                              // Aimed Shot, Multi-Shot and Strider Kick cooldowns -1 sec
 	},
 })
 
