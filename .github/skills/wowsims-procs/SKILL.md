@@ -159,8 +159,10 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
     - scales the chance by target (Ironfoe)
     - halves the chance by area
     - adds a flat chance
-    - prices spell hits on their cast time (Highborne Research Tablet)
     - splits the procs (Bolt's Charged Eyeball)
+
+    Code that prices spell hits on their cast time and weapon hits on weapon speed takes no row here. Both roll the
+    spell's one procs per minute rate (Highborne Research Tablet, Scented Runewood Brooch).
 
     A row with no `Kind` leaves the gear with no rate and may leave `Source` empty. A row with a `Kind` states its
     `Rate`, with the status its `Source` gives (`tooltip` is the game files'). Gear listed unvalidated or missing its
