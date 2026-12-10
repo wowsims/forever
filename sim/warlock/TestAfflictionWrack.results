@@ -435,10 +435,10 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-DemonheartRaiment"
  value: {
-  dps: 991.60045
-  tps: 811.91149
+  dps: 1003.60439
+  tps: 821.51559
   dtps: 9.6307
-  hps: 78.64824
+  hps: 79.31271
  }
 }
 dps_results: {

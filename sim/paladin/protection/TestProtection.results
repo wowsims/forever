@@ -1488,8 +1488,8 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-JusticeBattlegear"
  value: {
-  dps: 389.7723
-  tps: 1246.8448
+  dps: 391.6849
+  tps: 1251.04922
   dtps: 331.97368
   hps: 34.41744
  }

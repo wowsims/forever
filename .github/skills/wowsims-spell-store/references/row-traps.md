@@ -26,8 +26,8 @@ _Source of truth:_ the rows themselves, which `go run ./tools/spelldata <id>` pr
   subtext carries the name, `discoverLadders` makes it the family's one rank and drops the leftovers. Without such a
   spell the family stays skipped as "missing rank 1" (Healing Grace, Judgement of the Crusader).
 - **The summons have ladders** because `discoverLadders` takes the "Summon" subtext, and the store carries
-  `SpellReagents` (`Spell.Reagents`, `ReagentCount`). Pet stats and the Warlock Pet Scaling amounts are not in the
-  game files and stay hand-kept (PR #331).
+  `SpellReagents` (`Spell.Reagents`, `ReagentCount`). Pet stats and Warlock Pet Scaling's stat shares are not in the
+  game files and stay hand-kept (PR #331). Its auto attack damage is, and the demons read it.
 
 ## Talents
 

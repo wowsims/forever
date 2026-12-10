@@ -10,18 +10,19 @@ import (
 // The spells ItemSetSpell names for each set's thresholds. None of them is a warlock class spell, so the
 // generated table carries no reference to them.
 var (
-	pvpSpellDamage    = spelldata.MustFind(14047)   // spell damage
-	pvpImmolateCast   = spelldata.MustFind(23047)   // Immolate's cast time and global cooldown
-	pvpStamina        = spelldata.MustFind(14467)   // Stamina
-	demoniacDamage    = spelldata.MustFind(9417)    // 2pc: spell damage
-	demoniacCorrupt   = spelldata.MustFind(24486)   // 3pc: Corruption's damage
-	demoniacDeathCoil = spelldata.MustFind(24487)   // 5pc: Death Coil's cooldown
-	doomcallerImmo    = spelldata.MustFind(26116)   // 3pc: Immolate's damage
-	doomcallerBolt    = spelldata.MustFind(26117)   // 5pc: Shadow Bolt's cost
-	unspokenPets      = spelldata.MustFind(26118)   // 3pc: the demons' damage
-	demonheartHit     = spelldata.MustFind(1300966) // 2pc: hit
-	demonheartDemons  = spelldata.MustFind(1301094) // 4pc: spell damage against Demons
-	demonheartLifeTap = spelldata.MustFind(1301715) // 5pc: Life Tap's mana
+	pvpSpellDamage       = spelldata.MustFind(14047)   // spell damage
+	pvpImmolateCast      = spelldata.MustFind(23047)   // Immolate's cast time and global cooldown
+	pvpStamina           = spelldata.MustFind(14467)   // Stamina
+	demoniacDamage       = spelldata.MustFind(9417)    // 2pc: spell damage
+	demoniacCorrupt      = spelldata.MustFind(24486)   // 3pc: Corruption's damage
+	demoniacDeathCoil    = spelldata.MustFind(24487)   // 5pc: Death Coil's cooldown
+	doomcallerImmo       = spelldata.MustFind(26116)   // 3pc: Immolate's damage
+	doomcallerBolt       = spelldata.MustFind(26117)   // 5pc: Shadow Bolt's cost
+	unspokenPets         = spelldata.MustFind(26118)   // 3pc: the demons' damage
+	demonheartHit        = spelldata.MustFind(1300966) // 2pc: hit
+	demonheartDemons     = spelldata.MustFind(1301094) // 4pc: spell damage against Demons
+	demonheartSpellPower = spelldata.MustFind(1335846) // 4pc: spell damage and healing
+	demonheartLifeTap    = spelldata.MustFind(1301715) // 5pc: Life Tap's mana
 )
 
 // The six slots of a cloth PvP set, and of Demonheart Raiment.
@@ -182,8 +183,9 @@ var ItemSetDemonheartRaiment = core.NewItemSet(core.ItemSet{
 	Slots: sixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: parsedSetBonus(demonheartHit),
-		4: func(_ core.Agent, setBonusAura *core.Aura) {
+		4: func(agent core.Agent, setBonusAura *core.Aura) {
 			shared.AttachSpellDamageVersus(setBonusAura, demonheartDemons)
+			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, demonheartSpellPower)
 		},
 		// "Your Life Tap generates 20% more Mana at no additional Health cost." No test wears it, since only
 		// four of the six pieces ship.

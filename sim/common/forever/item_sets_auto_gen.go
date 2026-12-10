@@ -1290,7 +1290,9 @@ func RegisterAllSetBonuses() {
 		3: {1301047},
 		// Increases Attack Power against Humanoids by 36.
 		// https://www.wowhead.com/forever/spell=1301088
-		4: {1301088},
+		// +24 Attack Power.
+		// https://www.wowhead.com/forever/spell=1335843
+		4: {1301088, 1335843},
 		// Reduces the cost of your Eviscerate and Death Mark abilities by 5 Energy.
 		// https://www.wowhead.com/forever/spell=1301708
 		5: {1301708},
@@ -1316,23 +1318,6 @@ func RegisterAllSetBonuses() {
 		// Reduces the cooldown of your Riptide spell by 1 sec.
 		// https://www.wowhead.com/forever/spell=1301713
 		5: {1301713},
-	})
-
-	// The Spiritcaller's Storm
-	// https://www.wowhead.com/forever/item-set=2111
-	shared.NewParsedItemSet(2111, "The Spiritcaller's Storm", []proto.ItemSlot{proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
-		// Improves your chance to hit by 1.0%.
-		// https://www.wowhead.com/forever/spell=1300959
-		2: {1300959},
-		// Reduces the cooldown of your Earthbind Totem spell by 2 sec.
-		// https://www.wowhead.com/forever/spell=1301053
-		3: {1301053},
-		// Increases damage done by your spells and effects by up to 21 when fighting Elementals.
-		// https://www.wowhead.com/forever/spell=1301092
-		4: {1301092},
-		// Reduces the cooldown of your Lightning Mastery spell by 30 sec.
-		// https://www.wowhead.com/forever/spell=1301711
-		5: {1301711},
 	})
 
 	// Grovekeeper Raiment

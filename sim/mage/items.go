@@ -140,6 +140,7 @@ var (
 	manaflareHit          = spelldata.MustFind(1300947) // 2pc: hit
 	manaflareCounterspell = spelldata.MustFind(1301013) // 3pc: Counterspell's cooldown
 	manaflareElementals   = spelldata.MustFind(1301079) // 4pc: spell damage against Elementals
+	manaflareSpellPower   = spelldata.MustFind(1335846) // 4pc: spell damage and healing
 	manaflareFiveSet      = spelldata.MustFind(1301488) // 5pc: Arcane Power's cooldown, Combustion's charges, Fingers of Frost's chance
 )
 
@@ -159,7 +160,10 @@ var ItemSetManaflareRegalia = core.NewItemSet(core.ItemSet{
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(manaflareHit),
 		3: shared.ParsedSetBonus(manaflareCounterspell),
-		4: shared.ParsedSetBonus(manaflareElementals),
+		4: func(agent core.Agent, setBonusAura *core.Aura) {
+			shared.AttachSpellDamageVersus(setBonusAura, manaflareElementals).ExposeToAPL(manaflareElementals.ID)
+			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, manaflareSpellPower)
+		},
 		// "Reduces the cooldown on Arcane Power by 60 sec, causes Combustion to last until you have dealt 4
 		// critical strikes, and increases your chance to trigger Fingers of Frost by 5%."
 		//

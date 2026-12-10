@@ -85,6 +85,16 @@ var ItemSetGiftOfTheGatheringStorm = core.NewItemSet(core.ItemSet{
 	},
 })
 
+// The six slots of a Spiritcaller set.
+var spiritcallerSlots = []proto.ItemSlot{
+	proto.ItemSlot_ItemSlotHead,
+	proto.ItemSlot_ItemSlotShoulder,
+	proto.ItemSlot_ItemSlotChest,
+	proto.ItemSlot_ItemSlotHands,
+	proto.ItemSlot_ItemSlotLegs,
+	proto.ItemSlot_ItemSlotFeet,
+}
+
 // Tier 1 - Enhancement
 // https://www.wowhead.com/forever/item-set=2110/the-spiritcallers-rage
 //
@@ -92,20 +102,36 @@ var ItemSetGiftOfTheGatheringStorm = core.NewItemSet(core.ItemSet{
 // waits on the head and chest the ItemSet row lists. The 3-piece bonus widens the earth and air
 // totems' radius, which the sim does not model.
 var ItemSetTheSpiritcallersRage = core.NewItemSet(core.ItemSet{
-	ID:   2110,
-	Name: "The Spiritcaller's Rage",
-	Slots: []proto.ItemSlot{
-		proto.ItemSlot_ItemSlotHead,
-		proto.ItemSlot_ItemSlotShoulder,
-		proto.ItemSlot_ItemSlotChest,
-		proto.ItemSlot_ItemSlotHands,
-		proto.ItemSlot_ItemSlotLegs,
-		proto.ItemSlot_ItemSlotFeet,
-	},
+	ID:    2110,
+	Name:  "The Spiritcaller's Rage",
+	Slots: spiritcallerSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.ParsedSetBonus(spelldata.MustFind(1300957)), // +1% attack and casting speed
-		4: shared.ParsedSetBonus(spelldata.MustFind(1301090)), // +36 melee attack power against Elementals
-		5: shared.ParsedSetBonus(spelldata.MustFind(1301709)), // Stormstrike cooldown -0.5 sec
+		2: shared.ParsedSetBonus(spelldata.MustFind(1300957)),                              // +1% attack and casting speed
+		4: shared.ParsedSetBonus(spelldata.MustFind(1301090), spelldata.MustFind(1335843)), // +36 melee attack power against Elementals, +24 attack power
+		5: shared.ParsedSetBonus(spelldata.MustFind(1301709)),                              // Stormstrike cooldown -0.5 sec
+	},
+})
+
+// Tier 1 - Elemental
+// https://www.wowhead.com/forever/item-set=2111/the-spiritcallers-storm
+//
+// The game files ship four of the six pieces (shoulders, hands, legs, feet), so the 5-piece bonus
+// waits on the head and chest the ItemSet row lists.
+var ItemSetTheSpiritcallersStorm = core.NewItemSet(core.ItemSet{
+	ID:    2111,
+	Name:  "The Spiritcaller's Storm",
+	Slots: spiritcallerSlots,
+	Bonuses: map[int32]core.ApplySetBonus{
+		2: shared.ParsedSetBonus(spelldata.MustFind(1300959)), // +1% hit
+		3: shared.ParsedSetBonus(spelldata.MustFind(1301053)), // Earthbind Totem cooldown -2 sec
+		4: func(agent core.Agent, setBonusAura *core.Aura) {
+			// Increases damage done by your spells and effects by up to 21 when fighting Elementals.
+			row := spelldata.MustFind(1301092)
+			shared.AttachSpellDamageVersus(setBonusAura, row).ExposeToAPL(row.ID)
+			// Increases damage and healing done by magical spells and effects by up to 14.
+			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, spelldata.MustFind(1335846))
+		},
+		5: shared.ParsedSetBonus(spelldata.MustFind(1301711)), // Lightning Mastery cooldown -30 sec
 	},
 })
 
