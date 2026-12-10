@@ -364,10 +364,9 @@ func init() {
 // Forever.
 // const depletedEyeOfInfluenceChance = 0 // TODO: waiting for PPM data
 
-// Bulwark of Lost Seasons' damage spell in each season. The season of a spell is assumed from the school its
-// tooltip names. Not in game files.
-// TODO: Ingame test needed -- which spell each season casts, and whether winter's 1306679 hits as Frost, as its
-// tooltip says, or as Shadow, its school in the game files.
+// Bulwark of Lost Seasons' damage spell in each season, assumed from the school its tooltip names, which the
+// table notes. Not in game files.
+// TODO: Ingame test needed -- which spells spring, summer and autumn cast.
 var bulwarkSeasons = []struct {
 	season  proto.AreaType
 	spellID int32
