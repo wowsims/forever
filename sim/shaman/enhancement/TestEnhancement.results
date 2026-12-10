@@ -325,6 +325,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 1053.32557
+  tps: 764.24259
+  dtps: 7.68024
+  hps: 21.97694
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 1052.43023
@@ -1929,28 +1938,28 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-TheSpiritcaller"
  value: {
-  dps: 956.12416
-  tps: 698.837
-  dtps: 8.28015
-  hps: 20.77389
+  dps: 962.27089
+  tps: 702.95732
+  dtps: 8.03762
+  hps: 20.79083
  }
 }
 dps_results: {
  key: "TestEnhancement-AllItems-TheSpiritcaller'sRage"
  value: {
-  dps: 999.50938
-  tps: 730.33594
-  dtps: 8.59603
-  hps: 21.23139
+  dps: 1005.02169
+  tps: 734.16362
+  dtps: 8.45757
+  hps: 21.18056
  }
 }
 dps_results: {
  key: "TestEnhancement-AllItems-TheSpiritcaller'sStorm"
  value: {
-  dps: 1002.46104
-  tps: 732.78263
-  dtps: 9.51861
-  hps: 21.60417
+  dps: 1006.16978
+  tps: 735.10625
+  dtps: 8.87511
+  hps: 21.55333
  }
 }
 dps_results: {

@@ -357,6 +357,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 914.72884
+  tps: 836.34755
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 916.66407
@@ -1994,22 +2001,22 @@ dps_results: {
 dps_results: {
  key: "TestElemental-AllItems-TheSpiritcaller"
  value: {
-  dps: 788.62002
-  tps: 730.1219
+  dps: 791.58814
+  tps: 732.61921
  }
 }
 dps_results: {
  key: "TestElemental-AllItems-TheSpiritcaller'sRage"
  value: {
-  dps: 769.50552
-  tps: 715.43662
+  dps: 774.18694
+  tps: 719.71805
  }
 }
 dps_results: {
  key: "TestElemental-AllItems-TheSpiritcaller'sStorm"
  value: {
-  dps: 854.27232
-  tps: 787.71004
+  dps: 860.39522
+  tps: 793.7581
  }
 }
 dps_results: {

@@ -271,6 +271,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAfflictionWrack-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 989.2429
+  tps: 811.30462
+  dtps: 9.32252
+  hps: 78.37449
+ }
+}
+dps_results: {
  key: "TestAfflictionWrack-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 993.0738
@@ -453,10 +462,10 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-DemonheartRaiment"
  value: {
-  dps: 979.24284
-  tps: 802.14682
-  dtps: 9.36943
-  hps: 80.76138
+  dps: 984.86411
+  tps: 806.32141
+  dtps: 9.37529
+  hps: 80.88621
  }
 }
 dps_results: {

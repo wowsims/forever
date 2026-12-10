@@ -363,6 +363,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 489.49414
+  tps: 1718.51718
+  dtps: 266.33268
+  hps: 151.96358
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 483.86646
@@ -1157,37 +1166,37 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperEclipse"
  value: {
-  dps: 470.12079
-  tps: 1651.34481
-  dtps: 324.73597
-  hps: 146.57444
+  dps: 472.54568
+  tps: 1657.78151
+  dtps: 325.04051
+  hps: 145.56481
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperFerocity"
  value: {
-  dps: 512.48902
-  tps: 1775.06623
-  dtps: 299.48601
-  hps: 142.89832
+  dps: 516.61678
+  tps: 1795.56296
+  dtps: 294.8146
+  hps: 145.83162
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperRage"
  value: {
-  dps: 519.45886
-  tps: 1791.41545
-  dtps: 259.59716
-  hps: 141.56532
+  dps: 516.12707
+  tps: 1785.02381
+  dtps: 252.79635
+  hps: 143.01214
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperRaiment"
  value: {
-  dps: 448.55491
-  tps: 1589.64053
-  dtps: 328.17942
-  hps: 143.6179
+  dps: 445.12862
+  tps: 1579.09422
+  dtps: 323.68913
+  hps: 144.36947
  }
 }
 dps_results: {
