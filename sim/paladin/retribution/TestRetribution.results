@@ -145,6 +145,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-BarkoftheScale-278476"
+ value: {
+  dps: 948.04352
+  tps: 774.08186
+  dtps: 5.35198
+  hps: 40.03563
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-BarovianFamilySword-14541"
  value: {
   dps: 873.51129
@@ -394,6 +403,15 @@ dps_results: {
   tps: 690.32385
   dtps: 6.57876
   hps: 41.95585
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-Chillhowl'sDominion-279493"
+ value: {
+  dps: 937.52067
+  tps: 781.10104
+  dtps: 5.51999
+  hps: 40.88879
  }
 }
 dps_results: {
@@ -1308,28 +1326,28 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-JusticeArmor"
  value: {
-  dps: 896.75419
-  tps: 732.45274
-  dtps: 5.31056
-  hps: 40.36511
+  dps: 848.75993
+  tps: 694.50724
+  dtps: 5.85822
+  hps: 40.31122
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-JusticeBattlegear"
  value: {
-  dps: 943.06317
-  tps: 770.66489
-  dtps: 5.50989
-  hps: 41.92479
+  dps: 942.53784
+  tps: 771.00558
+  dtps: 6.48919
+  hps: 41.95418
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-JusticeBattleplate"
  value: {
-  dps: 923.56546
-  tps: 755.57284
-  dtps: 6.31777
-  hps: 42.35294
+  dps: 861.53602
+  tps: 706.34559
+  dtps: 7.12904
+  hps: 41.74864
  }
 }
 dps_results: {
@@ -1424,6 +1442,15 @@ dps_results: {
 }
 dps_results: {
  key: "TestRetribution-AllItems-LibramofLight-23006"
+ value: {
+  dps: 948.97273
+  tps: 775.22899
+  dtps: 5.51966
+  hps: 40.84011
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-LibramoftheWildSky-278278"
  value: {
   dps: 948.97273
   tps: 775.22899
@@ -1618,6 +1645,15 @@ dps_results: {
   tps: 775.46564
   dtps: 5.22264
   hps: 40.03563
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-MoonmistMask-278929"
+ value: {
+  dps: 913.54924
+  tps: 731.25299
+  dtps: 5.39803
+  hps: 39.55072
  }
 }
 dps_results: {
@@ -1828,12 +1864,30 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-RingofRootandStar-278506"
+ value: {
+  dps: 946.9527
+  tps: 773.23299
+  dtps: 5.09313
+  hps: 40.37177
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-RingofSaviors-1447"
  value: {
   dps: 937.97439
   tps: 765.99859
   dtps: 5.09313
   hps: 40.37075
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-RobeofVeiledStars-278299"
+ value: {
+  dps: 927.24417
+  tps: 728.10451
+  dtps: 5.52394
+  hps: 40.82181
  }
 }
 dps_results: {
@@ -1851,6 +1905,15 @@ dps_results: {
   dps: 953.61256
   tps: 779.09014
   dtps: 5.10521
+  hps: 40.03563
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-ScaleoftheGods"
+ value: {
+  dps: 948.04352
+  tps: 774.08186
+  dtps: 5.35198
   hps: 40.03563
  }
 }
@@ -1879,6 +1942,15 @@ dps_results: {
   tps: 775.60688
   dtps: 4.00833
   hps: 40.03563
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-SeedofEternity-278208"
+ value: {
+  dps: 948.30935
+  tps: 774.35933
+  dtps: 5.35381
+  hps: 40.37021
  }
 }
 dps_results: {
@@ -1936,12 +2008,30 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-ShardoftheScale-17064"
+ value: {
+  dps: 948.15685
+  tps: 773.23993
+  dtps: 4.40431
+  hps: 40.03563
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-ShimmeringPlatinumWarhammer-15418"
  value: {
   dps: 910.73657
   tps: 746.05961
   dtps: 6.36157
   hps: 43.04706
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-SkywardenPendant-278298"
+ value: {
+  dps: 965.70723
+  tps: 788.73679
+  dtps: 5.98087
+  hps: 41.87171
  }
 }
 dps_results: {
@@ -2359,6 +2449,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-ThornrotTreads-278238"
+ value: {
+  dps: 936.59302
+  tps: 765.35828
+  dtps: 5.57966
+  hps: 41.02581
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-Thunderbrew'sBootFlask-744"
  value: {
   dps: 952.72913
@@ -2419,6 +2518,15 @@ dps_results: {
   tps: 775.96795
   dtps: 5.35198
   hps: 40.03563
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-Vaelorian'sClutches-278264"
+ value: {
+  dps: 931.78025
+  tps: 761.44927
+  dtps: 5.43957
+  hps: 41.05167
  }
 }
 dps_results: {

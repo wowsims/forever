@@ -76,6 +76,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestArcane-AllItems-AncientCornerstoneGrimoire-17067"
+ value: {
+  dps: 846.12368
+  tps: 718.49199
+ }
+}
+dps_results: {
  key: "TestArcane-AllItems-AnkhofLife-1713"
  value: {
   dps: 827.92443
@@ -112,6 +119,13 @@ dps_results: {
 }
 dps_results: {
  key: "TestArcane-AllItems-BadgeoftheSwarmguard-21670"
+ value: {
+  dps: 831.20633
+  tps: 721.60457
+ }
+}
+dps_results: {
+ key: "TestArcane-AllItems-BarkoftheScale-278476"
  value: {
   dps: 831.20633
   tps: 721.60457
@@ -424,6 +438,13 @@ dps_results: {
  value: {
   dps: 777.4636
   tps: 676.83474
+ }
+}
+dps_results: {
+ key: "TestArcane-AllItems-Eluvi'tor-284042"
+ value: {
+  dps: 778.50421
+  tps: 676.20318
  }
 }
 dps_results: {
@@ -1024,8 +1045,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-ManaflareRegalia"
  value: {
-  dps: 820.86002
-  tps: 709.41179
+  dps: 826.81299
+  tps: 714.12249
  }
 }
 dps_results: {
@@ -1156,10 +1177,31 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestArcane-AllItems-RingofRootandStar-278506"
+ value: {
+  dps: 818.20303
+  tps: 709.7702
+ }
+}
+dps_results: {
  key: "TestArcane-AllItems-RingofSaviors-1447"
  value: {
   dps: 818.20303
   tps: 709.7702
+ }
+}
+dps_results: {
+ key: "TestArcane-AllItems-RobeofVeiledStars-278299"
+ value: {
+  dps: 811.70633
+  tps: 676.28336
+ }
+}
+dps_results: {
+ key: "TestArcane-AllItems-Rumination-278218"
+ value: {
+  dps: 777.4636
+  tps: 676.83474
  }
 }
 dps_results: {
@@ -1174,6 +1216,13 @@ dps_results: {
  value: {
   dps: 777.4636
   tps: 676.83474
+ }
+}
+dps_results: {
+ key: "TestArcane-AllItems-ScaleoftheGods"
+ value: {
+  dps: 831.20633
+  tps: 721.60457
  }
 }
 dps_results: {
@@ -1195,6 +1244,13 @@ dps_results: {
  value: {
   dps: 831.48336
   tps: 723.4629
+ }
+}
+dps_results: {
+ key: "TestArcane-AllItems-SeedofEternity-278208"
+ value: {
+  dps: 831.20633
+  tps: 721.60457
  }
 }
 dps_results: {
@@ -1226,6 +1282,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestArcane-AllItems-ShardoftheScale-17064"
+ value: {
+  dps: 828.13069
+  tps: 718.86785
+ }
+}
+dps_results: {
  key: "TestArcane-AllItems-ShortswordofVengeance-754"
  value: {
   dps: 777.4636
@@ -1237,6 +1300,13 @@ dps_results: {
  value: {
   dps: 777.4636
   tps: 676.83474
+ }
+}
+dps_results: {
+ key: "TestArcane-AllItems-SkywardenPendant-278298"
+ value: {
+  dps: 820.95301
+  tps: 711.44107
  }
 }
 dps_results: {
@@ -1447,6 +1517,13 @@ dps_results: {
  value: {
   dps: 831.20633
   tps: 721.60457
+ }
+}
+dps_results: {
+ key: "TestArcane-AllItems-Vis'kagtheBloodletter-17075"
+ value: {
+  dps: 777.4636
+  tps: 676.83474
  }
 }
 dps_results: {
