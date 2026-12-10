@@ -619,7 +619,8 @@ func simmableItemFilter(_ int32, item *proto.UIItem) bool {
 	if item.ScalingOptions[0].Ilvl == 0 {
 		fmt.Printf("Missing ilvl: %s\n", item.Name)
 	}
-	// A level 60 character wears no green below the item effect floor. Rares and epics stay at every level.
+	// A green below the item effect floor is leveling gear, and the ones a level 60 character wears are in
+	// ItemAllowList. Rares and epics stay at every level.
 	if item.Quality < proto.ItemQuality_ItemQualityRare && item.ScalingOptions[0].Ilvl < core.MinEffectItemLevel {
 		return false
 	}
