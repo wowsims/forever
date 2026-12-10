@@ -17,6 +17,7 @@ import { distinct } from '@sim/utils/collections';
 import { randomUUID } from '@sim/utils/misc';
 
 import { trackEvent, type TrackEventProps } from '../../../../../tracking/utils';
+import { creatureFamiliesOf, setMobType } from '../../../model/conditions';
 import { targetFlag } from '../../../model/target_flags';
 
 export const mobTypeEnumValues = [
@@ -30,49 +31,6 @@ export const mobTypeEnumValues = [
 	MobType.MobTypeMechanical,
 	MobType.MobTypeUndead,
 ].map(value => ({ name: translateMobType(value), value }));
-
-// The families each mob type holds. Aquatic spans beasts, elementals and humanoids, Serpentine beasts and humanoids,
-// Troll humanoids and undead.
-const creatureFamiliesByMobType: Partial<Record<MobType, ReadonlyArray<CreatureFamily>>> = {
-	[MobType.MobTypeBeast]: [
-		CreatureFamily.CreatureFamilyAquatic,
-		CreatureFamily.CreatureFamilyDinosaur,
-		CreatureFamily.CreatureFamilySerpentine,
-		CreatureFamily.CreatureFamilySwine,
-		CreatureFamily.CreatureFamilyWolf,
-	],
-	[MobType.MobTypeDemon]: [CreatureFamily.CreatureFamilySatyr],
-	[MobType.MobTypeElemental]: [
-		CreatureFamily.CreatureFamilyEarthElemental,
-		CreatureFamily.CreatureFamilyFireElemental,
-		CreatureFamily.CreatureFamilyPlant,
-		CreatureFamily.CreatureFamilyAquatic,
-	],
-	[MobType.MobTypeGiant]: [CreatureFamily.CreatureFamilyMountainGiant],
-	[MobType.MobTypeHumanoid]: [
-		CreatureFamily.CreatureFamilyDwarf,
-		CreatureFamily.CreatureFamilyFurbolg,
-		CreatureFamily.CreatureFamilyMurloc,
-		CreatureFamily.CreatureFamilyNaga,
-		CreatureFamily.CreatureFamilyOgre,
-		CreatureFamily.CreatureFamilyOrc,
-		CreatureFamily.CreatureFamilySerpentine,
-		CreatureFamily.CreatureFamilyTroll,
-		CreatureFamily.CreatureFamilyWorgen,
-		CreatureFamily.CreatureFamilyAquatic,
-	],
-	[MobType.MobTypeUndead]: [CreatureFamily.CreatureFamilyTroll],
-};
-
-export const creatureFamiliesOf = (mobType: MobType): ReadonlyArray<CreatureFamily> => creatureFamiliesByMobType[mobType] ?? [];
-
-/** A family the new mob type does not hold is cleared. */
-export const setMobType = (target: TargetProto, mobType: MobType) => {
-	target.mobType = mobType;
-	if (!creatureFamiliesOf(mobType).includes(target.creatureFamily)) {
-		target.creatureFamily = CreatureFamily.CreatureFamilyUnknown;
-	}
-};
 
 const spellSchoolValues = [
 	SpellSchool.SpellSchoolPhysical,
@@ -171,21 +129,31 @@ export const mobTypeConfig = ({ encounter, targetIndex, getTarget }: TargetField
 	},
 });
 
-export const creatureFamilyConfig = ({ encounter, targetIndex, getTarget }: TargetFieldContext, mobType: MobType): ChoiceFieldConfig<null> => ({
-	id: targetId(targetIndex, 'creature-family'),
-	label: i18n.t('settings_tab.encounter.creature_family.label'),
-	labelTooltip: i18n.t('settings_tab.encounter.creature_family.tooltip'),
-	values: [CreatureFamily.CreatureFamilyUnknown, ...creatureFamiliesOf(mobType)].map(value => ({ name: translateCreatureFamily(value), value })),
-	storeSubscribe: onTargets(encounter),
-	getValue: () => getTarget().creatureFamily,
-	setValue: (_: null, newValue: number) => {
-		trackEvent({ action: 'settings', category: 'targets', label: 'creature_family', value: newValue });
-		encounter.modifyTarget(targetIndex, target => {
-			target.creatureFamily = newValue;
-		});
-	},
-	enableWhen: () => creatureFamiliesOf(mobType).length > 0,
-});
+/** The families the mob type holds, and the target's own when the type does not hold it. */
+export const creatureFamilyValues = (mobType: MobType, family: CreatureFamily) =>
+	distinct([CreatureFamily.CreatureFamilyUnknown, ...creatureFamiliesOf(mobType), family]).map(value => ({ name: translateCreatureFamily(value), value }));
+
+export const creatureFamilyConfig = (
+	{ encounter, targetIndex, getTarget }: TargetFieldContext,
+	{ mobType, creatureFamily }: TargetProto,
+): ChoiceFieldConfig<null> => {
+	const values = creatureFamilyValues(mobType, creatureFamily);
+	return {
+		id: targetId(targetIndex, 'creature-family'),
+		label: i18n.t('settings_tab.encounter.creature_family.label'),
+		labelTooltip: i18n.t('settings_tab.encounter.creature_family.tooltip'),
+		values,
+		storeSubscribe: onTargets(encounter),
+		getValue: () => getTarget().creatureFamily,
+		setValue: (_: null, newValue: number) => {
+			trackEvent({ action: 'settings', category: 'targets', label: 'creature_family', value: newValue });
+			encounter.modifyTarget(targetIndex, target => {
+				target.creatureFamily = newValue;
+			});
+		},
+		enableWhen: () => values.length > 1,
+	};
+};
 
 export const tankIndexConfig = ({ encounter, targetIndex, getTarget }: TargetFieldContext): ChoiceFieldConfig<null> => ({
 	id: targetId(targetIndex, 'tanked-by'),

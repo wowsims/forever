@@ -253,6 +253,17 @@ describe('TargetsPicker', () => {
 		expect(encounter.targets[0].creatureFamily).toBe(CreatureFamily.CreatureFamilyUnknown);
 	});
 
+	it('shows a family that the mob type does not hold, and lets it be cleared', async () => {
+		const encounter = new FakeEncounter([TargetProto.create({ creatureFamily: CreatureFamily.CreatureFamilyAquatic })]);
+		mount(encounter);
+		const family = document.getElementById('target-0-picker-creature-family')!;
+		expect(family.textContent).toBe(`family-${CreatureFamily.CreatureFamilyAquatic}`);
+
+		await userEvent.click(family);
+		await userEvent.click(screen.getByRole('option', { name: `family-${CreatureFamily.CreatureFamilyUnknown}` }));
+		expect(encounter.targets[0].creatureFamily).toBe(CreatureFamily.CreatureFamilyUnknown);
+	});
+
 	it('keeps a picked creature family that the new mob type holds', async () => {
 		const encounter = new FakeEncounter([TargetProto.create({ mobType: MobType.MobTypeHumanoid })]);
 		mount(encounter);

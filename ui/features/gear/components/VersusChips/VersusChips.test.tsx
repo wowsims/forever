@@ -2,13 +2,21 @@ import { PlayerStats, VersusEffect, VersusEffectKind } from '@generated/proto/ap
 import { AreaStats, AreaType, CreatureFamily, MobType, MobTypeStats, ScalingItemProperties, SpellSchool, Stat, Target } from '@generated/proto/common';
 import { UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
+import { SimHostProvider } from '@sim/context/SimHostContext';
 import { createSimStore, patchSlice, PLAYER_FIELDS, type PlayerSlice, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
-import { act, fireEvent, screen } from '@testing-library/react';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import english from '../../../../../assets/locales/en/translation.json';
 import { VersusChips } from './VersusChips';
+
+vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
+
+const hasHover = vi.hoisted(() => vi.fn(() => true));
+vi.mock('../../../../shared/pointer', async importOriginal => ({ ...(await importOriginal<object>()), hasHover }));
 
 const KEY = 0;
 
@@ -43,12 +51,13 @@ const chips = () =>
 	screen.queryAllByTestId('gear-versus-chip').map(chip => ({
 		text: chip.textContent,
 		state: chip.dataset.state,
-		description: document.getElementById(chip.getAttribute('aria-describedby')!)!.textContent,
+		description: document.getElementById(chip.getAttribute('aria-describedby')!)!.textContent!.replace(/\. Click to .*$/, ''),
 	}));
 
 // The test setup loads no locale, so the English strings are added to show the names and reasons the chips read.
 describe('VersusChips', () => {
 	beforeAll(() => {
+		serveDatabase();
 		i18n.addResourceBundle('en', 'translation', english, true, true);
 	});
 	afterAll(() => {
@@ -92,7 +101,7 @@ describe('VersusChips', () => {
 		const wolf = screen.getAllByTestId('gear-versus-chip')[1];
 		expect(wolf.dataset.state).toBe('on');
 		fireEvent.mouseEnter(wolf);
-		expect((await screen.findByRole('tooltip')).textContent).toBe('Against Wolf×1.5 damageActive: target is Wolf');
+		expect((await screen.findByRole('tooltip')).textContent).toBe('Against Wolf×1.5 damageActive: target is WolfClick to clear Wolf');
 	});
 
 	it("shows the worn item's area factor on its area chip, after the area's stats", async () => {
@@ -108,7 +117,7 @@ describe('VersusChips', () => {
 
 		fireEvent.mouseEnter(screen.getAllByTestId('gear-versus-chip')[2]);
 		expect((await screen.findByRole('tooltip')).textContent).toBe(
-			'In Snowy+28 Attack PowerProcs after half the hitsActive: the encounter is in a Snowy area',
+			'In Snowy+28 Attack PowerProcs after half the hitsActive: the encounter is in a Snowy areaClick to clear Snowy',
 		);
 	});
 
@@ -129,7 +138,50 @@ describe('VersusChips', () => {
 			['off', '57 Shadow damage. Inactive: Winter is not set for the encounter'],
 		]);
 		fireEvent.mouseEnter(screen.getAllByTestId('gear-versus-chip')[0]);
-		expect((await screen.findByRole('tooltip')).textContent).toBe('Summer1–113 Fire damageActive: Summer is set for the encounter');
+		expect((await screen.findByRole('tooltip')).textContent).toBe('Summer1–113 Fire damageActive: Summer is set for the encounterClick to clear Summer');
+	});
+
+	it('sets what it names for the whole encounter on a click, and clears it on the next', async () => {
+		const { sim, host } = await makeIndividualSim();
+		sim.encounter.setTargets([target(MobType.MobTypeUndead), target(MobType.MobTypeMechanical)]);
+		render(
+			<SimHostProvider host={host}>
+				<VersusChips item={ITEM} />
+			</SimHostProvider>,
+		);
+		const undead = () => screen.getAllByTestId('gear-versus-chip')[0];
+		const pressed = () => [undead().textContent, undead().getAttribute('aria-pressed')];
+		expect(pressed()).toEqual(['Undead 1/2', 'mixed']);
+
+		await userEvent.click(undead());
+		expect(pressed()).toEqual(['Undead', 'true']);
+		expect(sim.encounter.getTargets().map(({ mobType }) => mobType)).toEqual([MobType.MobTypeUndead, MobType.MobTypeUndead]);
+
+		await userEvent.click(undead());
+		expect(pressed()).toEqual(['Undead', 'false']);
+		expect(sim.encounter.getTargets().map(({ mobType }) => mobType)).toEqual([MobType.MobTypeUnknown, MobType.MobTypeUnknown]);
+	});
+
+	it('opens the tooltip on the first tap and toggles on the second where nothing hovers', async () => {
+		hasHover.mockReturnValue(false);
+		const { sim, host } = await makeIndividualSim();
+		sim.encounter.setTargets([target(MobType.MobTypeMechanical)]);
+		render(
+			<SimHostProvider host={host}>
+				<VersusChips item={ITEM} />
+			</SimHostProvider>,
+		);
+		const undead = screen.getAllByTestId('gear-versus-chip')[0];
+
+		fireEvent.click(undead);
+		await waitFor(() => expect(screen.getByRole('tooltip').textContent).toContain('Click to set every target to Undead'));
+		expect(sim.encounter.getTargets()[0].mobType).toBe(MobType.MobTypeMechanical);
+
+		await waitFor(() => {
+			fireEvent.click(undead);
+			expect(sim.encounter.getTargets()[0].mobType).toBe(MobType.MobTypeUndead);
+		});
+		hasHover.mockReturnValue(true);
 	});
 
 	it('shows nothing for an item that names no kind of target or area', () => {

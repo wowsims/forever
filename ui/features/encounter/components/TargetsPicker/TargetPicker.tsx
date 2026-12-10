@@ -95,8 +95,8 @@ export const TargetPicker = ({ encounter, targetIndex }: TargetPickerProps) => {
 	const ai = useMemo(() => aiConfig(context), [context]);
 	const level = useMemo(() => levelConfig(context), [context]);
 	const mobType = useMemo(() => mobTypeConfig(context), [context]);
-	const targetMobType = useStoreSubscribe(subscribeEncounterField(encounter, 'targets'), () => context.getTarget().mobType);
-	const creatureFamily = useMemo(() => creatureFamilyConfig(context, targetMobType), [context, targetMobType]);
+	const target = useStoreSubscribe(subscribeEncounterField(encounter, 'targets'), () => context.getTarget());
+	const creatureFamily = useMemo(() => creatureFamilyConfig(context, target), [context, target]);
 	const tankIndex = useMemo(() => tankIndexConfig(context), [context]);
 	const defenses = useMemo(
 		() => [Stat.StatHealth, Stat.StatArmor, ...(showThreatMetrics ? [Stat.StatBlockValue] : [])].map(stat => statConfig(context, stat)),
@@ -118,7 +118,7 @@ export const TargetPicker = ({ encounter, targetIndex }: TargetPickerProps) => {
 					<ConnectedChoiceField modObject={null} config={ai} />
 					<ConnectedChoiceField modObject={null} config={mobType} />
 					{/* The key remounts the field: a select whose options change while mounted writes its first value back. */}
-					<ConnectedChoiceField key={targetMobType} modObject={null} config={creatureFamily} />
+					<ConnectedChoiceField key={creatureFamily.values!.map(({ value }) => value).join()} modObject={null} config={creatureFamily} />
 					<ConnectedChoiceField modObject={null} config={level} />
 					{showThreatMetrics && <ConnectedChoiceField modObject={null} config={tankIndex} />}
 				</>

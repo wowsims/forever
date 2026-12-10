@@ -1,14 +1,14 @@
-import { type VersusChip, versusEffectValues } from '@features/gear/model/versus_state';
+import { type VersusCondition, versusEffectValues } from '@features/gear/model/versus_state';
 import type { PlayerStats } from '@generated/proto/api';
 import { ActionId } from '@sim/proto/action_id';
 import type { Gear } from '@sim/proto/gear';
 
 /** A bonus that depends on the encounter, listed once for each mob type, creature family or area it names. */
-export interface ConditionBonus extends Pick<VersusChip, 'kind' | 'value'> {
+export interface ConditionBonus extends VersusCondition {
 	source: string;
 }
 
-const KINDS: ReadonlyArray<VersusChip['kind']> = ['mobType', 'family', 'area'];
+const KINDS: ReadonlyArray<VersusCondition['kind']> = ['mobType', 'family', 'area'];
 
 /** The stats sheet sums the area stats over the items, so their sources come from the gear. */
 export const conditionBonuses = (

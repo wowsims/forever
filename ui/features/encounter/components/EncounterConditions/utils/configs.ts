@@ -1,13 +1,13 @@
 import type { BooleanPickerConfig, ChoiceFieldConfig } from '@features/inputs/configs';
-import { AreaType, CreatureFamily, Target } from '@generated/proto/common';
+import { AreaType, CreatureFamily, MobType, type Target } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { translateAreaType, translateCreatureFamily } from '@i18n/localization';
+import { translateAreaType } from '@i18n/localization';
 import { targetMobType } from '@sim/proto/target';
 import { type Encounter, SEASONS, TIMES_OF_DAY } from '@sim/raid/encounter';
-import { distinct } from '@sim/utils/collections';
 
 import { trackEvent } from '../../../../../tracking/utils';
-import { creatureFamiliesOf, mobTypeEnumValues, setMobType } from '../../TargetsPicker/utils/configs';
+import { modifyTargets, setMobType } from '../../../model/conditions';
+import { creatureFamilyValues, mobTypeEnumValues } from '../../TargetsPicker/utils/configs';
 
 export const zoneConfig = (encounter: Encounter): ChoiceFieldConfig<Encounter> => {
 	const zones = encounter.sim.db
@@ -85,15 +85,6 @@ const sharedValue = (targets: ReadonlyArray<Target>, read: (target: Target) => n
 	return values.size === 1 ? [...values][0] : MIXED;
 };
 
-const modifyTargets = (encounter: Encounter, modify: (target: Target) => void) =>
-	encounter.setTargets(
-		encounter.getTargets().map(target => {
-			const clone = Target.clone(target);
-			modify(clone);
-			return clone;
-		}),
-	);
-
 export const mobTypeConfig = (): ChoiceFieldConfig<Encounter> => ({
 	id: 'encounter-mob-type',
 	label: i18n.t('settings_tab.encounter.mob_type.label'),
@@ -111,17 +102,14 @@ export const mobTypeConfig = (): ChoiceFieldConfig<Encounter> => ({
 /** Offers the families of the mob type every target shares, and the family they share when that type does not hold it. */
 export const creatureFamilyConfig = (targets: ReadonlyArray<Target>): ChoiceFieldConfig<Encounter> => {
 	const mobType = sharedValue(targets, targetMobType);
-	const families = mobType === MIXED ? [] : creatureFamiliesOf(mobType);
 	const family = sharedValue(targets, target => target.creatureFamily);
+	const values = creatureFamilyValues(mobType === MIXED ? MobType.MobTypeUnknown : mobType, family === MIXED ? CreatureFamily.CreatureFamilyUnknown : family);
 	return {
 		id: 'encounter-creature-family',
 		label: i18n.t('settings_tab.encounter.creature_family.label'),
 		labelTooltip: i18n.t('settings_tab.encounter.creature_family.all_targets_tooltip'),
 		extraClassNames: ['w-full'],
-		values: distinct([CreatureFamily.CreatureFamilyUnknown, ...families, ...(family === MIXED ? [] : [family])]).map(value => ({
-			name: translateCreatureFamily(value),
-			value,
-		})),
+		values,
 		storeField: 'encounter:targets',
 		getValue: (subject: Encounter) => sharedValue(subject.getTargets(), target => target.creatureFamily),
 		setValue: (subject: Encounter, newValue: number) => {
@@ -132,6 +120,6 @@ export const creatureFamilyConfig = (targets: ReadonlyArray<Target>): ChoiceFiel
 				target.creatureFamily = newValue;
 			});
 		},
-		enableWhen: () => families.length > 0,
+		enableWhen: () => values.length > 1,
 	};
 };

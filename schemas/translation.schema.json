@@ -2701,6 +2701,15 @@
 						},
 						"inactive_setting": {
 							"type": "string"
+						},
+						"click_set_targets": {
+							"type": "string"
+						},
+						"click_set": {
+							"type": "string"
+						},
+						"click_clear": {
+							"type": "string"
 						}
 					},
 					"required": [
@@ -2715,7 +2724,10 @@
 						"active_area",
 						"inactive_area",
 						"active_setting",
-						"inactive_setting"
+						"inactive_setting",
+						"click_set_targets",
+						"click_set",
+						"click_clear"
 					],
 					"additionalProperties": false
 				}

@@ -1,18 +1,23 @@
+import { useToggleCondition } from '@features/encounter/hooks/useToggleCondition';
 import {
 	areaState,
+	conditionName,
 	familyState,
 	mobTypeState,
+	toggleHint,
+	VERSUS_PRESSED,
 	VERSUS_TONES,
-	type VersusChip,
+	type VersusCondition,
 	versusEffectFactor,
 	versusEffectValues,
 	versusFactorText,
 	type VersusMatch,
+	type VersusState,
 } from '@features/gear/model/versus_state';
 import type { MobTypeBonusSource, PlayerStats, VersusEffect } from '@generated/proto/api';
 import type { AreaType, Stat, Target } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { translateAreaType, translateCreatureFamily, translateMobType, translateStat } from '@i18n/localization';
+import { translateStat } from '@i18n/localization';
 import { useSim } from '@sim/context/SimHostContext';
 import { useActionId } from '@sim/hooks/useActionId';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
@@ -22,11 +27,12 @@ import { encounterAreaTypes, isTerrain } from '@sim/raid/encounter';
 import { AccordionItem } from '@ui-kit/Accordion';
 import { Button } from '@ui-kit/Button';
 import { Icon } from '@ui-kit/Icon';
-import { Pill } from '@ui-kit/Pill';
+import { PillButton } from '@ui-kit/Pill';
 import { Table, TableCell, TableHeaderCell, TableRow } from '@ui-kit/Table';
+import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { WowheadIcon } from '@ui-kit/WowheadIcon';
 import clsx from 'clsx';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -36,6 +42,7 @@ export interface VersusBonusesViewProps {
 	bonuses: VersusBonusSet;
 	targets: ReadonlyArray<Target>;
 	areaTypes: ReadonlyArray<AreaType>;
+	onToggle: (condition: VersusCondition, state: VersusState) => void;
 }
 
 interface VersusLine {
@@ -50,7 +57,7 @@ interface VersusLine {
 
 interface VersusGroup {
 	key: string;
-	label: string;
+	condition: VersusCondition;
 	match: VersusMatch;
 	/** What the state pill speaks of: the targets, the terrain or an encounter setting. */
 	on: 'targets' | 'area' | 'setting';
@@ -100,28 +107,28 @@ const effectLines = (effects: Array<VersusEffect>): Array<VersusLine> => {
 
 const uniqueSorted = (values: ReadonlyArray<number>): Array<number> => [...new Set(values)].sort((a, b) => a - b);
 
-const versusGroups = ({ bonuses, targets, areaTypes }: VersusBonusesViewProps): Array<VersusGroup> => {
+const versusGroups = ({ bonuses, targets, areaTypes }: Omit<VersusBonusesViewProps, 'onToggle'>): Array<VersusGroup> => {
 	const { versusEffects } = bonuses;
-	const valuesOf = (kind: VersusChip['kind']) => versusEffects.flatMap(effect => versusEffectValues(effect, kind));
-	const effectsOn = (kind: VersusChip['kind'], value: number) =>
+	const valuesOf = (kind: VersusCondition['kind']) => versusEffects.flatMap(effect => versusEffectValues(effect, kind));
+	const effectsOn = (kind: VersusCondition['kind'], value: number) =>
 		effectLines(versusEffects.filter(effect => versusEffectValues(effect, kind).includes(value)));
 	const mobTypeGroups = uniqueSorted([...bonuses.mobTypeBonuses.map(entry => entry.mobType), ...valuesOf('mobType')]).map((mobType): VersusGroup => ({
 		key: `mob-type-${mobType}`,
-		label: translateMobType(mobType),
+		condition: { kind: 'mobType', value: mobType },
 		match: mobTypeState(mobType, targets),
 		on: 'targets',
 		lines: [...sourceLines(bonuses.mobTypeBonuses.find(entry => entry.mobType === mobType)?.sources ?? []), ...effectsOn('mobType', mobType)],
 	}));
 	const familyGroups = uniqueSorted(valuesOf('family')).map((family): VersusGroup => ({
 		key: `creature-family-${family}`,
-		label: translateCreatureFamily(family),
+		condition: { kind: 'family', value: family },
 		match: familyState(family, targets),
 		on: 'targets',
 		lines: effectsOn('family', family),
 	}));
 	const areaGroups = uniqueSorted([...bonuses.areaStats.map(entry => entry.areaType), ...valuesOf('area')]).map((areaType): VersusGroup => ({
 		key: `area-type-${areaType}`,
-		label: translateAreaType(areaType),
+		condition: { kind: 'area', value: areaType },
 		match: areaState(areaType, areaTypes),
 		on: isTerrain(areaType) ? 'area' : 'setting',
 		lines: [...areaStatLines(bonuses.areaStats.find(entry => entry.areaType === areaType)?.stats ?? {}), ...effectsOn('area', areaType)],
@@ -139,75 +146,97 @@ const SourceLabel = ({ actionId, label }: { actionId: ActionId; label?: string }
 	);
 };
 
-const GroupRows = ({ group }: { group: VersusGroup }) => (
-	<tbody className="ui-character-stats-versus-group" data-state={group.match.state} data-testid="character-stats-versus-group">
-		<TableRow className="ui-character-stats-row">
-			<TableHeaderCell scope="rowgroup" colSpan={2} wrap className="ui-character-stats-label text-left font-semibold">
-				<span className="flex items-center justify-between gap-2">
-					{group.label}
-					<Pill
-						tone={VERSUS_TONES[group.match.state]}
-						size="xs"
-						rounded="xs"
-						className="shrink-0 whitespace-nowrap"
-						testId="character-stats-versus-state">
-						{stateText(group)}
-					</Pill>
-				</span>
-			</TableHeaderCell>
-		</TableRow>
-		{group.lines.map(line => (
-			// One cell per line, so a long value widens its own line and not the whole table's value column.
-			<TableRow key={line.key} className="ui-character-stats-row ui-character-stats-versus-line">
-				<TableCell colSpan={2}>
-					{/* A value too long to sit beside its source wraps below it, right aligned, so the source keeps one line. */}
-					<span className="flex flex-wrap items-start gap-x-2">
-						<span className="ui-character-stats-label flex min-w-0 items-center gap-2">
-							{line.actionId ? <SourceLabel actionId={line.actionId} label={line.label} /> : line.label}
-						</span>
-						<span className="ui-character-stats-value ml-auto shrink-0 text-right">
-							{line.values.map(value => (
-								<span key={value} className="block whitespace-nowrap">
-									{value}
-								</span>
-							))}
-						</span>
+interface GroupRowsProps extends Pick<VersusBonusesViewProps, 'onToggle'> {
+	group: VersusGroup;
+}
+
+const GroupRows = ({ group, onToggle }: GroupRowsProps) => {
+	const tooltipId = useId();
+	const { condition } = group;
+	const { state } = group.match;
+	const name = conditionName(condition);
+	const hint = toggleHint(condition, state);
+	return (
+		<tbody className="ui-character-stats-versus-group" data-state={state} data-testid="character-stats-versus-group">
+			<TableRow className="ui-character-stats-row">
+				<TableHeaderCell scope="rowgroup" colSpan={2} wrap className="ui-character-stats-label text-left font-semibold">
+					<span className="flex items-center justify-between gap-2">
+						{name}
+						<PillButton
+							tone={VERSUS_TONES[state]}
+							size="xs"
+							rounded="xs"
+							className="shrink-0 whitespace-nowrap"
+							aria-label={`${name}: ${stateText(group)}`}
+							aria-description={hint}
+							aria-pressed={VERSUS_PRESSED[state]}
+							onClick={() => onToggle(condition, state)}
+							testId="character-stats-versus-state"
+							{...tooltipAnchorProps(tooltipId)}>
+							{stateText(group)}
+						</PillButton>
+						<Tooltip id={tooltipId} content={hint} />
 					</span>
-				</TableCell>
+				</TableHeaderCell>
 			</TableRow>
-		))}
-	</tbody>
-);
+			{group.lines.map(line => (
+				// One cell per line, so a long value widens its own line and not the whole table's value column.
+				<TableRow key={line.key} className="ui-character-stats-row ui-character-stats-versus-line">
+					<TableCell colSpan={2}>
+						{/* A value too long to sit beside its source wraps below it, right aligned, so the source keeps one line. */}
+						<span className="flex flex-wrap items-start gap-x-2">
+							<span className="ui-character-stats-label flex min-w-0 items-center gap-2">
+								{line.actionId ? <SourceLabel actionId={line.actionId} label={line.label} /> : line.label}
+							</span>
+							<span className="ui-character-stats-value ml-auto shrink-0 text-right">
+								{line.values.map(value => (
+									<span key={value} className="block whitespace-nowrap">
+										{value}
+									</span>
+								))}
+							</span>
+						</span>
+					</TableCell>
+				</TableRow>
+			))}
+		</tbody>
+	);
+};
 
 export const VersusBonusesView = (props: VersusBonusesViewProps) => {
 	const [showInactive, setShowInactive] = useState(false);
 	const groups = versusGroups(props);
 	const inactive = groups.filter(group => group.match.state === 'off');
+	const toggle: VersusBonusesViewProps['onToggle'] = (condition, state) => {
+		// A cleared group moves to the inactive ones, which open so its pill stays in view.
+		if (state === 'on') setShowInactive(true);
+		props.onToggle(condition, state);
+	};
+	const rows = (group: VersusGroup) => <GroupRows key={group.key} group={group} onToggle={toggle} />;
 
 	return (
 		<Table variant="plain" flush>
-			{groups
-				.filter(group => group.match.state !== 'off')
-				.map(group => (
-					<GroupRows key={group.key} group={group} />
-				))}
-			{inactive.length > 0 && (
-				<tbody>
-					<TableRow className="ui-character-stats-row">
-						<TableCell colSpan={2} className="ui-character-stats-label">
-							<Button
-								variant="unstyled"
-								className="flex w-full cursor-pointer items-center justify-between gap-1 text-muted hover:text-link-hover focus-visible:focus-ring"
-								aria-expanded={showInactive}
-								onClick={() => setShowInactive(!showInactive)}>
-								{i18n.t('sidebar.character_stats.versus.inactive', { count: inactive.length })}
-								<Icon name="chevron-down" fixedWidth className={clsx('transition-transform duration-150', !showInactive && '-rotate-90')} />
-							</Button>
-						</TableCell>
-					</TableRow>
-				</tbody>
-			)}
-			{showInactive && inactive.map(group => <GroupRows key={group.key} group={group} />)}
+			{/* One keyed list, so a pill keeps the focus when its group moves between the halves. */}
+			{[
+				...groups.filter(group => group.match.state !== 'off').map(rows),
+				inactive.length > 0 && (
+					<tbody key="inactive">
+						<TableRow className="ui-character-stats-row">
+							<TableCell colSpan={2} className="ui-character-stats-label">
+								<Button
+									variant="unstyled"
+									className="flex w-full cursor-pointer items-center justify-between gap-1 text-muted hover:text-link-hover focus-visible:focus-ring"
+									aria-expanded={showInactive}
+									onClick={() => setShowInactive(!showInactive)}>
+									{i18n.t('sidebar.character_stats.versus.inactive', { count: inactive.length })}
+									<Icon name="chevron-down" fixedWidth className={clsx('transition-transform duration-150', !showInactive && '-rotate-90')} />
+								</Button>
+							</TableCell>
+						</TableRow>
+					</tbody>
+				),
+				...(showInactive ? inactive.map(rows) : []),
+			]}
 		</Table>
 	);
 };
@@ -220,11 +249,12 @@ export const VersusBonuses = () => {
 		useShallow(state => encounterAreaTypes(state.encounter)),
 	);
 	const bonuses = usePlayerStore('currentStats');
+	const toggle = useToggleCondition();
 	if (!bonuses.mobTypeBonuses.length && !bonuses.areaStats.length && !bonuses.versusEffects.length) return null;
 
 	return (
 		<AccordionItem value="versus" title={i18n.t('sidebar.character_stats.versus.title')} panelClassName="pb-1" testId="character-stats-group-versus">
-			<VersusBonusesView bonuses={bonuses} targets={targets} areaTypes={areaTypes} />
+			<VersusBonusesView bonuses={bonuses} targets={targets} areaTypes={areaTypes} onToggle={toggle} />
 		</AccordionItem>
 	);
 };

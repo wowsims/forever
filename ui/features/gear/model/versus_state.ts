@@ -2,7 +2,7 @@ import { type VersusEffect, VersusEffectKind } from '@generated/proto/api';
 import { type AreaType, CreatureFamily, MobType, type Stat, type Target } from '@generated/proto/common';
 import type { UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { translateSpellSchool, translateStat } from '@i18n/localization';
+import { translateAreaType, translateCreatureFamily, translateMobType, translateSpellSchool, translateStat } from '@i18n/localization';
 import { signedStatAmount } from '@sim/proto/stats';
 import { targetMobType } from '@sim/proto/target';
 import type { PillTone } from '@ui-kit/Pill';
@@ -11,6 +11,9 @@ import type { PillTone } from '@ui-kit/Pill';
 export type VersusState = 'on' | 'partial' | 'off';
 
 export const VERSUS_TONES: Record<VersusState, PillTone> = { on: 'positive', partial: 'warning', off: 'neutral' };
+
+/** `aria-pressed` of a chip that toggles its condition. */
+export const VERSUS_PRESSED: Record<VersusState, boolean | 'mixed'> = { on: true, partial: 'mixed', off: false };
 
 export interface VersusMatch {
 	state: VersusState;
@@ -23,6 +26,18 @@ export interface VersusChip extends VersusMatch {
 	/** The `MobType`, `CreatureFamily` or `AreaType`, by `kind`. */
 	value: number;
 }
+
+/** What a chip is about, without how the encounter matches it. */
+export type VersusCondition = Pick<VersusChip, 'kind' | 'value'>;
+
+export const conditionName = ({ kind, value }: VersusCondition): string =>
+	kind === 'mobType' ? translateMobType(value) : kind === 'family' ? translateCreatureFamily(value) : translateAreaType(value);
+
+/** What a click on the chip does: a partial match is completed, a full one is cleared. */
+export const toggleHint = (condition: VersusCondition, state: VersusState): string =>
+	i18n.t(`gear_tab.versus.${state === 'on' ? 'click_clear' : condition.kind === 'area' ? 'click_set' : 'click_set_targets'}`, {
+		name: conditionName(condition),
+	});
 
 // Zero matched is `off` whatever the total, so an encounter with no targets reads as `off`.
 const countMatch = (matched: number, total: number): VersusMatch => ({

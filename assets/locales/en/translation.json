@@ -748,7 +748,10 @@
 			"active_area": "Active: the encounter is in a {{area}} area",
 			"inactive_area": "Inactive: the encounter is not in a {{area}} area",
 			"active_setting": "Active: {{area}} is set for the encounter",
-			"inactive_setting": "Inactive: {{area}} is not set for the encounter"
+			"inactive_setting": "Inactive: {{area}} is not set for the encounter",
+			"click_set_targets": "Click to set every target to {{name}}",
+			"click_set": "Click to set {{name}} for the encounter",
+			"click_clear": "Click to clear {{name}}"
 		}
 	},
 	"settings_tab": {
