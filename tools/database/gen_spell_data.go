@@ -1448,15 +1448,19 @@ func discoverClass(db *sql.DB, class dbc.DbcClass, pkg string, trees map[int]int
 		files[fmt.Sprintf("sim/%s/pet_families_auto_gen.go", pkg)] = petFile
 		roots = append(roots, petFamilyRoots(families)...)
 
-		arrows, arrowsSkipped, err := discoverArrows(db)
+		arrows, arrowsSkipped, err := discoverAmmo(db, itemSubclassArrow)
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("%s arrows: %w", pkg, err)
+		}
+		bullets, bulletsSkipped, err := discoverAmmo(db, itemSubclassBullet)
+		if err != nil {
+			return nil, nil, nil, fmt.Errorf("%s bullets: %w", pkg, err)
 		}
 		quivers, quiversSkipped, err := discoverQuivers(db)
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("%s quivers: %w", pkg, err)
 		}
-		ammoFile, err := renderAmmoFile(arrows, quivers, append(arrowsSkipped, quiversSkipped...))
+		ammoFile, err := renderAmmoFile(arrows, bullets, quivers, append(append(arrowsSkipped, bulletsSkipped...), quiversSkipped...))
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("%s ammo: %w", pkg, err)
 		}

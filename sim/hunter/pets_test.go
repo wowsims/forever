@@ -146,8 +146,8 @@ func TestPetFamiliesMatchTheOptions(t *testing.T) {
 	}
 }
 
-// The generated arrow table and the options enum name the same arrows, and every value is its
-// arrow's item id, which is what the UI lists them by.
+// The options enum names every generated arrow and only generated arrows and bullets, and every
+// value is its item's item id, which is what the UI lists them by.
 func TestArrowsMatchTheOptions(t *testing.T) {
 	for name, arrow := range arrows {
 		if value, ok := proto.HunterOptions_Ammo_value[name]; !ok {
@@ -160,8 +160,13 @@ func TestArrowsMatchTheOptions(t *testing.T) {
 		if value == 0 {
 			continue
 		}
-		if _, ok := arrows[name]; !ok {
-			t.Errorf("HunterOptions.Ammo %s names no generated arrow", name)
+		if _, ok := arrows[name]; ok {
+			continue
+		}
+		if bullet, ok := bullets[name]; !ok {
+			t.Errorf("HunterOptions.Ammo %s names no generated arrow or bullet", name)
+		} else if value != bullet.ItemID {
+			t.Errorf("HunterOptions.Ammo %s is %d, not the bullet's item id %d", name, value, bullet.ItemID)
 		}
 	}
 }
