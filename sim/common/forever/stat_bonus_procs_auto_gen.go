@@ -2900,19 +2900,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Strike your ranged target with a Storm Shot for 105 Nature damage.
-	// https://www.wowhead.com/forever/spell=1306765
-	// unsupported: states no rate
-	// trigger 1306765 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1306765, BuffSpellID: 1306765, IsWeaponProc: true},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 278219, ItemName: "Featherstorm Longbow"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Blasts a target for 84 Frost damage. In Snowy areas, also deals an additional 84 Fire damage.
 	// https://www.wowhead.com/forever/spell=1306933
 	// unsupported: states no rate
@@ -4562,6 +4549,14 @@ func RegisterAllProcs() {
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1308777, BuffSpellID: 1308777},
 		[]shared.ItemVariant{
 			{ItemID: 276742, ItemName: "Girdle of Extracted Answers"},
+		})
+
+	// Strike your ranged target with a Storm Shot for 105 Nature damage.
+	// https://www.wowhead.com/forever/spell=1306765
+	// trigger 1306765 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1306765, BuffSpellID: 1306765, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 278219, ItemName: "Featherstorm Longbow"},
 		})
 
 	// Restores 235 Health when you kill a Dragonkin that gives experience. This effect cannot occur more than

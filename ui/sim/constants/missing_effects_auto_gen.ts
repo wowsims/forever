@@ -731,13 +731,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		13382, // Cannonball Runner
-		[
-			"", // 1300668 - https://www.wowhead.com/forever/spell=1300668
-			"Summons a Scarlet Cannon that fires at targets, dealing 112 Holy damage. This effect deals 2 times as much damage to Undead enemies.", // 6251 - https://www.wowhead.com/forever/spell=6251
-		]
-	],
-	[
 		13505, // Runeblade of Baron Rivendare
 		[
 			"Increases movement speed by 8% and restores 60 health every 5.0.", // 17625 - https://www.wowhead.com/forever/spell=17625
@@ -2212,12 +2205,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		278217, // Wyr'raendor, the Rotcleaver
 		[
 			"Deal 126 Nature damage to the target and their nearest ally. Deals 3 times as much damage to Plants and Undead.", // 1306622 - https://www.wowhead.com/forever/spell=1306622
-		]
-	],
-	[
-		278219, // Featherstorm Longbow
-		[
-			"Strike your ranged target with a Storm Shot for 105 Nature damage.", // 1306765 - https://www.wowhead.com/forever/spell=1306765
 		]
 	],
 	[
