@@ -24,14 +24,6 @@ druid in the raid zone reports.
 | 263412 | Totem of Charged Flames | 3001 to 3006 |   1,266 |   1,675 | 2026-12-09 10:43 |
 | 263411 | Idol of Shifting Tides  | 3000         |  35,208 |  46,210 | 2026-11-05 18:13 |
 | 263411 | Idol of Shifting Tides  | 3001 to 3006 |   1,852 |   2,170 | 2026-12-09 13:48 |
-| 263435 | Mark of Urs'endris      | all          |       0 |       0 | never            |
-
-The ranged slot items most worn in the raid zone reports, by players:
-
-| Class  | Players with an item | First         | Second        | Third         |
-| ------ | -------------------: | ------------- | ------------- | ------------- |
-| Shaman |                7,953 | 22395, 1,697  | 23200, 1,646  | 263412, 1,266 |
-| Druid  |                8,600 | 272429, 2,208 | 263411, 1,852 | 23198, 1,625  |
 
 - Totem of Charged Flames: 1,266 of the 7,953 raid shamans with a ranged slot item wear it. It is third of the 14
   items in that slot.
