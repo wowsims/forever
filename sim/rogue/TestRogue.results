@@ -193,8 +193,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-BlackthorneBoots-278501"
  value: {
-  dps: 1007.2272
-  tps: 715.13131
+  dps: 991.15961
+  tps: 703.72332
   hps: 59.72917
  }
 }

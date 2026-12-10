@@ -68,6 +68,8 @@ encounter:
       swing_speed=2,
       parry_haste,
       can_crush)
+  area_types forest_grassland, mountainous
+  zone_id 16597 // Hyjal Summit
 
 apl:
   var ${wrath flight} = spell(wrath).travel_time

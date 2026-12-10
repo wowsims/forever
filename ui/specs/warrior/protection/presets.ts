@@ -106,6 +106,7 @@ export const DefaultOptions = ProtectionWarriorOptions.create({
 });
 
 export const DefaultConsumables = ConsumesSpec.create({
+	flaskId: Consumables.FlaskOfNaturalPrecision.id,
 	foodId: Consumables.SmokedDesertDumplings.id,
 	conjuredId: Consumables.MajorHealthstone9421.id,
 	// A dynamite states no stun, so a level 63 boss does not shrug it off the way it does the EZ-Thro Dark Bomb.
