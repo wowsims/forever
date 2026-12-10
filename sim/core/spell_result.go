@@ -198,19 +198,20 @@ func (spell *Spell) RangedAttackPower(target *Unit) float64 {
 	return spell.Unit.stats[stats.RangedAttackPower] + target.PseudoStats.BonusRangedAttackPower + spell.VersusStat(target, stats.RangedAttackPower)
 }
 
-// The caster's stat against the target's mob type. A damage spell that adds one by hand reads it here, so
-// the combat log's versus tag names it on the hit.
+// The caster's stat against the target's mob type and low health. A damage spell that adds one by hand reads
+// it here, so the combat log's versus tag names the mob type's share on the hit.
 func (spell *Spell) VersusStat(target *Unit, stat stats.Stat) float64 {
 	return spell.versusStat(spell.Unit.AttackTables[target.UnitIndex], stat)
 }
 
-// The stat the table's attacker has against its defender's mob type, marked on the spell when it is not 0.
+// The stat the table's attacker has against its defender's mob type, marked on the spell when it is not 0,
+// and against its low health.
 func (spell *Spell) versusStat(attackTable *AttackTable, stat stats.Stat) float64 {
 	value := attackTable.VersusStats[stat]
 	if value != 0 {
 		spell.versusRead |= 1 << stat
 	}
-	return value
+	return value + attackTable.statBelowHealth(stat)
 }
 
 // ExpertisePercent is fed by ExpertiseRating through a stat dependency and directly by the
@@ -239,10 +240,10 @@ func (spell *Spell) PhysicalCritChance(attackTable *AttackTable) float64 {
 // The crit chance before the floor at 0, with extraCritPercent more crit on the spell.
 func (spell *Spell) physicalCritChanceUnclamped(attackTable *AttackTable, extraCritPercent float64) float64 {
 	critPercent := spell.Unit.stats[stats.PhysicalCritPercent] + spell.BonusCritPercent +
-		attackTable.BonusCritPercent + attackTable.critChanceByCaster(spell) + extraCritPercent
+		attackTable.BonusCritPercent + attackTable.critChanceByCaster(spell) + attackTable.statBelowHealth(stats.PhysicalCritPercent) + extraCritPercent
 
 	if spell.ProcMask.Matches(ProcMaskRanged) {
-		critPercent += spell.Unit.stats[stats.RangedCritPercent]
+		critPercent += spell.Unit.stats[stats.RangedCritPercent] + attackTable.statBelowHealth(stats.RangedCritPercent)
 	}
 
 	return critPercent/100 - attackTable.Defender.PseudoStats.ReducedCritTakenPercent - spell.physicalCritSuppression(attackTable, critPercent)
@@ -340,7 +341,8 @@ func (spell *Spell) SpellCritChance(target *Unit) float64 {
 		spell.BonusCritPercent +
 		attackTable.BonusSpellCritPercent +
 		attackTable.BonusCritPercent +
-		attackTable.critChanceByCaster(spell)
+		attackTable.critChanceByCaster(spell) +
+		attackTable.statBelowHealth(stats.SpellCritPercent)
 	// Reduced crit taken, like Defense, lowers the chance to be crit by melee and ranged attacks only.
 	return max(critPercent/100, 0)
 }
@@ -706,7 +708,7 @@ type StatRead struct {
 // The step that hits a target with its own versus share of the stat in place of the one the base damage
 // read against readTarget, so the hit names the stat only when its own share is not 0.
 func (spell *Spell) ownVersusShare(readTarget *Unit, read StatRead) SpellResultIteration {
-	readShare := spell.Unit.AttackTables[readTarget.UnitIndex].VersusStats[read.Stat]
+	readShare := spell.VersusStat(readTarget, read.Stat)
 	return func(sim *Simulation, target *Unit, baseDamage float64, outcomeApplier OutcomeApplier) *SpellResult {
 		spell.versusRead &^= 1 << read.Stat
 		if own := spell.versusStat(spell.Unit.AttackTables[target.UnitIndex], read.Stat); own != readShare {
