@@ -247,6 +247,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 995.17079
+  tps: 831.84623
+  dtps: 11.27903
+ }
+}
+dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 996.67328

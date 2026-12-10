@@ -244,6 +244,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestArcane-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 843.81242
+  tps: 729.3127
+ }
+}
+dps_results: {
  key: "TestArcane-AllItems-CelestialOrb-7515"
  value: {
   dps: 825.23354

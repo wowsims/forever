@@ -343,6 +343,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 1037.33925
+  tps: 733.61617
+  hps: 61.67778
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 1027.67952

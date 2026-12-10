@@ -5,6 +5,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -160,7 +161,11 @@ func dropOtherSting(sim *core.Simulation, sting *core.Aura) {
 }
 
 func isSerpentSting(aura *core.Aura) bool {
-	return aura.ActionID.SpellID == serpentStingTrainerRank.ID || aura.ActionID.SpellID == serpentStingBookRank.ID
+	isRank := false
+	spellData.SerpentSting.Each(func(_ int32, rank *spelldata.Spell) {
+		isRank = isRank || rank.ID == aura.ActionID.SpellID
+	})
+	return isRank
 }
 
 func (hunter *Hunter) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {

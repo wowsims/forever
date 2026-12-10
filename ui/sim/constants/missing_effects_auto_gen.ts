@@ -731,13 +731,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		13382, // Cannonball Runner
-		[
-			"", // 1300668 - https://www.wowhead.com/forever/spell=1300668
-			"Summons a Scarlet Cannon that fires at targets, dealing 112 Holy damage. This effect deals 2 times as much damage to Undead enemies.", // 6251 - https://www.wowhead.com/forever/spell=6251
-		]
-	],
-	[
 		13505, // Runeblade of Baron Rivendare
 		[
 			"Increases movement speed by 8% and restores 60 health every 5.0.", // 17625 - https://www.wowhead.com/forever/spell=17625

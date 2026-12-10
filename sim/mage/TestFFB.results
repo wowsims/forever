@@ -244,6 +244,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFFB-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 901.43235
+  tps: 926.25391
+ }
+}
+dps_results: {
  key: "TestFFB-AllItems-CelestialOrb-7515"
  value: {
   dps: 892.47213

@@ -271,6 +271,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 868.98896
+  tps: 638.26574
+  hps: 45.12306
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 868.44996
