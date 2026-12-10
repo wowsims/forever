@@ -476,19 +476,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Delivers a fatal wound for 159 Physical damage. Deals 75% increased damage to targets below 25% health.
-	// https://www.wowhead.com/forever/spell=1300185
-	// unsupported: states no rate
-	// trigger 1300185 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1300185, BuffSpellID: 1300185, IsWeaponProc: true},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 10628, ItemName: "Deathblow"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// https://www.wowhead.com/forever/spell=1317479
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
 	//	Callback:           core.CallbackEmpty,
@@ -3690,6 +3677,14 @@ func RegisterAllProcs() {
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1300209, BuffSpellID: 1300209, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 10627, ItemName: "Bludgeon of the Grinning Dog"},
+		})
+
+	// Delivers a fatal wound for 159 Physical damage. Deals 75% increased damage to targets below 25% health.
+	// https://www.wowhead.com/forever/spell=1300185
+	// trigger 1300185 (1.9 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1300185, BuffSpellID: 1300185, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 10628, ItemName: "Deathblow"},
 		})
 
 	// Heals wielder of 42 damage.

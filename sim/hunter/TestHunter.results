@@ -730,6 +730,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunter-AllItems-Deathblow-10628"
+ value: {
+  dps: 742.32514
+  tps: 765.37812
+  dtps: 8.81714
+  hps: 15.36861
+ }
+}
+dps_results: {
  key: "TestHunter-AllItems-Deathbringer-17068"
  value: {
   dps: 730.33046

@@ -687,6 +687,12 @@ func init() {
 	// Chance on hit: Delivers a fatal wound for 448 Physical damage. Deals 50% increased damage to
 	// targets below 25% health.
 	//
+	// Deathblow
+	// https://www.wowhead.com/forever/item=10628/deathblow
+	//
+	// Chance on hit: Delivers a fatal wound for 159 Physical damage. Deals 75% increased damage to
+	// targets below 25% health.
+	//
 	// Vis'kag the Bloodletter
 	// https://www.wowhead.com/forever/item=17075/viskag-the-bloodletter
 	//
@@ -716,6 +722,7 @@ func init() {
 	shared.DamageProcExtras[9425] = fatalWound
 	shared.DamageProcExtras[9475] = fatalWound
 	shared.DamageProcExtras[2164] = fatalWound
+	shared.DamageProcExtras[10628] = fatalWound
 	shared.DamageProcExtras[12583] = fatalWound
 	shared.DamageProcExtras[17075] = fatalWound
 

@@ -1409,6 +1409,14 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Treant's Bane: no proc row; a log fit not yet validated (EV-0271)",
 		Source:  "observed",
 	},
+	// PPM measurement in EV-0285, paladins included: their rolls are EV-0155's and EV-0156's.
+	{
+		ItemID:  10628,
+		SpellID: 1300185,
+		PPM:     1.9,
+		Reason:  "Deathblow: no proc row",
+		Source:  "EV-0285",
+	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and
 	// none has been measured on this server. Replace each with a measured rate, its Source the id of a
 	// docs/evidence file, when logs exist.
