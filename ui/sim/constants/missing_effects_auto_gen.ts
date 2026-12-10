@@ -2269,6 +2269,12 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
+		278219, // Featherstorm Longbow
+		[
+			"Strike your ranged target with a Storm Shot for 105 Nature damage.", // 1306765 - https://www.wowhead.com/forever/spell=1306765
+		]
+	],
+	[
 		278224, // Yjn'raathma, Sword of the Still Wind
 		[
 			"Blasts a target for 84 Frost damage. In Snowy areas, also deals an additional 84 Fire damage.", // 1306933 - https://www.wowhead.com/forever/spell=1306933
@@ -2327,6 +2333,30 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		278440, // Totem of The Undergrove
 		[
 			"Shock casts against Undead reduce the remaining cooldown on Stormstrike by 0.5 sec.", // 1307208 - https://www.wowhead.com/forever/spell=1307208
+		]
+	],
+	[
+		278452, // Warplate of Burden
+		[
+			"Increases Strength by 8 while carrying a full inventory.", // 1307760 - https://www.wowhead.com/forever/spell=1307760
+		]
+	],
+	[
+		278456, // Rootbinder's Boots
+		[
+			"Call upon nature's protection for 10s. The first enemy to strike you with a melee attack becomes Rooted for 10s.", // 1307519 - https://www.wowhead.com/forever/spell=1307519
+		]
+	],
+	[
+		278460, // Idol of the Wild Court
+		[
+			"Wrath critical strikes extend the duration of your Insect Swarm on the target by 1 sec. Against Beasts, this duration is extended by an additional 2 sec.", // 1307400 - https://www.wowhead.com/forever/spell=1307400
+		]
+	],
+	[
+		278461, // Secare'alas, Edge of Shattering Skies
+		[
+			"Deal 61 Nature damage to the target. Deals 3 times as much damage to Dragonkin and Winged enemies.", // 1307696 - https://www.wowhead.com/forever/spell=1307696
 		]
 	],
 	[

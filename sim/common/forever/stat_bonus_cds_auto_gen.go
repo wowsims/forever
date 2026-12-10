@@ -110,6 +110,8 @@ func RegisterAllOnUseCds() {
 	// shared.NewSimpleStatActive(277844) // Mirage Mirror - https://www.wowhead.com/forever/spell=1302833
 	// unsupported: 1308118 deals no damage and heals no one (A_MOD_HEALING)
 	// shared.NewSimpleStatActive(278208) // Seed of Eternity - https://www.wowhead.com/forever/spell=1308118
+	// unsupported: 1307519 deals no damage and heals no one (A_PROC_TRIGGER_SPELL)
+	// shared.NewSimpleStatActive(278456) // Rootbinder's Boots - https://www.wowhead.com/forever/spell=1307519
 	// unsupported: 17330 deals no damage and heals no one (A_EFFECT_IMMUNITY, A_KEYBOUND_OVERRIDE)
 	// shared.NewSimpleStatActive(278939) // The Hanging Thread - https://www.wowhead.com/forever/spell=17330
 	// on use: 1309551 (A_MOD_DAMAGE_PERCENT_TAKEN, A_MOD_SPEED_ALWAYS)
@@ -471,4 +473,5 @@ func RegisterAllOnUseCds() {
 
 	// Spirit
 	shared.NewSimpleStatActive(272439) // Serenity Field - https://www.wowhead.com/forever/spell=1291103
+	shared.NewSimpleStatActive(284042) // Eluvi'tor - https://www.wowhead.com/forever/spell=1321504
 }
