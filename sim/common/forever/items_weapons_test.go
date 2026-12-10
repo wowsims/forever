@@ -2388,9 +2388,9 @@ func TestSulthrazeTheLasherLashesOnceAfterItsDuration(t *testing.T) {
 }
 
 // Pendulum of Doom 9425's Fatal Wound 10373, Diabolic Skiver 9475's Fatal Wound 18206, Blackhand
-// Doomsaw 12583's Fatal Wound 16549, Vis'kag the Bloodletter 17075's Fatal Wound 1305394 and Gut Ripper
-// 2164's Wound 18107 deal the percent their spell states more to a target below the health percent their
-// spell states, from that phase's start.
+// Doomsaw 12583's Fatal Wound 16549, Deathblow 10628's Fatal Wound 1300185, Vis'kag the Bloodletter 17075's
+// Fatal Wound 1305394 and Gut Ripper 2164's Wound 18107 deal the percent their spell states more to a target
+// below the health percent their spell states, from that phase's start.
 func TestFatalWoundDealsMoreBelowTheExecuteHealth(t *testing.T) {
 	for _, item := range []struct {
 		itemID, spellID int32
@@ -2400,6 +2400,7 @@ func TestFatalWoundDealsMoreBelowTheExecuteHealth(t *testing.T) {
 		{9475, 18206, "Diabolic Skiver"},
 		{2164, 18107, "Gut Ripper"},
 		{12583, 16549, "Blackhand Doomsaw"},
+		{10628, 1300185, "Deathblow"},
 		{17075, 1305394, "Vis'kag the Bloodletter"},
 	} {
 		t.Run(item.procName, func(t *testing.T) {
