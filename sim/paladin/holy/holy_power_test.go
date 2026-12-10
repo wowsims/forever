@@ -10,7 +10,7 @@ import (
 )
 
 // Holy Power 5/5 adds 50% to the crit bonus, not to the whole crit: a heal crit is
-// 1 + 0.5 x 1.5 = 1.75x a normal heal. Forever combat logs put paladin heal crits at 1.75x.
+// 1 + 0.5 x 1.5 = 1.75x a normal heal (EV-0290).
 func TestHolyPowerScalesOnlyTheHealCritBonus(t *testing.T) {
 	player := core.WithSpec(&proto.Player{
 		Class:         proto.Class_ClassPaladin,
