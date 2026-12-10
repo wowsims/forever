@@ -1136,9 +1136,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-FeatherstormLongbow-278219"
  value: {
-  dps: 697.84023
-  tps: 467.45383
-  dtps: 4.45346
+  dps: 696.39596
+  tps: 465.88158
+  dtps: 4.48715
  }
 }
 dps_results: {
@@ -2712,9 +2712,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-WildstalkerArmor"
  value: {
-  dps: 676.96667
-  tps: 446.16892
-  dtps: 4.30997
+  dps: 689.84341
+  tps: 453.9354
+  dtps: 4.39329
  }
 }
 dps_results: {

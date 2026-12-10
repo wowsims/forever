@@ -1050,33 +1050,33 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-GrovekeeperEclipse"
  value: {
-  dps: 824.28253
-  tps: 841.54336
-  dtps: 7.26748
+  dps: 826.93541
+  tps: 844.23645
+  dtps: 7.67873
  }
 }
 dps_results: {
  key: "TestBalance-AllItems-GrovekeeperFerocity"
  value: {
-  dps: 685.2508
-  tps: 702.71941
-  dtps: 7.66575
+  dps: 688.29516
+  tps: 706.03712
+  dtps: 8.1691
  }
 }
 dps_results: {
  key: "TestBalance-AllItems-GrovekeeperRage"
  value: {
-  dps: 679.23445
-  tps: 697.13875
-  dtps: 9.41696
+  dps: 680.82756
+  tps: 698.53102
+  dtps: 9.25156
  }
 }
 dps_results: {
  key: "TestBalance-AllItems-GrovekeeperRaiment"
  value: {
-  dps: 742.22288
-  tps: 758.66698
-  dtps: 5.48001
+  dps: 743.98971
+  tps: 760.30116
+  dtps: 5.68622
  }
 }
 dps_results: {

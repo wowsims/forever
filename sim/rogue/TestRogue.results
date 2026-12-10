@@ -1161,9 +1161,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-GrimstitchArmor"
  value: {
-  dps: 1031.1814
-  tps: 732.13879
-  hps: 61.81333
+  dps: 1039.46426
+  tps: 738.01963
+  hps: 61.86417
  }
 }
 dps_results: {

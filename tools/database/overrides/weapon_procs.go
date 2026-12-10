@@ -1125,10 +1125,11 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Shell Launcher Shotgun: no proc row; a log fit not yet validated (EV-0209)",
 		Source:  "observed",
 	},
+	// The owner rules 2 from the count of 2.385 (EV-0289).
 	{
 		ItemID:  278219,
 		SpellID: 1306765,
-		PPM:     2.4,
+		PPM:     2,
 		Reason:  "Featherstorm Longbow: no proc row; a log fit not yet validated (EV-0289)",
 		Source:  "observed",
 	},

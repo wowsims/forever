@@ -1,8 +1,8 @@
 # EV-0289: Proc rate of Featherstorm Longbow
 
-- Claim: Featherstorm Longbow (item 278219) casts Storm Shot 1306765 at 2.4 procs per minute, priced on the weapon's 2.9 s
-  base speed for each landed Auto Shot, Arcane Shot, Multi-Shot target, Aimed Shot and Sniper Shot. The rate is
-  observed: 4 wearers, all hunters.
+- Claim: Featherstorm Longbow (item 278219) casts Storm Shot 1306765 at about 2.4 procs per minute, priced on the
+  weapon's 2.9 s base speed for each landed Auto Shot, Arcane Shot, Multi-Shot target, Aimed Shot and Sniper Shot. The
+  rate is observed: 4 wearers, all hunters.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3002, Hyjal Summit), the fights in which each wearer's
   CombatantInfo shows the bow: 1ajKJVNQpPBTWZqD 34, 35, 45, 46, 48, 50; 9m4tBba6j3AcdvVh 100, 101, 108-124;
   CDv7RLb9cK6h4TyQ 59-61, 69-73, 75; tPYh4ZXHWrqxyL6G 88-95, 97-104
@@ -26,7 +26,7 @@
 ## Count
 
 395 procs on 3,427 hits: 2.385 PPM, 2.17 to 2.61 per hit (Wilson) and 2.16 to 2.56 by wearer (bootstrap). That is a
-chance of 11.5% a hit.
+chance of 11.5% a hit. The owner sets the rate to 2 (count 2.385).
 
 | Report           | Fights | Procs | Hits |  PPM |
 | ---------------- | -----: | ----: | ---: | ---: |

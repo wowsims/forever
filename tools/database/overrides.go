@@ -187,16 +187,39 @@ func DropLowerSameNameSets(db *WowDatabase) {
 	}
 }
 
-// Where a set ships a piece its ItemSet row does not list, a piece the row does list for that slot is dropped.
-// Reissued set pieces in EV-0144.
-func DropListedSetPiecesBesideUnlistedOnes(db *WowDatabase, listed map[int32]bool) {
+// The reissued dungeon sets. Their ItemSet rows list the Classic pieces each reissue replaced (EV-0144). Keyed by
+// item set id.
+var ReissuedDungeonSets = map[int32]string{
+	1667: "Feralheart Raiment",
+	1668: "Beaststalker Armor",
+	1669: "Beastmaster Armor",
+	1670: "Magister's Regalia",
+	1671: "Sorcerer's Regalia",
+	1672: "Lightforge Armor",
+	1673: "Soulforge Armor",
+	1674: "Vestments of the Devout",
+	1675: "Vestments of the Virtuous",
+	1676: "Darkmantle Armor",
+	1677: "Shadowcraft Armor",
+	1678: "The Elements",
+	1679: "The Five Thunders",
+	1680: "Dreadmist Raiment",
+	1681: "Deathmist Raiment",
+	1778: "Battlegear of Heroism",
+}
+
+// Reissued dungeon sets list obsolete pieces in ItemSet (EV-0144). Raid sets can omit wearable crafted pieces.
+func DropObsoleteDungeonSetPieces(db *WowDatabase, listed map[int32]bool) {
 	type setPiece struct {
 		set      int32
 		itemType proto.ItemType
 	}
 	unlisted := map[setPiece]bool{}
 	for id, item := range db.Items {
-		if item.SetId > 0 && !listed[id] {
+		if listed[id] {
+			continue
+		}
+		if _, ok := ReissuedDungeonSets[item.SetId]; ok {
 			unlisted[setPiece{item.SetId, item.Type}] = true
 		}
 	}
@@ -204,7 +227,7 @@ func DropListedSetPiecesBesideUnlistedOnes(db *WowDatabase, listed map[int32]boo
 		if _, ok := ItemAllowList[id]; ok {
 			continue
 		}
-		if item.SetId > 0 && listed[id] && unlisted[setPiece{item.SetId, item.Type}] {
+		if listed[id] && unlisted[setPiece{item.SetId, item.Type}] {
 			delete(db.Items, id)
 		}
 	}

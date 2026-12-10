@@ -462,10 +462,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-DemonheartRaiment"
  value: {
-  dps: 1004.62546
-  tps: 796.97455
-  dtps: 8.75686
-  hps: 2.82857
+  dps: 1010.43772
+  tps: 800.27524
+  dtps: 8.8301
+  hps: 2.12976
  }
 }
 dps_results: {

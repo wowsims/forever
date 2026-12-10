@@ -1272,9 +1272,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-FeatherstormLongbow-278219"
  value: {
-  dps: 802.70294
-  tps: 825.95166
-  dtps: 8.94372
+  dps: 800.29939
+  tps: 823.61058
+  dtps: 9.18433
   hps: 15.75833
  }
 }
@@ -3045,9 +3045,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-WildstalkerArmor"
  value: {
-  dps: 775.45579
-  tps: 798.45325
-  dtps: 8.5376
+  dps: 791.74271
+  tps: 814.78164
+  dtps: 8.55054
   hps: 14.64
  }
 }

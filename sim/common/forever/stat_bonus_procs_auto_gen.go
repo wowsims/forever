@@ -4553,7 +4553,7 @@ func RegisterAllProcs() {
 
 	// Strike your ranged target with a Storm Shot for 105 Nature damage.
 	// https://www.wowhead.com/forever/spell=1306765
-	// trigger 1306765 (2.4 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1306765 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1306765, BuffSpellID: 1306765, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 278219, ItemName: "Featherstorm Longbow"},

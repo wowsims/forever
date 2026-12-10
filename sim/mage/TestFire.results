@@ -1059,8 +1059,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-ManaflareRegalia"
  value: {
-  dps: 941.49558
-  tps: 936.49242
+  dps: 942.27959
+  tps: 936.47217
  }
 }
 dps_results: {

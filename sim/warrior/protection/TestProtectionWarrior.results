@@ -174,10 +174,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BattlegearofGlory"
  value: {
-  dps: 611.35063
-  tps: 2050.59801
-  dtps: 325.71631
-  hps: 47.35694
+  dps: 621.50939
+  tps: 2081.70964
+  dtps: 318.99587
+  hps: 47.42472
  }
 }
 dps_results: {
@@ -219,10 +219,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BattleplateofGlory"
  value: {
-  dps: 558.81192
-  tps: 1886.29424
-  dtps: 292.37711
-  hps: 46.78083
+  dps: 564.00659
+  tps: 1892.97418
+  dtps: 284.40902
+  hps: 46.96722
  }
 }
 dps_results: {
