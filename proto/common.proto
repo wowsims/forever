@@ -680,7 +680,7 @@ message Encounter {
 	// Every kind of area the fight is in; a zone can count as several. Empty is none.
 	repeated AreaType area_types = 11;
 
-	// The zone the area set came from, for the UI only; 0 once edited by hand.
+	// The zone the area set came from, by AreaTable id; 0 once edited by hand. Effects that name a zone read it.
 	int32 zone_id = 12;
 }
 

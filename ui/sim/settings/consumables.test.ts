@@ -306,7 +306,7 @@ describe('orderedByEp', () => {
 	const proc = consumable({ id: 3, name: 'Proc', lvl: 60 });
 	const ids = (consumables: Array<Consumable>) => consumables.map(({ id }) => id);
 	const anywhere = (consumables: Array<Consumable>, weights: Stats) =>
-		ids(orderedByEp(consumables, consumable => consumable, { weights, epChannels: [], mobType: undefined }));
+		ids(orderedByEp(consumables, consumable => consumable, { weights, epChannels: [], mobType: undefined, zoneId: 0 }));
 
 	it('orders by the EP the stats and percents add, highest first', () => {
 		const weights = Stats.fromMap({ [Stat.StatStrength]: 1 }, { [PseudoStat.PseudoStatMeleeCritPercent]: 20 });
