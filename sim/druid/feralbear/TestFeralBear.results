@@ -111,6 +111,15 @@ stat_weights_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-AbysswalkerGreathammer-280206"
+ value: {
+  dps: 547.48461
+  tps: 1889.62881
+  dtps: 284.36688
+  hps: 153.84629
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-Admiral'sHat-10030"
  value: {
   dps: 488.12948
@@ -234,6 +243,15 @@ dps_results: {
   tps: 1714.58415
   dtps: 266.67734
   hps: 151.55431
+ }
+}
+dps_results: {
+ key: "TestFeralBear-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 497.22802
+  tps: 1746.48503
+  dtps: 269.93273
+  hps: 149.94644
  }
 }
 dps_results: {

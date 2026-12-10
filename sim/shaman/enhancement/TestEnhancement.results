@@ -55,6 +55,15 @@ character_stats_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-AbysswalkerGreathammer-280206"
+ value: {
+  dps: 1066.70021
+  tps: 776.03821
+  dtps: 7.39387
+  hps: 21.73972
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-AdaptiveCombatAssistant-272437"
  value: {
   dps: 1050.08301
@@ -196,6 +205,15 @@ dps_results: {
   tps: 752.85685
   dtps: 7.45388
   hps: 21.62111
+ }
+}
+dps_results: {
+ key: "TestEnhancement-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 1049.64419
+  tps: 764.48111
+  dtps: 7.49555
+  hps: 22.01083
  }
 }
 dps_results: {

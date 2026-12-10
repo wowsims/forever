@@ -55,6 +55,15 @@ character_stats_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-AbysswalkerGreathammer-280206"
+ value: {
+  dps: 959.29644
+  tps: 783.54312
+  dtps: 5.75253
+  hps: 41.81083
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-Admiral'sHat-10030"
  value: {
   dps: 904.10851
@@ -250,6 +259,15 @@ dps_results: {
   tps: 768.26056
   dtps: 5.93974
   hps: 41.00209
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 953.33168
+  tps: 778.71021
+  dtps: 5.44858
+  hps: 40.80661
  }
 }
 dps_results: {

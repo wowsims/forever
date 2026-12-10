@@ -160,6 +160,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 831.8083
+  tps: 768.14911
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-BladeofEternalDarkness-17780"
  value: {
   dps: 830.2586

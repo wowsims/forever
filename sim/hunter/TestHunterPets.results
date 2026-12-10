@@ -287,6 +287,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 679.43294
+  tps: 449.99483
+  dtps: 4.45004
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-BladeofEternalDarkness-17780"
  value: {
   dps: 661.31834
