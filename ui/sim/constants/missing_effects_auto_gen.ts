@@ -2288,12 +2288,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		278501, // Blackthorne Boots
-		[
-			"Improves your chance to get a critical strike or heal by 6.0% against targets below 25% Health.", // 1306900 - https://www.wowhead.com/forever/spell=1306900
-		]
-	],
-	[
 		278551, // Matron's Call
 		[
 			"Healing spells have a chance to call forth an Onyxia Whelpling to protect you in battle for 15s.", // 1305732 - https://www.wowhead.com/forever/spell=1305732

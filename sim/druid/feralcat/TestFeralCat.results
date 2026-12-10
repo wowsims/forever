@@ -159,6 +159,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 851.96778
+  tps: 628.90639
+  hps: 44.76722
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-BladeofEternalDarkness-17780"
  value: {
   dps: 785.7874
