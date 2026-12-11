@@ -7,7 +7,10 @@ var ${Use Aimed Shot} = true
 var ${Use Multi-Shot} = false
 var ${Use Arcane Shot} = true
 var ${Use Sniper Shot} = true
-var ${Use Summon Hawk} = false
+
+// The boss's health bar stands for the time left: mana more than 20% behind it runs out before the boss dies.
+def mana_behind = current_mana_percent < remaining_time_percent - 20%
+def stung = dot(serpent_sting).is_active or dot(serpent_sting_rank4).is_active
 
 prepull:
   -24s group "Track the target"
@@ -20,20 +23,23 @@ prepull:
 priority:
   autocast_other_cooldowns if current_time >= 5s
   cast hunters_mark if not target.aura(hunters_mark).is_active
+
   /// Four or more targets: Volley.
   channel volley if number_targets >= 4
-  /// Two or more targets: Multi-Shot first.
-  cast multi_shot if number_targets >= 2
-  cast serpent_sting if not dot(serpent_sting).is_active
+  /// Two or more targets, or Multi-Shot in place of Aimed Shot: Multi-Shot first.
+  cast multi_shot if number_targets >= 2 or $use_multi_shot
+
   /// Serpent Sting on up to three targets.
   multidot(serpent_sting, max_dots=3, max_overlap=0ms)
-  reset_sequence("HHA") if hawk_and_arcane and sequence("HHA").is_complete
-  sequence "HHA" [cast summon_hawk, cast summon_hawk, cast arcane_shot] if hawk_and_arcane
-  cast summon_hawk if $use_summon_hawk and not $use_arcane_shot
-  cast arcane_shot if $use_arcane_shot and not $use_summon_hawk
-  cast aimed_shot if $use_aimed_shot
-  cast multi_shot if $use_multi_shot
+  /// Too little mana for Serpent Sting: Rank 4 costs a third as much.
+  cast serpent_sting_rank4 if not stung
+
+  cast arcane_shot if $use_arcane_shot
+  cast aimed_shot if $use_aimed_shot and not mana_behind
+  /// Mana behind the boss: Aimed Shot Rank 1 costs a quarter as much.
+  cast aimed_shot_rank1 if $use_aimed_shot
   /// The least damage per second of casting, so it waits until none of the shots above is ready.
   cast sniper_shot if $use_sniper_shot
+
   /// Start of the fight: get to my spot without losing an Auto Shot.
   group "Walk in" if self.unit_distance != $shoot_spot
