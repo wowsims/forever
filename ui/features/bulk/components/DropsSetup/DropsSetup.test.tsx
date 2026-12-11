@@ -850,7 +850,7 @@ describe('DropsSetup', () => {
 		expect(loadStoredBulkDropsSettings(player)?.dropsExcluded).toEqual([FELSTRIKER]);
 	});
 
-	it('lists only what the class can use, with no word of the class-only and random-suffix items', () => {
+	it('lists only what the class can use, with no word of the class-only item or of a random-suffix item none of whose suffixes the database holds', () => {
 		act(() => patchBulkState(player, { dropsSources: [key(BLACKROCK_SPIRE, DRAKKISATH), key(STRATHOLME, RIVENDARE)] }, ['settings']));
 		openDialog();
 

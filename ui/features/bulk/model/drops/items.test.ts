@@ -1,4 +1,16 @@
-import { ArmorType, Class, Faction, HandType, ItemSlot, ItemType, Profession, ScalingItemProperties, WeaponType } from '@generated/proto/common';
+import {
+	ArmorType,
+	Class,
+	Faction,
+	HandType,
+	ItemRandomSuffix,
+	ItemSlot,
+	ItemSpec,
+	ItemType,
+	Profession,
+	ScalingItemProperties,
+	WeaponType,
+} from '@generated/proto/common';
 import { ContentPhase, DungeonDifficulty, UIItem, UIItem_FactionRestriction, UIItemSource } from '@generated/proto/ui';
 import { BulkSimItemSlot } from '@sim/bulk/utils';
 import { PlayerSpecs } from '@sim/player/specs';
@@ -11,6 +23,8 @@ import {
 	dropsDungeonLevels,
 	dropsFactionItems,
 	type DropsItemContext,
+	dropsItemKey,
+	type DropsItemList,
 	dropsItemList,
 	dropsItemsBySlot,
 	dropsItemsBySourceParent,
@@ -19,7 +33,7 @@ import {
 	dropsSelectableIds,
 	dropsSelected,
 	dropsSelectedCount,
-	dropsSelectedItemIds,
+	dropsSelectedItemSpecs,
 	dropsTwoHanderSkipped,
 	dropsUsableItems,
 } from './items';
@@ -53,27 +67,41 @@ const item = (fields: Partial<UIItem> & { id: number; name: string }) =>
 const weapon = (id: number, name: string, handType: HandType, weaponType = WeaponType.WeaponTypeSword) =>
 	item({ id, name, type: ItemType.ItemTypeWeapon, armorType: ArmorType.ArmorTypeUnknown, handType, weaponType });
 
+const MONKEY = ItemRandomSuffix.create({ id: 1, name: 'of the Monkey' });
+const BEAR = ItemRandomSuffix.create({ id: 2, name: 'of the Bear' });
+const DB = { getRandomSuffixById: (id: number) => [MONKEY, BEAR].find(suffix => suffix.id === id) };
+
 const DUAL: DropsItemContext = {
 	playerSpec: PlayerSpecs.DpsWarrior,
 	canDualWield: true,
 	phase: ContentPhase.ContentPhase1,
 	faction: Faction.Alliance,
-	wornIds: new Set(),
+	wornKeys: new Set(),
+	bestSuffix: () => MONKEY,
 };
 const ctx = (fields: Partial<DropsItemContext> = {}): DropsItemContext => ({ ...DUAL, ...fields });
+const wornOf = (...specs: Array<Partial<ItemSpec>>) => new Set(specs.map(spec => dropsItemKey(ItemSpec.create(spec))));
 const BOTH = new Set(['drop:1583:10363', 'drop:1584:9568']);
 const list = (items: UIItem[], context = DUAL, selectedKeys: ReadonlySet<string> = BOTH, excluded: ReadonlySet<number> = new Set()) =>
 	dropsItemList(items, selectedKeys, excluded, context, item => dropsItemSourceKeys(item, NAMES));
+const selectedIds = (items: DropsItemList) => dropsSelectedItemSpecs(items).map(spec => spec.id);
 
 const TWO_SOURCE = item({ id: 50, name: 'Two Sources', sources: [dropSource(1583, 10363), dropSource(1584, 9568)] });
+const SUFFIXED = item({ id: 61, name: 'Suffixed', randomSuffixOptions: [1, 2] });
 
-const usable = (items: UIItem[]) => dropsUsableItems(items, PlayerSpecs.DpsWarrior).map(i => i.id);
+const usable = (items: UIItem[]) => dropsUsableItems(items, PlayerSpecs.DpsWarrior, DB).map(i => i.id);
 
 describe('dropsUsableItems', () => {
-	it('leaves out what the class cannot equip and random-suffix items', () => {
+	it('leaves out what the class cannot equip', () => {
 		const wrongClass = item({ id: 60, name: 'Wrong Class', classAllowlist: [Class.ClassMage] });
-		const suffixed = item({ id: 61, name: 'Suffixed', randomSuffixOptions: [1, 2] });
-		expect(usable([wrongClass, suffixed, TWO_SOURCE])).toEqual([50]);
+		expect(usable([wrongClass, TWO_SOURCE])).toEqual([50]);
+	});
+
+	it('keeps a random-suffix item that drops and whose suffix the database holds', () => {
+		const craftedOnly = item({ id: 63, name: 'Crafted Suffixed', randomSuffixOptions: [1], sources: [crafted()] });
+		const unknownSuffix = item({ id: 64, name: 'Unknown Suffix', randomSuffixOptions: [99] });
+		const partlyKnown = item({ id: 65, name: 'Partly Known', randomSuffixOptions: [99, 2] });
+		expect(usable([SUFFIXED, craftedOnly, unknownSuffix, partlyKnown])).toEqual([61, 65]);
 	});
 
 	it('leaves out an item that fits no gear slot, such as a toy', () => {
@@ -105,32 +133,50 @@ describe('dropsItemList', () => {
 
 	it('greys out an item worn in either ring slot and does not select it', () => {
 		const ring = item({ id: 70, name: 'Ring', type: ItemType.ItemTypeFinger, armorType: ArmorType.ArmorTypeUnknown });
-		const result = list([ring], ctx({ wornIds: new Set([70]) }));
+		const result = list([ring], ctx({ wornKeys: wornOf({ id: 70 }) }));
 		expect(result.items[0].worn).toBe(true);
-		expect(dropsSelectedItemIds(result)).not.toContain(ring.id);
+		expect(selectedIds(result)).not.toContain(ring.id);
 	});
 
 	it('brings a worn item back selected once it is taken off, unless the user deselected it', () => {
 		const a = item({ id: 71, name: 'A' });
 		const b = item({ id: 72, name: 'B' });
-		const worn = list([a, b], ctx({ wornIds: new Set([71, 72]) }), BOTH, new Set([72]));
-		expect(dropsSelectedItemIds(worn)).toEqual([]);
+		const worn = list([a, b], ctx({ wornKeys: wornOf({ id: 71 }, { id: 72 }) }), BOTH, new Set([72]));
+		expect(selectedIds(worn)).toEqual([]);
 		const off = list([a, b], ctx(), BOTH, new Set([72]));
 		expect(off.items.map(i => [i.item.id, i.excluded])).toEqual([
 			[71, false],
 			[72, true],
 		]);
-		expect(dropsSelectedItemIds(off)).toEqual([71]);
+		expect(selectedIds(off)).toEqual([71]);
 	});
 
 	it('returns the selected items sorted by id', () => {
 		const items = [item({ id: 330, name: 'A' }), item({ id: 101, name: 'B' }), item({ id: 205, name: 'C' }), item({ id: 99, name: 'D' })];
-		expect(dropsSelectedItemIds(list(items, ctx(), BOTH, new Set([99])))).toEqual([101, 205, 330]);
+		expect(selectedIds(list(items, ctx(), BOTH, new Set([99])))).toEqual([101, 205, 330]);
+	});
+
+	it('sends a random-suffix item with the suffix the context picks and any other item with none', () => {
+		const result = list([SUFFIXED, TWO_SOURCE]);
+		expect(result.items.map(entry => [entry.item.id, entry.randomSuffix])).toEqual([
+			[61, MONKEY],
+			[50, null],
+		]);
+		expect(dropsSelectedItemSpecs(result)).toEqual([ItemSpec.create({ id: 50 }), ItemSpec.create({ id: 61, randomSuffix: MONKEY.id })]);
+		expect(dropsSelectedItemSpecs(list([SUFFIXED], ctx({ bestSuffix: () => BEAR })))).toEqual([ItemSpec.create({ id: 61, randomSuffix: BEAR.id })]);
+	});
+
+	it('marks a random-suffix item worn only with the suffix it is sent with, under any enchant', () => {
+		const wearing = (spec: Partial<ItemSpec>) => list([SUFFIXED], ctx({ wornKeys: wornOf(spec) }));
+		expect(wearing({ id: 61, randomSuffix: MONKEY.id, enchant: 1 }).items[0].worn).toBe(true);
+		const otherSuffix = wearing({ id: 61, randomSuffix: BEAR.id });
+		expect(otherSuffix.items[0].worn).toBe(false);
+		expect(dropsSelectedItemSpecs(otherSuffix)).toEqual([ItemSpec.create({ id: 61, randomSuffix: MONKEY.id })]);
 	});
 
 	it('counts a box over the non-worn items: selected ones of all of them, a worn item in neither', () => {
 		const items = [item({ id: 1, name: 'A' }), item({ id: 2, name: 'B' }), item({ id: 3, name: 'C' }), item({ id: 4, name: 'D' })];
-		const entries = list(items, ctx({ wornIds: new Set([1, 2]) }), BOTH, new Set([2, 3])).items;
+		const entries = list(items, ctx({ wornKeys: wornOf({ id: 1 }, { id: 2 }) }), BOTH, new Set([2, 3])).items;
 		expect(entries.map(entry => [entry.item.id, dropsSelected(entry)])).toEqual([
 			[1, false],
 			[2, false],
@@ -304,7 +350,7 @@ describe('dropsTwoHanderSkipped', () => {
 	});
 
 	it('counts the selected items only: no worn item, and no item deselected', () => {
-		const context = ctx({ wornIds: new Set([ONE.id]) });
+		const context = ctx({ wornKeys: wornOf({ id: ONE.id }) });
 		const selected = list(ITEMS, context, BOTH, new Set([SHIELD.id]));
 		expect(dropsTwoHanderSkipped(selected, wearing(WORN_TWO), PlayerSpecs.DpsWarrior)).toBe(2);
 	});

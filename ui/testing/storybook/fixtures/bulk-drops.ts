@@ -1,11 +1,23 @@
 import type { BulkResultRowViewProps } from '@features/bulk/components/BulkResults/BulkResultRow';
 import type { DropsItemLabelProps } from '@features/bulk/components/DropsItemLabel';
 import type { DropsSourceCardViewProps } from '@features/bulk/components/DropsSourceCard';
-import { type DropsItemList, dropsItemList, dropsUsableItems } from '@features/bulk/model/drops/items';
+import { dropsItemKey, type DropsItemList, dropsItemList, dropsUsableItems } from '@features/bulk/model/drops/items';
 import { dropsItemSourceKeys, type DropsNames, type DropsQuickPick, type DropsSourceNode, dropsSourceTree } from '@features/bulk/model/drops/sources';
 import { rankEncounterResults } from '@features/bulk/model/results/results';
 import { DistributionMetrics, PrecisionMetric } from '@generated/proto/api';
-import { ArmorType, Class, Faction, HandType, ItemQuality, ItemSlot, ItemType, Profession, WeaponType } from '@generated/proto/common';
+import {
+	ArmorType,
+	Class,
+	Faction,
+	HandType,
+	ItemQuality,
+	type ItemRandomSuffix,
+	ItemSlot,
+	ItemSpec,
+	ItemType,
+	Profession,
+	WeaponType,
+} from '@generated/proto/common';
 import { BindType, ContentPhase, DungeonDifficulty, UIEnchant, type UIItem, UIItem_FactionRestriction, UIItemSource } from '@generated/proto/ui';
 import type { BulkEncounterResults, TopGearResult } from '@sim/bulk/types';
 import { PlayerSpecs } from '@sim/player/specs';
@@ -96,7 +108,10 @@ export const DESELECTED_ITEM_ID = DEATH_GRIPS;
 export const ALLIANCE_ITEM_ID = 2011;
 export const WEARABLE_ITEM_ID = REIVER;
 
-/** What the database holds for the fixture: a two-source weapon, a worn weapon, a class and a random-suffix item the list leaves out, an Alliance-only item, a raid boss and a world drop. */
+/**
+ * What the database holds for the fixture: a two-source weapon, a worn weapon, a class item and a random-suffix item the
+ * list leaves out (`dropsDbFixture` holds none of its suffixes), an Alliance-only item, a raid boss and a world drop.
+ */
 export const dropsItemsFixture = (): UIItem[] => [
 	weapon(FELSTRIKER, 'Felstriker', HandType.HandTypeOneHand, [drop(BLACKROCK_SPIRE, REND), drop(STRATHOLME, RIVENDARE)], {
 		quality: ItemQuality.ItemQualityEpic,
@@ -133,19 +148,20 @@ export const dropsItemsFixture = (): UIItem[] => [
 	weapon(2012, 'Hand of Edward the Odd', HandType.HandTypeOneHand, [worldDrop], { weaponType: WeaponType.WeaponTypeMace, ilvl: 62, reqLvl: 57 }),
 ];
 
-/** A database of `items` that names the zones and bosses as `dropsNamesFixture` does. */
-export const dropsDbFixture = (items: readonly UIItem[] = dropsItemsFixture()): Database => {
+/** A database of `items` and `randomSuffixes` that names the zones and bosses as `dropsNamesFixture` does. */
+export const dropsDbFixture = (items: readonly UIItem[] = dropsItemsFixture(), randomSuffixes: readonly ItemRandomSuffix[] = []): Database => {
 	const names = dropsNamesFixture();
 	return {
 		getAllItems: () => items,
 		getItemById: (id: number) => items.find(item => item.id === id),
+		getRandomSuffixById: (id: number) => randomSuffixes.find(suffix => suffix.id === id),
 		getZone: (id: number) => ({ name: names.zone(id) }),
 		getNpc: (id: number) => ({ name: names.npc(id) }),
 		getRepFaction: () => undefined,
 	} as unknown as Database;
 };
 
-const usableItems = () => dropsUsableItems(dropsItemsFixture(), PlayerSpecs.DpsWarrior);
+const usableItems = () => dropsUsableItems(dropsItemsFixture(), PlayerSpecs.DpsWarrior, dropsDbFixture());
 
 /** The Sources tree of the items the class can use, as the setup builds it. */
 export const dropsTreeFixture = (): DropsSourceNode[] => dropsSourceTree(usableItems(), dropsNamesFixture());
@@ -189,7 +205,8 @@ export const dropsItemListFixture = (): DropsItemList => {
 			canDualWield: true,
 			phase: ContentPhase.ContentPhase1,
 			faction: Faction.Alliance,
-			wornIds: new Set([WORN_ITEM_ID]),
+			wornKeys: new Set([dropsItemKey(ItemSpec.create({ id: WORN_ITEM_ID }))]),
+			bestSuffix: () => null,
 		},
 		item => dropsItemSourceKeys(item, dropsNamesFixture()),
 	);
@@ -288,7 +305,7 @@ const PCT_DELTA = (text: string, tone: 'positive' | 'negative' | null) => ({ tex
 export const dropsCardsFixture = (): DropsSourceCardViewProps[] => {
 	const items = new Map(dropsItemsFixture().map(item => [item.id, item]));
 	// The database's item with its own icon, and its name.
-	const entry = (id: number, icon: string) => ({ itemId: id, item: { ...items.get(id)!, icon }, name: items.get(id)!.name });
+	const entry = (id: number, icon: string) => ({ itemId: id, item: { ...items.get(id)!, icon }, randomSuffix: null, name: items.get(id)!.name });
 	const base = { filtering: false, onFilter: () => {} };
 	return [
 		{

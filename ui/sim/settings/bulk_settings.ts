@@ -79,7 +79,7 @@ const initialBulkSlice = (): BulkSlice => ({
 	buildsResults: null,
 	runGear: null,
 	dropsRunSources: [],
-	dropsRunSelectedIds: [],
+	dropsRunSelected: [],
 	dropsRunFaction: Faction.Unknown,
 	dropsCombined: null,
 	v: { settings: 0, items: 0 },

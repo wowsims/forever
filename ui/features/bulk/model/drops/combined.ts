@@ -9,6 +9,7 @@ import { gearIdentityKey, itemsExcludeEachOther } from '@sim/proto/items';
 import { baselineGap } from '../results/row_metrics';
 import { hasPairedDiffToBaseline, pairedMargin95 } from '../results/tie_chains';
 import type { CoreBulkSimResult } from '../run/core_sim';
+import { dropsItemKey } from './items';
 import { dropsRunGroups, type DropsSourceGroup } from './results';
 
 export interface DropsCombinedSet {
@@ -18,9 +19,13 @@ export interface DropsCombinedSet {
 	leftOutIds: number[];
 }
 
-// By item id: without Enchanting the sim returns the rings without their enchants, so an untouched ring can differ from the worn one.
-const changedSlots = (gear: Gear, current: Gear): ItemSlot[] =>
-	gear.getItemSlots().filter(slot => (gear.getEquippedItem(slot)?.id ?? 0) !== (current.getEquippedItem(slot)?.id ?? 0));
+// By item and random suffix, not enchant: without Enchanting the sim returns the rings without their enchants, so an
+// untouched ring can differ from the worn one.
+const slotItemKey = (gear: Gear, slot: ItemSlot): string => {
+	const equipped = gear.getEquippedItem(slot);
+	return equipped ? dropsItemKey(equipped.asSpec()) : '';
+};
+const changedSlots = (gear: Gear, current: Gear): ItemSlot[] => gear.getItemSlots().filter(slot => slotItemKey(gear, slot) !== slotItemKey(current, slot));
 
 /**
  * The card's upgrades worn together, null when fewer than two fit. Each upgrade, largest gain first, takes its row with the

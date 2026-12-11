@@ -1,9 +1,10 @@
 import { PrecisionMetric } from '@generated/proto/api';
-import { Faction, HandType, ItemSlot, ItemType } from '@generated/proto/common';
-import { type UIItem, UIItem_FactionRestriction, UIItemSource } from '@generated/proto/ui';
+import { Faction, HandType, ItemRandomSuffix, ItemSlot, ItemSpec, ItemType } from '@generated/proto/common';
+import { UIEnchant, type UIItem, UIItem_FactionRestriction, UIItemSource } from '@generated/proto/ui';
 import type { BulkDropsCombined, BulkRankedResult, BulkResults, TopGearResult } from '@sim/bulk/types';
 import { BulkSimItemSlot } from '@sim/bulk/utils';
 import type { Database } from '@sim/proto/database';
+import { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
 import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
 import { CURRENT_ROTATION_SETUP, CURRENT_TALENT_SETUP } from '@testing/storybook/fixtures/bulk-compare';
@@ -28,7 +29,7 @@ import { describe, expect, it } from 'vitest';
 
 import { rankEncounterResults } from '../results/results';
 import { bulkRowMetrics } from '../results/row_metrics';
-import { wornIdSet } from './items';
+import { wornItemKeys } from './items';
 import { dropsItemsView, dropsNewItem, dropsOrderedGroups, dropsOrders, dropsRunGroups, type DropsSourceGroup, dropsStale } from './results';
 import { dropsSourceLabel } from './sources';
 
@@ -78,6 +79,21 @@ const CURRENT_GEAR = wearingFrom(new Gear({}))({
 });
 const wearing = wearingFrom(CURRENT_GEAR);
 
+// A random-suffix ring worn of the Bear in the first ring slot, and a row with it of the Monkey in the second.
+const MONKEY = ItemRandomSuffix.create({ id: 1, name: 'of the Monkey' });
+const BEAR = ItemRandomSuffix.create({ id: 2, name: 'of the Bear' });
+const ENCHANT = UIEnchant.create({ effectId: 1, name: 'Enchant' });
+const SUFFIX_RING = makeUIItem({
+	id: 110,
+	name: 'Band',
+	type: ItemType.ItemTypeFinger,
+	sources: [dropSource(BLACKROCK_SPIRE, REND)],
+	randomSuffixOptions: [MONKEY.id, BEAR.id],
+});
+const withSuffix = (randomSuffix: ItemRandomSuffix) => new EquippedItem({ item: SUFFIX_RING, randomSuffix });
+const SUFFIX_GEAR = new Gear({ ...CURRENT_GEAR.asMap(), [ItemSlot.ItemSlotFinger1]: withSuffix(BEAR) });
+const SUFFIX_ROW_GEAR = new Gear({ ...SUFFIX_GEAR.asMap(), [ItemSlot.ItemSlotFinger2]: withSuffix(MONKEY) });
+
 // A dual wielder's single-change rows: Felstriker in the main hand moves the worn main hand to the off hand.
 const FELSTRIKER_GEAR = wearing({ [ItemSlot.ItemSlotMainHand]: FELSTRIKER, [ItemSlot.ItemSlotOffHand]: WORN_MAIN_HAND });
 const TWO_HANDER_GEAR = wearing({ [ItemSlot.ItemSlotMainHand]: TWO_HANDER, [ItemSlot.ItemSlotOffHand]: null });
@@ -91,7 +107,7 @@ const paired = (gear: Gear, avg: number, extra: Partial<TopGearResult> = {}, err
 	...extra,
 });
 
-const rank = (rows: TopGearResult[]) =>
+const rank = (rows: TopGearResult[], currentGear = CURRENT_GEAR) =>
 	rankEncounterResults(
 		[
 			{
@@ -103,7 +119,7 @@ const rank = (rows: TopGearResult[]) =>
 				result: { referenceDpsMetrics: dropsMetrics(DROPS_CURRENT_DPS), topGearResults: rows, iterations: DROPS_ITERATIONS, metrics: {} },
 			},
 		],
-		CURRENT_GEAR,
+		currentGear,
 		0,
 		PrecisionMetric.PrecisionMetricDps,
 	);
@@ -144,12 +160,19 @@ const itemChains = (results: BulkResults, source: string | null = null) => {
 
 describe('dropsNewItem', () => {
 	it('finds the new item of a row that moved the worn main hand to the off hand', () => {
-		expect(dropsNewItem(FELSTRIKER_GEAR, wornIdSet(CURRENT_GEAR))?.id).toBe(FELSTRIKER.id);
+		expect(dropsNewItem(FELSTRIKER_GEAR, wornItemKeys(CURRENT_GEAR))?.id).toBe(FELSTRIKER.id);
 	});
 
 	it('finds a two-hander that replaced a dual wielder’s pair', () => {
-		expect(dropsNewItem(TWO_HANDER_GEAR, wornIdSet(CURRENT_GEAR))?.id).toBe(TWO_HANDER.id);
-		expect(dropsNewItem(CURRENT_GEAR, wornIdSet(CURRENT_GEAR))).toBeNull();
+		expect(dropsNewItem(TWO_HANDER_GEAR, wornItemKeys(CURRENT_GEAR))?.id).toBe(TWO_HANDER.id);
+		expect(dropsNewItem(CURRENT_GEAR, wornItemKeys(CURRENT_GEAR))).toBeNull();
+	});
+
+	it('finds a worn random-suffix item with another suffix, and none with the worn suffix under another enchant', () => {
+		const worn = wornItemKeys(SUFFIX_GEAR);
+		expect(dropsNewItem(SUFFIX_ROW_GEAR, worn)).toBe(SUFFIX_ROW_GEAR.getEquippedItem(ItemSlot.ItemSlotFinger2));
+		const reenchanted = new Gear({ ...SUFFIX_GEAR.asMap(), [ItemSlot.ItemSlotFinger1]: withSuffix(BEAR).withEnchant(ENCHANT) });
+		expect(dropsNewItem(reenchanted, worn)).toBeNull();
 	});
 });
 
@@ -447,9 +470,28 @@ describe('dropsRunGroups', () => {
 	});
 });
 
+describe('dropsRunGroups with a random-suffix item worn with another suffix', () => {
+	const results = rank([paired(SUFFIX_ROW_GEAR, 765)], SUFFIX_GEAR);
+	const run = runOf(results, { db: dropsDb([...ITEMS.values(), SUFFIX_RING]) });
+	const [row] = run.items.map(entry => entry.best);
+
+	it('reads the row’s new item in the slot it sits in, not the worn copy’s', () => {
+		expect(run.rowDetails.get(row)).toMatchObject({ newItem: SUFFIX_ROW_GEAR.getEquippedItem(ItemSlot.ItemSlotFinger2), slot: ItemSlot.ItemSlotFinger2 });
+	});
+
+	it('shows the item once on its card, named with the suffix the run simmed', () => {
+		expect(card(REND_KEY, run).strip.map(entry => [entry.itemId, entry.name, entry.randomSuffix])).toEqual([
+			[SUFFIX_RING.id, 'Band of the Monkey', MONKEY],
+			[WORN_GLOVES.id, WORN_GLOVES.name, null],
+		]);
+		expect(card(REND_KEY, run).total).toBe(2);
+		expect(run.summary.bestDrop?.name).toBe('Band of the Monkey');
+	});
+});
+
 describe('dropsRunGroups rowDetails', () => {
 	it('finds a row’s new item, the slot it sits in, and the run’s sources of it', () => {
-		const rowOf = (entry: UIItem) => RESULTS.chains.flat().find(row => dropsNewItem(row.gear, wornIdSet(CURRENT_GEAR))?.id === entry.id)!;
+		const rowOf = (entry: UIItem) => RESULTS.chains.flat().find(row => dropsNewItem(row.gear, wornItemKeys(CURRENT_GEAR))?.id === entry.id)!;
 		const [felstriker, helm] = [rowOf(FELSTRIKER), rowOf(HELM)];
 
 		expect(RUN.rowDetails.get(felstriker)).toEqual({
@@ -606,24 +648,34 @@ describe('dropsOrderedGroups', () => {
 });
 
 describe('dropsStale', () => {
-	const SELECTED = [FELSTRIKER.id, GLOVES.id];
-	const now = (selectedIds: readonly number[], metric = PrecisionMetric.PrecisionMetricDps) => ({ selectedIds, metric });
+	const specs = (...ids: number[]) => ids.map(id => ItemSpec.create({ id }));
+	const SELECTED = specs(FELSTRIKER.id, GLOVES.id);
+	const now = (selected: readonly ItemSpec[], metric = PrecisionMetric.PrecisionMetricDps) => ({ selected, metric });
 
 	it('reads as the run’s while the worn gear, the selection and the metric are the run’s', () => {
 		expect(dropsStale(RESULTS, CURRENT_GEAR, SELECTED, now(SELECTED))).toBeNull();
 	});
 
 	it('reads as a gear change once the worn gear differs, whatever the selection and the metric', () => {
-		expect(dropsStale(RESULTS, FELSTRIKER_GEAR, SELECTED, now([GLOVES.id], PrecisionMetric.PrecisionMetricTps))).toEqual({ kind: 'gear' });
+		expect(dropsStale(RESULTS, FELSTRIKER_GEAR, SELECTED, now(specs(GLOVES.id), PrecisionMetric.PrecisionMetricTps))).toEqual({ kind: 'gear' });
 		expect(dropsStale(RESULTS, wearing({ [ItemSlot.ItemSlotHands]: null }), SELECTED, now(SELECTED))).toEqual({ kind: 'gear' });
 	});
 
 	it('counts the selection of the run and of now once they differ under the run’s gear, whatever the metric', () => {
-		expect(dropsStale(RESULTS, CURRENT_GEAR, SELECTED, now([...SELECTED, RING.id]))).toEqual({ kind: 'selection', from: 2, to: 3 });
-		expect(dropsStale(RESULTS, CURRENT_GEAR, SELECTED, now([FELSTRIKER.id, RING.id], PrecisionMetric.PrecisionMetricTps))).toEqual({
+		expect(dropsStale(RESULTS, CURRENT_GEAR, SELECTED, now([...SELECTED, ...specs(RING.id)]))).toEqual({ kind: 'selection', from: 2, to: 3 });
+		expect(dropsStale(RESULTS, CURRENT_GEAR, SELECTED, now(specs(FELSTRIKER.id, RING.id), PrecisionMetric.PrecisionMetricTps))).toEqual({
 			kind: 'selection',
 			from: 2,
 			to: 2,
+		});
+	});
+
+	it('reads as a selection change once a selected item would be sent with another random suffix', () => {
+		const run = [ItemSpec.create({ id: SUFFIX_RING.id, randomSuffix: BEAR.id })];
+		expect(dropsStale(RESULTS, CURRENT_GEAR, run, now([ItemSpec.create({ id: SUFFIX_RING.id, randomSuffix: MONKEY.id })]))).toEqual({
+			kind: 'selection',
+			from: 1,
+			to: 1,
 		});
 	});
 

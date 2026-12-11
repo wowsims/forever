@@ -1,6 +1,5 @@
 import { enchantPresetPool } from '@features/enchant-presets/model/enchant_presets';
 import { BulkSettings, type PrecisionMetric } from '@generated/proto/api';
-import { ItemSpec } from '@generated/proto/common';
 import type { DatabaseFilters, UIItem } from '@generated/proto/ui';
 import type { Player } from '@sim/player/player';
 import type { Database } from '@sim/proto/database';
@@ -18,7 +17,7 @@ import {
 	dropsItemList,
 	dropsLevelItems,
 	dropsPhaseItems,
-	dropsSelectedItemIds,
+	dropsSelectedItemSpecs,
 	dropsUsableItems,
 } from './items';
 import { dropsItemSourceKeys, type DropsNames, dropsNamesOf, type DropsSourceNode, dropsSourceTree } from './sources';
@@ -104,13 +103,16 @@ const dropsSourceLayer = (db: Database, context: DropsItemContext): DropsSourceL
 	const { playerSpec, phase, faction } = context;
 	return sourceLayer([db, all.length, phase, faction, playerSpec], () => {
 		const names = dropsNamesOf(db);
-		const items = dropsUsableItems(dropsFactionItems(dropsPhaseItems(dropsLevelLayer(db, all).items, phase), faction), playerSpec);
+		const items = dropsUsableItems(dropsFactionItems(dropsPhaseItems(dropsLevelLayer(db, all).items, phase), faction), playerSpec, db);
 		const sourceKeys = new Map(items.map(item => [item, dropsItemSourceKeys(item, names)]));
 		return { items, sourceKeys, tree: dropsSourceTree(items, names), names };
 	});
 };
 
-/** The one read of the database, the live gear, the phase and the Drops selection that the Setup pane and the request both use. */
+/**
+ * The one read of the database, the live gear, the phase and the Drops selection that the Setup pane and the request both
+ * use. The list picks each random suffix on every read, outside the cached layers, so it follows the EP weights.
+ */
 export const dropsSetupFor = (player: Player<any>): DropsSetupData => {
 	const context = dropsItemContext(player);
 	const { dropsSources, dropsExcluded } = bulkState(player);
@@ -121,10 +123,10 @@ export const dropsSetupFor = (player: Player<any>): DropsSetupData => {
 };
 
 // One new item per candidate, sent with the enchant presets Gear mode has ticked and none of its frozen slots. The server
-// knows only the items a request ships, so every selected id goes in `items`.
+// knows only the items a request ships, so every selected item goes in `items`, a random-suffix one with its best suffix.
 export const dropsRequestSettings = (player: Player<any>): BulkSettings =>
 	BulkSettings.create({
-		items: dropsSelectedItemIds(dropsSetupFor(player).list).map(id => ItemSpec.create({ id })),
+		items: dropsSelectedItemSpecs(dropsSetupFor(player).list),
 		singleChange: true,
 		enchants: enchantPresetPool(player),
 	});

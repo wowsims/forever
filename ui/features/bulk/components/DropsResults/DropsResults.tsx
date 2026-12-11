@@ -197,10 +197,10 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	}
 	const { originalGearResults: current, currentGear, iterations, metric: runMetric } = results;
 	const gear = usePlayerStore('gear');
-	const runSelectedIds = useBulkState(slice => slice.dropsRunSelectedIds);
-	const { selectedIds } = useDropsSetup();
+	const runSelected = useBulkState(slice => slice.dropsRunSelected);
+	const { selected } = useDropsSetup();
 	const metric = PRECISION_METRICS[useRankingMetric().shown];
-	const stale = useMemo(() => dropsStale(results, gear, runSelectedIds, { selectedIds, metric }), [results, gear, runSelectedIds, selectedIds, metric]);
+	const stale = useMemo(() => dropsStale(results, gear, runSelected, { selected, metric }), [results, gear, runSelected, selected, metric]);
 
 	const db = player.sim.db;
 	const run = useMemo(

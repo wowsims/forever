@@ -594,12 +594,20 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       whatever the class or phase. A dungeon below 45 leaves the tree.
     - Raid drops stay. Any other source stays only on an item that needs level 45.
     - The Sources tree and the item list hold the items the cutoff, the phase, the player's side and the class let
-      through (`dropsPhaseItems`, `dropsFactionItems`, `dropsUsableItems`). Random-suffix items are left out. No note
-      tells of any of them.
+      through (`dropsPhaseItems`, `dropsFactionItems`, `dropsUsableItems`).
+    - If one of its sources is a drop and the database holds one of its suffixes, a random-suffix item is listed. It
+      keeps all its sources.
+    - Such an item is listed once, with the suffix its options rate highest on the player's EP weights
+      (`Player.getBestRandomSuffix`, the gear picker's pick). It is sent with that suffix (`dropsItemSpec`).
     - The gear picker's filters (`sim.getFilters()`) never reach Drops.
     - `dropsSetupFor` keeps the cutoff until the database or its item count changes. It keeps the items, their source
-      keys and the tree until one of those changes, or the phase, the side or the class.
-    - A worn item is listed but never sent.
+      keys and the tree until one of those changes, or the phase, the side or the class. It picks each suffix on every
+      read, so the pick follows the EP weights. `useDropsSetupRead` rebuilds the Setup pane when they change.
+    - A worn item is listed but never sent. As in `single_change`, an item is worn when its id and suffix are, under any
+      enchant (`dropsItemKey`). If the worn copy has another suffix than the pick, the item is new and is sent.
+    - The items dialog, the result rows and the source cards name a random-suffix item with its suffix, as the gear tab
+      does, and its icon's tooltip shows that suffix. The dialog's search reads the suffix's name, and its stats filter
+      the suffix's stats.
 - The Items column is a summary card (`DropsItemsCard`). It shows:
     - how many non-worn items are selected, of how many are listed,
     - how many of them the dialog's filters hide (`dropsHiddenIds`) and how many of those are selected, with a Show
@@ -677,8 +685,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     The sources, the excluded ids, the target and the metric bump `settings` so the count refreshes. The target and the
     metric move the cache key. The view, both orders, the filters and the Combined gain box do not bump it.
 
-- The Drops request (`dropsRequestSettings`) is `BulkSettings` with `single_change` on, the selected item ids as `items`
-  and Gear's enchant pool (`enchantPresetPool`).
+- The Drops request (`dropsRequestSettings`) is `BulkSettings` with `single_change` on, the selected items as `items`
+  (a random-suffix item with its picked suffix) and Gear's enchant pool (`enchantPresetPool`).
     - It sends `rankToBaseline`. So the ranking shows every candidate and returns each once in `top_results`.
     - It always runs in Target ± mode, at its own target (`dropsTargetErrorPct`, sent as `BulkSimOverrides.targetErrorPct`).
       With power tools on that is the stored target, and without them `ROUND_DEFAULT_TARGET_ERROR_PCT` (0.1).
@@ -758,7 +766,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
 - The summary's Farm first tile is `DropsSummary.farmFirst`, the Recommended order's first card whatever order the
   view shows. It reads "N of M drops" as the card counts them. It is null when no card holds an upgrade. The tile then
   shows a dash beside a best drop.
-- A card's footer reads "N of M are upgrades". M counts the card's strip, the source's worn items too.
+- A card's footer reads "N of M are upgrades". M counts the card's strip, the source's worn items too. A worn item the
+  run simmed with another suffix is in the strip once, as the new item.
 - `lookupEquipmentSpec` packs a result's items into the first free slot each fits. A ring or trinket simmed in the
   second slot beside an empty first one then shows the first slot's gear, so `dropsResultItems` keeps one row of two
   that show the same gear (`distinctGear`). The run still sims both candidates.
@@ -768,7 +777,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       cache is per item.
     - The key (`dropsCacheKey`) is the request `Sim.makeBulkSimRequest` builds, seed included, with its request ids,
       the player's database and `BulkSettings.items` cleared. `CURRENT_API_VERSION` and `BUILD_INFO.commit` follow,
-      then `:<item id>`.
+      then `:<item id>`, and for a random-suffix item `:<suffix id>` after it. The EP weights that pick the suffix are not
+      in the request, so an item sent with another suffix is simmed again.
     - The key hashes `simOptions.precision`, its Max cleared, with the rest of the request. So an item simmed at another
       Target ± is simmed again.
     - A local dev flow names the commit it started on, which a Go edit does not move. The dev flows are `vite serve`
@@ -795,7 +805,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   groups the cards as `DropsResults` does).
     - A set is the card's upgrades worn together. Each upgrade, largest gain first, takes its best upgrade row that
       passes two checks:
-        - No earlier pick took the row's changed slots (by item id, against the current gear).
+        - No earlier pick took the row's changed slots (by item id and random suffix, against the current gear).
         - Nothing left in the set excludes the row's items by Unique-Equipped or limit category
           (`itemsExcludeEachOther`, the rule equipping in the gear tab follows).
     - The row brings every slot it changed, so the generator's hand rules carry over. A ring may take the other ring
@@ -833,8 +843,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - The button closes the toast and calls `runBulkBatch`, which takes the gear it starts on as the baseline.
 - Drops results read as out of date (`dropsStale`) for one of these kinds, checked in this order:
     - `gear`: the worn gear is no longer `BulkResults.currentGear`.
-    - `selection`: the selected items are no longer the run's (`BulkSlice.dropsRunSelectedIds`, which `runBulkBatch`
-      sets with the run's sources).
+    - `selection`: the selected items, each with its random suffix, are no longer the run's (`BulkSlice.dropsRunSelected`,
+      which `runBulkBatch` sets with the run's sources). So a change of the EP weights that picks another suffix counts.
     - `metric`: a run now would rank on another metric than the run's `BulkResults.metric`.
 
     A notice with Run again then takes the place of the "Next upgrades only" one, the summary dims, and every row's

@@ -1,5 +1,5 @@
 import type { PrecisionMetric } from '@generated/proto/api';
-import type { Faction, ItemSlot } from '@generated/proto/common';
+import { type Faction, type ItemRandomSuffix, type ItemSlot, ItemSpec } from '@generated/proto/common';
 import type { UIItem } from '@generated/proto/ui';
 import type { BulkDropsCombined, BulkRankedResult, BulkResults, TopGearResult } from '@sim/bulk/types';
 import { type BulkSimItemSlot, getBulkItemSlotFromSlot } from '@sim/bulk/utils';
@@ -11,7 +11,7 @@ import { pushTo } from '@sim/utils/collections';
 
 import { baselineGap, byGain, gainPct, metricLead } from '../results/row_metrics';
 import { buildTieChains, isTiedWithBaseline, rowConf95, rowsTied } from '../results/tie_chains';
-import { dropsFactionItems, wornIdSet } from './items';
+import { dropsFactionItems, dropsItemKey, dropsItemName, wornItemKeys } from './items';
 import { dropsLevelItemById } from './settings';
 import { dropsItemSourceKeys, type DropsNames, dropsNamesOf, type DropsSourceLabel, dropsSourceLabel } from './sources';
 
@@ -30,16 +30,30 @@ const dropsItemLookup = (itemById: (id: number) => UIItem | undefined, faction: 
 	};
 };
 
-/** The item's name, or `#<id>` for an item the lookup does not resolve. */
-const dropsItemName = (id: number, itemById: DropsItemLookup): string => itemById(id)?.name ?? `#${id}`;
+/** By item id, the random suffix a run's item wears: a new item's as its rows wear it, else a worn item's. */
+type DropsRunSuffixes = ReadonlyMap<number, ItemRandomSuffix>;
+
+const dropsRunSuffixes = (currentGear: Gear, rowDetails: ReadonlyMap<BulkRankedResult, DropsRowDetails>): DropsRunSuffixes => {
+	const suffixes = new Map<number, ItemRandomSuffix>();
+	for (const equipped of [...currentGear.asArray(), ...[...rowDetails.values()].map(details => details.newItem)]) {
+		if (equipped?.randomSuffix) suffixes.set(equipped.id, equipped.randomSuffix);
+	}
+	return suffixes;
+};
+
+/** The item's name with its suffix, or `#<id>` for an item the lookup does not resolve. */
+const runItemName = (id: number, itemById: DropsItemLookup, suffixes: DropsRunSuffixes): string => {
+	const item = itemById(id);
+	return item ? dropsItemName(item, suffixes.get(id)) : `#${id}`;
+};
 
 // The first entry with the largest value.
 const largest = <T>(entries: readonly T[], value: (entry: T) => number): T | undefined =>
 	entries.reduce<T | undefined>((top, entry) => (top === undefined || value(entry) > value(top) ? entry : top), undefined);
 
-/** The one item a single-change row wears that is not among the current gear's `wornIdSet`, or null for the current gear's row. */
-export const dropsNewItem = (gear: Gear, worn: ReadonlySet<number>): EquippedItem | null =>
-	gear.asArray().find(equipped => equipped !== null && !worn.has(equipped.id)) ?? null;
+/** The one item a single-change row wears that is not among the current gear's `wornItemKeys`, or null for the current gear's row. */
+export const dropsNewItem = (gear: Gear, worn: ReadonlySet<string>): EquippedItem | null =>
+	gear.asArray().find(equipped => equipped !== null && !worn.has(dropsItemKey(equipped.asSpec()))) ?? null;
 
 /** Ahead of the current gear by `metricLead` and told apart from it. */
 const isDropsUpgrade = (row: TopGearResult, current: TopGearResult, iterations: number, metric: PrecisionMetric): boolean =>
@@ -122,11 +136,11 @@ const dropsRowDetails = (
 	names: DropsNames,
 	itemById: DropsItemLookup,
 ): Map<BulkRankedResult, DropsRowDetails> => {
-	const worn = wornIdSet(results.currentGear);
+	const worn = wornItemKeys(results.currentGear);
 	return new Map(
 		results.chains.flat().map(row => {
 			const newItem = dropsNewItem(row.gear, worn);
-			const slot = newItem ? row.gear.getItemSlots().find(candidate => row.gear.getEquippedItem(candidate)?.id === newItem.id) : undefined;
+			const slot = newItem ? row.gear.getItemSlots().find(candidate => row.gear.getEquippedItem(candidate) === newItem) : undefined;
 			const sources = newItem ? runSourceKeys(newItem.id, runSources, names, itemById).map(key => dropsSourceText(key, names)) : [];
 			return [row, { newItem, slot, sources }];
 		}),
@@ -158,8 +172,11 @@ const dropsSourceGroups = (
 	for (const entry of items) {
 		for (const key of runSourceKeys(entry.itemId, runSources, names, itemById)) pushTo(itemsByKey, key, entry);
 	}
+	// A worn item the run simmed with another suffix shows as that new item.
+	const simmed = new Set(items.map(entry => entry.itemId));
+	const wornShown = new Set(currentGear.asArray().flatMap(equipped => (equipped && !simmed.has(equipped.id) ? [equipped.id] : [])));
 	const wornByKey = new Map<string, number[]>();
-	for (const id of wornIdSet(currentGear)) {
+	for (const id of wornShown) {
 		for (const key of runSourceKeys(id, runSources, names, itemById)) pushTo(wornByKey, key, id);
 	}
 	return [...itemsByKey]
@@ -215,19 +232,20 @@ export interface DropsCombinedView {
 	leftOut: readonly string[];
 }
 
-const dropsCombinedView = (set: BulkDropsCombined, currentAvg: number, itemById: DropsItemLookup, metric: PrecisionMetric): DropsCombinedView => ({
+const dropsCombinedView = (set: BulkDropsCombined, currentAvg: number, nameOf: (id: number) => string, metric: PrecisionMetric): DropsCombinedView => ({
 	value: currentAvg + set.gain,
 	pct: gainPct(set.gain, set.baselineAvg),
 	marginPct: gainPct(set.margin, set.baselineAvg),
 	proven: isProvenCombined(set, metric),
-	items: set.itemIds.map(id => dropsItemName(id, itemById)),
-	leftOut: set.leftOutIds.map(id => dropsItemName(id, itemById)),
+	items: set.itemIds.map(nameOf),
+	leftOut: set.leftOutIds.map(nameOf),
 });
 
 export interface DropsStripEntry {
 	itemId: number;
 	/** Undefined when the database does not hold the item. */
 	item: UIItem | undefined;
+	randomSuffix: ItemRandomSuffix | null;
 	name: string;
 	/** Null on a worn item. */
 	gainPct: number | null;
@@ -251,10 +269,11 @@ export interface DropsCardView extends DropsSourceGroup {
 const dropsCardView = (
 	group: DropsSourceGroup,
 	currentAvg: number,
-	{ itemById, names, metric }: { itemById: DropsItemLookup; names: DropsNames; metric: PrecisionMetric },
+	{ itemById, suffixes, names, metric }: { itemById: DropsItemLookup; suffixes: DropsRunSuffixes; names: DropsNames; metric: PrecisionMetric },
 	set: BulkDropsCombined | undefined,
 ): DropsCardView => {
-	const named = (id: number) => ({ itemId: id, item: itemById(id), name: dropsItemName(id, itemById) });
+	const nameOf = (id: number) => runItemName(id, itemById, suffixes);
+	const named = (id: number) => ({ itemId: id, item: itemById(id), randomSuffix: suffixes.get(id) ?? null, name: nameOf(id) });
 	const top = topUpgrade(group.items);
 	return {
 		...group,
@@ -264,7 +283,7 @@ const dropsCardView = (
 			...group.wornIds.map(id => ({ ...named(id), gainPct: null, upgrade: false, best: null })),
 		],
 		best: top ? { value: currentAvg + top.diff, pct: gainPct(top.diff, currentAvg) } : null,
-		combined: set ? dropsCombinedView(set, currentAvg, itemById, metric) : null,
+		combined: set ? dropsCombinedView(set, currentAvg, nameOf, metric) : null,
 	};
 };
 
@@ -282,7 +301,7 @@ const dropsSummaryView = (
 	results: BulkResults,
 	items: readonly DropsResultItem[],
 	cards: readonly DropsCardView[],
-	itemById: DropsItemLookup,
+	nameOf: (id: number) => string,
 ): DropsSummary => {
 	const { originalGearResults: current, iterations } = results;
 	const currentAvg = current.dpsMetrics.avg;
@@ -290,7 +309,7 @@ const dropsSummaryView = (
 	const [first] = recommendedOrder(cards, iterations);
 	return {
 		current: { avg: currentAvg, plusMinus: rowConf95(current, iterations) },
-		bestDrop: best ? { name: dropsItemName(best.itemId, itemById), value: currentAvg + best.diff, pct: gainPct(best.diff, currentAvg) } : null,
+		bestDrop: best ? { name: nameOf(best.itemId), value: currentAvg + best.diff, pct: gainPct(best.diff, currentAvg) } : null,
 		farmFirst: first?.upgrades ? { ...first.label, upgrades: first.upgrades, total: first.total } : null,
 	};
 };
@@ -327,10 +346,12 @@ export const dropsRunGroups = (
 	const rowDetails = dropsRowDetails(results, runKeys, names, itemById);
 	const items = dropsResultItems(results, rowDetails, metric);
 	const currentAvg = results.originalGearResults.dpsMetrics.avg;
+	const suffixes = dropsRunSuffixes(results.currentGear, rowDetails);
 	const cards = dropsSourceGroups(items, runKeys, results.currentGear, itemById, names).map(group =>
-		dropsCardView(group, currentAvg, { itemById, names, metric }, combined?.get(group.key)),
+		dropsCardView(group, currentAvg, { itemById, suffixes, names, metric }, combined?.get(group.key)),
 	);
-	return { items, cards, summary: dropsSummaryView(results, items, cards, itemById), rowDetails, metric };
+	const nameOf = (id: number) => runItemName(id, itemById, suffixes);
+	return { items, cards, summary: dropsSummaryView(results, items, cards, nameOf), rowDetails, metric };
 };
 
 /** The Sources view's orders, Combined gain only on a run with combined results. */
@@ -424,17 +445,17 @@ export const dropsItemsView = (
  */
 export type DropsStale = { kind: 'gear' } | { kind: 'selection'; from: number; to: number } | { kind: 'metric' };
 
-/** The selected items, sorted as `dropsSelectedItemIds` gives them, and the metric a run ranks on. */
+/** The selected items, sorted as `dropsSelectedItemSpecs` gives them, and the metric a run ranks on. */
 export interface DropsStaleSetup {
-	selectedIds: readonly number[];
+	selected: readonly ItemSpec[];
 	metric: PrecisionMetric;
 }
 
-/** Null while the worn gear, the selection and the metric are the run's. */
-export const dropsStale = (results: BulkResults, gear: Gear, runSelectedIds: readonly number[], now: DropsStaleSetup): DropsStale | null => {
+/** Null while the worn gear, the selection with its suffixes and the metric are the run's. */
+export const dropsStale = (results: BulkResults, gear: Gear, runSelected: readonly ItemSpec[], now: DropsStaleSetup): DropsStale | null => {
 	if (!results.currentGear.equals(gear)) return { kind: 'gear' };
-	if (runSelectedIds.length !== now.selectedIds.length || runSelectedIds.some((id, index) => id !== now.selectedIds[index]))
-		return { kind: 'selection', from: runSelectedIds.length, to: now.selectedIds.length };
+	if (runSelected.length !== now.selected.length || runSelected.some((spec, index) => !ItemSpec.equals(spec, now.selected[index])))
+		return { kind: 'selection', from: runSelected.length, to: now.selected.length };
 	if (results.metric !== now.metric) return { kind: 'metric' };
 	return null;
 };

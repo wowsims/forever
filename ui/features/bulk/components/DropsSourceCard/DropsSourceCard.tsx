@@ -75,6 +75,7 @@ export const DropsSourceCardView = ({ rank, label, strip, best, upgrades, total,
 						<DropsItemIcon
 							id={entry.itemId}
 							item={entry.item}
+							randomSuffixId={entry.randomSuffix?.id}
 							name={entry.name}
 							size="md"
 							className={clsx('pointer-events-auto', entry.gainPct === null && 'opacity-50', entry.upgrade && 'ring-1 ring-success')}

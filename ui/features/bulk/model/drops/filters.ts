@@ -1,11 +1,11 @@
 import { type FiltersMenuRow, resetGearFilters } from '@features/gear/model/active_filters';
 import { formatSearchQuery } from '@features/gear/model/item_search';
-import { DatabaseFilters, type UIItem } from '@generated/proto/ui';
+import { DatabaseFilters } from '@generated/proto/ui';
 import { Player } from '@sim/player/player';
 import type { PlayerClass } from '@sim/player/player_class';
 import { getEligibleItemSlots } from '@sim/proto/items';
 
-import type { DropsItem, DropsItemList } from './items';
+import { type DropsItem, type DropsItemList, dropsItemName } from './items';
 import { type DropsNames, dropsSourceLabel } from './sources';
 
 // Search and these filters only change what the items dialog shows: a selected item they hide still runs.
@@ -19,15 +19,16 @@ export const dropsDefaultFilters = (playerClass: DropsFilterTypes): DatabaseFilt
 	return filters;
 };
 
-// The checks run as for the gear picker's list of the item's first slot. Drops lists no random-suffix item.
-const dropsPassesFilters = (item: UIItem, filters: DatabaseFilters): boolean =>
-	Player.passesItemFilters(item, filters, getEligibleItemSlots(item)[0], () => []);
+// The checks run as for the gear picker's list of the item's first slot. A random-suffix item's stats are those of the
+// suffix it is sent with.
+const dropsPassesFilters = ({ item, randomSuffix }: DropsItem, filters: DatabaseFilters): boolean =>
+	Player.passesItemFilters(item, filters, getEligibleItemSlots(item)[0], () => (randomSuffix ? [randomSuffix] : []));
 
-/** Every word of `search` is in the item's name or in the name of one of its selected sources, as in the gear picker. */
+/** Every word of `search` is in the item's name, its suffix's or the name of one of its selected sources, as in the gear picker. */
 export const dropsMatchesSearch = (entry: DropsItem, search: string, names: DropsNames): boolean => {
 	const words = formatSearchQuery(search).split(' ').filter(Boolean);
 	if (words.length === 0) return true;
-	const texts = [entry.item.name, ...entry.sourceKeys.map(key => dropsSourceLabel(key, names).label)].map(formatSearchQuery);
+	const texts = [dropsItemName(entry.item, entry.randomSuffix), ...entry.sourceKeys.map(key => dropsSourceLabel(key, names).label)].map(formatSearchQuery);
 	return words.every(word => texts.some(text => text.includes(word)));
 };
 
@@ -39,4 +40,4 @@ export const DROPS_FILTER_ROWS: ReadonlyArray<FiltersMenuRow> = ['ilvl', 'stats'
  * still runs. The filters hide no worn item, which has no box and sits in no count.
  */
 export const dropsHiddenIds = (list: DropsItemList, filters: DatabaseFilters): ReadonlySet<number> =>
-	new Set(list.items.filter(entry => !entry.worn && !dropsPassesFilters(entry.item, filters)).map(entry => entry.item.id));
+	new Set(list.items.filter(entry => !entry.worn && !dropsPassesFilters(entry, filters)).map(entry => entry.item.id));

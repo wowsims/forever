@@ -20,7 +20,7 @@
     "wowsims-bulk-sim": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "4c30d81abced6090a9673507fb6295df9ce8e13ee21e740bbfd1edd2670af0e4"
+      "computedHash": "5a47dc9cf31a536d1d1d8c87f24a97599208642f4f9c7a3da29efde43d44ef95"
     },
     "wowsims-comments": {
       "source": "./.github/skills",

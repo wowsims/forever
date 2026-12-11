@@ -3,6 +3,7 @@ import type { EquippedItem } from '@sim/proto/equipped_item';
 import { itemQualityClassName } from '@ui-kit/utils/css';
 import clsx from 'clsx';
 
+import { dropsItemName } from '../../model/drops/items';
 import { DropsBoePill } from '../DropsBoePill';
 import { DropsSourceList } from '../DropsSourceList';
 
@@ -21,7 +22,7 @@ export interface DropsItemLabelProps {
 export const DropsItemLabel = ({ item, slot, sources }: DropsItemLabelProps) => (
 	<div className="flex min-w-0 flex-col gap-1 text-sm" data-testid="drops-item-label">
 		<span className="flex flex-wrap items-center gap-2">
-			<span className={clsx('wrap-break-word', itemQualityClassName(item.item.quality))}>{item.item.name}</span>
+			<span className={clsx('wrap-break-word', itemQualityClassName(item.item.quality))}>{dropsItemName(item.item, item.randomSuffix)}</span>
 			<DropsBoePill item={item.item} />
 		</span>
 		<EnchantLabel className="ui-item-picker-label-muted tracking-normal" testId="drops-item-enchant" enchant={item.enchant} />

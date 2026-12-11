@@ -1,7 +1,19 @@
 import { saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
 import { BulkEnchantSlotOptions, BulkRankingStep, BulkSettings, BulkSimRequest, PrecisionMetric, ProgressMetrics, RaidSimRequest } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
-import { Encounter, type EquipmentSpec, Faction, ItemSlot, ItemSpec, ItemType, Profession, Race, Stat, Target } from '@generated/proto/common';
+import {
+	Encounter,
+	type EquipmentSpec,
+	Faction,
+	ItemRandomSuffix,
+	ItemSlot,
+	ItemSpec,
+	ItemType,
+	Profession,
+	Race,
+	Stat,
+	Target,
+} from '@generated/proto/common';
 import {
 	BulkBuildBundle,
 	BulkEnchantPreset,
@@ -1547,6 +1559,29 @@ describe('the Drops cache', () => {
 		await runBulkBatch(host);
 
 		expect(calls().map(call => call[2].items.map(spec => spec.id))).toEqual([[102], [102], [102]]);
+	});
+
+	it('sims a random-suffix item again once the EP weights pick another suffix for it', async () => {
+		const host = cacheHost();
+		const suffixes = [ItemRandomSuffix.create({ id: 1, name: 'of the Monkey' }), ItemRandomSuffix.create({ id: 2, name: 'of the Bear' })];
+		let best = suffixes[0];
+		Object.assign(host.player, { getBestRandomSuffix: () => best });
+		Object.assign(host.player.sim.db, {
+			getAllItems: () => [...DROP_ITEMS, dropItem(105, ItemType.ItemTypeLegs, { randomSuffixOptions: [1, 2] })],
+			getRandomSuffixById: (id: number) => suffixes.find(suffix => suffix.id === id),
+		});
+		vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
+		await runBulkBatch(host);
+		await runBulkBatch(host);
+		best = suffixes[1];
+
+		await runBulkBatch(host);
+
+		expect(calls().map(call => call[2].items)).toEqual([
+			[ItemSpec.create({ id: 102 }), ItemSpec.create({ id: 105, randomSuffix: 1 })],
+			[],
+			[ItemSpec.create({ id: 105, randomSuffix: 2 })],
+		]);
 	});
 
 	it('sims every selected item again at another Drops target', async () => {

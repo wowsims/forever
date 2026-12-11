@@ -423,7 +423,7 @@ const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, runMe
 	// The selected sources and items and the side the request was built from. Its results group by the sources and the
 	// side.
 	const runSources = slice.dropsSources;
-	const runSelectedIds = drops.bulkSettings.items.map(item => item.id);
+	const runSelected = drops.bulkSettings.items;
 	const runFaction = player.getFaction();
 	let combined: ReadonlyMap<string, BulkDropsCombined> | null = null;
 
@@ -462,7 +462,7 @@ const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, runMe
 		},
 		fields: () => ({
 			dropsRunSources: runSources,
-			dropsRunSelectedIds: runSelectedIds,
+			dropsRunSelected: runSelected,
 			dropsRunFaction: runFaction,
 			dropsCombined: combined,
 		}),

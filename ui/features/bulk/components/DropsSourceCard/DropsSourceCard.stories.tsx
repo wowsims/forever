@@ -56,6 +56,7 @@ export const CombinedGainPartial: Story = {
 			{
 				itemId: 2004,
 				item: makeUIItem({ id: 2004, name: 'Dracorian Gauntlets', icon: 'inv_gauntlets_29', ilvl: 63 }),
+				randomSuffix: null,
 				name: 'Dracorian Gauntlets',
 				gainPct: 0.2,
 				upgrade: true,
@@ -87,7 +88,7 @@ export const Unranked: Story = { args: { rank: null } };
 /** No upgrade: the card dims and names no best gain. */
 export const NoUpgrade: Story = { args: none };
 
-const noIcon = (id: number, name: string, ilvl: number) => ({ itemId: id, item: makeUIItem({ id, name, icon: '', ilvl }), name });
+const noIcon = (id: number, name: string, ilvl: number) => ({ itemId: id, item: makeUIItem({ id, name, icon: '', ilvl }), randomSuffix: null, name });
 
 /** Items with no icon keep their tile and item level, so each % stays under its own item. */
 export const MissingIcons: Story = {

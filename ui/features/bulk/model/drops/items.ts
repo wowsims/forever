@@ -1,8 +1,10 @@
-import { Faction, HandType, ItemSlot, ItemType } from '@generated/proto/common';
+import { Faction, HandType, type ItemRandomSuffix, ItemSlot, ItemSpec, ItemType } from '@generated/proto/common';
 import { type UIItem, UIItem_FactionRestriction, type UIItemSource } from '@generated/proto/ui';
+import { translateProtoStatName } from '@i18n/localization';
 import { type BulkSimItemSlot, getBulkItemSlotFromSlot, getBulkPlayerCanDualWield } from '@sim/bulk/utils';
 import { Player } from '@sim/player/player';
 import type { PlayerSpec } from '@sim/player/player_spec';
+import type { Database } from '@sim/proto/database';
 import type { Gear } from '@sim/proto/gear';
 import { canEquipItem, getEligibleItemSlots } from '@sim/proto/items';
 import { pushTo } from '@sim/utils/collections';
@@ -14,18 +16,28 @@ export interface DropsItemContext {
 	canDualWield: boolean;
 	phase: number;
 	faction: Faction;
-	wornIds: ReadonlySet<number>;
+	/** The `dropsItemKey` of each worn item. */
+	wornKeys: ReadonlySet<string>;
+	/** The suffix a random-suffix item is sent with: the one the player's EP weights rate highest. */
+	bestSuffix: (item: UIItem) => ItemRandomSuffix | null;
 }
 
-export const wornIdSet = (gear: Gear): Set<number> => new Set(gear.asArray().flatMap(equipped => (equipped ? [equipped.id] : [])));
+/** An item and its random suffix, under any enchant: what tells a worn item from a new one, as `single_change` does. */
+export const dropsItemKey = ({ id, randomSuffix }: Pick<ItemSpec, 'id' | 'randomSuffix'>): string => `${id}:${randomSuffix}`;
+
+export const wornItemKeys = (gear: Gear): Set<string> => new Set(gear.asArray().flatMap(equipped => (equipped ? [dropsItemKey(equipped.asSpec())] : [])));
 
 export const dropsItemContext = (player: Player<any>): DropsItemContext => ({
 	playerSpec: player.getPlayerSpec(),
 	canDualWield: getBulkPlayerCanDualWield(player),
 	phase: player.sim.getPhase(),
 	faction: player.getFaction(),
-	wornIds: wornIdSet(player.getGear()),
+	wornKeys: wornItemKeys(player.getGear()),
+	bestSuffix: item => player.getBestRandomSuffix(item),
 });
+
+export const dropsItemName = (item: UIItem, randomSuffix: ItemRandomSuffix | null | undefined): string =>
+	randomSuffix ? `${item.name} ${translateProtoStatName(randomSuffix.name)}` : item.name;
 
 export const dropsPhaseItems = (items: readonly UIItem[], phase: number): UIItem[] => items.filter(item => item.phase <= phase);
 
@@ -94,16 +106,23 @@ export const dropsLevelItems = (items: readonly UIItem[], levels: ReadonlyMap<nu
 		}
 	});
 
-/** The items that fit a gear slot and that the class can equip. A random-suffix item is left out. */
-export const dropsUsableItems = (items: readonly UIItem[], playerSpec: PlayerSpec<any>): UIItem[] =>
-	items.filter(item => getEligibleItemSlots(item).length > 0 && canEquipItem(item, playerSpec, undefined) && item.randomSuffixOptions.length === 0);
+const suffixFits = (item: UIItem, db: Pick<Database, 'getRandomSuffixById'>): boolean =>
+	item.randomSuffixOptions.length === 0 ||
+	(item.sources.some(({ source }) => source.oneofKind === 'drop') && item.randomSuffixOptions.some(id => db.getRandomSuffixById(id)));
+
+/** The items that fit a gear slot and that the class can equip. A random-suffix item stays only if it drops and the database holds one of its suffixes. */
+export const dropsUsableItems = (items: readonly UIItem[], playerSpec: PlayerSpec<any>, db: Pick<Database, 'getRandomSuffixById'>): UIItem[] =>
+	items.filter(item => getEligibleItemSlots(item).length > 0 && canEquipItem(item, playerSpec, undefined) && suffixFits(item, db));
 
 export type DropsSlotTag = 'mh' | 'oh' | '2h';
 
 export interface DropsItem {
 	item: UIItem;
+	/** `DropsItemContext.bestSuffix` of a random-suffix item, null on any other. */
+	randomSuffix: ItemRandomSuffix | null;
 	/** The item's selected leaf keys. */
 	sourceKeys: readonly string[];
+	/** Worn with `randomSuffix`. Worn with another suffix, the item is a new one. */
 	worn: boolean;
 	/** Deselected by the user. A worn item is never sent whatever this says. */
 	excluded: boolean;
@@ -147,10 +166,12 @@ export const dropsItemList = (
 	for (const item of items) {
 		const sourceKeys = sourceKeysOf(item).filter(key => selectedKeys.has(key));
 		if (sourceKeys.length === 0) continue;
+		const randomSuffix = item.randomSuffixOptions.length ? context.bestSuffix(item) : null;
 		listed.push({
 			item,
+			randomSuffix,
 			sourceKeys,
-			worn: context.wornIds.has(item.id),
+			worn: context.wornKeys.has(dropsItemKey({ id: item.id, randomSuffix: randomSuffix?.id ?? 0 })),
 			excluded: excluded.has(item.id),
 			tags: tagsOf(item, context.canDualWield),
 			bulkSlot: getBulkItemSlotFromSlot(getEligibleItemSlots(item)[0], context.canDualWield),
@@ -163,11 +184,13 @@ export const dropsItemList = (
 /** Not excluded and not worn: an item the run sends. */
 export const dropsSelected = (entry: DropsItem): boolean => !entry.excluded && !entry.worn;
 
-export const dropsSelectedItemIds = (list: DropsItemList): number[] =>
+export const dropsItemSpec = (entry: DropsItem): ItemSpec => ItemSpec.create({ id: entry.item.id, randomSuffix: entry.randomSuffix?.id ?? 0 });
+
+export const dropsSelectedItemSpecs = (list: DropsItemList): ItemSpec[] =>
 	list.items
 		.filter(dropsSelected)
-		.map(entry => entry.item.id)
-		.sort((a, b) => a - b);
+		.map(dropsItemSpec)
+		.sort((a, b) => a.id - b.id);
 
 /**
  * The selected items a worn two-hander skips, 0 under any other main hand. An item goes in each slot it fits, as

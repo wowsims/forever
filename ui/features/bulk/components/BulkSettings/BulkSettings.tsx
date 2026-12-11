@@ -382,14 +382,14 @@ const BuildsBulkSettings = ({ dock, count }: BulkSettingsProps & { count: BulkBu
 const DropsBulkSettings = ({ dock }: BulkSettingsProps) => {
 	const { ready, isRunning, powerTools, rankingMetric, onRun } = useRunCard();
 	const { pending, canHint } = useCountRequest(ready, isRunning);
-	const { selectedIds, sourcesSelected } = useDropsSetup();
+	const { selected, sourcesSelected } = useDropsSetup();
 	const candidates = useBulkState(bulkDropsCandidates);
 	const canRun = useCanRunDrops();
 	const groups = useSettingsAccordion(null);
 	return (
 		<BulkSettingsView
 			dock={dock}
-			hint={canHint && selectedIds.length === 0 ? i18n.t(`bulk_tab.drops.run.hints.${sourcesSelected ? 'no_selection' : 'no_sources'}`) : null}
+			hint={canHint && selected.length === 0 ? i18n.t(`bulk_tab.drops.run.hints.${sourcesSelected ? 'no_selection' : 'no_sources'}`) : null}
 			summary={{ label: i18n.t('bulk_tab.drops.run.candidates'), value: candidates, pending }}
 			topResults={null}
 			runPrecision={powerTools ? { field: <DropsTargetField />, disabled: isRunning } : null}

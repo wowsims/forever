@@ -23,11 +23,13 @@ export const makeBulkPlayer = ({ sim, ...parts }: { sim?: object } & Record<stri
 };
 
 // A human warrior on phase 1 whose Drops setup reads `db`. Its faction follows the race in its slice, which `slice` adds to.
+// It picks no random suffix unless `getBestRandomSuffix` is given.
 export const makeDropsPlayer = ({ db, slice = {}, sim, ...parts }: { db: object; slice?: object; sim?: object } & Record<string, unknown>): Player<any> => {
 	const player: Player<any> = makeBulkPlayer({
 		getFaction: () => raceToFaction[player.sim.store.getState().players[player.storeKey].race as Race],
 		getSpec: () => PlayerSpecs.DpsWarrior.specID,
 		getClass: () => PlayerSpecs.DpsWarrior.classID,
+		getBestRandomSuffix: () => null,
 		...parts,
 		sim: {
 			getPhase(this: { store: SimStore }) {

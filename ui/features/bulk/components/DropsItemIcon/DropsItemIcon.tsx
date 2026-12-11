@@ -12,6 +12,8 @@ export interface DropsItemIconProps extends Pick<WowheadIconProps, 'navigate' | 
 	id: number;
 	/** The database's item. Undefined leaves out the item level. */
 	item: UIItem | undefined;
+	/** The random suffix the tooltip shows. */
+	randomSuffixId?: number;
 	/** The link's accessible name. */
 	name: string;
 	size?: ItemCellIconProps['size'];
@@ -27,14 +29,14 @@ export interface DropsItemIconProps extends Pick<WowheadIconProps, 'navigate' | 
  * the tooltip and cancels the click. An item the database names no icon for takes the one wowhead's tooltip gives. An
  * item whose icon fails to load keeps its tile.
  */
-export const DropsItemIcon = ({ id, item, name, size, className, testId, navigate, tabIndex, children }: DropsItemIconProps) => {
+export const DropsItemIcon = ({ id, item, randomSuffixId, name, size, className, testId, navigate, tabIndex, children }: DropsItemIconProps) => {
 	const fetched = useActionId(item?.icon ? undefined : ActionId.fromItemId(id));
 	return (
 		<ItemCellIcon ilvl={item && baseIlvl(item)} size={size}>
 			<WowheadIcon
 				className={clsx('size-full bg-surface', className)}
 				testId={testId}
-				href={ActionId.makeItemUrl(id)}
+				href={ActionId.makeItemUrl(id, randomSuffixId)}
 				icon={false}
 				navigate={navigate}
 				tabIndex={tabIndex}

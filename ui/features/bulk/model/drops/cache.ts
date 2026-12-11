@@ -7,7 +7,7 @@ import type { Sim } from '@sim/sim';
 
 import { rowIterations } from '../results/tie_chains';
 import type { CoreBulkSimResult } from '../run/core_sim';
-import { wornIdSet } from './items';
+import { wornItemKeys } from './items';
 import { dropsNewItem } from './results';
 
 /**
@@ -20,7 +20,8 @@ export interface DropsCacheHits {
 	rows: ReadonlyMap<number, readonly DropsCacheRow[]>;
 }
 
-const itemKey = (key: string, id: number) => `${key}:${id}`;
+// The EP weights that pick a random suffix are not in the request, so the suffix is in the item's key.
+const itemKey = (key: string, { id, randomSuffix }: ItemSpec) => (randomSuffix ? `${key}:${id}:${randomSuffix}` : `${key}:${id}`);
 
 /** Null with the cache off or when the request cannot be built, which reads as nothing cached. */
 export const dropsCacheHits = async (sim: Sim, bulkSettings: BulkSettings, overrides: BulkSimOverrides): Promise<DropsCacheHits | null> => {
@@ -28,8 +29,8 @@ export const dropsCacheHits = async (sim: Sim, bulkSettings: BulkSettings, overr
 	try {
 		const request = sim.makeBulkSimRequest(bulkSettings, overrides);
 		const key = dropsCacheKey(request);
-		const stored = await readDropsCache(bulkSettings.items.map(item => itemKey(key, item.id)));
-		const rows = new Map(bulkSettings.items.flatMap(({ id }) => (stored.has(itemKey(key, id)) ? [[id, stored.get(itemKey(key, id))!] as const] : [])));
+		const stored = await readDropsCache(bulkSettings.items.map(item => itemKey(key, item)));
+		const rows = new Map(bulkSettings.items.flatMap(item => (stored.has(itemKey(key, item)) ? [[item.id, stored.get(itemKey(key, item))!] as const] : [])));
 		return { key, baseline: request.baseRequest!.raid!.parties[0].players[0].equipment!, rows };
 	} catch (error) {
 		console.warn('[Drops Cache] Failed to read cached Drops results.', error);
@@ -91,11 +92,11 @@ export const withDropsCachedRows = (sim: Sim, result: CoreBulkSimResult, hits: D
 
 /** Stores a finished run's own rows under each item it sent, an empty list for an item that made no candidate. */
 export const storeDropsRows = (hits: DropsCacheHits, sent: BulkSettings, result: CoreBulkSimResult, currentGear: Gear): Promise<void> => {
-	const worn = wornIdSet(currentGear);
-	const rowsById = new Map(sent.items.map(item => [item.id, [] as DropsCacheRow[]]));
+	const worn = wornItemKeys(currentGear);
+	const rowsById = new Map(sent.items.map(item => [item.id, { item, rows: [] as DropsCacheRow[] }]));
 	for (const row of result.topGearResults) {
 		const id = dropsNewItem(row.gear, worn)?.id;
-		if (id !== undefined) rowsById.get(id)?.push(storedRow(row, hits.baseline, result.iterations));
+		if (id !== undefined) rowsById.get(id)?.rows.push(storedRow(row, hits.baseline, result.iterations));
 	}
-	return writeDropsCache([...rowsById].map(([id, rows]) => ({ key: itemKey(hits.key, id), rows })));
+	return writeDropsCache([...rowsById.values()].map(({ item, rows }) => ({ key: itemKey(hits.key, item), rows })));
 };

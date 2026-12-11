@@ -312,9 +312,9 @@ export interface BulkSlice {
 	// The selected leaf keys the last Drops run started with. Its source cards group by these, not by the tree as it
 	// is now.
 	dropsRunSources: readonly string[];
-	// The item ids the last Drops run selected, lowest first. Its results read as out of date once the selection
-	// differs.
-	dropsRunSelectedIds: readonly number[];
+	// The items the last Drops run selected, by ascending id, each with the random suffix it sent. Its results read as
+	// out of date once the selection differs.
+	dropsRunSelected: readonly ItemSpec[];
 	// The side the last Drops run started on. Its item lookup filters by it, not by the race as it is now.
 	dropsRunFaction: Faction;
 	// The last Drops run's combined sets by source card key, or null when the run simmed none.

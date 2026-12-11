@@ -24,8 +24,8 @@ const readSetup = (player: Player<any>): DropsSetupState | null =>
 	bulkState(player).mode === 'drops' ? { ...dropsSetupFor(player), selectedKeys: new Set(bulkState(player).dropsSources) } : null;
 
 // Null until the database is loaded. Rebuilt when the database lands, and when the phase, the race (which sets the side
-// `getFaction` reads), the gear, the mode or the Drops selection changes. The mode and the selection bump `settings`
-// and a gear change bumps `items`, both of which `subscribeBulkChange` watches.
+// `getFaction` reads), the gear, the EP weights (which pick each random suffix), the mode or the Drops selection changes.
+// The mode and the selection bump `settings` and a gear change bumps `items`, both of which `subscribeBulkChange` watches.
 export const useDropsSetupRead = (): DropsSetupState | null => {
 	const player = usePlayer();
 	const ready = useSimReady();
@@ -35,6 +35,7 @@ export const useDropsSetupRead = (): DropsSetupState | null => {
 				subscribeSimField(player.sim, 'phase'),
 				subscribePlayerField(player, 'race'),
 				subscribePlayerField(player, 'gear'),
+				subscribePlayerField(player, 'epWeights'),
 				subscribeBulkChange(player),
 			]),
 		[player],

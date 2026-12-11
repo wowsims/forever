@@ -4,7 +4,7 @@ import { Pill } from '@ui-kit/Pill';
 import { itemQualityClassName } from '@ui-kit/utils/css';
 import clsx from 'clsx';
 
-import { type DropsItem, dropsSelected } from '../../model/drops/items';
+import { type DropsItem, dropsItemName, dropsSelected } from '../../model/drops/items';
 import { DropsBoePill } from '../DropsBoePill';
 import { DropsItemIcon } from '../DropsItemIcon';
 import { DropsSourceList } from '../DropsSourceList';
@@ -21,7 +21,8 @@ export interface DropsItemRowProps {
 // A press anywhere on the row selects it, but on the icon's link or the sources' `+N`, and the box is the keyboard's
 // way in. A worn row dims its box, icon and name and selects nothing.
 export const DropsItemRow = ({ entry, sources, onItemsSelectedChange, medium }: DropsItemRowProps) => {
-	const { item, worn, tags } = entry;
+	const { item, randomSuffix, worn, tags } = entry;
+	const name = dropsItemName(item, randomSuffix);
 	const sourceList = !worn && sources.length > 0 && (
 		<span className="flex min-w-0 text-xs text-gray-400 md:max-w-2/5">
 			<DropsSourceList sources={sources} />
@@ -36,11 +37,11 @@ export const DropsItemRow = ({ entry, sources, onItemsSelectedChange, medium }: 
 			value={dropsSelected(entry)}
 			disabled={worn}
 			onChange={checked => onItemsSelectedChange([item.id], checked)}
-			aria-label={item.name}
-			leading={<DropsItemIcon id={item.id} item={item} name={item.name} size="sm" navigate={false} tabIndex={-1} />}
+			aria-label={name}
+			leading={<DropsItemIcon id={item.id} item={item} randomSuffixId={randomSuffix?.id} name={name} size="sm" navigate={false} tabIndex={-1} />}
 			title={
 				<>
-					<span className={clsx('min-w-0 truncate text-base', itemQualityClassName(item.quality))}>{item.name}</span>
+					<span className={clsx('min-w-0 truncate text-base', itemQualityClassName(item.quality))}>{name}</span>
 					{tags.map(tag => (
 						<Pill key={tag} size="xs" rounded="xs" testId="drops-item-tag" className="shrink-0">
 							{i18n.t(`bulk_tab.drops.items.tags.${tag}`)}

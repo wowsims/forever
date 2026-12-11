@@ -1,12 +1,13 @@
+import type { ItemSpec } from '@generated/proto/common';
 import { usePlayer } from '@sim/context/SimHostContext';
 import { createContext, type ReactNode, useContext, useMemo } from 'react';
 
 import { type DropsSetupState, useDropsSetupRead } from '../hooks/useDropsSetupRead';
-import { dropsSelectedItemIds, dropsTwoHanderSkipped } from '../model/drops/items';
+import { dropsSelectedItemSpecs, dropsTwoHanderSkipped } from '../model/drops/items';
 
 interface DropsSetupValue extends DropsSetupState {
-	/** The ids a run sends, ascending: the selected items. */
-	selectedIds: readonly number[];
+	/** The items a run sends, by ascending id: the selected items, a random-suffix one with its best suffix. */
+	selected: readonly ItemSpec[];
 	/** The selected items a worn two-hander skips. */
 	twoHanderSkipped: number;
 	sourcesSelected: boolean;
@@ -19,7 +20,7 @@ const EMPTY: DropsSetupValue = {
 	list: { items: [] },
 	names: { zone: () => null, npc: () => null, faction: () => null },
 	dungeonLevels: new Map(),
-	selectedIds: [],
+	selected: [],
 	twoHanderSkipped: 0,
 	sourcesSelected: false,
 };
@@ -37,7 +38,7 @@ export const DropsSetupProvider = ({ children }: { children?: ReactNode }) => {
 			setup
 				? {
 						...setup,
-						selectedIds: dropsSelectedItemIds(setup.list),
+						selected: dropsSelectedItemSpecs(setup.list),
 						twoHanderSkipped: dropsTwoHanderSkipped(setup.list, player.getGear(), player.getPlayerSpec()),
 						sourcesSelected: setup.selectedKeys.size > 0,
 					}

@@ -86,7 +86,7 @@ export const DropsRunCount = () => {
 	const sim = useSim();
 	const player = usePlayer();
 	const ready = useSimReady();
-	const { selectedIds, twoHanderSkipped } = useDropsSetup();
+	const { selected, twoHanderSkipped } = useDropsSetup();
 	const pending = useBulkState(slice => bulkCountPending(slice, ready));
 	const candidates = useBulkState(bulkDropsCandidates);
 	const iterations = useBulkState(bulkDropsIterations);
@@ -96,7 +96,7 @@ export const DropsRunCount = () => {
 	return (
 		<DropsRunCountView
 			pending={pending}
-			selected={selectedIds.length}
+			selected={selected.length}
 			twoHanderSkipped={twoHanderSkipped}
 			candidates={candidates}
 			iterations={iterations}

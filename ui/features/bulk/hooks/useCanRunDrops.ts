@@ -11,7 +11,7 @@ export const useCanRunDrops = (): boolean => {
 	const player = usePlayer();
 	const ready = useSimReady();
 	const { powerTools } = useBulkMode();
-	const selected = useDropsSetup().selectedIds.length;
+	const selected = useDropsSetup().selected.length;
 	const limits = bulkRunLimits(player.sim.isNative, powerTools);
 	const canRun = useBulkState(slice => canRunDropsBatch(slice, selected, limits.combinations, limits.iterations));
 	return ready && canRun;
