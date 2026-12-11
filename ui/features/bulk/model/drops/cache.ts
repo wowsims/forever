@@ -7,7 +7,7 @@ import type { Sim } from '@sim/sim';
 
 import { rowIterations } from '../results/tie_chains';
 import type { CoreBulkSimResult } from '../run/core_sim';
-import { wornItemKeys } from './items';
+import { dropsItemKey, wornItemKeys } from './items';
 import { dropsNewItem } from './results';
 
 /**
@@ -20,8 +20,8 @@ export interface DropsCacheHits {
 	rows: ReadonlyMap<number, readonly DropsCacheRow[]>;
 }
 
-// The EP weights that pick a random suffix are not in the request, so the suffix is in the item's key.
-const itemKey = (key: string, { id, randomSuffix }: ItemSpec) => (randomSuffix ? `${key}:${id}:${randomSuffix}` : `${key}:${id}`);
+// The request key leaves out the items, so each item's key names its suffix too.
+const itemKey = (key: string, spec: ItemSpec) => `${key}:${dropsItemKey(spec)}`;
 
 /** Null with the cache off or when the request cannot be built, which reads as nothing cached. */
 export const dropsCacheHits = async (sim: Sim, bulkSettings: BulkSettings, overrides: BulkSimOverrides): Promise<DropsCacheHits | null> => {
@@ -93,10 +93,10 @@ export const withDropsCachedRows = (sim: Sim, result: CoreBulkSimResult, hits: D
 /** Stores a finished run's own rows under each item it sent, an empty list for an item that made no candidate. */
 export const storeDropsRows = (hits: DropsCacheHits, sent: BulkSettings, result: CoreBulkSimResult, currentGear: Gear): Promise<void> => {
 	const worn = wornItemKeys(currentGear);
-	const rowsById = new Map(sent.items.map(item => [item.id, { item, rows: [] as DropsCacheRow[] }]));
+	const rowsById = new Map(sent.items.map(item => [item.id, [] as DropsCacheRow[]]));
 	for (const row of result.topGearResults) {
 		const id = dropsNewItem(row.gear, worn)?.id;
-		if (id !== undefined) rowsById.get(id)?.rows.push(storedRow(row, hits.baseline, result.iterations));
+		if (id !== undefined) rowsById.get(id)?.push(storedRow(row, hits.baseline, result.iterations));
 	}
-	return writeDropsCache([...rowsById.values()].map(({ item, rows }) => ({ key: itemKey(hits.key, item), rows })));
+	return writeDropsCache(sent.items.map(item => ({ key: itemKey(hits.key, item), rows: rowsById.get(item.id)! })));
 };

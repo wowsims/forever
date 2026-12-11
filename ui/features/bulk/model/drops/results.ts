@@ -9,9 +9,10 @@ import type { Gear } from '@sim/proto/gear';
 import { BULK_DROPS_ORDERS, type BulkDropsOrder } from '@sim/state/sim_store';
 import { pushTo } from '@sim/utils/collections';
 
+import { formatBulkItemName } from '../results/format';
 import { baselineGap, byGain, gainPct, metricLead } from '../results/row_metrics';
 import { buildTieChains, isTiedWithBaseline, rowConf95, rowsTied } from '../results/tie_chains';
-import { dropsFactionItems, dropsItemKey, dropsItemName, wornItemKeys } from './items';
+import { dropsFactionItems, dropsItemKey, wornItemKeys } from './items';
 import { dropsLevelItemById } from './settings';
 import { dropsItemSourceKeys, type DropsNames, dropsNamesOf, type DropsSourceLabel, dropsSourceLabel } from './sources';
 
@@ -44,7 +45,7 @@ const dropsRunSuffixes = (currentGear: Gear, rowDetails: ReadonlyMap<BulkRankedR
 /** The item's name with its suffix, or `#<id>` for an item the lookup does not resolve. */
 const runItemName = (id: number, itemById: DropsItemLookup, suffixes: DropsRunSuffixes): string => {
 	const item = itemById(id);
-	return item ? dropsItemName(item, suffixes.get(id)) : `#${id}`;
+	return item ? formatBulkItemName(item, suffixes.get(id)) : `#${id}`;
 };
 
 // The first entry with the largest value.

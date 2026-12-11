@@ -380,6 +380,29 @@ describe('DropsSetup', () => {
 		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual(BRS_LEAVES);
 	});
 
+	it('selects every source of a tab from its Select all box, and deselects them once all are selected', () => {
+		selectSpireButWyrmthalak();
+		browse();
+		fireEvent.click(within(sourcesDialog()).getAllByRole('tab')[1]);
+		const panel = () => within(document.getElementById('drops-sources-drop_dungeon')!);
+		const selectAll = () => within(panel().getByTestId('drops-sources-select-all')).getByRole('checkbox');
+		const count = () => panel().getByText(/sources_selected_of/).textContent;
+		const dungeonLeaves = [...BRS_LEAVES, key(STRATHOLME, RIVENDARE), key(STRATHOLME, BARTHILAS)].sort();
+		expect(selectAll().getAttribute('aria-checked')).toBe('mixed');
+		expect(count()).toBe(`${SETUP}.sources_selected_of selected=2 total=5 · ${SETUP}.item_count count=4`);
+
+		fireEvent.click(selectAll());
+
+		expect(selectAll().getAttribute('aria-checked')).toBe('true');
+		expect(count()).toBe(`${SETUP}.sources_selected_of selected=5 total=5 · ${SETUP}.item_count count=8`);
+		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual([...dungeonLeaves, WORLD_DROP].sort());
+
+		fireEvent.click(selectAll());
+
+		expect(selectAll().getAttribute('aria-checked')).toBe('false');
+		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual([WORLD_DROP]);
+	});
+
 	it('counts the selected items on the card, the worn one left out, with a tile for each slot the list reaches', () => {
 		selectEndgame();
 

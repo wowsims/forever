@@ -615,13 +615,13 @@ export class Player<SpecType extends Spec> {
 	}
 
 	setEpWeights(newEpWeights: Stats) {
-		this.patch('epWeights', newEpWeights);
-
 		this.enchantEPCache = new Map();
 		this.randomSuffixEPCache = new Map();
 		for (let i = 0; i < ItemSlot.ItemSlotRanged + 1; ++i) {
 			this.itemEPCache[i] = new Map();
 		}
+
+		this.patch('epWeights', newEpWeights);
 	}
 
 	getDefaultEpRatios(isTankSpec: boolean, isHealingSpec: boolean): Array<number> {

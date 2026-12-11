@@ -585,7 +585,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
 - Browse all opens `DropsSourcesDialog`, with a tab per category and a tile per zone or source.
     - Each tab counts its zones or sources with a selected leaf. Only the open tab mounts its tiles.
     - A row above the open tab's tiles counts its selected sources and items. Its "Select all" checkbox is unchecked,
-      mixed or checked with the tab's selection. A press selects every source of the tab, or unselects them all when all
+      mixed or checked with the tab's selection. A press selects every source of the tab, or deselects them all when all
       are selected.
     - A tile's box selects or deselects the whole node. A zone's tile counts its items and its sources, and a partly
       selected one says how many of each are selected. Every label says "sources", never "bosses": a zone also holds
@@ -780,8 +780,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       cache is per item.
     - The key (`dropsCacheKey`) is the request `Sim.makeBulkSimRequest` builds, seed included, with its request ids,
       the player's database and `BulkSettings.items` cleared. `CURRENT_API_VERSION` and `BUILD_INFO.commit` follow,
-      then `:<item id>`, and for a random-suffix item `:<suffix id>` after it. The EP weights that pick the suffix are not
-      in the request, so an item sent with another suffix is simmed again.
+      then the item's key, `:<item id>:<suffix id>` (`dropsItemKey`, suffix 0 on an item without one). The EP weights
+      that pick the suffix are not in the request, so an item sent with another suffix is simmed again.
     - The key hashes `simOptions.precision`, its Max cleared, with the rest of the request. So an item simmed at another
       Target ± is simmed again.
     - A local dev flow names the commit it started on, which a Go edit does not move. The dev flows are `vite serve`

@@ -4,7 +4,8 @@ import { Pill } from '@ui-kit/Pill';
 import { itemQualityClassName } from '@ui-kit/utils/css';
 import clsx from 'clsx';
 
-import { type DropsItem, dropsItemName, dropsSelected } from '../../model/drops/items';
+import { type DropsItem, dropsSelected } from '../../model/drops/items';
+import { formatBulkItemName } from '../../model/results/format';
 import { DropsBoePill } from '../DropsBoePill';
 import { DropsItemIcon } from '../DropsItemIcon';
 import { DropsSourceList } from '../DropsSourceList';
@@ -22,7 +23,7 @@ export interface DropsItemRowProps {
 // way in. A worn row dims its box, icon and name and selects nothing.
 export const DropsItemRow = ({ entry, sources, onItemsSelectedChange, medium }: DropsItemRowProps) => {
 	const { item, randomSuffix, worn, tags } = entry;
-	const name = dropsItemName(item, randomSuffix);
+	const name = formatBulkItemName(item, randomSuffix);
 	const sourceList = !worn && sources.length > 0 && (
 		<span className="flex min-w-0 text-xs text-gray-400 md:max-w-2/5">
 			<DropsSourceList sources={sources} />

@@ -140,7 +140,7 @@ interface CategorySelectionProps {
 	onNodeSelectedChange: DropsSourcesDialogViewProps['onNodeSelectedChange'];
 }
 
-// A press selects every source of the tab, or unselects them all when all are selected, and on a partly selected tab
+// A press selects every source of the tab, or deselects them all when all are selected, and on a partly selected tab
 // selects the rest.
 const CategorySelection = ({ category, selectedKeys, onNodeSelectedChange }: CategorySelectionProps) => {
 	const state = dropsNodeSelectionState(category, selectedKeys);
@@ -156,6 +156,7 @@ const CategorySelection = ({ category, selectedKeys, onNodeSelectedChange }: Cat
 				label={t('select_all')}
 				reverse
 				layout="inline"
+				size="xs"
 				value={state === 'checked'}
 				indeterminate={state === 'mixed'}
 				onChange={checked => onNodeSelectedChange(category, checked)}

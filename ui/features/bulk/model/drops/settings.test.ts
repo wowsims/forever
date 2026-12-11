@@ -1,8 +1,8 @@
 import { saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
 import { BulkEnchantSlotOptions, PrecisionMetric } from '@generated/proto/api';
-import { ArmorType, Class, Faction, ItemRandomSuffix, ItemSlot, ItemSpec, ItemType } from '@generated/proto/common';
+import { ArmorType, Class, Faction, ItemSlot, ItemType } from '@generated/proto/common';
 import { ContentPhase, DatabaseFilters, DungeonDifficulty, UIEnchant, type UIItem } from '@generated/proto/ui';
-import { Player } from '@sim/player/player';
+import type { Player } from '@sim/player/player';
 import { Gear } from '@sim/proto/gear';
 import { bulkState, loadStoredBulkDropsSettings } from '@sim/settings/bulk_settings';
 import { ROUND_DEFAULT_TARGET_ERROR_PCT } from '@sim/wasm/rounds_constants_auto_gen';
@@ -104,29 +104,6 @@ describe('dropsRequestSettings', () => {
 			[310, false, false],
 		]);
 		expect(sentIds()).toEqual([101, 310]);
-	});
-
-	it('sends a random-suffix item with the suffix the EP weights rate highest, and follows a change of them', () => {
-		const monkey = ItemRandomSuffix.create({ id: 1, name: 'of the Monkey' });
-		const bear = ItemRandomSuffix.create({ id: 2, name: 'of the Bear' });
-		const ring = item(400, ItemType.ItemTypeFinger, 10363, { armorType: ArmorType.ArmorTypeUnknown, randomSuffixOptions: [monkey.id, bear.id] });
-		items = [...ITEMS, ring];
-		const suffixEp = new Map([
-			[monkey.id, 2],
-			[bear.id, 1],
-		]);
-		Object.assign(player, {
-			getRandomSuffixes: Player.prototype.getRandomSuffixes,
-			getBestRandomSuffix: Player.prototype.getBestRandomSuffix,
-			computeRandomSuffixEP: (suffix: ItemRandomSuffix) => suffixEp.get(suffix.id)!,
-		});
-		Object.assign(player.sim.db, { getRandomSuffixById: (id: number) => [monkey, bear].find(suffix => suffix.id === id) });
-		setDropsSources(player, [DRAKKISATH]);
-		const sentRing = () => dropsRequestSettings(player).items.find(spec => spec.id === ring.id);
-
-		expect(sentRing()).toEqual(ItemSpec.create({ id: ring.id, randomSuffix: monkey.id }));
-		suffixEp.set(bear.id, 3);
-		expect(sentRing()).toEqual(ItemSpec.create({ id: ring.id, randomSuffix: bear.id }));
 	});
 });
 

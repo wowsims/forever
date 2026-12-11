@@ -5,7 +5,8 @@ import { Player } from '@sim/player/player';
 import type { PlayerClass } from '@sim/player/player_class';
 import { getEligibleItemSlots } from '@sim/proto/items';
 
-import { type DropsItem, type DropsItemList, dropsItemName } from './items';
+import { formatBulkItemName } from '../results/format';
+import { type DropsItem, type DropsItemList } from './items';
 import { type DropsNames, dropsSourceLabel } from './sources';
 
 // Search and these filters only change what the items dialog shows: a selected item they hide still runs.
@@ -28,7 +29,9 @@ const dropsPassesFilters = ({ item, randomSuffix }: DropsItem, filters: Database
 export const dropsMatchesSearch = (entry: DropsItem, search: string, names: DropsNames): boolean => {
 	const words = formatSearchQuery(search).split(' ').filter(Boolean);
 	if (words.length === 0) return true;
-	const texts = [dropsItemName(entry.item, entry.randomSuffix), ...entry.sourceKeys.map(key => dropsSourceLabel(key, names).label)].map(formatSearchQuery);
+	const texts = [formatBulkItemName(entry.item, entry.randomSuffix), ...entry.sourceKeys.map(key => dropsSourceLabel(key, names).label)].map(
+		formatSearchQuery,
+	);
 	return words.every(word => texts.some(text => text.includes(word)));
 };
 

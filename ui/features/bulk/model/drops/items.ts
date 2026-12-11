@@ -1,6 +1,5 @@
 import { Faction, HandType, type ItemRandomSuffix, ItemSlot, ItemSpec, ItemType } from '@generated/proto/common';
 import { type UIItem, UIItem_FactionRestriction, type UIItemSource } from '@generated/proto/ui';
-import { translateProtoStatName } from '@i18n/localization';
 import { type BulkSimItemSlot, getBulkItemSlotFromSlot, getBulkPlayerCanDualWield } from '@sim/bulk/utils';
 import { Player } from '@sim/player/player';
 import type { PlayerSpec } from '@sim/player/player_spec';
@@ -35,9 +34,6 @@ export const dropsItemContext = (player: Player<any>): DropsItemContext => ({
 	wornKeys: wornItemKeys(player.getGear()),
 	bestSuffix: item => player.getBestRandomSuffix(item),
 });
-
-export const dropsItemName = (item: UIItem, randomSuffix: ItemRandomSuffix | null | undefined): string =>
-	randomSuffix ? `${item.name} ${translateProtoStatName(randomSuffix.name)}` : item.name;
 
 export const dropsPhaseItems = (items: readonly UIItem[], phase: number): UIItem[] => items.filter(item => item.phase <= phase);
 
@@ -184,7 +180,7 @@ export const dropsItemList = (
 /** Not excluded and not worn: an item the run sends. */
 export const dropsSelected = (entry: DropsItem): boolean => !entry.excluded && !entry.worn;
 
-export const dropsItemSpec = (entry: DropsItem): ItemSpec => ItemSpec.create({ id: entry.item.id, randomSuffix: entry.randomSuffix?.id ?? 0 });
+const dropsItemSpec = (entry: DropsItem): ItemSpec => ItemSpec.create({ id: entry.item.id, randomSuffix: entry.randomSuffix?.id ?? 0 });
 
 export const dropsSelectedItemSpecs = (list: DropsItemList): ItemSpec[] =>
 	list.items
