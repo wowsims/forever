@@ -32,6 +32,7 @@ export const SPEC_THEME_CLASS: Record<Exclude<Spec, Spec.SpecUnknown>, string> =
 	[Spec.SpecElementalShaman]: 'elemental-shaman-sim-ui',
 	[Spec.SpecEnhancementShaman]: 'enhancement-shaman-sim-ui',
 	[Spec.SpecRestorationShaman]: 'restoration-shaman-sim-ui',
+	[Spec.SpecTankShaman]: 'tank-shaman-sim-ui',
 	[Spec.SpecWarlock]: 'warlock-sim-ui',
 	[Spec.SpecDpsWarrior]: 'dps-warrior-sim-ui',
 	[Spec.SpecProtectionWarrior]: 'protection-warrior-sim-ui',

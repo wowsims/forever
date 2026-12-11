@@ -1,0 +1,24 @@
+siml 1
+spec tank_shaman
+
+prepull:
+  -4.5s cast lightning_shield
+  -3s cast stoneskin_totem
+  -2s cast grace_of_air_totem
+  -1s cast mana_spring_totem
+
+priority:
+  // A mana potion starts the defensive potion's cooldown too, so this line waits for low mana.
+  cast other.resource_potion if current_mana_percent < 20%
+  cast item.demonic_rune if current_mana_percent < 50%
+  cast lightning_shield if aura(lightning_shield).is_inactive(include_reaction_time=true)
+  cast stoneskin_totem if totem_remaining_time(earth) <= 2s
+  cast grace_of_air_totem if totem_remaining_time(air) <= 2s
+  cast mana_spring_totem if totem_remaining_time(water) <= 2s
+  autocast_other_cooldowns
+  cast earth_shock
+  cast stormstrike
+  cast lightning_bolt
+      if aura(maelstrom_weapon).is_known
+      and aura(maelstrom_weapon).is_active
+      and aura(maelstrom_weapon).num_stacks(include_reaction_time=true) == 5

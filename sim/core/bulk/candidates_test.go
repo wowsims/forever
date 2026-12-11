@@ -329,6 +329,7 @@ var comboTableSpecs = []struct {
 	{proto.Spec_SpecElementalShaman, proto.Class_ClassShaman, "Elemental Shaman"},
 	{proto.Spec_SpecEnhancementShaman, proto.Class_ClassShaman, "Enhancement Shaman"},
 	{proto.Spec_SpecRestorationShaman, proto.Class_ClassShaman, "Restoration Shaman"},
+	{proto.Spec_SpecTankShaman, proto.Class_ClassShaman, "Tank Shaman"},
 	{proto.Spec_SpecWarlock, proto.Class_ClassWarlock, "Warlock"},
 	{proto.Spec_SpecDpsWarrior, proto.Class_ClassWarrior, "DPS Warrior"},
 	{proto.Spec_SpecProtectionWarrior, proto.Class_ClassWarrior, "Protection Warrior"},

@@ -491,6 +491,9 @@ func getPlayerSpecOptions(player *proto.Player) any {
 	if playerSpec, ok := player.Spec.(*proto.Player_RestorationShaman); ok {
 		return playerSpec
 	}
+	if playerSpec, ok := player.Spec.(*proto.Player_TankShaman); ok {
+		return playerSpec
+	}
 	if playerSpec, ok := player.Spec.(*proto.Player_Warlock); ok {
 		return playerSpec
 	}

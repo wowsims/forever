@@ -1,0 +1,2633 @@
+character_stats_results: {
+ key: "TestTank-CharacterStats-Default"
+ value: {
+  final_stats: 310
+  final_stats: 292
+  final_stats: 678
+  final_stats: 204
+  final_stats: 156.2
+  final_stats: 94.2
+  final_stats: 0
+  final_stats: 0
+  final_stats: 0
+  final_stats: 0
+  final_stats: 0
+  final_stats: 0
+  final_stats: 0
+  final_stats: 209
+  final_stats: 1191
+  final_stats: 130
+  final_stats: 0
+  final_stats: 41
+  final_stats: 14
+  final_stats: 0
+  final_stats: 0
+  final_stats: 19
+  final_stats: 90
+  final_stats: 0
+  final_stats: 65
+  final_stats: 36
+  final_stats: 15
+  final_stats: 6849
+  final_stats: 300
+  final_stats: 13280.8
+  final_stats: 4300
+  final_stats: 97
+  final_stats: 27
+  final_stats: 61
+  final_stats: 27
+  final_stats: 47
+  final_stats: 60
+  final_stats: 0
+  final_stats: 1570
+  final_stats: 12
+  final_stats: 9.1
+  final_stats: 18.1
+  final_stats: 27.5336
+  final_stats: 18.7476
+  final_stats: 8.6
+  final_stats: 0
+  final_stats: 0
+  final_stats: 29.1336
+  final_stats: 9.6
+  final_stats: 0
+  final_stats: 1.9
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-AdaptiveCombatAssistant-272437"
+ value: {
+  dps: 559.89779
+  tps: 1079.22758
+  dtps: 379.64285
+  hps: 22.45139
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Admiral'sHat-10030"
+ value: {
+  dps: 527.34383
+  tps: 1025.58433
+  dtps: 382.77325
+  hps: 21.16361
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-AegisoftheScarletCommander-7726"
+ value: {
+  dps: 545.54693
+  tps: 1053.6028
+  dtps: 405.88997
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-AnkhofLife-1713"
+ value: {
+  dps: 542.14577
+  tps: 1047.87396
+  dtps: 383.09392
+  hps: 27.13582
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Annihilator-12798"
+ value: {
+  dps: 534.16064
+  tps: 1038.96774
+  dtps: 372.47211
+  hps: 21.11278
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 563.43899
+  tps: 1063.81178
+  dtps: 389.82865
+  hps: 21.8075
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ArenaGrandMaster-19024"
+ value: {
+  dps: 544.32179
+  tps: 1052.05474
+  dtps: 368.26416
+  hps: 21.72278
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ArgentDefender-13243"
+ value: {
+  dps: 543.04992
+  tps: 1049.29492
+  dtps: 388.06457
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Augur'sRegalia"
+ value: {
+  dps: 544.12895
+  tps: 1051.92376
+  dtps: 432.8077
+  hps: 20.90944
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-AxeoftheDeepWoods-811"
+ value: {
+  dps: 544.83387
+  tps: 1057.70835
+  dtps: 371.55981
+  hps: 19.52
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BadgeoftheSwarmguard-21670"
+ value: {
+  dps: 550.23951
+  tps: 1058.92528
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BarbaricBelt-4264"
+ value: {
+  dps: 538.25471
+  tps: 1041.18869
+  dtps: 385.15662
+  hps: 21.43472
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BarkoftheScale-278476"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 383.54677
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Bashguuder-13204"
+ value: {
+  dps: 528.82865
+  tps: 1029.51678
+  dtps: 377.40039
+  hps: 26.535
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BeaststalkerArmor"
+ value: {
+  dps: 512.54811
+  tps: 1000.28947
+  dtps: 388.47971
+  hps: 20.8925
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BehemothBones-280065"
+ value: {
+  dps: 546.13486
+  tps: 1053.58102
+  dtps: 383.59046
+  hps: 24.69916
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BlackDragonMail"
+ value: {
+  dps: 532.93556
+  tps: 1033.09804
+  dtps: 398.11287
+  hps: 21.46861
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BlackGraspoftheDestroyer-22194"
+ value: {
+  dps: 545.92296
+  tps: 1056.91168
+  dtps: 376.47555
+  hps: 21.68889
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Blackhand'sBreadth-13965"
+ value: {
+  dps: 547.80598
+  tps: 1057.08442
+  dtps: 384.31912
+  hps: 21.72278
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 549.52544
+  tps: 1061.73941
+  dtps: 376.08156
+  hps: 21.75667
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BlazefuryMedallion-17111"
+ value: {
+  dps: 546.96797
+  tps: 1057.33306
+  dtps: 379.07071
+  hps: 21.79056
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BlazingEmblem-2802"
+ value: {
+  dps: 545.75845
+  tps: 1053.68672
+  dtps: 379.75795
+  hps: 21.70583
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BloodTigerHarness"
+ value: {
+  dps: 539.12767
+  tps: 1042.10504
+  dtps: 395.95905
+  hps: 21.38389
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BloodmailRegalia"
+ value: {
+  dps: 550.97832
+  tps: 1061.83012
+  dtps: 397.06022
+  hps: 21.57028
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BloodsoulEmbrace"
+ value: {
+  dps: 529.78053
+  tps: 1029.8627
+  dtps: 377.7364
+  hps: 21.57028
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BloodvineGarb"
+ value: {
+  dps: 535.11375
+  tps: 1044.5365
+  dtps: 414.99328
+  hps: 21.31611
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BlueDragonMail"
+ value: {
+  dps: 532.62712
+  tps: 1040.13029
+  dtps: 397.97466
+  hps: 21.24833
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Bolt'sChargedEyeball-280032"
+ value: {
+  dps: 548.73348
+  tps: 1059.55424
+  dtps: 383.68465
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BonechillHammer-14487"
+ value: {
+  dps: 538.60834
+  tps: 1045.93959
+  dtps: 372.54712
+  hps: 21.11278
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BramblebarkBarrier-275649"
+ value: {
+  dps: 545.25332
+  tps: 1052.16375
+  dtps: 397.88598
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BristleconeCloak-275833"
+ value: {
+  dps: 525.64717
+  tps: 1022.18123
+  dtps: 378.04077
+  hps: 21.02806
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BrushCutter-274265"
+ value: {
+  dps: 532.18767
+  tps: 1043.43403
+  dtps: 372.70643
+  hps: 19.16417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BulwarkofLostSeasons-278216"
+ value: {
+  dps: 545.58719
+  tps: 1055.18665
+  dtps: 369.02143
+  hps: 21.79056
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-BurningTotem-272433"
+ value: {
+  dps: 541.18547
+  tps: 1048.39426
+  dtps: 371.95454
+  hps: 21.8075
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-CadaverousGarb"
+ value: {
+  dps: 525.3691
+  tps: 1021.46942
+  dtps: 423.99745
+  hps: 21.21444
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 544.61118
+  tps: 1045.96813
+  dtps: 383.99573
+  hps: 21.5025
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ChainedEssenceofEranikus-10455"
+ value: {
+  dps: 548.93544
+  tps: 1056.63674
+  dtps: 383.67385
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Champion'sEarthshaker"
+ value: {
+  dps: 512.26089
+  tps: 998.06247
+  dtps: 411.35482
+  hps: 20.18083
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Champion'sStormcaller"
+ value: {
+  dps: 535.55677
+  tps: 1035.78235
+  dtps: 408.34302
+  hps: 20.19778
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Champion'sThunderfist"
+ value: {
+  dps: 509.32794
+  tps: 1001.84644
+  dtps: 412.67364
+  hps: 20.14694
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Champion'sWartide"
+ value: {
+  dps: 500.69289
+  tps: 984.79398
+  dtps: 410.59299
+  hps: 20.07917
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-CleverHat-18308"
+ value: {
+  dps: 530.78954
+  tps: 989.59959
+  dtps: 379.7806
+  hps: 21.16361
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-CloakofFire-14134"
+ value: {
+  dps: 526.33441
+  tps: 1023.15056
+  dtps: 378.13062
+  hps: 21.02806
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-CloakofFlames-3475"
+ value: {
+  dps: 526.68484
+  tps: 1023.52958
+  dtps: 377.64863
+  hps: 21.02806
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ColdBasiliskEye-5079"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-CrestofRetribution-13375"
+ value: {
+  dps: 547.23869
+  tps: 1054.97408
+  dtps: 390.7183
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-DarkmoonCard:BlueDragon-19288"
+ value: {
+  dps: 542.15779
+  tps: 1048.17497
+  dtps: 383.41123
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-DarkmoonCard:Heroism-19287"
+ value: {
+  dps: 542.14496
+  tps: 1056.14488
+  dtps: 383.59046
+  hps: 33.60594
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-DarkmoonCard:Maelstrom-19289"
+ value: {
+  dps: 549.24916
+  tps: 1058.47277
+  dtps: 383.93323
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Deathbringer-17068"
+ value: {
+  dps: 553.59575
+  tps: 1071.18358
+  dtps: 371.99523
+  hps: 18.55417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Defender'sGripStabilizer-272440"
+ value: {
+  dps: 539.62646
+  tps: 1045.27256
+  dtps: 368.74407
+  hps: 21.62111
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-DefiasEnforcer'sGarb"
+ value: {
+  dps: 528.30265
+  tps: 1030.9477
+  dtps: 412.74275
+  hps: 21.68889
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Defiler'sTalisman-20072"
+ value: {
+  dps: 542.4024
+  tps: 1048.67768
+  dtps: 379.22104
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Defiler'sTalisman-21115"
+ value: {
+  dps: 542.4024
+  tps: 1048.67768
+  dtps: 379.98987
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Defiler'sTalisman-21116"
+ value: {
+  dps: 542.4024
+  tps: 1048.67768
+  dtps: 380.7593
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Demonfork-12621"
+ value: {
+  dps: 540.66102
+  tps: 1057.26002
+  dtps: 372.83032
+  hps: 23.31361
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-DevilsaurArmor"
+ value: {
+  dps: 539.26245
+  tps: 1045.06818
+  dtps: 398.43604
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-DormantHeartoftheMountain-249473"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 383.51636
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-DraconicInfusedEmblem-22268"
+ value: {
+  dps: 543.20594
+  tps: 1050.19875
+  dtps: 383.55128
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-DragonscaleBreastplate-8367"
+ value: {
+  dps: 528.24435
+  tps: 1028.92903
+  dtps: 377.21535
+  hps: 21.57028
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-DreadmistRaiment"
+ value: {
+  dps: 504.57277
+  tps: 994.47068
+  dtps: 494.40103
+  hps: 22.85072
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EarthenSigil-20525"
+ value: {
+  dps: 542.15178
+  tps: 1049.18472
+  dtps: 383.42367
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Earthstrike-21180"
+ value: {
+  dps: 550.25796
+  tps: 1058.9493
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EateroftheDead-10805"
+ value: {
+  dps: 521.6268
+  tps: 1020.53218
+  dtps: 375.05056
+  hps: 23.49279
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EbonHand-19170"
+ value: {
+  dps: 556.86328
+  tps: 1072.05184
+  dtps: 371.56649
+  hps: 20.68917
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EidolonTalisman-18340"
+ value: {
+  dps: 538.29549
+  tps: 1043.17557
+  dtps: 387.02414
+  hps: 21.57028
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Enchant2HWeapon-GrandArcanist-7941"
+ value: {
+  dps: 543.45333
+  tps: 1054.23559
+  dtps: 373.54357
+  hps: 21.58722
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Enchant:FieryBlaze-36"
+ value: {
+  dps: 538.08591
+  tps: 1043.24719
+  dtps: 373.80017
+  hps: 21.58722
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantBoots-MinorSpeed-911"
+ value: {
+  dps: 540.83452
+  tps: 1047.44555
+  dtps: 371.85135
+  hps: 21.75667
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantBoots-Speed-8737"
+ value: {
+  dps: 540.83452
+  tps: 1047.44555
+  dtps: 371.85135
+  hps: 21.75667
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantChest-Absorption-8220"
+ value: {
+  dps: 540.83452
+  tps: 1047.44555
+  dtps: 369.5458
+  hps: 21.75667
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantChest-LesserAbsorption-63"
+ value: {
+  dps: 540.83452
+  tps: 1047.44555
+  dtps: 371.57358
+  hps: 21.75667
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantChest-MinorAbsorption-44"
+ value: {
+  dps: 540.83452
+  tps: 1047.44555
+  dtps: 371.80135
+  hps: 21.75667
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantChest-Retricutioner-7223"
+ value: {
+  dps: 542.81785
+  tps: 1050.02785
+  dtps: 371.85135
+  hps: 21.75667
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantCloak-Subtlety-2621"
+ value: {
+  dps: 540.83452
+  tps: 1026.78106
+  dtps: 373.63343
+  hps: 21.75667
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantGloves-Threat-2613"
+ value: {
+  dps: 537.61726
+  tps: 1062.24609
+  dtps: 373.24929
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantWeapon-Crusader-1900"
+ value: {
+  dps: 544.85134
+  tps: 1050.41629
+  dtps: 373.65058
+  hps: 21.58722
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantWeapon-Demonslaying-912"
+ value: {
+  dps: 536.7485
+  tps: 1039.85354
+  dtps: 373.68648
+  hps: 21.58722
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantWeapon-Dismantle-7210"
+ value: {
+  dps: 536.7485
+  tps: 1039.85354
+  dtps: 373.68648
+  hps: 21.58722
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantWeapon-FieryWeapon-803"
+ value: {
+  dps: 543.61067
+  tps: 1049.86809
+  dtps: 373.79655
+  hps: 21.58722
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantWeapon-GrandSorcerer-7942"
+ value: {
+  dps: 539.42271
+  tps: 1046.29852
+  dtps: 373.49454
+  hps: 21.58722
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 539.20768
+  tps: 1044.93364
+  dtps: 371.96769
+  hps: 21.57028
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantWeapon-Insight-8216"
+ value: {
+  dps: 536.73109
+  tps: 1039.67664
+  dtps: 373.54893
+  hps: 21.58722
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantWeapon-LesserBeastslayer-853"
+ value: {
+  dps: 536.7485
+  tps: 1039.85354
+  dtps: 373.68648
+  hps: 21.58722
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantWeapon-LesserElementalSlayer-854"
+ value: {
+  dps: 536.7485
+  tps: 1039.85354
+  dtps: 373.68648
+  hps: 21.58722
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantWeapon-Lifestealing-1898"
+ value: {
+  dps: 539.61977
+  tps: 1046.15145
+  dtps: 373.68648
+  hps: 25.57472
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantWeapon-MinorBeastslayer-249"
+ value: {
+  dps: 536.7485
+  tps: 1039.85354
+  dtps: 373.68648
+  hps: 21.58722
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantWeapon-Recovery-8721"
+ value: {
+  dps: 536.7485
+  tps: 1068.92874
+  dtps: 373.68648
+  hps: 67.14774
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnchantWeapon-Revelation-8217"
+ value: {
+  dps: 544.46096
+  tps: 1058.70668
+  dtps: 373.68648
+  hps: 21.58722
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EnergeticRod-18321"
+ value: {
+  dps: 520.12296
+  tps: 1027.39038
+  dtps: 373.67389
+  hps: 21.63806
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EssenceofthePureFlame-18815"
+ value: {
+  dps: 545.58888
+  tps: 1052.87015
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EverlookDeliveryBot-274760"
+ value: {
+  dps: 544.99885
+  tps: 1052.10194
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EverlookPathcarver-274759"
+ value: {
+  dps: 544.91981
+  tps: 1052.70733
+  dtps: 383.54677
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EyeofDiminution-23001"
+ value: {
+  dps: 553.3358
+  tps: 1066.61692
+  dtps: 382.89468
+  hps: 21.79056
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EyeofMoam-21473"
+ value: {
+  dps: 550.48831
+  tps: 1065.30421
+  dtps: 383.57268
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EyeoftheBeast-13968"
+ value: {
+  dps: 543.72831
+  tps: 1051.89264
+  dtps: 383.6619
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-EyeoftheDead-23047"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-FetishofChitinousSpikes-21488"
+ value: {
+  dps: 543.2526
+  tps: 1049.82832
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-FetishoftheSandReaver-21647"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-FieldMarshal'sEarthshaker"
+ value: {
+  dps: 527.76996
+  tps: 1022.99334
+  dtps: 402.36467
+  hps: 20.33333
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-FieldMarshal'sThunderfist"
+ value: {
+  dps: 529.35779
+  tps: 1033.78118
+  dtps: 405.62656
+  hps: 20.24861
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-FieldMarshal'sWartide"
+ value: {
+  dps: 508.99789
+  tps: 998.05196
+  dtps: 402.91918
+  hps: 20.14694
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-FistofStone-17943"
+ value: {
+  dps: 517.65942
+  tps: 1014.57185
+  dtps: 375.46104
+  hps: 26.48417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-FistoftheDamned-10804"
+ value: {
+  dps: 522.44765
+  tps: 1024.86931
+  dtps: 372.44806
+  hps: 30.9635
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-FlameSearedSignet-282080"
+ value: {
+  dps: 541.55308
+  tps: 1048.33375
+  dtps: 375.87583
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-FlameWalkers-18047"
+ value: {
+  dps: 538.4415
+  tps: 1045.06523
+  dtps: 368.84031
+  hps: 21.72278
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-FlamebreakTalisman-280071"
+ value: {
+  dps: 541.28299
+  tps: 1046.97452
+  dtps: 383.38154
+  hps: 21.62111
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-FlurryAxe-871"
+ value: {
+  dps: 527.41645
+  tps: 1033.69308
+  dtps: 383.35045
+  hps: 31.73694
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ForceReactiveDisk-18168"
+ value: {
+  dps: 544.48583
+  tps: 1052.22125
+  dtps: 377.77515
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ForceofWill-11810"
+ value: {
+  dps: 541.50048
+  tps: 1046.99493
+  dtps: 378.07026
+  hps: 21.63806
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-FreezingBand-942"
+ value: {
+  dps: 539.96187
+  tps: 1045.6487
+  dtps: 375.86599
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-FrozenHeartoftheMountain-249469"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 383.51636
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-GarboftheUndeadSlayer"
+ value: {
+  dps: 539.75287
+  tps: 1044.33647
+  dtps: 378.20155
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-GauntletsoftheSea-8346"
+ value: {
+  dps: 535.81192
+  tps: 1041.10163
+  dtps: 378.6127
+  hps: 23.98211
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-GiftoftheGatheringStorm"
+ value: {
+  dps: 534.45816
+  tps: 1051.77037
+  dtps: 387.18895
+  hps: 20.51972
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-GirdleofReprisal-11861"
+ value: {
+  dps: 538.39746
+  tps: 1041.26686
+  dtps: 382.97045
+  hps: 21.43472
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-GlimmeringMithrilInsignia-10418"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 380.94422
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-GlovesofHolyMight-867"
+ value: {
+  dps: 550.99128
+  tps: 1063.04686
+  dtps: 385.85596
+  hps: 21.70583
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Glutton'sCleaver-10772"
+ value: {
+  dps: 516.53564
+  tps: 1013.26181
+  dtps: 378.10031
+  hps: 24.36611
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-GlyphofDeflection-23040"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 380.89641
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 579.27091
+  tps: 1090.97204
+  dtps: 393.03544
+  hps: 22.65472
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-GnomishHarmPreventionBelt-10721"
+ value: {
+  dps: 540.16164
+  tps: 1044.92769
+  dtps: 380.19191
+  hps: 21.51944
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-GoblinConstructionHelmet-10543"
+ value: {
+  dps: 527.11001
+  tps: 1024.40541
+  dtps: 379.33136
+  hps: 21.06194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-GoldenBanana-270226"
+ value: {
+  dps: 543.3096
+  tps: 1049.52556
+  dtps: 382.10278
+  hps: 21.63806
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-GrandMarshal'sAegis-18825"
+ value: {
+  dps: 545.85353
+  tps: 1052.62439
+  dtps: 367.74831
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-GreenDragonMail"
+ value: {
+  dps: 515.1158
+  tps: 1012.15348
+  dtps: 402.77992
+  hps: 21.16361
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-GryphonRider'sStormhammer-9651"
+ value: {
+  dps: 525.76732
+  tps: 1034.94695
+  dtps: 371.32124
+  hps: 19.52
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-HammerofExpertise-8708"
+ value: {
+  dps: 534.10219
+  tps: 1037.43782
+  dtps: 375.55712
+  hps: 23.50194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-HammeroftheNorthernWind-810"
+ value: {
+  dps: 534.56268
+  tps: 1037.48138
+  dtps: 375.05386
+  hps: 23.31556
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-HandofEdwardtheOdd-2243"
+ value: {
+  dps: 529.2688
+  tps: 1038.93841
+  dtps: 380.09581
+  hps: 28.75472
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-HandofJustice-11815"
+ value: {
+  dps: 544.92627
+  tps: 1053.08011
+  dtps: 384.24716
+  hps: 21.73972
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-HeartofWyrmthalak-22321"
+ value: {
+  dps: 550.54696
+  tps: 1060.01194
+  dtps: 384.13078
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-HeartoftheScale-13164"
+ value: {
+  dps: 547.4433
+  tps: 1055.2846
+  dtps: 383.49656
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Hedgecutter-18498"
+ value: {
+  dps: 524.1597
+  tps: 1021.62417
+  dtps: 376.11501
+  hps: 25.12861
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-HelmofFire-8348"
+ value: {
+  dps: 534.51607
+  tps: 1036.89062
+  dtps: 373.74069
+  hps: 21.35
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-HibernationCrystal-20636"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-HighWarlord'sShieldWall-18826"
+ value: {
+  dps: 546.24632
+  tps: 1054.89073
+  dtps: 367.63919
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-HighborneResearchTablet-260205"
+ value: {
+  dps: 549.70376
+  tps: 1058.74547
+  dtps: 383.78109
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-IcebladeHacker-13952"
+ value: {
+  dps: 547.9887
+  tps: 1055.5588
+  dtps: 375.83366
+  hps: 24.23056
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-InfernalLasso-219345"
+ value: {
+  dps: 546.53106
+  tps: 1054.85499
+  dtps: 383.80521
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-IronShieldSpike-43"
+ value: {
+  dps: 539.03966
+  tps: 1045.9954
+  dtps: 374.03212
+  hps: 21.77361
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-IronfeatherArmor"
+ value: {
+  dps: 537.16148
+  tps: 1045.20772
+  dtps: 395.87466
+  hps: 21.40083
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Ironfoe-11684"
+ value: {
+  dps: 552.07475
+  tps: 1072.09776
+  dtps: 371.15918
+  hps: 22.14639
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-JomGabbar-23570"
+ value: {
+  dps: 551.92362
+  tps: 1061.11798
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-KissoftheSpider-22954"
+ value: {
+  dps: 556.48202
+  tps: 1071.89156
+  dtps: 385.80637
+  hps: 22.19722
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-LieutenantCommander'sEarthshaker"
+ value: {
+  dps: 512.26089
+  tps: 998.06247
+  dtps: 411.35482
+  hps: 20.18083
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-LieutenantCommander'sThunderfist"
+ value: {
+  dps: 509.32794
+  tps: 1001.84644
+  dtps: 412.67364
+  hps: 20.14694
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-LieutenantCommander'sWartide"
+ value: {
+  dps: 500.69289
+  tps: 984.79398
+  dtps: 410.59299
+  hps: 20.07917
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Lifestone-833"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 383.59046
+  hps: 26.12309
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-LightcrestHammer-276419"
+ value: {
+  dps: 541.15722
+  tps: 1047.99378
+  dtps: 372.47211
+  hps: 21.11278
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Linken'sBoomerang-11905"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Loatheb'sReflection-23042"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 383.18522
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-LuckyShovelnoseTuft-280060"
+ value: {
+  dps: 545.23887
+  tps: 1052.86705
+  dtps: 383.67001
+  hps: 21.70583
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Magister'sRegalia"
+ value: {
+  dps: 513.92631
+  tps: 1008.37031
+  dtps: 494.92101
+  hps: 19.79111
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-MajorRecombobulator-18637"
+ value: {
+  dps: 542.39922
+  tps: 1049.24683
+  dtps: 383.26966
+  hps: 26.76795
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-MarkofResolution-17759"
+ value: {
+  dps: 542.4024
+  tps: 1048.67768
+  dtps: 379.73452
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-MarkofTyranny-13966"
+ value: {
+  dps: 539.40542
+  tps: 1044.16341
+  dtps: 376.31198
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-MarkoftheChosen-17774"
+ value: {
+  dps: 541.56847
+  tps: 1046.60867
+  dtps: 380.91021
+  hps: 21.57028
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-MarkoftheDragonLord-13143"
+ value: {
+  dps: 539.88138
+  tps: 1046.17982
+  dtps: 373.37114
+  hps: 21.62111
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-MarkoftheRedFlight-282778"
+ value: {
+  dps: 546.58103
+  tps: 1054.60317
+  dtps: 379.68658
+  hps: 21.75667
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-MasterworkStormhammer-12794"
+ value: {
+  dps: 527.73755
+  tps: 1026.13127
+  dtps: 379.94132
+  hps: 28.75472
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-MawofMin'loth-274608"
+ value: {
+  dps: 546.0552
+  tps: 1056.42771
+  dtps: 416.43518
+  hps: 22.9627
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-MindtapTalisman-18371"
+ value: {
+  dps: 539.36533
+  tps: 1044.43237
+  dtps: 383.16648
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-MithrilShieldSpike-463"
+ value: {
+  dps: 539.26613
+  tps: 1046.29027
+  dtps: 374.03212
+  hps: 21.77361
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-MoltenHeartoftheMountain-249470"
+ value: {
+  dps: 544.26609
+  tps: 1051.14787
+  dtps: 383.51636
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-MoonmistMask-278929"
+ value: {
+  dps: 533.54743
+  tps: 1014.15002
+  dtps: 379.15378
+  hps: 21.16361
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Naglering-11669"
+ value: {
+  dps: 542.69794
+  tps: 1050.19632
+  dtps: 370.35945
+  hps: 21.8075
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-NaturalAlignmentCrystal-19344"
+ value: {
+  dps: 547.38989
+  tps: 1060.11681
+  dtps: 383.9913
+  hps: 22.22433
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-NecropileRaiment"
+ value: {
+  dps: 519.05022
+  tps: 1018.58999
+  dtps: 444.26429
+  hps: 21.83495
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ObsidianMailTunic-22191"
+ value: {
+  dps: 538.83384
+  tps: 1043.28318
+  dtps: 377.11367
+  hps: 21.58722
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-OrbofFire-12805"
+ value: {
+  dps: 542.34245
+  tps: 1048.64543
+  dtps: 383.67101
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-PetrifiedScarab-21685"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 382.95519
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-PremierGrandMarshal'sAegis-272838"
+ value: {
+  dps: 545.94988
+  tps: 1053.66193
+  dtps: 379.66669
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-PremierHighWarlord'sShieldWall-272591"
+ value: {
+  dps: 546.6517
+  tps: 1055.01256
+  dtps: 379.66867
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Prismcharm-15867"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 383.37959
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Pyromancer'sBaton-286650"
+ value: {
+  dps: 514.03217
+  tps: 1013.17305
+  dtps: 372.58388
+  hps: 21.11278
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-RaggedJohn'sNeverendingCup-15873"
+ value: {
+  dps: 538.9415
+  tps: 1043.14266
+  dtps: 387.20013
+  hps: 21.53639
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-RegaliaofUndeadCleansing"
+ value: {
+  dps: 542.33372
+  tps: 1050.01683
+  dtps: 382.57165
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-RiderofthePlaguelands"
+ value: {
+  dps: 535.73907
+  tps: 1041.6536
+  dtps: 385.87904
+  hps: 18.94389
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-RingofRootandStar-278506"
+ value: {
+  dps: 548.9495
+  tps: 1058.04927
+  dtps: 371.43409
+  hps: 21.8075
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-RingofSaviors-1447"
+ value: {
+  dps: 539.74644
+  tps: 1045.31674
+  dtps: 375.01508
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Ripsaw-9478"
+ value: {
+  dps: 531.99653
+  tps: 1040.48903
+  dtps: 374.00445
+  hps: 19.41833
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Rivenspike-13286"
+ value: {
+  dps: 541.20405
+  tps: 1057.8189
+  dtps: 373.81929
+  hps: 18.62194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-RobeofVeiledStars-278299"
+ value: {
+  dps: 528.87378
+  tps: 990.62001
+  dtps: 386.92668
+  hps: 21.43472
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-RockonStick-279852"
+ value: {
+  dps: 521.82893
+  tps: 1027.00418
+  dtps: 373.24772
+  hps: 19.90972
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ScaleoftheGods"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 383.54677
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ScentedRunewoodBrooch-269741"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-SecondWind-11819"
+ value: {
+  dps: 543.23029
+  tps: 1051.64471
+  dtps: 383.43187
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-SerenityField-272439"
+ value: {
+  dps: 543.66169
+  tps: 1050.91958
+  dtps: 383.43515
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-SerpentbaneCrown-274609"
+ value: {
+  dps: 521.70357
+  tps: 1013.66027
+  dtps: 380.53893
+  hps: 20.8925
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ShadowcraftArmor"
+ value: {
+  dps: 512.5119
+  tps: 1003.22661
+  dtps: 411.86656
+  hps: 21.38389
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ShardoftheFallenStar-21891"
+ value: {
+  dps: 544.58264
+  tps: 1052.23781
+  dtps: 383.68155
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ShardoftheScale-17064"
+ value: {
+  dps: 542.15842
+  tps: 1047.64881
+  dtps: 382.9215
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-SkullflameShield-1168"
+ value: {
+  dps: 545.95389
+  tps: 1054.93255
+  dtps: 385.28571
+  hps: 23.32194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-SkywardenPendant-278298"
+ value: {
+  dps: 545.8391
+  tps: 1054.13593
+  dtps: 379.08212
+  hps: 21.79056
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Slayer'sCrest-23041"
+ value: {
+  dps: 557.18885
+  tps: 1067.97332
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Smokey'sLighter-13171"
+ value: {
+  dps: 544.70581
+  tps: 1052.29585
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-SmokingHeartoftheMountain-11811"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 382.03949
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-SoulBreaker-13408"
+ value: {
+  dps: 522.26746
+  tps: 1017.45262
+  dtps: 379.94132
+  hps: 28.75472
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Spider'sKiss"
+ value: {
+  dps: 505.6375
+  tps: 997.47661
+  dtps: 379.94132
+  hps: 28.75472
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-StormGauntlets-12632"
+ value: {
+  dps: 542.02104
+  tps: 1049.86646
+  dtps: 378.56441
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Stormcaller'sGarb"
+ value: {
+  dps: 578.07174
+  tps: 1109.16306
+  dtps: 369.98732
+  hps: 21.045
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-StormclothRegalia"
+ value: {
+  dps: 485.6637
+  tps: 961.26745
+  dtps: 456.42729
+  hps: 19.90972
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-StormshroudArmor"
+ value: {
+  dps: 534.73249
+  tps: 1043.67681
+  dtps: 402.67378
+  hps: 21.94306
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-SwineFists-10760"
+ value: {
+  dps: 541.22057
+  tps: 1047.60516
+  dtps: 377.56109
+  hps: 21.70583
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TalismanofArathor-20071"
+ value: {
+  dps: 542.4024
+  tps: 1048.67768
+  dtps: 379.22104
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TalismanofArathor-21117"
+ value: {
+  dps: 542.4024
+  tps: 1048.67768
+  dtps: 379.98987
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TalismanofArathor-21118"
+ value: {
+  dps: 542.4024
+  tps: 1048.67768
+  dtps: 380.7593
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TalismanofAscendance-22678"
+ value: {
+  dps: 552.90188
+  tps: 1067.59516
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TalismanofEphemeralPower-18820"
+ value: {
+  dps: 548.50879
+  tps: 1060.55374
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TeachingsoftheFurbolgs"
+ value: {
+  dps: 542.14496
+  tps: 1048.38617
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheBurrower'sShell-23558"
+ value: {
+  dps: 546.26454
+  tps: 1054.40748
+  dtps: 372.39481
+  hps: 21.75667
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheCruelHandofTimmy-13401"
+ value: {
+  dps: 529.3522
+  tps: 1033.42587
+  dtps: 376.48736
+  hps: 31.95132
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheDefiler'sDetermination"
+ value: {
+  dps: 543.35265
+  tps: 1046.39274
+  dtps: 376.23419
+  hps: 21.31611
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheDefiler'sFortitude"
+ value: {
+  dps: 540.80352
+  tps: 1042.25101
+  dtps: 381.35123
+  hps: 21.23139
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheDefiler'sIntent"
+ value: {
+  dps: 538.67955
+  tps: 1043.61994
+  dtps: 400.64472
+  hps: 21.01111
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheDefiler'sPurpose"
+ value: {
+  dps: 542.35858
+  tps: 1044.28247
+  dtps: 384.14404
+  hps: 21.29917
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheDefiler'sWill"
+ value: {
+  dps: 536.75302
+  tps: 1037.7488
+  dtps: 389.65868
+  hps: 21.14667
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheEarthshatterer"
+ value: {
+  dps: 497.54567
+  tps: 975.62089
+  dtps: 416.24663
+  hps: 19.45222
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheElements"
+ value: {
+  dps: 520.1384
+  tps: 1019.57382
+  dtps: 437.45759
+  hps: 19.96056
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheFiveThunders"
+ value: {
+  dps: 557.70181
+  tps: 1076.15803
+  dtps: 436.28002
+  hps: 20.50278
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheGladiator"
+ value: {
+  dps: 532.287
+  tps: 1033.11008
+  dtps: 393.27085
+  hps: 21.36694
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheGreenTower-1204"
+ value: {
+  dps: 545.48901
+  tps: 1052.47062
+  dtps: 412.76529
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheHandofAntu'sul-9639"
+ value: {
+  dps: 526.12636
+  tps: 1034.84437
+  dtps: 371.48444
+  hps: 19.52
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheHighlander'sDetermination"
+ value: {
+  dps: 543.35265
+  tps: 1046.39274
+  dtps: 376.23419
+  hps: 21.31611
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheHighlander'sFortitude"
+ value: {
+  dps: 537.43394
+  tps: 1038.65644
+  dtps: 380.41641
+  hps: 21.12972
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheHighlander'sIntent"
+ value: {
+  dps: 538.67955
+  tps: 1043.61994
+  dtps: 400.64472
+  hps: 21.01111
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheHighlander'sPurpose"
+ value: {
+  dps: 542.35858
+  tps: 1044.28247
+  dtps: 384.14404
+  hps: 21.29917
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheHighlander'sWill"
+ value: {
+  dps: 536.75302
+  tps: 1037.7488
+  dtps: 389.65868
+  hps: 21.14667
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheLionHornofStormwind-14557"
+ value: {
+  dps: 541.3278
+  tps: 1046.68931
+  dtps: 371.43969
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ThePostmaster"
+ value: {
+  dps: 533.5981
+  tps: 1040.73373
+  dtps: 433.52894
+  hps: 20.82472
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheRestrainedEssenceofSapphiron-23046"
+ value: {
+  dps: 557.81215
+  tps: 1076.8695
+  dtps: 383.65606
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheSpiritcaller"
+ value: {
+  dps: 521.19812
+  tps: 1017.22864
+  dtps: 401.6045
+  hps: 20.07917
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheSpiritcaller'sRage"
+ value: {
+  dps: 541.91079
+  tps: 1046.78133
+  dtps: 404.33309
+  hps: 20.33333
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TheSpiritcaller'sStorm"
+ value: {
+  dps: 541.61905
+  tps: 1057.12241
+  dtps: 405.57288
+  hps: 20.55361
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ThoriumShieldSpike-1704"
+ value: {
+  dps: 539.47026
+  tps: 1046.55605
+  dtps: 374.03212
+  hps: 21.77361
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ThornrotTreads-278238"
+ value: {
+  dps: 537.15168
+  tps: 1042.41148
+  dtps: 369.17411
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Thunderbrew'sBootFlask-744"
+ value: {
+  dps: 544.62897
+  tps: 1052.54614
+  dtps: 383.59312
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TidalTotem-272431"
+ value: {
+  dps: 541.18547
+  tps: 1048.39426
+  dtps: 371.95454
+  hps: 21.8075
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Toofbreaker-286430"
+ value: {
+  dps: 522.51742
+  tps: 1021.62057
+  dtps: 376.96232
+  hps: 25.51833
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TotemofElders-278963"
+ value: {
+  dps: 541.18547
+  tps: 1048.39426
+  dtps: 371.95454
+  hps: 21.8075
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TotemofFlowingWater-23005"
+ value: {
+  dps: 541.18547
+  tps: 1048.39426
+  dtps: 371.95454
+  hps: 21.8075
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TotemofRage-22395"
+ value: {
+  dps: 543.65064
+  tps: 1054.81357
+  dtps: 371.95454
+  hps: 21.8075
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TotemofTheUndergrove-278440"
+ value: {
+  dps: 541.18547
+  tps: 1048.39426
+  dtps: 371.95454
+  hps: 21.8075
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TotemofThunder-228176"
+ value: {
+  dps: 541.74447
+  tps: 1049.12208
+  dtps: 371.95454
+  hps: 21.8075
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TotemofUrgency-279249"
+ value: {
+  dps: 541.18547
+  tps: 1048.39426
+  dtps: 371.95454
+  hps: 21.8075
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TotemoftheStorm-23199"
+ value: {
+  dps: 543.67869
+  tps: 1051.64044
+  dtps: 371.95454
+  hps: 21.8075
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ToySoldier-274386"
+ value: {
+  dps: 541.82637
+  tps: 1048.42586
+  dtps: 382.57206
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-TwilightForgehammer-281665"
+ value: {
+  dps: 524.0621
+  tps: 1027.6721
+  dtps: 371.95053
+  hps: 20.68917
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-UndeadSlayer'sArmor"
+ value: {
+  dps: 539.75287
+  tps: 1044.33647
+  dtps: 381.32716
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-UnmarredVisionofVoodress-19609"
+ value: {
+  dps: 542.10883
+  tps: 1048.10396
+  dtps: 386.56571
+  hps: 21.57028
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Uther'sStrength-11302"
+ value: {
+  dps: 543.43908
+  tps: 1050.73597
+  dtps: 382.8203
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Vaelorian'sClutches-278264"
+ value: {
+  dps: 538.24741
+  tps: 1043.29653
+  dtps: 376.17806
+  hps: 21.73972
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Venomspitter-13183"
+ value: {
+  dps: 524.45603
+  tps: 1022.85285
+  dtps: 376.11501
+  hps: 25.12861
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-VestmentsoftheDevout"
+ value: {
+  dps: 494.16394
+  tps: 974.42212
+  dtps: 495.71036
+  hps: 19.53694
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-VigilanceCharm-18370"
+ value: {
+  dps: 543.49963
+  tps: 1050.2616
+  dtps: 379.43058
+  hps: 21.68889
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-VileProtector-7747"
+ value: {
+  dps: 546.41921
+  tps: 1053.42054
+  dtps: 420.22285
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-VolcanicArmor"
+ value: {
+  dps: 509.49742
+  tps: 1002.44771
+  dtps: 414.6404
+  hps: 21.24833
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-VolcanicHammer-12792"
+ value: {
+  dps: 535.39362
+  tps: 1044.42732
+  dtps: 371.67522
+  hps: 20.68917
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-WalloftheDead-1979"
+ value: {
+  dps: 545.87822
+  tps: 1052.97737
+  dtps: 393.57806
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Warlord'sEarthshaker"
+ value: {
+  dps: 527.76996
+  tps: 1022.99334
+  dtps: 402.36467
+  hps: 20.33333
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Warlord'sThunderfist"
+ value: {
+  dps: 529.35779
+  tps: 1033.78118
+  dtps: 405.62656
+  hps: 20.24861
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Warlord'sWartide"
+ value: {
+  dps: 508.99789
+  tps: 998.05196
+  dtps: 402.91918
+  hps: 20.14694
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-WarmthofForgiveness-23027"
+ value: {
+  dps: 542.15842
+  tps: 1048.85743
+  dtps: 382.9215
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-WeaknessAnalyzer-272438"
+ value: {
+  dps: 545.8762
+  tps: 1055.86145
+  dtps: 382.93841
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-WildheartRaiment"
+ value: {
+  dps: 499.34859
+  tps: 979.96966
+  dtps: 477.60294
+  hps: 19.53694
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Winter'sBite-10623"
+ value: {
+  dps: 522.20933
+  tps: 1021.44921
+  dtps: 375.07201
+  hps: 23.31556
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-WraithScythe-11920"
+ value: {
+  dps: 528.29475
+  tps: 1034.45066
+  dtps: 374.93879
+  hps: 28.61757
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-WrathofCenarius-21190"
+ value: {
+  dps: 541.74453
+  tps: 1048.89121
+  dtps: 375.86599
+  hps: 21.67194
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-Wushoolay'sCharmofSpirits-19956"
+ value: {
+  dps: 546.17523
+  tps: 1053.63358
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ZandalarianHeroBadge-19948"
+ value: {
+  dps: 542.96182
+  tps: 1050.34711
+  dtps: 371.62823
+  hps: 21.73972
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ZandalarianHeroCharm-19950"
+ value: {
+  dps: 551.33586
+  tps: 1065.30601
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-AllItems-ZandalarianHeroMedallion-19949"
+ value: {
+  dps: 546.2399
+  tps: 1053.71779
+  dtps: 383.59046
+  hps: 21.60417
+ }
+}
+dps_results: {
+ key: "TestTank-Average-Default"
+ value: {
+  dps: 547.12975
+  tps: 1059.954
+  dtps: 369.10532
+  hps: 22.17476
+ }
+}
+dps_results: {
+ key: "TestTank-Settings-Orc-default-Rockbiter-default-FullBuffs-5.0yards-LongMultiTarget"
+ value: {
+  dps: 1109.1237
+  tps: 1935.94084
+  dtps: 6854.58599
+  hps: 38.36222
+ }
+}
+dps_results: {
+ key: "TestTank-Settings-Orc-default-Rockbiter-default-FullBuffs-5.0yards-LongSingleTarget"
+ value: {
+  dps: 599.98773
+  tps: 1155.60522
+  dtps: 343.56406
+  hps: 25.62
+ }
+}
+dps_results: {
+ key: "TestTank-Settings-Orc-default-Rockbiter-default-FullBuffs-5.0yards-ShortSingleTarget"
+ value: {
+  dps: 634.67798
+  tps: 1217.91704
+  dtps: 357.01782
+  hps: 27.34833
+ }
+}
+dps_results: {
+ key: "TestTank-Settings-Orc-default-Rockbiter-default-NoBuffs-5.0yards-LongMultiTarget"
+ value: {
+  dps: 266.10326
+  tps: 555.75442
+  dtps: 12966.56747
+ }
+}
+dps_results: {
+ key: "TestTank-Settings-Orc-default-Rockbiter-default-NoBuffs-5.0yards-LongSingleTarget"
+ value: {
+  dps: 224.0231
+  tps: 463.52914
+  dtps: 640.22607
+ }
+}
+dps_results: {
+ key: "TestTank-Settings-Orc-default-Rockbiter-default-NoBuffs-5.0yards-ShortSingleTarget"
+ value: {
+  dps: 310.23503
+  tps: 654.99611
+  dtps: 649.43426
+ }
+}
+dps_results: {
+ key: "TestTank-Settings-Tauren-default-Rockbiter-default-FullBuffs-5.0yards-LongMultiTarget"
+ value: {
+  dps: 1103.83451
+  tps: 1936.17213
+  dtps: 6863.41923
+  hps: 38.61639
+ }
+}
+dps_results: {
+ key: "TestTank-Settings-Tauren-default-Rockbiter-default-FullBuffs-5.0yards-LongSingleTarget"
+ value: {
+  dps: 594.48795
+  tps: 1150.31122
+  dtps: 346.65724
+  hps: 25.58611
+ }
+}
+dps_results: {
+ key: "TestTank-Settings-Tauren-default-Rockbiter-default-FullBuffs-5.0yards-ShortSingleTarget"
+ value: {
+  dps: 631.31425
+  tps: 1214.14317
+  dtps: 357.18312
+  hps: 27.65333
+ }
+}
+dps_results: {
+ key: "TestTank-Settings-Tauren-default-Rockbiter-default-NoBuffs-5.0yards-LongMultiTarget"
+ value: {
+  dps: 265.48628
+  tps: 554.721
+  dtps: 12998.1342
+ }
+}
+dps_results: {
+ key: "TestTank-Settings-Tauren-default-Rockbiter-default-NoBuffs-5.0yards-LongSingleTarget"
+ value: {
+  dps: 222.75247
+  tps: 462.16234
+  dtps: 640.83833
+ }
+}
+dps_results: {
+ key: "TestTank-Settings-Tauren-default-Rockbiter-default-NoBuffs-5.0yards-ShortSingleTarget"
+ value: {
+  dps: 311.54433
+  tps: 658.10253
+  dtps: 648.82451
+ }
+}
+dps_results: {
+ key: "TestTank-SwitchInFrontOfTarget-Default"
+ value: {
+  dps: 599.98773
+  tps: 1155.60522
+  dtps: 343.56406
+  hps: 25.62
+ }
+}

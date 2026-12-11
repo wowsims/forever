@@ -13,8 +13,7 @@ func (shaman *Shaman) registerEnhancementTalents() {
 	shaman.applyAncestralKnowledge()
 
 	// Tier 2
-	// Guardian Totems (16258) improves Stoneskin, Windwall and Grounding Totem, which the sim does
-	// not model.
+	shaman.applyGuardianTotems()
 	shaman.applyMentalDexterity()
 	// Improved Ghost Wolf (16262) shortens Ghost Wolf's cast, which the sim does not model.
 	shaman.applyImprovedLightningShield()
@@ -54,6 +53,15 @@ func (shaman *Shaman) applyAncestralKnowledge() {
 		return
 	}
 	spelldata.ParseStatic(&shaman.Character, spellData.AncestralKnowledge.Rank(shaman.Talents.AncestralKnowledge))
+}
+
+// Effect 2 is Grounding Totem's cooldown. Effect 1 raises the damage Stoneskin and Windwall Totem take off,
+// which each totem's aura reads from the talent points.
+func (shaman *Shaman) applyGuardianTotems() {
+	if shaman.Talents.GuardianTotems == 0 {
+		return
+	}
+	spelldata.ParseStatic(&shaman.Character, spellData.GuardianTotems.Rank(shaman.Talents.GuardianTotems), spelldata.Effects(2))
 }
 
 func (shaman *Shaman) applyMentalDexterity() {

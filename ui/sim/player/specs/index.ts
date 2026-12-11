@@ -40,6 +40,7 @@ const specToPlayerSpec: Record<Spec, PlayerSpec<any> | undefined> = {
 	[Spec.SpecElementalShaman]: ShamanSpecs.ElementalShaman,
 	[Spec.SpecEnhancementShaman]: ShamanSpecs.EnhancementShaman,
 	[Spec.SpecRestorationShaman]: ShamanSpecs.RestorationShaman,
+	[Spec.SpecTankShaman]: ShamanSpecs.TankShaman,
 	// Warlock
 	[Spec.SpecWarlock]: WarlockSpecs.Warlock,
 	// Warrior

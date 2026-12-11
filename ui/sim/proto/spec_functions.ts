@@ -53,6 +53,9 @@ import {
 	RestorationShaman_Options,
 	RestorationShaman_Rotation,
 	ShamanTalents,
+	TankShaman,
+	TankShaman_Options,
+	TankShaman_Rotation,
 } from '@generated/proto/shaman';
 import type { SavedSettings } from '@generated/proto/ui';
 import { Warlock, Warlock_Options, Warlock_Rotation, WarlockTalents } from '@generated/proto/warlock';
@@ -436,6 +439,29 @@ export const specTypeFunctions: Record<Spec, SpecTypeFunctions<any>> = {
 				? player.spec.restorationShaman.options || RestorationShaman_Options.create()
 				: RestorationShaman_Options.create({ classOptions: {} }),
 	},
+	[Spec.SpecTankShaman]: {
+		rotationCreate: () => TankShaman_Rotation.create(),
+		rotationEquals: (a, b) => TankShaman_Rotation.equals(a as TankShaman_Rotation, b as TankShaman_Rotation),
+		rotationCopy: a => TankShaman_Rotation.clone(a as TankShaman_Rotation),
+		rotationToJson: a => TankShaman_Rotation.toJson(a as TankShaman_Rotation),
+		rotationFromJson: obj => fromJsonLenient(TankShaman_Rotation, obj),
+
+		talentsCreate: () => ShamanTalents.create(),
+		talentsEquals: (a, b) => ShamanTalents.equals(a as ShamanTalents, b as ShamanTalents),
+		talentsCopy: a => ShamanTalents.clone(a as ShamanTalents),
+		talentsToJson: a => ShamanTalents.toJson(a as ShamanTalents),
+		talentsFromJson: obj => ShamanTalents.fromJson(obj),
+
+		optionsCreate: () => TankShaman_Options.create({ classOptions: {} }),
+		optionsEquals: (a, b) => TankShaman_Options.equals(a as TankShaman_Options, b as TankShaman_Options),
+		optionsCopy: a => TankShaman_Options.clone(a as TankShaman_Options),
+		optionsToJson: a => TankShaman_Options.toJson(a as TankShaman_Options),
+		optionsFromJson: obj => TankShaman_Options.fromJson(obj),
+		optionsFromPlayer: player =>
+			player.spec.oneofKind == 'tankShaman'
+				? player.spec.tankShaman.options || TankShaman_Options.create()
+				: TankShaman_Options.create({ classOptions: {} }),
+	},
 	// Warlock
 	[Spec.SpecWarlock]: {
 		rotationCreate: () => Warlock_Rotation.create(),
@@ -643,6 +669,14 @@ export function withSpec<SpecType extends Spec>(spec: Spec, player: Player, spec
 				oneofKind: 'restorationShaman',
 				restorationShaman: RestorationShaman.create({
 					options: specOptions as RestorationShaman_Options,
+				}),
+			};
+			return copy;
+		case Spec.SpecTankShaman:
+			copy.spec = {
+				oneofKind: 'tankShaman',
+				tankShaman: TankShaman.create({
+					options: specOptions as TankShaman_Options,
 				}),
 			};
 			return copy;

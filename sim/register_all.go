@@ -18,6 +18,7 @@ import (
 	"github.com/wowsims/forever/sim/shaman/elemental"
 	"github.com/wowsims/forever/sim/shaman/enhancement"
 	restoShaman "github.com/wowsims/forever/sim/shaman/restoration"
+	tankShaman "github.com/wowsims/forever/sim/shaman/tank"
 	"github.com/wowsims/forever/sim/warlock"
 	DpsWarrior "github.com/wowsims/forever/sim/warrior/dps"
 	protWarrior "github.com/wowsims/forever/sim/warrior/protection"
@@ -52,6 +53,7 @@ func RegisterAll() {
 	elemental.RegisterElementalShaman()
 	enhancement.RegisterEnhancementShaman()
 	restoShaman.RegisterRestorationShaman()
+	tankShaman.RegisterTankShaman()
 
 	warlock.RegisterWarlock()
 

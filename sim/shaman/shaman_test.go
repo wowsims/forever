@@ -12,9 +12,11 @@ import (
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
+	_ "github.com/wowsims/forever/sim/encounters"
 	"github.com/wowsims/forever/sim/shaman"
 	"github.com/wowsims/forever/sim/shaman/elemental"
 	"github.com/wowsims/forever/sim/shaman/enhancement"
+	googleproto "google.golang.org/protobuf/proto"
 )
 
 func init() {
@@ -879,6 +881,122 @@ func TestLightningShieldOrbRollsRevelation(t *testing.T) {
 	}
 	if procs == 0 {
 		t.Errorf("%d Lightning Shield orb hits procced Revelation none of the time, want some", hits)
+	}
+}
+
+// Guardian Totems raises the damage Stoneskin Totem and Windwall Totem take off by its first effect, cut to a whole
+// number, and shortens Grounding Totem's cooldown by its second.
+func TestGuardianTotemsRaisesStoneskinAndWindwallAndShortensGrounding(t *testing.T) {
+	const stoneskinTotem, stoneskin, windwallTotem, windwall, groundingTotem = 10408, 10405, 15112, 15110, 8177
+	talent := spelldata.Talent(16258, 2).Rank(2)
+	raise, shorter := 1+talent.EffectN(1).Percent(), talent.EffectN(2).TimeValue()
+	if raise <= 1 || shorter >= 0 {
+		t.Fatalf("Guardian Totems multiplies the amounts by %v and changes the cooldown by %v, want a raise and a cut", raise, shorter)
+	}
+
+	// The flat physical and ranged damage taken with both totems standing, and Grounding Totem's cooldown.
+	stand := func(talents string) (physical, ranged float64, cooldown time.Duration) {
+		t.Helper()
+		sim := core.NewSim(&proto.RaidSimRequest{
+			Raid:       enhancementRaid(talents),
+			Encounter:  core.MakeSingleTargetEncounter(0),
+			SimOptions: &proto.SimOptions{RandomSeed: 1},
+		}, simsignals.CreateSignals())
+		sim.Reset()
+		sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+		grounding := sham.GetSpell(core.ActionID{SpellID: groundingTotem})
+		if grounding == nil {
+			t.Fatal("Grounding Totem is not registered")
+		}
+		for _, totem := range []int32{stoneskinTotem, windwallTotem} {
+			spell := sham.GetSpell(core.ActionID{SpellID: totem})
+			if spell == nil {
+				t.Fatalf("totem %d is not registered", totem)
+			}
+			spell.SkipCastAndApplyEffects(sim, &sham.Unit)
+		}
+		return sham.PseudoStats.BonusPhysicalDamageTaken, sham.PseudoStats.BonusRangedDamageTaken, grounding.CD.Duration
+	}
+
+	basePhysical, baseRanged := spelldata.MustFind(stoneskin).EffectN(1).Average(), spelldata.MustFind(windwall).EffectN(1).Average()
+	if basePhysical >= 0 || baseRanged >= 0 {
+		t.Fatalf("Stoneskin states %v and Windwall %v, want both to take damage off", basePhysical, baseRanged)
+	}
+	physical, ranged, cooldown := stand("")
+	if physical != basePhysical || ranged != baseRanged {
+		t.Errorf("untalented, the totems change physical damage taken by %v and ranged by %v, want %v and %v", physical, ranged, basePhysical, baseRanged)
+	}
+
+	// The second tier's talent alone, at both ranks.
+	physical, ranged, shortened := stand("-0002")
+	if want := math.Trunc(basePhysical * raise); physical != want {
+		t.Errorf("with Guardian Totems, Stoneskin Totem changes physical damage taken by %v, want %v", physical, want)
+	}
+	if want := math.Trunc(baseRanged * raise); ranged != want {
+		t.Errorf("with Guardian Totems, Windwall Totem changes ranged damage taken by %v, want %v", ranged, want)
+	}
+	if want := cooldown + shorter; shortened != want {
+		t.Errorf("with Guardian Totems, Grounding Totem's cooldown is %v, want %v", shortened, want)
+	}
+}
+
+// Grounding Totem takes the next spell an enemy casts on the shaman: the spell deals nothing and the totem falls. A
+// melee swing leaves the totem standing, and the spell after the one it took lands.
+func TestGroundingTotemTakesOneEnemySpell(t *testing.T) {
+	boss := googleproto.Clone(core.GetPresetTargetWithPath("Default/Boss").Config).(*proto.Target)
+	for _, input := range boss.TargetInputs {
+		if input.Label == "Has Magic spell" {
+			input.BoolValue = true
+		}
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       enhancementRaid(enhancementTalents),
+		Encounter:  &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{boss}},
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+	target := sim.Encounter.ActiveTargetUnits[0]
+
+	var magic *core.Spell
+	for _, spell := range target.Spellbook {
+		if spell.DefenseType == core.DefenseTypeMagic {
+			magic = spell
+		}
+	}
+	swing := target.AutoAttacks.MHAuto()
+	grounding := sham.GetSpell(core.ActionID{SpellID: 8177})
+	if magic == nil || swing == nil || grounding == nil {
+		t.Fatal("the boss's magic spell, its swing or Grounding Totem is not registered")
+	}
+	totem := grounding.RelatedSelfBuff
+	// The damage one cast of the spell deals the shaman.
+	taken := func(spell *core.Spell) float64 {
+		before := spell.SpellMetrics[sham.UnitIndex].TotalDamage
+		spell.SkipCastAndApplyEffects(sim, &sham.Unit)
+		return spell.SpellMetrics[sham.UnitIndex].TotalDamage - before
+	}
+
+	grounding.SkipCastAndApplyEffects(sim, &sham.Unit)
+	swung := 0.0
+	for range 50 {
+		swung += taken(swing)
+	}
+	if swung == 0 {
+		t.Fatal("none of 50 swings dealt damage, so the check below proves nothing")
+	}
+	if !totem.IsActive() {
+		t.Fatal("a melee swing took Grounding Totem down")
+	}
+
+	if got := taken(magic); got != 0 || totem.IsActive() {
+		t.Errorf("with Grounding Totem standing, the spell dealt %v and left the totem standing: %v; want no damage and the totem down", got, totem.IsActive())
+	}
+	if got := sham.TotemExpirations[shaman.AirTotem]; got != sim.CurrentTime {
+		t.Errorf("the air totem's slot empties at %v after the totem took a spell, want now, %v", got, sim.CurrentTime)
+	}
+	if got := taken(magic); got <= 0 {
+		t.Errorf("the spell after the one Grounding Totem took dealt %v, want it to land", got)
 	}
 }
 
