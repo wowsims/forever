@@ -1,6 +1,6 @@
 import * as PresetUtils from '@app/preset_utils';
 import { PseudoStat, Spec, Stat } from '@generated/proto/common';
-import { Hunter_Rotation_Playstyle as Playstyle } from '@generated/proto/hunter';
+import { Hunter_Rotation, Hunter_Rotation_Playstyle as Playstyle } from '@generated/proto/hunter';
 import { Stats } from '@sim/proto/stats';
 
 import CleanWeaveAPL from './apls/clean_weave.apl.siml';
@@ -114,9 +114,30 @@ export const PlaystyleAPLs: Record<Playstyle, any> = {
 	[Playstyle.Turret]: TurretAPL,
 	[Playstyle.Weave]: WeaveAPL,
 	[Playstyle.Melee]: MeleeAPL,
+	[Playstyle.NormalWeave]: NormalWeaveAPL,
 };
-// At range with hawks out, the hawks go ahead of Serpent Sting and Aimed Shot.
-export const TurretHawkPlaystyleAPL: any = TurretHawkAPL;
+
+type Toggle = 'useAimed' | 'useMulti' | 'useArcane' | 'useSniper' | 'useHawk';
+// Each toggle of the simple rotation and the variable it sets.
+export const ToggleVariables: Record<Toggle, string> = {
+	useAimed: 'Use Aimed Shot',
+	useMulti: 'Use Multi-Shot',
+	useArcane: 'Use Arcane Shot',
+	useSniper: 'Use Sniper Shot',
+	useHawk: 'Use Summon Hawk',
+};
+
+// The toggles a playstyle's priority list reads, each at the value the list gives its variable.
+export const playstyleToggles = (playstyle: Playstyle): Partial<Pick<Hunter_Rotation, Toggle>> => {
+	const variables = new Map<string, string>(
+		(PlaystyleAPLs[playstyle].valueVariables ?? []).map((variable: any) => [variable.name, variable.value?.const?.val]),
+	);
+	return Object.fromEntries(
+		Object.entries(ToggleVariables)
+			.filter(([, name]) => variables.has(name))
+			.map(([field, name]) => [field, variables.get(name) === 'true']),
+	);
+};
 
 export const TurretAPLRotation = PresetUtils.makePresetAPLRotation('Turret', TurretAPL);
 export const TurretMultiAPLRotation = PresetUtils.makePresetAPLRotation('Turret (Multi-Shot)', TurretMultiAPL);

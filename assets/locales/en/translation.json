@@ -2724,11 +2724,12 @@
 			"hunter": {
 				"playstyle": {
 					"label": "Playstyle",
-					"tooltip": "Where the hunter stands. Turret stays at range. Melee weave walks in for each main hand swing, Raptor Strike riding it, and back out to shoot. Melee stays in melee range.",
+					"tooltip": "Where the hunter stands. Turret stays at range. Max weave walks in after every Auto Shot for a main hand swing, Raptor Strike riding it, and back out to shoot. Normal weave shoots first, walks in once its shots are cooling and stays for the melee cooldowns. Melee stays in melee range. Picking a playstyle sets the options below to its own.",
 					"values": {
 						"turret": "Turret",
-						"weave": "Melee weave",
-						"melee": "Melee"
+						"weave": "Melee weave (Max)",
+						"melee": "Melee",
+						"normal_weave": "Melee weave (Normal)"
 					}
 				},
 				"pull_range": {
@@ -2737,11 +2738,11 @@
 				},
 				"use_aimed": {
 					"label": "Use Aimed Shot",
-					"tooltip": "Casts Aimed Shot on cooldown. It shares its cooldown with Multi-Shot."
+					"tooltip": "Casts Aimed Shot on cooldown. It shares its cooldown with Multi-Shot and comes first when both are on."
 				},
 				"use_multi": {
 					"label": "Use Multi-Shot",
-					"tooltip": "Includes Multi-Shot as a filler in the rotation. It shares its cooldown with Aimed Shot."
+					"tooltip": "Casts Multi-Shot on cooldown when Aimed Shot is off. With both on, the max weave casts Multi-Shot in Aimed Shot's place while Raptor Strike is ready."
 				},
 				"use_arcane": {
 					"label": "Use Arcane Shot",

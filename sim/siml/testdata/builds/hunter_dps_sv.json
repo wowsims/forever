@@ -281,7 +281,7 @@
 					}
 				},
 				{
-					"notes": "Two or more targets, or Multi-Shot in place of Aimed Shot: Multi-Shot first.",
+					"notes": "Two or more targets, or Multi-Shot with Aimed Shot off: Multi-Shot first.",
 					"action": {
 						"condition": {
 							"or": {
@@ -300,8 +300,23 @@
 										}
 									},
 									{
-										"variableRef": {
-											"name": "Use Multi-Shot"
+										"and": {
+											"vals": [
+												{
+													"variableRef": {
+														"name": "Use Multi-Shot"
+													}
+												},
+												{
+													"not": {
+														"val": {
+															"variableRef": {
+																"name": "Use Aimed Shot"
+															}
+														}
+													}
+												}
+											]
 										}
 									}
 								]
@@ -369,10 +384,139 @@
 					}
 				},
 				{
+					"notes": "With hawks out: Summon Hawk twice, then Arcane Shot.",
 					"action": {
 						"condition": {
-							"variableRef": {
-								"name": "Use Arcane Shot"
+							"and": {
+								"vals": [
+									{
+										"and": {
+											"vals": [
+												{
+													"variableRef": {
+														"name": "Use Summon Hawk"
+													}
+												},
+												{
+													"variableRef": {
+														"name": "Use Arcane Shot"
+													}
+												}
+											]
+										}
+									},
+									{
+										"sequenceIsComplete": {
+											"sequenceName": "HHA"
+										}
+									}
+								]
+							}
+						},
+						"resetSequence": {
+							"sequenceName": "HHA"
+						}
+					}
+				},
+				{
+					"action": {
+						"condition": {
+							"and": {
+								"vals": [
+									{
+										"variableRef": {
+											"name": "Use Summon Hawk"
+										}
+									},
+									{
+										"variableRef": {
+											"name": "Use Arcane Shot"
+										}
+									}
+								]
+							}
+						},
+						"sequence": {
+							"name": "HHA",
+							"actions": [
+								{
+									"castSpell": {
+										"spellId": {
+											"spellId": 1293527,
+											"rank": 4
+										}
+									}
+								},
+								{
+									"castSpell": {
+										"spellId": {
+											"spellId": 1293527,
+											"rank": 4
+										}
+									}
+								},
+								{
+									"castSpell": {
+										"spellId": {
+											"spellId": 14287,
+											"rank": 8
+										}
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"action": {
+						"condition": {
+							"and": {
+								"vals": [
+									{
+										"variableRef": {
+											"name": "Use Summon Hawk"
+										}
+									},
+									{
+										"not": {
+											"val": {
+												"variableRef": {
+													"name": "Use Arcane Shot"
+												}
+											}
+										}
+									}
+								]
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"spellId": 1293527,
+								"rank": 4
+							}
+						}
+					}
+				},
+				{
+					"action": {
+						"condition": {
+							"and": {
+								"vals": [
+									{
+										"variableRef": {
+											"name": "Use Arcane Shot"
+										}
+									},
+									{
+										"not": {
+											"val": {
+												"variableRef": {
+													"name": "Use Summon Hawk"
+												}
+											}
+										}
+									}
+								]
 							}
 						},
 						"castSpell": {
@@ -649,6 +793,14 @@
 					"value": {
 						"const": {
 							"val": "true"
+						}
+					}
+				},
+				{
+					"name": "Use Summon Hawk",
+					"value": {
+						"const": {
+							"val": "false"
 						}
 					}
 				},
