@@ -26,7 +26,7 @@ type ProcStatBonusEffect struct {
 	RequireDamageComponent bool
 	// The listener's Can Proc From Procs attribute. See core.ProcTrigger.
 	CanProcFromProcs bool
-	// A "Chance on hit" item effect or a combat enchant (core.ProcTrigger); the generator reads it
+	// A "Chance on hit" item effect or a combat enchant (core.ProcTrigger). The generator reads it
 	// from the trigger type.
 	IsWeaponProc bool
 	// The generator sets SpellFlagSuppressWeaponProcs here when the listener's aura is marked Aura Is
@@ -192,7 +192,7 @@ func factory_StatBonusEffect(config ProcStatBonusEffect, extraSpell func(agent c
 				procSpell = extraSpell(agent)
 			}
 
-			triggerAura := character.MakeProcTriggerAura(core.ProcTrigger{
+			triggerAura := source.registerTrigger(character, core.ProcTrigger{
 				ActionID:           triggerActionID,
 				Name:               config.Name,
 				Callback:           config.Callback,
@@ -219,7 +219,6 @@ func factory_StatBonusEffect(config ProcStatBonusEffect, extraSpell func(agent c
 				procAura.Icd = triggerAura.Icd
 			}
 
-			source.registerProc(character, triggerAura, eligibleSlots)
 			source.registerWeaponEnchantBuff(character, procAura)
 			character.AddStatProcBuff(source.id, procAura, source.isEnchant, eligibleSlots)
 		}
@@ -256,7 +255,7 @@ func procHandler(config ProcStatBonusEffect, effect *proto.ItemEffect, procAura 
 	}
 }
 
-// The three shapes a proc buff comes in; only the window shape returns a second aura.
+// The three shapes a proc buff comes in. Only the window shape returns a second aura.
 func buildProcAura(character *core.Character, config ProcStatBonusEffect, effect *proto.ItemEffect) (*core.StatBuffAura, *core.Aura) {
 	label := config.Name + " Proc"
 	action := core.ActionID{SpellID: effect.BuffId}
@@ -320,7 +319,7 @@ func dpmForMask(character *core.Character, source effectSource, ppm float64, mas
 	return character.NewDynamicLegacyProcForWeapon(source.id, ppm, 0)
 }
 
-// Event-driven stacks come from their own trigger, on the container's proc flags; a timer-driven
+// Event-driven stacks come from their own trigger, on the container's proc flags. A timer-driven
 // stacking aura needs none.
 func attachStackTrigger(character *core.Character, config ProcStatBonusEffect, effect *proto.ItemEffect, statAura *core.StatBuffAura, windowAura *core.Aura) {
 	stackProc := effect.GetStackProc()
@@ -328,7 +327,7 @@ func attachStackTrigger(character *core.Character, config ProcStatBonusEffect, e
 		return
 	}
 
-	// The stack trigger follows the opener's proc-ness rules; no stacking item in the database
+	// The stack trigger follows the opener's proc-ness rules. No stacking item in the database
 	// differs between the two.
 	windowAura.AttachProcTriggerCallback(&character.Unit, core.ProcTrigger{
 		Name:              config.Name + " Stack Trigger",
@@ -386,6 +385,8 @@ type SpellDataProc struct {
 	// The buff the proc applies, where the game files make it a spell of its own. Zero where the
 	// trigger itself is the buff.
 	BuffSpellID int32
+	// The spell in place of BuffSpellID where the encounter decides it: Bulwark of Lost Seasons' season.
+	BuffSpellFor func(character *core.Character) *spelldata.Spell
 
 	// A "Chance on hit" item effect or a combat enchant. The game casts those off the hit itself
 	// without consulting a proc mask, so the game files state no listener and the shape is stated here.
@@ -401,12 +402,12 @@ type SpellDataProc struct {
 // Hand-written code fills it from init, so the item's effect stays generated.
 var DamageProcExtras = map[int32]func(character *core.Character, config *core.SpellConfig){}
 
-// What an item changes on the listener its generated proc builds, by item id, before the handler is
-// set: Felstriker's buff goes up in the instant of the hit that procs it. Hand-written code fills it
-// from init, so the item's effect stays generated.
-var ProcTriggerExtras = map[int32]func(trigger *core.ProcTrigger){}
+// What an item changes on the listener its generated proc builds, by item id, given the wearer, before the
+// handler is set: Felstriker's buff goes up in the instant of the hit that procs it. Hand-written code fills
+// it from init, so the item's effect stays generated.
+var ProcTriggerExtras = map[int32]func(character *core.Character, trigger *core.ProcTrigger){}
 
-// The same for an enchant's generated proc, by enchant id, given the wearer: Insight rolls once per cast.
+// The same for an enchant's generated proc, by enchant id: Insight rolls once per cast.
 var EnchantProcTriggerExtras = map[int32]func(character *core.Character, trigger *core.ProcTrigger){}
 
 // How much longer than its spells state the buff of an item's generated proc lasts, by item id:
@@ -495,7 +496,7 @@ func spellDataProcListener(character *core.Character, cfg SpellDataProc, source 
 	config.Name = cfg.Name
 	config.ActionID = source.actionID()
 	if extra, ok := ProcTriggerExtras[source.id]; ok && !source.isEnchant {
-		extra(&config)
+		extra(character, &config)
 	}
 	if extra, ok := EnchantProcTriggerExtras[source.id]; ok && source.isEnchant {
 		extra(character, &config)
@@ -504,7 +505,7 @@ func spellDataProcListener(character *core.Character, cfg SpellDataProc, source 
 	return config
 }
 
-// A weapon proc's listener, which the game files do not state; anything else keeps the one its spell
+// A weapon proc's listener, which the game files do not state. Anything else keeps the one its spell
 // decodes to.
 func weaponProcShape(cfg SpellDataProc) spelldata.ProcOpt {
 	if !cfg.IsWeaponProc {
@@ -596,7 +597,7 @@ func spellDataProcAura(character *core.Character, cfg SpellDataProc, trigger *sp
 		return core.MakeStackingAura(character, core.StackingStatAura{Aura: aura, BonusPerStack: buffStats})
 	}
 
-	// Charges are the buff's own; the trigger's, where it has any, count the trigger's fires and are
+	// Charges are the buff's own. The trigger's charges, where it has any, count the trigger's fires and are
 	// not this aura's.
 	aura.MaxStacks = int32(buff.ProcCharges)
 
@@ -604,7 +605,7 @@ func spellDataProcAura(character *core.Character, cfg SpellDataProc, trigger *sp
 		config.MaxStacks = aura.MaxStacks
 	})
 	attachVersusStats(procAura.Aura, buff, cfg.effectSource().versusSource(buff))
-	// The item effect entry carries the buff's stats alone; its speed auras come from the spell
+	// The item effect entry carries the buff's stats alone. Its speed auras come from the spell
 	// (Ragehammer's Enrage 12686 states attack power and melee attack speed).
 	procAura.AttachHastePseudoStats(buff.SpeedPseudoStats())
 	return procAura
@@ -682,8 +683,20 @@ func applySpellDataDamageProc(agent core.Agent, cfg SpellDataProc, source effect
 	if config.ICD == 0 && damage.ProcDamageEffect().Aura != dbcenums.A_PROC_TRIGGER_DAMAGE {
 		config.ICD = damage.Cooldown()
 	}
+	// A proc whose damage spell names the creature types it hits rolls only on hits against them: Demonslaying.
+	creatures := damage.TargetCreatureTypes()
+	if !creatures.IsEmpty() {
+		callback, extra := config.Callback, config.ExtraCondition
+		config.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+			target := procDamageTarget(character, callback, spell, result)
+			return target != nil && creatures.Matches(target) && (extra == nil || extra(sim, spell, result))
+		}
+	}
 	damageConfig := spellDataProcDamageSpell(character, damage, true)
 	damageConfig.VersusBonus = RegisterVersus(character, source.versusSource(trigger), proto.VersusEffectKind_VersusEffectKindDamage, trigger)
+	if !creatures.IsEmpty() {
+		damageConfig.VersusProc = character.RegisterVersusProc(source.versusSource(trigger), creatures)
+	}
 	if extra, ok := DamageProcExtras[source.id]; ok && !source.isEnchant {
 		extra(character, &damageConfig)
 	}
@@ -726,6 +739,10 @@ func withProcEnergize(character *core.Character, row *spelldata.Spell, handler c
 // rolls no miss, dodge or parry (EV-0164), and crits the way damage to its own caster does.
 func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell, asProc bool) core.SpellConfig {
 	config := spelldata.SpellConfig(&character.Unit, damage, damageShape(damage), castBy(asProc))
+	// A spell whose mechanic is stun misses a stun-immune target whole, its damage included (EV-0088).
+	if damage.IsStun() {
+		config.Flags |= core.SpellFlagStun
+	}
 
 	defenseType := damageDefenseType(config.DefenseType, config.SpellSchool, false)
 	config.DefenseType = defenseType
@@ -761,7 +778,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 
 	single := make(core.SpellResultSlice, 1)
 	creatureTypes := damage.TargetCreatureTypes()
-	onLanding := bothAfter(debuffOnLanding(character, damage), leechOnLanding(character, config, effect))
+	onLanding := bothAfter(bothAfter(debuffOnLanding(character, damage), stunOnLanding(character, damage)), leechOnLanding(character, config, effect))
 	periodic := damage.PeriodicDamageEffect()
 	if periodic == spelldata.NilEffect {
 		multiTarget := effect.HitsAnArea() || effect.ChainTargets > 1
@@ -828,7 +845,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 
 type afterDealt func(sim *core.Simulation, spell *core.Spell, target *core.Unit, results core.SpellResultSlice)
 
-// Runs first, then second; either may be nil.
+// Runs first, then second. Either may be nil.
 func bothAfter(first, second afterDealt) afterDealt {
 	if first == nil {
 		return second
@@ -918,7 +935,7 @@ func dealResults(sim *core.Simulation, spell *core.Spell, target *core.Unit, res
 }
 
 // The damage over time goes on with the roll that carries it: over an area, on every enemy whose roll
-// landed and that is still active when it lands; else on the target alone, where its roll landed.
+// landed and that is still active when it lands, else on the target alone, where its roll landed.
 func applyDotIfLanded(area bool) afterDealt {
 	return func(sim *core.Simulation, spell *core.Spell, target *core.Unit, results core.SpellResultSlice) {
 		for _, result := range results {
@@ -1087,7 +1104,7 @@ func attachProcDamage(character *core.Character, trigger *core.ProcTrigger, cfg 
 }
 
 // The mask a proc's damage spell casts with. A weapon proc's spell of melee defense is a weapon's
-// strike, a main-hand special as a triggered melee spell is; one of ranged defense is a ranged
+// strike, a main-hand special as a triggered melee spell is. One of ranged defense is a ranged
 // special. The weapon procs, combat enchants and oils that hear those hits hear it, except where
 // procDamageHandler's cast carries Suppress Weapon Procs. Only a spell flagged as a proc is a
 // strike: any aura on melee specials would hear one without the flag, so it keeps no mask.
@@ -1196,6 +1213,10 @@ func registerSpellDataRowProc(cfg SpellDataProc, refuses func(row *spelldata.Spe
 	}
 
 	source.registerEffect(func(agent core.Agent) {
+		if cfg.BuffSpellFor != nil {
+			apply(agent, source, trigger, cfg.BuffSpellFor(agent.GetCharacter()))
+			return
+		}
 		apply(agent, source, trigger, row)
 	})
 }
@@ -1478,7 +1499,7 @@ func AbsorbBreakDamage(absorb *spelldata.Spell) (int32, bool) {
 }
 
 // The spells dealing damage that an absorb triggers or its tooltip references. The shield deals
-// only the one AbsorbBreakDamage names; any other is damage the absorb shape does not model.
+// only the one AbsorbBreakDamage names. Any other is damage the absorb shape does not model.
 func AbsorbLinkedDamage(absorb *spelldata.Spell) []int32 {
 	linked := slices.Clone(absorb.RefIDs)
 	for _, e := range absorb.Effects {
@@ -1629,7 +1650,7 @@ type StackingStatBonusCD struct {
 }
 
 // Where the stacks live. A database-resolved stacking trinket keeps them on the nested aura, always
-// bounded by the window whatever the config asks; a flat trinket states the count and the per-stack
+// bounded by the window whatever the config asks. A flat trinket states the count and the per-stack
 // stats on the effect.
 type stackingStats struct {
 	actionID      core.ActionID
@@ -2186,10 +2207,47 @@ func (s effectSource) enchantPlacement() enchantPlacement {
 	return enchantElsewhere
 }
 
+// The listener, once for each trinket or ring slot that can hold the item: each worn copy of a
+// non-unique item is an equip spell of its own, which rolls with its own ICD (EV-0115). The first
+// copy's trigger is returned, so the ICD a buff shows is that copy's.
 func (s effectSource) registerTrigger(character *core.Character, config core.ProcTrigger) *core.Aura {
-	triggerAura := character.MakeProcTriggerAura(config)
-	s.registerProc(character, triggerAura, s.eligibleSlots(character))
-	return triggerAura
+	slots := s.eligibleSlots(character)
+	if s.isEnchant || !pairedSlots(slots) {
+		triggerAura := character.MakeProcTriggerAura(config)
+		s.registerProc(character, triggerAura, slots)
+		return triggerAura
+	}
+
+	var first *core.Aura
+	for _, slot := range slots {
+		copyConfig := config
+		if first != nil {
+			// A second trigger under the first one's label would be the first one's aura.
+			copyConfig.Name = fmt.Sprintf("%s %s", config.Name, slot)
+		}
+		triggerAura := character.MakeProcTriggerAura(copyConfig)
+		s.registerProc(character, triggerAura, []proto.ItemSlot{slot})
+		if first == nil {
+			first = triggerAura
+		}
+	}
+	return first
+}
+
+// Whether the slots are the two trinket slots or the two ring slots. A weapon worn in both hands
+// already rolls once per hand.
+func pairedSlots(slots []proto.ItemSlot) bool {
+	if len(slots) != 2 {
+		return false
+	}
+	for _, slot := range slots {
+		switch slot {
+		case proto.ItemSlot_ItemSlotTrinket1, proto.ItemSlot_ItemSlotTrinket2, proto.ItemSlot_ItemSlotFinger1, proto.ItemSlot_ItemSlotFinger2:
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func (s effectSource) registerProc(character *core.Character, triggerAura *core.Aura, slots []proto.ItemSlot) {

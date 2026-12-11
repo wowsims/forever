@@ -1,6 +1,6 @@
-import { Encounter as EncounterProto, Stat, Target as TargetProto } from '@generated/proto/common';
+import { AreaType, Encounter as EncounterProto, Stat, Target as TargetProto } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { translateMobType, translateStat, translateTankIndex } from '@i18n/localization';
+import { translateAreaType, translateMobType, translateStat, translateTankIndex } from '@i18n/localization';
 import { useSim } from '@sim/context/SimHostContext';
 import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import { targetMobType } from '@sim/proto/target';
@@ -16,7 +16,8 @@ import { TARGET_FLAGS } from '../../model/target_flags';
 
 export interface EncounterCardProps {
 	name: string;
-	source: 'preset' | 'saved';
+	/** The header badge. The current encounter is neither and shows none. */
+	source?: 'preset' | 'saved';
 	encounter: EncounterProto;
 	zoneName?: string;
 	/** Swing and Damage columns, which only matter to a tank. */
@@ -61,6 +62,10 @@ const columns = (showAttacks: boolean): Array<Column> => [
 export const EncounterCard = ({ name, source, encounter, zoneName, showAttacks = false }: EncounterCardProps) => {
 	const { duration, targets } = encounter;
 	const mobTypes = [...new Set(targets.map(targetMobType))];
+	const conditions = [
+		{ key: 'time_of_day', value: encounter.timeOfDay },
+		{ key: 'season', value: encounter.season },
+	].filter(({ value }) => value !== AreaType.AreaTypeUnknown);
 	const flags = TARGET_FLAGS.filter(flag => targets.some(flag.get));
 	const { below20, below35, window20, window35 } = executeWindows(encounter.executeProportion20, encounter.executeProportion35);
 	const segments: Array<SegmentBarSegment> = [
@@ -75,9 +80,11 @@ export const EncounterCard = ({ name, source, encounter, zoneName, showAttacks =
 			<InfoCard.Header
 				title={name}
 				badge={
-					<Pill size="xs" rounded="xs" testId="encounter-card-source">
-						{card(source)}
-					</Pill>
+					source && (
+						<Pill size="xs" rounded="xs" testId="encounter-card-source">
+							{card(source)}
+						</Pill>
+					)
 				}
 			/>
 			<InfoCard.Section rule={false}>
@@ -135,6 +142,17 @@ export const EncounterCard = ({ name, source, encounter, zoneName, showAttacks =
 					<span className="font-normal text-muted">{i18n.t('settings_tab.encounter.zone.label')}</span>
 					{zoneName ?? i18n.t('common.none')}
 				</Pill>
+				{conditions.map(({ key, value }) => (
+					<Pill key={key} size="xs" rounded="xs">
+						<span className="font-normal text-muted">{i18n.t(`settings_tab.encounter.${key}.label`)}</span>
+						{translateAreaType(value)}
+					</Pill>
+				))}
+				{encounter.inWater && (
+					<Pill size="xs" rounded="xs">
+						{i18n.t('settings_tab.encounter.in_water.label')}
+					</Pill>
+				)}
 				{mobTypes.map(mobType => (
 					<Pill key={mobType} size="xs" rounded="xs">
 						<span className="font-normal text-muted">{card('mob_type')}</span>

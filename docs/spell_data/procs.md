@@ -32,8 +32,9 @@ warrior.MakeProcTriggerAura(trigger)
 
 A spell that is a weapon proc aura also excludes the hits of spells flagged Suppress Weapon Procs.
 
-A spell can state the main-hand-only bit (word 1, `0x20`) and fire on every hit. If its rate then settles with no roll
-and no manager, `RequireDamageDealt` is cleared. So it hears a landed main-hand special that deals no damage (EV-0195).
+A melee spell that fires on every main-hand hit needs damage dealt, as other melee procs do. Iceblade Hacker, Warblade
+of Caer Darrow and Dreadfrost Saber miss a landed special that deals no damage, such as Sunder Armor or Execute's
+cast attack. Iceblade Hacker is counted (EV-0195, EV-0272), and the owner ruled the other two the same (2026-12-09).
 
 The trigger carries the class flags of the spell that procs as `ProcSpellClassFlags`. Those flags are
 what a `SPELLMOD_CHANCE_OF_SUCCESS` names. Its class mask reaches the proc auras and the poison spells
@@ -243,7 +244,9 @@ Key it by item id and register it from `init` in `sim/common/forever`. Examples 
 bonus, a shield on the wearer and a stun cast beside the strike. Sul'thraze the Lasher 9372, Pendulum of Doom 9425,
 Flame Wrath 11809, Gahz'rilla Fang 9467 and The Chief's Enforcer 9477 each have such extras. The item stays generated,
 so the generator keeps listing its other effects no code simulates. A hand-written registration on the id would hide
-them, since it turns every generated effect of the item off. The variant's `ItemName` is the listener's name. In a test
+them, since it turns every generated effect of the item off. A stun that is an effect of the damage spell itself needs
+no extra. The generated spell stuns each enemy its hit lands on. A stun-immune enemy refuses the stun. It takes the
+damage unless the spell's mechanic is stun (EV-0088, EV-0279). The variant's `ItemName` is the listener's name. In a test
 run each roll label draws its own random stream. So renaming the `ItemName` moves the item's `AllItems` rows even where
 nothing else changed.
 

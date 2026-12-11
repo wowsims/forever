@@ -73,7 +73,7 @@ export const Root = ({
 	);
 };
 
-export const Label = ({ as, id, tooltip, tooltipPlace, className, testId, children }: FieldLabelProps) => {
+export const Label = ({ as, id, tooltip, tooltipPlace, hasFramedTooltip, className, testId, children }: FieldLabelProps) => {
 	const field = useField();
 	const renderable = typeof tooltip === 'string' || isValidElement(tooltip);
 	if (tooltip !== undefined && !renderable) {
@@ -87,8 +87,17 @@ export const Label = ({ as, id, tooltip, tooltipPlace, className, testId, childr
 	const tooltipNode = useMemo(() => {
 		if (!tooltipId) return null;
 		const content = typeof tooltip === 'string' ? <LocaleHtml html={tooltip} /> : (tooltip as ReactNode);
-		return <Tooltip ref={tooltipRef} id={tooltipId} content={content} place={tooltipPlace} />;
-	}, [tooltipId, tooltip, tooltipPlace]);
+		return (
+			<Tooltip
+				ref={tooltipRef}
+				id={tooltipId}
+				content={content}
+				place={tooltipPlace}
+				maxWidth={hasFramedTooltip ? 'max-w-none' : undefined}
+				padded={!hasFramedTooltip}
+			/>
+		);
+	}, [tooltipId, tooltip, tooltipPlace, hasFramedTooltip]);
 	// A control that opens the tooltip on its own focus opens it here, anchored at the label, so a side placement sits
 	// beside the label text rather than over it.
 	const { labelTooltip } = field;
@@ -182,7 +191,7 @@ export const After = ({ className, testId, children }: FieldSlotProps) => {
 	);
 };
 
-/** Wraps its control with an absolute clear button; `show: false` keeps the wrapper and hides the button. */
+/** Wraps its control with an absolute clear button, where `show: false` keeps the wrapper and hides the button. */
 export const Clear = ({ show, label, className, testId, onClear, children }: FieldClearPartProps) => {
 	const { grow } = useField();
 	return (

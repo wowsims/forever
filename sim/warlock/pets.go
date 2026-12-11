@@ -5,6 +5,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/buffs"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
@@ -35,7 +36,7 @@ type petModel struct {
 
 	mp5PerOwnerIntellect float64 // MP5 per point of the warlock's Intellect
 
-	// Melee, for the demons that have it; damageMod multiplies everything the demon deals.
+	// Melee, for the demons that have it. The damageMod field multiplies everything the demon deals.
 	meleeMin, meleeMax float64
 	swingSpeed         float64
 	damageMod          float64
@@ -49,6 +50,10 @@ var sayaadSwingAverage = 0.698 * core.CreatureStatsByLevel[core.CharacterLevel].
 
 // Average swing in EV-0076.
 var voidwalkerSwingAverage = 0.494 * core.CreatureStatsByLevel[core.CharacterLevel].AutoAttackDps * 2
+
+// The Felhunter's 70 to 97 swing over a level 60 creature dps of 60.45.
+// TODO: Not yet read in game.
+var felhunterSwingAverage = 0.691 * core.CreatureStatsByLevel[core.CharacterLevel].AutoAttackDps * 2
 
 // The sheet gives no crit from Agility or Intellect, and the Felhunter has no armor of its own.
 var petModels = map[proto.WarlockOptions_Summon]petModel{
@@ -108,8 +113,8 @@ var petModels = map[proto.WarlockOptions_Summon]petModel{
 		manaPerIntellect:     11.55,
 		apPerStrength:        2,
 		mp5PerOwnerIntellect: 0.10, // The Voidwalker's and Sayaad's share, until the Felhunter's is read in game.
-		meleeMin:             70,
-		meleeMax:             97,
+		meleeMin:             felhunterSwingAverage * (1 - 0.162),
+		meleeMax:             felhunterSwingAverage * (1 + 0.162),
 		swingSpeed:           2,
 		damageMod:            0.8,
 	},
@@ -130,8 +135,9 @@ func meleeDemonStats(baseHealth float64) stats.Stats {
 }
 
 // What a demon takes from the warlock. Warlock Pet Scaling (416189) names the stats it inherits but states
-// no amounts, so the shares are hand-kept. The pet model sheet gives Stamina and Intellect a share of 0, yet
-// its totals give every demon more health and ~10,870 more mana than its own stats, all from the warlock.
+// no amounts for them, so the shares are hand-kept. Its one amount is the auto attack damage the demon's swing
+// takes (EV-0280). The pet model sheet gives Stamina and Intellect a share of 0, yet its totals
+// give every demon more health and ~10,870 more mana than its own stats, all from the warlock.
 // Health is 2 a point of the warlock's Stamina, from the Nov 3 patch notes. Regen shares in EV-0080.
 // TODO: Ingame test needed: confirm on live that demons gain 2 health a point of the warlock's Stamina.
 // TODO: The regen shares are read at one level only (EV-0080), and the Felhunter's not at all. The warlock's share of
@@ -175,7 +181,7 @@ func (warlock *Warlock) registerPets() {
 	warlock.Succubus = warlock.registerPet(proto.WarlockOptions_Succubus, "Succubus")
 	warlock.Felhunter = warlock.registerPet(proto.WarlockOptions_Felhunter, "Felhunter")
 
-	// The demon out when the fight starts, if any; a summon in the APL changes it.
+	// The demon out when the fight starts, if any. A summon in the APL changes it.
 	startPet := warlock.demon(warlock.Options.Summon)
 	warlock.ActivePet = startPet
 	warlock.RegisterResetEffect(func(sim *core.Simulation) {
@@ -233,6 +239,7 @@ func (warlock *Warlock) registerPet(summon proto.WarlockOptions_Summon, name str
 			},
 			AutoSwingMelee: true,
 		})
+		pet.AutoAttacks.MHConfig().DamageMultiplier *= 1 + spellData.WarlockPetScaling.Highest().Effect(dbcenums.A_MOD_AUTOATTACK_DAMAGE, 0).Percent()
 	}
 
 	// The warlock's effects that last while a demon is out, and those that last while this one is
@@ -308,7 +315,7 @@ func (pet *WarlockPet) Reset(_ *core.Simulation) {
 func (pet *WarlockPet) OnEncounterStart(_ *core.Simulation) {
 }
 
-// Casts the first ability that is ready once the pet has its MinMana; otherwise waits until it has
+// Casts the first ability that is ready once the pet has its MinMana. Otherwise it waits until it has
 // the mana for the cheapest one, or until the GCD and the cooldown of an ability it has the mana for end.
 func (pet *WarlockPet) ExecuteCustomRotation(sim *core.Simulation) {
 	// The demon appears beside the warlock and walks in to its reach before it acts.
@@ -414,7 +421,7 @@ func (pet *WarlockPet) registerLashOfPain() {
 // --- Demonic Brand ---
 
 // Each of the demon's hits on a target the warlock branded consumes a charge and deals the brand's damage.
-// The brand spells state no amount; their description variables do: ((level - 26) * 1.5 + 14 to 17 + 0.078 * the
+// The brand spells state no amount. Their description variables do: ((level - 26) * 1.5 + 14 to 17 + 0.078 * the
 // warlock's spell power of the spell's school), times the demon's damage multipliers. The demon's own
 // multipliers apply them: Master Demonologist, Unholy Power, Soul Link and the base damage modifier. Flat damage
 // the target takes extra from that school counts as that spell power, under the same multipliers (EV-0270). The 1

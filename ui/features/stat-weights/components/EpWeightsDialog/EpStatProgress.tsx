@@ -62,7 +62,7 @@ export const HandleEpStatProgress = ({ nameOf, ref }: { nameOf: (unitStat: numbe
 		ref,
 		() => ({
 			setStats: stats =>
-				// The rule's progress is an estimate from the ± so far and can fall from one round to the next; a row's line
+				// The rule's progress is an estimate from the ± so far and can fall from one round to the next. A row's line
 				// holds what it has shown.
 				setRows(last =>
 					stats.map(({ unitStat, progress, done }, stat) => ({

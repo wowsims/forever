@@ -30,6 +30,7 @@ const prevSimResult = (): StatWeightsResult => ({
 	dtps: { weights: marker(MARKERS.dtpsWeights), epValues: marker(MARKERS.dtpsEp) },
 	tmi: { weights: marker(MARKERS.tmiWeights), epValues: marker(MARKERS.tmiEp) },
 	pDeath: { weights: marker(MARKERS.pDeathWeights), epValues: marker(MARKERS.pDeathEp) },
+	droppedMetrics: [],
 });
 
 const makeSources = (overrides: Partial<StatsTableSources> = {}): StatsTableSources => ({

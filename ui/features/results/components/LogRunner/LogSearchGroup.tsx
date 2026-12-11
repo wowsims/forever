@@ -13,7 +13,7 @@ import { isNumericFilter } from '../../model/log/search/indexes';
 import type { IdentifiedSearchGroup } from './utils';
 import { fieldLabel, labelOf, TYPED_FIELDS, valueCandidates } from './utils';
 
-// The group sits in the bottom bar's Drawer sheet; up is the direction that has room below it.
+// The group sits in the bottom bar's Drawer sheet. Up is the direction that has room below it.
 const DROPUP = { side: 'top', positionMethod: 'fixed' } as const;
 
 const DeleteButton = ({ label, onClick, className }: { label: string; onClick: () => void; className?: string }) => (

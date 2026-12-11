@@ -27,7 +27,7 @@ A new preset JSON directory needs its own ignore entry.
 
 - The hunter's, the Balance druid's and the Retribution and Protection paladins' rotations, gear sets, builds and
   defaults.
-- The Shadow priest's and the Elemental shaman's defaults, gear sets and rotations.
+- The Shadow priest's, the Elemental shaman's and the Enhancement shaman's defaults, gear sets and rotations.
 - The Feral druids' rotations and gear sets.
 
 Format them with `go run --tags=with_db ./cmd/wowsimcli siml fmt -w <files>`. `siml fmt -check ui/specs` fails on a
@@ -77,8 +77,8 @@ build-config edit and no HTML file.
 
 Preset data: gear sets, APLs, builds and the spec's defaults are files under the spec folder, never TS literals.
 
-- The hunter, the Balance druid, the Retribution and Protection paladins, the Shadow priest and the Elemental shaman
-  write them in SIML (`gear_sets/*.gear.siml`, `apls/*.apl.siml`, `builds/*.siml`, `defaults.siml`).
+- The hunter, the Balance druid, the Retribution and Protection paladins, the Shadow priest and the Elemental and
+  Enhancement shamans write them in SIML (`gear_sets/*.gear.siml`, `apls/*.apl.siml`, `builds/*.siml`, `defaults.siml`).
 - The Feral druids write `apls/*.apl.siml` and `gear_sets/*.gear.siml` and keep their defaults in TypeScript.
 - Every other spec keeps JSON (`*.gear.json`, `*.apl.json`, `*.build.json`) with its defaults in `spec.ts`, until it
   moves.
@@ -126,6 +126,8 @@ The sim owns every versus rule, and the UI shows what it sends. Read a target's 
 (`ui/sim/proto/target.ts`), never `target.mobType`. A target with a creature family and no mob type of its own counts
 as the family's, from the generated `CREATURE_FAMILY_MOB_TYPES`. `ui/features/gear/model/versus_state.ts` decides
 whether an item's mob types, families or areas match the encounter, and holds the chip tones and a factor's wording.
+Read the encounter's areas from `encounterAreaTypes` (`ui/sim/raid/encounter.ts`), never `encounter.areaTypes`, which
+holds the terrain alone. The time of day, the season and the water are encounter fields of their own.
 The gear chips (`VersusChips`) and the sidebar's Versus bonuses group (`VersusBonuses.tsx`) share it. The sidebar lists
 the player's `versusEffects` as the sim registered them, and adds no source of its own. A damage line's versus tag in
 the results is `VersusTag`, named by `versusTargetName` (`ui/features/results/model/versus.ts`).

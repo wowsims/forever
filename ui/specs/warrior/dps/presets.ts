@@ -65,7 +65,7 @@ const ARMS_PRESET_OPTIONS = {
 };
 
 // Dungeon and world drops, quest rewards, vendor items and crafted items whose reagents include no raid
-// materials; no raid, raid quest, reputation or PvP rewards, except Alterac Valley's. Furbolg Berserker's Boots have
+// materials. No raid, raid quest, reputation or PvP rewards, except Alterac Valley's. Furbolg Berserker's Boots have
 // no known source.
 export const PreBiSFuryGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSFuryGearJson, FURY_PRESET_OPTIONS);
 
@@ -109,7 +109,7 @@ export const PreBiSArmsGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSArmsGe
 // global cooldowns Mortal Strike and Slam leave.
 export const ArmsTalents = PresetUtils.makePresetTalents('Arms', SavedTalents.create({ talentsString: '30303213132215201-55050000002-2' }));
 
-// Measured on the Pre-BiS Arms gear and talents with Stance Dance on. The gear sits at the 8% hit cap; Hit is its value
+// Measured on the Pre-BiS Arms gear and talents with Stance Dance on. The gear sits at the 8% hit cap. Hit is its value
 // below it.
 export const PreBiSArmsEpWeights = PresetUtils.makePresetEpWeights(
 	'Pre-BiS - Arms',
@@ -154,7 +154,7 @@ export const PreBiSFury2HGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSFury
 // Enrage point in place of Dual Wield Specialization and Furious Precision.
 export const Fury2HTalents = PresetUtils.makePresetTalents('Fury 2H', SavedTalents.create({ talentsString: '30303213032-050500350122110231' }));
 
-// Measured on the Pre-BiS Fury 2H gear and talents. The gear sits at the 8% hit cap; Hit is its value below it.
+// Measured on the Pre-BiS Fury 2H gear and talents. The gear sits at the 8% hit cap. Hit is its value below it.
 export const PreBiSFury2HEpWeights = PresetUtils.makePresetEpWeights(
 	'Pre-BiS - Fury 2H',
 	Stats.fromMap(
@@ -212,6 +212,7 @@ export const DefaultOptions = WarriorOptions.create({
 });
 
 export const DefaultConsumables = ConsumesSpec.create({
+	flaskId: Consumables.FlaskOfNaturalAggression.id,
 	foodId: Consumables.SmokedDesertDumplings.id,
 	// A dynamite states no stun, so a level 63 boss does not shrug it off the way it does the EZ-Thro Dark Bomb.
 	explosiveId: Consumables.SAFTCleverDynamite.id,

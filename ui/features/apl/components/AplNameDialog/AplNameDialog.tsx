@@ -13,7 +13,7 @@ export interface AplNameDialogProps {
 	confirmLabel?: string;
 	placeholder?: string;
 	defaultValue?: string;
-	/** Names already taken; typing one of them blocks the confirm button. */
+	/** Names already taken. Typing one of them blocks the confirm button. */
 	existingNames: Array<string>;
 	onSubmit: (name: string) => void;
 	/** Closed without submitting — how a freshly created placeholder undoes itself. */
@@ -44,7 +44,7 @@ export const AplNameDialog = ({
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [name, setName] = useState(defaultValue || '');
 
-	// Each opening starts from the value it was given; the dialog focuses the field (`initialFocus`).
+	// Each opening starts from the value it was given. The dialog focuses the field (`initialFocus`).
 	useEffect(() => {
 		if (open) setName(defaultValue || '');
 	}, [open, defaultValue]);

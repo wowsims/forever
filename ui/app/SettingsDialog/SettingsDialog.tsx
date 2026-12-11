@@ -24,7 +24,7 @@ export interface SettingsDialogViewProps {
 	fixedRngSeed: number;
 	onFixedRngSeedChange: (seed: number) => void;
 	lastUsedRngSeed: number;
-	/** A language code; one not in `supportedLanguages` shows as English. */
+	/** A language code. One not in `supportedLanguages` shows as English. */
 	language: string;
 	onLanguageChange: (language: string) => void;
 	showThreatMetrics: boolean;
@@ -40,13 +40,13 @@ export interface SettingsDialogViewProps {
 	onShowQuickSwapChange: (show: boolean) => void;
 	wasmConcurrency: number;
 	onWasmConcurrencyChange: (workers: number) => void;
-	/** False hides the worker picker; the row stays mounted. */
+	/** False hides the worker picker, and the row stays mounted. */
 	showConcurrency: boolean;
 	maxWorkers: number;
 	/** Shows the memory note under the worker picker. */
 	firefox: boolean;
 	onApplyDefaults: () => void;
-	/** Closes the dialog and opens the guided tour from its first card; absent where the page has no tour. */
+	/** Closes the dialog and opens the guided tour from its first card. It is absent where the page has no tour. */
 	onRestartTour?: () => void;
 }
 

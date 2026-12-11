@@ -86,7 +86,7 @@ func (hunter *Hunter) NewHunterPet() *HunterPet {
 			return hp.keepSummonStats(inherit(ownerStats))
 		},
 		EnabledOnStart: true,
-		// Rapid Fire's melee haste reaches the pet this way; the owner's ranged haste does not reach its swing.
+		// Rapid Fire's melee haste reaches the pet this way, and the owner's ranged haste does not reach its swing.
 		HasDynamicMeleeSpeedInheritance: true,
 	})
 
@@ -98,6 +98,7 @@ func (hunter *Hunter) NewHunterPet() *HunterPet {
 		MainHand:       petSwing,
 		AutoSwingMelee: true,
 	})
+	hp.AutoAttacks.MHConfig().DamageMultiplier *= 1 + hunterPetScaling.Effect(dbcenums.A_MOD_AUTOATTACK_DAMAGE, 0).Percent()
 
 	// Happiness
 	hp.PseudoStats.DamageDealtMultiplier *= 1.25
@@ -106,7 +107,7 @@ func (hunter *Hunter) NewHunterPet() *HunterPet {
 	return hp
 }
 
-// Focus regeneration haste in EV-0072; the quiver's haste does not count.
+// Focus regeneration haste in EV-0072. The quiver's haste does not count.
 func (hunter *Hunter) speedPetFocusWith(aura *core.Aura, multiplier float64) {
 	if hunter.Pet == nil {
 		return
@@ -123,9 +124,11 @@ func rangedHasteOf(row *spelldata.Spell) float64 {
 	return 1 + row.Effect(dbcenums.A_MOD_RANGED_HASTE, 0).Percent()
 }
 
+var hunterPetScaling = spelldata.MustFind(415429)
+
 // Hunter Pet Scaling (415429) states every inherited stat without an amount, the server pricing
 // them. The armor, attack power and crit are not linear in the owner's (EV-0070), so the pet
-// snapshots them.
+// snapshots them. One of its amounts is the auto attack damage the pet's swing takes (EV-0280).
 // TODO: The health a point of Stamina is not read; see petBaseStats.
 func (hunter *Hunter) makeStatInheritance() core.PetStatInheritance {
 	return func(ownerStats stats.Stats) stats.Stats {
@@ -197,7 +200,7 @@ func (hp *HunterPet) ApplyTalents() {
 	spelldata.ParseStatic(&hp.Character, hp.family.Passive.Highest(), spelldata.SkipEffects(2))
 
 	// An attack speed acts through a Simulation, which a static passive has none of, so these two
-	// are auras the pet is never without. Only a Cat carries a Faster or Slower Attack passive; every
+	// are auras the pet is never without. Only a Cat carries a Faster or Slower Attack passive, and every
 	// other family swings every 2 s.
 	if opts.PetType == proto.HunterOptions_Cat {
 		hp.applyAttackSpeed(petAttackSpeeds[opts.PetAttackSpeed].Highest())

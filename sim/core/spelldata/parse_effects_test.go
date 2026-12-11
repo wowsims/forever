@@ -1071,7 +1071,7 @@ func TestParseStaticSchoolThreatModifier(t *testing.T) {
 	}
 }
 
-// Flat damage taken lands on the physical field, the magic field or both, by the mask; a single magic
+// Flat damage taken lands on the physical field, the magic field or both, by the mask. A single magic
 // school has no field of its own and is skipped.
 func TestParseStaticFlatDamageTakenBySchool(t *testing.T) {
 	withRows(t, parseRows())
@@ -1218,7 +1218,7 @@ func TestParseMaxRage(t *testing.T) {
 	}
 }
 
-// Mana is the Mana stat on any unit; rage and energy need the bar they raise, except on a dry run.
+// Mana is the Mana stat on any unit. Rage and energy need the bar they raise, except on a dry run.
 func TestParseMaxPowerByPowerType(t *testing.T) {
 	for _, aura := range []dbcenums.EffectAuraType{dbcenums.A_MOD_MAX_POWER, dbcenums.A_MOD_INCREASE_ENERGY} {
 		character := parseWarrior()

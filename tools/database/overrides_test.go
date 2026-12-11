@@ -332,13 +332,13 @@ func TestAHandTriggerTheGameFilesStateIsStale(t *testing.T) {
 func TestAreaBonusesBakeOntoTheRow(t *testing.T) {
 	rows := []storeSpell{{ID: 10}, {ID: 11}}
 	list := []overrides.AreaBonus{
-		{SpellID: 10, Groups: []int32{9163, 9202}, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip", Source: "tooltip"},
+		{SpellID: 10, Areas: []proto.AreaType{proto.AreaType_AreaTypeWasteland, proto.AreaType_AreaTypeHaunted}, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip", Source: "tooltip"},
 	}
 	if err := applyAreaBonuses(rows, list); err != nil {
 		t.Fatalf("%v", err)
 	}
-	if got := rows[0]; len(got.AreaBonusGroups) != 2 || got.AreaBonusGroups[1] != 9202 || got.AreaMultiplier != 2 || got.AreaDurationMultiplier != 1 {
-		t.Errorf("row 10 carries %v x%v (duration x%v)", got.AreaBonusGroups, got.AreaMultiplier, got.AreaDurationMultiplier)
+	if got := rows[0]; len(got.AreaBonusTypes) != 2 || got.AreaBonusTypes[1] != int32(proto.AreaType_AreaTypeHaunted) || got.AreaMultiplier != 2 || got.AreaDurationMultiplier != 1 {
+		t.Errorf("row 10 carries %v x%v (duration x%v)", got.AreaBonusTypes, got.AreaMultiplier, got.AreaDurationMultiplier)
 	}
 	if len(rows[0].overrideNotes) != 1 || !strings.Contains(rows[0].overrideNotes[0], "AreaBonus x2") {
 		t.Errorf("row 10's notes read %v", rows[0].overrideNotes)
@@ -356,34 +356,34 @@ func TestAreaBonusesBakeOntoTheRow(t *testing.T) {
 		{
 			name:  "no reason",
 			rows:  []storeSpell{{ID: 10}},
-			list:  []overrides.AreaBonus{{SpellID: 10, Groups: []int32{9161}, Multiplier: 2, DurationMultiplier: 1}},
+			list:  []overrides.AreaBonus{{SpellID: 10, Areas: []proto.AreaType{proto.AreaType_AreaTypeForestGrassland}, Multiplier: 2, DurationMultiplier: 1}},
 			wants: "states no reason",
 		},
 		{
 			name:  "a spell the store does not carry",
 			rows:  []storeSpell{{ID: 10}},
-			list:  []overrides.AreaBonus{{SpellID: 12, Groups: []int32{9161}, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip"}},
+			list:  []overrides.AreaBonus{{SpellID: 12, Areas: []proto.AreaType{proto.AreaType_AreaTypeForestGrassland}, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip"}},
 			wants: "which the store does not carry",
 		},
 		{
 			name: "two bonuses on one spell",
 			rows: []storeSpell{{ID: 10}},
 			list: []overrides.AreaBonus{
-				{SpellID: 10, Groups: []int32{9161}, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip"},
-				{SpellID: 10, Groups: []int32{9165}, Multiplier: 3, DurationMultiplier: 1, Reason: "tooltip"},
+				{SpellID: 10, Areas: []proto.AreaType{proto.AreaType_AreaTypeForestGrassland}, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip"},
+				{SpellID: 10, Areas: []proto.AreaType{proto.AreaType_AreaTypeMountainous}, Multiplier: 3, DurationMultiplier: 1, Reason: "tooltip"},
 			},
 			wants: "two area bonuses",
 		},
 		{
-			name:  "no area group",
+			name:  "no area",
 			rows:  []storeSpell{{ID: 10}},
 			list:  []overrides.AreaBonus{{SpellID: 10, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip"}},
-			wants: "names no area group",
+			wants: "names no area",
 		},
 		{
 			name:  "a row that now states the group itself",
 			rows:  []storeSpell{{ID: 10, RequiredAreas: 9161}},
-			list:  []overrides.AreaBonus{{SpellID: 10, Groups: []int32{9161}, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip"}},
+			list:  []overrides.AreaBonus{{SpellID: 10, Areas: []proto.AreaType{proto.AreaType_AreaTypeForestGrassland}, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip"}},
 			wants: "now states area group 9161 itself",
 		},
 	} {
@@ -407,8 +407,8 @@ func TestShippedAreaBonusesAreWellFormed(t *testing.T) {
 		if b.Reason == "" || b.Source == "" {
 			t.Errorf("spell %d's area bonus states reason %q and source %q", b.SpellID, b.Reason, b.Source)
 		}
-		if len(b.Groups) == 0 || b.Multiplier <= 0 || b.DurationMultiplier <= 0 {
-			t.Errorf("spell %d's area bonus reads %v x%v (duration x%v)", b.SpellID, b.Groups, b.Multiplier, b.DurationMultiplier)
+		if len(b.Areas) == 0 || b.Multiplier <= 0 || b.DurationMultiplier <= 0 {
+			t.Errorf("spell %d's area bonus reads %v x%v (duration x%v)", b.SpellID, b.Areas, b.Multiplier, b.DurationMultiplier)
 		}
 	}
 }
@@ -526,9 +526,10 @@ func TestShippedVersusBonusesAreWellFormed(t *testing.T) {
 	}
 }
 
-// A piece a set's ItemSet row lists is dropped where the set ships a piece of that slot the row does not list. A
-// listed piece with no unlisted one in its slot stays, as do a set with only listed pieces and an ItemAllowList item.
-func TestListedSetPieceIsDroppedBesideAnUnlistedOne(t *testing.T) {
+// A piece a reissued dungeon set's ItemSet row lists is dropped where the set ships an unlisted piece of that slot. A
+// listed piece with no unlisted one in its slot stays, as do a raid set's listed and unlisted crafted pieces, a set
+// outside the reissued ones, an item with no set and an ItemAllowList item.
+func TestObsoleteDungeonSetPiecesAreDropped(t *testing.T) {
 	var allowed int32
 	for id := range ItemAllowList {
 		allowed = id
@@ -538,31 +539,38 @@ func TestListedSetPieceIsDroppedBesideAnUnlistedOne(t *testing.T) {
 		t.Fatal("ItemAllowList is empty")
 	}
 
+	const dungeonSet, raidSet, heroism = 1667, 2098, 1778
 	db := NewWowDatabase()
 	for _, item := range []*proto.UIItem{
-		{Id: 1, SetId: 10, Type: proto.ItemType_ItemTypeLegs},
-		{Id: 2, SetId: 10, Type: proto.ItemType_ItemTypeLegs},
-		{Id: 3, SetId: 10, Type: proto.ItemType_ItemTypeChest},
+		{Id: 1, SetId: dungeonSet, Type: proto.ItemType_ItemTypeLegs},
+		{Id: 2, SetId: dungeonSet, Type: proto.ItemType_ItemTypeLegs},
+		{Id: 3, SetId: dungeonSet, Type: proto.ItemType_ItemTypeChest},
 		{Id: 4, SetId: 20, Type: proto.ItemType_ItemTypeLegs},
 		{Id: 5, Type: proto.ItemType_ItemTypeLegs},
-		{Id: allowed, SetId: 10, Type: proto.ItemType_ItemTypeLegs},
+		{Id: 6, SetId: raidSet, Type: proto.ItemType_ItemTypeHands},
+		{Id: 7, SetId: raidSet, Type: proto.ItemType_ItemTypeHands},
+		{Id: 8, SetId: heroism, Type: proto.ItemType_ItemTypeLegs},
+		{Id: 9, SetId: heroism, Type: proto.ItemType_ItemTypeLegs},
+		{Id: allowed, SetId: dungeonSet, Type: proto.ItemType_ItemTypeLegs},
 	} {
 		db.Items[item.Id] = item
 	}
 
-	DropListedSetPiecesBesideUnlistedOnes(db, map[int32]bool{2: true, 3: true, 4: true, 5: true, allowed: true})
+	DropObsoleteDungeonSetPieces(db, map[int32]bool{2: true, 3: true, 4: true, 5: true, 6: true, 8: true, allowed: true})
 
-	if _, ok := db.Items[2]; ok {
-		t.Error("the listed piece ships beside an unlisted piece of its set and slot")
+	for _, id := range []int32{2, 8} {
+		if _, ok := db.Items[id]; ok {
+			t.Errorf("obsolete dungeon set piece %d ships", id)
+		}
 	}
-	for _, id := range []int32{1, 3, 4, 5, allowed} {
+	for _, id := range []int32{1, 3, 4, 5, 6, 7, 9, allowed} {
 		if _, ok := db.Items[id]; !ok {
 			t.Errorf("item %d is dropped", id)
 		}
 	}
 }
 
-// Of two sets sharing a name, the lower set id's pieces of a type the higher set has go and the higher's stay; the
+// Of two sets sharing a name, the lower set id's pieces of a type the higher set has go and the higher's stay. The
 // lower set's piece of a type the higher set lacks stays and joins the higher set with its classes, and a set alone
 // under its name, an item with no set and an ItemAllowList item of the lower set stay.
 func TestLowerSameNameSetIsDropped(t *testing.T) {

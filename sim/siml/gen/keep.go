@@ -70,8 +70,8 @@ func RecordedNames(record, base []byte) map[string]bool {
 }
 
 // One line for each name of base that now means something else or nothing, unless repinned holds it, such as
-// "hunter.spell.arcane_shot: was spell 3044, now spell 2643". A name means its ids, tag, rank and slots; registeredBy
-// is no part of it.
+// "hunter.spell.arcane_shot: was spell 3044, now spell 2643". A name means its ids, tag, rank and slots,
+// and registeredBy is no part of it.
 func Changed(base, now *siml.Names, repinned map[string]bool) []string {
 	was, is := meanings(base), meanings(now)
 	var lines []string
@@ -186,7 +186,7 @@ func IsCheckout(root string) bool {
 	return err1 == nil && err2 == nil && top == dir
 }
 
-// The file at path in commit rev of the checkout at root; ok is false when rev does not hold it.
+// The file at path in commit rev of the checkout at root, with ok false when rev does not hold it.
 func GitFile(root, rev, path string) (data []byte, ok bool, err error) {
 	if err := exec.Command("git", "-C", root, "rev-parse", "--verify", "--quiet", "--end-of-options", rev+"^{commit}").Run(); err != nil {
 		return nil, false, fmt.Errorf("%s is no commit of the checkout at %s", rev, root)
@@ -198,7 +198,7 @@ func GitFile(root, rev, path string) (data []byte, ok bool, err error) {
 	return data, err == nil, err
 }
 
-// The table HEAD commits; nil when root is no git checkout or HEAD holds no table.
+// The table HEAD commits, or nil when root is no git checkout or HEAD holds no table.
 func headTable(root string) (*siml.Names, error) {
 	if !IsCheckout(root) {
 		return nil, nil

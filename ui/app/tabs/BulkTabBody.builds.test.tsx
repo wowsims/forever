@@ -25,11 +25,12 @@ import { Gear } from '@sim/proto/gear';
 import { Stats } from '@sim/proto/stats';
 import { bulkState, loadStoredBulkBundles, loadStoredBulkEncounters, patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
 import { type BulkMode, createSimStore, patchSlice, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
+import { dragEvent, place } from '@testing/apl/dom';
 import { memoryEnv } from '@testing/sim/memory_env';
 import { compareGearSet } from '@testing/storybook/fixtures/bulk-compare';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant } from '@testing/storybook/fixtures/protos';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -44,7 +45,7 @@ afterAll(() => {
 	i18n.removeResourceBundle('en', 'translation');
 });
 
-// Until the sim is ready no gear set is listed; `setReady` lands it.
+// Until the sim is ready no gear set is listed, and `setReady` lands it.
 const init = vi.hoisted(() => ({ ready: true, listeners: new Set<() => void>() }));
 vi.mock('@sim/hooks/useSimReady', async () => {
 	const { useSyncExternalStore } = await import('react');
@@ -99,7 +100,7 @@ const LIVE_ROTATION = APLRotation.create({ type: APLRotationType.TypeAPL, priori
 
 const GENERATED = APLRotation.create({ type: APLRotationType.TypeAPL, priorityList: [APLListItem.create({ notes: 'generated' })] });
 
-// As the player's resolver, with one list that every Simple and Auto pick generates; any other rotation goes as it is.
+// As the player's resolver, with one list that every Simple and Auto pick generates. Any other rotation goes as it is.
 const resolve = ({ rotation }: { rotation: APLRotation }) =>
 	rotation.type === APLRotationType.TypeSimple || rotation.type === APLRotationType.TypeAuto ? GENERATED : rotation;
 
@@ -188,7 +189,10 @@ const mount = ({
 			store,
 			isNative: false,
 			env: memoryEnv(),
-			db: { lookupEquipmentSpec: gearOfSpec, getEnchants: () => [] },
+			db: { lookupEquipmentSpec: gearOfSpec, getEnchants: () => [], getZone: () => undefined },
+			getShowDamageMetrics: () => true,
+			getShowHealingMetrics: () => false,
+			getShowThreatMetrics: () => false,
 		},
 		storeKey: STORE_KEY,
 		getPlayerSpec: () => PlayerSpecs.DpsWarrior,
@@ -431,27 +435,88 @@ describe('BulkTabBody in Builds mode', () => {
 		expect(within(column('builds')).queryByRole('button', { name: 'New preset' })).toBeNull();
 	});
 
-	it('drops a bundle from the list and from storage once its saved gear set is deleted', () => {
+	it('keeps a bundle in its place, unticked and marked missing, once its saved gear set is deleted', () => {
 		const raid = bundle({ gearSet: ['My raid set', false] });
 		const player = mount({ bundles: [raid, ARMS_FURY] });
+		const raidLabel = 'My raid set · Current talents · Current rotation · Current settings';
 
-		expect(bundleRows()).toEqual(['Current bundle', 'My raid set · Current talents · Current rotation · Current settings', ARMS_FURY_LABEL]);
+		expect(bundleRows()).toEqual(['Current bundle', raidLabel, ARMS_FURY_LABEL]);
 
 		act(() => {
 			localStorage.setItem(KEYS.gear, '{}');
 			window.dispatchEvent(new StorageEvent('storage', { key: KEYS.gear }));
 		});
 
-		expect(bundleRows()).toEqual(['Current bundle', ARMS_FURY_LABEL]);
-		expect(bulkState(player).bundles).toEqual([ARMS_FURY]);
-		expect(storedBundles(player)).toEqual([ARMS_FURY]);
+		expect(bundleRows()).toEqual(['Current bundle', raidLabel, ARMS_FURY_LABEL]);
+		expect(state(raidLabel)).toEqual(['false', 'true']);
+		expect(screen.getByText('Missing: Gear set "My raid set"')).toBeTruthy();
+		expect(bulkState(player).bundles).toEqual([raid, ARMS_FURY]);
+		expect(storedBundles(player)).toBeUndefined();
 	});
 
-	it('keeps every stored bundle until the sim is ready, then drops only one whose saved part is gone', () => {
+	describe('fixing bundles whose saved talents are gone', () => {
+		const summary = (player: Player<any>) => bulkState(player).bundles.map(({ name, checked, talents }) => [name, checked, talents?.name]);
+		// A different rotation keeps the second bundle from being the first one's duplicate once both are repaired.
+		const named = (name: string, checked: boolean, rotation?: Part) => ({ ...bundle({ talents: ['Gone', false], rotation }, checked), name });
+		const mountBroken = () => {
+			const first = named('Raid A', true);
+			const second = named('Raid B', false, ['Simple', true]);
+			return { first, second, player: mount({ bundles: [first, second] }) };
+		};
+		const fixFirst = async () => {
+			await userEvent.click(within(column('builds')).getByRole('button', { name: 'Fix Raid A' }));
+			await pick('Talents', 'Arms');
+		};
+		const alsoUse = () => within(dialog()).getByRole('checkbox', { name: 'Also use it in 1 other bundle missing "Gone"' });
+
+		it('repairs the other bundle too while the box is ticked, keeping names and ticks', async () => {
+			const { player } = mountBroken();
+			expect(screen.getAllByText('Missing: Talents "Gone"')).toHaveLength(2);
+
+			await fixFirst();
+			expect(alsoUse().getAttribute('aria-checked')).toBe('true');
+			await userEvent.click(saveButton());
+
+			expect(summary(player)).toEqual([
+				['Raid A', true, 'Arms'],
+				['Raid B', false, 'Arms'],
+			]);
+			expect(screen.queryByText(/Missing:/)).toBeNull();
+			expect(bundleRows()).toEqual(['Current bundle', 'Raid A', 'Raid B']);
+			expect(state('Raid A')).toEqual(['true', null]);
+			expect(state('Raid B')).toEqual(['false', null]);
+		});
+
+		it('repairs only the edited bundle when the box is unticked', async () => {
+			const { second, player } = mountBroken();
+
+			await fixFirst();
+			await userEvent.click(alsoUse());
+			await userEvent.click(saveButton());
+
+			expect(summary(player)).toEqual([
+				['Raid A', true, 'Arms'],
+				['Raid B', false, 'Gone'],
+			]);
+			expect(bulkState(player).bundles[1]).toEqual(second);
+			expect(screen.getAllByText(/Missing:/).map(element => element.textContent)).toEqual(['Missing: Talents "Gone"']);
+			expect(state('Raid B')).toEqual(['false', 'true']);
+		});
+	});
+
+	it('names an unavailable gear set after the missing part on one danger line, and keeps Fix', () => {
+		mount({ bundles: [bundle({ gearSet: ['Not for this player', true], talents: ['Gone', false] })] });
+		expect(screen.getByText('Missing: Talents "Gone". Not available right now: Gear set "Not for this player"')).toBeTruthy();
+		expect(screen.getByRole('button', { name: /^Fix / })).toBeTruthy();
+	});
+
+	it('lists a bundle with a part missing only once the sim is ready, and never drops a stored bundle', () => {
 		init.ready = false;
 		const raid = bundle({ gearSet: ['My raid set', false] });
 		const gone = bundle({ gearSet: ['Deleted set', false] });
 		const player = mount({ bundles: [raid, gone, ARMS_FURY] });
+		const raidLabel = 'My raid set · Current talents · Current rotation · Current settings';
+		const goneLabel = 'Deleted set · Current talents · Current rotation · Current settings';
 
 		expect(bundleRows()).toEqual(['Current bundle', ARMS_FURY_LABEL]);
 		expect(bulkState(player).bundles).toEqual([raid, gone, ARMS_FURY]);
@@ -459,9 +524,11 @@ describe('BulkTabBody in Builds mode', () => {
 
 		act(setReady);
 
-		expect(bundleRows()).toEqual(['Current bundle', 'My raid set · Current talents · Current rotation · Current settings', ARMS_FURY_LABEL]);
-		expect(bulkState(player).bundles).toEqual([raid, ARMS_FURY]);
-		expect(storedBundles(player)).toEqual([raid, ARMS_FURY]);
+		expect(bundleRows()).toEqual(['Current bundle', raidLabel, goneLabel, ARMS_FURY_LABEL]);
+		expect(state(raidLabel)).toEqual(['true', null]);
+		expect(state(goneLabel)).toEqual(['false', 'true']);
+		expect(screen.getAllByText(/^Missing: /).map(element => element.textContent)).toEqual(['Missing: Gear set "Deleted set"']);
+		expect(bulkState(player).bundles).toEqual([raid, gone, ARMS_FURY]);
 	});
 
 	it('shows the later of two bundles whose rotation picks resolve to the same list disabled, naming the earlier, and keeps it editable and deletable', () => {
@@ -541,6 +608,45 @@ describe('BulkTabBody in Builds mode', () => {
 		expect(bulkState(player).bundles).toEqual([twin, healer]);
 	});
 
+	it('moves a dragged bundle above the row it is dropped on, stores the order, and disables the later of two duplicates', () => {
+		const simple = bundle({ talents: ['Arms', true], rotation: ['Simple', true] });
+		const auto = bundle({ talents: ['Arms', true], rotation: ['Auto', false] });
+		const player = mount({ bundles: [simple, auto] });
+		const simpleLabel = 'Current gear · Arms · Simple · Current settings';
+		const autoLabel = 'Current gear · Arms · Auto · Current settings';
+		const [simpleRow, autoRow] = screen.getAllByTestId('bulk-bundle');
+		place([simpleRow!, autoRow!]);
+
+		fireEvent.mouseDown(within(autoRow!).getByRole('button', { name: `Move ${autoLabel}` }));
+		fireEvent.dragStart(autoRow!, { dataTransfer: new DataTransfer() });
+		dragEvent('drop', simpleRow!, 2);
+
+		expect(bundleRows()).toEqual(['Current bundle', autoLabel, simpleLabel]);
+		expect([state(autoLabel), state(simpleLabel)]).toEqual([
+			['true', null],
+			['false', 'true'],
+		]);
+		expect(descriptions(simpleLabel)).toEqual([`Same as ${autoLabel}`]);
+		expect(bulkState(player).bundles).toEqual([auto, simple]);
+		expect(storedBundles(player)).toEqual([auto, simple]);
+	});
+
+	it('keeps a bundle hidden until the sim is ready in its stored place when another is dragged', () => {
+		init.ready = false;
+		const raid = bundle({ gearSet: ['My raid set', false] });
+		const simple = bundle({ talents: ['Arms', true], rotation: ['Simple', true] });
+		const player = mount({ bundles: [raid, ARMS_FURY, simple] });
+		const simpleLabel = 'Current gear · Arms · Simple · Current settings';
+		const [furyRow, simpleRow] = screen.getAllByTestId('bulk-bundle');
+		place([furyRow!, simpleRow!]);
+
+		fireEvent.mouseDown(within(simpleRow!).getByRole('button', { name: `Move ${simpleLabel}` }));
+		fireEvent.dragStart(simpleRow!, { dataTransfer: new DataTransfer() });
+		dragEvent('drop', furyRow!, 2);
+
+		expect(bulkState(player).bundles).toEqual([raid, simple, ARMS_FURY]);
+	});
+
 	it('shows a bundle whose gear is sent like an earlier one of its group disabled, naming it: without Enchanting the ring enchants drop', () => {
 		const stamina = bundle({ gearSet: ['Stamina ring', false], talents: ['Arms', true] });
 		const agility = bundle({ gearSet: ['Agility ring', false], talents: ['Arms', true] });
@@ -559,6 +665,30 @@ describe('BulkTabBody in Builds mode', () => {
 		]);
 		expect(descriptions(later)).toEqual([`Same as ${earlier}`]);
 		expect(bulkState(player).bundles).toEqual([stamina, agility]);
+	});
+
+	it("shows an encounter's card on its label's hover, with no source badge on the current encounter's", async () => {
+		mount({ currentEncounter: encounter(120) });
+		const label = (name: string) => within(screen.getByTestId('bulk-encounters')).getByText(name, { selector: 'label' });
+		// react-tooltip mounts a tooltip before it shows it, so the card is read once the show class is on.
+		const shown = () => screen.queryAllByRole('tooltip').filter(tooltip => tooltip.classList.contains('react-tooltip__show'));
+		const shownCard = async () => {
+			await waitFor(() => expect(shown()).toHaveLength(1));
+			return within(shown()[0]!).getByTestId('encounter-card');
+		};
+
+		for (const [name, badges] of [
+			['Patchwerk', ['Preset']],
+			['Council', ['Saved']],
+			['Current encounter', []],
+		] as const) {
+			await userEvent.hover(label(name));
+			const card = await shownCard();
+			expect(within(card).getByText(name)).toBeTruthy();
+			expect(texts(within(card).queryAllByTestId('encounter-card-source'))).toEqual(badges);
+			await userEvent.unhover(label(name));
+			await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+		}
 	});
 
 	it('disables an encounter that sims like the ticked current one and a later duplicate of an earlier ticked one, naming it, keeping its stored state', () => {

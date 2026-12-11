@@ -8,10 +8,11 @@ import (
 
 // The guardians item summons put up, by the creature id the summon's E_SUMMON names: what the game files do not
 // state, measured in logs. A use item whose creature has no entry here keeps only its stats. A summon on a proc or a
-// set bonus is wired by hand; its creature is listed here as well.
+// set bonus is wired by hand, and its creature is listed here as well.
 var GuardianCreatures = map[int32]shared.GuardianCreature{
 	8776:   emeraldDragonWhelp, // Dragon's Call, EV-0021
 	8836:   battleChicken,      // Gnomish Battle Chicken, EV-0241
+	11199:  scarletCannon,      // Cannonball Runner, EV-0288
 	11200:  summonedSkeleton,   // Book of the Dead, EV-0217
 	12473:  arcaniteDragonling, // Arcanite Dragonling, EV-0270
 	277729: arcaneElemental,    // Violet Sorcerer's Vestments, EV-0169

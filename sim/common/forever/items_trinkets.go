@@ -106,7 +106,7 @@ func init() {
 		})
 	})
 
-	// Each of the four buffs below takes its trigger and duration from the on-use spell; the stacks are a
+	// Each of the four buffs below takes its trigger and duration from the on-use spell. The stacks are a
 	// second, scripted spell. Where the spell store lacks that row, the count and the amount a stack carries
 	// are stated here with the spell they come from.
 
@@ -135,7 +135,7 @@ func init() {
 
 	// Zandalarian Hero Charm: 204 spell damage and 408 healing, less 17 and 34 for each spell cast.
 	// Unstable Power 24659: 17 spell damage and 34 healing a stack, 12 stacks. The on-use spell states
-	// no trigger; the stacks' spell states its ProcTypeMask, whose melee and ranged bits the tooltip's
+	// no trigger. The stacks' spell states its ProcTypeMask, whose melee and ranged bits the tooltip's
 	// "every time you cast a spell" leaves out, so the trigger is a damage or healing spell's cast.
 	core.NewItemEffect(19950, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -163,6 +163,31 @@ func init() {
 		}
 		registerCountdownOnUse(character, 21685, row, 10, perStack, core.CooldownTypeSurvival, spelldata.ProcTrigger(character, row, nil))
 	})
+
+	// Shard of the Scale
+	// https://www.wowhead.com/forever/item=17064/shard-of-the-scale
+	//
+	// Restores 235 Mana when you kill a Dragonkin that gives experience. This effect cannot occur more than
+	// once every 10 sec.
+	//
+	// Bark of the Scale
+	// https://www.wowhead.com/forever/item=278476/bark-of-the-scale
+	//
+	// Restores 235 Health when you kill a Dragonkin that gives experience. This effect cannot occur more
+	// than once every 10 sec.
+	//
+	// The game files' trigger hears every kill, so the creature type is the tooltip's.
+	dragonkin := core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeDragonkin}}
+	for _, itemID := range []int32{17064, 278476} {
+		shared.ProcTriggerExtras[itemID] = func(character *core.Character, trigger *core.ProcTrigger) {
+			character.RegisterVersusProc(core.ActionID{ItemID: itemID}, dragonkin)
+			shared.OnlyAgainst(dragonkin)(character, trigger)
+		}
+	}
+	shared.NewSpellDataEnergizeProc(shared.SpellDataProc{TriggerSpellID: 1305424},
+		[]shared.ItemVariant{
+			{ItemID: 17064, ItemName: "Shard of the Scale"},
+		})
 
 	// Everlook Delivery Bot: 1295271 marks the target, and once as many spells or attacks as its first
 	// two effects bound have landed on it, 1295633 deals its Fire damage to it and the mark goes. The
@@ -230,7 +255,7 @@ func init() {
 		heal := row.HealEffect()
 
 		config := spelldata.SpellConfig(&character.Unit, row, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(), spelldata.Triggered())
-		// No defense type in game files; a heal crits for the magic multiplier.
+		// No defense type in game files. A heal crits for the magic multiplier.
 		config.DefenseType = core.DefenseTypeMagic
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			spell.CalcAndDealHealing(sim, target, heal.DirectAmount(sim), spell.OutcomeHealingCrit)
@@ -240,6 +265,9 @@ func init() {
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(23689), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			heroism.Cast(sim, &character.Unit)
 		}, spelldata.PPM(ppm))
+		// A landed hit that deals no damage rolls nothing, a DoT's application included (EV-0291).
+		// TODO: Thunder Clap and Lacerate's direct hit roll nothing either (EV-0291).
+		trigger.RequireDamageDealt = true
 		trigger.Name = "Darkmoon Card: Heroism"
 		trigger.ActionID = core.ActionID{ItemID: 19287}
 		trigger.TriggerImmediately = true
@@ -265,8 +293,7 @@ func init() {
 		}
 		ancientPower := character.RegisterSpell(config)
 
-		// Which spells roll in EV-0131.
-		// An area spell rolls the proc once per target, which is unmeasured.
+		// Which spells roll in EV-0131. Arcane Explosion rolls the proc once per target.
 		trigger := spelldata.ProcTrigger(character, triggerRow, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 			ancientPower.Cast(sim, result.Target)
 		}, func(character *core.Character, trigger *core.ProcTrigger) {
@@ -382,7 +409,7 @@ func init() {
 	//
 	// 1311505's second effect holds the 3. The game files state no split between the wearer and the
 	// target. About a quarter of the shocks hit the wearer (EV-0202), and by the owner's ruling the sim
-	// sends one in four there; a shock on the wearer deals nothing the sim counts.
+	// sends one in four there. A shock on the wearer deals nothing the sim counts.
 	core.NewItemEffect(280032, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1315996)
@@ -439,7 +466,7 @@ func init() {
 	//
 	// Use: Increases your chance to Dodge by 20% for 20s or until you Dodge 3 attacks.
 	//
-	// Vigilant 1302264's ProcTypeMask names the melee and ranged attacks taken and no outcome; the dodge
+	// Vigilant 1302264's ProcTypeMask names the melee and ranged attacks taken and no outcome. The dodge
 	// is the tooltip's.
 	core.NewItemEffect(18370, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -591,7 +618,7 @@ func halvedOutside(itemID int32, areas ...proto.AreaType) spelldata.ProcOpt {
 	}
 }
 
-// The item's on-use effect; an item with none panics.
+// The item's on-use effect. An item with none panics.
 func itemOnUseEffect(itemID int32) *proto.ItemEffect {
 	effects := core.GetItemByID(itemID).ItemEffects
 	i := slices.IndexFunc(effects, func(effect *proto.ItemEffect) bool { return effect.GetOnUse() != nil })

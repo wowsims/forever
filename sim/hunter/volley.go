@@ -8,17 +8,20 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-var volleyRank = spellData.Volley.Highest()
-
-// A wave's damage is its own spell, the one the cast spell's tooltip names.
-var volleyWaveRank = volleyRank.Refs()[0]
-
 // A ground channel: each tick of the cast spell's A_PERIODIC_DUMMY casts the wave spell at every enemy,
 // the first a tick after the cast. Cast speed shortens the ticks and ranged haste does not. A wave
 // takes the ranged attack power share the cast spell's first effect states as a spell power
 // coefficient. In game the missile's flight delays the channel's aura but not the waves (EV-0068),
-// so the channel starts at the cast.
+// so the channel starts at the cast. Every rank, for downranking.
 func (hunter *Hunter) registerVolley() {
+	spellData.Volley.Each(func(_ int32, rank *spelldata.Spell) {
+		hunter.registerVolleyRank(rank)
+	})
+}
+
+// A wave's damage is its own spell, the one the cast spell's tooltip names.
+func (hunter *Hunter) registerVolleyRank(volleyRank *spelldata.Spell) {
+	volleyWaveRank := volleyRank.Refs()[0]
 	waveBase := volleyWaveRank.DamageEffect().Average()
 	apShare := volleyRank.EffectN(1).Coeff()
 
@@ -35,7 +38,7 @@ func (hunter *Hunter) registerVolley() {
 	config := spelldata.SpellConfig(&hunter.Unit, volleyRank, spelldata.Melee(core.ProcMaskEmpty))
 	config.Dot = spelldata.DotConfig(volleyRank, volleyRank.Effect(dbcenums.A_PERIODIC_DUMMY, 0))
 	config.Dot.IsAOE = true
-	// Cast speed shortens the ticks and the channel with them; the wave count stays the spell's.
+	// Cast speed shortens the ticks and the channel with them. The wave count stays the spell's.
 	config.Dot.AffectedByCastSpeed = true
 	config.Dot.HasteReducesDuration = true
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, _ *core.Dot) {

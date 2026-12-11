@@ -1,4 +1,4 @@
-import { Encounter as EncounterProto, MobType, SpellSchool, Stat, Target as TargetProto, TargetInput } from '@generated/proto/common';
+import { AreaType, Encounter as EncounterProto, MobType, SpellSchool, Stat, Target as TargetProto, TargetInput } from '@generated/proto/common';
 import { ENCOUNTER_DEFAULTS } from '@sim/constants/encounter';
 import { Stats } from '@sim/proto/stats';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -66,7 +66,7 @@ type Story = StoryObj<typeof meta>;
 
 export const RaidTarget: Story = {};
 
-/** The boss carries the adds' inputs on a line under its row, the add has none; with no zone the zone reads None. */
+/** The boss carries the adds' inputs on a line under its row, the add has none. With no zone the zone reads None. */
 export const DynamicAdds: Story = {
 	args: {
 		name: 'Dynamic Adds',
@@ -94,6 +94,21 @@ export const MixedTargets: Story = {
 	},
 };
 
+/** A chip for each condition that is set. */
+export const Conditions: Story = {
+	args: {
+		name: 'Night in autumn',
+		source: 'saved',
+		encounter: EncounterProto.create({
+			...ENCOUNTER_DEFAULTS,
+			targets: [boss(31146, 'Raid Target')],
+			timeOfDay: AreaType.AreaTypeNight,
+			season: AreaType.AreaTypeAutumn,
+			inWater: true,
+		}),
+	},
+};
+
 /** A long name wraps inside the card, and an untanked target gets no tank chip. */
 export const LongName: Story = {
 	args: {
@@ -112,3 +127,6 @@ export const LongName: Story = {
 export const NoTargets: Story = {
 	args: { name: 'Empty', source: 'saved', encounter: EncounterProto.create({ ...ENCOUNTER_DEFAULTS, targets: [] }) },
 };
+
+/** The current encounter is neither a preset nor saved, so its card has no badge. */
+export const CurrentEncounter: Story = { args: { name: 'Current encounter', source: undefined } };

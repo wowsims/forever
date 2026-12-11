@@ -58,6 +58,7 @@ var IgnoreSpellEffectBySpellEffectType = map[dbc.SpellEffectType][]int{
 var IgnoreMissingEffectBySpellID = map[int]string{
 	16372:   "Seal of Ascension - no tooltip and no mechanic",
 	1298517: "Book of the Dead - a dummy aura with no tooltip; whatever it does in game, the skeleton's measured numbers hold it (EV-0217)",
+	1300668: "Cannonball Runner - a dummy aura with no tooltip; the cannon's doubled hits on Undead are 17501's versus override (EV-0288)",
 	1317479: "Gnomish Battle Chicken - a dummy aura with no tooltip; whatever it does in game, the chicken's measured numbers hold it (EV-0241)",
 	1317480: "Gnomish Battle Chicken's Battle Squawk - a dummy aura with no tooltip; whatever it does in game, the chicken's measured numbers hold it (EV-0241)",
 	1318325: "Arcanite Dragonling - a dummy aura with no tooltip; whatever it does in game, the dragonling's measured numbers hold it (EV-0270)",
@@ -143,7 +144,7 @@ func ApplyItemSetClasses(db *WowDatabase) {
 }
 
 // Where two sets with items share a name, a piece of the lower set id ships only when the higher set has no piece of
-// its type, and then joins the higher set and takes the classes its pieces allow; an ItemAllowList item stays. The
+// its type, and then joins the higher set and takes the classes its pieces allow. An ItemAllowList item stays. The
 // Classic pieces allow every class, while their quests and the reissued pieces name one.
 // Reissued set pieces in EV-0144.
 func DropLowerSameNameSets(db *WowDatabase) {
@@ -186,16 +187,39 @@ func DropLowerSameNameSets(db *WowDatabase) {
 	}
 }
 
-// Where a set ships a piece its ItemSet row does not list, a piece the row does list for that slot is dropped.
-// Reissued set pieces in EV-0144.
-func DropListedSetPiecesBesideUnlistedOnes(db *WowDatabase, listed map[int32]bool) {
+// The reissued dungeon sets. Their ItemSet rows list the Classic pieces each reissue replaced (EV-0144). Keyed by
+// item set id.
+var ReissuedDungeonSets = map[int32]string{
+	1667: "Feralheart Raiment",
+	1668: "Beaststalker Armor",
+	1669: "Beastmaster Armor",
+	1670: "Magister's Regalia",
+	1671: "Sorcerer's Regalia",
+	1672: "Lightforge Armor",
+	1673: "Soulforge Armor",
+	1674: "Vestments of the Devout",
+	1675: "Vestments of the Virtuous",
+	1676: "Darkmantle Armor",
+	1677: "Shadowcraft Armor",
+	1678: "The Elements",
+	1679: "The Five Thunders",
+	1680: "Dreadmist Raiment",
+	1681: "Deathmist Raiment",
+	1778: "Battlegear of Heroism",
+}
+
+// Reissued dungeon sets list obsolete pieces in ItemSet (EV-0144). Raid sets can omit wearable crafted pieces.
+func DropObsoleteDungeonSetPieces(db *WowDatabase, listed map[int32]bool) {
 	type setPiece struct {
 		set      int32
 		itemType proto.ItemType
 	}
 	unlisted := map[setPiece]bool{}
 	for id, item := range db.Items {
-		if item.SetId > 0 && !listed[id] {
+		if listed[id] {
+			continue
+		}
+		if _, ok := ReissuedDungeonSets[item.SetId]; ok {
 			unlisted[setPiece{item.SetId, item.Type}] = true
 		}
 	}
@@ -203,7 +227,7 @@ func DropListedSetPiecesBesideUnlistedOnes(db *WowDatabase, listed map[int32]boo
 		if _, ok := ItemAllowList[id]; ok {
 			continue
 		}
-		if item.SetId > 0 && listed[id] && unlisted[setPiece{item.SetId, item.Type}] {
+		if listed[id] && unlisted[setPiece{item.SetId, item.Type}] {
 			delete(db.Items, id)
 		}
 	}
@@ -225,6 +249,8 @@ var ItemAllowList = map[int32]struct{}{
 	11815:  {}, // Hand of Justice
 	18168:  {}, // Force Reactive Disk
 	19337:  {}, // The Black Book
+	263411: {}, // Idol of Shifting Tides: an item level 16 quest relic druids wear in raids (EV-0284)
+	263412: {}, // Totem of Charged Flames: an item level 10 quest relic shamans wear in raids (EV-0284)
 	282703: {}, // Needletooth's Needletooth
 }
 
@@ -241,7 +267,8 @@ var ItemDenyList = map[int32]struct{}{
 	22736: {},
 	23363: {}, // Titanic Breastplate
 	24265: {},
-	// Season of Discovery items the game files still carry. Forever gives most of what it keeps a new id; SoD ids whose rows Forever re-budgeted itself, or that Forever players wear (EV-0258), are not listed.
+	// Season of Discovery items the game files still carry. Forever gives most of what it keeps a new id. SoD ids whose
+	// rows Forever re-budgeted itself, or that Forever players wear (EV-0258), are not listed.
 	202256: {}, // Privateer's Ornate Pistol
 	205218: {}, // Libram of Discovery
 	205420: {}, // Libram of Judgement

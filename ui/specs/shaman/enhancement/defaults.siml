@@ -1,0 +1,194 @@
+siml 1
+spec enhancement_shaman
+talents "053303102-055030110051212151-01"
+
+settings:
+  name "Player"
+  race dwarf
+  profession1 engineering
+  profession2 leatherworking
+  reaction_time 100ms
+  distance_from_target 5
+  healing_model()
+  imbue_mh windfury_weapon
+  imbue_mh_swap windfury_weapon
+  healing_settings(group_size=10)
+
+gear:
+  head       black_dragonscale_helm + arcanum_of_rapidity
+  neck       nacreous_shell_necklace + necklace_strength
+  shoulder   spaulders_of_the_five_thunders
+  back       arcanoweave_cloak + cloak_agility
+  chest      chain_of_the_five_thunders + chest_greater_stats
+  wrist      bands_of_the_five_thunders + bracer_greater_spellpower
+  hands      gauntlets_of_the_five_thunders_ilvl55 + gloves_superior_strength
+  waist      girdle_of_the_five_thunders
+  legs       ironfeather_leggings + arcanum_of_rapidity
+  feet       treads_of_the_five_thunders + boots_speed
+  finger1    channelers_ring
+  finger2    don_julios_band
+  trinket1   heart_of_wyrmthalak
+  trinket2   blackhands_breadth
+  main_hand  the_unstoppable_force + enchant_2h_weapon_spellblasting
+  ranged     totem_of_the_maelstrom
+  bonus_stats()
+  enable_item_swap
+
+item_swap:
+  main_hand  manual_crowd_pummeler + weapon_crusader
+  prepull_bonus_stats()
+
+consumables:
+  flask flask_of_supreme_power
+  food bat_hachee
+  conjured demonic_rune
+  explosive saf_t_clever_dynamite
+  mh_imbue shadow_oil
+  potions full_moonshine,
+      minor_mana_potion,
+      minor_rejuvenation_potion,
+      mug_of_shimmer_stout,
+      lesser_mana_potion,
+      mana_potion,
+      shadow_protection_potion,
+      fire_protection_potion,
+      frost_protection_potion,
+      holy_protection_potion,
+      nature_protection_potion,
+      greater_mana_potion,
+      wildvine_potion,
+      potion_of_demon_slaying,
+      superior_mana_potion,
+      major_mana_potion,
+      greater_frost_protection_potion,
+      greater_fire_protection_potion,
+      greater_nature_protection_potion,
+      greater_shadow_protection_potion,
+      greater_holy_protection_potion,
+      greater_arcane_protection_potion,
+      lily_root,
+      major_mana_draught,
+      superior_mana_draught,
+      major_rejuvenation_potion,
+      combat_mana_potion,
+      minor_spellblasting_potion,
+      lesser_spellblasting_potion,
+      spellblasting_potion,
+      greater_spellblasting_potion,
+      superior_spellblasting_potion,
+      major_spellblasting_potion,
+      minor_frenzy_potion,
+      lesser_frenzy_potion,
+      frenzy_potion,
+      greater_frenzy_potion,
+      superior_frenzy_potion,
+      major_frenzy_potion,
+      caustic_smog_potion,
+      dragonfire_potion,
+      potion_of_elemental_purging,
+      potion_of_beast_slaying,
+      windstone,
+      tessas_tonic,
+      restored_mana_potion
+  conjured_items night_dragons_breath, demonic_rune, tea_with_sugar, razorlash_root, dark_rune
+  extra goblin_sapper_charge, dragonbreath_chili, juju_might, r_o_i_d_s, juju_power
+  elixir greater_mageblood_elixir,
+      elixir_of_nature_power,
+      greater_arcane_elixir,
+      elixir_of_shadow_power,
+      elixir_of_the_mongoose,
+      gift_of_arthas,
+      elixir_of_the_phalanx,
+      elixir_of_fire_power
+  swap_mh_imbue frost_oil
+  resource_pot major_mana_potion
+
+buffs:
+  greater_blessing_of_kings
+  greater_blessing_of_might 1
+  greater_blessing_of_wisdom 1
+
+party_buffs:
+
+raid_buffs:
+  arcane_intellect, prayer_of_spirit, mark_of_the_wild, power_word_fortitude
+  strength_of_earth_totem 1
+  grace_of_air_totem 1
+  windfury_totem
+  battle_shout 1
+  leader_of_the_pack, moonkin_aura
+
+debuffs:
+  hunters_mark, judgement_of_wisdom, curse_of_elements, curse_of_recklessness, faerie_fire
+  expose_armor, sunder_armor, gift_of_arthas
+
+encounter:
+  duration 180
+  duration_variation 5
+  execute_proportion_20 0.2
+  execute_proportion_35 0.35
+  targets(id=31146,
+      name="Raid Target",
+      level=63,
+      mob_type=mechanical,
+      stats(attack_power=320, block_value=54, armor=3731, health=1428900),
+      min_base_damage=2601,
+      damage_spread=0.5,
+      swing_speed=2,
+      parry_haste,
+      can_crush)
+  area_types forest_grassland, mountainous
+  zone_id 16597 // Hyjal Summit
+
+apl:
+  var ${Using MCP} = spell(item.manual_crowd_pummeler).is_known
+
+cooldowns:
+
+prepull:
+  // Expects MCP in the swap set. Equipping it starts its 30s cooldown, which ends at the pull.
+  -30s item_swap(swap1) if $using_mcp
+  -5.5s cast water_shield
+  -4s cast windfury_totem
+  -3s cast mana_spring_totem
+  -2s cast strength_of_earth_totem
+  -1s cast magma_totem
+  # -10s cast windfury_weapon
+
+priority:
+  cast other.resource_potion if current_mana_percent < 75%
+  cast item.demonic_rune if current_mana_percent < 70%
+  cast water_shield if not aura(water_shield).is_active(include_reaction_time=true)
+  cast windfury_totem if totem_remaining_time(air) <= 2s
+  cast strength_of_earth_totem if totem_remaining_time(earth) <= 2s
+  cast mana_spring_totem if totem_remaining_time(water) <= 2s
+  cast magma_totem if totem_remaining_time(fire) <= 2s
+  autocast_other_cooldowns
+  item_swap(main)
+      if $using_mcp
+      and not spell(item.manual_crowd_pummeler).is_ready
+      and not aura(haste).is_active
+  group "Single Target Rotation" if number_targets == 1
+  group "AOE Rotation" if number_targets > 1
+
+group "Single Target Rotation":
+  multidot(flame_shock, max_dots=1, max_overlap=0ms)
+  cast stormstrike
+  cast lightning_bolt
+      if aura(maelstrom_weapon).is_known
+      and aura(maelstrom_weapon).num_stacks(include_reaction_time=true) == 5
+  cast earth_shock
+  cast fire_nova
+
+group "AOE Rotation":
+  cast chain_lightning
+      if talent_rank(elemental_alacrity) >= 3
+      and target.aura(stormstrike).is_active(include_reaction_time=true)
+      and auto_time_to_next(any_auto) > spell(chain_lightning).cast_time
+  cast fire_nova
+  multidot(flame_shock, max_dots=3, max_overlap=0ms)
+  cast stormstrike
+  cast earth_shock
+  cast lightning_bolt
+      if aura(maelstrom_weapon).is_known
+      and aura(maelstrom_weapon).num_stacks(include_reaction_time=true) == 5

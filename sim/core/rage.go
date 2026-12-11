@@ -7,7 +7,7 @@ import (
 )
 
 // Booked in AddRage at gain time. Rage from white hits, hits taken and refunds carries
-// ResourceMetrics.NoThreat and makes none; a new rage source that comes from damage sets NoThreat too.
+// ResourceMetrics.NoThreat and makes none. Set NoThreat too on a new rage source that comes from damage.
 // A source marked ResourceMetrics.UnscaledThreat (Shield Specialization) makes it without the unit's
 // threat multiplier.
 const ThreatPerRageGained = 5
@@ -27,7 +27,7 @@ const DamageTakenRageFactor = 2.5
 const SpellDamageTakenRageMultiplier = 2.0
 
 // Assumed armor in EV-0048, EV-0034, EV-0035, EV-0050. The 40% at 63 is the top of
-// the 20% to 40% range the game build's notes give; no log covers 60-63. Attackers that use mana or energy
+// the 20% to 40% range the game build's notes give. No log covers 60-63. Attackers that use mana or energy
 // give about half this rage in game (EV-0048, EV-0052). The sim gives every attacker the full amount,
 // since a target has no power type.
 var damageTakenRageAssumedArmor = []struct {
@@ -68,7 +68,7 @@ const (
 	BaseRageHitFactor     = 3.46
 	TwoHandRageHitFactor  = 4.5
 	TwoHandRageMultiplier = TwoHandRageHitFactor / BaseRageHitFactor
-	// Crit rage in EV-0053, EV-0037. The game files' Rule of Rage (DND) 1322574 states 100; the
+	// Crit rage in EV-0053, EV-0037. The game files' Rule of Rage (DND) 1322574 states 100. The
 	// spell store does not carry it.
 	CritRageBonus = 1.0
 )
@@ -221,7 +221,7 @@ func (rb *rageBar) MaximumRage() float64 {
 	return rb.maxRage
 }
 
-// A raised maximum grants no rage; rage above a lowered one is lost and counted against the metrics.
+// A raised maximum grants no rage. Rage above a lowered one is lost and counted against the metrics.
 // Without a Simulation there is no rage yet to lose.
 func (rb *rageBar) SetMaximumRage(sim *Simulation, maxRage float64, metrics *ResourceMetrics) {
 	rb.maxRage = maxRage

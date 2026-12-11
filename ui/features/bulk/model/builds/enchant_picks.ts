@@ -32,7 +32,7 @@ const refOf = (name: string): SavedRef => ({ name, preset: false });
 export const bulkEnchantPickEntries = (presets: readonly BulkEnchantPreset[]): BulkEnchantPickEntry[] =>
 	presets.map(preset => ({ ref: refOf(preset.name), name: preset.name, preset }));
 
-// The rows the Enchant presets list shows, in list order. One with no enchants is left out; a checked one holding the
+// The rows the Enchant presets list shows, in list order. One with no enchants is left out. A checked one holding the
 // same enchants as an earlier checked row is flagged.
 export const bulkEnchantPickList = (entries: readonly BulkEnchantPickEntry[], checked: readonly string[]) => {
 	const picked = new Set<string>();

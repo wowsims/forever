@@ -81,22 +81,26 @@ message HunterOptions {
 	}
 	QuiverBonus quiver_bonus = 1;
 
-	// The arrows the client's items describe, named as the generated sim/hunter/ammo_auto_gen.go
+	// The arrows the game files' items describe, named as the generated sim/hunter/ammo_auto_gen.go
 	// keys them and numbered by their item id, so the UI lists them from this enum alone. The most
-	// damage first, which is the order the UI shows them in.
+	// damage first, which is the order the UI shows them in. Of the bullets, only the two that
+	// out-damage the arrow of their tier: Miniature Cannon Balls over Doomshot, Rockshard Pellets
+	// over Thorium Headed Arrow.
 	enum Ammo {
-		AmmoNone           = 0;
-		SwiftfeatherArrow  = 274387;
-		Doomshot           = 12654;
-		ThoriumHeadedArrow = 18042;
-		IceThreadedArrow   = 19316;
-		ExplosiveArrow     = 10579;
-		JaggedArrow        = 11285;
-		PrecisionArrow     = 9399;
-		FeatheredArrow     = 3464;
-		RazorArrow         = 3030;
-		SharpArrow         = 2515;
-		RoughArrow         = 2512;
+		AmmoNone             = 0;
+		SwiftfeatherArrow    = 274387;
+		MiniatureCannonBalls = 13377;
+		Doomshot             = 12654;
+		RockshardPellets     = 11630;
+		ThoriumHeadedArrow   = 18042;
+		IceThreadedArrow     = 19316;
+		ExplosiveArrow       = 10579;
+		JaggedArrow          = 11285;
+		PrecisionArrow       = 9399;
+		FeatheredArrow       = 3464;
+		RazorArrow           = 3030;
+		SharpArrow           = 2515;
+		RoughArrow           = 2512;
 	}
 	Ammo ammo = 2;
 
@@ -150,11 +154,13 @@ message HunterOptions {
 
 message Hunter {
 	message Rotation {
-		// Where the hunter stands: at range, walking in for each melee swing, or in melee range.
+		// Where the hunter stands: at range, walking in for each melee swing, or in melee range. Weave walks in after
+		// every Auto Shot, NormalWeave only once its shots are cooling.
 		enum Playstyle {
-			Turret = 0;
-			Weave  = 1;
-			Melee  = 2;
+			Turret      = 0;
+			Weave       = 1;
+			Melee       = 2;
+			NormalWeave = 3;
 		}
 		reserved 1, 2;
 		reserved "time_to_weave";

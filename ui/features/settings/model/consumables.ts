@@ -84,7 +84,7 @@ const offeredTo =
 		consumableAllowed(consumable, player) && (!trimmed(consumable, relevance, player) || picked(player)) && (!includeIf || includeIf(consumable, player));
 
 // Defaults are the stats and percents the spec weighs consumables by and the stats it displays (a
-// pseudo-stat by its root rating); the universe adds every one a consumable grants. A default no
+// pseudo-stat by its root rating). The universe adds every one a consumable grants. A default no
 // consumable grants stays in the universe, so the defaults show in full.
 const grantedByDatabase = new WeakMap<Database, UnitStat[]>();
 const scopeByPlayer = new WeakMap<Player<any>, { db: Database; scope: StatFilterScope }>();
@@ -184,7 +184,10 @@ function consumablePicker(
 		numColumns: (p: Player<any>) => consumableColumns(values.filter(value => value.showWhen!(p)).length),
 		values: (player: Player<any>) => {
 			const order = consumableOrderOf(player);
-			return ordered([order.weights, order.epChannels, order.mobType], () => [none, ...orderedByEp(values, value => byId.get(value.value)!, order)]);
+			return ordered([order.weights, order.epChannels, order.mobType, order.zoneId], () => [
+				none,
+				...orderedByEp(values, value => byId.get(value.value)!, order),
+			]);
 		},
 		equals: (a: number, b: number) => a === b,
 		zeroValue: 0,

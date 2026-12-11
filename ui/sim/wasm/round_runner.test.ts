@@ -651,7 +651,7 @@ describe('runLanes', () => {
 		}
 	});
 
-	// The fraction never falls; the count steps back as a lane leaves with blocks run ahead, or with a one-lane run's
+	// The fraction never falls. The count steps back as a lane leaves with blocks run ahead, or with a one-lane run's
 	// projection that falls.
 	const expectForward = (reports: LanesProgress[]) => {
 		for (const [i, { completed, total }] of reports.entries()) {
@@ -744,7 +744,7 @@ describe('runLanes', () => {
 
 			expect(await running).toBeUndefined();
 			expectForward(reports);
-			// The six decided rounds keep 4, 4, 3, 3, 2 and 2 blocks; the blocks run ahead of a lane's leave never count.
+			// The six decided rounds keep 4, 4, 3, 3, 2 and 2 blocks. The blocks run ahead of a lane's leave never count.
 			expect(reports.at(-1)!.completed).toBe(1800);
 			expect(reports.some(({ completed }) => completed % 100)).toBe(true);
 		}
@@ -967,7 +967,7 @@ describe('runLanes', () => {
 					vi.fn(progress => reports.push(progress)),
 					10_000,
 				),
-				// Blocks 1 to 3 start at 100, 200 and 300; a total of 300 counts the first two of them.
+				// Blocks 1 to 3 start at 100, 200 and 300. A total of 300 counts the first two of them.
 				forecast: dps => {
 					asked.push(dps.n);
 					return dps.n < 180 ? 0 : 300;

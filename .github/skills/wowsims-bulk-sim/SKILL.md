@@ -352,9 +352,10 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
   It is the unit that runs.
     - The Current bundle (the live gear, talents, rotation and settings) heads the list, ticked by default. Unticked, it
       is stored as `current_unchecked`.
-    - The user's bundles follow in stored order. Each is labelled by the name the user gave it
-      (`BulkBuildBundle.name`). Without a name, the label comes from its parts (`bulkBundleList`: "<gear set> ·
-      <talents> · <rotation> · <settings>", a Current part as "Current gear", "Current talents" and so on).
+    - The user's bundles follow in stored order, which a drag of a row changes (`moveBulkBundle`, through the kit
+      `Tree`'s sortable, so by mouse only). Each is labelled by the name the user gave it (`BulkBuildBundle.name`).
+      Without a name, the label comes from its parts (`bulkBundleList`: "<gear set> · <talents> · <rotation> ·
+      <settings>", a Current part as "Current gear", "Current talents" and so on).
     - A named row's label tooltip lists the four parts, after the "Same as …" reason on a disabled row. It opens on the
       label's hover, and on the box's focus only when the row is disabled. The reason and the parts describe the box and
       the row's buttons for keyboard and screen reader users either way.
@@ -399,10 +400,11 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       (`sentGearSetupKey` in `gear_setups.ts`). An example is gear that differs only by ring enchants under settings
       without Enchanting. The merged bundle names the bundle that sends its first setup.
     - Neither a twin nor a merged bundle runs or counts.
-- `pruneBulkBundles` runs from an effect in `BuildBundles` once the sim is ready, since no gear set is listed before
-  then. It drops from storage every bundle with a saved part (`preset: false`) whose entry is gone. So a deleted or
-  renamed entry does not bring the bundle back. A bundle whose preset part is not pickable stays stored, with no row,
-  and does not run.
+- A bundle with a part no entry holds stays stored and listed in place. It does not run and is not in the duplicate
+  check. A saved part, or a preset no longer in the presets, reads "Missing" with a Fix link. A gear preset its
+  `enableWhen` hides reads "Not available right now" and recovers by itself. The dialog keeps the missing pick, blocks
+  Save on it, and can repair every bundle missing the same ref (`repairBulkBundles`). Broken rows stay hidden until the
+  sim is ready.
 - Enchant presets sit under the bundles and apply to every bundle.
     - Each slot keeps the gear set's own enchant (or none) or takes any fitting enchant a checked preset holds for it.
       The pick works as Gear mode's enchant pool does (Finger 1 for both rings, Main Hand for both hands). Every
@@ -419,7 +421,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
   left out.
     - The current encounter is checked by its empty ref in the stored refs, seeded on fresh storage, and runs unnamed.
     - While the current encounter is ticked, an entry that sims like it is disabled and shown unchecked, "Same as
-      Current encounter". `bulkEncounterList` compares the encounters without their proto version, zone or target names.
+      Current encounter". `bulkEncounterList` compares the encounters without their proto version or target names.
       The entry keeps its stored state, and it does not run or count. With the current encounter unticked it runs under
       its own name.
     - A later entry with the content of an earlier checked one is disabled the same way, "Same as <encounter>".

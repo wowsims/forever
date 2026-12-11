@@ -17,7 +17,7 @@ func (warlock *Warlock) registerBaneOfAgony() {
 // Bane of Agony's base ramps in thirds of its duration by the time since it landed, also under Wrack's added
 // ticks. The spell power share and the damage multipliers are read as each tick lands, and the share does not
 // ramp. Amplify Curse, which a landed cast uses, raises the whole tick, base and share, for the whole of
-// the Bane it landed with. The share read at each tick comes from the Nov 3 patch notes; the game files do
+// the Bane it landed with. The share read at each tick comes from the Nov 3 patch notes. The game files do
 // not state it.
 // TODO: Ingame test needed: confirm on live that each tick reads the spell power of the moment.
 func (warlock *Warlock) registerBaneOfAgonyRank(rankedSpell *spelldata.Spell) *core.Spell {

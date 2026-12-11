@@ -752,7 +752,7 @@ func withoutIdleAutocast(preset *proto.APLRotation, warnings map[string][]string
 	return warnings
 }
 
-// Availability guards can report omitted optional spells; malformed conditions must still fail.
+// Availability guards can report omitted optional spells. Malformed conditions must still fail.
 func TestAdaptiveCatAvailabilityWarnings(t *testing.T) {
 	for _, consumes := range []bool{true, false} {
 		preset := defaultCatRotation()

@@ -28,14 +28,21 @@ func (hunter *Hunter) registerMongooseBite() {
 
 	exposePrey := hunter.registerExposePrey()
 
-	config := spelldata.SpellConfig(&hunter.Unit, mongooseBiteRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
+	// Every rank, for downranking.
+	spellData.MongooseBite.Each(func(_ int32, rank *spelldata.Spell) {
+		hunter.registerMongooseBiteRank(rank, exposePrey)
+	})
+}
+
+func (hunter *Hunter) registerMongooseBiteRank(rank *spelldata.Spell, exposePrey *core.Aura) {
+	config := spelldata.SpellConfig(&hunter.Unit, rank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
 
 	config.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
 		return hunter.MongooseBiteAura.IsActive() || exposePrey.IsActive()
 	}
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		baseDamage := mongooseBiteRank.WeaponStrike(sim, spell, hunter.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target)), 0)
+		baseDamage := rank.WeaponStrike(sim, spell, hunter.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target)), 0)
 		spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialHitAndCrit)
 		// A bite uses Expose Prey when both windows are up (EV-0206). The dodge window lasts as long as the bite's
 		// cooldown, so whether the bite uses it too changes nothing.

@@ -5,7 +5,7 @@ import { UIEnchant, UIItem } from '@generated/proto/ui';
 // Ids and icons are real rows of the Forever item database, so a story that loads tooltips shows the
 // right one.
 
-/** A head (Lionheart Helm) and a main hand (Thunderfury with Crusader); every other slot is empty. */
+/** A head (Lionheart Helm) and a main hand (Thunderfury with Crusader). Every other slot is empty. */
 export const makeEquipmentSpec = (
 	items: Partial<Record<ItemSlot, Partial<ItemSpec>>> = {
 		[ItemSlot.ItemSlotHead]: { id: 12640 },

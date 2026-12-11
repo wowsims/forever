@@ -126,7 +126,7 @@ func rageFromAutoAttack(sim *Simulation, fw *FakeRageWarrior, spell *Spell, outc
 }
 
 func TestAutoAttackRageGeneration(t *testing.T) {
-	// A one-hand MH swing at 2.6 speed: 2.6 * 3.46 = 8.996, whatever it dealt; a crit adds the same again, 17.992.
+	// A one-hand MH swing at 2.6 speed: 2.6 * 3.46 = 8.996, whatever it dealt. A crit adds the same again, 17.992.
 	const swingDamage = 500.0
 
 	tests := []struct {
@@ -228,9 +228,9 @@ func TestDamageTakenRageGeneration(t *testing.T) {
 	// 1000 damage before armor from a level 63 attacker, which assumes 40% armor: 2.5 * 0.6 * 1000 / 243.64
 	// = 6.157 for a melee auto attack, and twice that, 12.314, for another school or any periodic tick. Any other
 	// physical direct hit reads the 600 that lands, twice: 2 * 2.5 * 0.6 * 600 / 243.64 = 7.388. From a
-	// level 30 attacker (21.8%): 2.5 * 0.782 * 1000 / 109.23 = 17.898; level 40 sits halfway between the 38 and 42
-	// rows (22.85%): 2.5 * 0.7715 * 1000 / 147.87 = 13.044; level 44 (31%): 2.5 * 0.69 * 1000 / 163.83 = 10.529;
-	// level 45 sits halfway between the 44 and 46 rows (33.5%): 2.5 * 0.665 * 1000 / 167.87 = 9.904.
+	// level 30 attacker (21.8%): 2.5 * 0.782 * 1000 / 109.23 = 17.898. Level 40 sits halfway between the 38 and 42
+	// rows (22.85%): 2.5 * 0.7715 * 1000 / 147.87 = 13.044. Level 44 (31%): 2.5 * 0.69 * 1000 / 163.83 = 10.529.
+	// Level 45 sits halfway between the 44 and 46 rows (33.5%): 2.5 * 0.665 * 1000 / 167.87 = 9.904.
 	const preArmorDamage = 1000.0
 	const landedDamage = 600.0
 

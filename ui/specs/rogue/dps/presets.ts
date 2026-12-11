@@ -32,9 +32,15 @@ export const TALENTS_COMBAT_BS = {
 	}),
 };
 export const TALENTS_SUB_HEMO = {
-	name: 'Subtlety Death Mark',
+	name: 'Death Mark no Slice',
 	data: SavedTalents.create({
 		talentsString: '005320011-320003-025210231321101151',
+	}),
+};
+export const TALENTS_SUB_DM = {
+	name: 'Death Mark with Slice',
+	data: SavedTalents.create({
+		talentsString: '00530301-320003-025210231321101151',
 	}),
 };
 export const TALENTS_COMBAT_VENOM = {
@@ -163,6 +169,7 @@ export const DefaultOptions = RogueOptions.create({
 });
 
 export const DefaultConsumables = ConsumesSpec.create({
+	flaskId: Consumables.FlaskOfNaturalAggression.id,
 	elixirIds: [Consumables.ElixirOfTheMongoose.id, Consumables.ElixirOfGreaterFortitude.id, Consumables.ElixirOfGreaterStrength.id],
 	extraIds: [Consumables.JujuMight.id, Consumables.GroundScorpokAssay.id, Consumables.DragonbreathChili.id],
 	foodId: Consumables.SwiftstrikeSteak.id,
@@ -214,7 +221,7 @@ export const PRESET_BUILD_COMBAT_BS = PresetUtils.makePresetBuild('Combat BS', {
 });
 
 export const PRESET_BUILD_SUB_HEMO = PresetUtils.makePresetBuild('Subtlety Death Mark', {
-	talents: TALENTS_SUB_HEMO,
+	talents: TALENTS_SUB_DM,
 	rotation: SIMPLE_ROTATION,
 	gear: HEMO_GEAR,
 	settings: IP_MH_Settings,

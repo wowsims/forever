@@ -8,7 +8,7 @@ import { getEnumValues } from '@sim/utils/collections';
 
 type RankedSpell = { spellId: number; rank?: number };
 
-// The highest rank of each aura and assigned judgement; Concentration Aura has one rank.
+// The highest rank of each aura and assigned judgement. Concentration Aura has one rank.
 export const AURA_SPELLS: Partial<Record<PaladinAura, RankedSpell>> = {
 	[PaladinAura.RetributionAura]: { spellId: 10301, rank: 5 },
 	[PaladinAura.DevotionAura]: { spellId: 10293, rank: 7 },

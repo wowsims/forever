@@ -7,12 +7,13 @@ const (
 	FloorIterations = 1000 // Below it the single sim and a stat sweep's lanes stop only at their cap; a sweep looks for its capped step at it and counts Max in it.
 	Z95             = 1.96
 	Z90             = 1.645
+	Z50             = 0.674
 	// The iterations the blocks of a single sim must have reported before their spread forecasts its total, ahead of
 	// the first decided round: a total forecast too low is shown, and the bar then holds until the run catches up.
 	ForecastFloorIterations = 200
 )
 
-const DefaultTargetErrorPct = 0.2 // The UI's default Target ±, and Batch's tie margin in a run with a count.
+const DefaultTargetErrorPct = 0.1 // The UI's default Target ±, and Batch's tie margin in a run with a count.
 
 type Decision struct {
 	Leave               []int32 // Lanes that take no block after this round, ascending.

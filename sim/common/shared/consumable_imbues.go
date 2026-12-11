@@ -122,7 +122,7 @@ func TemporaryEnchantEquipSpellProcs(row *spelldata.Spell) bool {
 }
 
 // An equip spell that procs, built from the game files, listening while a weapon carrying the enchant is
-// equipped. A listener on the wearer's own hits hears the hands carrying the enchant alone; one on
+// equipped. A listener on the wearer's own hits hears the hands carrying the enchant alone. One on
 // the hits the wearer takes hears every one of them.
 func registerTemporaryEnchantProc(character *core.Character, consumable core.Consumable, row *spelldata.Spell, slots []proto.ItemSlot) {
 	actionID := core.ActionID{ItemID: consumable.Id}

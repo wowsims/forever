@@ -32,7 +32,7 @@ export const formatEncounterDuration = ({ duration, durationVariation }: Encount
 export const formatEncounterSummary = (encounter: EncounterSummaryFields): string =>
 	`${formatEncounterDuration(encounter)} · ${t('targets', { count: Math.max(1, encounter.targets.length) })}`;
 
-// The current encounter runs unnamed; every view calls it "Current".
+// The current encounter runs unnamed, and every view calls it "Current".
 export const encounterLabel = ({ isCurrent, name }: Pick<BulkEncounterResults, 'isCurrent' | 'name'>): string =>
 	isCurrent ? i18n.t('bulk_tab.results.current') : name;
 
@@ -52,9 +52,9 @@ export const bulkEncounterEntries = (
 export const pickableBulkEncounters = (host: IndividualSimHost<any>): BulkEncounterEntry[] =>
 	bulkEncounterEntries(host.individualConfig.presets.encounters, storedSavedData(host, host.getSavedEncounterStorageKey(), SavedEncounter));
 
-// The proto version, the zone the areas came from and the target names change nothing the sim reads.
+// The proto version and the target names change nothing the sim reads.
 const encounterContentKey = keyedOnce((encounter: Encounter) =>
-	Encounter.toJsonString({ ...encounter, apiVersion: 0, zoneId: 0, targets: encounter.targets.map(target => ({ ...target, name: '' })) }),
+	Encounter.toJsonString({ ...encounter, apiVersion: 0, targets: encounter.targets.map(target => ({ ...target, name: '' })) }),
 );
 
 // The current encounter's ref: checked when listed, like every other encounter's.

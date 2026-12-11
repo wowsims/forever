@@ -423,7 +423,7 @@ func simlCall[Req, Res googleProto.Message](args []js.Value, req Req, handle fun
 }
 
 // Starts run on the request in args[0] with the id in args[2], and hands each progress message to the function in
-// args[1]; nil when the request does not unmarshal. run starts its own goroutine.
+// args[1]. It returns nil when the request does not unmarshal. run starts its own goroutine.
 func asyncProtoCall[Req googleProto.Message](args []js.Value, req Req, run func(Req, chan *proto.ProgressMetrics, string)) any {
 	if err := googleProto.Unmarshal(getArgsBinary(args[0]), req); err != nil {
 		log.Printf("Failed to parse request: %s", err)

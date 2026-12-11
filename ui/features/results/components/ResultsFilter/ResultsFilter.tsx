@@ -13,7 +13,7 @@ export interface ResultsFilterProps {
 
 /**
  * The detailed-results toolbar's target filter. It owns the option list, which only exists once a
- * run has produced targets; the selection itself belongs to the pane, because the pane is what
+ * run has produced targets. The selection itself belongs to the pane, because the pane is what
  * re-emits the result every table reads through it.
  */
 export const ResultsFilter = ({ target, onTargetChange }: ResultsFilterProps) => {

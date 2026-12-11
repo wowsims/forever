@@ -57,7 +57,7 @@ type storeSpell struct {
 	FlatThreat float64
 
 	// An area bonus, from an override.
-	AreaBonusGroups                        []int32
+	AreaBonusTypes                         []int32
 	AreaMultiplier, AreaDurationMultiplier float64
 
 	// A factor against some targets, from an override.
@@ -688,7 +688,7 @@ func (t *spellTables) loadPowers(db *sql.DB) error {
 	})
 }
 
-// Reagent and ReagentCount are JSON arrays of 8 slots, read in slot order; an empty slot is item 0.
+// Reagent and ReagentCount are JSON arrays of 8 slots, read in slot order. An empty slot is item 0.
 func (t *spellTables) loadReagents(db *sql.DB) error {
 	return eachRow(db, `
 		SELECT s.SpellID, item.value, count.value
@@ -775,7 +775,7 @@ const enchantSlotsCTE = `
 
 // The equip spells (Effect 3) of each SpellItemEnchantment row that answer a hit, with the
 // E_ENCHANT_ITEM spell granting the enchant. Several spells can grant one enchant and several
-// enchants can share an equip spell; the lowest grant is the one kept, as enchantGrantEffects keeps it.
+// enchants can share an equip spell. The lowest grant is the one kept, as enchantGrantEffects keeps it.
 func (t *spellTables) loadEnchantGrants(db *sql.DB) error {
 	auras := make([]string, len(dbc.EnchantProcAuras))
 	for i, aura := range dbc.EnchantProcAuras {

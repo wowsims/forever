@@ -14,7 +14,7 @@ const resultWith = (...targets: Array<{ index: number }>) =>
 
 // A healer in raid slot 0 and nine target dummies after it. Unit indexes count the encounter target
 // first, so the healer is unit 1 and the dummies units 2-10. The result's player list leaves the
-// dummies out; only the raw party metrics carry them, under the names the sim gives them.
+// dummies out. Only the raw party metrics carry them, under the names the sim gives them.
 const HEALER_INDEX = 1;
 const healerMetrics = { name: 'Healer', unitIndex: HEALER_INDEX, pets: [{ name: 'Wolf', unitIndex: 11, pets: [] }] };
 const dummyMetrics = Array.from({ length: 9 }, (_, i) => ({ name: `Target Dummy ${i + 1}`, unitIndex: HEALER_INDEX + 1 + i, pets: [] }));

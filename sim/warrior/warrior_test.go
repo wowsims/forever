@@ -211,7 +211,7 @@ func TestWarriorShoutsForTheTierTwoBonus(t *testing.T) {
 	}
 }
 
-// The class option decides which rank's own copy the character sheet shows; both ranks stay registered.
+// The class option decides which rank's own copy the character sheet shows. Both ranks stay registered.
 func TestWarriorSheetShowsTheShoutRankTheOptionPicks(t *testing.T) {
 	for _, row := range []struct {
 		name         string
@@ -373,7 +373,7 @@ func TestWarriorShoutsOnlyWhenTheCategoryWillTakeIt(t *testing.T) {
 }
 
 // A warrior that never shouts shares the raid's copy of the rank the raid's state names, which keeps
-// the build phase the raid gave it; the other rank's copy stays off the sheet.
+// the build phase the raid gave it. The other rank's copy stays off the sheet.
 func TestRaidShoutKeepsItsBuildPhaseOnAWarriorThatNeverShouts(t *testing.T) {
 	const rank6, rank7 = "Battle Shout Rank 6 (External)", "Battle Shout Rank 7 (External)"
 	for _, row := range []struct {
@@ -1080,13 +1080,13 @@ func TestShieldHitsRollNeitherWindfuryTotemNorTheMainHandEnchant(t *testing.T) {
 }
 
 // Sweeping Strikes' copied hit 12723 rolls neither Nightblade's bolt nor Crusader and the normalized
-// hit 26654 rolls both; the copied hit with melee DefenseType rolls them too.
+// hit 26654 rolls both. The copied hit with melee DefenseType rolls them too.
 func TestSweepingStrikesCopiedHitRollsNoWeaponProc(t *testing.T) {
 	sim, war, _ := swordSpecSim(t, 1, &proto.RaidBuffs{}, crusader)
 	target := war.CurrentTarget
 
 	// The copied hit carries both hands' special bits, so Crusader's handler can raise the off-hand
-	// buff; the normalized hit is the main hand's.
+	// buff. The normalized hit is the main hand's.
 	holyStrength := []*core.Aura{war.GetAura("Holy Strength (MH)"), war.GetAura("Holy Strength (OH)")}
 	shadowBolt := war.GetSpell(core.ActionID{SpellID: 18211})
 	copied := war.GetSpell(core.ActionID{SpellID: sweepingStrikesHit})
@@ -1127,7 +1127,7 @@ func TestSweepingStrikesCopiedHitRollsNoWeaponProc(t *testing.T) {
 	}
 }
 
-// Sweeping Strikes' copied hit never rolls Windfury Totem; its normalized hit does.
+// Sweeping Strikes' copied hit never rolls Windfury Totem. Its normalized hit does.
 func TestSweepingStrikesCopiedHitRollsNoWindfuryTotem(t *testing.T) {
 	sim, war, _ := swordSpecSim(t, 2, &proto.RaidBuffs{WindfuryTotem: true}, 0)
 	target := war.CurrentTarget
@@ -1318,7 +1318,7 @@ func newThrowerSim(t *testing.T, consumes *proto.ConsumesSpec, explosiveID int32
 	return sim, war, queueCleave, queue, explosive
 }
 
-// Throwing an explosive with a cast drops a Heroic Strike or Cleave queued for the next swing; the
+// Throwing an explosive with a cast drops a Heroic Strike or Cleave queued for the next swing. The
 // instant sapper charge keeps it.
 func TestExplosiveDropsTheQueuedCleave(t *testing.T) {
 	for _, tc := range []struct {
@@ -1793,7 +1793,7 @@ func TestShieldSlamAddsTwiceTheBlockValue(t *testing.T) {
 }
 
 // An Execute that misses, is dodged or is parried uses none of the rage above its cost and refunds
-// nothing; a landed one uses all of it. The casts skip the cost, so only the extra rage moves.
+// nothing. A landed one uses all of it. The casts skip the cost, so only the extra rage moves.
 func TestExecuteSpendsItsExtraRageOnlyWhenItLands(t *testing.T) {
 	const executeID = 20662 // The top rank.
 	for _, c := range []struct {
@@ -1873,9 +1873,9 @@ func TestExecuteCastAttackRollsWindfuryTotem(t *testing.T) {
 	}
 }
 
-// Execute's cast attack always lands and deals no damage, so Iceblade Hacker's every-hit swing
-// damage answers it as well as the damage: two per landed Execute (EV-0272).
-func TestExecuteCastAttackCastsIcebladeHackersSwingDamage(t *testing.T) {
+// Execute's cast attack deals no damage, so Iceblade Hacker's every-hit swing damage answers only
+// the damage: one per landed Execute (EV-0272).
+func TestExecuteCastsIcebladeHackersSwingDamageOnce(t *testing.T) {
 	const executeID = 20662 // The top rank.
 	gear := googleProto.Clone(core.GetGearSet("../../ui/specs/warrior/dps/gear_sets", "p1_arms").GearSet).(*proto.EquipmentSpec)
 	gear.Items[mainHandSlot] = &proto.ItemSpec{Id: 13952}
@@ -1909,8 +1909,8 @@ func TestExecuteCastAttackCastsIcebladeHackersSwingDamage(t *testing.T) {
 		execute.SkipCastAndApplyEffects(sim, target)
 		stepPastBatch(t, sim)
 	}
-	if got := swingDamage.SpellMetrics[target.UnitIndex].Casts; got != 2*casts {
-		t.Errorf("%d landed Executes cast the swing damage %d times, want %d", casts, got, 2*casts)
+	if got := swingDamage.SpellMetrics[target.UnitIndex].Casts; got != casts {
+		t.Errorf("%d landed Executes cast the swing damage %d times, want %d", casts, got, casts)
 	}
 }
 

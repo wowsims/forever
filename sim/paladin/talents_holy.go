@@ -132,7 +132,7 @@ func (paladin *Paladin) applyInfusionOfLight() {
 		},
 	})
 
-	// The talent hears every spell crit and states no class flags; the tooltip names Holy Shock and
+	// The talent hears every spell crit and states no class flags. The tooltip names Holy Shock and
 	// Flash of Light.
 	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.InfusionOfLight.Rank(paladin.Talents.InfusionOfLight), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 		infusion.Activate(sim)
@@ -153,7 +153,7 @@ func (paladin *Paladin) applyIllumination() {
 	manaMetrics := paladin.NewManaMetrics(core.ActionID{SpellID: spellData.Illumination.Highest().ID})
 	refund := spellData.Illumination.EffectAt(3).FractionAt(paladin.Talents.Illumination)
 
-	// The talent hears every heal crit and states no class flags; the tooltip names the healing spells.
+	// The talent hears every heal crit and states no class flags. The tooltip names the healing spells.
 	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.Illumination.Rank(paladin.Talents.Illumination), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
 		paladin.AddMana(sim, float64(spell.Cost.BaseCost)*refund, manaMetrics)
 	})
@@ -200,8 +200,8 @@ func (paladin *Paladin) applyConsecratedGround() {
 
 // Holy Power - Increases the critical strike healing bonus of your Holy spells by 10/20/30/40/50%.
 //
-// The effect is A_MOD_CRITICAL_HEALING_AMOUNT on the Holy school. That aura multiplies the whole
-// critical heal, the 150% included, so 5/5 makes a heal crit 225%. Every paladin heal is Holy.
+// The effect is A_MOD_CRITICAL_HEALING_AMOUNT on the Holy school. It scales only the bonus over a
+// normal heal, so 5/5 makes a heal crit 1 + 0.5 x 1.5 = 175% (EV-0290). Every paladin heal is Holy.
 func (paladin *Paladin) applyHolyPower() {
 	if paladin.Talents.HolyPower == 0 {
 		return
@@ -209,7 +209,7 @@ func (paladin *Paladin) applyHolyPower() {
 
 	paladin.AddStaticMod(core.SpellModConfig{
 		ClassMask:  SpellMaskHealingSpells | SpellMaskLightsVigilHeal | SpellMaskLayOnHands,
-		Kind:       core.SpellMod_CritMultiplier_Pct,
+		Kind:       core.SpellMod_CritMultiplier_Flat,
 		FloatValue: spellData.HolyPower.FractionAt(paladin.Talents.HolyPower),
 	})
 }

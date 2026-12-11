@@ -46,7 +46,7 @@ var trackCreatureSpells = []spelldata.Ladder{
 }
 
 // One tracking at a time: a permanent self-buff, and the spell that swaps to it. Improved Tracking
-// raises effect 2, A_MOD_DAMAGE_DONE_VERSUS the tracked creature type; a target of no type or a
+// raises effect 2, A_MOD_DAMAGE_DONE_VERSUS the tracked creature type. A target of no type or a
 // mechanical one, which no Track names, gets no bonus.
 func (hunter *Hunter) registerTracking() {
 	mult := spellData.ImprovedTracking.MultiplierAt(hunter.Talents.ImprovedTracking)
@@ -131,7 +131,7 @@ func (hunter *Hunter) registerResourcefulness() {
 	buff := hunter.RegisterAura(spelldata.AuraConfig(resourcefulnessBuff))
 	spelldata.ParseEffects(&hunter.Character, buff, resourcefulnessBuff)
 
-	// The talent's proc flags (0x110) state melee and ranged abilities and no crit; the tooltip limits the
+	// The talent's proc flags (0x110) state melee and ranged abilities and no crit. The tooltip limits the
 	// trigger to those abilities' crits.
 	trigger := spelldata.ProcTrigger(&hunter.Character, rank,
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
@@ -143,7 +143,7 @@ func (hunter *Hunter) registerResourcefulness() {
 	hunter.MakeProcTriggerAura(trigger)
 }
 
-// The cooldown mod matches every trap's placement spell; the sim registers only the Immolation and
+// The cooldown mod matches every trap's placement spell. The sim registers only the Immolation and
 // Explosive Trap placements, and their shared category cooldown shortens with them.
 func (hunter *Hunter) registerSurvivalistsDiscipline() {
 	if hunter.Talents.SurvivalistsDiscipline == 0 {
@@ -155,7 +155,7 @@ func (hunter *Hunter) registerSurvivalistsDiscipline() {
 
 var striderKickRank = spellData.StriderKick.Highest()
 
-// Effect 1 is normalised weapon damage with no bonus; effect 2 is the share of it, 100%.
+// Effect 1 is normalised weapon damage with no bonus. Effect 2 is the share of it, 100%.
 var striderKickWeaponShare = striderKickRank.EffectN(2).Percent()
 
 func (hunter *Hunter) registerStriderKick() {
@@ -231,7 +231,7 @@ func (hunter *Hunter) registerLaceratingStrikes() {
 	trigger.Name = "Lacerating Strikes - Trigger"
 	trigger.ClassFlags = mongooseBiteRank.ClassFlags
 	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-		return spell.ActionID.SpellID == mongooseBiteRank.ID
+		return spellData.MongooseBite.Contains(spell)
 	}
 
 	hunter.MakeProcTriggerAura(trigger)

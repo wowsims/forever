@@ -47,7 +47,7 @@ const hawkOwnerUnarmedWeaponAP = 7.0
 // state neither. Both were read with Unleashed Fury 5/5 and Focused Fire 2/2, which reach the hawks,
 // so the swing here is before them.
 var hawkLogDamageMultiplier = spellData.UnleashedFury.MultiplierAt(5) * spellData.FocusedFire.MultiplierAt(2)
-var hawkSwingAverage = 0.153 * core.CreatureStatsByLevel[core.CharacterLevel].AutoAttackDps * 2.5 / hawkLogDamageMultiplier
+var hawkSwingAverage = 0.125 * core.CreatureStatsByLevel[core.CharacterLevel].AutoAttackDps * 2.5 / hawkLogDamageMultiplier
 
 var hawkSwing = core.Weapon{
 	BaseDamageMin:     hawkSwingAverage * (1 - 0.22),
@@ -58,7 +58,7 @@ var hawkSwing = core.Weapon{
 }
 
 // A hawk's swing follows its owner's ranged speed while it is up, a quiver's and Quick Shots'
-// included; Berserking's attack speed does not reach it in game. Its crit is the tamed pet's, the
+// included. Berserking's attack speed does not reach it in game. Its crit is the tamed pet's, the
 // higher of the owner's melee and ranged crit (inheritedCrit) with none from Agility. Its melee hit is
 // the tamed pet's (EV-0074).
 // TODO: the hawk takes the owner's expertise here, and in the logs a hawk's dodges fall with the owner's

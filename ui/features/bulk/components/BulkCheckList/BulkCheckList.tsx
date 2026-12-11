@@ -1,5 +1,5 @@
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 
 import type { SavedRef } from '../../model/builds/saved_refs';
 
@@ -7,6 +7,8 @@ export interface BulkCheckRow {
 	ref: SavedRef;
 	name: string;
 	summary: string;
+	/** The label's tooltip in place of the summary. A row with a `disabledReason` shows the reason instead. */
+	tooltip?: ReactNode;
 	checked: boolean;
 	duplicate: boolean;
 	/** A row with one shows unchecked and cannot be ticked, whatever `checked` says. */
@@ -14,10 +16,13 @@ export interface BulkCheckRow {
 }
 
 export interface BulkCheckListProps {
-	/** `presets` heads the presets and `duplicate` describes a row flagged `duplicate`; a list with no presets, or with no row flagged, leaves the string out. */
+	/**
+	 * `presets` heads the presets and `duplicate` describes a row flagged `duplicate`. A list with no presets, or with no
+	 * row flagged, leaves the string out.
+	 */
 	strings: { presets?: string; saved: string; empty: string; duplicate?: string };
-	/** The first row; null for a list with no current entry. */
-	current: { label: string; summary: string; checked: boolean; onCheckedChange: (checked: boolean) => void } | null;
+	/** The first row, or null for a list with no current entry. */
+	current: { label: string; summary: string; tooltip?: ReactNode; checked: boolean; onCheckedChange: (checked: boolean) => void } | null;
 	presets: readonly BulkCheckRow[];
 	saved: readonly BulkCheckRow[];
 	onCheckedChange: (ref: SavedRef, checked: boolean) => void;
@@ -28,6 +33,7 @@ interface CheckRowProps {
 	id: string;
 	label: string;
 	summary: string;
+	tooltip?: ReactNode;
 	checked: boolean;
 	duplicate?: boolean;
 	duplicateText?: string;
@@ -38,15 +44,16 @@ interface CheckRowProps {
 
 // The sr-only copies of the summary, the duplicate note and the reason describe the checkbox for screen readers, which
 // the label's tooltip does not reach.
-const CheckRow = ({ id, label, summary, checked, duplicate = false, duplicateText, disabledReason, onChange, testId }: CheckRowProps) => (
+const CheckRow = ({ id, label, summary, tooltip, checked, duplicate = false, duplicateText, disabledReason, onChange, testId }: CheckRowProps) => (
 	<>
 		<BooleanPicker
 			id={id}
 			className="wrap-anywhere"
 			label={label}
 			// An element, since a string tooltip is read as markup and the reason quotes a saved name.
-			labelTooltip={<>{disabledReason ?? summary}</>}
-			labelTooltipPlace={disabledReason ? 'right' : undefined}
+			labelTooltip={<>{disabledReason ?? tooltip ?? summary}</>}
+			labelTooltipPlace={disabledReason || tooltip ? 'right' : undefined}
+			hasFramedLabelTooltip={!disabledReason && !!tooltip}
 			layout="inline"
 			size="xs"
 			value={disabledReason ? false : checked}
@@ -88,6 +95,7 @@ export const BulkCheckList = ({ strings, current, presets, saved, onCheckedChang
 						id={`${idPrefix}-${key}-${index}`}
 						label={row.name}
 						summary={row.summary}
+						tooltip={row.tooltip}
 						checked={row.checked}
 						duplicate={row.duplicate}
 						duplicateText={strings.duplicate}
@@ -106,6 +114,7 @@ export const BulkCheckList = ({ strings, current, presets, saved, onCheckedChang
 					id={`${idPrefix}-current`}
 					label={current.label}
 					summary={current.summary}
+					tooltip={current.tooltip}
 					checked={current.checked}
 					onChange={current.onCheckedChange}
 					testId={testIds.current}

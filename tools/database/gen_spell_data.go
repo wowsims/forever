@@ -436,7 +436,7 @@ var imbueRankNumeral = regexp.MustCompile(` (?:I|II|III|IV|V|VI|VII|VIII|IX|X)$`
 // Instant Poison VI 11343 creates item 8928, whose use spell puts enchant 625 on the weapon, and the
 // enchant's combat spell slot casts 11337, the spell the sim registers. The use spell's effect is
 // E_360 on the trained poisons and E_ENCHANT_ITEM_TEMPORARY on the newer ones. The numeral in the
-// recipe's name is its rank, so the family is the name without it; a recipe with no rank subtext is
+// recipe's name is its rank, so the family is the name without it. A recipe with no rank subtext is
 // rank 1. Only lines no other class appears in are read, and a recipe whose chain ends in no combat
 // spell is no imbue.
 func discoverImbueFamilies(db *sql.DB, exclusive map[int32]bool) (map[string]map[int32][]rankCandidate, error) {
@@ -543,8 +543,8 @@ type triggeredRow struct {
 }
 
 // The spells a family's ranks trigger, numbered for its triggered ladder. Where every rank triggers
-// the same spell there is one row, rank 1; where each rank triggers its own, the row takes the
-// rank's number; anything else is numbered in id order.
+// the same spell there is one row, rank 1. Where each rank triggers its own, the row takes the
+// rank's number. Anything else is numbered in id order.
 func triggeredRows(db *sql.DB, l rankLadder) ([]triggeredRow, error) {
 	ranks := make([]int32, 0, len(l.Ranks))
 	for rank := range l.Ranks {
@@ -810,7 +810,7 @@ func effectIndicesOf(db *sql.DB, spellID int32) ([]int32, error) {
 }
 
 // Each curve as rank -> value. OperationType is 0 on all 640 rows in this build, meaning the point is
-// the value the rank is set to; anything else would modify the spell's own number instead, and is
+// the value the rank is set to. Anything else would modify the spell's own number instead, and is
 // dropped rather than guessed at, so the effect reads as having no curve.
 func traitCurves(db *sql.DB, defID int32) (map[int32]map[int32]float64, error) {
 	rows, err := db.Query(`
@@ -870,7 +870,7 @@ const petSkillLinesQuery = `
 	WHERE hn.Name_lang = ?
 	AND EXISTS (SELECT 1 FROM SkillLineAbility t WHERE t.SkillLine = h.SkillLine AND t.AcquireMethod = 0)`
 
-// The pet skill lines that carry the scaling spell; none for an empty name.
+// The pet skill lines that carry the scaling spell, none for an empty name.
 func petSkillLines(db *sql.DB, scaling string) (map[int32]bool, error) {
 	lines := map[int32]bool{}
 	if scaling == "" {
@@ -1264,7 +1264,7 @@ func castableOf(db *sql.DB, ids map[int32]bool) (int32, error) {
 }
 
 // The candidates that another candidate is swapped for by an A_OVERRIDE_ACTIONBAR_SPELLS aura. On
-// that aura the misc value is the spell being overridden and the base points is its replacement; a
+// that aura the misc value is the spell being overridden and the base points is its replacement. A
 // candidate is dropped only when the spell it stands in for is itself in the running, so a stand-in
 // whose base rank was never a candidate is left alone.
 func overrideReplacements(db *sql.DB, ids map[int32]bool) (map[int32]bool, error) {
@@ -1448,15 +1448,19 @@ func discoverClass(db *sql.DB, class dbc.DbcClass, pkg string, trees map[int]int
 		files[fmt.Sprintf("sim/%s/pet_families_auto_gen.go", pkg)] = petFile
 		roots = append(roots, petFamilyRoots(families)...)
 
-		arrows, arrowsSkipped, err := discoverArrows(db)
+		arrows, arrowsSkipped, err := discoverAmmo(db, itemSubclassArrow)
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("%s arrows: %w", pkg, err)
+		}
+		bullets, bulletsSkipped, err := discoverAmmo(db, itemSubclassBullet)
+		if err != nil {
+			return nil, nil, nil, fmt.Errorf("%s bullets: %w", pkg, err)
 		}
 		quivers, quiversSkipped, err := discoverQuivers(db)
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("%s quivers: %w", pkg, err)
 		}
-		ammoFile, err := renderAmmoFile(arrows, quivers, append(arrowsSkipped, quiversSkipped...))
+		ammoFile, err := renderAmmoFile(arrows, bullets, quivers, append(append(arrowsSkipped, bulletsSkipped...), quiversSkipped...))
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("%s ammo: %w", pkg, err)
 		}
@@ -1526,7 +1530,7 @@ func renderClassFile(pkg string, ladders []rankLadder, triggered map[string][]tr
 // number comes out of sim/core/spelldata.
 //
 // A family the talent tree prices is one spell whose per-rank numbers live in a curve, which is what
-// Talent reads; every other family is one spell per rank, which is Ranked. Both index by position,
+// Talent reads. Every other family is one spell per rank, which is Ranked. Both index by position,
 // so a ladder whose ranks are not 1..n would silently misnumber and is refused instead.
 func renderLadderClassFile(pkg string, ladders []rankLadder, triggered map[string][]triggeredRow, notGenerated string) ([]byte, error) {
 	var b strings.Builder

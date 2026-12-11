@@ -21,7 +21,13 @@ func ParsedSetBonus(rows ...*spelldata.Spell) core.ApplySetBonus {
 				attachSetBonusProc(character, setBonusAura, row)
 				continue
 			}
-			spelldata.ParseEffects(character, setBonusAura, row)
+			var opts []spelldata.ParseOpt
+			amountBonus, _ := row.AreaBonus()
+			// Count skips a multiplier effect, so it comes only with a factor.
+			if area := character.RegisterArea(core.ActionID{SpellID: row.ID}, proto.VersusEffectKind_VersusEffectKindEffect, amountBonus); area != 1 {
+				opts = append(opts, spelldata.Count(area))
+			}
+			spelldata.ParseEffects(character, setBonusAura, row, opts...)
 		}
 		setBonusAura.ExposeToAPL(rows[0].ID)
 	}

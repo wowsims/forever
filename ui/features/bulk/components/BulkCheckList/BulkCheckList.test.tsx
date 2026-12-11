@@ -26,7 +26,7 @@ describe('the bulk check lists', () => {
 				<EncounterListView
 					current={{ label: 'Current encounter', summary: '3:00 ±5s · 1 target', checked: true, onCheckedChange: vi.fn() }}
 					presets={[]}
-					saved={[row('Encounter copy', '5:00 ±5s · 1 target', false, { disabledReason: reason })]}
+					saved={[row('Encounter copy', '5:00 ±5s · 1 target', false, { disabledReason: reason, tooltip: <span>Encounter card</span> })]}
 					onCheckedChange={vi.fn()}
 				/>
 				<BulkBundleList
@@ -35,6 +35,7 @@ describe('the bulk check lists', () => {
 					onCheckedChange={vi.fn()}
 					onEdit={vi.fn()}
 					onDelete={vi.fn()}
+					onMove={vi.fn()}
 					testIds={{ list: 'bulk-bundles', row: 'bulk-bundle', current: 'bulk-bundle-current' }}
 				/>
 			</>,

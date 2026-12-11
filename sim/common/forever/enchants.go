@@ -88,6 +88,19 @@ func init() {
 		IsWeaponProc:   true,
 	}, nil)
 
+	// Enchant Weapon - Demonslaying
+	// EffectID: 912, Proc SpellID: 13907
+	// Permanently enchant a melee weapon to have a chance of stunning and doing heavy damage to demons.
+	// https://www.wowhead.com/forever/spell=13915
+	// Observed PPM in EV-0277.
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{
+		Name:           "Enchant Weapon - Demonslaying",
+		EnchantID:      912,
+		TriggerSpellID: 13907,
+		BuffSpellID:    13907,
+		IsWeaponProc:   true,
+	}, nil)
+
 	// Enchant Weapon - Icy Chill
 	// EffectID: 1894, Proc SpellID: 20005
 	// Permanently enchant a melee weapon to often chill the target reducing their movement and attack speed.
@@ -238,7 +251,7 @@ func init() {
 		})
 
 		// Enchant 3273 has two halves that both cast 46579, a combat spell and the Equip aura 46662. The
-		// 25 s lockout is 46662's proc recovery; the combat half has none in the game files, so the two
+		// 25 s lockout is 46662's proc recovery. The combat half has none in the game files, so the two
 		// halves share one.
 		// The roll and the lockout are taken in ExtraCondition: the handler runs a batch window later,
 		// and hits landing on the same timestamp would all pass a lockout consumed there.
@@ -314,7 +327,7 @@ func init() {
 	// Enchant Weapon - Revelation
 	// EffectID: 8217, Proc SpellID: 1248806
 	// The proc spell names no buff: each class with spells to crit has a Revelation of its own, and the
-	// wearer gets its class's, with that spell's class flags and charge. No rate in game files; the
+	// wearer gets its class's, with that spell's class flags and charge. No rate in game files. The
 	// enchant's effect entry carries the chance.
 	core.NewEnchantEffect(8217, func(agent core.Agent) {
 		character := agent.GetCharacter()

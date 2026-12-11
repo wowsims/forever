@@ -13,7 +13,8 @@ export const percentOf = (part: number, whole: number) => (part / whole) * 100;
 // Rounds away float noise like 3 × 0.1 = 0.30000000000000004.
 export const roundFloat = (value: number) => Math.round(value * 1e6) / 1e6;
 
-// What is left of `total` at the rate `completed` took `elapsed`, in `elapsed`'s unit; undefined before anything completes.
+// What is left of `total` at the rate `completed` took `elapsed`, in `elapsed`'s unit, or undefined before anything
+// completes.
 export const timeRemainingAtRate = (elapsed: number, completed: number, total: number): number | undefined =>
 	completed > 0 ? (elapsed / completed) * Math.max(0, total - completed) : undefined;
 
@@ -35,11 +36,11 @@ export const smoothSecondsRemaining = (shown: number | undefined, raw: number, d
 	return Math.max(0, counted + Math.max(glide, -MAX_EXTRA_DROP_PER_SECOND * dt));
 };
 
-/** Whole seconds, so the shown value ticks down every second; never under 1 s while running. */
+/** Whole seconds, so the shown value ticks down every second. It never goes under 1 s while running. */
 export const roundSecondsRemaining = (seconds: number): number => Math.max(MIN_SHOWN_SECONDS, Math.round(seconds));
 
-// The sim's standard two-sample significance test; every "are these two results actually
-// different" decision should go through this so thresholds never diverge.
+// The sim's standard two-sample significance test. Send every "are these two results actually
+// different" decision through it so thresholds never diverge.
 export function zTest(
 	n1: number,
 	avg1: number,

@@ -182,6 +182,9 @@ const REGULAR_DEFINITIONS: Partial<Record<keyof typeof DEFINITIONS, IconDefiniti
 
 export const hasRegularDefinition = (name: keyof typeof DEFINITIONS): boolean => name in REGULAR_DEFINITIONS;
 
-/** A name FontAwesome Free does not ship in regular renders solid; brands and base read the solid map, which holds the brand glyphs. */
+/**
+ * A name FontAwesome Free does not ship in regular renders solid. Brands and base read the solid map, which holds the
+ * brand glyphs.
+ */
 export const iconDefinition = (name: keyof typeof DEFINITIONS, style: IconStyle): IconDefinition =>
 	(style === 'regular' && REGULAR_DEFINITIONS[name]) || DEFINITIONS[name];

@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
@@ -23,6 +24,15 @@ func addAreaStats(opts *proto.ScalingItemProperties, areaType proto.AreaType, st
 		}
 	}
 	opts.AreaStats = append(opts.AreaStats, &proto.AreaStats{AreaType: areaType, Stats: maps.Clone(statMap)})
+}
+
+// What a folded equip spell grants in its bonus areas on top of the item's own stats. Each area's entry counts
+// on its own, so a spell that names two would count twice where the encounter is in both.
+func addAreaBonusStats(opts *proto.ScalingItemProperties, bonus core.AreaBonus, equipStats stats.Stats) {
+	if len(bonus.Areas) != 1 {
+		panic(fmt.Sprintf("an equip spell's area bonus names %v, and the area stats hold one area", bonus.Areas))
+	}
+	addAreaStats(opts, bonus.Areas[0], equipStats.Multiply(bonus.Multiplier-1).ToProtoMap())
 }
 
 // The stats a folded equip spell grants against creature types, one entry per mob type as the item's
@@ -169,7 +179,7 @@ func EffectStats(effect *proto.ItemEffect) map[int32]float64 {
 }
 
 // On a stacking effect the aura the trigger applies grants nothing itself, so its scaling options
-// resolve to an empty message; drop the whole map rather than ship an empty entry per state. A no-op
+// resolve to an empty message. This drops the whole map then, so no empty entry ships per state. A no-op
 // when anything did resolve.
 func dropEmptyScalingOptions(pe *proto.ItemEffect) {
 	for _, opt := range pe.ScalingOptions {
@@ -245,7 +255,7 @@ func resolveTriggerType(topType, spellID int) int {
 		}
 	}
 
-	// A dummy proc the server scripts states no trigger aura; the one that fires the resource gain
+	// A dummy proc the server scripts states no trigger aura. The one that fires the resource gain
 	// its tooltip names is a proc all the same. Idol of Longevity's 28847 names 28848.
 	if spelldata.Find(int32(spellID)).FiredSpell() != spelldata.Nil {
 		return ITEM_SPELLTRIGGER_CHANCE_ON_HIT
@@ -450,6 +460,9 @@ func MergeItemEffectsForAllStates(parsed *proto.UIItem) []*proto.ItemEffect {
 					parsed.ScalingOptions[0].Stats[stat] += value
 				}
 				addEquipSpellMobTypeStats(parsed.ScalingOptions[0], baseEff.SpellID)
+				if bonus, _ := spelldata.Find(int32(baseEff.SpellID)).AreaBonus(); len(bonus.Areas) > 0 {
+					addAreaBonusStats(parsed.ScalingOptions[0], bonus, equipStats)
+				}
 				continue
 			}
 		} else if baseEff.TriggerType != ITEM_SPELLTRIGGER_CHANCE_ON_HIT && baseEff.CoolDownMSec <= 0 {
@@ -529,7 +542,7 @@ func (d *DBC) foldEquipWeaponSkills() {
 	}
 }
 
-// The weapon skills the spell raises, in effect order; nil unless every effect of it is A_MOD_SKILL on a
+// The weapon skills the spell raises, in effect order, or nil unless every effect of it is A_MOD_SKILL on a
 // weapon skill line.
 func (d *DBC) weaponSkillsOnly(spellID int) []*proto.WeaponSkillValue {
 	effects := d.SpellEffects[spellID]
@@ -598,7 +611,7 @@ func (d *DBC) restatesOnly(itemID, spellID int, stated map[statedBonus]float64) 
 	return true
 }
 
-// The weapon skill or the stats against creature types the effect raises; nil for any other effect.
+// The weapon skill or the stats against creature types the effect raises, or nil for any other effect.
 func restatedBonuses(effect SpellEffect) []statedBonus {
 	if len(effect.EffectMiscValues) == 0 {
 		return nil

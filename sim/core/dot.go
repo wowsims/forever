@@ -109,7 +109,7 @@ func (dot *Dot) isImmuneBleed() bool {
 // find its own Dot up.
 const BleedAuraTag = "Bleed"
 
-// A rank does not land while a higher rank from the same caster is up on the unit; otherwise it ends
+// A rank does not land while a higher rank from the same caster is up on the unit. Otherwise it ends
 // the other ranks there before it starts.
 func (dot *Dot) replaceOtherRanks(sim *Simulation) bool {
 	if dot.higherRankActive() {
@@ -265,6 +265,18 @@ func (dot *Dot) CopyDotAndApply(sim *Simulation, originaldot *Dot) {
 	sim.AddPendingAction(dot.tickAction)
 }
 
+// Lets a running dot last extendBy longer and leaves its tick timer alone. A tick that now falls before the
+// end is dealt, so extensions shorter than a tick add up. An ended dot stays down.
+func (dot *Dot) ExtendExpiry(extendBy time.Duration) {
+	if !dot.IsActive() {
+		return
+	}
+
+	end := dot.expires + extendBy
+	dot.remainingTicks = int32((end - dot.tickAction.NextActionAt + dot.tickPeriod) / dot.tickPeriod)
+	dot.UpdateExpires(end)
+}
+
 // This is the incredibly cursed way of extending DoT durations.
 // Don't use unless you know what you're doing
 // It extends the duration, immediately recalculates the next tick and then fits as many ticks into the rest of
@@ -376,7 +388,7 @@ func (dot *Dot) periodicTick(sim *Simulation) {
 	}
 
 	// Dot might have been disabled in tick. For channeled spells, don't reschedule
-	// once all ticks are consumed; the aura may still be alive filling the GCD.
+	// once all ticks are consumed. The aura may still be alive filling the GCD.
 	if dot.IsActive() && (!dot.isChanneled || dot.remainingTicks > 0) {
 		dot.tickAction.NextActionAt = sim.CurrentTime + dot.tickPeriod
 		sim.AddPendingAction(dot.tickAction)

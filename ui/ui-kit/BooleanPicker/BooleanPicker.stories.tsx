@@ -50,8 +50,8 @@ export const Default: Story = {
 export const Reverse: Story = { args: { label: 'Dual Wield', reverse: true, layout: 'inline', value: true } };
 export const Inline: Story = { args: { label: 'Show All Stats', layout: 'inline' } };
 export const Disabled: Story = { args: { disabled: true, value: true } };
-// Tab reaches the disabled box, whose focus shows the reason on the label tooltip, right of the label text; Space leaves
-// it unticked.
+// Tab reaches the disabled box, whose focus shows the reason on the label tooltip, right of the label text. Space
+// leaves it unticked.
 export const DisabledFocusable: Story = {
 	args: {
 		label: 'Patchwerk copy',
