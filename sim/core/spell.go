@@ -157,9 +157,10 @@ type Spell struct {
 	hitRanges      []*hitRanges
 	splitHitRanges [][]*hitRanges
 
-	SpellMetrics      []SpellMetrics
-	splitSpellMetrics [][]SpellMetrics // Used to split metrics by some condition.
-	casts             int              // Sum of casts on all targets, for efficient CPM calculation
+	SpellMetrics       []SpellMetrics
+	splitSpellMetrics  [][]SpellMetrics     // Used to split metrics by some condition.
+	splitActionMetrics []splitActionMetrics // Each split's entry in the unit's metrics, found at its first doneIteration.
+	casts              int                  // Sum of casts on all targets, for efficient CPM calculation
 
 	// Performs the actions of this spell.
 	ApplyEffects ApplySpellResults
@@ -617,10 +618,8 @@ func (spell *Spell) finalize() {
 }
 
 func (spell *Spell) reset(sim *Simulation) {
-	for i := range spell.splitSpellMetrics {
-		for j := range spell.SpellMetrics {
-			spell.splitSpellMetrics[i][j] = SpellMetrics{}
-		}
+	for _, splitMetrics := range spell.splitSpellMetrics {
+		clear(splitMetrics)
 	}
 	spell.casts = 0
 	spell.creditedEntryPath = ""
@@ -664,12 +663,27 @@ func (spell *Spell) doneIteration() {
 	}
 
 	if len(spell.splitSpellMetrics) == 1 {
-		spell.Unit.Metrics.addSpellMetrics(spell, spell.ActionID, spell.SpellMetrics, spell.hitRanges)
+		spell.addSplitMetrics(0, spell.ActionID, spell.SpellMetrics, spell.hitRanges)
 	} else {
 		for i, spellMetrics := range spell.splitSpellMetrics {
-			spell.Unit.Metrics.addSpellMetrics(spell, spell.ActionID.WithTag(int32(i)), spellMetrics, spell.splitHitRanges[i])
+			spell.addSplitMetrics(i, spell.ActionID.WithTag(int32(i)), spellMetrics, spell.splitHitRanges[i])
 		}
 	}
+}
+
+func (spell *Spell) addSplitMetrics(split int, actionID ActionID, spellMetrics []SpellMetrics, ranges []*hitRanges) {
+	if spell.splitActionMetrics == nil {
+		spell.splitActionMetrics = make([]splitActionMetrics, len(spell.splitSpellMetrics))
+	}
+	entry := &spell.splitActionMetrics[split]
+	if entry.metrics == nil || entry.actionID != actionID {
+		entry.actionID = actionID
+		entry.metrics = spell.Unit.Metrics.spellActionMetrics(spell, actionID, spellMetrics, ranges)
+		if entry.metrics == nil {
+			return
+		}
+	}
+	spell.Unit.Metrics.addSpellMetrics(spell, entry.metrics, spellMetrics)
 }
 
 func (spell *Spell) rangesToRecord(target *Unit, value float64) *hitRanges {
