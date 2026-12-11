@@ -14,7 +14,7 @@ import { HunterSpecs } from '@sim/proto/spec_types';
 import type { CustomSection } from '@sim/spec_config';
 import { getEnumValues } from '@sim/utils/collections';
 
-// The arrows, as the Ammo enum lists them: each value is the arrow's item id, so the icon and the
+// The arrows and bullets, as the Ammo enum lists them: each value is the item id, so the icon and the
 // hover tooltip come from the item. Every ranged weapon is taken to fire them.
 export const AmmoInput = <SpecType extends HunterSpecs>() =>
 	InputHelpers.makeClassOptionsEnumIconInput<SpecType, HunterOptions_Ammo>({

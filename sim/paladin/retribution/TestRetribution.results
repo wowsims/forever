@@ -397,6 +397,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 954.45566
+  tps: 776.09501
+  dtps: 5.52085
+  hps: 40.252
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 955.85223
@@ -1353,28 +1362,28 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-JusticeArmor"
  value: {
-  dps: 848.75993
-  tps: 694.50724
-  dtps: 5.85822
-  hps: 40.31122
+  dps: 851.79389
+  tps: 696.40269
+  dtps: 5.30888
+  hps: 40.58085
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-JusticeBattlegear"
  value: {
-  dps: 942.53784
-  tps: 771.00558
-  dtps: 6.48919
-  hps: 41.95418
+  dps: 953.63394
+  tps: 780.02401
+  dtps: 6.48351
+  hps: 42.17866
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-JusticeBattleplate"
  value: {
-  dps: 861.53602
-  tps: 706.34559
-  dtps: 7.12904
-  hps: 41.74864
+  dps: 865.10134
+  tps: 709.18802
+  dtps: 6.83106
+  hps: 41.94545
  }
 }
 dps_results: {

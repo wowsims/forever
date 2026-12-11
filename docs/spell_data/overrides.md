@@ -9,7 +9,7 @@ do not state. One row per number:
 	Field:   PPM,
 	Value:   1,
 	Reason:  "Darkmoon Card: Maelstrom: column reads 100, tooltip says 'Chance to strike'",
-	Source:  "tbc-carryover",
+	Source:  "EV-0283",
 },
 ```
 

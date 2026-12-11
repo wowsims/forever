@@ -174,10 +174,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BattlegearofGlory"
  value: {
-  dps: 619.84417
-  tps: 2077.4259
-  dtps: 340.18086
-  hps: 47.42472
+  dps: 619.16664
+  tps: 2062.84087
+  dtps: 334.98117
+  hps: 47.4925
  }
 }
 dps_results: {
@@ -219,10 +219,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BattleplateofGlory"
  value: {
-  dps: 558.42817
-  tps: 1875.4326
-  dtps: 302.56503
-  hps: 46.5775
+  dps: 563.37846
+  tps: 1894.23717
+  dtps: 296.73972
+  hps: 46.81472
  }
 }
 dps_results: {
@@ -493,6 +493,15 @@ dps_results: {
   tps: 1816.98115
   dtps: 413.50603
   hps: 44.27306
+ }
+}
+dps_results: {
+ key: "TestProtectionWarrior-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 566.91758
+  tps: 1918.90136
+  dtps: 349.31778
+  hps: 46.88611
  }
 }
 dps_results: {
@@ -1177,6 +1186,15 @@ dps_results: {
   tps: 1918.02689
   dtps: 350.06938
   hps: 46.83527
+ }
+}
+dps_results: {
+ key: "TestProtectionWarrior-AllItems-FeatherstormLongbow-278219"
+ value: {
+  dps: 575.28129
+  tps: 1935.6025
+  dtps: 342.52933
+  hps: 46.68277
  }
 }
 dps_results: {

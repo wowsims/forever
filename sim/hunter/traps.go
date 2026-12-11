@@ -24,16 +24,17 @@ const trapCheckInterval = 400 * time.Millisecond
 const trapLateCheckChance = 0.24
 
 var immolationTrapRank = spellData.ImmolationTrap.Highest()
-var immolationTrapEffectRank = spellData.ImmolationTrapTriggered.Highest()
 var explosiveTrapRank = spellData.ExplosiveTrap.Highest()
 
-// The triggered ladder holds each rank's ground effect beside its trap, so the trap comes from the
-// tooltip, which names it first.
-var explosiveTrapEffectRank = explosiveTrapRank.Refs()[0]
-
+// Every rank, for downranking. A trap's effect comes from its tooltip, which names it first: Explosive Trap's
+// triggered ladder holds each rank's ground effect beside it.
 func (hunter *Hunter) registerTraps() {
-	hunter.registerImmolationTrap()
-	hunter.registerExplosiveTrap()
+	spellData.ImmolationTrap.Each(func(_ int32, rank *spelldata.Spell) {
+		hunter.registerImmolationTrap(rank, rank.Refs()[0])
+	})
+	spellData.ExplosiveTrap.Each(func(_ int32, rank *spelldata.Spell) {
+		hunter.registerExplosiveTrap(rank, rank.Refs()[0])
+	})
 }
 
 // The placement spell. The trap lies at the hunter's distance from the target when placed, so moving
@@ -62,14 +63,14 @@ func (hunter *Hunter) trapConfig(rank *spelldata.Spell, trigger *core.Spell) cor
 	return config
 }
 
-func (hunter *Hunter) registerImmolationTrap() {
-	tick := immolationTrapEffectRank.PeriodicEffect()
+func (hunter *Hunter) registerImmolationTrap(trapRank *spelldata.Spell, effectRank *spelldata.Spell) {
+	tick := effectRank.PeriodicEffect()
 
-	config := spelldata.SpellConfig(&hunter.Unit, immolationTrapEffectRank,
+	config := spelldata.SpellConfig(&hunter.Unit, effectRank,
 		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.RemoveFlags(core.SpellFlagAPL),
 		spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagPassiveSpell), spelldata.Triggered())
 	// Reports as the placement tagged 1, so the results show the trap and its burn in one row.
-	config.ActionID = core.ActionID{SpellID: immolationTrapRank.ID, Tag: 1}
+	config.ActionID = core.ActionID{SpellID: trapRank.ID, Tag: 1}
 	config.DamageMultiplier = 1
 	config.ThreatMultiplier = 1
 
@@ -77,12 +78,12 @@ func (hunter *Hunter) registerImmolationTrap() {
 	// limit it.
 	config.MaxRange = 0
 
-	config.Dot = spelldata.DotConfig(immolationTrapEffectRank, tick)
+	config.Dot = spelldata.DotConfig(effectRank, tick)
 	config.Dot.Aura.ActionID = config.ActionID
 	tickAPShare := trapTotalAPShare / float64(config.Dot.NumberOfTicks)
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
 		baseDamage := tick.Average() + tickAPShare*dot.Spell.RangedAttackPower(target)
-		dot.Spell.CalcAndDealPeriodicDamage(sim, target, baseDamage, immolationTrapEffectRank.TickOutcome(dot))
+		dot.Spell.CalcAndDealPeriodicDamage(sim, target, baseDamage, effectRank.TickOutcome(dot))
 	}
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -92,21 +93,21 @@ func (hunter *Hunter) registerImmolationTrap() {
 		}
 	}
 
-	hunter.RegisterSpell(hunter.trapConfig(immolationTrapRank, hunter.RegisterSpell(config)))
+	hunter.RegisterSpell(hunter.trapConfig(trapRank, hunter.RegisterSpell(config)))
 }
 
-func (hunter *Hunter) registerExplosiveTrap() {
-	hit := explosiveTrapEffectRank.EffectN(1)
+func (hunter *Hunter) registerExplosiveTrap(trapRank *spelldata.Spell, effectRank *spelldata.Spell) {
+	hit := effectRank.EffectN(1)
 	// Effect 2 casts the ground effect, whose ticks hit every enemy in it.
-	areaRank := explosiveTrapEffectRank.EffectN(2).Trigger()
+	areaRank := effectRank.EffectN(2).Trigger()
 	area := areaRank.EffectN(1)
 	tickDamage := area.Average()
 
-	config := spelldata.SpellConfig(&hunter.Unit, explosiveTrapEffectRank,
+	config := spelldata.SpellConfig(&hunter.Unit, effectRank,
 		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.RemoveFlags(core.SpellFlagAPL),
 		spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagPassiveSpell))
 	// Reports as the placement tagged 1, so the results show the trap, its hit and its ground effect in one row.
-	config.ActionID = core.ActionID{SpellID: explosiveTrapRank.ID, Tag: 1}
+	config.ActionID = core.ActionID{SpellID: trapRank.ID, Tag: 1}
 	config.DamageMultiplier = 1
 	config.ThreatMultiplier = 1
 	// The hit rolls its base once, below, and the attack power share not at all (EV-0134).
@@ -128,5 +129,5 @@ func (hunter *Hunter) registerExplosiveTrap() {
 		spell.AOEDot().Apply(sim)
 	}
 
-	hunter.RegisterSpell(hunter.trapConfig(explosiveTrapRank, hunter.RegisterSpell(config)))
+	hunter.RegisterSpell(hunter.trapConfig(trapRank, hunter.RegisterSpell(config)))
 }
