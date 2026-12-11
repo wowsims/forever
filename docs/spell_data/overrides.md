@@ -90,8 +90,8 @@ in `sim/common/shared` pin both halves on those three rows with a rate that exis
 `overrides.AreaBonuses` is the second table in the same file. It is for an effect whose tooltip says it is
 doubled in some kind of area, at a time of day or in water. Examples are Molten Fury's "This effect is doubled in
 Volcanic areas" and Moonwoven's "This effect is doubled at Night".
-The table covers such an effect only while the game files state no companion row for it. A row names the
-`proto.AreaType` values (any one of them counts), the factor on the effect's amounts and the factor on its duration.
+The table covers such an effect while the game files state no companion row for it. It also covers an effect whose
+companion row names no area and is linked by no other row. A row names the `proto.AreaType` values (any one of them counts), the factor on the effect's amounts and the factor on its duration.
 These go onto `Spell.AreaBonusTypes`, `AreaMultiplier` and `AreaDurationMultiplier`. `row.AreaBonus()` reads them as two
 `core.AreaBonus` values, which `character.RegisterArea` turns into the factors in the encounter and lists on the stats
 sheet. The override is stale once the spell states a `RequiredAreasID` of its own. The on-use stat actives that

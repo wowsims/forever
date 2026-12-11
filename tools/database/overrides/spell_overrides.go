@@ -201,7 +201,7 @@ var AreaBonuses = []AreaBonus{
 		Areas:              []proto.AreaType{proto.AreaType_AreaTypeNight},
 		Multiplier:         2,
 		DurationMultiplier: 1,
-		Reason:             "Moonwoven (Moonwoven Leggings): 'This effect is doubled at Night'; not in game files",
+		Reason:             "Moonwoven (Moonwoven Leggings): 'This effect is doubled at Night'; 1306160 states the amounts once more, and no row links it or states the time",
 		Source:             "tooltip",
 	},
 	{
@@ -209,7 +209,7 @@ var AreaBonuses = []AreaBonus{
 		Areas:              []proto.AreaType{proto.AreaType_AreaTypeDay},
 		Multiplier:         2,
 		DurationMultiplier: 1,
-		Reason:             "Dawnbloom (Dawnbloom Bracers): 'This effect is doubled during the Day'; not in game files",
+		Reason:             "Dawnbloom (Dawnbloom Bracers): 'This effect is doubled during the Day'; 1308024 states the amounts once more, and no row links it or states the time",
 		Source:             "tooltip",
 	},
 	{
@@ -217,7 +217,7 @@ var AreaBonuses = []AreaBonus{
 		Areas:              []proto.AreaType{proto.AreaType_AreaTypeNight},
 		Multiplier:         2,
 		DurationMultiplier: 1,
-		Reason:             "Spirit of Eskhandar 3pc: 'This effect is doubled at Night'; not in game files",
+		Reason:             "Spirit of Eskhandar 3pc: 'This effect is doubled at Night'; 1314829 states the crit once more, and no row links it or states the time",
 		Source:             "tooltip",
 	},
 	{
@@ -225,7 +225,7 @@ var AreaBonuses = []AreaBonus{
 		Areas:              []proto.AreaType{proto.AreaType_AreaTypeWater},
 		Multiplier:         2,
 		DurationMultiplier: 1,
-		Reason:             "Stillwater Striders: 'This effect is doubled while in or on Water'; not in game files",
+		Reason:             "Stillwater Striders: 'This effect is doubled while in or on Water'; 1308817 states the rating once more, and no row links it or states the water",
 		Source:             "tooltip",
 	},
 }

@@ -37675,7 +37675,7 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 1333463, SpellID: 1306158, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_HEALING_DONE, BasePoints: 22, PvpMult: 1, Misc: 126, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 			{ID: 1333469, SpellID: 1306158, Index: 1, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_DAMAGE_DONE, BasePoints: 7, PvpMult: 1, Misc: 126, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}}, // override: AreaBonus x2 (duration x1) in [AreaTypeNight] -- Moonwoven (Moonwoven Leggings): 'This effect is doubled at Night'; not in game files
+		}}, // override: AreaBonus x2 (duration x1) in [AreaTypeNight] -- Moonwoven (Moonwoven Leggings): 'This effect is doubled at Night'; 1306160 states the amounts once more, and no row links it or states the time
 	{ID: 1306267, Name: "Traveler's Mark", School: 1, Attr: [17]uint32{0: 0x80000000, 1: 0xc00, 2: 0x10000080, 3: 0x40000, 6: 0x4, 7: 0x2000000, 9: 0x1, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, CastTimeMs: 3000, DurationMs: 60000, MaxRange: 2, CooldownMs: 1800000, InterruptFlags: 1, AuraInterrupt: [2]uint32{0: 0x8},
 		Effects: []Effect{
 			{ID: 1333627, SpellID: 1306267, Type: dbcenums.E_SUMMON, BaseLevel: 60, PvpMult: 1, Misc: 257480, Misc2: 3077, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{87, 0}},
@@ -38241,7 +38241,7 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 1336305, SpellID: 1308023, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_HEALING_DONE, BasePoints: 18, PvpMult: 1, Misc: 126, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 			{ID: 1336306, SpellID: 1308023, Index: 1, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_DAMAGE_DONE, BasePoints: 6, PvpMult: 1, Misc: 126, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}}, // override: AreaBonus x2 (duration x1) in [AreaTypeDay] -- Dawnbloom (Dawnbloom Bracers): 'This effect is doubled during the Day'; not in game files
+		}}, // override: AreaBonus x2 (duration x1) in [AreaTypeDay] -- Dawnbloom (Dawnbloom Bracers): 'This effect is doubled during the Day'; 1308024 states the amounts once more, and no row links it or states the time
 	{ID: 1308027, Name: "Camping", School: 1, Attr: [17]uint32{0: 0x84000000, 2: 0x1, 3: 0x100000, 15: 0x2000}, DurationMs: 3600000,
 		Effects: []Effect{
 			{ID: 1336309, SpellID: 1308027, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_DUMMY, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
@@ -38312,7 +38312,7 @@ var generatedSpells = []Spell{
 	{ID: 1308816, Name: "Stillwater Striders", School: 1, Attr: [17]uint32{0: 0x401c0, 15: 0x2000}, SpellLevel: 60, AreaBonusTypes: []int32{13}, AreaMultiplier: 2, AreaDurationMultiplier: 1,
 		Effects: []Effect{
 			{ID: 1337557, SpellID: 1308816, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_RATING, BasePoints: 14, PvpMult: 1, Misc: 1792, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}}, // override: AreaBonus x2 (duration x1) in [AreaTypeWater] -- Stillwater Striders: 'This effect is doubled while in or on Water'; not in game files
+		}}, // override: AreaBonus x2 (duration x1) in [AreaTypeWater] -- Stillwater Striders: 'This effect is doubled while in or on Water'; 1308817 states the rating once more, and no row links it or states the water
 	{ID: 1308843, Name: "Hexcalibur", School: 32, Attr: [17]uint32{15: 0x2000}, SpellLevel: 60, DurationMs: 10000, MaxRange: 100, DefenseType: 1, DispelType: 1, ProcHint: core.ProcHintHeals,
 		Effects: []Effect{
 			{ID: 1337606, SpellID: 1308843, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_DAMAGE_DONE, BasePoints: 50, SPCoef: 1, PvpMult: 1, Misc: 126, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
@@ -38971,7 +38971,7 @@ var generatedSpells = []Spell{
 	{ID: 1314828, Name: "Spirit of Eskhandar", School: 1, Attr: [17]uint32{0: 0x401c0, 15: 0x2000}, SpellLevel: 60, AreaBonusTypes: []int32{12}, AreaMultiplier: 2, AreaDurationMultiplier: 1,
 		Effects: []Effect{
 			{ID: 1346784, SpellID: 1314828, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_CRIT_PCT, BasePoints: 1, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}}, // override: AreaBonus x2 (duration x1) in [AreaTypeNight] -- Spirit of Eskhandar 3pc: 'This effect is doubled at Night'; not in game files
+		}}, // override: AreaBonus x2 (duration x1) in [AreaTypeNight] -- Spirit of Eskhandar 3pc: 'This effect is doubled at Night'; 1314829 states the crit once more, and no row links it or states the time
 	{ID: 1314888, Name: "Poison Sting", School: 8, Attr: [17]uint32{0: 0x10, 3: 0x10000, 4: 0x800000, 8: 0x1000, 15: 0x2000}, SpellLevel: 1, DurationMs: 9000, MaxRange: 100, DefenseType: 1, DispelType: 4,
 		Effects: []Effect{
 			{ID: 1346887, SpellID: 1314888, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PERIODIC_DAMAGE, BasePoints: 27, PvpMult: 1, PeriodMs: 3000, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
