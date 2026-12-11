@@ -61,9 +61,9 @@ func TestApplyZoneAreas(t *testing.T) {
 	}
 }
 
-// The committed zones carry the game files' instance types. Onyxia's Lair (2159) sits on Kalimdor and is a raid only
-// through the Map that names it.
-func TestCommittedZoneInstanceTypes(t *testing.T) {
+// The committed zones carry the game files' instance types and parents. Onyxia's Lair (2159) sits on Kalimdor and is a
+// raid only through the Map that names it.
+func TestCommittedZoneInstanceTypesAndParents(t *testing.T) {
 	DatabasePath = "wowsims.db"
 	if _, err := os.Stat(DatabasePath); err != nil {
 		t.Skipf("no game files database at %s", DatabasePath)
@@ -84,6 +84,15 @@ func TestCommittedZoneInstanceTypes(t *testing.T) {
 	for id, zone := range committed.Zones {
 		if want := proto.InstanceType(types[id]); zone.InstanceType != want {
 			t.Errorf("zone %d (%s) reads %v, want %v", id, zone.Name, zone.InstanceType, want)
+		}
+	}
+	parented := ReadDatabaseFromJson(tools.ReadFile("../../assets/database/db.json"))
+	if err := LoadZoneParents(parented, helper); err != nil {
+		t.Fatal(err)
+	}
+	for id, zone := range committed.Zones {
+		if want := parented.Zones[id].ParentZoneId; zone.ParentZoneId != want {
+			t.Errorf("zone %d (%s) lies in %d, want %d", id, zone.Name, zone.ParentZoneId, want)
 		}
 	}
 }

@@ -48,7 +48,7 @@ export const MultiComboBox = ({
 	const groups = useMemo(() => groupValues(values), [values]);
 
 	const renderItem = (entry: EnumValueConfig) => (
-		<Combobox.Item key={entry.value} value={entry} className="ui-multi-combo-box-item" title={entry.tooltip}>
+		<Combobox.Item key={entry.value} value={entry} className="ui-multi-combo-box-item" title={entry.tooltip} data-nested={entry.nested ? '' : undefined}>
 			<span>{entry.name}</span>
 			<Combobox.ItemIndicator className="ui-multi-combo-box-indicator">
 				<Icon name="check" />

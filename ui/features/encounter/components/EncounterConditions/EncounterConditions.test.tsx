@@ -22,7 +22,10 @@ beforeAll(() =>
 	serveDatabase(
 		UIDatabase.create({
 			consumables: [ZONE_FLASK],
-			zones: [101, 102].map(id => ({ id, name: `Zone ${id}`, areaTypes: [AreaType.AreaTypeForestGrassland] })),
+			zones: [
+				...[101, 102].map(id => ({ id, name: `Zone ${id}`, areaTypes: [AreaType.AreaTypeForestGrassland] })),
+				{ id: 103, name: 'Area in 102', parentZoneId: 102, areaTypes: [AreaType.AreaTypeSwamp] },
+			],
 		}),
 	),
 );
@@ -90,6 +93,17 @@ describe('EncounterConditions', () => {
 
 		act(() => sim.encounter.setZone(102));
 		expect(countOf('encounter-zone')).toEqual(['1', 'positive']);
+	});
+
+	it('lists an area right under the zone it lies in, one step further in', async () => {
+		await mount();
+		await userEvent.click(within(field('encounter-zone').closest<HTMLElement>('[data-testid="encounter-zone"]')!).getByTestId('multi-combo-box-trigger'));
+		expect(screen.getAllByRole('option').map(option => [option.textContent, option.hasAttribute('data-nested')])).toEqual([
+			['common.custom', false],
+			['Zone 101', false],
+			['Zone 102', false],
+			['Area in 102', true],
+		]);
 	});
 
 	it('sets the mob type of every target, and drops a family the new type does not hold', async () => {

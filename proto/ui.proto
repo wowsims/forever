@@ -50,6 +50,8 @@ message UIZone {
 	// Every kind of area the zone counts as.
 	repeated AreaType area_types = 4;
 	InstanceType instance_type = 5;
+	// The zone this area lies in, by AreaTable id, when db.json lists that zone; 0 for none.
+	int32 parent_zone_id = 6;
 }
 message UINPC {
 	int32 id = 1;

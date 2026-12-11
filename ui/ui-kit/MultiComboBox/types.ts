@@ -6,6 +6,8 @@ export interface EnumValueConfig {
 	tooltip?: string;
 	/** The heading the option lists under. Options share a heading where their run is unbroken; one without lists unheaded. */
 	group?: string;
+	/** Lists one step further in, under the option above it. */
+	nested?: boolean;
 }
 
 export interface MultiComboBoxProps extends FieldFrameProps, ControlledProps<Array<number>> {

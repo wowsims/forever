@@ -104,6 +104,8 @@ export const Grouped: Story = {
 		values: [
 			{ name: 'Custom', value: 0 },
 			{ name: 'Hyjal Summit', value: 16597, group: 'Raids' },
+			{ name: 'Southern Peaks', value: 16587, group: 'Raids', nested: true },
+			{ name: 'The Undergrove', value: 16805, group: 'Raids', nested: true },
 			{ name: "Onyxia's Lair", value: 2159, group: 'Raids' },
 			{ name: 'Blackrock Depths', value: 1584, group: 'Dungeons' },
 			{ name: 'Scholomance', value: 2057, group: 'Dungeons' },

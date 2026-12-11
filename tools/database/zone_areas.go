@@ -87,6 +87,20 @@ func applyZoneAreas(zones map[int32]*proto.UIZone, members []areaGroupMember, ar
 	}
 }
 
+// Sets each zone's parent from the game files' AreaTable, when the parent is a zone too.
+func LoadZoneParents(db *WowDatabase, dbHelper *DBHelper) error {
+	parents, err := loadIDMap(dbHelper, `SELECT ID, ParentAreaID FROM AreaTable WHERE ParentAreaID != 0`, "area parents")
+	if err != nil {
+		return err
+	}
+	for id, zone := range db.Zones {
+		if _, listed := db.Zones[parents[id]]; listed {
+			zone.ParentZoneId = parents[id]
+		}
+	}
+	return nil
+}
+
 // Sets each zone's instance type from the game files' Map table.
 func LoadZoneInstanceTypes(db *WowDatabase, dbHelper *DBHelper) error {
 	types, err := LoadAreaInstanceTypes(dbHelper)

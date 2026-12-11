@@ -87,9 +87,17 @@
 		@apply px-2 pt-2 pb-1 font-semibold text-gray-400;
 	}
 
-	/* Options under a heading sit in from it. */
+	/* Options under a heading sit in from it, and a nested one further in. */
 	.ui-multi-combo-box-group-label ~ .ui-multi-combo-box-item {
 		@apply pl-4;
+	}
+
+	.ui-multi-combo-box-item[data-nested] {
+		@apply pl-6;
+	}
+
+	.ui-multi-combo-box-group-label ~ .ui-multi-combo-box-item[data-nested] {
+		@apply pl-8;
 	}
 
 	.ui-multi-combo-box-item {

@@ -28,11 +28,23 @@ const zoneGroup = (instanceType: InstanceType): (typeof ZONE_GROUPS)[number] => 
 };
 
 export const zoneConfig = (encounter: Encounter): MultiComboBoxConfig<Encounter> => {
-	const zones = encounter.sim.db
-		.getAllZones()
-		.filter(zone => zone.areaTypes.length > 0)
-		.map(zone => ({ zone, group: zoneGroup(zone.instanceType) }))
-		.sort((a, b) => ZONE_GROUPS.indexOf(a.group) - ZONE_GROUPS.indexOf(b.group) || a.zone.name.localeCompare(b.zone.name));
+	const listed = encounter.sim.db.getAllZones().filter(zone => zone.areaTypes.length > 0);
+	const byId = new Map(listed.map(zone => [zone.id, zone]));
+	// An area lists right under the zone it lies in, when that zone lists under the same heading.
+	const zones = listed
+		.map(zone => {
+			const group = zoneGroup(zone.instanceType);
+			const parent = byId.get(zone.parentZoneId);
+			const nested = parent !== undefined && zoneGroup(parent.instanceType) === group;
+			return { zone, group, nested, top: nested ? parent : zone };
+		})
+		.sort(
+			(a, b) =>
+				ZONE_GROUPS.indexOf(a.group) - ZONE_GROUPS.indexOf(b.group) ||
+				a.top.name.localeCompare(b.top.name) ||
+				Number(a.nested) - Number(b.nested) ||
+				a.zone.name.localeCompare(b.zone.name),
+		);
 	return {
 		id: 'encounter-zone',
 		label: i18n.t('settings_tab.encounter.zone.label'),
@@ -42,7 +54,12 @@ export const zoneConfig = (encounter: Encounter): MultiComboBoxConfig<Encounter>
 		single: true,
 		values: [
 			{ name: i18n.t('common.custom'), value: 0 },
-			...zones.map(({ zone, group }) => ({ name: zone.name, value: zone.id, group: i18n.t(`settings_tab.encounter.zone.groups.${group}`) })),
+			...zones.map(({ zone, group, nested }) => ({
+				name: zone.name,
+				value: zone.id,
+				group: i18n.t(`settings_tab.encounter.zone.groups.${group}`),
+				nested,
+			})),
 		],
 		storeField: 'encounter:*',
 		getValue: (subject: Encounter) => [subject.getZoneId()],
