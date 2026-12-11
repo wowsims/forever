@@ -2,6 +2,7 @@ package forever
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
@@ -10,10 +11,12 @@ import (
 )
 
 // Flasks of Natural Accuracy 274273, Aggression 274274, Precision 274275 and Swiftness 274276. The
-// second effect of each spell, an A_DUMMY, is the bonus the spell's text grants in Mount Hyjal, Hyjal
-// Summit and the Barrow Deeps, where the sim takes every fight to be. The auras after it name what the
-// bonus is and state 0 themselves.
+// second effect of each spell, an A_DUMMY, is the bonus the spell's text grants in
+// NaturalFlaskZones. The auras after it name what the bonus is and state 0 themselves.
 var NaturalFlasks = []int32{274273, 274274, 274275, 274276}
+
+// Mount Hyjal, Hyjal Summit and The Barrow Deeps, which only the flasks' tooltip names.
+var NaturalFlaskZones = []int32{616, 16597, 16871}
 
 func init() {
 	for _, itemID := range NaturalFlasks {
@@ -29,6 +32,9 @@ func init() {
 			aura := character.GetOrRegisterAura(config)
 
 			spelldata.ParseEffects(character, aura, row, spelldata.Effects(1))
+			if !slices.Contains(NaturalFlaskZones, character.Env.Encounter.ZoneID) {
+				return
+			}
 			bonus, err := NaturalFlaskZoneBonusOf(row, row.EffectN(2).Average())
 			if err != nil {
 				panic(err)

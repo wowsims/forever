@@ -246,6 +246,9 @@ export class Encounter {
 		return EncounterProto.create({
 			...ENCOUNTER_DEFAULTS,
 			targets: Array.from({ length: numTargets }, () => Encounter.defaultTargetProto()),
+			// Hyjal Summit, where the Natural flasks' zone bonus works, with its areas.
+			zoneId: 16597,
+			areaTypes: [AreaType.AreaTypeForestGrassland, AreaType.AreaTypeMountainous],
 			apiVersion: CURRENT_API_VERSION,
 		});
 	}

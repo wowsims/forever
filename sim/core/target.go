@@ -25,6 +25,9 @@ type Encounter struct {
 	// Every kind of area the fight is in, deduplicated, with the time of day, the season and the water.
 	AreaTypes []proto.AreaType
 
+	// The zone the fight is in, by AreaTable id. 0 is no zone.
+	ZoneID int32
+
 	// Value to multiply by, for damage spells which are subject to the aoe cap.
 	aoeCapMultiplier float64
 }
@@ -58,6 +61,7 @@ func NewEncounter(options *proto.Encounter) Encounter {
 		ExecuteProportion_20: max(options.ExecuteProportion_20, 0),
 		ExecuteProportion_35: max(options.ExecuteProportion_35, 0),
 		AreaTypes:            encounterAreaTypes(options),
+		ZoneID:               options.ZoneId,
 		AllTargets:           make([]*Target, 0, totalTargetCount),
 		ActiveTargets:        make([]*Target, 0, totalTargetCount),
 		AllTargetUnits:       make([]*Unit, 0, totalTargetCount),
