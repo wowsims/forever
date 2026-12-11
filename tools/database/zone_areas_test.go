@@ -96,3 +96,39 @@ func TestCommittedZoneInstanceTypesAndParents(t *testing.T) {
 		}
 	}
 }
+
+// A consumable's zone stats take in the areas of the zones they name, and only those.
+func TestExpandZoneStats(t *testing.T) {
+	db := NewWowDatabase()
+	db.Zones = map[int32]*proto.UIZone{
+		1: {Id: 1, Name: "Raid"},
+		2: {Id: 2, Name: "Area in the raid", ParentZoneId: 1},
+		3: {Id: 3, Name: "Other zone"},
+		4: {Id: 4, Name: "Area in the other zone", ParentZoneId: 3},
+	}
+	db.Consumables = map[int32]*proto.Consumable{9: {Id: 9, ZoneStats: []*proto.ZoneStats{{ZoneIds: []int32{1}}}}}
+
+	ExpandZoneStats(db)
+	if got := db.Consumables[9].ZoneStats[0].ZoneIds; !slices.Equal(got, []int32{1, 2}) {
+		t.Errorf("zone stats name %v, want the raid and its area", got)
+	}
+}
+
+// The committed zone stats hold the areas inside their zones already.
+func TestCommittedZoneStatsHoldTheirAreas(t *testing.T) {
+	committed := ReadDatabaseFromJson(tools.ReadFile("../../assets/database/db.json"))
+	want := map[int32][][]int32{}
+	for id, consumable := range committed.Consumables {
+		for _, entry := range consumable.ZoneStats {
+			want[id] = append(want[id], slices.Clone(entry.ZoneIds))
+		}
+	}
+	ExpandZoneStats(committed)
+	for id, consumable := range committed.Consumables {
+		for i, entry := range consumable.ZoneStats {
+			if !slices.Equal(entry.ZoneIds, want[id][i]) {
+				t.Errorf("consumable %d lists zones %v, want %v", id, want[id][i], entry.ZoneIds)
+			}
+		}
+	}
+}

@@ -68,7 +68,8 @@ export const familyState = (family: CreatureFamily, targets: ReadonlyArray<Targe
 
 export const areaState = (areaType: AreaType, areaTypes: ReadonlyArray<AreaType>): VersusMatch => countMatch(areaTypes.includes(areaType) ? 1 : 0, 1);
 
-export const zoneState = (zoneId: number, encounterZoneId: number): VersusMatch => countMatch(zoneId === encounterZoneId ? 1 : 0, 1);
+/** On while the encounter is in any of the zones: its own, or the one that holds it. */
+export const zoneState = (zoneId: number, encounterZones: ReadonlyArray<number>): VersusMatch => countMatch(encounterZones.includes(zoneId) ? 1 : 0, 1);
 
 export const namesVersus = (item: UIItem): boolean => item.mobTypes.length > 0 || item.creatureFamilies.length > 0 || item.areaTypes.length > 0;
 

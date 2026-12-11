@@ -45,8 +45,12 @@ export interface VersusBonusesViewProps {
 	bonuses: VersusBonusSet;
 	targets: ReadonlyArray<Target>;
 	areaTypes: ReadonlyArray<AreaType>;
-	/** The chosen consumables that grant stats in some zones, with the encounter's zone and each zone's name. */
-	zones: { consumables: ReadonlyArray<Consumable>; zoneId: number; zoneName: (zoneId: number) => string };
+	/** The chosen consumables that grant stats in some zones, with the encounter's zone and each zone's name and parent. */
+	zones: {
+		consumables: ReadonlyArray<Consumable>;
+		zoneId: number;
+		zoneOf: (zoneId: number) => { name: string; parentZoneId: number };
+	};
 	onToggle: (condition: VersusCondition, state: VersusState) => void;
 }
 
@@ -112,11 +116,16 @@ const effectLines = (effects: Array<VersusEffect>): Array<VersusLine> => {
 
 const uniqueSorted = (values: ReadonlyArray<number>): Array<number> => [...new Set(values)].sort((a, b) => a - b);
 
-const zoneGroups = ({ consumables, zoneId, zoneName }: VersusBonusesViewProps['zones']): Array<VersusGroup> =>
-	uniqueSorted(consumables.flatMap(consumable => consumable.zoneStats.flatMap(entry => entry.zoneIds))).map(zone => ({
+// One group per zone the stats name, leaving out the areas inside those zones, which the database lists beside them.
+const zoneGroups = ({ consumables, zoneId, zoneOf }: VersusBonusesViewProps['zones']): Array<VersusGroup> => {
+	const named = consumables.flatMap(consumable =>
+		consumable.zoneStats.flatMap(({ zoneIds }) => zoneIds.filter(zone => !zoneIds.includes(zoneOf(zone).parentZoneId))),
+	);
+	const inZones = [zoneId, zoneOf(zoneId).parentZoneId];
+	return uniqueSorted(named).map(zone => ({
 		key: `zone-${zone}`,
-		condition: { kind: 'zone', value: zone, label: zoneName(zone) },
-		match: zoneState(zone, zoneId),
+		condition: { kind: 'zone', value: zone, label: zoneOf(zone).name },
+		match: zoneState(zone, inZones),
 		on: 'setting',
 		lines: consumables.flatMap(consumable => {
 			const stats = consumable.zoneStats.filter(entry => entry.zoneIds.includes(zone)).flatMap(entry => statEntries(entry.stats));
@@ -133,6 +142,7 @@ const zoneGroups = ({ consumables, zoneId, zoneName }: VersusBonusesViewProps['z
 				: [];
 		}),
 	}));
+};
 
 const versusGroups = ({ bonuses, targets, areaTypes, zones }: Omit<VersusBonusesViewProps, 'onToggle'>): Array<VersusGroup> => {
 	const { versusEffects } = bonuses;
@@ -288,7 +298,14 @@ export const VersusBonuses = () => {
 	const toggle = useToggleCondition();
 	if (!bonuses.mobTypeBonuses.length && !bonuses.areaStats.length && !bonuses.versusEffects.length && !consumables.length) return null;
 
-	const zones = { consumables, zoneId, zoneName: (zone: number) => sim.db.getZone(zone)?.name ?? String(zone) };
+	const zones = {
+		consumables,
+		zoneId,
+		zoneOf: (zone: number) => {
+			const found = sim.db.getZone(zone);
+			return { name: found?.name ?? String(zone), parentZoneId: found?.parentZoneId ?? 0 };
+		},
+	};
 	return (
 		<AccordionItem value="versus" title={i18n.t('sidebar.character_stats.versus.title')} panelClassName="pb-1" testId="character-stats-group-versus">
 			<VersusBonusesView bonuses={bonuses} targets={targets} areaTypes={areaTypes} zones={zones} onToggle={toggle} />

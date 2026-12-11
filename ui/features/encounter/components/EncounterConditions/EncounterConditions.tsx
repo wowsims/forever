@@ -79,7 +79,7 @@ export const EncounterConditions = () => {
 						: kind === 'family'
 							? familyState(value, targets)
 							: kind === 'zone'
-								? zoneState(value, zoneId)
+								? zoneState(value, [zoneId])
 								: areaState(value, areaTypes);
 				return { ...bonus, active: state !== 'off' };
 			}),

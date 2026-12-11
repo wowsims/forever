@@ -98,9 +98,10 @@ func TestNaturalFlasksGrantStaminaAndTheirZoneBonus(t *testing.T) {
 	}
 }
 
-// With no zone, or in Onyxia's Lair 2159, Flask of Natural Aggression 274274 grants its Stamina alone.
+// With no zone, or in Onyxia's Lair 2159, Flask of Natural Aggression 274274 grants its Stamina alone. Fungi Forest
+// 17185 lies in The Barrow Deeps, so the bonus holds there.
 func TestNaturalFlaskZoneBonusNeedsItsZones(t *testing.T) {
-	for zoneID, active := range map[int32]bool{0: false, 2159: false, 616: true, 16597: true, 16871: true} {
+	for zoneID, active := range map[int32]bool{0: false, 2159: false, 616: true, 16597: true, 16871: true, 17185: true} {
 		gained := warriorWithFlask(t, 274274, zoneID).GetStats().Subtract(warriorWithFlask(t, 0, zoneID).GetStats())
 		if gained[stats.Stamina] == 0 {
 			t.Errorf("zone %d: no Stamina", zoneID)

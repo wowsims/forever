@@ -56,19 +56,27 @@ export const VERSUS_TARGETS = [
 
 export const VERSUS_AREA_TYPES = [AreaType.AreaTypeForestGrassland];
 
-const ZONE_NAMES: Record<number, string> = { 616: 'Mount Hyjal', 16597: 'Hyjal Summit', 16871: 'The Barrow Deeps' };
+const ZONES: Record<number, { name: string; parentZoneId: number }> = {
+	616: { name: 'Mount Hyjal', parentZoneId: 0 },
+	16597: { name: 'Hyjal Summit', parentZoneId: 0 },
+	16871: { name: 'The Barrow Deeps', parentZoneId: 0 },
+	17185: { name: 'Fungi Forest', parentZoneId: 16871 },
+};
 
-/** Flask of Natural Aggression in Hyjal Summit, which its zone bonus names beside Mount Hyjal and The Barrow Deeps. */
+/**
+ * Flask of Natural Aggression in Hyjal Summit, which its zone bonus names beside Mount Hyjal and The Barrow Deeps, with
+ * Fungi Forest inside The Barrow Deeps.
+ */
 export const VERSUS_ZONES = {
 	consumables: [
 		Consumable.create({
 			id: 274274,
 			name: 'Flask of Natural Aggression',
-			zoneStats: [{ zoneIds: [616, 16597, 16871], stats: { [Stat.StatCritRating]: 28 } }],
+			zoneStats: [{ zoneIds: [616, 16597, 16871, 17185], stats: { [Stat.StatCritRating]: 28 } }],
 		}),
 	],
 	zoneId: 16597,
-	zoneName: (zoneId: number) => ZONE_NAMES[zoneId] ?? String(zoneId),
+	zoneOf: (zoneId: number) => ZONES[zoneId] ?? { name: String(zoneId), parentZoneId: 0 },
 };
 
 const itemSource = (itemId: number) => ActionID.create({ rawId: { oneofKind: 'itemId', itemId } });

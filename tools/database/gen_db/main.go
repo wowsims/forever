@@ -366,6 +366,7 @@ func main() {
 	if err := database.LoadZoneParents(db, helper); err != nil {
 		log.Fatal(err)
 	}
+	database.ExpandZoneStats(db)
 	applyRepSources(db, factionNames)
 	db.WriteBinaryAndJson(fmt.Sprintf("%s/db.bin", dbDir), fmt.Sprintf("%s/db.json", dbDir))
 	database.UpdateItemFirstSeen(fmt.Sprintf("%s/item_first_seen.json", dbDir), db.Items, time.Now().Unix())

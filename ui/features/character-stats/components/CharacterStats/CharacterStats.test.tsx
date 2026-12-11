@@ -79,7 +79,7 @@ const renderSheet = ({
 			store,
 			db: {
 				getConsumable: (itemId: number) => consumables.find(consumable => consumable.id === itemId),
-				getZone: (zoneId: number) => ({ id: zoneId, name: VERSUS_ZONES.zoneName(zoneId) }),
+				getZone: (zoneId: number) => ({ id: zoneId, ...VERSUS_ZONES.zoneOf(zoneId) }),
 			},
 			getFilters: () => DatabaseFilters.clone(store.getState().sim.filters),
 			setFilters: (filters: DatabaseFilters) => patchSlice(store, 'sim', { filters: DatabaseFilters.clone(filters) }),
@@ -628,6 +628,15 @@ describe('CharacterStats bonuses against a kind of target', () => {
 				{ label: 'The Barrow Deeps', chip: 'Not set', state: 'off', lines: flask },
 			]),
 		);
+	});
+
+	it('lists no group for an area inside a named zone, and marks that zone on while the encounter is in the area', async () => {
+		const view = renderVersus({ finalStats: new Stats().toProto() }, { zoneId: 17185 }, VERSUS_ZONES.consumables);
+
+		await openVersusGroups(view);
+		await waitFor(() => expect(versusGroups(view).map(({ label, state }) => [label, state])).toEqual([['The Barrow Deeps', 'on']]));
+		openInactive(view, '2 inactive bonuses');
+		expect(versusGroups(view).map(({ label }) => label)).toEqual(['The Barrow Deeps', 'Mount Hyjal', 'Hyjal Summit']);
 	});
 
 	it('leaves the group out while the sim reports no bonus against any kind of target', () => {

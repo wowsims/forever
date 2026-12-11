@@ -2,7 +2,6 @@ package forever
 
 import (
 	"fmt"
-	"slices"
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
@@ -15,7 +14,8 @@ import (
 // NaturalFlaskZones. The auras after it name what the bonus is and state 0 themselves.
 var NaturalFlasks = []int32{274273, 274274, 274275, 274276}
 
-// Mount Hyjal, Hyjal Summit and The Barrow Deeps, which only the flasks' tooltip names.
+// Mount Hyjal, Hyjal Summit and The Barrow Deeps, which only the flasks' tooltip names. gen_db lists them as the
+// flasks' zone stats with the areas inside them.
 var NaturalFlaskZones = []int32{616, 16597, 16871}
 
 func init() {
@@ -32,7 +32,7 @@ func init() {
 			aura := character.GetOrRegisterAura(config)
 
 			spelldata.ParseEffects(character, aura, row, spelldata.Effects(1))
-			if !slices.Contains(NaturalFlaskZones, character.Env.Encounter.ZoneID) {
+			if !consumable.InZone(character.Env.Encounter.ZoneID) {
 				return
 			}
 			bonus, err := NaturalFlaskZoneBonusOf(row, row.EffectN(2).Average())
