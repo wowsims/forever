@@ -145,39 +145,3 @@ func (shaman *Shaman) registerFrostResistanceTotemSpell() {
 	shaman.registerBuffTotem(frostResistanceTotemRank, FireTotem,
 		buffs.NewSpellDataFrostResistanceTotemAura(&shaman.Unit, true, 0))
 }
-
-// The body is the only record of how the totem was modelled; shaman.HealingStreamTotem stays nil
-// until someone revisits totem slots.
-/* func (shaman *Shaman) registerHealingStreamTotemSpell() {
-	config := shaman.newTotemSpellConfig(3, 5394, SpellMaskBasicTotem, time.Second)
-	hsHeal := shaman.RegisterSpell(core.SpellConfig{
-		ActionID:         core.ActionID{SpellID: 5394},
-		SpellSchool:      core.SpellSchoolNature,
-		ProcMask:         core.ProcMaskEmpty,
-		Flags:            core.SpellFlagHelpful | core.SpellFlagNoOnCastComplete | SpellFlagInstant,
-		DamageMultiplier: 1,
-		CritMultiplier:   1,
-		ThreatMultiplier: 1,
-		ApplyEffects: func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			healing := 28 + spell.HealingPower(target)*0.08272
-			spell.CalcAndDealHealing(sim, target, healing, spell.OutcomeHealing)
-		},
-	})
-	config.Hot = core.DotConfig{
-		Aura: core.Aura{
-			Label: "HealingStreamHot",
-		},
-		NumberOfTicks: 150,
-		TickLength:    time.Second * 2,
-		OnTick: func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
-			hsHeal.Cast(sim, target)
-		},
-	}
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		shaman.TotemExpirations[WaterTotem] = sim.CurrentTime + time.Second*300
-		for _, agent := range shaman.Party.Players {
-			spell.Hot(&agent.GetCharacter().Unit).Activate(sim)
-		}
-	}
-	shaman.HealingStreamTotem = shaman.RegisterSpell(config)
-} */

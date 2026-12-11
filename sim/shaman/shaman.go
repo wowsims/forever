@@ -149,6 +149,7 @@ func (shaman *Shaman) Initialize() {
 	shaman.registerStrengthOfEarthTotemSpell()
 	shaman.registerGraceOfAirTotemSpell()
 	shaman.registerManaSpringTotemSpell()
+	shaman.registerHealingStreamTotemSpell()
 	shaman.registerTotemicRecallSpell()
 	shaman.registerShocks()
 
