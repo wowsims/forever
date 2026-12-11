@@ -8480,7 +8480,7 @@
 {"id":16805,"name":"The Undergrove","areaTypes":[5,7,8],"instanceType":2,"parentZoneId":16597},
 {"id":16842,"name":"Krol'dok Stronghold","areaTypes":[1,2,10],"instanceType":1},
 {"id":16848,"name":"Elderwild","parentZoneId":616},
-{"id":16870,"name":"Archimonde's Fall","areaTypes":[1,2]},
+{"id":16870,"name":"Archimonde's Fall","areaTypes":[1,2],"instanceType":1},
 {"id":16871,"name":"The Barrow Deeps","areaTypes":[7,8],"instanceType":2},
 {"id":16919,"name":"The Hall of Thanes","areaTypes":[7,8,10],"instanceType":1},
 {"id":16985,"name":"The Shaper's Terrace","parentZoneId":490},
