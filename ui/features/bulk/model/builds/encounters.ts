@@ -52,9 +52,9 @@ export const bulkEncounterEntries = (
 export const pickableBulkEncounters = (host: IndividualSimHost<any>): BulkEncounterEntry[] =>
 	bulkEncounterEntries(host.individualConfig.presets.encounters, storedSavedData(host, host.getSavedEncounterStorageKey(), SavedEncounter));
 
-// The proto version, the zone the areas came from and the target names change nothing the sim reads.
+// The proto version and the target names change nothing the sim reads.
 const encounterContentKey = keyedOnce((encounter: Encounter) =>
-	Encounter.toJsonString({ ...encounter, apiVersion: 0, zoneId: 0, targets: encounter.targets.map(target => ({ ...target, name: '' })) }),
+	Encounter.toJsonString({ ...encounter, apiVersion: 0, targets: encounter.targets.map(target => ({ ...target, name: '' })) }),
 );
 
 // The current encounter's ref: checked when listed, like every other encounter's.
