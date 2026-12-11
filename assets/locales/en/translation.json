@@ -3486,7 +3486,7 @@
 			},
 			"batch": {
 				"label": "Batch",
-				"tooltip": "The batch tab's current selection: the Drops sources, or the Combinations items."
+				"tooltip": "The batch tab's current selection: the Drops sources or the Combinations items, and the enchant presets."
 			}
 		},
 		"sixty_upgrades_ep": {

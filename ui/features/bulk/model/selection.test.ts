@@ -1,6 +1,8 @@
-import { ArmorType, Class, ItemSpec, ItemType } from '@generated/proto/common';
-import { BulkSelection, UIDatabase } from '@generated/proto/ui';
+import { saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
+import { ArmorType, Class, ItemSlot, ItemSpec, ItemType } from '@generated/proto/common';
+import { BulkEnchantPreset, BulkSelection, UIDatabase } from '@generated/proto/ui';
 import i18n from '@i18n/config';
+import type { Player } from '@sim/player/player';
 import { bulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
 import type { BulkMode } from '@sim/state/sim_store';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
@@ -24,6 +26,14 @@ const STRATHOLME = 'drop:2017:10440';
 
 const helmSpec = ItemSpec.create({ id: HELM.id, enchant: 2543 });
 const ringSpec = ItemSpec.create({ id: RING.id, randomSuffix: 12727 });
+const undead = BulkEnchantPreset.create({ name: 'Undead', slots: [{ slot: ItemSlot.ItemSlotBack, effectIds: [849] }], checked: true });
+const beasts = BulkEnchantPreset.create({ name: 'Beasts', slots: [{ slot: ItemSlot.ItemSlotHead, effectIds: [1503] }] });
+
+const savePresets = (player: Player<any>, ...presets: BulkEnchantPreset[]) =>
+	presets.forEach(preset => {
+		saveEnchantPreset(player, preset);
+		setEnchantPresetChecked(player, preset.name, preset.checked);
+	});
 
 beforeAll(() => serveDatabase(UIDatabase.create({ items: [HELM, RING, ROBE] })));
 
@@ -85,6 +95,20 @@ describe('bulkSelectionOf', () => {
 		expect(bulkSelectionOf(player).combinations?.items).toEqual([helmSpec]);
 	});
 
+	it.each<[BulkMode, boolean]>([
+		['drops', false],
+		['gear', false],
+		['builds', true],
+	])('reads every enchant preset with its tick in %s, as copies', async (mode, powerTools) => {
+		const player = await batchPlayer(mode, powerTools);
+		savePresets(player, undead, beasts);
+
+		const presets = bulkSelectionOf(player).enchantPresets?.presets;
+
+		expect(presets).toEqual([undead, beasts]);
+		expect(presets?.[0]).not.toBe(bulkState(player).enchantPresets[0]);
+	});
+
 	it('changes nothing when an empty selection is applied', async () => {
 		const viewer = await batchPlayer('drops');
 		setDropsSources(viewer, [STRATHOLME]);
@@ -136,6 +160,26 @@ describe('applyBulkSelection', () => {
 
 		expect(bulkState(viewer).items).toEqual([helmSpec]);
 		expect(vi.mocked(toastManager.add).mock.calls.map(([toast]) => toast.body)).toEqual([i18n.t('bulk_tab.notifications.items_unwearable', { count: 2 })]);
+	});
+
+	it('merges the enchant presets the selection holds, and leaves them as they are when it holds none', async () => {
+		const viewer = await batchPlayer('drops');
+		savePresets(viewer, beasts);
+
+		applyBulkSelection(viewer, BulkSelection.create({ drops: { sources: [SCHOLOMANCE] } }));
+		expect(bulkState(viewer).enchantPresets).toEqual([beasts]);
+
+		applyBulkSelection(viewer, BulkSelection.create({ enchantPresets: { presets: [undead] } }));
+		expect(bulkState(viewer).enchantPresets).toEqual([beasts, undead]);
+	});
+
+	it('unchecks every enchant preset for a part that holds none', async () => {
+		const viewer = await batchPlayer('drops');
+		savePresets(viewer, undead);
+
+		applyBulkSelection(viewer, BulkSelection.fromJson({ enchantPresets: {} }));
+
+		expect(bulkState(viewer).enchantPresets.map(preset => preset.checked)).toEqual([false]);
 	});
 
 	it('raises no toast when every item fits', async () => {

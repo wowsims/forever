@@ -127,3 +127,48 @@ export const setEnchantPresetChecked = (player: Player<any>, name: string, check
 		true,
 	);
 };
+
+// Slot and effect id pairs, so slot order, id order, repeated ids and empty slots do not count.
+const presetContent = (preset: BulkEnchantPreset) =>
+	[...new Set(preset.slots.flatMap(({ slot, effectIds }) => effectIds.map(id => `${slot}:${id}`)))].sort().join();
+
+const checkedNames = (presets: readonly BulkEnchantPreset[]) =>
+	presets
+		.filter(preset => preset.checked)
+		.map(preset => preset.name)
+		.join('\n');
+
+export const mergeEnchantPresets = (player: Player<any>, imported: readonly BulkEnchantPreset[]) => {
+	const { enchantPresets } = bulkState(player);
+	const merged = enchantPresets.map(preset => ({ ...preset, checked: false }));
+	for (const preset of imported) {
+		const name = preset.name.trim();
+		if (!name) continue;
+		const content = presetContent(preset);
+		const named = merged.find(saved => saved.name === name);
+		// If another preset holds the name with other content, the file's preset goes under "Name (k)": the first one
+		// that holds the same content, else the first free one.
+		const match =
+			!named || presetContent(named) === content
+				? named
+				: merged.find(
+						saved => saved.name.startsWith(`${name} (`) && /^\d+\)$/.test(saved.name.slice(name.length + 2)) && presetContent(saved) === content,
+					);
+		if (match) {
+			match.checked = preset.checked;
+			continue;
+		}
+		let free = name;
+		for (let k = 2; merged.some(saved => saved.name === free); k++) free = `${name} (${k})`;
+		merged.push(
+			BulkEnchantPreset.create({
+				name: free,
+				slots: preset.slots.filter(({ effectIds }) => effectIds.length).map(options => BulkEnchantSlotOptions.clone(options)),
+				checked: preset.checked,
+			}),
+		);
+	}
+
+	const poolChanged = checkedNames(merged) !== checkedNames(enchantPresets);
+	if (poolChanged || merged.length > enchantPresets.length) writeEnchantPresets(player, merged, poolChanged);
+};

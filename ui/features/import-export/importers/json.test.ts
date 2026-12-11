@@ -1,11 +1,13 @@
 import { addBulkItems, seedBulkPickerGroups } from '@features/bulk/model/gear/items';
 import { initBulk } from '@features/bulk/model/init';
 import { setBulkMode } from '@features/bulk/model/mode';
+import { saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
 import { APLRotation } from '@generated/proto/apl';
-import { ArmorType, ConsumesSpec, EquipmentSpec, ItemSpec, ItemType } from '@generated/proto/common';
+import { ArmorType, ConsumesSpec, EquipmentSpec, ItemSlot, ItemSpec, ItemType } from '@generated/proto/common';
 import { DatabaseFilters, IndividualSimSettings, SimSettings, StatFilters, UIDatabase } from '@generated/proto/ui';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
-import { bulkState, loadStoredBulkSettings, seedBulkSettings } from '@sim/settings/bulk_settings';
+import type { Player } from '@sim/player/player';
+import { bulkState, loadStoredBulkSettings, loadStoredEnchantPresets, seedBulkSettings } from '@sim/settings/bulk_settings';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { envelope, senderStatFilters, viewerFiltersWith, viewerStatFilters } from '@testing/sim/stat_filters';
 import { makeUIItem } from '@testing/storybook/fixtures/protos';
@@ -19,6 +21,12 @@ vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/work
 const HELM = makeUIItem({ id: 1000, name: 'Helm', type: ItemType.ItemTypeHead, armorType: ArmorType.ArmorTypeCloth, unique: false });
 const RING = makeUIItem({ id: 1001, name: 'Ring', type: ItemType.ItemTypeFinger, unique: false });
 const ringSpec = ItemSpec.create({ id: RING.id, enchant: 2543 });
+
+const saveChecked = (player: Player<any>, name: string, effectIds: number[]) => {
+	saveEnchantPreset(player, { name, slots: [{ slot: ItemSlot.ItemSlotBack, effectIds }] });
+	setEnchantPresetChecked(player, name, true);
+};
+const presetTicks = (player: Player<any>) => bulkState(player).enchantPresets.map(preset => [preset.name, preset.checked]);
 
 const document = (settings?: SimSettings) => IndividualSimSettings.toJsonString(envelope(settings));
 
@@ -172,6 +180,39 @@ describe('JSON_IMPORTER', () => {
 		expect(viewer.player.getTalentsString()).toBe('05');
 		expect(viewer.host.toProto().player?.rotation?.priorityList).toHaveLength(1);
 		expect(viewer.sim.encounter.getDuration()).toBe(123);
+		expect(bulkState(viewer.player).items).toEqual([ringSpec]);
+	});
+
+	it("merges the file's enchant presets into the viewer's and stores them", async () => {
+		const sender = await batchSim();
+		saveChecked(sender.player, 'Undead', [849]);
+		saveEnchantPreset(sender.player, { name: 'Beasts', slots: [{ slot: ItemSlot.ItemSlotBack, effectIds: [1503] }] });
+		const file = createSettingsJson(sender.host, [SimSettingCategories.Batch]);
+		const viewer = await batchSim();
+		saveChecked(viewer.player, 'Undead', [1889]);
+
+		await JSON_IMPORTER.onImport(viewer.host, file);
+
+		expect(JSON.parse(file).batch.enchantPresets.presets.map((preset: { name: string }) => preset.name)).toEqual(['Undead', 'Beasts']);
+		expect(presetTicks(viewer.player)).toEqual([
+			['Undead', false],
+			['Undead (2)', true],
+			['Beasts', false],
+		]);
+		expect(loadStoredEnchantPresets(viewer.player)?.presets).toEqual(bulkState(viewer.player).enchantPresets);
+	});
+
+	it('leaves the enchant presets as they are when the file holds none', async () => {
+		const sender = await batchSim();
+		addBulkItems(sender.player, [ringSpec], true);
+		const file = createSettingsJson(sender.host, [SimSettingCategories.Batch]);
+		const viewer = await batchSim();
+		saveChecked(viewer.player, 'Undead', [1889]);
+
+		await JSON_IMPORTER.onImport(viewer.host, file);
+
+		expect(JSON.parse(file).batch.enchantPresets).toBeUndefined();
+		expect(presetTicks(viewer.player)).toEqual([['Undead', true]]);
 		expect(bulkState(viewer.player).items).toEqual([ringSpec]);
 	});
 

@@ -193,8 +193,9 @@ The bulk sim crosses enchants through its checked enchant presets. `enchantPrese
 `BulkSettings.enchants` on every Gear and Drops request. Finger 1 stands for both rings, and Main Hand enchants go to
 both hands. The pool is derived, never stored, and sorted so preset order does not change the seed.
 
-The presets live in the bulk slice (`enchantPresets`, storage key `bulk-enchant-presets.v1`). Checking a preset, or
-saving or deleting a checked one, bumps the slice's `settings` counter so the combination count refreshes. Builds
+The presets live in the bulk slice (`enchantPresets`, storage key `bulk-enchant-presets.v1`). Checking a preset, saving
+or deleting a checked one, or a JSON import that changes the checked presets bumps the slice's `settings` counter so
+the combination count refreshes. Builds
 checks the same presets on its own (`bulk-build-enchant-presets.v1`) and pools them per slot on every bundle's gear
 set in `gear_setups.ts`. That pick holds preset names, so renaming a preset carries its pick over and deleting one
 drops it.
@@ -211,15 +212,25 @@ The JSON export's Batch category (`SimSettingCategories.Batch`) writes `Individu
 - It holds the selection of the mode the tab shows (`bulkRunMode`):
     - In Drops, the selected sources and the deselected item ids.
     - In Combinations, the picked items.
-    - In Builds, nothing.
+    - In Builds, no selection.
+- In every mode it holds all the enchant presets in stored order, each with its `checked` flag.
 - An empty part is not written, because it would clear the importer's selection. Drops with no source selected is
   empty, whatever items it has deselected.
-- An export with Batch selected always carries the field. With nothing selected the field is empty (`"batch": {}`), so
-  the file loads nothing on import.
+- An export with Batch selected always carries the field. With nothing selected and no enchant presets the field is
+  empty (`"batch": {}`), so the file loads nothing on import.
 - No run settings and no display state go in.
-- An import replaces each part the file holds and leaves an absent part as it is.
+- An import applies each part the file holds and leaves an absent part as it is.
     - Drops replaces the sources and the deselected items.
     - Combinations clears the picks, then adds the items. One toast counts the items the character cannot wear.
+    - The enchant presets merge into the local ones (`mergeEnchantPresets`), with one store write or none.
+- The enchant preset merge:
+    - It never overwrites or deletes a local preset.
+    - If a file preset's name and content match a local one, the local one takes the file's `checked` flag.
+    - If the name matches with other content, the preset goes under "Name (2)", "Name (3)" and so on. A local
+      "Name (k)" with the same content is reused first, so a second import of the same file adds nothing.
+    - Afterwards exactly the file's checked presets are checked.
+    - Content compares the slots and effect ids as sets. A slot with no effect ids does not count.
+    - The Builds picks stay as they are.
 - A file that holds only the batch loads nothing else. The importer skips `host.fromProto`, since an empty category list
   loads every category.
 - Links, SIML and the autosave never carry the batch:
@@ -228,6 +239,7 @@ The JSON export's Batch category (`SimSettingCategories.Batch`) writes `Individu
     - A link that names it (`b`) loads nothing for it.
 - The code:
     - `ui/features/bulk/model/selection.ts` reads and applies the selection.
+    - `ui/features/enchant-presets/model/enchant_presets.ts` merges the enchant presets.
     - `ui/features/import-export/exporters/json.ts` writes the block.
     - `ui/features/import-export/importers/json.ts` loads it.
     - SIML skips the field (`skip` in `sim/siml/forms.json`).

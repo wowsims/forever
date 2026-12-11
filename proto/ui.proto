@@ -666,7 +666,7 @@ message BulkCombinationsSelection {
 	repeated ItemSpec items = 1;
 }
 
-// The batch tab's selection in a JSON export. An import replaces each part the file holds and leaves an absent one as it is.
+// The batch tab's selection in a JSON export. An import applies each part the file holds and leaves an absent one as it is.
 message BulkSelection {
 	BulkDropsSelection drops = 1;
 	BulkCombinationsSelection combinations = 2;
