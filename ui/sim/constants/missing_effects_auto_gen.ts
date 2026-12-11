@@ -1707,6 +1707,18 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
+		266151, // Twisted Bough of the World Tree
+		[
+			"", // 1277950 - https://www.wowhead.com/forever/spell=1277950
+		]
+	],
+	[
+		266153, // Taldramir, the Whispering Wood
+		[
+			"Your healing spells have a chance to bestow a wisp onto your target which heals them for 720 health over 18s.   If brought below 20% health, it flourishes to instantly heal for its remaining potential.", // 1277872 - https://www.wowhead.com/forever/spell=1277872
+		]
+	],
+	[
 		267369, // Wolfsbane
 		[
 			"Sear the target with a vortex of blazing wind, dealing 49 Holystorm damage. Deals 3 times as much damage to Wolves and Worgen.", // 1282503 - https://www.wowhead.com/forever/spell=1282503
@@ -2314,6 +2326,18 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		280074, // Scalding Flamehoof
 		[
 			"Increases Fire damage taken by 14% and movement speed by 14% for 20s.", // 1309551 - https://www.wowhead.com/forever/spell=1309551
+		]
+	],
+	[
+		280207, // Amalgamation Splitter
+		[
+			"Split the target in two, inflicting 70 Shadow damage over 5s. Deals 3 times as much damage if applied while in front of the target.", // 1308463 - https://www.wowhead.com/forever/spell=1308463
+		]
+	],
+	[
+		280209, // Gloves of Stolen Divinity
+		[
+			"Increases the chance your Pick Pocket and Distract abilities are successful by 3%.", // 1307943 - https://www.wowhead.com/forever/spell=1307943
 		]
 	],
 	[
