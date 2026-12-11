@@ -2,6 +2,7 @@ package core
 
 import (
 	"math"
+	"math/bits"
 	"slices"
 	"time"
 
@@ -125,6 +126,11 @@ type Unit struct {
 
 	// Current stats, including temporary effects and dependencies.
 	stats stats.Stats
+	// Stats before the game floors attributes.
+	statsUnfloored stats.Stats
+	// Whether stats is statsUnfloored floored and statsUnfloored the dependencies' result on
+	// statsWithoutDeps, so a change need only recompute the stats it reaches.
+	statsInSync bool
 
 	// Provides stat dependency management behavior.
 	stats.StatDependencyManager
@@ -395,10 +401,11 @@ func (unit *Unit) AddOnTemporaryStatsChange(otsc OnTemporaryStatsChange) {
 }
 
 func (unit *Unit) AddStatsDynamic(sim *Simulation, bonus stats.Stats) {
-	unit.addStatsDynamic(sim, &bonus)
+	unit.addStatsDynamic(sim, &bonus, stats.SimStatsLen)
 }
 
-func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats) {
+// The bonus changes only the stat only names, unless only is SimStatsLen.
+func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats, only stats.Stat) {
 	if unit.Env == nil {
 		panic("Environment not constructed.")
 	} else if !unit.Env.IsFinalized() && !unit.Env.MeasuringStats {
@@ -408,17 +415,12 @@ func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats) {
 	unit.statsWithoutDeps.AddInplace(bonus)
 
 	if !unit.Env.MeasuringStats || unit.Env.State == Finalized {
-		// Recompute the full total rather than applying dependencies to the
-		// delta: flooring per-delta would drift on every aura gain/expire cycle.
-		old := &unit.stats
-		*bonus = unit.statsWithoutDeps
-		unit.StatDependencyManager.ApplyStatDependenciesInPlace(bonus)
-		bonus.FloorGameStatsInPlace()
-		for k := range bonus {
-			bonus[k], old[k] = bonus[k]-old[k], bonus[k]
-		}
+		// Recompute totals rather than applying dependencies to the delta: flooring per-delta would drift
+		// on every aura gain/expire cycle.
+		unit.recomputeStats(only, bonus)
 	} else {
 		unit.stats.AddInplace(bonus)
+		unit.statsInSync = false
 	}
 
 	if sim.Log != nil {
@@ -431,7 +433,43 @@ func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats) {
 func (unit *Unit) AddStatDynamic(sim *Simulation, stat stats.Stat, amount float64) {
 	var bonus stats.Stats
 	bonus[stat] = amount
-	unit.addStatsDynamic(sim, &bonus)
+	unit.addStatsDynamic(sim, &bonus, stat)
+}
+
+// Recomputes the totals and sets how each moved in delta. A change to root alone, or to a dependency into
+// root, moves only the stats the dependencies carry root's value to, so while the stats are in sync only
+// those are recomputed. Root SimStatsLen recomputes all.
+func (unit *Unit) recomputeStats(root stats.Stat, delta *stats.Stats) {
+	if root < stats.SimStatsLen && unit.statsInSync {
+		moved := unit.StatDependencyManager.ApplyStatDependenciesFrom(root, &unit.statsWithoutDeps, &unit.statsUnfloored)
+		for rest := moved; rest != 0; rest &= rest - 1 {
+			k := bits.TrailingZeros64(rest)
+			total := unit.statsUnfloored[k]
+			if stats.IsFlooredGameStat(stats.Stat(k)) {
+				total = math.Floor(total)
+			}
+			delta[k], unit.stats[k] = total-unit.stats[k], total
+		}
+		return
+	}
+
+	old := &unit.stats
+	unit.statsUnfloored = unit.statsWithoutDeps
+	unit.StatDependencyManager.ApplyStatDependenciesInPlace(&unit.statsUnfloored)
+	*delta = unit.statsUnfloored
+	delta.FloorGameStatsInPlace()
+	for k := range delta {
+		delta[k], old[k] = delta[k]-old[k], delta[k]
+	}
+	unit.statsInSync = unit.StatDependencyManager.IsFinalized()
+}
+
+// Works out statsUnfloored for the current stats and whether they are in sync. They are not when the
+// stats the unit starts an iteration with differ from what its dependencies make of statsWithoutDeps,
+// and then the next change recomputes all of them.
+func (unit *Unit) syncStats() {
+	unit.statsUnfloored = unit.ApplyStatDependencies(unit.statsWithoutDeps)
+	unit.statsInSync = unit.StatDependencyManager.IsFinalized() && unit.statsUnfloored.FloorGameStats() == unit.stats
 }
 
 var prepullActionID = ActionID{OtherID: proto.OtherAction_OtherActionPrepull}
@@ -491,8 +529,8 @@ func (unit *Unit) processDynamicBonus(sim *Simulation, bonus *stats.Stats) {
 func (unit *Unit) EnableDynamicStatDep(sim *Simulation, dep *stats.StatDependency) {
 	if unit.StatDependencyManager.EnableDynamicStatDep(dep) {
 		oldStats := unit.stats
-		unit.stats = unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
-		d := unit.stats.Subtract(oldStats)
+		var d stats.Stats
+		unit.recomputeStats(dep.Destination(), &d)
 		unit.processDynamicBonus(sim, &d)
 
 		if sim.Log != nil {
@@ -503,8 +541,8 @@ func (unit *Unit) EnableDynamicStatDep(sim *Simulation, dep *stats.StatDependenc
 func (unit *Unit) DisableDynamicStatDep(sim *Simulation, dep *stats.StatDependency) {
 	if unit.StatDependencyManager.DisableDynamicStatDep(dep) {
 		oldStats := unit.stats
-		unit.stats = unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
-		d := unit.stats.Subtract(oldStats)
+		var d stats.Stats
+		unit.recomputeStats(dep.Destination(), &d)
 		unit.processDynamicBonus(sim, &d)
 
 		if sim.Log != nil {
@@ -517,9 +555,8 @@ func (unit *Unit) UpdateDynamicStatDep(sim *Simulation, dep *stats.StatDependenc
 	dep.UpdateValue(newAmount)
 
 	if unit.Env.IsFinalized() {
-		oldStats := unit.stats
-		unit.stats = unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
-		statsChange := unit.stats.Subtract(oldStats)
+		var statsChange stats.Stats
+		unit.recomputeStats(dep.Destination(), &statsChange)
 		unit.processDynamicBonus(sim, &statsChange)
 
 		if sim.Log != nil {
@@ -984,6 +1021,7 @@ func (unit *Unit) finalize() {
 	unit.initialStats = unit.ApplyStatDependencies(unit.initialStatsWithoutDeps).FloorGameStats()
 	unit.statsWithoutDeps = unit.initialStatsWithoutDeps
 	unit.stats = unit.initialStats
+	unit.syncStats()
 
 	unit.updateReducedCritTakenPercent()
 	unit.initialPseudoStats = unit.PseudoStats
@@ -1024,6 +1062,7 @@ func (unit *Unit) reset(sim *Simulation, _ Agent) {
 	unit.ResetStatDeps()
 	unit.statsWithoutDeps = unit.initialStatsWithoutDeps
 	unit.stats = unit.initialStats
+	unit.syncStats()
 	unit.PseudoStats = unit.initialPseudoStats
 	unit.auraTracker.reset(sim)
 

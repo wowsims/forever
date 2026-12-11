@@ -11,6 +11,8 @@ import (
 
 type Stats [SimStatsLen]float64
 
+var _ [64 - SimStatsLen]struct{} // Sets of stats are the bits of a uint64.
+
 type Stat byte
 
 // Use internal representation instead of proto.Stat so we can add functions
@@ -373,6 +375,11 @@ var isFlooredGameStat = func() [SimStatsLen]bool {
 	}
 	return m
 }()
+
+// Whether the game stores the stat as a rounded-down integer.
+func IsFlooredGameStat(s Stat) bool {
+	return isFlooredGameStat[s]
+}
 
 // Rounds attributes down to integers, matching how the game stores them.
 // Must be applied after stat dependencies are resolved.
