@@ -97,6 +97,22 @@ export const Single: Story = {
 		await expect(input).toHaveValue('Volcanic');
 	},
 };
+export const Grouped: Story = {
+	args: {
+		single: true,
+		value: [0],
+		values: [
+			{ name: 'Custom', value: 0 },
+			{ name: 'Hyjal Summit', value: 16597, group: 'Raids' },
+			{ name: "Onyxia's Lair", value: 2159, group: 'Raids' },
+			{ name: 'Blackrock Depths', value: 1584, group: 'Dungeons' },
+			{ name: 'Scholomance', value: 2057, group: 'Dungeons' },
+			{ name: 'Warsong Gulch', value: 3277, group: 'Battlegrounds' },
+			{ name: 'Mount Hyjal', value: 616, group: 'Zones' },
+			{ name: 'Winterspring', value: 618, group: 'Zones' },
+		],
+	},
+};
 export const FitOptions: Story = { args: { fitOptions: true, values: MORE_AREAS, value: [1, 2, 7, 11] } };
 export const Disabled: Story = {
 	args: { value: [2, 3, 7], disabled: true },

@@ -1,10 +1,12 @@
 package database
 
 import (
+	"os"
 	"slices"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/tools"
 )
 
 // 9161 Forest, 9165 Mountainous, 9203 Volcanic, 9324 Cavernous; 9071 is a single zone.
@@ -56,5 +58,32 @@ func TestApplyZoneAreas(t *testing.T) {
 	}
 	if _, present := zones[99999]; present {
 		t.Error("an area the game files do not name became a zone")
+	}
+}
+
+// The committed zones carry the game files' instance types. Onyxia's Lair (2159) sits on Kalimdor and is a raid only
+// through the Map that names it.
+func TestCommittedZoneInstanceTypes(t *testing.T) {
+	DatabasePath = "wowsims.db"
+	if _, err := os.Stat(DatabasePath); err != nil {
+		t.Skipf("no game files database at %s", DatabasePath)
+	}
+	helper, err := NewDBHelper()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer helper.Close()
+	types, err := LoadAreaInstanceTypes(helper)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := proto.InstanceType(types[2159]); got != proto.InstanceType_InstanceTypeRaid {
+		t.Errorf("Onyxia's Lair reads %v, want a raid", got)
+	}
+	committed := ReadDatabaseFromJson(tools.ReadFile("../../assets/database/db.json"))
+	for id, zone := range committed.Zones {
+		if want := proto.InstanceType(types[id]); zone.InstanceType != want {
+			t.Errorf("zone %d (%s) reads %v, want %v", id, zone.Name, zone.InstanceType, want)
+		}
 	}
 }

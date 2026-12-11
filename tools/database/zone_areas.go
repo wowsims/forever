@@ -86,3 +86,15 @@ func applyZoneAreas(zones map[int32]*proto.UIZone, members []areaGroupMember, ar
 		}
 	}
 }
+
+// Sets each zone's instance type from the game files' Map table.
+func LoadZoneInstanceTypes(db *WowDatabase, dbHelper *DBHelper) error {
+	types, err := LoadAreaInstanceTypes(dbHelper)
+	if err != nil {
+		return err
+	}
+	for id, zone := range db.Zones {
+		zone.InstanceType = proto.InstanceType(types[id])
+	}
+	return nil
+}

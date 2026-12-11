@@ -1212,7 +1212,13 @@
 				"label": "Zone",
 				"empty": "No zone matches",
 				"open": "Show all zones",
-				"tooltip": "Will activate zone specific effects and also pre-select area type(s) that match this zone."
+				"tooltip": "Will activate zone specific effects and also pre-select area type(s) that match this zone.",
+				"groups": {
+					"raids": "Raids",
+					"dungeons": "Dungeons",
+					"battlegrounds": "Battlegrounds",
+					"zones": "Zones"
+				}
 			},
 			"area_types": {
 				"label": "Area",

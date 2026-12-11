@@ -1,5 +1,6 @@
 import type { BooleanPickerConfig, ChoiceFieldConfig, MultiComboBoxConfig } from '@features/inputs/configs';
 import { AreaType, CreatureFamily, MobType, type Target } from '@generated/proto/common';
+import { InstanceType } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { translateAreaType } from '@i18n/localization';
 import { targetMobType } from '@sim/proto/target';
@@ -9,11 +10,29 @@ import { trackEvent } from '../../../../../tracking/utils';
 import { modifyTargets, setMobType } from '../../../model/conditions';
 import { creatureFamilyValues, mobTypeEnumValues } from '../../TargetsPicker/utils/configs';
 
+// The zone list's headings, in the order the list shows them.
+const ZONE_GROUPS = ['raids', 'dungeons', 'battlegrounds', 'zones'] as const;
+
+const zoneGroup = (instanceType: InstanceType): (typeof ZONE_GROUPS)[number] => {
+	switch (instanceType) {
+		case InstanceType.InstanceTypeRaid:
+			return 'raids';
+		case InstanceType.InstanceTypeDungeon:
+			return 'dungeons';
+		case InstanceType.InstanceTypeBattleground:
+		case InstanceType.InstanceTypeArena:
+			return 'battlegrounds';
+		default:
+			return 'zones';
+	}
+};
+
 export const zoneConfig = (encounter: Encounter): MultiComboBoxConfig<Encounter> => {
 	const zones = encounter.sim.db
 		.getAllZones()
 		.filter(zone => zone.areaTypes.length > 0)
-		.sort((a, b) => a.name.localeCompare(b.name));
+		.map(zone => ({ zone, group: zoneGroup(zone.instanceType) }))
+		.sort((a, b) => ZONE_GROUPS.indexOf(a.group) - ZONE_GROUPS.indexOf(b.group) || a.zone.name.localeCompare(b.zone.name));
 	return {
 		id: 'encounter-zone',
 		label: i18n.t('settings_tab.encounter.zone.label'),
@@ -21,7 +40,10 @@ export const zoneConfig = (encounter: Encounter): MultiComboBoxConfig<Encounter>
 		emptyText: i18n.t('settings_tab.encounter.zone.empty'),
 		openLabel: i18n.t('settings_tab.encounter.zone.open'),
 		single: true,
-		values: [{ name: i18n.t('common.custom'), value: 0 }, ...zones.map(zone => ({ name: zone.name, value: zone.id }))],
+		values: [
+			{ name: i18n.t('common.custom'), value: 0 },
+			...zones.map(({ zone, group }) => ({ name: zone.name, value: zone.id, group: i18n.t(`settings_tab.encounter.zone.groups.${group}`) })),
+		],
 		storeField: 'encounter:*',
 		getValue: (subject: Encounter) => [subject.getZoneId()],
 		setValue: (subject: Encounter, [newValue]: Array<number>) => {

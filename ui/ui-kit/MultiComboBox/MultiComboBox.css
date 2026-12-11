@@ -83,6 +83,10 @@
 		@apply m-0 list-none p-0 ps-0;
 	}
 
+	.ui-multi-combo-box-group-label {
+		@apply px-2 pt-2 pb-1 font-semibold text-secondary;
+	}
+
 	.ui-multi-combo-box-item {
 		@apply m-0 flex cursor-pointer flex-row items-center gap-2 px-2 py-1 outline-none select-none;
 

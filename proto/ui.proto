@@ -49,6 +49,7 @@ message UIZone {
 	Expansion expansion = 3;
 	// Every kind of area the zone counts as.
 	repeated AreaType area_types = 4;
+	InstanceType instance_type = 5;
 }
 message UINPC {
 	int32 id = 1;
@@ -143,6 +144,15 @@ enum Expansion {
 	ExpansionCata = 4;
 	ExpansionMop = 5;
 	ExpansionForever = 6;
+}
+
+// The kind of map a zone is on, as the game files' Map.InstanceType numbers it.
+enum InstanceType {
+	InstanceTypeNone = 0;
+	InstanceTypeDungeon = 1;
+	InstanceTypeRaid = 2;
+	InstanceTypeBattleground = 3;
+	InstanceTypeArena = 4;
 }
 
 enum DungeonDifficulty {

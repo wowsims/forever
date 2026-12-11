@@ -2445,6 +2445,16 @@ func LoadDungeonZoneIDs(dbHelper *DBHelper) (map[int32]bool, error) {
 	`, "dungeon zones")
 }
 
+// The instance type of each area: that of the Map naming it in AreaTableID or of its ContinentID's Map, the higher of
+// the two. Onyxia's Lair and Blackrock Depths sit on a continent and are named by their instance's Map.
+func LoadAreaInstanceTypes(dbHelper *DBHelper) (map[int32]int32, error) {
+	return loadIDMap(dbHelper, `
+		SELECT at.ID, MAX(Map.InstanceType) FROM AreaTable AS at
+		JOIN Map ON at.ID = Map.AreaTableID OR at.ContinentID = Map.ID
+		GROUP BY at.ID
+	`, "area instance types")
+}
+
 // The item ids the ItemSet rows list as their sets' pieces.
 func LoadItemSetListedItems(dbHelper *DBHelper) (map[int32]bool, error) {
 	return loadIDSet(dbHelper, `

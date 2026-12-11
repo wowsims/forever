@@ -4325,10 +4325,29 @@
 								},
 								"tooltip": {
 									"type": "string"
+								},
+								"groups": {
+									"type": "object",
+									"properties": {
+										"raids": {
+											"type": "string"
+										},
+										"dungeons": {
+											"type": "string"
+										},
+										"battlegrounds": {
+											"type": "string"
+										},
+										"zones": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["raids", "dungeons", "battlegrounds", "zones"]
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "empty", "open", "tooltip"]
+							"required": ["label", "empty", "open", "tooltip", "groups"]
 						},
 						"area_types": {
 							"type": "object",

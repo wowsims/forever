@@ -8,6 +8,23 @@ import { useMemo, useRef } from 'react';
 
 import type { EnumValueConfig, MultiComboBoxProps } from './types';
 
+interface ValueGroup {
+	label: string;
+	items: Array<EnumValueConfig>;
+}
+
+// Each run of options that share a heading, or null when no option has one.
+const groupValues = (values: Array<EnumValueConfig>): Array<ValueGroup> | null => {
+	if (!values.some(entry => entry.group !== undefined)) return null;
+	const groups: Array<ValueGroup> = [];
+	for (const entry of values) {
+		const label = entry.group ?? '';
+		if (groups.at(-1)?.label !== label) groups.push({ label, items: [] });
+		groups[groups.length - 1].items.push(entry);
+	}
+	return groups;
+};
+
 // base-ui's combobox, with the picks as chips below the field, or the one pick in it.
 export const MultiComboBox = ({
 	value,
@@ -28,6 +45,16 @@ export const MultiComboBox = ({
 	const size = useControlSize(frameProps.size);
 
 	const selected = useMemo(() => values.filter(entry => value.includes(entry.value)), [values, value]);
+	const groups = useMemo(() => groupValues(values), [values]);
+
+	const renderItem = (entry: EnumValueConfig) => (
+		<Combobox.Item key={entry.value} value={entry} className="ui-multi-combo-box-item" title={entry.tooltip}>
+			<span>{entry.name}</span>
+			<Combobox.ItemIndicator className="ui-multi-combo-box-indicator">
+				<Icon name="check" />
+			</Combobox.ItemIndicator>
+		</Combobox.Item>
+	);
 
 	return (
 		<Field
@@ -37,7 +64,7 @@ export const MultiComboBox = ({
 			testId={testId ?? 'multi-combo-box-root'}>
 			<Combobox.Root<EnumValueConfig, boolean>
 				multiple={!single}
-				items={values}
+				items={groups ?? values}
 				value={single ? (selected[0] ?? null) : selected}
 				onValueChange={next => next && onChange([next].flat().map(entry => entry.value))}
 				itemToStringLabel={(entry: EnumValueConfig) => entry.name}
@@ -96,14 +123,16 @@ export const MultiComboBox = ({
 							<Combobox.Popup className="ui-multi-combo-box-popup">
 								<Combobox.Empty className="ui-multi-combo-box-empty">{emptyText}</Combobox.Empty>
 								<Combobox.List className="ui-multi-combo-box-list" data-testid="multi-combo-box-list">
-									{(entry: EnumValueConfig) => (
-										<Combobox.Item key={entry.value} value={entry} className="ui-multi-combo-box-item" title={entry.tooltip}>
-											<span>{entry.name}</span>
-											<Combobox.ItemIndicator className="ui-multi-combo-box-indicator">
-												<Icon name="check" />
-											</Combobox.ItemIndicator>
-										</Combobox.Item>
-									)}
+									{groups
+										? (group: ValueGroup) => (
+												<Combobox.Group key={group.label} items={group.items}>
+													{group.label && (
+														<Combobox.GroupLabel className="ui-multi-combo-box-group-label">{group.label}</Combobox.GroupLabel>
+													)}
+													<Combobox.Collection>{renderItem}</Combobox.Collection>
+												</Combobox.Group>
+											)
+										: renderItem}
 								</Combobox.List>
 							</Combobox.Popup>
 						</Combobox.Positioner>
