@@ -53,7 +53,7 @@ Take each wearer's damage events of the fights below. One wearer is a paladin on
   index on 2026-12-11 17:49 UTC: 93 reports, listed below
 - Game build: 1.60.1.71346. The reports are other players', so the hotfix each player ran is not recorded
 - Date: 2026-12-09 to 2026-12-11
-- Pull request: #N
+- Pull request: #1536
 
 The count is EV-0293 §Method.
 
