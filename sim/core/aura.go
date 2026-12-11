@@ -30,6 +30,9 @@ type OnTargetDeath func(aura *Aura, sim *Simulation, target *Unit)
 
 const Inactive = -1
 
+// The longest callback list an event copies onto the stack.
+const dispatchStackLen = 32
+
 // Aura lifecycle:
 //
 // myAura := unit.RegisterAura(myAuraConfig)
@@ -452,7 +455,7 @@ type auraTracker struct {
 	onTargetDiesAuras          []*Aura
 	onKillAuras                []*Aura
 
-	dispatchBuffers [][]*Aura // One copy of a callback list per event being handled, nested events included.
+	dispatchBuffers [][]*Aura // One copy of a callback list longer than dispatchStackLen per event being handled, nested events included.
 	dispatchDepth   int
 }
 
@@ -1009,8 +1012,15 @@ func removeBySwappingToBack[T any, U int | int32](arr []T, removeIdx U) []T {
 // The auras an event reaches: those in the list when it fires that are still active when their
 // turn comes. An aura gained while the event is handled first hears the next one. Callbacks
 // deactivate auras, which reorders the list, and fire events of their own, so each event walks
-// its own copy.
-func (at *auraTracker) beginDispatch(auras []*Aura) []*Aura {
+// its own copy: in the caller's stack array when the list fits, else in a buffer per nesting depth.
+func (at *auraTracker) beginDispatch(stack *[dispatchStackLen]*Aura, auras []*Aura) []*Aura {
+	if len(auras) <= len(stack) {
+		buffer := stack[:len(auras)]
+		for i, aura := range auras {
+			buffer[i] = aura
+		}
+		return buffer
+	}
 	if at.dispatchDepth == len(at.dispatchBuffers) {
 		at.dispatchBuffers = append(at.dispatchBuffers, nil)
 	}
@@ -1020,64 +1030,88 @@ func (at *auraTracker) beginDispatch(auras []*Aura) []*Aura {
 	return buffer
 }
 
-func (at *auraTracker) endDispatch() {
-	at.dispatchDepth--
+func (at *auraTracker) endDispatch(buffer []*Aura) {
+	if len(buffer) > dispatchStackLen {
+		at.dispatchDepth--
+	}
 }
 
 // Invokes the OnApplyEffects event for all tracked Auras.
 func (at *auraTracker) OnApplyEffects(sim *Simulation, target *Unit, spell *Spell) {
-	for _, aura := range at.beginDispatch(at.onApplyEffectsAuras) {
+	if len(at.onApplyEffectsAuras) == 0 {
+		return
+	}
+	var stack [dispatchStackLen]*Aura
+	auras := at.beginDispatch(&stack, at.onApplyEffectsAuras)
+	for _, aura := range auras {
 		if !aura.active {
 			continue
 		}
 		aura.OnApplyEffects(aura, sim, target, spell)
 	}
-	at.endDispatch()
+	at.endDispatch(auras)
 }
 
 // Invokes the OnCastComplete event for all tracked Auras.
 func (at *auraTracker) OnCastComplete(sim *Simulation, spell *Spell) {
-	for _, aura := range at.beginDispatch(at.onCastCompleteAuras) {
+	if len(at.onCastCompleteAuras) == 0 {
+		return
+	}
+	var stack [dispatchStackLen]*Aura
+	auras := at.beginDispatch(&stack, at.onCastCompleteAuras)
+	for _, aura := range auras {
 		if !aura.active {
 			continue
 		}
 		aura.OnCastComplete(aura, sim, spell)
 	}
-	at.endDispatch()
+	at.endDispatch(auras)
 }
 
 // Invokes the OnSpellHit event for all tracked Auras.
 func (at *auraTracker) OnSpellHitDealt(sim *Simulation, spell *Spell, result *SpellResult) {
-	for _, aura := range at.beginDispatch(at.onSpellHitDealtAuras) {
+	if len(at.onSpellHitDealtAuras) == 0 {
+		return
+	}
+	var stack [dispatchStackLen]*Aura
+	auras := at.beginDispatch(&stack, at.onSpellHitDealtAuras)
+	for _, aura := range auras {
 		// this check is to handle a case where auras are deactivated during iteration.
 		if !aura.active {
 			continue
 		}
 		aura.OnSpellHitDealt(aura, sim, spell, result)
 	}
-	at.endDispatch()
+	at.endDispatch(auras)
 }
 func (at *auraTracker) OnSpellHitTaken(sim *Simulation, spell *Spell, result *SpellResult) {
-	for _, aura := range at.beginDispatch(at.onSpellHitTakenAuras) {
+	if len(at.onSpellHitTakenAuras) == 0 {
+		return
+	}
+	var stack [dispatchStackLen]*Aura
+	auras := at.beginDispatch(&stack, at.onSpellHitTakenAuras)
+	for _, aura := range auras {
 		// this check is to handle a case where auras are deactivated during iteration.
 		if !aura.active {
 			continue
 		}
 		aura.OnSpellHitTaken(aura, sim, spell, result)
 	}
-	at.endDispatch()
+	at.endDispatch(auras)
 }
 func (at *auraTracker) OnCastResult(sim *Simulation, spell *Spell, result *SpellResult) {
 	if len(at.onCastResultAuras) == 0 {
 		return
 	}
-	for _, aura := range at.beginDispatch(at.onCastResultAuras) {
+	var stack [dispatchStackLen]*Aura
+	auras := at.beginDispatch(&stack, at.onCastResultAuras)
+	for _, aura := range auras {
 		if !aura.active {
 			continue
 		}
 		aura.OnCastResult(aura, sim, spell, result)
 	}
-	at.endDispatch()
+	at.endDispatch(auras)
 }
 
 // Invokes the OnPeriodicDamage
@@ -1085,44 +1119,64 @@ func (at *auraTracker) OnCastResult(sim *Simulation, spell *Spell, result *Spell
 //	As a debuff when target is being hit by dot.
 //	As a buff when caster's dots are ticking.
 func (at *auraTracker) OnPeriodicDamageDealt(sim *Simulation, spell *Spell, result *SpellResult) {
-	for _, aura := range at.beginDispatch(at.onPeriodicDamageDealtAuras) {
+	if len(at.onPeriodicDamageDealtAuras) == 0 {
+		return
+	}
+	var stack [dispatchStackLen]*Aura
+	auras := at.beginDispatch(&stack, at.onPeriodicDamageDealtAuras)
+	for _, aura := range auras {
 		if !aura.active {
 			continue
 		}
 		aura.OnPeriodicDamageDealt(aura, sim, spell, result)
 	}
-	at.endDispatch()
+	at.endDispatch(auras)
 }
 func (at *auraTracker) OnPeriodicDamageTaken(sim *Simulation, spell *Spell, result *SpellResult) {
-	for _, aura := range at.beginDispatch(at.onPeriodicDamageTakenAuras) {
+	if len(at.onPeriodicDamageTakenAuras) == 0 {
+		return
+	}
+	var stack [dispatchStackLen]*Aura
+	auras := at.beginDispatch(&stack, at.onPeriodicDamageTakenAuras)
+	for _, aura := range auras {
 		if !aura.active {
 			continue
 		}
 		aura.OnPeriodicDamageTaken(aura, sim, spell, result)
 	}
-	at.endDispatch()
+	at.endDispatch(auras)
 }
 
 // Invokes the OnHeal event for all tracked Auras.
 func (at *auraTracker) OnHealDealt(sim *Simulation, spell *Spell, result *SpellResult) {
-	for _, aura := range at.beginDispatch(at.onHealDealtAuras) {
+	if len(at.onHealDealtAuras) == 0 {
+		return
+	}
+	var stack [dispatchStackLen]*Aura
+	auras := at.beginDispatch(&stack, at.onHealDealtAuras)
+	for _, aura := range auras {
 		// this check is to handle a case where auras are deactivated during iteration.
 		if !aura.active {
 			continue
 		}
 		aura.OnHealDealt(aura, sim, spell, result)
 	}
-	at.endDispatch()
+	at.endDispatch(auras)
 }
 func (at *auraTracker) OnHealTaken(sim *Simulation, spell *Spell, result *SpellResult) {
-	for _, aura := range at.beginDispatch(at.onHealTakenAuras) {
+	if len(at.onHealTakenAuras) == 0 {
+		return
+	}
+	var stack [dispatchStackLen]*Aura
+	auras := at.beginDispatch(&stack, at.onHealTakenAuras)
+	for _, aura := range auras {
 		// this check is to handle a case where auras are deactivated during iteration.
 		if !aura.active {
 			continue
 		}
 		aura.OnHealTaken(aura, sim, spell, result)
 	}
-	at.endDispatch()
+	at.endDispatch(auras)
 }
 
 // Invokes the OnPeriodicHeal
@@ -1130,52 +1184,77 @@ func (at *auraTracker) OnHealTaken(sim *Simulation, spell *Spell, result *SpellR
 //	As a debuff when target is being hit by dot.
 //	As a buff when caster's dots are ticking.
 func (at *auraTracker) OnPeriodicHealDealt(sim *Simulation, spell *Spell, result *SpellResult) {
-	for _, aura := range at.beginDispatch(at.onPeriodicHealDealtAuras) {
+	if len(at.onPeriodicHealDealtAuras) == 0 {
+		return
+	}
+	var stack [dispatchStackLen]*Aura
+	auras := at.beginDispatch(&stack, at.onPeriodicHealDealtAuras)
+	for _, aura := range auras {
 		if !aura.active {
 			continue
 		}
 		aura.OnPeriodicHealDealt(aura, sim, spell, result)
 	}
-	at.endDispatch()
+	at.endDispatch(auras)
 }
 func (at *auraTracker) OnPeriodicHealTaken(sim *Simulation, spell *Spell, result *SpellResult) {
-	for _, aura := range at.beginDispatch(at.onPeriodicHealTakenAuras) {
+	if len(at.onPeriodicHealTakenAuras) == 0 {
+		return
+	}
+	var stack [dispatchStackLen]*Aura
+	auras := at.beginDispatch(&stack, at.onPeriodicHealTakenAuras)
+	for _, aura := range auras {
 		if !aura.active {
 			continue
 		}
 		aura.OnPeriodicHealTaken(aura, sim, spell, result)
 	}
-	at.endDispatch()
+	at.endDispatch(auras)
 }
 
 func (at *auraTracker) OnEncounterStart(sim *Simulation) {
-	for _, aura := range at.beginDispatch(at.onEncounterStartAuras) {
+	if len(at.onEncounterStartAuras) == 0 {
+		return
+	}
+	var stack [dispatchStackLen]*Aura
+	auras := at.beginDispatch(&stack, at.onEncounterStartAuras)
+	for _, aura := range auras {
 		if !aura.active {
 			continue
 		}
 		aura.OnEncounterStart(aura, sim)
 	}
-	at.endDispatch()
+	at.endDispatch(auras)
 }
 
 func (at *auraTracker) OnTargetDies(sim *Simulation, target *Unit) {
-	for _, aura := range at.beginDispatch(at.onTargetDiesAuras) {
+	if len(at.onTargetDiesAuras) == 0 {
+		return
+	}
+	var stack [dispatchStackLen]*Aura
+	auras := at.beginDispatch(&stack, at.onTargetDiesAuras)
+	for _, aura := range auras {
 		if !aura.active {
 			continue
 		}
 		aura.OnTargetDies(aura, sim, target)
 	}
-	at.endDispatch()
+	at.endDispatch(auras)
 }
 
 func (at *auraTracker) OnKill(sim *Simulation, target *Unit) {
-	for _, aura := range at.beginDispatch(at.onKillAuras) {
+	if len(at.onKillAuras) == 0 {
+		return
+	}
+	var stack [dispatchStackLen]*Aura
+	auras := at.beginDispatch(&stack, at.onKillAuras)
+	for _, aura := range auras {
 		if !aura.active {
 			continue
 		}
 		aura.OnKill(aura, sim, target)
 	}
-	at.endDispatch()
+	at.endDispatch(auras)
 }
 
 func (at *auraTracker) GetMetricsProto() []*proto.AuraMetrics {
