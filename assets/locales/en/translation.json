@@ -1449,6 +1449,7 @@
 				"source_count_other": "{{count}} sources",
 				"items_of": "{{selected}} of {{total}} items",
 				"sources_of": "{{selected}} of {{total}} sources",
+				"sources_selected_of": "{{selected}} of {{total}} sources selected",
 				"remove": "Remove {{name}}",
 				"show_source": "Show {{name}} in the source list",
 				"sources_selected": "Selected: {{names}}",

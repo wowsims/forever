@@ -5159,6 +5159,9 @@
 								"sources_of": {
 									"type": "string"
 								},
+								"sources_selected_of": {
+									"type": "string"
+								},
 								"remove": {
 									"type": "string"
 								},
@@ -5258,6 +5261,7 @@
 								"source_count_other",
 								"items_of",
 								"sources_of",
+								"sources_selected_of",
 								"remove",
 								"show_source",
 								"sources_selected",

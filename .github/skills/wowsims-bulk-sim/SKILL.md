@@ -584,6 +584,9 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
           list as the chip's description, split into selected and not selected.
 - Browse all opens `DropsSourcesDialog`, with a tab per category and a tile per zone or source.
     - Each tab counts its zones or sources with a selected leaf. Only the open tab mounts its tiles.
+    - A row above the open tab's tiles counts its selected sources and items. Its "Select all" checkbox is unchecked,
+      mixed or checked with the tab's selection. A press selects every source of the tab, or unselects them all when all
+      are selected.
     - A tile's box selects or deselects the whole node. A zone's tile counts its items and its sources, and a partly
       selected one says how many of each are selected. Every label says "sources", never "bosses": a zone also holds
       drops no boss owns.

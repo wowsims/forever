@@ -1,5 +1,6 @@
 import { Tabs } from '@base-ui/react/tabs';
 import i18n from '@i18n/config';
+import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { Box } from '@ui-kit/Box';
 import { Button } from '@ui-kit/Button';
 import { CheckTile } from '@ui-kit/CheckTile';
@@ -133,6 +134,37 @@ const SourceTile = ({ node, level, selectedKeys, onNodeSelectedChange, focusRef 
 	);
 };
 
+interface CategorySelectionProps {
+	category: DropsSourceNode;
+	selectedKeys: ReadonlySet<string>;
+	onNodeSelectedChange: DropsSourcesDialogViewProps['onNodeSelectedChange'];
+}
+
+// A press selects every source of the tab, or unselects them all when all are selected, and on a partly selected tab
+// selects the rest.
+const CategorySelection = ({ category, selectedKeys, onNodeSelectedChange }: CategorySelectionProps) => {
+	const state = dropsNodeSelectionState(category, selectedKeys);
+	const selection = dropsNodeSelection(category, selectedKeys);
+	return (
+		<div className="col-span-full flex items-center justify-between gap-2">
+			<span className="text-sm text-gray-400">
+				{[t('sources_selected_of', { selected: selection.leaves, total: category.leafKeys.length }), t('item_count', { count: selection.items })].join(
+					' · ',
+				)}
+			</span>
+			<BooleanPicker
+				label={t('select_all')}
+				reverse
+				layout="inline"
+				value={state === 'checked'}
+				indeterminate={state === 'mixed'}
+				onChange={checked => onNodeSelectedChange(category, checked)}
+				testId="drops-sources-select-all"
+			/>
+		</div>
+	);
+};
+
 // Only the open tab mounts its tiles, since Quests and Vendors hold many zones.
 export const DropsSourcesDialogView = ({
 	open,
@@ -190,6 +222,7 @@ export const DropsSourcesDialogView = ({
 							value={tabId(category)}
 							id={tabId(category)}
 							className="grid grid-cols-1 content-start items-start gap-2 pt-4 sm:grid-cols-2 lg:grid-cols-3">
+							<CategorySelection category={category} selectedKeys={selectedKeys} onNodeSelectedChange={onNodeSelectedChange} />
 							{category.children.map(child => (
 								<SourceTile
 									key={child.key}
