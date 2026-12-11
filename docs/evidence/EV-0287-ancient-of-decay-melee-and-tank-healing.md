@@ -1,11 +1,15 @@
 # EV-0287: Ancient of Decay's melee and the healing on his tanks
 
-- Claim: Ancient of Decay swings every 3.0 s for 6,780 to 7,560 before armor at 0 attack power, and has 450 attack
-  power. A raid boss's swing gains 0.00102 of its minimum base damage per point of attack power.
-- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), kills in Hyjal Summit and Onyxia's Lair. The Ancient of
-  Decay reports are listed at the end.
-- Game build: 1.60.1.71346 by report date. The logs are other players' public reports, and boss melee is set
-  server-side, so a relog does not apply.
+- Claim: Ancient of Decay swings every 3.0 s for 6,780 to 7,570 before armor and has 450 attack power, a raid boss's
+  swing gains 0.00102 of its minimum base damage per point of attack power, and his tanks receive about 1.22 times their
+  damage taken as healing.
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000). Swings: 60 kills of Ancient of Decay, 47 of the
+  Time-Lost Battalion (Basaltus) and 40 of Bandalar in Hyjal Summit, and 40 of Onyxia. Healing: 20 Ancient of Decay
+  kills
+  per tank class, from 42 reports. Dungeon mobs: 54 runs of 13 dungeons and raids. The Ancient of Decay reports are
+  listed at the end. The other reports are too many to list.
+- Game build: 1.60.1.71346, after the 2026-12-09 hotfix (push 114916). The logs are other players' public reports, and
+  boss melee is set server-side, so a relog does not apply.
 - Date: 2026-12-09 23:16 to 2026-12-10 06:45 UTC
 - Pull request: #1513
 
@@ -28,7 +32,8 @@ a demoralizing debuff.
 | Bandalar         |    40 |          450 |    161 |  7,246 |  7,505 |  7,769 |
 
 Draw one line through a boss's two minimums and one through its two maximums. Each line's value at 0 attack power is an
-end of the base damage roll, and its slope is the damage per point of attack power.
+end of the base damage roll. Its slope is the damage per point of attack power. The spread is the high end over the low
+end, less 1. Take the gaps between a boss's consecutive swings, 0.3 to 8 s apart, rounded to 50 ms.
 
 | Boss             | Base damage at 0 attack power | Damage per attack power, min / max | Share of the minimum | Spread |
 | ---------------- | ----------------------------: | ---------------------------------: | -------------------: | -----: |
@@ -39,15 +44,17 @@ end of the base damage roll, and its slope is the damage per point of attack pow
 
 - Attack power: the slopes of a boss's low and high rolls agree within 4%, so it adds the same damage to each.
 - Swing timer: Ancient of Decay's common gaps are 3.0 and 3.6 s, and 1.8 and 2.15 s. 3.6 s is the 3.0 s swing under a
-  20% attack speed slow, and the short gaps are 60% of each, a swing hastened by a parry.
-- Dungeon mobs: the share is not the raid bosses'. Mobs of level 54 to 62 gain about 0.00135 of their average base swing
-  per point, where raid mobs gain about 0.00095 of it.
+  20% attack speed slow. The short gaps are 60% of each, a swing hastened by a parry.
+- Other bosses: Gharalis, Old Gloomlurker, Kathris and Astraea fit 0.00098 to 0.00107. Nythus and The Wild King fit
+  0.00110 and 0.00108 from 6 and 3 kills. Bosses whose lowest swing sits far below the median give no fit.
+- Dungeon mobs: the share is not the raid bosses'. Melee mobs of level 54 to 61 gain about 0.00135 of their median base
+  swing per point, and melee raid mobs about 0.00095. Mobs with mana read 0.00131 in dungeons and 0.00106 in raids.
 
 ## Healing on the tanks
 
 Take the warriors, paladins and druids that tank Ancient of Decay, up to 20 kills per class. Divide by the time the tank
-is being hit. Count overhealing in the healing. The cadence is the median gap between other players' heals on the tank,
-and the variation twice the distance from that median to the 75th percentile. The table gives medians over tanks.
+is being hit. Count overhealing in the healing. The cadence is the median gap between other players' heals on the tank.
+The variation is twice the distance from that median to the 75th percentile. The table gives medians over tanks.
 
 | Class   | Damage taken / s | Healing / s | Healing / damage taken | Cadence | Variation | Absorbs | Inspiration |
 | ------- | ---------------: | ----------: | ---------------------: | ------: | --------: | ------: | ----------: |
@@ -62,7 +69,8 @@ and the variation twice the distance from that median to the 75th percentile. Th
 
 ## Reports
 
-- Ancient of Decay reports: `19Yr8Hw26F4QMVRZ`, `1nwD739NkAFq2Wgv`, `3tpjb1y9FAWKBkx8`, `4ANrWymXaZp6Kk1P`,
+- Ancient of Decay reports: `19Yr8Hw26F4QMVRZ`, `1nwD739NkAFq2Wgv`, `2xQvNXWMyz4dJRam`, `3tpjb1y9FAWKBkx8`,
+  `4ANrWymXaZp6Kk1P`,
   `4tYzPqnHwKcdLFZB`, `6jpwtBAfyCPTYM29`, `8n72xaH3bTXJv4Fd`, `9WZNX2qkdPTy3QzD`, `CF2PdR34XqArZvTG`,
   `DJ1jgYPWVdQ7fhaT`, `Da839QbKnJG6VBWc`, `DaH2vZt3FbLJKWBn`, `FPYMTJ9jf6d1a3yG`, `GDxXvBZRp9gqw4cK`,
   `GWVwTaBFx2b6Dvk8`, `Gd3LY2V7hXfTA8t4`, `JvDAcjk9X8L2r43h`, `K2qzLJ8McTmBfdnN`, `KGr4AYhJ7MHDQgR9`,
@@ -72,6 +80,7 @@ and the variation twice the distance from that median to the 75th percentile. Th
   `TxVw1NjBz9Zcda4h`, `VLFBPMyKXjqZH6Ab`, `WKvMqQ2xa14cjn8f`, `Y4avcBZFrxnq3LPz`, `Y6NFHhm9BfL3TnAz`,
   `ZTbjkKVG4nAXQhrg`, `ZW3Bp7C8VTvDqxkh`, `aCqJc761HkvWVpDR`, `b6NVcrQ9DAHGY1C3`, `bmRrkWdp8GVQ6ygZ`,
   `da8D9yMZCTJPvQr3`, `fcjmJ4VrPxBTXCZa`, `mY8tgkXvwy1JqxzT`, `n1G4WBHqybphQtNP`, `n4NYJv72tp9QHaWA`,
-  `nLVjCPMcy3DRQdrW`, `nVCmdZjhgQM296T7`, `pZcAqkvaP8TBMtN4`, `q1PdWTJCjgRAQDVH`, `qQN1zTnvdLfGDw3F`,
+  `nLVjCPMcy3DRQdrW`, `nVCmdZjhgQM296T7`, `pF1bXzT4kPQ9NCHM`, `pZcAqkvaP8TBMtN4`, `q1PdWTJCjgRAQDVH`,
+  `qQN1zTnvdLfGDw3F`,
   `rRHFmtvQpkyWdxaN`, `tbmBZdcGgvD6pjXK`, `wt2pD1mQkC697znH`, `yC18DTZV2LQqx9mr`, `yRc8FTK3pt7DdnLP`,
   `z3qW4GJ8r9TPZbY1`.

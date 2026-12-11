@@ -16,10 +16,7 @@ export const ROTATION_ADAPTIVE = PresetUtils.makePresetAPLRotation('Adaptive Bea
 export const BearTalents = PresetUtils.makePresetTalents('Bear', SavedTalents.create({ talentsString: '-50230332123110125511-055' }));
 export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalents.create({ talentsString: '050012-50230302123110125011-055' }));
 
-const encounter = Encounter.defaultEncounterProto();
-encounter.duration = 180;
-encounter.durationVariation = 5;
-export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', encounter);
+export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', Encounter.defaultEncounterProto());
 
 export const DefaultEp = BearEp;
 export const DefaultEpWeights = PresetUtils.makePresetEpWeights('Bear', DefaultEp);

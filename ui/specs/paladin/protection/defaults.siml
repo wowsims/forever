@@ -67,7 +67,7 @@ encounter:
       level=63,
       stats(attack_power=450, block_value=54, armor=3731, health=1428900),
       min_base_damage=6780,
-      damage_spread=0.115,
+      damage_spread=0.116,
       swing_speed=3,
       parry_haste,
       can_crush)

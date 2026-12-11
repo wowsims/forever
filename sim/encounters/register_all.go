@@ -35,7 +35,7 @@ func AddDefaultPresetEncounter() {
 			SpellSchool:      proto.SpellSchool_SpellSchoolPhysical,
 			SwingSpeed:       3,
 			MinBaseDamage:    6780,
-			DamageSpread:     0.115,
+			DamageSpread:     0.116,
 			SuppressDodge:    false,
 			ParryHaste:       true,
 			CanCrush:         true,

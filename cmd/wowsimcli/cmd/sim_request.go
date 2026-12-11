@@ -118,13 +118,16 @@ func siteDefaultEncounter() *proto.Encounter {
 	}
 }
 
-// The site's default target (Encounter.defaultTargetProto): the sim tests' default target with the raid target's id,
-// name and health, and the block value the site gives it. Each call returns a new message.
+// The site's default target (Encounter.defaultTargetProto): the sim tests' default target with the Raid Target's id,
+// name, health, attack power and swing (sim/encounters/register_all.go), and the block value the site gives it. Each
+// call returns a new message.
 func siteDefaultTarget() *proto.Target {
 	target := core.FreshDefaultTargetConfig()
 	target.Id, target.Name = 31146, "Raid Target"
 	target.Stats[stats.Health] = 1428900
 	target.Stats[stats.BlockValue] = 54
+	target.Stats[stats.AttackPower] = 450
+	target.MinBaseDamage, target.DamageSpread, target.SwingSpeed = 6780, 0.116, 3
 	return target
 }
 
