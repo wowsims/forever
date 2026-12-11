@@ -31,11 +31,13 @@ var scarletCannon = shared.GuardianCreature{
 // Every hit lands, and the logs' crits deal a normal hit's damage (EV-0288).
 func cannonFire(cannon *shared.Guardian) core.SpellConfig {
 	row := spelldata.MustFind(17501)
-	damage := row.DamageEffect().AverageAt(cannon.Level)
+	damage := row.DamageEffect()
 	config := spelldata.SpellConfig(&cannon.Unit, row, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.VersusBonus = shared.RegisterVersus(&cannon.Character, core.ActionID{ItemID: 13382}, proto.VersusEffectKind_VersusEffectKindDamage, row)
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamage(sim, damage, spell.OutcomeAlwaysHit)
+		spell.CalcAndDealAoeDamageWithVariance(sim, spell.OutcomeAlwaysHit, func(sim *core.Simulation, _ *core.Spell) float64 {
+			return damage.RollAt(sim, cannon.Level)
+		})
 	}
 	return config
 }

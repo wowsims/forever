@@ -246,8 +246,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-CannonballRunner-13382"
  value: {
-  dps: 838.19263
-  tps: 723.99314
+  dps: 842.72158
+  tps: 728.2783
  }
 }
 dps_results: {

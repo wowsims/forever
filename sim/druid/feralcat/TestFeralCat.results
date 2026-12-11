@@ -273,8 +273,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-CannonballRunner-13382"
  value: {
-  dps: 869.03493
-  tps: 638.28643
+  dps: 868.98959
+  tps: 638.26574
   hps: 45.12306
  }
 }

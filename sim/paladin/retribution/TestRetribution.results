@@ -399,9 +399,9 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-CannonballRunner-13382"
  value: {
-  dps: 954.69597
-  tps: 776.22671
-  dtps: 5.61087
+  dps: 954.71969
+  tps: 776.3065
+  dtps: 5.52073
   hps: 40.252
  }
 }

@@ -345,8 +345,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-CannonballRunner-13382"
  value: {
-  dps: 1020.35942
-  tps: 721.53945
+  dps: 1020.20694
+  tps: 721.45289
   hps: 61.67778
  }
 }

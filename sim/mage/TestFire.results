@@ -246,8 +246,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-CannonballRunner-13382"
  value: {
-  dps: 949.45865
-  tps: 942.86808
+  dps: 948.45173
+  tps: 942.29137
  }
 }
 dps_results: {
