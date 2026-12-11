@@ -47,7 +47,7 @@ sim: iterations 25000
 
 simple:
   pull_range 25
-  use_multi, use_arcane
+  use_aimed, use_multi, use_arcane
   playstyle weave
 
 encounter:

@@ -9575,10 +9575,13 @@
 												},
 												"melee": {
 													"type": "string"
+												},
+												"normal_weave": {
+													"type": "string"
 												}
 											},
 											"additionalProperties": false,
-											"required": ["turret", "weave", "melee"]
+											"required": ["turret", "weave", "melee", "normal_weave"]
 										}
 									},
 									"additionalProperties": false,
