@@ -1140,6 +1140,12 @@ var ConsumableDenyList = []int32{
 	// Scourge Invasion rewards, which phase 1 does not hold
 	23122, // Consecrated Sharpening Stone
 	23123, // Blessed Wizard Oil
+	// Zul'Gurub and Zandalar Tribe rewards, which phase 1 does not hold
+	20004, // Major Troll's Blood Elixir
+	20007, // Mageblood Elixir
+	20079, // Spirit of Zanza
+	20748, // Brilliant Mana Oil
+	20749, // Brilliant Wizard Oil
 	// Season of Discovery consumables the game files still carry
 	206177, // Pine Nut Butter
 	210708, // Elixir of Coalesced Regret
@@ -1152,6 +1158,7 @@ var ConsumableDenyList = []int32{
 	211957, // Scroll of Arcane Power I
 	213564, // Scroll of Minor Evocation
 	215127, // High-Yield Radiation Bomb
+	215168, // Ez-Thro Radiation Bomb
 	217308, // Enchanted Sigil: Innovation
 	217398, // Lesser Arcane Elixir
 	217495, // Scroll of Cryoblast
@@ -1192,12 +1199,11 @@ var ConsumablesCountWithElixirs = []int32{
 // Midsummer Sausage 23326 (A_MOD_DAMAGE_DONE every school).
 var ConsumableExclusiveGroups = []ConsumableGroup{
 	{Group: ConsumableGroupKey{Key: "Zanza", Name: "Zanza"}, Items: []int32{
-		8410,  // R.O.I.D.S.
-		8411,  // Lung Juice Cocktail
-		8412,  // Ground Scorpok Assay
-		8423,  // Cerebral Cortex Compound
-		8424,  // Gizzard Gum
-		20079, // Spirit of Zanza
+		8410, // R.O.I.D.S.
+		8411, // Lung Juice Cocktail
+		8412, // Ground Scorpok Assay
+		8423, // Cerebral Cortex Compound
+		8424, // Gizzard Gum
 	}},
 	{Group: ConsumableGroupKey{Key: "Rum", Name: "Rum"}, Items: []int32{
 		17048, // Rumsey Rum

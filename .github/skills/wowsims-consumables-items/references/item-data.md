@@ -5,9 +5,11 @@ What the game files' item, enchant, suffix and set rows say, and where they misl
 - **An enchant effect id can carry several rows of different type** (1897 is both 2H Lesser Impact and Superior
   Striking). `core.GetEnchantByEffectID` answers the first. So for a fit or slot rule, use `core.FittingEnchantRow` or
   `core.GetEnchantRowsByEffectID` (`sim/core/database.go`). The request database ships every row.
-- **An enchant's `item_id` is not always its recipe.** It is the lowest item carrying the spell. That item is a
-  recipe (16252) or a level 1 scroll that casts it (273623, whose recipe is 274398). `dbc.Enchant.RecipeItemIds`
-  names the recipes.
+- **An enchant's `item_id` is not always its recipe, and can be 0.** It is the lowest item carrying the spell, a
+  recipe (16252) or an item that applies it (an armor kit). The level 1 "Enchant …" scrolls never count. The game
+  files ship one for nearly every enchanting spell (`NO_REAGENT_COST` in `Flags_0`), and no player can get one. A
+  Season of Discovery item counts only when no scroll carries the spell. An enchant left with no item has `item_id` 0,
+  and the UI shows the first of its `apply_spell_ids`. `dbc.Enchant.RecipeItemIds` names the recipes.
 - **An enchant takes the sources of its own item and its recipes.** Items and recipes no vendor sells take
   QuestieDB's NPC drops. `wowsims-db-pipeline` `## Regenerating` has the rules. A source list can run past a hundred
   vendors, and no sim code reads it.

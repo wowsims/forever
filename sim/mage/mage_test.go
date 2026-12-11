@@ -850,7 +850,7 @@ var DefaultConsumables = &proto.ConsumesSpec{
 		250348, // Elixir of the Whale
 		250341, // Greater Mageblood Elixir
 	},
-	MhImbueId:       20749,  // Brilliant Wizard Oil
+	MhImbueId:       20750,  // Wizard Oil
 	MhWeaponImbueId: 277502, // Scroll of Imbue Precision
 	ResourcePotId:   13444,  // Major Mana Potion
 }

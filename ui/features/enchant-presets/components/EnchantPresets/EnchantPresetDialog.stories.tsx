@@ -1,5 +1,6 @@
 import { getEmptySlotIconUrl } from '@features/gear/model/empty_slot_icons';
 import { ItemSlot } from '@generated/proto/common';
+import { ContentPhase } from '@generated/proto/ui';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { wowheadIconUrl } from '@testing/storybook/fixtures/gear';
 import { fn } from 'storybook/test';
@@ -62,6 +63,8 @@ const meta = {
 		onSearchChange: fn(),
 		showAll: false,
 		onShowAllChange: fn(),
+		phase: ContentPhase.ContentPhase1,
+		onPhaseChange: fn(),
 	},
 	argTypes: { groups: { control: false } },
 } satisfies Meta<typeof EnchantPresetDialogView>;
