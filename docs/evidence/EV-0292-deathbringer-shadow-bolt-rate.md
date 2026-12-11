@@ -4,7 +4,7 @@
 - Sources: Two local advanced combat logs from one level 60 dual-wield Fury warrior on the China PvP realms.
 - Game build: 1.60.1.71346. Local launcher records identify this installed build before and after both runs. The server hotfix and post-hotfix relog are unconfirmed.
 - Date: 2026-12-10 and 2026-12-11, UTC+8.
-- Pull request: Pending.
+- Pull request: #1531.
 
 ## Count
 
