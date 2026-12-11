@@ -4239,7 +4239,7 @@ func RegisterAllProcs() {
 
 	// Sends a shadowy bolt at the enemy, causing 140 Shadow damage.
 	// https://www.wowhead.com/forever/spell=1305398
-	// trigger 1305398 (1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1305398 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1305398, BuffSpellID: 1305398, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 17068, ItemName: "Deathbringer"},
