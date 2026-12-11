@@ -2325,6 +2325,7 @@
         "prayer_of_spirit": {"spellId": 27681, "tag": -1, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"]},
         "rage_of_the_farseer": {"spellId": 425336, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"]},
         "retribution_aura": {"spellId": 10301, "tag": -1, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"]},
+        "riptide": {"spellId": 1239243, "rank": 3, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"]},
         "rockbiter_weapon": {"spellId": 16316, "rank": 7, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"]},
         "searing_totem": {"spellId": 10438, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"]},
         "shadow_protection_external": {"spellId": 10958, "tag": -1, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"]},
@@ -2471,6 +2472,7 @@
         "retribution_aura": {"spellId": 10301, "tag": 1, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"], "uncastable": true},
         "reverberation": {"spellId": 16040, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"], "talentOnlyBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"], "uncastable": true},
         "riptide": {"spellId": 408521, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"], "talentOnlyBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"], "uncastable": true},
+        "riptide_rank3": {"spellId": 1239243, "rank": 3, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"]},
         "rockbiter_weapon": {"spellId": 16316, "rank": 7, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"]},
         "searing_totem": {"spellId": 10438, "rank": 6, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"]},
         "searing_totem_tag1": {"spellId": 10438, "tag": 1, "rank": 6, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"], "uncastable": true},
@@ -15922,6 +15924,7 @@
       "reduced_claw_and_rake_cost": {"spellId": 27851, "registeredBy": ["balance_druid", "feral_bear_druid", "feral_cat_druid", "restoration_druid"]},
       "reduced_healing_wave_cost": {"spellId": 1291076, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"]},
       "reduced_maul_and_swipe_cost": {"spellId": 28855, "registeredBy": ["balance_druid", "feral_bear_druid", "feral_cat_druid", "restoration_druid"]},
+      "reduced_riptide_cost": {"spellId": 27797, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"]},
       "reduced_threat": {"spellId": 28808, "registeredBy": ["dps_priest", "healer_priest"]},
       "reduced_threat_28811": {"spellId": 28811, "registeredBy": ["rogue"]},
       "renew_28807": {"spellId": 28807, "registeredBy": ["dps_priest", "healer_priest"]},
@@ -16118,6 +16121,7 @@
       "renew_6076": {"spellId": 6076, "registeredBy": ["healer_priest"]},
       "renew_6077": {"spellId": 6077, "registeredBy": ["healer_priest"]},
       "renew_6078": {"spellId": 6078, "registeredBy": ["healer_priest"]},
+      "riptide": {"spellId": 1239243, "registeredBy": ["elemental_shaman", "enhancement_shaman", "restoration_shaman", "tank_shaman"]},
       "weakened_soul": {"spellId": 6788, "registeredBy": ["healer_priest"]}
     },
     "spell": {

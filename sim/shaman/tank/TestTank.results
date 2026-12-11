@@ -2260,6 +2260,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestTank-AllItems-TotemofTides-22345"
+ value: {
+  dps: 541.18547
+  tps: 1048.39426
+  dtps: 371.95454
+  hps: 21.8075
+ }
+}
+dps_results: {
  key: "TestTank-AllItems-TotemofUrgency-279249"
  value: {
   dps: 541.18547

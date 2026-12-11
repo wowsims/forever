@@ -2044,6 +2044,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-TotemofTides-22345"
+ value: {
+  dps: 1047.15762
+  tps: 858.22473
+  dtps: 7.30027
+  hps: 21.97694
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-TotemofUrgency-279249"
  value: {
   dps: 1047.15762

@@ -163,11 +163,36 @@ func (shaman *Shaman) applyPurification() {
 	spelldata.ParseStatic(&shaman.Character, spellData.Purification.Rank(shaman.Talents.Purification))
 }
 
-// The talent teaches Riptide (408521).
+var riptideRank = spellData.Riptide.Highest()
+
+// The talent teaches Riptide, a heal over time. Its tooltip names the periodic alone, and effect 1, a dummy, states
+// no heal at the spell's level.
 //
-// TODO: To be implemented with the healing spells.
+// TODO: Effect 3, the Chain Heal bonus on its target, waits on Chain Heal.
 func (shaman *Shaman) applyRiptide() {
 	if !shaman.Talents.Riptide {
 		return
 	}
+
+	healTick := riptideRank.PeriodicEffect()
+	canCrit := riptideRank.PeriodicCanCrit() && !riptideRank.CannotCrit()
+
+	config := spelldata.SpellConfig(&shaman.Unit, riptideRank,
+		spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Flags(SpellFlagShamanSpell|SpellFlagInstant))
+	config.Hot = spelldata.DotConfig(riptideRank, healTick)
+	config.Hot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
+		outcome := dot.OutcomeTick
+		if canCrit {
+			outcome = dot.Spell.OutcomeTickHealingCrit
+		}
+		dot.Spell.CalcAndDealPeriodicHealing(sim, target, healTick.Roll(sim), outcome)
+	}
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		// A rotation's cast that names no unit goes to the boss, and the heal then lands on the shaman.
+		if target.Type == core.EnemyUnit {
+			target = &shaman.Unit
+		}
+		spell.Hot(target).Apply(sim)
+	}
+	shaman.RegisterSpell(config)
 }

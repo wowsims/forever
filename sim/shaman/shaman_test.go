@@ -1000,6 +1000,49 @@ func TestGroundingTotemTakesOneEnemySpell(t *testing.T) {
 	}
 }
 
+// Riptide (1239243), cast at the boss, heals the shaman by its periodic effect at each tick and by nothing as it lands.
+func TestRiptideHealsTheShamanByItsPeriodicEffectAlone(t *testing.T) {
+	row := spelldata.MustFind(1239243)
+	heal := row.EffectN(2)
+	ticks := int(row.Duration() / heal.Period())
+	if heal.Average() <= 0 || heal.Coeff() <= 0 || ticks <= 0 {
+		t.Fatalf("Riptide states %v health a tick, %v of healing power and %d ticks, want all three above 0", heal.Average(), heal.Coeff(), ticks)
+	}
+
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       enhancementRaid("--0000000000000001"),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+	riptide := sham.GetSpell(core.ActionID{SpellID: row.ID})
+	if riptide == nil {
+		t.Fatal("Riptide is not registered under the talent")
+	}
+
+	sham.AddStatsDynamic(sim, stats.Stats{stats.HealingPower: 1000, stats.SpellCritPercent: -sham.GetStat(stats.SpellCritPercent)})
+	tick := heal.Average() + heal.Coeff()*riptide.HealingPower(&sham.Unit)
+	// Maximum health raised in combat leaves current health alone, so the heal has room for every tick.
+	sham.AddStatsDynamic(sim, stats.Stats{stats.Health: 2 * float64(ticks) * tick})
+
+	want := sham.CurrentHealth()
+	if !riptide.Cast(sim, sham.CurrentTarget) || !riptide.Hot(&sham.Unit).IsActive() {
+		t.Fatal("Riptide, cast with the boss targeted, leaves no heal on the shaman")
+	}
+	if got := sham.CurrentHealth(); got != want {
+		t.Errorf("the shaman's health is %v as Riptide lands, want it unchanged at %v", got, want)
+	}
+
+	stepFor(t, sim, row.Duration()+time.Second)
+	for range ticks {
+		want += tick
+	}
+	if got := sham.CurrentHealth(); got != want {
+		t.Errorf("the shaman's health is %v after Riptide ran out, want %v from %d ticks of %v", got, want, ticks, tick)
+	}
+}
+
 // Runs the sim for d, failing the test if the encounter ends first. An empty action at the end keeps the queue from
 // running dry.
 func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {

@@ -2097,6 +2097,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-TotemofTides-22345"
+ value: {
+  dps: 894.36191
+  tps: 822.47963
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-TotemofUrgency-279249"
  value: {
   dps: 894.36191
