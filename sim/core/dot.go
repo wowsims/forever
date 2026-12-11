@@ -338,6 +338,32 @@ func (dot *Dot) stopTicking(sim *Simulation) {
 	dot.tickAction.NextActionAt = NeverExpires
 }
 
+// Ends the channel when the rotation's interrupt condition holds, read with variables evaluated afresh, and
+// reports whether it did. A cut with the GCD inside the queue window but not ready waits for the look at the
+// GCD's end.
+func (dot *Dot) interruptChannelIfAsked(sim *Simulation) bool {
+	unit := dot.Spell.Unit
+	unit.Rotation.evalGeneration++
+	if !unit.Rotation.shouldInterruptChannel(sim) || (!unit.GCD.IsReady(sim) && unit.GCD.TimeToReady(sim) <= MaxSpellQueueWindow) {
+		return false
+	}
+	clipDelay := dot.getChannelClipDelay()
+	dot.stopTicking(sim)
+	dot.Deactivate(sim)
+	if unit.GCD.IsReady(sim) {
+		unit.WaitUntil(sim, sim.CurrentTime+clipDelay)
+	}
+	return true
+}
+
+// Reads the channel's interrupt condition between its ticks, for an event the condition may read that a tick
+// does not follow. Does nothing with no channel running or its ticks all done.
+func (unit *Unit) CheckChannelInterrupt(sim *Simulation) {
+	if dot := unit.ChanneledDot; dot != nil && dot.remainingTicks > 0 {
+		dot.interruptChannelIfAsked(sim)
+	}
+}
+
 // Cuts a quarter of the channel's full duration off its end, with the ticks past the new end, and ends
 // it at once when no tick is left before the new end (EV-0240). Returns how much it cut.
 func (dot *Dot) pushBackChannel(sim *Simulation) time.Duration {
@@ -369,19 +395,7 @@ func (dot *Dot) periodicTick(sim *Simulation) {
 		if dot.remainingTicks == 0 && dot.Spell.Unit.GCD.IsReady(sim) {
 			dot.Spell.Unit.WaitUntil(sim, sim.CurrentTime+channelDelay)
 		} else {
-			// Increment evalGeneration so variable refs re-evaluate with current game state,
-			// not the cached values from the last DoNextAction loop iteration.
-			dot.Spell.Unit.Rotation.evalGeneration++
-			if dot.Spell.Unit.Rotation.shouldInterruptChannel(sim) &&
-				// Skip interrupts that are purely SQW-triggered (GCD within queue window but not
-				// actually ready). Those are handled by the rotation action at actual GCD time.
-				(dot.Spell.Unit.GCD.IsReady(sim) || dot.Spell.Unit.GCD.TimeToReady(sim) > MaxSpellQueueWindow) {
-				dot.stopTicking(sim)
-				dot.Deactivate(sim)
-				if dot.Spell.Unit.GCD.IsReady(sim) {
-					dot.Spell.Unit.WaitUntil(sim, sim.CurrentTime+channelDelay)
-				}
-
+			if dot.interruptChannelIfAsked(sim) {
 				return // don't schedule another tick
 			}
 		}
