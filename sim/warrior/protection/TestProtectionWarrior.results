@@ -642,10 +642,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DarkmoonCard:Heroism-19287"
  value: {
-  dps: 565.01722
-  tps: 1919.11863
-  dtps: 335.15592
-  hps: 60.91472
+  dps: 564.90361
+  tps: 1917.90242
+  dtps: 335.13204
+  hps: 60.38778
  }
 }
 dps_results: {

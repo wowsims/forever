@@ -265,6 +265,9 @@ func init() {
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(23689), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			heroism.Cast(sim, &character.Unit)
 		}, spelldata.PPM(ppm))
+		// A landed hit that deals no damage rolls nothing, a DoT's application included (EV-0291).
+		// TODO: Thunder Clap and Lacerate's direct hit roll nothing either (EV-0291).
+		trigger.RequireDamageDealt = true
 		trigger.Name = "Darkmoon Card: Heroism"
 		trigger.ActionID = core.ActionID{ItemID: 19287}
 		trigger.TriggerImmediately = true
