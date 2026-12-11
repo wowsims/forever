@@ -163,7 +163,7 @@ func (action *APLActionGroupReference) IsReady(sim *Simulation) bool {
 	// Check if any action in the group is ready
 	held := action.rot.unit.queuedSpellHoldsCasts(sim)
 	for _, groupAction := range action.group.actions {
-		if !(held && groupAction.heldByQueuedSpell(sim)) && groupAction.IsReady(sim) {
+		if !(held && groupAction.heldByQueuedSpell(sim)) && groupAction.readyInPass(sim) {
 			return true
 		}
 	}

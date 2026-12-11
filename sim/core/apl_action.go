@@ -12,6 +12,9 @@ type APLAction struct {
 	spell     *Spell // The spell a cast action casts or queues, whose queue check runs before the condition.
 	entryPath string // The path of the config entry the action runs for; empty outside APL rotations.
 	rot       *APLRotation
+
+	timerGate        *Spell   // The cast's spell when a pass may pass over the action on its timers without reading the condition.
+	timerGateCanCast []*Spell // The spells whose Can Cast the condition reads. With any, only the GCD passes the action over.
 }
 
 func (action *APLAction) Finalize(rot *APLRotation) {
@@ -28,6 +31,49 @@ func (action *APLAction) Finalize(rot *APLRotation) {
 
 func (action *APLAction) IsReady(sim *Simulation) bool {
 	return (action.condition == nil || action.condition.GetBool(sim)) && action.impl.IsReady(sim)
+}
+
+// IsReady for a pass over the priority list or a group. A cast that waits on the GCD or its cooldown beyond the
+// spell queue window is not ready, so its condition goes unread when reading it changes no state. Only these
+// walks skip a condition, so a walk ahead of a Strict Sequence dropping its queued spell fills the variable caches.
+func (action *APLAction) readyInPass(sim *Simulation) bool {
+	if spell := action.timerGate; spell != nil && action.waitsOnTimers(sim, spell) {
+		return false
+	}
+	return action.IsReady(sim)
+}
+
+// The GCD and cooldown checks CanQueue starts with. For a spell that starts the GCD, a Can Cast the condition
+// reads stops at the same GCD check, ahead of the cost check that writes the spell's current cost.
+func (action *APLAction) waitsOnTimers(sim *Simulation, spell *Spell) bool {
+	if spell.DefaultCast.GCD > 0 && spell.Unit.GCD.TimeToReady(sim) > MaxSpellQueueWindow {
+		for _, canCast := range action.timerGateCanCast {
+			if canCast.DefaultCast.GCD <= 0 {
+				return false
+			}
+		}
+		return true
+	}
+	return len(action.timerGateCanCast) == 0 && spell.rotationTimeToReady(sim) > MaxSpellQueueWindow
+}
+
+// Gives a cast whose condition changes no state its timer gate. Runs once the rotation is built, as a group
+// reference replaces its group's conditions while it finalizes.
+func (action *APLAction) setTimerGate() {
+	var spell *Spell
+	switch impl := action.impl.(type) {
+	case *APLActionCastSpell:
+		spell = impl.spell
+	case *APLActionCastFriendlySpell:
+		spell = impl.spell
+	default:
+		return
+	}
+	var canCast []*Spell
+	if action.condition != nil && !readOnlyValue(action.condition, spell.Unit, &canCast) {
+		return
+	}
+	action.timerGate, action.timerGateCanCast = spell, canCast
 }
 
 // Whether a queued spell holds back the action's cast, which is then not ready whatever its condition says.
