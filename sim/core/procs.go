@@ -62,6 +62,10 @@ type hitDynamicProc interface {
 func (dpm *DynamicProcManager) chanceOn(sim *Simulation, procMask ProcMask, spell *Spell, result *SpellResult) (float64, bool) {
 	for i, m := range dpm.procMasks {
 		if m.Matches(procMask) {
+			// Most entries are a staticProc, and a check on a concrete type costs less than the interface check below.
+			if sp, ok := dpm.procChances[i].(staticProc); ok {
+				return sp.chance, true
+			}
 			if hit, ok := dpm.procChances[i].(hitDynamicProc); ok {
 				return hit.ChanceOn(sim, spell, result), true
 			}
