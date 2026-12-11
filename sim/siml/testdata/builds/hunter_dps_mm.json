@@ -281,46 +281,35 @@
 					}
 				},
 				{
-					"notes": "Two or more targets: Multi-Shot first.",
+					"notes": "Two or more targets, or Multi-Shot in place of Aimed Shot: Multi-Shot first.",
 					"action": {
 						"condition": {
-							"cmp": {
-								"op": "OpGe",
-								"lhs": {
-									"numberTargets": {}
-								},
-								"rhs": {
-									"const": {
-										"val": "2"
+							"or": {
+								"vals": [
+									{
+										"cmp": {
+											"op": "OpGe",
+											"lhs": {
+												"numberTargets": {}
+											},
+											"rhs": {
+												"const": {
+													"val": "2"
+												}
+											}
+										}
+									},
+									{
+										"variableRef": {
+											"name": "Use Multi-Shot"
+										}
 									}
-								}
+								]
 							}
 						},
 						"castSpell": {
 							"spellId": {
 								"spellId": 2643
-							}
-						}
-					}
-				},
-				{
-					"action": {
-						"condition": {
-							"not": {
-								"val": {
-									"dotIsActive": {
-										"spellId": {
-											"spellId": 13555,
-											"rank": 8
-										}
-									}
-								}
-							}
-						},
-						"castSpell": {
-							"spellId": {
-								"spellId": 13555,
-								"rank": 8
 							}
 						}
 					}
@@ -343,113 +332,37 @@
 					}
 				},
 				{
+					"notes": "Too little mana for Serpent Sting: Rank 4 costs a third as much.",
 					"action": {
 						"condition": {
-							"and": {
-								"vals": [
-									{
-										"and": {
-											"vals": [
-												{
-													"variableRef": {
-														"name": "Use Summon Hawk"
-													}
-												},
-												{
-													"variableRef": {
-														"name": "Use Arcane Shot"
+							"not": {
+								"val": {
+									"or": {
+										"vals": [
+											{
+												"dotIsActive": {
+													"spellId": {
+														"spellId": 13555,
+														"rank": 8
 													}
 												}
-											]
-										}
-									},
-									{
-										"sequenceIsComplete": {
-											"sequenceName": "HHA"
-										}
-									}
-								]
-							}
-						},
-						"resetSequence": {
-							"sequenceName": "HHA"
-						}
-					}
-				},
-				{
-					"action": {
-						"condition": {
-							"and": {
-								"vals": [
-									{
-										"variableRef": {
-											"name": "Use Summon Hawk"
-										}
-									},
-									{
-										"variableRef": {
-											"name": "Use Arcane Shot"
-										}
-									}
-								]
-							}
-						},
-						"sequence": {
-							"name": "HHA",
-							"actions": [
-								{
-									"castSpell": {
-										"spellId": {
-											"spellId": 1293527,
-											"rank": 4
-										}
-									}
-								},
-								{
-									"castSpell": {
-										"spellId": {
-											"spellId": 1293527,
-											"rank": 4
-										}
-									}
-								},
-								{
-									"castSpell": {
-										"spellId": {
-											"spellId": 14287,
-											"rank": 8
-										}
-									}
-								}
-							]
-						}
-					}
-				},
-				{
-					"action": {
-						"condition": {
-							"and": {
-								"vals": [
-									{
-										"variableRef": {
-											"name": "Use Summon Hawk"
-										}
-									},
-									{
-										"not": {
-											"val": {
-												"variableRef": {
-													"name": "Use Arcane Shot"
+											},
+											{
+												"dotIsActive": {
+													"spellId": {
+														"spellId": 13551,
+														"rank": 4
+													}
 												}
 											}
-										}
+										]
 									}
-								]
+								}
 							}
 						},
 						"castSpell": {
 							"spellId": {
-								"spellId": 1293527,
+								"spellId": 13551,
 								"rank": 4
 							}
 						}
@@ -458,23 +371,8 @@
 				{
 					"action": {
 						"condition": {
-							"and": {
-								"vals": [
-									{
-										"variableRef": {
-											"name": "Use Arcane Shot"
-										}
-									},
-									{
-										"not": {
-											"val": {
-												"variableRef": {
-													"name": "Use Summon Hawk"
-												}
-											}
-										}
-									}
-								]
+							"variableRef": {
+								"name": "Use Arcane Shot"
 							}
 						},
 						"castSpell": {
@@ -488,8 +386,39 @@
 				{
 					"action": {
 						"condition": {
-							"variableRef": {
-								"name": "Use Aimed Shot"
+							"and": {
+								"vals": [
+									{
+										"variableRef": {
+											"name": "Use Aimed Shot"
+										}
+									},
+									{
+										"not": {
+											"val": {
+												"cmp": {
+													"op": "OpLt",
+													"lhs": {
+														"currentManaPercent": {}
+													},
+													"rhs": {
+														"math": {
+															"op": "OpSub",
+															"lhs": {
+																"remainingTimePercent": {}
+															},
+															"rhs": {
+																"const": {
+																	"val": "20%"
+																}
+															}
+														}
+													}
+												}
+											}
+										}
+									}
+								]
 							}
 						},
 						"castSpell": {
@@ -501,15 +430,17 @@
 					}
 				},
 				{
+					"notes": "Mana behind the boss: Aimed Shot Rank 1 costs a quarter as much.",
 					"action": {
 						"condition": {
 							"variableRef": {
-								"name": "Use Multi-Shot"
+								"name": "Use Aimed Shot"
 							}
 						},
 						"castSpell": {
 							"spellId": {
-								"spellId": 2643
+								"spellId": 19434,
+								"rank": 1
 							}
 						}
 					}
@@ -718,14 +649,6 @@
 					"value": {
 						"const": {
 							"val": "true"
-						}
-					}
-				},
-				{
-					"name": "Use Summon Hawk",
-					"value": {
-						"const": {
-							"val": "false"
 						}
 					}
 				},
