@@ -281,46 +281,50 @@
 					}
 				},
 				{
-					"notes": "Two or more targets: Multi-Shot first.",
+					"notes": "Two or more targets, or Multi-Shot with Aimed Shot off: Multi-Shot first.",
 					"action": {
 						"condition": {
-							"cmp": {
-								"op": "OpGe",
-								"lhs": {
-									"numberTargets": {}
-								},
-								"rhs": {
-									"const": {
-										"val": "2"
+							"or": {
+								"vals": [
+									{
+										"cmp": {
+											"op": "OpGe",
+											"lhs": {
+												"numberTargets": {}
+											},
+											"rhs": {
+												"const": {
+													"val": "2"
+												}
+											}
+										}
+									},
+									{
+										"and": {
+											"vals": [
+												{
+													"variableRef": {
+														"name": "Use Multi-Shot"
+													}
+												},
+												{
+													"not": {
+														"val": {
+															"variableRef": {
+																"name": "Use Aimed Shot"
+															}
+														}
+													}
+												}
+											]
+										}
 									}
-								}
+								]
 							}
 						},
 						"castSpell": {
 							"spellId": {
 								"spellId": 2643
-							}
-						}
-					}
-				},
-				{
-					"action": {
-						"condition": {
-							"not": {
-								"val": {
-									"dotIsActive": {
-										"spellId": {
-											"spellId": 13555,
-											"rank": 8
-										}
-									}
-								}
-							}
-						},
-						"castSpell": {
-							"spellId": {
-								"spellId": 13555,
-								"rank": 8
 							}
 						}
 					}
@@ -343,6 +347,44 @@
 					}
 				},
 				{
+					"notes": "Too little mana for Serpent Sting: Rank 4 costs a third as much.",
+					"action": {
+						"condition": {
+							"not": {
+								"val": {
+									"or": {
+										"vals": [
+											{
+												"dotIsActive": {
+													"spellId": {
+														"spellId": 13555,
+														"rank": 8
+													}
+												}
+											},
+											{
+												"dotIsActive": {
+													"spellId": {
+														"spellId": 13551,
+														"rank": 4
+													}
+												}
+											}
+										]
+									}
+								}
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"spellId": 13551,
+								"rank": 4
+							}
+						}
+					}
+				},
+				{
+					"notes": "With hawks out: Summon Hawk twice, then Arcane Shot.",
 					"action": {
 						"condition": {
 							"and": {
@@ -488,8 +530,39 @@
 				{
 					"action": {
 						"condition": {
-							"variableRef": {
-								"name": "Use Aimed Shot"
+							"and": {
+								"vals": [
+									{
+										"variableRef": {
+											"name": "Use Aimed Shot"
+										}
+									},
+									{
+										"not": {
+											"val": {
+												"cmp": {
+													"op": "OpLt",
+													"lhs": {
+														"currentManaPercent": {}
+													},
+													"rhs": {
+														"math": {
+															"op": "OpSub",
+															"lhs": {
+																"remainingTimePercent": {}
+															},
+															"rhs": {
+																"const": {
+																	"val": "20%"
+																}
+															}
+														}
+													}
+												}
+											}
+										}
+									}
+								]
 							}
 						},
 						"castSpell": {
@@ -501,15 +574,17 @@
 					}
 				},
 				{
+					"notes": "Mana behind the boss: Aimed Shot Rank 1 costs a quarter as much.",
 					"action": {
 						"condition": {
 							"variableRef": {
-								"name": "Use Multi-Shot"
+								"name": "Use Aimed Shot"
 							}
 						},
 						"castSpell": {
 							"spellId": {
-								"spellId": 2643
+								"spellId": 19434,
+								"rank": 1
 							}
 						}
 					}
@@ -834,6 +909,8 @@
 				"parryHaste": true,
 				"canCrush": true
 			}
-		]
+		],
+		"areaTypes": ["AreaTypeForestGrassland", "AreaTypeMountainous"],
+		"zoneId": 16597
 	}
 }

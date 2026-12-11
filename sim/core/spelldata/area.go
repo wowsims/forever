@@ -32,8 +32,8 @@ func (s *Spell) AreaType() proto.AreaType {
 // neither names an area where the row has no bonus.
 func (s *Spell) AreaBonus() (amount, duration core.AreaBonus) {
 	var areas core.AreaTargets
-	for _, group := range s.AreaBonusGroups {
-		areas.Areas = append(areas.Areas, AreaTypeOfGroup(group))
+	for _, areaType := range s.AreaBonusTypes {
+		areas.Areas = append(areas.Areas, proto.AreaType(areaType))
 	}
 	return core.AreaBonus{AreaTargets: areas, Multiplier: float64(s.AreaMultiplier)},
 		core.AreaBonus{AreaTargets: areas, Multiplier: float64(s.AreaDurationMultiplier)}

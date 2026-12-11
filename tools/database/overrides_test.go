@@ -332,13 +332,13 @@ func TestAHandTriggerTheGameFilesStateIsStale(t *testing.T) {
 func TestAreaBonusesBakeOntoTheRow(t *testing.T) {
 	rows := []storeSpell{{ID: 10}, {ID: 11}}
 	list := []overrides.AreaBonus{
-		{SpellID: 10, Groups: []int32{9163, 9202}, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip", Source: "tooltip"},
+		{SpellID: 10, Areas: []proto.AreaType{proto.AreaType_AreaTypeWasteland, proto.AreaType_AreaTypeHaunted}, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip", Source: "tooltip"},
 	}
 	if err := applyAreaBonuses(rows, list); err != nil {
 		t.Fatalf("%v", err)
 	}
-	if got := rows[0]; len(got.AreaBonusGroups) != 2 || got.AreaBonusGroups[1] != 9202 || got.AreaMultiplier != 2 || got.AreaDurationMultiplier != 1 {
-		t.Errorf("row 10 carries %v x%v (duration x%v)", got.AreaBonusGroups, got.AreaMultiplier, got.AreaDurationMultiplier)
+	if got := rows[0]; len(got.AreaBonusTypes) != 2 || got.AreaBonusTypes[1] != int32(proto.AreaType_AreaTypeHaunted) || got.AreaMultiplier != 2 || got.AreaDurationMultiplier != 1 {
+		t.Errorf("row 10 carries %v x%v (duration x%v)", got.AreaBonusTypes, got.AreaMultiplier, got.AreaDurationMultiplier)
 	}
 	if len(rows[0].overrideNotes) != 1 || !strings.Contains(rows[0].overrideNotes[0], "AreaBonus x2") {
 		t.Errorf("row 10's notes read %v", rows[0].overrideNotes)
@@ -356,34 +356,34 @@ func TestAreaBonusesBakeOntoTheRow(t *testing.T) {
 		{
 			name:  "no reason",
 			rows:  []storeSpell{{ID: 10}},
-			list:  []overrides.AreaBonus{{SpellID: 10, Groups: []int32{9161}, Multiplier: 2, DurationMultiplier: 1}},
+			list:  []overrides.AreaBonus{{SpellID: 10, Areas: []proto.AreaType{proto.AreaType_AreaTypeForestGrassland}, Multiplier: 2, DurationMultiplier: 1}},
 			wants: "states no reason",
 		},
 		{
 			name:  "a spell the store does not carry",
 			rows:  []storeSpell{{ID: 10}},
-			list:  []overrides.AreaBonus{{SpellID: 12, Groups: []int32{9161}, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip"}},
+			list:  []overrides.AreaBonus{{SpellID: 12, Areas: []proto.AreaType{proto.AreaType_AreaTypeForestGrassland}, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip"}},
 			wants: "which the store does not carry",
 		},
 		{
 			name: "two bonuses on one spell",
 			rows: []storeSpell{{ID: 10}},
 			list: []overrides.AreaBonus{
-				{SpellID: 10, Groups: []int32{9161}, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip"},
-				{SpellID: 10, Groups: []int32{9165}, Multiplier: 3, DurationMultiplier: 1, Reason: "tooltip"},
+				{SpellID: 10, Areas: []proto.AreaType{proto.AreaType_AreaTypeForestGrassland}, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip"},
+				{SpellID: 10, Areas: []proto.AreaType{proto.AreaType_AreaTypeMountainous}, Multiplier: 3, DurationMultiplier: 1, Reason: "tooltip"},
 			},
 			wants: "two area bonuses",
 		},
 		{
-			name:  "no area group",
+			name:  "no area",
 			rows:  []storeSpell{{ID: 10}},
 			list:  []overrides.AreaBonus{{SpellID: 10, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip"}},
-			wants: "names no area group",
+			wants: "names no area",
 		},
 		{
 			name:  "a row that now states the group itself",
 			rows:  []storeSpell{{ID: 10, RequiredAreas: 9161}},
-			list:  []overrides.AreaBonus{{SpellID: 10, Groups: []int32{9161}, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip"}},
+			list:  []overrides.AreaBonus{{SpellID: 10, Areas: []proto.AreaType{proto.AreaType_AreaTypeForestGrassland}, Multiplier: 2, DurationMultiplier: 1, Reason: "tooltip"}},
 			wants: "now states area group 9161 itself",
 		},
 	} {
@@ -407,8 +407,8 @@ func TestShippedAreaBonusesAreWellFormed(t *testing.T) {
 		if b.Reason == "" || b.Source == "" {
 			t.Errorf("spell %d's area bonus states reason %q and source %q", b.SpellID, b.Reason, b.Source)
 		}
-		if len(b.Groups) == 0 || b.Multiplier <= 0 || b.DurationMultiplier <= 0 {
-			t.Errorf("spell %d's area bonus reads %v x%v (duration x%v)", b.SpellID, b.Groups, b.Multiplier, b.DurationMultiplier)
+		if len(b.Areas) == 0 || b.Multiplier <= 0 || b.DurationMultiplier <= 0 {
+			t.Errorf("spell %d's area bonus reads %v x%v (duration x%v)", b.SpellID, b.Areas, b.Multiplier, b.DurationMultiplier)
 		}
 	}
 }

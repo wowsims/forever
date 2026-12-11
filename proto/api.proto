@@ -919,6 +919,13 @@ message VersusEffect {
 	repeated AreaType area_types = 8; // Set for an area factor, which names no mob type or family.
 	double amount = 9; // The flat amount of a FlatHeal, which states no multiplier.
 	map<int32, double> stats = 10; // The stats of a Stats effect, which states no multiplier.
+	VersusSchoolDamage school_damage = 11; // Set for a SchoolDamage, which states no multiplier.
+}
+// The damage a source's proc deals, as its spell states it.
+message VersusSchoolDamage {
+	double min = 1;
+	double max = 2;
+	SpellSchool school = 3;
 }
 enum VersusEffectKind {
 	VersusEffectKindDamage = 0;
@@ -931,6 +938,7 @@ enum VersusEffectKind {
 	VersusEffectKindFlatHeal = 7; // The source's heal is the flat amount, whatever it rolls elsewhere.
 	VersusEffectKindHitsNeeded = 8; // The source's proc needs the hits it states divided by the multiplier.
 	VersusEffectKindStats = 9; // The stats the source's proc or on-use buff gives while it is up.
+	VersusEffectKindSchoolDamage = 10; // The source's proc deals the school_damage.
 }
 message PartyStats {
 	repeated PlayerStats players = 1;

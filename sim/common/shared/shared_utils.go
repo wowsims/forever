@@ -385,6 +385,8 @@ type SpellDataProc struct {
 	// The buff the proc applies, where the game files make it a spell of its own. Zero where the
 	// trigger itself is the buff.
 	BuffSpellID int32
+	// The spell in place of BuffSpellID where the encounter decides it: Bulwark of Lost Seasons' season.
+	BuffSpellFor func(character *core.Character) *spelldata.Spell
 
 	// A "Chance on hit" item effect or a combat enchant. The game casts those off the hit itself
 	// without consulting a proc mask, so the game files state no listener and the shape is stated here.
@@ -1211,6 +1213,10 @@ func registerSpellDataRowProc(cfg SpellDataProc, refuses func(row *spelldata.Spe
 	}
 
 	source.registerEffect(func(agent core.Agent) {
+		if cfg.BuffSpellFor != nil {
+			apply(agent, source, trigger, cfg.BuffSpellFor(agent.GetCharacter()))
+			return
+		}
 		apply(agent, source, trigger, row)
 	})
 }

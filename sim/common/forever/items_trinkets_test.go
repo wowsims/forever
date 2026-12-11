@@ -734,6 +734,49 @@ func TestDarkmoonCardHeroismHealsOnMeleeHits(t *testing.T) {
 	}
 }
 
+const bleedSpellID = 772 // Rend's id, for the stand-in's bleed.
+
+// A cat druid stand-in that swings its weapons and knows a bleed: a melee special whose landing deals nothing and
+// applies a DoT, as Rend's does.
+func init() {
+	testagent.Register(proto.Player_FeralCatDruid{}, proto.Spec_SpecFeralCatDruid, func(player *proto.Player, spec any) {
+		player.Spec = spec.(*proto.Player_FeralCatDruid)
+	}, func(agent *testagent.Agent) {
+		agent.EnableMelee()
+		agent.RegisterSpell(core.SpellConfig{
+			ActionID:    core.ActionID{SpellID: bleedSpellID},
+			SpellSchool: core.SpellSchoolPhysical,
+			DefenseType: core.DefenseTypeMelee,
+			ProcMask:    core.ProcMaskMeleeMHSpecial,
+			Dot:         core.DotConfig{IsAOE: true, Aura: core.Aura{Label: "Bleed"}, NumberOfTicks: 3, TickLength: time.Second},
+		})
+	})
+}
+
+// Darkmoon Card: Heroism 19287's 23689 rolls nothing on a landed melee hit that deals no damage, a DoT's
+// application included.
+func TestDarkmoonCardHeroismSkipsHitsThatDealNoDamage(t *testing.T) {
+	sim, character := wearing(t, proto.Class_ClassDruid, &proto.Player_FeralCatDruid{FeralCatDruid: &proto.FeralCatDruid{}},
+		map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: 19287})
+	proc, heal := character.GetAura("Darkmoon Card: Heroism"), character.GetSpell(core.ActionID{SpellID: 23682})
+	bleed := character.GetSpell(core.ActionID{SpellID: bleedSpellID})
+	if proc == nil || proc.Dpm == nil || heal == nil || bleed == nil {
+		t.Fatal("19287 registers no proc or heal, or the stand-in has no bleed")
+	}
+	*proc.Dpm = *character.NewFixedProcChanceManager(1, core.ProcMaskMelee)
+	for _, spell := range []*core.Spell{bleed, meleeSwing(&character.Unit)} {
+		character.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit})
+		stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+	}
+	if got := heal.SpellMetrics[character.UnitIndex].Casts; got != 0 {
+		t.Errorf("landed hits that dealt no damage healed %d times, want none", got)
+	}
+	dealHit(t, sim, character, bleed)
+	if got := heal.SpellMetrics[character.UnitIndex].Casts; got != 1 {
+		t.Errorf("the bleed's hit that dealt damage healed %d times, want once", got)
+	}
+}
+
 // Highborne Research Tablet 260205's 1318159 rolls its spell's procs per minute on the main hand's
 // speed for a landed main-hand hit that deals damage. A ranged special with no ranged weapon behind
 // it rolls on the main hand's speed too, Thunder Clap excepted, which never rolls it.

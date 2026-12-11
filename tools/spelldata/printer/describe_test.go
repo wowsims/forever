@@ -511,7 +511,7 @@ func TestOverridePhrases(t *testing.T) {
 		versus, area string
 	}{
 		{"a factor read from an effect", 27656, "x3 (effect 2) against CreatureFamilyOrc", ""},
-		{"an area bonus", 1249113, "", "x2 (duration x1) in area groups 9203"},
+		{"an area bonus", 1249113, "", "x2 (duration x1) in AreaTypeVolcanic"},
 		{"neither", 11574, "", ""},
 	}
 	for _, c := range cases {

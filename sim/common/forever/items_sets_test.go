@@ -1329,3 +1329,42 @@ func TestDefiasEnforcersGarbCritsOffEitherHand(t *testing.T) {
 		})
 	}
 }
+
+// Spirit of Eskhandar's 3-piece 1314828 gives its critical strike chance twice at night, which the stats sheet
+// lists by day too.
+func TestSpiritOfEskhandarDoublesItsCritAtNight(t *testing.T) {
+	row := spelldata.MustFind(1314828)
+	pieces := setPieces(map[proto.ItemSlot]int32{
+		proto.ItemSlot_ItemSlotNeck: 18205, proto.ItemSlot_ItemSlotBack: 18204, proto.ItemSlot_ItemSlotMainHand: 18203,
+	})
+	two := setPieces(map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotNeck: 18205, proto.ItemSlot_ItemSlotBack: 18204})
+	crit := func(equipment *proto.EquipmentSpec, time proto.AreaType) float64 {
+		_, character := itemWearerIn(t, proto.Class_ClassWarrior, equipment, time)
+		// Read before FillPlayerStats, which takes the set bonus auras off again.
+		critPercent := character.GetStat(stats.PhysicalCritPercent)
+		playerStats := &proto.PlayerStats{}
+		character.FillPlayerStats(playerStats)
+		listed := slices.ContainsFunc(playerStats.VersusEffects, func(effect *proto.VersusEffect) bool {
+			return core.ProtoToActionID(effect.Source) == core.ActionID{SpellID: row.ID} && effect.Kind == proto.VersusEffectKind_VersusEffectKindEffect &&
+				effect.Multiplier == float64(row.AreaMultiplier) && slices.Equal(effect.AreaTypes, []proto.AreaType{proto.AreaType_AreaTypeNight})
+		})
+		if listed != (equipment == pieces) {
+			t.Errorf("%v: the stats sheet lists the night factor: %v, want it with three pieces alone", time, listed)
+		}
+		return critPercent
+	}
+
+	base := row.EffectN(1).BasePoints
+	for _, tc := range []struct {
+		time proto.AreaType
+		want float64
+	}{
+		{proto.AreaType_AreaTypeUnknown, base},
+		{proto.AreaType_AreaTypeDay, base},
+		{proto.AreaType_AreaTypeNight, 2 * base},
+	} {
+		if got := crit(pieces, tc.time) - crit(two, tc.time); math.Abs(got-tc.want) > 1e-9 {
+			t.Errorf("%v: the third piece adds %v%% crit, want %v%%", tc.time, got, tc.want)
+		}
+	}
+}

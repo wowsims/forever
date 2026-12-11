@@ -129,7 +129,14 @@
 			"haunted": "Haunted",
 			"cavernous": "Cavernous or Underground",
 			"volcanic": "Volcanic",
-			"strongholds_cities": "Strongholds and Cities"
+			"strongholds_cities": "Strongholds and Cities",
+			"day": "Day",
+			"night": "Night",
+			"water": "Water",
+			"spring": "Spring",
+			"summer": "Summer",
+			"autumn": "Autumn",
+			"winter": "Winter"
 		},
 		"sources": {
 			"unknown": "Unknown",
@@ -576,7 +583,7 @@
 				},
 				"bonus": {
 					"title": "Bonus",
-					"area": "In area",
+					"area": "Where or when",
 					"mob_type": "Against mob type",
 					"creature": "Against creature",
 					"any": "Any",
@@ -687,8 +694,7 @@
 				"dreadnaughts_battlegear_4": "Taunt and Challenging Shout always hit in the sim, so the bonus changes nothing.",
 				"dreadnaughts_battlegear_8": "only heals a healer casts in the sim take the bonus, not the incoming healing the tank sim models.",
 				"battleplate_of_glory_3": "the sim does not cast Intervene, so the bonus changes nothing.",
-				"partners_in_crime_2": "the Angry proc is not modelled.",
-				"spirit_of_eskhandar_3": "the doubled bonus at night is not modelled."
+				"partners_in_crime_2": "the Angry proc is not modelled."
 			},
 			"untested_set_bonus": {
 				"spiders_kiss_2": "Implemented as stacking with other armor debuffs.",
@@ -712,17 +718,13 @@
 			},
 			"partial_item": {
 				"zumrahs_vexing_cane": "Proc: Pet not modelled, adds below 1 DPS",
-				"moonwoven_leggings": "Equip: Doubled bonus at night not modelled",
-				"bulwark_of_lost_seasons": "Equip: Seasons not modelled, every block deals the same Shadow damage",
-				"dawnbloom_bracers": "Equip: Doubled bonus during the day not modelled",
-				"stillwater_striders": "Equip: Doubled bonus in or on water not modelled",
 				"eluvitor": "Use: Health regeneration in combat not modelled"
 			},
 			"set_bonus_warnings": "This item set has the following warnings:",
 			"set_bonus_piece": "{{pieces}}-piece:",
 			"proc_rate": "Proc rate: {{rate}} PPM",
 			"proc_chance": "Proc chance: {{rate}}%",
-			"area_stats": "Only while the encounter is in one of these areas:",
+			"area_stats": "Only while the encounter is set to one of these:",
 			"discovered_within_hour": "Discovered less than an hour ago",
 			"discovered_ago": "Discovered {{when}}",
 			"discovered_yesterday": "Discovered yesterday",
@@ -744,7 +746,12 @@
 			"inactive_targets_other": "Inactive: targets are {{targets}}",
 			"no_targets": "Inactive: the encounter has no targets",
 			"active_area": "Active: the encounter is in a {{area}} area",
-			"inactive_area": "Inactive: the encounter is not in a {{area}} area"
+			"inactive_area": "Inactive: the encounter is not in a {{area}} area",
+			"active_setting": "Active: {{area}} is set for the encounter",
+			"inactive_setting": "Inactive: {{area}} is not set for the encounter",
+			"click_set_targets": "Click to set every target to {{name}}",
+			"click_set": "Click to set {{name}} for the encounter",
+			"click_clear": "Click to clear {{name}}"
 		}
 	},
 	"settings_tab": {
@@ -1203,15 +1210,38 @@
 			},
 			"zone": {
 				"label": "Zone",
-				"tooltip": "Picks every kind of area the zone counts as; picking a preset boss fills it in from the boss's zone. Custom means the areas below were set by hand."
+				"empty": "No zone matches",
+				"open": "Show all zones",
+				"tooltip": "Will activate zone specific effects and also pre-select area type(s) that match this zone.",
+				"groups": {
+					"raids": "Raids",
+					"dungeons": "Dungeons",
+					"battlegrounds": "Battlegrounds",
+					"zones": "Zones"
+				}
 			},
 			"area_types": {
 				"label": "Area",
 				"placeholder": "Select area type(s)",
-				"empty": "No kind of area matches",
-				"open": "Show all kinds of area",
+				"empty": "No area type matches",
+				"open": "Show all area types",
 				"remove": "Remove area",
-				"tooltip": "Every kind of area the fight's zone counts as. Effects that only work in certain areas, such as Rune of the Guard Captain's extra attack power in Forest and Grassland areas, apply when their area is picked. A zone can count as several: Redridge Mountains is Forest and Mountainous, Deadwind Pass is Mountainous, Wasteland and Haunted."
+				"tooltip": "A dungeon/raid/battleground/zone can consist of multiple area type(s)."
+			},
+			"not_set": "Not set",
+			"mixed": "Mixed",
+			"condition_bonuses_one": "{{count}} of your bonuses depends on this, {{active}} active",
+			"condition_bonuses_other": "{{count}} of your bonuses depend on this, {{active}} active",
+			"time_of_day": {
+				"label": "Time of Day",
+				"tooltip": "Based on the time in game."
+			},
+			"season": {
+				"label": "Season",
+				"tooltip": "Based on the in game seasons."
+			},
+			"in_water": {
+				"label": "In or on Water"
 			},
 			"advanced": "Advanced",
 			"targets_summary_one": "{{count}} target",
@@ -1221,7 +1251,8 @@
 				"resistances": "Resistances",
 				"attacks": "Attacks",
 				"timing": "Timing",
-				"targets_zone": "Targets & zone",
+				"targets": "Targets",
+				"conditions": "Conditions",
 				"target_options": "{{name}} options"
 			},
 			"target": "Target",
@@ -1244,11 +1275,11 @@
 			"level": "Level",
 			"mob_type": {
 				"label": "Mob Type",
-				"tooltip": "The target's creature type. It decides which groups the Creature Family field offers, such as Troll for Humanoid or Plant for Elemental."
+				"tooltip": "Main in game creature type(s). For example Onyxia is a Dragonkin."
 			},
 			"creature_family": {
 				"label": "Creature Family",
-				"tooltip": "The group of creatures the target belongs to, for the items that deal extra damage to one group, such as Trolls, Plants, Naga or Earth Elementals."
+				"tooltip": "A sub-selection of mob/creature type(s). For example Troll can be undead or humanoid."
 			},
 			"tanked_by": {
 				"label": "Tanked By",
@@ -1975,7 +2006,7 @@
 				},
 				"encounter_in_area": {
 					"label": "In Area",
-					"tooltip": "True if the encounter's areas include the chosen area type"
+					"tooltip": "True if the encounter's area, time of day, season or water setting matches the choice"
 				},
 				"target_is_active": {
 					"label": "Target Is Active",
@@ -2693,11 +2724,12 @@
 			"hunter": {
 				"playstyle": {
 					"label": "Playstyle",
-					"tooltip": "Where the hunter stands. Turret stays at range. Melee weave walks in for each main hand swing, Raptor Strike riding it, and back out to shoot. Melee stays in melee range.",
+					"tooltip": "Where the hunter stands. Turret stays at range. Max weave walks in after every Auto Shot for a main hand swing, Raptor Strike riding it, and back out to shoot. Normal weave shoots first, walks in once its shots are cooling and stays for the melee cooldowns. Melee stays in melee range. Picking a playstyle sets the options below to its own.",
 					"values": {
 						"turret": "Turret",
-						"weave": "Melee weave",
-						"melee": "Melee"
+						"weave": "Melee weave (Max)",
+						"melee": "Melee",
+						"normal_weave": "Melee weave (Normal)"
 					}
 				},
 				"pull_range": {
@@ -2706,11 +2738,11 @@
 				},
 				"use_aimed": {
 					"label": "Use Aimed Shot",
-					"tooltip": "Casts Aimed Shot on cooldown. It shares its cooldown with Multi-Shot."
+					"tooltip": "Casts Aimed Shot on cooldown. It shares its cooldown with Multi-Shot and comes first when both are on."
 				},
 				"use_multi": {
 					"label": "Use Multi-Shot",
-					"tooltip": "Includes Multi-Shot as a filler in the rotation. It shares its cooldown with Aimed Shot."
+					"tooltip": "Casts Multi-Shot on cooldown when Aimed Shot is off. With both on, the max weave casts Multi-Shot in Aimed Shot's place while Raptor Strike is ready."
 				},
 				"use_arcane": {
 					"label": "Use Arcane Shot",
@@ -3880,11 +3912,14 @@
 				"effect_flat_heal": "heals {{amount}} (flat)",
 				"effect_hits_needed": "Procs after half the hits",
 				"effect_stats": "{{stats}} while active",
+				"effect_school_damage": "{{damage}} {{school}} damage",
 				"state_on": "All targets",
 				"state_partial": "{{matched}}/{{total}} targets",
 				"state_off": "No target",
 				"state_area_on": "In area",
 				"state_area_off": "Not in area",
+				"state_setting_on": "Active",
+				"state_setting_off": "Not set",
 				"inactive_one": "{{count}} inactive bonus",
 				"inactive_other": "{{count}} inactive bonuses"
 			},

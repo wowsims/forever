@@ -154,11 +154,13 @@ message HunterOptions {
 
 message Hunter {
 	message Rotation {
-		// Where the hunter stands: at range, walking in for each melee swing, or in melee range.
+		// Where the hunter stands: at range, walking in for each melee swing, or in melee range. Weave walks in after
+		// every Auto Shot, NormalWeave only once its shots are cooling.
 		enum Playstyle {
-			Turret = 0;
-			Weave  = 1;
-			Melee  = 2;
+			Turret      = 0;
+			Weave       = 1;
+			Melee       = 2;
+			NormalWeave = 3;
 		}
 		reserved 1, 2;
 		reserved "time_to_weave";

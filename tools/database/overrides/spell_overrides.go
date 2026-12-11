@@ -113,10 +113,10 @@ type Override struct {
 	Source  string // "EV-<n>" (docs/evidence), "tbc-carryover", "vanilla-carryover", "observed", "tooltip", "owner decision", "estimate"
 }
 
-// Tooltip-only area bonuses ("doubled in X areas"). Groups are AreaGroup ids, and any counts.
+// Tooltip-only area bonuses ("doubled in X areas", "doubled at Night"). Any of the areas counts.
 type AreaBonus struct {
 	SpellID            int32
-	Groups             []int32
+	Areas              []proto.AreaType
 	Multiplier         float64
 	DurationMultiplier float64
 	Reason             string
@@ -126,7 +126,7 @@ type AreaBonus struct {
 var AreaBonuses = []AreaBonus{
 	{
 		SpellID:            1249113,
-		Groups:             []int32{9203},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeVolcanic},
 		Multiplier:         2,
 		DurationMultiplier: 1,
 		Reason:             "Molten Fury: 'This effect is doubled in Volcanic areas'; no companion row, and 9203 is the Blackrock group no spell requires",
@@ -134,7 +134,7 @@ var AreaBonuses = []AreaBonus{
 	},
 	{
 		SpellID:            1249110,
-		Groups:             []int32{9164},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeSnowy},
 		Multiplier:         2,
 		DurationMultiplier: 1,
 		Reason:             "Chthonic Power: 'This effect is doubled in Snowy areas'; no companion row",
@@ -142,7 +142,7 @@ var AreaBonuses = []AreaBonus{
 	},
 	{
 		SpellID:            1287571,
-		Groups:             []int32{9161},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeForestGrassland},
 		Multiplier:         2,
 		DurationMultiplier: 2,
 		Reason:             "Monkey Business: 'Effect and duration are doubled in Forest and Grassland areas'; no companion row",
@@ -150,7 +150,7 @@ var AreaBonuses = []AreaBonus{
 	},
 	{
 		SpellID:            1291105,
-		Groups:             []int32{9326},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities},
 		Multiplier:         2,
 		DurationMultiplier: 1,
 		Reason:             "Stabilized: 'This effect is doubled in Strongholds and Cities'; no companion row",
@@ -158,7 +158,7 @@ var AreaBonuses = []AreaBonus{
 	},
 	{
 		SpellID:            1293820,
-		Groups:             []int32{9326},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities},
 		Multiplier:         2,
 		DurationMultiplier: 1,
 		Reason:             "Toy Soldier: 'This effect is doubled in Strongholds and Cities'; no companion row",
@@ -166,7 +166,7 @@ var AreaBonuses = []AreaBonus{
 	},
 	{
 		SpellID:            1321558,
-		Groups:             []int32{9163, 9202},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeWasteland, proto.AreaType_AreaTypeHaunted},
 		Multiplier:         2,
 		DurationMultiplier: 1,
 		Reason:             "Siphon the Grave (Rotmender's Raiment 4pc): 'Restores twice as much Mana in Haunted and Wasteland areas'; no companion row",
@@ -174,7 +174,7 @@ var AreaBonuses = []AreaBonus{
 	},
 	{
 		SpellID:            15604,
-		Groups:             []int32{9165},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeMountainous},
 		Multiplier:         2,
 		DurationMultiplier: 1,
 		Reason:             "Second Wind: 'This effect is doubled in Mountainous areas'; no companion row",
@@ -182,7 +182,7 @@ var AreaBonuses = []AreaBonus{
 	},
 	{
 		SpellID:            24865,
-		Groups:             []int32{9163, 9202},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeWasteland, proto.AreaType_AreaTypeHaunted},
 		Multiplier:         2,
 		DurationMultiplier: 1,
 		Reason:             "Sanctified Orb: 'This effect is doubled in Wasteland and Haunted areas'; no companion row",
@@ -190,10 +190,42 @@ var AreaBonuses = []AreaBonus{
 	},
 	{
 		SpellID:            1287842,
-		Groups:             []int32{9326},
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities},
 		Multiplier:         2,
 		DurationMultiplier: 1,
 		Reason:             "Bastion of Tyranny (Mark of Tyranny): 'This effect is doubled in Strongholds and Cities'; no companion row",
+		Source:             "tooltip",
+	},
+	{
+		SpellID:            1306158,
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeNight},
+		Multiplier:         2,
+		DurationMultiplier: 1,
+		Reason:             "Moonwoven (Moonwoven Leggings): 'This effect is doubled at Night'; 1306160 states the amounts once more, and no row links it or states the time",
+		Source:             "tooltip",
+	},
+	{
+		SpellID:            1308023,
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeDay},
+		Multiplier:         2,
+		DurationMultiplier: 1,
+		Reason:             "Dawnbloom (Dawnbloom Bracers): 'This effect is doubled during the Day'; 1308024 states the amounts once more, and no row links it or states the time",
+		Source:             "tooltip",
+	},
+	{
+		SpellID:            1314828,
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeNight},
+		Multiplier:         2,
+		DurationMultiplier: 1,
+		Reason:             "Spirit of Eskhandar 3pc: 'This effect is doubled at Night'; 1314829 states the crit once more, and no row links it or states the time",
+		Source:             "tooltip",
+	},
+	{
+		SpellID:            1308816,
+		Areas:              []proto.AreaType{proto.AreaType_AreaTypeWater},
+		Multiplier:         2,
+		DurationMultiplier: 1,
+		Reason:             "Stillwater Striders: 'This effect is doubled while in or on Water'; 1308817 states the rating once more, and no row links it or states the water",
 		Source:             "tooltip",
 	},
 }
