@@ -1,3 +1,4 @@
+import { PrecisionMetric } from '@generated/proto/api';
 import type { ItemSlot } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { translateSlotName } from '@i18n/localization';
@@ -35,6 +36,7 @@ const COLUMNS = [
 	'rotation',
 	'settings',
 	'bundle',
+	'metric',
 ] as const;
 
 const slotHeaders = (slot: ItemSlot): string[] => {
@@ -49,16 +51,20 @@ const slotCells = (equipped: EquippedItem | null): CsvValue[] => {
 	return [formatBulkItemLabel(equipped), ActionId.makeItemUrl(equipped.id, equipped.randomSuffix?.id), equipped.id, equipped.enchant?.effectId ?? ''];
 };
 
+// The proto's name without its prefix, in lower case: "dps", "dtps".
+const metricName = (metric: PrecisionMetric): string => PrecisionMetric[metric].replace('PrecisionMetric', '').toLowerCase();
+
 // One row per ranked set of every finished encounter, in the order the Results pane lists them, with the full gear set.
+// `metric` names what the batch ranked by, and the `dps` columns and the diffs hold that metric's values.
 export const bulkResultsCsv = (entries: readonly BulkEncounterResults[]): string => {
 	const slots: ItemSlot[] = entries[0]?.results.originalGearResults.gear.getItemSlots() ?? [];
 	const rows = entries.flatMap(entry => {
-		const { chains, originalGearResults: base, currentGear, iterations } = entry.results;
+		const { chains, originalGearResults: base, currentGear, iterations, metric } = entry.results;
 		const encounter = csvText(encounterLabel(entry));
 		return chains.flat().map((result, index): CsvValue[] => {
 			const avg = result.dpsMetrics.avg;
 			const diff = avg - base.dpsMetrics.avg;
-			// In percent of the reference's DPS, as the result rows show it.
+			// In percent of the reference's value, as the result rows show it.
 			const diffPct = (diff / (base.dpsMetrics.avg || 1)) * 100;
 			return [
 				encounter,
@@ -79,6 +85,7 @@ export const bulkResultsCsv = (entries: readonly BulkEncounterResults[]): string
 				result.settings ? csvText(settingsLabel(result.settings)) : '',
 				// The name the user gave the row's bundle. The columns before it name its parts either way.
 				csvText(result.gearSetup?.bundle ?? ''),
+				metricName(metric),
 				...slots.flatMap(slot => slotCells(result.gear.getEquippedItem(slot))),
 			];
 		});

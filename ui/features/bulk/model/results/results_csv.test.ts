@@ -1,3 +1,4 @@
+import { PrecisionMetric } from '@generated/proto/api';
 import { APLRotation } from '@generated/proto/apl';
 import { ItemSlot } from '@generated/proto/common';
 import { SavedSettings } from '@generated/proto/ui';
@@ -58,6 +59,7 @@ const entry = (name: string, isCurrent: boolean, best: number, upgrade = UPGRADE
 		results: {
 			chains: [[result(upgrade, best, 10, CURRENT_TALENT_SETUP, build)], [base]],
 			originalGearResults: base,
+			metric: PrecisionMetric.PrecisionMetricDps,
 			referenceIsCurrent: true,
 			currentGear: CURRENT_GEAR,
 			iterations: 100,
@@ -71,7 +73,7 @@ describe('bulkResultsCsv', () => {
 	it('heads the file with the result columns, then four columns per gear slot', () => {
 		expect(lines(bulkResultsCsv([entry('', true, 1100)]))[0]).toBe(
 			[
-				'encounter,duration,variation,rank,current_gear,dps,dps_margin_95,diff,diff_pct,talents,talents_string,gear_set,changed_enchants,rotation,settings,bundle',
+				'encounter,duration,variation,rank,current_gear,dps,dps_margin_95,diff,diff_pct,talents,talents_string,gear_set,changed_enchants,rotation,settings,bundle,metric',
 				'slots.head,slots.head wowhead,slots.head item id,slots.head enchant id',
 				'slots.main_hand,slots.main_hand wowhead,slots.main_hand item id,slots.main_hand enchant id',
 			].join(','),
@@ -104,6 +106,7 @@ describe('bulkResultsCsv', () => {
 			results: {
 				chains: [[best], [result(CURRENT_GEAR, 1000, 10, arms)]],
 				originalGearResults: best,
+				metric: PrecisionMetric.PrecisionMetricDps,
 				referenceIsCurrent: false,
 				currentGear: CURRENT_GEAR,
 				iterations: 100,
@@ -146,6 +149,7 @@ describe('bulkResultsCsv', () => {
 			results: {
 				chains: [[result(UPGRADE, 1100, 10, arms)], [result(CURRENT_GEAR, 1050, 10, arms)], [base]],
 				originalGearResults: base,
+				metric: PrecisionMetric.PrecisionMetricDps,
 				referenceIsCurrent: true,
 				currentGear: CURRENT_GEAR,
 				iterations: 100,
@@ -175,6 +179,7 @@ describe('bulkResultsCsv', () => {
 			results: {
 				chains: [[result(UPGRADE, 1100, 10, talents, build)]],
 				originalGearResults: result(CURRENT_GEAR, 1000, 10),
+				metric: PrecisionMetric.PrecisionMetricDps,
 				referenceIsCurrent: true,
 				currentGear: CURRENT_GEAR,
 				iterations: 100,
@@ -194,6 +199,7 @@ describe('bulkResultsCsv', () => {
 			results: {
 				chains: [[result(UPGRADE, 900, 10, talents)]],
 				originalGearResults: result(CURRENT_GEAR, 1000, 10),
+				metric: PrecisionMetric.PrecisionMetricDps,
 				referenceIsCurrent: true,
 				currentGear: CURRENT_GEAR,
 				iterations: 100,
@@ -230,6 +236,7 @@ describe('bulkResultsCsv', () => {
 					[base],
 				],
 				originalGearResults: base,
+				metric: PrecisionMetric.PrecisionMetricDps,
 				referenceIsCurrent: true,
 				currentGear: CURRENT_GEAR,
 				iterations: 100,

@@ -1,3 +1,4 @@
+import { PrecisionMetric } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { BulkEncounterResults } from '@sim/bulk/types';
 import type { Gear } from '@sim/proto/gear';
@@ -13,6 +14,7 @@ import { settingsLabel } from '../../model/builds/settings_entries';
 import { talentsLabel } from '../../model/builds/talents';
 import { changedEnchantLabels, changedItemLabels, compareMatrix, type GainTint, type MatrixCell } from '../../model/results/compare';
 import { formatBulkDps } from '../../model/results/format';
+import { bulkMetricLabel } from '../../model/run/metric';
 import { BulkCompareTable, type BulkCompareTableProps } from '../BulkCompareTable';
 
 const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(`bulk_tab.compare.${key}`, options);
@@ -25,16 +27,17 @@ const shortLabel = (number: number) => t('short_set', { number });
 
 const gainLabel = (gainPct: number) => formatToPercent(gainPct, { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 
-// The rank and DPS with the fight-to-fight spread, the ± the sim results card shows, then the gain over the reference:
+// The rank and the ranking metric with the fight-to-fight spread, the ± the sim results card shows, then the gain over the reference:
 // the current gear, or the encounter's best set when the batch did not sim the current setup. The percentage is the
 // cell's own, of the reference's DPS.
 const cellTooltip = ({ result, rank, gainPct }: MatrixCell, entry: BulkEncounterResults): string => {
 	const base = entry.results.originalGearResults.dpsMetrics;
 	const { avg, stdev } = result.dpsMetrics;
 	const dps = formatBulkDps(avg);
+	const metric = bulkMetricLabel(entry.results.metric);
 	const spread = t('readout_spread', { spread: formatToNumber(stdev, { maximumFractionDigits: 0 }) });
-	if (rank === null) return `${t('readout_current', { dps })} ${spread}`;
-	return `${t('readout_rank', { rank, dps })} ${spread} · ${formatDeltaText(base.avg, avg, 2, undefined, true).text} (${gainLabel(gainPct)})`;
+	if (rank === null) return `${t('readout_current', { dps, metric })} ${spread}`;
+	return `${t('readout_rank', { rank, dps, metric })} ${spread} · ${formatDeltaText(base.avg, avg, 2, undefined, true).text} (${gainLabel(gainPct)})`;
 };
 
 // A set that changes no item (current gear under another talent setup) says so, as the result rows do.
@@ -78,6 +81,7 @@ const tableProps = (entries: readonly BulkEncounterResults[]): BulkCompareTableP
 		legend: { lowTint: Math.min(0, ...tints) as GainTint, highTint: Math.max(0, ...tints) as GainTint },
 		builds: rows.some(row => row.settings !== null),
 		againstBest: entries[0]?.results.referenceIsCurrent === false,
+		metric: bulkMetricLabel(entries[0]?.results.metric ?? PrecisionMetric.PrecisionMetricDps),
 	};
 };
 

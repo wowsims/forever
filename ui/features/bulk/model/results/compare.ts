@@ -1,5 +1,6 @@
 import type { ItemSlot } from '@generated/proto/common';
 import { translateSlotName } from '@i18n/localization';
+import { bulkMetricBest, bulkMetricLowerIsBetter } from '@sim/bulk/metric';
 import type {
 	BulkEncounterResults,
 	BulkGearSetup,
@@ -75,12 +76,16 @@ export const gainTint = (gainPct: number, { low, high }: GainScale): GainTint =>
 
 export interface MatrixCell {
 	result: TopGearResult;
-	/** DPS over the reference's, in percent of its DPS: the current gear's, or the encounter's best set's when the batch did not sim the current setup. */
+	/**
+	 * The ranking metric over the reference's, in percent of the reference's: the current gear's, or the encounter's best
+	 * set's when the batch did not sim the current setup. Below 0 is the better side for a metric that ranks lower values
+	 * first, and `tint` is positive on the better side either way.
+	 */
 	gainPct: number;
 	/** The set's place in the encounter's ranking, 1 for its best, or null on the current gear's row. */
 	rank: number | null;
 	tint: GainTint;
-	/** The encounter's highest DPS, the current gear's included. */
+	/** The encounter's best value of the ranking metric, the current gear's included. */
 	best: boolean;
 }
 
@@ -107,7 +112,8 @@ interface CompareMatrix {
 // A set is a gear set, with its gear setup when it has one, and the talents, rotation and settings it ran with, so the
 // same gear under any other of them is a set of its own. It is numbered where it first shows, reading the columns in
 // order and each one's ranking top down, and keeps that number in every other column that ranks it. With no current
-// gear's row, each column's reference is its best set, so every gain is 0 or a loss.
+// gear's row, each column's reference is its best set, so every gain is 0 or a loss. A metric that ranks lower values
+// first tints a fall as a gain.
 export const compareMatrix = (entries: readonly BulkEncounterResults[]): CompareMatrix => {
 	const first = entries[0]?.results;
 	const reference = first?.referenceIsCurrent ? first.originalGearResults : null;
@@ -115,7 +121,7 @@ export const compareMatrix = (entries: readonly BulkEncounterResults[]): Compare
 	const currentKey = reference ? bulkResultKey(reference) : '';
 	const columns = [...entries].sort((a, b) => a.duration - b.duration);
 	const sets = new Map<string, ComparedSet>();
-	const rankings = columns.map(({ results: { chains, originalGearResults } }) => {
+	const rankings = columns.map(({ results: { chains, originalGearResults, metric } }) => {
 		const results = chains.flat();
 		let rank = 0;
 		const byKey = new Map<string, Pick<MatrixCell, 'result' | 'rank'>>(
@@ -129,7 +135,16 @@ export const compareMatrix = (entries: readonly BulkEncounterResults[]): Compare
 				return [key, { result, rank: isCurrent ? null : ++rank }];
 			}),
 		);
-		return { base: originalGearResults.dpsMetrics.avg, top: Math.max(...results.map(result => result.dpsMetrics.avg)), byKey };
+		return {
+			base: originalGearResults.dpsMetrics.avg,
+			top: bulkMetricBest(
+				metric,
+				results.map(result => result.dpsMetrics.avg),
+				Number.NEGATIVE_INFINITY,
+			),
+			lowerIsBetter: bulkMetricLowerIsBetter(metric),
+			byKey,
+		};
 	});
 	const rowOf = (
 		key: string,
@@ -155,7 +170,10 @@ export const compareMatrix = (entries: readonly BulkEncounterResults[]): Compare
 		const gains = rows.flatMap(row => row.cells[index]?.gainPct ?? []);
 		return { low: Math.min(0, ...gains), high: Math.max(0, ...gains) };
 	});
-	const tinted = (cell: Omit<MatrixCell, 'tint'> | null, index: number): MatrixCell | null =>
-		cell && { ...cell, tint: gainTint(cell.gainPct, scales[index]) };
+	const tintOf = (gainPct: number, index: number): GainTint => {
+		const tint = gainTint(gainPct, scales[index]);
+		return rankings[index].lowerIsBetter && tint !== 0 ? (-tint as GainTint) : tint;
+	};
+	const tinted = (cell: Omit<MatrixCell, 'tint'> | null, index: number): MatrixCell | null => cell && { ...cell, tint: tintOf(cell.gainPct, index) };
 	return { columns, rows: rows.map((row): MatrixRow => ({ ...row, cells: row.cells.map(tinted) })), current };
 };

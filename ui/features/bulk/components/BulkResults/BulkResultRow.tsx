@@ -2,8 +2,10 @@ import { GearChangeIcon } from '@features/gear/components/GearChangeIcon';
 import { ItemDetailCell } from '@features/gear/components/ItemCell';
 import { ResultReferenceDiff } from '@features/results/components/ResultMetricList';
 import { ResultMetricValue } from '@features/results/components/ResultMetricValue';
+import { PrecisionMetric } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import { translateSlotName } from '@i18n/localization';
+import { bulkMetricLowerIsBetter } from '@sim/bulk/metric';
 import type { BulkRankedResult, BulkResults } from '@sim/bulk/types';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
@@ -27,12 +29,16 @@ import { changedEnchantLabels } from '../../model/results/compare';
 import { formatBulkDps } from '../../model/results/format';
 import { type BulkEquipped, bulkResultKey, equipBulkResult } from '../../model/results/results';
 import { rowIterations } from '../../model/results/tie_chains';
+import { bulkMetricLabel } from '../../model/run/metric';
 import { BulkEnchantsDiffer } from '../BulkEnchantsDiffer';
 import { BulkSetupLabel, type BulkSetupLabels, BulkSetupLines, bulkSetupText } from '../BulkSetupLabel';
 import { BulkTalentsGrid, bulkTalentsText } from '../BulkTalentsGrid';
 
 export interface BulkResultRowViewProps {
-	showDamage: boolean;
+	/** False leaves the value, its margin and its delta out. */
+	showValue: boolean;
+	/** The name of the metric the batch ranked by, after the value: "DPS". */
+	unit: string;
 	avg: number;
 	/** The 95% confidence interval of this row's own mean. Zero leaves it out. */
 	plusMinus: number;
@@ -67,7 +73,8 @@ const NO_ENCHANTS: readonly string[] = [];
 // The sr-only copies of the talents and of a bundle's parts describe their pills for screen readers, which the tooltips do
 // not reach.
 export const BulkResultRowView = ({
-	showDamage,
+	showValue,
+	unit,
 	avg,
 	plusMinus,
 	isBase,
@@ -100,19 +107,19 @@ export const BulkResultRowView = ({
 			data-testid="bulk-sim-result-root">
 			{/* Wide enough for "9,999.99 DPS(±1)" and its pill on one line each, so every row's gear starts at the same x. */}
 			<div className="w-52 shrink-0" data-testid="results-sim">
-				{showDamage && (
+				{showValue && (
 					<div className="flex flex-col items-start gap-2 text-left font-bold" data-testid="results-sim-dps">
 						{isBase && <span className="text-sm font-normal">{i18n.t('bulk_tab.results.current_gear')}</span>}
 						<div>
 							<ResultMetricValue
 								average={formatBulkDps(avg)}
-								unit={i18n.t('sidebar.results.metrics.dps.label')}
+								unit={unit}
 								margin={plusMinus > 0 ? formatToNumber(plusMinus, { maximumFractionDigits: 0 }) : undefined}
 								marginTooltipId={marginTooltipId}
 							/>
 						</div>
 						{!isBase && !isReference && <ResultReferenceDiff diff={{ ...delta, significance }} tooltipId={deltaTooltipId} hideLabel />}
-						<Tooltip id={marginTooltipId} content={i18n.t('bulk_tab.results.margin_of_error')} />
+						<Tooltip id={marginTooltipId} content={i18n.t('bulk_tab.results.margin_of_error', { metric: unit })} />
 						<Tooltip id={deltaTooltipId} />
 					</div>
 				)}
@@ -212,7 +219,7 @@ export interface BulkResultRowProps {
 export const BulkResultRow = ({ result, results, beforeGroup, onActivateTab }: BulkResultRowProps) => {
 	const host = useSimHost();
 	const { damage: showDamage } = useDisplayMetrics(host.sim);
-	const { originalGearResults: baseResult, currentGear, iterations } = results;
+	const { originalGearResults: baseResult, currentGear, iterations, metric } = results;
 
 	// Deliberately the UNPAIRED error: it describes this row's own mean. Tie grouping uses the much tighter paired error
 	// of the difference between rows.
@@ -229,7 +236,7 @@ export const BulkResultRow = ({ result, results, beforeGroup, onActivateTab }: B
 		baseResult.dpsMetrics.avg,
 		baseResult.dpsMetrics.stdev,
 	);
-	const delta = formatDeltaText(baseResult.dpsMetrics.avg, result.dpsMetrics.avg, 2, undefined, !test.isDiff, true);
+	const delta = formatDeltaText(baseResult.dpsMetrics.avg, result.dpsMetrics.avg, 2, bulkMetricLowerIsBetter(metric), !test.isDiff, true);
 
 	const resultAsSpec = result.gear.asSpec();
 	const originalEquipmentSpec = currentGear.asSpec();
@@ -239,7 +246,9 @@ export const BulkResultRow = ({ result, results, beforeGroup, onActivateTab }: B
 
 	return (
 		<BulkResultRowView
-			showDamage={showDamage}
+			// The damage toggle hides a batch's DPS, as it hides the sidebar's. Another metric is the user's pick and shows.
+			showValue={showDamage || metric !== PrecisionMetric.PrecisionMetricDps}
+			unit={bulkMetricLabel(metric)}
 			avg={result.dpsMetrics.avg}
 			plusMinus={plusMinusDps}
 			isBase={isBaseResult}

@@ -29,6 +29,7 @@ paths and TypeScript adds no floats.
 - The ranking, in `sim/core/bulk`:
     - `ranking.go` holds the rule and its `BulkRanking*` constants.
     - `ranking_session.go` holds the session a wasm worker holds.
+    - `metric.go` holds the values the ranking reads for its metric and the metric's direction.
     - `bulk_sim.go` holds `BulkSimAsync`, `runBulkRanking` on `core.RunLanes`, a lane's request and the result.
     - `statistics.go` builds a row's metrics from its values.
     - `progress.go` and `estimate.go` hold the progress and the estimate.
@@ -158,7 +159,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
 
 - Lanes: lane 0 is the baseline and lane i the request's i-th candidate with gear. Each lane runs blocks of
   `BulkRankingBlockIterations` (100, the runners' `rounds.BlockIterations`). Block k runs at seed `RandomSeed + k·100`,
-  so block k of any two lanes pairs. A lane keeps its per-iteration raid DPS. Comparisons are paired differences over
+  so block k of any two lanes pairs. A lane keeps its per-iteration values of the ranking metric. Comparisons are paired differences over
   the iterations both lanes ran, far tighter than a row's own stdev. A lane's blocks read neither
   `SimOptions.iterations` nor the base request's precision, as each block runs its own count. The ranking's finish
   reads them (`bulkRankingFinish`, below).
@@ -185,14 +186,29 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
   leave in that round. Every shown row therefore ends at the same count and ranks by mean over the same iterations, the
   order the rule settled.
 - The precision rule is the request's own setting, as Simulate sends it (`makeRaidSimRequest` with `precision`).
-    - With Target ± each one's 95 % ± of its DPS is at most the target (`rounds.ErrorPct`).
+    - With Target ± each one's 95 % ± of the ranking metric is at most the target (`rounds.ErrorPct`).
     - With a fixed count each runs at least that count in whole blocks.
     - A precision whose target is 0 or below, or not a number, is an error (`validateBulkSimFinish`). So is a request
       with no precision and no count.
-    - The ranking reads raid DPS whatever metric the precision names.
+    - The ranking reads its own metric (below) whatever metric the precision names.
     - The ranking's cap holds over the count and the Target ±. The setting's Max and the cap a precision request carries
       in its iterations go unread.
     - A request with no candidate runs its baseline alone to the same rule.
+- The ranking metric is `BulkSimRequest.metric`, a `PrecisionMetric`, DPS when unset.
+    - DPS and HPS are the raid's. TPS, DTPS and TMI are the first player's (`bulkRankingValues`).
+    - DTPS and TMI rank lower values first. `rank` orders by it, and `lead` turns a paired difference so that a positive
+      mean is the first lane's lead. Cull and its forecast read `lead`. Settling a pair and the tie groups read the size
+      of a difference, so they need no direction.
+    - The Target ±, the tie margin and every row's metrics are the ranking metric's. `BulkSimResult.metric` names it. The
+      result's `dps_metrics` and the step metrics' `*_avg_dps` fields keep their names and hold its values.
+    - A metric the sim does not report for the player is 0 in every iteration. Every lane then sims the same, and the run
+      ends at the result floor.
+    - In the browser the page reads the same values per block (`bulkRankingValues` in `ui/sim/bulk/metric.ts`).
+    - The run card's "Rank by" field picks it for both modes (`BulkSlice.metric`, stored per spec under
+      `bulk-metric.v1`). It lists every metric for every spec. Each request carries it in `BulkSimOverrides.metric`.
+    - `BulkResults.metric` carries it to the results. The rows, the encounter list and the Compare dialog name it. A
+      delta's colour and a Compare cell's tint count a fall as the gain for DTPS and TMI. Builds ranks its merged rows
+      by it (`rankEncounterResults`).
 - A pair is settled in either of two cases:
     - Its order is clear, past `BulkRankingSettleZ` (3.0) paired standard errors or with no spread.
     - Its difference is measured to the tie margin: 3.0 paired standard errors are within the tie margin of the lower
@@ -540,8 +556,8 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       talents alone.
     - The CSV (`results_csv.ts`) has the columns `encounter`, `duration`, `variation`, `rank`, `current_gear`, `dps`,
       `dps_margin_95`, `diff`, `diff_pct`, `talents`, `talents_string`, `gear_set`, `changed_enchants` ("Slot: Enchant"
-      per changed enchant, joined by "; "), `rotation`, `settings` and `bundle` (the bundle's name, empty without one),
-      then four per slot. `diff` and `diff_pct` are against the reference row, and `current_gear` marks a row that wears
+      per changed enchant, joined by "; "), `rotation`, `settings`, `bundle` (the bundle's name, empty without one) and
+      `metric` (what the batch ranked by, as "dps" or "dtps", whose values the `dps` columns hold), then four per slot. `diff` and `diff_pct` are against the reference row, and `current_gear` marks a row that wears
       the gear worn when the batch ran.
 - Stored per spec:
     - `bulk-build-bundles.v1` (`BulkBuildBundles`: the bundles in list order with their checked state and name, and

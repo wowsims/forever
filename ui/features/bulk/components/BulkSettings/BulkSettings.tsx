@@ -24,6 +24,7 @@ import { bulkCombinationsLimit, bulkIterationsLimit } from '../../model/run/limi
 import { runBulkBatch } from '../../model/run/run';
 import { bulkTopResults } from '../../model/run/top_results';
 import { canRunBatch, canRunBuildsBatch } from '../../model/selectors';
+import { BulkMetricField } from './BulkMetricField';
 import { BulkTopResultsField } from './BulkTopResultsField';
 import { CombinationsCount } from './CombinationsCount';
 import { FreezeWeaponTypes } from './FreezeWeaponTypes';
@@ -35,6 +36,8 @@ export interface BulkWeaponFreeze {
 }
 
 export interface BulkSettingsViewProps {
+	/** The control that picks what the batch ranks by, above the top results. */
+	metric: ReactNode;
 	/** The top results control above Simulate Batch, or null with power tools off. */
 	topResults: ReactNode;
 	combinationsCount: ReactNode;
@@ -52,6 +55,7 @@ export interface BulkSettingsViewProps {
 }
 
 export const BulkSettingsView = ({
+	metric,
 	topResults,
 	combinationsCount,
 	canRun,
@@ -69,7 +73,12 @@ export const BulkSettingsView = ({
 			<Box padding="md" className="grid gap-6 bg-background" testId="bulk-settings-container">
 				<RunCard
 					testId="bulk-run-card"
-					controls={topResults}
+					controls={
+						<>
+							{metric}
+							{topResults}
+						</>
+					}
 					action={
 						<Button className="w-full" data-testid="bulk-settings-btn" disabled={!canRun} onClick={onRun}>
 							{i18n.t('bulk_tab.actions.simulate_batch')}
@@ -182,6 +191,7 @@ const BulkSettingsContainer = ({ builds }: { builds: BulkBuildsCount | null }) =
 
 	return (
 		<BulkSettingsView
+			metric={<BulkMetricField />}
 			topResults={powerTools ? <BulkTopResultsField /> : null}
 			combinationsCount={<CombinationsCount builds={builds} ready={ready} />}
 			canRun={ready && (builds ? canRunBuildsBatch(isRunning, builds, combinationsLimit, iterationsLimit) : canRunGear)}

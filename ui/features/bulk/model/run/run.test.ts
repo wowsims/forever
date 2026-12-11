@@ -1,5 +1,5 @@
 import { saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
-import { BulkEnchantSlotOptions, BulkRankingStep, BulkSettings, ProgressMetrics } from '@generated/proto/api';
+import { BulkEnchantSlotOptions, BulkRankingStep, BulkSettings, PrecisionMetric, ProgressMetrics } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Encounter, type EquipmentSpec, ItemSlot, ItemSpec, ItemType, Profession, Race, Stat, Target } from '@generated/proto/common';
 import {
@@ -84,7 +84,13 @@ describe('bulk requests', () => {
 	});
 });
 
-const CORE_RESULT = { referenceDpsMetrics: { avg: 1000, stdev: 1 }, topGearResults: [], iterations: 100, metrics: {} };
+const CORE_RESULT = {
+	metric: PrecisionMetric.PrecisionMetricDps,
+	referenceDpsMetrics: { avg: 1000, stdev: 1 },
+	topGearResults: [],
+	iterations: 100,
+	metrics: {},
+};
 const SAVED_KEY = 'saved-encounters';
 const SAVED_TALENTS_KEY = 'saved-talents';
 const SAVED_GEAR_KEY = 'saved-gear';
@@ -304,7 +310,7 @@ describe('runBulkBatch', () => {
 		await runBulkBatch(host);
 
 		expect(calls()).toHaveLength(1);
-		expect(calls()[0][3]).toEqual({ encounter: CURRENT, topResults: 5 });
+		expect(calls()[0][3]).toEqual({ encounter: CURRENT, topResults: 5, metric: PrecisionMetric.PrecisionMetricDps });
 		expect(calls()[0][2].items).toEqual([ItemSpec.create({ id: 5 })]);
 		expect(calls()[0][2].enchants).toEqual([BulkEnchantSlotOptions.create({ slot: ItemSlot.ItemSlotBack, effectIds: [CLOAK_AGILITY.effectId] })]);
 		expect(host.sim.getBulkCombinationCount).toHaveBeenCalled();
@@ -753,13 +759,27 @@ describe('runBulkBatch', () => {
 		expect(bulkState(host.player).combinationsPending).toBe(false);
 	});
 
+	it('asks every request to rank by the picked metric, in Gear and in Builds', async () => {
+		vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
+		for (const mode of ['gear', 'builds'] as const) {
+			vi.mocked(runCoreBulkSim).mockClear();
+			const host = batchHost({ mode, bundles: [ARMS_BUNDLE], encounters: [CURRENT_ENCOUNTER_REF, COUNCIL_REF] });
+			patchBulkState(host.player, { metric: PrecisionMetric.PrecisionMetricDtps });
+
+			await runBulkBatch(host);
+
+			expect(calls().length).toBeGreaterThan(0);
+			expect(calls().map(call => call[3].metric)).toEqual(calls().map(() => PrecisionMetric.PrecisionMetricDtps));
+		}
+	});
+
 	it('runs only the current encounter with power tools off, keeping the stored bundles and encounters for when they are back on', async () => {
 		const host = batchHost({ powerTools: false, bundles: [ARMS_BUNDLE], encounters: [CURRENT_ENCOUNTER_REF, eref('Patchwerk', true), COUNCIL_REF] });
 		vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
 
 		await runBulkBatch(host);
 
-		expect(calls().map(call => call[3])).toEqual([{ encounter: CURRENT, topResults: 5 }]);
+		expect(calls().map(call => call[3])).toEqual([{ encounter: CURRENT, topResults: 5, metric: PrecisionMetric.PrecisionMetricDps }]);
 		expect(steps(host).rows).toHaveLength(1);
 		expect(bulkState(host.player).encounters).toHaveLength(3);
 		expect(bulkState(host.player).bundles).toEqual([ARMS_BUNDLE]);

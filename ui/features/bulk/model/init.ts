@@ -6,6 +6,7 @@ import {
 	loadStoredBulkBuildEnchantPresets,
 	loadStoredBulkBundles,
 	loadStoredBulkEncounters,
+	loadStoredBulkMetric,
 	loadStoredBulkMode,
 	loadStoredBulkSettings,
 	loadStoredBulkTopResults,
@@ -73,6 +74,11 @@ const loadSettings = (player: Player<any>) => {
 	const topResults = loadStoredBulkTopResults(player);
 	if (topResults != null) {
 		patchBulkState(player, { gearTopResults: topResults.gear, buildsTopResults: topResults.builds });
+	}
+
+	const metric = loadStoredBulkMetric(player);
+	if (metric != null) {
+		patchBulkState(player, { metric });
 	}
 };
 

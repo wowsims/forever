@@ -1,3 +1,4 @@
+import { PrecisionMetric } from '@generated/proto/api';
 import type { BulkEncounterResults, BulkRankedResult } from '@sim/bulk/types';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { Player } from '@sim/player/player';
@@ -32,7 +33,14 @@ const entry = (iterations: number): BulkEncounterResults => {
 		isCurrent: true,
 		duration: 180,
 		durationVariation: 5,
-		results: { chains: [[result(1100)], [baseline]], originalGearResults: baseline, referenceIsCurrent: true, currentGear: baseline.gear, iterations },
+		results: {
+			chains: [[result(1100)], [baseline]],
+			originalGearResults: baseline,
+			metric: PrecisionMetric.PrecisionMetricDps,
+			referenceIsCurrent: true,
+			currentGear: baseline.gear,
+			iterations,
+		},
 	};
 };
 

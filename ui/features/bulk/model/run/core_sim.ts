@@ -1,4 +1,4 @@
-import { BulkSettings, DistributionMetrics, ProgressMetrics } from '@generated/proto/api';
+import { BulkSettings, DistributionMetrics, type PrecisionMetric, ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import { BulkSimOverrides, TopGearResult } from '@sim/bulk/types';
 import { bulkRankingStepName, cleanBulkDpsMetrics, getCoreBulkSimTrackingMetrics } from '@sim/bulk/utils';
@@ -14,6 +14,8 @@ export interface CoreBulkSimContext {
 }
 
 export interface CoreBulkSimResult {
+	/** What the sim ranked by, which `referenceDpsMetrics` and every row's `dpsMetrics` measure. */
+	metric: PrecisionMetric;
 	referenceDpsMetrics: DistributionMetrics;
 	topGearResults: TopGearResult[];
 	/**
@@ -94,6 +96,7 @@ export async function runCoreBulkSim(
 	});
 
 	return {
+		metric: result.metric,
 		referenceDpsMetrics: result.baseline.dpsMetrics,
 		topGearResults,
 		iterations: result.stepMetrics.at(-1)?.iterations ?? 0,

@@ -5221,6 +5221,19 @@
 						"total_iterations_tooltip": {
 							"type": "string"
 						},
+						"metric": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
 						"top_results": {
 							"type": "object",
 							"properties": {
@@ -5513,6 +5526,7 @@
 						"total_iterations",
 						"total_iterations_tooltip",
 						"top_results",
+						"metric",
 						"groups",
 						"encounters",
 						"talents",

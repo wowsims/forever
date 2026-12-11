@@ -1,4 +1,5 @@
 import { applySavedSettings } from '@features/settings/model/saved_settings';
+import { bulkMetricLead } from '@sim/bulk/metric';
 import type { BulkGearSetup, BulkPlayerSettingsSetup, BulkRankedResult, BulkResults, BulkRotationSetup, BulkTalentSetup, TopGearResult } from '@sim/bulk/types';
 import type { Gear } from '@sim/proto/gear';
 import { getGearIdentityKey } from '@sim/proto/items';
@@ -51,7 +52,8 @@ interface NamedRow {
 // the best one is the reference. With gear setups, a row no setup stands for is dropped, and a row a setup stands for
 // carries the gear the setup holds, so it keys, compares and equips alike under every encounter whatever ring enchants
 // the request's professions sent. Any other request's baseline is a row only when a gear setup stands for it. The
-// ranking keeps the `topResults` best rows besides the current gear's, every row at 0.
+// ranking keeps the `topResults` best rows besides the current gear's, every row at 0. Best is by the metric the requests
+// ranked by, one metric for the whole batch.
 export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], currentGear: Gear, topResults: number): BulkResults => {
 	const currentKey = gearKey(currentGear);
 	const [first] = requests;
@@ -86,10 +88,13 @@ export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], c
 			settings,
 		}));
 	});
-	const best = pool.sort((a, b) => b.dpsMetrics.avg - a.dpsMetrics.avg).slice(0, topResults || pool.length);
-	const ranked = current ? [...best, current].sort((a, b) => b.dpsMetrics.avg - a.dpsMetrics.avg) : best;
+	const { metric } = first.result;
+	const bestFirst = (a: BulkRankedResult, b: BulkRankedResult) => bulkMetricLead(metric, b.dpsMetrics.avg, a.dpsMetrics.avg);
+	const best = pool.sort(bestFirst).slice(0, topResults || pool.length);
+	const ranked = current ? [...best, current].sort(bestFirst) : best;
 	const iterations = Math.max(1, Math.min(...requests.map(({ result }) => result.iterations || BULK_RANKING_TOP_RESULT_ITERATIONS)));
 	return {
+		metric,
 		chains: buildTieChains(ranked, current, iterations),
 		originalGearResults: current ?? ranked[0],
 		referenceIsCurrent: current !== null,

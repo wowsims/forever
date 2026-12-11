@@ -1,6 +1,6 @@
 // The bulk tab's store slice and its persisted settings blob, so the UI neither writes the
 // store directly nor owns a localStorage key.
-import { BulkSettings as BulkSettingsProto } from '@generated/proto/api';
+import { BulkSettings as BulkSettingsProto, PrecisionMetric } from '@generated/proto/api';
 import { ItemSlot } from '@generated/proto/common';
 import {
 	BulkBuildBundles,
@@ -13,6 +13,7 @@ import {
 import type { IMessageType } from '@protobuf-ts/runtime';
 
 import { BulkSimItemSlot } from '../bulk/constants_auto_gen';
+import { BULK_METRICS } from '../bulk/metric';
 import type { Player } from '../player/player';
 import { type BulkMode, BulkSlice, patchKeyed, seedKeyed } from '../state/sim_store';
 import { specStorageKey } from '../state/storage_keys';
@@ -26,6 +27,7 @@ const BULK_BUILD_BUNDLES_STORAGE_KEY = 'bulk-build-bundles.v1';
 const BULK_ENCOUNTERS_STORAGE_KEY = 'bulk-encounters.v1';
 const BULK_MODE_STORAGE_KEY = 'bulk-mode.v1';
 const BULK_TOP_RESULTS_STORAGE_KEY = 'bulk-top-results.v1';
+const BULK_METRIC_STORAGE_KEY = 'bulk-metric.v1';
 
 const initialBulkSlice = (): BulkSlice => ({
 	items: [],
@@ -48,6 +50,7 @@ const initialBulkSlice = (): BulkSlice => ({
 	mode: 'gear',
 	gearTopResults: BULK_SIM_DEFAULT_TOP_RESULTS,
 	buildsTopResults: 0,
+	metric: PrecisionMetric.PrecisionMetricDps,
 	combinations: 0,
 	combinationsError: null,
 	combinationsPending: false,
@@ -144,6 +147,19 @@ export const loadStoredBulkTopResults = (player: Player<any>): BulkTopResults | 
 };
 
 export const storeBulkTopResults = (player: Player<any>, value: BulkTopResults) => storeProto(player, BULK_TOP_RESULTS_STORAGE_KEY, BulkTopResults, value);
+
+// The metric's number. Null when nothing or an unknown metric is stored.
+export const loadStoredBulkMetric = (player: Player<any>): PrecisionMetric | null => {
+	const stored = player.sim.env.storage.getItem(specStorageKey(player.getPlayerSpec(), BULK_METRIC_STORAGE_KEY));
+	const metric = stored == null || stored === '' ? Number.NaN : Number(stored);
+	return BULK_METRICS.includes(metric) ? metric : null;
+};
+
+export const storeBulkMetric = (player: Player<any>, metric: PrecisionMetric) => {
+	try {
+		player.sim.env.storage.setItem(specStorageKey(player.getPlayerSpec(), BULK_METRIC_STORAGE_KEY), String(metric));
+	} catch {}
+};
 
 // Null when nothing or an unknown mode is stored.
 export const loadStoredBulkMode = (player: Player<any>): BulkMode | null => {

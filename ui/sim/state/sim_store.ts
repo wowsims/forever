@@ -2,7 +2,7 @@
 // (Sim/Raid/Encounter/Player) write it via store.setState(...), and consumers
 // subscribe through the helpers in subscriptions.ts. A slice absent from this
 // file still lives in its class.
-import type { PlayerStats } from '@generated/proto/api';
+import type { PlayerStats, PrecisionMetric } from '@generated/proto/api';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import {
 	AreaType,
@@ -255,6 +255,8 @@ export interface BulkSlice {
 	// How many results each mode ranks per encounter while power tools are on. A 0 is All. Without power tools Gear ranks 5.
 	gearTopResults: number;
 	buildsTopResults: number;
+	// What both modes rank by: DPS, or the metric picked on the run card.
+	metric: PrecisionMetric;
 	combinations: number;
 	// Why the selection gives no combination (the engine's reason), or null when it gives some.
 	combinationsError: string | null;

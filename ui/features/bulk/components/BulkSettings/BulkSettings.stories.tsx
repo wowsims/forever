@@ -1,10 +1,12 @@
 import { EnchantPresetsView } from '@features/enchant-presets/components/EnchantPresets/EnchantPresets';
+import { PrecisionMetric } from '@generated/proto/api';
 import { ItemSlot } from '@generated/proto/common';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { StoryBoolean } from '@testing/storybook/fixtures/settings_reforge_bulk';
 import { useState } from 'react';
 import { fn } from 'storybook/test';
 
+import { BulkMetricFieldView } from './BulkMetricField';
 import { BulkSettingsView, type BulkSettingsViewProps } from './BulkSettings';
 import { BulkTopResultsFieldView } from './BulkTopResultsField';
 import { CombinationsCountView } from './CombinationsCount';
@@ -52,6 +54,7 @@ const meta = {
 	tags: ['autodocs'],
 	render: args => <StatefulBulkSettings {...args} />,
 	args: {
+		metric: <BulkMetricFieldView value={PrecisionMetric.PrecisionMetricDps} onChange={fn()} />,
 		topResults: null,
 		combinationsCount: <CombinationsCountView pending={false} ready combinations={48} iterations={96000} iterationsLimit={1000000} builds={null} />,
 		canRun: true,
@@ -80,6 +83,7 @@ const meta = {
 		onFrozenWeaponSlotChange: fn(),
 	},
 	argTypes: {
+		metric: { control: false },
 		topResults: { control: false },
 		combinationsCount: { control: false },
 		enchants: { control: false },
