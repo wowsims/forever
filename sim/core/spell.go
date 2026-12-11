@@ -806,8 +806,8 @@ func (spell *Spell) CanCast(sim *Simulation, target *Unit) bool {
 	return spell.meetsCost(sim, false)
 }
 
-// The checks casting and queueing share ahead of their timer checks. While moving only instant casts
-// are possible.
+// The checks casting and queueing share besides their timer and cost checks. They change no state, so a
+// caller may run them in any order before the cost check. While moving only instant casts are possible.
 func (spell *Spell) canStart(sim *Simulation, target *Unit) bool {
 	return spell != nil && spell.CanCompleteCast(sim, target, false) &&
 		!spell.Flags.Matches(SpellFlagSwapped) &&
