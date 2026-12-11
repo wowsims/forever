@@ -1,0 +1,146 @@
+import { ArmorType, Class, ItemSpec, ItemType } from '@generated/proto/common';
+import { BulkSelection, UIDatabase } from '@generated/proto/ui';
+import i18n from '@i18n/config';
+import { bulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
+import type { BulkMode } from '@sim/state/sim_store';
+import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
+import { makeUIItem } from '@testing/storybook/fixtures/protos';
+import { toastManager } from '@ui-kit/Toast';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { setDropsExcluded, setDropsSources } from './drops/settings';
+import { addBulkItems, seedBulkPickerGroups } from './gear/items';
+import { setBulkMode } from './mode';
+import { applyBulkSelection, bulkSelectionOf } from './selection';
+
+vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
+vi.mock('@ui-kit/Toast', () => ({ toastManager: { add: vi.fn() } }));
+
+const HELM = makeUIItem({ id: 1000, name: 'Helm', type: ItemType.ItemTypeHead, armorType: ArmorType.ArmorTypeCloth, unique: false });
+const RING = makeUIItem({ id: 1001, name: 'Ring', type: ItemType.ItemTypeFinger, unique: false });
+const ROBE = makeUIItem({ id: 1002, name: 'Robe', type: ItemType.ItemTypeChest, classAllowlist: [Class.ClassMage] });
+const SCHOLOMANCE = 'drop:2057:10508';
+const STRATHOLME = 'drop:2017:10440';
+
+const helmSpec = ItemSpec.create({ id: HELM.id, enchant: 2543 });
+const ringSpec = ItemSpec.create({ id: RING.id, randomSuffix: 12727 });
+
+beforeAll(() => serveDatabase(UIDatabase.create({ items: [HELM, RING, ROBE] })));
+
+beforeEach(() => vi.mocked(toastManager.add).mockClear());
+
+// A warrior with the batch seeded as the page seeds it, on the given mode.
+const batchPlayer = async (mode: BulkMode, powerTools = false) => {
+	const { sim, player } = await makeIndividualSim();
+	sim.setShowPowerTools(powerTools);
+	seedBulkSettings(player);
+	seedBulkPickerGroups(player);
+	setBulkMode(player, mode);
+	return player;
+};
+
+describe('bulkSelectionOf', () => {
+	it('reads the Drops sources and deselected items, and they load back', async () => {
+		const sender = await batchPlayer('drops');
+		setDropsSources(sender, [SCHOLOMANCE, STRATHOLME]);
+		setDropsExcluded(sender, [7, 3]);
+
+		const selection = bulkSelectionOf(sender);
+		const viewer = await batchPlayer('drops');
+		applyBulkSelection(viewer, BulkSelection.fromJson(BulkSelection.toJson(selection)));
+
+		expect(selection.combinations).toBeUndefined();
+		expect(bulkState(viewer).dropsSources).toEqual([STRATHOLME, SCHOLOMANCE]);
+		expect(bulkState(viewer).dropsExcluded).toEqual([3, 7]);
+	});
+
+	it('reads the Combinations items with their enchant and suffix, and they load back', async () => {
+		const sender = await batchPlayer('gear');
+		addBulkItems(sender, [helmSpec, ringSpec], true);
+
+		const selection = bulkSelectionOf(sender);
+		const viewer = await batchPlayer('gear');
+		applyBulkSelection(viewer, BulkSelection.fromJson(BulkSelection.toJson(selection)));
+
+		expect(selection.drops).toBeUndefined();
+		expect(bulkState(viewer).items).toEqual([helmSpec, ringSpec]);
+	});
+
+	it.each<BulkMode>(['drops', 'gear'])('gives an empty selection for an empty %s selection', async mode => {
+		expect(bulkSelectionOf(await batchPlayer(mode))).toEqual(BulkSelection.create());
+	});
+
+	it('gives an empty selection in Builds, whatever the other modes hold', async () => {
+		const player = await batchPlayer('builds', true);
+		setDropsSources(player, [SCHOLOMANCE]);
+		addBulkItems(player, [helmSpec], true);
+
+		expect(bulkSelectionOf(player)).toEqual(BulkSelection.create());
+	});
+
+	it('reads the Combinations items for a stored Builds with power tools off, as the tab shows Combinations', async () => {
+		const player = await batchPlayer('builds');
+		addBulkItems(player, [helmSpec], true);
+
+		expect(bulkSelectionOf(player).combinations?.items).toEqual([helmSpec]);
+	});
+
+	it('changes nothing when an empty selection is applied', async () => {
+		const viewer = await batchPlayer('drops');
+		setDropsSources(viewer, [STRATHOLME]);
+		setDropsExcluded(viewer, [9]);
+		addBulkItems(viewer, [ringSpec], true);
+
+		applyBulkSelection(viewer, BulkSelection.create());
+
+		expect(bulkState(viewer).dropsSources).toEqual([STRATHOLME]);
+		expect(bulkState(viewer).dropsExcluded).toEqual([9]);
+		expect(bulkState(viewer).items).toEqual([ringSpec]);
+	});
+});
+
+describe('applyBulkSelection', () => {
+	it('replaces the Drops selection and leaves the Combinations items as they are', async () => {
+		const viewer = await batchPlayer('drops');
+		setDropsSources(viewer, [STRATHOLME]);
+		setDropsExcluded(viewer, [9]);
+		addBulkItems(viewer, [ringSpec], true);
+
+		applyBulkSelection(viewer, BulkSelection.create({ drops: { sources: [SCHOLOMANCE] } }));
+
+		expect(bulkState(viewer).dropsSources).toEqual([SCHOLOMANCE]);
+		expect(bulkState(viewer).dropsExcluded).toEqual([]);
+		expect(bulkState(viewer).items).toEqual([ringSpec]);
+	});
+
+	it('replaces the Combinations items and leaves the Drops selection as it is', async () => {
+		const viewer = await batchPlayer('gear');
+		setDropsSources(viewer, [STRATHOLME]);
+		setDropsExcluded(viewer, [9]);
+		addBulkItems(viewer, [ringSpec], true);
+
+		applyBulkSelection(viewer, BulkSelection.create({ combinations: { items: [helmSpec] } }));
+
+		expect(bulkState(viewer).items).toEqual([helmSpec]);
+		expect(bulkState(viewer).dropsSources).toEqual([STRATHOLME]);
+		expect(bulkState(viewer).dropsExcluded).toEqual([9]);
+	});
+
+	it('leaves out the items the character cannot wear, and says how many in one toast', async () => {
+		const viewer = await batchPlayer('gear');
+
+		applyBulkSelection(
+			viewer,
+			BulkSelection.create({ combinations: { items: [ItemSpec.create({ id: ROBE.id }), helmSpec, ItemSpec.create({ id: 99999 })] } }),
+		);
+
+		expect(bulkState(viewer).items).toEqual([helmSpec]);
+		expect(vi.mocked(toastManager.add).mock.calls.map(([toast]) => toast.body)).toEqual([i18n.t('bulk_tab.notifications.items_unwearable', { count: 2 })]);
+	});
+
+	it('raises no toast when every item fits', async () => {
+		applyBulkSelection(await batchPlayer('gear'), BulkSelection.create({ combinations: { items: [helmSpec, ringSpec] } }));
+
+		expect(toastManager.add).not.toHaveBeenCalled();
+	});
+});

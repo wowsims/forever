@@ -14,6 +14,7 @@ export const createLink = async (host: IndividualSimHost<any>, exportCategories?
 	if (!exportCategories) {
 		exportCategories = LINK_DEFAULT_CATEGORIES;
 	}
+	exportCategories = exportCategories.filter(category => category !== SimSettingCategories.Batch);
 
 	const proto = withoutStatFilters(host.toProto(exportCategories));
 	const encoded = await encodeLinkHash(IndividualSimSettings.toBinary(proto));

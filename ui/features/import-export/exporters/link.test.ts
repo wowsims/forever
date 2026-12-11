@@ -1,9 +1,13 @@
+import { setDropsSources } from '@features/bulk/model/drops/settings';
+import { setBulkMode } from '@features/bulk/model/mode';
 import { Player } from '@generated/proto/api';
 import { APLRotation } from '@generated/proto/apl';
 import { ConsumesSpec, EquipmentSpec, Race } from '@generated/proto/common';
 import { IndividualSimSettings } from '@generated/proto/ui';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
+import { seedBulkSettings } from '@sim/settings/bulk_settings';
 import { tryParseUrlLocation } from '@sim/state/sim_links';
+import { getEnumValues } from '@sim/utils/collections';
 import { fakeHost } from '@testing/sim/fake_host';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { senderStatFilters } from '@testing/sim/stat_filters';
@@ -74,6 +78,20 @@ describe('createLink', () => {
 		expect(filters.statFilters).toBeUndefined();
 		expect(filters.minIlvl).toBe(50);
 		expect(sim.getFilters().statFilters).toBeDefined();
+	});
+
+	it('carries no batch and names no Batch category, even when asked for every category', async () => {
+		const { host, player } = await makeIndividualSim();
+		seedBulkSettings(player);
+		setBulkMode(player, 'drops');
+		setDropsSources(player, ['drop:2057:10508']);
+
+		const url = new URL(await createLink(host, getEnumValues(SimSettingCategories) as Array<SimSettingCategories>));
+		const parsed = (await tryParseUrlLocation(url))!;
+
+		expect(parsed.settings.batch).toBeUndefined();
+		expect(parsed.categories).not.toContain(SimSettingCategories.Batch);
+		expect(url.searchParams.get('i')).toBe('gtrcmxeu');
 	});
 });
 

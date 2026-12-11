@@ -68,23 +68,29 @@ export const seedBulkPickerGroups = (player: Player<any>) => {
 	patchBulkState(player, { pickerGroups: new Map<BulkSimItemSlot, readonly BulkPickerEntry[]>(bulkSlots.map(bulkSlot => [bulkSlot, []])) });
 };
 
-// Add items to their eligible bulk sim item slot(s). Mainly used for importing and search
-export const addBulkItems = (player: Player<any>, items: ItemSpec[], silent = false) => {
+// Add items to their eligible bulk sim item slot(s). Mainly used for importing and search. Returns how many of them the
+// player cannot wear or the database does not hold.
+export const addBulkItems = (player: Player<any>, items: ItemSpec[], silent = false): number => {
 	const playerCanDualWield = getBulkPlayerCanDualWield(player);
 	const batch = bulkState(player).items.slice();
 	const groups = new Map(bulkState(player).pickerGroups);
+	let unwearable = 0;
 	items.forEach(item => {
 		const equippedItem = lookupItem(player, item);
-		if (equippedItem) {
-			eligibleBulkSlots(player, equippedItem, playerCanDualWield).forEach(bulkSlot => {
-				if (addToGroup(groups, bulkSlot, batch.length, equippedItem, silent)) {
-					batch.push(item);
-				}
-			});
+		const bulkSlots = equippedItem ? eligibleBulkSlots(player, equippedItem, playerCanDualWield) : [];
+		if (!equippedItem || !bulkSlots.length) {
+			unwearable++;
+			return;
 		}
+		bulkSlots.forEach(bulkSlot => {
+			if (addToGroup(groups, bulkSlot, batch.length, equippedItem, silent)) {
+				batch.push(item);
+			}
+		});
 	});
 
 	patchBulkState(player, { items: batch, pickerGroups: groups }, ['items']);
+	return unwearable;
 };
 
 export const addBulkItem = (player: Player<any>, item: ItemSpec) => addBulkItems(player, [item]);

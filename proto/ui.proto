@@ -429,6 +429,7 @@ message IndividualSimSettings {
 	UnitStats breakpoint_limits = 17 [deprecated=true];
 	ReforgeSettings reforge_settings = 18;
 	HealingSimSettings healing_settings = 19;
+	BulkSelection batch = 20; // Only a JSON export writes it. Links and the saved settings never carry it.
 }
 
 message HealingSimSettings {
@@ -652,6 +653,24 @@ message BulkDropsSettings {
 	bool combined_gain = 7;
 	double target = 8; // The Target ± in percent; 0 or below loads as ROUND_DEFAULT_TARGET_ERROR_PCT.
 	PrecisionMetric metric = 9; // The metric the run ranks on (BulkSimRequest.ranking_metric).
+}
+
+// The Drops selection a JSON export carries.
+message BulkDropsSelection {
+	repeated string sources = 1; // The selected leaf keys.
+	repeated int32 excluded_item_ids = 2; // The item ids deselected under them.
+}
+
+// The items Combinations (Gear mode) sims, as a JSON export carries them.
+message BulkCombinationsSelection {
+	repeated ItemSpec items = 1;
+}
+
+// The batch tab's selection in a JSON export. An import replaces each part the file holds and leaves an absent one as it is.
+message BulkSelection {
+	BulkDropsSelection drops = 1;
+	BulkCombinationsSelection combinations = 2;
+	BulkEnchantPresets enchant_presets = 3;
 }
 
 // Local storage data for a saved encounter.

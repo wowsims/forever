@@ -203,6 +203,35 @@ The gear optimizer's "Use enchant presets" option reads the same presets. That i
 and `ReforgeSettings` share. Keep the two apart in request shaping and serialization. The fit rule
 (`core.EnchantAppliesToItem`, `core.FittingEnchantRow`) is shared with the optimizer too.
 
+## The selection in a JSON file
+
+The JSON export's Batch category (`SimSettingCategories.Batch`) writes `IndividualSimSettings.batch`, a `BulkSelection`
+(`proto/ui.proto`). It is unticked by default.
+
+- It holds the selection of the mode the tab shows (`bulkRunMode`):
+    - In Drops, the selected sources and the deselected item ids.
+    - In Combinations, the picked items.
+    - In Builds, nothing.
+- An empty part is not written, because it would clear the importer's selection. Drops with no source selected is
+  empty, whatever items it has deselected.
+- An export with Batch selected always carries the field. With nothing selected the field is empty (`"batch": {}`), so
+  the file loads nothing on import.
+- No run settings and no display state go in.
+- An import replaces each part the file holds and leaves an absent part as it is.
+    - Drops replaces the sources and the deselected items.
+    - Combinations clears the picks, then adds the items. One toast counts the items the character cannot wear.
+- A file that holds only the batch loads nothing else. The importer skips `host.fromProto`, since an empty category list
+  loads every category.
+- Links, SIML and the autosave never carry the batch:
+    - The state layer never writes it.
+    - `createLink` and the SIML exporter drop the category.
+    - A link that names it (`b`) loads nothing for it.
+- The code:
+    - `ui/features/bulk/model/selection.ts` reads and applies the selection.
+    - `ui/features/import-export/exporters/json.ts` writes the block.
+    - `ui/features/import-export/importers/json.ts` loads it.
+    - SIML skips the field (`skip` in `sim/siml/forms.json`).
+
 ## The ranking
 
 - Lanes: lane 0 is the baseline and lane i the request's i-th candidate with gear. Each lane runs blocks of

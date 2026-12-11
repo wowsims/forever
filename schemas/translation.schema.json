@@ -6111,10 +6111,24 @@
 						},
 						"combinations_failed": {
 							"type": "string"
+						},
+						"items_unwearable_one": {
+							"type": "string"
+						},
+						"items_unwearable_other": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["bulk_sim_cancelled", "failed_to_remove_item", "no_baseline_results", "bulk_sim_aborted", "combinations_failed"]
+					"required": [
+						"bulk_sim_cancelled",
+						"failed_to_remove_item",
+						"no_baseline_results",
+						"bulk_sim_aborted",
+						"combinations_failed",
+						"items_unwearable_one",
+						"items_unwearable_other"
+					]
 				},
 				"warning": {
 					"type": "object",
@@ -12413,10 +12427,23 @@
 							},
 							"additionalProperties": false,
 							"required": ["label", "tooltip"]
+						},
+						"batch": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
 						}
 					},
 					"additionalProperties": false,
-					"required": ["gear", "talents", "rotation", "consumes", "external", "miscellaneous", "encounter"]
+					"required": ["gear", "talents", "rotation", "consumes", "external", "miscellaneous", "encounter", "batch"]
 				},
 				"sixty_upgrades_ep": {
 					"type": "object",

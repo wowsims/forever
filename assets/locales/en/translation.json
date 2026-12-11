@@ -1708,7 +1708,9 @@
 			"failed_to_remove_item": "Failed to remove item, please report this issue.",
 			"no_baseline_results": "Bulk sim did not return baseline results.",
 			"bulk_sim_aborted": "Bulk Sim Aborted",
-			"combinations_failed": "Failed to calculate bulk combinations"
+			"combinations_failed": "Failed to calculate bulk combinations",
+			"items_unwearable_one": "{{count}} item was not added to the batch. Your character cannot wear it.",
+			"items_unwearable_other": "{{count}} items were not added to the batch. Your character cannot wear them."
 		},
 		"warning": {
 			"iterations_limit": "Simming over {{limit}} iterations in the sim will take a long time or may not run at all. For larger batch sims we recommend downloading the executable and running on your machine.",
@@ -3481,6 +3483,10 @@
 			"encounter": {
 				"label": "Encounter",
 				"tooltip": "Fight-related settings."
+			},
+			"batch": {
+				"label": "Batch",
+				"tooltip": "The batch tab's current selection: the Drops sources, or the Combinations items."
 			}
 		},
 		"sixty_upgrades_ep": {

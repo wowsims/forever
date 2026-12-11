@@ -1,12 +1,24 @@
-import { DatabaseFilters, IndividualSimSettings, SimSettings, StatFilters } from '@generated/proto/ui';
+import { addBulkItems, seedBulkPickerGroups } from '@features/bulk/model/gear/items';
+import { initBulk } from '@features/bulk/model/init';
+import { setBulkMode } from '@features/bulk/model/mode';
+import { APLRotation } from '@generated/proto/apl';
+import { ArmorType, ConsumesSpec, EquipmentSpec, ItemSpec, ItemType } from '@generated/proto/common';
+import { DatabaseFilters, IndividualSimSettings, SimSettings, StatFilters, UIDatabase } from '@generated/proto/ui';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
+import { bulkState, loadStoredBulkSettings, seedBulkSettings } from '@sim/settings/bulk_settings';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { envelope, senderStatFilters, viewerFiltersWith, viewerStatFilters } from '@testing/sim/stat_filters';
+import { makeUIItem } from '@testing/storybook/fixtures/protos';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { createSettingsJson } from '../exporters/json';
 import { JSON_IMPORTER } from './json';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
+
+const HELM = makeUIItem({ id: 1000, name: 'Helm', type: ItemType.ItemTypeHead, armorType: ArmorType.ArmorTypeCloth, unique: false });
+const RING = makeUIItem({ id: 1001, name: 'Ring', type: ItemType.ItemTypeFinger, unique: false });
+const ringSpec = ItemSpec.create({ id: RING.id, enchant: 2543 });
 
 const document = (settings?: SimSettings) => IndividualSimSettings.toJsonString(envelope(settings));
 
@@ -33,7 +45,29 @@ const importedCategories = async (settings: IndividualSimSettings) => {
 	return fromProto.mock.calls[0][1];
 };
 
-beforeAll(() => serveDatabase());
+// A warrior with the batch seeded as the page seeds it, on Combinations.
+const batchSim = async () => {
+	const built = await makeIndividualSim();
+	seedBulkSettings(built.player);
+	seedBulkPickerGroups(built.player);
+	setBulkMode(built.player, 'gear');
+	return built;
+};
+
+// A viewer whose gear, talents, rotation, consumables, encounter and UI settings all differ from a fresh page's.
+const setUpViewer = async () => {
+	const built = await batchSim();
+	const { sim, player } = built;
+	player.setGear(sim.db.lookupEquipmentSpec(EquipmentSpec.create({ items: [ItemSpec.create({ id: HELM.id })] })));
+	player.setTalentsString('05');
+	player.setAplRotation(APLRotation.fromJson({ type: 'TypeAPL', priorityList: [{ action: { castSpell: { spellId: { spellId: 23894 } } } }] }));
+	player.setConsumes(ConsumesSpec.create({ elixirIds: [9187] }));
+	sim.encounter.setDuration(123);
+	sim.setIterations(4321);
+	return built;
+};
+
+beforeAll(() => serveDatabase(UIDatabase.create({ items: [HELM, RING] })));
 
 describe('JSON_IMPORTER', () => {
 	it("keeps the viewer's stat filters over the ones the document carries", async () => {
@@ -94,5 +128,68 @@ describe('JSON_IMPORTER', () => {
 
 		IndividualSimSettings.mergePartial(settings, { settings: {} });
 		expect(await importedCategories(settings)).toContain(SimSettingCategories.UISettings);
+	});
+
+	it('loads a file that holds only the batch into the batch, and changes nothing else', async () => {
+		const sender = await batchSim();
+		addBulkItems(sender.player, [ringSpec], true);
+		const file = createSettingsJson(sender.host, [SimSettingCategories.Batch]);
+		const viewer = await setUpViewer();
+		const before = IndividualSimSettings.toJsonString(viewer.host.toProto());
+		const fromProto = vi.spyOn(viewer.host, 'fromProto');
+
+		await JSON_IMPORTER.onImport(viewer.host, file);
+
+		expect(fromProto).not.toHaveBeenCalled();
+		expect(IndividualSimSettings.toJsonString(viewer.host.toProto())).toEqual(before);
+		expect(viewer.player.getGear().getEquippedItem(0)?.id).toBe(HELM.id);
+		expect(viewer.player.getTalentsString()).toBe('05');
+		expect(viewer.sim.encounter.getDuration()).toBe(123);
+		expect(viewer.sim.getIterations()).toBe(4321);
+		expect(bulkState(viewer.player).items).toEqual([ringSpec]);
+	});
+
+	it.each([
+		['an empty Drops selection', 'drops' as const, false],
+		['Builds', 'builds' as const, true],
+	])('writes an empty batch for %s with only Batch ticked, and the file changes nothing on import', async (_name, mode, powerTools) => {
+		const sender = await batchSim();
+		sender.sim.setShowPowerTools(powerTools);
+		addBulkItems(sender.player, [ringSpec], true);
+		setBulkMode(sender.player, mode);
+		const file = createSettingsJson(sender.host, [SimSettingCategories.Batch]);
+		const viewer = await setUpViewer();
+		addBulkItems(viewer.player, [ringSpec], true);
+		const before = IndividualSimSettings.toJsonString(viewer.host.toProto());
+		const fromProto = vi.spyOn(viewer.host, 'fromProto');
+
+		await JSON_IMPORTER.onImport(viewer.host, file);
+
+		expect(JSON.parse(file).batch).toEqual({});
+		expect(fromProto).not.toHaveBeenCalled();
+		expect(IndividualSimSettings.toJsonString(viewer.host.toProto())).toEqual(before);
+		expect(viewer.player.getGear().getEquippedItem(0)?.id).toBe(HELM.id);
+		expect(viewer.player.getTalentsString()).toBe('05');
+		expect(viewer.host.toProto().player?.rotation?.priorityList).toHaveLength(1);
+		expect(viewer.sim.encounter.getDuration()).toBe(123);
+		expect(bulkState(viewer.player).items).toEqual([ringSpec]);
+	});
+
+	it('loads the gear and the batch of a file that holds both, and stores the batch', async () => {
+		const sender = await batchSim();
+		sender.player.setGear(sender.sim.db.lookupEquipmentSpec(EquipmentSpec.create({ items: [ItemSpec.create({ id: HELM.id })] })));
+		addBulkItems(sender.player, [ringSpec], true);
+		const file = createSettingsJson(sender.host, [SimSettingCategories.Gear, SimSettingCategories.Batch]);
+		const viewer = await makeIndividualSim();
+		// The combination count asks the idle worker pool, which fails, and the page would report the crash.
+		viewer.host.handleCrash = vi.fn(() => Promise.resolve());
+		initBulk(viewer.host);
+		await viewer.sim.waitForInit();
+
+		await JSON_IMPORTER.onImport(viewer.host, file);
+
+		expect(viewer.player.getGear().getEquippedItem(0)?.id).toBe(HELM.id);
+		expect(bulkState(viewer.player).items).toEqual([ringSpec]);
+		expect(loadStoredBulkSettings(viewer.player)?.items).toEqual([ringSpec]);
 	});
 });

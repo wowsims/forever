@@ -5,7 +5,13 @@ import { getEnumValues } from '@sim/utils/collections';
 
 import type { ExportCategories } from './types';
 
-export const EXPORT_CATEGORY_OPTIONS: ReadonlyArray<{ category: SimSettingCategories; label: string; labelTooltip: string }> = [
+export interface ExportCategoryOption {
+	category: SimSettingCategories;
+	label: string;
+	labelTooltip: string;
+}
+
+export const EXPORT_CATEGORY_OPTIONS: ReadonlyArray<ExportCategoryOption> = [
 	{
 		category: SimSettingCategories.Gear,
 		label: i18n.t('export.categories.gear.label'),
@@ -42,6 +48,13 @@ export const EXPORT_CATEGORY_OPTIONS: ReadonlyArray<{ category: SimSettingCatego
 		labelTooltip: i18n.t('export.categories.encounter.tooltip'),
 	},
 ];
+
+// Offered by the JSON export alone: links and SIML never carry the batch.
+export const BATCH_EXPORT_CATEGORY_OPTION: ExportCategoryOption = {
+	category: SimSettingCategories.Batch,
+	label: i18n.t('export.categories.batch.label'),
+	labelTooltip: i18n.t('export.categories.batch.tooltip'),
+};
 
 export const defaultExportCategories = (): ExportCategories =>
 	Object.fromEntries(

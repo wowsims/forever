@@ -24,6 +24,9 @@ vi.hoisted(() => {
 import { renderWithHost } from '@testing/react';
 
 import { EXPORT_CATEGORY_OPTIONS } from '../../exporters';
+import { JSON_EXPORTER } from '../../exporters/json';
+import { LINK_EXPORTER } from '../../exporters/link';
+import { SIML_EXPORTER } from '../../exporters/siml';
 import { exporterDialog } from './ExporterDialog';
 
 const DOWNLOAD = i18n.t('export.json.download_button');
@@ -43,6 +46,20 @@ describe('exporterDialog', () => {
 		renderWithHost(<FullExporterDialog open onOpenChange={() => {}} />);
 		expect(screen.getAllByRole('checkbox')).toHaveLength(EXPORT_CATEGORY_OPTIONS.length);
 		expect(screen.getByRole('button', { name: DOWNLOAD })).toBeTruthy();
+	});
+
+	it('offers the Batch category in the JSON export alone, unticked', () => {
+		const BATCH = i18n.t('export.categories.batch.label');
+		for (const definition of [LINK_EXPORTER, SIML_EXPORTER]) {
+			const Dialog = exporterDialog({ ...definition, getData });
+			const { unmount } = renderWithHost(<Dialog open onOpenChange={() => {}} />);
+			expect(screen.queryByRole('checkbox', { name: BATCH })).toBeNull();
+			unmount();
+		}
+
+		const JsonDialog = exporterDialog({ ...JSON_EXPORTER, getData });
+		renderWithHost(<JsonDialog open onOpenChange={() => {}} />);
+		expect(screen.getByRole('checkbox', { name: BATCH }).getAttribute('aria-checked')).toBe('false');
 	});
 });
 

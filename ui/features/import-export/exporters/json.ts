@@ -1,6 +1,7 @@
+import { bulkSelectionOf } from '@features/bulk/model/selection';
 import { IndividualSimSettings } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import type { SimSettingCategories } from '@sim/constants/sim_settings';
+import { SimSettingCategories } from '@sim/constants/sim_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { LINK_DEFAULT_CATEGORIES } from '@sim/state/sim_links';
 import { withoutStatFilters } from '@sim/state/stat_filter_sharing';
@@ -15,12 +16,18 @@ export const createSettingsJson = (host: IndividualSimHost<any>, exportCategorie
 		exportCategories = LINK_DEFAULT_CATEGORIES;
 	}
 
-	return jsonStringifyWithFlattenedPaths(IndividualSimSettings.toJson(withoutStatFilters(host.toProto(exportCategories))), 2, (value, path) => {
+	const settings = withoutStatFilters(host.toProto(exportCategories));
+	// The state layer never writes the batch, so neither links nor the saved settings carry it.
+	if (exportCategories.includes(SimSettingCategories.Batch)) {
+		settings.batch = bulkSelectionOf(host.player);
+	}
+
+	return jsonStringifyWithFlattenedPaths(IndividualSimSettings.toJson(settings), 2, (value, path) => {
 		if (['stats', 'pseudoStats', 'itemSwap'].includes(path[path.length - 1])) {
 			return true;
 		}
 
-		if (['player', 'equipment', 'items'].every((v, i) => path[i] == v)) {
+		if (['player', 'equipment', 'items'].every((v, i) => path[i] == v) || ['batch', 'combinations', 'items'].every((v, i) => path[i] == v)) {
 			return path.length > 3;
 		}
 
@@ -37,5 +44,6 @@ export const JSON_EXPORTER: ExporterDefinition = {
 	icon: IMPORT_EXPORT_ICONS.json,
 	allowDownload: true,
 	selectCategories: true,
+	selectBatch: true,
 	getData: (host, categories) => createSettingsJson(host, selectedCategories(categories)),
 };

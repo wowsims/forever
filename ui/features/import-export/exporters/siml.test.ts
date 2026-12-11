@@ -66,6 +66,12 @@ describe('SIML_EXPORTER', () => {
 		expect(asked().categories).toEqual(['t', 'r', 'c']);
 	});
 
+	it('never asks for the batch, which SIML does not print', async () => {
+		await SIML_EXPORTER.getData(host, ticked(SimSettingCategories.Rotation, SimSettingCategories.Batch));
+		expect(toProto).toHaveBeenLastCalledWith([SimSettingCategories.Rotation]);
+		expect(asked().categories).toEqual(['r']);
+	});
+
 	it('asks for every section the settings hold when no category is ticked, as the JSON export does', async () => {
 		await SIML_EXPORTER.getData(host, ticked());
 		expect(toProto).toHaveBeenLastCalledWith([]);

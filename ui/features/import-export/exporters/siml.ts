@@ -2,7 +2,7 @@ import { Player } from '@generated/proto/api';
 import { APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { IndividualSimSettings, type SimlPrintRequest } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { SIM_CATEGORY_KEYS, type SimSettingCategories } from '@sim/constants/sim_settings';
+import { SIM_CATEGORY_KEYS, SimSettingCategories } from '@sim/constants/sim_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { withoutStatFilters } from '@sim/state/stat_filter_sharing';
 
@@ -35,11 +35,13 @@ const printReadable = async (host: IndividualSimHost<any>, request: Partial<Siml
  * value, such as no talents or 0 target dummies, keeps the importer's. An empty `categories` means every category.
  * The rotation keeps the type the player set, so an Auto or Simple one reads back as Auto or Simple.
  */
-const printSimlSettings = (host: IndividualSimHost<any>, categories: Array<SimSettingCategories>): Promise<string> =>
-	printReadable(host, {
-		settings: withoutStatFilters(host.toProto(categories)),
-		categories: categories.map(category => SIM_CATEGORY_KEYS.get(category)!),
+const printSimlSettings = (host: IndividualSimHost<any>, categories: Array<SimSettingCategories>): Promise<string> => {
+	const printed = categories.filter(category => category !== SimSettingCategories.Batch);
+	return printReadable(host, {
+		settings: withoutStatFilters(host.toProto(printed)),
+		categories: printed.map(category => SIM_CATEGORY_KEYS.get(category)!),
 	});
+};
 
 /**
  * The rotation the sim runs, as an x.apl.siml to edit and import back. An Auto or Simple rotation is written as the
