@@ -1,6 +1,8 @@
 package druid
 
 import (
+	"time"
+
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -31,12 +33,17 @@ func (druid *Druid) registerBloom() {
 		},
 	})
 
+	// Deactivate clears the aura's expiry before its OnExpire runs, so each HoT keeps the expiry it was
+	// applied with: a refresh or an early removal ends the aura before that time.
 	for _, hot := range druid.hots {
 		for _, unit := range druid.Env.AllUnits {
 			if dot := hot.spell.Hot(unit); dot != nil {
+				var expiresAt time.Duration
+				dot.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
+					expiresAt = aura.ExpiresAt()
+				})
 				dot.ApplyOnExpire(func(aura *core.Aura, sim *core.Simulation) {
-					// A refresh or an early removal ends the aura before its expiry.
-					if aura.ExpiresAt() <= sim.CurrentTime {
+					if sim.CurrentTime >= expiresAt {
 						bloom.Cast(sim, aura.Unit)
 					}
 				})
