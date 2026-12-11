@@ -48,7 +48,7 @@ describe('exporterDialog', () => {
 		expect(screen.getByRole('button', { name: DOWNLOAD })).toBeTruthy();
 	});
 
-	it('offers the Batch category in the JSON export alone, unticked', () => {
+	it('offers the Batch category in the JSON export alone, unticked, with the other categories ticked', () => {
 		const BATCH = i18n.t('export.categories.batch.label');
 		for (const definition of [LINK_EXPORTER, SIML_EXPORTER]) {
 			const Dialog = exporterDialog({ ...definition, getData });
@@ -60,6 +60,8 @@ describe('exporterDialog', () => {
 		const JsonDialog = exporterDialog({ ...JSON_EXPORTER, getData });
 		renderWithHost(<JsonDialog open onOpenChange={() => {}} />);
 		expect(screen.getByRole('checkbox', { name: BATCH }).getAttribute('aria-checked')).toBe('false');
+		const ticked = EXPORT_CATEGORY_OPTIONS.map(option => screen.getByRole('checkbox', { name: option.label }).getAttribute('aria-checked'));
+		expect(ticked).toEqual(EXPORT_CATEGORY_OPTIONS.map(() => 'true'));
 	});
 });
 

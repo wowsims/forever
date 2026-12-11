@@ -35,7 +35,10 @@ vi.mock('@features/bulk/components/BulkResults/BulkResultRow', () => ({
 	BulkResultRow: ({ result }: { result: TopGearResult }) => <div data-testid="row" data-avg={result.dpsMetrics.avg} />,
 }));
 vi.mock('@features/gear/components/SelectorModal', () => ({ SelectorModal: () => null }));
-vi.mock('@features/import-export', () => ({ BulkGearImporterDialog: () => null }));
+vi.mock('@features/import-export', () => ({
+	BulkGearImporterDialog: () => null,
+	BulkSelectionActions: () => <div data-testid="bulk-selection-actions-stub" />,
+}));
 const downloadString = vi.hoisted(() => vi.fn());
 vi.mock('@ui-kit/utils/dom', async importOriginal => ({ ...(await importOriginal<typeof import('@ui-kit/utils/dom')>()), downloadString }));
 
@@ -265,6 +268,20 @@ describe('BulkTabBody', () => {
 		expect(isShown(screen.getByTestId('drops-setup-stub'))).toBe(true);
 		expect(paneOf(screen.getByTestId('drops-setup-stub')).id).toBe('bulkSetupTab');
 		expect(screen.queryByTestId('bulk-gear-actions')).toBeNull();
+	});
+
+	it('offers the selection export and import at the end of the tab row in Combinations and Drops, and not in Builds', () => {
+		const player = mount(null);
+		const STUB = 'bulk-selection-actions-stub';
+		expect(screen.getByRole('tablist').nextElementSibling).toBe(screen.getByTestId(STUB));
+
+		act(() => patchBulkState(player, { mode: 'drops' }));
+
+		expect(screen.getByRole('tablist').nextElementSibling).toBe(screen.getByTestId(STUB));
+
+		switchMode(player, 'builds');
+
+		expect(screen.queryByTestId(STUB)).toBeNull();
 	});
 
 	it('shows the Drops results without the encounters sidebar in Drops, Gear’s results untouched', () => {

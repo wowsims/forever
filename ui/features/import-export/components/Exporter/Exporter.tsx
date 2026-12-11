@@ -38,6 +38,7 @@ export const Exporter = ({
 	downloadMimeType,
 	selectCategories = false,
 	selectBatch = false,
+	initialCategories,
 	holdsLink = false,
 	singleLine = false,
 	description,
@@ -45,7 +46,7 @@ export const Exporter = ({
 	children,
 }: ExporterProps) => {
 	const host = useSimHost();
-	const categories = useRef(defaultExportCategories());
+	const categories = useRef(defaultExportCategories(initialCategories));
 	const [categoryRevision, setCategoryRevision] = useState(0);
 	const onCategoryChange = useCallback(() => setCategoryRevision(revision => revision + 1), []);
 

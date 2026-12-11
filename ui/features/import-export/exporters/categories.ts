@@ -56,9 +56,9 @@ export const BATCH_EXPORT_CATEGORY_OPTION: ExportCategoryOption = {
 	labelTooltip: i18n.t('export.categories.batch.tooltip'),
 };
 
-export const defaultExportCategories = (): ExportCategories =>
+export const defaultExportCategories = (ticked = LINK_DEFAULT_CATEGORIES): ExportCategories =>
 	Object.fromEntries(
-		(getEnumValues(SimSettingCategories) as Array<SimSettingCategories>).map(category => [category, LINK_DEFAULT_CATEGORIES.includes(category)]),
+		(getEnumValues(SimSettingCategories) as Array<SimSettingCategories>).map(category => [category, ticked.includes(category)]),
 	) as ExportCategories;
 
 export const selectedCategories = (categories: ExportCategories): Array<SimSettingCategories> =>

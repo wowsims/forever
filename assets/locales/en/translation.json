@@ -1568,6 +1568,8 @@
 			"import_bags": "Import From Bags",
 			"import_favorites": "Import Favorites",
 			"clear_items": "Clear Items",
+			"export_selection": "Export Selection",
+			"import_selection": "Import Selection",
 			"simulate_batch": "Find best combination",
 			"simulate_drops": "Find next drop",
 			"simulate_builds": "Compare builds"

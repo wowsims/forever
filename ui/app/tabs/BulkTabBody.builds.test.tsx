@@ -78,7 +78,7 @@ vi.mock('@features/gear/components/SelectorModal', () => ({ SelectorModal: () =>
 vi.mock('@features/enchant-presets/components/EnchantPresets/EnchantPresetDialog', () => ({
 	EnchantPresetDialog: () => <div data-testid="enchant-preset-dialog-stub" />,
 }));
-vi.mock('@features/import-export', () => ({ BulkGearImporterDialog: () => null }));
+vi.mock('@features/import-export', () => ({ BulkGearImporterDialog: () => null, BulkSelectionActions: () => null }));
 // The stub host has none of the raid and player getters the live settings are read from.
 vi.mock('@features/settings/hooks/useCurrentSettings', () => ({ useCurrentSettings: () => LIVE_SETTINGS }));
 

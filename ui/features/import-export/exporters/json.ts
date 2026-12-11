@@ -47,3 +47,5 @@ export const JSON_EXPORTER: ExporterDefinition = {
 	selectBatch: true,
 	getData: (host, categories) => createSettingsJson(host, selectedCategories(categories)),
 };
+
+export const BULK_SELECTION_EXPORTER: ExporterDefinition = { ...JSON_EXPORTER, initialCategories: [SimSettingCategories.Batch] };
