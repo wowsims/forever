@@ -369,7 +369,7 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 		MaxCharges:   config.Charges,
 		RechargeTime: config.RechargeTime,
 
-		resultCache: make(SpellResultCache, 1),
+		resultCache: SpellResultCache{results: make(map[*Unit]*SpellResult, 1)},
 		resultSlice: make(SpellResultSlice, 0, 1),
 	}
 

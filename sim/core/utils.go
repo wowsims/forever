@@ -283,8 +283,8 @@ func (r *valueRange) add(v float64) {
 	if r.n == 0 {
 		r.min, r.max = v, v
 	} else {
-		r.min = math.Min(r.min, v)
-		r.max = math.Max(r.max, v)
+		r.min = min(r.min, v)
+		r.max = max(r.max, v)
 	}
 	r.n++
 	d := v - r.mean
