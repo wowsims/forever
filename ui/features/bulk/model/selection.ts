@@ -12,7 +12,7 @@ import { addBulkItems, clearBulkItems } from './gear/items';
 import { bulkRunMode } from './mode';
 
 /**
- * The selection of the mode the batch tab shows, for a JSON export: the Drops sources and deselected items, or the
+ * The selection of the mode the batch tab shows, for a JSON or SIML export: the Drops sources and deselected items, or the
  * Combinations items. Every mode adds all the enchant presets. An empty part is left out, as it would clear the
  * importer's, so Builds with no presets gives an empty message. With no message at all the file would hold no category,
  * which loads every category.

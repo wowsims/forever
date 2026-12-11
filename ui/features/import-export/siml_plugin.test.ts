@@ -127,9 +127,9 @@ describe('the transform', () => {
 	});
 });
 
-// A rotation, gear set and full setup of the Go reader's corpus import as the JSON file beside each.
+// A rotation, gear set, full setup and batch of the Go reader's corpus import as the JSON file beside each.
 describe('the corpus of sim/siml', () => {
-	for (const file of ['hunter_default.apl.siml', 'hunter_p1.gear.siml', 'hunter_defaults.siml']) {
+	for (const file of ['hunter_default.apl.siml', 'hunter_p1.gear.siml', 'hunter_defaults.siml', 'batch.siml']) {
 		it(`imports ${file} as its JSON file`, async () => {
 			const at = path.join(CORPUS, file);
 			const want = JSON.parse(readFileSync(at.replace(/\.siml$/, '.json'), 'utf8')) as JsonObject;

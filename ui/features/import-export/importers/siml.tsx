@@ -15,6 +15,7 @@ import { sections } from '../../../../sim/siml/forms.json';
 import { SIML_ROTATION_FILE, SIML_SETUP_FILE } from '../exporters/siml';
 import { IMPORT_EXPORT_ICONS } from '../icons';
 import { located, parseSiml, specField } from '../siml_client';
+import { loadBatchLeftovers, loadImportedSettings } from './load_imported_settings';
 import { type ImporterDefinition, ImportProblems } from './types';
 
 // The messages whose every field is a setting of its own. Any other message is one setting.
@@ -65,6 +66,7 @@ const importSiml = async (host: IndividualSimHost<any>, text: string, path: stri
 	if (categories.includes(SimSettingCategories.Gear)) {
 		await Database.loadLeftoversIfNecessary(EquipmentSpec.create({ items: [...(player.equipment?.items ?? []), ...(player.itemSwap?.items ?? [])] }));
 	}
+	await loadBatchLeftovers(settings);
 	if (signal?.aborted) return;
 
 	const page = host.player.getSpec();
@@ -101,7 +103,7 @@ const importSiml = async (host: IndividualSimHost<any>, text: string, path: stri
 	batch(() => {
 		// `fromProto` reads no category as every category, which a file of cooldowns alone must not do.
 		if (categories.length) {
-			host.fromProto(withViewerStatFilters(overPage(IndividualSimSettings, host.toProto(categories), settings), host.sim), categories);
+			loadImportedSettings(host, withViewerStatFilters(overPage(IndividualSimSettings, host.toProto(categories), settings), host.sim), categories);
 		}
 		if (cooldowns) host.player.setSimpleCooldowns(cooldowns);
 	});

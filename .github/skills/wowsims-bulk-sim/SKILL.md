@@ -204,10 +204,10 @@ The gear optimizer's "Use enchant presets" option reads the same presets. That i
 and `ReforgeSettings` share. Keep the two apart in request shaping and serialization. The fit rule
 (`core.EnchantAppliesToItem`, `core.FittingEnchantRow`) is shared with the optimizer too.
 
-## The selection in a JSON file
+## The selection in a JSON or SIML file
 
-The JSON export's Batch category (`SimSettingCategories.Batch`) writes `IndividualSimSettings.batch`, a `BulkSelection`
-(`proto/ui.proto`). It is unticked by default.
+The Batch category (`SimSettingCategories.Batch`) of the JSON and SIML exports writes `IndividualSimSettings.batch`, a
+`BulkSelection` (`proto/ui.proto`). It is unticked by default.
 
 In Drops and Combinations, the Setup and Results tab row ends with Export Selection and Import Selection
 (`BulkSelectionActions`). Export opens the JSON export with only Batch ticked (`BULK_SELECTION_EXPORTER`). Import opens
@@ -221,7 +221,7 @@ the JSON importer. Builds has no selection of its own, so it does not show them.
 - An empty part is not written, because it would clear the importer's selection. Drops with no source selected is
   empty, whatever items it has deselected.
 - An export with Batch selected always carries the field. With nothing selected and no enchant presets the field is
-  empty (`"batch": {}`), so the file loads nothing on import.
+  empty (`"batch": {}`, or an empty `batch:` section), so the file loads nothing on import.
 - No run settings and no display state go in.
 - An import applies each part the file holds and leaves an absent part as it is.
     - Drops replaces the sources and the deselected items.
@@ -235,18 +235,23 @@ the JSON importer. Builds has no selection of its own, so it does not show them.
     - Afterwards exactly the file's checked presets are checked.
     - Content compares the slots and effect ids as sets. A slot with no effect ids does not count.
     - The Builds picks stay as they are.
-- A file that holds only the batch loads nothing else. The importer skips `host.fromProto`, since an empty category list
-  loads every category.
-- Links, SIML and the autosave never carry the batch:
+- A file that holds only the batch loads nothing else. Both importers skip `host.fromProto` then, since an empty
+  category list loads every category (`loadImportedSettings`).
+- In SIML the field is the `batch:` section, category `b` (`sim/siml/SPEC.md` §5.1). Its parts are ordinary entries:
+    - `drops(sources=["drop:2017:10440"], excluded_item=[badge_of_the_swarmguard])`
+    - `combinations(items(id=lionheart_helm, enchant=falcons_call), …)`
+    - `enchant_presets(presets(name="Head", slots(effect_ids=[falcons_call]), checked), …)`
+- In SIML, items and enchants print by name (`refs` in `sim/siml/forms.json`), and an id the name table lacks prints as
+  raw JSON. `wowsimcli sim --infile` never reads the section.
+- Links and the autosave never carry the batch:
     - The state layer never writes it.
-    - `createLink` and the SIML exporter drop the category.
+    - `createLink` drops the category.
     - A link that names it (`b`) loads nothing for it.
 - The code:
     - `ui/features/bulk/model/selection.ts` reads and applies the selection.
     - `ui/features/enchant-presets/model/enchant_presets.ts` merges the enchant presets.
-    - `ui/features/import-export/exporters/json.ts` writes the block.
-    - `ui/features/import-export/importers/json.ts` loads it.
-    - SIML skips the field (`skip` in `sim/siml/forms.json`).
+    - `exportedSettings` in `ui/features/import-export/exporters/json.ts` writes the block for both exports.
+    - `ui/features/import-export/importers/load_imported_settings.ts` loads it for both importers.
 
 ## The ranking
 

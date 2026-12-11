@@ -7,7 +7,7 @@ export enum SimSettingCategories {
 	External, // Buffs and debuffs
 	Encounter,
 	UISettings, // # iterations, EP weights, filters, etc
-	Batch, // The batch tab's selection, which only a JSON file carries
+	Batch, // The batch tab's selection, which only a JSON or SIML file carries
 }
 
 export const SIM_CATEGORY_KEYS: Map<SimSettingCategories, string> = (() => {

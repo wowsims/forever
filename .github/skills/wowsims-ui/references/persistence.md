@@ -58,8 +58,8 @@ selections. There are no load-time migrations of older envelopes.
 
 Category filtering is shared with link import through `SimSettingCategories`. `LINK_DEFAULT_CATEGORIES`
 (`sim_links.ts`) is every category except `UISettings` and `Batch`, so show-flags and language do not travel in a link.
-`Batch` is the batch tab's selection and the enchant presets, which only the JSON export writes and the JSON import
-loads. The envelope functions never touch it (`wowsims-bulk-sim` §The selection in a JSON file).
+`Batch` is the batch tab's selection and the enchant presets, which only the JSON and SIML exports write and their
+imports load. The envelope functions never touch it (`wowsims-bulk-sim` §The selection in a JSON or SIML file).
 
 **Stat filters belong to the viewer.** `DatabaseFilters.stat_filters` never travels. The link and JSON exporters
 (`ui/features/import-export/exporters/link.ts`, `ui/features/import-export/exporters/json.ts`) strip it with

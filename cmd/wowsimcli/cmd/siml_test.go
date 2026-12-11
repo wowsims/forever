@@ -17,6 +17,7 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/siml"
 	"google.golang.org/protobuf/encoding/protojson"
+	googleProto "google.golang.org/protobuf/proto"
 )
 
 func init() {
@@ -339,6 +340,26 @@ func TestSimReadsAFullSetup(t *testing.T) {
 		if _, _, err := readSimRequest(filepath.Join(dir, file)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: error %v, want %q", file, err, want)
 		}
+	}
+}
+
+// The batch tab's selection is no setting of the sim, so a setup builds the same request with a batch: section.
+func TestSimIgnoresTheBatch(t *testing.T) {
+	const setup = "siml 1\nspec hunter\n\nsettings: race orc\n\ngear:\n\nsim: fixed_rng_seed 7\n\npriority:\n  cast arcane_shot\n"
+	dir := writeFiles(t, map[string]string{
+		"setup.siml": setup,
+		"batch.siml": setup + "\nbatch:\n  drops(sources=[\"drop:2017:10440\"])\n  combinations(items(id=badge_of_the_swarmguard))\n",
+	})
+	var requests []*proto.RaidSimRequest
+	for _, file := range []string{"setup.siml", "batch.siml"} {
+		request, _, err := readSimRequest(filepath.Join(dir, file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		requests = append(requests, request)
+	}
+	if !googleProto.Equal(requests[0], requests[1]) {
+		t.Errorf("with the batch: %v\nwithout: %v", requests[1], requests[0])
 	}
 }
 

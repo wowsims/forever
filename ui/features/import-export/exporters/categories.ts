@@ -49,7 +49,7 @@ export const EXPORT_CATEGORY_OPTIONS: ReadonlyArray<ExportCategoryOption> = [
 	},
 ];
 
-// Offered by the JSON export alone: links and SIML never carry the batch.
+// Offered by the JSON and SIML exports alone: a link never carries the batch.
 export const BATCH_EXPORT_CATEGORY_OPTION: ExportCategoryOption = {
 	category: SimSettingCategories.Batch,
 	label: i18n.t('export.categories.batch.label'),
