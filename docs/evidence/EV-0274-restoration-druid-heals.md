@@ -10,6 +10,7 @@
   across the builds
 - Date: 2026-11-24 to 2026-12-06
 - Pull request: #1452
+- Later count: Swiftmend across 75 druids, §Swiftmend across druids, in #1462
 
 ## Method
 
@@ -160,6 +161,47 @@ The talent lists, read from the StatLedger:
 - Swiftmend's choice: with Rejuvenation and Regrowth Rank 5 up it takes Rejuvenation's total, 162 of 162. With
   Rejuvenation and Regrowth Rank 9 up it takes Rank 9's, 125 of 125 (D).
 - Swiftmend on Regrowth Rank 5: it uses the whole coefficient 0.071, 9 × (52 + 0.071 × H) × 1.21. 5 of 5 (D).
+
+## Swiftmend across druids
+
+- Sources: 34 local combat logs with Swiftmend casts, recorded by one player: druids seen in dungeons and raids, 75
+  druids with a comparable Swiftmend. No Warcraft Logs report.
+- Game build: 1.60.1 (the log header gives no build number); hotfix state not recorded
+- Date: 2026-11-13 to 2026-12-11
+- Pull request: #1462
+
+Take every non-crit, unabsorbed Swiftmend (18562) `SPELL_HEAL` whose target has a Rejuvenation or Regrowth of the same
+caster up, at any rank: 862 heals. For each HoT up, take the last non-crit, unabsorbed tick of that HoT from that caster
+on that target. Take the HoT's tick count as the most ticks any of the caster's applications of it ran from application
+to removal, counting only tick counts seen at least 3 times. That is the caster's full duration, which Nature's Splendor
+sets. Leave out the 21 heals with no such count.
+
+Two readings predict the heal:
+
+- The HoT's own total: its tick count times its tick, which carries the HoT's multipliers (Gift of Nature's periodic
+  effect, Genesis's first effect and Improved Rejuvenation on Rejuvenation) and its duration.
+- Swiftmend's own: the HoT's total without its multipliers, under the modifiers whose class flags name Swiftmend (Gift
+  of Nature's direct effect and Genesis's second effect). The two match on Regrowth. On Rejuvenation this reading
+  heals 1/1.15, 1/1.10 or 1/1.05 of the first for a druid with Improved Rejuvenation at 3, 2 or 1. Adding Swiftmend's
+  own modifiers to the first reading heals 1.21 times it at 5/5 Gift of Nature and Genesis.
+
+Compare each heal with the larger prediction of the first reading. Count a heal as a match when it is within 0.5%.
+
+| HoT read, its full duration | Heals | Druids | Match the HoT's total | Half (healing taken) | Other |
+| --------------------------- | ----: | -----: | --------------------: | -------------------: | ----: |
+| Rejuvenation, 5 ticks       |   492 |     63 |                   431 |                    6 |    55 |
+| Rejuvenation, 4 ticks       |    89 |     12 |                    67 |                    0 |    22 |
+| Regrowth, 9 ticks           |   219 |     34 |                   195 |                    6 |    18 |
+| Regrowth, 7 ticks           |    41 |      6 |                    27 |                    0 |    14 |
+
+- Swiftmend's amount: it is the HoT's tick count times its tick. Druids whose Rejuvenation runs 4 ticks are healed
+  4 ticks' worth, and those whose Rejuvenation runs 5 ticks get 5. Regrowth reads 7 and 9 ticks the same way.
+- Swiftmend's multipliers: they are the HoT's. No Rejuvenation-read heal lands within 0.5% of 1/1.15, 1/1.10 or 1/1.05
+  of the HoT's total, and no heal lands at 1.21 times it.
+- The Other column: those heals stay in the counts. A tick and a Swiftmend at different healing power, a healing-taken
+  effect or a tick older than the HoT's last refresh moves the ratio. None of them falls on another reading's ratio.
+- The druids: talent lists are not in these logs. The 75 druids are not one build, as the 4-tick and 7-tick groups
+  show.
 
 ## Bloom
 

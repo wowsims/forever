@@ -2,8 +2,7 @@ import * as BuffDebuffInputs from '@features/settings/model/buffs_debuffs';
 import { HealingSettingsSection } from '@features/settings/model/healing_inputs';
 import { APLRotation } from '@generated/proto/apl';
 import { Debuffs } from '@generated/proto/buffs';
-import { EquipmentSpec, PseudoStat, Spec, Stat } from '@generated/proto/common';
-import { SavedTalents } from '@generated/proto/ui';
+import { PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { Stats, UnitStat } from '@sim/proto/stats';
@@ -12,11 +11,9 @@ import { defineSpec } from '@sim/spec_config';
 
 import * as Presets from './presets';
 
-// Gear planner only: no healing spells are implemented, so there is no simulation for this spec.
 export default defineSpec<Spec.SpecRestorationDruid>({
 	spec: Spec.SpecRestorationDruid,
-	// Nothing is simulated, so the incoming-healing model stays off.
-	enableHealing: false,
+	enableHealing: true,
 
 	className: 'restoration-druid-sim-ui',
 	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Druid),
@@ -36,13 +33,13 @@ export default defineSpec<Spec.SpecRestorationDruid>({
 
 	defaults: {
 		// Default equipped gear.
-		gear: EquipmentSpec.create(),
+		gear: Presets.GEAR_PRERAID.gear,
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: new Stats(),
 		// Default consumes settings.
 		consumables: Presets.DefaultConsumables,
 		// Default talents.
-		talents: SavedTalents.create(),
+		talents: Presets.RestorationTalents.data,
 		// Default spec-specific settings.
 		specOptions: Presets.DefaultOptions,
 		other: Presets.OtherDefaults,
@@ -58,9 +55,8 @@ export default defineSpec<Spec.SpecRestorationDruid>({
 	// Buff and Debuff inputs to include/exclude, overriding the EP-based defaults.
 	// Stamina is not an EP stat for healers, but the buff still belongs in the stats panel.
 	includeBuffDebuffInputs: [BuffDebuffInputs.PowerWordFortitude],
-	// Nothing is simulated, so buffs that only matter inside an encounter (damage, cooldowns,
-	// mana returns over a fight) would only mislead.
-	excludeBuffDebuffInputs: [BuffDebuffInputs.Thorns, BuffDebuffInputs.Innervate, BuffDebuffInputs.PowerInfusion, BuffDebuffInputs.ManaTideTotem],
+	// Thorns on others does nothing for the druid's healing.
+	excludeBuffDebuffInputs: [BuffDebuffInputs.Thorns],
 	// Inputs to include in the 'Other' section on the settings tab.
 	otherInputs: {
 		inputs: [],
@@ -74,16 +70,16 @@ export default defineSpec<Spec.SpecRestorationDruid>({
 	presets: {
 		epWeights: [],
 		// Preset talents that the user can quickly select.
-		talents: [],
+		talents: [Presets.RestorationTalents],
 		// Preset rotations that the user can quickly select.
-		rotations: [],
+		rotations: [Presets.ROTATION_RESTO_DEFAULT],
 		// Preset gear configurations that the user can quickly select.
-		gear: [],
+		gear: [Presets.GEAR_PRERAID],
+		// Preset builds that the user can quickly select.
+		builds: [Presets.RestoTestingBuild],
 	},
 
-	autoRotation: (_: Player<Spec.SpecRestorationDruid>): APLRotation => {
-		return APLRotation.create();
-	},
+	autoRotation: (_: Player<Spec.SpecRestorationDruid>): APLRotation => Presets.ROTATION_RESTO_DEFAULT.rotation.rotation!,
 
 	// The gear optimizer.
 	reforge: {},

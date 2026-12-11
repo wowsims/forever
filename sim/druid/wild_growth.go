@@ -1,0 +1,33 @@
+package druid
+
+import (
+	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/spelldata"
+)
+
+// Wild Growth (talent)
+// https://www.wowhead.com/forever/spell=1238215
+//
+// Heals for 679 over 7 sec, more at first and less as it runs out.
+//
+// It heals the druid's party, pets included. Tick k of 7 heals the tick's amount plus (4 - k) sevenths
+// of the tick's base, both under the tick's multipliers (EV-0274).
+func (druid *Druid) registerWildGrowth(_ int32, rank *spelldata.Spell) {
+	tick := rank.PeriodicEffect()
+	base := tick.Average()
+	ticks := float64(rank.Duration() / tick.Period())
+
+	config := spelldata.SpellConfig(&druid.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing))
+	config.Hot = spelldata.DotConfig(rank, tick, spelldata.RankLabel(rank, &druid.Unit))
+	config.Hot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
+		step := (ticks+1)/2 - float64(dot.TickCount())
+		dot.Spell.CalcAndDealPeriodicHealing(sim, target, base*(1+step/ticks), dot.Spell.OutcomeTickHealingCrit)
+	}
+	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+		for _, agent := range druid.Party.PlayersAndPets {
+			spell.Hot(&agent.GetCharacter().Unit).Apply(sim)
+		}
+	}
+
+	druid.RegisterSpell(config)
+}

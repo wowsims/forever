@@ -5,6 +5,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -63,6 +64,7 @@ type Druid struct {
 	Starfire             *DruidSpell
 	Thorns               *DruidSpell
 	Swipe                *DruidSpell
+	Swiftmend            *DruidSpell
 	Wrath                *DruidSpell
 
 	CatForm      *DruidSpell
@@ -85,6 +87,9 @@ type Druid struct {
 	ShadowmeldAura           *core.Aura
 
 	form DruidForm
+
+	// The Rejuvenation and Regrowth ranks, for Swiftmend and Bloom.
+	hots []druidHot
 
 	// Stored Cat energy and the start of its regeneration interval outside Bear forms.
 	furorEnergyPerTick float64
@@ -157,6 +162,25 @@ func (druid *Druid) RegisterBalanceSpells() {
 	druid.registerHurricaneSpell()
 	druid.registerBarkskin()
 	druid.RegisterCasterSpells()
+}
+
+// Healing Touch, Rejuvenation, Regrowth and Tranquility at every rank, and Wild Growth, Swiftmend and
+// Bloom with their talents. A low rank keeps its whole +healing coefficient, as no druid rule for its
+// share is measured (EV-0274).
+func (druid *Druid) RegisterHealingSpells() {
+	spellData.HealingTouch.Each(druid.registerHealingTouch)
+	spellData.Rejuvenation.Each(func(n int32, rank *spelldata.Spell) {
+		druid.Rejuvenation = druid.registerRejuvenation(n, rank)
+	})
+	spellData.Regrowth.Each(druid.registerRegrowth)
+	spellData.Tranquility.Each(druid.registerTranquility)
+	if druid.Talents.WildGrowth {
+		spellData.WildGrowth.Each(druid.registerWildGrowth)
+	}
+	if druid.Talents.Swiftmend {
+		druid.registerSwiftmend()
+	}
+	druid.registerBloom()
 }
 
 // The feral specs take Thorns from the buff settings, so only the caster specs register it.
@@ -252,4 +276,12 @@ func (ds *DruidSpell) IsEqual(s *core.Spell) bool {
 // Agent is a generic way to access underlying druid on any of the agents (for example balance druid.)
 type DruidAgent interface {
 	GetDruid() *Druid
+}
+
+// A heal's target: the druid when the cast names no friendly unit.
+func (druid *Druid) healTarget(target *core.Unit) *core.Unit {
+	if target == nil || target.Type == core.EnemyUnit {
+		return &druid.Unit
+	}
+	return target
 }
