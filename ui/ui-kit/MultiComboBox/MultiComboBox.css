@@ -84,7 +84,7 @@
 	}
 
 	.ui-multi-combo-box-group-label {
-		@apply px-2 pt-2 pb-1 font-semibold text-secondary;
+		@apply px-2 pt-2 pb-1 font-semibold text-gray-400;
 	}
 
 	.ui-multi-combo-box-item {
