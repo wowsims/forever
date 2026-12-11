@@ -49,7 +49,7 @@ type manaBar struct {
 
 	ReplenishmentAura *Aura
 
-	agent        Agent         // Told of every mana tick; nil while the bar does not tick.
+	ticking      bool          // The sim has started the ticks.
 	lastManaTick time.Duration // The regen is credited up to here.
 	nextManaTick time.Duration
 	paidBy       *Spell // The spell that last paid mana, until a channel it starts claims the payment.
@@ -59,6 +59,21 @@ type manaBar struct {
 	oom          bool
 	oomStartedAt time.Duration
 	costBlocked  bool // The current rotation pass skipped a spell for its mana cost.
+
+	tickRegen [2]manaRegenSplit // A whole tick's regen at the full rate and at the casting rate, worked out on first use after a rate change.
+	partRegen manaRegenSplit    // The regen of a stretch shorter than a tick.
+}
+
+// The regen one stretch of time credits and what each metrics row records of it, which depend only on
+// the rates and the stretch's length.
+type manaRegenSplit struct {
+	valid     bool
+	amount    float64
+	metrics   *ResourceMetrics
+	split     bool      // Buffs take a share. Without one, metrics records all of amount.
+	own       float64   // What metrics records.
+	energized []float64 // What each of manaEnergizes records, 0 for nothing.
+	boosted   []float64 // What each of activeManaRegenBoosts records, 0 for nothing.
 }
 
 func (character *Character) EnableManaBar() {
@@ -93,9 +108,6 @@ func (character *Character) EnableManaBarWithModifier() {
 func (unit *Unit) HasManaBar() bool {
 	return unit.manaBar.unit != nil
 }
-
-// Empty handler so Agents don't have to provide one if they have no logic to add.
-func (unit *Unit) OnManaTick(sim *Simulation) {}
 
 // Gets the Maxiumum mana including bonus and temporary affects that would increase your mana pool.
 func (unit *Unit) MaxMana() float64 {
@@ -212,6 +224,7 @@ func (unit *Unit) UpdateManaRegenRates(sim *Simulation) {
 	for _, energize := range unit.manaEnergizes {
 		energize.ticking = energize.mp5
 	}
+	unit.dropTickRegen()
 }
 
 // A buff that raises the mana regen for a while, such as Innervate or Evocation. The regen it adds
@@ -266,6 +279,7 @@ func (unit *Unit) ManaEnergizeMP5(spellID int32) *float64 {
 	}
 	energize := &manaEnergize{metrics: metrics}
 	unit.manaEnergizes = append(unit.manaEnergizes, energize)
+	unit.dropTickRegen()
 	return &energize.mp5
 }
 
@@ -324,6 +338,7 @@ func (unit *Unit) updateUnboostedManaRegen() {
 
 func (unit *Unit) MultiplyManaRegenSpeed(sim *Simulation, multiplier float64) {
 	unit.manaRegenMultiplier *= multiplier
+	unit.dropTickRegen() // The regen credited before the new rates reads the new multiplier.
 	unit.UpdateManaRegenRates(sim)
 }
 
@@ -335,7 +350,7 @@ func (unit *Unit) MultiplyInnervateManaRegenSpeed(sim *Simulation, multiplier fl
 // Credits the regen since the last tick. Up to the end of the five-second rule window, or all of it
 // while a paid channel runs, it comes at the casting rate, and after that at the full rate.
 func (mb *manaBar) creditManaRegen(sim *Simulation) {
-	if mb.agent == nil || sim.CurrentTime <= mb.lastManaTick {
+	if !mb.ticking || sim.CurrentTime <= mb.lastManaTick {
 		return
 	}
 	unit := mb.unit
@@ -349,23 +364,44 @@ func (mb *manaBar) creditManaRegen(sim *Simulation) {
 	if !unit.channelPaidMana() {
 		castingUntil = max(from, min(unit.PseudoStats.FiveSecondRuleRefreshTime, sim.CurrentTime))
 	}
-	if seconds := (castingUntil - from).Seconds(); seconds > 0 {
-		mb.addRegen(sim, seconds, true)
+	if stretch := castingUntil - from; stretch > 0 {
+		mb.addRegen(sim, stretch, true)
 	}
-	if seconds := (sim.CurrentTime - castingUntil).Seconds(); seconds > 0 {
-		mb.addRegen(sim, seconds, false)
+	if stretch := sim.CurrentTime - castingUntil; stretch > 0 {
+		mb.addRegen(sim, stretch, false)
 	}
 }
 
-// Adds the regen of these seconds as one gain, capped at max mana once, and splits what it records:
-// each active boost's addition and each energize buff's ticks to their own metrics and the rest to the
-// regen row, each with its share of what the cap let through.
-func (mb *manaBar) addRegen(sim *Simulation, seconds float64, casting bool) {
+// Adds the regen of the stretch. A whole tick's split is kept until the rates change.
+func (mb *manaBar) addRegen(sim *Simulation, stretch time.Duration, casting bool) {
+	regen := &mb.partRegen
+	if stretch == manaTickDuration {
+		regen = &mb.tickRegen[TernaryInt32(casting, 1, 0)]
+		if regen.valid {
+			mb.applyRegen(sim, regen)
+			return
+		}
+		regen.valid = true
+	}
+	mb.splitRegen(regen, stretch.Seconds(), casting)
+	mb.applyRegen(sim, regen)
+}
+
+// Drops the whole-tick splits after something they read changes.
+func (mb *manaBar) dropTickRegen() {
+	mb.tickRegen[0].valid, mb.tickRegen[1].valid = false, false
+}
+
+// Works out the regen of these seconds as one gain and what it records: each active boost's addition
+// and each energize buff's ticks to their own metrics and the rest to the regen row.
+func (mb *manaBar) splitRegen(regen *manaRegenSplit, seconds float64, casting bool) {
 	unit := mb.unit
 	amount, own, metrics := unit.manaRegenWhileNotCasting*seconds, unit.unboostedRegenWhileNotCasting*seconds, unit.manaNotCastingMetrics
 	if casting {
 		amount, own, metrics = unit.manaRegenWhileCasting*seconds, unit.unboostedRegenWhileCasting*seconds, unit.manaCastingMetrics
 	}
+	regen.amount, regen.metrics, regen.split = amount, metrics, false
+	regen.energized, regen.boosted = regen.energized[:0], regen.boosted[:0]
 	if amount <= 0 {
 		return
 	}
@@ -377,9 +413,9 @@ func (mb *manaBar) addRegen(sim *Simulation, seconds float64, casting bool) {
 		energizedMP5 += energize.ticking
 	}
 	if !boosted && energizedMP5 == 0 {
-		unit.AddMana(sim, amount, metrics)
 		return
 	}
+	regen.split = true
 
 	// The ticks Innervate leaves unscaled (multipliedManaRegen) are the ones manaRegenMultiplier scales. They
 	// come out of the unit's own regen, at most all of it.
@@ -387,32 +423,61 @@ func (mb *manaBar) addRegen(sim *Simulation, seconds float64, casting bool) {
 	if energizedMP5 > 0 {
 		perMP5 = min(perMP5, own/energizedMP5)
 	}
-
-	oldMana := mb.currentMana
-	newMana := min(oldMana+amount, unit.MaxMana())
-	share := (newMana - oldMana) / amount
 	for _, energize := range mb.manaEnergizes {
-		if ticked := energize.ticking * perMP5; ticked > 0 {
-			energize.metrics.AddEvent(ticked, ticked*share)
+		ticked := energize.ticking * perMP5
+		if ticked > 0 {
 			own -= ticked
+		} else {
+			ticked = 0
 		}
+		regen.energized = append(regen.energized, ticked)
 	}
-	if own > 0 {
-		metrics.AddEvent(own, own*share)
-	}
+	regen.own = own
 	for _, boost := range mb.activeManaRegenBoosts {
 		added := boost.addedWhileNotCasting * seconds
 		if casting {
 			added = boost.addedWhileCasting * seconds
 		}
-		if boosted && added > 0 {
+		if !boosted || !(added > 0) {
+			added = 0
+		}
+		regen.boosted = append(regen.boosted, added)
+	}
+}
+
+// Adds the regen as one gain, capped at max mana once, with each row recording its share of what the
+// cap let through.
+func (mb *manaBar) applyRegen(sim *Simulation, regen *manaRegenSplit) {
+	unit := mb.unit
+	amount, metrics := regen.amount, regen.metrics
+	if amount <= 0 {
+		return
+	}
+	if !regen.split {
+		unit.AddMana(sim, amount, metrics)
+		return
+	}
+
+	oldMana := mb.currentMana
+	newMana := min(oldMana+amount, unit.MaxMana())
+	share := (newMana - oldMana) / amount
+	for i, energize := range mb.manaEnergizes {
+		if ticked := regen.energized[i]; ticked > 0 {
+			energize.metrics.AddEvent(ticked, ticked*share)
+		}
+	}
+	if own := regen.own; own > 0 {
+		metrics.AddEvent(own, own*share)
+	}
+	for i, boost := range mb.activeManaRegenBoosts {
+		if added := regen.boosted[i]; added > 0 {
 			boost.metrics.AddEvent(added, added*share)
 		}
 	}
 
 	if sim.Log != nil {
 		unit.Log(sim, "Gained %0.3f mana from %s, %0.3f of it from regen buffs (%0.3f --> %0.3f) of %0.0f total.",
-			amount, metrics.ActionID, amount-own, oldMana, newMana, unit.MaxMana())
+			amount, metrics.ActionID, amount-regen.own, oldMana, newMana, unit.MaxMana())
 	}
 
 	mb.currentMana = newMana
@@ -424,16 +489,13 @@ func (mb *manaBar) RunTask(sim *Simulation) time.Duration {
 		return mb.nextManaTick
 	}
 	mb.creditManaRegen(sim)
-	if mb.unit.IsEnabled() {
-		mb.agent.OnManaTick(sim)
-	}
 	mb.nextManaTick = sim.CurrentTime + manaTickDuration
 	return mb.nextManaTick
 }
 
 // Starts the ticks, with the regen counting from the start of the prepull.
-func (mb *manaBar) enable(sim *Simulation, agent Agent) {
-	mb.agent = agent
+func (mb *manaBar) enable(sim *Simulation) {
+	mb.ticking = true
 	mb.lastManaTick = sim.Environment.PrepullStartTime()
 	mb.nextManaTick = mb.lastManaTick + manaTickDuration
 	sim.AddTask(mb)
@@ -489,12 +551,12 @@ func (sim *Simulation) enableManaTicks() {
 		for _, player := range party.Players {
 			character := player.GetCharacter()
 			if character.HasManaBar() {
-				character.manaBar.enable(sim, player)
+				character.manaBar.enable(sim)
 			}
 
 			for _, petAgent := range character.PetAgents {
 				if pet := petAgent.GetPet(); pet.HasManaBar() {
-					pet.manaBar.enable(sim, petAgent)
+					pet.manaBar.enable(sim)
 				}
 			}
 		}
@@ -513,6 +575,7 @@ func (mb *manaBar) reset() {
 
 	mb.oom = false
 	mb.paidBy = nil
+	mb.dropTickRegen()
 }
 
 func (mb *manaBar) IsOOM() bool {
