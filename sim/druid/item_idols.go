@@ -1,6 +1,8 @@
 package druid
 
 import (
+	"time"
+
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -106,4 +108,49 @@ func init() {
 		[]shared.ItemVariant{
 			{ItemID: 279250, ItemName: "Idol of Swiftness"},
 		})
+
+	// Idol of the Wild Court
+	// https://www.wowhead.com/forever/item=278460/idol-of-the-wild-court
+	//
+	// Wrath critical strikes extend the duration of your Insect Swarm on the target by 1 sec. Against
+	// Beasts, this duration is extended by an additional 2 sec.
+	//
+	// The hit debuff is part of Insect Swarm and lasts as much longer as the dot.
+	// TODO: Ingame test needed -- whether the extension has a cap. The tooltip states none.
+	core.NewItemEffect(278460, func(agent core.Agent) {
+		druid := agent.(DruidAgent).GetDruid()
+		row := spelldata.MustFind(1307400)
+		base, extra := row.EffectN(1).TimeValue(), row.EffectN(2).TimeValue()
+		beasts := druid.RegisterVersus(core.ActionID{ItemID: 278460}, proto.VersusEffectKind_VersusEffectKindEffect, core.VersusBonus{
+			VersusTargets: core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeBeast}},
+			Multiplier:    float64(base+extra) / float64(base),
+		})
+
+		var swarms []*core.Spell
+		druid.OnSpellRegistered(func(spell *core.Spell) {
+			if spellData.InsectSwarm.Contains(spell) {
+				swarms = append(swarms, spell)
+			}
+		})
+
+		trigger := spelldata.ProcTrigger(&druid.Character, row, func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			extension := time.Duration(float64(base) * beasts.Against(result.Target))
+			for _, swarm := range swarms {
+				dot := swarm.Dot(result.Target)
+				if !dot.IsActive() {
+					continue
+				}
+				dot.ExtendExpiry(extension)
+				for _, debuffs := range swarm.RelatedAuraArrays {
+					if debuff := debuffs.Get(result.Target); debuff.IsActive() {
+						debuff.UpdateExpires(debuff.ExpiresAt() + extension)
+					}
+				}
+			}
+		})
+		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+			return spellData.Wrath.Contains(spell)
+		}
+		druid.ItemSwap.RegisterProc(278460, druid.MakeProcTriggerAura(trigger))
+	})
 }

@@ -245,7 +245,7 @@ func main() {
 	database.ApplyQuestClasses(db, questieQuests, instance.Items)
 	db.MergeEnchants(database.EnchantOverrides)
 	ApplyGlobalFilters(db)
-	database.DropListedSetPiecesBesideUnlistedOnes(db, setListedItems)
+	database.DropObsoleteDungeonSetPieces(db, setListedItems)
 	database.AddConsumableIcons(db, consumables, instance, iconsMap)
 	// The PvP source follows from the item's name, so the names must be final here.
 	for _, item := range db.Items {
@@ -430,7 +430,12 @@ func processItems(instance *dbc.DBC,
 	craftingSources map[int][]*proto.CraftedSource,
 	repSources map[int][]*proto.RepSource,
 	db *database.WowDatabase) {
-	sourceMap := make(map[string][]*proto.UIItemSource, len(instance.Items))
+	// Crafted tier pieces share their names with raid pieces and carry their own name description.
+	type itemSourceKey struct {
+		name        string
+		description string
+	}
+	sourceMap := make(map[itemSourceKey][]*proto.UIItemSource, len(instance.Items))
 	parsedItems := make([]*proto.UIItem, 0, len(instance.Items))
 
 	sortedItemKeys := slices.Sorted(maps.Keys(instance.Items))
@@ -462,7 +467,6 @@ func processItems(instance *dbc.DBC,
 				db.MergeNpc(&proto.UINPC{Id: drop.NpcId, Name: drop.OtherName, ZoneId: drop.ZoneId})
 			}
 			parsed.Sources = sources
-			sourceMap[parsed.Name] = sources
 		}
 
 		crafted := craftingSources[int(item.Id)]
@@ -474,7 +478,6 @@ func processItems(instance *dbc.DBC,
 				})
 			}
 			parsed.Sources = sources
-			sourceMap[parsed.Name] = sources
 		}
 
 		rep := repSources[int(item.Id)]
@@ -486,7 +489,9 @@ func processItems(instance *dbc.DBC,
 				})
 			}
 			parsed.Sources = append(parsed.Sources, sources...)
-			sourceMap[parsed.Name] = parsed.Sources
+		}
+		if len(parsed.Sources) > 0 {
+			sourceMap[itemSourceKey{parsed.Name, parsed.NameDescription}] = parsed.Sources
 		}
 
 		parsedItems = append(parsedItems, parsed)
@@ -494,9 +499,7 @@ func processItems(instance *dbc.DBC,
 
 	for _, parsed := range parsedItems {
 		if len(parsed.Sources) == 0 {
-			if fallbacks, ok := sourceMap[parsed.Name]; ok {
-				parsed.Sources = fallbacks
-			}
+			parsed.Sources = sourceMap[itemSourceKey{parsed.Name, parsed.NameDescription}]
 		}
 	}
 	db.MergeItems(parsedItems)
@@ -619,7 +622,8 @@ func simmableItemFilter(_ int32, item *proto.UIItem) bool {
 	if item.ScalingOptions[0].Ilvl == 0 {
 		fmt.Printf("Missing ilvl: %s\n", item.Name)
 	}
-	// A level 60 character wears no green below the item effect floor. Rares and epics stay at every level.
+	// A green below the item effect floor is leveling gear, and the ones a level 60 character wears are in
+	// ItemAllowList. Rares and epics stay at every level.
 	if item.Quality < proto.ItemQuality_ItemQualityRare && item.ScalingOptions[0].Ilvl < core.MinEffectItemLevel {
 		return false
 	}

@@ -144,7 +144,16 @@ const WILL_NOT_BE_IMPLEMENTED_ITEMS: number[] = [];
 
 const TENTATIVE_IMPLEMENTATION_ITEMS: number[] = [];
 
-const ZumrahsVexingCaneNotice = () => <p className="mb-0">{i18n.t('gear_tab.item_notices.partial_item.zumrahs_vexing_cane')}</p>;
+const PartlyImplementedItem = ({ text }: { text: () => string }) => <p className="mb-0">{text()}</p>;
+
+const PARTLY_IMPLEMENTED_ITEMS = new Map<number, () => string>([
+	[18082, () => i18n.t('gear_tab.item_notices.partial_item.zumrahs_vexing_cane')], // The cane's zombie adds below 1 DPS (EV-0124).
+	[278203, () => i18n.t('gear_tab.item_notices.partial_item.moonwoven_leggings')],
+	[278216, () => i18n.t('gear_tab.item_notices.partial_item.bulwark_of_lost_seasons')],
+	[278545, () => i18n.t('gear_tab.item_notices.partial_item.dawnbloom_bracers')],
+	[278930, () => i18n.t('gear_tab.item_notices.partial_item.stillwater_striders')],
+	[284042, () => i18n.t('gear_tab.item_notices.partial_item.eluvitor')],
+]);
 
 export const ITEM_NOTICES = new Map<number, ItemNoticeData>([
 	...WILL_NOT_BE_IMPLEMENTED_ITEMS.map((itemID): [number, ItemNoticeData] => [
@@ -159,7 +168,7 @@ export const ITEM_NOTICES = new Map<number, ItemNoticeData>([
 			[Spec.SpecUnknown]: TENTATIVE_IMPLEMENTATION_WARNING,
 		},
 	]),
-	[18082, { [Spec.SpecUnknown]: <ZumrahsVexingCaneNotice /> }], // The cane's zombie adds below 1 DPS (EV-0124).
+	...[...PARTLY_IMPLEMENTED_ITEMS].map(([itemID, text]): [number, ItemNoticeData] => [itemID, { [Spec.SpecUnknown]: <PartlyImplementedItem text={text} /> }]),
 	...[...MISSING_ITEM_EFFECTS].map(([itemID, tooltips]): [number, ItemNoticeData] => [itemID, missingEffectNotice('item', tooltips)]),
 ]);
 
@@ -213,6 +222,7 @@ const PartlyImplementedBonus = ({ text }: { text: () => string }) => (
 
 // Bonuses the sim registers but models only in part, by set id and piece count.
 const PARTLY_IMPLEMENTED_SET_BONUSES = new Map<number, Map<number, () => string>>([
+	[261, new Map([[3, () => i18n.t('gear_tab.item_notices.partial_set_bonus.spirit_of_eskhandar_3')]])],
 	[500, new Map([[3, () => i18n.t('gear_tab.item_notices.partial_set_bonus.implements_of_unspoken_names_3')]])],
 	[
 		523,

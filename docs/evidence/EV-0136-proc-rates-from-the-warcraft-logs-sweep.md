@@ -59,7 +59,7 @@ several were due, as the item swapped away. Take the rate as the procs over the 
 over 60. So haste raises procs a minute without moving the rate. Take its interval as the wider of the per-hit Wilson
 interval and 2,000 bootstrap draws of whole wearers.
 
-The method reproduces the Highborne Research Tablet's weapon hits (EV-0131, 2.70 against 2.71). On Flurry Axe the
+The method reproduces the Highborne Research Tablet's weapon hits (EV-0131). On Flurry Axe the
 warriors' off-hand Whirlwind hits roll the axe. Do not count them as hits here. So count no item rolled mostly by the
 off hand as measured. The exception is Satyr's Lash, whose hits fall half in each hand, by the owner's ruling. Against
 clean damage splits the timing split agrees on 86% of swings. It puts the main hand's share a median 0.025 from the

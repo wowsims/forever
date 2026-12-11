@@ -341,7 +341,7 @@ func init() {
 	// hit sets off rolls under it (EV-0225). An extra swing that hit sets off rolls under it too. That swing
 	// is not measured. The buff lasts one spell batch window past its 3 s, which the owner rules is server
 	// rounding (EV-0225).
-	shared.ProcTriggerExtras[12590] = func(trigger *core.ProcTrigger) {
+	shared.ProcTriggerExtras[12590] = func(_ *core.Character, trigger *core.ProcTrigger) {
 		trigger.TriggerImmediately = true
 	}
 	shared.ProcBuffDurationExtras[12590] = core.SpellBatchWindow
@@ -687,7 +687,19 @@ func init() {
 	// Chance on hit: Delivers a fatal wound for 448 Physical damage. Deals 50% increased damage to
 	// targets below 25% health.
 	//
-	// The logs hold no target health, so the health threshold is the game files' alone (EV-0136).
+	// Deathblow
+	// https://www.wowhead.com/forever/item=10628/deathblow
+	//
+	// Chance on hit: Delivers a fatal wound for 159 Physical damage. Deals 75% increased damage to
+	// targets below 25% health.
+	//
+	// Vis'kag the Bloodletter
+	// https://www.wowhead.com/forever/item=17075/viskag-the-bloodletter
+	//
+	// Chance on hit: Delivers a fatal wound for 236 Physical damage. Deals 75% increased damage to
+	// targets below 25% health.
+	//
+	// The logs hold no target health, so the health threshold is the game files' alone (EV-0136, EV-0285).
 	fatalWound := func(_ *core.Character, config *core.SpellConfig) {
 		row := spelldata.MustFind(config.ActionID.SpellID)
 		bonus := 1 + row.EffectN(2).Average()/100
@@ -711,6 +723,56 @@ func init() {
 	shared.DamageProcExtras[9475] = fatalWound
 	shared.DamageProcExtras[2164] = fatalWound
 	shared.DamageProcExtras[12583] = fatalWound
+	shared.DamageProcExtras[10628] = fatalWound
+	shared.DamageProcExtras[17075] = fatalWound
+
+	// Eskhandar's Right Claw
+	// https://www.wowhead.com/forever/item=18203/eskhandars-right-claw
+	//
+	// Chance on hit: Increases your Attack Speed by 10% for 6s.
+	shared.NewSpellDataAuraProc(shared.SpellDataProc{TriggerSpellID: 22640, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 18203, ItemName: "Eskhandar's Right Claw"},
+		})
+
+	// Rumination
+	// https://www.wowhead.com/forever/item=278218/rumination
+	//
+	// Misses with Rumination have a 50% chance to strike again.
+	//
+	// TODO: Ingame test needed -- whether a missed ability strikes again, and whether the strike rolls weapon
+	// procs. The sim lets both happen.
+	core.NewItemEffect(278218, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		registerStrike := func(spellID int32, mask core.ProcMask, weaponDamage func(sim *core.Simulation, attackPower float64) float64) *core.Spell {
+			row := spelldata.MustFind(spellID)
+			config := procSpellConfigAs(character, row, spelldata.Melee(mask))
+			config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+				baseDamage := row.WeaponStrike(sim, spell, weaponDamage(sim, spell.MeleeAttackPower(target)), 0)
+				spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
+			}
+			return character.RegisterSpell(config)
+		}
+		mainHand := registerStrike(1306683, core.ProcMaskMeleeMHSpecial, character.MHWeaponDamage)
+		offHand := registerStrike(1306684, core.ProcMaskMeleeOHSpecial, character.OHWeaponDamage)
+
+		hands := character.GetDynamicProcMaskForWeaponEffect(278218)
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1306682), func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
+			if spell.IsOH() {
+				offHand.Cast(sim, result.Target)
+			} else {
+				mainHand.Cast(sim, result.Target)
+			}
+		})
+		trigger.Name = "Rumination"
+		trigger.ActionID = core.ActionID{ItemID: 278218}
+		trigger.Outcome = core.OutcomeMiss
+		trigger.RequireDamageDealt = false
+		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+			return spell.ProcMask.Matches(*hands)
+		}
+		character.ItemSwap.RegisterProc(278218, character.MakeProcTriggerAura(trigger))
+	})
 
 	// Barman Shanker
 	// https://www.wowhead.com/forever/item=12791/barman-shanker

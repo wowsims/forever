@@ -400,12 +400,12 @@ type SpellDataProc struct {
 // Hand-written code fills it from init, so the item's effect stays generated.
 var DamageProcExtras = map[int32]func(character *core.Character, config *core.SpellConfig){}
 
-// What an item changes on the listener its generated proc builds, by item id, before the handler is
-// set: Felstriker's buff goes up in the instant of the hit that procs it. Hand-written code fills it
-// from init, so the item's effect stays generated.
-var ProcTriggerExtras = map[int32]func(trigger *core.ProcTrigger){}
+// What an item changes on the listener its generated proc builds, by item id, given the wearer, before the
+// handler is set: Felstriker's buff goes up in the instant of the hit that procs it. Hand-written code fills
+// it from init, so the item's effect stays generated.
+var ProcTriggerExtras = map[int32]func(character *core.Character, trigger *core.ProcTrigger){}
 
-// The same for an enchant's generated proc, by enchant id, given the wearer: Insight rolls once per cast.
+// The same for an enchant's generated proc, by enchant id: Insight rolls once per cast.
 var EnchantProcTriggerExtras = map[int32]func(character *core.Character, trigger *core.ProcTrigger){}
 
 // How much longer than its spells state the buff of an item's generated proc lasts, by item id:
@@ -494,7 +494,7 @@ func spellDataProcListener(character *core.Character, cfg SpellDataProc, source 
 	config.Name = cfg.Name
 	config.ActionID = source.actionID()
 	if extra, ok := ProcTriggerExtras[source.id]; ok && !source.isEnchant {
-		extra(&config)
+		extra(character, &config)
 	}
 	if extra, ok := EnchantProcTriggerExtras[source.id]; ok && source.isEnchant {
 		extra(character, &config)

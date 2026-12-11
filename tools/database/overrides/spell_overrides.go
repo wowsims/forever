@@ -321,6 +321,37 @@ var VersusBonuses = []VersusBonus{
 		Source:      "tooltip",
 	},
 	{
+		SpellID:     1306622,
+		EffectIndex: 1,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeUndead},
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyPlant},
+		Reason:      "Rotcleaver: 'Deals $s2 times as much damage to Plants and Undead'",
+		Source:      "tooltip",
+	},
+	// In game an Undead or a Demon takes the spell's damage with no factor (EV-0286). The tooltip's
+	// factor stays, an owner decision.
+	{
+		SpellID:     1307940,
+		EffectIndex: 1,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeUndead, proto.MobType_MobTypeDemon},
+		Reason:      "Light in the Dark (Abysswalker Greathammer): 'Deals $s2 times as much damage to Undead and Demons'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1307288,
+		EffectIndex: 1,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeUndead},
+		Reason:      "Soulrip Staff: 'Deals $s2 times as much damage to Undead'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1307696,
+		EffectIndex: 1,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeDragonkin},
+		Reason:      "Secare'alas: 'Deals $s2 times as much damage to Dragonkin and Winged enemies'; no creature family holds the Winged",
+		Source:      "tooltip",
+	},
+	{
 		SpellID:     1295039,
 		EffectIndex: 2,
 		MobTypes:    []proto.MobType{proto.MobType_MobTypeBeast},
@@ -369,6 +400,13 @@ var VersusBonuses = []VersusBonus{
 		MobTypes:   []proto.MobType{proto.MobType_MobTypeUndead},
 		Reason:     "Gloves of Holy Might: 'Damage is tripled against Undead'; neither 1325229 nor 1330855 states the 3",
 		Source:     "tooltip",
+	},
+	{
+		SpellID:    17501,
+		Multiplier: 2,
+		MobTypes:   []proto.MobType{proto.MobType_MobTypeUndead},
+		Reason:     "Cannonball Runner: 'This effect deals 2 times as much damage to Undead enemies'; neither 17501 nor 1300668 states the 2",
+		Source:     "EV-0288",
 	},
 	{
 		SpellID:     27656,
@@ -474,7 +512,7 @@ var Spells = []Override{
 		Field:   PPM,
 		Value:   1,
 		Reason:  "Darkmoon Card: Maelstrom: column reads 100, tooltip says 'Chance to strike'",
-		Source:  "tbc-carryover",
+		Source:  "EV-0283",
 	},
 	{
 		SpellID: 26480,

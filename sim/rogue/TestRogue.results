@@ -143,6 +143,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-BarkoftheScale-278476"
+ value: {
+  dps: 1019.18558
+  tps: 723.62176
+  hps: 60.94917
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-BarmanShanker-12791"
  value: {
   dps: 1008.86478
@@ -180,6 +188,14 @@ dps_results: {
   dps: 1030.02242
   tps: 731.31592
   hps: 60.94917
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 1007.22558
+  tps: 715.13016
+  hps: 59.72917
  }
 }
 dps_results: {
@@ -327,6 +343,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 1037.48472
+  tps: 733.69841
+  hps: 61.67778
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 1027.67782
@@ -468,6 +492,14 @@ dps_results: {
   dps: 984.52037
   tps: 699.00946
   hps: 59.27167
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-Deathbringer-17068"
+ value: {
+  dps: 1046.92091
+  tps: 743.31385
+  hps: 51.3925
  }
 }
 dps_results: {
@@ -636,6 +668,14 @@ dps_results: {
   dps: 1015.61065
   tps: 721.08356
   hps: 59.27167
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-Eluvi'tor-284042"
+ value: {
+  dps: 944.7873
+  tps: 670.79898
+  hps: 63.21972
  }
 }
 dps_results: {
@@ -823,6 +863,22 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-Eskhandar'sLeftClaw-18202"
+ value: {
+  dps: 1038.57814
+  tps: 737.39048
+  hps: 57.23833
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-Eskhandar'sRightClaw-18203"
+ value: {
+  dps: 984.64048
+  tps: 699.09474
+  hps: 64.21944
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-EssenceofthePureFlame-18815"
  value: {
   dps: 1019.18558
@@ -884,6 +940,14 @@ dps_results: {
   dps: 992.91815
   tps: 704.97188
   hps: 62.03361
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-FeatherstormLongbow-278219"
+ value: {
+  dps: 1030.60039
+  tps: 731.72628
+  hps: 60.50861
  }
 }
 dps_results: {
@@ -1097,9 +1161,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-GrimstitchArmor"
  value: {
-  dps: 987.87111
-  tps: 701.38849
-  hps: 59.88167
+  dps: 1039.46448
+  tps: 738.01978
+  hps: 61.86417
  }
 }
 dps_results: {
@@ -1487,6 +1551,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-MoonmistMask-278929"
+ value: {
+  dps: 983.97296
+  tps: 684.64838
+  hps: 60.15278
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-Naglering-11669"
  value: {
   dps: 1022.6615
@@ -1575,6 +1647,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-RingofRootandStar-278506"
+ value: {
+  dps: 1032.54586
+  tps: 733.10756
+  hps: 60.50861
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-RingofSaviors-1447"
  value: {
   dps: 1022.6615
@@ -1599,11 +1679,27 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-RobeofVeiledStars-278299"
+ value: {
+  dps: 978.22668
+  tps: 666.75931
+  hps: 59.35639
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-RockonStick-279852"
  value: {
   dps: 971.59137
   tps: 689.82987
   hps: 52.3075
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-Rumination-278218"
+ value: {
+  dps: 1043.33042
+  tps: 740.7646
+  hps: 54.45944
  }
 }
 dps_results: {
@@ -1639,6 +1735,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-ScaleoftheGods"
+ value: {
+  dps: 1019.18558
+  tps: 723.62176
+  hps: 60.94917
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-ScentedRunewoodBrooch-269741"
  value: {
   dps: 1019.18558
@@ -1656,6 +1760,14 @@ dps_results: {
 }
 dps_results: {
  key: "TestRogue-AllItems-SecondWind-11819"
+ value: {
+  dps: 1019.18558
+  tps: 723.62176
+  hps: 60.94917
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-SeedofEternity-278208"
  value: {
   dps: 1019.18558
   tps: 723.62176
@@ -1703,6 +1815,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-ShardoftheScale-17064"
+ value: {
+  dps: 1019.18558
+  tps: 723.62176
+  hps: 60.94917
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-ShellLauncherShotgun-13146"
  value: {
   dps: 1030.60039
@@ -1732,6 +1852,14 @@ dps_results: {
   dps: 1013.05066
   tps: 719.26597
   hps: 64.32833
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-SkywardenPendant-278298"
+ value: {
+  dps: 1036.26664
+  tps: 735.74931
+  hps: 61.47444
  }
 }
 dps_results: {
@@ -1772,6 +1900,22 @@ dps_results: {
   dps: 992.91815
   tps: 704.97188
   hps: 62.03361
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-SpiritofEskhandar"
+ value: {
+  dps: 971.29281
+  tps: 689.61789
+  hps: 60.35611
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-StarlightThrowingKnives-278540"
+ value: {
+  dps: 1034.68795
+  tps: 741.97473
+  hps: 60.50861
  }
 }
 dps_results: {
@@ -2039,6 +2183,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-Vaelorian'sClutches-278264"
+ value: {
+  dps: 993.84082
+  tps: 705.62698
+  hps: 59.79694
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-VenomousTotem-19342"
  value: {
   dps: 1028.42285
@@ -2076,6 +2228,14 @@ dps_results: {
   dps: 1023.72709
   tps: 726.84623
   hps: 60.94917
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-Vis'kagtheBloodletter-17075"
+ value: {
+  dps: 1035.19919
+  tps: 734.99143
+  hps: 52.86667
  }
 }
 dps_results: {

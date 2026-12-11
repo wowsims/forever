@@ -732,3 +732,56 @@ func TestSkullflameShieldDrainsOnlyInFrontAndBurnsEveryEnemy(t *testing.T) {
 		t.Error("in front of its target the wearer cast no Drain Life")
 	}
 }
+
+// Bulwark of Lost Seasons 278216 deals 1306679's damage to the attacker of every hit the wearer blocks,
+// a full block included.
+func TestBulwarkOfLostSeasonsAnswersEveryBlock(t *testing.T) {
+	sim, character := itemWearer(t, proto.Class_ClassWarrior, proto.ItemSlot_ItemSlotOffHand, 278216)
+	character.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100, stats.SpellCritPercent: -character.GetStat(stats.SpellCritPercent)})
+	enemy := sim.Encounter.ActiveTargetUnits[0]
+	season := character.GetSpell(core.ActionID{SpellID: 1306679})
+	if season == nil {
+		t.Fatal("278216 registers no damage spell")
+	}
+	casts := func() int32 { return season.SpellMetrics[enemy.UnitIndex].Casts }
+
+	takeHit(t, sim, character, meleeSwing(enemy))
+	if casts() != 0 {
+		t.Errorf("a hit not blocked cast the damage %d times, want none", casts())
+	}
+	takeOutcome(t, sim, character, meleeSwing(enemy), core.OutcomeHit|core.OutcomeBlock, 50)
+	if casts() != 1 {
+		t.Errorf("a block cast the damage %d times, want once", casts())
+	}
+	takeOutcome(t, sim, character, meleeSwing(enemy), core.OutcomeHit|core.OutcomeBlock, 0)
+	if casts() != 2 || season.SpellMetrics[enemy.UnitIndex].TotalDamage <= 0 {
+		t.Errorf("after a full block the damage was cast %d times for %v, want 2 casts with damage", casts(), season.SpellMetrics[enemy.UnitIndex].TotalDamage)
+	}
+}
+
+// Blackthorne Boots 278501 add 1306900's crit chance to attacks and spells on an enemy past its 25% crossing.
+func TestBlackthorneBootsCritMoreBelowTheirHealth(t *testing.T) {
+	want := spelldata.MustFind(1306900).FirstAura(dbcenums.A_MOD_CRIT_CHANCE_VERSUS_TARGET_HEALTH).Average() / 100
+	if want <= 0 {
+		t.Fatal("1306900 states no crit chance")
+	}
+	// Below 35% from the start and 20% only at the end: the target crosses 25% two thirds of the way.
+	sim, character := itemWearerInEncounter(t, proto.Class_ClassPaladin, equipping(proto.ItemSlot_ItemSlotFeet, &proto.ItemSpec{Id: 278501}),
+		&proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 180, ExecuteProportion_35: 1})
+	enemy := character.CurrentTarget
+	swing, spell := meleeSwing(&character.Unit), &core.Spell{ProcMask: core.ProcMaskSpellDamage, SpellSchool: core.SpellSchoolHoly, Unit: &character.Unit}
+	enemyCrit := func() (float64, float64) {
+		return swing.PhysicalCritChance(character.AttackTables[enemy.UnitIndex]), spell.SpellCritChance(enemy)
+	}
+
+	stepTo(t, sim, 119*time.Second)
+	swingAbove, spellAbove := enemyCrit()
+	stepTo(t, sim, 121*time.Second)
+	swingBelow, spellBelow := enemyCrit()
+	if got := swingBelow - swingAbove; !statNear(got, want) {
+		t.Errorf("a swing gains %v crit chance below 25%%, want %v", got, want)
+	}
+	if got := spellBelow - spellAbove; !statNear(got, want) {
+		t.Errorf("a spell gains %v crit chance below 25%%, want %v", got, want)
+	}
+}

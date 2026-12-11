@@ -163,6 +163,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-BarkoftheScale-278476"
+ value: {
+  dps: 373.08292
+  tps: 1198.94571
+  dtps: 328.13177
+  hps: 33.62744
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-Bashguuder-13204"
  value: {
   dps: 373.39407
@@ -241,6 +250,15 @@ dps_results: {
   tps: 1211.65563
   dtps: 327.98532
   hps: 33.62744
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-BlackthorneBoots-278501"
+ value: {
+  dps: 372.38391
+  tps: 1193.03389
+  dtps: 330.33899
+  hps: 34.39939
  }
 }
 dps_results: {
@@ -388,12 +406,30 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-BulwarkofLostSeasons-278216"
+ value: {
+  dps: 374.95548
+  tps: 1194.04126
+  dtps: 312.24092
+  hps: 33.23239
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-CadaverousGarb"
  value: {
   dps: 377.78842
   tps: 1198.47589
   dtps: 399.08352
   hps: 33.98464
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 381.939
+  tps: 1212.94533
+  dtps: 329.36429
+  hps: 34.36444
  }
 }
 dps_results: {
@@ -421,6 +457,15 @@ dps_results: {
   tps: 1145.8679
   dtps: 347.6592
   hps: 34.71478
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-Chillhowl'sDominion-279493"
+ value: {
+  dps: 372.62398
+  tps: 1217.72093
+  dtps: 321.971
+  hps: 33.81567
  }
 }
 dps_results: {
@@ -529,6 +574,15 @@ dps_results: {
   tps: 1164.11312
   dtps: 298.89945
   hps: 33.78704
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-Deathbringer-17068"
+ value: {
+  dps: 378.27966
+  tps: 1196.35172
+  dtps: 323.94847
+  hps: 31.28706
  }
 }
 dps_results: {
@@ -700,6 +754,15 @@ dps_results: {
   tps: 1166.74168
   dtps: 315.82363
   hps: 32.68768
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-Eluvi'tor-284042"
+ value: {
+  dps: 370.37374
+  tps: 1221.54439
+  dtps: 327.05737
+  hps: 42.57789
  }
 }
 dps_results: {
@@ -1479,28 +1542,28 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-JusticeArmor"
  value: {
-  dps: 368.54413
-  tps: 1191.8598
-  dtps: 330.1421
-  hps: 33.35011
+  dps: 355.09223
+  tps: 1142.64468
+  dtps: 330.76697
+  hps: 33.27089
  }
 }
 dps_results: {
  key: "TestProtection-AllItems-JusticeBattlegear"
  value: {
-  dps: 389.78753
-  tps: 1246.8943
-  dtps: 331.97371
-  hps: 34.41744
+  dps: 399.82674
+  tps: 1264.61821
+  dtps: 327.56179
+  hps: 35.9495
  }
 }
 dps_results: {
  key: "TestProtection-AllItems-JusticeBattleplate"
  value: {
-  dps: 378.34574
-  tps: 1219.72214
-  dtps: 306.54576
-  hps: 35.11639
+  dps: 370.29784
+  tps: 1201.91408
+  dtps: 292.87027
+  hps: 35.875
  }
 }
 dps_results: {
@@ -1586,6 +1649,15 @@ dps_results: {
 }
 dps_results: {
  key: "TestProtection-AllItems-LibramofLight-23006"
+ value: {
+  dps: 365.00388
+  tps: 1165.89546
+  dtps: 320.35892
+  hps: 34.72439
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-LibramoftheWildSky-278278"
  value: {
   dps: 365.00388
   tps: 1165.89546
@@ -1819,6 +1891,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-MoonmistMask-278929"
+ value: {
+  dps: 353.43689
+  tps: 1108.65599
+  dtps: 328.92005
+  hps: 33.8315
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-Naglering-11669"
  value: {
   dps: 369.3552
@@ -1999,6 +2080,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-RingofRootandStar-278506"
+ value: {
+  dps: 374.59377
+  tps: 1196.27101
+  dtps: 322.01625
+  hps: 33.78542
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-RingofSaviors-1447"
  value: {
   dps: 371.6517
@@ -2026,12 +2116,30 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-RobeofVeiledStars-278299"
+ value: {
+  dps: 372.55227
+  tps: 1144.06463
+  dtps: 338.69775
+  hps: 34.37456
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-RockonStick-279852"
  value: {
   dps: 361.00134
   tps: 1166.24175
   dtps: 324.21659
   hps: 33.388
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-Rumination-278218"
+ value: {
+  dps: 378.30913
+  tps: 1200.73328
+  dtps: 321.96625
+  hps: 34.08906
  }
 }
 dps_results: {
@@ -2050,6 +2158,15 @@ dps_results: {
   tps: 1197.85818
   dtps: 316.68176
   hps: 39.62339
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-ScaleoftheGods"
+ value: {
+  dps: 373.08292
+  tps: 1198.94571
+  dtps: 328.13177
+  hps: 33.62744
  }
 }
 dps_results: {
@@ -2077,6 +2194,15 @@ dps_results: {
   tps: 1203.9745
   dtps: 327.47204
   hps: 33.62744
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-SeedofEternity-278208"
+ value: {
+  dps: 373.49154
+  tps: 1202.8314
+  dtps: 322.46603
+  hps: 34.07201
  }
 }
 dps_results: {
@@ -2134,6 +2260,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-ShardoftheScale-17064"
+ value: {
+  dps: 373.04208
+  tps: 1197.62161
+  dtps: 326.95441
+  hps: 33.62744
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-ShortswordofVengeance-754"
  value: {
   dps: 358.80368
@@ -2158,6 +2293,15 @@ dps_results: {
   tps: 1203.55413
   dtps: 322.4773
   hps: 43.76928
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-SkywardenPendant-278298"
+ value: {
+  dps: 371.37735
+  tps: 1184.69088
+  dtps: 320.48457
+  hps: 34.11661
  }
 }
 dps_results: {
@@ -2557,6 +2701,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-ThornrotTreads-278238"
+ value: {
+  dps: 366.27462
+  tps: 1174.73999
+  dtps: 323.26112
+  hps: 34.60994
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-ThrashBlade-17705"
  value: {
   dps: 373.41016
@@ -2638,6 +2791,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-Vaelorian'sClutches-278264"
+ value: {
+  dps: 369.42603
+  tps: 1189.42758
+  dtps: 331.62935
+  hps: 34.24731
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-Venomspitter-13183"
  value: {
   dps: 375.55105
@@ -2671,6 +2833,15 @@ dps_results: {
   tps: 1181.04016
   dtps: 367.95023
   hps: 33.0345
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-Vis'kagtheBloodletter-17075"
+ value: {
+  dps: 380.70971
+  tps: 1213.35931
+  dtps: 321.93226
+  hps: 33.19528
  }
 }
 dps_results: {

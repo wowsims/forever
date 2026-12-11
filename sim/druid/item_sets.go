@@ -27,18 +27,18 @@ var sixPieceSlots = []proto.ItemSlot{
 // Tier 1 - Balance
 // https://www.wowhead.com/forever/item-set=2114/grovekeeper-eclipse
 //
-// The game files ship four of the six pieces (shoulders, hands, legs, feet), so the 5-piece bonus
-// waits on the head and chest the ItemSet row lists. The 3-piece bonus takes 15 sec off Nature's
-// Grasp's cooldown, which the sim does not cast.
+// The 3-piece bonus takes 15 sec off Nature's Grasp's cooldown, which the sim does not cast.
 var ItemSetGrovekeeperEclipse = core.NewItemSet(core.ItemSet{
 	ID:    2114,
 	Name:  "Grovekeeper Eclipse",
 	Slots: sixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: parsedSetBonus(spelldata.MustFind(1300940)), // +1% hit
-		4: func(_ core.Agent, setBonusAura *core.Aura) {
+		4: func(agent core.Agent, setBonusAura *core.Aura) {
 			row := spelldata.MustFind(1301073)
 			shared.AttachSpellDamageVersus(setBonusAura, row).ExposeToAPL(row.ID)
+			// Increases damage and healing done by magical spells and effects by up to 14.
+			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, spelldata.MustFind(1335846))
 		},
 		5: parsedSetBonus(spelldata.MustFind(1301242)), // Insect Swarm lasts 4 sec longer
 	},
@@ -47,25 +47,20 @@ var ItemSetGrovekeeperEclipse = core.NewItemSet(core.ItemSet{
 // Tier 1 - Feral
 // https://www.wowhead.com/forever/item-set=2115/grovekeeper-ferocity
 //
-// The game files ship four of the six pieces (shoulders, hands, legs, feet), so the 5-piece bonus
-// waits on the head and chest the ItemSet row lists. The 3-piece bonus lets Hibernate be cast in Cat
-// Form, which the sim does not cast.
+// The 3-piece bonus lets Hibernate be cast in Cat Form, which the sim does not cast.
 var ItemSetGrovekeeperFerocity = core.NewItemSet(core.ItemSet{
 	ID:    2115,
 	Name:  "Grovekeeper Ferocity",
 	Slots: sixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.ParsedSetBonus(spelldata.MustFind(1300934)), // +1% attack and casting speed
-		4: shared.ParsedSetBonus(spelldata.MustFind(1301075)), // +36 melee attack power against Demons
-		5: shared.ParsedSetBonus(spelldata.MustFind(1301247)), // Shifting Power cooldown -1 sec
+		2: shared.ParsedSetBonus(spelldata.MustFind(1300934)),                              // +1% attack and casting speed
+		4: shared.ParsedSetBonus(spelldata.MustFind(1301075), spelldata.MustFind(1335843)), // +36 melee attack power against Demons, +24 attack power
+		5: shared.ParsedSetBonus(spelldata.MustFind(1301247)),                              // Shifting Power cooldown -1 sec
 	},
 })
 
 // Tier 1 - Guardian
 // https://www.wowhead.com/forever/item-set=2113/grovekeeper-rage
-//
-// The game files ship four of the six pieces (shoulders, hands, legs, feet), so the 5-piece bonus
-// waits on the head and chest the ItemSet row lists.
 var ItemSetGrovekeeperRage = core.NewItemSet(core.ItemSet{
 	ID:    2113,
 	Name:  "Grovekeeper Rage",
