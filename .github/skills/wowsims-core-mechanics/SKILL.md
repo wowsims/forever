@@ -133,6 +133,11 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   rounded down, listed as `HitsNeeded`). A flat amount in the areas goes through `character.RegisterAreaAmount`. It
   lists the amount and returns whether the encounter is in them (Krol'dok Battlegear's `FlatHeal`). A check with
   nothing to list is `AreaTargets.In` or `Encounter.InArea`.
+    - Day, night, water and the seasons are `AreaType` values too, so all of the above reads them. The encounter keeps
+      them in fields of their own (`time_of_day`, `season`, `in_water`), since a new zone replaces `area_types`.
+      `NewEncounter` adds them to the set `InArea` reads.
+    - If an area casts another damage spell, list each area's damage with `character.RegisterAreaDamage` (Bulwark of
+      Lost Seasons).
 - **Periodic physical damage meets the armor its attributes name, most item bleeds aside** (EV-0194).
   `SpellConfig` reads the attributes.
     - A spell that sets Attributes[6] 0x200000 meets none (Garrote, Rip, the warrior's Rend).

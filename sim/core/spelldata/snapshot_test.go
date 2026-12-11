@@ -295,8 +295,8 @@ func TestGeneratedRequiredAreas(t *testing.T) {
 func TestGeneratedAreaBonus(t *testing.T) {
 	withGeneratedStore(t)
 
-	if s := MustFind(1249113); len(s.AreaBonusGroups) != 1 || s.AreaBonusGroups[0] != 9203 || s.AreaMultiplier != 2 || s.AreaDurationMultiplier != 1 {
-		t.Errorf("Molten Fury's area bonus reads %v x%v (duration x%v), want [9203] x2 (duration x1)", s.AreaBonusGroups, s.AreaMultiplier, s.AreaDurationMultiplier)
+	if s := MustFind(1249113); len(s.AreaBonusTypes) != 1 || s.AreaBonusTypes[0] != int32(proto.AreaType_AreaTypeVolcanic) || s.AreaMultiplier != 2 || s.AreaDurationMultiplier != 1 {
+		t.Errorf("Molten Fury's area bonus reads %v x%v (duration x%v), want Volcanic x2 (duration x1)", s.AreaBonusTypes, s.AreaMultiplier, s.AreaDurationMultiplier)
 	}
 	if s := MustFind(1287571); s.AreaMultiplier != 2 || s.AreaDurationMultiplier != 2 {
 		t.Errorf("Monkey Business's area bonus reads x%v (duration x%v), want x2 (duration x2)", s.AreaMultiplier, s.AreaDurationMultiplier)

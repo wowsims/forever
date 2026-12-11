@@ -128,6 +128,12 @@ type Consumable struct {
 	// consumables that stack with everything.
 	GroupKey          string
 	CountsWithElixirs bool // Stats that count with the elixirs', though the game files do not type it as one (R-0054).
+	ZoneStats         []*proto.ZoneStats
+}
+
+// Whether the consumable's zone stats apply in the zone.
+func (consumable Consumable) InZone(zoneID int32) bool {
+	return slices.ContainsFunc(consumable.ZoneStats, func(entry *proto.ZoneStats) bool { return slices.Contains(entry.ZoneIds, zoneID) })
 }
 
 // The item's on-use rows.
@@ -165,6 +171,7 @@ func ConsumableFromProto(consumable *proto.Consumable) Consumable {
 		WeaponInventoryTypeMask: consumable.WeaponInventoryTypeMask,
 		GroupKey:                consumable.GroupKey,
 		CountsWithElixirs:       consumable.CountsWithElixirs,
+		ZoneStats:               consumable.ZoneStats,
 	}
 }
 

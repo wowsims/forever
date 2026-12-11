@@ -148,10 +148,6 @@ const PartlyImplementedItem = ({ text }: { text: () => string }) => <p className
 
 const PARTLY_IMPLEMENTED_ITEMS = new Map<number, () => string>([
 	[18082, () => i18n.t('gear_tab.item_notices.partial_item.zumrahs_vexing_cane')], // The cane's zombie adds below 1 DPS (EV-0124).
-	[278203, () => i18n.t('gear_tab.item_notices.partial_item.moonwoven_leggings')],
-	[278216, () => i18n.t('gear_tab.item_notices.partial_item.bulwark_of_lost_seasons')],
-	[278545, () => i18n.t('gear_tab.item_notices.partial_item.dawnbloom_bracers')],
-	[278930, () => i18n.t('gear_tab.item_notices.partial_item.stillwater_striders')],
 	[284042, () => i18n.t('gear_tab.item_notices.partial_item.eluvitor')],
 ]);
 
@@ -222,7 +218,6 @@ const PartlyImplementedBonus = ({ text }: { text: () => string }) => (
 
 // Bonuses the sim registers but models only in part, by set id and piece count.
 const PARTLY_IMPLEMENTED_SET_BONUSES = new Map<number, Map<number, () => string>>([
-	[261, new Map([[3, () => i18n.t('gear_tab.item_notices.partial_set_bonus.spirit_of_eskhandar_3')]])],
 	[500, new Map([[3, () => i18n.t('gear_tab.item_notices.partial_set_bonus.implements_of_unspoken_names_3')]])],
 	[
 		523,

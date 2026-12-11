@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Sim } from '../sim';
 import { createSimStore } from '../state/sim_store';
-import { Encounter } from './encounter';
+import { Encounter, encounterAreaTypes } from './encounter';
 
 const ZONES: Record<number, { id: number; name: string; areaTypes: Array<AreaType> }> = {
 	2677: { id: 2677, name: 'Blackwing Lair', areaTypes: [AreaType.AreaTypeCavernous, AreaType.AreaTypeVolcanic] },
@@ -108,6 +108,27 @@ describe('Encounter', () => {
 
 			other.fromProto(EncounterProto.create({ targets: [Encounter.defaultTargetProto()] }));
 			expect(other.getAreaTypes()).toEqual([]);
+		});
+
+		it('keeps the time of day, the season and the water through a new zone, and the zone through them', () => {
+			const encounter = makeEncounter();
+			const { store } = encounter.sim;
+			encounter.setZone(44);
+			encounter.setTimeOfDay(AreaType.AreaTypeNight);
+			encounter.setSeason(AreaType.AreaTypeAutumn);
+			encounter.setInWater(true);
+			expect(encounter.getZoneId()).toBe(44);
+
+			encounter.setZone(2677);
+			const inAll = [AreaType.AreaTypeCavernous, AreaType.AreaTypeVolcanic, AreaType.AreaTypeNight, AreaType.AreaTypeWater, AreaType.AreaTypeAutumn];
+			expect(encounterAreaTypes(store.getState().encounter)).toEqual(inAll);
+
+			const other = makeEncounter();
+			other.fromProto(encounter.toProto());
+			expect(encounterAreaTypes(other.sim.store.getState().encounter)).toEqual(inAll);
+
+			other.fromProto(EncounterProto.create({ targets: [Encounter.defaultTargetProto()] }));
+			expect(encounterAreaTypes(other.sim.store.getState().encounter)).toEqual([]);
 		});
 	});
 

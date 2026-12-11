@@ -1042,9 +1042,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-GoldenBanana-270226"
  value: {
-  dps: 866.19239
-  tps: 884.00994
-  dtps: 6.0303
+  dps: 865.33994
+  tps: 883.56431
+  dtps: 6.61181
  }
 }
 dps_results: {
@@ -1699,9 +1699,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-SecondWind-11819"
  value: {
-  dps: 875.40666
-  tps: 893.9847
-  dtps: 5.0416
+  dps: 870.51215
+  tps: 888.96011
+  dtps: 4.50032
  }
 }
 dps_results: {
