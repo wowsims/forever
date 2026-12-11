@@ -5713,12 +5713,6 @@
 						"clear_items": {
 							"type": "string"
 						},
-						"export_selection": {
-							"type": "string"
-						},
-						"import_selection": {
-							"type": "string"
-						},
 						"simulate_batch": {
 							"type": "string"
 						},
@@ -5730,16 +5724,7 @@
 						}
 					},
 					"additionalProperties": false,
-					"required": [
-						"import_bags",
-						"import_favorites",
-						"clear_items",
-						"export_selection",
-						"import_selection",
-						"simulate_batch",
-						"simulate_drops",
-						"simulate_builds"
-					]
+					"required": ["import_bags", "import_favorites", "clear_items", "simulate_batch", "simulate_drops", "simulate_builds"]
 				},
 				"search": {
 					"type": "object",

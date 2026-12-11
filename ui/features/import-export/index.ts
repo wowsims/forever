@@ -1,4 +1,3 @@
-export { BulkSelectionActions } from './components/BulkSelectionActions';
 export { Exporter, exporterDialog } from './components/Exporter';
 export type { ExporterDialogProps, ExporterProps } from './components/Exporter';
 export {

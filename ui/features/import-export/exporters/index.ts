@@ -1,6 +1,6 @@
 export { defaultExportCategories, EXPORT_CATEGORY_OPTIONS, selectedCategories } from './categories';
 export { CLI_EXPORTER } from './cli';
-export { BULK_SELECTION_EXPORTER, createSettingsJson, JSON_EXPORTER } from './json';
+export { createSettingsJson, JSON_EXPORTER } from './json';
 export { createLink, LINK_EXPORTER } from './link';
 export { PAWN_EP_EXPORTER } from './pawn_ep';
 export { SIML_EXPORTER, SIML_ROTATION_EXPORTER } from './siml';

@@ -15,7 +15,6 @@ import { simUiAttributes, simUiClasses } from './shell_classes';
 import { SimDock } from './SimDock';
 import { SimImportExport } from './SimImportExport';
 import { SimOnboarding } from './SimOnboarding';
-import { SimSideOnly } from './SimSide';
 import { SimSidebar } from './SimSidebar';
 import { SimTabsPanels, SimTabsStrip } from './SimTabs';
 import { SimTabsSection } from './SimTabsSection';
@@ -93,11 +92,7 @@ export const SimShell = ({ domRef, host, sim, className, spec, noticeText, known
 											className="flex h-full flex-1 scrollbar-none items-stretch overflow-x-scroll [&::-webkit-scrollbar]:hidden"
 											data-testid="sim-header-container">
 											{compact ? <SimTitleDropdown currentSpec={spec} compact /> : <SimTabsStrip />}
-											{host && (
-												<SimSideOnly side="single">
-													<SimImportExport />
-												</SimSideOnly>
-											)}
+											{host && <SimImportExport />}
 											<SimToolbar sim={sim} knownIssues={knownIssues} onOpenSettings={onOpenSettings} />
 										</div>
 									</header>

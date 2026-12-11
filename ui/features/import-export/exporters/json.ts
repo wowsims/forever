@@ -34,6 +34,14 @@ export const createSettingsJson = (host: IndividualSimHost<any>, exportCategorie
 			return path.length > 3;
 		}
 
+		if (path[0] == 'batch' && path[1] == 'enchantPresets' && path[4] == 'slots') {
+			return path.length > 5;
+		}
+
+		if (path[0] == 'batch' && path[2] == 'excludedItemIds') {
+			return true;
+		}
+
 		if (path[0] == 'player' && path[1] == 'rotation' && ['prepullActions', 'priorityList', 'groups', 'valueVariables'].includes(path[2])) {
 			return path.length > 3;
 		}
@@ -50,5 +58,3 @@ export const JSON_EXPORTER: ExporterDefinition = {
 	selectBatch: true,
 	getData: (host, categories) => createSettingsJson(host, selectedCategories(categories)),
 };
-
-export const BULK_SELECTION_EXPORTER: ExporterDefinition = { ...JSON_EXPORTER, initialCategories: [SimSettingCategories.Batch] };

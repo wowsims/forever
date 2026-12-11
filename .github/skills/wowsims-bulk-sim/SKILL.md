@@ -208,9 +208,8 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
 The Batch category (`SimSettingCategories.Batch`) of the JSON and SIML exports writes `IndividualSimSettings.batch`, a
 `BulkSelection` (`proto/ui.proto`). It is unticked by default.
 
-In Drops and Combinations, the Setup and Results tab row ends with Export Selection and Import Selection
-(`BulkSelectionActions`). Export opens the JSON export with only Batch ticked (`BULK_SELECTION_EXPORTER`). Import opens
-the JSON importer. Builds has no selection of its own, so it does not show them.
+The header's Import and Export menus (`SimImportExport`) show on both sides. On the Upgrades side the JSON and SIML
+exports open with the usual boxes and Batch ticked (`initialCategories`). On the Single side Batch stays unticked.
 
 - It holds the selection of the mode the tab shows (`bulkRunMode`):
     - In Drops, the selected sources and the deselected item ids.

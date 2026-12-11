@@ -1,8 +1,9 @@
 import { setDropsExcluded, setDropsSources } from '@features/bulk/model/drops/settings';
 import { addBulkItems, seedBulkPickerGroups } from '@features/bulk/model/gear/items';
 import { setBulkMode } from '@features/bulk/model/mode';
-import { ItemSpec, ItemType } from '@generated/proto/common';
-import { IndividualSimSettings, UIDatabase } from '@generated/proto/ui';
+import { mergeEnchantPresets } from '@features/enchant-presets/model/enchant_presets';
+import { ItemSlot, ItemSpec, ItemType } from '@generated/proto/common';
+import { BulkEnchantPreset, IndividualSimSettings, UIDatabase } from '@generated/proto/ui';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { seedBulkSettings } from '@sim/settings/bulk_settings';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
@@ -65,6 +66,19 @@ describe('createSettingsJson', () => {
 
 		expect(batch?.combinations).toBeUndefined();
 		expect(batch?.drops).toEqual({ sources: [SCHOLOMANCE], excludedItemIds: [7] });
+	});
+
+	it('writes each enchant preset slot and the deselected items on one line', async () => {
+		const { host, player } = await batchSim();
+		mergeEnchantPresets(player, [BulkEnchantPreset.create({ name: 'Cloak', slots: [{ slot: ItemSlot.ItemSlotBack, effectIds: [849, 1889] }] })]);
+		setBulkMode(player, 'drops');
+
+		const lines = createSettingsJson(host, [SimSettingCategories.Batch])
+			.split('\n')
+			.map(line => line.trim());
+
+		expect(lines).toContain('{"slot":"ItemSlotBack","effectIds":[849,1889]}');
+		expect(lines).toContain('"excludedItemIds": [7]');
 	});
 
 	it('writes no batch with the categories the dialog starts on, Batch unticked', async () => {

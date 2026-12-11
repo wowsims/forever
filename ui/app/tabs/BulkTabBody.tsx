@@ -18,7 +18,7 @@ import { addBulkItems, clearBulkItems } from '@features/bulk/model/gear/items';
 import { SelectorModal } from '@features/gear/components/SelectorModal';
 import { OpenSelectorModalContext, useSelectorModalState } from '@features/gear/hooks/useSelectorModal';
 import { useActivateTab } from '@features/hooks/useActivateTab';
-import { BulkGearImporterDialog, BulkSelectionActions } from '@features/import-export';
+import { BulkGearImporterDialog } from '@features/import-export';
 import { ItemSpec } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { REPO_RELEASES_URL } from '@sim/constants/other';
@@ -131,11 +131,7 @@ export const BulkTabBody = () => {
 				<DropsSetupProvider>
 					{runSlot && createPortal(<UpgradesRunPanel />, runSlot)}
 					<Tabs.Root className="w-full pt-2" data-testid="bulk-tab-tabs" value={activeId} onValueChange={next => setActiveId(next as BulkPaneId)}>
-						{/* A wrapped row keeps the tabs on the border, below the buttons. `wrap-reverse` also flips the cross axis, so `self-start` is the bottom edge. */}
-						<div className="flex flex-wrap-reverse items-center justify-between gap-2 border-b border-b-border">
-							<TabNav className="self-start" bordered={false} tabs={PANES.map(tab => ({ id: tab.id, label: i18n.t(tab.labelKey) }))} />
-							{runMode !== 'builds' && <BulkSelectionActions />}
-						</div>
+						<TabNav tabs={PANES.map(tab => ({ id: tab.id, label: i18n.t(tab.labelKey) }))} />
 						<TabPanels>
 							<TabPanel value="bulkSetupTab">
 								<TabPanelColumns.Root fullWidth>
