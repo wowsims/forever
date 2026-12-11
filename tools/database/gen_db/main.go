@@ -347,6 +347,15 @@ func main() {
 	}
 	addSpellIcons(db, craftedSpellIds, icons, iconsMap)
 
+	// An enchant that names no item shows the first spell that applies it.
+	itemlessEnchantSpellIds := []int32{}
+	for _, enchant := range db.Enchants {
+		if enchant.ItemId == 0 && len(enchant.ApplySpellIds) > 0 {
+			itemlessEnchantSpellIds = append(itemlessEnchantSpellIds, enchant.ApplySpellIds[0])
+		}
+	}
+	addSpellIcons(db, itemlessEnchantSpellIds, icons, iconsMap)
+
 	database.LoadAndWriteEnchantDescriptions("assets/enchants/descriptions.json", db, instance)
 
 	atlasDBProto := atlaslootDB.ToUIProto()

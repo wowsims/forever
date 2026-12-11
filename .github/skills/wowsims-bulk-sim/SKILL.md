@@ -199,6 +199,10 @@ combination count refreshes. Builds checks the same presets on its own (`bulk-bu
 per slot on every bundle's gear set in `gear_setups.ts`. That pick holds preset names, so renaming a preset carries its
 pick over and deleting one drops it.
 
+The preset dialog lists an enchant only when its phase is at most the picked one. The phase is the sim's, which the
+gear picker uses too, so it starts at phase 1. A ticked enchant of a later phase stays listed, unless a row of the
+picked phase shares its effect id. That row ticks with it.
+
 The gear optimizer's "Use enchant presets" option reads the same presets. That is the only thing `BulkSettings`
 and `ReforgeSettings` share. Keep the two apart in request shaping and serialization. The fit rule
 (`core.EnchantAppliesToItem`, `core.FittingEnchantRow`) is shared with the optimizer too.
