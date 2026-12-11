@@ -434,6 +434,13 @@ var VersusBonuses = []VersusBonus{
 		Source:     "tooltip",
 	},
 	{
+		SpellID:    17501,
+		Multiplier: 2,
+		MobTypes:   []proto.MobType{proto.MobType_MobTypeUndead},
+		Reason:     "Cannonball Runner: 'This effect deals 2 times as much damage to Undead enemies'; neither 17501 nor 1300668 states the 2",
+		Source:     "EV-0288",
+	},
+	{
 		SpellID:     27656,
 		EffectIndex: 1,
 		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyOrc},
@@ -537,7 +544,7 @@ var Spells = []Override{
 		Field:   PPM,
 		Value:   1,
 		Reason:  "Darkmoon Card: Maelstrom: column reads 100, tooltip says 'Chance to strike'",
-		Source:  "tbc-carryover",
+		Source:  "EV-0283",
 	},
 	{
 		SpellID: 26480,

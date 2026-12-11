@@ -731,13 +731,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		13382, // Cannonball Runner
-		[
-			"", // 1300668 - https://www.wowhead.com/forever/spell=1300668
-			"Summons a Scarlet Cannon that fires at targets, dealing 112 Holy damage. This effect deals 2 times as much damage to Undead enemies.", // 6251 - https://www.wowhead.com/forever/spell=6251
-		]
-	],
-	[
 		13505, // Runeblade of Baron Rivendare
 		[
 			"Increases movement speed by 8% and restores 60 health every 5.0.", // 17625 - https://www.wowhead.com/forever/spell=17625
@@ -1714,6 +1707,18 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
+		266151, // Twisted Bough of the World Tree
+		[
+			"", // 1277950 - https://www.wowhead.com/forever/spell=1277950
+		]
+	],
+	[
+		266153, // Taldramir, the Whispering Wood
+		[
+			"Your healing spells have a chance to bestow a wisp onto your target which heals them for 720 health over 18s.   If brought below 20% health, it flourishes to instantly heal for its remaining potential.", // 1277872 - https://www.wowhead.com/forever/spell=1277872
+		]
+	],
+	[
 		267369, // Wolfsbane
 		[
 			"Sear the target with a vortex of blazing wind, dealing 49 Holystorm damage. Deals 3 times as much damage to Wolves and Worgen.", // 1282503 - https://www.wowhead.com/forever/spell=1282503
@@ -2215,12 +2220,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		278219, // Featherstorm Longbow
-		[
-			"Strike your ranged target with a Storm Shot for 105 Nature damage.", // 1306765 - https://www.wowhead.com/forever/spell=1306765
-		]
-	],
-	[
 		278224, // Yjn'raathma, Sword of the Still Wind
 		[
 			"Blasts a target for 84 Frost damage. In Snowy areas, also deals an additional 84 Fire damage.", // 1306933 - https://www.wowhead.com/forever/spell=1306933
@@ -2327,6 +2326,18 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		280074, // Scalding Flamehoof
 		[
 			"Increases Fire damage taken by 14% and movement speed by 14% for 20s.", // 1309551 - https://www.wowhead.com/forever/spell=1309551
+		]
+	],
+	[
+		280207, // Amalgamation Splitter
+		[
+			"Split the target in two, inflicting 70 Shadow damage over 5s. Deals 3 times as much damage if applied while in front of the target.", // 1308463 - https://www.wowhead.com/forever/spell=1308463
+		]
+	],
+	[
+		280209, // Gloves of Stolen Divinity
+		[
+			"Increases the chance your Pick Pocket and Distract abilities are successful by 3%.", // 1307943 - https://www.wowhead.com/forever/spell=1307943
 		]
 	],
 	[

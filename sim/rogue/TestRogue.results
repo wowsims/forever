@@ -343,6 +343,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-CannonballRunner-13382"
+ value: {
+  dps: 1037.33925
+  tps: 733.61617
+  hps: 61.67778
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-ChainedEssenceofEranikus-10455"
  value: {
   dps: 1027.67952
@@ -935,6 +943,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-FeatherstormLongbow-278219"
+ value: {
+  dps: 1030.59868
+  tps: 731.72506
+  hps: 60.50861
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-FetishofChitinousSpikes-21488"
  value: {
   dps: 1019.18812
@@ -1145,9 +1161,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-GrimstitchArmor"
  value: {
-  dps: 1031.1814
-  tps: 732.13879
-  hps: 61.81333
+  dps: 1039.46426
+  tps: 738.01963
+  hps: 61.86417
  }
 }
 dps_results: {
