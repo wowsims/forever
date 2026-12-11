@@ -30,6 +30,10 @@ func TestInferPhases(t *testing.T) {
 	for id := range unknownDropNpcs {
 		unknownNpc = id
 	}
+	var unknownEnchantSpell int32
+	for id := range unknownEnchantSpells {
+		unknownEnchantSpell = id
+	}
 	const (
 		openWorld, openRaidZone, unknownRaidZone, unknownRaidSubzone int32 = 10, 11, 12, 13
 		unknownRaid                                                  int32 = 1 << 20
@@ -89,6 +93,8 @@ func TestInferPhases(t *testing.T) {
 		enchants[effect] = &proto.UIEnchant{EffectId: effect, ItemId: enchantItem}
 		db.Enchants[EnchantToDBKey(enchants[effect])] = enchants[effect]
 	}
+	enchants[7] = &proto.UIEnchant{EffectId: 7, SpellId: unknownEnchantSpell}
+	db.Enchants[EnchantToDBKey(enchants[7])] = enchants[7]
 
 	InferPhases(db, PhaseInputs{
 		Sources: map[int32][]*proto.UIItemSource{
@@ -153,6 +159,7 @@ func TestInferPhases(t *testing.T) {
 		4: {phase1, "an enchant with no item and no recipe is phase 1"},
 		5: {unknownPhase, "an enchant whose only recipe is Unknown is Unknown"},
 		6: {unknownPhase, "an enchant whose item phase 1 does not hold is Unknown beside an open source"},
+		7: {unknownPhase, "an enchant with no item whose spell phase 1 does not hold is Unknown"},
 	} {
 		if got := enchants[effect].Phase; got != want.phase {
 			t.Errorf("enchant %d has phase %d, want %d: %s", effect, got, want.phase, want.why)

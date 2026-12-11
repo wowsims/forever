@@ -49,7 +49,7 @@ user:
 | `energize`          | restores a resource (Major Mana Potion 13444: 17531)                   |
 | `stat aura`         | applies an aura the parser attaches (Flask of the Titans 13510: 17626) |
 | `percent stat`      | multiplies a stat; none routes there in the game files                 |
-| `temporary enchant` | enchants a weapon (Brilliant Wizard Oil 20749: enchant 2628)           |
+| `temporary enchant` | enchants a weapon (Wizard Oil 20750: enchant 2627)                     |
 | `absorb`            | shields the user (Greater Fire Protection Potion 13457: 17543)         |
 
 A consumable is unsupported, with a reason, in these cases:
@@ -236,12 +236,11 @@ An entry's `Group` is one of these:
 ```go
 var ConsumableExclusiveGroups = []ConsumableGroup{
 	{Group: ConsumableGroupKey{Key: "Zanza", Name: "Zanza"}, Items: []int32{
-		8410,  // R.O.I.D.S.
-		8411,  // Lung Juice Cocktail
-		8412,  // Ground Scorpok Assay
-		8423,  // Cerebral Cortex Compound
-		8424,  // Gizzard Gum
-		20079, // Spirit of Zanza
+		8410, // R.O.I.D.S.
+		8411, // Lung Juice Cocktail
+		8412, // Ground Scorpok Assay
+		8423, // Cerebral Cortex Compound
+		8424, // Gizzard Gum
 	}},
 	{Group: ConsumableGroupKey{Key: "Rum", Name: "Rum"}, Items: []int32{
 		17048, // Rumsey Rum

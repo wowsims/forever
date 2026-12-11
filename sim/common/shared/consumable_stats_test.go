@@ -161,11 +161,10 @@ func TestShortBuffIsUsedOnItsCooldown(t *testing.T) {
 	}
 }
 
-// The Zanza group holds Spirit of Zanza 20079 and the Blasted Lands buffs: only the first the spec
-// names is up.
+// The Zanza group holds the Blasted Lands buffs: only the first the spec names is up.
 func TestOnlyTheFirstOfTheZanzaGroupApplies(t *testing.T) {
-	const roids, scorpok, zanza int32 = 8410, 8412, 20079
-	for _, id := range []int32{roids, scorpok, zanza} {
+	const roids, scorpok, cortex int32 = 8410, 8412, 8423
+	for _, id := range []int32{roids, scorpok, cortex} {
 		registerStatConsumable(t, id)
 	}
 
@@ -175,8 +174,8 @@ func TestOnlyTheFirstOfTheZanzaGroupApplies(t *testing.T) {
 	}{
 		{"R.O.I.D.S. then Ground Scorpok Assay", []int32{roids, scorpok}},
 		{"Ground Scorpok Assay then R.O.I.D.S.", []int32{scorpok, roids}},
-		{"Spirit of Zanza then R.O.I.D.S.", []int32{zanza, roids}},
-		{"R.O.I.D.S. then Spirit of Zanza", []int32{roids, zanza}},
+		{"Cerebral Cortex Compound then R.O.I.D.S.", []int32{cortex, roids}},
+		{"R.O.I.D.S. then Cerebral Cortex Compound", []int32{roids, cortex}},
 	} {
 		gain := statGain(&proto.ConsumesSpec{ExtraIds: tc.ids}, &proto.RaidBuffs{})
 		if first := soloGain(tc.ids[0]); !gain.EqualsWithTolerance(first, 1e-9) {

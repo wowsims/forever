@@ -1,11 +1,11 @@
 import { ItemRandomSuffix, ScalingItemProperties } from '@generated/proto/common';
-import { UIItem as Item } from '@generated/proto/ui';
+import { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import type { Player } from '@sim/player/player';
 import { EquippedItem } from '@sim/proto/equipped_item';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { GearData } from '../types';
-import { itemsTabData } from './item_data';
+import { enchantActionId, itemsTabData } from './item_data';
 
 // `itemsTabData` builds a real `EquippedItem` per row, and that reads the base scaling entry.
 const scalingOptions = { 0: ScalingItemProperties.create({ ilvl: 61 }) };
@@ -38,5 +38,21 @@ describe('itemsTabData', () => {
 
 	it('equips an item without suffixes as it is', () => {
 		expect(equipFromList(Item.create({ id: 1, scalingOptions }), null).randomSuffix).toBeNull();
+	});
+});
+
+describe('enchantActionId', () => {
+	it('shows the item an enchant names', () => {
+		const cloakAgility = Enchant.create({ effectId: 7667, itemId: 274399, spellId: 1219587, applySpellIds: [1219587] });
+		expect(enchantActionId(cloakAgility).itemId).toBe(274399);
+	});
+
+	it('shows the spell that applies an enchant with no item, not the spell it grants', () => {
+		const inferiorStamina = Enchant.create({ effectId: 41, spellId: 7419, applySpellIds: [7418] });
+		expect(enchantActionId(inferiorStamina).spellId).toBe(7418);
+	});
+
+	it('shows the spell an enchant grants when it lists no apply spell', () => {
+		expect(enchantActionId(Enchant.create({ effectId: 41, spellId: 7419 })).spellId).toBe(7419);
 	});
 });
