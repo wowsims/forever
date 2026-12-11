@@ -52,21 +52,27 @@ func (results SpellResultSlice) AnyLanded() bool {
 	return false
 }
 
-type SpellResultCache map[*Unit]*SpellResult
+// One result per target, kept for reuse once it is out of use.
+type SpellResultCache struct {
+	results    map[*Unit]*SpellResult
+	lastTarget *Unit        // The target looked up last, whose result skips the map lookup on a repeat hit.
+	last       *SpellResult // results[lastTarget].
+}
 
-func (resultCache SpellResultCache) Get(target *Unit) *SpellResult {
-	result, ok := resultCache[target]
-
-	if ok && !result.inUse {
-		return result
+func (resultCache *SpellResultCache) Get(target *Unit) *SpellResult {
+	result := resultCache.last
+	if result == nil || target != resultCache.lastTarget {
+		var ok bool
+		if result, ok = resultCache.results[target]; !ok {
+			result = &SpellResult{}
+			resultCache.results[target] = result
+		}
+		resultCache.lastTarget, resultCache.last = target, result
 	}
 
-	result = &SpellResult{}
-
-	if !ok {
-		resultCache[target] = result
+	if result.inUse {
+		return &SpellResult{}
 	}
-
 	return result
 }
 
