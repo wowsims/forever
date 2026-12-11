@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
@@ -197,5 +198,83 @@ func TestWildGrowthTicksStepDownOverTheDruidsParty(t *testing.T) {
 			t.Errorf("tick %d healed %.3f, want %.3f", k, got, want)
 		}
 		healed = metrics.TotalHealing
+	}
+}
+
+// Swiftmend heals one full duration of the HoT on the target under the HoT's own multipliers, the larger
+// when Rejuvenation and Regrowth are both up, and consumes neither (EV-0274, EV-0292).
+func TestSwiftmendHealsTheLargerHotTotal(t *testing.T) {
+	sim, druid, ally := healerSim(t)
+	swiftmend := spellByID(t, druid, 18562)
+	if swiftmend.CanCast(sim, ally) {
+		t.Fatal("Swiftmend can be cast on a target with no Rejuvenation or Regrowth")
+	}
+
+	hp := float64(healingPower)
+	gift, genesis := talentMultiplier(17104, 5, 2), talentMultiplier(1223081, 5, 1)
+	rejuvenation := 5 * (161 + 0.2*hp) * gift * genesis * talentMultiplier(17111, 3, 1)
+	regrowth := 9 * (142 + 0.071*hp) * gift * genesis
+
+	cast := func() float64 {
+		before := swiftmend.SpellMetrics[ally.UnitIndex].TotalHealing
+		swiftmend.SkipCastAndApplyEffects(sim, ally)
+		return swiftmend.SpellMetrics[ally.UnitIndex].TotalHealing - before
+	}
+
+	spellByID(t, druid, 9841).SkipCastAndApplyEffects(sim, ally)
+	if got := cast(); !core.WithinToleranceFloat64(rejuvenation, got, 1e-6) {
+		t.Errorf("Swiftmend on Rejuvenation healed %.2f, want %.2f", got, rejuvenation)
+	}
+	spellByID(t, druid, 9858).SkipCastAndApplyEffects(sim, ally)
+	if got := cast(); !core.WithinToleranceFloat64(regrowth, got, 1e-6) {
+		t.Errorf("Swiftmend on Rejuvenation and Regrowth healed %.2f, want Regrowth's %.2f", got, regrowth)
+	}
+	if !spellByID(t, druid, 9841).Hot(ally).IsActive() || !spellByID(t, druid, 9858).Hot(ally).IsActive() {
+		t.Error("Swiftmend consumed a HoT")
+	}
+}
+
+// Bloom heals the druid's spirit when a Rejuvenation expires, and nothing when it is refreshed (EV-0274).
+func TestBloomHealsSpiritOnExpiry(t *testing.T) {
+	sim, druid, ally := healerSim(t)
+	rejuvenation := spellByID(t, druid, 9841)
+	bloom := spellByID(t, druid, 1328622)
+
+	rejuvenation.SkipCastAndApplyEffects(sim, ally)
+	runUntil(t, sim, 6)
+	rejuvenation.SkipCastAndApplyEffects(sim, ally)
+	runUntil(t, sim, 20)
+	if metrics := bloom.SpellMetrics[ally.UnitIndex]; metrics.Hits != 0 {
+		t.Fatalf("Bloom healed %d times after a refresh, want none before the expiry", metrics.Hits)
+	}
+	runUntil(t, sim, 22)
+	metrics := bloom.SpellMetrics[ally.UnitIndex]
+	if metrics.Hits != 1 {
+		t.Fatalf("Bloom healed %d times, want once at the expiry", metrics.Hits)
+	}
+	if spirit := druid.GetStat(stats.Spirit); !core.WithinToleranceFloat64(spirit, metrics.TotalHealing, 1e-6) {
+		t.Errorf("Bloom healed %.2f, want the druid's spirit %.2f", metrics.TotalHealing, spirit)
+	}
+}
+
+// Tranquility heals the druid's party, pets included, 5 times under Genesis alone (EV-0274).
+func TestTranquilityHealsTheParty(t *testing.T) {
+	sim, druid, ally := healerSim(t)
+	spell := spellByID(t, druid, 9863)
+	tick := spelldata.MustFind(9863).Effect(dbcenums.A_PERIODIC_HEAL, 0)
+	want := (tick.Average() + tick.Coeff()*spell.HealingPower(ally)) * talentMultiplier(1223081, 5, 1)
+
+	spell.SkipCastAndApplyEffects(sim, &druid.Unit)
+	runUntil(t, sim, 11)
+	for _, agent := range sim.Raid.Parties[0].PlayersAndPets {
+		unit := &agent.GetCharacter().Unit
+		metrics := spell.SpellMetrics[unit.UnitIndex]
+		if metrics.Ticks != 5 {
+			t.Errorf("Tranquility ticked %d times on %s, want 5", metrics.Ticks, unit.Label)
+			continue
+		}
+		if got := metrics.TotalHealing / 5; unit == ally && !core.WithinToleranceFloat64(want, got, 1e-6) {
+			t.Errorf("Tranquility ticked %.2f on the ally, want %.2f", got, want)
+		}
 	}
 }

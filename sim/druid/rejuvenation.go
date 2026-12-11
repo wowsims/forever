@@ -23,5 +23,7 @@ func (druid *Druid) registerRejuvenation(_ int32, rank *spelldata.Spell) *DruidS
 		spell.Hot(druid.healTarget(target)).Apply(sim)
 	}
 
-	return druid.RegisterSpell(config)
+	spell := druid.RegisterSpell(config)
+	druid.addHot(spell, tick)
+	return spell
 }

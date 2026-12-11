@@ -38,6 +38,10 @@ func (druid *Druid) registerOmenOfClarity() {
 		if !spell.ProcMask.Matches(core.ProcMaskMeleeWhiteHit) && spell.ClassFlags.Family != omen.ClassFlags.Family {
 			return false
 		}
+		// A heal rolls at its cast, in the cast trigger below, so its landing rolls nothing.
+		if isCastRolledHeal(spell) {
+			return false
+		}
 		// Hurricane's ticks never roll it, and the cast trigger below rolls its cast, so the cast's
 		// landings roll nothing here.
 		if spellData.HurricaneTriggered.Contains(spell) || spellData.Hurricane.Contains(spell) {
@@ -47,10 +51,11 @@ func (druid *Druid) registerOmenOfClarity() {
 	}
 	druid.OmenOfClarityAura = druid.MakeProcTriggerAura(trigger)
 
-	// Hurricane and, in Moonkin Form only, the helpful buffs Thorns and Innervate roll it at the cast, on
-	// the same chance and cooldown. Mark of the Wild and Nature's Grasp roll as those do, and the sim
-	// casts neither. A shapeshift rolls nothing. The buff comes a spell batch later, after the cast has
-	// paid its cost or used Clearcasting, so a proc never makes its own cast free.
+	// Hurricane, the heals and, in Moonkin Form only, the helpful buffs Thorns and Innervate roll it at
+	// the cast, on the same chance and cooldown. A heal rolls once, and Wild Growth once for each member
+	// of the druid's party it lands on, pets included (EV-0020). Mark of the Wild and Nature's Grasp roll
+	// as those do, and the sim casts neither. A shapeshift rolls nothing. The buff comes a spell batch
+	// later, after the cast has paid its cost or used Clearcasting, so a proc never makes its own cast free.
 	//
 	// Core gives every trigger a cooldown of its own, and the spell's proc mask hears no helpful cast, so
 	// this trigger gates on and starts the hit trigger's cooldown itself.
@@ -65,6 +70,10 @@ func (druid *Druid) registerOmenOfClarity() {
 			case spellData.Hurricane.Contains(spell):
 				rolls = sim.Environment.ActiveTargetCount()
 			case druid.InForm(Moonkin) && (spellData.Thorns.Contains(spell) || spellData.Innervate.Contains(spell)):
+				rolls = 1
+			case spellData.WildGrowth.Contains(spell):
+				rolls = int32(len(druid.Party.PlayersAndPets))
+			case isCastRolledHeal(spell):
 				rolls = 1
 			}
 			if rolls == 0 || !icd.IsReady(sim) {
@@ -94,4 +103,16 @@ func (druid *Druid) omenSpeed(spell *core.Spell) float64 {
 	default:
 		return core.GCDDefault.Seconds()
 	}
+}
+
+// The heals that roll Omen of Clarity once at the cast: Regrowth, Rejuvenation and Swiftmend (EV-0020), and
+// Healing Touch and Tranquility as those do.
+func isCastRolledHeal(spell *core.Spell) bool {
+	for _, ladder := range []spelldata.Ladder{spellData.HealingTouch, spellData.Rejuvenation, spellData.Regrowth,
+		spellData.Swiftmend, spellData.Tranquility} {
+		if ladder.Contains(spell) {
+			return true
+		}
+	}
+	return false
 }

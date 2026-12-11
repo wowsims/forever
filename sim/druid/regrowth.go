@@ -27,5 +27,5 @@ func (druid *Druid) registerRegrowth(_ int32, rank *spelldata.Spell) {
 		spell.Hot(target).Apply(sim)
 	}
 
-	druid.RegisterSpell(config)
+	druid.addHot(druid.RegisterSpell(config), tick)
 }

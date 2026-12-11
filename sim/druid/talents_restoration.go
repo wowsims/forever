@@ -87,15 +87,8 @@ func (druid *Druid) applyGiftOfNature() {
 	druid.parseTalent(druid.Talents.GiftOfNature, spellData.GiftOfNature)
 }
 
-// TODO: To be implemented. The heal on a Rejuvenation or Regrowth expiry needs those heals, which
-// the sim does not register.
-//
-// Amount and trigger in EV-0274.
-func (druid *Druid) applyBloom() {
-	if !druid.Talents.Bloom {
-		return
-	}
-}
+// The heal on a Rejuvenation or Regrowth expiry registers with the heals, in registerBloom (EV-0274).
+func (druid *Druid) applyBloom() {}
 
 // The mana cost of Healing Touch and Tranquility.
 func (druid *Druid) applyTranquilSpirit() {
@@ -107,22 +100,12 @@ func (druid *Druid) applyImprovedRejuvenation() {
 	druid.parseTalent(druid.Talents.ImprovedRejuvenation, spellData.ImprovedRejuvenation)
 }
 
-// TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
-// the effect can be modelled.
-//
-// Heal amount and choice in EV-0274.
-func (druid *Druid) applySwiftmend() {
-	if !druid.Talents.Swiftmend {
-		return
-	}
-}
+// The spell registers with the heals, in registerSwiftmend (EV-0274).
+func (druid *Druid) applySwiftmend() {}
 
-// TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
-// the effect can be modelled.
+// Tranquility's threat and cooldown.
 func (druid *Druid) applyImprovedTranquility() {
-	if druid.Talents.ImprovedTranquility == 0 {
-		return
-	}
+	druid.parseTalent(druid.Talents.ImprovedTranquility, spellData.ImprovedTranquility)
 }
 
 // Regrowth's crit chance, which its ticks take as well as its direct heal (EV-0274).
@@ -130,11 +113,6 @@ func (druid *Druid) applyImprovedRegrowth() {
 	druid.parseTalent(druid.Talents.ImprovedRegrowth, spellData.ImprovedRegrowth)
 }
 
-// TODO: To be implemented. The heal registers in RegisterHealingSpells. Each cast rolls Omen of
-// Clarity once for each target it lands on, which the Omen of Clarity triggers do not model yet
-// (EV-0020). The owner rules that this covers every rank.
-func (druid *Druid) applyWildGrowth() {
-	if !druid.Talents.WildGrowth {
-		return
-	}
-}
+// The heal registers in RegisterHealingSpells. Each cast rolls Omen of Clarity once for each target it
+// lands on, in registerOmenOfClarity (EV-0020). The owner rules that this covers every rank.
+func (druid *Druid) applyWildGrowth() {}
