@@ -2,6 +2,7 @@ package core
 
 import (
 	"math"
+	"slices"
 	"strconv"
 	"time"
 )
@@ -50,6 +51,8 @@ type Dot struct {
 	onSnapshot OnSnapshot
 	onTick     OnTick
 	tickAction *PendingAction
+	tickFn     func(*Simulation) // periodicTick, bound once for every tick action.
+	spareTick  *PendingAction    // A dropped tick action that nothing holds, for the next one.
 
 	tickPeriod     time.Duration // hasted time between each tick, rounded to full ms
 	BaseTickLength time.Duration // time between each tick
@@ -254,15 +257,12 @@ func (dot *Dot) CopyDotAndApply(sim *Simulation, originaldot *Dot) {
 	dot.Activate(sim)
 
 	// recreate with new period, resetting the next tick.
+	nextTick := originaldot.tickAction.NextActionAt
 	if dot.tickAction != nil {
 		dot.tickAction.Cancel(sim)
+		dot.dropTickAction(sim)
 	}
-	pa := &PendingAction{
-		NextActionAt: originaldot.tickAction.NextActionAt,
-		OnAction:     dot.periodicTick,
-	}
-	dot.tickAction = pa
-	sim.AddPendingAction(dot.tickAction)
+	dot.scheduleTick(sim, nextTick)
 }
 
 // Lets a running dot last extendBy longer and leaves its tick timer alone. A tick that now falls before the
@@ -307,11 +307,7 @@ func (dot *Dot) durationExtendInternal(sim *Simulation, extendBy time.Duration, 
 	nextTick := max(previousTick+dot.tickPeriod, sim.CurrentTime+1*time.Millisecond)
 
 	dot.tickAction.Cancel(sim)
-	dot.tickAction = &PendingAction{
-		NextActionAt: nextTick,
-		// Priority:     ActionPriorityDOT,
-		OnAction: dot.periodicTick,
-	}
+	dot.dropTickAction(sim)
 
 	// cap the total duration to the amount of hasted ticks a new dot would have
 	extendDuration := min(dot.RemainingDuration(sim)+extendBy,
@@ -319,7 +315,7 @@ func (dot *Dot) durationExtendInternal(sim *Simulation, extendBy time.Duration, 
 	dot.remainingTicks = dot.calculateTickCount(extendDuration-(nextTick-sim.CurrentTime), dot.tickPeriod) + 1
 
 	dot.Duration = nextTick - sim.CurrentTime + time.Duration(dot.remainingTicks-1)*dot.tickPeriod
-	sim.AddPendingAction(dot.tickAction)
+	dot.scheduleTick(sim, nextTick)
 	dot.Refresh(sim)
 }
 
@@ -357,6 +353,28 @@ func (dot *Dot) pushBackChannel(sim *Simulation) time.Duration {
 		sim.rescheduleTracker(end)
 	}
 	return cut
+}
+
+// Clears the dot's tick action, which the caller has cancelled. The action is kept for the next tick action
+// unless a Step has popped it (consumed) or the queue still lists it.
+func (dot *Dot) dropTickAction(sim *Simulation) {
+	pa := dot.tickAction
+	dot.tickAction = nil
+	if pa.cancelled && !pa.consumed && !slices.Contains(sim.pendingActions, pa) {
+		dot.spareTick = pa
+	}
+}
+
+// Queues a new tick action at the given time.
+func (dot *Dot) scheduleTick(sim *Simulation, at time.Duration) {
+	pa := dot.spareTick
+	dot.spareTick = nil
+	if pa == nil {
+		pa = &PendingAction{OnAction: dot.tickFn}
+	}
+	pa.NextActionAt = at
+	dot.tickAction = pa
+	sim.AddPendingAction(pa)
 }
 
 func (dot *Dot) periodicTick(sim *Simulation) {
@@ -432,14 +450,10 @@ func newDot(config Dot) *Dot {
 
 	dot.tickPeriod = dot.BaseTickLength
 	dot.Duration = dot.tickPeriod * time.Duration(dot.BaseTickCount)
+	dot.tickFn = dot.periodicTick
 
 	dot.ApplyOnGain(func(aura *Aura, sim *Simulation) {
-		dot.tickAction = &PendingAction{
-			NextActionAt: sim.CurrentTime + dot.tickPeriod,
-			// Priority:     ActionPriorityDOT,
-			OnAction: dot.periodicTick,
-		}
-		sim.AddPendingAction(dot.tickAction)
+		dot.scheduleTick(sim, sim.CurrentTime+dot.tickPeriod)
 		if dot.isChanneled {
 			// Starting a channel ends the unit's running one with no further tick. That end clears the
 			// channel state and the rotation's interrupt condition, so it runs before this channel takes them.
@@ -465,7 +479,7 @@ func newDot(config Dot) *Dot {
 		}
 
 		dot.tickAction.Cancel(sim)
-		dot.tickAction = nil
+		dot.dropTickAction(sim)
 		if dot.isChanneled {
 			channelDelay := dot.getChannelClipDelay()
 			if dot.Spell.Unit.channelPaidMana() {
@@ -635,11 +649,7 @@ func (dot *Dot) RestoreState(state DotState, sim *Simulation) {
 	// recreate with new period, resetting the next tick.
 	if dot.tickAction != nil {
 		dot.tickAction.Cancel(sim)
+		dot.dropTickAction(sim)
 	}
-	pa := &PendingAction{
-		NextActionAt: sim.CurrentTime + state.NextTickIn,
-		OnAction:     dot.periodicTick,
-	}
-	dot.tickAction = pa
-	sim.AddPendingAction(dot.tickAction)
+	dot.scheduleTick(sim, sim.CurrentTime+state.NextTickIn)
 }
