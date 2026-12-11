@@ -1,6 +1,7 @@
 import type { VersusBonusSet } from '@features/character-stats/components/CharacterStats/VersusBonuses';
 import { type MeleeCritCapInfo, VersusEffectKind } from '@generated/proto/api';
 import { ActionID, AreaType, CreatureFamily, MobType, PseudoStat, RangedWeaponType, Stat, Target } from '@generated/proto/common';
+import { Consumable } from '@generated/proto/db';
 import { UIItem } from '@generated/proto/ui';
 import { type StatAttribution, Stats, type UnitStat } from '@sim/proto/stats';
 
@@ -54,6 +55,21 @@ export const VERSUS_TARGETS = [
 ];
 
 export const VERSUS_AREA_TYPES = [AreaType.AreaTypeForestGrassland];
+
+const ZONE_NAMES: Record<number, string> = { 616: 'Mount Hyjal', 16597: 'Hyjal Summit', 16871: 'The Barrow Deeps' };
+
+/** Flask of Natural Aggression in Hyjal Summit, which its zone bonus names beside Mount Hyjal and The Barrow Deeps. */
+export const VERSUS_ZONES = {
+	consumables: [
+		Consumable.create({
+			id: 274274,
+			name: 'Flask of Natural Aggression',
+			zoneStats: [{ zoneIds: [616, 16597, 16871], stats: { [Stat.StatCritRating]: 28 } }],
+		}),
+	],
+	zoneId: 16597,
+	zoneName: (zoneId: number) => ZONE_NAMES[zoneId] ?? String(zoneId),
+};
 
 const itemSource = (itemId: number) => ActionID.create({ rawId: { oneofKind: 'itemId', itemId } });
 const spellSource = (spellId: number) => ActionID.create({ rawId: { oneofKind: 'spellId', spellId } });

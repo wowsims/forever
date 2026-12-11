@@ -1,6 +1,7 @@
 import { PlayerStats } from '@generated/proto/api';
-import { ActionID, AreaType, CreatureFamily, ItemSlot, MobType, Target } from '@generated/proto/common';
-import { UIItem } from '@generated/proto/ui';
+import { ActionID, AreaType, ConsumesSpec, CreatureFamily, ItemSlot, MobType, Target } from '@generated/proto/common';
+import { Consumable } from '@generated/proto/db';
+import { UIDatabase, UIItem } from '@generated/proto/ui';
 import { translateAreaType, translateCreatureFamily, translateMobType } from '@i18n/localization';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import { EquippedItem } from '@sim/proto/equipped_item';
@@ -14,7 +15,17 @@ import { EncounterConditions } from './EncounterConditions';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
-beforeAll(() => serveDatabase());
+// A flask whose bonus names two zones, which the database holds.
+const ZONE_FLASK = Consumable.create({ id: 9, name: 'Zone Flask', zoneStats: [{ zoneIds: [101, 102], stats: { 0: 5 } }] });
+
+beforeAll(() =>
+	serveDatabase(
+		UIDatabase.create({
+			consumables: [ZONE_FLASK],
+			zones: [101, 102].map(id => ({ id, name: `Zone ${id}`, areaTypes: [AreaType.AreaTypeForestGrassland] })),
+		}),
+	),
+);
 
 const mount = async () => {
 	const { sim, player, host } = await makeIndividualSim();
@@ -67,6 +78,18 @@ describe('EncounterConditions', () => {
 		expect(countOf('encounter-time-of-day')).toEqual(['2', 'positive']);
 		expect(countOf('encounter-mob-type')).toEqual(['1', 'positive']);
 		expect(countOf('encounter-season')).toEqual(['1', 'warning']);
+	});
+
+	it("counts a chosen flask's zone bonus once on Zone, however many zones it names, and marks it while the encounter is in one", async () => {
+		const { sim, player } = await mount();
+		act(() => {
+			player.setConsumes(ConsumesSpec.create({ flaskId: ZONE_FLASK.id }));
+			sim.encounter.setZone(0);
+		});
+		expect(countOf('encounter-zone')).toEqual(['1', 'warning']);
+
+		act(() => sim.encounter.setZone(102));
+		expect(countOf('encounter-zone')).toEqual(['1', 'positive']);
 	});
 
 	it('sets the mob type of every target, and drops a family the new type does not hold', async () => {

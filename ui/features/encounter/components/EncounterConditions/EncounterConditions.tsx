@@ -1,4 +1,4 @@
-import { areaState, familyState, mobTypeState } from '@features/gear/model/versus_state';
+import { areaState, familyState, mobTypeState, zoneState } from '@features/gear/model/versus_state';
 import { ConnectedBooleanPicker } from '@features/inputs/components/ConnectedBooleanPicker';
 import { ConnectedChoiceField } from '@features/inputs/components/ConnectedChoiceField';
 import { ConnectedMultiComboBox } from '@features/inputs/components/ConnectedMultiComboBox';
@@ -16,7 +16,7 @@ import { type ReactNode, useId, useMemo } from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 
-import { type ConditionBonus, conditionBonuses } from '../../model/condition_bonuses';
+import { type ConditionBonus, conditionBonuses, zoneConsumables } from '../../model/condition_bonuses';
 import { AreaTypesPicker } from './AreaTypesPicker';
 import { areaChoiceConfigs, creatureFamilyConfig, inWaterConfig, mobTypeConfig, zoneConfig } from './utils/configs';
 
@@ -65,17 +65,25 @@ export const EncounterConditions = () => {
 		sim.store,
 		useShallow(state => encounterAreaTypes(state.encounter)),
 	);
+	const zoneId = useStore(sim.store, state => state.encounter.zoneId);
 	const currentStats = usePlayerStore('currentStats');
 	const gear = usePlayerStore('gear');
+	const consumes = usePlayerStore('consumables');
 	const bonuses = useMemo(
 		() =>
-			conditionBonuses(currentStats, gear).map(bonus => {
+			conditionBonuses(currentStats, gear, zoneConsumables(consumes, sim.db)).map(bonus => {
 				const { kind, value } = bonus;
 				const { state } =
-					kind === 'mobType' ? mobTypeState(value, targets) : kind === 'family' ? familyState(value, targets) : areaState(value, areaTypes);
+					kind === 'mobType'
+						? mobTypeState(value, targets)
+						: kind === 'family'
+							? familyState(value, targets)
+							: kind === 'zone'
+								? zoneState(value, zoneId)
+								: areaState(value, areaTypes);
 				return { ...bonus, active: state !== 'off' };
 			}),
-		[currentStats, gear, targets, areaTypes],
+		[currentStats, gear, consumes, sim.db, targets, areaTypes, zoneId],
 	);
 
 	const zone = useMemo(() => zoneConfig(encounter), [encounter]);
@@ -91,7 +99,9 @@ export const EncounterConditions = () => {
 		<FieldSection title={i18n.t('settings_tab.encounter.groups.conditions')} testId="encounter-conditions">
 			<FieldGrid columns={2}>
 				{/* First, since a zone fills in the areas beside it. */}
-				<ConnectedMultiComboBox modObject={encounter} config={zone} className="w-full min-w-0 flex-col items-stretch" testId="encounter-zone" />
+				<CountedField bonuses={bonuses.filter(({ kind }) => kind === 'zone')}>
+					<ConnectedMultiComboBox modObject={encounter} config={zone} className="w-full min-w-0 flex-col items-stretch" testId="encounter-zone" />
+				</CountedField>
 				<CountedField bonuses={inAreas(isTerrain)}>
 					<AreaTypesPicker encounter={encounter} />
 				</CountedField>

@@ -1,4 +1,5 @@
 import { useToggleCondition } from '@features/encounter/hooks/useToggleCondition';
+import { zoneConsumables } from '@features/encounter/model/condition_bonuses';
 import {
 	areaState,
 	conditionName,
@@ -13,9 +14,11 @@ import {
 	versusFactorText,
 	type VersusMatch,
 	type VersusState,
+	zoneState,
 } from '@features/gear/model/versus_state';
 import type { MobTypeBonusSource, PlayerStats, VersusEffect } from '@generated/proto/api';
 import type { AreaType, Stat, Target } from '@generated/proto/common';
+import type { Consumable } from '@generated/proto/db';
 import i18n from '@i18n/config';
 import { translateStat } from '@i18n/localization';
 import { useSim } from '@sim/context/SimHostContext';
@@ -32,7 +35,7 @@ import { Table, TableCell, TableHeaderCell, TableRow } from '@ui-kit/Table';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { WowheadIcon } from '@ui-kit/WowheadIcon';
 import clsx from 'clsx';
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -42,6 +45,8 @@ export interface VersusBonusesViewProps {
 	bonuses: VersusBonusSet;
 	targets: ReadonlyArray<Target>;
 	areaTypes: ReadonlyArray<AreaType>;
+	/** The chosen consumables that grant stats in some zones, with the encounter's zone and each zone's name. */
+	zones: { consumables: ReadonlyArray<Consumable>; zoneId: number; zoneName: (zoneId: number) => string };
 	onToggle: (condition: VersusCondition, state: VersusState) => void;
 }
 
@@ -107,7 +112,29 @@ const effectLines = (effects: Array<VersusEffect>): Array<VersusLine> => {
 
 const uniqueSorted = (values: ReadonlyArray<number>): Array<number> => [...new Set(values)].sort((a, b) => a - b);
 
-const versusGroups = ({ bonuses, targets, areaTypes }: Omit<VersusBonusesViewProps, 'onToggle'>): Array<VersusGroup> => {
+const zoneGroups = ({ consumables, zoneId, zoneName }: VersusBonusesViewProps['zones']): Array<VersusGroup> =>
+	uniqueSorted(consumables.flatMap(consumable => consumable.zoneStats.flatMap(entry => entry.zoneIds))).map(zone => ({
+		key: `zone-${zone}`,
+		condition: { kind: 'zone', value: zone, label: zoneName(zone) },
+		match: zoneState(zone, zoneId),
+		on: 'setting',
+		lines: consumables.flatMap(consumable => {
+			const stats = consumable.zoneStats.filter(entry => entry.zoneIds.includes(zone)).flatMap(entry => statEntries(entry.stats));
+			return stats.length
+				? [
+						{
+							key: `zone-source-${consumable.id}`,
+							actionId: ActionId.fromItemId(consumable.id),
+							values: stats.map(([stat, value]) =>
+								i18n.t('sidebar.character_stats.versus.stat', { amount: signedStatAmount(stat, value), stat: translateStat(stat) }),
+							),
+						},
+					]
+				: [];
+		}),
+	}));
+
+const versusGroups = ({ bonuses, targets, areaTypes, zones }: Omit<VersusBonusesViewProps, 'onToggle'>): Array<VersusGroup> => {
 	const { versusEffects } = bonuses;
 	const valuesOf = (kind: VersusCondition['kind']) => versusEffects.flatMap(effect => versusEffectValues(effect, kind));
 	const effectsOn = (kind: VersusCondition['kind'], value: number) =>
@@ -133,7 +160,7 @@ const versusGroups = ({ bonuses, targets, areaTypes }: Omit<VersusBonusesViewPro
 		on: isTerrain(areaType) ? 'area' : 'setting',
 		lines: [...areaStatLines(bonuses.areaStats.find(entry => entry.areaType === areaType)?.stats ?? {}), ...effectsOn('area', areaType)],
 	}));
-	return [...mobTypeGroups, ...familyGroups, ...areaGroups];
+	return [...mobTypeGroups, ...familyGroups, ...areaGroups, ...zoneGroups(zones)];
 };
 
 const SourceLabel = ({ actionId, label }: { actionId: ActionId; label?: string }) => {
@@ -254,13 +281,17 @@ export const VersusBonuses = () => {
 		sim.store,
 		useShallow(state => encounterAreaTypes(state.encounter)),
 	);
+	const zoneId = useStore(sim.store, state => state.encounter.zoneId);
 	const bonuses = usePlayerStore('currentStats');
+	const consumes = usePlayerStore('consumables');
+	const consumables = useMemo(() => zoneConsumables(consumes, sim.db), [consumes, sim.db]);
 	const toggle = useToggleCondition();
-	if (!bonuses.mobTypeBonuses.length && !bonuses.areaStats.length && !bonuses.versusEffects.length) return null;
+	if (!bonuses.mobTypeBonuses.length && !bonuses.areaStats.length && !bonuses.versusEffects.length && !consumables.length) return null;
 
+	const zones = { consumables, zoneId, zoneName: (zone: number) => sim.db.getZone(zone)?.name ?? String(zone) };
 	return (
 		<AccordionItem value="versus" title={i18n.t('sidebar.character_stats.versus.title')} panelClassName="pb-1" testId="character-stats-group-versus">
-			<VersusBonusesView bonuses={bonuses} targets={targets} areaTypes={areaTypes} onToggle={toggle} />
+			<VersusBonusesView bonuses={bonuses} targets={targets} areaTypes={areaTypes} zones={zones} onToggle={toggle} />
 		</AccordionItem>
 	);
 };

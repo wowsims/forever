@@ -1,7 +1,8 @@
 // The crit-cap row is the last row of the Physical group for this display-stat list, so it is the last row while the
 // stats are in flight and once they settle.
 import { PlayerStats } from '@generated/proto/api';
-import { AreaType, Class, MobType, PseudoStat, Race, Stat, Target, WeaponSkill } from '@generated/proto/common';
+import { AreaType, Class, ConsumesSpec, MobType, PseudoStat, Race, Stat, Target, WeaponSkill } from '@generated/proto/common';
+import type { Consumable } from '@generated/proto/db';
 import { DatabaseFilters, IconData } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { translateWeaponSkill } from '@i18n/localization';
@@ -12,7 +13,7 @@ import { Database } from '@sim/proto/database';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import { createSimStore, type EncounterSlice, patchSlice, PLAYER_FIELDS, type PlayerSlice, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
-import { CRIT_CAP_INFO, VERSUS_AREA_TYPES, VERSUS_BONUSES, VERSUS_TARGETS } from '@testing/storybook/fixtures/character-stats';
+import { CRIT_CAP_INFO, VERSUS_AREA_TYPES, VERSUS_BONUSES, VERSUS_TARGETS, VERSUS_ZONES } from '@testing/storybook/fixtures/character-stats';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -34,10 +35,20 @@ interface SheetSetup {
 	currentStats: object;
 	inFrontOfTarget?: boolean;
 	encounter?: Partial<EncounterSlice>;
+	/** The chosen consumables, which the database stub serves. */
+	consumables?: ReadonlyArray<Consumable>;
 	player: Record<string, unknown>;
 }
 
-const renderSheet = ({ displayStats, displayWeaponSkillGroups, currentStats, inFrontOfTarget = false, encounter = {}, player }: SheetSetup) => {
+const renderSheet = ({
+	displayStats,
+	displayWeaponSkillGroups,
+	currentStats,
+	inFrontOfTarget = false,
+	encounter = {},
+	consumables = [],
+	player,
+}: SheetSetup) => {
 	const store = createSimStore();
 	patchSlice(store, 'encounter', encounter);
 	seedKeyed(store, 'players', KEY, {
@@ -48,6 +59,7 @@ const renderSheet = ({ displayStats, displayWeaponSkillGroups, currentStats, inF
 		inFrontOfTarget,
 		weaponSkills: [],
 		currentStats: PlayerStats.create(currentStats),
+		consumables: ConsumesSpec.create({ extraIds: consumables.map(consumable => consumable.id) }),
 		v: zeroVersions(PLAYER_FIELDS),
 	} as unknown as PlayerSlice);
 
@@ -65,6 +77,10 @@ const renderSheet = ({ displayStats, displayWeaponSkillGroups, currentStats, inF
 		},
 		sim: {
 			store,
+			db: {
+				getConsumable: (itemId: number) => consumables.find(consumable => consumable.id === itemId),
+				getZone: (zoneId: number) => ({ id: zoneId, name: VERSUS_ZONES.zoneName(zoneId) }),
+			},
 			getFilters: () => DatabaseFilters.clone(store.getState().sim.filters),
 			setFilters: (filters: DatabaseFilters) => patchSlice(store, 'sim', { filters: DatabaseFilters.clone(filters) }),
 		},
@@ -410,11 +426,12 @@ describe('CharacterStats combined melee hand rows', () => {
 	});
 });
 
-const renderVersus = (currentStats: object, encounter: Partial<EncounterSlice> = {}) =>
+const renderVersus = (currentStats: object, encounter: Partial<EncounterSlice> = {}, consumables: ReadonlyArray<Consumable> = []) =>
 	renderSheet({
 		displayStats: DISPLAY_STATS,
 		currentStats,
 		encounter,
+		consumables,
 		player: { getPlayerSpec: () => ({ isTankSpec: false, isMeleeDpsSpec: false }) },
 	}).view;
 
@@ -457,6 +474,7 @@ const SOURCE_NAMES: Record<number, string> = {
 	13957: 'Gargoyle Slashers',
 	1293674: 'Enraging Light',
 	1324298: "Krol'dok Resolve",
+	274274: 'Flask of Natural Aggression',
 };
 
 describe('CharacterStats bonuses against a kind of target', () => {
@@ -595,6 +613,21 @@ describe('CharacterStats bonuses against a kind of target', () => {
 		expect(await openVersusGroups(view)).toEqual([]);
 		openInactive(view, '1 inactive bonus');
 		expect(versusGroups(view)).toEqual([{ ...areaGroup, chip: 'Not in area', state: 'off', lines: forestStats }]);
+	});
+
+	it("lists a chosen consumable's zone stats under each zone it names, on in the encounter's zone and off in the others", async () => {
+		const view = renderVersus({ finalStats: new Stats().toProto() }, { zoneId: 16597 }, VERSUS_ZONES.consumables);
+
+		await openVersusGroups(view);
+		openInactive(view, '2 inactive bonuses');
+		const flask = [['Flask of Natural Aggression', '+2% Crit']];
+		await waitFor(() =>
+			expect(versusGroups(view)).toEqual([
+				{ label: 'Hyjal Summit', chip: 'Active', state: 'on', lines: flask },
+				{ label: 'Mount Hyjal', chip: 'Not set', state: 'off', lines: flask },
+				{ label: 'The Barrow Deeps', chip: 'Not set', state: 'off', lines: flask },
+			]),
+		);
 	});
 
 	it('leaves the group out while the sim reports no bonus against any kind of target', () => {

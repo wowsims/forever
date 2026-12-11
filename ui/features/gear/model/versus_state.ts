@@ -22,20 +22,32 @@ export interface VersusMatch {
 }
 
 export interface VersusChip extends VersusMatch {
-	kind: 'mobType' | 'family' | 'area';
-	/** The `MobType`, `CreatureFamily` or `AreaType`, by `kind`. */
+	kind: 'mobType' | 'family' | 'area' | 'zone';
+	/** The `MobType`, `CreatureFamily`, `AreaType` or zone id, by `kind`. */
 	value: number;
+	/** The zone's name, which the database holds. */
+	label?: string;
 }
 
 /** What a chip is about, without how the encounter matches it. */
-export type VersusCondition = Pick<VersusChip, 'kind' | 'value'>;
+export type VersusCondition = Pick<VersusChip, 'kind' | 'value' | 'label'>;
 
-export const conditionName = ({ kind, value }: VersusCondition): string =>
-	kind === 'mobType' ? translateMobType(value) : kind === 'family' ? translateCreatureFamily(value) : translateAreaType(value);
+export const conditionName = ({ kind, value, label }: VersusCondition): string => {
+	switch (kind) {
+		case 'mobType':
+			return translateMobType(value);
+		case 'family':
+			return translateCreatureFamily(value);
+		case 'area':
+			return translateAreaType(value);
+		case 'zone':
+			return label ?? String(value);
+	}
+};
 
 /** What a click on the chip does: a partial match is completed, a full one is cleared. */
 export const toggleHint = (condition: VersusCondition, state: VersusState): string =>
-	i18n.t(`gear_tab.versus.${state === 'on' ? 'click_clear' : condition.kind === 'area' ? 'click_set' : 'click_set_targets'}`, {
+	i18n.t(`gear_tab.versus.${state === 'on' ? 'click_clear' : condition.kind === 'area' || condition.kind === 'zone' ? 'click_set' : 'click_set_targets'}`, {
 		name: conditionName(condition),
 	});
 
@@ -56,6 +68,8 @@ export const familyState = (family: CreatureFamily, targets: ReadonlyArray<Targe
 
 export const areaState = (areaType: AreaType, areaTypes: ReadonlyArray<AreaType>): VersusMatch => countMatch(areaTypes.includes(areaType) ? 1 : 0, 1);
 
+export const zoneState = (zoneId: number, encounterZoneId: number): VersusMatch => countMatch(zoneId === encounterZoneId ? 1 : 0, 1);
+
 export const namesVersus = (item: UIItem): boolean => item.mobTypes.length > 0 || item.creatureFamilies.length > 0 || item.areaTypes.length > 0;
 
 export const itemVersusChips = (item: UIItem, targets: ReadonlyArray<Target>, areaTypes: ReadonlyArray<AreaType>): Array<VersusChip> => [
@@ -64,9 +78,9 @@ export const itemVersusChips = (item: UIItem, targets: ReadonlyArray<Target>, ar
 	...item.areaTypes.map(value => ({ kind: 'area' as const, value, ...areaState(value, areaTypes) })),
 ];
 
-/** The mob types, creature families or area types the effect names, by `kind`. */
+/** The mob types, creature families or area types the effect names, by `kind`. An effect names no zone. */
 export const versusEffectValues = (effect: VersusEffect, kind: VersusChip['kind']): ReadonlyArray<number> =>
-	kind === 'mobType' ? effect.mobTypes : kind === 'family' ? effect.creatureFamilies : effect.areaTypes;
+	kind === 'mobType' ? effect.mobTypes : kind === 'family' ? effect.creatureFamilies : kind === 'area' ? effect.areaTypes : [];
 
 const EFFECT_KEYS: Record<VersusEffectKind, string> = {
 	[VersusEffectKind.VersusEffectKindDamage]: 'effect_damage',

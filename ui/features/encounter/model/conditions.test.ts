@@ -1,4 +1,5 @@
 import { AreaType, CreatureFamily, MobType, Target } from '@generated/proto/common';
+import { UIDatabase } from '@generated/proto/ui';
 import { encounterAreaTypes } from '@sim/raid/encounter';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -7,7 +8,9 @@ import { setCondition } from './conditions';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
-beforeAll(() => serveDatabase());
+const ZONE = { id: 101, name: 'Zone', areaTypes: [AreaType.AreaTypeSnowy] };
+
+beforeAll(() => serveDatabase(UIDatabase.create({ zones: [ZONE] })));
 
 const { MobTypeUnknown, MobTypeHumanoid, MobTypeUndead, MobTypeBeast } = MobType;
 const { CreatureFamilyUnknown, CreatureFamilyTroll, CreatureFamilyWolf } = CreatureFamily;
@@ -65,5 +68,16 @@ describe('setCondition', () => {
 		expect(areas()).toEqual(sorted(AreaTypeSwamp, AreaTypeAutumn));
 		set(AreaTypeAutumn, false);
 		expect(areas()).toEqual([AreaTypeSwamp]);
+	});
+
+	it('sets a zone with its areas, and clearing it leaves Custom with the areas the zone gave', async () => {
+		const { sim, encounter } = await withTargets();
+		encounter.setAreaTypes([]);
+
+		setCondition(encounter, { kind: 'zone', value: ZONE.id }, true);
+		expect([encounter.getZoneId(), encounterAreaTypes(sim.store.getState().encounter)]).toEqual([ZONE.id, ZONE.areaTypes]);
+
+		setCondition(encounter, { kind: 'zone', value: ZONE.id }, false);
+		expect([encounter.getZoneId(), encounterAreaTypes(sim.store.getState().encounter)]).toEqual([0, ZONE.areaTypes]);
 	});
 });

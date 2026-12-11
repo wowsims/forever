@@ -54,10 +54,12 @@ export const modifyTargets = (encounter: Encounter, modify: (target: TargetProto
 		}),
 	);
 
-/** Puts the whole encounter in or out of the condition: every target for a mob type or family. */
+/** Puts the whole encounter in or out of the condition: every target for a mob type or family. Out of a zone is Custom. */
 export const setCondition = (encounter: Encounter, { kind, value }: VersusCondition, active: boolean) => {
 	if (kind === 'mobType') {
 		modifyTargets(encounter, target => setMobType(target, active ? value : MobType.MobTypeUnknown));
+	} else if (kind === 'zone') {
+		encounter.setZone(active ? value : 0);
 	} else if (kind === 'family') {
 		modifyTargets(encounter, target => {
 			// Without a mob type the target counts as the one its family implies.
