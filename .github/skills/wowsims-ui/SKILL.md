@@ -66,7 +66,7 @@ A few facts shape the code:
 
 - Several classes have one spec page (`mage/dps`, `hunter/dps`).
 - There are no glyphs.
-- `en` is the only locale.
+- `en` is the only locale with interface text. `ko` translates the game files' names only (`ui/i18n/db_names.ts`).
 - Talents are three trees with tier and prerequisite rules. The picker lets a point be taken back anyway and marks what
   that breaks (see `references/talents.md`).
 - There is no raid sim UI.

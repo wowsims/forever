@@ -2,6 +2,7 @@
 import '../shared/page_boot';
 
 import { browserEnv } from '@app/browser_env';
+import { localizeWowheadTooltips } from '@i18n/db_names';
 import { Player } from '@sim/player/player';
 import { PlayerSpecs } from '@sim/player/specs';
 import { Sim } from '@sim/sim';
@@ -16,6 +17,7 @@ import { watchForNewBuild } from './new_build';
 import { SimApp } from './SimApp';
 
 watchForNewBuild();
+localizeWowheadTooltips();
 
 const modules = import.meta.glob<{ default: SpecDefinition<any> }>('../specs/*/*/spec.{ts,tsx}');
 
