@@ -5,6 +5,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -82,8 +83,12 @@ func NewHunter(character *core.Character, options *proto.Player, hunterOptions *
 
 	hunter.EnableManaBar()
 
-	// A gun is taken to fire arrows too, so no bullets are kept beside them.
-	hunter.PseudoStats.BonusRangedDps += arrows[hunterOptions.Ammo.String()].DPS
+	// Arrows and bullets fit any ranged weapon here.
+	ammo, ok := arrows[hunterOptions.Ammo.String()]
+	if !ok {
+		ammo = bullets[hunterOptions.Ammo.String()]
+	}
+	hunter.PseudoStats.BonusRangedDps += ammo.DPS
 	hunter.PseudoStats.RangedSpeedMultiplier *= core.SymmetricMultiplierFromPercent(quivers[hunterOptions.QuiverBonus.String()].Haste)
 
 	hunter.EnableAutoAttacks(hunter, core.AutoAttackOptions{
@@ -160,7 +165,11 @@ func dropOtherSting(sim *core.Simulation, sting *core.Aura) {
 }
 
 func isSerpentSting(aura *core.Aura) bool {
-	return aura.ActionID.SpellID == serpentStingTrainerRank.ID || aura.ActionID.SpellID == serpentStingBookRank.ID
+	isRank := false
+	spellData.SerpentSting.Each(func(_ int32, rank *spelldata.Spell) {
+		isRank = isRank || rank.ID == aura.ActionID.SpellID
+	})
+	return isRank
 }
 
 func (hunter *Hunter) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {

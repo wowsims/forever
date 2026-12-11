@@ -65,7 +65,8 @@ export default defineSpec<Spec.SpecHunter>({
 		PseudoStat.PseudoStatOffHandDps,
 		PseudoStat.PseudoStatRangedDps,
 	],
-	consumableStats: [Stat.StatStamina, Stat.StatHealth, Stat.StatMana],
+	// Shadow Oil, Frost Oil and other weapon procs scale with spell power, so the spell power consumables show too.
+	consumableStats: [Stat.StatStamina, Stat.StatHealth, Stat.StatMana, Stat.StatSpellDamage, Stat.StatShadowDamage, Stat.StatFrostDamage, Stat.StatFireDamage],
 	// Reference stat against which to calculate EP.
 	epReferenceStat: Stat.StatAgility,
 	// Which stats to display in the Character Stats section, at the bottom of the left-hand sidebar.

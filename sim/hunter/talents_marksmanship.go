@@ -122,11 +122,10 @@ func (hunter *Hunter) registerRapidKilling() {
 	grant := func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 		buff.Activate(sim)
 	}
-	// Serpent Sting registers after the talents. Both checks run while the dying target still carries
-	// its dots.
+	// Both checks run while the dying target still carries its dots.
 	stung := func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
-		return hunter.GetSpell(core.ActionID{SpellID: serpentStingTrainerRank.ID}).Dot(result.Target).IsActive() ||
-			hunter.GetSpell(core.ActionID{SpellID: serpentStingBookRank.ID}).Dot(result.Target).IsActive()
+		sting := result.Target.GetActiveAuraWithTag(hunter.stingTag())
+		return sting != nil && isSerpentSting(sting)
 	}
 
 	trigger := spelldata.ProcTrigger(&hunter.Character, rank, grant)
