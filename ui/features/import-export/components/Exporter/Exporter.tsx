@@ -119,7 +119,9 @@ export const Exporter = ({
 					<Trans i18n={i18n} i18nKey={key} components={{ site: <Button href={description.link} target="_blank" variant="unstyled" /> }} />
 				</p>
 			))}
-			{selectCategories && <ExporterCategoryPickers categories={categories.current} batch={selectBatch} onChange={onCategoryChange} />}
+			{selectCategories && (
+				<ExporterCategoryPickers categories={categories.current} batch={selectBatch && !host.simDisabled} onChange={onCategoryChange} />
+			)}
 			{children}
 			{singleLine ? (
 				<Input className="w-full font-mono text-ui" data-testid="exporter-textarea" value={data} readOnly />

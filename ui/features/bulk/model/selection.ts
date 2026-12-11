@@ -8,14 +8,12 @@ import { batch } from '@sim/state/batch';
 import { toastManager } from '@ui-kit/Toast';
 
 import { setDropsExcluded, setDropsSources } from './drops/settings';
-import { addBulkItems, clearBulkItems } from './gear/items';
+import { addBulkItems, clearBulkItems, loadEquippedBulkItems } from './gear/items';
 import { bulkRunMode } from './mode';
 
 /**
- * The selection of the mode the batch tab shows, for a JSON or SIML export: the Drops sources and deselected items, or the
- * Combinations items. Every mode adds all the enchant presets. An empty part is left out, as it would clear the
- * importer's, so Builds with no presets gives an empty message. With no message at all the file would hold no category,
- * which loads every category.
+ * The selection of the mode the batch tab shows, and every enchant preset. An empty part is left out, as it would clear
+ * the importer's. With no message at all the file would hold no category, which loads every category.
  */
 export const bulkSelectionOf = (player: Player<any>): BulkSelection => {
 	const { mode, dropsSources, dropsExcluded, items, enchantPresets } = bulkState(player);
@@ -34,11 +32,7 @@ export const bulkSelectionOf = (player: Player<any>): BulkSelection => {
 	return selection;
 };
 
-/**
- * Applies each part of the batch's selection that `selection` holds and leaves the others as they are. Drops and
- * Combinations replace the selection. The enchant presets merge into the local ones. Items the player cannot wear are
- * left out, and one toast counts them.
- */
+/** Applies each part of the batch's selection that `selection` holds and leaves the others as they are. */
 export const applyBulkSelection = (player: Player<any>, selection: BulkSelection) =>
 	batch(() => {
 		const { drops, combinations, enchantPresets } = selection;
@@ -48,6 +42,8 @@ export const applyBulkSelection = (player: Player<any>, selection: BulkSelection
 		}
 		if (combinations) {
 			clearBulkItems(player);
+			// An import that loads gear in an open batch holds back the listener that moves the worn rows to it, and a pick the old gear wears would read as a duplicate.
+			loadEquippedBulkItems(player);
 			const unwearable = addBulkItems(player, combinations.items, true);
 			if (unwearable) toastManager.add({ variant: 'warning', body: i18n.t('bulk_tab.notifications.items_unwearable', { count: unwearable }) });
 		}

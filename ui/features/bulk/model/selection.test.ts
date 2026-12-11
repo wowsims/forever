@@ -1,9 +1,10 @@
 import { saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
-import { ArmorType, Class, ItemSlot, ItemSpec, ItemType } from '@generated/proto/common';
+import { ArmorType, Class, EquipmentSpec, ItemSlot, ItemSpec, ItemType } from '@generated/proto/common';
 import { BulkEnchantPreset, BulkSelection, UIDatabase } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import type { Player } from '@sim/player/player';
 import { bulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
+import { batch } from '@sim/state/batch';
 import type { BulkMode } from '@sim/state/sim_store';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { makeUIItem } from '@testing/storybook/fixtures/protos';
@@ -11,7 +12,7 @@ import { toastManager } from '@ui-kit/Toast';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setDropsExcluded, setDropsSources } from './drops/settings';
-import { addBulkItems, seedBulkPickerGroups } from './gear/items';
+import { addBulkItems, loadEquippedBulkItems, seedBulkPickerGroups } from './gear/items';
 import { setBulkMode } from './mode';
 import { applyBulkSelection, bulkSelectionOf } from './selection';
 
@@ -19,6 +20,7 @@ vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/work
 vi.mock('@ui-kit/Toast', () => ({ toastManager: { add: vi.fn() } }));
 
 const HELM = makeUIItem({ id: 1000, name: 'Helm', type: ItemType.ItemTypeHead, armorType: ArmorType.ArmorTypeCloth, unique: false });
+const HELM2 = makeUIItem({ id: 1003, name: 'Second Helm', type: ItemType.ItemTypeHead, armorType: ArmorType.ArmorTypeCloth, unique: false });
 const RING = makeUIItem({ id: 1001, name: 'Ring', type: ItemType.ItemTypeFinger, unique: false });
 const ROBE = makeUIItem({ id: 1002, name: 'Robe', type: ItemType.ItemTypeChest, classAllowlist: [Class.ClassMage] });
 const SCHOLOMANCE = 'drop:2057:10508';
@@ -35,7 +37,7 @@ const savePresets = (player: Player<any>, ...presets: BulkEnchantPreset[]) =>
 		setEnchantPresetChecked(player, preset.name, preset.checked);
 	});
 
-beforeAll(() => serveDatabase(UIDatabase.create({ items: [HELM, RING, ROBE] })));
+beforeAll(() => serveDatabase(UIDatabase.create({ items: [HELM, HELM2, RING, ROBE] })));
 
 beforeEach(() => vi.mocked(toastManager.add).mockClear());
 
@@ -108,7 +110,9 @@ describe('bulkSelectionOf', () => {
 		expect(presets).toEqual([undead, beasts]);
 		expect(presets?.[0]).not.toBe(bulkState(player).enchantPresets[0]);
 	});
+});
 
+describe('applyBulkSelection', () => {
 	it('changes nothing when an empty selection is applied', async () => {
 		const viewer = await batchPlayer('drops');
 		setDropsSources(viewer, [STRATHOLME]);
@@ -121,9 +125,7 @@ describe('bulkSelectionOf', () => {
 		expect(bulkState(viewer).dropsExcluded).toEqual([9]);
 		expect(bulkState(viewer).items).toEqual([ringSpec]);
 	});
-});
 
-describe('applyBulkSelection', () => {
 	it('replaces the Drops selection and leaves the Combinations items as they are', async () => {
 		const viewer = await batchPlayer('drops');
 		setDropsSources(viewer, [STRATHOLME]);
@@ -148,6 +150,20 @@ describe('applyBulkSelection', () => {
 		expect(bulkState(viewer).items).toEqual([helmSpec]);
 		expect(bulkState(viewer).dropsSources).toEqual([STRATHOLME]);
 		expect(bulkState(viewer).dropsExcluded).toEqual([9]);
+	});
+
+	it('measures the picks against the gear an open batch has just loaded', async () => {
+		const viewer = await batchPlayer('gear');
+		const wear = (id: number) => viewer.setGear(viewer.sim.db.lookupEquipmentSpec(EquipmentSpec.create({ items: [ItemSpec.create({ id })] })));
+		wear(HELM.id);
+		loadEquippedBulkItems(viewer);
+
+		batch(() => {
+			wear(HELM2.id);
+			applyBulkSelection(viewer, BulkSelection.create({ combinations: { items: [helmSpec] } }));
+		});
+
+		expect(bulkState(viewer).items).toEqual([helmSpec]);
 	});
 
 	it('leaves out the items the character cannot wear, and says how many in one toast', async () => {

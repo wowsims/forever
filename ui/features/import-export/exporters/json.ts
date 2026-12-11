@@ -11,10 +11,9 @@ import { IMPORT_EXPORT_ICONS } from '../icons';
 import { selectedCategories } from './categories';
 import type { ExporterDefinition } from './types';
 
-/** The settings a JSON or SIML export writes for `exportCategories`, the batch's selection among them when Batch is. */
+/** The settings a JSON or SIML export writes. The state layer never writes the batch, so neither links nor the saved settings carry it. */
 export const exportedSettings = (host: IndividualSimHost<any>, exportCategories: Array<SimSettingCategories>): IndividualSimSettings => {
 	const settings = withoutStatFilters(host.toProto(exportCategories));
-	// The state layer never writes the batch, so neither links nor the saved settings carry it.
 	if (exportCategories.includes(SimSettingCategories.Batch)) {
 		settings.batch = bulkSelectionOf(host.player);
 	}
@@ -26,9 +25,7 @@ export const createSettingsJson = (host: IndividualSimHost<any>, exportCategorie
 		exportCategories = LINK_DEFAULT_CATEGORIES;
 	}
 
-	const settings = exportedSettings(host, exportCategories);
-
-	return jsonStringifyWithFlattenedPaths(IndividualSimSettings.toJson(settings), 2, (value, path) => {
+	return jsonStringifyWithFlattenedPaths(IndividualSimSettings.toJson(exportedSettings(host, exportCategories)), 2, (value, path) => {
 		if (['stats', 'pseudoStats', 'itemSwap'].includes(path[path.length - 1])) {
 			return true;
 		}

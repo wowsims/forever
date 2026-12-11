@@ -64,6 +64,12 @@ describe('exporterDialog', () => {
 			unmount();
 		}
 	});
+
+	it('leaves the Batch category out on a gear planner page, which has no batch tab', () => {
+		const Dialog = exporterDialog({ ...JSON_EXPORTER, getData });
+		renderWithHost(<Dialog open onOpenChange={() => {}} />, { simDisabled: true });
+		expect(screen.queryByRole('checkbox', { name: i18n.t('export.categories.batch.label') })).toBeNull();
+	});
 });
 
 describe('an exporter whose text comes later', () => {

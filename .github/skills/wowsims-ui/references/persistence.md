@@ -61,9 +61,9 @@ Category filtering is shared with link import through `SimSettingCategories`. `L
 `Batch` is the batch tab's selection and the enchant presets, which only the JSON and SIML exports write and their
 imports load. The envelope functions never touch it (`wowsims-bulk-sim` §The selection in a JSON or SIML file).
 
-**Stat filters belong to the viewer.** `DatabaseFilters.stat_filters` never travels. The link and JSON exporters
-(`ui/features/import-export/exporters/link.ts`, `ui/features/import-export/exporters/json.ts`) strip it with
-`withoutStatFilters` whatever the categories. The JSON importer (`ui/features/import-export/importers/json.ts`)
+**Stat filters belong to the viewer.** `DatabaseFilters.stat_filters` never travels. The link, JSON and SIML exporters
+strip it with `withoutStatFilters` whatever the categories: `ui/features/import-export/exporters/link.ts`, and
+`exportedSettings` in `ui/features/import-export/exporters/json.ts` for both file exports. The JSON importer (`ui/features/import-export/importers/json.ts`)
 and the link import write the viewer's filters into the envelope with `withViewerStatFilters` before `fromProto`.
 Both helpers change the envelope they are given and return it. An envelope without filters needs nothing, since the
 defaults it loads keep the viewer's. The autosaved envelope keeps them. There are five per-panel filters (EP,

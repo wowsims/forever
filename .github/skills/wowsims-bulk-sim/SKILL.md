@@ -194,11 +194,10 @@ The bulk sim crosses enchants through its checked enchant presets. `enchantPrese
 both hands. The pool is derived, never stored, and sorted so preset order does not change the seed.
 
 The presets live in the bulk slice (`enchantPresets`, storage key `bulk-enchant-presets.v1`). Checking a preset, saving
-or deleting a checked one, or a JSON import that changes the checked presets bumps the slice's `settings` counter so
-the combination count refreshes. Builds
-checks the same presets on its own (`bulk-build-enchant-presets.v1`) and pools them per slot on every bundle's gear
-set in `gear_setups.ts`. That pick holds preset names, so renaming a preset carries its pick over and deleting one
-drops it.
+or deleting a checked one, or an import that changes the checked presets bumps the slice's `settings` counter so the
+combination count refreshes. Builds checks the same presets on its own (`bulk-build-enchant-presets.v1`) and pools them
+per slot on every bundle's gear set in `gear_setups.ts`. That pick holds preset names, so renaming a preset carries its
+pick over and deleting one drops it.
 
 The gear optimizer's "Use enchant presets" option reads the same presets. That is the only thing `BulkSettings`
 and `ReforgeSettings` share. Keep the two apart in request shaping and serialization. The fit rule
@@ -226,32 +225,24 @@ the JSON importer. Builds has no selection of its own, so it does not show them.
 - An import applies each part the file holds and leaves an absent part as it is.
     - Drops replaces the sources and the deselected items.
     - Combinations clears the picks, then adds the items. One toast counts the items the character cannot wear.
-    - The enchant presets merge into the local ones (`mergeEnchantPresets`), with one store write or none.
-- The enchant preset merge:
-    - It never overwrites or deletes a local preset.
-    - If a file preset's name and content match a local one, the local one takes the file's `checked` flag.
-    - If the name matches with other content, the preset goes under "Name (2)", "Name (3)" and so on. A local
-      "Name (k)" with the same content is reused first, so a second import of the same file adds nothing.
-    - Afterwards exactly the file's checked presets are checked.
-    - Content compares the slots and effect ids as sets. A slot with no effect ids does not count.
-    - The Builds picks stay as they are.
-- A file that holds only the batch loads nothing else. Both importers skip `host.fromProto` then, since an empty
-  category list loads every category (`loadImportedSettings`).
-- In SIML the field is the `batch:` section, category `b` (`sim/siml/SPEC.md` §5.1). Its parts are ordinary entries:
-    - `drops(sources=["drop:2017:10440"], excluded_item=[badge_of_the_swarmguard])`
-    - `combinations(items(id=lionheart_helm, enchant=falcons_call), …)`
-    - `enchant_presets(presets(name="Head", slots(effect_ids=[falcons_call]), checked), …)`
+    - The enchant presets merge into the local ones, with one store write or none. `mergeEnchantPresets` never
+      overwrites a local preset. Same name and content takes the file's `checked` flag, and a clash goes under
+      "Name (2)". Afterwards exactly the file's checked presets are checked.
+- A file that holds only the batch loads nothing else, because a category list that names only the batch loads no
+  other category (`loadImportedSettings`).
+- In SIML the field is the `batch:` section, category `b`. Its parts are ordinary entries (`sim/siml/SPEC.md` §5.1 and
+  §5.4).
 - In SIML, items and enchants print by name (`refs` in `sim/siml/forms.json`), and an id the name table lacks prints as
   raw JSON. `wowsimcli sim --infile` never reads the section.
 - Links and the autosave never carry the batch:
     - The state layer never writes it.
-    - `createLink` drops the category.
+    - The link dialog does not offer the category.
     - A link that names it (`b`) loads nothing for it.
+- A gear planner page has no batch tab. Its export dialogs do not offer Batch, and its SIML import refuses a file that
+  holds only the batch.
 - The code:
     - `ui/features/bulk/model/selection.ts` reads and applies the selection.
-    - `ui/features/enchant-presets/model/enchant_presets.ts` merges the enchant presets.
     - `exportedSettings` in `ui/features/import-export/exporters/json.ts` writes the block for both exports.
-    - `ui/features/import-export/importers/load_imported_settings.ts` loads it for both importers.
 
 ## The ranking
 

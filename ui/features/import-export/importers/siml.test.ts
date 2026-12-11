@@ -93,7 +93,7 @@ describe('a batch: section', () => {
 	it("applies the batch of a file that holds only the batch, loads the picks' leftover items, and loads nothing else", async () => {
 		readsBatch({}, ['b']);
 		await SIML_IMPORTER.onImport(hunter, 'the text');
-		expect(fromProto).not.toHaveBeenCalled();
+		expect(loaded().categories).toEqual([SimSettingCategories.Batch]);
 		expect(applyBulkSelection).toHaveBeenCalledWith(hunter.player, selection);
 		expect(loadLeftovers).toHaveBeenCalledTimes(1);
 		expect(loadLeftovers.mock.calls[0][0].items).toEqual(selection.combinations!.items);
@@ -103,7 +103,7 @@ describe('a batch: section', () => {
 		readsBatch({ rotation }, ['r', 'b']);
 		await SIML_IMPORTER.onImport(hunter, 'the text');
 		const { settings, categories } = loaded();
-		expect(categories).toEqual([SimSettingCategories.Rotation]);
+		expect(categories).toEqual([SimSettingCategories.Rotation, SimSettingCategories.Batch]);
 		expect(settings.batch).toEqual(selection);
 		expect(applyBulkSelection).toHaveBeenCalledWith(hunter.player, selection);
 	});
@@ -111,7 +111,7 @@ describe('a batch: section', () => {
 	it('sets the cooldowns of a file of cooldowns and the batch, and loads nothing else', async () => {
 		readsBatch({ cooldowns: Cooldowns.create({ hpPercentForDefensives: 0.4 }) }, ['r', 'b']);
 		await SIML_IMPORTER.onImport(hunter, 'the text');
-		expect(fromProto).not.toHaveBeenCalled();
+		expect(loaded().categories).toEqual([SimSettingCategories.Batch]);
 		expect(cooldowns.setSimpleCooldowns).toHaveBeenCalledTimes(1);
 		expect(applyBulkSelection).toHaveBeenCalledWith(hunter.player, selection);
 	});
@@ -223,6 +223,12 @@ describe('a gear planner', () => {
 	it('refuses a file holding only the encounter, which it does not import', async () => {
 		readsEncounter();
 		await expect(SIML_IMPORTER.onImport(planner, 'the text', 'raid.encounter.siml')).rejects.toThrow('import.siml.error_nothing_here');
+		expect(fromProto).not.toHaveBeenCalled();
+	});
+
+	it('refuses a file holding only the batch, as it has no batch tab', async () => {
+		reads({}, ['b'], Spec.SpecUnknown);
+		await expect(SIML_IMPORTER.onImport(planner, 'the text')).rejects.toThrow('import.siml.error_nothing_here');
 		expect(fromProto).not.toHaveBeenCalled();
 	});
 

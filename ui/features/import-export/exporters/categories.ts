@@ -5,7 +5,7 @@ import { getEnumValues } from '@sim/utils/collections';
 
 import type { ExportCategories } from './types';
 
-export interface ExportCategoryOption {
+interface ExportCategoryOption {
 	category: SimSettingCategories;
 	label: string;
 	labelTooltip: string;

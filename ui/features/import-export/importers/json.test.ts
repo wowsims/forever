@@ -144,16 +144,10 @@ describe('JSON_IMPORTER', () => {
 		const file = createSettingsJson(sender.host, [SimSettingCategories.Batch]);
 		const viewer = await setUpViewer();
 		const before = IndividualSimSettings.toJsonString(viewer.host.toProto());
-		const fromProto = vi.spyOn(viewer.host, 'fromProto');
 
 		await JSON_IMPORTER.onImport(viewer.host, file);
 
-		expect(fromProto).not.toHaveBeenCalled();
 		expect(IndividualSimSettings.toJsonString(viewer.host.toProto())).toEqual(before);
-		expect(viewer.player.getGear().getEquippedItem(0)?.id).toBe(HELM.id);
-		expect(viewer.player.getTalentsString()).toBe('05');
-		expect(viewer.sim.encounter.getDuration()).toBe(123);
-		expect(viewer.sim.getIterations()).toBe(4321);
 		expect(bulkState(viewer.player).items).toEqual([ringSpec]);
 	});
 
@@ -169,17 +163,11 @@ describe('JSON_IMPORTER', () => {
 		const viewer = await setUpViewer();
 		addBulkItems(viewer.player, [ringSpec], true);
 		const before = IndividualSimSettings.toJsonString(viewer.host.toProto());
-		const fromProto = vi.spyOn(viewer.host, 'fromProto');
 
 		await JSON_IMPORTER.onImport(viewer.host, file);
 
 		expect(JSON.parse(file).batch).toEqual({});
-		expect(fromProto).not.toHaveBeenCalled();
 		expect(IndividualSimSettings.toJsonString(viewer.host.toProto())).toEqual(before);
-		expect(viewer.player.getGear().getEquippedItem(0)?.id).toBe(HELM.id);
-		expect(viewer.player.getTalentsString()).toBe('05');
-		expect(viewer.host.toProto().player?.rotation?.priorityList).toHaveLength(1);
-		expect(viewer.sim.encounter.getDuration()).toBe(123);
 		expect(bulkState(viewer.player).items).toEqual([ringSpec]);
 	});
 

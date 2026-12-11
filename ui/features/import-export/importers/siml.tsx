@@ -56,8 +56,12 @@ const importSiml = async (host: IndividualSimHost<any>, text: string, path: stri
 		.map(key => SIM_CATEGORY_OF_KEY.get(key)!)
 		.filter(category => category !== SimSettingCategories.Rotation || player.rotation);
 	if (!categories.length && !player.cooldowns) throw new Error(i18n.t('import.siml.error_empty'));
-	// A gear planner loads no encounter, so a file holding only that has nothing for the page.
-	if (host.simDisabled && !player.cooldowns && categories.every(category => category === SimSettingCategories.Encounter)) {
+	// A gear planner loads no encounter and has no batch tab, so a file holding only those has nothing for the page.
+	if (
+		host.simDisabled &&
+		!player.cooldowns &&
+		categories.every(category => category === SimSettingCategories.Encounter || category === SimSettingCategories.Batch)
+	) {
 		throw new Error(i18n.t('import.siml.error_nothing_here'));
 	}
 	// The player loads TypeUnknown as TypeAuto, and a file only writes it with an explicit `type unknown`.

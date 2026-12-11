@@ -132,12 +132,11 @@ export const setEnchantPresetChecked = (player: Player<any>, name: string, check
 const presetContent = (preset: BulkEnchantPreset) =>
 	[...new Set(preset.slots.flatMap(({ slot, effectIds }) => effectIds.map(id => `${slot}:${id}`)))].sort().join();
 
-const checkedNames = (presets: readonly BulkEnchantPreset[]) =>
-	presets
-		.filter(preset => preset.checked)
-		.map(preset => preset.name)
-		.join('\n');
-
+/**
+ * Adds a file's enchant presets to the local ones, and never overwrites or deletes a local preset. A file preset with a
+ * local one's name and content gives it the file's `checked` flag. One whose name a local preset holds with other
+ * content goes under "Name (k)". Afterwards exactly the file's checked presets are checked, and the Builds picks stay.
+ */
 export const mergeEnchantPresets = (player: Player<any>, imported: readonly BulkEnchantPreset[]) => {
 	const { enchantPresets } = bulkState(player);
 	const merged = enchantPresets.map(preset => ({ ...preset, checked: false }));
@@ -146,8 +145,7 @@ export const mergeEnchantPresets = (player: Player<any>, imported: readonly Bulk
 		if (!name) continue;
 		const content = presetContent(preset);
 		const named = merged.find(saved => saved.name === name);
-		// If another preset holds the name with other content, the file's preset goes under "Name (k)": the first one
-		// that holds the same content, else the first free one.
+		// The first "Name (k)" that holds the same content, else the first free one.
 		const match =
 			!named || presetContent(named) === content
 				? named
@@ -160,15 +158,9 @@ export const mergeEnchantPresets = (player: Player<any>, imported: readonly Bulk
 		}
 		let free = name;
 		for (let k = 2; merged.some(saved => saved.name === free); k++) free = `${name} (${k})`;
-		merged.push(
-			BulkEnchantPreset.create({
-				name: free,
-				slots: preset.slots.filter(({ effectIds }) => effectIds.length).map(options => BulkEnchantSlotOptions.clone(options)),
-				checked: preset.checked,
-			}),
-		);
+		merged.push(BulkEnchantPreset.create({ name: free, slots: preset.slots.filter(({ effectIds }) => effectIds.length), checked: preset.checked }));
 	}
 
-	const poolChanged = checkedNames(merged) !== checkedNames(enchantPresets);
+	const poolChanged = merged.some((saved, i) => saved.checked !== !!enchantPresets[i]?.checked);
 	if (poolChanged || merged.length > enchantPresets.length) writeEnchantPresets(player, merged, poolChanged);
 };
