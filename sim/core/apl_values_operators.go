@@ -314,9 +314,10 @@ func getConstAPLFloatValue(value APLValue) float64 {
 
 type APLValueCompare struct {
 	DefaultAPLValueImpl
-	op  proto.APLValueCompare_ComparisonOperator
-	lhs APLValue
-	rhs APLValue
+	op      proto.APLValueCompare_ComparisonOperator
+	lhs     APLValue
+	rhs     APLValue
+	lhsType proto.APLValueType // The type the sides are compared as. Unknown until the rotation finalizes.
 }
 
 func (value *APLValueCompare) GetInnerValues() []APLValue {
@@ -325,8 +326,17 @@ func (value *APLValueCompare) GetInnerValues() []APLValue {
 func (value *APLValueCompare) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeBool
 }
+func (value *APLValueCompare) Finalize(*APLRotation) {
+	if value.lhs != nil {
+		value.lhsType = value.lhs.Type()
+	}
+}
 func (value *APLValueCompare) GetBool(sim *Simulation) bool {
-	switch value.lhs.Type() {
+	lhsType := value.lhsType
+	if lhsType == proto.APLValueType_ValueTypeUnknown {
+		lhsType = value.lhs.Type()
+	}
+	switch lhsType {
 	case proto.APLValueType_ValueTypeBool:
 		switch value.op {
 		case proto.APLValueCompare_OpEq:
@@ -974,6 +984,7 @@ func (rot *APLRotation) newValueAnd(config *proto.APLValueAnd, _ *proto.UUID, gr
 	if len(vals) < len(config.Vals) {
 		rot.ValidationMessage(proto.LogLevel_Warning, "A condition branch in this 'And' check could not be resolved and was dropped.")
 	}
+	vals = withoutConstBool(vals, true)
 	if len(vals) == 0 {
 		return nil
 	} else if len(vals) == 1 {
@@ -1006,9 +1017,25 @@ func (rot *APLRotation) newValueOr(config *proto.APLValueOr, _ *proto.UUID, grou
 			return constVal
 		}
 	}
+	if vals = withoutConstBool(vals, false); len(vals) == 1 {
+		return vals[0]
+	}
 	return &APLValueOr{
 		vals: vals,
 	}
+}
+
+// The values without the yes/no constants reading skip, which change nothing in an And (true) or an Or
+// (false). When all of them are such constants, the first stays.
+func withoutConstBool(vals []APLValue, skip bool) []APLValue {
+	kept := FilterSlice(vals, func(val APLValue) bool {
+		constVal, ok := val.(*APLValueConst)
+		return !ok || constVal.valType != proto.APLValueType_ValueTypeBool || constVal.boolVal != skip
+	})
+	if len(kept) == 0 && len(vals) > 0 {
+		return vals[:1]
+	}
+	return kept
 }
 
 func (rot *APLRotation) newValueNot(config *proto.APLValueNot, _ *proto.UUID, groupVariables map[string]*proto.APLValue) APLValue {
