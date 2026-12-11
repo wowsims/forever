@@ -1650,10 +1650,10 @@
 			"freeze_weapon_types": {
 				"mainhand_label": "Freeze MH weapon type",
 				"offhand_label": "Freeze OH weapon type",
-				"tooltip": "Leave all unchecked to allow any weapon type for this slot."
+				"tooltip": "Leave all unselected to allow any weapon type for this slot."
 			},
 			"enchant_presets": {
-				"description": "Check one or more enchant presets to choose the enchants to try.",
+				"description": "Select one or more enchant presets to choose the enchants to try.",
 				"empty": "No enchant presets yet.",
 				"new": "New preset",
 				"edit": "Edit {{name}}",

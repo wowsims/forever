@@ -16,7 +16,10 @@ export interface BulkCompareTableColumn {
 }
 
 export interface BulkCompareTableCell {
-	/** The difference from the reference in percent, signed: the current gear, or the encounter's best set under `againstBest`. */
+	/**
+	 * The signed difference from the reference in percent, or the plain difference where the reference's value is 0. The
+	 * reference is the current gear, or the encounter's best set under `againstBest`.
+	 */
 	gain: string;
 	dps: string;
 	tint: GainTint;

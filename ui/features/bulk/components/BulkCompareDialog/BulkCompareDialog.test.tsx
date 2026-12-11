@@ -107,6 +107,16 @@ describe('BulkCompareDialog', () => {
 		expect(cells(current)[0].getAttribute('data-tooltip-content')).toBe('bulk_tab.compare.readout_current bulk_tab.compare.readout_spread');
 	});
 
+	it('shows the plain difference and no percentage over a reference of 0', () => {
+		const zero = buildEntry('', 180, [buildRow(RAID, 5)]);
+		zero.results.originalGearResults.dpsMetrics = DistributionMetrics.create({ avg: 0, stdev: 10 });
+		mount([zero]);
+
+		const [, s1] = bodyRows();
+		expect(bodyRows().map(shown)).toEqual([['+0.00'], ['+5.00 best']]);
+		expect(cells(s1)[0].getAttribute('data-tooltip-content')).toBe('bulk_tab.compare.readout_rank bulk_tab.compare.readout_spread · +5.00');
+	});
+
 	it('heads each column with its encounter and names each Builds set by its gear setup, talents, rotation and settings', () => {
 		mount(BUILD_ENTRIES);
 

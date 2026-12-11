@@ -247,6 +247,17 @@ describe('compareMatrix', () => {
 		]);
 	});
 
+	it('gives no percentage and a neutral tint over a reference of 0, and still marks the top value best', () => {
+		const idle = entry('Idle', 60, [
+			[A, 5],
+			[B, 3],
+		]);
+		idle.results.originalGearResults.dpsMetrics = DistributionMetrics.create({ avg: 0, stdev: 1 });
+		idle.results.chains.push(idle.results.chains.shift()!);
+
+		expect(compareMatrix([idle]).rows.map(cellsOf)).toEqual([[[null, 0, false]], [[null, 0, true]], [[null, 0, false]]]);
+	});
+
 	it('marks the current gear best where every set the encounter ranked does worse', () => {
 		const [current, set] = compareMatrix([entry('Solo', 60, [[A, 990]])]).rows;
 

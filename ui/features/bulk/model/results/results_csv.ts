@@ -65,8 +65,8 @@ export const bulkResultsCsv = (entries: readonly BulkEncounterResults[], { drops
 			const ranked = !drops || result !== base;
 			if (ranked) rank += 1;
 			const { avg, plusMinus, diff } = bulkRowMetrics(result, entry.results, { drops });
-			// In percent of the reference's value, as the result rows show it.
-			const diffPct = gainPct(diff, base.dpsMetrics.avg);
+			// In percent of the reference's value, and empty where that value is 0, as the result rows show it.
+			const diffPct = base.dpsMetrics.avg ? gainPct(diff, base.dpsMetrics.avg) : '';
 			return [
 				encounter,
 				entry.duration,

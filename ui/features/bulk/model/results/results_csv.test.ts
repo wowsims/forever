@@ -14,7 +14,6 @@ import { dropsResultsFixture } from '@testing/storybook/fixtures/bulk-drops';
 import { describe, expect, it } from 'vitest';
 
 import { bulkResultsCsv } from './results_csv';
-import { gainPct } from './row_metrics';
 
 const SLOTS = [ItemSlot.ItemSlotHead, ItemSlot.ItemSlotMainHand];
 
@@ -225,7 +224,7 @@ describe('bulkResultsCsv', () => {
 		expect(cells.slice(7, 11)).toEqual(['-100', '-10', 'Fury', '-2305']);
 	});
 
-	it('writes the diff in percent as a Drops card shows it, 0 over a baseline of 0', () => {
+	it('writes the diff and leaves the diff in percent empty over a baseline of 0', () => {
 		const zero: BulkEncounterResults = {
 			...entry('Patchwerk', false, 5),
 			results: {
@@ -240,8 +239,7 @@ describe('bulkResultsCsv', () => {
 
 		const cells = lines(bulkResultsCsv([zero], {}))[1].split(',');
 
-		expect(cells.slice(7, 9)).toEqual(['5', String(gainPct(5, 0))]);
-		expect(cells[8]).toBe('0');
+		expect(cells.slice(7, 9)).toEqual(['5', '']);
 	});
 
 	it('leaves all four cells of an empty slot empty', () => {

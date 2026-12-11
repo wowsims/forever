@@ -983,7 +983,9 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       significance colours. For DTPS and TMI a rise takes the loss colour (`lowerIsBetter`).
     - Every delta's percentage is of the reference's value. This holds in the rows, the encounter list, the CSV's
       `diff_pct` and Compare (`formatDeltaText` in `ui/sim/utils/format.ts`, shared with the results sidebar). 1000 →
-      800 and 1000 → 1200 both read 20%.
+      800 and 1000 → 1200 both read 20%. Over a reference of 0 a row and a Compare cell show the plain difference with
+      no percentage, the cell tints neutral (`MatrixCell.gainPct` is null) and `diff_pct` is empty. A Drops card reads
+      0% there (`gainPct` in `row_metrics.ts`).
     - Rows list their item changes against the gear worn when the batch ran (`BulkResults.currentGear`), whichever row
       is the reference.
     - A Builds row is only one a setup stands for, and any other is dropped. Each carries its request's talents,

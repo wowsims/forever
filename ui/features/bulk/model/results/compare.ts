@@ -76,9 +76,10 @@ export interface MatrixCell {
 	result: TopGearResult;
 	/**
 	 * The ranked metric over the reference's, in percent of the reference's: the current gear's, or the encounter's best
-	 * set's when the batch did not sim the current setup. Below 0 is the better side for DTPS and TMI.
+	 * set's when the batch did not sim the current setup, or null where the reference's value is 0. Below 0 is the better
+	 * side for DTPS and TMI.
 	 */
-	gainPct: number;
+	gainPct: number | null;
 	/** The set's place in the encounter's ranking, 1 for its best, or null on the current gear's row. */
 	rank: number | null;
 	/** Positive on the better side of the reference, whichever way the metric ranks. */
@@ -150,7 +151,7 @@ export const compareMatrix = (entries: readonly BulkEncounterResults[]): Compare
 			const ranked = byKey.get(key);
 			if (!ranked) return null;
 			const { avg } = ranked.result.dpsMetrics;
-			return { ...ranked, gainPct: gainPct(avg - base, base), best: avg === top };
+			return { ...ranked, gainPct: base ? gainPct(avg - base, base) : null, best: avg === top };
 		}),
 	});
 	const rows = [...(reference ? [rowOf(currentKey, null, reference)] : []), ...[...sets.values()].map(set => rowOf(set.key, set, set))];
@@ -161,6 +162,9 @@ export const compareMatrix = (entries: readonly BulkEncounterResults[]): Compare
 	});
 	// A metric that ranks the lowest first tints a fall as a gain. The lead of 0 stays 0, not -0.
 	const tinted = (cell: Omit<MatrixCell, 'tint'> | null, index: number): MatrixCell | null =>
-		cell && { ...cell, tint: (metricLead(gainTint(cell.gainPct, scales[index]), rankings[index].metric) || 0) as GainTint };
+		cell && {
+			...cell,
+			tint: (cell.gainPct === null ? 0 : metricLead(gainTint(cell.gainPct, scales[index]), rankings[index].metric) || 0) as GainTint,
+		};
 	return { columns, rows: rows.map((row): MatrixRow => ({ ...row, cells: row.cells.map(tinted) })), current };
 };
