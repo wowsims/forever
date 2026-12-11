@@ -136,6 +136,8 @@ func TestTooltipAreasReadsTheAreaNamesAfterIn(t *testing.T) {
 		{tooltip: "This chance is doubled in Wasteland and Haunted areas.", areas: []proto.AreaType{wastes, haunted}},
 		{tooltip: "Healing is doubled in Strongholds and Cities.", areas: []proto.AreaType{cities, cities}},
 		{tooltip: "Gain an additional 5 in Forest and Grassland areas. This effect is doubled in Mountainous areas.", areas: []proto.AreaType{forest, forest, mountain}},
+		{tooltip: "Deals damage whenever you block. Damage range and school change with the Season.", areas: []proto.AreaType{
+			proto.AreaType_AreaTypeSpring, proto.AreaType_AreaTypeSummer, proto.AreaType_AreaTypeAutumn, proto.AreaType_AreaTypeWinter}},
 		{tooltip: "2% chance when struck in melee to gain a holy shield."},
 		{tooltip: "Increases movement speed. While out of combat, gain an additional 10%."},
 	} {

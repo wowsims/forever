@@ -300,6 +300,13 @@ export const areaTypeI18nKeys: Record<AreaType, string> = {
 	[AreaType.AreaTypeCavernous]: 'cavernous',
 	[AreaType.AreaTypeVolcanic]: 'volcanic',
 	[AreaType.AreaTypeStrongholdsCities]: 'strongholds_cities',
+	[AreaType.AreaTypeDay]: 'day',
+	[AreaType.AreaTypeNight]: 'night',
+	[AreaType.AreaTypeWater]: 'water',
+	[AreaType.AreaTypeSpring]: 'spring',
+	[AreaType.AreaTypeSummer]: 'summer',
+	[AreaType.AreaTypeAutumn]: 'autumn',
+	[AreaType.AreaTypeWinter]: 'winter',
 };
 
 export const raceI18nKeys: Record<Race, string> = {

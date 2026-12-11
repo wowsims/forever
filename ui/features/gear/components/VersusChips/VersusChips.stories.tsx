@@ -2,6 +2,7 @@ import { VersusEffect, VersusEffectKind } from '@generated/proto/api';
 import { AreaStats, AreaType, CreatureFamily, MobType, MobTypeStats, ScalingItemProperties, Stat, Target } from '@generated/proto/common';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { makeUIItem } from '@testing/storybook/fixtures/protos';
+import { fn } from 'storybook/test';
 
 import { VersusChipsView } from './VersusChips';
 
@@ -28,6 +29,7 @@ const meta = {
 		targets: [Target.create({ mobType: MobType.MobTypeUndead }), Target.create({ mobType: MobType.MobTypeHumanoid })],
 		areaTypes: [],
 		versusEffects: [],
+		onToggle: fn(),
 	},
 	argTypes: {
 		item: { control: false },

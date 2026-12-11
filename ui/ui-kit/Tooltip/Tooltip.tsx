@@ -21,6 +21,8 @@ export interface TooltipProps {
 	clickable?: boolean;
 	/** A popover: opens on click instead of hover, and closes on a click outside itself or Escape. */
 	openOnClick?: boolean;
+	/** Keeps a hover tooltip open when its anchor is clicked, for a toggle whose tooltip tells its state. */
+	staysOnClick?: boolean;
 	/** Unmounts the tooltip. Use it to suppress one while a popover on the same control is open. */
 	hidden?: boolean;
 	/** Fires after the open and close transitions, not at the request — see `BonusStatsLink`. */
@@ -37,6 +39,7 @@ export interface TooltipProps {
 const GLOBAL_CLOSE = { clickOutsideAnchor: true, escape: true };
 // `openEvents` is deliberately never passed.
 const HOVER_CLOSE = { mouseleave: true, blur: true, click: true };
+const TOGGLE_CLOSE = { mouseleave: true, blur: true };
 // A tapped button that opens a dialog moves focus into it, which closes its label instead of leaving it over the dialog.
 const TAP_CLOSE = { blur: true };
 
@@ -50,6 +53,7 @@ export const Tooltip = forwardRef<TooltipRefProps, TooltipProps>(
 			place = 'top',
 			clickable,
 			openOnClick,
+			staysOnClick,
 			hidden,
 			onOpenChange,
 			widthClassName,
@@ -74,7 +78,7 @@ export const Tooltip = forwardRef<TooltipRefProps, TooltipProps>(
 				place={place}
 				clickable={clickable}
 				openOnClick={openOnClick || touch}
-				closeEvents={openOnClick ? undefined : touch ? TAP_CLOSE : HOVER_CLOSE}
+				closeEvents={openOnClick ? undefined : touch ? TAP_CLOSE : staysOnClick ? TOGGLE_CLOSE : HOVER_CLOSE}
 				globalCloseEvents={GLOBAL_CLOSE}
 				hidden={hidden}
 				afterShow={onOpenChange && (() => onOpenChange(true))}

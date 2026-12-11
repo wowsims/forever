@@ -984,10 +984,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-GoldenBanana-270226"
  value: {
-  dps: 893.73423
-  tps: 660.52408
-  dtps: 6.35621
-  hps: 103.24623
+  dps: 895.23849
+  tps: 663.04721
+  dtps: 7.01629
+  hps: 102.82544
  }
 }
 dps_results: {
@@ -1533,10 +1533,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-SecondWind-11819"
  value: {
-  dps: 899.33898
-  tps: 665.46485
-  dtps: 5.42252
-  hps: 103.21844
+  dps: 901.66447
+  tps: 668.54194
+  dtps: 5.37582
+  hps: 102.46836
  }
 }
 dps_results: {

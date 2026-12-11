@@ -109,10 +109,11 @@ var tooltipAreaNames = map[string]proto.AreaType{
 
 // "in" and the words after it joined by "and", "or" and commas.
 var tooltipAreaRun = regexp.MustCompile(`\bin ([a-z]+(?:(?:,| and| or) [a-z]+)*)`)
+
 var tooltipAreaWord = regexp.MustCompile(`[a-z]+`)
 
-// The terrain areas a tooltip names an effect in: "This effect is doubled in Snowy areas". The run of
-// area names after "in" ends at the first other word, so "in melee" names none.
+// The areas a tooltip names an effect in: "This effect is doubled in Snowy areas". The run of area names
+// after "in" ends at the first other word, so "in melee" names none.
 func tooltipAreas(tooltip string) []proto.AreaType {
 	var areaTypes []proto.AreaType
 	for _, run := range tooltipAreaRun.FindAllStringSubmatch(strings.ToLower(tooltip), -1) {
@@ -126,6 +127,10 @@ func tooltipAreas(tooltip string) []proto.AreaType {
 			}
 			areaTypes = append(areaTypes, areaType)
 		}
+	}
+	// "Damage range and school change with the Season" names all four.
+	if strings.Contains(tooltip, "with the Season") {
+		areaTypes = append(areaTypes, proto.AreaType_AreaTypeSpring, proto.AreaType_AreaTypeSummer, proto.AreaType_AreaTypeAutumn, proto.AreaType_AreaTypeWinter)
 	}
 	return areaTypes
 }
@@ -150,7 +155,7 @@ func tooltipTargets(tooltip string) (mobTypes []proto.MobType, families []proto.
 	return mobTypes, families
 }
 
-// The terrain areas, mob types and creature groups an item's effects and stats state a bonus in or
+// The areas, mob types and creature groups an item's effects and stats state a bonus in or
 // against, which the gear picker filters by: the areas a spell requires or is stronger in, the mob types
 // a versus aura or a creature type stat counts against. A tooltip states the rest, which no row holds: the
 // creature groups (tooltipTargets), and the areas (tooltipAreas) only of an effect the sim models by hand,
@@ -161,10 +166,9 @@ func ItemEffectTypes(itemID int32, modelledItem bool, modelledSetBonus func(piec
 	var areaTypes []proto.AreaType
 	var mobTypes []proto.MobType
 	var families []proto.CreatureFamily
-	addArea := func(group int32) {
-		if areaType := spelldata.AreaTypeOfGroup(group); areaType != proto.AreaType_AreaTypeUnknown {
-			areaTypes = append(areaTypes, areaType)
-		}
+	addBonusAreas := func(spellID int) {
+		bonus, _ := spelldata.Find(int32(spellID)).AreaBonus()
+		areaTypes = append(areaTypes, bonus.Areas...)
 	}
 
 	w := newChainWalker()
@@ -176,10 +180,10 @@ func ItemEffectTypes(itemID int32, modelledItem bool, modelledSetBonus func(piec
 		effects := w.effects(spellID)
 		spell := dbcInstance.Spells[spellID]
 
-		addArea(spell.RequiredAreasID)
-		for _, group := range spelldata.Find(int32(spellID)).AreaBonusGroups {
-			addArea(group)
+		if areaType := spelldata.AreaTypeOfGroup(spell.RequiredAreasID); areaType != proto.AreaType_AreaTypeUnknown {
+			areaTypes = append(areaTypes, areaType)
 		}
+		addBonusAreas(spellID)
 		if modelledItem {
 			areaTypes = append(areaTypes, tooltipAreas(spell.Description)...)
 		}
@@ -200,6 +204,7 @@ func ItemEffectTypes(itemID int32, modelledItem bool, modelledSetBonus func(piec
 		visit(itemEffect.SpellID)
 	}
 	for _, setSpell := range dbcInstance.ItemSetSpells[dbcInstance.Items[int(itemID)].ItemSetId] {
+		addBonusAreas(setSpell.SpellID)
 		if modelledSetBonus(int32(setSpell.Threshold)) {
 			areaTypes = append(areaTypes, tooltipAreas(dbcInstance.Spells[setSpell.SpellID].Description)...)
 		}
