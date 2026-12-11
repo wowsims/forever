@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/wowsims/forever/sim/common/forever"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -84,7 +85,7 @@ func TestUnparsedStatsListChannelPercentsAndZoneBonus(t *testing.T) {
 		consumable := db.Consumables[id]
 		var wantZoneStats []*proto.ZoneStats
 		if want.zoneStats != nil {
-			wantZoneStats = []*proto.ZoneStats{{ZoneIds: naturalFlaskZones, Stats: want.zoneStats}}
+			wantZoneStats = []*proto.ZoneStats{{ZoneIds: forever.NaturalFlaskZones, Stats: want.zoneStats}}
 		}
 		if !slices.EqualFunc(consumable.ZoneStats, wantZoneStats, func(a, b *proto.ZoneStats) bool { return googleProto.Equal(a, b) }) {
 			t.Errorf("%d lists zone stats %v, want %v", id, consumable.ZoneStats, wantZoneStats)

@@ -91,8 +91,8 @@ type Spell struct {
 	// effect, so this is zero unless an override fills it.
 	FlatThreat float32
 
-	// An area bonus from an override: AreaGroup ids (any counts), amount and duration factors.
-	AreaBonusGroups                        []int32
+	// An area bonus from an override: proto.AreaType numbers (any counts), amount and duration factors.
+	AreaBonusTypes                         []int32
 	AreaMultiplier, AreaDurationMultiplier float32
 
 	// A factor against some targets from an override, read through VersusBonus: the effect whose base

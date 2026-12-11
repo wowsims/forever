@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { fn } from 'storybook/test';
 
-import { Pill, type PillSize, type PillTone } from './Pill';
+import { Pill, PillButton, type PillSize, type PillTone } from './Pill';
 
 const TONES: Array<PillTone> = ['neutral', 'positive', 'negative', 'warning', 'primary'];
 const SIZES: Array<PillSize> = ['xs', 'sm', 'md'];
@@ -63,5 +64,14 @@ export const Matrix: Story = {
 				)),
 			)}
 		</div>
+	),
+};
+
+/** `PillButton`, for a pill that toggles something. */
+export const Pressable: Story = {
+	render: ({ tone, size, rounded, children }) => (
+		<PillButton tone={tone} size={size} rounded={rounded} aria-pressed={false} onClick={fn()}>
+			{children}
+		</PillButton>
 	),
 };

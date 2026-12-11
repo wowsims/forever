@@ -47,7 +47,7 @@ sim: iterations 25000
 
 simple:
   pull_range 25
-  use_multi, use_arcane
+  use_aimed, use_multi, use_arcane
   playstyle weave
 
 encounter:
@@ -65,3 +65,5 @@ encounter:
       swing_speed=2,
       parry_haste,
       can_crush)
+  area_types forest_grassland, mountainous
+  zone_id 16597 // Hyjal Summit

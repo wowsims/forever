@@ -937,7 +937,7 @@ the JSON importer. Builds has no selection of its own, so it does not show them.
   left out (`usePickableEncounters`, which the single sim's encounter picker lists from too).
     - The current encounter is checked by its empty ref in the stored refs, seeded on fresh storage, and runs unnamed.
     - While the current encounter is ticked, an entry that sims like it is disabled and shown unchecked, "Same as
-      Current encounter". `bulkEncounterList` compares the encounters without their proto version, zone or target names.
+      Current encounter". `bulkEncounterList` compares the encounters without their proto version or target names.
       The entry keeps its stored state, and it does not run or count. With the current encounter unticked it runs under
       its own name.
     - A later entry with the content of an earlier checked one is disabled the same way, "Same as <encounter>".

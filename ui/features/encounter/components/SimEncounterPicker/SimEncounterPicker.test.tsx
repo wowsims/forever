@@ -92,11 +92,14 @@ describe('SimEncounterPicker', () => {
 		await pick('Council');
 		expect([trigger().textContent, marked()]).toEqual(['Council', ['Council']]);
 
-		// Another zone and other target names sim the same.
-		act(() =>
-			sim.encounter.fromProto(Encounter.create({ ...COUNCIL, zoneId: 1, targets: COUNCIL.targets.map(target => ({ ...target, name: 'Renamed' })) })),
-		);
+		// Other target names sim the same.
+		act(() => sim.encounter.fromProto(Encounter.create({ ...COUNCIL, targets: COUNCIL.targets.map(target => ({ ...target, name: 'Renamed' })) })));
 		expect([trigger().textContent, marked()]).toEqual(['Council', ['Council']]);
+
+		// Another zone does not: a zone bonus counts inside its zone.
+		act(() => sim.encounter.fromProto(Encounter.create({ ...COUNCIL, zoneId: 1 })));
+		expect([trigger().textContent, marked()]).toEqual(['Custom', []]);
+		act(() => sim.encounter.fromProto(COUNCIL));
 
 		act(() => sim.encounter.setDuration(240));
 		expect([trigger().textContent, marked()]).toEqual(['Custom', []]);

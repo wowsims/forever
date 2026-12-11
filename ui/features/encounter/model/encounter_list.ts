@@ -36,10 +36,9 @@ export const pickableEncounters = (
 		({ encounter }) => encounter.targets.length > 0,
 	);
 
-// Two encounters with the same key sim the same: the proto version, the zone the areas came from and the target names
-// change nothing the sim reads.
+// Two encounters with the same key sim the same: the proto version and the target names change nothing the sim reads.
 export const encounterContentKey = keyedOnce((encounter: Encounter) =>
-	Encounter.toJsonString({ ...encounter, apiVersion: 0, zoneId: 0, targets: encounter.targets.map(target => ({ ...target, name: '' })) }),
+	Encounter.toJsonString({ ...encounter, apiVersion: 0, targets: encounter.targets.map(target => ({ ...target, name: '' })) }),
 );
 
 // Whether `encounter` is the one loaded: the sidebar picker names it and the Saved Encounters panel marks it.
