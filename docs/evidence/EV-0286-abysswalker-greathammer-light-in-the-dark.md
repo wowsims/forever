@@ -12,7 +12,7 @@ Light in the Dark states 168 Holy damage with a variance of 0.2, no coefficient 
 
 ## Method
 
-Take each wearer's damage events of the fights below. One wearer is a paladin on a target that cannot die, over 37 minutes of white swings in two fights under Seal of Light. The other six are Retribution paladins on one kill of Kathris the Haunted each, found through that boss's rankings filtered to the hammer.
+Take each wearer's damage events of the fights the Sources name. One wearer is a paladin on a target that cannot die, over 37 minutes of white swings in two fights under Seal of Light. The other six are Retribution paladins on one kill of Kathris the Haunted each, found through that boss's rankings filtered to the hammer.
 
 - Count each landed melee hit as one roll, priced at the weapon's 3.6 s. The hits are white swings, Holy Strike, Seal of Command strikes (20424), Seal of Righteousness hits (25713), Judgement of Command's damage (20966) and Windfury Totem hits. Judgement of Command rolls once in these reports (EV-0155).
 - Leave out periodic ticks and every hit of a spell on the magic or ranged table.
@@ -40,7 +40,7 @@ Take each wearer's damage events of the fights below. One wearer is a paladin on
 ## Findings
 
 - Light in the Dark: it can miss. 3 of the 90 procs on the raid targets missed, and none of the 77 on the first target did.
-- Light in the Dark: abilities proc it. 54 of the 90 raid procs sit on a roll that is no white swing. Per roll, the raid's white swings read 12.2% (36 of 294) and its other hits 8.9% (54 of 606). This count cannot tell the two apart.
+- Light in the Dark: abilities proc it. 54 of the 90 raid procs sit on a roll that is no white swing.
 - Undead and Demons: the hit deals no three times as much. All 90 raid procs are on a target that Exorcism or Holy Wrath of the same paladin also hits. The 68 that hit without a crit read a mean of 198.0 before the target's modifiers.
 - Undead and Demons: in rRHFmtvQpkyWdxaN fight 51 a paladin's two procs read 160 and 175 and land for 177 each. Both hit Giant Infernals, which the same paladin's Exorcism hits in that fight. The gear snapshots show another weapon there, so the fight enters no rate.
 - Spell power: the hit takes none. Crusader's Wrath adds 65 and moves the mean by -0.4 (55 hits without, 22 with).
@@ -57,7 +57,7 @@ Take each wearer's damage events of the fights below. One wearer is a paladin on
 
 The count is EV-0293 §Method.
 
-8,971 procs on 100,045 rolling hits, 71 wearers, 93 runs: all hits 1.49 [1.46, 1.53], paladins in; 1.48 without them.
+8,971 procs on 100,045 rolling hits, 71 wearers, 93 runs: all hits 1.49 [1.46, 1.53], paladins in. Without them it reads 1.48.
 The rate is measured: the one-hand white rate agrees, 1.54 [1.39, 1.67] (1,070 procs on 11,588 lone units, 71 wearers),
 and three classes wear it. Specials 1.13 [0.86, 1.97], 27 procs on 399 lone units. Direct: window [-10, 100] ms. Feral
 druids' 12 runs are left out.

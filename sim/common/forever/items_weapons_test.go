@@ -2689,3 +2689,35 @@ func TestRuminationStrikesAgainAfterItsHandMisses(t *testing.T) {
 		})
 	}
 }
+
+// Yjn'raathma, Sword of the Still Wind 278224 casts 1306934's Fire with each 1306933 Frost in Snowy areas only,
+// and the stats sheet lists the Fire against Snowy areas in either case.
+func TestYjnraathmaAddsItsFireInSnowyAreas(t *testing.T) {
+	for _, area := range []proto.AreaType{proto.AreaType_AreaTypeUnknown, proto.AreaType_AreaTypeSnowy} {
+		sim, character := itemWearerIn(t, proto.Class_ClassWarrior, equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: 278224}), area)
+		character.AutoAttacks.CancelAutoSwing(sim)
+		for range 400 {
+			dealHit(t, sim, character, meleeSwing(&character.Unit))
+		}
+		frost := character.GetSpell(core.ActionID{SpellID: 1306933})
+		if frost == nil || procCasts(sim, frost) == 0 {
+			t.Fatalf("%v: 400 swings cast no 1306933", area)
+		}
+		var fireCasts int32
+		if fire := character.GetSpell(core.ActionID{SpellID: 1306934}); fire != nil {
+			fireCasts = procCasts(sim, fire)
+		}
+		if want := map[bool]int32{true: procCasts(sim, frost), false: 0}[area == proto.AreaType_AreaTypeSnowy]; fireCasts != want {
+			t.Errorf("%v: 1306934 cast %d times beside %d Frost casts, want %d", area, fireCasts, procCasts(sim, frost), want)
+		}
+
+		playerStats := &proto.PlayerStats{}
+		character.FillPlayerStats(playerStats)
+		listed := slices.ContainsFunc(playerStats.VersusEffects, func(sheet *proto.VersusEffect) bool {
+			return sheet.ItemId == 278224 && slices.Equal(sheet.AreaTypes, []proto.AreaType{proto.AreaType_AreaTypeSnowy})
+		})
+		if !listed {
+			t.Errorf("%v: the stats sheet does not list 278224's Fire against Snowy areas", area)
+		}
+	}
+}

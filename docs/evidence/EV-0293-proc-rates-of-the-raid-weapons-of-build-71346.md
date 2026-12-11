@@ -1,10 +1,10 @@
 # EV-0293: Proc rates of the raid weapons of build 71346
 
-- Claim: each weapon below procs at the rate its section gives, priced on each landed hit's weapon base speed; a rate
-  whose weapon has 5 or more wearers of more than one class, a lone-unit rate that agrees and a 95% interval within 10%
-  of it either side is measured, every other one observed. Dreampiercer's logs give no rate.
-- Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006), the reports each section lists, from the
-  stream of every wearer of its weapon in the report index on 2026-12-11 17:49 UTC
+- Claim: each weapon below procs at the rate its section gives, priced on each landed hit's weapon base speed. A rate
+  is measured where 5 or more wearers of more than one class give it, a lone-unit rate agrees and its 95% interval is
+  within 10% of it either side. Every other rate is observed. Dreampiercer's logs give no rate.
+- Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006), the reports each section lists. Each
+  count takes the stream of every wearer of its weapon in the report index on 2026-12-11 17:49 UTC.
 - Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC. The reports are other players', so the
   hotfix each player ran is not recorded
 - Date: 2026-12-09 to 2026-12-11
@@ -12,11 +12,13 @@
 
 ## Method
 
-The count is EV-0136 §Method as the sweep analyzer runs it (`analyze.py` version 21), with one change: a proc that kills
-its target counts with the hit that rolled it, where version 21 left it out with that hit. It runs on the whole raid
-stream of each wearer, paladins included: on Wyr'raendor, the Rotcleaver and Abysswalker Greathammer, the only weapons
-paladins share with other classes, the paladins' chance per hit reads within 3% of the others'. Feral druids' swings
-are left out, as they roll on the paw's speed. Scripts and results are in `forever-raid-ppm-census-1211`.
+1. Run EV-0136 §Method as the sweep analyzer runs it (`analyze.py` version 21), with the two changes below.
+2. Count a proc that kills its target with the hit that rolled it. Version 21 leaves it out with that hit.
+3. Count paladins. On Wyr'raendor, the Rotcleaver and Abysswalker Greathammer, the only weapons paladins share with
+   other classes, their chance per hit reads within 3% of the others'.
+4. Leave out feral druids' swings, which roll on the paw's speed.
+
+The scripts and results are in `requests/forever-raid-ppm-census-1211` in the log parser's folder.
 
 ## Vis'kag the Bloodletter (17075)
 
@@ -24,13 +26,14 @@ are left out, as they roll on the paw's speed. Scripts and results are in `forev
 - Rate: 0.95 PPM, measured
 
 2,948 procs on 71,767 rolling hits, 33 wearers, 43 runs: all hits 0.94 [0.90, 0.99]. Measured: two lone-unit rates
-agree, 33 wearers of three classes. One-hand white 0.83 [0.78, 1.24], 60 procs on 1,659 lone units, 3 wearers.
-Dual-wield white 0.77 [0.67, 0.86], 511 procs on 15,205 lone units, 30 wearers. Specials 1.01 [0.90, 1.11], 383 procs on
-8,710 lone units, 28 wearers. Direct: window [-10, 100] ms, median 0 ms. Reports from 2026-12-09 to 2026-12-11.
+agree, 33 wearers of three classes. One-hand white 0.83 [0.78, 1.24] (under 5 wearers: the interval is about the
+per-wearer range), 60 procs on 1,659 lone units, 3 wearers. Dual-wield white 0.77 [0.67, 0.86], 511 procs on 15,205 lone
+units, 30 wearers. Specials 1.01 [0.90, 1.11], 383 procs on 8,710 lone units, 28 wearers. Direct: window [-10, 100] ms,
+median 0 ms. Reports from 2026-12-09 to 2026-12-11.
 
 | Class   | Wearers | Procs |   Hits |
 | ------- | ------: | ----: | -----: |
-| Warrior |      17 | 1,708 | 40,277 |
+| Warrior |      17 | 1,708 | 40,278 |
 | Rogue   |      14 | 1,093 | 27,876 |
 | Hunter  |       2 |   147 |  3,613 |
 
@@ -85,15 +88,15 @@ tzXpRf3cxQYL2ab7; wjf1LvM3KaAyBgD9; xgqZCnKNbRQ8kfP4; xhYLvbN8A1CnFft7; xyRmDMGp
 - Rate: 2.1 PPM, observed
 
 4,076 procs on 78,078 rolling hits, 52 wearers, 68 runs: all hits 2.08 [2.01, 2.16]. Observed: every wearer holds it in
-the off hand, so no one-hand or specials rate checks it; the dual-wield white rate reads low by its hand labels.
+the off hand, so no one-hand or specials rate checks it. The dual-wield white rate reads low by its hand labels.
 Dual-wield white 1.92 [1.83, 2.02], 2,197 procs on 45,588 lone units, 52 wearers. Direct: window [-11, 100] ms, median 0
 ms. Reports from 2026-12-09 to 2026-12-11.
 
 | Class   | Wearers | Procs |   Hits |
 | ------- | ------: | ----: | -----: |
-| Rogue   |      28 | 2,297 | 45,369 |
-| Warrior |      15 | 1,372 | 24,592 |
-| Hunter  |       9 |   407 |  8,114 |
+| Rogue   |      28 | 2,297 | 45,370 |
+| Warrior |      15 | 1,372 | 24,593 |
+| Hunter  |       9 |   407 |  8,115 |
 
 Reports: 2AMad7F9zJrh6TV1; 2whxZ6WbLy1DaA9t; 2ynvNqLPp9BDMgVb; 36YcTDpMjQrvbBy4; 3Cw6b2fLzNZHqrDR; 3TmBYd9WfFzgXRD6;
 3YTM9RnLjJCgXthB; 4DmfxaACqpnMTR7d; 7AXtH49JTkyZr3B6; 7YC26kmjDHpzygn8; 7YKmX8Q6qnL1d93Z; 8kAD9bvz4QnT6x3p;
@@ -113,14 +116,15 @@ x2DkFG3b6aQwnZtM; xPzyNFp23L97cGrt.
 - Proc: weapon proc 22640 (Eskhandar's Rage)
 - Rate: 1.5 PPM, observed
 
-236 procs on 6,381 rolling hits, 4 wearers, 4 runs: all hits 1.48 [1.22, 1.69]. Observed: 4 wearers. One-hand white 1.54
-[0.96, 1.98], 48 procs on 1,249 lone units, 3 wearers. Dual-wield white 0.32 no interval, 1 procs on 126 lone units, 1
-wearers. Specials 1.58 [1.45, 1.84], 43 procs on 1,086 lone units, 4 wearers. Direct: window [-17, 100] ms, median 0 ms.
-Reports from 2026-12-11 to 2026-12-11.
+236 procs on 6,381 rolling hits, 4 wearers, 4 runs: all hits 1.48 [1.22, 1.69] (under 5 wearers: the interval is about
+the per-wearer range). Observed: 4 wearers. One-hand white 1.54 [0.96, 1.98] (under 5 wearers: the interval is about the
+per-wearer range), 48 procs on 1,249 lone units, 3 wearers. Dual-wield white 0.32 no interval, 1 proc on 126 lone units,
+1 wearer. Specials 1.58 [1.45, 1.84] (under 5 wearers: the interval is about the per-wearer range), 43 procs on 1,086
+lone units, 4 wearers. Direct: window [-17, 100] ms, median 0 ms. Reports of 2026-12-11.
 
 | Class   | Wearers | Procs |  Hits |
 | ------- | ------: | ----: | ----: |
-| Warrior |       3 |   203 | 5,702 |
+| Warrior |       3 |   203 | 5,703 |
 | Rogue   |       1 |    33 |   678 |
 
 Reports: DnpyCNzB3jxmQK7d; pgZm4RbCjtc7rdw3; qCXvZjFaBVPR4M2T; y6rNfZCYahAVpBPG.
@@ -131,14 +135,15 @@ Reports: DnpyCNzB3jxmQK7d; pgZm4RbCjtc7rdw3; qCXvZjFaBVPR4M2T; y6rNfZCYahAVpBPG.
 - Rate: 2.05 PPM, observed
 
 2,316 procs on 26,244 rolling hits, 5 wearers, 11 runs: all hits 2.04 [1.96, 2.10]. Observed: its travel window passes
-400 ms, so no lone-unit rate checks it. One-hand white 1.61 no interval, 17 procs on 244 lone units, 1 wearers.
-Dual-wield white 0.96 [0.42, 2.77], 4 procs on 96 lone units, 4 wearers. Specials 2.19 [0.00, 2.56], 39 procs on 410
-lone units, 3 wearers. Travel: the proc lands a median 136 ms after its hit, 98th percentile 622 ms; window [-20, 632]
-ms. Reports from 2026-12-09 to 2026-12-11.
+400 ms, so no lone-unit rate checks it. One-hand white 1.61 no interval, 17 procs on 244 lone units, 1 wearer.
+Dual-wield white 0.96 [0.42, 2.77] (under 5 wearers: the interval is about the per-wearer range), 4 procs on 96 lone
+units, 4 wearers. Specials 2.19 [0.00, 2.56] (under 5 wearers: the interval is about the per-wearer range), 39 procs on
+410 lone units, 3 wearers. Travel: the proc lands a median 136 ms after its hit, 98th percentile 622 ms. Window [-20,
+632] ms. Reports from 2026-12-09 to 2026-12-11.
 
 | Class   | Wearers | Procs |   Hits |
 | ------- | ------: | ----: | -----: |
-| Rogue   |       3 | 1,566 | 17,453 |
+| Rogue   |       3 | 1,566 | 17,454 |
 | Warrior |       2 |   750 |  8,790 |
 
 Reports: 36YcTDpMjQrvbBy4; 86rhfTNnBgFGRJdv; G3zXZY1p2H8TF4Lq; LVn1CpzAJcBZqGwj; N6GrHCvnqBQ4PKfW; PnzBbcYa2Wpj47NR;
@@ -149,8 +154,8 @@ RJzQWtFX8yCr6vTG; p8DN93YVLxAfzrKv; qF2r6Ldva9ZxNKjW; wh2Akb4ayPgFrnQR; ymdwhV4Z
 - Proc: weapon proc 1307696 (Skyshatter)
 - Rate: 3.1 PPM, observed
 
-171 procs on 2,079 rolling hits, 1 wearers, 1 runs: all hits 3.08 no interval. Observed: one wearer. No lone-unit rate
-applies. Reports from 2026-12-09 to 2026-12-09.
+171 procs on 2,079 rolling hits, 1 wearer, 1 run: all hits 3.08 with no interval (one wearer). Observed: one wearer. No
+lone-unit rate applies. Reports of 2026-12-09.
 
 | Class | Wearers | Procs |  Hits |
 | ----- | ------: | ----: | ----: |
@@ -181,10 +186,11 @@ hxVKWr2Cnmk9DYj6; pzq1raFVAcQ8yTvN; qK7VN1Fb3gcPC9DZ; rKbzcpZgYV2P3FvA; rPGHQb6w
 - Proc: weapon proc 16908 (Dispel Magic)
 - Rate: none
 
-No Dispel Magic event of its druid wearers is a landed hit: of their damage events 371 read as a miss, 25 as immune and
+No Dispel Magic event of its druid wearers is a landed hit. Of their damage events 371 read as a miss, 25 as immune and
 2 as another kind, beside 68 dispel events. Counted on those events it reads 0.12 PPM [0.10, 0.16] on 30 wearers who are
-not feral druids (164 procs on 26,569 hits), and 0.06 to 0.09 on feral druids' paw swings, far under every other weapon
-of these raids. That fits logs that hold only the procs that missed or removed a buff, so they give no rate.
+not feral druids (164 procs on 26,569 hits). On feral druids' paw swings it reads 0.06 to 0.09. Both are far under every
+other weapon of these raids. That fits logs that hold only the procs that missed or removed a buff, so they give no
+rate.
 
 Reports: 1FykYfPtRpAjLNwH; 1pj2HF87TfzQBayc; 2z1xbFgaBNJMmq6G; 3zPfYr4CaK1cRjhF; 4NYqJ7LRjAKcm2yk; 6dzxnVX8bFaqhjGZ;
 6rzDFxhRfCY4y7Gt; 6tvaVNxw1QYfTAdk; 9Y2kvG3pWzbx1C6H; CBPQjxNfVWHTh7nD; CWdQt7DJfYzAmv2a; Dgb9VtPhHZ7j32B6;
