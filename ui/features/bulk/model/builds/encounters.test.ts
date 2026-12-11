@@ -144,10 +144,11 @@ describe('bulkEncounterList', () => {
 		expect(bulkEncounterRuns(CURRENT, entries, unticked)).toEqual([{ name: 'Three minutes', isCurrent: false, encounter: entries[0].encounter }]);
 	});
 
-	it('compares encounters without their proto version, zone and target names', () => {
+	it('compares encounters without their proto version and target names, and tells two zones apart', () => {
 		const entries = [
 			entryOf('Raid', Encounter.create({ duration: 300, targets: [Target.create()] })),
-			entryOf('Raid elsewhere', Encounter.create({ duration: 300, apiVersion: 7, zoneId: 5, targets: [Target.create({ name: 'Boss' })] })),
+			entryOf('Raid renamed', Encounter.create({ duration: 300, apiVersion: 7, targets: [Target.create({ name: 'Boss' })] })),
+			entryOf('Raid in a zone', Encounter.create({ duration: 300, zoneId: 5, targets: [Target.create()] })),
 			entryOf('Longer raid', Encounter.create({ duration: 301, targets: [Target.create()] })),
 		];
 
@@ -157,7 +158,7 @@ describe('bulkEncounterList', () => {
 				entries,
 				entries.map(entry => entry.ref),
 			).map(row => row.duplicateOf),
-		).toEqual([null, 'Raid', null]);
+		).toEqual([null, 'Raid', null, null]);
 	});
 });
 

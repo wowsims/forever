@@ -253,6 +253,28 @@ describe('TargetsPicker', () => {
 		expect(encounter.targets[0].creatureFamily).toBe(CreatureFamily.CreatureFamilyUnknown);
 	});
 
+	it('shows a family that the mob type does not hold, and lets it be cleared', async () => {
+		const encounter = new FakeEncounter([TargetProto.create({ creatureFamily: CreatureFamily.CreatureFamilyAquatic })]);
+		mount(encounter);
+		const family = document.getElementById('target-0-picker-creature-family')!;
+		expect(family.textContent).toBe(`family-${CreatureFamily.CreatureFamilyAquatic}`);
+
+		await userEvent.click(family);
+		await userEvent.click(screen.getByRole('option', { name: `family-${CreatureFamily.CreatureFamilyUnknown}` }));
+		expect(encounter.targets[0].creatureFamily).toBe(CreatureFamily.CreatureFamilyUnknown);
+	});
+
+	it('keeps a picked creature family that the new mob type holds', async () => {
+		const encounter = new FakeEncounter([TargetProto.create({ mobType: MobType.MobTypeHumanoid })]);
+		mount(encounter);
+		await userEvent.click(document.getElementById('target-0-picker-creature-family')!);
+		await userEvent.click(screen.getByRole('option', { name: `family-${CreatureFamily.CreatureFamilyTroll}` }));
+
+		await userEvent.click(document.getElementById('target-0-picker-mob-type')!);
+		await userEvent.click(screen.getByRole('option', { name: `mob-${MobType.MobTypeUndead}` }));
+		expect(encounter.targets[0].creatureFamily).toBe(CreatureFamily.CreatureFamilyTroll);
+	});
+
 	// Encounters register a preset per raid size and difficulty, all sharing one npc id, which is this picker's value.
 	describe('AI options', () => {
 		const preset = (path: string, id: number) => PresetTarget.create({ path, target: TargetProto.create({ id }) });

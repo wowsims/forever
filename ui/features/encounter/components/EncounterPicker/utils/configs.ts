@@ -1,6 +1,5 @@
 import type { ChoiceFieldConfig, NumberFieldConfig } from '@features/inputs/configs';
 import i18n from '@i18n/config';
-import type { Player } from '@sim/player/player';
 import type { Encounter } from '@sim/raid/encounter';
 import type { Raid } from '@sim/raid/raid';
 
@@ -64,14 +63,13 @@ const EXECUTE_BANDS: Array<Field> = [
 
 export const executeConfigs = (): Array<NumberFieldConfig<Encounter>> => EXECUTE_BANDS.map(field);
 
-export const numAlliesConfig = (player: Player<any>): NumberFieldConfig<Raid> => ({
+export const numAlliesConfig = (): NumberFieldConfig<Raid> => ({
 	id: 'encounter-num-allies',
 	label: i18n.t('settings_tab.encounter.num_allies.label'),
 	labelTooltip: i18n.t('settings_tab.encounter.num_allies.tooltip'),
-	storeField: ['raid:targetDummies', 'itemSwap'],
+	storeField: 'raid:targetDummies',
 	getValue: (raid: Raid) => raid.getTargetDummies(),
 	setValue: (raid: Raid, newValue: number) => raid.setTargetDummies(newValue),
-	showWhen: () => player.shouldEnableTargetDummies(),
 });
 
 export const minBaseDamageConfig = (): NumberFieldConfig<Encounter> => ({
@@ -97,26 +95,6 @@ export const presetEncounterConfig = (encounter: Encounter): ChoiceFieldConfig<E
 		getValue: (subject: Encounter) => presets.findIndex(preset => subject.matchesPreset(preset)),
 		setValue: (subject: Encounter, newValue: number) => {
 			if (newValue !== -1) subject.applyPreset(presets[newValue]);
-		},
-	};
-};
-
-export const zoneConfig = (encounter: Encounter): ChoiceFieldConfig<Encounter> => {
-	const zones = encounter.sim.db
-		.getAllZones()
-		.filter(zone => zone.areaTypes.length > 0)
-		.sort((a, b) => a.name.localeCompare(b.name));
-	return {
-		id: 'encounter-zone',
-		label: i18n.t('settings_tab.encounter.zone.label'),
-		labelTooltip: i18n.t('settings_tab.encounter.zone.tooltip'),
-		extraClassNames: ['w-full'],
-		values: [{ name: i18n.t('common.custom'), value: 0 }, ...zones.map(zone => ({ name: zone.name, value: zone.id }))],
-		storeField: 'encounter:*',
-		getValue: (subject: Encounter) => subject.getZoneId(),
-		setValue: (subject: Encounter, newValue: number) => {
-			trackEvent({ action: 'settings', category: 'area', label: 'zone', value: newValue });
-			subject.setZone(newValue);
 		},
 	};
 };

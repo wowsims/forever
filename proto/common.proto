@@ -579,7 +579,8 @@ enum CreatureFamily {
 	CreatureFamilySerpentine = 18;
 }
 
-// The game files' terrain area groups (SpellCastingRequirements.RequiredAreasID).
+// Where and when an effect is stronger: the game files' terrain area groups (SpellCastingRequirements.RequiredAreasID),
+// then the time of day, the water and the season, which only tooltips name.
 enum AreaType {
 	AreaTypeUnknown = 0;
 	AreaTypeForestGrassland = 1;
@@ -592,6 +593,13 @@ enum AreaType {
 	AreaTypeCavernous = 8;
 	AreaTypeVolcanic = 9;
 	AreaTypeStrongholdsCities = 10;
+	AreaTypeDay = 11;
+	AreaTypeNight = 12;
+	AreaTypeWater = 13;
+	AreaTypeSpring = 14;
+	AreaTypeSummer = 15;
+	AreaTypeAutumn = 16;
+	AreaTypeWinter = 17;
 }
 
 enum InputType {
@@ -677,11 +685,17 @@ message Encounter {
 	// If type != Simple or Custom, then this may be empty.
 	repeated Target targets = 6;
 
-	// Every kind of area the fight is in; a zone can count as several. Empty is none.
+	// Every kind of terrain the fight is in; a zone can count as several. Empty is none.
 	repeated AreaType area_types = 11;
 
-	// The zone the area set came from, for the UI only; 0 once edited by hand.
+	// The zone the area set came from, by AreaTable id; 0 once edited by hand. Effects that name a zone read it.
 	int32 zone_id = 12;
+
+	// Beside the terrain, so a new zone leaves them alone. Unknown is not set: nothing doubles, and Bulwark of Lost
+	// Seasons casts winter's spell.
+	AreaType time_of_day = 13; // AreaTypeDay or AreaTypeNight.
+	AreaType season = 14; // AreaTypeSpring to AreaTypeWinter.
+	bool in_water = 15; // The player fights in or on water.
 }
 
 message PresetTarget {

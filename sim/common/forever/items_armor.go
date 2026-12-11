@@ -45,11 +45,7 @@ func init() {
 	// https://www.wowhead.com/forever/item=278216/bulwark-of-lost-seasons
 	//
 	// Deals 57 damage whenever you block. Damage range and school change with the Season.
-	//
-	// Each season has a damage spell of its own. The sim has no season and casts winter's 1306679, whose row
-	// is Shadow where its tooltip says Frost.
-	// TODO: Ingame test needed -- which school winter's hit has.
-	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1306676, BuffSpellID: 1306679},
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1306676, BuffSpellFor: bulwarkSeasonSpell},
 		[]shared.ItemVariant{
 			{ItemID: 278216, ItemName: "Bulwark of Lost Seasons"},
 		})
@@ -382,6 +378,34 @@ func init() {
 // TODO: The game files state no rate for Depleted Eye of Influence's 1297085, and none is measured on
 // Forever.
 // const depletedEyeOfInfluenceChance = 0 // TODO: waiting for PPM data
+
+// Bulwark of Lost Seasons' damage spell in each season, assumed from the school its tooltip names, which the
+// table notes. Not in game files.
+// TODO: Ingame test needed -- which spells spring, summer and autumn cast.
+var bulwarkSeasons = []struct {
+	season  proto.AreaType
+	spellID int32
+}{
+	{proto.AreaType_AreaTypeSpring, 1306677}, // Nature
+	{proto.AreaType_AreaTypeSummer, 1306675}, // Fire
+	{proto.AreaType_AreaTypeAutumn, 1306678}, // Shadow
+	{proto.AreaType_AreaTypeWinter, 1306679}, // Frost
+}
+
+// The damage spell of the encounter's season, winter's where none is set. Every season's damage is listed on
+// the stats sheet.
+func bulwarkSeasonSpell(character *core.Character) *spelldata.Spell {
+	cast := spelldata.MustFind(1306679)
+	for _, entry := range bulwarkSeasons {
+		row := spelldata.MustFind(entry.spellID)
+		damage := row.DamageEffect()
+		character.RegisterAreaDamage(core.ActionID{ItemID: 278216}, entry.season, row.SpellSchool(), damage.Min(), damage.Max())
+		if character.Env.Encounter.InArea(entry.season) {
+			cast = row
+		}
+	}
+	return cast
+}
 
 // The spell an item proc casts, as the spell states it.
 func procSpellConfig(character *core.Character, row *spelldata.Spell) core.SpellConfig {
