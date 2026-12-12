@@ -95,7 +95,13 @@ func DotConfig(s *Spell, e *Effect, opts ...AuraOpt) core.DotConfig {
 }
 
 func PeriodicDamageTick(e *Effect, outcome func(*core.Dot) core.OutcomeApplier) core.OnTick {
+	// A dot's outcome is the same on every tick, so the last dot's is kept and not built again.
+	var lastDot *core.Dot
+	var applier core.OutcomeApplier
 	return func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
-		dot.Spell.CalcAndDealPeriodicDamage(sim, target, e.Roll(sim), outcome(dot))
+		if dot != lastDot {
+			lastDot, applier = dot, outcome(dot)
+		}
+		dot.Spell.CalcAndDealPeriodicDamage(sim, target, e.Roll(sim), applier)
 	}
 }
