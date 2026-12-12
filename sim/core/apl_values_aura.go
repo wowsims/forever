@@ -50,11 +50,10 @@ func (unit *Unit) readLanding(sim *Simulation, aura *Aura, duration func() time.
 	if ended := unit.endedChannel; ended != nil && aura == ended.Aura {
 		return auraReading{landing: true, from: sim.CurrentTime}
 	}
-	hc := &unit.Hardcast
-	if !unit.hardcastRuns(sim) || hc.IsChanneled || hc.Target != aura.Unit || hc.ActionID.IsEmptyAction() ||
-		!hc.ActionID.SameActionIgnoreTag(aura.ActionID) {
+	if !unit.hardcastLands(sim, aura) {
 		return auraReading{active: aura.IsActive(), remaining: aura.RemainingDuration(sim), stacks: aura.GetStacks()}
 	}
+	hc := &unit.Hardcast
 	reading := auraReading{active: true, remaining: NeverExpires, stacks: aura.GetStacks(), landing: true, from: hc.Expires}
 	if d := duration(); d != NeverExpires {
 		reading.remaining = hc.Expires + d - sim.CurrentTime
@@ -63,6 +62,13 @@ func (unit *Unit) readLanding(sim *Simulation, aura *Aura, duration func() time.
 		reading.stacks = TernaryInt32(aura.IsActive(), min(aura.GetStacks()+1, aura.MaxStacks), 1)
 	}
 	return reading
+}
+
+// Whether the unit's running hardcast is of the aura's own spell on the aura's unit.
+func (unit *Unit) hardcastLands(sim *Simulation, aura *Aura) bool {
+	hc := &unit.Hardcast
+	return unit.hardcastRuns(sim) && !hc.IsChanneled && hc.Target == aura.Unit && !hc.ActionID.IsEmptyAction() &&
+		hc.ActionID.SameActionIgnoreTag(aura.ActionID)
 }
 
 func (rot *APLRotation) newValueAuraIsKnown(config *proto.APLValueAuraIsKnown, uuid *proto.UUID) APLValue {
@@ -103,12 +109,18 @@ func (value *APLValueAuraIsActive) String() string {
 	return fmt.Sprintf("Aura Active(%s)", value.aura.String())
 }
 
+// The active part of readAura, with a landing aura read without the reaction time.
 func (unit *Unit) auraReadsActive(sim *Simulation, aura *Aura, includeReactionTime bool) bool {
-	reading := unit.readAura(sim, aura)
-	if reading.landing || !includeReactionTime {
-		return reading.active
+	if aura == nil {
+		return false
 	}
-	return reading.active && aura.TimeActive(sim) >= unit.ReactionTime
+	if ended := unit.endedChannel; ended != nil && aura == ended.Aura {
+		return false
+	}
+	if unit.hardcastLands(sim, aura) {
+		return true
+	}
+	return aura.IsActive() && (!includeReactionTime || aura.TimeActive(sim) >= unit.ReactionTime)
 }
 
 // The aura with one id on each target, read on the targets that are up, each copy as Aura Is Active reads it.
