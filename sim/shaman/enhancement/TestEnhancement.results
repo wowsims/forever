@@ -129,10 +129,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-AxeofInevitableRuin-274484"
  value: {
-  dps: 987.62651
-  tps: 722.41118
-  dtps: 7.57268
-  hps: 24.90833
+  dps: 988.19209
+  tps: 722.73562
+  dtps: 7.57801
+  hps: 24.97611
  }
 }
 dps_results: {
@@ -867,10 +867,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-FieryWarAxe-870"
  value: {
-  dps: 1003.84392
-  tps: 732.5696
-  dtps: 7.60588
-  hps: 21.77361
+  dps: 1002.98327
+  tps: 731.95471
+  dtps: 7.5185
+  hps: 21.75667
  }
 }
 dps_results: {
@@ -1389,10 +1389,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-PendulumofDoom-9425"
  value: {
-  dps: 1019.46489
-  tps: 743.14322
-  dtps: 7.6811
-  hps: 20.435
+  dps: 1023.04507
+  tps: 745.98754
+  dtps: 8.07332
+  hps: 20.50278
  }
 }
 dps_results: {
@@ -1596,10 +1596,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-ShimmeringPlatinumWarhammer-15418"
  value: {
-  dps: 1037.44334
-  tps: 756.84644
-  dtps: 7.38436
-  hps: 24.50167
+  dps: 1042.69125
+  tps: 760.48425
+  dtps: 7.37792
+  hps: 24.5525
  }
 }
 dps_results: {

@@ -322,7 +322,11 @@ func (unit *Unit) updateUnboostedManaRegen() {
 	unit.unboostedRegenWhileCasting, unit.unboostedRegenWhileNotCasting = casting+lostCasting, notCasting+lostNotCasting
 }
 
+// The regen so far is credited first: addRegen reads the multiplier to size the energize buffs' ticks.
 func (unit *Unit) MultiplyManaRegenSpeed(sim *Simulation, multiplier float64) {
+	if sim != nil {
+		unit.creditManaRegen(sim)
+	}
 	unit.manaRegenMultiplier *= multiplier
 	unit.UpdateManaRegenRates(sim)
 }
