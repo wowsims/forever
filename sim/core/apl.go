@@ -349,6 +349,7 @@ func (unit *Unit) newAPLRotation(config *proto.APLRotation) *APLRotation {
 
 	for _, action := range rotation.allAPLActions() {
 		action.setTimerGate()
+		action.foldConstants()
 	}
 
 	return rotation

@@ -318,6 +318,11 @@ type APLValueCompare struct {
 	lhs     APLValue
 	rhs     APLValue
 	lhsType proto.APLValueType // The type the sides are compared as. Unknown until the rotation finalizes.
+
+	rhsConstant bool // The right side reads the same at any time, as rhsInt, rhsFloat or rhsDuration by lhsType.
+	rhsInt      int32
+	rhsFloat    float64
+	rhsDuration time.Duration
 }
 
 func (value *APLValueCompare) GetInnerValues() []APLValue {
@@ -335,6 +340,16 @@ func (value *APLValueCompare) GetBool(sim *Simulation) bool {
 	lhsType := value.lhsType
 	if lhsType == proto.APLValueType_ValueTypeUnknown {
 		lhsType = value.lhs.Type()
+	}
+	if value.rhsConstant {
+		switch lhsType {
+		case proto.APLValueType_ValueTypeInt:
+			return compareOrdered(value.op, value.lhs.GetInt(sim), value.rhsInt)
+		case proto.APLValueType_ValueTypeFloat:
+			return compareOrdered(value.op, value.lhs.GetFloat(sim), value.rhsFloat)
+		case proto.APLValueType_ValueTypeDuration:
+			return compareOrdered(value.op, value.lhs.GetDuration(sim), value.rhsDuration)
+		}
 	}
 	switch lhsType {
 	case proto.APLValueType_ValueTypeBool:
@@ -404,6 +419,23 @@ func (value *APLValueCompare) GetBool(sim *Simulation) bool {
 		case proto.APLValueCompare_OpGe:
 			return value.lhs.GetString(sim) >= value.rhs.GetString(sim)
 		}
+	}
+	return false
+}
+func compareOrdered[T int32 | float64 | time.Duration](op proto.APLValueCompare_ComparisonOperator, lhs, rhs T) bool {
+	switch op {
+	case proto.APLValueCompare_OpEq:
+		return lhs == rhs
+	case proto.APLValueCompare_OpNe:
+		return lhs != rhs
+	case proto.APLValueCompare_OpLt:
+		return lhs < rhs
+	case proto.APLValueCompare_OpLe:
+		return lhs <= rhs
+	case proto.APLValueCompare_OpGt:
+		return lhs > rhs
+	case proto.APLValueCompare_OpGe:
+		return lhs >= rhs
 	}
 	return false
 }
@@ -624,6 +656,10 @@ func (value *APLValueMin) String() string {
 type APLValueAnd struct {
 	DefaultAPLValueImpl
 	vals []APLValue
+
+	folded   bool       // foldConstants has set readVals and result.
+	readVals []APLValue // The values read in order, without the constants that read true.
+	result   bool       // The And's value once readVals all read true: false when a constant false ends them.
 }
 
 func (value *APLValueAnd) GetInnerValues() []APLValue {
@@ -633,6 +669,14 @@ func (value *APLValueAnd) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueAnd) GetBool(sim *Simulation) bool {
+	if value.folded {
+		for _, val := range value.readVals {
+			if !val.GetBool(sim) {
+				return false
+			}
+		}
+		return value.result
+	}
 	for _, val := range value.vals {
 		if !val.GetBool(sim) {
 			return false
@@ -647,6 +691,10 @@ func (value *APLValueAnd) String() string {
 type APLValueOr struct {
 	DefaultAPLValueImpl
 	vals []APLValue
+
+	folded   bool       // foldConstants has set readVals and result.
+	readVals []APLValue // The values read in order, without the constants that read false.
+	result   bool       // The Or's value once readVals all read false: true when a constant true ends them.
 }
 
 func (value *APLValueOr) GetInnerValues() []APLValue {
@@ -656,6 +704,14 @@ func (value *APLValueOr) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueOr) GetBool(sim *Simulation) bool {
+	if value.folded {
+		for _, val := range value.readVals {
+			if val.GetBool(sim) {
+				return true
+			}
+		}
+		return value.result
+	}
 	for _, val := range value.vals {
 		if val.GetBool(sim) {
 			return true
@@ -1052,4 +1108,112 @@ func (rot *APLRotation) newValueNot(config *proto.APLValueNot, _ *proto.UUID, gr
 	return &APLValueNot{
 		val: val,
 	}
+}
+
+// Whether the value reads the same at any time, and so may go unread. Sets up the faster reads of the And, Or and
+// Compare values under it: an And or Or reads only the values a constant does not decide, and a Compare keeps a
+// constant right side. Runs once the rotation is finalized, as finalizing still swaps values in the tree.
+//
+// A constant is a Const, a variable holding one, a Not, a Coerced or an arithmetic of constants, a Compare of
+// two, or an And or Or that a constant decides before any other value is read. Each of these reads only its
+// values. A variable's cache filled with a constant reads the same filled or not.
+func foldConstants(value APLValue) bool {
+	switch value := value.(type) {
+	case nil:
+		return false
+	case *APLValueConst:
+		return true
+	case *APLValueCoerced:
+		return foldConstants(value.inner)
+	case *APLValueVariableRef:
+		return foldConstants(value.resolved)
+	case *APLValueNot:
+		return foldConstants(value.val)
+	case *APLValueMath:
+		lhs, rhs := foldConstants(value.lhs), foldConstants(value.rhs)
+		return lhs && rhs && !value.unfilled
+	case *APLValueMax:
+		return foldAllConstants(value.vals)
+	case *APLValueMin:
+		return foldAllConstants(value.vals)
+	case *APLValueCompare:
+		lhs, rhs := foldConstants(value.lhs), foldConstants(value.rhs)
+		value.rhsConstant = false
+		if rhs && value.lhsType != proto.APLValueType_ValueTypeUnknown {
+			value.rhsConstant = constantRead(func() {
+				value.rhsInt, value.rhsFloat, value.rhsDuration = 0, 0, 0
+				switch value.lhsType {
+				case proto.APLValueType_ValueTypeInt:
+					value.rhsInt = value.rhs.GetInt(nil)
+				case proto.APLValueType_ValueTypeFloat:
+					value.rhsFloat = value.rhs.GetFloat(nil)
+				case proto.APLValueType_ValueTypeDuration:
+					value.rhsDuration = value.rhs.GetDuration(nil)
+				}
+			})
+		}
+		return lhs && rhs && value.lhsType != proto.APLValueType_ValueTypeUnknown && constantRead(func() { value.GetBool(nil) })
+	case *APLValueAnd:
+		value.folded = false
+		readVals, result, constant := foldOperands(value.vals, false)
+		value.readVals, value.result, value.folded = readVals, result, true
+		return constant
+	case *APLValueOr:
+		value.folded = false
+		readVals, result, constant := foldOperands(value.vals, true)
+		value.readVals, value.result, value.folded = readVals, result, true
+		return constant
+	default:
+		for _, inner := range value.GetInnerValues() {
+			foldConstants(inner)
+		}
+		return false
+	}
+}
+
+func foldAllConstants(values []APLValue) bool {
+	constant := true
+	for _, inner := range values {
+		constant = foldConstants(inner) && constant
+	}
+	return constant
+}
+
+// The operands of an And (decider false) or Or (decider true) that a read goes through, the value it takes
+// once they all read !decider, and whether the operator is constant. A constant operand that reads decider
+// ends the operands read, and one that reads !decider is left out.
+func foldOperands(vals []APLValue, decider bool) (readVals []APLValue, result bool, constant bool) {
+	constants := make([]bool, len(vals))
+	for i, val := range vals {
+		constants[i] = foldConstants(val)
+	}
+	result = !decider
+	for i, val := range vals {
+		if !constants[i] {
+			readVals = append(readVals, val)
+			continue
+		}
+		var reads bool
+		if !constantRead(func() { reads = val.GetBool(nil) }) {
+			readVals = append(readVals, val)
+			continue
+		}
+		if reads == decider {
+			result = decider
+			break
+		}
+	}
+	return readVals, result, len(readVals) == 0
+}
+
+// Runs a read of constants, and whether it returned. A read that panics, such as a division by zero, is left
+// for the sim to make.
+func constantRead(read func()) (ok bool) {
+	defer func() {
+		if recover() != nil {
+			ok = false
+		}
+	}()
+	read()
+	return true
 }

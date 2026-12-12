@@ -16,6 +16,9 @@ type APLAction struct {
 	timerGate        *Spell                   // The cast's spell when a pass may pass over the action on its timers without reading the condition.
 	sequenceGate     *APLActionStrictSequence // The Strict Sequence a pass may pass over while the GCD runs, without reading the condition.
 	timerGateCanCast []*Spell                 // The spells whose Can Cast the condition reads. With any, only the GCD passes the action over.
+
+	conditionConstant bool // The condition reads conditionHolds at any time, so it goes unread.
+	conditionHolds    bool
 }
 
 func (action *APLAction) Finalize(rot *APLRotation) {
@@ -31,6 +34,9 @@ func (action *APLAction) Finalize(rot *APLRotation) {
 }
 
 func (action *APLAction) IsReady(sim *Simulation) bool {
+	if action.conditionConstant {
+		return action.conditionHolds && action.impl.IsReady(sim)
+	}
 	return (action.condition == nil || action.condition.GetBool(sim)) && action.impl.IsReady(sim)
 }
 
@@ -99,6 +105,16 @@ func (action *APLAction) setTimerGate() {
 		return
 	}
 	action.timerGate, action.sequenceGate, action.timerGateCanCast = spell, sequence, canCast
+}
+
+// Sets up the faster reads of the action's own condition and values once the rotation is finalized.
+func (action *APLAction) foldConstants() {
+	for _, value := range action.impl.GetAPLValues() {
+		foldConstants(value)
+	}
+	if action.condition != nil && foldConstants(action.condition) {
+		action.conditionConstant = constantRead(func() { action.conditionHolds = action.condition.GetBool(nil) })
+	}
 }
 
 // Whether a queued spell holds back the action's cast, which is then not ready whatever its condition says.
