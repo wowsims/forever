@@ -94,8 +94,9 @@ func DotConfig(s *Spell, e *Effect, opts ...AuraOpt) core.DotConfig {
 	return config
 }
 
+// Deals the effect's rolled damage on each tick. The outcome is built once per dot and kept, so it may depend
+// only on what the dot's spell fixes at registration.
 func PeriodicDamageTick(e *Effect, outcome func(*core.Dot) core.OutcomeApplier) core.OnTick {
-	// A dot's outcome is the same on every tick, so the last dot's is kept and not built again.
 	var lastDot *core.Dot
 	var applier core.OutcomeApplier
 	return func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {

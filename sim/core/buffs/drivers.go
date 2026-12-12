@@ -264,37 +264,15 @@ func NewWindfuryTotemProcTrigger(char *core.Character) *core.Aura {
 	// The proc rolls off the hit's cast result, and the Windfury Totem hit follows once that hit has
 	// been dealt, in the same instant. It requires a main hand, but it lands inside the 100 ms cooldown
 	// its proc has just started, so it never rolls.
-	// A hit waits for the current event in a record from this free list, as RunAfterCurrentEvent queues it.
-	type pendingHit struct {
-		pa      core.PendingAction
-		target  *core.Unit
-		cleanUp func(*core.Simulation)
-	}
-	var freeHits []*pendingHit
-	trigger := spelldata.ProcTrigger(char, windfuryTotemSpell, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-		var hit *pendingHit
-		if n := len(freeHits); n > 0 {
-			hit = freeHits[n-1]
-			freeHits = freeHits[:n-1]
-		} else {
-			hit = &pendingHit{}
-			release := func() {
-				hit.target = nil
-				freeHits = append(freeHits, hit)
-			}
-			hit.pa.OnAction = func(sim *core.Simulation) {
-				if hit.target.IsEnabled() {
-					strike.Cast(sim, hit.target)
-				}
-				release()
-			}
-			hit.cleanUp = func(*core.Simulation) { release() }
+	// A hit waits for the current event as RunAfterCurrentEvent queues an action.
+	type pendingHit struct{ target *core.Unit }
+	hits := core.NewPendingActionPool(func(sim *core.Simulation, hit *pendingHit) {
+		if hit.target.IsEnabled() {
+			strike.Cast(sim, hit.target)
 		}
-		hit.target = result.Target
-		hit.pa.NextActionAt = sim.CurrentTime
-		hit.pa.Priority = core.ActionPriorityDOT
-		hit.pa.CleanUp = hit.cleanUp
-		sim.AddPendingAction(&hit.pa)
+	})
+	trigger := spelldata.ProcTrigger(char, windfuryTotemSpell, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+		hits.Add(sim, sim.CurrentTime, core.ActionPriorityDOT, pendingHit{target: result.Target})
 	})
 	trigger.Name = windfuryTotemTriggerLabel
 	trigger.MetricsActionID = core.ActionID{SpellID: windfuryTotemSpell.ID, Tag: -1}

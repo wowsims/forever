@@ -217,7 +217,7 @@ type Spell struct {
 
 	resultCache SpellResultCache
 	resultSlice SpellResultSlice
-	freeTravels []*travel // The spell's travel records not in flight.
+	travels     *PendingActionPool[travel] // The spell's landings, built at its first launch.
 
 	dots   DotArray
 	aoeDot *Dot

@@ -174,22 +174,27 @@ func (config *ProcTrigger) rolls(sim *Simulation, unit *Unit, dpm *DynamicProcMa
 	return heard && sim.Proc(unit.ModifiedProcChance(config.ProcSpellClassFlags, chance), config.Name)
 }
 
+// A handler call waiting a batch window, with a copy of the hit's result.
 type deferredProc struct {
-	pa        PendingAction
 	spell     *Spell
 	result    SpellResult
 	hasResult bool
-	cleanUp   func(*Simulation)
 }
 
 // One trigger's state, shared by the callbacks it sets on its aura.
 type procListener struct {
-	config       ProcTrigger
-	unit         *Unit
-	icdOwner     *Unit
-	icd          Cooldown
-	dpm          *DynamicProcManager
-	freeDeferred []*deferredProc
+	config   ProcTrigger
+	unit     *Unit
+	icdOwner *Unit
+	icd      Cooldown
+	dpm      *DynamicProcManager
+	deferred *PendingActionPool[deferredProc]
+}
+
+// Whether the trigger hears the spell: the spell lacks the suppress flag of the trigger's side and passes the
+// trigger's spell checks.
+func (pl *procListener) hears(spell *Spell, suppressed SpellFlag, tick bool) bool {
+	return !spell.Flags.Matches(suppressed) && pl.config.matchesSpell(spell, tick)
 }
 
 func (pl *procListener) icdBlocks(sim *Simulation) bool {
@@ -209,43 +214,25 @@ func (pl *procListener) applyHandler(sim *Simulation, spell *Spell, result *Spel
 		return
 	}
 
-	// Deferred-proc records come from a per-trigger free list and return to it when they fire or
-	// are cleaned up.
-	var dp *deferredProc
-	if n := len(pl.freeDeferred); n > 0 {
-		dp = pl.freeDeferred[n-1]
-		pl.freeDeferred = pl.freeDeferred[:n-1]
-	} else {
-		dp = &deferredProc{}
-		release := func() {
-			dp.spell = nil
-			pl.freeDeferred = append(pl.freeDeferred, dp)
-		}
-		dp.pa.OnAction = func(sim *Simulation) {
-			res := &dp.result
-			if !dp.hasResult {
-				res = nil
-			}
-			pl.config.Handler(sim, dp.spell, res)
-			release()
-		}
-		dp.cleanUp = func(sim *Simulation) { release() }
-	}
-	dp.spell = spell
-	dp.hasResult = result != nil
+	dp := deferredProc{spell: spell, hasResult: result != nil}
 	if result != nil {
 		// Snapshot the result: the original may be reused before the handler runs.
 		dp.result = *result
 		dp.result.inUse = true
 	}
-	dp.pa.NextActionAt = sim.CurrentTime + SpellBatchWindow
-	dp.pa.Priority = ActionPriorityDOT
-	dp.pa.CleanUp = dp.cleanUp
-	sim.AddPendingAction(&dp.pa)
+	pl.deferred.Add(sim, sim.CurrentTime+SpellBatchWindow, ActionPriorityDOT, dp)
 }
 
-// A hit the trigger's spell checks already let through: the result checks, the ICD, the condition
-// and the rolls.
+func (pl *procListener) runDeferred(sim *Simulation, dp *deferredProc) {
+	result := &dp.result
+	if !dp.hasResult {
+		result = nil
+	}
+	pl.config.Handler(sim, dp.spell, result)
+}
+
+// The checks a hit faces once the trigger hears its spell: outcome, damage, ICD, condition and the roll. A hit
+// that passes starts the ICD and fires the handler.
 func (pl *procListener) onHit(sim *Simulation, spell *Spell, result *SpellResult) {
 	config := &pl.config
 	if config.Outcome != OutcomeEmpty {
@@ -283,6 +270,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 		icdOwner: unit,
 		dpm:      config.DPM,
 	}
+	pl.deferred = NewPendingActionPool(pl.runDeferred)
 	if config.ICD != 0 {
 		pl.icd = Cooldown{
 			Timer:    unit.NewTimer(),
@@ -301,12 +289,12 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 	// skip one flagged Suppress Target Procs. The hit still reaches every other listener, rage and health
 	// included.
 	dealt := func(_ *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
-		if !spell.Flags.Matches(SpellFlagSuppressCasterProcs) && pl.config.matchesSpell(spell, false) {
+		if pl.hears(spell, SpellFlagSuppressCasterProcs, false) {
 			pl.onHit(sim, spell, result)
 		}
 	}
 	taken := func(_ *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
-		if !spell.Flags.Matches(SpellFlagSuppressTargetProcs) && pl.config.matchesSpell(spell, false) {
+		if pl.hears(spell, SpellFlagSuppressTargetProcs, false) {
 			pl.onHit(sim, spell, result)
 		}
 	}
@@ -314,7 +302,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 	// TODO: Ingame test needed -- whether a proc's heal ticks, and the ticks a unit takes, reach a listener that cannot
 	// proc from procs. The sim treats them as hits.
 	tickDealt := func(_ *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
-		if !spell.Flags.Matches(SpellFlagSuppressCasterProcs) && pl.config.matchesSpell(spell, true) {
+		if pl.hears(spell, SpellFlagSuppressCasterProcs, true) {
 			pl.onHit(sim, spell, result)
 		}
 	}
@@ -336,7 +324,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 	}
 	if config.Callback.Matches(CallbackOnCastComplete) {
 		procAura.OnCastComplete = func(aura *Aura, sim *Simulation, spell *Spell) {
-			if spell.Flags.Matches(SpellFlagSuppressCasterProcs) || !pl.config.matchesSpell(spell, false) {
+			if !pl.hears(spell, SpellFlagSuppressCasterProcs, false) {
 				return
 			}
 			if pl.icdBlocks(sim) {
@@ -346,7 +334,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 			if pl.config.ExtraCondition != nil && !pl.config.ExtraCondition(sim, spell, nil) {
 				return
 			}
-			if !pl.config.rolls(sim, unit, nil, nil, nil) {
+			if !pl.config.rolls(sim, pl.unit, nil, nil, nil) {
 				return
 			}
 
@@ -367,7 +355,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 			if pl.config.ExtraCondition != nil && !pl.config.ExtraCondition(sim, spell, emptyResult) {
 				return
 			}
-			if !pl.config.rolls(sim, unit, nil, nil, nil) {
+			if !pl.config.rolls(sim, pl.unit, nil, nil, nil) {
 				return
 			}
 
@@ -394,7 +382,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 			if pl.config.ExtraCondition != nil && !pl.config.ExtraCondition(sim, nil, deathResult) {
 				return
 			}
-			if !pl.config.rolls(sim, unit, nil, nil, nil) {
+			if !pl.config.rolls(sim, pl.unit, nil, nil, nil) {
 				return
 			}
 
