@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/wowsims/forever/sim/core/proto"
 )
@@ -15,6 +16,7 @@ type APLAction struct {
 
 	timerGate        *Spell                   // The cast's spell when a pass may pass over the action on its timers without reading the condition.
 	sequenceGate     *APLActionStrictSequence // The Strict Sequence a pass may pass over while the GCD runs, without reading the condition.
+	groupGate        *APLActionGroupReference // The group reference a pass may pass over when the GCD passes over all its actions.
 	timerGateCanCast []*Spell                 // The spells whose Can Cast the condition reads. With any, only the GCD passes the action over.
 
 	neverReady    bool // The condition is a constant false, or the action runs a group with no actions.
@@ -80,8 +82,17 @@ func (action *APLAction) canCastStopsAtGCD() bool {
 	return true
 }
 
-// Whether a walk passes the action over on its timer gate whenever the unit's GCD runs beyond the spell queue window.
+// Whether a walk finds the action not ready whenever the unit's GCD runs beyond the spell queue window, reading only
+// what changes no state: a line never ready, a cast on its timer gate, or a group reference whose actions all are.
 func (action *APLAction) passedOverOnBusyGCD(unit *Unit) bool {
+	if action.neverReady {
+		return true
+	}
+	if group := action.groupGate; group != nil {
+		return group.group != nil && action.canCastStopsAtGCD() && !slices.ContainsFunc(group.group.actions, func(groupAction *APLAction) bool {
+			return !groupAction.passedOverOnBusyGCD(unit)
+		})
+	}
 	spell := action.timerGate
 	return spell != nil && spell.Unit == unit && spell.DefaultCast.GCD > 0 && action.canCastStopsAtGCD()
 }
@@ -113,11 +124,12 @@ func (lines *walkLines) get(unit *Unit, actions []*APLAction, busy bool) []int {
 	return Ternary(busy, lines.busy, lines.ready)
 }
 
-// Gives a cast or a Strict Sequence whose condition changes no state its timer gate. Runs once the rotation is built, as a group
+// Gives a cast, a Strict Sequence or a group reference whose condition changes no state its timer gate. Runs once the rotation is built, as a group
 // reference replaces its group's conditions while it finalizes.
 func (action *APLAction) setTimerGate() {
 	var spell *Spell
 	var sequence *APLActionStrictSequence
+	var group *APLActionGroupReference
 	var unit *Unit
 	switch impl := action.impl.(type) {
 	case *APLActionCastSpell:
@@ -130,6 +142,8 @@ func (action *APLAction) setTimerGate() {
 			return
 		}
 		sequence, unit = impl, impl.unit
+	case *APLActionGroupReference:
+		group, unit = impl, impl.rot.unit
 	default:
 		return
 	}
@@ -137,7 +151,7 @@ func (action *APLAction) setTimerGate() {
 	if action.condition != nil && !readOnlyValue(action.condition, unit, &canCast) {
 		return
 	}
-	action.timerGate, action.sequenceGate, action.timerGateCanCast = spell, sequence, canCast
+	action.timerGate, action.sequenceGate, action.groupGate, action.timerGateCanCast = spell, sequence, group, canCast
 }
 
 // Sets up the faster reads of the action's own condition and values once the rotation is finalized.
