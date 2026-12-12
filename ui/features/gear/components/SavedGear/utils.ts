@@ -1,3 +1,4 @@
+import { addUnequippedBulkItems } from '@features/bulk/model/gear/items';
 import type { SpecPresets } from '@features/hooks/useSavedPanel';
 import { EquipmentSpec, UnitStats } from '@generated/proto/common';
 import { SavedGearSet } from '@generated/proto/ui';
@@ -26,8 +27,13 @@ export const gearSetPresets = (presets: SpecPresets, { player, sim }: Individual
 		};
 	});
 
-export const loadGearSet = ({ data }: SavedDataPanelEntry<SavedGearSet>, { player, sim }: IndividualSimHost<any>) =>
+// A set the user saved is gear they own, so the pieces it takes off join the batch. A preset's pieces do not.
+export const loadGearSet = ({ data, isPreset }: SavedDataPanelEntry<SavedGearSet>, { player, sim }: IndividualSimHost<any>) => {
+	const previousGear = player.getGear();
+	const gear = sim.db.lookupEquipmentSpec(data.gear || EquipmentSpec.create());
 	batch(() => {
-		player.setGear(sim.db.lookupEquipmentSpec(data.gear || EquipmentSpec.create()));
+		player.setGear(gear);
 		player.setBonusStats(Stats.fromProto(data.bonusStatsStats || UnitStats.create()));
 	});
+	if (!isPreset) addUnequippedBulkItems(player, previousGear, gear);
+};

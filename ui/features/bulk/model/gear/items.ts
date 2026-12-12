@@ -4,6 +4,7 @@ import type { BulkPickerEntry } from '@sim/bulk/types';
 import { BulkSimItemSlot, getBulkItemSlotFromSlot, getBulkPlayerCanDualWield } from '@sim/bulk/utils';
 import type { Player } from '@sim/player/player';
 import type { EquippedItem } from '@sim/proto/equipped_item';
+import type { Gear } from '@sim/proto/gear';
 import { canEquipItem, getEligibleItemSlots, isSecondaryItemSlot } from '@sim/proto/items';
 import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import { getEnumValues } from '@sim/utils/collections';
@@ -81,6 +82,27 @@ export const addBulkItems = (player: Player<any>, items: ItemSpec[], silent = fa
 };
 
 export const addBulkItem = (player: Player<any>, item: ItemSpec) => addBulkItems(player, [item]);
+
+/**
+ * Adds to the batch each item `previous` wears that `next` does not, a copy for every copy `next` lacks.
+ *
+ * A worn item is in every candidate without a batch entry of its own, so a gear change that takes it off would
+ * leave it out of the next run. Call this after the change, once the groups show the new gear.
+ */
+export const addUnequippedBulkItems = (player: Player<any>, previous: Gear, next: Gear) => {
+	const worn = new Map<number, number>();
+	next.getEquippedItems().forEach(item => {
+		if (item) worn.set(item.id, (worn.get(item.id) ?? 0) + 1);
+	});
+	const unequipped: ItemSpec[] = [];
+	previous.getEquippedItems().forEach(item => {
+		if (!item) return;
+		const left = worn.get(item.id) ?? 0;
+		if (left > 0) worn.set(item.id, left - 1);
+		else unequipped.push(item.asSpec());
+	});
+	if (unequipped.length) addBulkItems(player, unequipped, true);
+};
 
 export const updateBulkItem = (player: Player<any>, idx: number, newItem: ItemSpec) => {
 	const equippedItem = lookupItem(player, newItem);

@@ -1,4 +1,4 @@
-import { Class, ItemSlot, ItemSpec, ItemType, Spec } from '@generated/proto/common';
+import { ArmorType, Class, ItemSlot, ItemSpec, ItemType, Spec } from '@generated/proto/common';
 import { BulkSimItemSlot } from '@sim/bulk/constants_auto_gen';
 import type { BulkPickerEntry } from '@sim/bulk/types';
 import type { Player } from '@sim/player/player';
@@ -6,19 +6,21 @@ import { PlayerSpecs } from '@sim/player/specs';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import { createSimStore, seedKeyed } from '@sim/state/sim_store';
+import { compareGearSet } from '@testing/storybook/fixtures/bulk-compare';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { loadEquippedBulkItems, updateBulkItem } from './items';
+import { addUnequippedBulkItems, loadEquippedBulkItems, updateBulkItem } from './items';
 
 // `loadEquippedBulkItems` runs the real slot-eligibility helpers, so the fake item has to be a
-// real enough `Item`: only `type`, `id` and `classAllowlist` are read on this path.
+// real enough `Item`: only `type`, `id`, `armorType` and `classAllowlist` are read on these paths.
 const STORE_KEY = 0;
 const HELM_ID = 1000;
 const helmSpec = ItemSpec.create({ id: HELM_ID });
-const helm = {
+const helm: EquippedItem = {
 	id: HELM_ID,
-	item: { id: HELM_ID, type: ItemType.ItemTypeHead, classAllowlist: [] },
+	item: { id: HELM_ID, type: ItemType.ItemTypeHead, armorType: ArmorType.ArmorTypeUnknown, classAllowlist: [] },
 	_item: { id: HELM_ID, name: 'Helm' },
+	withDynamicStats: () => helm,
 } as unknown as EquippedItem;
 const RING_ID = 2000;
 const OTHER_RING_ID = 2001;
@@ -124,5 +126,24 @@ describe('updateBulkItem', () => {
 			{ index: 0, item: otherRing },
 		]);
 		expect(bulkState(player).items).toEqual([otherRingSpec]);
+	});
+});
+
+describe('addUnequippedBulkItems', () => {
+	it('adds the item the new gear takes off', () => {
+		addUnequippedBulkItems(player, compareGearSet(HELM_ID), compareGearSet(2));
+
+		expect(bulkState(player).items.map(spec => spec?.id)).toEqual([HELM_ID]);
+		expect(
+			bulkState(player)
+				.pickerGroups.get(BulkSimItemSlot.ItemSlotHead)
+				?.map(entry => entry.index),
+		).toEqual([0]);
+	});
+
+	it('adds nothing for an item the new gear still wears', () => {
+		addUnequippedBulkItems(player, compareGearSet(HELM_ID), compareGearSet(HELM_ID));
+
+		expect(bulkState(player).items).toEqual([]);
 	});
 });
