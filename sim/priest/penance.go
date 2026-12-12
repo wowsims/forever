@@ -64,7 +64,7 @@ func (priest *Priest) registerPenance(_ int32, rank *spelldata.Spell) {
 		result.Damage *= bolts
 		return result
 	}
-	// The bolt's damage is calculated outside an expectation of the bolt, where a variance would roll.
+	// The bolt's CalcDamage runs outside the bolt's own expectation, so its variance rolls.
 	config.ExpectedDamageWrites = true
 
 	healConfig := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing))

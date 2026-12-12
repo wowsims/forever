@@ -46,6 +46,7 @@ func (dot *Dot) RemainingWithHardcast(sim *Simulation) (remaining time.Duration,
 // cast had landed at the cast end: up for duration from then and, for a stacking aura, with one more
 // stack up to its maximum, or one. While a lookahead reads the rotation with the running channel ended,
 // the channel's aura reads as down. Any other aura, a proc the cast triggers among them, reads as it is.
+// auraReadsActive repeats the first two checks, so a change to them goes into both.
 func (unit *Unit) readLanding(sim *Simulation, aura *Aura, duration func() time.Duration) auraReading {
 	if ended := unit.endedChannel; ended != nil && aura == ended.Aura {
 		return auraReading{landing: true, from: sim.CurrentTime}
