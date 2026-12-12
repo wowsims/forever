@@ -7,7 +7,7 @@ const meta = {
 	title: 'Features/Bulk/BulkResultsCsvButton',
 	component: BulkResultsCsvButtonView,
 	tags: ['autodocs'],
-	args: { fileName: '', onFileNameChange: fn(), onExport: fn() },
+	args: { onExport: fn() },
 } satisfies Meta<typeof BulkResultsCsvButtonView>;
 
 export default meta;

@@ -36,7 +36,7 @@ const meta = {
 		onSelect: fn(),
 		footer: (
 			<div className="flex flex-wrap gap-2">
-				<BulkResultsCsvButtonView fileName="" onFileNameChange={fn()} onExport={fn()} />
+				<BulkResultsCsvButtonView onExport={fn()} />
 				<BulkCompareButtonView onOpen={fn()} />
 			</div>
 		),

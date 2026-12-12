@@ -219,7 +219,6 @@ describe('BulkTabBody', () => {
 	it('exports every encounter as CSV from the bottom of the encounter list', () => {
 		mount(THREE);
 
-		expect(fileNameInput().getAttribute('placeholder')).toBe('bulk_tab.results.export_file_name');
 		expect(sidebar()!.contains(exportButton())).toBe(true);
 		fireEvent.click(exportButton());
 
