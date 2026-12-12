@@ -11,6 +11,7 @@ func init() {
 	addMovementAI()
 	addDynamicAddsAI()
 	addCustomBossAI()
+	addOnyxia()
 }
 
 func AddDefaultPresetEncounter() {

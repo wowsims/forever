@@ -54,6 +54,11 @@ var ExtraSpells = []Extra{
 	// creature's spells are on the server, so no row links them.
 	{SpellID: 9658, Reason: "Flame Buffet, cast by the Arcanite Dragonling (creature 12473) that Arcanite Dragonling 19804 summons", Source: "EV-0270"},
 	{SpellID: 8873, Reason: "Flame Breath, cast by the Arcanite Dragonling (creature 12473) that Arcanite Dragonling 19804 summons", Source: "EV-0270"},
+	// The spells Onyxia (creature 10184) casts on her tank in her first ground phase, which the Onyxia
+	// encounter's AI casts. A creature's spells are on the server, so no row links them.
+	{SpellID: 19983, Reason: "Cleave, cast by Onyxia (creature 10184) in place of a swing", Source: "EV-0294"},
+	{SpellID: 18435, Reason: "Flame Breath, cast by Onyxia (creature 10184) on her tank", Source: "EV-0294"},
+	{SpellID: 18500, Reason: "Wing Buffet, cast by Onyxia (creature 10184) on her tank", Source: "EV-0294"},
 	// The spells two raid items cast by script.
 	{SpellID: 1306677, Reason: "Bulwark of Lost Seasons 278216's Nature damage; its trigger 1306676 names only 1306675", Source: "Spell 1306677"},
 	{SpellID: 1306678, Reason: "Bulwark of Lost Seasons 278216's Shadow damage; its trigger 1306676 names only 1306675", Source: "Spell 1306678"},

@@ -527,6 +527,20 @@ func (spell *Spell) outcomeEnemyMeleeWhite(sim *Simulation, result *SpellResult,
 	}
 }
 
+// An enemy's melee special: missed, dodged, parried or blocked as a swing is, and it never crushes or
+// crits (EV-0294).
+func (spell *Spell) OutcomeEnemyMeleeSpecial(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+	roll := sim.RandomFloat("Enemy Special Hit Table")
+	chance := 0.0
+
+	if !result.applyEnemyAttackTableMiss(spell, attackTable, roll, &chance) &&
+		!result.applyEnemyAttackTableDodge(spell, attackTable, roll, &chance) &&
+		!result.applyEnemyAttackTableParry(spell, attackTable, roll, &chance) &&
+		!result.applyEnemyAttackTableBlock(sim, spell, attackTable, roll, &chance) {
+		result.applyAttackTableHit(spell, true)
+	}
+}
+
 // An enemy's spell that always lands. Spell blocks in EV-0228.
 func (spell *Spell) OutcomeEnemySpellHit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
 	if result.Target.PseudoStats.CanBlockSpells {
