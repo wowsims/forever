@@ -3,7 +3,6 @@ import { HealingSettingsSection } from '@features/settings/model/healing_inputs'
 import { APLRotation } from '@generated/proto/apl';
 import { Debuffs } from '@generated/proto/buffs';
 import { PseudoStat, Spec, Stat } from '@generated/proto/common';
-import { SavedTalents } from '@generated/proto/ui';
 import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { Stats, UnitStat } from '@sim/proto/stats';
@@ -12,11 +11,9 @@ import { defineSpec } from '@sim/spec_config';
 
 import * as Presets from './presets';
 
-// Gear planner only: the spec has no healing rotation, so nothing is simulated for it.
 export default defineSpec<Spec.SpecHolyPaladin>({
 	spec: Spec.SpecHolyPaladin,
-	// Nothing is simulated, so the incoming-healing model stays off.
-	enableHealing: false,
+	enableHealing: true,
 
 	className: 'holy-paladin-sim-ui',
 	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Paladin),
@@ -42,7 +39,7 @@ export default defineSpec<Spec.SpecHolyPaladin>({
 		// Default consumes settings.
 		consumables: Presets.DefaultConsumables,
 		// Default talents.
-		talents: SavedTalents.create(),
+		talents: Presets.HolyTalents.data,
 		// Default spec-specific settings.
 		specOptions: Presets.DefaultOptions,
 		other: Presets.OtherDefaults,
@@ -58,8 +55,14 @@ export default defineSpec<Spec.SpecHolyPaladin>({
 	// Buff and Debuff inputs to include/exclude, overriding the EP-based defaults.
 	// Stamina is not an EP stat for healers, but the buff still belongs in the stats panel.
 	includeBuffDebuffInputs: [BuffDebuffInputs.PowerWordFortitude],
-	// Nothing is simulated, so buffs that only matter inside an encounter would only mislead.
-	excludeBuffDebuffInputs: [BuffDebuffInputs.Thorns, BuffDebuffInputs.Innervate, BuffDebuffInputs.PowerInfusion, BuffDebuffInputs.ManaTideTotem],
+	// These encounter buffs do not affect the paladin's current spell model.
+	excludeBuffDebuffInputs: [
+		BuffDebuffInputs.Thorns,
+		BuffDebuffInputs.AtieshDruid,
+		BuffDebuffInputs.AtieshMage,
+		BuffDebuffInputs.AtieshPriest,
+		BuffDebuffInputs.AtieshWarlock,
+	],
 	// Inputs to include in the 'Other' section on the settings tab.
 	otherInputs: {
 		inputs: [],
@@ -73,14 +76,14 @@ export default defineSpec<Spec.SpecHolyPaladin>({
 	presets: {
 		epWeights: [],
 		// Preset talents that the user can quickly select.
-		talents: [],
+		talents: [Presets.HolyTalents],
 		// Preset rotations that the user can quickly select.
-		rotations: [],
+		rotations: [Presets.ROTATION_HOLY_DEFAULT],
 		// Preset gear configurations that the user can quickly select.
 		gear: [Presets.GEAR_DEFAULT],
+		// Preset builds that the user can quickly select.
+		builds: [Presets.HolyTestingBuild],
 	},
 
-	autoRotation: (_: Player<Spec.SpecHolyPaladin>): APLRotation => {
-		return APLRotation.create();
-	},
+	autoRotation: (_: Player<Spec.SpecHolyPaladin>): APLRotation => Presets.ROTATION_HOLY_DEFAULT.rotation.rotation!,
 });
