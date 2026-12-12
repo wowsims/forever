@@ -4166,10 +4166,10 @@ from, capped at the spell's base cast time. Scripts and results in `forever-broo
   from 2026-11-25 19:14 UTC in the US and the EU, 71309 from 2026-12-05 00:57 UTC); the hotfix each player ran is not
   recorded
 - Date: 2026-11-05 to 2026-12-08
-- Pull request: #TBD
+- Pull request: #1543
 
 Run EV-0234 §Method again on these weapons with `analyze.py` version 22. Leave out its split at the 2026-11-23 hotfix.
-Keep paladins out of every rate (owner decision, PR #TBD). A proc that kills its target counts with the hit that rolled
+Keep paladins out of every rate (owner decision, PR #1543). A proc that kills its target counts with the hit that rolled
 it. Such a proc adds no chain roll (EV-0145).
 
 A rate is measured where all of these hold:

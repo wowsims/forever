@@ -278,6 +278,6 @@ Scripts and results, in `forever-felstriker-1201`:
   from 2026-11-25 19:14 UTC in the US and the EU, 71309 from 2026-12-05 00:57 UTC); the hotfix each player ran is not
   recorded
 - Date: 2026-11-05 to 2026-12-08
-- Pull request: #TBD
+- Pull request: #1543
 
 The count is EV-0136 §Count of the 2026-11-05 to 2026-12-08 reports, run on this weapon.

@@ -7,7 +7,7 @@
 - Game build: 1.60.1.71139 by report date (71139 from 2026-11-25 19:14 UTC in the US and the EU); the hotfix each player
   ran is not recorded
 - Date: 2026-11-25 to 2026-11-28
-- Pull request: #TBD
+- Pull request: #1543
 
 ## Method
 
