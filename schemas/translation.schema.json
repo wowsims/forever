@@ -366,6 +366,9 @@
 						},
 						"serpentine": {
 							"type": "string"
+						},
+						"elf": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
@@ -388,7 +391,8 @@
 						"furbolg",
 						"dwarf",
 						"dinosaur",
-						"serpentine"
+						"serpentine",
+						"elf"
 					]
 				},
 				"area_types": {

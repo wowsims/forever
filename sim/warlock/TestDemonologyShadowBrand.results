@@ -1298,6 +1298,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 1025.1004
+  tps: 860.57453
+  dtps: 11.44285
+ }
+}
+dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 983.44824
@@ -1503,6 +1511,14 @@ dps_results: {
   dps: 983.44824
   tps: 820.20584
   dtps: 11.31628
+ }
+}
+dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-SoulripStaff-278229"
+ value: {
+  dps: 981.07628
+  tps: 820.76524
+  dtps: 11.18066
  }
 }
 dps_results: {

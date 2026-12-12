@@ -1459,6 +1459,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAfflictionWrack-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 998.45779
+  tps: 817.84778
+  dtps: 9.23741
+  hps: 79.86872
+ }
+}
+dps_results: {
  key: "TestAfflictionWrack-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 984.50324
@@ -1690,6 +1699,15 @@ dps_results: {
   tps: 807.34332
   dtps: 9.32946
   hps: 77.26562
+ }
+}
+dps_results: {
+ key: "TestAfflictionWrack-AllItems-SoulripStaff-278229"
+ value: {
+  dps: 1009.45279
+  tps: 827.84657
+  dtps: 9.86835
+  hps: 79.81394
  }
 }
 dps_results: {

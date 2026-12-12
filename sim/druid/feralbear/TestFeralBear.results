@@ -1758,6 +1758,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 496.87467
+  tps: 1744.14628
+  dtps: 265.80964
+  hps: 152.11419
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-PristineEnchantedSouthSeasKelp-19613"
  value: {
   dps: 496.02536
@@ -2016,6 +2025,15 @@ dps_results: {
   tps: 1703.59055
   dtps: 266.60535
   hps: 151.78907
+ }
+}
+dps_results: {
+ key: "TestFeralBear-AllItems-SoulripStaff-278229"
+ value: {
+  dps: 478.09193
+  tps: 1690.12831
+  dtps: 283.14902
+  hps: 153.50026
  }
 }
 dps_results: {

@@ -1942,6 +1942,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 688.92952
+  tps: 455.5348
+  dtps: 4.79146
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 683.6812
@@ -2227,6 +2235,14 @@ dps_results: {
   dps: 663.69188
   tps: 439.14416
   dtps: 4.3868
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-SoulripStaff-278229"
+ value: {
+  dps: 681.79069
+  tps: 451.06948
+  dtps: 4.24751
  }
 }
 dps_results: {

@@ -428,6 +428,37 @@ func init() {
 		character.ItemSwap.RegisterProc(11750, character.MakeProcTriggerAura(trigger))
 	})
 
+	// Soulrip Staff
+	// https://www.wowhead.com/forever/item=278229/soulrip-staff
+	//
+	// Chance on harmful spell cast to deal 82 to 114 Shadow damage to the target and drain 98 Mana. Deals
+	// 3 times as much damage to Undead.
+	//
+	// Observed PPM in EV-0297.
+	// The drain moves mana from a target that has some to the wearer (EV-0297). The sim's targets carry none,
+	// so it is not simulated.
+	core.NewItemEffect(278229, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(1307315)
+		soulrip := spelldata.MustFind(1307288)
+
+		damage := soulrip.DamageEffect()
+		config := procSpellConfig(character, soulrip)
+		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 278229}, proto.VersusEffectKind_VersusEffectKindDamage, soulrip)
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit))
+		}
+		bolt := character.RegisterSpell(config)
+
+		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			bolt.Cast(sim, result.Target)
+		}, castTimePPM(row), harmfulSpells)
+		trigger.Name = "Soulrip Staff"
+		trigger.ActionID = core.ActionID{ItemID: 278229}
+		trigger.TriggerImmediately = true
+		character.ItemSwap.RegisterProc(278229, character.MakeProcTriggerAura(trigger))
+	})
+
 	// Lord Sakrasis' Scepter
 	// https://www.wowhead.com/forever/item=5028/lord-sakrasis-scepter
 	//
