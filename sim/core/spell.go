@@ -10,6 +10,8 @@ import (
 
 type OnApplyEffects func(aura *Aura, sim *Simulation, target *Unit, spell *Spell)
 type ApplySpellResults func(sim *Simulation, target *Unit, spell *Spell)
+
+// Draws no random number and leaves no state changed, or the spell sets ExpectedDamageWrites.
 type ExpectedDamageCalculator func(sim *Simulation, target *Unit, spell *Spell, useSnapshot bool) *SpellResult
 type CanCastCondition func(sim *Simulation, target *Unit) bool
 
@@ -73,6 +75,7 @@ type SpellConfig struct {
 	// Optional field. Calculates expected average damage.
 	ExpectedInitialDamage ExpectedDamageCalculator
 	ExpectedTickDamage    ExpectedDamageCalculator
+	ExpectedDamageWrites  bool // The calculators roll or write state, so a rotation pass never leaves them unread.
 
 	Dot    DotConfig
 	Hot    DotConfig
@@ -169,6 +172,7 @@ type Spell struct {
 	expectedInitialDamageInternal ExpectedDamageCalculator
 	expectedTickDamageInternal    ExpectedDamageCalculator
 	expecting                     bool // While an expected-damage call runs: DirectVariance does not roll.
+	expectedDamageWrites          bool
 
 	// The current or most recent cast data.
 	CurCast Cast
@@ -331,6 +335,7 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 
 		expectedInitialDamageInternal: config.ExpectedInitialDamage,
 		expectedTickDamageInternal:    config.ExpectedTickDamage,
+		expectedDamageWrites:          config.ExpectedDamageWrites,
 
 		BonusHitPercent:          config.BonusHitPercent,
 		BonusCritPercent:         config.BonusCritPercent,

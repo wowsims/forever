@@ -416,6 +416,25 @@ func (action *APLActionStrictMultidot) IsReady(sim *Simulation) bool {
 	return len(action.readyActions) > 0
 }
 
+// Whether each target IsReady reads has the dot up for at least the max overlap, so IsReady finds none to cast on.
+func (action *APLActionStrictMultidot) dotsUp(sim *Simulation) bool {
+	maxOverlap := action.maxOverlap.GetDuration(sim)
+	dots := int32(0)
+	for _, target := range action.targets {
+		if !target.IsEnabled() {
+			continue
+		}
+		if dots == action.maxDots {
+			break
+		}
+		dots++
+		if dot := readDot(sim, action.spell.Dot(target)); !dot.active || dot.remaining < maxOverlap {
+			return false
+		}
+	}
+	return true
+}
+
 // The gate re-checks the entry's If and the If of every Group Reference above it, at any depth. The
 // Ifs of Sequence and Schedule wrappers only decide the start.
 func (action *APLActionStrictMultidot) Execute(sim *Simulation) {

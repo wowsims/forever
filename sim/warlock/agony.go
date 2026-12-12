@@ -75,16 +75,18 @@ func (warlock *Warlock) registerBaneOfAgonyRank(rankedSpell *spelldata.Spell) *c
 	}
 
 	// Calculate expected damage from the average tick, the base at a ramp of one, which is what a tick is worth
-	// over the whole duration. Each tick sets the snapshot again, so setting it here costs a running dot
-	// nothing.
+	// over the whole duration. The dot's snapshot is put back, as an expected damage calculator writes nothing.
 	config.ExpectedTickDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, useSnapshot bool) *core.SpellResult {
 		dot := spell.Dot(target)
 		ampMult, ok := ampByTarget[target.UnitIndex]
 		if !useSnapshot || !ok {
 			ampMult = ampNow()
 		}
+		baseDamage, attackerMultiplier := dot.SnapshotBaseDamage, dot.SnapshotAttackerMultiplier
 		setTick(target, dot, ampMult, 1)
-		return dot.CalcSnapshotDamage(sim, target, rankedSpell.ExpectedMagicTickOutcome(spell))
+		result := dot.CalcSnapshotDamage(sim, target, rankedSpell.ExpectedMagicTickOutcome(spell))
+		dot.SnapshotBaseDamage, dot.SnapshotAttackerMultiplier = baseDamage, attackerMultiplier
+		return result
 	}
 
 	spell := warlock.RegisterSpell(config)

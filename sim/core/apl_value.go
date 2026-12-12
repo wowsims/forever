@@ -357,20 +357,26 @@ func (rot *APLRotation) newAPLValueWithContext(config *proto.APLValue, groupVari
 // Whether reading the value and those under it changes no state and reads none a pass changes (inSequence,
 // lookLine). A type not listed, a class's own among them, counts as changing state. Can Cast reaches the cost
 // check, which writes the spell's current cost and can mark the pass as waiting on mana. It counts only for the
-// unit's own spells, which go into canCast.
-func readOnlyValue(value APLValue, unit *Unit, canCast *[]*Spell) bool {
+// unit's own spells, which go into canCast. Expected DPET, which goes into expects, logs its damage and runs the
+// target's damage taken modifiers.
+func readOnlyValue(value APLValue, unit *Unit, canCast *[]*Spell, expects *[]*APLValueSpellExpectedDpet) bool {
 	switch value := value.(type) {
 	case *APLValueSpellCanCast:
 		if value.spell.Unit != unit {
 			return false
 		}
 		*canCast = append(*canCast, value.spell)
+	case *APLValueSpellExpectedDpet:
+		if value.spell.expectedDamageWrites {
+			return false
+		}
+		*expects = append(*expects, value)
 	case *APLValueMultipleCdUsages:
-		if value.offset != nil && !readOnlyValue(value.offset, unit, canCast) {
+		if value.offset != nil && !readOnlyValue(value.offset, unit, canCast, expects) {
 			return false
 		}
 	case *APLValueEnergyTimeToTarget:
-		if !readOnlyValue(value.targetEnergy, unit, canCast) {
+		if !readOnlyValue(value.targetEnergy, unit, canCast, expects) {
 			return false
 		}
 	case *APLValueConst, *APLValueCoerced, *APLValueCompare, *APLValueMath, *APLValueMax, *APLValueMin,
@@ -404,7 +410,7 @@ func readOnlyValue(value APLValue, unit *Unit, canCast *[]*Spell) bool {
 		return false
 	}
 	for _, inner := range value.GetInnerValues() {
-		if inner != nil && !readOnlyValue(inner, unit, canCast) {
+		if inner != nil && !readOnlyValue(inner, unit, canCast, expects) {
 			return false
 		}
 	}

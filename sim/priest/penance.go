@@ -64,6 +64,8 @@ func (priest *Priest) registerPenance(_ int32, rank *spelldata.Spell) {
 		result.Damage *= bolts
 		return result
 	}
+	// The bolt's damage is calculated outside an expectation of the bolt, where a variance would roll.
+	config.ExpectedDamageWrites = true
 
 	healConfig := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing))
 	// Keep the heal bolt's action ID so existing APL entries still resolve to this cast.
