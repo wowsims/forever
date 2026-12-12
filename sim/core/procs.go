@@ -314,8 +314,8 @@ func (character *Character) newDynamicProcManagerWithDynamicProcMaskDynamicProcC
 	return &dpm
 }
 
-// What newDynamicWeaponProcManager builds a manager from besides the rate: the speed each hand's
-// hits roll on, and the chance and mask it is given.
+// What weaponProcManagerFrom builds a manager from besides the rate: the speed each hand's hits roll
+// on, and the chance and mask it is given.
 type weaponProcInputs struct {
 	mhSpeed, ohSpeed, rangedSpeed float64
 	rangedOnly                    bool
@@ -323,7 +323,7 @@ type weaponProcInputs struct {
 	procMask                      ProcMask
 }
 
-func (character *Character) weaponProcInputs(fixedProcChance float64, procMask ProcMask) weaponProcInputs {
+func (character *Character) currentWeaponProcInputs(fixedProcChance float64, procMask ProcMask) weaponProcInputs {
 	aa := &character.AutoAttacks
 	in := weaponProcInputs{
 		mhSpeed:         aa.mh.SwingSpeed,
@@ -341,11 +341,12 @@ func (character *Character) weaponProcInputs(fixedProcChance float64, procMask P
 }
 
 // Builds the weapon managers for one rate, each set of inputs once: a manager holds no state, and
-// weapon swaps go back and forth between a few sets.
+// weapon swaps go back and forth between a few sets. The managers share their slices, so only a
+// manager from newDynamicWeaponProcManager is appended to.
 func (character *Character) weaponProcManagers(ppm float64) func(fixedProcChance float64, procMask ProcMask) DynamicProcManager {
 	built := map[weaponProcInputs]DynamicProcManager{}
 	return func(fixedProcChance float64, procMask ProcMask) DynamicProcManager {
-		in := character.weaponProcInputs(fixedProcChance, procMask)
+		in := character.currentWeaponProcInputs(fixedProcChance, procMask)
 		dpm, ok := built[in]
 		if !ok {
 			dpm = character.weaponProcManagerFrom(ppm, in)
@@ -356,7 +357,7 @@ func (character *Character) weaponProcManagers(ppm float64) func(fixedProcChance
 }
 
 func (character *Character) newDynamicWeaponProcManager(ppm float64, fixedProcChance float64, procMask ProcMask) DynamicProcManager {
-	return character.weaponProcManagerFrom(ppm, character.weaponProcInputs(fixedProcChance, procMask))
+	return character.weaponProcManagerFrom(ppm, character.currentWeaponProcInputs(fixedProcChance, procMask))
 }
 
 func (character *Character) weaponProcManagerFrom(ppm float64, in weaponProcInputs) DynamicProcManager {

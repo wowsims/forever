@@ -1030,6 +1030,7 @@ func (at *auraTracker) beginDispatch(stack *[dispatchStackLen]*Aura, auras []*Au
 	return buffer
 }
 
+// Gives back the depth buffer beginDispatch took for a list longer than the stack array.
 func (at *auraTracker) endDispatch(buffer []*Aura) {
 	if len(buffer) > dispatchStackLen {
 		at.dispatchDepth--
