@@ -82,41 +82,17 @@ func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 	procConfig := spelldata.SpellConfig(&paladin.Unit, procRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.Proc(), spelldata.Flags(core.SpellFlagProc))
 	procConfig.ClassSpellMask = SpellMaskSealOfFuryProc
 	procConfig.TakenBonusCoefficient = procCoefficient
-	// A hit waits for its deal in a record from this free list, shared with the echo's copy.
-	type pendingHit struct {
-		pa      core.PendingAction
-		spell   *core.Spell
-		result  *core.SpellResult
-		cleanUp func(*core.Simulation)
-	}
-	var freeHits []*pendingHit
+	// The proc and the echo's copy queue their hits on one pool.
+	hits := core.NewPendingActionPool(func(sim *core.Simulation, hit *sealDeal) {
+		hit.spell.DealDamage(sim, hit.result)
+		if paladin.PseudoStats.CanBlock && hit.result.Damage > 0 {
+			pendingShield = hit.result.Damage * shieldShare
+			shield.Activate(sim)
+		}
+	})
 	procConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcDamage(sim, target, damage+procCoefficient*spell.SpellDamage(target), spell.OutcomeMeleeSpecialCritOnly)
-		var hit *pendingHit
-		if n := len(freeHits); n > 0 {
-			hit = freeHits[n-1]
-			freeHits = freeHits[:n-1]
-		} else {
-			hit = &pendingHit{}
-			release := func() {
-				hit.spell, hit.result = nil, nil
-				freeHits = append(freeHits, hit)
-			}
-			hit.pa.OnAction = func(sim *core.Simulation) {
-				hit.spell.DealDamage(sim, hit.result)
-				if paladin.PseudoStats.CanBlock && hit.result.Damage > 0 {
-					pendingShield = hit.result.Damage * shieldShare
-					shield.Activate(sim)
-				}
-				release()
-			}
-			hit.cleanUp = func(*core.Simulation) { release() }
-		}
-		hit.spell, hit.result = spell, result
-		hit.pa.NextActionAt = sim.CurrentTime + core.SpellBatchWindow
-		hit.pa.Priority = core.ActionPriorityLow
-		hit.pa.CleanUp = hit.cleanUp
-		sim.AddPendingAction(&hit.pa)
+		hits.Add(sim, sim.CurrentTime+core.SpellBatchWindow, core.ActionPriorityLow, sealDeal{spell, result})
 	}
 	procSpell := paladin.RegisterSpell(procConfig)
 	echoSpell := paladin.registerEchoHit(procConfig, echoOfFuryID)

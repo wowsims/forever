@@ -24,7 +24,7 @@ type Paladin struct {
 	// The seal the paladin is under, and the ranks it has cast so far this iteration.
 	currentSeal *sealConfig
 
-	freeDeals []*pendingDeal // dealAfterBatch's records not waiting.
+	sealDeals *core.PendingActionPool[sealDeal] // The seal hits dealAfterBatch has queued.
 
 	// The judgement effects this paladin can put on enemies.
 	JudgementAuras []core.AuraArray
@@ -115,6 +115,7 @@ func NewPaladin(character *core.Character, talentsStr string, _ *proto.PaladinOp
 		Talents:   &proto.PaladinTalents{},
 
 		holyShieldBlockValueMultiplier: 1,
+		sealDeals:                      core.NewPendingActionPool(dealSealHit),
 	}
 
 	paladin.FillTalentsProto(paladin.Talents.ProtoReflect(), talentsStr, TalentTreeSizes)

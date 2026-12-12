@@ -120,36 +120,17 @@ func (paladin *Paladin) activeSeal() *sealConfig {
 // A seal's per-hit damage lands a batch window after the swing that fired it, the way the game
 // resolves the proc after the melee hit.
 func (paladin *Paladin) dealAfterBatch(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-	// The hit waits in a record from the paladin's free list, queued as afterBatch queues an action.
-	var deal *pendingDeal
-	if n := len(paladin.freeDeals); n > 0 {
-		deal = paladin.freeDeals[n-1]
-		paladin.freeDeals = paladin.freeDeals[:n-1]
-	} else {
-		deal = &pendingDeal{}
-		release := func() {
-			deal.spell, deal.result = nil, nil
-			paladin.freeDeals = append(paladin.freeDeals, deal)
-		}
-		deal.pa.OnAction = func(sim *core.Simulation) {
-			deal.spell.DealDamage(sim, deal.result)
-			release()
-		}
-		deal.cleanUp = func(*core.Simulation) { release() }
-	}
-	deal.spell, deal.result = spell, result
-	deal.pa.NextActionAt = sim.CurrentTime + core.SpellBatchWindow
-	deal.pa.Priority = core.ActionPriorityLow
-	deal.pa.CleanUp = deal.cleanUp
-	sim.AddPendingAction(&deal.pa)
+	paladin.sealDeals.Add(sim, sim.CurrentTime+core.SpellBatchWindow, core.ActionPriorityLow, sealDeal{spell, result})
 }
 
 // A seal hit waiting for its deal.
-type pendingDeal struct {
-	pa      core.PendingAction
-	spell   *core.Spell
-	result  *core.SpellResult
-	cleanUp func(*core.Simulation)
+type sealDeal struct {
+	spell  *core.Spell
+	result *core.SpellResult
+}
+
+func dealSealHit(sim *core.Simulation, deal *sealDeal) {
+	deal.spell.DealDamage(sim, deal.result)
 }
 
 // Runs the action a batch window from now.

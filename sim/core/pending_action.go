@@ -65,3 +65,49 @@ func (pa *PendingAction) dispose(sim *Simulation) {
 		sim.pendingActionPool.Put(pa)
 	}
 }
+
+// A free list of pending actions that run one function on a value each carries. Unlike the sim's
+// pendingActionPool, an action keeps its closures, so a queued value costs no allocation once a record
+// is free.
+type PendingActionPool[T any] struct {
+	run  func(sim *Simulation, value *T)
+	free []*pooledAction[T]
+}
+
+type pooledAction[T any] struct {
+	pa      PendingAction
+	value   T
+	cleanUp func(*Simulation)
+}
+
+func NewPendingActionPool[T any](run func(sim *Simulation, value *T)) *PendingActionPool[T] {
+	return &PendingActionPool[T]{run: run}
+}
+
+// Queues the pool's function on the value at the given time and priority. The record returns to the
+// free list once the function has run, or when the action is cancelled or left queued at the end.
+func (pool *PendingActionPool[T]) Add(sim *Simulation, at time.Duration, priority ActionPriority, value T) {
+	var action *pooledAction[T]
+	if n := len(pool.free); n > 0 {
+		action = pool.free[n-1]
+		pool.free = pool.free[:n-1]
+	} else {
+		action = &pooledAction[T]{}
+		action.pa.OnAction = func(sim *Simulation) {
+			pool.run(sim, &action.value)
+			pool.release(action)
+		}
+		action.cleanUp = func(*Simulation) { pool.release(action) }
+	}
+	action.value = value
+	action.pa.NextActionAt = at
+	action.pa.Priority = priority
+	action.pa.CleanUp = action.cleanUp // Cancel clears it.
+	sim.AddPendingAction(&action.pa)
+}
+
+// The value stays in the record until the record is reused, so a run that hands out a pointer into it
+// keeps it readable after the run.
+func (pool *PendingActionPool[T]) release(action *pooledAction[T]) {
+	pool.free = append(pool.free, action)
+}
