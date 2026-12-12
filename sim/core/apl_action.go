@@ -43,16 +43,19 @@ func (action *APLAction) Finalize(rot *APLRotation) {
 }
 
 func (action *APLAction) IsReady(sim *Simulation) bool {
-	if action.neverReady {
-		return false
-	}
-	return (action.condition == nil || action.skipCondition || action.condition.GetBool(sim)) && action.impl.IsReady(sim)
+	return action.conditionHolds(sim) && action.impl.IsReady(sim)
+}
+
+// Whether the condition reads true. A constant condition goes unread.
+func (action *APLAction) conditionHolds(sim *Simulation) bool {
+	return !action.neverReady && (action.condition == nil || action.skipCondition || action.condition.GetBool(sim))
 }
 
 // IsReady for a pass over the priority list or a group. A cast that waits on the GCD or its cooldown beyond the
 // spell queue window is not ready, nor is a Strict Sequence that waits on the GCD, so its condition goes unread
-// when reading it changes no state. Other walks skip only a constant condition, so a walk ahead of a Strict Sequence
-// dropping its queued spell fills the variable caches.
+// when reading it changes no state. A group reference reads its actions the same way. Other walks call IsReady,
+// which skips only a constant condition, so a walk ahead of a Strict Sequence dropping its queued spell fills the
+// variable caches.
 func (action *APLAction) readyInPass(sim *Simulation) bool {
 	if spell := action.timerGate; spell != nil && action.waitsOnTimers(sim, spell) && (action.gateExtras == nil || action.expectsUnseen(sim)) {
 		return false
@@ -60,6 +63,9 @@ func (action *APLAction) readyInPass(sim *Simulation) bool {
 	if sequence := action.sequenceGate; sequence != nil && action.sequenceWaitsOnGCD(sim, sequence) &&
 		(action.gateExtras == nil || action.expectsUnseen(sim)) {
 		return false
+	}
+	if group, ok := action.impl.(*APLActionGroupReference); ok {
+		return action.conditionHolds(sim) && group.readyInPass(sim)
 	}
 	return action.IsReady(sim)
 }
