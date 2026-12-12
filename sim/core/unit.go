@@ -71,6 +71,8 @@ type Unit struct {
 	reactionTimeMin time.Duration // The reaction the settings give.
 	reactionDrawnAt time.Duration // The instant ReactionTime was drawn at.
 
+	gcdChanges uint32 // Counts the changes spell mods make to the GCD of the unit's spells.
+
 	// Amount of time following a post-GCD channel tick, to when the next action can be performed.
 	ChannelClipDelay    time.Duration
 	channelClipDelayMax time.Duration // Above ChannelClipDelay, each channel draws its clip delay evenly between the two.

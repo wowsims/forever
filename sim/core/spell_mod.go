@@ -1078,6 +1078,7 @@ func removeGlobalCooldownPercent(mod *SpellMod, spell *Spell) {
 }
 
 func (spell *Spell) updateGCD() {
+	spell.Unit.gcdChanges++
 	if spell.GCDMultiplier == 1 {
 		spell.DefaultCast.GCD = spell.unscaledGCD
 		return

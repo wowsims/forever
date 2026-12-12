@@ -80,6 +80,34 @@ func (action *APLAction) canCastStopsAtGCD() bool {
 	return true
 }
 
+// Whether a walk passes the action over on its timer gate whenever the unit's GCD runs beyond the spell queue window.
+func (action *APLAction) passedOverOnBusyGCD(unit *Unit) bool {
+	spell := action.timerGate
+	return spell != nil && spell.Unit == unit && spell.DefaultCast.GCD > 0 && action.canCastStopsAtGCD()
+}
+
+// The indices of the actions a walk reads while the unit's GCD runs beyond the spell queue window, all but those
+// passedOverOnBusyGCD. Nothing a walk reads starts the GCD, so it stays beyond the window through the walk. The
+// list is built again after a spell mod changes the GCD of one of the unit's spells.
+type busyGCDLines struct {
+	lines   []int
+	changes uint32
+	built   bool
+}
+
+func (busy *busyGCDLines) get(unit *Unit, actions []*APLAction) []int {
+	if !busy.built || busy.changes != unit.gcdChanges {
+		busy.lines = busy.lines[:0]
+		for i, action := range actions {
+			if !action.passedOverOnBusyGCD(unit) {
+				busy.lines = append(busy.lines, i)
+			}
+		}
+		busy.changes, busy.built = unit.gcdChanges, true
+	}
+	return busy.lines
+}
+
 // Gives a cast or a Strict Sequence whose condition changes no state its timer gate. Runs once the rotation is built, as a group
 // reference replaces its group's conditions while it finalizes.
 func (action *APLAction) setTimerGate() {
