@@ -2,7 +2,6 @@ package core
 
 import (
 	"math"
-	"math/bits"
 	"slices"
 	"time"
 
@@ -133,7 +132,8 @@ type Unit struct {
 	// Stats before the game floors attributes.
 	statsUnfloored stats.Stats
 	// Whether stats is statsUnfloored floored and statsUnfloored the dependencies' result on
-	// statsWithoutDeps, so a change need only recompute the stats it reaches.
+	// statsWithoutDeps, so a change need only recompute the stats it reaches. After finalize they are out of
+	// sync only when a dynamic dependency was on at finalize, until the first change recomputes all of them.
 	statsInSync bool
 
 	// Provides stat dependency management behavior.
@@ -404,12 +404,15 @@ func (unit *Unit) AddOnTemporaryStatsChange(otsc OnTemporaryStatsChange) {
 	unit.OnTemporaryStatsChanges = append(unit.OnTemporaryStatsChanges, otsc)
 }
 
+// The root of a change that may move several stats, for which recomputeStats recomputes all of them.
+const allStats = stats.SimStatsLen
+
 func (unit *Unit) AddStatsDynamic(sim *Simulation, bonus stats.Stats) {
-	unit.addStatsDynamic(sim, &bonus, stats.SimStatsLen)
+	unit.addStatsDynamic(sim, &bonus, allStats)
 }
 
-// The bonus changes only the stat only names, unless only is SimStatsLen.
-func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats, only stats.Stat) {
+// Root is the only stat the bonus changes, or allStats when it may change several.
+func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats, root stats.Stat) {
 	if unit.Env == nil {
 		panic("Environment not constructed.")
 	} else if !unit.Env.IsFinalized() && !unit.Env.MeasuringStats {
@@ -421,7 +424,7 @@ func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats, only stat
 	if !unit.Env.MeasuringStats || unit.Env.State == Finalized {
 		// Recompute totals rather than applying dependencies to the delta: flooring per-delta would drift
 		// on every aura gain/expire cycle.
-		unit.recomputeStats(only, bonus)
+		unit.recomputeStats(root, bonus)
 	} else {
 		unit.stats.AddInplace(bonus)
 		unit.statsInSync = false
@@ -441,15 +444,14 @@ func (unit *Unit) AddStatDynamic(sim *Simulation, stat stats.Stat, amount float6
 }
 
 // Recomputes the totals and sets how each moved in delta. A change to root alone, or to a dependency into
-// root, moves only the stats the dependencies carry root's value to, so while the stats are in sync only
-// those are recomputed. Root SimStatsLen recomputes all.
+// root, moves only the stats in root's reach, so while the stats are in sync only those are recomputed and
+// written to delta, which must come in zero outside the reach. Root allStats recomputes all.
 func (unit *Unit) recomputeStats(root stats.Stat, delta *stats.Stats) {
-	if root < stats.SimStatsLen && unit.statsInSync {
-		moved := unit.StatDependencyManager.ApplyStatDependenciesFrom(root, &unit.statsWithoutDeps, &unit.statsUnfloored)
-		for rest := moved; rest != 0; rest &= rest - 1 {
-			k := bits.TrailingZeros64(rest)
+	if root != allStats && unit.statsInSync {
+		reach := unit.StatDependencyManager.ApplyStatDependenciesFrom(root, &unit.statsWithoutDeps, &unit.statsUnfloored)
+		for k := range reach.All() {
 			total := unit.statsUnfloored[k]
-			if stats.IsFlooredGameStat(stats.Stat(k)) {
+			if stats.IsFlooredGameStat(k) {
 				total = math.Floor(total)
 			}
 			delta[k], unit.stats[k] = total-unit.stats[k], total
@@ -468,9 +470,8 @@ func (unit *Unit) recomputeStats(root stats.Stat, delta *stats.Stats) {
 	unit.statsInSync = unit.StatDependencyManager.IsFinalized()
 }
 
-// Works out statsUnfloored for the current stats and whether they are in sync. They are not when the
-// stats the unit starts an iteration with differ from what its dependencies make of statsWithoutDeps,
-// and then the next change recomputes all of them.
+// Works out statsUnfloored for the current stats and whether they are in sync. They are not when a dynamic
+// dependency was on at finalize: initialStats holds it, and ResetStatDeps has turned it off.
 func (unit *Unit) syncStats() {
 	unit.statsUnfloored = unit.ApplyStatDependencies(unit.statsWithoutDeps)
 	unit.statsInSync = unit.StatDependencyManager.IsFinalized() && unit.statsUnfloored.FloorGameStats() == unit.stats

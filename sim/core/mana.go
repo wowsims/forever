@@ -67,13 +67,13 @@ type manaBar struct {
 // The regen one stretch of time credits and what each metrics row records of it, which depend only on
 // the rates and the stretch's length.
 type manaRegenSplit struct {
-	valid     bool
+	valid     bool // Worked out for the current rates. Only the whole-tick splits are kept, so only they read it.
 	amount    float64
 	metrics   *ResourceMetrics
 	split     bool      // Buffs take a share. Without one, metrics records all of amount.
 	own       float64   // What metrics records.
-	energized []float64 // What each of manaEnergizes records, 0 for nothing.
-	boosted   []float64 // What each of activeManaRegenBoosts records, 0 for nothing.
+	energized []float64 // What each of manaEnergizes records, nothing unless above 0.
+	boosted   []float64 // What each of activeManaRegenBoosts records, nothing unless above 0.
 }
 
 func (character *Character) EnableManaBar() {
@@ -374,16 +374,16 @@ func (mb *manaBar) creditManaRegen(sim *Simulation) {
 
 // Adds the regen of the stretch. A whole tick's split is kept until the rates change.
 func (mb *manaBar) addRegen(sim *Simulation, stretch time.Duration, casting bool) {
-	regen := &mb.partRegen
-	if stretch == manaTickDuration {
-		regen = &mb.tickRegen[TernaryInt32(casting, 1, 0)]
-		if regen.valid {
-			mb.applyRegen(sim, regen)
-			return
-		}
+	if stretch != manaTickDuration {
+		mb.splitRegen(&mb.partRegen, stretch.Seconds(), casting)
+		mb.applyRegen(sim, &mb.partRegen)
+		return
+	}
+	regen := &mb.tickRegen[TernaryInt32(casting, 1, 0)]
+	if !regen.valid {
+		mb.splitRegen(regen, stretch.Seconds(), casting)
 		regen.valid = true
 	}
-	mb.splitRegen(regen, stretch.Seconds(), casting)
 	mb.applyRegen(sim, regen)
 }
 
@@ -427,8 +427,6 @@ func (mb *manaBar) splitRegen(regen *manaRegenSplit, seconds float64, casting bo
 		ticked := energize.ticking * perMP5
 		if ticked > 0 {
 			own -= ticked
-		} else {
-			ticked = 0
 		}
 		regen.energized = append(regen.energized, ticked)
 	}
@@ -438,7 +436,7 @@ func (mb *manaBar) splitRegen(regen *manaRegenSplit, seconds float64, casting bo
 		if casting {
 			added = boost.addedWhileCasting * seconds
 		}
-		if !boosted || !(added > 0) {
+		if !boosted {
 			added = 0
 		}
 		regen.boosted = append(regen.boosted, added)

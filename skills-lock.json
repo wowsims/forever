@@ -40,7 +40,7 @@
     "wowsims-core-mechanics": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "243049978523a51568741011fbe20cf420f43d596deac9e0b7e8b318403f849c"
+      "computedHash": "2d3209be7f847feafc7f49d6eade4484e1470fe24be222e76dbacd71d9e543e4"
     },
     "wowsims-db-pipeline": {
       "source": "./.github/skills",

@@ -3,7 +3,6 @@ package stats
 import (
 	"fmt"
 	"math"
-	"math/bits"
 	"slices"
 )
 
@@ -123,10 +122,8 @@ type StatDependencyManager struct {
 	deps      []*StatDependency
 	finalized bool
 
-	// Once finalized, each stat's set of the stats the dependencies carry its value to, its own included,
-	// and the dependencies, in order, that write to one of them, enabled or not.
-	downstream     [SimStatsLen]uint64
-	downstreamDeps [SimStatsLen][]*StatDependency
+	reach     [SimStatsLen]StatSet           // Once finalized, the stats the dependencies carry each stat's value to, its own included.
+	reachDeps [SimStatsLen][]*StatDependency // Once finalized, the dependencies, in order, that write into each stat's reach, enabled or not.
 }
 
 func NewStatDependencyManager() StatDependencyManager {
@@ -273,17 +270,17 @@ func (sdm *StatDependencyManager) FinalizeStatDeps() {
 	sdm.finalized = true
 
 	// The sort puts every dependency into a stat before those out of it, so one pass carries a value all the way.
-	for root := range sdm.downstream {
-		set := uint64(1) << root
+	for root := range sdm.reach {
+		reach := StatSet(1) << root
 		for _, dep := range sdm.deps {
-			if set&(1<<dep.src) != 0 {
-				set |= 1 << dep.dst
+			if reach.Has(dep.src) {
+				reach |= 1 << dep.dst
 			}
 		}
-		sdm.downstream[root] = set
+		sdm.reach[root] = reach
 		for _, dep := range sdm.deps {
-			if set&(1<<dep.dst) != 0 {
-				sdm.downstreamDeps[root] = append(sdm.downstreamDeps[root], dep)
+			if reach.Has(dep.dst) {
+				sdm.reachDeps[root] = append(sdm.reachDeps[root], dep)
 			}
 		}
 	}
@@ -306,17 +303,15 @@ func (sdm *StatDependencyManager) ApplyStatDependenciesInPlace(s *Stats) {
 	applyDeps(sdm.deps, s)
 }
 
-// Recomputes in s the stats the dependencies carry root's value to, each as ApplyStatDependencies on
-// withoutDeps would leave it, and returns them as a set. The rest of s must hold that result already, and
-// the manager must be finalized.
-func (sdm *StatDependencyManager) ApplyStatDependenciesFrom(root Stat, withoutDeps *Stats, s *Stats) uint64 {
-	set := sdm.downstream[root]
-	for rest := set; rest != 0; rest &= rest - 1 {
-		k := bits.TrailingZeros64(rest)
+// Recomputes in s the stats in root's reach, each as ApplyStatDependencies on withoutDeps would leave it,
+// and returns the reach. The rest of s must hold that result already, and the manager must be finalized.
+func (sdm *StatDependencyManager) ApplyStatDependenciesFrom(root Stat, withoutDeps *Stats, s *Stats) StatSet {
+	reach := sdm.reach[root]
+	for k := range reach.All() {
 		s[k] = withoutDeps[k]
 	}
-	applyDeps(sdm.downstreamDeps[root], s)
-	return set
+	applyDeps(sdm.reachDeps[root], s)
+	return reach
 }
 
 func applyDeps(deps []*StatDependency, s *Stats) {

@@ -475,7 +475,8 @@ func (unit *Unit) NewGenericMetric(actionID ActionID) *ResourceMetrics {
 	return unit.Metrics.NewResourceMetrics(actionID, proto.ResourceType_ResourceTypeGenericResource)
 }
 
-type splitActionMetrics struct {
+// A spell split's entry in the unit's metrics, with the action ID it was looked up by.
+type splitMetricsEntry struct {
 	actionID ActionID
 	metrics  *ActionMetrics
 }
