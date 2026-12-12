@@ -1,6 +1,8 @@
 package mage
 
 import (
+	"time"
+
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
@@ -302,13 +304,23 @@ func (mage *Mage) registerFingersOfFrost() {
 // gains an additional 7% of your spell damage, stacking up to 5 times. Frostbolt's chance is reduced for
 // ranks with shorter base cast times."
 //
-// The talent (11180) names no class mask, so the spells are checked here.
-// TODO: The game files state no reduction for Frostbolt ranks 1 to 4, the ranks under a 3 sec cast, so
-// every rank rolls the full chance.
+// The talent (11180) names no class mask, so the spells are checked here. A Frostbolt rank rolls the
+// talent's chance times its cast time over the top rank's, both less Improved Frostbolt: rank 1 rolls
+// 1.5/3 untalented and 1/2.5 with 5 points. Each rank then needs the top rank's cast time per stack.
 func (mage *Mage) registerWinterChill() {
 	if mage.Talents.WintersChill == 0 {
 		return
 	}
+
+	var talentReduction time.Duration
+	if mage.Talents.ImprovedFrostbolt > 0 {
+		talentReduction = -time.Duration(spellData.ImprovedFrostbolt.ValueAt(mage.Talents.ImprovedFrostbolt)) * time.Millisecond
+	}
+	topCast := spellData.Frostbolt.Highest().CastTime() - talentReduction
+	frostboltShare := make(map[int32]float64)
+	spellData.Frostbolt.Each(func(_ int32, rank *spelldata.Spell) {
+		frostboltShare[rank.ID] = min(1, float64(rank.CastTime()-talentReduction)/float64(topCast))
+	})
 
 	talentRank := spellData.WintersChill.Rank(mage.Talents.WintersChill)
 	debuff := spellData.WintersChillTriggered.Highest()
@@ -342,8 +354,9 @@ func (mage *Mage) registerWinterChill() {
 	trigger.Name = "Winter's Chill - Trigger"
 	trigger.Callback = core.CallbackOnSpellHitDealt
 	trigger.Outcome = core.OutcomeLanded
-	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-		return spellData.Frostbolt.Contains(spell)
+	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+		share, ok := frostboltShare[spell.SpellID]
+		return ok && (share >= 1 || sim.Proc(share, "Winter's Chill - Frostbolt Rank"))
 	}
 	mage.MakeProcTriggerAura(trigger)
 
