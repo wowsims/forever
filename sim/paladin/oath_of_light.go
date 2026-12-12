@@ -2,6 +2,7 @@ package paladin
 
 import (
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -24,10 +25,16 @@ type oathOfLight struct {
 func (paladin *Paladin) registerOathOfLight() {
 	rank := spellData.OathOfLight.Highest()
 
+	// TODO: Forever's class tuning for 16 December announces a Flash of Light bonus of 350, a Holy Shock
+	// bonus of 600 and no mana cost. The hand values go once the game files carry them.
+	spelldata.Announced(rank.ID, rank.EffectN(2).Average(), 175)
+	spelldata.Announced(rank.ID, rank.EffectN(3).Average(), 345)
+	spelldata.Announced(rank.ID, float64(rank.Power(dbcenums.POWER_MANA).CostPct), 8)
+
 	oath := &oathOfLight{
 		holyLight:    rank.EffectN(1).Average(),
-		flashOfLight: rank.EffectN(2).Average(),
-		holyShock:    rank.EffectN(3).Average(),
+		flashOfLight: 350,
+		holyShock:    600,
 	}
 	oath.auras = paladin.NewAllyAuraArray(func(target *core.Unit) *core.Aura {
 		return target.GetOrRegisterAura(core.Aura{
@@ -40,6 +47,8 @@ func (paladin *Paladin) registerOathOfLight() {
 
 	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Flags(core.SpellFlagAPL|core.SpellFlagHelpful))
 	config.ProcMask = core.ProcMaskEmpty
+	// TODO: The announced free cast, guarded at the top of registerOathOfLight.
+	config.ManaCost = core.ManaCostOptions{}
 	config.ClassSpellMask = SpellMaskOathOfLight
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		// One Oath per paladin: a new one replaces whatever was up.

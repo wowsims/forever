@@ -1554,7 +1554,10 @@ func TestGeneratedManaTideTotemRestoresItsMana(t *testing.T) {
 		t.Errorf("the totem stands for %v, want the cast's %v", aura.Duration, want)
 	}
 	tick := rowEffect(t, 1325257, dbcenums.A_PERIODIC_ENERGIZE)
-	mp5 := rowAmount(t, 1325257, dbcenums.A_PERIODIC_ENERGIZE) * 5000 / float64(tick.PeriodMs)
+	// TODO: the 1.25 is the 25% Forever's class tuning for 16 December announces, and the sim keeps
+	// whole mana per tick; it goes with the hand value in sim/core/buffs/totems.go once the game files
+	// carry it.
+	mp5 := math.Floor(1.25*rowAmount(t, 1325257, dbcenums.A_PERIODIC_ENERGIZE)) * 5000 / float64(tick.PeriodMs)
 
 	before := char.GetStats()[stats.MP5]
 	aura.Activate(sim)

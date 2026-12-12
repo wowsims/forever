@@ -2,6 +2,8 @@ package priest
 
 import (
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/buffs"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -36,6 +38,8 @@ func (priest *Priest) registerPowerWordShield() {
 	})
 	shieldAura := spelldata.AuraConfig(highest)
 	shieldAura.ActionID = shieldAura.ActionID.WithTag(1)
+	powerInfusionHealing := core.MultiplierFromPercent(
+		spellData.PowerInfusion.Highest().FirstAura(dbcenums.A_MOD_HEALING_DONE_PERCENT).BaseValue())
 
 	spellData.PowerWordShield.Each(func(_ int32, rank *spelldata.Spell) {
 		baseAbsorb := rank.AbsorbEffect()
@@ -53,9 +57,13 @@ func (priest *Priest) registerPowerWordShield() {
 			target = priest.healTarget(target)
 			priest.weakenedSoulAuras.Get(target).Activate(sim)
 			// A shield takes the spell's own modifiers (Improved Power Word: Shield), not healing done
-			// or healing taken.
+			// or healing taken. Power Infusion's healing done is the one exception: Forever's class
+			// tuning for 16 December announces that the shield takes it.
 			multiplier := spell.DamageMultiplier * spell.DamageMultiplierAdditive
 			strength = (baseAbsorb.Average() + spell.BonusCoefficient*spell.HealingPower(target)) * multiplier
+			if priest.HasActiveAuraWithTag(buffs.PowerInfusionsCategory) {
+				strength *= powerInfusionHealing
+			}
 			absorb := absorbs.Get(target)
 			gained := max(0, strength-absorb.ShieldStrength)
 			castBy[target.UnitIndex] = spell

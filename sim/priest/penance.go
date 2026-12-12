@@ -34,7 +34,8 @@ func (priest *Priest) registerPenance(_ int32, rank *spelldata.Spell) {
 		target = priest.healTarget(target)
 		var result *core.SpellResult
 		priest.withRenewedHopeBolt(target, spell, func() {
-			result = spell.CalcHealing(sim, target, healBolt.Roll(sim), spell.OutcomeHealingCrit)
+			// TODO: The announced +100% base healing, guarded in applyPenance.
+			result = spell.CalcHealing(sim, target, 2*healBolt.Roll(sim), spell.OutcomeHealingCrit)
 		})
 		// A bolt on the priest lands at once. The sim has no distance to an ally, so a bolt on one flies
 		// the enemy distance at the spell's speed.

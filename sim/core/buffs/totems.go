@@ -1,9 +1,23 @@
 package buffs
 
 import (
+	"slices"
+
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
+
+// TODO: Forever's class tuning for 16 December announces 25% more mana from Mana Tide Totem. The
+// shaman's talent and the party buff both build their aura from this copy. The hand value goes once
+// the game files carry it.
+func init() {
+	spelldata.Announced(manaTideTotemsSpell.ID, manaTideTotemsSpell.EffectN(1).BaseValue(), 290)
+	tuned := *manaTideTotemsSpell
+	tuned.Effects = slices.Clone(manaTideTotemsSpell.Effects)
+	tuned.Effects[0].BasePoints *= 1.25
+	manaTideTotemsSpell = &tuned
+	manaTideTotemsMeta.Spell = &tuned
+}
 
 // A caster's own copy of a rank of the totem, on the rank's buff spell.
 func NewSpellDataStrengthOfEarthTotemRankAura(unit *core.Unit, rank *spelldata.Spell) *core.Aura {

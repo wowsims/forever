@@ -198,10 +198,17 @@ func (warrior *Warrior) registerMortalStrike() {
 		return
 	}
 
+	// TODO: Forever's class tuning for 16 December announces that Mortal Strike deals 150% weapon damage.
+	// The flat 160 stays as the spell states it. The hand value goes once the game files carry it.
+	spelldata.Announced(mortalStrikeRank.ID, mortalStrikeRank.WeaponPercent()*100, 100)
+	spelldata.Announced(mortalStrikeRank.ID, mortalStrikeRank.EffectN(2).BaseValue(), 160)
+	const weaponShare = 1.5
+
 	config := spelldata.SpellConfig(&warrior.Unit, mortalStrikeRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		baseDamage := mortalStrikeRank.WeaponStrike(sim, spell, spell.Unit.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target)), 0)
+		weaponDamage := weaponShare * spell.Unit.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target))
+		baseDamage := mortalStrikeRank.WeaponStrike(sim, spell, weaponDamage, 0)
 		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
 
 		if !result.Landed() {
@@ -224,17 +231,23 @@ func (warrior *Warrior) registerSpearingStrike() {
 		return
 	}
 
+	// TODO: Forever's class tuning for 16 December announces that Spearing Strike generates 15 rage in
+	// place of its 15 rage cost. The cast gains the rage whether the strike lands or not. The hand value
+	// goes once the game files carry it.
+	spelldata.Announced(spearingStrikeRank.ID, spearingStrikeRank.Cost(), 15)
+	const rageGained = 15
+	rageMetrics := warrior.NewRageMetrics(core.ActionID{SpellID: spearingStrikeRank.ID})
+
 	config := spelldata.SpellConfig(&warrior.Unit, spearingStrikeRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
 	config.VersusBonus = &core.VersusBonus{Multiplier: spearingStrikeGiantMultiplier, MobTypes: []proto.MobType{proto.MobType_MobTypeGiant, proto.MobType_MobTypeDragonkin}}
+	config.RageCost = core.RageCostOptions{}
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		warrior.AddRage(sim, rageGained, rageMetrics)
+
 		baseDamage := spearingStrikeWeaponShare * spell.Unit.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target))
 
-		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
-
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
 	}
 
 	warrior.RegisterSpell(config)

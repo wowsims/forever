@@ -1,6 +1,8 @@
 package warrior
 
 import (
+	"time"
+
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
@@ -120,28 +122,60 @@ func (warrior *Warrior) registerEnrage() {
 		return
 	}
 
-	warrior.EnrageAura = warrior.GetOrRegisterAura(spelldata.AuraConfig(enrageBuff))
+	row := spellData.Enrage.Rank(warrior.Talents.Enrage)
 
-	// The sim's only Enrage buff spell states a flat 10. The percentage per rank is the talent's own
-	// ladder, which is what 12317's tooltip reads as $m1%.
-	warrior.EnrageAura.AttachMultiplicativePseudoStatBuff(
-		&warrior.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical],
-		spellData.Enrage.MultiplierAt(warrior.Talents.Enrage),
-	)
+	// TODO: Forever's class tuning for 16 December announces that a critical strike taken always Enrages,
+	// for 5% physical damage per talent rank. The hand value goes once the game files carry it.
+	spelldata.Announced(row.ID, float64(len(row.Effects)), 1)
+	spelldata.Announced(row.ID, float64(len(row.RefIDs)), 1)
+	spelldata.Announced(row.ID, row.EffectN(1).BaseValue(), 2*float64(warrior.Talents.Enrage))
+	spelldata.Announced(enrageBuff.ID, enrageBuff.EffectN(1).BaseValue(), 10)
+	critEnrage := core.MultiplierFromPercent(5 * float64(warrior.Talents.Enrage))
+
+	// The buff spell states a flat 10. The percentage per rank is the talent's own ladder, which is what
+	// 12317's tooltip reads as $m1%.
+	enrage := spellData.Enrage.MultiplierAt(warrior.Talents.Enrage)
+
+	physical := &warrior.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical]
+	active := enrage
+	warrior.EnrageAura = warrior.GetOrRegisterAura(spelldata.AuraConfig(enrageBuff))
+	warrior.EnrageAura.ApplyOnGain(func(_ *core.Aura, _ *core.Simulation) {
+		*physical *= active
+	})
+	warrior.EnrageAura.ApplyOnExpire(func(_ *core.Aura, _ *core.Simulation) {
+		*physical /= active
+	})
 
 	warrior.EnrageAura.NewExclusiveEffect("Enrage", true, core.ExclusiveEffect{Priority: spellData.Enrage.ValueAt(warrior.Talents.Enrage)})
 
+	// One Enrage is up at a time. A crit taken always gives the crit Enrage. Any other Enrage replaces a
+	// crit Enrage only when that has less than 3 s left.
+	apply := func(sim *core.Simulation, multiplier float64) {
+		if warrior.EnrageAura.IsActive() && active != multiplier {
+			warrior.EnrageAura.Deactivate(sim)
+		}
+		active = multiplier
+		warrior.EnrageAura.Activate(sim)
+	}
+
 	// Proc chance measurement in EV-0050. A landed spell hit of any school but physical rolls 25%, though the
-	// game files state 30% for it too. A swing rolls the talent's rate whatever its school. Chance(1) leaves
-	// core no roll of its own, so the one draw is made here. Damaging hits in EV-0123.
-	row := spellData.Enrage.Rank(warrior.Talents.Enrage)
+	// game files state 30% for it too. A swing rolls the talent's rate whatever its school. A crit taken
+	// does not roll. Chance(1) leaves core no roll of its own, so the one draw is made here. Damaging hits
+	// in EV-0123.
 	trigger := spelldata.ProcTrigger(&warrior.Character, row,
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			warrior.EnrageAura.Activate(sim)
+			if result.DidCrit() {
+				apply(sim, critEnrage)
+			} else if active != critEnrage || warrior.EnrageAura.RemainingDuration(sim) < 3*time.Second {
+				apply(sim, enrage)
+			}
 			warrior.activateGoreDrinker(sim)
 		}, spelldata.Chance(1))
 	trigger.Name = "Enrage - Trigger"
-	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+		if result.DidCrit() {
+			return true
+		}
 		chance := row.StatedChance()
 		if spell.SpellSchool != core.SpellSchoolPhysical && !spell.ProcMask.Matches(core.ProcMaskWhiteHit) {
 			chance = 0.25
