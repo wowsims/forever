@@ -17,6 +17,7 @@ validations (§What fails silently). The rulings the code follows are in `refere
 | ---------------------------------------- | ----------------------------------------------------------------------------------- |
 | `sim/core/apl.go`                        | parsing, the validations per line, `getStats`, the cast-end pass                    |
 | `sim/core/apl_action.go`                 | the action switch, condition resolution and pruning                                 |
+| `sim/core/apl_pass.go`                   | which lines and conditions a rotation pass reads: `readyInPass`, `passGate`         |
 | `sim/core/apl_value.go`                  | the value switch, `APLValue` and `DefaultAPLValueImpl`                              |
 | `sim/core/apl_helpers.go`                | `GetAPLSpell`, `GetAPLAura`, `GetAPLDot`: id lookups and their warnings             |
 | `sim/core/apl_values_spell.go`           | spell values; `apl_values_aura.go`, `apl_values_dot.go` and the rest by topic       |
@@ -59,8 +60,8 @@ A value or action reaches the rotation and the kind picker in five places, all i
   changes, such as `inSequence` or `lookLine`. The list reaches inner values only through `GetInnerValues`, so a value
   field outside them needs its own case, as Multiple CD Usages' offset has. A class's own value is never on the list.
   Spell Expected DPET is on it, so its calculators follow `wowsims-abilities-auras` §An ability. `foldConstants`
-  (`sim/core/apl_values_operators.go`) marks the values that read the same at any time, which every walk leaves
-  unread. A new value falls to its `default` and is never one.
+  (`sim/core/apl_values_operators.go`) marks the values that read the same at any time, which IsReady and every pass
+  leave unread. A new value falls to its `default` and is never one.
 - **A field reads its value through `coerceTo`** (`apl_values_operators.go`). It leaves out a computed value it cannot
   read as the field's type, such as yes/no as a duration or text as a number. It logs a "Cannot read" warning. Move,
   Move Duration, Wait, Wait Until and a prepull Do At then drop the line with a warning of their own.

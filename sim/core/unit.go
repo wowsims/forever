@@ -71,7 +71,7 @@ type Unit struct {
 	reactionTimeMin time.Duration // The reaction the settings give.
 	reactionDrawnAt time.Duration // The instant ReactionTime was drawn at.
 
-	// Counts the changes spell mods make to the GCD of the unit's spells. The rotation's walks build their line lists
+	// Counts the changes spell mods make to the GCD of the unit's spells. A rotation pass builds its line lists
 	// again when it changes, so code that sets a spell's DefaultCast.GCD after the rotation is built calls updateGCD.
 	gcdChanges uint32
 

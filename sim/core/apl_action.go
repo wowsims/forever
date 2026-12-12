@@ -2,7 +2,6 @@ package core
 
 import (
 	"fmt"
-	"slices"
 
 	"github.com/wowsims/forever/sim/core/proto"
 )
@@ -14,20 +13,9 @@ type APLAction struct {
 	entryPath string // The path of the config entry the action runs for; empty outside APL rotations.
 	rot       *APLRotation
 
-	timerGate        *Spell                   // The cast's spell when a pass may pass over the action on its timers without reading the condition.
-	sequenceGate     *APLActionStrictSequence // The Strict Sequence a pass may pass over while the GCD runs, without reading the condition.
-	groupGate        *APLActionGroupReference // The group reference a pass may pass over when the GCD passes over all its actions.
-	timerGateCanCast []*Spell                 // The spells whose Can Cast the condition reads. With any, only the GCD passes the action over.
-	gateExtras       *gateExtras              // Set for the few gates that read more than timers, apart so the struct stays small.
-
-	neverReady    bool // The condition is a constant false, or the action runs a group with no actions.
-	skipCondition bool // The condition is a constant true, so it goes unread.
-}
-
-// What a gate reads beyond the unit's timers.
-type gateExtras struct {
-	expects []*APLValueSpellExpectedDpet // The expected damage the condition reads, which logs and runs the target's absorbs.
-	dots    *APLActionStrictMultidot     // The Strict Multidot a pass may pass over while its dots are up on every target it reads.
+	gate          *passGate // What a rotation pass reads to find the action waiting without reading its condition (apl_pass.go).
+	neverReady    bool      // The condition is a constant false, or the action runs a group with no actions.
+	skipCondition bool      // The condition is a constant true, so it goes unread.
 }
 
 func (action *APLAction) Finalize(rot *APLRotation) {
@@ -51,163 +39,9 @@ func (action *APLAction) conditionHolds(sim *Simulation) bool {
 	return !action.neverReady && (action.condition == nil || action.skipCondition || action.condition.GetBool(sim))
 }
 
-// IsReady for a pass over the priority list or a group. A cast that waits on the GCD or its cooldown beyond the
-// spell queue window is not ready, nor is a Strict Sequence that waits on the GCD, so its condition goes unread
-// when reading it changes no state. A group reference reads its actions the same way. Other walks call IsReady,
-// which skips only a constant condition, so a walk ahead of a Strict Sequence dropping its queued spell fills the
-// variable caches.
-func (action *APLAction) readyInPass(sim *Simulation) bool {
-	if spell := action.timerGate; spell != nil && action.waitsOnTimers(sim, spell) && (action.gateExtras == nil || action.expectsUnseen(sim)) {
-		return false
-	}
-	if sequence := action.sequenceGate; sequence != nil && action.sequenceWaitsOnGCD(sim, sequence) &&
-		(action.gateExtras == nil || action.expectsUnseen(sim)) {
-		return false
-	}
-	if group, ok := action.impl.(*APLActionGroupReference); ok {
-		return action.conditionHolds(sim) && group.readyInPass(sim)
-	}
-	return action.IsReady(sim)
-}
-
-// Whether the expected damage the condition reads would leave no trace: the sim does not log, where each one logs
-// its damage, and no target has a damage taken modifier, where an absorb would take it off its shield.
-func (action *APLAction) expectsUnseen(sim *Simulation) bool {
-	if action.gateExtras.expects == nil {
-		return true
-	}
-	if sim.Log != nil {
-		return false
-	}
-	for _, value := range action.gateExtras.expects {
-		if target := value.targetRef.Get(); target != nil && len(target.DynamicDamageTakenModifiers) > 0 {
-			return false
-		}
-	}
-	return true
-}
-
-// The GCD and cooldown checks CanQueue starts with. For a spell that starts the GCD, a Can Cast the condition
-// reads stops at the same GCD check, ahead of the cost check that writes the spell's current cost. A Strict
-// Multidot also waits while its dots are up, unless the condition reads a Can Cast, which would reach the cost check.
-func (action *APLAction) waitsOnTimers(sim *Simulation, spell *Spell) bool {
-	if spell.DefaultCast.GCD > 0 && spell.Unit.GCD.TimeToReady(sim) > MaxSpellQueueWindow {
-		return action.canCastStopsAtGCD()
-	}
-	return len(action.timerGateCanCast) == 0 && (spell.rotationTimeToReady(sim) > MaxSpellQueueWindow ||
-		action.gateExtras != nil && action.gateExtras.dots != nil && action.gateExtras.dots.dotsUp(sim))
-}
-
-// The GCD check a Strict Sequence's IsReady starts with. Its IsReady clears inSequence, which a false condition
-// leaves as it is, so the sequence is passed over only while inSequence is clear.
-func (action *APLAction) sequenceWaitsOnGCD(sim *Simulation, sequence *APLActionStrictSequence) bool {
-	unit := sequence.unit
-	return !unit.Rotation.inSequence && unit.GCD.TimeToReady(sim) > MaxSpellQueueWindow && action.canCastStopsAtGCD()
-}
-
-// Whether every Can Cast the condition reads stops at its GCD check while the GCD runs.
-func (action *APLAction) canCastStopsAtGCD() bool {
-	for _, canCast := range action.timerGateCanCast {
-		if canCast.DefaultCast.GCD <= 0 {
-			return false
-		}
-	}
-	return true
-}
-
-// Whether a walk finds the action not ready whenever the unit's GCD runs beyond the spell queue window, reading only
-// what changes no state: a line never ready, a cast on its timer gate, or a group reference whose actions all are.
-func (action *APLAction) passedOverOnBusyGCD(unit *Unit) bool {
-	if action.neverReady {
-		return true
-	}
-	// Whether reading the expected damage leaves a trace is known only at the walk.
-	if action.gateExtras != nil && action.gateExtras.expects != nil {
-		return false
-	}
-	if group := action.groupGate; group != nil {
-		return group.group != nil && action.canCastStopsAtGCD() && !slices.ContainsFunc(group.group.actions, func(groupAction *APLAction) bool {
-			return !groupAction.passedOverOnBusyGCD(unit)
-		})
-	}
-	spell := action.timerGate
-	return spell != nil && spell.Unit == unit && spell.DefaultCast.GCD > 0 && action.canCastStopsAtGCD()
-}
-
-// The indices of the actions a walk reads: all but those neverReady and, while the unit's GCD runs beyond the
-// spell queue window, those passedOverOnBusyGCD. Nothing a walk reads starts the GCD, so it stays beyond the
-// window through the walk. The lists are built again after a spell mod changes the GCD of one of the unit's spells.
-type walkLines struct {
-	ready   []int
-	busy    []int
-	changes uint32
-	built   bool
-}
-
-func (lines *walkLines) get(unit *Unit, actions []*APLAction, busy bool) []int {
-	if !lines.built || lines.changes != unit.gcdChanges {
-		lines.ready, lines.busy = lines.ready[:0], lines.busy[:0]
-		for i, action := range actions {
-			if action.neverReady {
-				continue
-			}
-			lines.ready = append(lines.ready, i)
-			if !action.passedOverOnBusyGCD(unit) {
-				lines.busy = append(lines.busy, i)
-			}
-		}
-		lines.changes, lines.built = unit.gcdChanges, true
-	}
-	return Ternary(busy, lines.busy, lines.ready)
-}
-
-// Gives a cast, a Multidot, a Strict Sequence or a group reference whose condition changes no state its timer gate.
-// Runs once the rotation is built, as a group reference replaces its group's conditions while it finalizes.
-func (action *APLAction) setTimerGate() {
-	var spell *Spell
-	var sequence *APLActionStrictSequence
-	var group *APLActionGroupReference
-	var unit *Unit
-	var canCast []*Spell
-	var expects []*APLValueSpellExpectedDpet
-	var dots *APLActionStrictMultidot
-	switch impl := action.impl.(type) {
-	case *APLActionCastSpell:
-		spell, unit = impl.spell, impl.spell.Unit
-	case *APLActionCastFriendlySpell:
-		spell, unit = impl.spell, impl.spell.Unit
-	case *APLActionMultidot, *APLActionStrictMultidot:
-		// Each target's cast waits on the same timers. The max overlap is read ahead of them.
-		spell = castSpellOf(impl)
-		unit = spell.Unit
-		for _, value := range impl.GetAPLValues() {
-			if !readOnlyValue(value, unit, &canCast, &expects) {
-				return
-			}
-		}
-		dots, _ = impl.(*APLActionStrictMultidot)
-	case *APLActionStrictSequence:
-		// A sequence that casts nothing does not wait on the GCD.
-		if len(impl.subactionSpells) == 0 {
-			return
-		}
-		sequence, unit = impl, impl.unit
-	case *APLActionGroupReference:
-		group, unit = impl, impl.rot.unit
-	default:
-		return
-	}
-	if action.condition != nil && !readOnlyValue(action.condition, unit, &canCast, &expects) {
-		return
-	}
-	action.timerGate, action.sequenceGate, action.groupGate, action.timerGateCanCast = spell, sequence, group, canCast
-	if expects != nil || dots != nil {
-		action.gateExtras = &gateExtras{expects: expects, dots: dots}
-	}
-}
-
-// Sets up the faster reads of the action's own condition and values once the rotation is finalized.
-func (action *APLAction) foldConstants() {
+// Marks a constant condition as neverReady or skipCondition, and sets up the constant reads of the action's
+// values (foldConstants). Runs once the rotation is finalized.
+func (action *APLAction) foldCondition() {
 	for _, value := range action.impl.GetAPLValues() {
 		foldConstants(value)
 	}

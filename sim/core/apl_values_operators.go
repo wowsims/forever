@@ -1110,9 +1110,9 @@ func (rot *APLRotation) newValueNot(config *proto.APLValueNot, _ *proto.UUID, gr
 	}
 }
 
-// Whether the value reads the same at any time, and so may go unread. Sets up the faster reads of the And, Or and
-// Compare values under it: an And or Or reads only the values a constant does not decide, and a Compare keeps a
-// constant right side. Runs once the rotation is finalized, as finalizing still swaps values in the tree.
+// Whether the value reads the same at any time, and so may go unread. Under it, an And or Or is set to read only
+// the values a constant does not decide, and a Compare keeps a constant right side. Runs once the rotation is
+// finalized, as finalizing still swaps values in the tree.
 //
 // A constant is a Const, a variable holding one, a Not, a Coerced or an arithmetic of constants, a Compare of
 // two, or an And or Or that a constant decides before any other value is read. Each of these reads only its

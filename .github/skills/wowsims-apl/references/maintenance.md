@@ -19,7 +19,7 @@ Re-derive a claim before repeating it:
 | You changed…                                                       | Update                                                                    |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
 | the value or action switch, a constructor's nil path, `valueKinds` | "Values and actions"; a value's or action's rule: `references/rulings.md` |
-| `readOnlyValue`, `setTimerGate`, `walkLines`                       | "Values and actions", `wowsims-abilities-auras` §An ability               |
+| `readOnlyValue`, `sim/core/apl_pass.go`                            | "Values and actions", `wowsims-abilities-auras` §An ability               |
 | a lookup's warning, condition resolution, a preset loader          | "What fails silently"                                                     |
 | the pick at the cast end, `readLanding`, `Spell Is Casting`        | `docs/rotation.md`, "Timing"                                              |
 | `APLActionCastSpell.IsReady`, the reaction-time reads              | "Timing"                                                                  |
