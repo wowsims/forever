@@ -77,7 +77,7 @@ func (paladin *Paladin) registerSealOfCommand(_ int32, rank *spelldata.Spell) {
 		baseDamage += coefficient * spell.VersusStat(target, stats.SpellDamage)
 
 		result := spell.CalcDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialHitAndCrit)
-		dealAfterBatch(sim, spell, result)
+		paladin.dealAfterBatch(sim, spell, result)
 	}
 	procSpell := paladin.RegisterSpell(procConfig)
 	echoSpell := paladin.registerEchoHit(procConfig, echoOfCommandID)
