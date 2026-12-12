@@ -38,8 +38,11 @@ func (priest *Priest) registerPowerWordShield() {
 	})
 	shieldAura := spelldata.AuraConfig(highest)
 	shieldAura.ActionID = shieldAura.ActionID.WithTag(1)
-	powerInfusionHealing := core.MultiplierFromPercent(
-		spellData.PowerInfusion.Highest().FirstAura(dbcenums.A_MOD_HEALING_DONE_PERCENT).BaseValue())
+	// TODO: the shield taking Power Infusion is announced for 16 December. Should the game files give
+	// Power Infusion a third effect for it, the hand multiplier below goes.
+	powerInfusion := spellData.PowerInfusion.Highest()
+	spelldata.Announced(powerInfusion.ID, float64(len(powerInfusion.Effects)), 2)
+	powerInfusionHealing := core.MultiplierFromPercent(powerInfusion.FirstAura(dbcenums.A_MOD_HEALING_DONE_PERCENT).BaseValue())
 
 	spellData.PowerWordShield.Each(func(_ int32, rank *spelldata.Spell) {
 		baseAbsorb := rank.AbsorbEffect()

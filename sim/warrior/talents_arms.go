@@ -199,16 +199,15 @@ func (warrior *Warrior) registerMortalStrike() {
 	}
 
 	// TODO: Forever's class tuning for 16 December announces that Mortal Strike deals 150% weapon damage.
-	// The flat 160 stays as the spell states it. The hand value goes once the game files carry it.
+	// The percent scales the flat 160 too, as a weapon percent does in game (EV-0101). The hand value
+	// goes once the game files carry it.
 	spelldata.Announced(mortalStrikeRank.ID, mortalStrikeRank.WeaponPercent()*100, 100)
-	spelldata.Announced(mortalStrikeRank.ID, mortalStrikeRank.EffectN(2).BaseValue(), 160)
 	const weaponShare = 1.5
 
 	config := spelldata.SpellConfig(&warrior.Unit, mortalStrikeRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		weaponDamage := weaponShare * spell.Unit.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target))
-		baseDamage := mortalStrikeRank.WeaponStrike(sim, spell, weaponDamage, 0)
+		baseDamage := weaponShare * mortalStrikeRank.WeaponStrike(sim, spell, spell.Unit.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target)), 0)
 		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
 
 		if !result.Landed() {
