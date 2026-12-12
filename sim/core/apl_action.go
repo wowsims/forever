@@ -13,8 +13,9 @@ type APLAction struct {
 	entryPath string // The path of the config entry the action runs for; empty outside APL rotations.
 	rot       *APLRotation
 
-	timerGate        *Spell   // The cast's spell when a pass may pass over the action on its timers without reading the condition.
-	timerGateCanCast []*Spell // The spells whose Can Cast the condition reads. With any, only the GCD passes the action over.
+	timerGate        *Spell                   // The cast's spell when a pass may pass over the action on its timers without reading the condition.
+	sequenceGate     *APLActionStrictSequence // The Strict Sequence a pass may pass over while the GCD runs, without reading the condition.
+	timerGateCanCast []*Spell                 // The spells whose Can Cast the condition reads. With any, only the GCD passes the action over.
 }
 
 func (action *APLAction) Finalize(rot *APLRotation) {
@@ -34,10 +35,14 @@ func (action *APLAction) IsReady(sim *Simulation) bool {
 }
 
 // IsReady for a pass over the priority list or a group. A cast that waits on the GCD or its cooldown beyond the
-// spell queue window is not ready, so its condition goes unread when reading it changes no state. Only these
+// spell queue window is not ready, nor is a Strict Sequence that waits on the GCD, so its condition goes unread
+// when reading it changes no state. Only these
 // walks skip a condition, so a walk ahead of a Strict Sequence dropping its queued spell fills the variable caches.
 func (action *APLAction) readyInPass(sim *Simulation) bool {
 	if spell := action.timerGate; spell != nil && action.waitsOnTimers(sim, spell) {
+		return false
+	}
+	if sequence := action.sequenceGate; sequence != nil && action.sequenceWaitsOnGCD(sim, sequence) {
 		return false
 	}
 	return action.IsReady(sim)
@@ -47,33 +52,53 @@ func (action *APLAction) readyInPass(sim *Simulation) bool {
 // reads stops at the same GCD check, ahead of the cost check that writes the spell's current cost.
 func (action *APLAction) waitsOnTimers(sim *Simulation, spell *Spell) bool {
 	if spell.DefaultCast.GCD > 0 && spell.Unit.GCD.TimeToReady(sim) > MaxSpellQueueWindow {
-		for _, canCast := range action.timerGateCanCast {
-			if canCast.DefaultCast.GCD <= 0 {
-				return false
-			}
-		}
-		return true
+		return action.canCastStopsAtGCD()
 	}
 	return len(action.timerGateCanCast) == 0 && spell.rotationTimeToReady(sim) > MaxSpellQueueWindow
 }
 
-// Gives a cast whose condition changes no state its timer gate. Runs once the rotation is built, as a group
+// The GCD check a Strict Sequence's IsReady starts with. Its IsReady clears inSequence, which a false condition
+// leaves as it is, so the sequence is passed over only while inSequence is clear.
+func (action *APLAction) sequenceWaitsOnGCD(sim *Simulation, sequence *APLActionStrictSequence) bool {
+	unit := sequence.unit
+	return !unit.Rotation.inSequence && unit.GCD.TimeToReady(sim) > MaxSpellQueueWindow && action.canCastStopsAtGCD()
+}
+
+// Whether every Can Cast the condition reads stops at its GCD check while the GCD runs.
+func (action *APLAction) canCastStopsAtGCD() bool {
+	for _, canCast := range action.timerGateCanCast {
+		if canCast.DefaultCast.GCD <= 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// Gives a cast or a Strict Sequence whose condition changes no state its timer gate. Runs once the rotation is built, as a group
 // reference replaces its group's conditions while it finalizes.
 func (action *APLAction) setTimerGate() {
 	var spell *Spell
+	var sequence *APLActionStrictSequence
+	var unit *Unit
 	switch impl := action.impl.(type) {
 	case *APLActionCastSpell:
-		spell = impl.spell
+		spell, unit = impl.spell, impl.spell.Unit
 	case *APLActionCastFriendlySpell:
-		spell = impl.spell
+		spell, unit = impl.spell, impl.spell.Unit
+	case *APLActionStrictSequence:
+		// A sequence that casts nothing does not wait on the GCD.
+		if len(impl.subactionSpells) == 0 {
+			return
+		}
+		sequence, unit = impl, impl.unit
 	default:
 		return
 	}
 	var canCast []*Spell
-	if action.condition != nil && !readOnlyValue(action.condition, spell.Unit, &canCast) {
+	if action.condition != nil && !readOnlyValue(action.condition, unit, &canCast) {
 		return
 	}
-	action.timerGate, action.timerGateCanCast = spell, canCast
+	action.timerGate, action.sequenceGate, action.timerGateCanCast = spell, sequence, canCast
 }
 
 // Whether a queued spell holds back the action's cast, which is then not ready whatever its condition says.
