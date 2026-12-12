@@ -9,7 +9,7 @@ import "slices"
 //   - A line that is never ready is left out, and a constant condition goes unread (neverReady and skipCondition,
 //     set by foldCondition). IsReady skips them too, as a constant reads the same unread.
 //   - While the GCD runs beyond the spell queue window, a pass reads only the lines that can go then (passLines).
-//     It leaves out a cast that starts the GCD and a group whose actions are all left out.
+//     It leaves out a cast whose pass gate finds it waiting on the GCD, and a group whose actions are all left out.
 //   - A pass gate finds a line waiting without reading its condition: a cast on its GCD or cooldown, a Strict
 //     Sequence on the GCD or a Strict Multidot whose dots are up (passGate). A line has one only when its condition
 //     changes no state (readOnlyValue), so the read it skips changes nothing.
