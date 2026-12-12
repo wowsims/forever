@@ -147,10 +147,11 @@ func (tp targetScaledProc) Proc(sim *Simulation, label string) bool {
 
 // PPMManager for static ProcMasks
 func (character *Character) NewLegacyPPMManager(ppm float64, procMask ProcMask) *DynamicProcManager {
-	dpm := character.newDynamicWeaponProcManager(ppm, 0, procMask)
+	build := character.weaponProcManagers(ppm)
+	dpm := build(0, procMask)
 
 	character.RegisterItemSwapCallback(AllWeaponSlots(), func(sim *Simulation, slot proto.ItemSlot) {
-		dpm = character.newDynamicWeaponProcManager(ppm, 0, procMask)
+		dpm = build(0, procMask)
 	})
 
 	return &dpm
@@ -292,36 +293,80 @@ func (character *Character) NewDynamicLegacyProcForWeapon(itemID int32, ppm floa
 }
 
 func (character *Character) newDynamicProcManagerWithDynamicProcMask(ppm float64, fixedProcChance float64, procMaskFn func() ProcMask) *DynamicProcManager {
-	dpm := character.newDynamicWeaponProcManager(ppm, fixedProcChance, procMaskFn())
+	build := character.weaponProcManagers(ppm)
+	dpm := build(fixedProcChance, procMaskFn())
 	character.RegisterItemSwapCallback(AllWeaponSlots(), func(sim *Simulation, slot proto.ItemSlot) {
-		dpm = character.newDynamicWeaponProcManager(ppm, fixedProcChance, procMaskFn())
+		dpm = build(fixedProcChance, procMaskFn())
 	})
 
 	return &dpm
 }
 
 func (character *Character) newDynamicProcManagerWithDynamicProcMaskDynamicProcChance(ppm float64, fixedProcChanceFn func(ProcMask) float64, procMaskFn func() ProcMask) *DynamicProcManager {
+	build := character.weaponProcManagers(ppm)
 	procMask := procMaskFn()
-	dpm := character.newDynamicWeaponProcManager(ppm, fixedProcChanceFn(procMask), procMask)
+	dpm := build(fixedProcChanceFn(procMask), procMask)
 	character.RegisterItemSwapCallback(AllWeaponSlots(), func(sim *Simulation, slot proto.ItemSlot) {
 		procMask := procMaskFn()
-		dpm = character.newDynamicWeaponProcManager(ppm, fixedProcChanceFn(procMask), procMask)
+		dpm = build(fixedProcChanceFn(procMask), procMask)
 	})
 
 	return &dpm
 }
 
+// What newDynamicWeaponProcManager builds a manager from besides the rate: the speed each hand's
+// hits roll on, and the chance and mask it is given.
+type weaponProcInputs struct {
+	mhSpeed, ohSpeed, rangedSpeed float64
+	rangedOnly                    bool
+	fixedProcChance               float64
+	procMask                      ProcMask
+}
+
+func (character *Character) weaponProcInputs(fixedProcChance float64, procMask ProcMask) weaponProcInputs {
+	aa := &character.AutoAttacks
+	in := weaponProcInputs{
+		mhSpeed:         aa.mh.SwingSpeed,
+		ohSpeed:         aa.offHandProcSpeed(),
+		rangedSpeed:     aa.ranged.SwingSpeed,
+		fixedProcChance: fixedProcChance,
+		procMask:        procMask,
+	}
+	if !aa.AutoSwingMelee && !aa.AutoSwingRanged {
+		// With no auto attack, only ranged hits roll, on the ranged slot's weapon speed: a caster's wand shots.
+		in.rangedOnly = true
+		in.rangedSpeed = character.WeaponFromRanged().SwingSpeed
+	}
+	return in
+}
+
+// Builds the weapon managers for one rate, each set of inputs once: a manager holds no state, and
+// weapon swaps go back and forth between a few sets.
+func (character *Character) weaponProcManagers(ppm float64) func(fixedProcChance float64, procMask ProcMask) DynamicProcManager {
+	built := map[weaponProcInputs]DynamicProcManager{}
+	return func(fixedProcChance float64, procMask ProcMask) DynamicProcManager {
+		in := character.weaponProcInputs(fixedProcChance, procMask)
+		dpm, ok := built[in]
+		if !ok {
+			dpm = character.weaponProcManagerFrom(ppm, in)
+			built[in] = dpm
+		}
+		return dpm
+	}
+}
+
 func (character *Character) newDynamicWeaponProcManager(ppm float64, fixedProcChance float64, procMask ProcMask) DynamicProcManager {
+	return character.weaponProcManagerFrom(ppm, character.weaponProcInputs(fixedProcChance, procMask))
+}
+
+func (character *Character) weaponProcManagerFrom(ppm float64, in weaponProcInputs) DynamicProcManager {
+	fixedProcChance, procMask, rangedSpeed := in.fixedProcChance, in.procMask, in.rangedSpeed
 	if (ppm != 0) && (fixedProcChance != 0) {
 		panic("Cannot simultaneously specify both a ppm and a fixed proc chance!")
 	}
 
-	aa := character.AutoAttacks
-	rangedSpeed := aa.ranged.SwingSpeed
-	if !aa.AutoSwingMelee && !aa.AutoSwingRanged {
-		// With no auto attack, only ranged hits roll, on the ranged slot's weapon speed: a caster's wand shots.
+	if in.rangedOnly {
 		procMask &= ProcMaskRanged
-		rangedSpeed = character.WeaponFromRanged().SwingSpeed
 	}
 
 	dpm := DynamicProcManager{procMasks: make([]ProcMask, 0, 2), procChances: []DynamicProc{}}
@@ -343,8 +388,8 @@ func (character *Character) newDynamicWeaponProcManager(ppm float64, fixedProcCh
 		chances = append(chances, staticProc{chance: speed})
 	}
 
-	mergeOrAppend(aa.mh.SwingSpeed, procMask&^ProcMaskRanged&^ProcMaskMeleeOH) // "everything else", even if not explicitly flagged MH
-	mergeOrAppend(aa.offHandProcSpeed(), procMask&ProcMaskMeleeOH)
+	mergeOrAppend(in.mhSpeed, procMask&^ProcMaskRanged&^ProcMaskMeleeOH) // "everything else", even if not explicitly flagged MH
+	mergeOrAppend(in.ohSpeed, procMask&ProcMaskMeleeOH)
 	mergeOrAppend(rangedSpeed, procMask&ProcMaskRanged)
 
 	for i := range chances {
