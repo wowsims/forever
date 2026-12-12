@@ -51,7 +51,15 @@ func addOnyxia() {
 		},
 		AI: func() core.TargetAI { return &OnyxiaAI{} },
 	})
-	core.AddPresetEncounter("Onyxia", []string{"Onyxia's Lair/Onyxia"})
+	// The healing her tanks receive, overhealing included, the median over every tank class (EV-0294).
+	core.AddPresetEncounter("Onyxia", []string{"Onyxia's Lair/Onyxia"}).HealingModel = &proto.HealingModel{
+		Hps:               1337,
+		CadenceSeconds:    0.39,
+		CadenceVariation:  0.93,
+		AbsorbFrac:        0.036,
+		BurstWindow:       6,
+		InspirationUptime: 0.42,
+	}
 }
 
 type OnyxiaAI struct {

@@ -705,6 +705,7 @@ message PresetTarget {
 message PresetEncounter {
 	string path = 1;
 	repeated PresetTarget targets = 2;
+	HealingModel healing_model = 3; // The healing a tank receives in the encounter, which applying the preset gives a tank.
 }
 
 message ItemRandomSuffix {

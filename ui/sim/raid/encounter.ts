@@ -197,6 +197,12 @@ export class Encounter {
 		const { targets, zoneId, areaTypes } = presetChanges(this.sim.db, preset);
 		this.set({ targets });
 		if (zoneId && areaTypes) this.setAreaTypes(areaTypes, zoneId);
+		const healingModel = preset.healingModel;
+		if (healingModel) {
+			for (const player of this.sim.raid.getActivePlayers()) {
+				if (player.playerSpec.isTankSpec) player.setHealingModel(healingModel);
+			}
+		}
 	}
 
 	applyPresetTarget(preset: PresetTarget, index: number) {

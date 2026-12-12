@@ -46,7 +46,15 @@ func AddDefaultPresetEncounter() {
 		},
 		AI: nil,
 	})
+	// The tank specs' default healing model (ui/specs/warrior/protection/presets.ts).
 	core.AddPresetEncounter("Raid Target", []string{
 		"Default/Raid Target",
-	})
+	}).HealingModel = &proto.HealingModel{
+		Hps:               750,
+		CadenceSeconds:    0.7,
+		CadenceVariation:  1.4,
+		AbsorbFrac:        0.04,
+		BurstWindow:       6,
+		InspirationUptime: 0.7,
+	}
 }
