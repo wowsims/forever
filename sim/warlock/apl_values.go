@@ -138,7 +138,7 @@ func activeOn(spell *core.Spell, target *core.Unit) bool {
 	return (dot != nil && dot.IsActive()) || spell.RelatedAuraArrays.AnyActive(target)
 }
 
-// A spell as a rotation value reads it with activeOn. The debuff arrays come out of the spell's
+// A spell as a rotation value reads it, with activeOn's rule. The debuff arrays come out of the spell's
 // RelatedAuraArrays map once, as a value reads them every rotation pass and ranging over a map costs more
 // than the check.
 type debuffReading struct {
@@ -169,8 +169,7 @@ func (reading debuffReading) activeOn(target *core.Unit) bool {
 type APLValueWarlockAssignedCurseIsActive struct {
 	core.DefaultAPLValueImpl
 	target core.UnitReference
-	spell  *core.Spell
-	curse  debuffReading
+	curse  debuffReading // Holds no spell when no curse is assigned.
 }
 
 func (warlock *Warlock) newValueWarlockAssignedCurseIsActive(rot *core.APLRotation, config *proto.APLValueWarlockAssignedCurseIsActive) core.APLValue {
@@ -179,12 +178,9 @@ func (warlock *Warlock) newValueWarlockAssignedCurseIsActive(rot *core.APLRotati
 	if target.Get() == nil {
 		return nil
 	}
-	value := &APLValueWarlockAssignedCurseIsActive{
-		target: target,
-		spell:  warlock.GetAssignedCurse(),
-	}
-	if value.spell != nil {
-		value.curse = newDebuffReading(value.spell)
+	value := &APLValueWarlockAssignedCurseIsActive{target: target}
+	if curse := warlock.GetAssignedCurse(); curse != nil {
+		value.curse = newDebuffReading(curse)
 	}
 	return value
 }
@@ -194,14 +190,14 @@ func (x *APLValueWarlockAssignedCurseIsActive) Type() proto.APLValueType {
 }
 
 func (x *APLValueWarlockAssignedCurseIsActive) GetBool(sim *core.Simulation) bool {
-	return x.spell != nil && x.curse.activeOn(x.target.Get())
+	return x.curse.spell != nil && x.curse.activeOn(x.target.Get())
 }
 
 func (x *APLValueWarlockAssignedCurseIsActive) String() string {
-	if x.spell == nil {
+	if x.curse.spell == nil {
 		return "Is Assigned Curse Active (none)"
 	}
-	return fmt.Sprintf("Is Assigned Curse Active (%s)", x.spell.ActionID)
+	return fmt.Sprintf("Is Assigned Curse Active (%s)", x.curse.spell.ActionID)
 }
 
 type APLValueWarlockIsAssignedCurse struct {
