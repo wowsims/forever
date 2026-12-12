@@ -1110,19 +1110,19 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Eskhandar'sLeftClaw-18202"
  value: {
-  dps: 424.50357
-  tps: 1284.34979
-  dtps: 543.96061
-  hps: 56.2373
+  dps: 429.56682
+  tps: 1291.20794
+  dtps: 539.71766
+  hps: 55.73003
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Eskhandar'sRightClaw-18203"
  value: {
-  dps: 564.14196
-  tps: 1935.30236
-  dtps: 333.11853
-  hps: 53.93138
+  dps: 562.19924
+  tps: 1922.43432
+  dtps: 332.65435
+  hps: 54.1087
  }
 }
 dps_results: {
@@ -2460,10 +2460,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SpiritofEskhandar"
  value: {
-  dps: 424.73499
-  tps: 1316.30414
-  dtps: 555.76668
-  hps: 62.082
+  dps: 428.22308
+  tps: 1322.06973
+  dtps: 559.28898
+  hps: 62.70204
  }
 }
 dps_results: {
@@ -2973,10 +2973,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Vis'kagtheBloodletter-17075"
  value: {
-  dps: 568.02974
-  tps: 1908.30853
-  dtps: 326.14356
-  hps: 44.54372
+  dps: 563.35226
+  tps: 1878.46039
+  dtps: 326.16233
+  hps: 44.23872
  }
 }
 dps_results: {
@@ -3067,6 +3067,15 @@ dps_results: {
   tps: 1894.12372
   dtps: 327.6635
   hps: 46.37926
+ }
+}
+dps_results: {
+ key: "TestProtectionWarrior-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
+ value: {
+  dps: 565.16082
+  tps: 1884.21466
+  dtps: 324.40804
+  hps: 44.36707
  }
 }
 dps_results: {

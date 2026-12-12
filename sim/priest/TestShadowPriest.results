@@ -1531,6 +1531,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
+ value: {
+  dps: 824.58266
+  tps: 609.9112
+  dtps: 5.64171
+  hps: 99.74613
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-SecondWind-11819"
  value: {
   dps: 901.66447

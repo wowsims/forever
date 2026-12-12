@@ -182,14 +182,19 @@ describe('BulkItemPicker when the batch entry is swapped for an item the player 
 		expect(h.cell()).toBe(before);
 	});
 
-	it('marks the cell as equipped and non-removable in the commit that brings the worn item, and keeps it on the next unrelated bulk notification', () => {
+	it('refuses a swap to the ring the group shows as worn, and the batch cell stays removable', () => {
 		const h = mount();
+		const worn = { index: -1, item: WORN };
+		act(() =>
+			patchBulkState(h.player, {
+				pickerGroups: new Map(bulkState(h.player).pickerGroups).set(BulkSimItemSlot.ItemSlotFinger, [worn, { index: 0, item: BATCHED }]),
+			}),
+		);
 
 		act(() => createBulkGearData(h.player, BulkSimItemSlot.ItemSlotFinger, 0).equipItem(WORN));
-		expect(h.view()).toEqual({ equipped: true, removable: false });
 
-		act(() => patchBulkState(h.player, {}, ['items']));
-		expect(h.view()).toEqual({ equipped: true, removable: false });
+		expect(bulkState(h.player).pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)).toEqual([worn, { index: 0, item: BATCHED }]);
+		expect(document.querySelectorAll('[data-testid="item-picker-actions-btn"]')).toHaveLength(1);
 	});
 });
 
