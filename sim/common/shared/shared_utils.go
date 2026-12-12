@@ -755,10 +755,10 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 	if asProc && damage.DefenseTypeCore() == core.DefenseTypeMagic {
 		config.ProcMask = core.ProcMaskSpellDamage
 	}
-	config.DirectVariance = effect.DirectVariance()
+	config.PowerVariance = effect.PowerVariance()
 	// A split spell rolls once for every target it reaches (calcMultiTargetDamage), not once a hit.
 	if damage.SplitsDamage {
-		config.DirectVariance = 0
+		config.PowerVariance = 0
 	}
 
 	// Bound once per spell: binding the outcomes per cast would allocate.
@@ -788,7 +788,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 				dealOnArrival(sim, spell, target, calcMultiTargetDamage(sim, spell, target, creatureTypes, damage, effect, hitOutcome), onLanding)
 				return
 			}
-			single[0] = spell.CalcDamage(sim, target, effect.DirectAmount(sim), hitOutcome)
+			single[0] = spell.CalcDamage(sim, target, effect.Roll(sim), hitOutcome)
 			dealOneOnArrival(sim, spell, target, single, onLanding)
 		}
 		return config
@@ -814,7 +814,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 		case areaDot:
 			rolls = rolls[:0]
 			if effect != spelldata.NilEffect {
-				rolls = append(rolls, spell.CalcDamage(sim, target, effect.DirectAmount(sim), hitOutcome))
+				rolls = append(rolls, spell.CalcDamage(sim, target, effect.Roll(sim), hitOutcome))
 			}
 			reached := sim.Environment.ActiveTargetCount()
 			if damage.MaxTargets > 0 {
@@ -835,7 +835,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 		case effect == spelldata.NilEffect:
 			single[0] = spell.CalcOutcome(sim, target, applicationOutcome)
 		default:
-			single[0] = spell.CalcDamage(sim, target, effect.DirectAmount(sim), hitOutcome)
+			single[0] = spell.CalcDamage(sim, target, effect.Roll(sim), hitOutcome)
 		}
 		dealOneOnArrival(sim, spell, target, single, after)
 	}
@@ -985,7 +985,7 @@ func calcMultiTargetDamage(sim *core.Simulation, spell *core.Spell, target *core
 	case !effect.HitsAnArea():
 		keep := 1.0
 		return spell.CalcDamageOnEach(sim, units, outcome, func(sim *core.Simulation, _ *core.Spell) float64 {
-			damage := effect.DirectAmount(sim) * keep
+			damage := effect.Roll(sim) * keep
 			keep *= float64(effect.ChainAmp)
 			return damage
 		})
@@ -996,9 +996,7 @@ func calcMultiTargetDamage(sim *core.Simulation, spell *core.Spell, target *core
 	if row.MaxTargets == 0 {
 		spell.CapAreaDamage(core.AOECapMultiplierOf(len(units)))
 	}
-	results := spell.CalcDamageOnEach(sim, units, outcome, func(sim *core.Simulation, _ *core.Spell) float64 {
-		return effect.DirectAmount(sim)
-	})
+	results := spell.CalcDamageOnEach(sim, units, outcome, effect.RollPerTarget)
 	spell.UncapAreaDamage()
 	return results
 }
@@ -1007,9 +1005,7 @@ func calcMultiTargetDamage(sim *core.Simulation, spell *core.Spell, target *core
 // and divides the roll evenly among the targets it reaches. Otherwise each target rolls its own, and an
 // uncapped area takes the encounter's AoE cap.
 func calcMultiTargetDamageOnAll(sim *core.Simulation, spell *core.Spell, target *core.Unit, row *spelldata.Spell, effect *spelldata.Effect, outcome core.OutcomeApplier) core.SpellResultSlice {
-	roll := func(sim *core.Simulation, _ *core.Spell) float64 {
-		return effect.DirectAmount(sim)
-	}
+	roll := effect.RollPerTarget
 
 	if !effect.HitsAnArea() {
 		keep := 1.0
@@ -1247,12 +1243,12 @@ func spellDataProcHealSpell(character *core.Character, heal *spelldata.Spell, as
 		return spellDataProcHotSpell(character, heal, effect, config)
 	}
 
-	config.DirectVariance = effect.DirectVariance()
+	config.PowerVariance = effect.PowerVariance()
 	amount := func(sim *core.Simulation, target *core.Unit) float64 {
 		if effect.Type == dbcenums.E_HEAL_PCT {
 			return target.MaxHealth() * effect.Percent()
 		}
-		return effect.DirectAmount(sim)
+		return effect.Roll(sim)
 	}
 
 	cannotCrit := heal.CannotCrit()

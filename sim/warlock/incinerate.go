@@ -24,7 +24,7 @@ func (warlock *Warlock) registerIncinerateRank(rankedSpell *spelldata.Spell) *co
 	// Roll the damage and to hit, raised if any Immolate burns on the target, then land it after travel
 	// TODO: Confirm in game that the 25% raises the whole hit, spell power included.
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, incinerateHit.Average(), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, incinerateHit.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		if target.HasActiveAuraWithTag(immolateTag) {
 			scaleResult(sim, spell, result, immolateMult)
 		}

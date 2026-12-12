@@ -159,7 +159,7 @@ func init() {
 
 		config := spelldata.SpellConfig(&character.Unit, perfectedRow, spelldata.Melee(core.ProcMaskEmpty), spelldata.Proc(), spelldata.Triggered())
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMeleeSpecialHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMeleeSpecialHitAndCrit)
 			perfected.Activate(sim)
 		}
 		perfectForm := character.RegisterSpell(config)
@@ -199,7 +199,7 @@ func init() {
 		config := procSpellConfig(character, waxRow)
 		config.ProcMask = core.ProcMaskSpellDamage
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit))
+			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit))
 		}
 		wax := character.RegisterSpell(config)
 
@@ -234,7 +234,7 @@ func init() {
 
 		config := procSpellConfig(character, row)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeRangedHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeRangedHitAndCrit)
 		}
 		shadowbolt := character.RegisterSpell(config)
 
@@ -382,7 +382,7 @@ func init() {
 			damage := spelldata.MustFind(id).DamageEffect()
 			config := procSpellConfig(character, spelldata.MustFind(id))
 			config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-				spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit))
+				spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit))
 			}
 			bolts[i] = character.RegisterSpell(config)
 		}
@@ -415,7 +415,7 @@ func init() {
 		config := procSpellConfig(character, ignition)
 		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 11750}, proto.VersusEffectKind_VersusEffectKindDamage, ignition)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		}
 		fire := character.RegisterSpell(config)
 
@@ -533,7 +533,7 @@ func init() {
 
 		config := procSpellConfig(character, row)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMeleeSpecialHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMeleeSpecialHitAndCrit)
 		}
 		pierceHeart := character.RegisterSpell(config)
 
@@ -741,7 +741,7 @@ func init() {
 		}
 		fireConfig := procSpellConfig(character, row)
 		fireConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		}
 		fire := character.RegisterSpell(fireConfig)
 		frost := config.ApplyEffects
@@ -927,7 +927,7 @@ func init() {
 		chillConfig := spelldata.SpellConfig(&character.Unit, chillRow, spelldata.Melee(core.ProcMaskEmpty), spelldata.Proc(), spelldata.Triggered())
 		var chillOutcome core.OutcomeApplier
 		chillConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, chill.DirectAmount(sim), chillOutcome))
+			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, chill.Roll(sim), chillOutcome))
 		}
 		chillSpell := character.RegisterSpell(chillConfig)
 		chillOutcome = chillSpell.OutcomeMeleeSpecialHitAndCrit
@@ -951,7 +951,7 @@ func init() {
 		bolt := boltRow.DamageEffect()
 		boltConfig := procSpellConfig(character, boltRow)
 		boltConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, bolt.DirectAmount(sim), spell.OutcomeMagicHitAndCrit))
+			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, bolt.Roll(sim), spell.OutcomeMagicHitAndCrit))
 		}
 		frostbolt := character.RegisterSpell(boltConfig)
 

@@ -209,7 +209,7 @@ func init() {
 			if cannotCrit {
 				outcome = spell.OutcomeMagicHit
 			}
-			result := spell.CalcDamage(sim, target, damage.DirectAmount(sim), outcome)
+			result := spell.CalcDamage(sim, target, damage.Roll(sim), outcome)
 			spell.DealDamageAfterTravel(sim, result)
 		}
 		delivery := character.RegisterSpell(deliveryConfig)
@@ -258,7 +258,7 @@ func init() {
 		// No defense type in game files. A heal crits for the magic multiplier.
 		config.DefenseType = core.DefenseTypeMagic
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealHealing(sim, target, heal.DirectAmount(sim), spell.OutcomeHealingCrit)
+			spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeHealingCrit)
 		}
 		heroism := character.RegisterSpell(config)
 
@@ -289,7 +289,7 @@ func init() {
 		config := procSpellConfig(character, row)
 		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 260205}, proto.VersusEffectKind_VersusEffectKindDamage, triggerRow)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		}
 		ancientPower := character.RegisterSpell(config)
 
@@ -419,7 +419,7 @@ func init() {
 		config := procSpellConfig(character, row)
 		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 280032}, proto.VersusEffectKind_VersusEffectKindDamage, triggerRow)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		}
 		shock := character.RegisterSpell(config)
 

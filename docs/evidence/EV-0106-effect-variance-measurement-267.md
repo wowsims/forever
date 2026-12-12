@@ -1,12 +1,12 @@
 # EV-0106: EffectVariance is the full roll width
 
-- Claim: EffectVariance is the full width of a roll: spell-school hits and heals roll the whole amount, power included, by ±V/2, and Revenge Rank 1, a physical hit, fits a roll of the base by ±V before attack power.
+- Claim: EffectVariance is the full width of a roll: a spell-school hit or a heal spans its whole amount, power included, ± V/2, and Revenge Rank 1, a physical hit, fits a roll of the base by ±V before attack power.
 - Sources: Forever combat logs and Warcraft Logs heal groups; report codes not recorded
 - Game build: not recorded
 - Date: not recorded
 - Pull request: #267
 
-Each row compares the rule against the logged hit or heal width. The pull request adopts "whole amount ± V/2".
+Each row compares the logged hit or heal width with three widths.
 
 | Spell                                            | Data                           | Whole amount ± V/2 | Base ± V/2 | Base ± V  |
 | ------------------------------------------------ | ------------------------------ | ------------------ | ---------- | --------- |
@@ -14,11 +14,11 @@ Each row compares the rule against the logged hit or heal width. The pull reques
 | Flash of Light rank 1, one paladin, 4 groups     | 1,371 heals, 13–14 points wide | 13.2–13.3          | 10.8–10.9  | 21.5–21.8 |
 | Revenge rank 1 (22, V 0.154), fixed attack power | 186 hits, 5–6 wide             | about 9.5          | about 3.4  | 6.1       |
 
-- Wrath and Flash of Light fit the whole amount ± V/2.
+- Wrath and Flash of Light span the whole amount ± V/2.
 - Revenge, a physical hit, fits the base ± V.
 
-Moonfire's direct hit and the other heals point the same way. Over every Warcraft Logs heal group, the log-likelihoods
-are whole −316, base-only half −429 and base-only full −469.
+Moonfire's direct hit and the other heals point the same way. Over every Warcraft Logs heal group, a spread over the
+whole amount fits better than one over the base alone (log-likelihoods −316, −429 and −469).
 
 The heals rest on the Flash of Light groups and a few druid heals. Holy Strike is unmeasured.
 

@@ -211,10 +211,10 @@ type Effect struct {
 	// keeps the answer the same for an effect whose spell the store does not carry.
 	BaseLevel, MaxLevel int16
 
-	// EffectVariance, the full width of the roll: a spell-school hit or a heal lands within
-	// Variance/2 of its whole amount, power included (DirectVariance). Any other effect rolls
-	// |BasePoints| * Variance/2 either side of the base points, a physical hit rounded to a whole
-	// number, plus the per-level gain (Min, Max). Zero on an effect that does not roll.
+	// EffectVariance, the full width of the roll: every effect rolls |BasePoints| * Variance/2 either
+	// side of the base points, plus the per-level gain (Min, Max), and a spell-school hit or a heal
+	// also rolls the power it adds by Variance/2 either side, apart (PowerVariance). Zero on an effect
+	// that does not roll.
 	Variance float64
 
 	// EffectBonusCoefficient and BonusCoefficientFromAP: the share of spell power and attack power the

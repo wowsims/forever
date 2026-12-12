@@ -13,6 +13,7 @@ var FlashOfLightRankMap = spellData.FlashOfLight
 // Heals a friendly target for 299 to 333.
 func (paladin *Paladin) registerFlashOfLight(_ int32, rank *spelldata.Spell) {
 	heal := rank.HealEffect()
+	oathShare := paladin.oathOfLightShare(rank)
 
 	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing))
 	config.ClassSpellMask = SpellMaskFlashOfLight
@@ -20,9 +21,9 @@ func (paladin *Paladin) registerFlashOfLight(_ int32, rank *spelldata.Spell) {
 	config.ThreatMultiplier = 0.5
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		amount := heal.Average() + paladin.flashOfLightBonusHealing
+		amount := heal.Roll(sim) + paladin.flashOfLightBonusHealing
 		if paladin.hasOathOfLight(target) {
-			amount += paladin.oathOfLight.flashOfLight
+			amount += paladin.oathOfLight.flashOfLight * oathShare
 		}
 		spell.CalcAndDealHealing(sim, target, amount, spell.OutcomeHealingCrit)
 	}
