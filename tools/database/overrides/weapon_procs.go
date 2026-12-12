@@ -1433,6 +1433,14 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Abysswalker Greathammer: no proc row; a log fit not yet validated (EV-0286)",
 		Source:  "observed",
 	},
+	// Observed PPM in EV-0292.
+	{
+		ItemID:  17068,
+		SpellID: 1305398,
+		PPM:     2,
+		Reason:  "Deathbringer: no proc row; a log fit not yet validated (EV-0292)",
+		Source:  "observed",
+	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and
 	// none has been measured on this server. Replace each with a measured rate, its Source the id of a
 	// docs/evidence file, when logs exist.
@@ -1582,13 +1590,6 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 23689,
 		PPM:     2,
 		Reason:  "Darkmoon Card: Heroism: column reads 100",
-		Source:  "vanilla-carryover",
-	},
-	{
-		ItemID:  17068,
-		SpellID: 1305398,
-		PPM:     1, // TODO: Vanilla value - verify in-game
-		Reason:  "Deathbringer: no proc row",
 		Source:  "vanilla-carryover",
 	},
 	{
