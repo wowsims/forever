@@ -8,7 +8,7 @@ import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import { createSimStore, seedKeyed } from '@sim/state/sim_store';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { loadEquippedBulkItems } from './items';
+import { loadEquippedBulkItems, updateBulkItem } from './items';
 
 // `loadEquippedBulkItems` runs the real slot-eligibility helpers, so the fake item has to be a
 // real enough `Item`: only `type`, `id` and `classAllowlist` are read on this path.
@@ -20,6 +20,22 @@ const helm = {
 	item: { id: HELM_ID, type: ItemType.ItemTypeHead, classAllowlist: [] },
 	_item: { id: HELM_ID, name: 'Helm' },
 } as unknown as EquippedItem;
+const RING_ID = 2000;
+const OTHER_RING_ID = 2001;
+const ringSpec = ItemSpec.create({ id: RING_ID });
+const otherRingSpec = ItemSpec.create({ id: OTHER_RING_ID });
+const fakeRing = (id: number): EquippedItem => {
+	const ring = {
+		id,
+		item: { id, type: ItemType.ItemTypeFinger, classAllowlist: [] },
+		_item: { id, name: `Ring ${id}`, unique: false, limitCategory: 0 },
+		withDynamicStats: () => ring,
+	};
+	return ring as unknown as EquippedItem;
+};
+const ring = fakeRing(RING_ID);
+const otherRing = fakeRing(OTHER_RING_ID);
+const knownItems = [helm, ring, otherRing];
 
 let store: ReturnType<typeof createSimStore>;
 let equipped: Map<ItemSlot, EquippedItem | null>;
@@ -29,14 +45,17 @@ beforeEach(() => {
 	store = createSimStore();
 	seedKeyed(store, 'bulk', STORE_KEY, {
 		items: [],
-		pickerGroups: new Map<BulkSimItemSlot, readonly BulkPickerEntry[]>([[BulkSimItemSlot.ItemSlotHead, []]]),
+		pickerGroups: new Map<BulkSimItemSlot, readonly BulkPickerEntry[]>([
+			[BulkSimItemSlot.ItemSlotHead, []],
+			[BulkSimItemSlot.ItemSlotFinger, []],
+		]),
 		isRunning: false,
 		v: { settings: 0, items: 0 },
 	} as never);
 	equipped = new Map();
 	player = {
 		storeKey: STORE_KEY,
-		sim: { store, db: { lookupItemSpec: (spec: ItemSpec) => (spec.id === HELM_ID ? helm : null) } },
+		sim: { store, db: { lookupItemSpec: (spec: ItemSpec) => knownItems.find(item => item.id === spec.id) ?? null } },
 		getSpec: () => Spec.SpecDpsWarrior,
 		getClass: () => Class.ClassWarrior,
 		getPlayerSpec: () => PlayerSpecs.DpsWarrior,
@@ -71,5 +90,40 @@ describe('loadEquippedBulkItems', () => {
 				?.map(entry => entry.index),
 		).toEqual([0]);
 		expect(bulkState(player).items).toEqual([helmSpec]);
+	});
+
+	it('drops the batch spec of a ring worn in one finger slot, so the group shows the two worn rings only', () => {
+		patchBulkState(player, { items: [ringSpec], pickerGroups: new Map([[BulkSimItemSlot.ItemSlotFinger, [{ index: 0, item: ring }]]]) });
+		equipped.set(ItemSlot.ItemSlotFinger1, ring);
+		equipped.set(ItemSlot.ItemSlotFinger2, otherRing);
+
+		loadEquippedBulkItems(player);
+
+		expect(
+			bulkState(player)
+				.pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)
+				?.map(entry => entry.index),
+		).toEqual([-2, -1]);
+		expect(bulkState(player).items).toEqual([null]);
+	});
+});
+
+describe('updateBulkItem', () => {
+	it('drops a batch entry swapped to a worn ring', () => {
+		patchBulkState(player, {
+			items: [otherRingSpec],
+			pickerGroups: new Map([[BulkSimItemSlot.ItemSlotFinger, [{ index: 0, item: otherRing }]]]),
+		});
+		equipped.set(ItemSlot.ItemSlotFinger1, ring);
+		loadEquippedBulkItems(player);
+
+		updateBulkItem(player, 0, ringSpec);
+
+		expect(
+			bulkState(player)
+				.pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)
+				?.map(entry => entry.index),
+		).toEqual([-1]);
+		expect(bulkState(player).items).toEqual([null]);
 	});
 });

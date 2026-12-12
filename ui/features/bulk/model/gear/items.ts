@@ -100,6 +100,11 @@ export const updateBulkItem = (player: Player<any>, idx: number, newItem: ItemSp
 	});
 
 	patchBulkState(player, { items: batch, pickerGroups: groups }, ['items']);
+
+	const nowWorn = [...groups].some(([bulkSlot, entries]) =>
+		entries.some(entry => entry.index < 0 && redundantAddedIndices(bulkSlot, entries, entry.item).includes(idx)),
+	);
+	if (nowWorn) removeBulkItemByIndex(player, idx, true);
 };
 
 export const removeBulkItemByIndex = (player: Player<any>, idx: number, silent = false) => {

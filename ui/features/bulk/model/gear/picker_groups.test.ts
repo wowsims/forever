@@ -64,18 +64,33 @@ describe('addPickerEntry', () => {
 		expect(addPickerEntry(BulkSimItemSlot.ItemSlotHandWeapon, weapons, 1, item(7, { handType }))).toBe('duplicate');
 	});
 
-	it("evicts a batch copy of a newly equipped item, but keeps one that fills the group's other slot", () => {
-		const head = addAll(BulkSimItemSlot.ItemSlotHead, [
-			[0, item(7)],
-			[-1, item(7)],
-		]);
-		expect(order(head)).toEqual([-1]);
+	it.each([BulkSimItemSlot.ItemSlotHead, BulkSimItemSlot.ItemSlotFinger, BulkSimItemSlot.ItemSlotTrinket])(
+		'evicts a batch copy of a newly equipped item in group %s',
+		bulkSlot => {
+			const entries = addAll(bulkSlot, [
+				[0, item(7)],
+				[1, item(8)],
+				[-1, item(7)],
+				[-2, item(8)],
+			]);
+			expect(order(entries)).toEqual([-2, -1]);
+		},
+	);
 
-		const finger = addAll(BulkSimItemSlot.ItemSlotFinger, [
+	it('keeps a batch copy of an equipped one-handed weapon, which puts it in both hands', () => {
+		const weapons = addAll(BulkSimItemSlot.ItemSlotHandWeapon, [
 			[0, item(7)],
 			[-1, item(7)],
 		]);
-		expect(order(finger)).toEqual([-1, 0]);
+		expect(order(weapons)).toEqual([-1, 0]);
+	});
+
+	it('rejects a batch copy of an equipped ring, even when the ring is worn in one slot only', () => {
+		const finger = addAll(BulkSimItemSlot.ItemSlotFinger, [
+			[-1, item(7)],
+			[-2, item(8)],
+		]);
+		expect(addPickerEntry(BulkSimItemSlot.ItemSlotFinger, finger, 0, item(7))).toBe('duplicate');
 	});
 
 	it('re-adding an index moves it rather than duplicating it', () => {

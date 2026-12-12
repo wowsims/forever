@@ -32,16 +32,21 @@ const isDuplicateOfExisting = (bulkSlot: BulkSimItemSlot, entries: readonly Bulk
 	return entries.filter(entry => entry.item.id === item.id).length >= maxCopies;
 };
 
+// Whether a batch copy of a worn item stays: only a dual-wield one-hander, whose copy renders removable and is how the
+// batch puts it in both hands. A ring or trinket copy renders as one more locked equipped entry, so it goes.
+const keepsBatchCopyOfWorn = (bulkSlot: BulkSimItemSlot, item: EquippedItem): boolean =>
+	bulkSlot === BulkSimItemSlot.ItemSlotHandWeapon && canStackTwoCopies(bulkSlot, item);
+
 /**
  * The group's batch indices made redundant by `equippedItem` being worn.
  *
  * An equipped item is already part of every candidate, so a batch entry for the same item adds
- * nothing and renders as a phantom duplicate. Mirrors the backend, which drops the user-added
- * copy in initSelectedItems, except where equipped + added is what makes a same-item-in-both-
- * slots combo possible.
+ * nothing and renders as a phantom duplicate.
  */
 export const redundantAddedIndices = (bulkSlot: BulkSimItemSlot, entries: readonly BulkPickerEntry[], equippedItem: EquippedItem): number[] =>
-	canStackTwoCopies(bulkSlot, equippedItem) ? [] : entries.filter(entry => entry.index >= 0 && entry.item.id === equippedItem.id).map(entry => entry.index);
+	keepsBatchCopyOfWorn(bulkSlot, equippedItem)
+		? []
+		: entries.filter(entry => entry.index >= 0 && entry.item.id === equippedItem.id).map(entry => entry.index);
 
 export const pickerEntryAt = (entries: readonly BulkPickerEntry[], index: number): BulkPickerEntry | null =>
 	entries.find(entry => entry.index === index) ?? null;
@@ -69,6 +74,7 @@ export const addPickerEntry = (
 	}
 
 	if (isDuplicateOfExisting(bulkSlot, entries, item)) return 'duplicate';
+	if (!keepsBatchCopyOfWorn(bulkSlot, item) && entries.some(entry => entry.index < 0 && entry.item.id === item.id)) return 'duplicate';
 
 	return [...removePickerEntry(entries, index), { index, item }];
 };
