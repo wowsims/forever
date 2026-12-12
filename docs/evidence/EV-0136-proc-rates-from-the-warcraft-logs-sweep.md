@@ -4064,12 +4064,12 @@ The count is EV-0221 §Method, run on these weapons.
 ## Count of the 2026-11-12 to 2026-11-29 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each section naming this count
-  lists, from every wearer stream on disk for its weapon; 311 reports in all for the count, 147 of them for these
+  lists, from every wearer stream on disk for its weapon; 311 reports in all for the count, 107 of them for these
   weapons
 - Game build: 1.60.1.70888 to 1.60.1.71139 by report date (70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19
   UTC, 71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU,
   71139 from 2026-11-25 19:14 UTC in the US and the EU); 217 reports of the count start after hotfix push 114313
-  (2026-11-20 23:47 UTC), 86 of them for these weapons, and 120 after 2026-11-24 01:00 UTC, 43 of them for these
+  (2026-11-20 23:47 UTC), 69 of them for these weapons, and 120 after 2026-11-24 01:00 UTC, 35 of them for these
   weapons. The sim's item database is 1.60.1.71139, push 114448; the hotfix each player ran is not recorded
 - Date: 2026-11-12 to 2026-11-29
 - Pull request: #1302
@@ -4118,12 +4118,12 @@ On version 19 the three read 1.04, 2.03 and 1.05, which round to 1.05, 2.05 and 
 ## Count of the 2026-11-13 to 2026-12-02 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each section naming this count
-  lists, from every wearer stream on disk for its weapon; 311 reports in all for the count, 184 of them for these
+  lists, from every wearer stream on disk for its weapon; 311 reports in all for the count, 103 of them for these
   weapons
 - Game build: 1.60.1.70938 to 1.60.1.71139 by report date (70959 from 2026-11-17 15:19 UTC, 71037 from 2026-11-20 18:23
   UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC in
-  the US and the EU); 243 reports of the count start after hotfix push 114313 (2026-11-20 23:47 UTC), 121 of them for
-  these weapons, and 187 after 2026-11-24 01:00 UTC, 77 of them for these weapons. The sim's item database is
+  the US and the EU); 243 reports of the count start after hotfix push 114313 (2026-11-20 23:47 UTC), 79 of them for
+  these weapons, and 187 after 2026-11-24 01:00 UTC, 54 of them for these weapons. The sim's item database is
   1.60.1.71139, push 114510; the hotfix each player ran is not recorded
 - Date: 2026-11-13 to 2026-12-02
 - Pull request: #1345
