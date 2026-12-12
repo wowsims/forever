@@ -111,9 +111,9 @@ func (dep *StatDependency) Destination() Stat {
 	return dep.dst
 }
 
-// Updates the "amount" field for a previously defined dep. If this is
-// called after the stats measurement phase, call ApplyStatDependencies()
-// immediately afterwards!
+// Updates the "amount" field for a previously defined dep. After the unit is
+// finalized, change it through Unit.UpdateDynamicStatDep instead, which also
+// recomputes the stats the dep reaches.
 func (dep *StatDependency) UpdateValue(newAmount float64) {
 	dep.amount = newAmount
 }
