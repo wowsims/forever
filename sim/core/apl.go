@@ -24,7 +24,7 @@ type APLRotation struct {
 	hasMoveKnown bool // hasMove's answer is set once, as it depends only on the rotation.
 	hasMoveValue bool
 
-	busyGCDLines busyGCDLines // The priority list's lines a walk reads while the GCD runs beyond the spell queue window.
+	walkLines walkLines // The priority list's lines a walk reads.
 
 	majorCooldownLinesKnown bool  // majorCooldownLines is set once, as it depends only on the rotation.
 	majorCooldownLines      []int // The priority list's lines that can be a major cooldown going ahead of the spell queued after a hardcast.
@@ -654,20 +654,12 @@ func (apl *APLRotation) getNextAction(sim *Simulation) *APLAction {
 	}
 
 	held := apl.unit.queuedSpellHoldsCasts(sim)
-	if apl.unit.GCD.TimeToReady(sim) > MaxSpellQueueWindow {
-		for _, i := range apl.busyGCDLines.get(apl.unit, apl.priorityList) {
-			action := apl.priorityList[i]
-			apl.lookLine = i
-			if !(held && action.heldByQueuedSpell(sim)) && action.readyInPass(sim) {
-				return action
-			}
-		}
-	} else {
-		for i, action := range apl.priorityList {
-			apl.lookLine = i
-			if !(held && action.heldByQueuedSpell(sim)) && action.readyInPass(sim) {
-				return action
-			}
+	busy := apl.unit.GCD.TimeToReady(sim) > MaxSpellQueueWindow
+	for _, i := range apl.walkLines.get(apl.unit, apl.priorityList, busy) {
+		action := apl.priorityList[i]
+		apl.lookLine = i
+		if !(held && action.heldByQueuedSpell(sim)) && action.readyInPass(sim) {
+			return action
 		}
 	}
 

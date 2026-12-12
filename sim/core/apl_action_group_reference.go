@@ -16,7 +16,7 @@ type APLActionGroupReference struct {
 	rot       *APLRotation
 	entry     *APLAction // The entry holding this reference, whose condition a Strict Multidot chain in the group re-checks.
 
-	busyGCDLines busyGCDLines // The group's actions a walk reads while the GCD runs beyond the spell queue window.
+	walkLines walkLines // The group's actions a walk reads.
 }
 
 func (rot *APLRotation) newActionGroupReference(config *proto.APLActionGroupReference) APLActionImpl {
@@ -165,16 +165,9 @@ func (action *APLActionGroupReference) IsReady(sim *Simulation) bool {
 	// Check if any action in the group is ready
 	unit := action.rot.unit
 	held := unit.queuedSpellHoldsCasts(sim)
-	if unit.GCD.TimeToReady(sim) > MaxSpellQueueWindow {
-		for _, i := range action.busyGCDLines.get(unit, action.group.actions) {
-			if groupAction := action.group.actions[i]; !(held && groupAction.heldByQueuedSpell(sim)) && groupAction.readyInPass(sim) {
-				return true
-			}
-		}
-		return false
-	}
-	for _, groupAction := range action.group.actions {
-		if !(held && groupAction.heldByQueuedSpell(sim)) && groupAction.readyInPass(sim) {
+	busy := unit.GCD.TimeToReady(sim) > MaxSpellQueueWindow
+	for _, i := range action.walkLines.get(unit, action.group.actions, busy) {
+		if groupAction := action.group.actions[i]; !(held && groupAction.heldByQueuedSpell(sim)) && groupAction.readyInPass(sim) {
 			return true
 		}
 	}

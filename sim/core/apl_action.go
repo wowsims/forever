@@ -17,8 +17,8 @@ type APLAction struct {
 	sequenceGate     *APLActionStrictSequence // The Strict Sequence a pass may pass over while the GCD runs, without reading the condition.
 	timerGateCanCast []*Spell                 // The spells whose Can Cast the condition reads. With any, only the GCD passes the action over.
 
-	conditionConstant bool // The condition reads conditionHolds at any time, so it goes unread.
-	conditionHolds    bool
+	neverReady    bool // The condition is a constant false, or the action runs a group with no actions.
+	skipCondition bool // The condition is a constant true, so it goes unread.
 }
 
 func (action *APLAction) Finalize(rot *APLRotation) {
@@ -34,10 +34,10 @@ func (action *APLAction) Finalize(rot *APLRotation) {
 }
 
 func (action *APLAction) IsReady(sim *Simulation) bool {
-	if action.conditionConstant {
-		return action.conditionHolds && action.impl.IsReady(sim)
+	if action.neverReady {
+		return false
 	}
-	return (action.condition == nil || action.condition.GetBool(sim)) && action.impl.IsReady(sim)
+	return (action.condition == nil || action.skipCondition || action.condition.GetBool(sim)) && action.impl.IsReady(sim)
 }
 
 // IsReady for a pass over the priority list or a group. A cast that waits on the GCD or its cooldown beyond the
@@ -86,26 +86,31 @@ func (action *APLAction) passedOverOnBusyGCD(unit *Unit) bool {
 	return spell != nil && spell.Unit == unit && spell.DefaultCast.GCD > 0 && action.canCastStopsAtGCD()
 }
 
-// The indices of the actions a walk reads while the unit's GCD runs beyond the spell queue window, all but those
-// passedOverOnBusyGCD. Nothing a walk reads starts the GCD, so it stays beyond the window through the walk. The
-// list is built again after a spell mod changes the GCD of one of the unit's spells.
-type busyGCDLines struct {
-	lines   []int
+// The indices of the actions a walk reads: all but those neverReady and, while the unit's GCD runs beyond the
+// spell queue window, those passedOverOnBusyGCD. Nothing a walk reads starts the GCD, so it stays beyond the
+// window through the walk. The lists are built again after a spell mod changes the GCD of one of the unit's spells.
+type walkLines struct {
+	ready   []int
+	busy    []int
 	changes uint32
 	built   bool
 }
 
-func (busy *busyGCDLines) get(unit *Unit, actions []*APLAction) []int {
-	if !busy.built || busy.changes != unit.gcdChanges {
-		busy.lines = busy.lines[:0]
+func (lines *walkLines) get(unit *Unit, actions []*APLAction, busy bool) []int {
+	if !lines.built || lines.changes != unit.gcdChanges {
+		lines.ready, lines.busy = lines.ready[:0], lines.busy[:0]
 		for i, action := range actions {
+			if action.neverReady {
+				continue
+			}
+			lines.ready = append(lines.ready, i)
 			if !action.passedOverOnBusyGCD(unit) {
-				busy.lines = append(busy.lines, i)
+				lines.busy = append(lines.busy, i)
 			}
 		}
-		busy.changes, busy.built = unit.gcdChanges, true
+		lines.changes, lines.built = unit.gcdChanges, true
 	}
-	return busy.lines
+	return Ternary(busy, lines.busy, lines.ready)
 }
 
 // Gives a cast or a Strict Sequence whose condition changes no state its timer gate. Runs once the rotation is built, as a group
@@ -140,8 +145,17 @@ func (action *APLAction) foldConstants() {
 	for _, value := range action.impl.GetAPLValues() {
 		foldConstants(value)
 	}
-	if action.condition != nil && foldConstants(action.condition) {
-		action.conditionConstant = constantRead(func() { action.conditionHolds = action.condition.GetBool(nil) })
+	constant := action.condition == nil
+	if !constant && foldConstants(action.condition) {
+		var holds bool
+		if constant = constantRead(func() { holds = action.condition.GetBool(nil) }); constant {
+			action.neverReady, action.skipCondition = !holds, holds
+		}
+	}
+	// A group with no actions is not ready and reads nothing. A condition read ahead of it may fill a variable's
+	// cache, so only a constant one goes unread.
+	if group, ok := action.impl.(*APLActionGroupReference); ok && constant && (group.group == nil || len(group.group.actions) == 0) {
+		action.neverReady = true
 	}
 }
 
