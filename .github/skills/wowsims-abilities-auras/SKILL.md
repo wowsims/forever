@@ -47,8 +47,23 @@ The options, the fields the row fills and the three shapes a registration takes 
   what the game files do not forbid. A refusal the game files do not state is a defect too. An aura that lifts a
   requirement sets `CastRequirement.CasterForm` on gain and clears it on expiry. Cases:
   `.github/skills/wowsims-review/references/defects.md` §What the row forbids.
+- **A cast check changes no state and draws no random number.** This holds for `ExtraCastCondition` and all that
+  `canStart` (`sim/core/spell.go`) reaches, `castRequirementFailure` included. `CanQueue` reads the GCD and cooldown
+  before these checks. A rotation pass can also pass over a cast waiting on those timers without running them. So a
+  check that writes or rolls runs on some passes and not on others, and the results change. Only the cost check
+  writes, and it runs last.
 - **A sub-second GCD is named twice.** `Cast.GCDTime` floors a GCD at `core.GCDMin`, one second, unless the cast sets
   `GCDMin`. So a spell with a shorter GCD sets both `GCD` and `GCDMin`.
+- **Change a GCD at runtime only with `SpellMod_GlobalCooldown_Flat` or `SpellMod_GlobalCooldown_Pct`.** Both go
+  through `updateGCD` (`sim/core/spell_mod.go`), which counts the change in `gcdChanges` (`sim/core/unit.go`). The
+  rotation builds its lists of the lines it reads during the GCD again only when that count moves. If code writes
+  `DefaultCast.GCD` directly, the rotation can pass over a line whose spell has lost its GCD. A new writer in core
+  calls `updateGCD`.
+- **An expected damage calculator draws no random number and leaves no state changed** (`ExpectedDamageCalculator` in
+  `sim/core/spell.go`). Spell Expected DPET reads it, and a rotation pass may leave that value unread. Inside the
+  calculator its own spell rolls no variance or resist, but another spell's `CalcDamage` does. So Penance, which
+  calculates its bolt, sets `ExpectedDamageWrites`, and a pass always reads it. If a calculator sets a field, it puts
+  the old value back, as Bane of Agony does with its dot's snapshot (`sim/warlock/agony.go`).
 - **`Magic()` already sets the row's `DirectVariance`.** Code registered through it passes `Average()` or
   `DirectAmount` to the damage call. It never passes `Roll(sim)`, or the damage spreads twice (PR #267).
 - **A bolt a cast triggers is cast as its own spell.** On Penance, hit and crit talents name the bolt's

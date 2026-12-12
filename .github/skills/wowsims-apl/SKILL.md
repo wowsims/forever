@@ -53,6 +53,14 @@ A value or action reaches the rotation and the kind picker in five places, all i
 
 - **Nothing forces step 2.** The switch's `default` returns nil with no warning, so a oneof without a case is dropped
   like an unresolved value.
+- **A new value is off the read-only list, so a rotation pass always reads it.** `readOnlyValue`
+  (`sim/core/apl_value.go`) lists the values a pass may leave unread while a cast waits on its GCD or cooldown. Add a
+  type only if its getter and all it calls write no state and draw no random number. It must also read nothing a pass
+  changes, such as `inSequence` or `lookLine`. The list reaches inner values only through `GetInnerValues`, so a value
+  field outside them needs its own case, as Multiple CD Usages' offset has. A class's own value is never on the list.
+  Spell Expected DPET is on it, so its calculators follow `wowsims-abilities-auras` §An ability. `foldConstants`
+  (`sim/core/apl_values_operators.go`) marks the values that read the same at any time, which every walk leaves
+  unread. A new value falls to its `default` and is never one.
 - **A field reads its value through `coerceTo`** (`apl_values_operators.go`). It leaves out a computed value it cannot
   read as the field's type, such as yes/no as a duration or text as a number. It logs a "Cannot read" warning. Move,
   Move Duration, Wait, Wait Until and a prepull Do At then drop the line with a warning of their own.

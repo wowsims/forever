@@ -6,6 +6,7 @@ Re-derive a claim before repeating it:
 - the validations: `grep -n 'Validation' sim/core/apl.go | head`, `grep -n 'ValidationMessage' sim/core/apl_helpers.go`
 - the silent drops: `grep -n -A2 'default:' sim/core/apl_value.go sim/core/apl_action.go`, then
   `grep -n 'could not be resolved' sim/core/apl_action.go sim/core/apl_values_operators.go`
+- the read-only list: `grep -n 'func readOnlyValue' -A12 sim/core/apl_value.go`
 - the constant folds: `grep -n 'func (rot \*APLRotation) newValue[A-Za-z]*IsKnown' sim/core/apl_values_*.go`
 - the kind picker's lists: `grep -n 'IsCastable' sim/core/unit.go`
 - the major cooldowns: `grep -n SpellFlagMCD sim/core/apl_actions_casting.go`, `grep -n removeFromMajorCooldowns sim/core/apl.go`
@@ -18,6 +19,7 @@ Re-derive a claim before repeating it:
 | You changed…                                                       | Update                                                                    |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
 | the value or action switch, a constructor's nil path, `valueKinds` | "Values and actions"; a value's or action's rule: `references/rulings.md` |
+| `readOnlyValue`, `setTimerGate`, `walkLines`                       | "Values and actions", `wowsims-abilities-auras` §An ability               |
 | a lookup's warning, condition resolution, a preset loader          | "What fails silently"                                                     |
 | the pick at the cast end, `readLanding`, `Spell Is Casting`        | `docs/rotation.md`, "Timing"                                              |
 | `APLActionCastSpell.IsReady`, the reaction-time reads              | "Timing"                                                                  |
