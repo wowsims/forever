@@ -63,8 +63,8 @@ type Simulation struct {
 	weaponAttacks       []*WeaponAttack
 
 	minTaskTime      time.Duration
-	minOtherTaskTime time.Duration // No task other than a mana bar is due before it.
-	tasksMoved       bool          // A task came, went or moved since the last pass over all tasks, so minOtherTaskTime may be early.
+	minOtherTaskTime time.Duration // No task other than a mana bar is due before it. The pass over all tasks works it out, as it calls each task anyway.
+	tasksMoved       bool          // A task came, went or moved since the last pass over all tasks, so minOtherTaskTime may be stale.
 	tasks            []Task
 	manaBars         []*manaBar // The tasks that are mana bars.
 
@@ -713,20 +713,13 @@ func (sim *Simulation) Cleanup() {
 }
 
 func (sim *Simulation) runPendingActions() {
-	for {
-		if finished := sim.step(true); finished {
-			return
-		}
+	for !sim.Step() {
+		sim.runLoneManaTicks()
 	}
 }
 
-// Runs the next event alone, for a caller that looks at the sim between events.
+// Runs the next event and returns whether the iteration is over.
 func (sim *Simulation) Step() bool {
-	return sim.step(false)
-}
-
-// Runs the next event. With runOnTicks, mana ticks that follow it with nothing else due run with it.
-func (sim *Simulation) step(runOnTicks bool) bool {
 	last := len(sim.pendingActions) - 1
 	pa := sim.pendingActions[last]
 
@@ -742,7 +735,7 @@ func (sim *Simulation) step(runOnTicks bool) bool {
 		if sim.minTaskTime > sim.endOfCombatDuration {
 			return true
 		}
-		sim.advanceTasks(runOnTicks)
+		sim.advanceTasks()
 		return false
 	}
 
@@ -784,7 +777,7 @@ func (sim *Simulation) advanceWeaponAttacks() {
 	}
 }
 
-func (sim *Simulation) advanceTasks(runOnTicks bool) {
+func (sim *Simulation) advanceTasks() {
 	if sim.minTaskTime > sim.CurrentTime {
 		sim.advance(sim.minTaskTime)
 	}
@@ -799,21 +792,32 @@ func (sim *Simulation) advanceTasks(runOnTicks bool) {
 			sim.minOtherTaskTime = min(sim.minOtherTaskTime, next)
 		}
 	}
+}
 
-	// A mana tick with nothing else due at or before it, and no expiry or execute phase for its advance to
-	// reach, only sets the time and credits the bars, so it runs here without a trip through Step.
-	for runOnTicks {
-		next := sim.minTaskTime
-		if sim.tasksMoved || next >= sim.minOtherTaskTime || next >= sim.minWeaponAttackTime || next >= sim.pendingActions[len(sim.pendingActions)-1].NextActionAt ||
-			next >= sim.minTrackerTime || next >= sim.nextExecuteDuration || next > sim.endOfCombatDuration || len(sim.movingUnits) > 0 {
-			return
-		}
-		sim.CurrentTime = next
+// Runs the mana ticks due next for as long as nothing else comes first. Such a tick only sets the time and
+// credits the bars, so it needs no pass over every task.
+func (sim *Simulation) runLoneManaTicks() {
+	for sim.manaTickRunsAlone() {
+		sim.CurrentTime = sim.minTaskTime
 		sim.minTaskTime = sim.minOtherTaskTime
 		for _, mb := range sim.manaBars {
 			sim.minTaskTime = min(sim.minTaskTime, mb.RunTask(sim))
 		}
 	}
+}
+
+// Whether the next event is a mana tick with nothing else due at or before it, and with no aura expiry,
+// execute phase or walk for advance to reach.
+func (sim *Simulation) manaTickRunsAlone() bool {
+	next := sim.minTaskTime
+	return !sim.tasksMoved &&
+		next < sim.minOtherTaskTime &&
+		next < sim.minWeaponAttackTime &&
+		next < sim.pendingActions[len(sim.pendingActions)-1].NextActionAt &&
+		next < sim.minTrackerTime &&
+		next < sim.nextExecuteDuration &&
+		next <= sim.endOfCombatDuration &&
+		len(sim.movingUnits) == 0
 }
 
 // Advance moves time forward counting down auras, CDs, mana regen, etc
