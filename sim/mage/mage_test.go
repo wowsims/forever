@@ -885,8 +885,7 @@ func TestCounterspellLandingIsHeard(t *testing.T) {
 	}
 }
 
-// A Frostbolt rank applies Winter's Chill at its cast time's share of the top rank's, both less Improved
-// Frostbolt.
+// A lower Frostbolt rank rolls Winter's Chill at its cast time's share of the top rank's.
 func TestWintersChillRollsLowerFrostboltRanksByCastTime(t *testing.T) {
 	const casts = 1500
 	encounter := longEncounter(1)
@@ -915,7 +914,7 @@ func TestWintersChillRollsLowerFrostboltRanksByCastTime(t *testing.T) {
 	}
 
 	low, high := spellData.Frostbolt.Rank(1), spellData.Frostbolt.Highest()
-	reduction := -time.Duration(spellData.ImprovedFrostbolt.ValueAt(mage.Talents.ImprovedFrostbolt)) * time.Millisecond
+	reduction := -spellData.ImprovedFrostbolt.Rank(mage.Talents.ImprovedFrostbolt).EffectN(1).TimeValue()
 	want := float64(low.CastTime()-reduction) / float64(high.CastTime()-reduction)
 	lowStacks, highStacks := stacksOf(low), stacksOf(high)
 	if highStacks != casts {

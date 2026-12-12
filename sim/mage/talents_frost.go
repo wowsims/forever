@@ -1,8 +1,6 @@
 package mage
 
 import (
-	"time"
-
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
@@ -305,21 +303,17 @@ func (mage *Mage) registerFingersOfFrost() {
 // ranks with shorter base cast times."
 //
 // The talent (11180) names no class mask, so the spells are checked here. A Frostbolt rank rolls the
-// talent's chance times its cast time over the top rank's, both less Improved Frostbolt: rank 1 rolls
-// 1.5/3 untalented and 1/2.5 with 5 points. Each rank then needs the top rank's cast time per stack.
+// talent's chance times its cast time over the top rank's, both less Improved Frostbolt.
 func (mage *Mage) registerWinterChill() {
 	if mage.Talents.WintersChill == 0 {
 		return
 	}
 
-	var talentReduction time.Duration
-	if mage.Talents.ImprovedFrostbolt > 0 {
-		talentReduction = -time.Duration(spellData.ImprovedFrostbolt.ValueAt(mage.Talents.ImprovedFrostbolt)) * time.Millisecond
-	}
-	topCast := spellData.Frostbolt.Highest().CastTime() - talentReduction
+	reduction := -spellData.ImprovedFrostbolt.Rank(mage.Talents.ImprovedFrostbolt).EffectN(1).TimeValue()
+	topCast := spellData.Frostbolt.Highest().CastTime() - reduction
 	frostboltShare := make(map[int32]float64)
 	spellData.Frostbolt.Each(func(_ int32, rank *spelldata.Spell) {
-		frostboltShare[rank.ID] = min(1, float64(rank.CastTime()-talentReduction)/float64(topCast))
+		frostboltShare[rank.ID] = float64(rank.CastTime()-reduction) / float64(topCast)
 	})
 
 	talentRank := spellData.WintersChill.Rank(mage.Talents.WintersChill)
@@ -356,7 +350,7 @@ func (mage *Mage) registerWinterChill() {
 	trigger.Outcome = core.OutcomeLanded
 	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 		share, ok := frostboltShare[spell.SpellID]
-		return ok && (share >= 1 || sim.Proc(share, "Winter's Chill - Frostbolt Rank"))
+		return ok && sim.Proc(share, "Winter's Chill - Frostbolt Rank")
 	}
 	mage.MakeProcTriggerAura(trigger)
 
