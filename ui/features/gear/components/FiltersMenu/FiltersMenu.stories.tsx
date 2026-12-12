@@ -3,6 +3,7 @@ import { DatabaseFilters, SourceFilterOption } from '@generated/proto/ui';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
 
+import { filtersMenuRows } from '../../model/active_filters';
 import { FiltersMenuView } from './FiltersMenu';
 
 const meta = {
@@ -10,7 +11,7 @@ const meta = {
 	component: FiltersMenuView,
 	tags: ['autodocs'],
 	args: {
-		slot: ItemSlot.ItemSlotHead,
+		rows: filtersMenuRows(ItemSlot.ItemSlotHead),
 		open: true,
 		onOpenChange: fn(),
 		filters: DatabaseFilters.create({ sources: [SourceFilterOption.SourceCrafting], armorTypes: [ArmorType.ArmorTypePlate], maxIlvl: 80 }),
@@ -26,7 +27,7 @@ const meta = {
 		canDualWield: true,
 		raceFaction: Faction.Horde,
 	},
-	argTypes: { filters: { control: false } },
+	argTypes: { filters: { control: false }, rows: { control: false } },
 } satisfies Meta<typeof FiltersMenuView>;
 
 export default meta;
@@ -34,8 +35,11 @@ type Story = StoryObj<typeof meta>;
 
 export const ArmorSlot: Story = {};
 
-export const WeaponSlot: Story = { args: { slot: ItemSlot.ItemSlotMainHand } };
+export const WeaponSlot: Story = { args: { rows: filtersMenuRows(ItemSlot.ItemSlotMainHand) } };
 
-export const RangedSlot: Story = { args: { slot: ItemSlot.ItemSlotRanged } };
+export const RangedSlot: Story = { args: { rows: filtersMenuRows(ItemSlot.ItemSlotRanged) } };
 
-export const Trinket: Story = { args: { slot: ItemSlot.ItemSlotTrinket1 } };
+export const Trinket: Story = { args: { rows: filtersMenuRows(ItemSlot.ItemSlotTrinket1) } };
+
+// A list of every slot, as the Drops items dialog shows it.
+export const EverySlot: Story = { args: { rows: ['ilvl', 'stats', 'bonus', 'armor', 'weapons', 'ranged'] } };

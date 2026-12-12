@@ -22,6 +22,7 @@ import userEvent from '@testing-library/user-event';
 import { PortalContainerContext } from '@ui-kit/hooks/usePortalContainer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { filtersMenuRows } from '../../model/active_filters';
 import type { FiltersMenuViewProps } from './FiltersMenu';
 
 vi.mock('@sim/state/subscriptions', async () =>
@@ -192,7 +193,7 @@ const renderView = (props: Partial<FiltersMenuViewProps> = {}) => {
 	const onFiltersChange = vi.fn<FiltersMenuViewProps['onFiltersChange']>();
 	renderWithHost(
 		<FiltersMenuView
-			slot={ItemSlot.ItemSlotHead}
+			rows={filtersMenuRows(ItemSlot.ItemSlotHead)}
 			open
 			onOpenChange={vi.fn()}
 			filters={DatabaseFilters.create({})}
@@ -304,20 +305,43 @@ describe('FiltersMenuView', () => {
 	});
 
 	it('gives a weapon slot the weapon sections, with off hand speeds for a dual wielder', () => {
-		renderView({ slot: ItemSlot.ItemSlotMainHand, canDualWield: true });
+		renderView({ rows: filtersMenuRows(ItemSlot.ItemSlotMainHand), canDualWield: true });
 		expect(viewSections().slice(3)).toEqual(['gear_tab.gear_picker.weapon_type', 'gear_tab.gear_picker.weapon_speed']);
 		expect(input('filters-min-oh-weapon-speed')).not.toBeNull();
 	});
 
 	it('gives the ranged slot the ranged sections', () => {
-		renderView({ slot: ItemSlot.ItemSlotRanged });
+		renderView({ rows: filtersMenuRows(ItemSlot.ItemSlotRanged) });
 		expect(viewSections().slice(3)).toEqual(['gear_tab.gear_picker.ranged_weapon_type', 'gear_tab.gear_picker.ranged_weapon_speed']);
+	});
+
+	it('shows only the rows it is handed, the armor, weapon and ranged ones together', () => {
+		renderView({
+			rows: ['ilvl', 'stats', 'bonus', 'armor', 'weapons', 'ranged'],
+			itemStats: [Stat.StatStrength],
+			mobTypes: [MobType.MobTypeUndead],
+		});
+
+		expect(viewSections()).toEqual([
+			'gear_tab.gear_picker.filters.general',
+			'gear_tab.gear_picker.filters.stats.title',
+			'gear_tab.gear_picker.filters.bonus.title',
+			'gear_tab.gear_picker.armor_type',
+			'gear_tab.gear_picker.weapon_type',
+			'gear_tab.gear_picker.weapon_speed',
+			'gear_tab.gear_picker.ranged_weapon_type',
+			'gear_tab.gear_picker.ranged_weapon_speed',
+		]);
+		expect(input('filters-min-ilvl')).not.toBeNull();
+		expect(input('filters-required-level')).toBeNull();
+		expect(input('filters-newly-discovered')).toBeNull();
+		expect(screen.queryByText('gear_tab.gear_picker.filters.faction_restrictions')).toBeNull();
 	});
 
 	// One type is no choice at all, so the section is not worth the space.
 	it.each([
 		['armor', { armorTypes: [ArmorType.ArmorTypePlate] }],
-		['ranged', { slot: ItemSlot.ItemSlotRanged, rangedWeaponTypes: [RangedWeaponType.RangedWeaponTypeGun] }],
+		['ranged', { rows: filtersMenuRows(ItemSlot.ItemSlotRanged), rangedWeaponTypes: [RangedWeaponType.RangedWeaponTypeGun] }],
 	] as const)('leaves the %s type section out for a class with a single type', (_kind, props) => {
 		renderView(props);
 		expect(viewSections()).toEqual(['gear_tab.gear_picker.filters.general', 'gear_tab.gear_picker.filters.source', 'gear_tab.gear_picker.filters.raids']);
@@ -403,5 +427,28 @@ describe('FiltersMenuView', () => {
 		cleanup();
 		renderView({ filters: restored });
 		expect(screen.getByTestId<HTMLButtonElement>('filters-reset').disabled).toBe(true);
+	});
+
+	it('turns Reset on exactly while a shown row narrows the list, whatever order a type list was ticked back in', () => {
+		const reset = () => screen.getByTestId<HTMLButtonElement>('filters-reset');
+		const atDefaults = DatabaseFilters.create({
+			sources: Sim.ALL_SOURCES.slice(),
+			raids: Sim.ALL_RAIDS.slice(),
+			armorTypes: [ArmorType.ArmorTypePlate, ArmorType.ArmorTypeMail],
+			weaponTypes: Sim.ALL_WEAPON_TYPES.slice(),
+			rangedWeaponTypes: Sim.ALL_RANGED_WEAPON_TYPES.slice(),
+		});
+		const renderWith = (changes: Partial<DatabaseFilters>, rows = filtersMenuRows(ItemSlot.ItemSlotHead)) => {
+			cleanup();
+			renderView({ rows, filters: DatabaseFilters.create({ ...atDefaults, ...changes }) });
+			return reset().disabled;
+		};
+
+		expect(renderWith({})).toBe(true);
+		expect(renderWith({ armorTypes: [ArmorType.ArmorTypeMail] })).toBe(false);
+		expect(renderWith({ factionFilter: FactionFilter.FactionFilterAny })).toBe(false);
+		// The head slot shows no weapon row.
+		expect(renderWith({ maxMhWeaponSpeed: 2.6 })).toBe(true);
+		expect(renderWith({ maxMhWeaponSpeed: 2.6 }, filtersMenuRows(ItemSlot.ItemSlotMainHand))).toBe(false);
 	});
 });

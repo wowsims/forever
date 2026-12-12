@@ -36,7 +36,7 @@ export const SortingWithTargetDialog: Story = {
 	render: () => (
 		<ProgressTrackerDialog
 			open
-			title={i18n.t('bulk_tab.progress.title')}
+			title={i18n.t('bulk_tab.progress.titles.builds')}
 			state={{
 				stage: 'sim',
 				message: (
@@ -66,7 +66,7 @@ export const BuildsDialog: Story = {
 	render: args => (
 		<ProgressTrackerDialog
 			open
-			title={i18n.t('bulk_tab.progress.title')}
+			title={i18n.t('bulk_tab.progress.titles.builds')}
 			state={{ stage: 'running' }}
 			hasProgressBar
 			belowBar={<BulkProgressSteps {...args} />}

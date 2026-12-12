@@ -96,6 +96,13 @@ describe('SavedEncounter', () => {
 		});
 	});
 
+	it('leaves out a preset with no encounter and keeps one with no target', async () => {
+		presets = [{ name: 'Empty' }, { name: 'Council', encounter: encounterWith(400) }];
+		await renderPanel();
+
+		expect(chips('presets').map(chip => chip.textContent)).toEqual(['Council']);
+	});
+
 	describe('saving', () => {
 		it('writes the current encounter under the typed name and shows it as a chip', async () => {
 			encounter.proto = encounterWith(500);

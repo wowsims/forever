@@ -3,10 +3,14 @@ import { BULK_SIM_ITEM_SLOT_TO_ITEM_SLOT_PAIRS, BulkSimItemSlot } from '@sim/bul
 import type { Player } from '@sim/player/player';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import {
+	bulkState,
 	loadStoredBulkBuildEnchantPresets,
 	loadStoredBulkBundles,
+	loadStoredBulkDropsSettings,
 	loadStoredBulkEncounters,
 	loadStoredBulkMode,
+	loadStoredBulkRankingMetrics,
+	loadStoredBulkRunEncounter,
 	loadStoredBulkSettings,
 	loadStoredBulkTopResults,
 	loadStoredEnchantPresets,
@@ -15,10 +19,12 @@ import {
 	storeBulkSettings,
 } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
-import { subscribeAll, subscribeBulkChange, subscribePlayerField } from '@sim/state/subscriptions';
+import type { BulkSlice } from '@sim/state/sim_store';
+import { subscribeAll, subscribeBulkChange, subscribePlayerField, subscribeSimChange } from '@sim/state/subscriptions';
 
 import { addBulkItems, loadEquippedBulkItems, seedBulkPickerGroups } from './gear/items';
 import { type BulkFrozenSlot, createBulkSettingsProto, setBulkFrozenItem, setBulkFrozenWeaponSlot, setBulkWeaponTypeFilter } from './gear/settings';
+import { bulkRunsDrops } from './mode';
 import { refreshBulkCombinations } from './run/run';
 
 const equippedItemForFrozenSlot = (player: Player<any>, bulkSlot: BulkFrozenSlot, itemSlot: number): EquippedItem | null => {
@@ -45,35 +51,17 @@ const loadSettings = (player: Player<any>) => {
 		setBulkWeaponTypeFilter(player, ItemSlot.ItemSlotOffHand, settings.freezeOffhandWeaponSlots);
 	}
 
-	const enchantPresets = loadStoredEnchantPresets(player);
-	if (enchantPresets != null) {
-		patchBulkState(player, { enchantPresets: enchantPresets.presets }, ['settings']);
-	}
-
-	const buildEnchantPresets = loadStoredBulkBuildEnchantPresets(player);
-	if (buildEnchantPresets != null) {
-		patchBulkState(player, { buildEnchantPresets: buildEnchantPresets.names });
-	}
-
-	const bundles = loadStoredBulkBundles(player);
-	if (bundles != null) {
-		patchBulkState(player, { bundles: bundles.bundles, currentBundleChecked: !bundles.currentUnchecked });
-	}
-
-	const encounters = loadStoredBulkEncounters(player);
-	if (encounters != null) {
-		patchBulkState(player, { encounters: encounters.encounters });
-	}
-
-	const mode = loadStoredBulkMode(player);
-	if (mode != null) {
-		patchBulkState(player, { mode });
-	}
-
-	const topResults = loadStoredBulkTopResults(player);
-	if (topResults != null) {
-		patchBulkState(player, { gearTopResults: topResults.gear, buildsTopResults: topResults.builds });
-	}
+	// Patches what a loader read, when it read anything.
+	const patchStored = <T>(value: T | null, patch: (value: T) => Partial<Omit<BulkSlice, 'v'>>, bumps: ReadonlyArray<keyof BulkSlice['v']> = []) => {
+		if (value != null) patchBulkState(player, patch(value), bumps);
+	};
+	patchStored(loadStoredEnchantPresets(player), ({ presets }) => ({ enchantPresets: presets }), ['settings']);
+	patchStored(loadStoredBulkBuildEnchantPresets(player), ({ names }) => ({ buildEnchantPresets: names }));
+	patchStored(loadStoredBulkBundles(player), ({ bundles, currentUnchecked }) => ({ bundles, currentBundleChecked: !currentUnchecked }));
+	patchStored(loadStoredBulkEncounters(player), ({ encounters }) => ({ encounters }));
+	patchStored(loadStoredBulkRunEncounter(player), runEncounter => ({ runEncounter }));
+	patchStored(loadStoredBulkMode(player), mode => ({ mode }));
+	patchStored(loadStoredBulkTopResults(player), ({ gear, builds }) => ({ gearTopResults: gear, buildsTopResults: builds }));
 };
 
 /**
@@ -83,6 +71,12 @@ const loadSettings = (player: Player<any>) => {
 export const initBulk = (host: IndividualSimHost<any>) => {
 	const { sim, player } = host;
 	seedBulkSettings(player);
+	// Each Drops setter stores the whole message, so one that ran before this load would store the defaults over it. The
+	// ranking metrics' setter stores both modes' the same way.
+	const drops = loadStoredBulkDropsSettings(player);
+	if (drops) patchBulkState(player, drops);
+	const metrics = loadStoredBulkRankingMetrics(player);
+	if (metrics) patchBulkState(player, { gearMetric: metrics.gear, buildsMetric: metrics.builds });
 	seedBulkPickerGroups(player);
 
 	sim.waitForInit().then(() => {
@@ -93,6 +87,12 @@ export const initBulk = (host: IndividualSimHost<any>) => {
 		subscribeBulkChange(player)(() => void refreshBulkCombinations(host));
 		// Enchanting unlocks enchants, so it can change the enchant pool.
 		subscribeAll([subscribePlayerField(player, 'profession1'), subscribePlayerField(player, 'profession2')])(() => void refreshBulkCombinations(host));
+		// The phase and the race, whose side `player.getFaction()` reads, change the Drops list, and any input of the Drops
+		// request changes which selected items the cache holds. Neither changes another mode's count. A gear change
+		// recounts through `loadEquippedBulkItems`, which bumps `items`.
+		subscribeSimChange(sim)(() => {
+			if (bulkRunsDrops(sim.getShowPowerTools(), bulkState(player).mode)) void refreshBulkCombinations(host);
+		});
 
 		loadEquippedBulkItems(player);
 		void refreshBulkCombinations(host);

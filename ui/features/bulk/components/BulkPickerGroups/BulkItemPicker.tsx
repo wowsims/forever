@@ -3,9 +3,8 @@ import { useOpenSelectorModal } from '@features/gear/hooks/useSelectorModal';
 import type { SelectorModalTabs } from '@features/gear/types';
 import type { ItemSlot } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { BULK_SIM_ITEM_SLOT_TO_ITEM_SLOT_PAIRS, BulkSimItemSlot } from '@sim/bulk/utils';
+import type { BulkSimItemSlot } from '@sim/bulk/utils';
 import { usePlayer } from '@sim/context/SimHostContext';
-import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { getEligibleItemSlots } from '@sim/proto/items';
 import type { BoxBorder } from '@ui-kit/Box';
@@ -17,9 +16,9 @@ import { useId } from 'react';
 import { useBulkState } from '../../hooks/useBulkState';
 import { createBulkGearData } from '../../model/gear/gear_data';
 import { removeBulkItemByIndex } from '../../model/gear/items';
-import { frozenItemSlot, isBatchCopyOfWorn } from '../../model/gear/picker_groups';
+import { isBatchCopyOfWorn } from '../../model/gear/picker_groups';
 
-export type BulkItemPickerState = 'frozen' | 'equipped' | 'editable';
+export type BulkItemPickerState = 'equipped' | 'editable';
 
 export interface BulkItemPickerViewProps {
 	slot: ItemSlot;
@@ -31,20 +30,17 @@ export interface BulkItemPickerViewProps {
 }
 
 const FRAME: Record<BulkItemPickerState, BoxBorder> = {
-	frozen: 'frozen',
 	equipped: 'brand',
 	editable: 'border',
 };
 
 const ROOT_ATTRIBUTES: Record<BulkItemPickerState, Record<string, string>> = {
-	frozen: { 'data-frozen': '' },
 	equipped: { 'data-equipped': '' },
 	editable: {},
 };
 
 export const BulkItemPickerView = ({ slot, item, state, onOpen, onRemove }: BulkItemPickerViewProps) => {
 	const tooltipId = useId();
-	const frozenTooltipId = useId();
 	return (
 		<ItemDetailCell
 			slot={slot}
@@ -57,18 +53,6 @@ export const BulkItemPickerView = ({ slot, item, state, onOpen, onRemove }: Bulk
 			onOpen={onOpen}
 			action={
 				<div className="ml-2 grid shrink-0 grid-flow-col [align-items:start] gap-1">
-					{state === 'frozen' && (
-						<>
-							<Icon
-								name="lock"
-								className="text-xs text-frozen"
-								title={i18n.t('bulk_tab.picker.frozen_tooltip')}
-								testId="item-picker-frozen"
-								{...tooltipAnchorProps(frozenTooltipId)}
-							/>
-							<Tooltip id={frozenTooltipId} content={i18n.t('bulk_tab.picker.frozen_tooltip')} />
-						</>
-					)}
 					{onRemove && (
 						<>
 							<Button
@@ -92,32 +76,17 @@ export const BulkItemPickerView = ({ slot, item, state, onOpen, onRemove }: Bulk
 
 export interface BulkItemPickerProps {
 	bulkSlot: BulkSimItemSlot;
-	/** Below zero for the two equipped slots the group covers, which report what is worn rather than offering a choice. */
+	/** Where the pick sits in the batch's items. */
 	index: number;
 	item: EquippedItem;
 }
-
-/** The physical slot an equipped entry stands for. Null for a user-added one. */
-const equippedSlotOf = (bulkSlot: BulkSimItemSlot, index: number): ItemSlot | null => {
-	if (index >= 0) return null;
-	const slots = BULK_SIM_ITEM_SLOT_TO_ITEM_SLOT_PAIRS.get(bulkSlot);
-	if (!slots) return null;
-	return index === -1 ? slots[0] : slots[1];
-};
 
 export const BulkItemPicker = ({ bulkSlot, index, item }: BulkItemPickerProps) => {
 	const openSelectorModal = useOpenSelectorModal();
 	const player = usePlayer();
 
-	const gear = usePlayerStore('gear');
-	const frozenItems = useBulkState(slice => slice.frozenItems);
-	const frozenWeaponSlot = useBulkState(slice => slice.frozenWeaponSlot);
 	const entries = useBulkState(slice => slice.pickerGroups.get(bulkSlot));
-
-	const ownSlot = equippedSlotOf(bulkSlot, index);
-	const frozenBulkSlot = frozenItemSlot(gear, BULK_SIM_ITEM_SLOT_TO_ITEM_SLOT_PAIRS.get(bulkSlot), frozenItems.get(bulkSlot));
-	const isEditable = index >= 0 && !isBatchCopyOfWorn(bulkSlot, entries ?? [], item);
-	const isFrozen = !ownSlot ? false : ownSlot === frozenWeaponSlot ? (gear.getEquippedItem(ownSlot)?.equals(item) ?? false) : ownSlot === frozenBulkSlot;
+	const isEditable = !isBatchCopyOfWorn(bulkSlot, entries ?? [], item);
 
 	const slot = getEligibleItemSlots(item.item)[0];
 
@@ -125,7 +94,7 @@ export const BulkItemPicker = ({ bulkSlot, index, item }: BulkItemPickerProps) =
 		<BulkItemPickerView
 			slot={slot}
 			item={item}
-			state={isFrozen ? 'frozen' : isEditable ? 'editable' : 'equipped'}
+			state={isEditable ? 'editable' : 'equipped'}
 			onOpen={(tab: SelectorModalTabs) => {
 				if (!isEditable) return;
 				openSelectorModal(slot, tab, createBulkGearData(player, bulkSlot, index));

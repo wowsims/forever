@@ -2,6 +2,7 @@ import {
 	BulkCandidatesResult,
 	BulkEnchantSlotOptions,
 	BulkSettings,
+	BulkSimRequest,
 	BulkSimResult,
 	ErrorOutcome,
 	ErrorOutcomeType,
@@ -59,6 +60,7 @@ const mocks = vi.hoisted(() => ({
 	runConcurrentBulkSim: vi.fn(),
 	bulkSimAsync: vi.fn(),
 	bulkCandidates: vi.fn(),
+	bulkCombinationCount: vi.fn(),
 	statSweepAsync: vi.fn(),
 	runConcurrentStatSweep: vi.fn(),
 	statWeightsAsync: vi.fn(),
@@ -76,6 +78,7 @@ vi.mock('./workers/worker_pool', () => ({
 		reforgeOptimizeAsync = mocks.reforgeOptimizeAsync;
 		bulkSimAsync = mocks.bulkSimAsync;
 		bulkCandidates = mocks.bulkCandidates;
+		bulkCombinationCount = mocks.bulkCombinationCount;
 		statSweepAsync = mocks.statSweepAsync;
 		statWeightsAsync = mocks.statWeightsAsync;
 	},
@@ -747,6 +750,80 @@ describe('Sim.runBulkSim', () => {
 		expect(sim.getLastUsedRngSeed()).toBe(plain);
 	});
 
+	// The request is built for real, so its seed is drawn as a run draws it.
+	const makeSeededBulkSim = () => {
+		const sim = makeEmptyBulkSim();
+		vi.mocked(sim.makeRaidSimRequest).mockRestore();
+		vi.spyOn(sim, 'getModifiedRaidProto').mockReturnValue(RaidProto.create({ parties: [{ players: [{}] }] }));
+		vi.spyOn(sim.raid, 'getActivePlayers').mockReturnValue([{ getGear: () => new Gear({}), getPlayerSpec: () => undefined }] as any);
+		return sim;
+	};
+	const recordedSeed = (sim: Sim) => {
+		const { lastUsedRngSeed, lastUsedRngSeedVersion } = sim.store.getState().sim;
+		return { lastUsedRngSeed, lastUsedRngSeedVersion };
+	};
+
+	const sentSeed = () => Number(mocks.bulkSimAsync.mock.calls[0][0].baseRequest.simOptions.randomSeed);
+
+	it('records the seed a run sends after it asks the workers for candidates', async () => {
+		mocks.isWasm.mockResolvedValue(true);
+		const sim = makeSeededBulkSim();
+		mocks.bulkCandidates.mockResolvedValue(BulkCandidatesResult.create());
+
+		await sim.runBulkSim(() => {}, BulkSettings.create());
+
+		expect(mocks.bulkCandidates).toHaveBeenCalled();
+		expect(sim.getLastUsedRngSeed()).toBe(sentSeed());
+	});
+
+	it('records no seed for a request it builds or counts but does not run', async () => {
+		const sim = makeSeededBulkSim();
+		mocks.bulkCombinationCount.mockReset().mockResolvedValue({ combinations: 1 });
+		const drops = BulkSettings.create({ singleChange: true, items: [ItemSpec.create({ id: 30 })] });
+		await sim.runBulkSim(() => {}, drops, undefined, { rankToBaseline: true });
+		const ran = recordedSeed(sim);
+		expect(ran.lastUsedRngSeed).toBe(sentSeed());
+
+		// What the Drops recount does after a run: its cache read builds the run's request, then it counts.
+		sim.makeBulkSimRequest(drops, { rankToBaseline: true });
+		await sim.getBulkCombinationCount(drops);
+
+		expect(recordedSeed(sim)).toEqual(ran);
+	});
+
+	it('records the fixed seed a run sends', async () => {
+		const sim = makeSeededBulkSim();
+		sim.setFixedRngSeed(42);
+
+		await sim.runBulkSim(() => {}, BulkSettings.create());
+
+		expect(mocks.bulkSimAsync.mock.calls[0][0].baseRequest.simOptions.randomSeed).toBe(42n);
+		expect(sim.getLastUsedRngSeed()).toBe(42);
+	});
+
+	it('runs an override target in Target ± with Simulate’s cap whatever Simulate’s mode, and Simulate’s precision without one', () => {
+		const sim = makeEmptyBulkSim();
+		vi.mocked(sim.makeRaidSimRequest).mockRestore();
+		vi.spyOn(sim, 'getModifiedRaidProto').mockReturnValue(RaidProto.create({ parties: [{ players: [{}] }] }));
+		vi.spyOn(sim.raid, 'getActivePlayers').mockReturnValue([{ getGear: () => new Gear({}), getPlayerSpec: () => undefined }] as any);
+		sim.setShowPowerTools(true);
+		sim.setPrecisionMode('iterations');
+		sim.setIterations(3000);
+		sim.setPrecisionTarget(0.2);
+		sim.setMaxIterationMultiplier(40);
+
+		const sentOptions = (overrides: BulkSimOverrides) => sim.makeBulkSimRequest(BulkSettings.create(), overrides).baseRequest!.simOptions!;
+
+		expect(sentOptions({ targetErrorPct: 0.35 })).toMatchObject({
+			iterations: 0,
+			precision: { targetErrorPct: 0.35, metric: PrecisionMetric.PrecisionMetricDps, maxIterationMultiplier: 40 },
+		});
+		expect(sentOptions({}).iterations).toBe(3000);
+		expect(sentOptions({}).precision).toBeUndefined();
+		sim.setPrecisionMode('target');
+		expect(sentOptions({}).precision).toMatchObject({ targetErrorPct: 0.2, maxIterationMultiplier: 40 });
+	});
+
 	const cloakGear = (id: number, enchant?: UIEnchant) =>
 		new Gear({
 			[ItemSlot.ItemSlotBack]: new EquippedItem({
@@ -848,6 +925,73 @@ describe('Sim.runBulkSim', () => {
 		expect(withCloakA).not.toBe(plain);
 		expect(await seedWith({ candidates: [cloakGear(31)] })).not.toBe(withCloakA);
 		expect(await seedWith({ candidates: [cloakGear(30)] })).toBe(withCloakA);
+	});
+
+	it('draws one Drops seed whatever the selected items, the baseline alone on an empty candidate list included, and another for other settings', async () => {
+		const sim = makeEmptyBulkSim();
+		const drops = (ids: number[], enchants: BulkEnchantSlotOptions[] = []) =>
+			BulkSettings.create({ singleChange: true, items: ids.map(id => ItemSpec.create({ id })), enchants });
+		const seedWith = async (settings: BulkSettings, overrides: BulkSimOverrides = {}) => {
+			await sim.runBulkSim(() => {}, settings, undefined, overrides);
+			return mocks.bulkSimAsync.mock.calls.at(-1)![0].baseRequest.simOptions.randomSeed;
+		};
+		const dropsHash = hashString(hashString(EquipmentSpec.toJsonString(new Gear({}).asSpec())) + hashString(BulkSettings.toJsonString(drops([]))));
+
+		const one = await seedWith(drops([30]));
+
+		expect(one).toBe(BigInt(Number(BigInt('0x' + dropsHash.slice(0, 8)))));
+		expect(sim.getLastUsedRngSeed()).toBe(Number(one));
+		expect(await seedWith(drops([30, 31]))).toBe(one);
+		expect(await seedWith(drops([]), { candidates: [] })).toBe(one);
+		expect(await seedWith(drops([30], [BulkEnchantSlotOptions.create({ slot: ItemSlot.ItemSlotBack, effectIds: [1889] })]))).not.toBe(one);
+		expect(await seedWith(BulkSettings.create({ items: [ItemSpec.create({ id: 30 })] }))).not.toBe(await seedWith(BulkSettings.create()));
+	});
+
+	it('runs Drops on the fixed seed when one is set', async () => {
+		const sim = makeEmptyBulkSim();
+		vi.spyOn(sim, 'getFixedRngSeed').mockReturnValue(42);
+		vi.spyOn(sim, 'makeRaidSimRequest').mockImplementation(() =>
+			RaidSimRequest.create({ ...makeRequest(100), simOptions: { iterations: 100, randomSeed: 42n } }),
+		);
+
+		await sim.runBulkSim(() => {}, BulkSettings.create({ singleChange: true, items: [ItemSpec.create({ id: 30 })] }));
+
+		expect(mocks.bulkSimAsync.mock.calls[0][0].baseRequest.simOptions.randomSeed).toBe(42n);
+	});
+
+	it('builds the request it runs, with the seed it runs on and without the bulk gear database', async () => {
+		const sim = makeEmptyBulkSim();
+		const settings = BulkSettings.create({ singleChange: true, items: [ItemSpec.create({ id: 30 })] });
+
+		const built = sim.makeBulkSimRequest(settings, { topResults: 0, rankToBaseline: true });
+		await sim.runBulkSim(() => {}, settings, undefined, { topResults: 0, rankToBaseline: true });
+
+		const sent = mocks.bulkSimAsync.mock.calls[0][0];
+		expect(sent.rankToBaseline).toBe(true);
+		expect(built.baseRequest!.simOptions!.randomSeed).toBe(sent.baseRequest.simOptions.randomSeed);
+		expect({ ...built, baseRequest: undefined }).toEqual({ ...sent, baseRequest: undefined });
+		expect(built.baseRequest!.raid!.parties[0].players[0].database).toBeUndefined();
+		expect(sent.baseRequest.raid.parties[0].players[0].database).toBeDefined();
+	});
+
+	it('sends a DPS ranking as the bytes of a request with no ranking metric, and another metric as the last field on the same seed', () => {
+		const sim = makeSeededBulkSim();
+		const settings = BulkSettings.create({ singleChange: true, items: [ItemSpec.create({ id: 30 })] });
+		const built = (overrides: BulkSimOverrides) => {
+			const request = sim.makeBulkSimRequest(settings, { rankToBaseline: true, ...overrides });
+			request.requestId = '';
+			request.baseRequest!.requestId = '';
+			return request;
+		};
+		const plain = built({});
+		const dps = built({ rankingMetric: PrecisionMetric.PrecisionMetricDps });
+		const tmi = built({ rankingMetric: PrecisionMetric.PrecisionMetricTmi });
+
+		expect(BulkSimRequest.toBinary(dps)).toEqual(BulkSimRequest.toBinary(plain));
+		expect(BulkSimRequest.toJsonString(dps)).not.toContain('rankingMetric');
+		// Field 10 as a varint: its tag 10 << 3 = 0x50, then the enum's 4.
+		expect(BulkSimRequest.toBinary(tmi)).toEqual(new Uint8Array([...BulkSimRequest.toBinary(dps), 0x50, PrecisionMetric.PrecisionMetricTmi]));
+		expect(tmi.baseRequest!.simOptions!.randomSeed).toBe(dps.baseRequest!.simOptions!.randomSeed);
 	});
 
 	const armsGear = (enchant?: UIEnchant) => cloakGear(50, enchant);

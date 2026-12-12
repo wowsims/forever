@@ -136,6 +136,16 @@ message UIItem {
 	repeated MobType mob_types = 38;
 	repeated CreatureFamily creature_families = 39;
 	ProcRate proc_rate = 40;
+	BindType bind_type = 41; // ItemSparse.Bonding; unset means the item does not bind.
+}
+
+// ItemSparse.Bonding, in the game files' numbering.
+enum BindType {
+	BindTypeNone = 0;
+	BindTypeOnPickup = 1;
+	BindTypeOnEquip = 2;
+	BindTypeOnUse = 3;
+	BindTypeQuest = 4;
 }
 
 enum Expansion {
@@ -431,6 +441,7 @@ message IndividualSimSettings {
 	UnitStats breakpoint_limits = 17 [deprecated=true];
 	ReforgeSettings reforge_settings = 18;
 	HealingSimSettings healing_settings = 19;
+	BulkSelection batch = 20; // Only a JSON or SIML export writes it. Links and the saved settings never carry it.
 }
 
 message HealingSimSettings {
@@ -633,6 +644,45 @@ message BulkEncounterSelection {
 message BulkTopResults {
 	int32 gear = 1;
 	int32 builds = 2;
+}
+
+// Local storage data for the metric Gear and Builds each rank on (BulkSimRequest.ranking_metric). Drops keeps its own in
+// BulkDropsSettings.
+message BulkRankingMetrics {
+	PrecisionMetric gear = 1;
+	PrecisionMetric builds = 2;
+}
+
+// Local storage data for Drops mode. The view and both orders hold a value of `BULK_DROPS_VIEWS`, `BULK_DROPS_ORDERS`
+// and `BULK_DROPS_ITEM_ORDERS` (`ui/sim/state/sim_store.ts`); an empty or unknown one loads as its default.
+message BulkDropsSettings {
+	repeated string sources = 1; // The selected leaf keys, sorted.
+	repeated int32 excluded = 2; // The item ids deselected under them, sorted.
+	string view = 3;
+	string order = 4;
+	string item_order = 5;
+	DatabaseFilters filters = 6; // Unset, the items dialog shows the class defaults.
+	bool combined_gain = 7;
+	double target = 8; // The Target ± in percent; 0 or below loads as ROUND_DEFAULT_TARGET_ERROR_PCT.
+	PrecisionMetric metric = 9; // The metric the run ranks on (BulkSimRequest.ranking_metric).
+}
+
+// The Drops selection a JSON or SIML export carries.
+message BulkDropsSelection {
+	repeated string sources = 1; // The selected leaf keys.
+	repeated int32 excluded_item_ids = 2; // The item ids deselected under them.
+}
+
+// The items Combinations (Gear mode) sims, as a JSON or SIML export carries them.
+message BulkCombinationsSelection {
+	repeated ItemSpec items = 1;
+}
+
+// The batch tab's selection in a JSON or SIML export. An import applies each part the file holds and leaves an absent one as it is.
+message BulkSelection {
+	BulkDropsSelection drops = 1;
+	BulkCombinationsSelection combinations = 2;
+	BulkEnchantPresets enchant_presets = 3;
 }
 
 // Local storage data for a saved encounter.

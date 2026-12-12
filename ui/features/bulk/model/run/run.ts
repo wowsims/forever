@@ -1,18 +1,20 @@
 import { enchantPresetPool } from '@features/enchant-presets/model/enchant_presets';
 import { percentDone } from '@features/results/model/target_precision';
 import { readSavedSettings } from '@features/settings/model/saved_settings';
-import { BulkSettings, ProgressMetrics } from '@generated/proto/api';
+import { BulkSettings, PrecisionMetric, ProgressMetrics } from '@generated/proto/api';
 import { APLRotation } from '@generated/proto/apl';
 import { Profession } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { BulkEncounterResults, BulkEncounterSetup, BulkSimOverrides } from '@sim/bulk/types';
+import { BulkDropsCombined, BulkEncounterResults, BulkEncounterSetup, BulkSimOverrides } from '@sim/bulk/types';
 import type { Player } from '@sim/player/player';
-import { getGearIdentityKey } from '@sim/proto/items';
+import type { Gear } from '@sim/proto/gear';
+import { gearIdentityKey } from '@sim/proto/items';
 import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { RequestTypes } from '@sim/sim_signal_manager';
+import type { BulkSlice } from '@sim/state/sim_store';
 import { BULK_SIM_DEFAULT_TOP_RESULTS } from '@sim/wasm/bulk_sim/constants_auto_gen';
-import { estimateBulkSimIterations } from '@sim/wasm/bulk_sim/estimate';
+import { estimateBulkSimIterations, estimateRankToBaselineIterations } from '@sim/wasm/bulk_sim/estimate';
 import { toastManager } from '@ui-kit/Toast';
 
 import { trackEvent } from '../../../../tracking/utils';
@@ -20,10 +22,15 @@ import { bulkBuildPlan, type BulkBuildStep, bulkBuildStep, bulkBundlePlans, bulk
 import { bulkBundleRuns, pickableBulkBundleParts } from '../builds/bundles';
 import { bulkEnchantPickEntries, bulkEnchantPickRuns } from '../builds/enchant_picks';
 import { bulkEncounterRuns, pickableBulkEncounters } from '../builds/encounters';
+import { dropsCacheHits, dropsUncachedRequest, dropsUncachedSettings, storeDropsRows, withDropsCachedRows } from '../drops/cache';
+import { dropsCombinedCandidates, dropsCombinedGains, dropsCombinedSets } from '../drops/combined';
+import { dropsRequest } from '../drops/request';
 import { createBulkSettingsProto } from '../gear/settings';
-import { bulkRunsBuilds } from '../mode';
+import { BULK_MODE_FIELDS, bulkRunMode } from '../mode';
 import { type BulkFinishedRequest, rankEncounterResults } from '../results/results';
+import { bulkRunEncounterSetup } from '../run_encounter';
 import { type CoreBulkSimResult, runCoreBulkSim as runCoreBulkSimImpl } from './core_sim';
+import { rankingMetricOf } from './metric';
 import { BulkProgress, type BulkRequestIterations, type BulkStepsTiming, candidateGearProgress, requestIterationsProgress, simProgress } from './progress';
 import { bulkTopResults } from './top_results';
 
@@ -31,7 +38,7 @@ import { bulkTopResults } from './top_results';
 const BAR_RESOLUTION = 1000;
 
 // The stored settings plus the enchant pool, which is derived from the presets and never stored.
-const bulkRequestSettings = (player: Player<any>): BulkSettings => ({ ...createBulkSettingsProto(player), enchants: enchantPresetPool(player) });
+const gearRequestSettings = (player: Player<any>): BulkSettings => ({ ...createBulkSettingsProto(player), enchants: enchantPresetPool(player) });
 
 /**
  * A batch in flight, per player. None of it belongs in the store: an abort controller and a
@@ -52,7 +59,7 @@ interface BulkRun {
 }
 
 interface BulkEncounterSteps extends BulkStepsTiming {
-	/** One per encounter and bundle group the batch runs, encounter outer, one array for the whole run. */
+	/** One per encounter and bundle group the batch runs, encounter outer, then a Drops run's Combined gain step. One array for the whole run. */
 	rows: readonly BulkBuildStep[];
 }
 
@@ -128,11 +135,18 @@ const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, title: st
 	);
 };
 
-const calculateBulkCombinations = async (host: IndividualSimHost<any>) => {
+// A reply to an older request writes nothing: the workers can answer two overlapping counts out of order. Drops counts
+// the selected items the cache does not hold, read under the run's key, and the candidate rows it holds apart.
+const calculateBulkCombinations = async (host: IndividualSimHost<any>, requestVersion: number) => {
 	const { sim, player } = host;
 	try {
-		const bulkSettings = bulkRequestSettings(player);
-		const combinationCountResult = await sim.getBulkCombinationCount(bulkSettings);
+		// Builds counts off its plan. The stored count stays Gear's.
+		const drops = bulkRunMode(sim.getShowPowerTools(), bulkState(player).mode) === 'drops' ? dropsRequest(host) : null;
+		const bulkSettings = drops?.bulkSettings ?? gearRequestSettings(player);
+		const hits = drops ? await dropsCacheHits(sim, drops.bulkSettings, drops.overrides) : null;
+		const combinationCountResult = await sim.getBulkCombinationCount(hits ? dropsUncachedSettings(bulkSettings, hits) : bulkSettings);
+		if (requestVersion !== runOf(player).combinationsRequestVersion) return;
+		const dropsCached = hits ? [...hits.rows.values()].reduce((sum, rows) => sum + rows.length, 0) : 0;
 
 		// A selection that gives no combination is the user's to change, shown beside the count, not a crash: the count
 		// runs again on every edit, so a crash here would alert on each one.
@@ -140,6 +154,7 @@ const calculateBulkCombinations = async (host: IndividualSimHost<any>) => {
 			patchBulkState(player, {
 				combinations: 0,
 				combinationsError: combinationCountResult.error.message || i18n.t('bulk_tab.notifications.combinations_failed'),
+				dropsCached,
 			});
 			return;
 		}
@@ -147,6 +162,7 @@ const calculateBulkCombinations = async (host: IndividualSimHost<any>) => {
 		patchBulkState(player, {
 			combinations: combinationCountResult.combinations,
 			combinationsError: null,
+			dropsCached,
 		});
 	} catch (e) {
 		host.handleCrash(e);
@@ -157,7 +173,7 @@ export const refreshBulkCombinations = async (host: IndividualSimHost<any>) => {
 	const run = runOf(host.player);
 	const requestVersion = ++run.combinationsRequestVersion;
 	patchBulkState(host.player, { combinationsPending: true });
-	await calculateBulkCombinations(host);
+	await calculateBulkCombinations(host, requestVersion);
 	if (requestVersion !== run.combinationsRequestVersion) {
 		return;
 	}
@@ -188,11 +204,13 @@ const runWithBulkAbort = async <T>(player: Player<any>, promise: Promise<T>, sig
 	}
 };
 
+// `title` names every step of the request on the progress bar in place of the step's own title.
 const runCoreBulkSim = async (
 	host: IndividualSimHost<any>,
 	signal: AbortSignal,
 	bulkSettings: BulkSettings,
 	overrides: BulkSimOverrides,
+	title?: string,
 ): Promise<CoreBulkSimResult> => {
 	const { player } = host;
 	return runCoreBulkSimImpl(
@@ -200,7 +218,7 @@ const runCoreBulkSim = async (
 			simUI: host,
 			throwIfBulkAborted: abortSignal => throwIfBulkAborted(player, abortSignal),
 			runWithBulkAbort: (promise, abortSignal) => runWithBulkAbort(player, promise, abortSignal),
-			setSimProgress: (metrics, title) => setSimProgress(player, metrics, title, host.sim.getShowPowerTools()),
+			setSimProgress: (metrics, stepTitle) => setSimProgress(player, metrics, title ?? stepTitle, host.sim.getShowPowerTools()),
 			debugOptimisationRound: (message, data) => console.debug(`[bulk-core] ${message}`, data ?? ''),
 		},
 		signal,
@@ -243,22 +261,55 @@ export const cancelBulkBatch = async (host: IndividualSimHost<any>) => {
 	await abortBulkSimWork(host);
 };
 
-interface BulkRequestPlan {
-	request: Omit<BulkFinishedRequest, 'result'>;
+/** A request as the run sends it, with the `title` `runCoreBulkSim` takes. */
+interface BulkSentRequest {
+	bulkSettings: BulkSettings;
 	overrides: BulkSimOverrides;
+	title?: string;
 }
 
-const requestEstimates = (requests: readonly BulkRequestPlan[]) =>
+/** A request of an encounter's step, with what its result ranks as. */
+interface BulkRequestPlan extends BulkSentRequest {
+	request: Omit<BulkFinishedRequest, 'result'>;
+}
+
+const requestEstimates = (requests: readonly BulkSentRequest[]) =>
 	requests.map(({ overrides }) => {
 		const candidates = overrides.candidates?.length ?? 0;
+		if (overrides.rankToBaseline) return estimateRankToBaselineIterations(candidates);
 		return estimateBulkSimIterations(candidates, (overrides.topResults ?? BULK_SIM_DEFAULT_TOP_RESULTS) || candidates);
 	});
+
+const sumOf = (counts: readonly number[]) => counts.reduce((sum, count) => sum + count, 0);
+
+/** `group` is the step's bundle group, as its index in the batch's groups. */
+interface BulkStepRow {
+	row: BulkBuildStep;
+	group: number;
+}
 
 // An encounter and its steps, in run order. A step's requests are one run's splits.
 interface BulkEncounterPlan {
 	encounter: BulkEncounterSetup;
-	/** `group` is the step's bundle group, as its index in the batch's groups. */
-	steps: Array<{ row: BulkBuildStep; group: number; requests: BulkRequestPlan[] }>;
+	steps: Array<BulkStepRow & { requests: BulkRequestPlan[] }>;
+}
+
+type SendRequest = (request: BulkSentRequest) => Promise<CoreBulkSimResult>;
+
+/** Runs requests as one step of the batch and gives their results in order. */
+type RunStep = (requests: readonly BulkSentRequest[]) => Promise<CoreBulkSimResult[]>;
+
+/** What a mode adds to the run every mode shares. */
+interface BulkModeRun {
+	plan: BulkEncounterPlan[];
+	/** The rows each encounter ranks, 0 for every row. */
+	topResults: number;
+	/** A step after the plan's encounters, listed from the start, whose requests it builds from their results. */
+	lastStep?: BulkStepRow & { run: (entries: readonly BulkEncounterResults[], runStep: RunStep) => Promise<void> };
+	/** Wraps how the plan's requests are sent, from the gear the run starts on. */
+	sendWith?: (send: SendRequest, baseGear: Gear) => SendRequest;
+	/** The mode's own fields beside its results. */
+	fields?: () => Partial<Omit<BulkSlice, 'v'>>;
 }
 
 interface CurrentBuild {
@@ -266,8 +317,12 @@ interface CurrentBuild {
 	rotation: APLRotation;
 }
 
-const gearModePlan = (host: IndividualSimHost<any>, { talentsString, rotation }: CurrentBuild, topResults: number): BulkEncounterPlan[] => {
-	const encounter: BulkEncounterSetup = { name: '', isCurrent: true, encounter: host.sim.encounter.toProto() };
+const gearModePlan = (
+	host: IndividualSimHost<any>,
+	{ talentsString, rotation }: CurrentBuild,
+	{ bulkSettings, overrides }: BulkSentRequest,
+): BulkEncounterPlan[] => {
+	const encounter = bulkRunEncounterSetup(host);
 	const bundle = {
 		talents: { name: '', talentsString, isCurrent: true },
 		rotation: { name: '', isCurrent: true, rotation },
@@ -283,7 +338,8 @@ const gearModePlan = (host: IndividualSimHost<any>, { talentsString, rotation }:
 					requests: [
 						{
 							request: { reference: true, talents: bundle.talents, rotation: bundle.rotation, settings: null, setups: null },
-							overrides: { encounter: encounter.encounter, topResults },
+							bulkSettings,
+							overrides: { encounter: encounter.encounter, ...overrides },
 						},
 					],
 				},
@@ -295,8 +351,9 @@ const gearModePlan = (host: IndividualSimHost<any>, { talentsString, rotation }:
 // A request's setups are keyed by the gear as sent, which is the gear the sim's rows carry. Every request sends its
 // candidates, an empty list too: given a baseline gear and no candidates, the sim would generate them. Every request asks
 // for the batch's top results, every candidate with All, so a cap that covers a request's candidates shows them all and
-// culls none.
-const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, topResults: number): BulkEncounterPlan[] => {
+// culls none. No request sends bulk settings: its gear setups already carry its enchant presets, so Gear-mode picks stay
+// out of its seed.
+const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, topResults: number, rankingMetric: PrecisionMetric): BulkEncounterPlan[] => {
 	const { sim, player } = host;
 	const slice = bulkState(player);
 	const reference = {
@@ -331,10 +388,11 @@ const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, top
 						rotation: run.bundle.rotation,
 						settings: run.bundle.settings,
 						setups: {
-							byGearKey: new Map(request.candidates.map(setup => [getGearIdentityKey(setup.gear.asSpec()), setup])),
+							byGearKey: new Map(request.candidates.map(setup => [gearIdentityKey(setup.gear), setup])),
 							baseline: request.baselineSetup,
 						},
 					},
+					bulkSettings: BulkSettings.create(),
 					overrides: {
 						encounter: encounter.encounter,
 						settings: run.bundle.settings.settings ?? undefined,
@@ -342,11 +400,104 @@ const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, top
 						candidates: request.candidates.map(setup => setup.gear),
 						baselineGear: request.baselineGear ?? undefined,
 						topResults,
+						rankingMetric,
 					},
 				})),
 			}));
 		return steps.length ? [{ encounter, steps }] : [];
 	});
+};
+
+const gearModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, topResults: number, rankingMetric: PrecisionMetric): BulkModeRun => ({
+	plan: gearModePlan(host, current, { bulkSettings: gearRequestSettings(host.player), overrides: { topResults, rankingMetric } }),
+	topResults,
+});
+
+// Gear's one step on the Drops request, which sims only the selected items the cache does not hold, by its own read
+// rather than the count's, and ranks every row. Combined gain is the step after it.
+const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, runMetric: PrecisionMetric): BulkModeRun => {
+	const { sim, player } = host;
+	const slice = bulkState(player);
+	const drops = dropsRequest(host);
+	const plan = gearModePlan(host, current, drops);
+	// The selected sources and items and the side the request was built from. Its results group by the sources and the
+	// side.
+	const runSources = slice.dropsSources;
+	const runSelected = drops.bulkSettings.items;
+	const runFaction = player.getFaction();
+	let combined: ReadonlyMap<string, BulkDropsCombined> | null = null;
+
+	// One request for every card's combined set, on the Drops request's encounter, target and metric. It ranks to the
+	// baseline, so every set is a row and none is culled.
+	const runCombined = async (entries: readonly BulkEncounterResults[], runStep: RunStep) => {
+		const { results } = entries[0];
+		const sets = dropsCombinedSets(player.sim.db, results, runSources, runFaction, runMetric);
+		const candidates = dropsCombinedCandidates(sets);
+		if (!candidates.length) return;
+		const { encounter, targetErrorPct } = drops.overrides;
+		const [result] = await runStep([
+			{
+				bulkSettings: BulkSettings.create(),
+				overrides: { encounter, candidates, rankToBaseline: true, targetErrorPct, rankingMetric: runMetric },
+				title: i18n.t('bulk_tab.progress.combined_gain_rounds'),
+			},
+		]);
+		combined = dropsCombinedGains(sets, result, results.currentGear);
+	};
+
+	// The Combined gain step is a group of its own, so the time left never predicts it from the Drops request.
+	return {
+		plan,
+		topResults: 0,
+		lastStep: slice.dropsCombinedGain ? { row: plan[0].steps[0].row, group: 1, run: runCombined } : undefined,
+		// The recount after the store moves the cached rows from the count to the held count.
+		sendWith: (send, baseGear) => async request => {
+			const hits = await dropsCacheHits(sim, request.bulkSettings, request.overrides);
+			if (!hits) return send(request);
+			const uncached = dropsUncachedRequest(request.bulkSettings, request.overrides, hits);
+			const result = await send(uncached);
+			await storeDropsRows(hits, uncached.bulkSettings, result, baseGear);
+			await refreshBulkCombinations(host);
+			return withDropsCachedRows(sim, result, hits);
+		},
+		fields: () => ({
+			dropsRunSources: runSources,
+			dropsRunSelected: runSelected,
+			dropsRunFaction: runFaction,
+			dropsCombined: combined,
+		}),
+	};
+};
+
+// Moves the step model to `step` as each request starts, and stores the step's weight and time.
+const runBatchStep = async (
+	host: IndividualSimHost<any>,
+	signal: AbortSignal,
+	step: number,
+	requests: readonly BulkSentRequest[],
+	send: SendRequest,
+): Promise<CoreBulkSimResult[]> => {
+	const { player } = host;
+	const run = runOf(player);
+	const expected = requestEstimates(requests);
+	const stepExpected = sumOf(expected);
+	const stepStartedAt = Date.now();
+	run.steps = { ...run.steps, weights: run.steps.weights.map((weight, index) => (index === step ? stepExpected : weight)) };
+	const results: CoreBulkSimResult[] = [];
+	let before = 0;
+	for (const [index, request] of requests.entries()) {
+		throwIfBulkAborted(player, signal);
+		run.steps = { ...run.steps, running: step, progress: before / stepExpected, projectedProgress: before / stepExpected };
+		run.request = { before, expected: expected[index], stepExpected, fraction: 0 };
+		before += expected[index];
+		// The last frame with the moved steps, not a reset: an unmeasured frame drops the bar's readout line until
+		// the request's first tick, which moves the dialog at every request.
+		emitProgress(player, run.progress);
+		run.simStart = new Date().getTime();
+		results.push(await send(request));
+	}
+	run.steps = { ...run.steps, seconds: [...run.steps.seconds, (Date.now() - stepStartedAt) / 1000] };
+	return results;
 };
 
 export const runBulkBatch = async (host: IndividualSimHost<any>) => {
@@ -355,13 +506,19 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 	if (bulkState(player).isRunning) return;
 
 	const powerTools = sim.getShowPowerTools();
-	const builds = bulkRunsBuilds(powerTools, bulkState(player).mode);
+	const runMode = bulkRunMode(powerTools, bulkState(player).mode);
+	const builds = runMode === 'builds';
 	const topResults = bulkTopResults(powerTools, bulkState(player));
+	const metric = rankingMetricOf(host, runMode);
 	const current = { talentsString: player.getTalentsString(), rotation: APLRotation.clone(player.aplRotation) };
 	// Read before `waitForInit`: Simulate is enabled only once the sim is ready, so the database is loaded.
-	const plan = builds ? buildsModePlan(host, current, topResults) : gearModePlan(host, current, topResults);
+	const mode: BulkModeRun = builds
+		? { plan: buildsModePlan(host, current, topResults, metric), topResults }
+		: runMode === 'drops'
+			? dropsModeRun(host, current, metric)
+			: gearModeRun(host, current, topResults, metric);
+	const { plan, lastStep } = mode;
 	if (!plan.length) return;
-	const resultsPatch = (results: BulkEncounterResults[] | null) => (builds ? { buildsResults: results } : { gearResults: results });
 
 	trackEvent({
 		action: 'sim',
@@ -372,10 +529,12 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 
 	run.isCancelling = false;
 	const planSteps = plan.flatMap(encounterPlan => encounterPlan.steps);
+	const stepRows: BulkStepRow[] = lastStep ? [...planSteps, lastStep] : planSteps;
 	run.steps = {
-		rows: planSteps.map(step => step.row),
-		groups: planSteps.map(step => step.group),
-		weights: planSteps.map(step => requestEstimates(step.requests).reduce((sum, count) => sum + count, 0)),
+		rows: stepRows.map(step => step.row),
+		groups: stepRows.map(step => step.group),
+		// The last step's weight is set once its requests are built.
+		weights: stepRows.map((_, index) => (index < planSteps.length ? sumOf(requestEstimates(planSteps[index].requests)) : 0)),
 		seconds: [],
 		running: 0,
 		progress: 0,
@@ -383,14 +542,20 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 	};
 	// The progress dialog mounts on `isRunning` and takes the steps from the progress there, before the first stage reports.
 	setCandidateGearProgress(player);
-	patchBulkState(player, { isRunning: true, ...(builds ? { buildsStarted: true } : { gearStarted: true }) });
+	const modeFields = BULK_MODE_FIELDS[runMode];
+	const startPatch: Partial<Omit<BulkSlice, 'v'>> = { isRunning: true };
+	startPatch[modeFields.started] = true;
+	patchBulkState(player, startPatch);
 	run.abortController = new AbortController();
 	run.abortPromise = null;
 	const abortSignal = run.abortController.signal;
 
 	await sim.waitForInit();
-	// Empty in Builds, whose gear setups already carry its enchant presets, so Gear-mode picks stay out of its seed.
-	const bulkSettings = builds ? BulkSettings.create() : bulkRequestSettings(player);
+	const resultsPatch = (results: BulkEncounterResults[] | null) => {
+		const patch: Partial<Omit<BulkSlice, 'v'>> = { ...mode.fields?.() };
+		patch[modeFields.results] = results;
+		return patch;
+	};
 	const entries: BulkEncounterResults[] = [];
 	let runError: unknown = null;
 
@@ -404,27 +569,14 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 
 		if (!builds) await refreshBulkCombinations(host);
 
+		const send: SendRequest = ({ bulkSettings, overrides, title }) => runCoreBulkSim(host, abortSignal, bulkSettings, overrides, title);
+		const sendPlanned = mode.sendWith?.(send, baseGear) ?? send;
 		let stepIndex = 0;
 		for (const encounterPlan of plan) {
 			const finished: BulkFinishedRequest[] = [];
 			for (const { requests } of encounterPlan.steps) {
-				const expected = requestEstimates(requests);
-				const stepExpected = expected.reduce((sum, count) => sum + count, 0);
-				const stepStartedAt = Date.now();
-				let before = 0;
-				for (const [index, { request, overrides }] of requests.entries()) {
-					throwIfBulkAborted(player, abortSignal);
-					run.steps = { ...run.steps, running: stepIndex, progress: before / stepExpected, projectedProgress: before / stepExpected };
-					run.request = { before, expected: expected[index], stepExpected, fraction: 0 };
-					before += expected[index];
-					// The last frame with the moved steps, not a reset: an unmeasured frame drops the bar's readout line until
-					// the request's first tick, which moves the dialog at every request.
-					emitProgress(player, run.progress);
-					run.simStart = new Date().getTime();
-					finished.push({ ...request, result: await runCoreBulkSim(host, abortSignal, bulkSettings, overrides) });
-				}
-				run.steps = { ...run.steps, seconds: [...run.steps.seconds, (Date.now() - stepStartedAt) / 1000] };
-				stepIndex++;
+				const results = await runBatchStep(host, abortSignal, stepIndex++, requests, sendPlanned);
+				finished.push(...requests.map(({ request }, index) => ({ ...request, result: results[index] })));
 			}
 			// Pushed only once every request finished, so a cancel or error mid-encounter drops the encounter.
 			entries.push({
@@ -432,8 +584,15 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 				isCurrent: encounterPlan.encounter.isCurrent,
 				duration: encounterPlan.encounter.encounter.duration,
 				durationVariation: encounterPlan.encounter.encounter.durationVariation,
-				results: rankEncounterResults(finished, baseGear, topResults),
+				results: rankEncounterResults(finished, baseGear, mode.topResults, metric),
 			});
+		}
+		// After the push, so a cancel or error here keeps the run's own results. Its requests go out as they are, as the
+		// Drops cache stores the Drops request alone.
+		await lastStep?.run(entries, requests => runBatchStep(host, abortSignal, stepIndex, requests, send));
+		// A last step with nothing to send still ends the bar at the batch's end.
+		if (lastStep && run.steps.running < stepIndex && run.progress) {
+			emitProgress(player, { ...run.progress, current: BAR_RESOLUTION, total: BAR_RESOLUTION, readout: percentDone(1) });
 		}
 	} catch (error) {
 		runError = error;

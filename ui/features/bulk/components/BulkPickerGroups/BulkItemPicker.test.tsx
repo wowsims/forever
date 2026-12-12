@@ -5,8 +5,8 @@ import { BulkSimItemSlot } from '@sim/bulk/constants_auto_gen';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { Player } from '@sim/player/player';
 import type { EquippedItem } from '@sim/proto/equipped_item';
-import { bulkState, patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
-import { createSimStore, patchKeyed, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
+import { bulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
+import { createSimStore, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -46,12 +46,13 @@ const { addBulkItems, hasBulkItem, loadEquippedBulkItems, seedBulkPickerGroups }
 
 const STORE_KEY = 7;
 
-const fakeItem = (id: number, name: string, enchant = 0): EquippedItem => {
+const fakeItem = (id: number, name: string, enchant = 0, limitCategory = 1, randomSuffix = 0): EquippedItem => {
 	const item = {
 		id,
 		item: { id, name, unique: false },
-		_item: { id, name, unique: false },
-		asSpec: () => ItemSpec.create({ id, enchant }),
+		_item: { id, name, unique: false, limitCategory },
+		_randomSuffix: randomSuffix ? { id: randomSuffix } : null,
+		asSpec: () => ItemSpec.create({ id, enchant, randomSuffix }),
 		equals: (other: EquippedItem | null) => !!other && other.id === id,
 		withDynamicStats: () => item as unknown as EquippedItem,
 	};
@@ -62,24 +63,33 @@ const BATCHED = fakeItem(1, 'Batched Ring');
 const WORN = fakeItem(2, 'Worn Ring');
 const PICKED = fakeItem(3, 'Picked Ring');
 const ENCHANTED = fakeItem(4, 'Enchanted Ring', 2928);
+const STACKABLE_WORN = fakeItem(5, 'Stackable Worn Ring', 0, 0);
+const SUFFIXED_WORN = fakeItem(6, 'Suffixed Ring of Agility', 0, 0, 100);
+const SUFFIXED_PICK = fakeItem(6, 'Suffixed Ring of Intellect', 0, 0, 200);
+const KNOWN_ITEMS = [BATCHED, WORN, PICKED, ENCHANTED, STACKABLE_WORN, SUFFIXED_WORN, SUFFIXED_PICK];
 
-const mount = () => {
+const mount = (wornRing?: EquippedItem) => {
 	const store = createSimStore();
-	const gear = { getEquippedItem: () => null };
+	const worn: Array<EquippedItem> = [];
+	if (wornRing) worn[ItemSlot.ItemSlotFinger1] = wornRing;
+	const gear = { getEquippedItem: (slot: ItemSlot) => worn[slot] ?? null, getEquippedItems: () => worn };
 	seedKeyed(store, 'players', STORE_KEY, { gear, v: zeroVersions(PLAYER_FIELDS) } as never);
 
-	const db = { lookupItemSpec: (spec: ItemSpec) => [BATCHED, WORN, PICKED, ENCHANTED].find(item => item.id === spec.id) ?? null };
+	const db = {
+		lookupItemSpec: (spec: ItemSpec) => KNOWN_ITEMS.find(item => item.id === spec.id && item.asSpec().randomSuffix === spec.randomSuffix) ?? null,
+	};
 	const player = {
 		sim: { store, db, isNative: false },
 		storeKey: STORE_KEY,
 		getGear: () => gear,
-		getEquippedItems: () => [WORN],
+		getEquippedItems: () => worn,
 		getSpec: () => 0,
 		getPlayerSpec: () => ({ friendlyName: 'test' }),
 	} as unknown as Player<any>;
 
 	seedBulkSettings(player);
 	seedBulkPickerGroups(player);
+	loadEquippedBulkItems(player);
 	addBulkItems(player, [BATCHED.asSpec()], true);
 
 	let modal: SelectorModalState | null = null;
@@ -99,7 +109,7 @@ const mount = () => {
 		</SimHostProvider>,
 	);
 
-	const cell = () => container.querySelector<HTMLElement>('[data-testid="bulk-item-picker"]')!;
+	const cell = (row = 0) => container.querySelectorAll<HTMLElement>('[data-testid="bulk-item-picker"]')[row]!;
 	return {
 		player,
 		cell,
@@ -108,64 +118,44 @@ const mount = () => {
 			fireEvent.click(
 				within(container.querySelector<HTMLElement>(`[data-gear-group="${group}"]`)!).getByRole('button', { name: 'bulk_tab.picker.add_items_to' }),
 			),
-		view: () => ({
-			equipped: cell().hasAttribute('data-equipped'),
-			removable: !!cell().querySelector('[data-testid="item-picker-actions-btn"]'),
+		view: (row = 0) => ({
+			equipped: cell(row).hasAttribute('data-equipped'),
+			removable: !!cell(row).querySelector('[data-testid="item-picker-actions-btn"]'),
 		}),
 	};
 };
 
-const WEAPON_BEFORE = fakeItem(11, 'Old Axe');
-const WEAPON_AFTER = fakeItem(12, 'New Axe');
+const WORN_WEAPON = fakeItem(11, 'Worn Axe');
 
-const mountFrozenWeapon = () => {
+const mountWornWeapon = () => {
 	const store = createSimStore();
-	let worn = WEAPON_BEFORE;
-	const gearOf = (weapon: EquippedItem) => ({ getEquippedItem: (slot: ItemSlot) => (slot === ItemSlot.ItemSlotMainHand ? weapon : null) });
-	let gear = gearOf(worn);
+	const worn: Array<EquippedItem> = [];
+	worn[ItemSlot.ItemSlotMainHand] = WORN_WEAPON;
+	const gear = { getEquippedItem: (slot: ItemSlot) => worn[slot] ?? null, getEquippedItems: () => worn };
 	seedKeyed(store, 'players', STORE_KEY, { gear, v: zeroVersions(PLAYER_FIELDS) } as never);
 
 	const player = {
 		sim: { store, db: { lookupItemSpec: () => null }, isNative: false },
 		storeKey: STORE_KEY,
 		getGear: () => gear,
-		getEquippedItems: () => {
-			const slots: Array<EquippedItem> = [];
-			slots[ItemSlot.ItemSlotMainHand] = worn;
-			return slots;
-		},
+		getEquippedItems: () => worn,
 		getSpec: () => 0,
 		getPlayerSpec: () => ({ friendlyName: 'test' }),
 	} as unknown as Player<any>;
 
 	seedBulkSettings(player);
 	seedBulkPickerGroups(player);
-	patchBulkState(player, { frozenWeaponSlot: ItemSlot.ItemSlotMainHand });
 	loadEquippedBulkItems(player);
 
-	const host = { player, sim: player.sim } as never;
-	const { container } = render(
-		<SimHostProvider host={host}>
+	render(
+		<SimHostProvider host={{ player, sim: player.sim } as never}>
 			<BulkPickerGroups />
 		</SimHostProvider>,
 	);
-
-	const cell = () => container.querySelector<HTMLElement>('[data-testid="bulk-item-picker"]')!;
-	return {
-		player,
-		cell,
-		swapWeapon: () =>
-			act(() => {
-				worn = WEAPON_AFTER;
-				gear = gearOf(worn);
-				patchKeyed(store, 'players', STORE_KEY, { gear } as never, ['gear']);
-				loadEquippedBulkItems(player);
-			}),
-		frozen: () => cell().hasAttribute('data-frozen'),
-	};
+	return player;
 };
 
-describe('BulkItemPicker when the batch entry is swapped for an item the player is wearing', () => {
+describe('BulkItemPicker when the batch entry is swapped', () => {
 	it('seeds one editable cell for the batched ring', () => {
 		const h = mount();
 		expect(bulkState(h.player).pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)).toEqual([{ index: 0, item: BATCHED }]);
@@ -176,25 +166,47 @@ describe('BulkItemPicker when the batch entry is swapped for an item the player 
 		const h = mount();
 		const before = h.cell();
 
-		act(() => createBulkGearData(h.player, BulkSimItemSlot.ItemSlotFinger, 0).equipItem(WORN));
+		act(() => createBulkGearData(h.player, BulkSimItemSlot.ItemSlotFinger, 0).equipItem(PICKED));
 
-		expect(bulkState(h.player).pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)).toEqual([{ index: 0, item: WORN }]);
+		expect(bulkState(h.player).pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)).toEqual([{ index: 0, item: PICKED }]);
 		expect(h.cell()).toBe(before);
 	});
 
-	it('refuses a swap to the ring the group shows as worn, and the batch cell stays removable', () => {
-		const h = mount();
-		const worn = { index: -1, item: WORN };
-		act(() =>
-			patchBulkState(h.player, {
-				pickerGroups: new Map(bulkState(h.player).pickerGroups).set(BulkSimItemSlot.ItemSlotFinger, [worn, { index: 0, item: BATCHED }]),
-			}),
-		);
+	it.each([
+		['the worn ring', WORN],
+		['a worn ring both ring slots can hold', STACKABLE_WORN],
+	])('keeps the batched ring when the swap is to %s', (_name, worn) => {
+		const h = mount(worn);
+		const rings = [
+			{ index: -1, item: worn },
+			{ index: 0, item: BATCHED },
+		];
 
-		act(() => createBulkGearData(h.player, BulkSimItemSlot.ItemSlotFinger, 0).equipItem(WORN));
+		act(() => createBulkGearData(h.player, BulkSimItemSlot.ItemSlotFinger, 0).equipItem(worn));
 
-		expect(bulkState(h.player).pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)).toEqual([worn, { index: 0, item: BATCHED }]);
-		expect(document.querySelectorAll('[data-testid="item-picker-actions-btn"]')).toHaveLength(1);
+		expect(bulkState(h.player).pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)).toEqual(rings);
+		expect(screen.getAllByTestId('bulk-item-picker')).toHaveLength(1);
+		expect(h.view()).toEqual({ equipped: false, removable: true });
+	});
+});
+
+describe('BulkItemPicker for a copy of a worn ring', () => {
+	it('adds no row for a second copy of a ring both ring slots can hold', () => {
+		const h = mount(STACKABLE_WORN);
+
+		act(() => addBulkItems(h.player, [STACKABLE_WORN.asSpec()], true));
+
+		expect(bulkState(h.player).items).toEqual([BATCHED.asSpec()]);
+		expect(screen.getAllByTestId('bulk-item-picker')).toHaveLength(1);
+	});
+
+	it('keeps the row of the same ring under another suffix editable and removable', () => {
+		const h = mount(SUFFIXED_WORN);
+
+		act(() => addBulkItems(h.player, [SUFFIXED_PICK.asSpec()], true));
+
+		expect(screen.getAllByTestId('bulk-item-picker')).toHaveLength(2);
+		expect(h.view(1)).toEqual({ equipped: false, removable: true });
 	});
 });
 
@@ -239,30 +251,13 @@ describe('BulkItemPickerGroup add button', () => {
 	});
 });
 
-describe('BulkItemPicker on the frozen main-hand cell when the player swaps that weapon', () => {
-	it('shows the frozen weapon cell as frozen before the swap', () => {
-		const h = mountFrozenWeapon();
-		expect(bulkState(h.player).pickerGroups.get(BulkSimItemSlot.ItemSlotHandWeapon)).toEqual([{ index: -1, item: WEAPON_BEFORE }]);
-		expect(h.frozen()).toBe(true);
-	});
+describe('BulkItemPickerGroup on a slot whose item is worn', () => {
+	it('shows no row for the worn item, and ends every group with the row that adds items', () => {
+		const player = mountWornWeapon();
+		const groups = bulkState(player).pickerGroups;
 
-	it('keeps the same mounted instance while the equipped entry item is replaced', () => {
-		const h = mountFrozenWeapon();
-		const before = h.cell();
-
-		h.swapWeapon();
-
-		expect(bulkState(h.player).pickerGroups.get(BulkSimItemSlot.ItemSlotHandWeapon)).toEqual([{ index: -1, item: WEAPON_AFTER }]);
-		expect(h.cell()).toBe(before);
-	});
-
-	it('keeps the frozen slot marked frozen in the commit that brings the new weapon, and on the next unrelated bulk notification', () => {
-		const h = mountFrozenWeapon();
-
-		h.swapWeapon();
-		expect(h.frozen()).toBe(true);
-
-		act(() => patchBulkState(h.player, {}, ['items']));
-		expect(h.frozen()).toBe(true);
+		expect(groups.get(BulkSimItemSlot.ItemSlotHandWeapon)).toEqual([{ index: -1, item: WORN_WEAPON }]);
+		expect(screen.queryAllByTestId('bulk-item-picker')).toHaveLength(0);
+		expect(screen.getAllByTestId('bulk-add-items')).toHaveLength(groups.size);
 	});
 });

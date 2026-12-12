@@ -42,4 +42,16 @@ describe('Dialog', () => {
 		expect(screen.getAllByTestId('sim-dialog-backdrop').filter(el => el.getAttribute('data-elevated') === 'true')).toHaveLength(1);
 		expect(screen.getAllByTestId('sim-dialog-viewport').filter(el => el.getAttribute('data-elevated') === 'true')).toHaveLength(1);
 	});
+
+	it('draws a backdrop of its own for a nested dialog even when it is not elevated', () => {
+		render(
+			<Dialog open onOpenChange={() => {}} title="Outer">
+				<Dialog open onOpenChange={() => {}} title="Working">
+					body
+				</Dialog>
+			</Dialog>,
+		);
+
+		expect(screen.getAllByTestId('sim-dialog-backdrop').filter(el => el.getAttribute('data-elevated') === 'true')).toHaveLength(1);
+	});
 });

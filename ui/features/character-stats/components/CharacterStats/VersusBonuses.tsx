@@ -29,12 +29,11 @@ import { signedStatAmount } from '@sim/proto/stats';
 import { encounterAreaTypes, isTerrain } from '@sim/raid/encounter';
 import { AccordionItem } from '@ui-kit/Accordion';
 import { Button } from '@ui-kit/Button';
-import { Icon } from '@ui-kit/Icon';
+import { DisclosureChevron } from '@ui-kit/Icon';
 import { PillButton } from '@ui-kit/Pill';
 import { Table, TableCell, TableHeaderCell, TableRow } from '@ui-kit/Table';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { WowheadIcon } from '@ui-kit/WowheadIcon';
-import clsx from 'clsx';
 import { useId, useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
@@ -272,7 +271,7 @@ export const VersusBonusesView = (props: VersusBonusesViewProps) => {
 									aria-expanded={showInactive}
 									onClick={() => setShowInactive(!showInactive)}>
 									{i18n.t('sidebar.character_stats.versus.inactive', { count: inactive.length })}
-									<Icon name="chevron-down" fixedWidth className={clsx('transition-transform duration-150', !showInactive && '-rotate-90')} />
+									<DisclosureChevron open={showInactive} />
 								</Button>
 							</TableCell>
 						</TableRow>

@@ -70,6 +70,11 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   `tools/database/unsupported_procs.txt` with `UPDATE_UNSUPPORTED_PROCS=1` on
   `TestEveryReachableProcIsSupportedOrListed`. Do not read its diff as a regression. `UPDATE_UNSUPPORTED_CONSUMABLES`
   does the same for the consumables.
+- **Rewrite `unsupported_consumables.txt` only after `gen_db -gen=db` has run on the current `wowsims.db`.**
+  `TestEveryConsumableIsRoutedOrListed` reads the gitignored `assets/db_inputs/dbc` dumps that run writes. A list
+  written against stale dumps records the old build, and it moves again after the next regeneration. The proc audit
+  reads the committed store inputs. `TestRegisteredEffects` reads the committed `db.bin` and the generated
+  registrations.
 - **`gen_db` sets every item source. The UI infers none.** The gear picker shows and filters the sources in the
   database. It never derives one from an item's name or random suffixes. So put a new rule (the PvP name list in
   `InferPvpSource`) into the generator. An item with no source shows none. It is not a world drop.

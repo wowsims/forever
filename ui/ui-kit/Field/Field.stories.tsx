@@ -19,7 +19,6 @@ const meta = {
 	argTypes: {
 		layout: { control: 'select', options: [undefined, 'inline', 'split', 'icon'] },
 		disabled: { control: 'boolean' },
-		grow: { control: 'boolean' },
 		className: { control: 'text' },
 		children: { control: false },
 		leading: { control: false },
@@ -139,7 +138,7 @@ export const Sizes: Story = {
 };
 export const PartsLeadingAndClear: Story = {
 	render: () => (
-		<Field.Root id="field-parts-search" grow={false}>
+		<Field.Root id="field-parts-search">
 			<Field.Leading>
 				<span className="ui-icon-picker-swatch" />
 			</Field.Leading>

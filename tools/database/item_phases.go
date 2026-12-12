@@ -24,10 +24,11 @@ var raids = []struct {
 	factions []int32
 	open     bool
 }{
-	{249, nil, true},           // Onyxia's Lair.
-	{0, []int32{2819}, true},   // Mount Hyjal, with The Watchers. Its map joins once the game files hold it.
-	{309, []int32{270}, false}, // Zul'Gurub, with the Zandalar Tribe.
-	{531, []int32{910}, false}, // Ahn'Qiraj Temple, with the Brood of Nozdormu.
+	{249, nil, true},            // Onyxia's Lair.
+	{2981, []int32{2819}, true}, // Hyjal Summit, with The Watchers.
+	{3052, nil, true},           // The Barrow Deeps.
+	{309, []int32{270}, false},  // Zul'Gurub, with the Zandalar Tribe.
+	{531, []int32{910}, false},  // Ahn'Qiraj Temple, with the Brood of Nozdormu.
 }
 
 // Phase 1 opens neither the Ahn'Qiraj war effort nor the Scourge Invasion. Cenarion Hold's own quests are open

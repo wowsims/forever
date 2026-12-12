@@ -1,4 +1,4 @@
-import { DistributionMetrics } from '@generated/proto/api';
+import { DistributionMetrics, PrecisionMetric } from '@generated/proto/api';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { ItemSlot, ItemType, Stat } from '@generated/proto/common';
 import { SavedSettings, UIEnchant, UIItem } from '@generated/proto/ui';
@@ -52,7 +52,14 @@ const entry = (
 		isCurrent: false,
 		duration,
 		durationVariation: 5,
-		results: { chains, originalGearResults: base, referenceIsCurrent: true, currentGear: CURRENT, iterations: 100 },
+		results: {
+			metric: PrecisionMetric.PrecisionMetricDps,
+			chains,
+			originalGearResults: base,
+			referenceIsCurrent: true,
+			currentGear: CURRENT,
+			iterations: 100,
+		},
 	};
 };
 
@@ -76,7 +83,7 @@ const rankedEntry = (name: string, duration: number, requests: BulkFinishedReque
 	isCurrent: false,
 	duration,
 	durationVariation: 5,
-	results: rankEncounterResults(requests, CURRENT, topResults),
+	results: rankEncounterResults(requests, CURRENT, topResults, PrecisionMetric.PrecisionMetricDps),
 });
 
 const ENTRIES = [
@@ -221,6 +228,34 @@ describe('compareMatrix', () => {
 				[4, 5, true],
 			],
 		]);
+	});
+
+	it('tints a fall as a gain and marks the lowest value best for a metric that ranks the lowest first', () => {
+		const byDtps = entry('Short', 60, [
+			[A, 900],
+			[B, 1100],
+		]);
+		byDtps.results.metric = PrecisionMetric.PrecisionMetricDtps;
+		byDtps.results.chains.reverse();
+
+		const { rows } = compareMatrix([byDtps]);
+
+		expect(rows.map(row => [row.set?.number ?? null, ...cellsOf(row)])).toEqual([
+			[null, [0, 0, false]],
+			[1, [-10, 5, true]],
+			[2, [10, -5, false]],
+		]);
+	});
+
+	it('gives no percentage and a neutral tint over a reference of 0, and still marks the top value best', () => {
+		const idle = entry('Idle', 60, [
+			[A, 5],
+			[B, 3],
+		]);
+		idle.results.originalGearResults.dpsMetrics = DistributionMetrics.create({ avg: 0, stdev: 1 });
+		idle.results.chains.push(idle.results.chains.shift()!);
+
+		expect(compareMatrix([idle]).rows.map(cellsOf)).toEqual([[[null, 0, false]], [[null, 0, true]], [[null, 0, false]]]);
 	});
 
 	it('marks the current gear best where every set the encounter ranked does worse', () => {

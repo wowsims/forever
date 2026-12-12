@@ -1,5 +1,7 @@
+import { Player as PlayerProto } from '@generated/proto/api';
 import { Spec } from '@generated/proto/common';
 import { DatabaseFilters, IndividualSimSettings, SimSettings, StatFilters } from '@generated/proto/ui';
+import { bulkState, patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
 import { encodeLinkHash } from '@sim/state/sim_links';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { memoryEnv } from '@testing/sim/memory_env';
@@ -33,6 +35,9 @@ const load = async (location: { hash: string; search: string } = { hash: '', sea
 
 const lessStatFilters = (filters: DatabaseFilters) => ({ ...filters, statFilters: undefined });
 
+const SCHOLOMANCE = 'drop:2057:10508';
+const STRATHOLME = 'drop:2017:10440';
+
 beforeAll(() => serveDatabase());
 
 describe('loadIndividualSettings', () => {
@@ -65,6 +70,44 @@ describe('loadIndividualSettings', () => {
 		const linked = envelope(SimSettings.create({ filters: DatabaseFilters.create({ minIlvl: 50, statFilters: linkedStatFilters }) }));
 
 		expect(DatabaseFilters.equals(await load(await linkLocation(linked, null)), await load())).toBe(true);
+	});
+});
+
+describe('the batch', () => {
+	const linked = IndividualSimSettings.create({
+		apiVersion: 3,
+		player: PlayerProto.create({ talentsString: '05' }),
+		batch: { drops: { sources: [SCHOLOMANCE] } },
+	});
+
+	// A page on the link at `location`, its batch holding a Drops selection, loaded as the page loads.
+	const loadWithBatch = async (location: { hash: string; search: string } = { hash: '', search: '' }) => {
+		const env = memoryEnv(location);
+		const built = await makeIndividualSim({ env });
+		seedBulkSettings(built.player);
+		patchBulkState(built.player, { mode: 'drops', dropsSources: [STRATHOLME] });
+		loadSettings(built);
+		return { env, ...built };
+	};
+
+	it('loads nothing from a link whose categories name only the batch', async () => {
+		const { player } = await loadWithBatch(await linkLocation(linked, 'b'));
+
+		expect(player.getTalentsString()).toBe('');
+		expect(bulkState(player).dropsSources).toEqual([STRATHOLME]);
+	});
+
+	it('loads the other categories a link names beside the batch, and keeps the batch', async () => {
+		const { player } = await loadWithBatch(await linkLocation(linked, 'tb'));
+
+		expect(player.getTalentsString()).toBe('05');
+		expect(bulkState(player).dropsSources).toEqual([STRATHOLME]);
+	});
+
+	it('stays out of the autosave', async () => {
+		const { env } = await loadWithBatch();
+
+		expect(IndividualSimSettings.fromJsonString(env.storage.getItem(STORAGE_KEY)!).batch).toBeUndefined();
 	});
 });
 

@@ -1,4 +1,5 @@
-import { Class, ItemSlot, ItemSpec, ItemType, Spec } from '@generated/proto/common';
+import { ArmorType, Class, HandType, ItemSlot, ItemSpec, ItemType, Spec, WeaponType } from '@generated/proto/common';
+import i18n from '@i18n/config';
 import { BulkSimItemSlot } from '@sim/bulk/constants_auto_gen';
 import type { BulkPickerEntry } from '@sim/bulk/types';
 import type { Player } from '@sim/player/player';
@@ -6,19 +7,23 @@ import { PlayerSpecs } from '@sim/player/specs';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import { createSimStore, seedKeyed } from '@sim/state/sim_store';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { toastManager } from '@ui-kit/Toast';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { loadEquippedBulkItems, updateBulkItem } from './items';
+import { addBulkItems, loadEquippedBulkItems, updateBulkItem } from './items';
 
-// `loadEquippedBulkItems` runs the real slot-eligibility helpers, so the fake item has to be a
-// real enough `Item`: only `type`, `id` and `classAllowlist` are read on this path.
+vi.mock('@ui-kit/Toast', () => ({ toastManager: { add: vi.fn() } }));
+
+// These run the real slot-eligibility helpers, so the fake item has to be a real enough `Item`:
+// they read only `type`, `id`, `classAllowlist` and `armorType`, and for a weapon `weaponType` and `handType`.
 const STORE_KEY = 0;
 const HELM_ID = 1000;
 const helmSpec = ItemSpec.create({ id: HELM_ID });
 const helm = {
 	id: HELM_ID,
-	item: { id: HELM_ID, type: ItemType.ItemTypeHead, classAllowlist: [] },
+	item: { id: HELM_ID, type: ItemType.ItemTypeHead, classAllowlist: [], armorType: ArmorType.ArmorTypeCloth },
 	_item: { id: HELM_ID, name: 'Helm' },
+	withDynamicStats: () => helm,
 } as unknown as EquippedItem;
 const RING_ID = 2000;
 const OTHER_RING_ID = 2001;
@@ -35,13 +40,28 @@ const fakeRing = (id: number): EquippedItem => {
 };
 const ring = fakeRing(RING_ID);
 const otherRing = fakeRing(OTHER_RING_ID);
-const knownItems = [helm, ring, otherRing];
+
+const capSpec = ItemSpec.create({ id: 1001 });
+const cap = { id: 1001 } as unknown as EquippedItem;
+
+const AXE_ID = 1002;
+const axeSpec = ItemSpec.create({ id: AXE_ID });
+const axeItem = {
+	id: AXE_ID,
+	name: 'Axe',
+	type: ItemType.ItemTypeWeapon,
+	classAllowlist: [],
+	weaponType: WeaponType.WeaponTypeAxe,
+	handType: HandType.HandTypeTwoHand,
+};
+const axe = { id: AXE_ID, item: axeItem, _item: { ...axeItem, unique: false, limitCategory: 0 }, withDynamicStats: () => axe } as unknown as EquippedItem;
 
 let store: ReturnType<typeof createSimStore>;
-let equipped: Map<ItemSlot, EquippedItem | null>;
+let equipped: Array<EquippedItem | null>;
 let player: Player<any>;
 
 beforeEach(() => {
+	vi.mocked(toastManager.add).mockClear();
 	store = createSimStore();
 	seedKeyed(store, 'bulk', STORE_KEY, {
 		items: [],
@@ -52,10 +72,10 @@ beforeEach(() => {
 		isRunning: false,
 		v: { settings: 0, items: 0 },
 	} as never);
-	equipped = new Map();
+	equipped = [];
 	player = {
 		storeKey: STORE_KEY,
-		sim: { store, db: { lookupItemSpec: (spec: ItemSpec) => knownItems.find(item => item.id === spec.id) ?? null } },
+		sim: { store, db: { lookupItemSpec: (spec: ItemSpec) => [helm, axe, ring, otherRing].find(item => item.id === spec.id) ?? null } },
 		getSpec: () => Spec.SpecDpsWarrior,
 		getClass: () => Class.ClassWarrior,
 		getPlayerSpec: () => PlayerSpecs.DpsWarrior,
@@ -63,10 +83,97 @@ beforeEach(() => {
 	} as unknown as Player<any>;
 });
 
+const toasts = () => vi.mocked(toastManager.add).mock.calls.map(([toast]) => toast.body);
+
+describe('addBulkItems', () => {
+	it('says a picked item is equipped when it is the worn one, and adds nothing', () => {
+		patchBulkState(player, { pickerGroups: new Map([[BulkSimItemSlot.ItemSlotHead, [{ index: -1, item: helm }]]]) });
+
+		addBulkItems(player, [helmSpec]);
+
+		expect(toasts()).toEqual([i18n.t('bulk_tab.search.item_equipped', { itemName: 'Helm' })]);
+		expect(bulkState(player).items).toEqual([]);
+	});
+
+	it('says a picked item is already added when it is in the batch', () => {
+		addBulkItems(player, [helmSpec], true);
+
+		addBulkItems(player, [helmSpec]);
+
+		expect(toasts()).toEqual([i18n.t('bulk_tab.search.item_unique', { itemName: 'Helm' })]);
+		expect(bulkState(player).items).toEqual([helmSpec]);
+	});
+});
+
+describe('updateBulkItem', () => {
+	it('says the item is equipped when a pick is swapped to the worn one, and keeps the pick', () => {
+		const groups = new Map([[BulkSimItemSlot.ItemSlotHead, [{ index: 0, item: cap }]]]);
+		patchBulkState(player, { items: [capSpec], pickerGroups: groups });
+		equipped[ItemSlot.ItemSlotHead] = helm;
+		loadEquippedBulkItems(player);
+
+		updateBulkItem(player, 0, helmSpec);
+
+		expect(toasts()).toEqual([i18n.t('bulk_tab.search.item_equipped', { itemName: 'Helm' })]);
+		expect(bulkState(player).items).toEqual([capSpec]);
+		expect(bulkState(player).pickerGroups.get(BulkSimItemSlot.ItemSlotHead)).toEqual([
+			{ index: -1, item: helm },
+			{ index: 0, item: cap },
+		]);
+	});
+
+	it('says the item is equipped when a pick is swapped to a worn ring both ring slots can hold, and keeps the pick', () => {
+		patchBulkState(player, {
+			items: [otherRingSpec],
+			pickerGroups: new Map([[BulkSimItemSlot.ItemSlotFinger, [{ index: 0, item: otherRing }]]]),
+		});
+		equipped[ItemSlot.ItemSlotFinger1] = ring;
+		loadEquippedBulkItems(player);
+
+		updateBulkItem(player, 0, ringSpec);
+
+		expect(toasts()).toEqual([i18n.t('bulk_tab.search.item_equipped', { itemName: `Ring ${RING_ID}` })]);
+		expect(bulkState(player).items).toEqual([otherRingSpec]);
+		expect(bulkState(player).pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)).toEqual([
+			{ index: -1, item: ring },
+			{ index: 0, item: otherRing },
+		]);
+	});
+
+	it('says the item is already added when a pick is swapped to the item of another pick, and keeps both picks', () => {
+		const picks = [
+			{ index: 0, item: helm },
+			{ index: 1, item: cap },
+		];
+		patchBulkState(player, { items: [helmSpec, capSpec], pickerGroups: new Map([[BulkSimItemSlot.ItemSlotHead, picks]]) });
+
+		updateBulkItem(player, 1, helmSpec);
+
+		expect(toasts()).toEqual([i18n.t('bulk_tab.search.item_unique', { itemName: 'Helm' })]);
+		expect(bulkState(player).items).toEqual([helmSpec, capSpec]);
+		expect(bulkState(player).pickerGroups.get(BulkSimItemSlot.ItemSlotHead)).toEqual(picks);
+	});
+
+	it("says the item is equipped when a dual-wielder's weapon pick is swapped to the worn two-hander, and keeps the pick", () => {
+		const weapons = [
+			{ index: -1, item: axe },
+			{ index: 0, item: cap },
+		];
+		patchBulkState(player, { items: [capSpec], pickerGroups: new Map([[BulkSimItemSlot.ItemSlotHandWeapon, weapons]]) });
+		equipped[ItemSlot.ItemSlotMainHand] = axe;
+
+		updateBulkItem(player, 0, axeSpec);
+
+		expect(toasts()).toEqual([i18n.t('bulk_tab.search.item_equipped', { itemName: 'Axe' })]);
+		expect(bulkState(player).items).toEqual([capSpec]);
+		expect(bulkState(player).pickerGroups.get(BulkSimItemSlot.ItemSlotHandWeapon)).toEqual(weapons);
+	});
+});
+
 describe('loadEquippedBulkItems', () => {
 	it('drops the batch spec of an item that has since been equipped, not just its picker entry', () => {
 		patchBulkState(player, { items: [helmSpec], pickerGroups: new Map([[BulkSimItemSlot.ItemSlotHead, [{ index: 0, item: helm }]]]) });
-		equipped.set(ItemSlot.ItemSlotHead, helm);
+		equipped[ItemSlot.ItemSlotHead] = helm;
 
 		loadEquippedBulkItems(player);
 
@@ -92,10 +199,10 @@ describe('loadEquippedBulkItems', () => {
 		expect(bulkState(player).items).toEqual([helmSpec]);
 	});
 
-	it('drops the batch spec of a ring worn in one finger slot, so the group shows the two worn rings only', () => {
+	it('drops the batch spec of a ring worn in one finger slot, so the group holds the two worn rings only', () => {
 		patchBulkState(player, { items: [ringSpec], pickerGroups: new Map([[BulkSimItemSlot.ItemSlotFinger, [{ index: 0, item: ring }]]]) });
-		equipped.set(ItemSlot.ItemSlotFinger1, ring);
-		equipped.set(ItemSlot.ItemSlotFinger2, otherRing);
+		equipped[ItemSlot.ItemSlotFinger1] = ring;
+		equipped[ItemSlot.ItemSlotFinger2] = otherRing;
 
 		loadEquippedBulkItems(player);
 
@@ -105,24 +212,5 @@ describe('loadEquippedBulkItems', () => {
 				?.map(entry => entry.index),
 		).toEqual([-2, -1]);
 		expect(bulkState(player).items).toEqual([null]);
-	});
-});
-
-describe('updateBulkItem', () => {
-	it('refuses to swap a batch entry to a worn ring and keeps the entry as it was', () => {
-		patchBulkState(player, {
-			items: [otherRingSpec],
-			pickerGroups: new Map([[BulkSimItemSlot.ItemSlotFinger, [{ index: 0, item: otherRing }]]]),
-		});
-		equipped.set(ItemSlot.ItemSlotFinger1, ring);
-		loadEquippedBulkItems(player);
-
-		updateBulkItem(player, 0, ringSpec);
-
-		expect(bulkState(player).pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)).toEqual([
-			{ index: -1, item: ring },
-			{ index: 0, item: otherRing },
-		]);
-		expect(bulkState(player).items).toEqual([otherRingSpec]);
 	});
 });

@@ -1,6 +1,5 @@
 import { Tabs } from '@base-ui/react/tabs';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Menu, MenuItem } from '@ui-kit/Menu';
 import { expect, fireEvent, within } from 'storybook/test';
 
 import { TabNav, type TabNavProps } from './TabNav';
@@ -74,28 +73,21 @@ export const WithBadge: Story = {
 	args: { tabs: [...TABS, { id: 'story-bulk', label: 'Bulk', badge: 'Beta' }] },
 };
 
-export const SimTabAsMenuTrigger: Story = {
+export const SimWithTooltips: Story = {
 	args: {
 		variant: 'sim',
 		tabs: [
-			...TABS,
-			{
-				id: 'story-bulk',
-				label: 'Batch',
-				renderTab: tab => (
-					<Menu surface="menu" triggerRender={tab} triggerProps={{ openOnHover: true, delay: 0, nativeButton: true }} align="start">
-						<MenuItem layout="block">Gear</MenuItem>
-						<MenuItem layout="block">Builds</MenuItem>
-					</Menu>
-				),
-			},
+			{ id: 'story-drops', label: 'Drops', tooltip: 'Which drop from the ticked sources beats your gear.' },
+			{ id: 'story-combinations', label: 'Combinations', tooltip: 'Every mix of the picked items.' },
+			{ id: 'story-settings', label: 'Settings' },
 		],
 	},
 	play: async ({ canvasElement }) => {
-		const tab = within(canvasElement).getByRole('tab', { name: 'Batch' });
-		await expect(tab.getAttribute('aria-haspopup')).toBe('menu');
-		await fireEvent.click(tab);
-		await expect(tab.getAttribute('aria-selected')).toBe('true');
+		const canvas = within(canvasElement);
+		await expect(canvas.getByRole('tab', { name: 'Drops' }).getAttribute('data-tooltip-content')).toBe(
+			'Which drop from the ticked sources beats your gear.',
+		);
+		await expect(canvas.getByRole('tab', { name: 'Settings' }).hasAttribute('data-tooltip-id')).toBe(false);
 	},
 };
 

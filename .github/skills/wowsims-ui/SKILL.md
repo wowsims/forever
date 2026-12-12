@@ -59,8 +59,8 @@ is no SCSS or Bootstrap.
 
 If a kit component already draws the markup, use that component. A bordered box is `Box` (`ui/ui-kit/Box/`, the `border`
 token and `p-2` by default), not `border border-border p-2` written out. For a card or tile, check `InfoCard`, `RunCard`
-and `ContentBlock` first. Pieces that look alike but work differently, such as a card that is a button and a tile that
-is a radio, keep their own markup. They do not share a component with an option for each.
+and `ContentBlock` first. A tile or row that is one checkbox is `CheckTile` (`ui/ui-kit/CheckTile/`). Pieces that
+look alike but work differently, such as a card that is a button and a tile that is a radio, keep their own markup. They do not share a component with an option for each.
 
 A few facts shape the code:
 

@@ -1,22 +1,18 @@
 import { useMemo } from 'react';
 
+import { type DisplayMetrics, displayMetricsOf } from '../settings/display_metrics';
 import type { Sim } from '../sim';
 import { subscribeAll, subscribeUiField } from '../state/subscriptions';
 import { useStoreSubscribe } from './useStoreSubscribe';
 
-export interface DisplayMetrics {
-	damage: boolean;
-	threat: boolean;
-	healing: boolean;
-}
+export type { DisplayMetrics } from '../settings/display_metrics';
 
 const DAMAGE = 1;
 const HEALING = 2;
 const THREAT = 4;
 
 /**
- * The three metric columns the results tables and the shell root agree on, read through one
- * subscription rather than one each.
+ * `displayMetricsOf`, read through one subscription rather than one each.
  *
  * The snapshot is a bitmask rather than the object, so the object is rebuilt only when a flag
  * actually changes: `useStoreSubscribe` re-reads whenever the *subscription* identity changes, and a
@@ -32,12 +28,10 @@ export const useDisplayMetrics = (sim: Sim): DisplayMetrics => {
 		subscribeUiField(sim, 'showThreatMetrics'),
 	]);
 
-	// A tank's healing shows whenever its threat metrics do.
-	const showHealing = () => sim.getShowHealingMetrics() || (sim.getShowThreatMetrics() && !!sim.raid.getPlayer(0)?.playerSpec.isTankSpec);
-	const flags = useStoreSubscribe(
-		subscribe,
-		() => (sim.getShowDamageMetrics() ? DAMAGE : 0) | (showHealing() ? HEALING : 0) | (sim.getShowThreatMetrics() ? THREAT : 0),
-	);
+	const flags = useStoreSubscribe(subscribe, () => {
+		const { damage, healing, threat } = displayMetricsOf(sim);
+		return (damage ? DAMAGE : 0) | (healing ? HEALING : 0) | (threat ? THREAT : 0);
+	});
 
 	return useMemo(() => ({ damage: !!(flags & DAMAGE), healing: !!(flags & HEALING), threat: !!(flags & THREAT) }), [flags]);
 };

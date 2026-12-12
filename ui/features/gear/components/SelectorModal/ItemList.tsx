@@ -20,22 +20,22 @@ import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 
-import { activeFilterCount } from '../../model/active_filters';
+import { useFiltersMenuPlayerProps } from '../../hooks/useFiltersMenuPlayerProps';
+import { activeFilterCount, filtersMenuRows } from '../../model/active_filters';
 import { applyFavourite, isItemFavourited } from '../../model/favourites';
 import { getItemIdByItemType } from '../../model/item_ids';
 import { matchesSearch } from '../../model/item_search';
 import { defaultSortBy, ItemListSortBy, slotSortsByEP, sortItemIdxs } from '../../model/item_sort';
 import { phaseOptions } from '../../model/phase_options';
 import { type ItemDataFields, type ItemListType, SelectorModalTabs } from '../../types';
-import { FiltersMenu } from '../FiltersMenu';
+import { FiltersButton, FiltersMenu } from '../FiltersMenu';
 import { ItemListHeaderRow } from './ItemListHeaderRow';
 import { ItemListRow } from './ItemListRow';
 import { removeButtonLabel, type SelectorTab } from './utils';
 
 const ROW_HEIGHT = 56;
 const ROW_CLASS = clsx(
-	'relative flex items-center gap-4 bg-gray-900 p-2',
-	'hover:bg-gray-800 data-[stripe=even]:not-hover:bg-table-odd data-[stripe=odd]:not-hover:bg-table-even',
+	'relative flex items-center gap-4 p-2',
 	'[&_[data-active]_.ui-selector-modal-list-item-icon]:outline-2 [&_[data-active]_.ui-selector-modal-list-item-icon]:outline-success',
 );
 
@@ -88,11 +88,7 @@ export const ItemListToolbarView = ({
 			/>
 			{filtersMenu !== undefined && (
 				<>
-					<Button data-testid="selector-modal-filters-button" onClick={onOpenFilters}>
-						{activeFilters > 0
-							? i18n.t('gear_tab.gear_picker.filters_button_active', { active: activeFilters })
-							: i18n.t('gear_tab.gear_picker.filters_button')}
-					</Button>
+					<FiltersButton active={activeFilters} onClick={onOpenFilters} testId="selector-modal-filters-button" />
 					{filtersMenu}
 				</>
 			)}
@@ -155,6 +151,7 @@ export const ItemList = ({ tab, slot, itemSlots, equippedItem }: ItemListProps) 
 	const tooltipId = useId();
 
 	const filters = useStoreSubscribe(subscribeSimField(sim, 'filters'), () => sim.getFilters());
+	const filterTypes = useFiltersMenuPlayerProps(player);
 	const phase = useSimStore('phase');
 	const race = usePlayerStore('race');
 	const faction = player.getFaction();
@@ -248,7 +245,7 @@ export const ItemList = ({ tab, slot, itemSlots, equippedItem }: ItemListProps) 
 				onSearchChange={setSearch}
 				filtersMenu={label === SelectorModalTabs.Items ? <FiltersMenu slot={slot} open={filtersOpen} onOpenChange={setFiltersOpen} /> : undefined}
 				onOpenFilters={() => setFiltersOpen(true)}
-				activeFilters={activeFilterCount(filters)}
+				activeFilters={activeFilterCount(filters, filtersMenuRows(slot), filterTypes)}
 				phase={phase}
 				onPhaseChange={next => sim.setPhase(next)}
 				toggles={toggles}
@@ -271,6 +268,7 @@ export const ItemList = ({ tab, slot, itemSlots, equippedItem }: ItemListProps) 
 					count={itemsToDisplay.length}
 					rowHeight={ROW_HEIGHT}
 					getScrollElement={() => listRef.current}
+					striped
 					rowClassName={() => ROW_CLASS}
 					renderRow={index => {
 						const row = itemData[itemsToDisplay[index]];

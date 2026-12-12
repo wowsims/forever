@@ -4,11 +4,11 @@ import { IndividualSimSettings, type SimlPrintRequest } from '@generated/proto/u
 import i18n from '@i18n/config';
 import { SIM_CATEGORY_KEYS, type SimSettingCategories } from '@sim/constants/sim_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
-import { withoutStatFilters } from '@sim/state/stat_filter_sharing';
 
 import { IMPORT_EXPORT_ICONS } from '../icons';
 import { located, printSiml } from '../siml_client';
 import { selectedCategories } from './categories';
+import { exportedSettings } from './json';
 import type { ExporterDefinition } from './types';
 
 /** The file a rotation export downloads as, whose double extension says it holds a rotation. */
@@ -37,7 +37,7 @@ const printReadable = async (host: IndividualSimHost<any>, request: Partial<Siml
  */
 const printSimlSettings = (host: IndividualSimHost<any>, categories: Array<SimSettingCategories>): Promise<string> =>
 	printReadable(host, {
-		settings: withoutStatFilters(host.toProto(categories)),
+		settings: exportedSettings(host, categories),
 		categories: categories.map(category => SIM_CATEGORY_KEYS.get(category)!),
 	});
 
@@ -61,6 +61,7 @@ export const SIML_EXPORTER: ExporterDefinition = {
 	downloadFileName: SIML_SETUP_FILE,
 	downloadMimeType: 'text/plain',
 	selectCategories: true,
+	selectBatch: true,
 	getData: (host, categories) => printSimlSettings(host, selectedCategories(categories)),
 };
 

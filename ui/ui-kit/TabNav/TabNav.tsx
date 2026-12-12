@@ -1,7 +1,8 @@
 import { Tabs } from '@base-ui/react/tabs';
 import { TabBadge } from '@ui-kit/TabBadge';
+import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import clsx from 'clsx';
-import { Fragment, type ReactElement, type ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 
 export interface TabNavTab {
 	id: string;
@@ -12,15 +13,15 @@ export interface TabNavTab {
 	ariaControls?: string;
 	dataLabel?: string;
 	buttonClassName?: string;
-	/** The `sim` variant places the built tab through it, e.g. as a menu's trigger, and returning it unchanged leaves a plain tab. */
-	renderTab?: (tab: ReactElement) => ReactNode;
+	/** Shown on hover in the `sim` variant, on the side of the tab away from the page edge. */
+	tooltip?: string;
 }
 
 export interface TabNavProps {
 	tabs: Array<TabNavTab>;
 	className?: string;
 	variant?: 'nav-tabs' | 'sim';
-	/** The `sim` variant's edge of the page: `bottom` spreads the tabs across the bar and marks the open one along its top. */
+	/** The `sim` variant's edge of the page: `bottom` spreads the tabs across the bar and marks the open one with a thicker underline. */
 	placement?: 'top' | 'bottom';
 	tabItemClassName?: string;
 	bordered?: boolean;
@@ -29,24 +30,26 @@ export interface TabNavProps {
 	testId?: string;
 }
 
-const placeTab = (tab: TabNavTab, element: ReactElement): ReactNode => (tab.renderTab ? tab.renderTab(element) : element);
-
 export const TabNav = ({ tabs, className, variant = 'nav-tabs', placement = 'top', tabItemClassName, bordered = true, wrap = true, testId }: TabNavProps) => {
+	const tooltipId = useId();
 	if (variant === 'sim') {
 		return (
-			<Tabs.List className={clsx('ui-tabs-sim font-bold', className)} data-testid={testId} data-placement={placement} activateOnFocus>
-				{tabs.map(tab => (
-					<Fragment key={tab.id}>
-						{placeTab(
-							tab,
-							<Tabs.Tab value={tab.id} className={clsx(tab.id, 'ui-tab', tab.buttonClassName)} data-testid={tab.id}>
-								{tab.label}
-								<TabBadge label={tab.badge} />
-							</Tabs.Tab>,
-						)}
-					</Fragment>
-				))}
-			</Tabs.List>
+			<>
+				<Tabs.List className={clsx('ui-tabs-sim font-bold', className)} data-testid={testId} data-placement={placement} activateOnFocus>
+					{tabs.map(tab => (
+						<Tabs.Tab
+							key={tab.id}
+							value={tab.id}
+							className={clsx(tab.id, 'ui-tab', tab.buttonClassName)}
+							data-testid={tab.id}
+							{...tooltipAnchorProps(tab.tooltip === undefined ? undefined : tooltipId, tab.tooltip)}>
+							{tab.label}
+							<TabBadge label={tab.badge} />
+						</Tabs.Tab>
+					))}
+				</Tabs.List>
+				{tabs.some(tab => tab.tooltip !== undefined) && <Tooltip id={tooltipId} place={placement === 'bottom' ? 'top' : 'bottom'} />}
+			</>
 		);
 	}
 

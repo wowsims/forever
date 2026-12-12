@@ -1,11 +1,12 @@
+import { PrecisionMetric } from '@generated/proto/api';
 import type { ItemSlot } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { translateSlotName } from '@i18n/localization';
 import type { BulkEncounterResults } from '@sim/bulk/types';
 import { ActionId } from '@sim/proto/action_id';
 import type { EquippedItem } from '@sim/proto/equipped_item';
+import { metricKeyOf } from '@sim/settings/display_metrics';
 import { csvText, type CsvValue, toCsv } from '@sim/utils/csv';
-import { stDevToConf95 } from '@sim/utils/math';
 
 import { encounterLabel } from '../builds/encounters';
 import { gearSetupLabel } from '../builds/gear_setups';
@@ -14,7 +15,7 @@ import { settingsLabel } from '../builds/settings_entries';
 import { talentsLabel } from '../builds/talents';
 import { changedEnchantLabels } from './compare';
 import { formatBulkItemLabel } from './format';
-import { rowIterations } from './tie_chains';
+import { bulkRowMetrics, byGain, gainPct } from './row_metrics';
 
 export const BULK_RESULTS_CSV_FILE_NAME = 'wowsims-batch-results.csv';
 
@@ -27,14 +28,14 @@ export const bulkResultsCsvFileName = (typed: string): string => {
 	return stem ? `${stem}.csv` : BULK_RESULTS_CSV_FILE_NAME;
 };
 
-const COLUMNS = [
+const columns = (metric: PrecisionMetric) => [
 	'encounter',
 	'duration',
 	'variation',
 	'rank',
 	'current_gear',
-	'dps',
-	'dps_margin_95',
+	metricKeyOf(metric),
+	`${metricKeyOf(metric)}_margin_95`,
 	'diff',
 	'diff_pct',
 	'talents',
@@ -44,7 +45,7 @@ const COLUMNS = [
 	'rotation',
 	'settings',
 	'bundle',
-] as const;
+];
 
 const slotHeaders = (slot: ItemSlot): string[] => {
 	const name = translateSlotName(slot);
@@ -58,25 +59,31 @@ const slotCells = (equipped: EquippedItem | null): CsvValue[] => {
 	return [formatBulkItemLabel(equipped), ActionId.makeItemUrl(equipped.id, equipped.randomSuffix?.id), equipped.id, equipped.enchant?.effectId ?? ''];
 };
 
-// One row per ranked set of every finished encounter, in the order the Results pane lists them, with the full gear set.
-export const bulkResultsCsv = (entries: readonly BulkEncounterResults[]): string => {
+// One row per ranked set of every finished encounter, in the order the Results pane lists them, with the full gear set
+// and each row's value, margin and diff as `bulkRowMetrics` gives them. The value columns name the metric the run ranked
+// on. In Drops the rows run largest gain in that metric first and the current gear's row has no rank, as the pane shows
+// it.
+export const bulkResultsCsv = (entries: readonly BulkEncounterResults[], { drops = false }: { drops?: boolean }): string => {
 	const slots: ItemSlot[] = entries[0]?.results.originalGearResults.gear.getItemSlots() ?? [];
+	const metric = entries[0]?.results.metric ?? PrecisionMetric.PrecisionMetricDps;
 	const rows = entries.flatMap(entry => {
-		const { chains, originalGearResults: base, currentGear, iterations } = entry.results;
+		let rank = 0;
+		const { chains, originalGearResults: base, currentGear } = entry.results;
 		const encounter = csvText(encounterLabel(entry));
-		return chains.flat().map((result, index): CsvValue[] => {
-			const avg = result.dpsMetrics.avg;
-			const diff = avg - base.dpsMetrics.avg;
-			// In percent of the reference's DPS, as the result rows show it.
-			const diffPct = (diff / (base.dpsMetrics.avg || 1)) * 100;
+		return (drops ? byGain(chains.flat(), base, metric) : chains.flat()).map((result): CsvValue[] => {
+			const ranked = !drops || result !== base;
+			if (ranked) rank += 1;
+			const { avg, plusMinus, diff } = bulkRowMetrics(result, entry.results, { drops });
+			// In percent of the reference's value, and empty where that value is 0, as the result rows show it.
+			const diffPct = base.dpsMetrics.avg ? gainPct(diff, base.dpsMetrics.avg) : '';
 			return [
 				encounter,
 				entry.duration,
 				entry.durationVariation ?? '',
-				index + 1, // The current gear's row takes a rank like any other.
+				ranked ? rank : '',
 				result.gear.equals(currentGear) ? 'yes' : '',
 				avg,
-				stDevToConf95(result.dpsMetrics.stdev, rowIterations(result, iterations)),
+				plusMinus,
 				diff,
 				diffPct,
 				csvText(talentsLabel(result.talents)),
@@ -92,5 +99,5 @@ export const bulkResultsCsv = (entries: readonly BulkEncounterResults[]): string
 			];
 		});
 	});
-	return toCsv([[...COLUMNS, ...slots.flatMap(slotHeaders)], ...rows]);
+	return toCsv([[...columns(metric), ...slots.flatMap(slotHeaders)], ...rows]);
 };

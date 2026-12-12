@@ -57,11 +57,13 @@ the store: `IndividualSimSerializationContext` also carries the gear-optimizer s
 selections. There are no load-time migrations of older envelopes.
 
 Category filtering is shared with link import through `SimSettingCategories`. `LINK_DEFAULT_CATEGORIES`
-(`sim_links.ts`) is every category except `UISettings`, so show-flags and language do not travel in a link.
+(`sim_links.ts`) is every category except `UISettings` and `Batch`, so show-flags and language do not travel in a link.
+`Batch` is the batch tab's selection and the enchant presets, which only the JSON and SIML exports write and their
+imports load. The envelope functions never touch it (`wowsims-bulk-sim` §The selection in a JSON or SIML file).
 
-**Stat filters belong to the viewer.** `DatabaseFilters.stat_filters` never travels. The link and JSON exporters
-(`ui/features/import-export/exporters/link.ts`, `ui/features/import-export/exporters/json.ts`) strip it with
-`withoutStatFilters` whatever the categories. The JSON importer (`ui/features/import-export/importers/json.ts`)
+**Stat filters belong to the viewer.** `DatabaseFilters.stat_filters` never travels. The link, JSON and SIML exporters
+strip it with `withoutStatFilters` whatever the categories: `ui/features/import-export/exporters/link.ts`, and
+`exportedSettings` in `ui/features/import-export/exporters/json.ts` for both file exports. The JSON importer (`ui/features/import-export/importers/json.ts`)
 and the link import write the viewer's filters into the envelope with `withViewerStatFilters` before `fromProto`.
 Both helpers change the envelope they are given and return it. An envelope without filters needs nothing, since the
 defaults it loads keep the viewer's. The autosaved envelope keeps them. There are five per-panel filters (EP,

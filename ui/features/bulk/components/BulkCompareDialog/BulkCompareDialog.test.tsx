@@ -4,7 +4,7 @@
 // The fixture, in display order: Council (1:30) ranks S1 1,030, S2 1,020, S3 990. Patchwerk (5:00) ranks S2 1,100, S4
 // 1,090, S5 1,080. Ragnaros (10:00) ranks S6 12,500, S1 1,150, S2 1,120. The current gear does 1,000 in each, and every
 // result spreads ±10 a fight.
-import { DistributionMetrics } from '@generated/proto/api';
+import { DistributionMetrics, PrecisionMetric } from '@generated/proto/api';
 import { APLRotation } from '@generated/proto/apl';
 import { SavedSettings } from '@generated/proto/ui';
 import type { BulkEncounterResults, BulkGearSetup, BulkRankedResult } from '@sim/bulk/types';
@@ -49,6 +49,7 @@ const buildEntry = (encounter: string, duration: number, ranked: BulkRankedResul
 		duration,
 		durationVariation: 5,
 		results: {
+			metric: PrecisionMetric.PrecisionMetricDps,
 			chains: [...ranked, base].map(result => [result]),
 			originalGearResults: base,
 			referenceIsCurrent: true,
@@ -65,6 +66,7 @@ const bestReferenceEntry = (encounter: string, duration: number, ranked: BulkRan
 	duration,
 	durationVariation: 5,
 	results: {
+		metric: PrecisionMetric.PrecisionMetricDps,
 		chains: ranked.map(result => [result]),
 		originalGearResults: ranked[0],
 		referenceIsCurrent: false,
@@ -103,6 +105,16 @@ describe('BulkCompareDialog', () => {
 		expect(cells(s1)[0].getAttribute('data-tooltip-content')).toBe('bulk_tab.compare.readout_rank bulk_tab.compare.readout_spread · +30.00 (+3.00%)');
 		expect(cells(s3)[0].getAttribute('data-tooltip-content')).toBe('bulk_tab.compare.readout_rank bulk_tab.compare.readout_spread · -10.00 (-1.00%)');
 		expect(cells(current)[0].getAttribute('data-tooltip-content')).toBe('bulk_tab.compare.readout_current bulk_tab.compare.readout_spread');
+	});
+
+	it('shows the plain difference and no percentage over a reference of 0', () => {
+		const zero = buildEntry('', 180, [buildRow(RAID, 5)]);
+		zero.results.originalGearResults.dpsMetrics = DistributionMetrics.create({ avg: 0, stdev: 10 });
+		mount([zero]);
+
+		const [, s1] = bodyRows();
+		expect(bodyRows().map(shown)).toEqual([['+0.00'], ['+5.00 best']]);
+		expect(cells(s1)[0].getAttribute('data-tooltip-content')).toBe('bulk_tab.compare.readout_rank bulk_tab.compare.readout_spread · +5.00');
 	});
 
 	it('heads each column with its encounter and names each Builds set by its gear setup, talents, rotation and settings', () => {

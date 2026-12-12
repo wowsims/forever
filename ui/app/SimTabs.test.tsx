@@ -8,6 +8,8 @@ import { SimTabs, SimTabsPanels, SimTabsStrip } from './SimTabs';
 
 const trackPageView = vi.hoisted(() => vi.fn());
 vi.mock('../tracking/utils', () => ({ trackPageView }));
+// The Upgrades side's strip reads the player's batch mode. These tests cover only which tab and side are open.
+vi.mock('@features/bulk/components/BulkModeTabs', () => ({ BulkModeTabs: () => null }));
 
 // How the bulk results renderer returns to the gear tab: a button inside one pane opening another.
 const Activators = ({ ids }: { ids: string[] }) => {
@@ -143,7 +145,7 @@ describe('SimTabs', () => {
 	});
 
 	it('reads declarations out of a conditional group, so an entry list can be gated', () => {
-		renderTabs(['gear-tab'], <>{makeTab('bulk-tab', 1, [])}</>);
-		expect(tabs().map(el => el.textContent)).toEqual(['gear-tab', 'bulk-tab']);
+		renderTabs(['gear-tab'], <>{makeTab('talents-tab', 1, [])}</>);
+		expect(tabs().map(el => el.textContent)).toEqual(['gear-tab', 'talents-tab']);
 	});
 });

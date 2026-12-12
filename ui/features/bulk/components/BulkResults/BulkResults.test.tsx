@@ -1,3 +1,4 @@
+import { PrecisionMetric } from '@generated/proto/api';
 import type { BulkEncounterResults, BulkRankedResult } from '@sim/bulk/types';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { Player } from '@sim/player/player';
@@ -32,7 +33,14 @@ const entry = (iterations: number): BulkEncounterResults => {
 		isCurrent: true,
 		duration: 180,
 		durationVariation: 5,
-		results: { chains: [[result(1100)], [baseline]], originalGearResults: baseline, referenceIsCurrent: true, currentGear: baseline.gear, iterations },
+		results: {
+			chains: [[result(1100)], [baseline]],
+			originalGearResults: baseline,
+			metric: PrecisionMetric.PrecisionMetricDps,
+			referenceIsCurrent: true,
+			currentGear: baseline.gear,
+			iterations,
+		},
 	};
 };
 
@@ -40,7 +48,7 @@ const mount = (entries: BulkEncounterResults[]) => {
 	const store = createSimStore();
 	const player = { sim: { store, getIterations: () => 100 }, storeKey: STORE_KEY } as unknown as Player<any>;
 	seedBulkSettings(player);
-	patchBulkState(player, { gearStarted: true, gearResults: entries });
+	patchBulkState(player, { mode: 'gear', gearStarted: true, gearResults: entries });
 	const host = { player, sim: player.sim } as never;
 	return render(
 		<SimHostProvider host={host}>

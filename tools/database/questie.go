@@ -26,7 +26,7 @@ import (
 // QuestieDB (github.com/Questie/QuestieDB, GPLv3) names each item's quest rewards, vendors and dropping NPCs, which
 // the game files do not hold. A release's baked Forever data has QuestieDB's Forever corrections applied. The
 // repository's data/Forever Lua files do not.
-const questieRelease = "1.1.7"
+const questieRelease = "1.1.12"
 
 // An item with more dropping NPCs than this takes one source in their place, since a list can run to hundreds of mobs:
 // multipleNpcsName in their zone when they share one, else worldDropName. Only QuestieDB's list says so: an item with no
@@ -474,12 +474,12 @@ func AddQuestZones(db, from *WowDatabase, areaNames map[int32]string) {
 // game files open the Sunken Temple and Silithus class quests' rewards to every class. An item another source reaches, a
 // craft or a drop, stays open, and one that already has an allowlist keeps it. Quests that together allow every class
 // leave the item open, and so does QuestClassExemptions.
-func ApplyQuestClasses(db *WowDatabase, quests map[int32]*QuestieQuest, items map[int]dbc.Item) {
+func ApplyQuestClasses(db *WowDatabase, quests map[int32]*QuestieQuest) {
 	for _, item := range db.Items {
 		if _, exempt := QuestClassExemptions[item.Id]; exempt {
 			continue
 		}
-		if len(item.ClassAllowlist) > 0 || items[int(item.Id)].Bonding != dbc.BIND_ON_ACQUIRE {
+		if len(item.ClassAllowlist) > 0 || item.BindType != proto.BindType_BindTypeOnPickup {
 			continue
 		}
 		mask := 0

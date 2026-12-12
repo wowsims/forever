@@ -1,3 +1,4 @@
+import { stubMatchMedia } from '@testing/media';
 import { render } from '@testing-library/react';
 import { createRef, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -50,7 +51,7 @@ describe('SimShell below lg', () => {
 	});
 
 	it('renders the dock inside the tab root in place of the sidebar, and the compact spec title in the header', () => {
-		vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+		stubMatchMedia(false);
 		const { getByTestId, queryByTestId } = renderShell({ warnings: {} } as SimHostObject<any>);
 
 		expect(queryByTestId('sim-sidebar')).toBeNull();

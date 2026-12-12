@@ -1,4 +1,4 @@
-import { DistributionMetrics } from '@generated/proto/api';
+import { DistributionMetrics, type PrecisionMetric } from '@generated/proto/api';
 import type { APLRotation } from '@generated/proto/apl';
 import type { Encounter, UnitStats } from '@generated/proto/common';
 import type { SavedSettings } from '@generated/proto/ui';
@@ -20,6 +20,8 @@ export interface TopGearResult {
 	gear: Gear;
 	dpsMetrics: DistributionMetrics;
 	pairedErrorToBaseline?: number;
+	/** The mean paired difference to the baseline in the ranked metric over the iterations `pairedErrorToBaseline` pairs. */
+	pairedDiffToBaseline?: number;
 	tieGroup?: number;
 }
 
@@ -40,6 +42,8 @@ export interface BulkPickerEntry {
 }
 
 export interface BulkResults {
+	/** The metric the requests ranked on (`BulkSimOverrides.rankingMetric`), which every row's `dpsMetrics` measure. */
+	metric: PrecisionMetric;
 	chains: BulkRankedResult[][];
 	/** The row every gain is measured against: the current gear's, or the best row when the batch did not sim the current setup. */
 	originalGearResults: BulkRankedResult;
@@ -114,6 +118,12 @@ export interface BulkSimOverrides {
 	 * A cap that covers every candidate skips culling.
 	 */
 	topResults?: number;
+	/** Ranks every candidate against the baseline alone and returns every one, each at its own count. `topResults` goes unread. */
+	rankToBaseline?: boolean;
+	/** The Target ± in percent the request runs to, whatever Simulate's precision mode and target. */
+	targetErrorPct?: number;
+	/** The metric the candidates rank on. It is DPS when absent. */
+	rankingMetric?: PrecisionMetric;
 }
 
 export interface BulkEncounterResults {
@@ -124,4 +134,18 @@ export interface BulkEncounterResults {
 	duration: number;
 	durationVariation: number | null;
 	results: BulkResults;
+}
+
+/** One Drops source card's upgrades simmed together as one gear set, in a request of its own. */
+export interface BulkDropsCombined {
+	/** The items the set wears, best gain first. */
+	itemIds: readonly number[];
+	/** The card's upgrades a slot or Unique-Equipped conflict kept out of the set. */
+	leftOutIds: readonly number[];
+	/** The set's paired difference in the ranked metric to that request's own baseline. */
+	gain: number;
+	/** The gain's 95% confidence margin from its paired error, or 0 on a row the sim could not pair. */
+	margin: number;
+	/** That baseline's average of the ranked metric. */
+	baselineAvg: number;
 }

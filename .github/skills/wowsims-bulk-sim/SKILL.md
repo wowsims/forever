@@ -1,6 +1,6 @@
 ---
 name: wowsims-bulk-sim
-description: 'Use for any WoWSims Forever bulk sim ("Batch" tab) work, whether it runs natively, on the server or in the browser: candidate generation from BulkSettings and the enchant presets, Builds mode (bundles of gear set, talents, rotation and settings, run over ticked encounters), the ranking of the candidates (its rule in Go, the session one wasm worker holds, culling, the ceiling and settling the shown rows), content-derived seeds, paired errors and tie groups in the results, progress, abort, combination counts, and the item database a bulk request carries to the workers. Also use it when a change to the sim request or its SimDatabase could reach a batch run. The gear optimizer (EP, stat caps, HiGHS) is `wowsims-reforge-optimizer`; React and store work outside the bulk feature is `wowsims-ui`.'
+description: 'Use for any WoWSims Forever bulk sim ("Batch" tab) work, whether it runs natively, on the server or in the browser: candidate generation from BulkSettings and the enchant presets, Builds mode (bundles of gear set, talents, rotation and settings, run over ticked encounters), Drops mode (one new item per candidate, by source: `single_change`), the ranking of the candidates (its rule in Go, the session one wasm worker holds, culling, the ceiling and settling the shown rows), content-derived seeds, paired errors and tie groups in the results, progress, abort, combination counts, and the item database a bulk request carries to the workers. Also use it when a change to the sim request or its SimDatabase could reach a batch run. The gear optimizer (EP, stat caps, HiGHS) is `wowsims-reforge-optimizer`; React and store work outside the bulk feature is `wowsims-ui`.'
 argument-hint: 'Describe the bulk sim flow, ranking or result behaviour, or validation task.'
 ---
 
@@ -24,6 +24,7 @@ paths and TypeScript adds no floats.
     - `weapons.go` holds the main-hand/off-hand combos and the imbue adjustment.
     - `enchants.go` holds the enchant variants and `slots.go` the bulk slots.
     - `item_keys.go` and `item_rules.go` hold the dedupe and equip rules.
+    - `single_change.go` holds the `single_change` sets.
     - `candidates.go` holds the `BulkCombinationCount`, `BulkCandidates` and `EnsureBulkSimCandidatesGenerated` entry
       points.
 - The ranking, in `sim/core/bulk`:
@@ -45,7 +46,8 @@ paths and TypeScript adds no floats.
   and `estimate.ts` (the run card's estimate).
 - Feature:
     - `ui/features/bulk/model/run/run.ts` (`runBulkBatch`, cancel, combination refresh), `run/core_sim.ts`,
-      `results/tie_chains.ts` and `gear/settings.ts`.
+      `run/metric.ts` (the ranking metric), `run_encounter.ts`, `results/tie_chains.ts`, `results/row_metrics.ts` and
+      `gear/settings.ts`.
     - Components are under `ui/features/bulk/components/`. The tab is `ui/app/tabs/BulkTabBody.tsx`.
     - `ui/sim/settings/bulk_settings.ts` stores the settings, the enchant presets, the mode and the Builds picks.
 - Builds mode, `ui/features/bulk/model/builds/`: `builds.ts` (the planner: `bulkGearSetSetups`, `bulkBundlePlans`,
@@ -55,6 +57,35 @@ paths and TypeScript adds no floats.
   `results_csv.ts`, `compare.ts`). The plan, its `sameAs` and the count are built once per change in
   `ui/features/bulk/context/BulkBuildsContext.tsx`. `BulkBuildsProvider` wraps the Setup pane in `BulkTabBody.tsx`.
   `useBulkBuildsPlan` (null outside Builds) hands them to the Builds column and the run card.
+- Drops mode, in `ui/features/bulk/model/drops/`:
+    - `sources.ts` holds the source leaf keys, labels and tree.
+    - `items.ts` holds the item list and its selection, and `filters.ts` the items dialog's search and filters.
+    - `settings.ts` holds the setters and `dropsRequestSettings`, and `request.ts` the run's request (`dropsRequest`).
+    - `results.ts` groups the rows by item and by source (`dropsRunGroups`). For the Items view by slot, it groups
+      them by slot group (`dropsItemsView`).
+    - `combined.ts` holds the Combined gain sets.
+    - `rail.ts` holds the items dialog's rail groups and the entries the arrow keys reach (`dropsRailKeys`).
+    - `cache.ts` reads, merges and writes the run's cache. The store and its key are in `ui/sim/cache/drops_cache.ts`.
+- Drops components, under `ui/features/bulk/components/`:
+    - `DropsSetup` holds the `DropsSources` card, `DropsSourcesDialog`, the `DropsItemsCard` summary and
+      `DropsItemsDialog`.
+    - `DropsRunCount` sits in the run card.
+    - `DropsResults` holds `DropsSummary`, `DropsSourceCard`, `DropsItemLabel` and `DropsSlotSection`.
+    - `DropsRailRow` is a row of the items dialog's rail, with a box that selects its items.
+    - `DropsSourceList` shows an item's first source, and every source behind a `+N` popover.
+    - `DropsItemIcon` shows an item's framed icon with its item level.
+- Components the modes share, under `ui/features/bulk/components/`:
+    - `TotalIterations` is the run card's iterations row and `BulkCountRow` its count rows. Gear, Builds and Drops
+      share them.
+    - `BulkDpsCell` shows the ranked metric's value, margin and difference of a Gear, Builds or Drops result row,
+      with the metric's label as its unit.
+    - A Drops result row is Gear's (`BulkResultRowView`). `BulkResultSlots` draws the slot cells of both.
+    - `BulkRankingList` is the ranking of every mode. It draws Gear's and Builds' in `BulkResults`, and Drops' Items
+      view by gain.
+    - The list holds one measured `VirtualList` entry per place in the ranking, a row or a `BulkResultTieGroup`. Each
+      entry is measured, since a tie group, a note or a wrapped name changes its height.
+    - The list draws the gap and the rule between entries, because a row alone in its entry has no sibling to draw
+      them against. The rows inside a tie group draw their own.
 - Enchant presets: `ui/features/enchant-presets/` (model, `EnchantPresets` tiles and dialog).
 - Generated, never hand-edited: `ui/sim/bulk/constants_auto_gen.ts` (slot maps) and
   `ui/sim/wasm/bulk_sim/constants_auto_gen.ts` (the ranking's minimum compare iterations and shown iterations, the
@@ -129,6 +160,24 @@ the player does not wear gets nil.
 - Hand swap (`initSelectedItems`): with no weapon selected, the worn weapons stay in the hands they are worn in.
   Once any weapon is selected, a dual-wielder's worn weapons join the hand-weapon pool and every allowed
   main-hand/off-hand order is a candidate.
+- `BulkSettings.single_change` (`single_change.go`) swaps in one new item per candidate and leaves the rest of the
+  worn gear alone.
+    - A new item is a selected (id, random suffix) worn in no slot. A copy of a worn item yields nothing.
+    - Each candidate is built straight from the selection, not through the combination table.
+    - A ring or trinket goes into either slot.
+    - A placement is dropped when the item staying in the paired slot (other ring, other trinket, other hand) is the
+      same Unique-Equipped item. It is also dropped when that item shares its limit category (`excludesEachOther`).
+    - Enchant presets apply to new items only. If no pool entry fits, the new item takes the slot's worn enchant when
+      that enchant fits, else none. Into an empty slot it keeps its own.
+    - Worn items join no pool and are never re-enchanted.
+    - A two-hander goes in the main hand and empties the off hand.
+    - Under a worn two-hander only a new two-hander makes a candidate. A one-hander, a main-hand-only or an
+      off-hand-only item would leave the other hand empty, so it makes none in either hand (`otherHandPartners`).
+      Only `single_change` calls `otherHandPartners`, so Gear mode's combinations are untouched.
+    - For a dual wielder, the one-hander worn in the new item's hand may also move to the other hand. It keeps its own
+      enchant.
+    - The freeze fields, the weapon-type filters among them, have no effect.
+    - A set equal to the baseline or an earlier set is dropped. The count equals the candidate list.
 - Game rules the generator encodes:
     - No reforging, gems or sockets (an `ItemSpec` is id, random suffix and enchant).
     - No Titan's Grip, so a two-hander never shares the hands with an off-hand.
@@ -141,14 +190,14 @@ the player does not wear gets nil.
 ## Enchant presets
 
 The bulk sim crosses enchants through its checked enchant presets. `enchantPresetPool` turns them into
-`BulkSettings.enchants` on every Gear-mode request. Finger 1 stands for both rings, and Main Hand enchants go to both
-hands. The pool is derived, never stored, and sorted so preset order does not change the seed.
+`BulkSettings.enchants` on every Gear and Drops request. Finger 1 stands for both rings, and Main Hand enchants go to
+both hands. The pool is derived, never stored, and sorted so preset order does not change the seed.
 
-The presets live in the bulk slice (`enchantPresets`, storage key `bulk-enchant-presets.v1`). Checking a preset, or
-saving or deleting a checked one, bumps the slice's `settings` counter so the combination count refreshes. Builds
-checks the same presets on its own (`bulk-build-enchant-presets.v1`) and pools them per slot on every bundle's gear
-set in `gear_setups.ts`. That pick holds preset names, so renaming a preset carries its pick over and deleting one
-drops it.
+The presets live in the bulk slice (`enchantPresets`, storage key `bulk-enchant-presets.v1`). Checking a preset, saving
+or deleting a checked one, or an import that changes the checked presets bumps the slice's `settings` counter so the
+combination count refreshes. Builds checks the same presets on its own (`bulk-build-enchant-presets.v1`) and pools them
+per slot on every bundle's gear set in `gear_setups.ts`. That pick holds preset names, so renaming a preset carries its
+pick over and deleting one drops it.
 
 The preset dialog lists an enchant only when its phase is at most the picked one. The phase is the sim's, which the
 gear picker uses too, so it starts at phase 1. A ticked enchant of a later phase stays listed, unless a row of the
@@ -158,16 +207,63 @@ The gear optimizer's "Use enchant presets" option reads the same presets. That i
 and `ReforgeSettings` share. Keep the two apart in request shaping and serialization. The fit rule
 (`core.EnchantAppliesToItem`, `core.FittingEnchantRow`) is shared with the optimizer too.
 
+## The selection in a JSON or SIML file
+
+The Batch category (`SimSettingCategories.Batch`) of the JSON and SIML exports writes `IndividualSimSettings.batch`, a
+`BulkSelection` (`proto/ui.proto`). It is unticked by default.
+
+The header's Import and Export menus (`SimImportExport`) show on both sides. On the Upgrades side the JSON and SIML
+exports open with the usual boxes and Batch ticked (`initialCategories`). On the Single side Batch stays unticked.
+
+- It holds the selection of the mode the tab shows (`bulkRunMode`):
+    - In Drops, the selected sources and the deselected item ids.
+    - In Combinations, the picked items.
+    - In Builds, no selection.
+- In every mode it holds all the enchant presets in stored order, each with its `checked` flag.
+- An empty part is not written, because it would clear the importer's selection. Drops with no source selected is
+  empty, whatever items it has deselected.
+- An export with Batch selected always carries the field. With nothing selected and no enchant presets the field is
+  empty (`"batch": {}`, or an empty `batch:` section), so the file loads nothing on import.
+- No run settings and no display state go in.
+- An import applies each part the file holds and leaves an absent part as it is.
+    - Drops replaces the sources and the deselected items.
+    - Combinations clears the picks, then adds the items. One toast counts the items the character cannot wear.
+    - The enchant presets merge into the local ones, with one store write or none. `mergeEnchantPresets` never
+      overwrites a local preset. Same name and content takes the file's `checked` flag, and a clash goes under
+      "Name (2)". Afterwards exactly the file's checked presets are checked.
+- A file that holds only the batch loads nothing else, because a category list that names only the batch loads no
+  other category (`loadImportedSettings`).
+- In SIML the field is the `batch:` section, category `b`. Its parts are ordinary entries (`sim/siml/SPEC.md` §5.1 and
+  §5.4).
+- In SIML, items and enchants print by name (`refs` in `sim/siml/forms.json`), and an id the name table lacks prints as
+  raw JSON. `wowsimcli sim --infile` never reads the section.
+- Links and the autosave never carry the batch:
+    - The state layer never writes it.
+    - The link dialog does not offer the category.
+    - A link that names it (`b`) loads nothing for it.
+- A gear planner page has no batch tab. Its export dialogs do not offer Batch, and its SIML import refuses a file that
+  holds only the batch.
+- The code:
+    - `ui/features/bulk/model/selection.ts` reads and applies the selection.
+    - `exportedSettings` in `ui/features/import-export/exporters/json.ts` writes the block for both exports.
+
 ## The ranking
 
 - Lanes: lane 0 is the baseline and lane i the request's i-th candidate with gear. Each lane runs blocks of
   `BulkRankingBlockIterations` (100, the runners' `rounds.BlockIterations`). Block k runs at seed `RandomSeed + k·100`,
-  so block k of any two lanes pairs. A lane keeps its per-iteration raid DPS. Comparisons are paired differences over
-  the iterations both lanes ran, far tighter than a row's own stdev. A lane's blocks read neither
+  so block k of any two lanes pairs. A lane keeps its per-iteration values of the ranked metric. Comparisons are paired
+  differences over the iterations both lanes ran, far tighter than a row's own stdev. A lane's blocks read neither
   `SimOptions.iterations` nor the base request's precision, as each block runs its own count. The ranking's finish
   reads them (`bulkRankingFinish`, below).
+- The ranked metric is the request's `ranking_metric` (`BulkSimRequest` field 10, a `PrecisionMetric`, 0 for DPS).
+    - `bulkRanking.Extract` reads the raid's DPS for DPS, and the first player's HPS, TPS, DTPS or TMI for the others.
+    - DTPS and TMI rank the lowest mean first (`lowerFirst`). The threshold drop, the tie drop and the forecast
+      (`leaveAt`) read d through `lead`, which negates a paired difference for those two.
+    - A tie margin takes the numerically lower of the two means whatever the order (`tieMargin`).
+    - `TestBulkSimRanksByTheRequestsMetric` (`sim/core/bulk/bulk_sim_test.go`) runs an HPS ranking and reads the first
+      player's healing in every row.
 - Shown rows: `top_results` (`BulkSimDefaultTopResults`, 5, without one), every candidate with `all_results`, never
-  more than the candidates. Live candidates rank by mean, equal means by lane. The cutoff is the last shown row, and
+  more than the candidates. Live candidates rank by mean, best first by `lowerFirst`, and equal means by lane. The cutoff is the last shown row, and
   the ranking culls against it for every N.
 - Each round the ranking culls the candidates outside the shown rows against the cutoff:
     - From the first look at `BulkRankingMinCompareIterations` (100), a candidate leaves when its paired gap to the
@@ -181,26 +277,29 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       ≤ the tie margin of the lower of the two means.
     - The tie margin is the request's Target ±, or `rounds.DefaultTargetErrorPct` (the UI's default target) with a
       count. It is the smallest difference the ranking tells apart in both steps.
-    - Then the ceiling L(n) = max(shown + max(shown, 5), ceil(C · 100 / n)) drops the lowest means. It is a cost bound,
-      not a test.
+    - Then the ceiling L(n) = max(shown + max(shown, 5), ceil(C · 100 / n)) drops the last in rank order. It is a cost
+      bound, not a test.
 - Once no candidate outside the shown rows is live (the sort step), the shown rows and the baseline run on together.
   They stop at the first round from 1,000 iterations where two things hold. Every adjacent pair of shown rows is
   settled, and the baseline and every shown row meet the single sim's precision rule. They also stop at the cap. All
   leave in that round. Every shown row therefore ends at the same count and ranks by mean over the same iterations, the
-  order the rule settled.
+  order the rule settled. `rank_to_baseline` (below) is the exception. There each row ends at its own count.
 - The precision rule is the request's own setting, as Simulate sends it (`makeRaidSimRequest` with `precision`).
-    - With Target ± each one's 95 % ± of its DPS is at most the target (`rounds.ErrorPct`).
+    - Gear and Builds requests take Simulate's precision (`Sim.getRunPrecision`).
+    - A request with `BulkSimOverrides.targetErrorPct` runs Target ± at that target, whatever Simulate's mode and target.
+      It carries Simulate's Max, which the ranking leaves unread like any Max. Only Drops sends one (below).
+    - With Target ± each one's 95 % ± of its ranked metric is at most the target (`rounds.ErrorPct`).
     - With a fixed count each runs at least that count in whole blocks.
     - A precision whose target is 0 or below, or not a number, is an error (`validateBulkSimFinish`). So is a request
       with no precision and no count.
-    - The ranking reads raid DPS whatever metric the precision names.
+    - The ranking reads its ranked metric whatever metric the precision names.
     - The ranking's cap holds over the count and the Target ±. The setting's Max and the cap a precision request carries
       in its iterations go unread.
     - A request with no candidate runs its baseline alone to the same rule.
 - A pair is settled in either of two cases:
     - Its order is clear, past `BulkRankingSettleZ` (3.0) paired standard errors or with no spread.
     - Its difference is measured to the tie margin: 3.0 paired standard errors are within the tie margin of the lower
-      row's mean, whatever the gap.
+      of the two means, whatever the gap.
 - A pair so measured whose order is not clear has a gap of at most 3.0 paired standard errors, so at most the tie
   margin. A pair whose gap sits near half the margin settles as early as one with no gap. Each settles at
   (3.0 · its paired stdev / the margin)² iterations.
@@ -255,7 +354,8 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - `step_metrics` with a Narrow entry when candidates outside the shown rows ran and a Sort entry when the shown rows
       ran alone,
     - in the Sort entry, the Target ± the rows met in `target_error_pct` (0 with a count),
-    - in the Sort entry, the widest ± among the rows and the baseline in `observed_error_pct`.
+    - in the Sort entry, the widest ± among the rows and the baseline in `observed_error_pct`. With
+      `rank_to_baseline` it holds the baseline's ± alone.
 - The results UI reads each row's own `dpsMetrics.aggregatorData.n` for its ± and the unpaired fallback
   (`rowIterations` in `tie_chains.ts`).
 - The session (browser):
@@ -274,14 +374,32 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - Lanes are built per block (`laneRequest`, natively `RunLanesOptions.LaneRequest`), so no request is held per
       candidate. A presimming tank's candidate keeps only the healing models its presim resolved to.
     - `take` cuts a finished block to its values when the runner files it under its round.
+- `rank_to_baseline` (`BulkSimRequest` field 9, Drops and its Combined gain) ranks every candidate against the
+  baseline alone (`decideToBaseline`).
+    - `bulkSimTopResults` shows every candidate of such a request. So round one leaves no candidate outside the shown
+      rows, and there is no narrow step.
+    - From the result floor a candidate leaves once its pair with the baseline settles as a pair of shown rows does
+      (`settlePair`). Its order is then past `BulkRankingSettleZ` paired standard errors, or its difference is measured
+      to the tie margin.
+    - A candidate that leaves keeps its values. So each row ends at its own count and carries its own ±.
+    - The baseline runs on until no candidate is live and it meets the request's finish.
+    - Every lane leaves at the cap.
+    - The order's counts are the candidates whose pair settled, of every candidate. So one that leaves at the cap
+      unsettled stays out of the settled count.
+    - Its estimate is `estimateRankToBaselineIterations` (C · 1,000 + 10,000, both sides).
+    - Its projection is `baselineLeaveAt`. That is the count at which `BulkRankingSettleZ` · the paired stdev / √n
+      falls to the larger of |d̄| and the tie margin. For a pair with no spread it is the result floor.
 - Builds mode and multi-encounter runs plan in TypeScript and send plain requests, each one ranking.
 - `all_results` ranks every candidate, generated ones too. The sim resolves it to its candidate count, so native Gear
   runs need no count from the UI.
-- Both modes send the batch's top results (`BulkSimOverrides.topResults`) through `Sim.runBulkSim`:
+- Gear and Builds send the batch's top results (`BulkSimOverrides.topResults`) through `Sim.runBulkSim`. Drops and its
+  Combined gain request send `rankToBaseline` and no top results, which shows every candidate.
     - An override of N goes out as `top_results` N.
     - An override of 0 (All) sets `all_results`.
-    - With no override the request carries `top_results` 0 and no `all_results`. The sim defaults that to
-      `BulkSimDefaultTopResults` (5).
+    - With no override the request carries `top_results` 0 and no `all_results`. Without `rank_to_baseline` the sim
+      defaults that to `BulkSimDefaultTopResults` (5).
+- Every mode sends its ranking metric as `BulkSimOverrides.rankingMetric`. The request `Sim.makeBulkSimRequest` builds
+  carries it as `ranking_metric`. Without one it carries DPS.
 - Top results: with power tools on, the run card holds a "Top results" number field and an All checkbox
   (`BulkTopResultsField`). They hold one value per mode (`gearTopResults`, `buildsTopResults` on the slice, stored per
   spec under `bulk-top-results.v1` as `BulkTopResults`, 0 for All). Gear defaults to 5 and Builds to All. With power
@@ -296,6 +414,12 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
   settles a pair's order. Two rows with the same values tie. So a gap between 1.96 and 3.0 paired standard errors shows
   as tied too. Each row gets one paired pass, so two neighbours across a group's edge can still tie with each other. The
   per-iteration values stay in Go. A row's metrics are built from them and never carry them.
+- `BulkGearResult.paired_diff_to_baseline` is the mean per-iteration difference in the ranked metric (the row minus
+  the baseline).
+  It covers the iterations `paired_error_to_baseline` pairs. So a Drops row keeps its gain to the baseline when it is
+  cached and shown beside rows of another run (`hasPairedDiffToBaseline`, `baselineSignificance` in `tie_chains.ts`).
+- A decoded response holds 0 for a difference the backend never set. So a row with a paired error and a difference of
+  0 reads the averages.
 - `rounds.Z95` (`sim/core/rounds/rule.go`) is the single significance threshold, the 95 % z the Target ± check
   uses. `zTest` and `stDevToConf95` in `ui/sim/utils/math.ts` read the generated `ROUND_Z95`.
 
@@ -311,15 +435,24 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
 - The encounter, settings and build overrides stay out of the hash. But a settings entry without Enchanting strips the
   ring enchants from the baseline and the candidates, which are hashed. So the seed moves with it. A fixed RNG seed
   takes precedence, and `lastUsedRngSeed` records the seed actually used.
+- Under `single_change` (Drops) the hash takes `BulkSettings` without its `items`, and no candidate list. So selecting
+  another item reseeds no other item. A cached item's rows, a new item's and a baseline simmed alone share one seed.
+- `Sim.makeBulkSimRequest` builds the request `runBulkSim` sends, seed included, without the generated candidates and
+  the bulk gear database.
 - `buildTieChains` boxes each row with the rows below it that tie with it. A row joins a box only by its test against
   the box's first row.
     - Two rows that carry a tie group tie when the groups match, so a row the UI drops does not split a group.
-    - The baseline row takes the Z95 test on the other row's `pairedErrorToBaseline`. It joins a box whose first row
-      shares its tie group with the first row below the baseline that carries one.
+    - The baseline row takes the Z95 test on the other row's `pairedErrorToBaseline`. The test reads the row's
+      `pairedDiffToBaseline`, or the gap between the means where it has none.
+    - The baseline ties with a row that sims as it does (`simsAsBaseline`: a paired error of 0, at another count than
+      the baseline's). A row that never paired, as a Builds row of another request, is not one.
+    - The baseline joins a box whose first row shares its tie group with the first row below the baseline that carries
+      one.
     - Any other pair, rows of another request in Builds, takes an unpaired `zTest`.
     - A row that heads a box can split a tie group. The baseline above a group's first row, tied with it but not with
       the second, boxes with the first alone.
     - Each row's ± is `stDevToConf95`, the unpaired error of its own mean, a different quantity from the grouping test.
+      Drops shows a paired row's ± from its paired error (below).
 - A result row draws only the slots whose item differs from the current gear, in slot order, each with its slot's name
   under it.
     - A slot whose pair's two items only changed places (rings, trinkets) counts as unchanged, as in the Compare dialog
@@ -330,25 +463,417 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - A slot the set empties renders an empty cell.
 - Starting a run clears its mode's results and returns to the Setup pane. A finished run opens Results. Switching
   modes leaves Setup or Results open as it is (`BulkTabBody`).
-- The batch has two modes:
+- The run panel shows the worn gear under the run card (`BulkGearStrip`) in Combinations and Drops: one icon per gear
+  slot, in slot order. Builds runs gear sets of its own and does not show it.
+    - An icon opens the Gear tab's selector on its slot and equips what it picks. The strip has its own selector state
+      and modal id. The Combinations picker in `BulkTabBody` edits the batch's picks and has no slot rail.
+    - A row holds six icons, and nine once the strip is 20rem wide. The rows stop growing at 26rem, which keeps the
+      icons small in the phone dock's sheet on a tablet.
+    - In Combinations the icon of a frozen ring, trinket or weapon slot carries a lock. Drops sends no frozen slots, so
+      its strip shows none.
+    - A button beside the strip's title (`BulkGearSetMenu`) names the set that matches the worn gear, enchants
+      included. It names a preset as Builds does and a saved set by its name. If no set matches, the button reads
+      "Custom".
+    - Its menu lists the spec's gear presets, then the user's saved sets. A pick loads onto the character through
+      `useSavedPanel` and `loadGearSet`. A preset clears the bonus stats and runs its `onLoad`. A saved set brings its
+      own bonus stats.
+    - If the spec has no preset and the user has no saved set, the button is not shown. Saving and deleting stay on
+      the Gear tab.
+- A Combinations slot group (`BulkItemPickerGroup`) lists the slot's picks and ends with the Add items row, which opens
+  the item list on that slot. The worn entries stay in `pickerGroups` for the duplicate rules (`picker_groups.ts`) and
+  are not drawn: the strip shows the worn gear.
+- The batch has three modes:
     - Gear crosses the picked items and the enchant presets under the current encounter, settings, talents and
-      rotation.
+      rotation. It is labelled Combinations, so it does not read as the Gear tab.
+    - Drops sims each selected item from the selected sources on its own (below).
     - Builds has two columns (`BulkBuildsColumns`), Builds and Encounters, the first the wider. It runs every ticked
       bundle on every ticked encounter.
-- Picking a mode is a power tool (`showPowerTools` in the UI slice).
-    - With power tools on, the top navigation's batch tab still reads "Batch". It opens a menu of the two modes on
-      mouseover, on a tap on a touch screen, or on Enter, Space or ArrowDown. The menu is `BulkModeMenu`, the kit `Menu`
-      with `openOnHover` that Import and Export use. It goes around the tab through `TabNavTab.renderTab`.
-    - Clicking the tab opens the batch tab in the current mode. It does not toggle the menu, which would keep it open
-      after the pointer leaves. Picking a mode sets it and opens the batch tab.
-    - With power tools off the tab is a plain "Batch" and the batch runs in Gear mode.
-    - The mode is `BulkSlice.mode`, stored per spec under `bulk-mode.v1` (default Gear). It outlives power tools being
-      turned off.
-- `bulkRunsBuilds` (`ui/features/bulk/model/mode.ts`, power tools on and mode Builds) is the one gate. `runBulkBatch`
-  reads it. The Setup pane reads it through `useBulkMode` and in Builds shows `BulkBuildsColumns` in place of the item
-  picker. Outside Builds the Builds picks stay stored and count again on the way back.
-- Each mode keeps its own last results and started flag (`gearResults`/`buildsResults`, `gearStarted`/`buildsStarted`
-  on the slice). A run writes only the mode it started in. The Results pane, the encounter list, the CSV export and
+- Upgrades on the side switch (`SimSideSwitch`) opens the batch tab. On that side `BulkModeTabs` takes the place of the
+  single sim's tabs.
+    - It holds one tab per mode, with the mode's description in a tooltip (`TabNavTab.tooltip`). Then comes
+      Settings, which opens the single sim's Settings pane.
+    - Drops and Gear are always shown, Drops first. Builds comes last and only with power tools on (`bulkMenuModes`,
+      `showPowerTools` in the UI slice).
+    - Picking a mode sets it and bumps `settings` so the count refreshes. From Settings it also opens the batch tab.
+    - The mode is `BulkSlice.mode`, stored per spec under `bulk-mode.v1` (default Drops). The stored mode outlives power
+      tools being turned off.
+    - `bulkRunMode` is the mode a batch runs in. With power tools off a stored Builds runs as Gear, and a stored Drops
+      stays Drops.
+- Gear and Drops hold the run encounter block (`BulkRunEncounter`, `BulkSlice.runEncounter`) in the run card. It is
+  one dropdown (`EncounterChoice`, as in the single sim's encounter picker), stored per spec under
+  `bulk-run-encounter.v1` as a `BulkEncounterRef`.
+    - The empty ref is "Current encounter", and the run uses the Encounter tab.
+    - A picked preset or saved encounter from `pickableBulkEncounters` runs as `BulkSimOverrides.encounter`. The
+      results name it.
+    - A ref whose encounter is gone reads as Current encounter and stays stored.
+    - Builds shows no block (`BulkSettings` passes none while the Builds plan exists). Its plan never reads the ref.
+    - The block never writes the Encounter tab.
+    - A pick bumps `settings`, since the Drops count leaves out the selected items the cache holds for the encounter.
+- Every mode's run card holds the "Rank by" picker (`BulkSettings/RankingMetricField.tsx`) when more than one metric
+  is offered. With DPS alone there is no picker, and the run ranks on DPS.
+    - `offeredRankingMetrics` (`ui/features/bulk/model/run/metric.ts`) reads the flags `healing`, `threat`,
+      `healingSpec` and `tankSpec`. DPS is always offered, and TPS while the threat metrics are shown.
+    - DTPS and TMI are offered to a tank spec while the threat metrics are shown. HPS is offered to a healing spec
+      while the healing metrics are shown.
+    - `shownRankingMetric` gives the stored metric while it is offered, else DPS. The stored metric stays stored.
+      `rankingMetricOf(host, mode)` is the metric a run ranks on, and `useRankingMetric` the hook the picker reads.
+    - Each mode stores its own metric, in the slice field `BULK_MODE_FIELDS[mode].metric` (`gearMetric`,
+      `dropsMetric`, `buildsMetric`). `setRankingMetric(player, mode, metric)` writes it.
+    - Gear and Builds store theirs per spec under `bulk-ranking-metrics.v1` as `BulkRankingMetrics` (`proto/ui.proto`).
+      Their change does not bump `settings`, since a metric moves neither the count nor `BulkSettings`.
+    - Drops keeps its metric in its settings blob (`bulk-drops.v1`, below).
+    - `metricLabel` names the metric in the results. What each metric reads is under The ranking above.
+- **Drops** answers which drop from the selected sources beats the worn gear.
+    - The Setup pane (`DropsSetup`) holds the Sources card (`DropsSources`) and the Items card.
+    - The run card holds `DropsRunCount`, the run encounter block and the Rank by picker, with no Top results field.
+    - With power tools on, a cog beside the run button opens the Target ± field (`DropsTargetField`,
+      `BulkSettingsView.runPrecision`). The cog is the shared `PrecisionCog` (`ui/features/components/PrecisionCog/`),
+      which Simulate's cog in `ui/features/results/components/SimulateAction.tsx` is too. The cog moves with the button
+      into the dock's bar and is off during a run.
+    - While the run button is off and the card shows no other reason, a line under it says what the run still needs
+      (`BulkSettingsView.hint`). Drops says to select a source, or that no selected item is left once a source is
+      selected.
+      Gear says to add an item while its count is under 2. A pending count, a run, a count error and a Builds card show
+      none. With nothing to run, the iterations row shows a dash (`TotalIterations.empty`) and the estimate stays as it is.
+    - Gear's Enchant presets group (`EnchantPresets`) is the one settings group under the run card. Its ticks are
+      Gear's.
+- The Drops leaf keys:
+    - `drop:<zoneId>:<npcId>` and `drop:<zoneId>:other:<name>`. The world drop is `drop:0:other:World Drop`.
+    - `quest:<zoneId>`, `crafted:<Profession>` (the numeric enum), `rep:<repFactionId>` and `soldBy:<zoneId>`.
+    - A quest or vendor zone with no `zones` row folds into `quest:other` or `soldBy:0`.
+    - PvP and a source with nothing to key on have no key.
+- The Sources tree (`dropsSourceTree`):
+    - Its categories are Raids, Dungeons and World drops, then Quest rewards, Crafted, Reputation and Vendors
+      (`CATEGORIES` in `sources.ts`). The drop categories are `drop_raid`, `drop_dungeon` and `drop_world`, by the
+      drop's `DropSource.difficulty`: 2, 1, and 0 or unset.
+    - The three drop categories share the `drop:` leaf keys, so the difficulty is not in a key. The tree reads it from
+      the source. A stored selection keeps its key whichever category shows it.
+    - Each drop category lists zones, each with its bosses and then its other drops. After the zones come the drops
+      with no zone (World Drop).
+    - The tree holds only sources with a listed item. A raid that `raids` in `tools/database/item_phases.go` opens
+      shows only once its items carry drop sources. Hyjal Summit (map 2981) and The Barrow Deeps (map 3052) are
+      listed there as open phase 1 raids.
+- The Sources card (`DropsSources`) selects nodes of the tree. A selection stores the node's leaf keys
+  (`dropsSelectionAfter`).
+    - Its header holds the item total, a Browse all button and a Clear link. The total is the Items card's count of
+      listed non-worn items, and it is hidden at 0.
+    - Quick picks add leaves to the selection (`dropsQuickPicks`). A pick shows only when the tree has a leaf for it.
+    - The picks sit under the search, under a "Quick picks" label, in a row that wraps from the left. Each is a small
+      `field` button with a plus icon after its text.
+    - The raid picks come first, one per zone of Raids, in tree order. Each has the id `drop:<zoneId>`, the zone's
+      name from the tree and the zone's leaves. A raid drop with no zone gets no pick.
+    - Then come Endgame dungeons, All dungeons, My professions, Reputation and World drops.
+        - Endgame dungeons selects every zone of Dungeons whose level is `DROPS_ENDGAME_LEVEL` (55) or more
+          (`DropsSetupData.dungeonLevels`). The dungeon's level is the one below.
+        - All dungeons selects every zone of Dungeons.
+        - My professions selects the Crafted sources of the player's professions.
+        - Reputation selects every faction, and World drops every leaf of World drops.
+    - The search (`dropsSourceSearch`) finds the zones and sources whose name holds the query in any case, from two
+      letters on. It lists the hits by category, at most `DROPS_SEARCH_GROUP_LIMIT` (8) for each, with the matched
+      text in bold.
+    - A press on a hit selects or deselects its node and keeps the query and the list open.
+    - Chips read back the selection (`dropsSourceChips`). Removing a chip deselects every leaf under its node.
+        - A fully selected category is one chip.
+        - Under a partly selected category, each zone with a selected leaf is one chip. A partly selected zone's chip
+          shows its selected sources of all, as in "Scholomance 7/10", and counts the items of the selected sources.
+        - In a category whose children are leaves, such as Crafted or Reputation, each selected leaf is one chip.
+        - A press on a chip's name opens `DropsSourcesDialog` on its category's tab. A zone's or leaf's tile is
+          scrolled into view and focused, and a zone's tile has its sources folded out. When the chip is gone at the
+          close, focus goes to the search.
+        - A zone's chip lists the zone's sources in a tooltip, the deselected ones faded. Screen readers get the same
+          list as the chip's description, split into selected and not selected.
+- Browse all opens `DropsSourcesDialog`, with a tab per category and a tile per zone or source.
+    - Each tab counts its zones or sources with a selected leaf. Only the open tab mounts its tiles.
+    - A row above the open tab's tiles counts its selected sources and their items, the worn ones left out as in the
+      Sources header. A tile's own item count includes them. Its "Select all" checkbox is unchecked,
+      mixed or checked with the tab's selection. A press selects every source of the tab, or deselects them all when all
+      are selected.
+    - A tile's box selects or deselects the whole node. A zone's tile counts its items and its sources, and a partly
+      selected one says how many of each are selected. Every label says "sources", never "bosses": a zone also holds
+      drops no boss owns.
+    - A zone's tile folds out a toggle button per source. A selected source is a `field` button with a check and a
+      deselected one an `outline-field` button with a plus.
+- Drops lists what a level-60 character still wears (`dropsLevelItems`, `DROPS_MIN_LEVEL` 45).
+    - A dungeon's level (`dropsDungeonLevels`) is the highest `Player.requiredLevelOf` of every database item it drops,
+      whatever the class or phase. A dungeon below 45 leaves the tree.
+    - Raid drops stay. Any other source stays only on an item that needs level 45.
+    - The Sources tree and the item list hold the items the cutoff, the phase, the player's side and the class let
+      through (`dropsPhaseItems`, `dropsFactionItems`, `dropsUsableItems`).
+    - If one of its sources is a drop and the database holds one of its suffixes, a random-suffix item is listed. It
+      keeps all its sources.
+    - Such an item is listed once, with the suffix its options rate highest on the player's EP weights
+      (`Player.getBestRandomSuffix`, the gear picker's pick). It is sent with that suffix (`dropsItemSpec`).
+    - The gear picker's filters (`sim.getFilters()`) never reach Drops.
+    - `dropsSetupFor` keeps the cutoff until the database or its item count changes. It keeps the items, their source
+      keys and the tree until one of those changes, or the phase, the side or the class. It picks each suffix on every
+      read, so the pick follows the EP weights. `useDropsSetupRead` rebuilds the Setup pane when they change.
+    - A worn item is listed but never sent. As in `single_change`, an item is worn when its id and suffix are, under any
+      enchant (`dropsItemKey`). If the worn copy has another suffix than the pick, the item is new and is sent.
+    - The items dialog, the result rows and the source cards name a random-suffix item with its suffix, as the gear tab
+      does, and its icon's tooltip shows that suffix. The dialog's search reads the suffix's name, and its stats filter
+      the suffix's stats.
+- The Items column is a summary card (`DropsItemsCard`). It shows:
+    - how many non-worn items are selected, of how many are listed,
+    - how many of them the dialog's filters hide (`dropsHiddenIds`) and how many of those are selected, with a Show
+      them link,
+    - a tile per slot with its selected count. The tile's tooltip adds the slot's hidden count.
+- Every count on the card holds the items the filters hide. A worn item is in none of them.
+- Show them opens the dialog on All with the search cleared and the hidden sheet open.
+- The card's Clear link deselects every listed item, and the worn ones stay as they are. Screen readers hear it as
+  "Clear items", which tells it from the Sources card's Clear.
+- The card's Choose items button opens `DropsItemsDialog`, laid out like the gear picker.
+    - A press on a slot's tile opens it By slot on that slot's entry (`dropsSlotRailKey`) and clears the dialog's
+      search. Choose items opens it on the entry it closed with, the search kept.
+    - Each opening scrolls the rail to its open entry.
+    - On top sit a search field, a Filters button and the By slot / By source switch.
+    - A rail holds All and then one entry per slot or source, each with its selected and listed non-worn counts.
+    - The open entry's items sit in a `VirtualList`. A row of it holds one item per `COLUMN_MIN_WIDTH` (480) pixels
+      of the list's width, three at most, so the items read across. A press, the hover and the box are each item's
+      own.
+    - The dialog is full size, as the stat sweep's is. The rail and the list fill its height.
+    - By source, the rail lists each Sources tree node that holds sources (`dropsItemsBySourceParent`: a dungeon over
+      its bosses, a category over its zones). A press on a node expands it to its sources. The sources are what a
+      press opens.
+    - From `md` up, every rail row, by slot or by source, has a box (`DropsRailRow`). The box selects or deselects
+      every non-worn item under it.
+    - The rail is built from the items the search leaves. So its counts and boxes follow the search, and a group the
+      search empties leaves the rail. The filters take nothing out of the rail. An entry's counts and its box hold the
+      items the filters hide, so the rail reads the same numbers as the card.
+    - The list holds the open entry's items that pass the filters. A bar pinned under the list, "Hidden by filters
+      (N)", counts the hidden ones. The bar shows only while the open entry has hidden items.
+        - The filters hide no worn item (`dropsHiddenIds`). It has no box and sits in no count, so it stays in the list.
+        - Clear selected deselects the hidden items and is off when none is selected. It sits at the bar's end, before
+          the chevron. Below `md` the selected count sits under the label.
+        - A press anywhere on the bar but Clear selected opens or closes the hidden sheet. The label is the button the
+          keyboard and screen readers use. The bar has the hover colour, and the label has none of its own.
+        - The sheet covers the lower three fifths of the list and has its own `VirtualList` of the hidden items. The
+          list above it is dimmed by a backdrop and inert. A press on the backdrop closes the sheet.
+        - Bar and sheet are a Base UI `Collapsible`: the label is its trigger and the backdrop with the sheet its
+          panel. The panel fades and the sheet slides on `data-starting-style` and `data-ending-style`, so the sheet
+          leaves the DOM only after it has closed.
+        - An open sheet stays open as the rail opens another entry and across Choose items openings, and the entry
+          the rail opens changes its items. Opening an entry, a search or a filters edit that leaves the entry no
+          hidden item closes it. A slot tile opens the dialog with the sheet closed.
+        - An entry whose items are all hidden shows "The filters hide every item here." in place of the list. "No item
+          matches the search." shows only when the search leaves the entry nothing.
+    - Below `md` (`useMediumLayout`) the rail is one row of chips that scrolls sideways above the list. By source it has
+      one chip per parent. A chip opens all of its items and a second row of its sources under the first.
+    - The chips have no boxes. So below `md`, Select all and Clear selection above the list select or deselect the
+      open entry's non-worn items, the hidden ones with them. Each item row's sources sit under its name, at the same
+      row height.
+    - All lists each item once. A source's rows leave out that source.
+    - Arrow up and down move the open entry (`railStep`, shared with the gear picker's slot rail) over the entries a
+      press could open (`dropsRailKeys`). From an open entry whose row is hidden, they step on from its place in the
+      rail. A row is hidden under a collapsed parent, or when it was opened in the row of sources below `md`.
+    - The Filters button opens the gear picker's `FiltersMenuView` with only the rows a list of every slot can use.
+      These are item level, stats, bonuses, armor, weapon and ranged.
+    - The menu works over Drops' own `DatabaseFilters` (`dropsDefaultFilters`, the class's defaults until set).
+      `Player.passesItemFilters` holds the checks both lists run. Drops runs them for each item's first slot.
+    - Search and filters only change what the dialog shows. A selected item the search hides, or the filters put in
+      the hidden sheet, stays selected and is sent. Neither reaches `BulkSettings`, the seed or the count.
+- One blob stores the Drops settings per spec, a `BulkDropsSettings` (`proto/ui.proto`) under `bulk-drops.v1`
+  (`loadStoredBulkDropsSettings`, `storeBulkDropsSettings`). Each setter stores the whole message. Its fields are:
+    - `sources` (the selected leaf keys, sorted),
+    - `excluded` (item ids deselected under them, sorted),
+    - `view` (`sources` or `items`),
+    - `order` (the Sources view's order, `BULK_DROPS_ORDERS`),
+    - `item_order` (the Items view's order, `BULK_DROPS_ITEM_ORDERS`: `gain` until set, or `slot`),
+    - `filters` (the dialog's filters),
+    - `combined_gain` (the Combined gain box in `DropsRunCount`, off until set),
+    - `target` (the Target ± in percent, `BulkSlice.dropsTarget`). It is stored as 0 at
+      `ROUND_DEFAULT_TARGET_ERROR_PCT`, and 0 or below loads as that default.
+    - `metric` (the metric the run ranks on, `BulkSlice.dropsMetric`).
+
+    A blob that does not parse loads as nothing stored. An empty or unknown view or order loads as its default.
+
+    The sources, the excluded ids, the target and the metric bump `settings` so the count refreshes. The target and the
+    metric move the cache key. The view, both orders, the filters and the Combined gain box do not bump it.
+
+- The Drops request (`dropsRequestSettings`) is `BulkSettings` with `single_change` on, the selected items as `items`
+  (a random-suffix item with its picked suffix) and Gear's enchant pool (`enchantPresetPool`).
+    - It sends `rankToBaseline`. So the ranking shows every candidate and returns each once in `top_results`.
+    - It always runs in Target ± mode, at its own target (`dropsTargetErrorPct`, sent as `BulkSimOverrides.targetErrorPct`).
+      With power tools on that is the stored target, and without them `ROUND_DEFAULT_TARGET_ERROR_PCT` (0.1).
+    - Simulate's mode, count and Target ± never reach a Drops run's request. The progress line's "→ N%" shows the
+      target the request carries.
+    - It ranks on the Drops metric (`rankingMetricOf(host, 'drops')`, sent as `BulkSimOverrides.rankingMetric`).
+    - The combination count request (`Sim.getBulkCombinationCount`) carries Simulate's precision, which a count does not
+      read. The count's cache read builds the run's request with the Drops target and metric (`dropsRequest` in
+      `ui/features/bulk/model/drops/request.ts`).
+    - The run ranks every returned row (`rankEncounterResults` with 0 top results).
+- The Drops run card and the dock bar count candidates, not combinations. They count every candidate of the selected
+  items, the current gear left out.
+    - `combinations` counts the ones the cache does not hold, and `BulkSlice.dropsCached` the candidate rows it holds.
+    - The card shows their sum (`bulkDropsCandidates`). The iterations read the sum too, so the estimate stays the
+      same after a run fills the cache.
+    - An all-worn selection counts 0 and Simulate stays off. One uncached candidate is enough to run. While the cache
+      holds a row, none is needed (`canRunDropsBatch`, `canRunBatch` with a minimum of 1, or 0).
+    - `useCanRunDrops` holds Simulate off until the sim is ready.
+    - In Drops the count reruns on every sim change (`subscribeSimChange`), as any input of the request but the Max
+      moves the cache key.
+    - Its iterations are the rank to the baseline's estimate (`bulkDropsIterations`,
+      `estimateRankToBaselineIterations`).
+    - The row for the iterations, `TotalIterations`, is shared with the Gear and Builds cards and carries the limit
+      warning.
+    - Under a worn two-hander a help icon on Items selected says the selected one-handers and off-hand items are
+      skipped, since they make no candidate (`dropsTwoHanderSkipped`). The count places each selected item in every slot
+      `getEligibleItemSlots` and `canEquipItem` allow, as `single_change` does. The generator itself says nothing.
+- Drops results: `dropsStarted` and `dropsResults` are the mode's own, like Gear's and Builds'.
+    - A run also stores `dropsRunSources` (the selected leaf keys) and `dropsRunFaction` (`player.getFaction()`) as it
+      started.
+    - The source cards group by those, never by the tree or the race as they are now. The grouping is `dropsRunGroups`,
+      the one card pipeline `DropsResults` and `dropsCombinedSets` share.
+    - `dropsItemLookup` resolves items one id at a time (`dropsLevelItemById`, else `getItemById`) through the faction
+      filter but not the phase filter. So a run keeps its cards after a phase switch. An item keeps only the sources
+      the level cutoff keeps, so a card names no source the Sources tree hides.
+- `DropsResults` shows `DropsSummary`, then the Sources view or the Items view.
+    - The Sources view holds one `DropsSourceCard` per selected leaf the rows reach. Best gain comes first, and cards
+      with no upgrade come last. Each icon but a worn one carries a [+] that equips the item's best row. The [+]
+      always shows and widens to an "Equip" bar under the pointer or the keyboard focus.
+    - The Items view holds Gear's result rows with no header and no rank, in the `BulkRankingList` all modes share.
+    - An Items row shows the new item's name, with a BoE pill (`DropsBoePill`) when its `UIItem.bind_type` is on
+      equip. The Items dialog's rows show the pill after the name too.
+    - The row shows its enchant under the name, as the gear tab draws one. Its slot and sources sit in a
+      `DropsItemLabel` beside its slot.
+    - The Items view lists the current gear's row and, per item, every row that is a proven upgrade. A ring upgrading
+      in both slots lists both. An item with no proven upgrade lists its best row.
+    - A card click filters the Items view by the card's source. The click switches the stored view to Items. The
+      filter is not stored.
+- The Items view's Order by is Gain or Slot.
+    - Gain puts every row by gain (`byGain`), with the current gear's at its rank.
+    - Slot (`dropsItemsView` with `bySlot`) puts the current gear's row on top as the reference. Then comes one
+      `DropsSlotSection` box per slot group a shown row's new item sits in, two per row from `xl`.
+    - The boxes go in `BulkSimItemSlot` order with the dialog's groups and labels (`getBulkItemSlotFromSlot`). So a
+      dual wielder's hands are Weapons, after Ranged.
+    - Each box counts its items with a proven upgrade, an item once however many of its rows upgrade.
+    - Rows go by `byGain` within a group. Tie groups are chained per group and drawn inside its box
+      (`BulkResultTieGroup`'s `boxed`).
+    - The sections render whole, outside the virtual list, as a run holds a few hundred rows at most.
+- Every % and every delta uses `baselineGap` (`row_metrics.ts`), never `row.avg - current.avg`. `baselineGap` is:
+    - the paired difference (`paired_diff_to_baseline`) on a row with a paired error and a paired difference,
+    - 0 on a row that sims as the current gear (`simsAsBaseline`),
+    - the gap between the averages on any other row.
+
+    A cached row pairs with the baseline of the run that stored it. A row ends at its own count while the baseline runs
+    on. So its average can sit below the current gear's while its paired difference is an upgrade.
+
+- A paired row, and one that sims as the current gear, shows the current gear's value plus its `baselineGap`,
+  ± `ROUND_Z95` × its paired error (`pairedMargin95`). The current gear's row and any other row show their own mean
+  and ± (`bulkRowMetrics` with `drops`).
+- A row's gain is `metricLead` of its `baselineGap`, so a fall in DTPS or TMI is a gain. The items, an item's rows and
+  the Items view's rows go by gain, largest first (`byGain`). The CSV keeps that order under either Order by. The CSV's
+  `diff` and `diff_pct` take `baselineGap` too, and its value and margin are the row's as `bulkRowMetrics` gives them.
+- An upgrade is a row with a gain above 0 that `isTiedWithBaseline` tells apart from the current gear
+  (`isDropsUpgrade`). An item's best row is its proven upgrade with the largest gain, else its row with the largest
+  gain.
+- The summary's Best drop tile is `DropsSummary.bestDrop`, the single upgrade with the largest gain.
+- The summary's Farm first tile is `DropsSummary.farmFirst`, the Recommended order's first card whatever order the
+  view shows. It reads "N of M drops" as the card counts them. It is null when no card holds an upgrade. The tile then
+  shows a dash beside a best drop.
+- A card's footer reads "N of M are upgrades". M counts the card's strip, the source's worn items too. A worn item the
+  run simmed with another suffix is in the strip once, as the new item.
+- `lookupEquipmentSpec` packs a result's items into the first free slot each fits. A ring or trinket simmed in the
+  second slot beside an empty first one then shows the first slot's gear, so `dropsResultItems` keeps one row of two
+  that show the same gear (`distinctGear`). The run still sims both candidates.
+- The Drops cache (`ui/sim/cache/drops_cache.ts`) is its own IndexedDB database, `__forever_drops-cache`, apart from
+  the reforge cache's. A rerun sims only the selected items no earlier run under the same request simmed.
+    - An item's candidates hold no other item (`single_change` places one new item against the worn gear). So the
+      cache is per item.
+    - The key (`dropsCacheKey`) is the request `Sim.makeBulkSimRequest` builds, seed included, with its request ids,
+      the player's database and `BulkSettings.items` cleared. `CURRENT_API_VERSION` and `BUILD_INFO.commit` follow,
+      then the item's key, `:<item id>:<suffix id>` (`dropsItemKey`, suffix 0 on an item without one). The EP weights
+      that pick the suffix are not in the request, so an item sent with another suffix is simmed again.
+    - The key hashes `simOptions.precision`, its Max cleared, with the rest of the request. So an item simmed at another
+      Target ± is simmed again.
+    - A local dev flow names the commit it started on, which a Go edit does not move. The dev flows are `vite serve`
+      in `make devmode`, and `vite build -m development --watch` beside the air-rebuilt Go server in
+      `make rundevserver`.
+    - So the cache holds only in a production build (`import.meta.env.PROD` and mode `production`) that names its
+      commit (`dropsCacheOn`). A production build from a dirty tree still names its HEAD.
+    - Each entry holds the item's rows. A row holds the slots it changes on the baseline as sent, avg, stdev, its own
+      `n` and `sumSq`, and the paired error and difference to the baseline. An item that made no candidate holds an
+      empty list.
+    - `runBulkBatch` reads every selected item in one transaction (`dropsCacheHits`) and sends the rest
+      (`dropsUncachedRequest`). With every selected item held, it sends an empty candidate list that sims the
+      baseline alone and sends no bulk settings. It puts the held rows after the sim's (`withDropsCachedRows`).
+    - A held row has no `tieGroup`, since one would group it with rows of the run that stored it. So it ties with the
+      baseline by its paired error, and with any other row by the unpaired test at its own `n`.
+    - Only a finished Drops request is stored (`storeDropsRows`). A cancelled or failed one is never stored, and the
+      Combined gain request is never stored.
+    - Entries unused for 14 days go. Past 50 000 entries the least recently used go (`deleteOldest` in
+      `ui/sim/cache/idb_lru.ts`, which the reforge cache prunes with too).
+    - A failing database reads as nothing held and stores nothing.
+- Combined gain (`dropsCombinedGain`, opt-in): once the Drops request finishes, `runBulkBatch` runs one more step
+  with one request (`BulkModeRun.lastStep`, `runCombined` in `dropsModeRun`).
+  It holds a set for every card with more than one upgrade (`dropsCombinedSets` in `model/drops/combined.ts`, which
+  groups the cards as `DropsResults` does).
+    - A set is the card's upgrades worn together. Each upgrade, largest gain first, takes its best upgrade row that
+      passes two checks:
+        - No earlier pick took the row's changed slots (by item id and random suffix, against the current gear).
+        - Nothing left in the set excludes the row's items by Unique-Equipped or limit category
+          (`itemsExcludeEachOther`, the rule equipping in the gear tab follows).
+    - The row brings every slot it changed, so the generator's hand rules carry over. A ring may take the other ring
+      slot.
+    - A card where fewer than two fit gets no set.
+    - The request sends the sets as `candidates` with `rankToBaseline` and `BulkSettings.create()`, on the Drops
+      request's encounter, target and metric. They are deduped by gear key (two cards can share a set), so every set is
+      a row.
+    - The request's seed is its own. So each gain is the row's `baselineGap` against that request's own baseline.
+    - `dropsCombined` stores by card key the gain, its margin, the baseline's mean of the ranked metric and the
+      included and left-out ids. The margin is `ROUND_Z95` × `pairedErrorToBaseline`, 0 on an unpaired row.
+    - The card shows the gain and its ± as a % of that baseline, and the run's current value plus the gain. An info
+      tooltip names the set and any upgrade left out.
+    - A gain counts as proven (`isProvenCombined`) only when its `metricLead` clears its margin, the rule a single
+      upgrade passes at `ROUND_Z95`. An unproven or unpaired gain stays grey, and its tooltip says so.
+    - The request reports through the same progress bar under its own title. Its step is a group of its own, so the
+      time left never predicts it from the Drops request.
+    - It runs after the encounter push. So a cancel or error in it keeps the Drops results and restores the gear.
+    - Every run clears `dropsCombined`.
+- The Sources view's Order by menu (`dropsOrderedGroups`) applies at the view only. The run's summary
+  (`DropsRun.summary` from `dropsRunGroups`) takes Farm first from the Recommended order whatever the menu shows.
+    - Recommended puts best gain first and cards with no upgrade last. A run of cards whose best upgrade rows
+      `buildTieChains` brackets together goes by upgrade share (N of M), then best gain.
+    - Biggest upgrade is `dropsSourceGroups`' order.
+    - Most upgrades goes by count, then share.
+    - Zone goes by the label's detail, Recommended within a zone.
+    - Combined gain is offered only while `dropsCombined` is set. It puts proven sets first, then goes by the combined
+      gain. The cards without one follow by best gain.
+    - A stored Combined gain order reads as Recommended on a run without it, and stays stored.
+    - Only Recommended numbers the cards. `DropsSourceCard` dims on a null `best`.
+- Equip from a Drops row or card icon equips in place and stays on the Upgrades side (`equipAndToast`). A Gear or
+  Builds row's equip opens the gear tab (`equipAndAnnounce`).
+    - The Drops toast carries Run again. That button holds the run button's gate (`canRunDropsBatch`,
+      `bulkRunLimits`, Drops mode, sim ready). So it stays off until the equip's recount clears `combinationsPending`.
+    - The button closes the toast and calls `runBulkBatch`, which takes the gear it starts on as the baseline.
+- Drops results read as out of date (`dropsStale`) for one of these kinds, checked in this order:
+    - `gear`: the worn gear is no longer `BulkResults.currentGear`.
+    - `selection`: the selected items, each with its random suffix, are no longer the run's (`BulkSlice.dropsRunSelected`,
+      which `runBulkBatch` sets with the run's sources). So a change of the EP weights that picks another suffix counts.
+    - `metric`: a run now would rank on another metric than the run's `BulkResults.metric`.
+
+    A notice with Run again then takes the place of the "Next upgrades only" one, the summary dims, and every row's
+    gain loses its colour. It is derived, so wearing the run's gear again, restoring the selection or picking the run's
+    metric clears it.
+
+    - Its title, "These results are outdated", is the same for every kind. A gear change reads "You changed your gear
+      after this run." It names no item, so it covers any change to the worn gear.
+    - A selection or metric change reads "Your configuration changed since this run." A selection change adds the
+      selected counts when they differ.
+    - A row whose gear is worn reads "Equipped" in place of Equip (`BulkResultRowView.equipped`).
+
+- Drops rows show their value whatever the hide-damage display setting says, since every Drops output ranks on the
+  run's metric. A Gear or Builds row shows its value while damage is shown or while the run's metric is not DPS.
+- In a Drops CSV the `rank` column skips the current gear's row. Gear and Builds rank it like any other row.
+- Drops has no Compare button and no encounter list, since a Drops run has one encounter. Its CSV export sits at the
+  end of the view switch.
+- `bulkRunMode` (`ui/features/bulk/model/mode.ts`, from power tools and the stored mode) is the one gate.
+  `runBulkBatch` reads it.
+    - `useBulkMode` derives `builds` and `drops` from it (`bulkRunsBuilds`, `bulkRunsDrops`) for the Setup pane. In
+      Builds the pane shows `BulkBuildsColumns` in place of the item picker, and in Drops `DropsSetup`.
+    - Outside Builds the Builds picks stay stored and count again on the way back.
+- Each mode keeps its own last results and started flag (`gearResults`/`dropsResults`/`buildsResults`,
+  `gearStarted`/`dropsStarted`/`buildsStarted` on the slice, by mode in `BULK_MODE_FIELDS`). A run writes only the mode
+  it started in. The Results pane, the encounter list, the CSV export and
   Compare read the shown mode's through `useBulkResults` (`bulkModeResults`). A mode that never ran shows the hint to
   run one. Compare encounters stays tied to power tools and two or more finished encounters.
 - The Batch tab waits for the sim (`useSimReady`) before it reads the database, and Simulate stays disabled until then.
@@ -422,7 +947,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       gear set the next plan does not hold drops its setups.
 - **Encounters column** (`EncounterList`): a ticked list. The current encounter comes first, then the spec's preset
   encounters and the user's saved ones in the Saved Encounters panel's order. One with no encounter or no target is
-  left out.
+  left out (`usePickableEncounters`, which the single sim's encounter picker lists from too).
     - The current encounter is checked by its empty ref in the stored refs, seeded on fresh storage, and runs unnamed.
     - While the current encounter is ticked, an entry that sims like it is disabled and shown unchecked, "Same as
       Current encounter". `bulkEncounterList` compares the encounters without their proto version or target names.
@@ -484,7 +1009,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       counts the requests after splits.
     - With the Current bundle unticked and no other bundle ticked, the card counts 0 bundles, shows the Builds hint and
       keeps Simulate off.
-    - With runs but only one build in total, the card shows "Tick a second build to compare." and Simulate stays off.
+    - With runs but only one build in total, the card shows "Select a second build to compare." and Simulate stays off.
     - The iterations limit applies per request. Simulate needs no request over the combinations limit. With power tools
       on it also needs no request whose estimated iterations pass the iterations limit (`canRunBatch`,
       `canRunBuildsBatch` in `selectors.ts`).
@@ -496,25 +1021,29 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       100 candidates a request passes the browser's 1,000,000 limit, the card warns, and Simulate is off. With power
       tools on, the warning ends with a hint to lower Top results.
     - A stored negative top results loads as its mode's default.
-    - A column with nothing ticked leaves no run. The card names each such column ("Tick at least one row under
-      Builds", "… under Encounters").
+    - A column with nothing ticked leaves no run. The card names each such column ("Select at least one row
+      under Builds", "… under Encounters").
 - `rankEncounterResults` (`results.ts`) merges an encounter's requests into one list.
+    - It takes the metric the requests ranked on, records it as `BulkResults.metric` and sorts best first by
+      `metricLead` (`row_metrics.ts`, with `lowerIsBetter`, `byGain` and `gainPct`).
     - The list holds the batch's top results across all of them (every row with All). It adds the current gear's
       reference row, under the Current bundle's talents, rotation and settings, when a request is the reference request
       (`BulkFinishedRequest.reference`). Compare gives every ranked set a row.
     - Only rows from the reference request keep the backend's paired errors. The others fall back to the unpaired test,
       and the tie test uses the fewest iterations of any request.
     - Any other request's baseline is a row of its own setup (`BulkFinishedRequest.setups.baseline`, at that request's
-      reference DPS).
+      reference value).
     - With the Current bundle unticked there is no reference request. The top results are setup rows alone, and every
       row is unpaired. The best row is the reference (`originalGearResults`, with `BulkResults.referenceIsCurrent`
       false).
     - The best row shows no delta but keeps its items and Equip. Only the current gear's row reads "Current gear" over
-      its DPS and hides both. Every other row shows its loss against the reference with the usual delta and significance
-      colours.
-    - Every delta's percentage is of the reference's DPS. This holds in the rows, the encounter list, the CSV's
+      its value and hides both. Every other row shows its loss against the reference with the usual delta and
+      significance colours. For DTPS and TMI a rise takes the loss colour (`lowerIsBetter`).
+    - Every delta's percentage is of the reference's value. This holds in the rows, the encounter list, the CSV's
       `diff_pct` and Compare (`formatDeltaText` in `ui/sim/utils/format.ts`, shared with the results sidebar). 1000 →
-      800 and 1000 → 1200 both read 20%.
+      800 and 1000 → 1200 both read 20%. Over a reference of 0 a row and a Compare cell show the plain difference with
+      no percentage, the cell tints neutral (`MatrixCell.gainPct` is null) and `diff_pct` is empty. A Drops card reads
+      0% there (`gainPct` in `row_metrics.ts`).
     - Rows list their item changes against the gear worn when the batch ran (`BulkResults.currentGear`), whichever row
       is the reference.
     - A Builds row is only one a setup stands for, and any other is dropped. Each carries its request's talents,
@@ -538,14 +1067,17 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
       point, as its icon and rank under its tree's name and points. The talent's name is screen reader text.
     - The talent pill and the enchant count each carry a hidden copy of their tooltip as their description
       (`bulkTalentsText` for the talents). They carry it because a screen reader does not reach the tooltip.
-    - Equip (`equipBulkResult`) applies, in one `batch`, the gear, talents, rotation and bonus stats of the row's gear
-      setup, and the row's settings. A row under the current settings leaves the live settings alone.
+    - Equip (`equipAndAnnounce` in Gear and Builds) runs `equipBulkResult`, then opens the gear tab and shows a toast.
+      It applies, in one `batch`, the gear, talents, rotation and bonus stats of the row's gear setup, and the row's
+      settings. A row under the current settings leaves the live settings alone.
     - A row with no gear setup, every Gear-mode row and the Builds reference row, applies the gear only and leaves the
       talents alone.
-    - The CSV (`results_csv.ts`) has the columns `encounter`, `duration`, `variation`, `rank`, `current_gear`, `dps`,
-      `dps_margin_95`, `diff`, `diff_pct`, `talents`, `talents_string`, `gear_set`, `changed_enchants` ("Slot: Enchant"
-      per changed enchant, joined by "; "), `rotation`, `settings` and `bundle` (the bundle's name, empty without one),
-      then four per slot. `diff` and `diff_pct` are against the reference row, and `current_gear` marks a row that wears
+    - The CSV (`bulkResultsCsv(entries, { drops })` in `results_csv.ts`) has the columns `encounter`, `duration`,
+      `variation`, `rank`, `current_gear`, `<metric>`, `<metric>_margin_95`, `diff`, `diff_pct`, `talents`,
+      `talents_string`, `gear_set`, `changed_enchants` ("Slot: Enchant" per changed enchant, joined by "; "),
+      `rotation`, `settings` and `bundle` (the bundle's name, empty without one), then four per slot.
+    - `<metric>` is the key `metricKeyOf` gives the run's metric (`BulkResults.metric` of the first entry), such as
+      `dps` or `dtps`. `diff` and `diff_pct` are against the reference row, and `current_gear` marks a row that wears
       the gear worn when the batch ran.
 - Stored per spec:
     - `bulk-build-bundles.v1` (`BulkBuildBundles`: the bundles in list order with their checked state and name, and
@@ -553,17 +1085,22 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - `bulk-encounters.v1` (`BulkEncounterSelection`: the checked encounter refs in list order),
     - `bulk-build-enchant-presets.v1` (the enchant presets checked in Builds, apart from Gear mode's pick in
       `bulk-enchant-presets.v1`),
-    - `bulk-mode.v1`.
+    - `bulk-mode.v1`,
+    - `bulk-run-encounter.v1` (the run encounter ref),
+    - `bulk-ranking-metrics.v1` (`BulkRankingMetrics`: Gear's and Builds' ranking metrics).
 
-    None of the Builds picks bumps the slice's `settings` counter.
+    None of the Builds picks bumps the slice's `settings` counter. Drops' blob, `bulk-drops.v1`, is under Drops above.
 
 - With two or more finished encounters and power tools on, the encounter list offers Compare encounters. It is a table
   (`compareMatrix` in `ui/features/bulk/model/results/compare.ts`) with the current gear's row, then every set's. It
   has a column per encounter by fight length.
-    - Each cell is the set's gain over the current gear (in % of the current gear's DPS). It is tinted on a diverging
-      scale (`gainTint`, five steps either way, each a fifth of the table's largest gain or loss). The encounter's best
-      is outlined, and a dashed gap marks where the encounter did not rank the set. The tooltip gives the rank, DPS,
-      fight-to-fight spread and gain.
+    - Each cell is the set's difference in the ranked metric from the current gear, in % of the current gear's value.
+      It is tinted on a diverging scale (`gainTint`, five steps either way, each a fifth of the column's largest gain
+      or loss). The tint goes through `metricLead`, so a fall in DTPS or TMI tints as a gain.
+    - The encounter's best is outlined, the minimum for DTPS and TMI and the maximum otherwise. A dashed gap marks where
+      the encounter did not rank the set. The tooltip gives the rank, the value with the metric's label, the
+      fight-to-fight spread and the gain.
+    - The captions name the metric (`{{metric}}` in `compare.table_caption` and `compare.table_caption_best`).
     - With the Current bundle unticked there is no current gear's row. Each column measures against its own best set. So
       that cell reads 0.00%, outlined, and every other a loss. The caption says so (`compare.table_caption_best`), and
       the legend runs from "Loss" to "No change".
@@ -578,8 +1115,9 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - Setup holds the settings sidebar, which in Builds is the run card alone.
     - Results holds the ranking and the encounter list (`BulkEncounterResults`, a vertical, neutral-tone
       `ToggleGroup`). The list shows for one finished encounter too. Picking a row shows that encounter's ranking.
-    - Each row gives the encounter's best DPS and its gain over the current gear. With the Current bundle unticked it
-      gives the best DPS alone, under its own caption (`results.encounters_caption_best`).
+    - Each row gives the encounter's best value of the ranked metric and its difference from the current gear. With
+      the Current bundle unticked it gives the best value alone, under its own caption
+      (`results.encounters_caption_best`). Both captions name the metric (`{{metric}}`, from `metricLabel`).
     - The list holds the CSV export, and Compare encounters from two encounters on.
 - Simulate Batch in Builds needs more than one build in total (`BulkBuildsCount.builds > 1`, each request's baseline
   and candidates). Gear mode likewise needs more than one combination. One build over two encounters still runs. With
@@ -591,10 +1129,13 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - In the narrow step the title reads "Sorting top T" from the first report that carried order counts (`total_pairs`
       above 0) on. Candidates outside the shown rows still run, and the counts may fall back to 0. The title also reads
       "Sorting top T" in a report with no more candidates left than the shown rows, as at the cap.
+    - A `rankToBaseline` request (Drops) reads "Comparing N drops to your gear" throughout. N is the items it sends
+      (`BulkSettings.items`, the selected items the cache does not hold), which a ring or a one-hander makes two
+      candidates of. On a request with no items, N is its candidates.
     - With a Target ±, both ranking steps carry the widest ± among the baseline and the current shown rows, and its
-      target. These are `precision_error` and `precision_target`, both 0 with a count. With power tools a one-step
-      batch's dialog reads it, "±0.31% → 0.20%", in place of the iterations (`simProgress`). Before the first decision
-      it reads the target alone.
+      target. These are `precision_error` and `precision_target`, both 0 with a count. With `rankToBaseline` the ± is
+      the baseline's alone. With power tools a one-step batch's dialog reads it, "±0.31% → 0.20%", in place of the
+      iterations (`simProgress`). Before the first decision it reads the target alone.
     - Once the baseline and every shown row meet the Target ± (`meetsPrecision`), the run goes on until the order is
       settled. The line then reads "Order: 15 of 20 pairs settled" (`sidebar.precision.running_order`).
     - Go makes that switch. It sends `settled_pairs` and `total_pairs` (in `ProgressMetrics` natively, in
@@ -603,20 +1144,26 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - The total is the shown rows' adjacent pairs plus one for each candidate still live outside them, a comparison
       against the cutoff. The settled count is the adjacent pairs settled at the last decision (`countPairs`). So it can
       fall between rounds, and it reads all of them only as the run ends.
+    - With `rankToBaseline` the total is every candidate. The settled count is the candidates whose pair with the
+      baseline settled.
     - The dialog's bar reads the whole batch. It adds the finished steps and the running step's held fraction, over the
       steps, in thousandths with a percent readout floored. So it shows 100 % only at the end.
-    - A batch of more than one step lists its steps in the progress dialog as a table (`BulkProgressSteps`: Encounter,
-      Settings, Talents, Rotation, status). It has one row per encounter and bundle group, named from the group's first
-      bundle. Gear mode is one step and shows none.
+    - Outside Drops, a batch of more than one step lists its steps in the progress dialog as a table
+      (`BulkProgressSteps`: Encounter, Settings, Talents, Rotation, status). It has one row per encounter and bundle
+      group, named from the group's first bundle. Gear mode is one step and shows none.
+    - The dialog is titled by the mode the run started in (`bulk_tab.progress.titles`). A Drops run with Combined gain
+      on lists its two steps under the bar (`DropsProgressSteps`), in place of the step table. The second is marked once
+      `steps.running` reaches the Combined gain step, which `runBatchStep` sets as that step's request starts.
     - Each row carries its own progress line (`ProgressTrackerBar variant="line"` over the row separator), named by its
       encounter and talents ("Run progress: <encounter>, <talents>"). The line shows each request's completed iterations
       over its total, held so it never falls (`requestIterationsProgress`). Each request is weighted by
-      `estimateBulkSimIterations` of its candidates (`steps.progress` in `run.ts`).
+      `estimateBulkSimIterations` of its candidates, or by `estimateRankToBaselineIterations` with `rankToBaseline`
+      (`requestEstimates` and `steps.progress` in `run.ts`).
     - `steps.groups` holds each step's group. `batchSecondsRemaining` predicts a step from its group's latest finished
       step, scaled by their weights. So the time left shows once every group has finished a step, after the first
       encounter.
     - A one-step run, every Gear run included, has no finished step to predict from. So it shows the run's own time left
-      under its bar.
+      under its bar. A Drops run shows its own time left too, with or without its Combined gain step.
     - Both time lefts read `ProgressMetrics.projected_iterations`, the rule's total before the runner lowers it to hold
       the fraction shown. So they rise with the projection where the bar holds: the one-step run's in `simProgress`, the
       running step's through `steps.projectedProgress`.
@@ -629,7 +1176,7 @@ make go-to-ts   # after changing an exported constant or slot map in sim/core/bu
 go test -tags with_db -count=1 ./sim/core/bulk ./sim/web
 npx vitest run ui/features/bulk ui/sim/bulk ui/sim/wasm/bulk_sim ui/sim/wasm/round_runner.test.ts \
   ui/sim/proto/buff_items.test.ts ui/features/enchant-presets \
-  ui/sim/sim.test.ts ui/app/tabs/BulkTabBody.test.tsx ui/app/tabs/BulkTabBody.builds.test.tsx \
+  ui/sim/sim.test.ts ui/sim/cache/drops_cache.test.ts ui/app/tabs/BulkTabBody.test.tsx ui/app/tabs/BulkTabBody.builds.test.tsx \
   ui/app/SimTabsSection.test.tsx
 npm run type-check
 ```

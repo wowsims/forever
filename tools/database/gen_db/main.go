@@ -242,7 +242,7 @@ func main() {
 
 	db.MergeItems(database.ItemOverrides)
 	database.ApplyItemSetClasses(db)
-	database.ApplyQuestClasses(db, questieQuests, instance.Items)
+	database.ApplyQuestClasses(db, questieQuests)
 	db.MergeEnchants(database.EnchantOverrides)
 	ApplyGlobalFilters(db)
 	database.DropObsoleteDungeonSetPieces(db, setListedItems)
@@ -339,7 +339,7 @@ func main() {
 				craftedSpellIds = append(craftedSpellIds, crafted.SpellId)
 
 				// Manual override for epic crafted items with crafting requirement
-				if instance.Items[int(item.Id)].Bonding == dbc.BIND_ON_ACQUIRE && item.Quality == proto.ItemQuality_ItemQualityEpic && item.RequiredProfession == proto.Profession_ProfessionUnknown {
+				if item.BindType == proto.BindType_BindTypeOnPickup && item.Quality == proto.ItemQuality_ItemQualityEpic && item.RequiredProfession == proto.Profession_ProfessionUnknown {
 					item.RequiredProfession = crafted.Profession
 				}
 			}

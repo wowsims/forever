@@ -9,7 +9,7 @@ import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import { getEnumValues } from '@sim/utils/collections';
 import { toastManager } from '@ui-kit/Toast';
 
-import { addPickerEntry, isBatchCopyOfWorn, pickerEntryAt, redundantAddedIndices, removePickerEntry, updatePickerEntry } from './picker_groups';
+import { addPickerEntry, pickerEntryAt, redundantAddedIndices, removePickerEntry, updatePickerEntry } from './picker_groups';
 
 type PickerGroups = Map<BulkSimItemSlot, readonly BulkPickerEntry[]>;
 
@@ -35,13 +35,20 @@ const eligibleBulkSlots = (player: Player<any>, equippedItem: EquippedItem, play
 	return bulkSlots;
 };
 
-const toastItemUnique = (item: EquippedItem) =>
-	toastManager.add({ delay: 1000, variant: 'error', body: i18n.t('bulk_tab.search.item_unique', { itemName: item._item.name }) });
+// A worn item has no row in its slot group, so the message says the item is worn when no pick holds it.
+const toastRefusedItem = (entries: readonly BulkPickerEntry[], item: EquippedItem) => {
+	const worn = !entries.some(entry => entry.index >= 0 && entry.item.id === item.id);
+	toastManager.add({
+		delay: 1000,
+		variant: 'error',
+		body: i18n.t(worn ? 'bulk_tab.search.item_equipped' : 'bulk_tab.search.item_unique', { itemName: item._item.name }),
+	});
+};
 
 const addToGroup = (groups: PickerGroups, bulkSlot: BulkSimItemSlot, idx: number, item: EquippedItem, silent: boolean): boolean => {
 	const next = addPickerEntry(bulkSlot, groups.get(bulkSlot)!, idx, item);
 	if (next === 'duplicate') {
-		if (!silent) toastItemUnique(item);
+		if (!silent) toastRefusedItem(groups.get(bulkSlot)!, item);
 		return false;
 	}
 	groups.set(bulkSlot, next);
@@ -61,23 +68,29 @@ export const seedBulkPickerGroups = (player: Player<any>) => {
 	patchBulkState(player, { pickerGroups: new Map<BulkSimItemSlot, readonly BulkPickerEntry[]>(bulkSlots.map(bulkSlot => [bulkSlot, []])) });
 };
 
-// Add items to their eligible bulk sim item slot(s). Mainly used for importing and search
-export const addBulkItems = (player: Player<any>, items: ItemSpec[], silent = false) => {
+// Add items to their eligible bulk sim item slot(s). Mainly used for importing and search. Returns how many of them the
+// player cannot wear or the database does not hold.
+export const addBulkItems = (player: Player<any>, items: ItemSpec[], silent = false): number => {
 	const playerCanDualWield = getBulkPlayerCanDualWield(player);
 	const batch = bulkState(player).items.slice();
 	const groups = new Map(bulkState(player).pickerGroups);
+	let unwearable = 0;
 	items.forEach(item => {
 		const equippedItem = lookupItem(player, item);
-		if (equippedItem) {
-			eligibleBulkSlots(player, equippedItem, playerCanDualWield).forEach(bulkSlot => {
-				if (addToGroup(groups, bulkSlot, batch.length, equippedItem, silent)) {
-					batch.push(item);
-				}
-			});
+		const bulkSlots = equippedItem ? eligibleBulkSlots(player, equippedItem, playerCanDualWield) : [];
+		if (!equippedItem || !bulkSlots.length) {
+			unwearable++;
+			return;
 		}
+		bulkSlots.forEach(bulkSlot => {
+			if (addToGroup(groups, bulkSlot, batch.length, equippedItem, silent)) {
+				batch.push(item);
+			}
+		});
 	});
 
 	patchBulkState(player, { items: batch, pickerGroups: groups }, ['items']);
+	return unwearable;
 };
 
 export const addBulkItem = (player: Player<any>, item: ItemSpec) => addBulkItems(player, [item]);
@@ -89,12 +102,15 @@ export const updateBulkItem = (player: Player<any>, idx: number, newItem: ItemSp
 		return;
 	}
 
-	const playerCanDualWield = getBulkPlayerCanDualWield(player);
-	const bulkSlots = eligibleBulkSlots(player, equippedItem, playerCanDualWield);
+	const bulkSlots = eligibleBulkSlots(player, equippedItem, getBulkPlayerCanDualWield(player));
 	const groups = new Map(bulkState(player).pickerGroups);
-	if (bulkSlots.some(bulkSlot => isBatchCopyOfWorn(bulkSlot, groups.get(bulkSlot)!, equippedItem))) {
-		toastItemUnique(equippedItem);
-		return;
+	// A swap is refused where adding the item would be, a copy of a worn item included.
+	for (const bulkSlot of bulkSlots) {
+		const others = removePickerEntry(groups.get(bulkSlot)!, idx);
+		if (addPickerEntry(bulkSlot, others, idx, equippedItem) === 'duplicate') {
+			toastRefusedItem(others, equippedItem);
+			return;
+		}
 	}
 
 	const batch = bulkState(player).items.slice();

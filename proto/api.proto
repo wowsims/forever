@@ -160,7 +160,7 @@ enum PrecisionMetric {
 // A Target ± run: it runs in blocks until the metric's 95% ± is at most target_error_pct of its mean, or to its cap.
 message SimPrecision {
 	double target_error_pct = 1; // In percent of the mean; a run with one of 0 or below, or one that is not a number, ends with an error.
-	PrecisionMetric metric = 2; // The single sim's stop. Batch ranks on raid DPS whatever it names.
+	PrecisionMetric metric = 2; // The single sim's stop. Batch ranks on BulkSimRequest.ranking_metric whatever it names.
 	int32 max_iteration_multiplier = 3; // Caps the run at this many thousand iterations; 0 leaves the cap to SimOptions.iterations, and that at 0 or below means no cap.
 }
 
@@ -649,6 +649,12 @@ message BulkSimRequest {
 	reserved 7;
 	reserved "reforge_request";
 	BulkSettings bulk_settings = 8;
+	// Ranks every candidate against the baseline alone, and returns every one; all_results and top_results are not
+	// read then. A candidate leaves once its paired difference to the baseline is clear or measured to the tie margin,
+	// so each row ends at its own count.
+	bool rank_to_baseline = 9;
+	// The metric the candidates rank on. DPS reads the raid's, the others the first player's. DTPS and TMI rank lowest first.
+	PrecisionMetric ranking_metric = 10;
 }
 
 // RPC ReforgeOptimize
@@ -1141,7 +1147,7 @@ message ProgressMetrics {
 	bool presim_running = 8;
 
 	// Partial Results
-	double dps = 5;
+	double dps = 5; // Batch: the baseline's mean of the ranked metric (BulkSimRequest.ranking_metric) so far.
 	double hps = 9;
 	reserved 13;
 	reserved "optimized_candidates";
@@ -1160,8 +1166,8 @@ message ProgressMetrics {
 	repeated StatWeightsStatProgress weight_stats = 19; // A running stat weights run's stats, in the rule's order.
 	double dps_sum_sq = 20; // A running sim's sum of squares of its raid DPS per iteration, which with the count and dps gives its spread so far.
 	double hps_sum_sq = 21; // The same of its raid HPS.
-	int32 settled_pairs = 22; // Batch, from the result floor once the shown rows and the baseline meet the Target ±: the adjacent pairs of shown rows that are settled, by order or as a tie; 0 otherwise.
-	int32 total_pairs = 23; // The same: the adjacent pairs of shown rows plus one for each candidate still live outside them.
+	int32 settled_pairs = 22; // Batch, from the result floor once the shown rows and the baseline meet the Target ±: the adjacent pairs of shown rows that are settled, by order or as a tie; with rank_to_baseline, once the baseline meets it, the candidates whose pair with the baseline is settled; 0 otherwise.
+	int32 total_pairs = 23; // The same: the adjacent pairs of shown rows plus one for each candidate still live outside them; every candidate with rank_to_baseline.
 }
 
 message BulkSettings {
@@ -1177,6 +1183,11 @@ message BulkSettings {
 
 	// Enchants to cross with the candidate items, per slot. Finger1 serves both fingers.
 	repeated BulkEnchantSlotOptions enchants = 8;
+
+	// Each candidate is the worn gear with one item from items put on: a ring or trinket in either slot, a weapon in
+	// either hand, where the other worn weapon may change hands. Enchants pool onto that item only, and the freeze
+	// fields are not read.
+	bool single_change = 9;
 }
 
 message BulkEnchantSlotOptions {
@@ -1202,13 +1213,16 @@ message BulkSimResult {
 message BulkGearResult {
 	int32 candidate_index = 1;
 	EquipmentSpec gear = 2;
-	DistributionMetrics dps_metrics = 3;
+	DistributionMetrics dps_metrics = 3; // The ranked metric's distribution (BulkSimRequest.ranking_metric), DPS by default.
 	reserved 4;
 	reserved "paired_error_to_next_result";
-	// Standard error of the mean per-iteration DPS difference vs the baseline (currently equipped) gear. Candidates
-	// share seed sequences, so this paired error is far tighter than the per-result stdev. 0 when the difference has no
-	// spread.
+	// Standard error of the mean per-iteration difference in the ranked metric vs the baseline (currently equipped)
+	// gear. Candidates share seed sequences, so this paired error is far tighter than the per-result stdev. 0 when the
+	// difference has no spread.
 	double paired_error_to_baseline = 5;
+	// The mean per-iteration difference in the ranked metric (this result - baseline) over the iterations
+	// paired_error_to_baseline pairs, in the metric's unit.
+	double paired_diff_to_baseline = 7;
 	// Counted from 1 in rank order. A row whose order against the first row of the group above is not clear, at
 	// BulkRankingSettleZ paired standard errors, takes that group's number and shows as tied with that row.
 	int32 tie_group = 8;
@@ -1223,8 +1237,8 @@ message BulkRankingStepMetrics {
 	double duration_seconds = 6;
 	double target_error_pct = 7;
 	double observed_error_pct = 8;
-	double baseline_avg_dps = 9;
-	double best_candidate_avg_dps = 10;
+	double baseline_avg_dps = 9; // The baseline's mean of the ranked metric (BulkSimRequest.ranking_metric), DPS by default.
+	double best_candidate_avg_dps = 10; // The best candidate's mean of the ranked metric.
 }
 
 message BulkSimTimings {
@@ -1275,7 +1289,7 @@ message BulkRankingOpenResult {
 }
 message BulkRankingBlock {
 	int32 lane = 1;
-	repeated double values = 2; // The raid's DPS by iteration.
+	repeated double values = 2; // The ranked metric (BulkSimRequest.ranking_metric) by iteration.
 	ErrorOutcome error = 3;
 }
 message BulkRankingDecideRequest {
