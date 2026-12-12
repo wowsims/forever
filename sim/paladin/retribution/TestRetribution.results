@@ -129,10 +129,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-AxeofInevitableRuin-274484"
  value: {
-  dps: 858.09564
-  tps: 704.19785
-  dtps: 6.38146
-  hps: 42.43801
+  dps: 858.02861
+  tps: 704.14484
+  dtps: 6.27734
+  hps: 42.43851
  }
 }
 dps_results: {
@@ -309,10 +309,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Blight-7959"
  value: {
-  dps: 888.76815
-  tps: 726.54722
-  dtps: 5.42192
-  hps: 39.83144
+  dps: 888.80483
+  tps: 726.56489
+  dtps: 5.57121
+  hps: 39.63813
  }
 }
 dps_results: {
@@ -624,10 +624,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-DiabolicSkiver-9475"
  value: {
-  dps: 868.4056
-  tps: 712.86026
-  dtps: 6.66614
-  hps: 43.59577
+  dps: 868.26514
+  tps: 712.7216
+  dtps: 6.62736
+  hps: 43.45837
  }
 }
 dps_results: {
@@ -1020,10 +1020,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-FieryWarAxe-870"
  value: {
-  dps: 893.78703
-  tps: 731.13193
-  dtps: 5.65492
-  hps: 40.65187
+  dps: 893.78817
+  tps: 731.06878
+  dtps: 5.51271
+  hps: 40.45601
  }
 }
 dps_results: {
@@ -1731,10 +1731,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Nightblade-1982"
  value: {
-  dps: 892.35119
-  tps: 729.88634
-  dtps: 5.95638
-  hps: 41.39228
+  dps: 894.10909
+  tps: 731.45545
+  dtps: 6.46264
+  hps: 41.09391
  }
 }
 dps_results: {
@@ -1776,10 +1776,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-PendulumofDoom-9425"
  value: {
-  dps: 918.78361
-  tps: 750.97631
-  dtps: 6.30816
-  hps: 41.186
+  dps: 918.90777
+  tps: 751.1024
+  dtps: 6.40144
+  hps: 40.93168
  }
 }
 dps_results: {
@@ -2064,10 +2064,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-ShimmeringPlatinumWarhammer-15418"
  value: {
-  dps: 910.73657
-  tps: 746.05961
-  dtps: 6.36157
-  hps: 43.04706
+  dps: 910.26766
+  tps: 745.59489
+  dtps: 6.28797
+  hps: 43.34085
  }
 }
 dps_results: {

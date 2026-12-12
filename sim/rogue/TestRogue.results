@@ -1057,8 +1057,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Gahz'rillaFang-9467"
  value: {
-  dps: 961.53048
-  tps: 682.68664
+  dps: 961.66234
+  tps: 682.78026
   hps: 59.28861
  }
 }
@@ -2257,9 +2257,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-VolcanicHammer-12792"
  value: {
-  dps: 971.67478
-  tps: 689.88909
-  hps: 53.07
+  dps: 966.91941
+  tps: 686.51278
+  hps: 52.96833
  }
 }
 dps_results: {
@@ -2297,8 +2297,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Winter'sBite-10623"
  value: {
-  dps: 939.06582
-  tps: 666.73673
+  dps: 939.42518
+  tps: 666.99188
   hps: 56.25556
  }
 }
