@@ -1136,9 +1136,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-FeatherstormLongbow-278219"
  value: {
-  dps: 696.39441
-  tps: 465.88017
-  dtps: 4.48704
+  dps: 696.24694
+  tps: 465.72123
+  dtps: 4.57972
  }
 }
 dps_results: {
@@ -1491,6 +1491,14 @@ dps_results: {
   dps: 675.01304
   tps: 446.84103
   dtps: 4.78282
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-Hexcalibur-278661"
+ value: {
+  dps: 685.71496
+  tps: 451.87661
+  dtps: 4.74875
  }
 }
 dps_results: {
@@ -2067,6 +2075,14 @@ dps_results: {
   dps: 662.94827
   tps: 439.1458
   dtps: 4.38706
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
+ value: {
+  dps: 670.63076
+  tps: 440.78711
+  dtps: 4.74838
  }
 }
 dps_results: {
@@ -2750,10 +2766,26 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-Wyr'raendor,theRotcleaver-278217"
+ value: {
+  dps: 682.11079
+  tps: 448.82833
+  dtps: 4.66945
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-X'caliboar-10758"
  value: {
   dps: 677.0749
   tps: 448.82833
+  dtps: 4.66945
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
+ value: {
+  dps: 671.79945
+  tps: 442.79219
   dtps: 4.66945
  }
 }

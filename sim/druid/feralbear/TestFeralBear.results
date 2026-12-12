@@ -113,8 +113,8 @@ stat_weights_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-AbysswalkerGreathammer-280206"
  value: {
-  dps: 547.48465
-  tps: 1889.63003
+  dps: 546.07097
+  tps: 1886.59062
   dtps: 284.3678
   hps: 153.84685
  }
@@ -851,10 +851,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-Eskhandar'sRightClaw-18203"
  value: {
-  dps: 491.40592
-  tps: 1719.6964
-  dtps: 284.05189
-  hps: 151.29487
+  dps: 494.89739
+  tps: 1730.70727
+  dtps: 284.61948
+  hps: 151.32651
  }
 }
 dps_results: {
@@ -1893,6 +1893,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
+ value: {
+  dps: 498.639
+  tps: 1739.67695
+  dtps: 283.94363
+  hps: 151.47057
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-SecondWind-11819"
  value: {
   dps: 483.86629
@@ -2030,10 +2039,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-SpiritofEskhandar"
  value: {
-  dps: 502.19162
-  tps: 1764.16261
-  dtps: 305.38613
-  hps: 155.3345
+  dps: 504.49752
+  tps: 1775.81121
+  dtps: 305.82581
+  hps: 155.1926
  }
 }
 dps_results: {

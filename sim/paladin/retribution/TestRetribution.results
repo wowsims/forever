@@ -57,10 +57,10 @@ character_stats_results: {
 dps_results: {
  key: "TestRetribution-AllItems-AbysswalkerGreathammer-280206"
  value: {
-  dps: 959.46756
-  tps: 783.68045
-  dtps: 5.75244
-  hps: 41.81083
+  dps: 957.35222
+  tps: 782.06026
+  dtps: 5.47633
+  hps: 42.12149
  }
 }
 dps_results: {
@@ -1294,6 +1294,15 @@ dps_results: {
   tps: 745.37685
   dtps: 5.82954
   hps: 40.54741
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-Hexcalibur-278661"
+ value: {
+  dps: 927.14473
+  tps: 758.83037
+  dtps: 5.99166
+  hps: 43.31297
  }
 }
 dps_results: {
@@ -2680,6 +2689,15 @@ dps_results: {
   tps: 767.38009
   dtps: 5.09021
   hps: 39.85721
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-Wyr'raendor,theRotcleaver-278217"
+ value: {
+  dps: 934.9799
+  tps: 764.17469
+  dtps: 5.41451
+  hps: 41.97844
  }
 }
 dps_results: {

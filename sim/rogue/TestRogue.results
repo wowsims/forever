@@ -865,17 +865,17 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Eskhandar'sLeftClaw-18202"
  value: {
-  dps: 1022.55547
-  tps: 726.01439
-  hps: 57.23833
+  dps: 1022.39117
+  tps: 725.89773
+  hps: 57.10278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Eskhandar'sRightClaw-18203"
  value: {
-  dps: 968.23783
-  tps: 687.44886
-  hps: 64.21944
+  dps: 978.76584
+  tps: 694.92375
+  hps: 64.8125
  }
 }
 dps_results: {
@@ -1759,6 +1759,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
+ value: {
+  dps: 1011.74817
+  tps: 718.3412
+  hps: 62.59278
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-SecondWind-11819"
  value: {
   dps: 1003.56759
@@ -1905,9 +1913,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-SpiritofEskhandar"
  value: {
-  dps: 956.43846
-  tps: 679.07131
-  hps: 60.35611
+  dps: 976.96752
+  tps: 693.64694
+  hps: 61.44056
  }
 }
 dps_results: {
@@ -2233,9 +2241,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Vis'kagtheBloodletter-17075"
  value: {
-  dps: 1016.63124
-  tps: 721.80818
-  hps: 52.86667
+  dps: 1022.49689
+  tps: 725.97279
+  hps: 52.83278
  }
 }
 dps_results: {
@@ -2308,6 +2316,14 @@ dps_results: {
   dps: 1006.00222
   tps: 714.26158
   hps: 60.50861
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
+ value: {
+  dps: 1020.9654
+  tps: 724.88543
+  hps: 52.68028
  }
 }
 dps_results: {

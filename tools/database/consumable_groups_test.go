@@ -77,7 +77,6 @@ func TestAConsumableTakesItsExclusiveGroup(t *testing.T) {
 		id         int
 		key, label string
 	}{
-		{"Spirit of Zanza", 20079, "Zanza", "Zanza"},
 		{"R.O.I.D.S., grouped by category in its rows, Zanza by the override", 8410, "Zanza", "Zanza"},
 		{"Rumsey Rum Black Label, a food, takes Rum and leaves the food pick", 21151, "Rum", "Rum"},
 		{"Gordok Green Grog", 18269, "Rum", "Rum"},

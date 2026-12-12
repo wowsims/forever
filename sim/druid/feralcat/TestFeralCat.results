@@ -57,8 +57,8 @@ character_stats_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-AbysswalkerGreathammer-280206"
  value: {
-  dps: 880.37716
-  tps: 649.23775
+  dps: 879.5857
+  tps: 648.67582
   hps: 45.08917
  }
 }
@@ -721,9 +721,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Eskhandar'sRightClaw-18203"
  value: {
-  dps: 804.48265
-  tps: 595.37166
-  hps: 45.39417
+  dps: 805.91169
+  tps: 596.47031
+  hps: 45.56361
  }
 }
 dps_results: {
@@ -1655,6 +1655,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
+ value: {
+  dps: 812.02071
+  tps: 600.88043
+  hps: 45.41111
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-SecondWind-11819"
  value: {
   dps: 860.80343
@@ -1777,9 +1785,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-SpiritofEskhandar"
  value: {
-  dps: 800.14698
-  tps: 592.79849
-  hps: 46.00417
+  dps: 800.19111
+  tps: 592.8053
+  hps: 46.13972
  }
 }
 dps_results: {

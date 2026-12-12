@@ -57,10 +57,10 @@ character_stats_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-AbysswalkerGreathammer-280206"
  value: {
-  dps: 573.73808
-  tps: 495.91265
+  dps: 576.00384
+  tps: 498.75508
   dtps: 2.97707
-  hps: 23.99333
+  hps: 24.14583
  }
 }
 dps_results: {
@@ -1011,19 +1011,19 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Eskhandar'sLeftClaw-18202"
  value: {
-  dps: 574.06579
-  tps: 502.17238
+  dps: 577.06338
+  tps: 505.57127
   dtps: 2.97707
-  hps: 50.91806
+  hps: 50.83333
  }
 }
 dps_results: {
  key: "TestDpsWarrior-AllItems-Eskhandar'sRightClaw-18203"
  value: {
-  dps: 588.48274
-  tps: 511.4837
+  dps: 588.85202
+  tps: 514.78229
   dtps: 2.94371
-  hps: 50.07083
+  hps: 50.54528
  }
 }
 dps_results: {
@@ -1465,6 +1465,15 @@ dps_results: {
   tps: 501.82463
   dtps: 2.89705
   hps: 44.32667
+ }
+}
+dps_results: {
+ key: "TestDpsWarrior-AllItems-Hexcalibur-278661"
+ value: {
+  dps: 561.95299
+  tps: 487.50073
+  dtps: 2.97707
+  hps: 26.02667
  }
 }
 dps_results: {
@@ -2217,10 +2226,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-SpiritofEskhandar"
  value: {
-  dps: 607.34809
-  tps: 530.16418
+  dps: 606.88058
+  tps: 530.07698
   dtps: 3.05948
-  hps: 58.15333
+  hps: 58.27194
  }
 }
 dps_results: {
@@ -2649,10 +2658,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Vis'kagtheBloodletter-17075"
  value: {
-  dps: 600.41636
-  tps: 521.81686
+  dps: 601.49456
+  tps: 523.79513
   dtps: 2.94371
-  hps: 41.39528
+  hps: 40.90389
  }
 }
 dps_results: {
@@ -2764,12 +2773,30 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-Wyr'raendor,theRotcleaver-278217"
+ value: {
+  dps: 574.88905
+  tps: 499.52198
+  dtps: 2.97707
+  hps: 25.17944
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-X'caliboar-10758"
  value: {
   dps: 499.59228
   tps: 439.23248
   dtps: 2.97707
   hps: 25.23028
+ }
+}
+dps_results: {
+ key: "TestDpsWarrior-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
+ value: {
+  dps: 610.20834
+  tps: 530.04514
+  dtps: 2.94371
+  hps: 41.59861
  }
 }
 dps_results: {

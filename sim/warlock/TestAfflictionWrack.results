@@ -1567,6 +1567,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAfflictionWrack-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
+ value: {
+  dps: 880.48535
+  tps: 724.48603
+  dtps: 9.42005
+  hps: 72.75145
+ }
+}
+dps_results: {
  key: "TestAfflictionWrack-AllItems-SecondWind-11819"
  value: {
   dps: 990.21829
@@ -1960,6 +1969,15 @@ dps_results: {
   tps: 824.2333
   dtps: 9.55396
   hps: 78.65399
+ }
+}
+dps_results: {
+ key: "TestAfflictionWrack-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
+ value: {
+  dps: 872.09508
+  tps: 718.12213
+  dtps: 9.52012
+  hps: 71.82092
  }
 }
 dps_results: {

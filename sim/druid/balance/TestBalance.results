@@ -1697,6 +1697,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
+ value: {
+  dps: 759.86967
+  tps: 778.65257
+  dtps: 6.87808
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-SecondWind-11819"
  value: {
   dps: 870.51215

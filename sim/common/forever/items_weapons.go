@@ -726,6 +726,31 @@ func init() {
 	shared.DamageProcExtras[10628] = fatalWound
 	shared.DamageProcExtras[17075] = fatalWound
 
+	// Yjn'raathma, Sword of the Still Wind
+	// https://www.wowhead.com/forever/item=278224/yjnraathma-sword-of-the-still-wind
+	//
+	// Chance on hit: Blasts a target for 84 Frost damage. In Snowy areas, also deals an additional 84 Fire damage.
+	//
+	// The game files tie 1306934's Fire to no area, so the tooltip's Snowy areas decide it.
+	shared.DamageProcExtras[278224] = func(character *core.Character, config *core.SpellConfig) {
+		row := spelldata.MustFind(1306934)
+		damage := row.DamageEffect()
+		character.RegisterAreaDamage(core.ActionID{ItemID: 278224}, proto.AreaType_AreaTypeSnowy, row.SpellSchool(), damage.Min(), damage.Max())
+		if !character.Env.Encounter.InArea(proto.AreaType_AreaTypeSnowy) {
+			return
+		}
+		fireConfig := procSpellConfig(character, row)
+		fireConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
+		}
+		fire := character.RegisterSpell(fireConfig)
+		frost := config.ApplyEffects
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			frost(sim, target, spell)
+			fire.Cast(sim, target)
+		}
+	}
+
 	// Eskhandar's Right Claw
 	// https://www.wowhead.com/forever/item=18203/eskhandars-right-claw
 	//

@@ -5706,6 +5706,9 @@
 						},
 						"export_csv": {
 							"type": "string"
+						},
+						"export_file_name": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
@@ -5730,7 +5733,8 @@
 						"talents",
 						"rotation",
 						"settings",
-						"export_csv"
+						"export_csv",
+						"export_file_name"
 					]
 				},
 				"compare": {
@@ -9683,10 +9687,13 @@
 												},
 												"melee": {
 													"type": "string"
+												},
+												"normal_weave": {
+													"type": "string"
 												}
 											},
 											"additionalProperties": false,
-											"required": ["turret", "weave", "melee"]
+											"required": ["turret", "weave", "melee", "normal_weave"]
 										}
 									},
 									"additionalProperties": false,

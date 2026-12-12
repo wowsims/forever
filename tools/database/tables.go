@@ -497,12 +497,39 @@ func shippedRecipeItem(effect, itemXEffect, sparse string) string {
 		" AND " + notPlaceholderItemName(sparse+".Display_lang")
 }
 
+// The SQL condition that the item in sparse is an enchanting scroll. The game files ship a level 1 "Enchant ..." scroll
+// for nearly every enchanting spell, flagged NO_REAGENT_COST. No other item that carries an enchant spell has the flag.
+// No player can get one in Forever.
+func enchantScroll(sparse string) string {
+	return "COALESCE(" + sparse + ".Flags_0, 0) & " + strconv.Itoa(int(dbc.NO_REAGENT_COST)) + " != 0"
+}
+
+// The SQL condition that an enchanting scroll carries spell.
+func scrollCarries(spell string) string {
+	return `EXISTS (
+			SELECT 1 FROM ItemEffect scie
+				JOIN ItemXItemEffect scixie ON scixie.ItemEffectID = scie.ID
+				JOIN ItemSparse scisp ON scisp.ID = scixie.ItemID
+			WHERE scie.SpellID = ` + spell + ` AND ` + enchantScroll("scisp") + `
+		)`
+}
+
+// The SQL condition that the item in itemXEffect, with its ItemSparse row in sparse, may name the enchant whose apply
+// spell is spell: any item but a scroll. A Season of Discovery item does not count either when a scroll carries the
+// spell, so that enchant names no item. KeepEnchant drops an enchant a Season of Discovery item names, and keeps
+// this one.
+func enchantNamingItem(itemXEffect, sparse, spell string) string {
+	return itemXEffect + ".ItemID IS NOT NULL AND NOT " + enchantScroll(sparse) +
+		" AND NOT (" + sodItemID(itemXEffect+".ItemID") + " AND " + scrollCarries(spell) + ")"
+}
+
 // The SQL condition that the item id in column is in the Season of Discovery range.
 func sodItemID(column string) string {
 	return column + ` BETWEEN ` + strconv.Itoa(sodItemIDMin) + ` AND ` + strconv.Itoa(sodItemIDMax)
 }
 
 func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchant, error) {
+	naming := enchantNamingItem("ixie", "isp", "se.SpellID")
 	query := `
 		SELECT DISTINCT
 			sie.ID as effectId,
@@ -526,13 +553,13 @@ func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchan
 			END AS spellId,
 			group_concat(DISTINCT se.SpellID) AS ApplySpellIds,
 			-- The lowest item the game files ship (it has an ItemSparse row), else the lowest item, an item in
-			-- the Season of Discovery range last. This is the query's only MIN or MAX, so the bare columns (icon
-			-- and quality among them) come from its row.
-			COALESCE(MIN(
+			-- the Season of Discovery range last, of the items that may name the enchant. 0 where none may. This
+			-- is the query's only MIN or MAX, so the bare columns (icon and quality among them) come from its row.
+			COALESCE(MIN(CASE WHEN ` + naming + ` THEN
 				CASE WHEN ` + sodItemID("ixie.ItemID") + ` THEN 2000000000 ELSE 0 END
 				+ CASE WHEN isp.ID IS NULL THEN 1000000000 ELSE 0 END
 				+ ixie.ItemID
-			) % 1000000000, 0) as ItemId,
+			END) % 1000000000, 0) as ItemId,
 			sie.RequiredSkillID as professionId,
 			sie.Effect as Effect,
 			sie.EffectPointsMin as EffectPoints,
@@ -551,8 +578,16 @@ func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchan
 					JOIN ItemSparse lisp ON lisp.ID = lixie.ItemID
 				WHERE lie.SpellID = se.SpellID AND NOT ` + sodItemID("lixie.ItemID") + `
 			), '') ELSE '' END AS ItemClassMasks,
-			COALESCE(it.IconFileDataID, 0),
-			COALESCE(isp.OverallQualityID, 1),
+			-- The named item's icon and quality. An enchant a scroll carries that names no item takes its apply
+			-- spell's icon.
+			COALESCE(
+				CASE WHEN ` + naming + ` THEN it.IconFileDataID END,
+				CASE WHEN ` + scrollCarries("se.SpellID") + ` THEN (
+					SELECT sm.SpellIconFileDataID FROM SpellMisc sm WHERE sm.SpellID = se.SpellID ORDER BY sm.DifficultyID LIMIT 1
+				) END,
+				0
+			),
+			COALESCE(CASE WHEN ` + naming + ` THEN isp.OverallQualityID END, 1),
 			COALESCE(sla.SkillLine, 0) as RequiredProfession,
 			COALESCE(sie.Name_lang, ""),
 			COALESCE(sie.Flags, 0) AS SpellItemEnchantmentFlags,

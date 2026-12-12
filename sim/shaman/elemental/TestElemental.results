@@ -1611,6 +1611,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
+ value: {
+  dps: 823.45784
+  tps: 761.34501
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-SecondWind-11819"
  value: {
   dps: 904.60558
@@ -2270,6 +2277,13 @@ dps_results: {
  value: {
   dps: 901.48051
   tps: 828.81077
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-Wyr'raendor,theRotcleaver-278217"
+ value: {
+  dps: 852.58471
+  tps: 785.52603
  }
 }
 dps_results: {

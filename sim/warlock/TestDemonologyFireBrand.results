@@ -1558,6 +1558,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
+ value: {
+  dps: 884.93491
+  tps: 699.14655
+  dtps: 8.7786
+  hps: 0.39267
+ }
+}
+dps_results: {
  key: "TestDemonologyFireBrand-AllItems-SecondWind-11819"
  value: {
   dps: 988.15144
@@ -1960,6 +1969,15 @@ dps_results: {
   tps: 807.682
   dtps: 8.84334
   hps: 1.54578
+ }
+}
+dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
+ value: {
+  dps: 865.99099
+  tps: 682.94214
+  dtps: 8.54571
+  hps: 0.78534
  }
 }
 dps_results: {

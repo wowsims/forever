@@ -199,17 +199,10 @@ func (paladin *Paladin) applyConsecratedGround() {
 }
 
 // Holy Power - Increases the critical strike healing bonus of your Holy spells by 10/20/30/40/50%.
-//
-// The effect is A_MOD_CRITICAL_HEALING_AMOUNT on the Holy school. It scales only the bonus over a
-// normal heal, so 5/5 makes a heal crit 1 + 0.5 x 1.5 = 175% (EV-0290). Every paladin heal is Holy.
 func (paladin *Paladin) applyHolyPower() {
 	if paladin.Talents.HolyPower == 0 {
 		return
 	}
 
-	paladin.AddStaticMod(core.SpellModConfig{
-		ClassMask:  SpellMaskHealingSpells | SpellMaskLightsVigilHeal | SpellMaskLayOnHands,
-		Kind:       core.SpellMod_CritMultiplier_Flat,
-		FloatValue: spellData.HolyPower.FractionAt(paladin.Talents.HolyPower),
-	})
+	spelldata.ParseStatic(&paladin.Character, spellData.HolyPower.Rank(paladin.Talents.HolyPower))
 }

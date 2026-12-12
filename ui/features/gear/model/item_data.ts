@@ -31,7 +31,9 @@ export const itemsTabData = (player: Player<any>, gearData: GearData, items: Ite
 
 export const byLvlDescending = (itemA: Enchant, itemB: Enchant) => itemB.lvl - itemA.lvl || itemB.effectId - itemA.effectId;
 
-export const enchantActionId = (enchant: Enchant): ActionId => (enchant.itemId ? ActionId.fromItemId(enchant.itemId) : ActionId.fromSpellId(enchant.spellId));
+// An enchant with no item shows the Enchanting spell that applies it. Its spellId can be the spell the enchant grants.
+export const enchantActionId = (enchant: Enchant): ActionId =>
+	enchant.itemId ? ActionId.fromItemId(enchant.itemId) : ActionId.fromSpellId(enchant.applySpellIds[0] ?? enchant.spellId);
 
 const enchantRow = (
 	enchant: Enchant,
