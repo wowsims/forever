@@ -62,8 +62,11 @@ type Simulation struct {
 	minWeaponAttackTime time.Duration
 	weaponAttacks       []*WeaponAttack
 
-	minTaskTime time.Duration
-	tasks       []Task
+	minTaskTime      time.Duration
+	minOtherTaskTime time.Duration // No task other than a mana bar is due before it.
+	tasksMoved       bool          // A task came, went or moved since the last pass over all tasks, so minOtherTaskTime may be early.
+	tasks            []Task
+	manaBars         []*manaBar // The tasks that are mana bars.
 
 	movingUnits []*Unit // Units on a walk, whose position advance keeps current.
 
@@ -102,13 +105,17 @@ func (sim *Simulation) removeWeaponAttack(weaponAttack *WeaponAttack) {
 
 func (sim *Simulation) RescheduleTask(taskTime time.Duration) {
 	sim.minTaskTime = min(sim.minTaskTime, taskTime)
+	sim.minOtherTaskTime = min(sim.minOtherTaskTime, taskTime)
+	sim.tasksMoved = true
 }
 
 func (sim *Simulation) AddTask(task Task) {
 	sim.tasks = append(sim.tasks, task)
+	sim.tasksMoved = true
 }
 
 func (sim *Simulation) RemoveTask(task Task) {
+	sim.tasksMoved = true
 	if idx := slices.Index(sim.tasks, task); idx != -1 {
 		sim.tasks = removeBySwappingToBack(sim.tasks, idx)
 	}
@@ -636,7 +643,9 @@ func (sim *Simulation) reset() {
 	sim.minWeaponAttackTime = NeverExpires
 
 	sim.tasks = sim.tasks[:0]
+	sim.manaBars = sim.manaBars[:0]
 	sim.minTaskTime = NeverExpires
+	sim.minOtherTaskTime = NeverExpires
 
 	sim.movingUnits = sim.movingUnits[:0]
 
@@ -705,13 +714,19 @@ func (sim *Simulation) Cleanup() {
 
 func (sim *Simulation) runPendingActions() {
 	for {
-		if finished := sim.Step(); finished {
+		if finished := sim.step(true); finished {
 			return
 		}
 	}
 }
 
+// Runs the next event alone, for a caller that looks at the sim between events.
 func (sim *Simulation) Step() bool {
+	return sim.step(false)
+}
+
+// Runs the next event. With runOnTicks, mana ticks that follow it with nothing else due run with it.
+func (sim *Simulation) step(runOnTicks bool) bool {
 	last := len(sim.pendingActions) - 1
 	pa := sim.pendingActions[last]
 
@@ -727,7 +742,7 @@ func (sim *Simulation) Step() bool {
 		if sim.minTaskTime > sim.endOfCombatDuration {
 			return true
 		}
-		sim.advanceTasks()
+		sim.advanceTasks(runOnTicks)
 		return false
 	}
 
@@ -769,14 +784,35 @@ func (sim *Simulation) advanceWeaponAttacks() {
 	}
 }
 
-func (sim *Simulation) advanceTasks() {
+func (sim *Simulation) advanceTasks(runOnTicks bool) {
 	if sim.minTaskTime > sim.CurrentTime {
 		sim.advance(sim.minTaskTime)
 	}
 
+	sim.tasksMoved = false
 	sim.minTaskTime = NeverExpires
+	sim.minOtherTaskTime = NeverExpires
 	for _, t := range sim.tasks {
-		sim.minTaskTime = min(sim.minTaskTime, t.RunTask(sim)) // RunTask() might alter sim.tasks
+		next := t.RunTask(sim) // RunTask() might alter sim.tasks
+		sim.minTaskTime = min(sim.minTaskTime, next)
+		if _, ok := t.(*manaBar); !ok {
+			sim.minOtherTaskTime = min(sim.minOtherTaskTime, next)
+		}
+	}
+
+	// A mana tick with nothing else due at or before it, and no expiry or execute phase for its advance to
+	// reach, only sets the time and credits the bars, so it runs here without a trip through Step.
+	for runOnTicks {
+		next := sim.minTaskTime
+		if sim.tasksMoved || next >= sim.minOtherTaskTime || next >= sim.minWeaponAttackTime || next >= sim.pendingActions[len(sim.pendingActions)-1].NextActionAt ||
+			next >= sim.minTrackerTime || next >= sim.nextExecuteDuration || next > sim.endOfCombatDuration || len(sim.movingUnits) > 0 {
+			return
+		}
+		sim.CurrentTime = next
+		sim.minTaskTime = sim.minOtherTaskTime
+		for _, mb := range sim.manaBars {
+			sim.minTaskTime = min(sim.minTaskTime, mb.RunTask(sim))
+		}
 	}
 }
 

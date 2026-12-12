@@ -499,6 +499,7 @@ func (mb *manaBar) enable(sim *Simulation) {
 	mb.lastManaTick = sim.Environment.PrepullStartTime()
 	mb.nextManaTick = mb.lastManaTick + manaTickDuration
 	sim.AddTask(mb)
+	sim.manaBars = append(sim.manaBars, mb)
 	sim.RescheduleTask(mb.nextManaTick)
 }
 
