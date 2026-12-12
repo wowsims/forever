@@ -1394,6 +1394,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDestruction-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
+ value: {
+  dps: 836.48043
+  tps: 672.66074
+  dtps: 9.99071
+ }
+}
+dps_results: {
  key: "TestDestruction-AllItems-SecondWind-11819"
  value: {
   dps: 943.78418
@@ -1743,6 +1751,14 @@ dps_results: {
   dps: 961.70573
   tps: 771.49549
   dtps: 10.20098
+ }
+}
+dps_results: {
+ key: "TestDestruction-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
+ value: {
+  dps: 822.68286
+  tps: 661.53353
+  dtps: 9.81396
  }
 }
 dps_results: {

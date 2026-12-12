@@ -57,10 +57,10 @@ character_stats_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-AbysswalkerGreathammer-280206"
  value: {
-  dps: 1066.70021
-  tps: 871.18161
-  dtps: 7.39387
-  hps: 21.73972
+  dps: 1062.53378
+  tps: 870.17787
+  dtps: 7.23376
+  hps: 21.79056
  }
 }
 dps_results: {
@@ -2239,6 +2239,15 @@ dps_results: {
   tps: 851.87027
   dtps: 7.37601
   hps: 21.75667
+ }
+}
+dps_results: {
+ key: "TestEnhancement-AllItems-Wyr'raendor,theRotcleaver-278217"
+ value: {
+  dps: 1063.31172
+  tps: 870.6974
+  dtps: 7.69295
+  hps: 22.875
  }
 }
 dps_results: {

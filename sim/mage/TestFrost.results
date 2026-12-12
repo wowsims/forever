@@ -1254,6 +1254,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
+ value: {
+  dps: 770.89305
+  tps: 713.49168
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-SecondWind-11819"
  value: {
   dps: 847.18653
@@ -1573,6 +1580,13 @@ dps_results: {
  value: {
   dps: 833.31856
   tps: 769.67464
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
+ value: {
+  dps: 767.87305
+  tps: 710.81512
  }
 }
 dps_results: {

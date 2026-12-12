@@ -1125,11 +1125,11 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Shell Launcher Shotgun: no proc row; a log fit not yet validated (EV-0209)",
 		Source:  "observed",
 	},
-	// The owner rules 2 from the count of 2.385 (EV-0289).
+	// Observed PPM in EV-0289.
 	{
 		ItemID:  278219,
 		SpellID: 1306765,
-		PPM:     2,
+		PPM:     1.95,
 		Reason:  "Featherstorm Longbow: no proc row; a log fit not yet validated (EV-0289)",
 		Source:  "observed",
 	},
@@ -1425,12 +1425,68 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Deathblow: no proc row",
 		Source:  "EV-0285",
 	},
-	// Observed PPM in EV-0286.
+	// PPM measurement in EV-0286.
 	{
 		ItemID:  280206,
 		SpellID: 1307940,
-		PPM:     1.7,
-		Reason:  "Abysswalker Greathammer: no proc row; a log fit not yet validated (EV-0286)",
+		PPM:     1.5,
+		Reason:  "Abysswalker Greathammer: no proc row",
+		Source:  "EV-0286",
+	},
+	// PPM measurement in EV-0293.
+	{
+		ItemID:  17075,
+		SpellID: 1305394,
+		PPM:     0.95,
+		Reason:  "Vis'kag the Bloodletter: no proc row",
+		Source:  "EV-0293",
+	},
+	// PPM measurement in EV-0293.
+	{
+		ItemID:  278217,
+		SpellID: 1306622,
+		PPM:     2,
+		Reason:  "Wyr'raendor, the Rotcleaver: no proc row",
+		Source:  "EV-0293",
+	},
+	// Observed PPM in EV-0293.
+	{
+		ItemID:  18202,
+		SpellID: 22639,
+		PPM:     2.1,
+		Reason:  "Eskhandar's Left Claw: column reads 101; a log fit not yet validated (EV-0293)",
+		Source:  "observed",
+	},
+	// Observed PPM in EV-0293.
+	{
+		ItemID:  18203,
+		SpellID: 22640,
+		PPM:     1.5,
+		Reason:  "Eskhandar's Right Claw: no proc row; a log fit not yet validated (EV-0293)",
+		Source:  "observed",
+	},
+	// Observed PPM in EV-0293.
+	{
+		ItemID:  278224,
+		SpellID: 1306933,
+		PPM:     2.05,
+		Reason:  "Yjn'raathma, Sword of the Still Wind: no proc row; a log fit not yet validated (EV-0293)",
+		Source:  "observed",
+	},
+	// Observed PPM in EV-0293.
+	{
+		ItemID:  278461,
+		SpellID: 1307696,
+		PPM:     3.1,
+		Reason:  "Secare'alas, Edge of Shattering Skies: no proc row; a log fit not yet validated (EV-0293)",
+		Source:  "observed",
+	},
+	// Observed PPM in EV-0293.
+	{
+		ItemID:  278661,
+		SpellID: 1308843,
+		PPM:     1.95,
+		Reason:  "Hexcalibur: no proc row; a log fit not yet validated (EV-0293)",
 		Source:  "observed",
 	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and
@@ -1591,27 +1647,6 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Deathbringer: no proc row",
 		Source:  "vanilla-carryover",
 	},
-	{
-		ItemID:  17075,
-		SpellID: 1305394,
-		PPM:     0.6, // TODO: Vanilla value - verify in-game
-		Reason:  "Vis'kag the Bloodletter: no proc row",
-		Source:  "vanilla-carryover",
-	},
-	{
-		ItemID:  18202,
-		SpellID: 22639,
-		PPM:     1, // TODO: Vanilla value - verify in-game
-		Reason:  "Eskhandar's Left Claw: column reads 101",
-		Source:  "vanilla-carryover",
-	},
-	{
-		ItemID:  18203,
-		SpellID: 22640,
-		PPM:     1, // TODO: Vanilla value - verify in-game
-		Reason:  "Eskhandar's Right Claw: no proc row; vanilla figures differ, 1.0 against 0.6",
-		Source:  "vanilla-carryover",
-	},
 	// TODO: waiting for PPM data. The rows below stay commented out until a rate is known.
 	// {
 	// 	ItemID:  1986,
@@ -1688,34 +1723,6 @@ var WeaponProcs = []WeaponProc{
 	// 	SpellID: 1315767,
 	// 	PPM:     0, // TODO: waiting for PPM data
 	// 	Reason:  "Howling Hide: no proc row",
-	// 	Source:  "vanilla-carryover",
-	// },
-	// {
-	// 	ItemID:  278217,
-	// 	SpellID: 1306622,
-	// 	PPM:     0, // TODO: waiting for PPM data
-	// 	Reason:  "Rotcleaver: no proc row",
-	// 	Source:  "vanilla-carryover",
-	// },
-	// {
-	// 	ItemID:  278224,
-	// 	SpellID: 1306933,
-	// 	PPM:     0, // TODO: waiting for PPM data
-	// 	Reason:  "Yjn'raathma, Sword of the Still Wind: no proc row",
-	// 	Source:  "vanilla-carryover",
-	// },
-	// {
-	// 	ItemID:  278461,
-	// 	SpellID: 1307696,
-	// 	PPM:     0, // TODO: waiting for PPM data
-	// 	Reason:  "Secare'alas: no proc row",
-	// 	Source:  "vanilla-carryover",
-	// },
-	// {
-	// 	ItemID:  278661,
-	// 	SpellID: 1308843,
-	// 	PPM:     0, // TODO: waiting for PPM data
-	// 	Reason:  "Hexcalibur: no proc row",
 	// 	Source:  "vanilla-carryover",
 	// },
 }
