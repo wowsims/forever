@@ -12,6 +12,7 @@ import (
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
+	googleProto "google.golang.org/protobuf/proto"
 )
 
 func init() {
@@ -105,6 +106,10 @@ func TestRogue(t *testing.T) {
 					Label:   "Mutilate",
 					Talents: "00530311231251031-32030302020103-001",
 				},
+				{
+					Label:   "Hemo Seal Fate",
+					Talents: "0053031121135102-02-0052030313210001",
+				},
 			},
 			Consumables: DefaultConsumables,
 			SpecOptions: core.SpecOptionsCombo{Label: "Rogue", SpecOptions: DefaultOptions},
@@ -112,6 +117,7 @@ func TestRogue(t *testing.T) {
 			Rotation: rotation,
 			OtherRotations: []core.RotationCombo{
 				core.RotationWithSpellIds("default_book_ranks", rotation, map[int32]int32{11300: 31016, 11281: 25300}),
+				startInStealth(rotation),
 			},
 			ItemFilter: core.ItemFilter{
 				ArmorType: proto.ArmorType_ArmorTypeLeather,
@@ -1402,4 +1408,15 @@ func TestPoisedReturnsWhenEnergyRefillsBeforeThePull(t *testing.T) {
 	if without := rogue.SinisterStrike.Cost.GetCurrentCost(); withBuff >= without {
 		t.Errorf("Sinister Strike costs %v with Poised and %v without, want less with it", withBuff, without)
 	}
+}
+
+// The default rotation with its "Start In Stealth" variable turned on: the rogue opens from Stealth.
+func startInStealth(combo core.RotationCombo) core.RotationCombo {
+	rotation := googleProto.Clone(combo.Rotation).(*proto.APLRotation)
+	for _, variable := range rotation.ValueVariables {
+		if variable.Name == "Start In Stealth" {
+			variable.Value = &proto.APLValue{Value: &proto.APLValue_Const{Const: &proto.APLValueConst{Val: "true"}}}
+		}
+	}
+	return core.RotationCombo{Label: "default_stealth", Rotation: rotation}
 }
