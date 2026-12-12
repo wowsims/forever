@@ -684,9 +684,36 @@ func (spell *Spell) DealCastResult(sim *Simulation, result *SpellResult) {
 // Deals the cast result now and the result itself once the spell's travel time has passed.
 func (spell *Spell) DealDamageAfterTravel(sim *Simulation, result *SpellResult) {
 	spell.DealCastResult(sim, result)
-	spell.WaitTravelTime(sim, func(sim *Simulation) {
-		spell.DealDamage(sim, result)
-	})
+
+	// Travel records come from a per-spell free list and return to it once they land or are cleaned up.
+	var tr *travelingResult
+	if n := len(spell.freeTravels); n > 0 {
+		tr = spell.freeTravels[n-1]
+		spell.freeTravels = spell.freeTravels[:n-1]
+	} else {
+		tr = &travelingResult{}
+		release := func() {
+			tr.result = nil
+			spell.freeTravels = append(spell.freeTravels, tr)
+		}
+		tr.pa.OnAction = func(sim *Simulation) {
+			spell.Unit.SpellsInFlight[spell] -= 1
+			spell.DealDamage(sim, tr.result)
+			release()
+		}
+		tr.cleanUp = func(*Simulation) { release() }
+	}
+	tr.result = result
+	tr.pa.Priority = 0
+	tr.pa.CleanUp = tr.cleanUp
+	spell.launch(sim, &tr.pa, spell.TravelTime())
+}
+
+// A result on its way to its target.
+type travelingResult struct {
+	pa      PendingAction
+	result  *SpellResult
+	cleanUp func(*Simulation)
 }
 
 func (spell *Spell) CalcAndDealDamage(sim *Simulation, target *Unit, baseDamage float64, outcomeApplier OutcomeApplier) *SpellResult {
@@ -696,13 +723,6 @@ func (spell *Spell) CalcAndDealDamage(sim *Simulation, target *Unit, baseDamage 
 }
 
 type BaseDamageCalculator func(*Simulation, *Spell) float64
-type SpellResultIteration func(*Simulation, *Unit, float64, OutcomeApplier) *SpellResult
-
-func fixedBaseDamageFactory(baseDamage float64) BaseDamageCalculator {
-	return func(_ *Simulation, _ *Spell) float64 {
-		return baseDamage
-	}
-}
 
 // The stat an area or cleave hit's shared base damage read against one target, and the damage each
 // point of it adds.
@@ -711,24 +731,53 @@ type StatRead struct {
 	PerPoint float64
 }
 
-// The step that hits a target with its own versus share of the stat in place of the one the base damage
-// read against readTarget, so the hit names the stat only when its own share is not 0.
-func (spell *Spell) ownVersusShare(readTarget *Unit, read StatRead) SpellResultIteration {
-	readShare := spell.VersusStat(readTarget, read.Stat)
-	return func(sim *Simulation, target *Unit, baseDamage float64, outcomeApplier OutcomeApplier) *SpellResult {
-		spell.versusRead &^= 1 << read.Stat
-		if own := spell.versusStat(spell.Unit.AttackTables[target.UnitIndex], read.Stat); own != readShare {
-			baseDamage += read.PerPoint * (own - readShare)
-		}
-		return spell.CalcDamage(sim, target, baseDamage, outcomeApplier)
+// What an area or cleave hit does on each target, held as data so an iteration allocates no closure.
+type areaHit struct {
+	baseDamage float64
+	roll       BaseDamageCalculator // When set, each target's base damage, rolled per target.
+	periodic   bool
+	deal       bool
+	reading    bool // The base damage read readShare of read.Stat, which each target swaps for its own share.
+	read       StatRead
+	readShare  float64
+}
+
+// The base damage read the stat against readTarget: each target's hit takes its own versus share in its
+// place, so the hit names the stat only when its own share is not 0.
+func (spell *Spell) readingHit(readTarget *Unit, baseDamage float64, read StatRead) areaHit {
+	return areaHit{baseDamage: baseDamage, reading: true, read: read, readShare: spell.VersusStat(readTarget, read.Stat)}
+}
+
+func (spell *Spell) areaHitOn(sim *Simulation, target *Unit, hit areaHit, outcomeApplier OutcomeApplier) *SpellResult {
+	baseDamage := hit.baseDamage
+	if hit.roll != nil {
+		baseDamage = hit.roll(sim, spell)
 	}
+	if hit.reading {
+		spell.versusRead &^= 1 << hit.read.Stat
+		if own := spell.versusStat(spell.Unit.AttackTables[target.UnitIndex], hit.read.Stat); own != hit.readShare {
+			baseDamage += hit.read.PerPoint * (own - hit.readShare)
+		}
+	}
+	if hit.periodic {
+		result := spell.CalcPeriodicDamage(sim, target, baseDamage, outcomeApplier)
+		if hit.deal {
+			spell.DealPeriodicDamage(sim, result)
+		}
+		return result
+	}
+	result := spell.CalcDamage(sim, target, baseDamage, outcomeApplier)
+	if hit.deal {
+		spell.DealDamage(sim, result)
+	}
+	return result
 }
 
 // Every target's hit takes the versus stats read before the iteration, which the base damage they
 // share read once, and the encounter's AoE cap (R-0061).
-func (spell *Spell) aoeIteration(sim *Simulation, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator, singleResultCalculator SpellResultIteration) SpellResultSlice {
+func (spell *Spell) aoeIteration(sim *Simulation, outcomeApplier OutcomeApplier, hit areaHit) SpellResultSlice {
 	spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())
-	results := spell.unitsIteration(sim, sim.Encounter.ActiveTargetUnits, outcomeApplier, baseDamageCalculator, singleResultCalculator)
+	results := spell.unitsIteration(sim, sim.Encounter.ActiveTargetUnits, outcomeApplier, hit)
 	spell.UncapAreaDamage()
 	return results
 }
@@ -748,36 +797,35 @@ func (spell *Spell) UncapAreaDamage() {
 // in aoeIteration. It sets no AoE cap: a caller whose area has no MaxTargets calls CapAreaDamage for
 // the units it passes.
 func (spell *Spell) CalcDamageOnEach(sim *Simulation, units []*Unit, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator) SpellResultSlice {
-	return spell.unitsIteration(sim, units, outcomeApplier, baseDamageCalculator, spell.CalcDamage)
+	return spell.unitsIteration(sim, units, outcomeApplier, areaHit{roll: baseDamageCalculator})
 }
 
-func (spell *Spell) unitsIteration(sim *Simulation, units []*Unit, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator, singleResultCalculator SpellResultIteration) SpellResultSlice {
+func (spell *Spell) unitsIteration(sim *Simulation, units []*Unit, outcomeApplier OutcomeApplier, hit areaHit) SpellResultSlice {
 	spell.resultSlice = spell.resultSlice[:0]
 	versusRead := spell.versusRead
 
 	for _, aoeTarget := range units {
 		spell.versusRead = versusRead
-		baseDamage := baseDamageCalculator(sim, spell)
-		spell.resultSlice = append(spell.resultSlice, singleResultCalculator(sim, aoeTarget, baseDamage, outcomeApplier))
+		spell.resultSlice = append(spell.resultSlice, spell.areaHitOn(sim, aoeTarget, hit, outcomeApplier))
 	}
 
 	return spell.resultSlice
 }
 
 func (spell *Spell) CalcAndDealAoeDamageWithVariance(sim *Simulation, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator) SpellResultSlice {
-	return spell.aoeIteration(sim, outcomeApplier, baseDamageCalculator, spell.CalcAndDealDamage)
+	return spell.aoeIteration(sim, outcomeApplier, areaHit{roll: baseDamageCalculator, deal: true})
 }
 
 func (spell *Spell) CalcAndDealAoeDamage(sim *Simulation, baseDamage float64, outcomeApplier OutcomeApplier) SpellResultSlice {
-	return spell.CalcAndDealAoeDamageWithVariance(sim, outcomeApplier, fixedBaseDamageFactory(baseDamage))
+	return spell.aoeIteration(sim, outcomeApplier, areaHit{baseDamage: baseDamage, deal: true})
 }
 
 func (spell *Spell) CalcAndDealPeriodicAoeDamage(sim *Simulation, baseDamage float64, outcomeApplier OutcomeApplier) SpellResultSlice {
-	return spell.aoeIteration(sim, outcomeApplier, fixedBaseDamageFactory(baseDamage), spell.CalcAndDealPeriodicDamage)
+	return spell.aoeIteration(sim, outcomeApplier, areaHit{baseDamage: baseDamage, periodic: true, deal: true})
 }
 
 // Every target's hit takes the versus stats read before the iteration, as in aoeIteration.
-func (spell *Spell) cleaveIteration(sim *Simulation, firstTarget *Unit, maxTargets int32, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator, singleResultCalculator SpellResultIteration) SpellResultSlice {
+func (spell *Spell) cleaveIteration(sim *Simulation, firstTarget *Unit, maxTargets int32, outcomeApplier OutcomeApplier, hit areaHit) SpellResultSlice {
 	spell.resultSlice = spell.resultSlice[:0]
 	numTargets := min(maxTargets, sim.Environment.ActiveTargetCount())
 	curTarget := firstTarget
@@ -785,8 +833,7 @@ func (spell *Spell) cleaveIteration(sim *Simulation, firstTarget *Unit, maxTarge
 
 	for range numTargets {
 		spell.versusRead = versusRead
-		baseDamage := baseDamageCalculator(sim, spell)
-		spell.resultSlice = append(spell.resultSlice, singleResultCalculator(sim, curTarget, baseDamage, outcomeApplier))
+		spell.resultSlice = append(spell.resultSlice, spell.areaHitOn(sim, curTarget, hit, outcomeApplier))
 		curTarget = sim.Environment.NextActiveTargetUnit(curTarget)
 	}
 
@@ -794,36 +841,36 @@ func (spell *Spell) cleaveIteration(sim *Simulation, firstTarget *Unit, maxTarge
 }
 
 func (spell *Spell) CalcAndDealCleaveDamageWithVariance(sim *Simulation, firstTarget *Unit, maxTargets int32, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator) SpellResultSlice {
-	return spell.cleaveIteration(sim, firstTarget, maxTargets, outcomeApplier, baseDamageCalculator, spell.CalcAndDealDamage)
+	return spell.cleaveIteration(sim, firstTarget, maxTargets, outcomeApplier, areaHit{roll: baseDamageCalculator, deal: true})
 }
 
 func (spell *Spell) CalcAndDealCleaveDamage(sim *Simulation, firstTarget *Unit, maxTargets int32, baseDamage float64, outcomeApplier OutcomeApplier) SpellResultSlice {
-	return spell.CalcAndDealCleaveDamageWithVariance(sim, firstTarget, maxTargets, outcomeApplier, fixedBaseDamageFactory(baseDamage))
+	return spell.cleaveIteration(sim, firstTarget, maxTargets, outcomeApplier, areaHit{baseDamage: baseDamage, deal: true})
 }
 
 // Use CalcAoeDamage + DealBatchedAoeDamage instead of CalcAndDealAoeDamage in situations where you want to block procs
 // on early targets from influencing the damage calculation on later targets.
 func (spell *Spell) CalcAoeDamage(sim *Simulation, baseDamage float64, outcomeApplier OutcomeApplier) SpellResultSlice {
-	return spell.CalcAoeDamageWithVariance(sim, outcomeApplier, fixedBaseDamageFactory(baseDamage))
+	return spell.aoeIteration(sim, outcomeApplier, areaHit{baseDamage: baseDamage})
 }
 func (spell *Spell) CalcAoeDamageWithVariance(sim *Simulation, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator) SpellResultSlice {
-	return spell.aoeIteration(sim, outcomeApplier, baseDamageCalculator, spell.CalcDamage)
+	return spell.aoeIteration(sim, outcomeApplier, areaHit{roll: baseDamageCalculator})
 }
 
 func (spell *Spell) CalcCleaveDamage(sim *Simulation, firstTarget *Unit, maxTargets int32, baseDamage float64, outcomeApplier OutcomeApplier) SpellResultSlice {
-	return spell.CalcCleaveDamageWithVariance(sim, firstTarget, maxTargets, outcomeApplier, fixedBaseDamageFactory(baseDamage))
+	return spell.cleaveIteration(sim, firstTarget, maxTargets, outcomeApplier, areaHit{baseDamage: baseDamage})
 }
 func (spell *Spell) CalcCleaveDamageWithVariance(sim *Simulation, firstTarget *Unit, maxTargets int32, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator) SpellResultSlice {
-	return spell.cleaveIteration(sim, firstTarget, maxTargets, outcomeApplier, baseDamageCalculator, spell.CalcDamage)
+	return spell.cleaveIteration(sim, firstTarget, maxTargets, outcomeApplier, areaHit{roll: baseDamageCalculator})
 }
 
 // CalcAoeDamage and CalcCleaveDamage for a base damage that read the stat against readTarget (the cleave's
 // first target): each target's hit takes its own versus share of the stat in place of the one read.
 func (spell *Spell) CalcAoeDamageReading(sim *Simulation, readTarget *Unit, baseDamage float64, read StatRead, outcomeApplier OutcomeApplier) SpellResultSlice {
-	return spell.aoeIteration(sim, outcomeApplier, fixedBaseDamageFactory(baseDamage), spell.ownVersusShare(readTarget, read))
+	return spell.aoeIteration(sim, outcomeApplier, spell.readingHit(readTarget, baseDamage, read))
 }
 func (spell *Spell) CalcCleaveDamageReading(sim *Simulation, firstTarget *Unit, maxTargets int32, baseDamage float64, read StatRead, outcomeApplier OutcomeApplier) SpellResultSlice {
-	return spell.cleaveIteration(sim, firstTarget, maxTargets, outcomeApplier, fixedBaseDamageFactory(baseDamage), spell.ownVersusShare(firstTarget, read))
+	return spell.cleaveIteration(sim, firstTarget, maxTargets, outcomeApplier, spell.readingHit(firstTarget, baseDamage, read))
 }
 
 func (spell *Spell) DealBatchedAoeDamage(sim *Simulation) {
@@ -833,7 +880,7 @@ func (spell *Spell) DealBatchedAoeDamage(sim *Simulation) {
 }
 
 func (spell *Spell) CalcPeriodicAoeDamage(sim *Simulation, baseDamage float64, outcomeApplier OutcomeApplier) SpellResultSlice {
-	return spell.aoeIteration(sim, outcomeApplier, fixedBaseDamageFactory(baseDamage), spell.CalcPeriodicDamage)
+	return spell.aoeIteration(sim, outcomeApplier, areaHit{baseDamage: baseDamage, periodic: true})
 }
 
 func (spell *Spell) DealBatchedPeriodicDamage(sim *Simulation) {
@@ -1014,6 +1061,15 @@ func (spell *Spell) WaitTravelTime(sim *Simulation, callback func(*Simulation)) 
 // When NextActionAt needs custom timing, register the callback here. Otherwise use WaitTravelTime.
 func (spell *Spell) RegisterTravelTimeCallback(sim *Simulation, travelTime time.Duration, callback func(*Simulation)) {
 	pa := sim.GetConsumedPendingActionFromPool()
+	pa.OnAction = func(sim *Simulation) {
+		spell.Unit.SpellsInFlight[spell] -= 1
+		callback(sim)
+	}
+	spell.launch(sim, pa, travelTime)
+}
+
+// Counts the spell in flight and queues its landing, whose action takes it off the count.
+func (spell *Spell) launch(sim *Simulation, pa *PendingAction, travelTime time.Duration) {
 	pa.NextActionAt = sim.CurrentTime + travelTime
 
 	if spell.Unit.SpellsInFlight == nil {
@@ -1021,11 +1077,6 @@ func (spell *Spell) RegisterTravelTimeCallback(sim *Simulation, travelTime time.
 	}
 
 	spell.Unit.SpellsInFlight[spell] += 1
-
-	pa.OnAction = func(sim *Simulation) {
-		spell.Unit.SpellsInFlight[spell] -= 1
-		callback(sim)
-	}
 
 	sim.AddPendingAction(pa)
 }
