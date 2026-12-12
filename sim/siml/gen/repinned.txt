@@ -305,3 +305,4 @@ warlock.spell.drain_life_689_tag99996: was spell 689 tag 99996 rank 1, now nothi
 warlock.spell.drain_life_699_tag99996: was spell 699 tag 99996 rank 2, now nothing
 warlock.spell.drain_life_709_tag99996: was spell 709 tag 99996 rank 3, now nothing
 warlock.spell.drain_life_7651_tag99996: was spell 7651 tag 99996 rank 4, now nothing
+shaman.spell.riptide: was spell 408521, now spell 1239243 rank 3
