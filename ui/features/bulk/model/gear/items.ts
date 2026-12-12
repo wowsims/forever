@@ -9,7 +9,7 @@ import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import { getEnumValues } from '@sim/utils/collections';
 import { toastManager } from '@ui-kit/Toast';
 
-import { addPickerEntry, isWornPick, pickerEntryAt, redundantAddedIndices, removePickerEntry, updatePickerEntry } from './picker_groups';
+import { addPickerEntry, pickerEntryAt, redundantAddedIndices, removePickerEntry, updatePickerEntry } from './picker_groups';
 
 type PickerGroups = Map<BulkSimItemSlot, readonly BulkPickerEntry[]>;
 
@@ -104,10 +104,10 @@ export const updateBulkItem = (player: Player<any>, idx: number, newItem: ItemSp
 
 	const bulkSlots = eligibleBulkSlots(player, equippedItem, getBulkPlayerCanDualWield(player));
 	const groups = new Map(bulkState(player).pickerGroups);
-	// A swap is refused where adding the item would be, and where its row would draw as worn gear.
+	// A swap is refused where adding the item would be, a copy of a worn item included.
 	for (const bulkSlot of bulkSlots) {
 		const others = removePickerEntry(groups.get(bulkSlot)!, idx);
-		if (isWornPick(bulkSlot, player.getEquippedItems(), equippedItem) || addPickerEntry(bulkSlot, others, idx, equippedItem) === 'duplicate') {
+		if (addPickerEntry(bulkSlot, others, idx, equippedItem) === 'duplicate') {
 			toastRefusedItem(others, equippedItem);
 			return;
 		}

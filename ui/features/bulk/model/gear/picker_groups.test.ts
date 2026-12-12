@@ -6,9 +6,13 @@ import { describe, expect, it } from 'vitest';
 
 import { addPickerEntry, frozenItemSlot, pickerEntryAt, removePickerEntry, updatePickerEntry } from './picker_groups';
 
-type ItemOverrides = { unique?: boolean; limitCategory?: number; handType?: HandType };
-const item = (id: number, overrides: ItemOverrides = {}) =>
-	({ id, _item: { id, unique: false, limitCategory: 0, handType: HandType.HandTypeOneHand, ...overrides } }) as unknown as EquippedItem;
+type ItemOverrides = { unique?: boolean; limitCategory?: number; handType?: HandType; suffixId?: number };
+const item = (id: number, { suffixId = 0, ...overrides }: ItemOverrides = {}) =>
+	({
+		id,
+		_randomSuffix: suffixId ? { id: suffixId } : null,
+		_item: { id, unique: false, limitCategory: 0, handType: HandType.HandTypeOneHand, ...overrides },
+	}) as unknown as EquippedItem;
 const order = (entries: readonly BulkPickerEntry[]) => entries.map(entry => entry.index);
 const addAll = (bulkSlot: BulkSimItemSlot, adds: Array<[number, EquippedItem]>): readonly BulkPickerEntry[] =>
 	adds.reduce<readonly BulkPickerEntry[]>((entries, [index, added]) => {
@@ -64,16 +68,39 @@ describe('addPickerEntry', () => {
 		expect(addPickerEntry(BulkSimItemSlot.ItemSlotHandWeapon, weapons, 1, item(7, { handType }))).toBe('duplicate');
 	});
 
-	it("evicts a batch copy of a newly equipped item, but keeps one that fills the group's other slot", () => {
-		const head = addAll(BulkSimItemSlot.ItemSlotHead, [
+	it.each([BulkSimItemSlot.ItemSlotHead, BulkSimItemSlot.ItemSlotFinger, BulkSimItemSlot.ItemSlotTrinket])(
+		'evicts a batch copy of a newly equipped item in group %s',
+		bulkSlot => {
+			const entries = addAll(bulkSlot, [
+				[0, item(7)],
+				[1, item(8)],
+				[-1, item(7)],
+				[-2, item(8)],
+			]);
+			expect(order(entries)).toEqual([-2, -1]);
+		},
+	);
+
+	it('keeps a batch copy of an equipped one-handed weapon, which puts it in both hands', () => {
+		const weapons = addAll(BulkSimItemSlot.ItemSlotHandWeapon, [
 			[0, item(7)],
 			[-1, item(7)],
 		]);
-		expect(order(head)).toEqual([-1]);
+		expect(order(weapons)).toEqual([-1, 0]);
+	});
 
+	it('rejects a batch copy of an equipped ring, even when the ring is worn in one slot only', () => {
 		const finger = addAll(BulkSimItemSlot.ItemSlotFinger, [
-			[0, item(7)],
 			[-1, item(7)],
+			[-2, item(8)],
+		]);
+		expect(addPickerEntry(BulkSimItemSlot.ItemSlotFinger, finger, 0, item(7))).toBe('duplicate');
+	});
+
+	it('keeps a batch ring with another random suffix than the worn copy', () => {
+		const finger = addAll(BulkSimItemSlot.ItemSlotFinger, [
+			[0, item(7, { suffixId: 2 })],
+			[-1, item(7, { suffixId: 1 })],
 		]);
 		expect(order(finger)).toEqual([-1, 0]);
 	});

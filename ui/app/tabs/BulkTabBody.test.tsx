@@ -99,6 +99,7 @@ describe('BulkTabBody', () => {
 			.getAllByRole('button')
 			.filter(button => button.hasAttribute('aria-pressed'));
 	const exportButton = () => screen.getByTestId('bulk-results-export-csv');
+	const fileNameInput = () => screen.getByRole('textbox', { name: 'bulk_tab.results.export_file_name' });
 	const shownBest = () => screen.getAllByTestId('row')[0].getAttribute('data-avg');
 	const settings = () => screen.getByTestId('bulk-settings-stub');
 	// Both panes stay mounted. A pane that stops being active turns inert at once and gains `hidden` only when its fade-out
@@ -242,6 +243,15 @@ describe('BulkTabBody', () => {
 		const [csv, fileName, mimeType] = downloadString.mock.calls[0];
 		expect([fileName, mimeType]).toEqual(['wowsims-batch-results.csv', 'text/csv']);
 		expect(csv.trimEnd().split('\n')).toHaveLength(1 + 3 * 2);
+	});
+
+	it('uses the entered file name for the CSV export', () => {
+		mount(THREE);
+
+		fireEvent.change(fileNameInput(), { target: { value: 'my-batch-results' } });
+		fireEvent.click(exportButton());
+
+		expect(downloadString.mock.calls.at(-1)?.[1]).toBe('my-batch-results.csv');
 	});
 
 	it('offers Compare encounters under the encounter list only with power tools on', () => {

@@ -13,7 +13,7 @@ import { CURRENT_ROTATION_SETUP, CURRENT_SETTINGS_SETUP, CURRENT_TALENT_SETUP } 
 import { dropsResultsFixture } from '@testing/storybook/fixtures/bulk-drops';
 import { describe, expect, it } from 'vitest';
 
-import { bulkResultsCsv } from './results_csv';
+import { bulkResultsCsv, bulkResultsCsvFileName } from './results_csv';
 
 const SLOTS = [ItemSlot.ItemSlotHead, ItemSlot.ItemSlotMainHand];
 
@@ -339,5 +339,17 @@ describe('bulkResultsCsv', () => {
 
 			expect(csv.find(line => line.includes('2001'))!.split(',')[6]).toBe(String(stDevToConf95(100, 2500)));
 		});
+	});
+});
+
+describe('bulkResultsCsvFileName', () => {
+	it('adds .csv to the typed name once, and takes the default name for a blank name or a bare extension', () => {
+		expect(['my-results', ' my-results.CSV ', '', '   ', '.csv'].map(bulkResultsCsvFileName)).toEqual([
+			'my-results.csv',
+			'my-results.csv',
+			'wowsims-batch-results.csv',
+			'wowsims-batch-results.csv',
+			'wowsims-batch-results.csv',
+		]);
 	});
 });

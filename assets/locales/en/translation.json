@@ -1776,7 +1776,8 @@
 			"talents": "Talents:",
 			"rotation": "Rotation:",
 			"settings": "Settings:",
-			"export_csv": "Export CSV"
+			"export_csv": "Export CSV",
+			"export_file_name": "File name"
 		},
 		"compare": {
 			"button": "Compare encounters",

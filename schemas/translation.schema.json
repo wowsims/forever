@@ -6342,6 +6342,9 @@
 						},
 						"export_csv": {
 							"type": "string"
+						},
+						"export_file_name": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
@@ -6367,7 +6370,8 @@
 						"talents",
 						"rotation",
 						"settings",
-						"export_csv"
+						"export_csv",
+						"export_file_name"
 					]
 				},
 				"compare": {

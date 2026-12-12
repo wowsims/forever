@@ -5,7 +5,6 @@ import type { ItemSlot } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import type { BulkSimItemSlot } from '@sim/bulk/utils';
 import { usePlayer } from '@sim/context/SimHostContext';
-import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { getEligibleItemSlots } from '@sim/proto/items';
 import type { BoxBorder } from '@ui-kit/Box';
@@ -14,9 +13,10 @@ import { Icon } from '@ui-kit/Icon';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { useId } from 'react';
 
+import { useBulkState } from '../../hooks/useBulkState';
 import { createBulkGearData } from '../../model/gear/gear_data';
 import { removeBulkItemByIndex } from '../../model/gear/items';
-import { isWornPick } from '../../model/gear/picker_groups';
+import { isBatchCopyOfWorn } from '../../model/gear/picker_groups';
 
 export type BulkItemPickerState = 'equipped' | 'editable';
 
@@ -85,8 +85,8 @@ export const BulkItemPicker = ({ bulkSlot, index, item }: BulkItemPickerProps) =
 	const openSelectorModal = useOpenSelectorModal();
 	const player = usePlayer();
 
-	const gear = usePlayerStore('gear');
-	const isEditable = !isWornPick(bulkSlot, gear.getEquippedItems(), item);
+	const entries = useBulkState(slice => slice.pickerGroups.get(bulkSlot));
+	const isEditable = !isBatchCopyOfWorn(bulkSlot, entries ?? [], item);
 
 	const slot = getEligibleItemSlots(item.item)[0];
 
