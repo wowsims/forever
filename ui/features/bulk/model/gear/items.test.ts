@@ -109,7 +109,7 @@ describe('loadEquippedBulkItems', () => {
 });
 
 describe('updateBulkItem', () => {
-	it('drops a batch entry swapped to a worn ring', () => {
+	it('refuses to swap a batch entry to a worn ring and keeps the entry as it was', () => {
 		patchBulkState(player, {
 			items: [otherRingSpec],
 			pickerGroups: new Map([[BulkSimItemSlot.ItemSlotFinger, [{ index: 0, item: otherRing }]]]),
@@ -119,11 +119,10 @@ describe('updateBulkItem', () => {
 
 		updateBulkItem(player, 0, ringSpec);
 
-		expect(
-			bulkState(player)
-				.pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)
-				?.map(entry => entry.index),
-		).toEqual([-1]);
-		expect(bulkState(player).items).toEqual([null]);
+		expect(bulkState(player).pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)).toEqual([
+			{ index: -1, item: ring },
+			{ index: 0, item: otherRing },
+		]);
+		expect(bulkState(player).items).toEqual([otherRingSpec]);
 	});
 });

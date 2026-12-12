@@ -6,9 +6,13 @@ import { describe, expect, it } from 'vitest';
 
 import { addPickerEntry, frozenItemSlot, pickerEntryAt, removePickerEntry, updatePickerEntry } from './picker_groups';
 
-type ItemOverrides = { unique?: boolean; limitCategory?: number; handType?: HandType };
-const item = (id: number, overrides: ItemOverrides = {}) =>
-	({ id, _item: { id, unique: false, limitCategory: 0, handType: HandType.HandTypeOneHand, ...overrides } }) as unknown as EquippedItem;
+type ItemOverrides = { unique?: boolean; limitCategory?: number; handType?: HandType; suffixId?: number };
+const item = (id: number, { suffixId = 0, ...overrides }: ItemOverrides = {}) =>
+	({
+		id,
+		_randomSuffix: suffixId ? { id: suffixId } : null,
+		_item: { id, unique: false, limitCategory: 0, handType: HandType.HandTypeOneHand, ...overrides },
+	}) as unknown as EquippedItem;
 const order = (entries: readonly BulkPickerEntry[]) => entries.map(entry => entry.index);
 const addAll = (bulkSlot: BulkSimItemSlot, adds: Array<[number, EquippedItem]>): readonly BulkPickerEntry[] =>
 	adds.reduce<readonly BulkPickerEntry[]>((entries, [index, added]) => {
@@ -91,6 +95,14 @@ describe('addPickerEntry', () => {
 			[-2, item(8)],
 		]);
 		expect(addPickerEntry(BulkSimItemSlot.ItemSlotFinger, finger, 0, item(7))).toBe('duplicate');
+	});
+
+	it('keeps a batch ring with another random suffix than the worn copy', () => {
+		const finger = addAll(BulkSimItemSlot.ItemSlotFinger, [
+			[0, item(7, { suffixId: 2 })],
+			[-1, item(7, { suffixId: 1 })],
+		]);
+		expect(order(finger)).toEqual([-1, 0]);
 	});
 
 	it('re-adding an index moves it rather than duplicating it', () => {

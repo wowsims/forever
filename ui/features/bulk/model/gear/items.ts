@@ -9,7 +9,7 @@ import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import { getEnumValues } from '@sim/utils/collections';
 import { toastManager } from '@ui-kit/Toast';
 
-import { addPickerEntry, pickerEntryAt, redundantAddedIndices, removePickerEntry, updatePickerEntry } from './picker_groups';
+import { addPickerEntry, isBatchCopyOfWorn, pickerEntryAt, redundantAddedIndices, removePickerEntry, updatePickerEntry } from './picker_groups';
 
 type PickerGroups = Map<BulkSimItemSlot, readonly BulkPickerEntry[]>;
 
@@ -35,10 +35,13 @@ const eligibleBulkSlots = (player: Player<any>, equippedItem: EquippedItem, play
 	return bulkSlots;
 };
 
+const toastItemUnique = (item: EquippedItem) =>
+	toastManager.add({ delay: 1000, variant: 'error', body: i18n.t('bulk_tab.search.item_unique', { itemName: item._item.name }) });
+
 const addToGroup = (groups: PickerGroups, bulkSlot: BulkSimItemSlot, idx: number, item: EquippedItem, silent: boolean): boolean => {
 	const next = addPickerEntry(bulkSlot, groups.get(bulkSlot)!, idx, item);
 	if (next === 'duplicate') {
-		if (!silent) toastManager.add({ delay: 1000, variant: 'error', body: i18n.t('bulk_tab.search.item_unique', { itemName: item._item.name }) });
+		if (!silent) toastItemUnique(item);
 		return false;
 	}
 	groups.set(bulkSlot, next);
@@ -87,10 +90,16 @@ export const updateBulkItem = (player: Player<any>, idx: number, newItem: ItemSp
 	}
 
 	const playerCanDualWield = getBulkPlayerCanDualWield(player);
+	const bulkSlots = eligibleBulkSlots(player, equippedItem, playerCanDualWield);
+	const groups = new Map(bulkState(player).pickerGroups);
+	if (bulkSlots.some(bulkSlot => isBatchCopyOfWorn(bulkSlot, groups.get(bulkSlot)!, equippedItem))) {
+		toastItemUnique(equippedItem);
+		return;
+	}
+
 	const batch = bulkState(player).items.slice();
 	batch[idx] = newItem;
-	const groups = new Map(bulkState(player).pickerGroups);
-	eligibleBulkSlots(player, equippedItem, playerCanDualWield).forEach(bulkSlot => {
+	bulkSlots.forEach(bulkSlot => {
 		const next = updatePickerEntry(groups.get(bulkSlot)!, idx, equippedItem);
 		if (next) {
 			groups.set(bulkSlot, next);
@@ -100,11 +109,6 @@ export const updateBulkItem = (player: Player<any>, idx: number, newItem: ItemSp
 	});
 
 	patchBulkState(player, { items: batch, pickerGroups: groups }, ['items']);
-
-	const nowWorn = [...groups].some(([bulkSlot, entries]) =>
-		entries.some(entry => entry.index < 0 && redundantAddedIndices(bulkSlot, entries, entry.item).includes(idx)),
-	);
-	if (nowWorn) removeBulkItemByIndex(player, idx, true);
 };
 
 export const removeBulkItemByIndex = (player: Player<any>, idx: number, silent = false) => {
