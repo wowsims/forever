@@ -9,9 +9,9 @@
   each player ran is not recorded
 - Date: 2026-11-05 to 2026-11-19
 - Pull request: #1108
-- Later count: Blade of the Basilisk, Diabolic Skiver and Wyvern Tailspike, §Count of the 2026-11-06 to 2026-11-22
-  reports
+- Later count: Blade of the Basilisk and Wyvern Tailspike, §Count of the 2026-11-06 to 2026-11-22 reports
 - Later count: Wraith Scythe, §Count of the 2026-11-12 to 2026-11-29 reports
+- Later count: Diabolic Skiver, §Count of the 2026-11-05 to 2026-12-08 reports
 
 ## Method
 
@@ -198,31 +198,36 @@ YhCcTtxfGJR82M7Q 1-11; ZAWJk6BdKhr9nC8T 1-6; ZyGV2gN1w6jc7zM9 1, 3-5, 7-18; f2zK
 1-4; h92ZHrfm3RFQtYvT 1-8; jC4HdxZGVNLz1Yvm 1-2, 4-6; jGrv6B1hNMDJPc3W 7-10; kmBptFTG68Dcq3jx 9-10; mQ4MqkD1nbaBXLdy 2,
 4-6; npbfVjrQdDLhtRWY 20-22; pKn8wBZcQ62PyJH7 12-24; tD7Rm3GBjdqPzhwC 16-17.
 
-## Diabolic Skiver (item 9475, spell 18206): 1.8, measured
+## Diabolic Skiver (item 9475, spell 18206): 1.85, measured
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-08 reports
 
-545 procs on 6,252 rolling hits, 24 wearers, 26 runs, in the main hand: all hits 1.80 [1.65, 1.93]. The rate is all
-hits, which the one-hand white and specials rates agree with. One-hand white: 1.99 [1.73, 2.27], 202 procs on 2,102 lone
-units, 23 wearers. Specials: 1.82 [1.31, 2.22], 68 procs on 772 lone units, 19 wearers. Raptor Strike gives 26 procs on
-244 of them. Two-roll abilities, priced as one roll: 1.70, 6 procs on 73 lone units. By ability, that is Execute 4 on
-37, Mocking Blow 0 on 1 and Mongoose Bite 2 on 35. Leave these out of the rate. Direct: window [-11, 100] ms, median 0
-ms, 98th percentile 1 ms, 294 isolated hits. Dropping the swapped stretches (5.8 active minutes, 3% of hits, in 1 run)
-moved the read from 1.75 to 1.80. The paladin check, which sets no rate: lone white swings 2.95, 83 procs on 582 lone
-units, 9 wearers. Left out: 50 of 76 runs in Cat or Bear Form. One run logged in two reports counts once. Reports from
-2026-11-10 to 2026-11-22.
+1,566 procs on 17,309 rolling hits, 53 wearers, 57 runs, in the main hand: all hits 1.87 [1.71, 2.02]. The rate is all
+hits, which the one-hand white and specials rates agree with. One-hand white: 1.83 [1.61, 2.05], 595 procs on 6,735 lone
+units, 53 wearers. Specials: 1.90 [1.65, 2.14], 257 procs on 2,801 lone units, 37 wearers. Two-roll abilities, priced as
+one roll: 1.61, 23 procs on 295 lone units, left out of the rate. The paladin check sets no rate. It reads lone white
+swings 2.34 [2.06, 2.65], 238 procs on 2,108 lone units, 18 wearers. That is apart from all hits. Direct: window [-11,
+100] ms, median 0 ms, 98th percentile 1 ms, 842 isolated hits. Lone units are isolated on the hit's own target. Dropping
+the swapped stretches (48 active minutes, 8% of hits, in 3 runs) moved the read from 1.71 to 1.87. 3 runs logged in two
+reports count once. Left out: 119 of 177 runs in Cat or Bear Form. Reports from 2026-11-10 to 2026-12-02.
 
-| Class   | Wearers | Procs |  Hits |  PPM |
-| ------- | ------: | ----: | ----: | ---: |
-| Warrior |       4 |   363 | 4,065 | 1.85 |
-| Hunter  |      20 |   182 | 2,187 | 1.72 |
+| Class   | Wearers | Procs |   Hits |  PPM |
+| ------- | ------: | ----: | -----: | ---: |
+| Warrior |       8 | 1,019 | 11,173 | 1.89 |
+| Hunter  |      45 |   547 |  6,136 | 1.84 |
 
-Reports and fights: 1javmtD7nfNHYJZM 1-3; 2zXhygVYpkrMZGxT 12-15; 3HRN4JXQaDqGFAKp 1-2; 7gWZKLnBmty1cT3J 1;
-94fVcDCNBLztXh1k 1-12; 9pJCQk8gz1byGr64 1; FvqNn8XAhHD6M4pY 1-10, 13; HGn9XrYNPvwKtC1m 1-5; HJFN3LKMXkWm7rab 1-18;
-NR1k2zLFqKt7GXAD 6; RXDCK9PtZy3Jp2QA 1-3; VLmAcpbQxWf1CtaR 2-17; X47TDyBdAh2nQ6LK 1-10; YHXAcJxWG89pMFgf 1-9;
-bhyYq9HXd4xvAwtJ 1-13, 15; ghWq2C84BJj9bQHd 2-4; j3F9NHxqtagPYGkJ 1; jZtdhVaHckGN72L9 1-11; p7ATmV4HqZRdFwLX 19-22;
-pGBPWgMrL9KkQZRm 1-2; qcxrZQG46pzKRbfC 1; rDJL7nqX1VZHm9zk 1-8; tk86znZXxMCdwBKb 18; xjZknJqzfC82b3VA 1-9;
-xwrkGVNA2Z7Hq4fW 1; yVcJHz7DjAWKdv8T 1; zTbHr3BPvKxRCMZg 9.
+Reports and fights: 1dXDVmCn82Ky69rZ 1-3; 1javmtD7nfNHYJZM 1-15; 26dz1ZtycBv7rn9g 1-3; 2zXhygVYpkrMZGxT 12-15;
+3HRN4JXQaDqGFAKp 1-2; 4PF3YTaV1MrgnzNK 1-10; 4ky7qHGcVFP3QTaL 1; 7gWZKLnBmty1cT3J 1; 8D3YctJBwmCGjakT 1-8;
+8fxrKnvF9B37t6Aw 1-24; 94fVcDCNBLztXh1k 1-12; 9m7XbQA4dHhxMVkn 1-11; 9pJCQk8gz1byGr64 1-15; DzXw7yf3t9LVAnNk 1-2;
+FRwzvMCcZd6m8p4P 1-15; FTX6zYQCLktJ1g9r 1-10; FvqNn8XAhHD6M4pY 1-10, 13; GTFBw8tgWL6vjdaR 1; Gkaw4bQFJjhCxn8f 1-3;
+HGn9XrYNPvwKtC1m 1-5; HJFN3LKMXkWm7rab 1-32; LhRbKv1WV4FC27HQ 1-7; Mt3FbRQNLyWrdpJP 1; NR1k2zLFqKt7GXAD 6;
+NjrRBTmgdyAWn8bf 1-9; NwqCWrRgmDB4aFbY 1-8; Q8tqzB9DK163ZTNV 1-9; RXDCK9PtZy3Jp2QA 1-3; TC2VgjLz1JH6BGfR 1-4;
+TN6KZ7QaGPW4ykbJ 1-2; V6aLwv1zd3GZXg7W 1-13; VLmAcpbQxWf1CtaR 2-17; VTnJXm73prykCDWc 1-11; X47TDyBdAh2nQ6LK 1-10;
+YHXAcJxWG89pMFgf 1-9; Ywhyq2aV1NFz7mHd 1-13; ZAdpVTaCwmr76MJW 1-9, 11; aL29td7vjrZMQwPH 1-2; aLDvFhA1nGtXMqK2 1-38;
+bhyYq9HXd4xvAwtJ 1-13, 15; bzJdhZG4XVgAk3wn 1-2; gdhm4pQF1Xtv7N3R 1-2; gvnAQwDWXt1b7Nqm 1-5; j3F9NHxqtagPYGkJ 1-9;
+jQrA6XgfY24wxLzD 1-3, 5-6; jZtdhVaHckGN72L9 1-11; jkxqbcFanJ98Nz7D 1-9; nVDpbhPLgY7NtZJ6 1-13; pGBPWgMrL9KkQZRm 1-2;
+qcxrZQG46pzKRbfC 1; rDJL7nqX1VZHm9zk 1-8; tk86znZXxMCdwBKb 18-23, 25-27; tyh7xz2Z4wCX6KWA 1-8, 10-18; xjZknJqzfC82b3VA
+1-9; xwrkGVNA2Z7Hq4fW 1; yVcJHz7DjAWKdv8T 1-10; zTbHr3BPvKxRCMZg 9-20.
 
 ## Plaguefang (item 279876, spell 1309315): 2, measured
 
@@ -389,3 +394,18 @@ On these weapons, run EV-0183 §Method.
 - Pull request: #1302
 
 On this weapon, run EV-0234 §Method.
+
+## Count of the 2026-11-05 to 2026-12-08 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights the Diabolic Skiver section
+  lists, from every wearer stream on disk for the count's 34 items; 4,282 reports in all for the count, 57 of them for
+  Diabolic Skiver
+- Game build: 1.60.1.70790 to 1.60.1.71309 by report date (70862 from 2026-11-07 04:43 UTC, 70888 from 2026-11-10 15:11
+  UTC in the US and 2026-11-11 02:19 UTC in the EU, 70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19 UTC,
+  71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139
+  from 2026-11-25 19:14 UTC in the US and the EU, 71309 from 2026-12-05 00:57 UTC); the hotfix each player ran is not
+  recorded
+- Date: 2026-11-05 to 2026-12-08
+- Pull request: #TBD
+
+The count is EV-0136 §Count of the 2026-11-05 to 2026-12-08 reports, run on this weapon.

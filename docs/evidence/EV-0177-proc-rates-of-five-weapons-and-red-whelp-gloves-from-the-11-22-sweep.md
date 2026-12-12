@@ -12,8 +12,8 @@
 - Date: 2026-11-09 to 2026-11-22
 - Pull request: #1168
 - Later count: Hookfang Shanker, Hurd Smasher and Siegebreaker's Blaster, §Count of the 2026-11-06 to 2026-11-22 reports
-- Later count: Shimmering Platinum Warhammer, §Count of the 2026-11-13 to 2026-11-26 reports
 - Later count: The Lobotomizer, §Count of the 2026-11-19 to 2026-12-01 reports
+- Later count: Shimmering Platinum Warhammer, §Count of the 2026-11-05 to 2026-12-08 reports
 
 ## Method
 
@@ -77,32 +77,27 @@ Reports and fights: 1TFWH4Yy38KhXMwx 6; 2ZLD7Jvwfa1n3xyM 1-2; ACJhv8TgVcbpRM3f 1
 Tf1YmVratWLwcjkp 3-4; VqfFdmTwMzxrcH1N 1-2; daTq1vcjC3QBntb8 4-18, 20-27, 29-42; hqp4yWv6fY7c8PwV 2-3; q98JvNkWnKzyrwgM
 1-6; qZTd9F3pkMLJcA6V 1-3.
 
-## Shimmering Platinum Warhammer (item 15418, spell 19874): 2.05, observed
+## Shimmering Platinum Warhammer (item 15418, spell 19874): 2, observed
 
-- Count: §Count of the 2026-11-13 to 2026-11-26 reports
+- Count: §Count of the 2026-11-05 to 2026-12-08 reports
 
-924 procs on 8,797 rolling hits, 6 wearers, 9 runs, in the main hand: all hits 2.03 [1.91, 2.16]. The rate is all hits,
-which the one-hand white rate agrees with. Observed: every wearer is a shaman. One-hand white: 1.94 [1.72, 2.48], 210
-procs on 2,100 lone units, 6 wearers. Specials: none. The paladin check sets no rate. Its lone white swings read
-2.58 [1.33, 4.51], 12 procs on 90 lone units, 2 wearers (a Poisson interval: under 5 wearers). That is not apart from
-all hits.
-Paladins in at that rate, on as many hits per lone unit as the shamans', read 2.06, so the rate is 2.05 either way.
-Travel time: the proc lands a median 112 ms after its hit, 98th percentile 250 ms, window [-20, 260] ms (183 isolated
-hits). Left out: 1 of 10 runs in Cat or Bear Form. Reports from 2026-11-18 to 2026-11-26.
+1,890 procs on 18,251 rolling hits, 14 wearers, 17 runs, in the main hand: all hits 2.00 [1.92, 2.09]. The rate is all
+hits, which the one-hand white rate agrees with. The specials stay under 50 procs. Observed: every wearer is a shaman.
+One-hand white: 1.83 [1.69, 2.04], 425 procs on 4,490 lone units, 14 wearers. Specials: 0.00, 0 procs on 3 lone units, 1
+wearer. The paladin check sets no rate. It reads lone white swings 2.58 [1.33, 4.51], 12 procs on 90 lone units, 2
+wearers (a Poisson interval: under 5 wearers). That is not apart from all hits. Travel time: the proc lands a median 111
+ms after its hit, 98th percentile 236 ms, window [-20, 246] ms (377 isolated hits). Dropping the swapped stretches (22
+active minutes, 3% of hits, in 2 runs) moved the read from 1.95 to 2.00. Left out: 8 of 25 runs in Cat or Bear Form.
+Reports from 2026-11-18 to 2026-12-01.
 
-Across the 2026-11-23 hotfix: the reports before 2026-11-24 01:00 UTC read 1.91 [1.78, 2.11] (Poisson [1.75, 2.09]:
-under 5 wearers). They hold 513 procs on 5,187 rolling hits, 3 wearers, 5 runs. The reports from then on read 2.20
-[2.13, 2.28] (Poisson [2.00, 2.43]: under 5 wearers). They hold 411 procs on 3,610 rolling hits, 4 wearers, 4 runs. The
-analyzer run on the reports from then on alone reads all hits 2.20 [2.13, 2.28], 411 procs, 4 wearers. That overlaps the
-whole count's 2.03 [1.91, 2.16]. The rate is the whole count's. The owner ruling of 2026-11-26 keeps it observed while
-the two halves read apart.
+| Class  | Wearers | Procs |   Hits |  PPM |
+| ------ | ------: | ----: | -----: | ---: |
+| Shaman |      14 | 1,890 | 18,251 | 2.00 |
 
-| Class  | Wearers | Procs |  Hits |  PPM |
-| ------ | ------: | ----: | ----: | ---: |
-| Shaman |       6 |   924 | 8,797 | 2.03 |
-
-Reports and fights: 68B7qNxMZLtRAh9j 1-2, 4; 6qtBhwN9grpafnDC 1-3; ARVPq7wnrdzpWQkH 9-18, 20; DvrjQXqZ9HN8a74z 1-4;
-KNtHCAPd97ZMTLBf 1-2; WKkRPDJb8njrtQp1 1-2; jWfDCghpYJKy9G3N 1-8; rvPn71AMTwajKNdG 1; ycMCt3n9ZqP2bhaH 1-2, 4-8.
+Reports and fights: 1vT6wqbyQFm4a78N 1-7; 3vkqWrKyL84BPYwA 1-9; 68B7qNxMZLtRAh9j 1-2, 4-8; 6qtBhwN9grpafnDC 1-5, 7-45;
+ARVPq7wnrdzpWQkH 9-18, 20-31, 33-39; DvrjQXqZ9HN8a74z 1-4; HQMZXtbBvW27jh64 1-5; KNtHCAPd97ZMTLBf 1-2; NxJLaKvfAtPnG9mV
+1-17; WKkRPDJb8njrtQp1 1-2; XzhFxrWa4c8vYJC3 3-4; YxHVRfZraPTJBL4b 4-12; fj6BvAtPMmw91Rar 1, 3-11, 13-32;
+jWfDCghpYJKy9G3N 1-18; qPgQcpGCx2Jw79VN 1-6; rvPn71AMTwajKNdG 1-9; ycMCt3n9ZqP2bhaH 1-2, 4-8.
 
 ## Siegebreaker's Blaster (item 282561, spell 1314040): 5.25, observed
 
@@ -233,21 +228,6 @@ t2jHDfcvLkK96bdV 1-9; tcBj1NqHbxM7AaZp 1-4; wPrMvF2qYa61TCGB 1; y4fHqpA8Qt2m3Vaj
 
 Run EV-0183 §Method on these weapons.
 
-## Count of the 2026-11-13 to 2026-11-26 reports
-
-- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights the Shimmering Platinum
-  Warhammer section lists, from every wearer stream on disk for it; 353 reports in all for the count, 9 of them for
-  Shimmering Platinum Warhammer
-- Game build: 1.60.1.70938 to 1.60.1.71139 by report date (70959 from 2026-11-17 15:19 UTC, 71037 from 2026-11-20 18:23
-  UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC in
-  the US and the EU); 202 reports of the count start after hotfix push 114313 (2026-11-20 23:47 UTC), 6 of them for
-  Shimmering Platinum Warhammer, and 66 after 2026-11-24 01:00 UTC, 4 of them for Shimmering Platinum Warhammer. The
-  sim's item database is 1.60.1.71139, push 114448; the hotfix each player ran is not recorded
-- Date: 2026-11-13 to 2026-11-26
-- Pull request: #1262
-
-Run EV-0221 §Method on this weapon.
-
 ## Count of the 2026-11-19 to 2026-12-01 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights The Lobotomizer's section lists,
@@ -286,3 +266,18 @@ Scripts and results, in `forever-felstriker-1201`:
 - `fel.py` extracts the weapon's runs.
 - `v20check.py` measures them with version 20 (`19324/results_v20.json`, while `19324/results.json` is version 19's).
 - `planted.py` is the check with known rates (`planted.json`).
+
+## Count of the 2026-11-05 to 2026-12-08 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights the Shimmering Platinum
+  Warhammer section lists, from every wearer stream on disk for the count's 34 items; 4,282 reports in all for the
+  count, 17 of them for Shimmering Platinum Warhammer
+- Game build: 1.60.1.70790 to 1.60.1.71309 by report date (70862 from 2026-11-07 04:43 UTC, 70888 from 2026-11-10 15:11
+  UTC in the US and 2026-11-11 02:19 UTC in the EU, 70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19 UTC,
+  71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139
+  from 2026-11-25 19:14 UTC in the US and the EU, 71309 from 2026-12-05 00:57 UTC); the hotfix each player ran is not
+  recorded
+- Date: 2026-11-05 to 2026-12-08
+- Pull request: #TBD
+
+The count is EV-0136 §Count of the 2026-11-05 to 2026-12-08 reports, run on this weapon.

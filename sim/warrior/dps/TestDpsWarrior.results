@@ -147,10 +147,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-AxeofInevitableRuin-274484"
  value: {
-  dps: 491.81854
-  tps: 431.699
+  dps: 491.40794
+  tps: 431.45258
   dtps: 2.97628
-  hps: 26.92472
+  hps: 26.89083
  }
 }
 dps_results: {
@@ -1119,10 +1119,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-FieryWarAxe-870"
  value: {
-  dps: 514.78497
-  tps: 450.73784
+  dps: 514.20123
+  tps: 450.09664
   dtps: 2.97628
-  hps: 24.28139
+  hps: 24.33222
  }
 }
 dps_results: {
@@ -1803,10 +1803,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Nightblade-1982"
  value: {
-  dps: 520.17269
-  tps: 454.04858
+  dps: 522.83962
+  tps: 456.20242
   dtps: 2.97628
-  hps: 24.80667
+  hps: 24.87444
  }
 }
 dps_results: {
@@ -1839,10 +1839,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-PendulumofDoom-9425"
  value: {
-  dps: 515.25273
-  tps: 450.09711
+  dps: 518.64731
+  tps: 452.09996
   dtps: 2.97628
-  hps: 23.07833
+  hps: 23.24778
  }
 }
 dps_results: {
@@ -2136,10 +2136,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-ShimmeringPlatinumWarhammer-15418"
  value: {
-  dps: 553.7712
-  tps: 483.17177
+  dps: 552.13086
+  tps: 481.64111
   dtps: 2.97628
-  hps: 26.6875
+  hps: 26.63667
  }
 }
 dps_results: {
@@ -2676,10 +2676,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-VolcanicHammer-12792"
  value: {
-  dps: 582.3704
-  tps: 508.88326
+  dps: 581.0156
+  tps: 507.69275
   dtps: 2.94293
-  hps: 41.83583
+  hps: 41.9375
  }
 }
 dps_results: {
@@ -2739,8 +2739,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Winter'sBite-10623"
  value: {
-  dps: 548.4378
-  tps: 482.63144
+  dps: 549.52349
+  tps: 483.80092
   dtps: 2.94293
   hps: 43.47944
  }

@@ -156,8 +156,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-AxeofInevitableRuin-274484"
  value: {
-  dps: 756.43899
-  tps: 778.91382
+  dps: 756.80363
+  tps: 779.27845
   dtps: 7.91974
   hps: 15.01278
  }
@@ -381,9 +381,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Blight-7959"
  value: {
-  dps: 800.01936
-  tps: 822.39758
-  dtps: 8.25105
+  dps: 800.6158
+  tps: 823.00512
+  dtps: 8.34109
   hps: 15.04667
  }
 }
@@ -471,8 +471,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-BludgeonoftheGrinningDog-10627"
  value: {
-  dps: 789.0283
-  tps: 811.69813
+  dps: 789.21683
+  tps: 811.87847
   dtps: 8.71562
   hps: 14.89417
  }
@@ -840,9 +840,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-DiabolicSkiver-9475"
  value: {
-  dps: 757.493
-  tps: 779.954
-  dtps: 7.99368
+  dps: 757.92969
+  tps: 780.39318
+  dtps: 8.05022
   hps: 14.92806
  }
 }
@@ -1326,9 +1326,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-FieryWarAxe-870"
  value: {
-  dps: 796.79048
-  tps: 819.28744
-  dtps: 8.53854
+  dps: 797.07279
+  tps: 819.57363
+  dtps: 8.4286
   hps: 15.08056
  }
 }
@@ -2064,9 +2064,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Nightblade-1982"
  value: {
-  dps: 796.31445
-  tps: 818.9766
-  dtps: 8.79779
+  dps: 797.12446
+  tps: 819.90178
+  dtps: 8.9273
   hps: 15.02972
  }
 }
@@ -2100,10 +2100,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-PendulumofDoom-9425"
  value: {
-  dps: 815.48212
-  tps: 837.88757
-  dtps: 8.45926
-  hps: 14.60611
+  dps: 818.78328
+  tps: 841.16184
+  dtps: 8.56089
+  hps: 14.58917
  }
 }
 dps_results: {
@@ -3072,9 +3072,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Winter'sBite-10623"
  value: {
-  dps: 693.76581
-  tps: 716.29601
-  dtps: 8.39078
+  dps: 693.42337
+  tps: 715.91167
+  dtps: 8.54301
   hps: 15.04667
  }
 }

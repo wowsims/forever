@@ -2991,10 +2991,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-VolcanicHammer-12792"
  value: {
-  dps: 553.70169
-  tps: 1865.99662
-  dtps: 327.07519
-  hps: 44.84782
+  dps: 549.81277
+  tps: 1857.43753
+  dtps: 328.25104
+  hps: 44.86476
  }
 }
 dps_results: {
@@ -3045,10 +3045,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Winter'sBite-10623"
  value: {
-  dps: 532.98054
-  tps: 1834.10486
-  dtps: 330.89512
-  hps: 47.17624
+  dps: 533.16088
+  tps: 1832.88414
+  dtps: 331.18006
+  hps: 47.14235
  }
 }
 dps_results: {

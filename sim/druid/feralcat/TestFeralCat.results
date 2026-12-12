@@ -233,9 +233,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-BludgeonoftheGrinningDog-10627"
  value: {
-  dps: 823.57245
-  tps: 608.71029
-  hps: 44.75028
+  dps: 818.53546
+  tps: 605.14964
+  hps: 44.95361
  }
 }
 dps_results: {
@@ -921,8 +921,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Gahz'rillaFang-9467"
  value: {
-  dps: 775.25904
-  tps: 574.60389
+  dps: 775.38609
+  tps: 574.69409
   hps: 45.08917
  }
 }
@@ -1729,8 +1729,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-ShimmeringPlatinumWarhammer-15418"
  value: {
-  dps: 858.09435
-  tps: 633.41696
+  dps: 857.80501
+  tps: 633.21153
   hps: 45.08917
  }
 }
@@ -2121,8 +2121,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-VolcanicHammer-12792"
  value: {
-  dps: 784.23769
-  tps: 580.97873
+  dps: 779.62403
+  tps: 577.70303
   hps: 45.08917
  }
 }

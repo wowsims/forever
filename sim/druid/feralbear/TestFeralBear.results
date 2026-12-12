@@ -320,10 +320,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-BludgeonoftheGrinningDog-10627"
  value: {
-  dps: 474.93905
-  tps: 1668.12134
-  dtps: 286.94122
-  hps: 153.43318
+  dps: 476.26005
+  tps: 1675.71454
+  dtps: 286.83753
+  hps: 153.54765
  }
 }
 dps_results: {
@@ -1076,8 +1076,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-Gahz'rillaFang-9467"
  value: {
-  dps: 447.5604
-  tps: 1587.38816
+  dps: 447.78577
+  tps: 1587.87271
   dtps: 285.36548
   hps: 152.28918
  }
@@ -1976,8 +1976,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-ShimmeringPlatinumWarhammer-15418"
  value: {
-  dps: 524.42854
-  tps: 1807.90419
+  dps: 524.49439
+  tps: 1808.04575
   dtps: 285.36548
   hps: 152.28918
  }
@@ -2417,8 +2417,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-VolcanicHammer-12792"
  value: {
-  dps: 458.20974
-  tps: 1616.4181
+  dps: 453.58062
+  tps: 1606.46549
   dtps: 285.36548
   hps: 152.28918
  }
