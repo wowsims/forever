@@ -294,11 +294,12 @@ func (paladin *Paladin) applyVengeance() {
 	// its own deferred handler. A critical swing's Seal of Righteousness or Seal of Fury hit is priced
 	// on the stacks from before the crit (EV-0224). Seal of Command, a used Echo and Judgement of
 	// Light's heal follow the same order unmeasured.
+	addStack := func(sim *core.Simulation) {
+		vengeance.Activate(sim)
+		vengeance.AddStack(sim)
+	}
 	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.Vengeance.Rank(paladin.Talents.Vengeance), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		sim.RunAfterCurrentEvent(func(sim *core.Simulation) {
-			vengeance.Activate(sim)
-			vengeance.AddStack(sim)
-		})
+		sim.RunAfterCurrentEvent(addStack)
 	})
 	trigger.Name = "Vengeance - Trigger" + paladin.Label
 	// The talent's harmful-spell bit hears every spell, item spells too, and the sim registers an on-use

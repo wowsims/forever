@@ -66,7 +66,7 @@ func (paladin *Paladin) registerSealOfRighteousness(_ int32, rank *spelldata.Spe
 			baseDamage := value/100*mh.SwingSpeed*hand +
 				coefficient*(spell.BonusDamage(attackTable)+target.PseudoStats.SchoolBonusSpellDamage[stats.SchoolIndexHoly])
 			result := spell.CalcDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialCritOnly)
-			dealAfterBatch(sim, spell, result)
+			paladin.dealAfterBatch(sim, spell, result)
 		},
 	}
 	procSpell := paladin.RegisterSpell(procConfig)

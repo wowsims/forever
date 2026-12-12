@@ -24,6 +24,8 @@ type Paladin struct {
 	// The seal the paladin is under, and the ranks it has cast so far this iteration.
 	currentSeal *sealConfig
 
+	freeDeals []*pendingDeal // dealAfterBatch's records not waiting.
+
 	// The judgement effects this paladin can put on enemies.
 	JudgementAuras []core.AuraArray
 
