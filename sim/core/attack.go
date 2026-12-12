@@ -547,7 +547,8 @@ type AutoAttacks struct {
 	ranged WeaponAttack
 
 	// Wakes a melee-weaver's rotation when an out-of-range MH swing comes ready.
-	meleeWeaveWakeup *PendingAction
+	meleeWeaveWakeup   *PendingAction
+	meleeWeaveWakeupFn func(*Simulation) // The wakeup's action, built once.
 
 	meleeAttackOn bool // The melee attack is toggled on, which starting a ranged auto turns off.
 
@@ -984,14 +985,17 @@ func (aa *AutoAttacks) scheduleMeleeWeaveWakeup(sim *Simulation) {
 		return
 	}
 	aa.cancelMeleeWeaveWakeup(sim)
-	pa := &PendingAction{
-		NextActionAt: max(aa.mh.swingAt, sim.CurrentTime),
-		Priority:     ActionPriorityAuto,
-		OnAction: func(sim *Simulation) {
+	if aa.meleeWeaveWakeupFn == nil {
+		aa.meleeWeaveWakeupFn = func(sim *Simulation) {
 			if !aa.mh.IsInRange() {
 				aa.mh.unit.ReactToEvent(sim, false, true)
 			}
-		},
+		}
+	}
+	pa := &PendingAction{
+		NextActionAt: max(aa.mh.swingAt, sim.CurrentTime),
+		Priority:     ActionPriorityAuto,
+		OnAction:     aa.meleeWeaveWakeupFn,
 	}
 	aa.meleeWeaveWakeup = pa
 	sim.AddPendingAction(pa)
