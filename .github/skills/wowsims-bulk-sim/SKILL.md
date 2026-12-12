@@ -150,6 +150,10 @@ checks the same presets on its own (`bulk-build-enchant-presets.v1`) and pools t
 set in `gear_setups.ts`. That pick holds preset names, so renaming a preset carries its pick over and deleting one
 drops it.
 
+The preset dialog lists an enchant only when its phase is at most the picked one. The phase is the sim's, which the
+gear picker uses too, so it starts at phase 1. A ticked enchant of a later phase stays listed, unless a row of the
+picked phase shares its effect id. That row ticks with it.
+
 The gear optimizer's "Use enchant presets" option reads the same presets. That is the only thing `BulkSettings`
 and `ReforgeSettings` share. Keep the two apart in request shaping and serialization. The fit rule
 (`core.EnchantAppliesToItem`, `core.FittingEnchantRow`) is shared with the optimizer too.
@@ -421,7 +425,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
   left out.
     - The current encounter is checked by its empty ref in the stored refs, seeded on fresh storage, and runs unnamed.
     - While the current encounter is ticked, an entry that sims like it is disabled and shown unchecked, "Same as
-      Current encounter". `bulkEncounterList` compares the encounters without their proto version, zone or target names.
+      Current encounter". `bulkEncounterList` compares the encounters without their proto version or target names.
       The entry keeps its stored state, and it does not run or count. With the current encounter unticked it runs under
       its own name.
     - A later entry with the content of an earlier checked one is disabled the same way, "Same as <encounter>".

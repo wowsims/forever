@@ -32,7 +32,8 @@ CREATE TABLE ItemXItemEffect (ID INTEGER PRIMARY KEY, ItemID INTEGER, ItemEffect
 CREATE TABLE SpellEquippedItems (ID INTEGER PRIMARY KEY, SpellID INTEGER, EquippedItemClass INTEGER, EquippedItemInvTypes INTEGER, EquippedItemSubclass INTEGER);
 CREATE TABLE SkillLineAbility (ID INTEGER PRIMARY KEY, Spell INTEGER, ClassMask INTEGER, SkillLine INTEGER);
 CREATE TABLE Item (ID INTEGER PRIMARY KEY, IconFileDataID INTEGER);
-CREATE TABLE ItemSparse (ID INTEGER PRIMARY KEY, Display_lang TEXT, OverallQualityID INTEGER, ItemLevel INTEGER DEFAULT 1, AllowableClass INTEGER DEFAULT -1);
+CREATE TABLE ItemSparse (ID INTEGER PRIMARY KEY, Display_lang TEXT, OverallQualityID INTEGER, ItemLevel INTEGER DEFAULT 1, AllowableClass INTEGER DEFAULT -1, Flags_0 INTEGER DEFAULT 0);
+CREATE TABLE SpellMisc (ID INTEGER PRIMARY KEY, SpellID INTEGER, DifficultyID INTEGER DEFAULT 0, SpellIconFileDataID INTEGER);
 `
 
 // Scourge shoulder enchant 2717 (grant 29467, a profession ability) and its re-issue 7884 (grant
@@ -41,7 +42,8 @@ CREATE TABLE ItemSparse (ID INTEGER PRIMARY KEY, Display_lang TEXT, OverallQuali
 // ItemSparse row. Enchant 1523 (grant 15427) is used only by a placeholder ([PH]) item. Grand
 // Crusader 7940 is taught by a Season of Discovery formula of item level 80 and applied by a level 1
 // scroll. Minor Agility 247 has only a level 1 scroll, and Superior Intellect 7659 a level 1 scroll and
-// a level 1 formula. Presence of Sight 2588 is applied only by a mage item.
+// a level 1 formula of a higher id. Every scroll carries NO_REAGENT_COST. Presence of Sight 2588 is
+// applied only by a mage item.
 const rawEnchantFixture = `
 INSERT INTO SpellItemEnchantment (ID, Name_lang, Flags, RequiredSkillID, RequiredSkillRank, Effect, EffectPointsMin, EffectArg) VALUES
 	(2717, 'Attack Power +26', 0, 0, 0, '[5,0,0]', '[26,0,0]', '[38,0,0]'),
@@ -86,6 +88,8 @@ INSERT INTO ItemXItemEffect (ItemID, ItemEffectID) VALUES (19787, 12);
 INSERT INTO Item (ID, IconFileDataID) VALUES (19787, 136153);
 INSERT INTO ItemSparse (ID, Display_lang, OverallQualityID, ItemLevel, AllowableClass) VALUES (19787, 'Presence of Sight', 3, 60, 128);
 UPDATE ItemEffect SET TriggerType = 6 WHERE ID IN (3, 4, 5, 7, 11);
+UPDATE ItemSparse SET Flags_0 = 268435520 WHERE ID IN (273601, 273607, 273470, 273598);
+INSERT INTO SpellMisc (SpellID, DifficultyID, SpellIconFileDataID) VALUES (7779, 1, 1), (7779, 0, 135753), (1231128, 0, 135913);
 `
 
 func loadRawEnchantFixture(t *testing.T) []dbc.Enchant {
@@ -146,15 +150,19 @@ func TestRawEnchantsKeepOneRowPerEnchantAndName(t *testing.T) {
 }
 
 // A grant taught by several items names the lowest item id the game files ship, or the lowest item id
-// where it ships none, a Season of Discovery item last, and the icon and quality are that item's.
+// where it ships none, a Season of Discovery item last, and the icon and quality are that item's. A
+// scroll names nothing, nor does a Season of Discovery item beside a scroll. Then the grant names no
+// item and takes its spell's icon.
 func TestRawEnchantNamesItsLowestItem(t *testing.T) {
 	byKey := rawEnchantsByKey(loadRawEnchantFixture(t))
 
 	for key, want := range map[rawEnchantKey]struct{ item, icon, quality int }{
-		{8203, "Enchant Bracer - Lesser Spirit"}:  {249500, 134327, 2},
-		{8203, "Enchant Boots - Lesser Spirit"}:   {249501, 134327, 2},
-		{7884, "Might of the Scourge"}:            {236326, 10, 1},
-		{7940, "Enchant Weapon - Grand Crusader"}: {273607, 463531, 1},
+		{8203, "Enchant Bracer - Lesser Spirit"}:        {249500, 134327, 2},
+		{8203, "Enchant Boots - Lesser Spirit"}:         {249501, 134327, 2},
+		{7884, "Might of the Scourge"}:                  {236326, 10, 1},
+		{7940, "Enchant Weapon - Grand Crusader"}:       {0, 135913, 1},
+		{247, "Enchant Bracer - Minor Agility"}:         {0, 135753, 1},
+		{7659, "Enchant Off-Hand - Superior Intellect"}: {274391, 134327, 1},
 	} {
 		got := byKey[key]
 		if got.ItemId != want.item || got.FDID != want.icon || int(got.Quality) != want.quality {
@@ -210,9 +218,9 @@ func TestRawEnchantRecipeItems(t *testing.T) {
 	}{
 		{8203, "Enchant Bracer - Lesser Spirit"}:        {249500, []int{249500}},
 		{8203, "Enchant Boots - Lesser Spirit"}:         {249501, []int{249501}},
-		{7659, "Enchant Off-Hand - Superior Intellect"}: {273598, []int{274391}},
-		{7940, "Enchant Weapon - Grand Crusader"}:       {273607, nil},
-		{247, "Enchant Bracer - Minor Agility"}:         {273470, nil},
+		{7659, "Enchant Off-Hand - Superior Intellect"}: {274391, []int{274391}},
+		{7940, "Enchant Weapon - Grand Crusader"}:       {0, nil},
+		{247, "Enchant Bracer - Minor Agility"}:         {0, nil},
 	} {
 		got := byKey[key]
 		if got.ItemId != want.ownItem || !slices.Equal(got.RecipeItemIds, want.recipes) {

@@ -57,7 +57,7 @@ type storeSpell struct {
 	FlatThreat float64
 
 	// An area bonus, from an override.
-	AreaBonusGroups                        []int32
+	AreaBonusTypes                         []int32
 	AreaMultiplier, AreaDurationMultiplier float64
 
 	// A factor against some targets, from an override.

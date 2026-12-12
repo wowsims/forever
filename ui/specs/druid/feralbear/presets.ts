@@ -29,7 +29,7 @@ export const DefaultOptions = DruidOptions.create({
 });
 
 export const DefaultConsumables = ConsumesSpec.create({
-	flaskId: Consumables.FlaskOfTheTitans.id,
+	flaskId: Consumables.FlaskOfNaturalPrecision.id,
 	foodId: Consumables.SavoryTurtleStew.id,
 	conjuredId: Consumables.MajorHealthstone9421.id,
 	extraIds: [

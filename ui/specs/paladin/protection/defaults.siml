@@ -26,7 +26,7 @@ consumables:
   food baked_salmon
   conjured demonic_rune
   explosive ez_thro_dynamite_ii
-  mh_imbue brilliant_wizard_oil
+  mh_imbue wizard_oil
   extra goblin_sapper_charge, juju_might
   elixir elixir_of_holy_power,
       greater_arcane_elixir,
@@ -71,3 +71,5 @@ encounter:
       swing_speed=3,
       parry_haste,
       can_crush)
+  area_types forest_grassland, mountainous
+  zone_id 16597 // Hyjal Summit

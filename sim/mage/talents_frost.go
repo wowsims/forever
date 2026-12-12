@@ -297,12 +297,14 @@ func (mage *Mage) registerFingersOfFrost() {
 	}
 }
 
-// "Gives your Frostbolt, Frost Blast, and Fingers of Frost empowered Ice Lance spells a 20/40/60/80/100%
-// chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by
-// 20% and it gains an additional 7% of your spell damage, stacking up to 5 times."
+// "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 20/40/60/80/100% chance to
+// apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it
+// gains an additional 7% of your spell damage, stacking up to 5 times. Frostbolt's chance is reduced for
+// ranks with shorter base cast times."
 //
-// The tooltip names Frost Blast, which the game files do not ship. The talent (11180) names no class
-// mask, so the spells are checked here.
+// The talent (11180) names no class mask, so the spells are checked here.
+// TODO: The game files state no reduction for Frostbolt ranks 1 to 4, the ranks under a 3 sec cast, so
+// every rank rolls the full chance.
 func (mage *Mage) registerWinterChill() {
 	if mage.Talents.WintersChill == 0 {
 		return

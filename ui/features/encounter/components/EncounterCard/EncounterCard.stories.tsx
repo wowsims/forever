@@ -1,4 +1,4 @@
-import { Encounter as EncounterProto, MobType, SpellSchool, Stat, Target as TargetProto, TargetInput } from '@generated/proto/common';
+import { AreaType, Encounter as EncounterProto, MobType, SpellSchool, Stat, Target as TargetProto, TargetInput } from '@generated/proto/common';
 import { ENCOUNTER_DEFAULTS } from '@sim/constants/encounter';
 import { Stats } from '@sim/proto/stats';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -90,6 +90,21 @@ export const MixedTargets: Story = {
 				TargetProto.create({ ...boss(99997, 'Dragon'), mobType: MobType.MobTypeDragonkin }),
 				TargetProto.create({ ...DYNAMIC_ADD, name: 'Demon', mobType: MobType.MobTypeDemon, dualWield: true }),
 			],
+		}),
+	},
+};
+
+/** A chip for each condition that is set. */
+export const Conditions: Story = {
+	args: {
+		name: 'Night in autumn',
+		source: 'saved',
+		encounter: EncounterProto.create({
+			...ENCOUNTER_DEFAULTS,
+			targets: [boss(31146, 'Raid Target')],
+			timeOfDay: AreaType.AreaTypeNight,
+			season: AreaType.AreaTypeAutumn,
+			inWater: true,
 		}),
 	},
 };

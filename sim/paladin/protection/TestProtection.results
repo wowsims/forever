@@ -2838,10 +2838,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Vis'kagtheBloodletter-17075"
  value: {
-  dps: 380.70222
-  tps: 1213.3349
-  dtps: 337.15537
-  hps: 33.19528
+  dps: 379.45207
+  tps: 1197.84729
+  dtps: 339.5766
+  hps: 31.53078
  }
 }
 dps_results: {
@@ -2941,6 +2941,15 @@ dps_results: {
   tps: 1194.16637
   dtps: 340.56213
   hps: 34.13449
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
+ value: {
+  dps: 384.13264
+  tps: 1211.4174
+  dtps: 335.87746
+  hps: 33.28193
  }
 }
 dps_results: {

@@ -347,6 +347,15 @@ func main() {
 	}
 	addSpellIcons(db, craftedSpellIds, icons, iconsMap)
 
+	// An enchant that names no item shows the first spell that applies it.
+	itemlessEnchantSpellIds := []int32{}
+	for _, enchant := range db.Enchants {
+		if enchant.ItemId == 0 && len(enchant.ApplySpellIds) > 0 {
+			itemlessEnchantSpellIds = append(itemlessEnchantSpellIds, enchant.ApplySpellIds[0])
+		}
+	}
+	addSpellIcons(db, itemlessEnchantSpellIds, icons, iconsMap)
+
 	database.LoadAndWriteEnchantDescriptions("assets/enchants/descriptions.json", db, instance)
 
 	atlasDBProto := atlaslootDB.ToUIProto()
@@ -360,6 +369,13 @@ func main() {
 	}
 	database.AddQuestZones(db, db, areaNames)
 	database.AddQuestZones(db, leftovers, areaNames)
+	if err := database.LoadZoneInstanceTypes(db, helper); err != nil {
+		log.Fatal(err)
+	}
+	if err := database.LoadZoneParents(db, helper); err != nil {
+		log.Fatal(err)
+	}
+	database.ExpandZoneStats(db)
 	applyRepSources(db, factionNames)
 	db.WriteBinaryAndJson(fmt.Sprintf("%s/db.bin", dbDir), fmt.Sprintf("%s/db.json", dbDir))
 	database.UpdateItemFirstSeen(fmt.Sprintf("%s/item_first_seen.json", dbDir), db.Items, time.Now().Unix())

@@ -603,6 +603,7 @@ func TestEveryTableRow(t *testing.T) {
 		{dbcenums.A_MOD_RANGED_ATTACK_POWER, 0, 50, "stat RangedAttackPower", 50, false},
 		{dbcenums.A_MOD_HEALING, 0, 20, "healing-taken-flat", 20, false},
 		{dbcenums.A_MOD_HEALING_PCT, 0, 10, "healing-taken", 1.1, false},
+		{dbcenums.A_MOD_CRITICAL_HEALING_AMOUNT, 2, 50, "SpellMod_CritMultiplier_Flat", 0.5, false},
 		{dbcenums.A_MOD_HEALING_DONE, 0, 30, "stat HealingPower", 30, false},
 		{dbcenums.A_MOD_HEALING_DONE_PERCENT, 0, 10, "healing-dealt", 1.1, false},
 		{dbcenums.A_MOD_OFFHAND_DAMAGE_PCT, 0, 25, "SpellMod_DamageDone_Pct", 0.25, false},

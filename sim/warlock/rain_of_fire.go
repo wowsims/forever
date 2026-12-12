@@ -21,8 +21,10 @@ func (warlock *Warlock) registerRainOfFireRank(rankedSpell *spelldata.Spell) *co
 	waveRow := rankedSpell.Refs()[0]
 	waveHit := waveRow.DamageEffect()
 
-	// Fired by the channel, hits every enemy in the area
-	waveConfig := spelldata.SpellConfig(&warlock.Unit, waveRow, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
+	// Fired by the channel, hits every enemy in the area. A wave meets a tenth of the target's average
+	// resist and takes no Spell Piercing bonus (EV-0142).
+	waveConfig := spelldata.SpellConfig(&warlock.Unit, waveRow, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered(),
+		spelldata.Flags(core.SpellFlagTenthResistance))
 	waveConfig.ClassSpellMask = WarlockSpellRainOfFire
 	waveConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 		spell.CalcAndDealAoeDamage(sim, waveHit.Average(), spell.OutcomeMagicHitAndCrit)
