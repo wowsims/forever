@@ -457,6 +457,7 @@ type auraTracker struct {
 
 	dispatchBuffers [][]*Aura // One copy of a callback list longer than dispatchStackLen per event being handled, nested events included.
 	dispatchDepth   int
+	deactivations   uint64 // Counts every deactivation of the unit's auras, so a dispatch knows whether its copy can hold an inactive aura.
 }
 
 func newAuraTracker() auraTracker {
@@ -832,6 +833,7 @@ func (aura *Aura) Deactivate(sim *Simulation) {
 		return
 	}
 	aura.active = false
+	aura.Unit.deactivations++
 
 	if !aura.ActionID.IsEmptyAction() {
 		if sim.CurrentTime > aura.expires {
@@ -1030,6 +1032,12 @@ func (at *auraTracker) beginDispatch(stack *[dispatchStackLen]*Aura, auras []*Au
 	return buffer
 }
 
+// Whether an aura in a dispatch's copy is still active. Every aura in the list was active when the
+// copy was taken, so only a deactivation since then makes reading the aura's flag worth it.
+func (at *auraTracker) stillActive(aura *Aura, deactivations uint64) bool {
+	return at.deactivations == deactivations || aura.active
+}
+
 func (at *auraTracker) endDispatch(buffer []*Aura) {
 	if len(buffer) > dispatchStackLen {
 		at.dispatchDepth--
@@ -1043,8 +1051,9 @@ func (at *auraTracker) OnApplyEffects(sim *Simulation, target *Unit, spell *Spel
 	}
 	var stack [dispatchStackLen]*Aura
 	auras := at.beginDispatch(&stack, at.onApplyEffectsAuras)
+	deactivations := at.deactivations
 	for _, aura := range auras {
-		if !aura.active {
+		if !at.stillActive(aura, deactivations) {
 			continue
 		}
 		aura.OnApplyEffects(aura, sim, target, spell)
@@ -1059,8 +1068,9 @@ func (at *auraTracker) OnCastComplete(sim *Simulation, spell *Spell) {
 	}
 	var stack [dispatchStackLen]*Aura
 	auras := at.beginDispatch(&stack, at.onCastCompleteAuras)
+	deactivations := at.deactivations
 	for _, aura := range auras {
-		if !aura.active {
+		if !at.stillActive(aura, deactivations) {
 			continue
 		}
 		aura.OnCastComplete(aura, sim, spell)
@@ -1075,9 +1085,10 @@ func (at *auraTracker) OnSpellHitDealt(sim *Simulation, spell *Spell, result *Sp
 	}
 	var stack [dispatchStackLen]*Aura
 	auras := at.beginDispatch(&stack, at.onSpellHitDealtAuras)
+	deactivations := at.deactivations
 	for _, aura := range auras {
 		// this check is to handle a case where auras are deactivated during iteration.
-		if !aura.active {
+		if !at.stillActive(aura, deactivations) {
 			continue
 		}
 		aura.OnSpellHitDealt(aura, sim, spell, result)
@@ -1090,9 +1101,10 @@ func (at *auraTracker) OnSpellHitTaken(sim *Simulation, spell *Spell, result *Sp
 	}
 	var stack [dispatchStackLen]*Aura
 	auras := at.beginDispatch(&stack, at.onSpellHitTakenAuras)
+	deactivations := at.deactivations
 	for _, aura := range auras {
 		// this check is to handle a case where auras are deactivated during iteration.
-		if !aura.active {
+		if !at.stillActive(aura, deactivations) {
 			continue
 		}
 		aura.OnSpellHitTaken(aura, sim, spell, result)
@@ -1105,8 +1117,9 @@ func (at *auraTracker) OnCastResult(sim *Simulation, spell *Spell, result *Spell
 	}
 	var stack [dispatchStackLen]*Aura
 	auras := at.beginDispatch(&stack, at.onCastResultAuras)
+	deactivations := at.deactivations
 	for _, aura := range auras {
-		if !aura.active {
+		if !at.stillActive(aura, deactivations) {
 			continue
 		}
 		aura.OnCastResult(aura, sim, spell, result)
@@ -1124,8 +1137,9 @@ func (at *auraTracker) OnPeriodicDamageDealt(sim *Simulation, spell *Spell, resu
 	}
 	var stack [dispatchStackLen]*Aura
 	auras := at.beginDispatch(&stack, at.onPeriodicDamageDealtAuras)
+	deactivations := at.deactivations
 	for _, aura := range auras {
-		if !aura.active {
+		if !at.stillActive(aura, deactivations) {
 			continue
 		}
 		aura.OnPeriodicDamageDealt(aura, sim, spell, result)
@@ -1138,8 +1152,9 @@ func (at *auraTracker) OnPeriodicDamageTaken(sim *Simulation, spell *Spell, resu
 	}
 	var stack [dispatchStackLen]*Aura
 	auras := at.beginDispatch(&stack, at.onPeriodicDamageTakenAuras)
+	deactivations := at.deactivations
 	for _, aura := range auras {
-		if !aura.active {
+		if !at.stillActive(aura, deactivations) {
 			continue
 		}
 		aura.OnPeriodicDamageTaken(aura, sim, spell, result)
@@ -1154,9 +1169,10 @@ func (at *auraTracker) OnHealDealt(sim *Simulation, spell *Spell, result *SpellR
 	}
 	var stack [dispatchStackLen]*Aura
 	auras := at.beginDispatch(&stack, at.onHealDealtAuras)
+	deactivations := at.deactivations
 	for _, aura := range auras {
 		// this check is to handle a case where auras are deactivated during iteration.
-		if !aura.active {
+		if !at.stillActive(aura, deactivations) {
 			continue
 		}
 		aura.OnHealDealt(aura, sim, spell, result)
@@ -1169,9 +1185,10 @@ func (at *auraTracker) OnHealTaken(sim *Simulation, spell *Spell, result *SpellR
 	}
 	var stack [dispatchStackLen]*Aura
 	auras := at.beginDispatch(&stack, at.onHealTakenAuras)
+	deactivations := at.deactivations
 	for _, aura := range auras {
 		// this check is to handle a case where auras are deactivated during iteration.
-		if !aura.active {
+		if !at.stillActive(aura, deactivations) {
 			continue
 		}
 		aura.OnHealTaken(aura, sim, spell, result)
@@ -1189,8 +1206,9 @@ func (at *auraTracker) OnPeriodicHealDealt(sim *Simulation, spell *Spell, result
 	}
 	var stack [dispatchStackLen]*Aura
 	auras := at.beginDispatch(&stack, at.onPeriodicHealDealtAuras)
+	deactivations := at.deactivations
 	for _, aura := range auras {
-		if !aura.active {
+		if !at.stillActive(aura, deactivations) {
 			continue
 		}
 		aura.OnPeriodicHealDealt(aura, sim, spell, result)
@@ -1203,8 +1221,9 @@ func (at *auraTracker) OnPeriodicHealTaken(sim *Simulation, spell *Spell, result
 	}
 	var stack [dispatchStackLen]*Aura
 	auras := at.beginDispatch(&stack, at.onPeriodicHealTakenAuras)
+	deactivations := at.deactivations
 	for _, aura := range auras {
-		if !aura.active {
+		if !at.stillActive(aura, deactivations) {
 			continue
 		}
 		aura.OnPeriodicHealTaken(aura, sim, spell, result)
@@ -1218,8 +1237,9 @@ func (at *auraTracker) OnEncounterStart(sim *Simulation) {
 	}
 	var stack [dispatchStackLen]*Aura
 	auras := at.beginDispatch(&stack, at.onEncounterStartAuras)
+	deactivations := at.deactivations
 	for _, aura := range auras {
-		if !aura.active {
+		if !at.stillActive(aura, deactivations) {
 			continue
 		}
 		aura.OnEncounterStart(aura, sim)
@@ -1233,8 +1253,9 @@ func (at *auraTracker) OnTargetDies(sim *Simulation, target *Unit) {
 	}
 	var stack [dispatchStackLen]*Aura
 	auras := at.beginDispatch(&stack, at.onTargetDiesAuras)
+	deactivations := at.deactivations
 	for _, aura := range auras {
-		if !aura.active {
+		if !at.stillActive(aura, deactivations) {
 			continue
 		}
 		aura.OnTargetDies(aura, sim, target)
@@ -1248,8 +1269,9 @@ func (at *auraTracker) OnKill(sim *Simulation, target *Unit) {
 	}
 	var stack [dispatchStackLen]*Aura
 	auras := at.beginDispatch(&stack, at.onKillAuras)
+	deactivations := at.deactivations
 	for _, aura := range auras {
-		if !aura.active {
+		if !at.stillActive(aura, deactivations) {
 			continue
 		}
 		aura.OnKill(aura, sim, target)

@@ -36,40 +36,9 @@ type ProcHandler func(sim *Simulation, spell *Spell, result *SpellResult)
 type ProcExtraCondition func(sim *Simulation, spell *Spell, result *SpellResult) bool
 
 type ProcTrigger struct {
-	Name               string
-	ActionID           ActionID
-	MetricsActionID    ActionID
-	Duration           time.Duration
-	Callback           AuraCallback
-	ProcMask           ProcMask
-	ProcMaskExclude    ProcMask
-	HearsCountedSwings bool // A hit flagged SpellFlagCountsAsSwing that the mask would not hear reaches it, and the manager, as a main-hand auto attack.
-	SpellFlags         SpellFlag
-	SpellFlagsExclude  SpellFlag
-	Outcome            HitOutcome
-	RequireDamageDealt bool
+	// The fields a hit reads come first, in the order the checks read them, so a listener's checks
+	// touch few cache lines.
 
-	// The trigger must be a spell with a damage component: a hit that deals damage, or the landed
-	// cast of a spell with a DoT, whose application deals none. A DoT counts whether or not its
-	// ticks deal damage, and a hit absorbed to 0 from a spell without one does not count.
-	RequireDamageComponent bool
-
-	ProcChance          float64
-	DPM                 *DynamicProcManager
-	ICD                 time.Duration
-	Handler             ProcHandler
-	TriggerImmediately  bool       // If false (default), the handler will be called one spell batch window later for improved realism.
-	ClassSpellMask      int64      // The sim's own custom spell masks, not from the game files.
-	ClassFlags          ClassFlags // The spells this trigger fires on (EffectSpellClassMask in the game files); with ClassSpellMask, both must match.
-	ProcSpellClassFlags ClassFlags // The proccing spell's class flags, which proc chance talents match (e.g. Improved Poisons on Instant Poison).
-	Caster              *Unit      // Whose proc chance mods apply, when not the aura's unit (e.g. Judgement of Light on the target).
-	ClassSpellsOnly     bool       // Corresponds to the Only Proc From Class Abilities flag, e.g. https://www.wowhead.com/forever/spell=32106/lesser-spell-blasting
-	ExtraCondition      ProcExtraCondition
-
-	// The Can Proc From Procs attribute (Attributes[3] 0x4000000): the listener also fires on hits
-	// from spells flagged SpellFlagProc. Without it a proc's hits are invisible to this listener,
-	// which is how the game treats every talent, set bonus and Equip effect by default.
-	CanProcFromProcs bool
 	// A weapon proc: a "Chance on hit" item effect (ItemEffect.TriggerType 2) or a combat enchant
 	// (SpellItemEnchantment.Effect 1, e.g. Mongoose, Crusader, poisons, imbues).
 	// The game casts these off every melee or ranged hit that lacks SpellFlagSuppressWeaponProcs,
@@ -79,6 +48,40 @@ type ProcTrigger struct {
 	// cast it (R-0040).
 	// Which hand's hits qualify is still the DPM's or ProcMask's job.
 	IsWeaponProc bool
+	// The Can Proc From Procs attribute (Attributes[3] 0x4000000): the listener also fires on hits
+	// from spells flagged SpellFlagProc. Without it a proc's hits are invisible to this listener,
+	// which is how the game treats every talent, set bonus and Equip effect by default.
+	CanProcFromProcs   bool
+	ClassSpellsOnly    bool // Corresponds to the Only Proc From Class Abilities flag, e.g. https://www.wowhead.com/forever/spell=32106/lesser-spell-blasting
+	HearsCountedSwings bool // A hit flagged SpellFlagCountsAsSwing that the mask would not hear reaches it, and the manager, as a main-hand auto attack.
+	ProcMask           ProcMask
+	ProcMaskExclude    ProcMask
+	SpellFlags         SpellFlag
+	SpellFlagsExclude  SpellFlag
+	ClassSpellMask     int64      // The sim's own custom spell masks, not from the game files.
+	ClassFlags         ClassFlags // The spells this trigger fires on (EffectSpellClassMask in the game files); with ClassSpellMask, both must match.
+	Outcome            HitOutcome
+	RequireDamageDealt bool
+
+	// The trigger must be a spell with a damage component: a hit that deals damage, or the landed
+	// cast of a spell with a DoT, whose application deals none. A DoT counts whether or not its
+	// ticks deal damage, and a hit absorbed to 0 from a spell without one does not count.
+	RequireDamageComponent bool
+
+	TriggerImmediately  bool // If false (default), the handler will be called one spell batch window later for improved realism.
+	ExtraCondition      ProcExtraCondition
+	Caster              *Unit // Whose proc chance mods apply, when not the aura's unit (e.g. Judgement of Light on the target).
+	ProcChance          float64
+	ProcSpellClassFlags ClassFlags // The proccing spell's class flags, which proc chance talents match (e.g. Improved Poisons on Instant Poison).
+	Handler             ProcHandler
+	ICD                 time.Duration
+	DPM                 *DynamicProcManager
+
+	Name            string
+	ActionID        ActionID
+	MetricsActionID ActionID
+	Duration        time.Duration
+	Callback        AuraCallback
 }
 
 // The game's rule for whether a hit may reach a listener at all, before the proc flags are
@@ -184,12 +187,19 @@ type deferredProc struct {
 
 // One trigger's state, shared by the callbacks it sets on its aura.
 type procListener struct {
-	config       ProcTrigger
 	unit         *Unit
-	icdOwner     *Unit
-	icd          Cooldown
 	dpm          *DynamicProcManager
+	icd          Cooldown
+	dealtRejects SpellFlag   // A caster's hit with any of these flags fails the spell checks.
+	takenRejects SpellFlag   // A target's hit with any of these flags fails them.
+	hearsMask    ProcMask    // A hit whose mask misses this one fails them, when it is not 0.
+	config       ProcTrigger // Its leading fields share a cache line with the ones above, which a hit reads too.
+	icdOwner     *Unit
 	freeDeferred []*deferredProc
+}
+
+func (pl *procListener) passesQuickReject(spell *Spell, rejects SpellFlag) bool {
+	return spell.Flags&rejects == 0 && (pl.hearsMask == ProcMaskUnknown || spell.ProcMask&pl.hearsMask != 0)
 }
 
 func (pl *procListener) icdBlocks(sim *Simulation) bool {
@@ -297,16 +307,31 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 		procAura.Dpm = config.DPM
 	}
 
+	// A quick reject of the hits matchesSpell turns down by their flags or mask alone, ahead of it:
+	// the excluded flags, Suppress Weapon Procs on a weapon proc and SpellFlagProc on a listener that
+	// cannot proc from procs, which canProcFrom reads so on a hit that is no tick.
+	rejects := config.SpellFlagsExclude
+	if config.IsWeaponProc {
+		rejects |= SpellFlagSuppressWeaponProcs
+	} else if !config.CanProcFromProcs {
+		rejects |= SpellFlagProc
+	}
+	pl.dealtRejects = rejects | SpellFlagSuppressCasterProcs
+	pl.takenRejects = rejects | SpellFlagSuppressTargetProcs
+	if !config.HearsCountedSwings {
+		pl.hearsMask = config.ProcMask
+	}
+
 	// The caster's procs skip a spell flagged Suppress Caster Procs, its cast included, and the target's
 	// skip one flagged Suppress Target Procs. The hit still reaches every other listener, rage and health
 	// included.
 	dealt := func(_ *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
-		if !spell.Flags.Matches(SpellFlagSuppressCasterProcs) && pl.config.matchesSpell(spell, false) {
+		if pl.passesQuickReject(spell, pl.dealtRejects) && pl.config.matchesSpell(spell, false) {
 			pl.onHit(sim, spell, result)
 		}
 	}
 	taken := func(_ *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
-		if !spell.Flags.Matches(SpellFlagSuppressTargetProcs) && pl.config.matchesSpell(spell, false) {
+		if pl.passesQuickReject(spell, pl.takenRejects) && pl.config.matchesSpell(spell, false) {
 			pl.onHit(sim, spell, result)
 		}
 	}
