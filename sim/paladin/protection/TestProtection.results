@@ -75,10 +75,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-AegisoftheScarletCommander-7726"
  value: {
-  dps: 369.13784
-  tps: 1190.693
-  dtps: 352.63547
-  hps: 34.593
+  dps: 370.66827
+  tps: 1197.83258
+  dtps: 352.30361
+  hps: 33.10669
  }
 }
 dps_results: {
@@ -1227,10 +1227,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-GirdleofExtractedAnswers-276742"
  value: {
-  dps: 378.60431
-  tps: 1204.70002
-  dtps: 337.03693
-  hps: 34.42958
+  dps: 378.33237
+  tps: 1204.3603
+  dtps: 326.7543
+  hps: 34.08415
  }
 }
 dps_results: {
@@ -1497,10 +1497,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-IronShieldSpike-43"
  value: {
-  dps: 375.87287
-  tps: 1202.32766
-  dtps: 326.04903
-  hps: 34.80911
+  dps: 375.38588
+  tps: 1198.97963
+  dtps: 319.51066
+  hps: 34.72439
  }
 }
 dps_results: {
@@ -1875,10 +1875,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-MithrilShieldSpike-463"
  value: {
-  dps: 377.09774
-  tps: 1204.53241
-  dtps: 326.04903
-  hps: 34.80911
+  dps: 376.7806
+  tps: 1201.49013
+  dtps: 319.51066
+  hps: 34.72439
  }
 }
 dps_results: {
@@ -2694,10 +2694,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-ThoriumShieldSpike-1704"
  value: {
-  dps: 378.15336
-  tps: 1206.43253
-  dtps: 326.04903
-  hps: 34.80911
+  dps: 377.98369
+  tps: 1203.65569
+  dtps: 319.51066
+  hps: 34.72439
  }
 }
 dps_results: {

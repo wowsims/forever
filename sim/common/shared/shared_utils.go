@@ -769,6 +769,11 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 			return
 		}
 		boundSpell = spell
+		// Proc-trigger damage with no defense type rolls no hit table and never crits (EV-0296).
+		if effect.Aura == dbcenums.A_PROC_TRIGGER_DAMAGE && damage.DefenseTypeCore() == core.DefenseTypeNone {
+			hitOutcome, applicationOutcome = spell.OutcomeAlwaysHit, spell.OutcomeAlwaysHit
+			return
+		}
 		if alwaysHits {
 			hitOutcome, applicationOutcome = casterDamageOutcome(spell, damage.CannotCrit()), spell.OutcomeAlwaysHit
 			return
