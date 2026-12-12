@@ -31,8 +31,8 @@ export const OffensiveTalents = PresetUtils.makePresetTalents('Offensive', Saved
 
 export const BalancedTalents = PresetUtils.makePresetTalents('Balanced', SavedTalents.create({ talentsString: '05-05050005-150531120300001351' }));
 
-// Measured on each Pre-BiS gear set with its talents and the preset rotation, against the default target with no
-// creature type, on the default healing (TestPreBiSEp): 0.6 x the threat weights (Strength = 1) plus 1.15 x the TMI
+// Measured on each Pre-BiS gear set with its talents and the preset rotation, against the sim tests' default target with
+// no creature type, on the healing model TestPreBiSEp sets: 0.6 x the threat weights (Strength = 1) plus 1.15 x the TMI
 // weights (Stamina = 1). Both sets sit at or past the 8% hit cap, and hit is its value past it. Block rating measures
 // within noise of zero on both. ArmorNoMods weighs as Armor. The healing model's Inspiration scales only Armor, and the
 // two measure less than 0.01 apart.
@@ -130,22 +130,21 @@ export const DefaultConsumables = ConsumesSpec.create({
 	offensivePotId: Consumables.MajorFrenzyPotion.id,
 });
 
-// Classic Era Molten Core logs: the healing that lands on the main tank, overhealing included, comes to 2.4 x
-// its damage taken, in heals about 0.3 s apart, 1.5% of it as absorbs. The HPS is lower than that: at 985 the
-// Balanced Pre-BiS gear dies in about 10% of fights against the default target. The Inspiration uptime is not from
-// the logs.
+// The healing Ancient of Decay's tanks receive, overhealing included (EV-0287). The default target deals only his melee,
+// so the HPS is a warrior's healing per damage taken in those logs times what this spec takes from the default target.
+// These defaults die in about 10% of fights.
 export const OtherDefaults: Partial<SimUIOtherDefaults> = {
 	profession1: Profession.Engineering,
 	profession2: Profession.Blacksmithing,
 	race: Race.RaceOrc,
 	distanceFromTarget: 0,
 	healingModel: HealingModel.create({
-		hps: 985,
-		cadenceSeconds: 0.3,
-		cadenceVariation: 0.64,
-		absorbFrac: 0.015,
+		hps: 750,
+		cadenceSeconds: 0.7,
+		cadenceVariation: 1.4,
+		absorbFrac: 0.04,
 		burstWindow: 6,
-		inspirationUptime: 0.25,
+		inspirationUptime: 0.7,
 	}),
 };
 

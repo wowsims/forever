@@ -197,6 +197,12 @@ export class Encounter {
 		const { targets, zoneId, areaTypes } = presetChanges(this.sim.db, preset);
 		this.set({ targets });
 		if (zoneId && areaTypes) this.setAreaTypes(areaTypes, zoneId);
+		const healingModel = preset.healingModel;
+		if (healingModel) {
+			for (const player of this.sim.raid.getActivePlayers()) {
+				if (player.playerSpec.isTankSpec) player.setHealingModel(healingModel);
+			}
+		}
 	}
 
 	applyPresetTarget(preset: PresetTarget, index: number) {
@@ -254,8 +260,7 @@ export class Encounter {
 	}
 
 	static defaultTargetProto(): TargetProto {
-		// Copy default raid target used as fallback for missing DB.
-		// https://github.com/wowsims/forever/blob/3570c4fcf1a4e2cd81926019d4a1b3182f613de1/sim/encounters/register_all.go#L24
+		// The database's Raid Target (sim/encounters/register_all.go) with BlockValue 54, the fallback when the database is missing.
 		return TargetProto.create({
 			id: 31146,
 			name: 'Raid Target',
@@ -263,14 +268,14 @@ export class Encounter {
 			mobType: MobType.MobTypeUnknown,
 			stats: Stats.fromMap({
 				[Stat.StatArmor]: 3731,
-				[Stat.StatAttackPower]: 320,
+				[Stat.StatAttackPower]: 450,
 				[Stat.StatBlockValue]: 54,
 				[Stat.StatHealth]: 1428900,
 			}).asProtoArray(),
-			minBaseDamage: 6260,
-			damageSpread: 0.5,
+			minBaseDamage: 6780,
+			damageSpread: 0.116,
 			tankIndex: 0,
-			swingSpeed: 2,
+			swingSpeed: 3,
 			suppressDodge: false,
 			parryHaste: true,
 			canCrush: true,
