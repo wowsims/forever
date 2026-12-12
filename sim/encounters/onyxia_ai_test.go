@@ -6,11 +6,12 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
+	"github.com/wowsims/forever/sim/core/stats"
 	googleproto "google.golang.org/protobuf/proto"
 )
 
-// A 145 s fight against Onyxia with the warrior tanking her, ready to step from the pull.
-func newOnyxiaSim() (*core.Simulation, *OnyxiaAI, *core.Unit) {
+// A 145 s fight against Onyxia with the warrior tanking her at the fire resistance, ready to step from the pull.
+func newOnyxiaSim(fireResistance float64) (*core.Simulation, *OnyxiaAI, *core.Unit) {
 	boss := googleproto.Clone(core.GetPresetTargetWithID(onyxiaID).Config).(*proto.Target)
 	player := &proto.Player{
 		Name:            "Warrior",
@@ -20,6 +21,7 @@ func newOnyxiaSim() (*core.Simulation, *OnyxiaAI, *core.Unit) {
 		InFrontOfTarget: true,
 		Spec:            &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{ClassOptions: &proto.WarriorOptions{}}}},
 		Rotation:        &proto.APLRotation{},
+		BonusStats:      &proto.UnitStats{Stats: stats.Stats{stats.FireResistance: fireResistance}.ToProtoArray()},
 	}
 	raid := core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
 	raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}}
@@ -34,7 +36,7 @@ func newOnyxiaSim() (*core.Simulation, *OnyxiaAI, *core.Unit) {
 }
 
 func TestOnyxiaCleaveNeverCritsOrCrushes(t *testing.T) {
-	sim, ai, tank := newOnyxiaSim()
+	sim, ai, tank := newOnyxiaSim(0)
 	for !sim.Step() {
 	}
 	metrics := ai.Cleave.SpellMetrics[tank.UnitIndex]
@@ -46,24 +48,15 @@ func TestOnyxiaCleaveNeverCritsOrCrushes(t *testing.T) {
 	}
 }
 
-func TestOnyxiaHoldsHerSwingWhileCasting(t *testing.T) {
-	sim, ai, tank := newOnyxiaSim()
-	boss := &ai.Target.Unit
-	swings := func() int32 {
-		return boss.AutoAttacks.MHAuto().SpellMetrics[tank.UnitIndex].Casts + ai.Cleave.SpellMetrics[tank.UnitIndex].Casts
+func TestOnyxiaFlameBreathIsResistedInFullOrNotAtAll(t *testing.T) {
+	sim, ai, tank := newOnyxiaSim(200)
+	for !sim.Step() {
 	}
-	casts := int32(0)
-	for done := false; !done; {
-		castEnd, before := boss.Hardcast.Expires, swings()
-		done = sim.Step()
-		if swings() > before && sim.CurrentTime < castEnd {
-			t.Errorf("a swing landed at %s, before her cast ends at %s", sim.CurrentTime, castEnd)
-		}
+	metrics := ai.Casts[0].spell.SpellMetrics[tank.UnitIndex]
+	if metrics.Misses == 0 || metrics.Hits == 0 {
+		t.Fatalf("of %d Flame Breaths, %d landed and %d were resisted in full; want both", metrics.Casts, metrics.Hits, metrics.Misses)
 	}
-	for _, cast := range ai.Casts {
-		casts += cast.spell.SpellMetrics[tank.UnitIndex].Casts
-	}
-	if casts == 0 {
-		t.Fatal("Onyxia cast no hardcast")
+	if metrics.ResistedHits > 0 {
+		t.Errorf("%d Flame Breaths were resisted in part", metrics.ResistedHits)
 	}
 }

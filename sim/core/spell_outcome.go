@@ -527,8 +527,8 @@ func (spell *Spell) outcomeEnemyMeleeWhite(sim *Simulation, result *SpellResult,
 	}
 }
 
-// An enemy's melee special: missed, dodged, parried or blocked as a swing is, and it never crushes or
-// crits (EV-0294).
+// An enemy's melee special: missed, dodged, parried or blocked as a swing is, the dual-wield miss
+// included, and it never crushes or crits (EV-0294).
 func (spell *Spell) OutcomeEnemyMeleeSpecial(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
 	roll := sim.RandomFloat("Enemy Special Hit Table")
 	chance := 0.0
@@ -550,6 +550,18 @@ func (spell *Spell) OutcomeEnemySpellHit(sim *Simulation, result *SpellResult, a
 		}
 	}
 	spell.OutcomeAlwaysHit(sim, result, attackTable)
+}
+
+// An enemy's binary spell: the target's resistance resists it in full or not at all, then it lands as
+// OutcomeEnemySpellHit does (EV-0294).
+func (spell *Spell) OutcomeEnemyBinarySpellHit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+	if !spell.MagicHitCheck(sim, attackTable) {
+		result.Outcome = OutcomeMiss
+		spell.SpellMetrics[result.Target.UnitIndex].Misses++
+		result.Damage = 0
+		return
+	}
+	spell.OutcomeEnemySpellHit(sim, result, attackTable)
 }
 
 func (spell *Spell) GetPhysicalMissChance(attackTable *AttackTable) float64 {

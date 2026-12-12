@@ -1,6 +1,7 @@
 package encounters
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
@@ -11,8 +12,7 @@ import (
 
 const onyxiaID int32 = 10184
 
-// Her spells' damage is a share of the level's creature spell damage, times the modifier her raid's
-// tuning gives it (EV-0294).
+// Her spells' damage is a share of the level's creature spell damage, times the modifier the logs read (EV-0294).
 const onyxiaSpellDamageMod = 1.1
 
 // When each cast first comes ready and how long after one begins the next does, drawn evenly between
@@ -22,7 +22,7 @@ var (
 	onyxiaFlameBreathGap   = [2]float64{13.35, 23}
 	onyxiaWingBuffetFirst  = [2]float64{11.7, 20.7}
 	onyxiaWingBuffetGap    = [2]float64{17, 31.6}
-	onyxiaCleaveFirst      = [2]float64{2.5, 6.5} // Then the row's cooldown, and the swing after it.
+	onyxiaCleaveFirst      = [2]float64{2.5, 6.5} // Then the spell's cooldown, and the swing after it.
 )
 
 func addOnyxia() {
@@ -35,8 +35,7 @@ func addOnyxia() {
 			MobType:   proto.MobType_MobTypeDragonkin,
 			TankIndex: 0,
 
-			// Her first ground phase, one tank, no swaps. Health, armor and attack power as the logs
-			// read them, her swing before armor in EV-0287 and her swing speed in EV-0294.
+			// Her first ground phase on one tank (EV-0294); her swing before armor in EV-0287.
 			Stats: stats.Stats{
 				stats.Health:      6_044_247,
 				stats.Armor:       3731,
@@ -111,20 +110,30 @@ func (ai *OnyxiaAI) Initialize(target *core.Target, _ *proto.Target) {
 	}
 }
 
-// One of her hardcasts on her tank: blocked only by a tank that blocks spells, never dodged, parried or
-// crit, and resisted in part when it is not physical (EV-0294).
+// One of her hardcasts on her tank: blocked only by a tank that blocks spells, never dodged, parried
+// or crit, and a magic one resisted in full or not at all (EV-0294).
 func (ai *OnyxiaAI) registerCast(row *spelldata.Spell, first, gap [2]float64) onyxiaCast {
 	boss := &ai.Target.Unit
 	ready := boss.NewTimer()
 	damage := row.DamageEffect()
-	average := damage.Percent() * core.CreatureStatsByLevel[ai.Target.Level].SpellDamage * onyxiaSpellDamageMod
+	creature, ok := core.CreatureStatsByLevel[ai.Target.Level]
+	if !ok {
+		panic(fmt.Sprintf("Onyxia: no creature stats at level %d", ai.Target.Level))
+	}
+	average := damage.Percent() * creature.SpellDamage * onyxiaSpellDamageMod
 	spread := average * damage.Variance / 2
+	binary := !row.SpellSchool().Matches(core.SpellSchoolPhysical)
+	flags := core.SpellFlag(0)
+	if binary {
+		flags = core.SpellFlagBinary
+	}
 
 	spell := boss.RegisterSpell(core.SpellConfig{
 		ActionID:    core.ActionID{SpellID: row.ID},
 		SpellSchool: row.SpellSchool(),
 		DefenseType: core.DefenseTypeMagic,
 		ProcMask:    core.ProcMaskSpellDamage,
+		Flags:       flags,
 
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
@@ -142,14 +151,18 @@ func (ai *OnyxiaAI) registerCast(row *spelldata.Spell, first, gap [2]float64) on
 
 		ApplyEffects: func(sim *core.Simulation, tank *core.Unit, spell *core.Spell) {
 			baseDamage := sim.RollWithLabel(average-spread, average+spread, "Onyxia Spell Damage")
-			spell.CalcAndDealDamage(sim, tank, baseDamage, spell.OutcomeEnemySpellHit)
+			outcome := spell.OutcomeEnemySpellHit
+			if binary {
+				outcome = spell.OutcomeEnemyBinarySpellHit
+			}
+			spell.CalcAndDealDamage(sim, tank, baseDamage, outcome)
 		},
 	})
 	return onyxiaCast{spell: spell, ready: ready, first: first}
 }
 
 func rollSeconds(sim *core.Simulation, between [2]float64, label string) time.Duration {
-	return core.DurationFromSeconds(between[0] + sim.RandomFloat(label)*(between[1]-between[0]))
+	return core.DurationFromSeconds(sim.RollWithLabel(between[0], between[1], label))
 }
 
 func (ai *OnyxiaAI) Reset(sim *core.Simulation) {
@@ -164,7 +177,9 @@ func (ai *OnyxiaAI) ExecuteCustomRotation(sim *core.Simulation) {
 	boss := &ai.Target.Unit
 	tank := boss.CurrentTarget
 	if tank == nil {
-		tank = &ai.Target.Env.Raid.Parties[0].Players[0].GetCharacter().Unit
+		// Her breath and wings reach only the cone in front of her, where her tank stands.
+		boss.ExtendGCDUntil(sim, sim.CurrentTime+core.BossGCD)
+		return
 	}
 
 	nextReady := core.NeverExpires
@@ -175,5 +190,8 @@ func (ai *OnyxiaAI) ExecuteCustomRotation(sim *core.Simulation) {
 		}
 		nextReady = min(nextReady, cast.ready.ReadyAt())
 	}
-	boss.ExtendGCDUntil(sim, max(sim.CurrentTime+time.Millisecond, nextReady))
+	if nextReady <= sim.CurrentTime {
+		nextReady = sim.CurrentTime + core.BossGCD
+	}
+	boss.ExtendGCDUntil(sim, nextReady)
 }

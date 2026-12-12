@@ -1,8 +1,9 @@
 # EV-0294: Onyxia's first ground phase on her tank
 
-- Claim: In her first ground phase Onyxia swings every 2.5 s and holds the swing through her casts, her Cleave adds its
-  row's points at her level and never crushes or crits, and Flame Breath and Wing Buffet deal 1.1 times their share of
-  the level's creature spell damage, on timers the game files do not state.
+- Claim: In her first ground phase Onyxia swings every 2.5 s and holds the swing through her casts, her Cleave adds the
+  points its spell states at her level and never crushes or crits, and Flame Breath and Wing Buffet deal 1.1 times their
+  share of the level's creature spell damage, on timers the game files do not state; Flame Breath is resisted in full or
+  not at all.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), 40 Onyxia kills listed at the end. The game files rows
   are Cleave 19983, Flame Breath 18435 and Wing Buffet 18500, and ExpectedStat level 63, on build 1.60.1.71346 with
   hotfixes to push 115019.
@@ -14,9 +15,9 @@
 ## Method
 
 Phase 1 runs from the pull until she drops to 65% health and lifts off. Her main tank is the player she swings at most
-in it. Count her casts by their `begincast` event where one exists, and her hits on the main tank by `hitType`. Read
-swings before armor from `unmitigatedAmount` (EV-0275), and her attack power from the white hits on her, as EV-0287
-does.
+in it. Count her casts by their `begincast` event where one exists, and her hits on the main tank by `hitType`, all of
+it from the pull to 65% health. Take the damage ranges over the whole kill and every target. Read swings before armor
+from `unmitigatedAmount` (EV-0275), and her attack power from the white hits on her, as EV-0287 does.
 
 | Phase 1                     | Kills |     p10 |  Median |     p90 |
 | --------------------------- | ----: | ------: | ------: | ------: |
@@ -24,6 +25,7 @@ does.
 | Main tank's share of swings |    40 |         |    100% |         |
 
 - Tank swaps: none in 36 of the 40 kills.
+- Health and armor: her health reads 6,044,247 and her armor 3,731 before debuffs.
 - Her swing: the common gaps are 2.5 s, 3.0 s under Thunder Clap and 1.5 to 1.8 s after a parry.
 
 ## Casts
@@ -34,8 +36,9 @@ does.
 | Flame Breath 18435 |  2 s |         11.0 / 16.6 / 20.3 s | 12.15 / 13.35 / 18.19 / 23.0 / 25.5 s |        3.1 |
 | Wing Buffet 18500  |  1 s |         11.7 / 16.6 / 20.7 s |   16.95 / 17.0 / 24.3 / 31.6 / 35.2 s |        2.4 |
 
-- Cleave: the row's 6 s category cooldown is the shortest gap, and the Cleave replaces the next swing after it.
-- Flame Breath and Wing Buffet: the rows state no cooldown, so the gaps come from these logs.
+- Cleave: the spell's 6 s category cooldown is the shortest gap, and the Cleave replaces the next swing after it. Its
+  first cooldown drawn from 2.5 to 6.5 s, then the swing after it, gives first uses like the logs'.
+- Flame Breath and Wing Buffet: the spells state no cooldown, so the gaps come from these logs.
 - Swings during a cast: none of 548 Flame Breath and Wing Buffet casts has a swing landing inside it. The next swing
   comes a median 2.3 to 2.5 s after the cast ends, so the cast restarts the swing timer.
 - Tail Sweep: it never hits the main tank, so it is left out.
@@ -50,28 +53,30 @@ A creature spell effect whose `EffectBonusCoefficient` is 1 deals `EffectBasePoi
 | Flame Breath 18435 | 180%, variance 0.250 |      5,862 to 7,535 |   5,862 to 7,532 |  848 |
 | Wing Buffet 18500  | 120%, variance 0.499 |      3,352 to 5,579 |   3,321 to 5,571 |  228 |
 
-- Modifier: 1.1 fits both rows. Her map's difficulty rows name no content tuning, so the modifier is read from the logs.
-- Cleave: the row is weapon damage plus 50 points and 5 per level, 365 at level 63. Cleave reads 365 to 385 above her
-  swing at every attack power, minimum to minimum, with no modifier on the points.
+- Modifier: 1.1 fits both spells. One Wing Buffet of 228 reads 1% under the formula's minimum. Her map's difficulty rows
+  name no content tuning, so the modifier is read from the logs.
+- Cleave: the spell is weapon damage plus 50 points and 5 per level, 365 at level 63. Cleave reads 365 to 385 above her
+  swing at every attack power, minimum to minimum, with no modifier on the points. The swing minimums at 246 and 450
+  attack power are EV-0287's.
 
-| Attack power | Cleaves | Cleave min / median | Swings | Swing min / median | Min difference |
-| -----------: | ------: | ------------------: | -----: | -----------------: | -------------: |
-|          246 |     687 |       8,108 / 8,497 |  1,914 |      7,738 / 8,084 |            370 |
-|          314 |      24 |       8,575 / 8,877 |     76 |      8,190 / 8,565 |            385 |
-|          382 |      48 |       9,000 / 9,371 |    148 |      8,635 / 8,998 |            365 |
-|          450 |     233 |       9,393 / 9,748 |    561 |      9,022 / 9,363 |            371 |
+| Attack power | Cleaves | Cleave min | Swing min | Min difference |
+| -----------: | ------: | ---------: | --------: | -------------: |
+|          246 |     687 |      8,108 |     7,738 |            370 |
+|          314 |      24 |      8,575 |     8,190 |            385 |
+|          382 |      48 |      9,000 |     8,635 |            365 |
+|          450 |     233 |      9,393 |     9,022 |            371 |
 
 ## Outcomes on the main tank
 
-| Ability      | Warrior                    | Paladin                    | Druid         |
-| ------------ | -------------------------- | -------------------------- | ------------- |
-| Cleave       | 160: 94 blocked, 0 crushed | 131: 58 blocked, 0 crushed | 59: 0 crushed |
-| Flame Breath | 72: 0 blocked              | 60: 17 blocked             | 26: 0 blocked |
-| Wing Buffet  | 49: 0 blocked              | 40: 8 blocked              | 20: 0 blocked |
+| Ability      | Warrior                     | Paladin                    | Druid          |
+| ------------ | --------------------------- | -------------------------- | -------------- |
+| Cleave       | 346: 211 blocked, 0 crushed | 208: 89 blocked, 0 crushed | 127: 0 crushed |
+| Flame Breath | 155: 0 blocked              | 93: 27 blocked             | 57: 0 blocked  |
+| Wing Buffet  | 104: 0 blocked              | 65: 15 blocked             | 38: 0 blocked  |
 
-- Cleave: it is missed, dodged, parried and blocked, and none of 684 Cleaves on any tank crushes or crits.
+- Cleave: it is missed, dodged, parried and blocked, and none of 739 Cleave hits on any player crushes or crits.
 - Flame Breath and Wing Buffet: only paladins block them, and nothing dodges or parries them.
-- Flame Breath: 21% of hits on the main tank are partly resisted.
+- Flame Breath: 65 of 305 breaths on the main tank are resisted in full, and none in part.
 
 ## Reports
 
