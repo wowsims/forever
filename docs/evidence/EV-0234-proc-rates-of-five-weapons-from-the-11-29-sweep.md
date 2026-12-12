@@ -82,7 +82,7 @@ bxrzpqBVNQFZwjmT 1-3; cmFqbBM3XVGgLQHd 1-6; hZ8LV7Q1aNBCkw6m 1-5.
 - Count: §Count of the 2026-11-05 to 2026-12-08 reports
 
 1,936 procs on 11,671 rolling hits, 6 wearers, 10 runs, in the main hand: all hits 2.93 [2.85, 3.02]. The rate is all
-hits, which the one-hand white rate agrees with. The specials stay under 50 procs. Observed: every wearer is a shaman.
+hits, which the one-hand white rate agrees with. Observed: every wearer is a shaman.
 One-hand white: 2.85 [2.62, 3.11], 550 procs on 3,406 lone units, 6 wearers. Specials: none. No paladin wears it in the
 count. Direct: window [-12, 100] ms, median 0 ms, 98th percentile 1 ms, 462 isolated hits. Left out: 5 of 15 runs in Cat
 or Bear Form. Reports from 2026-11-16 to 2026-11-29.
