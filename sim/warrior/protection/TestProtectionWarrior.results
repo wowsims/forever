@@ -66,10 +66,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-AegisoftheScarletCommander-7726"
  value: {
-  dps: 571.15385
-  tps: 1923.88206
-  dtps: 357.38847
-  hps: 46.83527
+  dps: 569.50308
+  tps: 1920.87127
+  dtps: 357.06623
+  hps: 46.76749
  }
 }
 dps_results: {
@@ -1398,10 +1398,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-GirdleofExtractedAnswers-276742"
  value: {
-  dps: 576.30925
-  tps: 1923.78417
-  dtps: 350.39577
-  hps: 46.84998
+  dps: 576.62253
+  tps: 1925.73595
+  dtps: 335.86902
+  hps: 46.90305
  }
 }
 dps_results: {
@@ -1686,10 +1686,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-IronShieldSpike-43"
  value: {
-  dps: 561.41708
-  tps: 1871.3407
-  dtps: 337.98579
-  hps: 46.88611
+  dps: 559.5092
+  tps: 1877.64908
+  dtps: 327.20101
+  hps: 46.73361
  }
 }
 dps_results: {
@@ -1965,10 +1965,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-MithrilShieldSpike-463"
  value: {
-  dps: 563.42734
-  tps: 1875.68284
-  dtps: 337.98579
-  hps: 46.88611
+  dps: 561.3995
+  tps: 1881.73212
+  dtps: 327.20101
+  hps: 46.73361
  }
 }
 dps_results: {
@@ -2811,10 +2811,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ThoriumShieldSpike-1704"
  value: {
-  dps: 565.17894
-  tps: 1879.46631
-  dtps: 337.98579
-  hps: 46.88611
+  dps: 563.03326
+  tps: 1885.26104
+  dtps: 327.20101
+  hps: 46.73361
  }
 }
 dps_results: {
@@ -3546,205 +3546,205 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1821.5665
-  tps: 4810.54343
-  dtps: 8300.17208
-  hps: 84.28778
+  dps: 1798.70023
+  tps: 4770.21629
+  dtps: 8301.16933
+  hps: 83.89806
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 702.08966
-  tps: 2316.35339
-  dtps: 344.86441
-  hps: 51.66972
+  dps: 702.58341
+  tps: 2321.89207
+  dtps: 344.29183
+  hps: 51.60194
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 710.45111
-  tps: 2328.0402
-  dtps: 308.78916
-  hps: 64.11
+  dps: 711.70279
+  tps: 2336.80611
+  dtps: 308.64635
+  hps: 63.805
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 783.52738
-  tps: 2285.58584
-  dtps: 12590.90913
+  dps: 782.82734
+  tps: 2282.47725
+  dtps: 12599.23301
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 396.17513
-  tps: 1374.34835
-  dtps: 458.13035
+  dps: 398.2337
+  tps: 1378.78716
+  dtps: 459.34647
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 380.84536
-  tps: 1334.76467
-  dtps: 414.7588
+  dps: 375.54132
+  tps: 1303.13352
+  dtps: 418.18698
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1842.21891
-  tps: 4886.00452
-  dtps: 8300.17208
-  hps: 84.28778
+  dps: 1819.5042
+  tps: 4846.68137
+  dtps: 8301.16933
+  hps: 83.89806
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 723.48662
-  tps: 2398.5267
-  dtps: 344.86441
-  hps: 51.66972
+  dps: 723.95325
+  tps: 2404.22234
+  dtps: 344.29183
+  hps: 51.60194
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 731.48906
-  tps: 2409.20931
-  dtps: 308.78916
-  hps: 64.11
+  dps: 732.96937
+  tps: 2419.01538
+  dtps: 308.64635
+  hps: 63.805
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 798.5705
-  tps: 2343.15857
-  dtps: 12590.90913
+  dps: 797.83816
+  tps: 2339.78103
+  dtps: 12599.23301
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 412.59891
-  tps: 1440.10125
-  dtps: 458.13035
+  dps: 414.47469
+  tps: 1443.80942
+  dtps: 459.34647
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 396.46848
-  tps: 1398.4316
-  dtps: 414.7588
+  dps: 390.32246
+  tps: 1362.87396
+  dtps: 418.18698
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1682.02635
-  tps: 4441.47084
-  dtps: 9126.38126
-  hps: 75.64611
+  dps: 1656.36014
+  tps: 4381.58827
+  dtps: 9127.52525
+  hps: 75.66306
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 729.72116
-  tps: 2413.84468
-  dtps: 373.46128
-  hps: 51.51722
+  dps: 718.13946
+  tps: 2368.88262
+  dtps: 371.7715
+  hps: 51.41556
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 751.7482
-  tps: 2467.72343
-  dtps: 335.30135
-  hps: 64.00833
+  dps: 736.64333
+  tps: 2402.3787
+  dtps: 334.67312
+  hps: 64.11
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 681.37377
-  tps: 2000.66181
-  dtps: 13897.59149
+  dps: 683.9276
+  tps: 2010.56818
+  dtps: 13889.88328
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 418.65167
-  tps: 1467.07121
-  dtps: 512.42912
+  dps: 420.12688
+  tps: 1473.42591
+  dtps: 509.29134
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 404.89299
-  tps: 1419.75758
-  dtps: 486.49505
+  dps: 400.13651
+  tps: 1414.25739
+  dtps: 484.91852
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1701.21684
-  tps: 4513.22795
-  dtps: 9126.38126
-  hps: 75.64611
+  dps: 1675.45758
+  tps: 4453.00376
+  dtps: 9127.52525
+  hps: 75.66306
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 753.02729
-  tps: 2500.75026
-  dtps: 373.46128
-  hps: 51.51722
+  dps: 741.10944
+  tps: 2453.92035
+  dtps: 371.7715
+  hps: 51.41556
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 774.92271
-  tps: 2554.39122
-  dtps: 335.30135
-  hps: 64.00833
+  dps: 759.33707
+  tps: 2486.16547
+  dtps: 334.67312
+  hps: 64.11
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 694.94146
-  tps: 2053.51958
-  dtps: 13897.59149
+  dps: 697.73595
+  tps: 2064.43331
+  dtps: 13889.88328
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 437.00315
-  tps: 1537.00277
-  dtps: 512.42912
+  dps: 438.57723
+  tps: 1543.93285
+  dtps: 509.29134
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 421.90804
-  tps: 1484.98362
-  dtps: 486.49505
+  dps: 417.24884
+  tps: 1480.44429
+  dtps: 484.91852
  }
 }
 dps_results: {
@@ -4170,205 +4170,205 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1828.36035
-  tps: 4831.48086
-  dtps: 8332.59975
-  hps: 83.23278
+  dps: 1818.4039
+  tps: 4817.79858
+  dtps: 8336.21872
+  hps: 83.30056
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 706.22561
-  tps: 2332.68887
-  dtps: 343.32079
-  hps: 50.69944
+  dps: 695.1374
+  tps: 2291.64577
+  dtps: 344.24951
+  hps: 50.66556
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 726.33137
-  tps: 2377.35753
-  dtps: 308.53012
-  hps: 62.05083
+  dps: 712.81878
+  tps: 2318.44369
+  dtps: 309.82394
+  hps: 62.1525
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 787.42982
-  tps: 2296.90752
-  dtps: 12662.6247
+  dps: 784.12911
+  tps: 2289.64611
+  dtps: 12661.91537
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 390.91858
-  tps: 1358.57966
-  dtps: 460.33256
+  dps: 394.43311
+  tps: 1366.06201
+  dtps: 464.20613
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 374.62165
-  tps: 1306.04769
-  dtps: 419.41249
+  dps: 372.16593
+  tps: 1295.03264
+  dtps: 421.96738
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1849.27391
-  tps: 4907.95188
-  dtps: 8332.59975
-  hps: 83.23278
+  dps: 1839.41594
+  tps: 4894.83452
+  dtps: 8336.21872
+  hps: 83.30056
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 727.70729
-  tps: 2415.48926
-  dtps: 343.32079
-  hps: 50.69944
+  dps: 716.11744
+  tps: 2372.05376
+  dtps: 344.24951
+  hps: 50.66556
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 748.041
-  tps: 2461.18117
-  dtps: 308.53012
-  hps: 62.05083
+  dps: 733.83833
+  tps: 2398.67742
+  dtps: 309.82394
+  hps: 62.1525
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 802.61065
-  tps: 2354.98155
-  dtps: 12662.6247
+  dps: 799.28005
+  tps: 2347.60037
+  dtps: 12661.91537
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 406.94971
-  tps: 1422.62363
-  dtps: 460.33256
+  dps: 410.684
+  tps: 1430.69761
+  dtps: 464.20613
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 389.83342
-  tps: 1367.28748
-  dtps: 419.41249
+  dps: 387.09668
+  tps: 1355.09233
+  dtps: 421.96738
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1681.1836
-  tps: 4437.61644
-  dtps: 9151.27956
-  hps: 74.65889
+  dps: 1662.21332
+  tps: 4413.60431
+  dtps: 9146.79562
+  hps: 74.59111
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 727.47343
-  tps: 2392.12383
-  dtps: 374.51666
-  hps: 50.63167
+  dps: 721.22668
+  tps: 2379.70728
+  dtps: 374.28719
+  hps: 50.64861
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 753.08552
-  tps: 2459.33123
-  dtps: 337.37064
+  dps: 744.60385
+  tps: 2431.44344
+  dtps: 337.43003
   hps: 62.35583
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 684.34559
-  tps: 2014.49377
-  dtps: 13977.84071
+  dps: 680.12079
+  tps: 2004.04515
+  dtps: 13965.94142
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 422.30184
-  tps: 1476.02959
-  dtps: 512.97552
+  dps: 419.64365
+  tps: 1474.63993
+  dtps: 510.80476
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 405.80054
-  tps: 1418.10841
-  dtps: 488.87377
+  dps: 403.35661
+  tps: 1424.08535
+  dtps: 486.2368
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1700.07673
-  tps: 4507.59703
-  dtps: 9151.27956
-  hps: 74.65889
+  dps: 1681.40985
+  tps: 4485.20567
+  dtps: 9146.79562
+  hps: 74.59111
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 750.4439
-  tps: 2476.87876
-  dtps: 374.51666
-  hps: 50.63167
+  dps: 744.17041
+  tps: 2464.61206
+  dtps: 374.28719
+  hps: 50.64861
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 776.2884
-  tps: 2545.06909
-  dtps: 337.37064
+  dps: 767.65839
+  tps: 2516.37761
+  dtps: 337.43003
   hps: 62.35583
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 698.11611
-  tps: 2068.17658
-  dtps: 13977.84071
+  dps: 693.83167
+  tps: 2057.44233
+  dtps: 13965.94142
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 440.59613
-  tps: 1545.624
-  dtps: 512.97552
+  dps: 437.87964
+  tps: 1544.37944
+  dtps: 510.80476
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 422.66729
-  tps: 1482.41144
-  dtps: 488.87377
+  dps: 420.4447
+  tps: 1490.29447
+  dtps: 486.2368
  }
 }
 dps_results: {
