@@ -13,14 +13,16 @@
   Light it is clamp((spell level + 32 − caster level) / 20, 0, 1) of the add.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000): the casters' and healers' hits and heals in the
   end-game dungeon runs from 2026-12-01 22:00 to 2026-12-04 22:47 UTC, from 2026-12-05 05:45 to 2026-12-06 20:40 UTC
-  and the 2,468 public runs of 2,500 fetched from 2026-12-09 08:24 to 2026-12-11 UTC, with each one's spell power from its own cast; the paladins' hits of EV-0266's reports; level 60 paladins'
+  and the 2,468 public runs of 2,500 fetched from 2026-12-09 08:24 to 2026-12-11 UTC, with each one's spell power from its own cast, and the 997 public runs of the 1,000 newest of these fetched again on
+  2026-12-12 for Fire Nova, Flame Shock, Judgement of Command, Hammer of Wrath, Exorcism, Prayer of Healing and the
+  warlock pets' Firebolt and Lash of Pain; the paladins' hits of EV-0266's reports; level 60 paladins'
   Judgement of Fury hits in the reports from 2026-11-14 to 2026-12-04, counted in the review of #1423. Combat log of
   one level 60 mage on 2026-12-05, 14:58 to 20:42 local time.
 - Game build: the corpus pairs 1.60.1.71139 up to 2026-12-04 22:47 UTC, 1.60.1.71309 from 2026-12-05 05:45 UTC and
   1.60.1.71346 after the 2026-12-08 21:00 UTC hotfix by report date (the 2026-12-09 22:26 UTC push moved pets and tier
   sets only); the paladins' pairs 1.60.1.71139 and 1.60.1.71309; the Judgement of Fury
   floor count 1.60.1.70938 to 1.60.1.71139; the mage's log 1.60.1.71309
-- Date: 2026-11-14 to 2026-12-11
+- Date: 2026-11-14 to 2026-12-12
 - Pull request: #1423
 - Later count: energizes, absorbs and shield spike damage, §Count of the 2026-10-14 to 2026-12-05 reports
 
@@ -43,30 +45,33 @@ reads the roll width over the level-60 base.
 
 ## Damage
 
-| Spell                      |    β |   Pairs | Characters |  sd/A |  sd/B |  sd/C | k0 (A)                    |
-| -------------------------- | ---: | ------: | ---------: | ----: | ----: | ----: | ------------------------- |
-| Searing Pain               | 0.40 |  44,871 |      1,120 | 0.730 | 1.864 | 1.012 | 1.04 [1.01, 1.06] (2.32)  |
-| Wrath                      | 0.42 |  61,950 |      2,116 | 0.736 | 1.989 | 0.994 | 0.98 [0.97, 1.00] (2.24)  |
-| Shadow Bolt                | 0.42 |  27,075 |      2,261 | 0.863 | 3.118 | 1.013 | 1.10 [1.07, 1.13] (2.00)  |
-| Starfire                   | 0.62 |  40,622 |      1,392 | 0.722 | 1.163 | 0.993 | 0.95 [0.90, 1.00] (4.29)  |
-| Lightning Bolt             | 0.64 |  63,875 |      2,697 | 0.745 | 1.166 | 0.990 | 0.93 [0.88, 0.97] (4.09)  |
-| Mind Blast                 | 0.78 |  27,951 |      1,486 | 0.810 | 1.046 | 1.005 | 1.14 [0.94, 1.33] (8.13)  |
-| Frostbolt                  | 0.62 | 130,401 |      2,531 | 0.785 | 1.384 | 1.059 | 1.35 [1.32, 1.38] (3.45)  |
-| Arcane Explosion           | 0.85 | 482,722 |      3,565 | 0.862 | 1.056 | 1.029 | 2.42 [2.29, 2.54] (11.24) |
-| Moonfire, direct           | 0.78 |   6,187 |      1,439 | 0.773 | 1.085 | 0.989 | 0.80 [0.45, 1.07] (6.24)  |
-| Chain Lightning, first     | 0.72 |   7,533 |        718 | 0.762 | 1.082 | 1.003 | 1.04 [0.84, 1.22] (6.18)  |
-| Incinerate                 | 0.47 |   7,223 |        217 | 0.767 | 1.619 | 1.078 | 1.29 [1.22, 1.36] (2.75)  |
-| Frostfire Bolt             | 0.53 |   2,220 |        316 | 0.783 | 1.485 | 1.102 | 1.48 [1.35, 1.62] (3.18)  |
-| Fireball                   | 0.20 |   4,587 |        520 | 0.905 | 2.949 | 1.076 | 1.24 [1.18, 1.32] (1.77)  |
-| Smite                      | 0.50 |   1,454 |        263 | 0.804 | 2.186 | 1.031 | 1.20 [1.03, 1.39] (2.38)  |
-| Holy Fire, wide            | 0.34 |   2,889 |        263 | 0.815 | 1.873 | 1.104 | 1.34 [1.19, 1.45] (2.26)  |
-| Soul Fire, wide            | 0.52 |   1,570 |        373 | 0.738 | 1.445 | 1.048 | 1.21 [1.05, 1.35] (3.15)  |
-| Conflagrate, wide          | 0.66 |   2,141 |        242 | 0.759 | 1.164 | 1.024 | 1.21 [0.94, 1.48] (4.63)  |
-| Scorch                     | 0.58 |   9,481 |        691 | 0.849 | 1.494 | 1.189 | 2.14 [1.99, 2.27] (3.65)  |
-| Holy Nova                  | 0.89 |  40,324 |      1,037 | 0.918 | 1.125 | 1.081 | 3.10 [2.71, 3.54] (5.83)  |
-| Shadowburn, wide           | 0.65 |   2,327 |        263 | 0.809 | 1.292 | 1.114 | 1.94 [1.65, 2.27] (4.55)  |
-| Shadow Word: Death, wide   | 0.76 |  13,089 |      1,596 | 0.857 | 1.140 | 1.087 | 2.99 [2.65, 3.30] (7.68)  |
-| Judgement of Righteousness | 0.68 |     371 |         58 | 0.740 | 1.092 | 0.980 | 0.80 [0.34, 1.23] (4.88)  |
+| Spell                      |    β |   Pairs | Characters |  sd/A |  sd/B |  sd/C | k0 (A)                         |
+| -------------------------- | ---: | ------: | ---------: | ----: | ----: | ----: | ------------------------------ |
+| Searing Pain               | 0.40 |  44,871 |      1,120 | 0.730 | 1.864 | 1.012 | 1.04 [1.01, 1.06] (2.32)       |
+| Wrath                      | 0.42 |  61,950 |      2,116 | 0.736 | 1.989 | 0.994 | 0.98 [0.97, 1.00] (2.24)       |
+| Shadow Bolt                | 0.42 |  27,075 |      2,261 | 0.863 | 3.118 | 1.013 | 1.10 [1.07, 1.13] (2.00)       |
+| Starfire                   | 0.62 |  40,622 |      1,392 | 0.722 | 1.163 | 0.993 | 0.95 [0.90, 1.00] (4.29)       |
+| Lightning Bolt             | 0.64 |  63,875 |      2,697 | 0.745 | 1.166 | 0.990 | 0.93 [0.88, 0.97] (4.09)       |
+| Mind Blast                 | 0.78 |  27,951 |      1,486 | 0.810 | 1.046 | 1.005 | 1.14 [0.94, 1.33] (8.13)       |
+| Frostbolt                  | 0.62 | 130,401 |      2,531 | 0.785 | 1.384 | 1.059 | 1.35 [1.32, 1.38] (3.45)       |
+| Arcane Explosion           | 0.85 | 482,722 |      3,565 | 0.862 | 1.056 | 1.029 | 2.42 [2.29, 2.54] (11.24)      |
+| Moonfire, direct           | 0.78 |   6,187 |      1,439 | 0.773 | 1.085 | 0.989 | 0.80 [0.45, 1.07] (6.24)       |
+| Chain Lightning, first     | 0.72 |   7,533 |        718 | 0.762 | 1.082 | 1.003 | 1.04 [0.84, 1.22] (6.18)       |
+| Incinerate                 | 0.47 |   7,223 |        217 | 0.767 | 1.619 | 1.078 | 1.29 [1.22, 1.36] (2.75)       |
+| Frostfire Bolt             | 0.53 |   2,220 |        316 | 0.783 | 1.485 | 1.102 | 1.48 [1.35, 1.62] (3.18)       |
+| Fireball                   | 0.20 |   4,587 |        520 | 0.905 | 2.949 | 1.076 | 1.24 [1.18, 1.32] (1.77)       |
+| Smite                      | 0.50 |   1,454 |        263 | 0.804 | 2.186 | 1.031 | 1.20 [1.03, 1.39] (2.38)       |
+| Holy Fire, wide            | 0.34 |   2,889 |        263 | 0.815 | 1.873 | 1.104 | 1.34 [1.19, 1.45] (2.26)       |
+| Soul Fire, wide            | 0.52 |   1,570 |        373 | 0.738 | 1.445 | 1.048 | 1.21 [1.05, 1.35] (3.15)       |
+| Conflagrate, wide          | 0.66 |   2,141 |        242 | 0.759 | 1.164 | 1.024 | 1.21 [0.94, 1.48] (4.63)       |
+| Scorch                     | 0.58 |   9,481 |        691 | 0.849 | 1.494 | 1.189 | 2.14 [1.99, 2.27] (3.65)       |
+| Holy Nova                  | 0.89 |  40,324 |      1,037 | 0.918 | 1.125 | 1.081 | 3.10 [2.71, 3.54] (5.83)       |
+| Shadowburn, wide           | 0.65 |   2,327 |        263 | 0.809 | 1.292 | 1.114 | 1.94 [1.65, 2.27] (4.55)       |
+| Shadow Word: Death, wide   | 0.76 |  13,089 |      1,596 | 0.857 | 1.140 | 1.087 | 2.99 [2.65, 3.30] (7.68)       |
+| Judgement of Righteousness | 0.68 |     371 |         58 | 0.740 | 1.092 | 0.980 | 0.80 [0.34, 1.23] (4.88)       |
+| Firebolt (warlock pet)     | 0.44 |   7,634 |         99 | 0.717 | 1.442 | 0.998 | 0.99 [0.94, 1.05] (2.80)       |
+| Fire Nova, wide            | 0.93 |  22,971 |        516 | 0.896 | 0.997 | 0.992 | −0.61 [−2.15, 0.83] (22.08)    |
+| Holy Wrath, wide           | 0.95 |  27,032 |      1,902 | 0.937 | 0.983 | 0.982 | −10.74 [−14.58, −6.49] (32.53) |
 
 The runs up to 2026-12-03 04:50 UTC whose casts the earlier count fetched give its rows unchanged, and the 71346 runs
 alone agree with the table: Shadow Bolt 1.12 [1.07, 1.19], Incinerate 1.33 [1.20, 1.49], Wrath 0.99 [0.96, 1.02],
@@ -82,7 +87,8 @@ Pooled over Searing Pain, Wrath, Shadow Bolt, Starfire, Frostbolt, Lightning Bol
 narrower than stated (EV-0262).
 
 Variance-0 rows show no roll: Immolate's direct hit 72% of 3,763 pairs within 1 point, Hellfire Effect 98.9% of
-152,663, Seal of Fury 98.0% of 43,440, Holy Shield 94.8% of 19,224.
+152,663, Seal of Fury 98.0% of 43,440, Holy Shield 94.8% of 19,224; within 15 s, Flame Shock's direct hit 412 of 424
+pairs and the warlock pet's Lash of Pain 816 of 817.
 
 ## By the time between hits
 
@@ -137,7 +143,8 @@ every heal but Chain Heal, Flash of Light and Holy Shock reads wider than C, k0 
 under 2.5 s apart Flash Heal, Heal, Greater Heal and Chain Heal read sd/C 0.92 to 0.99, against 1.01 to 1.03 within
 15 s; Lesser Healing Wave and Flash of Light do not move. Healing Wave reads wider at both multipliers and under 2.5 s
 (sd/C 1.067, k0 1.39 [1.08, 1.65]), and its pairs that follow three of the caster's Healing Waves on the target within
-15 s read the same (731 pairs, sd/C 1.102).
+15 s read the same (731 pairs, sd/C 1.102). Prayer of Healing, at the logged spell power, reads sd/A 0.897 on 662
+pairs of 115 characters within 15 s and 0.812 on 4,858 pairs across targets: not A.
 
 ## Oath of Light's add
 
@@ -294,6 +301,12 @@ from 2,000 resamples of the pairs.
   than its rounding.
 
 ## Open
+
+- Judgement of Command, Hammer of Wrath, Exorcism and Holy Shock's damage read wider than A across targets (sd/A
+  1.10, 1.09, 1.01 and 1.13; 6,107, 3,067, 2,118 and 6,051 pairs), while Holy Wrath reads B or C. Judgement of Command's
+  hits at one spell power and damage buff set on one target split into a main group up to 1.19 times the lowest hit,
+  about twice its stated width, and a group at 1.6 to 2.0 times it, as the doubling on a stunned target would give. The rest is
+  not found. The sim rolls the stated width.
 
 - Scorch 7 (k0 1.51 [1.40, 1.61] under 2.5 s) and Healing Wave (1.74 [1.64, 1.83]) read wider than C. No fire talent
   separates Scorch's extra spread. Nearly every shaman runs Healing Way, whose stacks on the target the logs here do not
