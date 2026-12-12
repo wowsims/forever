@@ -124,8 +124,8 @@ func (lines *walkLines) get(unit *Unit, actions []*APLAction, busy bool) []int {
 	return Ternary(busy, lines.busy, lines.ready)
 }
 
-// Gives a cast, a Strict Sequence or a group reference whose condition changes no state its timer gate. Runs once the rotation is built, as a group
-// reference replaces its group's conditions while it finalizes.
+// Gives a cast, a Strict Sequence or a group reference whose condition changes no state its timer gate. Runs once
+// the rotation is built, as a group reference replaces its group's conditions while it finalizes.
 func (action *APLAction) setTimerGate() {
 	var spell *Spell
 	var sequence *APLActionStrictSequence
