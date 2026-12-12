@@ -2,7 +2,8 @@
 
 - Claim: Deathbringer (17068) produced 480 Shadow Bolt outcomes per 4,974 candidate main-hand hits that left the target alive, equivalent to 1.99659 base PPM.
 - Sources: Two local advanced combat logs from one level 60 dual-wield Fury warrior on the China PvP realms.
-- Game build: 1.60.1.71346. Local launcher records identify this installed build before and after both runs. The server hotfix and post-hotfix relog are unconfirmed.
+- Game build: 1.60.1.71346, confirmed by local launcher records. Both runs took place after the 2026-12-09 22:26 UTC
+  hotfix push 114916. The exact server push and whether the player relogged after it were not recorded.
 - Date: 2026-12-10 and 2026-12-11, UTC+8.
 - Pull request: #1531.
 

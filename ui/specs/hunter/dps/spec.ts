@@ -159,10 +159,13 @@ export default defineSpec<Spec.SpecHunter>({
 		],
 		// Preset gear configurations that the user can quickly select.
 		gear: [
+			Presets.BisWeaveGear,
 			Presets.PreBisWeaveGear,
 			Presets.PreBisWeaveCheapGear,
+			Presets.BisTurretGear,
 			Presets.PreBisTurretGear,
 			Presets.PreBisTurretCheapGear,
+			Presets.BisMeleeGear,
 			Presets.PreBisMeleeGear,
 			Presets.PreBisMeleeCheapGear,
 		],

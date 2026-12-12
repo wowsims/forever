@@ -1438,7 +1438,7 @@ var WeaponProcs = []WeaponProc{
 		ItemID:  17068,
 		SpellID: 1305398,
 		PPM:     2,
-		Reason:  "Deathbringer: log fit from one wearer (EV-0292)",
+		Reason:  "Deathbringer: no proc row; a log fit not yet validated (EV-0292)",
 		Source:  "observed",
 	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and
