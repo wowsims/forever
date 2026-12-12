@@ -2,8 +2,8 @@ package bulk
 
 // The iterations a ranking of `candidates` candidates showing `shown` rows is expected to run, every lane together: the
 // first result floor's worth with only the ceiling dropping, then the shown rows and the baseline to
-// BulkRankingTopResultIterations. The run card gates on it and the progress bar starts from it; the browser has the same
-// integer formula.
+// BulkRankingTopResultIterations. The run card gates on it and the progress bar starts from it. The browser has the
+// same integer formula.
 func estimateBulkSimIterations(candidateCount int, topResults int) int64 {
 	c := int64(candidateCount)
 	var iterations int64

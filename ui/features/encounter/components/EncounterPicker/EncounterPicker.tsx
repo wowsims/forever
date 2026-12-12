@@ -20,33 +20,22 @@ import { useEncounterChoice } from '../../hooks/useEncounterChoice';
 import { targetsSummaryText } from '../../model/encounter_card';
 import { newEncounterProto } from '../../model/my_encounters';
 import { presetEncounterCard } from '../EncounterCard';
-import { AreaTypesPicker } from './AreaTypesPicker';
-import { durationConfigs, executeConfigs, minBaseDamageConfig, numAlliesConfig, zoneConfig } from './utils/configs';
+import { EncounterConditions } from '../EncounterConditions';
+import { durationConfigs, executeConfigs, minBaseDamageConfig, numAlliesConfig } from './utils/configs';
 
 export interface EncounterPickerViewProps {
 	duration: ReactNode;
 	execute?: ReactNode;
-	zone: ReactNode;
-	areaTypes: ReactNode;
 	preset?: ReactNode;
 	allies?: ReactNode;
 	minBaseDamage?: ReactNode;
+	conditions: ReactNode;
 	onPlannerClick: () => void;
 	/** Shows the + beside the title, which starts a new encounter of the player's own. */
 	onNewClick?: () => void;
 }
 
-export const EncounterPickerView = ({
-	duration,
-	execute,
-	zone,
-	areaTypes,
-	preset,
-	allies,
-	minBaseDamage,
-	onPlannerClick,
-	onNewClick,
-}: EncounterPickerViewProps) => (
+export const EncounterPickerView = ({ duration, execute, preset, allies, minBaseDamage, conditions, onPlannerClick, onNewClick }: EncounterPickerViewProps) => (
 	<ContentBlock
 		rootDataAttributes={{ 'data-block': 'encounter-settings' }}
 		config={{ header: { title: i18n.t('settings_tab.encounter.title') } }}
@@ -64,18 +53,19 @@ export const EncounterPickerView = ({
 					{execute}
 				</FieldGrid>
 			</FieldSection>
-			<FieldSection title={i18n.t('settings_tab.encounter.groups.targets_zone')} testId="encounter-targets-zone">
+			<FieldSection title={i18n.t('settings_tab.encounter.groups.targets')} testId="encounter-targets">
 				{preset}
 				<Button className="w-full" data-testid="encounter-planner-button" onClick={onPlannerClick}>
 					{i18n.t('settings_tab.encounter.planner.open')}
 				</Button>
-				<FieldGrid columns={2}>
-					{zone}
-					{areaTypes}
-					{allies}
-					{minBaseDamage}
-				</FieldGrid>
+				{(allies || minBaseDamage) && (
+					<FieldGrid columns={2}>
+						{allies}
+						{minBaseDamage}
+					</FieldGrid>
+				)}
 			</FieldSection>
+			{conditions}
 		</div>
 	</ContentBlock>
 );
@@ -97,10 +87,10 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 
 	const duration = useMemo(() => durationConfigs(), []);
 	const execute = useMemo(() => (showExecuteProportion ? executeConfigs() : []), [showExecuteProportion]);
-	const allies = useMemo(() => numAlliesConfig(player), [player]);
+	const allies = useMemo(() => numAlliesConfig(), []);
+	const showAllies = useStoreSubscribe(useStoreField('itemSwap')!, () => player.shouldEnableTargetDummies());
 	const minBaseDamage = useMemo(() => minBaseDamageConfig(), []);
 	const presetCard = useMemo(() => presetEncounterCard(encounter), [encounter]);
-	const zone = useMemo(() => zoneConfig(encounter), [encounter]);
 
 	const [plannerOpen, setPlannerOpen] = useState(false);
 	const [replaced, setReplaced] = useState<EncounterProto>();
@@ -126,8 +116,6 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 					!plannerFight &&
 					execute.map(config => <ConnectedNumberField key={config.id} modObject={encounter} config={config} />)
 				}
-				zone={<ConnectedChoiceField modObject={encounter} config={zone} />}
-				areaTypes={<AreaTypesPicker encounter={encounter} />}
 				preset={
 					showDamage && (
 						<div className="flex w-full flex-col gap-1">
@@ -138,9 +126,11 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 				}
 				allies={
 					player.canEnableTargetDummies() &&
-					!player.getPlayerSpec().isHealingSpec && <ConnectedNumberField modObject={host.sim.raid} config={allies} />
+					!player.getPlayerSpec().isHealingSpec &&
+					showAllies && <ConnectedNumberField modObject={host.sim.raid} config={allies} />
 				}
 				minBaseDamage={player.getPlayerSpec().isTankSpec && <ConnectedNumberField modObject={encounter} config={minBaseDamage} />}
+				conditions={<EncounterConditions />}
 				onPlannerClick={() => setPlannerOpen(true)}
 				onNewClick={showDamage ? startNew : undefined}
 			/>

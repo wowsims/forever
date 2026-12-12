@@ -238,7 +238,7 @@ func TestValueOperators(t *testing.T) {
 	}
 }
 
-// A branch that does not resolve is dropped. An And warns of it unless a constant false branch decides the And; an Or
+// A branch that does not resolve is dropped. An And warns of it unless a constant false branch decides the And. An Or
 // drops it silently, reading it as false.
 func TestValueAndWarnsOfADroppedBranchThatCouldChangeIt(t *testing.T) {
 	sim, _, rot := setupFakeRageRotation()
@@ -1332,7 +1332,7 @@ func TestValueAuraReactionTime(t *testing.T) {
 }
 
 // With a reaction range, each rotation pass reads its own reaction, evenly spread across the range, and a second look
-// at the same instant reads the same one; the next iteration starts back in the middle of it. Without a range the
+// at the same instant reads the same one. The next iteration starts back in the middle of it. Without a range the
 // reaction stays the setting.
 func TestReactionRangeDrawsOnEachRotationPass(t *testing.T) {
 	const low, high = 150 * time.Millisecond, 350 * time.Millisecond

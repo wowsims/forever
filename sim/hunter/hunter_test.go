@@ -531,7 +531,7 @@ func TestAutoShotWindsUpWhenTheMoveEnds(t *testing.T) {
 }
 
 // A hunter walking out of the deadzone who stops right on the minimum range is back in range only as
-// the walk ends; a shot that came due on the way still waits a reaction time before it winds up.
+// the walk ends. A shot that came due on the way still waits a reaction time before it winds up.
 func TestAutoShotWaitsAReactionWhenTheWalkEndsOnTheMinimumRange(t *testing.T) {
 	player := &proto.Player{
 		Name:               "Line",
@@ -788,7 +788,7 @@ var DefaultConsumables = &proto.ConsumesSpec{
 	ExtraIds: []int32{10646, 10310},
 }
 
-// A Shot the range modifier names uses a Sniper Shot charge at its cast, a miss included; Serpent Sting,
+// A Shot the range modifier names uses a Sniper Shot charge at its cast, a miss included. Serpent Sting,
 // which it does not name, uses none.
 func TestSniperShotChargeGoesAtTheShotsCast(t *testing.T) {
 	sim, hunter := newTalentSim(DefaultMMTalents, proto.HunterOptions_PetNone)

@@ -37,7 +37,7 @@ type HarnessProps<V> = Omit<ChoiceFieldProps<V>, 'value' | 'onChange'> & {
 
 const picks = vi.fn();
 
-// The parent owns the value; `handle.set` is a change landing from outside the field.
+// The parent owns the value. `handle.set` is a change landing from outside the field.
 const Harness = <V,>({ initial, handle, ...props }: HarnessProps<V>) => {
 	const [value, setValue] = useState(initial);
 	useImperativeHandle(handle, () => ({ set: setValue }), []);

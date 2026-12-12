@@ -491,11 +491,11 @@ func mergeStoreInputs(old, fresh *storeInputs, only SpellDataGroups, version str
 }
 
 // Splits inputs that record no groups the way fresh splits the same ids. A talent node takes the class
-// and tree of the fresh node with the same definition; failing that, of its spell's family; failing
-// that, of the node before it, since a tree's nodes are captured together. A root goes to items if it is
+// and tree of the fresh node with the same definition. Failing that, it takes those of its spell's family, and
+// failing that, those of the node before it, since a tree's nodes are captured together. A root goes to items if it is
 // a gear root, otherwise to the first of: the class of the talent node granting it, the first group
 // whose fresh roots hold it, the class its family names. A root none of these place goes to shared and
-// is listed in the notes; only a spell the new build dropped that names no class ends up there. The
+// is listed in the notes. Only a spell the new build dropped that names no class ends up there. The
 // adopted builds are unrecorded.
 func adoptSpellDataGroups(old, fresh *storeInputs) (*storeInputs, []string, error) {
 	adopted := *old
@@ -567,7 +567,7 @@ func adoptSpellDataGroups(old, fresh *storeInputs) (*storeInputs, []string, erro
 
 // The taken groups that the committed inputs record on a later game build than the database's. Taking
 // them would move them back a build. Builds are compared by their trailing build number, which grows
-// with every build; a build without one cannot be ordered and is skipped.
+// with every build. A build without one cannot be ordered and is skipped.
 func groupsOnALaterBuild(committed *storeInputs, only SpellDataGroups, version string) []string {
 	database, ok := buildNumber(version)
 	if !ok {
@@ -634,7 +634,7 @@ func cloneTables(t *spellTables) *spellTables {
 	return clone
 }
 
-// Each of into's rows for the id becomes from's row for it; where from has none, into's row goes too.
+// Each of into's rows for the id becomes from's row for it. Where from has none, into's row goes too.
 func moveRow(into, from *spellTables, id int32) {
 	to, source, key := reflect.ValueOf(into).Elem(), reflect.ValueOf(from).Elem(), reflect.ValueOf(id)
 	for _, i := range tableFields() {

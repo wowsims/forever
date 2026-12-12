@@ -14,7 +14,7 @@ func (rogue *Rogue) registerShank() {
 	config := spelldata.SpellConfig(&rogue.Unit, shankRank, spelldata.Melee(core.ProcMaskMeleeOHSpecial))
 	config.DamageMultiplier = shankRank.DamageEffect().Percent()
 
-	// Flash of Steel's SPELLMOD_EFFECT2 raises the energy of the second effect; the parse would read it as
+	// Flash of Steel's SPELLMOD_EFFECT2 raises the energy of the second effect. The parse would read it as
 	// damage, so it is added here.
 	energy := shankRank.EffectN(2).Average() + spellData.FlashOfSteel.EffectAt(1).ValueAt(rogue.Talents.FlashOfSteel)
 

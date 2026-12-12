@@ -64,7 +64,7 @@ const dynamicDepAsShown = (_match: string, prefix: string, stat: string, multipl
 };
 
 // A rating conversion is a stat dependency, so one block can hold a rating and its percent. Where the two share a name
-// (Dodge, Parry, Block, Expertise) only the percent is listed; crit and hit keep their distinct names.
+// (Dodge, Parry, Block, Expertise) only the percent is listed. Crit and hit keep their distinct names.
 const flatStatsAsShown = (flat: string): string => {
 	const entries = Array.from(flat.matchAll(FLAT_STAT_ENTRY), ([, name, amount]) => ({
 		name,

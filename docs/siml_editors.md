@@ -10,7 +10,7 @@ editor needs the same three things, and none of them is specific to either:
 | The language server         | diagnostics, completion, hover, navigation, rename, formatting, code actions, ... | `wowsimcli siml lsp` over stdio, which finds the repository above each file and needs no settings |
 
 The server is the only part with logic. Names, items, enchants, did-you-mean and the lints all come from it, so a
-new editor never reimplements them; it starts the server and says which files it serves.
+new editor never reimplements them. A new editor starts the server and says which files it serves.
 
 ## The language data
 
@@ -27,7 +27,7 @@ new editor never reimplements them; it starts the server and says which files it
 | Server root     | the first folder above a file that holds `sim/siml/names.json`; an editor's own root only has to hold the binary or `go.mod`                      |
 
 `tools/vscode-apl/language-configuration.json` is the same data in VS Code's format, with the exact regular
-expressions for the word and the indentation; copy from there when an editor wants them.
+expressions for the word and the indentation. When an editor wants them, copy from there.
 
 ## Build the server
 
@@ -36,14 +36,14 @@ go build --tags=with_db -o wowsimcli ./cmd/wowsimcli   # in the repository root
 ./wowsimcli siml lsp                                  # speaks LSP on stdin and stdout, logs on stderr
 ```
 
-`go run ./sim/siml/lsp/launch` does both in one command, as the Zed extension runs it: it regenerates the protos when
-the `.proto` files are newer, builds `wowsimcli` with the database into a temporary folder and runs `siml lsp` on its
-own stdin and stdout. Where the build fails, a server that only reports the failure answers instead, so the editor
+`go run ./sim/siml/lsp/launch` does both in one command, as the Zed extension runs it. It regenerates the protos when
+the `.proto` files are newer. It builds `wowsimcli` with the database into a temporary folder and runs `siml lsp` on
+its own stdin and stdout. Where the build fails, a server that only reports the failure answers instead, so the editor
 keeps it and a restart retries.
 
-The server reads the item database at run time, so it checks files, hovers and completes with or without `with_db`;
-only the panel's sim (`siml/sim`) needs the tag, as `siml sim` does. Rebuild after pulling Go changes. The server reads the name table
-(`sim/siml/names.json`) and the database from the repository the file is in, so `make siml-names` or
+The server reads the item database at run time, so it checks files, hovers and completes with or without `with_db`.
+Only the panel's sim (`siml/sim`) needs the tag, as `siml sim` does. Rebuild after pulling Go changes. The server reads
+the name table (`sim/siml/names.json`) and the database from the repository the file is in. So `make siml-names` or
 `make db` needs no restart.
 
 ## What the server provides
@@ -65,22 +65,22 @@ Semantic token types: `namespace`, `class`, `property`, `function`, `method`, `v
 `enumMember`, `type`. Modifiers: `declaration`, `readonly`, `defaultLibrary`. When the client registers file
 watchers dynamically, the server also watches the name table, the database and the `*.siml` files.
 
-The panel's `siml/*` requests (`siml/rotation`, `siml/sim`, ...) are custom and optional; a plain editor never sends
+The panel's `siml/*` requests (`siml/rotation`, `siml/sim`, ...) are custom and optional. A plain editor never sends
 them.
 
-An editor with no panel can sim through the protocol instead. With the initialization option `"simCommands": true`
-the server also offers, on an `.apl.siml` file, two `source` code actions and two code lenses on the first line that run
-the commands `siml.sim` and `siml.compare` (`executeCommandProvider`), as the panel's Sim and Compare run. It reports
-the run as `$/progress` where the client takes it, gives the result as a message, puts it in the lens's title, and
-shows how often each row ran per fight as an inlay hint after the row's line (`inlayHintProvider`) while the text is the
-one simmed. `simIterations` (1000) and `simSettingsFile` set what the panel's settings of those names set. The Zed
-extension turns it on; VS Code's client does not, as its panel sims.
+An editor with no panel can sim through the protocol instead. With the initialization option `"simCommands": true` the
+server also offers two `source` code actions and two code lenses. Both kinds sit on an `.apl.siml` file, the lenses on
+its first line. They run the commands `siml.sim` and `siml.compare` (`executeCommandProvider`), as the panel's Sim and
+Compare run. The server reports the run as `$/progress` where the client takes it. It gives the result as a message and
+puts it in the lens's title. While the text is the one simmed, it shows how often each row ran per fight as an inlay
+hint after the row's line (`inlayHintProvider`). `simIterations` (1000) and `simSettingsFile` set what the panel's
+settings of those names set. The Zed extension turns the option on. VS Code's client does not, as its panel sims.
 
 ## Highlighting
 
 An editor colours SIML in one of three ways, from the most to the least that it needs from us:
 
-1. **TextMate grammar.** `wowsimcli siml grammar -o siml.tmLanguage.json` writes it; no database tag is needed. The
+1. **TextMate grammar.** `wowsimcli siml grammar -o siml.tmLanguage.json` writes it. No database tag is needed. The
    copy `.vscode/extensions/wowsims-apl/syntaxes/siml.tmLanguage.json` is committed and is what VS Code, and an
    IDE that loads VS Code bundles, reads. Its keywords, accessor heads, unit words and section names come from the
    schema, so regenerate it after the schema grows (`make vscode-apl` does).
@@ -88,15 +88,15 @@ An editor colours SIML in one of three ways, from the most to the least that it 
    is not an item). It works on its own in an editor that applies semantic tokens, and on top of a grammar in one
    that also has one. Map the legend's types to the theme's groups.
 3. **Tree-sitter.** Neovim's built-in highlighting, Helix and Zed colour from a tree-sitter grammar:
-   `tools/tree-sitter-siml`, whose README says how to change and check it. It reads the shapes of a file (sections,
-   rows, entries, expressions, `when` blocks) and no names, so it needs no regenerating when the schema grows, and an
-   editor that also applies the server's semantic tokens gets both. Zed's queries are in
-   `tools/zed-siml/languages/siml`; their captures are the common ones (`@keyword`, `@function`, `@property`,
+   `tools/tree-sitter-siml`, whose README says how to change and check it. The grammar reads the shapes of a
+   file (sections, rows, entries, expressions, `when` blocks) and no names. So it needs no regenerating when the schema
+   grows. An editor that also applies the server's semantic tokens gets both. Zed's queries are in
+   `tools/zed-siml/languages/siml`. Their captures are the common ones (`@keyword`, `@function`, `@property`,
    `@string`, ...), a starting point for another editor's.
 
 ## Editors
 
-None of these snippets has been run against the editor named; the server side of each is the verified
+None of these snippets has been run against the editor named. The server side of each is the verified
 `initialize` answer above. Report what an editor needs beyond them.
 
 ### Neovim (0.10 or later)
@@ -120,9 +120,10 @@ vim.api.nvim_create_autocmd('FileType', {
 vim.bo.commentstring = '// %s' -- or set it in a ftplugin/siml.lua
 ```
 
-Neovim 0.11 can replace the autocmd with `vim.lsp.config('siml', { cmd = { '/path/to/wowsimcli', 'siml', 'lsp' },
-cmd_cwd = '/path/to/forever', filetypes = { 'siml' } })` and `vim.lsp.enable('siml')`. Semantic tokens are on by
-default; `:Inspect` lists the `@lsp.type.*` groups to link to your theme.
+Neovim 0.11 can replace the autocmd. For that, use
+`vim.lsp.config('siml', { cmd = { '/path/to/wowsimcli', 'siml', 'lsp' }, cmd_cwd = '/path/to/forever', filetypes = { 'siml' } })`
+and `vim.lsp.enable('siml')`. Semantic tokens are on by default. `:Inspect` lists the `@lsp.type.*` groups to link to
+your theme.
 
 ### Helix
 
@@ -142,10 +143,10 @@ language-servers = ["wowsims-siml"]
 roots = ["go.mod"]
 ```
 
-Helix starts the server in the root it finds for the file. It colours from tree-sitter only: add the grammar with
-`[[grammar]] name = "siml"` and `source = { git = "https://github.com/wowsims/forever", rev = "<the rev of
-tools/zed-siml/extension.toml>", subpath = "tools/tree-sitter-siml" }`, run `hx --grammar fetch` and
-`hx --grammar build`, and copy Zed's `highlights.scm` to `runtime/queries/siml/`.
+Helix starts the server in the root it finds for the file. It colours from tree-sitter only. Add the grammar with
+`[[grammar]] name = "siml"` and
+`source = { git = "https://github.com/wowsims/forever", rev = "<the rev of tools/zed-siml/extension.toml>", subpath = "tools/tree-sitter-siml" }`.
+Run `hx --grammar fetch` and `hx --grammar build`. Copy Zed's `highlights.scm` to `runtime/queries/siml/`.
 
 ### Zed
 
@@ -163,26 +164,26 @@ tools/zed-siml/extension.toml>", subpath = "tools/tree-sitter-siml" }`, run `hx 
                '(siml-mode . ("/path/to/forever/wowsimcli" "siml" "lsp"))))
 ```
 
-Eglot sends the language id `siml` from the mode's name. It does not apply semantic tokens; `lsp-mode` does.
+Eglot sends the language id `siml` from the mode's name. It does not apply semantic tokens. `lsp-mode` does.
 
 ### Sublime Text (LSP package)
 
-Add a client in the LSP package's settings with `"command": ["/path/to/wowsimcli", "siml", "lsp"]`,
-`"selector": "source.siml"` and a syntax whose scope is `source.siml`. Sublime reads `.sublime-syntax` and
+Add a client in the LSP package's settings with `"command": ["/path/to/wowsimcli", "siml", "lsp"]` and
+`"selector": "source.siml"`. Use a syntax whose scope is `source.siml`. Sublime reads `.sublime-syntax` and
 `.tmLanguage` (plist) files, so convert the generated grammar first.
 
 ### JetBrains IDEs
 
 The _TextMate Bundles_ settings page takes a VS Code extension folder: add `.vscode/extensions/wowsims-apl` for the
-colours. The server runs through the built-in LSP support of the paid IDEs or the LSP4IJ plugin, as a user-defined
-server for `*.siml` with the command above.
+colours. The server runs through the built-in LSP support of the paid IDEs or the LSP4IJ plugin. Set it up as a
+user-defined server for `*.siml` with the command above.
 
 ## When something is not served
 
-- Nothing answers: run the command by hand in the repository root; it waits on stdin, and a build or a Go error
+- Nothing answers: run the command by hand in the repository root. It waits on stdin, and a build or a Go error
   shows at once on stderr.
 - A file is served by the wrong repository: a repository nested inside another (a worktree under
-  `.claude/worktrees`) is served by its own server only; open it as its own root.
+  `.claude/worktrees`) is served by its own server only. Open it as its own root.
 - Names are missing: `make siml-names`, then save a file so the server reads the table again.
 - An untitled buffer reads the first workspace folder's repository.
 - Extend the server, not the client: a feature that goes in `sim/siml/lsp` or `sim/siml/lang_*.go` reaches every

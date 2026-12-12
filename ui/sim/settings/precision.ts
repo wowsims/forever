@@ -13,8 +13,8 @@ export const MAX_ITERATIONS = 2 ** 31 - 1;
 export const isPrecisionRun = (simOptions?: SimOptions) => !!simOptions?.precision;
 
 /**
- * A Target ± run's cap, as simMaxIterations in sim/core/precision.go: Max thousand iterations; without a Max, the
- * request's iterations, where a request without the field carries its cap; with neither, the int32 range.
+ * A Target ± run's cap, as simMaxIterations in sim/core/precision.go: Max thousand iterations. Without a Max, the
+ * request's iterations, where a request without the field carries its cap. With neither, the int32 range.
  */
 export const simMaxIterations = ({ iterations, precision }: SimOptions) => {
 	const multiplier = precision?.maxIterationMultiplier ?? 0;

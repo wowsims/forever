@@ -16,9 +16,9 @@ type sweepLane struct {
 
 // The stat sweep's rule over one stat's steps. Each lane folds its five metrics one value at a time, so a lane's
 // result is a plain sim's of its request at the same seed and count. A lane decides alone: without a target every lane
-// runs the count; with one a lane leaves once it has FloorIterations and its metric's 90 % ± is at most the target, or
+// runs the count. With one, a lane leaves once it has FloorIterations and its metric's 90 % ± is at most the target, or
 // at the cap. In the round where the lanes reach FloorIterations, or the count when it is lower, an upward lane whose
-// five sums equal the lane below's bit for bit is a repeat; at the first lane i where lanes i-1 and i both repeat,
+// five sums equal the lane below's bit for bit is a repeat. At the first lane i where lanes i-1 and i both repeat,
 // step i-2 is the capped step, lane i leaves with its iterations and every upward lane above it leaves with no result.
 type Sweep struct {
 	precision     *proto.StatSweepRule
@@ -177,7 +177,7 @@ func (s *Sweep) projected() int64 {
 	return total
 }
 
-// Every lane that has left: its metrics as a plain sim of its request reports them, or that it was dropped; and the
+// Every lane that has left (its metrics as a plain sim of its request reports them, or that it was dropped), and the
 // capped step.
 func (s *Sweep) Result() *proto.StatSweepResult {
 	result := &proto.StatSweepResult{}

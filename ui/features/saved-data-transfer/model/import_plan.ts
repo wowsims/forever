@@ -90,7 +90,7 @@ export const planImport = <T>(entries: Record<string, JsonValue>, sources: Impor
 
 export const tickedRows = <T>({ rows }: ImportPlan<T>): Array<ImportRow<T>> => rows.filter(row => row.ticked);
 
-// Only the rows the player ticked or unticked, by name; the rest keep what the plan says.
+// Only the rows the player ticked or unticked, by name. The rest keep what the plan says.
 export const withTicksKept = <T>(plan: ImportPlan<T>, ticks: ReadonlyMap<string, boolean>): ImportPlan<T> => ({
 	...plan,
 	rows: plan.rows.map(row => ({ ...row, ticked: ticks.get(row.name) ?? row.ticked })),

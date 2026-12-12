@@ -84,7 +84,7 @@ func readForms() (*forms, error) {
 	return f, nil
 }
 
-// The checks that need no descriptors; the schema builder checks every name against the protos.
+// The checks that need no descriptors. The schema builder checks every name against the protos.
 func (f *forms) check() error {
 	for _, s := range f.Sections {
 		if !slices.Contains(categories, s.Category) {

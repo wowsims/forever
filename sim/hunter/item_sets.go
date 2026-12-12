@@ -21,9 +21,6 @@ var (
 
 // Tier 1
 // https://www.wowhead.com/forever/item-set=2101/wildstalker-armor
-//
-// The game files ship four of the six pieces, so the 5-piece bonus waits on the head and chest the
-// ItemSet row lists. The 5-piece's mask names Aimed Shot alone; Multi-Shot shares its cooldown category.
 var ItemSetWildstalkerArmor = core.NewItemSet(core.ItemSet{
 	ID:   2101,
 	Name: "Wildstalker Armor",
@@ -36,10 +33,10 @@ var ItemSetWildstalkerArmor = core.NewItemSet(core.ItemSet{
 		proto.ItemSlot_ItemSlotFeet,
 	},
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: shared.ParsedSetBonus(spelldata.MustFind(1300945)), // +1% attack and casting speed
-		3: shared.ParsedSetBonus(spelldata.MustFind(1301012)), // trap cooldowns -3 sec
-		4: shared.ParsedSetBonus(spelldata.MustFind(1301078)), // +36 melee attack power against Beasts
-		5: shared.ParsedSetBonus(spelldata.MustFind(1301252)), // Aimed Shot cooldown -1 sec
+		2: shared.ParsedSetBonus(spelldata.MustFind(1300945)),                              // +1% attack and casting speed
+		3: shared.ParsedSetBonus(spelldata.MustFind(1301012)),                              // trap cooldowns -3 sec
+		4: shared.ParsedSetBonus(spelldata.MustFind(1301078), spelldata.MustFind(1335843)), // +36 melee attack power against Beasts, +24 melee and ranged attack power
+		5: shared.ParsedSetBonus(spelldata.MustFind(1301252)),                              // Aimed Shot, Multi-Shot and Strider Kick cooldowns -1 sec
 	},
 })
 
@@ -109,7 +106,7 @@ var ItemSetCryptstalkerArmor = core.NewItemSet(core.ItemSet{
 			manaMetrics := character.NewManaMetrics(core.ActionID{SpellID: cryptstalkerAdrenalineMana.ID})
 			mana := cryptstalkerAdrenalineMana.EnergizeEffect().Average()
 
-			// 28752 states "always" on ranged hits and its proc effect names Multi-Shot alone; the
+			// 28752 states "always" on ranged hits and its proc effect names Multi-Shot alone. The
 			// tooltip says your ranged critical hits, and the tooltip wins.
 			trigger := spelldata.ProcTrigger(character, cryptstalkerAdrenalineProc,
 				func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
@@ -128,7 +125,7 @@ var ItemSetCryptstalkerArmor = core.NewItemSet(core.ItemSet{
 // The 4-piece's equip spell 28756 casts 28757 on the pet every 3 s, and 28758, a 4 s pet area aura,
 // gives the hunter and the pet its attack power and ranged attack power. With no pet there is nothing
 // to cast on, and the 3 s recast keeps the 4 s aura from ever falling off, so both carry it exactly
-// while the pet is out. The pet's amount sits on its own aura, so inheritance never copies it; the
+// while the pet is out. The pet's amount sits on its own aura, so inheritance never copies it. The
 // hunter's amount reaches the pet inside the 10% of the hunter's attack power it inherits.
 // ParseEffects reads no pet area aura, so the stats attach by hand.
 func applyStalkersAlly(agent core.Agent, setBonusAura *core.Aura) {

@@ -371,7 +371,7 @@ func TestBearFormsRaiseThreatByTheirPassive(t *testing.T) {
 	}
 }
 
-// A landed Faerie Fire in Dire Bear Form threatens for twice the caster's level; in Cat Form for none.
+// A landed Faerie Fire in Dire Bear Form threatens for twice the caster's level, in Cat Form for none.
 func TestFaerieFireThreatensInBearFormOnly(t *testing.T) {
 	cast := func(level int32, inCat bool) (threat, multiplier float64) {
 		sim, bear := newBear(t)

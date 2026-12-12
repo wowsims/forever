@@ -472,7 +472,7 @@ func TestGeneratedTrueshotAuraGivesTheTopRanksRangedAttackPower(t *testing.T) {
 }
 
 // The build phase enables a multiplying dependency without recomputing the
-// unit's stats; applyAllEffects measures them afterwards, and so does this.
+// unit's stats. The applyAllEffects function measures them afterwards, and so does this one.
 func measureGeneratedBuffStats(char *core.Character) {
 	char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
 	char.SetStats(char.SortAndApplyStatDependencies(char.GetStats()).FloorGameStats())
@@ -610,7 +610,7 @@ func requestItem(t *testing.T, itemID int32) *proto.SimItem {
 	return nil
 }
 
-// Without the full item database the sim knows only the items the request carries; the party's
+// Without the full item database the sim knows only the items the request carries. The party's
 // Darkspear then stops on a message that names the item the request is missing.
 func TestPartyDarkspearNamesTheItemTheRequestMustCarry(t *testing.T) {
 	restore := core.KeepOnlyItems(nil)
@@ -1541,7 +1541,7 @@ func TestGeneratedPowerInfusionRaisesDamageAndHealingDone(t *testing.T) {
 }
 
 // Mana Tide's aura states mana per tick, which reaches the sim as the mana per
-// 5 seconds it is worth; the totem cast states how long it stands.
+// 5 seconds it is worth. The totem cast states how long it stands.
 func TestGeneratedManaTideTotemRestoresItsMana(t *testing.T) {
 	sim := setupFakeSimWithBuffs(&proto.RaidBuffs{}, &proto.PartyBuffs{ManaTideTotems: 1}, &proto.IndividualBuffs{})
 	char := sim.Raid.Parties[0].Players[0].GetCharacter()
@@ -1856,7 +1856,7 @@ func TestTruePetsStandUnderTheOwnersManaTide(t *testing.T) {
 }
 
 // The party's Dark Inspiration is the buff's amount at the talent's rank the field states, up for the
-// fight; rank 0 puts nothing on the character.
+// fight. Rank 0 puts nothing on the character.
 func TestGeneratedDarkInspirationTakesTheTalentsRank(t *testing.T) {
 	for rank := int32(0); rank <= 5; rank++ {
 		char := core.NewGeneratedBuffTestCharacter()

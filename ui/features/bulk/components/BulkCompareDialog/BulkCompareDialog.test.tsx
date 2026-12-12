@@ -1,9 +1,9 @@
 // The dialog over a real store holding three finished encounters. With no locale loaded every string is its key, so sets
 // are told apart by their gains.
 //
-// The fixture, in display order: Council (1:30) ranks S1 1,030, S2 1,020, S3 990; Patchwerk (5:00) S2 1,100, S4 1,090,
-// S5 1,080; Ragnaros (10:00) S6 12,500, S1 1,150, S2 1,120. The current gear does 1,000 in each, and every result
-// spreads ±10 a fight.
+// The fixture, in display order: Council (1:30) ranks S1 1,030, S2 1,020, S3 990. Patchwerk (5:00) ranks S2 1,100, S4
+// 1,090, S5 1,080. Ragnaros (10:00) ranks S6 12,500, S1 1,150, S2 1,120. The current gear does 1,000 in each, and every
+// result spreads ±10 a fight.
 import { DistributionMetrics } from '@generated/proto/api';
 import { APLRotation } from '@generated/proto/apl';
 import { SavedSettings } from '@generated/proto/ui';

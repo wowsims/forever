@@ -86,7 +86,7 @@ export function getPlayerSpecFromPlayer<SpecType extends Spec>(player: Player): 
 	throw new Error('Unable to parse spec from player proto: ' + JSON.stringify(Player.toJson(player), null, 2));
 }
 
-// Swaps the Dense sharpening stone and weightstone to match the weapon; any other imbue passes through.
+// Swaps the Dense sharpening stone and weightstone to match the weapon, and any other imbue passes through.
 export function adjustWeaponImbueId(imbueId: number, hasSharp: boolean, hasBlunt: boolean): number {
 	if (imbueId !== DENSE_SHARPENING_STONE_ID && imbueId !== DENSE_WEIGHTSTONE_ID) return imbueId;
 	if (hasSharp) return DENSE_SHARPENING_STONE_ID;
@@ -97,7 +97,7 @@ export function adjustWeaponImbueId(imbueId: number, hasSharp: boolean, hasBlunt
 const adjustHandImbue = (imbueId: number, weapon?: Item | null) =>
 	adjustWeaponImbueId(imbueId, !!weapon && isSharpWeaponType(weapon.weaponType), !!weapon && isBluntWeaponType(weapon.weaponType));
 
-// Matches each hand's imbue field to the weapon in that hand; the same spec comes back when nothing changes.
+// Matches each hand's imbue field to the weapon in that hand, and the same spec comes back when nothing changes.
 const adjustImbuePair = (
 	consumes: ConsumesSpec,
 	[mhField, ohField]: ['mhImbueId', 'ohImbueId'] | ['swapMhImbueId', 'swapOhImbueId'],

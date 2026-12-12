@@ -35,7 +35,7 @@ export const ChoiceMenu = <V,>({
 	side,
 	positionMethod,
 }: ChoiceMenuProps<V>) => {
-	// A Select's trigger gets the field's description ids from Base UI's own Field wiring, added to its own; a Menu's
+	// A Select's trigger gets the field's description ids from Base UI's own Field wiring, added to its own. A Menu's
 	// trigger is not one of its field-aware controls, so they are joined here.
 	const describedBy = [triggerProps['aria-describedby'], useFieldDescribedBy()].filter(Boolean).join(' ') || undefined;
 	// Built at each opening, so a tree builder runs once per opening and never while the menu is closed. The tooltip sits

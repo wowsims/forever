@@ -114,7 +114,7 @@ export interface FilterPopoverProps {
 	triggerClassName?: string;
 	triggerTestId: string;
 	testId: string;
-	/** The panel holds a setting of the user's own; the trigger shows bright instead of muted. */
+	/** The panel holds a setting of the user's own, and the trigger shows bright instead of muted. */
 	customised: boolean;
 	onOpenChange?: (open: boolean) => void;
 	children: ReactNode;

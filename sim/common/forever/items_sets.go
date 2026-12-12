@@ -67,7 +67,7 @@ var ItemSetImperialPlate = core.NewItemSet(core.ItemSet{
 // Blacksmithing - Plate
 // https://www.wowhead.com/forever/item-set=1968/blessed-plate
 //
-// The 4-piece bonus reaches party members within 30 yards; the sim gives it to the wearer alone (R-0059).
+// The 4-piece bonus reaches party members within 30 yards. The sim gives it to the wearer alone (R-0059).
 var ItemSetBlessedPlate = core.NewItemSet(core.ItemSet{
 	ID:    1968,
 	Name:  "Blessed Plate",
@@ -282,7 +282,7 @@ var (
 	wildHeartBuff    = spelldata.MustFind(1302707) // 4pc: the movement speed it gives
 )
 
-// The energize proc of Wildheart Raiment and of the Feralheart Raiment reissue; the dummy effect's 5 is
+// The energize proc of Wildheart Raiment and of the Feralheart Raiment reissue. The dummy effect's 5 is
 // not a chance.
 // PPM measurement in EV-0144.
 // Which casts roll in EV-0144.
@@ -311,7 +311,7 @@ func wildheartEnergize(name string) core.ApplySetBonus {
 }
 
 // The energy listener. A tick fills a rogue's bar and a druid's in Cat Form and in a bear form, whose gain
-// comes back with Cat Form; in caster form a tick is left out.
+// comes back with Cat Form. In caster form a tick is left out.
 // Swings and ticks in EV-0144.
 // TODO: The manager reads the main hand's speed when it is built, so a druid that shifts between Cat Form
 // and a bear form keeps the paw of the form it started in.
@@ -848,14 +848,9 @@ func enragingLight(agent core.Agent, setBonusAura *core.Aura) {
 	setBonusAura.AttachProcTrigger(trigger).ExposeToAPL(enragingLightProc.ID)
 }
 
-var deathboneExpertise = spelldata.MustFind(1213289) // 5pc: the dodge and the parry it takes off
-
 // https://www.wowhead.com/forever/item-set=124/deathbone-guardian
 //
 // (5) Set: Reduces the chance for your attacks to be dodged or parried by 2%.
-//
-// The two effects state the same percent, one for the dodge and one for the parry, which the sim's
-// expertise lowers together.
 var ItemSetDeathboneGuardian = core.NewItemSet(core.ItemSet{
 	ID:   124,
 	Name: "Deathbone Guardian",
@@ -865,12 +860,7 @@ var ItemSetDeathboneGuardian = core.NewItemSet(core.ItemSet{
 		2: shared.ParsedSetBonus(spelldata.MustFind(7516)),    // +3 defense
 		3: shared.ParsedSetBonus(spelldata.MustFind(1299743)), // a spell damage surge when struck
 		4: shared.ParsedSetBonus(spelldata.MustFind(18676)),   // +5 all resistances
-		// TODO: Ingame test needed -- whether the dodge and parry reduction works as expertise.
-		5: func(_ core.Agent, setBonusAura *core.Aura) {
-			setBonusAura.
-				AttachStatBuff(stats.ExpertisePercent, -deathboneExpertise.EffectN(1).BaseValue()).
-				ExposeToAPL(deathboneExpertise.ID)
-		},
+		5: shared.ParsedSetBonus(spelldata.MustFind(1213289)), // +2% expertise
 	},
 })
 
@@ -1187,7 +1177,7 @@ func summonArcaneElemental(agent core.Agent, setBonusAura *core.Aura) {
 	character := agent.GetCharacter()
 	elementals := shared.Guardians(character, arcaneElementalCall)
 
-	// A summon takes an elemental that is not up; the 15 s rest leaves one free whenever a summon comes.
+	// A summon takes an elemental that is not up. The 15 s rest leaves one free whenever a summon comes.
 	config := procSpellConfig(character, arcaneElementalCall)
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		shared.SummonGuardians(sim, elementals, target)

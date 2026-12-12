@@ -9,6 +9,7 @@ import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import { defineSpec } from '@sim/spec_config';
 
+import { BearEpRatios } from './ep';
 import * as FeralBearInputs from './inputs';
 import * as Presets from './presets';
 
@@ -23,7 +24,7 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 	warnings: [],
 	displayWeaponSkillGroups: [WeaponSkillGroup.FeralCombat],
 
-	epRatios: [0.4860504938346992, 0, 0, 0, 0.1726976328525934, 0],
+	epRatios: BearEpRatios,
 	// All stats for which EP should be calculated.
 	epStats: [
 		Stat.StatStamina,
@@ -91,7 +92,7 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 		consumables: Presets.DefaultConsumables,
 		rotationType: APLRotationType.TypeAPL,
 		aplRotation: Presets.ROTATION_ADAPTIVE.rotation.rotation!,
-		talents: Presets.HybridTalents.data,
+		talents: Presets.BearTalents.data,
 		specOptions: Presets.DefaultOptions,
 		raidBuffs: RaidBuffs.create({
 			arcaneIntellect: true,

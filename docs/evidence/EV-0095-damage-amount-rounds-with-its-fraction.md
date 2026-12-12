@@ -6,7 +6,8 @@
 - Date: not recorded
 - Pull request: #281
 
-The dealt amount is always the logged base amount (the floor) or one more. The chance of one more tracks the fraction of the exact value: 1% of hits in the 0 to 10% fraction bin, 86% in the 80 to 90% bin.
+The dealt amount is always the logged base amount (the floor) or one more. The chance of one more tracks the fraction of
+the exact value. It is 1% of hits in the 0 to 10% fraction bin and 86% in the 80 to 90% bin.
 
 | Reading                                                  | Measured                                      |
 | -------------------------------------------------------- | --------------------------------------------- |

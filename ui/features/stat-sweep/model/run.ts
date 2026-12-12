@@ -45,7 +45,7 @@ export interface StatSweepArgs {
 	/** Sizes Target ±. */
 	metric: StatSweepMetric;
 	precision: PrecisionSettings;
-	/** The first stat's colour slot; each stat after it takes the next one. */
+	/** The first stat's colour slot. Each stat after it takes the next one. */
 	firstColorSlot: number;
 	/** Saved on every run of the sweep, with one batch id the sweep draws. */
 	batchLabel: string;
@@ -55,7 +55,7 @@ export interface StatSweepCallbacks {
 	onProgress: (progress: StatSweepProgress) => void;
 	/** A stat's run as it starts and as its steps' points arrive. */
 	onRunUpdate: (run: StatSweepRecord) => void;
-	/** A stat's run once it ends; one with no finished step is not saved. */
+	/** A stat's run once it ends. One with no finished step is not saved. */
 	onRunEnd: (run: StatSweepRecord) => void;
 }
 

@@ -105,7 +105,7 @@ func SamePath(a, b string) bool {
 	return a == b
 }
 
-// The section each statement belongs to; a header belongs to its own section.
+// The section each statement belongs to. A header belongs to its own section.
 func sectionsByStatement(tree *syntaxTree) map[stmt]*section {
 	out := map[stmt]*section{}
 	for _, s := range tree.sections {
@@ -163,7 +163,7 @@ type NamedEntry struct {
 }
 
 // The names of a spell-like namespace a file of class reads (the class's own, then the shared ones it does not hide),
-// each in byte order, that a build of spec registers; with no spec, those any build registers.
+// each in byte order, that a build of spec registers. With no spec, those any build registers.
 func (t *Names) Registered(class proto.Class, spec string, ns Namespace) []NamedEntry {
 	registered := func(e SpellName) bool {
 		if spec == "" {

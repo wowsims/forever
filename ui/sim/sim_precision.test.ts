@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { simMaxIterations } from './settings/precision';
 import { Sim } from './sim';
+import { ROUND_DEFAULT_TARGET_ERROR_PCT } from './wasm/rounds_constants_auto_gen';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
@@ -30,9 +31,13 @@ describe('Sim precision settings', () => {
 		expect([loadedSim.getPrecisionMode(), loadedSim.getPrecisionTarget(), loadedSim.getMaxIterationMultiplier()]).toEqual(['iterations', 0.35, 5]);
 	});
 
-	it('loads settings saved without a mode at no count, the default count or 25,000 as Target ± 0.2 %', async () => {
+	it('loads settings saved without a mode at no count, the default count or 25,000 as the default Target ±', async () => {
 		for (const iterations of [0, Sim.DEFAULT_ITERATIONS, 25000]) {
-			expect(await loaded({ precisionMode: PrecisionMode.PrecisionModeUnknown, iterations })).toMatchObject({ mode: 'target', target: 0.2, max: 0 });
+			expect(await loaded({ precisionMode: PrecisionMode.PrecisionModeUnknown, iterations })).toMatchObject({
+				mode: 'target',
+				target: ROUND_DEFAULT_TARGET_ERROR_PCT,
+				max: 0,
+			});
 		}
 	});
 
@@ -40,17 +45,19 @@ describe('Sim precision settings', () => {
 		expect(await loaded({ precisionMode: PrecisionMode.PrecisionModeUnknown, iterations: 3000 })).toMatchObject({ mode: 'iterations', iterations: 3000 });
 	});
 
-	it('loads a saved mode as saved, and a target of 0 or less as 0.2 %', async () => {
+	it('loads a saved mode as saved, and a target of 0 or less as the default', async () => {
 		expect(await loaded({ precisionMode: PrecisionMode.PrecisionModeIterations, iterations: 12500, targetErrorPct: 0.5 })).toMatchObject({
 			mode: 'iterations',
 			target: 0.5,
 		});
 		expect(await loaded({ precisionMode: PrecisionMode.PrecisionModeTarget, targetErrorPct: 0, maxIterationMultiplier: 4 })).toMatchObject({
 			mode: 'target',
-			target: 0.2,
+			target: ROUND_DEFAULT_TARGET_ERROR_PCT,
 			max: 4,
 		});
-		expect(await loaded({ precisionMode: PrecisionMode.PrecisionModeTarget, targetErrorPct: -0.5 })).toMatchObject({ target: 0.2 });
+		expect(await loaded({ precisionMode: PrecisionMode.PrecisionModeTarget, targetErrorPct: -0.5 })).toMatchObject({
+			target: ROUND_DEFAULT_TARGET_ERROR_PCT,
+		});
 	});
 });
 
@@ -135,7 +142,7 @@ describe('Sim.makeRaidSimRequest precision', () => {
 		};
 
 		sim.setShowPowerTools(false);
-		expect(sent()).toEqual([0.2, 100_000, Sim.DEFAULT_ITERATIONS]);
+		expect(sent()).toEqual([ROUND_DEFAULT_TARGET_ERROR_PCT, 100_000, Sim.DEFAULT_ITERATIONS]);
 		expect([sim.getPrecisionMode(), sim.getIterations(), sim.getPrecisionTarget(), sim.getMaxIterationMultiplier()]).toEqual(['iterations', 3000, 0.05, 5]);
 
 		sim.setShowPowerTools(true);

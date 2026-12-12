@@ -7,7 +7,7 @@ func Metrics(player *proto.UnitMetrics) [5]*proto.DistributionMetrics {
 	return [5]*proto.DistributionMetrics{player.Dps, player.Hps, player.Threat, player.Dtps, player.Tmi}
 }
 
-// The metric's index in Metrics; DPS for a metric it does not name.
+// The metric's index in Metrics, or DPS for a metric it does not name.
 func MetricIndex(metric proto.PrecisionMetric) int {
 	switch metric {
 	case proto.PrecisionMetric_PrecisionMetricHps:

@@ -10,7 +10,7 @@ import (
 
 // While the channel is on the target, the half points of this warlock's Corruption, Siphon Life and Bane of Agony
 // there tick too, in full, from the channel's start up to its end. In game a channel lined up on the grid ticks one
-// of its two edge points, the start's and the end's about as often (EV-0085); here it is always the start's. A half
+// of its two edge points, the start's and the end's about as often (EV-0085). Here it is always the start's. A half
 // point runs at the lowest priority, so a channel starting, ending or recast at its instant is settled first.
 func (warlock *Warlock) registerWrackSpell() {
 	rankedSpell := spellData.Wrack.ByID(1316697)
@@ -71,7 +71,7 @@ func (warlock *Warlock) registerWrackSpell() {
 
 	warlock.Wrack = warlock.RegisterSpell(config)
 
-	// A half point's tick records its damage on its spell under the key wrack; none before the pull.
+	// A half point's tick records its damage on its spell under the key wrack, but not before the pull.
 	core.MakePermanent(warlock.RegisterAura(core.Aura{
 		Label: "Wrack Contribution",
 		OnPeriodicDamageDealt: func(_ *core.Aura, sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {

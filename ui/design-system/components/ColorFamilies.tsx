@@ -11,7 +11,7 @@ const CHANNELS_RE = /^(rgba?|color|oklch|oklab)\((?:srgb\s+)?([\d.]+%?)[,\s]+([\
 
 const fraction = (text: string) => (text.endsWith('%') ? Number(text.slice(0, -1)) / 100 : Number(text));
 
-// WCAG relative luminance of a computed colour, composited over a backdrop when it has alpha; an oklch or
+// WCAG relative luminance of a computed colour, composited over a backdrop when it has alpha. An oklch or
 // oklab colour's lightness cubed approximates it.
 const luminance = (color: string, backdrop: number): number | undefined => {
 	const m = color.match(CHANNELS_RE);

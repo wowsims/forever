@@ -4,7 +4,7 @@ export interface SpinnerProps {
 	size?: 'xs' | 'sm' | 'md' | 'lg';
 	/** `strong` draws a thicker ring with a foreground head, for a spinner that marks the running row in dense content. */
 	tone?: 'default' | 'strong';
-	/** The spinner's accessible name; without one it is decoration. */
+	/** The spinner's accessible name. Without one it is decoration. */
 	label?: string;
 	className?: ClassValue;
 	testId?: string;

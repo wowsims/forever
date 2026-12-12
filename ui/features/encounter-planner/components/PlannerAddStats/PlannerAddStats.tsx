@@ -99,7 +99,7 @@ export const PlannerAddStats = ({ target, onModify, idPrefix, identity = [], thr
 			children: (
 				<FieldGrid>
 					{choice(mobTypeConfig(context))}
-					{choice(creatureFamilyConfig(context, target.mobType))}
+					{choice(creatureFamilyConfig(context, target))}
 					{choice(levelConfig(context))}
 					{statFields('basics')}
 					{toggle(bleedImmuneConfig(context))}

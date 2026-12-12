@@ -12,7 +12,7 @@ export interface ChoiceMenuItemsProps<V> {
 	/** The option's position in the flat list, which is what the radio group compares. */
 	indexOf: (option: ChoiceOption<V>) => number;
 	tooltipId: string;
-	/** Set with `renderOptionTooltip`; see `optionAnchorProps`. */
+	/** Set with `renderOptionTooltip`. See `optionAnchorProps`. */
 	anchorEveryOption: boolean;
 	onSelect: (index: number) => void;
 	/** Closes the whole menu. */
@@ -33,7 +33,7 @@ export const ChoiceMenuItems = <V,>({ entries, indexOf, tooltipId, anchorEveryOp
 	/**
 	 * Picks the option a submenu's row stands for. A tap also opens the submenu (Base UI opens one
 	 * on a touch click, where a mouse opens it on hover), so it leaves the menu open with the other
-	 * choices showing; a mouse or keyboard pick is final and closes it.
+	 * choices showing. A mouse or keyboard pick is final and closes it.
 	 */
 	const selectTrigger = (index: number) => {
 		onSelect(index);

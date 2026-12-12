@@ -85,7 +85,7 @@ func changeReport(old, fresh *storeInputs, only SpellDataGroups, version string)
 }
 
 // The group a row is reported under, and the other groups that reach it. A row its racials tag or class
-// family places goes to that group; any other row goes to the first taken group reaching it, else the
+// family places goes to that group. Any other row goes to the first taken group reaching it, else the
 // first group reaching it.
 func homeGroup(o rowOwners, id int32, only SpellDataGroups) (string, []string) {
 	reached := slices.Clone(o.reached[id])

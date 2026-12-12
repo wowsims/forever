@@ -69,7 +69,7 @@ const defensiveOnly = (consumable: Consumable): boolean =>
 
 type GroupRow = 'elixirs' | 'scrolls' | 'holiday' | 'food' | 'miscellaneous';
 
-// The shown stats of the consumables slot, read from the store's filters on each call; the same object
+// The shown stats of the consumables slot, read from the store's filters on each call. The same object
 // comes back while the slot holds the same stats, so relevance stays cached.
 const shownConsumableStats = (player: Player<any>, scope: StatFilterScope): (() => StatSets) => {
 	const readShown = shownStatsReader('consumables', scope);

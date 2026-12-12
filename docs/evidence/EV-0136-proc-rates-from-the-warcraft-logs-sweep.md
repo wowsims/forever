@@ -16,90 +16,106 @@
 - Later count: Waveslicer, §Count of the 2026-11-13 to 2026-11-17 reports
 - Later count: Flame Wrath, §Count of the 2026-11-12 to 2026-11-18 reports
 - Later count: Bow of Searing Arrows, Coldrage Dagger, Cursed Felblade, Darkwater Talwar, Electrocutioner Leg, Glutton's
-  Cleaver, Hammer of Expertise, Hanzo Sword, Ironforge Greathammer, Lord General's Sword, Sang'thraze the Deflector,
-  Satyr's Lash and Toofbreaker, §Count of the 2026-11-05 to 2026-11-19 reports
-- Later count: Bloodrazor, Cookie's Tenderizer, Pyromancer's Baton, Scorpion Sting, Searing Blade, Serpent Slicer,
-  Sliverblade, Sul'thraze the Lasher, Sword of Corruption and Twilight Forgehammer, §Count of the 2026-11-06 to
-  2026-11-21 reports
+  Cleaver, Hammer of Expertise, Hanzo Sword, Lord General's Sword, Sang'thraze the Deflector, Satyr's Lash and
+  Toofbreaker, §Count of the 2026-11-05 to 2026-11-19 reports
+- Later count: Bloodrazor, Cookie's Tenderizer, Pyromancer's Baton, Scorpion Sting, Serpent Slicer, Sliverblade,
+  Sul'thraze the Lasher, Sword of Corruption and Twilight Forgehammer, §Count of the 2026-11-06 to 2026-11-21 reports
 - Later count: Burning War Axe and Shortsword of Vengeance, §Count of the 2026-11-09 to 2026-11-22 reports
-- Later count: Axe of Inevitable Ruin, Barbaric Crossbow, Bashguuder, Black Duskwood Staff, Black Malice, Blade of the
-  Wretched, Bloodspiller, Bonechill Hammer, Boneslicer, Brush Cutter, Claw of Celebras, Cobalt Crusher, Darrowspike,
-  Dazzling Longsword, Deadhead Blade, Dwarven Hand Cannon, Eater of the Dead, Fang of the Crystal Spider, Fiery War Axe,
-  Firebelcher, Firebreather, Fist of the Damned, Frightalon, Gahz'rilla Fang, Galgann's Fireblaster, Grim Reaper,
-  Gryphon Rider's Stormhammer, Gut Ripper, Hameya's Slayer, Hammer of the Northern Wind, Iceblade Hacker, Iron Knuckles,
-  Jom-jom's Gabbar, Killmaim, Loksey's Training Stick, Mana Channeling Wand, Naga Heartpiercer, Night Reaver,
-  Nightblade, Phantom Blade, Quillshooter, Rivenspike, Skeletal Club, Spellsever Crossbow, Stalvan's Reaper, Strike of
-  the Hydra, Sword of Decay, Tainted Pierce, The Blackrock Slicer, The Ziggler, Thornspike, Venomstrike, Vibroblade and
-  X'caliboar, §Count of the 2026-11-06 to 2026-11-22 reports
+- Later count: Barbaric Crossbow, Bashguuder, Blade of the Wretched, Bloodspiller, Bonechill Hammer, Brush Cutter, Claw
+  of Celebras, Darrowspike, Dazzling Longsword, Deadhead Blade, Dwarven Hand Cannon, Eater of the Dead, Fang of the
+  Crystal Spider, Firebelcher, Firebreather, Fist of the Damned, Frightalon, Galgann's Fireblaster, Grim Reaper, Gryphon
+  Rider's Stormhammer, Gut Ripper, Hameya's Slayer, Hammer of the Northern Wind, Iceblade Hacker, Iron Knuckles,
+  Jom-jom's Gabbar, Killmaim, Mana Channeling Wand, Naga Heartpiercer, Night Reaver, Phantom Blade, Quillshooter,
+  Rivenspike, Skeletal Club, Spellsever Crossbow, Stalvan's Reaper, Strike of the Hydra, Sword of Decay, Tainted Pierce,
+  The Blackrock Slicer, The Ziggler, Thornspike, Venomstrike, Vibroblade and X'caliboar, §Count of the 2026-11-06 to
+  2026-11-22 reports
 - Later count: Shadowblade and The Cruel Hand of Timmy, §Count of the 2026-11-13 to 2026-11-26 reports
-- Later count: Kang the Decapitator, Linken's Sword of Mastery, Pendulum of Doom and Supercharger Battle Axe, §Count of
-  the 2026-11-12 to 2026-11-29 reports
+- Later count: Kang the Decapitator and Linken's Sword of Mastery, §Count of the 2026-11-12 to 2026-11-29 reports
 - Later count: Felstriker, §Count of the 2026-11-15 to 2026-12-01 reports
 - Later count: Claw of the Shadowmancer, Grimclaw and Julie's Dagger, §Count of the 2026-11-07 to 2026-12-01 reports
-- Later count: Taran Icebreaker and Twilight Maul, §Count of the 2026-11-13 to 2026-12-02 reports
+- Later count: Taran Icebreaker, §Count of the 2026-11-13 to 2026-12-02 reports
 - Later count: Lord Sakrasis' Scepter and Scented Runewood Brooch, §Count of the 2026-11-12 to 2026-12-02 reports
+- Later count: Axe of Inevitable Ruin, Black Duskwood Staff, Black Malice, Boneslicer, Cobalt Crusher, Fiery War Axe,
+  Gahz'rilla Fang, Ironforge Greathammer, Loksey's Training Stick, Nightblade, Pendulum of Doom, Searing Blade,
+  Supercharger Battle Axe and Twilight Maul, §Count of the 2026-11-05 to 2026-12-08 reports
 
 ## Method
 
-A proc is an event of the item's proc spell on the wearer or the target (damage, an aura applied or refreshed, a heal,
-extra attacks, energy), counted once when one proc logs several events within 50 ms; a proc that misses or is resisted
-still counts. The hits are the wearer's landed, non-periodic hits the trigger's proc flags hear: white swings of the
-item's hand and melee-defense hits on the main hand (abilities, seals, Judgement of Command, Windfury Totem hits) for a
-melee proc, Auto Shot, Shoot, Throw and ranged-defense hits on the ranged weapon for a ranged one. Left out: periodic
-ticks, damage shields, and Volley, Shank, Shield Slam, Shield Bash and Thunder Clap. A dual wielder's white swings are
-split between the hands by swing timing: each hand swings at its weapon's base speed over the haste of the moment, so
-the swings form two interleaved chains, and the few a chain cannot place fall back to the damage before crits or the
-weapon speeds (each run's table row names its split). A druid run in Cat or Bear Form is left out, a run logged in two
-reports counts once, and a stretch with no proc where several were due is dropped as the item swapped away. The rate is
-the procs over the sum of each hit's weapon base speed over 60, so haste raises procs a minute without moving it. Its
-interval is the wider of the per-hit Wilson interval and 2,000 bootstrap draws of whole wearers.
+A proc is an event of the item's proc spell on the wearer or the target. That is damage, an aura applied or refreshed, a
+heal, extra attacks or energy. Count it once when one proc logs several events within 50 ms. A proc that misses or is
+resisted still counts.
 
-The method reproduces the Highborne Research Tablet's weapon hits (EV-0131, 2.70 against 2.71). On Flurry Axe the
-warriors' off-hand Whirlwind hits roll the axe and are not counted as hits here, so no item rolled mostly by the off
-hand counts as measured, except Satyr's Lash, whose hits fall half in each hand, by the owner's ruling. Against clean
-damage splits the timing split agrees on 86% of swings and puts the main hand's share a median 0.025 from the weapon
-speeds' share. Items with fewer than 50 procs, or one wearer with fewer than 100, are left out.
+The hits are the wearer's landed, non-periodic hits that the trigger's proc flags hear. For a melee proc, they are white
+swings of the item's hand and melee-defense hits on the main hand. The latter are abilities, seals, Judgement of
+Command and Windfury Totem hits. For a ranged proc, they are Auto Shot, Shoot, Throw and ranged-defense hits on the
+ranged weapon. Leave out periodic ticks, damage shields, and Volley, Shank, Shield Slam, Shield Bash and Thunder Clap.
 
-Each table lists every run looked at; a run left out names why. PPM is the run's procs over its expected procs at 1 PPM.
+Split a dual wielder's white swings between the hands by swing timing. Each hand swings at its weapon's base speed over
+the haste of the moment, so the swings form two interleaved chains. Place the few swings a chain cannot place by the
+damage before crits or the weapon speeds. Each run's table row names its split.
+
+Leave out a druid run in Cat or Bear Form. Count a run logged in two reports once. Drop a stretch with no proc where
+several were due, as the item swapped away. Take the rate as the procs over the sum of each hit's weapon base speed
+over 60. So haste raises procs a minute without moving the rate. Take its interval as the wider of the per-hit Wilson
+interval and 2,000 bootstrap draws of whole wearers.
+
+The method reproduces the Highborne Research Tablet's weapon hits (EV-0131). On Flurry Axe the
+warriors' off-hand Whirlwind hits roll the axe. Do not count them as hits here. So count no item rolled mostly by the
+off hand as measured. The exception is Satyr's Lash, whose hits fall half in each hand, by the owner's ruling. Against
+clean damage splits the timing split agrees on 86% of swings. It puts the main hand's share a median 0.025 from the
+weapon speeds' share. Leave out an item with fewer than 50 procs. Leave out an item with one wearer and fewer than 100
+procs.
+
+List every run looked at in each table. Name why a run was left out. PPM is the run's procs over its expected procs at 1
+PPM.
 
 ## What the procs do beyond their rate
 
 Read from the same wearers' streams, to check what the rows state before the sim models it.
 
-- Mana Channeling Wand (18483): all 211 procs of 1302350 restore 28 mana, the row's amount; the tooltip's 65 is the
+- Mana Channeling Wand (18483): all 211 procs of 1302350 restore 28 mana, the row's amount. The tooltip's 65 is the
   trigger 1302348's.
-- Hammer of Expertise (8708): Forging Strike (1317432) is Physical on the melee attack table, as its row states: of 614
-  hits, 501 hit, 73 crit, 14 were dodged, 11 parried, 12 blocked and 3 missed, and 49 show armor mitigation.
-- Sul'thraze the Lasher (9372), 7 wearers, 958 landed Rage hits: all 487 timed Shadow Lash hits landed 5.0 s after the
-  Lash went up or refreshed; 46 of 511 Lash damage events crit and 2 were immune. Of 111 Rages landing while a Lash was
-  running, 99 put up no new Lash, 83 of them followed by the running Lash's damage at its 5 s. No missed Rage (22) put
-  up a Lash.
-- Pendulum of Doom (9425), 7 wearers, 615 landed hits: 469 sit in the plain damage range and 146 at about 1.5 times it
-  (per wearer 1.38 to 1.50); the larger ones land a median 1.7 s before the wearer's last hit on that target, against
-  15.1 s for plain ones. The logs hold no target health, so the threshold is the row's.
-- Flame Wrath (11809), 8 wearers: the fire shield went up 297 times and refreshed 130 times, 195 windows lasted exactly
-  15 s, and it dealt damage 2,292 times inside its windows and 47 outside, never a crit.
-- Gahz'rilla Fang (9467), 14 wearers, 594 non-crit hits: the damage fits 85.8 plus 1.97% per Static Electricity stack
-  (the row: 84 times 1 plus 2% a stack), and 95 procs at 50 stacks dealt a median 168. 581 stack removals left exactly 1
-  stack, 564 of them at a proc's timestamp. Single-stack gains came 50 ms to over 3 s apart, with no steady cadence.
-- The Chief's Enforcer (9477), 13 wearers: 416 strikes applied or refreshed the stun, which also landed on 20 of 26
-  dodged strikes, 6 of 12 parried ones and 3 of 5 misses; 56 stuns were immune, 2 resisted, and 305 of 389 lasted the full
-  1.5 s.
+- Hammer of Expertise (8708): Forging Strike (1317432) is Physical on the melee attack table, as its row states. Of 614
+  hits, 501 hit, 73 crit, 14 were dodged, 11 parried, 12 blocked and 3 missed. 49 show armor mitigation.
+- Sul'thraze the Lasher (9372), 7 wearers, 958 landed Rage hits.
+    - All 487 timed Shadow Lash hits landed 5.0 s after the Lash went up or refreshed.
+    - 46 of 511 Lash damage events crit and 2 were immune.
+    - Of 111 Rages landing while a Lash was running, 99 put up no new Lash. 83 of them were followed by the running
+      Lash's damage at its 5 s.
+    - No missed Rage (22) put up a Lash.
+- Pendulum of Doom (9425), 7 wearers, 615 landed hits:
+    - 469 sit in the plain damage range and 146 at about 1.5 times it (per wearer 1.38 to 1.50).
+    - The larger ones land a median 1.7 s before the wearer's last hit on that target, against 15.1 s for plain ones.
+    - The logs hold no target health, so the threshold is the row's.
+- Flame Wrath (11809), 8 wearers: the fire shield went up 297 times and refreshed 130 times. 195 windows lasted exactly
+  15 s. The shield dealt damage 2,292 times inside its windows and 47 outside, never a crit.
+- Gahz'rilla Fang (9467), 14 wearers, 594 non-crit hits:
+    - The damage fits 85.8 plus 1.97% per Static Electricity stack (the row: 84 times 1 plus 2% a stack).
+    - 95 procs at 50 stacks dealt a median 168.
+    - 581 stack removals left exactly 1 stack, 564 of them at a proc's timestamp.
+    - Single-stack gains came 50 ms to over 3 s apart, with no steady cadence.
+- The Chief's Enforcer (9477), 13 wearers: 416 strikes applied or refreshed the stun. The stun also landed on 20 of 26
+  dodged strikes, 6 of 12 parried ones and 3 of 5 misses. 56 stuns were immune, 2 resisted, and 305 of 389 lasted the
+  full 1.5 s.
 
 ## Windfury Totem hit as a swing
 
-- Reports from 2026-11-11 to 2026-11-16; the reports are listed at the end of the section
-- Scripts: `chain.py` for procs and `charges.py` for spent charges, run by `run_all.sh`; `reckoning.py` for Reckoning's
-  extra attacks, `swingtimer.py` for the swing timer, and `paired.py` for rage
+- Reports from 2026-11-11 to 2026-11-16. The reports are listed at the end of the section.
+- Scripts: `chain.py` for procs and `charges.py` for used charges, both run by `run_all.sh`.
+- `reckoning.py` is the script for Reckoning's extra attacks.
+- `swingtimer.py` is the script for the swing timer.
+- `paired.py` is the script for rage.
 
-A Windfury Totem hit counted here is a landed one (10610 and the lower ranks 10608 and 8516) that follows a landed
-melee ability (melee DefenseType) within 60 ms, where the wearer lands no other melee hit in the 100 ms before the
-ability or in the 100 ms after it. Its proc is an event of the proc's spell in the 100 ms after the ability. A melee
-ability alone almost never procs these rows, so the rate after an ability and a Windfury hit is the Windfury hit's own;
-the ability-alone rate is in the table beside it. The white swing rate is the same count after a landed white swing with
-no other hit within 100 ms. A charge spend is counted only while the charged aura is up, and for both Flurries only
-where neither the triggering hit nor the Windfury hit crit, since a crit sets the charges again. Intervals are Wilson
-intervals per hit.
+A Windfury Totem hit counted here is a landed one (10610 and the lower ranks 10608 and 8516). It follows a landed melee
+ability (melee DefenseType) within 60 ms. The wearer lands no other melee hit in the 100 ms before the ability or in the
+100 ms after it. Its proc is an event of the proc's spell in the 100 ms after the ability.
+
+A melee ability alone almost never procs these rows, so the rate after an ability and a Windfury hit is the Windfury
+hit's own. The ability-alone rate is in the table beside it. The white swing rate is the same count after a landed white
+swing with no other hit within 100 ms.
+
+Count a charge use only while the charged aura is up. For both Flurries, count it only where neither the triggering
+hit nor the Windfury hit crit, since a crit sets the charges again. Intervals are Wilson intervals per hit.
 
 | Proc                                      | Row     | Wearers | Windfury hits | With proc | Per Windfury hit  | After an ability alone | Per white swing   |
 | ----------------------------------------- | ------- | ------: | ------------: | --------: | ----------------- | ---------------------- | ----------------- |
@@ -120,29 +136,29 @@ intervals per hit.
 
 Every row whose proc flags hear melee swings and nothing else rolls the Windfury hit as a main-hand swing. Unbridled
 Wrath, the warrior's Flurry, Reckless Swings, Quick Strikes, Rogue Armor Energize and Battlegear of Valor roll it at the
-rate a white swing does; the shaman's Flurry and Reckoning hear it too. A seal's row is each rank's own. Unsealed
-Wrath is the exception: a Windfury hit stores an Echo no more often than the ability before it does alone. Bloodthrill,
-whose row also hears abilities but which procs on Heroic Strike and Cleave alone (EV-0056),
-does not hear it either. Crusader's Wrath hears no Windfury Totem hit (EV-0144). The seals hear the Windfury hit as the sim
-has them.
+rate a white swing does. The shaman's Flurry and Reckoning hear it too. A seal's row is each rank's own. Unsealed Wrath
+is the exception: a Windfury hit stores an Echo no more often than the ability before it does alone. Bloodthrill, whose
+row also hears abilities but which procs on Heroic Strike and Cleave alone (EV-0056), does not hear it either.
+Crusader's Wrath hears no Windfury Totem hit (EV-0144). The seals hear the Windfury hit as the sim has them.
 
-A Windfury hit spends Reckoning's stored charges, landed (101 spends) or avoided (87), but it brings no extra attack:
-none of the 26 spends by a Windfury hit that followed an ability logs Reckoning's extra attacks 20178. A Windfury hit
-that follows a white swing, which may spend the charges itself, logs them on 74 of 160 spends, so those are left out.
+A Windfury hit uses Reckoning's stored charges, landed (101 uses) or avoided (87), but it brings no extra attack. None
+of the 26 uses by a Windfury hit that followed an ability logs Reckoning's extra attacks 20178. A Windfury hit that
+follows a white swing, which may use the charges itself, logs them on 74 of 160 uses. Those are left out.
 
-A white swing that a Windfury hit follows spends 1.97 warrior Flurry charges and 1.96 Reckless Swings charges, against
-0.99 and 0.98 for a white swing alone.
+A white swing that a Windfury hit follows uses 1.97 warrior Flurry charges and 1.96 Reckless Swings charges. A white
+swing alone uses 0.99 and 0.98.
 
-The Windfury hit does not reset the swing timer: the gap between the swings before and after an ability and a Windfury
-hit is a median 1.002 of the wearer's median swing gap (3,314 such gaps), against 1.001 after an ability alone (26,063).
+The Windfury hit does not reset the swing timer. The gap between the swings before and after an ability and a Windfury
+hit is a median 1.002 of the wearer's median swing gap. There are 3,314 such gaps. After an ability alone it is 1.001
+(26,063).
 
-In these reports the Windfury hit grants no rage; from push 114115 it grants a main-hand white hit's rage (EV-0138).
+In these reports the Windfury hit grants no rage. From push 114115 it grants a main-hand white hit's rage (EV-0138).
 Cast events carry the warrior's rage before the cast's cost, so the gain between two casts is read straight off them.
-Over gaps under 600 ms with no damage taken and no resource change, 88 of 90 Windfury hits from 13 warriors added
-nothing over the same warrior's gaps opened by the same ability without a Windfury hit. The Windfury hits dealt 1 to 509
-damage, median 204, where a white swing of about 200 damage gives 10 to 19 rage. Those runs are DGFd8KtQk19hXabN fight
-5, rfg8k3Nw1P7TAHx6 6, AfJ6DYbh9dmkgHZL 7, cgMGCdPJQ84wzaBV 5 and 183, xRK37aCvtVfj26kL 4, FN8krKfCb3BXWmwV 3,
-JRQqNL6DkvWKYdPB 2, 4Tc3yBNVYn7wW8RJ 63, 7fy93LdcwQhvF2gP 5, 1JLq46yg7wYNhan9 1, jXTVfy3ApWKPYwDG 3
+Take gaps under 600 ms with no damage taken and no resource change. Compare them with the same warrior's gaps opened by
+the same ability without a Windfury hit. 88 of 90 Windfury hits from 13 warriors added nothing. The Windfury hits dealt
+1 to 509 damage, median 204, while a white swing of about 200 damage gives 10 to 19 rage. Those runs are
+DGFd8KtQk19hXabN fight 5, rfg8k3Nw1P7TAHx6 6, AfJ6DYbh9dmkgHZL 7, cgMGCdPJQ84wzaBV 5 and 183, xRK37aCvtVfj26kL 4,
+FN8krKfCb3BXWmwV 3, JRQqNL6DkvWKYdPB 2, 4Tc3yBNVYn7wW8RJ 63, 7fy93LdcwQhvF2gP 5, 1JLq46yg7wYNhan9 1, jXTVfy3ApWKPYwDG 3
 and 4YVTAqgG3dtmD8C9 4.
 
 The reports of the proc and charge counts: 123jYCvkVGrHfXWt 176QTFWR8PtdfGZB 1CYTfP3pFDcaRrJm 1DbXf9pPdZWKQTam
@@ -179,22 +195,28 @@ zmDY4LVX7N8vh9aR
 
 ## Axe of Inevitable Ruin (274484)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-08 reports
 - Proc: weapon proc 1294226
-- Rate: 2.05 PPM, measured
+- Rate: 2.1 PPM, measured
 
-667 procs on 6,517 rolling hits, 6 wearers, 7 runs, in the main hand: all hits 2.05 [2.00, 2.10]. The rate is all hits,
-which the one-hand white rate agrees with. One-hand white: 2.24 [1.81, 3.22], 132 procs on 1,179 lone units, 6 wearers.
-Specials: 5.71 [0.69, 20.64], 2 procs on 7 lone units, 1 wearer (a Poisson interval: under 5 wearers). Direct: window
-[-11, 100] ms, median 0 ms, 98th percentile 1 ms, 122 isolated hits. Reports from 2026-11-13 to 2026-11-22.
+993 procs on 9,459 rolling hits, 9 wearers, 10 runs, in the main hand: all hits 2.10 [2.02, 2.17]. The rate is all hits,
+which the one-hand white rate agrees with. The specials stay under 50 procs. One-hand white: 2.27 [2.07, 2.44], 323
+procs on 2,843 lone units, 9 wearers. Specials: 2.05 [1.39, 2.91], 31 procs on 302 lone units, 3 wearers (a Poisson
+interval: under 5 wearers). Two-roll abilities, priced as one roll: 3.16, 6 procs on 38 lone units, left out of the
+rate. The paladin check sets no rate. It reads lone white swings 2.62 [1.95, 3.45], 51 procs on 389 lone units, 2
+wearers (a Poisson interval: under 5 wearers). That is not apart from all hits. Direct: window [-11, 100] ms, median 0
+ms, 98th percentile 1 ms, 318 isolated hits. Lone units are isolated on the hit's own target. Reports from 2026-11-13 to
+2026-12-02.
 
-| Class  | Wearers | Procs |  Hits |  PPM |
-| ------ | ------: | ----: | ----: | ---: |
-| Shaman |       4 |   658 | 6,451 | 2.04 |
-| Hunter |       2 |     9 |    66 | 2.73 |
+| Class   | Wearers | Procs |  Hits |  PPM |
+| ------- | ------: | ----: | ----: | ---: |
+| Shaman  |       5 |   828 | 7,754 | 2.14 |
+| Warrior |       1 |   154 | 1,609 | 1.91 |
+| Hunter  |       3 |    11 |    96 | 2.29 |
 
-Reports and fights: LMdRqJGhV17XwWyT 16-22; MpcVyhTHnqCJvDFx 1-6; WFaZNV2mhkrHBPz6 1-2; WdqtNK9nVDmXPa2f 1;
-fzR7DJAFNWbk6LTH 1; mqzgv4rPVxA3JHGf 1-2; yhW9cLwxnHNDP2jF 4-8.
+Reports and fights: 1t7Ggnmz3rkwqQ6h 1; Dav6zdLb1CGHqNZ8 1-21; LMdRqJGhV17XwWyT 16-22; MpcVyhTHnqCJvDFx 1-6;
+WFaZNV2mhkrHBPz6 1-2; WdqtNK9nVDmXPa2f 1-12; YvqTVtPXD8FJb4ra 1-2, 4; fzR7DJAFNWbk6LTH 1-5; yhW9cLwxnHNDP2jF 4-8;
+zHWG9R8Pn6qJfctm 1-2.
 
 ## Barbaric Crossbow (272999)
 
@@ -204,7 +226,7 @@ fzR7DJAFNWbk6LTH 1; mqzgv4rPVxA3JHGf 1-2; yhW9cLwxnHNDP2jF 4-8.
 
 6,999 procs on 69,394 rolling hits, 97 wearers, 118 runs, in the ranged slot: all hits 3.03 [2.96, 3.09]. The rate is
 all hits, which the lone Auto Shot and specials rates agree with. Lone Auto Shots: 3.04 [2.94, 3.14], 3,917 procs on
-38,701 lone units, 97 wearers. Specials: 3.03 [2.91, 3.15], 2,370 procs on 23,475 lone units, 78 wearers; Arcane Shot
+38,701 lone units, 97 wearers. Specials: 3.03 [2.91, 3.15], 2,370 procs on 23,475 lone units, 78 wearers. Arcane Shot
 gives 768 procs on 7,496 of them. Direct: window [-10, 100] ms, median 19 ms, 98th percentile 38 ms, 5,285 isolated
 hits. Dropping the swapped stretches (140 active minutes, 5% of hits, in 10 runs) moved the read from 2.88 to 3.03.
 Reports from 2026-11-07 to 2026-11-22.
@@ -250,7 +272,7 @@ zcL8MvJnPXxYhNyC 1.
 Puncture Armor stacks on the target, and a refresh at full stacks can log nothing, so no lone-unit rate checks the
 all-hits rate. Observed: no lone-unit rate checks it. One-hand white: 2.66 [2.43, 2.92], 794 procs on 9,941 lone units,
 12 wearers. Dual-wield white, which sets no rate: 2.28 [1.99, 2.60], 1,067 procs on 15,575 lone units, 27 wearers.
-Specials: 2.86 [2.62, 3.07], 879 procs on 10,227 lone units, 15 wearers; Cleave gives 550 procs on 6,323 of them.
+Specials: 2.86 [2.62, 3.07], 879 procs on 10,227 lone units, 15 wearers. Cleave gives 550 procs on 6,323 of them.
 Two-roll abilities, priced as one roll: 4.07, 15 procs on 123 lone units (Execute 15 on 123), left out of the rate.
 Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 2,125 isolated hits. Dropping the swapped stretches (83
 active minutes, 3% of hits, in 6 runs) moved the read from 2.94 to 3.02. Report xXWkB3fqAjt9NJGH logs the same run as
@@ -276,24 +298,25 @@ zfdVHZ26jRm473cn 1-2.
 
 ## Battlegear of Valor (set 189)
 
-- Proc: 5-piece set bonus proc 450587, logged as 450589; rolls on melee swings
-- Sim rate: 1 PPM, observed; measured 0.88 PPM [0.74, 1.00], 9 wearers, 9 runs, 201 procs on 5895 hits
+- Proc: 5-piece set bonus proc 450587, logged as 450589. It rolls on melee swings.
+- Sim rate: 1 PPM, observed. Measured 0.88 PPM [0.74, 1.00], 9 wearers, 9 runs, 201 procs on 5895 hits
 - Reports from 2026-11-14 to 2026-11-16, game build 1.60.1.70938
-- Counted apart from the sweep, on the same pricing: the hits are landed white swings of either hand and Windfury Totem
-  hits, each on its hand's weapon base speed; a dual wielder's swings are split between the hands by damage (Otsu),
-  and the interval is 4,000 bootstrap draws of whole wearers
-- The Battlegear of Heroism reissue's 4-piece bonus is the same row; no wearer with it active was measured, and the sim
-  gives it this rate
+- Counted apart from the sweep, on the same pricing.
+    - The hits are landed white swings of either hand and Windfury Totem hits, each on its hand's weapon base speed.
+    - Split a dual wielder's swings between the hands by damage (Otsu).
+    - The interval is 4,000 bootstrap draws of whole wearers.
+- The Battlegear of Heroism reissue's 4-piece bonus is the same row. No wearer with it active was measured, and the sim
+  gives it this rate.
 
 Landed white swings and Windfury Totem hits roll it, the Windfury hit as a melee swing (§Windfury Windfury hit as a
-swing). Of the Windfury hits that
-follow a melee ability with no other hit within 100 ms, 37 of 1,299 procced it (2.85%, 95% 2.04 to 3.87), against 2.68%
-(2.28 to 3.14) on isolated white swings. None of 230 landed Heroic Strikes or 1,864 landed Cleaves is
-followed by a proc, and Whirlwind, Shield Slam and Revenge are followed by one about 0.1% of the time, as chance would
-put a proc next to them. The heal logs about 20 ms after its swing, and two procs logged in the same millisecond, so
-there is no cooldown. The chance per swing rises with the weapon's speed: 2.5% on the single-weapon wearers' 1.8 to
-2.2 s main hands, 4.3% on their 2.7 and 2.8 s ones, so the rate is per minute. The six wearers who mixed the two sets
-(four Valor pieces and one Heroism piece, or three and two either way) never procced.
+swing). Of the Windfury hits that follow a melee ability with no other hit within 100 ms, 37 of 1,299 procced it. That
+is 2.85% (95% 2.04 to 3.87). On isolated white swings the rate is 2.68% (2.28 to 3.14). None of 230 landed Heroic
+Strikes or 1,864 landed Cleaves is followed by a proc. Whirlwind, Shield Slam and Revenge are followed by one about 0.1%
+of the time, as chance would put a proc next to them. The heal logs about 20 ms after its swing, and two procs logged
+in the same millisecond, so there is no cooldown. The chance per swing rises with the weapon's speed. It is 2.5% on the
+single-weapon wearers' 1.8 to 2.2 s main hands. It is 4.3% on their 2.7 and 2.8 s ones. So the rate is per minute. The
+six wearers who mixed the two sets (four Valor pieces and one Heroism piece, or three and two either way) never
+procced.
 
 | Report           | Fights            | Class   | Slot | Hand split | Procs | Hits |  PPM | Left out           |
 | ---------------- | ----------------- | ------- | ---- | ---------- | ----: | ---: | ---: | ------------------ |
@@ -315,54 +338,61 @@ there is no cooldown. The chance per swing rises with the weapon's speed: 2.5% o
 
 ## Black Duskwood Staff (937)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-08 reports
 - Proc: weapon proc 18138
-- Rate: 1 PPM, measured
+- Rate: 1.05 PPM, measured
 
-429 procs on 9,373 rolling hits, 13 wearers, 15 runs, in the main hand: all hits 0.98 [0.92, 1.04]. The rate is all
-hits, which the one-hand white rate agrees with. One-hand white: 1.04 [0.84, 1.20], 110 procs on 2,267 lone units, 13
-wearers. Specials: 0.00, 0 procs on 1 lone unit, 1 wearer. Travel time: the proc lands a median 163 ms after its hit,
-98th percentile 270 ms, window [-20, 280] ms (100 isolated hits). Dropping the swapped stretches (5.5 active minutes, 1%
-of hits, in 1 run) moved the read from 0.97 to 0.98. Left out: 19 of 34 runs in Cat or Bear Form. Reports from
-2026-11-10 to 2026-11-21.
+703 procs on 14,438 rolling hits, 26 wearers, 29 runs, in the main hand: all hits 1.04 [0.98, 1.09]. The rate is all
+hits, which the one-hand white rate agrees with. The specials stay under 50 procs. One-hand white: 1.04 [0.87, 1.19],
+143 procs on 2,913 lone units, 25 wearers. Specials: 0.00, 0 procs on 1 lone unit, 1 wearer. No paladin wears it in the
+count. Travel time: the proc lands a median 160 ms after its hit, 98th percentile 291 ms, window [-20, 301] ms (123
+isolated hits). Dropping the swapped stretches (5.5 active minutes, 1% of hits, in 1 run) moved the read from 1.03 to
+1.04. Left out: 32 of 65 runs in Cat or Bear Form. Reports from 2026-11-10 to 2026-12-01.
 
-| Class  | Wearers | Procs |  Hits |  PPM |
-| ------ | ------: | ----: | ----: | ---: |
-| Shaman |      12 |   414 | 9,092 | 0.98 |
-| Druid  |       1 |    15 |   281 | 1.14 |
+| Class   | Wearers | Procs |   Hits |  PPM |
+| ------- | ------: | ----: | -----: | ---: |
+| Shaman  |      20 |   696 | 14,325 | 1.03 |
+| Warlock |       2 |     6 |     95 | 1.34 |
+| Druid   |       1 |     1 |     10 | 2.13 |
+| Mage    |       3 |     0 |      8 | 0.00 |
 
-Reports and fights: 4bqYVtkjL6aKdwQM 1-2; 92YFDCN4AvBT7KqJ 1-3; 9RgXYmBfN7hCdznQ 1-3; Chcj6QkYyadWfT18 1-4, 6;
-DJ1PR6j7LNAbm3yG 1; FJTtGa1hpZNncr2j 1-2; H7cZXGkY4xzMmL3W 1-2; HpftBG4KPCZrMxbF 1-3, 5-9, 11; JZPQ1mKC8MrHfVzF 1-4;
-NwHAYtWgyXf7DRCp 1-14; TfZDt129xGWp4vFC 1; Y61cQXLJwHfRabN4 1-31; a6QpkvcR1YHLBqPh 4-6; mNPzBQtDyL1KHTpZ 1, 3;
-waZyxVKk43BzGLN6 1-11.
+Reports and fights: 42YqGnkygPpmVNw1 1-9; 4bqYVtkjL6aKdwQM 1-2; 6Z4JKtRPyfQngAFD 1-14; 8zHQ2hxyjX34dkbR 1-5;
+92YFDCN4AvBT7KqJ 1-3; 9RgXYmBfN7hCdznQ 1-3; AKtaq137yBC2fMFL 1-25; AR48Cyg2KqGdFvkZ 1-12; Chcj6QkYyadWfT18 1-4, 6;
+DJ1PR6j7LNAbm3yG 1; FJTtGa1hpZNncr2j 1-2; H7cZXGkY4xzMmL3W 1-2; HpftBG4KPCZrMxbF 1-3, 5-9, 11; JZPQ1mKC8MrHfVzF 1-19;
+MXYkhzmfqF7ypK1g 1-3; NZ4A7Waq2jf9gFXy 1-2; NwHAYtWgyXf7DRCp 1-14; PHM8D1pNhFwKm2dL 1-5; R1cQHJbrNgTXhMFm 1-2;
+TfZDt129xGWp4vFC 1-3; Wy1mF2BvY3Z67VMj 730 fights from 276 to 1056; Y61cQXLJwHfRabN4 1-31; a6QpkvcR1YHLBqPh 4-6;
+b9rVzZja7gyRMQXt 1-5; bQB4k9Pv1fZNqhDc 1-2; g6PNFq2CwrK3DTda 1-2; nM1N9frZPYHqkVa2 1-4; waZyxVKk43BzGLN6 1-11;
+ykM3brt94FLVXCQh 1, 3-16.
 
 ## Black Malice (3194)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-08 reports
 - Proc: weapon proc 1292155
-- Rate: 1.85 PPM, observed
+- Rate: 1.95 PPM, observed
 
-340 procs on 3,323 rolling hits, 7 wearers, 8 runs, in the main hand: all hits 1.86 [1.70, 1.97]. Its lone-unit rates of
-50 or more procs read on a travel window past 400 ms, so none checks the all-hits rate. Observed: no lone-unit rate
-checks it. One-hand white: 2.25 [1.80, 2.70], 127 procs on 1,024 lone units, 6 wearers. Specials: 2.49 [1.73, 3.46], 35
-procs on 256 lone units, 2 wearers (a Poisson interval: under 5 wearers). Travel time: the proc lands a median 167 ms
-after its hit, 98th percentile 633 ms, window [-20, 643] ms (130 isolated hits). Dropping the swapped stretches (5.1
-active minutes, 2% of hits, in 1 run) moved the read from 1.83 to 1.86. The paladin check, which sets no rate: lone
-white swings 1.65, 16 procs on 176 lone units, 5 wearers. Left out: 3 of 11 runs in Cat or Bear Form. Reports from
-2026-11-10 to 2026-11-22.
+630 procs on 5,891 rolling hits, 13 wearers, 17 runs, in the main hand: all hits 1.94 [1.84, 2.02]. No lone-unit rate
+applies, since its travel window passes 400 ms: the rate is all hits. Observed: no lone-unit rate checks it. One-hand
+white: 2.05 [1.79, 2.40], 224 procs on 1,991 lone units, 11 wearers. Specials: 2.30 [1.81, 2.89], 74 procs on 584 lone
+units, 3 wearers (a Poisson interval: under 5 wearers). The paladin check sets no rate. It reads lone white swings 1.98
+[1.47, 2.49], 27 procs on 248 lone units, 9 wearers. They are read on a window of [-20, 614] ms, past 400 ms, so they
+check nothing. Travel time: the proc lands a median 173 ms after its hit, 98th percentile 637 ms, window [-20, 647] ms
+(260 isolated hits). Dropping the swapped stretches (12 active minutes, 2% of hits, in 2 runs) moved the read from 1.90
+to 1.94. Left out: 13 of 30 runs in Cat or Bear Form. Reports from 2026-11-10 to 2026-11-30.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
-| Warrior |       2 |   197 | 1,865 | 1.92 |
-| Shaman  |       5 |   143 | 1,458 | 1.78 |
+| Warrior |       3 |   357 | 3,312 | 1.96 |
+| Shaman  |      10 |   273 | 2,579 | 1.92 |
 
-Reports and fights: 14KrcZhmb2WkGQLH 1, 3-7; 4WrfjAqJYhxGHwPd 1-3; 7APg28BmdtzHhQFV 1-6; f7LKGpNkHDF4qc2T 1-2;
-rdhLY1mZjgwBW4TK 1-4; tAHYCaLM743mRJrc 1-3; tcJjKwdCFXH1nkaR 1-12; xNtYHKbFwVGD93BW 1-2.
+Reports and fights: 14KrcZhmb2WkGQLH 1, 3-7; 36cFjafRhdP8zLkT 1-3; 4WrfjAqJYhxGHwPd 1-3; 7APg28BmdtzHhQFV 1-6;
+CNmQaR4jD2TYWwpk 1-3; LKbZCW1B8GJyTDmp 1-4; LmhZYQ3pyqNWntCB 1-2; My9GW63vHjqCJ4xt 1-3; ZqNfPJa8A1KmyrWF 203 fights from
+32 to 251; f7LKGpNkHDF4qc2T 1-2; jDcbTBmKJ8a4r3H2 1-7; pqfyQ8T27agDGvBA 330 fights from 210 to 565; rdhLY1mZjgwBW4TK
+1-4; tAHYCaLM743mRJrc 1-3; tcJjKwdCFXH1nkaR 1-12; wTg9FPyQZHqRr7x2 1-3; xNtYHKbFwVGD93BW 1-2.
 
 ## Black Menace (6831)
 
-- Proc: weapon proc 1293407, logged as 1293407; rolls on main hand, off hand
-- Sim rate: 2 PPM, measured; measured 2.01 PPM [1.82, 2.21], 15 wearers, 15 runs, 792 procs on 15762 hits
+- Proc: weapon proc 1293407, logged as 1293407. It rolls on main hand, off hand.
+- Sim rate: 2 PPM, measured. Measured 2.01 PPM [1.82, 2.21], 15 wearers, 15 runs, 792 procs on 15762 hits
 - Reports from 2026-11-14 to 2026-11-16
 
 | Report           | Fights              | Class   | Slot | Hand split                  | Procs | Hits |  PPM | Left out |
@@ -392,10 +422,10 @@ rdhLY1mZjgwBW4TK 1-4; tAHYCaLM743mRJrc 1-3; tcJjKwdCFXH1nkaR 1-12; xNtYHKbFwVGD9
 3,563 procs on 50,513 rolling hits, 28 wearers, 31 runs, in the main hand: all hits 2.02 [1.93, 2.09]. The rate is all
 hits, which the one-hand white and specials rates agree with. One-hand white: 1.83 [1.60, 2.09], 289 procs on 4,516 lone
 units, 8 wearers. Dual-wield white, which sets no rate: 1.82 [1.67, 1.97], 584 procs on 9,152 lone units, 18 wearers.
-Specials: 1.91 [1.79, 2.03], 681 procs on 10,206 lone units, 26 wearers; Sinister Strike gives 306 procs on 4,530 of
+Specials: 1.91 [1.79, 2.03], 681 procs on 10,206 lone units, 26 wearers. Sinister Strike gives 306 procs on 4,530 of
 them. Two-roll abilities, priced as one roll: 2.78, 23 procs on 236 lone units (Execute 21 on 199 and Mongoose Bite 2 on
-37), left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 1,186 isolated hits.
-Dropping the swapped stretches (196 active minutes, 11% of hits, in 6 runs) moved the read from 1.79 to 2.02. The
+37). They are left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 1,186 isolated
+hits. Dropping the swapped stretches (196 active minutes, 11% of hits, in 6 runs) moved the read from 1.79 to 2.02. The
 paladin check, which sets no rate: lone white swings 2.40, 36 procs on 429 lone units, 6 wearers. Reports from
 2026-11-12 to 2026-11-22.
 
@@ -425,7 +455,7 @@ hits, which the one-hand white rate and the specials rate agree with. One-hand w
 0.88 [0.79, 0.98], 263 procs on 6,651 lone units, 30 wearers. Two-roll abilities, priced as one roll: 2.83, 14 procs on
 110 lone units. Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 403 isolated hits. Dropping the swapped
 stretches (6 active minutes, 0% of hits, in 1 run) moved the read from 0.97 to 0.98. By report date: before 2026-11-18
-1.01 (843 procs); from 2026-11-18 to push 114313 0.96 (1,466 procs). Reports from 2026-11-13 to 2026-11-20.
+1.01 (843 procs). From 2026-11-18 to push 114313 0.96 (1,466 procs). Reports from 2026-11-13 to 2026-11-20.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -451,10 +481,10 @@ ZA8pM9gmXcG6avCT 1-3, 5-6, 8; ZLpcV6krn1wYHJvt 1-8.
 473 procs on 11,377 rolling hits, 19 wearers, 21 runs, in the main hand: all hits 0.92 [0.84, 1.01]. The rate is all
 hits, which the one-hand white rate agrees with. One-hand white: 0.93 [0.84, 1.05], 144 procs on 3,434 lone units, 17
 wearers. Specials: 0.99 [0.93, 1.68], 25 procs on 561 lone units, 5 wearers. Two-roll abilities, priced as one roll:
-0.82, 3 procs on 81 lone units (Execute 0 on 40 and Mongoose Bite 3 on 41), left out of the rate. Direct: window [-11,
-100] ms, median 0 ms, 98th percentile 0 ms, 156 isolated hits. Dropping the swapped stretches (15 active minutes, 3% of
-hits, in 2 runs) moved the read from 0.90 to 0.92. The paladin check, which sets no rate: lone white swings 1.17, 46
-procs on 873 lone units, 9 wearers. Reports from 2026-11-14 to 2026-11-22.
+0.82, 3 procs on 81 lone units (Execute 0 on 40 and Mongoose Bite 3 on 41). They are left out of the rate. Direct:
+window [-11, 100] ms, median 0 ms, 98th percentile 0 ms, 156 isolated hits. Dropping the swapped stretches (15 active
+minutes, 3% of hits, in 2 runs) moved the read from 0.90 to 0.92. The paladin check, which sets no rate: lone white
+swings 1.17, 46 procs on 873 lone units, 9 wearers. Reports from 2026-11-14 to 2026-11-22.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
@@ -477,7 +507,7 @@ z3nAQTFjM4rg8XmH 1; zknXTJ6t3q4aGYyj 1-2, 4-5.
 2,353 procs on 30,221 rolling hits, 33 wearers, 37 runs, in the main hand or the off hand: all hits 1.95 [1.86, 2.03].
 The rate is all hits, which the specials rate agrees with. One-hand white: 1.86 [1.37, 2.47], 48 procs on 645 lone
 units, 4 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.60 [1.39, 1.77], 242
-procs on 3,792 lone units, 27 wearers. Specials: 1.69 [1.43, 1.99], 159 procs on 2,349 lone units, 20 wearers; Sinister
+procs on 3,792 lone units, 27 wearers. Specials: 1.69 [1.43, 1.99], 159 procs on 2,349 lone units, 20 wearers. Sinister
 Strike gives 86 procs on 1,283 of them. Two-roll abilities, priced as one roll: 3.91, 5 procs on 32 lone units (Execute
 5 on 32), left out of the rate. Travel time: the proc lands a median 142 ms after its hit, 98th percentile 300 ms,
 window [-20, 310] ms (331 isolated hits). Dropping the swapped stretches (54 active minutes, 5% of hits, in 5 runs)
@@ -500,31 +530,35 @@ xbg9BypFcdVDwqMk 43-76; xc9YMbqVJmGgTvfD 1-4; yZvwm7pRYDkAPGL4 1-3; zmDY4LVX7N8v
 
 ## Boneslicer (273819)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-08 reports
 - Proc: weapon proc 1292573
-- Rate: 2.95 PPM, measured
+- Rate: 3.05 PPM, measured
 
-529 procs on 5,344 rolling hits, 28 wearers, 35 runs, in the main hand: all hits 2.97 [2.80, 3.17]. The rate is all
-hits, which the one-hand white and specials rates agree with. One-hand white: 3.07 [2.80, 3.41], 279 procs on 2,727 lone
-units, 28 wearers. Specials: 3.04 [2.56, 3.82], 104 procs on 1,026 lone units, 24 wearers; Raptor Strike gives 81 procs
-on 816 of them. Two-roll abilities, priced as one roll: 4.29, 13 procs on 91 lone units (Execute 1 on 25 and Mongoose
-Bite 12 on 66), left out of the rate. Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 361 isolated
-hits. The paladin check, which sets no rate: lone white swings 3.36, 41 procs on 366 lone units, 4 wearers. Left out: 53
-of 88 runs in Cat or Bear Form. Reports from 2026-11-10 to 2026-11-22.
+823 procs on 8,052 rolling hits, 42 wearers, 51 runs, in the main hand: all hits 3.07 [2.94, 3.26]. The rate is all
+hits, which the one-hand white and specials rates agree with. One-hand white: 3.06 [2.87, 3.40], 475 procs on 4,658 lone
+units, 42 wearers. Specials: 3.10 [2.76, 3.67], 160 procs on 1,549 lone units, 35 wearers. Two-roll abilities, priced as
+one roll: 5.04, 21 procs on 125 lone units, left out of the rate. The paladin check sets no rate. It reads lone white
+swings 2.98 [2.53, 3.60], 126 procs on 1,269 lone units, 6 wearers. That is not apart from all hits. Direct: window
+[-11, 100] ms, median 0 ms, 98th percentile 1 ms, 594 isolated hits. Dropping the swapped stretches (16 active minutes,
+6% of hits, in 2 runs) moved the read from 2.89 to 3.07. Left out: 78 of 129 runs in Cat or Bear Form. Reports from
+2026-11-10 to 2026-12-02.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
-| Hunter  |      26 |   402 | 4,061 | 2.97 |
-| Warrior |       2 |   127 | 1,283 | 2.97 |
+| Hunter  |      38 |   652 | 6,306 | 3.10 |
+| Warrior |       4 |   171 | 1,746 | 2.94 |
 
-Reports and fights: 2x3qyFaGMJ1nHNhf 1-3; 3rbcnjTMRfwxv1mh 1-10; 3yMkaTdQx8NJXGKb 1, 3-12; 41mPNTRvncCKbjYz 1-2;
-79RVgZWM8dF2wkCp 1-6, 8; 7zcat1AyFnrJ4BQR 10-19; 8fwQv1dbWXxpkG3r 1; BzGXfjMLJ2RyCwHm 1-7; FAf9V76BctbG3mR4 1;
-JLGynNgvkBHPfd9w 1; K9WGdrx248FvaDVY 1-3; KbNyBzwZg1t9jMcC 1; KrH8VYbgyfaTXWh9 6-8; MW8HLRKDFN4GxTr7 3-4;
-NY6JnFrwvyHhG1Pp 1-2; NrHbC9xfM7KzZt4d 1; RQpgbjTLn6wd8z2J 1, 3-4; TZkhGPt2fqAnNY74 1-3; Z26ztpb3FkJhgTAf 1-8;
-aqCndvgQbBXL3Jf8 9-13; cG82vnXYjAVaTN1z 1-4; g74R1Wf9FL83pMP2 1; gJkN6DCr8ZfWTn72 10-13; hGNVDdLFRkj7tfcv 1-7;
-hLNVaj9HdnCM2BYt 1; jHKfnckY8gbGTvyp 1-2; nKNgy3VrZXkcdjBT 4-5; pLh28qFZjAYvrMT6 1-6; qMKJYxCXzcPRZ8nD 1-3;
-rpB2MKnbm7LxCqJZ 1; tVB2a6fMvYNCGdkH 1-5; vnwtmMTpkR1aYP7G 1-9; wy7HdTbGrvLXz9pt 1; y7qfkc91hA3DKQ4g 1-11;
-z3YfqBgbt1GjFD4W 1-4.
+Reports and fights: 2HLvgq1MwArznmd3 1-8; 2x3qyFaGMJ1nHNhf 1-3; 3rbcnjTMRfwxv1mh 1-10; 3yMkaTdQx8NJXGKb 1, 3-12;
+41mPNTRvncCKbjYz 1-3; 4GFThBmvY32bQDgj 1; 79RVgZWM8dF2wkCp 1-6, 8; 7zcat1AyFnrJ4BQR 10-19; 8fwQv1dbWXxpkG3r 1-3;
+BzGXfjMLJ2RyCwHm 1-7; DRZcGdxPqftvarzp 1-3, 5-8, 10-18, 20-59; FAf9V76BctbG3mR4 1; FcNAQLftpBW2rv6g 1-2;
+FmgjbrADRNVTKJp1 1-2; JFdCArNVRhMjf67T 1-4; JLGynNgvkBHPfd9w 1-3, 5-13; K9WGdrx248FvaDVY 1-6; KbNyBzwZg1t9jMcC 1-4;
+KrH8VYbgyfaTXWh9 6-8; L83FwqNHnAtZmbpx 1-3, 5-11; MW8HLRKDFN4GxTr7 3-4; NY6JnFrwvyHhG1Pp 1-2; NrHbC9xfM7KzZt4d 1-10;
+Qwjnvf3a64prkmX9 1, 3-9; Qyhpcf6b1Lz7n4NB 4; RQpgbjTLn6wd8z2J 1, 3-4; TZkhGPt2fqAnNY74 1-3; Z26ztpb3FkJhgTAf 1-8;
+Zx8LaKvqm9DncFrz 1-3; aqCndvgQbBXL3Jf8 9-13; c64fpb9G8HK2MyBg 1-2; cG82vnXYjAVaTN1z 1-4; g74R1Wf9FL83pMP2 1-16;
+gJkN6DCr8ZfWTn72 10-13, 15-17, 19-25; hGNVDdLFRkj7tfcv 1-7; hLNVaj9HdnCM2BYt 1-6; hmrL7xQqWzPvKJ2A 1-3; jHKfnckY8gbGTvyp
+1-2; nKNgy3VrZXkcdjBT 4-5; nxjXVBQAN7razvGk 1-5; pLh28qFZjAYvrMT6 1-6; qMKJYxCXzcPRZ8nD 1-3; rpB2MKnbm7LxCqJZ 1, 3-4;
+tVB2a6fMvYNCGdkH 1-5; v7yYTG4Bt96Qqrdj 1-5; vnwtmMTpkR1aYP7G 1-9; wy7HdTbGrvLXz9pt 1-3; y31LFZXJfRPKB6hG 1-27;
+y6YpaBLZCdtTG43h 1-2; y7qfkc91hA3DKQ4g 1-11; z3YfqBgbt1GjFD4W 1-4.
 
 ## Bow of Searing Arrows (2825)
 
@@ -535,7 +569,7 @@ z3YfqBgbt1GjFD4W 1-4.
 2,876 procs on 13,102 rolling hits, 19 wearers, 20 runs, in the ranged slot: all hits 4.88 [4.68, 5.09]. No lone-unit
 rate applies, since its travel reaches past the isolation: the rate is all hits. A separate count reads its lone Auto
 Shots at 4.98 [4.62, 5.31], which agrees. Specials: none. Travel time: the proc lands a median 553 ms after its hit,
-98th percentile 958 ms, which reaches the 1,000 ms isolation, so no window was measured (674 isolated procs). Reports
+98th percentile 958 ms. That reaches the 1,000 ms isolation, so no window was measured (674 isolated procs). Reports
 from 2026-11-13 to 2026-11-19.
 
 | Class  | Wearers | Procs |   Hits |   PPM |
@@ -559,7 +593,7 @@ tk86znZXxMCdwBKb 2-18.
 rate is all hits, which the one-hand white and specials rates agree with. One-hand white: 2.33 [1.88, 2.86], 93 procs on
 855 lone units, 1 wearer (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.56 [1.27, 1.91],
 79 procs on 1,085 lone units, 5 wearers. Specials: 2.04 [1.67, 2.45], 110 procs on 1,158 lone units, 3 wearers (a
-Poisson interval: under 5 wearers); Cleave gives 35 procs on 332 of them. Direct: window [-11, 100] ms, median 0 ms,
+Poisson interval: under 5 wearers). Cleave gives 35 procs on 332 of them. Direct: window [-11, 100] ms, median 0 ms,
 98th percentile 0 ms, 214 isolated hits. Dropping the swapped stretches (30 active minutes, 8% of hits, in 1 run) moved
 the read from 1.82 to 1.98. Reports from 2026-11-14 to 2026-11-22.
 
@@ -579,7 +613,7 @@ pjRYqGgB2rdvawNn 1-10; qcdyZAr2ganDtxNW 13-42; r7K3c94VNbyDAxLg 2.
 
 1,004 procs on 19,059 rolling hits, 36 wearers, 37 runs, in the main hand: all hits 0.96 [0.91, 1.00]. The rate is all
 hits, which the one-hand white rate and the specials rate agree with. One-hand white: 1.09 [0.97, 1.21], 287 procs on
-4,802 lone units, 34 wearers. Specials: 1.12 [0.95, 1.29], 76 procs on 1,229 lone units, 9 wearers; Rend landings give
+4,802 lone units, 34 wearers. Specials: 1.12 [0.95, 1.29], 76 procs on 1,229 lone units, 9 wearers. Rend landings give
 49 procs on 747 of them. Two-roll abilities, priced as one roll: 2.00, 28 procs on 254 lone units (Execute 28 on 254),
 left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 300 isolated hits. Dropping the
 swapped stretches (65 active minutes, 6% of hits, in 4 runs) moved the read from 0.90 to 0.96. The paladin check, which
@@ -642,15 +676,15 @@ rmk2gCVqcp96aKtD 1-9, 11, 13, 15-16; vKGdpHx9P7agyhFj 1-11; wPJ21t6c4WvCrMaG 1, 
 1.04]. The rate is all hits, which the specials rate agrees with. One-hand white: 0.92 [0.68, 1.07], 37 procs on 1,237
 lone units, 6 wearers. Dual-wield white, which sets no rate: 0.95 [0.87, 1.03], 661 procs on 21,526 lone units, 144
 wearers. Specials: 0.98 [0.81, 1.15], 159 procs on 5,014 lone units, 86 wearers. Two-roll abilities, priced as one roll:
-2.20, 3 procs on 42 lone units (Execute 3 on 39 and Mongoose Bite 0 on 3), left out of the rate. No paladin wears it in
-the count. Travel time: the proc lands a median 139 ms after its hit, 98th percentile 304 ms, window [-20, 314] ms (619
-isolated hits); lone units are isolated on the hit's own target. Dropping the swapped stretches (124 active minutes, 3%
-of hits, in 14 runs) moved the read from 1.00 to 1.04; with the chance rise of the drop taken back out it reads 1.01. 8
-runs logged in two reports count once. Left out: 1 of 181 runs in Cat or Bear Form. Reports from 2026-11-07 to
-2026-12-01.
+2.20, 3 procs on 42 lone units (Execute 3 on 39 and Mongoose Bite 0 on 3). They are left out of the rate. No paladin
+wears it in the count. Travel time: the proc lands a median 139 ms after its hit, 98th percentile 304 ms, window [-20,
+314] ms (619 isolated hits). Lone units are isolated on the hit's own target. Dropping the swapped stretches (124 active
+minutes, 3% of hits, in 14 runs) moved the read from 1.00 to 1.04. With the chance rise of the drop taken back out, it
+reads 1.01. 8 runs logged in two reports count once. Left out: 1 of 181 runs in Cat or Bear Form. Reports from
+2026-11-07 to 2026-12-01.
 
 Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 1.00 [0.96, 1.03], 2,213
-procs, 106 wearers; the reports from then on 1.03 [0.97, 1.11], 1,203 procs, 57 wearers.
+procs, 106 wearers. The reports from then on read 1.03 [0.97, 1.11], 1,203 procs, 57 wearers.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -701,24 +735,28 @@ zV8jZwTtD6PfRaMB 1; zafjtdQyBX2D6nmG 9-12.
 
 ## Cobalt Crusher (7730)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-08 reports
 - Proc: weapon proc 18204
-- Rate: 2 PPM, observed
+- Rate: 2.1 PPM, observed
 
-289 procs on 2,718 rolling hits, 6 wearers, 6 runs, in the main hand: all hits 1.99 [1.65, 2.28]. The rate is all hits,
-which the one-hand white rate agrees with. Observed: every wearer is a shaman; the interval is wider than 10% of the
-rate. One-hand white: 1.71 [1.38, 2.23], 60 procs on 656 lone units, 6 wearers. Travel time: the proc lands a median 73
-ms after its hit, 98th percentile 191 ms, window [-20, 201] ms (50 isolated hits). Dropping the swapped stretches (6.1
-active minutes, 5% of hits, in 1 run) moved the read from 1.89 to 1.99. The paladin check, which sets no rate: lone
-white swings 2.11, 31 procs on 275 lone units, 9 wearers. Left out: 12 of 18 runs in Cat or Bear Form. Reports from
-2026-11-14 to 2026-11-22.
+630 procs on 5,690 rolling hits, 13 wearers, 13 runs, in the main hand: all hits 2.08 [1.85, 2.25]. The rate is all
+hits, which the one-hand white rate agrees with. The specials stay under 50 procs. Observed: the interval is wider than
+10% of the rate. One-hand white: 2.10 [1.72, 2.50], 175 procs on 1,565 lone units, 13 wearers. Specials: 1.99 [1.03,
+3.48], 12 procs on 113 lone units, 2 wearers (a Poisson interval: under 5 wearers). Two-roll abilities, priced as one
+roll: 1.76, 3 procs on 32 lone units (Execute), left out of the rate. The paladin check sets no rate. It reads lone
+white swings 2.15 [1.78, 2.56], 96 procs on 838 lone units, 13 wearers. They are read on a window of [-20, 545] ms, past
+400 ms, so they check nothing. Travel time: the proc lands a median 76 ms after its hit, 98th percentile 249 ms, window
+[-20, 259] ms (174 isolated hits). Dropping the swapped stretches (24 active minutes, 9% of hits, in 2 runs) moved the
+read from 1.89 to 2.08. Left out: 22 of 35 runs in Cat or Bear Form. Reports from 2026-11-14 to 2026-12-01.
 
-| Class  | Wearers | Procs |  Hits |  PPM |
-| ------ | ------: | ----: | ----: | ---: |
-| Shaman |       6 |   289 | 2,718 | 1.99 |
+| Class   | Wearers | Procs |  Hits |  PPM |
+| ------- | ------: | ----: | ----: | ---: |
+| Shaman  |      11 |   563 | 5,050 | 2.09 |
+| Warrior |       2 |    67 |   640 | 1.96 |
 
-Reports and fights: MyQ3KzBh2WVRnTPg 1-2; NaKpYVnWQ1LwrjCT 1-6; g8b1MkJnKtyfzvPa 4-5; nxHFpwZ8NvLP3r2z 1;
-xy7rATKMdJkFhYaR 1, 3-14, 16; z7DdJBGj3T6YZQ8V 3-5.
+Reports and fights: 18wyDcjxYtB2NnfP 1-19; CFymTNtxVH9dcvzp 1-2; MyQ3KzBh2WVRnTPg 1-2; NaKpYVnWQ1LwrjCT 1-6;
+WkKZ8NP971LXfRCg 1-4; cpj81zXkNTVvfaYb 6-7; g8b1MkJnKtyfzvPa 4-5; nAcjYHva41tdq36F 4-5; nxHFpwZ8NvLP3r2z 1-2;
+p9qDQV7j6C4tv2hY 1-7; xy7rATKMdJkFhYaR 1, 3-14, 16; yARarvTkBKJ2gMq8 1-12; z7DdJBGj3T6YZQ8V 3-11.
 
 ## Coldrage Dagger (10761)
 
@@ -764,9 +802,9 @@ The rate is all hits, which the one-hand white rate and the specials rate agree 
 wearers. Specials: 1.93 [1.76, 2.11], 288 procs on 3,195 lone units, 20 wearers. Direct: window [-10, 100] ms, median 0
 ms, 98th percentile 0 ms, 635 isolated hits. Dropping the swapped stretches (189 active minutes, 21% of hits, in 8 runs)
 moved the read from 1.55 to 1.95. Left out: 5 of 56 runs in Cat or Bear Form. The paladin check, which sets no rate:
-lone white swings 2.00, 63 procs on 676 lone units, 17 wearers. By report date: before 2026-11-18 1.87 (983 procs); from
+lone white swings 2.00, 63 procs on 676 lone units, 17 wearers. By report date: before 2026-11-18 1.87 (983 procs). From
 2026-11-18 to push 114313 2.14 (481 procs). Reports from 2026-11-07 to 2026-11-20. The sim does not simulate this proc
-yet (the generator lists it as a missing effect); the rate is recorded on the item's effect.
+yet (the generator lists it as a missing effect). The rate is recorded on the item's effect.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
@@ -890,10 +928,10 @@ zq6DmwtPJkNZy9KL 1-9.
 - Rate: 2 PPM, observed
 
 1,394 procs on 27,908 rolling hits, 11 wearers, 18 runs, in the main hand or the off hand: all hits 2.00 [1.88, 2.07].
-The rate is all hits; the one-hand white rate agrees with it and the specials rate reads below its interval. Observed:
+The rate is all hits. The one-hand white rate agrees with it, and the specials rate reads below its interval. Observed:
 the specials rate disagrees. One-hand white: 1.99 [1.57, 2.49], 76 procs on 1,526 lone units, 2 wearers (a Poisson
 interval: under 5 wearers). Dual-wield white, which sets no rate: 1.82 [1.50, 2.13], 163 procs on 3,577 lone units, 10
-wearers. Specials: 1.69 [0.81, 1.85], 60 procs on 1,416 lone units, 7 wearers; Cleave gives 39 procs on 984 of them.
+wearers. Specials: 1.69 [0.81, 1.85], 60 procs on 1,416 lone units, 7 wearers. Cleave gives 39 procs on 984 of them.
 Travel time: the proc lands a median 163 ms after its hit, 98th percentile 286 ms, window [-20, 296] ms (152 isolated
 hits). Dropping the swapped stretches (43 active minutes, 4% of hits, in 5 runs) moved the read from 1.93 to 2.00.
 Report qNVWc2yZJT6k8mvh logs the same run as JnVckZDLTwAgGKaQ and counts once. Reports from 2026-11-15 to 2026-11-22.
@@ -918,12 +956,12 @@ RJXQC67jbzATWdx1 8-9, 11-16; XGBaYAqPbcgZCVk8 7-15; Yh8waABRynm9HfFk 1, 3-4; adz
 7,473 procs on 62,164 rolling hits, 58 wearers, 60 runs, in the main hand: all hits 2.77 [2.66, 2.88]. The rate is all
 hits, which the one-hand white and specials rates agree with. One-hand white: 2.70 [2.41, 2.96], 419 procs on 3,582 lone
 units, 12 wearers. Dual-wield white, which sets no rate: 2.29 [2.09, 2.49], 940 procs on 9,492 lone units, 44 wearers.
-Specials: 2.91 [2.78, 3.05], 1,581 procs on 12,525 lone units, 58 wearers; Sinister Strike gives 755 procs on 5,931 of
+Specials: 2.91 [2.78, 3.05], 1,581 procs on 12,525 lone units, 58 wearers. Sinister Strike gives 755 procs on 5,931 of
 them. Two-roll abilities, priced as one roll: 3.66, 52 procs on 328 lone units (Execute 43 on 253 and Mongoose Bite 9 on
-75), left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 2,278 isolated hits.
-Dropping the swapped stretches (23 active minutes, 2% of hits, in 1 run) moved the read from 2.73 to 2.77. The paladin
-check, which sets no rate: lone white swings 2.49, 58 procs on 538 lone units, 9 wearers. Reports from 2026-11-09 to
-2026-11-22.
+75). They are left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 2,278 isolated
+hits. Dropping the swapped stretches (23 active minutes, 2% of hits, in 1 run) moved the read from 2.73 to 2.77. The
+paladin check, which sets no rate: lone white swings 2.49, 58 procs on 538 lone units, 9 wearers. Reports from
+2026-11-09 to 2026-11-22.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -977,8 +1015,8 @@ zabF8pwjDWtvmn7J 1; zp9yVrtfTNZJCv7g 9-10.
 
 7,170 procs on 36,937 rolling hits, 43 wearers, 48 runs, in the ranged slot: all hits 4.02 [3.93, 4.10]. Its lone-unit
 rates of 50 or more procs read on a travel window past 400 ms, so none checks the all-hits rate. Observed: no lone-unit
-rate checks it; every wearer is a hunter. Lone Auto Shots: 3.92 [3.71, 4.10], 1,226 procs on 6,476 lone units, 42
-wearers. Specials: 3.89 [3.66, 4.09], 1,172 procs on 6,238 lone units, 43 wearers; Multi-Shot gives 887 procs on 4,648
+rate checks it. Every wearer is a hunter. Lone Auto Shots: 3.92 [3.71, 4.10], 1,226 procs on 6,476 lone units, 42
+wearers. Specials: 3.89 [3.66, 4.09], 1,172 procs on 6,238 lone units, 43 wearers. Multi-Shot gives 887 procs on 4,648
 of them. Travel time: the proc lands a median 578 ms after its hit, 98th percentile 1032 ms, window [-20, 1042] ms
 (1,577 isolated hits). Reports from 2026-11-13 to 2026-11-22.
 
@@ -1006,11 +1044,12 @@ tncbVBRhz7X8FP9C 1-2; vJF78jKHQaxmnDr6 1-3; zxLCmJbZA2pQhyHR 1-2, 4; zxtbh1BmNVC
 3,722 procs on 56,222 rolling hits, 40 wearers, 47 runs, in the main hand: all hits 1.81 [1.73, 1.89]. The rate is all
 hits, which the one-hand white and specials rates agree with. One-hand white: 1.80 [1.57, 1.99], 646 procs on 9,785 lone
 units, 17 wearers. Dual-wield white, which sets no rate: 1.66 [1.47, 1.91], 275 procs on 4,529 lone units, 18 wearers.
-Specials: 1.80 [1.61, 1.99], 337 procs on 5,104 lone units, 36 wearers; Revenge gives 150 procs on 2,293 of them.
-Two-roll abilities, priced as one roll: 2.58, 45 procs on 475 lone units (Execute 45 on 448 and Mongoose Bite 0 on 27),
-left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 954 isolated hits. Dropping the
-swapped stretches (50 active minutes, 3% of hits, in 2 runs) moved the read from 1.76 to 1.81. The paladin check, which
-sets no rate: lone white swings 2.85, 23 procs on 220 lone units, 5 wearers. Reports from 2026-11-13 to 2026-11-22.
+Specials: 1.80 [1.61, 1.99], 337 procs on 5,104 lone units, 36 wearers. Revenge gives 150 procs on 2,293 of them.
+Two-roll abilities, priced as one roll: 2.58, 45 procs on 475 lone units (Execute 45 on 448 and Mongoose Bite 0 on 27).
+They are left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 954 isolated hits.
+Dropping the swapped stretches (50 active minutes, 3% of hits, in 2 runs) moved the read from 1.76 to 1.81. The paladin
+check, which sets no rate: lone white swings 2.85, 23 procs on 220 lone units, 5 wearers. Reports from 2026-11-13 to
+2026-11-22.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -1146,15 +1185,15 @@ count. Direct: window [-20, 100] ms, median 0 ms, 98th percentile 0 ms, 2,138 is
 stretches (785 active minutes, 4% of hits, in 66 runs) moved the read from 0.50 to 0.52. 28 runs logged in two reports
 count once. Reports from 2026-11-15 to 2026-12-01.
 
-At a rate this low the swap drop also takes stretches that chance alone leaves: 5 expected procs span more than the
-drop's 300 s of activity, and 0.7% of the gaps between procs run that long at any rate. With procs drawn at 0.50 PPM on
-the count's own rolling hits, 300 times, the same drop takes 3.0% [2.2, 3.7] of the expected procs in 56 [42, 70]
-stretches and lifts the read by 3.1% [2.3, 3.9]; in the count it takes 4.0% in 69 stretches. The read before the drop is
-0.500 [0.488, 0.510], and the dropped read with the chance share taken back out is 0.505; both round to 0.5. The lone-unit
+At a rate this low the swap drop also takes stretches that chance alone leaves. 5 expected procs span more than the
+drop's 300 s of activity. 0.7% of the gaps between procs run that long at any rate. In 300 draws of procs at 0.50 PPM
+on the count's own rolling hits, the same drop takes 3.0% [2.2, 3.7] of the expected procs. It does so in 56 [42, 70]
+stretches and lifts the read by 3.1% [2.3, 3.9]. In the count it takes 4.0% in 69 stretches. The read before the drop is
+0.500 [0.488, 0.510]. The dropped read with the chance share taken back out is 0.505. Both round to 0.5. The lone-unit
 rates are counted on the hits the drop leaves and carry the same lift.
 
 Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 0.52 [0.50, 0.53], 3,340
-procs, 110 wearers; the reports from then on 0.52 [0.51, 0.53], 7,631 procs, 315 wearers.
+procs, 110 wearers. The reports from then on read 0.52 [0.51, 0.53], 7,631 procs, 315 wearers.
 
 The analyzer run on the runs of one hand or one period alone, a period by the run's start:
 
@@ -1169,12 +1208,22 @@ The analyzer run on the runs of one hand or one period alone, a period by the ru
 | From 2026-11-24 01:00 UTC to push 114399 (2026-11-25 01:15 UTC) |      35 |   678 |  43,072 | 0.56 [0.51, 0.61] |                 0.54 |
 | From push 114399                                                |     294 | 6,953 | 473,416 | 0.52 [0.51, 0.53] |                 0.50 |
 
-Per lone unit against the same class's lone white swing, the weapon in the off hand rolls on Shank once from 2026-11-20
-on (142 procs on 9,067 lone Shanks, 1.16 of a dual wielder's white, which reads low by its hand labels) and never before
-it (0 on 1,124), and never on Bloodthirst (0 on 5,202). In the main hand it rolls on Sunder Armor's landing (72 on
-4,432, 1.14), Revenge (172 on 10,967, 1.10), Heroic Strike (62 on 3,886, 1.12), Eviscerate (193 on 12,535, 1.16) and
-Backstab (61 on 4,898, 0.94), and not on Shield Slam (0 on 14,044) or Shank (5 on 11,174). Sinister Strike reads 0.80 on
-40 procs and 3,786 lone units.
+Per lone unit against the same class's lone white swing:
+
+- Off hand, the weapon:
+    - Rolls on Shank once from 2026-11-20 on, 142 procs on 9,067 lone Shanks.
+    - That is 1.16 of a dual wielder's white, which reads low by its hand labels.
+    - Never rolled on Shank before that (0 on 1,124).
+    - Never rolls on Bloodthirst (0 on 5,202).
+- Main hand, the weapon:
+    - Rolls on Sunder Armor's landing (72 on 4,432, 1.14).
+    - Rolls on Revenge (172 on 10,967, 1.10).
+    - Rolls on Heroic Strike (62 on 3,886, 1.12).
+    - Rolls on Eviscerate (193 on 12,535, 1.16).
+    - Rolls on Backstab (61 on 4,898, 0.94).
+    - Does not roll on Shield Slam (0 on 14,044).
+    - Does not roll on Shank (5 on 11,174).
+- Sinister Strike reads 0.80 on 40 procs and 3,786 lone units.
 
 | Class   | Wearers | Procs |    Hits |  PPM |
 | ------- | ------: | ----: | ------: | ---: |
@@ -1316,33 +1365,43 @@ zVhC3bma8v4jTBp9 1; zYAqrG6V2DZwWvkX 1; zdW1wHA7XLxDapZ8 1; zgpAZCYxDn7KR2f8 1-2
 
 ## Fiery War Axe (870)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-08 reports
 - Proc: weapon proc 18796
-- Rate: 0.9 PPM, observed
+- Rate: 0.95 PPM, measured
 
-1,343 procs on 25,187 rolling hits, 27 wearers, 35 runs, in the main hand: all hits 0.89 [0.85, 0.93]. The one-hand
-white rate reads above the all-hits interval. Observed: the one-hand white rate disagrees. One-hand white: 1.06 [0.97,
-1.18], 338 procs on 5,311 lone units, 26 wearers. Specials: 1.00 [0.61, 1.54], 20 procs on 334 lone units, 3 wearers (a
-Poisson interval: under 5 wearers). Two-roll abilities, priced as one roll: 2.46, 9 procs on 61 lone units (Execute 9 on
-51 and Mongoose Bite 0 on 10), left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms,
-316 isolated hits. Dropping the swapped stretches (30 active minutes, 3% of hits, in 2 runs) moved the read from 0.86 to
-0.89. The paladin check, which sets no rate: lone white swings 1.18, 178 procs on 2,510 lone units, 24 wearers. Reports
-from 2026-11-13 to 2026-11-22.
+3,459 procs on 59,696 rolling hits, 65 wearers, 86 runs, in the main hand: all hits 0.96 [0.93, 0.99]. The rate is all
+hits, which the one-hand white and specials rates agree with. One-hand white: 1.02 [0.95, 1.09], 814 procs on 13,245
+lone units, 63 wearers. Specials: 1.03 [0.79, 1.21], 58 procs on 936 lone units, 11 wearers. Two-roll abilities, priced
+as one roll: 0.99, 12 procs on 200 lone units, left out of the rate. The paladin check sets no rate. It reads lone white
+swings 1.18 [1.06, 1.32], 375 procs on 5,281 lone units, 45 wearers. That is apart from all hits. Direct: window [-10,
+100] ms, median 0 ms, 98th percentile 2 ms, 761 isolated hits. Lone units are isolated on the hit's own target. Dropping
+the swapped stretches (130 active minutes, 6% of hits, in 9 runs) moved the read from 0.91 to 0.96. Reports from
+2026-11-13 to 2026-12-02.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
-| Shaman  |      23 | 1,229 | 22,682 | 0.90 |
-| Warrior |       2 |    99 |  1,880 | 0.88 |
-| Hunter  |       2 |    15 |    625 | 0.40 |
+| Shaman  |      53 | 3,062 | 52,388 | 0.97 |
+| Warrior |       8 |   355 |  6,328 | 0.93 |
+| Hunter  |       4 |    42 |    980 | 0.71 |
 
-Reports and fights: 1L73Gh9FVMm2J6jg 1-4; 2CKNRDMzhcwPnxQW 1-2; 34gY6KLVHPatQwMk 1-24; 3A1rzFqNBxTQykwC 1-2;
-4C28YPXqgTMQJxB7 1, 3-9; 4LrMDtG6T8AVRJzQ 3-11, 14-28; 7n6rKTfk1vhzgXyF 1-2; CJFAZxNLH4BDV9Ka 1-2; DTaKC17dkxwcWn82 1-2;
-GJwfBzhCqj6HtLKn 1-3; H8bX3GacPBh2ARCL 1-2; HKpGBT1PD6FtqxbR 1; Kzn8AkXFr3yvMZHQ 1-9; M3C87Yx2fKTvzgJ1 1;
-NBZcz6JXg4GQhy72 1-7; Nr8n1KpjcYwk2CvH 1-5; TFhxVRgMXpzmBkY9 1-3, 5; WAxmzHdKLVabk6nR 1-8; Wb9tmLq2cGKFjw3v 1-6;
-XgZdn3D9KR8cfLNY 9-10; ZTxYXrtHQkcNGjA1 1-8, 10-18; c1WPVLQ6Xw29RTCZ 2-4, 6-8; cD6XhzYbjHQFgpG1 1-3; fVvLCrnhpykHjQJ4
-1-5; hVxH72qr8PYB3DNm 1-11; hvdx4tJf9QnzgrHb 1-2; hzCTANdXK1y68YnW 2; pravyY1JCwDAxZLb 7-24; rTLVqFpfa9GJQgHh 1-2, 4-5;
-tvBjG6TXDZq8gdrz 4-5; vkayWxntqQJ6pfjB 6-9; w638C9zJtXWfHcQF 1-14; wJtPdpxFGQCM9f3c 1-2; xcRHnmfb7p1Ct48X 1-3, 5;
-zDKZYwnyML7WFHXB 1-6, 8-17.
+Reports and fights: 1HZhVT2jbdLxCKpY 3-4; 1L73Gh9FVMm2J6jg 1-4; 1ZCtNGTzA4J26KB3 1-12; 2CKNRDMzhcwPnxQW 1-18;
+2P4QywdJTFkGZXBq 1-6; 2ZpCcwFGyhR1jYxW 1-7; 34gY6KLVHPatQwMk 1-25; 3A1rzFqNBxTQykwC 1-2; 4C28YPXqgTMQJxB7 1, 3-9;
+4LrMDtG6T8AVRJzQ 3-11, 14-28; 7daC4RtgJKNj3WFy 1-3; 7n6rKTfk1vhzgXyF 1-2; 9F3MRd6twDPn4qcZ 1-10; 9V2AmLanv8DYNrMt 2-3;
+9khyKPJATLQwnC3M 1-2; AGpnw6VyXY72WdN9 1-5, 7, 9-28, 30-56; CFMqJpWRBAh7nvgZ 1-8, 10-12; CJFAZxNLH4BDV9Ka 1-2;
+CkBFvVgzm6R8LfyK 1-3; DTaKC17dkxwcWn82 1-9; FBLpPKX3qmG7Qtfh 2-9; GJwfBzhCqj6HtLKn 1-3; H8bX3GacPBh2ARCL 1-2;
+HKpGBT1PD6FtqxbR 1-5; J7GXafykt3Fzbp2Q 1-19; JxayNh9YMCb8p4TB 1-8; Kzn8AkXFr3yvMZHQ 1-9; LDfZFMCzx9bhKBg1 1-2;
+M3C87Yx2fKTvzgJ1 1; My1An7XHNVG6kzZ2 3-5; NBZcz6JXg4GQhy72 1-7; Nr8n1KpjcYwk2CvH 1-5; PHB6Fz4AK1TCp7LV 2-3;
+QCtyGb2rnN9PkWqF 1-2; QMK3j7DtZgncfLvq 1-9; TFhxVRgMXpzmBkY9 1-3, 5; VQh49XcLTy6jKmC8 1-10; WAxmzHdKLVabk6nR 1-8;
+WYHFcA7bj18mXrfP 1-6; Wb9tmLq2cGKFjw3v 1-6; XgZdn3D9KR8cfLNY 9-10; YRt3az7kF9DVrCmq 1-6, 8-10; YgvqAfbhMjFBXzD2 1-6;
+ZBpKAMxrdyQH1qL8 1-13; ZLznyqJdBDj7wCGh 1-2; ZQVM16Gj3X2A7YvR 1-5; ZTxYXrtHQkcNGjA1 1-8, 10-18; ZX9YV1gqD4h7MrJR 3;
+a1QpWHkgK4ZXxYDq 1-6; c1WPVLQ6Xw29RTCZ 2-4, 6-8; c9bdMvDZHFQzn6Jq 1-9; cD6XhzYbjHQFgpG1 1-3; cVDtGyfKLdrQqHPm 1-14;
+crzXKthbpZxLyk4B 1-2; dgv4FLWtrQXhRKTD 1-2; dkTPKpxWfrym6Db9 5; dv1nJfc4XtTCDGRQ 1-2; fVvLCrnhpykHjQJ4 1-5;
+gY3RtdMD2BxpTr7W 1-2, 4; hGZJN6ACkLXqHjnT 1-5; hVxH72qr8PYB3DNm 1-11; hWNCDLvgZmYpw2qM 1-3, 5-14; hkCnLQdwGTK9HrMV 1,
+3-16; hvdx4tJf9QnzgrHb 1-2; hzCTANdXK1y68YnW 2-8, 10-12, 14-15, 17; jA1PcDYwx826K9Zk 1-10; my1Cpdw6YVWbPc3A 1-2, 4-5,
+7-8; nP9qA6CvcZmzJVkM 1-8; pG6qFdbgAB3w4cjm 1; pravyY1JCwDAxZLb 7-24; rTLVqFpfa9GJQgHh 1-2, 4-5; rhN6XwWG7mVHPC2f 1-2;
+tTJGFWrZxk8Bmd3C 1-20; tvBjG6TXDZq8gdrz 4-5; vafg23mZXAC1dLwp 1-7; vkayWxntqQJ6pfjB 6-9; w638C9zJtXWfHcQF 1-14;
+wJtPdpxFGQCM9f3c 1-2; xKAjk6nXdR93YPbB 1, 3-14; xcRHnmfb7p1Ct48X 1-3, 5; yGXBb3m87PNV4qJ1 1-10; yc964grAdzCQptxw 1-7;
+zDKZYwnyML7WFHXB 1-6, 8-17; zHxM4BKraht1DjkT 1-4; zb7d1CayhAD8LMQP 1-2; znjfpWBGTydv7c8V 1-10.
 
 ## Firebelcher (5243)
 
@@ -1392,7 +1451,7 @@ wDqmkbxdTXj1rA9F 1; x61fvm9RLMjXyDqB 1-4; yAGCbvd2r4RZNDaK 1, 3.
 The rate is all hits, which the one-hand white and specials rates agree with. One-hand white: 2.05 [1.78, 2.34], 216
 procs on 2,875 lone units, 1 wearer (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.76
 [1.54, 1.96], 417 procs on 6,479 lone units, 23 wearers. Specials: 2.15 [1.94, 2.37], 390 procs on 4,947 lone units, 4
-wearers (a Poisson interval: under 5 wearers); Cleave gives 207 procs on 2,561 of them. Travel time: the proc lands a
+wearers (a Poisson interval: under 5 wearers). Cleave gives 207 procs on 2,561 of them. Travel time: the proc lands a
 median 102 ms after its hit, 98th percentile 257 ms, window [-20, 267] ms (898 isolated hits). Dropping the swapped
 stretches (29 active minutes, 2% of hits, in 2 runs) moved the read from 2.00 to 2.03. Reports from 2026-11-14 to
 2026-11-22.
@@ -1419,7 +1478,7 @@ VafQDAvHNYnFJGyp 1; XNQzBvfdcYb1CP3R 1-3; XNhGAyQZTHcM64L3 1; bNvV2YCTJxrdw9Gk 1
 5,955 procs on 61,469 rolling hits, 45 wearers, 48 runs, in the main hand or the off hand: all hits 3.06 [2.98, 3.14].
 The rate is all hits, which the one-hand white and specials rates agree with. One-hand white: 2.99 [2.87, 3.16], 1,692
 procs on 17,854 lone units, 30 wearers. Dual-wield white, which sets no rate: 2.86 [2.62, 3.24], 425 procs on 4,691 lone
-units, 15 wearers. Specials: 2.88 [2.65, 3.12], 506 procs on 5,548 lone units, 31 wearers; Revenge gives 350 procs on
+units, 15 wearers. Specials: 2.88 [2.65, 3.12], 506 procs on 5,548 lone units, 31 wearers. Revenge gives 350 procs on
 3,975 of them. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 1,742 isolated hits. Dropping the
 swapped stretches (99 active minutes, 4% of hits, in 4 runs) moved the read from 2.92 to 3.06. The paladin check, which
 sets no rate: lone white swings 3.04, 146 procs on 1,516 lone units, 27 wearers. Reports from 2026-11-13 to 2026-11-22.
@@ -1458,14 +1517,14 @@ y6D3jqgWt8TvpNYM 1; yYPpk4TqAhjX3xC8 12.
 | All              | 23,478 |       1,597 |                     |             | 1.88 |
 
 The chance per swing grows with the swing speed from Cat Form to Bear Form to the weapon, so the rate is procs per
-minute. Without the wearer who swung most in Bear Form, Bear Form reads 8.0% (7.3 to 8.5), 1.91. Over every landed
-melee hit of the paladins (abilities, seals and Windfury Totem hits included, priced at 3.3 s), one proc to each
-Fire Shield apply or refresh, the rate is 2.05 (1.96 to 2.17). The rate holds across builds: Bear Form 7.5% on 345
-swings on 70888, 7.7% on 13,118 on 70938 and 8.0% on 2,889 after 70959 was listed.
+minute. Without the wearer who swung most in Bear Form, Bear Form reads 8.0% (7.3 to 8.5), 1.91. Count every landed
+melee hit of the paladins, with one proc to each Fire Shield apply or refresh. The hits include abilities, seals and
+Windfury Totem hits, priced at 3.3 s. The rate is then 2.05 (1.96 to 2.17). The rate holds across builds. Bear Form
+reads 7.5% on 345 swings on 70888, 7.7% on 13,118 on 70938 and 8.0% on 2,889 after 70959 was listed.
 
 One hunter in 6yHgkT8LqP42NmxY, left out of the table, read 20 procs on 170 isolated white swings, 11.8%, 2.14.
 
-Fire Shield applies came 100 ms to 1 s apart 50 times and 1 to 5 s apart 508 times, so the 5 s category cooldown
+Fire Shield applies came 100 ms to 1 s apart 50 times and 1 to 5 s apart 508 times. So the 5 s category cooldown
 on 16559 locks nothing out.
 
 ## Frightalon (14024)
@@ -1517,46 +1576,74 @@ z6LMfrpbwhyVCAJK 5-10, 12-21; z8QPNWpMBx4VgdDX 1; zjwVLbAaYgPHC6GN 3-4; zp9yVrtf
 
 ## Gahz'rilla Fang (9467)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-08 reports
 - Proc: weapon proc 3742
-- Rate: 2 PPM, measured
+- Rate: 2.05 PPM, measured
 
-5,255 procs on 87,272 rolling hits, 97 wearers, 106 runs, in the main hand or the off hand: all hits 2.01 [1.95, 2.06].
-The rate is all hits, which the specials rate agrees with. One-hand white: 2.16 [1.54, 2.95], 39 procs on 602 lone
-units, 2 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.90 [1.79, 2.01], 1,724
-procs on 30,180 lone units, 90 wearers. Specials: 1.91 [1.64, 2.16], 210 procs on 3,664 lone units, 26 wearers; Sinister
-Strike gives 100 procs on 1,836 of them. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 1,480 isolated
-hits. Dropping the swapped stretches (322 active minutes, 8% of hits, in 16 runs) moved the read from 1.84 to 2.01. One
-run is dropped whole as swapped. Reports from 2026-11-13 to 2026-11-22.
+13,844 procs on 226,343 rolling hits, 226 wearers, 238 runs, in the main hand or the off hand: all hits 2.03 [2.00,
+2.06]. The rate is all hits, which the one-hand white and specials rates agree with. One-hand white: 2.16 [1.70, 2.57],
+71 procs on 1,092 lone units, 5 wearers. Dual-wield white, which sets no rate: 1.88 [1.81, 1.94], 4,392 procs on 77,424
+lone units, 213 wearers. Specials: 1.99 [1.85, 2.16], 457 procs on 7,605 lone units, 67 wearers. Two-roll abilities,
+priced as one roll: 1.38, 5 procs on 120 lone units, left out of the rate. No paladin wears it in the count. Direct:
+window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 3,680 isolated hits. Lone units are isolated on the hit's own
+target. Dropping the swapped stretches (850 active minutes, 9% of hits, in 41 runs) moved the read from 1.86 to 2.03. 3
+runs logged in two reports count once. Reports from 2026-11-12 to 2026-12-08.
 
-| Class   | Wearers | Procs |   Hits |  PPM |
-| ------- | ------: | ----: | -----: | ---: |
-| Rogue   |      76 | 4,551 | 76,406 | 1.99 |
-| Warrior |       6 |   381 |  5,818 | 2.18 |
-| Hunter  |      15 |   323 |  5,047 | 2.13 |
+| Class   | Wearers |  Procs |    Hits |  PPM |
+| ------- | ------: | -----: | ------: | ---: |
+| Rogue   |     181 | 12,333 | 202,206 | 2.02 |
+| Warrior |      15 |    955 |  15,254 | 2.08 |
+| Hunter  |      30 |    556 |   8,883 | 2.07 |
 
-Reports and fights: 2BZkQ4tRcFfdL37H 1-8, 10-11; 39NVvfaxYwp1nb4q 1-11; 3jqfdPNV4Xwy7g1Q 1-18; 42LCADRGWqxkZctQ 1-9;
-4PtKGL1zcRV8Chfn 1-2; 4RVqrpXkh7dKftAC 1-2; 4XDM1GpQzgPdk79v 1-5; 6CWvYhN1HVydfML2 1-2, 6-7; 6DZv2FAgWq7YrV3j 1-19;
-6ZYhdMNTCGq9cVpB 1; 6aCfcqdLmAPWhQR4 1-11, 13-14; 6j73x2mkhf18LJyH 1-7; 6q1mWrtM7zXFckvp 1-3; 72JjqrWXMdtwKx68 1-3;
-7DYwVnCaThxgmyJL 1-3; 7F3hKPycMYjXVJkb 1-12; 7zBWfJYckMgvrxtK 1-3; 8tBp2ZK7XT4QJCgD 1-5; 9YaF84QpvXJfGTRb 1;
-9vWqJjhLGCpdQZKc 1-11; A3hT8CQBPJXWmtZM 1-4; A9J8jfRGY1yvZQnt 1-3; AKMJvHDZGq8fcmTz 1-2, 4-8; AwCa8WG1HjFKXkDp 1-9, 11;
-BbHp1TnJzxk9RFNK 1-11; C8Qd1LXMrGT62kpY 8-9; CG6c4RDkPfHAgYNx 1-3; DmjBrYd7M9VZwCHF 14-22; FG6r9y2WNZAg3XQT 1-13;
-FHnX82dpGtm6ANYh 9-19; FndJyRm1B9Dt8w6N 1; Fq4fzXtnj8PQHmLx 1-12; G6yaZfLzMtN13hcA 1; GJRTHLXkYr3dhC4j 1-3;
-GNmhV1FHCPQx4rBt 1-2; Gzb3PZXB2FD1agYC 1; HbJrLPfk7xangFKc 1-3; HvCXkJATnhtLGpP3 1-11; HvrXCc2kYmnyZhVQ 1-8;
-JvXt1qGpwxz7NDWk 1; KaHtpqfx2APZBQrw 1-12; KpWJMkH19dP8RGmb 1-2; LjqtT4FBgNkbdp1n 1-12; Lx1YbG9MgQ2ypc73 1-3;
-MaQDxHvy7bc9XL2Z 1-3; Mjr1czR7AknXqLvd 1-8; MzFAfGZpt1nmRX7J 1-10; Pjkc2mBbhdYnQ9ZK 1-9; QH63NmDVdWyrqwak 1-17;
-QPbNgVDfAMLmwC2X 1-9; QkLnHByzf1pDcJ63 1-10; RTb1ghjZCncVk64r 1-6; TbB8q4RMK3LmYJNv 1-7; VLmAcpbQxWf1CtaR 2-17;
-VgmapW6THJ2hCrzY 1; W8y23dvYQgXLzxmC 1-3; X39gqwvYCQ87K6MH 1-3; X47TDyBdAh2nQ6LK 1-10; XHDjdLb7R9P6NQm1 1-2;
-Y4znCFdR1QD6LZJj 1; ZLpcV6krn1wYHJvt 1-8; ZwxX9G3bRPFYfjng 1, 3-4; a3J47BPrHyxVQpnY 1; b3X8aj2Hxw7FAdcR 1-22;
-bfvxDCF6qAZpQKVh 1-6; cN8Qdpg1BLy4RMam 2; cPLzXv4nTtNaYWF3 1-20; cQmtM3HFqA9h6vRK 1; cQpq1A6BxVMZFmfr 1;
-cta2vw4CNDWrMRxQ 1-3; dKW8HMQmFNr1V9z6 1-11; dt4M3ypRnTkwaVQY 1, 3-10; f9gwFtJYnNyPAT8k 1; fA7MqjWypQ4hZJ1d 1-3;
-gJhDBWtN6jCYLMxF 1; gfQkaTK4pyh3mD7X 2; gtpTCvBjWXdRhxnz 1-29; hMdWYxyPG3rn9VQ7 2-12; hfBDjZxwkYCV29z8 1-3;
-j8WVkrG1mhYyfdCK 1-3; k2KxgByR4dTpLQtH 3-4; kFj1wxgGc4LMnbqD 1-3; kKQTqfnV2MCx6dNB 1-10; m9AhbXcTvr6gdp7M 1;
-mxh9rJfdbvPkRtTX 1-2; mzgDjAhkWY8bdnxr 4; nJqcvxFVj83NTrKR 1-5; p34dnvkg7yDKL6cr 1-3; pGQn8NhC6y1gdt4T 1, 3-11;
-pzZAwR9hgmGFcTKb 1-5; qYZPRjVJBQk3mnyN 1; qfA7gQpmnrLWC2zF 1-5; qwfRY7XxAy3MBcn1 1-21; rF2v3ndb4LWVzZKq 1;
-rkwFCLMdVXn2D8tf 1-3, 5-8; tac7hXVRgkbZNMDy 3; vpTQqDkgNYLnjtZr 1-47; wFBytQxvWKz1Xf2L 1-5; wHt9bcP6dW2GxXAQ 8-17,
-19-20; wXJGrhP2nVCQyctm 1-2; wnMHyXgW6KpAhYF4 1; x3bWXZa1KDCmFvtn 1; xYmak3JcyZQHMtVT 3; xcJvZFQ4X186mGdw 1;
-y2dFcNR1rMmKTPAj 1-25.
+Reports and fights: 1cm2k9qHaRdBMpFx 8-17, 19-36; 2BZkQ4tRcFfdL37H 1-8, 10-11; 2pCkd9jQfc8wRXnF 1-8, 10-13;
+2qKt9N1PnWD3jxLQ 1; 2wb6MrfNa8WDpmYR 1-3; 39NVvfaxYwp1nb4q 1-11; 39jmzGHYTCqphDAV 1-4; 3JLYGyCVQPFBchMr 1-9;
+3JRTLarpGvFZACNP 1-12; 3T2dn4W8GqHQ6mX7 3-4; 3bDgW1TQjPVNn2hr 2-4; 3jqfdPNV4Xwy7g1Q 1-18; 3v7LK6mHFCZqn9DG 1-27;
+3vGFKk7DWYbmhHNB 1-11; 42LCADRGWqxkZctQ 1-9; 4MfdDAwCzWJtB9cZ 1-2; 4PtKGL1zcRV8Chfn 1-2; 4RVqrpXkh7dKftAC 1-2;
+4XDM1GpQzgPdk79v 1-5; 67XJVPfGHDQ1YxT2 1-7; 6CWvYhN1HVydfML2 1-2, 6-7; 6DZv2FAgWq7YrV3j 1-23; 6NhbWjyFAzxPLtVp 1-4;
+6QjhpZ8rvzAWCbck 1-12; 6ZYhdMNTCGq9cVpB 1; 6aCfcqdLmAPWhQR4 1-11, 13-14; 6j73x2mkhf18LJyH 1-7; 6q1mWrtM7zXFckvp 1-3;
+72JjqrWXMdtwKx68 1-3; 7DYwVnCaThxgmyJL 1-3; 7F3hKPycMYjXVJkb 1-12; 7LAqVYjzHJ9MG4dB 1-2; 7zBWfJYckMgvrxtK 1-3;
+8kRZQVdqxBJgT2Wm 1, 3-4; 8tBAbcrPTCMQxDzv 1-2; 8tBp2ZK7XT4QJCgD 1-5; 93VGRKfgbTPhdJFC 1-3; 97Pg3xQbMvLTD1GN 1-9;
+9KAJgRXTchM1mtWL 1-9; 9YaF84QpvXJfGTRb 1-15; 9Z8BNqTWvbft7jRy 1-3; 9kt4B3cZTqK1dCjz 1-12; 9vWqJjhLGCpdQZKc 1-11;
+A3hT8CQBPJXWmtZM 1-4; A9J8jfRGY1yvZQnt 1-3; A9vfKYZpgyXMCR6H 1-5; AKMJvHDZGq8fcmTz 1-2, 4-8; ARpCbWg18YGqt92B 1;
+AwCa8WG1HjFKXkDp 1-9, 11; B7GRAz4fvgJVCrtF 1-8; BbHp1TnJzxk9RFNK 1-11; By1MpVw4PcKmDbC9 1-13; C8Qd1LXMrGT62kpY 8-9;
+CG6c4RDkPfHAgYNx 1-19; CL3VtJq21MKAn6P7 1-22; CXL2ydnQHTqmbhz9 1-3; Cq7jk1PQrxGJcTKR 3-5; Crj2NJPaAHVXk4bG 1-8;
+DmjBrYd7M9VZwCHF 18-27; FG6r9y2WNZAg3XQT 1-13; FHnX82dpGtm6ANYh 9-19; FYtx9NDJwpgn8jPZ 1-2; FndJyRm1B9Dt8w6N 1-4;
+Fq4fzXtnj8PQHmLx 1-12; G6yaZfLzMtN13hcA 1; GJRTHLXkYr3dhC4j 1-3; GNmhV1FHCPQx4rBt 1-2; GPfFAWztvkL8jKBm 1, 3;
+GRZKTwVQvCDPdNH9 1-7, 9-12, 14-17; Gkc8Y1zZDNb7wWVg 1-17; Gr1xyKjChPTpc9Jt 1-11; GyWbXnY4rKQmvdF1 1-4; Gzb3PZXB2FD1agYC
+1; HRwCN9pJdXLMjPB2 1-3; HbJrLPfk7xangFKc 1-5; HvCXkJATnhtLGpP3 1-11; HvChRpk7JKFzY6m8 1-13; HvrXCc2kYmnyZhVQ 1-8;
+JDY9vR13h7QPGbKF 1-27, 29-47; JGYtrQmVgAMcnBwp 1-2; JVQDmnFjN1gB82bA 1-9; JvXt1qGpwxz7NDWk 1-14; KCf3DVB2GnRgdhM6 1-19;
+KFA8jX6RkftDadyM 1-2; KP7C3w2YQbRrHjkg 1-4; KaHtpqfx2APZBQrw 1-13; KfgyHLbX6Zr4QTFa 1-5; KpWJMkH19dP8RGmb 1-2;
+LATZFXYcCmtqg6QR 2-20; LjqtT4FBgNkbdp1n 1-12; LpKNnakxD92mbXAC 2-4; Lx1YbG9MgQ2ypc73 1-3; M1DWh4t26rmk83GP 1-14;
+MKjXLWxn7t2maqd9 1, 3-19; MaQDxHvy7bc9XL2Z 1-3; McgyGfNQ4FRvZDJn 1-8; Mfdh8DmRBwxa2KFT 1, 3-6; Mjr1czR7AknXqLvd 1-8;
+Mm4L92vWB6pjkYAd 1-3; Mr6kyq9nvf2YJPtw 1-2; MxGmyTrH82zNPw6v 1-2; MzFAfGZpt1nmRX7J 1-10; N4MVKfbmGaxnyTwc 1-9;
+N4gDGmHCwFnB6zkq 1-5; N68Xb2GczLpTPQgY 1-12; NFGCjm4R8vc6gXyL 1-3; P6wkGtWpJ4Tr8X92 1-7; Pjkc2mBbhdYnQ9ZK 1-9;
+PqjynYVM2d3gQHLZ 1-26; Prgy9ph7QFbCTcnj 1; QC9dD3haHPWAFwzB 1-9; QH63NmDVdWyrqwak 1-17; QPbNgVDfAMLmwC2X 1-9;
+QkLnHByzf1pDcJ63 1-10; RTb1ghjZCncVk64r 1-6; Rm934jVg1JwTpbxZ 11; TRAXPDWJLNKag8vH 1-5; TRy2Drpaz7YvPHFg 1-58;
+TYfvqwrZLj18DhbW 1, 3-6; TbB8q4RMK3LmYJNv 1-7; V7tYHF1dmWacxGDB 1-11; VHygPBZhQCmL8nvf 1-6; VLmAcpbQxWf1CtaR 2-17;
+VQdNxW3AHFfTrmhg 1-3; VTW8c3jFZGACDQ7d 1-2; VTbNrcRtW64CxzD3 1-19; VgmapW6THJ2hCrzY 1-2; VmCQGMrF2kB7vHxP 1, 3-7;
+W8y23dvYQgXLzxmC 1-3; WBhbtfCQrLTV6gGv 1-4; WmnF4CBcZkxY8dfg 1-8; X39gqwvYCQ87K6MH 1-5; X47TDyBdAh2nQ6LK 1-10;
+XHDjdLb7R9P6NQm1 1-2; XWJ1C2GYmtaVqyrD 1-8; XYNpk9wZQTb3BfJF 1-5, 7; XvjpYan3qxF9WRgz 4-9; Y4znCFdR1QD6LZJj 1;
+YavD6wRxVXLCkmrK 1-5, 7; Yv79mPLNKz3FtwWT 1-4; Z8rLVGQ1kgtAzv4j 1-3; Z9kvTdGnwVjLpRbm 1-5; ZLpcV6krn1wYHJvt 1-8;
+ZwxX9G3bRPFYfjng 1, 3-4; a3J47BPrHyxVQpnY 1-9; aDLRnxqyWH7AmtVw 1-17; aVXgmYF9Mv2A7LcH 1-13; at1vwLzHBDCxGN6W 1-4;
+axdCp6kfTgyWPcnw 1-12; b3X8aj2Hxw7FAdcR 1-22; b4hzxLyCZXMHW8gP 6-18, 20-30; bDGRvfkTcjZFWCKX 1, 3-5, 7-11;
+bfvxDCF6qAZpQKVh 1-6; bnZjHT9YdmtJfNyP 1, 3; cGgRTxh2avy63Awf 1, 3-10; cN8Qdpg1BLy4RMam 2-3, 7, 9-10, 12-13;
+cPLzXv4nTtNaYWF3 1-20; cQmtM3HFqA9h6vRK 1-4; cQpq1A6BxVMZFmfr 1-26; cXAQkPwGhBMdrDJF 1-23; cZgWkAVvQHLGt13d 1-12;
+cjCDHF8bwh2rGYQm 1-8; cta2vw4CNDWrMRxQ 1-3; d2y3JLWHrVvZgT8A 1-4; d6DcJrA1BWPfqt4z 1-11; dKW8HMQmFNr1V9z6 1-11;
+dKpJBGHnaCyXj3v4 1-6; dt4M3ypRnTkwaVQY 1, 3-10; f9gwFtJYnNyPAT8k 1-8; fA7MqjWypQ4hZJ1d 1-3; fpywzBRgWv92XtVx 1-25;
+g6CAvKqLW8xw3k9t 7-14; gJhDBWtN6jCYLMxF 1; gNp9vf7Gz2R1W3nY 1-14; gaF6jK78BpnfZqxD 1-4; gfQkaTK4pyh3mD7X 2-9;
+gtpTCvBjWXdRhxnz 1-29; gvHdJZnRWyYTcwP3 1, 3-13; h49gnHW2j1vx8AKY 1, 3-8; hMdWYxyPG3rn9VQ7 2-12; hbVcWC8pTdFq1fZ6 15-20;
+hfBDjZxwkYCV29z8 1-3; j8WVkrG1mhYyfdCK 1-3; jPQJ9wChpqZ1NLxA 4; jhb3KdRAP4kD9c61 1-3; jrTKDZcxNBvtdAP6 1-12, 14-20, 22;
+k2KxgByR4dTpLQtH 3-4; kAt7VmcgZ2BNFKJW 14; kFj1wxgGc4LMnbqD 1-3; kKQTqfnV2MCx6dNB 1-11, 13-21; mxh9rJfdbvPkRtTX 1-3;
+mzgDjAhkWY8bdnxr 4; n7xJkcAKLaP31RDG 1-6, 8, 10-11; n8k3MVgt2ZfBr9qX 9-24; nJqcvxFVj83NTrKR 1-10; p34dnvkg7yDKL6cr 1-3;
+pGQn8NhC6y1gdt4T 1, 3-11; pLBtwFq89TkX7DnG 1-5; pVzJm3PND6jYx7Cn 1-20; pZcXWdxyjrvNf7LY 1-3; pjHCdDLcyn3BhgX6 1-6;
+pzZAwR9hgmGFcTKb 1-5; q9KAcy3zb4MatLxR 1-8; qP2MRFvJ16NBZGgm 1-3; qYZPRjVJBQk3mnyN 1-2; qfA7gQpmnrLWC2zF 1-5;
+qwfRY7XxAy3MBcn1 1-21; r89fx26ta7mPCZXT 1; rF2v3ndb4LWVzZKq 1; rZDqxk9VAJc6MKFy 1; rkwFCLMdVXn2D8tf 1-3, 5-13;
+t4fkvWyBHx9mqrNR 1-13; tAjZJdWRzknch9y2 2-8; tGf8H61Wpzwv3jA9 1-16; tMcHx24qGdyvD6kf 4-10; tac7hXVRgkbZNMDy 2-29;
+tdk17mp6hAb2DZFg 1-13; tmw8a94rvZHDq3Cd 5; v1dGWTxHFVmk2yhj 3-6; vpTQqDkgNYLnjtZr 1-47; vqPYWHmFzbnghALR 12-14;
+wFBytQxvWKz1Xf2L 1-6; wXJGrhP2nVCQyctm 1-7; wnMHyXgW6KpAhYF4 1-4; x3bWXZa1KDCmFvtn 1, 3-10; xPJwXD2FQd613AWp 2-10;
+xT4fkAVm3BtaQPZ2 1-8; xWCqdwrL3Yn6Kc7H 1-3; xYmak3JcyZQHMtVT 3-31; xcJvZFQ4X186mGdw 1-11; xm7K1tFX4DrpvdaP 1-7;
+y2dFcNR1rMmKTPAj 1-25; y8hJYGvkzRTf9dmK 1-22; yHGdm712Yk6NjT8P 1-9; ynkYxXFQcb2rJaBA 1-11; yv3gcmTFBLkVJwxq 1-8;
+zAbdcgLxjYPM6DfX 7-10; zRb4D7N9VavHxFyK 1-8.
 
 ## Galgann's Fireblaster (9412)
 
@@ -1567,7 +1654,7 @@ y2dFcNR1rMmKTPAj 1-25.
 15,598 procs on 89,641 rolling hits, 90 wearers, 101 runs, in the ranged slot: all hits 4.02 [3.94, 4.09]. The rate is
 all hits, which the lone Auto Shot and specials rates agree with. Observed: every wearer with a proc is a hunter. Lone
 Auto Shots: 4.02 [3.94, 4.10], 7,757 procs on 44,525 lone units, 89 wearers. Specials: 3.99 [3.88, 4.10], 4,979 procs on
-28,806 lone units, 89 wearers; Multi-Shot gives 2,746 procs on 16,155 of them. Direct: window [-10, 100] ms, median 20
+28,806 lone units, 89 wearers. Multi-Shot gives 2,746 procs on 16,155 of them. Direct: window [-10, 100] ms, median 20
 ms, 98th percentile 35 ms, 11,793 isolated hits. Dropping the swapped stretches (31 active minutes, 0.8% of hits, in 4
 runs) moved the read from 3.98 to 4.02. Report DBQHpyFz7chZRM6j logs the same run as GYNx3nzHdpr7X1AW and counts once.
 Reports from 2026-11-10 to 2026-11-22.
@@ -1639,13 +1726,13 @@ qnyc1zwaB4FrvM9x 1; rzvB21j7yD9hpaVF 7-20, 22-30; t681v9FWrLq4Tkxp 1-3, 5-7; wZG
 
 145 procs on 3,108 rolling hits, 10 wearers, 10 runs, in the main hand: all hits 0.90 [0.81, 1.03]. Neither the one-hand
 white swings nor the specials reach 50 procs, so no lone-unit rate checks the all-hits rate. Observed: no lone-unit rate
-checks it; the interval is wider than 10% of the rate. One-hand white: 0.88 [0.72, 1.06], 40 procs on 882 lone units, 10
+checks it. The interval is wider than 10% of the rate. One-hand white: 0.88 [0.72, 1.06], 40 procs on 882 lone units, 10
 wearers. Specials: 0.81 [0.53, 1.24], 18 procs on 432 lone units, 8 wearers. Two-roll abilities, priced as one roll:
-1.27, 5 procs on 76 lone units (Execute 3 on 26 and Mongoose Bite 2 on 50), left out of the rate. Direct: window [-10,
-100] ms, median 0 ms, 98th percentile 1 ms, 54 isolated hits. Dropping the swapped stretches (5.3 active minutes, 4% of
-hits, in 1 run) moved the read from 0.87 to 0.90. The paladin check, which sets no rate: lone white swings 1.20, 106
-procs on 1,703 lone units, 18 wearers. Left out: 24 of 34 runs in Cat or Bear Form. One run logged in two reports counts
-once. Reports from 2026-11-13 to 2026-11-22.
+1.27, 5 procs on 76 lone units (Execute 3 on 26 and Mongoose Bite 2 on 50). They are left out of the rate. Direct:
+window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 54 isolated hits. Dropping the swapped stretches (5.3 active
+minutes, 4% of hits, in 1 run) moved the read from 0.87 to 0.90. The paladin check, which sets no rate: lone white
+swings 1.20, 106 procs on 1,703 lone units, 18 wearers. Left out: 24 of 34 runs in Cat or Bear Form. One run logged in
+two reports counts once. Reports from 2026-11-13 to 2026-11-22.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
@@ -1662,19 +1749,19 @@ nmFLdPWf8agkC7y2 1-3; pHFDL6NabPXM2QAx 1-2; rzAnCVwGgjTDHp63 4-7.
 - Proc: weapon proc 1292158
 - Rate: 2 PPM, measured
 
-1,516 procs on 22,375 rolling hits, 30 wearers, 35 runs, in the main hand or the off hand: all hits 2.02 [1.92, 2.13];
-the read, 2.021, lies 0.004 under the edge between 2 and 2.05, and the interval holds both. The rate is all hits, which
+1,516 procs on 22,375 rolling hits, 30 wearers, 35 runs, in the main hand or the off hand: all hits 2.02 [1.92, 2.13].
+The read, 2.021, lies 0.004 under the edge between 2 and 2.05. The interval holds both. The rate is all hits, which
 the one-hand white and specials rates agree with. One-hand white: 2.02 [1.79, 2.23], 213 procs on 3,150 lone units, 10
 wearers. Dual-wield white, which sets no rate: 1.96 [1.68, 2.19], 249 procs on 3,784 lone units, 20 wearers. Specials:
 1.86 [1.62, 2.14], 167 procs on 2,685 lone units, 13 wearers. Two-roll abilities, priced as one roll: 3.22, 4 procs on
 37 lone units (Execute), left out of the rate. Its 2 paladin wearers, in reports F1MPmrQNq4v6XJ23 1 and V7AMDmcZWBYFpQx4
 1, give no lone-unit rate, so the count holds no paladin check. Travel time: the proc lands a median 149 ms after its
-hit, 98th percentile 299 ms, window [-20, 309] ms (490 isolated hits); lone units are isolated on the hit's own target.
-Dropping the swapped stretches (78 active minutes, 6% of hits, in 5 runs) moved the read from 1.90 to 2.03; with the
-chance rise of the drop taken back out it reads 2.02. Reports from 2026-11-10 to 2026-11-29.
+hit, 98th percentile 299 ms, window [-20, 309] ms (490 isolated hits). Lone units are isolated on the hit's own target.
+Dropping the swapped stretches (78 active minutes, 6% of hits, in 5 runs) moved the read from 1.90 to 2.03. With the
+chance rise of the drop taken back out, it reads 2.02. Reports from 2026-11-10 to 2026-11-29.
 
 Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 2.06 [1.96, 2.16], 1,259
-procs, 23 wearers; the reports from then on 1.86 [1.65, 2.36], 257 procs, 7 wearers.
+procs, 23 wearers. The reports from then on read 1.86 [1.65, 2.36], 257 procs, 7 wearers.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -1700,7 +1787,7 @@ zaNyk8w97ZvWtQcj 1.
 1,480 procs on 17,206 rolling hits, 13 wearers, 15 runs, in the main hand: all hits 1.91 [1.81, 2.03]. The rate is all
 hits, which the one-hand white and specials rates agree with. One-hand white: 2.30 [1.91, 2.75], 120 procs on 1,158 lone
 units, 2 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.62 [1.36, 1.99], 110
-procs on 1,506 lone units, 9 wearers. Specials: 1.90 [1.69, 2.13], 252 procs on 2,945 lone units, 12 wearers; Sinister
+procs on 1,506 lone units, 9 wearers. Specials: 1.90 [1.69, 2.13], 252 procs on 2,945 lone units, 12 wearers. Sinister
 Strike gives 90 procs on 1,075 of them. Two-roll abilities, priced as one roll: 2.40, 4 procs on 37 lone units (Execute
 4 on 37), left out of the rate. Travel time: the proc lands a median 113 ms after its hit, 98th percentile 270 ms,
 window [-20, 280] ms (452 isolated hits). Dropping the swapped stretches (32 active minutes, 6% of hits, in 2 runs)
@@ -1726,7 +1813,7 @@ h8MG9XnN3qAd6rtj 6; mNBAdW4ajKHzhMYZ 1, 3-5; vkbTXzRajd3tF9Bh 1-3, 5-20; z8CDMnP
 2,392 procs on 53,519 rolling hits, 41 wearers, 48 runs, in the main hand or the off hand: all hits 1.49 [1.42, 1.57].
 The rate is all hits, which the specials rate agrees with. One-hand white: 1.04 [0.54, 1.81], 12 procs on 386 lone
 units, 1 wearer (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.35 [1.14, 1.55], 439
-procs on 10,870 lone units, 32 wearers. Specials: 1.50 [1.24, 1.86], 92 procs on 2,050 lone units, 25 wearers; Sinister
+procs on 10,870 lone units, 32 wearers. Specials: 1.50 [1.24, 1.86], 92 procs on 2,050 lone units, 25 wearers. Sinister
 Strike gives 33 procs on 797 of them. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 501 isolated
 hits. Dropping the swapped stretches (86 active minutes, 5% of hits, in 5 runs) moved the read from 1.41 to 1.49.
 Reports from 2026-11-14 to 2026-11-22.
@@ -1756,7 +1843,7 @@ xjZknJqzfC82b3VA 8-9; yrN2TKtxzjRcpbfh 1-4, 6-21; zMqZ3BNKbFYfAjwp 1-12.
 
 355 procs on 10,335 rolling hits, 10 wearers, 13 runs, in the main hand or the off hand: all hits 1.03 [0.89, 1.20].
 Neither the one-hand white swings nor the specials reach 50 procs, so no lone-unit rate checks the all-hits rate.
-Observed: no lone-unit rate checks it; the interval is wider than 10% of the rate. One-hand white: none. Dual-wield
+Observed: no lone-unit rate checks it. The interval is wider than 10% of the rate. One-hand white: none. Dual-wield
 white, which sets no rate: 1.04 [0.89, 1.22], 157 procs on 4,535 lone units, 10 wearers. Direct: window [-11, 100] ms,
 median 0 ms, 98th percentile 1 ms, 115 isolated hits. Dropping the swapped stretches (38 active minutes, 8% of hits, in
 4 runs) moved the read from 0.95 to 1.03. Reports from 2026-11-14 to 2026-11-22.
@@ -1798,10 +1885,10 @@ ZgTqAy2xaHXL8djt 1-3; dGXqkVhwT17nHfBc 1-2; ybFmNGwXcnBQW1rz 1-4.
 - Rate: 4.6 PPM, observed
 
 6,030 procs on 37,400 rolling hits, 20 wearers, 25 runs, in the main hand: all hits 4.61 [4.50, 4.75]. The rate is all
-hits; the specials rate agrees with it and the one-hand white rate reads below its interval. Observed: the one-hand
+hits. The specials rate agrees with it, and the one-hand white rate reads below its interval. Observed: the one-hand
 white rate disagrees. One-hand white: 4.18 [3.55, 4.39], 474 procs on 3,243 lone units, 7 wearers. Dual-wield white,
 which sets no rate: 4.27 [3.79, 4.65], 391 procs on 2,619 lone units, 13 wearers. Specials: 4.43 [4.28, 4.84], 1,115
-procs on 7,190 lone units, 19 wearers; Cleave gives 501 procs on 3,144 of them. Two-roll abilities, priced as one roll:
+procs on 7,190 lone units, 19 wearers. Cleave gives 501 procs on 3,144 of them. Two-roll abilities, priced as one roll:
 6.95, 9 procs on 37 lone units (Execute 9 on 37), left out of the rate. Travel time: the proc lands a median 112 ms
 after its hit, 98th percentile 271 ms, window [-20, 281] ms (1,684 isolated hits). Dropping the swapped stretches (20
 active minutes, 0.8% of hits, in 1 run) moved the read from 4.57 to 4.61. The paladin check, which sets no rate: lone
@@ -1854,7 +1941,7 @@ zqpJDYHZC4Pa76bV 1-2.
 1,714 procs on 25,785 rolling hits, 19 wearers, 25 runs, in the main hand: all hits 1.99 [1.93, 2.06]. The rate is all
 hits, which the one-hand white and specials rates agree with. One-hand white: 1.92 [1.72, 2.07], 149 procs on 2,331 lone
 units, 8 wearers. Dual-wield white, which sets no rate: 1.56 [1.28, 1.90], 118 procs on 2,273 lone units, 11 wearers.
-Specials: 1.84 [1.64, 2.03], 200 procs on 3,259 lone units, 19 wearers; Cleave gives 55 procs on 991 of them. Two-roll
+Specials: 1.84 [1.64, 2.03], 200 procs on 3,259 lone units, 19 wearers. Cleave gives 55 procs on 991 of them. Two-roll
 abilities, priced as one roll: 3.33, 6 procs on 54 lone units (Mongoose Bite 6 on 54), left out of the rate. Travel
 time: the proc lands a median 112 ms after its hit, 98th percentile 246 ms, window [-20, 256] ms (369 isolated hits).
 Dropping the swapped stretches (75 active minutes, 10% of hits, in 4 runs) moved the read from 1.80 to 1.99. The paladin
@@ -1884,7 +1971,7 @@ xyGf9QY4dwT8JHMp 5.
 rate is all hits, which the one-hand white and specials rates agree with. One-hand white: 2.17 [1.85, 2.53], 164 procs
 on 2,668 lone units, 3 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.85 [1.56,
 2.07], 106 procs on 2,021 lone units, 8 wearers. Specials: 2.06 [1.55, 2.70], 53 procs on 906 lone units, 4 wearers (a
-Poisson interval: under 5 wearers); Revenge gives 27 procs on 492 of them. Direct: window [-11, 100] ms, median 0 ms,
+Poisson interval: under 5 wearers). Revenge gives 27 procs on 492 of them. Direct: window [-11, 100] ms, median 0 ms,
 98th percentile 1 ms, 230 isolated hits. Dropping the swapped stretches (34 active minutes, 9% of hits, in 1 run) moved
 the read from 1.81 to 1.97. Report VqHQ1CtWbcYamAXf logs the same run as H3vdcCr6JX1gwYtq and counts once. Reports from
 2026-11-10 to 2026-11-22.
@@ -1901,73 +1988,87 @@ VqHQ1CtWbcYamAXf 1-4; XhWYGfBAbj4RrJy7 1-14; ZPyMjD1FkVGJH8Lb 1-4; b3ny2awfxjWHq
 
 ## Ironforge Greathammer (279895)
 
-- Count: §Count of the 2026-11-05 to 2026-11-19 reports
+- Count: §Count of the 2026-11-05 to 2026-12-08 reports
 - Proc: weapon proc 1322295
-- Rate: 2.9 PPM, measured
+- Rate: 2.95 PPM, observed
 
-12,165 procs on 81,815 rolling hits, 227 wearers, 259 runs, in the main hand: all hits 2.88 [2.82, 2.93]. No lone-unit
-rate applies, since its travel window passes 400 ms: the rate is all hits. One-hand white: 2.85 [2.73, 2.98], 2,475
-procs on 16,796 lone units, 182 wearers. Specials: 2.92 [2.71, 3.12], 624 procs on 4,136 lone units, 47 wearers.
-Two-roll abilities, priced as one roll: 4.58, 9 procs on 38 lone units. Travel time: the proc lands a median 137 ms
-after its hit, 98th percentile 601 ms, window [32, 611] ms (2,202 isolated hits). Left out: 180 of 440 runs in Cat or
-Bear Form. Reports from 2026-11-05 to 2026-11-19.
+16,130 procs on 105,174 rolling hits, 271 wearers, 309 runs, in the main hand: all hits 2.97 [2.91, 3.01]. No lone-unit
+rate applies, since its travel window passes 400 ms: the rate is all hits. Observed: no lone-unit rate checks it.
+One-hand white: 2.95 [2.84, 3.05], 3,484 procs on 22,814 lone units, 233 wearers. Specials: 2.97 [2.78, 3.14], 992 procs
+on 6,450 lone units, 53 wearers. Two-roll abilities, priced as one roll: 4.70, 9 procs on 37 lone units (Execute), left
+out of the rate. The paladin check sets no rate. It reads lone white swings 2.93 [2.79, 3.05], 1,522 procs on 10,067
+lone units, 223 wearers. They are read on a window of [-20, 653] ms, past 400 ms, so they check nothing. Travel time:
+the proc lands a median 145 ms after its hit, 98th percentile 619 ms, window [-20, 629] ms (3,428 isolated hits). Lone
+units are isolated on the hit's own target. Dropping the swapped stretches (1,186 active minutes, 14% of hits, in 73
+runs) moved the read from 2.56 to 2.97. 6 runs logged in two reports count once. Left out: 206 of 519 runs in Cat or
+Bear Form. Reports from 2026-11-05 to 2026-12-02.
 
-| Class   | Wearers | Procs |   Hits |  PPM |
-| ------- | ------: | ----: | -----: | ---: |
-| Shaman  |     178 | 8,146 | 54,859 | 2.87 |
-| Warrior |      47 | 3,992 | 26,709 | 2.89 |
-| Druid   |       5 |    27 |    247 | 2.12 |
+| Class   | Wearers |  Procs |   Hits |  PPM |
+| ------- | ------: | -----: | -----: | ---: |
+| Shaman  |     214 | 11,297 | 73,080 | 2.99 |
+| Warrior |      53 |  4,804 | 31,847 | 2.92 |
+| Druid   |       4 |     29 |    247 | 2.27 |
 
 Reports and fights: 17jHXDAWBRQdgqV6 1-4; 1HK7gFbwy8aJPAh6 1-3; 1fpaDyG3mFnB9KW8 1; 1h9P4rYzWDvtHRxb 1; 1pDcTvkrCBhZJRgf
 1-14; 1rH7mXJAxcqkRGt2 1-4; 21j6cGMKRFLpzqrf 1-8; 2FytXTANpbh6dRx1 1-3; 2HahmvNTK89f3qxQ 5-9; 2gjR3tVq4Zdw7kzK 1-3;
-2kFjvxn3MzRLQWTD 4-10; 2mW9A7wQ4bhv1YMF 1-3; 3YRkhNP8BZbtDWgx 1-8; 4279fmhA1HPGpDcX 1-2; 48QbknMZw2xt1R79 1-4;
-63KPqwWGkh29Abmj 1; 6A24xBzrQkqRFpKh 1-9; 6GcDXN8kWnb4P9mh 1-3; 6HTpWDrd8LKGXwjf 1-5; 6NdR8TAqXMyLmkYg 1-3;
-6Y8AjXnH4daWgKym 1-6; 7WLGVBNDXqcar6Ad 1-2; 7kYG3K21FmyMVABD 1-4; 7qTnPC4NDM6Ypc2W 1-3; 7tahbgBF1jQGRKMq 1-3;
-7zK9fMmcNVxnLQA2 1-3; 7zcat1AyFnrJ4BQR 1-19; 8134cDXJahtPZB9W 1; 8PD6Lc3j2qQ91RC7 1; 8Z1TNzMHLCXyGj7k 1-2;
-8c1GqjXaPHTpZthY 1-2; 8c7DafNhKtndMBzm 1-3; 8xcD6XhLdNrGq3bP 1; 91YHvCrBN7atKcAq 1-4, 6; A4dNxBP7bY2XkMnc 1-3;
-ACvNpyX4DafTgcZw 4-18; AGLkhzpCJdVnPDF1 1-3; AL1DxTaHGfVygm3p 6-15; AQJdTrDPn8qyK4Zt 1-6; AfntVm7bWdMvrP1w 1;
-B8AKvLZ6bQpaXktV 15-17; Bbd2CDQZyrVv7gFw 8-10; BrTM6CbayRvXgmc7 1-3; ByrG7LFC9mH1N8gD 4-6; C1fWAmVtPFBGK6ky 1-3;
-CD1QAmVqHrLyY2Fc 1-8; CQ1hBPYpTF9jZyak 1-2; CXqJYaRfBjnMFxD6 1-15; CYNKBypF2g17j6tA 10-14; CdH9vgqPbRX1JKM3 1;
-Cn6rjJpgNBDP7Vxa 1; DmyKc6zWJ7MwHdNR 1-4; DrCRwbFGX3dmtHVW 1-5; FHpqmBdPGYZ3JaDy 1-5; FTw7k9hdbYKVfH8C 1-5;
-FVPg91ybaXmGtAYp 2; FkNW7XzKjdVxbqfJ 4-21; FqVXJryknZYWTvKH 1-2; G3KCZD9NbzVpH1Xk 1-4; GDpvwrBfZ2yYCxT1 1;
-GVqw3aXB9g7tnZ8W 1-8; GaynFPTvZf4Xq2b3 1-2; GdDn73hPYt2JQmHL 1-5, 7-8, 10-12; GwtNT4JLhd8AVWkD 1-2; Gyw6BrhCDx42qcHT
-1-4; HBXA4RjC91yxbNQV 1-2; HKQW3wCmr4kJXz2j 1-3; J4LX7AMRmxVh96P1 1; J8YVraRnGTbtyq6L 1-2; JPDfnQGCH9Xwcbv8 1-4;
-JnWQzq1m82fjg6Vk 1-6; KGgyJXnVzvMxc28h 1-4; KHqR9VAYTzZ24wxJ 1-11; KVh6PxG3fHTDWw8A 1-3; KYDWXztmZHQNCVkF 4-5, 7;
-KtzqRMDGk27NwYyp 1-3; LJ8NCMHzpym4dVqk 5-10; LPQaWZVAkzpbJGFw 1-5; LVwmRx1Mqak7vp4y 1-8; LmhQHWJDvcV1RdPj 1-4;
-LthNmKqbQFaAZ2JM 1; MBR3dy4azD1L78Qq 1-3; MQjCX4kG28BxztgT 1-4; MWqZ1xaVht9TkXJA 1-6; MhfdwPABCaxn9b82 1;
-NFWnKbtVw8TqCcZp 1-4; NH8YCdhDgtXG6bZK 1-4; NJhx3D4knajQTYcP 1; NLbKRCyqrYPJdmFg 1-6; NRH63zjvtwpxn1Wg 1-3;
-NfK46gDLj8wrJz39 1-3; NngHmf2D46Gw7bcL 1-3; PBkXcr2JGgx4NR9Q 5-8; PJVn4jX8WA1TQzg6 1-3; PK4Z2NcFnQdpLwYg 1-4, 6-7;
-PN7jfn93M6HKwpGX 1-3; Pck4Hb83WgXxrfJF 1-3; PrQ4yZdgFbGTcpWv 1-4; QFCfmhc2yt4zR168 1-10; QMH23Y1hqCxamFLj 1-8;
-QmCHxRYD9tbjLfW1 1-4; QnNkg8ATL4Dbv1hf 1-4; R76N48HMyW9V3ZYc 1-5; RGw7haYADHg8yC2m 1-3; RHDbqGV3fgjMrLCX 1-9;
+2kFjvxn3MzRLQWTD 4-14; 2mW9A7wQ4bhv1YMF 1-3; 39t1nhMDpYv7jVXA 1-2, 4-5; 3YRkhNP8BZbtDWgx 1-8; 4279fmhA1HPGpDcX 1-2;
+48QbknMZw2xt1R79 1-4; 63KPqwWGkh29Abmj 1; 6A24xBzrQkqRFpKh 1-9; 6GcDXN8kWnb4P9mh 1-3; 6HTpWDrd8LKGXwjf 1-26;
+6Lp3vcVt4nP8CBY2 1-4; 6NdR8TAqXMyLmkYg 1-3; 6Y8AjXnH4daWgKym 1-6; 6zVPGBcZKbaj9dXY 1-4; 7WLGVBNDXqcar6Ad 1-2;
+7kYG3K21FmyMVABD 1-4; 7qTnPC4NDM6Ypc2W 1-3; 7tahbgBF1jQGRKMq 1-3; 7zK9fMmcNVxnLQA2 1-3; 7zcat1AyFnrJ4BQR 1-19;
+8134cDXJahtPZB9W 1; 8PD6Lc3j2qQ91RC7 1; 8Z1TNzMHLCXyGj7k 1-2; 8c1GqjXaPHTpZthY 1-2; 8c7DafNhKtndMBzm 1-3;
+8xcD6XhLdNrGq3bP 1; 91YHvCrBN7atKcAq 1-4, 6; 9Yd7fJg4T2qRjGyH 1, 3-4; A4dNxBP7bY2XkMnc 1-3; ACvNpyX4DafTgcZw 4-18;
+AGLkhzpCJdVnPDF1 1-3; AL1DxTaHGfVygm3p 6-16; AQJdTrDPn8qyK4Zt 1-6; AbFLa7PtgBYMkDm9 1-3; AfntVm7bWdMvrP1w 1;
+B8AKvLZ6bQpaXktV 15-17; BRwpT68GYLPJ4hZQ 2, 4; Bbd2CDQZyrVv7gFw 8-10; BrTM6CbayRvXgmc7 1-3; ByrG7LFC9mH1N8gD 4-6;
+C1fWAmVtPFBGK6ky 1-3; CD1QAmVqHrLyY2Fc 1-8; CJYDrKwn68H4Bvf9 1-15; CQ1hBPYpTF9jZyak 1-2; CXqJYaRfBjnMFxD6 1-15;
+CYNKBypF2g17j6tA 10-14; CabxQK3d1vTqZcXB 1-2; CdH9vgqPbRX1JKM3 1-4; Cn6rjJpgNBDP7Vxa 1; DmyKc6zWJ7MwHdNR 1-4;
+DrCRwbFGX3dmtHVW 1-5; FHpqmBdPGYZ3JaDy 1-5; FTw7k9hdbYKVfH8C 1-5; FVPg91ybaXmGtAYp 2; FkNW7XzKjdVxbqfJ 4-21;
+FqVXJryknZYWTvKH 1-2; G3KCZD9NbzVpH1Xk 1-4; G6yVkr9HxqLXhQMN 1-2; G72f6nyMkmaPThF4 1-3; GDpvwrBfZ2yYCxT1 1;
+GM37rtkgcPwDaH2q 1-3; GVqw3aXB9g7tnZ8W 1-8; GaynFPTvZf4Xq2b3 1-2; GdDn73hPYt2JQmHL 1-5, 7-8, 10-12; Gp74B9hc8zCaAjZQ
+1-2; Gt3kTZwpcFd6LfMy 1-2, 4; GwtNT4JLhd8AVWkD 1-2; Gyw6BrhCDx42qcHT 1-4; HBJLYkZgvGV673bD 1-8; HBXA4RjC91yxbNQV 1-2;
+HDVFQzW42JyYcBAC 1-5; HKQW3wCmr4kJXz2j 1-3; HncpvWVYdBQ2Mjag 1; J4LX7AMRmxVh96P1 1; J8YVraRnGTbtyq6L 1-2;
+JPDfnQGCH9Xwcbv8 1-4; JRVGBr9DX4A26bPm 1-5; JnWQzq1m82fjg6Vk 1-6; K82qRGdy4VpgarDB 1-2; KFfbk46J7j1Vwz2A 1-10;
+KGgyJXnVzvMxc28h 1-4; KHqR9VAYTzZ24wxJ 1-11; KVh6PxG3fHTDWw8A 1-3; KYDWXztmZHQNCVkF 4-5, 7; KtGTQHX4PNpfVJAx 1-6, 8-10;
+KtzqRMDGk27NwYyp 1-3; LJ8NCMHzpym4dVqk 5-10; LPQaWZVAkzpbJGFw 1-7; LVwmRx1Mqak7vp4y 1-11; LmhQHWJDvcV1RdPj 1-4;
+LthNmKqbQFaAZ2JM 1; MBR3dy4azD1L78Qq 1-3; MQjCX4kG28BxztgT 1-4; McAPFk1tnH3GpZrK 1-14; MgbaxyfnRYzckCpZ 1-4;
+MhfdwPABCaxn9b82 1; Mv3kPj4FZAN7zbKD 1-4; NFWnKbtVw8TqCcZp 1-4; NH8YCdhDgtXG6bZK 1-4; NJhx3D4knajQTYcP 1;
+NLbKRCyqrYPJdmFg 1-6; NRH63zjvtwpxn1Wg 1-3; NfK46gDLj8wrJz39 1-3; NngHmf2D46Gw7bcL 1-3; NzhLWx6baZkXTVFv 1-3, 5-14, 16;
+PBkXcr2JGgx4NR9Q 5-8; PJVn4jX8WA1TQzg6 1-3; PK4Z2NcFnQdpLwYg 1-4, 6-7; PN7jfn93M6HKwpGX 1-3; Pck4Hb83WgXxrfJF 1-3;
+PrQ4yZdgFbGTcpWv 1-4; QFCfmhc2yt4zR168 1-10; QJvYtK8dpw4LcyPD 1-3; QMH23Y1hqCxamFLj 1-8; Qj3bLrCFNTdmptMJ 1-7;
+QmCHxRYD9tbjLfW1 1-4; QnNkg8ATL4Dbv1hf 1-4; QtNPHb9RaCY4j8Gq 1; RGw7haYADHg8yC2m 1-3; RHDbqGV3fgjMrLCX 1-9;
 RHYb2XPvpDdf17LA 1-5; RKDTjJY4mNc9wbVk 1-5; TAwnY8WFB4HmQZ9X 1; TBYt3rwJqhGxD1py 1-3; TGvNBcgzCQYD7hya 1-12;
-TQ4PXCqWA3KGYzh2 1-5; V1L8nj6gMpqRB4WN 1; VkPnGcCgJ17b2YvH 1-4; VxcH4X3W8da1jYLM 1-4; VyjQ1bDHvPZFdxcN 1-10;
-W3wGpxR4tQFcak9K 6-9; WnjRtrhBVyYwXx3M 1-4; XR78naNGyAmZhMKB 1-5; XWgjPGZD3ryACTv8 1-3; Y3cP8mqfA7F9RjKk 1-4;
-YC214LNaFPwkRrfm 1-12; YFBpbDdgxG17CXhL 1-4; YM7tXFPkLZhTgj6z 1, 3-7; YPaFmdJbpXt1W8ZN 1-4; Ynw8cNZv4GJRBC1L 1;
+TPFwJDq9yCv7ZYLA 1-3; TQ4PXCqWA3KGYzh2 1-5; V1L8nj6gMpqRB4WN 1; VkPnGcCgJ17b2YvH 1-4; VxcH4X3W8da1jYLM 1-4;
+VyjQ1bDHvPZFdxcN 1-10; W3wGpxR4tQFcak9K 6-9; WnjRtrhBVyYwXx3M 1-4; WtfGNVJrPbmqZnYj 1-2; XCT3K4Lz2GZgkAYa 1-3;
+XR78naNGyAmZhMKB 1-5; XWgjPGZD3ryACTv8 1-3; XpmW4kcTxDbCtM3B 5-7; Y3cP8mqfA7F9RjKk 1-4; YC214LNaFPwkRrfm 1-12;
+YFBpbDdgxG17CXhL 1-4; YM7tXFPkLZhTgj6z 1, 3-7; YN9mdFJT86RC2H1A 1-11; YPaFmdJbpXt1W8ZN 1-4; Ynw8cNZv4GJRBC1L 1;
 YqnVZLX68FRmctKQ 1-25; YxKjwhRDNyJ4z9cF 1-7; ZADc3bTCKhn9jJdz 1-3; ZPBTJjpyxndNg1Lm 1-2; Zfwc2Q1bKRpMnWGg 1-7;
-ZmQq1dyC8VJRcpAM 1-4; ZwBW1aVvkDAfcN3z 1-4; aD6nv3CRjrFqXfd2 1-3; aMVzJNgDwpbG143A 1-3; adR7kpKcMDmtHThG 1-8;
-agztmnCXVNRGqwvx 1-4; anKHZjtTkdVv239J 1-4; arf1LxvVJGycRFAm 1-2; b2rJTDtLjC7BxgGv 1-3, 5-6; b6zYpvJBq2CVLyfj 4;
-b9xGzmYPRWNCQcXr 1-3; bDrG4Vpyc9amg1KR 1-3; bTFC3LZRKaHgq8mJ 1-13; bVNRgda481CqpmfG 1-3; brAQWYqMfywd1JPt 1-3;
-c7zvhTJGCLaQPZKp 1-5; cH3w7AN4VZXTfr6W 1-3; cT941jZhxvWM2aKd 5, 7-8; cnz1wmVkXtgGJjZA 1-5; dAgmNB1rwGy8f76Z 1-2;
-dM46X2j1BZGhYTmx 1-2; dQqfmPcwk4avZ6Gg 3-9; dafrWBRmTJpnPVYv 1-5; dyTRnv6MZQ7BKaGC 1-4; dzBLDHJTfc13yAWQ 12-27;
-fCbHhaK7jxv9FkYq 1-2; fDycAFZWt4NkRX1x 1-3; fTHKyQa6YFVj7JWL 1; fcCgK1R6GpBz8tPX 1-4; fjac46MdLgvHprZq 1;
-fpGWB7am4PzYnMyN 1-3; fzyDKTP7x8B2hRNw 1; g9xAZ7jBQmRN6TGn 1-5; gNMJVXAKF7hH6WQx 3-5; gPbhJ73prMtxXcjn 1, 3-7;
-gkFbNhdxDc384Pyp 5-6; h28ZpnT3kCm6NHMb 1-3; h2CgmZyNBarVjtYP 1, 3-5; h9L8pBqnVdJ1vDrb 1-12; hBWtTfC1rk8nMQmX 1;
-hM67TLJGypgwvrzP 1; hVFtnpRGby9azXg8 1-2, 4-26, 28-42; hdtzWJKAZ8cHpGRx 1-3; hfJZb8HL41KmtdMA 1-4; hjkVZTFrGbRv7cH8 1;
-hwcWQn8VLN7kJxmT 1; j1CGayX43bMdF8hP 1-3; j23K74gP1LNyYz6d 1, 3-6, 8-17; j3vLB41G8pkctPMH 1-2; jQP1aWnwH8C2T7Lt 1-4;
-jpF1ML4ZTkcwGQ8W 1-3; jvtkpbcQCYFz83mT 1-3; k2rGgh6TVDXzc934 1-2, 4; kY3DG8tzBr2vX1Rm 1-2; kczT3CJVBXa9Gj84 1-16;
-kyLDgPjrQYdHAc1a 1-2, 4; kzpRQ2gqGJ3yKh9Y 1-4; m9A2MvGDfPFRCWj6 1; n4xHq7mpR2htyXBr 1, 3-11; nFHZX8TMVG61PRpW 146-149;
-nWhPF7JrzNRLmx2v 1-5; nadqr4JWQ82ZTkv1 1-3; pG2cZKTAjfYzv8yX 1-10; pJN1cYKwfgaZ8jt4 1-5; pJQ4mtrDqcaAzwBP 1-4;
-pRrGZhvDw83LJHTy 2-4, 6; pT6jGtaZFDr92K7R 1; pqBwzhZQy7d9jFnY 1-8; pqPBFkXgnjDvN9ZG 1; pwNxagqK7HBZ1b9X 1-5;
-q2h6pRvdBCKMabnL 1-2; q6bKHQCLRJaWTwGy 1-2; qCNzdMA63yLWmhGk 1-3; qFbMHLVtz94cXnCy 1-4; qNBhWJka9TtLPwV2 1-4;
-qh8Lgfy31XnQF4jH 1-3; qxY87bFJjG6Tz14A 1-3; qyp6QA92RLJNKxTd 1-14; qzBa8HcG7xAfPyT3 1-14; r2c7bMKxfd3AHVYT 1-4;
-r7RQ8FJpnBVgAy6f 1; r8paZAQhXF24Wdw6 1-2; rC3VbJjLQ6YBp8vM 1-3; rL2DzHGy7t4wxh3N 1-3; rLmJfNtq7v6BFcxy 1-2;
-rQdnmBHXCpKgJqw4 1; rQt1k2LGcwVfFad7 11-14; rcYRpQA1aZVhPz9B 1-3; t9DRvJmjap3BrcCw 1-4; tH8kRGA3bph7V9vN 1-3;
-tNxJXzB3q7rYfRK8 1-5; tWV1d42zgK7H3qNM 1-4; tZK2jg7HqTGAWnRd 1-3; tbQBwaTD7R2rxpkP 1-3; tgqAx3jr6vGW8nck 1-2;
-thJy8Y43TPRnHvaK 1-5; v3WBbzYNjaqQJ67c 1-5; vCD8yMjK4WL1ZnqY 1-2; vRmX3tw8dbkx1HTV 4-8; vVCHXQgNFhqMnbjp 1;
-vXnHY1xFwVzDBa2k 1-4; vf3QxCLyhckPdbM2 1-5; vk4gw8GBahr6VMxb 1-2; vm7QzHZCjFGtJ6DM 1-2; w3jgGmAkt7Rfnxah 1-3;
-w4JfLXqF7HDK32ZV 1-3; wH9M8XGJN1K4h3tk 1-7; wTYjbBFDZN2zkLyV 8; wfMAD38qZRybWmn6 7-9; wnJHrLF14XD6d3RT 6-8;
-wtzQKj8GP4cJ2W6H 1; yQ624zGVT18w9nbd 1-10; yVATBnQjpz1MLZPh 1-2; ykcwLtjHFQT87Mv9 1-3; zfW2RHdjLqKA1yD8 1-5;
-zr6Z1GFPkpwQVmX3 1-5; zyFZC9kAVDB3Mvj1 1-3.
+ZmQq1dyC8VJRcpAM 1-4; ZvXRhCk4ncLqtwyb 1-4; ZwBW1aVvkDAfcN3z 1-4; ZxdaFm9MVzgtXB4R 1-5, 7-19; aD6nv3CRjrFqXfd2 1-3;
+aFDCKMRYyLgV17ZP 1-2; aMVzJNgDwpbG143A 1-3; adR7kpKcMDmtHThG 1-8; agztmnCXVNRGqwvx 1-4; anKHZjtTkdVv239J 1-4;
+arf1LxvVJGycRFAm 1-2; b2rJTDtLjC7BxgGv 1-3, 5-6; b6zYpvJBq2CVLyfj 4; b9xGzmYPRWNCQcXr 1-3; bDrG4Vpyc9amg1KR 1-3;
+bJhQtVF9Zp2rdDg4 1-2; bKD9afTW1zk2phmx 1-4; bTFC3LZRKaHgq8mJ 1-13; bVNRgda481CqpmfG 1-3; brAQWYqMfywd1JPt 1-3;
+btjhRxZ1r2vgm86c 1-8; c7zvhTJGCLaQPZKp 1-5; cT941jZhxvWM2aKd 5, 7-8; cnz1wmVkXtgGJjZA 1-5; dAgmNB1rwGy8f76Z 1-2;
+dM46X2j1BZGhYTmx 1-2; dQqfmPcwk4avZ6Gg 3-9; dV49f2NyGbJwYqZk 1, 3-4; dafrWBRmTJpnPVYv 1-5; dyTRnv6MZQ7BKaGC 1-4;
+dzBLDHJTfc13yAWQ 12-27; fCbHhaK7jxv9FkYq 1-2; fDycAFZWt4NkRX1x 1-3; fFBT9PKanjXgtbA6 1-4; fFqrVcJzP8La7gnx 1-6;
+fJjK3qCDhPZzBHRt 1-4; fTHKyQa6YFVj7JWL 1; fcCgK1R6GpBz8tPX 1-4; fjac46MdLgvHprZq 1; fpGWB7am4PzYnMyN 1-3;
+fzyDKTP7x8B2hRNw 1; g9xAZ7jBQmRN6TGn 1-5; gNMJVXAKF7hH6WQx 3-5; gPbhJ73prMtxXcjn 1, 3-7; gkFbNhdxDc384Pyp 5-6;
+h28ZpnT3kCm6NHMb 1-3; h2CgmZyNBarVjtYP 1, 3-5; h9L8pBqnVdJ1vDrb 1-12; hBWtTfC1rk8nMQmX 1; hM67TLJGypgwvrzP 1;
+hVFtnpRGby9azXg8 1-2, 4-26, 28-42; hdtzWJKAZ8cHpGRx 1-3; hfJZb8HL41KmtdMA 1-4; hjkVZTFrGbRv7cH8 1; hwcWQn8VLN7kJxmT 1;
+hxwAtcgy1FYXPGVJ 1-2; j1CGayX43bMdF8hP 1-3; j23K74gP1LNyYz6d 1, 3-6, 8-17; j3vLB41G8pkctPMH 1-2; jQP1aWnwH8C2T7Lt 1-4;
+jThV3NQDBJLAcdyH 2-4; jaVWhxJM7LF28dR6 1-3; jpF1ML4ZTkcwGQ8W 1-3; jtyLDpHcr2VFYqCM 1-3; jvtkpbcQCYFz83mT 1-3;
+k2rGgh6TVDXzc934 1-2, 4; n4xHq7mpR2htyXBr 1, 3-11; nWhPF7JrzNRLmx2v 1-5; nadqr4JWQ82ZTkv1 1-3; pG2cZKTAjfYzv8yX 1-10;
+pJN1cYKwfgaZ8jt4 1-5; pJQ4mtrDqcaAzwBP 1-4; pRrGZhvDw83LJHTy 2-4, 6; pT6jGtaZFDr92K7R 1; pqBwzhZQy7d9jFnY 1-8;
+pqPBFkXgnjDvN9ZG 1; pwNxagqK7HBZ1b9X 1-5; q2h6pRvdBCKMabnL 1-3; q6bKHQCLRJaWTwGy 1-2; qCNzdMA63yLWmhGk 1-3;
+qFbMHLVtz94cXnCy 1-4; qLP9yQnmrxRY76BG 1-4; qNBhWJka9TtLPwV2 1-4; qbjK47QNZW9kVnGM 1; qh8Lgfy31XnQF4jH 1-3;
+qxY87bFJjG6Tz14A 1-3; qyp6QA92RLJNKxTd 1-14; qzBa8HcG7xAfPyT3 1-14; r2c7bMKxfd3AHVYT 1-4; r7RQ8FJpnBVgAy6f 1;
+r8paZAQhXF24Wdw6 1-2; rC3VbJjLQ6YBp8vM 1-3; rL2DzHGy7t4wxh3N 1-3; rLmJfNtq7v6BFcxy 1-2; rQdnmBHXCpKgJqw4 1;
+rQt1k2LGcwVfFad7 11-14; rcYRpQA1aZVhPz9B 1-3; rnBwKDRbLQjqt82P 1-3; t3zjgZCMYc84hxW6 1, 3-9; t4fkvWyBHx9mqrNR 1-10;
+t9DRvJmjap3BrcCw 1-4; tH8kRGA3bph7V9vN 1-3; tNxJXzB3q7rYfRK8 1-5; tWV1d42zgK7H3qNM 1-4; tZK2jg7HqTGAWnRd 1-3;
+tbQBwaTD7R2rxpkP 1-3; tgqAx3jr6vGW8nck 1-2; thJy8Y43TPRnHvaK 1-5; v3WBbzYNjaqQJ67c 1-5; vCD8yMjK4WL1ZnqY 1-2;
+vRmX3tw8dbkx1HTV 4-8; vVCHXQgNFhqMnbjp 1; vXnHY1xFwVzDBa2k 1-4; vZbAdBmQMX4fPRtK 1-5; vf3QxCLyhckPdbM2 1-5;
+vk4gw8GBahr6VMxb 1-2; vm7QzHZCjFGtJ6DM 1-2; vqNHhnd1zwt8WaDr 7-21; w3jgGmAkt7Rfnxah 1-3; w4JfLXqF7HDK32ZV 1-3;
+wH9M8XGJN1K4h3tk 1-7; wTYjbBFDZN2zkLyV 8; wdgVmqB3nKt9Ffbh 1-3; wfMAD38qZRybWmn6 7-9; wnJHrLF14XD6d3RT 6-8;
+wpVGTKMkXvNZthc4 1-4; wtzQKj8GP4cJ2W6H 1; y4AftKx2FTHwG7Wv 1-3; yCTRh3Hq7GPt6nAX 1-9; yHPgwdmjnLZ8VWht 1-5;
+yQ624zGVT18w9nbd 1-10; yVATBnQjpz1MLZPh 1-2; ykcwLtjHFQT87Mv9 1-3; zfW2RHdjLqKA1yD8 1-5; zr6Z1GFPkpwQVmX3 1-5;
+zyFZC9kAVDB3Mvj1 1-3.
 
 ## Jom-jom's Gabbar (274952)
 
@@ -2011,13 +2112,13 @@ t6rWYq7yLgGnvNp4 1; tyFZPdH39kGq21An 3-25; wW6G8YxfRH2bhcgC 5, 8-11; xwKnW41M9cB
 white: 0.98 [0.90, 1.03], 173 procs on 7,936 lone units, 12 wearers. Dual-wield white, which sets no rate: 0.94 [0.88,
 1.00], 1,419 procs on 67,771 lone units, 123 wearers. Specials: 0.96 [0.76, 1.26], 43 procs on 2,010 lone units, 16
 wearers. Two-roll abilities, priced as one roll: 0.00, 0 procs on 149 lone units (Execute 0 on 107 and Mongoose Bite 0
-on 42), left out of the rate. No paladin wears it in the count. Direct: window [-20, 100] ms, median 0 ms, 98th
+on 42). They are left out of the rate. No paladin wears it in the count. Direct: window [-20, 100] ms, median 0 ms, 98th
 percentile 0 ms, 1,042 isolated hits. Dropping the swapped stretches (400 active minutes, 7% of hits, in 28 runs, one of
-them dropped whole) moved the read from 0.97 to 1.05; with the chance rise of the drop taken back out it reads 1.02. 8
+them dropped whole) moved the read from 0.97 to 1.05. With the chance rise of the drop taken back out, it reads 1.02. 8
 runs logged in two reports count once. Reports from 2026-11-14 to 2026-12-01.
 
 Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 1.02 [0.97, 1.07], 1,537
-procs, 56 wearers; the reports from then on 1.02 [0.98, 1.06], 2,207 procs, 83 wearers.
+procs, 56 wearers. The reports from then on read 1.02 [0.98, 1.06], 2,207 procs, 83 wearers.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -2072,15 +2173,15 @@ yzva9WFpQJ82cHKk 1; zVQbrgJN4Tj8ARFw 1; zaM6vnQTd3K7kRY8 1-4; zhBG1Z4HA7Lm63FR 3
 hits, which the one-hand white rate agrees with. The specials stay under 50 procs. One-hand white: 0.98 [0.93, 1.05],
 1,222 procs on 20,677 lone units, 48 wearers. Specials: 0.69 [0.50, 0.86], 30 procs on 724 lone units, 11 wearers.
 Two-roll abilities, priced as one roll: 1.27, 12 procs on 158 lone units (Execute), left out of the rate. The paladin
-check, which sets no rate: lone white swings 0.98 [0.84, 1.15], 197 procs on 3,334 lone units, 23 wearers, not apart
-from all hits; paladins in at that rate, on as many hits per lone unit as the other wearers', read 0.98, so the rate is
-1 either way. Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 1,159 isolated hits; lone units are
-isolated on the hit's own target. Dropping the swapped stretches (69 active minutes, 3% of hits, in 6 runs, one of them
-dropped whole) moved the read from 0.95 to 0.98. 2 runs logged in two reports count once. Reports from 2026-11-12 to
-2026-11-29.
+check, which sets no rate: lone white swings 0.98 [0.84, 1.15], 197 procs on 3,334 lone units, 23 wearers. That rate is
+not apart from all hits. Paladins in at that rate, on as many hits per lone unit as the other wearers', read 0.98, so
+the rate is 1 either way. Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 1,159 isolated hits. Lone
+units are isolated on the hit's own target. Dropping the swapped stretches (69 active minutes, 3% of hits, in 6 runs,
+one of them dropped whole) moved the read from 0.95 to 0.98. 2 runs logged in two reports count once. Reports from
+2026-11-12 to 2026-11-29.
 
 Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 0.97 [0.93, 1.01], 2,869
-procs, 37 wearers; the reports from then on 1.01 [0.96, 1.05], 1,086 procs, 14 wearers.
+procs, 37 wearers. The reports from then on read 1.01 [0.96, 1.05], 1,086 procs, 14 wearers.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -2111,10 +2212,10 @@ vmVPyf4kBZXAJqDK 5; wpRvHY4BC3PqzxK2 1; xcPjNLDXa9nz1Vrd 1-7; yq82bthCPpmTfLcA 1
 
 1,257 procs on 23,890 rolling hits, 53 wearers, 59 runs, in the main hand: all hits 0.99 [0.93, 1.05]. The rate is all
 hits, which the one-hand white and specials rates agree with. One-hand white: 0.88 [0.79, 0.97], 289 procs on 6,157 lone
-units, 50 wearers. Specials: 0.91 [0.75, 1.08], 84 procs on 1,728 lone units, 15 wearers; Cleave gives 44 procs on 1,098
+units, 50 wearers. Specials: 0.91 [0.75, 1.08], 84 procs on 1,728 lone units, 15 wearers. Cleave gives 44 procs on 1,098
 of them. Two-roll abilities, priced as one roll: 0.97, 7 procs on 136 lone units (Execute 7 on 130 and Mongoose Bite 0
-on 6), left out of the rate. Direct: window [-11, 100] ms, median 0 ms, 98th percentile 117 ms, 366 isolated hits.
-Dropping the swapped stretches (162 active minutes, 10% of hits, in 11 runs) moved the read from 0.89 to 0.99. The
+on 6). They are left out of the rate. Direct: window [-11, 100] ms, median 0 ms, 98th percentile 117 ms, 366 isolated
+hits. Dropping the swapped stretches (162 active minutes, 10% of hits, in 11 runs) moved the read from 0.89 to 0.99. The
 paladin check, which sets no rate: lone white swings 0.93, 21 procs on 425 lone units, 4 wearers. Report
 9mN62kzgMdKypTqf logs the same run as d7DFtXL2jfNa8Bw4 and counts once. Reports from 2026-11-13 to 2026-11-22.
 
@@ -2148,15 +2249,15 @@ rates read on a travel window past 400 ms, so none checks the all-hits rate. Obs
 One-hand white: 2.08 [1.79, 2.44], 259 procs on 4,150 lone units, 13 wearers. Dual-wield white, which sets no rate: 2.07
 [1.56, 2.46], 137 procs on 2,208 lone units, 17 wearers. Specials: 2.08 [1.86, 2.46], 261 procs on 4,182 lone units, 31
 wearers. Two-roll abilities, priced as one roll: 3.66, 10 procs on 91 lone units (Execute 8 on 68 and Mongoose Bite 2 on
-23), left out of the rate. The paladin check, which sets no rate: lone white swings 2.16 [1.40, 2.90], 22 procs on 340
-lone units, 14 wearers, not apart from all hits; paladins in at that rate, on as many hits per lone unit as the other
-wearers', read 1.96, so the rate is 1.95 either way. Travel time: the proc lands a median 218 ms after its hit, 98th
-percentile 579 ms, window [-20, 589] ms (273 isolated hits); lone units are isolated on the hit's own target. Dropping
-the swapped stretches (42 active minutes, 2% of hits, in 3 runs) moved the read from 1.91 to 1.95. Reports from
-2026-11-15 to 2026-11-28.
+23). They are left out of the rate. The paladin check, which sets no rate: lone white swings 2.16 [1.40, 2.90], 22 procs
+on 340 lone units, 14 wearers. That rate is not apart from all hits. Paladins in at that rate, on as many hits per lone
+unit as the other wearers', read 1.96, so the rate is 1.95 either way. Travel time: the proc lands a median 218 ms after
+its hit, 98th percentile 579 ms, window [-20, 589] ms (273 isolated hits). Lone units are isolated on the hit's own
+target. Dropping the swapped stretches (42 active minutes, 2% of hits, in 3 runs) moved the read from 1.91 to 1.95.
+Reports from 2026-11-15 to 2026-11-28.
 
 Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 2.01 [1.92, 2.08], 1,939
-procs, 18 wearers; the reports from then on 1.89 [1.81, 1.95], 1,772 procs, 15 wearers.
+procs, 18 wearers. The reports from then on read 1.89 [1.81, 1.95], 1,772 procs, 15 wearers.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -2175,81 +2276,105 @@ xhBFVY8LZA9DpgHt 1-2; yDgVQJwn2vd73WtR 1; zQYBA9vdKVkHapg2 1-2.
 
 ## Loksey's Training Stick (7710)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-08 reports
 - Proc: weapon proc 1293482
-- Rate: 1.95 PPM, measured
+- Rate: 2 PPM, measured
 
-3,965 procs on 39,071 rolling hits, 200 wearers, 252 runs, in the main hand: all hits 1.96 [1.92, 2.02]. The rate is all
-hits, which the one-hand white and specials rates agree with. One-hand white: 2.11 [2.01, 2.23], 1,263 procs on 11,569
-lone units, 186 wearers. Specials: 1.92 [1.60, 2.11], 236 procs on 2,383 lone units, 106 wearers; Raptor Strike gives 73
-procs on 809 of them. Two-roll abilities, priced as one roll: 3.86, 74 procs on 371 lone units (Execute 57 on 295 and
-Mongoose Bite 17 on 76), left out of the rate. Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 1,472
-isolated hits. Dropping the swapped stretches (90 active minutes, 5% of hits, in 7 runs) moved the read from 1.87 to
-1.96. Left out: 194 of 446 runs in Cat or Bear Form. 11 runs logged in two reports count once. 2 runs are dropped whole
-as swapped. Reports from 2026-11-09 to 2026-11-22.
+5,615 procs on 54,258 rolling hits, 294 wearers, 363 runs, in the main hand: all hits 2.00 [1.95, 2.05]. The rate is all
+hits, which the one-hand white and specials rates agree with. One-hand white: 2.06 [1.99, 2.13], 2,292 procs on 21,536
+lone units, 294 wearers. Specials: 1.94 [1.76, 2.07], 414 procs on 4,131 lone units, 158 wearers. Two-roll abilities,
+priced as one roll: 3.25, 98 procs on 583 lone units, left out of the rate. No paladin wears it in the count. Direct:
+window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 2,598 isolated hits. Lone units are isolated on the hit's own
+target. Dropping the swapped stretches (127 active minutes, 5% of hits, in 10 runs) moved the read from 1.90 to 2.00. 16
+runs logged in two reports count once. Left out: 282 of 652 runs in Cat or Bear Form. Reports from 2026-11-09 to
+2026-12-02.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
-| Shaman  |      29 | 1,896 | 18,952 | 1.94 |
-| Hunter  |     160 | 1,074 | 10,299 | 2.02 |
-| Warrior |       8 |   990 |  9,772 | 1.96 |
+| Shaman  |      52 | 2,996 | 29,500 | 1.96 |
+| Hunter  |     227 | 1,486 | 13,801 | 2.08 |
+| Warrior |       9 | 1,126 | 10,861 | 2.00 |
 | Mage    |       2 |     4 |     43 | 1.80 |
-| Warlock |       1 |     1 |      5 | 3.87 |
+| Warlock |       3 |     2 |     28 | 1.38 |
+| Priest  |       1 |     1 |     25 | 0.77 |
 
-Reports and fights: 1QXAJwhcYL6M7TDk 8-30, 32-33; 1YLbjwRVPWr96gzd 1-8; 1aBhkzdDMZKGtb37 198 fights from 162 to 376;
-1g2QAZPJrLTjCz3m 10, 12-14; 1hpF2AyzjRdrL78N 1, 3-12; 1xqBcj4CZQXV38Pv 1-2; 1yMxz28Pm4NZbAJf 1-12; 214ndcFyjpPM8wah 1-3,
-6-9, 11-15, 19-28, 30; 21gWyqM8QBJwrH4z 2-6; 27jZGhfHgp1LR8MB 1-11; 2PpAjf1qRmTv6gDz 1-17; 2TNQqFYdjRLB4Zga 1-10;
-2WH4jLt3FADy8fnh 1-2, 5-6; 2aG3Ld8KVARCzrh1 1-7; 2vMwVxLqdB3GRZn6 1-4, 6-7; 39BFWKC2J8RTzyMx 1-3; 3HJrg1BGh8xR6Y2z 1-13;
-3PXfhvmTp6NQdwRb 10-12; 3TfzmHM2k9XF1d7R 1-3; 3TgpnwxMD71qfLm4 1; 3wnhGaBAmXpFk9Pz 1-4; 4ARKtCTVhrgBwadG 7-10;
-4BhykDjm2p1ncLGK 10-11; 4JYa2mQgpVNMF89R 10-21, 23-30, 32-82, 84-103, 105-110; 4V2RLGtF9anbCKWD 1-23; 4wHnDaRqY9Z2zv1F
-1-14, 16; 6NrFMaRQ9yAjxWC2 2, 4-12; 6WG74An9RrCdqkwD 3-8; 6wmLW1N4tBXpTVqy 1-3; 7Vywm9BAZgcMfbT3 14; 7d6p4TBxcjFyPNVr
-1-4, 6; 7fgdkyv1njDKa8Gc 6; 7g9DpfNFBA3PatdZ 8-14; 7nCPmLqHd8jMfQk3 4-5, 7-10, 12-13; 7tL3AyRHfawBJF94 1-12;
-8VQDf7JtwbTknMLz 6-8; 8X2Kc46faTnxVBLm 3; 8ZdnfAT79zPwmyVM 1, 3-6; 8frHF64GzAhBxDyb 13-14, 16-22; 8tgNprk9LJwW47MK 1-5;
-91XtwNrLRzvMkQ62 1-3; 91ZzNbJMRtjrLW6K 1-2; 97FVRX1WLHqDmjAQ 5-12; 9AhxYCTgbLfc4zKj 1-4; 9TrdzatyJbQV3vmc 1-7;
-9g7NQBqDH6FGfP8L 1-4; 9nxtzJ1bC42FrgWN 1-3; 9rPx2JNYLbCy1waX 11-15; A8NWyY7dhpLDt3zX 12-30, 32-38; A8tQY9p3Dzn6TLRJ 1;
-BHk3rNLb9PCd4pYJ 1-6; BTRMkxmvfrwcZNaG 3; Bmk9chwYjd2F3zpZ 1, 3-6; BydpaqJVW29G8QAc 1-9; C97aQyTJ4fPcrmjt 1;
-CMxBvHAN37YRqbGg 5-6; CPNY7nxkfXpvQgH1 1-3; CXvjmgaJ6YqKzD4k 1-2; Ccvk1yDbBzFZAVqG 1-2, 5-9; CpDKr6AWJ4fw7xhg 5-7;
-D6bxHwnpyvc2VNR7 1, 3-8, 10; DWJhjnmAM6GZdbKv 1-2; DcgdHfFZjb87qRJa 1-4, 6-9, 11-12; FDybHvQ3pPqBracN 1-4;
-FQnMCW8kRqVv4mT2 8-13; FTXVdBrHJZD9aw7P 1-7, 9-23; FzGMchfD4PkdmJT1 1-4; G6XMnQyqxTdJa2mb 4-15, 17-18; GAdW4fkq7bx9BPmL
-1; GBDAWjKNh6Q9XnF7 1-4; GJgyrn6t1vABDQaW 1-3; GKZJBtWAvfPL81bc 1; GgcJL2zbrt6nYXTk 1-23; GrW7bVHhKwJgF4QT 7-9, 11-12;
-Gv6NDzAmFjC4P3qL 1-15; H6h87LGmw3gKRc9f 1; H6hnfmvc39wqtC1D 1; HL9zDvk2wWTXcP3N 1-6; HQTANmjP8FB29vYW 1-2;
-Hp9ThMznR74PwYKb 5-8; J1QrDzNc4ydjV8ak 1-10; JZv9XDFLC1yKxrPY 5-10; JcwBmYGVgnMQH9xd 14-19; JtrVj2cqL3znKNXh 1;
-JxaN6LDpwF2RTbgX 1-5; KLNhgMTDAV6xY1Wj 1-3; KapmH2bcWfPqnrY7 1-8; KmjAV91JBhgQLrfP 3-4; L6jJNDYaATph4cfK 1-3;
-LJMmvtPTzdCpG9k6 5-9; M4G1VJQdXbvyYLBD 1-2; MVcaxDQwWLpnK6HJ 1, 3-9, 11-12; MgcQ6txHr9R1VjPv 1-5; MjVrxLNwAJK7kcWy 1-2;
-MpjtZc2zqHaR9hC3 1-19; MyzjakDC9gBbpq6K 2, 4; MzQJ9fgkwjhW1Lv6 12-14; N7KgTPw3kzJdtLZm 1; NHvp73cXPQRC8agz 7-11;
-NJ7vtRpCzDTfk2W8 4; NWvgFp3kfR2bHyYa 1-35; Nc2grh6ByLvJCkRY 4-6; NkTjKdbwYAtfJQBn 1-4; NkXjqd43AFVYpzGK 5-8;
-NkyKCr2XmgLt1YWv 83-87; NzgdqKHnfLJWkFVM 1, 3-12; P3JcY6gWyFMX1B7x 1; PAmg9FX8fr23xHt4 1-5; PDT2yACNzd4LMZ98 1-14;
-PLGKvft3bq8WgRYN 1-2, 4; PQDRkypFY94rzKwv 1-4, 6-7; PWhMrYaD4Aw8HcCL 1, 3-7; PcxQzDy3fF46mNKG 1; PmR8Lpvazd4q61nA 6-12;
-Pn2LYHXpjZMDywgA 7-9; PqBvJ94Nhb7ax1Vz 4; Q1CHmPvpYaxM49qR 4; Q1arfj4WPBNXqmLk 13; Q2xTrDcZqjB9pA7F 9-18;
-Q8GxhTmH9f6ajcNr 6-10, 12-39, 41, 43-51; QDadybK3XVPRvwLh 30; QJafvkCx4yhVXBmT 1-2; QPmw1C9MNc4hqH3K 1-5;
-QYTW7Hza9nBjJFwP 1-3; QnjR1t9Y3WHpG6Vd 1-2; Qq6CvRP12rAGwngY 1-2; QtB8qHZ4X2pyrDPY 1-10, 12-13; R6xvn3yVf4DGJpka 1-3;
-RNpVm3CcDJbxjB6k 11-21; RZhVjDGx1vLPkAag 1; RmTM8XL4aBJY12Ak 11-16; T6F89dBtbNG3MjpZ 1-3; T9cJG8bq1HaNyLQC 1-3, 5-11;
+Reports and fights: 1QXAJwhcYL6M7TDk 2-24, 26-59, 61-100, 102-106, 110-119, 122-168, 171-172, 174-188, 190-252;
+1YLbjwRVPWr96gzd 1-8; 1aBhkzdDMZKGtb37 198 fights from 162 to 376; 1g2QAZPJrLTjCz3m 10, 12-14; 1hpF2AyzjRdrL78N 1, 3-12;
+1xqBcj4CZQXV38Pv 1-2; 1yMxz28Pm4NZbAJf 1-13, 15, 18-20, 22, 24-25; 214ndcFyjpPM8wah 1-3, 6-9, 11-15, 19-28, 30;
+21gWyqM8QBJwrH4z 2-8; 27jZGhfHgp1LR8MB 1-11; 2JgkLqHbRDh1wtXm 1-5; 2PpAjf1qRmTv6gDz 1-17; 2TNQqFYdjRLB4Zga 1-11;
+2WH4jLt3FADy8fnh 1-2, 5-6; 2aG3Ld8KVARCzrh1 1-7; 2vMwVxLqdB3GRZn6 1-4, 6-7; 314dtbRD8XaVCBWA 1-3; 39BFWKC2J8RTzyMx 1-3;
+3DMfzPY6yR1Kp82k 6-8; 3FyXqGrwbhzCmHgd 1-8; 3HJrg1BGh8xR6Y2z 1-13; 3PXfhvmTp6NQdwRb 10-12; 3TfzmHM2k9XF1d7R 1-3;
+3TgpnwxMD71qfLm4 1; 3dWGLmajB8Mz1vq9 1-3, 5-16; 3wnhGaBAmXpFk9Pz 1-4; 42Q9kG3n8FYcDCq6 1-5; 49gNjnzdxfhLP3MC 1-4;
+4ARKtCTVhrgBwadG 7-10; 4BhykDjm2p1ncLGK 10-11; 4JYa2mQgpVNMF89R 10-21, 23-30, 32-82, 84-103, 105-110; 4KXBMyn3dWw8cfHY
+1-7; 4V2RLGtF9anbCKWD 1-23; 4ZNgpQTt89WPbjr1 3-4; 4wHnDaRqY9Z2zv1F 1-14, 16; 67ZAmQKCX3gMFnwV 1; 6NrFMaRQ9yAjxWC2 2,
+4-12; 6WG74An9RrCdqkwD 3-8; 6aPcfYntZpX4JAQ1 2, 4-11; 6kPJnmXcR7QqL3yg 1-11; 6wmLW1N4tBXpTVqy 1-3; 6x4pPCyhFRVLQnHm 1-4;
+7Vywm9BAZgcMfbT3 14; 7d6p4TBxcjFyPNVr 1-4, 6-7; 7fgdkyv1njDKa8Gc 6-11; 7g9DpfNFBA3PatdZ 8-14; 7nCPmLqHd8jMfQk3 4-5,
+7-10, 12-13; 7tL3AyRHfawBJF94 1-12; 7ymMkwn8JDWhFx1Z 31-35; 8RPz7nF1p6qg3dGW 1-2, 4-7; 8VQDf7JtwbTknMLz 6-8;
+8X2Kc46faTnxVBLm 3; 8ZdnfAT79zPwmyVM 1, 3-6; 8frHF64GzAhBxDyb 13-14, 16-22; 8m2k7rcTwRyCKg1j 1-8; 8mM76WZxzKXjpGNL 1;
+8tGL6NXnKmaxP372 1-6; 8tgNprk9LJwW47MK 1-5; 91XtwNrLRzvMkQ62 1-3; 91ZzNbJMRtjrLW6K 1-2; 97FVRX1WLHqDmjAQ 5-12;
+9AhxYCTgbLfc4zKj 1-6; 9QtFCDYKvJm7M8L1 1-3; 9TrdzatyJbQV3vmc 1-7; 9ZdvpnwcNTRHxgFA 1-3; 9g7NQBqDH6FGfP8L 1-4;
+9nxtzJ1bC42FrgWN 1-3; 9rPx2JNYLbCy1waX 11-15; 9wWXBpYyNZbJHvPC 1; A4kGVgzB2bTj6C13 7-10; A871hqgxwkNMbXvj 1-2, 4, 6;
+A8tQY9p3Dzn6TLRJ 1; ALTzNyhaHZQxmBwg 1-4; BHk3rNLb9PCd4pYJ 1-6; BPyrpNdvM4GDXAH2 1-7; BTRMkxmvfrwcZNaG 3;
+BWdYMwqpkcXJ38h9 1-3; Bmk9chwYjd2F3zpZ 1, 3-6; BpG7tJacMmQvnADX 1-4; BydpaqJVW29G8QAc 1-9; C97aQyTJ4fPcrmjt 1-5;
+CFymTNtxVH9dcvzp 1-2; CMxBvHAN37YRqbGg 5-6; CPNY7nxkfXpvQgH1 1-3; CPXwGBdKqFj8Qrgz 1-2; CRGvcP3dBmbtkWV2 1-21;
+CXvjmgaJ6YqKzD4k 1-2; Ccvk1yDbBzFZAVqG 1-2, 5-9; CgzyA6KP9dqr4f7N 1-2; CpDKr6AWJ4fw7xhg 5-7; D6bxHwnpyvc2VNR7 1, 3-8,
+10; DCXgzxQ7bTWwyFtj 11; DWJhjnmAM6GZdbKv 1-2; DapWqfzJNVZGHLFm 1-6; DcgdHfFZjb87qRJa 1-4, 6-9, 11-12; DkwZn1rLVgKxv8Jd
+1-8, 10-16; Dy2Q7kLdhJmFGjYA 2-12, 14; FDybHvQ3pPqBracN 1-4; FQnMCW8kRqVv4mT2 8-13; FTXVdBrHJZD9aw7P 1-7, 9-23;
+FVZK82xvm7q3XGfd 1-4, 6-8; Ffmrh9WNcjvg4xpL 1, 3-11; FzGMchfD4PkdmJT1 1-4; G6XMnQyqxTdJa2mb 4-15, 17-18;
+GA4vcTQZM7qYmN1K 1-3; GAdW4fkq7bx9BPmL 1; GBDAWjKNh6Q9XnF7 1-4; GJgyrn6t1vABDQaW 1-3; GKZJBtWAvfPL81bc 1;
+GbJW8d6zj9hMFLNC 1-3, 5-8, 10-13, 15-19, 21-22, 24-27; Gk2nKN47jZJzX86q 1-3; GrW7bVHhKwJgF4QT 7-9, 11-12;
+Gv6NDzAmFjC4P3qL 1-15; H1fYvz4NFWPARQx2 1-2; H6h87LGmw3gKRc9f 1; H6hnfmvc39wqtC1D 1-24; HBv8fx1qPakFwTcd 1-4;
+HL9zDvk2wWTXcP3N 1-6; HQTANmjP8FB29vYW 1-2; Hp9ThMznR74PwYKb 5-8; HvjyFhDqwcVPpTYM 8-10; J1QrDzNc4ydjV8ak 1-17;
+JZv9XDFLC1yKxrPY 5-10; Ja28gyVqTrnAhmM1 1-2; JcwBmYGVgnMQH9xd 14-19; JhA8YHBryRGTLvf6 1-5; Jm43prQAGTNcaxhz 1-2;
+JtrVj2cqL3znKNXh 1; Jvqj8mZt4Bd9KGQM 1, 3; JxCtX3QvY2ALnNf4 1-5, 7-13; JxaN6LDpwF2RTbgX 1-5; KFZMGdPNm7bY6fJ3 1-5;
+KLNhgMTDAV6xY1Wj 1-3; KapmH2bcWfPqnrY7 1-8; KmjAV91JBhgQLrfP 3-4; Kp3qyhXcHwYWgm6z 1-4; KwjmXy3CfMxzqJrQ 1-2, 4;
+L6jJNDYaATph4cfK 1-3; LAahXC7Byprdxkt9 1-12, 14-20; LJMmvtPTzdCpG9k6 5-9; LWPJhnKrAqtDgxkc 1-2, 4-8; M4G1VJQdXbvyYLBD
+1-2; MVcaxDQwWLpnK6HJ 1, 3-9, 11-12; MgcQ6txHr9R1VjPv 1-5; MjVrxLNwAJK7kcWy 1-2; MyzjakDC9gBbpq6K 2, 4; MzQJ9fgkwjhW1Lv6
+12-14; NJ7vtRpCzDTfk2W8 4; NWvgFp3kfR2bHyYa 1-35; Nc2grh6ByLvJCkRY 4-6; NfjFA9V23nQZ8HJk 1-5; NkTjKdbwYAtfJQBn 1-4;
+NkXjqd43AFVYpzGK 5-8; NkyKCr2XmgLt1YWv 83-87; NzgdqKHnfLJWkFVM 1, 3-12; P3JcY6gWyFMX1B7x 1-2, 4-7, 9-10, 12, 14-15,
+17-30, 33-37, 39-40, 42-43, 45; PAmg9FX8fr23xHt4 1-5; PDT2yACNzd4LMZ98 1-14; PLGKvft3bq8WgRYN 1-2, 4; PQDRkypFY94rzKwv
+1-4, 6-7; PWhMrYaD4Aw8HcCL 1, 3-7; PcxQzDy3fF46mNKG 1; PhAkFpGyCfwb7Bxm 1-20; PmR8Lpvazd4q61nA 6-12; Pn2LYHXpjZMDywgA
+7-9; PqBvJ94Nhb7ax1Vz 4, 6-10; Q1CHmPvpYaxM49qR 4-9; Q1arfj4WPBNXqmLk 13; Q2xTrDcZqjB9pA7F 9-18; Q3zMZaDhX8tWfFKx 1-10;
+Q6vckwxn4mXCPGAg 1-2; Q8GxhTmH9f6ajcNr 6-10, 12-39, 41, 43-51; QAw13Z9Bv47WVFzH 1-2; QDadybK3XVPRvwLh 30;
+QJafvkCx4yhVXBmT 1-2; QKLDrhb2Vwj4MkC8 1-14; QNpLGfrDkwXz9KA6 1-3; QPmw1C9MNc4hqH3K 1-5; QYTW7Hza9nBjJFwP 1-3;
+QnjR1t9Y3WHpG6Vd 1-2; Qq6CvRP12rAGwngY 1-2; QtB8qHZ4X2pyrDPY 1-10, 12-13; R3XLkBfHzGDPhrmx 1-2; R6xvn3yVf4DGJpka 1-3;
+R8VGtv9jDTxpkJ2z 1-4; RNpVm3CcDJbxjB6k 11-21; RXmJ6Gr3ZMnV47yQ 1-4; RZhVjDGx1vLPkAag 1; Rh8bJQwLvfxXNj32 1-15;
+RmTM8XL4aBJY12Ak 11-16; T6F89dBtbNG3MjpZ 1-3; T6YhKQ9Dz7AFv1xr 1-4; T9cJG8bq1HaNyLQC 1-3, 5-11; TMWkBZv2jnJXQxzR 1-12;
 TQAKbWq7vVJHLgBR 6-18; TnLAmyRdXvz1cBhC 1-18; TvMmZw8nc4hKjd1x 12-13; V39PRKTHt8kahfxX 1-6; V4HDKvxmYCkR1JnB 1-3;
 V4aAZ2PGgkHw6mvB 2-3; VF1b79fRAWhtGrwa 1-3; VZdxq6yNBrW48ztG 1-3; Vb3ZxfXtyDWr1ndP 1; VmQK1zM4hFHBxXgJ 6-15;
-WYrCyJkdfMXw84Ph 13-21, 23-35, 37-39, 41-48; WbJDLzNGXAt9Rafw 5-16, 18-23; Wf26RdmcnLDTXwV3 1-2; WgtPVTmY4XQ2DrGB 26-33;
-WqKd6nTV1GX8Qka4 5-10; Wr2mNV3McRqf1Zwg 1-6; YH3c4zvFrpLtR1M7 5-9; YJR78AMPDNKGQWjF 12; YLHkP9qZWz2b4AJt 1-3;
-YZyAfq6XN9k4a8md 12-15; ZNQyKft4zAGCgcDY 1-8; ZjdqP6bg7tTR894y 1, 3-5; a6QpkvcR1YHLBqPh 1-6; a8bQ4fNyGVnFcZAH 1-10,
-12-25; aDKxMy2WYAfcnvGh 1-2; aGWKDzhkCNJFXZgt 1-5; acMtqjQW3NhmCHL2 1-5; aj46hBQX1AfRFHtm 1-15; ajLmndyrzNJfwGCV 11-12;
-amTJhvjMAyCLdbXR 1-2; b7PCQ1A8z36BDrTx 164; bCzt1Fq24mYcPXkB 1-2; bT3LyRBtax8FQnch 1; br4P3JTAWgLd82KY 5-8;
-bvqJAwG8D4KycjhC 1-18; byYP67TH4KtZqm31 11-13, 15-17; c2J4C8kzHaQxnwXW 1; cNhpPv28MHBJCwWm 1-2; crtFfPbdavN6QHnX 1-9;
-cwtKD6v8xmJG3jNY 1-20; d37CTyKPbHaV1Yzc 1-15; dBPjxVMQmgZ9h2vr 10-26; dDKQgLW3MFPatynJ 1-25; dnvYkhpKZQaqM2Hw 1, 3-5, 7;
-f3HYhjJkZdtDgzM6 1-5; fAXbZvgpmLFxWw4z 1-6; fd4MgwavrqWcYHZG 1-14; fjqQNyMbD1Y7R92h 16-21; fnYThW3BpxKZv7jw 1-18;
-ftkqY3cwR7dBZK1J 1, 3-5; fzKwkZLcbYraJdF1 6-9, 11-16; g7Bh9F2b1kz6Cnar 1-2; g7RXrQTKBCNMxqJc 1; g8BWDmknXJpvFbdf 1-4;
-gAdCTkV1LBxNYFca 1-20, 22-24, 26-32; gqFJrKhdG4QvaP3x 1, 3-7; hBr7xLW6nkVdMKF2 1-2, 4, 6-7; hCzY42vqXrc1mG7w 1-4;
-hrFwMYgVGq41fNjQ 1-2; j2RNAQYzZK6DyT17 1; j7V46tC2GkwNYTrz 1-2; jGL3RyT4fYMtwPrn 12-14; jGhpmnHrtyc1VD8W 1-4;
-jXLYwBW7bZ3nQdfJ 3-4; kH2bjrXh4BF39GmC 1-2; kQhZqY4DwGBKLdag 1-4; kcrCYgFmXhZAVpGw 1-2; kjhVWgA3Gw7ypLtn 2;
-kqVZPMHyFB4m9pK7 1-2, 4-5; mDbPCdX9AvwYJxGa 16-23; mH68YTDck3dKV4fx 1-2; mKB1pycRAjPFZCzW 1-2; mqjv1nLcRh6289yk 1-9;
-mqnZ7bkf3v86prGV 4-13; n7qPAd4rN1JyHfpR 1-3, 5-9; nGctFJyB8jwX9WHL 1; nKhkfVbmGcg38CP6 1-2; nZ3NhbvpVXg649Bm 1-10;
-naCtKF4L3qzpGPmf 4-5; p1zYDag2NHXPyRt3 1-4; p64RG9PVZcDg1XCk 4-6; pJ4AKDqYPvfwbTkM 5-8; pqfK2AgHZ7DnhvPF 1;
-pxAgrJDCXHc9tbB6 1-19; q94LM8HFPN21ytpk 1-4; qGywkYrdHKT8NgAQ 1-2, 4-8; qMLQt41BXrpR9hkA 1-4; qVtTPaDMHfhmG9gr 1-10;
-qj6gnCAM8kB2RNPy 1-2, 4; qzv6W9fkDaP1MZYH 1-6; r1xm2Tt3bjgBahZF 1-17; rD8m4JW1bVyYPKGX 1-3, 6; rPAKqpWdFTR6atmN 1-2, 4;
-rvJfLGckxztPWVha 7-11; tBQwPjhFqYAyCv1L 1-16; tHz9M3arKp6PxA1W 1-14; tLkym2AVWdJ7bM9H 1-8; tMg1aAHQGJkxpYcb 10-12;
-tQJfv7r6CMThmRnK 17-29; tWHjPvT9ZMfcAznY 1-5; tXFAxTLmg3bBNZrv 12-13; taFcCyAx9BD1KWXp 1-16; tkQKL9bGT6JVR3na 5-7, 9-16;
-twRbTJHfrDXBLj97 1-5; v9Hf4bPtGq1LVykC 1-5, 7-8; vfFGXn4mbLAqkhWR 14-17, 19-20; vnrGwA8Z2RYtPc9g 1-4; w1aNzbJn2kMPpc3G
-1-5; w6ZLGgMjrDnKvFWN 1; wDmf6L8WrGvHqXdQ 1-7; wXNczvgHAqT7L8nV 1-13; xQ2J8AbFN19pPD6X 1-15; xRTpHyY7qC1GmghM 1-3;
-xYTCXa9myPJr6R8M 1-13; xk367aQTJVzfrKXq 1; xnvgBCHkJf4Y19rV 1-4; xydMjQBYGHW91vTL 1, 3-6; y9hXfMV6mWvNtnQC 1;
-yKvCQdzpgqY1WwbA 1-7; yR7t4NnKzkgph1bm 1-3; ythJ7TZDXk6AjHMq 9-10; yzFXjCY3WVbgRPx9 1-2; zNmFC3BVvQLy4nX2 128-129;
-zjgkHTcZDJNv13bF 40-85, 87, 89-98, 100-104, 106-158, 160-166, 168-174; zqMVDm1H7FTXf48B 1-4.
+VvFbjxXwZnYPJN3a 1-8; WYrCyJkdfMXw84Ph 13-21, 23-35, 37-39, 41-48; Wf26RdmcnLDTXwV3 1-2; WgtPVTmY4XQ2DrGB 26-33;
+WmJHwM4qbrXyYcZf 1; WqKd6nTV1GX8Qka4 5-10; Wr2mNV3McRqf1Zwg 1-6; X7FYmdQjgcB4kMAT 1-9; Y4MtHhk9waLPKWV8 4-6;
+Y8W4wZqNLtyVGCdh 3-9; Y98nZNjTJBFPWVfw 1-10; YH3c4zvFrpLtR1M7 5-9; YJR78AMPDNKGQWjF 12; YLAZmbKtWPNnTQxh 1-8;
+YLHkP9qZWz2b4AJt 1-3; YZyAfq6XN9k4a8md 12-15; ZNQyKft4zAGCgcDY 1-8; ZjdqP6bg7tTR894y 1, 3-11; a6QpkvcR1YHLBqPh 1-6;
+a8bQ4fNyGVnFcZAH 1-10, 12-25; aDKxMy2WYAfcnvGh 1-2; aGWKDzhkCNJFXZgt 1-5; aj46hBQX1AfRFHtm 1-15; ajLmndyrzNJfwGCV 11-12;
+amTJhvjMAyCLdbXR 1-2; bCzt1Fq24mYcPXkB 1-2; bHTc8m19rFdN6gRt 1-2; bT3LyRBtax8FQnch 1; bcx3QNXp6FhBdzJ2 1;
+bpTwjcNVHDkv7q4Y 20-22; bvqJAwG8D4KycjhC 1-18; byYP67TH4KtZqm31 11-13, 15-17; c2J4C8kzHaQxnwXW 1-20; cLdmq1Hy8vbWjnZQ
+1-5; cNhpPv28MHBJCwWm 1-2; cdP3HZKytqDjBMkm 1-5; cjw6Q2MWZXnbvRDP 1-2; crtFfPbdavN6QHnX 1-9; cwtKD6v8xmJG3jNY 1-20;
+d37CTyKPbHaV1Yzc 1-15; dBPjxVMQmgZ9h2vr 10-26; dDKQgLW3MFPatynJ 1-25; dGqvzDH8CyrM3X1T 13; dL631WQvbXaPrGAn 3-4;
+dnvYkhpKZQaqM2Hw 1, 3-5, 7; f3HYhjJkZdtDgzM6 1-5; f6xPJd4bqZ7vQyY1 1-6; fCYkwLpG6nFzHR7W 1-3, 5-7, 9-15;
+fd4MgwavrqWcYHZG 1-14; fjqQNyMbD1Y7R92h 16-21; fnYThW3BpxKZv7jw 1-18; ftkqY3cwR7dBZK1J 1, 3-5; fzKwkZLcbYraJdF1 6-9,
+11-16; g7Bh9F2b1kz6Cnar 1-2; g7RXrQTKBCNMxqJc 1; g8BWDmknXJpvFbdf 1-4; gAdCTkV1LBxNYFca 1-20, 22-24, 26-32;
+gAtJ8HqN1XM7ZTdz 1-18; gXLC4fkMApj9znht 1-11; gqFJrKhdG4QvaP3x 1, 3-27; grTNcG2M4jmZwy8P 1-4; hBr7xLW6nkVdMKF2 1-2, 4,
+6-7; hCzY42vqXrc1mG7w 1-4; hDWa97P3NxGM6pzB 1-5; hZ4XjLwdYK3GBWgV 1-12; hrFwMYgVGq41fNjQ 1-2; hrGW6tm8R34KJzaZ 1-7, 9,
+11-41; j2RNAQYzZK6DyT17 1; j3KBk71ZLPCgGnzp 1; j7V46tC2GkwNYTrz 1-2; jGL3RyT4fYMtwPrn 12-14; jGhpmnHrtyc1VD8W 1-4;
+jXLYwBW7bZ3nQdfJ 3-4; jv83CX6APKrwHtD1 1-2; k9qWbmaFQpG3vP42 1-3; kH2bjrXh4BF39GmC 1-4; n7qPAd4rN1JyHfpR 1-3, 5-9;
+n8Zt149mJPFWNYf7 1-11; nGctFJyB8jwX9WHL 1-16; nKhkfVbmGcg38CP6 1-2; nZ2DNzkjRpYxChcL 1-10; nZ3NhbvpVXg649Bm 1-10;
+naCtKF4L3qzpGPmf 4-5; ndKcwAZJLDrhvpRX 1-2; nr4wWz8xjMQkG9Rb 1-3; p1zYDag2NHXPyRt3 1-4; p64RG9PVZcDg1XCk 4-6;
+pJ4AKDqYPvfwbTkM 5-8; pMFrkgYAGfhvxntm 10-21; pnJhFXBQWN3aZTfL 1-3; pqfK2AgHZ7DnhvPF 1-6; pxAgrJDCXHc9tbB6 1-19;
+q94LM8HFPN21ytpk 1-4; qGywkYrdHKT8NgAQ 1-2, 4-8; qMLQt41BXrpR9hkA 1-4; qTXWAGD2xtyfhZjv 5-8; qVtTPaDMHfhmG9gr 1-10;
+qcN8ZYVRbvG4k7AK 1-12, 14-16; qhJYKRwjy1DbBQ48 1; qj6gnCAM8kB2RNPy 1-2, 4; qzv6W9fkDaP1MZYH 1-6; r1xm2Tt3bjgBahZF 1-17;
+rD8m4JW1bVyYPKGX 1-3, 6; rP3VYNn8mhAvaWpZ 1-9; rPAKqpWdFTR6atmN 1-2, 4; rgvn7HLfRFdZ1K4w 9-18; rhg93JvfVbdzqaD2 1-7;
+t6cXQv1M4WRwjrGz 1-7; tBQwPjhFqYAyCv1L 1-16; tHz9M3arKp6PxA1W 1-14; tLkym2AVWdJ7bM9H 1-8; tQJfv7r6CMThmRnK 17-29;
+tXFAxTLmg3bBNZrv 12-13; taFcCyAx9BD1KWXp 1-16; tkQKL9bGT6JVR3na 5-7, 9-16; trWNfC2GZQJcjdYX 1-5, 7-11; tvpNxRAmVKLQh6k7
+1, 3-4; twRbTJHfrDXBLj97 1-5; tx3DLvjZk7RhKyPH 1-9; v9Hf4bPtGq1LVykC 1-5, 7-8; vYFKph7G9L4bWDyZ 2-3, 5-28;
+vfFGXn4mbLAqkhWR 14-17, 19-20; vnrGwA8Z2RYtPc9g 1-4; vyCm2MDNFRwGrhxp 1-5; w1aNzbJn2kMPpc3G 1-5; w6ZLGgMjrDnKvFWN 1-4;
+wDmf6L8WrGvHqXdQ 1-7; wKDrPtmvqj1TbaAM 1-3, 5-11, 13-16; wTfDxApQWNaFKryP 15-22; wXNczvgHAqT7L8nV 1-13; xQ2J8AbFN19pPD6X
+1-15; xRTpHyY7qC1GmghM 1-3; xYTCXa9myPJr6R8M 1-13; xhgVkYnTL7Gr3AN1 1; xk367aQTJVzfrKXq 1; xnvgBCHkJf4Y19rV 1-4;
+xydMjQBYGHW91vTL 1, 3-6; xym4G7LakXDvhfjt 1-3; y7MftXQTxmNjvPbG 8-11; y9hXfMV6mWvNtnQC 1; yKvCQdzpgqY1WwbA 1-11;
+yKxbT7JktR2r1dBH 1-2; yQ2M34Yrmcp6XZaJ 1-2; yR7t4NnKzkgph1bm 1-3; yhXdzvAYGjfwtgNa 1-2; ythJ7TZDXk6AjHMq 9-10;
+yzFXjCY3WVbgRPx9 1-2; z1L6HGpCJRh8mbnD 1-2; z7DdJBGj3T6YZQ8V 5-11; zLCyp6G7qR9AcDNx 1-2; zXTnqY4b9KrfFNV7 1-26;
+zawngyXWJ3NdjT1r 1-5; zgK8kF2VGfdBXAqc 1-5; zjgkHTcZDJNv13bF 40-85, 87, 89-98, 100-104, 106-158, 160-166, 168-174;
+zqMVDm1H7FTXf48B 1-4; zt4kj2qngfB6RwJm 1-17.
 
 ## Lord General's Sword (11817)
 
@@ -2283,13 +2408,13 @@ zKgGQA6BqvcJtYZ9 1-3.
 ## Lord Sakrasis' Scepter (5028)
 
 - Count: §Count of the 2026-11-12 to 2026-12-02 reports
-- Proc: equip proc 1326019 (the game files' 2 PPM, `SpellProcsPerMinute` 455), logged as 1312330; rolls on harmful
-  spells
+- Proc: equip proc 1326019 (the game files' 2 PPM, `SpellProcsPerMinute` 455), logged as 1312330. It rolls on harmful
+  spells.
 - Rate: 2 PPM, the game files'
 
-40 procs on 702 lone cast-spell landings, 2 wearers: 1.94 PPM on a Mage and 2.12 on a Warlock, each landing priced on
+40 procs on 702 lone cast-spell landings, 2 wearers: 1.94 PPM on a Mage and 2.12 on a Warlock. Each landing is priced on
 its cast time, 1.5 s at least. Landings of spells with no defense type roll nothing: 0 procs on 123 lone landings
-(Flamestrike's and Arcane Blast's no-defense ranks), where the magic ones read 38 on 1,816.
+(Flamestrike's and Arcane Blast's no-defense ranks). The magic ones read 38 on 1,816.
 
 Reports: J9LGCrcWRhw4NmQX; r26pHAJYgVTcXFaw.
 
@@ -2384,7 +2509,7 @@ zaCRx8Zqvw6ytNKg 1, 4.
 
 164 procs on 1,748 rolling hits, 6 wearers, 6 runs, in the main hand: all hits 1.71 [1.46, 2.04]. Neither the one-hand
 white swings nor the specials reach 50 procs, so no lone-unit rate checks the all-hits rate. Observed: no lone-unit rate
-checks it; the interval is wider than 10% of the rate. One-hand white: 2.30 [1.57, 7.27], 27 procs on 213 lone units, 5
+checks it. The interval is wider than 10% of the rate. One-hand white: 2.30 [1.57, 7.27], 27 procs on 213 lone units, 5
 wearers. Specials: 2.38 [1.36, 3.87], 16 procs on 122 lone units, 2 wearers (a Poisson interval: under 5 wearers).
 Travel time: the proc lands a median 137 ms after its hit, 98th percentile 613 ms, window [-20, 623] ms (34 isolated
 hits). The paladin check, which sets no rate: lone white swings 1.70, 13 procs on 139 lone units, 6 wearers. Reports
@@ -2400,57 +2525,57 @@ Reports and fights: CaX6DnMGJd2Fgyqj 1; Mh8TkfRHy4w9Q67v 1; T72D1mwvJnabPtqK 1-3
 
 ## Nightblade (1982)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-08 reports
 - Proc: weapon proc 18211
-- Rate: 1.8 PPM, observed
+- Rate: 1.95 PPM, observed
 
-373 procs on 3,512 rolling hits, 5 wearers, 7 runs, in the main hand: all hits 1.82 [1.71, 2.01]. The rate is all hits,
-which the one-hand white rate agrees with. Observed: the interval is wider than 10% of the rate. One-hand white: 1.98
-[1.75, 3.45], 111 procs on 961 lone units, 5 wearers. Specials: 2.01 [0.52, 2.26], 45 procs on 383 lone units, 5
-wearers. Two-roll abilities, priced as one roll: 1.04, 2 procs on 33 lone units (Execute 1 on 6 and Mongoose Bite 1 on
-27), left out of the rate. Travel time: the proc lands a median 140 ms after its hit, 98th percentile 315 ms, window
-[-20, 325] ms (166 isolated hits). The paladin check, which sets no rate: lone white swings 2.33, 290 procs on 2,135
-lone units, 38 wearers. The owner takes this paladin-free count for the row (2026-11-22). Reports from 2026-11-14 to
-2026-11-22.
+1,190 procs on 10,556 rolling hits, 12 wearers, 14 runs, in the main hand: all hits 1.93 [1.84, 2.04]. No lone-unit rate
+applies, since its travel window passes 400 ms: the rate is all hits. Observed: no lone-unit rate checks it. One-hand
+white: 1.85 [1.71, 2.07], 250 procs on 2,318 lone units, 12 wearers. Specials: 2.12 [1.92, 2.26], 132 procs on 1,066
+lone units, 12 wearers. Two-roll abilities, priced as one roll: 1.90, 13 procs on 117 lone units, left out of the rate.
+The paladin check sets no rate. It reads lone white swings 2.13 [2.01, 2.28], 687 procs on 5,524 lone units, 95 wearers.
+They are read on a window of [-20, 632] ms, past 400 ms, so they check nothing. Travel time: the proc lands a median 153
+ms after its hit, 98th percentile 408 ms, window [-20, 418] ms (382 isolated hits). Lone units are isolated on the hit's
+own target. Dropping the swapped stretches (22 active minutes, 6% of hits, in 1 run) moved the read from 1.82 to 1.93.
+Reports from 2026-11-14 to 2026-12-01.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
-| Hunter  |       2 |   276 | 2,665 | 1.78 |
-| Warrior |       3 |    97 |   847 | 1.96 |
+| Warrior |       9 |   779 | 6,843 | 1.95 |
+| Hunter  |       3 |   411 | 3,713 | 1.90 |
 
-Reports and fights: 6fdmqNGFJjbRgCcD 9-10, 12-23; FzRDWkfmyh47tTAV 1-4; HQZwFjDcmtnWyXMh 1-5; b196ArgRdLNX42ym 1-2;
-m1JkqnD4gjfLwAvP 1; nNmBkKp3J96FTGfg 1; vdwBDjmZRykqHaWL 7.
+Reports and fights: 3DnPJx1Lgm7hFzQd 1-2; 4MFGzqNThrJjVvBt 2-7, 9-17; 6fdmqNGFJjbRgCcD 9-10, 12-23, 25-28, 31;
+CwMBHPGpakt1h9TZ 1-2; FzRDWkfmyh47tTAV 1-4; HQZwFjDcmtnWyXMh 1-5; MYqkwKBWFLcHxQTP 1-8; b196ArgRdLNX42ym 1-3;
+cxJWaTAXNmpwr4f9 1-6; nNmBkKp3J96FTGfg 1; ngXG7k6ARBfty24Z 1-2; vdwBDjmZRykqHaWL 7-23, 25-33, 35-36, 38-42, 44-46;
+x6dCXkvmWH8LDnA7 1-16; zgZPLNmTBhFw3rRY 1.
 
 ## Pendulum of Doom (9425)
 
-- Count: §Count of the 2026-11-12 to 2026-11-29 reports
+- Count: §Count of the 2026-11-05 to 2026-12-08 reports
 - Proc: weapon proc 10373
-- Rate: 0.95 PPM, measured
+- Rate: 1 PPM, measured
 
-1,485 procs on 23,589 rolling hits, 22 wearers, 25 runs, in the main hand: all hits 0.94 [0.89, 1.00]. The rate is all
-hits, which the one-hand white and specials rates agree with. One-hand white: 1.00 [0.91, 1.08], 500 procs on 7,472 lone
-units, 22 wearers. Specials: 1.03 [0.73, 1.21], 139 procs on 2,032 lone units, 7 wearers. Two-roll abilities, priced as
-one roll: 1.79, 21 procs on 176 lone units (Execute 21 on 175 and Mocking Blow 0 on 1), left out of the rate. The
-paladin check, which sets no rate: lone white swings 1.12 [0.99, 1.30], 126 procs on 1,683 lone units, 11 wearers, not
-apart from all hits; paladins in at that rate, on as many hits per lone unit as the other wearers', read 0.98. Direct:
-window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 660 isolated hits; lone units are isolated on the hit's own
-target. Dropping the swapped stretches (28 active minutes, 4% of hits, in 4 runs) moved the read from 0.91 to 0.94. One
-run logged in two reports counts once. The item's equip aura (1293881), which alternates the attack speed on each
-swing, rolls no chance and has no rate to count. Reports from 2026-11-13 to 2026-11-29.
-
-Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 0.96 [0.89, 1.03], 1,154
-procs, 15 wearers; the reports from then on 0.88 [0.75, 1.04], 331 procs, 7 wearers.
+1,870 procs on 28,287 rolling hits, 29 wearers, 33 runs, in the main hand: all hits 0.99 [0.93, 1.05]. The rate is all
+hits, which the one-hand white and specials rates agree with. One-hand white: 0.99 [0.91, 1.08], 585 procs on 8,805 lone
+units, 29 wearers. Specials: 0.97 [0.67, 1.23], 106 procs on 1,631 lone units, 7 wearers. Two-roll abilities, priced as
+one roll: 1.96, 21 procs on 160 lone units, left out of the rate. The paladin check sets no rate. It reads lone white
+swings 1.11 [1.02, 1.23], 177 procs on 2,393 lone units, 15 wearers. That is not apart from all hits. Direct: window
+[-11, 100] ms, median 0 ms, 98th percentile 1 ms, 692 isolated hits. Lone units are isolated on the hit's own target.
+Dropping the swapped stretches (52 active minutes, 5% of hits, in 6 runs) moved the read from 0.94 to 0.99. One run
+logged in two reports counts once. Reports from 2026-11-13 to 2026-12-02.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
-| Shaman  |      16 |   842 | 13,423 | 0.94 |
-| Warrior |       6 |   643 | 10,166 | 0.95 |
+| Shaman  |      23 | 1,332 | 19,868 | 1.00 |
+| Warrior |       6 |   538 |  8,419 | 0.96 |
 
-Reports and fights: 17KBNnczqDJwbPCL 1; 19jyGhrLd32cw78k 1-14; 9pMcvgxrQNfLZ7hd 1-15; 9qvkBN71GDjwmzKP 1-9, 11-12,
-14-24; AdD17hyxFtqfrQmC 1-4; AmWdCznPR1ZxD3yV 1-10; NVzjvGHw4AYKCdy2 1; Pjz8kK2XvxyQrTCB 4-16; R6DZNJLYhac9GkQp 1;
-TQXGy2aJNdVvwCK7 1-9, 11; TtFpnDK4L8Y1RhBP 1; WBfhVMYkvLHmPQjx 6; X186Gx2gRBZChbVA 1-7; dNGxDQ9jaqp1gnbc 1-5;
-ga9Qk6DcjJmNTGVH 2-3; jC6FzGLJ2yn3kvw9 1-3; qw3ZzkBmQYW7pXVH 1-19; t6dr1MY8zTJBWnkg 1-5, 7; tcgDCfvmA1aknRZq 1;
-tkDRJpKXPf63gvdL 1; w9jRArgMBvnYt7JX 1; wTakYgvxcBQV9qRr 1-19; zNZJdAF829jyMCQq 1-2; zXAnmG7MqPwBcyjK 1;
+Reports and fights: 17KBNnczqDJwbPCL 1-10; 19jyGhrLd32cw78k 1-14; 2fvRKyk3XH1F46ZN 1-9; 9qvkBN71GDjwmzKP 1-9, 11-12,
+14-29, 31-33, 35-36; AdD17hyxFtqfrQmC 1-6; AmWdCznPR1ZxD3yV 1-10, 12-13, 15-18, 22; B4JL6hvtXx2Yj9Zy 3-5;
+NVzjvGHw4AYKCdy2 1-29; Nzmpx3H47a628ADX 1-2, 4-16, 18; Pjz8kK2XvxyQrTCB 4-16; R6DZNJLYhac9GkQp 1-18; R8DW1Mfx9qwKHrdB
+1-7; TQXGy2aJNdVvwCK7 1-9, 11-12; TtFpnDK4L8Y1RhBP 1-8; V2AmMr97ZzkQDYdq 1-2; VzL4CB6873Twm2nN 13; WBfhVMYkvLHmPQjx 6;
+X186Gx2gRBZChbVA 1-7; ZcfkgQb1d7qMrBnC 1-2; dNGxDQ9jaqp1gnbc 1-5; ga9Qk6DcjJmNTGVH 2-3; jC6FzGLJ2yn3kvw9 1-23;
+qw3ZzkBmQYW7pXVH 1-19; t6dr1MY8zTJBWnkg 1-5, 7; tcgDCfvmA1aknRZq 1; tkDRJpKXPf63gvdL 1-9; vhNdbwafn7PJBYyk 1-5;
+vhbqgHX4WdJaVN2A 14-17; w9jRArgMBvnYt7JX 1; wTakYgvxcBQV9qRr 1-19; zNZJdAF829jyMCQq 1-2; zXAnmG7MqPwBcyjK 1-12;
 zc1hygaCXjDAPxL6 1-2.
 
 ## Phantom Blade (7961)
@@ -2463,7 +2588,7 @@ zc1hygaCXjDAPxL6 1-2.
 The rate is all hits, which the one-hand white and specials rates agree with. One-hand white: 2.23 [1.82, 2.70], 105
 procs on 1,766 lone units, 3 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.94
 [1.82, 2.06], 940 procs on 18,148 lone units, 39 wearers. Specials: 1.64 [1.12, 2.11], 75 procs on 1,716 lone units, 5
-wearers; Sinister Strike gives 26 procs on 621 of them. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms,
+wearers. Sinister Strike gives 26 procs on 621 of them. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms,
 794 isolated hits. The paladin check, which sets no rate: lone white swings 1.73, 36 procs on 779 lone units, 6 wearers.
 Reports from 2026-11-15 to 2026-11-22.
 
@@ -2486,10 +2611,11 @@ ynGzYZ3cLrpvwj1N 1-9; yqFPH1MKv746dQhB 4-7.
 
 ## Poison-tipped Bone Spear (1726)
 
-- Proc: weapon proc 16401, logged as 16401; rolls on main hand
-- Sim rate: 0.85 PPM, observed; measured 0.87 PPM [0.72, 1.11], 4 wearers, 5 runs, 117 procs on 3517 hits
+- Proc: weapon proc 16401, logged as 16401. It rolls on main hand.
+- Sim rate: 0.85 PPM, observed. Measured 0.87 PPM [0.72, 1.11], 4 wearers, 5 runs, 117 procs on 3517 hits
 - Reports from 2026-11-15 to 2026-11-16
-- Notes: 2 of 7 runs are feral druids, left out (paw speed, not the weapon); few wearers (4): the interval is about the per-wearer range
+- Notes: 2 of 7 runs are feral druids, left out (paw speed, not the weapon). Few wearers (4): the interval is about the
+  per-wearer range
 
 | Report           | Fights                    | Class   | Slot | Hand split | Procs | Hits |  PPM | Left out |
 | ---------------- | ------------------------- | ------- | ---- | ---------- | ----: | ---: | ---: | -------- |
@@ -2503,10 +2629,11 @@ ynGzYZ3cLrpvwj1N 1-9; yqFPH1MKv746dQhB 4-7.
 
 ## Puncturing Spear (285332)
 
-- Proc: weapon proc 1318250, logged as 1318250; rolls on main hand
-- Sim rate: 2.45 PPM, observed; measured 2.46 PPM [0.92, 2.91], 3 wearers, 3 runs, 117 procs on 920 hits
+- Proc: weapon proc 1318250, logged as 1318250. It rolls on main hand.
+- Sim rate: 2.45 PPM, observed. Measured 2.46 PPM [0.92, 2.91], 3 wearers, 3 runs, 117 procs on 920 hits
 - Reports from 2026-11-07 to 2026-11-15
-- Notes: 3 of 6 runs are feral druids, left out (paw speed, not the weapon); few wearers (3): the interval is about the per-wearer range
+- Notes: 3 of 6 runs are feral druids, left out (paw speed, not the weapon). Few wearers (3): the interval is about the
+  per-wearer range
 
 | Report           | Fights   | Class   | Slot | Hand split | Procs | Hits |  PPM | Left out |
 | ---------------- | -------- | ------- | ---- | ---------- | ----: | ---: | ---: | -------- |
@@ -2529,8 +2656,8 @@ procs on 1,322 lone units, 4 wearers (a Poisson interval: under 5 wearers). Dual
 procs on 2,562 lone units, 10 wearers. Specials: 2.17 [1.80, 2.54], 114 procs on 1,316 lone units, 7 wearers. Two-roll
 abilities, priced as one roll: 1.92, 1 proc on 13 lone units. Direct: window [-10, 100] ms, median 0 ms, 98th
 percentile 1 ms, 275 isolated hits. Dropping the swapped stretches (24 active minutes, 4% of hits, in 3 runs) moved the
-read from 1.87 to 1.94. Left out: 1 of 18 runs in Cat or Bear Form. By report date: before 2026-11-18 1.94 (725 procs);
-from 2026-11-18 to push 114313 1.96 (239 procs). Reports from 2026-11-14 to 2026-11-20.
+read from 1.87 to 1.94. Left out: 1 of 18 runs in Cat or Bear Form. By report date: before 2026-11-18 1.94 (725 procs).
+From 2026-11-18 to push 114313 1.96 (239 procs). Reports from 2026-11-14 to 2026-11-20.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
@@ -2551,7 +2678,7 @@ Wv3xD7KBm1C2tXNL 1-8, 10, 12-19; ZAjYLxr6TB7KGmav 1-9; zHYaAjmvQBT2fFW7 4-15.
 
 1,604 procs on 12,028 rolling hits, 16 wearers, 16 runs, in the ranged slot: all hits 2.86 [2.74, 2.96]. Its lone-unit
 rates of 50 or more procs read on a travel window past 400 ms, so none checks the all-hits rate. Observed: no lone-unit
-rate checks it; every wearer is a hunter. Lone Auto Shots: 2.98 [2.78, 3.22], 331 procs on 2,384 lone units, 15 wearers.
+rate checks it. Every wearer is a hunter. Lone Auto Shots: 2.98 [2.78, 3.22], 331 procs on 2,384 lone units, 15 wearers.
 Specials: 2.18 [1.43, 3.02], 29 procs on 285 lone units, 16 wearers. Travel time: the proc lands a median 603 ms after
 its hit, 98th percentile 1003 ms, window [-20, 1013] ms (223 isolated hits). Dropping the swapped stretches (9.1 active
 minutes, 2% of hits, in 1 run) moved the read from 2.79 to 2.86. Report VQCRJWfq3KX7M1Nh logs the same run as
@@ -2576,12 +2703,12 @@ pbhgCm6PjYwZ3fRd 1-3; q167YKJGNhjpZcCz 1-2, 4-7; rHM6TPA7NVckxQmh 506 fights fro
 Puncture Armor stacks on the target, and a refresh at full stacks can log nothing, so no lone-unit rate checks the
 all-hits rate. Observed: no lone-unit rate checks it. One-hand white: 1.62 [1.31, 1.98], 94 procs on 1,204 lone units, 4
 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.24 [1.11, 1.37], 1,215 procs on
-20,319 lone units, 68 wearers. Specials: 1.61 [1.50, 1.71], 1,497 procs on 19,290 lone units, 66 wearers; Sinister
+20,319 lone units, 68 wearers. Specials: 1.61 [1.50, 1.71], 1,497 procs on 19,290 lone units, 66 wearers. Sinister
 Strike gives 825 procs on 10,993 of them. Two-roll abilities, priced as one roll: 1.96, 73 procs on 771 lone units
-(Execute 73 on 747 and Mongoose Bite 0 on 24), left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th
-percentile 1 ms, 2,130 isolated hits. Dropping the swapped stretches (142 active minutes, 3% of hits, in 10 runs) moved
-the read from 1.88 to 1.95. Report vwYF4Z2C38cfKTDB logs the same run as CfHvwytKJ6P4q7ag and counts once. 2 runs are
-dropped whole as swapped. Reports from 2026-11-13 to 2026-11-22.
+(Execute 73 on 747 and Mongoose Bite 0 on 24). They are left out of the rate. Direct: window [-10, 100] ms, median 0 ms,
+98th percentile 1 ms, 2,130 isolated hits. Dropping the swapped stretches (142 active minutes, 3% of hits, in 10 runs)
+moved the read from 1.88 to 1.95. Report vwYF4Z2C38cfKTDB logs the same run as CfHvwytKJ6P4q7ag and counts once. 2 runs
+are dropped whole as swapped. Reports from 2026-11-13 to 2026-11-22.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -2643,7 +2770,7 @@ w63W4VhTgCbt9knB 1, 3-10; yQnph9W1VB4z6a2J 1; z2QFnM7tAjJmqgvw 1-4; zLacx86Thr3A
 1,105 procs on 19,794 rolling hits, 27 wearers, 28 runs, in the main hand or the off hand: all hits 1.97 [1.80, 2.12].
 No lone-unit rate applies, since its travel reaches past the isolation: the rate is all hits. Observed: no lone-unit
 rate checks it. One-hand white: none. Specials: none. Travel time: the proc lands a median 133 ms after its hit, 98th
-percentile 265 ms, which reaches the 300 ms isolation, so no window was measured (239 isolated procs). Reports from
+percentile 265 ms. That reaches the 300 ms isolation, so no window was measured (239 isolated procs). Reports from
 2026-11-13 to 2026-11-19.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
@@ -2662,23 +2789,23 @@ rgKPxdF6G3NbMzmj 1-3; tCprA1RmvTcJkq3D 4; tdYLMmfgcAJCTWyr 8, 10-12; yJmtnzPNDVK
 ## Scented Runewood Brooch (269741)
 
 - Count: §Count of the 2026-11-12 to 2026-12-02 reports
-- Proc: equip proc 1318323, logged as 1318324 (a missile, 25 yd/s); rolls on harmful spells, melee abilities, melee
-  swings, ranged abilities and ranged auto attacks, only against Furbolg targets (its tooltip)
+- Proc: equip proc 1318323, logged as 1318324 (a missile, 25 yd/s). It rolls on harmful spells, melee abilities, melee
+  swings, ranged abilities and ranged auto attacks, only against Furbolg targets (its tooltip).
 - Rate: 1.6 PPM, observed
 
 289 procs on 5,120 rolling hits against Blackmaw creatures, 45 wearers, paladins out: all hits 1.60 [1.35, 1.88]. No
 lone-unit rate checks it, so it is observed. Weapon hits are priced on their weapon's speed and spell landings on their
-cast time, 1.5 s at least. Paladins in, 1.63 [1.39, 1.92] on 303 procs; their own 14 procs on 108 hits read 2.44.
+cast time, 1.5 s at least. Paladins in, 1.63 [1.39, 1.92] on 303 procs. Their own 14 procs on 108 hits read 2.44.
 
 The two sides read alike. Weapon side, one-hand wearers: 1.48 [1.19, 1.88], 147 procs on 2,039 hits, 16 wearers.
 Spell side, casters' spell landings: 1.76 [1.35, 2.13], 142 procs on 3,081 landings, 33 wearers. Spell side against
 weapon side: 1.15 [0.81, 1.51] with paladins' weapon hits in.
 
 A spell landing does not roll on the main-hand weapon's speed. Priced that way, the spell side fits worse than on its
-cast time by 12.7 [0.6, 27.1] in log-likelihood, and worse than a flat chance per landing by 12.8 [1.8, 25.4]. Its
-chance per landing does not grow with the main hand's speed: 4.3% under 2.6 s (790 landings), 4.0% from 2.6 to 3.1 s
-(747) and 3.7% from 3.1 s (777). Cast time and a flat 4.6% [3.6, 5.6] a landing fit the same (0.0 [-3.9, 4.2]): 92
-landings with a cast of 1.6 s or more hold 4 procs.
+cast time by 12.7 [0.6, 27.1] in log-likelihood. Priced on the weapon speed, it fits worse than a flat chance per
+landing by 12.8 [1.8, 25.4]. Its chance per landing does not grow with the main hand's speed. It is 4.3% under 2.6 s
+(790 landings), 4.0% from 2.6 to 3.1 s (747) and 3.7% from 3.1 s (777). Cast time and a flat 4.6% [3.6, 5.6] a landing
+fit the same (0.0 [-3.9, 4.2]). 92 landings with a cast of 1.6 s or more hold 4 procs.
 
 | Class   | Side   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------ | ------: | ----: | ----: | ---: |
@@ -2716,8 +2843,8 @@ zmTNyXkfqtpgcM1H.
 lone units, 48 wearers. Specials: 0.99 [0.90, 1.10], 306 procs on 7,693 lone units, 43 wearers. Two-roll abilities,
 priced as one roll: 1.05, 15 procs on 357 lone units. Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms,
 559 isolated hits. Dropping the swapped stretches (81 active minutes, 3% of hits, in 5 runs) moved the read from 0.94 to
-0.97. By report date: before 2026-11-18 0.97 (1,403 procs); from 2026-11-18 to push 114313 0.97 (693 procs). Reports
-from 2026-11-10 to 2026-11-20. The sim does not simulate this proc yet (the generator lists it as a missing effect); the
+0.97. By report date: before 2026-11-18 0.97 (1,403 procs). From 2026-11-18 to push 114313 0.97 (693 procs). Reports
+from 2026-11-10 to 2026-11-20. The sim does not simulate this proc yet (the generator lists it as a missing effect). The
 rate is recorded on the item's effect.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
@@ -2742,29 +2869,33 @@ XNry2TxRndjwJQBm 1; xwT6Z1CV7WQhBmgD 1-3; yjqVPg81hM6TCW97 1-2; ynGtWRk4cZX3TmYv
 
 ## Searing Blade (12992)
 
-- Count: §Count of the 2026-11-06 to 2026-11-21 reports
+- Count: §Count of the 2026-11-05 to 2026-12-08 reports
 - Proc: weapon proc 1299850
-- Rate: 1.9 PPM, measured
+- Rate: 2 PPM, measured
 
-392 procs on 4,944 rolling hits, 17 wearers, 17 runs, in the main hand: all hits 1.90 [1.78, 2.06]. The rate is all
-hits, which the one-hand white rate and the specials rate agree with. One-hand white: 1.89 [1.72, 2.21], 169 procs on
-2,149 lone units, 17 wearers. Specials: 1.88 [1.31, 2.38], 60 procs on 766 lone units, 15 wearers. Two-roll abilities,
-priced as one roll: 2.48, 6 procs on 58 lone units. Travel time: the proc lands a median 98 ms after its hit, 98th
-percentile 214 ms, window [14, 224] ms (74 isolated hits). Dropping the swapped stretches (36 active minutes, 14% of
-hits, in 2 runs) moved the read from 1.63 to 1.90. The paladin check, which sets no rate: lone white swings 1.78, 60
-procs on 807 lone units, 8 wearers. By report date: before 2026-11-18 1.93 (336 procs); from 2026-11-18 to push 114313
-1.74 (56 procs). Reports from 2026-11-13 to 2026-11-19. The sim does not simulate this proc yet (the generator lists it
-as a missing effect); the rate is recorded on the item's effect.
+1,153 procs on 13,949 rolling hits, 40 wearers, 41 runs, in the main hand: all hits 1.98 [1.89, 2.08]. The rate is all
+hits, which the one-hand white and specials rates agree with. One-hand white: 1.85 [1.71, 1.98], 494 procs on 6,425 lone
+units, 40 wearers. Specials: 1.95 [1.77, 2.11], 320 procs on 3,940 lone units, 37 wearers. Two-roll abilities, priced as
+one roll: 2.74, 8 procs on 70 lone units, left out of the rate. The paladin check sets no rate. It reads lone white
+swings 2.07 [1.83, 2.30], 242 procs on 2,803 lone units, 24 wearers. That is not apart from all hits. Travel time: the
+proc lands a median 103 ms after its hit, 98th percentile 243 ms, window [-20, 253] ms (732 isolated hits). Lone units
+are isolated on the hit's own target. Dropping the swapped stretches (68 active minutes, 11% of hits, in 4 runs) moved
+the read from 1.77 to 1.98. Reports from 2026-11-13 to 2026-12-01.
 
-| Class   | Wearers | Procs |  Hits |  PPM |
-| ------- | ------: | ----: | ----: | ---: |
-| Hunter  |       9 |    29 |   301 | 2.31 |
-| Warrior |       8 |   363 | 4,643 | 1.88 |
+| Class   | Wearers | Procs |   Hits |  PPM |
+| ------- | ------: | ----: | -----: | ---: |
+| Warrior |      20 | 1,017 | 12,311 | 1.98 |
+| Hunter  |      20 |   136 |  1,638 | 1.99 |
 
-Reports and fights: 1K6c48bWMN9nzCZA 1-3; 2L1XYNpZCTR4nG9t 1-4; 3tFdrmh8baCZpNn7 1-6; 3yM21KdFP7LnrBvx 1-3;
-6Tyb2X1ZNA7CkaVx 1-2; 7ZxcPNTjqvfzQHgX 1-2; GdDn73hPYt2JQmHL 7-8, 10-12; GdVxzv2hHjNtWMcn 1-20; kNYgfyZF4LV8QmXq 2, 4-5;
-nG4DqxBAmQgZLf8a 1; PNYpz2hCmGMRV1tx 1-3; RQPftYBgN74bAz1q 1-5; tBnv1kDbzHK6hAwg 3-7; V4Cr3TxcZM2kDqtG 1-5;
-ycJpHf8KPAVG9x4F 1; Yd4r69MDqbQyJCFH 16-36; zjcGFyxpkKTnQXdw 1-11.
+Reports and fights: 1K6c48bWMN9nzCZA 1-3; 2L1XYNpZCTR4nG9t 1-9; 3tFdrmh8baCZpNn7 1-6; 3yM21KdFP7LnrBvx 1-3;
+6Tyb2X1ZNA7CkaVx 1-2; 7ZxcPNTjqvfzQHgX 1-2; 7nGLmJ1NP9pdyf3h 1-4; 8PVXDd6L1KAnMNQz 1; DkmhwzAxLpTb7ZFX 1-14;
+GDK6gHrYZb3J49zB 1-15; GdDn73hPYt2JQmHL 7-8, 10-12; GdVxzv2hHjNtWMcn 1-20; JG7BWPvgnzAZRfFH 1-2; JbZRCKmqLaFg4P2X 1-3;
+LvcrmRj2DbdgxGP4 1; PNYpz2hCmGMRV1tx 1-3; QydfMBVX3bFgJ4Rm 1-4; R923nAwtTgjaDCfp 2-4; RQPftYBgN74bAz1q 1-5;
+T9DWGh4cqmbv81fr 1-2; T9qax3rvMwCzfK4n 1; V4Cr3TxcZM2kDqtG 1-5; VcnrpMTJRdwCAXtQ 1-12; Vx2fnj39QawcqBZM 1-2;
+Yd4r69MDqbQyJCFH 16-36; gAGpr4cwF1f7NVYH 1, 3-5; hgR4m8cxZynTaQGM 1-3; jgyKcHA32xbC8aVB 1; jvA7CJ2YKdN94pgr 1;
+nG4DqxBAmQgZLf8a 1-4; nVK2GY9WHg6Phc1J 1-18; ndmJv6ytXC9Mkf4V 1-9; pH1FtKq4Y2ACw6vZ 1-8; rGpCckY92fRMgqKV 1-5;
+tBnv1kDbzHK6hAwg 3-9; v3pL46j9bkAGXdf2 1-10, 12; xXmhzbLTPg4fjGcw 1-2, 4-6; yCNc9DtJRTpPh7k1 1-3; ycJpHf8KPAVG9x4F 1;
+zjcGFyxpkKTnQXdw 1-11; zkVDMWtyhgL2bw79 1-5.
 
 ## Serpent Slicer (13035)
 
@@ -2778,8 +2909,8 @@ procs. One-hand white: 1.23 [1.03, 1.35], 26 procs on 506 lone units, 2 wearers.
 228 procs on 6,034 lone units, 22 wearers. Specials: 1.05 [0.86, 1.23], 139 procs on 3,163 lone units, 15 wearers.
 Two-roll abilities, priced as one roll: 1.36, 14 procs on 247 lone units. Direct: window [-10, 100] ms, median 0 ms,
 98th percentile 1 ms, 278 isolated hits. Dropping the swapped stretches (24 active minutes, 3% of hits, in 4 runs) moved
-the read from 0.99 to 1.02. 1 run logged in two reports counts once. By report date: before 2026-11-18 1.05 (637 procs);
-from 2026-11-18 to push 114313 0.98 (468 procs). Reports from 2026-11-13 to 2026-11-20.
+the read from 0.99 to 1.02. 1 run logged in two reports counts once. By report date: before 2026-11-18 1.05 (637 procs).
+From 2026-11-18 to push 114313 0.98 (468 procs). Reports from 2026-11-13 to 2026-11-20.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -2804,15 +2935,19 @@ Z7qF4j3hazBTxHcw 8-10; zMqZ3BNKbFYfAjwp 1-12.
 The rate is all hits, which the specials rate agrees with. One-hand white: none. Dual-wield white, which sets no rate:
 0.98 [0.91, 1.05], 699 procs on 23,811 lone units, 81 wearers. Specials: 1.02 [0.79, 1.35], 50 procs on 1,638 lone
 units, 37 wearers. No paladin wears it in the count. Travel time: the proc lands a median 140 ms after its hit, 98th
-percentile 300 ms, window [-20, 310] ms (482 isolated hits); lone units are isolated on the hit's own target. Dropping
+percentile 300 ms, window [-20, 310] ms (482 isolated hits). Lone units are isolated on the hit's own target. Dropping
 the swapped stretches (155 active minutes, 3% of hits, in 18 runs) moved the read from 0.99 to 1.02. One run logged in
 two reports counts once. Reports from 2026-11-13 to 2026-11-26.
 
-Across the 2026-11-23 hotfix: the reports before 2026-11-24 01:00 UTC read 1.04 [1.01, 1.07], 3,567 procs on 114,838
-rolling hits, 71 wearers, 94 runs; the reports from then on 0.95 [0.87, 1.01], 772 procs on 27,230 rolling hits, 17
-wearers, 20 runs. The analyzer run on the reports from then on alone reads all hits 0.94 [0.85, 1.02], 772 procs, 17
-wearers, which overlaps the whole count's 1.02 [0.99, 1.04]. The rate is the whole count's, observed by owner ruling of
-2026-11-26: the reports from the hotfix on read lower, 0.95 against 1.04, their intervals meeting at 1.01.
+Across the 2026-11-23 hotfix:
+
+- The reports before 2026-11-24 01:00 UTC read 1.04 [1.01, 1.07], 3,567 procs on 114,838 rolling hits, 71 wearers, 94
+  runs.
+- The reports from then on read 0.95 [0.87, 1.01], 772 procs on 27,230 rolling hits, 17 wearers, 20 runs.
+
+The analyzer run on the reports from then on alone reads all hits 0.94 [0.85, 1.02], 772 procs, 17 wearers. That
+overlaps the whole count's 1.02 [0.99, 1.04]. The rate is the whole count's, observed by owner ruling of 2026-11-26.
+The reports from the hotfix on read lower: 0.95 against 1.04, their intervals meeting at 1.01.
 
 | Class   | Wearers | Procs |    Hits |  PPM |
 | ------- | ------: | ----: | ------: | ---: |
@@ -2854,11 +2989,11 @@ zJAHqrM1h6GKXBcm 1-2.
 688 procs on 17,207 rolling hits, 16 wearers, 17 runs, in the main hand or the off hand: all hits 1.00 [0.93, 1.07]. The
 rate is all hits, which the specials rate agrees with. One-hand white: 0.70 [0.33, 1.28], 10 procs on 359 lone units, 2
 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 0.78 [0.62, 0.95], 116 procs on
-3,714 lone units, 14 wearers. Specials: 1.18 [1.02, 1.47], 102 procs on 2,152 lone units, 13 wearers; Sinister Strike
+3,714 lone units, 14 wearers. Specials: 1.18 [1.02, 1.47], 102 procs on 2,152 lone units, 13 wearers. Sinister Strike
 gives 65 procs on 1,449 of them. Two-roll abilities, priced as one roll: 1.50, 3 procs on 50 lone units (Execute 3 on 47
-and Mongoose Bite 0 on 3), left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 154
-isolated hits. Dropping the swapped stretches (5.5 active minutes, 1% of hits, in 1 run) moved the read from 0.99 to
-1.00. Reports from 2026-11-13 to 2026-11-22.
+and Mongoose Bite 0 on 3). They are left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1
+ms, 154 isolated hits. Dropping the swapped stretches (5.5 active minutes, 1% of hits, in 1 run) moved the read from
+0.99 to 1.00. Reports from 2026-11-13 to 2026-11-22.
 
 With the off-hand wearers' 129 Shanks from 2026-11-20 counted as rolls (EV-0155), all hits read 0.99 [0.93, 1.06], the
 same rate rounded.
@@ -2884,7 +3019,7 @@ tYFp32ThgGPfnvQH 1, 3; yw6Hzd1mphGk8vTJ 1-2; zX7thnkw1pR6WFyJ 1-21.
 rates of 50 or more procs read on a travel window past 400 ms, so none checks the all-hits rate. Observed: no lone-unit
 rate checks it. One-hand white: 0.91 [0.77, 1.07], 153 procs on 3,875 lone units, 21 wearers. Dual-wield white, which
 sets no rate: 0.92 [0.75, 1.08], 66 procs on 1,653 lone units, 17 wearers. Specials: 0.98 [0.87, 1.07], 151 procs on
-3,552 lone units, 31 wearers; Sinister Strike gives 42 procs on 1,027 of them. Travel time: the proc lands a median 155
+3,552 lone units, 31 wearers. Sinister Strike gives 42 procs on 1,027 of them. Travel time: the proc lands a median 155
 ms after its hit, 98th percentile 429 ms, window [-20, 439] ms (205 isolated hits). Dropping the swapped stretches (83
 active minutes, 7% of hits, in 4 runs) moved the read from 0.87 to 0.93. The paladin check, which sets no rate: lone
 white swings 0.71, 18 procs on 585 lone units, 18 wearers. Left out: 2 of 44 runs in Cat or Bear Form. Reports from
@@ -2920,9 +3055,9 @@ lone units, 18 wearers. Specials: 1.75 [1.33, 2.94], 62 procs on 1,516 lone unit
 priced as one roll: 5.36, 1 proc on 8 lone units. Travel time: the proc lands a median 89 ms after its hit, 98th
 percentile 221 ms, window [21, 231] ms (348 isolated hits). Dropping the swapped stretches (22 active minutes, 2% of
 hits, in 3 runs) moved the read from 1.96 to 2.01. 1 run logged in two reports counts once. By report date: before
-2026-11-18 2.02 (704 procs); from 2026-11-18 to push 114313 1.92 (457 procs); after push 114313 2.43 (106 procs).
+2026-11-18 2.02 (704 procs). From 2026-11-18 to push 114313 1.92 (457 procs). After push 114313 2.43 (106 procs).
 Reports from 2026-11-13 to 2026-11-21. The sim does not simulate this proc yet (the generator lists it as a missing
-effect); the rate is recorded on the item's effect.
+effect). The rate is recorded on the item's effect.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -2942,13 +3077,13 @@ Tm68LdcfN1rZYFap 1-13; xDcNRgK2YCA78yvd 8-10; yBdgRzfVhDPWAnbZ 1-7; Zd7QD3Lw1TBv
 - Rate: 1 PPM, measured
 
 6,511 procs on 166,819 rolling hits, 201 wearers, 291 runs, in the ranged slot: all hits 0.98 [0.95, 1.00]. Its
-lone-unit rates read on a travel window past 400 ms, so they check nothing; a separate count of its lone Auto Shots on
-the reports up to 2026-11-19, 0.94 [0.90, 0.97], agrees with all hits and checks the rate. Lone Auto Shots: 0.96 [0.90,
-1.02], 1,267 procs on 32,963 lone units, 195 wearers. Specials: 0.96 [0.90, 1.03], 841 procs on 21,842 lone units, 169
-wearers; Multi-Shot gives 619 procs on 16,452 of them. Travel time: the proc lands a median 522 ms after its hit, 98th
-percentile 1011 ms, window [-20, 1021] ms (1,429 isolated hits). Dropping the swapped stretches (219 active minutes, 4%
-of hits, in 20 runs) moved the read from 0.94 to 0.98. 2 runs logged in two reports count once. Reports from 2026-11-09
-to 2026-11-22.
+lone-unit rates read on a travel window past 400 ms, so they check nothing. A separate count of its lone Auto Shots on
+the reports up to 2026-11-19 reads 0.94 [0.90, 0.97]. That count agrees with all hits and checks the rate. Lone Auto
+Shots: 0.96 [0.90, 1.02], 1,267 procs on 32,963 lone units, 195 wearers. Specials: 0.96 [0.90, 1.03], 841 procs on
+21,842 lone units, 169 wearers. Multi-Shot gives 619 procs on 16,452 of them. Travel time: the proc lands a median 522
+ms after its hit, 98th percentile 1011 ms, window [-20, 1021] ms (1,429 isolated hits). Dropping the swapped stretches
+(219 active minutes, 4% of hits, in 20 runs) moved the read from 0.94 to 0.98. 2 runs logged in two reports count once.
+Reports from 2026-11-09 to 2026-11-22.
 
 | Class   | Wearers | Procs |    Hits |  PPM |
 | ------- | ------: | ----: | ------: | ---: |
@@ -3026,11 +3161,11 @@ zxAPy9BLRTc4hvFf 1-11.
 5,827 procs on 96,337 rolling hits, 93 wearers, 116 runs, in the main hand or the off hand: all hits 1.25 [1.14, 1.37].
 The rate is all hits, which the one-hand white and specials rates agree with. One-hand white: 1.28 [1.04, 1.55], 439
 procs on 7,080 lone units, 16 wearers. Dual-wield white, which sets no rate: 1.11 [0.96, 1.27], 689 procs on 12,899 lone
-units, 75 wearers. Specials: 1.22 [1.08, 1.36], 1,080 procs on 18,374 lone units, 70 wearers; Sinister Strike gives 401
-procs on 6,197 of them. Two-roll abilities, priced as one roll: 1.08, 34 procs on 654 lone units (Execute 32 on 556,
-Mocking Blow 0 on 1 and Mongoose Bite 2 on 97), left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th
-percentile 1 ms, 1,943 isolated hits. Dropping the swapped stretches (312 active minutes, 7% of hits, in 24 runs) moved
-the read from 1.16 to 1.25. Reports from 2026-11-13 to 2026-11-22.
+units, 75 wearers. Specials: 1.22 [1.08, 1.36], 1,080 procs on 18,374 lone units, 70 wearers. Sinister Strike gives 401
+procs on 6,197 of them. Two-roll abilities, priced as one roll, are left out of the rate. They read 1.08, 34 procs on
+654 lone units (Execute 32 on 556, Mocking Blow 0 on 1 and Mongoose Bite 2 on 97). Direct: window [-10, 100] ms, median
+0 ms, 98th percentile 1 ms, 1,943 isolated hits. Dropping the swapped stretches (312 active minutes, 7% of hits, in 24
+runs) moved the read from 1.16 to 1.25. Reports from 2026-11-13 to 2026-11-22.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -3073,12 +3208,13 @@ zyTLWmK6gvX3x4NP 1.
 4,796 procs on 43,914 rolling hits, 131 wearers, 151 runs, in the main hand: all hits 1.99 [1.93, 2.04]. The one-hand
 white rate and the specials rate read below the all-hits interval. Observed: the one-hand white and the specials rates
 disagree. One-hand white: 0.99 [0.90, 1.08], 686 procs on 12,572 lone units, 122 wearers. Specials: 1.17 [1.07, 1.26],
-673 procs on 10,489 lone units, 112 wearers; Cleave gives 309 procs on 3,785 of them. Two-roll abilities, priced as one
-roll: 1.65, 86 procs on 948 lone units (Execute 84 on 911, Mocking Blow 0 on 1 and Mongoose Bite 2 on 36), left out of
-the rate. Travel time: the proc lands a median 81 ms after its hit, 98th percentile 247 ms, window [-20, 257] ms (1,176
-isolated hits). Dropping the swapped stretches (142 active minutes, 6% of hits, in 7 runs) moved the read from 1.87 to
-1.99. The paladin check, which sets no rate: lone white swings 1.12, 438 procs on 7,115 lone units, 93 wearers. 3 runs
-logged in two reports count once. One run is dropped whole as swapped. Reports from 2026-11-07 to 2026-11-22.
+673 procs on 10,489 lone units, 112 wearers. Cleave gives 309 procs on 3,785 of them. Two-roll abilities, priced as one
+roll, are left out of the rate. They read 1.65, 86 procs on 948 lone units (Execute 84 on 911, Mocking Blow 0 on 1 and
+Mongoose Bite 2 on 36). Travel time: the proc lands a median 81 ms after its hit, 98th percentile 247 ms, window [-20,
+257] ms (1,176 isolated hits). Dropping the swapped stretches (142 active minutes, 6% of hits, in 7 runs) moved the read
+from 1.87 to 1.99. The paladin check, which sets no rate: lone white swings 1.12, 438 procs on 7,115 lone units, 93
+wearers. 3 runs logged in two reports count once. One run is dropped whole as swapped. Reports from 2026-11-07 to
+2026-11-22.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -3129,7 +3265,7 @@ which the one-hand white rate agrees with. The specials stay under 50 procs. One
 procs on 2,267 lone units, 8 wearers. Specials: 1.72 [1.39, 1.98], 49 procs on 659 lone units, 8 wearers. Two-roll
 abilities, priced as one roll: 2.70, 16 procs on 137 lone units. Travel time: the proc lands a median 99 ms after its
 hit, 98th percentile 189 ms, window [23, 199] ms (168 isolated hits). The paladin check, which sets no rate: lone white
-swings 1.43, 98 procs on 1,586 lone units, 16 wearers. By report date: before 2026-11-18 1.46 (415 procs); from
+swings 1.43, 98 procs on 1,586 lone units, 16 wearers. By report date: before 2026-11-18 1.46 (415 procs). From
 2026-11-18 to push 114313 1.44 (210 procs). Reports from 2026-11-14 to 2026-11-20.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
@@ -3143,31 +3279,28 @@ hCPLc2G7KAVX8Bby 1-6, 8-9; HT2qmWDJNfXVj1xA 1-2; mYaWhF4n8zRLDZtw 1-7, 11-12, 16
 
 ## Supercharger Battle Axe (9486)
 
-- Count: §Count of the 2026-11-12 to 2026-11-29 reports
+- Count: §Count of the 2026-11-05 to 2026-12-08 reports
 - Proc: weapon proc 13527
-- Rate: 1.85 PPM, measured
+- Rate: 2.1 PPM, measured
 
-452 procs on 5,167 rolling hits, 15 wearers, 15 runs, in the main hand: all hits 1.87 [1.70, 2.01]. The rate is all
-hits, which the one-hand white rate agrees with. The specials stay under 50 procs. One-hand white: 2.16 [1.76, 2.68],
-139 procs on 1,376 lone units, 14 wearers. Specials: 3.38 [0.70, 9.89], 3 procs on 19 lone units, 1 wearer (a Poisson
-interval: under 5 wearers). The paladin check, which sets no rate: lone white swings 2.96 [1.96, 4.27], 28 procs on 203
-lone units, 2 wearers (a Poisson interval: under 5 wearers), not apart from all hits; paladins in at that rate, on as
-many hits per lone unit as the other wearers', read 2.01. Travel time: the proc lands a median 101 ms after its hit,
-98th percentile 217 ms, window [-20, 227] ms (130 isolated hits). Dropping the swapped stretches (16 active minutes, 5%
-of hits, in 1 run) moved the read from 1.77 to 1.87. Reports from 2026-11-13 to 2026-11-28.
-
-Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 1.82 [1.67, 1.95], 384
-procs, 14 wearers; the reports from then on 2.29 (Poisson [1.78, 2.91]: under 5 wearers), 68 procs, 1 wearer.
+693 procs on 7,066 rolling hits, 17 wearers, 17 runs, in the main hand: all hits 2.10 [1.96, 2.23]. The rate is all
+hits, which the one-hand white rate agrees with. The specials stay under 50 procs. One-hand white: 2.22 [1.84, 2.73],
+157 procs on 1,517 lone units, 16 wearers. Specials: 3.38 [0.70, 9.89], 3 procs on 19 lone units, 1 wearer (a Poisson
+interval: under 5 wearers). The paladin check sets no rate. It reads lone white swings 2.84 [1.89, 4.11], 28 procs on
+211 lone units, 2 wearers (a Poisson interval: under 5 wearers). That is not apart from all hits. Travel time: the proc
+lands a median 100 ms after its hit, 98th percentile 208 ms, window [-20, 218] ms (154 isolated hits). Dropping the
+swapped stretches (15 active minutes, 4% of hits, in 1 run) moved the read from 2.02 to 2.10. Reports from 2026-11-13 to
+2026-12-02.
 
 | Class  | Wearers | Procs |  Hits |  PPM |
 | ------ | ------: | ----: | ----: | ---: |
-| Shaman |      14 |   445 | 5,108 | 1.87 |
-| Hunter |       1 |     7 |    59 | 2.54 |
+| Shaman |      16 |   683 | 7,006 | 2.09 |
+| Hunter |       1 |    10 |    60 | 3.57 |
 
 Reports and fights: 1ZC4fDT2xKnHX6Wj 1-4; 2axJHNwqQdtW1jnF 1-3; 7kxNnWGw2FzfLJtR 1-8; BJH3qywQGDd1gtb9 1-3;
-Cc32w7hgMJQ4Tny9 1-2, 4; CyNXHdAzDWvQZ6aR 1-9; FRxmtWLHr3wvB8Q1 1-8; LK97QRMwtYNkxrX2 1-2; LjFr1v7pJKVcfhWB 1-11, 13-14;
-VhbQXPagDp81jtyY 1-7; argXcZydQj9tTHD4 1-2; fDycAFZWt4NkRX1x 1-3; rNwJc31qXfzWthQD 1-5; tBnv1kDbzHK6hAwg 7;
-tpfAmB8HCvDJRPjw 1.
+Cc32w7hgMJQ4Tny9 1-2, 4-6; CyNXHdAzDWvQZ6aR 1-9; FRxmtWLHr3wvB8Q1 1-8; LK97QRMwtYNkxrX2 1-2, 4-17, 19; LjFr1v7pJKVcfhWB
+1-11, 13-14; Tr9ph4k8VbvY7JgQ 1-4; VhbQXPagDp81jtyY 1-7; a1bvwzxCkhg8P64c 4-7; argXcZydQj9tTHD4 1-2; fDycAFZWt4NkRX1x
+1-3; rNwJc31qXfzWthQD 1-5; tBnv1kDbzHK6hAwg 7-9; tpfAmB8HCvDJRPjw 1-2.
 
 ## Sword of Corruption (13032)
 
@@ -3181,9 +3314,9 @@ tpfAmB8HCvDJRPjw 1.
 lone units, 50 wearers. Specials: 0.99 [0.79, 1.20], 123 procs on 3,551 lone units, 24 wearers. Two-roll abilities,
 priced as one roll: 0.84, 1 proc on 34 lone units. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 522
 isolated hits. Dropping the swapped stretches (87 active minutes, 7% of hits, in 4 runs) moved the read from 0.95 to
-1.02. 1 run logged in two reports counts once. By report date: before 2026-11-18 0.99 (944 procs); from 2026-11-18 to
+1.02. 1 run logged in two reports counts once. By report date: before 2026-11-18 0.99 (944 procs). From 2026-11-18 to
 push 114313 1.11 (305 procs). Reports from 2026-11-11 to 2026-11-20. The sim does not simulate this proc yet (the
-generator lists it as a missing effect); the rate is recorded on the item's effect.
+generator lists it as a missing effect). The rate is recorded on the item's effect.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -3215,11 +3348,11 @@ Zd8PXKqcNQygRjT1 1; ZHK32LtTCmqR4Pxf 1, 3.
 604 procs on 12,875 rolling hits, 18 wearers, 18 runs, in the main hand: all hits 1.04 [0.97, 1.12]. The rate is all
 hits, which the one-hand white and specials rates agree with. One-hand white: 1.06 [0.92, 1.33], 92 procs on 1,920 lone
 units, 8 wearers. Dual-wield white, which sets no rate: 0.91 [0.74, 1.03], 83 procs on 2,033 lone units, 9 wearers.
-Specials: 1.10 [0.98, 1.26], 197 procs on 3,964 lone units, 18 wearers; Sinister Strike gives 67 procs on 1,588 of them.
-Two-roll abilities, priced as one roll: 3.51, 3 procs on 19 lone units (Execute 3 on 18 and Mocking Blow 0 on 1), left
-out of the rate. Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 306 isolated hits. Dropping the
-swapped stretches (9.3 active minutes, 2% of hits, in 1 run) moved the read from 1.02 to 1.04. Report APBKD3j6wYWG7xa4
-logs the same run as qnCwWrxJdFVgHtvp and counts once. Reports from 2026-11-14 to 2026-11-21.
+Specials: 1.10 [0.98, 1.26], 197 procs on 3,964 lone units, 18 wearers. Sinister Strike gives 67 procs on 1,588 of them.
+Two-roll abilities, priced as one roll: 3.51, 3 procs on 19 lone units (Execute 3 on 18 and Mocking Blow 0 on 1). They
+are left out of the rate. Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 306 isolated hits. Dropping
+the swapped stretches (9.3 active minutes, 2% of hits, in 1 run) moved the read from 1.02 to 1.04. Report
+APBKD3j6wYWG7xa4 logs the same run as qnCwWrxJdFVgHtvp and counts once. Reports from 2026-11-14 to 2026-11-21.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
@@ -3241,11 +3374,11 @@ ZqghBpkcy7xtPfmH 1-9; kTaK6pzXtHZM4f9W 1-9; nZ3NhbvpVXg649Bm 4-10; qg8YWNaCdDvV7
 1,346 procs on 20,986 rolling hits, 26 wearers, 32 runs, in the main hand or the off hand: all hits 2.03 [1.89, 2.12].
 The rate is all hits, which the specials rate agrees with. One-hand white: 1.79 [1.23, 2.51], 33 procs on 582 lone
 units, 2 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.90 [1.73, 2.05], 418
-procs on 6,933 lone units, 22 wearers. Specials: 1.97 [1.71, 2.21], 128 procs on 2,047 lone units, 10 wearers; Sinister
+procs on 6,933 lone units, 22 wearers. Specials: 1.97 [1.71, 2.21], 128 procs on 2,047 lone units, 10 wearers. Sinister
 Strike gives 31 procs on 427 of them. Two-roll abilities, priced as one roll: 3.58, 23 procs on 203 lone units (Execute
-18 on 139 and Mongoose Bite 5 on 64), left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1
-ms, 412 isolated hits. Report Jh7F2XTzVnL8Hyw1 logs the same run as THqFxLkCP6ayd2tZ and counts once. Reports from
-2026-11-14 to 2026-11-22.
+18 on 139 and Mongoose Bite 5 on 64). They are left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th
+percentile 1 ms, 412 isolated hits. Report Jh7F2XTzVnL8Hyw1 logs the same run as THqFxLkCP6ayd2tZ and counts once.
+Reports from 2026-11-14 to 2026-11-22.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -3271,14 +3404,14 @@ tb4N2WMhjXKxRVPp 1-4; xqy2GfPj67XCwrT3 1-4; xzqG9k6MvrgRnPJH 1; zTMW1B2rRJxbm3w6
 hits, which the one-hand white rate agrees with. The specials stay under 50 procs. One-hand white: 1.06 [1.00, 1.11],
 1,494 procs on 22,266 lone units, 78 wearers. Specials: 1.06 [0.58, 1.91], 12 procs on 179 lone units, 5 wearers.
 Two-roll abilities, priced as one roll: 2.32, 10 procs on 68 lone units (Execute), left out of the rate. The paladin
-check, which sets no rate: lone white swings 1.15 [1.03, 1.28], 248 procs on 3,391 lone units, 42 wearers, apart from
-all hits, so paladins stay out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 1,244
-isolated hits. Dropping the swapped stretches (51 active minutes, 2% of hits, in 5 runs) moved the read from 0.97 to
-0.98. 2 runs logged in two reports count once. Left out: 12 of 115 runs in Cat or Bear Form. Reports from 2026-11-13 to
-2026-12-02.
+check, which sets no rate: lone white swings 1.15 [1.03, 1.28], 248 procs on 3,391 lone units, 42 wearers. That rate is
+apart from all hits, so paladins stay out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms,
+1,244 isolated hits. Dropping the swapped stretches (51 active minutes, 2% of hits, in 5 runs) moved the read from 0.97
+to 0.98. 2 runs logged in two reports count once. Left out: 12 of 115 runs in Cat or Bear Form. Reports from 2026-11-13
+to 2026-12-02.
 
 Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 0.96 [0.93, 0.99], 2,540
-procs, 33 wearers; the reports from then on 1.01 [0.97, 1.04], 2,575 procs, 46 wearers.
+procs, 33 wearers. The reports from then on read 1.01 [0.97, 1.04], 2,575 procs, 46 wearers.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -3315,12 +3448,12 @@ ywct6GHBWXV812qf 10; zHbZ9qr6vKwD2pBA 1-21; zgAGCB4mV91KhrcR 1; zm2jARVXgKhkv7G3
 
 4,629 procs on 35,259 rolling hits, 29 wearers, 40 runs, in the main hand: all hits 1.97 [1.91, 2.02]. The rate is all
 hits, which the one-hand white and specials rates agree with. One-hand white: 1.96 [1.86, 2.07], 1,017 procs on 7,773
-lone units, 29 wearers. Specials: 2.15 [1.95, 2.37], 198 procs on 1,381 lone units, 11 wearers; Raptor Strike gives 94
+lone units, 29 wearers. Specials: 2.15 [1.95, 2.37], 198 procs on 1,381 lone units, 11 wearers. Raptor Strike gives 94
 procs on 726 of them. Two-roll abilities, priced as one roll: 3.71, 44 procs on 178 lone units (Execute 36 on 138 and
-Mongoose Bite 8 on 40), left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 1,172
-isolated hits. Dropping the swapped stretches (55 active minutes, 5% of hits, in 2 runs) moved the read from 1.88 to
-1.97. The paladin check, which sets no rate: lone white swings 2.07, 97 procs on 703 lone units, 7 wearers. Reports from
-2026-11-13 to 2026-11-22.
+Mongoose Bite 8 on 40). They are left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms,
+1,172 isolated hits. Dropping the swapped stretches (55 active minutes, 5% of hits, in 2 runs) moved the read from 1.88
+to 1.97. The paladin check, which sets no rate: lone white swings 2.07, 97 procs on 703 lone units, 7 wearers. Reports
+from 2026-11-13 to 2026-11-22.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -3340,8 +3473,8 @@ aRLP2JdQntKzTx3f 1-2; bGq3mN7JgCDzcyMZ 1, 3-5; bahZczXqfLk3pQR2 1, 3-5, 7-19; bg
 
 ## The Chief's Enforcer (9477)
 
-- Proc: weapon proc 1294339, logged as 1294339; rolls on main hand
-- Sim rate: 1 PPM, measured; measured 1.01 PPM [0.92, 1.11], 7 wearers, 7 runs, 422 procs on 7354 hits
+- Proc: weapon proc 1294339, logged as 1294339. It rolls on main hand.
+- Sim rate: 1 PPM, measured. Measured 1.01 PPM [0.92, 1.11], 7 wearers, 7 runs, 422 procs on 7354 hits
 - Reports from 2026-11-10 to 2026-11-16
 - Notes: 6 of 13 runs are feral druids, left out (paw speed, not the weapon)
 
@@ -3372,14 +3505,14 @@ The rate is all hits, which the one-hand white and specials rates agree with. On
 procs on 5,864 lone units, 12 wearers. Dual-wield white, which sets no rate: 1.93 [1.76, 2.05], 825 procs on 14,253 lone
 units, 28 wearers. Specials: 1.99 [1.56, 2.40], 110 procs on 1,844 lone units, 13 wearers. Two-roll abilities, priced as
 one roll: 2.40, 12 procs on 167 lone units (Execute), left out of the rate. The paladin check, which sets no rate: lone
-white swings 2.02 [1.46, 2.60], 34 procs on 562 lone units, 11 wearers, not apart from all hits; paladins in at that
-rate, on as many hits per lone unit as the other wearers', read 2.06, so the rate is 2.05 either way. Direct: window
-[-10, 100] ms, median 0 ms, 98th percentile 1 ms, 906 isolated hits. Dropping the swapped stretches (84 active minutes,
-5% of hits, in 6 runs) moved the read from 1.97 to 2.06. One run logged in two reports counts once. Reports from
-2026-11-13 to 2026-11-26.
+white swings 2.02 [1.46, 2.60], 34 procs on 562 lone units, 11 wearers. That rate is not apart from all hits. Paladins
+in at that rate, on as many hits per lone unit as the other wearers', read 2.06, so the rate is 2.05 either way. Direct:
+window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 906 isolated hits. Dropping the swapped stretches (84 active
+minutes, 5% of hits, in 6 runs) moved the read from 1.97 to 2.06. One run logged in two reports counts once. Reports
+from 2026-11-13 to 2026-11-26.
 
 Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 2.09 [2.00, 2.19], 2,695
-procs, 35 wearers; the reports from then on 1.94 [1.79, 2.06], 583 procs, 8 wearers.
+procs, 35 wearers. The reports from then on read 1.94 [1.79, 2.06], 583 procs, 8 wearers.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -3407,12 +3540,12 @@ xGJcKTnzPmAr1aCw 1-4; yCdRrMhYwm69xj1Z 1; zBqkZQ1bxp3cAhDa 15, 17-18; zy3NjCQP7b
 5,825 procs on 58,237 rolling hits, 63 wearers, 68 runs, in the main hand or the off hand: all hits 3.53 [3.42, 3.63].
 The rate is all hits, which the specials rate agrees with. One-hand white: none. Dual-wield white, which sets no rate:
 3.31 [3.11, 3.50], 1,533 procs on 16,330 lone units, 58 wearers. Specials: 3.39 [2.67, 3.88], 258 procs on 2,688 lone
-units, 30 wearers; Sinister Strike gives 150 procs on 1,643 of them. Two-roll abilities, priced as one roll: 4.87, 4
-procs on 29 lone units (Execute 2 on 25 and Mongoose Bite 2 on 4), left out of the rate. Direct: window [-10, 100] ms,
-median 0 ms, 98th percentile 1 ms, 1,407 isolated hits. Dropping the swapped stretches (42 active minutes, 2% of hits,
-in 3 runs) moved the read from 3.47 to 3.53. Report tMg1aAHQGJkxpYcb logs the same run as 7dZt6b9Kh4F2CNAn and counts
-once. The sim does not simulate this proc yet (the generator lists it as a missing effect); the rate is recorded on the
-item's effect. Reports from 2026-11-13 to 2026-11-22.
+units, 30 wearers. Sinister Strike gives 150 procs on 1,643 of them. Two-roll abilities, priced as one roll: 4.87, 4
+procs on 29 lone units (Execute 2 on 25 and Mongoose Bite 2 on 4). They are left out of the rate. Direct: window [-10,
+100] ms, median 0 ms, 98th percentile 1 ms, 1,407 isolated hits. Dropping the swapped stretches (42 active minutes, 2%
+of hits, in 3 runs) moved the read from 3.47 to 3.53. Report tMg1aAHQGJkxpYcb logs the same run as 7dZt6b9Kh4F2CNAn and
+counts once. The sim does not simulate this proc yet (the generator lists it as a missing effect). The rate is recorded
+on the item's effect. Reports from 2026-11-13 to 2026-11-22.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -3571,7 +3704,7 @@ procs on 3,785 lone units, 10 wearers. Specials: 3.20 [2.97, 3.38], 290 procs on
 abilities, priced as one roll: 7.49, 34 procs on 109 lone units. Direct: window [-10, 100] ms, median 0 ms, 98th
 percentile 1 ms, 716 isolated hits. Dropping the swapped stretches (8 active minutes, 1% of hits, in 1 run) moved the
 read from 2.93 to 2.95. 1 run logged in two reports counts once. The paladin check, which sets no rate: lone white
-swings 4.63, 39 procs on 202 lone units, 4 wearers. By report date: before 2026-11-18 2.91 (927 procs); from 2026-11-18
+swings 4.63, 39 procs on 202 lone units, 4 wearers. By report date: before 2026-11-18 2.91 (927 procs). From 2026-11-18
 to push 114313 2.98 (1,353 procs). Reports from 2026-11-09 to 2026-11-20.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
@@ -3587,47 +3720,43 @@ rTYJ6yWfNcbKXztR 1; Ztv8xkT6dmQ7n91C 1.
 
 ## Twilight Maul (273841)
 
-- Count: §Count of the 2026-11-13 to 2026-12-02 reports
+- Count: §Count of the 2026-11-05 to 2026-12-08 reports
 - Proc: weapon proc 1292679
-- Rate: 1.85 PPM, measured
+- Rate: 1.9 PPM, observed
 
-3,619 procs on 35,733 rolling hits, 69 wearers, 81 runs, in the main hand: all hits 1.84 [1.78, 1.89]. The rate is all
-hits, which the one-hand white rate agrees with. The specials stay under 50 procs. One-hand white: 1.97 [1.83, 2.15],
-779 procs on 7,169 lone units, 65 wearers. Specials: 2.31 [1.29, 3.81], 15 procs on 118 lone units, 2 wearers (a Poisson
-interval: under 5 wearers). Two-roll abilities, priced as one roll: 2.69, 4 procs on 27 lone units (Execute), left out
-of the rate. The paladin check, which sets no rate: lone white swings 2.21 [1.78, 2.55], 151 procs on 1,242 lone units,
-17 wearers, read on a window of [-20, 559] ms, past 400 ms, so it checks nothing; paladins in at that rate, on as many
-hits per lone unit as the other wearers', read 1.89. Travel time: the proc lands a median 72 ms after its hit, 98th
-percentile 235 ms, window [-20, 245] ms (573 isolated hits). Dropping the swapped stretches (67 active minutes, 3% of
-hits, in 6 runs) moved the read from 1.78 to 1.84. 3 runs logged in two reports count once. Left out: 63 of 144 runs in
-Cat or Bear Form. Reports from 2026-11-13 to 2026-12-02.
-
-Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 1.81 [1.75, 1.88], 2,600
-procs, 50 wearers; the reports from then on 1.90 [1.80, 2.01], 1,019 procs, 21 wearers.
+3,754 procs on 35,832 rolling hits, 66 wearers, 76 runs, in the main hand: all hits 1.90 [1.85, 1.96]. No lone-unit rate
+applies, since its travel window passes 400 ms: the rate is all hits. Observed: no lone-unit rate checks it. One-hand
+white: 2.00 [1.84, 2.19], 629 procs on 5,715 lone units, 60 wearers. Specials: 1.85 [0.92, 3.31], 11 procs on 108 lone
+units, 1 wearer (a Poisson interval: under 5 wearers). Two-roll abilities, priced as one roll: 3.31, 4 procs on 22 lone
+units (Execute), left out of the rate. The paladin check sets no rate. It reads lone white swings 2.21 [1.78, 2.55], 151
+procs on 1,243 lone units, 17 wearers. They are read on a window of [-20, 559] ms, past 400 ms, so they check nothing.
+Travel time: the proc lands a median 75 ms after its hit, 98th percentile 534 ms, window [-20, 544] ms (545 isolated
+hits). Lone units are isolated on the hit's own target. Dropping the swapped stretches (68 active minutes, 3% of hits,
+in 5 runs) moved the read from 1.84 to 1.90. 3 runs logged in two reports count once. Left out: 61 of 137 runs in Cat or
+Bear Form. Reports from 2026-11-13 to 2026-12-02.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
-| Shaman  |      67 | 3,529 | 34,895 | 1.84 |
-| Warrior |       1 |    73 |    674 | 1.97 |
+| Shaman  |      64 | 3,662 | 34,993 | 1.90 |
+| Warrior |       1 |    75 |    675 | 2.02 |
 | Druid   |       1 |    17 |    164 | 1.88 |
 
-Reports and fights: 1QaNtF3jmdkPn8wT 1; 1WKqM9x42jcLnYCN 1-36; 1hpgVjWH3GZBLYKw 13, 15-25; 1nLR3XCxjcAdpKtB 1-18;
-1q2tTDcaFMnfzvkB 1; 29DARYyHxP7Gvp6T 1-12; 2FC3qQxzBbjpwAtG 1; 2NQC6YJtXRPbMzg1 1-13; 4dCRf3MBmqhAxyLY 1;
+Reports and fights: 1QaNtF3jmdkPn8wT 1-8, 10-11; 1WKqM9x42jcLnYCN 1-36; 1hpgVjWH3GZBLYKw 13, 15-25; 1nLR3XCxjcAdpKtB
+1-18; 1q2tTDcaFMnfzvkB 1; 29DARYyHxP7Gvp6T 1-12; 2FC3qQxzBbjpwAtG 1; 2NQC6YJtXRPbMzg1 1-13; 4dCRf3MBmqhAxyLY 1-14;
 6N9FVndj1GLkvMAp 1-3; 6r9Fzq4Gfa1Pjh2V 1-3; 94hKq6gRf2PdQAJt 1-4; 9RpHrj4Ay8zmxvaB 2-7; 9RrQv7fabk4PhwL8 1-6;
-AnmVw967K1jtRLJB 1; BzJTG7nxPmD13LbV 1-7; CB1gfFJNj2V4DpPx 1; Dhc7bzAZkWqHfTGB 1-11; GatPH4fzvKZjNr7J 1;
-HDMJ3rqcmLWPaGZ1 1-3; JA3cCVyvwX4kx2Q7 1-4; K46LgYBtyVz879ZM 1; LQAvZyWn8zw19bqp 1-5; LzcCRM4GNtK1HdJf 1;
-MfD1n7XFZrG4dcbH 1516 fights from 1 to 1743; MrH6YLaCAdzfDQ8K 1; NWQqXLPdxrZ3DG1B 1-16; P2Zf7rRDHLhByVt8 1-17;
-PNBJhVz7L4v6wYac 1; PcyxnCJVgWQRpXtD 1-5; PqLkxdaC6mJDRH9p 1-4; QBdcYLvphWtTy3Rg 1-2; QXAHGzLkpRKfW7tP 1-6;
-RJ8x1nWpcFkT63V2 1; RqpmbCcYr8BJZWwK 1-2; TC3Vv1WJBar9dXwQ 1-2; TG9y7mwk1pqBnVP4 1-12; TgcarhKGjqzNCvVJ 1-10;
-Txgtz1nP7RjkrFZX 1-2; VxL3N2FaHmypYjnb 1; X2wPBN4gvZQynAT9 58 fights from 1 to 73; XPmJACH8RtqFd3jM 1-3;
-XqDBC3bGkvTNQfj6 1-5; Y7yP84t1TJZmwXLN 1; Yk6xaVnWBqLHCz71 1-5; Zy7vgdaR3bn14N2m 4-8; a3JKqtpYh61nVHA4 1-3;
-aPLxyc4GrBXF2gDK 1-3; acD7VhMJjkPpXbRr 1; aypWcdkvTFnKD3Xx 1; bJm837KZrhMDzNwG 1-3; bTDnP3h28GXdJkML 1-7;
-cCJAR36MPVyZWQr7 1; djLgyY13PQ6W8Vth 1; drDLbh29TpKMCgmJ 1-3; dyTRnv6MZQ7BKaGC 5; fV4TkpzX8NgHLbZx 1-4; fkhVRMCwK9t3TQ1Y
-1-2; gFfpKhGR4yWknxAw 1-18; hy4nZYdFGMDVf8j1 1-3; jRPy67dbq91HKCMJ 1-17; kRmTQvP8Wd3KGaA7 2-5; kY1d6fcDyWgrChmZ 1;
-m7Jbx2HtjdwWgkqK 1; mByrn4hLG8pFbK17 1-11; ma6NW2KFVycHPQJA 1-3; njPGVC8RgYmWFQTt 1; p9HgV7zdCKqbrwJ3 1-3;
-pKWPQTCB317YgMdX 1-6; pckTJQDPGrvVa3tC 1; prkjy13XnzLFKBt9 1-8; rLVgynfc7kY3d61C 1-2; rcdBtkqxjy7zfTmX 1-7;
-t4fkvWyBHx9mqrNR 11; tNBr2jAPvCzk1nRc 1-6; tbpKQy1rTjdJYL4V 1-17; v3CytbF9wfBXdQhZ 1-2; xQv1aRGzXdpcKZjC 15;
-y3bNQWzdCZa179pj 1; yKkfAG1Cp8jwzLXW 1-2, 4; ykd7gpR2X1Btx6zT 1-12.
+AnmVw967K1jtRLJB 1-3; BzJTG7nxPmD13LbV 1-7; CB1gfFJNj2V4DpPx 1-3; Dhc7bzAZkWqHfTGB 1-11; GatPH4fzvKZjNr7J 1-3;
+HDMJ3rqcmLWPaGZ1 1-4; JA3cCVyvwX4kx2Q7 1-10, 12; K46LgYBtyVz879ZM 1-2; LQAvZyWn8zw19bqp 1-5; LzcCRM4GNtK1HdJf 1-15;
+MfD1n7XFZrG4dcbH 2024 fights from 1 to 2328; MrH6YLaCAdzfDQ8K 1-8; NWQqXLPdxrZ3DG1B 1-16; P2Zf7rRDHLhByVt8 1-17;
+PcyxnCJVgWQRpXtD 1-5; PqLkxdaC6mJDRH9p 1-4; QBdcYLvphWtTy3Rg 1-2; QXAHGzLkpRKfW7tP 1-6; RJ8x1nWpcFkT63V2 1, 3-19;
+RqpmbCcYr8BJZWwK 1-2; TC3Vv1WJBar9dXwQ 1-2; TG9y7mwk1pqBnVP4 1-12; TgcarhKGjqzNCvVJ 1-10; Txgtz1nP7RjkrFZX 1-2;
+VxL3N2FaHmypYjnb 1-5; X2wPBN4gvZQynAT9 270 fights from 1 to 324; XPmJACH8RtqFd3jM 1-6; XqDBC3bGkvTNQfj6 1-5;
+Y7yP84t1TJZmwXLN 1-4; Yk6xaVnWBqLHCz71 1-5; Zy7vgdaR3bn14N2m 4-8; a3JKqtpYh61nVHA4 1-3; aPLxyc4GrBXF2gDK 1-3;
+acD7VhMJjkPpXbRr 1-9; aypWcdkvTFnKD3Xx 1; bJm837KZrhMDzNwG 1-3; bTDnP3h28GXdJkML 1-7; cCJAR36MPVyZWQr7 1, 3-13;
+djLgyY13PQ6W8Vth 1; drDLbh29TpKMCgmJ 1-16; dyTRnv6MZQ7BKaGC 5; fV4TkpzX8NgHLbZx 1-6, 8; fkhVRMCwK9t3TQ1Y 1-2;
+gFfpKhGR4yWknxAw 1-18; hy4nZYdFGMDVf8j1 1-4; jRPy67dbq91HKCMJ 1-17; njPGVC8RgYmWFQTt 1-15; p9HgV7zdCKqbrwJ3 1-3;
+pKWPQTCB317YgMdX 1-6; pckTJQDPGrvVa3tC 1; pjyxLn21vz6AF7C3 1-4; prkjy13XnzLFKBt9 1-8; rLVgynfc7kY3d61C 1-2;
+rcdBtkqxjy7zfTmX 1-7; t4fkvWyBHx9mqrNR 11-13; tNBr2jAPvCzk1nRc 1-6; tbpKQy1rTjdJYL4V 1-17; v3CytbF9wfBXdQhZ 1-2;
+xQv1aRGzXdpcKZjC 15-24; y3bNQWzdCZa179pj 1-2, 4-9; yKkfAG1Cp8jwzLXW 1-2, 4-5; ykd7gpR2X1Btx6zT 1-12.
 
 ## Venomstrike (6469)
 
@@ -3638,7 +3767,7 @@ y3bNQWzdCZa179pj 1; yKkfAG1Cp8jwzLXW 1-2, 4; ykd7gpR2X1Btx6zT 1-12.
 6,276 procs on 84,307 rolling hits, 123 wearers, 144 runs, in the ranged slot: all hits 1.86 [1.82, 1.90]. Its lone-unit
 rates of 50 or more procs read on a travel window past 400 ms, so none checks the all-hits rate. Observed: no lone-unit
 rate checks it. Lone Auto Shots: 1.89 [1.69, 2.10], 346 procs on 4,585 lone units, 121 wearers. Specials: 1.88 [1.73,
-2.03], 540 procs on 7,193 lone units, 107 wearers; Multi-Shot gives 462 procs on 6,162 of them. Travel time: the proc
+2.03], 540 procs on 7,193 lone units, 107 wearers. Multi-Shot gives 462 procs on 6,162 of them. Travel time: the proc
 lands a median 1033 ms after its hit, 98th percentile 1919 ms, window [-20, 1929] ms (461 isolated hits). Dropping the
 swapped stretches (546 active minutes, 15% of hits, in 22 runs) moved the read from 1.58 to 1.86. One run is dropped
 whole as swapped. Reports from 2026-11-06 to 2026-11-22.
@@ -3681,8 +3810,8 @@ zbV7pwYGARa4Tqgk 1-2.
 
 ## Verigan's Fist (6953)
 
-- Proc: weapon proc 1322218, logged as 1322218; rolls on main hand
-- Sim rate: 2.2 PPM, measured; measured 2.21 PPM [2.04, 2.34], 10 wearers, 10 runs, 963 procs on 8186 hits
+- Proc: weapon proc 1322218, logged as 1322218. It rolls on main hand.
+- Sim rate: 2.2 PPM, measured. Measured 2.21 PPM [2.04, 2.34], 10 wearers, 10 runs, 963 procs on 8186 hits
 - Reports from 2026-11-13 to 2026-11-16
 
 | Report           | Fights      | Class   | Slot | Hand split | Procs | Hits |  PPM | Left out |
@@ -3706,7 +3835,7 @@ zbV7pwYGARa4Tqgk 1-2.
 
 247 procs on 9,528 rolling hits, 15 wearers, 16 runs, in the main hand or the off hand: all hits 0.97 [0.85, 1.08].
 Neither the one-hand white swings nor the specials reach 50 procs, so no lone-unit rate checks the all-hits rate.
-Observed: no lone-unit rate checks it; the interval is wider than 10% of the rate. One-hand white: 1.08 [0.79, 1.43], 47
+Observed: no lone-unit rate checks it. The interval is wider than 10% of the rate. One-hand white: 1.08 [0.79, 1.43], 47
 procs on 1,634 lone units, 4 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 0.72
 [0.60, 0.87], 69 procs on 3,589 lone units, 11 wearers. Specials: 1.12 [0.61, 1.87], 14 procs on 470 lone units, 4
 wearers (a Poisson interval: under 5 wearers). Direct: window [-10, 100] ms, median 0 ms, 98th percentile 0 ms, 106
@@ -3744,8 +3873,8 @@ fLRW43HDJY2TP7Nb 1-2, 4; ryPR7YjFN89CKXJg 1-11; tjGLcNVJXD6r4mCz 1-2; wHPxZ7ABrt
 
 ## Witchfury (13051)
 
-- Proc: weapon proc 18214, logged as 18214; rolls on main hand
-- Sim rate: 1 PPM, observed; measured 1.02 PPM [0.87, 1.16], 6 wearers, 6 runs, 215 procs on 4525 hits
+- Proc: weapon proc 18214, logged as 18214. It rolls on main hand.
+- Sim rate: 1 PPM, observed. Measured 1.02 PPM [0.87, 1.16], 6 wearers, 6 runs, 215 procs on 4525 hits
 - Reports from 2026-11-15 to 2026-11-16
 
 | Report           | Fights    | Class   | Slot | Hand split | Procs | Hits |  PPM | Left out |
@@ -3759,8 +3888,8 @@ fLRW43HDJY2TP7Nb 1-2, 4; ryPR7YjFN89CKXJg 1-11; tjGLcNVJXD6r4mCz 1-2; wHPxZ7ABrt
 
 ## Wolfsbane (267369)
 
-- Proc: weapon proc 1282503, logged as 1282503; rolls on main hand
-- Sim rate: 2.25 PPM, measured; measured 2.26 PPM [2.15, 2.36], 29 wearers, 29 runs, 1857 procs on 14529 hits
+- Proc: weapon proc 1282503, logged as 1282503. It rolls on main hand.
+- Sim rate: 2.25 PPM, measured. Measured 2.26 PPM [2.15, 2.36], 29 wearers, 29 runs, 1857 procs on 14529 hits
 - Reports from 2026-11-14 to 2026-11-16
 
 | Report           | Fights   | Class   | Slot | Hand split | Procs | Hits |  PPM | Left out |
@@ -3803,11 +3932,11 @@ fLRW43HDJY2TP7Nb 1-2, 4; ryPR7YjFN89CKXJg 1-11; tjGLcNVJXD6r4mCz 1-2; wHPxZ7ABrt
 
 755 procs on 7,079 rolling hits, 11 wearers, 12 runs, in the main hand: all hits 1.94 [1.86, 2.11]. The rate is all
 hits, which the one-hand white and specials rates agree with. One-hand white: 1.88 [1.69, 2.18], 156 procs on 1,509 lone
-units, 9 wearers. Specials: 1.74 [1.40, 2.04], 96 procs on 1,001 lone units, 8 wearers; Cleave gives 42 procs on 382 of
+units, 9 wearers. Specials: 1.74 [1.40, 2.04], 96 procs on 1,001 lone units, 8 wearers. Cleave gives 42 procs on 382 of
 them. Two-roll abilities, priced as one roll: 4.08, 26 procs on 116 lone units (Execute 26 on 115 and Mongoose Bite 0 on
-1), left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 333 isolated hits. Dropping
-the swapped stretches (34 active minutes, 16% of hits, in 1 run) moved the read from 1.62 to 1.94. The paladin check,
-which sets no rate: lone white swings 1.98, 332 procs on 3,047 lone units, 33 wearers. Reports from 2026-11-14 to
+1). They are left out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 333 isolated hits.
+Dropping the swapped stretches (34 active minutes, 16% of hits, in 1 run) moved the read from 1.62 to 1.94. The paladin
+check, which sets no rate: lone white swings 1.98, 332 procs on 3,047 lone units, 33 wearers. Reports from 2026-11-14 to
 2026-11-22.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
@@ -3910,8 +4039,12 @@ The count is EV-0177 §Method, run on these weapons.
 
 The count is EV-0183 §Method, run on these weapons.
 
-On Axe of Inevitable Ruin, Barbaric Crossbow, Black Duskwood Staff, Mana Channeling Wand, Spellsever Crossbow and
-X'caliboar, measured, the classes past the first give under 3% of the rolling hits.
+On these measured weapons, the classes past the first give under 3% of the rolling hits:
+
+- Barbaric Crossbow.
+- Mana Channeling Wand.
+- Spellsever Crossbow.
+- X'caliboar.
 
 ## Count of the 2026-11-13 to 2026-11-26 reports
 
@@ -3931,18 +4064,17 @@ The count is EV-0221 §Method, run on these weapons.
 ## Count of the 2026-11-12 to 2026-11-29 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each section naming this count
-  lists, from every wearer stream on disk for its weapon; 311 reports in all for the count, 147 of them for these
+  lists, from every wearer stream on disk for its weapon; 311 reports in all for the count, 107 of them for these
   weapons
 - Game build: 1.60.1.70888 to 1.60.1.71139 by report date (70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19
   UTC, 71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU,
   71139 from 2026-11-25 19:14 UTC in the US and the EU); 217 reports of the count start after hotfix push 114313
-  (2026-11-20 23:47 UTC), 86 of them for these weapons, and 120 after 2026-11-24 01:00 UTC, 43 of them for these
+  (2026-11-20 23:47 UTC), 69 of them for these weapons, and 120 after 2026-11-24 01:00 UTC, 35 of them for these
   weapons. The sim's item database is 1.60.1.71139, push 114448; the hotfix each player ran is not recorded
 - Date: 2026-11-12 to 2026-11-29
 - Pull request: #1302
 
-The count is EV-0234 §Method, run on these weapons. On Supercharger Battle Axe, measured, the classes past the first
-give 1% of the rolling hits.
+The count is EV-0234 §Method, run on these weapons.
 
 ## Count of the 2026-11-15 to 2026-12-01 reports
 
@@ -3956,9 +4088,12 @@ give 1% of the rolling hits.
 - Pull request: #1327
 
 The count is EV-0221 §Method, run on Felstriker alone with the analyzer of that count (`analyze.py` version 19) over the
-stream of every indexed wearer. Scripts and results, in `forever-felstriker-1201`: `fel.py` runs the analyzer on the
-weapon's reports and again on the runs of one hand, class or period (`results.json`, `cuts.json`), and `swapnull.py`
-draws procs by chance on the count's rolling hits and runs the analyzer's swap drop on each draw (`swapnull.json`).
+stream of every indexed wearer. Scripts and results are in `forever-felstriker-1201`:
+
+- `fel.py` runs the analyzer on the weapon's reports and again on the runs of one hand, class or period (`results.json`,
+  `cuts.json`).
+- `swapnull.py` draws procs by chance on the count's rolling hits and runs the analyzer's swap drop on each draw
+  (`swapnull.json`).
 
 ## Count of the 2026-11-07 to 2026-12-01 reports
 
@@ -3974,27 +4109,27 @@ draws procs by chance on the count's rolling hits and runs the analyzer's swap d
 - Pull request: #1336
 
 The count is EV-0221 §Method, run on these weapons with `analyze.py` version 20 in the sweep of 2026-12-01 19:31 UTC
-(`forever-sweep-auto/runs/2026-12-01-2031`). Version 20 takes the chance rise of the swap drop back out of the read;
+(`forever-sweep-auto/runs/2026-12-01-2031`). Version 20 takes the chance rise of the swap drop back out of the read.
 EV-0177 §Count of the 2026-11-19 to 2026-12-01 reports states the rule and its check against procs drawn at a known
-rate. Each section gives the read before the drop, after it, and with the rise taken out, and every rate priced on the
-remaining hits carries the same factor: the lone-unit rates, the class rows and the split across the hotfix. On version
-19 the three read 1.04, 2.03 and 1.05, which round to 1.05, 2.05 and 1.05.
+rate. Each section gives the read before the drop, after it, and with the rise taken out. Every rate priced on the
+remaining hits carries the same factor. These are the lone-unit rates, the class rows and the split across the hotfix.
+On version 19 the three read 1.04, 2.03 and 1.05, which round to 1.05, 2.05 and 1.05.
 
 ## Count of the 2026-11-13 to 2026-12-02 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each section naming this count
-  lists, from every wearer stream on disk for its weapon; 311 reports in all for the count, 184 of them for these
+  lists, from every wearer stream on disk for its weapon; 311 reports in all for the count, 103 of them for these
   weapons
 - Game build: 1.60.1.70938 to 1.60.1.71139 by report date (70959 from 2026-11-17 15:19 UTC, 71037 from 2026-11-20 18:23
   UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC in
-  the US and the EU); 243 reports of the count start after hotfix push 114313 (2026-11-20 23:47 UTC), 121 of them for
-  these weapons, and 187 after 2026-11-24 01:00 UTC, 77 of them for these weapons. The sim's item database is
+  the US and the EU); 243 reports of the count start after hotfix push 114313 (2026-11-20 23:47 UTC), 79 of them for
+  these weapons, and 187 after 2026-11-24 01:00 UTC, 54 of them for these weapons. The sim's item database is
   1.60.1.71139, push 114510; the hotfix each player ran is not recorded
 - Date: 2026-11-13 to 2026-12-02
 - Pull request: #1345
 
-The count is EV-0247 §Method, run on these weapons. On Taran Icebreaker and Twilight Maul, measured, the classes past
-the first give 1% and 2% of the rolling hits.
+The count is EV-0247 §Method, run on these weapons. On Taran Icebreaker, measured, the classes past the first give 1% of
+the rolling hits.
 
 ## Count of the 2026-11-12 to 2026-12-02 reports
 
@@ -4009,12 +4144,47 @@ the first give 1% and 2% of the rolling hits.
 - Pull request: #1358
 
 Each wearer event counts once where a report repeats it, and the same run in two reports counts once. A landing is a
-landed hit or debuff apply of the wearer; ticks roll nothing. Scented Runewood Brooch counts hits on Blackmaw
-creatures only, the targets its procs land on. Its proc flies at 25 yd/s and lands up to about 1.2 s after its hit, so
-a wearer's landings on one target group into runs whose gaps exceed 1,300 ms, and a run's procs are its own. A run
-holding a hit of unknown rolls (a wand shot, a pulse, an ability that rolls twice) is left out, as are feral druids'
-and dual wielders' weapon hits. Each run's expected procs are the sum of its hits' chances, and the rate and the fits
-are Poisson over runs, with intervals from a 2,000-draw bootstrap over wearers; a window of 1,600 ms reads the same.
-Lord Sakrasis' Scepter's proc lands with its hit: a lone landing has no other landing on its target within 300 ms,
-and a proc from 20 ms before to 100 ms after it is its own. A landing's cast time runs from its spell's begincast to
-the cast it came from, capped at the spell's base cast time. Scripts and results in `forever-brooch-spell-1203`.
+landed hit or debuff apply of the wearer. Ticks roll nothing. Scented Runewood Brooch counts hits on Blackmaw creatures
+only, the targets its procs land on. Its proc flies at 25 yd/s and lands up to about 1.2 s after its hit. So a wearer's
+landings on one target group into runs whose gaps exceed 1,300 ms. A run's procs are its own. A run holding a hit of
+unknown rolls (a wand shot, a pulse, an ability that rolls twice) is left out. Feral druids' and dual wielders' weapon
+hits are left out as well. Each run's expected procs are the sum of its hits' chances. The rate and the fits are Poisson
+over runs, with intervals from a 2,000-draw bootstrap over wearers. A window of 1,600 ms reads the same. Lord Sakrasis'
+Scepter's proc lands with its hit. A lone landing has no other landing on its target within 300 ms. A proc from 20 ms
+before to 100 ms after the landing is its own. A landing's cast time runs from its spell's begincast to the cast it came
+from, capped at the spell's base cast time. Scripts and results in `forever-brooch-spell-1203`.
+
+## Count of the 2026-11-05 to 2026-12-08 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each section naming this count
+  lists, from every wearer stream on disk for the count's 34 items; 4,282 reports in all for the count, 1,271 of them
+  for these weapons. 143 of the count's streams do not read. 9 reports of these weapons have no start time in the
+  report index, so their sections' dates leave them out
+- Game build: 1.60.1.70790 to 1.60.1.71309 by report date (70862 from 2026-11-07 04:43 UTC, 70888 from 2026-11-10 15:11
+  UTC in the US and 2026-11-11 02:19 UTC in the EU, 70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19 UTC,
+  71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139
+  from 2026-11-25 19:14 UTC in the US and the EU, 71309 from 2026-12-05 00:57 UTC); the hotfix each player ran is not
+  recorded
+- Date: 2026-11-05 to 2026-12-08
+- Pull request: #1543
+
+Run EV-0234 §Method again on these weapons with `analyze.py` version 22. Leave out its split at the 2026-11-23 hotfix.
+Keep paladins out of every rate (owner decision, PR #1543). A proc that kills its target counts with the hit that rolled
+it. Such a proc adds no chain roll (EV-0145).
+
+A rate is measured where all of these hold:
+
+- A lone-unit rate of 50 or more procs, from one-hand white swings or specials, overlaps the all-hits interval.
+- That lone-unit rate is read on a window of 400 ms or less.
+- 5 or more wearers of more than one class give the rate.
+- The 95% interval lies within 10% of the rate either side.
+
+Every other rate is observed. On Black Duskwood Staff and Supercharger Battle Axe, measured, the classes past the first
+give under 1% of the rolling hits.
+
+The scripts and results are in `requests/forever-lethal-procs-1210` in the log parser's folder:
+
+- `run_v22.json` holds each weapon's count with paladins left out.
+- `run_v22_pal.json` holds the same count with paladins in.
+
+Take each weapon's result by item and `effect_spell`. Round its `all_hits` rate to the nearest 0.05 at full precision.

@@ -14,7 +14,7 @@ export enum ResultsPanelStage {
 /** A run is going, whether or not its first progress has arrived. */
 export const isRunStage = (stage: ResultsPanelStage): boolean => stage === ResultsPanelStage.Pending || stage === ResultsPanelStage.Running;
 
-/** Stage and the Stop button are React state; the progress numbers are DOM writes through `onProgress`, and `latestProgress` sits outside the snapshot so the block tick one mounts can read the values that mounted it. `notify` is `flushSync` because the run action reads the panel back in the click's own task. */
+/** Stage and the Stop button are React state, while the progress numbers are DOM writes through `onProgress`, and `latestProgress` sits outside the snapshot so the block tick one mounts can read the values that mounted it. `notify` is `flushSync` because the run action reads the panel back in the click's own task. */
 export class ResultsPanelStore implements ResultsPanelHandle {
 	latestProgress: ProgressMetrics | null = null;
 
@@ -60,11 +60,12 @@ export class ResultsPanelStore implements ResultsPanelHandle {
 
 	setProgress(progress: ProgressMetrics) {
 		this.latestProgress = progress;
-		// A one-lane Target ± count steps back when its projection falls; the estimate starts again from there.
+		// A one-lane Target ± count steps back when its projection falls. The estimate starts again from there.
 		if (hasKnownTotal(progress) && (!this.estimateFrom || progress.completedIterations < this.estimateFrom.completed)) {
 			this.estimateFrom = { at: Date.now(), completed: progress.completedIterations };
 		}
-		// A block that mounts on this stage change reads `latestProgress` instead; one already mounted while pending hears it here.
+		// A block that mounts on this stage change reads `latestProgress` instead. One already mounted while pending hears it
+		// here.
 		if (this.stage !== ResultsPanelStage.Running) this.setStage(ResultsPanelStage.Running);
 		this.progressListeners.forEach(listener => listener(progress));
 	}

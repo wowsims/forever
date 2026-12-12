@@ -14,7 +14,7 @@ settings:
 
 // Dual wielding sharpens the off hand too.
 consumables:
-  flask flask_of_natural_aggression
+  flask flask_of_natural_precision
   food swiftstrike_steak
   conjured demonic_rune
   explosive ez_thro_dynamite_ii

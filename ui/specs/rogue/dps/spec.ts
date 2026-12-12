@@ -162,9 +162,10 @@ export default defineSpec<Spec.SpecRogue>({
 			Presets.TALENTS_MUTILATE_ASN,
 			Presets.TALENTS_COMBAT_SS,
 			Presets.TALENTS_COMBAT_BS,
-			Presets.TALENTS_SUB_HEMO,
 			Presets.TALENTS_COMBAT_VENOM,
 			Presets.TALENTS_HEMO_SF,
+			Presets.TALENTS_SUB_HEMO,
+			Presets.TALENTS_SUB_DM,
 		],
 		// Preset rotations that the user can quickly select.
 		rotations: [Presets.SIMPLE_ROTATION, Presets.DEFAULT_APL],
@@ -172,10 +173,10 @@ export default defineSpec<Spec.SpecRogue>({
 		gear: [Presets.BACKSTAB_GEAR, Presets.MUTI_GEAR, Presets.SINISTER_GEAR, Presets.HEMO_GEAR],
 		builds: [
 			Presets.PRESET_BUILD_MUTILATE_ASN,
+			Presets.PRESET_BUILD_COM_VEN,
 			Presets.PRESET_BUILD_COMBAT_SS,
 			Presets.PRESET_BUILD_COMBAT_BS,
 			Presets.PRESET_BUILD_SUB_HEMO,
-			Presets.PRESET_BUILD_COM_VEN,
 			Presets.PRESET_BUILD_HEMO_SF,
 		],
 	},

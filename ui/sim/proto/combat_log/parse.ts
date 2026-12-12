@@ -327,10 +327,10 @@ type LogMatcher = {
 	// win. assertGuardsAreNecessary() below checks each literal really is in its pattern.
 	guard: Array<string>;
 	regex: RegExp;
-	// Some patterns match lines they cannot actually build from; those fall through to the
+	// Some patterns match lines they cannot actually build from, and those fall through to the
 	// next matcher.
 	valid?: (match: RegExpExecArray) => boolean;
-	// The fragment naming this line's action, e.g. '{SpellID: 48707}'; absent for a line that names none.
+	// The fragment naming this line's action, e.g. '{SpellID: 48707}', or absent for a line that names none.
 	idString?: (match: RegExpExecArray) => string;
 	build: (log: PendingLog, match: RegExpExecArray) => ParsedLog;
 };

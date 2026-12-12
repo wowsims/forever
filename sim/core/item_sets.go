@@ -35,7 +35,8 @@ func DefaultItemSetSlots() []proto.ItemSlot {
 	}
 }
 
-// The set id decides where both sides carry one; a Season of Discovery reissue shares a Classic set's name under its own id.
+// The set id decides where both sides carry one. A Season of Discovery reissue shares a Classic set's name under its
+// own id.
 func (set *ItemSet) holds(item Item) bool {
 	if item.SetID > 0 && set.ID > 0 {
 		return item.SetID == set.ID
@@ -79,7 +80,7 @@ func NewItemSet(set ItemSet) *ItemSet {
 
 	if WITH_DB {
 		// A set the sim implements may have no members in the loaded database. Skipping keeps
-		// the bonus around for the day those items return; panicking would stop the sim from
+		// the bonus around for the day those items return. Panicking would stop the sim from
 		// starting over missing content.
 		if !foundID || !foundName || (len(set.AlternativeName) > 0 && !foundAlternativeName) {
 			missingItemSets = append(missingItemSets, set.Name)
@@ -97,7 +98,7 @@ var missingItemSets []string
 // The set names skipped because the loaded database holds none of their items.
 func MissingItemSets() []string { return missingItemSets }
 
-// The registered sets; a set skipped for holding no items in the database is in MissingItemSets instead.
+// The registered sets. A set skipped for holding no items in the database is in MissingItemSets instead.
 func ItemSets() []*ItemSet { return sets }
 
 type SetBonus struct {

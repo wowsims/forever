@@ -8,7 +8,7 @@ export interface StatTile {
 }
 
 export interface StatTilesProps {
-	/** One column each, up to six; more wrap onto a second row. */
+	/** One column each, up to six, and more wrap onto a second row. */
 	items: ReadonlyArray<StatTile>;
 	testId?: string;
 }

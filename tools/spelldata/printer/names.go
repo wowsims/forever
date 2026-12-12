@@ -396,7 +396,7 @@ func statName(misc int32) string {
 }
 
 // A_MOD_TOTAL_STAT_PERCENTAGE states its stats as a mask of stat indexes in its second misc value,
-// where it has one; 31 is all five.
+// where it has one, and 31 is all five.
 func statMaskName(mask int32) string {
 	if mask == 31 {
 		return statName(-1)

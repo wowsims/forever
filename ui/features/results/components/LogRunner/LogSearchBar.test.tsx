@@ -6,7 +6,7 @@ import { EMPTY_SUGGESTIONS } from '../../model/log/search/indexes';
 import { LogSearchBar } from './LogSearchBar';
 import type { IdentifiedSearchGroup } from './utils';
 
-// The card itself is `LogSearchGroup`'s test; here it only has to be countable and addressable.
+// The card itself is `LogSearchGroup`'s test. Here it only has to be countable and addressable.
 vi.mock('./LogSearchGroup', () => ({
 	LogSearchGroup: ({
 		group,

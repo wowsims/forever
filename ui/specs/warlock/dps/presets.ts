@@ -25,8 +25,8 @@ import SmRuinGearJson from './gear_sets/sm_ruin.gear.json';
 
 // Preset options for this spec.
 
-// One gear set per build. Each build file holds a copy of its set, which applying the build equips; spec.test.ts
-// checks the copies match.
+// One gear set per build. Each build file holds a copy of its set, which applying the build equips. A test in
+// spec.test.ts checks the copies match.
 export const DemoFireBrandGear = PresetUtils.makePresetGear('Demo (Fire Brand)', DemoFireBrandGearJson);
 export const DemoShadowBrandGear = PresetUtils.makePresetGear('Demo (Shadow Brand)', DemoShadowBrandGearJson);
 export const DestroGear = PresetUtils.makePresetGear('Destro', DestroGearJson);
@@ -77,7 +77,7 @@ export const DefaultConsumables = ConsumesSpec.create({
 	elixirIds: [Consumables.ElixirOfShadowPower.id, Consumables.ElixirOfFirePower.id],
 	foodId: Consumables.BakedSalmon.id,
 	conjuredId: Consumables.DemonicRune.id,
-	mhImbueId: Consumables.BrilliantWizardOil.id,
+	mhImbueId: Consumables.WizardOil.id,
 	mhWeaponImbueId: Consumables.MajorFirestone.id,
 	offensivePotId: Consumables.MajorSpellblastingPotion.id,
 	explosiveId: Consumables.EzThroDynamiteII.id,

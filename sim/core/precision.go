@@ -25,8 +25,8 @@ func validateTarget(target float64, run, field string) *proto.ErrorOutcome {
 	return nil
 }
 
-// A Target ± run's cap: Max thousand iterations, the unit the stat sweep's Max counts too; without a Max, the
-// request's iterations, where a request without the field carries its cap; with neither, the int32 range.
+// A Target ± run's cap: Max thousand iterations, the unit the stat sweep's Max counts too. Without a Max, the
+// request's iterations, where a request without the field carries its cap. With neither, the int32 range.
 func simMaxIterations(options *proto.SimOptions) int32 {
 	if multiplier := options.GetPrecision().GetMaxIterationMultiplier(); multiplier > 0 {
 		return maxIterationsOf(multiplier, rounds.FloorIterations)
@@ -37,7 +37,7 @@ func simMaxIterations(options *proto.SimOptions) int32 {
 	return math.MaxInt32
 }
 
-// Max times unit iterations, within the int32 range; the int32 range without a Max.
+// Max times unit iterations, within the int32 range. Without a Max, the int32 range.
 func maxIterationsOf(multiplier int32, unit int64) int32 {
 	if multiplier <= 0 {
 		return math.MaxInt32

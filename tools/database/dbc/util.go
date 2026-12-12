@@ -320,7 +320,7 @@ func RangedRatingPercents(mask int, rating float64) map[proto.PseudoStat]float64
 // Adds what an equip spell states that no stat index carries, and reports whether it added to each of
 // the two: to outStats the defense skill and flat block value, and to pseudoStats, indexed by
 // proto.PseudoStat and skipped where nil, the percents for hit, crit, block, dodge, parry and attack and
-// cast speed. Only E_APPLY_AURA effects fold; Atiesh's 28142 is a party aura and reaches the sim as a
+// cast speed. Only E_APPLY_AURA effects fold. Atiesh's 28142 is a party aura and reaches the sim as a
 // raid buff. A spell EquipSpellFolds leaves to run time adds nothing. A FoldRanged effect adds to the
 // ranged percents alone, as the total the character sheet shows.
 func AddEquipSpellStats(outStats *stats.Stats, pseudoStats []float64, spellID int) (addedStats bool, addedPseudoStats bool) {
@@ -364,7 +364,7 @@ func AddEquipSpellStats(outStats *stats.Stats, pseudoStats []float64, spellID in
 
 		switch effect.EffectAura {
 		case dbcenums.A_MOD_SKILL:
-			// Feral Combat stands in for the weapon's skill in an animal form; the sim adds it to the form's skill.
+			// Feral Combat stands in for the weapon's skill in an animal form. The sim adds it to the form's skill.
 			if effect.EffectMiscValues[0] == SkillLineFeralCombat {
 				add(proto.PseudoStat_PseudoStatFeralCombatSkill, value)
 			}
@@ -411,7 +411,7 @@ func ConvertEffectAuraToStatIndex(effectAura EffectAuraType, effectMisc int) pro
 	case dbcenums.A_MOD_RANGED_ATTACK_POWER:
 		return proto.Stat_StatRangedAttackPower
 	case dbcenums.A_MOD_DAMAGE_DONE:
-		// The first stat spelldata.DamageDoneStats names; a mask of several schools names more.
+		// The first stat spelldata.DamageDoneStats names. A mask of several schools names more.
 		if damage := spelldata.DamageDoneStats(int32(effectMisc)); len(damage) > 0 {
 			return proto.Stat(damage[0])
 		}
@@ -421,7 +421,7 @@ func ConvertEffectAuraToStatIndex(effectAura EffectAuraType, effectMisc int) pro
 	case dbcenums.A_MOD_INCREASE_HEALTH, dbcenums.A_MOD_INCREASE_HEALTH_2:
 		return proto.Stat_StatHealth
 	case dbcenums.A_MOD_INCREASE_ENERGY, dbcenums.A_MOD_MAX_POWER:
-		// MiscValue 0 is the power type. Only mana has a matching stat; rage, focus, energy
+		// MiscValue 0 is the power type. Only mana has a matching stat. Rage, focus, energy
 		// and the rest are resources the sim tracks per spec, not stats.
 		if effectMisc == POWER_TYPE_MANA {
 			return proto.Stat_StatMana
@@ -452,7 +452,7 @@ func ConvertEffectAuraToStatIndex(effectAura EffectAuraType, effectMisc int) pro
 func ConvertResistanceFlagToResistanceStat(flag int) proto.Stat {
 	school := SpellSchool(flag)
 	if school == ALL_SPELL_DAMAGE || school == SPELL_PENETRATION {
-		// All 5 Magic School resist; return -2 to be handled as special case
+		// All 5 Magic School resist. Return -2 to be handled as special case
 		// 124 excludes "Holy" which isn't a resist anyways
 		return -2
 	}
@@ -464,7 +464,7 @@ func ConvertResistanceFlagToResistanceStat(flag int) proto.Stat {
 	return -1
 }
 
-// See core.SpellSchool.PiercingStat; a mask without a stat returns -1.
+// See core.SpellSchool.PiercingStat. A mask without a stat returns -1.
 func ConvertTargetResistanceFlagToPenetrationStat(flag int) proto.Stat {
 	if stat, ok := core.SpellSchool(flag).PiercingStat(); ok {
 		return proto.Stat(stat)
@@ -495,7 +495,7 @@ func ConvertSpellDamageFlagToSchoolDamageStat(flag int) proto.Stat {
 
 // The rating stat a combat rating mask names, read bit by bit through spelldata.RatingStats, so a
 // mask of only ranged bits names none. The callers read one stat per aura, so a mask naming two
-// different stats names none either; no game files aura carries one.
+// different stats names none either. No game files aura carries one.
 func ConvertModRatingFlagToRatingStat(flag int) proto.Stat {
 	ratings := spelldata.RatingStats(int32(flag))
 	if len(ratings) == 1 {

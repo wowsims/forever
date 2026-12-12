@@ -342,8 +342,8 @@ func (b *builder) printedByType(fd protoreflect.FieldDescriptor) string {
 	return "number"
 }
 
-// The printed names and aliases of a message's fields (§5.2, §8.2). An item ref field drops a trailing _id or
-// _ids, and a duration field (a singular int32 named <x>_ms) its _ms, when the shorter name is no other field's. A
+// The printed names and aliases of a message's fields (§5.2, §8.2). When the shorter name is no other field's, an
+// item ref field drops a trailing _id or _ids, and a duration field (a singular int32 named <x>_ms) its _ms. A
 // duration's <x>_max_ms beside it keeps its full name, and is written as the second value of <x>'s line.
 func nameFields(fields []schemaField) {
 	base := make([]string, len(fields))
@@ -472,7 +472,7 @@ func (b *builder) kinds(oneof protoreflect.OneofDescriptor, short []string, valu
 }
 
 // The first field whose printed type is a ref, an enum, a stat, a string, a value, an action or a list (§8.3
-// rule 6); units, numbers and bools are always named.
+// rule 6). Units, numbers and bools are always named.
 func positionalField(fields []schemaField) string {
 	for _, f := range fields {
 		if f.Repeated || slices.Contains(positionalTypes, f.Printed) {
@@ -485,7 +485,7 @@ func positionalField(fields []schemaField) string {
 var positionalTypes = []string{"ref", "action_id", "enum", "flag_enum", "stat", "string", "value", "action"}
 
 // The accessor a value kind named <head>_<prop> reads as, when its message has exactly one subject field of the
-// head's type and at most one unit field; the longest head that fits wins. Nil for any other kind.
+// head's type and at most one unit field. The longest head that fits wins. Nil for any other kind.
 func (b *builder) accessorOf(kind string, fields []schemaField) *accessor {
 	var best *accessor
 	for _, h := range b.forms.Heads {

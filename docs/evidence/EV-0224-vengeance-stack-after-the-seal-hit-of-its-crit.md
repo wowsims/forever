@@ -16,29 +16,38 @@
 
 ## Method
 
-The probe reads each paladin's own damage and aura events. Vengeance's stacks come from the paladin's own Vengeance
-apply, stack, refresh and remove events, with no expiry timer: a crit at five stacks logs no refresh, so the state
-follows the remove events alone.
+Read each paladin's own damage and aura events. Take Vengeance's stacks from the paladin's own Vengeance apply, stack,
+refresh and remove events, with no expiry timer. A crit at five stacks logs no refresh, so the state follows the remove
+events alone.
 
-Each white swing crit (ability 1, hit type 2) is paired with the nearest Vengeance apply, stack or refresh within 50 ms
-of it. That event names the crit's change, k−1→k. Of the paired events, 52,173 log after the crit, 1,229 in the same
-millisecond after it, 171 in the same millisecond before it and 104 before it. 44,442 crits have no Vengeance event
-within 50 ms. The Seal of Righteousness hits of those swings are dealt at five stacks in 13,965 of 14,092 cases.
+Pair each white swing crit (ability 1, hit type 2) with the nearest Vengeance apply, stack or refresh. Accept only an
+event within 50 ms of the crit. That event names the crit's change, k−1→k. Of the paired events:
 
-A seal hit of the swing is a normal hit (hit type 1) of that seal on the swing's target 0 to 50 ms after the crit. Its
-amount is divided by the same player's median for that spell id with Vengeance down. Each "other" hit is a normal hit
-of the same seal more than 60 ms from any white crit, grouped by the stacks it was dealt under, and gives what a hit at
-those stacks reads. A hit priced before the crit reads like the other hits at k−1, and one priced after it like those
-at k. Windfury Totem and Seal of Command hits are read the same way.
+- 52,173 log after the crit.
+- 1,229 log in the same millisecond after it.
+- 171 log in the same millisecond before it.
+- 104 log before it.
 
-Scripts and outputs: `requests/forever-aura-order-1127` in the log parser's folder: `extract.py` builds the stream
-cache, `count_vengeance_reports.py` counts the streams, reports and builds, `probe.py` runs the probes
-(`conviction_noexp_sor`, `conviction_noexp_wft`, `conviction_noexp_soc` and `conviction_sof`), and `probe_out.txt` and
-`conviction_out.txt` hold the output.
+44,442 crits have no Vengeance event within 50 ms. The Seal of Righteousness hits of those swings are dealt at five
+stacks in 13,965 of 14,092 cases.
+
+A seal hit of the swing is a normal hit (hit type 1) of that seal. It lands on the swing's target 0 to 50 ms after the
+crit. Divide its amount by the same player's median for that spell id with Vengeance down. Each "other" hit is a normal
+hit of the same seal more than 60 ms from any white crit. Group other hits by the stacks they were dealt under, to get
+what a hit at those stacks reads. A hit priced before the crit reads like the other hits at k−1, and one priced after it
+like those at k. Read Windfury Totem and Seal of Command hits the same way.
+
+Scripts and outputs are in `requests/forever-aura-order-1127` in the log parser's folder:
+
+- Run `extract.py` to build the stream cache.
+- Run `count_vengeance_reports.py` to count the streams, reports and builds.
+- Run `probe.py` to run the probes (`conviction_noexp_sor`, `conviction_noexp_wft`, `conviction_noexp_soc` and
+  `conviction_sof`).
+- `probe_out.txt` and `conviction_out.txt` hold the output.
 
 ## Seal of Righteousness
 
-Median hit over the player's median with Vengeance down; n is the number of hits.
+Each cell gives the number of hits, then the median hit over the player's median with Vengeance down.
 
 | Crit's change | Hits of the swing | Other hits at k−1 | Other hits at k |
 | ------------- | ----------------: | ----------------: | --------------: |
@@ -48,7 +57,7 @@ Median hit over the player's median with Vengeance down; n is the number of hits
 | 3→4           |     2,269 · 1.091 |    14,514 · 1.090 |  12,106 · 1.119 |
 | 4→5           |     1,872 · 1.120 |    12,106 · 1.119 |  68,961 · 1.150 |
 
-Split at hotfix push 114313, the medians of the swing's hits and of the other hits at k−1 and at k:
+The medians of the swing's hits and of the other hits at k−1 and at k, split at hotfix push 114313:
 
 | Crit's change | Before the push       | After the push        |
 | ------------- | --------------------- | --------------------- |
@@ -58,7 +67,7 @@ Split at hotfix push 114313, the medians of the swing's hits and of the other hi
 | 3→4           | 1.091 (1.090 / 1.118) | 1.092 (1.090 / 1.120) |
 | 4→5           | 1.117 (1.118 / 1.149) | 1.121 (1.120 / 1.150) |
 
-Before the push there are 934, 1,178, 1,147, 1,024 and 817 hits of the swing; after it, 1,320, 1,556, 1,535, 1,245 and
+Before the push there are 934, 1,178, 1,147, 1,024 and 817 hits of the swing. After it, 1,320, 1,556, 1,535, 1,245 and
 1,055.
 
 ## Windfury Totem hit
@@ -77,8 +86,10 @@ Every change reads nearer to k−1 than to k.
 
 Seal of Fury was read only by the probe that ends Vengeance 30 s after its last logged event. That timer drops five
 stacks that log no refresh to none, which lifts the median with Vengeance down that every ratio is divided by. The
-ratios therefore compare only with each other. In the same run, Seal of Righteousness reads 0.882, 0.903, 0.929, 0.952
-and 0.977 for the swing's hits against 0.908, 0.932, 0.957, 0.982 and 1.007 for other hits at one to five stacks.
+ratios therefore compare only with each other. In the same run, Seal of Righteousness reads, at one to five stacks:
+
+- 0.882, 0.903, 0.929, 0.952 and 0.977 for the swing's hits.
+- 0.908, 0.932, 0.957, 0.982 and 1.007 for other hits.
 
 | Crit's change | Hits of the swing | Other hits at k−1 | Other hits at k |
 | ------------- | ----------------: | ----------------: | --------------: |
@@ -88,9 +99,9 @@ and 0.977 for the swing's hits against 0.908, 0.932, 0.957, 0.982 and 1.007 for 
 | 3→4           |       247 · 0.970 |     1,926 · 0.980 |   1,664 · 1.000 |
 | 4→5           |       239 · 1.000 |     1,664 · 1.000 |   5,259 · 1.000 |
 
-From 1→2 to 3→4, the swing's hits read nearer to the other hits at k−1 than to those at k, as Seal of Righteousness's do
-in the same run. At 4→5 the two columns tie. The 0→1 row says nothing in this run, since its k−1 column is the lifted
-median itself.
+From 1→2 to 3→4, the swing's hits read nearer to the other hits at k−1 than to those at k. Seal of Righteousness's hits
+do the same in the same run. At 4→5 the two columns tie. The 0→1 row says nothing in this run, since its k−1 column is
+the lifted median itself.
 
 ## Seal of Command
 

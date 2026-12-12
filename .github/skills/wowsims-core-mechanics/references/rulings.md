@@ -15,3 +15,4 @@ request that settled it and its evidence. This index lists the ones this skill o
 - **R-0058** Targets outside a row's creature types count toward no split, MaxTargets or AoE cap: `docs/rulings/R-0058-other-creature-types-outside-split-and-caps.md`
 - **R-0060** A maximum mana or health change before the pull moves the current amount with it: `docs/rulings/R-0060-prepull-max-resource-gain-tops-up.md`
 - **R-0061** An area with no MaxTargets takes the AoE cap: `docs/rulings/R-0061-areas-without-maxtargets-take-the-aoe-cap.md`
+- **R-0063** Periodic damage from a creature's aura never pushes back a hardcast or a channel: `docs/rulings/R-0063-creature-aura-damage-never-pushes.md`

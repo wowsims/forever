@@ -100,7 +100,7 @@ const createSortable = (options: RefObject<TreeSortable | undefined>): SortableC
 		set({ armed: key });
 	};
 
-	// The innermost item around the press; a press in a portalled popup has none.
+	// The innermost item around the press. A press in a portalled popup has none.
 	const ownerOf = (target: Element) => {
 		for (let element: Element | null = target; element; element = element.parentElement) {
 			for (const [key, entry] of entries) if (entry.element === element) return key;
@@ -152,7 +152,7 @@ const createSortable = (options: RefObject<TreeSortable | undefined>): SortableC
 		return result === 'accept' ? { from, drop, to } : result;
 	};
 
-	// The innermost target that accepts or refuses stops the event; a passing one lets it bubble.
+	// The innermost target that accepts or refuses stops the event. A passing one lets it bubble.
 	const onDragOver = (key: string, mode: TargetMode) => (event: DragEvent<HTMLElement>) => {
 		if (state.from === null) return;
 		const target = resolve(key, event, mode);

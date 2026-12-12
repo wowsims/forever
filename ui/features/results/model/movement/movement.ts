@@ -17,7 +17,7 @@ export interface MovementTrack {
 	readonly isPet: boolean;
 	/** Where the unit stands before its first leg. */
 	readonly startYards: number;
-	/** In time order; each ends at or before the next one starts. */
+	/** In time order. Each ends at or before the next one starts. */
 	readonly legs: ReadonlyArray<Leg>;
 }
 
@@ -26,9 +26,9 @@ export interface MovementCast {
 	readonly actionId: ActionId;
 	readonly start: number;
 	readonly end: number;
-	/** Seconds the cast takes to go off, a hardcast's or Auto Shot's windup; 0 for an instant. */
+	/** Seconds the cast takes to go off, a hardcast's or Auto Shot's windup, or 0 for an instant. */
 	readonly castTime: number;
-	/** It went off at `end`; a cancelled cast stopped there instead. */
+	/** It went off at `end`, and a cancelled cast stopped there instead. */
 	readonly completed: boolean;
 }
 

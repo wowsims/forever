@@ -17,8 +17,8 @@ import (
 //
 // | Code                    | Severity | Catches                                                                                           |
 // | ----------------------- | -------- | ------------------------------------------------------------------------------------------------- |
-// | `empty-action`          | error    | An action with no kind set (`{}`); the sim skips the row. Toggle groups are exempt (below).       |
-// | `empty-value`           | warning  | A value with no kind set; the sim drops it, so a condition made of it is no condition. An empty   |
+// | `empty-action`          | error    | An action with no kind set (`{}`). The sim skips the row. Toggle groups are exempt (below).       |
+// | `empty-value`           | warning  | A value with no kind set. The sim drops it, so a condition made of it is no condition. An empty   |
 // |                         |          | item of an `and`, `or`, `max` or `min`, an empty overlap or offset (0s) and an empty channel      |
 // |                         |          | interrupt (a plain cast) are `info`. A move's range or duration, empty or missing, and a          |
 // |                         |          | reference's value for a placeholder are errors: the sim fails to run.                             |
@@ -29,14 +29,14 @@ import (
 // |                         |          | only replace a value variable of the same name, so a name only they set is dropped too.           |
 // | `placeholder-unset`     | error    | A group reference that leaves one of the group's `variablePlaceholder`s unfilled.                 |
 // | `placeholder-outside`   | warning  | A `variablePlaceholder` outside a group, which nothing replaces.                                  |
-// | `duplicate-variable`    | error    | A value variable whose name an earlier one already takes; references read the first.              |
+// | `duplicate-variable`    | error    | A value variable whose name an earlier one already takes. References read the first.              |
 // | `unused-variable`       | info     | A value variable nothing references.                                                              |
 // | `unused-group`          | info     | A group nothing references, by group reference or `actionGroupUsed`.                              |
-// | `prepull-no-time`       | warning  | A prepull row with no Do At time; the sim skips it.                                               |
-// | `prepull-positive-time` | warning  | A prepull Do At time after the pull; the sim ignores the row.                                     |
-// | `prepull-not-time`      | warning  | A Do At value read from the fight; the sim reads it once, before the fight, and can fail on it.   |
+// | `prepull-no-time`       | warning  | A prepull row with no Do At time. The sim skips it.                                               |
+// | `prepull-positive-time` | warning  | A prepull Do At time after the pull. The sim ignores the row.                                     |
+// | `prepull-not-time`      | warning  | A Do At value read from the fight. The sim reads it once, before the fight, and can fail on it.   |
 // |                         |          | Constant times, spell cast and travel times and aura durations, which need no fight, are fine.    |
-// | `prepull-order`         | info     | A prepull row listed after one with a later time; prepull rows run in time order, not list order. |
+// | `prepull-order`         | info     | A prepull row listed after one with a later time. Prepull rows run in time order, not list order. |
 // | `never-runs`            | warning  | A condition that is always false (the sim drops the row). A literal `false` is `info`: it keeps   |
 // |                         |          | the spell out of automatic cooldown use, a deliberate way to turn a cooldown off.                 |
 // | `always-true`           | info     | A condition, or a comparison, `not`, `and` or `or` inside one, that is always true or false.      |
@@ -52,8 +52,8 @@ import (
 // a toggle group is switched off). A sequence that only a hidden row carries is reported, as the sim does not find it.
 //
 // Toggle groups: a group whose rows all have empty actions is a switch ("Stance Dance ON/OFF"): hiding or unhiding the
-// row that references it turns actionGroupUsed of it off or on. Its empty actions are not reported; unused-group still
-// reports one nothing references.
+// row that references it turns actionGroupUsed of it off or on. Its empty actions are not reported, but unused-group
+// still reports one nothing references.
 //
 // Not followed: value variables. A condition that reads a variable holding a constant is a setting the reader flips,
 // not a mistake, so constant checks stop at a variableRef.
@@ -90,7 +90,7 @@ func (o lintObject) value(key string) any {
 	return v
 }
 
-// The message at key; empty when there is none.
+// The message at key, or empty when there is none.
 func (o lintObject) object(key string) lintObject {
 	v, _ := o.value(key).(lintObject)
 	return v
@@ -441,10 +441,10 @@ func constNumber(val string) (float64, bool) {
 	return n, err == nil
 }
 
-// A const value's number as the sim reads it, a duration in seconds; false when the sim reads it as a string.
+// A const value's number as the sim reads it, a duration in seconds. False when the sim reads it as a string.
 func ConstSeconds(val string) (float64, bool) { return constNumber(val) }
 
-// A const value's text, a missing val being ""; false when value is no const.
+// A const value's text, a missing val being "". False when value is no const.
 func constOf(value lintObject) (string, bool) {
 	return nameOf(value.object("const").value("val")), value.kind() == "const"
 }
@@ -485,7 +485,7 @@ func absent(value lintObject) bool {
 	return false
 }
 
-// The value's truth if it is the same whatever happens in the fight, read as a condition; false when it is not or the
+// The value's truth if it is the same whatever happens in the fight, read as a condition. False when it is not or the
 // sim does not build it.
 func constantTruth(value lintObject) (truth, known bool) {
 	if absent(value) {
@@ -759,7 +759,7 @@ func Lint(r *proto.APLRotation) []Finding {
 }
 
 // The seconds a Do At value reads as before the fight, known for a constant, a variable holding one, or arithmetic on
-// those, NaN for a constant that is no number; static when it reads nothing of the fight: constants, those durations,
+// those, NaN for a constant that is no number. Static when it reads nothing of the fight: constants, those durations,
 // and variables and arithmetic on them.
 func doAtSeconds(value lintObject, variables []lintObject, seen []string) (seconds float64, known, static bool) {
 	kind := value.kind()

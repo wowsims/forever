@@ -1,10 +1,10 @@
 # UI tests
 
 What a vitest test under `ui/` is for, where it goes and what it asserts. Running the suite and reading a red or flaky
-run is `verification.md`; the rule that tests add no production code is in `AGENTS.md`.
+run is `verification.md`. The rule that tests add no production code is in `AGENTS.md`.
 
-A test earns its place when a realistic change to our code can turn it red and the failure points at something a user
-would notice. Each case is judged on its own: one good case does not carry the five beside it.
+A test earns its place when a realistic change to our code can turn it red. Its failure must also point at something a
+user would notice. Each case is judged on its own: one good case does not carry the five beside it.
 
 ## Where a test goes
 
@@ -23,17 +23,17 @@ would notice. Each case is judged on its own: one good case does not carry the f
 
 What a user action or a prop changes, read through something a user or the next layer sees:
 
-- text, a value or a list order the user reads;
-- a store read or write, or a saved setting;
-- a callback our own code computes the argument of;
+- text, a value or a list order the user reads
+- a store read or write, or a saved setting
+- a callback our own code computes the argument of
 - a `data-*` state attribute or an ARIA attribute our code sets (`ui/STYLING.md` §3).
 
 Locating elements is `ui/STYLING.md` §5.
 
 Cases worth keeping even when they look small:
 
-- an edge value with its own branch: an empty list, a zero or `-Infinity` denominator, a rank change that refetches;
-- cleanup our code does: a listener, tooltip or subscription removed on unmount;
+- an edge value with its own branch: an empty list, a zero or `-Infinity` denominator, a rank change that refetches
+- cleanup our code does: a listener, tooltip or subscription removed on unmount
 - a regression test for a bug that had real branching behind it.
 
 ## What does not get a case
@@ -55,17 +55,17 @@ A parametrised table keeps one row per branch of the code under test. Two rows t
 
 A case is removed only with one of two reasons written in the commit or PR:
 
-- **framework**: quote the assertion, and show it checks only React, Base UI, react-tooltip, the DOM or a literal;
+- **framework**: quote the assertion, and show it checks only React, Base UI, react-tooltip, the DOM or a literal.
 - **covered**: name the surviving case, `path > test name`, that asserts the same behaviour.
 
-Before removing, check that no other file imports a helper or fixture the test file defines, and that the cleanup,
+Before removing, check that no other file imports a helper or fixture the test file defines. Check that the cleanup,
 edge-value and regression cases above stay. When the reason is unclear, the case stays.
 
 ## File shape
 
 - One test file per component, unless its `vi.mock` set differs.
-- `renderWithHost` (`@testing/react`) renders inside a fake sim host and a portal container, so a dialog or popover the
-  component opens lands in the tree the test queries.
-- A real sim comes from `makeIndividualSim` (`@testing/sim/individual_sim`); fixtures shared with stories live under
-  `@testing/storybook/fixtures`.
+- `renderWithHost` (`@testing/react`) renders inside a fake sim host and a portal container.
+  So a dialog or popover the component opens lands in the tree the test queries.
+- A real sim comes from `makeIndividualSim` (`@testing/sim/individual_sim`). Fixtures shared with
+  stories live under `@testing/storybook/fixtures`.
 - A mock set or option a case no longer reads goes with the case that read it.

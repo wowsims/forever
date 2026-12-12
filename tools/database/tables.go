@@ -434,7 +434,7 @@ func ScanEnchantsTable(rows *sql.Rows) (dbc.Enchant, error) {
 		slices.Sort(raw.RecipeItemIds)
 	}
 
-	// A class may use the enchant when it may use any item that applies it; AllowableClass -1 is every class.
+	// A class may use the enchant when it may use any item that applies it. AllowableClass -1 is every class.
 	if itemClassMasks != "" {
 		for field := range strings.SplitSeq(itemClassMasks, ",") {
 			mask, err := strconv.Atoi(field)
@@ -474,7 +474,7 @@ func ScanEnchantsTable(rows *sql.Rows) (dbc.Enchant, error) {
 }
 
 // The highest item level of an item outside the Season of Discovery range that applies or teaches the
-// enchant's spell; 0 where every such item is level 1, as the Forever enchant scrolls are.
+// enchant's spell, or 0 where every such item is level 1, as the Forever enchant scrolls are.
 func enchantLvl(spellItemLevel int) int {
 	if spellItemLevel > 1 {
 		return spellItemLevel
@@ -482,7 +482,7 @@ func enchantLvl(spellItemLevel int) int {
 	return 0
 }
 
-// Season of Discovery items occupy this id range in the game files; an enchant only they carry is left
+// Season of Discovery items occupy this id range in the game files. An enchant only they carry is left
 // out, and none of them gives an enchant its level.
 const (
 	sodItemIDMin = 202251
@@ -490,11 +490,37 @@ const (
 )
 
 // The SQL condition that an item effect, its ItemXItemEffect row and its item's ItemSparse row teach the effect's spell
-// from an item the game files ship. Trigger type 6 is a learn effect; a Season of Discovery item or a placeholder ([PH])
-// item ships nothing.
+// from an item the game files ship. Trigger type 6 is a learn effect. A Season of Discovery item or a placeholder
+// ([PH]) item ships nothing.
 func shippedRecipeItem(effect, itemXEffect, sparse string) string {
 	return effect + ".TriggerType = 6 AND " + sparse + ".ID IS NOT NULL AND NOT " + sodItemID(itemXEffect+".ItemID") +
 		" AND " + notPlaceholderItemName(sparse+".Display_lang")
+}
+
+// The SQL condition that the item in sparse is an enchanting scroll. The game files ship a level 1 "Enchant ..." scroll
+// for nearly every enchanting spell, flagged NO_REAGENT_COST. No other item that carries an enchant spell has the flag.
+// No player can get one in Forever.
+func enchantScroll(sparse string) string {
+	return "COALESCE(" + sparse + ".Flags_0, 0) & " + strconv.Itoa(int(dbc.NO_REAGENT_COST)) + " != 0"
+}
+
+// The SQL condition that an enchanting scroll carries spell.
+func scrollCarries(spell string) string {
+	return `EXISTS (
+			SELECT 1 FROM ItemEffect scie
+				JOIN ItemXItemEffect scixie ON scixie.ItemEffectID = scie.ID
+				JOIN ItemSparse scisp ON scisp.ID = scixie.ItemID
+			WHERE scie.SpellID = ` + spell + ` AND ` + enchantScroll("scisp") + `
+		)`
+}
+
+// The SQL condition that the item in itemXEffect, with its ItemSparse row in sparse, may name the enchant whose apply
+// spell is spell: any item but a scroll. A Season of Discovery item does not count either when a scroll carries the
+// spell, so that enchant names no item. KeepEnchant drops an enchant a Season of Discovery item names, and keeps
+// this one.
+func enchantNamingItem(itemXEffect, sparse, spell string) string {
+	return itemXEffect + ".ItemID IS NOT NULL AND NOT " + enchantScroll(sparse) +
+		" AND NOT (" + sodItemID(itemXEffect+".ItemID") + " AND " + scrollCarries(spell) + ")"
 }
 
 // The SQL condition that the item id in column is in the Season of Discovery range.
@@ -503,6 +529,7 @@ func sodItemID(column string) string {
 }
 
 func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchant, error) {
+	naming := enchantNamingItem("ixie", "isp", "se.SpellID")
 	query := `
 		SELECT DISTINCT
 			sie.ID as effectId,
@@ -526,13 +553,13 @@ func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchan
 			END AS spellId,
 			group_concat(DISTINCT se.SpellID) AS ApplySpellIds,
 			-- The lowest item the game files ship (it has an ItemSparse row), else the lowest item, an item in
-			-- the Season of Discovery range last. This is the query's only MIN or MAX, so the bare columns (icon
-			-- and quality among them) come from its row.
-			COALESCE(MIN(
+			-- the Season of Discovery range last, of the items that may name the enchant. 0 where none may. This
+			-- is the query's only MIN or MAX, so the bare columns (icon and quality among them) come from its row.
+			COALESCE(MIN(CASE WHEN ` + naming + ` THEN
 				CASE WHEN ` + sodItemID("ixie.ItemID") + ` THEN 2000000000 ELSE 0 END
 				+ CASE WHEN isp.ID IS NULL THEN 1000000000 ELSE 0 END
 				+ ixie.ItemID
-			) % 1000000000, 0) as ItemId,
+			END) % 1000000000, 0) as ItemId,
 			sie.RequiredSkillID as professionId,
 			sie.Effect as Effect,
 			sie.EffectPointsMin as EffectPoints,
@@ -551,8 +578,16 @@ func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchan
 					JOIN ItemSparse lisp ON lisp.ID = lixie.ItemID
 				WHERE lie.SpellID = se.SpellID AND NOT ` + sodItemID("lixie.ItemID") + `
 			), '') ELSE '' END AS ItemClassMasks,
-			COALESCE(it.IconFileDataID, 0),
-			COALESCE(isp.OverallQualityID, 1),
+			-- The named item's icon and quality. An enchant a scroll carries that names no item takes its apply
+			-- spell's icon.
+			COALESCE(
+				CASE WHEN ` + naming + ` THEN it.IconFileDataID END,
+				CASE WHEN ` + scrollCarries("se.SpellID") + ` THEN (
+					SELECT sm.SpellIconFileDataID FROM SpellMisc sm WHERE sm.SpellID = se.SpellID ORDER BY sm.DifficultyID LIMIT 1
+				) END,
+				0
+			),
+			COALESCE(CASE WHEN ` + naming + ` THEN isp.OverallQualityID END, 1),
 			COALESCE(sla.SkillLine, 0) as RequiredProfession,
 			COALESCE(sie.Name_lang, ""),
 			COALESCE(sie.Flags, 0) AS SpellItemEnchantmentFlags,
@@ -925,12 +960,11 @@ func notPlaceholderItemName(column string) string {
 	return column + ` NOT LIKE '%[PH]%'`
 }
 
-// The items the consumable catalogue is built from, over Item as i and ItemSparse as s. Every
-// Consumable-class item but the permanent enhancements of subclass 6, which the enchant table
-// carries; the Trade Goods explosives; and any item whose on-use shares the explosives' category or
-// casts a temporary enchant (Effect 54, or the imbue Effect 360, as IsTemporaryEnchantEffect reads
-// it), whatever class the game files put it under: Crystal Charge 11566 is a Quest item. The item
-// has to state an on-use spell, and one that also teaches a spell is an Engrave rune rather than a
+// The items the consumable catalogue is built from, over Item as i and ItemSparse as s: every Consumable-class item
+// but the permanent enhancements of subclass 6, which the enchant table carries, the Trade Goods explosives, and any
+// item whose on-use shares the explosives' category or casts a temporary enchant (Effect 54, or the imbue Effect 360,
+// as IsTemporaryEnchantEffect reads it), whatever class the game files put it under: Crystal Charge 11566 is a Quest
+// item. The item has to state an on-use spell, and one that also teaches a spell is an Engrave rune rather than a
 // consumable. Test, QA, UNUSED, placeholder ([PH]) and deprecated ([DEP]) names are left out.
 func ConsumableItemFilter() string {
 	onUse := func(condition string) string {
@@ -1029,7 +1063,7 @@ func LoadAndWriteConsumables(dbHelper *DBHelper, inputsDir string) ([]dbc.Consum
 
 // Items that share a display name, who may use them (class, race, skill and world event) and their item
 // effect rows are one consumable, whatever their level, binding, price or flags: Minor Healing Potion
-// 287966 is 118. An id the catalogue or ConsumableOverrides names stays and its unnamed twins go; among
+// 287966 is 118. An id the catalogue or ConsumableOverrides names stays and its unnamed twins go. Among
 // unnamed twins the lowest id stays. An item naming an item effect row the game files lack has no twin.
 func mergeIdenticalConsumables(dbHelper *DBHelper, consumables []dbc.Consumable, catalogued []int32) ([]dbc.Consumable, error) {
 	effects, err := LoadRows(dbHelper.db, itemEffectsQuery, ScanItemEffect)
@@ -1755,7 +1789,7 @@ ORDER BY x.TraitNodeID, sl.DisplayName_lang
 			kept = append(kept, candidate.Node)
 		}
 
-		// The tab name is the skill line most of its nodes belong to; single
+		// The tab name is the skill line most of its nodes belong to. Single
 		// nodes can be listed under a second skill line (pet abilities, spells
 		// shared between specs) and must not rename the tab.
 		tabNames := make([]string, len(origins))
@@ -2301,7 +2335,7 @@ func ScanRepItems(rows *sql.Rows) (itemID int, factionName string, ds *proto.Rep
 	}
 
 	// A side's faction names that side's races in its first race mask (the other side starts Hated in the
-	// second); a first mask naming races of both sides is every race's faction.
+	// second). A first mask naming races of both sides is every race's faction.
 	rep.FactionId = factionOfRaceMask(reputationRaceMask)
 
 	rep.RepLevel = dbc.GetRepLevel(minReputation)
@@ -2444,6 +2478,16 @@ func LoadDungeonZoneIDs(dbHelper *DBHelper) (map[int32]bool, error) {
 		WHERE ID IN (SELECT AreaTableID FROM Map WHERE InstanceType = 1)
 		OR ContinentID IN (SELECT ID FROM Map WHERE InstanceType = 1)
 	`, "dungeon zones")
+}
+
+// The instance type of each area: that of the Map naming it in AreaTableID or of its ContinentID's Map, the higher of
+// the two. Onyxia's Lair and Blackrock Depths sit on a continent and are named by their instance's Map.
+func LoadAreaInstanceTypes(dbHelper *DBHelper) (map[int32]int32, error) {
+	return loadIDMap(dbHelper, `
+		SELECT at.ID, MAX(Map.InstanceType) FROM AreaTable AS at
+		JOIN Map ON at.ID = Map.AreaTableID OR at.ContinentID = Map.ID
+		GROUP BY at.ID
+	`, "area instance types")
 }
 
 // The item ids the ItemSet rows list as their sets' pieces.

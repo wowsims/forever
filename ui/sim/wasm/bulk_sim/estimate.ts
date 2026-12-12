@@ -2,7 +2,7 @@ import { ceilDiv } from '../../utils/sums';
 import { ROUND_BLOCK_ITERATIONS } from '../rounds_constants_auto_gen';
 import { BULK_RANKING_MIN_COMPARE_ITERATIONS, BULK_RANKING_RESULT_FLOOR_ITERATIONS, BULK_RANKING_TOP_RESULT_ITERATIONS } from './constants_auto_gen';
 
-// L(n), the most candidates the ranking keeps live at n iterations; every candidate before the first look.
+// L(n), the most candidates the ranking keeps live at n iterations. Before the first look it is every candidate.
 const rankingCeiling = (candidateCount: number, topResults: number, iterations: number): number => {
 	const least = topResults + Math.max(topResults, 5);
 	if (iterations <= 0) return Math.max(least, candidateCount);

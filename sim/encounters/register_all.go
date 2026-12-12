@@ -22,31 +22,6 @@ func fractionOfFight(seconds float64) float64 {
 	return seconds / planBaseSeconds
 }
 
-// A level-63 boss with a level-63 creature's armor and health from ExpectedStat, the health times 300 for a boss
-// (4763 x 300). The swings hit with Chromaggus's MinBaseDamage.
-func bossTarget(id int32, name string, damageSpread float64) *proto.Target {
-	return &proto.Target{
-		Id:        id,
-		Name:      name,
-		Level:     63,
-		MobType:   proto.MobType_MobTypeUnknown,
-		TankIndex: 0,
-
-		Stats: stats.Stats{
-			stats.Health:      1_428_900,
-			stats.Armor:       3731,
-			stats.AttackPower: 320,
-		}.ToProtoArray(),
-
-		SpellSchool:   proto.SpellSchool_SpellSchoolPhysical,
-		SwingSpeed:    2,
-		MinBaseDamage: 2601,
-		DamageSpread:  damageSpread,
-		ParryHaste:    true,
-		CanCrush:      true,
-	}
-}
-
 func addMovementEncounter() {
 	core.AddPresetEncounter("Movement", []string{
 		"Default/Raid Target",
@@ -100,7 +75,28 @@ func addDynamicAddsEncounter() {
 func AddDefaultPresetEncounter() {
 	core.AddPresetTarget(&core.PresetTarget{
 		PathPrefix: "Default",
-		Config:     bossTarget(31146, "Raid Target", 0.5),
+		Config: &proto.Target{
+			Id:      31146,
+			Name:    "Raid Target",
+			Level:   63,
+			MobType: proto.MobType_MobTypeUnknown,
+
+			// A level-63 creature's armor and health from ExpectedStat, the health times 300 for a boss
+			// (4763 x 300). MinBaseDamage is Lord Valthalak's largest swing before armor times 1.8, the
+			// raid boss estimate: 3478 x 1.8 (EV-0275).
+			Stats: stats.Stats{
+				stats.Health:      1_428_900,
+				stats.Armor:       3731,
+				stats.AttackPower: 320,
+			}.ToProtoArray(),
+
+			SpellSchool:   proto.SpellSchool_SpellSchoolPhysical,
+			SwingSpeed:    2,
+			MinBaseDamage: 6260,
+			DamageSpread:  0.5,
+			ParryHaste:    true,
+			CanCrush:      true,
+		},
 	})
 	core.AddPresetEncounter("Raid Target", []string{
 		"Default/Raid Target",

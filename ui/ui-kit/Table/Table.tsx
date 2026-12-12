@@ -14,8 +14,8 @@ export interface TableProps extends Omit<ComponentPropsWithoutRef<'table'>, 'cla
 	 */
 	variant?: 'default' | 'plain' | 'rows' | 'muted';
 	/**
-	 * `sm` sets the header and cell text to the small content size; `xs` sets the cells to the extra-small size and the
-	 * header to a muted caption a size below; the default inherits the surrounding text.
+	 * `sm` sets the header and cell text to the small content size. `xs` sets the cells to the extra-small size and the
+	 * header to a muted caption a size below. The default inherits the surrounding text.
 	 */
 	size?: 'default' | 'sm' | 'xs';
 	/** The first and last cell of every row drop their outer padding, so the row's content runs edge to edge. */

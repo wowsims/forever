@@ -10,7 +10,7 @@ export const DEFAULT_ACTION_CATEGORY = 3;
 // `SpellID:` literal in sim/**/*.go, an id the game files' spellIcons table knows, a reference in
 // ui/*.ts(x), or one in a committed ui/ JSON. Spells register under a rank id (Arcane Shot is
 // 27019 here, not 3044). Flat Record<number, number> keyed by anyId(), so an OtherAction id and a
-// spellId of the same numeric value are indistinguishable; safe only because OtherAction values
+// spellId of the same numeric value are indistinguishable. That is safe only because OtherAction values
 // are small and spell ids are large.
 export const rotationCategoryOverrides: Record<number, number> = {
 	[OtherAction.OtherActionMove]: 0,

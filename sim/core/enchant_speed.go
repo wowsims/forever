@@ -15,31 +15,31 @@ func (character *Character) registerEquipSpeedAuras() {
 	for i := range character.Equipment {
 		slot := proto.ItemSlot(i)
 		equipped := &character.Equipment[i]
-		character.registerSpeedAura(slot, "Item", equipped.ID, equipped.PseudoStats, true, registerItem)
-		character.registerSpeedAura(slot, "Enchant", equipped.Enchant.EffectID, equipped.Enchant.PseudoStats, true, registerEnchant)
-		character.registerSpeedAura(slot, "Temporary Enchant", equipped.TempEnchant, equipped.TempEnchantPseudoStats, true, registerEnchant)
-		character.registerSpeedAura(slot, "Weapon Imbue", equipped.WeaponImbue, equipped.WeaponImbuePseudoStats, true, registerEnchant)
+		character.registerSpeedAura(slot, "Item", equipped.ID, equipped.PseudoStats, CharacterBuildPhaseGear, registerItem)
+		character.registerSpeedAura(slot, "Enchant", equipped.Enchant.EffectID, equipped.Enchant.PseudoStats, CharacterBuildPhaseGear, registerEnchant)
+		character.registerSpeedAura(slot, "Temporary Enchant", equipped.TempEnchant, equipped.TempEnchantPseudoStats, CharacterBuildPhaseConsumes, registerEnchant)
+		character.registerSpeedAura(slot, "Weapon Imbue", equipped.WeaponImbue, equipped.WeaponImbuePseudoStats, CharacterBuildPhaseConsumes, registerEnchant)
 		if !character.ItemSwap.IsEnabled() {
 			continue
 		}
 
 		swapped := &character.ItemSwap.unEquippedItems[i]
 		if swapped.ID != equipped.ID {
-			character.registerSpeedAura(slot, "Item", swapped.ID, swapped.PseudoStats, false, registerItem)
+			character.registerSpeedAura(slot, "Item", swapped.ID, swapped.PseudoStats, CharacterBuildPhaseNone, registerItem)
 		}
 		if swapped.Enchant.EffectID != equipped.Enchant.EffectID {
-			character.registerSpeedAura(slot, "Enchant", swapped.Enchant.EffectID, swapped.Enchant.PseudoStats, false, registerEnchant)
+			character.registerSpeedAura(slot, "Enchant", swapped.Enchant.EffectID, swapped.Enchant.PseudoStats, CharacterBuildPhaseNone, registerEnchant)
 		}
 		if swapped.TempEnchant != equipped.TempEnchant {
-			character.registerSpeedAura(slot, "Temporary Enchant", swapped.TempEnchant, swapped.TempEnchantPseudoStats, false, registerEnchant)
+			character.registerSpeedAura(slot, "Temporary Enchant", swapped.TempEnchant, swapped.TempEnchantPseudoStats, CharacterBuildPhaseNone, registerEnchant)
 		}
 		if swapped.WeaponImbue != equipped.WeaponImbue {
-			character.registerSpeedAura(slot, "Weapon Imbue", swapped.WeaponImbue, swapped.WeaponImbuePseudoStats, false, registerEnchant)
+			character.registerSpeedAura(slot, "Weapon Imbue", swapped.WeaponImbue, swapped.WeaponImbuePseudoStats, CharacterBuildPhaseNone, registerEnchant)
 		}
 	}
 }
 
-func (character *Character) registerSpeedAura(slot proto.ItemSlot, kind string, id int32, pseudoStats []float64, activeAtStart bool,
+func (character *Character) registerSpeedAura(slot proto.ItemSlot, kind string, id int32, pseudoStats []float64, buildPhase CharacterBuildPhase,
 	register func(int32, *Aura, []proto.ItemSlot)) {
 	if melee, ranged, cast := hastePercents(pseudoStats); melee == 0 && ranged == 0 && cast == 0 {
 		return
@@ -47,10 +47,10 @@ func (character *Character) registerSpeedAura(slot proto.ItemSlot, kind string, 
 
 	aura := character.GetOrRegisterAura(Aura{
 		Label:      fmt.Sprintf("%s %d Speed (%s)", kind, id, slot),
-		BuildPhase: Ternary(activeAtStart, CharacterBuildPhaseGear, CharacterBuildPhaseNone),
+		BuildPhase: buildPhase,
 		Duration:   NeverExpires,
 	})
-	if activeAtStart {
+	if buildPhase != CharacterBuildPhaseNone {
 		aura = MakePermanent(aura)
 	}
 	register(id, aura.AttachHastePseudoStats(pseudoStats), []proto.ItemSlot{slot})

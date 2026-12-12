@@ -11,7 +11,7 @@ export interface HeaderButtonProps {
 	tooltipId?: string;
 	/** Kept in the header but not displayed, so the header's element count stays the same. */
 	hidden?: boolean;
-	/** Renders as `aria-pressed`; the hide eye sets it while its item is hidden. */
+	/** Renders as `aria-pressed`. The hide eye sets this prop while its item is hidden. */
 	pressed?: boolean;
 	onClick?: () => void;
 }

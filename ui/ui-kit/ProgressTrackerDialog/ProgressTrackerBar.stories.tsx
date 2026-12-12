@@ -39,7 +39,7 @@ export const TargetPrecisionStarting: Story = {
 	args: { title: undefined, progress: undefined, pulse: true, readout: 'calculating' },
 };
 
-/** The fill glides from one report to the next; with reduced motion it steps. */
+/** The fill glides from one report to the next. With reduced motion it steps. */
 export const Moving: Story = {
 	args: { title: 'Running' },
 	render: args => <MovingBar {...args} />,

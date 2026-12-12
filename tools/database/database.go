@@ -33,7 +33,8 @@ func EnchantToDBKey(enchant *proto.UIEnchant) EnchantDBKey {
 // Whether an enchant in db.json survives the global filters: a Season of Discovery item, or a
 // deny-list, template, test or QA name drops it.
 func KeepEnchant(enchant *proto.UIEnchant) bool {
-	// Every Season of Discovery enchant carrier lies in the range; items use ItemDenyList instead because kept items also sit inside it.
+	// Every Season of Discovery enchant carrier lies in the range. Items use ItemDenyList instead because kept items also
+	// sit inside it.
 	if enchant.ItemId >= sodItemIDMin && enchant.ItemId <= sodItemIDMax {
 		return false
 	}
@@ -269,6 +270,10 @@ func (db *WowDatabase) ToUIProto() *proto.UIDatabase {
 		}
 		if v1.Type != v2.Type {
 			return int(v1.Type - v2.Type)
+		}
+		// The UI equips the first row of an effect id, so the one phase 1 holds comes before an Unknown one.
+		if v1.Phase != v2.Phase {
+			return int(v1.Phase - v2.Phase)
 		}
 		if v1.SpellId != v2.SpellId {
 			return int(v1.SpellId - v2.SpellId)

@@ -16,7 +16,7 @@ gear:
   head       coif_of_the_five_thunders_ilvl60 + arcanum_of_focus
   neck       nacreous_shell_necklace + necklace_spell_power
   shoulder   pauldrons_of_the_five_thunders_ilvl65
-  back       arcanoweave_cloak + cloak_subtlety
+  back       arcanoweave_cloak
   chest      robes_of_dark_summons + mystic_rugged_armor_kit
   wrist      bindings_of_the_five_thunders_ilvl65 + bracer_greater_spellpower
   hands      gauntlets_of_the_five_thunders_ilvl55 + gloves_natural_power
@@ -71,6 +71,8 @@ encounter:
       swing_speed=2,
       parry_haste,
       can_crush)
+  area_types forest_grassland, mountainous
+  zone_id 16597 // Hyjal Summit
 
 apl:
   var ${Single Target} = number_targets == 1

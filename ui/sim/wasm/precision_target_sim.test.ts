@@ -252,7 +252,7 @@ describe('runPrecisionTargetSim', () => {
 		await vi.waitFor(() => expect(onProgress).toHaveBeenCalledTimes(beforeDecision + 1));
 		clock.mockRestore();
 
-		// The pool's rule projects 2200; block 2's 40 counts as it ran, at the averages it reported.
+		// The pool's rule projects 2200. Block 2's 40 counts as it ran, at the averages it reported.
 		expect(onProgress.mock.calls.at(-1)![0]).toMatchObject({
 			completedIterations: 240,
 			totalIterations: 2200,

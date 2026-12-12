@@ -153,7 +153,7 @@ describe('Player.getRandomSuffixes', () => {
 });
 
 describe('Player.getBestRandomSuffix', () => {
-	// Each suffix rated at the EP the map gives its id; the item's random property points are 16.
+	// Each suffix rated at the EP the map gives its id. The item's random property points are 16.
 	const bestOf = (epById: Record<number, number>) => {
 		const ratedAt: number[] = [];
 		const best = Player.prototype.getBestRandomSuffix.call(

@@ -122,7 +122,7 @@ func (warrior *Warrior) registerEnrage() {
 
 	warrior.EnrageAura = warrior.GetOrRegisterAura(spelldata.AuraConfig(enrageBuff))
 
-	// The sim's only Enrage buff spell states a flat 10; the percentage per rank is the talent's own
+	// The sim's only Enrage buff spell states a flat 10. The percentage per rank is the talent's own
 	// ladder, which is what 12317's tooltip reads as $m1%.
 	warrior.EnrageAura.AttachMultiplicativePseudoStatBuff(
 		&warrior.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical],
@@ -159,11 +159,11 @@ func (warrior *Warrior) registerFlurry() {
 		return
 	}
 
-	// The haste is the talent's 10% per point; the buff's flat 30% does not apply.
+	// The haste is the talent's 10% per point. The buff's flat 30% does not apply.
 	flurryAura := warrior.RegisterAura(spelldata.AuraConfig(flurryBuff)).
 		AttachMultiplyMeleeSpeed(spellData.Flurry.MultiplierAt(warrior.Talents.Flurry))
 
-	// Charge use in EV-0054, EV-0138, EV-0140. The talent's proc flags reach ranged and spell hits too; the
+	// Charge use in EV-0054, EV-0138, EV-0140. The talent's proc flags reach ranged and spell hits too. The
 	// tooltip says a melee critical strike, so the mask stays ProcMaskMelee. firstHit runs before the crit
 	// branch: a Heroic Strike or Cleave uses its one charge on its first hit, so a cast whose first hit crits
 	// ends with every charge.
@@ -407,7 +407,7 @@ func (warrior *Warrior) registerImprovedWhirlwind() {
 		return
 	}
 
-	// The cooldown comes off the talent; the damage to the closest enemy is the dummy whirlwind.go reads.
+	// The cooldown comes off the talent. The damage to the closest enemy is the dummy whirlwind.go reads.
 	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedWhirlwind.Rank(warrior.Talents.ImprovedWhirlwind))
 }
 

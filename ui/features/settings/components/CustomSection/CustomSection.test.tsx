@@ -3,7 +3,7 @@ import type { CustomSection as CustomSectionConfig } from '@sim/spec_config';
 import { act, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The real source selects from a zustand store on `player.sim`; the source is stubbed and driven
+// The real source selects from a zustand store on `player.sim`. The source is stubbed and driven
 // directly.
 const source = vi.hoisted(() => {
 	const listeners = new Set<() => void>();

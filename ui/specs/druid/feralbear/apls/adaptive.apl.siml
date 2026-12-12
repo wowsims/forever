@@ -23,6 +23,7 @@ simple: cooldowns(hp_percent_for_defensives=0.4)
 prepull:
   -10s cast enrage
   -33s item_swap(swap1) if spell(item.manual_crowd_pummeler).is_known
+  -0.15s cast maul
   -0.01s item_swap(main) if not active_item_swap_set(swap1)
 
 priority:

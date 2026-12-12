@@ -4,7 +4,7 @@ import { type Ref, useImperativeHandle, useState } from 'react';
 
 export interface ProgressStepListProps {
 	labels: ReadonlyArray<string>;
-	/** 0-based step being run; the ones before it are done. */
+	/** 0-based step being run. The ones before it are done. */
 	running: number;
 }
 

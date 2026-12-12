@@ -17,7 +17,7 @@ const LABELS: Record<AplClipKind, { item: string; places: string; name?: string 
 	variable: { item: 'rotation_tab.apl.variables.name', places: 'rotation_tab.apl.tabs.variables', name: 'rotation_tab.apl.variables.attributes.name' },
 };
 
-/** Writes the item to the clipboard and toasts; a write that cannot land leaves the text in a toast for a manual copy. */
+/** Writes the item to the clipboard and toasts. A write that cannot land leaves the text in a toast for a manual copy. */
 export const copyAplClip = (clip: AplClip) => {
 	if (!clip.item) return;
 	void writeToClipboard(aplClipToText(clip)).then(written => {
@@ -44,7 +44,7 @@ export interface AplPaste {
 	/** For the paste button: reads the clipboard, or opens `textDialog` when the page cannot. */
 	paste: () => void;
 	textDialog: AplPasteDialogProps;
-	/** Opens for a pasted group or variable, filled with the next free name; an action never opens it. */
+	/** Opens for a pasted group or variable, filled with the next free name. An action never opens it. */
 	nameDialog: AplNameDialogProps;
 }
 

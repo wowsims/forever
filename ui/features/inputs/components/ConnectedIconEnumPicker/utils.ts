@@ -15,6 +15,6 @@ export const iconEnumPickerShown = <ModObject, T>(config: IconEnumPickerConfig<M
 export const valuePicked = <ModObject>(config: PickerConfig<ModObject>, value: unknown): boolean =>
 	'values' in config ? !config.equals(value, config.zeroValue) : !!Number(value);
 
-/** Whether the input holds a pick, read off the mod object; a multi icon holds one while any of its inputs does. */
+/** Whether the input holds a pick, read off the mod object. A multi icon holds one while any of its inputs does. */
 export const inputPicked = <ModObject>(config: PickerConfig<ModObject>, modObject: ModObject): boolean =>
 	'inputs' in config ? config.inputs.some(input => inputPicked(input, modObject)) : valuePicked(config, config.getValue(modObject));

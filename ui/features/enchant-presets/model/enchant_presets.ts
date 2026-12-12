@@ -6,7 +6,7 @@ import { bulkState, patchBulkState, storeBulkBuildEnchantPresets, storeEnchantPr
 
 export type EnchantPresetNameProblem = 'empty' | 'duplicate';
 
-// Finger1 stands for both fingers. Main Hand holds the weapon enchants, which go to both hands; Off Hand
+// Finger1 stands for both fingers. Main Hand holds the weapon enchants, which go to both hands. Off Hand
 // holds the shield and held-in-off-hand enchants.
 export const ENCHANT_PRESET_SLOTS: readonly ItemSlot[] = [
 	ItemSlot.ItemSlotHead,

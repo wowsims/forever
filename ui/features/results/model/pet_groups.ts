@@ -4,7 +4,7 @@ import { bucket } from '@sim/utils/collections';
 
 /**
  * A player's action groups, then its pets'. A pet summoned by one of the player's spells goes under
- * that spell as one row; any other pet is a group of its own.
+ * that spell as one row. Any other pet is a group of its own.
  */
 export const groupActionsWithPets = (player: UnitMetrics, actionsOf: (unit: UnitMetrics) => Array<ActionMetrics>): Array<Array<ActionMetrics>> => {
 	const groups = ActionMetrics.groupById(actionsOf(player));

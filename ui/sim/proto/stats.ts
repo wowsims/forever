@@ -198,7 +198,7 @@ export class UnitStat {
 		}
 	}
 
-	// The stored weight of a rating is per rating point and of a percent pseudo-stat per percentage point; a rating
+	// The stored weight of a rating is per rating point and of a percent pseudo-stat per percentage point. A rating
 	// with a percent (hit, crit, haste, expertise, dodge, parry, block) shows per percentage point, so its shown
 	// weight is the stored one times the rating points one percent takes. Every other stat shows as stored.
 	private epShownScale(): number {
@@ -347,7 +347,7 @@ const RATING_WEIGHTED_PERCENT_PSEUDO_STATS = new Map<PseudoStat, { root: Stat; p
 
 // The melee, ranged and spell percents one hit, crit or haste rating raises together, at perPercent rating
 // per percent point. Each percent's weight measures its own channel alone: melee attacks, ranged attacks or
-// spells. RatingChannelTable in sim/core/unit.go is the back end's copy of the same channels; the two are
+// spells. RatingChannelTable in sim/core/unit.go is the back end's copy of the same channels, and the two are
 // kept in sync by hand.
 const RATING_CHANNELS = new Map<Stat, { channels: [PseudoStat, PseudoStat, PseudoStat]; perPercent: number }>([
 	[
@@ -380,7 +380,8 @@ export const epChannelsOf = (displayStats: ReadonlyArray<UnitStat>): PseudoStat[
 	displayStats.flatMap(stat => (stat.isPseudoStat() && CHANNEL_PSEUDO_STATS.has(stat.getPseudoStat()) ? [stat.getPseudoStat()] : []));
 
 // Whether a channel percent the weights leave at 0 may fall back to its rating's weight: where the spec shows it, or
-// where it shows none of that rating's channels. ChannelHasEPFallback in sim/core/unit.go is the back end's copy; the two are kept in sync by hand.
+// where it shows none of that rating's channels. ChannelHasEPFallback in sim/core/unit.go is the back end's copy, and
+// the two are kept in sync by hand.
 const channelHasEPFallback = (channels: ReadonlyArray<PseudoStat>, pseudoStat: PseudoStat, epChannels: ReadonlyArray<PseudoStat>): boolean =>
 	epChannels.includes(pseudoStat) || !channels.some(channel => epChannels.includes(channel));
 

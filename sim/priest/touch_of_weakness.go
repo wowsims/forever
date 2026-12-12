@@ -6,7 +6,7 @@ import (
 )
 
 func (priest *Priest) registerTouchOfWeakness(_ int32, rank *spelldata.Spell) {
-	// The buff's trigger is a dummy; the tooltip names the rank's strike, which deals the damage and
+	// The buff's trigger is a dummy. The tooltip names the rank's strike, which deals the damage and
 	// weakens the attacker.
 	strikeRank := rank.Refs()[0]
 	strikeDamage := strikeRank.DamageEffect()

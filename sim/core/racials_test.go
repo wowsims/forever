@@ -172,7 +172,7 @@ func TestElunesLight(t *testing.T) {
 }
 
 // One-bit class flags in family, on the lowest bit that every mask in named sets and no mask in
-// unnamed sets; zero flags where no bit does.
+// unnamed sets, or zero flags if no bit does.
 func oneClassFlagBit(family int32, named, unnamed []ClassFlags) ClassFlags {
 	for word := range 4 {
 		for bit := range 32 {
@@ -715,7 +715,7 @@ func (fw *fakeDotWarlock) Initialize() {
 		},
 	})
 
-	// Both on the Eureka! channel mask and on its cost mask; only Drain Life is a channel.
+	// Both on the Eureka! channel mask and on its cost mask. Only Drain Life is a channel.
 	mods := eurekaMods(1259821)
 	onEurekaMasks := oneClassFlagBit(ClassSpellFamilies[proto.Class_ClassWarlock], []ClassFlags{mods.ChannelFlags, mods.CostFlags}, nil)
 	fw.DrainLife = fw.RegisterSpell(fakeWarlockDot(689, "Drain Life", onEurekaMasks, SpellFlagChanneled))
@@ -889,8 +889,8 @@ func TestTouchOfTheGraveIgnoresShadowModifiers(t *testing.T) {
 	}
 }
 
-// The drain heals the caster for the damage it dealt as a heal of its own, which the caster's healing taken
-// scales; its healing done, healing power and crit chance do not.
+// The drain heals the caster for its leech share of the damage it dealt as a heal of its own, which the
+// caster's healing taken scales. The caster's healing done, healing power and crit chance do not.
 func TestTouchOfTheGraveHealsForTheDamageDealt(t *testing.T) {
 	sim, fw, _ := setupTouchOfTheGraveWarlock(t)
 	target := fw.CurrentTarget
@@ -899,7 +899,7 @@ func TestTouchOfTheGraveHealsForTheDamageDealt(t *testing.T) {
 	if heal == nil {
 		t.Fatalf("Touch of the Grave's heal is not registered")
 	}
-	// The fake warlock has no stamina; it gets a 1000 pool, well below full so no heal overheals.
+	// The fake warlock has no stamina. It gets a 1000 pool, well below full so no heal overheals.
 	fw.AddStatDynamic(sim, stats.Health, 1000-fw.MaxHealth())
 	fw.RemoveHealth(sim, fw.CurrentHealth()-100)
 	fw.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: 100, stats.HealingPower: 1000})
@@ -915,8 +915,9 @@ func TestTouchOfTheGraveHealsForTheDamageDealt(t *testing.T) {
 	if dealt == 0 {
 		t.Fatalf("the drain dealt no damage, so the test proves nothing")
 	}
-	if !WithinToleranceFloat64(dealt*0.5, healed.TotalHealing, 1e-6) {
-		t.Errorf("the drain healed %.3f for %.3f damage dealt, want half under x0.5 healing taken", healed.TotalHealing, dealt)
+	share := touchOfTheGrave(1260201).HealShare
+	if !WithinToleranceFloat64(dealt*share*0.5, healed.TotalHealing, 1e-6) {
+		t.Errorf("the drain healed %.3f for %.3f damage dealt, want x%.2f of it under x0.5 healing taken", healed.TotalHealing, dealt, share)
 	}
 	if healed.Crits != 0 {
 		t.Errorf("the heal crit %d times, want never", healed.Crits)

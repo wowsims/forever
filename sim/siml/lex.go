@@ -11,7 +11,7 @@ import (
 	"unicode/utf8"
 )
 
-// The tokens and trivia of SIML text (SPEC.md §2). Offsets are byte offsets into the source; a diagnostic's
+// The tokens and trivia of SIML text (SPEC.md §2). Offsets are byte offsets into the source. A diagnostic's
 // column counts UTF-16 code units (lineMap).
 
 type tokenKind int
@@ -330,7 +330,7 @@ func scanString(src string, pos int) token {
 }
 
 // The first control character or escape that makes the string between open and close no JSON string, or an escape
-// of a lone surrogate, which names no character; nil when there is none.
+// of a lone surrogate, which names no character. It is nil when there is none.
 func badEscape(src string, open, close int) *tokenError {
 	for i := open + 1; i < close; i++ {
 		if src[i] < 0x20 {
@@ -483,8 +483,8 @@ func digits(src string, pos int) int {
 }
 
 // Where a literal whose number ends at pos ends: after %, or after a unit, with any number of number-and-unit pairs
-// between, when no letter, digit or _ follows; else at pos, the number alone. Only ms and m share a start, and m then
-// needs a digit, which the s is not, so the first unit that fits is the only one that can.
+// between, when no letter, digit or _ follows. Otherwise at pos, the number alone. Only ms and m share a start, and m
+// then needs a digit, which the s is not, so the first unit that fits is the only one that can.
 func suffixEnd(src string, pos int) (int, bool) {
 	ends := func(e int) bool { return e >= len(src) || !isIdentChar(src[e]) }
 	if strings.HasPrefix(src[pos:], "%") && ends(pos+1) {

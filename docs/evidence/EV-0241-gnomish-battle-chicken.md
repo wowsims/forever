@@ -32,14 +32,14 @@
 - Date: 2026-11-11 to 2026-11-30
 - Pull request: #1322
 
-The reports log neither the owner's use nor the summon. A life is one chicken's events from its first own event to its
-death, or to a 30 s gap with no event from or on it. Every timer runs from that first event, so it is a lower bound on
-the time since the summon. A counted life has 5 or more swings and at most 4 Chicken Fury casts, since one report
-(YLdrGB6ygJ3aqxkD) logs several chickens under one id; that leaves 216 lives and 4,265 swings. The chicken's level is
-its owner's (CombatantInfo talent points plus 9). A level 60 chicken carries 3566 armor, the level 60 creature armor,
-and the rows that name level 60 count those 93 lives. The swing damage is the reports' `unmitigatedAmount`. A hit
-carries its target's level in its resources; a miss, dodge or parry takes the level the target's other hits in the
-report carry.
+The reports log neither the owner's use nor the summon. A life is one chicken's events from its first own event. It ends
+at the chicken's death or at a 30 s gap with no event from or on it. Every timer runs from that first event, so it is a
+lower bound on the time since the summon. Count a life only with 5 or more swings and at most 4 Chicken Fury casts. The
+reason is that one report (YLdrGB6ygJ3aqxkD) logs several chickens under one id. That leaves 216 lives and 4,265 swings.
+Take the chicken's level as its owner's (CombatantInfo talent points plus 9). A level 60 chicken carries 3566 armor, the
+level 60 creature armor, and the rows that name level 60 count those 93 lives. Take the swing damage from the reports'
+`unmitigatedAmount`. A hit carries its target's level in its resources. Give a miss, dodge or parry the level the
+target's other hits in the report carry.
 
 | Reading       | Measured                                                                                                                                                                                                                                                                                                                                | Sim (level 60)                                                       |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -53,10 +53,11 @@ report carry.
 | Deaths        | 52 of the 216 lives end in the chicken's death, 35 of the 93 at level 60, first own event to the death median 20.6 s at level 60 (11.9 to 43.0 between quartiles)                                                                                                                                                                       | none: nothing in the sim damages a guardian, so it stays up 90 s     |
 
 Chicken Fury's damage effect is a flat 100: its tooltip says "%", and the in-Fury hits read 101 where 1 plus 100% would
-read 2. The first-cast fits are lower bounds read as uniform draws from the summon: half of Battle Squawk's first casts
-come by 7.3 s and nine in ten by 15.3 s, and Chicken Fury's by 12.9 and 28.5 s. Long gaps between two Fury casts come
-with pauses in the swings, when the chicken stood idle or had no target. Why 93 of the owner's Battle Squawks ended
-before 240 s the reports do not say, since they hold neither the owner's deaths nor where logging stopped.
+read 2. The first-cast fits are lower bounds read as uniform draws from the summon. Half of Battle Squawk's first casts
+come by 7.3 s and nine in ten by 15.3 s. Half of Chicken Fury's come by 12.9 s and nine in ten by 28.5 s. Long gaps
+between two Fury casts come with pauses in the swings, when the chicken stood idle or had no target. The reports do not
+say why 93 of the owner's Battle Squawks ended before 240 s. They hold neither the owner's deaths nor where logging
+stopped.
 
 ## Attack table
 
@@ -69,5 +70,5 @@ Per cent of the swings of a level 60 chicken by the target's level, every swing,
 | 61           | 116    | 69.0 | 0    | 16.4     | 7.8  | 5.2   | 1.7   | 0     |
 | 62           | 153    | 56.9 | 0    | 27.5     | 6.5  | 9.2   | 0     | 0     |
 
-The sim's chicken swings on the table of Book of the Dead's skeleton, a level 60 guardian from behind with no glancing
-blows of its own, whose sim rows are in EV-0217 §Attack table.
+The sim's chicken swings on the table of Book of the Dead's skeleton. That skeleton is a level 60 guardian from
+behind with no glancing blows of its own. The sim rows are in EV-0217 §Attack table.

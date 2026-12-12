@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import { familyState, itemVersusChips, mobTypeState, namesVersus } from './versus_state';
 
-// VersusChips.test.tsx covers the on, partial and off states through the rendered chips; these cases are the ones a chip cannot show.
+// VersusChips.test.tsx covers the on, partial and off states through the rendered chips. These cases are the ones a
+// chip cannot show.
 const target = (mobType: MobType, creatureFamily = CreatureFamily.CreatureFamilyUnknown) => Target.create({ mobType, creatureFamily });
 
 describe('mobTypeState', () => {

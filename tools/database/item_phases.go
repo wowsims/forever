@@ -18,7 +18,7 @@ const (
 )
 
 // The raids phase 1 opens and the ones whose reputation it holds back, each with the factions that reputation comes
-// from; a raid the game files hold no map for yet has map 0. Every raid not listed is Unknown.
+// from. A raid the game files hold no map for yet has map 0. Every raid not listed is Unknown.
 var raids = []struct {
 	mapID    int32
 	factions []int32
@@ -35,14 +35,35 @@ var raids = []struct {
 // badges are Unknown. The Abyssal Council's lords are summoned at wind stones not known to be open, so their drops are
 // Unknown, and with them A Humble Offering, which asks for their scepter. The invasion's rewards cost the runes and
 // insignias its mobs drop everywhere while it runs, so those items are Unknown whatever their sources say. Its bosses
-// spawn in their dungeons only while it runs, so their drops are Unknown.
+// spawn in their dungeons only while it runs, so their drops are Unknown. The Winter's Might formula belongs to Winter
+// Veil. Arcanum of Binding is an enchant no player is known to wear (EV-0282).
 var unknownItems = map[int32]bool{
-	20800: true, // Cenarion Logistics Badge.
-	20801: true, // Cenarion Tactical Badge.
-	20802: true, // Cenarion Combat Badge.
-	22484: true, // Necrotic Rune.
-	22523: true, // Insignia of the Dawn.
-	22524: true, // Insignia of the Crusade.
+	17725:  true, // Formula: Enchant Weapon - Winter's Might.
+	20800:  true, // Cenarion Logistics Badge.
+	20801:  true, // Cenarion Tactical Badge.
+	20802:  true, // Cenarion Combat Badge.
+	22484:  true, // Necrotic Rune.
+	22523:  true, // Insignia of the Dawn.
+	22524:  true, // Insignia of the Crusade.
+	282707: true, // Arcanum of Binding.
+}
+
+// The enchants no player is known to wear, by spell (EV-0282). Each has no source, or only a Season of Discovery formula.
+var unknownEnchantSpells = map[int32]bool{
+	435467:  true, // Enchant Weapon - Dismantle.
+	435901:  true, // Enchant Chest - Retricutioner.
+	463873:  true, // Enchant Shield - Law of Nature.
+	1213613: true, // Enchant Chest - Living Stats.
+	1217189: true, // Enchant Bracer - Spell Power.
+	1217203: true, // Enchant Bracer - Agility.
+	1219577: true, // Enchant Off-Hand - Superior Intellect.
+	1219578: true, // Enchant Off-Hand - Excellent Spirit.
+	1219581: true, // Enchant Shield - Excellent Stamina.
+	1220596: true, // Enchant Shield - Critical Strike.
+	1231124: true, // Enchant Weapon - Grand Crusader.
+	1231152: true, // Enchant 2H Weapon - Grand Arcanist.
+	1231163: true, // Enchant Weapon - Grand Sorcerer.
+	1232169: true, // Enchant 2H Weapon - Grand Inquisitor.
 }
 var unknownDropNpcs = map[int32]bool{
 	14682: true, // Sever.
@@ -92,7 +113,7 @@ func InferPhases(db *WowDatabase, inputs PhaseInputs) {
 			sources = append(sources, p.sources[int32(id)]...)
 		}
 		enchant.Phase = phase1
-		if p.allUnknown(sources) {
+		if unknownItems[enchant.ItemId] || unknownEnchantSpells[enchant.SpellId] || p.allUnknown(sources) {
 			enchant.Phase = unknownPhase
 		}
 	}

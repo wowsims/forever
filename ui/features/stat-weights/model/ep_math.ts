@@ -1,11 +1,10 @@
 import { StatWeightsResult, StatWeightsTargetMetric, StatWeightValues } from '@generated/proto/api';
 import { PseudoStat, Stat, UnitStats } from '@generated/proto/common';
-import { MELEE_HANDS } from '@sim/player/weapon_skill_groups';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import type { PrecisionSettings } from '@sim/settings/precision';
 import type { StatWeightsOptions } from '@sim/sim';
 
-import { EP_UNIT_STATS } from './ep_unit_stats';
+import { EP_UNIT_STATS, type EpStatSet } from './ep_unit_stats';
 
 export type EpRefStats = {
 	dps: Stat | undefined;
@@ -32,12 +31,14 @@ const normaliseEpValue = (refStat: Stat, values: StatWeightValues) => {
 
 export const calculateEp = (weights: StatWeightsResult, refStats: EpRefStats): StatWeightsResult => {
 	const result = StatWeightsResult.clone(weights);
+	// A metric the run dropped keeps the EPs of 0 the sim gave it.
+	const measured = (metric: StatWeightsTargetMetric) => !result.droppedMetrics.includes(metric);
 
 	if (refStats.dps !== undefined) {
-		normaliseEpValue(refStats.dps, result.dps!);
-		normaliseEpValue(refStats.dps, result.tps!);
+		if (measured(StatWeightsTargetMetric.StatWeightsTargetMetricDps)) normaliseEpValue(refStats.dps, result.dps!);
+		if (measured(StatWeightsTargetMetric.StatWeightsTargetMetricTps)) normaliseEpValue(refStats.dps, result.tps!);
 	}
-	if (refStats.heal !== undefined) {
+	if (refStats.heal !== undefined && measured(StatWeightsTargetMetric.StatWeightsTargetMetricHps)) {
 		normaliseEpValue(refStats.heal, result.hps!);
 	}
 	if (refStats.tank !== undefined) {
@@ -83,7 +84,7 @@ const targetMetrics = (displayMetrics: EpTargetMetrics): StatWeightsTargetMetric
 ];
 
 // An iteration count of 0 leaves the sim's own setting in charge. A target starts every stat at 1,000 iterations
-// whatever the count, and applies to the shown metrics' EP; with none shown, the sim targets DPS EP alone.
+// whatever the count, and applies to the shown metrics' EP. With none shown, the sim targets DPS EP alone.
 export const precisionRunOptions = (
 	{ precisionMode, iterations, target, maxIterationMultiplier }: PrecisionSettings,
 	displayMetrics: EpTargetMetrics,
@@ -103,12 +104,9 @@ export const epWeightsWithoutExcluded = (newWeights: Stats, oldWeights: Stats, {
 	return merged;
 };
 
-/** Stat weights skip a hand that holds no weapon, so a weapon skill the result has no step for keeps its old weight. */
-export const withUnmeasuredWeaponSkillsKept = (newWeights: Stats, oldWeights: Stats, result: StatWeightsResult): Stats =>
-	MELEE_HANDS.reduce(
-		(merged, { weaponSkill }) =>
-			result.stepAbove && UnitStat.fromPseudoStat(weaponSkill).getProtoValue(result.stepAbove) !== 0
-				? merged
-				: merged.withPseudoStat(weaponSkill, oldWeights.getPseudoStat(weaponSkill)),
-		newWeights,
+/** The old weights, with the new weight of each stat the run weighed. */
+export const withWeighedStats = (newWeights: Stats, oldWeights: Stats, { epStats, epPseudoStats }: EpStatSet): Stats =>
+	[...epStats.map(UnitStat.fromStat), ...epPseudoStats.map(UnitStat.fromPseudoStat)].reduce(
+		(merged, stat) => merged.withUnitStat(stat, newWeights.getUnitStat(stat)),
+		oldWeights,
 	);

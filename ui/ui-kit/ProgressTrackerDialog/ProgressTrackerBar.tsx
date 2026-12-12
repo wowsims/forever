@@ -17,7 +17,10 @@ export interface ProgressTrackerBarProps {
 	label?: string;
 	title?: string;
 	readout?: string;
-	/** The time left, on a line under the bar; null holds that line empty until there is an estimate. Omit for no line. */
+	/**
+	 * The time left, on a line under the bar. Null holds that line empty until there is an estimate. Omit for no
+	 * line.
+	 */
 	secondsRemaining?: number | null;
 	className?: ClassValue;
 	testId?: string;
@@ -35,7 +38,7 @@ export const ProgressTrackerBar = ({
 	className,
 	testId = 'progress-tracker-bar',
 }: ProgressTrackerBarProps) => {
-	// Only a rising fill glides; one that falls, as a new stage or a raised total sets it, jumps.
+	// Only a rising fill glides. One that falls, as a new stage or a raised total sets it, jumps.
 	const [fill, setFill] = useState({ progress, falls: false });
 	if (fill.progress !== progress) setFill({ progress, falls: (progress ?? 0) < (fill.progress ?? 0) });
 

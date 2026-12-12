@@ -221,7 +221,7 @@ func TestEveryPatternInsertsAValidRotation(t *testing.T) {
 			if !valid(t, names, apl) {
 				t.Errorf("%s does not print and read back as itself", p.ID)
 			}
-			// The sample spells are not registered, and the base's rows do nothing in particular; nothing else may show.
+			// The sample spells are not registered, and the base's rows do nothing in particular. Nothing else may show.
 			for _, f := range siml.Lint(rotationProto(t, apl)) {
 				if f.Severity != "info" {
 					t.Errorf("%s: %+v", p.ID, f)

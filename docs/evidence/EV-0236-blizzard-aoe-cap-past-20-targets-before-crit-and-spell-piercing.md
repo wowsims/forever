@@ -8,28 +8,37 @@
 - Date: 2026-11-29 13:34 to 22:46 and 2026-11-30 09:06 to 13:25, the player's local time
 - Pull request: #1306
 
-A tick is the hits of one tick spell, 1279949 for rank 6 or 1279976 for rank 1, that fall within 50 ms; the log writes
+A tick is the hits of one tick spell, 1279949 for rank 6 or 1279976 for rank 1, that fall within 50 ms. The log writes
 one tick over up to three adjacent milliseconds. Its targets are its damage lines. Each line states the amount dealt,
 the base amount before the crit and the piercing bonus, and the piercing bonus as a negative resisted amount. Every
 target of a tick shares one base amount, in all 6,685 ticks.
 
 The 2026-11-30 log holds 2,599 ticks, 2,026 of them on more than 20 targets and the largest on 103. Spell power stayed
-at 251, so the uncapped base is known: 146 + 0.042 × 251 = 156.54 for rank 6 and 24.5 + 0.042 × 251 = 35.04 for rank 1,
-each also under Frigid Power's 15% and under Frigid Power with a further 5% seen only while Ice Barrier is up. The base
-amount of every tick equals the uncapped base of one of those six states times min(1, 20 / targets), rounded down. The
-step falls between 20 and 21 targets: rank 6 deals 189 on 20 and 180 on 21.
+at 251, so the uncapped base is known:
+
+- Rank 6: 146 + 0.042 × 251 = 156.54.
+- Rank 1: 24.5 + 0.042 × 251 = 35.04.
+
+Each is also known under Frigid Power's 15%, and under Frigid Power with a further 5% seen only while Ice Barrier is up.
+The base amount of every tick equals the uncapped base of one of those six states times min(1, 20 / targets), rounded
+down. The step falls between 20 and 21 targets: rank 6 deals 189 on 20 and 180 on 21.
 
 The 2026-11-29 log holds 4,086 ticks with no evading target, 3,218 of them on more than 20 targets, 93 at most. Spell
 power changed with the gear worn, so the uncapped bases are the base amounts its ticks on 20 targets or fewer show.
-Every tick on more than 20 targets fits at least one of them under the same formula; the bases lie close together, so
-1,769 of the ticks fit more than one. Seven ticks with an evading target are left
-out; no tick in either log has a miss or a resist, so the logs do not show whether a target the tick misses counts.
+Every tick on more than 20 targets fits at least one of them under the same formula. The bases lie close together, so
+1,769 of the ticks fit more than one. Leave out the seven ticks with an evading target. No tick in either log has a miss
+or a resist, so the logs do not show whether a target the tick misses counts.
 
-The base amount a line states is rounded down; the amount dealt is not. A hit with no crit and no piercing bonus
-averages 1.003 times the unrounded capped amount, and a crit with no bonus 1.999 times it (Frost crits deal double
-under Ice Shards). On 93 targets the capped 40.65 lands as 40 or 41, as 44 or 45 with a 10% bonus, as 81 or 82 as a
-crit and as 97 as a crit with a 20% bonus. The rates do not move with the cap, in the 138,006 hits of the 2026-11-30
-log, where Spell Piercing stayed at 24:
+The base amount a line states is rounded down. The amount dealt is not. A hit with no crit and no piercing bonus
+averages 1.003 times the unrounded capped amount. A crit with no bonus averages 1.999 times it (Frost crits deal double
+under Ice Shards). On 93 targets the capped 40.65 lands as:
+
+- 40 or 41.
+- 44 or 45 with a 10% bonus.
+- 81 or 82 as a crit.
+- 97 as a crit with a 20% bonus.
+
+The rates do not move with the cap, in the 138,006 hits of the 2026-11-30 log, where Spell Piercing stayed at 24:
 
 | Targets in the tick | Hits   | Crit  | Piercing bonus of the capped base | Damage of the capped base |
 | ------------------- | ------ | ----- | --------------------------------- | ------------------------- |

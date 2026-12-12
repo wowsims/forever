@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -43,6 +43,49 @@ describe('MultiComboBox', () => {
 			expect(chip.getAttribute('aria-disabled')).toBe('true');
 		}
 		expect(screen.queryAllByRole('button', { name: 'Remove' })).toEqual([]);
+	});
+
+	it('shows a single pick in the field, swaps it on the next pick and keeps it when the field is emptied', async () => {
+		render(<Harness initial={[1]} single />);
+		const input = screen.getByTestId('multi-combo-box-input') as HTMLInputElement;
+		expect(input.value).toBe('Apple');
+
+		fireEvent.click(screen.getByTestId('multi-combo-box-trigger'));
+		expect(screen.getAllByRole('option')).toHaveLength(3);
+		fireEvent.change(input, { target: { value: 'che' } });
+		fireEvent.click(screen.getByRole('option'));
+		expect(input.value).toBe('Cherry');
+		expect(chips()).toEqual([]);
+
+		fireEvent.change(input, { target: { value: '' } });
+		expect(input.value).toBe('');
+		fireEvent.keyDown(input, { key: 'Escape' });
+		await waitFor(() => expect(input.value).toBe('Cherry'));
+	});
+
+	it('lists options under their headings and drops a heading the query leaves empty', () => {
+		const headed = () =>
+			within(screen.getByTestId('multi-combo-box-list'))
+				.getAllByRole('group')
+				.map(group => group.textContent);
+		render(
+			<Harness
+				single
+				values={[
+					{ name: 'Any', value: 0 },
+					{ name: 'Apple', value: 1, group: 'Fruit' },
+					{ name: 'Cherry', value: 3, group: 'Fruit' },
+					{ name: 'Almond', value: 4, group: 'Nuts' },
+				]}
+			/>,
+		);
+
+		fireEvent.click(screen.getByTestId('multi-combo-box-trigger'));
+		expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['Any', 'Apple', 'Cherry', 'Almond']);
+		expect(headed()).toEqual(['Any', 'FruitAppleCherry', 'NutsAlmond']);
+
+		fireEvent.change(screen.getByTestId('multi-combo-box-input'), { target: { value: 'che' } });
+		expect(headed()).toEqual(['FruitCherry']);
 	});
 });
 

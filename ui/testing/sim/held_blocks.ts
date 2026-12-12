@@ -33,7 +33,7 @@ export type HeldBlock = {
 	signals: SimSignals;
 	ended: boolean;
 	end: (result?: RaidSimResult) => void;
-	// Reports the block's finished iterations and its averages over them, as its sim's progress message does; the sums of
+	// Reports the block's finished iterations and its averages over them, as its sim's progress message does. The sums of
 	// squares default to every iteration at the average.
 	report: (completedIterations: number, dps?: number, hps?: number, dpsSumSq?: number, hpsSumSq?: number) => void;
 	// Sends the message a sim ends with, which carries its result and its whole count, ahead of the result itself.

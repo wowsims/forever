@@ -12,7 +12,7 @@ const host = (width: number, height: number) => {
 
 const mount = (width = 100, height = 50, owner = createRef<HTMLElement>()) => {
 	const view = renderHook(() => useHoverTooltip<string>(owner));
-	// The hook only positions the element it is given; nothing renders one for it.
+	// The hook only positions the element it is given. Nothing renders one for it.
 	view.result.current.ref.current = host(width, height);
 	return view;
 };

@@ -5,7 +5,7 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Rank 5 is the top rank the trainer teaches; Rank 6 comes from Manual of Revenge VI.
+// Rank 5 is the top rank the trainer teaches. Rank 6 comes from Manual of Revenge VI.
 var revengeTrainerRank = spellData.Revenge.Trained().Highest()
 var revengeBookRank = spellData.Revenge.BookRank()
 

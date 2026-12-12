@@ -7,7 +7,7 @@ import (
 )
 
 // The mana each rank's judgement grants attackers. It carries no rank subtext, so the pairing is
-// by hand; the restore the seal itself fires is the first spell its tooltip names.
+// by hand. The restore the seal itself fires is the first spell its tooltip names.
 var judgementOfWisdomManaIDs = map[int32]int32{1: 20268, 2: 20352, 3: 20353}
 
 // Seal of Wisdom
@@ -52,7 +52,7 @@ func (paladin *Paladin) registerSealOfWisdom(_ int32, rank *spelldata.Spell) {
 	}
 	procSpell := paladin.RegisterSpell(procConfig)
 
-	// The spell hears melee swings and abilities; its rate is an override.
+	// The spell hears melee swings and abilities. Its rate is an override.
 	trigger := spelldata.ProcTrigger(&paladin.Character, rank, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 		procSpell.Cast(sim, &paladin.Unit)
 	})

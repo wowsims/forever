@@ -72,7 +72,7 @@ const WILL_NOT_BE_IMPLEMENTED_WARNING = <WillNotBeImplementedWarning />;
 // Up to 2 decimals without trailing zeros.
 const formatRate = (rate: number): string => String(Math.round(rate * 100) / 100);
 
-// A measured rate and one the game files state show as a line; any other is a warning.
+// A measured rate and one the game files state show as a line. Any other is a warning.
 const isKnownRate = ({ status }: ProcRate): boolean => status === ProcRateStatus.ProcRateStatusMeasured || status === ProcRateStatus.ProcRateStatusGameFiles;
 
 // The sim's rate is stated where the gear has a single one: procs per minute for a ppm, a percent for a chance.
@@ -144,7 +144,12 @@ const WILL_NOT_BE_IMPLEMENTED_ITEMS: number[] = [];
 
 const TENTATIVE_IMPLEMENTATION_ITEMS: number[] = [];
 
-const ZumrahsVexingCaneNotice = () => <p className="mb-0">{i18n.t('gear_tab.item_notices.partial_item.zumrahs_vexing_cane')}</p>;
+const PartlyImplementedItem = ({ text }: { text: () => string }) => <p className="mb-0">{text()}</p>;
+
+const PARTLY_IMPLEMENTED_ITEMS = new Map<number, () => string>([
+	[18082, () => i18n.t('gear_tab.item_notices.partial_item.zumrahs_vexing_cane')], // The cane's zombie adds below 1 DPS (EV-0124).
+	[284042, () => i18n.t('gear_tab.item_notices.partial_item.eluvitor')],
+]);
 
 export const ITEM_NOTICES = new Map<number, ItemNoticeData>([
 	...WILL_NOT_BE_IMPLEMENTED_ITEMS.map((itemID): [number, ItemNoticeData] => [
@@ -159,7 +164,7 @@ export const ITEM_NOTICES = new Map<number, ItemNoticeData>([
 			[Spec.SpecUnknown]: TENTATIVE_IMPLEMENTATION_WARNING,
 		},
 	]),
-	[18082, { [Spec.SpecUnknown]: <ZumrahsVexingCaneNotice /> }], // The cane's zombie adds below 1 DPS (EV-0124).
+	...[...PARTLY_IMPLEMENTED_ITEMS].map(([itemID, text]): [number, ItemNoticeData] => [itemID, { [Spec.SpecUnknown]: <PartlyImplementedItem text={text} /> }]),
 	...[...MISSING_ITEM_EFFECTS].map(([itemID, tooltips]): [number, ItemNoticeData] => [itemID, missingEffectNotice('item', tooltips)]),
 ]);
 
@@ -357,7 +362,7 @@ export const registerSetBonusNotices = (db: Database) => {
 // Informational notices, shown behind an info icon rather than a warning.
 export const ITEM_INFO_NOTICES = new Map<number, ReactNode>();
 
-// Wowhead's tooltip shows the folded number; this names the area-only part.
+// Wowhead's tooltip shows the folded number. This names the area-only part.
 export const registerAreaStatsNotices = (db: Database) => {
 	for (const item of db.getAllItems()) {
 		const areaStats = item.scalingOptions?.[0]?.areaStats ?? [];

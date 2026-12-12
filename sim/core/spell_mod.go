@@ -512,7 +512,7 @@ const (
 	// Adds to spell.Cost.AdditivePercentModifier. +75% = 0.75
 	// Stacks additively with other mods of this kind: bucket = 1 + sum of mods.
 	// Applied on top of (multiplied with) SpellMod_PowerCost_Pct mods.
-	// For a cost change the sim states by hand that adds to others of its kind; a game files row
+	// For a cost change the sim states by hand that adds to others of its kind. A game files row
 	// takes SpellMod_PowerCost_Pct.
 	// Uses FloatValue
 	SpellMod_PowerCost_Pct_Add
@@ -643,7 +643,7 @@ const (
 	SpellMod_Range_Pct
 
 	// Will add the value to spell.DirectDamageMultiplierAdditive, which only direct hits and direct heals read.
-	// For a direct damage change the sim states by hand that adds to others of its kind; a game files
+	// For a direct damage change the sim states by hand that adds to others of its kind. A game files
 	// SPELLMOD_DAMAGE row takes SpellMod_DirectDamageDone_Pct.
 	// Uses FloatValue
 	SpellMod_DirectDamageDone_Flat
@@ -1322,7 +1322,7 @@ func removeFlatThreatBonusPercent(mod *SpellMod, spell *Spell) {
 	spell.ThreatAPCoefficient /= (1 + mod.floatValue)
 }
 
-// A dot belongs to the spell that ticks it, so every spell the mod names takes the value; the auras
+// A dot belongs to the spell that ticks it, so every spell the mod names takes the value. The auras
 // are shared between the ranks of a family and take it once each.
 func modDurationFlat(spell *Spell, value time.Duration, claim func(*Aura) bool) {
 	for _, dot := range spell.dots {

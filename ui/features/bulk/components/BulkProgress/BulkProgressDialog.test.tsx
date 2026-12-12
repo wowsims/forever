@@ -63,7 +63,7 @@ const tick = (progress: object) =>
 const runStep = (rows: object[], running: number, progress?: number) => tick(progressAt(rows, running, progress));
 
 const bodyRows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1);
-// The step columns' text; the status cell is read by role.
+// The step columns' text. The status cell is read by role.
 const cells = (row: HTMLElement) =>
 	within(row)
 		.getAllByRole('cell')

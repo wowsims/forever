@@ -1,7 +1,7 @@
 import { RaidSimResult } from '@generated/proto/api';
 import { describe, expect, it, vi } from 'vitest';
 
-// Resolving an ActionId goes to the item/spell database; every assertion here is about the text
+// Resolving an ActionId goes to the item/spell database. Every assertion here is about the text
 // around the id, so the log string stands in for the resolved action.
 vi.mock('../action_id', () => {
 	class ActionId {

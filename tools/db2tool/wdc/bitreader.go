@@ -50,7 +50,7 @@ func (r *bitReader) ReadUInt64(numBits int) uint64 {
 	return result
 }
 
-// ReadValue64 returns the raw (zero-extended) bits; the caller reinterprets
+// ReadValue64 returns the raw (zero-extended) bits. The caller reinterprets
 // them per the DBD-declared field type.
 func (r *bitReader) ReadValue64(numBits int) uint64 {
 	return r.ReadUInt64(numBits)

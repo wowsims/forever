@@ -23,7 +23,7 @@ func timeUntil(sim *Simulation, at time.Duration) time.Duration {
 	return max(at-sim.CurrentTime, 0)
 }
 
-// The current time while the target is active; else the time a downtime or its wave brings it in next, or
+// The current time while the target is active, else the time a downtime or its wave brings it in next, or
 // NeverExpires.
 func (target *Target) NextActiveAt(sim *Simulation) time.Duration {
 	if target.IsEnabled() {

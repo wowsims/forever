@@ -33,7 +33,7 @@ export const formatEncounterDuration = ({ duration, durationVariation }: Encount
 export const formatEncounterSummary = (encounter: EncounterSummaryFields): string =>
 	`${formatEncounterDuration(encounter)} · ${t('targets', { count: Math.max(1, encounter.targets.length) })}`;
 
-// The current encounter runs unnamed; every view calls it "Current".
+// The current encounter runs unnamed, and every view calls it "Current".
 export const encounterLabel = ({ isCurrent, name }: Pick<BulkEncounterResults, 'isCurrent' | 'name'>): string =>
 	isCurrent ? i18n.t('bulk_tab.results.current') : name;
 
@@ -59,16 +59,15 @@ export const pickableBulkEncounters = (host: IndividualSimHost<any>): BulkEncoun
 		storedSavedData(host, host.getSavedEncounterStorageKey(), SavedEncounter),
 	);
 
-// The proto version, the name given in the encounter planner and the My encounters mark, the zone the areas came from
-// and the target names change nothing the sim reads. Neither does an empty encounter plan, which
-// the live encounter holds where a saved one has none.
+// The proto version, the name given in the encounter planner, the My encounters mark and the target names change
+// nothing the sim reads. Neither does an empty encounter plan, which the live encounter holds where a saved one has
+// none.
 const encounterContentKey = keyedOnce((encounter: Encounter) =>
 	Encounter.toJsonString({
 		...encounter,
 		apiVersion: 0,
 		name: '',
 		myEncounter: false,
-		zoneId: 0,
 		plan: EncounterPlan.equals(encounter.plan, EncounterPlan.create()) ? undefined : encounter.plan,
 		targets: encounter.targets.map(target => ({ ...target, name: '' })),
 	}),

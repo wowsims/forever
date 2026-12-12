@@ -36,29 +36,45 @@
 
 ## Method
 
-Force of Will's wearers are the characters with an application of 15595: 277 characters, a character being a name
-within a region, in 370 reports, with 19,160 procs. A wearer in one report is a warrior 171 times, a paladin 152
-times, a druid 77 times, a mage twice and of a class the report does not give twice. A fight logged in two reports
-counts once (105 dropped). A proc is an application of 15595 on the wearer; the buff lasts 10 s inside a 30 s cooldown
-and never logs a refresh.
+Force of Will's wearers are the characters with an application of 15595. That is 277 characters in 370 reports, with
+19,160 procs. A character is a name within a region. A wearer in one report is:
 
-The buff logs after the hit that procced it: 16,080 procs have their nearest hit on the wearer 1 to 45 ms before them,
-2,802 at their millisecond and 60 up to 5 ms after. A tank takes several hits inside that window, so the chance is
-read on isolated hits: a hit with no other hit on the wearer within 60 ms, counted as a proc when the buff goes up
-within 45 ms after it. A hit is exposed when the wearer's last proc is 30 s or more before it and a later proc follows
-in the report, which keeps the trinket worn on both sides and leaves out the stretch after a wearer's last proc.
-Counting that stretch up to the last snapshot that shows the trinket adds 476 landed swings to the 224,164 and no
-proc. Past that snapshot a report does not say whether the trinket stayed on, so the rest is not counted.
+- A warrior 171 times.
+- A paladin 152 times.
+- A druid 77 times.
+- A mage twice.
+- Of a class the report does not give twice.
 
-A white swing is ability 1 from an NPC. Its hit types are the report's: a normal hit, a crit, a block, a crushing
-blow and a glancing blow land, and a miss, a dodge and a parry do not. An ability's kind is its
-`SpellCategories.DefenseType` in the game files (1 magic, 2 melee, 3 ranged). The game files rows are read on
-1.60.1.70959 at hotfix push 114196.
+Count a fight logged in two reports once (105 dropped). A proc is an application of 15595 on the wearer. The buff lasts
+10 s inside a 30 s cooldown and never logs a refresh.
+
+The buff logs after the hit that procced it. The nearest hit on the wearer lies:
+
+- 1 to 45 ms before the proc for 16,080 procs.
+- At the proc's millisecond for 2,802.
+- Up to 5 ms after the proc for 60.
+
+Read the chance on isolated hits, since a tank takes several hits inside that window. An isolated hit has no other hit
+on the wearer within 60 ms. It counts as a proc when the buff goes up within 45 ms after it. A hit is exposed when the
+wearer's last proc is 30 s or more before it and a later proc follows in the report. That keeps the trinket worn on both
+sides. It leaves out the stretch after a wearer's last proc. Counting that stretch up to the last snapshot that shows
+the trinket adds 476 landed swings to the 224,164 and no proc. Past that snapshot a report does not say whether the
+trinket stayed on, so do not count the rest.
+
+A white swing is ability 1 from an NPC. Its hit types are the report's. A normal hit, a crit, a block, a crushing blow
+and a glancing blow land. A miss, a dodge and a parry do not. An ability's kind is its `SpellCategories.DefenseType` in
+the game files (1 magic, 2 melee, 3 ranged). Read the game files rows on 1.60.1.70959 at hotfix push 114196.
 
 ## Game builds
 
-The CDN first listed 1.60.1.70862 for product wowf on 2026-11-07 04:43 UTC, 70888 on 2026-11-10 15:10, 70938 on
-2026-11-13 01:36 and 70959 on 2026-11-17 15:19 (wago.tools' build history). When each region's realms took a build is
+The CDN first listed these builds for product wowf (wago.tools' build history):
+
+- 1.60.1.70862 on 2026-11-07 04:43 UTC.
+- 70888 on 2026-11-10 15:10.
+- 70938 on 2026-11-13 01:36.
+- 70959 on 2026-11-17 15:19.
+
+When each region's realms took a build is
 not recorded, so the events after a listing ran on that build or the one before it. The reports come from the EU (180),
 US (143), CN (44) and KR (3) regions. The first proc is on 2026-11-10 07:19 UTC and the last on 2026-11-19 08:12.
 
@@ -71,8 +87,13 @@ US (143), CN (44) and KR (3) regions. The first proc is on 2026-11-10 07:19 UTC 
 
 ## Cooldown
 
-Of the 18,756 gaps between a wearer's consecutive procs, 4 are under 30.0 s (6.8, 6.9, 18.8 and 29.3 s), 283 lie from
-30.0 to 30.5 s and 1,939 from 30.5 to 35 s. The row states 30 s (`ICDMs` 30000).
+Of the 18,756 gaps between a wearer's consecutive procs:
+
+- 4 are under 30.0 s (6.8, 6.9, 18.8 and 29.3 s).
+- 283 lie from 30.0 to 30.5 s.
+- 1,939 lie from 30.5 to 35 s.
+
+The row states 30 s (`ICDMs` 30000).
 
 ## Which hits roll, and the chance
 
@@ -93,13 +114,13 @@ Isolated exposed hits on the wearer:
 The one proc beside an avoided swing, in x3njCmpkVYf7WDgh, logs at the millisecond of a dodge, 177 ms after a white
 swing that dealt damage. The 95% interval of the first row is 6.08 to 6.30%. A swing that lands and deals no damage is
 one blocked or absorbed in full. With those counted the chance reads 5.31% (11,914 of 224,164), blocked swings read
-4.99% against 5.50% for unblocked ones, and paladins read below warriors; on damaging swings a paladin's blocked swings
+4.99% against 5.50% for unblocked ones, and paladins read below warriors. On damaging swings a paladin's blocked swings
 read 6.09% (2,041 of 33,496) and its unblocked ones 6.12% (2,850 of 46,531). The non-Physical melee swings are the
-report's ability ids -4, -16, -32 and -64, a mob's swing in a school of its own; 248 of their 549 procs are on swings
+report's ability ids -4, -16, -32 and -64, a mob's swing in a school of its own. 248 of their 549 procs are on swings
 resisted in part.
 
-The chance is flat per hit and no rate per minute. On every landed white swing, the damaging and the others together,
-it reads 5.0 to 5.8% in each 5 s bin of time since the cooldown ended, and by the attacker's own swing interval:
+The chance is flat per hit and no rate per minute. On every landed white swing, damaging or not, it reads 5.0 to
+5.8% in each 5 s bin of time since the cooldown ended. By the attacker's own swing interval it reads:
 
 | Attacker's swing interval | Procs |   Hits | Chance |
 | ------------------------- | ----: | -----: | -----: |
@@ -117,9 +138,9 @@ The override on 15594 is 6%, the whole percent nearest 6.19%, since the field ta
 
 ## What the chance moves with, cause open
 
-On damaging white swings the chance differs by attacker more than chance allows: over the 221 attackers with 200 or
-more such swings, 220 NPCs and the swings from no NPC as one group, the chi-square against one pooled chance is 497 on
-220 degrees of freedom. The four lowest and the four highest of the 58 NPCs with 1,000 or more such swings:
+On damaging white swings the chance differs by attacker more than chance allows. The 221 attackers with 200 or more such
+swings are 220 NPCs and the swings from no NPC as one group. Over them the chi-square against one pooled chance is 497
+on 220 degrees of freedom. The four lowest and the four highest of the 58 NPCs with 1,000 or more such swings:
 
 | NPC (id)                          | Procs |  Hits | Chance |
 | --------------------------------- | ----: | ----: | -----: |
@@ -132,21 +153,33 @@ more such swings, 220 NPCs and the swings from no NPC as one group, the chi-squa
 | Firebrand Grunt (9259)            |   162 | 1,871 |  8.66% |
 | Gordok Brute (11441)              |   104 | 1,100 |  9.45% |
 
-The 162 NPCs with 200 to 999 swings run wider: Cinder (261974) reads 2.99% (6 of 201), General Drakkisath (10363)
-reads 11.22% (56 of 499) and Darkmaster Gandling (1853) 11.28% (30 of 266).
+The 162 NPCs with 200 to 999 swings run wider:
 
-By dungeon it reads 5.69% in Stratholme (1,083 of 19,032), 6.07% in Blackrock Spire (3,893 of 64,183), 6.10% in
-Scholomance (1,621 of 26,559) and 6.70% in Blackrock Depths (1,995 of 29,794). By the swing's size it reads 5.93 to
-6.35% under 400 damage and 7.17% on the 12,560 swings of 400 or more. By class a druid's damaging swings taken read
-5.96%, a paladin's 6.11% and a warrior's 6.39%. A report carries no mob level and no wearer level, so whether a level
+- Cinder (261974) reads 2.99% (6 of 201).
+- General Drakkisath (10363) reads 11.22% (56 of 499).
+- Darkmaster Gandling (1853) reads 11.28% (30 of 266).
+
+By dungeon, by the swing's size and by class the chance reads:
+
+- Stratholme: 5.69% (1,083 of 19,032).
+- Blackrock Spire: 6.07% (3,893 of 64,183).
+- Scholomance: 6.10% (1,621 of 26,559).
+- Blackrock Depths: 6.70% (1,995 of 29,794).
+- Swings under 400 damage: 5.93 to 6.35%.
+- The 12,560 swings of 400 or more: 7.17%.
+- A druid's damaging swings taken: 5.96%.
+- A paladin's damaging swings taken: 6.11%.
+- A warrior's damaging swings taken: 6.39%.
+
+A report carries no mob level and no wearer level, so whether a level
 term sits behind these is not read here.
 
 ## The buff's 51 against armor
 
-Unblocked white swings that are no crit and deal damage, one NPC on one wearer in one report, with 15595 up against
-down, over the 1,147 such pairs with 20 or more swings on each side (58,639 swings with the buff up, 143,699 with it
-down). The swing's `unmitigatedAmount` is the same either way (1.5 apart), and its `amount` is 20.2 lower with the buff
-up. The share is the swing's amount over its unmitigated amount with the buff down:
+Compare unblocked white swings that are no crit and deal damage with 15595 up against down. A pair is one NPC on one
+wearer in one report. The 1,147 such pairs with 20 or more swings on each side hold 58,639 swings with the buff up and
+143,699 with it down. The swing's `unmitigatedAmount` is the same either way (1.5 apart), and its `amount` is 20.2 lower
+with the buff up. The share is the swing's amount over its unmitigated amount with the buff down:
 
 | Share that gets through | Swings in the smaller side |  Cut | 51 x the bin's middle |
 | ----------------------- | -------------------------: | ---: | --------------------: |
@@ -156,19 +189,25 @@ up. The share is the swing's amount over its unmitigated amount with the buff do
 
 A line through the origin fits the pairs at 51.6 times the share. A cut taken after armor would read 51 at every
 share. With the NPC held fixed the cut still rises with the wearer's share (a slope of 71 inside the NPCs, 1,043
-pairs), so it follows the wearer's armor and not the mob. A free line fits at 80.8 times the share less 11.7, steeper
-than 51: the small swings bend it, which the next section reads one application at a time.
+pairs). So it follows the wearer's armor and not the mob. A free line fits at 80.8 times the share less 11.7, steeper
+than 51. The small swings bend it. The next section reads that bend one application at a time.
 
 ## Single applications of the buff, and its cap at half a swing
 
-A window is one application of 15595 with 3 or more normal white swings from one NPC on the wearer in the 20 s before
-it, 3 or more under it and 3 or more in the 20 s after it, inside one fight and clear of the wearer's neighbouring
-applications. Swings within 100 ms of the buff going up or coming off are left out, and so is a swing that deals no
-damage. The swings with the buff down, on both sides together, must hold one amount over unmitigated amount to rounding
-(a spread of at most 3 over the smallest unmitigated amount among them), which keeps the wearer's armor fixed across the
-window; k is their summed amount over their summed unmitigated amount. A swing under the buff then lands at some share
-of k x unmitigatedAmount: (U - 51) / U when the 51 comes off before armor, U being its unmitigated amount. 259 windows
-in 82 reports (2026-11-11 to 2026-11-19) hold 1,122 swings under the buff and 2,741 with it down.
+A window is one application of 15595 inside one fight and clear of the wearer's neighbouring applications. It holds
+normal white swings from one NPC on the wearer:
+
+- 3 or more in the 20 s before it.
+- 3 or more under it.
+- 3 or more in the 20 s after it.
+
+Leave out swings within 100 ms of the buff going up or coming off, and swings that deal no damage. Keep a window only
+when its swings with the buff down hold one amount over unmitigated amount to rounding. Pool the swings before and after
+the buff for this test. That is a spread of at most 3 over the smallest unmitigated amount among them. It keeps the
+wearer's armor fixed across the window. Their summed amount over their summed unmitigated amount is k. A swing under the
+buff then lands at some share of k x unmitigatedAmount. The share is (U - 51) / U when the 51 comes off before armor, U
+being its unmitigated amount. 259 windows in 82 reports (2026-11-11 to 2026-11-19) hold 1,122 swings under the buff and
+2,741 with it down.
 
 | Unmitigated amount | Swings | Wearers in a report | Amount / (k x U) | (U - 51) / U |  Cut | 51 x k |
 | ------------------ | -----: | ------------------: | ---------------: | -----------: | ---: | -----: |
@@ -179,15 +218,15 @@ in 82 reports (2026-11-11 to 2026-11-19) hold 1,122 swings under the buff and 2,
 | 102 to 149         |    104 |                  26 |            0.602 |        0.598 | 21.9 |   22.1 |
 | 150 and above      |    894 |                  77 |            0.843 |        0.846 | 22.3 |   21.9 |
 
-A swing of 102 or more loses 51 x k: 22.3 on the 998 of them against 21.9, and a free line through their 230 windows
+A swing of 102 or more loses 51 x k: 22.3 on the 998 of them against 21.9. A free line through their 230 windows
 fits at 46.6 times k plus 2.3. A swing under 102, twice the buff's amount, lands at half of k x unmitigatedAmount
-whatever its size, where the whole 51 would leave 0.04 to 0.47 of it. The buff takes at most half of a swing, and
-that cap bends a free line: the windows with a k under 0.35 are small swings, and they read 13.0 against 17.4.
+whatever its size. The whole 51 would leave 0.04 to 0.47 of it. The buff takes at most half of a swing. That
+cap bends a free line: the windows with a k under 0.35 are small swings, and they read 13.0 against 17.4.
 
-The half is a cap and no smaller amount in a lower dungeon. Read on every swing under the buff, with k from 5 or more
-of the NPC's swings with the buff down within 60 s of it that hold one ratio, the 3,869 swings under 102 land at 0.490
-of k x unmitigatedAmount (a median of 0.499), and the 6,684 of 150 or more lose 56.0 times k (a median of 50.9). By
-fight name, for the names with 25 or more swings under 102:
+The half is a cap and no smaller amount in a lower dungeon. Read on every swing under the buff, the 3,869 swings under
+102 land at 0.490 of k x unmitigatedAmount (a median of 0.499). The 6,684 of 150 or more lose 56.0 times k (a median of
+50.9). Take k from the NPC's swings with the buff down within 60 s of it. Require 5 or more of them that hold one ratio.
+By fight name, for the names with 25 or more swings under 102:
 
 | Fight                | Swings under 102 | Amount / (k x U) | (U - 51) / U | Swings of 150+ | Cut over k |
 | -------------------- | ---------------: | ---------------: | -----------: | -------------: | ---------: |
@@ -206,24 +245,32 @@ This wider reading keeps the swings absorbed in part, which the windows show at 
 Dire Maul's 0.641 is not explained. Outside Krol'dok Stronghold the 552 swings under 102 land at 0.518, against 0.266
 for the whole 51 off.
 
-Two windows, by time into the fight. In tTRm37A4YwgM8nCG, fight 1, the buff is up from 1:55:05.6 to 1:55:15.6: a
-Bloodaxe Veteran's 14 swings on a druid at a k of 0.429 are cut by 21.4 to 22.6, against 21.9. In CxTmQRX2ytGcwA9r,
-fight 1, it is up from 1:13:55.4 to 1:14:05.4: a Redridge Prisoner's swings of 73 to 75 before armor land on a paladin
-for 25 or 26 with the buff down and for 13 under it, where 51 off before armor would leave 8.
+Two windows, by time into the fight:
+
+- In tTRm37A4YwgM8nCG, fight 1, the buff is up from 1:55:05.6 to 1:55:15.6. A Bloodaxe Veteran's 14 swings on a druid at
+  a k of 0.429 are cut by 21.4 to 22.6, against 21.9.
+- In CxTmQRX2ytGcwA9r, fight 1, it is up from 1:13:55.4 to 1:14:05.4. A Redridge Prisoner's swings of 73 to 75 before
+  armor land on a paladin for 25 or 26 with the buff down. They land for 13 under it. Taking 51 off before armor would
+  leave 8.
 
 ## Stoneskin Totem
 
 The totem's party aura (`A_MOD_DAMAGE_TAKEN` on Physical: 16, 22 and 30 off for 10403, 10404 and 10405, ranks IV to VI)
-logs no event, so its cover is read from the totem's summon (10406, 10407, 10408). A summon counts when the report
-holds no Stoneskin Totem summon of any rank in the 125 s before it. For one NPC on one player, k is the summed amount
-over the summed unmitigated amount of the NPC's normal white swings in the 20 s before the summon: 3 or more swings
-that deal damage, none blocked or absorbed in part, holding one ratio to rounding, and a k of 0.6 at most. Each such
-swing from 2 s to 20 s after the summon, up to the shaman's next earth totem or the totem's death, leaves
-k x unmitigatedAmount - amount over: nothing where the player stands out of range, the rank's amount times k where it
-comes off before armor, and the rank's amount where it comes off after. A place is one summon, one player and one NPC
-with 4 or more swings after the summon, read by the median of those swings over the rank's amount times k; a place
-logged in two reports counts once. 1,849 places in 760 reports (2026-11-07 to 2026-11-19) hold 10,779 swings after a
-summon.
+logs no event. So read its cover from the totem's summon (10406, 10407, 10408). Count a summon only when the report
+holds no earlier summon of any Stoneskin Totem rank within 125 s. For one NPC on one player, k is the summed amount over
+the summed unmitigated amount. Use the NPC's normal white swings in the 20 s before the summon. Take 3 or more that deal
+damage, none blocked or absorbed in part, holding one ratio to rounding. Count only a k of 0.6 or less.
+
+Each such swing from 2 s to 20 s after the summon leaves k x unmitigatedAmount - amount over. End the window at the
+shaman's next earth totem or the totem's death. The amount left over is:
+
+- Nothing where the player stands out of range.
+- The rank's amount times k where it comes off before armor.
+- The rank's amount where it comes off after.
+
+A place is one summon, one player and one NPC with 4 or more swings after the summon. Read it by the median of those
+swings over the rank's amount times k. Count a place logged in two reports once. 1,849 places in 760 reports (2026-11-07
+to 2026-11-19) hold 10,779 swings after a summon.
 
 | Rank | Row's amount | Places | Swings | Median place, quartiles | Mean k | After armor | Places at 0.9 to 1.1 | At the full amount | At none |
 | ---- | -----------: | -----: | -----: | ----------------------- | -----: | ----------: | -------------------: | -----------------: | ------: |
@@ -232,12 +279,12 @@ summon.
 | VI   |           30 |    146 |    893 | 1.14 (0.99 to 1.86)     |  0.441 |        2.27 |                   48 |                 12 |       3 |
 
 "After armor" is what a place would read with the whole amount off, 1 over the mean k. "At the full amount" counts the
-places whose median swing loses the rank's amount to within a tenth, and "At none" those within a tenth of the amount
-times k of nothing. Rank VI runs wide, a quarter of its places above 1.86: what else moved those players' armor inside
-the window is not read, and neither is Guardian Totems (16258), which raises the amount.
+places whose median swing loses the rank's amount to within a tenth. "At none" counts those within a tenth of the amount
+times k of nothing. Rank VI runs wide, a quarter of its places above 1.86. What else moved those players' armor inside
+the window is not read. Neither is Guardian Totems (16258), which raises the amount.
 
-The three rank VI places with the most swings among the 7 with 5 or more swings before the summon, 6 or more after it
-and those within 3 damage of each other:
+Seven rank VI places have 5 or more swings before the summon and 6 or more after it. Those swings are within 3 damage
+of each other. The three of these seven with the most swings:
 
 | Report, fight       | Summon  | NPC on                         | k     | Swings after | Left over           | 30 x k |
 | ------------------- | ------- | ------------------------------ | ----- | -----------: | ------------------- | -----: |
@@ -245,19 +292,21 @@ and those within 3 damage of each other:
 | 1GBhzTR8CZwcJfFV, 1 | 0:07:33 | Alzzin the Wildshaper, a druid | 0.510 |            7 | 14.1 to 15.7 (14.7) |   15.3 |
 | BkH7c8WTzJVCQqyZ, 1 | 0:43:19 | Anvilrage Officer, a druid     | 0.468 |            7 | 13.5 to 14.3 (13.9) |   14.0 |
 
-The cap at half a swing shows here too, on few swings. Among the places that read the totem (0.8 to 1.3) or hold a swing
-under 2.5 times the rank's amount, the 15 swings under 1.5 times the amount land at 0.45 to 0.49 of k x
-unmitigatedAmount, where the amount off in full would leave 0 and 0.24 on average, and the 90 from 1.5 to 2 times it at
-0.52 against 0.43.
+The cap at half a swing shows here too, on few swings. Take the places that read the totem (0.8 to 1.3) or hold a swing
+under 2.5 times the rank's amount:
+
+- The 15 swings under 1.5 times the amount land at 0.45 to 0.49 of k x unmitigatedAmount. The amount off in full would
+  leave 0 and 0.24 on average.
+- The 90 swings from 1.5 to 2 times the amount land at 0.52 against 0.43.
 
 ## Flat Physical damage taken debuffs on an enemy
 
 One enemy's life is its events chained while 30 s apart or less. Inside a life and for one attacker, the normal white
-swings with the debuff off give the share that gets through armor, k = sum(amount) / sum(unmitigatedAmount) over at
-least 3 swings. A swing with the debuff on then leaves amount - k x unmitigatedAmount over: the debuff's amount if it
-lands after armor, k times it if it lands before. Lives with an armor debuff event on the enemy (a name holding Armor,
-Faerie Fire, Recklessness or Shatter) are left out, and so are swings within 100 ms of the debuff's own events. A fight
-logged in two reports counts once.
+swings with the debuff off give the share that gets through armor. It is k = sum(amount) / sum(unmitigatedAmount) over
+at least 3 swings. A swing with the debuff on then leaves amount - k x unmitigatedAmount over. That is the debuff's
+amount if it lands after armor and k times it if it lands before. Leave out lives with an armor debuff event on the
+enemy (a name holding Armor, Faerie Fire, Recklessness or Shatter). Leave out swings within 100 ms of the debuff's own
+events too. Count a fight logged in two reports once.
 
 | Debuff                    | Row's amount | Swings | Left over, 95% | Mean k | After armor | Before armor |
 | ------------------------- | -----------: | -----: | -------------- | -----: | ----------: | -----------: |
@@ -266,28 +315,42 @@ logged in two reports counts once.
 | Lacerations 10370         |    1 a stack |    222 | 1.28 +- 0.14   |  0.641 |        1.99 |         1.27 |
 | Gift of Arthas, Auto Shot |            8 |     21 | 4.28 +- 0.92   |  0.650 |        8.00 |         5.20 |
 
-The left over follows k inside each debuff. Gift of Arthas leaves 5.11 over at a k of 0.6 to 0.7 (401 swings, 5.10
-predicted before armor) and 5.96 at 0.7 and above (38 swings, 6.11). Tenderized leaves 0.38 at a k under 0.5 (56
-swings, 0.31), 0.56 at 0.5 to 0.6 (60 swings, 0.54), 0.64 at 0.6 to 0.7 (374 swings, 0.65) and 0.72 above (5,697
-swings, 0.75). Lacerations leaves 0.68, 1.27, 1.80, 2.62 and 3.19 over at 1 to 5 stacks, against 0.65, 1.29, 1.89, 2.58
-and 2.97 before armor. The Auto Shot row is ability 75 from one hunter in one report.
+The left over follows k inside each debuff:
 
-Gift of Arthas' swings come from 18 attackers in 8 reports (2026-11-11 to 2026-11-17), Tenderized's from 473 attackers
-in 239 reports (2026-11-05 to 2026-11-19) and Lacerations' from 19 attackers in 8 reports (2026-11-11 to 2026-11-18).
+- Gift of Arthas leaves 5.11 over at a k of 0.6 to 0.7 (401 swings, 5.10 predicted before armor). It leaves 5.96 at 0.7
+  and above (38 swings, 6.11).
+- Tenderized leaves 0.38 at a k under 0.5 (56 swings, 0.31).
+- Tenderized leaves 0.56 at 0.5 to 0.6 (60 swings, 0.54).
+- Tenderized leaves 0.64 at 0.6 to 0.7 (374 swings, 0.65).
+- Tenderized leaves 0.72 above that (5,697 swings, 0.75).
+- Lacerations leaves these over at 1 to 5 stacks: 0.68, 1.27, 1.80, 2.62 and 3.19. Before armor they would read 0.65,
+  1.29, 1.89, 2.58 and 2.97.
+
+The Auto Shot row is ability 75 from one hunter in one report.
+
+The swings come from:
+
+- Gift of Arthas: 18 attackers in 8 reports (2026-11-11 to 2026-11-17).
+- Tenderized: 473 attackers in 239 reports (2026-11-05 to 2026-11-19).
+- Lacerations: 19 attackers in 8 reports (2026-11-11 to 2026-11-18).
+
 Spell hits against a flat spell damage taken amount, and a flat ranged damage taken amount, were not measured.
 
 ## Ticks under a flat Physical damage taken debuff
 
-The reports are every one indexed by 2026-11-25 where Gift of Arthas 11374 shows beside a Physical bleed or item tick
-(10 reports), and the 15 with Tenderized or Lacerations, a tick and no Gift of Arthas, of which 8 hold a tick under the
-debuff; the other 7 add nothing to the counts. From 2026-11-25 22:01 UTC on (EV-0194) the reports are the 3 where Gift
-of Arthas shows beside one of the item bleeds EV-0194's later count holds, of which 2
-add to the counts; no report from then on shows Tenderized or Lacerations on an enemy beside one of them. Per report,
-caster and tick spell, the ticks
-with every one of the three debuffs off give r, the median of amount / unmitigatedAmount over 5 or more ticks. A tick
-with the debuff on leaves amount - r x unmitigatedAmount over; a tick that took the debuff's amount leaves the amount,
-or r times it before armor. Only normal ticks count (no crit, absorb or overkill), and none within 50 ms of an event of
-any of the three debuffs on its target.
+Take every report indexed by 2026-11-25 with:
+
+- Gift of Arthas 11374 beside a Physical bleed or item tick (10 reports).
+- Tenderized or Lacerations, a tick and no Gift of Arthas (15 reports, of which 8 hold a tick under the debuff).
+
+The other 7 of those 15 add nothing to the counts. From 2026-11-25 22:01 UTC on (EV-0194) the reports are 3. Gift of
+Arthas shows in each beside one of the item bleeds EV-0194's later count holds. Of them, 2 add to the counts. No report
+from then on shows Tenderized or Lacerations on an enemy beside one of them.
+
+Per report, caster and tick spell, the ticks with every one of the three debuffs off give r. It is the median of amount
+/ unmitigatedAmount over 5 or more ticks. A tick with the debuff on leaves amount - r x unmitigatedAmount over. A tick
+that took the debuff's amount leaves the amount, or r times it before armor. Count only normal ticks (no crit, absorb or
+overkill). Leave out a tick within 50 ms of an event of any of the three debuffs on its target too.
 
 | Tick                               | Armor (EV-0194) | Gift of Arthas: on / off | Median left over | Lacerations: on / off | Median left over |
 | ---------------------------------- | --------------- | -----------------------: | ---------------: | --------------------: | ---------------: |
@@ -307,27 +370,26 @@ any of the three debuffs on its target.
 
 The All row gives the mean left over across every tick under the debuff, not a median.
 
-Gift of Arthas adds 8 to a swing at a k near 0.65, so a tick that took it would leave 5 to 8 over; Lacerations leaves
+Gift of Arthas adds 8 to a swing at a k near 0.65, so a tick that took it would leave 5 to 8 over. Lacerations leaves
 0.65 to 3.2 on a swing at 1 to 5 stacks. On the ticks that meet all of the target's armor, unmitigatedAmount and amount
 read the same with the debuff on and off: The Blackrock Slicer's Wound reads 13 before armor and 8 after it either way.
 The same reports' normal white swings are the control: on the four Gift of Arthas reports fetched for them
 (1TFWH4Yy38KhXMwx, 26KV1wfdJpnaZFhA, 2gZx9BrGYTNwXRk7, Gkc8Y1zZDNb7wWVg), 3,089 swings with the debuff on leave 5.15
 over against 8 x 0.641 = 5.13 before armor, and 4,353 with it off leave 0.00. Tenderized shows on 5 Garrote ticks in
-one report, 0.00 over at the median; no Barman Shanker tick is under Tenderized in these reports.
+one report, 0.00 over at the median. No Barman Shanker tick is under Tenderized in these reports.
 
-Deep Wound 412613 is the damage 412609's periodic dummy deals every 3 s and logs without the tick flag; it counts as a
-tick here, as the sim's Deep Wounds dot does. Its amount equals its
-unmitigatedAmount off the debuffs. Its ticks under Lacerations come from 4 of the Lacerations reports. No report holds
-a Deep Wound under Gift of Arthas.
+Deep Wound 412613 is the damage 412609's periodic dummy deals every 3 s and logs without the tick flag. Count it as a
+tick here, as the sim's Deep Wounds dot does. Its amount equals its unmitigatedAmount off the debuffs. Its ticks under
+Lacerations come from 4 of the Lacerations reports. No report holds a Deep Wound under Gift of Arthas.
 
 ## Ticks a player takes under a flat reduction
 
-A mob's normal Physical ticks on players in 164 reports (2026-11-13 to 2026-11-25). Per report, mob game id, tick
-spell and receiver, the ticks with every reduction off give r, the median of amount / unmitigatedAmount, and a tick
-with the reduction on leaves amount - r x unmitigatedAmount over. Expected is the mean left over had each tick taken
-the reduction at r, capped at half the tick. Step pairs are consecutive ticks of one bleed on one player that cross
-the reduction's edge. Stoneskin Totem's aura logs no event on the receiver, so a tick counts as covered when the
-receiver's own white swings within 3 s show the reduction.
+Take a mob's normal Physical ticks on players in 164 reports (2026-11-13 to 2026-11-25). Per report, mob game id, tick
+spell and receiver, the ticks with every reduction off give r. It is the median of amount / unmitigatedAmount. A tick
+with the reduction on leaves amount - r x unmitigatedAmount over. Expected is the mean left over had each tick taken the
+reduction at r, capped at half the tick. Step pairs are consecutive ticks of one bleed on one player that cross the
+reduction's edge. Stoneskin Totem's aura logs no event on the receiver. So count a tick as covered when the receiver's
+own white swings within 3 s show the reduction.
 
 | Reduction                                          | Ticks on (reports) | Left over, mean (95%)  | Expected | Step pairs: change (reduced) | Control on swings                       |
 | -------------------------------------------------- | -----------------: | ---------------------- | -------: | ---------------------------- | --------------------------------------- |
@@ -337,14 +399,15 @@ receiver's own white swings within 3 s show the reduction.
 | Stoneform Shoulders 1298231 (-60)                  |             12 (8) | +7.5 (4.0 to 11.2)     |    -43.3 | 14: +0.57 (-44)              | 296 spend swings -17.5 (expected -22.4) |
 
 The median left over is 0.00 under Force of Will and Stoneskin Totem. Force of Will covers Rend 13445, 12054, 13443,
-11977, 13738 and 16509, Puncture 15976, Rupture 15583 and Vicious Rend 14331, each at a median of 0.00 to 0.10 but Rend
-16509 (4 ticks, -6); on minus off in the same reports reads -0.17 (-0.85 to 0.43), and its 49 ticks of 102 and over
-read -2.7 against -46.2. Its step pairs change by -1.5, the same as their unmitigatedAmount. The Stoneskin Totem ticks
-are almost all Defias Inmate Rend 6547 at about 10 a tick under ranks of 4, 7 and 11: none of the 277 sits within 0.75
-of the reduced value and 216 sit within 0.75 of 0; with covered swings on both sides within 10 s, 208 ticks read -0.14
-to +0.21. The 281 ticks no summon covers read +0.05 over, the same. One covered tick is rank VI (a Rend 13738 of 100 before armor, 0.00 over); 14 more ticks under a rank IV to VI summon
-(6 of them rank VI Puncture 15976 ticks of 185 to 274) read 0.00, -0.47 and +0.33. Gold-plated and Stoneform Shoulders are never spent by a tick: none of 1,666
-and 1,793 removals has a tick within 50 ms without a white swing there too, and the buffs stay up through 39 and 25
+11977, 13738 and 16509, Puncture 15976, Rupture 15583 and Vicious Rend 14331. Each reads a median of 0.00 to 0.10 but
+Rend 16509 (4 ticks, -6). Force of Will on minus off in the same reports reads -0.17 (-0.85 to 0.43). Its 49 ticks of
+102 and over read -2.7 against -46.2. Its step pairs change by -1.5, the same as their unmitigatedAmount. The Stoneskin
+Totem ticks are almost all Defias Inmate Rend 6547 at about 10 a tick under ranks of 4, 7 and 11. None of the 277 sits
+within 0.75 of the reduced value. Of the 277, 216 sit within 0.75 of 0. With covered swings on both sides within 10 s,
+208 ticks read -0.14 to +0.21. The 281 ticks no summon covers read +0.05 over, the same. One covered tick is rank VI (a
+Rend 13738 of 100 before armor, 0.00 over). 14 more ticks under a rank IV to VI summon read 0.00, -0.47 and +0.33. 6 of
+them are rank VI Puncture 15976 ticks of 185 to 274. Gold-plated and Stoneform Shoulders are never used by a tick. None
+of 1,666 and 1,793 removals has a tick within 50 ms without a white swing there too. The buffs stay up through 39 and 25
 ticks. The Shoulders mean of +7.5 comes from 12 large ticks whose r reads low, and its step pairs carry the reading.
 
 Force of Will ticks on:
@@ -372,11 +435,12 @@ wrKpnNaxqj2ydFAM
 
 ## Specials and ranged hits under a flat reduction
 
-The tanks of 331 runs in 318 reports, with a mob's Physical hits on them that are not white swings. k is the share
-through armor from the narrowest of 8, 15, 30 and 60 s windows that holds enough hits: the ability's own hits off the
-reduction where they suffice, else the same mob's white swings. A hit with the reduction on is cut by R x k before
-armor and by R after it; the table gives the cut over R x k; it reads 1 before armor and about 1/k, near 2.5, after it. The buff's own events and Stoneskin Totem's summons give
-the windows, and a Stoneskin Totem place counts only where the tank's own white swings show the reduction.
+Take the tanks of 331 runs in 318 reports, with a mob's Physical hits on them other than white swings. Here k is the
+share through armor from the narrowest of 8, 15, 30 and 60 s windows that holds enough hits. The hits are the ability's
+own hits off the reduction where they suffice, else the same mob's white swings. A hit with the reduction on is cut by R
+x k before armor and by R after it. The table gives the cut over R x k. It reads 1 before armor and about 1/k, near 2.5,
+after it. The buff's own events and Stoneskin Totem's summons give the windows. Count a Stoneskin Totem place only where
+the tank's own white swings show the reduction.
 
 | Reduction            | Hits                      | Hits on (tanks) | Cut over R x k, median |
 | -------------------- | ------------------------- | --------------: | ---------------------: |
@@ -393,24 +457,41 @@ the windows, and a Stoneskin Totem place counts only where the tank's own white 
 Uncovered places read -0.04 to 0.05 on whites and specials but -6.6 on ranged hits, so the Stoneskin Totem ranged rows
 are the weakest.
 
-Strike (321 hits), Cleave (66), Hamstring (51), Sinister Strike (37), Snap Kick, Uppercut, Crusader Strike, Head
-Smash and Skull Crack each read 0.97 to 1.03 under Force of Will; the ranged hits are Shoot (214), Throw Wrench, Throw
-and Hooked Net 14030 (6 hits, 1.02). Force of Will leaves unmitigatedAmount in place: it moves by -3.6 on whites, -3.8 on specials and -0.1 on ranged
-hits, against -51 if the buff were inside it.
+Each of these reads 0.97 to 1.03 under Force of Will:
 
-Under Force of Will, 101 specials under 102 before armor land at a median of 0.51 of k x unmitigatedAmount, where no
-cap leaves 0 to 0.36: Shield Bash 26 (0.51), Pummel 25 (0.49 and 0.52), Kick 31 (0.50 and 0.52) and Gouge 19 (0.55).
-Ten of them take the ability's own k, 41 the white-swing k and 50 a looser k, the median of the same mob's white swings within 30 s. No mob ranged hit falls under 102:
-the smallest under the buff is 134 before armor and the smallest of 7,526 in any state 131, so the cap on a ranged
-hit is not read. Stoneskin Totem holds 3 specials and no ranged hit under twice its amount, and no tank wore
-Gold-plated; Stoneform Shoulders holds 25 white swings at 1.00 and one ranged hit.
+- Strike (321 hits).
+- Cleave (66).
+- Hamstring (51).
+- Sinister Strike (37).
+- Snap Kick, Uppercut, Crusader Strike, Head Smash and Skull Crack.
 
-Three Physical mob abilities take no flat reduction. Spikes 14104 (94 hits, 14 tanks; no SpellCategories row, a
-damage shield aura) reads 0.903 of unmitigatedAmount with Force of Will on and off, and a 31 before armor lands at 28
-where the cut would leave 0 to 14. Shield Spike 12782 (54 hits, 24 tanks; a proc trigger aura) reads 0.900 both ways,
-and Knockdown 11428 (32 hits, 18 tanks; DefenseType 0) 0.861 and 0.863. Mortal Strike 13737 (6 hits) and Maul 1242907
-(3 hits) read none as well, on too few hits to settle. Sonic Burst (DefenseType 1, Physical school; 11 hits) takes it before
-armor, so the DefenseType alone does not decide it.
+The ranged hits are Shoot (214), Throw Wrench, Throw and Hooked Net 14030 (6 hits, 1.02). Force of Will leaves
+unmitigatedAmount in place. It moves by -3.6 on whites, -3.8 on specials and -0.1 on ranged hits, against -51 if the
+buff were inside it.
+
+Under Force of Will, 101 specials under 102 before armor land at a median of 0.51 of k x unmitigatedAmount. With no cap
+they would leave 0 to 0.36. By ability:
+
+- Shield Bash 26 (0.51).
+- Pummel 25 (0.49 and 0.52).
+- Kick 31 (0.50 and 0.52).
+- Gouge 19 (0.55).
+
+Ten of the 101 take the ability's own k, 41 the white-swing k and 50 a looser k. That k is the median of the same mob's
+white swings within 30 s. No mob ranged hit falls under 102. The smallest under the buff is 134 before armor, and the
+smallest of 7,526 in any state is 131. So the cap on a ranged hit is not read. Stoneskin Totem holds 3 specials and no
+ranged hit under twice its amount, and no tank wore Gold-plated. Stoneform Shoulders holds 25 white swings at 1.00 and
+one ranged hit.
+
+Three Physical mob abilities take no flat reduction:
+
+- Spikes 14104 has no SpellCategories row and is a damage shield aura (94 hits, 14 tanks). It reads 0.903 of
+  unmitigatedAmount with Force of Will on and off. A 31 before armor lands at 28, where the cut would leave 0 to 14.
+- Shield Spike 12782 is a proc trigger aura (54 hits, 24 tanks). It reads 0.900 both ways.
+- Knockdown 11428 has DefenseType 0 (32 hits, 18 tanks). It reads 0.861 and 0.863.
+
+Mortal Strike 13737 (6 hits) and Maul 1242907 (3 hits) read none as well, on too few hits to settle. Sonic Burst
+(DefenseType 1, Physical school, 11 hits) takes it before armor, so the DefenseType alone does not decide it.
 
 The 318 reports of the specials and ranged hits:
 
@@ -470,12 +551,17 @@ aFkCTQyW6HxYtN7Z, ktNawFKnLcqDV1zf, AmTQR8PDqjFZ2kgH, Tg2zJMAW1Lrf4VQx, BpK2gjbG
 
 ## Gift of Arthas on Era realms
 
-36 reports from vanilla.warcraftlogs.com (2023-10-04 to 2026-10-01; EU and US Era realms, 3 Anniversary Hardcore
-reports and 2 on Chinese realms of unknown flavor), 367 fights after the fights logged twice are dropped, 324,708
-white swings. Armor debuffs land through a raid pull, so a k taken from other swings of the same attacker misses;
-instead each run of consecutive normal swings on one target in one debuff state fits amount = k x
-unmitigatedAmount + d. At level 60 the attackers meet the same armor, so the fit separates k and d: d is 8 after armor
-and 8 x k before it. With the debuff off d reads 0.21 to 0.38 by k bin, 0.33 overall.
+36 reports from vanilla.warcraftlogs.com:
+
+- Dates: 2023-10-04 to 2026-10-01.
+- Realms: EU and US Era realms, 3 Anniversary Hardcore reports and 2 on Chinese realms of unknown flavor.
+- 367 fights after the fights logged twice are dropped.
+- 324,708 white swings.
+
+Armor debuffs land through a raid pull, so a k taken from other swings of the same attacker misses. Instead, take each
+run of consecutive normal swings on one target in one debuff state. Fit amount = k x unmitigatedAmount + d to it. At
+level 60 the attackers meet the same armor, so the fit separates k and d. The d is 8 after armor and 8 x k before it.
+With the debuff off d reads 0.21 to 0.38 by k bin, 0.33 overall.
 
 | k bin (mean k)  | Runs / swings on | d on, minus 0.33 | After armor | Before armor |
 | --------------- | ---------------: | ---------------: | ----------: | -----------: |
@@ -484,11 +570,11 @@ and 8 x k before it. With the debuff off d reads 0.21 to 0.38 by k bin, 0.33 ove
 | 0.8–0.9 (0.861) |         32 / 442 |             6.97 |           8 |         6.89 |
 | 0.9–1.1 (0.967) |         65 / 733 |             7.86 |           8 |         7.74 |
 
-42 of the 48 runs under a k of 0.9 sit nearer 8 x k than 8, and their median (d - 0.33) / k is 7.97. Era's
+42 of the 48 runs under a k of 0.9 sit nearer 8 x k than 8. Their median (d - 0.33) / k is 7.97. Era's
 unmitigatedAmount holds no 8 either. Deep Wounds 12721 ticks (1,481 on, 6,397 off, k 1.000) leave 8.52 over on the
-debuff (median 9.00) and 0.22 off it; of 118 pairs of ticks that step from off to on, 76 rise by 8 and none stays the
-same. Rend 11574 (4 ticks) and Rupture 11275 (38) tick only with the debuff on, each after a logged apply, so no off tick
-gives k; each tick's amount equals its unmitigatedAmount.
+debuff (median 9.00) and 0.22 off it. Of 118 pairs of ticks that step from off to on, 76 rise by 8 and none stays the
+same. Rend 11574 (4 ticks) and Rupture 11275 (38) tick only with the debuff on, each after a logged apply, so no off
+tick gives k. Each tick's amount equals its unmitigatedAmount.
 
 Era reports: bAqQZaKr8yJ2dXxw, GjZdnQtkFTfKNzax, GcVwANCP4Zt3bXqv, 7V9XTLwzv3chQKnH, PBGtV7qFzTNmrjv3, yKmhq1Lc7JQHaTA3,
 mLHqtkYFb7fn9N6c, 1wtdrgBT6p2bPGCD, cLXmDpTVRjAYWCN3, gA2bLxmNkdpRqWX8, hVtPQZYA6fnyBzNc, pJMqz391bdT6PWHr,
@@ -499,17 +585,22 @@ L1PTGAnMDqbv6RWZ, dx24jb9ZkVWyfTGr, NcmMnLb2hRDrJGfa, JjVR3KHAhrcTzGxY, zrbWMYdv
 
 ## The cap on other flat reductions, on the amounts together and on a crit
 
-None of the 124 window swings under 102 holds a block, a second flat reduction that logs on the wearer or a Stoneskin
-Totem summon in the 125 s before it, and 4 are absorbed in part. The game files hold 24 `A_MOD_DAMAGE_TAKEN` rows with
-a negative amount on Physical, and 6 of them appear in the zone 3000 reports from 2026-10-08 to 2026-11-19.
+None of the 124 window swings under 102 holds:
+
+- A block.
+- A second flat reduction that logs on the wearer.
+- A Stoneskin Totem summon in the 125 s before it.
+
+4 of them are absorbed in part. The game files hold 24 `A_MOD_DAMAGE_TAKEN` rows with a negative amount on Physical. 6
+of them appear in the zone 3000 reports from 2026-10-08 to 2026-11-19.
 
 Gold-plated (1291908) takes 15 and Stoneform Shoulders (1298231) 60 off the next Physical hit and then go. The swing
-read is the one normal white swing within 30 ms of the buff's removal, alone on the player in those 30 ms and with
-nothing blocked or absorbed. k is the summed amount over the summed unmitigated amount of the same NPC's such swings
-with the buff down within 60 s of it: 3 or more, holding one ratio to rounding. A swing logged in two reports counts
-once. Gold-plated's 2,597 swings come from 323 players in 322 reports (2026-11-05 to 2026-11-19) and Stoneform
-Shoulders' 100 from 25 players in 25 reports (2026-11-14 to 2026-11-19). U is the swing's unmitigated amount and F the
-buff's:
+read is the one normal white swing within 30 ms of the buff's removal. It is alone on the player in those 30 ms and has
+nothing blocked or absorbed. Here k is the summed amount over the summed unmitigated amount of the same NPC's such
+swings with the buff down. Those swings fall within 60 s of the swing read. Take k from 3 or more of them, holding one
+ratio to rounding. Count a swing logged in two reports once. Gold-plated's 2,597 swings come from 323 players in 322
+reports (2026-11-05 to 2026-11-19). Stoneform Shoulders' 100 come from 25 players in 25 reports (2026-11-14 to
+2026-11-19). U is the swing's unmitigated amount and F the buff's:
 
 | Buff                | U over F    | Swings | Players | Amount / (k x U) | (U - F) / U |
 | ------------------- | ----------- | -----: | ------: | ---------------: | ----------: |
@@ -524,33 +615,42 @@ buff's:
 | Stoneform Shoulders | 3 to 6      |     11 |       7 |            0.803 |       0.795 |
 | Stoneform Shoulders | 6 and above |     79 |      23 |            0.926 |       0.903 |
 
-A swing under twice the buff's amount keeps about half of itself, the 139 under Gold-plated's 15 among them, where the
-whole amount off would leave none of those. From twice the amount up both follow (U - F) / U, 0.01 to 0.02 above it;
-that offset is not explained.
+A swing under twice the buff's amount keeps about half of itself, the 139 under Gold-plated's 15 among them. The
+whole amount off would leave none of those. From twice the amount up both follow (U - F) / U, 0.01 to 0.02 above it.
+That offset is not explained.
 
-One fight reads two flat reductions together: mb8FgjhwVTLZ4q1d, fight 7, where Xorothian Imps swing for 55 to 99 before
-armor at players under Black March Blessing (23120: 100 off, every school, an area buff no unit casts). The Blessing is
-down for 12 s with no Stoneskin Totem alive, which gives k for three players (17 to 22 swings each). With it up a swing
-loses 0.24 of itself before armor on the shaman (105 swings, a line at 0.250 x U - 0.8) and on the hunter (66 swings,
-0.259 x U - 2.0), and 0.22 to 0.30 on the druid (373 swings): a share of the swing, and neither 100 nor a half. The
-shaman's rank VI Stoneskin Totem stands for the first 108 s of those swings and changes nothing: the shaman's swings of
-85 or more lose 0.242 of themselves with it (17 swings) and 0.241 without (36), the hunter's 0.238 (11) and 0.236 (18).
-Once the Blessing has taken its share a second flat reduction adds nothing. The fight cannot tell one cap on the summed
-amounts from a rule where only the largest reduction counts, the totem's aura on these players is not logged, and no
-swing in the reports carries two flat reductions below the cap, so whether two amounts add there is not read. Why that
-cap is a quarter under the Blessing is open; the imps' swings get through the druid's armor at 0.267 where most of the
-report's other NPCs read 0.37 to 0.42.
+One fight reads two flat reductions together: mb8FgjhwVTLZ4q1d, fight 7. Xorothian Imps swing there for 55 to 99 before
+armor at players under Black March Blessing. The Blessing is 23120, 100 off for every school, an area buff no unit
+casts. It is down for 12 s with no Stoneskin Totem alive, which gives k for three players (17 to 22 swings each). With
+it up a swing loses a share of itself before armor, neither 100 nor a half:
 
-A report's `unmitigatedAmount` holds no crit multiplier: on the Gift of Arthas enemies a player's white crit lands at
+- The shaman: 0.24 (105 swings, a line at 0.250 x U - 0.8).
+- The hunter: 0.24 (66 swings, 0.259 x U - 2.0).
+- The druid: 0.22 to 0.30 (373 swings).
+
+The shaman's rank VI Stoneskin Totem stands for the first 108 s of those swings and changes nothing. The shaman's swings
+of 85 or more lose 0.242 of themselves with it (17 swings) and 0.241 without (36). The hunter's lose 0.238 with it (11)
+and 0.236 without (18). Once the Blessing has taken its share a second flat reduction adds nothing. The fight cannot
+tell one cap on the summed amounts from a rule where only the largest reduction counts. The totem's aura on these
+players is not logged. No swing in the reports carries two flat reductions below the cap. So whether two amounts add
+there is not read. Why that cap is a quarter under the Blessing is open. The imps' swings get through the druid's armor
+at 0.267 where most of the report's other NPCs read 0.37 to 0.42.
+
+A report's `unmitigatedAmount` holds no crit multiplier. On the Gift of Arthas enemies a player's white crit lands at
 2.005 times k x unmitigatedAmount with the debuff off (111 crits). With it on a crit leaves 10.71 +- 0.23 over twice
-k x unmitigatedAmount (102 crits, a mean k of 0.655), against 10.48 for the 8 doubled and 5.24 for the 8 added once:
-the crit doubles the flat amount. Under Force of Will 5 NPC crits land beside a steady k. Four of them, 157 to 410
-before armor, land at 2 x (U - 51) / U of k x unmitigatedAmount to within 0.03, and one of 499 lands at 0.72 against
-1.80. All 5 are above twice the buff's amount, so whether the cap sits before the doubling is not read.
+k x unmitigatedAmount (102 crits, a mean k of 0.655). That compares with 10.48 for the 8 doubled and 5.24 for the 8
+added once. So the crit doubles the flat amount. Under Force of Will 5 NPC crits land beside a steady k. Four of them,
+157 to 410 before armor, land at 2 x (U - 51) / U of k x unmitigatedAmount to within 0.03. One of 499 lands at 0.72
+against 1.80. All 5 are above twice the buff's amount, so whether the cap sits before the doubling is not read.
 
-How often the cap is reached on the wearers: 10.9% of their 566,734 normal and critical white swings that deal damage
-are under 102 before armor, 2.2% of the unmitigated damage. By fight that is 1.5% of the swings in Blackrock Spire, 1.9%
-in Blackrock Depths, 5.5% in Scholomance, 7.5% in Stratholme and 68.2% in Krol'dok Stronghold.
+The wearers reach the cap on 10.9% of their 566,734 normal and critical white swings that deal damage. Those are the
+swings under 102 before armor. That is 2.2% of the unmitigated damage. By fight the share of the swings is:
+
+- 1.5% of the swings in Blackrock Spire.
+- 1.9% in Blackrock Depths.
+- 5.5% in Scholomance.
+- 7.5% in Stratholme.
+- 68.2% in Krol'dok Stronghold.
 
 ## Reports
 

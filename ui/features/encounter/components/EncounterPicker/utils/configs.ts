@@ -1,8 +1,7 @@
-import type { ChoiceFieldConfig, NumberFieldConfig } from '@features/inputs/configs';
+import type { NumberFieldConfig } from '@features/inputs/configs';
 import type { InputConfig } from '@features/inputs/input';
 import type { Encounter as EncounterProto, PresetEncounter } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import type { Player } from '@sim/player/player';
 import type { Encounter } from '@sim/raid/encounter';
 import type { Raid } from '@sim/raid/raid';
 import type { ChoiceEntry } from '@ui-kit/ChoiceField';
@@ -68,14 +67,13 @@ const EXECUTE_BANDS: Array<Field> = [
 
 export const executeConfigs = (): Array<NumberFieldConfig<Encounter>> => EXECUTE_BANDS.map(field);
 
-export const numAlliesConfig = (player: Player<any>): NumberFieldConfig<Raid> => ({
+export const numAlliesConfig = (): NumberFieldConfig<Raid> => ({
 	id: 'encounter-num-allies',
 	label: i18n.t('settings_tab.encounter.num_allies.label'),
 	labelTooltip: i18n.t('settings_tab.encounter.num_allies.tooltip'),
-	storeField: ['raid:targetDummies', 'itemSwap'],
+	storeField: 'raid:targetDummies',
 	getValue: (raid: Raid) => raid.getTargetDummies(),
 	setValue: (raid: Raid, newValue: number) => raid.setTargetDummies(newValue),
-	showWhen: () => player.shouldEnableTargetDummies(),
 });
 
 export const minBaseDamageConfig = (): NumberFieldConfig<Encounter> => ({
@@ -134,23 +132,3 @@ export const encounterChoices = (presets: ReadonlyArray<PresetEncounter>, own: R
 		? [{ label: i18n.t('settings_tab.encounter.encounter_preset.own'), options: own.map(entry => ({ value: ownChoice(entry.name), label: entry.name })) }]
 		: []),
 ];
-
-export const zoneConfig = (encounter: Encounter): ChoiceFieldConfig<Encounter> => {
-	const zones = encounter.sim.db
-		.getAllZones()
-		.filter(zone => zone.areaTypes.length > 0)
-		.sort((a, b) => a.name.localeCompare(b.name));
-	return {
-		id: 'encounter-zone',
-		label: i18n.t('settings_tab.encounter.zone.label'),
-		labelTooltip: i18n.t('settings_tab.encounter.zone.tooltip'),
-		extraClassNames: ['w-full'],
-		values: [{ name: i18n.t('common.custom'), value: 0 }, ...zones.map(zone => ({ name: zone.name, value: zone.id }))],
-		storeField: 'encounter:*',
-		getValue: (subject: Encounter) => subject.getZoneId(),
-		setValue: (subject: Encounter, newValue: number) => {
-			trackEvent({ action: 'settings', category: 'area', label: 'zone', value: newValue });
-			subject.setZone(newValue);
-		},
-	};
-};

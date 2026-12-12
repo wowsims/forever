@@ -22,8 +22,8 @@ func StampOf(path string) FileStamp {
 	return FileStamp{info.Size(), info.ModTime()}
 }
 
-// A value read from files, read again when one of them changes on disk. Callers of one Reread wait for its read;
-// those of another do not.
+// A value read from files, read again when one of them changes on disk. Callers of one Reread wait for its read.
+// Those of another do not.
 type Reread[T any] struct {
 	mu     sync.Mutex
 	stamps []FileStamp

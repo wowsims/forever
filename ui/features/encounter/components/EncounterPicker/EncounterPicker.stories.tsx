@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ChoiceField } from '@ui-kit/ChoiceField';
-import { MultiComboBox } from '@ui-kit/MultiComboBox';
+import { FieldGrid } from '@ui-kit/FieldGrid';
+import { FieldSection } from '@ui-kit/FieldSection';
 import { NumberField } from '@ui-kit/TextField';
 import { fn } from 'storybook/test';
 
@@ -26,30 +27,22 @@ const meta = {
 				{number('story-duration-variation', 'Duration +/-', 5)}
 			</>
 		),
-		zone: (
-			<ChoiceField
-				id="story-zone"
-				label="Zone"
-				options={[
-					{ value: 0, label: 'Custom' },
-					{ value: 2717, label: 'Molten Core' },
-				]}
-				value={2717}
-				onChange={fn()}
-			/>
-		),
-		areaTypes: (
-			<MultiComboBox
-				id="story-area-types"
-				label="Area Types"
-				className="w-full min-w-0 flex-col items-stretch"
-				values={[
-					{ name: 'Cavernous', value: 8 },
-					{ name: 'Volcanic', value: 9 },
-				]}
-				value={[8, 9]}
-				onChange={fn()}
-			/>
+		conditions: (
+			<FieldSection title="Conditions">
+				<FieldGrid columns={2}>
+					<ChoiceField
+						id="story-zone"
+						label="Zone"
+						options={[
+							{ value: 0, label: 'Custom' },
+							{ value: 2717, label: 'Molten Core' },
+						]}
+						value={2717}
+						onChange={fn()}
+					/>
+					<ChoiceField id="story-season" label="Season" options={[{ value: 0, label: 'Not set' }]} value={0} onChange={fn()} />
+				</FieldGrid>
+			</FieldSection>
 		),
 		preset: (
 			<ChoiceField
@@ -70,8 +63,7 @@ const meta = {
 	argTypes: {
 		duration: { control: false },
 		execute: { control: false },
-		zone: { control: false },
-		areaTypes: { control: false },
+		conditions: { control: false },
 		preset: { control: false },
 		allies: { control: false },
 		minBaseDamage: { control: false },

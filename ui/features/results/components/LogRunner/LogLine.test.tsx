@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import english from '../../../../../assets/locales/en/translation.json';
 import { LogLine } from './LogLine';
 
-// The anchor's own behaviour is `ActionLink`'s test; here it only has to be identifiable in the line.
+// The anchor's own behaviour is `ActionLink`'s test. Here it only has to be identifiable in the line.
 vi.mock('./ActionLink', () => ({ ActionLink: ({ isAura }: { isAura?: boolean }) => <a data-testid="log-action" data-aura={String(!!isAura)} /> }));
 
 const player = { name: 'Warrior', ownerName: '', index: 0, isTarget: false, isPet: false } as Entity;
@@ -19,7 +19,7 @@ const line = (extra: Record<string, unknown>) => ({ ...base, raw: '[1.00] raw', 
 const text = (log: CombatLog) => render(<LogLine log={log} />).container.textContent;
 
 // Each line is a locale string with its action link spliced in as an element, which only exists once
-// the string resolves; the test setup loads no locale.
+// the string resolves. The test setup loads no locale.
 beforeAll(() => {
 	i18n.addResourceBundle('en', 'translation', english, true, true);
 });
@@ -133,7 +133,7 @@ describe('LogLine', () => {
 		expect(text(line({ kind: 'plain', raw: `[1.00] [Warrior 1] ${body}` }))).toBe(`[Warrior 1]  ${body}`);
 	});
 
-	// Every kind the union declares has to reach a branch; a missing one renders undefined, silently.
+	// Every kind the union declares has to reach a branch. A missing one renders undefined, silently.
 	it('renders something for every kind that reaches the list', () => {
 		const kinds: Array<Record<string, unknown>> = [
 			{ kind: 'damage', outcome: 'hit', effect: 'damage', amount: 1, tick: false, target: boss },

@@ -26,7 +26,7 @@ const [arcane, fire] = mageTalentsConfig;
 const [wandSpecialization, arcaneFocus] = arcane.talents;
 const firstFire = fire.talents[0];
 
-// Items 404 and 405 are missing; enchant 2588 fits only item 1, the way the gear lookup reads it.
+// Items 404 and 405 are missing. Enchant 2588 fits only item 1, the way the gear lookup reads it.
 const db = {
 	getItemById: (id: number) => (id == 404 || id == 405 ? undefined : { id }),
 	lookupItemSpec: ({ id, enchant }: { id: number; enchant: number }) => ({ enchant: id == 1 && enchant == 2588 ? { effectId: enchant } : null }),

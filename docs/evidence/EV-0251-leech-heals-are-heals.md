@@ -13,19 +13,22 @@
 
 ## Method
 
-A heal pairs with the leech's damage event of the same spell id on the same caster 0 to 0.2 s before it. The ratio is
-the heal amount (with overheal, which the logs fill in) over the damage amount. A healing reduction counts when its
-aura is on the caster at the heal: Mortal Strike, Mortal Wound, Veil of Shadow and Hex of Weakness within their
-durations, Dampen Magic, Amplify Magic and Blood Fury while up. Its ratio is read against the no-reduction ratio on
-the same target.
+Pair a heal with the leech's damage event, same spell id and caster, 0 to 0.2 s before it. The ratio is the heal amount
+(with overheal, which the logs fill in) over the damage amount. Count a healing reduction when its aura is on the caster
+at the heal:
+
+- Mortal Strike, Mortal Wound, Veil of Shadow and Hex of Weakness: within their durations.
+- Dampen Magic, Amplify Magic and Blood Fury: while up.
+
+Read a reduction's ratio against the no-reduction ratio on the same target.
 
 ## Every leech logs a heal
 
 Direct leeches log `SPELL_DAMAGE` and a self `SPELL_HEAL`. Periodic leeches log `SPELL_PERIODIC_DAMAGE` and a self
 `SPELL_HEAL`, never `SPELL_PERIODIC_HEAL`. The heal follows the damage by 0 to 30 ms. A landed hit with no heal is 0.1
-to 1.4% per item. A crit's heal follows the crit's damage, and no heal crits: none in the local logs and none of about
+to 1.4% per item. A crit's heal follows the crit's damage. No heal crits: none in the local logs and none of about
 173,000 self heals in the Warcraft Logs streams. Touch of the Grave 1260198, Drain Life, Siphon Life, Devouring
-Plague and Death Coil log the same pair; the item leeches count:
+Plague and Death Coil log the same pair. The item leeches count:
 
 | Leech                                     | Local damage events / self heals | Warcraft Logs reports / self heals |
 | ----------------------------------------- | -------------------------------: | ---------------------------------: |
@@ -42,7 +45,7 @@ Plague and Death Coil log the same pair; the item leeches count:
 | Blood Siphon 1299943 (periodic)           |                        236 / 291 |                         41 / 4,731 |
 | Necropile Drain 1299735                   |                          13 / 13 |                                  – |
 
-Heals with no damage event near them read as a group member's damage out of the logger's range; they are under 0.5% of
+Heals with no damage event near them read as a group member's damage out of the logger's range. They are under 0.5% of
 the Warcraft Logs streams.
 
 ## Healing reductions
@@ -61,7 +64,11 @@ The class drains read halved under Mortal Strike too.
 ## A factor the target sets
 
 Without a healing reduction the heal is the damage times a factor the target sets, mostly 0.5 to 1.0. In one group log
-the item leeches and the class drains read the same factor on the same creature and level: 0.917 and 0.867 on a level 57
-and a level 58 of one creature, 0.815 on a level 59, 1.0 and about 0.73 on a level 60 and a level 61 of another. Two
-creatures ticking in the same second read different factors, and a few creatures read above 1 (1.24, 1.02), so the level
-difference alone does not set it. The sim leaves the factor out.
+the item leeches and the class drains read the same factor on the same creature and level:
+
+- 0.917 and 0.867 on a level 57 and a level 58 of one creature.
+- 0.815 on a level 59.
+- 1.0 and about 0.73 on a level 60 and a level 61 of another.
+
+Two creatures ticking in the same second read different factors. A few creatures read above 1 (1.24, 1.02). So the
+level difference alone does not set it. The sim leaves the factor out.

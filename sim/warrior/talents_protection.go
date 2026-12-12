@@ -65,7 +65,7 @@ func (warrior *Warrior) registerShieldSpecialization() {
 
 	talent := spellData.ShieldSpecialization.Rank(warrior.Talents.ShieldSpecialization)
 
-	// Effect 1 is the block bonus; effect 2 is the proc trigger, which the parse skips.
+	// Effect 1 is the block bonus. Effect 2 is the proc trigger, which the parse skips.
 	spelldata.ParseStatic(&warrior.Character, talent)
 
 	warrior.registerRageOnAvoid(talent, talent.EffectN(2).Trigger(), core.OutcomeBlock, nil)

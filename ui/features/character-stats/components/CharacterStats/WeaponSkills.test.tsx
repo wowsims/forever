@@ -15,7 +15,7 @@ import { WeaponSkills } from './WeaponSkills';
 
 const KEY = 3;
 
-// The Player's own setters run against a seeded slice; its constructor needs a whole sim behind it.
+// The Player's own setters run against a seeded slice. Its constructor needs a whole sim behind it.
 // Every paladin weapon skill is in the Melee group.
 const renderForClass = (
 	weaponSkills: Array<WeaponSkillValue> = [],

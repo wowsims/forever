@@ -146,7 +146,7 @@ func setupChannelPushbackTest(flags SpellFlag, ticks int32, gcd time.Duration) (
 }
 
 // Each hit that pushes a channel back cuts a quarter of its full duration off its end, and the ticks past
-// the new end with it; a hit past the last quarter ends it at once.
+// the new end with it. A hit past the last quarter ends it at once.
 func TestHitsCutAChannelShort(t *testing.T) {
 	for _, tc := range []struct {
 		name       string

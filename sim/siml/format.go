@@ -15,7 +15,7 @@ import (
 // format can read files, for the defs and variables a used file declares, and only this file's text is printed.
 
 // Re-prints src, the text of the file at path, in canonical form, its names read and written with names, and the
-// files its use lines name read through open; with a nil open, it reads the file alone. The error is Diagnostics
+// files its use lines name read through open. With a nil open, it reads the file alone. The error is Diagnostics
 // when the file has an error.
 func Format(path string, src []byte, names *Names, open Opener) ([]byte, error) {
 	ix, err := loadIndex()
@@ -74,7 +74,7 @@ func (f *typedFile) format(u *uses) string {
 	if f.kind.Section != "" {
 		implied = tree.sections[0]
 	}
-	// The implied section's header is left out, as print leaves it out, unless another header comes before it; the
+	// The implied section's header is left out, as print leaves it out, unless another header comes before it. The
 	// lines below one that stays are indented as in any section.
 	headed, keepImplied := false, false
 	var items []*item
@@ -156,7 +156,7 @@ func (f *typedFile) format(u *uses) string {
 		current, previous = group, s
 		b := s.base()
 		leading(b.leading, indent, startsBlock, startsSection)
-		// One comment on a statement's last line stays at the end of its last line; any other inner comment is
+		// One comment on a statement's last line stays at the end of its last line. Any other inner comment is
 		// written above it.
 		trailing, above := innerComments(b.inner, tree.lines.line(b.end))
 		for _, c := range above {
@@ -317,8 +317,8 @@ func defLine(s *defStmt, src string, indent int) *printedStmt {
 	return &printedStmt{indent: indent, parts: parts}
 }
 
-// What each entry line writes, with a duration's max (SPEC.md §5.2) moved from a line of its own to its duration's
-// line, which prints it as the second value; and the fields of each section.
+// What each entry line writes and the fields of each section. A duration's max (SPEC.md §5.2) is moved from a line of
+// its own to its duration's line, which prints it as the second value.
 func (f *typedFile) joinedMaxes() (map[stmt][]entryWrite, map[*section][]*placed) {
 	ix := f.typer.ix
 	entries := maps.Clone(f.entries)

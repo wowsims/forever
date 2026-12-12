@@ -13,12 +13,12 @@ const commits = vi.fn<(next: unknown) => void>();
 
 type HarnessProps = Partial<Omit<StringFieldProps, 'value' | 'onChange'>> & {
 	initial?: string;
-	/** What the parent keeps of a committed value; `null` keeps nothing. */
+	/** What the parent keeps of a committed value, where `null` keeps nothing. */
 	keep?: (next: string) => string | null;
 	handle?: Ref<HarnessHandle<string>>;
 };
 
-// The parent owns the value; `handle.set` is a change landing from outside the field.
+// The parent owns the value. `handle.set` is a change landing from outside the field.
 const Harness = ({ initial = '', keep = next => next, handle, ...props }: HarnessProps) => {
 	const [value, setValue] = useState(initial);
 	useImperativeHandle(handle, () => ({ set: setValue }), []);

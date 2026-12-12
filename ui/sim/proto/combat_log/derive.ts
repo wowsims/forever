@@ -191,7 +191,7 @@ export function buildResourceGroups(logs: Array<CombatLog>): Record<ResourceType
 type UnmatchedGained = { gained: AuraLog; stacks: Array<AuraStacksLog> };
 
 export function buildAuraUptimes(logs: Array<CombatLog>, entity: Entity, encounterDuration: number): Array<AuraUptimeLog> {
-	// openEntries is append-only, in log order; openByKey buckets its indices by equalsIgnoringTag identity so a fade/stacks event
+	// openEntries is append-only, in log order, and openByKey buckets its indices by equalsIgnoringTag identity so a fade/stacks event
 	// finds its match in O(1) instead of rescanning every still-open aura. Within a bucket an
 	// exact-tag match wins over the earliest open instance: the same spell id can be open under
 	// two tags at once (Steady Focus and its counter share 53224), which an
@@ -553,7 +553,7 @@ export function buildCastLogs(logs: Array<CombatLog>): Array<CastLog> {
 				ddLogs.push(...hitsInFlight[ccIdx]);
 				ddLogs.sort((a, b) => a.timestamp - b.timestamp);
 			}
-			// At most one auto-delay log per cast; the next one inside this cast's window.
+			// At most one auto-delay log per cast. It is the next one inside this cast's window.
 			const nextCbLog = abilityCastsBegan[cbIdx + 1];
 			let adLog: AutoDelayLog | null = null;
 			if (

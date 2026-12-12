@@ -47,7 +47,7 @@ func parseEncoding(data []byte) (*encodingTable, error) {
 
 // findContentKey returns the first eKey and decoded file size for a cKey, or
 // ok=false when absent. Page selection: last page header whose first key <=
-// target; then a linear record scan within the page.
+// target, then a linear record scan within the page.
 func (e *encodingTable) findContentKey(cKey []byte) (eKey []byte, decodedSize uint64, ok bool) {
 	entrySize := e.ckeySize + 0x10
 	n := e.pageCount

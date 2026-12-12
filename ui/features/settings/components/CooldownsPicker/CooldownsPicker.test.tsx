@@ -75,8 +75,8 @@ let resolveFill = false;
 
 beforeEach(() => {
 	resolveFill = false;
-	// A filled ActionId as fill() returns one, for the single test that reads a name; everywhere else
-	// it never settles, so no test touches the network and none updates state after its own body.
+	// A filled ActionId as fill() returns one, for the single test that reads a name. Everywhere else
+	// fill() never settles, so no test touches the network and none updates state after its own body.
 	vi.spyOn(ActionId.prototype, 'fill').mockImplementation(function (this: ActionId) {
 		if (!resolveFill) return new Promise<ActionId>(() => {});
 		return Promise.resolve(Object.assign(Object.create(ActionId.prototype), this, { name: NAMES[this.spellId] ?? '', iconUrl: 'icon.jpg' }) as ActionId);

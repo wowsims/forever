@@ -9,9 +9,9 @@
 
 Expose Armor landing takes Sunder Armor off the target, and no stack lands while Expose Armor is up. A warrior's Sunder
 Armor cast under it still takes its rage, rolls its hit and causes its threat. The warrior presets build stacks until
-five are up, and every line that builds or refreshes them stops while any copy of Expose Armor is on the target: the
-raid's (tag -1) or a rogue's own (tag 0). The copies sit in an Or, so each one the sim has not registered leaves only
-its own "No aura found" warning.
+five are up. While any copy of Expose Armor is on the target, every line that builds or refreshes stacks stops. The
+copies are the raid's (tag -1) and a rogue's own (tag 0). They sit in an Or, so each one the sim has not registered
+leaves only its own "No aura found" warning.
 
-The Protection preset's filler Sunder Armor line stays unguarded: a tank keeps casting it under Expose Armor for its
-threat, and a landed Sunder Armor rolls Windfury Totem even though it deals no damage.
+The Protection preset's filler Sunder Armor line stays unguarded, because a tank keeps casting it under Expose Armor for
+its threat. A landed Sunder Armor rolls Windfury Totem even though it deals no damage.

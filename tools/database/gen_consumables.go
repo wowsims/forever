@@ -14,7 +14,7 @@ import (
 )
 
 // The shape a consumable's on-use spell is built in. Damage and heals are routed the way an item's
-// on-use is, and have builders; the other shapes name the builder a consumable of that kind needs.
+// on-use is, and have builders. The other shapes name the builder a consumable of that kind needs.
 type ConsumableKind string
 
 const (

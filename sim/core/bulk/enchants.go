@@ -59,7 +59,7 @@ func enchantVariants(option bulkSimCandidateOption, pool []int32) []bulkSimCandi
 }
 
 // Expands a weapon a dual-wielder shares between both hands. Each variant is limited to the
-// hand(s) whose pool holds its enchant; a hand whose pool fits nothing gets the unexpanded option,
+// hand(s) whose pool holds its enchant. A hand whose pool fits nothing gets the unexpanded option,
 // which keeps the carry-over.
 func handWeaponEnchantVariants(option bulkSimCandidateOption, mainHandPool []int32, offHandPool []int32) []bulkSimCandidateOption {
 	canMainHand := option.item.HandType != proto.HandType_HandTypeOffHand

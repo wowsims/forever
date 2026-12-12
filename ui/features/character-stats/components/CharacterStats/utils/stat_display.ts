@@ -39,7 +39,7 @@ export const statDisplayString = (player: Player<any>, deltaStats: Stats, unitSt
 		const school = `+${points!.toFixed(0)}`;
 		return total === 0 ? school : `${Math.round(total)} (${school})`;
 	} else if (unitStat.isPseudoStat() && SPEED_MULTIPLIERS.includes(unitStat.getPseudoStat())) {
-		// A speed multiplier reads as a signed percentage over 1; a stage delta without the base stage
+		// A speed multiplier reads as a signed percentage over 1. A stage delta without the base stage
 		// is already the change.
 		const change = (deltaStats.getPseudoStat(unitStat.getPseudoStat()) - (includeBase ? 1 : 0)) * 100;
 		return (change >= 0 ? '+' : '') + change.toFixed(2) + percentSuffix;
@@ -84,6 +84,6 @@ export const bonusStatClass = (bonusStatValue: number): string => {
 /** The melee crit cap reads the other way round: over the cap is bad. */
 export const critCapClass = (capDelta: number): string => (capDelta === 0 ? 'text-white' : TONE_TEXT[capDelta > 0 ? 'negative' : 'positive']);
 
-/** Crit immunity is short-of-cap, so a positive delta is the bad one; zero is tested to two decimals. */
+/** Crit immunity is short-of-cap, so a positive delta is the bad one, and zero is tested to two decimals. */
 export const critImmunityClass = (capDelta: number): string =>
 	capDelta.toFixed(2) === '0.00' ? 'text-white' : TONE_TEXT[capDelta > 0 ? 'negative' : 'positive'];

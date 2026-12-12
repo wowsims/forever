@@ -109,7 +109,7 @@ func SpellConfig(unit *core.Unit, s *Spell, opts ...SpellOpt) core.SpellConfig {
 	if s.MinRange != 0 && s.EquipClass == dbcenums.ITEM_CLASS_WEAPON && s.EquipSubclass&(dbcenums.ITEM_SUBCLASS_BIT_WEAPON_BOW|dbcenums.ITEM_SUBCLASS_BIT_WEAPON_GUNS|dbcenums.ITEM_SUBCLASS_BIT_WEAPON_CROSSBOW) != 0 {
 		config.MinRange = core.MinRangedRange
 	}
-	// The spell's range is to the caster's target; damage around the point the triggering spell chose
+	// The spell's range is to the caster's target. Damage around the point the triggering spell chose
 	// reaches anywhere.
 	damage := s.DamageEffect()
 	if damage.HitsAnArea() && damage.Target[0] == dbcenums.TARGET_DEST_DEST {
@@ -134,14 +134,14 @@ func SpellConfig(unit *core.Unit, s *Spell, opts ...SpellOpt) core.SpellConfig {
 		config.Flags |= core.SpellFlagPhysicalSchoolDamage
 	}
 
-	// The spell first, the caller's options on top, so an option sees what the spell filled; the reach is
+	// The spell first, the caller's options on top, so an option sees what the spell filled. The reach is
 	// settled after the options.
 	for _, opt := range opts {
 		opt(&config, s)
 	}
 	// An area centred on the caster, or a cone from it, reaches only the enemies inside it: a cast
 	// reaches the radius, and a proc or tick has no range. Damage centred on the caster does so even
-	// where the spell states a range; a cone, or an area on another effect, does so only where it
+	// where the spell states a range. A cone, or an area on another effect, does so only where it
 	// states none.
 	if radius, ok := casterAreaRadius(s); ok && (config.MaxRange == 0 || damage.HitsAroundTheCaster()) {
 		config.MaxRange = core.TernaryFloat64(config.Flags.Matches(core.SpellFlagPassiveSpell), 0, float64(radius))
@@ -427,7 +427,7 @@ func castConfig(unit *core.Unit, s *Spell) core.CastConfig {
 }
 
 // The timer a category cooldown runs off. A category is a set of spells that share one cooldown, so
-// the timer is the unit's for that category; 16 rows state a category cooldown without a category to
+// the timer is the unit's for that category. 16 rows state a category cooldown without a category to
 // share it with, and that is the spell's own recovery time.
 func categoryTimer(unit *core.Unit, s *Spell) *core.Timer {
 	if s.Category == 0 {

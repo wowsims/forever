@@ -4,7 +4,7 @@ import { renderWithHost } from '@testing/react';
 import { act, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Everything the panes mount besides the Cooldowns block; none of it is under test here.
+// Everything the panes mount besides the Cooldowns block. None of it is under test here.
 vi.mock('@features/apl/components/AplNavbar', () => ({ AplNavbar: () => null }));
 vi.mock('@features/apl/components/GroupList', () => ({ GroupList: () => null }));
 vi.mock('@features/apl/components/PrePullList', () => ({ PrePullList: () => null }));

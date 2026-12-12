@@ -9,7 +9,7 @@ import (
 
 // The lanes of one stat's sweep, each the base request with its step's bonus stats and every iteration's values kept,
 // and the rule they run by. With a target a lane runs at least FloorIterations and at most Max times it, or the int32
-// range without a Max; without one every lane runs the base request's count.
+// range without a Max. Without a target every lane runs the base request's count.
 func buildStatSweepRequests(request *proto.StatSweepRequest) (*proto.StatSweepRequestsData, *proto.ErrorOutcome) {
 	if err := validateStatSweepTarget(request.Target); err != nil {
 		return nil, err

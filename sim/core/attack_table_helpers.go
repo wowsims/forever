@@ -73,7 +73,7 @@ func (unit *Unit) versusSource(source ActionID, mobType proto.MobType) *versusSo
 	return share
 }
 
-// Adds stats the unit has against every defender of the mob types; a negative bonus takes them away.
+// Adds stats the unit has against every defender of the mob types. A negative bonus takes them away.
 // The source is the item or spell the combat log names for them.
 func (unit *Unit) AddMobTypeBonusStats(source ActionID, bonus stats.Stats, mobTypes ...proto.MobType) {
 	unit.changeVersus(source, mobTypes,
@@ -81,7 +81,7 @@ func (unit *Unit) AddMobTypeBonusStats(source ActionID, bonus stats.Stats, mobTy
 		func(versus *mobTypeBonus) { versus.stats = versus.stats.Add(bonus) })
 }
 
-// An item's stats against mob types, every copy worn counting; sign -1 takes them off.
+// An item's stats against mob types, every copy worn counting. A sign of -1 takes them off.
 func (character *Character) addItemMobTypeStats(item *Item, sign float64) {
 	for _, versus := range item.ScalingOptions[0].GetMobTypeStats() {
 		character.AddMobTypeBonusStats(ActionID{ItemID: item.ID}, stats.FromProtoMap(versus.Stats).Multiply(sign), versus.MobTypes...)
@@ -97,7 +97,7 @@ func (unit *Unit) MultiplyDamageVersus(source ActionID, mult float64, mobTypes .
 }
 
 // Multiplies the crit damage the unit deals to every defender of the mob types on top of the damage
-// multiplier; 1/mult takes it back off. The source is the item or spell the combat log names for it.
+// multiplier. Passing 1/mult takes it back off. The source is the item or spell the combat log names for it.
 func (unit *Unit) MultiplyCritDamageVersus(source ActionID, mult float64, mobTypes ...proto.MobType) {
 	unit.changeVersus(source, mobTypes,
 		func(at *AttackTable) { at.CritMultiplier *= mult },
@@ -130,7 +130,35 @@ func (unit *Unit) AddCritChanceVersus(source ActionID, target *Unit, percent flo
 	at.versusCritChances = append(at.versusCritChances, &versusCritChance{source: source, percent: percent * mult, byFamily: versus.namesFamilyOf(target)})
 }
 
-// Adds to the share of every defender's armor the unit's attacks ignore; a negative delta takes it away.
+// What the unit has against every target below one health percent.
+type statsBelowHealth struct {
+	healthPercent int32
+	stats         stats.Stats
+}
+
+// Adds to the one entry every bonus on the health percent shares. A negative bonus takes the stats away.
+func (unit *Unit) addStatsBelowHealth(healthPercent int32, bonus stats.Stats) {
+	for i := range unit.statsBelowHealth {
+		if below := &unit.statsBelowHealth[i]; below.healthPercent == healthPercent {
+			below.stats.AddInplace(&bonus)
+			return
+		}
+	}
+	unit.statsBelowHealth = append(unit.statsBelowHealth, statsBelowHealth{healthPercent, bonus})
+}
+
+func (attackTable *AttackTable) statBelowHealth(stat stats.Stat) float64 {
+	total := 0.0
+	below := attackTable.Attacker.statsBelowHealth
+	for i := range below {
+		if value := below[i].stats[stat]; value != 0 && attackTable.Defender.isBelowHealth(below[i].healthPercent) {
+			total += value
+		}
+	}
+	return total
+}
+
+// Adds to the share of every defender's armor the unit's attacks ignore. A negative delta takes it away.
 func (unit *Unit) AddArmorIgnoreFactor(delta float64) {
 	for _, at := range unit.AttackTables {
 		at.ArmorIgnoreFactor += delta
@@ -152,6 +180,26 @@ func (parentAura *Aura) AttachMobTypeBonusStats(source ActionID, bonus stats.Sta
 
 	if parentAura.IsActive() {
 		parentAura.Unit.AddMobTypeBonusStats(source, bonus, mobTypes...)
+	}
+
+	return parentAura
+}
+
+// The stats against targets below the health percent (35, 25 or 20, the execute phases) while the aura is up.
+// Only the stats an attack, spell or heal reads against its target count: crit percent, attack power,
+// physical damage and spell damage.
+// Returns parent aura for chaining
+func (parentAura *Aura) AttachStatsBelowHealth(healthPercent int32, bonus stats.Stats) *Aura {
+	parentAura.ApplyOnGain(func(aura *Aura, _ *Simulation) {
+		aura.Unit.addStatsBelowHealth(healthPercent, bonus)
+	})
+
+	parentAura.ApplyOnExpire(func(aura *Aura, _ *Simulation) {
+		aura.Unit.addStatsBelowHealth(healthPercent, bonus.Invert())
+	})
+
+	if parentAura.IsActive() {
+		parentAura.Unit.addStatsBelowHealth(healthPercent, bonus)
 	}
 
 	return parentAura
@@ -229,7 +277,7 @@ func (unit *Unit) mobTypeBonusesProto() []*proto.MobTypeBonus {
 //   - "proc only": the proc that cast the spell fires only against targets such as this one;
 //   - "+<n> <stat>" or "-<n> <stat>": a stat against the mob type the hit's damage read (VersusStat).
 //
-// A bonus an item grants, from its stats, its equip spell, its proc or its on-use, names the item; one
+// A bonus an item grants, from its stats, its equip spell, its proc or its on-use, names the item. One
 // from an enchant, a set bonus, a consumable, a talent or a racial names its spell. The kinds come in
 // that order, each in the order the sources were added, and one source's stats in the order of the stat
 // enum. Mob types and families are their enum names without the prefix, numbers are rounded to 4

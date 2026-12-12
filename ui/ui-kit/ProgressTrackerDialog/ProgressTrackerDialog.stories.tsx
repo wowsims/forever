@@ -41,7 +41,7 @@ export const WithProgress: Story = {
 	args: { hasProgressBar: true, ref: pushSample },
 };
 
-/** A Target ± run reads out the widest ± against the target in place of the count; the bar stays on the count. */
+/** A Target ± run reads out the widest ± against the target in place of the count. The bar stays on the count. */
 export const WithTargetPrecision: Story = {
 	args: { hasProgressBar: true, ref: handle => handle?.setProgress({ current: 1000, total: 4000, readout: '±0.123 → 0.05 EP' }) },
 };

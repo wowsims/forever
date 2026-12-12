@@ -17,7 +17,7 @@ const chestItem = () =>
 
 const enchant = (effectId: number) => Enchant.create({ effectId, itemId: effectId });
 
-// The second parameter of equals(other, ignoreEnchants?) is ignoreEnchants; pin its position.
+// The second parameter of equals(other, ignoreEnchants?) is ignoreEnchants. Pin its position.
 describe('EquippedItem.equals', () => {
 	const base = new EquippedItem({ item: chestItem(), enchant: enchant(2661) });
 
@@ -100,7 +100,7 @@ describe('EquippedItem with a random suffix that reduces caster DPS', () => {
 });
 
 // One point of ArmorNoMods is one point of sheet armor and has a weight of its own, which the gear optimizer's candidate
-// filter reads with no scale; the Armor weight is per point of armor from items.
+// filter reads with no scale. The Armor weight is per point of armor from items.
 describe('enchantEP with ArmorNoMods', () => {
 	const armor = 125;
 	const armorEnchant = (stat: Stat) => Enchant.create({ effectId: 1504, stats: Stats.fromMap({ [stat]: armor, [Stat.StatStamina]: 3 }).asProtoArray() });

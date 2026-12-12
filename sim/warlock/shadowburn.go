@@ -7,7 +7,7 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Every rank, for downranking, with rank 6 last; rank 1 is the Shadowburn talent's own spell. A hit of any rank that
+// Every rank, for downranking, with rank 6 last. Rank 1 is the Shadowburn talent's own spell. A hit of any rank that
 // lands leaves effect 1 (A_CHANNEL_DEATH_ITEM) on the target, and the target dying under it returns a Soul Shard,
 // whoever lands the killing blow. The effect is kept as the time its window ends on each target, not as an aura: an
 // aura's expiry on the target would add a step to every fight and shift the order of the events at that time.

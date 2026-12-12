@@ -24,7 +24,7 @@ import (
 )
 
 // QuestieDB (github.com/Questie/QuestieDB, GPLv3) names each item's quest rewards, vendors and dropping NPCs, which
-// the game files do not hold. A release's baked Forever data has QuestieDB's Forever corrections applied; the
+// the game files do not hold. A release's baked Forever data has QuestieDB's Forever corrections applied. The
 // repository's data/Forever Lua files do not.
 const questieRelease = "1.1.7"
 
@@ -103,7 +103,7 @@ func ReadQuestieQuests(path string) map[int32]*QuestieQuest {
 	return quests
 }
 
-// The baked data is the TOC's "## X-<entity>-<id>-<field>: <value>" lines; each meta file maps an entity's field
+// The baked data is the TOC's "## X-<entity>-<id>-<field>: <value>" lines. Each meta file maps an entity's field
 // names to indexes. Each NPC takes the zone placement gives it, else the zone its Questie zone stands for.
 func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPlacement) (*WowDatabase, map[int32]*QuestieQuest, error) {
 	store := readQuestieStore(toc)
@@ -661,8 +661,8 @@ func (r *questieRow) integer(index int) (int64, error) {
 	}
 }
 
-// The ids a table field holds, as parse reads the value stored under <key>-<index>; none when the presence bits leave
-// the field out.
+// The ids a table field holds, as parse reads the value stored under <key>-<index>, or none when the presence bits
+// leave the field out.
 func (r *questieRow) table(index int, parse func(any) ([]int, error)) ([]int, error) {
 	if r.presence&(1<<(index-1)) == 0 {
 		return nil, nil
@@ -695,7 +695,7 @@ func (r *questieRow) objectiveItems(index int) ([]int, error) {
 }
 
 // The ids of one group of a quest's objectives. The field holds six positional groups (creature, object, item,
-// reputation, kill credit, spell) as a list, or as a map from group number when groups are missing; each creature or
+// reputation, kill credit, spell) as a list, or as a map from group number when groups are missing. Each creature or
 // item entry is a list that opens with the id.
 func cborObjectiveIDs(value any, number int, kind string) ([]int, error) {
 	var group any

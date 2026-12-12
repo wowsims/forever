@@ -131,7 +131,7 @@ func (f *typedFile) typeRotation() rotationTyping {
 				}
 			}
 		case *whenStmt:
-			// The rows read the condition joined to theirs; format writes it as typed here, which marks no span.
+			// The rows read the condition joined to theirs. The format method writes it as typed here, which marks no span.
 			if section == sectionPriority || section == sectionGroup && group != nil {
 				marks := len(t.spans)
 				f.whens[s] = t.value(s.condition)
@@ -216,7 +216,7 @@ func conjuncts(n node) []node {
 }
 
 // The condition a row of a when block writes itself: the values of its own conjuncts at the end of joined, the
-// condition it reads with; nil when it writes none.
+// condition it reads with. Nil when the row writes none.
 func ownCondition(s *rowStmt, joined *proto.APLValue) *proto.APLValue {
 	own := s.action.condition
 	switch {

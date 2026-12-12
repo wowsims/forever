@@ -604,7 +604,7 @@ func TestFelstrikerCoversTheExtraHitsOfTheSwingThatProcsIt(t *testing.T) {
 	}
 }
 
-// Ragehammer 10626 procs Enrage 12686, whose spell states attack power and melee attack speed; the item
+// Ragehammer 10626 procs Enrage 12686, whose spell states attack power and melee attack speed. The item
 // effect entry carries only the attack power, and the speed comes from the spell.
 func TestRagehammerEnrageRaisesAttackPowerAndMeleeSpeed(t *testing.T) {
 	sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: weaponSlots(10626, 0)})
@@ -642,7 +642,7 @@ func TestRagehammerEnrageRaisesAttackPowerAndMeleeSpeed(t *testing.T) {
 }
 
 // Hand of Edward the Odd 2243 procs Focus 18803. Focus makes the next spell with a cast time instant,
-// on its whole global cooldown; an instant leaves it up.
+// on its whole global cooldown. An instant leaves it up.
 func TestHandOfEdwardTheOddMakesTheNextCastInstant(t *testing.T) {
 	if core.GetItemByID(2243) == nil {
 		t.Skip("item 2243 is not in the live game files; this runs again once they hold it")
@@ -983,7 +983,7 @@ func boedPriest(t *testing.T) (*core.Simulation, *priest.Priest, *core.Spell) {
 }
 
 // Hex of Weakness 9035, Shadow Word: Pain 589 and Holy Fire 14914 each roll Blade of Eternal Darkness
-// 17780 once a landing at the chance of their cast time; the ticks never roll it.
+// 17780 once a landing at the chance of their cast time. The ticks never roll it.
 func TestBladeOfEternalDarknessRollsEachLandingOfAHexOrDamageOverTimeOnce(t *testing.T) {
 	for _, id := range []int32{9035, 589, 14914} {
 		t.Run(fmt.Sprint(id), func(t *testing.T) {
@@ -1309,7 +1309,7 @@ func TestEnergeticRodRestoresManaOnLandedHarmfulSpellsOnTheirCastTime(t *testing
 }
 
 // A Judgement of Fury landing on an enemy rolls Energetic Rod 18321, which its ranged special attack
-// mask would otherwise leave out; Judgement of Righteousness, on the same mask, rolls nothing.
+// mask would otherwise leave out. Judgement of Righteousness, on the same mask, rolls nothing.
 func TestEnergeticRodRollsJudgementOfFuryAndNotJudgementOfRighteousness(t *testing.T) {
 	mana := spelldata.MustFind(1302191).EffectN(1).BaseValue()
 	restoresOf := func(t *testing.T, name string) (float64, int32) {
@@ -1424,10 +1424,10 @@ func TestDragonsCallCastsOnLandedHitsOutsideItsCooldown(t *testing.T) {
 	}
 }
 
-// The Emerald Dragon Whelp the wearer of Dragon's Call 10847 owns, or nil.
-func emeraldDragonWhelp(character *core.Character) *core.Pet {
+// The guardian of that name the character owns, or nil.
+func ownedGuardian(character *core.Character, name string) *core.Pet {
 	for _, pet := range character.Pets {
-		if pet.Name == "Emerald Dragon Whelp" {
+		if pet.Name == name {
 			return pet
 		}
 	}
@@ -1439,7 +1439,7 @@ func emeraldDragonWhelp(character *core.Character) *core.Pet {
 func TestDragonsCallSummonsTheWhelpForTheRowsDuration(t *testing.T) {
 	sim, character := weaponWearer(t, proto.Class_ClassWarrior, 10847, 1)
 	character.AutoAttacks.CancelAutoSwing(sim)
-	whelp := emeraldDragonWhelp(character)
+	whelp := ownedGuardian(character, "Emerald Dragon Whelp")
 	if whelp == nil {
 		t.Fatal("the wearer of 10847 owns no Emerald Dragon Whelp")
 	}
@@ -1469,7 +1469,7 @@ func TestAcidSpitDealsItsPercentOfTheCreatureDpsAtTheWhelpsLevel(t *testing.T) {
 	// Long enough for 100 summons a cooldown apart.
 	sim, character := weaponWearerFor(t, proto.Class_ClassWarrior, 10847, 1, 5000)
 	character.AutoAttacks.CancelAutoSwing(sim)
-	whelp := emeraldDragonWhelp(character)
+	whelp := ownedGuardian(character, "Emerald Dragon Whelp")
 	enemy := character.CurrentTarget
 	summon := character.GetSpell(core.ActionID{SpellID: 13049})
 	for range 100 {
@@ -1491,7 +1491,7 @@ func TestAcidSpitDealsItsPercentOfTheCreatureDpsAtTheWhelpsLevel(t *testing.T) {
 // summons it.
 func TestDragonsCallInTheSwapSetOwnsTheWhelp(t *testing.T) {
 	sim, character := stonedWarrior(t, &proto.ConsumesSpec{}, weaponSlots(10847, 0))
-	whelp := emeraldDragonWhelp(character)
+	whelp := ownedGuardian(character, "Emerald Dragon Whelp")
 	if whelp == nil {
 		t.Fatal("a swap set holding 10847 gives its owner no Emerald Dragon Whelp")
 	}
@@ -1501,7 +1501,7 @@ func TestDragonsCallInTheSwapSetOwnsTheWhelp(t *testing.T) {
 	}
 
 	_, without := stonedWarrior(t, &proto.ConsumesSpec{}, nil)
-	if emeraldDragonWhelp(without) != nil {
+	if ownedGuardian(without, "Emerald Dragon Whelp") != nil {
 		t.Error("a character with no 10847 owns an Emerald Dragon Whelp")
 	}
 }
@@ -2121,7 +2121,7 @@ func TestClaymoreOfTwoMoonsWaxesOrWanesOnEachProc(t *testing.T) {
 
 // White Obsidian Wand 274425 rolls 1294058 on a caster's wand shots and on nothing else, and Shoot
 // leaves it up. The next spell that pays mana, of a school 1294058 names, costs its amount less and
-// uses the buff; a free cast keeps it.
+// uses the buff. A free cast keeps it.
 func TestWhiteObsidianWandProcsOnLandedShotsAndCheapensTheNextSpell(t *testing.T) {
 	sim, wearer := priestWearing(t, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotRanged: 274425})
 	character := &wearer.Character
@@ -2197,8 +2197,8 @@ func TestWhiteObsidianWandProcsOnLandedShotsAndCheapensTheNextSpell(t *testing.T
 }
 
 // Iceblade Hacker 13952 carries both its procs: every landed main-hand swing casts 1298414 on the
-// target, and 1298416 casts its Frostbolt. A landed main-hand special that deals no damage casts
-// 1298414 too.
+// target, and 1298416 casts its Frostbolt. A landed main-hand special that deals no damage does
+// not cast 1298414 (EV-0195).
 func TestIcebladeHackerCarriesBothProcs(t *testing.T) {
 	editSpellRow(t, 1298414, func(s *spelldata.Spell) { s.Attr[dbcenums.ATTR_INDEX_EX_3] |= dbcenums.ATTR_EX_3_ALWAYS_HIT })
 	sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: weaponSlots(13952, 0)})
@@ -2227,8 +2227,8 @@ func TestIcebladeHackerCarriesBothProcs(t *testing.T) {
 	sunder := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit}
 	character.OnSpellHitDealt(sim, sunder, &core.SpellResult{Target: enemy, Outcome: core.OutcomeHit})
 	stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
-	if casts(chill) != 2 {
-		t.Errorf("a landed special that deals no damage left the swing damage at %d casts in all, want 2", casts(chill))
+	if casts(chill) != 1 {
+		t.Errorf("a landed special that deals no damage left the swing damage at %d casts in all, want 1", casts(chill))
 	}
 	for range 500 {
 		chill.Cast(sim, enemy)
@@ -2388,8 +2388,9 @@ func TestSulthrazeTheLasherLashesOnceAfterItsDuration(t *testing.T) {
 }
 
 // Pendulum of Doom 9425's Fatal Wound 10373, Diabolic Skiver 9475's Fatal Wound 18206, Blackhand
-// Doomsaw 12583's Fatal Wound 16549 and Gut Ripper 2164's Wound 18107 deal the percent their spell
-// states more to a target below the health percent their spell states, from that phase's start.
+// Doomsaw 12583's Fatal Wound 16549, Deathblow 10628's Fatal Wound 1300185, Vis'kag the Bloodletter 17075's
+// Fatal Wound 1305394 and Gut Ripper 2164's Wound 18107 deal the percent their spell states more to a target
+// below the health percent their spell states, from that phase's start.
 func TestFatalWoundDealsMoreBelowTheExecuteHealth(t *testing.T) {
 	for _, item := range []struct {
 		itemID, spellID int32
@@ -2399,6 +2400,8 @@ func TestFatalWoundDealsMoreBelowTheExecuteHealth(t *testing.T) {
 		{9475, 18206, "Diabolic Skiver"},
 		{2164, 18107, "Gut Ripper"},
 		{12583, 16549, "Blackhand Doomsaw"},
+		{10628, 1300185, "Deathblow"},
+		{17075, 1305394, "Vis'kag the Bloodletter"},
 	} {
 		t.Run(item.procName, func(t *testing.T) {
 			row := spelldata.MustFind(item.spellID)
@@ -2631,6 +2634,90 @@ func TestTheChiefsEnforcerStunsWhetherOrNotTheStrikeLands(t *testing.T) {
 		}
 		if tc.stunned && (stun.Duration != row.Duration() || !enemy.PseudoStats.Stunned) {
 			t.Errorf("the stun lasts %v and marks the target stunned %v, want the row's %v and stunned", stun.Duration, enemy.PseudoStats.Stunned, row.Duration())
+		}
+	}
+}
+
+// Rumination 278218 answers a miss of the hand it is in with that hand's own strike. The test's copy of
+// 1306682 always procs.
+func TestRuminationStrikesAgainAfterItsHandMisses(t *testing.T) {
+	const otherWeapon = 278220
+	row := editSpellRow(t, 1306682, func(s *spelldata.Spell) { s.ProcChance = 100 })
+	for _, tc := range []struct {
+		name              string
+		slot              proto.ItemSlot
+		other             proto.ItemSlot
+		own, away         core.ProcMask
+		strikeID, otherID int32
+	}{
+		{"main hand", proto.ItemSlot_ItemSlotMainHand, proto.ItemSlot_ItemSlotOffHand, core.ProcMaskMeleeMHAuto, core.ProcMaskMeleeOHAuto, 1306683, 1306684},
+		{"off hand", proto.ItemSlot_ItemSlotOffHand, proto.ItemSlot_ItemSlotMainHand, core.ProcMaskMeleeOHAuto, core.ProcMaskMeleeMHAuto, 1306684, 1306683},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			equipment := equipping(tc.slot, &proto.ItemSpec{Id: 278218})
+			equipment.Items[tc.other] = &proto.ItemSpec{Id: otherWeapon}
+			sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, equipment)
+			character.AutoAttacks.CancelAutoSwing(sim)
+			enemy := character.CurrentTarget
+			metrics := func(spellID int32) core.SpellMetrics {
+				return character.GetSpell(core.ActionID{SpellID: spellID}).SpellMetrics[enemy.UnitIndex]
+			}
+			swing := func(mask core.ProcMask, outcome core.HitOutcome) {
+				character.OnSpellHitDealt(sim, &core.Spell{ProcMask: mask, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit},
+					&core.SpellResult{Target: enemy, Outcome: outcome})
+				stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+			}
+
+			swing(tc.own, core.OutcomeHit)
+			swing(tc.own, core.OutcomeDodge)
+			swing(tc.away, core.OutcomeMiss)
+			if got := metrics(tc.strikeID).Casts + metrics(tc.otherID).Casts; got != 0 {
+				t.Fatalf("a hit, a dodge and the other hand's miss cast %d strikes, want none", got)
+			}
+
+			const misses = 10
+			for range misses {
+				swing(tc.own, core.OutcomeMiss)
+				stepTo(t, sim, sim.CurrentTime+row.ICD())
+			}
+			if strike := metrics(tc.strikeID); strike.Casts != misses || strike.TotalDamage <= 0 {
+				t.Errorf("%d misses cast the hand's strike %d times for %v, want one each with damage", misses, strike.Casts, strike.TotalDamage)
+			}
+			if got := metrics(tc.otherID).Casts; got != 0 {
+				t.Errorf("the misses cast the other hand's strike %d times, want none", got)
+			}
+		})
+	}
+}
+
+// Yjn'raathma, Sword of the Still Wind 278224 casts 1306934's Fire with each 1306933 Frost in Snowy areas only,
+// and the stats sheet lists the Fire against Snowy areas in either case.
+func TestYjnraathmaAddsItsFireInSnowyAreas(t *testing.T) {
+	for _, area := range []proto.AreaType{proto.AreaType_AreaTypeUnknown, proto.AreaType_AreaTypeSnowy} {
+		sim, character := itemWearerIn(t, proto.Class_ClassWarrior, equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: 278224}), area)
+		character.AutoAttacks.CancelAutoSwing(sim)
+		for range 400 {
+			dealHit(t, sim, character, meleeSwing(&character.Unit))
+		}
+		frost := character.GetSpell(core.ActionID{SpellID: 1306933})
+		if frost == nil || procCasts(sim, frost) == 0 {
+			t.Fatalf("%v: 400 swings cast no 1306933", area)
+		}
+		var fireCasts int32
+		if fire := character.GetSpell(core.ActionID{SpellID: 1306934}); fire != nil {
+			fireCasts = procCasts(sim, fire)
+		}
+		if want := map[bool]int32{true: procCasts(sim, frost), false: 0}[area == proto.AreaType_AreaTypeSnowy]; fireCasts != want {
+			t.Errorf("%v: 1306934 cast %d times beside %d Frost casts, want %d", area, fireCasts, procCasts(sim, frost), want)
+		}
+
+		playerStats := &proto.PlayerStats{}
+		character.FillPlayerStats(playerStats)
+		listed := slices.ContainsFunc(playerStats.VersusEffects, func(sheet *proto.VersusEffect) bool {
+			return sheet.ItemId == 278224 && slices.Equal(sheet.AreaTypes, []proto.AreaType{proto.AreaType_AreaTypeSnowy})
+		})
+		if !listed {
+			t.Errorf("%v: the stats sheet does not list 278224's Fire against Snowy areas", area)
 		}
 	}
 }

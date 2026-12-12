@@ -16,7 +16,7 @@ describe('visibleItems', () => {
 	});
 
 	it('keeps an item whose span reaches into the window from before an item that does not', () => {
-		// index 3 ends at 6, left of the window; index 2 runs to 20 and still covers it.
+		// index 3 ends at 6, left of the window. Index 2 runs to 20 and still covers it.
 		expect(visibleItems(row, 7.5, 9, 1)).toEqual([2, 4]);
 	});
 

@@ -130,7 +130,7 @@ export function subscribeRaidField(raid: Raid, field: keyof RaidSlice): StoreSub
 // ---------------------------------------------------------------------------
 // Aggregate subscriptions ("anything in X changed"). Player membership uses
 // version tuples (PLAYER_CHANGE_FIELDS) so server-derived state never counts
-// as a change; slice-level objects are replace-on-write, so reference equality
+// as a change. Slice-level objects are replace-on-write, so reference equality
 // works for the rest.
 
 // Version tuple for one player's settings (null if the slice is missing).
@@ -219,7 +219,7 @@ export function subscribePartyBuffs(party: Party): StoreSubscribe {
 	return cached(party, 'buffs', () => fromSelector(party.sim.store, s => s.raid.partyBuffs[index]));
 }
 
-// Reforge-optimizer settings (per player; see ReforgeSettings).
+// Reforge-optimizer settings (per player, see ReforgeSettings).
 export function subscribeReforgeField(settings: ReforgeSettings, field: ReforgeField): StoreSubscribe {
 	const storeKey = settings.storeKey;
 	return cached(settings, `field:${field}`, () => fromSelector(settings.store, s => s.reforge[storeKey]?.v[field]));

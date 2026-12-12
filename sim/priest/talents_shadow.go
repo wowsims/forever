@@ -58,7 +58,7 @@ func (priest *Priest) applyBlackout() {}
 // For the duration, 50% of your Mana regeneration will continue while casting.
 // The talent hears the killing blow, and every target in the sim counts as non-trivial. The tooltip also grants the
 // buff when the enemy dies with the priest's Vampiric Embrace on it, which the talent's proc flags do not state. An
-// afflicted enemy always grants it, once, whether or not the raid gets the kill; any other killing blow rolls the
+// afflicted enemy always grants it, once, whether or not the raid gets the kill. Any other killing blow rolls the
 // talent's chance.
 func (priest *Priest) applySpiritTap() {
 	if priest.Talents.SpiritTap == 0 {

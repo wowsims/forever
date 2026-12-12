@@ -41,7 +41,7 @@ interface TreePartProps {
 
 export interface TreeRootProps extends TreePartProps {
 	/**
-	 * A root in children inherits its parent's; a top-level root, or a root in a body, without one gets a
+	 * A root in children inherits its parent's. A top-level root, or a root in a body, without one gets a
 	 * group of its own, so a body list is never the same list as its item's `Children`.
 	 */
 	group?: string;
@@ -50,7 +50,7 @@ export interface TreeRootProps extends TreePartProps {
 	/** Nested roots inherit it. */
 	density?: TreeDensity;
 	layout?: TreeLayout;
-	/** Makes the items draggable. The topmost sortable root owns the drag; the roots nested under it share it and ignore their own. */
+	/** Makes the items draggable. The topmost sortable root owns the drag, and the roots nested under it share it and ignore their own. */
 	sortable?: TreeSortable;
 	/** Nested roots inherit it. */
 	disabled?: boolean;
@@ -65,7 +65,7 @@ export interface TreeItemProps extends TreePartProps {
 	/** Stable identity, used for moves and as the `parentId` of the items nested under it. */
 	id: string;
 	disabled?: boolean;
-	/** Fades the handle and title while the item stays movable and openable; for a row whose body is switched off. */
+	/** Fades the handle and title while the item stays movable and openable. Use it for a row whose body is switched off. */
 	muted?: boolean;
 	children?: ReactNode;
 }
@@ -79,7 +79,7 @@ export interface TreeItemHandleProps extends TreePartProps {
 }
 
 export interface TreeItemTitleProps extends TreePartProps {
-	as?: 'span' | 'h6';
+	as?: 'span' | 'h6' | 'div';
 	children: ReactNode;
 }
 
@@ -119,7 +119,7 @@ export interface TreeAddButtonProps extends TreePartProps {
 	/** The button text after a plus, or with `icon` its accessible name and tooltip. */
 	label: string;
 	icon?: IconName;
-	/** `success` colours the button's text the way a create action reads elsewhere; meant for the icon form. */
+	/** `success` colours the button's text the way a create action reads elsewhere. It is meant for the icon form. */
 	tone?: 'default' | 'success';
 	disabled?: boolean;
 	onClick: () => void;

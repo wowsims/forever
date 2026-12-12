@@ -8,8 +8,8 @@ const renderCount = (props: Partial<CombinationsCountViewProps> = {}) =>
 
 describe('CombinationsCountView', () => {
 	it('says why the selection gives no combination, once the count is in', () => {
-		renderCount({ combinations: 0, iterations: 0, error: 'no equippable pair of items available for grouped bulk slot 11' });
-		expect(screen.getByTestId('bulk-combinations-error').textContent).toBe('no equippable pair of items available for grouped bulk slot 11');
+		renderCount({ combinations: 0, iterations: 0, error: 'selected bulk item 12345 is missing from the database' });
+		expect(screen.getByTestId('bulk-combinations-error').textContent).toBe('selected bulk item 12345 is missing from the database');
 		cleanup();
 		renderCount({ pending: true, error: 'stale' });
 		expect(screen.queryByTestId('bulk-combinations-error')).toBeNull();

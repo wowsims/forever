@@ -274,7 +274,7 @@ func TestProcHotTicksOnTheHealingPowerOfTheTick(t *testing.T) {
 }
 
 // A tick crits only where the spell states Periodic Can Crit and does not rule crits out. 1297357
-// states the flag; a copy without it ticks plain at 100% spell crit.
+// states the flag. A copy without it ticks plain at 100% spell crit.
 func TestProcHotCritsOnlyWhereTheRowLetsItsTicksCrit(t *testing.T) {
 	editRow(t, procHot, func(s *spelldata.Spell) {
 		s.Attr[dbcenums.ATTR_INDEX_EX_8] &^= dbcenums.ATTR_EX_8_PERIODIC_CAN_CRIT

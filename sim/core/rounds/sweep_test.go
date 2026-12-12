@@ -286,8 +286,8 @@ func TestSweepCarriesTheWidestErrorOfTheLanesItDecided(t *testing.T) {
 }
 
 // A lane leaves in the first round where the picked metric's 90 % ± is at most the target. At a target of 1.5, a stdev
-// of 40 needs (1.645 × 40 / 1.5)² = 1,925 iterations, so 2,000, and one of 80 needs 7,698, so 7,700; a stdev of 1 leaves
-// at the floor.
+// of 40 needs (1.645 × 40 / 1.5)² = 1,925 iterations, so 2,000, and one of 80 needs 7,698, so 7,700. A stdev of 1
+// leaves at the floor.
 func TestSweepStopsOnThePickedMetricsNinetyPercentInterval(t *testing.T) {
 	block := alternatingBlock([5]float64{1, 1, 40, 1, 80})
 	for metric, want := range map[proto.PrecisionMetric]int32{

@@ -6,7 +6,9 @@
 - Date: not recorded
 - Pull request: #161
 
-Holy Strike's tooltip reads "25% weapon damage plus an additional 2 to 4 as Holy damage" for rank 1 at level 20. Rank 3 at level 20 confirms it: 19 ± 2.375 rounds to 17 to 21, and at 32% the tooltip reads 5 to 7. Tooltips from another source round differently and do not match these in-game values; the pull request follows the game.
+Holy Strike's tooltip reads "25% weapon damage plus an additional 2 to 4 as Holy damage" for rank 1 at level 20. Rank 3
+at level 20 confirms it. Its flat 19 ± 2.375 rounds to 17 to 21, and at 32% the tooltip reads 5 to 7. Tooltips from
+another source round differently and do not match these in-game values. The pull request follows the game.
 
 | Reading                      | Flat roll                    | Weapon percent | In-game tooltip |
 | ---------------------------- | ---------------------------- | -------------- | --------------- |

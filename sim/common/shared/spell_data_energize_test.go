@@ -190,7 +190,7 @@ func TestOnUseEnergizeGivesAWarriorTheTooltipsRage(t *testing.T) {
 	}
 }
 
-// Warmth of Forgiveness 23027 casts 28760, E_ENERGIZE mana; Robe of the Archmage 14152 casts 18385,
+// Warmth of Forgiveness 23027 casts 28760, E_ENERGIZE mana. Robe of the Archmage 14152 casts 18385,
 // a mana gain rolled over a spread.
 func TestOnUseEnergizeRestoresAManaUsersMana(t *testing.T) {
 	const warmthID, robeID int32 = 991304, 991305

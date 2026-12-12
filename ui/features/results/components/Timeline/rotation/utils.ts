@@ -57,5 +57,5 @@ export const rowStyle = (row: Row): CSSProperties =>
 		'--rotation-gcd-top': 'calc(var(--rotation-item-top) + (var(--rotation-item-h) - var(--spacing) * 2) / 2)',
 	});
 
-/** Where a bar starts and how long it runs, in seconds; the stylesheet turns both into pixels at the current zoom. */
+/** Where a bar starts and how long it runs, in seconds. The stylesheet turns both into pixels at the current zoom. */
 export const spanStyle = (start: number, duration: number): CSSProperties => cssVars({ '--t': String(start), '--dur': String(duration) });

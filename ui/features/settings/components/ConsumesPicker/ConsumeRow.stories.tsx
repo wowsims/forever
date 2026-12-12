@@ -57,7 +57,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The flask and one pick per elixir group; Elixir of Ferocity loses its Agility to the Mongoose, so its badge shows on a lit swatch. */
+/** The flask and one pick per elixir group. Elixir of Ferocity loses its Agility to the Mongoose, so its badge shows on a lit swatch. */
 export const Default: Story = {};
 
 /** Swatches that wrap onto a second line leave the caption level with the first. */
@@ -96,7 +96,7 @@ export const Overwritten: Story = {
 	},
 };
 
-/** One pick per scroll line; a scroll a raid buff of its stat that is on matches is dimmed with a badge naming it. */
+/** One pick per scroll line. A scroll a raid buff of its stat that is on matches is dimmed with a badge naming it. */
 export const Scrolls: Story = {
 	args: {
 		label: 'Scrolls',

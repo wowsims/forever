@@ -153,7 +153,7 @@ func reportFailure(in io.Reader, out io.Writer, name, failure string) int {
 		case "shutdown":
 			shutdown = true
 		case "initialized":
-			// The editor shows this as a notification; the whole output is on stderr, in the server's log.
+			// The editor shows this as a notification. The whole output is on stderr, in the server's log.
 			write(out, map[string]any{"jsonrpc": "2.0", "method": "window/showMessage", "params": map[string]any{
 				"type":    1,
 				"message": name + ": " + firstLines(failure, 12) + "\nFix the build, then restart the language server.",

@@ -16,7 +16,8 @@ import { type BulkFinishedRequest, rankEncounterResults } from './results';
 const equipped = (id: number, enchant?: UIEnchant) =>
 	new EquippedItem({ item: UIItem.create({ id, name: `Item ${id}`, type: ItemType.ItemTypeHead, scalingOptions: { 0: { ilvl: 60 } } }), enchant });
 
-// A set wearing `head` and, when given, `hands`; two sets built from the same ids are the same set to the gear identity key.
+// A set wearing `head` and, when given, `hands`. Two sets built from the same ids are the same set to the gear identity
+// key.
 const gearSet = (head: number, hands?: EquippedItem) => new Gear({ [ItemSlot.ItemSlotHead]: equipped(head), [ItemSlot.ItemSlotHands]: hands ?? null });
 
 const result = (gear: Gear, avg: number, build: Partial<BulkRankedResult> = {}): BulkRankedResult => ({

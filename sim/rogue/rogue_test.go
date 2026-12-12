@@ -802,7 +802,7 @@ func TestShankPutsVenomUpBeforeItsPoisonProcs(t *testing.T) {
 }
 
 // Mutilate's strikes take the poison bonus from the target's poisons at the cast. On a clean target, a Deadly Poison
-// either strike puts up raises neither strike; on a target poisoned before the cast, both strikes take the bonus.
+// either strike puts up raises neither strike. On a target poisoned before the cast, both strikes take the bonus.
 func TestMutilateTakesThePoisonBonusFromThePoisonsAtTheCast(t *testing.T) {
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
 	for i := range items {
@@ -841,7 +841,7 @@ func TestMutilateTakesThePoisonBonusFromThePoisonsAtTheCast(t *testing.T) {
 	rogue.AutoAttacks.SetOH(oh)
 	poison := rogue.DeadlyPoison.Dot(target)
 
-	// One Mutilate; each strike's damage, 0 for a strike that was not a normal hit, and whether Deadly Poison was up
+	// One Mutilate: each strike's damage, 0 for a strike that was not a normal hit, and whether Deadly Poison was up
 	// at the cast and after it.
 	mutilate := func(poisoned bool) (mhDamage, ohDamage float64, before, after bool) {
 		t.Helper()
@@ -918,6 +918,60 @@ func TestMutilateTakesThePoisonBonusFromThePoisonsAtTheCast(t *testing.T) {
 	}
 	if poisonedPairs == 0 {
 		t.Fatal("no Mutilate of 20 on a poisoned target landed two normal hits")
+	}
+}
+
+// Cold Blood crits both Mutilate strikes and is spent by the cast.
+func TestColdBloodCritsBothMutilateStrikes(t *testing.T) {
+	player := &proto.Player{
+		Name:          "Rogue",
+		Race:          proto.Race_RaceHuman,
+		Class:         proto.Class_ClassRogue,
+		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+		TalentsString: "00530311231251031-32030302020103-001",
+		Spec:          DefaultOptions,
+		Rotation:      &proto.APLRotation{},
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{core.NewDefaultTarget()}},
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	rogue := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue()
+	target := sim.Encounter.AllTargetUnits[0]
+	if rogue.Mutilate == nil || rogue.ColdBlood == nil {
+		t.Fatal("the rogue has no Mutilate or no Cold Blood")
+	}
+	rogue.AutoAttacks.CancelAutoSwing(sim)
+	tables := rogue.AttackTables[target.UnitIndex]
+	for _, hand := range []*core.AttackTableHand{&tables.MH, &tables.OH} {
+		hand.BaseMissChance, hand.BaseDodgeChance, hand.BaseParryChance, hand.BaseBlockChance = 0, 0, 0, 0
+	}
+	coldBlood := rogue.GetAuraByID(core.ActionID{SpellID: coldBloodRank.ID})
+	if coldBlood == nil {
+		t.Fatal("the rogue has no Cold Blood aura")
+	}
+	crits := func(strike *core.Spell) int32 { return strike.SpellMetrics[target.UnitIndex].Crits }
+
+	for range 20 {
+		rogue.ColdBlood.CD.Reset()
+		rogue.GCD.Reset()
+		rogue.AddEnergy(sim, 100, rogue.EnergyRefundMetrics)
+		if !rogue.ColdBlood.Cast(sim, target) {
+			t.Fatal("Cold Blood did not cast")
+		}
+		mh, oh := crits(rogue.MutilateMH), crits(rogue.MutilateOH)
+		if !rogue.Mutilate.Cast(sim, target) {
+			t.Fatal("Mutilate did not cast")
+		}
+		if crits(rogue.MutilateMH) != mh+1 || crits(rogue.MutilateOH) != oh+1 {
+			t.Fatalf("under Cold Blood the main-hand strike crit %d and the off-hand strike %d times, want 1 each",
+				crits(rogue.MutilateMH)-mh, crits(rogue.MutilateOH)-oh)
+		}
+		if coldBlood.IsActive() {
+			t.Fatal("Cold Blood is still up after the Mutilate")
+		}
 	}
 }
 

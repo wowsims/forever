@@ -179,7 +179,7 @@ func TestFireNovaHitsAreProcs(t *testing.T) {
 	}
 }
 
-// The cast deals no damage, so the results show Fire Nova as its hit's row; no table counts a Fire Nova
+// The cast deals no damage, so the results show Fire Nova as its hit's row. No table counts a Fire Nova
 // twice. A low rank hands its count to the hit row of its own rank, which deals that rank's lower damage.
 func TestFireNovaHitsHoldTheCastsAndCastTime(t *testing.T) {
 	const searingTotem = 10438
@@ -408,7 +408,7 @@ func TestMaelstromWeaponSkipsTheWindfuryTotemStrike(t *testing.T) {
 
 	sham.AutoAttacks.CancelAutoSwing(sim)
 
-	// The stack lands a spell batch window after its hit; a no-op action just past the window stops
+	// The stack lands a spell batch window after its hit. A no-op action just past the window stops
 	// each step there.
 	procs := func(spell *core.Spell) int {
 		gains := 0
@@ -622,7 +622,7 @@ func TestMaelstromWeaponAtFiveStacksKeepsClearcasting(t *testing.T) {
 		t.Errorf("after a Chain Lightning with Maelstrom Ready! up: Clearcasting up %v, Maelstrom Ready! up %v, %d stacks; want true, false, %d",
 			clearcasting.IsActive(), ready.IsActive(), maelstrom.GetStacks(), maelstrom.MaxStacks)
 	}
-	// The next Chain Lightning uses the charge; its own roll can refresh it, so one use is enough.
+	// The next Chain Lightning uses the charge. Its own roll can refresh it, so one use is enough.
 	spent := false
 	for range 100 {
 		clearcasting.Activate(sim)

@@ -173,7 +173,7 @@ func (eb *energyBar) ResetEnergyTick(sim *Simulation) {
 	sim.RescheduleTask(eb.nextEnergyTick)
 }
 
-// Sets the most energy the bar holds. A raised maximum grants no energy; energy above a lowered one is
+// Sets the most energy the bar holds. A raised maximum grants no energy. Energy above a lowered one is
 // lost and counted against the metrics. Without a Simulation there is no energy yet to lose.
 func (eb *energyBar) SetMaximumEnergy(sim *Simulation, maxEnergy float64, metrics *ResourceMetrics) {
 	eb.maxEnergy = maxEnergy
@@ -207,7 +207,7 @@ func (eb *energyBar) updateMaxEnergyInternal(sim *Simulation, bonusEnergy float6
 }
 
 // Combo points live on one unit. A gain on another unit drops the points held on the old one, and the gain
-// lands on the new one; a target swap with no gain keeps them. The gain's metrics use the dropped points.
+// lands on the new one. A target swap with no gain keeps them. The gain's metrics use the dropped points.
 func (eb *energyBar) AddComboPoints(sim *Simulation, target *Unit, pointsToAdd int32, metrics *ResourceMetrics) {
 	if target != eb.comboPointTarget {
 		if eb.comboPoints > 0 {

@@ -34,8 +34,8 @@ const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(`sideba
 
 const CSV_FILE_NAME = 'wowsims-stat-sweep.csv';
 
-// The bar spans every stat, read out in iterations at the running stat's expected count; before a stat has one it counts stats.
-// A Target ± run reads out the running stat's ± and its target in the metric's unit instead.
+// The bar spans every stat, read out in iterations at the running stat's expected count. Before a stat has one it
+// counts stats. A Target ± run reads out the running stat's ± and its target in the metric's unit instead.
 const trackerProgress = (progress: StatSweepProgress, metric: StatSweepMetric): ProgressTrackerProgress => {
 	const { statCount, running, completed, iterationsPerStat } = progress;
 	const scale = iterationsPerStat || 1;
@@ -60,7 +60,8 @@ const useSweepSetup = (settings: StatSweepSettings) => {
 	const { stats: storedStats, range, step, showSpread, precisionMode, iterations, target, maxIterationMultiplier } = values;
 	const precision = { precisionMode, iterations, target, maxIterationMultiplier };
 	const metric = shownSweepMetric(values.metric, metrics);
-	// The stored stats the spec offers, in the order offered; with none stored, or none of them offered, the first one offered. A cleared list stays empty.
+	// The stored stats the spec offers, in the order offered, or the first one
+	// offered when none is stored or none of them is offered. A cleared list stays empty.
 	const selectedStats = useMemo(() => {
 		if (storedStats?.length === 0) return [];
 		const offered = unitStats.filter(stat => storedStats?.some(stored => stored.equals(stat)));

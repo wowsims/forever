@@ -8,7 +8,7 @@ import (
 
 func (druid *Druid) registerInnervateCD() {
 	rank := spellData.Innervate.Highest()
-	// Every raid player can receive Innervate; RegisterAura cannot run after finalize.
+	// Every raid player can receive Innervate. RegisterAura cannot run after finalize.
 	for _, unit := range druid.Env.Raid.AllPlayerUnits {
 		buffs.NewSpellDataInnervatesAura(unit, true, 0)
 	}

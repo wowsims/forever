@@ -34,13 +34,19 @@ describe('creature family', () => {
 	it('drops the family on a new mob type that does not hold it, and keeps one the new mob type holds', () => {
 		const target = TargetProto.create({ mobType: MobType.MobTypeHumanoid });
 		const context = contextOf(target);
-		creatureFamilyConfig(context, target.mobType).setValue(null, CreatureFamily.CreatureFamilyNaga);
+		creatureFamilyConfig(context, target).setValue(null, CreatureFamily.CreatureFamilyNaga);
 		mobTypeConfig(context).setValue(null, MobType.MobTypeBeast);
 		expect(target.creatureFamily).toBe(CreatureFamily.CreatureFamilyUnknown);
 
 		target.creatureFamily = CreatureFamily.CreatureFamilyAquatic;
 		mobTypeConfig(context).setValue(null, MobType.MobTypeElemental);
 		expect(target.creatureFamily).toBe(CreatureFamily.CreatureFamilyAquatic);
+	});
+
+	it('offers a family that the mob type does not hold while the target has it', () => {
+		const target = TargetProto.create({ creatureFamily: CreatureFamily.CreatureFamilyAquatic });
+		const values = creatureFamilyConfig(contextOf(target), target).values.map(({ value }) => value);
+		expect(values).toEqual([CreatureFamily.CreatureFamilyUnknown, CreatureFamily.CreatureFamilyAquatic]);
 	});
 });
 

@@ -21,7 +21,7 @@ import { Tree } from '@ui-kit/Tree';
 import { useState } from 'react';
 
 export interface GroupEditorProps {
-	/** The group's tree item id, `aplItemId(group, index)`; its actions' moves name it as their parent. */
+	/** The group's tree item id, `aplItemId(group, index)`. Its actions' moves name it as their parent. */
 	id: string;
 	player: Player<any>;
 	config: InputConfig<Player<any>, APLGroup>;

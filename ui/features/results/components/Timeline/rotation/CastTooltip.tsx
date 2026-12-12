@@ -12,7 +12,7 @@ import { VersusTag } from '../../VersusTag';
 
 export interface CastTooltipProps {
 	log: CastLog;
-	/** The casts drawn under this one's icon, ending with `log`; their damage is listed together. */
+	/** The casts drawn under this one's icon, ending with `log`. Their damage is listed together. */
 	stack?: ReadonlyArray<CastLog>;
 	/** Absent while the run shown holds no rotation for the unit. */
 	aplRun?: AplRun;

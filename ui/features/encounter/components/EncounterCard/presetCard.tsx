@@ -6,7 +6,7 @@ import { presetPreview } from '../../model/preset_preview';
 import { presetChoice } from '../EncounterPicker/utils/configs';
 import { ConnectedEncounterCard } from './EncounterCard';
 
-// The card for a preset option as applying it would leave the encounter; Custom and My encounters have none.
+// The card for a preset option as applying it would leave the encounter. Custom and My encounters have none.
 export const presetEncounterCard = (encounter: Encounter) => {
 	const db = encounter.sim.db;
 	const presets = db.getAllPresetEncounters();

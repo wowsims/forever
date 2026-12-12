@@ -131,7 +131,7 @@ func (priest *Priest) applyInspiration() {
 }
 
 // Increases the range of your Smite and Holy Fire spells and the radius of your Prayer of Healing and Holy Nova spells by X%.
-// The radius (effect 2) has no spell mod in the sim; Holy Nova already hits every enemy.
+// The radius (effect 2) has no spell mod in the sim. Holy Nova already hits every enemy.
 func (priest *Priest) applyHolyReach() {
 	if priest.Talents.HolyReach == 0 {
 		return
@@ -167,7 +167,7 @@ func (priest *Priest) applySearingLight() {
 	holyPurpose := priest.RegisterAura(holyPurposeConfig)
 	spelldata.ParseEffects(&priest.Character, holyPurpose, holyPurposeRow, spelldata.Effects(1))
 
-	// The talent's listener names no spell; the tooltip limits it to Holy Fire's periodic damage.
+	// The talent's listener names no spell. The tooltip limits it to Holy Fire's periodic damage.
 	priest.MakeProcTriggerAura(core.ProcTrigger{
 		Name:           "Searing Light",
 		ClassSpellMask: PriestSpellHolyFire,
@@ -200,7 +200,7 @@ func (priest *Priest) applyHolyBinding() {
 	trigger := spelldata.ProcTrigger(&priest.Character, talent, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 		selfHeal.CalcAndDealHealing(sim, &priest.Unit, result.Damage*share, selfHeal.OutcomeHealing)
 	})
-	// The talent's listener names no spell; the tooltip limits it to Flash Heal on another target.
+	// The talent's listener names no spell. The tooltip limits it to Flash Heal on another target.
 	trigger.ClassSpellMask = PriestSpellFlashHeal
 	trigger.ExtraCondition = func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
 		return result.Target != &priest.Unit

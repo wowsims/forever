@@ -13,15 +13,22 @@
 
 ## Method
 
-A hit is a normal hit of the spell by the player, not a crit, with nothing resisted or absorbed: 6,523 of Frost Oil
-and 3,114 of Shadow Oil. The roll before spell power is the base points spread by half the Variance either way, each end
-rounded, plus the per-level points for each level counted, the low end rounded down and the high end up: Frost Oil 33 ±
-2 plus 0.7 a level, Shadow Oil 52 ± 4 plus 0.9 a level. The players' levels are not read; the ranges take each player
-at or above MaxLevel (12 and 17), so counting from level 0 adds 8.4 and 15.3, and counting from SpellLevel adds 2.8
-and 4.5. Both spells take spell power (0.269 and 0.56 of it in the game files), and the count does not read a player's
-spell power, so the hits above both ranges stay unread. Both spells state BaseLevel 0, so the count tells level 0
-from SpellLevel; a spell whose BaseLevel lies above 0 and below its SpellLevel, and a rank granted at level 60 such as
-Conjure Water rank 8 (468766), are not measured.
+A hit is a normal hit of the spell by the player, not a crit, with nothing resisted or absorbed. That gives 6,523
+hits of Frost Oil and 3,114 of Shadow Oil.
+
+The roll before spell power is the base points spread by half the Variance either way, each end rounded. It adds the
+per-level points for each level counted, the low end rounded down and the high end up. The rolls are:
+
+- Frost Oil: 33 ± 2 plus 0.7 a level.
+- Shadow Oil: 52 ± 4 plus 0.9 a level.
+
+Do not read the players' levels. Take each player at or above MaxLevel (12 and 17) for the ranges. So counting from
+level 0 adds 8.4 and 15.3, and counting from SpellLevel adds 2.8 and 4.5. Both spells take spell power (0.269 and 0.56
+of it in the game files). The count does not read a player's spell power, so the hits above both ranges stay unread.
+Both spells state BaseLevel 0, so the count tells level 0 from SpellLevel. Two cases are not measured:
+
+- A spell whose BaseLevel lies above 0 and below its SpellLevel.
+- A rank granted at level 60, such as Conjure Water rank 8 (468766).
 
 | Spell      | Hits from level 0 | Hits from SpellLevel | Hits below both | Players | Player medians from level 0 | Player medians from SpellLevel | Player medians above both |
 | ---------- | ----------------: | -------------------: | --------------: | ------: | --------------------------: | -----------------------------: | ------------------------: |

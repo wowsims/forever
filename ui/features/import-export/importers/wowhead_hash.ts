@@ -1,5 +1,5 @@
 // The last part of a Wowhead gear planner link, after `/CLASS/RACE/`. Its first character, read in the alphabet
-// below, is the format version. Below version 5 the rest is base64 of a byte string; from version 5 each character
+// below, is the format version. Below version 5 the rest is base64 of a byte string. From version 5 each character
 // holds six bits and every number has a variable length, its leading bits giving how many characters follow.
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -8,13 +8,13 @@ const WOWHEAD_HASH_VERSION = 5;
 export interface WowheadHashItem {
 	slotId: number;
 	itemId: number;
-	// The item's first enchant; the link can hold a second, which the sim has no slot for.
+	// The item's first enchant. The link can hold a second, which the sim has no slot for.
 	enchantId?: number;
 	randomEnchantId?: number;
 }
 
 interface WowheadHash {
-	// The game version the planner was set to; the byte form holds none.
+	// The game version the planner was set to. The byte form holds none.
 	dataEnv?: number;
 	level?: number;
 	// Digits per talent, the three trees split by `-`.

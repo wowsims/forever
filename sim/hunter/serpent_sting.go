@@ -5,16 +5,18 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Rank 8 is the last rank the trainer teaches; rank 9 comes from the Guide: Serpent Sting IX book.
+// Rank 8 is the last rank the trainer teaches. Rank 9 comes from the Guide: Serpent Sting IX book.
 var serpentStingTrainerRank = spellData.SerpentSting.Trained().Highest()
 var serpentStingBookRank = spellData.SerpentSting.BookRank()
 
 // Attack power share in EV-0068.
 const serpentStingTickAPShare = 0.05
 
+// Every rank, for downranking.
 func (hunter *Hunter) registerSerpentSting() {
-	hunter.registerSerpentStingRank(serpentStingTrainerRank)
-	hunter.registerSerpentStingRank(serpentStingBookRank)
+	spellData.SerpentSting.Each(func(_ int32, rank *spelldata.Spell) {
+		hunter.registerSerpentStingRank(rank)
+	})
 }
 
 func (hunter *Hunter) registerSerpentStingRank(rank *spelldata.Spell) {

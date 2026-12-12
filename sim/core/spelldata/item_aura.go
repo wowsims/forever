@@ -113,8 +113,8 @@ func DamageShieldLockout(s *Spell) time.Duration {
 }
 
 // What an item's aura shape leaves out of a row, one reason per effect: an effect that is not an
-// aura, one landing on a unit the shape does not reach, and one the parser skips on the unit it lands
-// on; and a row restricted to an area group that names no area type. Empty means every effect of the
+// aura, one landing on a unit the shape does not reach, one the parser skips on the unit it lands
+// on, and a row restricted to an area group that names no area type. Empty means every effect of the
 // row is attached or left out on purpose. An equipped row is parsed the way ParseStatic parses it, onto
 // the wearer and its pets; any other is an aura applied for the spell's duration.
 //
@@ -161,7 +161,7 @@ func ItemAuraUnsupported(s *Spell, equipped bool) []string {
 }
 
 // What a set bonus aura leaves out of a row, one reason per effect: an effect that is not an aura or
-// lands on anyone but the wearer, and one the parser skips; and a row restricted to an area group,
+// lands on anyone but the wearer, one the parser skips, and a row restricted to an area group,
 // which the set bonus does not check. Empty means the row parses whole onto the set bonus aura, as
 // shared.ParsedSetBonus parses it. That parse puts every aura effect on the wearer, so an effect meant
 // for a pet is refused here.

@@ -25,7 +25,7 @@ func Ranked(ids ...int32) Ladder {
 }
 
 // A ladder of a trait-tree talent, which is one spell whose per-rank numbers live in a curve. Each
-// rank is a copy of the spell with the curve's value on the effects the curve covers; an effect the
+// rank is a copy of the spell with the curve's value on the effects the curve covers, and an effect the
 // curve has no row for keeps the spell's own base value.
 func Talent(spellID int32, maxRanks int32) Ladder {
 	base := MustFind(spellID)

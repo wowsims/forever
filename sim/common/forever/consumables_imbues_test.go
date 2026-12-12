@@ -220,8 +220,8 @@ func TestBaleImbuesPierceOneSchool(t *testing.T) {
 	}
 }
 
-// Scroll of Imbue Spark 277489's listener registers on any wearer; Scroll of Imbue Manablade 277498's
-// only on a wearer with a mana bar, which a warrior lacks.
+// Scroll of Imbue Spark 277489's listener registers on any wearer. Scroll of Imbue Manablade 277498's
+// listener registers only on a wearer with a mana bar, which a warrior lacks.
 func TestProcImbuesRegisterTheirListeners(t *testing.T) {
 	for _, c := range []struct {
 		imbue, weapon int32

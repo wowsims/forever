@@ -55,7 +55,7 @@ func hasSpellRateOverride(spellID int32) bool {
 
 // Whether a hand-written item's proc effect has no rate to roll: no weapon rate or spell rate override covers
 // it, and its row states none. A chance-on-hit entry rolls its ProcChance column, which states a chance from 1
-// to 99; an equip spell states a chance or procs per minute. Such an item is missing its effect.
+// to 99. An equip spell states a chance or procs per minute. Such an item is missing its effect.
 func handProcStatesNoRate(itemID int32, effect dbc.ItemEffect) bool {
 	spellID := int32(effect.SpellID)
 	if !isItemProcEffect(effect) || overrides.WeaponProcPPM(itemID, spellID) > 0 || hasSpellRateOverride(spellID) {
@@ -150,7 +150,7 @@ type ProcRouting struct {
 	// A "Chance on hit" item effect or a combat enchant, cast by the game off every eligible weapon
 	// hit whatever the spell's proc flags say.
 	IsWeaponProc bool
-	// A weapon's own procs-per-minute rate, stated on its item effect; zero where the rows state one.
+	// A weapon's own procs-per-minute rate, stated on its item effect. Zero where the rows state one.
 	ItemPPM float64
 	Shape   ProcShape
 	// Empty when the rows state enough to build the listener.
@@ -217,7 +217,7 @@ func (r *ProcRouting) Reason() string {
 
 // The rows behind an item effect, by the two ids the sim will look up: the spell carrying the proc
 // and the spell it applies. A weapon's own procs-per-minute rate, stated on its item effect, answers
-// a trigger spell that states none; lockedFamily is the class family a relic locks its trigger to, 0
+// a trigger spell that states none. The lockedFamily argument is the class family a relic locks its trigger to, 0
 // on any other item.
 func routeProc(triggerSpellID int, buffSpellID int, isWeaponProc bool, itemPPM float64, lockedFamily int32) *ProcRouting {
 	routing := &ProcRouting{TriggerSpellID: triggerSpellID, IsWeaponProc: isWeaponProc, ItemPPM: itemPPM}
@@ -664,7 +664,7 @@ type KnownRates struct {
 var evidenceID = regexp.MustCompile(`^EV-\d{4}(, EV-\d{4})*$`)
 
 // The origin a rate's Source names, or "" for one measured on Forever, which needs no notice. A rate's Source
-// must be an evidence id, a carry-over or "observed"; any other is an error.
+// must be an evidence id, a carry-over or "observed". Any other is an error.
 func rateOrigin(source string) (string, error) {
 	switch {
 	case evidenceID.MatchString(source):
@@ -871,7 +871,7 @@ func shippedRateInputs(instance *dbc.DBC, db *WowDatabase) rateInputs {
 	return in
 }
 
-// The rate a proc row states: its procs per minute, else the chance itemProcRowChance reads; none where it
+// The rate a proc row states: its procs per minute, else the chance itemProcRowChance reads. None where it
 // states neither.
 func rowRate(row *spelldata.Spell) KnownRate {
 	if row.RPPM > 0 {
@@ -1000,7 +1000,7 @@ func unvalidatedRates(in rateInputs, db *WowDatabase) (UnvalidatedRates, error) 
 }
 
 // The rate a database effect's proc states, or none where it states neither procs per minute nor a chance. Procs
-// per minute on an effect come from a rate override, which knownRates counts only where it is measured; a chance
+// per minute on an effect come from a rate override, which knownRates counts only where it is measured. A chance
 // takes chanceStatus.
 func procRate(proc *proto.ProcEffect, chanceStatus proto.ProcRateStatus) KnownRate {
 	switch {
@@ -1086,7 +1086,7 @@ func knownRates(in rateInputs, db *WowDatabase, unvalidated UnvalidatedRates, mi
 	}
 
 	// The piece's one rate, where every rate found on it agrees and states one. A rate a row states and a
-	// measurement settles at the same value is measured; with no measurement, an observed or carried-over one
+	// measurement settles at the same value is measured. With no measurement, an observed or carried-over one
 	// keeps its status.
 	settle := func(gear string, id, pieces int32, found []KnownRate) (KnownRate, bool) {
 		key := [2]int32{id, pieces}
@@ -1108,7 +1108,7 @@ func knownRates(in rateInputs, db *WowDatabase, unvalidated UnvalidatedRates, mi
 	}
 	// The rates of generated gear whose procs register: the rates on its database effects, and the rates its
 	// rows state where its registrations read the rows. A row's rate fills in a proc whose effect states
-	// none, as an override on a column of 0, 100 or 101 does; a proc that no row rate fills, or one more
+	// none, as an override on a column of 0, 100 or 101 does. A proc that no row rate fills, or one more
 	// than register, leaves the gear with no rate to state. The fill matches by count, not by spell.
 	gearRates := func(effects []*proto.ItemEffect, live LiveProcs, rowRates []KnownRate, chanceStatus proto.ProcRateStatus) []KnownRate {
 		if !live.RowBuilt {
@@ -1723,7 +1723,7 @@ func enchantRegisters(groupMapProc map[string]Group, effectID int32) bool {
 }
 
 // The E_ENCHANT_ITEM effect that grants each enchant, by enchant ID. Only that effect names an
-// enchant in its first misc value; any other effect's misc value is a school, a stat or a power.
+// enchant in its first misc value. Any other effect's misc value is a school, a stat or a power.
 //
 // Several spells can grant the same enchant. Map iteration order is randomized, so keep the lowest
 // spell ID. The store's loadEnchantGrants keeps the same one.
@@ -1972,7 +1972,7 @@ func GenerateItemEffects(instance *dbc.DBC, db *WowDatabase) {
 
 // An item's generated effects compose, but every proc's listener is named for the item, and core folds
 // a second aura registered under a label into the first: a second proc of one item would vanish
-// under the first with nothing to say so. The one on the lower spell stays; the others are refused and
+// under the first with nothing to say so. The one on the lower spell stays. The others are refused and
 // listed as missing. An equip aura beside a proc takes a label of its own and is no such case.
 func refuseFoldingProcs(groupMapProc map[string]Group) {
 	var procs []*Entry
@@ -2520,7 +2520,7 @@ func (r *ProcRouting) ProcConstructor() string {
 // The auras the item aura shape is emitted for: the damage, healing, cost, armor, health, stat and threat
 // multipliers, the flat damage taken, the hit, crit, block, dodge and parry percents, skill points, and the
 // attack power, spell damage and damage done against a creature type. The percents reach the item stats
-// only through an equip spell that folds; an on-use or a weapon-scoped equip spell applies them as an aura.
+// only through an equip spell that folds. An on-use or a weapon-scoped equip spell applies them as an aura.
 // An equip spell that only restates a weapon skill or creature type stat the item's own stats state leaves
 // the item (dropRestatedItemStats), and one that raises only weapon skills the item's stats do not state
 // becomes the item's weapon skill (foldEquipWeaponSkills). An equip spell whose stats fold into the item
@@ -2549,9 +2549,10 @@ var itemAuraKinds = append([]dbcenums.EffectAuraType{
 }, spelldata.VersusStatAuras()...)
 
 // The auras an item's or an enchant's equip spell is emitted as an aura for, beside itemAuraKinds: a
-// damage shield kept up while it is worn. A proc's damage shield spell is left out: its proc flags state
-// when the shield deals damage, which the proc shapes would read as when it is applied.
-var equipAuraKinds = append(slices.Clone(itemAuraKinds), dbcenums.A_DAMAGE_SHIELD)
+// damage shield and the flat ranged damage taken, kept up while it is worn. A proc's damage shield spell is
+// left out: its proc flags state when the shield deals damage, which the proc shapes would read as when it
+// is applied.
+var equipAuraKinds = append(slices.Clone(itemAuraKinds), dbcenums.A_DAMAGE_SHIELD, dbcenums.A_MOD_RANGED_DAMAGE_TAKEN)
 
 func keepsAnEquipAura(row *spelldata.Spell) bool {
 	return row.FirstAura(equipAuraKinds...) != spelldata.NilEffect
@@ -2559,11 +2560,12 @@ func keepsAnEquipAura(row *spelldata.Spell) bool {
 
 // The auras an on-use alone is emitted as an aura for, beside equipAuraKinds: the spell modifiers, which
 // many equip spells state too (class necks, relics, PvP gloves) where the item aura shape is not wanted,
-// and the attack speed an on-use slows an enemy by.
+// the attack speed an on-use slows an enemy by and the healing taken it raises.
 var onUseAuraKinds = append(slices.Clone(equipAuraKinds),
 	dbcenums.A_ADD_FLAT_MODIFIER,
 	dbcenums.A_ADD_PCT_MODIFIER,
 	dbcenums.A_MOD_MELEE_RANGED_HASTE_2,
+	dbcenums.A_MOD_HEALING,
 )
 
 func appliesAnItemAura(s *spelldata.Spell) bool {
@@ -2678,8 +2680,8 @@ func statesNoRate(routing *ProcRouting) bool {
 }
 
 // One slot's routing. An equip spell with no stats that keeps an aura up is an equip aura the way an
-// item's is: Retricutioner's 435901 damage shield. Otherwise the slot is a proc: the trigger is the
-// slot's spell; the buff is what the shipped entry says it applies, where it resolves stats, and
+// item's is: Retricutioner's 435901 damage shield. Otherwise the slot is a proc. The trigger is the
+// slot's spell. The buff is what the shipped entry says it applies, where it resolves stats, and
 // otherwise the spell it deals damage through or the auras the slot applies.
 func routeEnchantSlot(slot dbc.EnchantProcSlot, instance *dbc.DBC) *ProcRouting {
 	applied := slot.AppliesSpellID
@@ -2719,10 +2721,6 @@ func routeEnchantSlot(slot dbc.EnchantProcSlot, instance *dbc.DBC) *ProcRouting 
 		routing.requireABuffDuration()
 	} else if shape != ShapeStats {
 		routing.as(shape, spellID)
-		if mask := spelldata.Find(spellID).TargetCreatureType; shape == ShapeDamage && mask != 0 {
-			routing.Unsupported = append(routing.Unsupported,
-				fmt.Sprintf("the damage spell hits %s (TargetCreatureType %d) only", creatureTypeNames(mask), mask))
-		}
 	} else {
 		routing.Unsupported = append(routing.Unsupported,
 			fmt.Sprintf("the enchant's effect entry resolves no stats from %d (%s)", applied, spellEffectKinds(instance, applied)))
@@ -2734,31 +2732,6 @@ func routeEnchantSlot(slot dbc.EnchantProcSlot, instance *dbc.DBC) *ProcRouting 
 	}
 
 	return routing
-}
-
-// The creatures a TargetCreatureType mask names by the bit 1 << (CreatureType - 1), each by its mob type
-// in the plural, or by its CreatureType id where it has no mob type. The damage proc does not read the
-// restriction.
-func creatureTypeNames(mask int32) string {
-	var names []string
-	for id := 1; id <= 32; id++ {
-		bit := int32(1) << (id - 1)
-		if mask&bit == 0 {
-			continue
-		}
-		mobTypes := spelldata.MobTypes(bit)
-		if len(mobTypes) == 0 {
-			names = append(names, fmt.Sprintf("creature type %d", id))
-			continue
-		}
-		name := strings.ToLower(strings.TrimPrefix(mobTypes[0].String(), "MobType"))
-		// Undead and dragonkin are their own plurals.
-		if mobTypes[0] != proto.MobType_MobTypeUndead && mobTypes[0] != proto.MobType_MobTypeDragonkin {
-			name += "s"
-		}
-		names = append(names, name)
-	}
-	return strings.Join(names, " and ")
 }
 
 func spellEffectKinds(instance *dbc.DBC, spellID int) string {
@@ -2857,7 +2830,7 @@ var outcomeConditionMatcher = regexp.MustCompile(`(?i)when .{0,60}?(is|are) resi
 // Battlegear of Wrath parry (23548) and "Chance on block" on Krol'dok Resolve (1324298). The decoder
 // gives the listener the block off the row, while a dodge or a parry taken stays the caller's, so the
 // block is its own hint. A clause naming a dodge or a parry beside the block would read as the block
-// alone; no spell words one that way.
+// alone. No spell words one that way.
 var blockConditionMatcher = regexp.MustCompile(`(?i)((each|every) time|when|whenever) you block|after a block|\bon (a )?block\b`)
 
 // The wearer's own attack dodged or parried, named as the trigger: Recovery's "when you are Parried

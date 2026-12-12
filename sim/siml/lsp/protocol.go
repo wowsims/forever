@@ -5,7 +5,7 @@ import (
 )
 
 // The language server protocol's structures the server reads and writes. Positions are 0-based lines and UTF-16
-// columns; siml's count both from 1.
+// columns, and siml's count both from 1.
 
 type Position struct {
 	Line      int `json:"line"`
@@ -125,7 +125,7 @@ type SemanticTokens struct {
 	Data []uint32 `json:"data"`
 }
 
-// The params of the textDocument requests the server answers; each reads the fields it needs.
+// The params of the textDocument requests the server answers. Each reads the fields it needs.
 type textDocumentParams struct {
 	TextDocument struct {
 		URI        string `json:"uri"`

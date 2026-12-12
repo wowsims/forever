@@ -44,7 +44,7 @@ export const isIconEnumOption = (option: PickerStatOptions): option is IconEnumP
 type SpecStats = Pick<IndividualSimUIConfig<any>, 'displayStats' | 'epStats' | 'includeBuffDebuffInputs' | 'excludeBuffDebuffInputs'>;
 
 // A spec's includeBuffDebuffInputs / excludeBuffDebuffInputs list holds stats and input configs. An
-// included stat is one of the filter's defaults; an excluded stat drops every option tagged with it.
+// included stat is one of the filter's defaults. An excluded stat drops every option tagged with it.
 // A listed config forces that one option on or off, so a spec can drop a single buff that shares its
 // stat tag with buffs it wants to keep, e.g. Mana Tide but not Mana Spring.
 //

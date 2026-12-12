@@ -18,7 +18,7 @@ export interface LandingClassCardProps {
 	index: number;
 }
 
-// A launched sim shows no status; every other status is shown under the class name.
+// A launched sim shows no status. Every other status is shown under the class name.
 const statusBadge = (status: LaunchStatus): string | undefined => (status === LaunchStatus.Launched ? undefined : translateStatus(status));
 
 interface CardContentProps {

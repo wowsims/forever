@@ -44,7 +44,7 @@ describe('ResultsPanelStore', () => {
 	it('sends ticks to the listener only once one is registered, and stops on unsubscribe', () => {
 		const written: Array<number> = [];
 		store.setPending();
-		// The tick that moves the stage lands before any listener exists; the mounting component reads
+		// The tick that moves the stage lands before any listener exists. The mounting component reads
 		// `latestProgress` for it instead.
 		store.setProgress(tick(1));
 		expect(written).toEqual([]);

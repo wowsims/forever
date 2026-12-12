@@ -426,6 +426,27 @@
 						},
 						"strongholds_cities": {
 							"type": "string"
+						},
+						"day": {
+							"type": "string"
+						},
+						"night": {
+							"type": "string"
+						},
+						"water": {
+							"type": "string"
+						},
+						"spring": {
+							"type": "string"
+						},
+						"summer": {
+							"type": "string"
+						},
+						"autumn": {
+							"type": "string"
+						},
+						"winter": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
@@ -440,7 +461,14 @@
 						"haunted",
 						"cavernous",
 						"volcanic",
-						"strongholds_cities"
+						"strongholds_cities",
+						"day",
+						"night",
+						"water",
+						"spring",
+						"summer",
+						"autumn",
+						"winter"
 					]
 				},
 				"sources": {
@@ -2577,9 +2605,12 @@
 							"properties": {
 								"zumrahs_vexing_cane": {
 									"type": "string"
+								},
+								"eluvitor": {
+									"type": "string"
 								}
 							},
-							"required": ["zumrahs_vexing_cane"],
+							"required": ["zumrahs_vexing_cane", "eluvitor"],
 							"additionalProperties": false
 						},
 						"set_bonus_warnings": {
@@ -2680,6 +2711,21 @@
 						},
 						"inactive_area": {
 							"type": "string"
+						},
+						"active_setting": {
+							"type": "string"
+						},
+						"inactive_setting": {
+							"type": "string"
+						},
+						"click_set_targets": {
+							"type": "string"
+						},
+						"click_set": {
+							"type": "string"
+						},
+						"click_clear": {
+							"type": "string"
 						}
 					},
 					"required": [
@@ -2692,7 +2738,12 @@
 						"inactive_targets_other",
 						"no_targets",
 						"active_area",
-						"inactive_area"
+						"inactive_area",
+						"active_setting",
+						"inactive_setting",
+						"click_set_targets",
+						"click_set",
+						"click_clear"
 					],
 					"additionalProperties": false
 				}
@@ -4086,12 +4137,37 @@
 								"label": {
 									"type": "string"
 								},
+								"empty": {
+									"type": "string"
+								},
+								"open": {
+									"type": "string"
+								},
 								"tooltip": {
 									"type": "string"
+								},
+								"groups": {
+									"type": "object",
+									"properties": {
+										"raids": {
+											"type": "string"
+										},
+										"dungeons": {
+											"type": "string"
+										},
+										"battlegrounds": {
+											"type": "string"
+										},
+										"zones": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["raids", "dungeons", "battlegrounds", "zones"]
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "tooltip"]
+							"required": ["label", "empty", "open", "tooltip", "groups"]
 						},
 						"area_types": {
 							"type": "object",
@@ -4118,6 +4194,54 @@
 							"additionalProperties": false,
 							"required": ["label", "placeholder", "empty", "open", "remove", "tooltip"]
 						},
+						"not_set": {
+							"type": "string"
+						},
+						"mixed": {
+							"type": "string"
+						},
+						"condition_bonuses_one": {
+							"type": "string"
+						},
+						"condition_bonuses_other": {
+							"type": "string"
+						},
+						"time_of_day": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
+						"season": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
+						"in_water": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label"]
+						},
 						"targets_summary_one": {
 							"type": "string"
 						},
@@ -4130,11 +4254,14 @@
 								"timing": {
 									"type": "string"
 								},
-								"targets_zone": {
+								"targets": {
+									"type": "string"
+								},
+								"conditions": {
 									"type": "string"
 								}
 							},
-							"required": ["timing", "targets_zone"],
+							"required": ["timing", "targets", "conditions"],
 							"additionalProperties": false
 						},
 						"target": {
@@ -5357,6 +5484,13 @@
 						"unique_name",
 						"zone",
 						"area_types",
+						"not_set",
+						"mixed",
+						"condition_bonuses_one",
+						"condition_bonuses_other",
+						"time_of_day",
+						"season",
+						"in_water",
 						"targets_summary_one",
 						"targets_summary_other",
 						"groups",
@@ -5671,6 +5805,39 @@
 								},
 								"name_taken": {
 									"type": "string"
+								},
+								"missing": {
+									"type": "string"
+								},
+								"unavailable": {
+									"type": "string"
+								},
+								"missing_part": {
+									"type": "string"
+								},
+								"missing_pick": {
+									"type": "string"
+								},
+								"unavailable_pick": {
+									"type": "string"
+								},
+								"missing_pick_help": {
+									"type": "string"
+								},
+								"replace_others_one": {
+									"type": "string"
+								},
+								"replace_others_other": {
+									"type": "string"
+								},
+								"fix": {
+									"type": "string"
+								},
+								"fix_label": {
+									"type": "string"
+								},
+								"move": {
+									"type": "string"
 								}
 							},
 							"additionalProperties": false,
@@ -5685,7 +5852,18 @@
 								"delete_confirm",
 								"duplicate",
 								"name",
-								"name_taken"
+								"name_taken",
+								"missing",
+								"unavailable",
+								"missing_part",
+								"missing_pick",
+								"unavailable_pick",
+								"missing_pick_help",
+								"replace_others_one",
+								"replace_others_other",
+								"fix",
+								"fix_label",
+								"move"
 							]
 						},
 						"parts": {
@@ -6284,6 +6462,9 @@
 						},
 						"export_csv": {
 							"type": "string"
+						},
+						"export_file_name": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
@@ -6308,7 +6489,8 @@
 						"talents",
 						"rotation",
 						"settings",
-						"export_csv"
+						"export_csv",
+						"export_file_name"
 					]
 				},
 				"compare": {
@@ -10381,10 +10563,13 @@
 												},
 												"melee": {
 													"type": "string"
+												},
+												"normal_weave": {
+													"type": "string"
 												}
 											},
 											"additionalProperties": false,
-											"required": ["turret", "weave", "melee"]
+											"required": ["turret", "weave", "melee", "normal_weave"]
 										}
 									},
 									"additionalProperties": false,
@@ -14085,6 +14270,9 @@
 								"effect_stats": {
 									"type": "string"
 								},
+								"effect_school_damage": {
+									"type": "string"
+								},
 								"state_on": {
 									"type": "string"
 								},
@@ -14098,6 +14286,12 @@
 									"type": "string"
 								},
 								"state_area_off": {
+									"type": "string"
+								},
+								"state_setting_on": {
+									"type": "string"
+								},
+								"state_setting_off": {
 									"type": "string"
 								},
 								"inactive_one": {
@@ -14124,11 +14318,14 @@
 								"effect_flat_heal",
 								"effect_hits_needed",
 								"effect_stats",
+								"effect_school_damage",
 								"state_on",
 								"state_partial",
 								"state_off",
 								"state_area_on",
 								"state_area_off",
+								"state_setting_on",
+								"state_setting_off",
 								"inactive_one",
 								"inactive_other"
 							]
