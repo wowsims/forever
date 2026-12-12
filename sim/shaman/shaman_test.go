@@ -932,7 +932,7 @@ func TestGuardianTotemsRaisesStoneskinAndWindwallAndShortensGrounding(t *testing
 		t.Errorf("untalented, the totems change physical damage taken by %v and ranged by %v, want %v and %v", physical, ranged, basePhysical, baseRanged)
 	}
 
-	// The second tier's talent alone, at both ranks.
+	// Guardian Totems alone, at rank 2.
 	physical, ranged, shortened := stand("-0002")
 	if want := math.Trunc(basePhysical * raise); physical != want {
 		t.Errorf("with Guardian Totems, Stoneskin Totem changes physical damage taken by %v, want %v", physical, want)

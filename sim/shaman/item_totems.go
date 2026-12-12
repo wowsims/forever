@@ -40,6 +40,15 @@ func init() {
 			{ItemID: 22345, ItemName: "Totem of Tides"},
 		})
 
+	// Totem of Ancestral Protection
+	// https://www.wowhead.com/forever/item=249443/totem-of-ancestral-protection
+	//
+	// Reduces the cooldown of Grounding Totem by 1 sec.
+	shared.NewSpellDataEquipAura(shared.SpellDataProc{TriggerSpellID: 1249011},
+		[]shared.ItemVariant{
+			{ItemID: 249443, ItemName: "Totem of Ancestral Protection"},
+		})
+
 	// Polished Driftwood Icon
 	// https://www.wowhead.com/forever/item=249398/polished-driftwood-icon
 	//

@@ -11901,6 +11901,7 @@
 {"id":1238070,"name":"Primal Bite","icon":"ability_racial_cannibalize","rank":3},
 {"id":1238122,"name":"Feral Charge","icon":"ability_hunter_pet_bear","hasBuff":true},
 {"id":1238931,"name":"Improved Stormstrike","icon":"spell_shaman_improvedstormstrike","hasBuff":true},
+{"id":1239243,"name":"Riptide","icon":"spell_nature_riptide","rank":3,"hasBuff":true},
 {"id":1239570,"name":"Holy Shield","icon":"spell_holy_blessingofprotection","rank":4,"hasBuff":true},
 {"id":1239696,"name":"Arcane Blast","icon":"spell_arcane_blast","rank":2},
 {"id":1239697,"name":"Arcane Blast","icon":"spell_arcane_blast","rank":3},
