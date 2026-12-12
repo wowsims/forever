@@ -270,12 +270,12 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   phases.
 - **An encounter plan is a timeline of fractions of the rolled fight duration** (`plan_runner.go` and the
   `plan_*.go` lanes). Jitter is rolled per occurrence at reset from `sim.planRand`, a stream apart from the
-  combat and kill rolls, so it does not move with gear. `PlanRepeat.count` is repeats after the first, 0 until the fight ends;
-  a boss ability's end is a Thrash, Swing Timing or Pulse window's end, while a Spell Hit, Strike or Area Hit ignores it
-  and repeats as an add wave does (`plan_boss_abilities.go`, `occurrences` in
-  `ui/features/encounter-planner/model/lanes.ts`); overlapping downtimes on a target are a union; boss health keyframes get (0, 100) and (1, 0) added and are clamped;
-  add waves take targets from a pool allocated at construction. A malformed plan never panics: what construction drops
-  is logged at each reset (`constructNotes`).
+  combat and kill rolls, so it does not move with gear. `PlanRepeat.count` is repeats after the first, 0 until the
+  fight ends. A boss ability's end is a Thrash, Swing Timing or Pulse window's end, while a Spell Hit, Strike or Area
+  Hit ignores it and repeats as an add wave does (`plan_boss_abilities.go`, `occurrences` in
+  `ui/features/encounter-planner/model/lanes.ts`). Overlapping downtimes on a target are a union. Boss health keyframes
+  get (0, 100) and (1, 0) added and are clamped. Add waves take targets from a pool allocated at construction. A
+  malformed plan never panics: what construction drops is logged at each reset (`constructNotes`).
 - **A plan's area damage comes from the environment or from a boss** (`registerArea`, `targetless` in
   `plan_boss_abilities.go`). An Environment Pulse's ticks and Area Hit are target 0's spells, for its level and its
   metrics, applied with `SkipCastAndApplyEffects`, so they land with every target down or dead and nothing interrupts
@@ -284,7 +284,7 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   it. A target that is not active at the occurrence or window start casts nothing, a downtime or death mid-cast stops
   the cast and with it that window's ticks, and a tick due while the target is down does not land. A cast that fails,
   as one does while the target is mid hardcast of another ability, does the same. Both sources hit every player and
-  every enabled pet and skip the caster's damage dealt modifiers; only a resistible one rolls spell hit and partial
+  every enabled pet and skip the caster's damage dealt modifiers. Only a resistible one rolls spell hit and partial
   resists. An avoidable one skips a player from the walk start of a plan's move to its end (`walkEnds`), not an APL
   move. A Spell Hit's or a Boss area ability's hardcast holds the caster's swing and starts a full swing at its end
   unless `keeps_swing_timer` sets `SpellFlagKeepsSwingTimer`.
@@ -292,9 +292,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   While a window runs, the melee swing, a Strike, a Thrash's extra attacks and a Spell Hit go to the target's other
   tank: the first player in a tank slot that is not its tank, or a tank outside the sim, on which they are spent.
   Area Hit and Pulse hit everyone as before. The swing keeps its timer through the window. Code that asks whom a
-  target attacks reads `tankSwapVictim` first; a player a swap brings a target onto counts as tanking from setup.
+  target attacks reads `tankSwapVictim` first. A player a swap brings a target onto counts as tanking from setup.
 - **A pool target is a target of the results, after the encounter's own.** Its label stays `Target N`, which the log
-  and the UI's log parser key on; its metrics carry the wave and add it spawns as (`UnitMetrics.plan_add`, copied
+  and the UI's log parser key on. Its metrics carry the wave and add it spawns as (`UnitMetrics.plan_add`, copied
   by the concurrent combiner too), and `EncounterMetrics.makeNew` in `ui/sim/proto/sim_result.ts` names it from
   them. Every slot is listed, whether or not it spawned in an iteration.
 

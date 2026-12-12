@@ -39,9 +39,9 @@ export interface LaneEvent {
 	jitter: { start: number; end: number };
 	/** Every occurrence after the first, which the lane draws as ghosts. */
 	repeats: ReadonlyArray<TimeWindow>;
-	/** A pulse's tick interval in seconds, which its bar and ghosts draw as faded lines; 0 for every other event. */
+	/** A pulse's tick interval in seconds, which its bar and ghosts draw as faded lines. It is 0 for every other event. */
 	tickSeconds: number;
-	/** A boss pulse's cast time in seconds, after which its first tick lands; 0 for every other event. */
+	/** A boss pulse's cast time in seconds, after which its first tick lands. It is 0 for every other event. */
 	castSeconds: number;
 	row: number;
 	/** The window may run past the fight's end, as a wave's lifetime, a move's walk and an instant's bar do. */
@@ -97,8 +97,8 @@ const packRows = (extents: ReadonlyArray<TimeWindow>): Array<number> => {
 // name at the fit-to-width zoom of a three-minute fight.
 const INSTANT_SECONDS = 10;
 
-// The window an event covers on the axis. A boss health keyframe covers the segment that ends at it; a move covers
-// its walk, which takes the seconds the sim gives it; a spell hit, a strike or an area hit covers INSTANT_SECONDS.
+// The window an event covers on the axis. A boss health keyframe covers the segment that ends at it. A move covers
+// its walk, which takes the seconds the sim gives it. A spell hit, a strike or an area hit covers INSTANT_SECONDS.
 const windowOf = (plan: EncounterPlan, ref: PlanEventRef, baseSeconds: number): TimeWindow => {
 	if (ref.kind === 'bossHealth') {
 		const segment = healthSegments(plan).find(found => found.index === ref.index);
@@ -124,13 +124,13 @@ const onTargetRow = (plan: EncounterPlan, ref: PlanEventRef, target: { index: nu
 const inLane = (plan: EncounterPlan, lane: PlanLaneKind, ref: PlanEventRef): boolean =>
 	ref.kind !== 'ability' || isEnvironmentArea(getEvent(plan, ref) as PlanBossAbility) === (lane === 'abilities');
 
-// The event kinds a row can add; the boss health shapes the first target alone.
+// The event kinds a row can add. The boss health shapes the first target alone.
 export const rowKinds = (lane: PlanLaneKind, targetIndex?: number): ReadonlyArray<PlanEventKind> =>
 	targetIndex ? LANE_EVENT_KINDS[lane].filter(kind => kind !== 'bossHealth') : LANE_EVENT_KINDS[lane];
 
 // The lane's events in time order, each with the row that keeps it clear of the others, its repeats and jitter included.
 // The boss health segments share the lane's first row, which no other event takes. With a target, the 'boss' lane holds
-// only that target's row; `target` means nothing in the other lanes.
+// only that target's row. `target` means nothing in the other lanes.
 export const laneEvents = (plan: EncounterPlan, lane: PlanLaneKind, baseSeconds: number, target?: { index: number; count: number }): Array<LaneEvent> => {
 	const segments = healthSegments(plan);
 	const events = rowKinds(lane, target?.index).flatMap(kind =>

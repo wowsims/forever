@@ -77,7 +77,7 @@ interface PlannerLaneTarget {
 	index: number;
 	selected: boolean;
 	onSelect: () => void;
-	/** Enter on the label, after `onSelect`; a click only selects. */
+	/** Enter on the label, after `onSelect`. A click only selects. */
 	onActivate: () => void;
 }
 
@@ -128,7 +128,7 @@ export const PlannerLane = ({
 	const [menuKey, setMenuKey] = useState<string>();
 	const [menuOpen, setMenuOpen] = useState(false);
 	const menuKeyAt = useRef<string | undefined>(undefined);
-	// An item's action puts focus where it wants it; a dismissal returns it to the bar the menu opened on.
+	// An item's action puts focus where it wants it. A dismissal returns it to the bar the menu opened on.
 	const menuActed = useRef(false);
 	const renameAfterMenu = useRef<string | undefined>(undefined);
 	// The boss health segment being dragged, whose neighbours' shared edge follows it.
@@ -190,7 +190,7 @@ export const PlannerLane = ({
 		added(next, duplicateEvent(next, ref, deltaFraction));
 	};
 
-	// A key ends the rename with focus on the field about to go, so the bar takes it; a click elsewhere has moved focus already.
+	// A key ends the rename with focus on the field about to go, so the bar takes it. A click elsewhere has moved focus already.
 	const rename = (ref: PlanEventRef, name: string | undefined, refocus: boolean) => {
 		setRenaming(undefined);
 		if (name !== undefined && name !== eventName(plan, ref)) onChange(editEvent(plan, ref, event => (event.name = name)));

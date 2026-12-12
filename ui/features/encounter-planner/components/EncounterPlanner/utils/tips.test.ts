@@ -126,7 +126,7 @@ describe('eventTooltip', () => {
 			'environmental',
 			'range(seconds(36),seconds(54))',
 		]);
-		// The window is 18 s long; a 2 s cast leaves 16 s for ticks.
+		// The window is 18 s long, so a 2 s cast leaves 16 s for ticks.
 		const lines = (ability: typeof pulse) => tip(EncounterPlan.create({ bossAbilities: [ability] }), 'ability').lines;
 		expect(lines({ ...pulse, targetIndex: 1, tickInterval: 17 })).toEqual(expect.arrayContaining(['cast_by(target_name(2))', 'ticks_once']));
 		expect(lines({ ...pulse, castTime: 20 })).toContain('ticks_none');

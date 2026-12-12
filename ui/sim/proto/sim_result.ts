@@ -354,7 +354,7 @@ export class UnitMetrics {
 	readonly index: number;
 	readonly unitIndex: number;
 	readonly name: string;
-	// For a target an add wave of the encounter plan spawns, the wave and the add it spawns as; null otherwise.
+	// For a target an add wave of the encounter plan spawns, the wave and the add it spawns as, null otherwise.
 	readonly planAddName: string | null;
 	readonly spec: PlayerSpec<any> | null;
 	readonly petActionId: ActionId | null;

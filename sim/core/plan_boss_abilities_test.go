@@ -40,7 +40,7 @@ func recordPlanHitsTaken(unit *Unit, hits *[]planHitTaken) {
 	}))
 }
 
-// A sim at the pull that records every hit the player takes; register runs as setupPlanSim's does.
+// A sim at the pull that records every hit the player takes and runs register as setupPlanSim's does.
 func setupPlanHitsTaken(request *proto.RaidSimRequest, register func(char *Character)) (*Simulation, *[]planHitTaken) {
 	hits := &[]planHitTaken{}
 	sim, _ := setupPlanSim(request, func(char *Character) {
@@ -157,7 +157,7 @@ func TestPlanBossAbilityOfADisabledTargetDoesNothing(t *testing.T) {
 	}
 }
 
-// A downtime or a death mid-hardcast stops the cast, so the spell hit never lands; a later occurrence still does.
+// A downtime or a death mid-hardcast stops the cast, so the spell hit never lands. A later occurrence still does.
 func TestPlanSpellHitStopsWhenItsTargetGoesAway(t *testing.T) {
 	const castTime = 4 * time.Second
 	plan := func(downtimes []*proto.PlanDowntime) *proto.EncounterPlan {
@@ -511,7 +511,7 @@ func (pet *planPet) Reset(_ *Simulation)                 {}
 func (pet *planPet) OnEncounterStart(_ *Simulation)      {}
 func (pet *planPet) ExecuteCustomRotation(_ *Simulation) {}
 
-// A sim of any agent, reset and through the prepull; register runs as setupPlanSim's does.
+// A sim of any agent, reset and through the prepull, that runs register as setupPlanSim's does.
 func setupPlanAgentSim(request *proto.RaidSimRequest, register func(char *Character)) (*Simulation, *Character) {
 	sim := NewSim(request, simsignals.CreateSignals())
 	char := sim.Raid.Parties[0].Players[0].GetCharacter()
@@ -715,7 +715,7 @@ func TestPlanAreaDamageResistsOnlyWhenResistible(t *testing.T) {
 	}
 }
 
-// An avoidable tick skips the player through a plan's move and still hits the pet; any other hits both throughout.
+// An avoidable tick skips the player through a plan's move and still hits the pet. Any other hits both throughout.
 func TestPlanAvoidableAreaDamageSkipsAWalkingPlayerOnly(t *testing.T) {
 	avoidable := planPulse(0.15, 0.3, 1)
 	avoidable.Avoidable = true

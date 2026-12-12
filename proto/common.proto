@@ -608,7 +608,7 @@ enum InputType {
 	Enum = 2;
 }
 
-// Read by nothing; kept so saved settings keep their field numbers.
+// Read by nothing, and kept so saved settings keep their field numbers.
 message TargetInput {
 	InputType input_type = 1;
 	string label = 2;
@@ -653,10 +653,10 @@ message Target {
         // A second player in Raid.tanks who tanks this mob alongside tank_index.
         int32 second_tank_index = 100;
 
-        // The target starts the pull disabled; a plan's downtime never turns it on.
+        // The target starts the pull disabled. A plan's downtime never turns it on.
         bool disabled_at_start = 101;
 
-        // Nothing reads it; see TargetInput.
+        // Nothing reads it. See TargetInput.
         repeated TargetInput target_inputs = 18;
 }
 
@@ -730,7 +730,7 @@ enum DamageAmpType {
 // Times in an encounter plan are fractions 0..1 of the rolled fight duration, unless a field says seconds.
 message PlanTime {
 	double at = 1;
-	double jitter = 2; // Plus or minus this fraction, rerolled each iteration; a damage amp's end rerolls it per window.
+	double jitter = 2; // Plus or minus this fraction, rerolled each iteration. A damage amp's end rerolls it per window.
 }
 
 message PlanRepeat {
@@ -771,16 +771,16 @@ message HealthKeyframe {
 
 message AddWave {
 	string name = 1;
-	repeated Target adds = 2; // One template per add the wave spawns each time, copied from a preset target; their stats and level come from the template.
+	repeated Target adds = 2; // One template per add the wave spawns each time, copied from a preset target. Their stats and level come from the template.
 	PlanTime spawn = 4;
 	double lifetime = 5; // Fraction of the fight.
 	PlanRepeat repeat = 6;
 	double execute_proportion_20 = 7; // Fraction of the add's lifetime spent at or below 20% health.
 	double execute_proportion_35 = 8; // Same for 35%.
 	double kill_share = 9; // 0..1 chance the player lands the killing blow.
-	bool hold_debuffs = 10; // Whether the adds go without the raid's debuffs; off applies them at each spawn.
+	bool hold_debuffs = 10; // Whether the adds go without the raid's debuffs. Off applies them at each spawn.
 	double debuff_delay = 11; // Seconds after each spawn before an add gets the raid's debuffs.
-	double debuff_jitter = 12; // Seconds, plus or minus, rolled for each add at each spawn; the debuffs never land before the spawn.
+	double debuff_jitter = 12; // Seconds, plus or minus, rolled for each add at each spawn. The debuffs never land before the spawn.
 }
 
 message PlanMove {
@@ -832,7 +832,7 @@ message PlanBossAbility {
 	SpellSchool school = 6;
 	double min_damage = 7;
 	double max_damage = 8;
-	double cast_time = 9; // Seconds. SpellHit, and a Boss Pulse or AreaHit; 0 casts it instantly.
+	double cast_time = 9; // Seconds. SpellHit, and a Boss Pulse or AreaHit. 0 casts it instantly.
 	double weapon_percent = 10; // Percent, 20 is 20%.
 	double proc_chance = 11; // Percent, 20 is 20%.
 	int32 extra_attacks = 12;
@@ -841,8 +841,8 @@ message PlanBossAbility {
 	string name = 15;
 	double tick_interval = 16; // Pulse: seconds between ticks, above 0. Each tick deals min_damage to max_damage.
 	double tick_jitter = 17; // Pulse: seconds, plus or minus, rolled for each tick after the first, which lands at the window's start, or a Boss one's when its cast completes.
-	bool resistible = 18; // Pulse and AreaHit: on, rolls spell hit and partial resists as a spell of its school; off, deals its damage with no roll.
-	bool avoidable = 19; // Pulse and AreaHit: skips the player while a plan's move walks them; pets still take it.
+	bool resistible = 18; // Pulse and AreaHit: on, rolls spell hit and partial resists as a spell of its school. Off, deals its damage with no roll.
+	bool avoidable = 19; // Pulse and AreaHit: skips the player while a plan's move walks them. Pets still take it.
 	Source source = 20;
 	// SpellHit, and a Boss Pulse or AreaHit: whether the target's swing timer runs through the hardcast. Off, the
 	// swing waits out the cast and starts a full swing when it completes.
@@ -851,8 +851,8 @@ message PlanBossAbility {
 
 // While a window runs, the target's single-target attacks go to its other tank: its melee swings, and with them a
 // Strike and a Thrash's extra attacks, and its Spell Hits. Area Hits and Pulses hit everyone as before. A target the
-// player tanks attacks a tank the sim does not model; one another tank slot tanks attacks the player when the player
-// is in a tank slot; with neither, the swap does nothing.
+// player tanks attacks a tank the sim does not model. A target another tank slot tanks attacks the player when the
+// player is in a tank slot. With neither, the swap does nothing.
 message PlanTankSwap {
 	int32 target_index = 1;
 	PlanTime start = 2;

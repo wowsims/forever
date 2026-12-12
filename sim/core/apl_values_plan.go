@@ -15,16 +15,16 @@ func (rot *APLRotation) validAmpType(ampType proto.DamageAmpType, uuid *proto.UU
 	return true
 }
 
-// The boss abilities of a name that the four boss ability values read. With no unit set, those on any unit; with
+// The boss abilities of a name that the four boss ability values read. With no unit set, those on any unit. With
 // one set, those whose target it is, a fixed target picked when the value is built and a current, previous or next
-// target at each read. An Environment Pulse or Area Hit comes from no target, so a set unit never matches one; a
+// target at each read. An Environment Pulse or Area Hit comes from no target, so a set unit never matches one. A
 // Boss one is its target's. No value reads an ability construction skipped, but its name still counts as one the
 // plan has, so it draws no unknown-name warning.
 type planAbilityFilter struct {
 	abilities  []*planBossAbility   // Every read's, with no unit or a fixed target.
 	byTarget   [][]*planBossAbility // With a current, previous or next target, the abilities on each unit by unit index.
 	kept       bool                 // Whether any ability was kept.
-	unit       UnitReference        // The set unit; the zero reference for none.
+	unit       UnitReference        // The set unit. The zero reference for none.
 	named      bool                 // Whether the plan has an ability of the name on the unit, skipped or not kept.
 	targetless bool                 // Whether the plan has an ability of the name and each one is an Environment Pulse or Area Hit.
 }

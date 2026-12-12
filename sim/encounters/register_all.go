@@ -6,12 +6,12 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// The fight length the plans' second-based numbers are fractions of; the UI's default duration.
+// The fight length the plans' second-based numbers are fractions of, which is the UI's default duration.
 const planBaseSeconds = 180.0
 
 const dynamicAddID int32 = 99998
 
-// Every preset encounter fights the Raid Target; what sets them apart is their plan.
+// Every preset encounter fights the Raid Target. What sets them apart is their plan.
 func init() {
 	AddDefaultPresetEncounter()
 	addMovementEncounter()

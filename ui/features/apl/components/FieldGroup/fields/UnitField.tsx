@@ -32,7 +32,7 @@ const unitOption = (unit: UnitValue, submenu?: Array<UnitValue | string>): PathO
 	submenu,
 });
 
-/** The default unit shows its icon alone on the trigger; where the empty choice is Any Target, its label when it has no icon. */
+/** The default unit shows its icon alone on the trigger. Where the empty choice is Any Target, it shows its label when it has no icon. */
 const renderUnit =
 	(emptyIsAny: boolean | undefined) =>
 	({ value: unit, label }: ChoiceOption<UnitValue>) => {

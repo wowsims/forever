@@ -23,7 +23,7 @@ import { clamp } from './time';
 export type PlanLaneKind = 'boss' | 'abilities' | 'waves' | 'moves' | 'amps';
 export type PlanEventKind = 'downtime' | 'tankSwap' | 'bossHealth' | 'ability' | 'wave' | 'move' | 'amp';
 
-// Events have no ids; a list and an index identify one.
+// Events have no ids. A list and an index identify one.
 export type PlanEventRef = { kind: PlanEventKind; index: number };
 
 // What the timeline and the panel have selected: an event of the plan, or an encounter target, which lives on the
@@ -169,7 +169,7 @@ export const removeEvent = (plan: EncounterPlan, ref: PlanEventRef): void => {
 	}
 };
 
-// A spell hit, a strike or an area hit fires at its start and at each repeat, and has no end; a thrash, swing timing or
+// A spell hit, a strike or an area hit fires at its start and at each repeat, and has no end. A thrash, swing timing or
 // pulse window lasts from its start to its end.
 export const firesAtInstants = (ability: PlanBossAbility): boolean =>
 	ability.kind === PlanBossAbility_Kind.SpellHit || ability.kind === PlanBossAbility_Kind.Strike || ability.kind === PlanBossAbility_Kind.AreaHit;
@@ -185,7 +185,7 @@ export const isBossCastArea = (ability: PlanBossAbility): boolean => isAreaAbili
 // An area ability that comes from no target: the 'abilities' lane holds it, and its target's row every other ability.
 export const isEnvironmentArea = (ability: PlanBossAbility): boolean => isAreaAbility(ability) && ability.source === PlanBossAbility_Source.Environment;
 
-// The kinds an Environment ability can take; one on a target's row takes any.
+// The kinds an Environment ability can take. One on a target's row takes any.
 export const ENVIRONMENT_KINDS: ReadonlyArray<PlanBossAbility_Kind> = [PlanBossAbility_Kind.Pulse, PlanBossAbility_Kind.AreaHit];
 
 const AREA_DAMAGE_DEFAULTS: Partial<Record<PlanBossAbility_Kind, { min: number; max: number }>> = {
@@ -194,7 +194,7 @@ const AREA_DAMAGE_DEFAULTS: Partial<Record<PlanBossAbility_Kind, { min: number; 
 };
 
 // Sets the ability's kind. A switch to a kind other than a pulse or an area hit sets the source back to Environment,
-// which only those two read; a switch between the two keeps it. A pulse or an area hit from another kind, which sits on
+// which only those two read. A switch between the two keeps it. A pulse or an area hit from another kind, which sits on
 // its target's row, becomes that target's cast (Boss) and turns Resistible on. Mutates the ability.
 export const withAbilityKind = (ability: PlanBossAbility, kind: PlanBossAbility_Kind): void => {
 	const wasArea = isAreaAbility(ability);

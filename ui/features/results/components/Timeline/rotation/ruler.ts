@@ -8,7 +8,7 @@ export interface RulerFrame {
 	duration: number;
 	// Measured by the view on resize. Reading it here instead would flush layout every frame.
 	width: number;
-	// Pixels between the track's left edge and 0 s; 0 when the axis starts at the edge.
+	// Pixels between the track's left edge and 0 s, 0 when the axis starts at the edge.
 	inset?: number;
 }
 

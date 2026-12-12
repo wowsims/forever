@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	planMaxOccurrences = 1000 // Occurrences of one repeating event per iteration; a repeat until the fight ends stops there.
-	planMaxPoolTargets = 64   // Targets one wave allocates; a wave with more adds is skipped.
+	planMaxOccurrences = 1000 // Occurrences of one repeating event per iteration. A repeat until the fight ends stops there.
+	planMaxPoolTargets = 64   // Targets one wave allocates. A wave with more adds is skipped.
 )
 
 const numDamageAmpTypes = int(proto.DamageAmpType_DamageAmpTypeTargetDebuff) + 1
@@ -25,7 +25,7 @@ const numDamageAmpTypes = int(proto.DamageAmpType_DamageAmpTypeTargetDebuff) + 1
 type encounterPlan struct {
 	config              *proto.EncounterPlan
 	numEncounterTargets int      // The encounter's own targets, which come before every wave's pool.
-	constructNotes      []string // What construction dropped from the plan; logged at each reset, since no log exists before.
+	constructNotes      []string // What construction dropped from the plan, logged at each reset, since no log exists before.
 
 	bossKnots []HealthKnot
 	downtimes []*planDowntime
@@ -59,14 +59,14 @@ type planTargetState struct {
 	addIndex          int32         // The index in the wave's adds of the add the target spawns as.
 	nextActiveAt      time.Duration // While downtimes hold the target: the latest end among them, or NeverExpires when it does not come back.
 	activeDowntimes   int
-	clearingDowntimes int           // The running downtimes that clear the target's debuffs; the raid's come back as the last one ends.
+	clearingDowntimes int           // The running downtimes that clear the target's debuffs. The raid's come back as the last one ends.
 	latestEnd         time.Duration // The latest end among the running downtimes, NeverExpires for one that lasts the fight.
 	backAfterDown     bool          // Whether the last downtime's end brings the target back.
 	diesAt            time.Duration // The despawn of the add's current life.
 	deathAction       PendingAction
 	deathQueued       bool
 	swapsTanks        bool     // Whether a tank swap decides whom the target attacks.
-	swapTanks         [2]*Unit // With a tank swap: the tank the target attacks, then the one a window sends its attacks to; nil for one the sim does not model.
+	swapTanks         [2]*Unit // With a tank swap: the tank the target attacks, then the one a window sends its attacks to, nil for one the sim does not model.
 	swapWindows       int      // The tank swap windows running on the target.
 }
 
@@ -143,7 +143,7 @@ func (occurrences *planOccurrences) nextAt() time.Duration {
 }
 
 // An add wave, whose pool holds, for each of its adds, the most lives of that add alive at once, each built from
-// the add's own template. Each spawn takes, for each add, the free slot of that add with the lowest index; a
+// the add's own template. Each spawn takes, for each add, the free slot of that add with the lowest index. A
 // template TankIndex makes Enable pull that tank onto every add spawned from it.
 type planWave struct {
 	plan        *encounterPlan
@@ -330,7 +330,7 @@ func planRandSeed(rseed int64) int64 {
 	return makeTestRandSeed(rseed, "Encounter Plan")
 }
 
-// A fraction of the fight moved by up to jitter either way, drawn from the plan rand; no draw without jitter.
+// A fraction of the fight moved by up to jitter either way, drawn from the plan rand. No draw without jitter.
 func (plan *encounterPlan) roll(sim *Simulation, at float64, jitter float64) float64 {
 	if jitter <= 0 {
 		return at
@@ -345,7 +345,7 @@ func planTime(sim *Simulation, fraction float64) time.Duration {
 
 // Rolls the occurrences of an event first at start: repeat k lands at the first occurrence plus k intervals,
 // moved by its own jitter. Count repeats follow the first, or with a count of 0 every repeat whose time before
-// its jitter is inside the fight. The fractions go into dst[:0] in time order, up to dst's capacity; size dst
+// its jitter is inside the fight. The fractions go into dst[:0] in time order, up to dst's capacity. Size dst
 // with maxOccurrences.
 func (plan *encounterPlan) rollOccurrences(sim *Simulation, start *proto.PlanTime, repeat *proto.PlanRepeat, dst []float64) []float64 {
 	first := plan.roll(sim, start.GetAt(), start.GetJitter())
@@ -632,7 +632,7 @@ func (encounter *Encounter) AmpActive(_ *Simulation, ampType proto.DamageAmpType
 	return encounter.plan != nil && encounter.plan.amps[ampType].active
 }
 
-// The current time while a damage amp window of the type runs; else the start of the next one, or NeverExpires.
+// The current time while a damage amp window of the type runs, else the start of the next one, or NeverExpires.
 func (encounter *Encounter) NextAmpAt(sim *Simulation, ampType proto.DamageAmpType) time.Duration {
 	if encounter.plan == nil {
 		return NeverExpires

@@ -55,7 +55,7 @@ func isPlanSpellHit(index int) func(ActionID) bool {
 	return func(id ActionID) bool { return id.SpellID == planSpellHitSpellID && id.Tag == tag }
 }
 
-// The player takes every swing of the grid outside the window and none inside; a Strike armed or a Spell Hit cast
+// The player takes every swing of the grid outside the window and none inside. A Strike armed or a Spell Hit cast
 // inside it does not reach the player, and an Area Hit inside it still does.
 func TestPlanTankSwapTakesTheBossOffItsTank(t *testing.T) {
 	window := planSpan{planAt(0.21), planAt(0.35)} // Off the swing grid, so no swing ties with an edge.

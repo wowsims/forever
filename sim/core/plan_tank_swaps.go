@@ -12,7 +12,7 @@ import (
 // and Pulses hit everyone as before. The swing keeps its timer through a window, so a swing due inside it goes to
 // the other tank, a Strike it takes is spent there, and the first one after it lands on the running timer. The swap
 // holds through the target's downtimes. Both edges of a window run before every other plan event at their time, so
-// a Spell Hit on either edge finds the window running from its start up to its end; a swing due on an edge runs
+// a Spell Hit on either edge finds the window running from its start up to its end. A swing due on an edge runs
 // before it.
 const planTankSwapPriority = planStartPriority + 1
 
@@ -186,7 +186,7 @@ func (swap *planTankSwap) start(sim *Simulation) {
 	}
 }
 
-// Ends the swap's next window; the target's attacks go back to its tank once no other window on it runs.
+// Ends the swap's next window. The target's attacks go back to its tank once no other window on it runs.
 func (swap *planTankSwap) end(sim *Simulation) {
 	swap.nextEnd++
 	if swap.nextEnd < swap.occurrences.next && swap.ends[swap.nextEnd] < sim.Duration {

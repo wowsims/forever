@@ -288,7 +288,7 @@ func bossAbilityIsKnownConfig(name string, target *proto.UnitReference) *proto.A
 	return &proto.APLValue{Value: &proto.APLValue_BossAbilityIsKnown{BossAbilityIsKnown: &proto.APLValueBossAbilityIsKnown{AbilityName: name, TargetUnit: target}}}
 }
 
-// The time left on a spell hit's or Boss area hit's hardcast, 0 outside it; a name with neither reads 0 with a warning.
+// The time left on a spell hit's or Boss area hit's hardcast, 0 outside it. A name with neither reads 0 with a warning.
 func TestValuePlanReadsBossAbilityCastTimeRemaining(t *testing.T) {
 	const castTime = 2 * time.Second
 	fire := planAreaHit(0.2)

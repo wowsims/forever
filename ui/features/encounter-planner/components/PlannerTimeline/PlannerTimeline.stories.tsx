@@ -82,7 +82,7 @@ export const OverlappingDowntimes: Story = { args: { plan: overlappingDowntimesP
 
 export const LongFight: Story = { args: { plan: dynamicAddsPlan(), baseSeconds: 600 } };
 
-// A target's row label selects it on a click, and on Enter selects it and activates it; an arrow key moves nothing.
+// A target's row label selects it on a click, and on Enter selects it and activates it. An arrow key moves nothing.
 export const TargetSelected: Story = {
 	args: { plan: customBossPlan(), selected: { kind: 'target', index: 0 } },
 	play: async ({ args, canvasElement }) => {
@@ -98,7 +98,7 @@ export const TargetSelected: Story = {
 	},
 };
 
-// Downtime 2 changes row, then passes Downtime 3 in time, and keeps focus through both; Enter then activates it.
+// Downtime 2 changes row, then passes Downtime 3 in time, and keeps focus through both. Enter then activates it.
 const sameRowDowntimes = () => {
 	const plan = overlappingDowntimesPlan();
 	plan.downtimes[2].targetIndex = 0;
@@ -203,7 +203,7 @@ export const FocusTooltip: Story = {
 
 const PULSE_TIP = eventTooltip(areaDamagePlan(), { kind: 'ability', index: 0 }, PLAN_BASE_SECONDS, planTargetNames);
 
-// A pulse's window with its ticks, a move that steps out of it, and an area hit every 40 s; hovering the pulse shows its rules.
+// A pulse's window with its ticks, a move that steps out of it, and an area hit every 40 s. Hovering the pulse shows its rules.
 export const AreaDamage: Story = {
 	args: { plan: areaDamagePlan() },
 	play: async ({ canvasElement }) => {

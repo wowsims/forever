@@ -56,7 +56,7 @@ export const MixedAdds: Story = {
 
 const editButtons = (canvasElement: HTMLElement) => within(canvasElement).getAllByRole('button', { name: /adds\.edit$|Edit add/ });
 
-// A new add opens its dialog; once it closes, a copy lands beside its original and a removal takes one row.
+// A new add opens its dialog. Once it closes, a copy lands beside its original and a removal takes one row.
 export const AddCopyRemove: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);

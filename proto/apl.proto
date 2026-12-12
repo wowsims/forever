@@ -541,28 +541,28 @@ message APLValueTimeUntilAmp {
     DamageAmpType amp_type = 1;
 }
 // A boss ability value reads the abilities of its name on any unit, or with target_unit set only those whose target
-// is that unit. An Environment Pulse or Area Hit comes from no target, so a set target_unit leaves it out; a Boss
+// is that unit. An Environment Pulse or Area Hit comes from no target, so a set target_unit leaves it out. A Boss
 // one is its target's.
 
-// True while a window of a Thrash, Swing Timing or Pulse is open on the timeline, its target active or not; always
+// True while a window of a Thrash, Swing Timing or Pulse is open on the timeline, its target active or not. Always
 // false for Spell Hit, Strike and Area Hit, which have no window.
 message APLValueBossAbilityIsActive {
-    string ability_name = 1; // The boss ability's name; with several of that name, any of them.
+    string ability_name = 1; // The boss ability's name. With several of that name, any of them.
     UnitReference target_unit = 2;
 }
 // 0 while a window of the ability is open, else the time until its next window or hit starts, or never with none left.
 message APLValueTimeUntilBossAbility {
-    string ability_name = 1; // The boss ability's name; with several of that name, the soonest of them.
+    string ability_name = 1; // The boss ability's name. With several of that name, the soonest of them.
     UnitReference target_unit = 2;
 }
 // The time left on the hardcast of a Spell Hit, or a Boss Pulse or Area Hit, of the name, 0 while none of them is
-// casting; no other kind casts.
+// casting. No other kind casts.
 message APLValueBossAbilityCastTimeRemaining {
-    string ability_name = 1; // The boss ability's name; with several of that name casting, the soonest to land.
+    string ability_name = 1; // The boss ability's name. With several of that name casting, the soonest to land.
     UnitReference target_unit = 2;
 }
 // True when the plan has a boss ability of the name that construction kept. With no target_unit or a fixed one it
-// is read when the rotation is built; with a current, previous or next target it is read each time, on the target
+// is read when the rotation is built. With a current, previous or next target it is read each time, on the target
 // the reference resolves to then.
 message APLValueBossAbilityIsKnown {
     string ability_name = 1;

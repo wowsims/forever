@@ -18,7 +18,7 @@ const (
 	planStrikeSpellID   int32 = 15284 // Cleave
 )
 
-const planMaxTicks = 10_000 // Ticks of one pulse per iteration; past it the pulse ticks no more.
+const planMaxTicks = 10_000 // Ticks of one pulse per iteration. Past it the pulse ticks no more.
 
 // A boss ability of the plan. A spell hit, a strike or an area hit happens at its start and at each repeat inside
 // the fight, and its end plays no part. For a thrash, swing timing or pulse window the end gives only the window's
@@ -26,7 +26,7 @@ const planMaxTicks = 10_000 // Ticks of one pulse per iteration; past it the pul
 type planBossAbility struct {
 	index  int
 	config *proto.PlanBossAbility
-	target *Target // nil when the index is not one of the encounter's own targets; target 0 for an Environment pulse or area hit.
+	target *Target // nil when the index is not one of the encounter's own targets. Target 0 for an Environment pulse or area hit.
 	skip   bool    // Set when construction dropped the ability, with a construct note saying why.
 
 	spell   *Spell // The spell hit's, the strike's, the pulse's or the area hit's.
@@ -253,7 +253,7 @@ func (ability *planBossAbility) registerStrike() {
 // one belongs to target 0, for its level and its metrics, and is applied with no cast, so it lands while target 0
 // is down or dead. A Boss one belongs to its target, which hardcasts it: an area hit lands when the cast completes,
 // and so does a pulse window's first tick. The boss's own damage modifiers leave either alone. A resistible one
-// rolls the spell hit and the partial resist of a spell of its school, armor for a physical one; any other lands
+// rolls the spell hit and the partial resist of a spell of its school, armor for a physical one. Any other lands
 // in full. Damage taken modifiers and absorbs apply to both, and the damage taken callbacks hear it as a boss
 // spell's.
 func (ability *planBossAbility) registerArea(plan *encounterPlan) {
@@ -360,7 +360,7 @@ func (ability *planBossAbility) registerSwingTiming() {
 	ability.aura = target.RegisterAura(aura)
 }
 
-// The lowest-index armed strike, which the swing becomes, disarmed; the target's own replacement comes back
+// The lowest-index armed strike, which the swing becomes, disarmed. The target's own replacement comes back
 // on the swing once no strike is armed.
 func (striker *planStriker) replaceSwing(_ *Simulation, mhSwingSpell *Spell) *Spell {
 	spell := mhSwingSpell
@@ -568,7 +568,7 @@ func (ability *planBossAbility) start(sim *Simulation) {
 			}
 		} else if victim == nil {
 			// A tank the sim does not model: a hardcast that holds the swing is cast at the boss itself, which deals
-			// nothing; any other is spent.
+			// nothing. Any other is spent.
 			if ability.spell.DefaultCast.CastTime <= 0 || ability.config.KeepsSwingTimer {
 				return
 			}
@@ -587,7 +587,7 @@ func (ability *planBossAbility) start(sim *Simulation) {
 }
 
 // Starts the cast of a Boss pulse's window, whose completion lands the window's first tick. The target casts only
-// while active and when the cast ends inside the window; a cast that fails, as one does while the target is mid
+// while active and when the cast ends inside the window. A cast that fails, as one does while the target is mid
 // hardcast, or that a downtime or death stops, leaves the window with no tick.
 func (ability *planBossAbility) startPulseCast(sim *Simulation, window int, enabled bool) {
 	ability.cast = append(ability.cast, false)
@@ -621,7 +621,7 @@ func (ability *planBossAbility) end(sim *Simulation) {
 	}
 }
 
-// The current time while a window of the ability is open; else the start of its next window or occurrence, or
+// The current time while a window of the ability is open, else the start of its next window or occurrence, or
 // NeverExpires.
 func (ability *planBossAbility) nextAt(sim *Simulation) time.Duration {
 	if ability.open > 0 {

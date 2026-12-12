@@ -21,7 +21,7 @@ import { batch } from '../state/batch';
 import { EncounterSlice, SimStore } from '../state/sim_store';
 
 // The plan points at targets by index. Following each old target object to its new position keeps a reorder
-// intact, and a target replaced by a new object at the same index (a field edit, a preset) keeps its place; a
+// intact, and a target replaced by a new object at the same index (a field edit, a preset) keeps its place. A
 // target that is gone becomes -1 so validation flags it.
 export const remapPlanTargets = (plan: EncounterPlan, oldTargets: ReadonlyArray<TargetProto>, newTargets: ReadonlyArray<TargetProto>): EncounterPlan => {
 	const before = new Set(oldTargets);

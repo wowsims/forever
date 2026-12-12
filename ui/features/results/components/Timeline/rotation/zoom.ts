@@ -22,7 +22,7 @@ export interface ZoomConfig {
 	// --pps is read by the ruler as well as by the rows, and the ruler is portalled out of the pane.
 	styleHosts: ReadonlyArray<HTMLElement>;
 	labelWidth: () => number;
-	// Pixels of empty axis before 0 s and after the duration; the track keeps its default of none.
+	// Pixels of empty axis before 0 s and after the duration. The track keeps its default of none.
 	inset?: () => number;
 	// The scroller is overflow-y hidden, so vertical keys have to move the page's scroller.
 	scrollVerticalBy: (delta: number) => void;

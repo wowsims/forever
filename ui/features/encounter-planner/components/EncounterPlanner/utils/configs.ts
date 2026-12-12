@@ -498,7 +498,7 @@ const ISSUE_SECTIONS: Record<keyof typeof PLAN_ISSUE_KEYS, PlanSection | undefin
 export const issueSection = (kind: PlanEventKind, issueKey: string): PlanSection | undefined => {
 	const name = (Object.keys(PLAN_ISSUE_KEYS) as Array<keyof typeof PLAN_ISSUE_KEYS>).find(entry => PLAN_ISSUE_KEYS[entry] === issueKey);
 	if (!name) return undefined;
-	// A damage amp's target picker sits in its Effect section; every other target field sits at the top.
+	// A damage amp's target picker sits in its Effect section. Every other target field sits at the top.
 	if (name === 'targetOutOfRange' && kind === 'amp') return 'effect';
 	return ISSUE_SECTIONS[name];
 };

@@ -7,7 +7,7 @@ import { valueKinds } from './value_kinds';
 
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 
-// The last column is whether the value is offered before the fight too; one that reads the clock is not.
+// The last column is whether the value is offered before the fight too, and one that reads the clock is not.
 const PLAN_VALUES = [
 	['targetIsActive', 'target_is_active', ['targetUnit'], true],
 	['numActiveAdds', 'num_active_adds', [], true],

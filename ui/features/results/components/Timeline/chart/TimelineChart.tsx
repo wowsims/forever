@@ -29,7 +29,7 @@ export const TimelineChart = ({ spec }: TimelineChartProps) => {
 	// Keyed by the stable series id, not by dataset index or legend label, so a toggle survives both a
 	// dataset rebuild and a UI language change.
 	const seriesVisible = useRef(new Map<string, boolean>());
-	// Local to the chart like series visibility; the state only re-renders the legend.
+	// Local to the chart like series visibility. The state only re-renders the legend.
 	const hiddenKinds = useRef(new Set<ScheduledKind>());
 	const [, setKindsVersion] = useState(0);
 	// datasetIndex + dataIndex, which a new result can reuse for a different log, so a rebuild clears it.

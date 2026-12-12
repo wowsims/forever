@@ -23,7 +23,7 @@ import { type PlannerSection, PlannerSections, usePlannerSectionState } from '..
 /** The selected encounter target, whose edits go to the encounter as they happen rather than into the plan. */
 export interface PlannerTargetEditor {
 	target: Target;
-	/** Starts the field ids; the NPC and preset target fields are built with it too. */
+	/** Starts the field ids. The NPC and preset target fields are built with it too. */
 	idPrefix: string;
 	/** The NPC and preset target fields, bound to the encounter. */
 	identity: ReadonlyArray<ChoiceFieldConfig<null>>;
@@ -41,7 +41,7 @@ export interface PlannerTargetEditor {
 export interface PlannerEventPanelProps {
 	plan: EncounterPlan;
 	selected?: PlannerSelection;
-	/** The plan's issues; a section holding a field one is about stays open. */
+	/** The plan's issues. A section holding a field one is about stays open. */
 	issues: ReadonlyArray<PlanIssue>;
 	baseSeconds: number;
 	/** The encounter's targets by index, for the target pickers. */
@@ -195,7 +195,7 @@ export const PlannerEventPanel = ({
 	);
 	const repeats = 'repeat' in event && (event.repeat?.interval ?? 0) > 0;
 
-	// A wave's adds are its last section; every other section holds the fields its configs name.
+	// A wave's adds are its last section. Every other section holds the fields its configs name.
 	const content = (section: PlanSection) => {
 		if (section === 'adds')
 			return (

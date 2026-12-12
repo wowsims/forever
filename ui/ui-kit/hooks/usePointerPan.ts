@@ -2,7 +2,7 @@ import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent }
 import { useRef, useState } from 'react';
 
 type UsePointerPanOptions = {
-	/** The element that scrolls vertically, read when the pointer goes down; `null` is the page. */
+	/** The element that scrolls vertically, read when the pointer goes down. `null` is the page. */
 	verticalScroller: () => HTMLElement | null;
 };
 

@@ -734,7 +734,7 @@ func TestDecimationBonusAtAnyHealthBuffBelow35(t *testing.T) {
 }
 
 // A Shadow Bolt grants Decimation's buff (440873) only at a target below 35% health, and Soul Fire keeps its bonus
-// against the target above until the buff runs out; another cast at the low target refreshes it.
+// against the target above until the buff runs out. Another cast at the low target refreshes it.
 func TestDecimationBuffCarriesToAnotherTarget(t *testing.T) {
 	sim, warlock, low, full := newTwoTargetWarlockSim("-000000000002", &proto.WarlockOptions{SoulShards: 1})
 	warlock.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})

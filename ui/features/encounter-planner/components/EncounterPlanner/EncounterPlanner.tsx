@@ -31,7 +31,7 @@ import { defaultWaveTemplate, nameConfig, plannerPresetTargets, plannerText } fr
 export interface EncounterPlannerViewProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	/** The encounter's duration fields; the timeline is drawn against the base duration. */
+	/** The encounter's duration fields. The timeline is drawn against the base duration. */
 	duration: ReactNode;
 	/** The encounter choice: Custom, the presets and My encounters. */
 	preset?: ReactNode;
@@ -213,7 +213,7 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced, showExecuteProp
 	const encounter = host.sim.encounter;
 	const myEncounters = useMyEncounters();
 	const choice = useEncounterChoice(encounter, CHOICE_FIELD);
-	// The first target follows the boss health keyframes on its row when it has some; every other target follows these.
+	// The first target follows the boss health keyframes on its row when it has some. Every other target follows these.
 	const execute = useMemo(
 		() =>
 			executeConfigs().map(config => ({
@@ -261,7 +261,7 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced, showExecuteProp
 			setSelected(undefined);
 		}
 	} else if (draft.targets !== targets) {
-		// The store remaps its own plan when targets move; the draft follows the same way.
+		// The store remaps its own plan when targets move. The draft follows the same way.
 		setDraft({ plan: remapPlanTargets(draft.plan, draft.targets, targets), targets });
 	}
 	const issues = useMemo(() => validatePlan(draft.plan, targets.length), [draft.plan, targets.length]);

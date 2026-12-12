@@ -41,7 +41,7 @@ export const PLAN_ISSUE_KEYS = {
 // first and always stays. Its own end point (the fight's end, 0%) comes last and is the first to go.
 const MAX_HEALTH_POINTS = 16;
 
-// The most adds one wave spawns at once; the sim skips a wave with more.
+// The most adds one wave spawns at once. The sim skips a wave with more.
 const MAX_WAVE_ADDS = 64;
 // The sim's cap on one repeating event's occurrences per iteration (planMaxOccurrences in sim/core/plan_runner.go).
 const MAX_OCCURRENCES = 1000;

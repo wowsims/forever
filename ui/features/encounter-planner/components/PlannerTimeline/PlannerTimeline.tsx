@@ -44,7 +44,7 @@ export interface PlannerTimelineProps {
 	targetNames: ReadonlyArray<string>;
 	/** `undefined` clears the selection, as removing an event does. */
 	onSelect: (selection: PlannerSelection | undefined) => void;
-	/** Enter on a bar, after `onSelect`; a click or a drag only selects, so this is where focus may move to the panel. */
+	/** Enter on a bar, after `onSelect`. A click or a drag only selects, so this is where focus may move to the panel. */
 	onActivate: (selection: PlannerSelection) => void;
 	/** Called once per finished drag or key press, with a new plan. */
 	onChange: (plan: EncounterPlan) => void;
@@ -115,7 +115,7 @@ export const PlannerTimeline = ({
 		if (!root || !scroller || !rulerTrack) return;
 
 		// The whole fight shows at the scroller's width, and keeps showing as that width or the duration changes (the
-		// dialog's own scrollbar takes some width), until the user zooms; Fit returns to it.
+		// dialog's own scrollbar takes some width), until the user zooms. Fit returns to it.
 		let fitting = false;
 		let fittedWidth = 0;
 		const fit = () => {

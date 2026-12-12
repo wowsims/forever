@@ -38,7 +38,7 @@ func (amp *planAmpAura) apply(sim *Simulation) {
 
 // A damage amp of the plan. A window adds percent to the sum of every aura of the amp's type and its end
 // takes it off again, so overlapping windows add up. The stacks count hundredths of a percent, which keeps a
-// fractional percent exact; the multiplier follows the stacks. The auras are shared by every amp of the type.
+// fractional percent exact. The multiplier follows the stacks. The auras are shared by every amp of the type.
 type planAmp struct {
 	config     *proto.PlanDamageAmp
 	skipped    bool

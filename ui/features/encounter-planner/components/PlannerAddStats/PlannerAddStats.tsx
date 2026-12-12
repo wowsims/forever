@@ -31,7 +31,7 @@ export interface PlannerAddStatsProps {
 	onModify: (edit: (target: Target) => void) => void;
 	/** Starts the field ids, so two waves never share one. */
 	idPrefix: string;
-	/** The NPC and preset target fields of an encounter target, shown first on a row each; an add's template field picks its preset instead. */
+	/** The NPC and preset target fields of an encounter target, shown first on a row each. An add's template field picks its preset instead. */
 	identity?: ReadonlyArray<ChoiceFieldConfig<null>>;
 	/** Shows the fields only a threat sim reads: attack power, block value, the tank, the swing, the melee toggles and the spell school. */
 	threatMetrics?: boolean;

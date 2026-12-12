@@ -31,7 +31,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-// A closed section names its values beside its title; an issue keeps Damage open after a click.
+// A closed section names its values beside its title. An issue keeps Damage open after a click.
 export const SummaryAndIssue: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);

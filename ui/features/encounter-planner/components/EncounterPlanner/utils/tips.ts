@@ -19,7 +19,7 @@ export const eventName = (plan: EncounterPlan, ref: PlanEventRef): string => {
 	return named || plannerText('event_name', { event: i18n.t(eventLabelKey(ref.kind)), number: ref.index + 1 });
 };
 
-// The first occurrence keeps the bare name; the repeats after it count from 2.
+// The first occurrence keeps the bare name. The repeats after it count from 2.
 export const occurrenceName = (name: string, occurrence: number): string =>
 	occurrence > 1 ? plannerText('occurrence_name', { name, number: occurrence }) : name;
 
@@ -53,7 +53,7 @@ interface EventTip {
 	lines: ReadonlyArray<string>;
 }
 
-// A tooltip anchor carries its text in one attribute, a line each; `parseTip` reads it back for the Tooltip to render.
+// A tooltip anchor carries its text in one attribute, a line each. `parseTip` reads it back for the Tooltip to render.
 export const serializeTip = (tip: EventTip): string => [tip.title, ...tip.lines].join('\n');
 export const parseTip = (text: string | null | undefined): EventTip | undefined => {
 	if (!text) return undefined;

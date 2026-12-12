@@ -106,8 +106,8 @@ greppable and cannot capture the wrong object.
 `hasPlan`), saved in the encounter proto only when it holds an event. The plan points at targets by index, so
 `setTargets` runs `remapPlanTargets`, which follows each old target object to its new position and sends a removed
 target's events to -1, where `validatePlan` flags them (an Environment Pulse or Area hit, `isEnvironmentArea` in
-`lanes.ts`, ignores its target index, so its -1 goes unflagged, while every other ability is flagged); `removeEvent`
-does the same for the waves an amp names; a
+`lanes.ts`, ignores its target index, so its -1 goes unflagged, while every other ability is flagged). `removeEvent`
+does the same for the waves an amp names. A
 preset matches the encounter by targets and plan together. The planner dialog is `ui/features/encounter-planner/components/EncounterPlanner/` over the model in
 `ui/features/encounter-planner/model/` (`lanes.ts`, `time.ts`, `validate.ts`), which has no DOM and no React. Where an
 ability's bar sits sets its source, so the panel has no Source picker: an Environment Pulse or Area hit sits in the
@@ -116,7 +116,7 @@ included, sits on its target's row, where a switch to an area kind makes it that
 
 **The encounter name** (`encounter:name`) and the mark `encounter:myEncounter` tie the encounter to My encounters, the
 encounters the player built in the planner, in a per-spec `useSavedData` slot keyed by name
-(`ui/features/encounter/hooks/useMyEncounters.ts`). Picking an entry, or storing one from the planner, sets the mark;
+(`ui/features/encounter/hooks/useMyEncounters.ts`). Picking an entry, or storing one from the planner, sets the mark.
 `applyPreset` clears the name and the mark, and `matchesPreset` never matches a named encounter. The mark is in the
 encounter proto, so the autosave keeps it through a reload, and `withoutMyEncounter`
 (`ui/sim/state/my_encounter_sharing.ts`) drops it from every export and import, so an imported encounter under an entry's

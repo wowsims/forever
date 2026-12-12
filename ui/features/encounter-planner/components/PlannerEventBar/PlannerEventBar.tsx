@@ -25,7 +25,7 @@ export interface PlannerEventBarProps {
 	window: TimeWindow;
 	/** The lane row, counted from 0, when the bar sits in a lane's grid. */
 	row: number;
-	/** The start edge is fixed, as the boss health curve's implied first point is; it gets no start handle. */
+	/** The start edge is fixed, as the boss health curve's implied first point is, so it gets no start handle. */
 	startFixed?: boolean;
 	/** The end may be dragged past the fight's end, and a move stops only the start there. */
 	openEnd?: boolean;
@@ -40,7 +40,7 @@ export interface PlannerEventBarProps {
 	/** The jitter around the start and the end, as fractions of the fight. */
 	jitter?: { start: number; end: number };
 	baseSeconds: number;
-	/** The drag and keyboard step; 0 drags freely and steps by 1 s. */
+	/** The drag and keyboard step. 0 drags freely and steps by 1 s. */
 	snapSeconds: number;
 	pixelsPerSecond: () => number;
 	valueText: (window: TimeWindow) => string;
@@ -52,18 +52,18 @@ export interface PlannerEventBarProps {
 	tabIndex: 0 | -1;
 	onChange: (window: TimeWindow) => void;
 	onSelect: () => void;
-	/** Enter, after `onSelect`; a click or a drag only selects. */
+	/** Enter, after `onSelect`. A click or a drag only selects. */
 	onActivate: () => void;
 	onRemove: () => void;
 	/** Ctrl+D, or an Alt drag that ended: a copy of the event shifted by the fraction of the fight. */
 	onDuplicate: (deltaFraction: number) => void;
 	/** Double click on the label, or F2. */
 	onRenameStart: () => void;
-	/** Enter or blur with the text; Escape with undefined. `refocus` is for a key, which leaves focus on the field about to go. */
+	/** Enter or blur with the text. Escape with undefined. `refocus` is for a key, which leaves focus on the field about to go. */
 	onRename: (name: string | undefined, refocus: boolean) => void;
 	/** Bounds an edit the way the commit will, so the bar previews what is stored: the window the edit gives, its mode and the window it started from. */
 	adjust?: (next: TimeWindow, mode: AxisDragMode, from: TimeWindow) => TimeWindow;
-	/** The window a drag is previewing, or null when it ends; neighbours that follow it read this. */
+	/** The window a drag is previewing, or null when it ends. Neighbours that follow it read this. */
 	onPreview?: (window: TimeWindow | null) => void;
 	onSibling: (direction: -1 | 1) => void;
 	onFocus?: () => void;
@@ -164,7 +164,7 @@ export const PlannerEventBar = ({
 	const origin = useRef(window);
 	const latest = useRef<TimeWindow | null>(null);
 	const minWidth = secondsToFraction(MIN_WIDTH_SECONDS, baseSeconds);
-	// An Alt drag leaves the event where it is and drags a copy; Escape drops the drag.
+	// An Alt drag leaves the event where it is and drags a copy. Escape drops the drag.
 	const duplicating = useRef(false);
 	const cancelled = useRef(false);
 
