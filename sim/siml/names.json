@@ -16425,7 +16425,7 @@
       "vampiric_embrace_tag1299735": {"spellId": 15290, "tag": 1299735, "registeredBy": ["dps_priest", "healer_priest"], "uncastable": true},
       "vampiric_embrace_tag1299869": {"spellId": 15290, "tag": 1299869, "registeredBy": ["dps_priest", "healer_priest"], "uncastable": true},
       "vampiric_embrace_tag1305398": {"spellId": 15290, "tag": 1305398, "registeredBy": ["dps_priest", "healer_priest"], "uncastable": true},
-      "vampiric_embrace_tag1306679": {"spellId": 15290, "tag": 1306679, "registeredBy": ["dps_priest", "healer_priest"], "uncastable": true},
+      "vampiric_embrace_tag1306679": {"spellId": 15290, "tag": 1306679, "registeredBy": []},
       "vampiric_embrace_tag1315077": {"spellId": 15290, "tag": 1315077, "registeredBy": ["dps_priest", "healer_priest"], "uncastable": true},
       "vampiric_embrace_tag16409": {"spellId": 15290, "tag": 16409, "registeredBy": ["dps_priest", "healer_priest"], "uncastable": true},
       "vampiric_embrace_tag16414": {"spellId": 15290, "tag": 16414, "registeredBy": ["dps_priest", "healer_priest"], "uncastable": true},
