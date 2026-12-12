@@ -192,6 +192,12 @@ type procListener struct {
 	freeDeferred []*deferredProc
 }
 
+// Whether the trigger hears the spell: the spell lacks the suppress flag of the trigger's side and passes the
+// trigger's spell checks.
+func (pl *procListener) hears(spell *Spell, suppressed SpellFlag, tick bool) bool {
+	return !spell.Flags.Matches(suppressed) && pl.config.matchesSpell(spell, tick)
+}
+
 func (pl *procListener) icdBlocks(sim *Simulation) bool {
 	return pl.icd.Duration != 0 && !pl.icd.IsReady(sim)
 }
@@ -244,8 +250,8 @@ func (pl *procListener) applyHandler(sim *Simulation, spell *Spell, result *Spel
 	sim.AddPendingAction(&dp.pa)
 }
 
-// A hit the trigger's spell checks already let through: the result checks, the ICD, the condition
-// and the rolls.
+// The checks a hit faces once the trigger hears its spell: outcome, damage, ICD, condition and the roll. A hit
+// that passes starts the ICD and fires the handler.
 func (pl *procListener) onHit(sim *Simulation, spell *Spell, result *SpellResult) {
 	config := &pl.config
 	if config.Outcome != OutcomeEmpty {
@@ -301,12 +307,12 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 	// skip one flagged Suppress Target Procs. The hit still reaches every other listener, rage and health
 	// included.
 	dealt := func(_ *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
-		if !spell.Flags.Matches(SpellFlagSuppressCasterProcs) && pl.config.matchesSpell(spell, false) {
+		if pl.hears(spell, SpellFlagSuppressCasterProcs, false) {
 			pl.onHit(sim, spell, result)
 		}
 	}
 	taken := func(_ *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
-		if !spell.Flags.Matches(SpellFlagSuppressTargetProcs) && pl.config.matchesSpell(spell, false) {
+		if pl.hears(spell, SpellFlagSuppressTargetProcs, false) {
 			pl.onHit(sim, spell, result)
 		}
 	}
@@ -314,7 +320,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 	// TODO: Ingame test needed -- whether a proc's heal ticks, and the ticks a unit takes, reach a listener that cannot
 	// proc from procs. The sim treats them as hits.
 	tickDealt := func(_ *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
-		if !spell.Flags.Matches(SpellFlagSuppressCasterProcs) && pl.config.matchesSpell(spell, true) {
+		if pl.hears(spell, SpellFlagSuppressCasterProcs, true) {
 			pl.onHit(sim, spell, result)
 		}
 	}
@@ -336,7 +342,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 	}
 	if config.Callback.Matches(CallbackOnCastComplete) {
 		procAura.OnCastComplete = func(aura *Aura, sim *Simulation, spell *Spell) {
-			if spell.Flags.Matches(SpellFlagSuppressCasterProcs) || !pl.config.matchesSpell(spell, false) {
+			if !pl.hears(spell, SpellFlagSuppressCasterProcs, false) {
 				return
 			}
 			if pl.icdBlocks(sim) {
@@ -346,7 +352,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 			if pl.config.ExtraCondition != nil && !pl.config.ExtraCondition(sim, spell, nil) {
 				return
 			}
-			if !pl.config.rolls(sim, unit, nil, nil, nil) {
+			if !pl.config.rolls(sim, pl.unit, nil, nil, nil) {
 				return
 			}
 
@@ -367,7 +373,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 			if pl.config.ExtraCondition != nil && !pl.config.ExtraCondition(sim, spell, emptyResult) {
 				return
 			}
-			if !pl.config.rolls(sim, unit, nil, nil, nil) {
+			if !pl.config.rolls(sim, pl.unit, nil, nil, nil) {
 				return
 			}
 
@@ -394,7 +400,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 			if pl.config.ExtraCondition != nil && !pl.config.ExtraCondition(sim, nil, deathResult) {
 				return
 			}
-			if !pl.config.rolls(sim, unit, nil, nil, nil) {
+			if !pl.config.rolls(sim, pl.unit, nil, nil, nil) {
 				return
 			}
 
