@@ -44,8 +44,8 @@ func (action *APLAction) IsReady(sim *Simulation) bool {
 
 // IsReady for a pass over the priority list or a group. A cast that waits on the GCD or its cooldown beyond the
 // spell queue window is not ready, nor is a Strict Sequence that waits on the GCD, so its condition goes unread
-// when reading it changes no state. Only these
-// walks skip a condition, so a walk ahead of a Strict Sequence dropping its queued spell fills the variable caches.
+// when reading it changes no state. Other walks skip only a constant condition, so a walk ahead of a Strict Sequence
+// dropping its queued spell fills the variable caches.
 func (action *APLAction) readyInPass(sim *Simulation) bool {
 	if spell := action.timerGate; spell != nil && action.waitsOnTimers(sim, spell) {
 		return false
