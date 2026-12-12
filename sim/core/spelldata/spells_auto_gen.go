@@ -32996,12 +32996,12 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 1221096, SpellID: 1229718, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_STAT, BasePoints: 32, PvpMult: 1, Misc: 4, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 		}},
-	{ID: 1229739, Name: "Welcoming Campfire", School: 1, Attr: [17]uint32{0: 0x100, 1: 0xc00, 2: 0x10000000, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, DurationMs: 60000, AuraInterrupt: [2]uint32{0: 0x8},
+	{ID: 1229739, Name: "Welcoming Campfire", School: 1, Attr: [17]uint32{0: 0x100, 1: 0xc00, 2: 0x10000004, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, DurationMs: 60000, AuraInterrupt: [2]uint32{0: 0x8},
 		Effects: []Effect{
 			{ID: 1221126, SpellID: 1229739, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PERIODIC_DUMMY, BasePoints: 4, BaseLevel: 60, PvpMult: 1, PeriodMs: 60000, TriggerID: 1229741, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 			{ID: 1322109, SpellID: 1229739, Index: 1, Type: dbcenums.E_DUMMY, BaseLevel: 60, PvpMult: 1, RadiusMax: 20, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{87, 52}},
 		}},
-	{ID: 1229741, Name: "Camp Benefits", School: 1, Attr: [17]uint32{0: 0x80000000, 8: 0x1000, 15: 0x2000}, DurationMs: 3600000, MaxRange: 20,
+	{ID: 1229741, Name: "Camp Benefits", School: 1, Attr: [17]uint32{0: 0x80000000, 2: 0x4, 8: 0x1000, 15: 0x2000}, DurationMs: 3600000, MaxRange: 20,
 		Effects: []Effect{
 			{ID: 1221130, SpellID: 1229741, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_DUMMY, BasePoints: 32, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 			{ID: 1297415, SpellID: 1229741, Index: 1, Type: dbcenums.E_DUMMY, PvpMult: 1, RadiusMax: 20, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{87, 8}},
