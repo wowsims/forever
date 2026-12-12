@@ -684,36 +684,42 @@ func (spell *Spell) DealCastResult(sim *Simulation, result *SpellResult) {
 // Deals the cast result now and the result itself once the spell's travel time has passed.
 func (spell *Spell) DealDamageAfterTravel(sim *Simulation, result *SpellResult) {
 	spell.DealCastResult(sim, result)
-
-	// Travel records come from a per-spell free list and return to it once they land or are cleaned up.
-	var tr *travelingResult
-	if n := len(spell.freeTravels); n > 0 {
-		tr = spell.freeTravels[n-1]
-		spell.freeTravels = spell.freeTravels[:n-1]
-	} else {
-		tr = &travelingResult{}
-		release := func() {
-			tr.result = nil
-			spell.freeTravels = append(spell.freeTravels, tr)
-		}
-		tr.pa.OnAction = func(sim *Simulation) {
-			spell.Unit.SpellsInFlight[spell] -= 1
-			spell.DealDamage(sim, tr.result)
-			release()
-		}
-		tr.cleanUp = func(*Simulation) { release() }
-	}
+	tr := spell.newTravel()
 	tr.result = result
-	tr.pa.Priority = 0
-	tr.pa.CleanUp = tr.cleanUp
-	spell.launch(sim, &tr.pa, spell.TravelTime())
+	spell.launch(sim, tr, spell.TravelTime())
 }
 
-// A result on its way to its target.
-type travelingResult struct {
-	pa      PendingAction
-	result  *SpellResult
-	cleanUp func(*Simulation)
+// A missile on its way to its target: the result it deals on landing, or the callback it runs.
+type travel struct {
+	pa       PendingAction
+	result   *SpellResult
+	callback func(*Simulation)
+	cleanUp  func(*Simulation)
+}
+
+// Travel records come from a per-spell free list and return to it once they land or are cleaned up.
+func (spell *Spell) newTravel() *travel {
+	if n := len(spell.freeTravels); n > 0 {
+		tr := spell.freeTravels[n-1]
+		spell.freeTravels = spell.freeTravels[:n-1]
+		return tr
+	}
+	tr := &travel{}
+	release := func() {
+		tr.result, tr.callback = nil, nil
+		spell.freeTravels = append(spell.freeTravels, tr)
+	}
+	tr.pa.OnAction = func(sim *Simulation) {
+		spell.Unit.SpellsInFlight[spell] -= 1
+		if tr.callback != nil {
+			tr.callback(sim)
+		} else {
+			spell.DealDamage(sim, tr.result)
+		}
+		release()
+	}
+	tr.cleanUp = func(*Simulation) { release() }
+	return tr
 }
 
 func (spell *Spell) CalcAndDealDamage(sim *Simulation, target *Unit, baseDamage float64, outcomeApplier OutcomeApplier) *SpellResult {
@@ -1060,17 +1066,17 @@ func (spell *Spell) WaitTravelTime(sim *Simulation, callback func(*Simulation)) 
 
 // When NextActionAt needs custom timing, register the callback here. Otherwise use WaitTravelTime.
 func (spell *Spell) RegisterTravelTimeCallback(sim *Simulation, travelTime time.Duration, callback func(*Simulation)) {
-	pa := sim.GetConsumedPendingActionFromPool()
-	pa.OnAction = func(sim *Simulation) {
-		spell.Unit.SpellsInFlight[spell] -= 1
-		callback(sim)
-	}
-	spell.launch(sim, pa, travelTime)
+	tr := spell.newTravel()
+	tr.callback = callback
+	spell.launch(sim, tr, travelTime)
 }
 
 // Counts the spell in flight and queues its landing, whose action takes it off the count.
-func (spell *Spell) launch(sim *Simulation, pa *PendingAction, travelTime time.Duration) {
+func (spell *Spell) launch(sim *Simulation, tr *travel, travelTime time.Duration) {
+	pa := &tr.pa
 	pa.NextActionAt = sim.CurrentTime + travelTime
+	pa.Priority = 0
+	pa.CleanUp = tr.cleanUp
 
 	if spell.Unit.SpellsInFlight == nil {
 		spell.Unit.SpellsInFlight = make(map[*Spell]int32)

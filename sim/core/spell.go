@@ -213,7 +213,7 @@ type Spell struct {
 
 	resultCache SpellResultCache
 	resultSlice SpellResultSlice
-	freeTravels []*travelingResult // DealDamageAfterTravel's records not in flight.
+	freeTravels []*travel // The spell's travel records not in flight.
 
 	dots   DotArray
 	aoeDot *Dot
