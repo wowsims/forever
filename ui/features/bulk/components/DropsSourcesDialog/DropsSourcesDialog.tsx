@@ -20,6 +20,8 @@ export interface DropsSourcesDialogViewProps {
 	onNodeSelectedChange: (node: DropsSourceNode, selected: boolean) => void;
 	/** Each dungeon zone's level, which its tile shows after the name. */
 	dungeonLevels?: ReadonlyMap<number, number>;
+	/** The worn items of the selected sources. The Select all row leaves them out of its item count, as the Sources header does. */
+	wornItemIds?: ReadonlySet<number>;
 	/** The key of a category or of a node under one. The dialog opens on its tab, with its tile open, in view and focused. */
 	target?: string | null;
 	/** Where focus goes at the close. An empty one leaves it to the dialog. */
@@ -138,13 +140,14 @@ interface CategorySelectionProps {
 	category: DropsSourceNode;
 	selectedKeys: ReadonlySet<string>;
 	onNodeSelectedChange: DropsSourcesDialogViewProps['onNodeSelectedChange'];
+	wornItemIds: DropsSourcesDialogViewProps['wornItemIds'];
 }
 
 // A press selects every source of the tab, or deselects them all when all are selected, and on a partly selected tab
 // selects the rest.
-const CategorySelection = ({ category, selectedKeys, onNodeSelectedChange }: CategorySelectionProps) => {
+const CategorySelection = ({ category, selectedKeys, onNodeSelectedChange, wornItemIds }: CategorySelectionProps) => {
 	const state = dropsNodeSelectionState(category, selectedKeys);
-	const selection = dropsNodeSelection(category, selectedKeys);
+	const selection = dropsNodeSelection(category, selectedKeys, wornItemIds);
 	return (
 		<div className="col-span-full flex items-center justify-between gap-2">
 			<span className="text-sm text-gray-400">
@@ -174,6 +177,7 @@ export const DropsSourcesDialogView = ({
 	selectedKeys,
 	onNodeSelectedChange,
 	dungeonLevels,
+	wornItemIds,
 	target = null,
 	finalFocus,
 }: DropsSourcesDialogViewProps) => {
@@ -223,7 +227,12 @@ export const DropsSourcesDialogView = ({
 							value={tabId(category)}
 							id={tabId(category)}
 							className="grid grid-cols-1 content-start items-start gap-2 pt-4 sm:grid-cols-2 lg:grid-cols-3">
-							<CategorySelection category={category} selectedKeys={selectedKeys} onNodeSelectedChange={onNodeSelectedChange} />
+							<CategorySelection
+								category={category}
+								selectedKeys={selectedKeys}
+								onNodeSelectedChange={onNodeSelectedChange}
+								wornItemIds={wornItemIds}
+							/>
 							{category.children.map(child => (
 								<SourceTile
 									key={child.key}

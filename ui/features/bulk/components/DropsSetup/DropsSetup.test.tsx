@@ -380,7 +380,7 @@ describe('DropsSetup', () => {
 		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual(BRS_LEAVES);
 	});
 
-	it('selects every source of a tab from its Select all box, and deselects them once all are selected', () => {
+	it('selects every source of a tab from its Select all box, whose row counts the items without the worn one, and deselects them once all are selected', () => {
 		selectSpireButWyrmthalak();
 		browse();
 		fireEvent.click(within(sourcesDialog()).getAllByRole('tab')[1]);
@@ -389,12 +389,12 @@ describe('DropsSetup', () => {
 		const count = () => panel().getByText(/sources_selected_of/).textContent;
 		const dungeonLeaves = [...BRS_LEAVES, key(STRATHOLME, RIVENDARE), key(STRATHOLME, BARTHILAS)].sort();
 		expect(selectAll().getAttribute('aria-checked')).toBe('mixed');
-		expect(count()).toBe(`${SETUP}.sources_selected_of selected=2 total=5 · ${SETUP}.item_count count=4`);
+		expect(count()).toBe(`${SETUP}.sources_selected_of selected=2 total=5 · ${SETUP}.item_count count=3`);
 
 		fireEvent.click(selectAll());
 
 		expect(selectAll().getAttribute('aria-checked')).toBe('true');
-		expect(count()).toBe(`${SETUP}.sources_selected_of selected=5 total=5 · ${SETUP}.item_count count=8`);
+		expect(count()).toBe(`${SETUP}.sources_selected_of selected=5 total=5 · ${SETUP}.item_count count=7`);
 		expect(loadStoredBulkDropsSettings(player)?.dropsSources).toEqual([...dungeonLeaves, WORLD_DROP].sort());
 
 		fireEvent.click(selectAll());

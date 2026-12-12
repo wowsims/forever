@@ -47,6 +47,7 @@ export const DropsSetup = () => {
 	const quickPicks = useMemo(() => dropsQuickPicks(tree, { dungeonLevels, professions }), [tree, dungeonLevels, professions]);
 	const [grouping, setGrouping] = useState<DropsGrouping>('slot');
 	const hidden = useMemo(() => dropsHiddenIds(list, filters), [list, filters]);
+	const wornItemIds = useMemo(() => new Set(list.items.filter(entry => entry.worn).map(entry => entry.item.id)), [list]);
 	const [choose, setChoose] = useState<{ open: boolean; target: string | null; showHidden?: boolean }>({ open: false, target: null });
 	const [browse, setBrowse] = useState<{ open: boolean; target: string | null }>({ open: false, target: null });
 	const searchRef = useRef<HTMLInputElement>(null);
@@ -92,6 +93,7 @@ export const DropsSetup = () => {
 						selectedKeys={selectedKeys}
 						onNodeSelectedChange={onNodeSelectedChange}
 						dungeonLevels={dungeonLevels}
+						wornItemIds={wornItemIds}
 					/>
 				</>
 			}

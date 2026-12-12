@@ -213,14 +213,15 @@ const selectedLeaves = (node: DropsSourceNode, selectedKeys: ReadonlySet<string>
 	node.children.length === 0 ? (selectedKeys.has(node.key) ? [node] : []) : node.children.flatMap(child => selectedLeaves(child, selectedKeys));
 
 interface DropsNodeSelection {
-	/** Items under the selected leaves, each once. */
+	/** Items under the selected leaves, each once, the `leftOut` ones not counted. */
 	items: number;
 	leaves: number;
 }
 
-export const dropsNodeSelection = (node: DropsSourceNode, selectedKeys: ReadonlySet<string>): DropsNodeSelection => {
+export const dropsNodeSelection = (node: DropsSourceNode, selectedKeys: ReadonlySet<string>, leftOut?: ReadonlySet<number>): DropsNodeSelection => {
 	const leaves = selectedLeaves(node, selectedKeys);
-	return { items: new Set(leaves.flatMap(leaf => leaf.itemIds)).size, leaves: leaves.length };
+	const items = new Set(leaves.flatMap(leaf => leaf.itemIds));
+	return { items: [...items].filter(id => !leftOut?.has(id)).length, leaves: leaves.length };
 };
 
 export interface DropsSourceChip {
