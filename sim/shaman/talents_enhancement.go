@@ -55,8 +55,7 @@ func (shaman *Shaman) applyAncestralKnowledge() {
 	spelldata.ParseStatic(&shaman.Character, spellData.AncestralKnowledge.Rank(shaman.Talents.AncestralKnowledge))
 }
 
-// Effect 2 is Grounding Totem's cooldown. Effect 1 raises the damage Stoneskin and Windwall Totem take off,
-// which each totem's aura reads from the talent points.
+// The Stoneskin and Windwall Totem auras in totems.go read effect 1.
 func (shaman *Shaman) applyGuardianTotems() {
 	if shaman.Talents.GuardianTotems == 0 {
 		return

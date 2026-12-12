@@ -159,8 +159,7 @@ export const makePresetSimpleRotation = <SpecType extends Spec>(
 	simpleRotation: SpecRotation<SpecType>,
 	options?: PresetRotationOptions,
 ): PresetRotation => {
-	const isTankSpec =
-		spec == Spec.SpecFeralBearDruid || spec == Spec.SpecProtectionPaladin || spec == Spec.SpecProtectionWarrior || spec == Spec.SpecTankShaman;
+	const isTankSpec = spec == Spec.SpecFeralBearDruid || spec == Spec.SpecProtectionPaladin || spec == Spec.SpecProtectionWarrior;
 	const rotation = SavedRotation.create({
 		rotation: {
 			type: APLRotationType.TypeSimple,

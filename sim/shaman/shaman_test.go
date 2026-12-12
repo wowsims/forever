@@ -45,6 +45,18 @@ func enhancementRaid(talents string) *proto.Raid {
 	return core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
 }
 
+// The shaman of enhancementRaid, at the start of the encounter.
+func enhancementShaman(t *testing.T, talents string, encounter *proto.Encounter) (*core.Simulation, *shaman.Shaman) {
+	t.Helper()
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       enhancementRaid(talents),
+		Encounter:  encounter,
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	return sim, sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+}
+
 // A totem's trainer rank grants its own amount and takes the book rank's slot, and the book rank takes it back.
 func TestTrainerTotemRanksBesideBookRanks(t *testing.T) {
 	sim := core.NewSim(&proto.RaidSimRequest{
@@ -884,8 +896,7 @@ func TestLightningShieldOrbRollsRevelation(t *testing.T) {
 	}
 }
 
-// Guardian Totems raises the damage Stoneskin Totem and Windwall Totem take off by its first effect, cut to a whole
-// number, and shortens Grounding Totem's cooldown by its second.
+// Guardian Totems' effect 1 raises Stoneskin's and Windwall's amounts, truncated, and effect 2 cuts Grounding's cooldown.
 func TestGuardianTotemsRaisesStoneskinAndWindwallAndShortensGrounding(t *testing.T) {
 	const stoneskinTotem, stoneskin, windwallTotem, windwall, groundingTotem = 10408, 10405, 15112, 15110, 8177
 	talent := spelldata.Talent(16258, 2).Rank(2)
@@ -897,13 +908,7 @@ func TestGuardianTotemsRaisesStoneskinAndWindwallAndShortensGrounding(t *testing
 	// The flat physical and ranged damage taken with both totems standing, and Grounding Totem's cooldown.
 	stand := func(talents string) (physical, ranged float64, cooldown time.Duration) {
 		t.Helper()
-		sim := core.NewSim(&proto.RaidSimRequest{
-			Raid:       enhancementRaid(talents),
-			Encounter:  core.MakeSingleTargetEncounter(0),
-			SimOptions: &proto.SimOptions{RandomSeed: 1},
-		}, simsignals.CreateSignals())
-		sim.Reset()
-		sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+		sim, sham := enhancementShaman(t, talents, core.MakeSingleTargetEncounter(0))
 		grounding := sham.GetSpell(core.ActionID{SpellID: groundingTotem})
 		if grounding == nil {
 			t.Fatal("Grounding Totem is not registered")
@@ -940,8 +945,7 @@ func TestGuardianTotemsRaisesStoneskinAndWindwallAndShortensGrounding(t *testing
 	}
 }
 
-// Grounding Totem takes the next spell an enemy casts on the shaman: the spell deals nothing and the totem falls. A
-// melee swing leaves the totem standing, and the spell after the one it took lands.
+// Grounding Totem takes one enemy spell and falls, and a melee swing leaves it standing.
 func TestGroundingTotemTakesOneEnemySpell(t *testing.T) {
 	boss := googleproto.Clone(core.GetPresetTargetWithPath("Default/Boss").Config).(*proto.Target)
 	for _, input := range boss.TargetInputs {
@@ -949,13 +953,7 @@ func TestGroundingTotemTakesOneEnemySpell(t *testing.T) {
 			input.BoolValue = true
 		}
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       enhancementRaid(enhancementTalents),
-		Encounter:  &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{boss}},
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+	sim, sham := enhancementShaman(t, enhancementTalents, &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{boss}})
 	target := sim.Encounter.ActiveTargetUnits[0]
 
 	var magic *core.Spell
@@ -1009,13 +1007,7 @@ func TestRiptideHealsTheShamanByItsPeriodicEffectAlone(t *testing.T) {
 		t.Fatalf("Riptide states %v health a tick, %v of healing power and %d ticks, want all three above 0", heal.Average(), heal.Coeff(), ticks)
 	}
 
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       enhancementRaid("--0000000000000001"),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+	sim, sham := enhancementShaman(t, "--0000000000000001", core.MakeSingleTargetEncounter(0))
 	riptide := sham.GetSpell(core.ActionID{SpellID: row.ID})
 	if riptide == nil {
 		t.Fatal("Riptide is not registered under the talent")

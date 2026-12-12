@@ -99,3 +99,16 @@ func PeriodicDamageTick(e *Effect, outcome func(*core.Dot) core.OutcomeApplier) 
 		dot.Spell.CalcAndDealPeriodicDamage(sim, target, e.Roll(sim), outcome(dot))
 	}
 }
+
+// A tick of a heal over time: one roll of the effect, which crits only where the spell states Periodic Can Crit and
+// not Cannot Crit.
+func PeriodicHealingTick(s *Spell, e *Effect) core.OnTick {
+	canCrit := s.PeriodicCanCrit() && !s.CannotCrit()
+	return func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
+		outcome := dot.OutcomeTick
+		if canCrit {
+			outcome = dot.Spell.OutcomeTickHealingCrit
+		}
+		dot.Spell.CalcAndDealPeriodicHealing(sim, target, e.Roll(sim), outcome)
+	}
+}
