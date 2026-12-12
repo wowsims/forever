@@ -2,7 +2,6 @@ package core
 
 import (
 	"math"
-	"slices"
 	"strconv"
 	"time"
 )
@@ -259,8 +258,7 @@ func (dot *Dot) CopyDotAndApply(sim *Simulation, originaldot *Dot) {
 	// recreate with new period, resetting the next tick.
 	nextTick := originaldot.tickAction.NextActionAt
 	if dot.tickAction != nil {
-		dot.tickAction.Cancel(sim)
-		dot.dropTickAction(sim)
+		dot.cancelTick(sim)
 	}
 	dot.scheduleTick(sim, nextTick)
 }
@@ -306,8 +304,7 @@ func (dot *Dot) durationExtendInternal(sim *Simulation, extendBy time.Duration, 
 	// ensure the tick is at least scheduled for the future ..
 	nextTick := max(previousTick+dot.tickPeriod, sim.CurrentTime+1*time.Millisecond)
 
-	dot.tickAction.Cancel(sim)
-	dot.dropTickAction(sim)
+	dot.cancelTick(sim)
 
 	// cap the total duration to the amount of hasted ticks a new dot would have
 	extendDuration := min(dot.RemainingDuration(sim)+extendBy,
@@ -355,12 +352,13 @@ func (dot *Dot) pushBackChannel(sim *Simulation) time.Duration {
 	return cut
 }
 
-// Clears the dot's tick action, which the caller has cancelled. The action is kept for the next tick action
-// unless a Step has popped it (consumed) or the queue still lists it.
-func (dot *Dot) dropTickAction(sim *Simulation) {
+// Cancels and clears the dot's tick action. The action is kept for the next tick action unless a Step has
+// popped it (consumed).
+func (dot *Dot) cancelTick(sim *Simulation) {
 	pa := dot.tickAction
+	pa.Cancel(sim)
 	dot.tickAction = nil
-	if pa.cancelled && !pa.consumed && !slices.Contains(sim.pendingActions, pa) {
+	if !pa.consumed {
 		dot.spareTick = pa
 	}
 }
@@ -478,8 +476,7 @@ func newDot(config Dot) *Dot {
 			dot.TickOnce(sim)
 		}
 
-		dot.tickAction.Cancel(sim)
-		dot.dropTickAction(sim)
+		dot.cancelTick(sim)
 		if dot.isChanneled {
 			channelDelay := dot.getChannelClipDelay()
 			if dot.Spell.Unit.channelPaidMana() {
@@ -648,8 +645,7 @@ func (dot *Dot) RestoreState(state DotState, sim *Simulation) {
 
 	// recreate with new period, resetting the next tick.
 	if dot.tickAction != nil {
-		dot.tickAction.Cancel(sim)
-		dot.dropTickAction(sim)
+		dot.cancelTick(sim)
 	}
 	dot.scheduleTick(sim, sim.CurrentTime+state.NextTickIn)
 }
