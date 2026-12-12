@@ -77,16 +77,10 @@ func (resultCache *SpellResultCache) Get(target *Unit) *SpellResult {
 }
 
 // Frees the results for a new iteration: one in flight when the last ended was never disposed and would
-// make every later hit allocate. With one result cached, it is the last one looked up.
+// make every later hit allocate.
 func (resultCache *SpellResultCache) reset() {
-	switch len(resultCache.results) {
-	case 0:
-	case 1:
-		resultCache.last.inUse = false
-	default:
-		for _, result := range resultCache.results {
-			result.inUse = false
-		}
+	for _, result := range resultCache.results {
+		result.inUse = false
 	}
 }
 
