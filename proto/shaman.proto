@@ -150,6 +150,18 @@ message EnhancementShaman {
 	Options options = 3;
 }
 
+// The Enhancement tree played as a tank.
+message TankShaman {
+	message Rotation {
+	}
+
+	message Options {
+		ShamanOptions class_options = 1;
+	}
+
+	Options options = 1;
+}
+
 enum ShamanHealSpell {
 	AutoHeal = 0;
 	HealingWave = 1;

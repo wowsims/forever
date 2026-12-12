@@ -89,6 +89,49 @@ export class EnhancementShaman extends PlayerSpec<Spec.SpecEnhancementShaman> {
 	};
 }
 
+// The Enhancement tree played as a tank.
+export class TankShaman extends PlayerSpec<Spec.SpecTankShaman> {
+	static specIndex = 1;
+	static specID = Spec.SpecTankShaman as Spec.SpecTankShaman;
+	static classID = Class.ClassShaman as Class.ClassShaman;
+	static friendlyName = 'Tank';
+	static simLink = getSpecSitePath('shaman', 'tank');
+
+	static isTankSpec = true;
+	static isHealingSpec = false;
+	static isRangedDpsSpec = false;
+	static isMeleeDpsSpec = false;
+	static canDualWield = isSpecDualWieldCapable(TankShaman.specID);
+
+	static launch: SimStatus = {
+		phase: CURRENT_PHASE,
+		status: LaunchStatus.Alpha,
+	};
+
+	readonly specIndex = TankShaman.specIndex;
+	readonly specID = TankShaman.specID;
+	readonly classID = TankShaman.classID;
+	readonly friendlyName = TankShaman.friendlyName;
+	readonly simLink = TankShaman.simLink;
+
+	readonly isTankSpec = TankShaman.isTankSpec;
+	readonly isHealingSpec = TankShaman.isHealingSpec;
+	readonly isRangedDpsSpec = TankShaman.isRangedDpsSpec;
+	readonly isMeleeDpsSpec = TankShaman.isMeleeDpsSpec;
+
+	readonly canDualWield = TankShaman.canDualWield;
+
+	readonly launch = TankShaman.launch;
+
+	static getIcon = (size: IconSize): string => {
+		return `https://wow.zamimg.com/images/wow/icons/${size}/spell_nature_rockbiter.jpg`;
+	};
+
+	getIcon = (size: IconSize): string => {
+		return TankShaman.getIcon(size);
+	};
+}
+
 export class RestorationShaman extends PlayerSpec<Spec.SpecRestorationShaman> {
 	static specIndex = 2;
 	static specID = Spec.SpecRestorationShaman as Spec.SpecRestorationShaman;

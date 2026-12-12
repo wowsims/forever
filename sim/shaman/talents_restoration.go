@@ -163,11 +163,28 @@ func (shaman *Shaman) applyPurification() {
 	spelldata.ParseStatic(&shaman.Character, spellData.Purification.Rank(shaman.Talents.Purification))
 }
 
-// The talent teaches Riptide (408521).
+var riptideRank = spellData.Riptide.Highest()
+
+// Riptide's tooltip names the periodic heal alone, so effect 1 heals nothing. It is a dummy with no points at the
+// spell's level and a share of healing power.
 //
-// TODO: To be implemented with the healing spells.
+// TODO: Effect 3, the Chain Heal bonus on its target, waits on Chain Heal.
 func (shaman *Shaman) applyRiptide() {
 	if !shaman.Talents.Riptide {
 		return
 	}
+
+	healTick := riptideRank.PeriodicEffect()
+	config := spelldata.SpellConfig(&shaman.Unit, riptideRank,
+		spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Flags(SpellFlagShamanSpell|SpellFlagInstant))
+	config.Hot = spelldata.DotConfig(riptideRank, healTick)
+	config.Hot.OnTick = spelldata.PeriodicHealingTick(riptideRank, healTick)
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		// A rotation's cast that names no unit goes to the boss, and the heal then lands on the shaman.
+		if target.Type == core.EnemyUnit {
+			target = &shaman.Unit
+		}
+		spell.Hot(target).Apply(sim)
+	}
+	shaman.RegisterSpell(config)
 }

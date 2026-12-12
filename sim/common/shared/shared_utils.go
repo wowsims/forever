@@ -1269,16 +1269,9 @@ func spellDataProcHealSpell(character *core.Character, heal *spelldata.Spell, as
 
 // A heal over time on the wearer. A second proc while it runs starts it over.
 func spellDataProcHotSpell(character *core.Character, heal *spelldata.Spell, effect *spelldata.Effect, config core.SpellConfig) core.SpellConfig {
-	canCrit := heal.PeriodicCanCrit() && !heal.CannotCrit()
 	config.Hot = spelldata.DotConfig(heal, effect, spelldata.Label(heal.Name+" HoT"))
 	config.Hot.SelfOnly = true
-	config.Hot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
-		outcome := dot.OutcomeTick
-		if canCrit {
-			outcome = dot.Spell.OutcomeTickHealingCrit
-		}
-		dot.Spell.CalcAndDealPeriodicHealing(sim, target, effect.Roll(sim), outcome)
-	}
+	config.Hot.OnTick = spelldata.PeriodicHealingTick(heal, effect)
 
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 		spell.SelfHot().Apply(sim)

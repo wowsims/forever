@@ -2069,6 +2069,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-TotemofAncestralProtection-249443"
+ value: {
+  dps: 894.36191
+  tps: 822.47963
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-TotemofElders-278963"
  value: {
   dps: 894.36191
@@ -2101,6 +2108,13 @@ dps_results: {
  value: {
   dps: 897.64736
   tps: 824.85983
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-TotemofTides-22345"
+ value: {
+  dps: 894.36191
+  tps: 822.47963
  }
 }
 dps_results: {

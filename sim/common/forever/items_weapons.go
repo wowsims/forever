@@ -257,20 +257,13 @@ func init() {
 	newEntryRateItemEffect(13361, 17484, func(character *core.Character, ppm float64) {
 		row := spelldata.MustFind(17484)
 		heal := row.FirstAura(dbcenums.A_PERIODIC_HEAL)
-		healCrits := row.PeriodicCanCrit() && !row.CannotCrit()
 
 		healConfig := procSpellConfig(character, row)
 		healConfig.ProcMask = core.ProcMaskSpellHealing
 		healConfig.ActionID.Tag = 1
 		healConfig.Hot = spelldata.DotConfig(row, heal)
 		healConfig.Hot.SelfOnly = true
-		healConfig.Hot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
-			outcome := dot.OutcomeTick
-			if healCrits {
-				outcome = dot.Spell.OutcomeTickHealingCrit
-			}
-			dot.Spell.CalcAndDealPeriodicHealing(sim, target, heal.Roll(sim), outcome)
-		}
+		healConfig.Hot.OnTick = spelldata.PeriodicHealingTick(row, heal)
 		transfer := character.RegisterSpell(healConfig)
 
 		config := procSpellConfig(character, row)

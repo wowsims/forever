@@ -5,6 +5,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/buffs"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -18,6 +19,9 @@ var graceOfAirTotemRanks = []*spelldata.Spell{spellData.GraceOfAirTotem.Trained(
 var manaSpringTotemRank = spellData.ManaSpringTotem.Highest()
 var flametongueTotemRank = spellData.FlametongueTotem.Highest()
 var frostResistanceTotemRank = spellData.FrostResistanceTotem.Highest()
+var stoneskinTotemRank = spellData.StoneskinTotem.Highest()
+var windwallTotemRank = spellData.WindwallTotem.Highest()
+var groundingTotemRank = spellData.GroundingTotem.Highest()
 
 // A totem's cast: the spell's cost, GCD and cooldown, and nothing it hits.
 func (shaman *Shaman) newTotemSpellConfig(rank *spelldata.Spell) core.SpellConfig {
@@ -144,6 +148,43 @@ func (shaman *Shaman) registerManaSpringTotemSpell() {
 func (shaman *Shaman) registerFrostResistanceTotemSpell() {
 	shaman.registerBuffTotem(frostResistanceTotemRank, FireTotem,
 		buffs.NewSpellDataFrostResistanceTotemAura(&shaman.Unit, true, 0))
+}
+
+// The aura reads Guardian Totems' first effect, the raise to the damage taken off, from the talent points.
+func (shaman *Shaman) registerStoneskinTotemSpell() {
+	shaman.registerBuffTotem(stoneskinTotemRank, EarthTotem,
+		buffs.NewSpellDataStoneskinTotemAura(&shaman.Unit, true, shaman.Talents.GuardianTotems))
+}
+
+// No raid buff carries Windwall, so the aura is the rank's own.
+func (shaman *Shaman) registerWindwallTotemSpell() {
+	windwall := spellData.WindwallTotemTriggered.Rank(windwallTotemRank.RankNumber())
+	aura := shaman.RegisterAura(spelldata.AuraConfig(windwall))
+	spelldata.ParseEffects(&shaman.Character, aura, windwall,
+		spelldata.SkipAuras(dbcenums.A_MOD_DAMAGE_PERCENT_TAKEN), // No amount in game files, so it is left out as Stoneskin's is.
+		spelldata.ScaledBy(spellData.GuardianTotems.Rank(shaman.Talents.GuardianTotems).EffectN(1)))
+
+	shaman.registerBuffTotem(windwallTotemRank, AirTotem, aura)
+}
+
+// While the totem stands, the next harmful spell an enemy casts on the shaman alone lands on the totem, whose
+// health does not outlast a spell that deals damage. The totem takes no area spell, and no enemy in the sim casts one.
+//
+// TODO: Verify in game that the totem redirects from the moment it is summoned. Its passive's first pulse comes
+// a period later.
+func (shaman *Shaman) registerGroundingTotemSpell() {
+	totem := shaman.RegisterAura(spelldata.AuraConfig(groundingTotemRank))
+
+	shaman.AddDynamicDamageTakenModifier(func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult, isPeriodic bool) {
+		if !totem.IsActive() || isPeriodic || spell.DefenseType != core.DefenseTypeMagic || !spell.Unit.IsOpponent(&shaman.Unit) {
+			return
+		}
+		result.Damage = 0
+		totem.Deactivate(sim)
+		shaman.TotemExpirations[AirTotem] = sim.CurrentTime
+	})
+
+	shaman.registerBuffTotem(groundingTotemRank, AirTotem, totem)
 }
 
 // The body is the only record of how the totem was modelled, and shaman.HealingStreamTotem stays nil

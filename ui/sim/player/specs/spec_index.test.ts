@@ -18,6 +18,7 @@ const EXPECTED_TREE: Partial<Record<Spec, string>> = {
 	[Spec.SpecElementalShaman]: 'Elemental',
 	[Spec.SpecEnhancementShaman]: 'Enhancement',
 	[Spec.SpecRestorationShaman]: 'Restoration',
+	[Spec.SpecTankShaman]: 'Enhancement',
 	[Spec.SpecDpsWarrior]: 'Arms',
 	[Spec.SpecProtectionWarrior]: 'Protection',
 };

@@ -105,6 +105,7 @@ enum Spec {
 	SpecElementalShaman = 12;
 	SpecEnhancementShaman = 13;
 	SpecRestorationShaman = 14;
+	SpecTankShaman = 19;
 
 	SpecWarlock = 15;
 

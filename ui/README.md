@@ -58,7 +58,7 @@ ui/
                      each spec's title, description and URL into its head
   styles/            main.css (the stylesheet body), style.css (the production entry: main.css
                      plus the @source not lines that keep stories, tests, testing/storybook,
-                     design-system and Markdown out of it), theme/ (tokens + the 18 spec themes,
+                     design-system and Markdown out of it), theme/ (tokens + the 19 spec themes,
                      split by type: colors.css, spacing.css, breakpoints.css, typography.css,
                      effects.css, z-index.css, vars.css, specs.css, imported via index.css),
                      base.css (element defaults), vendor.css (third-party-only selectors) — see
@@ -319,7 +319,7 @@ A spec has no `sim.ts` or `index.ts` of its own. Adding a spec takes three steps
 
 The page itself is not one of the steps: there is no per-spec `index.html`, in the source tree or
 anywhere else. `ui/index_template.html` is the one spec page, and `tools/vite/spec_pages.mts`
-(the `spec-pages` vite plugin) puts it at all 18 URLs. In dev, `configureServer` answers
+(the `spec-pages` vite plugin) puts it at all 19 URLs. In dev, `configureServer` answers
 `/forever/<class>/<spec>/` and `.../index.html` with it through `transformIndexHtml`. In the build,
 a `post` `generateBundle` takes the page vite already processed, drops its own output path from the
 bundle, and re-emits it as `<class>/<spec>/index.html` for every spec. Both halves discover the
@@ -327,11 +327,11 @@ spec list from `ui/specs/*/*/spec.ts(x)` (`discoverSpecPages`), and the `import.
 `spec_entry.tsx` then picks up the spec module from the URL. A new spec's page appears with no
 build-config edit.
 
-Copying one page 18× works because the page is constant. `ui/index_template.html` carries
+Copying one page 19× works because the page is constant. `ui/index_template.html` carries
 no `@@CLASS@@`/`@@SPEC@@` placeholders, and every asset reference is root-absolute
 (`/styles/style.css`, `/app/spec_entry.tsx`, `/i18n/localization.ts`), so vite rewrites them all to
 `/forever/...` and nothing in the built page depends on where it is served from. For the same reason
-the 18 pages share one entry chunk (`bundle/spec_entry-<hash>.entry.js`, from the `spec_entry` key
+the 19 pages share one entry chunk (`bundle/spec_entry-<hash>.entry.js`, from the `spec_entry` key
 in `rollupOptions.input`) instead of one near-identical chunk per page.
 `extractClassAndSpecFromDataAttributes` in `ui/i18n/localization.ts` derives class and spec from
 `location.pathname` the same way `specModuleKey` does above, and falls back to

@@ -535,6 +535,7 @@ message SavedSettings {
 		ElementalShaman elemental_shaman = 29;
 		EnhancementShaman enhancement_shaman = 30;
 		RestorationShaman restoration_shaman = 31;
+		TankShaman tank_shaman = 37;
 
 		Warlock warlock = 32;
 

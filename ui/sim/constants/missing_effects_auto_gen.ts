@@ -1533,12 +1533,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		22345, // Totem of Tides
-		[
-			"Reduces the Mana cost of Riptide by 5%.", // 27797 - https://www.wowhead.com/forever/spell=27797
-		]
-	],
-	[
 		22396, // Totem of Life
 		[
 			"Increases healing done by Lesser Healing Wave by up to 80.", // 27855 - https://www.wowhead.com/forever/spell=27855
@@ -1656,12 +1650,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		228162, // Deceit
 		[
 			"Deceive enemies with a look-alike, causing nearby creatures to attack it for 15s.", // 1305416 - https://www.wowhead.com/forever/spell=1305416
-		]
-	],
-	[
-		249443, // Totem of Ancestral Protection
-		[
-			"Reduces the cooldown of Grounding Totem by 1 sec.", // 1249011 - https://www.wowhead.com/forever/spell=1249011
 		]
 	],
 	[

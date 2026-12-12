@@ -65,6 +65,7 @@ message Player {
 		ElementalShaman elemental_shaman = 30;
 		EnhancementShaman enhancement_shaman = 31;
 		RestorationShaman restoration_shaman = 32;
+		TankShaman tank_shaman = 64;
 
 		Warlock warlock = 35;
 

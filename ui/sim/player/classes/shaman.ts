@@ -3,7 +3,7 @@ import { Class } from '@generated/proto/common';
 import type { ShamanSpecs } from '../../proto/spec_types';
 import { IconSize, PlayerClass } from '../player_class';
 import { PlayerSpec } from '../player_spec';
-import { ElementalShaman, EnhancementShaman, RestorationShaman } from '../specs/shaman';
+import { ElementalShaman, EnhancementShaman, RestorationShaman, TankShaman } from '../specs/shaman';
 import { getClassArmorTypes, getClassRaces, getClassRangedWeaponTypes, getClassWeaponTypes } from './capabilities';
 
 export class Shaman extends PlayerClass<Class.ClassShaman> {
@@ -14,6 +14,7 @@ export class Shaman extends PlayerClass<Class.ClassShaman> {
 		[ElementalShaman.friendlyName]: ElementalShaman,
 		[EnhancementShaman.friendlyName]: EnhancementShaman,
 		[RestorationShaman.friendlyName]: RestorationShaman,
+		[TankShaman.friendlyName]: TankShaman,
 	};
 	static races = getClassRaces(Shaman.classID);
 	static armorTypes = getClassArmorTypes(Shaman.classID);

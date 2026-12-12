@@ -1,4 +1,4 @@
-// The 18 spec pages are one page served at 18 URLs.
+// The 19 spec pages are one page served at 19 URLs.
 //
 // `ui/index_template.html` carries nothing per-spec. Its title, description and link tags hold the
 // Forever-wide text, and every asset reference is root-absolute (`/forever/...` once vite rewrites

@@ -132,7 +132,9 @@ with headless `playwright-core`. It is not a dependency of this repo, so use a l
   whole run by touch, `locator.tap()` included. A mouse `click()` leaves a virtual cursor. The browser moves hover back
   to it after every layout change, which sends `mouseout`s a phone never would.
 - To load a realistic build, edit the page's `…__currentSettings__` localStorage key, or paste an
-  `IndividualSimSettings` JSON into Import → JSON, and reload.
+  `IndividualSimSettings` JSON into Import → JSON, and reload. `wowsimcli siml parse -json` prints a spec's
+  `defaults.siml` as that message, with its gear even when the gear set is `devOnly`. The message holds no display
+  settings, so a page seeded from it shows only TPS and APM in the sidebar.
 - A spec's preset builds are chips under `[data-testid=saved-data-presets]`. Every tab renders its own copy and only
   the open tab's is visible, so pick with `filter({ visible: true })`.
 - Healer specs are gear planning only and run no sim. To show a healing metric, use Shadow Priest with Discipline
