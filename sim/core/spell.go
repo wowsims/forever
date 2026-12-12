@@ -161,9 +161,9 @@ type Spell struct {
 	splitHitRanges [][]*hitRanges
 
 	SpellMetrics       []SpellMetrics
-	splitSpellMetrics  [][]SpellMetrics     // Used to split metrics by some condition.
-	splitActionMetrics []splitActionMetrics // Each split's entry in the unit's metrics, found at its first doneIteration.
-	casts              int                  // Sum of casts on all targets, for efficient CPM calculation
+	splitSpellMetrics  [][]SpellMetrics    // Used to split metrics by some condition.
+	splitActionMetrics []splitMetricsEntry // Each split's entry in the unit's metrics, looked up again when the split's action ID changes.
+	casts              int                 // Sum of casts on all targets, for efficient CPM calculation
 
 	// Performs the actions of this spell.
 	ApplyEffects ApplySpellResults
@@ -680,7 +680,7 @@ func (spell *Spell) doneIteration() {
 
 func (spell *Spell) addSplitMetrics(split int, actionID ActionID, spellMetrics []SpellMetrics, ranges []*hitRanges) {
 	if spell.splitActionMetrics == nil {
-		spell.splitActionMetrics = make([]splitActionMetrics, len(spell.splitSpellMetrics))
+		spell.splitActionMetrics = make([]splitMetricsEntry, len(spell.splitSpellMetrics))
 	}
 	entry := &spell.splitActionMetrics[split]
 	if entry.metrics == nil || entry.actionID != actionID {
