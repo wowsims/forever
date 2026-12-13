@@ -105,9 +105,14 @@ func (sd StatDependency) String() string {
 	}
 }
 
-// Updates the "amount" field for a previously defined dep. If this is
-// called after the stats measurement phase, call ApplyStatDependencies()
-// immediately afterwards!
+// The stat the dependency writes to.
+func (dep *StatDependency) Destination() Stat {
+	return dep.dst
+}
+
+// Updates the "amount" field for a previously defined dep. After the unit is
+// finalized, change it through Unit.UpdateDynamicStatDep instead, which also
+// recomputes the stats the dep reaches.
 func (dep *StatDependency) UpdateValue(newAmount float64) {
 	dep.amount = newAmount
 }
@@ -116,6 +121,9 @@ func (dep *StatDependency) UpdateValue(newAmount float64) {
 type StatDependencyManager struct {
 	deps      []*StatDependency
 	finalized bool
+
+	reach     [SimStatsLen]StatSet           // Once finalized, the stats the dependencies carry each stat's value to, its own included.
+	reachDeps [SimStatsLen][]*StatDependency // Once finalized, the dependencies, in order, that write into each stat's reach, enabled or not.
 }
 
 func NewStatDependencyManager() StatDependencyManager {
@@ -260,6 +268,22 @@ func (sdm *StatDependencyManager) FinalizeStatDeps() {
 	}
 	sdm.sortDeps()
 	sdm.finalized = true
+
+	// The sort puts every dependency into a stat before those out of it, so one pass carries a value all the way.
+	for root := range sdm.reach {
+		reach := StatSet(1) << root
+		for _, dep := range sdm.deps {
+			if reach.Has(dep.src) {
+				reach |= 1 << dep.dst
+			}
+		}
+		sdm.reach[root] = reach
+		for _, dep := range sdm.deps {
+			if reach.Has(dep.dst) {
+				sdm.reachDeps[root] = append(sdm.reachDeps[root], dep)
+			}
+		}
+	}
 }
 
 func (sdm *StatDependencyManager) ResetStatDeps() {
@@ -276,8 +300,23 @@ func (sdm *StatDependencyManager) IsFinalized() bool {
 
 // ApplyStatDependenciesInPlace is ApplyStatDependencies without copying the array.
 func (sdm *StatDependencyManager) ApplyStatDependenciesInPlace(s *Stats) {
+	applyDeps(sdm.deps, s)
+}
+
+// Recomputes in s the stats in root's reach, each as ApplyStatDependencies on withoutDeps would leave it,
+// and returns the reach. The rest of s must hold that result already, and the manager must be finalized.
+func (sdm *StatDependencyManager) ApplyStatDependenciesFrom(root Stat, withoutDeps *Stats, s *Stats) StatSet {
+	reach := sdm.reach[root]
+	for k := range reach.All() {
+		s[k] = withoutDeps[k]
+	}
+	applyDeps(sdm.reachDeps[root], s)
+	return reach
+}
+
+func applyDeps(deps []*StatDependency, s *Stats) {
 	var unmultiplied Stats
-	for _, dep := range sdm.deps {
+	for _, dep := range deps {
 		if dep.enabled {
 			if dep.src == dep.dst {
 				s[dep.dst] = (s[dep.dst]-unmultiplied[dep.dst])*dep.amount + unmultiplied[dep.dst]

@@ -2,7 +2,9 @@ package stats
 
 import (
 	"fmt"
+	"iter"
 	"math"
+	"math/bits"
 	"strings"
 	"time"
 
@@ -12,6 +14,26 @@ import (
 type Stats [SimStatsLen]float64
 
 type Stat byte
+
+// A set of stats, one bit for each.
+type StatSet uint64
+
+var _ [64 - SimStatsLen]struct{} // Every stat has its bit in a StatSet.
+
+func (set StatSet) Has(s Stat) bool {
+	return set&(1<<s) != 0
+}
+
+// The stats in the set, lowest first.
+func (set StatSet) All() iter.Seq[Stat] {
+	return func(yield func(Stat) bool) {
+		for rest := set; rest != 0; rest &= rest - 1 {
+			if !yield(Stat(bits.TrailingZeros64(uint64(rest)))) {
+				return
+			}
+		}
+	}
+}
 
 // Use internal representation instead of proto.Stat so we can add functions
 // and use 'byte' as the data type.
@@ -373,6 +395,11 @@ var isFlooredGameStat = func() [SimStatsLen]bool {
 	}
 	return m
 }()
+
+// Whether the game stores the stat as a rounded-down integer.
+func IsFlooredGameStat(s Stat) bool {
+	return isFlooredGameStat[s]
+}
 
 // Rounds attributes down to integers, matching how the game stores them.
 // Must be applied after stat dependencies are resolved.
