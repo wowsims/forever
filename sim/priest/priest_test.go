@@ -658,18 +658,18 @@ func TestPenanceExpectedDamageDrawsNothing(t *testing.T) {
 	bolt := priest.GetSpell(core.ActionID{SpellID: boltRow.ID})
 	target := sim.Encounter.AllTargetUnits[0]
 	if !priest.Talents.Penance || cast == nil || bolt == nil || bolt.BonusVariance == 0 {
-		t.Fatalf("Penance %v, its cast %v and bolt %v with a power roll; want all", priest.Talents.Penance, cast, bolt)
+		t.Fatalf("Penance %v, its cast %v and bolt %v with a bonus roll; want all", priest.Talents.Penance, cast, bolt)
 	}
 
 	sim.Reseed(0)
-	want := sim.RandomFloat("Power Roll")
+	want := sim.RandomFloat("Bonus Roll")
 	sim.Reseed(0)
 	bolts := float64(1 + cast.Dot(target).BaseTickCount)
 	expected := cast.ExpectedInitialDamage(sim, target)
 	if perBolt := bolt.ExpectedInitialDamage(sim, target); math.Abs(expected-perBolt*bolts) > 1e-9 {
 		t.Errorf("Penance's expected damage is %v, want %v bolts of %v", expected, bolts, perBolt)
 	}
-	if got := sim.RandomFloat("Power Roll"); got != want {
+	if got := sim.RandomFloat("Bonus Roll"); got != want {
 		t.Errorf("Penance's expected damage drew random numbers: the next draw is %v, want %v", got, want)
 	}
 }

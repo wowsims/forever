@@ -500,7 +500,7 @@ func (spell *Spell) BonusRoll(sim *Simulation) float64 {
 	if spell.BonusVariance == 0 || spell.expecting {
 		return 1
 	}
-	return sim.RollWithLabel(1-spell.BonusVariance/2, 1+spell.BonusVariance/2, "Power Roll")
+	return sim.RollWithLabel(1-spell.BonusVariance/2, 1+spell.BonusVariance/2, "Bonus Roll")
 }
 
 func (spell *Spell) areaShare() float64 {
