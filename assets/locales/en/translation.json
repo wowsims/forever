@@ -645,8 +645,8 @@
 				"compare": "Compare",
 				"add_favorite": "Add to favorites",
 				"remove_favorite": "Remove from favorites",
-				"add_to_batch": "Add to Batch Sim",
-				"remove_from_batch": "Remove from Batch Sim"
+				"add_to_batch": "Add to Combinations",
+				"remove_from_batch": "Remove from Combinations"
 			},
 			"edit_slot": "Edit {{slot}}"
 		},
@@ -1604,8 +1604,8 @@
 		},
 		"search": {
 			"no_results": "No results found.",
-			"item_added": "{{itemName}} was added to the batch.",
-			"item_removed": "{{itemName}} was removed from the batch.",
+			"item_added": "{{itemName}} was added to Combinations.",
+			"item_removed": "{{itemName}} was removed from Combinations.",
 			"item_unique": "{{itemName}} is unique and already added.",
 			"item_equipped": "{{itemName}} is already equipped."
 		},
@@ -1614,10 +1614,10 @@
 			"no_items_hint": "Add an item to any slot to compare it with your gear.",
 			"gear_setups": "Gear setups",
 			"total_iterations": "Estimated iterations",
-			"total_iterations_tooltip": "About how many iterations the batch sims. Results that are hard to tell apart run longer, up to 40,000 each.",
+			"total_iterations_tooltip": "About how many iterations the run sims. Results that are hard to tell apart run longer, up to 40,000 each.",
 			"top_results": {
 				"label": "Top results",
-				"tooltip": "How many results each encounter ranks. The batch drops a result early once it cannot reach them. With All, nothing is dropped and every result runs until its order is settled.",
+				"tooltip": "How many results each encounter ranks. The run drops a result early once it cannot reach them. With All, nothing is dropped and every result runs until its order is settled.",
 				"all": "All"
 			},
 			"ranking_metric": {
@@ -1703,7 +1703,7 @@
 		},
 		"gear_strip": {
 			"title": "Current gear",
-			"frozen": "This slot is frozen: the batch keeps this item.",
+			"frozen": "This slot is frozen: every candidate keeps this item.",
 			"sets": {
 				"label": "Gear set: {{name}}",
 				"custom": "Custom",
@@ -1743,13 +1743,13 @@
 			"items_unwearable_other": "{{count}} items were not added. You can't wear them."
 		},
 		"warning": {
-			"iterations_limit": "Simming over {{limit}} iterations in the sim will take a long time or may not run at all. For larger batch sims we recommend downloading the executable and running on your machine.",
+			"iterations_limit": "Simming over {{limit}} iterations in the sim will take a long time or may not run at all. For larger runs we recommend downloading the executable and running on your machine.",
 			"lower_top_results": "Lower Top results to sim fewer iterations."
 		},
 		"picker": {
 			"add_items": "Add items",
 			"add_items_to": "Add items to {{slot}}",
-			"remove_tooltip": "Remove this item from the batch.",
+			"remove_tooltip": "Remove this item from the selection.",
 			"failed_update": "Failed to update item, please report this issue."
 		},
 		"results": {
@@ -1757,7 +1757,7 @@
 			"equip_button": "Equip",
 			"equipped": "Equipped",
 			"gear_equipped": "Gear equipped.",
-			"build_equipped": "Batch build equipped!",
+			"build_equipped": "Build equipped!",
 			"gear_unchanged": "No gear changes",
 			"current_gear": "Current gear",
 			"margin_of_error": "95% confidence interval of the mean {{metric}}. Rankings closer than this can change between runs.",
@@ -3737,8 +3737,8 @@
 					"body": "Every event of one fight, line by line."
 				},
 				"bulk_tab": {
-					"title": "Batch sim",
-					"body": "Sim many gear combinations at once to find the best of the items you have."
+					"title": "Upgrades",
+					"body": "Find your next upgrade from drops, or the best combination of the items you have."
 				},
 				"stat_weights": {
 					"title": "Stat weights",
@@ -3969,9 +3969,9 @@
 				"enchants": "Enchants",
 				"skipped_slots_description": "The following slots need to be simmed because they contain dynamic item effects (such as procs):",
 				"skipped_slots_unlisted": "No checked enchant preset lists these slots:",
-				"go_to_batch_sim": "Go to batch sim",
+				"go_to_batch_sim": "Go to Upgrades",
 				"use_enchant_presets": "Use enchant presets",
-				"use_enchant_presets_tooltip": "Pick enchants only from the checked enchant presets, the same presets the Batch Sim uses. A slot no checked preset lists keeps its enchant.",
+				"use_enchant_presets_tooltip": "Pick enchants only from the checked enchant presets, the same presets Upgrades uses. A slot no checked preset lists keeps its enchant.",
 				"no_enchant_preset": "Check at least one enchant preset to optimize enchants.",
 				"failure_reason": "Reason for failure:",
 				"max_column": "Max?",
