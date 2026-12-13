@@ -1026,14 +1026,14 @@ func (rot *APLRotation) newValueOr(config *proto.APLValueOr, _ *proto.UUID, grou
 }
 
 // The values without the yes/no constants that read skip, as those change nothing in an And (true) or an Or
-// (false). If all of them are such constants, the first stays.
+// (false). If all of them are such constants, all stay: an Or folded to false would drop its line from the rotation.
 func withoutConstBool(vals []APLValue, skip bool) []APLValue {
 	kept := FilterSlice(vals, func(val APLValue) bool {
 		constVal, ok := val.(*APLValueConst)
 		return !ok || constVal.valType != proto.APLValueType_ValueTypeBool || constVal.boolVal != skip
 	})
-	if len(kept) == 0 && len(vals) > 0 {
-		return vals[:1]
+	if len(kept) == 0 {
+		return vals
 	}
 	return kept
 }
