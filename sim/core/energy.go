@@ -282,18 +282,15 @@ func (eb *energyBar) SetEnergyPerTick(energyPerTick float64) {
 // none are due yet.
 func (eb *energyBar) creditEnergyTicks() {
 	if eb.sim != nil && !eb.sim.isResetting && eb.nextEnergyTick <= eb.sim.CurrentTime {
-		eb.creditEnergyTicksUntil(eb.sim.CurrentTime)
+		eb.creditDueEnergyTicks()
 	}
 }
 
-// Credits the ticks up to until as one gain, capped at max energy once, with each tick an event of the
+// Credits the ticks up to now as one gain, capped at max energy once, with each tick an event of the
 // regen metrics. The log line names the ticks, so the timeline can show the energy at each of them.
-func (eb *energyBar) creditEnergyTicksUntil(until time.Duration) {
-	if eb.nextEnergyTick > until {
-		return
-	}
+func (eb *energyBar) creditDueEnergyTicks() {
 	sim := eb.sim
-	ticks := (until-eb.nextEnergyTick)/eb.EnergyTickDuration + 1
+	ticks := (sim.CurrentTime-eb.nextEnergyTick)/eb.EnergyTickDuration + 1
 	first := eb.nextEnergyTick
 	eb.nextEnergyTick += ticks * eb.EnergyTickDuration
 
@@ -306,13 +303,6 @@ func (eb *energyBar) creditEnergyTicksUntil(until time.Duration) {
 			amount, eb.regenMetrics.ActionID, eb.currentEnergy, newEnergy, eb.maxEnergy, (first - eb.EnergyTickDuration).Seconds(), last.Seconds(), ticks, first.Seconds())
 	}
 	eb.currentEnergy = newEnergy
-}
-
-// Credits the ticks up to the end of the fight.
-func (eb *energyBar) doneIteration(sim *Simulation) {
-	if eb.sim != nil {
-		eb.creditEnergyTicksUntil(sim.CurrentTime)
-	}
 }
 
 func (eb *energyBar) ResetComboPoints(sim *Simulation, target *Unit, comboPointsToKeep int32) {
