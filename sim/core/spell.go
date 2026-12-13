@@ -11,8 +11,6 @@ import (
 type OnApplyEffects func(aura *Aura, sim *Simulation, target *Unit, spell *Spell)
 type ApplySpellResults func(sim *Simulation, target *Unit, spell *Spell)
 type ExpectedDamageCalculator func(sim *Simulation, target *Unit, spell *Spell, useSnapshot bool) *SpellResult
-
-// Changes no state the cast reads: the queue check skips it while the spell's timers are not ready.
 type CanCastCondition func(sim *Simulation, target *Unit) bool
 
 type SpellConfig struct {
@@ -812,8 +810,8 @@ func (spell *Spell) CanCast(sim *Simulation, target *Unit) bool {
 	return spell.meetsCost(sim, false)
 }
 
-// The checks casting and queueing share besides their timer and cost checks. They change no state the cast
-// reads, so a caller may run them in any order before the cost check. While moving only instant casts are possible.
+// The checks casting and queueing share besides their timer checks. They change no state, so they may run
+// after them. While moving only instant casts are possible.
 func (spell *Spell) canStart(sim *Simulation, target *Unit) bool {
 	return spell != nil && spell.CanCompleteCast(sim, target, false) &&
 		!spell.Flags.Matches(SpellFlagSwapped) &&

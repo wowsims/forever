@@ -2176,31 +2176,3 @@ func TestCastSpellWithoutSpellID(t *testing.T) {
 		t.Fatalf("Expected no action for a cast without a spell, got %v", action)
 	}
 }
-
-// An And or Or of only constants folds to a constant, so its line must stay in the rotation, as a Move line does
-// for the reaction looks.
-func TestAnAndOrOfOnlyConstantsKeepsItsLine(t *testing.T) {
-	notAnd := &proto.APLValue{Value: &proto.APLValue_Not{Not: &proto.APLValueNot{Val: andValue(constValue("true"), constValue("true"))}}}
-	for _, tc := range []struct {
-		name      string
-		condition *proto.APLValue
-	}{
-		{"or of false", orValue(constValue("false"), constValue("false"))},
-		{"not and of true", notAnd},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			move := &proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: []*proto.APLListItem{{Action: &proto.APLAction{
-				Condition: tc.condition,
-				Action:    &proto.APLAction_Move{Move: &proto.APLActionMove{RangeFromTarget: constValue("30")}},
-			}}}}
-			_, mages := newCooldownMages(nil, joinRotations(castRotation(fakeOffensiveID), castRotation(fakeInstantID), move))
-			rotation := mages[0].Rotation
-			if got, want := len(rotation.priorityList), 3; got != want {
-				t.Errorf("the rotation has %d lines, want %d", got, want)
-			}
-			if !rotation.hasMove() {
-				t.Error("the rotation lost its Move line")
-			}
-		})
-	}
-}

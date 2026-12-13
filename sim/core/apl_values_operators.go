@@ -317,7 +317,7 @@ type APLValueCompare struct {
 	op      proto.APLValueCompare_ComparisonOperator
 	lhs     APLValue
 	rhs     APLValue
-	lhsType proto.APLValueType // The type the sides are compared as. Unknown until the rotation finalizes.
+	lhsType proto.APLValueType
 }
 
 func (value *APLValueCompare) GetInnerValues() []APLValue {
@@ -984,7 +984,6 @@ func (rot *APLRotation) newValueAnd(config *proto.APLValueAnd, _ *proto.UUID, gr
 	if len(vals) < len(config.Vals) {
 		rot.ValidationMessage(proto.LogLevel_Warning, "A condition branch in this 'And' check could not be resolved and was dropped.")
 	}
-	vals = withoutConstBool(vals, true)
 	if len(vals) == 0 {
 		return nil
 	} else if len(vals) == 1 {
@@ -1017,25 +1016,9 @@ func (rot *APLRotation) newValueOr(config *proto.APLValueOr, _ *proto.UUID, grou
 			return constVal
 		}
 	}
-	if vals = withoutConstBool(vals, false); len(vals) == 1 {
-		return vals[0]
-	}
 	return &APLValueOr{
 		vals: vals,
 	}
-}
-
-// The values without the yes/no constants that read skip, as those change nothing in an And (true) or an Or
-// (false). If all of them are such constants, all stay: an Or folded to false would drop its line from the rotation.
-func withoutConstBool(vals []APLValue, skip bool) []APLValue {
-	kept := FilterSlice(vals, func(val APLValue) bool {
-		constVal, ok := val.(*APLValueConst)
-		return !ok || constVal.valType != proto.APLValueType_ValueTypeBool || constVal.boolVal != skip
-	})
-	if len(kept) == 0 {
-		return vals
-	}
-	return kept
 }
 
 func (rot *APLRotation) newValueNot(config *proto.APLValueNot, _ *proto.UUID, groupVariables map[string]*proto.APLValue) APLValue {
