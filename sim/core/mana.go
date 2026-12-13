@@ -457,14 +457,9 @@ func (mb *manaBar) addRegen(sim *Simulation, from, until time.Duration, casting 
 	unit.Metrics.ManaGained += newMana - oldMana
 }
 
-// Logs a regen gain with the stretch it covers, so the timeline can show the mana at every tick in it.
-// The last tick, at the end of the stretch or at the log time if that comes first, shows the mana after
-// the gain.
+// Logs a regen gain with the ticks that show it: from the first after from to the first at or after until.
 func (mb *manaBar) logRegen(sim *Simulation, from, until time.Duration, amount, buffed, oldMana, newMana float64, metrics *ResourceMetrics) {
-	first, last := sim.manaTicks.after(from), until
-	if (until-sim.manaTicks.first)%manaTickDuration != 0 {
-		last = sim.manaTicks.after(until)
-	}
+	first, last := sim.manaTicks.after(from), sim.manaTicks.after(until-1)
 	buffs := ""
 	if buffed > 0 {
 		buffs = fmt.Sprintf(", %0.3f of it from regen buffs", buffed)
