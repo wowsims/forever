@@ -9,7 +9,7 @@
   the window and leaves Quel'Serrar and Sanctuary as they were. The reports are other players', so the hotfix each
   player ran is not recorded
 - Date: 2026-12-09 21:37 UTC to 2026-12-13 17:40 UTC
-- Pull request: not opened yet
+- Pull request: #1560
 
 No rate in game files. Sanctuary has no proc row.
 
