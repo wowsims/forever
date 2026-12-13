@@ -851,10 +851,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-Eskhandar'sRightClaw-18203"
  value: {
-  dps: 494.89739
-  tps: 1730.70727
-  dtps: 284.61948
-  hps: 151.32651
+  dps: 494.80167
+  tps: 1731.33748
+  dtps: 284.90661
+  hps: 151.60312
  }
 }
 dps_results: {
@@ -1626,7 +1626,7 @@ dps_results: {
  key: "TestFeralBear-AllItems-MarkoftheChosen-17774"
  value: {
   dps: 485.56183
-  tps: 1708.02366
+  tps: 1708.02402
   dtps: 263.96801
   hps: 152.43344
  }
@@ -1787,10 +1787,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-Ragehammer-10626"
  value: {
-  dps: 496.45079
-  tps: 1733.7104
-  dtps: 284.68627
-  hps: 151.9192
+  dps: 497.16685
+  tps: 1736.70238
+  dtps: 284.57924
+  hps: 151.95309
  }
 }
 dps_results: {
@@ -2057,10 +2057,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-SpiritofEskhandar"
  value: {
-  dps: 504.49752
-  tps: 1775.81121
+  dps: 504.56843
+  tps: 1775.12076
   dtps: 305.82581
-  hps: 155.1926
+  hps: 155.17565
  }
 }
 dps_results: {

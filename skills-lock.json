@@ -95,7 +95,7 @@
     "wowsims-testing": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "5d2ed2bdf855acd4a418612eeb66b1bc76616c5e508a3c6703444936dff4411b"
+      "computedHash": "3d112b8cbbb93fa742a8ed4d6a20844a20a03de981f3800571c12700c31c1002"
     },
     "wowsims-ui": {
       "source": "./.github/skills",

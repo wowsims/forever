@@ -241,28 +241,22 @@ func TestHealthRegenPetSummonedMidFight(t *testing.T) {
 	}
 }
 
-// At full health the ticks sleep and are no advance point, so with the pets away an aura due at 3 s
-// expires at 10 s, the next thing the sim does.
+// At full health the ticks sleep, so with the pets away the sim stops at no tick time up to 10 s.
 func TestHealthRegenSleepsAtFullHealth(t *testing.T) {
-	var aura *core.Aura
-	expiredAt := time.Duration(-1)
-	ownerSetup = func(owner *petOwner) {
-		aura = owner.RegisterAura(core.Aura{
-			Label:    "Test Expiry",
-			ActionID: core.ActionID{SpellID: 910704},
-			Duration: 3 * time.Second,
-			OnExpire: func(_ *core.Aura, sim *core.Simulation) { expiredAt = sim.CurrentTime },
-		})
-	}
-	defer func() { ownerSetup = nil }()
 	sim, owner := setupHealthRegenSim(t, 10)
 	owner.pet.Disable(sim)
 	owner.guardian.Disable(sim)
-	aura.Activate(sim)
 
-	stepTo(t, sim, 10*time.Second)
-	if expiredAt != 10*time.Second {
-		t.Errorf("the aura due at 3 s expired at %v, want 10 s with no tick in between", expiredAt)
+	end := 10 * time.Second
+	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
+	for steps := 0; sim.CurrentTime < end; steps++ {
+		if steps > 10000 {
+			t.Fatalf("the sim did not reach %v", end)
+		}
+		sim.Step()
+		if sim.CurrentTime > 0 && sim.CurrentTime%healthRegenTick == 0 {
+			t.Errorf("the sim stopped at %v, a health regen tick, at full health", sim.CurrentTime)
+		}
 	}
 	if metrics := otherActionMetrics(&owner.Unit, proto.OtherAction_OtherActionHealthRegen); metrics != nil {
 		t.Errorf("Health Regen metric at full health through 10 s: %v events, want none", metrics.Events)
