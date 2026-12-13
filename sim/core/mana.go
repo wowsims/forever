@@ -54,8 +54,8 @@ type manaBar struct {
 	ReplenishmentAura *Aura
 
 	sim                *Simulation
-	regenCreditedUntil time.Duration // The regen is credited up to here.
-	paidBy             *Spell        // The spell that last paid mana, until a channel it starts claims the payment.
+	regenCreditedUntil time.Duration
+	paidBy             *Spell // The spell that last paid mana, until a channel it starts claims the payment.
 
 	// OOM while the rotation skips a spell it wants for its mana cost, whatever it casts instead. A pass
 	// the unit starts free to act updates it.
@@ -347,7 +347,8 @@ func (mb *manaBar) creditManaRegen(sim *Simulation) {
 	}
 }
 
-// Credits the regen up to now before a stat change that moves max mana, so the regen before it counts under the old max.
+// Credits the regen up to now before a stat change that moves max mana, so the regen before it counts
+// under the old max.
 func (unit *Unit) creditManaBeforeStatChange(sim *Simulation, newMaxMana float64) {
 	if newMaxMana != unit.MaxMana() {
 		unit.creditManaRegen(sim)
