@@ -61,6 +61,10 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   checkout changes under it.
 - **`make db` re-extracts.** A new extraction can take hotfixes the committed rows do not hold. For the items alone from
   the database you have, run the two generators above.
+- **`gen_db -gen=db` tunes the preset targets.** It writes `sim/core/expected_stat_mods_auto_gen.go` from the
+  `ExpectedStatMod`, `ContentTuningXExpected` and `MapDifficulty` rows. Its binary was built with the old table, so it
+  retunes the presets from the rows it read before it writes `db.json`. Run `gen_db -gen=go-to-ts` after it, so the
+  UI's default target and Onyxia take the new mods.
 - **Edit the Go table, never its TS copy.** `make go-to-ts` writes the files in `AUTO_GEN_FILES_TS` from Go
   constants. The EP pseudo-stat list and `getRootStat` stay hand-kept in TS. On a fresh checkout `make go-to-ts`
   takes its outputs as up to date, so call `gen_db -gen=go-to-ts` directly.

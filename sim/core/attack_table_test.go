@@ -845,3 +845,20 @@ func TestFeralSkillBonusAddsToSavedSkillOnlyForDruids(t *testing.T) {
 		}
 	}
 }
+
+func TestEnemyWeaponDamageAttackPowerShare(t *testing.T) {
+	sim := &Simulation{rand: NewSplitMix(1)}
+	weapon := &Weapon{BaseDamageMin: 1000}
+	for _, tc := range []struct {
+		name string
+		mod  float64
+		want float64
+	}{
+		{"no mod", 0, 1000 * (1 + 300*EnemyAutoAttackAPCoefficient)},
+		{"mod 1.05", 1.05, 1000 * (1 + 300*CreatureAutoAttackAPCoefficient/1.05)},
+	} {
+		if got := weapon.EnemyWeaponDamage(sim, 300, 0, tc.mod); math.Abs(got-tc.want) > 1e-9 {
+			t.Errorf("%s: lowest roll %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
