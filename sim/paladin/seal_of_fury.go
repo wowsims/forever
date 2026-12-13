@@ -37,6 +37,8 @@ func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 			if result.Landed() {
 				tauntAuras.Get(target).Activate(sim)
 			}
+			// The outcome is never dealt, so the result goes back to the spell here.
+			spell.DisposeResult(result)
 		}
 
 		paladin.sealOfFuryTaunt = paladin.RegisterSpell(tauntSpellConfig)
@@ -50,9 +52,10 @@ func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 	judgementConfig := spelldata.SpellConfig(&paladin.Unit, judgementRank, spelldata.Melee(core.ProcMaskRangedSpecial), spelldata.RemoveFlags(core.SpellFlagAPL))
 	judgementConfig.ClassSpellMask = SpellMaskJudgementOfFury
 	judgementConfig.TakenBonusCoefficient = judgementCoefficient
-	judgementConfig.DirectVariance = judgementDamage.DirectVariance()
+	judgementConfig.BonusVariance = judgementDamage.BonusVariance()
 	judgementConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, judgementDamage.Average()+judgementCoefficient*spell.SpellDamage(target), spell.OutcomeRangedHitAndCrit)
+		spellPower := judgementCoefficient * spell.SpellDamage(target) * spell.BonusRoll(sim)
+		spell.CalcAndDealDamage(sim, target, judgementDamage.Roll(sim)+spellPower, spell.OutcomeRangedHitAndCrit)
 		paladin.sealOfFuryTaunt.Cast(sim, target)
 	}
 	judgement := paladin.RegisterSpell(judgementConfig)
@@ -80,19 +83,15 @@ func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 	procConfig := spelldata.SpellConfig(&paladin.Unit, procRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.Proc(), spelldata.Flags(core.SpellFlagProc))
 	procConfig.ClassSpellMask = SpellMaskSealOfFuryProc
 	procConfig.TakenBonusCoefficient = procCoefficient
+	shieldFromHit := func(sim *core.Simulation, result *core.SpellResult) {
+		if paladin.PseudoStats.CanBlock && result.Damage > 0 {
+			pendingShield = result.Damage * shieldShare
+			shield.Activate(sim)
+		}
+	}
 	procConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcDamage(sim, target, damage+procCoefficient*spell.SpellDamage(target), spell.OutcomeMeleeSpecialCritOnly)
-		sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{
-			DoAt:     sim.CurrentTime + core.SpellBatchWindow,
-			Priority: core.ActionPriorityLow,
-			OnAction: func(sim *core.Simulation) {
-				spell.DealDamage(sim, result)
-				if paladin.PseudoStats.CanBlock && result.Damage > 0 {
-					pendingShield = result.Damage * shieldShare
-					shield.Activate(sim)
-				}
-			},
-		}))
+		paladin.dealAfterBatch(sim, spell, result, shieldFromHit)
 	}
 	procSpell := paladin.RegisterSpell(procConfig)
 	echoSpell := paladin.registerEchoHit(procConfig, echoOfFuryID)

@@ -577,6 +577,7 @@ enum CreatureFamily {
 	CreatureFamilyDwarf = 16;
 	CreatureFamilyDinosaur = 17;
 	CreatureFamilySerpentine = 18;
+	CreatureFamilyElf = 19;
 }
 
 // Where and when an effect is stronger: the game files' terrain area groups (SpellCastingRequirements.RequiredAreasID),
@@ -658,6 +659,10 @@ message Target {
 
         // Custom Target AI parameters
         repeated TargetInput target_inputs = 18;
+
+        // The content's creature melee damage mod (ExpectedStatMod.CreatureAutoAttackDPSMod) that min_base_damage and
+        // the attack power already include. 0 means the swing takes the attack power share of a target with no stated mod.
+        double creature_melee_damage_mod = 22;
 }
 
 message Encounter {
@@ -705,6 +710,7 @@ message PresetTarget {
 message PresetEncounter {
 	string path = 1;
 	repeated PresetTarget targets = 2;
+	HealingModel healing_model = 3; // The healing a tank receives in the encounter, which applying the preset gives a tank.
 }
 
 message ItemRandomSuffix {

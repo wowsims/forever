@@ -159,6 +159,7 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 		// Preset gear configurations that the user can quickly select.
 		gear: [Presets.PreBiSOffensiveGear, Presets.PreBiSBalancedGear],
 		builds: [Presets.PreBiSOffensiveBuild, Presets.PreBiSBalancedBuild],
+		encounters: [Presets.OnyxiaEncounter],
 	},
 
 	autoRotation: (_player: Player<Spec.SpecProtectionWarrior>): APLRotation => {

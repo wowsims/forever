@@ -739,7 +739,9 @@ func arcaneConcentrationChance(mage *Mage) float64 {
 }
 
 func stepFor(sim *core.Simulation, d time.Duration) {
-	for end := sim.CurrentTime + d; sim.CurrentTime < end && !sim.Step(); {
+	end := sim.CurrentTime + d
+	sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
+	for sim.CurrentTime < end && !sim.Step() {
 	}
 }
 
@@ -850,7 +852,7 @@ var DefaultConsumables = &proto.ConsumesSpec{
 		250348, // Elixir of the Whale
 		250341, // Greater Mageblood Elixir
 	},
-	MhImbueId:       20749,  // Brilliant Wizard Oil
+	MhImbueId:       20750,  // Wizard Oil
 	MhWeaponImbueId: 277502, // Scroll of Imbue Precision
 	ResourcePotId:   13444,  // Major Mana Potion
 }
@@ -882,6 +884,46 @@ func TestCounterspellLandingIsHeard(t *testing.T) {
 	}
 	if shadows == nil || shadows.SpellMetrics[target.UnitIndex].Casts == 0 {
 		t.Error("no landed Counterspell procced Blade of Eternal Darkness")
+	}
+}
+
+// A lower Frostbolt rank rolls Winter's Chill at its cast time's share of the top rank's.
+func TestWintersChillRollsLowerFrostboltRanksByCastTime(t *testing.T) {
+	const casts = 1500
+	encounter := longEncounter(1)
+	encounter.Duration = 36000
+	sim, mage := newMageSimAgainst(FrostTalents, encounter)
+	if mage.Talents.WintersChill != 5 || mage.Talents.ImprovedFrostbolt == 0 {
+		t.Fatalf("the talents give Winter's Chill %d and Improved Frostbolt %d points, want 5 and some",
+			mage.Talents.WintersChill, mage.Talents.ImprovedFrostbolt)
+	}
+	target := sim.Encounter.ActiveTargetUnits[0]
+	mage.AddStatDynamic(sim, stats.SpellHitPercent, 100)
+	mage.AddDynamicMod(core.SpellModConfig{Kind: core.SpellMod_PowerCost_Pct, FloatValue: -1}).Activate()
+	chill := mage.WintersChillAuras.Get(target)
+
+	stacksOf := func(rank *spelldata.Spell) (stacks int) {
+		frostbolt := mage.GetSpell(core.ActionID{SpellID: rank.ID})
+		for range casts {
+			chill.Deactivate(sim)
+			if !frostbolt.Cast(sim, target) {
+				t.Fatalf("Frostbolt %d did not cast at %v", rank.ID, sim.CurrentTime)
+			}
+			stepFor(sim, 5*time.Second)
+			stacks += int(chill.GetStacks())
+		}
+		return stacks
+	}
+
+	low, high := spellData.Frostbolt.Rank(1), spellData.Frostbolt.Highest()
+	reduction := -spellData.ImprovedFrostbolt.Rank(mage.Talents.ImprovedFrostbolt).EffectN(1).TimeValue()
+	want := float64(low.CastTime()-reduction) / float64(high.CastTime()-reduction)
+	lowStacks, highStacks := stacksOf(low), stacksOf(high)
+	if highStacks != casts {
+		t.Fatalf("the top rank applied %d stacks in %d landed casts, want one each", highStacks, casts)
+	}
+	if got := float64(lowStacks) / casts; math.Abs(got-want) > 0.05 {
+		t.Errorf("rank 1 applied Winter's Chill on %.3f of its casts, want %.3f", got, want)
 	}
 }
 

@@ -233,6 +233,7 @@ func NewTarget(options *proto.Target, targetIndex int32) *Target {
 	target.PseudoStats.ParryHaste = options.ParryHaste
 	target.PseudoStats.InFrontOfTarget = true
 	target.PseudoStats.DamageSpread = options.DamageSpread
+	target.PseudoStats.CreatureMeleeDamageMod = options.CreatureMeleeDamageMod
 
 	preset := GetPresetTargetWithID(options.Id)
 	if preset != nil && preset.AI != nil {

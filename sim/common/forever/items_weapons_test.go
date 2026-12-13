@@ -1267,6 +1267,58 @@ func TestKindlingStaveDealsItsFactorToPlants(t *testing.T) {
 	}
 }
 
+// Soulrip Staff 278229 rolls 1307315 on each landed harmful spell at 1307315's procs per minute, priced on
+// the cast time of the landing spell's cast. Each proc casts 1307288 at the enemy hit.
+func TestSoulripStaffRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
+	sim, character := weaponWearerFor(t, proto.Class_ClassDruid, 278229, 1, 14400)
+	character.AutoAttacks.CancelAutoSwing(sim)
+	proc := character.GetAura("Soulrip Staff")
+	soulrip := character.GetSpell(core.ActionID{SpellID: 1307288})
+	if proc == nil || proc.Dpm != nil || soulrip == nil {
+		t.Fatal("278229 registers no 1307288, or no proc that rolls its own chance")
+	}
+	checkCastTimeRate(t, sim, character, 1307315, func() int32 { return procCasts(sim, soulrip) })
+}
+
+// Soulrip Staff 278229's 1307288 deals its spell's factor at its second effect times as much to an
+// Undead, and the wearer's stats sheet lists the factor against the Undead.
+func TestSoulripStaffDealsItsFactorToUndead(t *testing.T) {
+	factor := spelldata.MustFind(1307288).EffectAtIndex(1).BaseValue()
+	if factor <= 1 {
+		t.Fatalf("1307288 states a factor of %v, want one above 1 to tell the targets apart", factor)
+	}
+	deal := func(mobType proto.MobType) (float64, []*proto.VersusEffect) {
+		sim, character := weaponWearer(t, proto.Class_ClassDruid, 278229, 1)
+		character.AutoAttacks.CancelAutoSwing(sim)
+		target := sim.Encounter.ActiveTargetUnits[0]
+		target.MobType = mobType
+		soulrip := character.GetSpell(core.ActionID{SpellID: 1307288})
+		if soulrip == nil {
+			t.Fatal("278229 registers no 1307288")
+		}
+		for range 20 {
+			soulrip.Cast(sim, target)
+		}
+		stepTo(t, sim, sim.CurrentTime+soulrip.TravelTime()+core.SpellBatchWindow)
+		playerStats := &proto.PlayerStats{}
+		character.FillPlayerStats(playerStats)
+		return soulrip.SpellMetrics[target.UnitIndex].TotalDamage, playerStats.VersusEffects
+	}
+
+	undead, sheet := deal(proto.MobType_MobTypeUndead)
+	other, _ := deal(proto.MobType_MobTypeUnknown)
+	if other <= 0 {
+		t.Fatalf("1307288 dealt %v to a target of no mob type, want some damage", other)
+	}
+	if !core.WithinToleranceFloat64(undead, factor*other, 1e-6) {
+		t.Errorf("1307288 dealt %v to an Undead, want %v times the %v it dealt to a target of no mob type", undead, factor, other)
+	}
+	if len(sheet) != 1 || sheet[0].ItemId != 278229 || sheet[0].Multiplier != factor ||
+		!slices.Equal(sheet[0].MobTypes, []proto.MobType{proto.MobType_MobTypeUndead}) {
+		t.Errorf("the stats sheet lists %v, want 278229's factor of %v against the Undead", sheet, factor)
+	}
+}
+
 // Energetic Rod 18321 rolls 1302190 on each landed harmful spell at 1302190's procs per minute, priced on
 // the cast time of the landing spell's cast, a landing that deals no damage included. Each proc restores
 // 1302191's mana to the wearer.
@@ -2687,5 +2739,37 @@ func TestRuminationStrikesAgainAfterItsHandMisses(t *testing.T) {
 				t.Errorf("the misses cast the other hand's strike %d times, want none", got)
 			}
 		})
+	}
+}
+
+// Yjn'raathma, Sword of the Still Wind 278224 casts 1306934's Fire with each 1306933 Frost in Snowy areas only,
+// and the stats sheet lists the Fire against Snowy areas in either case.
+func TestYjnraathmaAddsItsFireInSnowyAreas(t *testing.T) {
+	for _, area := range []proto.AreaType{proto.AreaType_AreaTypeUnknown, proto.AreaType_AreaTypeSnowy} {
+		sim, character := itemWearerIn(t, proto.Class_ClassWarrior, equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: 278224}), area)
+		character.AutoAttacks.CancelAutoSwing(sim)
+		for range 400 {
+			dealHit(t, sim, character, meleeSwing(&character.Unit))
+		}
+		frost := character.GetSpell(core.ActionID{SpellID: 1306933})
+		if frost == nil || procCasts(sim, frost) == 0 {
+			t.Fatalf("%v: 400 swings cast no 1306933", area)
+		}
+		var fireCasts int32
+		if fire := character.GetSpell(core.ActionID{SpellID: 1306934}); fire != nil {
+			fireCasts = procCasts(sim, fire)
+		}
+		if want := map[bool]int32{true: procCasts(sim, frost), false: 0}[area == proto.AreaType_AreaTypeSnowy]; fireCasts != want {
+			t.Errorf("%v: 1306934 cast %d times beside %d Frost casts, want %d", area, fireCasts, procCasts(sim, frost), want)
+		}
+
+		playerStats := &proto.PlayerStats{}
+		character.FillPlayerStats(playerStats)
+		listed := slices.ContainsFunc(playerStats.VersusEffects, func(sheet *proto.VersusEffect) bool {
+			return sheet.ItemId == 278224 && slices.Equal(sheet.AreaTypes, []proto.AreaType{proto.AreaType_AreaTypeSnowy})
+		})
+		if !listed {
+			t.Errorf("%v: the stats sheet does not list 278224's Fire against Snowy areas", area)
+		}
 	}
 }

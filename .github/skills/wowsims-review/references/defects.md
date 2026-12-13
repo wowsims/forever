@@ -87,6 +87,10 @@ reads the row. The cases name the spell and the numbers, so each one can be chec
   1:2:3:4:5 with the stacks (EV-0040).
 - **Rupture 11275:** effect 1's `PointsPerResource` 4.73 was dropped, so a 5-point Rupture ticked for 35
   instead of 58.65 before attack power.
+- **A spell-school hit or a heal handed `Average()`.** Cannonball Runner's cannon passed `AverageAt` to its area hit,
+  and with no coefficient on the row it hit for one fixed amount. A hit with a variance hands the damage or heal call
+  `Roll(sim)`, `RollAt` at another level, one call a target on an area hit (EV-0267).
+  `grep -rn 'Average' <diff's sim files>` lists the candidates; an expected-damage calculator keeps `Average()`.
 - **Furor:** the energy counted every second out of Cat Form, bear time included, and capped at maximum
   energy instead of the talent's cap. With Furor untaken the cat kept whatever the energy bar held, since the
   bar ticks in every form.

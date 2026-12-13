@@ -21,8 +21,6 @@ type oathOfLight struct {
 // Light may be sworn by the Paladin at any one time.
 //
 // The three effects state the bonuses, which grow with the paladin's level.
-// TODO: Verify in game whether a lower rank of Holy Light, Flash of Light or Holy Shock gets less than
-// the full bonus, as the tooltip's "up to" says.
 func (paladin *Paladin) registerOathOfLight() {
 	rank := spellData.OathOfLight.Highest()
 

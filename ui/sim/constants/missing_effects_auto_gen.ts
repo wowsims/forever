@@ -2214,24 +2214,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		278217, // Wyr'raendor, the Rotcleaver
-		[
-			"Deal 126 Nature damage to the target and their nearest ally. Deals 3 times as much damage to Plants and Undead.", // 1306622 - https://www.wowhead.com/forever/spell=1306622
-		]
-	],
-	[
-		278224, // Yjn'raathma, Sword of the Still Wind
-		[
-			"Blasts a target for 84 Frost damage. In Snowy areas, also deals an additional 84 Fire damage.", // 1306933 - https://www.wowhead.com/forever/spell=1306933
-		]
-	],
-	[
-		278229, // Soulrip Staff
-		[
-			"Chance on harmful spell cast to deal 98 Shadow damage to the target and drain 98 Mana. Deals 3 times as much damage to Undead. ", // 1307288 - https://www.wowhead.com/forever/spell=1307288
-		]
-	],
-	[
 		278237, // Mask of Festering Madness
 		[
 			"Reduces the duration of all Disease effects applied to you by 15%.", // 1306607 - https://www.wowhead.com/forever/spell=1306607
@@ -2248,12 +2230,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		[
 			"Increases melee attack range by 1 yds.", // 1306686 - https://www.wowhead.com/forever/spell=1306686
 			"", // 1306687 - https://www.wowhead.com/forever/spell=1306687
-		]
-	],
-	[
-		278304, // Prism of Duality
-		[
-			"Chance on harmful spellcast to deal 154 Nature or Arcane damage. Deals 3 times as much damage to Elves.", // 1308128 - https://www.wowhead.com/forever/spell=1308128
 		]
 	],
 	[
@@ -2275,21 +2251,9 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		278461, // Secare'alas, Edge of Shattering Skies
-		[
-			"Deal 61 Nature damage to the target. Deals 3 times as much damage to Dragonkin and Winged enemies.", // 1307696 - https://www.wowhead.com/forever/spell=1307696
-		]
-	],
-	[
 		278551, // Matron's Call
 		[
 			"Healing spells have a chance to call forth an Onyxia Whelpling to protect you in battle for 15s.", // 1305732 - https://www.wowhead.com/forever/spell=1305732
-		]
-	],
-	[
-		278661, // Hexcalibur
-		[
-			"Increases damage and healing done by magical spells and effects by up to 50 for 10s.", // 1308843 - https://www.wowhead.com/forever/spell=1308843
 		]
 	],
 	[

@@ -93,7 +93,7 @@ func (unit *Unit) CanQueueSpell(sim *Simulation) bool {
 // game's spell queueing functionality. Assumes the maximum spell queue window of 400ms
 // that the game allows.
 func (spell *Spell) CanQueue(sim *Simulation, target *Unit) bool {
-	if !spell.canStart(sim, target) {
+	if spell == nil {
 		return false
 	}
 
@@ -113,6 +113,10 @@ func (spell *Spell) CanQueue(sim *Simulation, target *Unit) bool {
 	}
 
 	if spell.waitsForCastEnd(sim) {
+		return false
+	}
+
+	if !spell.canStart(sim, target) {
 		return false
 	}
 

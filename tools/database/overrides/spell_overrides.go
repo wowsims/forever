@@ -377,6 +377,13 @@ var VersusBonuses = []VersusBonus{
 		Source:      "tooltip",
 	},
 	{
+		SpellID:     1308128,
+		EffectIndex: 0,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyElf},
+		Reason:      "Prism of Duality: 'Deals $s1 times as much damage to Elves'",
+		Source:      "tooltip",
+	},
+	{
 		SpellID:     1307696,
 		EffectIndex: 1,
 		MobTypes:    []proto.MobType{proto.MobType_MobTypeDragonkin},
@@ -1002,6 +1009,20 @@ var Spells = []Override{
 		Field:   PPM,
 		Value:   2,
 		Reason:  "Energetic Rod: 2 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and on 1 s for an area channel's cast landing on each enemy; column reads 100, tooltip says 'Chance on landing a damaging spell', a log fit not yet validated (EV-0239)",
+		Source:  "observed",
+	},
+	{
+		SpellID: 1307315,
+		Field:   PPM,
+		Value:   2.1,
+		Reason:  "Soulrip Staff: 2.1 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast', a log fit not yet validated (EV-0297)",
+		Source:  "observed",
+	},
+	{
+		SpellID: 1308128,
+		Field:   PPM,
+		Value:   2.8,
+		Reason:  "Prism of Duality: 2.8 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and nothing on an area channel's landings; column reads 100, tooltip says 'Chance on harmful spellcast', a log fit not yet validated (EV-0297)",
 		Source:  "observed",
 	},
 	{
