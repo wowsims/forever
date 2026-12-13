@@ -625,6 +625,7 @@ func (spell *Spell) reset(sim *Simulation) {
 			spell.splitSpellMetrics[i][j] = SpellMetrics{}
 		}
 	}
+	spell.resultCache.reset()
 	spell.casts = 0
 	spell.creditedEntryPath = ""
 	if spell.rechargeTimer != nil {
@@ -809,8 +810,8 @@ func (spell *Spell) CanCast(sim *Simulation, target *Unit) bool {
 	return spell.meetsCost(sim, false)
 }
 
-// The checks casting and queueing share ahead of their timer checks. While moving only instant casts
-// are possible.
+// The checks casting and queueing share besides their timer checks. They change no state, so they may run
+// after them. While moving only instant casts are possible.
 func (spell *Spell) canStart(sim *Simulation, target *Unit) bool {
 	return spell != nil && spell.CanCompleteCast(sim, target, false) &&
 		!spell.Flags.Matches(SpellFlagSwapped) &&
