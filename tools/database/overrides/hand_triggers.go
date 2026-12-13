@@ -110,6 +110,13 @@ var HandTriggers = []HandTrigger{
 		Source: "EV-0115",
 	},
 	{
+		Spell:    1308128,
+		Triggers: 1308131,
+		Reason: "Prism of Duality's dummy aura casts Nature 1308131 or Arcane 1308132 on each proc; the tooltip names only " +
+			"1308132 and reads Nature or Arcane damage, and both hit for the item's procs",
+		Source: "EV-0297",
+	},
+	{
 		Spell:    1328544,
 		Triggers: 456544,
 		Reason: "Shieldsworn's talent aura (a cooldown modifier) makes Holy Strike strike with the shield, and the hit " +

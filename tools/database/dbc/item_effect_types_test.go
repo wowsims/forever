@@ -99,6 +99,7 @@ func TestTooltipTargetsReadsTheNamesAfterALead(t *testing.T) {
 			families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyEarthElemental, proto.CreatureFamily_CreatureFamilyFireElemental, proto.CreatureFamily_CreatureFamilyMountainGiant},
 		},
 		{tooltip: "Attacks against Dwarves are 2 times as likely to activate this effect.", families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyDwarf}},
+		{tooltip: "Deals 3 times as much damage to Elves.", families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyElf}},
 		{tooltip: "Attacks against Undead have a chance to summon a Fire Elemental.", mobTypes: []proto.MobType{undead}},
 		{tooltip: "Deals 40 Fire damage to all enemies. Transforms you into a Furbolg against your will."},
 		{tooltip: "Increases damage against Demonic foes."},

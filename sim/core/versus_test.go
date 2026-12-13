@@ -6,8 +6,8 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
-// Every creature family but the two that span several mob types counts as a mob type on a target with
-// none of its own, so a family added to the enum needs its mob type.
+// Every creature family but Aquatic and Serpentine, which give no mob type, counts as a mob type on a
+// target with none of its own, so a family added to the enum needs its mob type.
 func TestATargetOfAFamilyCountsAsTheFamilysMobType(t *testing.T) {
 	spanning := map[proto.CreatureFamily]bool{
 		proto.CreatureFamily_CreatureFamilyUnknown:    true,

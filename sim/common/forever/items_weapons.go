@@ -159,7 +159,7 @@ func init() {
 
 		config := spelldata.SpellConfig(&character.Unit, perfectedRow, spelldata.Melee(core.ProcMaskEmpty), spelldata.Proc(), spelldata.Triggered())
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMeleeSpecialHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMeleeSpecialHitAndCrit)
 			perfected.Activate(sim)
 		}
 		perfectForm := character.RegisterSpell(config)
@@ -199,7 +199,7 @@ func init() {
 		config := procSpellConfig(character, waxRow)
 		config.ProcMask = core.ProcMaskSpellDamage
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit))
+			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit))
 		}
 		wax := character.RegisterSpell(config)
 
@@ -234,7 +234,7 @@ func init() {
 
 		config := procSpellConfig(character, row)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeRangedHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeRangedHitAndCrit)
 		}
 		shadowbolt := character.RegisterSpell(config)
 
@@ -375,7 +375,7 @@ func init() {
 			damage := spelldata.MustFind(id).DamageEffect()
 			config := procSpellConfig(character, spelldata.MustFind(id))
 			config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-				spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit))
+				spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit))
 			}
 			bolts[i] = character.RegisterSpell(config)
 		}
@@ -408,7 +408,7 @@ func init() {
 		config := procSpellConfig(character, ignition)
 		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 11750}, proto.VersusEffectKind_VersusEffectKindDamage, ignition)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		}
 		fire := character.RegisterSpell(config)
 
@@ -419,6 +419,37 @@ func init() {
 		trigger.ActionID = core.ActionID{ItemID: 11750}
 		trigger.TriggerImmediately = true
 		character.ItemSwap.RegisterProc(11750, character.MakeProcTriggerAura(trigger))
+	})
+
+	// Soulrip Staff
+	// https://www.wowhead.com/forever/item=278229/soulrip-staff
+	//
+	// Chance on harmful spell cast to deal 82 to 114 Shadow damage to the target and drain 98 Mana. Deals
+	// 3 times as much damage to Undead.
+	//
+	// Observed PPM in EV-0297, where Rain of Fire and Blizzard roll it for each enemy as they are cast.
+	// The drain moves mana from a target that has some to the wearer (EV-0297). The sim's targets carry none,
+	// so it is not simulated.
+	core.NewItemEffect(278229, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(1307315)
+		soulrip := spelldata.MustFind(1307288)
+
+		damage := soulrip.DamageEffect()
+		config := procSpellConfig(character, soulrip)
+		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 278229}, proto.VersusEffectKind_VersusEffectKindDamage, soulrip)
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit))
+		}
+		bolt := character.RegisterSpell(config)
+
+		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			bolt.Cast(sim, result.Target)
+		}, castTimePPM(row), harmfulSpells)
+		trigger.Name = "Soulrip Staff"
+		trigger.ActionID = core.ActionID{ItemID: 278229}
+		trigger.TriggerImmediately = true
+		character.ItemSwap.RegisterProc(278229, character.MakeProcTriggerAura(trigger))
 	})
 
 	// Lord Sakrasis' Scepter
@@ -526,7 +557,7 @@ func init() {
 
 		config := procSpellConfig(character, row)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMeleeSpecialHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMeleeSpecialHitAndCrit)
 		}
 		pierceHeart := character.RegisterSpell(config)
 
@@ -734,7 +765,7 @@ func init() {
 		}
 		fireConfig := procSpellConfig(character, row)
 		fireConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		}
 		fire := character.RegisterSpell(fireConfig)
 		frost := config.ApplyEffects
@@ -920,7 +951,7 @@ func init() {
 		chillConfig := spelldata.SpellConfig(&character.Unit, chillRow, spelldata.Melee(core.ProcMaskEmpty), spelldata.Proc(), spelldata.Triggered())
 		var chillOutcome core.OutcomeApplier
 		chillConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, chill.DirectAmount(sim), chillOutcome))
+			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, chill.Roll(sim), chillOutcome))
 		}
 		chillSpell := character.RegisterSpell(chillConfig)
 		chillOutcome = chillSpell.OutcomeMeleeSpecialHitAndCrit
@@ -944,7 +975,7 @@ func init() {
 		bolt := boltRow.DamageEffect()
 		boltConfig := procSpellConfig(character, boltRow)
 		boltConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, bolt.DirectAmount(sim), spell.OutcomeMagicHitAndCrit))
+			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, bolt.Roll(sim), spell.OutcomeMagicHitAndCrit))
 		}
 		frostbolt := character.RegisterSpell(boltConfig)
 
@@ -1040,6 +1071,16 @@ func harmfulSpells(character *core.Character, trigger *core.ProcTrigger) {
 				spell.SpellSchool != core.SpellSchoolPhysical && !spell.Flags.Matches(core.SpellFlagPassiveSpell) &&
 				spell.ActionID.ItemID == 0)
 		return harmful && character.IsOpponent(result.Target) && (condition == nil || condition(sim, spell, result))
+	}
+}
+
+// Leaves out an area channel's landing on each enemy, which rolls no Prism of Duality proc (EV-0297). The
+// condition before it runs first, since castTimePPM's clears the landing's cast time.
+func noAreaChannelLandings(_ *core.Character, trigger *core.ProcTrigger) {
+	condition := trigger.ExtraCondition
+	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+		procced := condition(sim, spell, result)
+		return procced && !spell.Flags.Matches(core.SpellFlagAreaCastLanding)
 	}
 }
 

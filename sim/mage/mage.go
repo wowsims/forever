@@ -6,7 +6,6 @@ import (
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -94,14 +93,6 @@ func (mage *Mage) registerSpells() {
 	mage.registerScorchSpell()
 	mage.registerDefensiveSpells()
 	shared.RegisterShoot(&mage.Character)
-}
-
-// A damage effect's amount per target, for the AoE damage calls. The core package spreads a
-// spell-school hit itself (DirectVariance).
-func rollDamage(e *spelldata.Effect) core.BaseDamageCalculator {
-	return func(sim *core.Simulation, _ *core.Spell) float64 {
-		return e.DirectAmount(sim)
-	}
 }
 
 func (mage *Mage) Reset(sim *core.Simulation) {

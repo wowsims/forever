@@ -13,6 +13,8 @@ var HolyLightRankMap = spellData.HolyLight
 // Heals a friendly target for 1524 to 1694.
 func (paladin *Paladin) registerHolyLight(_ int32, rank *spelldata.Spell) {
 	heal := rank.HealEffect()
+	// A lower rank takes Oath of Light's add at its level share (EV-0267).
+	oathShare := core.SpellLevelShare(paladin.Level, int32(rank.SpellLevel))
 
 	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing))
 	config.ClassSpellMask = SpellMaskHolyLight
@@ -20,9 +22,9 @@ func (paladin *Paladin) registerHolyLight(_ int32, rank *spelldata.Spell) {
 	config.ThreatMultiplier = 0.5
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		amount := heal.Average()
+		amount := heal.Roll(sim)
 		if paladin.hasOathOfLight(target) {
-			amount += paladin.oathOfLight.holyLight
+			amount += paladin.oathOfLight.holyLight * oathShare
 		}
 		spell.CalcAndDealHealing(sim, target, amount, spell.OutcomeHealingCrit)
 	}
