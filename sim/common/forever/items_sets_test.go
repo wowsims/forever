@@ -705,10 +705,9 @@ func TestSetBonusOnlyTheItemSwapSetCompletesListsNothingOnTheSheet(t *testing.T)
 func TestKroldokBattlegearHealsOnBlocks(t *testing.T) {
 	proc, healRow := spelldata.MustFind(1324298), spelldata.MustFind(1324296)
 	heal, stronghold := healRow.HealEffect(), healRow.EffectN(2).BasePoints
-	spread := heal.Average() * heal.DirectVariance() / 2
-	if proc.ICD() <= 0 || spread <= 0 || stronghold <= heal.Average()+spread {
+	if proc.ICD() <= 0 || heal.Max() <= heal.Min() || stronghold <= heal.Max() {
 		t.Fatalf("1324298 rests %v and 1324296 heals %v to %v, %v in Strongholds and Cities; want a cooldown, a spread and a larger flat amount",
-			proc.ICD(), heal.Average()-spread, heal.Average()+spread, stronghold)
+			proc.ICD(), heal.Min(), heal.Max(), stronghold)
 	}
 
 	for _, tc := range []struct {
@@ -716,7 +715,7 @@ func TestKroldokBattlegearHealsOnBlocks(t *testing.T) {
 		areas    []proto.AreaType
 		min, max float64
 	}{
-		{"outside Strongholds and Cities", nil, heal.Average() - spread, heal.Average() + spread},
+		{"outside Strongholds and Cities", nil, heal.Min(), heal.Max()},
 		{"in Strongholds and Cities", []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities}, stronghold, stronghold},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

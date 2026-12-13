@@ -363,8 +363,7 @@ func TestArcaneInfusedGemDetonatesOnTheNextArcaneShot(t *testing.T) {
 	if buff.IsActive() {
 		t.Errorf("the buff is still up after the Arcane Shot")
 	}
-	low := damage.Average() * (1 - damage.DirectVariance()/2)
-	high := damage.Average() * (1 + damage.DirectVariance()/2)
+	low, high := damage.Min(), damage.Max()
 	for _, target := range sim.Encounter.ActiveTargetUnits {
 		if got := results(target); got != 1 {
 			t.Errorf("the detonation reached %s %d times, want once", target.Label, got)

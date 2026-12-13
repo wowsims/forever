@@ -24,7 +24,7 @@ func (mage *Mage) registerConeOfColdRank(_ int32, rank *spelldata.Spell) {
 			bonusCoefficient := mage.wintersChillCoefficient(aoeTarget)
 
 			spell.BonusCoefficient += bonusCoefficient
-			result := spell.CalcAndDealDamage(sim, aoeTarget, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+			result := spell.CalcAndDealDamage(sim, aoeTarget, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 			spell.BonusCoefficient -= bonusCoefficient
 
 			if result.Landed() {

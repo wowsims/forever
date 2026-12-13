@@ -1267,6 +1267,58 @@ func TestKindlingStaveDealsItsFactorToPlants(t *testing.T) {
 	}
 }
 
+// Soulrip Staff 278229 rolls 1307315 on each landed harmful spell at 1307315's procs per minute, priced on
+// the cast time of the landing spell's cast. Each proc casts 1307288 at the enemy hit.
+func TestSoulripStaffRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
+	sim, character := weaponWearerFor(t, proto.Class_ClassDruid, 278229, 1, 14400)
+	character.AutoAttacks.CancelAutoSwing(sim)
+	proc := character.GetAura("Soulrip Staff")
+	soulrip := character.GetSpell(core.ActionID{SpellID: 1307288})
+	if proc == nil || proc.Dpm != nil || soulrip == nil {
+		t.Fatal("278229 registers no 1307288, or no proc that rolls its own chance")
+	}
+	checkCastTimeRate(t, sim, character, 1307315, func() int32 { return procCasts(sim, soulrip) })
+}
+
+// Soulrip Staff 278229's 1307288 deals its spell's factor at its second effect times as much to an
+// Undead, and the wearer's stats sheet lists the factor against the Undead.
+func TestSoulripStaffDealsItsFactorToUndead(t *testing.T) {
+	factor := spelldata.MustFind(1307288).EffectAtIndex(1).BaseValue()
+	if factor <= 1 {
+		t.Fatalf("1307288 states a factor of %v, want one above 1 to tell the targets apart", factor)
+	}
+	deal := func(mobType proto.MobType) (float64, []*proto.VersusEffect) {
+		sim, character := weaponWearer(t, proto.Class_ClassDruid, 278229, 1)
+		character.AutoAttacks.CancelAutoSwing(sim)
+		target := sim.Encounter.ActiveTargetUnits[0]
+		target.MobType = mobType
+		soulrip := character.GetSpell(core.ActionID{SpellID: 1307288})
+		if soulrip == nil {
+			t.Fatal("278229 registers no 1307288")
+		}
+		for range 20 {
+			soulrip.Cast(sim, target)
+		}
+		stepTo(t, sim, sim.CurrentTime+soulrip.TravelTime()+core.SpellBatchWindow)
+		playerStats := &proto.PlayerStats{}
+		character.FillPlayerStats(playerStats)
+		return soulrip.SpellMetrics[target.UnitIndex].TotalDamage, playerStats.VersusEffects
+	}
+
+	undead, sheet := deal(proto.MobType_MobTypeUndead)
+	other, _ := deal(proto.MobType_MobTypeUnknown)
+	if other <= 0 {
+		t.Fatalf("1307288 dealt %v to a target of no mob type, want some damage", other)
+	}
+	if !core.WithinToleranceFloat64(undead, factor*other, 1e-6) {
+		t.Errorf("1307288 dealt %v to an Undead, want %v times the %v it dealt to a target of no mob type", undead, factor, other)
+	}
+	if len(sheet) != 1 || sheet[0].ItemId != 278229 || sheet[0].Multiplier != factor ||
+		!slices.Equal(sheet[0].MobTypes, []proto.MobType{proto.MobType_MobTypeUndead}) {
+		t.Errorf("the stats sheet lists %v, want 278229's factor of %v against the Undead", sheet, factor)
+	}
+}
+
 // Energetic Rod 18321 rolls 1302190 on each landed harmful spell at 1302190's procs per minute, priced on
 // the cast time of the landing spell's cast, a landing that deals no damage included. Each proc restores
 // 1302191's mana to the wearer.

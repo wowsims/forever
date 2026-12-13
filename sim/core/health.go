@@ -76,7 +76,7 @@ func (hb *healthBar) RunTask(sim *Simulation) time.Duration {
 	if amount := hb.regenPerTick(); amount > 0 && hb.canGainHealth() {
 		hb.GainHealth(sim, amount, hb.healthRegenMetrics)
 	}
-	// A tick is an advance point for aura expiry, so one that has nothing to heal sleeps.
+	// A tick that has nothing to heal sleeps, so it adds no step to the sim.
 	if hb.canRegenerate() {
 		hb.nextHealthTick += healthRegenTickDuration
 	} else {

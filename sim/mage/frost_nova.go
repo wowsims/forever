@@ -18,7 +18,7 @@ func (mage *Mage) registerFrostNovaRank(_ int32, rank *spelldata.Spell) {
 	config.ClassSpellMask = MageSpellFrostNova
 
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, rollDamage(rank.DamageEffect()))
+		spell.CalcAndDealAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, rank.DamageEffect().RollPerTarget)
 	}
 
 	mage.RegisterSpell(config)

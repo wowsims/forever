@@ -116,7 +116,8 @@
 			"furbolg": "Furbolg",
 			"dwarf": "Dwarf",
 			"dinosaur": "Dinosaur",
-			"serpentine": "Serpentine"
+			"serpentine": "Serpentine",
+			"elf": "Elf"
 		},
 		"area_types": {
 			"unknown": "None",

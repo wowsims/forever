@@ -126,6 +126,11 @@ every run writes `<Suite>.results.tmp`, which git ignores. Its presence means no
     - A target of a family and no mob type counts as the family's mob type only when `NewTarget` builds it from a
       `proto.Target`. So a test that sets `CreatureFamily` on a built unit sets its `MobType` too.
     - UI component tests are `wowsims-ui`.
+- **A test that steps the sim to a time queues its own wake there.** No regen task keeps the clock moving. With an
+  empty rotation the queue runs dry and `sim.Step()` returns finished without advancing. A `for sim.CurrentTime < end`
+  loop then spins forever or stops far past `end`. Add a no-op `core.PendingAction` at `end`, then step until the clock
+  reaches it (`stepFor` in `sim/mage/mage_test.go`). Step an execute phase the same way: to the crossing time, not
+  until `IsExecutePhase35()` turns true (`stepToExecute35` in `sim/warlock/warlock_test.go`).
 - **A snapshot test writes its list when missing** and rewrites it under an `UPDATE_*` variable. Its path joins the
   snapshot block in `.gitignore`. The suites' `.results` stay tracked.
 
