@@ -1300,9 +1300,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-PrismofDuality-278304"
  value: {
-  dps: 1013.92201
-  tps: 849.57626
-  dtps: 11.50258
+  dps: 1020.05942
+  tps: 855.63263
+  dtps: 11.06364
  }
 }
 dps_results: {

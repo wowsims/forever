@@ -317,7 +317,7 @@ func init() {
 	//
 	// Observed PPM and the one in two of each school in EV-0297.
 	// 1308128 states the 3 times as its own value. 1308131 and 1308132 state only their damage.
-	// TODO: Curses, Vampiric Embrace and Bane of Doom roll nothing as they land (EV-0297), and roll here.
+	// TODO: Bane of Doom rolls nothing as it lands (EV-0297), and rolls here for its tick a minute later.
 	core.NewItemEffect(278304, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1308128)
@@ -343,6 +343,9 @@ func init() {
 			bolt.Cast(sim, result.Target)
 		}, castTimePPM(row), noAreaChannelLandings, harmfulSpells)
 		trigger.Name = "Prism of Duality"
+		// A landing that deals no damage rolls only for a spell that deals damage over time. A curse's rolls
+		// nothing (EV-0297).
+		trigger.RequireDamageComponent = true
 		trigger.ActionID = core.ActionID{ItemID: 278304}
 		trigger.TriggerImmediately = true
 		character.ItemSwap.RegisterProc(278304, character.MakeProcTriggerAura(trigger))

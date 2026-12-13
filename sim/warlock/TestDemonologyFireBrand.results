@@ -1452,10 +1452,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-PrismofDuality-278304"
  value: {
-  dps: 1007.73037
-  tps: 803.51975
-  dtps: 8.3782
-  hps: 1.449
+  dps: 1000.50149
+  tps: 796.24021
+  dtps: 8.22317
+  hps: 1.33936
  }
 }
 dps_results: {

@@ -1452,10 +1452,10 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-PrismofDuality-278304"
  value: {
-  dps: 872.85247
-  tps: 708.17868
-  dtps: 8.27181
-  hps: 36.59511
+  dps: 876.49083
+  tps: 711.16409
+  dtps: 8.71974
+  hps: 36.5991
  }
 }
 dps_results: {

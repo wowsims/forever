@@ -236,6 +236,11 @@ of 126, Curse of the Elements 0 of 125, Bane of Doom 0 of 66 and Curse of Reckle
 7 % gives 35. Soulrip Staff rolls on them: Vampiric Embrace 16 of 164, Curse of Weakness 8 of 103, Curse of the
 Elements 15 of 380, Curse of Recklessness 12 of 263 and Bane of Doom 1 of 47.
 
+Prism of Duality rolls on a debuff that deals damage over time as it lands with no damage. On landings with no
+damage landing and no other debuff of the wearer within 1.3 s: Corruption 84 of 2,040, Wrack 65 of 2,055, Bane of
+Agony 59 of 1,525, Siphon Life 36 of 960 and Insect Swarm 26 of 577. Bane of Doom deals its damage in one tick a
+minute later and reads 1 of 81 on that count, which decides nothing: Corruption's 4.1 % gives 3.
+
 ## Reports
 
 Code and fights, by report start.

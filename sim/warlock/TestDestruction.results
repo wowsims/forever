@@ -1300,9 +1300,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-PrismofDuality-278304"
  value: {
-  dps: 961.28855
-  tps: 771.09255
-  dtps: 10.67829
+  dps: 961.18229
+  tps: 771.01213
+  dtps: 10.30752
  }
 }
 dps_results: {
