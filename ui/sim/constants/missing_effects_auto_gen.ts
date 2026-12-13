@@ -2214,12 +2214,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		278229, // Soulrip Staff
-		[
-			"Chance on harmful spell cast to deal 98 Shadow damage to the target and drain 98 Mana. Deals 3 times as much damage to Undead. ", // 1307288 - https://www.wowhead.com/forever/spell=1307288
-		]
-	],
-	[
 		278237, // Mask of Festering Madness
 		[
 			"Reduces the duration of all Disease effects applied to you by 15%.", // 1306607 - https://www.wowhead.com/forever/spell=1306607
@@ -2236,12 +2230,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		[
 			"Increases melee attack range by 1 yds.", // 1306686 - https://www.wowhead.com/forever/spell=1306686
 			"", // 1306687 - https://www.wowhead.com/forever/spell=1306687
-		]
-	],
-	[
-		278304, // Prism of Duality
-		[
-			"Chance on harmful spellcast to deal 154 Nature or Arcane damage. Deals 3 times as much damage to Elves.", // 1308128 - https://www.wowhead.com/forever/spell=1308128
 		]
 	],
 	[

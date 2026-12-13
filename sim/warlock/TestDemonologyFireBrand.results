@@ -1450,6 +1450,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 1000.41944
+  tps: 796.18356
+  dtps: 8.22311
+  hps: 1.33936
+ }
+}
+dps_results: {
  key: "TestDemonologyFireBrand-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 985.48309
@@ -1681,6 +1690,15 @@ dps_results: {
   tps: 784.417
   dtps: 8.21079
   hps: 0.92945
+ }
+}
+dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-SoulripStaff-278229"
+ value: {
+  dps: 1005.91102
+  tps: 800.68611
+  dtps: 8.40733
+  hps: 0.93652
  }
 }
 dps_results: {

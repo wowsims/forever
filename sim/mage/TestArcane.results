@@ -1170,6 +1170,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestArcane-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 839.95684
+  tps: 730.61616
+ }
+}
+dps_results: {
  key: "TestArcane-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 820.63188
@@ -1356,6 +1363,13 @@ dps_results: {
  value: {
   dps: 780.21508
   tps: 679.25555
+ }
+}
+dps_results: {
+ key: "TestArcane-AllItems-SoulripStaff-278229"
+ value: {
+  dps: 814.89312
+  tps: 706.9188
  }
 }
 dps_results: {

@@ -1414,6 +1414,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 906.9025
+  tps: 671.51525
+  dtps: 5.70531
+  hps: 105.33909
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-Pyromancer'sBaton-286650"
  value: {
   dps: 815.51538
@@ -1627,6 +1636,15 @@ dps_results: {
   tps: 659.65843
   dtps: 6.15775
   hps: 103.29429
+ }
+}
+dps_results: {
+ key: "TestShadowPriest-AllItems-SoulripStaff-278229"
+ value: {
+  dps: 909.05401
+  tps: 669.85173
+  dtps: 5.36661
+  hps: 104.18247
  }
 }
 dps_results: {

@@ -1298,6 +1298,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDestruction-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 961.0404
+  tps: 770.88947
+  dtps: 10.30719
+ }
+}
+dps_results: {
  key: "TestDestruction-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 942.00551
@@ -1503,6 +1511,14 @@ dps_results: {
   dps: 942.00551
   tps: 755.42665
   dtps: 10.07573
+ }
+}
+dps_results: {
+ key: "TestDestruction-AllItems-SoulripStaff-278229"
+ value: {
+  dps: 971.21469
+  tps: 781.20346
+  dtps: 9.9686
  }
 }
 dps_results: {
