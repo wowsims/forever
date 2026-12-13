@@ -406,8 +406,10 @@ func (mb *manaBar) addRegen(sim *Simulation, from, until time.Duration, casting 
 		energizedMP5 += energize.ticking
 	}
 
+	// A stat change that lowers max mana and the regen rate credits the regen before the mana follows the
+	// new max. Mana above max mana gains nothing.
 	oldMana := mb.currentMana
-	newMana := min(oldMana+amount, unit.MaxMana())
+	newMana := max(oldMana, min(oldMana+amount, unit.MaxMana()))
 	if !boosted && energizedMP5 == 0 {
 		metrics.addEvents(ticks, amount, newMana-oldMana)
 	} else {

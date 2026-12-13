@@ -244,6 +244,35 @@ func TestManaRegenRateChangeCreditsTheOldRate(t *testing.T) {
 	}
 }
 
+// A change lowering max mana and MP5 at full mana, off a tick, takes no regen gain, before the pull or in the fight.
+func TestLoweredMaxManaTakesNoRegenGain(t *testing.T) {
+	for _, at := range []time.Duration{-1950 * time.Millisecond, 1050 * time.Millisecond} {
+		t.Run(at.String(), func(t *testing.T) {
+			ct := newManaTickTest(func(char *Character) *Spell { return char.RegisterSpell(manaChannelConfig(5, false)) })
+			lower := func(sim *Simulation) { ct.fw.AddStatsDynamic(sim, stats.Stats{stats.Mana: -500, stats.MP5: -10}) }
+			ct.sim.prepullActions = []PrepullAction{{DoAt: -3 * time.Second, Action: func(sim *Simulation) {
+				ct.fw.AddStatsDynamic(sim, stats.Stats{stats.MP5: 50})
+			}}}
+			if at < 0 {
+				ct.sim.prepullActions = append(ct.sim.prepullActions, PrepullAction{DoAt: at, Action: lower})
+			}
+			ct.sim.Cleanup()
+			ct.sim.Reset()
+			ct.start()
+			ct.runUntil(at)
+			if at >= 0 {
+				lower(ct.sim)
+			}
+			if got := ct.fw.CurrentMana(); got != 9500 {
+				t.Errorf("%v mana after the change, want 9500", got)
+			}
+			if got := ct.fw.Metrics.ManaGained; got != 0 {
+				t.Errorf("%v mana gained, want 0 at full mana", got)
+			}
+		})
+	}
+}
+
 // The MP5 regen that goes on inside the five-second rule accrues at every step too.
 func TestMP5AccruesInsideTheFiveSecondRule(t *testing.T) {
 	ct := newManaTickTest(func(char *Character) *Spell { return char.RegisterSpell(paidSpellConfig(910302, 0)) })
