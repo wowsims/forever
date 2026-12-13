@@ -625,6 +625,7 @@ func (spell *Spell) reset(sim *Simulation) {
 			spell.splitSpellMetrics[i][j] = SpellMetrics{}
 		}
 	}
+	spell.resultCache.reset()
 	spell.casts = 0
 	spell.creditedEntryPath = ""
 	if spell.rechargeTimer != nil {

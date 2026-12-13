@@ -70,6 +70,14 @@ func (resultCache SpellResultCache) Get(target *Unit) *SpellResult {
 	return result
 }
 
+// Frees the results for a new iteration: one in flight when the last ended was never disposed and would
+// make every later hit allocate.
+func (resultCache SpellResultCache) reset() {
+	for _, result := range resultCache {
+		result.inUse = false
+	}
+}
+
 func (spell *Spell) NewResult(target *Unit) *SpellResult {
 	result := spell.resultCache.Get(target)
 	result.Target = target
