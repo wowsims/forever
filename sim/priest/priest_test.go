@@ -657,7 +657,7 @@ func TestPenanceExpectedDamageDrawsNothing(t *testing.T) {
 	cast := priest.GetSpell(core.ActionID{SpellID: rank.ID})
 	bolt := priest.GetSpell(core.ActionID{SpellID: boltRow.ID})
 	target := sim.Encounter.AllTargetUnits[0]
-	if !priest.Talents.Penance || cast == nil || bolt == nil || bolt.PowerVariance == 0 {
+	if !priest.Talents.Penance || cast == nil || bolt == nil || bolt.BonusVariance == 0 {
 		t.Fatalf("Penance %v, its cast %v and bolt %v with a power roll; want all", priest.Talents.Penance, cast, bolt)
 	}
 

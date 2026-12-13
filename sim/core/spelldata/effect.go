@@ -90,7 +90,7 @@ func (e *Effect) Mean() float64 {
 }
 
 // The amount to hand CalcDamage or CalcHealing for one cast: core rolls only the power a spell-school
-// hit or a heal adds (PowerVariance).
+// hit or a heal adds (BonusVariance).
 func (e *Effect) Roll(sim *core.Simulation) float64 {
 	return e.RollAt(sim, core.CharacterLevel)
 }
@@ -171,9 +171,9 @@ func (e *Effect) RollPerTarget(sim *core.Simulation, _ *core.Spell) float64 {
 	return e.Roll(sim)
 }
 
-// What core.SpellConfig.PowerVariance takes: the Variance of a spell-school hit or of a heal of any
+// What core.SpellConfig.BonusVariance takes: the Variance of a spell-school hit or of a heal of any
 // school, whose power rolls apart from the base. 0 for every other effect.
-func (e *Effect) PowerVariance() float64 {
+func (e *Effect) BonusVariance() float64 {
 	switch {
 	case e.Type == dbcenums.E_HEAL:
 		return e.Variance

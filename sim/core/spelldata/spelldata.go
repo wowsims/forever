@@ -213,7 +213,7 @@ type Effect struct {
 
 	// EffectVariance, the full width of the roll: every effect rolls |BasePoints| * Variance/2 either
 	// side of the base points, plus the per-level gain (Min, Max), and a spell-school hit or a heal
-	// also rolls the power it adds by Variance/2 either side, apart (PowerVariance). Zero on an effect
+	// also rolls the power it adds by Variance/2 either side, apart (BonusVariance). Zero on an effect
 	// that does not roll.
 	Variance float64
 

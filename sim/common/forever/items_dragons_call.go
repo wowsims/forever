@@ -54,7 +54,7 @@ func acidSpit(whelp *shared.Guardian) core.SpellConfig {
 	config := spelldata.SpellConfig(&whelp.Unit, row, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ManaCost = core.ManaCostOptions{}
 	// A base that is a share of the creature's damage rather than base points rolls by the Variance as a whole.
-	config.DirectVariance, config.PowerVariance = config.PowerVariance, 0
+	config.WholeHitVariance, config.BonusVariance = config.BonusVariance, 0
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcDamage(sim, target, baseDamage, spell.OutcomeMagicHitAndCrit)
 		spell.DealDamageAfterTravel(sim, result)

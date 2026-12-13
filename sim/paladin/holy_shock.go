@@ -25,7 +25,7 @@ func (paladin *Paladin) holyShockConfig(rank *spelldata.Spell, id int32, row *sp
 	config.ClassFlags = row.ClassFlags
 	// Magic reads the coefficient and the roll off the cast spell, which states neither.
 	config.BonusCoefficient = effect.Coeff()
-	config.PowerVariance = effect.PowerVariance()
+	config.BonusVariance = effect.BonusVariance()
 	return config
 }
 

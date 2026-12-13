@@ -139,7 +139,7 @@ func (rogue *Rogue) registerInstantPoisonSpell(instantPoisonRank *spelldata.Spel
 	config := spelldata.SpellConfig(&rogue.Unit, instantPoisonRank, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Triggered())
 	config.ClassSpellMask = RogueSpellInstantPoison
 	// The base and the attack power share roll together in one roll. How they roll is unmeasured (EV-0267).
-	config.DirectVariance = ipDamage.Variance
+	config.WholeHitVariance = ipDamage.Variance
 	apScaling := 0.0100 * instantPoisonApShareRaise // Share measurement in EV-0086.
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {

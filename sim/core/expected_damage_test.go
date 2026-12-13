@@ -7,13 +7,13 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-func TestExpectedDamageSkipsDirectVariance(t *testing.T) {
+func TestExpectedDamageSkipsWholeHitVariance(t *testing.T) {
 	sim := SetupFakeSim()
 	fa := sim.Raid.Parties[0].Players[0].(*FakeAgent)
 	spell := fa.Spell
 	target := sim.Encounter.ActiveTargetUnits[0]
 
-	spell.DirectVariance = 0.2
+	spell.WholeHitVariance = 0.2
 	spell.expectedInitialDamageInternal = func(sim *Simulation, target *Unit, spell *Spell, _ bool) *SpellResult {
 		return spell.CalcDamage(sim, target, 100, spell.OutcomeExpectedMagicAlwaysHit)
 	}
@@ -32,17 +32,17 @@ func TestExpectedDamageSkipsDirectVariance(t *testing.T) {
 		result.inUse = false
 	}
 	if len(rolled) < 2 {
-		t.Fatalf("a cast's damage should still roll over DirectVariance, got %v", rolled)
+		t.Fatalf("a cast's damage should still roll over WholeHitVariance, got %v", rolled)
 	}
 }
 
-// A cast rolls only the spell power it adds, within ±PowerVariance/2, and an expected-damage call rolls nothing.
-func TestPowerVarianceRollsThePowerAlone(t *testing.T) {
+// A cast rolls only the spell power it adds, within ±BonusVariance/2, and an expected-damage call rolls nothing.
+func TestBonusVarianceRollsTheBonusAlone(t *testing.T) {
 	sim := SetupFakeSim()
 	fa := sim.Raid.Parties[0].Players[0].(*FakeAgent)
 	spell := fa.Spell
 	target := sim.Encounter.ActiveTargetUnits[0]
-	spell.PowerVariance = 0.2
+	spell.BonusVariance = 0.2
 	spell.BonusCoefficient = 1
 
 	hit := func() float64 {
@@ -67,7 +67,7 @@ func TestPowerVarianceRollsThePowerAlone(t *testing.T) {
 		rolled[got] = true
 	}
 	if len(rolled) < 2 {
-		t.Fatalf("a cast's spell power should roll over PowerVariance, got %v", rolled)
+		t.Fatalf("a cast's spell power should roll over BonusVariance, got %v", rolled)
 	}
 
 	spell.expectedInitialDamageInternal = func(sim *Simulation, target *Unit, spell *Spell, _ bool) *SpellResult {

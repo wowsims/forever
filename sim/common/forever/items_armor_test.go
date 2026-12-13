@@ -828,9 +828,9 @@ func TestBulwarkOfLostSeasonsCastsItsSeasonsSpell(t *testing.T) {
 				continue
 			}
 			castIn[season] = id
-			if row := spelldata.MustFind(id); spell.SpellSchool != row.SpellSchool() || spell.PowerVariance != row.DamageEffect().PowerVariance() {
+			if row := spelldata.MustFind(id); spell.SpellSchool != row.SpellSchool() || spell.BonusVariance != row.DamageEffect().BonusVariance() {
 				t.Errorf("%v: %d deals school %v with variance %v, want its spell's %v and %v", season, id,
-					spell.SpellSchool, spell.PowerVariance, row.SpellSchool(), row.DamageEffect().PowerVariance())
+					spell.SpellSchool, spell.BonusVariance, row.SpellSchool(), row.DamageEffect().BonusVariance())
 			}
 		}
 		if castIn[season] == 0 {

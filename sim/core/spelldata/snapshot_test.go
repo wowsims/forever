@@ -195,18 +195,18 @@ func TestRollWidthByEffectKind(t *testing.T) {
 
 	withGeneratedStore(t)
 	revenge := MustFind(6572).DamageEffect()
-	if got := revenge.PowerVariance(); got != 0 {
-		t.Errorf("Revenge rank 1 hands core a PowerVariance of %v, want 0", got)
+	if got := revenge.BonusVariance(); got != 0 {
+		t.Errorf("Revenge rank 1 hands core a BonusVariance of %v, want 0", got)
 	}
 
 	for _, effect := range []*Effect{MustFind(5178).DamageEffect(), MustFind(439).HealEffect()} {
-		if got := effect.PowerVariance(); got != effect.Variance || got == 0 {
-			t.Errorf("%d hands core a PowerVariance of %v, want its Variance %v", effect.SpellID, got, effect.Variance)
+		if got := effect.BonusVariance(); got != effect.Variance || got == 0 {
+			t.Errorf("%d hands core a BonusVariance of %v, want its Variance %v", effect.SpellID, got, effect.Variance)
 		}
 	}
 
-	if got := MustFind(437).EnergizeEffect().PowerVariance(); got != 0 {
-		t.Errorf("Restore Mana hands core a PowerVariance of %v, want 0", got)
+	if got := MustFind(437).EnergizeEffect().BonusVariance(); got != 0 {
+		t.Errorf("Restore Mana hands core a BonusVariance of %v, want 0", got)
 	}
 }
 

@@ -117,7 +117,7 @@ The role readers each answer the first effect of their kind, or `NilEffect`:
 | `Mean()`                | what a cast averages before power                                     |
 | `Roll(sim)`             | the amount for one cast, to hand `CalcDamage` or `CalcHealing`        |
 | `RollPerTarget`         | `Roll` as an area hit's calculator, one roll a target                 |
-| `PowerVariance()`       | the variance `core.SpellConfig.PowerVariance` takes from the effect   |
+| `BonusVariance()`       | the variance `core.SpellConfig.BonusVariance` takes from the effect   |
 
 Each also comes in an `At` form taking a level (`AverageAt(level)`, `RollAt(sim, level)`). The `At` form
 serves a test pinning an in-game tooltip at a lower level and `ParseEffects`' level option.
@@ -140,10 +140,10 @@ a threat, a dummy's value) is the whole number the tooltip shows, floored.
 - A spell-school hit (`E_SCHOOL_DAMAGE` on a spell that is not physical) and a heal of any school roll
   their base and the spell power or healing power they add apart, each within `Variance/2` of itself
   (EV-0267). The call site hands `CalcDamage` or `CalcHealing` one `Roll`, the rolled base. The spell takes
-  `PowerVariance()` into `core.SpellConfig.PowerVariance`, by which core rolls the power it adds. A spell that
-  adds its power by hand multiplies it by `spell.PowerRoll(sim)`. Only Acid Spit, whose base is a share of its
+  `BonusVariance()` into `core.SpellConfig.BonusVariance`, by which core rolls the power it adds. A spell that
+  adds its power by hand multiplies it by `spell.BonusRoll(sim)`. Only Acid Spit, whose base is a share of its
   creature's damage rather than base points, rolls its whole amount, power included, in one roll
-  (`core.SpellConfig.DirectVariance`). So does Instant Poison, whose split between base and attack power share
+  (`core.SpellConfig.WholeHitVariance`). So does Instant Poison, whose split between base and attack power share
   is not measured.
 - A physical hit rolls its base points alone. Attack power is added on top, unspread. Revenge rank 1's 22 ± 1.69 lands
   on 20 to 24 in game, the two ends rarer than the three between (EV-0045, EV-0106).

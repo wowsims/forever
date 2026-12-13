@@ -25,7 +25,7 @@ func (mage *Mage) registerIceLanceRank(_ int32, rank *spelldata.Spell) {
 
 	config := spelldata.SpellConfig(&mage.Unit, rank, spelldata.Magic(core.ProcMaskSpellDamage))
 	// Ice Lance's spell power part does not roll (EV-0267).
-	config.PowerVariance = 0
+	config.BonusVariance = 0
 	config.ClassSpellMask = MageSpellIceLance
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
