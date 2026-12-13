@@ -489,31 +489,31 @@ func (unit *Unit) processDynamicBonus(sim *Simulation, bonus *stats.Stats) {
 	}
 }
 
+// Recomputes the stats from the stats without dependencies and applies the change, which it returns.
+func (unit *Unit) recomputeDynamicStats(sim *Simulation) stats.Stats {
+	newStats := unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
+	unit.creditManaBeforeStatChange(sim, newStats[stats.Mana])
+	change := newStats.Subtract(unit.stats)
+	unit.stats = newStats
+	unit.processDynamicBonus(sim, &change)
+	return change
+}
+
 func (unit *Unit) EnableDynamicStatDep(sim *Simulation, dep *stats.StatDependency) {
 	if unit.StatDependencyManager.EnableDynamicStatDep(dep) {
-		oldStats := unit.stats
-		newStats := unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
-		unit.creditManaBeforeStatChange(sim, newStats[stats.Mana])
-		unit.stats = newStats
-		d := unit.stats.Subtract(oldStats)
-		unit.processDynamicBonus(sim, &d)
+		change := unit.recomputeDynamicStats(sim)
 
 		if sim.Log != nil {
-			unit.Log(sim, "Dynamic dep enabled (%s): %s", dep.String(), unit.stats.Subtract(oldStats).FlatString())
+			unit.Log(sim, "Dynamic dep enabled (%s): %s", dep.String(), change.FlatString())
 		}
 	}
 }
 func (unit *Unit) DisableDynamicStatDep(sim *Simulation, dep *stats.StatDependency) {
 	if unit.StatDependencyManager.DisableDynamicStatDep(dep) {
-		oldStats := unit.stats
-		newStats := unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
-		unit.creditManaBeforeStatChange(sim, newStats[stats.Mana])
-		unit.stats = newStats
-		d := unit.stats.Subtract(oldStats)
-		unit.processDynamicBonus(sim, &d)
+		change := unit.recomputeDynamicStats(sim)
 
 		if sim.Log != nil {
-			unit.Log(sim, "Dynamic dep disabled (%s): %s", dep.String(), unit.stats.Subtract(oldStats).FlatString())
+			unit.Log(sim, "Dynamic dep disabled (%s): %s", dep.String(), change.FlatString())
 		}
 	}
 }
@@ -522,15 +522,10 @@ func (unit *Unit) UpdateDynamicStatDep(sim *Simulation, dep *stats.StatDependenc
 	dep.UpdateValue(newAmount)
 
 	if unit.Env.IsFinalized() {
-		oldStats := unit.stats
-		newStats := unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
-		unit.creditManaBeforeStatChange(sim, newStats[stats.Mana])
-		unit.stats = newStats
-		statsChange := unit.stats.Subtract(oldStats)
-		unit.processDynamicBonus(sim, &statsChange)
+		change := unit.recomputeDynamicStats(sim)
 
 		if sim.Log != nil {
-			unit.Log(sim, "Dynamic dep updated (%s): %s", dep.String(), statsChange.FlatString())
+			unit.Log(sim, "Dynamic dep updated (%s): %s", dep.String(), change.FlatString())
 		}
 	}
 }
