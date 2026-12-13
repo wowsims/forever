@@ -1882,6 +1882,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 581.71303
+  tps: 510.58117
+  dtps: 2.94293
+  hps: 45.51278
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-Pyromancer'sBaton-286650"
  value: {
   dps: 566.17137

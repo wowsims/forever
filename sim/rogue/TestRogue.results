@@ -1607,6 +1607,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 1012.03918
+  tps: 718.54782
+  hps: 61.47444
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-Pyromancer'sBaton-286650"
  value: {
   dps: 942.44687

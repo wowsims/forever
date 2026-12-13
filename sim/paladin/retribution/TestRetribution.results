@@ -1846,6 +1846,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 961.20453
+  tps: 784.94172
+  dtps: 5.49764
+  hps: 41.11899
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-Ragehammer-10626"
  value: {
   dps: 924.71474

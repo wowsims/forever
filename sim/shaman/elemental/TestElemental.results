@@ -1492,6 +1492,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 919.17831
+  tps: 849.75281
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-Pyromancer'sBaton-286650"
  value: {
   dps: 811.55975
@@ -1721,6 +1728,13 @@ dps_results: {
  value: {
   dps: 811.55975
   tps: 748.43745
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-SoulripStaff-278229"
+ value: {
+  dps: 917.41996
+  tps: 846.4432
  }
 }
 dps_results: {

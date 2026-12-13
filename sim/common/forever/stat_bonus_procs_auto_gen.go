@@ -2918,21 +2918,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Chance on harmful spell cast to deal 98 Shadow damage to the target and drain 98 Mana. Deals 3 times as
-	// much damage to Undead.
-	//
-	// https://www.wowhead.com/forever/spell=1307288
-	// unsupported: states no rate
-	// trigger 1307315 (no stated rate, core.CallbackOnCastComplete, core.ProcMaskSpellDamage) -> buff 1307288
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1307315, BuffSpellID: 1307288},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 278229, ItemName: "Soulrip Staff"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Reduces the duration of all Disease effects applied to you by 15%.
 	// https://www.wowhead.com/forever/spell=1306607
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
@@ -2973,21 +2958,6 @@ func RegisterAllProcs() {
 	// }, []shared.ItemVariant{
 	//	{ItemID: 278258, ItemName: "Greathelm of the Colossus"},
 	//	{ItemID: 278258, ItemName: "Greathelm of the Colossus"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Chance on harmful spellcast to deal 154 Nature or Arcane damage. Deals 3 times as much damage to Elves.
-	// https://www.wowhead.com/forever/spell=1308128
-	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
-	//	Callback:           core.CallbackEmpty,
-	//	ProcMask:           core.ProcMaskUnknown,
-	//	Outcome:            core.OutcomeEmpty,
-	//	RequireDamageDealt: false
-	// }, []shared.ItemVariant{
-	//	{ItemID: 278304, ItemName: "Prism of Duality"},
 	// })
 
 	// TODO: Manual implementation required

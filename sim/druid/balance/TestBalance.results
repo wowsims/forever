@@ -1577,6 +1577,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 878.17954
+  tps: 896.04044
+  dtps: 5.61222
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-PristineEnchantedSouthSeasKelp-19613"
  value: {
   dps: 864.41729
@@ -1806,6 +1814,14 @@ dps_results: {
   dps: 865.94387
   tps: 883.75614
   dtps: 6.01338
+ }
+}
+dps_results: {
+ key: "TestBalance-AllItems-SoulripStaff-278229"
+ value: {
+  dps: 886.01823
+  tps: 904.06042
+  dtps: 6.60555
  }
 }
 dps_results: {

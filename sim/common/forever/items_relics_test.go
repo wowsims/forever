@@ -4,6 +4,7 @@ package forever_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -17,6 +18,7 @@ var (
 	stubRegrowth          = core.ActionID{SpellID: 993106}
 	stubLesserHealingWave = core.ActionID{SpellID: 993107}
 	stubHealingWave       = core.ActionID{SpellID: 993108}
+	stubInsectSwarm       = core.ActionID{SpellID: 993109}
 )
 
 func init() {
@@ -26,6 +28,14 @@ func init() {
 		agent.EnableManaBar()
 		agent.RegisterSpell(flatHeal(stubHealingTouch, 5185))
 		agent.RegisterSpell(flatHeal(stubRegrowth, 8936))
+		// A harmful spell that deals only damage over time, as Insect Swarm does.
+		agent.RegisterSpell(core.SpellConfig{
+			ActionID:    stubInsectSwarm,
+			SpellSchool: core.SpellSchoolNature,
+			DefenseType: core.DefenseTypeMagic,
+			ProcMask:    core.ProcMaskSpellDamage,
+			Dot:         core.DotConfig{IsAOE: true, Aura: core.Aura{Label: "Insect Swarm"}, NumberOfTicks: 6, TickLength: 2 * time.Second},
+		})
 	})
 	testagent.Register(proto.Player_RestorationShaman{}, proto.Spec_SpecRestorationShaman, func(player *proto.Player, spec any) {
 		player.Spec = spec.(*proto.Player_RestorationShaman)
