@@ -643,6 +643,7 @@ func TestWandShootScheduler(t *testing.T) {
 				}}}
 				sequence.Finalize(ct.rot)
 				ct.rot.priorityList = []*APLAction{sequence, {impl: ct.castOf(fallback)}}
+				ct.rot.passLines = passLines{} // The pass lists were built for the list the run started with.
 				ct.fw.RotationTimer.Set(ct.sim.CurrentTime)
 				ct.rot.DoNextAction(ct.sim)
 				if len(casts) != 0 {

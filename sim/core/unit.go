@@ -70,6 +70,11 @@ type Unit struct {
 	reactionTimeMin time.Duration // The reaction the settings give.
 	reactionDrawnAt time.Duration // The instant ReactionTime was drawn at.
 
+	// Counts the spell mods that give one of the unit's spells a GCD or take it away. A rotation pass builds its
+	// line lists again when it changes, so code that sets a spell's DefaultCast.GCD after the rotation is built
+	// calls updateGCD.
+	gcdChanges uint32
+
 	// Amount of time following a post-GCD channel tick, to when the next action can be performed.
 	ChannelClipDelay    time.Duration
 	channelClipDelayMax time.Duration // Above ChannelClipDelay, each channel draws its clip delay evenly between the two.
