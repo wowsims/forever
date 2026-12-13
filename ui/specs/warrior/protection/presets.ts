@@ -32,13 +32,13 @@ export const OffensiveTalents = PresetUtils.makePresetTalents('Offensive', Saved
 
 export const BalancedTalents = PresetUtils.makePresetTalents('Balanced', SavedTalents.create({ talentsString: '05-05050005-150531120300001351' }));
 
+export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - P1', onyxiaEncounterProto(), ONYXIA_HEALING_MODEL);
+
 // Measured on each Pre-BiS gear set with its talents and the preset rotation, against the sim tests' default target with
 // no creature type, on the healing model TestPreBiSEp sets: 0.6 x the threat weights (Strength = 1) plus 1.15 x the TMI
 // weights (Stamina = 1). Both sets sit at or past the 8% hit cap, and hit is its value past it. Block rating measures
 // within noise of zero on both. ArmorNoMods weighs as Armor. The healing model's Inspiration scales only Armor, and the
 // two measure less than 0.01 apart.
-export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - P1', onyxiaEncounterProto(), ONYXIA_HEALING_MODEL);
-
 export const PreBiSOffensiveEpWeights = PresetUtils.makePresetEpWeights(
 	'Pre-BiS - Offensive',
 	Stats.fromMap(
