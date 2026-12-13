@@ -293,7 +293,7 @@ func (pet *Pet) Enable(sim *Simulation, petAgent PetAgent) {
 	}
 	//reset current mana after applying stats
 	pet.manaBar.reset()
-	pet.manaBar.restartRegen(sim)
+	pet.manaBar.regenCreditedUntil = sim.CurrentTime // The regen starts over at the summon.
 
 	//reset current health after applying stats
 	pet.healthBar.reset(sim)

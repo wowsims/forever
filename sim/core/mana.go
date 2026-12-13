@@ -469,11 +469,6 @@ func (mb *manaBar) logRegen(sim *Simulation, from, until time.Duration, amount, 
 		from.Seconds(), until.Seconds(), (last-first)/manaTickDuration+1, first.Seconds())
 }
 
-// Starts the regen over at the current time, as a summoned pet's bar does; the regen before it is lost.
-func (mb *manaBar) restartRegen(sim *Simulation) {
-	mb.regenCreditedUntil = sim.CurrentTime
-}
-
 // Whether the unit is channeling a spell it paid mana for. The five seconds count from the channel's
 // start, but regen stays at the casting rate until the channel ends, however it ends.
 func (unit *Unit) channelPaidMana() bool {

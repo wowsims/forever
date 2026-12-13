@@ -333,7 +333,7 @@ func TestManaBarResetMidFightKeepsTicking(t *testing.T) {
 	ct.start()
 	ct.runUntil(time.Second)
 	ct.fw.manaBar.reset()
-	ct.fw.manaBar.restartRegen(ct.sim)
+	ct.fw.manaBar.regenCreditedUntil = ct.sim.CurrentTime
 	ct.fw.currentMana = 1000
 	ct.wantManaAt(t, manaAt{3 * time.Second, 1000 + 10*2})
 }
