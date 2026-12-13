@@ -731,11 +731,20 @@ func OncePerCast() (first func(sim *Simulation, spell *Spell) bool, reset func()
 	return first, reset
 }
 
-// The share a low spell rank keeps for its level: all of it down to 12 levels under the caster, none from 32
-// levels under, and a straight line between. A proc's chance takes it at the rank's SpellLevel (EV-0149), as does
-// Oath of Light's add (EV-0267); a priest heal's coefficient takes it at the rank's MaxLevel (EV-0243).
+// The share a low spell rank keeps for its SpellLevel: all of it down to 12 levels under the caster, none from 32
+// levels under, and a straight line between. A proc's chance takes it (EV-0149), as does Oath of Light's add on a
+// lower heal rank (EV-0267).
 func SpellLevelShare(casterLevel int32, spellLevel int32) float64 {
 	return max(0, min(1, float64(spellLevel+32-casterLevel)/20))
+}
+
+// The share of its +healing coefficient a low heal rank keeps: the level share counted from the rank's MaxLevel,
+// never below a tenth, and all of it on a rank with no MaxLevel. Measured on priest heals (EV-0243).
+func HealCoefficientShare(casterLevel int32, maxLevel int32) float64 {
+	if maxLevel == 0 { // The game files' "no cap".
+		return 1
+	}
+	return max(SpellLevelShare(casterLevel, maxLevel), 0.1)
 }
 
 // Attaches a SpellMod to a parent Aura
