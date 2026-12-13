@@ -53,9 +53,9 @@ type manaBar struct {
 
 	ReplenishmentAura *Aura
 
-	sim          *Simulation   // The sim whose ticks the regen follows; nil until the regen first starts.
-	lastManaTick time.Duration // The regen is credited up to here.
-	paidBy       *Spell        // The spell that last paid mana, until a channel it starts claims the payment.
+	sim                *Simulation   // The sim whose ticks the regen follows; nil until the regen first starts.
+	regenCreditedUntil time.Duration // The regen is credited up to here.
+	paidBy             *Spell        // The spell that last paid mana, until a channel it starts claims the payment.
 
 	// OOM while the rotation skips a spell it wants for its mana cost, whatever it casts instead. A pass
 	// the unit starts free to act updates it.
@@ -363,7 +363,7 @@ func (mb *manaBar) creditManaTicks() {
 	if mb.sim == nil {
 		return
 	}
-	if tick := mb.sim.manaTicks.last(mb.sim.CurrentTime); tick > mb.lastManaTick {
+	if tick := mb.sim.manaTicks.last(mb.sim.CurrentTime); tick > mb.regenCreditedUntil {
 		mb.creditRegenUntil(mb.sim, tick)
 	}
 }
@@ -371,12 +371,12 @@ func (mb *manaBar) creditManaTicks() {
 // Credits the regen from the last credit up to until. Up to the end of the five-second rule window, or
 // all of it while a paid channel runs, it comes at the casting rate, and after that at the full rate.
 func (mb *manaBar) creditRegenUntil(sim *Simulation, until time.Duration) {
-	if until <= mb.lastManaTick {
+	if until <= mb.regenCreditedUntil {
 		return
 	}
 	unit := mb.unit
-	from := mb.lastManaTick
-	mb.lastManaTick = until
+	from := mb.regenCreditedUntil
+	mb.regenCreditedUntil = until
 	if !unit.IsEnabled() {
 		return
 	}
@@ -471,7 +471,7 @@ func (mb *manaBar) logRegen(sim *Simulation, from, until time.Duration, amount, 
 
 // Starts the regen over at the current time, as a summoned pet's bar does; the regen before it is lost.
 func (mb *manaBar) restartRegen(sim *Simulation) {
-	mb.lastManaTick = sim.CurrentTime
+	mb.regenCreditedUntil = sim.CurrentTime
 }
 
 // Whether the unit is channeling a spell it paid mana for. The five seconds count from the channel's
@@ -499,7 +499,7 @@ func (unit *Unit) TimeUntilManaRegen(sim *Simulation, desiredMana float64) time.
 		return 0
 	}
 
-	from := unit.lastManaTick
+	from := unit.regenCreditedUntil
 	window := max(unit.PseudoStats.FiveSecondRuleRefreshTime-from, 0)
 	if unit.channelPaidMana() {
 		window = max(window, sim.CurrentTime+unit.ChanneledDot.RemainingDuration(sim)-from)
@@ -545,7 +545,7 @@ func (mt *manaTicks) after(t time.Duration) time.Duration {
 func (sim *Simulation) enableManaTicks() {
 	enable := func(mb *manaBar) {
 		mb.sim = sim
-		mb.lastManaTick = sim.manaTicks.first
+		mb.regenCreditedUntil = sim.manaTicks.first
 	}
 	for _, party := range sim.Raid.Parties {
 		for _, player := range party.Players {
