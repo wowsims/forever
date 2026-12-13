@@ -76,7 +76,7 @@ const mount = (playerSpec: PlayerSpec<any> = PlayerSpecs.DpsWarrior) => {
 };
 
 describe('BulkSettings Drops run card on the fixture database', () => {
-	it('counts the selected items off the selected source and turns Find next drop on once candidates are counted', () => {
+	it('counts the selected items off the selected source and turns Find next upgrade on once candidates are counted', () => {
 		const player = mount();
 		const simulate = () => screen.getByTestId('bulk-settings-btn') as HTMLButtonElement;
 

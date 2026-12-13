@@ -164,7 +164,7 @@ export const Drops: Story = {
 	args: {
 		groups: { ...GROUPS, open: ['enchants'], freezes: null },
 		rankingMetric: RankingMetric.args?.rankingMetric,
-		runLabel: 'Find next drop',
+		runLabel: 'Find next upgrade',
 		combinationsCount: (
 			<DropsRunCountView
 				pending={false}

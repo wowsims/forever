@@ -603,13 +603,13 @@ describe('BulkSettings', () => {
 });
 
 describe('BulkSettings in Drops mode', () => {
-	it('shows the Drops run card with Find next drop, the enchant group alone and no Top results', () => {
+	it('shows the Drops run card with Find next upgrade, the enchant group alone and no Top results', () => {
 		const { groups } = mount({ mode: 'drops' });
 
 		expect(groups()).toEqual(['bulk-settings-group-enchants-trigger']);
 		expect(screen.queryByTestId('bulk-top-results')).toBeNull();
 		expect(screen.getByTestId('bulk-run-encounter')).toBeTruthy();
-		expect(simulate().textContent).toBe('Find next drop');
+		expect(simulate().textContent).toBe('Find next upgrade');
 	});
 
 	it('offers its own Target ± in a cog beside the run button only in Drops with power tools on, at the default until set, and keeps a typed one for the next run', () => {
@@ -668,7 +668,7 @@ describe('BulkSettings in Drops mode', () => {
 		expect(text('bulk-total-iterations')).toBe('15,000');
 	});
 
-	it('keeps Find next drop off with nothing selected, whatever the count', () => {
+	it('keeps Find next upgrade off with nothing selected, whatever the count', () => {
 		const { player } = mount({ mode: 'drops', combinations: 0 });
 
 		expect(simulate().disabled).toBe(true);
@@ -677,7 +677,7 @@ describe('BulkSettings in Drops mode', () => {
 		expect(simulate().disabled).toBe(true);
 	});
 
-	it('says under an off Find next drop to select a source, with a dash for the estimate', () => {
+	it('says under an off Find next upgrade to select a source, with a dash for the estimate', () => {
 		mount({ mode: 'drops', combinations: 0 });
 
 		expect(text('bulk-run-hint')).toBe('Select a source to pick items.');
@@ -710,7 +710,7 @@ describe('BulkSettings in Drops mode', () => {
 		expect(text('bulk-run-hint')).toBe('Select a source to pick items.');
 	});
 
-	it('turns Find next drop on once an item is selected and counted', () => {
+	it('turns Find next upgrade on once an item is selected and counted', () => {
 		drops.selectedIds = [7];
 		const { player } = mount({ mode: 'drops', combinations: 0 });
 
