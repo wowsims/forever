@@ -25,6 +25,7 @@ export const EncounterListView = ({ current, presets, saved, onCheckedChange }: 
 		presets={presets}
 		saved={saved}
 		onCheckedChange={onCheckedChange}
+		columns
 		testIds={{ list: 'bulk-encounters', row: 'bulk-encounter', current: 'bulk-encounter-current' }}
 	/>
 );

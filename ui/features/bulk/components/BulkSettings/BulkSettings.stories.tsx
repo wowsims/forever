@@ -183,7 +183,7 @@ export const Drops: Story = {
 
 /** With power tools on, a cog beside the run button opens Drops' own Target ±. */
 export const DropsPowerTools: Story = {
-	args: { ...Drops.args, runPrecision: { field: <DropsTargetFieldView value={0.1} metric="dps" onChange={fn()} />, disabled: false } },
+	args: { ...Drops.args, runPrecision: { field: <DropsTargetFieldView value={0.1} onChange={fn()} />, disabled: false } },
 };
 
 /** On a phone the dock lays the parts out: the count and the run button on its bar, the rest in its sheet. */

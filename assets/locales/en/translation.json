@@ -1397,16 +1397,13 @@
 		},
 		"modes": {
 			"gear": {
-				"label": "Combinations",
-				"description": "Best gear combinations of the items you select"
+				"label": "Combinations"
 			},
 			"drops": {
-				"label": "Drops",
-				"description": "Which drop to farm next"
+				"label": "Drops"
 			},
 			"builds": {
-				"label": "Builds",
-				"description": "Best gear and talents across encounters"
+				"label": "Builds"
 			}
 		},
 		"drops": {
@@ -1438,10 +1435,10 @@
 				"quick_picks_title": "Quick picks",
 				"browse_all": "Browse all",
 				"search_sources": "Find a source",
-				"search_sources_placeholder": "Find a dungeon, boss, zone, profession or faction",
+				"search_sources_placeholder": "Find a raid, dungeon, boss, zone, profession or faction",
 				"search_sources_empty": "No source matches.",
 				"partly_selected": "partly selected",
-				"sources_empty": "No source selected. Find one above, use a quick pick or browse all.",
+				"sources_empty": "No source(s) selected. You can search for them, use a quick pick or browse all of them.",
 				"sources_none": "No source has an item in this phase.",
 				"selected_sources": "Selected sources",
 				"item_count_one": "{{count}} item",
@@ -1460,7 +1457,7 @@
 				"level_tag": "LVL {{level}}",
 				"by_slot": "By slot",
 				"by_source": "By source",
-				"empty": "Select a source to list its items.",
+				"empty": "Select one or more source(s) to make an item selection.",
 				"choose_items": "Choose items",
 				"clear_items": "Clear items",
 				"items_selected": "{{selected}} of {{total}} items selected",
@@ -1469,14 +1466,14 @@
 				"hidden_bar": "Hidden by filters ({{total}})",
 				"hidden_still_simmed": "{{selected}} selected and will still be simmed",
 				"hidden_none_selected": "None selected",
-				"hidden_all": "The filters hide every item here.",
+				"hidden_all": "Your current filter selection is hiding all items.",
 				"show_hidden": "Show them",
 				"clear_hidden": "Clear selected",
 				"all": "All",
 				"all_of": "All {{name}}",
 				"select_all": "Select all",
 				"clear_selection": "Clear selection",
-				"no_match": "No item matches the search."
+				"no_match": "No item matched your search."
 			},
 			"items": {
 				"tags": {
@@ -1502,7 +1499,7 @@
 				"filtered_by": "Source:",
 				"clear_filter": "Clear the source filter",
 				"boe": "BoE",
-				"boe_tooltip": "Binds when equipped: it can be traded until worn, so you can buy it instead of farming it.",
+				"boe_tooltip": "Binds when equipped",
 				"equip_item": "Equip {{name}}",
 				"run_simulation": "Run a Drops simulation to view results",
 				"next_upgrade_title": "Next upgrades only",
@@ -1530,28 +1527,28 @@
 				"run_again": "Run again",
 				"combined_gain": "Combined gain",
 				"combined_help": "About the combined gain",
-				"combined_tooltip": "The gain from wearing this source's marked upgrades together, simmed as one gear set. Drops are not guaranteed, so you may get only some of them.",
+				"combined_tooltip": "The gain from wearing these marked upgrades together. These are simmed as one gear set (like the combinations sim does).",
 				"combined_items": "In the set: {{items}}",
-				"combined_left_out": "Left out, as they cannot be worn with the set: {{items}}",
+				"combined_left_out": "Skipped, as they cannot be worn with the set: {{items}}",
 				"combined_partial": "{{included}} of {{total}} upgrades worn together",
-				"combined_unproven": "Within the sim's error of your current gear, so the gain is not proven."
+				"combined_unproven": "Statistically tied with your current gear."
 			},
 			"run": {
 				"items_selected": "Items selected",
 				"candidates": "Candidates",
 				"notes": {
-					"one_change": "Each candidate is one slot replaced in your current gear set.",
+					"one_change": "Each candidate is one item in your current gear.",
 					"slots": "Rings and trinkets are simmed in both slots.",
 					"hands": "A one-hander is simmed in each hand (if allowed)."
 				},
 				"two_hander_skipped": "You are wearing a two-handed weapon. One-handed weapons are skipped.",
 				"hints": {
 					"no_sources": "Select a source to pick items.",
-					"no_selection": "No selected item is left to sim. Select more sources or items."
+					"no_selection": "There's no more selected items left to sim. Select more sources or items."
 				},
 				"combined_gain": "Calculate combined gain",
-				"combined_gain_tooltip": "Runs an additional simulation for the total upgrade gain of a source with several upgrades, such as a boss, a quest zone or a vendor.",
-				"target_tooltip": "Each item keeps simulating until it clearly beats or trails your current gear, or until its gain is known to within this percent of the {{metric}}. Your current gear keeps simulating while any item does, and until its 95% ± is at most this percent of its {{metric}}. Both stop at the iteration cap, settled or not."
+				"combined_gain_tooltip": "Runs an additional combinations simulation for the total upgrade gain of a source with several upgrades. For example a boss that drops multiple upgrades.",
+				"target_tooltip": "Each item keeps simulating until it clearly beats or loses to your current gear or until it's statistically tied."
 			}
 		},
 		"builds": {
@@ -1625,11 +1622,11 @@
 			},
 			"ranking_metric": {
 				"label": "Rank by",
-				"tooltip": "The metric the results are ranked on. DTPS and TMI rank the lowest first. TPS is offered while threat metrics are shown, and DTPS and TMI too for a tank. HPS is offered to a healer while healing metrics are shown."
+				"tooltip": "Dictates which metric the results are sorted by. (DTPS and TMI rank the lowest first)"
 			},
 			"run_encounter": {
 				"label": "Encounter",
-				"tooltip": "Runs on a preset or saved encounter and leaves the single sim's encounter as it is. Current encounter is the single sim's. Builds runs the encounters selected in its Encounters column."
+				"tooltip": "Runs on a preset or saved encounter. (Current encounter is what is selected in the single sim)"
 			},
 			"groups": {
 				"enchants": "Enchants",
@@ -1665,7 +1662,7 @@
 				"total": "{{runs}} runs",
 				"total_one": "{{runs}} run",
 				"total_other": "{{runs}} runs",
-				"tick": "Select at least one row under {{column}} to run.",
+				"tick": "Select at least one option under {{column}} to run.",
 				"second_build": "Select a second build to compare."
 			},
 			"freeze_ring": {
@@ -1698,7 +1695,7 @@
 				"name_duplicate": "A preset with this name already exists.",
 				"name_placeholder": "e.g. Undead, Outdoor, Raid",
 				"show_all": "Show all enchants",
-				"show_all_tooltip": "Also list enchants whose stats are worth nothing to this spec's stat weights. Selected enchants are always listed.",
+				"show_all_tooltip": "Also list enchants whose stats have no EP value. (Selected enchants are always listed)",
 				"slot_weapons": "Weapons",
 				"slot_off_hand": "Off Hand (non-weapon)",
 				"save": "Save"
@@ -1725,7 +1722,7 @@
 			"drops_step_other": "Comparing {{count}} drops to your gear",
 			"titles": {
 				"gear": "Finding the best combination",
-				"drops": "Finding your next drop",
+				"drops": "Finding your next upgrade",
 				"builds": "Comparing builds"
 			},
 			"pending": "Pending",
@@ -1741,9 +1738,9 @@
 			"failed_to_remove_item": "Failed to remove item, please report this issue.",
 			"no_baseline_results": "Bulk sim did not return baseline results.",
 			"bulk_sim_aborted": "Bulk Sim Aborted",
-			"combinations_failed": "Failed to calculate bulk combinations",
-			"items_unwearable_one": "{{count}} item was not added to the batch. Your character cannot wear it.",
-			"items_unwearable_other": "{{count}} items were not added to the batch. Your character cannot wear them."
+			"combinations_failed": "Failed to calculate combinations",
+			"items_unwearable_one": "{{count}} item was not added. You can't wear it.",
+			"items_unwearable_other": "{{count}} items were not added. You can't wear them."
 		},
 		"warning": {
 			"iterations_limit": "Simming over {{limit}} iterations in the sim will take a long time or may not run at all. For larger batch sims we recommend downloading the executable and running on your machine.",
@@ -1791,8 +1788,8 @@
 			"enchants_differ": "{{count}} enchants differ",
 			"enchants_differ_one": "{{count}} enchant differs",
 			"enchants_differ_other": "{{count}} enchants differ",
-			"table_caption": "Each set's difference from your current gear in every encounter, its {{metric}} underneath. A dashed cell is an encounter that did not rank the set; point at a cell for its rank and spread.",
-			"table_caption_best": "Each set's difference from the encounter's best set, its {{metric}} underneath. A dashed cell is an encounter that did not rank the set; point at a cell for its rank and spread.",
+			"table_caption": "Difference from your current gear in every encounter.",
+			"table_caption_best": "Difference from the encounter's best set.",
 			"table_set": "Gear set",
 			"table_build": "Build",
 			"table_legend_loss": "Loss",
@@ -3520,8 +3517,8 @@
 				"tooltip": "Fight-related settings."
 			},
 			"batch": {
-				"label": "Batch",
-				"tooltip": "The batch tab's current selection: the Drops sources or the Combinations items, and the enchant presets."
+				"label": "Upgrades",
+				"tooltip": "The current Upgrades selection: the Drops sources or the Combinations items, and the enchant presets."
 			}
 		},
 		"sixty_upgrades_ep": {
@@ -3756,7 +3753,7 @@
 	"sidebar": {
 		"encounter": {
 			"label": "Encounter",
-			"tooltip": "Loads a preset or saved encounter into the Settings tab's encounter. Custom means it matches none of them."
+			"tooltip": "Loads a preset or saved encounter. (Changes the Settings tab's Encounter)"
 		},
 		"precision": {
 			"settings": "Precision settings",

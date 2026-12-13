@@ -35,11 +35,7 @@ export const BulkModeTabsView = ({ modes, current, onPick, settingsOpen, onOpenS
 			className={className}
 			testId="bulk-mode-tabs"
 			tabs={[
-				...modes.map(mode => ({
-					id: tabId(mode),
-					label: i18n.t(`bulk_tab.modes.${mode}.label`),
-					tooltip: i18n.t(`bulk_tab.modes.${mode}.description`),
-				})),
+				...modes.map(mode => ({ id: tabId(mode), label: i18n.t(`bulk_tab.modes.${mode}.label`) })),
 				{ id: SETTINGS_ID, label: i18n.t('settings_tab.title') },
 			]}
 		/>

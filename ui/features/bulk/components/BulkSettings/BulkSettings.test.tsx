@@ -373,11 +373,11 @@ describe('BulkSettings', () => {
 		act(() => setBulkCurrentBundleChecked(player, false));
 
 		expect(simulate().disabled).toBe(true);
-		expect(hints()).toEqual(['Select at least one row under Builds to run.']);
+		expect(hints()).toEqual(['Select at least one option under Builds to run.']);
 
 		act(() => setBulkEncounterChecked(player, CURRENT_ENCOUNTER_REF, false, []));
 
-		expect(hints()).toEqual(['Select at least one row under Builds to run.', 'Select at least one row under Encounters to run.']);
+		expect(hints()).toEqual(['Select at least one option under Builds to run.', 'Select at least one option under Encounters to run.']);
 	});
 
 	it('counts a bundle that sims like the Current bundle in its place once the Current bundle is unticked, over two encounters too', () => {
@@ -689,7 +689,7 @@ describe('BulkSettings in Drops mode', () => {
 		drops.selectedKeys = ['drop:1583:10429'];
 		mount({ mode: 'drops', combinations: 0 });
 
-		expect(text('bulk-run-hint')).toBe('No selected item is left to sim. Select more sources or items.');
+		expect(text('bulk-run-hint')).toBe("There's no more selected items left to sim. Select more sources or items.");
 	});
 
 	it('shows no hint once an item is selected', () => {

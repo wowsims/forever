@@ -87,6 +87,7 @@ export const BulkTabBody = () => {
 	const selector = useSelectorModalState();
 	const runSlot = useUpgradesRunSlot();
 	const resultsMode = useRef(runMode);
+	const hasResults = !!results?.length;
 	// Starting a run clears its mode's results and drops back to setup. Finishing one opens the results. Switching modes
 	// swaps the results shown and keeps the pane.
 	useEffect(() => {
@@ -94,12 +95,14 @@ export const BulkTabBody = () => {
 			resultsMode.current = runMode;
 			return;
 		}
-		setActiveId(results ? 'bulkResultsTab' : 'bulkSetupTab');
-	}, [results, runMode]);
+		setActiveId(hasResults ? 'bulkResultsTab' : 'bulkSetupTab');
+	}, [hasResults, runMode]);
+	// A mode with no results has its Results tab off, so it shows its setup whichever pane was open.
+	const shownId = hasResults ? activeId : 'bulkSetupTab';
 
 	const bulkResults = <BulkResults onActivateTab={activateTab} selected={selectedEncounter} />;
 	// A Drops run has one encounter, so its pane carries the export itself and there is no encounter list.
-	const panes: Record<BulkMode, { setup: ReactNode; results: ReactNode; encounterList: boolean }> = {
+	const panes: Record<BulkMode, { setup: ReactNode; results: ReactNode; resultsHintKey: string; encounterList: boolean }> = {
 		gear: {
 			setup: (
 				<>
@@ -118,10 +121,11 @@ export const BulkTabBody = () => {
 				</>
 			),
 			results: bulkResults,
+			resultsHintKey: 'bulk_tab.results.run_simulation',
 			encounterList: true,
 		},
-		builds: { setup: <BulkBuildsColumns />, results: bulkResults, encounterList: true },
-		drops: { setup: <DropsSetup />, results: <DropsResults />, encounterList: false },
+		builds: { setup: <BulkBuildsColumns />, results: bulkResults, resultsHintKey: 'bulk_tab.results.run_simulation', encounterList: true },
+		drops: { setup: <DropsSetup />, results: <DropsResults />, resultsHintKey: 'bulk_tab.drops.results.run_simulation', encounterList: false },
 	};
 	const pane = panes[runMode];
 
@@ -130,8 +134,14 @@ export const BulkTabBody = () => {
 			<BulkBuildsProvider>
 				<DropsSetupProvider>
 					{runSlot && createPortal(<UpgradesRunPanel />, runSlot)}
-					<Tabs.Root className="w-full pt-2" data-testid="bulk-tab-tabs" value={activeId} onValueChange={next => setActiveId(next as BulkPaneId)}>
-						<TabNav tabs={PANES.map(tab => ({ id: tab.id, label: i18n.t(tab.labelKey) }))} />
+					<Tabs.Root className="w-full pt-2" data-testid="bulk-tab-tabs" value={shownId} onValueChange={next => setActiveId(next as BulkPaneId)}>
+						<TabNav
+							tabs={PANES.map(tab => ({
+								id: tab.id,
+								label: i18n.t(tab.labelKey),
+								disabledReason: tab.id === 'bulkResultsTab' && !hasResults ? i18n.t(pane.resultsHintKey) : undefined,
+							}))}
+						/>
 						<TabPanels>
 							<TabPanel value="bulkSetupTab">
 								<TabPanelColumns.Root fullWidth>

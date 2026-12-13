@@ -1,7 +1,7 @@
 import type { BulkEncounterResults } from '@sim/bulk/types';
 import { describe, expect, it } from 'vitest';
 
-import { bulkMenuModes, bulkModeResults, bulkModeStarted, bulkRunMode, bulkRunsBuilds, bulkRunsDrops } from './mode';
+import { bulkMenuModes, bulkModeResults, bulkRunMode, bulkRunsBuilds, bulkRunsDrops } from './mode';
 
 const GEAR = { name: 'gear' } as unknown as BulkEncounterResults;
 const DROPS = { name: 'drops' } as unknown as BulkEncounterResults;
@@ -20,17 +20,9 @@ describe('bulk mode gates', () => {
 		expect(bulkMenuModes(true)).toEqual(['drops', 'gear', 'builds']);
 	});
 
-	it('reads each mode’s own results and started flag', () => {
-		const slice = {
-			gearResults: [GEAR],
-			dropsResults: [DROPS],
-			buildsResults: null,
-			gearStarted: true,
-			dropsStarted: false,
-			buildsStarted: true,
-		};
+	it('reads each mode’s own results', () => {
+		const slice = { gearResults: [GEAR], dropsResults: [DROPS], buildsResults: null };
 		expect(bulkModeResults('drops', slice)).toEqual([DROPS]);
-		expect(bulkModeStarted('drops', slice)).toBe(false);
 		expect(bulkModeResults('builds', slice)).toBeNull();
 		expect(bulkModeResults('gear', slice)).toEqual([GEAR]);
 	});

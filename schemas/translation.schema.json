@@ -4976,39 +4976,30 @@
 							"properties": {
 								"label": {
 									"type": "string"
-								},
-								"description": {
-									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "description"]
+							"required": ["label"]
 						},
 						"drops": {
 							"type": "object",
 							"properties": {
 								"label": {
 									"type": "string"
-								},
-								"description": {
-									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "description"]
+							"required": ["label"]
 						},
 						"builds": {
 							"type": "object",
 							"properties": {
 								"label": {
 									"type": "string"
-								},
-								"description": {
-									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "description"]
+							"required": ["label"]
 						}
 					},
 					"additionalProperties": false,

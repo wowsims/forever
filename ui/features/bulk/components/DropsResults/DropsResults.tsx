@@ -25,7 +25,6 @@ import { useCanRunDrops } from '../../hooks/useCanRunDrops';
 import { useRankingMetric } from '../../hooks/useRankingMetric';
 import { dropsItemsView, dropsOrderedGroups, dropsOrders, dropsRunGroups, type DropsStale, dropsStale } from '../../model/drops/results';
 import { setDropsItemOrder, setDropsOrder, setDropsView } from '../../model/drops/settings';
-import { bulkModeStarted } from '../../model/mode';
 import { equipAndToast } from '../../model/results/results';
 import { bulkRowMetrics, lowerIsBetter } from '../../model/results/row_metrics';
 import { metricLabel } from '../../model/run/metric';
@@ -327,16 +326,13 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	);
 };
 
-// The Results pane of a Drops run. Before one it invites a run, and once one started and has no results yet it shows nothing,
-// as `BulkResults` does.
+// The Results pane of a Drops run. With no results it shows nothing, as `BulkResults` does.
 export const DropsResults = () => {
-	const { runMode } = useBulkMode();
 	const results = useBulkResults();
-	const started = useBulkState(slice => bulkModeStarted(runMode, slice));
 	const runSources = useBulkState(slice => slice.dropsRunSources);
 	const runFaction = useBulkState(slice => slice.dropsRunFaction);
 	const combined = useBulkState(slice => slice.dropsCombined);
 
-	if (!results?.[0]) return started ? null : <div className="flex items-center justify-center p-6">{t('run_simulation')}</div>;
+	if (!results?.[0]) return null;
 	return <DropsResultsPane results={results[0].results} runSources={runSources} runFaction={runFaction} combined={combined} />;
 };

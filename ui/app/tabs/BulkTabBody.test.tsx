@@ -81,7 +81,7 @@ describe('BulkTabBody', () => {
 		const store = createSimStore();
 		const player = { sim: { store, isNative: false }, storeKey: STORE_KEY } as unknown as Player<any>;
 		seedBulkSettings(player);
-		patchBulkState(player, { mode: 'gear', gearStarted: entries !== null, gearResults: entries });
+		patchBulkState(player, { mode: 'gear', gearResults: entries });
 		const host = { player, sim: player.sim } as never;
 		render(
 			<SimHostProvider host={host}>
@@ -102,6 +102,8 @@ describe('BulkTabBody', () => {
 	const fileNameInput = () => screen.getByRole('textbox', { name: 'bulk_tab.results.export_file_name' });
 	const shownBest = () => screen.getAllByTestId('row')[0].getAttribute('data-avg');
 	const settings = () => screen.getByTestId('bulk-settings-stub');
+	const resultsTab = () => screen.getByRole('tab', { name: 'bulk_tab.tabs.results' });
+	const setupTab = () => screen.getByRole('tab', { name: 'bulk_tab.tabs.setup' });
 	// Both panes stay mounted. A pane that stops being active turns inert at once and gains `hidden` only when its fade-out
 	// ends, which never happens here, so `inert` marks the pane that is going away.
 	const paneOf = (element: Element) => element.closest('[data-testid="tab-pane"]')!;
@@ -114,6 +116,32 @@ describe('BulkTabBody', () => {
 		expect(screen.getByTestId('upgrades-slot-panel').contains(settings())).toBe(true);
 		expect(settings().closest('[data-testid="tab-pane"]')).toBeNull();
 		expect(sidebar()).toBeNull();
+	});
+
+	it('turns the Results tab off with the run hint as its tooltip while the shown mode has no result, and shows Setup', () => {
+		const player = mount(null);
+
+		expect(resultsTab().getAttribute('aria-disabled')).toBe('true');
+		expect(resultsTab().getAttribute('data-tooltip-content')).toBe('bulk_tab.results.run_simulation');
+		expect(setupTab().getAttribute('aria-selected')).toBe('true');
+		expect(isShown(screen.getByTestId('bulk-gear-actions'))).toBe(true);
+
+		act(() => patchBulkState(player, { mode: 'drops' }));
+
+		expect(resultsTab().getAttribute('data-tooltip-content')).toBe('bulk_tab.drops.results.run_simulation');
+		expect(setupTab().getAttribute('aria-selected')).toBe('true');
+
+		switchMode(player, 'builds');
+
+		expect(resultsTab().getAttribute('aria-disabled')).toBe('true');
+		expect(resultsTab().getAttribute('data-tooltip-content')).toBe('bulk_tab.results.run_simulation');
+	});
+
+	it('leaves the Results tab on, with no tooltip, while the shown mode has results', () => {
+		mount(THREE);
+
+		expect(resultsTab().getAttribute('aria-disabled')).not.toBe('true');
+		expect(resultsTab().hasAttribute('data-tooltip-content')).toBe(false);
 	});
 
 	it('keeps the batch settings in the sidebar slot on the Results pane', () => {
@@ -180,16 +208,17 @@ describe('BulkTabBody', () => {
 			patchBulkState(player, { mode });
 		});
 
-	it('stays on the Results pane across a mode switch, showing each mode’s own results there', () => {
+	it('shows the Results tab off and Setup in a mode with no results, and each mode’s own results again once they arrive', () => {
 		const player = mount(THREE);
 		fireEvent.click(sidebarRows()[2]);
 
 		switchMode(player, 'builds');
 
-		expect(isShown(screen.getByText('bulk_tab.results.run_simulation'))).toBe(true);
+		expect(resultsTab().getAttribute('aria-disabled')).toBe('true');
+		expect(setupTab().getAttribute('aria-selected')).toBe('true');
 		expect(sidebar()).toBeNull();
 
-		act(() => patchBulkState(player, { buildsStarted: true, buildsResults: [entry('', [180, 5], 1500, true)] }));
+		act(() => patchBulkState(player, { buildsResults: [entry('', [180, 5], 1500, true)] }));
 
 		expect(sidebarRows().map(row => row.getAttribute('aria-pressed'))).toEqual(['true']);
 		expect(shownBest()).toBe('1500');
@@ -203,7 +232,7 @@ describe('BulkTabBody', () => {
 
 	it('stays on the Setup pane when switching to a mode with results, and opens Results once that mode’s run finishes', () => {
 		const player = mount(null);
-		act(() => patchBulkState(player, { buildsStarted: true, buildsResults: THREE }));
+		act(() => patchBulkState(player, { buildsResults: THREE }));
 
 		switchMode(player, 'builds');
 
@@ -286,7 +315,6 @@ describe('BulkTabBody', () => {
 		act(() =>
 			patchBulkState(player, {
 				mode: 'drops',
-				dropsStarted: true,
 				dropsResults: [entry('', [180, 5], 1300, true), entry('Patchwerk', [300, 30], 1200)],
 			}),
 		);

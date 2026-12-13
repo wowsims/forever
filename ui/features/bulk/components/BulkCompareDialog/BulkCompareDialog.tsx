@@ -1,5 +1,4 @@
 import { formatEncounterDuration } from '@features/encounter/model/encounter_list';
-import { PrecisionMetric } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { BulkEncounterResults } from '@sim/bulk/types';
 import type { Gear } from '@sim/proto/gear';
@@ -84,7 +83,6 @@ const tableProps = (entries: readonly BulkEncounterResults[]): BulkCompareTableP
 		legend: { lowTint: Math.min(0, ...tints) as GainTint, highTint: Math.max(0, ...tints) as GainTint },
 		builds: rows.some(row => row.settings !== null),
 		againstBest: entries[0]?.results.referenceIsCurrent === false,
-		metric: metricLabel(entries[0]?.results.metric ?? PrecisionMetric.PrecisionMetricDps),
 	};
 };
 

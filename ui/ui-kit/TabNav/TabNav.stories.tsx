@@ -73,21 +73,18 @@ export const WithBadge: Story = {
 	args: { tabs: [...TABS, { id: 'story-bulk', label: 'Bulk', badge: 'Beta' }] },
 };
 
-export const SimWithTooltips: Story = {
-	args: {
-		variant: 'sim',
-		tabs: [
-			{ id: 'story-drops', label: 'Drops', tooltip: 'Which drop from the ticked sources beats your gear.' },
-			{ id: 'story-combinations', label: 'Combinations', tooltip: 'Every mix of the picked items.' },
-			{ id: 'story-settings', label: 'Settings' },
-		],
-	},
+export const WithDisabledTab: Story = {
+	args: { tabs: [...TABS, { id: 'story-results', label: 'Results', disabledReason: 'Run a simulation to view results' }] },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await expect(canvas.getByRole('tab', { name: 'Drops' }).getAttribute('data-tooltip-content')).toBe(
-			'Which drop from the ticked sources beats your gear.',
-		);
-		await expect(canvas.getByRole('tab', { name: 'Settings' }).hasAttribute('data-tooltip-id')).toBe(false);
+		const results = canvas.getByRole('tab', { name: 'Results' });
+		await expect(results.getAttribute('aria-disabled')).toBe('true');
+		await expect(results.getAttribute('data-tooltip-content')).toBe('Run a simulation to view results');
+
+		await fireEvent.click(results);
+
+		await expect(results.hasAttribute('data-active')).toBe(false);
+		await expect(canvas.getByText('Gear').hasAttribute('data-active')).toBe(true);
 	},
 };
 

@@ -13,8 +13,8 @@ export interface TabNavTab {
 	ariaControls?: string;
 	dataLabel?: string;
 	buttonClassName?: string;
-	/** Shown on hover in the `sim` variant, on the side of the tab away from the page edge. */
-	tooltip?: string;
+	/** A tab with one cannot be opened, and shows the reason on hover and on focus. */
+	disabledReason?: string;
 }
 
 export interface TabNavProps {
@@ -32,6 +32,22 @@ export interface TabNavProps {
 
 export const TabNav = ({ tabs, className, variant = 'nav-tabs', placement = 'top', tabItemClassName, bordered = true, wrap = true, testId }: TabNavProps) => {
 	const tooltipId = useId();
+	const disabled = tabs.filter(tab => tab.disabledReason !== undefined);
+	// The sr-only copy of a reason describes its tab for screen readers, which the tooltip does not reach.
+	const reasonId = (tab: TabNavTab) => `${tooltipId}-${tab.id}`;
+	const disabledProps = (tab: TabNavTab) =>
+		tab.disabledReason === undefined ? {} : { disabled: true, 'aria-describedby': reasonId(tab), ...tooltipAnchorProps(tooltipId, tab.disabledReason) };
+	const reasons = disabled.length > 0 && (
+		<>
+			{disabled.map(tab => (
+				<span key={tab.id} id={reasonId(tab)} className="sr-only">
+					{tab.disabledReason}
+				</span>
+			))}
+			<Tooltip id={tooltipId} place={variant === 'sim' && placement === 'bottom' ? 'top' : 'bottom'} />
+		</>
+	);
+
 	if (variant === 'sim') {
 		return (
 			<>
@@ -42,36 +58,45 @@ export const TabNav = ({ tabs, className, variant = 'nav-tabs', placement = 'top
 							value={tab.id}
 							className={clsx(tab.id, 'ui-tab', tab.buttonClassName)}
 							data-testid={tab.id}
-							{...tooltipAnchorProps(tab.tooltip === undefined ? undefined : tooltipId, tab.tooltip)}>
+							{...disabledProps(tab)}>
 							{tab.label}
 							<TabBadge label={tab.badge} />
 						</Tabs.Tab>
 					))}
 				</Tabs.List>
-				{tabs.some(tab => tab.tooltip !== undefined) && <Tooltip id={tooltipId} place={placement === 'bottom' ? 'top' : 'bottom'} />}
+				{reasons}
 			</>
 		);
 	}
 
 	return (
-		<Tabs.List
-			className={clsx('ui-tabs', wrap ? 'flex-wrap max-lg:flex-nowrap' : 'flex-nowrap', bordered ? 'border-b border-b-border' : 'border-b-0', className)}
-			data-testid={testId}
-			activateOnFocus
-			render={<ul />}>
-			{tabs.map(tab => (
-				<li key={tab.id} className={clsx('flex items-center', tabItemClassName, tab.className)} role="presentation">
-					<Tabs.Tab
-						value={tab.id}
-						id={tab.tabId}
-						aria-controls={tab.ariaControls ?? tab.id}
-						data-label={tab.dataLabel}
-						className={clsx('ui-tab ui-tab-nav', tab.buttonClassName)}>
-						{tab.label}
-						<TabBadge label={tab.badge} />
-					</Tabs.Tab>
-				</li>
-			))}
-		</Tabs.List>
+		<>
+			<Tabs.List
+				className={clsx(
+					'ui-tabs',
+					wrap ? 'flex-wrap max-lg:flex-nowrap' : 'flex-nowrap',
+					bordered ? 'border-b border-b-border' : 'border-b-0',
+					className,
+				)}
+				data-testid={testId}
+				activateOnFocus
+				render={<ul />}>
+				{tabs.map(tab => (
+					<li key={tab.id} className={clsx('flex items-center', tabItemClassName, tab.className)} role="presentation">
+						<Tabs.Tab
+							value={tab.id}
+							id={tab.tabId}
+							aria-controls={tab.ariaControls ?? tab.id}
+							data-label={tab.dataLabel}
+							className={clsx('ui-tab ui-tab-nav', tab.buttonClassName)}
+							{...disabledProps(tab)}>
+							{tab.label}
+							<TabBadge label={tab.badge} />
+						</Tabs.Tab>
+					</li>
+				))}
+			</Tabs.List>
+			{reasons}
+		</>
 	);
 };

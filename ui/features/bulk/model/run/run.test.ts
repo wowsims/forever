@@ -944,7 +944,7 @@ describe('runBulkBatch', () => {
 		expect(sentTalents()).toEqual([LIVE, ARMS, LIVE, ARMS]);
 	});
 
-	it('clears and writes only its own mode’s results and started flag, leaving the other mode’s results in place', async () => {
+	it('clears and writes only its own mode’s results, leaving the other mode’s results in place', async () => {
 		const host = batchHost();
 		const gearResults: BulkEncounterResults[] = [];
 		patchBulkState(host.player, { gearResults });
@@ -963,7 +963,6 @@ describe('runBulkBatch', () => {
 		expect(bulkState(host.player).gearResults).toBe(gearResults);
 		expect(bulkState(host.player).buildsResults).toHaveLength(1);
 		expect(bulkState(host.player).buildsResults).not.toBe(firstBuildsResults);
-		expect([bulkState(host.player).gearStarted, bulkState(host.player).buildsStarted]).toEqual([false, true]);
 
 		const buildsResults = bulkState(host.player).buildsResults;
 		setBulkMode(host.player, 'gear');
@@ -973,7 +972,6 @@ describe('runBulkBatch', () => {
 		expect(whileRunning.gearResults).toBeNull();
 		expect(bulkState(host.player).buildsResults).toBe(buildsResults);
 		expect(bulkState(host.player).gearResults).toHaveLength(1);
-		expect([bulkState(host.player).gearStarted, bulkState(host.player).buildsStarted]).toEqual([true, true]);
 	});
 
 	it('keeps the finished encounters when cancelled', async () => {
@@ -1028,7 +1026,6 @@ describe('runBulkBatch', () => {
 		const [entry] = bulkState(host.player).dropsResults!;
 		expect(entry.results.chains.flat()).toHaveLength(7 + 1); // every row and the current gear
 		expect(bulkState(host.player).gearResults).toBeNull();
-		expect([bulkState(host.player).gearStarted, bulkState(host.player).dropsStarted]).toEqual([false, true]);
 		expect(bulkState(host.player).dropsRunSources).toEqual([DRAKKISATH]);
 	});
 

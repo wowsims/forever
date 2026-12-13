@@ -543,9 +543,7 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 	// The progress dialog mounts on `isRunning` and takes the steps from the progress there, before the first stage reports.
 	setCandidateGearProgress(player);
 	const modeFields = BULK_MODE_FIELDS[runMode];
-	const startPatch: Partial<Omit<BulkSlice, 'v'>> = { isRunning: true };
-	startPatch[modeFields.started] = true;
-	patchBulkState(player, startPatch);
+	patchBulkState(player, { isRunning: true });
 	run.abortController = new AbortController();
 	run.abortPromise = null;
 	const abortSignal = run.abortController.signal;

@@ -73,7 +73,7 @@ let player: Player<any>;
 let gear: Gear;
 
 interface MountOptions {
-	started?: boolean;
+	empty?: boolean;
 	phase?: ContentPhase;
 	view?: 'sources' | 'items';
 	itemOrder?: BulkDropsItemOrder;
@@ -91,7 +91,7 @@ interface MountOptions {
 }
 
 const mount = ({
-	started = true,
+	empty = false,
 	phase,
 	view,
 	itemOrder,
@@ -137,9 +137,8 @@ const mount = ({
 	if (phase !== undefined) patchSlice(player.sim.store, 'sim', { phase });
 	patchSlice(player.sim.store, 'ui', { showThreatMetrics: threat });
 	patchBulkState(player, {
-		dropsStarted: started,
 		dropsRunFaction: runFaction,
-		dropsResults: started ? dropsResults : null,
+		dropsResults: empty ? null : dropsResults,
 		dropsRunSources: runSources ? runSources(dropsRunSources) : dropsRunSources,
 		dropsCombined: combined,
 		...(view ? { dropsView: view } : {}),
@@ -642,11 +641,8 @@ describe('DropsResults', () => {
 		expect(cardLabels()).toEqual(['Warchief Rend Blackhand', 'Baron Rivendare', 'Overlord Wyrmthalak', 'General Drakkisath']);
 	});
 
-	it('invites a run before any Drops run and shows nothing once one started', () => {
-		mount({ started: false });
-		expect(screen.getByText(`${RESULTS}.run_simulation`)).toBeTruthy();
-
-		act(() => patchBulkState(player, { dropsStarted: true }));
+	it('shows nothing with no Drops results', () => {
+		mount({ empty: true });
 
 		expect(screen.queryByText(`${RESULTS}.run_simulation`)).toBeNull();
 		expect(screen.queryByTestId('drops-results')).toBeNull();

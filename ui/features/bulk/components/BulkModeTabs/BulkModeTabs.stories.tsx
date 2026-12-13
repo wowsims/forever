@@ -1,4 +1,3 @@
-import i18n from '@i18n/config';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
@@ -32,7 +31,6 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
-		await expect(canvas.getByTestId('bulk-mode-drops').getAttribute('data-tooltip-content')).toBe(i18n.t('bulk_tab.modes.drops.description'));
 		await userEvent.click(canvas.getByTestId('bulk-mode-gear'));
 		await expect(args.onPick).toHaveBeenCalledWith('gear');
 		await userEvent.click(canvas.getByTestId('bulk-mode-settings'));

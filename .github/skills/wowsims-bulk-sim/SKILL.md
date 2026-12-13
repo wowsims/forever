@@ -210,7 +210,7 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
 ## The selection in a JSON or SIML file
 
 The Batch category (`SimSettingCategories.Batch`) of the JSON and SIML exports writes `IndividualSimSettings.batch`, a
-`BulkSelection` (`proto/ui.proto`). It is unticked by default.
+`BulkSelection` (`proto/ui.proto`). Its box reads "Upgrades", and it is unticked by default.
 
 The header's Import and Export menus (`SimImportExport`) show on both sides. On the Upgrades side the JSON and SIML
 exports open with the usual boxes and Batch ticked (`initialCategories`). On the Single side Batch stays unticked.
@@ -462,7 +462,9 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - A new item renders plainly.
     - A slot the set empties renders an empty cell.
 - Starting a run clears its mode's results and returns to the Setup pane. A finished run opens Results. Switching
-  modes leaves Setup or Results open as it is (`BulkTabBody`).
+  modes leaves Setup or Results open as it is (`BulkTabBody`). The Results tab is disabled while the shown mode has no
+  result, and its tooltip is the "run a simulation" text (`TabNavTab.disabledReason`). A mode with no result shows
+  Setup.
 - The run panel shows the worn gear under the run card (`BulkGearStrip`) in Combinations and Drops: one icon per gear
   slot, in slot order. Builds runs gear sets of its own and does not show it.
     - An icon opens the Gear tab's selector on its slot and equips what it picks. The strip has its own selector state
@@ -486,12 +488,12 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - Gear crosses the picked items and the enchant presets under the current encounter, settings, talents and
       rotation. It is labelled Combinations, so it does not read as the Gear tab.
     - Drops sims each selected item from the selected sources on its own (below).
-    - Builds has two columns (`BulkBuildsColumns`), Builds and Encounters, the first the wider. It runs every ticked
-      bundle on every ticked encounter.
+    - Builds has two columns (`BulkBuildsColumns`), Builds and Encounters, laid out as the Drops setup's two are: equal
+      halves from `md` up, with no frame. It runs every ticked bundle on every ticked encounter. The encounters under a
+      heading read across, in as many columns as the Encounters column's width holds (`BulkCheckList`'s `columns`).
 - Upgrades on the side switch (`SimSideSwitch`) opens the batch tab. On that side `BulkModeTabs` takes the place of the
   single sim's tabs.
-    - It holds one tab per mode, with the mode's description in a tooltip (`TabNavTab.tooltip`). Then comes
-      Settings, which opens the single sim's Settings pane.
+    - It holds one tab per mode, then Settings, which opens the single sim's Settings pane.
     - Drops and Gear are always shown, Drops first. Builds comes last and only with power tools on (`bulkMenuModes`,
       `showPowerTools` in the UI slice).
     - Picking a mode sets it and bumps `settings` so the count refreshes. From Settings it also opens the batch tab.
@@ -718,7 +720,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - Under a worn two-hander a help icon on Items selected says the selected one-handers and off-hand items are
       skipped, since they make no candidate (`dropsTwoHanderSkipped`). The count places each selected item in every slot
       `getEligibleItemSlots` and `canEquipItem` allow, as `single_change` does. The generator itself says nothing.
-- Drops results: `dropsStarted` and `dropsResults` are the mode's own, like Gear's and Builds'.
+- Drops results: `dropsResults` is the mode's own, like Gear's and Builds'. With none, the pane renders nothing.
     - A run also stores `dropsRunSources` (the selected leaf keys) and `dropsRunFaction` (`player.getFaction()`) as it
       started.
     - The source cards group by those, never by the tree or the race as they are now. The grouping is `dropsRunGroups`,
@@ -871,11 +873,11 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - `useBulkMode` derives `builds` and `drops` from it (`bulkRunsBuilds`, `bulkRunsDrops`) for the Setup pane. In
       Builds the pane shows `BulkBuildsColumns` in place of the item picker, and in Drops `DropsSetup`.
     - Outside Builds the Builds picks stay stored and count again on the way back.
-- Each mode keeps its own last results and started flag (`gearResults`/`dropsResults`/`buildsResults`,
-  `gearStarted`/`dropsStarted`/`buildsStarted` on the slice, by mode in `BULK_MODE_FIELDS`). A run writes only the mode
-  it started in. The Results pane, the encounter list, the CSV export and
-  Compare read the shown mode's through `useBulkResults` (`bulkModeResults`). A mode that never ran shows the hint to
-  run one. Compare encounters stays tied to power tools and two or more finished encounters.
+- Each mode keeps its own last results (`gearResults`/`dropsResults`/`buildsResults` on the slice, by mode in
+  `BULK_MODE_FIELDS`). A run writes only the mode it started in. The Results pane, the encounter list, the CSV export
+  and Compare read the shown mode's through `useBulkResults` (`bulkModeResults`). A mode with no result has its Results
+  tab disabled, with the hint to run a simulation as the tooltip. Compare encounters stays tied to power tools and two
+  or more finished encounters.
 - The Batch tab waits for the sim (`useSimReady`) before it reads the database, and Simulate stays disabled until then.
 - **Builds column** (`BuildBundles`): a bundle is one gear set, one talents, one rotation and one Settings tab entry.
   It is the unit that runs.
@@ -1100,7 +1102,6 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - The encounter's best is outlined, the minimum for DTPS and TMI and the maximum otherwise. A dashed gap marks where
       the encounter did not rank the set. The tooltip gives the rank, the value with the metric's label, the
       fight-to-fight spread and the gain.
-    - The captions name the metric (`{{metric}}` in `compare.table_caption` and `compare.table_caption_best`).
     - With the Current bundle unticked there is no current gear's row. Each column measures against its own best set. So
       that cell reads 0.00%, outlined, and every other a loss. The caption says so (`compare.table_caption_best`), and
       the legend runs from "Loss" to "No change".
