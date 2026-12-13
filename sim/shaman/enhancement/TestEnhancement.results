@@ -1425,10 +1425,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-PrismofDuality-278304"
  value: {
-  dps: 1057.78795
-  tps: 770.21427
-  dtps: 7.20169
-  hps: 22.16333
+  dps: 1060.54482
+  tps: 772.14315
+  dtps: 7.21737
+  hps: 22.21417
  }
 }
 dps_results: {

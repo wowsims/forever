@@ -1848,8 +1848,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-PrismofDuality-278304"
  value: {
-  dps: 962.91274
-  tps: 786.34058
+  dps: 962.88693
+  tps: 786.31824
   dtps: 5.49491
   hps: 40.53242
  }

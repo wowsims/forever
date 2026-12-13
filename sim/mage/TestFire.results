@@ -1172,8 +1172,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-PrismofDuality-278304"
  value: {
-  dps: 937.29927
-  tps: 935.08456
+  dps: 951.4706
+  tps: 949.60129
  }
 }
 dps_results: {
@@ -1368,8 +1368,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-SoulripStaff-278229"
  value: {
-  dps: 928.64198
-  tps: 927.14257
+  dps: 924.76063
+  tps: 922.80658
  }
 }
 dps_results: {

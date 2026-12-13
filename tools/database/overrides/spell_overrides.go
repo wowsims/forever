@@ -1014,15 +1014,15 @@ var Spells = []Override{
 	{
 		SpellID: 1307315,
 		Field:   PPM,
-		Value:   1.9,
-		Reason:  "Soulrip Staff: 1.9 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast', a log fit not yet validated (EV-0297)",
+		Value:   2.1,
+		Reason:  "Soulrip Staff: 2.1 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast', a log fit not yet validated (EV-0297)",
 		Source:  "observed",
 	},
 	{
 		SpellID: 1308128,
 		Field:   PPM,
-		Value:   2.55,
-		Reason:  "Prism of Duality: 2.55 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spellcast', a log fit not yet validated (EV-0297)",
+		Value:   2.8,
+		Reason:  "Prism of Duality: 2.8 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and nothing on an area channel's landings; column reads 100, tooltip says 'Chance on harmful spellcast', a log fit not yet validated (EV-0297)",
 		Source:  "observed",
 	},
 	{

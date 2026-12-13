@@ -1452,10 +1452,10 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-PrismofDuality-278304"
  value: {
-  dps: 873.74212
-  tps: 708.95664
-  dtps: 8.21922
-  hps: 36.48462
+  dps: 872.85247
+  tps: 708.17868
+  dtps: 8.27181
+  hps: 36.59511
  }
 }
 dps_results: {
@@ -1695,10 +1695,10 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-SoulripStaff-278229"
  value: {
-  dps: 850.77501
-  tps: 690.27795
-  dtps: 8.63846
-  hps: 36.39359
+  dps: 852.19498
+  tps: 691.45529
+  dtps: 8.51751
+  hps: 36.73189
  }
 }
 dps_results: {

@@ -1823,6 +1823,19 @@ func TestPrismOfDualityRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 		checkCastTimeRate(t, sim, character, 1308128, func() int32 { return procCasts(sim, bolts[0]) + procCasts(sim, bolts[1]) })
 	})
 
+	// An area channel's landing on each enemy rolls no proc (EV-0297).
+	t.Run("area channel's cast landing", func(t *testing.T) {
+		sim, character, bolts := prismOfDualityWearer(t, proto.CreatureFamily_CreatureFamilyUnknown)
+		spell := fireSpell(&character.Unit)
+		spell.Flags |= core.SpellFlagAreaCastLanding
+		for range 400 {
+			landCastHits(t, sim, character, spell, time.Hour, 1308128)
+		}
+		if got := procCasts(sim, bolts[0]) + procCasts(sim, bolts[1]); got != 0 {
+			t.Errorf("400 landings of an area channel's cast procced 1308128 %d times, want 0", got)
+		}
+	})
+
 	t.Run("school", func(t *testing.T) {
 		sim, character, bolts := prismOfDualityWearer(t, proto.CreatureFamily_CreatureFamilyUnknown)
 		const certain = 400

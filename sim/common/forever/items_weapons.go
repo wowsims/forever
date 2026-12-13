@@ -434,7 +434,7 @@ func init() {
 	// Chance on harmful spell cast to deal 82 to 114 Shadow damage to the target and drain 98 Mana. Deals
 	// 3 times as much damage to Undead.
 	//
-	// Observed PPM in EV-0297.
+	// Observed PPM in EV-0297, where Rain of Fire and Blizzard roll it for each enemy as they are cast.
 	// The drain moves mana from a target that has some to the wearer (EV-0297). The sim's targets carry none,
 	// so it is not simulated.
 	core.NewItemEffect(278229, func(agent core.Agent) {
@@ -1078,6 +1078,16 @@ func harmfulSpells(character *core.Character, trigger *core.ProcTrigger) {
 				spell.SpellSchool != core.SpellSchoolPhysical && !spell.Flags.Matches(core.SpellFlagPassiveSpell) &&
 				spell.ActionID.ItemID == 0)
 		return harmful && character.IsOpponent(result.Target) && (condition == nil || condition(sim, spell, result))
+	}
+}
+
+// Leaves out an area channel's landing on each enemy, which rolls no Prism of Duality proc (EV-0297). The
+// condition before it runs first, since castTimePPM's clears the landing's cast time.
+func noAreaChannelLandings(_ *core.Character, trigger *core.ProcTrigger) {
+	condition := trigger.ExtraCondition
+	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+		procced := condition(sim, spell, result)
+		return procced && !spell.Flags.Matches(core.SpellFlagAreaCastLanding)
 	}
 }
 

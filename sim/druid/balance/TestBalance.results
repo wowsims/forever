@@ -1579,9 +1579,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-PrismofDuality-278304"
  value: {
-  dps: 882.5671
-  tps: 900.57917
-  dtps: 6.09908
+  dps: 878.17954
+  tps: 896.04044
+  dtps: 5.61222
  }
 }
 dps_results: {
@@ -1819,9 +1819,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-SoulripStaff-278229"
  value: {
-  dps: 886.3182
-  tps: 904.39267
-  dtps: 6.33679
+  dps: 886.01823
+  tps: 904.06042
+  dtps: 6.60555
  }
 }
 dps_results: {

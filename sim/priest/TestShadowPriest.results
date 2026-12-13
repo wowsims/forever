@@ -1416,10 +1416,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-PrismofDuality-278304"
  value: {
-  dps: 907.53393
-  tps: 672.06379
-  dtps: 5.68249
-  hps: 105.56817
+  dps: 906.82169
+  tps: 671.459
+  dtps: 5.70514
+  hps: 105.33909
  }
 }
 dps_results: {
@@ -1641,10 +1641,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-SoulripStaff-278229"
  value: {
-  dps: 908.15378
-  tps: 669.17309
-  dtps: 5.74054
-  hps: 103.24393
+  dps: 908.98534
+  tps: 669.80378
+  dtps: 5.36663
+  hps: 104.18247
  }
 }
 dps_results: {

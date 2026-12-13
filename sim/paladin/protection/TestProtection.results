@@ -2028,10 +2028,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-PrismofDuality-278304"
  value: {
-  dps: 377.74643
-  tps: 1211.26304
+  dps: 377.81667
+  tps: 1211.25712
   dtps: 328.02366
-  hps: 34.38139
+  hps: 34.48939
  }
 }
 dps_results: {
