@@ -476,12 +476,17 @@ func TestVampiricEmbraceHealsThePriestMoreThanTheParty(t *testing.T) {
 	}
 }
 
+// Steps the sim to d from now, or to its end if that comes first.
+func stepFor(sim *core.Simulation, d time.Duration) {
+	end := sim.CurrentTime + d
+	sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
+	for sim.CurrentTime < end && !sim.Step() {
+	}
+}
+
 // Steps to the moment the targets cross 20% health.
 func stepToExecute20(sim *core.Simulation) {
-	at := time.Duration((1 - sim.Encounter.ExecuteProportion_20) * float64(sim.Duration))
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: at, OnAction: func(*core.Simulation) {}})
-	for sim.CurrentTime < at && !sim.Step() {
-	}
+	stepFor(sim, time.Duration((1-sim.Encounter.ExecuteProportion_20)*float64(sim.Duration))-sim.CurrentTime)
 }
 
 // Early Demise reads the health of each Shadow Word: Death's own target.
@@ -717,20 +722,14 @@ func TestPrayerOfMendingRecastEndsTheRunningChain(t *testing.T) {
 		}
 		return n
 	}
-	runFor := func(d time.Duration) {
-		end := sim.CurrentTime + d
-		sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
-		for sim.CurrentTime < end && !sim.Step() {
-		}
-	}
 
 	spell.SkipCastAndApplyEffects(sim, &priest.Unit)
-	runFor(2 * time.Second)
+	stepFor(sim, 2*time.Second)
 	if got := heals(); got != 1 {
 		t.Fatalf("the first chain healed %d times in its first 2 s, want 1", got)
 	}
 	spell.SkipCastAndApplyEffects(sim, &priest.Unit)
-	runFor(30 * time.Second)
+	stepFor(sim, 30*time.Second)
 	if got, want := heals(), 1+charges; got != want {
 		t.Errorf("a recast after the first heal left %d heals in all, want the old chain's 1 and the new chain's %d", got, charges)
 	}

@@ -1087,12 +1087,12 @@ func TestFurorPausesEnergyInBear(t *testing.T) {
 }
 
 // Steps to at, with a no-op action there so stepping stops however little else is queued.
-func stepTo(t *testing.T, sim *core.Simulation, at time.Duration, form string) {
+func stepTo(t *testing.T, sim *core.Simulation, at time.Duration) {
 	t.Helper()
 	sim.AddPendingAction(&core.PendingAction{NextActionAt: at, OnAction: func(*core.Simulation) {}})
 	for sim.CurrentTime < at {
 		if sim.Step() {
-			t.Fatalf("simulation ended in %s", form)
+			t.Fatalf("simulation ended before %v", at)
 		}
 	}
 }
@@ -1103,7 +1103,7 @@ func TestFurorBearTicksAndDirectTransitions(t *testing.T) {
 	if !cat.BearForm.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("Bear entry failed")
 	}
-	stepTo(t, sim, 2*time.Second, "Bear")
+	stepTo(t, sim, 2*time.Second)
 	if cat.CurrentEnergy() != 30 {
 		t.Fatalf("Bear regenerated energy: %v", cat.CurrentEnergy())
 	}
@@ -1111,7 +1111,7 @@ func TestFurorBearTicksAndDirectTransitions(t *testing.T) {
 	if !cat.DireBearForm.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("Dire Bear entry failed")
 	}
-	stepTo(t, sim, 4*time.Second, "Dire Bear")
+	stepTo(t, sim, 4*time.Second)
 	if cat.CurrentEnergy() != 30 {
 		t.Fatalf("Dire Bear regenerated energy: %v", cat.CurrentEnergy())
 	}
@@ -1123,7 +1123,7 @@ func TestFurorBearTicksAndDirectTransitions(t *testing.T) {
 		t.Fatalf("Cat energy = %v, want 30", cat.CurrentEnergy())
 	}
 	returned := sim.CurrentTime
-	stepTo(t, sim, returned+time.Second, "Cat")
+	stepTo(t, sim, returned+time.Second)
 	if math.Abs(cat.CurrentEnergy()-40) > 1e-9 {
 		t.Fatalf("Cat regeneration = %v, want 40", cat.CurrentEnergy())
 	}
