@@ -15912,6 +15912,11 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 695769, SpellID: 18427, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_ADD_PCT_MODIFIER, BasePoints: 2, BaseLevel: 60, SPCoef: 1, PvpMult: 1, ClassFlags: core.ClassFlags{Family: 8, Mask: [4]uint32{0: 131074}}, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 		}},
+	{ID: 18435, Name: "Flame Breath", School: 4, Attr: [17]uint32{0: 0x10000, 1: 0x88}, SpellLevel: 63, CastTimeMs: 2000, MaxRange: 45, Category: 50, StartRecoveryCategory: 133, DefenseType: 1, InterruptFlags: 15, Labels: []int16{6885},
+		Effects: []Effect{
+			{ID: 695641, SpellID: 18435, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 180, Variance: 0.24971428513526917, SPCoef: 1, PvpMult: 1, RadiusMax: 45, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{24, 0}},
+			{ID: 695642, SpellID: 18435, Index: 1, Type: dbcenums.E_TRIGGER_SPELL, SPCoef: 1, PvpMult: 1, TriggerID: 22904, ChainAmp: 1},
+		}},
 	{ID: 18459, Name: "Incineration", School: 1, Attr: [17]uint32{0: 0x1d0, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, ClassFlags: core.ClassFlags{Family: 3}, Labels: []int16{17}, ProcHint: core.ProcHintCrit,
 		Effects: []Effect{
 			{ID: 695747, SpellID: 18459, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_ADD_FLAT_MODIFIER, BasePoints: 6, BaseLevel: 60, SPCoef: 1, PvpMult: 1, Misc: 7, ClassFlags: core.ClassFlags{Family: 3, Mask: [4]uint32{0: 537002002}}, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
@@ -15936,6 +15941,11 @@ var generatedSpells = []Spell{
 			{ID: 1372182, SpellID: 18499, Index: 2, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MECHANIC_IMMUNITY, BaseLevel: 30, PvpMult: 1, Misc: 30, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 		},
 		Powers: []Power{{Type: 1}}},
+	{ID: 18500, Name: "Wing Buffet", School: 1, Attr: [17]uint32{1: 0x88}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, CastTimeMs: 1000, MaxRange: 20, DefenseType: 1, PreventionType: 2, InterruptFlags: 31,
+		Effects: []Effect{
+			{ID: 694677, SpellID: 18500, Type: dbcenums.E_KNOCK_BACK, BasePoints: 150, BaseLevel: 60, SPCoef: 1, PvpMult: 1, RadiusMax: 20, Misc: 250, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{24, 0}},
+			{ID: 694678, SpellID: 18500, Index: 1, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 120, Variance: 0.4986666738986969, BaseLevel: 60, SPCoef: 1, PvpMult: 1, RadiusMax: 20, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{24, 0}},
+		}},
 	{ID: 18530, Name: "Divine Fury", School: 1, Attr: [17]uint32{0: 0x1d0, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, ClassFlags: core.ClassFlags{Family: 6}, StanceExclude: 0x8000000, Labels: []int16{18},
 		Effects: []Effect{
 			{ID: 695546, SpellID: 18530, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_ADD_FLAT_MODIFIER, BasePoints: -500, BaseLevel: 60, SPCoef: 1, PvpMult: 1, Misc: 10, ClassFlags: core.ClassFlags{Family: 6, Mask: [4]uint32{0: 1053824}}, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
@@ -17256,6 +17266,11 @@ var generatedSpells = []Spell{
 			{ID: 697584, SpellID: 19975, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_ROOT, BaseLevel: 8, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
 			{ID: 697585, SpellID: 19975, Index: 1, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PERIODIC_DAMAGE, BasePoints: 5, BaseLevel: 8, SPCoef: 0.05999999865889549, PvpMult: 1, PeriodMs: 3000, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
 		}},
+	{ID: 19983, Name: "Cleave", School: 1, Attr: [17]uint32{0: 0x40014, 1: 0x88, 15: 0x2000}, SpellLevel: 10, MaxRange: 5, CategoryCooldownMs: 6000, Category: 85, DefenseType: 2, PreventionType: 2,
+		Effects: []Effect{
+			{ID: 696489, SpellID: 19983, Type: dbcenums.E_WEAPON_DAMAGE, BasePoints: 50, PPL: 5, SPCoef: 1, PvpMult: 1, ChainTargets: 10, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
+		},
+		Powers: []Power{{Type: 1}}},
 	{ID: 19984, Name: "Superior Strength", School: 1, Attr: [17]uint32{0: 0xc0, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, DurationMs: -1,
 		Effects: []Effect{
 			{ID: 696179, SpellID: 19984, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_STAT, BasePoints: 9, BaseLevel: 60, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
@@ -19641,6 +19656,11 @@ var generatedSpells = []Spell{
 	{ID: 22863, Name: "Speed", School: 1, Attr: [17]uint32{0: 0x40000, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, DurationMs: 10000,
 		Effects: []Effect{
 			{ID: 700534, SpellID: 22863, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_INCREASE_SPEED, BasePoints: 35, BaseLevel: 60, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+		}},
+	{ID: 22904, Name: "Heated Blade DND", School: 1, Attr: [17]uint32{0: 0x100, 2: 0x4, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, DurationMs: 300000, MaxRange: 45, ProcChance: 101, ProcChanceSource: ProcChanceAlways,
+		Effects: []Effect{
+			{ID: 696398, SpellID: 22904, Type: dbcenums.E_SUMMON_OBJECT_WILD, BaseLevel: 60, SPCoef: 1, PvpMult: 1, Misc: 179562, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{46, 0}},
+			{ID: 696399, SpellID: 22904, Index: 1, Type: dbcenums.E_ACTIVATE_OBJECT, BaseLevel: 60, SPCoef: 1, PvpMult: 1, Misc: 15, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{40, 0}},
 		}},
 	{ID: 22959, Name: "Fire Vulnerability", School: 4, Attr: [17]uint32{3: 0x40040080, 13: 0x2000080, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, DurationMs: 30000, MaxRange: 100, DefenseType: 1, DispelType: 1, MaxStack: 5, ProcChance: 101, ClassFlags: core.ClassFlags{Family: 3, Mask: [4]uint32{0: 2147483648}}, Labels: []int16{17}, ProcChanceSource: ProcChanceAlways,
 		Effects: []Effect{
