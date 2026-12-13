@@ -10,8 +10,9 @@
   runs of 13 dungeons and raids. The Ancient of Decay reports are listed at the end. The game files rows are
   ExpectedStatMod 537, ContentTuningXExpected for ContentTuning 5084 and MapDifficulty 6007 (Hyjal Summit, 20 players).
 - Game build: 1.60.1.71346. Hotfix push 114976 changes ExpectedStatMod 537's creature melee mod from 1.40 (the build
-  without hotfixes) to 1.05; hotfixes to push 115026 change it no further. The logs are other players' public reports,
-  and boss melee is set server-side, so a relog does not apply.
+  without hotfixes) to 1.05; hotfixes to push 115026 change it no further. In the logs it lands on 2026-12-10 between
+  22:33 and 23:28 UTC. The logs are other players' public reports, and boss melee is set server-side, so a relog does
+  not apply.
 - Date: 2026-12-09 23:16 to 2026-12-10 06:45 UTC (before the hotfix); 2026-12-12 04:08 to 2026-12-13 11:34 UTC (after)
 - Pull request: #1513
 

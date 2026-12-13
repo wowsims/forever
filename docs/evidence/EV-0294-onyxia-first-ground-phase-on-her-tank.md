@@ -9,8 +9,10 @@
   the hotfix for her swings (EV-0287), and 75 first ground phase tanks in 79 reports for the healing, listed at the end.
   The game files rows are Cleave 19983, Flame Breath 18435 and Wing Buffet 18500, and ExpectedStat level 63, on build
   1.60.1.71346 with hotfixes to push 115019.
-- Game build: 1.60.1.71346. Her casts and hits are from before hotfix push 114976, her healing from after it. The logs
-  are other players' public reports, and boss abilities are set server-side, so a relog does not apply.
+- Game build: 1.60.1.71346. Her casts and hits are from before hotfix push 114976 (2026-12-10 22:33 to 23:28 UTC), her
+  healing from after it. 40 kills after it show the same cast gaps, hit table and spell damage; only her melee and
+  Cleave's swing fall, with the mod (EV-0287). The logs are other players' public reports, and boss abilities are set
+  server-side, so a relog does not apply.
 - Date: 2026-12-10 01:53 to 03:20 UTC (her casts and hits); 2026-12-12 04:08 to 2026-12-13 11:29 UTC (healing)
 - Pull request: #1513
 
