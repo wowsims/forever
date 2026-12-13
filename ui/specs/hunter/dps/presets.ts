@@ -1,6 +1,6 @@
 import * as PresetUtils from '@app/preset_utils';
 import { PseudoStat, Spec, Stat } from '@generated/proto/common';
-import { Hunter_Rotation_Playstyle as Playstyle } from '@generated/proto/hunter';
+import { Hunter_Rotation, Hunter_Rotation_Playstyle as Playstyle } from '@generated/proto/hunter';
 import { Stats } from '@sim/proto/stats';
 
 import CleanWeaveAPL from './apls/clean_weave.apl.siml';
@@ -16,6 +16,9 @@ import SvBuild from './builds/sv.siml';
 import SvMeleeBuild from './builds/sv_melee.siml';
 import SvWeaveBuild from './builds/sv_weave.siml';
 import DefaultsJson from './defaults.siml';
+import BisMeleeGearJson from './gear_sets/bis_melee.gear.siml';
+import BisTurretGearJson from './gear_sets/bis_turret.gear.siml';
+import BisWeaveGearJson from './gear_sets/bis_weave.gear.siml';
 import PreBisMeleeGearJson from './gear_sets/prebis_melee.gear.siml';
 import PreBisMeleeCheapGearJson from './gear_sets/prebis_melee_cheap.gear.siml';
 import PreBisTurretGearJson from './gear_sets/prebis_turret.gear.siml';
@@ -40,6 +43,13 @@ export const PreBisTurretGear = PresetUtils.makePresetGear('Pre-BiS', PreBisTurr
 export const PreBisTurretCheapGear = PresetUtils.makePresetGear('Pre-BiS (Cheap)', PreBisTurretCheapGearJson, { group: 'Turret' });
 export const PreBisMeleeGear = PresetUtils.makePresetGear('Pre-BiS', PreBisMeleeGearJson, { group: 'Melee' });
 export const PreBisMeleeCheapGear = PresetUtils.makePresetGear('Pre-BiS (Cheap)', PreBisMeleeCheapGearJson, { group: 'Melee' });
+
+// The best gear from Hyjal Summit, the Barrow Deeps, Onyxia and the Premier rank 14 rewards, searched on a Dragonkin boss
+// in Hyjal Summit. Weave is the Max weave set, Turret the MM set with a pet. A set takes the easier item when two are
+// within 0.3% of DPS.
+export const BisWeaveGear = PresetUtils.makePresetGear('BiS', BisWeaveGearJson, { group: 'Weave' });
+export const BisTurretGear = PresetUtils.makePresetGear('BiS', BisTurretGearJson, { group: 'Turret' });
+export const BisMeleeGear = PresetUtils.makePresetGear('BiS', BisMeleeGearJson, { group: 'Melee' });
 
 // Measured in Agility on each playstyle's Pre-BiS set and build (MM for the turret) over a three minute fight. The sets
 // sit at the 8% hit cap, so hit is measured with 20 hit rating taken off, for its value below the cap.
@@ -114,9 +124,30 @@ export const PlaystyleAPLs: Record<Playstyle, any> = {
 	[Playstyle.Turret]: TurretAPL,
 	[Playstyle.Weave]: WeaveAPL,
 	[Playstyle.Melee]: MeleeAPL,
+	[Playstyle.NormalWeave]: NormalWeaveAPL,
 };
-// At range with hawks out, the hawks go ahead of Serpent Sting and Aimed Shot.
-export const TurretHawkPlaystyleAPL: any = TurretHawkAPL;
+
+type Toggle = 'useAimed' | 'useMulti' | 'useArcane' | 'useSniper' | 'useHawk';
+// Each toggle of the simple rotation and the variable it sets.
+export const ToggleVariables: Record<Toggle, string> = {
+	useAimed: 'Use Aimed Shot',
+	useMulti: 'Use Multi-Shot',
+	useArcane: 'Use Arcane Shot',
+	useSniper: 'Use Sniper Shot',
+	useHawk: 'Use Summon Hawk',
+};
+
+// The toggles a playstyle's priority list reads, each at the value the list gives its variable.
+export const playstyleToggles = (playstyle: Playstyle): Partial<Pick<Hunter_Rotation, Toggle>> => {
+	const variables = new Map<string, string>(
+		(PlaystyleAPLs[playstyle].valueVariables ?? []).map((variable: any) => [variable.name, variable.value?.const?.val]),
+	);
+	return Object.fromEntries(
+		Object.entries(ToggleVariables)
+			.filter(([, name]) => variables.has(name))
+			.map(([field, name]) => [field, variables.get(name) === 'true']),
+	);
+};
 
 export const TurretAPLRotation = PresetUtils.makePresetAPLRotation('Turret', TurretAPL);
 export const TurretMultiAPLRotation = PresetUtils.makePresetAPLRotation('Turret (Multi-Shot)', TurretMultiAPL);

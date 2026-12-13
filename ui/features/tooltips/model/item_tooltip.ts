@@ -1,4 +1,4 @@
-import { chipName, type VersusChip, versusStatLines } from '@features/gear/model/versus_state';
+import { conditionName, type VersusChip, versusStatLines } from '@features/gear/model/versus_state';
 import { ArmorType, Class, HandType, ItemType, type MobType, RangedWeaponType, SpellSchool, Stat, WeaponType } from '@generated/proto/common';
 import { RepLevel, type UIEnchant as Enchant, type UIItem as Item } from '@generated/proto/ui';
 import i18n from '@i18n/config';
@@ -286,11 +286,11 @@ const versusLines = (item: Item, versus: ReadonlyArray<VersusChip> | undefined):
 	}
 	return [
 		...[...byStats.values()].map(({ stats, mobTypes }) => ({
-			left: t('versus_equip', { stats, targets: formatList(mobTypes.map(value => chipName({ kind: 'mobType', value }))) }),
+			left: t('versus_equip', { stats, targets: formatList(mobTypes.map(value => conditionName({ kind: 'mobType', value }))) }),
 			tone: offFor(versus, 'mobType', mobTypes) ? ('grey' as const) : ('green' as const),
 		})),
 		...scaling.areaStats.map(entry => ({
-			left: t('versus_equip_area', { stats: versusStatsText(entry.stats), area: chipName({ kind: 'area', value: entry.areaType }) }),
+			left: t('versus_equip_area', { stats: versusStatsText(entry.stats), area: conditionName({ kind: 'area', value: entry.areaType }) }),
 			tone: offFor(versus, 'area', [entry.areaType]) ? ('grey' as const) : ('green' as const),
 		})),
 	];
@@ -307,7 +307,7 @@ const versusStatsText = (stats: { [key: number]: number }) => {
 // "Attacks against Orcs are 2 times as likely to activate this effect."; nothing when no sentence greys.
 const versusSegments = (text: string, versus: ReadonlyArray<VersusChip> | undefined): Array<GameTooltipSegment> | undefined => {
 	if (!versus?.length) return undefined;
-	const names = (state: (chip: VersusChip) => boolean) => versus.filter(state).map(chip => new RegExp(`\\b${escapeRegExp(chipName(chip))}`, 'i'));
+	const names = (state: (chip: VersusChip) => boolean) => versus.filter(state).map(chip => new RegExp(`\\b${escapeRegExp(conditionName(chip))}`, 'i'));
 	const off = names(chip => chip.state === 'off');
 	const live = names(chip => chip.state !== 'off');
 	const sentences = text.split(/(?<=[.!?])\s+/);

@@ -102,6 +102,8 @@ export interface IndividualSimUIConfig<SpecType extends Spec> extends PlayerConf
 	epReferenceStat: Stat;
 	// Reference stat for tank specs' EP. Without one, StatArmor.
 	tankRefStat?: Stat;
+	// Reference stat for the DPS and TPS EP. Without one, epReferenceStat.
+	dpsRefStat?: Stat;
 	// Per-spec override for the default EP ratios. It must be exactly Player.numEpRatios long.
 	epRatios?: Array<number>;
 	displayStats: Array<UnitStat>;

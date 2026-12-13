@@ -231,7 +231,7 @@ func (hunter *Hunter) registerLaceratingStrikes() {
 	trigger.Name = "Lacerating Strikes - Trigger"
 	trigger.ClassFlags = mongooseBiteRank.ClassFlags
 	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-		return spell.ActionID.SpellID == mongooseBiteRank.ID
+		return spellData.MongooseBite.Contains(spell)
 	}
 
 	hunter.MakeProcTriggerAura(trigger)

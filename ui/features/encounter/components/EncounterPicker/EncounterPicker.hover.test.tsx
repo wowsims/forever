@@ -14,7 +14,7 @@ vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock('../../../../tracking/utils', () => ({ trackEvent }));
 vi.mock('../TargetsPicker', async importOriginal => ({ ...(await importOriginal<typeof import('../TargetsPicker')>()), TargetsPicker: () => null }));
-vi.mock('./AreaTypesPicker', () => ({ AreaTypesPicker: () => null }));
+vi.mock('../EncounterConditions', () => ({ EncounterConditions: () => null }));
 
 const PRESETS = [
 	PresetEncounter.create({
@@ -26,7 +26,7 @@ const PRESETS = [
 class FakeEncounter {
 	proto = EncounterProto.create({ duration: 240, targets: [TargetProto.create({ name: 'Dummy', level: 63 })] });
 	readonly sim = {
-		db: { getAllPresetEncounters: () => PRESETS, getAllZones: () => [], getNpc: () => undefined, getZone: () => undefined },
+		db: { getAllPresetEncounters: () => PRESETS, getNpc: () => undefined, getZone: () => undefined },
 		...displayMetricsSim(),
 	};
 	toProto() {
@@ -43,9 +43,6 @@ class FakeEncounter {
 	}
 	getExecuteProportion35() {
 		return 0.35;
-	}
-	getZoneId() {
-		return 0;
 	}
 	matchesPreset() {
 		return false;
@@ -103,6 +100,17 @@ describe('encounter preset hover card', () => {
 		await hoverUntil(options[1], () => screen.getByTestId('encounter-card'));
 
 		await hoverUntil(options[0], () => expect(screen.queryByTestId('encounter-card')).toBeNull());
+	});
+});
+
+describe('the Targets group', () => {
+	it('is left out while the allies field is hidden and nothing else fills it', () => {
+		const { sim, player } = parts();
+		renderWithHost(<EncounterPicker showExecuteProportion={false} />, {
+			sim: { ...sim, getShowDamageMetrics: () => false },
+			player: { ...player, canEnableTargetDummies: () => true },
+		});
+		expect(screen.queryByTestId('encounter-targets')).toBeNull();
 	});
 });
 

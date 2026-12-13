@@ -1,21 +1,10 @@
-import {
-	AreaType,
-	Encounter as EncounterProto,
-	MobType,
-	PresetEncounter,
-	PresetTarget,
-	SpellSchool,
-	Stat,
-	Target as TargetProto,
-	TargetInput,
-} from '@generated/proto/common';
+import { AreaType, Encounter as EncounterProto, PresetEncounter, PresetTarget, Stat, Target as TargetProto } from '@generated/proto/common';
 
 import { ENCOUNTER_DEFAULTS } from '../constants/encounter';
-import * as Mechanics from '../constants/mechanics';
 import { CURRENT_API_VERSION } from '../constants/other';
 import { UnitMetadataList } from '../player/player';
 import type { Database } from '../proto/database';
-import { Stats } from '../proto/stats';
+import { raidTargetProto } from '../proto/sim_tables_auto_gen';
 import { Sim } from '../sim';
 import { batch } from '../state/batch';
 import { EncounterSlice, SimStore } from '../state/sim_store';
@@ -23,6 +12,23 @@ import { EncounterSlice, SimStore } from '../state/sim_store';
 // An encounter's area types are a set: duplicates and Unknown drop, and the order is the enum order.
 const areaTypeSet = (areaTypes: ReadonlyArray<AreaType>): Array<AreaType> =>
 	[...new Set(areaTypes)].filter(areaType => areaType != AreaType.AreaTypeUnknown).sort((a, b) => a - b);
+
+export const TIMES_OF_DAY: ReadonlyArray<AreaType> = [AreaType.AreaTypeDay, AreaType.AreaTypeNight];
+
+export const SEASONS: ReadonlyArray<AreaType> = [AreaType.AreaTypeSpring, AreaType.AreaTypeSummer, AreaType.AreaTypeAutumn, AreaType.AreaTypeWinter];
+
+/** Whether the area is terrain, which a zone states. The time of day, the season and the water are settings of their own. */
+export const isTerrain = (areaType: AreaType): boolean =>
+	areaType !== AreaType.AreaTypeWater && !TIMES_OF_DAY.includes(areaType) && !SEASONS.includes(areaType);
+
+/** Every area an effect can name that the encounter is in, as the sim reads it: the terrain, the time of day, the season and the water. */
+export const encounterAreaTypes = ({
+	areaTypes,
+	timeOfDay,
+	season,
+	inWater,
+}: Pick<EncounterSlice, 'areaTypes' | 'timeOfDay' | 'season' | 'inWater'>): Array<AreaType> =>
+	areaTypeSet([...areaTypes, timeOfDay, season, ...(inWater ? [AreaType.AreaTypeWater] : [])]);
 
 // What applying a preset sets. A preset's target proto is owned by `sim.db` and shared by every encounter naming that
 // preset, so the targets are clones. The zone is the first target's NPC zone when that zone has area types.
@@ -147,6 +153,30 @@ export class Encounter {
 		this.setAreaTypes(zone ? zone.areaTypes : this.enc.areaTypes, zone ? zoneId : 0);
 	}
 
+	getTimeOfDay(): AreaType {
+		return this.enc.timeOfDay;
+	}
+	setTimeOfDay(timeOfDay: AreaType) {
+		if (timeOfDay == this.enc.timeOfDay) return;
+		this.set({ timeOfDay });
+	}
+
+	getSeason(): AreaType {
+		return this.enc.season;
+	}
+	setSeason(season: AreaType) {
+		if (season == this.enc.season) return;
+		this.set({ season });
+	}
+
+	getInWater(): boolean {
+		return this.enc.inWater;
+	}
+	setInWater(inWater: boolean) {
+		if (inWater == this.enc.inWater) return;
+		this.set({ inWater });
+	}
+
 	matchesPreset(preset: PresetEncounter): boolean {
 		const targets = this.enc.targets;
 		return preset.targets.length == targets.length && targets.every((t, i) => TargetProto.equals(t, preset.targets[i].target));
@@ -156,6 +186,12 @@ export class Encounter {
 		const { targets, zoneId, areaTypes } = presetChanges(this.sim.db, preset);
 		this.set({ targets });
 		if (zoneId && areaTypes) this.setAreaTypes(areaTypes, zoneId);
+		const healingModel = preset.healingModel;
+		if (healingModel) {
+			for (const player of this.sim.raid.getActivePlayers()) {
+				if (player.playerSpec.isTankSpec) player.setHealingModel(healingModel);
+			}
+		}
 	}
 
 	applyPresetTarget(preset: PresetTarget, index: number) {
@@ -173,6 +209,9 @@ export class Encounter {
 			executeProportion35: enc.executeProportion35,
 			areaTypes: enc.areaTypes,
 			zoneId: enc.zoneId,
+			timeOfDay: enc.timeOfDay,
+			season: enc.season,
+			inWater: enc.inWater,
 			targets: enc.targets,
 			apiVersion: CURRENT_API_VERSION,
 		});
@@ -185,6 +224,9 @@ export class Encounter {
 			this.setExecuteProportion20(proto.executeProportion20);
 			this.setExecuteProportion35(proto.executeProportion35);
 			this.setAreaTypes(proto.areaTypes, proto.zoneId);
+			this.setTimeOfDay(proto.timeOfDay);
+			this.setSeason(proto.season);
+			this.setInWater(proto.inWater);
 			// Clone so edits in the Advanced Encounter picker cannot mutate the
 			// saved entry's (or the config default's) own target protos.
 			this.setTargets(proto.targets.map(t => TargetProto.clone(t)));
@@ -199,35 +241,17 @@ export class Encounter {
 		return EncounterProto.create({
 			...ENCOUNTER_DEFAULTS,
 			targets: Array.from({ length: numTargets }, () => Encounter.defaultTargetProto()),
+			// Hyjal Summit, where the Natural flasks' zone bonus works, with its areas.
+			zoneId: 16597,
+			areaTypes: [AreaType.AreaTypeForestGrassland, AreaType.AreaTypeMountainous],
 			apiVersion: CURRENT_API_VERSION,
 		});
 	}
 
 	static defaultTargetProto(): TargetProto {
-		// Copy default raid target used as fallback for missing DB.
-		// https://github.com/wowsims/forever/blob/3570c4fcf1a4e2cd81926019d4a1b3182f613de1/sim/encounters/register_all.go#L24
-		return TargetProto.create({
-			id: 31146,
-			name: 'Raid Target',
-			level: Mechanics.BOSS_LEVEL,
-			mobType: MobType.MobTypeUnknown,
-			stats: Stats.fromMap({
-				[Stat.StatArmor]: 3731,
-				[Stat.StatAttackPower]: 320,
-				[Stat.StatBlockValue]: 54,
-				[Stat.StatHealth]: 1428900,
-			}).asProtoArray(),
-			minBaseDamage: 6260,
-			damageSpread: 0.5,
-			tankIndex: 0,
-			swingSpeed: 2,
-			suppressDodge: false,
-			parryHaste: true,
-			canCrush: true,
-			dualWield: false,
-			dualWieldPenalty: false,
-			spellSchool: SpellSchool.SpellSchoolPhysical,
-			targetInputs: new Array<TargetInput>(0),
-		});
+		// The database's Raid Target with BlockValue 54, the fallback when the database is missing.
+		const target = raidTargetProto();
+		target.stats[Stat.StatBlockValue] = 54;
+		return target;
 	}
 }

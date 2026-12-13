@@ -94,6 +94,10 @@ func (kind *incapacitateKind) apply(sim *Simulation, aura *Aura) bool {
 		return false
 	}
 
+	// A refresh pauses the swing timer again, so the pause lasts as long as the new duration.
+	if aura.IsActive() {
+		aura.Deactivate(sim)
+	}
 	aura.Activate(sim)
 	return true
 }

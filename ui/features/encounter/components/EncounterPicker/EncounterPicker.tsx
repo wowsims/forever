@@ -14,18 +14,17 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { targetsSummaryText } from '../../model/encounter_card';
 import { AdvancedEncounterModal } from '../AdvancedEncounterModal';
 import { presetEncounterCard } from '../EncounterCard';
+import { EncounterConditions } from '../EncounterConditions';
 import { EncounterOptions } from '../EncounterOptions';
-import { AreaTypesPicker } from './AreaTypesPicker';
-import { durationConfigs, executeConfigs, minBaseDamageConfig, numAlliesConfig, presetEncounterConfig, zoneConfig } from './utils/configs';
+import { durationConfigs, executeConfigs, minBaseDamageConfig, numAlliesConfig, presetEncounterConfig } from './utils/configs';
 
 export interface EncounterPickerViewProps {
 	duration: ReactNode;
 	execute?: ReactNode;
-	zone: ReactNode;
-	areaTypes: ReactNode;
 	preset?: ReactNode;
 	allies?: ReactNode;
 	minBaseDamage?: ReactNode;
+	conditions: ReactNode;
 	targetInputs: ReactNode;
 	onAdvancedClick: () => void;
 }
@@ -33,11 +32,10 @@ export interface EncounterPickerViewProps {
 export const EncounterPickerView = ({
 	duration,
 	execute,
-	zone,
-	areaTypes,
 	preset,
 	allies,
 	minBaseDamage,
+	conditions,
 	targetInputs,
 	onAdvancedClick,
 }: EncounterPickerViewProps) => (
@@ -48,15 +46,18 @@ export const EncounterPickerView = ({
 				{execute}
 			</FieldGrid>
 		</FieldSection>
-		<FieldSection title={i18n.t('settings_tab.encounter.groups.targets_zone')} testId="encounter-targets-zone">
-			{preset}
-			<FieldGrid columns={2}>
-				{zone}
-				{areaTypes}
-				{allies}
-				{minBaseDamage}
-			</FieldGrid>
-		</FieldSection>
+		{(preset || allies || minBaseDamage) && (
+			<FieldSection title={i18n.t('settings_tab.encounter.groups.targets')} testId="encounter-targets">
+				{preset}
+				{(allies || minBaseDamage) && (
+					<FieldGrid columns={2}>
+						{allies}
+						{minBaseDamage}
+					</FieldGrid>
+				)}
+			</FieldSection>
+		)}
+		{conditions}
 		{targetInputs}
 		<Button className="w-full" data-testid="advanced-button" onClick={onAdvancedClick}>
 			{i18n.t('settings_tab.encounter.advanced')}
@@ -77,10 +78,10 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 	const duration = useMemo(() => durationConfigs(), []);
 	const execute = useMemo(() => (showExecuteProportion ? executeConfigs() : []), [showExecuteProportion]);
 	const preset = useMemo(() => presetEncounterConfig(encounter), [encounter]);
-	const allies = useMemo(() => numAlliesConfig(player), [player]);
+	const allies = useMemo(() => numAlliesConfig(), []);
+	const showAllies = useStoreSubscribe(useStoreField('itemSwap')!, () => player.shouldEnableTargetDummies());
 	const minBaseDamage = useMemo(() => minBaseDamageConfig(), []);
 	const presetCard = useMemo(() => presetEncounterCard(encounter), [encounter]);
-	const zone = useMemo(() => zoneConfig(encounter), [encounter]);
 
 	const [advancedOpen, setAdvancedOpen] = useState(false);
 
@@ -91,8 +92,6 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 					<ConnectedNumberField key={config.id} modObject={encounter} config={config} />
 				))}
 				execute={showExecuteProportion && execute.map(config => <ConnectedNumberField key={config.id} modObject={encounter} config={config} />)}
-				zone={<ConnectedChoiceField modObject={encounter} config={zone} />}
-				areaTypes={<AreaTypesPicker encounter={encounter} />}
 				preset={
 					showDamage && (
 						<div className="flex w-full flex-col gap-1">
@@ -103,9 +102,11 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 				}
 				allies={
 					player.canEnableTargetDummies() &&
-					!player.getPlayerSpec().isHealingSpec && <ConnectedNumberField modObject={host.sim.raid} config={allies} />
+					!player.getPlayerSpec().isHealingSpec &&
+					showAllies && <ConnectedNumberField modObject={host.sim.raid} config={allies} />
 				}
 				minBaseDamage={player.getPlayerSpec().isTankSpec && <ConnectedNumberField modObject={encounter} config={minBaseDamage} />}
+				conditions={<EncounterConditions />}
 				targetInputs={<EncounterOptions encounter={encounter} />}
 				onAdvancedClick={() => setAdvancedOpen(true)}
 			/>

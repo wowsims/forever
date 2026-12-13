@@ -36,9 +36,9 @@ func (paladin *Paladin) registerSealOfRighteousness(_ int32, rank *spelldata.Spe
 	judgementConfig := spelldata.SpellConfig(&paladin.Unit, judgeRank, spelldata.Melee(core.ProcMaskRangedSpecial), spelldata.RemoveFlags(core.SpellFlagAPL))
 	judgementConfig.ClassSpellMask = SpellMaskJudgementOfRighteousness
 	judgementConfig.BonusCoefficient = judgeDamage.Coeff()
-	judgementConfig.DirectVariance = judgeDamage.DirectVariance()
+	judgementConfig.BonusVariance = judgeDamage.BonusVariance()
 	judgementConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, judgeDamage.Average(), spell.OutcomeRangedHitAndCrit)
+		spell.CalcAndDealDamage(sim, target, judgeDamage.Roll(sim), spell.OutcomeRangedHitAndCrit)
 	}
 	judgement := paladin.RegisterSpell(judgementConfig)
 
@@ -66,7 +66,7 @@ func (paladin *Paladin) registerSealOfRighteousness(_ int32, rank *spelldata.Spe
 			baseDamage := value/100*mh.SwingSpeed*hand +
 				coefficient*(spell.BonusDamage(attackTable)+target.PseudoStats.SchoolBonusSpellDamage[stats.SchoolIndexHoly])
 			result := spell.CalcDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialCritOnly)
-			dealAfterBatch(sim, spell, result)
+			paladin.dealAfterBatch(sim, spell, result, nil)
 		},
 	}
 	procSpell := paladin.RegisterSpell(procConfig)

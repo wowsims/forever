@@ -57,6 +57,15 @@ var EnchantProcs = []EnchantProc{
 		Source: "observed",
 	},
 	{
+		EnchantID: 912,
+		SpellID:   13907,
+		Kind:      RatePPM,
+		Value:     1.2, // TODO: Tell procs per minute from a flat chance per hit; EV-0277's weapons from 1.8 s to 2.7 s fit both.
+		Reason: "Demonslaying: 13907 states no proc chance; fitted over the landed melee hits on demons of six " +
+			"wearers, each demon counted from after its first proc; a log fit not yet validated (EV-0277)",
+		Source: "observed",
+	},
+	{
 		EnchantID: 1894,
 		SpellID:   20005,
 		Kind:      RatePPM,

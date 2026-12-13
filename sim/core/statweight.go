@@ -328,7 +328,14 @@ func computeStatWeights(swcr *proto.StatWeightsCalcRequest) *proto.StatWeightsRe
 	if err != nil {
 		return &proto.StatWeightsResult{Error: err}
 	}
-	return result.ToProto()
+	// A dropped metric's EPs were not measured, so they read 0. Its weights were, and stay.
+	for _, metric := range swcr.DroppedMetrics {
+		values, _ := statWeightTargetValues(result, swcr.EpReferenceStat, swcr.HpsReferenceStat, metric)
+		values.EpValues, values.EpValuesStdev = NewUnitStats(), NewUnitStats()
+	}
+	weights := result.ToProto()
+	weights.DroppedMetrics = swcr.DroppedMetrics
+	return weights
 }
 
 func calcStatWeights(swcr *proto.StatWeightsCalcRequest) (*StatWeightsResult, *proto.ErrorOutcome) {

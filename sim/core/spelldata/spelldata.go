@@ -91,8 +91,8 @@ type Spell struct {
 	// effect, so this is zero unless an override fills it.
 	FlatThreat float32
 
-	// An area bonus from an override: AreaGroup ids (any counts), amount and duration factors.
-	AreaBonusGroups                        []int32
+	// An area bonus from an override: proto.AreaType numbers (any counts), amount and duration factors.
+	AreaBonusTypes                         []int32
 	AreaMultiplier, AreaDurationMultiplier float32
 
 	// A factor against some targets from an override, read through VersusBonus: the effect whose base
@@ -211,10 +211,10 @@ type Effect struct {
 	// keeps the answer the same for an effect whose spell the store does not carry.
 	BaseLevel, MaxLevel int16
 
-	// EffectVariance, the full width of the roll: a spell-school hit or a heal lands within
-	// Variance/2 of its whole amount, power included (DirectVariance). Any other effect rolls
-	// |BasePoints| * Variance/2 either side of the base points, a physical hit rounded to a whole
-	// number, plus the per-level gain (Min, Max). Zero on an effect that does not roll.
+	// EffectVariance, the full width of the roll: every effect rolls |BasePoints| * Variance/2 either
+	// side of the base points, plus the per-level gain (Min, Max), and a spell-school hit or a heal
+	// also rolls the power it adds by Variance/2 either side, apart (BonusVariance). Zero on an effect
+	// that does not roll.
 	Variance float64
 
 	// EffectBonusCoefficient and BonusCoefficientFromAP: the share of spell power and attack power the

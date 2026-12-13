@@ -1,0 +1,201 @@
+# EV-0293: Proc rates of the raid weapons of build 71346
+
+- Claim: each weapon below procs at the rate its section gives, priced on each landed hit's weapon base speed. A rate
+  is measured where 5 or more wearers of more than one class give it, a lone-unit rate agrees and its 95% interval is
+  within 10% of it either side. Every other rate is observed. Dreampiercer's logs give no rate.
+- Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006), the reports each section lists. Each
+  count takes the stream of every wearer of its weapon in the report index on 2026-12-11 17:49 UTC.
+- Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC. The reports are other players', so the
+  hotfix each player ran is not recorded
+- Date: 2026-12-09 to 2026-12-11
+- Pull request: #1536
+
+## Method
+
+1. Run EV-0136 §Method as the sweep analyzer runs it (`analyze.py` version 21), with the two changes below.
+2. Count a proc that kills its target with the hit that rolled it. Version 21 leaves it out with that hit.
+3. Count paladins. On Wyr'raendor, the Rotcleaver and Abysswalker Greathammer, the only weapons paladins share with
+   other classes, their chance per hit reads within 3% of the others'.
+4. Leave out feral druids' swings, which roll on the paw's speed.
+
+The scripts and results are in `requests/forever-raid-ppm-census-1211` in the log parser's folder.
+
+## Vis'kag the Bloodletter (17075)
+
+- Proc: weapon proc 1305394 (Fatal Wound)
+- Rate: 0.95 PPM, measured
+
+2,948 procs on 71,767 rolling hits, 33 wearers, 43 runs: all hits 0.94 [0.90, 0.99]. Measured: two lone-unit rates
+agree, 33 wearers of three classes. One-hand white 0.83 [0.78, 1.24] (under 5 wearers: the interval is about the
+per-wearer range), 60 procs on 1,659 lone units, 3 wearers. Dual-wield white 0.77 [0.67, 0.86], 511 procs on 15,205 lone
+units, 30 wearers. Specials 1.01 [0.90, 1.11], 383 procs on 8,710 lone units, 28 wearers. Direct: window [-10, 100] ms,
+median 0 ms. Reports from 2026-12-09 to 2026-12-11.
+
+| Class   | Wearers | Procs |   Hits |
+| ------- | ------: | ----: | -----: |
+| Warrior |      17 | 1,708 | 40,278 |
+| Rogue   |      14 | 1,093 | 27,876 |
+| Hunter  |       2 |   147 |  3,613 |
+
+Reports: 1aDTAnKBgHrM8ck7; 3QKV2YJDMXhaN7Hv; 3rmLbAfRBzvaXyNT; 6H7PVXnzK9yd43Yb; 6a2AYNPjMvtQ8GxH; 89RY3taFH6CbTXN4;
+8c93VvCwMrkjDTFy; 9tpDMrKPkfQGLFcn; AC91t6pYQWqVxPvd; AxWXrcRPZFpdT2jn; DcGLCYwhQ6r4Ptm1; F2arLJX4vxQDyCMR;
+FVRx8AZQLmMGcqwg; GWmBJ3L9ADYMcvZp; GxtP2YcDNgRZ8BLv; HLz4vT16hpNB2Gk3; HMwfxcB1bqzYQ9Fd; HR7zTb6QDqCxFfYg;
+J1pK6ZARvbmHXWak; JtpWNz71jxAMqhdD; MGfAn7jvXgTKDQPw; Mw9ghRfXF18rqjWN; TAk496yCNtQGYd28; VBQMFGy6JL2cm3hv;
+Wqn42ZkHaMyJvGfj; Xt1zL9jgPm4aMhc6; cHBYQgMrGDVPk9F4; cdhpN4mB7X1g2Wka; g6Jk7qHhpFrGtCf3; hA2aBrzYxFHCWMqc;
+hqGgkfwYcQ7AXjvd; j13LtpKDHCcxWrAG; jAtaVryKJXgz2vc6; mNznbvtW1RPL23rg; mdtTH3MWJCLarkfq; nVrXBJKTD9WdcAya;
+qhLcQmHwtaTWk7Fx; r21jDBzhcA8XgyKk; rTQNyYFa4VcLBvjC; tGxwDKXcd86hyHaM; vqQHwzjLDGcK9xBJ; yh3mgdxG9DWTzprH;
+zHPBJqQLgWnm8t91.
+
+## Wyr'raendor, the Rotcleaver (278217)
+
+- Proc: weapon proc 1306622 (Rotcleaver), which also hits the target's nearest ally
+- Rate: 2 PPM, measured
+
+9,570 procs on 84,401 rolling hits, 69 wearers, 96 runs: all hits 2.00 [1.97, 2.03]. Measured: the lone-unit rate
+agrees, 69 wearers of four classes. One-hand white 2.02 [1.88, 2.15], 1,498 procs on 13,089 lone units, 67 wearers.
+Specials 2.21 [1.26, 3.17], 12 procs on 96 lone units, 7 wearers. Direct: window [-10, 100] ms, median 0 ms. Reports
+from 2026-12-09 to 2026-12-11.
+
+Rotcleaver hits two targets: 13,730 damage events make 9,570 procs, as the second hit lands within 50 ms of the first.
+
+| Class   | Wearers | Procs |   Hits |
+| ------- | ------: | ----: | -----: |
+| Shaman  |      39 | 5,988 | 53,306 |
+| Paladin |      26 | 3,527 | 30,641 |
+| Warrior |       3 |    44 |    340 |
+| Hunter  |       1 |    11 |    114 |
+
+Reports: 1RDf9KgqmZp7jPVT; 1Tr8AwhfH6DK9Y7V; 2F6pvnjHcmf37yTX; 4X3WkpcRvh6rZN1m; 62YQZtFrjmDqf7dR; 6CtkZmRrGa79dKJ1;
+7AXtH49JTkyZr3B6; 7T8Kb4RPa6QFHmkX; 8RZQBrvwnDMAX1dP; 8dftKa9GWrvHR3Ty; 9DqxMNpj8KaXBF7V; 9vFdGaLZ2my6Kbjf;
+A4tZP6MLWfxDqCBT; BnrDdQtaN4bp7LGj; CqtrJ96jgfAw1WbN; CvKyzrh178MnTNaL; D7N6aMw14PmgWbyJ; DAFaNkhx6Rb1BHdw;
+DWYHyVqmhb7XvjtN; Dgb9VtPhHZ7j32B6; FCtwVk1YTmcfrhQp; FHrJzL2NPkVgmbw9; FbpQgdnY9NB3P8Hw; Fmxdfn7QcPGX6LHM;
+GBy2RdvFxtpKLhwT; GZ3TMH41at7wCzDF; HNJb4j7Dg1nvzX8t; HfCbjgc7z63pkm1K; Hz7K3J9GbPhwMqmL; JfdVcPzRYgTQBav8;
+JtjFxmH37gRvpwAM; K2nYDPtr6XFMGd8w; KQtwyrTYJRHzxF9M; KmzMDPpNt6QxJwbC; L3fh9Qb2xYZkNvmT; LbKhJr8AfpVtQNWa;
+LjZQJDBtaK713fN4; LzyC8d6rVmhXG91B; MWRhK8GH1ynQP73a; MbQFXzDLTH8rcW7q; Nfx3JWTgrvw4cHmq; NhAzd8acDm7rgYpv;
+P23JYGmVhajzqrXA; PCjLa7mXprFKVWJN; PKG1QBXtmr6k2WgD; PTMVLwX6bgkZ9jJK; PaQKhtpmr1ARk84f; PbCY9dNMTAk6R41H;
+Q8d32LGzfyR4kgHw; QMWJY8CtFwz9Vayp; QWykMtDZpxXTcK9R; R8NcYdgJZxGTXPH4; RA29Vdrxzf7yNBat; TMxwQknKXAbyRWgZ;
+TZrhzwPKmdQypb8v; TdDAVBt6c1Cwv3Pj; TgKxyBJnY68wFQt7; VGr1qAcaP46wb2BQ; WdZMv2ktDBPXQfnL; WrvXTCHVL3yGK1xA;
+WxvXmnFc4rqHACBh; XWmZRFH2NMK4aQ6Y; YQZBF7MpW3PAa82K; YVA4xBXhrc2JMpka; Yxm3PMyTz8dJWvZh; a3pdKmq2tcrY9MGR;
+at6GY9mVXj7RMZhH; c8b7C9PmAKTBzXyN; cT7XtnwZrmvL9D8W; chV1N3trYHgbTqwD; dL2zHXfDh84QjxCV; dMGJqQmCVb8A4fka;
+dqvxmWkXfHgFPtyD; f9jZCyhYQgMLkav2; fj8qbFyKn4P3RhcW; gYXf1jmc4WLqzyHA; gmZ68yFKacnRzd2k; h46jbpQVA7LfqrwD;
+hjJHKBbWx6GwMk7g; jKRD16XJB43Zz7C9; jTGWxZhNmCwVLz83; jtJVX9rcWn3GAb7w; m4ZfLBkwJXtrd3Qb; pKDAmkXzZhfa6jLN;
+q4zVYtfbGCx81ncN; r4waVDM89m1QvWtT; rH3ZJYK6NQbCtL1D; rgGXkcn9fTRK3LaP; rhamF4XvwCdKVAf7; t7r8FYa4c2Tvzdkb;
+tzXpRf3cxQYL2ab7; wjf1LvM3KaAyBgD9; xgqZCnKNbRQ8kfP4; xhYLvbN8A1CnFft7; xyRmDMGpAZ6C9t23; y7zwF9TbN6MZ81xR.
+
+## Eskhandar's Left Claw (18202)
+
+- Proc: weapon proc 22639 (Eskhandar's Rake)
+- Rate: 2.1 PPM, observed
+
+4,076 procs on 78,078 rolling hits, 52 wearers, 68 runs: all hits 2.08 [2.01, 2.16]. Observed: every wearer holds it in
+the off hand, so no one-hand or specials rate checks it. The dual-wield white rate reads low by its hand labels.
+Dual-wield white 1.92 [1.83, 2.02], 2,197 procs on 45,588 lone units, 52 wearers. Direct: window [-11, 100] ms, median 0
+ms. Reports from 2026-12-09 to 2026-12-11.
+
+| Class   | Wearers | Procs |   Hits |
+| ------- | ------: | ----: | -----: |
+| Rogue   |      28 | 2,297 | 45,370 |
+| Warrior |      15 | 1,372 | 24,593 |
+| Hunter  |       9 |   407 |  8,115 |
+
+Reports: 2AMad7F9zJrh6TV1; 2whxZ6WbLy1DaA9t; 2ynvNqLPp9BDMgVb; 36YcTDpMjQrvbBy4; 3Cw6b2fLzNZHqrDR; 3TmBYd9WfFzgXRD6;
+3YTM9RnLjJCgXthB; 4DmfxaACqpnMTR7d; 7AXtH49JTkyZr3B6; 7YC26kmjDHpzygn8; 7YKmX8Q6qnL1d93Z; 8kAD9bvz4QnT6x3p;
+AmtfGKWDBPNXavx7; BNH7tgLw9bv3xXAK; CFV23aWMRrxPX86z; CNPvaLn8Y49hV7MG; CZF47KRafdzDWTV1; D9NtLr6MfkHw7cPx;
+JAyMagdVT8FDvm6f; Jc28rQDgzdZAWkxy; Jx4TtZ1Lfa7VjXDw; KTPW6BxQm8JMVCqZ; L6rpVbD78vJXNB1Q; LJVM1wpCQamzd7jA;
+Lf2dHYWp4km3GR1J; LzWhdjHqkBamPR38; N98Tdz4AaD6B7PrC; PGDZrfm3XQbkNjcH; Q7FgWfw6KkjzMbd1; QGxnNPpWYM3t7DcR;
+QRWGh6YH2wgp9vjc; Rf9HJA7MX6mxgajy; T2jNKpAPWZQMYmb1; TdDAVBt6c1Cwv3Pj; WHCVva4kAGq6z9XN; X3gWjNRbzxBtYwJF;
+X67mywPJ3r9ZTFaD; XN1WMvKxytBgRHpG; Xnf9PkrFyM4K7Vbv; XrANH2k3xCgVzdZW; YRQyaAZMNw4Tz9Jv; Z1QnLkj97RD8wdCm;
+aZHMdbKvj2f9XyQc; abB74g23MD9NFhkW; bJKzN2AmTfLBd1X7; bga6zLJkKAP3mGqp; bjTq62YpdBf7JAxn; bndrAYFpVJa78gcX;
+dFk3JgazTqcNPfrH; dN7Qqk6C8GFhHTYB; djg6MCnxVcrmz4y7; gVLrZnX4ty7wm3HJ; jT9dMDzcKFX3mVRq; jTbB8thdWf3mPQR6;
+mZfKBpqb6QjcAwk8; mzyW91jakHt3wXfV; nN2xGva1RWHrgVyp; nYM6HZpWrLQq9zKT; ntbcHPTWMQF1p8x9; pRYDcwNByH4vXh3T;
+qF2r6Ldva9ZxNKjW; qdQP4KvTFnyg67DY; rPwYhLWqvmt8BacM; raTfLZkJ7KWC1H8A; rqDR3wM2cQhVk4Gm; w6QkN7LRFJCG3c8y;
+x2DkFG3b6aQwnZtM; xPzyNFp23L97cGrt.
+
+## Eskhandar's Right Claw (18203)
+
+- Proc: weapon proc 22640 (Eskhandar's Rage)
+- Rate: 1.5 PPM, observed
+
+236 procs on 6,381 rolling hits, 4 wearers, 4 runs: all hits 1.48 [1.22, 1.69] (under 5 wearers: the interval is about
+the per-wearer range). Observed: 4 wearers. One-hand white 1.54 [0.96, 1.98] (under 5 wearers: the interval is about the
+per-wearer range), 48 procs on 1,249 lone units, 3 wearers. Dual-wield white 0.32 no interval, 1 proc on 126 lone units,
+1 wearer. Specials 1.58 [1.45, 1.84] (under 5 wearers: the interval is about the per-wearer range), 43 procs on 1,086
+lone units, 4 wearers. Direct: window [-17, 100] ms, median 0 ms. Reports of 2026-12-11.
+
+| Class   | Wearers | Procs |  Hits |
+| ------- | ------: | ----: | ----: |
+| Warrior |       3 |   203 | 5,703 |
+| Rogue   |       1 |    33 |   678 |
+
+Reports: DnpyCNzB3jxmQK7d; pgZm4RbCjtc7rdw3; qCXvZjFaBVPR4M2T; y6rNfZCYahAVpBPG.
+
+## Yjn'raathma, Sword of the Still Wind (278224)
+
+- Proc: weapon proc 1306933, a missile (30 yd/s)
+- Rate: 2.05 PPM, observed
+
+2,316 procs on 26,244 rolling hits, 5 wearers, 11 runs: all hits 2.04 [1.96, 2.10]. Observed: its travel window passes
+400 ms, so no lone-unit rate checks it. One-hand white 1.61 no interval, 17 procs on 244 lone units, 1 wearer.
+Dual-wield white 0.96 [0.42, 2.77] (under 5 wearers: the interval is about the per-wearer range), 4 procs on 96 lone
+units, 4 wearers. Specials 2.19 [0.00, 2.56] (under 5 wearers: the interval is about the per-wearer range), 39 procs on
+410 lone units, 3 wearers. Travel: the proc lands a median 136 ms after its hit, 98th percentile 622 ms. Window [-20,
+632] ms. Reports from 2026-12-09 to 2026-12-11.
+
+| Class   | Wearers | Procs |   Hits |
+| ------- | ------: | ----: | -----: |
+| Rogue   |       3 | 1,566 | 17,454 |
+| Warrior |       2 |   750 |  8,790 |
+
+Reports: 36YcTDpMjQrvbBy4; 86rhfTNnBgFGRJdv; G3zXZY1p2H8TF4Lq; LVn1CpzAJcBZqGwj; N6GrHCvnqBQ4PKfW; PnzBbcYa2Wpj47NR;
+RJzQWtFX8yCr6vTG; p8DN93YVLxAfzrKv; qF2r6Ldva9ZxNKjW; wh2Akb4ayPgFrnQR; ymdwhV4ZQH6XckzA.
+
+## Secare'alas, Edge of Shattering Skies (278461)
+
+- Proc: weapon proc 1307696 (Skyshatter)
+- Rate: 3.1 PPM, observed
+
+171 procs on 2,079 rolling hits, 1 wearer, 1 run: all hits 3.08 with no interval (one wearer). Observed: one wearer. No
+lone-unit rate applies. Reports of 2026-12-09.
+
+| Class | Wearers | Procs |  Hits |
+| ----- | ------: | ----: | ----: |
+| Rogue |       1 |   171 | 2,079 |
+
+Reports: r6KTLdhcAPHMYGaw.
+
+## Hexcalibur (278661)
+
+- Proc: weapon proc 1308843, a buff on the wearer
+- Rate: 1.95 PPM, observed
+
+3,267 procs on 31,226 rolling hits, 17 wearers, 24 runs: all hits 1.96 [1.91, 2.02]. Observed: every wearer is a
+paladin, so no other class checks the paladins' count. One-hand white 1.76 [1.49, 2.09], 92 procs on 981 lone units, 16
+wearers. Direct: window [-20, 100] ms, median 0 ms. Reports from 2026-12-09 to 2026-12-11.
+
+| Class   | Wearers | Procs |   Hits |
+| ------- | ------: | ----: | -----: |
+| Paladin |      17 | 3,267 | 31,226 |
+
+Reports: 3nV8LKmHMNrCAwPh; 4WHDZgb8vyk9p6mP; 8hgwRnYmzv3PLba9; AVTZgwy1GdkJqWP3; CNmdtLGBz9MjPyHc; ChdGqaF9XDWBxRmH;
+HhMzpGRmBF9wvr1k; KnzwRBGQjFAPZahg; L3HY2c4bzBtWpjVv; Qam7zwDjpNh82xWZ; RCGyHxb7ZTXarBgV; TPpJ9mrMcHGzb4Qj;
+YnFwDMAaqPBJZhrX; ZC1LYnmqVv9MPKNA; ZdTAmcKBayvQ2Yw7; Ztc284mYaHJ1fypG; b1WxfVPN3GHDhm6Y; gNqBbMCJXpxd2z36;
+hxVKWr2Cnmk9DYj6; pzq1raFVAcQ8yTvN; qK7VN1Fb3gcPC9DZ; rKbzcpZgYV2P3FvA; rPGHQb6wDpz7g2cv; yMjkGQBY1aKr4ngw.
+
+## Dreampiercer (278202)
+
+- Proc: weapon proc 16908 (Dispel Magic)
+- Rate: none
+
+No Dispel Magic event of its druid wearers is a landed hit. Of their damage events 371 read as a miss, 25 as immune and
+2 as another kind, beside 68 dispel events. Counted on those events it reads 0.12 PPM [0.10, 0.16] on 30 wearers who are
+not feral druids (164 procs on 26,569 hits). On feral druids' paw swings it reads 0.06 to 0.09. Both are far under every
+other weapon of these raids. That fits logs that hold only the procs that missed or removed a buff, so they give no
+rate.
+
+Reports: 1FykYfPtRpAjLNwH; 1pj2HF87TfzQBayc; 2z1xbFgaBNJMmq6G; 3zPfYr4CaK1cRjhF; 4NYqJ7LRjAKcm2yk; 6dzxnVX8bFaqhjGZ;
+6rzDFxhRfCY4y7Gt; 6tvaVNxw1QYfTAdk; 9Y2kvG3pWzbx1C6H; CBPQjxNfVWHTh7nD; CWdQt7DJfYzAmv2a; Dgb9VtPhHZ7j32B6;
+GZ3TMH41at7wCzDF; HT3XFCmtPjnxp7yZ; HYKPQ3R67nzTFg8C; J6zGgAwBq7MxPV4Y; JQX3fV94qanBKkFN; LX2TPVMnKjCBcYtR;
+McmTGLWg6ZhRBdjx; NKbFLRaAhtVQjp3W; Nfx3JWTgrvw4cHmq; P3TXpyCgRLWJZq68; PbCY9dNMTAk6R41H; TAvVHaPhgXbmZdGD;
+V9JcQwzrY7fMdTXt; YXTy8qQfBcv1NMzW; abB74g23MD9NFhkW; bP2JYjWpkXBdHG4h; bX3PQMDZNAqc72ap; jQ7H1tgZX9PdRD2q;
+kpNFKw6h4yZGWTRC; nQ79aP2zfTtq8cMY; ndcVkMGwmARy37TD; ptwBX79vrD13mPf8; q186nNbrhFTQvcpZ; qFwn1Zmc9d76jTRH;
+qgmb6FX8ZArdp1PK; vbD4yPLxNXnQM3Vk; y63KT2NRbJqYFtD7.

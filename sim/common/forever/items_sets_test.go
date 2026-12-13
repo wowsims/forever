@@ -705,10 +705,9 @@ func TestSetBonusOnlyTheItemSwapSetCompletesListsNothingOnTheSheet(t *testing.T)
 func TestKroldokBattlegearHealsOnBlocks(t *testing.T) {
 	proc, healRow := spelldata.MustFind(1324298), spelldata.MustFind(1324296)
 	heal, stronghold := healRow.HealEffect(), healRow.EffectN(2).BasePoints
-	spread := heal.Average() * heal.DirectVariance() / 2
-	if proc.ICD() <= 0 || spread <= 0 || stronghold <= heal.Average()+spread {
+	if proc.ICD() <= 0 || heal.Max() <= heal.Min() || stronghold <= heal.Max() {
 		t.Fatalf("1324298 rests %v and 1324296 heals %v to %v, %v in Strongholds and Cities; want a cooldown, a spread and a larger flat amount",
-			proc.ICD(), heal.Average()-spread, heal.Average()+spread, stronghold)
+			proc.ICD(), heal.Min(), heal.Max(), stronghold)
 	}
 
 	for _, tc := range []struct {
@@ -716,7 +715,7 @@ func TestKroldokBattlegearHealsOnBlocks(t *testing.T) {
 		areas    []proto.AreaType
 		min, max float64
 	}{
-		{"outside Strongholds and Cities", nil, heal.Average() - spread, heal.Average() + spread},
+		{"outside Strongholds and Cities", nil, heal.Min(), heal.Max()},
 		{"in Strongholds and Cities", []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities}, stronghold, stronghold},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -939,9 +938,8 @@ func TestChainOfTheScarletCrusadeLightsMeleeHits(t *testing.T) {
 	}
 }
 
-// Deathbone Guardian's 5-piece 1213289 lowers the chance for the wearer's attacks to be dodged and to be
-// parried by the percent each of its effects states.
-func TestDeathboneGuardianLowersDodgeAndParry(t *testing.T) {
+// Deathbone Guardian's 5-piece 1213289 gives the expertise its effect states.
+func TestDeathboneGuardianGivesExpertise(t *testing.T) {
 	row := spelldata.MustFind(1213289)
 	pieces := map[proto.ItemSlot]int32{
 		proto.ItemSlot_ItemSlotWaist: 14620, proto.ItemSlot_ItemSlotFeet: 14621, proto.ItemSlot_ItemSlotHands: 14622,
@@ -954,14 +952,12 @@ func TestDeathboneGuardianLowersDodgeAndParry(t *testing.T) {
 	five := expertise()
 	delete(pieces, proto.ItemSlot_ItemSlotChest)
 	got := five - expertise()
-	for _, i := range []int{1, 2} {
-		want := -row.EffectN(i).BaseValue()
-		if want <= 0 {
-			t.Fatalf("effect %d of 1213289 lowers nothing", i)
-		}
-		if math.Abs(got-want) > 1e-9 {
-			t.Errorf("the fifth piece lowers the chance to be dodged and parried by %v%%, want effect %d's %v%%", got, i, want)
-		}
+	want := row.Effect(dbcenums.A_MOD_EXPERTISE, 0).BaseValue()
+	if want <= 0 {
+		t.Fatalf("1213289 states %v%% expertise, want some", want)
+	}
+	if math.Abs(got-want) > 1e-9 {
+		t.Errorf("the fifth piece gives %v%% expertise, want the row's %v%%", got, want)
 	}
 }
 
@@ -1330,5 +1326,44 @@ func TestDefiasEnforcersGarbCritsOffEitherHand(t *testing.T) {
 				t.Errorf("the buff adds %v%% crit, want effect %d's %v%%", got, tc.effect, want)
 			}
 		})
+	}
+}
+
+// Spirit of Eskhandar's 3-piece 1314828 gives its critical strike chance twice at night, which the stats sheet
+// lists by day too.
+func TestSpiritOfEskhandarDoublesItsCritAtNight(t *testing.T) {
+	row := spelldata.MustFind(1314828)
+	pieces := setPieces(map[proto.ItemSlot]int32{
+		proto.ItemSlot_ItemSlotNeck: 18205, proto.ItemSlot_ItemSlotBack: 18204, proto.ItemSlot_ItemSlotMainHand: 18203,
+	})
+	two := setPieces(map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotNeck: 18205, proto.ItemSlot_ItemSlotBack: 18204})
+	crit := func(equipment *proto.EquipmentSpec, time proto.AreaType) float64 {
+		_, character := itemWearerIn(t, proto.Class_ClassWarrior, equipment, time)
+		// Read before FillPlayerStats, which takes the set bonus auras off again.
+		critPercent := character.GetStat(stats.PhysicalCritPercent)
+		playerStats := &proto.PlayerStats{}
+		character.FillPlayerStats(playerStats)
+		listed := slices.ContainsFunc(playerStats.VersusEffects, func(effect *proto.VersusEffect) bool {
+			return core.ProtoToActionID(effect.Source) == core.ActionID{SpellID: row.ID} && effect.Kind == proto.VersusEffectKind_VersusEffectKindEffect &&
+				effect.Multiplier == float64(row.AreaMultiplier) && slices.Equal(effect.AreaTypes, []proto.AreaType{proto.AreaType_AreaTypeNight})
+		})
+		if listed != (equipment == pieces) {
+			t.Errorf("%v: the stats sheet lists the night factor: %v, want it with three pieces alone", time, listed)
+		}
+		return critPercent
+	}
+
+	base := row.EffectN(1).BasePoints
+	for _, tc := range []struct {
+		time proto.AreaType
+		want float64
+	}{
+		{proto.AreaType_AreaTypeUnknown, base},
+		{proto.AreaType_AreaTypeDay, base},
+		{proto.AreaType_AreaTypeNight, 2 * base},
+	} {
+		if got := crit(pieces, tc.time) - crit(two, tc.time); math.Abs(got-tc.want) > 1e-9 {
+			t.Errorf("%v: the third piece adds %v%% crit, want %v%%", tc.time, got, tc.want)
+		}
 	}
 }

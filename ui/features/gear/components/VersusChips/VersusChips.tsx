@@ -1,3 +1,4 @@
+import { useToggleCondition } from '@features/encounter/hooks/useToggleCondition';
 import type { VersusEffect } from '@generated/proto/api';
 import { type AreaType, CreatureFamily, type Target } from '@generated/proto/common';
 import type { UIItem } from '@generated/proto/ui';
@@ -6,20 +7,27 @@ import { translateCreatureFamily, translateMobType } from '@i18n/localization';
 import { useSim } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { targetMobType } from '@sim/proto/target';
-import { Pill } from '@ui-kit/Pill';
+import { encounterAreaTypes, isTerrain } from '@sim/raid/encounter';
+import { PillButton } from '@ui-kit/Pill';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
-import { Fragment, useId } from 'react';
+import { Fragment, useId, useState } from 'react';
 import { useStore } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
 
+import { hasHover } from '../../../../shared/pointer';
 import {
 	chipLabel,
-	chipName,
+	conditionName,
 	itemVersusChips,
 	namesVersus,
+	toggleHint,
+	VERSUS_PRESSED,
 	VERSUS_TONES,
 	type VersusChip,
+	type VersusCondition,
 	versusEffectFactor,
 	versusEffectValues,
+	type VersusState,
 	versusStatLines,
 } from '../../model/versus_state';
 
@@ -42,7 +50,11 @@ const valueLines = (chip: VersusChip, item: UIItem, versusEffects: ReadonlyArray
 };
 
 const reasonLine = (chip: VersusChip, targets: ReadonlyArray<Target>): string => {
-	if (chip.kind === 'area') return i18n.t(`gear_tab.versus.${chip.state === 'on' ? 'active_area' : 'inactive_area'}`, { area: chipName(chip) });
+	if (chip.kind === 'area') {
+		return i18n.t(`gear_tab.versus.${chip.state === 'on' ? 'active' : 'inactive'}_${isTerrain(chip.value) ? 'area' : 'setting'}`, {
+			area: conditionName(chip),
+		});
+	}
 	if (chip.state === 'partial') return i18n.t('gear_tab.versus.active_some', { matched: chip.matched, total: chip.total });
 	if (!targets.length) return i18n.t('gear_tab.versus.no_targets');
 	const listed =
@@ -58,10 +70,12 @@ export interface VersusChipsViewProps {
 	areaTypes: ReadonlyArray<AreaType>;
 	/** The sim's factors for the worn items, matched to `item` by id. An item not worn has none. */
 	versusEffects: ReadonlyArray<VersusEffect>;
+	onToggle: (condition: VersusCondition, state: VersusState) => void;
 }
 
-export const VersusChipsView = ({ item, targets, areaTypes, versusEffects }: VersusChipsViewProps) => {
+export const VersusChipsView = ({ item, targets, areaTypes, versusEffects, onToggle }: VersusChipsViewProps) => {
 	const tooltipId = useId();
+	const [openId, setOpenId] = useState<string>();
 	const chips = itemVersusChips(item, targets, areaTypes);
 	if (!chips.length) return null;
 
@@ -69,33 +83,40 @@ export const VersusChipsView = ({ item, targets, areaTypes, versusEffects }: Ver
 		<span className="relative z-1 flex flex-wrap gap-1">
 			{chips.map((chip, index) => {
 				const id = `${tooltipId}-${index}`;
-				const name = chipName(chip);
+				const name = conditionName(chip);
 				const values = valueLines(chip, item, versusEffects);
 				const reason = reasonLine(chip, targets);
+				const hint = toggleHint(chip, chip.state);
 				const title =
-					chip.kind === 'area'
-						? i18n.t('sidebar.character_stats.versus.in_area', { area: name })
-						: i18n.t('sidebar.character_stats.versus.against', { target: name });
+					chip.kind !== 'area'
+						? i18n.t('sidebar.character_stats.versus.against', { target: name })
+						: isTerrain(chip.value)
+							? i18n.t('sidebar.character_stats.versus.in_area', { area: name })
+							: name;
 				return (
 					<Fragment key={`${chip.kind}-${chip.value}`}>
-						<Pill
+						<PillButton
 							tone={VERSUS_TONES[chip.state]}
 							size="xs"
 							rounded="xs"
-							tabIndex={0}
-							className="ui-versus-chip cursor-pointer focus-visible:focus-ring"
+							className="ui-versus-chip"
+							aria-pressed={VERSUS_PRESSED[chip.state]}
+							// A tap opens the tooltip, so without hover only a tap on the open chip toggles.
+							onClick={() => (hasHover() || openId === id) && onToggle(chip, chip.state)}
 							data-state={chip.state}
 							aria-describedby={`${id}-text`}
 							testId="gear-versus-chip"
 							{...tooltipAnchorProps(id)}>
 							{chipLabel(chip)}
-						</Pill>
+						</PillButton>
 						<span id={`${id}-text`} className="sr-only">
-							{[...values, reason].join('. ')}
+							{[...values, reason, hint].join('. ')}
 						</span>
 						<Tooltip
 							id={id}
 							align="start"
+							staysOnClick
+							onOpenChange={open => setOpenId(current => (open ? id : current === id ? undefined : current))}
 							content={
 								<div className="flex flex-col gap-1">
 									<span className="font-semibold">{title}</span>
@@ -103,6 +124,7 @@ export const VersusChipsView = ({ item, targets, areaTypes, versusEffects }: Ver
 										<span key={at}>{line}</span>
 									))}
 									<span className="text-muted">{reason}</span>
+									<span className="text-muted">{hint}</span>
 								</div>
 							}
 						/>
@@ -120,9 +142,13 @@ export interface VersusChipsProps {
 const ConnectedVersusChips = ({ item }: VersusChipsProps) => {
 	const sim = useSim();
 	const targets = useStore(sim.store, state => state.encounter.targets);
-	const areaTypes = useStore(sim.store, state => state.encounter.areaTypes);
+	const areaTypes = useStore(
+		sim.store,
+		useShallow(state => encounterAreaTypes(state.encounter)),
+	);
 	const { versusEffects } = usePlayerStore('currentStats');
-	return <VersusChipsView item={item} targets={targets} areaTypes={areaTypes} versusEffects={versusEffects} />;
+	const toggle = useToggleCondition();
+	return <VersusChipsView item={item} targets={targets} areaTypes={areaTypes} versusEffects={versusEffects} onToggle={toggle} />;
 };
 
 // The check comes before the store reads, so an item naming nothing adds no subscription to a gear cell or list row.

@@ -95,7 +95,6 @@ export const DefaultPartyBuffs = PartyBuffs.create({
 export const DefaultIndividualBuffs = IndividualBuffs.create({
 	greaterBlessingOfKings: true,
 	greaterBlessingOfWisdom: 1,
-	innervates: 1,
 });
 
 export const DefaultDebuffs = Debuffs.create({

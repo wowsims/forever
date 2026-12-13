@@ -14,7 +14,9 @@ import { HunterSpecs } from '@sim/proto/spec_types';
 import type { CustomSection } from '@sim/spec_config';
 import { getEnumValues } from '@sim/utils/collections';
 
-// The arrows, as the Ammo enum lists them: each value is the arrow's item id, so the icon and the
+import * as Presets from './presets';
+
+// The arrows and bullets, as the Ammo enum lists them: each value is the item id, so the icon and the
 // hover tooltip come from the item. Every ranged weapon is taken to fire them.
 export const AmmoInput = <SpecType extends HunterSpecs>() =>
 	InputHelpers.makeClassOptionsEnumIconInput<SpecType, HunterOptions_Ammo>({
@@ -197,17 +199,24 @@ export const PetSection: CustomSection<Spec.SpecHunter> = {
 };
 
 const isRanged = (player: Player<Spec.SpecHunter>) => player.getSimpleRotation().playstyle !== Playstyle.Melee;
+// A toggle shows only when the playstyle's priority list reads it.
+const readsToggle = (field: keyof typeof Presets.ToggleVariables) => (player: Player<Spec.SpecHunter>) =>
+	field in Presets.playstyleToggles(player.getSimpleRotation().playstyle);
 
-// One simple rotation: the playstyle picks the priority list, the toggles the spells it casts.
+// One simple rotation: the playstyle picks the priority list, the toggles the spells it casts. Picking a playstyle sets
+// the toggles to the values its list gives them.
 export const RotationInputs = {
 	inputs: [
 		InputHelpers.makeRotationEnumInput<Spec.SpecHunter, Playstyle>({
 			fieldName: 'playstyle',
+			setValue: (player: Player<Spec.SpecHunter>, playstyle: Playstyle) =>
+				player.setSimpleRotation({ ...player.getSimpleRotation(), playstyle, ...Presets.playstyleToggles(playstyle) }),
 			label: i18n.t('rotation_tab.options.hunter.playstyle.label'),
 			labelTooltip: i18n.t('rotation_tab.options.hunter.playstyle.tooltip'),
 			values: [
 				{ name: i18n.t('rotation_tab.options.hunter.playstyle.values.turret'), value: Playstyle.Turret },
 				{ name: i18n.t('rotation_tab.options.hunter.playstyle.values.weave'), value: Playstyle.Weave },
+				{ name: i18n.t('rotation_tab.options.hunter.playstyle.values.normal_weave'), value: Playstyle.NormalWeave },
 				{ name: i18n.t('rotation_tab.options.hunter.playstyle.values.melee'), value: Playstyle.Melee },
 			],
 		}),
@@ -221,30 +230,31 @@ export const RotationInputs = {
 			fieldName: 'useAimed',
 			label: i18n.t('rotation_tab.options.hunter.use_aimed.label'),
 			labelTooltip: i18n.t('rotation_tab.options.hunter.use_aimed.tooltip'),
-			showWhen: isRanged,
+			showWhen: readsToggle('useAimed'),
 		}),
 		InputHelpers.makeRotationBooleanInput<Spec.SpecHunter>({
 			fieldName: 'useMulti',
 			label: i18n.t('rotation_tab.options.hunter.use_multi.label'),
 			labelTooltip: i18n.t('rotation_tab.options.hunter.use_multi.tooltip'),
-			showWhen: isRanged,
+			showWhen: readsToggle('useMulti'),
 		}),
 		InputHelpers.makeRotationBooleanInput<Spec.SpecHunter>({
 			fieldName: 'useArcane',
 			label: i18n.t('rotation_tab.options.hunter.use_arcane.label'),
 			labelTooltip: i18n.t('rotation_tab.options.hunter.use_arcane.tooltip'),
-			showWhen: isRanged,
+			showWhen: readsToggle('useArcane'),
 		}),
 		InputHelpers.makeRotationBooleanInput<Spec.SpecHunter>({
 			fieldName: 'useSniper',
 			label: i18n.t('rotation_tab.options.hunter.use_sniper.label'),
 			labelTooltip: i18n.t('rotation_tab.options.hunter.use_sniper.tooltip'),
-			showWhen: isRanged,
+			showWhen: readsToggle('useSniper'),
 		}),
 		InputHelpers.makeRotationBooleanInput<Spec.SpecHunter>({
 			fieldName: 'useHawk',
 			label: i18n.t('rotation_tab.options.hunter.use_hawk.label'),
 			labelTooltip: i18n.t('rotation_tab.options.hunter.use_hawk.tooltip'),
+			showWhen: readsToggle('useHawk'),
 		}),
 		InputHelpers.makeRotationBooleanInput<Spec.SpecHunter>({
 			fieldName: 'useSerpentStingRank9',

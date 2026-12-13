@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, screen, userEvent, within } from 'storybook/test';
 
 import { MultiComboBox } from './MultiComboBox';
 import type { MultiComboBoxProps } from './types';
@@ -85,6 +85,36 @@ export const WithPicks: Story = {
 	},
 };
 export const ManyPicks: Story = { args: { values: MORE_AREAS, value: MORE_AREAS.map(area => area.value) } };
+export const Single: Story = {
+	args: { single: true, values: MORE_AREAS, value: [2] },
+	play: async ({ args, canvasElement }) => {
+		const input = within(canvasElement).getByRole('combobox');
+		await expect(input).toHaveValue('Mountainous');
+		await userEvent.click(input);
+		await userEvent.keyboard('vol');
+		await userEvent.click(await screen.findByRole('option', { name: 'Volcanic' }));
+		await expect(args.onChange).toHaveBeenLastCalledWith([10]);
+		await expect(input).toHaveValue('Volcanic');
+	},
+};
+export const Grouped: Story = {
+	args: {
+		single: true,
+		value: [0],
+		values: [
+			{ name: 'Custom', value: 0 },
+			{ name: 'Hyjal Summit', value: 16597, group: 'Raids' },
+			{ name: 'Southern Peaks', value: 16587, group: 'Raids', nested: true },
+			{ name: 'The Undergrove', value: 16805, group: 'Raids', nested: true },
+			{ name: "Onyxia's Lair", value: 2159, group: 'Raids' },
+			{ name: 'Blackrock Depths', value: 1584, group: 'Dungeons' },
+			{ name: 'Scholomance', value: 2057, group: 'Dungeons' },
+			{ name: 'Warsong Gulch', value: 3277, group: 'Battlegrounds' },
+			{ name: 'Mount Hyjal', value: 616, group: 'Zones' },
+			{ name: 'Winterspring', value: 618, group: 'Zones' },
+		],
+	},
+};
 export const FitOptions: Story = { args: { fitOptions: true, values: MORE_AREAS, value: [1, 2, 7, 11] } };
 export const Disabled: Story = {
 	args: { value: [2, 3, 7], disabled: true },

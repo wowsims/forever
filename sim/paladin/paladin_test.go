@@ -543,6 +543,42 @@ func TestConsecrationCritGivesNoVengeance(t *testing.T) {
 	}
 }
 
+// Libram of the Wild Sky 278278: a Judgement cast at a Beast takes 1306786's time off the cooldown every
+// rank of Holy Strike shares.
+func TestLibramOfTheWildSkyCutsHolyStrike(t *testing.T) {
+	sim, pal, target := paladinWearing(t, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotRanged: 278278})
+	cut := spelldata.MustFind(1306786).EffectN(1).TimeValue()
+	if cut >= 0 {
+		t.Fatalf("1306786 states %v, want a cut", cut)
+	}
+	seal := pal.GetSpell(core.ActionID{SpellID: paladin.SealOfRighteousnessRankMap.Highest().ID})
+	var strikes []*core.Spell
+	for _, spell := range pal.Spellbook {
+		if spell.Matches(paladin.SpellMaskHolyStrike) {
+			strikes = append(strikes, spell)
+		}
+	}
+	if len(strikes) < 2 {
+		t.Fatalf("the paladin has %d ranks of Holy Strike, want several", len(strikes))
+	}
+	for _, tc := range []struct {
+		mobType proto.MobType
+		want    time.Duration
+	}{{proto.MobType_MobTypeUndead, 0}, {proto.MobType_MobTypeBeast, cut}} {
+		target.MobType = tc.mobType
+		seal.SkipCastAndApplyEffects(sim, &pal.Unit)
+		ready := sim.CurrentTime + time.Hour
+		strikes[0].CD.Set(ready)
+		pal.Judgement.SkipCastAndApplyEffects(sim, target)
+		stepFor(t, sim, core.SpellBatchWindow)
+		for _, strike := range strikes {
+			if got := strike.CD.ReadyAt() - ready; got != tc.want {
+				t.Errorf("Judgement at %v moved %v by %v, want %v", tc.mobType, strike.ActionID, got, tc.want)
+			}
+		}
+	}
+}
+
 // Runs the sim for d, failing the test if the encounter ends first. An empty action at the end keeps the queue from
 // running dry.
 func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {

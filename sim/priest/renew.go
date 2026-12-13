@@ -12,7 +12,7 @@ func (priest *Priest) registerRenew(_ int32, rank *spelldata.Spell) {
 	config.ClassSpellMask = PriestSpellRenew
 
 	config.Hot = spelldata.DotConfig(rank, healTick, spelldata.RankLabel(rank, &priest.Unit))
-	config.Hot.BonusCoefficient *= priest.downrankMultiplier(rank)
+	config.Hot.BonusCoefficient *= core.HealCoefficientShare(priest.Level, int32(rank.MaxLevel))
 
 	config.Hot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
 		dot.Spell.CalcAndDealPeriodicHealing(sim, target, healTick.Average(), dot.Spell.OutcomeTickHealingCrit)

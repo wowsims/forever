@@ -28,7 +28,7 @@ func (druid *Druid) registerHurricaneRank(rank, tickRank *spelldata.Spell) *Drui
 		if cannotCrit {
 			outcome = spell.OutcomeMagicHit
 		}
-		spell.CalcAndDealAoeDamage(sim, tickDamage.Average(), outcome)
+		spell.CalcAndDealAoeDamageWithVariance(sim, outcome, tickDamage.RollPerTarget)
 	}
 	tickSpell := druid.RegisterSpell(tickConfig)
 

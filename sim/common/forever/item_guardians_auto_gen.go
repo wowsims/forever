@@ -15,8 +15,10 @@ func RegisterAllItemGuardians() {
 		{14022, 18307},    // Barov Peasant Caller: 18307 summons 3 × creature 11637
 		{14023, 18308},    // Barov Peasant Caller: 18308 summons 3 × creature 11636
 		{16022, 19804},    // Arcanite Dragonling: 19804 summons 1 × creature 12473
+		{17067, 17490},    // Ancient Cornerstone Grimoire: 17490 summons 1 × creature 11200
 		{21326, 26066},    // Defender of the Timbermaw: 26066 summons 1 × creature 15720
 		{21579, 26391},    // Vanquished Tentacle of C'Thun: 26391 summons 1 × creature 15901
+		{228162, 1305416}, // Deceit: 1305416 summons 55 × creature 269795
 		{268873, 1294063}, // Defender of the Barkskin: 1294063 summons 1 × creature 265155
 		{274761, 1295661}, // Parachute-Priest Pager: 1295661 summons 1 × creature 265747
 		{276744, 1315190}, // Zarla's Snack Pouch: 1315190 summons 1 × creature 274297
@@ -28,4 +30,5 @@ func RegisterAllItemGuardians() {
 	// 10847 Dragon's Call: 13049 summons 1 × creature 8776, written by hand
 	// 12592 Blackblade of Shahram: 16602 summons 1 × creature 10718, written by hand
 	// 22332 Blade of Necromancy: 1302109 summons 1 × creature 268677 on a proc, which needs its trigger wired by hand
+	// 278551 Matron's Call: 1305718 summons 1 × creature 269862 on a proc, which needs its trigger wired by hand
 }

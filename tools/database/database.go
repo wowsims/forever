@@ -271,6 +271,10 @@ func (db *WowDatabase) ToUIProto() *proto.UIDatabase {
 		if v1.Type != v2.Type {
 			return int(v1.Type - v2.Type)
 		}
+		// The UI equips the first row of an effect id, so the one phase 1 holds comes before an Unknown one.
+		if v1.Phase != v2.Phase {
+			return int(v1.Phase - v2.Phase)
+		}
 		if v1.SpellId != v2.SpellId {
 			return int(v1.SpellId - v2.SpellId)
 		}

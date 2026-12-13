@@ -32,6 +32,7 @@ export const ConnectedMultiComboBox = <M,>({ modObject, config, className, testI
 			emptyText={config.emptyText}
 			removeLabel={config.removeLabel}
 			openLabel={config.openLabel}
+			single={config.single}
 		/>
 	);
 };

@@ -13,9 +13,8 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// Prints DPS, threat and survival EP for the default bear. DPS and threat EP have agility as 1. Survival EP
-// is TMI with stamina as 1, the way the EP dialog scales it with the bear's tank reference stat.
-// Pass the UI's iteration count. Stat weights then split the count above and below the baseline.
+// Prints component EP and the preset score for the Bear test encounter. DPS and threat use Strength, and
+// survival uses Armor. Stat weights split the iteration count above and below the baseline.
 func TestDefaultEp(t *testing.T) {
 	if os.Getenv("EP_SWEEP") == "" {
 		t.Skip("set EP_SWEEP=1 (and EP_SWEEP_ITERATIONS) to compute default EP")
@@ -59,21 +58,21 @@ func TestDefaultEp(t *testing.T) {
 		Tanks:              base.Raid.Tanks,
 		StatsToWeigh:       weigh,
 		PseudoStatsToWeigh: []proto.PseudoStat{proto.PseudoStat_PseudoStatMainHandDps},
-		EpReferenceStat:    proto.Stat_StatAgility,
+		EpReferenceStat:    proto.Stat_StatStrength,
 	})
 	if result.Error != nil {
 		t.Fatal(result.Error.Message)
 	}
-	dpsRef := result.Dps.Weights.Stats[proto.Stat_StatAgility]
-	tpsRef := result.Tps.Weights.Stats[proto.Stat_StatAgility]
-	tmiRef := result.Tmi.Weights.Stats[proto.Stat_StatStamina]
-	deathRef := result.PDeath.Weights.Stats[proto.Stat_StatStamina]
-	fmt.Printf("%-22s %10s %9s %9s | %10s %9s %9s | %10s %9s %9s | %12s %9s\n",
-		"stat", "dps/pt", "dps ep", "ep stdev", "tps/pt", "tps ep", "ep stdev", "tmi/pt", "surv ep", "ep stdev", "death/pt", "death ep")
-	row := func(name string, dps, dpsSd, tps, tpsSd, tmi, tmiSd, death float64) {
-		fmt.Printf("%-22s %10.4f %9.4f %9.4f | %10.4f %9.4f %9.4f | %10.5f %9.4f %9.4f | %12.3e %9.4f\n",
+	dpsRef := result.Dps.Weights.Stats[proto.Stat_StatStrength]
+	tpsRef := result.Tps.Weights.Stats[proto.Stat_StatStrength]
+	tmiRef := result.Tmi.Weights.Stats[proto.Stat_StatArmor]
+	deathRef := result.PDeath.Weights.Stats[proto.Stat_StatArmor]
+	fmt.Printf("%-22s %10s %9s %9s | %10s %9s %9s | %10s %9s %9s | %12s %9s | %13s\n",
+		"stat", "dps/pt", "dps ep", "ep stdev", "tps/pt", "tps ep", "ep stdev", "tmi/pt", "surv ep", "ep stdev", "death/pt", "death ep", "Bear score/pt")
+	row := func(name string, dps, dpsSd, tps, tpsSd, tmi, tmiSd, death, dtps float64) {
+		fmt.Printf("%-22s %10.4f %9.4f %9.4f | %10.4f %9.4f %9.4f | %10.5f %9.4f %9.4f | %12.3e %9.4f | %13.6f\n",
 			name, dps, dps/dpsRef, dpsSd/abs(dpsRef), tps, tps/tpsRef, tpsSd/abs(tpsRef),
-			tmi, tmi/tmiRef, tmiSd/abs(tmiRef), death, death/deathRef)
+			tmi, tmi/tmiRef, tmiSd/abs(tmiRef), death, death/deathRef, dps-0.030384808158588433*dtps-25.454022400236774*tmi)
 	}
 	for _, s := range weigh {
 		i := int(s)
@@ -81,14 +80,14 @@ func TestDefaultEp(t *testing.T) {
 			result.Dps.Weights.Stats[i], result.Dps.WeightsStdev.Stats[i],
 			result.Tps.Weights.Stats[i], result.Tps.WeightsStdev.Stats[i],
 			result.Tmi.Weights.Stats[i], result.Tmi.WeightsStdev.Stats[i],
-			result.PDeath.Weights.Stats[i])
+			result.PDeath.Weights.Stats[i], result.Dtps.Weights.Stats[i])
 	}
 	i := int(proto.PseudoStat_PseudoStatMainHandDps)
 	row("MainHandDps",
 		result.Dps.Weights.PseudoStats[i], result.Dps.WeightsStdev.PseudoStats[i],
 		result.Tps.Weights.PseudoStats[i], result.Tps.WeightsStdev.PseudoStats[i],
 		result.Tmi.Weights.PseudoStats[i], result.Tmi.WeightsStdev.PseudoStats[i],
-		result.PDeath.Weights.PseudoStats[i])
+		result.PDeath.Weights.PseudoStats[i], result.Dtps.Weights.PseudoStats[i])
 }
 
 func abs(x float64) float64 {

@@ -49,7 +49,7 @@ user:
 | `energize`          | restores a resource (Major Mana Potion 13444: 17531)                   |
 | `stat aura`         | applies an aura the parser attaches (Flask of the Titans 13510: 17626) |
 | `percent stat`      | multiplies a stat; none routes there in the game files                 |
-| `temporary enchant` | enchants a weapon (Brilliant Wizard Oil 20749: enchant 2628)           |
+| `temporary enchant` | enchants a weapon (Wizard Oil 20750: enchant 2627)                     |
 | `absorb`            | shields the user (Greater Fire Protection Potion 13457: 17543)         |
 
 A consumable is unsupported, with a reason, in these cases:
@@ -236,12 +236,11 @@ An entry's `Group` is one of these:
 ```go
 var ConsumableExclusiveGroups = []ConsumableGroup{
 	{Group: ConsumableGroupKey{Key: "Zanza", Name: "Zanza"}, Items: []int32{
-		8410,  // R.O.I.D.S.
-		8411,  // Lung Juice Cocktail
-		8412,  // Ground Scorpok Assay
-		8423,  // Cerebral Cortex Compound
-		8424,  // Gizzard Gum
-		20079, // Spirit of Zanza
+		8410, // R.O.I.D.S.
+		8411, // Lung Juice Cocktail
+		8412, // Ground Scorpok Assay
+		8423, // Cerebral Cortex Compound
+		8424, // Gizzard Gum
 	}},
 	{Group: ConsumableGroupKey{Key: "Rum", Name: "Rum"}, Items: []int32{
 		17048, // Rumsey Rum
@@ -350,6 +349,9 @@ func init() {
 			aura := character.GetOrRegisterAura(config)
 
 			spelldata.ParseEffects(character, aura, row, spelldata.Effects(1))
+			if !slices.Contains(NaturalFlaskZones, character.Env.Encounter.ZoneID) {
+				return
+			}
 			bonus, err := NaturalFlaskZoneBonusOf(row, row.EffectN(2).Average())
 			if err != nil {
 				panic(err)
@@ -367,7 +369,8 @@ func init() {
 ```
 
 The Stamina is the parser's, from the first effect. `NaturalFlaskZoneBonusOf` reads the dummy's amount
-as the later auras name it, as though every fight is in those zones. `A_MOD_EXPERTISE` takes it as
+as the later auras name it, and the flask grants it while the encounter's zone is one of `NaturalFlaskZones`. An
+encounter with no zone has no bonus. `A_MOD_EXPERTISE` takes it as
 `stats.ExpertisePercent`, since the text reads "5% reduced chance to be dodged or parried". A
 hand-written effect for an id a builder does register takes that registration's place.
 Deleting the hand-written one hands the id back to the rows.
@@ -381,11 +384,10 @@ flask's `zone_stats` (`zoneStats` in db.json). It lists it at the rating one per
 - Precision: 50 expertise rating at `core.ExpertiseRatingPerExpertisePercent` (10).
 - Swiftness: 50 haste rating.
 
-The zones are those of `naturalFlaskZones`: Mount Hyjal 616 and Hyjal Summit 3606, which only the tooltip names.
-The Barrow Deeps has no AreaTable row. The pickers count those stats toward a flask's EP in every fight, as the
+The zones are those of `NaturalFlaskZones`: Mount Hyjal 616, Hyjal Summit 16597 and The Barrow Deeps 16871, which only
+the tooltip names. The pickers count those stats toward a flask's EP while the encounter is in one of the zones, as the
 sim applies them. One rating feeds the physical and the spell percent alike, so a flask
-that grants both lists the rating once. The sim reads the rows, not those stats, and applies the bonus
-in every fight.
+that grants both lists the rating once. The sim reads the rows, not those stats.
 
 ## Adding a consumable the rows do not support
 
@@ -606,11 +608,10 @@ and the rums start shown. The potions and conjured items a sim request lists
 kept, below the minimum level or with its stats hidden. The player can then see and clear it.
 
 Each picker and each row of toggles orders its consumables by EP at the player's weights, highest first
-(`orderedByEp`). The EP counts their stats and percents. A mob type stat counts only while the encounter's first target
-is of one of its mob types. A zone stat counts in every fight, as the sim takes every fight to be in the Natural
-flasks' zones. A consumable that grants nothing countable there (a proc, a restore, damage, a
-stat against other mob types) comes after every one that does. Ties go by required level, highest
-first, then by name.
+(`orderedByEp`). The EP counts their stats and percents. A mob type stat counts only while the encounter's first
+target is of one of its mob types. A zone stat counts only while the encounter is in one of its zones. A consumable
+that grants nothing countable there (a proc, a restore, damage, a stat against other mob types or in other zones)
+comes after every one that does. Ties go by required level, highest first, then by name.
 
 `Player.getConsumes(true)` sends the potions and conjured items relevant to the spec's own stats as
 the spec's lists, whatever the filter shows (`relevantConsumableIds`). Of the ranks of one name that

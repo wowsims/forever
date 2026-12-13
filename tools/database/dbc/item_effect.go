@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
@@ -23,6 +24,15 @@ func addAreaStats(opts *proto.ScalingItemProperties, areaType proto.AreaType, st
 		}
 	}
 	opts.AreaStats = append(opts.AreaStats, &proto.AreaStats{AreaType: areaType, Stats: maps.Clone(statMap)})
+}
+
+// What a folded equip spell grants in its bonus areas on top of the item's own stats. Each area's entry counts
+// on its own, so a spell that names two would count twice where the encounter is in both.
+func addAreaBonusStats(opts *proto.ScalingItemProperties, bonus core.AreaBonus, equipStats stats.Stats) {
+	if len(bonus.Areas) != 1 {
+		panic(fmt.Sprintf("an equip spell's area bonus names %v, and the area stats hold one area", bonus.Areas))
+	}
+	addAreaStats(opts, bonus.Areas[0], equipStats.Multiply(bonus.Multiplier-1).ToProtoMap())
 }
 
 // The stats a folded equip spell grants against creature types, one entry per mob type as the item's
@@ -450,6 +460,9 @@ func MergeItemEffectsForAllStates(parsed *proto.UIItem) []*proto.ItemEffect {
 					parsed.ScalingOptions[0].Stats[stat] += value
 				}
 				addEquipSpellMobTypeStats(parsed.ScalingOptions[0], baseEff.SpellID)
+				if bonus, _ := spelldata.Find(int32(baseEff.SpellID)).AreaBonus(); len(bonus.Areas) > 0 {
+					addAreaBonusStats(parsed.ScalingOptions[0], bonus, equipStats)
+				}
 				continue
 			}
 		} else if baseEff.TriggerType != ITEM_SPELLTRIGGER_CHANCE_ON_HIT && baseEff.CoolDownMSec <= 0 {

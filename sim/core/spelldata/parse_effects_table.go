@@ -383,6 +383,17 @@ var auraTable = map[dbcenums.EffectAuraType]row{
 		return p.pseudoMultiplier("healing-dealt", "HealingDealtMultiplier",
 			[]*float64{&p.unit.PseudoStats.HealingDealtMultiplier}, core.MultiplierFromPercent(v))
 	},
+	// The crit bonus of the heals of the schools in misc: +50% makes a 150% heal crit 175% (EV-0290).
+	dbcenums.A_MOD_CRITICAL_HEALING_AMOUNT: func(p *parser, e *Effect, v float64) *attachment {
+		if e.Misc == 0 {
+			return nil
+		}
+		return p.modFloat("SpellMod_CritMultiplier_Flat", core.SpellModConfig{
+			Kind:     core.SpellMod_CritMultiplier_Flat,
+			School:   core.SpellSchool(e.Misc),
+			ProcMask: core.ProcMaskSpellHealing,
+		}, v/100)
+	},
 	dbcenums.A_MOD_HEALING_PCT: func(p *parser, e *Effect, v float64) *attachment {
 		return p.pseudoMultiplier("healing-taken", "HealingTakenMultiplier",
 			[]*float64{&p.unit.PseudoStats.HealingTakenMultiplier}, core.MultiplierFromPercent(v))
