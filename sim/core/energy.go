@@ -174,7 +174,7 @@ func (eb *energyBar) ResetEnergyTick(sim *Simulation) {
 		return
 	}
 
-	timeSinceLastTick := max(sim.CurrentTime-(eb.nextEnergyTick-eb.EnergyTickDuration), 0)
+	timeSinceLastTick := max(sim.CurrentTime-(eb.NextEnergyTickAt()-eb.EnergyTickDuration), 0)
 	partialTickAmount := eb.EnergyPerTick * eb.energyRegenMultiplier * (float64(timeSinceLastTick) / float64(eb.EnergyTickDuration))
 	eb.AddEnergy(sim, partialTickAmount, eb.regenMetrics)
 	eb.nextEnergyTick = sim.CurrentTime + eb.EnergyTickDuration
@@ -183,9 +183,7 @@ func (eb *energyBar) ResetEnergyTick(sim *Simulation) {
 // Sets the most energy the bar holds. A raised maximum grants no energy. Energy above a lowered one is
 // lost and counted against the metrics. Without a Simulation there is no energy yet to lose.
 func (eb *energyBar) SetMaximumEnergy(sim *Simulation, maxEnergy float64, metrics *ResourceMetrics) {
-	if sim != nil {
-		eb.creditEnergyTicks()
-	}
+	eb.creditEnergyTicks()
 	eb.maxEnergy = maxEnergy
 
 	if sim != nil && eb.currentEnergy > maxEnergy {
