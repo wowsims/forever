@@ -75,10 +75,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-AegisoftheScarletCommander-7726"
  value: {
-  dps: 369.13784
-  tps: 1190.693
-  dtps: 352.63547
-  hps: 34.593
+  dps: 370.66827
+  tps: 1197.83258
+  dtps: 352.30361
+  hps: 33.10669
  }
 }
 dps_results: {
@@ -1227,10 +1227,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-GirdleofExtractedAnswers-276742"
  value: {
-  dps: 378.60431
-  tps: 1204.70002
-  dtps: 337.03693
-  hps: 34.42958
+  dps: 378.33237
+  tps: 1204.3603
+  dtps: 326.7543
+  hps: 34.08415
  }
 }
 dps_results: {
@@ -1497,10 +1497,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-IronShieldSpike-43"
  value: {
-  dps: 375.87287
-  tps: 1202.32766
-  dtps: 326.04903
-  hps: 34.80911
+  dps: 375.38588
+  tps: 1198.97963
+  dtps: 319.51066
+  hps: 34.72439
  }
 }
 dps_results: {
@@ -1875,10 +1875,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-MithrilShieldSpike-463"
  value: {
-  dps: 377.09774
-  tps: 1204.53241
-  dtps: 326.04903
-  hps: 34.80911
+  dps: 376.7806
+  tps: 1201.49013
+  dtps: 319.51066
+  hps: 34.72439
  }
 }
 dps_results: {
@@ -2023,6 +2023,15 @@ dps_results: {
   tps: 1198.98192
   dtps: 328.13166
   hps: 33.62744
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 377.77937
+  tps: 1213.61203
+  dtps: 328.04767
+  hps: 34.38139
  }
 }
 dps_results: {
@@ -2694,10 +2703,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-ThoriumShieldSpike-1704"
  value: {
-  dps: 378.15336
-  tps: 1206.43253
-  dtps: 326.04903
-  hps: 34.80911
+  dps: 377.98369
+  tps: 1203.65569
+  dtps: 319.51066
+  hps: 34.72439
  }
 }
 dps_results: {
@@ -2838,10 +2847,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Vis'kagtheBloodletter-17075"
  value: {
-  dps: 380.70222
-  tps: 1213.3349
-  dtps: 321.932
-  hps: 33.19528
+  dps: 379.45207
+  tps: 1197.84729
+  dtps: 324.25513
+  hps: 31.53078
  }
 }
 dps_results: {
@@ -2856,10 +2865,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-VolcanicHammer-12792"
  value: {
-  dps: 369.84026
-  tps: 1177.42178
-  dtps: 322.59374
-  hps: 33.38594
+  dps: 364.82488
+  tps: 1167.95787
+  dtps: 322.3021
+  hps: 32.75489
  }
 }
 dps_results: {
@@ -2919,10 +2928,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Winter'sBite-10623"
  value: {
-  dps: 365.87802
-  tps: 1183.83697
-  dtps: 324.0517
-  hps: 35.828
+  dps: 365.61034
+  tps: 1182.12885
+  dtps: 324.01216
+  hps: 35.72
  }
 }
 dps_results: {
@@ -2941,6 +2950,15 @@ dps_results: {
   tps: 1194.16637
   dtps: 325.12362
   hps: 34.13449
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
+ value: {
+  dps: 384.13264
+  tps: 1211.4174
+  dtps: 320.70612
+  hps: 33.28193
  }
 }
 dps_results: {

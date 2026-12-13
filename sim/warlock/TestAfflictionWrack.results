@@ -1459,6 +1459,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAfflictionWrack-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 995.01872
+  tps: 815.29154
+  dtps: 9.22979
+  hps: 79.45484
+ }
+}
+dps_results: {
  key: "TestAfflictionWrack-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 984.50324
@@ -1564,6 +1573,15 @@ dps_results: {
   tps: 718.2068
   dtps: 9.52021
   hps: 71.82092
+ }
+}
+dps_results: {
+ key: "TestAfflictionWrack-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
+ value: {
+  dps: 880.53218
+  tps: 724.5238
+  dtps: 9.41974
+  hps: 72.75145
  }
 }
 dps_results: {
@@ -1681,6 +1699,15 @@ dps_results: {
   tps: 807.34332
   dtps: 9.32946
   hps: 77.26562
+ }
+}
+dps_results: {
+ key: "TestAfflictionWrack-AllItems-SoulripStaff-278229"
+ value: {
+  dps: 1012.47538
+  tps: 830.34178
+  dtps: 9.88256
+  hps: 80.46734
  }
 }
 dps_results: {
@@ -1960,6 +1987,15 @@ dps_results: {
   tps: 824.32201
   dtps: 9.55384
   hps: 78.65399
+ }
+}
+dps_results: {
+ key: "TestAfflictionWrack-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
+ value: {
+  dps: 872.20044
+  tps: 718.2068
+  dtps: 9.52021
+  hps: 71.82092
  }
 }
 dps_results: {

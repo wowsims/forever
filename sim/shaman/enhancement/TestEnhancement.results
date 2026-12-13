@@ -57,10 +57,10 @@ character_stats_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-AbysswalkerGreathammer-280206"
  value: {
-  dps: 1066.70021
-  tps: 776.03821
-  dtps: 7.39387
-  hps: 21.73972
+  dps: 1062.53378
+  tps: 773.59129
+  dtps: 7.23376
+  hps: 21.79056
  }
 }
 dps_results: {
@@ -129,10 +129,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-AxeofInevitableRuin-274484"
  value: {
-  dps: 987.64966
-  tps: 722.42697
-  dtps: 7.5723
-  hps: 24.90833
+  dps: 988.17839
+  tps: 722.72574
+  dtps: 7.57765
+  hps: 24.97611
  }
 }
 dps_results: {
@@ -867,10 +867,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-FieryWarAxe-870"
  value: {
-  dps: 1003.60593
-  tps: 732.40222
-  dtps: 7.6047
-  hps: 21.77361
+  dps: 1002.6969
+  tps: 731.75354
+  dtps: 7.51738
+  hps: 21.75667
  }
 }
 dps_results: {
@@ -1389,10 +1389,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-PendulumofDoom-9425"
  value: {
-  dps: 1019.54194
-  tps: 743.19686
-  dtps: 7.68003
-  hps: 20.435
+  dps: 1023.23468
+  tps: 746.11996
+  dtps: 8.07252
+  hps: 20.50278
  }
 }
 dps_results: {
@@ -1420,6 +1420,15 @@ dps_results: {
   tps: 756.23144
   dtps: 7.37601
   hps: 21.75667
+ }
+}
+dps_results: {
+ key: "TestEnhancement-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 1060.54482
+  tps: 772.14315
+  dtps: 7.21737
+  hps: 22.21417
  }
 }
 dps_results: {
@@ -1596,10 +1605,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-ShimmeringPlatinumWarhammer-15418"
  value: {
-  dps: 1037.34295
-  tps: 756.77554
-  dtps: 7.38374
-  hps: 24.50167
+  dps: 1042.58045
+  tps: 760.40602
+  dtps: 7.3768
+  hps: 24.5525
  }
 }
 dps_results: {
@@ -2230,6 +2239,15 @@ dps_results: {
   tps: 756.23144
   dtps: 7.37601
   hps: 21.75667
+ }
+}
+dps_results: {
+ key: "TestEnhancement-AllItems-Wyr'raendor,theRotcleaver-278217"
+ value: {
+  dps: 1063.31172
+  tps: 774.74818
+  dtps: 7.69295
+  hps: 22.875
  }
 }
 dps_results: {

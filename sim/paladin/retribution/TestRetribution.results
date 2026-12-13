@@ -57,10 +57,10 @@ character_stats_results: {
 dps_results: {
  key: "TestRetribution-AllItems-AbysswalkerGreathammer-280206"
  value: {
-  dps: 959.29644
-  tps: 783.54312
-  dtps: 5.75253
-  hps: 41.81083
+  dps: 957.30722
+  tps: 782.02418
+  dtps: 5.4764
+  hps: 42.12149
  }
 }
 dps_results: {
@@ -129,10 +129,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-AxeofInevitableRuin-274484"
  value: {
-  dps: 858.09564
-  tps: 704.19785
-  dtps: 6.38146
-  hps: 42.43801
+  dps: 858.02861
+  tps: 704.14484
+  dtps: 6.27734
+  hps: 42.43851
  }
 }
 dps_results: {
@@ -309,10 +309,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Blight-7959"
  value: {
-  dps: 888.76815
-  tps: 726.54722
-  dtps: 5.42192
-  hps: 39.83144
+  dps: 888.80483
+  tps: 726.56489
+  dtps: 5.57121
+  hps: 39.63813
  }
 }
 dps_results: {
@@ -624,10 +624,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-DiabolicSkiver-9475"
  value: {
-  dps: 868.4056
-  tps: 712.86026
-  dtps: 6.66614
-  hps: 43.59577
+  dps: 868.26514
+  tps: 712.7216
+  dtps: 6.62736
+  hps: 43.45837
  }
 }
 dps_results: {
@@ -1020,10 +1020,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-FieryWarAxe-870"
  value: {
-  dps: 893.78703
-  tps: 731.13193
-  dtps: 5.65492
-  hps: 40.65187
+  dps: 893.78817
+  tps: 731.06878
+  dtps: 5.51271
+  hps: 40.45601
  }
 }
 dps_results: {
@@ -1294,6 +1294,15 @@ dps_results: {
   tps: 745.27665
   dtps: 5.82973
   hps: 40.54741
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-Hexcalibur-278661"
+ value: {
+  dps: 927.2444
+  tps: 758.91022
+  dtps: 5.99231
+  hps: 43.31297
  }
 }
 dps_results: {
@@ -1722,10 +1731,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Nightblade-1982"
  value: {
-  dps: 892.35119
-  tps: 729.88634
-  dtps: 5.95638
-  hps: 41.39228
+  dps: 894.10909
+  tps: 731.45545
+  dtps: 6.46264
+  hps: 41.09391
  }
 }
 dps_results: {
@@ -1767,10 +1776,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-PendulumofDoom-9425"
  value: {
-  dps: 918.78361
-  tps: 750.97631
-  dtps: 6.30816
-  hps: 41.186
+  dps: 918.90777
+  tps: 751.1024
+  dtps: 6.40144
+  hps: 40.93168
  }
 }
 dps_results: {
@@ -1834,6 +1843,15 @@ dps_results: {
   tps: 774.1441
   dtps: 5.35198
   hps: 40.03563
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 961.20453
+  tps: 784.94172
+  dtps: 5.49764
+  hps: 41.11899
  }
 }
 dps_results: {
@@ -2055,10 +2073,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-ShimmeringPlatinumWarhammer-15418"
  value: {
-  dps: 910.73657
-  tps: 746.05961
-  dtps: 6.36157
-  hps: 43.04706
+  dps: 910.26766
+  tps: 745.59489
+  dtps: 6.28797
+  hps: 43.34085
  }
 }
 dps_results: {
@@ -2680,6 +2698,15 @@ dps_results: {
   tps: 767.51231
   dtps: 5.09029
   hps: 39.85721
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-Wyr'raendor,theRotcleaver-278217"
+ value: {
+  dps: 934.87282
+  tps: 764.08923
+  dtps: 5.41533
+  hps: 41.97844
  }
 }
 dps_results: {

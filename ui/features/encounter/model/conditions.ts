@@ -3,7 +3,7 @@ import { AreaType, CreatureFamily, MobType, Target as TargetProto } from '@gener
 import { type Encounter, SEASONS, TIMES_OF_DAY } from '@sim/raid/encounter';
 
 // The families each mob type holds. Aquatic spans beasts, elementals and humanoids, Serpentine beasts and humanoids,
-// Troll humanoids and undead.
+// Troll and Elf humanoids and undead.
 const creatureFamiliesByMobType: Partial<Record<MobType, ReadonlyArray<CreatureFamily>>> = {
 	[MobType.MobTypeBeast]: [
 		CreatureFamily.CreatureFamilyAquatic,
@@ -22,6 +22,7 @@ const creatureFamiliesByMobType: Partial<Record<MobType, ReadonlyArray<CreatureF
 	[MobType.MobTypeGiant]: [CreatureFamily.CreatureFamilyMountainGiant],
 	[MobType.MobTypeHumanoid]: [
 		CreatureFamily.CreatureFamilyDwarf,
+		CreatureFamily.CreatureFamilyElf,
 		CreatureFamily.CreatureFamilyFurbolg,
 		CreatureFamily.CreatureFamilyMurloc,
 		CreatureFamily.CreatureFamilyNaga,
@@ -32,7 +33,7 @@ const creatureFamiliesByMobType: Partial<Record<MobType, ReadonlyArray<CreatureF
 		CreatureFamily.CreatureFamilyWorgen,
 		CreatureFamily.CreatureFamilyAquatic,
 	],
-	[MobType.MobTypeUndead]: [CreatureFamily.CreatureFamilyTroll],
+	[MobType.MobTypeUndead]: [CreatureFamily.CreatureFamilyElf, CreatureFamily.CreatureFamilyTroll],
 };
 
 export const creatureFamiliesOf = (mobType: MobType): ReadonlyArray<CreatureFamily> => creatureFamiliesByMobType[mobType] ?? [];

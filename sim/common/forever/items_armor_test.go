@@ -612,8 +612,7 @@ func TestArathiLeatherBonusesActivateAtTheirPieceCounts(t *testing.T) {
 
 // A spell that deals its damage off its own trigger, read from the generated registrations: the
 // A_PROC_TRIGGER_DAMAGE roll lands on the attacker of every melee hit the wearer blocks, whatever
-// RecoveryTime the spell states. Aegis of the Scarlet Commander 7726's 1293539 is Holy and rolls on the
-// spell table.
+// RecoveryTime the spell states, and is a plain hit every time, even from in front of the target (EV-0296).
 func TestBlockedHitsDealTheRowsDamageToTheAttacker(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
@@ -627,10 +626,7 @@ func TestBlockedHitsDealTheRowsDamageToTheAttacker(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sim, character := itemSpecWearer(t, proto.Class_ClassWarrior, tc.slot, tc.equip)
-			character.AddStatsDynamic(sim, stats.Stats{
-				stats.PhysicalHitPercent: 100, stats.PhysicalCritPercent: -character.GetStat(stats.PhysicalCritPercent),
-				stats.SpellHitPercent: 100, stats.SpellCritPercent: -character.GetStat(stats.SpellCritPercent),
-			})
+			character.PseudoStats.InFrontOfTarget = true
 			enemy := sim.Encounter.ActiveTargetUnits[0]
 			spike := character.GetSpell(core.ActionID{SpellID: tc.spellID})
 			if spike == nil {
@@ -659,6 +655,16 @@ func TestBlockedHitsDealTheRowsDamageToTheAttacker(t *testing.T) {
 			block()
 			if got := spike.SpellMetrics[enemy.UnitIndex].Casts; got != 2 {
 				t.Errorf("a second block right after cast the damage %d times in all, want 2", got)
+			}
+
+			const blocks = 1000
+			for range blocks - 2 {
+				block()
+			}
+			m := spike.SpellMetrics[enemy.UnitIndex]
+			if m.Hits != blocks || m.Misses+m.Dodges+m.Parries+m.Blocks+m.Crits+m.Glances != 0 {
+				t.Errorf("%d blocks gave %d hits, %d misses, %d dodges, %d parries, %d blocks, %d crits, %d glances; want %d hits and nothing else",
+					blocks, m.Hits, m.Misses, m.Dodges, m.Parries, m.Blocks, m.Crits, m.Glances, blocks)
 			}
 		})
 	}

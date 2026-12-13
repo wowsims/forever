@@ -428,6 +428,37 @@ func init() {
 		character.ItemSwap.RegisterProc(11750, character.MakeProcTriggerAura(trigger))
 	})
 
+	// Soulrip Staff
+	// https://www.wowhead.com/forever/item=278229/soulrip-staff
+	//
+	// Chance on harmful spell cast to deal 82 to 114 Shadow damage to the target and drain 98 Mana. Deals
+	// 3 times as much damage to Undead.
+	//
+	// Observed PPM in EV-0297, where Rain of Fire and Blizzard roll it for each enemy as they are cast.
+	// The drain moves mana from a target that has some to the wearer (EV-0297). The sim's targets carry none,
+	// so it is not simulated.
+	core.NewItemEffect(278229, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(1307315)
+		soulrip := spelldata.MustFind(1307288)
+
+		damage := soulrip.DamageEffect()
+		config := procSpellConfig(character, soulrip)
+		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 278229}, proto.VersusEffectKind_VersusEffectKindDamage, soulrip)
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit))
+		}
+		bolt := character.RegisterSpell(config)
+
+		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			bolt.Cast(sim, result.Target)
+		}, castTimePPM(row), harmfulSpells)
+		trigger.Name = "Soulrip Staff"
+		trigger.ActionID = core.ActionID{ItemID: 278229}
+		trigger.TriggerImmediately = true
+		character.ItemSwap.RegisterProc(278229, character.MakeProcTriggerAura(trigger))
+	})
+
 	// Lord Sakrasis' Scepter
 	// https://www.wowhead.com/forever/item=5028/lord-sakrasis-scepter
 	//
@@ -726,6 +757,31 @@ func init() {
 	shared.DamageProcExtras[10628] = fatalWound
 	shared.DamageProcExtras[17075] = fatalWound
 
+	// Yjn'raathma, Sword of the Still Wind
+	// https://www.wowhead.com/forever/item=278224/yjnraathma-sword-of-the-still-wind
+	//
+	// Chance on hit: Blasts a target for 84 Frost damage. In Snowy areas, also deals an additional 84 Fire damage.
+	//
+	// The game files tie 1306934's Fire to no area, so the tooltip's Snowy areas decide it.
+	shared.DamageProcExtras[278224] = func(character *core.Character, config *core.SpellConfig) {
+		row := spelldata.MustFind(1306934)
+		damage := row.DamageEffect()
+		character.RegisterAreaDamage(core.ActionID{ItemID: 278224}, proto.AreaType_AreaTypeSnowy, row.SpellSchool(), damage.Min(), damage.Max())
+		if !character.Env.Encounter.InArea(proto.AreaType_AreaTypeSnowy) {
+			return
+		}
+		fireConfig := procSpellConfig(character, row)
+		fireConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+		}
+		fire := character.RegisterSpell(fireConfig)
+		frost := config.ApplyEffects
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			frost(sim, target, spell)
+			fire.Cast(sim, target)
+		}
+	}
+
 	// Eskhandar's Right Claw
 	// https://www.wowhead.com/forever/item=18203/eskhandars-right-claw
 	//
@@ -1022,6 +1078,16 @@ func harmfulSpells(character *core.Character, trigger *core.ProcTrigger) {
 				spell.SpellSchool != core.SpellSchoolPhysical && !spell.Flags.Matches(core.SpellFlagPassiveSpell) &&
 				spell.ActionID.ItemID == 0)
 		return harmful && character.IsOpponent(result.Target) && (condition == nil || condition(sim, spell, result))
+	}
+}
+
+// Leaves out an area channel's landing on each enemy, which rolls no Prism of Duality proc (EV-0297). The
+// condition before it runs first, since castTimePPM's clears the landing's cast time.
+func noAreaChannelLandings(_ *core.Character, trigger *core.ProcTrigger) {
+	condition := trigger.ExtraCondition
+	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+		procced := condition(sim, spell, result)
+		return procced && !spell.Flags.Matches(core.SpellFlagAreaCastLanding)
 	}
 }
 

@@ -1170,6 +1170,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 850.41373
+  tps: 785.68145
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 833.09561
@@ -1251,6 +1258,13 @@ dps_results: {
  value: {
   dps: 767.87305
   tps: 710.81512
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
+ value: {
+  dps: 770.89305
+  tps: 713.49168
  }
 }
 dps_results: {
@@ -1349,6 +1363,13 @@ dps_results: {
  value: {
   dps: 788.85263
   tps: 729.06939
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-SoulripStaff-278229"
+ value: {
+  dps: 822.7859
+  tps: 760.73396
  }
 }
 dps_results: {
@@ -1573,6 +1594,13 @@ dps_results: {
  value: {
   dps: 833.31856
   tps: 769.67464
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
+ value: {
+  dps: 767.87305
+  tps: 710.81512
  }
 }
 dps_results: {

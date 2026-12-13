@@ -1450,6 +1450,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 1000.50149
+  tps: 796.24021
+  dtps: 8.22317
+  hps: 1.33936
+ }
+}
+dps_results: {
  key: "TestDemonologyFireBrand-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 985.51089
@@ -1555,6 +1564,15 @@ dps_results: {
   tps: 683.60322
   dtps: 8.54499
   hps: 0.78534
+ }
+}
+dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
+ value: {
+  dps: 884.93099
+  tps: 699.15169
+  dtps: 8.77775
+  hps: 0.39267
  }
 }
 dps_results: {
@@ -1672,6 +1690,15 @@ dps_results: {
   tps: 784.51203
   dtps: 8.21003
   hps: 0.92945
+ }
+}
+dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-SoulripStaff-278229"
+ value: {
+  dps: 1006.52088
+  tps: 801.2063
+  dtps: 8.40754
+  hps: 0.93652
  }
 }
 dps_results: {
@@ -1960,6 +1987,15 @@ dps_results: {
   tps: 808.43416
   dtps: 8.84347
   hps: 1.54578
+ }
+}
+dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
+ value: {
+  dps: 866.53691
+  tps: 683.60322
+  dtps: 8.54499
+  hps: 0.78534
  }
 }
 dps_results: {

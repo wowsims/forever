@@ -57,10 +57,10 @@ character_stats_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-AbysswalkerGreathammer-280206"
  value: {
-  dps: 574.54675
-  tps: 496.44152
+  dps: 576.81611
+  tps: 499.28686
   dtps: 2.97628
-  hps: 24.02722
+  hps: 24.17972
  }
 }
 dps_results: {
@@ -147,10 +147,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-AxeofInevitableRuin-274484"
  value: {
-  dps: 491.81854
-  tps: 431.699
+  dps: 491.40794
+  tps: 431.45258
   dtps: 2.97628
-  hps: 26.92472
+  hps: 26.89083
  }
 }
 dps_results: {
@@ -1011,19 +1011,19 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Eskhandar'sLeftClaw-18202"
  value: {
-  dps: 574.06549
-  tps: 502.17209
+  dps: 577.06299
+  tps: 505.57088
   dtps: 2.97628
-  hps: 50.91806
+  hps: 50.83333
  }
 }
 dps_results: {
  key: "TestDpsWarrior-AllItems-Eskhandar'sRightClaw-18203"
  value: {
-  dps: 588.48217
-  tps: 511.48315
+  dps: 588.85184
+  tps: 514.78211
   dtps: 2.94293
-  hps: 50.07083
+  hps: 50.54528
  }
 }
 dps_results: {
@@ -1119,10 +1119,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-FieryWarAxe-870"
  value: {
-  dps: 514.78497
-  tps: 450.73784
+  dps: 514.20123
+  tps: 450.09664
   dtps: 2.97628
-  hps: 24.28139
+  hps: 24.33222
  }
 }
 dps_results: {
@@ -1468,6 +1468,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-Hexcalibur-278661"
+ value: {
+  dps: 561.97825
+  tps: 487.51575
+  dtps: 2.97628
+  hps: 26.02667
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-HibernationCrystal-20636"
  value: {
   dps: 566.43508
@@ -1794,10 +1803,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Nightblade-1982"
  value: {
-  dps: 520.17269
-  tps: 454.04858
+  dps: 522.83962
+  tps: 456.20242
   dtps: 2.97628
-  hps: 24.80667
+  hps: 24.87444
  }
 }
 dps_results: {
@@ -1830,10 +1839,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-PendulumofDoom-9425"
  value: {
-  dps: 515.25273
-  tps: 450.09711
+  dps: 518.64731
+  tps: 452.09996
   dtps: 2.97628
-  hps: 23.07833
+  hps: 23.24778
  }
 }
 dps_results: {
@@ -1870,6 +1879,15 @@ dps_results: {
   tps: 496.98961
   dtps: 2.94293
   hps: 44.03861
+ }
+}
+dps_results: {
+ key: "TestDpsWarrior-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 581.71303
+  tps: 510.58117
+  dtps: 2.94293
+  hps: 45.51278
  }
 }
 dps_results: {
@@ -2127,10 +2145,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-ShimmeringPlatinumWarhammer-15418"
  value: {
-  dps: 553.7712
-  tps: 483.17177
+  dps: 552.13086
+  tps: 481.64111
   dtps: 2.97628
-  hps: 26.6875
+  hps: 26.63667
  }
 }
 dps_results: {
@@ -2217,10 +2235,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-SpiritofEskhandar"
  value: {
-  dps: 608.16475
-  tps: 530.85275
+  dps: 606.87964
+  tps: 530.07597
   dtps: 3.05866
-  hps: 58.22111
+  hps: 58.27194
  }
 }
 dps_results: {
@@ -2649,10 +2667,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Vis'kagtheBloodletter-17075"
  value: {
-  dps: 600.41747
-  tps: 521.81752
+  dps: 601.49591
+  tps: 523.79609
   dtps: 2.94293
-  hps: 41.39528
+  hps: 40.90389
  }
 }
 dps_results: {
@@ -2667,10 +2685,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-VolcanicHammer-12792"
  value: {
-  dps: 582.3704
-  tps: 508.88326
+  dps: 581.0156
+  tps: 507.69275
   dtps: 2.94293
-  hps: 41.83583
+  hps: 41.9375
  }
 }
 dps_results: {
@@ -2730,8 +2748,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Winter'sBite-10623"
  value: {
-  dps: 548.4378
-  tps: 482.63144
+  dps: 549.52349
+  tps: 483.80092
   dtps: 2.94293
   hps: 43.47944
  }
@@ -2764,12 +2782,30 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-Wyr'raendor,theRotcleaver-278217"
+ value: {
+  dps: 574.88822
+  tps: 499.52166
+  dtps: 2.97628
+  hps: 25.17944
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-X'caliboar-10758"
  value: {
   dps: 499.59055
   tps: 439.23142
   dtps: 2.97628
   hps: 25.23028
+ }
+}
+dps_results: {
+ key: "TestDpsWarrior-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
+ value: {
+  dps: 610.20759
+  tps: 530.04444
+  dtps: 2.94293
+  hps: 41.59861
  }
 }
 dps_results: {

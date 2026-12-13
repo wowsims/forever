@@ -113,8 +113,8 @@ stat_weights_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-AbysswalkerGreathammer-280206"
  value: {
-  dps: 547.48461
-  tps: 1889.62881
+  dps: 546.07133
+  tps: 1886.59027
   dtps: 284.36688
   hps: 153.84629
  }
@@ -320,10 +320,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-BludgeonoftheGrinningDog-10627"
  value: {
-  dps: 474.93905
-  tps: 1668.12134
-  dtps: 286.94122
-  hps: 153.43318
+  dps: 476.26005
+  tps: 1675.71454
+  dtps: 286.83753
+  hps: 153.54765
  }
 }
 dps_results: {
@@ -851,10 +851,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-Eskhandar'sRightClaw-18203"
  value: {
-  dps: 491.40583
-  tps: 1719.69486
-  dtps: 284.05096
-  hps: 151.2939
+  dps: 494.89726
+  tps: 1730.70566
+  dtps: 284.61856
+  hps: 151.32554
  }
 }
 dps_results: {
@@ -1076,8 +1076,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-Gahz'rillaFang-9467"
  value: {
-  dps: 447.5604
-  tps: 1587.38816
+  dps: 447.78577
+  tps: 1587.87271
   dtps: 285.36548
   hps: 152.28918
  }
@@ -1758,6 +1758,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-PrismofDuality-278304"
+ value: {
+  dps: 496.87467
+  tps: 1744.14628
+  dtps: 265.80964
+  hps: 152.11419
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-PristineEnchantedSouthSeasKelp-19613"
  value: {
   dps: 496.02536
@@ -1893,6 +1902,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
+ value: {
+  dps: 498.63823
+  tps: 1739.67439
+  dtps: 283.94271
+  hps: 151.47001
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-SecondWind-11819"
  value: {
   dps: 483.86646
@@ -1967,8 +1985,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-ShimmeringPlatinumWarhammer-15418"
  value: {
-  dps: 524.42854
-  tps: 1807.90419
+  dps: 524.49439
+  tps: 1808.04575
   dtps: 285.36548
   hps: 152.28918
  }
@@ -2010,6 +2028,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-SoulripStaff-278229"
+ value: {
+  dps: 478.09193
+  tps: 1690.12831
+  dtps: 283.14902
+  hps: 153.50026
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-Spider'sKiss"
  value: {
   dps: 464.31839
@@ -2030,10 +2057,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-SpiritofEskhandar"
  value: {
-  dps: 502.19168
-  tps: 1764.16142
-  dtps: 305.38521
-  hps: 155.33372
+  dps: 504.49761
+  tps: 1775.81009
+  dtps: 305.82489
+  hps: 155.19182
  }
 }
 dps_results: {
@@ -2408,8 +2435,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-VolcanicHammer-12792"
  value: {
-  dps: 458.20974
-  tps: 1616.4181
+  dps: 453.58062
+  tps: 1606.46549
   dtps: 285.36548
   hps: 152.28918
  }

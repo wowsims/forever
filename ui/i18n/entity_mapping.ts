@@ -286,6 +286,7 @@ export const creatureFamilyI18nKeys: Record<CreatureFamily, string> = {
 	[CreatureFamily.CreatureFamilyDwarf]: 'dwarf',
 	[CreatureFamily.CreatureFamilyDinosaur]: 'dinosaur',
 	[CreatureFamily.CreatureFamilySerpentine]: 'serpentine',
+	[CreatureFamily.CreatureFamilyElf]: 'elf',
 };
 
 export const areaTypeI18nKeys: Record<AreaType, string> = {

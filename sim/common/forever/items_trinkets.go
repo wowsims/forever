@@ -309,6 +309,48 @@ func init() {
 		character.ItemSwap.RegisterProc(260205, character.MakeProcTriggerAura(trigger))
 	})
 
+	// Prism of Duality
+	// https://www.wowhead.com/forever/item=278304/prism-of-duality
+	//
+	// Chance on harmful spellcast to deal 123 to 185 Nature or Arcane damage. Deals 3 times as much damage
+	// to Elves.
+	//
+	// Observed PPM and the one in two of each school in EV-0297.
+	// 1308128 states the 3 times as its own value. 1308131 and 1308132 state only their damage.
+	// TODO: Bane of Doom rolls nothing as it lands (EV-0297), and rolls here for its tick a minute later.
+	core.NewItemEffect(278304, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(1308128)
+		versus := shared.RegisterVersus(character, core.ActionID{ItemID: 278304}, proto.VersusEffectKind_VersusEffectKindDamage, row)
+
+		var bolts [2]*core.Spell
+		for i, id := range []int32{1308131, 1308132} {
+			bolt := spelldata.MustFind(id)
+			damage := bolt.DamageEffect()
+			config := procSpellConfig(character, bolt)
+			config.VersusBonus = versus
+			config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+				spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit))
+			}
+			bolts[i] = character.RegisterSpell(config)
+		}
+
+		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			bolt := bolts[0]
+			if sim.Proc(0.5, "Prism of Duality") {
+				bolt = bolts[1]
+			}
+			bolt.Cast(sim, result.Target)
+		}, castTimePPM(row), noAreaChannelLandings, harmfulSpells)
+		trigger.Name = "Prism of Duality"
+		// A landing that deals no damage rolls only for a spell that deals damage over time. A curse's rolls
+		// nothing (EV-0297).
+		trigger.RequireDamageComponent = true
+		trigger.ActionID = core.ActionID{ItemID: 278304}
+		trigger.TriggerImmediately = true
+		character.ItemSwap.RegisterProc(278304, character.MakeProcTriggerAura(trigger))
+	})
+
 	// Scented Runewood Brooch
 	// https://www.wowhead.com/forever/item=269741/scented-runewood-brooch
 	//
