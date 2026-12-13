@@ -66,4 +66,21 @@ describe('the runs', () => {
 
 		expect(runSim.mock.calls.map(([options]) => (options as { precision?: boolean }).precision)).toEqual([true, undefined, undefined]);
 	});
+
+	it.each([
+		['shows the last result again', {}, 'showResult'],
+		['hides the panel with no result before it', null, 'hideAll'],
+	])('on a stopped run %s', async (_name, current, shown) => {
+		const panel = { setPending: vi.fn(), showResult: vi.fn(), hideAll: vi.fn() };
+		const host = Object.assign(Object.create(SimHostObject.prototype), {
+			sim: { runs: { start: () => Promise.resolve(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted })) } },
+			resultsPanel: panel,
+			raidSimResultsManager: { getData: () => ({ current }) },
+		}) as SimHostObject<any>;
+
+		await host.runIndividualSim(() => {});
+
+		expect(panel.showResult).toHaveBeenCalledTimes(shown === 'showResult' ? 1 : 0);
+		expect(panel.hideAll).toHaveBeenCalledTimes(shown === 'hideAll' ? 1 : 0);
+	});
 });
