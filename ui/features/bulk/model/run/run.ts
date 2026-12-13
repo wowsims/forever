@@ -339,7 +339,7 @@ const gearModePlan = (
 						{
 							request: { reference: true, talents: bundle.talents, rotation: bundle.rotation, settings: null, setups: null },
 							bulkSettings,
-							overrides: { encounter: encounter.encounter, ...overrides },
+							overrides: { encounter: encounter.encounter, healingModel: encounter.healingModel, ...overrides },
 						},
 					],
 				},
@@ -395,6 +395,7 @@ const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, top
 					bulkSettings: BulkSettings.create(),
 					overrides: {
 						encounter: encounter.encounter,
+						healingModel: encounter.healingModel,
 						settings: run.bundle.settings.settings ?? undefined,
 						build: request.override,
 						candidates: request.candidates.map(setup => setup.gear),
@@ -434,11 +435,11 @@ const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, runMe
 		const sets = dropsCombinedSets(player.sim.db, results, runSources, runFaction, runMetric);
 		const candidates = dropsCombinedCandidates(sets);
 		if (!candidates.length) return;
-		const { encounter, targetErrorPct } = drops.overrides;
+		const { encounter, healingModel, targetErrorPct } = drops.overrides;
 		const [result] = await runStep([
 			{
 				bulkSettings: BulkSettings.create(),
-				overrides: { encounter, candidates, rankToBaseline: true, targetErrorPct, rankingMetric: runMetric },
+				overrides: { encounter, healingModel, candidates, rankToBaseline: true, targetErrorPct, rankingMetric: runMetric },
 				title: i18n.t('bulk_tab.progress.combined_gain_rounds'),
 			},
 		]);

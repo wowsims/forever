@@ -13,10 +13,12 @@ import { dropsRequestSettings, dropsTargetErrorPct } from './settings';
  */
 export const dropsRequest = (host: IndividualSimHost<any>): { bulkSettings: BulkSettings; overrides: BulkSimOverrides } => {
 	const { player, sim } = host;
+	const { encounter, healingModel } = bulkRunEncounterSetup(host);
 	return {
 		bulkSettings: dropsRequestSettings(player),
 		overrides: {
-			encounter: bulkRunEncounterSetup(host).encounter,
+			encounter,
+			healingModel,
 			rankToBaseline: true,
 			targetErrorPct: dropsTargetErrorPct(sim.getShowPowerTools(), bulkState(player)),
 			rankingMetric: rankingMetricOf(host, 'drops'),

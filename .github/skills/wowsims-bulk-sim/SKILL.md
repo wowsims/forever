@@ -432,9 +432,9 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
 
     The same setup reproduces bit-identical results. Any change draws a fresh sample.
 
-- The encounter, settings and build overrides stay out of the hash. But a settings entry without Enchanting strips the
-  ring enchants from the baseline and the candidates, which are hashed. So the seed moves with it. A fixed RNG seed
-  takes precedence, and `lastUsedRngSeed` records the seed actually used.
+- The encounter, healing model, settings and build overrides stay out of the hash. But a settings entry without
+  Enchanting strips the ring enchants from the baseline and the candidates, which are hashed. So the seed moves with it.
+  A fixed RNG seed takes precedence, and `lastUsedRngSeed` records the seed actually used.
 - Under `single_change` (Drops) the hash takes `BulkSettings` without its `items`, and no candidate list. So selecting
   another item reseeds no other item. A cached item's rows, a new item's and a baseline simmed alone share one seed.
 - `Sim.makeBulkSimRequest` builds the request `runBulkSim` sends, seed included, without the generated candidates and
@@ -518,7 +518,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   `bulk-run-encounter.v1` as a `BulkEncounterRef`.
     - The empty ref is "Current encounter", and the run uses the Encounter tab.
     - A picked preset or saved encounter from `pickableBulkEncounters` runs as `BulkSimOverrides.encounter`. The
-      results name it.
+      results name it. A tank's picked preset sends its healing model beside it (`BulkSimOverrides.healingModel`), in
+      the Drops request and its Combined gain request too.
     - A ref whose encounter is gone reads as Current encounter and stays stored.
     - Builds shows no block (`BulkSettings` passes none while the Builds plan exists). Its plan never reads the ref.
     - The block never writes the Encounter tab.
@@ -801,6 +802,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       that pick the suffix are not in the request, so an item sent with another suffix is simmed again.
     - The key hashes `simOptions.precision`, its Max cleared, with the rest of the request. So an item simmed at another
       Target ± is simmed again.
+    - The key hashes the player as sent, its healing model included. So a tank's item simmed on a preset with another
+      healing model, or under another Settings entry's model, is simmed again.
     - A local dev flow names the commit it started on, which a Go edit does not move. The dev flows are `vite serve`
       in `make devmode`, and `vite build -m development --watch` beside the air-rebuilt Go server in
       `make rundevserver`.
@@ -970,6 +973,12 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       The entry keeps its stored state, and it does not run or count. With the current encounter unticked it runs under
       its own name.
     - A later entry with the content of an earlier checked one is disabled the same way, "Same as <encounter>".
+    - For a tank a preset's healing model is part of what it sims. Two entries are the same only when their healing
+      models are too, both absent or both equal. A preset with a model is never "Same as Current encounter": the
+      current encounter and a saved one run with the live model or a Settings entry's, which can differ from it.
+    - `bulkEncounterEntries` keeps a preset's healing model on its entry for a tank alone, as loading the preset gives
+      it to a tank alone. `pickableBulkEncounters` and `useBulkEncounters` read through it, so for any other spec the
+      rows compare and run by the encounter alone.
     - A tick rebuilds the stored refs from every pickable ref (`checkedRefsAfter`), so their order follows the list.
 - The plan (`builds.ts`):
     - `bulkBundleRuns` gives the Current bundle first while it is ticked, then every checked bundle the list shows that
@@ -1003,6 +1012,11 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   read the talents and the main hand's hand type. A generator that reads an enchant needs the enchants in
   `generatorGearKey`. Encounters do not enter the resolve, and a custom APL goes out as it is.
 - `BulkSimOverrides.encounter` replaces the whole encounter on the request copy only.
+- `BulkSimOverrides.healingModel` is a tank's preset encounter's healing model, sent beside its encounter in every
+  mode (`bulkEncounterRuns` for Builds, `bulkRunEncounterSetup` for Gear and Drops). `prepareBulkSimRequest` writes it
+  on the request's player after `applyBulkSettings`, filled for the encounter's first target as an entry's is
+  (`getHealingModelFor`). So the preset's model wins over the Settings entry's and over the live one. A saved encounter
+  and the current encounter send none and keep those.
 - `BulkSimOverrides.build` sets the talents, rotation and bonus stats. A Simple rotation also sends its own
   `hpPercentForDefensives` (as `player.cooldowns`), and an Auto or APL one keeps the live threshold.
 - `BulkSimOverrides.settings` is the Settings tab entry a request runs under. The current settings send none.

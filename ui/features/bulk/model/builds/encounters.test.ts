@@ -1,5 +1,6 @@
-import { Encounter, Target } from '@generated/proto/common';
+import { Encounter, HealingModel, Target } from '@generated/proto/common';
 import { BulkEncounterRef, SavedEncounter } from '@generated/proto/ui';
+import { PlayerSpecs } from '@sim/player/specs';
 import { bulkState, loadStoredBulkEncounters } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
@@ -23,8 +24,8 @@ const SAVED_KEY = 'saved-encounters';
 const encounter = (duration: number, durationVariation = 5, targets = 1) =>
 	Encounter.create({ duration, durationVariation, targets: Array.from({ length: targets }, () => Target.create()) });
 
-const hostWith = (presets: Array<{ name: string; encounter?: Encounter }>, saved: Record<string, Encounter>) => {
-	const player = makeBulkPlayer();
+const hostWith = (presets: Array<{ name: string; encounter?: Encounter; healingModel?: HealingModel }>, saved: Record<string, Encounter>, tank = false) => {
+	const player = makeBulkPlayer(tank ? { getPlayerSpec: () => PlayerSpecs.ProtectionWarrior } : {});
 	const record = Object.fromEntries(Object.entries(saved).map(([name, proto]) => [name, SavedEncounter.toJson(SavedEncounter.create({ encounter: proto }))]));
 	player.sim.env.storage.setItem(SAVED_KEY, JSON.stringify(record));
 	return {
@@ -150,6 +151,58 @@ describe('bulkEncounterRuns', () => {
 			{ name: 'Raid', isCurrent: false, encounter: entries[0].encounter },
 		]);
 		expect(bulkEncounterRuns(CURRENT, entries, [ref('Council')])).toEqual([{ name: 'Council', isCurrent: false, encounter: entries[1].encounter }]);
+	});
+});
+
+describe('a preset encounter’s healing model', () => {
+	const MODEL = HealingModel.create({ hps: 900, cadenceSeconds: 1 });
+	const OTHER_MODEL = HealingModel.create({ hps: 1200, cadenceSeconds: 1 });
+	// Every entry has the current encounter's targets and length.
+	const hostFor = (tank: boolean) =>
+		hostWith(
+			[
+				{ name: 'Onyxia', encounter: encounter(180), healingModel: MODEL },
+				{ name: 'Onyxia healed', encounter: encounter(180), healingModel: OTHER_MODEL },
+				{ name: 'Onyxia again', encounter: encounter(180), healingModel: MODEL },
+			],
+			{ 'Onyxia saved': encounter(180) },
+			tank,
+		);
+	const ALL = [ref('Onyxia', true), ref('Onyxia healed', true), ref('Onyxia again', true), ref('Onyxia saved')];
+	const listed = (host: IndividualSimHost<any>, checked: BulkEncounterRef[]) =>
+		bulkEncounterList(CURRENT, pickableBulkEncounters(host), checked).map(row => [row.name, row.duplicateOf]);
+	const runs = (host: IndividualSimHost<any>, checked: BulkEncounterRef[]) =>
+		bulkEncounterRuns(CURRENT, pickableBulkEncounters(host), checked).map(run => [run.name, run.healingModel]);
+
+	it('runs a tank’s preset with its model apart from the current encounter and from a preset with another model', () => {
+		const host = hostFor(true);
+		const checked = [CURRENT_ENCOUNTER_REF, ...ALL];
+
+		expect(listed(host, checked)).toEqual([
+			['Onyxia', null],
+			['Onyxia healed', null],
+			['Onyxia again', 'Onyxia'],
+			['Onyxia saved', 'bulk_tab.settings.encounters.current'],
+		]);
+		expect(runs(host, checked)).toEqual([
+			['', undefined],
+			['Onyxia', MODEL],
+			['Onyxia healed', OTHER_MODEL],
+		]);
+	});
+
+	it('reads a non-tank’s presets with the same targets as one encounter, and runs them with no model', () => {
+		const host = hostFor(false);
+
+		const current = 'bulk_tab.settings.encounters.current';
+		expect(listed(host, [CURRENT_ENCOUNTER_REF, ...ALL]).map(([, duplicateOf]) => duplicateOf)).toEqual([current, current, current, current]);
+		expect(listed(host, ALL)).toEqual([
+			['Onyxia', null],
+			['Onyxia healed', 'Onyxia'],
+			['Onyxia again', 'Onyxia'],
+			['Onyxia saved', 'Onyxia'],
+		]);
+		expect(runs(host, ALL)).toEqual([['Onyxia', undefined]]);
 	});
 });
 

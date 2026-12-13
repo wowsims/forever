@@ -5,6 +5,7 @@ import {
 	Encounter,
 	type EquipmentSpec,
 	Faction,
+	HealingModel,
 	ItemRandomSuffix,
 	ItemSlot,
 	ItemSpec,
@@ -405,6 +406,17 @@ const echoCandidates = async (_context: unknown, _signal: unknown, _settings: un
 	topGearResults: (overrides.candidates ?? []).map((gear, index) => ({ gear, dpsMetrics: { avg: 900 - index, stdev: 1 } })),
 });
 
+const ONYXIA = Encounter.create({ duration: 240, durationVariation: 10, targets: [Target.create()] });
+const ONYXIA_HEALING = HealingModel.create({ hps: 900, cadenceSeconds: 1 });
+const ONYXIA_REF = eref('Onyxia', true);
+
+// Onyxia joins the preset encounters with a healing model, and the player is a Protection warrior when `tank`.
+const withOnyxia = (host: IndividualSimHost<any>, tank: boolean) => {
+	host.individualConfig.presets.encounters!.push({ name: 'Onyxia', encounter: ONYXIA, healingModel: ONYXIA_HEALING });
+	if (tank) vi.spyOn(host.player, 'getPlayerSpec').mockReturnValue(PlayerSpecs.ProtectionWarrior);
+	return host;
+};
+
 describe('runBulkBatch', () => {
 	let consoleError: MockInstance;
 
@@ -604,6 +616,45 @@ describe('runBulkBatch', () => {
 		expect(sentEncounters()).toEqual([CURRENT, COUNCIL]);
 		expect(calls().map(call => call[3].settings)).toEqual([undefined, undefined]);
 		expect(bulkState(host.player).buildsResults!.map(entry => entry.results.originalGearResults.settings?.isCurrent)).toEqual([true, true]);
+	});
+
+	it('sends a tank’s Builds requests on a preset with its healing model under any settings, and on the other encounters with none', async () => {
+		const run = async (tank: boolean) => {
+			vi.mocked(runCoreBulkSim).mockClear();
+			const host = batchHost({
+				bundles: [bundleOf({ gearSet: RAID_SET, talents: ARMS_REF, settings: HEALER_REF })],
+				encounters: [CURRENT_ENCOUNTER_REF, ONYXIA_REF, COUNCIL_REF],
+			});
+			await runBulkBatch(withOnyxia(host, tank));
+			return calls().map(call => [call[3].encounter?.duration, call[3].settings?.race, call[3].healingModel]);
+		};
+		vi.mocked(runCoreBulkSim).mockImplementation(echoCandidates as never);
+
+		expect(await run(true)).toEqual([
+			[180, undefined, undefined],
+			[180, Race.RaceTroll, undefined],
+			[240, undefined, ONYXIA_HEALING],
+			[240, Race.RaceTroll, ONYXIA_HEALING],
+			[90, undefined, undefined],
+			[90, Race.RaceTroll, undefined],
+		]);
+		expect((await run(false)).map(([, , healingModel]) => healingModel)).toEqual(Array(6).fill(undefined));
+	});
+
+	it.each(['gear', 'drops'] as const)('sends a tank’s %s request on the run card’s preset with its healing model, and a non-tank’s with none', async mode => {
+		const run = async (tank: boolean, runEncounter: BulkEncounterRef) => {
+			vi.mocked(runCoreBulkSim).mockClear();
+			const host = withOnyxia(batchHost({ mode, runEncounter }), tank);
+			setDropsSources(host.player, [DRAKKISATH]);
+			await runBulkBatch(host);
+			return calls().map(call => [call[3].encounter?.duration, call[3].healingModel]);
+		};
+		vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
+
+		expect(await run(true, ONYXIA_REF)).toEqual([[240, ONYXIA_HEALING]]);
+		expect(await run(false, ONYXIA_REF)).toEqual([[240, undefined]]);
+		expect(await run(true, COUNCIL_REF)).toEqual([[90, undefined]]);
+		expect(await run(true, CURRENT_ENCOUNTER_REF)).toEqual([[180, undefined]]);
 	});
 
 	it('skips an encounter that sims like the ticked current one, whatever it is named, and runs it by name while that is unticked', async () => {
@@ -1243,6 +1294,22 @@ describe('the Drops combined gain', () => {
 		expect(ids.sort()).toEqual([101, 102, 103]);
 		expect(bulkState(host.player).dropsCombined).toEqual(new Map([[DRAKKISATH, SET]]));
 		expect(bulkState(host.player).dropsResults).toHaveLength(1);
+	});
+
+	it('sends the combined request on a tank’s preset with the Drops request’s healing model', async () => {
+		const host = withOnyxia(dropsHost(), true);
+		patchBulkState(host.player, { runEncounter: ONYXIA_REF });
+		setDropsCombinedGain(host.player, true);
+		vi.mocked(runCoreBulkSim)
+			.mockResolvedValueOnce(MAIN_RESULT as never)
+			.mockImplementationOnce(combinedResult as never);
+
+		await runBulkBatch(host);
+
+		expect(calls().map(call => [call[3].encounter, call[3].healingModel])).toEqual([
+			[ONYXIA, ONYXIA_HEALING],
+			[ONYXIA, ONYXIA_HEALING],
+		]);
 	});
 
 	it('reads the combined request as the batch’s second step on the bar', async () => {

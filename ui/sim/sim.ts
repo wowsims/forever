@@ -515,6 +515,11 @@ export class Sim {
 			this.applyBulkSettings(baseRequest, overrides.settings);
 		}
 		const player = baseRequest.raid!.parties[0].players[0];
+		// A tank on a preset encounter sims with the preset's healing model, as loading the preset gives it, over the
+		// settings' one.
+		if (overrides.healingModel) {
+			player.healingModel = this.raid.getActivePlayers()[0].getHealingModelFor(overrides.healingModel, baseRequest.encounter!.targets[0]);
+		}
 		if (overrides.build) {
 			// Capped to the class's trees, as the live player's own string is when it is set.
 			player.talentsString = normalizedTalentsString(player.class, overrides.build.talentsString);

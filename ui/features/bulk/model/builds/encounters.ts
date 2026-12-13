@@ -1,5 +1,5 @@
 import { encounterContentKey, type PickableEncounter, pickableEncounters } from '@features/encounter/model/encounter_list';
-import type { Encounter } from '@generated/proto/common';
+import { type Encounter, HealingModel } from '@generated/proto/common';
 import { BulkEncounterRef, BulkEncounterSelection, SavedEncounter } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import type { BulkEncounterResults, BulkEncounterSetup } from '@sim/bulk/types';
@@ -18,8 +18,15 @@ export const encounterLabel = ({ isCurrent, name }: Pick<BulkEncounterResults, '
 // A pickable encounter serves as its own ref, and is stored as the bare ref without its encounter.
 export const bulkEncounterRef = ({ name, preset }: SavedRef): BulkEncounterRef => BulkEncounterRef.create({ name, preset });
 
+// A preset's healing model stays on its entry for a tank alone, as loading the preset gives it to a tank alone.
+export const bulkEncounterEntries = (player: Player<any>, entries: PickableEncounter[]): PickableEncounter[] =>
+	player.getPlayerSpec().isTankSpec ? entries : entries.map(({ healingModel: _healingModel, ...entry }) => entry);
+
 export const pickableBulkEncounters = (host: IndividualSimHost<any>): PickableEncounter[] =>
-	pickableEncounters(host.individualConfig.presets.encounters, storedSavedData(host, host.getSavedEncounterStorageKey(), SavedEncounter));
+	bulkEncounterEntries(
+		host.player,
+		pickableEncounters(host.individualConfig.presets.encounters, storedSavedData(host, host.getSavedEncounterStorageKey(), SavedEncounter)),
+	);
 
 // The current encounter's ref: checked when listed, like every other encounter's.
 export const CURRENT_ENCOUNTER_REF = BulkEncounterRef.create();
@@ -32,14 +39,15 @@ interface BulkEncounterRow extends PickableEncounter {
 }
 
 // Every entry in list order. One that sims the same as the current encounter while that is checked, or as an earlier
-// checked row, names it, cannot run, and keeps its stored checked state, so it is back once the other row changes.
+// checked row, names it, cannot run, and keeps its stored checked state, so it is back once the other row changes. A
+// preset's healing model is part of what it sims, so a preset with one is never the current encounter's duplicate.
 export const bulkEncounterList = (current: Encounter, entries: readonly PickableEncounter[], checked: readonly BulkEncounterRef[]): BulkEncounterRow[] => {
 	const picked = new Map<string, string>(currentEncounterChecked(checked) ? [[encounterContentKey(current), t('current')]] : []);
 	return entries.map(entry => {
-		const content = encounterContentKey(entry.encounter);
+		const sims = encounterContentKey(entry.encounter) + (entry.healingModel ? `\n${HealingModel.toJsonString(entry.healingModel)}` : '');
 		const isChecked = checked.some(ref => sameRef(ref, entry));
-		const duplicateOf = picked.get(content) ?? null;
-		if (duplicateOf === null && isChecked) picked.set(content, entry.name);
+		const duplicateOf = picked.get(sims) ?? null;
+		if (duplicateOf === null && isChecked) picked.set(sims, entry.name);
 		return { ...entry, checked: isChecked, duplicateOf };
 	});
 };
@@ -50,7 +58,7 @@ export const bulkEncounterRuns = (current: Encounter, entries: readonly Pickable
 	...(currentEncounterChecked(checked) ? [{ name: '', isCurrent: true, encounter: current }] : []),
 	...bulkEncounterList(current, entries, checked)
 		.filter(row => row.checked && row.duplicateOf === null)
-		.map(({ name, encounter }) => ({ name, isCurrent: false, encounter })),
+		.map(({ name, encounter, healingModel }) => ({ name, isCurrent: false, encounter, healingModel })),
 ];
 
 // No `settings` bump: the encounters change neither the Gear mode's combination count nor the stored BulkSettings.

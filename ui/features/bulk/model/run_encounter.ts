@@ -16,7 +16,7 @@ export const bulkRunEncounterEntry = (entries: readonly PickableEncounter[], ref
 export const bulkRunEncounterSetup = (host: IndividualSimHost<any>): BulkEncounterSetup => {
 	const picked = bulkRunEncounterEntry(pickableBulkEncounters(host), bulkState(host.player).runEncounter);
 	return picked
-		? { name: picked.name, isCurrent: false, encounter: picked.encounter }
+		? { name: picked.name, isCurrent: false, encounter: picked.encounter, healingModel: picked.healingModel }
 		: { name: '', isCurrent: true, encounter: host.sim.encounter.toProto() };
 };
 

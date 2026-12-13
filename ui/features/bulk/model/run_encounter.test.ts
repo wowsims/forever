@@ -1,6 +1,7 @@
 import { pickableEncounters } from '@features/encounter/model/encounter_list';
-import { Encounter, Target } from '@generated/proto/common';
+import { Encounter, HealingModel, Target } from '@generated/proto/common';
 import { BulkEncounterRef, SavedEncounter } from '@generated/proto/ui';
+import { PlayerSpecs } from '@sim/player/specs';
 import { bulkState, loadStoredBulkRunEncounter } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
@@ -43,8 +44,10 @@ describe('setBulkRunEncounter', () => {
 describe('bulkRunEncounterSetup', () => {
 	const SAVED_KEY = 'saved-encounters';
 	const current = encounter(60);
-	const hostWith = (saved: Record<string, Encounter>) => {
-		const player = makeBulkPlayer();
+	const ONYXIA = encounter(240);
+	const ONYXIA_HEALING = HealingModel.create({ hps: 900, cadenceSeconds: 1 });
+	const hostWith = (saved: Record<string, Encounter>, tank = false) => {
+		const player = makeBulkPlayer(tank ? { getPlayerSpec: () => PlayerSpecs.ProtectionWarrior } : {});
 		const record = Object.fromEntries(
 			Object.entries(saved).map(([name, proto]) => [name, SavedEncounter.toJson(SavedEncounter.create({ encounter: proto }))]),
 		);
@@ -52,7 +55,14 @@ describe('bulkRunEncounterSetup', () => {
 		return {
 			player,
 			sim: Object.assign(player.sim, { encounter: { toProto: () => current } }),
-			individualConfig: { presets: { encounters: [{ name: 'Patchwerk', encounter: PATCHWERK }] } },
+			individualConfig: {
+				presets: {
+					encounters: [
+						{ name: 'Patchwerk', encounter: PATCHWERK },
+						{ name: 'Onyxia', encounter: ONYXIA, healingModel: ONYXIA_HEALING },
+					],
+				},
+			},
 			getSavedEncounterStorageKey: () => SAVED_KEY,
 		} as unknown as IndividualSimHost<any>;
 	};
@@ -73,5 +83,19 @@ describe('bulkRunEncounterSetup', () => {
 		const again = hostWith({ Council: COUNCIL });
 		setBulkRunEncounter(again.player, ref('Council'));
 		expect(bulkRunEncounterSetup(again)).toEqual({ name: 'Council', isCurrent: false, encounter: COUNCIL });
+	});
+
+	it('carries a picked preset’s healing model for a tank alone, and none on the Encounter tab or a saved encounter', () => {
+		const tank = hostWith({ Council: COUNCIL }, true);
+		const dps = hostWith({});
+		setBulkRunEncounter(tank.player, ref('Onyxia', true));
+		setBulkRunEncounter(dps.player, ref('Onyxia', true));
+
+		expect(bulkRunEncounterSetup(tank)).toEqual({ name: 'Onyxia', isCurrent: false, encounter: ONYXIA, healingModel: ONYXIA_HEALING });
+		expect(bulkRunEncounterSetup(dps).healingModel).toBeUndefined();
+		setBulkRunEncounter(tank.player, ref('Council'));
+		expect(bulkRunEncounterSetup(tank).healingModel).toBeUndefined();
+		setBulkRunEncounter(tank.player, CURRENT_ENCOUNTER_REF);
+		expect(bulkRunEncounterSetup(tank).healingModel).toBeUndefined();
 	});
 });
