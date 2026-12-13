@@ -136,23 +136,29 @@ func runBulkRanking(request *proto.BulkSimRequest, candidates []BulkSimCandidate
 	}
 
 	ranking := newRequestRanking(request, len(candidates), topResults)
-	var onProgress func(rounds.Progress)
-	if progress != nil {
-		onProgress = func(p rounds.Progress) {
-			completed, total, projected := bulkSimProgressCounts(p.Completed, p.Total, p.Projected)
-			progress <- &proto.ProgressMetrics{
-				RankingStep:         ranking.step,
-				CompletedSims:       p.LanesDone,
-				TotalSims:           p.Lanes,
-				CompletedIterations: completed,
-				TotalIterations:     total,
-				ProjectedIterations: projected,
-				Dps:                 ranking.baselineAvg(),
-				PrecisionError:      ranking.errorPct,
-				PrecisionTarget:     ranking.finish.targetErrorPct,
-				SettledPairs:        ranking.settledPairs,
-				TotalPairs:          ranking.totalPairs,
-			}
+	log.Printf("[Bulk Sim] %s", formatBulkRankingStart(ranking, workers))
+	narrowLogged := false
+	onProgress := func(p rounds.Progress) {
+		if !narrowLogged && !ranking.narrowEndedAt.IsZero() {
+			narrowLogged = true
+			log.Printf("[Bulk Sim] %s", formatBulkRankingNarrow(ranking, startedAt))
+		}
+		if progress == nil {
+			return
+		}
+		completed, total, projected := bulkSimProgressCounts(p.Completed, p.Total, p.Projected)
+		progress <- &proto.ProgressMetrics{
+			RankingStep:         ranking.step,
+			CompletedSims:       p.LanesDone,
+			TotalSims:           p.Lanes,
+			CompletedIterations: completed,
+			TotalIterations:     total,
+			ProjectedIterations: projected,
+			Dps:                 ranking.baselineAvg(),
+			PrecisionError:      ranking.errorPct,
+			PrecisionTarget:     ranking.finish.targetErrorPct,
+			SettledPairs:        ranking.settledPairs,
+			TotalPairs:          ranking.totalPairs,
 		}
 	}
 	err := core.RunLanes(core.RunLanesOptions[[]float64]{
@@ -195,7 +201,7 @@ func (ranking *bulkRanking) result(baselineGear *proto.EquipmentSpec, candidates
 		}
 	}
 	result.Timings.SimmingSeconds = endedAt.Sub(startedAt).Seconds()
-	log.Printf("[Bulk Sim] %s", formatBulkRankingSummary(ranking, result, candidates))
+	log.Printf("[Bulk Sim] %s", formatBulkRankingSummary(ranking, result, candidates, narrowSeconds, sortSeconds))
 	return result
 }
 
