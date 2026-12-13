@@ -396,7 +396,6 @@ var isFlooredGameStat = func() [SimStatsLen]bool {
 	return m
 }()
 
-// Whether the game stores the stat as a rounded-down integer.
 func IsFlooredGameStat(s Stat) bool {
 	return isFlooredGameStat[s]
 }

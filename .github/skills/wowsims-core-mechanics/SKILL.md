@@ -199,14 +199,12 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 ## Stats
 
 - **After finalize, a stat changes only through the `Unit` functions.** These are `AddStatsDynamic`,
-  `AddStatDynamic`, `EnableDynamicStatDep`, `DisableDynamicStatDep` and `UpdateDynamicStatDep`. After finalize,
-  `EnableBuildPhaseStatDep` and `DisableBuildPhaseStatDep` call the enable and disable pair. A one-stat change
-  recomputes only that stat's reach, the stats the dependencies carry it to. A dependency's toggle or new value
-  recomputes only its destination's reach (`recomputeStats` in `sim/core/unit.go`). Both take every other total
-  as already matching the dependencies on `statsWithoutDeps`. So once the unit is finalized, never call
-  the embedded `StatDependencyManager`'s `EnableDynamicStatDep` or `DisableDynamicStatDep`, or a dependency's
-  `UpdateValue`. A stat outside the next change's reach would keep its old total. In core, a new writer of `stats` or
-  `statsWithoutDeps` goes through `recomputeStats` or clears `statsInSync`.
+  `AddStatDynamic`, `EnableDynamicStatDep`, `DisableDynamicStatDep`, `UpdateDynamicStatDep` and the build-phase pair
+  that calls them. A one-stat change or a dependency change recomputes only the stats the dependencies carry it to
+  (`recomputeStats` in `sim/core/unit.go`). Every other total keeps its value. After finalize, a direct call to the
+  embedded `StatDependencyManager`'s `EnableDynamicStatDep` or `DisableDynamicStatDep`, or to a dependency's
+  `UpdateValue`, leaves stale totals. In core, a new writer of `stats` or `statsWithoutDeps` goes through
+  `recomputeStats` or clears `statsInSync`.
 
 ## Auras and exclusive effects
 

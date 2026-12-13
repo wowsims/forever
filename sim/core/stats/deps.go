@@ -105,7 +105,6 @@ func (sd StatDependency) String() string {
 	}
 }
 
-// The stat the dependency writes to.
 func (dep *StatDependency) Destination() Stat {
 	return dep.dst
 }
@@ -122,8 +121,8 @@ type StatDependencyManager struct {
 	deps      []*StatDependency
 	finalized bool
 
-	reach     [SimStatsLen]StatSet           // Once finalized, the stats the dependencies carry each stat's value to, its own included.
-	reachDeps [SimStatsLen][]*StatDependency // Once finalized, the dependencies, in order, that write into each stat's reach, enabled or not.
+	reach     [SimStatsLen]StatSet           // Once finalized, each stat and the stats the dependencies carry it to.
+	reachDeps [SimStatsLen][]*StatDependency // Once finalized, the dependencies into each stat's reach, in order, enabled or not.
 }
 
 func NewStatDependencyManager() StatDependencyManager {

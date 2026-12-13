@@ -417,12 +417,11 @@ func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats, root stat
 	unit.statsWithoutDeps.AddInplace(bonus)
 
 	if !unit.Env.MeasuringStats || unit.Env.State == Finalized {
-		// Recompute the full total rather than applying dependencies to the
+		// Recompute the totals rather than applying dependencies to the
 		// delta: flooring per-delta would drift on every aura gain/expire cycle.
 		unit.recomputeStats(sim, root, bonus)
 	} else {
 		unit.stats.AddInplace(bonus)
-		unit.statsInSync = false
 	}
 
 	if sim.Log != nil {
@@ -441,38 +440,21 @@ func (unit *Unit) AddStatDynamic(sim *Simulation, stat stats.Stat, amount float6
 // Recomputes the totals and sets how each moved in delta. A change to root alone, or to a dependency into
 // root, moves only root's reach, so in sync only those are written to delta, which comes in zero elsewhere.
 func (unit *Unit) recomputeStats(sim *Simulation, root stats.Stat, delta *stats.Stats) {
+	reach := stats.StatSet(1)<<stats.SimStatsLen - 1
 	if root != allStats && unit.statsInSync {
-		reach := unit.StatDependencyManager.ApplyStatDependenciesFrom(root, &unit.statsWithoutDeps, &unit.statsUnfloored)
-		if reach.Has(stats.Mana) {
-			unit.creditManaBeforeStatChange(sim, unit.statsUnfloored[stats.Mana])
-		}
-		for k := range reach.All() {
-			total := unit.statsUnfloored[k]
-			if stats.IsFlooredGameStat(k) {
-				total = math.Floor(total)
-			}
-			delta[k], unit.stats[k] = total-unit.stats[k], total
-		}
-		return
+		reach = unit.ApplyStatDependenciesFrom(root, &unit.statsWithoutDeps, &unit.statsUnfloored)
+	} else {
+		unit.statsUnfloored = unit.ApplyStatDependencies(unit.statsWithoutDeps)
+		unit.statsInSync = unit.StatDependencyManager.IsFinalized()
 	}
-
-	old := &unit.stats
-	unit.statsUnfloored = unit.statsWithoutDeps
-	unit.StatDependencyManager.ApplyStatDependenciesInPlace(&unit.statsUnfloored)
-	*delta = unit.statsUnfloored
-	delta.FloorGameStatsInPlace()
-	unit.creditManaBeforeStatChange(sim, delta[stats.Mana])
-	for k := range delta {
-		delta[k], old[k] = delta[k]-old[k], delta[k]
+	unit.creditManaBeforeStatChange(sim, unit.statsUnfloored[stats.Mana])
+	for k := range reach.All() {
+		total := unit.statsUnfloored[k]
+		if stats.IsFlooredGameStat(k) {
+			total = math.Floor(total)
+		}
+		delta[k], unit.stats[k] = total-unit.stats[k], total
 	}
-	unit.statsInSync = unit.StatDependencyManager.IsFinalized()
-}
-
-// The stats are out of sync when a dynamic dependency was on at finalize: initialStats holds it, and
-// ResetStatDeps has turned it off.
-func (unit *Unit) syncStats() {
-	unit.statsUnfloored = unit.ApplyStatDependencies(unit.statsWithoutDeps)
-	unit.statsInSync = unit.StatDependencyManager.IsFinalized() && unit.statsUnfloored.FloorGameStats() == unit.stats
 }
 
 var prepullActionID = ActionID{OtherID: proto.OtherAction_OtherActionPrepull}
@@ -1024,7 +1006,6 @@ func (unit *Unit) finalize() {
 	unit.initialStats = unit.ApplyStatDependencies(unit.initialStatsWithoutDeps).FloorGameStats()
 	unit.statsWithoutDeps = unit.initialStatsWithoutDeps
 	unit.stats = unit.initialStats
-	unit.syncStats()
 
 	unit.updateReducedCritTakenPercent()
 	unit.initialPseudoStats = unit.PseudoStats
@@ -1065,7 +1046,7 @@ func (unit *Unit) reset(sim *Simulation, _ Agent) {
 	unit.ResetStatDeps()
 	unit.statsWithoutDeps = unit.initialStatsWithoutDeps
 	unit.stats = unit.initialStats
-	unit.syncStats()
+	unit.statsInSync = false
 	unit.PseudoStats = unit.initialPseudoStats
 	unit.auraTracker.reset(sim)
 
