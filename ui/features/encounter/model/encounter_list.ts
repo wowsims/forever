@@ -1,4 +1,4 @@
-import { Encounter } from '@generated/proto/common';
+import { Encounter, type HealingModel } from '@generated/proto/common';
 import type { SavedEncounter } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import type { PresetEncounter } from '@sim/presets/types';
@@ -11,6 +11,9 @@ export interface PickableEncounter {
 	name: string;
 	preset: boolean;
 	encounter: Encounter;
+	tooltip?: string;
+	/** The healing a preset's tank receives, which loading the preset gives a tank. */
+	healingModel?: HealingModel;
 }
 
 type EncounterSummaryFields = Pick<Encounter, 'duration' | 'durationVariation' | 'targets'>;
@@ -24,7 +27,7 @@ export const formatEncounterSummary = (encounter: EncounterSummaryFields): strin
 	`${formatEncounterDuration(encounter)} · ${i18n.t('settings_tab.encounter.summary_targets', { count: Math.max(1, encounter.targets.length) })}`;
 
 export const presetEncounters = (presets: readonly PresetEncounter[] | undefined): PickableEncounter[] =>
-	(presets ?? []).flatMap(({ name, encounter }) => (encounter ? [{ name, preset: true, encounter }] : []));
+	(presets ?? []).flatMap(({ name, encounter, tooltip, healingModel }) => (encounter ? [{ name, preset: true, encounter, tooltip, healingModel }] : []));
 
 // Presets first, then the user's saved encounters, in the order the Saved Encounters panel lists them. One with no
 // encounter is left out, and so is one with no target, which the sim runs against a blank stand-in target.

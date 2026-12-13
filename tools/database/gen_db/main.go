@@ -188,6 +188,18 @@ func main() {
 	database.PruneQuestieSources(questieDB, raidZones, dungeonZones, areaNames)
 	database.ApplyQuestZones(questieDB, questieQuests, areaNames)
 
+	// The presets carry the tables this binary was built with, so they take the rows just read.
+	expectedStatMods, err := database.LoadExpectedStatMods(helper)
+	if err != nil {
+		log.Fatalf("failed to load the ExpectedStatMod rows: %v", err)
+	}
+	if err := core.RetunePresets(expectedStatMods.Mods, expectedStatMods.MapDifficulty); err != nil {
+		log.Fatalf("failed to tune the preset targets: %v", err)
+	}
+	if err := database.GenerateExpectedStatModsFile(expectedStatMods); err != nil {
+		log.Fatalf("failed to generate the ExpectedStatMod tables: %v", err)
+	}
+
 	db := database.NewWowDatabase()
 	db.Encounters = core.PresetEncounters
 

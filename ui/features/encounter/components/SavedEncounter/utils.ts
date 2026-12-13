@@ -10,10 +10,20 @@ export const encounterData = (encounter: Encounter): SavedEncounter => SavedEnco
 
 export const serializeEncounter = (data: SavedEncounter): string => JSON.stringify(SavedEncounter.toJson(data));
 
-export const encounterPresets = (presets: SpecPresets): Array<SavedDataPanelEntry<SavedEncounter>> =>
-	presetEncounters(presets.encounters).map(({ name, encounter }) => {
+// A preset's healing model goes to a tank with it, as a database preset's does in the encounter picker.
+export const encounterPresets = (presets: SpecPresets, { player }: IndividualSimHost<any>): Array<SavedDataPanelEntry<SavedEncounter>> =>
+	presetEncounters(presets.encounters).map(({ name, encounter, tooltip, healingModel }) => {
 		const data = SavedEncounter.create({ encounter });
-		return { name, data, json: serializeEncounter(data), isPreset: true };
+		return {
+			name,
+			data,
+			json: serializeEncounter(data),
+			tooltip,
+			isPreset: true,
+			afterLoad: () => {
+				if (healingModel && player.playerSpec.isTankSpec) player.setHealingModel(healingModel);
+			},
+		};
 	});
 
 export const loadEntry = ({ data }: SavedDataPanelEntry<SavedEncounter>, host: IndividualSimHost<any>) => loadEncounter(host, data.encounter!);
