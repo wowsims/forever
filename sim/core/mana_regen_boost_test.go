@@ -154,13 +154,14 @@ func TestEnergizeRowFollowsTheBuffBetweenTicks(t *testing.T) {
 	ct.runUntil(12050 * time.Millisecond)
 	energize(-50)
 	ct.runUntil(15 * time.Second)
+	after := unit.CurrentMana() // The read credits the regen up to it.
 
 	// 15 s of 10 mana a second of spirit regen; 11.05 s of 50 MP5.
 	own, ticked := unit.manaNotCastingMetrics.Gain, unit.manaEnergizes[0].metrics.Gain
 	if math.Abs(own-150) > 1e-6 || math.Abs(ticked-110.5) > 1e-6 {
 		t.Errorf("the regen row recorded %v and the energize row %v, want 150 and 110.5", own, ticked)
 	}
-	if gained := unit.CurrentMana() - before; math.Abs(gained-own-ticked) > 1e-6 {
+	if gained := after - before; math.Abs(gained-own-ticked) > 1e-6 {
 		t.Errorf("the unit gained %v, but the rows add up to %v", gained, own+ticked)
 	}
 }
@@ -181,6 +182,7 @@ func TestRegenSpeedChangeCreditsTheEnergizeRowAtTheOldSpeed(t *testing.T) {
 	ct.runUntil(1050 * time.Millisecond)
 	unit.MultiplyManaRegenSpeed(ct.sim, 2)
 	ct.runUntil(2 * time.Second)
+	unit.CurrentMana() // The read credits the regen up to it.
 
 	// 10 mana a second of spirit regen and 10 of MP5 up to 1.05 s, twice that after.
 	own, ticked := unit.manaNotCastingMetrics.Gain, unit.manaEnergizes[0].metrics.Gain

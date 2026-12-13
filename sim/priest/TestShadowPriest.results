@@ -462,8 +462,8 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-DraconicInfusedEmblem-22268"
  value: {
-  dps: 897.55328
-  tps: 663.08294
+  dps: 897.54718
+  tps: 663.07867
   dtps: 6.24069
   hps: 103.83647
  }
@@ -481,7 +481,7 @@ dps_results: {
  key: "TestShadowPriest-AllItems-EarthenSigil-20525"
  value: {
   dps: 893.71262
-  tps: 660.90108
+  tps: 660.90054
   dtps: 5.59964
   hps: 103.14438
  }
@@ -525,8 +525,8 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-Enchant2HWeapon-GrandArcanist-7941"
  value: {
-  dps: 901.33016
-  tps: 668.64934
+  dps: 901.25285
+  tps: 668.59522
   dtps: 3.8257
   hps: 101.86211
  }
@@ -651,8 +651,8 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-EnchantWeapon-GrandSorcerer-7942"
  value: {
-  dps: 881.68408
-  tps: 654.43861
+  dps: 881.67448
+  tps: 654.43189
   dtps: 4.15541
   hps: 100.20219
  }
@@ -966,9 +966,9 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 902.39099
-  tps: 659.94948
-  dtps: 5.64765
+  dps: 902.3467
+  tps: 659.98592
+  dtps: 5.74119
   hps: 103.28827
  }
 }
@@ -1704,8 +1704,8 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-TalismanofAscendance-22678"
  value: {
-  dps: 918.3965
-  tps: 677.6683
+  dps: 918.2322
+  tps: 677.55328
   dtps: 6.24069
   hps: 105.90745
  }
@@ -1812,8 +1812,8 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-TheRestrainedEssenceofSapphiron-23046"
  value: {
-  dps: 929.69979
-  tps: 685.59516
+  dps: 929.59214
+  tps: 685.51981
   dtps: 6.24069
   hps: 107.04636
  }
@@ -1991,8 +1991,8 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-ZandalarianHeroCharm-19950"
  value: {
-  dps: 906.68581
-  tps: 669.47081
+  dps: 906.64358
+  tps: 669.44125
   dtps: 6.24069
   hps: 104.6785
  }
