@@ -29,4 +29,4 @@ export const Default: Story = {};
 export const HiddenByFilters: Story = { args: { hidden: new Set([DRACORIAN, DESELECTED_ITEM_ID]) } };
 
 // No source selected: the button waits for a first item.
-export const Empty: Story = { args: { list: { items: [] } } };
+export const Empty: Story = { args: { list: { ...dropsItemListFixture(), items: [] } } };

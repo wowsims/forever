@@ -202,7 +202,7 @@ export const dropsItemListFixture = (): DropsItemList => {
 		new Set([DESELECTED_ITEM_ID]),
 		{
 			playerSpec: PlayerSpecs.DpsWarrior,
-			canDualWield: true,
+			hands: { canDualWield: true, splitsOffHand: false },
 			phase: ContentPhase.ContentPhase1,
 			faction: Faction.Alliance,
 			wornKeys: new Set([dropsItemKey(ItemSpec.create({ id: WORN_ITEM_ID }))]),

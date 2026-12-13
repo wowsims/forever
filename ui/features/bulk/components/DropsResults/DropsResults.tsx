@@ -2,7 +2,7 @@ import type { Faction } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { translateBulkSlotName, translateSlotName } from '@i18n/localization';
 import type { BulkDropsCombined, BulkRankedResult, BulkResults } from '@sim/bulk/types';
-import { getBulkPlayerCanDualWield } from '@sim/bulk/utils';
+import { getBulkPlayerHands } from '@sim/bulk/utils';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { PRECISION_METRICS } from '@sim/settings/display_metrics';
@@ -206,11 +206,8 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 		() => dropsRunGroups(db, results, runSources, runFaction, runMetric, combined),
 		[db, results, runSources, runFaction, runMetric, combined],
 	);
-	const canDualWield = getBulkPlayerCanDualWield(player);
-	const items = useMemo(
-		() => dropsItemsView(results, run, { source, bySlot: itemOrder === 'slot', canDualWield }),
-		[results, run, source, itemOrder, canDualWield],
-	);
+	const hands = useMemo(() => getBulkPlayerHands(player), [player]);
+	const items = useMemo(() => dropsItemsView(results, run, { source, bySlot: itemOrder === 'slot', hands }), [results, run, source, itemOrder, hands]);
 	// A stored Combined gain order reads as Recommended on a run with none, and stays stored.
 	const order = dropsOrders(combined !== null).includes(storedOrder) ? storedOrder : 'recommended';
 	const cards = useMemo(() => dropsOrderedGroups(run.cards, order, iterations, combined, runMetric), [run, order, iterations, combined, runMetric]);

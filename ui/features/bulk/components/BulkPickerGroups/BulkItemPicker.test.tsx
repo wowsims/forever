@@ -8,7 +8,7 @@ import type { EquippedItem } from '@sim/proto/equipped_item';
 import { bulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
 import { createSimStore, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@features/gear/components/ItemCell', () => ({
 	ItemDetailCell: ({ className, action, testId, onOpen }: { className?: unknown; action?: unknown; testId?: string; onOpen?: (tab: number) => void }) => (
@@ -23,9 +23,10 @@ vi.mock('@sim/proto/items', async () => {
 	return { ...actual, getEligibleItemSlots: () => [ItemSlot.ItemSlotFinger1], canEquipItem: () => true };
 });
 
+const hands = vi.hoisted(() => ({ splitsOffHand: false }));
 vi.mock('@sim/bulk/utils', async () => {
 	const actual = await vi.importActual<typeof import('@sim/bulk/utils')>('@sim/bulk/utils');
-	return { ...actual, getBulkPlayerCanDualWield: () => true };
+	return { ...actual, getBulkPlayerHands: () => ({ canDualWield: true, splitsOffHand: hands.splitsOffHand }) };
 });
 
 const { BulkPickerGroups } = await import('./BulkPickerGroups');
@@ -194,6 +195,10 @@ describe('BulkItemPicker for a copy of a worn ring', () => {
 });
 
 describe('BulkItemPickerGroup add button', () => {
+	afterEach(() => {
+		hands.splitsOffHand = false;
+	});
+
 	it.each([
 		['rings', [ItemSlot.ItemSlotFinger1]],
 		['weapons', [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand]],
@@ -207,6 +212,19 @@ describe('BulkItemPickerGroup add button', () => {
 		expect(h.modal().request).toMatchObject({ slot: itemSlots[0], tab: SelectorModalTabs.Items });
 		expect(h.modal().request!.gearData.itemSlots).toEqual(itemSlots);
 		expect(h.modal().request!.gearData.getEquippedItem()).toBeNull();
+	});
+
+	it.each([
+		['weapons', [ItemSlot.ItemSlotMainHand]],
+		['off-hand', [ItemSlot.ItemSlotOffHand]],
+	])('opens the item list for the %s group on its own hand where the off hand splits', (group, itemSlots) => {
+		hands.splitsOffHand = true;
+		const h = mount();
+
+		h.clickAdd(group);
+
+		expect(h.modal().request).toMatchObject({ slot: itemSlots[0], tab: SelectorModalTabs.Items });
+		expect(h.modal().request!.gearData.itemSlots).toEqual(itemSlots);
 	});
 
 	it('adds each picked item to the group and leaves the modal open', () => {

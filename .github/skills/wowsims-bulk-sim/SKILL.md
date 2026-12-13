@@ -484,6 +484,18 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
 - A Combinations slot group (`BulkItemPickerGroup`) lists the slot's picks and ends with the Add items row, which opens
   the item list on that slot. The worn entries stay in `pickerGroups` for the duplicate rules (`picker_groups.ts`) and
   are not drawn: the strip shows the worn gear.
+    - Every surface that groups by slot, the picker, the Drops tiles, rail and Slot boxes, asks `getBulkItemSlot` for
+      an item's group and `compareBulkSlots` for the order, with the player's `getBulkPlayerHands`.
+    - A dual wielder's hands are one Weapons group, after Ranged. A spec that cannot dual wield keeps Main Hand and
+      Off Hand apart.
+    - Protection Warrior alone (`splitsOffHand`) keeps an Off Hand group beside Weapons for the items only the off hand
+      holds: shields, held in off-hand items and off-hand-only weapons. Everything the main hand holds stays in
+      Weapons, a one-hander worn in the off hand too. Its groups read Weapons, Off Hand, Ranged.
+    - The split is display only. The request carries the same flat `items` list, and the generator pairs a pooled
+      one-hander with a shield on its own.
+    - For a split player, the Weapons Add items row lists the main hand alone. The Off Hand group's item list, from
+      its Add items row or from one of its rows, holds only the items the main hand cannot hold
+      (`bulkGroupListsItem`, through the selector's `GearData.listsItem`), so no pick there lands in Weapons.
 - The batch has three modes:
     - Gear crosses the picked items and the enchant presets under the current encounter, settings, talents and
       rotation. It is labelled Combinations, so it does not read as the Gear tab.
@@ -618,7 +630,9 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - how many non-worn items are selected, of how many are listed,
     - how many of them the dialog's filters hide (`dropsHiddenIds`) and how many of those are selected, with a Show
       them link,
-    - a tile per slot with its selected count. The tile's tooltip adds the slot's hidden count.
+    - a tile per slot with its selected count. The tile's tooltip adds the slot's hidden count. The tiles and the
+      dialog's By slot rail take the Combinations groups and order (`dropsItemsBySlot`), which `DropsItemList.hands`
+      carries.
 - Every count on the card holds the items the filters hide. A worn item is in none of them.
 - Show them opens the dialog on All with the search cleared and the hidden sheet open.
 - The card's Clear link deselects every listed item, and the worn ones stay as they are. Screen readers hear it as
@@ -745,8 +759,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - Gain puts every row by gain (`byGain`), with the current gear's at its rank.
     - Slot (`dropsItemsView` with `bySlot`) puts the current gear's row on top as the reference. Then comes one
       `DropsSlotSection` box per slot group a shown row's new item sits in, two per row from `xl`.
-    - The boxes go in `BulkSimItemSlot` order with the dialog's groups and labels (`getBulkItemSlotFromSlot`). So a
-      dual wielder's hands are Weapons, after Ranged.
+    - The boxes take the dialog's groups, labels and order (`getBulkItemSlot`, `compareBulkSlots`). So a dual
+      wielder's hands are Weapons, after Ranged, and Protection Warrior's read Weapons, Off Hand, Ranged.
     - Each box counts its items with a proven upgrade, an item once however many of its rows upgrade.
     - Rows go by `byGain` within a group. Tie groups are chained per group and drawn inside its box
       (`BulkResultTieGroup`'s `boxed`).

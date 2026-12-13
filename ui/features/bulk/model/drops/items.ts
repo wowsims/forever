@@ -1,6 +1,6 @@
 import { Faction, HandType, type ItemRandomSuffix, ItemSlot, ItemSpec, ItemType } from '@generated/proto/common';
 import { type UIItem, UIItem_FactionRestriction, type UIItemSource } from '@generated/proto/ui';
-import { type BulkSimItemSlot, getBulkItemSlotFromSlot, getBulkPlayerCanDualWield } from '@sim/bulk/utils';
+import { type BulkHands, type BulkSimItemSlot, compareBulkSlots, getBulkItemSlot, getBulkPlayerHands } from '@sim/bulk/utils';
 import { Player } from '@sim/player/player';
 import type { PlayerSpec } from '@sim/player/player_spec';
 import type { Database } from '@sim/proto/database';
@@ -12,7 +12,7 @@ import { dropCategory, type DropsNames, type DropsSourceLabel, dropsSourceLabel,
 
 export interface DropsItemContext {
 	playerSpec: PlayerSpec<any>;
-	canDualWield: boolean;
+	hands: BulkHands;
 	phase: number;
 	faction: Faction;
 	/** The `dropsItemKey` of each worn item. */
@@ -28,7 +28,7 @@ export const wornItemKeys = (gear: Gear): Set<string> => new Set(gear.asArray().
 
 export const dropsItemContext = (player: Player<any>): DropsItemContext => ({
 	playerSpec: player.getPlayerSpec(),
-	canDualWield: getBulkPlayerCanDualWield(player),
+	hands: getBulkPlayerHands(player),
 	phase: player.sim.getPhase(),
 	faction: player.getFaction(),
 	wornKeys: wornItemKeys(player.getGear()),
@@ -128,6 +128,8 @@ export interface DropsItem {
 
 export interface DropsItemList {
 	items: readonly DropsItem[];
+	/** The hands the items' slot groups follow, which also order the groups. */
+	hands: BulkHands;
 }
 
 const tagsOf = (item: UIItem, canDualWield: boolean): DropsSlotTag[] => {
@@ -169,12 +171,12 @@ export const dropsItemList = (
 			sourceKeys,
 			worn: context.wornKeys.has(dropsItemKey({ id: item.id, randomSuffix: randomSuffix?.id ?? 0 })),
 			excluded: excluded.has(item.id),
-			tags: tagsOf(item, context.canDualWield),
-			bulkSlot: getBulkItemSlotFromSlot(getEligibleItemSlots(item)[0], context.canDualWield),
+			tags: tagsOf(item, context.hands.canDualWield),
+			bulkSlot: getBulkItemSlot(item, getEligibleItemSlots(item)[0], context.hands),
 		});
 	}
 	listed.sort((a, b) => byName(a.item, b.item));
-	return { items: listed };
+	return { items: listed, hands: context.hands };
 };
 
 /** Not excluded and not worn: an item the run sends. */
@@ -206,7 +208,8 @@ export const dropsTwoHanderSkipped = (list: DropsItemList, gear: Gear, playerSpe
 export const dropsItemsBySlot = (list: DropsItemList): Array<{ slot: BulkSimItemSlot; items: DropsItem[] }> => {
 	const bySlot = new Map<BulkSimItemSlot, DropsItem[]>();
 	for (const entry of list.items) pushTo(bySlot, entry.bulkSlot, entry);
-	return [...bySlot].map(([slot, items]) => ({ slot, items })).sort((a, b) => a.slot - b.slot);
+	const order = compareBulkSlots(list.hands);
+	return [...bySlot].map(([slot, items]) => ({ slot, items })).sort((a, b) => order(a.slot, b.slot));
 };
 
 interface DropsSourceLeaf {

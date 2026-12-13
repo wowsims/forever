@@ -78,7 +78,7 @@ export const DropsItemsDialogView = ({
 	const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
 	const medium = useMediumLayout();
 
-	const found = useMemo(() => ({ items: list.items.filter(entry => dropsMatchesSearch(entry, search, names)) }), [list, search, names]);
+	const found = useMemo(() => ({ ...list, items: list.items.filter(entry => dropsMatchesSearch(entry, search, names)) }), [list, search, names]);
 	const parents = useMemo(() => (grouping === 'source' ? dropsRailParents(found, tree, names) : []), [found, grouping, tree, names]);
 	const groups = useMemo(() => dropsRailGroups(found, grouping, parents), [found, grouping, parents]);
 	const openGroup = groups.find(group => group.key === openKey) ?? groups[0];

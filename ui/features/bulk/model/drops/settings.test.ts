@@ -1,8 +1,11 @@
 import { saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
 import { BulkEnchantSlotOptions, PrecisionMetric } from '@generated/proto/api';
-import { ArmorType, Class, Faction, ItemSlot, ItemType } from '@generated/proto/common';
+import { ArmorType, Class, Faction, HandType, ItemSlot, ItemType, WeaponType } from '@generated/proto/common';
 import { ContentPhase, DatabaseFilters, DungeonDifficulty, UIEnchant, type UIItem } from '@generated/proto/ui';
+import { BulkSimItemSlot } from '@sim/bulk/utils';
 import type { Player } from '@sim/player/player';
+import type { PlayerSpec } from '@sim/player/player_spec';
+import { PlayerSpecs } from '@sim/player/specs';
 import { Gear } from '@sim/proto/gear';
 import { bulkState, loadStoredBulkDropsSettings } from '@sim/settings/bulk_settings';
 import { ROUND_DEFAULT_TARGET_ERROR_PCT } from '@sim/wasm/rounds_constants_auto_gen';
@@ -120,6 +123,34 @@ describe('dropsSetupFor and the gear picker’s level filters', () => {
 			[DRAKKISATH, WYRMTHALAK],
 			[101, 150, 205, 310],
 			[101, 205, 310],
+		]);
+	});
+});
+
+describe('dropsSetupFor hand groups', () => {
+	const SHIELD = item(401, ItemType.ItemTypeWeapon, 10363, { handType: HandType.HandTypeOffHand, weaponType: WeaponType.WeaponTypeShield });
+	const SWORD = item(402, ItemType.ItemTypeWeapon, 10363, { handType: HandType.HandTypeOneHand });
+	const weaponSlotsOf = (playerSpec: PlayerSpec<any>) => {
+		items = [...ITEMS, SHIELD, SWORD];
+		player.getPlayerSpec = () => playerSpec;
+		setDropsSources(player, [DRAKKISATH]);
+		return dropsSetupFor(player)
+			.list.items.filter(entry => entry.item.type === ItemType.ItemTypeWeapon)
+			.map(entry => [entry.item.id, entry.bulkSlot]);
+	};
+
+	it('groups a Protection Warrior’s shield under Off Hand and its one-hander under Weapons, and sends each once', () => {
+		expect(weaponSlotsOf(PlayerSpecs.ProtectionWarrior)).toEqual([
+			[SHIELD.id, BulkSimItemSlot.ItemSlotOffHand],
+			[SWORD.id, BulkSimItemSlot.ItemSlotHandWeapon],
+		]);
+		expect(sentIds()).toEqual([CLOAK.id, CHEST.id, SHIELD.id, SWORD.id]);
+	});
+
+	it('groups a DPS Warrior’s shield with its one-hander under Weapons', () => {
+		expect(weaponSlotsOf(PlayerSpecs.DpsWarrior)).toEqual([
+			[SHIELD.id, BulkSimItemSlot.ItemSlotHandWeapon],
+			[SWORD.id, BulkSimItemSlot.ItemSlotHandWeapon],
 		]);
 	});
 });

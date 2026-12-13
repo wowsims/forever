@@ -21,7 +21,7 @@ import { UpgradesRunSlotProvider, useUpgradesRunSlotRef } from './UpgradesRunSlo
 vi.mock('../tracking/utils', () => ({ trackPageView: () => {} }));
 vi.mock('@sim/bulk/utils', async () => {
 	const actual = await vi.importActual<typeof import('@sim/bulk/utils')>('@sim/bulk/utils');
-	return { ...actual, getBulkPlayerCanDualWield: () => false };
+	return { ...actual, getBulkPlayerCanDualWield: () => false, getBulkPlayerHands: () => ({ canDualWield: false, splitsOffHand: false }) };
 });
 vi.mock('@features/bulk/model/run/run', () => ({ runBulkBatch: vi.fn() }));
 // The stub host has none of the raid and player getters the live settings are read from.

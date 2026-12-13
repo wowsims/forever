@@ -79,7 +79,7 @@ export const DropsItemsCardView = ({ list, hidden, onChoose, onShowHidden, onCle
 										data-state={selectionState(slot.selected, slot.total)}
 										data-testid="drops-items-slot"
 										className="relative block size-12 cursor-pointer border border-border bg-cover p-0 hover:border-primary-hover focus-visible:focus-ring data-[state=checked]:border-primary data-[state=unchecked]:opacity-40"
-										style={{ backgroundImage: `url(${getEmptySlotIconUrl(bulkGroupItemSlots(slot.slot)[0])})` }}
+										style={{ backgroundImage: `url(${getEmptySlotIconUrl(bulkGroupItemSlots(slot.slot, list.hands)[0])})` }}
 										onClick={() => onChoose(slot.slot)}
 										{...tooltipAnchorProps(tooltipId, label)}>
 										<span

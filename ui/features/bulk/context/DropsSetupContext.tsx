@@ -17,7 +17,7 @@ interface DropsSetupValue extends DropsSetupState {
 const EMPTY: DropsSetupValue = {
 	tree: [],
 	selectedKeys: new Set(),
-	list: { items: [] },
+	list: { items: [], hands: { canDualWield: false, splitsOffHand: false } },
 	names: { zone: () => null, npc: () => null, faction: () => null },
 	dungeonLevels: new Map(),
 	selected: [],

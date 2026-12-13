@@ -54,7 +54,7 @@ export const buildSelectorTabs = ({ player, slot, gearData, equippedItem }: Sele
 	const listedItems: Item[] = [];
 	for (const itemSlot of gearData.itemSlots ?? [slot]) {
 		for (const item of player.getItems(itemSlot)) {
-			if (itemSlotById.has(item.id)) continue;
+			if (itemSlotById.has(item.id) || gearData.listsItem?.(item) === false) continue;
 			itemSlotById.set(item.id, itemSlot);
 			listedItems.push(item);
 		}

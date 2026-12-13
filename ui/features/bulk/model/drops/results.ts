@@ -2,7 +2,7 @@ import type { PrecisionMetric } from '@generated/proto/api';
 import { type Faction, type ItemRandomSuffix, type ItemSlot, ItemSpec } from '@generated/proto/common';
 import type { UIItem } from '@generated/proto/ui';
 import type { BulkDropsCombined, BulkRankedResult, BulkResults, TopGearResult } from '@sim/bulk/types';
-import { type BulkSimItemSlot, getBulkItemSlotFromSlot } from '@sim/bulk/utils';
+import { type BulkHands, type BulkSimItemSlot, compareBulkSlots, getBulkItemSlot } from '@sim/bulk/utils';
 import type { Database } from '@sim/proto/database';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import type { Gear } from '@sim/proto/gear';
@@ -404,15 +404,15 @@ export interface DropsSlotRows {
 /**
  * The Items view. By gain it is one ranking: the current gear's row and each item's proven upgrade rows, or its best row
  * when it has none, largest gain first. By slot it is those rows but the current gear's, one section per slot group the
- * new item sits in, in equipment order, as the items dialog groups them. A dual wielder's hands are one group. When
- * `source` is given, the rows hold one card's items only.
+ * new item sits in, in equipment order, as the items dialog groups them. A dual wielder's hands are one group, beside
+ * an Off Hand group where the off hand splits. When `source` is given, the rows hold one card's items only.
  */
 export type DropsItemsView = { bySlot: false; chains: BulkRankedResult[][] } | { bySlot: true; sections: DropsSlotRows[] };
 
 export const dropsItemsView = (
 	results: BulkResults,
 	{ items, cards, rowDetails, metric }: DropsRun,
-	{ source, bySlot, canDualWield }: { source: string | null; bySlot: boolean; canDualWield: boolean },
+	{ source, bySlot, hands }: { source: string | null; bySlot: boolean; hands: BulkHands },
 ): DropsItemsView => {
 	const { originalGearResults: current, iterations } = results;
 	const shown = source === null ? items : (cards.find(card => card.key === source)?.items ?? []);
@@ -426,11 +426,12 @@ export const dropsItemsView = (
 	const upgradeRows = new Set(items.flatMap(entry => entry.upgradeRows));
 	const rowsBySlot = new Map<BulkSimItemSlot, BulkRankedResult[]>();
 	for (const row of rows) {
-		const { slot } = rowDetails.get(row)!;
-		if (slot !== undefined) pushTo(rowsBySlot, getBulkItemSlotFromSlot(slot, canDualWield), row);
+		const { newItem, slot } = rowDetails.get(row)!;
+		if (slot !== undefined) pushTo(rowsBySlot, getBulkItemSlot(newItem!.item, slot, hands), row);
 	}
+	const order = compareBulkSlots(hands);
 	const sections = [...rowsBySlot]
-		.sort(([a], [b]) => a - b)
+		.sort(([a], [b]) => order(a, b))
 		.map(([slot, slotRows]) => ({
 			slot,
 			upgrades: new Set(slotRows.filter(row => upgradeRows.has(row)).map(row => rowDetails.get(row)!.newItem!.id)).size,

@@ -37,6 +37,7 @@ import {
 	dropsTwoHanderSkipped,
 	dropsUsableItems,
 } from './items';
+import { DROPS_RAIL_ALL, dropsRailGroups, dropsSlotRailKey } from './rail';
 import { dropsItemSourceKeys, type DropsNames, dropsSourceTree } from './sources';
 
 vi.mock('@i18n/config', () => ({
@@ -73,7 +74,7 @@ const DB = { getRandomSuffixById: (id: number) => [MONKEY, BEAR].find(suffix => 
 
 const DUAL: DropsItemContext = {
 	playerSpec: PlayerSpecs.DpsWarrior,
-	canDualWield: true,
+	hands: { canDualWield: true, splitsOffHand: false },
 	phase: ContentPhase.ContentPhase1,
 	faction: Faction.Alliance,
 	wornKeys: new Set(),
@@ -201,7 +202,7 @@ describe('dropsItemList', () => {
 	});
 
 	it('tags a one-hander for the main hand only when the player cannot dual wield', () => {
-		const single = ctx({ canDualWield: false });
+		const single = ctx({ hands: { canDualWield: false, splitsOffHand: false } });
 		expect(list([weapon(1, 'One', HandType.HandTypeOneHand)], single).items[0].tags).toEqual(['mh']);
 	});
 
@@ -213,6 +214,37 @@ describe('dropsItemList', () => {
 			[BulkSimItemSlot.ItemSlotChest, [2]],
 			[BulkSimItemSlot.ItemSlotHandWeapon, [1, 3]],
 		]);
+	});
+
+	describe('with the hand items of a tank', () => {
+		const HANDS = [
+			weapon(1, 'One', HandType.HandTypeOneHand),
+			weapon(2, 'Shield', HandType.HandTypeOffHand, WeaponType.WeaponTypeShield),
+			weapon(3, 'Off', HandType.HandTypeOffHand, WeaponType.WeaponTypeOffHand),
+			weapon(4, 'Two', HandType.HandTypeTwoHand),
+			item({ id: 5, name: 'Bow', type: ItemType.ItemTypeRanged, armorType: ArmorType.ArmorTypeUnknown }),
+		];
+		const SPLIT = ctx({ playerSpec: PlayerSpecs.ProtectionWarrior, hands: { canDualWield: true, splitsOffHand: true } });
+		const bySlot = (context: DropsItemContext) => dropsItemsBySlot(list(HANDS, context)).map(g => [g.slot, g.items.map(i => i.item.id)]);
+
+		it('groups the items only the off hand holds under Off Hand, after Weapons and before Ranged, where the off hand splits', () => {
+			expect(bySlot(SPLIT)).toEqual([
+				[BulkSimItemSlot.ItemSlotHandWeapon, [1, 4]],
+				[BulkSimItemSlot.ItemSlotOffHand, [3, 2]],
+				[BulkSimItemSlot.ItemSlotRanged, [5]],
+			]);
+			expect(dropsRailGroups(list(HANDS, SPLIT), 'slot', []).map(group => group.key)).toEqual([
+				DROPS_RAIL_ALL,
+				...[BulkSimItemSlot.ItemSlotHandWeapon, BulkSimItemSlot.ItemSlotOffHand, BulkSimItemSlot.ItemSlotRanged].map(dropsSlotRailKey),
+			]);
+		});
+
+		it('keeps every hand item under Weapons, after Ranged, for a dual wielder whose off hand does not split', () => {
+			expect(bySlot(DUAL)).toEqual([
+				[BulkSimItemSlot.ItemSlotRanged, [5]],
+				[BulkSimItemSlot.ItemSlotHandWeapon, [3, 1, 2, 4]],
+			]);
+		});
 	});
 
 	it('groups by source in tree order and lists an item under each selected source', () => {
@@ -345,7 +377,7 @@ describe('dropsTwoHanderSkipped', () => {
 	});
 
 	it('leaves out an off-hand weapon the class cannot hold, which makes no candidate in any hand', () => {
-		const single = ctx({ playerSpec: PlayerSpecs.RetributionPaladin, canDualWield: false });
+		const single = ctx({ playerSpec: PlayerSpecs.RetributionPaladin, hands: { canDualWield: false, splitsOffHand: false } });
 		expect(dropsTwoHanderSkipped(list(ITEMS, single), wearing(WORN_TWO), PlayerSpecs.RetributionPaladin)).toBe(3);
 	});
 

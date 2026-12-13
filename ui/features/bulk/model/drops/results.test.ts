@@ -1,8 +1,8 @@
 import { PrecisionMetric } from '@generated/proto/api';
-import { Faction, HandType, ItemRandomSuffix, ItemSlot, ItemSpec, ItemType } from '@generated/proto/common';
+import { Faction, HandType, ItemRandomSuffix, ItemSlot, ItemSpec, ItemType, WeaponType } from '@generated/proto/common';
 import { UIEnchant, type UIItem, UIItem_FactionRestriction, UIItemSource } from '@generated/proto/ui';
 import type { BulkDropsCombined, BulkRankedResult, BulkResults, TopGearResult } from '@sim/bulk/types';
-import { BulkSimItemSlot } from '@sim/bulk/utils';
+import { type BulkHands, BulkSimItemSlot } from '@sim/bulk/utils';
 import type { Database } from '@sim/proto/database';
 import { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
@@ -151,10 +151,13 @@ const runOf = (
 const RUN = runOf(RESULTS);
 const card = (key: string, run = RUN) => run.cards.find(entry => entry.key === key)!;
 
+const DUAL: BulkHands = { canDualWield: true, splitsOffHand: false };
+const SINGLE: BulkHands = { canDualWield: false, splitsOffHand: false };
+
 const avgs = (chains: TopGearResult[][]) => chains.flat().map(row => row.dpsMetrics.avg);
 // The Items view by gain, of one source's items when `source` is given.
 const itemChains = (results: BulkResults, source: string | null = null) => {
-	const view = dropsItemsView(results, runOf(results), { source, bySlot: false, canDualWield: true });
+	const view = dropsItemsView(results, runOf(results), { source, bySlot: false, hands: DUAL });
 	return view.bySlot ? [] : view.chains;
 };
 
@@ -361,8 +364,12 @@ describe('dropsItemsView', () => {
 	});
 
 	describe('by slot', () => {
-		const sectionsOf = (results: BulkResults, options: { source?: string | null; canDualWield?: boolean } = {}) => {
-			const view = dropsItemsView(results, runOf(results), { source: options.source ?? null, bySlot: true, canDualWield: options.canDualWield ?? true });
+		const sectionsOf = (results: BulkResults, options: { source?: string | null; hands?: BulkHands; db?: Database } = {}) => {
+			const view = dropsItemsView(results, runOf(results, { db: options.db }), {
+				source: options.source ?? null,
+				bySlot: true,
+				hands: options.hands ?? DUAL,
+			});
 			return view.bySlot ? view.sections : [];
 		};
 		const shape = (sections: ReturnType<typeof sectionsOf>) =>
@@ -381,8 +388,38 @@ describe('dropsItemsView', () => {
 		});
 
 		it('puts the hands apart for a class that does not dual wield', () => {
-			expect(sectionsOf(RESULTS, { canDualWield: false }).map(section => section.slot)).toContain(BulkSimItemSlot.ItemSlotMainHand);
-			expect(sectionsOf(RESULTS, { canDualWield: false }).map(section => section.slot)).not.toContain(BulkSimItemSlot.ItemSlotHandWeapon);
+			expect(sectionsOf(RESULTS, { hands: SINGLE }).map(section => section.slot)).toContain(BulkSimItemSlot.ItemSlotMainHand);
+			expect(sectionsOf(RESULTS, { hands: SINGLE }).map(section => section.slot)).not.toContain(BulkSimItemSlot.ItemSlotHandWeapon);
+		});
+
+		it('puts a shield in an Off Hand section between Weapons and Ranged where the off hand splits, and under Weapons where it does not', () => {
+			const shield = makeUIItem({
+				id: 111,
+				name: 'Shield',
+				type: ItemType.ItemTypeWeapon,
+				handType: HandType.HandTypeOffHand,
+				weaponType: WeaponType.WeaponTypeShield,
+				sources: [dropSource(STRATHOLME, RIVENDARE)],
+			});
+			const bow = item(112, ItemType.ItemTypeRanged, [dropSource(STRATHOLME, RIVENDARE)]);
+			const db = dropsDb([...ITEMS.values(), shield, bow]);
+			const results = rank([
+				paired(FELSTRIKER_GEAR, 765),
+				paired(wearing({ [ItemSlot.ItemSlotOffHand]: shield }), 761),
+				paired(wearing({ [ItemSlot.ItemSlotRanged]: bow }), 759),
+			]);
+			const slotsOf = (hands: BulkHands) =>
+				sectionsOf(results, { hands, db }).map(({ slot, chains }) => [slot, chains.flat().map(row => row.dpsMetrics.avg)]);
+
+			expect(slotsOf({ canDualWield: true, splitsOffHand: true })).toEqual([
+				[BulkSimItemSlot.ItemSlotHandWeapon, [765]],
+				[BulkSimItemSlot.ItemSlotOffHand, [761]],
+				[BulkSimItemSlot.ItemSlotRanged, [759]],
+			]);
+			expect(slotsOf(DUAL)).toEqual([
+				[BulkSimItemSlot.ItemSlotRanged, [759]],
+				[BulkSimItemSlot.ItemSlotHandWeapon, [765, 761]],
+			]);
 		});
 
 		it('narrows the sections to one source’s items, and shows no section that holds none', () => {

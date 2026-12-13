@@ -1,7 +1,7 @@
 import { ItemSlot, ItemSpec } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import type { BulkPickerEntry } from '@sim/bulk/types';
-import { BulkSimItemSlot, getBulkItemSlotFromSlot, getBulkPlayerCanDualWield } from '@sim/bulk/utils';
+import { type BulkHands, BulkSimItemSlot, compareBulkSlots, getBulkItemSlot, getBulkPlayerHands } from '@sim/bulk/utils';
 import type { Player } from '@sim/player/player';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { canEquipItem, getEligibleItemSlots, isSecondaryItemSlot } from '@sim/proto/items';
@@ -14,8 +14,8 @@ import { addPickerEntry, pickerEntryAt, redundantAddedIndices, removePickerEntry
 type PickerGroups = Map<BulkSimItemSlot, readonly BulkPickerEntry[]>;
 
 // Return whether or not the slot is considered secondary and the item should be grouped
-const isSecondaryBulkSlot = (slot: ItemSlot, playerCanDualWield: boolean) =>
-	isSecondaryItemSlot(slot) || (playerCanDualWield && slot === ItemSlot.ItemSlotOffHand);
+const isSecondaryBulkSlot = (slot: ItemSlot, bulkSlot: BulkSimItemSlot) =>
+	isSecondaryItemSlot(slot) || (bulkSlot === BulkSimItemSlot.ItemSlotHandWeapon && slot === ItemSlot.ItemSlotOffHand);
 
 const lookupItem = (player: Player<any>, item: ItemSpec): EquippedItem | null => player.sim.db.lookupItemSpec(item)?.withDynamicStats() ?? null;
 
@@ -24,12 +24,12 @@ const lookupItem = (player: Player<any>, item: ItemSpec): EquippedItem | null =>
  * for a dual-wielder, share a bulk slot, so dedupe on the bulk slot instead of skipping the
  * secondary physical slot: an off-hand-only item has no other eligible slot.
  */
-const eligibleBulkSlots = (player: Player<any>, equippedItem: EquippedItem, playerCanDualWield: boolean): BulkSimItemSlot[] => {
+const eligibleBulkSlots = (player: Player<any>, equippedItem: EquippedItem, hands: BulkHands): BulkSimItemSlot[] => {
 	const bulkSlots: BulkSimItemSlot[] = [];
 	getEligibleItemSlots(equippedItem.item).forEach(slot => {
 		if (!canEquipItem(equippedItem.item, player.getPlayerSpec(), slot)) return;
 
-		const bulkSlot = getBulkItemSlotFromSlot(slot, playerCanDualWield);
+		const bulkSlot = getBulkItemSlot(equippedItem.item, slot, hands);
 		if (!bulkSlots.includes(bulkSlot)) bulkSlots.push(bulkSlot);
 	});
 	return bulkSlots;
@@ -57,27 +57,31 @@ const addToGroup = (groups: PickerGroups, bulkSlot: BulkSimItemSlot, idx: number
 };
 
 // The groups a batch offers: one per bulk slot the player can actually fill, so a dual-wield spec
-// pools its weapons into one group and everyone else keeps main hand and off hand apart.
+// pools its weapons into one group, a split off hand keeps an Off Hand group beside it, and everyone
+// else keeps main hand and off hand apart.
 export const seedBulkPickerGroups = (player: Player<any>) => {
-	const playerCanDualWield = getBulkPlayerCanDualWield(player);
-	const bulkSlots = getEnumValues<BulkSimItemSlot>(BulkSimItemSlot).filter(
-		bulkSlot =>
-			!(playerCanDualWield && [BulkSimItemSlot.ItemSlotMainHand, BulkSimItemSlot.ItemSlotOffHand].includes(bulkSlot)) &&
-			!(!playerCanDualWield && bulkSlot === BulkSimItemSlot.ItemSlotHandWeapon),
-	);
+	const hands = getBulkPlayerHands(player);
+	const bulkSlots = getEnumValues<BulkSimItemSlot>(BulkSimItemSlot)
+		.filter(
+			bulkSlot =>
+				!(hands.canDualWield && bulkSlot === BulkSimItemSlot.ItemSlotMainHand) &&
+				!(hands.canDualWield && !hands.splitsOffHand && bulkSlot === BulkSimItemSlot.ItemSlotOffHand) &&
+				!(!hands.canDualWield && bulkSlot === BulkSimItemSlot.ItemSlotHandWeapon),
+		)
+		.sort(compareBulkSlots(hands));
 	patchBulkState(player, { pickerGroups: new Map<BulkSimItemSlot, readonly BulkPickerEntry[]>(bulkSlots.map(bulkSlot => [bulkSlot, []])) });
 };
 
 // Add items to their eligible bulk sim item slot(s). Mainly used for importing and search. Returns how many of them the
 // player cannot wear or the database does not hold.
 export const addBulkItems = (player: Player<any>, items: ItemSpec[], silent = false): number => {
-	const playerCanDualWield = getBulkPlayerCanDualWield(player);
+	const hands = getBulkPlayerHands(player);
 	const batch = bulkState(player).items.slice();
 	const groups = new Map(bulkState(player).pickerGroups);
 	let unwearable = 0;
 	items.forEach(item => {
 		const equippedItem = lookupItem(player, item);
-		const bulkSlots = equippedItem ? eligibleBulkSlots(player, equippedItem, playerCanDualWield) : [];
+		const bulkSlots = equippedItem ? eligibleBulkSlots(player, equippedItem, hands) : [];
 		if (!equippedItem || !bulkSlots.length) {
 			unwearable++;
 			return;
@@ -102,7 +106,7 @@ export const updateBulkItem = (player: Player<any>, idx: number, newItem: ItemSp
 		return;
 	}
 
-	const bulkSlots = eligibleBulkSlots(player, equippedItem, getBulkPlayerCanDualWield(player));
+	const bulkSlots = eligibleBulkSlots(player, equippedItem, getBulkPlayerHands(player));
 	const groups = new Map(bulkState(player).pickerGroups);
 	// A swap is refused where adding the item would be, a copy of a worn item included.
 	for (const bulkSlot of bulkSlots) {
@@ -141,7 +145,7 @@ export const removeBulkItemByIndex = (player: Player<any>, idx: number, silent =
 
 	const equippedItem = player.sim.db.lookupItemSpec(items[idx]!);
 	if (equippedItem) {
-		const playerCanDualWield = getBulkPlayerCanDualWield(player);
+		const hands = getBulkPlayerHands(player);
 		const batch = items.slice();
 		batch[idx] = null;
 		const groups = new Map(bulkState(player).pickerGroups);
@@ -149,7 +153,7 @@ export const removeBulkItemByIndex = (player: Player<any>, idx: number, silent =
 		// Try to find the matching item within its eligible groups
 		getEligibleItemSlots(equippedItem.item).forEach(slot => {
 			if (!canEquipItem(equippedItem.item, player.getPlayerSpec(), slot)) return;
-			const bulkSlot = getBulkItemSlotFromSlot(slot, playerCanDualWield);
+			const bulkSlot = getBulkItemSlot(equippedItem.item, slot, hands);
 			const entries = groups.get(bulkSlot)!;
 
 			const removed = pickerEntryAt(entries, idx);
@@ -181,7 +185,7 @@ export const loadEquippedBulkItems = (player: Player<any>) => {
 		return;
 	}
 
-	const playerCanDualWield = getBulkPlayerCanDualWield(player);
+	const hands = getBulkPlayerHands(player);
 	const groups = new Map(bulkState(player).pickerGroups);
 	// Clear all previously equipped items from the pickers
 	for (const [bulkSlot, entries] of groups) {
@@ -190,15 +194,14 @@ export const loadEquippedBulkItems = (player: Player<any>) => {
 
 	const redundant = new Set<number>();
 	player.getEquippedItems().forEach((equippedItem, slot) => {
-		const bulkSlot = getBulkItemSlotFromSlot(slot, playerCanDualWield);
+		if (!equippedItem) return;
+		const bulkSlot = getBulkItemSlot(equippedItem.item, slot, hands);
 		const entries = groups.get(bulkSlot);
 		if (!entries) return;
-		const idx = isSecondaryBulkSlot(slot, playerCanDualWield) ? -2 : -1;
-		if (equippedItem) {
-			redundantAddedIndices(bulkSlot, entries, equippedItem).forEach(index => redundant.add(index));
-			const next = addPickerEntry(bulkSlot, entries, idx, equippedItem);
-			if (next !== 'duplicate') groups.set(bulkSlot, next);
-		}
+		const idx = isSecondaryBulkSlot(slot, bulkSlot) ? -2 : -1;
+		redundantAddedIndices(bulkSlot, entries, equippedItem).forEach(index => redundant.add(index));
+		const next = addPickerEntry(bulkSlot, entries, idx, equippedItem);
+		if (next !== 'duplicate') groups.set(bulkSlot, next);
 	});
 
 	patchBulkState(player, { pickerGroups: groups }, ['items']);

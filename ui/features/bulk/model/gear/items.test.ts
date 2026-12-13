@@ -2,7 +2,9 @@ import { ArmorType, Class, HandType, ItemSlot, ItemSpec, ItemType, Spec, WeaponT
 import i18n from '@i18n/config';
 import { BulkSimItemSlot } from '@sim/bulk/constants_auto_gen';
 import type { BulkPickerEntry } from '@sim/bulk/types';
+import { getBulkPlayerHands } from '@sim/bulk/utils';
 import type { Player } from '@sim/player/player';
+import type { PlayerSpec } from '@sim/player/player_spec';
 import { PlayerSpecs } from '@sim/player/specs';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
@@ -10,7 +12,8 @@ import { createSimStore, seedKeyed } from '@sim/state/sim_store';
 import { toastManager } from '@ui-kit/Toast';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { addBulkItems, loadEquippedBulkItems, updateBulkItem } from './items';
+import { bulkGroupListsItem, createBulkAddGearData, createBulkGearData } from './gear_data';
+import { addBulkItems, loadEquippedBulkItems, removeBulkItemByIndex, seedBulkPickerGroups, updateBulkItem } from './items';
 
 vi.mock('@ui-kit/Toast', () => ({ toastManager: { add: vi.fn() } }));
 
@@ -212,5 +215,122 @@ describe('loadEquippedBulkItems', () => {
 				?.map(entry => entry.index),
 		).toEqual([-2, -1]);
 		expect(bulkState(player).items).toEqual([null]);
+	});
+});
+
+describe('hand groups', () => {
+	const fakeWeapon = (id: number, handType: HandType, weaponType: WeaponType): EquippedItem => {
+		const fields = { id, name: `Weapon ${id}`, type: ItemType.ItemTypeWeapon, classAllowlist: [], weaponType, handType };
+		const weapon = { id, item: fields, _item: { ...fields, unique: false, limitCategory: 0 }, withDynamicStats: () => weapon };
+		return weapon as unknown as EquippedItem;
+	};
+	const shield = fakeWeapon(3000, HandType.HandTypeOffHand, WeaponType.WeaponTypeShield);
+	const sword = fakeWeapon(3001, HandType.HandTypeOneHand, WeaponType.WeaponTypeSword);
+	const dagger = fakeWeapon(3002, HandType.HandTypeOneHand, WeaponType.WeaponTypeDagger);
+	const shieldSpec = ItemSpec.create({ id: shield.id });
+	const swordSpec = ItemSpec.create({ id: sword.id });
+
+	const playerOf = (spec: Spec, playerClass: Class, playerSpec: PlayerSpec<any>) => {
+		const of = {
+			storeKey: STORE_KEY,
+			sim: { store, db: { lookupItemSpec: (item: ItemSpec) => [shield, sword, dagger].find(known => known.id === item.id) ?? null } },
+			getSpec: () => spec,
+			getClass: () => playerClass,
+			getPlayerSpec: () => playerSpec,
+			getEquippedItems: () => equipped,
+		} as unknown as Player<any>;
+		seedBulkPickerGroups(of);
+		return of;
+	};
+	const tank = () => playerOf(Spec.SpecProtectionWarrior, Class.ClassWarrior, PlayerSpecs.ProtectionWarrior);
+	const groupsOf = (of: Player<any>) => bulkState(of).pickerGroups;
+
+	describe('for Protection Warrior', () => {
+		it('offers Weapons, then Off Hand, then Ranged, and no Main Hand group', () => {
+			const slots = [...groupsOf(tank()).keys()];
+
+			expect(slots.slice(-3)).toEqual([BulkSimItemSlot.ItemSlotHandWeapon, BulkSimItemSlot.ItemSlotOffHand, BulkSimItemSlot.ItemSlotRanged]);
+			expect(slots).not.toContain(BulkSimItemSlot.ItemSlotMainHand);
+		});
+
+		it('adds a shield to Off Hand and a one-hander to Weapons, each once in the batch', () => {
+			const of = tank();
+
+			addBulkItems(of, [shieldSpec, swordSpec], true);
+
+			expect(groupsOf(of).get(BulkSimItemSlot.ItemSlotOffHand)).toEqual([{ index: 0, item: shield }]);
+			expect(groupsOf(of).get(BulkSimItemSlot.ItemSlotHandWeapon)).toEqual([{ index: 1, item: sword }]);
+			expect(bulkState(of).items).toEqual([shieldSpec, swordSpec]);
+		});
+
+		it('loads a worn shield into Off Hand', () => {
+			const of = tank();
+			equipped[ItemSlot.ItemSlotMainHand] = sword;
+			equipped[ItemSlot.ItemSlotOffHand] = shield;
+
+			loadEquippedBulkItems(of);
+
+			expect(groupsOf(of).get(BulkSimItemSlot.ItemSlotOffHand)).toEqual([{ index: -1, item: shield }]);
+			expect(groupsOf(of).get(BulkSimItemSlot.ItemSlotHandWeapon)).toEqual([{ index: -1, item: sword }]);
+		});
+
+		it('loads a one-hander worn in the off hand into Weapons beside the main hand', () => {
+			const of = tank();
+			equipped[ItemSlot.ItemSlotMainHand] = sword;
+			equipped[ItemSlot.ItemSlotOffHand] = dagger;
+
+			loadEquippedBulkItems(of);
+
+			expect(groupsOf(of).get(BulkSimItemSlot.ItemSlotHandWeapon)).toEqual([
+				{ index: -2, item: dagger },
+				{ index: -1, item: sword },
+			]);
+			expect(groupsOf(of).get(BulkSimItemSlot.ItemSlotOffHand)).toEqual([]);
+		});
+
+		it('clears a removed shield from Off Hand', () => {
+			const of = tank();
+			addBulkItems(of, [shieldSpec], true);
+
+			removeBulkItemByIndex(of, 0, true);
+
+			expect(groupsOf(of).get(BulkSimItemSlot.ItemSlotOffHand)).toEqual([]);
+			expect(bulkState(of).items).toEqual([null]);
+		});
+
+		it('lists for Off Hand, on its add list and on a row, only what the main hand cannot hold', () => {
+			const of = tank();
+			addBulkItems(of, [shieldSpec], true);
+			const hands = getBulkPlayerHands(of);
+			const add = createBulkAddGearData(of, [ItemSlot.ItemSlotOffHand], bulkGroupListsItem(BulkSimItemSlot.ItemSlotOffHand, hands));
+			const row = createBulkGearData(of, BulkSimItemSlot.ItemSlotOffHand, 0);
+
+			for (const gearData of [add, row]) {
+				expect(gearData.listsItem!(shield.item)).toBe(true);
+				expect(gearData.listsItem!(sword.item)).toBe(false);
+			}
+			expect(createBulkGearData(of, BulkSimItemSlot.ItemSlotHandWeapon, 0).listsItem).toBeUndefined();
+		});
+	});
+
+	it('keeps a shield in Weapons and offers no Off Hand group for any other dual wielder', () => {
+		const of = playerOf(Spec.SpecDpsWarrior, Class.ClassWarrior, PlayerSpecs.DpsWarrior);
+
+		addBulkItems(of, [shieldSpec], true);
+
+		expect(groupsOf(of).get(BulkSimItemSlot.ItemSlotHandWeapon)).toEqual([{ index: 0, item: shield }]);
+		expect(groupsOf(of).has(BulkSimItemSlot.ItemSlotOffHand)).toBe(false);
+		expect([...groupsOf(of).keys()].slice(-2)).toEqual([BulkSimItemSlot.ItemSlotRanged, BulkSimItemSlot.ItemSlotHandWeapon]);
+	});
+
+	it('keeps main hand and off hand apart, with no Weapons group, for a spec that cannot dual wield', () => {
+		const of = playerOf(Spec.SpecRetributionPaladin, Class.ClassPaladin, PlayerSpecs.RetributionPaladin);
+
+		addBulkItems(of, [shieldSpec, swordSpec], true);
+
+		expect(groupsOf(of).get(BulkSimItemSlot.ItemSlotOffHand)).toEqual([{ index: 0, item: shield }]);
+		expect(groupsOf(of).get(BulkSimItemSlot.ItemSlotMainHand)).toEqual([{ index: 1, item: sword }]);
+		expect(groupsOf(of).has(BulkSimItemSlot.ItemSlotHandWeapon)).toBe(false);
+		expect([...groupsOf(of).keys()].slice(-3)).toEqual([BulkSimItemSlot.ItemSlotMainHand, BulkSimItemSlot.ItemSlotOffHand, BulkSimItemSlot.ItemSlotRanged]);
 	});
 });

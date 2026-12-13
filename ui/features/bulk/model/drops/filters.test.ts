@@ -25,7 +25,7 @@ const LIONHEART = ALLIANCE_ITEM_ID;
 const list = dropsItemListFixture();
 const filtersWith = (fields: Partial<DatabaseFilters>) => ({ ...dropsDefaultFilters(WARRIOR), ...fields });
 // The filters hide no worn item, so this copy of the list marks none worn.
-const unworn: DropsItemList = { items: list.items.map(entry => ({ ...entry, worn: false })) };
+const unworn: DropsItemList = { ...list, items: list.items.map(entry => ({ ...entry, worn: false })) };
 const passing = (filters: DatabaseFilters) => {
 	const hidden = dropsHiddenIds(unworn, filters);
 	return allIds.filter(id => !hidden.has(id));
