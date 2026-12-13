@@ -13,11 +13,11 @@ settings:
   distance_from_target 5
   // Every tank spec takes Protection Warrior's healing model.
   healing_model(hps=550,
-      cadence_seconds=0.6,
-      cadence_variation=1.5,
+      cadence_seconds=0.63,
+      cadence_variation=1.45,
       absorb_frac=0.033,
       burst_window=6,
-      inspiration_uptime=0.5)
+      inspiration_uptime=0.53)
   tanks player1
 
 consumables:

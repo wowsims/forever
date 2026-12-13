@@ -1,10 +1,11 @@
 import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
-import { ConsumesSpec, HealingModel, Profession, Race, UnitReference_Type } from '@generated/proto/common';
+import { ConsumesSpec, Profession, Race, UnitReference_Type } from '@generated/proto/common';
 import { FeralBearDruid_Options as DruidOptions } from '@generated/proto/druid';
 import { SavedTalents } from '@generated/proto/ui';
+import { ONYXIA_HEALING_MODEL, RAID_TARGET_HEALING_MODEL } from '@sim/proto/sim_tables_auto_gen';
 import { Encounter } from '@sim/raid/encounter';
-import { ONYXIA_HEALING_MODEL, onyxiaEncounterProto } from '@sim/raid/onyxia';
+import { onyxiaEncounterProto } from '@sim/raid/onyxia';
 import { OtherDefaults as SimUIOtherDefaults } from '@sim/spec_config';
 
 import { HybridEp } from '../feral_ep';
@@ -56,14 +57,7 @@ export const OtherDefaults: Partial<SimUIOtherDefaults> = {
 	reactionTime: 150,
 	reactionTimeMax: 350,
 	// Every tank spec takes Protection Warrior's healing model.
-	healingModel: HealingModel.create({
-		hps: 550,
-		cadenceSeconds: 0.6,
-		cadenceVariation: 1.5,
-		absorbFrac: 0.033,
-		burstWindow: 6,
-		inspirationUptime: 0.5,
-	}),
+	healingModel: RAID_TARGET_HEALING_MODEL,
 };
 
 export const BearGear = PresetUtils.makePresetGear('Bear', RoleGearSet);

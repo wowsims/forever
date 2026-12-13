@@ -193,11 +193,11 @@ func main() {
 	if err != nil {
 		log.Fatalf("failed to load the ExpectedStatMod rows: %v", err)
 	}
-	if err := database.GenerateExpectedStatModsFile(expectedStatMods); err != nil {
-		log.Fatalf("failed to generate the ExpectedStatMod tables: %v", err)
-	}
 	if err := core.RetunePresets(expectedStatMods.Mods, expectedStatMods.MapDifficulty); err != nil {
 		log.Fatalf("failed to tune the preset targets: %v", err)
+	}
+	if err := database.GenerateExpectedStatModsFile(expectedStatMods); err != nil {
+		log.Fatalf("failed to generate the ExpectedStatMod tables: %v", err)
 	}
 
 	db := database.NewWowDatabase()

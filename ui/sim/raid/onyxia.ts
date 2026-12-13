@@ -1,4 +1,4 @@
-import { AreaType, Encounter as EncounterProto, HealingModel } from '@generated/proto/common';
+import { AreaType, Encounter as EncounterProto } from '@generated/proto/common';
 
 import { CURRENT_API_VERSION } from '../constants/other';
 import { onyxiaTargetProto } from '../proto/sim_tables_auto_gen';
@@ -17,12 +17,3 @@ export const onyxiaEncounterProto = (): EncounterProto =>
 		targets: [onyxiaTargetProto()],
 		apiVersion: CURRENT_API_VERSION,
 	});
-
-export const ONYXIA_HEALING_MODEL = HealingModel.create({
-	hps: 1689,
-	cadenceSeconds: 0.24,
-	cadenceVariation: 0.5,
-	absorbFrac: 0.031,
-	burstWindow: 6,
-	inspirationUptime: 0.3,
-});

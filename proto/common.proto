@@ -661,7 +661,7 @@ message Target {
         repeated TargetInput target_inputs = 18;
 
         // The content's creature melee damage mod (ExpectedStatMod.CreatureAutoAttackDPSMod) that min_base_damage and
-        // the attack power already include. 0 means none.
+        // the attack power already include. 0 means the swing takes the attack power share of a target with no stated mod.
         double creature_melee_damage_mod = 22;
 }
 

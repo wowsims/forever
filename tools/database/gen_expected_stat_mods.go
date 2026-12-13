@@ -25,7 +25,7 @@ type ExpectedStatModTables struct {
 
 // A game files float32 column at its shortest decimal, so 1.04999995 reads 1.05.
 func float32Column(value float64) float64 {
-	shortest, _ := strconv.ParseFloat(strconv.FormatFloat(value, 'g', -1, 32), 64)
+	shortest, _ := strconv.ParseFloat(num32(value), 64)
 	return shortest
 }
 
@@ -99,14 +99,14 @@ package core
 // Each ExpectedStatMod row's creature melee and spell damage mods.
 var ExpectedStatMods = map[int32]ExpectedStatMod{
 {{- range .Mods }}
-	{{ .ID }}: { {{- printf "%v" .Mod.CreatureMeleeDamageMod }}, {{ printf "%v" .Mod.CreatureSpellDamageMod -}} },
+	{{ .ID }}: { {{- .Mod.CreatureMeleeDamageMod }}, {{ .Mod.CreatureSpellDamageMod -}} },
 {{- end }}
 }
 
 // Each MapDifficulty's creature melee and spell damage mods: the product of the ExpectedStatMod rows its ContentTuning lists outside Mythic+.
 var MapDifficultyExpectedStatMods = map[int32]ExpectedStatMod{
 {{- range .MapDifficulty }}
-	{{ .ID }}: { {{- printf "%v" .Mod.CreatureMeleeDamageMod }}, {{ printf "%v" .Mod.CreatureSpellDamageMod -}} }, // {{ .Comment }}
+	{{ .ID }}: { {{- .Mod.CreatureMeleeDamageMod }}, {{ .Mod.CreatureSpellDamageMod -}} }, // {{ .Comment }}
 {{- end }}
 }
 `

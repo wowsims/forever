@@ -1,10 +1,11 @@
 import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
-import { ConsumesSpec, HealingModel, Profession, PseudoStat, Race, Stat } from '@generated/proto/common';
+import { ConsumesSpec, Profession, PseudoStat, Race, Stat } from '@generated/proto/common';
 import { SavedTalents } from '@generated/proto/ui';
 import { ProtectionWarrior_Options as ProtectionWarriorOptions, WarriorStance } from '@generated/proto/warrior';
+import { ONYXIA_HEALING_MODEL, RAID_TARGET_HEALING_MODEL } from '@sim/proto/sim_tables_auto_gen';
 import { Stats } from '@sim/proto/stats';
-import { ONYXIA_HEALING_MODEL, onyxiaEncounterProto } from '@sim/raid/onyxia';
+import { onyxiaEncounterProto } from '@sim/raid/onyxia';
 import { OtherDefaults as SimUIOtherDefaults } from '@sim/spec_config';
 
 import GenericApl from './apls/default.apl.json';
@@ -140,14 +141,7 @@ export const OtherDefaults: Partial<SimUIOtherDefaults> = {
 	profession2: Profession.Blacksmithing,
 	race: Race.RaceOrc,
 	distanceFromTarget: 0,
-	healingModel: HealingModel.create({
-		hps: 550,
-		cadenceSeconds: 0.6,
-		cadenceVariation: 1.5,
-		absorbFrac: 0.033,
-		burstWindow: 6,
-		inspirationUptime: 0.5,
-	}),
+	healingModel: RAID_TARGET_HEALING_MODEL,
 };
 
 export const PreBiSOffensiveBuild = PresetUtils.makePresetBuild('Pre-BiS', {

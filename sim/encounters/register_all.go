@@ -49,15 +49,15 @@ func AddDefaultPresetEncounter() {
 		MapDifficulty: hyjalSummitRaid,
 		AI:            nil,
 	})
-	// The tank specs' default healing model (ui/specs/warrior/protection/presets.ts).
+	// The tank specs' default healing model.
 	core.AddPresetEncounter("Raid Target", []string{
 		"Default/Raid Target",
 	}).HealingModel = &proto.HealingModel{
 		Hps:               550,
-		CadenceSeconds:    0.6,
-		CadenceVariation:  1.5,
+		CadenceSeconds:    0.63,
+		CadenceVariation:  1.45,
 		AbsorbFrac:        0.033,
 		BurstWindow:       6,
-		InspirationUptime: 0.5,
+		InspirationUptime: 0.53,
 	}
 }

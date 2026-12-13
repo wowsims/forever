@@ -132,7 +132,7 @@ func (ai *OnyxiaAI) registerCast(row *spelldata.Spell, first, gap [2]float64) on
 	if !ok {
 		panic(fmt.Sprintf("Onyxia: no creature stats at level %d", ai.Target.Level))
 	}
-	tuning, ok := core.GetPresetTargetWithID(onyxiaID).Tuning()
+	tuning, ok := core.ExpectedStatMods[onyxiaExpectedStatMod]
 	if !ok {
 		panic(fmt.Sprintf("Onyxia: no ExpectedStatMod row %d", onyxiaExpectedStatMod))
 	}

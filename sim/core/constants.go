@@ -37,7 +37,7 @@ const MissDodgeParryBlockCritChancePerDefense = 0.04
 const DefenseRatingPerAvoidancePercent = DefenseRatingPerDefenseLevel / MissDodgeParryBlockCritChancePerDefense
 
 // Per point of attack power, a creature's swing gains this share of its minimum base damage before the content's
-// creature melee mod (EV-0287). Of the modded base, a point gains this over the mod.
+// creature melee mod (EV-0287).
 const CreatureAutoAttackAPCoefficient = 0.00143
 
 // The share an enemy with no creature melee mod takes: CreatureAutoAttackAPCoefficient over a mod of 1.40 (EV-0287).

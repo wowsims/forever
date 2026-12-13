@@ -117,9 +117,7 @@ func (pt PresetTarget) TunedConfig() *proto.Target {
 	}
 	// To the cent, so the database and the UI read 337.47 and not 337.46999999999997.
 	tune := func(value float64) float64 { return math.Round(value*mod.CreatureMeleeDamageMod*100) / 100 }
-	unitStats := stats.FromProtoArray(target.Stats)
-	unitStats[stats.AttackPower] = tune(unitStats[stats.AttackPower])
-	target.Stats = unitStats.ToProtoArray()
+	target.Stats[stats.AttackPower] = tune(target.Stats[stats.AttackPower])
 	target.MinBaseDamage = tune(target.MinBaseDamage)
 	target.CreatureMeleeDamageMod = mod.CreatureMeleeDamageMod
 	return target

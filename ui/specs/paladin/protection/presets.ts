@@ -1,6 +1,7 @@
 import * as PresetUtils from '@app/preset_utils';
 import { Spec } from '@generated/proto/common';
-import { ONYXIA_HEALING_MODEL, onyxiaEncounterProto } from '@sim/raid/onyxia';
+import { ONYXIA_HEALING_MODEL } from '@sim/proto/sim_tables_auto_gen';
+import { onyxiaEncounterProto } from '@sim/raid/onyxia';
 
 import DefaultApl from './apls/default.apl.siml';
 import DefaultsJson from './defaults.siml';
