@@ -497,8 +497,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Deathbringer-17068"
  value: {
-  dps: 1030.55284
-  tps: 731.69251
+  dps: 1037.35257
+  tps: 736.52032
   hps: 51.3925
  }
 }

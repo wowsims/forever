@@ -678,10 +678,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Deathbringer-17068"
  value: {
-  dps: 569.14506
-  tps: 1899.21221
-  dtps: 325.87165
-  hps: 43.51319
+  dps: 576.38091
+  tps: 1920.48272
+  dtps: 328.20361
+  hps: 43.53208
  }
 }
 dps_results: {
