@@ -127,13 +127,10 @@
 						},
 						"restoration": {
 							"type": "string"
-						},
-						"tank": {
-							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["elemental", "enhancement", "restoration", "tank"]
+					"required": ["elemental", "enhancement", "restoration"]
 				},
 				"warlock": {
 					"type": "object",

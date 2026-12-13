@@ -5,7 +5,7 @@
       "source": "blader/humanizer",
       "sourceType": "github",
       "skillPath": "SKILL.md",
-      "computedHash": "e10e1211b9265ad641bc47ceb0c85933d93e55c751adb3037682e337df0981b7"
+      "computedHash": "3fc3cc6a9eee957717fea575741eb1a289f5d837126b1ab256137df6f911a9c9"
     },
     "wowsims-abilities-auras": {
       "source": "./.github/skills",
@@ -75,12 +75,12 @@
     "wowsims-siml": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "4c2be786fe5491527ea8f066260bdcc6bff4649969b2487f4f94a730a56b9b18"
+      "computedHash": "2898c17fa3b434370a0bd34cb7d3d49581b1ce04557c2640883a1522cb3ff292"
     },
     "wowsims-spec-implementation": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "d78884e64eabe1f4042cf8279a6a716fa6f20d6aabd211a065110b0ad1396800"
+      "computedHash": "77b583f666e2203e535a396d6e8560583bf2c2450b3c616fc1e83279228918b3"
     },
     "wowsims-spell-store": {
       "source": "./.github/skills",
@@ -100,7 +100,7 @@
     "wowsims-ui": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "0db795540a198fff690d9d7cb673dd599b57225813f135260c03272542e8f30d"
+      "computedHash": "680d6299205939afb766590663272977279c8557443a1f864e59c61af90c2928"
     }
   }
 }

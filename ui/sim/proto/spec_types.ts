@@ -57,9 +57,6 @@ import {
 	RestorationShaman_Rotation,
 	ShamanOptions,
 	ShamanTalents,
-	TankShaman,
-	TankShaman_Options,
-	TankShaman_Rotation,
 } from '@generated/proto/shaman';
 import { Warlock, Warlock_Options, Warlock_Rotation, WarlockOptions, WarlockTalents } from '@generated/proto/warlock';
 import {
@@ -101,7 +98,7 @@ export type MageSpecs = Spec.SpecMage;
 export type PaladinSpecs = Spec.SpecHolyPaladin | Spec.SpecRetributionPaladin | Spec.SpecProtectionPaladin;
 export type PriestSpecs = Spec.SpecDpsPriest | Spec.SpecHealerPriest;
 export type RogueSpecs = Spec.SpecRogue;
-export type ShamanSpecs = Spec.SpecElementalShaman | Spec.SpecEnhancementShaman | Spec.SpecRestorationShaman | Spec.SpecTankShaman;
+export type ShamanSpecs = Spec.SpecElementalShaman | Spec.SpecEnhancementShaman | Spec.SpecRestorationShaman;
 export type WarlockSpecs = Spec.SpecWarlock;
 export type WarriorSpecs = Spec.SpecDpsWarrior | Spec.SpecProtectionWarrior;
 
@@ -195,18 +192,16 @@ export type SpecRotation<T extends Spec> =
 															? EnhancementShaman_Rotation
 															: T extends Spec.SpecRestorationShaman
 																? RestorationShaman_Rotation
-																: T extends Spec.SpecTankShaman
-																	? TankShaman_Rotation
-																	: // Warlock
-																		T extends Spec.SpecWarlock
-																		? Warlock_Rotation
-																		: // Warrior
-																			T extends Spec.SpecDpsWarrior
-																			? DpsWarrior_Rotation
-																			: T extends Spec.SpecProtectionWarrior
-																				? ProtectionWarrior_Rotation
-																				: // Should never reach this case
-																					UnknownRotation;
+																: // Warlock
+																	T extends Spec.SpecWarlock
+																	? Warlock_Rotation
+																	: // Warrior
+																		T extends Spec.SpecDpsWarrior
+																		? DpsWarrior_Rotation
+																		: T extends Spec.SpecProtectionWarrior
+																			? ProtectionWarrior_Rotation
+																			: // Should never reach this case
+																				UnknownRotation;
 
 export type SpecTalents<T extends Spec> =
 	// Druid
@@ -308,18 +303,16 @@ export type SpecOptions<T extends Spec> =
 															? EnhancementShaman_Options
 															: T extends Spec.SpecRestorationShaman
 																? RestorationShaman_Options
-																: T extends Spec.SpecTankShaman
-																	? TankShaman_Options
-																	: // Warlock
-																		T extends Spec.SpecWarlock
-																		? Warlock_Options
-																		: // Warrior
-																			T extends Spec.SpecDpsWarrior
-																			? DpsWarrior_Options
-																			: T extends Spec.SpecProtectionWarrior
-																				? ProtectionWarrior_Options
-																				: // Should never reach this case
-																					UnknownSpecOptions;
+																: // Warlock
+																	T extends Spec.SpecWarlock
+																	? Warlock_Options
+																	: // Warrior
+																		T extends Spec.SpecDpsWarrior
+																		? DpsWarrior_Options
+																		: T extends Spec.SpecProtectionWarrior
+																			? ProtectionWarrior_Options
+																			: // Should never reach this case
+																				UnknownSpecOptions;
 
 export type SpecType<T extends Spec> =
 	// Druid
@@ -359,18 +352,16 @@ export type SpecType<T extends Spec> =
 															? EnhancementShaman
 															: T extends Spec.SpecRestorationShaman
 																? RestorationShaman
-																: T extends Spec.SpecTankShaman
-																	? TankShaman
-																	: // Warlock
-																		T extends Spec.SpecWarlock
-																		? Warlock
-																		: // Warrior
-																			T extends Spec.SpecDpsWarrior
-																			? DpsWarrior
-																			: T extends Spec.SpecProtectionWarrior
-																				? ProtectionWarrior
-																				: // Should never reach this case
-																					Spec.SpecUnknown;
+																: // Warlock
+																	T extends Spec.SpecWarlock
+																	? Warlock
+																	: // Warrior
+																		T extends Spec.SpecDpsWarrior
+																		? DpsWarrior
+																		: T extends Spec.SpecProtectionWarrior
+																			? ProtectionWarrior
+																			: // Should never reach this case
+																				Spec.SpecUnknown;
 
 export type SpecTypeFunctions<SpecType extends Spec> = {
 	rotationCreate: () => SpecRotation<SpecType>;

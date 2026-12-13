@@ -233,7 +233,6 @@ export const specI18nKeys: Record<Spec, string> = {
 	[Spec.SpecElementalShaman]: 'elemental',
 	[Spec.SpecEnhancementShaman]: 'enhancement',
 	[Spec.SpecRestorationShaman]: 'restoration',
-	[Spec.SpecTankShaman]: 'tank',
 	// Warlock
 	[Spec.SpecWarlock]: 'warlock',
 	// Warrior

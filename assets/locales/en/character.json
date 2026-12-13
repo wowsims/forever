@@ -38,8 +38,7 @@
 		"shaman": {
 			"elemental": "Elemental",
 			"enhancement": "Enhancement",
-			"restoration": "Restoration",
-			"tank": "Tank"
+			"restoration": "Restoration"
 		},
 		"warlock": {
 			"warlock": ""
