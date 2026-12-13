@@ -47,14 +47,14 @@ const simulationState = (stage: ResultsPanelStage, landed: boolean): SimulationS
 	isRunStage(stage) ? 'running' : stage === ResultsPanelStage.Result && landed ? 'done' : 'idle';
 
 // A stopped run shows the result from before it again, so only a result that lands during the run counts as done.
-// The manager announces a new result before the panel shows it.
+// The manager announces a new result before the panel shows it, and a swap announces one outside a run.
 const useSimulationState = (host: SimHostObject<any>): SimulationState => {
 	const panel = host.resultsPanel;
 	const [state, setState] = useState(() => simulationState(panel.getStage(), false));
 	useEffect(() => {
 		let landed = false;
 		const offResult = host.raidSimResultsManager.currentChangeEmitter.on(() => {
-			landed = true;
+			if (isRunStage(panel.getStage())) landed = true;
 		});
 		const offStage = panel.subscribe(() => {
 			const stage = panel.getStage();

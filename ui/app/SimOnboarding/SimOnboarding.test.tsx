@@ -55,9 +55,22 @@ describe('the tour', () => {
 			panel.showResult();
 		});
 		act(() => panel.setPending());
+		act(() => panel.showResult());
+		expect(simulation()).toBe('idle');
+	});
+
+	it('is not done when a swap after a stopped run changes the result', () => {
+		const { panel, landResult, simulation } = setup();
 		act(() => {
-			panel.hideAll();
+			panel.setPending();
+			landResult();
 			panel.showResult();
+		});
+		act(() => panel.setPending());
+		act(() => panel.showResult());
+		act(() => {
+			landResult();
+			panel.addAbortButton(() => {});
 		});
 		expect(simulation()).toBe('idle');
 	});
