@@ -818,8 +818,7 @@ func (sim *Simulation) AddPendingAction(pa *PendingAction) {
 	pa.consumed = false
 	pa.cancelled = false
 	// The queue is sorted with the next action at the end, and most new actions
-	// are near-term, so scan from the end to find the insertion point, shifting
-	// the actions that run first up by one on the way.
+	// are near-term, so scan from the end to find the insertion point.
 	pas := append(sim.pendingActions, pa)
 	k := len(pas) - 1
 	for k > 1 {
