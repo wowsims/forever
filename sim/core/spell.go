@@ -11,6 +11,7 @@ import (
 type OnApplyEffects func(aura *Aura, sim *Simulation, target *Unit, spell *Spell)
 type ApplySpellResults func(sim *Simulation, target *Unit, spell *Spell)
 type ExpectedDamageCalculator func(sim *Simulation, target *Unit, spell *Spell, useSnapshot bool) *SpellResult
+
 // Changes no state the cast reads: the queue check skips it while the spell's timers are not ready.
 type CanCastCondition func(sim *Simulation, target *Unit) bool
 
