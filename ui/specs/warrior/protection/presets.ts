@@ -114,7 +114,7 @@ export const DefaultConsumables = ConsumesSpec.create({
 	conjuredId: Consumables.MajorHealthstone9421.id,
 	// A dynamite states no stun, so a level 63 boss does not shrug it off the way it does the EZ-Thro Dark Bomb.
 	explosiveId: Consumables.SAFTCleverDynamite.id,
-	mhImbueId: Consumables.HeavyWeightstone.id,
+	mhImbueId: Consumables.DenseWeightstone.id,
 	extraIds: [
 		Consumables.GoblinSapperCharge.id,
 		Consumables.RumseyRum.id,
