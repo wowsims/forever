@@ -42,15 +42,16 @@ func (paladin *Paladin) judgementConfig(rank *spelldata.Spell, classMask int64) 
 		return paladin.activeSeal() != nil
 	}
 
+	react := func(sim *core.Simulation) {
+		paladin.ReactToEvent(sim, false, false)
+	}
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		paladin.activeSeal().judgement.Cast(sim, target)
 
 		// Let the rotation react when the cooldown ends, since nothing on the GCD marks it.
 		pa := sim.GetConsumedPendingActionFromPool()
 		pa.NextActionAt = sim.CurrentTime + spell.TimeToReady(sim) + core.SpellBatchWindow
-		pa.OnAction = func(sim *core.Simulation) {
-			paladin.ReactToEvent(sim, false, false)
-		}
+		pa.OnAction = react
 		sim.AddPendingAction(pa)
 	}
 
