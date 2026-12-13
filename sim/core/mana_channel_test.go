@@ -284,6 +284,33 @@ func TestLoweredMaxManaTakesNoRegenGain(t *testing.T) {
 	}
 }
 
+// A max mana change off a tick credits the regen up to it under the old max mana and regen rate.
+func TestMaxManaChangeCreditsTheRegenUnderTheOldMax(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		mana         float64
+		change       stats.Stats
+		manaAt, gain float64 // The mana at 1.1 s and the mana gained up to then.
+	}{
+		{"raised at full mana", 10000, stats.Stats{stats.Mana: 500}, 10000 + 10*0.05, 10 * 0.05},
+		{"raised with Spirit at full mana", 10000, stats.Stats{stats.Mana: 500, stats.Spirit: 8}, 10000 + 12*0.05, 12 * 0.05},
+		{"lowered below the mana", 9700, stats.Stats{stats.Mana: -500}, 9500, 10 * 1.05},
+		{"lowered with Spirit below the mana", 9700, stats.Stats{stats.Mana: -500, stats.Spirit: -8}, 9500, 10 * 1.05},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ct := newManaTickTest(func(char *Character) *Spell { return char.RegisterSpell(manaChannelConfig(5, false)) })
+			ct.start()
+			ct.fw.currentMana = tc.mana
+			ct.runUntil(1050 * time.Millisecond)
+			ct.fw.AddStatsDynamic(ct.sim, tc.change)
+			ct.wantManaAt(t, manaAt{1100 * time.Millisecond, tc.manaAt})
+			if got := ct.fw.Metrics.ManaGained; math.Abs(got-tc.gain) > 1e-9 {
+				t.Errorf("%v mana gained, want %v", got, tc.gain)
+			}
+		})
+	}
+}
+
 // The MP5 regen that goes on inside the five-second rule accrues at every step too.
 func TestMP5AccruesInsideTheFiveSecondRule(t *testing.T) {
 	ct := newManaTickTest(func(char *Character) *Spell { return char.RegisterSpell(paidSpellConfig(910302, 0)) })

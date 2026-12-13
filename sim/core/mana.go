@@ -20,7 +20,7 @@ const (
 
 // Mana regenerates in 100 ms ticks (R-0036), on a grid from the start of the prepull. The ticks are not
 // events: a read or a change of the mana credits the regen up to the last tick at or before it, and a
-// change of the rate the bar regenerates at credits it up to the moment itself.
+// change of max mana or of the rate the bar regenerates at credits it up to the moment itself.
 const manaTickDuration = time.Second / 10
 
 // The tail of a regen gain's log line, which the timeline reads (ui/sim/proto/combat_log/parse.ts).
@@ -340,15 +340,25 @@ func (unit *Unit) MultiplyInnervateManaRegenSpeed(sim *Simulation, multiplier fl
 	unit.UpdateManaRegenRates(sim)
 }
 
-// Credits the regen up to the current time, for a change of the rate it comes at.
+// Credits the regen up to the current time, for a change of the rate it comes at or of max mana.
 func (mb *manaBar) creditManaRegen(sim *Simulation) {
 	if mb.sim != nil {
 		mb.creditRegenUntil(sim, sim.CurrentTime)
 	}
 }
 
+// Credits the regen before a stat change, up to now when the change moves max mana, so the regen before it
+// counts under the old max.
+func (unit *Unit) creditManaBeforeStatChange(sim *Simulation, newMaxMana float64) {
+	if newMaxMana != unit.MaxMana() {
+		unit.creditManaRegen(sim)
+	} else {
+		unit.creditManaTicks()
+	}
+}
+
 // Credits the regen up to the last tick at or before now. A change of what the regen reads (the mana,
-// max mana, a channel) credits it first, so the regen before the change counts as it stood.
+// a channel) credits it first, so the regen before the change counts as it stood.
 func (mb *manaBar) creditManaTicks() {
 	if mb.sim == nil {
 		return
@@ -406,10 +416,8 @@ func (mb *manaBar) addRegen(sim *Simulation, from, until time.Duration, casting 
 		energizedMP5 += energize.ticking
 	}
 
-	// A stat change that lowers max mana and the regen rate credits the regen before the mana follows the
-	// new max. Mana above max mana gains nothing.
 	oldMana := mb.currentMana
-	newMana := max(oldMana, min(oldMana+amount, unit.MaxMana()))
+	newMana := min(oldMana+amount, unit.MaxMana())
 	if !boosted && energizedMP5 == 0 {
 		metrics.addEvents(ticks, amount, newMana-oldMana)
 	} else {

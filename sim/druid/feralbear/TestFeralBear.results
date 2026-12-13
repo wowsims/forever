@@ -1626,7 +1626,7 @@ dps_results: {
  key: "TestFeralBear-AllItems-MarkoftheChosen-17774"
  value: {
   dps: 485.56201
-  tps: 1708.02282
+  tps: 1708.02319
   dtps: 263.96708
   hps: 152.43297
  }

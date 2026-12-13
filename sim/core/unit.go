@@ -405,8 +405,6 @@ func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats) {
 		panic("Not finalized, use AddStats instead!")
 	}
 
-	// The regen so far is capped at the max mana from before the change.
-	unit.creditManaTicks()
 	unit.statsWithoutDeps.AddInplace(bonus)
 
 	if !unit.Env.MeasuringStats || unit.Env.State == Finalized {
@@ -416,6 +414,7 @@ func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats) {
 		*bonus = unit.statsWithoutDeps
 		unit.StatDependencyManager.ApplyStatDependenciesInPlace(bonus)
 		bonus.FloorGameStatsInPlace()
+		unit.creditManaBeforeStatChange(sim, bonus[stats.Mana])
 		for k := range bonus {
 			bonus[k], old[k] = bonus[k]-old[k], bonus[k]
 		}
@@ -492,9 +491,10 @@ func (unit *Unit) processDynamicBonus(sim *Simulation, bonus *stats.Stats) {
 
 func (unit *Unit) EnableDynamicStatDep(sim *Simulation, dep *stats.StatDependency) {
 	if unit.StatDependencyManager.EnableDynamicStatDep(dep) {
-		unit.creditManaTicks()
 		oldStats := unit.stats
-		unit.stats = unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
+		newStats := unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
+		unit.creditManaBeforeStatChange(sim, newStats[stats.Mana])
+		unit.stats = newStats
 		d := unit.stats.Subtract(oldStats)
 		unit.processDynamicBonus(sim, &d)
 
@@ -505,9 +505,10 @@ func (unit *Unit) EnableDynamicStatDep(sim *Simulation, dep *stats.StatDependenc
 }
 func (unit *Unit) DisableDynamicStatDep(sim *Simulation, dep *stats.StatDependency) {
 	if unit.StatDependencyManager.DisableDynamicStatDep(dep) {
-		unit.creditManaTicks()
 		oldStats := unit.stats
-		unit.stats = unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
+		newStats := unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
+		unit.creditManaBeforeStatChange(sim, newStats[stats.Mana])
+		unit.stats = newStats
 		d := unit.stats.Subtract(oldStats)
 		unit.processDynamicBonus(sim, &d)
 
@@ -521,9 +522,10 @@ func (unit *Unit) UpdateDynamicStatDep(sim *Simulation, dep *stats.StatDependenc
 	dep.UpdateValue(newAmount)
 
 	if unit.Env.IsFinalized() {
-		unit.creditManaTicks()
 		oldStats := unit.stats
-		unit.stats = unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
+		newStats := unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
+		unit.creditManaBeforeStatChange(sim, newStats[stats.Mana])
+		unit.stats = newStats
 		statsChange := unit.stats.Subtract(oldStats)
 		unit.processDynamicBonus(sim, &statsChange)
 
