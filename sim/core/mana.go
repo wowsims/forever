@@ -347,13 +347,10 @@ func (mb *manaBar) creditManaRegen(sim *Simulation) {
 	}
 }
 
-// Credits the regen before a stat change, up to now when the change moves max mana, so the regen before it
-// counts under the old max.
+// Credits the regen up to now before a stat change that moves max mana, so the regen before it counts under the old max.
 func (unit *Unit) creditManaBeforeStatChange(sim *Simulation, newMaxMana float64) {
 	if newMaxMana != unit.MaxMana() {
 		unit.creditManaRegen(sim)
-	} else {
-		unit.creditManaTicks()
 	}
 }
 
