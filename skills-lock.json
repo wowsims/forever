@@ -10,7 +10,7 @@
     "wowsims-abilities-auras": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "642f03a42cdf2c93b5c94e18fba8dd183bd03bce2f3e5dcb647ed4ee23e72771"
+      "computedHash": "2734b6e3629203be00567743bcae73241787e9f0df9ef886f1cfcbfb1d4ef274"
     },
     "wowsims-apl": {
       "source": "./.github/skills",
@@ -70,7 +70,7 @@
     "wowsims-review": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "e0028715f9ceb6de8a9bb228939eef54a80dc308f1e766012af6b4653de7920b"
+      "computedHash": "69335cda60218c4adbf4fd68a0e8612534479c55a444456698712dadfd864707"
     },
     "wowsims-siml": {
       "source": "./.github/skills",
