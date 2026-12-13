@@ -1,5 +1,6 @@
 // What the host's `fromProto` hands the settings loader: a gear planner never loads the encounter, and an import
 // that held nothing else loads nothing, where the empty list it would leave reads as every category.
+import { ResultsPanelStage, ResultsPanelStore } from '@features/results/components/SimResultsPanel/results_panel_store';
 import { ErrorOutcome, ErrorOutcomeType } from '@generated/proto/api';
 import { IndividualSimSettings } from '@generated/proto/ui';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
@@ -68,10 +69,10 @@ describe('the runs', () => {
 	});
 
 	it.each([
-		['shows the last result again', {}, 'showResult'],
-		['hides the panel with no result before it', null, 'hideAll'],
-	])('on a stopped run %s', async (_name, current, shown) => {
-		const panel = { setPending: vi.fn(), showResult: vi.fn(), hideAll: vi.fn() };
+		['shows the last result again', {}, ResultsPanelStage.Result],
+		['hides the panel with no result before it', null, ResultsPanelStage.Idle],
+	])('on a stopped run %s', async (_name, current, stage) => {
+		const panel = new ResultsPanelStore();
 		const host = Object.assign(Object.create(SimHostObject.prototype), {
 			sim: { runs: { start: () => Promise.resolve(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted })) } },
 			resultsPanel: panel,
@@ -80,7 +81,6 @@ describe('the runs', () => {
 
 		await host.runIndividualSim(() => {});
 
-		expect(panel.showResult).toHaveBeenCalledTimes(shown === 'showResult' ? 1 : 0);
-		expect(panel.hideAll).toHaveBeenCalledTimes(shown === 'hideAll' ? 1 : 0);
+		expect(panel.getStage()).toBe(stage);
 	});
 });
