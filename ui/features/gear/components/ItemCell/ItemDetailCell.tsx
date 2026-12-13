@@ -71,7 +71,6 @@ export interface ItemDetailCellViewProps extends Pick<ItemCellProps, 'border' | 
 	/** Rendered after the enchant label. */
 	extraLabels?: ReactNode;
 	testId?: string;
-	rootDataAttributes?: Record<string, string>;
 }
 
 /**
@@ -95,7 +94,6 @@ export const ItemDetailCellView = ({
 	enchantTooltipId,
 	extraLabels,
 	testId,
-	rootDataAttributes,
 }: ItemDetailCellViewProps) => (
 	<ItemCell
 		align={align}
@@ -103,7 +101,6 @@ export const ItemDetailCellView = ({
 		padding={padding}
 		className={className}
 		testId={testId}
-		rootDataAttributes={rootDataAttributes}
 		icon={
 			<EquippedItemIcon
 				slot={slot}

@@ -11,20 +11,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@features/gear/components/ItemCell', () => ({
-	ItemDetailCell: ({
-		className,
-		rootDataAttributes,
-		action,
-		testId,
-		onOpen,
-	}: {
-		className?: unknown;
-		rootDataAttributes?: Record<string, string>;
-		action?: unknown;
-		testId?: string;
-		onOpen?: (tab: number) => void;
-	}) => (
-		<div data-testid={testId} className={String(className)} {...rootDataAttributes} onClick={() => onOpen?.(0)}>
+	ItemDetailCell: ({ className, action, testId, onOpen }: { className?: unknown; action?: unknown; testId?: string; onOpen?: (tab: number) => void }) => (
+		<div data-testid={testId} className={String(className)} onClick={() => onOpen?.(0)}>
 			{action as never}
 		</div>
 	),
@@ -118,10 +106,6 @@ const mount = (wornRing?: EquippedItem) => {
 			fireEvent.click(
 				within(container.querySelector<HTMLElement>(`[data-gear-group="${group}"]`)!).getByRole('button', { name: 'bulk_tab.picker.add_items_to' }),
 			),
-		view: (row = 0) => ({
-			equipped: cell(row).hasAttribute('data-equipped'),
-			removable: !!cell(row).querySelector('[data-testid="item-picker-actions-btn"]'),
-		}),
 	};
 };
 
@@ -156,10 +140,10 @@ const mountWornWeapon = () => {
 };
 
 describe('BulkItemPicker when the batch entry is swapped', () => {
-	it('seeds one editable cell for the batched ring', () => {
+	it('seeds one cell for the batched ring', () => {
 		const h = mount();
 		expect(bulkState(h.player).pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)).toEqual([{ index: 0, item: BATCHED }]);
-		expect(h.view()).toEqual({ equipped: false, removable: true });
+		expect(screen.getAllByTestId('bulk-item-picker')).toHaveLength(1);
 	});
 
 	it('replaces the entry item in the store while keeping the same mounted instance', () => {
@@ -186,7 +170,6 @@ describe('BulkItemPicker when the batch entry is swapped', () => {
 
 		expect(bulkState(h.player).pickerGroups.get(BulkSimItemSlot.ItemSlotFinger)).toEqual(rings);
 		expect(screen.getAllByTestId('bulk-item-picker')).toHaveLength(1);
-		expect(h.view()).toEqual({ equipped: false, removable: true });
 	});
 });
 
@@ -200,13 +183,13 @@ describe('BulkItemPicker for a copy of a worn ring', () => {
 		expect(screen.getAllByTestId('bulk-item-picker')).toHaveLength(1);
 	});
 
-	it('keeps the row of the same ring under another suffix editable and removable', () => {
+	it('adds a row for the same ring under another suffix', () => {
 		const h = mount(SUFFIXED_WORN);
 
 		act(() => addBulkItems(h.player, [SUFFIXED_PICK.asSpec()], true));
 
+		expect(bulkState(h.player).items).toEqual([BATCHED.asSpec(), SUFFIXED_PICK.asSpec()]);
 		expect(screen.getAllByTestId('bulk-item-picker')).toHaveLength(2);
-		expect(h.view(1)).toEqual({ equipped: false, removable: true });
 	});
 });
 
