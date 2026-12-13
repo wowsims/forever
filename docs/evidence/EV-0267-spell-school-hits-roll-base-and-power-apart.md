@@ -83,8 +83,7 @@ Pooled over Searing Pain, Wrath, Shadow Bolt, Starfire, Frostbolt, Lightning Bol
 = k (1 − β)² + 2 ρ β (1 − β) reads k 1.006 [0.984, 1.024] and ρ −0.009 [−0.020, 0.002] on pairs under 2.5 s apart
 (187,625 pairs, 6,537 characters; Mind Blast has none): C is 1 and 0, A 1 and 1. The 71346 runs alone read k 1.009
 [0.970, 1.046] and ρ −0.010 [−0.036, 0.013] (40,596 pairs). Within 15 s it reads k 0.988 [0.968, 1.008] and ρ 0.060
-[0.050, 0.070] (396,745 pairs), the drift below added. Judgement of Fury reads C with a roll a little
-narrower than stated (EV-0262).
+[0.050, 0.070] (396,745 pairs), the drift below added. Judgement of Fury reads C (EV-0262).
 
 Variance-0 rows show no roll: Immolate's direct hit 72% of 3,763 pairs within 1 point, Hellfire Effect 98.9% of
 152,663, Seal of Fury 98.0% of 43,440, Holy Shield 94.8% of 19,224; within 15 s, Flame Shock's direct hit 412 of 424
@@ -208,7 +207,7 @@ explains.
 ## Count of the 2026-10-14 to 2026-12-05 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000): shield spike hits and energize and absorb events of the
-  indexed reports from 2026-11-07 to 2026-12-05, a few energizes from 2026-10-14; Manablade's from 208 more reports
+  reports from 2026-11-07 to 2026-12-05, a few energizes from 2026-10-14; Manablade's from 208 more reports
 - Game build: 1.60.1.70862 to 1.60.1.71309 by report date; the hotfix push each player ran is not recorded
 - Date: 2026-10-14 to 2026-12-05
 - Pull request: #1423
@@ -315,6 +314,6 @@ from 2,000 resamples of the pairs.
 - Frostfire Bolt, Fireball's highest rank, Holy Fire and Soul Fire have too few pairs under 2.5 s apart to tell their
   width from the drift.
 - What drifts between a character's hits further apart is not found.
-- Fire Blast's spread sits about 12% below C's in the mage's log.
+- C's spread sits about 12% below Fire Blast's in the mage's log.
 - Instant Poison's attack power share is about 14 of its 120 points, too little for a pair test to tell its roll; the
   sim keeps one roll of the whole hit.
