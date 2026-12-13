@@ -14,4 +14,9 @@ export const encounterPresets = (presets: SpecPresets): Array<SavedDataPanelEntr
 		return { name: preset.name, data, json: serializeEncounter(data), tooltip: preset.tooltip, isPreset: true };
 	});
 
-export const loadEncounter = ({ data }: SavedDataPanelEntry<SavedEncounter>, { sim }: IndividualSimHost<any>) => sim.encounter.fromProto(data.encounter!);
+// A preset's healing model goes to a tank with it, as a database preset's does in the encounter picker.
+export const loadEncounter = ({ name, data, isPreset }: SavedDataPanelEntry<SavedEncounter>, { sim, player, individualConfig }: IndividualSimHost<any>) => {
+	sim.encounter.fromProto(data.encounter!);
+	const healingModel = isPreset ? individualConfig.presets.encounters?.find(preset => preset.name === name)?.healingModel : undefined;
+	if (healingModel && player.playerSpec.isTankSpec) player.setHealingModel(healingModel);
+};

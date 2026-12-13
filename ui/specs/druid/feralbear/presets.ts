@@ -4,6 +4,7 @@ import { ConsumesSpec, HealingModel, Profession, Race, UnitReference_Type } from
 import { FeralBearDruid_Options as DruidOptions } from '@generated/proto/druid';
 import { SavedTalents } from '@generated/proto/ui';
 import { Encounter } from '@sim/raid/encounter';
+import { ONYXIA_HEALING_MODEL, onyxiaEncounterProto } from '@sim/raid/onyxia';
 import { OtherDefaults as SimUIOtherDefaults } from '@sim/spec_config';
 
 import { HybridEp } from '../feral_ep';
@@ -17,6 +18,7 @@ export const BearTalents = PresetUtils.makePresetTalents('Bear', SavedTalents.cr
 export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalents.create({ talentsString: '050012-50230302123110125011-055' }));
 
 export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', Encounter.defaultEncounterProto());
+export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - P1', onyxiaEncounterProto(), ONYXIA_HEALING_MODEL);
 
 export const DefaultEp = BearEp;
 export const DefaultEpWeights = PresetUtils.makePresetEpWeights('Bear', DefaultEp);

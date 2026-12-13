@@ -4,6 +4,7 @@ import { ConsumesSpec, HealingModel, Profession, PseudoStat, Race, Stat } from '
 import { SavedTalents } from '@generated/proto/ui';
 import { ProtectionWarrior_Options as ProtectionWarriorOptions, WarriorStance } from '@generated/proto/warrior';
 import { Stats } from '@sim/proto/stats';
+import { ONYXIA_HEALING_MODEL, onyxiaEncounterProto } from '@sim/raid/onyxia';
 import { OtherDefaults as SimUIOtherDefaults } from '@sim/spec_config';
 
 import GenericApl from './apls/default.apl.json';
@@ -36,6 +37,8 @@ export const BalancedTalents = PresetUtils.makePresetTalents('Balanced', SavedTa
 // weights (Stamina = 1). Both sets sit at or past the 8% hit cap, and hit is its value past it. Block rating measures
 // within noise of zero on both. ArmorNoMods weighs as Armor. The healing model's Inspiration scales only Armor, and the
 // two measure less than 0.01 apart.
+export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - P1', onyxiaEncounterProto(), ONYXIA_HEALING_MODEL);
+
 export const PreBiSOffensiveEpWeights = PresetUtils.makePresetEpWeights(
 	'Pre-BiS - Offensive',
 	Stats.fromMap(

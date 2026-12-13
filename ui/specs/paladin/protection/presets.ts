@@ -1,5 +1,6 @@
 import * as PresetUtils from '@app/preset_utils';
 import { Spec } from '@generated/proto/common';
+import { ONYXIA_HEALING_MODEL, onyxiaEncounterProto } from '@sim/raid/onyxia';
 
 import DefaultApl from './apls/default.apl.siml';
 import DefaultsJson from './defaults.siml';
@@ -26,6 +27,8 @@ export const GEAR_OFFENSIVE_BIS = PresetUtils.makePresetGear('BiS', OffensiveBis
 	group: 'Offensive',
 	tooltip: 'Built for damage and threat at the cost of more damage taken.',
 });
+
+export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - P1', onyxiaEncounterProto(), ONYXIA_HEALING_MODEL);
 
 export const DefaultTalents = PresetUtils.makePresetTalents('Default', Defaults.talents);
 
