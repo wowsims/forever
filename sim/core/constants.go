@@ -36,7 +36,11 @@ const ArmorPenPerPercentArmor = 5.92
 const MissDodgeParryBlockCritChancePerDefense = 0.04
 const DefenseRatingPerAvoidancePercent = DefenseRatingPerDefenseLevel / MissDodgeParryBlockCritChancePerDefense
 
-// A raid boss's swing gains this share of its minimum base damage per point of attack power (EV-0287). Every enemy takes it.
+// Per point of attack power, a creature's swing gains this share of its minimum base damage before the content's
+// creature melee mod (EV-0287). Of the modded base, a point gains this over the mod.
+const CreatureAutoAttackAPCoefficient = 0.00143
+
+// The share an enemy with no creature melee mod takes: CreatureAutoAttackAPCoefficient over a mod of 1.40 (EV-0287).
 const EnemyAutoAttackAPCoefficient = 0.00102
 
 // IDs for items used in core

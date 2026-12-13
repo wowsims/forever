@@ -659,6 +659,10 @@ message Target {
 
         // Custom Target AI parameters
         repeated TargetInput target_inputs = 18;
+
+        // The content's creature melee damage mod (ExpectedStatMod.CreatureAutoAttackDPSMod) that min_base_damage and
+        // the attack power already include. 0 means none.
+        double creature_melee_damage_mod = 22;
 }
 
 message Encounter {

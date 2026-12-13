@@ -7,12 +7,11 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/stats"
-	googleproto "google.golang.org/protobuf/proto"
 )
 
 // A 145 s fight against Onyxia with the warrior tanking her at the fire resistance, ready to step from the pull.
 func newOnyxiaSim(fireResistance float64) (*core.Simulation, *OnyxiaAI, *core.Unit) {
-	boss := googleproto.Clone(core.GetPresetTargetWithID(onyxiaID).Config).(*proto.Target)
+	boss := core.GetPresetTargetWithID(onyxiaID).TunedConfig()
 	player := &proto.Player{
 		Name:            "Warrior",
 		Race:            proto.Race_RaceOrc,

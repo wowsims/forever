@@ -12,8 +12,9 @@ import (
 
 const onyxiaID int32 = 10184
 
-// Her spells' damage is a share of the level's creature spell damage, times the modifier the logs read (EV-0294).
-const onyxiaSpellDamageMod = 1.1
+// Her swing and spells move with this ExpectedStatMod row's creature mods in logs, though her map's difficulty names no
+// content tuning (EV-0294).
+const onyxiaExpectedStatMod int32 = 537
 
 // When each cast first comes ready and how long after one begins the next does, drawn evenly between
 // the two (EV-0294). A cast that comes ready while another runs waits for it.
@@ -35,30 +36,33 @@ func addOnyxia() {
 			MobType:   proto.MobType_MobTypeDragonkin,
 			TankIndex: 0,
 
-			// Her first ground phase on one tank (EV-0294); her swing before armor in EV-0287.
+			// Her first ground phase on one tank (EV-0294). Her swing before armor and before the creature melee
+			// mod in EV-0287.
 			Stats: stats.Stats{
 				stats.Health:      6_044_247,
 				stats.Armor:       3731,
-				stats.AttackPower: 450,
+				stats.AttackPower: 321.4,
 			}.ToProtoArray(),
 
 			SpellSchool:   proto.SpellSchool_SpellSchoolPhysical,
 			SwingSpeed:    2.5,
-			MinBaseDamage: 6190,
+			MinBaseDamage: 4421,
 			DamageSpread:  0.115,
 			ParryHaste:    true,
 			CanCrush:      true,
 		},
-		AI: func() core.TargetAI { return &OnyxiaAI{} },
+		ExpectedStatMod: onyxiaExpectedStatMod,
+		AI:              func() core.TargetAI { return &OnyxiaAI{} },
 	})
-	// The healing her tanks receive, overhealing included, the median over every tank class (EV-0294).
+	// The healing her first ground phase's tank receives, overhealing included, the median over every tank class
+	// (EV-0294).
 	core.AddPresetEncounter("Onyxia", []string{"Onyxia's Lair/Onyxia"}).HealingModel = &proto.HealingModel{
-		Hps:               1337,
-		CadenceSeconds:    0.39,
-		CadenceVariation:  0.93,
-		AbsorbFrac:        0.036,
+		Hps:               1689,
+		CadenceSeconds:    0.24,
+		CadenceVariation:  0.5,
+		AbsorbFrac:        0.031,
 		BurstWindow:       6,
-		InspirationUptime: 0.42,
+		InspirationUptime: 0.3,
 	}
 }
 
@@ -101,7 +105,7 @@ func (ai *OnyxiaAI) Initialize(target *core.Target, _ *proto.Target) {
 		},
 
 		ApplyEffects: func(sim *core.Simulation, tank *core.Unit, spell *core.Spell) {
-			baseDamage := boss.AutoAttacks.MH().EnemyWeaponDamage(sim, spell.MeleeAttackPower(tank), boss.PseudoStats.DamageSpread) + cleaveBonus
+			baseDamage := boss.AutoAttacks.MH().EnemyWeaponDamage(sim, spell.MeleeAttackPower(tank), boss.PseudoStats.DamageSpread, boss.PseudoStats.CreatureMeleeDamageMod) + cleaveBonus
 			spell.CalcAndDealDamage(sim, tank, baseDamage, spell.OutcomeEnemyMeleeSpecial)
 		},
 	})
@@ -128,7 +132,11 @@ func (ai *OnyxiaAI) registerCast(row *spelldata.Spell, first, gap [2]float64) on
 	if !ok {
 		panic(fmt.Sprintf("Onyxia: no creature stats at level %d", ai.Target.Level))
 	}
-	average := damage.Percent() * creature.SpellDamage * onyxiaSpellDamageMod
+	tuning, ok := core.GetPresetTargetWithID(onyxiaID).Tuning()
+	if !ok {
+		panic(fmt.Sprintf("Onyxia: no ExpectedStatMod row %d", onyxiaExpectedStatMod))
+	}
+	average := damage.Percent() * creature.SpellDamage * tuning.CreatureSpellDamageMod
 	spread := average * damage.Variance / 2
 	binary := !row.SpellSchool().Matches(core.SpellSchoolPhysical)
 	flags := core.SpellFlag(0)

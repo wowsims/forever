@@ -135,19 +135,18 @@ export const DefaultConsumables = ConsumesSpec.create({
 
 // The healing Ancient of Decay's tanks receive, overhealing included (EV-0287). The default target deals only his melee,
 // so the HPS is a warrior's healing per damage taken in those logs times what this spec takes from the default target.
-// These defaults die in about 10% of fights.
 export const OtherDefaults: Partial<SimUIOtherDefaults> = {
 	profession1: Profession.Engineering,
 	profession2: Profession.Blacksmithing,
 	race: Race.RaceOrc,
 	distanceFromTarget: 0,
 	healingModel: HealingModel.create({
-		hps: 750,
-		cadenceSeconds: 0.7,
-		cadenceVariation: 1.4,
-		absorbFrac: 0.04,
+		hps: 550,
+		cadenceSeconds: 0.6,
+		cadenceVariation: 1.5,
+		absorbFrac: 0.033,
 		burstWindow: 6,
-		inspirationUptime: 0.7,
+		inspirationUptime: 0.5,
 	}),
 };
 

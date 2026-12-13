@@ -1,21 +1,10 @@
-import {
-	AreaType,
-	Encounter as EncounterProto,
-	MobType,
-	PresetEncounter,
-	PresetTarget,
-	SpellSchool,
-	Stat,
-	Target as TargetProto,
-	TargetInput,
-} from '@generated/proto/common';
+import { AreaType, Encounter as EncounterProto, PresetEncounter, PresetTarget, Stat, Target as TargetProto } from '@generated/proto/common';
 
 import { ENCOUNTER_DEFAULTS } from '../constants/encounter';
-import * as Mechanics from '../constants/mechanics';
 import { CURRENT_API_VERSION } from '../constants/other';
 import { UnitMetadataList } from '../player/player';
 import type { Database } from '../proto/database';
-import { Stats } from '../proto/stats';
+import { raidTargetProto } from '../proto/sim_tables_auto_gen';
 import { Sim } from '../sim';
 import { batch } from '../state/batch';
 import { EncounterSlice, SimStore } from '../state/sim_store';
@@ -260,29 +249,9 @@ export class Encounter {
 	}
 
 	static defaultTargetProto(): TargetProto {
-		// The database's Raid Target (sim/encounters/register_all.go) with BlockValue 54, the fallback when the database is missing.
-		return TargetProto.create({
-			id: 31146,
-			name: 'Raid Target',
-			level: Mechanics.BOSS_LEVEL,
-			mobType: MobType.MobTypeUnknown,
-			stats: Stats.fromMap({
-				[Stat.StatArmor]: 3731,
-				[Stat.StatAttackPower]: 450,
-				[Stat.StatBlockValue]: 54,
-				[Stat.StatHealth]: 1428900,
-			}).asProtoArray(),
-			minBaseDamage: 6780,
-			damageSpread: 0.116,
-			tankIndex: 0,
-			swingSpeed: 3,
-			suppressDodge: false,
-			parryHaste: true,
-			canCrush: true,
-			dualWield: false,
-			dualWieldPenalty: false,
-			spellSchool: SpellSchool.SpellSchoolPhysical,
-			targetInputs: new Array<TargetInput>(0),
-		});
+		// The database's Raid Target with BlockValue 54, the fallback when the database is missing.
+		const target = raidTargetProto();
+		target.stats[Stat.StatBlockValue] = 54;
+		return target;
 	}
 }

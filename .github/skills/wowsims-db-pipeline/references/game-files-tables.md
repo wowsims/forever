@@ -15,7 +15,9 @@ a script reads them.
   list.
 - **Creature values per level and where a mod applies.** `ExpectedStat` holds the creature and player values per
   level. An `ExpectedStatMod` row multiplies them in the content `ContentTuningXExpected` links it to, by
-  `ContentTuningID`. `MapDifficulty.ContentTuningID` gives a dungeon's. A map difficulty with tuning 0, every raid's
-  among them, takes the `ExpectedStat` row as it is.
+  `ContentTuningID`. If a content's tuning lists several rows, `gen_db` multiplies their mods. Today one of the two is
+  row 489, all 1.0, so the game files cannot tell a product from the other row alone. `MapDifficulty.ContentTuningID`
+  gives a dungeon's, and Hyjal Summit's among the raids. A map difficulty with tuning 0 takes the `ExpectedStat` row as
+  it is in the game files. Onyxia's logs still move with row 537 (EV-0294).
 - **`SkillLineAbility.RaceMasks` is `[low, high]`** words indexed by `ChrRaces.PlayableRaceBit`, so Skyborne's bits
   32 and 33 land in the high word as 1 and 2.
