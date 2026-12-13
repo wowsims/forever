@@ -224,6 +224,17 @@ func TestFiveSecondRuleCountsFromTheSpend(t *testing.T) {
 	)
 }
 
+// The wait for mana counts the regen since the last tick, which the next tick credits.
+func TestTimeUntilManaRegenCountsFromTheLastTick(t *testing.T) {
+	ct := newManaTickTest(func(char *Character) *Spell { return char.RegisterSpell(manaChannelConfig(5, false)) })
+	ct.start()
+	ct.fw.currentMana = 1000
+	ct.runUntil(1090 * time.Millisecond)
+	if got, want := ct.fw.TimeUntilManaRegen(ct.sim, 1000+10*1.1), 10*time.Millisecond; got != want {
+		t.Errorf("%v until the mana of the tick at 1.1 s, want %v", got, want)
+	}
+}
+
 // A regen rate change between two steps counts the time before it at the old rate.
 func TestManaRegenRateChangeCreditsTheOldRate(t *testing.T) {
 	for _, tc := range []struct {

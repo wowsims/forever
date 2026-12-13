@@ -487,17 +487,19 @@ func (mb *manaBar) claimChannelPayment(dot *Dot) bool {
 }
 
 // Returns how long the unit waits for its regen to reach desiredMana, up to the tick that shows it,
-// assuming it uses no mana in the meantime. The regen runs at the casting rate for the rest of the
-// five-second rule window or of a paid channel, whichever ends later, and at the full rate after it.
+// assuming it uses no mana in the meantime. The regen counts from the last credit, which the mana read
+// shows. It runs at the casting rate for the rest of the five-second rule window or of a paid channel,
+// whichever ends later, and at the full rate after it.
 func (unit *Unit) TimeUntilManaRegen(sim *Simulation, desiredMana float64) time.Duration {
 	manaNeeded := desiredMana - unit.CurrentMana()
 	if manaNeeded <= 0 {
 		return 0
 	}
 
-	window := max(unit.PseudoStats.FiveSecondRuleRefreshTime-sim.CurrentTime, 0)
+	from := unit.lastManaTick
+	window := max(unit.PseudoStats.FiveSecondRuleRefreshTime-from, 0)
 	if unit.channelPaidMana() {
-		window = max(window, unit.ChanneledDot.RemainingDuration(sim))
+		window = max(window, sim.CurrentTime+unit.ChanneledDot.RemainingDuration(sim)-from)
 	}
 
 	var regenTime time.Duration
@@ -509,7 +511,7 @@ func (unit *Unit) TimeUntilManaRegen(sim *Simulation, desiredMana float64) time.
 		return NeverExpires
 	}
 
-	reachedAt, nextTick := sim.CurrentTime+regenTime, sim.manaTicks.after(sim.CurrentTime)
+	reachedAt, nextTick := from+regenTime, sim.manaTicks.after(sim.CurrentTime)
 	if reachedAt <= nextTick {
 		return nextTick - sim.CurrentTime
 	}
