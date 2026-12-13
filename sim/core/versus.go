@@ -10,7 +10,8 @@ import (
 // The mob type each creature family belongs to. A target of a family and no mob type of its own counts
 // as the family's mob type in every versus check, and a target's own mob type stays its only one.
 // Aquatic spans Beasts, Elementals and Humanoids, and Serpentine Beasts and Humanoids, so neither gives
-// one. make go-to-ts writes the UI's copy (CREATURE_FAMILY_MOB_TYPES) from this table.
+// one. Troll and Elf give Humanoid, and an Undead one carries Undead as its own mob type. make go-to-ts
+// writes the UI's copy (CREATURE_FAMILY_MOB_TYPES) from this table.
 var creatureFamilyMobTypes = [...]proto.MobType{
 	proto.CreatureFamily_CreatureFamilyUnknown:        proto.MobType_MobTypeUnknown,
 	proto.CreatureFamily_CreatureFamilyNaga:           proto.MobType_MobTypeHumanoid,
@@ -31,6 +32,7 @@ var creatureFamilyMobTypes = [...]proto.MobType{
 	proto.CreatureFamily_CreatureFamilyDwarf:          proto.MobType_MobTypeHumanoid,
 	proto.CreatureFamily_CreatureFamilyDinosaur:       proto.MobType_MobTypeBeast,
 	proto.CreatureFamily_CreatureFamilySerpentine:     proto.MobType_MobTypeUnknown,
+	proto.CreatureFamily_CreatureFamilyElf:            proto.MobType_MobTypeHumanoid,
 }
 
 // The target's own mob type, or its family's where it has none.

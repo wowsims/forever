@@ -154,15 +154,12 @@ func TestFireNovaHitsAreProcs(t *testing.T) {
 	devastatedByCrit := func(cast *core.Spell, hits *core.Spell) bool {
 		t.Helper()
 		devastation.Deactivate(sim)
-		ended := false
 		casts := 0
-		for casts < 1000 && !ended {
+		for casts < 1000 {
 			crits := hits.SpellMetrics[target.UnitIndex].Crits
 			cast.SkipCastAndApplyEffects(sim, target)
 			casts++
-			for end := sim.CurrentTime + core.SpellBatchWindow; sim.CurrentTime <= end && !ended; {
-				ended = sim.Step()
-			}
+			stepFor(t, sim, core.SpellBatchWindow+1)
 			if hits.SpellMetrics[target.UnitIndex].Crits > crits {
 				return devastation.IsActive()
 			}
@@ -307,13 +304,7 @@ func TestWaterShieldSpendsAGlobeOnAHitTakenOrASpellCrit(t *testing.T) {
 	globe := sham.MaxMana() * 0.02
 
 	// A trigger's handler runs a spell batch window after the hit.
-	settle := func() {
-		for end := sim.CurrentTime + core.SpellBatchWindow; sim.CurrentTime <= end; {
-			if sim.Step() {
-				t.Fatal("the encounter ended")
-			}
-		}
-	}
+	settle := func() { stepFor(t, sim, core.SpellBatchWindow+1) }
 	// Regen over a batch window is a fraction of a globe, so a used globe is told apart by the
 	// mana it adds.
 	expect := func(when string, hit func(), globes int32, spends bool) {
@@ -745,11 +736,7 @@ func TestStormcallersGarbProcsOnlyOffTheSpellsItsTooltipNames(t *testing.T) {
 		for range casts {
 			wrath.Deactivate(sim)
 			spell.Proc(sim, sham.CurrentTarget)
-			for end := sim.CurrentTime + core.SpellBatchWindow; sim.CurrentTime <= end; {
-				if sim.Step() {
-					t.Fatal("the encounter ended")
-				}
-			}
+			stepFor(t, sim, core.SpellBatchWindow+1)
 			if wrath.IsActive() {
 				return true
 			}
