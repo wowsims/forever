@@ -143,10 +143,11 @@ func (tp targetScaledProc) Proc(sim *Simulation, label string) bool {
 
 // PPMManager for static ProcMasks
 func (character *Character) NewLegacyPPMManager(ppm float64, procMask ProcMask) *DynamicProcManager {
-	dpm := character.newDynamicWeaponProcManager(ppm, 0, procMask)
+	build := character.weaponProcManagers(ppm)
+	dpm := build(0, procMask)
 
 	character.RegisterItemSwapCallback(AllWeaponSlots(), func(sim *Simulation, slot proto.ItemSlot) {
-		dpm = character.newDynamicWeaponProcManager(ppm, 0, procMask)
+		dpm = build(0, procMask)
 	})
 
 	return &dpm
@@ -288,23 +289,52 @@ func (character *Character) NewDynamicLegacyProcForWeapon(itemID int32, ppm floa
 }
 
 func (character *Character) newDynamicProcManagerWithDynamicProcMask(ppm float64, fixedProcChance float64, procMaskFn func() ProcMask) *DynamicProcManager {
-	dpm := character.newDynamicWeaponProcManager(ppm, fixedProcChance, procMaskFn())
+	build := character.weaponProcManagers(ppm)
+	dpm := build(fixedProcChance, procMaskFn())
 	character.RegisterItemSwapCallback(AllWeaponSlots(), func(sim *Simulation, slot proto.ItemSlot) {
-		dpm = character.newDynamicWeaponProcManager(ppm, fixedProcChance, procMaskFn())
+		dpm = build(fixedProcChance, procMaskFn())
 	})
 
 	return &dpm
 }
 
 func (character *Character) newDynamicProcManagerWithDynamicProcMaskDynamicProcChance(ppm float64, fixedProcChanceFn func(ProcMask) float64, procMaskFn func() ProcMask) *DynamicProcManager {
+	build := character.weaponProcManagers(ppm)
 	procMask := procMaskFn()
-	dpm := character.newDynamicWeaponProcManager(ppm, fixedProcChanceFn(procMask), procMask)
+	dpm := build(fixedProcChanceFn(procMask), procMask)
 	character.RegisterItemSwapCallback(AllWeaponSlots(), func(sim *Simulation, slot proto.ItemSlot) {
 		procMask := procMaskFn()
-		dpm = character.newDynamicWeaponProcManager(ppm, fixedProcChanceFn(procMask), procMask)
+		dpm = build(fixedProcChanceFn(procMask), procMask)
 	})
 
 	return &dpm
+}
+
+// What newDynamicWeaponProcManager reads besides the rate.
+type weaponProcInputs struct {
+	mhSpeed, ohSpeed, rangedSpeed float64
+	rangedOnly                    bool
+	fixedProcChance               float64
+	procMask                      ProcMask
+}
+
+// Builds a rate's weapon managers once for each set of inputs, so a weapon swap back to a set reuses
+// its manager. A manager holds no state, and nothing appends to these managers' shared slices.
+func (character *Character) weaponProcManagers(ppm float64) func(fixedProcChance float64, procMask ProcMask) DynamicProcManager {
+	built := map[weaponProcInputs]DynamicProcManager{}
+	return func(fixedProcChance float64, procMask ProcMask) DynamicProcManager {
+		aa := &character.AutoAttacks
+		in := weaponProcInputs{aa.mh.SwingSpeed, aa.offHandProcSpeed(), aa.ranged.SwingSpeed, false, fixedProcChance, procMask}
+		if !aa.AutoSwingMelee && !aa.AutoSwingRanged {
+			in.rangedOnly, in.rangedSpeed = true, character.WeaponFromRanged().SwingSpeed
+		}
+		dpm, ok := built[in]
+		if !ok {
+			dpm = character.newDynamicWeaponProcManager(ppm, fixedProcChance, procMask)
+			built[in] = dpm
+		}
+		return dpm
+	}
 }
 
 func (character *Character) newDynamicWeaponProcManager(ppm float64, fixedProcChance float64, procMask ProcMask) DynamicProcManager {
