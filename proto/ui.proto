@@ -413,6 +413,7 @@ message SimSettings {
 	PrecisionMode precision_mode = 15;
 	double target_error_pct = 16;
 	int32 max_iteration_multiplier = 17;
+	bool show_healing_model = 18;
 }
 
 // Contains all information that is imported/exported from an individual sim.

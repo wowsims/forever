@@ -1210,11 +1210,14 @@ export class Player<SpecType extends Spec> {
 
 	enableHealing() {
 		this.healingEnabled = true;
+		this.fillHealingModel();
+	}
+
+	// Fills the model's empty cadence and incoming HPS from the boss, once. enableHealing keeps doing it on every write.
+	fillHealingModel() {
 		const hm = this.getHealingModel();
-		if (hm.cadenceSeconds == 0 || hm.hps == 0) {
-			this.setDefaultHealingParams(hm);
-			this.setHealingModel(hm);
-		}
+		this.setDefaultHealingParams(hm);
+		this.setHealingModel(hm);
 	}
 
 	getHealingModel(): HealingModel {

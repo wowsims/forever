@@ -21,10 +21,8 @@ func inspirationAura(unit *core.Unit, points int32) *core.Aura {
 	return unit.GetOrRegisterAura(spelldata.AuraConfig(inspirationBuff)).AttachStatDependency(armorDep)
 }
 
-func ApplyInspiration(character *core.Character, uptime float64) {
-	if uptime <= 0 {
-		return
-	}
+// Inspiration from a healing model, at the uptime it states, on whoever the model heals.
+func applyInspiration(character *core.Character, uptime float64) {
 	uptime = min(1, uptime)
 
 	aura := inspirationAura(&character.Unit, inspirationTalent.Len())

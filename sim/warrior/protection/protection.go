@@ -2,7 +2,6 @@ package protection
 
 import (
 	"github.com/wowsims/forever/sim/core"
-	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/warrior"
 )
@@ -49,13 +48,6 @@ func NewProtectionWarrior(character *core.Character, options *proto.Player) *Pro
 			HasBattleShoutRank7: classOptions.HasBattleShoutRank_7,
 		}),
 		Options: protOptions,
-	}
-
-	healingModel := options.HealingModel
-	if healingModel != nil {
-		if healingModel.InspirationUptime > 0.0 {
-			buffs.ApplyInspiration(war.GetCharacter(), healingModel.InspirationUptime)
-		}
 	}
 
 	return war

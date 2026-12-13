@@ -12012,6 +12012,9 @@
 								"show_threat_metrics": {
 									"type": "string"
 								},
+								"show_healing_model": {
+									"type": "string"
+								},
 								"show_damage_metrics": {
 									"type": "string"
 								},
@@ -12028,6 +12031,9 @@
 									"type": "string"
 								},
 								"show_threat_metrics_tooltip": {
+									"type": "string"
+								},
+								"show_healing_model_tooltip": {
 									"type": "string"
 								},
 								"show_damage_metrics_tooltip": {
@@ -12049,12 +12055,14 @@
 							"additionalProperties": false,
 							"required": [
 								"show_threat_metrics",
+								"show_healing_model",
 								"show_damage_metrics",
 								"show_experimental",
 								"show_power_tools",
 								"show_power_tools_tooltip",
 								"show_quick_swap",
 								"show_threat_metrics_tooltip",
+								"show_healing_model_tooltip",
 								"show_damage_metrics_tooltip",
 								"show_experimental_tooltip",
 								"show_quick_swap_tooltip",

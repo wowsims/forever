@@ -8,7 +8,12 @@ const INPUT_DELAY_FIELDS = ['reactionTime', 'reactionTimeMax', 'channelClipDelay
 // The healing-model inputs below are enabled only while the player is one of the
 // raid's tanks, so they have to re-evaluate on a tank-assignment change as well as
 // on their own value.
-const HEALING_MODEL_FIELDS = ['healingModel', 'raid:tanks'] as const;
+const HEALING_MODEL_FIELDS = ['healingModel', 'raid:tanks', 'ui:showHealingModel'] as const;
+
+// A tank spec's page always shows the tank and healing model inputs. Any other page shows the tank inputs while the
+// Sim settings show threat and tank options, and the healing model's while they show the healing model.
+const showsTankInputs = (player: Player<any>) => player.getPlayerSpec().isTankSpec || player.sim.getShowThreatMetrics();
+const showsHealingModel = (player: Player<any>) => player.getPlayerSpec().isTankSpec || player.sim.getShowHealingModel();
 
 export const InputDelay = {
 	id: 'input-delay',
@@ -112,6 +117,7 @@ export const IncomingHps = {
 	label: i18n.t('settings_tab.other.incoming_hps.label'),
 	labelTooltip: i18n.t('settings_tab.other.incoming_hps.tooltip'),
 	storeField: HEALING_MODEL_FIELDS,
+	showWhen: showsHealingModel,
 	getValue: (player: Player<any>) => player.getHealingModel().hps,
 	setValue: (player: Player<any>, newValue: number) => {
 		const healingModel = player.getHealingModel();
@@ -128,6 +134,7 @@ export const HealingCadence = {
 	label: i18n.t('settings_tab.other.healing_cadence.label'),
 	labelTooltip: i18n.t('settings_tab.other.healing_cadence.tooltip'),
 	storeField: HEALING_MODEL_FIELDS,
+	showWhen: showsHealingModel,
 	getValue: (player: Player<any>) => player.getHealingModel().cadenceSeconds,
 	setValue: (player: Player<any>, newValue: number) => {
 		const healingModel = player.getHealingModel();
@@ -144,6 +151,7 @@ export const HealingCadenceVariation = {
 	label: i18n.t('settings_tab.other.healing_cadence_variation.label'),
 	labelTooltip: i18n.t('settings_tab.other.healing_cadence_variation.tooltip'),
 	storeField: HEALING_MODEL_FIELDS,
+	showWhen: showsHealingModel,
 	getValue: (player: Player<any>) => player.getHealingModel().cadenceVariation,
 	setValue: (player: Player<any>, newValue: number) => {
 		const healingModel = player.getHealingModel();
@@ -159,7 +167,8 @@ export const AbsorbFrac = {
 	float: true,
 	label: i18n.t('settings_tab.other.absorb_frac.label'),
 	labelTooltip: i18n.t('settings_tab.other.absorb_frac.tooltip'),
-	storeField: 'healingModel' as const,
+	storeField: ['healingModel', 'ui:showHealingModel'] as const,
+	showWhen: showsHealingModel,
 	getValue: (player: Player<any>) => player.getHealingModel().absorbFrac * 100,
 	setValue: (player: Player<any>, newValue: number) => {
 		const healingModel = player.getHealingModel();
@@ -175,6 +184,7 @@ export const BurstWindow = {
 	label: i18n.t('settings_tab.other.burst_window.label'),
 	labelTooltip: i18n.t('settings_tab.other.burst_window.tooltip'),
 	storeField: HEALING_MODEL_FIELDS,
+	showWhen: showsHealingModel,
 	getValue: (player: Player<any>) => player.getHealingModel().burstWindow,
 	setValue: (player: Player<any>, newValue: number) => {
 		const healingModel = player.getHealingModel();
@@ -191,6 +201,7 @@ export const InspirationUptime = {
 	label: i18n.t('settings_tab.other.inspiration_uptime.label'),
 	labelTooltip: i18n.t('settings_tab.other.inspiration_uptime.tooltip'),
 	storeField: HEALING_MODEL_FIELDS,
+	showWhen: showsHealingModel,
 	getValue: (player: Player<any>) => player.getHealingModel().inspirationUptime * 100,
 	setValue: (player: Player<any>, newValue: number) => {
 		const healingModel = player.getHealingModel();
@@ -206,7 +217,8 @@ export const HpPercentForDefensives = {
 	float: true,
 	label: i18n.t('settings_tab.other.hp_percent_for_defensives.label'),
 	labelTooltip: i18n.t('settings_tab.other.hp_percent_for_defensives.tooltip'),
-	storeField: 'rotation' as const,
+	storeField: ['rotation', 'ui:showThreatMetrics'] as const,
+	showWhen: showsTankInputs,
 	getValue: (player: Player<any>) => player.getSimpleCooldowns().hpPercentForDefensives * 100,
 	setValue: (player: Player<any>, newValue: number) => {
 		const cooldowns = player.getSimpleCooldowns();
@@ -222,8 +234,8 @@ export const RetributionAuraSpellPower = {
 	type: 'number' as const,
 	label: i18n.t('settings_tab.other.retribution_aura_spell_power.label'),
 	labelTooltip: i18n.t('settings_tab.other.retribution_aura_spell_power.tooltip'),
-	storeField: 'raid:partyBuffs' as const,
-	showWhen: (player: Player<any>) => player.getPlayerSpec().isTankSpec && !!player.getParty()?.getBuffs().retributionAura,
+	storeField: ['raid:partyBuffs', 'ui:showThreatMetrics'] as const,
+	showWhen: (player: Player<any>) => showsTankInputs(player) && !!player.getParty()?.getBuffs().retributionAura,
 	getValue: (player: Player<any>) => player.getParty()!.getBuffs().retributionAuraSpellPower,
 	setValue: (player: Player<any>, newValue: number) => {
 		const party = player.getParty()!;
@@ -240,8 +252,8 @@ export const ThornsSpellPower = {
 	type: 'number' as const,
 	label: i18n.t('settings_tab.other.thorns_spell_power.label'),
 	labelTooltip: i18n.t('settings_tab.other.thorns_spell_power.tooltip'),
-	storeField: 'buffs' as const,
-	showWhen: (player: Player<any>) => player.getPlayerSpec().isTankSpec && player.getBuffs().thorns,
+	storeField: ['buffs', 'ui:showThreatMetrics'] as const,
+	showWhen: (player: Player<any>) => showsTankInputs(player) && player.getBuffs().thorns,
 	getValue: (player: Player<any>) => player.getBuffs().thornsSpellPower,
 	setValue: (player: Player<any>, newValue: number) => {
 		const buffs = player.getBuffs();
@@ -249,3 +261,18 @@ export const ThornsSpellPower = {
 		player.setBuffs(buffs);
 	},
 };
+
+// The tank and healing model inputs a tank spec lists. applyDefaultConfigOptions adds the ones a page does not list,
+// and each shows only where showsTankInputs or showsHealingModel says.
+export const TANK_INPUTS = [
+	RetributionAuraSpellPower,
+	ThornsSpellPower,
+	TankAssignment,
+	HpPercentForDefensives,
+	InspirationUptime,
+	IncomingHps,
+	HealingCadence,
+	HealingCadenceVariation,
+	AbsorbFrac,
+	BurstWindow,
+];
