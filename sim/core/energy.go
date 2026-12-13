@@ -16,8 +16,8 @@ type energyBar struct {
 	maxComboPoints   int32
 	comboPoints      int32
 	comboPointTarget *Unit
-	nextEnergyTick   time.Duration // The first tick not yet credited.
-	sim              *Simulation   // The sim whose clock the ticks follow; nil until the regen first starts.
+	nextEnergyTick   time.Duration
+	sim              *Simulation
 
 	// Time between Energy ticks.
 	EnergyTickDuration time.Duration

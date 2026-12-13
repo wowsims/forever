@@ -65,8 +65,8 @@ type Simulation struct {
 	minTaskTime time.Duration
 	tasks       []Task
 
-	movingUnits []*Unit   // Units on a walk, whose position advance keeps current.
-	manaTicks   manaTicks // The grid the mana bars show their regen on.
+	movingUnits []*Unit // Units on a walk, whose position advance keeps current.
+	manaTicks   manaTicks
 
 	isInPrepull bool
 	isResetting bool // A target disabled now starts the iteration disabled, with the raid moved off it at the pull.

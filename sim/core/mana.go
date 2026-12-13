@@ -53,7 +53,7 @@ type manaBar struct {
 
 	ReplenishmentAura *Aura
 
-	sim                *Simulation   // The sim whose ticks the regen follows; nil until the regen first starts.
+	sim                *Simulation
 	regenCreditedUntil time.Duration // The regen is credited up to here.
 	paidBy             *Spell        // The spell that last paid mana, until a channel it starts claims the payment.
 
@@ -102,7 +102,7 @@ func (unit *Unit) MaxMana() float64 {
 	return unit.stats[stats.Mana]
 }
 
-// The mana with the regen up to the last tick.
+// The mana, with the regen credited at least up to the last tick.
 func (unit *Unit) CurrentMana() float64 {
 	unit.creditManaTicks()
 	return unit.currentMana
@@ -357,8 +357,7 @@ func (unit *Unit) creditManaBeforeStatChange(sim *Simulation, newMaxMana float64
 	}
 }
 
-// Credits the regen up to the last tick at or before now. A change of what the regen reads (the mana,
-// a channel) credits it first, so the regen before the change counts as it stood.
+// Credits the regen up to the last tick at or before now.
 func (mb *manaBar) creditManaTicks() {
 	if mb.sim == nil {
 		return
@@ -476,7 +475,6 @@ func (unit *Unit) channelPaidMana() bool {
 }
 
 // Whether the starting channel's cast paid mana: its own spell's, or the spell whose RelatedDotSpell it is.
-// The regen up to the channel counts as it stood before the channel.
 func (mb *manaBar) claimChannelPayment(dot *Dot) bool {
 	mb.creditManaTicks()
 	paidBy := mb.paidBy

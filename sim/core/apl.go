@@ -874,7 +874,7 @@ func (apl *APLRotation) shouldInterruptChannel(sim *Simulation) bool {
 // whether it is ready marks the rotation as in a sequence. Nothing asked here runs, so the mark is put
 // back.
 func (apl *APLRotation) withChannelEnded(evaluate func()) {
-	// The regen up to now counts with the channel up, so a mana read in the lookahead credits nothing more.
+	// The regen up to the last tick counts with the channel up, so a mana read in the lookahead credits nothing more.
 	apl.unit.creditManaTicks()
 	dot, inSequence := apl.unit.ChanneledDot, apl.inSequence
 	apl.unit.ChanneledDot = nil
