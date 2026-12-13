@@ -353,9 +353,9 @@ func (dot *Dot) pushBackChannel(sim *Simulation) time.Duration {
 	return cut
 }
 
-// Cancels and clears the dot's tick action. The action is kept for the next tick action unless a Step has
-// popped it (consumed) or the queue still lists it. A tick that reapplies its own dot queues the new action
-// twice, and Cancel takes out only one listing.
+// Cancels and clears the dot's tick action, and keeps it for the next one only when nothing can reach it
+// again. A Step that popped it (consumed) still reads its cancelled flag after this, and a tick that
+// reapplies its own dot queues the new action twice, which Cancel takes out once.
 func (dot *Dot) cancelTick(sim *Simulation) {
 	pa := dot.tickAction
 	pa.Cancel(sim)

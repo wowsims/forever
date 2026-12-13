@@ -131,16 +131,15 @@ func anyActiveOn(spells []*core.Spell, target *core.Unit) bool {
 	return false
 }
 
-// Whether the spell's dot or one of its debuffs is up on the target, read as it is: Banes and curses are
-// instant, so none is ever the running hardcast that the rotation reads as landed.
+// Whether the spell's dot or one of its debuffs is up on the target.
 func activeOn(spell *core.Spell, target *core.Unit) bool {
 	dot := spell.Dot(target)
 	return (dot != nil && dot.IsActive()) || spell.RelatedAuraArrays.AnyActive(target)
 }
 
-// A spell as a rotation value reads it, with activeOn's rule. The debuff arrays come out of the spell's
-// RelatedAuraArrays map once, as a value reads them every rotation pass and ranging over a map costs more
-// than the check.
+// A spell as a rotation value reads it: its dot or one of its debuffs up on the target, read as it is, since
+// Banes and curses are instant and never the running hardcast. The arrays come out of the RelatedAuraArrays
+// map once, as a value reads them every rotation pass and ranging over a map costs more than the check.
 type debuffReading struct {
 	spell *core.Spell
 	auras []core.AuraArray
