@@ -2134,6 +2134,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-Quel'Serrar-18348"
+ value: {
+  dps: 561.16432
+  tps: 1909.47036
+  dtps: 341.43119
+  hps: 48.00819
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-RageofMugamba-19577"
  value: {
   dps: 577.23611
