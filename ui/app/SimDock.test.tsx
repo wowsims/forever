@@ -1,11 +1,10 @@
-import { TabActivationContext } from '@features/hooks/useActivateTab';
+import { RESULTS_TAB_ID, TabActivationContext } from '@features/hooks/useActivateTab';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { SimHostObject } from './individual_sim_ui';
 import { SimDock } from './SimDock';
 
-vi.mock('@features/results/components/IterationsPicker', () => ({ IterationsPicker: () => <div data-testid="iterations-picker" /> }));
 vi.mock('@features/results/components/SimulateAction', () => ({ SimulateAction: () => <button data-testid="dps-action" /> }));
 vi.mock('@features/stat-weights/components/StatWeightsAction', () => ({ StatWeightsAction: () => <button data-testid="ep-weights-action" /> }));
 vi.mock('./SidebarActions', () => ({ SidebarActions: () => <div data-testid="registry-actions" /> }));
@@ -16,16 +15,18 @@ vi.mock('./SimPresetsDialog', () => ({ SimPresetsDialog: () => null }));
 vi.mock('@features/character-stats', () => ({ CharacterStats: () => <div data-testid="character-stats" /> }));
 vi.mock('@sim/hooks/useSimStatus', () => ({ useSimStatus: () => ({ status: 'ready', error: null }) }));
 vi.mock('@features/results/components/SimResultsPanel', () => ({
-	SimResultsPanel: () => <div data-testid="results-viewer" />,
+	SimResultsPanel: ({ onOpenBreakdown }: { onOpenBreakdown?: () => void }) => (
+		<div data-testid="results-viewer">{onOpenBreakdown && <button data-testid="results-open-breakdown" onClick={onOpenBreakdown} />}</div>
+	),
 	SimResultReadout: () => <span data-testid="sim-result-readout" />,
 	SimWarnings: () => <div data-testid="warning-zone" />,
 }));
 
 const host = { disabled: false, simDisabled: false, warnings: {} } as SimHostObject<any>;
 
-const renderDock = () =>
+const renderDock = (activateTab = vi.fn()) =>
 	render(
-		<TabActivationContext value={vi.fn()}>
+		<TabActivationContext value={activateTab}>
 			<SimDock host={host} sim={{} as never} spec={{} as never} simReady />
 		</TabActivationContext>,
 	);
@@ -48,23 +49,10 @@ describe('SimDock', () => {
 		fireEvent.click(screen.getByTestId('sim-dock-toggle'));
 
 		const sheet = screen.getByTestId('sim-dock-sheet');
-		for (const part of ['iterations-picker', 'results-viewer', 'warning-zone', 'character-stats', 'release-info']) {
+		for (const part of ['results-viewer', 'warning-zone', 'character-stats', 'release-info']) {
 			expect(sheet.contains(screen.getByTestId(part))).toBe(true);
 		}
 		expect(screen.getAllByTestId('dps-action')).toHaveLength(1);
-	});
-
-	it('points the chevron down while the sheet is open', () => {
-		renderDock();
-		const toggle = screen.getByTestId('sim-dock-toggle');
-		const chevron = () => toggle.querySelector('[data-icon]')?.getAttribute('data-icon');
-		expect(chevron()).toBe('chevron-up');
-
-		fireEvent.click(toggle);
-		expect(chevron()).toBe('chevron-down');
-
-		fireEvent.click(toggle);
-		expect(chevron()).toBe('chevron-up');
 	});
 
 	it('keeps the sheet open through a press on the bar, and closes it on a press elsewhere', () => {
@@ -77,5 +65,16 @@ describe('SimDock', () => {
 
 		press(screen.getByTestId('sim-tabs'));
 		expect(toggle.getAttribute('aria-expanded')).toBe('false');
+	});
+
+	it('closes the sheet when a link in it opens a tab', () => {
+		const activateTab = vi.fn();
+		renderDock(activateTab);
+		fireEvent.click(screen.getByTestId('sim-dock-toggle'));
+
+		fireEvent.click(screen.getByTestId('results-open-breakdown'));
+
+		expect(activateTab).toHaveBeenCalledWith(RESULTS_TAB_ID);
+		expect(screen.getByTestId('sim-dock-toggle').getAttribute('aria-expanded')).toBe('false');
 	});
 });

@@ -10,10 +10,12 @@
 - Date: 2026-10-13 and 2026-11-08 to 2026-11-16
 - Pull request: #1077
 
-`SWING_DAMAGE` has no hand field, so a swing's hand comes from its base damage: a dual wielder's swings fall in two
-clusters, and the `SWING_MISSED` lines, which do carry the off-hand flag, confirm the warrior dual-wields. A crit counts
-when its target had no Deep Wound from that warrior, since a refresh logs no aura event, and when the crit did not kill.
-A crit's target has to be in log range: a swing whose `SWING_DAMAGE_LANDED` twin is missing is left out, because the
+`SWING_DAMAGE` has no hand field. So take a swing's hand from its base damage. A dual wielder's swings fall in two
+clusters. The `SWING_MISSED` lines do carry the off-hand flag and confirm the warrior dual-wields. Count a crit only
+when its target had no Deep Wound from that warrior and the crit did not kill. The first condition is needed because a
+refresh logs no aura event.
+
+Take only crits whose target is in log range. Leave out a swing whose `SWING_DAMAGE_LANDED` twin is missing, because the
 log drops the target's aura events with it.
 
 ## Which crits start the bleed
@@ -32,10 +34,10 @@ Totem hits. Bystander warriors' one-hand and two-hand swing crits: 183/183.
 
 ## How large the ticks are
 
-The first tick of each application that no later crit refreshed before that tick. The level 60 warrior's weapons, from
-the log's `COMBATANT_INFO`: main hand 80–149 (average 114.5), off hand 73–136 (average 104.5). Deep Wounds 3/3 is 60%
-of the average over 4 ticks; 17.2 logs as 17 and 15.7 as 15. Whirlwind's strikes split by base damage, the off-hand
-strike's below 300.
+Take the first tick of each application that no later crit refreshed before that tick. The level 60 warrior's weapons,
+from the log's `COMBATANT_INFO`: main hand 80–149 (average 114.5), off hand 73–136 (average 104.5). Deep Wounds 3/3 is
+60% of the average over 4 ticks. 17.2 logs as 17 and 15.7 as 15. Whirlwind's strikes split by base damage, and the
+off-hand strike's base is below 300.
 
 | Started by           | n   | Logged first tick   | Main hand's share | Critting weapon's share | Off hand with its 50% penalty |
 | -------------------- | --- | ------------------- | ----------------- | ----------------------- | ----------------------------- |
@@ -46,7 +48,7 @@ strike's below 300.
 | Whirlwind, main hand | 16  | 17 (13 of 16)       | 17.2              | 17.2                    |                               |
 | Whirlwind, off hand  | 24  | 15–16 (22 of 24)    | 17.2              | 15.7                    | 7.8                           |
 
-When both of a Whirlwind's strikes crit in one batch the two amounts add up: the first tick reads 32 (6 of 8) or 36,
+When both of a Whirlwind's strikes crit in one batch, the two amounts add up. The first tick reads 32 (6 of 8) or 36,
 against 17.2 + 15.7 = 32.9. The main-hand swing that ticked 26 is not explained.
 
 The level 30 warrior (main hand average 46.5, off hand 4.7): main-hand crits tick 6 (n 26), off-hand crits 1 (n 14 of
@@ -65,18 +67,29 @@ ticks. The level 60 warrior's first ticks, single-crit applications as above, wi
 
 One bleed ticked 45 and 45 across Death Wish ending between the two ticks.
 
-Enrage, from four other warriors' logs (2026-11-11 to 2026-11-16), reads the same but on ticks of 3 to 42, too small a
-sample to rule on its own: across Enrage starting or ending between two ticks of one bleed, 15 and 15, 13 and 13, 42
-and 42, 25 and 25; a fresh main-hand bleed ticks 6 under Enrage against 4, 6 and 6 without; an off-hand one 3 under
-Enrage against 3 without.
+Enrage, from four other warriors' logs (2026-11-11 to 2026-11-16), reads the same, but on ticks of 3 to 42. That is too
+small a sample to rule on its own. Across Enrage starting or ending between two ticks of one bleed, the pairs read:
+
+- 15 and 15.
+- 13 and 13.
+- 42 and 42.
+- 25 and 25.
+
+A fresh main-hand bleed ticks 6 under Enrage against 4, 6 and 6 without. An off-hand one ticks 3 under Enrage against 3
+without.
 
 ## Thunder Clap
 
 A Thunder Clap crit starts no bleed. Warcraft Logs wearer streams of 25 warriors who apply Deep Wound, in 24 reports
-from 2026-11-10 to 2026-11-16. A crit counts when its target had no Deep Wound event from the warrior in the 12 s
-before, took Deep Wound from that warrior at some point in the report, did not die to the crit, and took no other crit
-from the warrior within 150 ms. The control is the same warriors' white swing crits within 20 s of a counted Thunder
-Clap crit; it stays below 100% because the logs drop aura events of targets out of the logger's range.
+from 2026-11-10 to 2026-11-16. Count a crit when all of these hold:
+
+- Its target had no Deep Wound event from the warrior in the 12 s before.
+- Its target took Deep Wound from that warrior at some point in the report.
+- The crit did not kill its target.
+- The target took no other crit from the warrior within 150 ms.
+
+The control is the same warriors' white swing crits within 20 s of a counted Thunder Clap crit. It stays below 100%
+because the logs drop aura events of targets out of the logger's range.
 
 | Crit                                    | Deep Wound applied within 150 ms |
 | --------------------------------------- | -------------------------------- |

@@ -6,9 +6,9 @@
 - Date: 2026-11-12
 - Pull request: #986
 
-Each Whirlwind and Cleave cast is grouped by the number of targets it landed on, and a cast counts once when Thrash
-Blade procced from it. One roll a cast would stay near 4% however many targets it lands on; one roll a target
-predicts the last column.
+Group each Whirlwind and Cleave cast by the number of targets it landed on. Count a cast once when Thrash Blade procced
+from it. A cast with one roll would stay near 4% however many targets it lands on. One roll a target predicts the last
+column.
 
 | Ability, landed targets | Casts | Casts with a proc | Logs  | One roll a target |
 | ----------------------- | ----- | ----------------- | ----- | ----------------- |

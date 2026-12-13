@@ -20,12 +20,13 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/tools"
 	"github.com/wowsims/forever/tools/database/dbc"
+	"github.com/wowsims/forever/tools/database/overrides"
 )
 
 // QuestieDB (github.com/Questie/QuestieDB, GPLv3) names each item's quest rewards, vendors and dropping NPCs, which
-// the game files do not hold. A release's baked Forever data has QuestieDB's Forever corrections applied; the
+// the game files do not hold. A release's baked Forever data has QuestieDB's Forever corrections applied. The
 // repository's data/Forever Lua files do not.
-const questieRelease = "1.1.1"
+const questieRelease = "1.1.7"
 
 // An item with more dropping NPCs than this takes one source in their place, since a list can run to hundreds of mobs:
 // multipleNpcsName in their zone when they share one, else worldDropName. Only QuestieDB's list says so: an item with no
@@ -45,7 +46,8 @@ type QuestieQuest struct {
 }
 
 // Every item QuestieDB lists a reward quest, a vendor or a dropping NPC for, as Quest, SoldBy and Drop sources, with
-// the NPCs of the listed drops in Npcs, and each of those reward quests by id.
+// the NPCs of the listed drops in Npcs, and each of those reward quests by id. An item's reward quests include its
+// overrides.QuestRewardLinks.
 func ReadQuestieData(placement *NpcPlacement) (*WowDatabase, map[int32]*QuestieQuest) {
 	archive := tools.ReadWebRequired("https://github.com/Questie/QuestieDB/releases/download/v" + questieRelease + "/QuestieDB-" + questieRelease + "-Forever.zip")
 	reader, err := zip.NewReader(strings.NewReader(archive), int64(len(archive)))
@@ -63,7 +65,21 @@ func ReadQuestieData(placement *NpcPlacement) (*WowDatabase, map[int32]*QuestieQ
 	if err != nil {
 		log.Fatalf("parsing the QuestieDB data: %v", err)
 	}
+	if err := rewardLinksHaveItems(db); err != nil {
+		log.Fatal(err)
+	}
 	return db, quests
+}
+
+// An overrides.QuestRewardLinks entry always yields a quest source on an item QuestieDB has a row for, so an entry
+// whose item db lacks names an item QuestieDB does not know.
+func rewardLinksHaveItems(db *WowDatabase) error {
+	for itemID := range overrides.QuestRewardLinks {
+		if db.Items[itemID] == nil {
+			return fmt.Errorf("overrides.QuestRewardLinks: QuestieDB has no item %d", itemID)
+		}
+	}
+	return nil
 }
 
 // Writes quests one per line, by id.
@@ -87,7 +103,7 @@ func ReadQuestieQuests(path string) map[int32]*QuestieQuest {
 	return quests
 }
 
-// The baked data is the TOC's "## X-<entity>-<id>-<field>: <value>" lines; each meta file maps an entity's field
+// The baked data is the TOC's "## X-<entity>-<id>-<field>: <value>" lines. Each meta file maps an entity's field
 // names to indexes. Each NPC takes the zone placement gives it, else the zone its Questie zone stands for.
 func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPlacement) (*WowDatabase, map[int32]*QuestieQuest, error) {
 	store := readQuestieStore(toc)
@@ -248,6 +264,17 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPl
 		if err != nil {
 			return nil, nil, err
 		}
+		for _, questID := range overrides.QuestRewardLinks[int32(id)] {
+			if slices.Contains(questIDs, int(questID)) {
+				return nil, nil, fmt.Errorf("overrides.QuestRewardLinks: QuestieDB links item %d to quest %d, so its entry goes", id, questID)
+			}
+			if quest, err := quests.row(int(questID)); err != nil {
+				return nil, nil, err
+			} else if quest == nil {
+				return nil, nil, fmt.Errorf("overrides.QuestRewardLinks: QuestieDB has no quest %d for item %d", questID, id)
+			}
+			questIDs = append(questIDs, int(questID))
+		}
 		npcIDs, err := item.ids(vendors)
 		if err != nil {
 			return nil, nil, err
@@ -317,23 +344,29 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPl
 }
 
 // The drop sources of an item's dropping NPCs, which are added to db.Npcs: one source per NPC in a zone, or one
-// source in their place when over questieMaxListedDrops. An NPC with no zone counts for neither, since it is pruned.
+// source in their place when over questieMaxListedDrops. An NPC with no zone is never listed, since it is pruned, but
+// counts toward questieMaxListedDrops, so a long list never reads as the few NPCs that have a zone.
 func questieDropSources(db *WowDatabase, item *questieRow, npcDrops int, readNpc func(int) (*proto.UINPC, proto.Faction, error)) ([]*proto.UIItemSource, error) {
 	dropNpcIDs, err := item.ids(npcDrops)
 	if err != nil {
 		return nil, err
 	}
 	var dropNpcs []*proto.UINPC
+	droppers := 0
 	for _, npcID := range dropNpcIDs {
 		npc, _, err := readNpc(npcID)
 		if err != nil {
 			return nil, err
 		}
-		if npc != nil && npc.ZoneId != 0 {
+		if npc == nil {
+			continue
+		}
+		droppers++
+		if npc.ZoneId != 0 {
 			dropNpcs = append(dropNpcs, npc)
 		}
 	}
-	if len(dropNpcs) > questieMaxListedDrops {
+	if droppers > questieMaxListedDrops && len(dropNpcs) > 0 {
 		zone := dropNpcs[0].ZoneId
 		drop := &proto.DropSource{OtherName: worldDropName}
 		if !slices.ContainsFunc(dropNpcs, func(npc *proto.UINPC) bool { return npc.ZoneId != zone }) {
@@ -440,9 +473,12 @@ func AddQuestZones(db, from *WowDatabase, areaNames map[int32]string) {
 // A bind-on-pickup item whose every source is a quest some classes alone may take is open to those classes alone: the
 // game files open the Sunken Temple and Silithus class quests' rewards to every class. An item another source reaches, a
 // craft or a drop, stays open, and one that already has an allowlist keeps it. Quests that together allow every class
-// leave the item open.
+// leave the item open, and so does QuestClassExemptions.
 func ApplyQuestClasses(db *WowDatabase, quests map[int32]*QuestieQuest, items map[int]dbc.Item) {
 	for _, item := range db.Items {
+		if _, exempt := QuestClassExemptions[item.Id]; exempt {
+			continue
+		}
 		if len(item.ClassAllowlist) > 0 || items[int(item.Id)].Bonding != dbc.BIND_ON_ACQUIRE {
 			continue
 		}
@@ -625,8 +661,8 @@ func (r *questieRow) integer(index int) (int64, error) {
 	}
 }
 
-// The ids a table field holds, as parse reads the value stored under <key>-<index>; none when the presence bits leave
-// the field out.
+// The ids a table field holds, as parse reads the value stored under <key>-<index>, or none when the presence bits
+// leave the field out.
 func (r *questieRow) table(index int, parse func(any) ([]int, error)) ([]int, error) {
 	if r.presence&(1<<(index-1)) == 0 {
 		return nil, nil
@@ -659,7 +695,7 @@ func (r *questieRow) objectiveItems(index int) ([]int, error) {
 }
 
 // The ids of one group of a quest's objectives. The field holds six positional groups (creature, object, item,
-// reputation, kill credit, spell) as a list, or as a map from group number when groups are missing; each creature or
+// reputation, kill credit, spell) as a list, or as a map from group number when groups are missing. Each creature or
 // item entry is a list that opens with the id.
 func cborObjectiveIDs(value any, number int, kind string) ([]int, error) {
 	var group any

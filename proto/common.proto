@@ -28,7 +28,7 @@ message ProtoVersion {
 	// The version the UI stamps every api_version field with. TestProtoVersioning
 	// fails a breaking proto change that does not raise it. A raise comes with
 	// a UI migration for payloads saved under the older number (AGENTS.md).
-	option (current_version_number) = 3;
+	option (current_version_number) = 4;
 
 	// The actual field value is only used within unit tests.
 	int32 saved_version_number = 1;
@@ -54,7 +54,7 @@ message ScalingItemProperties {
 	// The weapon skill the item adds; each value is the bonus on top of the level-based skill, not the full skill.
 	repeated WeaponSkillValue weapon_skills = 10;
 
-	// Health restored every 5 seconds. Nothing reads it yet, since the sim does not regenerate health.
+	// Health restored every 5 seconds. The sim reads the same value from the item's HP5 stat.
 	int32 hp5 = 11;
 }
 
@@ -209,7 +209,7 @@ enum Profession {
 // the Go Stats array to be larger than the size of the Stat enum proto, but the
 // shared indices between the two must exactly match.
 //
-// NextIndex: 38;
+// NextIndex: 40;
 enum Stat {
 	// Primary attributes ("main stat")
 	StatStrength = 0;
@@ -276,6 +276,9 @@ enum Stat {
 	// Armor that neither the percent armor modifiers nor the scaling of armor
 	// from items touch, which A_MOD_ARMOR_NO_MODS states. It adds to Armor.
 	StatArmorNoMods = 38;
+
+	// Health regenerated per 5 seconds.
+	StatHP5 = 39;
 
 	// DO NOT add new stats here without discussing it first; new stats come
 	// with a performance penalty.
@@ -574,9 +577,11 @@ enum CreatureFamily {
 	CreatureFamilyDwarf = 16;
 	CreatureFamilyDinosaur = 17;
 	CreatureFamilySerpentine = 18;
+	CreatureFamilyElf = 19;
 }
 
-// The game files' terrain area groups (SpellCastingRequirements.RequiredAreasID).
+// Where and when an effect is stronger: the game files' terrain area groups (SpellCastingRequirements.RequiredAreasID),
+// then the time of day, the water and the season, which only tooltips name.
 enum AreaType {
 	AreaTypeUnknown = 0;
 	AreaTypeForestGrassland = 1;
@@ -589,6 +594,13 @@ enum AreaType {
 	AreaTypeCavernous = 8;
 	AreaTypeVolcanic = 9;
 	AreaTypeStrongholdsCities = 10;
+	AreaTypeDay = 11;
+	AreaTypeNight = 12;
+	AreaTypeWater = 13;
+	AreaTypeSpring = 14;
+	AreaTypeSummer = 15;
+	AreaTypeAutumn = 16;
+	AreaTypeWinter = 17;
 }
 
 enum InputType {
@@ -674,11 +686,17 @@ message Encounter {
 	// If type != Simple or Custom, then this may be empty.
 	repeated Target targets = 6;
 
-	// Every kind of area the fight is in; a zone can count as several. Empty is none.
+	// Every kind of terrain the fight is in; a zone can count as several. Empty is none.
 	repeated AreaType area_types = 11;
 
-	// The zone the area set came from, for the UI only; 0 once edited by hand.
+	// The zone the area set came from, by AreaTable id; 0 once edited by hand. Effects that name a zone read it.
 	int32 zone_id = 12;
+
+	// Beside the terrain, so a new zone leaves them alone. Unknown is not set: nothing doubles, and Bulwark of Lost
+	// Seasons casts winter's spell.
+	AreaType time_of_day = 13; // AreaTypeDay or AreaTypeNight.
+	AreaType season = 14; // AreaTypeSpring to AreaTypeWinter.
+	bool in_water = 15; // The player fights in or on water.
 }
 
 message PresetTarget {
@@ -776,6 +794,7 @@ message UnitReference {
 		AllTargets = 7;
 		PreviousTarget = 8;
 		NextTarget = 9;
+		RandomFriendlyTarget = 10;
 	}
 
 	// The type of unit being referenced.
@@ -813,6 +832,7 @@ enum OtherAction {
 	OtherActionResourcePotion = 24;
 	OtherActionDefensivePotion = 25;
 	OtherActionOffensivePotion = 26;
+	OtherActionHealthRegen = 27;
 }
 
 message ActionID {
@@ -862,6 +882,8 @@ message HealingModel {
 	int32 burst_window = 3;
 	// % Inspiration buff uptime
 	double inspiration_uptime = 6;
+	// Hps is the presim's outcome, 0 included: a sim applies the model as it stands and runs no presim.
+	bool presimmed = 7;
 }
 
 message CustomRotation {

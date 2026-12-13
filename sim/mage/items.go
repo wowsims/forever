@@ -63,7 +63,7 @@ var ItemSetFrostfireRegalia = core.NewItemSet(core.ItemSet{
 				return aura.AttachProcTrigger(consume)
 			})
 
-			// PROC_FLAG_DEAL_HARMFUL_SPELL decodes to the cast, which names no target; the debuff goes
+			// PROC_FLAG_DEAL_HARMFUL_SPELL decodes to the cast, which names no target. The debuff goes
 			// on the one a damage spell landed on, the tooltip's "your damage spells".
 			trigger := spelldata.ProcTrigger(character, frostfireVulnerability,
 				func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
@@ -137,21 +137,21 @@ var ItemSetFrostfireRegalia = core.NewItemSet(core.ItemSet{
 })
 
 var (
-	manaflareHit           = spelldata.MustFind(1300947) // 2pc: hit
-	manaflareCounterspell  = spelldata.MustFind(1301013) // 3pc: Counterspell's cooldown
-	manaflareElementals    = spelldata.MustFind(1301079) // 4pc: spell damage against Elementals
-	manaflareFrostfireBolt = spelldata.MustFind(1301488) // 5pc: Frostfire Bolt's Missile Barrage, Combustion crit and Fingers of Frost
+	manaflareHit          = spelldata.MustFind(1300947) // 2pc: hit
+	manaflareCounterspell = spelldata.MustFind(1301013) // 3pc: Counterspell's cooldown
+	manaflareElementals   = spelldata.MustFind(1301079) // 4pc: spell damage against Elementals
+	manaflareSpellPower   = spelldata.MustFind(1335846) // 4pc: spell damage and healing
+	manaflareFiveSet      = spelldata.MustFind(1301488) // 5pc: Arcane Power's cooldown, Combustion's charges, Fingers of Frost's chance
 )
 
 // Tier 1
-//
-// The ItemSet row lists six pieces, but the game files ship only the shoulders, hands, legs and feet, so the
-// 5-piece bonus cannot be worn yet.
 var ItemSetManaflareRegalia = core.NewItemSet(core.ItemSet{
 	ID:   2098,
 	Name: "Manaflare Regalia",
 	Slots: []proto.ItemSlot{
+		proto.ItemSlot_ItemSlotHead,
 		proto.ItemSlot_ItemSlotShoulder,
+		proto.ItemSlot_ItemSlotChest,
 		proto.ItemSlot_ItemSlotHands,
 		proto.ItemSlot_ItemSlotLegs,
 		proto.ItemSlot_ItemSlotFeet,
@@ -159,15 +159,19 @@ var ItemSetManaflareRegalia = core.NewItemSet(core.ItemSet{
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(manaflareHit),
 		3: shared.ParsedSetBonus(manaflareCounterspell),
-		4: shared.ParsedSetBonus(manaflareElementals),
-		// "Your Frostfire Bolt spell has a 10% increased chance to trigger Missile Barrage, gains 10% increased
-		// critical strike chance while your Combustion spell is active, and has a 10% increased chance to trigger
-		// Fingers of Frost."
+		4: func(agent core.Agent, setBonusAura *core.Aura) {
+			shared.AttachSpellDamageVersus(setBonusAura, manaflareElementals).ExposeToAPL(manaflareElementals.ID)
+			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, manaflareSpellPower)
+		},
+		// "Reduces the cooldown on Arcane Power by 60 sec, causes Combustion to last until you have dealt 4
+		// critical strikes, and increases your chance to trigger Fingers of Frost by 5%."
 		//
-		// Three dummies the talents read while this aura is up. Each chance adds its points to the talent's.
-		// TODO: Ingame test needed -- whether the 10% adds percentage points to each proc chance or scales it.
+		// Effect 3 raises the talent's dummy chance, which no spell mod reaches, so talents_frost.go rolls it
+		// while this aura is up.
 		5: func(agent core.Agent, setBonusAura *core.Aura) {
-			agent.(MageAgent).GetMage().manaflareAura = setBonusAura
+			mage := agent.(MageAgent).GetMage()
+			spelldata.ParseEffects(&mage.Character, setBonusAura, manaflareFiveSet, spelldata.Effects(1, 2))
+			mage.manaflareAura = setBonusAura
 		},
 	},
 })
@@ -209,7 +213,7 @@ var ItemSetEnigmaVestments = core.NewItemSet(core.ItemSet{
 			answer := mage.RegisterAura(spelldata.AuraConfig(enigmaAnswer))
 			spelldata.ParseEffects(&mage.Character, answer, enigmaAnswer)
 
-			// The spell fires on every harmful spell, which decodes to the cast; its tooltip names
+			// The spell fires on every harmful spell, which decodes to the cast. Its tooltip names
 			// a resisted spell, an outcome the mask has no bit for and one only the hit knows. A
 			// resisted spell deals nothing, so the listener does not ask for damage.
 			trigger := spelldata.ProcTrigger(&mage.Character, enigmaResistProc,

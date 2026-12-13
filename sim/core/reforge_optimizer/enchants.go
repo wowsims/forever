@@ -20,10 +20,10 @@ type enchantCandidate struct {
 	weaponDps float64 // The enchant's weapon damage as bonus DPS on the slot's weapon.
 }
 
-// The objective bonus that breaks an EP tie toward giving a slot an enchant; the slot's equipped
+// The objective bonus that breaks an EP tie toward giving a slot an enchant. The slot's equipped
 // enchant gets twice as much, so a tie keeps it. A slot whose enchant stays in the baseline already
 // has one, so a candidate there gets none. It sits far below any real EP difference and
-// above the MIP gap the solve allows (mipRelGap, and HiGHS's default absolute gap of 1e-6); the
+// above the MIP gap the solve allows (mipRelGap, and HiGHS's default absolute gap of 1e-6). The
 // reported score leaves it out.
 const enchantTieBreak = 1e-4
 
@@ -107,7 +107,7 @@ func (o *reforgeOptimizer) buildEnchantModel(weights core.UnitStats) (*lpVariabl
 				o.applyReforgeStat(objCoeffs, stats.Stat(statIdx), value, weights)
 			}
 		}
-		applyPseudoStats(objCoeffs, pseudoStats, weights, o.player.GetClass())
+		applyPseudoStats(objCoeffs, pseudoStats, weights, o.request.GetEpChannels())
 
 		key := enchantVariableKey(candidate.slot, candidate.enchant.EffectID)
 		variables.set(key, capCoeffs)
@@ -122,13 +122,14 @@ func (o *reforgeOptimizer) buildEnchantModel(weights core.UnitStats) (*lpVariabl
 //   - The part of a rating's melee, ranged and spell percents that all three channels share counts
 //     once under the rating when the rating carries EP, otherwise under each channel.
 //   - A channel's percent beyond that shared part, and any other percent with a root rating, counts
-//     under its own key when that key carries EP. Otherwise it falls back to EP through the rating:
-//     for a channel, what the rating is worth beyond the channels' weights; for any other percent,
-//     the rating's full worth.
+//     under its own key when that key carries EP. Otherwise it falls back to EP through the rating. For a channel
+//     that EP is what the rating is worth beyond the channels' weights, and for any other percent it is the
+//     rating's full worth.
 //   - One rating's fallbacks count once, as the largest, under the rating's key.
-//   - Ranged Hit % has no fallback for a class in core.ClassesWithoutRangedHitFallback.
+//   - A channel falls back only where core.RatingChannels.ChannelHasEPFallback allows it for epChannels, the
+//     channel percents the spec shows.
 //   - Any other pseudo-stat counts under its own key.
-func applyPseudoStats(coeffs map[string]float64, pseudoStats []float64, weights core.UnitStats, class proto.Class) {
+func applyPseudoStats(coeffs map[string]float64, pseudoStats []float64, weights core.UnitStats, epChannels []proto.PseudoStat) {
 	fallbacks := map[stats.Stat]float64{}
 	addPercent := func(rating stats.Stat, pseudoStat proto.PseudoStat, value float64, fallbackPerPercent float64) {
 		if value == 0 {
@@ -164,7 +165,7 @@ func applyPseudoStats(coeffs map[string]float64, pseudoStats []float64, weights 
 		residual := max(0, perPercent-weighted)
 		for i, pseudoStat := range channelStats {
 			fallback := 0.0
-			if core.ChannelHasEPFallback(pseudoStat, class) {
+			if channels.ChannelHasEPFallback(pseudoStat, epChannels) {
 				fallback = residual
 			}
 			addPercent(channels.Rating, pseudoStat, values[i]-common, fallback)

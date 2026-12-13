@@ -8,7 +8,7 @@ import { type ReactNode, useId } from 'react';
 import { resolvedIconStyle } from '../utils/icons';
 
 export interface IconSwatchProps extends Omit<WowheadAnchorProps, 'children' | 'icon'> {
-	/** The background; `style` replaces it. The link is `href`, which the swatch never takes from the icon. */
+	/** The background, which `style` replaces. The link is `href`, which the swatch never takes from the icon. */
 	icon?: ResolvedIcon;
 	active?: boolean;
 	disabled?: boolean;
@@ -21,7 +21,7 @@ export interface IconSwatchProps extends Omit<WowheadAnchorProps, 'children' | '
 	 * a corner badge beside it shows this on hover, so the swatch keeps its own link tooltip.
 	 */
 	keptTooltip?: string;
-	/** Set for a selection another selection makes add nothing: dims the swatch the same way, with a badge of its own in the other corner. */
+	/** Set for a selection another selection or setting makes add nothing: dims the swatch the same way, with a badge of its own in the other corner. */
 	overwrittenTooltip?: string;
 	/** With `overwrittenTooltip`: the selection still adds something, so the badge shows and the swatch stays lit. */
 	overwrittenPartly?: boolean;

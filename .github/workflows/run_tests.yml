@@ -15,6 +15,22 @@ on:
                 description: 'Commit that TestProtoVersioning diffs the protos against (defaults to remote master)'
                 required: false
                 type: string
+            # The deploy and the release take the site build-ui builds from this artifact instead of building it again.
+            site-artifact:
+                description: 'Upload dist/forever as the site artifact'
+                required: false
+                type: boolean
+                default: false
+            wasm-opt:
+                description: 'Optimize lib.wasm with wasm-opt'
+                required: false
+                type: boolean
+                default: false
+            icons:
+                description: 'Decode the game files icons into the build'
+                required: false
+                type: boolean
+                default: false
 # Runs called from master (deploy, release) have no pull request number; the
 # run id keeps each in a group of its own so none is cancelled or queued.
 concurrency:
@@ -49,10 +65,19 @@ jobs:
             - name: Skill paths
               run: make skills-check
 
+            # setup-go's own cache holds what the first job to finish built, under a key only go.sum, the Go version and the
+            # runner image change.
             - name: Install Go
               uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
               with:
                   go-version: 1.27.x
+                  cache: false
+
+            - name: Restore the Go cache
+              id: go-cache
+              uses: ./.github/actions/go-cache
+              with:
+                  name: build-ui
 
             - name: Install Protoc
               uses: ./.github/actions/setup-protoc
@@ -115,20 +140,44 @@ jobs:
             - name: Build Storybook 📚
               run: npm run storybook:build
 
-            # Only for the preview below, which serves them like the live site; a failure leaves it on zamimg icons.
+            # For the preview below, which serves them like the live site, and for a caller that asks; a failure leaves
+            # the build on zamimg icons.
             - name: Decode the game files icons 🖼️
-              if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+              if: inputs.icons || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
               uses: ./.github/actions/game-files-icons
               continue-on-error: true
               # A stalled download fails the step, which continue-on-error then lets pass.
               timeout-minutes: 10
 
+            # The build optimizes lib.wasm when wasm-opt is on the PATH and skips it otherwise.
+            - name: Install binaryen
+              if: inputs.wasm-opt
+              run: sudo apt-get update && sudo apt-get install -y binaryen
+
             - name: Build 🔧
               env:
                   # The release the page shows names the commit the preview comment names, not the merge commit.
                   BUILD_COMMIT: ${{ github.event.pull_request.head.sha }}
+                  # The deployed Armory Worker (workers/armory); unset, the build leaves the Armory import out.
+                  ARMORY_API_URL: ${{ vars.ARMORY_API_URL }}
               run: |
                   make dist/forever/.dirstamp
+
+            - name: Upload the site
+              if: inputs.site-artifact
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: site
+                  path: dist/forever
+                  if-no-files-found: error
+                  retention-days: 3
+
+            - name: Save the Go cache
+              if: github.ref == 'refs/heads/master' && !inputs.ref && steps.go-cache.outputs.hit != 'true'
+              uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+              with:
+                  path: ${{ steps.go-cache.outputs.path }}
+                  key: ${{ steps.go-cache.outputs.key }}
 
             # Each pull request from this repository gets its build hosted at
             # https://<hash>.wowsims-forever.pages.dev/forever/ as a Cloudflare Pages preview; fork
@@ -251,6 +300,13 @@ jobs:
               uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
               with:
                   go-version: 1.27.x
+                  cache: false
+
+            - name: Restore the Go cache
+              id: go-cache
+              uses: ./.github/actions/go-cache
+              with:
+                  name: test-ui
 
             - name: Install Protoc
               uses: ./.github/actions/setup-protoc
@@ -279,11 +335,22 @@ jobs:
             - name: Unit tests (shard ${{ matrix.shard }}) 🧪
               run: npm run test:unit -- --shard=${{ matrix.shard }}/4
 
+            - name: Save the Go cache
+              if: github.ref == 'refs/heads/master' && !inputs.ref && steps.go-cache.outputs.hit != 'true' && matrix.shard == 1
+              uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+              with:
+                  path: ${{ steps.go-cache.outputs.path }}
+                  key: ${{ steps.go-cache.outputs.key }}
+
     test:
         runs-on: ubuntu-latest
         timeout-minutes: 30
         permissions:
             contents: read
+        # Without it, a master run's saved build cache would hold its test results, and a later run would pass a test that
+        # reads git or runs buf from them, as Go's test cache does not see those inputs.
+        env:
+            GOFLAGS: -count=1
         strategy:
             fail-fast: false
             matrix:
@@ -301,6 +368,13 @@ jobs:
               uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
               with:
                   go-version: 1.27.x
+                  cache: false
+
+            - name: Restore the Go cache
+              id: go-cache
+              uses: ./.github/actions/go-cache
+              with:
+                  name: test-${{ matrix.shard }}
 
             - name: Install Protoc
               uses: ./.github/actions/setup-protoc
@@ -356,3 +430,10 @@ jobs:
                   PROTO_BASELINE_REF: ${{ inputs.proto_baseline }}
               run: |
                   go list ./sim/... | awk 'NR % 4 == ${{ matrix.shard }}' | xargs -r go test --tags=with_db
+
+            - name: Save the Go cache
+              if: github.ref == 'refs/heads/master' && !inputs.ref && steps.go-cache.outputs.hit != 'true'
+              uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+              with:
+                  path: ${{ steps.go-cache.outputs.path }}
+                  key: ${{ steps.go-cache.outputs.key }}

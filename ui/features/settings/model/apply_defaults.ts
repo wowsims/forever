@@ -1,3 +1,4 @@
+import { healingTargetDummies } from '@features/encounter/model/target_dummies';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Cooldowns, Profession, Spec } from '@generated/proto/common';
 import type { Player } from '@sim/player/player';
@@ -57,7 +58,7 @@ export function applyEmptyAplRotation<SpecType extends Spec>(player: Player<Spec
 }
 
 // `host` rather than its parts: this runs from the persistence load queued on the first
-// `waitForInit()`, by which time the constructor has set `reforger`; capturing it up front
+// `waitForInit()`, by which time the constructor has set `reforger`. Capturing `reforger` up front
 // would silently skip the reforge defaults.
 export function applyIndividualDefaults<SpecType extends Spec>(host: DefaultsHost<SpecType>) {
 	const { player, sim, individualConfig: config } = host;
@@ -79,7 +80,7 @@ export function applyIndividualDefaults<SpecType extends Spec>(host: DefaultsHos
 		player.getParty()!.setBuffs(config.defaults.partyBuffs);
 		player.getRaid()!.setBuffs(config.defaults.raidBuffs);
 		player.setEpWeights(config.defaults.epWeights);
-		// Tank specs can name their own EP reference stat; without this the dialog
+		// Tank specs can name their own EP reference stat. Without this the dialog
 		// falls back to StatArmor for every one of them.
 		player.setRefStat('tankRefStat', config.tankRefStat);
 
@@ -95,16 +96,24 @@ export function applyIndividualDefaults<SpecType extends Spec>(host: DefaultsHos
 
 		player.setDistanceFromTarget(config.defaults.other?.distanceFromTarget || 0);
 		player.setChannelClipDelay(config.defaults.other?.channelClipDelay || 0);
-		player.setReactionTime(config.defaults.other?.reactionTime || 100);
-		player.setReactionTimeMax(config.defaults.other?.reactionTimeMax || 0);
+		player.setChannelClipDelayMax(config.defaults.other?.channelClipDelayMax || 0);
+		// A stated reaction without a top stays fixed, as the sim reads it. None stated keeps the shared 150 to 350 ms.
+		if (config.defaults.other?.reactionTime) {
+			player.setReactionTime(config.defaults.other.reactionTime);
+			player.setReactionTimeMax(config.defaults.other.reactionTimeMax || 0);
+		}
 		// A spec whose defaults come from defaults.siml states where it stands, its dummies and its tanks there.
 		const fromFile = !!config.defaults.settings;
 		if (fromFile) player.setInFrontOfTarget(!!config.defaults.other?.inFrontOfTarget);
 
 		host.reforger?.applyDefaults();
 
-		// defaults.siml writes the count in raid_buffs:, and leaves 0 out. Healers get a full party of allies.
-		sim.raid.setTargetDummies(fromFile ? config.defaults.settings!.targetDummies : healingSpec ? 9 : 0);
+		// defaults.siml writes the count in raid_buffs:, and leaves 0 out. A healer's count follows its healing assignment.
+		if (healingSpec) {
+			sim.raid.setTargetDummies(healingTargetDummies(sim.raid.getHealingSettings()));
+		} else {
+			sim.raid.setTargetDummies(fromFile ? config.defaults.settings!.targetDummies : 0);
+		}
 		if (config.defaults.encounter?.encounter) {
 			sim.encounter.fromProto(config.defaults.encounter.encounter);
 		} else {

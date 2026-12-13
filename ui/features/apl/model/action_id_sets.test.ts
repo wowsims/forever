@@ -195,7 +195,7 @@ describe('talents', () => {
 	afterEach(() => vi.restoreAllMocks());
 
 	it('offers each held talent at its rank, with the lower ranks behind it', async () => {
-		// The lower ranks are built and filled by the set itself; the tooltip lookup is not reachable here.
+		// The lower ranks are built and filled by the set itself. The tooltip lookup is not reachable here.
 		vi.spyOn(ActionId.prototype, 'fill').mockImplementation(function (this: ActionId) {
 			return Promise.resolve(named(this.spellId, `${talentNames[this.spellId]} (Rank ${this.rank})`, this.rank));
 		});

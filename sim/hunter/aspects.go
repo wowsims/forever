@@ -5,9 +5,9 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Rank 6 is the last rank the trainer teaches; rank 7 comes from the Guide: Aspect of the Hawk VII book.
-var aspectOfTheHawkTrainerRank = spellData.AspectOfTheHawk.ByID(14322)
-var aspectOfTheHawkBookRank = spellData.AspectOfTheHawk.ByID(25296)
+// Rank 6 is the last rank the trainer teaches. Rank 7 comes from the Guide: Aspect of the Hawk VII book.
+var aspectOfTheHawkTrainerRank = spellData.AspectOfTheHawk.Trained().Highest()
+var aspectOfTheHawkBookRank = spellData.AspectOfTheHawk.BookRank()
 var aspectOfTheBeastRank = spellData.AspectOfTheBeast.Highest()
 var aspectOfTheCheetahRank = spellData.AspectOfTheCheetah.Highest()
 var dazedRank = spellData.AspectOfTheCheetahTriggered.Highest()

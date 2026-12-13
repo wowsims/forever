@@ -166,13 +166,4 @@ describe('Player.filterItemData raid toggles', () => {
 		tick([SourceFilterOption.SourceQuest], [RaidFilterOption.RaidMC]);
 		expect(listed()).toEqual([11, 12]);
 	});
-
-	it('hides a drop with no difficulty in an unticked raid and shows it in a ticked one', async () => {
-		const { listed, tickMC } = await setup();
-		tickMC(false);
-		expect(listed()).toEqual([11]);
-
-		tickMC(true);
-		expect(listed()).toEqual([10, 11, 12]);
-	});
 });

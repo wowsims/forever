@@ -8,17 +8,7 @@ import { NumberField } from '@ui-kit/TextField';
 
 import { RunCard } from './RunCard';
 
-const Iterations = () => (
-	<div className="flex w-full items-end gap-2">
-		<NumberField id="story-iterations" label="Iterations" size="md" value={12500} onChange={() => {}} className="min-w-0 flex-1" />
-		<Button variant="primary" size="md" aria-pressed>
-			12.5K
-		</Button>
-		<Button variant="outline-primary" size="md" aria-pressed={false}>
-			25K
-		</Button>
-	</div>
-);
+const TopResults = () => <NumberField id="story-top-results" label="Top results" size="md" value={10} onChange={() => {}} className="w-full" />;
 
 const RunRow = ({ running = false }: { running?: boolean }) => (
 	<ButtonGroup gap className="w-full justify-end">
@@ -106,7 +96,6 @@ const meta = {
 	component: RunCard,
 	tags: ['autodocs'],
 	args: {
-		controls: <Iterations />,
 		action: <RunRow />,
 	},
 	argTypes: {
@@ -146,22 +135,22 @@ export const Running: Story = {
 	},
 };
 
-/** The Batch tab's run card: no iterations field, the batch picks its own. */
+/** The Batch tab's run card with power tools on: the top results field above Simulate Batch. */
 export const Batch: Story = {
 	args: {
-		controls: undefined,
+		controls: <TopResults />,
 		action: <Button className="w-full">Simulate Batch</Button>,
 		children: (
 			<dl className="mb-0 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2">
 				<dt className="font-normal">Combinations</dt>
 				<dd className="mb-0 text-right font-bold tabular-nums">12</dd>
-				<dt className="font-normal">Minimum iterations</dt>
+				<dt className="font-normal">Estimated iterations</dt>
 				<dd className="mb-0 flex items-center justify-end gap-2 font-bold tabular-nums">120,000</dd>
 			</dl>
 		),
 	},
 };
 
-export const ControlsOnly: Story = {};
+export const ControlsOnly: Story = { args: { controls: <TopResults /> } };
 
 export const Loading: Story = { args: { loading: true, children: <LastRunBody /> } };

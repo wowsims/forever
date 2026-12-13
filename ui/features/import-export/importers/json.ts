@@ -5,10 +5,12 @@ import { fromJsonStringLenient } from '@sim/proto/lenient_json';
 import { individualSimSettingsCategories } from '@sim/state/serialization';
 import { withViewerStatFilters } from '@sim/state/stat_filter_sharing';
 
+import { IMPORT_EXPORT_ICONS } from '../icons';
 import type { ImporterDefinition } from './types';
 
 export const JSON_IMPORTER: ImporterDefinition = {
 	title: i18n.t('import.json.title'),
+	icon: IMPORT_EXPORT_ICONS.json,
 	allowFileUpload: true,
 	onImport: async (host, data) => {
 		let proto: ReturnType<typeof IndividualSimSettings.fromJson>;

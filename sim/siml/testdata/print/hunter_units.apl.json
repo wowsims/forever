@@ -11,6 +11,12 @@
 		{ "action": { "castSpell": { "spellId": { "spellId": 900001 }, "target": { "type": "Unknown" } } } },
 		{
 			"action": {
+				"condition": { "auraIsActive": { "sourceUnit": { "type": "RandomFriendlyTarget" }, "auraId": { "spellId": 3045 } } },
+				"castSpell": { "spellId": { "spellId": 900001 }, "target": { "type": "RandomFriendlyTarget" } }
+			}
+		},
+		{
+			"action": {
 				"condition": { "isExecutePhase": { "threshold": "E20", "targetUnit": { "type": "Target", "index": 1 } } },
 				"castSpell": { "spellId": { "spellId": 900001 } }
 			}

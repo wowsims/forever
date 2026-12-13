@@ -231,7 +231,7 @@ func (warlock *Warlock) applyDecimation() {
 		panic(fmt.Sprintf("Decimation %d: effect 3 states a %.0f%% health threshold, but only the 35%% execute phase is tracked", rank.ID, threshold))
 	}
 
-	// The buff spell states the 2/2 value; the talent's effect 1 prices the rank, so the buff takes the
+	// The buff spell states the 2/2 value. The talent's effect 1 prices the rank, so the buff takes the
 	// rank's value.
 	decimationRow := spellData.DecimationTriggered.ByID(440873)
 	decimationAura := warlock.RegisterAura(spelldata.AuraConfig(decimationRow)).AttachSpellMod(core.SpellModConfig{
@@ -285,8 +285,8 @@ func (warlock *Warlock) applyFelDomination() {
 	warlock.RegisterSpell(config)
 }
 
-// Searing Pain brands the target; the demon's next attacks against it each consume a charge (pets.go).
-// The brand spell has no charges of its own; the talent's effect 2 gives them, 6 at 3/3 though the
+// Searing Pain brands the target. The demon's next attacks against it each consume a charge (pets.go).
+// The brand spell has no charges of its own. The talent's effect 2 gives them, 6 at 3/3 though the
 // tooltip reads 3 (EV-0083).
 func (warlock *Warlock) applyDemonicBrand() {
 	if warlock.Talents.DemonicBrand == 0 {
@@ -375,7 +375,7 @@ func (warlock *Warlock) applyDemonicKnowledge() {
 // --- Tier 6 ---
 
 // Grants the warlock and the demon out an effect by demon, its four dummies read by the tooltip. The
-// warlock's share lasts while that demon is out; the demon's own is always on it, as it acts only while out.
+// warlock's share lasts while that demon is out. The demon's own is always on it, as it acts only while out.
 func (warlock *Warlock) applyMasterDemonologist() {
 	if warlock.Talents.MasterDemonologist == 0 {
 		return

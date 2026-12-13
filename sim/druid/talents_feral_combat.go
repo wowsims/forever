@@ -7,7 +7,7 @@ import (
 )
 
 // The feral tree in its own order. Feral Charge, Lacerate, Primal Bite and Shifting Power are spells
-// whose cast condition is the talent; RegisterFeralSpells registers them. Furor is read on entering Cat
+// whose cast condition is the talent, and RegisterFeralSpells registers them. Furor is read on entering Cat
 // Form and the bear forms (forms.go), Ferocious Bite reads Predatory Discipline, AddRaidBuffs
 // publishes Leader of the Pack, and the melee specials read Rend and Tear when they deal damage.
 func (druid *Druid) registerFeralCombatTalents() {
@@ -159,7 +159,7 @@ func (druid *Druid) applyNaturalReaction() {
 	rageSpell := spellData.NaturalReactionTriggered.Highest()
 	metrics := druid.NewRageMetrics(core.ActionID{SpellID: rageSpell.ID})
 	// The proc mask names every hit taken and has no dodge bit, so the talent's trigger listens to landed
-	// hits; the tooltip's "each time you dodge" is the outcome.
+	// hits. The tooltip's "each time you dodge" is the outcome.
 	trigger := spelldata.ProcTrigger(&druid.Character, row, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 		if druid.InForm(Bear) {
 			druid.AddRage(sim, rageSpell.EnergizeEffect().Tenths(), metrics)

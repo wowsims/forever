@@ -10,7 +10,8 @@ Re-derive a claim before repeating it:
 - the kind picker's lists: `grep -n 'IsCastable' sim/core/unit.go`
 - the major cooldowns: `grep -n SpellFlagMCD sim/core/apl_actions_casting.go`, `grep -n removeFromMajorCooldowns sim/core/apl.go`
 - the preset loaders: `grep -n 'func GetAplRotation\|func GetTestBuildFromJSON' sim/core/test_utils.go`
-- the layouts: `ls -d ui/specs/*/*/apls ui/specs/*/*/builds`; Pet Attack: `grep -rln petAttack ui/specs/*/*/apls ui/specs/*/*/builds`
+- the layouts: `ls -d ui/specs/*/*/apls ui/specs/*/*/builds`
+- Pet Attack: `grep -rln petAttack ui/specs/*/*/apls ui/specs/*/*/builds`
 - the option groups: `grep -n 'groupName ===' ui/specs/*/*/spec.ts`
 - the dump's shape: `grep -n 'func bearAPLWarnings' sim/druid/feralbear/rotation_test.go`
 
@@ -26,4 +27,5 @@ Re-derive a claim before repeating it:
 
 Then run the shared path check, `sh .github/skills/check_paths.sh .github/skills/wowsims-apl`.
 
-After any edit to this skill, run `npm run skills:install` and commit the refreshed `skills-lock.json` with the change: the agents read the installed copy, and the lockfile records the skill's hash.
+After any edit to this skill, run `npm run skills:install` and commit the refreshed `skills-lock.json` with the change.
+The agents read the installed copy, and the lockfile records the skill's hash.

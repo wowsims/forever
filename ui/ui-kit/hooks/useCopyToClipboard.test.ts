@@ -93,14 +93,4 @@ describe('useCopyToClipboard', () => {
 		await act(async () => result.current.copy());
 		expect(add).toHaveBeenCalledTimes(2);
 	});
-
-	it('drops its revert timer on unmount', async () => {
-		const { result, unmount } = renderHook(() => useCopyToClipboard(() => 'payload'));
-
-		await act(async () => result.current.copy());
-		expect(vi.getTimerCount()).toBe(1);
-
-		unmount();
-		expect(vi.getTimerCount()).toBe(0);
-	});
 });

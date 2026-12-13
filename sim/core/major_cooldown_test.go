@@ -15,6 +15,7 @@ const (
 	fakeHardcastID  int32 = 993003
 	fakeExplosiveID int32 = 993004
 	fakeInstantID   int32 = 993005
+	fakeOffGCDID    int32 = 993006
 )
 
 func init() {
@@ -38,6 +39,7 @@ type fakeCooldownMage struct {
 
 	// When set, the rotation is also evaluated this often, the way auto attacks evaluate it between GCDs.
 	reactEvery time.Duration
+	reactFrom  time.Duration // When set, the first of those evaluations comes this long into the fight.
 }
 
 func (m *fakeCooldownMage) GetCharacter() *Character { return &m.Character }
@@ -47,7 +49,7 @@ func (m *fakeCooldownMage) OnGCDReady(_ *Simulation) {}
 
 func (m *fakeCooldownMage) OnEncounterStart(sim *Simulation) {
 	if m.reactEvery > 0 {
-		StartPeriodicAction(sim, PeriodicActionOptions{Period: m.reactEvery, OnAction: func(sim *Simulation) {
+		StartPeriodicAction(sim, PeriodicActionOptions{Period: m.reactEvery, FirstTickAfter: m.reactFrom, OnAction: func(sim *Simulation) {
 			m.ReactToEvent(sim, false, false)
 		}})
 	}
@@ -73,6 +75,14 @@ func (m *fakeCooldownMage) Initialize() {
 	})
 	m.registerSpell(fakeHardcastID, 2*time.Second)
 	m.registerSpell(fakeInstantID, 0)
+	m.RegisterSpell(SpellConfig{
+		ActionID: ActionID{SpellID: fakeOffGCDID},
+		Flags:    SpellFlagAPL,
+		Cast:     CastConfig{CD: Cooldown{Timer: m.NewTimer(), Duration: 2 * time.Second}},
+		ApplyEffects: func(_ *Simulation, _ *Unit, _ *Spell) {
+			m.casts[fakeOffGCDID]++
+		},
+	})
 }
 
 func (m *fakeCooldownMage) registerCooldown(id int32, cdType CooldownType) {
@@ -268,8 +278,7 @@ func TestExplosiveLongerThanAnyGCDStillGoes(t *testing.T) {
 	}
 }
 
-// A stat buff's cooldown type: any defensive stat or resistance, or Stamina alone, makes it survival,
-// mana regen and spirit alone mana, healing power alone healing, and anything else DPS.
+// A stat buff's cooldown type, from the stats it raises, HP5 among them.
 func TestInferCDTypeFromTheBuffedStats(t *testing.T) {
 	for _, tc := range []struct {
 		stats []stats.Stat
@@ -290,6 +299,11 @@ func TestInferCDTypeFromTheBuffedStats(t *testing.T) {
 		{[]stats.Stat{stats.Spirit}, CooldownTypeMana},
 		{[]stats.Stat{stats.MP5, stats.Spirit}, CooldownTypeMana},
 		{[]stats.Stat{stats.Stamina}, CooldownTypeSurvival},
+		{[]stats.Stat{stats.HP5}, CooldownTypeSurvival},
+		{[]stats.Stat{stats.HP5, stats.Stamina}, CooldownTypeSurvival},
+		{[]stats.Stat{stats.HP5, stats.Armor}, CooldownTypeSurvival},
+		{[]stats.Stat{stats.HP5, stats.MP5}, CooldownTypeMana},
+		{[]stats.Stat{stats.HP5, stats.Strength}, CooldownTypeDPS},
 		{[]stats.Stat{stats.HealingPower}, CooldownTypeHealing},
 		{[]stats.Stat{stats.Stamina, stats.Strength}, CooldownTypeDPS},
 		{[]stats.Stat{stats.Spirit, stats.Strength}, CooldownTypeDPS},
@@ -300,5 +314,78 @@ func TestInferCDTypeFromTheBuffedStats(t *testing.T) {
 		if got := (&StatBuffAura{BuffedStatTypes: tc.stats}).InferCDType(); got != tc.want {
 			t.Errorf("%v: type %v, want %v", tc.stats, got, tc.want)
 		}
+	}
+}
+
+// A look that would skip the GCD's end, as a Move line's looks every reaction time that does not divide the GCD
+// or an event's look a reaction time before the end do, looks at the end instead, and the DPS cooldown, cast or
+// autocast, goes off within a GCD of each time it is ready.
+func TestCooldownGoesAheadOfTheSpellQueuedForTheGCDEnd(t *testing.T) {
+	move := idleMoveRotation()
+	for _, tc := range []struct {
+		name       string
+		rotation   *proto.APLRotation
+		hasMove    bool
+		reactEvery time.Duration
+		reactFrom  time.Duration
+	}{
+		// An event between GCDs starts the looks every reaction time.
+		{"Move line", joinRotations(castRotation(fakeOffensiveID), castRotation(fakeInstantID), move), true, time.Second, 0},
+		// An event 100 ms before each GCD's end queues the instant.
+		{"event before the end", joinRotations(castRotation(fakeOffensiveID), castRotation(fakeInstantID)), false, GCDDefault, 1400 * time.Millisecond},
+		{"event before the end, autocast", joinRotations(autocastRotation(), castRotation(fakeInstantID)), false, GCDDefault, 1400 * time.Millisecond},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sim, mages := newCooldownMages(nil, tc.rotation)
+			caster := mages[0]
+			caster.ReactionTime = 200 * time.Millisecond
+			caster.reactEvery, caster.reactFrom = tc.reactEvery, tc.reactFrom
+			if GCDDefault%caster.ReactionTime == 0 {
+				t.Fatalf("the reaction time %v divides the GCD", caster.ReactionTime)
+			}
+			if caster.Rotation.hasMove() != tc.hasMove {
+				t.Fatalf("the rotation has a Move line: %v, want %v", caster.Rotation.hasMove(), tc.hasMove)
+			}
+			sim.runOnce()
+
+			if got, want := caster.casts[fakeInstantID], int(cooldownMagesDuration/GCDDefault)+1; got != want {
+				t.Fatalf("the instant spell was cast %d times, want %d: once each GCD", got, want)
+			}
+			cooldown := caster.GetSpell(ActionID{SpellID: fakeOffensiveID}).CD.Duration
+			if got, want := caster.casts[fakeOffensiveID], int(cooldownMagesDuration/(cooldown+GCDDefault))+1; got < want {
+				t.Errorf("the DPS cooldown was used %d times, want at least %d: within a GCD of each time it is ready", got, want)
+			}
+		})
+	}
+}
+
+// A Move line whose condition never holds in the fight. The rotation still has one, so it looks every reaction time
+// through the GCD.
+func idleMoveRotation() *proto.APLRotation {
+	neverInFight := &proto.APLValue{Value: &proto.APLValue_Cmp{Cmp: &proto.APLValueCompare{
+		Op:  proto.APLValueCompare_OpLt,
+		Lhs: &proto.APLValue{Value: &proto.APLValue_CurrentTime{CurrentTime: &proto.APLValueCurrentTime{}}},
+		Rhs: constValue("0s"),
+	}}}
+	return &proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: []*proto.APLListItem{{Action: &proto.APLAction{
+		Condition: neverInFight,
+		Action:    &proto.APLAction_Move{Move: &proto.APLActionMove{RangeFromTarget: constValue("30")}},
+	}}}}
+}
+
+// A rotation with a Move line keeps looking every reaction time after an instant cast at the GCD's end, so a spell
+// off the GCD goes within a reaction time of each time it is ready, not at the next GCD's end.
+func TestMoveRotationKeepsLookingAfterAnInstant(t *testing.T) {
+	sim, mages := newCooldownMages(nil, joinRotations(castRotation(fakeInstantID), castRotation(fakeOffGCDID), idleMoveRotation()))
+	caster := mages[0]
+	caster.ReactionTime = 200 * time.Millisecond
+	sim.runOnce()
+
+	if got, want := caster.casts[fakeInstantID], int(cooldownMagesDuration/GCDDefault)+1; got != want {
+		t.Fatalf("the instant spell was cast %d times, want %d: once each GCD", got, want)
+	}
+	cooldown := caster.GetSpell(ActionID{SpellID: fakeOffGCDID}).CD.Duration
+	if got, want := caster.casts[fakeOffGCDID], int(cooldownMagesDuration/(cooldown+caster.ReactionTime))+1; got < want {
+		t.Errorf("the spell off the GCD was cast %d times, want at least %d: within a reaction time of each time it is ready", got, want)
 	}
 }

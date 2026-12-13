@@ -1,18 +1,26 @@
 import type { IndividualSimHost } from '@sim/sim_host';
 import type { ReactNode } from 'react';
 
+import type { ImportExportIconSpec } from '../icons';
+
 interface ImporterOptions {
 	title: string;
+	/** Leads the title. */
+	icon?: ImportExportIconSpec;
 	allowFileUpload?: boolean;
-	/** The text is a link, which a plain box takes; a data file gets the code box. */
+	/** The text is a link, which a plain box takes. A data file gets the code box. */
 	holdsLink?: boolean;
+	/** The text is one line, which a one-line field takes in place of a box. */
+	singleLine?: boolean;
+	/** Shown in the empty field. */
+	placeholder?: string;
 	/** A bigger upload is refused before it is read, and the text goes with it. */
 	maxFileBytes?: number;
 }
 
 export interface ImporterDefinition extends ImporterOptions {
 	/**
-	 * Throw to report a problem; the shell shows it as the error toast, or an `ImportProblems` as a list under the
+	 * Throw to report a problem. The shell shows it as the error toast, or an `ImportProblems` as a list under the
 	 * text. `fileName` is none for pasted text. `signal` is aborted when the dialog closes before the import ends,
 	 * after which an import that waits on a read loads nothing.
 	 */

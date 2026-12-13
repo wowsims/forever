@@ -134,7 +134,7 @@ func (mage *Mage) registerIceLance() {
 // "Adds a Chill effect to your Blizzard spell. This effect lowers the target's movement speed by 40%
 // for 1.5 sec."
 //
-// The slow (12484) does nothing to a boss; the talent makes Blizzard a Chill effect, which isChill reads.
+// The slow (12484) does nothing to a boss. The talent makes Blizzard a Chill effect, which isChill reads.
 func (mage *Mage) registerImprovedBlizzard() {
 	if mage.Talents.ImprovedBlizzard == 0 {
 		return
@@ -265,14 +265,12 @@ func (mage *Mage) registerFingersOfFrost() {
 		return mage.isChill(spell)
 	}
 
-	// Manaflare Regalia's 5pc adds effect 3's points to Frostfire Bolt's chance: an independent roll on the
-	// landed hit, sized so the two grant at their sum.
+	// Manaflare Regalia's 5pc adds effect 3's points to the talent's chance: an independent roll on the
+	// same landed Chill, sized so the two grant at their sum.
 	if mage.manaflareAura != nil {
 		manaflareTrigger := trigger
 		manaflareTrigger.Name = "Fingers of Frost - Manaflare Trigger"
-		manaflareTrigger.ProcChance = manaflareFrostfireBolt.EffectN(3).Percent() / (1 - trigger.ProcChance)
-		manaflareTrigger.ClassSpellMask = MageSpellFrostfireBolt
-		manaflareTrigger.ExtraCondition = nil
+		manaflareTrigger.ProcChance = manaflareFiveSet.EffectN(3).Percent() / (1 - trigger.ProcChance)
 		mage.manaflareAura.AttachProcTrigger(manaflareTrigger)
 	}
 
@@ -299,16 +297,24 @@ func (mage *Mage) registerFingersOfFrost() {
 	}
 }
 
-// "Gives your Frostbolt, Frost Blast, and Fingers of Frost empowered Ice Lance spells a 20/40/60/80/100%
-// chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by
-// 20% and it gains an additional 7% of your spell damage, stacking up to 5 times."
+// "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 20/40/60/80/100% chance to
+// apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it
+// gains an additional 7% of your spell damage, stacking up to 5 times. Frostbolt's chance is reduced for
+// ranks with shorter base cast times."
 //
-// The tooltip names Frost Blast, which the game files do not ship. The talent (11180) names no class
-// mask, so the spells are checked here.
+// The talent (11180) names no class mask, so the spells are checked here. A Frostbolt rank rolls the
+// talent's chance times its cast time over the top rank's, both less Improved Frostbolt.
 func (mage *Mage) registerWinterChill() {
 	if mage.Talents.WintersChill == 0 {
 		return
 	}
+
+	reduction := -spellData.ImprovedFrostbolt.Rank(mage.Talents.ImprovedFrostbolt).EffectN(1).TimeValue()
+	topCast := spellData.Frostbolt.Highest().CastTime() - reduction
+	frostboltShare := make(map[int32]float64)
+	spellData.Frostbolt.Each(func(_ int32, rank *spelldata.Spell) {
+		frostboltShare[rank.ID] = float64(rank.CastTime()-reduction) / float64(topCast)
+	})
 
 	talentRank := spellData.WintersChill.Rank(mage.Talents.WintersChill)
 	debuff := spellData.WintersChillTriggered.Highest()
@@ -336,14 +342,15 @@ func (mage *Mage) registerWinterChill() {
 		aura.AddStack(sim)
 	}
 
-	// PROC_FLAG_DEAL_HARMFUL_SPELL decodes to the cast, which names no target; the debuff goes on
+	// PROC_FLAG_DEAL_HARMFUL_SPELL decodes to the cast, which names no target. The debuff goes on
 	// the one the bolt landed on, when it lands.
 	trigger := spelldata.ProcTrigger(&mage.Character, talentRank, addStack)
 	trigger.Name = "Winter's Chill - Trigger"
 	trigger.Callback = core.CallbackOnSpellHitDealt
 	trigger.Outcome = core.OutcomeLanded
-	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-		return spellData.Frostbolt.Contains(spell)
+	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+		share, ok := frostboltShare[spell.SpellID]
+		return ok && sim.Proc(share, "Winter's Chill - Frostbolt Rank")
 	}
 	mage.MakeProcTriggerAura(trigger)
 
@@ -397,7 +404,7 @@ func (mage *Mage) isFrozen(_ *core.Unit) bool {
 }
 
 // Raises matching spells' crit by bonus for the target during their effects, where the crit rolls whatever
-// the travel time; Shatter's bonus is a dummy effect with no aura on the target to parse onto.
+// the travel time. Shatter's bonus is a dummy effect with no aura on the target to parse onto.
 func (mage *Mage) addTargetCritBonus(matches func(*core.Spell) bool, bonus func(target *core.Unit) float64) {
 	mage.Env.RegisterPreFinalizeEffect(func() {
 		for _, spell := range mage.Spellbook {

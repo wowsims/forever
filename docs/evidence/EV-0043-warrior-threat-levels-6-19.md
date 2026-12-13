@@ -7,10 +7,16 @@
 - Date: 2026-11-05 and 2026-11-06; Battle Shout's count gives its own
 - Pull request: #876; Battle Shout's count is #1157
 
-The addon records the player's threat on the target at every threat list update (about 1.2 s apart), and each change is
-matched to the combat log events since the previous one, with each event multiplied by the stance active at that moment.
-The numbers come from clean windows: one kind of action plus white swings, no event within 0.3 s of a window edge, no
-stance change, one mob. Intervals are 95%.
+The addon records the player's threat on the target at every threat list update, about 1.2 s apart. Match each change to
+the combat log events since the previous update. Multiply each event by the stance active at that moment. Take the
+numbers from clean windows. A clean window holds:
+
+- one kind of action plus white swings
+- no event within 0.3 s of a window edge
+- no stance change
+- one mob
+
+Intervals are 95%.
 
 | Reading                                | Measured                                                                                    |
 | -------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -23,12 +29,16 @@ stance change, one mob. Intervals are 95%.
 | Shield Specialization rage threat      | 25 per 5 rage proc on 8 of 8 clean single mob Defensive windows; 45 (5 x 1.8) never appears |
 | Bloodrage rage ticks                   | Battle 3.97 [3.37, 4.57], n = 55; Defensive 9.00 [8.77, 9.23], n = 6                        |
 
-16.6, 27.6, 40 and 61 at spell levels 1, 8, 16 and 24 fit no single share per spell level. Two readings left the code unchanged: Hamstring (5
-threat per 4 damage hit fits a factor of 1.25 and +1 alike, n = 3), and a halving of every rage source's threat from
-about 14:05 on 2026-11-06 that nothing in gear, talents, group or zone explains. Defensive Stance's multiplier is 1.8
-and Battle Stance's 0.8 (Defensive Stance Passive 7376 went from +30 to +80 at 70790); Revenge 2.25, Thunder Clap, Rend,
-Shield Block and Charge's rage all matched the sim already, and Battle Shout Ranks 1 and 2 read 0.33 [−0.02, 0.69]
-before the stance (n = 3, Battle Stance).
+16.6, 27.6, 40 and 61 at spell levels 1, 8, 16 and 24 fit no single share per spell level. Two readings left the code
+unchanged:
+
+- Hamstring: 5 threat per 4 damage hit fits a factor of 1.25 and +1 alike, n = 3.
+- A halving of every rage source's threat from about 14:05 on 2026-11-06 that nothing in gear, talents, group or zone
+  explains.
+
+Defensive Stance's multiplier is 1.8 and Battle Stance's 0.8 (Defensive Stance Passive 7376 went from +30 to +80 at
+70790). Revenge 2.25, Thunder Clap, Rend, Shield Block and Charge's rage all matched the sim already. Battle Shout Ranks
+1 and 2 read 0.33 [−0.02, 0.69] before the stance (n = 3, Battle Stance).
 
 - Count: §Count of the 2026-11-13 to 2026-11-20 logs
 
@@ -41,8 +51,8 @@ before the stance (n = 3, Battle Stance).
 - Date: 2026-11-13 to 2026-11-20
 - Pull request: #1157
 
-The method is the one above, run per log as EV-0174 describes. No window holds Battle Shout alone, so each reading is
-the window's change less every other event in it.
+Run the method above per log as EV-0174 describes. No window holds Battle Shout alone. Take each reading as the window's
+change less every other event in it.
 
 | Reading                     | Measured                                                                                                                                                                                                                                      |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

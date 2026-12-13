@@ -22,7 +22,7 @@ func RegisterShoot(character *core.Character) {
 		return 0
 	}
 
-	// Each shot is a cast of its own, which carries the shots' damage, hits and crits; Shoot's casts
+	// Each shot is a cast of its own, which carries the shots' damage, hits and crits. Shoot's casts
 	// count the channels.
 	shotConfig := spelldata.SpellConfig(&character.Unit, shootRow, spelldata.Magic(core.ProcMaskRangedAuto), spelldata.Proc(), spelldata.Tag(1))
 	shotConfig.Flags |= core.SpellFlagNoPartialResist

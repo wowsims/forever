@@ -30,6 +30,6 @@ export const bulkTalentEntries = (
 export const pickableBulkTalents = (host: IndividualSimHost<any>): BulkTalentEntry[] =>
 	bulkTalentEntries(host.individualConfig.presets.talents, storedSavedData(host, host.getSavedTalentsStorageKey(), SavedTalents));
 
-// The current talents run unnamed; every view calls them "Current talents".
+// The current talents run unnamed. Every view calls them "Current talents".
 export const talentsLabel = ({ isCurrent, name }: Pick<BulkTalentSetup, 'isCurrent' | 'name'>): string =>
 	isCurrent ? i18n.t('bulk_tab.results.current_talents') : name;

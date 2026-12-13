@@ -12,14 +12,11 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// The zones the Natural flasks' tooltip names for their bonus; the Barrow Deeps has no AreaTable row.
-var naturalFlaskZones = []int32{616, 3606}
-
 // Adds to the stats, pseudo stats, mob type stats and zone stats db.json lists for a consumable,
 // which the settings offer and order it by, what its on-use grants that the stat parse leaves out:
 // the stats against creature types as mob type stats under the mob types the aura's mask names, or
 // as plain stats where the mask names none, the hit and crit of one channel, an all-channel crit,
-// and a Natural flask's zone bonus as zone stats under naturalFlaskZones, at the rating one percent
+// and a Natural flask's zone bonus as zone stats under forever.NaturalFlaskZones, at the rating one percent
 // takes, attack and casting speed as haste.
 func AddUnparsedStats(db *WowDatabase) error {
 	for id, consumable := range db.Consumables {
@@ -73,7 +70,7 @@ func addUnparsedStats(id int32, consumable *proto.Consumable, row *spelldata.Spe
 		if slices.ContainsFunc(zonePseudoStats, func(v float64) bool { return v != 0 }) {
 			return fmt.Errorf("%d %s: the zone bonus reaches one channel alone, which zone stats cannot list", id, consumable.Name)
 		}
-		consumable.ZoneStats = append(consumable.ZoneStats, &proto.ZoneStats{ZoneIds: naturalFlaskZones, Stats: zoneGranted.ToProtoMap()})
+		consumable.ZoneStats = append(consumable.ZoneStats, &proto.ZoneStats{ZoneIds: forever.NaturalFlaskZones, Stats: zoneGranted.ToProtoMap()})
 	}
 	granted, pseudoStats := ratingsOf(percents)
 	granted = granted.Add(versus)

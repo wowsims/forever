@@ -19,12 +19,12 @@ const okResponse = () => ({ json: () => Promise.resolve({}) });
 
 const FIRST_SEEN_URL = '/forever/assets/database/item_first_seen.json';
 const ICON_MANIFEST_URL = '/forever/assets/icons/manifest.json';
-// `Database.get` fetches the first-seen stamps beside db.json and the local icon manifest; this answers
+// `Database.get` fetches the first-seen stamps beside db.json and the local icon manifest, and this answers
 // both with no entries so the inner mock sees and counts the db.json requests alone.
 const withFirstSeen = (respond: (url: string) => Promise<unknown>) =>
 	vi.fn((url: string) => (url === FIRST_SEEN_URL || url === ICON_MANIFEST_URL ? Promise.resolve(Response.json([])) : respond(url)));
 
-// `runAllTimersAsync` drains what is scheduled when it is called; the retry schedules its next
+// `runAllTimersAsync` drains what is scheduled when it is called. The retry schedules its next
 // backoff from inside a rejection handler, so under load the third attempt can be scheduled after
 // the drain has already finished. Advancing until the call count settles is deterministic.
 const drainRetries = async (fetchMock: { mock: { calls: unknown[] } }, until: number) => {

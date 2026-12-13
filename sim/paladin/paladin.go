@@ -32,7 +32,7 @@ type Paladin struct {
 
 	// The mark Consecration lays on its bonus targets, one aura per enemy, which carries Consecrated Ground.
 	consecrationMarks core.AuraArray
-	// Consecrated Ground: the talent rank's points for the mark's damage from caster mod; nil without it.
+	// Consecrated Ground: the talent rank's points for the mark's damage from caster mod, nil without it.
 	consecratedGroundPoints *spelldata.Effect
 
 	// Light's Vigil: one entry per rank, so Holy Shock can find the vigil it consumes.
@@ -41,7 +41,7 @@ type Paladin struct {
 	oathOfLight *oathOfLight
 
 	// Shieldsworn's strike, one spell for every Holy Shield rank, and the damage of the rank whose
-	// shield is up; nil without the talent.
+	// shield is up, nil without the talent.
 	shieldswornStrike       *core.Spell
 	shieldswornStrikeDamage float64
 

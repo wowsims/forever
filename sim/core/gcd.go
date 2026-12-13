@@ -51,7 +51,7 @@ func (unit *Unit) hardcastRuns(sim *Simulation) bool {
 // At the end of a hardcast that holds the rotation, the rotation due now picks its next cast before the
 // cast lands, so without its outcome, and queues it for after the cast, dropping any cast queued after
 // the hardcast earlier. The pick goes off in the rotation's pass at the cast end, a major cooldown ahead
-// of it; what the rotation would do after it waits for that pass. An interactive sim asks for input instead.
+// of it. What the rotation would do after the pick waits for that pass. An interactive sim asks for input instead.
 func (unit *Unit) pickAtCastEnd(sim *Simulation) {
 	rot := unit.Rotation
 	if rot == nil || rot.inLoop || unit.rotationAction == nil || sim.Options.Interactive ||
@@ -107,8 +107,8 @@ func (unit *Unit) SetGCDTimer(sim *Simulation, gcdReadyAt time.Duration) {
 }
 
 // Whether a player's hardcast holds the rotation, the GCD ending with it, so that the rotation picks what
-// follows it at the cast end. After a cast the GCD outlasts, the rotation looks when the GCD ends; after a
-// channel, or a pet's or an enemy's cast, it looks once the cast has landed.
+// follows it at the cast end. After a cast the GCD outlasts, the rotation looks when the GCD ends. After a
+// channel, or a pet's or an enemy's cast, the rotation looks once the cast has landed.
 func (unit *Unit) hardcastHoldsRotation(sim *Simulation) bool {
 	hc := &unit.Hardcast
 	return unit.Type == PlayerUnit && unit.hardcastRuns(sim) && !hc.IsChanneled && unit.GCD.ReadyAt() <= hc.Expires
@@ -152,7 +152,7 @@ func (unit *Unit) ReactToEvent(sim *Simulation, randomizeReactionTime bool, addR
 	unit.Rotation.DoNextAction(sim)
 
 	// A blocking controlling action (Wait / WaitUntil) has set the rotation timer
-	// to when it wants to wake; don't shrink it based on reaction time.
+	// to when it wants to wake. Don't shrink it based on reaction time.
 	if unit.Rotation.HasBlockingControllingAction() {
 		return
 	}

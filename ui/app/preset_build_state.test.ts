@@ -35,11 +35,6 @@ describe('buildCategories', () => {
 		expect(buildCategories(build({ settings: { debuffs: {}, buffs: {} } }))).toEqual(['common.preset.buffs', 'common.preset.debuffs']);
 	});
 
-	it('de-duplicates and sorts, so two settings keys of the same kind read once', () => {
-		const categories = buildCategories(build({ settings: { race: 1, profession1: 2 } }));
-		expect(categories).toEqual(['common.preset.other_settings']);
-	});
-
 	// Each of these is excluded from the key walk and re-added by its own rule, so it reads once.
 	it('names each specially-handled category exactly once', () => {
 		expect(buildCategories(build({ reforgeSettings: {} }))).toEqual(['common.preset.reforge_settings']);
@@ -56,7 +51,7 @@ describe('isBuildActive', () => {
 	const hostWithSwap = (itemSwap: ItemSwap) => ({ player: { itemSwapSettings: { getEnableItemSwap: () => true, toProto: () => itemSwap } } }) as any;
 	const swapBuild = (itemSwap: ItemSwap) => build({ settings: { name: 'P1', playerOptions: { enableItemSwap: true, itemSwap } } });
 
-	// The live swap always carries a prepull stats message; a preset's JSON leaves it out.
+	// The live swap always carries a prepull stats message. A preset's JSON leaves it out.
 	it('matches a preset item swap without prepull stats against the live all-zero ones', () => {
 		const live = { ...swapWith(15257), prepullBonusStats: { ...new Stats().toProto(), apiVersion: 2 } };
 

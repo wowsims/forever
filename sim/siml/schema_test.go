@@ -401,6 +401,7 @@ func TestSchemaDerivations(t *testing.T) {
 		{"proto.Player", "reaction_time_ms", "reaction_time", "reaction_time_ms", "duration", ""},
 		{"proto.Player", "reaction_time_max_ms", "reaction_time_max_ms", "", "number", ""},
 		{"proto.Player", "channel_clip_delay_ms", "channel_clip_delay", "channel_clip_delay_ms", "duration", ""},
+		{"proto.Player", "channel_clip_delay_max_ms", "channel_clip_delay_max_ms", "", "number", ""},
 	} {
 		sf := field(c.message, c.name)
 		alias := strings.Join(sf.Aliases, ",")
@@ -412,8 +413,8 @@ func TestSchemaDerivations(t *testing.T) {
 	if got := field("proto.Player", "reaction_time_ms").Max; got != "reaction_time_max_ms" {
 		t.Errorf("Player.reaction_time_ms takes its max from %q, want reaction_time_max_ms", got)
 	}
-	if got := field("proto.Player", "channel_clip_delay_ms").Max; got != "" {
-		t.Errorf("Player.channel_clip_delay_ms takes its max from %q, want none", got)
+	if got := field("proto.Player", "channel_clip_delay_ms").Max; got != "channel_clip_delay_max_ms" {
+		t.Errorf("Player.channel_clip_delay_ms takes its max from %q, want channel_clip_delay_max_ms", got)
 	}
 	if sf := field("proto.UnitStats", "pseudo_stats"); sf.Printed != "indexed" || sf.Index != "proto.PseudoStat" {
 		t.Errorf("UnitStats.pseudo_stats: printed %q, index %q; want indexed by proto.PseudoStat", sf.Printed, sf.Index)
@@ -432,7 +433,7 @@ func TestSchemaDerivations(t *testing.T) {
 	for _, k := range slices.Concat(s.Kinds.Action, s.Kinds.Value) {
 		kinds[k.Kind] = k
 	}
-	// A few long-standing properties of each head (SPEC.md §6.7); the wowsims-siml skill lists them all.
+	// A few long-standing properties of each head (SPEC.md §6.7). The wowsims-siml skill lists them all.
 	accessors := map[string][]string{
 		"aura":       {"is_known", "is_active", "remaining_time", "num_stacks", "duration"},
 		"dot":        {"is_active", "remaining_time", "tick_frequency", "percent_increase"},
@@ -458,7 +459,7 @@ func TestSchemaDerivations(t *testing.T) {
 	forms := map[string][]string{ // SPEC.md §6.4, §6.8
 		"short": {"cast_spell", "channel_spell", "wait", "wait_until", "move", "move_duration", "group_reference", "schedule", "sequence",
 			"const", "and", "or", "not", "cmp", "math", "variable_ref", "variable_placeholder"},
-		// A sample of core kinds; the wowsims-siml skill lists every kind with its form.
+		// A sample of core kinds. The wowsims-siml skill lists every kind with its form.
 		"bare":        {"autocast_other_cooldowns", "current_time", "remaining_time", "current_energy", "gcd_is_ready", "input_delay"},
 		"unit_prefix": {"current_health", "current_health_percent", "current_mana", "current_mana_percent", "unit_is_moving", "unit_distance"},
 		"list_args":   {"max", "min", "strict_sequence"},

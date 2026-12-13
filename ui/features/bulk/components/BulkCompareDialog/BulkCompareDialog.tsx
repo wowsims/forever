@@ -1,7 +1,5 @@
 import i18n from '@i18n/config';
 import type { BulkEncounterResults } from '@sim/bulk/types';
-import { getBulkPlayerCanDualWield } from '@sim/bulk/utils';
-import { usePlayer } from '@sim/context/SimHostContext';
 import type { Gear } from '@sim/proto/gear';
 import { formatDeltaText, formatToNumber, formatToPercent } from '@sim/utils/format';
 import { Dialog } from '@ui-kit/Dialog';
@@ -40,21 +38,22 @@ const cellTooltip = ({ result, rank, gainPct }: MatrixCell, entry: BulkEncounter
 };
 
 // A set that changes no item (current gear under another talent setup) says so, as the result rows do.
-const changesOf = (gear: Gear, current: Gear, canDualWield: boolean): string[] => {
-	const changed = changedItemLabels(gear, current, canDualWield);
+const changesOf = (gear: Gear, current: Gear): string[] => {
+	const changed = changedItemLabels(gear, current);
 	return changed.length ? changed : [i18n.t('bulk_tab.results.gear_unchanged')];
 };
 
-const tableProps = (entries: readonly BulkEncounterResults[], canDualWield: boolean): BulkCompareTableProps => {
+const tableProps = (entries: readonly BulkEncounterResults[]): BulkCompareTableProps => {
 	const { columns, rows, current } = compareMatrix(entries);
 	const tints = rows.flatMap(row => row.cells.flatMap(cell => cell?.tint ?? []));
 	return {
-		// The column gives the length alone; the variation is on the encounter list.
+		// The column gives the length alone. The variation is on the encounter list.
 		columns: columns.map(entry => ({
 			label: encounterLabel(entry),
 			length: formatEncounterDuration({ duration: entry.duration, durationVariation: null }),
 		})),
-		// A Builds set, which carries its settings, is named by every part of its build; a Gear-mode set by its items.
+		// A Builds set, which carries its settings, is named by every part of its build. A Gear-mode set is named by its
+		// items.
 		rows: rows.map(({ key, set, talents, rotation, settings, cells }) => ({
 			key,
 			label: set ? shortLabel(set.number) : currentLabel(),
@@ -63,7 +62,7 @@ const tableProps = (entries: readonly BulkEncounterResults[], canDualWield: bool
 			settings: settings ? settingsLabel(settings) : null,
 			gear: !set ? currentGearLabel() : set.gearSetup ? gearSetupLabel(set.gearSetup) : null,
 			bundle: set?.gearSetup?.bundle ?? null,
-			changes: !set?.gearSetup && set && current ? changesOf(set.gear, current, canDualWield) : [],
+			changes: !set?.gearSetup && set && current ? changesOf(set.gear, current) : [],
 			enchants: set ? changedEnchantLabels(set) : [],
 			cells: cells.map(
 				(cell, index) =>
@@ -84,8 +83,7 @@ const tableProps = (entries: readonly BulkEncounterResults[], canDualWield: bool
 
 // The dialog's popup mounts this on open, so the comparison is built only while the dialog shows.
 const BulkCompareBody = ({ entries }: { entries: readonly BulkEncounterResults[] }) => {
-	const canDualWield = getBulkPlayerCanDualWield(usePlayer());
-	const table = useMemo(() => tableProps(entries, canDualWield), [entries, canDualWield]);
+	const table = useMemo(() => tableProps(entries), [entries]);
 	return <BulkCompareTable {...table} />;
 };
 

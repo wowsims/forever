@@ -5,6 +5,6 @@
 - Pull request: #712
 - Evidence: pending
 
-Whether a special can be dodged, parried or blocked follows the spell's No Active Defense (`Attributes[0] 0x200000`),
-which `rowFlags` turns into `SpellFlagNoActiveDefense`; the outcome function never encodes it, so Backstab and Feint,
-which lack the bit, can be dodged.
+The spell's No Active Defense (`Attributes[0] 0x200000`) decides whether a special can be dodged, parried or blocked.
+`rowFlags` turns that bit into `SpellFlagNoActiveDefense`. The outcome function never encodes it, so Backstab and
+Feint, which lack the bit, can be dodged.

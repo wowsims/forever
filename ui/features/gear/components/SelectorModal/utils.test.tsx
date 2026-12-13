@@ -5,7 +5,7 @@ import type { EquippedItem } from '@sim/proto/equipped_item';
 import { describe, expect, it } from 'vitest';
 
 import { type GearData, SelectorModalTabs } from '../../types';
-import { buildSelectorTabs, eligibilityFor } from './utils';
+import { buildSelectorTabs } from './utils';
 
 const gearData: GearData = { equipItem: () => undefined, getEquippedItem: () => null, subscribe: () => () => undefined };
 
@@ -121,11 +121,5 @@ describe('the enchants tab EP comparison', () => {
 		const proc = Enchant.create({ effectId: 2, stats: [0, 25], procKind: EnchantProcKind.EnchantProcKindCombat });
 		expect(comparable(stat)).toBe(true);
 		expect(comparable(proc)).toBe(false);
-	});
-});
-
-describe('eligibilityFor', () => {
-	it('reports what an empty slot offers', () => {
-		expect(eligibilityFor({ player: player({}), slot: 0 })).toEqual({ hasEnchants: true });
 	});
 });

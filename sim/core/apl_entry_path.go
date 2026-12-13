@@ -8,7 +8,7 @@ import (
 )
 
 // Gives every action of an APL rotation the path of its config entry, counted from 1 with hidden entries
-// included. Auto and Simple runs and the custom rotation of pets and targets get no entry paths; a rotation
+// included. Auto and Simple runs and the custom rotation of pets and targets get no entry paths. A rotation
 // with no type runs as an APL and gets them.
 func (rot *APLRotation) assignEntryPaths(config *proto.APLRotation) {
 	if config.Type == proto.APLRotation_TypeAuto || config.Type == proto.APLRotation_TypeSimple {
@@ -27,7 +27,7 @@ func (rot *APLRotation) assignEntryPaths(config *proto.APLRotation) {
 	}
 }
 
-// A group's actions and a sequence's steps add their own segment; any other inner action runs for its
+// A group's actions and a sequence's steps add their own segment. Any other inner action runs for its
 // parent's entry path. GetInnerActions lists every descendant, so the positional children go first.
 func (rot *APLRotation) assignEntryPath(action *APLAction, entryPath string) {
 	action.entryPath = entryPath

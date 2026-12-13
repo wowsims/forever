@@ -123,7 +123,7 @@ func TestRandomSuffixStatsAddToTheItem(t *testing.T) {
 	}
 }
 
-// A random suffix that reduces caster DPS swaps in the damage the item carries for it; any other
+// A random suffix that reduces caster DPS swaps in the damage the item carries for it. Any other
 // suffix leaves the weapon's own damage.
 func TestReducedCasterDpsSuffixSwapsTheWeaponDamage(t *testing.T) {
 	const testItemID, reducingSuffixID, plainSuffixID = 990105, 990106, 990107

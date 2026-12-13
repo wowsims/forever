@@ -5,6 +5,6 @@
 - Pull request: #965
 - Evidence: not needed: follows R-0042
 
-A hand-built melee or ranged special states its DefenseType, since a special with none is no weapon hit and no
+State the DefenseType of a hand-built melee or ranged special. A special with none is no weapon hit, and no
 chance-on-hit item effect or combat enchant hears it. Sweeping Strikes' copied hit 12723 has no SpellCategories row and
-registers with none; its normalized hit 26654 is melee (R-0042).
+registers with none. Its normalized hit 26654 is melee (R-0042).

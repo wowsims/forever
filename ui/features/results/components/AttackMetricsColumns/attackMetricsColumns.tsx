@@ -1,8 +1,10 @@
 import i18n from '@i18n/config';
+import type { ActionId } from '@sim/proto/action_id';
 import type { ActionMetrics } from '@sim/proto/sim_result';
 import { formatToCompactNumber, formatToNumber, formatToPercent } from '@sim/utils/format';
 import type { RefObject } from 'react';
 
+import type { MetricRow } from '../../model/grouping';
 import { createMetricsColumnHelper, MetricsActionCell, type MetricsColumnMeta } from '../MetricsTable';
 import { MetricsTotalBar } from '../MetricsTotalBar';
 
@@ -38,7 +40,7 @@ export interface TicksColumnConfig {
 	format: (value: number) => string;
 	/** Sorts as 0 whatever the cell shows. */
 	zeroWhen?: (metric: ActionMetrics) => boolean;
-	/** Renders a dash instead of the numbers. Damage dashes a passive action's Avg Cast; dtps does not. */
+	/** Renders a dash instead of the numbers. Damage dashes a passive action's Avg Cast, and dtps does not. */
 	dashWhen?: (metric: ActionMetrics) => boolean;
 	meta?: MetricsColumnMeta;
 }
@@ -54,23 +56,28 @@ export interface RateColumnConfig {
  * The column shapes the damage, damage-taken and healing tables share.
  *
  * The caller writes its own array and hands every builder the metric fields, the header key and the
- * tooltip ids it wants; a builder fixes only how one named shape renders. A column shape none of these
+ * tooltip ids it wants. A builder fixes only how one named shape renders. A column shape none of these
  * covers is written inline with `createMetricsColumnHelper` and dropped into the same array.
  */
 export const attackMetricsColumns = {
-	name: () =>
+	/** `shownAction` names a row after an action other than its own, e.g. a proc row after its source. */
+	name: (shownAction?: (row: MetricRow<ActionMetrics>) => ActionId | undefined) =>
 		helper.accessor(row => row.metric.name, {
 			id: 'name',
 			header: i18n.t('results_tab.details.columns.name'),
-			cell: info => (
-				<MetricsActionCell
-					name={info.row.original.metric.name}
-					actionId={info.row.original.metric.actionId}
-					expandable={info.row.getCanExpand()}
-					expanded={info.row.getIsExpanded()}
-					onToggle={info.row.getToggleExpandedHandler()}
-				/>
-			),
+			cell: info => {
+				const { metric } = info.row.original;
+				const shown = shownAction?.(info.row.original);
+				return (
+					<MetricsActionCell
+						name={shown?.name ?? metric.name}
+						actionId={shown ?? metric.actionId}
+						expandable={info.row.getCanExpand()}
+						expanded={info.row.getIsExpanded()}
+						onToggle={info.row.getToggleExpandedHandler()}
+					/>
+				);
+			},
 		}),
 
 	primary: ({ id, header, total, value, percentage, max, overlay, tooltipId }: PrimaryMetricColumnConfig) =>

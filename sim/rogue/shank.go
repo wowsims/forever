@@ -14,7 +14,7 @@ func (rogue *Rogue) registerShank() {
 	config := spelldata.SpellConfig(&rogue.Unit, shankRank, spelldata.Melee(core.ProcMaskMeleeOHSpecial))
 	config.DamageMultiplier = shankRank.DamageEffect().Percent()
 
-	// Flash of Steel's SPELLMOD_EFFECT2 raises the energy of the second effect; the parse would read it as
+	// Flash of Steel's SPELLMOD_EFFECT2 raises the energy of the second effect. The parse would read it as
 	// damage, so it is added here.
 	energy := shankRank.EffectN(2).Average() + spellData.FlashOfSteel.EffectAt(1).ValueAt(rogue.Talents.FlashOfSteel)
 
@@ -28,8 +28,21 @@ func (rogue *Rogue) registerShank() {
 	// tooltip gives the points to Shank alone.
 	bootKnifeChance := spellData.BootKnife.EffectAt(1).FractionAt(rogue.Talents.BootKnife)
 	var bootKnifeMetrics *core.ResourceMetrics
+	var bootKnifeAura *core.Aura
 	if rogue.Talents.BootKnife > 0 {
 		bootKnifeMetrics = rogue.NewComboPointMetrics(core.ActionID{SpellID: bootKnifePoints.ID})
+		bootKnifeAura = rogue.RegisterAura(spelldata.AuraConfig(bootKnifePoints))
+		spelldata.ParseEffects(&rogue.Character, bootKnifeAura, bootKnifePoints)
+		bootKnifeAura.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
+			aura.SetStacks(sim, aura.MaxStacks)
+		})
+		// The discount reaches Slice and Dice, which hits nothing, so a finisher uses the charge as its cast
+		// completes, landed or not (EV-0263).
+		spelldata.AttachChargeSpender(&rogue.Character, bootKnifeAura, bootKnifePoints, "Boot Knife - Spend",
+			func(_ *core.Character, trigger *core.ProcTrigger) {
+				trigger.Callback = core.CallbackOnCastComplete
+				trigger.ProcMask = core.ProcMaskUnknown
+			})
 	}
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -46,6 +59,7 @@ func (rogue *Rogue) registerShank() {
 
 		if bootKnifeMetrics != nil && sim.Proc(bootKnifeChance, "Boot Knife") {
 			rogue.AddComboPoints(sim, target, int32(bootKnifePoints.ProcEnergizeEffect().Average()), bootKnifeMetrics)
+			bootKnifeAura.Activate(sim)
 		}
 	}
 

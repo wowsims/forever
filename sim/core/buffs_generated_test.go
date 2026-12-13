@@ -472,7 +472,7 @@ func TestGeneratedTrueshotAuraGivesTheTopRanksRangedAttackPower(t *testing.T) {
 }
 
 // The build phase enables a multiplying dependency without recomputing the
-// unit's stats; applyAllEffects measures them afterwards, and so does this.
+// unit's stats. The applyAllEffects function measures them afterwards, and so does this one.
 func measureGeneratedBuffStats(char *core.Character) {
 	char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
 	char.SetStats(char.SortAndApplyStatDependencies(char.GetStats()).FloorGameStats())
@@ -610,7 +610,7 @@ func requestItem(t *testing.T, itemID int32) *proto.SimItem {
 	return nil
 }
 
-// Without the full item database the sim knows only the items the request carries; the party's
+// Without the full item database the sim knows only the items the request carries. The party's
 // Darkspear then stops on a message that names the item the request is missing.
 func TestPartyDarkspearNamesTheItemTheRequestMustCarry(t *testing.T) {
 	restore := core.KeepOnlyItems(nil)
@@ -1373,6 +1373,74 @@ func setupFakeSimWithBuffs(raid *proto.RaidBuffs, party *proto.PartyBuffs, indiv
 	return sim
 }
 
+// Mana Spring's and Blessing of Wisdom's ticks go to their own rows and leave the regen row as it is.
+func TestEnergizeBuffsReportTheirOwnManaRows(t *testing.T) {
+	const seconds = 180
+	regenRows := func(party *proto.PartyBuffs, individual *proto.IndividualBuffs) map[string]float64 {
+		t.Helper()
+		result := core.RunRaidSim(&proto.RaidSimRequest{
+			SimOptions: &proto.SimOptions{Iterations: 1, RandomSeed: 100},
+			Raid: &proto.Raid{
+				Parties: []*proto.Party{{
+					Players: []*proto.Player{{
+						Name:      "Priest",
+						Class:     proto.Class_ClassPriest,
+						Race:      proto.Race_RaceTroll,
+						Buffs:     individual,
+						Equipment: &proto.EquipmentSpec{},
+						Spec: &proto.Player_DpsPriest{DpsPriest: &proto.DpsPriest{
+							Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}}},
+					}},
+					Buffs: party,
+				}},
+			},
+			Encounter: &proto.Encounter{
+				Targets:  []*proto.Target{{Name: "target", Level: 60}},
+				Duration: seconds,
+			},
+		})
+		if result.Error != nil {
+			t.Fatalf("the sim fails: %v", result.Error.Message)
+		}
+		rows := map[string]float64{}
+		for _, resource := range result.RaidMetrics.Parties[0].Players[0].Resources {
+			if resource.Type == proto.ResourceType_ResourceTypeMana {
+				rows[core.ProtoToActionID(resource.Id).String()] += resource.Gain
+			}
+		}
+		return rows
+	}
+
+	unbuffed := regenRows(&proto.PartyBuffs{}, &proto.IndividualBuffs{})
+	buffed := regenRows(&proto.PartyBuffs{ManaSpringTotem: proto.TristateEffect_TristateEffectRegular},
+		&proto.IndividualBuffs{GreaterBlessingOfWisdom: 1})
+
+	regen := core.ActionID{OtherID: proto.OtherAction_OtherActionManaRegen, Tag: 2}.String()
+	if unbuffed[regen] == 0 {
+		t.Fatal("the priest regenerates no mana")
+	}
+	if got, want := buffed[regen], unbuffed[regen]; math.Abs(got-want) > 1e-6 {
+		t.Errorf("the regen row reports %v mana with the buffs, want the %v it reports without them", got, want)
+	}
+	for _, c := range []struct {
+		name    string
+		spellID int32
+	}{
+		{"Mana Spring", 10494},
+		{"Greater Blessing of Wisdom", 25894},
+	} {
+		tick := rowEffect(t, c.spellID, dbcenums.A_PERIODIC_ENERGIZE)
+		want := tick.Average() * seconds / tick.Period().Seconds()
+		if want == 0 {
+			t.Fatalf("%s restores no mana", c.name)
+		}
+		row := core.ActionID{SpellID: c.spellID, Tag: 99997}.String()
+		if got := buffed[row]; math.Abs(got-want) > 1e-6 {
+			t.Errorf("the %s row reports %v mana over %d s, want %v", c.name, got, seconds, want)
+		}
+	}
+}
+
 // Two druids innervating one character take turns: the second waits for the
 // first one's aura to fall off, and a third cast waits for the cooldown the
 // game files state.
@@ -1473,7 +1541,7 @@ func TestGeneratedPowerInfusionRaisesDamageAndHealingDone(t *testing.T) {
 }
 
 // Mana Tide's aura states mana per tick, which reaches the sim as the mana per
-// 5 seconds it is worth; the totem cast states how long it stands.
+// 5 seconds it is worth. The totem cast states how long it stands.
 func TestGeneratedManaTideTotemRestoresItsMana(t *testing.T) {
 	sim := setupFakeSimWithBuffs(&proto.RaidBuffs{}, &proto.PartyBuffs{ManaTideTotems: 1}, &proto.IndividualBuffs{})
 	char := sim.Raid.Parties[0].Players[0].GetCharacter()
@@ -1597,6 +1665,9 @@ type testPet struct {
 	core.Pet
 }
 
+// What the owner registers in Initialize, set by the test before it builds the sim.
+var ownerSetup func(owner *petOwner)
+
 func init() {
 	core.RegisterAgentFactory(
 		proto.Player_Hunter{},
@@ -1647,7 +1718,11 @@ func (c *petOwner) ApplyTalents()                       {}
 func (c *petOwner) Reset(_ *core.Simulation)            {}
 func (c *petOwner) OnGCDReady(_ *core.Simulation)       {}
 func (c *petOwner) OnEncounterStart(_ *core.Simulation) {}
-func (c *petOwner) Initialize()                         {}
+func (c *petOwner) Initialize() {
+	if ownerSetup != nil {
+		ownerSetup(c)
+	}
+}
 
 func (p *testPet) GetPet() *core.Pet                   { return &p.Pet }
 func (p *testPet) Reset(_ *core.Simulation)            {}
@@ -1781,7 +1856,7 @@ func TestTruePetsStandUnderTheOwnersManaTide(t *testing.T) {
 }
 
 // The party's Dark Inspiration is the buff's amount at the talent's rank the field states, up for the
-// fight; rank 0 puts nothing on the character.
+// fight. Rank 0 puts nothing on the character.
 func TestGeneratedDarkInspirationTakesTheTalentsRank(t *testing.T) {
 	for rank := int32(0); rank <= 5; rank++ {
 		char := core.NewGeneratedBuffTestCharacter()

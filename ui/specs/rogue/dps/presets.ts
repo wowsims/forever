@@ -32,9 +32,15 @@ export const TALENTS_COMBAT_BS = {
 	}),
 };
 export const TALENTS_SUB_HEMO = {
-	name: 'Subtlety Hemo',
+	name: 'Death Mark no Slice',
 	data: SavedTalents.create({
-		talentsString: '00530301-320003-005233031321001151',
+		talentsString: '005320011-320003-025210231321101151',
+	}),
+};
+export const TALENTS_SUB_DM = {
+	name: 'Death Mark with Slice',
+	data: SavedTalents.create({
+		talentsString: '00530301-320003-025210231321101151',
 	}),
 };
 export const TALENTS_COMBAT_VENOM = {
@@ -63,7 +69,7 @@ const SIMPLE_BACKSTAB_BUILD_ROTATION = PresetUtils.makePresetSimpleRotation(
 export const BACKSTAB_GEAR = PresetUtils.makePresetGear('Backstab Combat', BackstabGear);
 export const MUTI_GEAR = PresetUtils.makePresetGear('Mutilate', MutiGear);
 export const SINISTER_GEAR = PresetUtils.makePresetGear('Slow Main Hand', SinisterGear);
-export const HEMO_GEAR = PresetUtils.makePresetGear('Backstab Subtlety', HemoGear);
+export const HEMO_GEAR = PresetUtils.makePresetGear('Subtlety', HemoGear);
 
 // Preset options for EP weights
 export const EP_PRESET_COMBAT_SINISTER = PresetUtils.makePresetEpWeights(
@@ -163,6 +169,7 @@ export const DefaultOptions = RogueOptions.create({
 });
 
 export const DefaultConsumables = ConsumesSpec.create({
+	flaskId: Consumables.FlaskOfNaturalAggression.id,
 	elixirIds: [Consumables.ElixirOfTheMongoose.id, Consumables.ElixirOfGreaterFortitude.id, Consumables.ElixirOfGreaterStrength.id],
 	extraIds: [Consumables.JujuMight.id, Consumables.GroundScorpokAssay.id, Consumables.DragonbreathChili.id],
 	foodId: Consumables.SwiftstrikeSteak.id,
@@ -213,8 +220,8 @@ export const PRESET_BUILD_COMBAT_BS = PresetUtils.makePresetBuild('Combat BS', {
 	epWeights: EP_PRESET_COMBAT_DAGS,
 });
 
-export const PRESET_BUILD_SUB_HEMO = PresetUtils.makePresetBuild('Subtlety Hemo', {
-	talents: TALENTS_SUB_HEMO,
+export const PRESET_BUILD_SUB_HEMO = PresetUtils.makePresetBuild('Subtlety Death Mark', {
+	talents: TALENTS_SUB_DM,
 	rotation: SIMPLE_ROTATION,
 	gear: HEMO_GEAR,
 	settings: IP_MH_Settings,

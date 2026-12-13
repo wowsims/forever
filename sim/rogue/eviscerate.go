@@ -5,9 +5,11 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Rank 8 is the last rank the trainer teaches; rank 9 comes from the Manual of Eviscerate IX book.
-var eviscerateTrainerRank = spellData.Eviscerate.ByID(11300)
-var eviscerateBookRank = spellData.Eviscerate.ByID(31016)
+// Rank 8 is the last rank the trainer teaches. Rank 9 comes from the Manual of Eviscerate IX book.
+var eviscerateTrainerRank = spellData.Eviscerate.Trained().Highest()
+var eviscerateBookRank = spellData.Eviscerate.BookRank()
+
+const eviscerateApShareRaise = 1.113 // Build 71309's damage raise, taken for every rank, rank 8's 168/151 a combo point, which the share follows (EV-0086).
 
 func (rogue *Rogue) registerEviscerate() {
 	rogue.registerEviscerateRank(eviscerateTrainerRank)
@@ -17,7 +19,7 @@ func (rogue *Rogue) registerEviscerate() {
 func (rogue *Rogue) registerEviscerateRank(rank *spelldata.Spell) {
 	eviscerateBaseDamage := rank.DamageEffect()
 	eviscerateDamagePerPoint := float64(rank.DamageEffect().PointsPerResource)
-	eviscerateApScalingPerPoint := 0.04 // Estimated from in-game tests (EV-0086).
+	eviscerateApScalingPerPoint := 0.029 * eviscerateApShareRaise // Share measurement in EV-0086.
 	config := spelldata.SpellConfig(&rogue.Unit, rank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
 	config.ExtraCastCondition = rogue.FinisherExtraCastCondition
 	config.Flags |= SpellFlagFinisher | SpellFlagColdBlooded
@@ -25,7 +27,7 @@ func (rogue *Rogue) registerEviscerateRank(rank *spelldata.Spell) {
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		rogue.BreakStealth(sim)
 		comboPoints := float64(rogue.ComboPoints(target))
-		// The roll spreads the base points alone; the per-point damage and attack power add on top.
+		// The roll spreads the base points alone. The per-point damage and attack power add on top.
 		flatBaseDamage := eviscerateBaseDamage.Roll(sim) + eviscerateDamagePerPoint*comboPoints
 
 		baseDamage := flatBaseDamage + eviscerateApScalingPerPoint*comboPoints*spell.MeleeAttackPower(target)

@@ -1,5 +1,4 @@
 import type { BulkEncounterResults, BulkRankedResult, TopGearResult } from '@sim/bulk/types';
-import { REPO_RELEASES_URL } from '@sim/constants/other';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { Player } from '@sim/player/player';
 import { patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
@@ -9,7 +8,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { BulkTabActionsView, type BulkTabActionsViewProps, BulkTabBody } from './BulkTabBody';
+import { BulkTabBody } from './BulkTabBody';
 
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 vi.mock('@sim/hooks/useSimReady', () => ({ useSimReady: () => false }));
@@ -26,37 +25,6 @@ vi.mock('@features/gear/components/SelectorModal', () => ({ SelectorModal: () =>
 vi.mock('@features/import-export', () => ({ BulkGearImporterDialog: () => null }));
 const downloadString = vi.hoisted(() => vi.fn());
 vi.mock('@ui-kit/utils/dom', async importOriginal => ({ ...(await importOriginal<typeof import('@ui-kit/utils/dom')>()), downloadString }));
-
-const props = (overrides: Partial<BulkTabActionsViewProps> = {}): BulkTabActionsViewProps => ({
-	showNativeDownload: false,
-	onImportBags: vi.fn(),
-	onImportFavorites: vi.fn(),
-	onClear: vi.fn(),
-	...overrides,
-});
-
-describe('BulkTabActionsView', () => {
-	it('links the native download only when asked to', () => {
-		const { rerender } = render(<BulkTabActionsView {...props()} />);
-		expect(screen.queryByRole('link')).toBeNull();
-
-		rerender(<BulkTabActionsView {...props({ showNativeDownload: true })} />);
-		expect(screen.getByRole('link', { name: 'bulk_tab.download_native' }).getAttribute('href')).toBe(REPO_RELEASES_URL);
-	});
-
-	it('reports each action', () => {
-		const handlers = props();
-		render(<BulkTabActionsView {...handlers} />);
-
-		fireEvent.click(screen.getByRole('button', { name: 'bulk_tab.actions.import_bags' }));
-		fireEvent.click(screen.getByRole('button', { name: 'bulk_tab.actions.import_favorites' }));
-		fireEvent.click(screen.getByRole('button', { name: 'bulk_tab.actions.clear_items' }));
-
-		expect(handlers.onImportBags).toHaveBeenCalledTimes(1);
-		expect(handlers.onImportFavorites).toHaveBeenCalledTimes(1);
-		expect(handlers.onClear).toHaveBeenCalledTimes(1);
-	});
-});
 
 describe('BulkTabBody', () => {
 	const STORE_KEY = 3;
@@ -115,6 +83,7 @@ describe('BulkTabBody', () => {
 			.getAllByRole('button')
 			.filter(button => button.hasAttribute('aria-pressed'));
 	const exportButton = () => screen.getByTestId('bulk-results-export-csv');
+	const fileNameInput = () => screen.getByRole('textbox', { name: 'bulk_tab.results.export_file_name' });
 	const shownBest = () => screen.getAllByTestId('row')[0].getAttribute('data-avg');
 	const settings = () => screen.getByTestId('bulk-settings-stub');
 	// Both panes stay mounted. A pane that stops being active turns inert at once and gains `hidden` only when its fade-out
@@ -259,13 +228,13 @@ describe('BulkTabBody', () => {
 		expect(csv.trimEnd().split('\n')).toHaveLength(1 + 3 * 2);
 	});
 
-	it('puts the CSV export above the ranking when there is no encounter list', () => {
-		mount([entry('', [180, 5], 1100, true)]);
+	it('uses the entered file name for the CSV export', () => {
+		mount(THREE);
 
-		expect(paneOf(exportButton()).id).toBe('bulkResultsTab');
+		fireEvent.change(fileNameInput(), { target: { value: 'my-batch-results' } });
 		fireEvent.click(exportButton());
 
-		expect(downloadString).toHaveBeenCalledWith(expect.any(String), 'wowsims-batch-results.csv', 'text/csv');
+		expect(downloadString.mock.calls.at(-1)?.[1]).toBe('my-batch-results.csv');
 	});
 
 	it('offers Compare encounters under the encounter list only with power tools on', () => {

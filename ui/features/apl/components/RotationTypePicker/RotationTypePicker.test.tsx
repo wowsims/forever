@@ -4,7 +4,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RotationTypePicker, RotationTypePickerView } from './RotationTypePicker';
+import { RotationTypePicker } from './RotationTypePicker';
 
 vi.mock('@sim/state/subscriptions', async () => {
 	const { mockSubscriptions } = await import('@testing/sim/subscriptions');
@@ -67,12 +67,6 @@ describe('RotationTypePicker', () => {
 		expect(items().map(item => item.textContent)).toEqual(expected);
 	});
 
-	it('shows the rotation type the player currently holds', () => {
-		mount(new FakePlayer(true, APLRotationType.TypeAPL));
-
-		expect(trigger().textContent).toBe('APL');
-	});
-
 	it('writes the chosen type through modifyAplRotation and follows the store back', async () => {
 		const player = new FakePlayer(true);
 		mount(player);
@@ -91,37 +85,5 @@ describe('RotationTypePicker', () => {
 
 		act(() => player.modifyAplRotation(rotation => (rotation.type = APLRotationType.TypeSimple)));
 		expect(trigger().textContent).toBe('Simple');
-	});
-});
-
-describe('RotationTypePickerView', () => {
-	it('offers Auto, Simple and APL when the spec has a simple rotation', async () => {
-		render(<RotationTypePickerView value={APLRotationType.TypeAuto} hasSimple onChange={() => {}} />);
-		await open();
-
-		expect(items().map(item => item.textContent)).toEqual(['Auto', 'Simple', 'APL']);
-	});
-
-	it('offers Auto and APL alone otherwise', async () => {
-		render(<RotationTypePickerView value={APLRotationType.TypeAuto} hasSimple={false} onChange={() => {}} />);
-		await open();
-
-		expect(items().map(item => item.textContent)).toEqual(['Auto', 'APL']);
-	});
-
-	it('shows the given type on the trigger, which carries the fixed id', () => {
-		render(<RotationTypePickerView value={APLRotationType.TypeAPL} hasSimple onChange={() => {}} />);
-
-		expect(trigger().textContent).toBe('APL');
-		expect(trigger().id).toBe('rotation-tab-rotation-type');
-	});
-
-	it('hands the chosen type to onChange', async () => {
-		const onChange = vi.fn();
-		render(<RotationTypePickerView value={APLRotationType.TypeAuto} hasSimple onChange={onChange} />);
-		await open();
-
-		await userEvent.click(items()[1]);
-		expect(onChange).toHaveBeenCalledWith(APLRotationType.TypeSimple);
 	});
 });

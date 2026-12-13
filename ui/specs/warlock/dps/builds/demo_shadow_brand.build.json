@@ -29,7 +29,7 @@
         {"id":22267,"enchant":2544},
         {"id":22403,"enchant":8218},
         {"id":18681},
-        {"id":272411,"enchant":2621},
+        {"id":272411},
         {"id":14153,"enchant":8492},
         {"id":18497,"enchant":7665},
         {"id":14146,"enchant":8492},
@@ -532,7 +532,8 @@
             },
             "castSpell": {
               "spellId": {
-                "spellId": 11661
+                "spellId": 11661,
+                "rank": 9
               }
             }
           }
@@ -656,7 +657,8 @@
           "action": {
             "castSpell": {
               "spellId": {
-                "spellId": 11661
+                "spellId": 11661,
+                "rank": 9
               }
             }
           }
@@ -1489,6 +1491,7 @@
               }
             },
             {
+              "hide": true,
               "action": {
                 "condition": {
                   "and": {
@@ -1594,7 +1597,7 @@
                 },
                 "castSpell": {
                   "spellId": {
-                    "itemId": 18820
+                    "itemId": 272438
                   }
                 }
               }
@@ -1659,7 +1662,7 @@
                 },
                 "castSpell": {
                   "spellId": {
-                    "itemId": 250937
+                    "otherId": "OtherActionOffensivePotion"
                   }
                 }
               }
@@ -1912,7 +1915,8 @@
                 },
                 "castSpell": {
                   "spellId": {
-                    "spellId": 11661
+                    "spellId": 11661,
+                    "rank": 9
                   }
                 }
               }

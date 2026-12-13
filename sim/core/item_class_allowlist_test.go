@@ -8,7 +8,7 @@ import (
 )
 
 // An item effect applies only to a class the item's class allowlist names, whether the item is
-// worn or waiting in the item swap set; an item without an allowlist applies to every class.
+// worn or waiting in the item swap set. An item without an allowlist applies to every class.
 func TestItemEffectAppliesOnlyToAllowedClasses(t *testing.T) {
 	const paladinOnlyID, anyClassID int32 = 990801, 990802
 

@@ -1,24 +1,9 @@
 import { warriorTalentsConfig } from '@sim/talents/warrior';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ItemCell, ItemCellIcon } from '@ui-kit/ItemCell';
+import { bulkResultItemCell } from '@testing/storybook/fixtures/bulk-result-cells';
 import { fn } from 'storybook/test';
 
 import { BulkResultRowView } from './BulkResultRow';
-
-const ICONS = 'https://wow.zamimg.com/images/wow/icons/large';
-
-const cell = (icon: string, name: string, ilvl: number) => (
-	<ItemCell
-		key={name}
-		className="ui-bulk-result-item ui-bulk-item-cell mb-0 p-0 [&_.ui-item-picker-labels-container]:hidden"
-		icon={
-			<ItemCellIcon ilvl={ilvl}>
-				<a className="ui-item-picker-icon" style={{ backgroundImage: `url('${ICONS}/${icon}.jpg')` }} />
-			</ItemCellIcon>
-		}
-		name={name}
-	/>
-);
 
 const meta = {
 	title: 'Features/Bulk/BulkResults/BulkResultRow',
@@ -32,7 +17,10 @@ const meta = {
 		delta: { text: '+42.10 (3.07%)', tone: 'positive' },
 		significance: 'Difference is significantly different (Z = 5.214).',
 		onEquip: fn(),
-		children: [cell('inv_sword_39', 'Thunderfury, Blessed Blade of the Windseeker', 80), cell('inv_jewelry_ring_36', 'Band of Accuria', 78)],
+		children: [
+			bulkResultItemCell('inv_sword_39', 'Thunderfury, Blessed Blade of the Windseeker', 80, 'Main Hand'),
+			bulkResultItemCell('inv_jewelry_ring_36', 'Band of Accuria', 78, 'Ring 1'),
+		],
 	},
 	argTypes: {
 		children: { control: false },
@@ -139,12 +127,14 @@ export const RankingAgainstBest: Story = {
 	),
 };
 
-/** The widest DPS line the column is sized for, next to a full set of seventeen slots wrapping across the remaining width. */
+/** The widest DPS line the column is sized for, next to a row with all seventeen slots changed, wrapping across the remaining width. */
 export const WidestValueAllSlots: Story = {
 	args: {
 		avg: 9999.99,
 		plusMinus: 1,
 		delta: { text: '+1,234.56 (14.08%)', tone: 'positive' },
-		children: Array.from({ length: 17 }, (_, index) => cell(index % 2 ? 'inv_jewelry_ring_36' : 'inv_sword_39', `Slot ${index + 1}`, 78)),
+		children: Array.from({ length: 17 }, (_, index) =>
+			bulkResultItemCell(index % 2 ? 'inv_jewelry_ring_36' : 'inv_sword_39', `Item ${index + 1}`, 78, `Slot ${index + 1}`),
+		),
 	},
 };

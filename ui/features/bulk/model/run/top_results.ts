@@ -6,7 +6,7 @@ import { BULK_SIM_DEFAULT_TOP_RESULTS } from '@sim/wasm/bulk_sim/constants_auto_
 
 import { bulkRunsBuilds } from '../mode';
 
-/** How many results a batch ranks per encounter; 0 is All. With power tools off Gear ranks 5, whatever is stored. */
+/** How many results a batch ranks per encounter, where 0 is All. With power tools off Gear ranks 5, whatever is stored. */
 export const bulkTopResults = (powerTools: boolean, slice: Pick<BulkSlice, 'mode' | 'gearTopResults' | 'buildsTopResults'>): number => {
 	if (bulkRunsBuilds(powerTools, slice.mode)) return slice.buildsTopResults;
 	return powerTools ? slice.gearTopResults : BULK_SIM_DEFAULT_TOP_RESULTS;

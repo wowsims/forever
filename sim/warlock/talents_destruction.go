@@ -41,15 +41,16 @@ func (warlock *Warlock) registerDestructionTalents() {
 
 // --- Tier 1 ---
 
-// TODO: Not implemented, as it does not affect sims for now: the talent raises range only.
 func (warlock *Warlock) applyDestructiveReach() {
 	if warlock.Talents.DestructiveReach == 0 {
 		return
 	}
+
+	spelldata.ParseStatic(&warlock.Character, spellData.DestructiveReach.Rank(warlock.Talents.DestructiveReach))
 }
 
 // Shadow Bolt crits leave Shadow Vulnerability (17794) on the target. It has no charges, so another crit
-// refreshes it. The debuff states rank 1; the talent prices the rank.
+// refreshes it. The debuff states rank 1. The talent prices the rank.
 func (warlock *Warlock) applyImprovedShadowBolt() {
 	if warlock.Talents.ImprovedShadowBolt == 0 {
 		return
@@ -179,7 +180,7 @@ func (warlock *Warlock) applyBaneOfHavoc() {
 	warlock.registerBaneOfHavoc()
 }
 
-// Effect 1 is a dummy the tooltip does not use; effect 2 raises Conflagrate's crit.
+// Effect 1 is a dummy the tooltip does not use. Effect 2 raises Conflagrate's crit.
 func (warlock *Warlock) applyFireAndBrimstone() {
 	if warlock.Talents.FireAndBrimstone == 0 {
 		return
@@ -210,7 +211,7 @@ func (warlock *Warlock) applyShadowAndFlame() {
 		},
 	})
 
-	// The talent's effects 3 and 4 price the buffs at each rank; the buff spells' own 10% does not apply.
+	// The talent's effects 3 and 4 price the buffs at each rank. The buff spells' own 10% does not apply.
 	buffOnHit := func(buffRow *spelldata.Spell, amount *spelldata.Effect, hitBy spelldata.Ladder) {
 		buff := warlock.RegisterAura(spelldata.AuraConfig(buffRow))
 		priced := *buffRow

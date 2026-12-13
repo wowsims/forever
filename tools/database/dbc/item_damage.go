@@ -15,7 +15,7 @@ const (
 	casterTwoHandDpsShare = 29.0 / 39.0
 )
 
-// The share of its damage table the weapon deals when its caster DPS is reduced; 1 off a weapon slot.
+// The share of its damage table the weapon deals when its caster DPS is reduced, and 1 off a weapon slot.
 func (item *Item) reducedCasterDpsShare() float64 {
 	switch item.InventoryType {
 	case INVTYPE_WEAPON, INVTYPE_WEAPONMAINHAND, INVTYPE_WEAPONOFFHAND:
@@ -45,7 +45,7 @@ func (item *Item) WeaponDamage(dps float64) (float64, float64) {
 	return math.Floor(low), math.Floor(high + 0.5)
 }
 
-// The DPS the weapon deals as the game files flag it; false when the game files have no table cell for it.
+// The DPS the weapon deals as the game files flag it, or false when the game files have no table cell for it.
 func (d *DBC) WeaponDPS(item *Item, itemLevel int) (float64, bool) {
 	dps, present := d.weaponTableDPS(item, itemLevel)
 	if item.Flags4.Has(REDUCED_CASTER_DPS) {
@@ -61,7 +61,7 @@ func (d *DBC) ReducedCasterWeaponDPS(item *Item, itemLevel int) (float64, bool) 
 	return dps * item.reducedCasterDpsShare(), present
 }
 
-// The damage table cell for the item's quality and level; false when the game files have no such cell.
+// The damage table cell for the item's quality and level, or false when the game files have no such cell.
 func (d *DBC) weaponTableDPS(item *Item, itemLevel int) (float64, bool) {
 	quality := item.OverallQuality
 	if quality > 6 {

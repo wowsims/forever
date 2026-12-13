@@ -24,11 +24,14 @@ export interface SettingsDialogViewProps {
 	fixedRngSeed: number;
 	onFixedRngSeedChange: (seed: number) => void;
 	lastUsedRngSeed: number;
-	/** A language code; one not in `supportedLanguages` shows as English. */
+	/** A language code. One not in `supportedLanguages` shows as English. */
 	language: string;
 	onLanguageChange: (language: string) => void;
 	showThreatMetrics: boolean;
 	onShowThreatMetricsChange: (show: boolean) => void;
+	showDamageMetrics: boolean;
+	onShowDamageMetricsChange: (show: boolean) => void;
+	showDamageMetricsRow: boolean;
 	showExperimental: boolean;
 	onShowExperimentalChange: (show: boolean) => void;
 	showPowerTools: boolean;
@@ -37,13 +40,13 @@ export interface SettingsDialogViewProps {
 	onShowQuickSwapChange: (show: boolean) => void;
 	wasmConcurrency: number;
 	onWasmConcurrencyChange: (workers: number) => void;
-	/** False hides the worker picker; the row stays mounted. */
+	/** False hides the worker picker, and the row stays mounted. */
 	showConcurrency: boolean;
 	maxWorkers: number;
 	/** Shows the memory note under the worker picker. */
 	firefox: boolean;
 	onApplyDefaults: () => void;
-	/** Closes the dialog and opens the guided tour from its first card; absent where the page has no tour. */
+	/** Closes the dialog and opens the guided tour from its first card. It is absent where the page has no tour. */
 	onRestartTour?: () => void;
 }
 
@@ -71,6 +74,9 @@ export const SettingsDialogView = ({
 	onLanguageChange,
 	showThreatMetrics,
 	onShowThreatMetricsChange,
+	showDamageMetrics,
+	onShowDamageMetricsChange,
+	showDamageMetricsRow,
 	showExperimental,
 	onShowExperimentalChange,
 	showPowerTools,
@@ -144,6 +150,18 @@ export const SettingsDialogView = ({
 						onChange={onShowThreatMetricsChange}
 					/>
 				</div>
+				{showDamageMetricsRow && (
+					<div className="w-1/2 pr-2" data-testid="show-damage-metrics-picker">
+						<BooleanPicker
+							id="simui-show-damage-metrics"
+							label={i18n.t('info.options.feature_toggles.show_damage_metrics')}
+							labelTooltip={i18n.t('info.options.feature_toggles.show_damage_metrics_tooltip')}
+							layout="inline"
+							value={showDamageMetrics}
+							onChange={onShowDamageMetricsChange}
+						/>
+					</div>
+				)}
 				<div className="w-1/2 pr-2" data-testid="show-experimental-picker">
 					<BooleanPicker
 						id="simui-show-experimental"
@@ -201,11 +219,13 @@ export const SettingsDialog = ({ open, onOpenChange, host }: SettingsDialogProps
 	const fixedRngSeed = useSimStore('fixedRngSeed');
 	const lastUsedRngSeed = useSimStore('lastUsedRngSeed');
 	const language = useUiStore('language');
+	const showDamageMetrics = useUiStore('showDamageMetrics');
 	const showThreatMetrics = useUiStore('showThreatMetrics');
 	const showExperimental = useUiStore('showExperimental');
 	const showPowerTools = useUiStore('showPowerTools');
 	const showQuickSwap = useUiStore('showQuickSwap');
 	const wasmConcurrency = useUiStore('wasmConcurrency');
+	const isHealingSpec = host.player.getPlayerSpec().isHealingSpec;
 	const restartTour = useOnboardingRestart();
 
 	// Local sim has native threading, so the row is only meaningful on wasm. It starts shown because
@@ -234,6 +254,11 @@ export const SettingsDialog = ({ open, onOpenChange, host }: SettingsDialogProps
 		sim.setShowExperimental(show);
 	};
 
+	const setShowDamageMetrics = (show: boolean) => {
+		trackEvent({ action: 'settings', category: 'show-damage-metrics', label: 'update', value: show });
+		sim.setShowDamageMetrics(show);
+	};
+
 	const setShowPowerTools = (show: boolean) => {
 		trackEvent({ action: 'settings', category: 'show-power-tools', label: 'update', value: show });
 		sim.setShowPowerTools(show);
@@ -255,6 +280,9 @@ export const SettingsDialog = ({ open, onOpenChange, host }: SettingsDialogProps
 			onLanguageChange={setLanguage}
 			showThreatMetrics={showThreatMetrics}
 			onShowThreatMetricsChange={show => sim.setShowThreatMetrics(show)}
+			showDamageMetrics={showDamageMetrics}
+			onShowDamageMetricsChange={setShowDamageMetrics}
+			showDamageMetricsRow={isHealingSpec}
 			showExperimental={showExperimental}
 			onShowExperimentalChange={setShowExperimental}
 			showPowerTools={showPowerTools}

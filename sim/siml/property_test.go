@@ -76,7 +76,7 @@ var (
 	}
 )
 
-// Sets f in m to a typical value; two of them in a list.
+// Sets f in m to a typical value, two of them in a list.
 func setSample(t *testing.T, ix *schemaIndex, m protoreflect.Message, f *field, depth int) {
 	one := func() protoreflect.Value {
 		switch f.Printed {
@@ -262,7 +262,7 @@ func TestEveryValueKind(t *testing.T) {
 	}
 }
 
-// The entry form SPEC.md §12.2 gives a field set alone in its section, as the line or lines it prints; a duration's
+// The entry form SPEC.md §12.2 gives a field set alone in its section, as the line or lines it prints. A duration's
 // max is the second value of a line of its duration, min, which is then 0ms.
 func entryForm(f *field, min *field) *regexp.Regexp {
 	n := regexp.QuoteMeta(f.Siml)

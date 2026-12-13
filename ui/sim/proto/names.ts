@@ -164,7 +164,7 @@ export const spellSchoolNames = translatedNames<number>([
 	[SpellSchool.Fire + SpellSchool.Frost + SpellSchool.Nature, () => i18n.t('common.spell_schools.elemental')],
 ]);
 
-// English names, as the combat log spells them; their kebab-case forms are the resource colour classes.
+// English names, as the combat log spells them. Their kebab-case forms are the resource colour classes.
 const englishResourceNames: Map<ResourceType, string> = new Map([
 	[ResourceType.ResourceTypeNone, 'None'],
 	[ResourceType.ResourceTypeHealth, 'Health'],

@@ -20,7 +20,7 @@ const ReasonPPMHearsNoWeaponHits = "a procs-per-minute rate hears no weapon hits
 // was written for and names nothing the sim can reproduce.
 //
 // itemPPM is the procs-per-minute rate a weapon's item effect states, which answers a trigger whose
-// spell states none; 0 where the item states no rate.
+// spell states none. It is 0 where the item states no rate.
 //
 // lockedFamily is the class family of a relic, an idol, libram or totem one class alone wields: a
 // class mask under that family is the relic's own lock on its spells, which the listener reads the way
@@ -83,7 +83,7 @@ func itemProcUnsupported(trigger *Spell, isWeaponProc bool, isEnchant bool, item
 		unsupported = append(unsupported, ReasonStatesNoRate)
 	case trigger.RPPM > 0 && decoded.ProcMask == core.ProcMaskUnknown:
 		// Procs per minute are measured against the hits the listener hears, and an empty mask
-		// counts none of them. On a weapon proc the weapon answers that; nothing else can.
+		// counts none of them. On a weapon proc the weapon answers that, and nothing else can.
 		unsupported = append(unsupported, "no proc mask to measure its rate on")
 	case isEnchant && trigger.RPPM > 0 && !decoded.ProcMask.Matches(core.ProcMaskMeleeOrRanged):
 		unsupported = append(unsupported, ReasonPPMHearsNoWeaponHits)

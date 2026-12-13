@@ -5,9 +5,8 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Only the highest rank is registered.
 func (mage *Mage) registerFrostNovaSpell() {
-	mage.registerFrostNovaRank(spellData.FrostNova.Len(), spellData.FrostNova.Highest())
+	spellData.FrostNova.Each(mage.registerFrostNovaRank)
 }
 
 // Frost Nova

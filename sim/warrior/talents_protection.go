@@ -65,7 +65,7 @@ func (warrior *Warrior) registerShieldSpecialization() {
 
 	talent := spellData.ShieldSpecialization.Rank(warrior.Talents.ShieldSpecialization)
 
-	// Effect 1 is the block bonus; effect 2 is the proc trigger, which the parse skips.
+	// Effect 1 is the block bonus. Effect 2 is the proc trigger, which the parse skips.
 	spelldata.ParseStatic(&warrior.Character, talent)
 
 	warrior.registerRageOnAvoid(talent, talent.EffectN(2).Trigger(), core.OutcomeBlock, nil)
@@ -107,6 +107,7 @@ func (warrior *Warrior) registerLastStand() {
 		Label:    "Last Stand",
 		ActionID: actionID,
 		Duration: lastStandBuff.Duration(),
+		// The raise is 30% of maximum health at the cast, and Endurance scales it like any flat health (EV-0254).
 		OnGain: func(aura *core.Aura, sim *core.Simulation) {
 			bonusHealth = warrior.MaxHealth() * lastStandBuff.Effect(dbcenums.A_MOD_INCREASE_HEALTH, 0).Percent()
 			warrior.UpdateMaxHealth(sim, bonusHealth, healthMetrics)

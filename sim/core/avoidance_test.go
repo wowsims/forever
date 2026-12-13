@@ -25,7 +25,7 @@ func TestDefenseRaisesChanceToBeMissed(t *testing.T) {
 }
 
 // A block takes off the whole number below the block value, the Strength part and the multiplied
-// shield part together; the Strength part sits outside the multiplier.
+// shield part together. The Strength part sits outside the multiplier.
 func TestBlockValueFromStrengthSitsOutsideTheMultiplier(t *testing.T) {
 	for _, tc := range []struct {
 		name                             string

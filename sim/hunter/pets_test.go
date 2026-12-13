@@ -146,8 +146,8 @@ func TestPetFamiliesMatchTheOptions(t *testing.T) {
 	}
 }
 
-// The generated arrow table and the options enum name the same arrows, and every value is its
-// arrow's item id, which is what the UI lists them by.
+// The options enum names every generated arrow and only generated arrows and bullets, and every
+// value is its item's item id, which is what the UI lists them by.
 func TestArrowsMatchTheOptions(t *testing.T) {
 	for name, arrow := range arrows {
 		if value, ok := proto.HunterOptions_Ammo_value[name]; !ok {
@@ -160,8 +160,13 @@ func TestArrowsMatchTheOptions(t *testing.T) {
 		if value == 0 {
 			continue
 		}
-		if _, ok := arrows[name]; !ok {
-			t.Errorf("HunterOptions.Ammo %s names no generated arrow", name)
+		if _, ok := arrows[name]; ok {
+			continue
+		}
+		if bullet, ok := bullets[name]; !ok {
+			t.Errorf("HunterOptions.Ammo %s names no generated arrow or bullet", name)
+		} else if value != bullet.ItemID {
+			t.Errorf("HunterOptions.Ammo %s is %d, not the bullet's item id %d", name, value, bullet.ItemID)
 		}
 	}
 }
@@ -185,9 +190,10 @@ func TestQuiversMatchTheOptions(t *testing.T) {
 	}
 }
 
-// With a pet out, Lone Wolf divides the pet's damage by 1.2 and gives the hunter nothing; without
-// one, the hunter has the talent's 20%.
+// With a pet out, Lone Wolf divides the pet's damage by the talent's bonus and gives the hunter
+// nothing. Without one, the hunter has the bonus.
 func TestLoneWolfCutsThePetsDamage(t *testing.T) {
+	bonus := spellData.LoneWolf.EffectAt(1).MultiplierAt(1)
 	withoutLoneWolf := strings.Replace(DefaultMMTalents, "25115", "25015", 1)
 	sim, pet, _ := newPetSimWithTalents(withoutLoneWolf, proto.HunterOptions_Cat, nil)
 	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
@@ -202,8 +208,8 @@ func TestLoneWolfCutsThePetsDamage(t *testing.T) {
 	if !hunter.Talents.LoneWolf {
 		t.Fatalf("talents %s leave out Lone Wolf", DefaultMMTalents)
 	}
-	if got := pet.PseudoStats.DamageDealtMultiplier / petBase; math.Abs(got-1/1.2) > 1e-9 {
-		t.Errorf("Lone Wolf multiplies the pet's damage by %v, want 1/1.2", got)
+	if got := pet.PseudoStats.DamageDealtMultiplier / petBase; math.Abs(got-1/bonus) > 1e-9 {
+		t.Errorf("Lone Wolf multiplies the pet's damage by %v, want 1/%v", got, bonus)
 	}
 	if got := hunter.PseudoStats.DamageDealtMultiplier / hunterBase; got != 1 {
 		t.Errorf("Lone Wolf with a pet out multiplies the hunter's damage by %v, want 1", got)
@@ -211,8 +217,8 @@ func TestLoneWolfCutsThePetsDamage(t *testing.T) {
 
 	sim, _, _ = newPetSimWithTalents(DefaultMMTalents, proto.HunterOptions_PetNone, nil)
 	hunter = sim.Raid.Parties[0].Players[0].(*Hunter)
-	if got := hunter.PseudoStats.DamageDealtMultiplier / hunterBase; math.Abs(got-1.2) > 1e-9 {
-		t.Errorf("Lone Wolf without a pet multiplies the hunter's damage by %v, want 1.2", got)
+	if got := hunter.PseudoStats.DamageDealtMultiplier / hunterBase; math.Abs(got-bonus) > 1e-9 {
+		t.Errorf("Lone Wolf without a pet multiplies the hunter's damage by %v, want %v", got, bonus)
 	}
 }
 

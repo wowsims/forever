@@ -21,7 +21,7 @@ interface MarkedStepProps {
 	children: ReactNode;
 }
 
-// The step on the way to the one that fired hands the rest of the indexes down; every other step hands down an
+// The step on the way to the one that fired hands the rest of the indexes down. Every other step hands down an
 // empty list, since `AplProvider` passes its parent's on for `undefined`.
 const MarkedStep = ({ markedSteps, index, children }: MarkedStepProps) => {
 	const onPath = markedSteps[0] === index;

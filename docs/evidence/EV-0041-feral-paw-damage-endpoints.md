@@ -6,4 +6,6 @@
 - Date: not recorded
 - Pull request: #623; its body holds no table
 
-The pull request computes paw damage from the weapon's table DPS and each form's variance (0.4), in float32 milliseconds, and keeps the existing measured endpoint and flat-damage tests. The endpoints themselves are the test table in `sim/druid/imbue_test.go`.
+The pull request computes paw damage from the weapon's table DPS and each form's variance (0.4), in float32
+milliseconds. The pull request keeps the existing measured endpoint and flat-damage tests. The endpoints themselves are
+the test table in `sim/druid/imbue_test.go`.

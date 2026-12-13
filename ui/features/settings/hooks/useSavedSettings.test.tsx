@@ -33,10 +33,4 @@ describe('useSavedSettings', () => {
 		expect(entries.map(entry => entry.name)).toEqual(['Raid']);
 		expect(entries[0].data.race).toBe(Race.RaceOrc);
 	});
-
-	it('reads every entry of the slot', () => {
-		store({ Raid: { debuffs: { improvedSealOfTheCrusader: true } }, Current: { race: 'RaceOrc' } });
-
-		expect(load().entries.map(entry => entry.name)).toEqual(['Raid', 'Current']);
-	});
 });

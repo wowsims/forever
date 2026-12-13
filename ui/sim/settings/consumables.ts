@@ -255,7 +255,7 @@ function isConsumableRelevant(consumable: Consumable, db: SpellEffectSource, sta
 	return !grantedStats.length && !grantedPseudoStats.length && !restores.length && !STAT_TYPES.includes(consumable.type);
 }
 
-// Roman-numeral ranks of one consumable share a name up to the numeral; a sim request lists the
+// Roman-numeral ranks of one consumable share a name up to the numeral. A sim request lists the
 // highest of those the player could use, so an unusable top rank leaves a usable lower one listed.
 const RANK_SUFFIX = / (I|II|III|IV|V|VI|VII|VIII|IX|X)$/;
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -314,35 +314,44 @@ export function consumableUniverse(consumables: ReadonlyArray<Consumable>, db: S
 	return unitStatsOf({ stats, pseudoStats });
 }
 
-// What the pickers order consumables by: the EP weights, the class they value percents for, and the target's mob
-// type, which decides the stats a consumable grants only against some targets.
+// What the pickers order consumables by: the EP weights, the channel percents the spec shows, which decide how they
+// value percents, and the target's mob type and the zone, which decide the stats a consumable grants only there.
 export interface ConsumableOrder {
 	weights: Stats;
-	playerClass: Class;
+	epChannels: ReadonlyArray<PseudoStat>;
 	mobType: MobType | undefined;
+	zoneId: number;
 }
 
 export const consumableOrderOf = (player: Player<any>): ConsumableOrder => {
 	const target = player.sim.encounter.getTarget(0);
-	return { weights: player.getEpWeights(), playerClass: player.getClass(), mobType: target && targetMobType(target) };
+	return {
+		weights: player.getEpWeights(),
+		epChannels: player.getEpChannels(),
+		mobType: target && targetMobType(target),
+		zoneId: player.sim.encounter.getZoneId(),
+	};
 };
 
 // The store fields consumableOrderOf reads.
-export const CONSUMABLE_ORDER_FIELDS: ReadonlyArray<StoreField> = ['epWeights', 'encounter:targets'];
+export const CONSUMABLE_ORDER_FIELDS: ReadonlyArray<StoreField> = ['epWeights', 'encounter:targets', 'encounter:zoneId'];
 
-// The items by the EP their consumables' stats and percents add at the order's weights, highest
-// first. A zone stat always counts: the sim takes every fight to be in the Natural flasks' zones.
-export function orderedByEp<T>(items: ReadonlyArray<T>, consumableOf: (item: T) => Consumable, { weights, playerClass, mobType }: ConsumableOrder): Array<T> {
+// The items by the EP their consumables' stats and percents add at the order's weights, highest first.
+export function orderedByEp<T>(
+	items: ReadonlyArray<T>,
+	consumableOf: (item: T) => Consumable,
+	{ weights, epChannels, mobType, zoneId }: ConsumableOrder,
+): Array<T> {
 	return items
 		.map(item => {
 			const consumable = consumableOf(item);
 			const conditional = [
 				...consumable.mobTypeStats.filter(({ mobTypes }) => mobType !== undefined && mobTypes.includes(mobType)),
-				...consumable.zoneStats,
+				...consumable.zoneStats.filter(({ zoneIds }) => zoneIds.includes(zoneId)),
 			];
 			const stats = statsWith(consumable, conditional);
 			const grants = stats.asProtoArray().some(value => value > 0) || consumable.pseudoStats.some(value => value > 0);
-			return { item, consumable, grants, ep: grants ? stats.computeEP(weights, playerClass) : 0 };
+			return { item, consumable, grants, ep: grants ? stats.computeEP(weights, epChannels) : 0 };
 		})
 		.sort(
 			(a, b) =>

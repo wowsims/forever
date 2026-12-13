@@ -18,7 +18,7 @@ const (
 )
 
 // The raids phase 1 opens and the ones whose reputation it holds back, each with the factions that reputation comes
-// from; a raid the game files hold no map for yet has map 0. Every raid not listed is Unknown.
+// from. A raid the game files hold no map for yet has map 0. Every raid not listed is Unknown.
 var raids = []struct {
 	mapID    int32
 	factions []int32
@@ -30,17 +30,52 @@ var raids = []struct {
 	{531, []int32{910}, false}, // Ahn'Qiraj Temple, with the Brood of Nozdormu.
 }
 
-// Phase 1 opens neither the Ahn'Qiraj war effort nor the Scourge Invasion. The quests filed under Silithus are the war
-// effort's Cenarion Hold quests. The zone's drops and vendors keep their own phase, since Valor's Rest has sold its
-// patterns since launch. The invasion's rewards cost the runes and insignias its mobs drop everywhere while it runs, so
-// those items are Unknown whatever their sources say.
-var unknownQuestZones = map[int32]bool{
-	1377: true, // Silithus.
-}
+// Phase 1 opens neither the Ahn'Qiraj war effort nor the Scourge Invasion. Cenarion Hold's own quests are open
+// (EV-0260). The war effort's task briefings hand out the Cenarion badges and its Battlegear quests take them, so the
+// badges are Unknown. The Abyssal Council's lords are summoned at wind stones not known to be open, so their drops are
+// Unknown, and with them A Humble Offering, which asks for their scepter. The invasion's rewards cost the runes and
+// insignias its mobs drop everywhere while it runs, so those items are Unknown whatever their sources say. Its bosses
+// spawn in their dungeons only while it runs, so their drops are Unknown. The Winter's Might formula belongs to Winter
+// Veil. Arcanum of Binding is an enchant no player is known to wear (EV-0282).
 var unknownItems = map[int32]bool{
-	22484: true, // Necrotic Rune.
-	22523: true, // Insignia of the Dawn.
-	22524: true, // Insignia of the Crusade.
+	17725:  true, // Formula: Enchant Weapon - Winter's Might.
+	20800:  true, // Cenarion Logistics Badge.
+	20801:  true, // Cenarion Tactical Badge.
+	20802:  true, // Cenarion Combat Badge.
+	22484:  true, // Necrotic Rune.
+	22523:  true, // Insignia of the Dawn.
+	22524:  true, // Insignia of the Crusade.
+	282707: true, // Arcanum of Binding.
+}
+
+// The enchants no player is known to wear, by spell (EV-0282). Each has no source, or only a Season of Discovery formula.
+var unknownEnchantSpells = map[int32]bool{
+	435467:  true, // Enchant Weapon - Dismantle.
+	435901:  true, // Enchant Chest - Retricutioner.
+	463873:  true, // Enchant Shield - Law of Nature.
+	1213613: true, // Enchant Chest - Living Stats.
+	1217189: true, // Enchant Bracer - Spell Power.
+	1217203: true, // Enchant Bracer - Agility.
+	1219577: true, // Enchant Off-Hand - Superior Intellect.
+	1219578: true, // Enchant Off-Hand - Excellent Spirit.
+	1219581: true, // Enchant Shield - Excellent Stamina.
+	1220596: true, // Enchant Shield - Critical Strike.
+	1231124: true, // Enchant Weapon - Grand Crusader.
+	1231152: true, // Enchant 2H Weapon - Grand Arcanist.
+	1231163: true, // Enchant Weapon - Grand Sorcerer.
+	1232169: true, // Enchant 2H Weapon - Grand Inquisitor.
+}
+var unknownDropNpcs = map[int32]bool{
+	14682: true, // Sever.
+	14684: true, // Balzaphon.
+	14686: true, // Lady Falther'ess.
+	14690: true, // Revanchion.
+	14693: true, // Scorn.
+	14695: true, // Lord Blackwood.
+	15203: true, // Prince Skaldrenox.
+	15204: true, // High Marshal Whirlaxis.
+	15205: true, // Baron Kazum.
+	15305: true, // Lord Skwol.
 }
 
 // The highest item level phase 1 rewards outside its raids: its dungeons, Onyxia's quest rewards and Forever's own
@@ -78,7 +113,7 @@ func InferPhases(db *WowDatabase, inputs PhaseInputs) {
 			sources = append(sources, p.sources[int32(id)]...)
 		}
 		enchant.Phase = phase1
-		if p.allUnknown(sources) {
+		if unknownItems[enchant.ItemId] || unknownEnchantSpells[enchant.SpellId] || p.allUnknown(sources) {
 			enchant.Phase = unknownPhase
 		}
 	}
@@ -162,12 +197,12 @@ func (p *phaser) allUnknown(sources []*proto.UIItemSource) bool {
 func (p *phaser) sourceUnknown(source *proto.UIItemSource) bool {
 	switch source := source.Source.(type) {
 	case *proto.UIItemSource_Drop:
-		return p.unknownZone(source.Drop.ZoneId)
+		return p.unknownZone(source.Drop.ZoneId) || unknownDropNpcs[source.Drop.NpcId]
 	case *proto.UIItemSource_SoldBy:
 		return p.unknownZone(source.SoldBy.ZoneId)
 	case *proto.UIItemSource_Quest:
 		quest := p.inputs.Quests[source.Quest.Id]
-		return quest != nil && (p.unknownZone(quest.Zone) || unknownQuestZones[quest.Zone] || slices.ContainsFunc(quest.Items, p.itemUnknown))
+		return quest != nil && (p.unknownZone(quest.Zone) || slices.ContainsFunc(quest.Items, p.itemUnknown))
 	case *proto.UIItemSource_Crafted:
 		return slices.ContainsFunc(p.inputs.Reagents[source.Crafted.SpellId], p.itemUnknown) || every(p.inputs.Recipes[source.Crafted.SpellId], p.itemUnknown)
 	}

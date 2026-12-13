@@ -2,7 +2,9 @@ import { Encounter as EncounterProto } from '@generated/proto/common';
 import { SavedEncounter as SavedEncounterProto } from '@generated/proto/ui';
 import { createSimStore } from '@sim/state/sim_store';
 import { chipNamed, chips, nameInput, readStored, renderReady, saveButton, source } from '@testing/saved_panel';
-import { fireEvent } from '@testing-library/react';
+import { displayMetricsSim } from '@testing/sim/fake_host';
+import { hoverUntil } from '@testing/tooltip';
+import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SavedEncounter } from './SavedEncounter';
@@ -53,7 +55,13 @@ const setup = () => {
 	encounter = new FakeEncounter();
 	presets = [];
 	host = {
-		sim: { store: createSimStore(), waitForInit: () => Promise.resolve(), encounter },
+		sim: {
+			store: createSimStore(),
+			waitForInit: () => Promise.resolve(),
+			encounter,
+			db: { getZone: () => undefined },
+			...displayMetricsSim(),
+		},
 		get individualConfig() {
 			return { presets: { encounters: presets } };
 		},
@@ -67,6 +75,27 @@ const stored = () => readStored(STORAGE_KEY);
 beforeEach(setup);
 
 describe('SavedEncounter', () => {
+	describe('hovering a chip', () => {
+		it("shows the saved encounter's own card", async () => {
+			window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ Council: storedJson(240) }));
+			await renderPanel();
+
+			await hoverUntil(chipNamed('Council').querySelector('[data-testid="saved-data-set-name"]')!, () => screen.getByTestId('encounter-card'));
+
+			expect(screen.getByTestId('encounter-card').textContent).toContain('4:00');
+			expect(screen.getByTestId('encounter-card-source').textContent).toBe('settings_tab.encounter.card.saved');
+		});
+
+		it("shows a preset entry's card as a preset", async () => {
+			presets = [{ name: 'Council', encounter: encounterWith(400) }];
+			await renderPanel();
+
+			await hoverUntil(chipNamed('Council').querySelector('[data-testid="saved-data-set-name"]')!, () => screen.getByTestId('encounter-card'));
+
+			expect(screen.getByTestId('encounter-card-source').textContent).toBe('settings_tab.encounter.card.preset');
+		});
+	});
+
 	describe('saving', () => {
 		it('writes the current encounter under the typed name and shows it as a chip', async () => {
 			encounter.proto = encounterWith(500);
@@ -91,22 +120,6 @@ describe('SavedEncounter', () => {
 			expect(encounter.fromProto).toHaveBeenCalledTimes(1);
 			expect(encounter.fromProto.mock.calls[0]![0].duration).toBe(400);
 			expect(trackEvent).toHaveBeenCalledWith({ action: 'settings', category: 'load', label: 'Encounter' });
-		});
-
-		it("shows a preset's tooltip on its anchor", async () => {
-			presets = [{ name: 'Council', encounter: encounterWith(400), tooltip: 'Tank swaps at 3s' }];
-			await renderPanel();
-
-			expect(chipNamed('Council').querySelector('[data-testid="saved-data-set-name"]')!.getAttribute('data-tooltip-content')).toBe('Tank swaps at 3s');
-		});
-
-		// Encounter presets carry only `tooltip`, never `enableWhen`/`onLoad`. Adding either back here
-		// would silently diverge from that.
-		it('never disables an encounter preset', async () => {
-			presets = [{ name: 'Council', encounter: encounterWith(400) }];
-			await renderPanel();
-
-			expect(chipNamed('Council').hasAttribute('data-disabled')).toBe(false);
 		});
 	});
 });

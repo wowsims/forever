@@ -26,7 +26,10 @@ interface BulkBuildsPlan {
 	/** What the bundles are read from, as the batch resolves them when it starts. */
 	sources: ReturnType<typeof useBulkBundles>;
 	count: BulkBuildsCount;
-	/** Each bundle that sims like an earlier one and does not run, with that one, which the Builds column names; -1 is the Current bundle. */
+	/**
+	 * Each bundle that sims like an earlier one and does not run, with that one, which the Builds column names.
+	 * The index -1 is the Current bundle.
+	 */
 	sameAs: ReadonlyMap<number, number>;
 }
 

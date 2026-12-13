@@ -31,7 +31,7 @@ func (action *APLActionChangeTarget) Reset(sim *Simulation) {
 }
 func (action *APLActionChangeTarget) IsReady(sim *Simulation) bool {
 	// Prevent infinite loops by only allowing this action to be performed once at each timestamp.
-	// A change to the unit already targeted is not ready; inside a sequence such a step is ready and
+	// A change to the unit already targeted is not ready. Inside a sequence such a step is ready and
 	// does nothing, so the sequence goes on.
 	if action.lastExecutedAt == sim.CurrentTime {
 		return false

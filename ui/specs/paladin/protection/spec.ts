@@ -23,6 +23,7 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 	// All stats for which EP should be calculated.
 	epStats: [
 		Stat.StatStamina,
+		Stat.StatHP5,
 		Stat.StatStrength,
 		Stat.StatSpellDamage,
 		Stat.StatHolyDamage,
@@ -49,6 +50,7 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 	displayStats: UnitStat.createDisplayStatArray(
 		[
 			Stat.StatHealth,
+			Stat.StatHP5,
 			Stat.StatMana,
 			Stat.StatArmor,
 			Stat.StatBonusArmor,
@@ -127,7 +129,8 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 		// Preset rotations that the user can quickly select.
 		rotations: [Presets.APL_PRESET],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.GEAR_DEFAULT],
+		gear: [Presets.GEAR_BALANCED_BIS, Presets.GEAR_OFFENSIVE_BIS, Presets.GEAR_DEFAULT],
+		builds: [Presets.BalancedBisBuild, Presets.OffensiveBisBuild],
 	},
 
 	autoRotation: (_player: Player<Spec.SpecProtectionPaladin>): APLRotation => {

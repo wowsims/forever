@@ -17,10 +17,7 @@ export default defineSpec<Spec.SpecDpsPriest>({
 	className: 'priest-sim-ui',
 	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Priest),
 	// List any known bugs / issues here and they'll be shown on the site.
-	knownIssues: [
-		'Some items may display and use stats a litle higher than their original value.',
-		'Procs from Weapons, Trinkets and other Items are not yet supported',
-	],
+	knownIssues: ['Some items may display and use stats a litle higher than their original value.'],
 
 	// All stats for which EP should be calculated.
 	epStats: [
@@ -71,7 +68,7 @@ export default defineSpec<Spec.SpecDpsPriest>({
 		statCaps: (() => {
 			return new Stats().withPseudoStat(PseudoStat.PseudoStatSchoolHitPercentShadow, 17).withPseudoStat(PseudoStat.PseudoStatSchoolHitPercentHoly, 17);
 		})(),
-		// defaults.siml's rotation would make the page start on the APL; it starts on Auto, which runs the same APL.
+		// defaults.siml's rotation would make the page start on the APL. Instead it starts on Auto, which runs the same APL.
 		rotationType: APLRotation_Type.TypeAuto,
 	},
 

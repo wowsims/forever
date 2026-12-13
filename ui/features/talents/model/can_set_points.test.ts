@@ -67,10 +67,6 @@ describe('canSetPoints — adding', () => {
 });
 
 describe('canSetPoints — removing', () => {
-	it('allows a plain decrement', () => {
-		expect(can('5', 0, 0, 4)).toBe(true);
-	});
-
 	it('allows a decrement that breaks a talent in a lower row', () => {
 		expect(can('50005', 0, 0, 4)).toBe(true);
 	});

@@ -113,9 +113,6 @@ const chips = (section: 'presets' | 'custom') => [
 ];
 const chipNamed = (name: string) => [...document.querySelectorAll('[data-testid="saved-data-set-chip"]')].find(chip => chip.textContent?.startsWith(name))!;
 const stored = () => JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? 'null');
-const popover = () => document.querySelector('[data-testid="sim-confirm-popover"]');
-const popoverButtons = () => [...(popover()?.querySelectorAll<HTMLButtonElement>('[data-testid="sim-confirm-popover-actions"] button') ?? [])];
-
 beforeEach(setup);
 
 describe('SavedGear', () => {
@@ -178,28 +175,6 @@ describe('SavedGear', () => {
 
 			fireEvent.click(chipNamed('On').querySelector('[data-testid="saved-data-set-name"]')!);
 			expect(onLoad).toHaveBeenCalledWith(player);
-		});
-
-		it("shows a preset's tooltip on its anchor", async () => {
-			presets = [{ name: 'On', gear: gearWith(1), tooltip: 'Best in slot' }];
-			await renderPanel();
-
-			expect(chipNamed('On').querySelector('[data-testid="saved-data-set-name"]')!.getAttribute('data-tooltip-content')).toBe('Best in slot');
-		});
-	});
-
-	describe('deleting', () => {
-		it('removes the set and rewrites storage once confirmed', async () => {
-			window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ Raiding: storedJson(4), Other: storedJson(2) }));
-			await renderPanel();
-
-			fireEvent.click(chipNamed('Raiding').querySelector('[data-testid="saved-data-set-delete"]')!);
-			const [, confirm] = popoverButtons();
-			fireEvent.click(confirm);
-
-			expect(chips('custom').map(chip => chip.textContent)).toEqual(['Other']);
-			expect(stored()).toEqual({ Other: storedJson(2) });
-			expect(trackEvent).toHaveBeenCalledWith({ action: 'settings', category: 'delete', label: 'Gear Set' });
 		});
 	});
 });

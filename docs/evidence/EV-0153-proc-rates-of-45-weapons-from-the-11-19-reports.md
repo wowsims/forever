@@ -9,79 +9,95 @@
   each player ran is not recorded
 - Date: 2026-11-05 to 2026-11-19
 - Pull request: #1108
-- Later count: Blade of the Basilisk, Diabolic Skiver, Wraith Scythe and Wyvern Tailspike, §Count of the 2026-11-06 to
-  2026-11-22 reports
+- Later count: Blade of the Basilisk and Wyvern Tailspike, §Count of the 2026-11-06 to 2026-11-22 reports
+- Later count: Wraith Scythe, §Count of the 2026-11-12 to 2026-11-29 reports
+- Later count: Diabolic Skiver, §Count of the 2026-11-05 to 2026-12-08 reports
 
 ## Method
 
-A proc is an event of the item's proc spell: a damage event, or an apply, refresh or stack of its aura. Events of one
-proc within 50 ms count once, unless the same spell, target and kind repeat (two procs that landed together). A proc
-that grants a damage shield counts once per apply or refresh of the shield. A target is keyed on its NPC id and its
-instance together, so two mobs of one NPC id stay apart.
+A proc is an event of the item's proc spell: a damage event, or an apply, refresh or stack of its aura. Count events of
+one proc within 50 ms once. Count them separately when the same spell, target and kind repeat (two procs that landed
+together). Count a proc that grants a damage shield once per apply or refresh of the shield. Key a target on its NPC id
+and its instance together, so two mobs of one NPC id stay apart.
 
 The rolling hits are the ones the class census (EV-0155) finds rolling a weapon proc, each on its own hand's weapon:
 
-- landed white swings;
-- every other landed hit on the melee table the wearer casts, on the main hand: the specials the census reads
-  (Sinister Strike, Eviscerate, Hemorrhage, Kick, Revenge, Cleave, Heroic Strike, Overpower, Slam, Hamstring,
-  Stormstrike, Raptor Strike, Wing Clip) and those it reads on thin samples or does not settle (Backstab, Mortal Strike,
-  Bloodthirst, Gouge, Riposte, a two-hander's Whirlwind);
-- every landing of a melee-table ability that logs a debuff and no damage, on the main hand (Sunder Armor, Rend,
-  Rupture, Cheap Shot, Kidney Shot, Expose Armor, Disarm, Concussion Blow);
-- Windfury Weapon and Windfury Totem hits, once each;
+- landed white swings.
+- every other landed hit on the melee table the wearer casts, on the main hand:
+    - the specials the census reads (Sinister Strike, Eviscerate, Hemorrhage, Kick, Revenge, Cleave, Heroic Strike,
+      Overpower, Slam, Hamstring, Stormstrike, Raptor Strike, Wing Clip).
+    - those it reads on thin samples or does not settle (Backstab, Mortal Strike, Bloodthirst, Gouge, Riposte, a
+      two-hander's Whirlwind).
+- every landing of a melee-table ability that logs a debuff and no damage, on the main hand. These are Sunder Armor,
+  Rend, Rupture, Cheap Shot, Kidney Shot, Expose Armor, Disarm and Concussion Blow.
+- Windfury Weapon and Windfury Totem hits, once each.
 - a hunter's Multi-Shot, Arcane Shot, Aimed Shot and Summon Hawk hits, and the landings of Serpent Sting, Concussive
-  Shot and Scorpid Sting, on the ranged weapon;
-- a dual wielder's Whirlwind, once per hand: each target takes both weapons' hits at one millisecond, the larger hit
-  rolls the main-hand weapon and the smaller the off-hand weapon;
+  Shot and Scorpid Sting. All of these roll the ranged weapon.
+- a dual wielder's Whirlwind, once per hand. Each target takes both weapons' hits at one millisecond. The larger hit
+  rolls the main-hand weapon and the smaller the off-hand weapon.
 - the strike chain (EV-0145): the first landed melee-table strike of a weapon proc within 30 ms after a main-hand white
   swing is one more roll. A magic proc adds none, and neither does a strike with its own cooldown.
 
-Sap, Death Mark, Shield Slam, Shield Bash, Thunder Clap, Volley, periodic ticks, damage shields, Deep Wounds, Sweeping
-Strikes hits, poisons, imbue strikes, pets and spells roll nothing, and Shank hits are left out.
+The following roll nothing:
 
-The count leaves out Execute and Judgement of Command, which it takes as two rolls, and Mongoose Bite and Mocking Blow,
-whose few hits do not settle whether they roll once or twice: their hits count as no roll, and every proc from 20 ms
-before one of them to 50 ms after it is dropped.
+- Sap, Death Mark, Shield Slam, Shield Bash, Thunder Clap and Volley.
+- Periodic ticks, damage shields, Deep Wounds, Sweeping Strikes hits, poisons, imbue strikes, pets and spells.
 
-A proc that lands on the target logs almost never on a killing blow: over the 45 weapons #1108 counted, 3.7% of the
-white swings that leave the target alive are followed by a proc and 0.7% of the killing ones. A proc that buffs the
-wearer logs as usual. For a proc that lands on the target, a killing blow (a hit with overkill) is no roll, and a proc
-from 20 ms before one to 50 ms after it is dropped; a killing blow is no lone unit either. Some reports list one
-stretch of the log under several fight ids, and their events come several times over: a run whose white swings repeat,
-to the millisecond and the point, keeps each event once.
+Leave out Shank hits.
 
-Paladins are left out of every rate, since their rolls are not settled: they read above the other classes on some
-weapons and below them on others (owner ruling, 2026-11-19). Druids in Cat, Bear or Dire Bear Form are left out, since
-they swing the paw and not the weapon. A run logged in two reports counts once. A stretch of activity with no proc where
-several were due is dropped as the item swapped away, from the hits and from the lone units alike.
+Leave out Execute and Judgement of Command, which the count takes as two rolls. Leave out Mongoose Bite and Mocking
+Blow, whose few hits do not settle whether they roll once or twice. Count the hits of all four as no roll. Drop every
+proc from 20 ms before one of them to 50 ms after it.
 
-The rate over all hits is the procs over the sum of each rolling hit's weapon base speed over 60. Its interval is 2,000
-bootstrap draws of whole wearers; under 5 wearers the section gives a Poisson interval as well. Hits split between the
-hands are fractional, so the class rows are rounded. A class row counts every wearer of the class, those with no rolling
-hit included; a section's wearers count those with a rolling hit.
+A proc that lands on the target logs almost never on a killing blow. Over the 45 weapons #1108 counted, 3.7% of the
+white swings that leave the target alive are followed by a proc. For the killing ones the share is 0.7%. A proc that
+buffs the wearer logs as usual. For a proc that lands on the target, take a killing blow (a hit with overkill) as no
+roll. Drop such a proc from 20 ms before a killing blow to 50 ms after it. Take a killing blow as no lone unit either.
+Some reports list one stretch of the log under several fight ids. The stretch's events come several times over. In a run
+whose white swings repeat, to the millisecond and the point, keep each event once.
 
-Three rates over lone units check it. A lone unit is a hit with no other event of the wearer (any target, ability, tick,
-debuff or heal) within the proc's window before or after it, and a proc in that window counts once.
+Leave paladins out of every rate, since their rolls are not settled. They read above the other classes on some weapons
+and below them on others (owner ruling, 2026-11-19). Leave out druids in Cat, Bear or Dire Bear Form, since they swing
+the paw and not the weapon. Count a run logged in two reports once. Drop a stretch of activity with no proc where
+several were due, as the item swapped away. The drop covers the hits and the lone units alike.
+
+Take the all-hits rate as the procs over the sum of each rolling hit's weapon base speed over 60. Take its interval from
+2,000 bootstrap draws of whole wearers. Under 5 wearers, add a Poisson interval. Hits split between the hands are
+fractional, so the class rows are rounded. A class row counts every wearer of the class, those with no rolling hit
+included. A section's wearers count those with a rolling hit.
+
+Three rates over lone units check it. A lone unit is a hit with no other event of the wearer within the proc's window
+before or after it. An event is any ability, tick, debuff or heal, on any target. Count a proc in that window once.
 
 - One-hand white: lone landed white swings of wearers with nothing in the off hand. Dual wielders' lone swings are split
-  between the hands by timing and damage; about 10% get the wrong hand, so the dual-wield white rate reads low and is
+  between the hands by timing and damage. About 10% get the wrong hand, so the dual-wield white rate reads low and is
   listed but never compared. For a ranged weapon, lone Auto Shots take the place of white swings.
-- Specials: the specials the census reads, listed above, and Rend's landing, on the main hand; Multi-Shot, Arcane Shot,
+- Specials: the specials the census reads, listed above, and Rend's landing, on the main hand. Multi-Shot, Arcane Shot,
   Aimed Shot and Serpent Sting's landing on a ranged weapon. The other melee hits, Sunder Armor and Windfury hits are
   not in it.
 - Two-roll abilities, priced as one roll: a true double roll reads about twice the white rate. This checks the roll
   table and sets no rate.
 
 A direct proc logs within about [-10, 100] ms of its hit. A proc spell whose game files row has a missile speed lands
-after its flight, and its window is the 2nd to 98th percentile of the delay after isolated hits, plus 10 ms.
+after its flight. Take its window as the 2nd to 98th percentile of the delay after isolated hits, plus 10 ms.
 
-The rate is the rate over all hits, rounded to 0.05, where the one-hand white rate or the specials rate, each with 50 or
-more procs, agrees with it (their intervals overlap). Where they disagree, the rate is open; no weapon in this file is.
-A stacking debuff refreshed at full stacks often logs nothing, and a proc whose travel window passes 400 ms or reaches
-past the isolation has no usable lone unit: these take the rate over all hits as it stands, and so does a weapon whose
-lone-unit rates stay under 50 procs; such a rate is observed, unless a separate count checks it (Spellsever Crossbow and
-Bow of Searing Arrows, from #1108's review). A rate is measured when a lone-unit rate checks it and 5 or more wearers of
-more than one class give it with an interval within 10% of the read either side, and observed otherwise.
+Take the rate over all hits, rounded to 0.05, as the rate. This holds where the one-hand white rate or the specials rate
+agrees with it. Each of those rates needs 50 or more procs. Two rates agree when their intervals overlap. Where they
+disagree, the rate is open. No weapon in this file is.
+
+Three cases take the rate over all hits as it stands:
+
+- a stacking debuff refreshed at full stacks, which often logs nothing.
+- a proc whose travel window passes 400 ms or reaches past the isolation, which has no usable lone unit.
+- a weapon whose lone-unit rates stay under 50 procs.
+
+Such a rate is observed, unless a separate count checks it (Spellsever Crossbow and Bow of Searing Arrows, from #1108's
+review). A rate is measured when both hold:
+
+- a lone-unit rate checks it.
+- 5 or more wearers of more than one class give it with an interval within 10% of the read either side.
+
+Otherwise it is observed.
 
 Scripts and inputs, in `forever-ppm-review-1108/final-1119-v12`: `analyze.py` for the rates, `MEASUREMENT.md` for the
 method, and `targets_final.json` for each weapon's rate and call.
@@ -182,30 +198,36 @@ YhCcTtxfGJR82M7Q 1-11; ZAWJk6BdKhr9nC8T 1-6; ZyGV2gN1w6jc7zM9 1, 3-5, 7-18; f2zK
 1-4; h92ZHrfm3RFQtYvT 1-8; jC4HdxZGVNLz1Yvm 1-2, 4-6; jGrv6B1hNMDJPc3W 7-10; kmBptFTG68Dcq3jx 9-10; mQ4MqkD1nbaBXLdy 2,
 4-6; npbfVjrQdDLhtRWY 20-22; pKn8wBZcQ62PyJH7 12-24; tD7Rm3GBjdqPzhwC 16-17.
 
-## Diabolic Skiver (item 9475, spell 18206): 1.8, measured
+## Diabolic Skiver (item 9475, spell 18206): 1.85, measured
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-05 to 2026-12-08 reports
 
-545 procs on 6,252 rolling hits, 24 wearers, 26 runs, in the main hand: all hits 1.80 [1.65, 1.93]. The rate is all
-hits, which the one-hand white and specials rates agree with. One-hand white: 1.99 [1.73, 2.27], 202 procs on 2,102 lone
-units, 23 wearers. Specials: 1.82 [1.31, 2.22], 68 procs on 772 lone units, 19 wearers; Raptor Strike gives 26 procs on
-244 of them. Two-roll abilities, priced as one roll: 1.70, 6 procs on 73 lone units (Execute 4 on 37, Mocking Blow 0 on
-1 and Mongoose Bite 2 on 35), left out of the rate. Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 294
-isolated hits. Dropping the swapped stretches (5.8 active minutes, 3% of hits, in 1 run) moved the read from 1.75 to
-1.80. The paladin check, which sets no rate: lone white swings 2.95, 83 procs on 582 lone units, 9 wearers. Left out: 50
-of 76 runs in Cat or Bear Form. One run logged in two reports counts once. Reports from 2026-11-10 to 2026-11-22.
+1,566 procs on 17,309 rolling hits, 53 wearers, 57 runs, in the main hand: all hits 1.87 [1.71, 2.02]. The rate is all
+hits, which the one-hand white and specials rates agree with. One-hand white: 1.83 [1.61, 2.05], 595 procs on 6,735 lone
+units, 53 wearers. Specials: 1.90 [1.65, 2.14], 257 procs on 2,801 lone units, 37 wearers. Two-roll abilities, priced as
+one roll: 1.61, 23 procs on 295 lone units, left out of the rate. The paladin check sets no rate. It reads lone white
+swings 2.34 [2.06, 2.65], 238 procs on 2,108 lone units, 18 wearers. That is apart from all hits. Direct: window [-11,
+100] ms, median 0 ms, 98th percentile 1 ms, 842 isolated hits. Lone units are isolated on the hit's own target. Dropping
+the swapped stretches (48 active minutes, 8% of hits, in 3 runs) moved the read from 1.71 to 1.87. 3 runs logged in two
+reports count once. Left out: 119 of 177 runs in Cat or Bear Form. Reports from 2026-11-10 to 2026-12-02.
 
-| Class   | Wearers | Procs |  Hits |  PPM |
-| ------- | ------: | ----: | ----: | ---: |
-| Warrior |       4 |   363 | 4,065 | 1.85 |
-| Hunter  |      20 |   182 | 2,187 | 1.72 |
+| Class   | Wearers | Procs |   Hits |  PPM |
+| ------- | ------: | ----: | -----: | ---: |
+| Warrior |       8 | 1,019 | 11,173 | 1.89 |
+| Hunter  |      45 |   547 |  6,136 | 1.84 |
 
-Reports and fights: 1javmtD7nfNHYJZM 1-3; 2zXhygVYpkrMZGxT 12-15; 3HRN4JXQaDqGFAKp 1-2; 7gWZKLnBmty1cT3J 1;
-94fVcDCNBLztXh1k 1-12; 9pJCQk8gz1byGr64 1; FvqNn8XAhHD6M4pY 1-10, 13; HGn9XrYNPvwKtC1m 1-5; HJFN3LKMXkWm7rab 1-18;
-NR1k2zLFqKt7GXAD 6; RXDCK9PtZy3Jp2QA 1-3; VLmAcpbQxWf1CtaR 2-17; X47TDyBdAh2nQ6LK 1-10; YHXAcJxWG89pMFgf 1-9;
-bhyYq9HXd4xvAwtJ 1-13, 15; ghWq2C84BJj9bQHd 2-4; j3F9NHxqtagPYGkJ 1; jZtdhVaHckGN72L9 1-11; p7ATmV4HqZRdFwLX 19-22;
-pGBPWgMrL9KkQZRm 1-2; qcxrZQG46pzKRbfC 1; rDJL7nqX1VZHm9zk 1-8; tk86znZXxMCdwBKb 18; xjZknJqzfC82b3VA 1-9;
-xwrkGVNA2Z7Hq4fW 1; yVcJHz7DjAWKdv8T 1; zTbHr3BPvKxRCMZg 9.
+Reports and fights: 1dXDVmCn82Ky69rZ 1-3; 1javmtD7nfNHYJZM 1-15; 26dz1ZtycBv7rn9g 1-3; 2zXhygVYpkrMZGxT 12-15;
+3HRN4JXQaDqGFAKp 1-2; 4PF3YTaV1MrgnzNK 1-10; 4ky7qHGcVFP3QTaL 1; 7gWZKLnBmty1cT3J 1; 8D3YctJBwmCGjakT 1-8;
+8fxrKnvF9B37t6Aw 1-24; 94fVcDCNBLztXh1k 1-12; 9m7XbQA4dHhxMVkn 1-11; 9pJCQk8gz1byGr64 1-15; DzXw7yf3t9LVAnNk 1-2;
+FRwzvMCcZd6m8p4P 1-15; FTX6zYQCLktJ1g9r 1-10; FvqNn8XAhHD6M4pY 1-10, 13; GTFBw8tgWL6vjdaR 1; Gkaw4bQFJjhCxn8f 1-3;
+HGn9XrYNPvwKtC1m 1-5; HJFN3LKMXkWm7rab 1-32; LhRbKv1WV4FC27HQ 1-7; Mt3FbRQNLyWrdpJP 1; NR1k2zLFqKt7GXAD 6;
+NjrRBTmgdyAWn8bf 1-9; NwqCWrRgmDB4aFbY 1-8; Q8tqzB9DK163ZTNV 1-9; RXDCK9PtZy3Jp2QA 1-3; TC2VgjLz1JH6BGfR 1-4;
+TN6KZ7QaGPW4ykbJ 1-2; V6aLwv1zd3GZXg7W 1-13; VLmAcpbQxWf1CtaR 2-17; VTnJXm73prykCDWc 1-11; X47TDyBdAh2nQ6LK 1-10;
+YHXAcJxWG89pMFgf 1-9; Ywhyq2aV1NFz7mHd 1-13; ZAdpVTaCwmr76MJW 1-9, 11; aL29td7vjrZMQwPH 1-2; aLDvFhA1nGtXMqK2 1-38;
+bhyYq9HXd4xvAwtJ 1-13, 15; bzJdhZG4XVgAk3wn 1-2; gdhm4pQF1Xtv7N3R 1-2; gvnAQwDWXt1b7Nqm 1-5; j3F9NHxqtagPYGkJ 1-9;
+jQrA6XgfY24wxLzD 1-3, 5-6; jZtdhVaHckGN72L9 1-11; jkxqbcFanJ98Nz7D 1-9; nVDpbhPLgY7NtZJ6 1-13; pGBPWgMrL9KkQZRm 1-2;
+qcxrZQG46pzKRbfC 1; rDJL7nqX1VZHm9zk 1-8; tk86znZXxMCdwBKb 18-23, 25-27; tyh7xz2Z4wCX6KWA 1-8, 10-18; xjZknJqzfC82b3VA
+1-9; xwrkGVNA2Z7Hq4fW 1; yVcJHz7DjAWKdv8T 1-10; zTbHr3BPvKxRCMZg 9-20.
 
 ## Plaguefang (item 279876, spell 1309315): 2, measured
 
@@ -253,28 +275,37 @@ abilities, priced as one roll: 0.00, 0 procs on 1 lone unit. Direct: window [-11
 Reports and fights: 2qMm9WvRpzYx3GaB 1-2; 4hHBvakRnT7p1GVK 6-7; DmjBrYd7M9VZwCHF 14-22; YZkH8CA3wQxNc1hB 7;
 Ya9kKCWRwqjFpgz1 3-4; fMLcHzyZvt7QTCmg 1-9; nyAx3XNDVmYWGdrh 1-6; pNKJR39CwGnmXtbL 1; y6FZRHQnckD8YjAC 5.
 
-## Wraith Scythe (item 11920, spell 16414): 3.65, measured
+## Wraith Scythe (item 11920, spell 16414): 3.8, measured
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-12 to 2026-11-29 reports
 
-2,009 procs on 14,996 rolling hits, 12 wearers, 13 runs, in the main hand: all hits 3.65 [3.42, 3.85]. The rate is all
-hits, which the one-hand white and specials rates agree with. One-hand white: 3.29 [2.90, 3.82], 294 procs on 2,436 lone
-units, 7 wearers. Dual-wield white, which sets no rate: 2.92 [2.43, 3.07], 155 procs on 1,450 lone units, 5 wearers.
-Specials: 3.96 [3.45, 4.29], 218 procs on 1,501 lone units, 11 wearers; Revenge gives 84 procs on 616 of them. Two-roll
-abilities, priced as one roll: 3.96, 18 procs on 124 lone units (Execute 18 on 123 and Mongoose Bite 0 on 1), left out
-of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 453 isolated hits. Dropping the swapped
-stretches (69 active minutes, 10% of hits, in 3 runs) moved the read from 3.28 to 3.65. The paladin check, which sets no
-rate: lone white swings 4.01, 51 procs on 347 lone units, 5 wearers. Reports from 2026-11-14 to 2026-11-22.
+7,421 procs on 53,513 rolling hits, 30 wearers, 33 runs, in the main hand: all hits 3.78 [3.66, 3.91]. The rate is all
+hits, which the one-hand white and specials rates agree with. One-hand white: 3.48 [3.25, 3.71], 956 procs on 7,497 lone
+units, 14 wearers. Dual-wield white, which sets no rate: 3.19 [2.89, 3.43], 654 procs on 5,598 lone units, 16 wearers.
+Specials: 3.87 [3.61, 4.12], 751 procs on 5,292 lone units, 29 wearers. Two-roll abilities, priced as one roll: 4.19, 72
+procs on 469 lone units. By ability, that is Execute 72 on 468 and Mongoose Bite 0 on 1. Leave these out of the rate.
+The paladin check sets no rate. It reads lone white swings 4.26 [3.69, 5.05], 143 procs on 916 lone units, 12 wearers,
+not apart from all hits. Paladins in at that rate, on as many hits per lone unit as the other wearers', read 3.83.
+Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 1,555 isolated hits. Dropping the swapped stretches (88
+active minutes, 4% of hits, in 4 runs) moved the read from 3.63 to 3.78. One run logged in two reports counts once.
+Reports from 2026-11-14 to 2026-11-28.
+
+Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 3.69 [3.49, 3.87], 2,621
+procs, 15 wearers. The reports from then on 3.83 [3.71, 3.99], 4,800 procs, 15 wearers.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
-| Warrior |       9 | 1,599 | 12,067 | 3.61 |
-| Rogue   |       1 |   247 |  1,755 | 3.84 |
+| Warrior |      22 | 5,918 | 42,545 | 3.79 |
+| Rogue   |       6 | 1,340 |  9,795 | 3.73 |
 | Hunter  |       2 |   163 |  1,174 | 3.79 |
 
-Reports and fights: B6JLrnWKF9htyjv2 1; DZjKqdLXkBztYJTC 1; JChQqKVgLWykANRr 9-46; PtKXrwfj8zBHm2Gy 7-8;
-PtmYHjkDrqhdR9MA 1-6, 9-10; RBpWJ7zM9N3TDGQc 1; Ta4fLJj32kWzmXgw 1-29; XPgHryZdABkRDhwV 3; YnVFyQq3w28mr41R 1;
-ZQtv6AqYmdJFWwhy 7-8; h4gWnT3HLBbYzMcK 1; p1VPMyG8jgR6Ymc7 1-4; zxtbh1BmNVC8W2FH 10-14, 16-21.
+Reports and fights: 6dLVNKn81FrzQmyD 35-37; 7rZ3cMdWXHwK2vn6 1-15; B6JLrnWKF9htyjv2 1; ChAHD6rfYm23KJFd 3;
+DF8QypnPhWAVd9cH 2-3; DZjKqdLXkBztYJTC 1; GMHRf1kwvPmqp4ab 1-2; JChQqKVgLWykANRr 9-46; JmFMkvr9XtNQYL4j 1-2;
+L2h4GAwaZPJFMrgk 1-2; MXRYKVfwg78qNCLJ 1; PtKXrwfj8zBHm2Gy 7-8; PtmYHjkDrqhdR9MA 1-6, 9-10; QJkv3RGLCyNBzYxD 6-7;
+RBgAd2cK4LxmFtap 1-9; RBpWJ7zM9N3TDGQc 1; Ta4fLJj32kWzmXgw 1-29; TaCQNVZFp4MX67Yw 4-5; WT3Jd6tHr78YZD91 4;
+XPgHryZdABkRDhwV 3; XYpdqWNbcZ7aHhVg 4-5; YdDVQRfKq6kCTc2Z 2-3; YfKdMX7t9vxVjwgA 1-2; YnVFyQq3w28mr41R 1;
+ZQtv6AqYmdJFWwhy 7-8; ZbgJqNa4R9pfTr6n 1; cyHkNqh36TZWg4Vd 1-3, 5-6; h4gWnT3HLBbYzMcK 1; nGVxArJhwYQZF3KW 8-48, 51-53;
+p1VPMyG8jgR6Ymc7 1-4; tyknhgYAVvDjbJHN 1; zfY7WknARLxtXhJ8 3-4; zxtbh1BmNVC8W2FH 10-14, 16-21.
 
 ## Wyvern Tailspike (item 5752, spell 16400): 2.1, observed
 
@@ -313,22 +344,28 @@ wtJqpy9ThGxFz4nZ 1-2; yF1hGHxMnrPJK83T 1; ynGtWRk4cZX3TmYv 1.
 - Date: 2026-11-06 to 2026-11-21
 - Pull request: #1156
 
-The count is §Method on the hits EV-0155 finds rolling a weapon proc, run again over every wearer stream on disk for
-these weapons, with more wearers fetched on 2026-11-21. The same rolling hits, classes and forms are left out: paladins
-from every rate, druids in Cat or Bear Form, and the two-roll abilities with the procs around them. The intervals,
-lone-unit checks, swap drop and credit windows are this file's.
+Run §Method again on the hits EV-0155 finds rolling a weapon proc. This run covers every wearer stream on disk for these
+weapons, with more wearers fetched on 2026-11-21. Leave out the same rolling hits, classes and forms. These are paladins
+from every rate, druids in Cat or Bear Form, and the two-roll abilities with the procs around them. Take the intervals,
+lone-unit checks, swap drop and credit windows from this file.
 
-A rate is measured where a lone-unit rate of 50 or more procs (lone one-hand white swings or specials) overlaps the
-all-hits interval, and 5 or more wearers of more than one class give an all-hits interval within 10% of the rate either
-side. The rate is the all-hits rate rounded to the nearest 0.05. A lone-unit interval from under 5 wearers is a Poisson
+A rate is measured where both hold:
+
+- a lone-unit rate of 50 or more procs (lone one-hand white swings or specials) overlaps the all-hits interval.
+- 5 or more wearers of more than one class give an all-hits interval within 10% of the rate either side.
+
+Round the all-hits rate to the nearest 0.05 for the rate. A lone-unit interval from under 5 wearers is a Poisson
 interval.
 
-Each section's read by report date is the all-hits rate over the reports that start before 2026-11-18, from then to push
-114313, and after it.
+Read each section by report date. Take the all-hits rate over the reports that start before 2026-11-18, from then to
+push 114313, and after it.
 
-Scripts and inputs, in `forever-notices-1121`: `results.json`, the counts of `forever-sweep-auto/analyze.py` (version
-12, with the paladin check that sets no rate) run with `--items items.txt --census census_used.json`;
-`report.py`, the call per weapon (`rep_final.json`); and `dates.py`, the report dates (`dates_final.json`).
+Scripts and inputs, in `forever-notices-1121`:
+
+- `results.json`, the counts of `forever-sweep-auto/analyze.py` (version 12, with the paladin check that sets no rate)
+  run with `--items items.txt --census census_used.json`.
+- `report.py`, the call per weapon (`rep_final.json`).
+- `dates.py`, the report dates (`dates_final.json`).
 
 ## Count of the 2026-11-06 to 2026-11-22 reports
 
@@ -342,4 +379,33 @@ Scripts and inputs, in `forever-notices-1121`: `results.json`, the counts of `fo
 - Date: 2026-11-06 to 2026-11-22
 - Pull request: #1180
 
-The count is EV-0183 §Method, run on these weapons.
+On these weapons, run EV-0183 §Method.
+
+## Count of the 2026-11-12 to 2026-11-29 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights the Wraith Scythe section lists,
+  from every wearer stream on disk for it; 311 reports in all for the count, 33 of them for Wraith Scythe
+- Game build: 1.60.1.70888 to 1.60.1.71139 by report date (70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19
+  UTC, 71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU,
+  71139 from 2026-11-25 19:14 UTC in the US and the EU); 217 reports of the count start after hotfix push 114313
+  (2026-11-20 23:47 UTC), 25 of them for Wraith Scythe, and 120 after 2026-11-24 01:00 UTC, 16 of them for Wraith
+  Scythe. The sim's item database is 1.60.1.71139, push 114448; the hotfix each player ran is not recorded
+- Date: 2026-11-12 to 2026-11-29
+- Pull request: #1302
+
+On this weapon, run EV-0234 §Method.
+
+## Count of the 2026-11-05 to 2026-12-08 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights the Diabolic Skiver section
+  lists, from every wearer stream on disk for the count's 34 items; 4,282 reports in all for the count, 57 of them for
+  Diabolic Skiver
+- Game build: 1.60.1.70790 to 1.60.1.71309 by report date (70862 from 2026-11-07 04:43 UTC, 70888 from 2026-11-10 15:11
+  UTC in the US and 2026-11-11 02:19 UTC in the EU, 70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19 UTC,
+  71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139
+  from 2026-11-25 19:14 UTC in the US and the EU, 71309 from 2026-12-05 00:57 UTC); the hotfix each player ran is not
+  recorded
+- Date: 2026-11-05 to 2026-12-08
+- Pull request: #1543
+
+The count is EV-0136 §Count of the 2026-11-05 to 2026-12-08 reports, run on this weapon.

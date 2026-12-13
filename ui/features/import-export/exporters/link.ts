@@ -6,6 +6,7 @@ import { encodeLinkHash, LINK_CATEGORY_PARAM, LINK_DEFAULT_CATEGORIES } from '@s
 import { withoutStatFilters } from '@sim/state/stat_filter_sharing';
 import { arrayEquals } from '@sim/utils/collections';
 
+import { IMPORT_EXPORT_ICONS } from '../icons';
 import { selectedCategories } from './categories';
 import type { ExporterDefinition } from './types';
 
@@ -30,7 +31,8 @@ export const createLink = async (host: IndividualSimHost<any>, exportCategories?
 
 export const LINK_EXPORTER: ExporterDefinition = {
 	title: i18n.t('export.link.title'),
+	icon: IMPORT_EXPORT_ICONS.link,
 	selectCategories: true,
-	holdsLink: true,
+	singleLine: true,
 	getData: (host, categories) => createLink(host, selectedCategories(categories)),
 };

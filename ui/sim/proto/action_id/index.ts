@@ -11,8 +11,10 @@ import { buildWowheadTooltipDataset, wowheadEntityUrl, wowheadIconUrl, WowheadTo
 
 // Shieldsworn's talent id, the tag on the Shield Specialization mana its Holy Strike causes.
 const SHIELDSWORN_TAG = 1328544;
-// The tag on the mana a regen boost adds (manaRegenBoostTag in sim/core/mana.go); it names no source.
+// The tag on the mana a regen boost or an energize buff adds (manaRegenBoostTag in sim/core/mana.go). It names no source.
 const MANA_REGEN_BOOST_TAG = 99997;
+// The tag on a leech's heal on its caster (leechHealTag in sim/core/health.go).
+const LEECH_HEAL_TAG = 99996;
 // The Holy Shield hit a Shieldsworn Holy Strike casts, a spell of its own.
 const SHIELDSWORN_STRIKE_ID = 456544;
 // The Echo Unsealed Wrath stores for each seal that deals damage. A seal's hit that a used Echo casts is
@@ -150,6 +152,10 @@ export class ActionId {
 				baseName = i18n.t('settings_tab.other.incoming_hps.label');
 				iconUrl = 'https://wow.zamimg.com/images/wow/icons/large/spell_holy_renew.jpg';
 				break;
+			case OtherAction.OtherActionHealthRegen:
+				baseName = i18n.t('common.action_names.health_regen');
+				iconUrl = resourceTypeToIcon[ResourceType.ResourceTypeHealth];
+				break;
 			case OtherAction.OtherActionResourcePotion:
 				baseName = i18n.t('settings_tab.consumables.potions.resource');
 				iconUrl = 'https://wow.zamimg.com/images/wow/icons/large/inv_potion_76.jpg';
@@ -208,8 +214,8 @@ export class ActionId {
 	private cachedEqualityKeyIgnoringTag?: string;
 
 	// A string form of exactly what equals() compares, for use as a Map/Set key. Keep in step
-	// with equalsIgnoringTag below; toString() is not a substitute, as it reports only the
-	// first non-zero of itemId/spellId/otherId and drops randomSuffixId.
+	// with equalsIgnoringTag below. The toString() method is not a substitute, as it reports only
+	// the first non-zero of itemId/spellId/otherId and drops randomSuffixId.
 	equalityKey(): string {
 		return (this.cachedEqualityKey ??= `${this.equalityKeyIgnoringTag()}|${this.tag}`);
 	}
@@ -297,6 +303,11 @@ export class ActionId {
 		let tag = this.tag;
 		let unrankedName = false;
 
+		if (tag === LEECH_HEAL_TAG) {
+			name += ` (${i18n.t('common.action_tags.heal')})`;
+			tag = 0;
+		}
+
 		switch (baseName) {
 			case 'Minor Speed':
 				name = i18n.t('common.action_names.minor_run_speed');
@@ -380,11 +391,14 @@ export class ActionId {
 				}
 				break;
 			case 'Mutilate': {
-				// The cast is untagged; a strike it makes with one hand carries that hand's slot.
+				// The cast is untagged, and a strike it makes with one hand carries that hand's slot.
 				const label = tag == 0 ? i18n.t('common.action_tags.cast') : weaponHandName(tag);
 				if (label) name += ` (${label})`;
 				break;
 			}
+			case 'Execute':
+				if (tag == 1) name += ` (${i18n.t('common.action_tags.cast')})`;
+				break;
 			case 'Chain Lightning':
 			case 'Lightning Bolt':
 			case 'Lava Burst':
@@ -481,13 +495,6 @@ export class ActionId {
 				}
 				break;
 			case 'Devouring Plague':
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.dot')})`;
-					break;
-				} else if (tag == 2) {
-					name += ` (${i18n.t('common.action_tags.heal')})`;
-					break;
-				}
 				if (tag == 77486) {
 					name += ` (${i18n.t('common.action_tags.mastery')})`;
 					break;
@@ -711,7 +718,7 @@ export class ActionId {
 					name += ` (${hand})`;
 				} else if (this.itemId && tag === 1) {
 					// A consumable's damage to its user is tagged 1 and a cloud's ticks 2 (sim/common/shared/consumable_explosives.go).
-					// A stat consumable with more than one buff also tags its auras 1, 2, … (consumable_stats.go); none has more than one.
+					// A stat consumable with more than one buff also tags its auras 1, 2, … (consumable_stats.go), and none has more than one.
 					name += ` (${i18n.t('common.action_tags.self')})`;
 				} else if (this.itemId && tag === 2) {
 					name += ` (${i18n.t('common.action_tags.dot')})`;
@@ -855,12 +862,12 @@ export class ActionId {
 		return new ActionId({ otherId, tag });
 	}
 
-	static fromPetName(petName: string): ActionId {
+	static fromPetName(petName: string, iconUrl?: string): ActionId {
 		return (
 			petNameToActionId[petName] ||
 			new ActionId({
 				baseName: petName,
-				iconUrl: petNameToIcon[petName],
+				iconUrl: petNameToIcon[petName] ?? iconUrl,
 			})
 		);
 	}

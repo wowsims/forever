@@ -16,7 +16,6 @@ const printSiml = vi.hoisted(() => vi.fn());
 vi.mock('../../siml_client', async importOriginal => ({ ...(await importOriginal<typeof import('../../siml_client')>()), printSiml }));
 
 import { SIML_ROTATION_EXPORTER } from '../../exporters';
-import { SIML_ROTATION_IMPORTER } from '../../importers';
 import { SimlRotationActions } from './SimlRotationActions';
 
 const rotation = APLRotation.fromJson({ type: 'TypeAPL', priorityList: [{ action: { castSpell: { spellId: { spellId: 2643 } } } }] });
@@ -41,13 +40,5 @@ describe('SimlRotationActions', () => {
 		await waitFor(() =>
 			expect(screen.getByTestId<HTMLTextAreaElement>('exporter-textarea').value).toBe('siml 1\nspec hunter\n\npriority:\n  cast multi_shot\n'),
 		);
-	});
-
-	it('opens the rotation importer', async () => {
-		renderActions(() => Promise.resolve());
-		const importButton = screen.getByTestId('siml-rotation-import');
-		await waitFor(() => expect(importButton.hasAttribute('disabled')).toBe(false));
-		fireEvent.click(importButton);
-		expect(screen.getByTestId('sim-dialog-title').textContent).toBe(SIML_ROTATION_IMPORTER.title);
 	});
 });

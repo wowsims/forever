@@ -11,7 +11,7 @@ import (
 // What may go at the cursor: the statement's tokens up to the cursor read by a partial reader of the grammar
 // (SPEC.md §4), which stops where the tokens run out and says what it expected there.
 
-// What is expected at the cursor; t says which, and the other fields what it is about.
+// What is expected at the cursor. The field t says which, and the other fields what it is about.
 type want struct {
 	t       string
 	column0 bool     // line: the cursor is at the start of its line.
@@ -639,7 +639,7 @@ func (ix *schemaIndex) headKinds(head string) []*aplKind {
 	return out
 }
 
-// `head(subject).prop(args)`, after the head; unitWord is the unit prefix, "" for none.
+// `head(subject).prop(args)`, after the head. The unitWord is the unit prefix, "" for none.
 func (r *contextReader) accessor(head, unitWord string) {
 	r.take("(")
 	kinds := r.ix.headKinds(head)

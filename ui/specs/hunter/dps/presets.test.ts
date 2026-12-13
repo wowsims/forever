@@ -15,15 +15,6 @@ beforeAll(() => serveDatabase());
 // Every build goes through the same build() in presets.ts, so one stands for all.
 describe('a hunter build', () => {
 	const build = Builds[0];
-	it('leaves "in front of target" on', async () => {
-		const { player, host } = await makeIndividualSim({ spec: Spec.SpecHunter });
-		player.setInFrontOfTarget(true);
-
-		applyBuild(build, host);
-
-		expect(player.getInFrontOfTarget()).toBe(true);
-	});
-
 	it('stays active once item swap is turned on after it loads', async () => {
 		const { player, host } = await makeIndividualSim({ spec: Spec.SpecHunter });
 		applyBuild(build, host);

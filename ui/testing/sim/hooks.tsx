@@ -1,8 +1,4 @@
-import { SimHostProvider } from '@sim/context/SimHostContext';
 import { ActionId } from '@sim/proto/action_id';
-import { createSimStore } from '@sim/state/sim_store';
-import { render } from '@testing-library/react';
-import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 
 /** A filled ActionId as fill() returns one: same id fields, plus name and iconUrl. */
@@ -16,10 +12,4 @@ export const deferFill = () => {
 		return new Promise<ActionId>(resolve => resolvers.push(resolve));
 	});
 	return { spy, resolvers };
-};
-
-export const mountWithSimStore = (children: ReactNode) => {
-	const store = createSimStore();
-	const host = { sim: { store } } as never;
-	return { store, ...render(<SimHostProvider host={host}>{children}</SimHostProvider>) };
 };

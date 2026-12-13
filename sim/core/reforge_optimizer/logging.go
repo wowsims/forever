@@ -22,6 +22,7 @@ func logRequestInput(requestID uint64, request *proto.ReforgeOptimizeRequest) {
 	logProtoUnitStats(requestID, "    hard", settings.GetStatCaps())
 	logProtoUnitStats(requestID, "    undershoot", request.GetUndershootCaps())
 	logProtoUnitStats(requestID, "    breakpoints", settings.GetBreakpointLimits())
+	log.Printf("[reforgeOptimize:%d]   epChannels=%v", requestID, request.GetEpChannels())
 	log.Printf("[reforgeOptimize:%d]   weights preCap", requestID)
 	logProtoUnitStats(requestID, "    ", request.GetPreCapEpWeights())
 	for idx, softCap := range softCaps {

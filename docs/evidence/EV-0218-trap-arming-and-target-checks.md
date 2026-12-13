@@ -12,15 +12,19 @@
 
 ## Method
 
-One reading is one placement: from the hunter's cast of a trap's placement spell, which logs the trap's creation at the
-same timestamp, to the first event of that trap's effect. That is Explosive Trap's first hit that is not a tick, of any
-outcome; Immolation and Freezing Trap's first debuff or miss; Ice Trap's first debuff. Nothing counts past the next
-placement of the same trap or 60 s. The trap lies at the hunter's position on the cast.
+One reading is one placement. It starts at the hunter's cast of a trap's placement spell, which logs the trap's creation
+at the same timestamp. It ends at the first event of that trap's effect. That is Explosive Trap's first hit that is not
+a tick, of any outcome. For Immolation and Freezing Trap, it is the first debuff or miss. For Ice Trap, it is the first
+debuff. Count nothing past the next placement of the same trap or 60 s. The trap lies at the hunter's position on the
+cast.
 
-A placement counts only when the trap's first target was within 4 yards of the trap at the placement, by its last
-position logged at most 1.5 s before the cast, and had moved less than 1 yard by the hit. Such a trap waited on no
-target walking in, so its delay is the arming time and the wait for a check. Positions are the x and y logged on
-events. Hunters of every level count.
+Count a placement only when the trap's first target:
+
+- was within 4 yards of the trap at the placement, by its last position logged at most 1.5 s before the cast
+- had moved less than 1 yard by the hit
+
+Such a trap waited on no target walking in, so its delay is the arming time and the wait for a check. Positions are the
+x and y logged on events. Count hunters of every level.
 
 ## Delay to the first effect
 
@@ -34,8 +38,12 @@ events. Hunters of every level count.
 
 "Later window" is the share of the placements in the two windows that fall in the second. Within each window the
 delays spread evenly: the first's quartiles are 0.92, 1.02 and 1.12 s, the second's 1.30, 1.41 and 1.52 s. The target's
-distance from the trap changes little: 18.1% fall in the later window with the target 0 to 1 yard from it (323
-placements), 26.0% at 3 to 4 yards (1,982). Immolation Trap springs a check later more often than the other traps.
+distance from the trap changes little. The share in the later window is:
+
+- 18.1% with the target 0 to 1 yard from the trap (323 placements).
+- 26.0% at 3 to 4 yards (1,982).
+
+Immolation Trap springs a check later more often than the other traps.
 
 Reports (531):
 

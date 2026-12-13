@@ -65,5 +65,5 @@ export const settingsContentKey = keyedOnce((settings: SavedSettings) => {
 	]);
 });
 
-// The current settings run unnamed; every view calls them "Current settings".
+// The current settings run unnamed. Every view calls them "Current settings".
 export const settingsLabel = ({ isCurrent, name }: BulkPart): string => (isCurrent ? i18n.t('bulk_tab.results.current_settings') : name);

@@ -114,7 +114,7 @@ func (paladin *Paladin) applyAnticipation() {
 	spelldata.ParseStatic(&paladin.Character, spellData.Anticipation.Rank(paladin.Talents.Anticipation))
 }
 
-// Improved Righteous Fury - While Righteous Fury is active, all damage taken is reduced by 3/6/9%.
+// Improved Righteous Fury - While Righteous Fury is active, all damage taken is reduced by 4/8/12%.
 func (paladin *Paladin) applyImprovedRighteousFury() {
 	if paladin.Talents.ImprovedRighteousFury == 0 {
 		return
@@ -334,8 +334,8 @@ func (paladin *Paladin) applyShieldsworn() {
 }
 
 // Whether a Shieldsworn Holy Strike strikes with a shield, which is what lets it trigger anything.
-func (paladin *Paladin) strikesWithShield(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) bool {
-	return paladin.PseudoStats.CanBlock
+func (paladin *Paladin) strikesWithShield(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+	return spell.StrikesWithShield()
 }
 
 // The Holy Shield hit a Shieldsworn Holy Strike casts, which ShieldswornTriggered holds beside the

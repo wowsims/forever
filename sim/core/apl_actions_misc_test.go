@@ -24,7 +24,7 @@ func setupTwoTargetRotationSim(priorityList ...*proto.APLListItem) (*Simulation,
 	return sim, fw
 }
 
-// A Change Target to the unit already targeted is not ready; one to another unit is.
+// A Change Target to the unit already targeted is not ready. One to another unit is.
 func TestChangeTargetToCurrentTargetIsNotReady(t *testing.T) {
 	sim, fw := setupTwoTargetRotationSim(&proto.APLListItem{Action: changeTargetTo(0)}, &proto.APLListItem{Action: changeTargetTo(1)})
 

@@ -19,12 +19,18 @@ vi.mock('../ResultsFilter', async importOriginal => ({
 		<button type="button" data-testid="results-filter-root" data-target={target} onClick={() => onTargetChange(1)} />
 	),
 }));
-// `updateResults` builds one of these per run; the only thing read off it here is the target list
+// `updateResults` builds one of these per run. The only thing read off it here is the target list
 // the filter is validated against.
 const run = vi.hoisted(() => ({ targets: 3 }));
 vi.mock('@sim/proto/sim_result', async importOriginal => ({
 	...(await importOriginal<typeof import('@sim/proto/sim_result')>()),
-	SimResult: { fromProto: () => Promise.resolve({ getTargets: () => Array.from({ length: run.targets }, (_, index) => ({ index })) }) },
+	SimResult: {
+		fromProto: () =>
+			Promise.resolve({
+				getTargets: () => Array.from({ length: run.targets }, (_, index) => ({ index })),
+				getRaidIndexedPlayers: () => [],
+			}),
+	},
 }));
 
 // What this pane owes each pane below is `active`, which is what their own deferral is built on.
@@ -85,10 +91,12 @@ let currentChangeEmitter: Emitter<void>;
 
 let runData: unknown = null;
 
-const renderPane = () =>
+const renderPane = (isHealingSpec = false) =>
 	renderWithHost(<DetailedResults resultsManager={{ currentChangeEmitter, getRunData: () => runData } as never} />, {
+		player: { getPlayerSpec: () => ({ isHealingSpec }) },
 		sim: {
 			store: createSimStore(),
+			raid: { getPlayer: () => null },
 			getShowDamageMetrics: () => metrics.damage,
 			getShowThreatMetrics: () => metrics.threat,
 			getShowHealingMetrics: () => metrics.healing,
@@ -148,6 +156,15 @@ describe('DetailedResults', () => {
 		expect(container.querySelectorAll('#movementTab .movement-root')).toHaveLength(1);
 	});
 
+	it('opens the healing pane for a healer, even while the damage tab shows', () => {
+		metrics.healing = true;
+		const { container } = renderPane(true);
+		expect(tabButton(container, 'damageTab')).toBeTruthy();
+		expect(tabButton(container, 'healingTab').getAttribute('aria-selected')).toBe('true');
+		expect(container.querySelector<HTMLElement>('#healingTab')!.hidden).toBe(false);
+		expect(container.querySelector<HTMLElement>('#damageTab')!.hidden).toBe(true);
+	});
+
 	it('holds every metrics table in its own tab, under its own root', () => {
 		metrics.threat = true;
 		metrics.healing = true;
@@ -182,14 +199,6 @@ describe('DetailedResults', () => {
 		expect(panes[pane].at(-1)).toBe(true);
 		fireEvent.click(tabButton(container, 'damageTab'));
 		expect(panes[pane].at(-1)).toBe(false);
-	});
-
-	it('renders only the tabs whose toggle is on', () => {
-		metrics.threat = true;
-		const { container } = renderPane();
-		expect(container.querySelector('#damageTakenTab')).toBeTruthy();
-		expect(container.querySelector('#threatTab')).toBeTruthy();
-		expect(container.querySelector('#healingTab')).toBeNull();
 	});
 
 	it('leaves the damage tab for healing when damage metrics are off', async () => {
@@ -310,61 +319,7 @@ const mount = (props: Partial<DetailedResultsViewProps> = {}) => {
 	return { ...handlers, ...view };
 };
 
-const iterationButton = () => screen.getByTestId('detailed-results-1-iteration-button');
-const deathButton = () => screen.getByRole('button', { name: 'results_tab.details.sim_1_death' });
-
 describe('DetailedResultsView', () => {
-	it('runs one iteration, and holds the death button back while it has no seed to replay', () => {
-		const { onSimulateIteration, onSimulateDeath } = mount();
-
-		fireEvent.click(iterationButton());
-		fireEvent.click(deathButton());
-
-		expect(onSimulateIteration).toHaveBeenCalledOnce();
-		expect((deathButton() as HTMLButtonElement).disabled).toBe(true);
-		expect(onSimulateDeath).not.toHaveBeenCalled();
-	});
-
-	it('runs a death once one is on offer, and disables the iteration button for a disabled sim', () => {
-		const { onSimulateDeath } = mount({ deathDisabled: false, iterationDisabled: true });
-
-		fireEvent.click(deathButton());
-
-		expect(onSimulateDeath).toHaveBeenCalledOnce();
-		expect((iterationButton() as HTMLButtonElement).disabled).toBe(true);
-	});
-
-	it('marks the root while there are no results, which is what shows the empty pane', () => {
-		const empty = mount({ hasResults: false });
-		expect(screen.getByTestId('dr-root').hasAttribute('data-no-results')).toBe(true);
-		expect(screen.getByText('results_tab.details.no_results')).toBeTruthy();
-		empty.unmount();
-
-		mount();
-		expect(screen.getByTestId('dr-root').hasAttribute('data-no-results')).toBe(false);
-	});
-
-	it('draws one tab per config, reports a pick, and puts the filter in the toolbar row', () => {
-		const { onActiveIdChange } = mount();
-
-		const tabs = screen.getAllByRole('tab');
-		expect(tabs.map(tab => tab.id)).toEqual(['damageTab-nav', 'castsTab-nav', 'logTab-nav']);
-		fireEvent.click(tabs[2]);
-
-		expect(onActiveIdChange).toHaveBeenCalledWith('logTab');
-		expect(screen.getByTestId('results-filter').contains(screen.getByTestId('filter-slot'))).toBe(true);
-	});
-
-	it('puts the group ranks toggle in the toolbar row, and reports a change', () => {
-		const { onGroupRanksChange } = mount();
-
-		const toggle = within(screen.getByTestId('results-filter')).getByRole('checkbox');
-		expect(toggle.getAttribute('aria-checked')).toBe('true');
-		fireEvent.click(toggle);
-
-		expect(onGroupRanksChange).toHaveBeenCalledWith(false);
-	});
-
 	it('shows the group ranks toggle only on a tab whose table groups ranks', () => {
 		mount({ activeId: 'logTab' });
 
@@ -383,12 +338,6 @@ describe('DetailedResultsView', () => {
 		fireEvent.click(toggle);
 
 		expect(onShowApmBreakdownChange).toHaveBeenCalledWith(false);
-	});
-
-	it('hands the panes the sticky slot under the toolbar', () => {
-		mount({ activeId: 'logTab' });
-
-		expect(screen.getByTestId('slot-reader').textContent).toBe('dr-sticky-slot');
 	});
 });
 

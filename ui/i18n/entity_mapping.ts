@@ -3,6 +3,7 @@ import {
 	ArmorType,
 	Class,
 	CreatureFamily,
+	ItemQuality,
 	ItemSlot,
 	MobType,
 	Profession,
@@ -36,6 +37,7 @@ export const statI18nKeys: Record<Stat, string> = {
 	[Stat.StatBonusArmor]: 'bonus_armor',
 	[Stat.StatArmorNoMods]: 'armor_no_mods',
 	[Stat.StatHealth]: 'health',
+	[Stat.StatHP5]: 'hp5',
 	[Stat.StatMana]: 'mana',
 	[Stat.StatMP5]: 'mp5',
 	[Stat.StatHealingPower]: 'healing_power',
@@ -97,6 +99,7 @@ export const protoStatNameI18nKeys: Record<string, string> = {
 	['BonusArmor']: 'bonus_armor',
 	['ArmorNoMods']: 'armor_no_mods',
 	['Health']: 'health',
+	['HP5']: 'hp5',
 	['Mana']: 'mana',
 	['MP5']: 'mp5',
 	['PhysicalHitPercent']: 'melee_hit',
@@ -283,6 +286,7 @@ export const creatureFamilyI18nKeys: Record<CreatureFamily, string> = {
 	[CreatureFamily.CreatureFamilyDwarf]: 'dwarf',
 	[CreatureFamily.CreatureFamilyDinosaur]: 'dinosaur',
 	[CreatureFamily.CreatureFamilySerpentine]: 'serpentine',
+	[CreatureFamily.CreatureFamilyElf]: 'elf',
 };
 
 export const areaTypeI18nKeys: Record<AreaType, string> = {
@@ -297,6 +301,13 @@ export const areaTypeI18nKeys: Record<AreaType, string> = {
 	[AreaType.AreaTypeCavernous]: 'cavernous',
 	[AreaType.AreaTypeVolcanic]: 'volcanic',
 	[AreaType.AreaTypeStrongholdsCities]: 'strongholds_cities',
+	[AreaType.AreaTypeDay]: 'day',
+	[AreaType.AreaTypeNight]: 'night',
+	[AreaType.AreaTypeWater]: 'water',
+	[AreaType.AreaTypeSpring]: 'spring',
+	[AreaType.AreaTypeSummer]: 'summer',
+	[AreaType.AreaTypeAutumn]: 'autumn',
+	[AreaType.AreaTypeWinter]: 'winter',
 };
 
 export const raceI18nKeys: Record<Race, string> = {
@@ -337,6 +348,14 @@ export const sourceFilterI18nKeys: Record<SourceFilterOption, string> = {
 	[SourceFilterOption.SourcePvp]: 'pvp',
 	[SourceFilterOption.SourceDungeon]: 'dungeon',
 	[SourceFilterOption.SourceRaid]: 'raid',
+};
+
+// The qualities the gear filter offers.
+export const itemQualityI18nKeys: Partial<Record<ItemQuality, string>> = {
+	[ItemQuality.ItemQualityUncommon]: 'uncommon',
+	[ItemQuality.ItemQualityRare]: 'rare',
+	[ItemQuality.ItemQualityEpic]: 'epic',
+	[ItemQuality.ItemQualityLegendary]: 'legendary',
 };
 
 export const raidFilterI18nKeys: Record<RaidFilterOption, string> = {
@@ -473,6 +492,8 @@ export const getRaceI18nKey = (race: Race): string => raceI18nKeys[race] || Race
 export const getProfessionI18nKey = (profession: Profession): string => professionI18nKeys[profession] || Profession[profession].toLowerCase();
 
 export const getSourceFilterI18nKey = (source: SourceFilterOption): string => sourceFilterI18nKeys[source] || SourceFilterOption[source].toLowerCase();
+
+export const getItemQualityI18nKey = (quality: ItemQuality): string => itemQualityI18nKeys[quality] || ItemQuality[quality].toLowerCase();
 
 export const getRaidFilterI18nKey = (raid: RaidFilterOption): string => raidFilterI18nKeys[raid] || RaidFilterOption[raid].toLowerCase();
 

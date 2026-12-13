@@ -2,10 +2,9 @@ import { GearChangeIcon } from '@features/gear/components/GearChangeIcon';
 import { ItemDetailCell } from '@features/gear/components/ItemCell';
 import { ResultReferenceDiff } from '@features/results/components/ResultMetricList';
 import { ResultMetricValue } from '@features/results/components/ResultMetricValue';
-import { ItemSpec } from '@generated/proto/common';
 import i18n from '@i18n/config';
+import { translateSlotName } from '@i18n/localization';
 import type { BulkRankedResult, BulkResults } from '@sim/bulk/types';
-import { getBulkPlayerCanDualWield } from '@sim/bulk/utils';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import type { TalentsConfig } from '@sim/talents/config';
@@ -23,10 +22,11 @@ import { gearSetupLabel } from '../../model/builds/gear_setups';
 import { rotationLabel } from '../../model/builds/rotations';
 import { settingsLabel } from '../../model/builds/settings_entries';
 import { talentsLabel } from '../../model/builds/talents';
-import { getSwappableItemSlotPair, itemSpecPairsEqualUnordered } from '../../model/gear/swappable_slots';
+import { itemSlotUnchanged } from '../../model/gear/swappable_slots';
 import { changedEnchantLabels } from '../../model/results/compare';
 import { formatBulkDps } from '../../model/results/format';
 import { type BulkEquipped, bulkResultKey, equipBulkResult } from '../../model/results/results';
+import { rowIterations } from '../../model/results/tie_chains';
 import { BulkEnchantsDiffer } from '../BulkEnchantsDiffer';
 import { BulkSetupLabel, type BulkSetupLabels, BulkSetupLines, bulkSetupText } from '../BulkSetupLabel';
 import { BulkTalentsGrid, bulkTalentsText } from '../BulkTalentsGrid';
@@ -34,7 +34,7 @@ import { BulkTalentsGrid, bulkTalentsText } from '../BulkTalentsGrid';
 export interface BulkResultRowViewProps {
 	showDamage: boolean;
 	avg: number;
-	/** The 95% confidence interval of this row's own mean; zero leaves it out. */
+	/** The 95% confidence interval of this row's own mean. Zero leaves it out. */
 	plusMinus: number;
 	/** The current gear's row: named so, with no delta and no Equip. */
 	isBase: boolean;
@@ -42,15 +42,15 @@ export interface BulkResultRowViewProps {
 	isReference?: boolean;
 	delta: DeltaText;
 	significance: string;
-	/** The row's gear setup as its pill label, "Current gear" on a Builds batch's current gear row; none in Gear mode. */
+	/** The row's gear setup as its pill label, "Current gear" on a Builds batch's current gear row, or none in Gear mode. */
 	gearSetup?: string | null;
-	/** The gear setup's enchants that differ from its gear set's own, each as "Slot: Enchant"; empty shows no count. */
+	/** The gear setup's enchants that differ from its gear set's own, each as "Slot: Enchant". An empty list shows no count. */
 	enchants?: readonly string[];
-	/** The row's talent setup, with its talents in the label's tooltip; none in Gear mode. */
+	/** The row's talent setup, with its talents in the label's tooltip, or none in Gear mode. */
 	talents?: { label: string; talentsString: string; config: TalentsConfig<any> } | null;
-	/** The row's rotation; none in Gear mode. */
+	/** The row's rotation, or none in Gear mode. */
 	rotation?: { label: string } | null;
-	/** The row's settings; none in Gear mode. */
+	/** The row's settings, or none in Gear mode. */
 	settings?: { label: string } | null;
 	/** A named bundle's row: its name shows in place of the four parts, which its tooltip lists. */
 	bundle?: string | null;
@@ -214,20 +214,27 @@ export const BulkResultRow = ({ result, results, beforeGroup, onActivateTab }: B
 	const { damage: showDamage } = useDisplayMetrics(host.sim);
 	const { originalGearResults: baseResult, currentGear, iterations } = results;
 
-	// Deliberately the UNPAIRED error: it describes this row's own mean; tie grouping uses the much tighter paired error of
-	// the difference between rows.
-	const plusMinusDps = stDevToConf95(result.dpsMetrics.stdev, iterations);
+	// Deliberately the UNPAIRED error: it describes this row's own mean. Tie grouping uses the much tighter paired error
+	// of the difference between rows.
+	const plusMinusDps = stDevToConf95(result.dpsMetrics.stdev, rowIterations(result, iterations));
 	const isReference = bulkResultKey(result) === bulkResultKey(baseResult);
 	const isBaseResult = isReference && results.referenceIsCurrent;
 	const gearUnchanged = !isBaseResult && result.gear.equals(currentGear);
 
-	const test = zTest(iterations, result.dpsMetrics.avg, result.dpsMetrics.stdev, iterations, baseResult.dpsMetrics.avg, baseResult.dpsMetrics.stdev);
+	const test = zTest(
+		rowIterations(result, iterations),
+		result.dpsMetrics.avg,
+		result.dpsMetrics.stdev,
+		rowIterations(baseResult, iterations),
+		baseResult.dpsMetrics.avg,
+		baseResult.dpsMetrics.stdev,
+	);
 	const delta = formatDeltaText(baseResult.dpsMetrics.avg, result.dpsMetrics.avg, 2, undefined, !test.isDiff, true);
 
-	const canDualWield = getBulkPlayerCanDualWield(host.player);
 	const resultAsSpec = result.gear.asSpec();
 	const originalEquipmentSpec = currentGear.asSpec();
-	// Gear-mode rows carry no settings; a Builds row names all four parts of its build, shared with every other row or not.
+	// Gear-mode rows carry no settings. A Builds row names all four parts of its build, shared with every other row or
+	// not.
 	const builds = result.settings !== null;
 
 	return (
@@ -262,34 +269,32 @@ export const BulkResultRow = ({ result, results, beforeGroup, onActivateTab }: B
 			}}>
 			{!isBaseResult &&
 				resultAsSpec.items.map((spec, idx) => {
-					const swappableItemSlotPair = getSwappableItemSlotPair(idx, canDualWield);
-					const itemChanged = swappableItemSlotPair
-						? !itemSpecPairsEqualUnordered(resultAsSpec.items, originalEquipmentSpec.items, swappableItemSlotPair)
-						: !ItemSpec.equals(spec, originalEquipmentSpec.items[idx]);
+					if (itemSlotUnchanged(resultAsSpec.items, originalEquipmentSpec.items, idx)) return null;
 
-					// The same item with a different enchant shows the compact change icon (enchant marker); a new
+					// The same item with a different enchant shows the compact change icon (enchant marker). A new
 					// item appearing at all already says the slot changed.
-					if (itemChanged && spec.id !== 0 && spec.id === originalEquipmentSpec.items[idx]?.id) {
-						return (
-							<div key={idx} className="ui-bulk-result-item ui-bulk-item-cell" data-testid="bulk-result-item">
-								<GearChangeIcon
-									slot={idx}
-									item={host.sim.db.lookupItemSpec(spec) ?? undefined}
-									previousItem={currentGear.getEquippedItem(idx) ?? undefined}
-									showEnchant
-								/>
-							</div>
-						);
-					}
-
+					const sameItem = spec.id !== 0 && spec.id === originalEquipmentSpec.items[idx]?.id;
 					return (
-						<ItemDetailCell
-							key={idx}
-							testId="bulk-result-item"
-							className="ui-bulk-result-item ui-bulk-item-cell mb-0 p-0 [&_.ui-item-picker-labels-container]:hidden"
-							slot={idx}
-							item={itemChanged && spec.id !== 0 ? host.sim.db.lookupItemSpec(spec) : null}
-						/>
+						<div key={idx} className="flex w-16 flex-col items-center gap-1">
+							{sameItem ? (
+								<div className="ui-bulk-result-item ui-bulk-item-cell" data-testid="bulk-result-item">
+									<GearChangeIcon
+										slot={idx}
+										item={host.sim.db.lookupItemSpec(spec) ?? undefined}
+										previousItem={currentGear.getEquippedItem(idx) ?? undefined}
+										showEnchant
+									/>
+								</div>
+							) : (
+								<ItemDetailCell
+									testId="bulk-result-item"
+									className="ui-bulk-result-item ui-bulk-item-cell mb-0 p-0 [&_.ui-item-picker-labels-container]:hidden"
+									slot={idx}
+									item={spec.id !== 0 ? host.sim.db.lookupItemSpec(spec) : null}
+								/>
+							)}
+							<span className="max-w-full truncate text-xs text-muted">{translateSlotName(idx)}</span>
+						</div>
 					);
 				})}
 		</BulkResultRowView>

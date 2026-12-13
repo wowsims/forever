@@ -25,6 +25,7 @@ export const settingsPresets = (presets: SpecPresets, host: IndividualSimHost<an
 			reactionTimeMs: settings.playerOptions?.reactionTimeMs,
 			reactionTimeMaxMs: settings.playerOptions?.reactionTimeMaxMs,
 			channelClipDelayMs: settings.playerOptions?.channelClipDelayMs,
+			channelClipDelayMaxMs: settings.playerOptions?.channelClipDelayMaxMs,
 			inFrontOfTarget: settings.playerOptions?.inFrontOfTarget,
 			enableItemSwap: settings.playerOptions?.enableItemSwap,
 			itemSwap: settings.playerOptions?.itemSwap,

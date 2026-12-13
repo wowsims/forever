@@ -77,14 +77,34 @@ func (paladin *Paladin) applyConviction() {
 		return
 	}
 
-	spelldata.ParseStatic(&paladin.Character, spellData.Conviction.Rank(paladin.Talents.Conviction))
+	rank := spellData.Conviction.Rank(paladin.Talents.Conviction)
+	spelldata.ParseStatic(&paladin.Character, rank)
+
+	// In game the crit misses the paladin's ranged attacks (EV-0249).
+	// https://github.com/ClassicWoWCommunity/forever-bugs/issues/643
+	// TODO: Remove once that bug is fixed in game.
+	effect := rank.EffectN(1)
+	_, scope := spelldata.WeaponScope(rank, effect)
+	noRangedCrit := paladin.AddDynamicMod(core.SpellModConfig{
+		Kind:       core.SpellMod_BonusCrit_Percent,
+		ClassMask:  SpellMaskHammerOfWrath | SpellMaskJudgementOfRighteousness | SpellMaskJudgementOfFury,
+		FloatValue: -effect.BaseValue(),
+	})
+	// The crit holds only while a melee weapon is equipped, so the mod follows the same weapon.
+	paladin.NewEquipGate(scope.Equip(), func(_ *core.Simulation, level float64) {
+		if level > 0 {
+			noRangedCrit.Activate()
+		} else {
+			noRangedCrit.Deactivate()
+		}
+	}).SetLevel(nil, 1)
 }
 
 // Vindication - Gives your damaging melee attacks a chance to reduce the target's Attack Power by
 // 68/136/204 for 30 sec.
 //
 // No rate in game files. In game it is 5 procs a minute (EV-0062). Melee specials roll the
-// same chance (EV-0156); the talent's proc mask also hears them.
+// same chance (EV-0156). The talent's proc mask also hears them.
 const vindicationPPM = 5
 
 func (paladin *Paladin) applyVindication() {
@@ -125,7 +145,9 @@ func (paladin *Paladin) applyVindication() {
 // Judgement fires no on-cast callbacks, so the trigger hears the judgement the seal unleashes: one
 // per Judgement, and it refunds whether or not that judgement lands.
 //
-// Refund and the seal's percent cost cut in EV-0063.
+// The refund is the share of what the seal costs after Benediction's cut (EV-0063). Counting the
+// seal's other cost cuts too, and reading the cost at the Judgement instead of at the seal's cast,
+// is the model.
 func (paladin *Paladin) applySanctifiedJudgement() {
 	if paladin.Talents.SanctifiedJudgement == 0 {
 		return
@@ -143,8 +165,7 @@ func (paladin *Paladin) applySanctifiedJudgement() {
 		TriggerImmediately: true,
 		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			if seal := paladin.activeSeal(); seal != nil {
-				cost := seal.spell.Cost
-				paladin.AddMana(sim, float64(cost.BaseCost)*(2-cost.PercentModifier)*refund, manaMetrics)
+				paladin.AddMana(sim, seal.spell.Cost.GetCurrentCost()*refund, manaMetrics)
 			}
 		},
 	})
@@ -271,7 +292,7 @@ func (paladin *Paladin) applyVengeance() {
 
 	// The stack a crit adds comes after every proc of that same hit: the stack queues behind them from
 	// its own deferred handler. A critical swing's Seal of Righteousness or Seal of Fury hit is priced
-	// on the stacks from before the crit (EV-0224); Seal of Command, a used Echo and Judgement of
+	// on the stacks from before the crit (EV-0224). Seal of Command, a used Echo and Judgement of
 	// Light's heal follow the same order unmeasured.
 	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.Vengeance.Rank(paladin.Talents.Vengeance), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 		sim.RunAfterCurrentEvent(func(sim *core.Simulation) {
@@ -288,6 +309,7 @@ func (paladin *Paladin) applyVengeance() {
 
 // Champion of the Light - Increases your spell damage by up to 12/24/36/48/60% of your Intellect, and
 // reduces the cast time of your Hammer of Wrath by 0.2/0.4/0.6/0.8/1.0 sec.
+// Share measurement in EV-0266.
 func (paladin *Paladin) applyChampionOfTheLight() {
 	if paladin.Talents.ChampionOfTheLight == 0 {
 		return

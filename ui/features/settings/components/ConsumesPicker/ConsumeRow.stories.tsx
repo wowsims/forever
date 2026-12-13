@@ -7,31 +7,31 @@ import { ConsumeRowView } from './ConsumeRow';
 
 const FLASKS = [
 	{ value: 0, tooltip: 'No Flask' },
-	{ value: 1, icon: storyIcon('inv_potion_62', 'Flask of the Titans', 'item', 13510), tooltip: 'Flask of the Titans' },
-	{ value: 2, icon: storyIcon('inv_potion_41', 'Flask of Supreme Power', 'item', 13512), tooltip: 'Flask of Supreme Power' },
+	{ value: 1, icon: storyIcon('inv_potion_62', 'Flask of the Titans', 'item', 13510) },
+	{ value: 2, icon: storyIcon('inv_potion_41', 'Flask of Supreme Power', 'item', 13512) },
 ];
 
 const CRIT_ELIXIRS = [
 	{ value: 0, tooltip: 'None' },
-	{ value: 1, icon: storyIcon('inv_potion_32', 'Elixir of the Mongoose', 'item', 13452), tooltip: 'Elixir of the Mongoose' },
-	{ value: 2, icon: storyIcon('inv_potion_160', 'Elixir of the Grizzly', 'item', 250351), tooltip: 'Elixir of the Grizzly' },
+	{ value: 1, icon: storyIcon('inv_potion_32', 'Elixir of the Mongoose', 'item', 13452) },
+	{ value: 2, icon: storyIcon('inv_potion_160', 'Elixir of the Grizzly', 'item', 250351) },
 ];
 
 const STRENGTH_ELIXIRS = [
 	{ value: 0, tooltip: 'None' },
-	{ value: 1, icon: storyIcon('inv_potion_161', 'Elixir of Ferocity', 'item', 250350), tooltip: 'Elixir of Ferocity' },
-	{ value: 2, icon: storyIcon('inv_misc_monsterscales_11', 'Juju Power', 'item', 12451), tooltip: 'Juju Power' },
+	{ value: 1, icon: storyIcon('inv_potion_161', 'Elixir of Ferocity', 'item', 250350) },
+	{ value: 2, icon: storyIcon('inv_misc_monsterscales_11', 'Juju Power', 'item', 12451) },
 ];
 
 const AGILITY_ELIXIRS = [
 	{ value: 0, tooltip: 'None' },
-	{ value: 1, icon: storyIcon('inv_potion_94', 'Elixir of Greater Agility', 'item', 9187), tooltip: 'Elixir of Greater Agility' },
+	{ value: 1, icon: storyIcon('inv_potion_94', 'Elixir of Greater Agility', 'item', 9187) },
 ];
 
 const INTELLECT_SCROLLS = [
 	{ value: 0, tooltip: 'None' },
-	{ value: 1, icon: storyIcon('inv_scroll_01', 'Scroll of Intellect IV', 'item', 10308), tooltip: 'Scroll of Intellect IV' },
-	{ value: 2, icon: storyIcon('inv_scroll_01', 'Scroll of Intellect III', 'item', 4419), tooltip: 'Scroll of Intellect III' },
+	{ value: 1, icon: storyIcon('inv_scroll_01', 'Scroll of Intellect IV', 'item', 10308) },
+	{ value: 2, icon: storyIcon('inv_scroll_01', 'Scroll of Intellect III', 'item', 4419) },
 ];
 
 const meta = {
@@ -57,7 +57,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The flask and one pick per elixir group; Elixir of Ferocity loses its Agility to the Mongoose, so its badge shows on a lit swatch. */
+/** The flask and one pick per elixir group. Elixir of Ferocity loses its Agility to the Mongoose, so its badge shows on a lit swatch. */
 export const Default: Story = {};
 
 /** Swatches that wrap onto a second line leave the caption level with the first. */
@@ -96,7 +96,7 @@ export const Overwritten: Story = {
 	},
 };
 
-/** One pick per scroll line; a scroll a raid buff of its stat that is on matches is dimmed with a badge naming it. */
+/** One pick per scroll line. A scroll a raid buff of its stat that is on matches is dimmed with a badge naming it. */
 export const Scrolls: Story = {
 	args: {
 		label: 'Scrolls',

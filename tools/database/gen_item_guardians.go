@@ -57,7 +57,7 @@ func itemSummons(instance *dbc.DBC, db *WowDatabase, byHand func(int32) bool) []
 				spellID:  int32(effect.SpellID),
 				summonID: summonID,
 				creature: int32(summon.EffectMiscValues[0]),
-				count:    max(1, int(summon.EffectBasePoints)),
+				count:    summonCount(summon),
 				byHand:   byHand(id),
 			})
 		}
@@ -65,16 +65,49 @@ func itemSummons(instance *dbc.DBC, db *WowDatabase, byHand func(int32) bool) []
 	return summons
 }
 
-// The spell's E_SUMMON, or that of a spell it triggers, with the spell that carries it.
+// The spell's E_SUMMON, or that of a spell it triggers or summons by script, with the spell that carries it.
 func summonOf(instance *dbc.DBC, spellID int) (int32, dbc.SpellEffect, bool) {
-	for _, id := range append([]int{spellID}, spellTriggers(instance, spellID)...) {
-		for _, effect := range instance.SpellEffects[id] {
-			if effect.EffectType == dbcenums.E_SUMMON && len(effect.EffectMiscValues) > 1 {
-				return int32(id), effect, true
-			}
+	ids := append([]int{spellID}, spellTriggers(instance, spellID)...)
+	if scripted := scriptedSummon(instance, spellID); scripted != 0 {
+		ids = append(ids, scripted)
+	}
+	for _, id := range ids {
+		if effect, ok := summonEffectOf(instance, id); ok {
+			return int32(id), effect, true
 		}
 	}
 	return 0, dbc.SpellEffect{}, false
+}
+
+func summonEffectOf(instance *dbc.DBC, spellID int) (dbc.SpellEffect, bool) {
+	for _, effect := range instance.SpellEffects[spellID] {
+		if effect.EffectType == dbcenums.E_SUMMON && len(effect.EffectMiscValues) > 1 {
+			return effect, true
+		}
+	}
+	return dbc.SpellEffect{}, false
+}
+
+// The summon a spell of dummies only casts by script: the one spell its tooltip names, where that spell summons, as
+// Gnomish Battle Chicken's 23133 names 13166. 0 for any other spell.
+func scriptedSummon(instance *dbc.DBC, spellID int) int {
+	refs := spelldata.Find(int32(spellID)).RefIDs
+	if len(refs) != 1 || !onlyDummies(instance.SpellEffects[spellID]) {
+		return 0
+	}
+	if _, ok := summonEffectOf(instance, int(refs[0])); !ok {
+		return 0
+	}
+	return int(refs[0])
+}
+
+func onlyDummies(effects map[int]dbc.SpellEffect) bool {
+	for _, effect := range effects {
+		if effect.EffectType != dbcenums.E_DUMMY {
+			return false
+		}
+	}
+	return len(effects) > 0
 }
 
 // The spells the spell's effects trigger, in effect order.
@@ -90,6 +123,13 @@ func spellTriggers(instance *dbc.DBC, spellID int) []int {
 
 func summonsIntoTotemSlot(summon dbc.SpellEffect) bool {
 	return slices.Contains(totemSlotSummonProperties, int32(summon.EffectMiscValues[1]))
+}
+
+func summonCount(summon dbc.SpellEffect) int {
+	if slices.Contains(spelldata.HealthSummonProperties, int32(summon.EffectMiscValues[1])) {
+		return 1
+	}
+	return max(1, int(summon.EffectBasePoints))
 }
 
 // Writes item_guardians_auto_gen.go. Every summon whose creature forever.GuardianCreatures does not hold,

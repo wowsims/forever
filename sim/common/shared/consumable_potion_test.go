@@ -138,7 +138,7 @@ func gainedBy(caster *testCaster, itemID int32) float64 {
 }
 
 // Major Mana Potion 13444 casts 17531. The spec's resource potion is a major cooldown the manager holds
-// until the whole gain fits; another potion the spec lists is only a spell.
+// until the whole gain fits. Another potion the spec lists is only a spell.
 func TestPotionRestoresManaOnThePotionCategory(t *testing.T) {
 	const resourceID, otherID int32 = 992001, 992002
 	sim, drinker := newConsumableSim(t, manaUser(), &proto.ConsumesSpec{ResourcePotId: resourceID, Potions: []int32{otherID}}, 0,

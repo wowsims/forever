@@ -221,7 +221,7 @@ func applyStackingAura(pe *proto.ItemEffect, stacking *stackingAura) {
 	pe.BuffId = int32(stacking.ContainerID)
 	pe.BuffName = container.NameLang
 	pe.EffectDurationMs = container.Duration
-	// The stacks belong to the child; the container carries none and would otherwise leave the
+	// The stacks belong to the child. The container carries none and would otherwise leave the
 	// flat stacking path in the sim competing with this one.
 	pe.MaxCumulativeStacks = 0
 }

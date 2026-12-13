@@ -22,7 +22,7 @@ func TestSStrHashKnownTableHashes(t *testing.T) {
 			t.Errorf("SStrHash(%q) = 0x%08X, want 0x%08X", name, got, want)
 		}
 	}
-	// Callers must uppercase; the hash is case-sensitive and the lowercase form
+	// Uppercase before hashing, because the hash is case-sensitive and the lowercase form
 	// is a different value.
 	if SStrHash("tactkey") == SStrHash("TACTKEY") {
 		t.Error("SStrHash is unexpectedly case-insensitive")

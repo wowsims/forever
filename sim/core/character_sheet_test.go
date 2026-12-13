@@ -1,8 +1,10 @@
 package core
 
 import (
+	"maps"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -281,7 +283,7 @@ func TestSheetCritSuppressionIsTheAutosAgainstTheTarget(t *testing.T) {
 }
 
 // A hit mod with ShowAsSchoolHit shows in those schools from the talents stage on, with none of the
-// spells it names registered; a class-masked hit mod without it shows nowhere.
+// spells it names registered. A class-masked hit mod without it shows nowhere.
 func TestSheetShowsSchoolHitFromTheTalentsStage(t *testing.T) {
 	weaponTestTalents = func(character *Character) {
 		character.AddStaticMod(SpellModConfig{Kind: SpellMod_BonusHit_Percent, FloatValue: 3, ClassMask: 1 << 40, ShowAsSchoolHit: SpellSchoolFrostfire})
@@ -458,7 +460,7 @@ func TestSheetListsBonusesAgainstEveryMobType(t *testing.T) {
 }
 
 // Each source's share against a mob type is its own entry, named by its ActionID, in the order the sources
-// were added; a share taken back off is left out, and a share that keeps one of its stats lists that one.
+// were added. A share taken back off is left out, and a share that keeps one of its stats lists that one.
 func TestSheetListsEachSourceOfAMobTypeBonus(t *testing.T) {
 	sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1},
 		Raid: weaponTestRaid(proto.Race_RaceHuman, WeaponTestSlots(WeaponTestSwordID, 0, 0), nil), Encounter: weaponTestEncounter()}, simsignals.CreateSignals())
@@ -493,7 +495,7 @@ func TestSheetListsEachSourceOfAMobTypeBonus(t *testing.T) {
 }
 
 // An area factor applies in an encounter in any of its areas, once however many, and the sheet lists it under
-// its source and areas in every encounter; a factor of 1 or in no area is not listed. A flat amount in the
+// its source and areas in every encounter. A factor of 1 or in no area is not listed. A flat amount in the
 // areas is listed the same way, with its amount.
 func TestSheetListsEachAreaFactorInEveryEncounter(t *testing.T) {
 	areas := AreaTargets{Areas: []proto.AreaType{proto.AreaType_AreaTypeWasteland, proto.AreaType_AreaTypeHaunted}}
@@ -538,6 +540,40 @@ func TestSheetListsEachAreaFactorInEveryEncounter(t *testing.T) {
 			last.Amount != 44 || !slices.Equal(last.AreaTypes, areas.Areas) {
 			t.Errorf("%s: the sheet lists %v last, want the flat heal of 44 in Wasteland and Haunted areas", tc.name, last)
 		}
+	}
+}
+
+// An expiring buff lists each of its versus stats, also two against one mob type.
+// A permanent or build-phase buff lists none.
+func TestSheetListsAnExpiringBuffsVersusStats(t *testing.T) {
+	undead := []proto.MobType{proto.MobType_MobTypeUndead}
+	weaponTestTalents = func(character *Character) {
+		buff := func(label string, duration time.Duration, phase CharacterBuildPhase, id int32) {
+			aura := character.RegisterAura(Aura{Label: label, ActionID: ActionID{SpellID: id}, Duration: duration, BuildPhase: phase})
+			aura.AttachMobTypeBonusStats(ActionID{SpellID: id}, stats.Stats{stats.AttackPower: 30}, undead...)
+			aura.AttachMobTypeBonusStats(ActionID{SpellID: id}, stats.Stats{stats.RangedAttackPower: 30}, undead...)
+		}
+		buff("Test Versus Proc", 10*time.Second, CharacterBuildPhaseNone, 990940)
+		buff("Test Versus Equip", NeverExpires, CharacterBuildPhaseNone, 990941)
+		buff("Test Versus Elixir", time.Hour, CharacterBuildPhaseConsumes, 990942)
+	}
+	defer func() { weaponTestTalents = nil }()
+	sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1},
+		Raid: weaponTestRaid(proto.Race_RaceHuman, WeaponTestSlots(WeaponTestSwordID, 0, 0), nil), Encounter: weaponTestEncounter()}, simsignals.CreateSignals())
+	character := sim.Raid.Parties[0].Players[0].GetCharacter()
+
+	var listed []map[int32]float64
+	for _, effect := range character.versusEffectsProto() {
+		if effect.Kind == proto.VersusEffectKind_VersusEffectKindStats {
+			if source := ProtoToActionID(effect.Source); source != (ActionID{SpellID: 990940}) || !slices.Equal(effect.MobTypes, undead) {
+				t.Errorf("the sheet lists stats of %v against %v, want only the expiring buff's against Undead", source, effect.MobTypes)
+			}
+			listed = append(listed, effect.Stats)
+		}
+	}
+	want := []map[int32]float64{{int32(stats.AttackPower): 30}, {int32(stats.RangedAttackPower): 30}}
+	if !slices.EqualFunc(listed, want, maps.Equal) {
+		t.Errorf("the sheet lists %v, want %v", listed, want)
 	}
 }
 

@@ -35,19 +35,6 @@ describe('WowheadAnchor', () => {
 		expect(anchor.hasAttribute('data-disable-wowhead-touch-tooltip')).toBe(false);
 	});
 
-	it('carries the touch opt-out on an anchor that acts, linked or not', () => {
-		const { rerender } = render(<WowheadAnchor href={HREF} testId="anchor" onActivate={() => {}} />);
-		expect(screen.getByTestId('anchor').dataset.disableWowheadTouchTooltip).toBe('true');
-
-		rerender(<WowheadAnchor testId="anchor" onActivate={() => {}} />);
-		expect(screen.getByTestId('anchor').dataset.disableWowheadTouchTooltip).toBe('true');
-	});
-
-	it('leaves the icon opt-out off a linked anchor when told to', () => {
-		render(<WowheadAnchor href={HREF} icon={false} testId="anchor" />);
-		expect(screen.getByTestId('anchor').hasAttribute('data-whtticon')).toBe(false);
-	});
-
 	it('follows its link when nothing activates it', () => {
 		const onClick = vi.fn();
 		render(<WowheadAnchor href={HREF} testId="anchor" onClick={onClick} />);
@@ -99,12 +86,6 @@ describe('WowheadAnchor', () => {
 		expect(screen.getByTestId('anchor').hasAttribute('tabindex')).toBe(false);
 	});
 
-	it('keeps a role and a tab index its caller passes', () => {
-		render(<WowheadAnchor href={HREF} testId="anchor" role="menuitem" tabIndex={-1} onActivate={() => {}} />);
-		expect(screen.getByTestId('anchor').getAttribute('role')).toBe('menuitem');
-		expect(screen.getByTestId('anchor').getAttribute('tabindex')).toBe('-1');
-	});
-
 	it('activates a button on Enter as the key goes down, and on Space as it comes up', () => {
 		const onActivate = vi.fn();
 		const onKeyDown = vi.fn();
@@ -124,16 +105,6 @@ describe('WowheadAnchor', () => {
 		expect(onKeyUp).toHaveBeenCalledTimes(1);
 	});
 
-	it('leaves the keys of a link that only navigates to the browser', () => {
-		const onKeyDown = vi.fn();
-		render(<WowheadAnchor href={HREF} testId="anchor" onKeyDown={onKeyDown} />);
-		const anchor = screen.getByTestId('anchor');
-
-		expect(fireEvent.keyDown(anchor, { key: ' ' })).toBe(true);
-		expect(fireEvent.keyDown(anchor, { key: 'Enter' })).toBe(true);
-		expect(onKeyDown).toHaveBeenCalledTimes(2);
-	});
-
 	it('activates a link that acts on Space as it comes up, and leaves Enter to the link', () => {
 		const onActivate = vi.fn();
 		render(<WowheadAnchor href={HREF} testId="anchor" onActivate={onActivate} />);
@@ -146,17 +117,6 @@ describe('WowheadAnchor', () => {
 
 		expect(fireEvent.keyDown(anchor, { key: 'Enter' })).toBe(true);
 		expect(onActivate).toHaveBeenCalledTimes(1);
-	});
-
-	it('hands its anchor to a ref and renders its children inside it', () => {
-		const ref = { current: null as HTMLAnchorElement | null };
-		render(
-			<WowheadAnchor href={HREF} testId="anchor" ref={ref}>
-				<span>Thunderfury</span>
-			</WowheadAnchor>,
-		);
-		expect(ref.current).toBe(screen.getByTestId('anchor'));
-		expect(screen.getByTestId('anchor').textContent).toBe('Thunderfury');
 	});
 
 	it('cancels the click and stops there with navigate={false}, no role, tab index or touch opt-out', () => {

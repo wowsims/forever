@@ -108,7 +108,7 @@ func (ct *channelTest) start(actions ...APLActionImpl) {
 	ct.startEntries(MapSlice(actions, func(impl APLActionImpl) *APLAction { return newAPLActionEntry(nil, impl) })...)
 }
 
-// The pull's rotation action stays pending at 0; the melee swings are turned off.
+// The pull's rotation action stays pending at 0. The melee swings are turned off.
 func (ct *channelTest) startEntries(actions ...*APLAction) {
 	ct.rot.priorityList = nil
 	for _, action := range actions {

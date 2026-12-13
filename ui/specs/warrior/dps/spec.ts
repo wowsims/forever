@@ -25,6 +25,7 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Warrior),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
+	consumableStats: [Stat.StatSpellDamage, Stat.StatFireDamage],
 
 	// All stats for which EP should be calculated.
 	epStats: [
@@ -156,7 +157,7 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 			}
 		}
 
-		// The presets cast the trainer's top ranks; each rank chosen moves to the one its Ruins of Ahn'Qiraj class book
+		// The presets cast the trainer's top ranks. Each rank chosen moves to the one its Ruins of Ahn'Qiraj class book
 		// teaches.
 		const bookRanks = new Map<number, number>();
 		if (useHeroicStrikeRank9) bookRanks.set(11567, 25286);
@@ -180,7 +181,7 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 		);
 		if (stanceDanceAction) stanceDanceAction.hide = !useStanceDance;
 
-		// The Help option stacks to 5 and leaves the rest to the raid; Maintain also refreshes.
+		// The Help option stacks to 5 and leaves the rest to the raid. Maintain also refreshes.
 		const sunderArmorAction = rotation.priorityList.find(
 			action => action.action?.action.oneofKind === 'groupReference' && action.action?.action.groupReference.groupName === 'Sunder Armor',
 		);

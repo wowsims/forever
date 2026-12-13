@@ -27,7 +27,7 @@ type Mage struct {
 	ArcanePowerAura    *core.Aura
 	FingersOfFrostAura *core.Aura
 
-	manaflareAura *core.Aura // Manaflare Regalia's 5pc, which Missile Barrage, Fingers of Frost and Combustion read for Frostfire Bolt.
+	manaflareAura *core.Aura // Manaflare Regalia's 5pc, which Fingers of Frost reads for its extra chance.
 
 	ImprovedScorchAuras core.AuraArray
 	WintersChillAuras   core.AuraArray
@@ -96,8 +96,8 @@ func (mage *Mage) registerSpells() {
 	shared.RegisterShoot(&mage.Character)
 }
 
-// A damage effect's amount per target, for the AoE damage calls; core spreads a spell-school hit
-// itself (DirectVariance).
+// A damage effect's amount per target, for the AoE damage calls. The core package spreads a
+// spell-school hit itself (DirectVariance).
 func rollDamage(e *spelldata.Effect) core.BaseDamageCalculator {
 	return func(sim *core.Simulation, _ *core.Spell) float64 {
 		return e.DirectAmount(sim)

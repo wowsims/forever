@@ -13,7 +13,7 @@ const damage = (extra: Partial<DamageLog>) =>
 	({ kind: 'damage', outcome: 'hit', effect: 'damage', amount: 1234.5, resist: 0, tick: false, target, spellSchool: null, ...extra }) as DamageLog;
 
 // The line is a locale string with the target and amount spliced in as elements, which only exist once
-// the string resolves; the test setup loads no locale, so this suite loads the English one.
+// the string resolves. The test setup loads no locale, so this suite loads the English one.
 beforeAll(() => {
 	i18n.addResourceBundle('en', 'translation', english, true, true);
 });

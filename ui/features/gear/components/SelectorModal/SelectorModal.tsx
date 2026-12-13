@@ -149,7 +149,7 @@ export const SelectorModal = ({ state, id = DEFAULT_MODAL_ID, rail = true }: Sel
 	);
 	const eligibility = useMemo(() => (slot !== null ? eligibilityFor({ player, slot }) : null), [player, slot]);
 
-	// The requested tab is resolved once per request; a tab the user picks afterwards is taken as-is.
+	// The requested tab is resolved once per request. A tab the user picks afterwards is taken as-is.
 	const requestedTab = request && eligibility ? resolveSelectedTab(request.tab, eligibility) : SelectorModalTabs.Items;
 	const currentTab = selected && request && selected.sequence === request.sequence ? selected.tab : requestedTab;
 	const activeTab = tabs.find(tab => tab.label === currentTab) ?? tabs[0] ?? null;

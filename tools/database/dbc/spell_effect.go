@@ -125,7 +125,7 @@ func (s *SpellEffect) ScalingClass() proto.Class {
 
 // Reports whether the aura fires when its owner procs: one that casts another spell, with or without
 // an amount, or one that deals its own damage and names no spell below it. The first two are the same
-// edge for walking a trigger chain; the walk stops at the third.
+// edge for walking a trigger chain. The walk stops at the third.
 func (effect *SpellEffect) IsProcTrigger() bool {
 	return effect.EffectAura.IsProcTrigger()
 }
@@ -345,6 +345,8 @@ func (effect *SpellEffect) ParseStatEffect(scalesWithIlvl bool, ilvl int) (stats
 			break
 		}
 		effectStats[proto.Stat_StatMP5] = float64(effect.EffectBasePoints + effect.EffectDieSides)
+	case effect.EffectAura == dbcenums.A_MOD_HEALTH_REGEN_IN_COMBAT && effect.EffectType == dbcenums.E_APPLY_AURA:
+		effectStats[proto.Stat_StatHP5] = float64(effect.EffectBasePoints + effect.EffectDieSides)
 	}
 
 	return effectStats, effectStats != stats.Stats{}

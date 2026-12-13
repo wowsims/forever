@@ -215,11 +215,15 @@ func (s *Spell) ExtraAttacksEffect() *Effect {
 	return s.firstOfType(dbcenums.E_ADD_EXTRA_ATTACKS)
 }
 
-// The E_SUMMON effect, whose Misc is the creature it puts up and BasePoints how many, or NilEffect where the spell
-// summons none.
+// The E_SUMMON effect, whose Misc is the creature it puts up, Misc2 its SummonProperties row and BasePoints how many,
+// or the creature's health under one of HealthSummonProperties; NilEffect where the spell summons none.
 func (s *Spell) SummonEffect() *Effect {
 	return s.firstOfType(dbcenums.E_SUMMON)
 }
+
+// The SummonProperties rows whose summon puts up one creature with its base points as health: Gnomish Battle
+// Chicken's 6866. The game files database carries no SummonProperties table.
+var HealthSummonProperties = []int32{6866}
 
 func (s *Spell) HealEffect() *Effect {
 	return s.firstOfType(dbcenums.E_HEAL)

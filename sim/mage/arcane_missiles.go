@@ -5,18 +5,17 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Rank 7 is the last rank the trainer teaches; rank 8 comes from the Tome of Arcane Missiles VIII book.
-var arcaneMissilesTrainerRank = spellData.ArcaneMissiles.ByID(10212)
-var arcaneMissilesBookRank = spellData.ArcaneMissiles.ByID(25345)
+// Rank 7 is the last rank the trainer teaches. Rank 8 comes from the Tome of Arcane Missiles VIII book.
+var arcaneMissilesTrainerRank = spellData.ArcaneMissiles.Trained().Highest()
+var arcaneMissilesBookRank = spellData.ArcaneMissiles.BookRank()
 
 func (mage *Mage) registerArcaneMissilesSpell() {
-	mage.registerArcaneMissilesRank(arcaneMissilesTrainerRank)
-	mage.registerArcaneMissilesRank(arcaneMissilesBookRank)
+	spellData.ArcaneMissiles.Each(mage.registerArcaneMissilesRank)
 }
 
 // The channel's periodic effect names the missile it fires each tick, a rank of
 // spellData.ArcaneMissilesTriggered.
-func (mage *Mage) registerArcaneMissilesRank(rank *spelldata.Spell) {
+func (mage *Mage) registerArcaneMissilesRank(_ int32, rank *spelldata.Spell) {
 	missile := spelldata.MustFind(rank.PeriodicEffect().TriggerID)
 	missileDamage := missile.DamageEffect()
 
@@ -42,7 +41,7 @@ func (mage *Mage) registerArcaneMissilesRank(rank *spelldata.Spell) {
 	spellConfig.Dot = dotConfig
 
 	spellConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		// The channel never misses; each missile rolls its own hit.
+		// The channel never misses. Each missile rolls its own hit.
 		spell.CalcAndDealOutcome(sim, target, spell.OutcomeAlwaysHit)
 
 		spell.Dot(target).Apply(sim)

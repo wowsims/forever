@@ -1,8 +1,7 @@
 // Arithmetic and statistics: sums, standard deviation and confidence intervals
 // for sim results, and the combinatorics the bulk sim enumerates with.
 
-import { BULK_SIM_Z95 } from '../wasm/bulk_sim/constants_auto_gen';
-import { STAT_WEIGHT_Z90 } from '../wasm/stat_weights_constants_auto_gen';
+import { ROUND_Z90, ROUND_Z95 } from '../wasm/rounds_constants_auto_gen';
 import { distinct } from './collections';
 
 export function sum(arr: Array<number>): number {
@@ -14,7 +13,8 @@ export const percentOf = (part: number, whole: number) => (part / whole) * 100;
 // Rounds away float noise like 3 × 0.1 = 0.30000000000000004.
 export const roundFloat = (value: number) => Math.round(value * 1e6) / 1e6;
 
-// What is left of `total` at the rate `completed` took `elapsed`, in `elapsed`'s unit; undefined before anything completes.
+// What is left of `total` at the rate `completed` took `elapsed`, in `elapsed`'s unit, or undefined before anything
+// completes.
 export const timeRemainingAtRate = (elapsed: number, completed: number, total: number): number | undefined =>
 	completed > 0 ? (elapsed / completed) * Math.max(0, total - completed) : undefined;
 
@@ -36,29 +36,11 @@ export const smoothSecondsRemaining = (shown: number | undefined, raw: number, d
 	return Math.max(0, counted + Math.max(glide, -MAX_EXTRA_DROP_PER_SECOND * dt));
 };
 
-/** Whole seconds, so the shown value ticks down every second; never under 1 s while running. */
+/** Whole seconds, so the shown value ticks down every second. It never goes under 1 s while running. */
 export const roundSecondsRemaining = (seconds: number): number => Math.max(MIN_SHOWN_SECONDS, Math.round(seconds));
 
-export interface Aggregate {
-	avg: number;
-	n: number;
-	sumSq: number;
-}
-
-// Two samples as one sample over both; n must be above 0.
-export const mergeAggregates = (a: Aggregate, b: Aggregate): Aggregate & { stdev: number } => {
-	const n = a.n + b.n;
-	const avg = (a.avg * a.n + b.avg * b.n) / n;
-	const sumSq = a.sumSq + b.sumSq;
-	return { avg, n, sumSq, stdev: Math.sqrt(Math.max(0, sumSq / n - avg * avg)) };
-};
-
-export const Z_95 = BULK_SIM_Z95;
-// The two-sided 90% interval, the ± shown behind each EP and the one Target ± sizes runs by.
-export const Z_90 = STAT_WEIGHT_Z90;
-
-// The sim's standard two-sample significance test; every "are these two results actually
-// different" decision should go through this so thresholds never diverge.
+// The sim's standard two-sample significance test. Send every "are these two results actually
+// different" decision through it so thresholds never diverge.
 export function zTest(
 	n1: number,
 	avg1: number,
@@ -73,15 +55,17 @@ export function zTest(
 	const err2 = preNormalized ? stdev2 : stdev2 / Math.sqrt(n2);
 	const denom = Math.sqrt(Math.pow(err1, 2) + Math.pow(err2, 2));
 	const z = Math.abs(delta / denom);
-	return { z, isDiff: z > Z_95 };
+	return { z, isDiff: z > ROUND_Z95 };
 }
 
+export const halfWidth = (z: number, sd: number, n: number) => (z * sd) / Math.sqrt(n);
+
 export function stDevToConf90(stDev: number, N: number) {
-	return (Z_90 * stDev) / Math.sqrt(N);
+	return halfWidth(ROUND_Z90, stDev, N);
 }
 
 export function stDevToConf95(stDev: number, N: number) {
-	return (Z_95 * stDev) / Math.sqrt(N);
+	return halfWidth(ROUND_Z95, stDev, N);
 }
 
 export function permutations<T>(arr: Array<T>, k: number): Array<Array<T>> {

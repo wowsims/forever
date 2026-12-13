@@ -6,8 +6,8 @@ import { buildMetricRows, type MetricGrouping, type MetricRow } from './grouping
 
 type ActionGroup = Array<ActionMetrics>;
 
-// A group holds the tags of one spell, unless a summoned pet rides along in it, which leaves it unkeyed;
-// so does a spell with no rank, which keeps its own row next to the ranks of a spell of the same name.
+// A group holds the tags of one spell, unless a summoned pet rides along in it, which leaves it unkeyed.
+// So does a spell with no rank, which keeps its own row next to the ranks of a spell of the same name.
 // The lowest tag is part of the key, since two spells of one name can differ only by tag (Penance and its
 // heal), while a rank whose extra tag never landed (a DoT that never ticked) still joins the other ranks.
 const rankKey = (group: ActionGroup): string | undefined => {
@@ -41,7 +41,7 @@ export const buildActionRows = (
 	// a row per tag.
 	const rankRow = (group: ActionGroup): MetricRow<ActionMetrics> => (group.length === 1 ? { metric: group[0] } : buildMetricRows([group], grouping)[0]);
 	// One tag other than 0 across the whole family names the spell (Penance (Heal)), so the joined row keeps
-	// it; with tag 0 or several tags it takes the plain name.
+	// it. With tag 0 or several tags it takes the plain name.
 	const familyRow = (family: Array<ActionGroup>): MetricRow<ActionMetrics> => {
 		const highest = family.reduce((top, group) => (group[0].actionId.rank > top[0].actionId.rank ? group : top));
 		const tags = new Set(family.flat().map(action => action.actionId.tag));

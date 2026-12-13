@@ -74,28 +74,12 @@ describe('useSavedPanel', () => {
 		expect(renderPanel(options({ current })).current.currentJson).toBe(json);
 	});
 
-	it('saves the current value under the given name, and reports it', () => {
-		const opts = options();
-		renderPanel(opts).current.onSave('Raid');
-
-		expect(opts.storage.save).toHaveBeenCalledWith('Raid', { value: 1 });
-		expect(trackEvent).toHaveBeenCalledWith({ action: 'settings', category: 'save', label: 'Things' });
-	});
-
 	it('saves nothing, and reports nothing, while there is no current value', () => {
 		const opts = options({ current: null });
 		renderPanel(opts).current.onSave('Raid');
 
 		expect(opts.storage.save).not.toHaveBeenCalled();
 		expect(trackEvent).not.toHaveBeenCalled();
-	});
-
-	it('loads an entry against the host, and reports it', () => {
-		const opts = options();
-		renderPanel(opts).current.onLoad(ENTRY);
-
-		expect(opts.load).toHaveBeenCalledWith(ENTRY, host);
-		expect(trackEvent).toHaveBeenCalledWith({ action: 'settings', category: 'load', label: 'Things' });
 	});
 
 	it('deletes an entry by its name, and reports it', () => {

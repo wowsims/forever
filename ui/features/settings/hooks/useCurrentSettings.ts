@@ -4,7 +4,7 @@ import { useReadyStoreSubscribe } from '@sim/hooks/useReadyStoreSubscribe';
 import { useSimReady } from '@sim/hooks/useSimReady';
 import { subscribeAll, subscribePartyBuffs, subscribePlayerField, subscribeRaidField } from '@sim/state/subscriptions';
 
-// The live settings as the Saved Settings panel saves them; null until the sim is ready.
+// The live settings as the Saved Settings panel saves them, or null until the sim is ready.
 export const useCurrentSettings = () => {
 	const host = useSimHost();
 	const ready = useSimReady();
@@ -23,6 +23,7 @@ export const useCurrentSettings = () => {
 			subscribePlayerField(host.player, 'reactionTime'),
 			subscribePlayerField(host.player, 'reactionTimeMax'),
 			subscribePlayerField(host.player, 'channelClipDelay'),
+			subscribePlayerField(host.player, 'channelClipDelayMax'),
 			subscribePlayerField(host.player, 'inFrontOfTarget'),
 			subscribePlayerField(host.player, 'distanceFromTarget'),
 			subscribePlayerField(host.player, 'healingModel'),

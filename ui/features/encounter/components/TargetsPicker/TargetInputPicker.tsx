@@ -22,7 +22,7 @@ export const TargetInputPicker = ({ encounter, targetIndex, inputIndex, input }:
 	);
 
 	return (
-		<Field testId="target-input-picker-root">
+		<Field testId="target-input-picker-root" className="items-stretch">
 			{picker.kind === 'number' && <ConnectedNumberField modObject={null} config={picker.config} />}
 			{picker.kind === 'boolean' && <ConnectedBooleanPicker modObject={null} config={picker.config} />}
 			{picker.kind === 'enum' && <ConnectedChoiceField modObject={null} config={picker.config} />}

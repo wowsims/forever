@@ -1,4 +1,4 @@
-import { type ItemSlot, ItemSpec } from '@generated/proto/common';
+import type { ItemSlot } from '@generated/proto/common';
 import { translateSlotName } from '@i18n/localization';
 import type {
 	BulkEncounterResults,
@@ -11,7 +11,7 @@ import type {
 } from '@sim/bulk/types';
 import type { Gear } from '@sim/proto/gear';
 
-import { getSwappableItemSlotPair, itemSpecPairsEqualUnordered } from '../gear/swappable_slots';
+import { itemSlotUnchanged } from '../gear/swappable_slots';
 import { formatBulkItemLabel } from './format';
 import { bulkResultKey } from './results';
 
@@ -25,18 +25,14 @@ interface ComparedSet {
 	number: number;
 }
 
-// The items the set wears where the current gear wears something else, an enchant change included. A pair of slots
-// whose two items only change places changes nothing.
-export const changedItemLabels = (gear: Gear, current: Gear, canDualWield: boolean): string[] => {
+// The items the set wears where the current gear wears something else, an enchant change included. Rings or trinkets
+// that only change places change nothing. The weapons compare hand by hand.
+export const changedItemLabels = (gear: Gear, current: Gear): string[] => {
 	const items = gear.asSpec().items;
 	const worn = current.asSpec().items;
-	const unchanged = (slot: ItemSlot) => {
-		const pair = getSwappableItemSlotPair(slot, canDualWield);
-		return ItemSpec.equals(items[slot], worn[slot]) || (pair !== undefined && itemSpecPairsEqualUnordered(items, worn, pair));
-	};
 	return gear.getItemSlots().flatMap(slot => {
 		const equipped = gear.getEquippedItem(slot);
-		return equipped && !unchanged(slot) ? [formatBulkItemLabel(equipped)] : [];
+		return equipped && !itemSlotUnchanged(items, worn, slot) ? [formatBulkItemLabel(equipped)] : [];
 	});
 };
 
@@ -48,7 +44,7 @@ const changedEnchants = (gear: Gear, gearSetGear: Gear): Array<{ slot: ItemSlot;
 		return enchant && enchant.effectId !== own?.effectId ? [{ slot, name: enchant.name }] : [];
 	});
 
-// Each as "Slot: Enchant"; none for a row with no gear setup.
+// Each as "Slot: Enchant", or none for a row with no gear setup.
 export const changedEnchantLabels = ({ gear, gearSetup }: Pick<BulkRankedResult, 'gear' | 'gearSetup'>): string[] =>
 	gearSetup?.gearSetGear ? changedEnchants(gear, gearSetup.gearSetGear).map(({ slot, name }) => `${translateSlotName(slot)}: ${name}`) : [];
 
@@ -81,7 +77,7 @@ export interface MatrixCell {
 	result: TopGearResult;
 	/** DPS over the reference's, in percent of its DPS: the current gear's, or the encounter's best set's when the batch did not sim the current setup. */
 	gainPct: number;
-	/** The set's place in the encounter's ranking, 1 for its best; null on the current gear's row. */
+	/** The set's place in the encounter's ranking, 1 for its best, or null on the current gear's row. */
 	rank: number | null;
 	tint: GainTint;
 	/** The encounter's highest DPS, the current gear's included. */
@@ -96,7 +92,7 @@ export interface MatrixRow {
 	rotation: BulkRotationSetup;
 	gearSetup: BulkGearSetup | null;
 	settings: BulkPlayerSettingsSetup | null;
-	/** One per column; null where the encounter did not rank the set. */
+	/** One per column, with null where the encounter did not rank the set. */
 	cells: Array<MatrixCell | null>;
 }
 

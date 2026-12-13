@@ -94,7 +94,9 @@ func (character *Character) addItemPets() {
 		for _, item := range equipment {
 			if newPets, ok := itemPets[item.ID]; ok && !added[item.ID] && item.UsableBy(character.Class) {
 				for _, newPet := range newPets {
-					character.AddPet(newPet(character))
+					pet := newPet(character)
+					pet.GetPet().summonItemID = item.ID
+					character.AddPet(pet)
 				}
 				added[item.ID] = true
 			}

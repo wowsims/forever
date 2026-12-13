@@ -26,7 +26,7 @@ let live = OWN;
 const fetchVersion = vi.fn(async () => ({ ok: true, json: async () => ({ commit: live }) }));
 const reload = vi.fn();
 const replaceState = vi.fn();
-// Each call adds listeners to the one document every test shares; they come off after each test.
+// Each call adds listeners to the one document every test shares, and they come off after each test.
 const removeListeners: Array<() => void> = [];
 const tracked = (target: EventTarget) => {
 	const add = target.addEventListener.bind(target);

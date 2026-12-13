@@ -16,6 +16,11 @@ import (
 var furbolgs = core.VersusTargets{Families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyFurbolg}}
 
 func init() {
+	// Glimmering Mithril Insignia
+	// https://www.wowhead.com/forever/item=10418
+	// Fearless grants resistance for 30 seconds. Fear immunity is outside the combat model.
+	shared.NewSimpleStatActive(10418)
+
 	// Jom Gabbar
 	// Use: Increases attack power by 65 and an additional 65 every 2 sec. Lasts 20 sec. (2 Min Cooldown)
 	core.NewItemEffect(23570, func(agent core.Agent) {
@@ -88,16 +93,10 @@ func init() {
 			Duration: time.Second * 20,
 			OnGain: func(aura *core.Aura, sim *core.Simulation) {
 				bonusHealth = character.MaxHealth() * 0.15
-				character.AddStatsDynamic(sim, stats.Stats{stats.Health: bonusHealth})
-				character.GainHealth(sim, bonusHealth, healthMetrics)
+				character.UpdateMaxHealth(sim, bonusHealth, healthMetrics)
 			},
 			OnExpire: func(aura *core.Aura, sim *core.Simulation) {
 				character.AddStatsDynamic(sim, stats.Stats{stats.Health: -bonusHealth})
-				if character.CurrentHealth() > character.MaxHealth() {
-					// Healing caps health at the maximum, so a heal of 0 trims the excess without
-					// counting it as damage taken.
-					character.GainHealth(sim, 0, healthMetrics)
-				}
 			},
 		})
 
@@ -107,7 +106,7 @@ func init() {
 		})
 	})
 
-	// Each of the four buffs below takes its trigger and duration from the on-use spell; the stacks are a
+	// Each of the four buffs below takes its trigger and duration from the on-use spell. The stacks are a
 	// second, scripted spell. Where the spell store lacks that row, the count and the amount a stack carries
 	// are stated here with the spell they come from.
 
@@ -136,7 +135,7 @@ func init() {
 
 	// Zandalarian Hero Charm: 204 spell damage and 408 healing, less 17 and 34 for each spell cast.
 	// Unstable Power 24659: 17 spell damage and 34 healing a stack, 12 stacks. The on-use spell states
-	// no trigger; the stacks' spell states its ProcTypeMask, whose melee and ranged bits the tooltip's
+	// no trigger. The stacks' spell states its ProcTypeMask, whose melee and ranged bits the tooltip's
 	// "every time you cast a spell" leaves out, so the trigger is a damage or healing spell's cast.
 	core.NewItemEffect(19950, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -164,6 +163,31 @@ func init() {
 		}
 		registerCountdownOnUse(character, 21685, row, 10, perStack, core.CooldownTypeSurvival, spelldata.ProcTrigger(character, row, nil))
 	})
+
+	// Shard of the Scale
+	// https://www.wowhead.com/forever/item=17064/shard-of-the-scale
+	//
+	// Restores 235 Mana when you kill a Dragonkin that gives experience. This effect cannot occur more than
+	// once every 10 sec.
+	//
+	// Bark of the Scale
+	// https://www.wowhead.com/forever/item=278476/bark-of-the-scale
+	//
+	// Restores 235 Health when you kill a Dragonkin that gives experience. This effect cannot occur more
+	// than once every 10 sec.
+	//
+	// The game files' trigger hears every kill, so the creature type is the tooltip's.
+	dragonkin := core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeDragonkin}}
+	for _, itemID := range []int32{17064, 278476} {
+		shared.ProcTriggerExtras[itemID] = func(character *core.Character, trigger *core.ProcTrigger) {
+			character.RegisterVersusProc(core.ActionID{ItemID: itemID}, dragonkin)
+			shared.OnlyAgainst(dragonkin)(character, trigger)
+		}
+	}
+	shared.NewSpellDataEnergizeProc(shared.SpellDataProc{TriggerSpellID: 1305424},
+		[]shared.ItemVariant{
+			{ItemID: 17064, ItemName: "Shard of the Scale"},
+		})
 
 	// Everlook Delivery Bot: 1295271 marks the target, and once as many spells or attacks as its first
 	// two effects bound have landed on it, 1295633 deals its Fire damage to it and the mark goes. The
@@ -231,7 +255,7 @@ func init() {
 		heal := row.HealEffect()
 
 		config := spelldata.SpellConfig(&character.Unit, row, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(), spelldata.Triggered())
-		// No defense type in game files; a heal crits for the magic multiplier.
+		// No defense type in game files. A heal crits for the magic multiplier.
 		config.DefenseType = core.DefenseTypeMagic
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			spell.CalcAndDealHealing(sim, target, heal.DirectAmount(sim), spell.OutcomeHealingCrit)
@@ -241,6 +265,9 @@ func init() {
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(23689), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			heroism.Cast(sim, &character.Unit)
 		}, spelldata.PPM(ppm))
+		// A landed hit that deals no damage rolls nothing, a DoT's application included (EV-0291).
+		// TODO: Thunder Clap and Lacerate's direct hit roll nothing either (EV-0291).
+		trigger.RequireDamageDealt = true
 		trigger.Name = "Darkmoon Card: Heroism"
 		trigger.ActionID = core.ActionID{ItemID: 19287}
 		trigger.TriggerImmediately = true
@@ -266,8 +293,7 @@ func init() {
 		}
 		ancientPower := character.RegisterSpell(config)
 
-		// Which spells roll in EV-0131.
-		// An area spell rolls the proc once per target, which is unmeasured.
+		// Which spells roll in EV-0131. Arcane Explosion rolls the proc once per target.
 		trigger := spelldata.ProcTrigger(character, triggerRow, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 			ancientPower.Cast(sim, result.Target)
 		}, func(character *core.Character, trigger *core.ProcTrigger) {
@@ -283,19 +309,59 @@ func init() {
 		character.ItemSwap.RegisterProc(260205, character.MakeProcTriggerAura(trigger))
 	})
 
+	// Prism of Duality
+	// https://www.wowhead.com/forever/item=278304/prism-of-duality
+	//
+	// Chance on harmful spellcast to deal 123 to 185 Nature or Arcane damage. Deals 3 times as much damage
+	// to Elves.
+	//
+	// Observed PPM and the one in two of each school in EV-0297.
+	// 1308128 states the 3 times as its own value. 1308131 and 1308132 state only their damage.
+	// TODO: Bane of Doom rolls nothing as it lands (EV-0297), and rolls here for its tick a minute later.
+	core.NewItemEffect(278304, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(1308128)
+		versus := shared.RegisterVersus(character, core.ActionID{ItemID: 278304}, proto.VersusEffectKind_VersusEffectKindDamage, row)
+
+		var bolts [2]*core.Spell
+		for i, id := range []int32{1308131, 1308132} {
+			bolt := spelldata.MustFind(id)
+			damage := bolt.DamageEffect()
+			config := procSpellConfig(character, bolt)
+			config.VersusBonus = versus
+			config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+				spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit))
+			}
+			bolts[i] = character.RegisterSpell(config)
+		}
+
+		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			bolt := bolts[0]
+			if sim.Proc(0.5, "Prism of Duality") {
+				bolt = bolts[1]
+			}
+			bolt.Cast(sim, result.Target)
+		}, castTimePPM(row), noAreaChannelLandings, harmfulSpells)
+		trigger.Name = "Prism of Duality"
+		// A landing that deals no damage rolls only for a spell that deals damage over time. A curse's rolls
+		// nothing (EV-0297).
+		trigger.RequireDamageComponent = true
+		trigger.ActionID = core.ActionID{ItemID: 278304}
+		trigger.TriggerImmediately = true
+		character.ItemSwap.RegisterProc(278304, character.MakeProcTriggerAura(trigger))
+	})
+
 	// Scented Runewood Brooch
 	// https://www.wowhead.com/forever/item=269741/scented-runewood-brooch
 	//
 	// Harmful spell casts and attacks against Furbolg have a chance to deal 105 Nature damage.
 	//
-	// Observed PPM in EV-0136.
-	// A spell hit rolls on the main-hand weapon's speed, a caster's who never swings included, by the
-	// owner's ruling (EV-0136).
+	// Observed PPM and its spell-hit pricing in EV-0136.
 	// Its on-use, Irresistible Scent 1296664, charms the target, which the sim does not model.
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1318323, BuffSpellID: 1318324,
 		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
 			trigger.ProcChance = 0
-			trigger.DPM = character.NewLegacyPPMManagerWithMainHandSpells(float64(spelldata.MustFind(1318323).RPPM), trigger.ProcMask)
+			trigger.DPM = character.NewLegacyPPMManagerWithCastTimeSpells("Scented Runewood Brooch", float64(spelldata.MustFind(1318323).RPPM), trigger.ProcMask)
 			shared.OnlyAgainst(furbolgs)(character, trigger)
 		}},
 		[]shared.ItemVariant{
@@ -346,10 +412,11 @@ func init() {
 	// every 2 sec. Deals 2 times as much damage to Trolls. Lasts for 20 sec.
 	//
 	// The cloud puts 1300240 on every enemy active at the use and none that comes later. It is a ground
-	// effect, so the debuff always lands and each tick rolls its own spell hit and crit.
-	// Tick count in EV-0191.
+	// effect, so the debuff always lands and each tick rolls its own spell hit. A tick crits at the class's base
+	// spell crit alone (EV-0191).
 	core.NewItemEffect(10455, func(agent core.Agent) {
 		character := agent.GetCharacter()
+		critChance := character.GetBaseStats()[stats.SpellCritPercent] / 100
 		cloud := spelldata.MustFind(12766)
 		row := spelldata.MustFind(1300240)
 		tick := row.FirstAura(dbcenums.A_PERIODIC_DAMAGE)
@@ -363,7 +430,7 @@ func init() {
 			NumberOfTicks:    int32(cloud.Duration()/tick.Period()) - 1,
 			BonusCoefficient: tick.Coeff(),
 			OnTick: spelldata.PeriodicDamageTick(tick, func(dot *core.Dot) core.OutcomeApplier {
-				return dot.Spell.OutcomeTickMagicHitAndCrit
+				return dot.OutcomeTickMagicHitAndCritAt(critChance)
 			}),
 		}
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
@@ -384,7 +451,7 @@ func init() {
 	//
 	// 1311505's second effect holds the 3. The game files state no split between the wearer and the
 	// target. About a quarter of the shocks hit the wearer (EV-0202), and by the owner's ruling the sim
-	// sends one in four there; a shock on the wearer deals nothing the sim counts.
+	// sends one in four there. A shock on the wearer deals nothing the sim counts.
 	core.NewItemEffect(280032, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1315996)
@@ -441,7 +508,7 @@ func init() {
 	//
 	// Use: Increases your chance to Dodge by 20% for 20s or until you Dodge 3 attacks.
 	//
-	// Vigilant 1302264's ProcTypeMask names the melee and ranged attacks taken and no outcome; the dodge
+	// Vigilant 1302264's ProcTypeMask names the melee and ranged attacks taken and no outcome. The dodge
 	// is the tooltip's.
 	core.NewItemEffect(18370, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -593,7 +660,7 @@ func halvedOutside(itemID int32, areas ...proto.AreaType) spelldata.ProcOpt {
 	}
 }
 
-// The item's on-use effect; an item with none panics.
+// The item's on-use effect. An item with none panics.
 func itemOnUseEffect(itemID int32) *proto.ItemEffect {
 	effects := core.GetItemByID(itemID).ItemEffects
 	i := slices.IndexFunc(effects, func(effect *proto.ItemEffect) bool { return effect.GetOnUse() != nil })

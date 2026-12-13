@@ -106,7 +106,7 @@ func registerFlamesOfShahram(character *core.Character) *core.Spell {
 	config := shahramSpellConfig(character, row)
 	config.Flags |= core.SpellFlagIgnoreAttackerModifiers
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamage(sim, damage.DirectAmount(sim)*sim.Encounter.AOECapMultiplier(), spell.OutcomeMagicHitAndCrit)
+		spell.CalcAndDealAoeDamage(sim, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
 	}
 	return character.RegisterSpell(config)
 }
@@ -157,7 +157,7 @@ func registerWillOfShahram(character *core.Character) *core.Spell {
 	return character.RegisterSpell(spell)
 }
 
-// Slows the attacks of every enemy around Shahram it lands on; the movement slow does nothing in the sim.
+// Slows the attacks of every enemy around Shahram it lands on. The movement slow does nothing in the sim.
 func registerCurseOfShahram(character *core.Character) *core.Spell {
 	row := spelldata.MustFind(16597)
 	debuffs := shared.EnemyDebuffAuras(character, row, row.Duration(), row.DebuffEffects())

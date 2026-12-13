@@ -32,7 +32,7 @@ var spellIDPatterns = []*regexp.Regexp{
 const maxSubstitutions = 4
 
 // A name a Go file binds to a chain, with `var`, `=` or `:=`. A name bound inside a function is seen
-// from its binding to the end of that function's body, as offsets in its file; to is 0 on a name
+// from its binding to the end of that function's body, as offsets in its file, and to is 0 on a name
 // bound at package level, which every file of the package sees.
 type declaration struct {
 	name     string
@@ -168,7 +168,7 @@ func parseGo(path, text string) *parsedFile {
 			}
 
 			// Ladder.Each has the callback shape func(rank int32, spell *spelldata.Spell). The parameter
-			// names are arbitrary; parameter position is the API contract.
+			// names are arbitrary. Parameter position is the API contract.
 			rankParam := fn.Type.Params.List[0]
 			if types.ExprString(rankParam.Type) != "int32" {
 				return
@@ -336,7 +336,7 @@ func (f *parsedFile) enclosingEachRankParameter(pos token.Pos) string {
 		spellParam := params[1]
 
 		// Ladder.Each's callback contract is func(rank int32, spell *spelldata.Spell). The names are
-		// arbitrary; the parameter positions and types define their meaning.
+		// arbitrary. The parameter positions and types define their meaning.
 		if types.ExprString(rankParam.Type) != "int32" ||
 			types.ExprString(spellParam.Type) != "*spelldata.Spell" {
 			continue

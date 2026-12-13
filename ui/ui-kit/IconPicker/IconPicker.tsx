@@ -19,7 +19,7 @@ export interface IconPickerProps
 	improvedIcon2?: ResolvedIcon;
 }
 
-/** Without a label, description or layout the swatch renders bare; with any of them it sits in a `Field` laid out as `icon`, whatever layout the caller passes. */
+/** Without a label, description or layout the swatch renders bare, and with any of them it sits in a `Field` laid out as `icon`, whatever layout the caller passes. */
 export const IconPicker = ({
 	states,
 	icon,

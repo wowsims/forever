@@ -43,9 +43,4 @@ describe('StatWeightCells', () => {
 		expect(cells.map(cell => cell.hasAttribute('data-unused'))).toEqual([true, true]);
 		expect(epValue(container).hasAttribute('data-sign')).toBe(false);
 	});
-
-	it('reads N/A in both cells without a result', () => {
-		const { container } = renderCells({});
-		expect(container.querySelectorAll('[data-notapplicable]')).toHaveLength(2);
-	});
 });

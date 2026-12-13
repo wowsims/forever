@@ -2,6 +2,7 @@ import {
 	AreaType,
 	ArmorType,
 	CreatureFamily,
+	ItemQuality,
 	ItemSlot,
 	MobType,
 	Profession,
@@ -30,6 +31,7 @@ import {
 	getBulkSlotI18nKey,
 	getClassI18nKey,
 	getCreatureFamilyI18nKey,
+	getItemQualityI18nKey,
 	getMobTypeI18nKey,
 	getPresetConfigurationCategoryI18nKey,
 	getProfessionI18nKey,
@@ -111,6 +113,15 @@ export const translateAreaType = (areaType: AreaType): string => {
 	});
 };
 
+const tankNames = () => [i18n.t('common.tanks.main_tank'), i18n.t('common.tanks.tank_2'), i18n.t('common.tanks.tank_3'), i18n.t('common.tanks.tank_4')];
+
+export const translateTankIndex = (tankIndex: number): string => tankNames()[tankIndex];
+
+export const tankIndexOptions = (): Array<{ name: string; value: number }> => [
+	{ name: i18n.t('common.none'), value: -1 },
+	...tankNames().map((name, value) => ({ name, value })),
+];
+
 export const translateRace = (race: Race): string => {
 	return i18n.t(`races.${getRaceI18nKey(race)}`, { ns: 'character', defaultValue: Race[race] });
 };
@@ -122,6 +133,12 @@ export const translateProfession = (profession: Profession): string => {
 export const translateSourceFilter = (source: SourceFilterOption): string => {
 	return i18n.t(`common.sources.${getSourceFilterI18nKey(source)}`, {
 		defaultValue: SourceFilterOption[source],
+	});
+};
+
+export const translateItemQuality = (quality: ItemQuality): string => {
+	return i18n.t(`common.item_qualities.${getItemQualityI18nKey(quality)}`, {
+		defaultValue: ItemQuality[quality],
 	});
 };
 
@@ -195,7 +212,7 @@ export const translatePlayerSpec = (playerSpec: PlayerSpec<any>): string => {
  */
 
 // The spec page template is identical for every spec, so class/spec are not baked in as
-// data-class/data-spec attributes; derive them from the URL. Data attributes are kept as a
+// data-class/data-spec attributes. Derive them from the URL. Data attributes are kept as a
 // fallback for any caller that isn't served from a real spec URL.
 export const extractClassAndSpecFromDataAttributes = (): { className: string; specName: string } | null => {
 	const base = import.meta.env.BASE_URL || '/';
@@ -228,7 +245,7 @@ export const extractClassAndSpecFromDataAttributes = (): { className: string; sp
 	return null;
 };
 
-// A <meta>'s text is its `content` attribute; `textContent` on it is invisible to crawlers.
+// A <meta>'s text is its `content` attribute, and `textContent` on it is invisible to crawlers.
 const setMetaDescription = (text: string): void => document.querySelector('meta[name="description"]')?.setAttribute('content', text);
 
 export const updateLandingPageMetadata = (): void => {

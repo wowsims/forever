@@ -1,14 +1,14 @@
 import { APLRotation_Type } from '@generated/proto/apl';
 import { Debuffs, IndividualBuffs, PartyBuffs } from '@generated/proto/buffs';
-import { ConsumesSpec, EquipmentSpec, Profession, Race, Spec, UnitReference, UnitReference_Type } from '@generated/proto/common';
+import { ConsumesSpec, EquipmentSpec, ItemSpec, ItemSwap, Profession, Race, Spec, UnitReference, UnitReference_Type } from '@generated/proto/common';
 import { Hunter_Rotation_Playstyle } from '@generated/proto/hunter';
 import { describe, expect, it } from 'vitest';
 
-import { makePresetBuildFromJSON, specDefaultsFromSettings } from './preset_utils';
+import { makePresetBuildFromJSON, makePresetBuildFromSiml, specDefaultsFromSettings } from './preset_utils';
 
 // A settings: section sets the spec's options, so these hold them whenever they state the player's settings.
-const buildFrom = (player: Record<string, unknown>) =>
-	makePresetBuildFromJSON('p', Spec.SpecProtectionWarrior, { player: { class: 'ClassWarrior', protectionWarrior: { options: {} }, ...player } });
+const warrior = (player: Record<string, unknown>) => ({ player: { class: 'ClassWarrior', protectionWarrior: { options: {} }, ...player } });
+const buildFrom = (player: Record<string, unknown>) => makePresetBuildFromJSON('p', Spec.SpecProtectionWarrior, warrior(player));
 
 describe('makePresetBuildFromJSON player timings', () => {
 	// proto3 hands back 0 for every scalar a file does not mention, and copying that 0 into the build would make it
@@ -18,6 +18,7 @@ describe('makePresetBuildFromJSON player timings', () => {
 
 		expect(build.settings?.playerOptions).not.toHaveProperty('reactionTimeMs');
 		expect(build.settings?.playerOptions).not.toHaveProperty('channelClipDelayMs');
+		expect(build.settings?.playerOptions).not.toHaveProperty('channelClipDelayMaxMs');
 	});
 
 	it('keeps the ones a build does state', () => {
@@ -25,6 +26,14 @@ describe('makePresetBuildFromJSON player timings', () => {
 
 		expect(build.settings?.playerOptions?.reactionTimeMs).toBe(100);
 		expect(build.settings?.playerOptions?.channelClipDelayMs).toBe(50);
+	});
+
+	// A clip delay may start at 0, so a range from 0 is stated by its top.
+	it('keeps a clip delay range that starts at 0', () => {
+		const build = buildFrom({ channelClipDelayMaxMs: 250 });
+
+		expect(build.settings?.playerOptions?.channelClipDelayMs).toBe(0);
+		expect(build.settings?.playerOptions?.channelClipDelayMaxMs).toBe(250);
 	});
 });
 
@@ -46,6 +55,30 @@ describe('makePresetBuildFromJSON settings', () => {
 
 	it('turns item swap off for settings that hold no item swap set', () => {
 		expect(buildFrom({}).settings?.playerOptions?.enableItemSwap).toBe(false);
+	});
+});
+
+describe('makePresetBuildFromSiml item swap', () => {
+	const sim = (player: Record<string, unknown>, options = {}) => makePresetBuildFromSiml('p', Spec.SpecProtectionWarrior, warrior(player), options);
+
+	// Loading a build turns item swap on only for a build with a swap set, so the file's own set has to reach it.
+	it("gives the build the file's item swap set", () => {
+		const build = sim({ enableItemSwap: true, itemSwap: { items: [{ id: 1 }] } });
+
+		expect(build.itemSwap?.itemSwap.items).toEqual([expect.objectContaining({ id: 1 })]);
+	});
+
+	it("keeps a swap set passed in over the file's", () => {
+		const passed = { name: 'passed', itemSwap: ItemSwap.create({ items: [ItemSpec.create({ id: 2 })] }) };
+
+		expect(sim({ enableItemSwap: true, itemSwap: { items: [{ id: 1 }] } }, { itemSwap: passed }).itemSwap).toBe(passed);
+	});
+
+	it.each([
+		['item swap off', { itemSwap: { items: [{ id: 1 }] } }],
+		['no set to swap to', { enableItemSwap: true }],
+	])('gives no item swap set for a file with %s', (_, player) => {
+		expect(sim(player)).not.toHaveProperty('itemSwap');
 	});
 });
 

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 export interface ActionIdState {
 	iconUrl: string;
 	name: string;
-	/** The wowhead URL — known without filling; '' for an id carrying neither an item nor a spell. */
+	/** The wowhead URL — known without filling, or '' for an id carrying neither an item nor a spell. */
 	href: string;
 	/** False while the icon and name are still being fetched. */
 	ready: boolean;

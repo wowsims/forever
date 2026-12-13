@@ -67,8 +67,7 @@ var ItemSetImperialPlate = core.NewItemSet(core.ItemSet{
 // Blacksmithing - Plate
 // https://www.wowhead.com/forever/item-set=1968/blessed-plate
 //
-// The 4-piece bonus restores 20 health every 5 sec to party members within 10 yards; the sim has no
-// health regeneration stat, so it is left out.
+// The 4-piece bonus reaches party members within 30 yards. The sim gives it to the wearer alone (R-0059).
 var ItemSetBlessedPlate = core.NewItemSet(core.ItemSet{
 	ID:    1968,
 	Name:  "Blessed Plate",
@@ -86,6 +85,7 @@ var ItemSetBlessedPlate = core.NewItemSet(core.ItemSet{
 				AttachStatBuff(stats.Strength, 20).
 				ExposeToAPL(1252009)
 		},
+		4: shared.ParsedSetBonus(spelldata.MustFind(1302375)), // 20 health every 5 sec
 		5: func(_ core.Agent, setBonusAura *core.Aura) {
 			// Improves your chance to hit by 2%.
 			setBonusAura.
@@ -282,9 +282,9 @@ var (
 	wildHeartBuff    = spelldata.MustFind(1302707) // 4pc: the movement speed it gives
 )
 
-// The energize proc of Wildheart Raiment and of the Feralheart Raiment reissue; the dummy effect's 5 is
+// The energize proc of Wildheart Raiment and of the Feralheart Raiment reissue. The dummy effect's 5 is
 // not a chance.
-// Observed PPM in EV-0144.
+// PPM measurement in EV-0144.
 // Which casts roll in EV-0144.
 func wildheartEnergize(name string) core.ApplySetBonus {
 	return func(agent core.Agent, setBonusAura *core.Aura) {
@@ -311,7 +311,7 @@ func wildheartEnergize(name string) core.ApplySetBonus {
 }
 
 // The energy listener. A tick fills a rogue's bar and a druid's in Cat Form and in a bear form, whose gain
-// comes back with Cat Form; in caster form a tick is left out.
+// comes back with Cat Form. In caster form a tick is left out.
 // Swings and ticks in EV-0144.
 // TODO: The manager reads the main hand's speed when it is built, so a druid that shifts between Cat Form
 // and a bear form keeps the paw of the form it started in.
@@ -345,9 +345,10 @@ func attachWildheartSwingEnergy(character *core.Character, setBonusAura *core.Au
 	setBonusAura.AttachProcTrigger(trigger)
 }
 
-// The rage listener: a melee ability taken never rolls the proc, though the game files name it (EV-0144). The
-// rage fills the bar only while rage is the current one: a druid's in a bear form alone, since a shift
-// into a bear form empties the bar.
+// The rage listener: a landed melee swing taken rolls the row's procs per minute on a 2.0 s swing, 3.33%,
+// whatever the attacker's speed, and a melee ability taken never rolls it, though the game files name it
+// (EV-0144). The rage fills the bar only while rage is the current one: a druid's in a bear form alone,
+// since a shift into a bear form empties the bar.
 func attachWildheartStruckRage(character *core.Character, setBonusAura *core.Aura, name string) {
 	if !character.HasRageBar() {
 		return
@@ -364,9 +365,8 @@ func attachWildheartStruckRage(character *core.Character, setBonusAura *core.Aur
 		func(_ *core.Character, trigger *core.ProcTrigger) {
 			trigger.Callback = core.CallbackOnSpellHitTaken
 			trigger.ProcMask = core.ProcMaskMeleeWhiteHit
-			trigger.DPM = character.NewAttackerSwingPPMManager(float64(wildheartProc.RPPM), trigger.ProcMask,
-				func(*core.Unit) float64 { return 1 })
-		})
+		},
+		spelldata.Chance(float64(wildheartProc.RPPM)*2/60))
 	trigger.Name = name + " - Struck"
 	setBonusAura.AttachProcTrigger(trigger)
 }
@@ -430,7 +430,7 @@ var ItemSetBeaststalkerArmor = core.NewItemSet(core.ItemSet{
 // Dungeon Set 1
 // https://www.wowhead.com/forever/item-set=187/the-elements
 //
-// Observed PPM in EV-0144.
+// PPM measurement in EV-0144.
 // The 4-piece bonus disarms an attacker when struck, which a boss fight does not test.
 var ItemSetTheElements = core.NewItemSet(core.ItemSet{
 	ID:    187,
@@ -447,7 +447,7 @@ var ItemSetTheElements = core.NewItemSet(core.ItemSet{
 // Dungeon Set 1
 // https://www.wowhead.com/forever/item-set=188/lightforge-armor
 //
-// Observed PPM in EV-0144.
+// PPM measurement in EV-0144.
 // The 4-piece bonus silences a caster when struck by a spell, which a boss fight does not test.
 var ItemSetLightforgeArmor = core.NewItemSet(core.ItemSet{
 	ID:    188,
@@ -597,7 +597,7 @@ var ItemSetBeastmasterArmorReissue = core.NewItemSet(core.ItemSet{
 
 // Dungeon Set 2, Season of Discovery reissue
 //
-// Observed PPM in EV-0144.
+// PPM measurement in EV-0144.
 // The 4-piece bonus is Lightforge Armor's 5-piece proc (450625). The 5-piece bonus silences a caster when
 // struck by a spell, which a boss fight does not test.
 var ItemSetSoulforgeArmorReissue = core.NewItemSet(core.ItemSet{
@@ -614,7 +614,7 @@ var ItemSetSoulforgeArmorReissue = core.NewItemSet(core.ItemSet{
 
 // Dungeon Set 2, Season of Discovery reissue
 //
-// Observed PPM in EV-0144.
+// PPM measurement in EV-0144.
 // The 4-piece bonus is The Elements' 5-piece proc (450626). The 5-piece bonus disarms an attacker when
 // struck, which a boss fight does not test.
 var ItemSetTheFiveThundersReissue = core.NewItemSet(core.ItemSet{
@@ -771,8 +771,6 @@ var ItemSetDefiasLeather = core.NewItemSet(core.ItemSet{
 func deviousStrike(agent core.Agent, setBonusAura *core.Aura) {
 	character := agent.GetCharacter()
 	config := procSpellConfigAs(character, deviousStrikeBleed, spelldata.Melee(core.ProcMaskEmpty))
-	// The bleed's ticks ignore armor, though its spell's attributes name a tenth of it (EV-0194).
-	config.Flags &^= core.SpellFlagTenthResistance | core.SpellFlagApplyArmorReduction
 	config.Dot = spelldata.DotConfig(deviousStrikeBleed, deviousStrikeBleed.PeriodicDamageEffect())
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcOutcome(sim, target, spell.OutcomeMeleeSpecialHit)
@@ -850,14 +848,9 @@ func enragingLight(agent core.Agent, setBonusAura *core.Aura) {
 	setBonusAura.AttachProcTrigger(trigger).ExposeToAPL(enragingLightProc.ID)
 }
 
-var deathboneExpertise = spelldata.MustFind(1213289) // 5pc: the dodge and the parry it takes off
-
 // https://www.wowhead.com/forever/item-set=124/deathbone-guardian
 //
 // (5) Set: Reduces the chance for your attacks to be dodged or parried by 2%.
-//
-// The two effects state the same percent, one for the dodge and one for the parry, which the sim's
-// expertise lowers together.
 var ItemSetDeathboneGuardian = core.NewItemSet(core.ItemSet{
 	ID:   124,
 	Name: "Deathbone Guardian",
@@ -867,12 +860,7 @@ var ItemSetDeathboneGuardian = core.NewItemSet(core.ItemSet{
 		2: shared.ParsedSetBonus(spelldata.MustFind(7516)),    // +3 defense
 		3: shared.ParsedSetBonus(spelldata.MustFind(1299743)), // a spell damage surge when struck
 		4: shared.ParsedSetBonus(spelldata.MustFind(18676)),   // +5 all resistances
-		// TODO: Ingame test needed -- whether the dodge and parry reduction works as expertise.
-		5: func(_ core.Agent, setBonusAura *core.Aura) {
-			setBonusAura.
-				AttachStatBuff(stats.ExpertisePercent, -deathboneExpertise.EffectN(1).BaseValue()).
-				ExposeToAPL(deathboneExpertise.ID)
-		},
+		5: shared.ParsedSetBonus(spelldata.MustFind(1213289)), // +2% expertise
 	},
 })
 
@@ -1108,11 +1096,11 @@ var ItemSetNecropileRaiment = core.NewItemSet(core.ItemSet{
 func necropileDrainLeech(agent core.Agent, setBonusAura *core.Aura) {
 	character := agent.GetCharacter()
 	leech := necropileDrain.DamageEffect()
-	healthMetrics := character.NewHealthMetrics(core.ActionID{SpellID: necropileDrain.ID})
 	config := procSpellConfigAs(character, necropileDrain, spelldata.Magic(core.ProcMaskSpellDamage))
+	heal := shared.LeechHeal(character, config, leech)
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcAndDealDamage(sim, target, leech.DirectAmount(sim), spell.OutcomeAlwaysHit)
-		shared.GainLeechHealth(sim, character, result.Damage, leech, healthMetrics)
+		heal(sim, result.Damage)
 	}
 	drain := character.RegisterSpell(config)
 
@@ -1189,7 +1177,7 @@ func summonArcaneElemental(agent core.Agent, setBonusAura *core.Aura) {
 	character := agent.GetCharacter()
 	elementals := shared.Guardians(character, arcaneElementalCall)
 
-	// A summon takes an elemental that is not up; the 15 s rest leaves one free whenever a summon comes.
+	// A summon takes an elemental that is not up. The 15 s rest leaves one free whenever a summon comes.
 	config := procSpellConfig(character, arcaneElementalCall)
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		shared.SummonGuardians(sim, elementals, target)

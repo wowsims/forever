@@ -4,7 +4,6 @@ package feralbear
 
 import (
 	"fmt"
-	"github.com/wowsims/forever/sim/core/stats"
 	"slices"
 	"strings"
 	"testing"
@@ -13,6 +12,7 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
+	"github.com/wowsims/forever/sim/core/stats"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -33,12 +33,61 @@ func TestBearShippedAplRuns(t *testing.T) {
 	}
 }
 
+func TestAdaptiveBearMaulsOnFirstSwing(t *testing.T) {
+	whiteSwing := core.ActionID{OtherID: proto.OtherAction_OtherActionAttack}.WithHand(proto.ItemSlot_ItemSlotMainHand)
+	maulSwing := core.ActionID{SpellID: spellMaul, Tag: 1}
+	for _, tc := range []struct {
+		name     string
+		distance float64
+		swap     bool
+	}{
+		{name: "melee"},
+		{name: "charge", distance: 25},
+		{name: "MCP then charge", distance: 25, swap: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := bearNakedRequest()
+			player := req.Raid.Parties[0].Players[0]
+			player.DistanceFromTarget = tc.distance
+			if tc.swap {
+				equipBearMcpSwap(player)
+			}
+			req.Encounter.Duration = 8
+			req.SimOptions.Debug = true
+			result := core.RunSim(req, nil, simsignals.CreateSignals())
+			if result.Error != nil {
+				t.Fatal(result.Error.Message)
+			}
+			if tc.swap && !strings.Contains(result.Logs, "[Bear (#1)] Item Swap to set Swap1") {
+				t.Fatal("the bear did not swap to MCP")
+			}
+			for _, line := range strings.Split(result.Logs, "\n") {
+				_, cast, ok := strings.Cut(line, "] [Bear (#1)] Casting ")
+				if !ok {
+					continue
+				}
+				if strings.HasPrefix(cast, whiteSwing.String()) {
+					t.Fatalf("first swing was a white attack: %s", line)
+				}
+				if strings.HasPrefix(cast, maulSwing.String()) {
+					if !strings.Contains(cast, "APL: prepull ") {
+						t.Fatalf("first Maul was not queued before combat: %s", line)
+					}
+					return
+				}
+			}
+			t.Fatal("the bear never swung")
+		})
+	}
+}
+
 // On a bleed-immune target the shipped rotation casts no Lacerate and Swipes in its place.
 func TestShippedAPLSwipesInPlaceOfLacerateOnABleedImmuneTarget(t *testing.T) {
 	for _, talents := range []string{DefaultTalents, HybridTalents} {
 		req := bearNakedRequest()
 		req.Raid.Parties[0].Players[0].TalentsString = talents
 		req.Encounter.Targets[0].BleedImmune = true
+		req.Raid.Parties[0].Players[0].GetFeralBearDruid().Options.StartingRage = 80
 		result := core.RunSim(req, nil, simsignals.CreateSignals())
 		if result.Error != nil {
 			t.Fatalf("sim error: %s", result.Error.Message)
@@ -50,6 +99,25 @@ func TestShippedAPLSwipesInPlaceOfLacerateOnABleedImmuneTarget(t *testing.T) {
 		if bearCastsOf(actions, spellSwipe) == 0 {
 			t.Fatalf("%s: no Swipe on a bleed-immune target", talents)
 		}
+	}
+}
+
+func TestShippedAPLSwipesWithoutLacerate(t *testing.T) {
+	req := bearNakedRequest()
+	player := req.Raid.Parties[0].Players[0]
+	trees := strings.Split(player.TalentsString, "-")
+	feral := []byte(trees[1])
+	feral[11] = '0'
+	trees[1] = string(feral)
+	player.TalentsString = strings.Join(trees, "-")
+	player.GetFeralBearDruid().Options.StartingRage = 80
+
+	result := core.RunSim(req, nil, simsignals.CreateSignals())
+	if result.Error != nil {
+		t.Fatal(result.Error.Message)
+	}
+	if bearCastsOf(result.RaidMetrics.Parties[0].Players[0].Actions, spellSwipe) == 0 {
+		t.Fatal("the rotation never uses Swipe without Lacerate")
 	}
 }
 
@@ -231,59 +299,19 @@ func TestBearPrepullEnrageWithFullRotation(t *testing.T) {
 	}
 }
 
-func TestAdaptiveBearHoldsEnrageForRageShortage(t *testing.T) {
-	for _, check := range []struct {
-		name                string
-		biteReady, gcdReady bool
-		rage                float64
-		want                bool
-		noLacerate          bool
-	}{
-		{"bite-starved", true, true, 5, true, false},
-		{"lacerate-starved", false, true, 5, true, false},
-		{"bite-funded", true, true, 20, false, false},
-		{"lacerate-funded", false, true, 15, false, false},
-		{"global-busy", true, false, 0, false, false},
-		{"lacerate-not-talented", true, true, 0, false, true},
-	} {
-		t.Run(check.name, func(t *testing.T) {
-			rot := selectedAdaptiveBearAPL()
-			for _, item := range rot.PriorityList {
-				if item.Action.GetCastSpell().GetSpellId().GetSpellId() == spellEnrage {
-					rot.PriorityList = []*proto.APLListItem{item}
-					break
-				}
-			}
-			rot.PrepullActions = nil
-			req := bearRequest(rot, 1)
-			if check.noLacerate {
-				player := req.Raid.Parties[0].Players[0]
-				trees := strings.Split(player.TalentsString, "-")
-				feral := []byte(trees[1])
-				feral[11] = '0'
-				trees[1] = string(feral)
-				player.TalentsString = strings.Join(trees, "-")
-			}
-			req.Raid.Parties[0].Players[0].Consumables = &proto.ConsumesSpec{}
-			sim := core.NewSim(req, simsignals.CreateSignals())
-			sim.Reset()
-			sim.CurrentTime = time.Second
-			bear := sim.Raid.Parties[0].Players[0].(*GuardianDruid)
-			bear.AutoAttacks.CancelAutoSwing(sim)
-			bear.SetGCDTimer(sim, 0)
-			if !check.gcdReady {
-				bear.SetGCDTimer(sim, 2*time.Second)
-			}
-			if !check.biteReady {
-				bear.PrimalBite.CD.Set(4 * time.Second)
-			}
-			bear.SpendRage(sim, bear.CurrentRage(), bear.NewRageMetrics(core.ActionID{SpellID: 1}))
-			bear.AddRage(sim, check.rage, bear.NewRageMetrics(core.ActionID{SpellID: 1}))
-			bear.Rotation.DoNextAction(sim)
-			if bear.EnrageAura.IsActive() != check.want {
-				t.Fatalf("Enrage active=%v, wanted %v", bear.EnrageAura.IsActive(), check.want)
-			}
-		})
+func TestAdaptiveBearKeepsEnragePrepull(t *testing.T) {
+	rotation := selectedAdaptiveBearAPL()
+	for _, row := range rotation.PriorityList {
+		if row.Action.GetCastSpell().GetSpellId().GetSpellId() == spellEnrage {
+			t.Fatal("combat priority spends the Enrage armor penalty")
+		}
+	}
+	found := false
+	for _, row := range rotation.PrepullActions {
+		found = found || row.Action.GetCastSpell().GetSpellId().GetSpellId() == spellEnrage
+	}
+	if !found {
+		t.Fatal("prepull Enrage is missing")
 	}
 }
 
@@ -344,6 +372,18 @@ func selectedAdaptiveBearAPL() *proto.APLRotation {
 	return core.GetAplRotation("../../../ui/specs/druid/feralbear/apls", "adaptive").Rotation
 }
 
+func equipBearMcpSwap(p *proto.Player) {
+	p.EnableItemSwap = true
+	items := make([]*proto.ItemSpec, 17)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 9449, Enchant: 1896}
+	p.ItemSwap = &proto.ItemSwap{Items: items}
+	p.Consumables = googleProto.Clone(p.Consumables).(*proto.ConsumesSpec)
+	p.Consumables.SwapMhImbueId = 12643
+}
+
 func TestAdaptiveMcpReturnsToMainWeapon(t *testing.T) {
 	for _, selected := range []bool{false, true} {
 		req := bearRequest(selectedAdaptiveBearAPL(), 1)
@@ -352,16 +392,8 @@ func TestAdaptiveMcpReturnsToMainWeapon(t *testing.T) {
 		p := req.Raid.Parties[0].Players[0]
 		p.DistanceFromTarget = 25
 		mainID := p.Equipment.Items[proto.ItemSlot_ItemSlotMainHand].Id
-		p.EnableItemSwap = selected
 		if selected {
-			items := make([]*proto.ItemSpec, 17)
-			for i := range items {
-				items[i] = &proto.ItemSpec{}
-			}
-			items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 9449, Enchant: 1896}
-			p.ItemSwap = &proto.ItemSwap{Items: items}
-			p.Consumables = googleProto.Clone(p.Consumables).(*proto.ConsumesSpec)
-			p.Consumables.SwapMhImbueId = 12643
+			equipBearMcpSwap(p)
 		}
 		sim := core.NewSim(req, simsignals.CreateSignals())
 		for range 2 {
@@ -438,7 +470,7 @@ func bearRequest(rotation *proto.APLRotation, iterations int32) *proto.RaidSimRe
 					InFrontOfTarget: true,
 					Profession1:     proto.Profession_Engineering,
 					Profession2:     proto.Profession_Enchanting,
-					Equipment:       core.GetGearSet("../../../ui/specs/druid/feralbear/gear_sets", "default").GearSet,
+					Equipment:       core.GetGearSet("../../../ui/specs/druid/feralbear/gear_sets", "bear").GearSet,
 					Consumables:     bearTestConsumables,
 					Cooldowns:       &proto.Cooldowns{HpPercentForDefensives: 0.4},
 					Buffs: &proto.IndividualBuffs{
@@ -503,7 +535,7 @@ func bearTarget() *proto.Target {
 	return target
 }
 
-// What the APL editor marks with a warning or an error, by priority list line; group i's line j is
+// What the APL editor marks with a warning or an error, by priority list line. Group i's line j is
 // 100*(i+1)+j. Prepull lines are -1 and validations by UUID -2.
 func bearAPLWarnings(t *testing.T, req *proto.RaidSimRequest) map[int][]string {
 	t.Helper()
@@ -575,6 +607,9 @@ func TestAdaptiveBearAvailabilityWarnings(t *testing.T) {
 			"Bear (#1) picks no potion for {OtherID: 26}":               true,
 			"No aura found on Target 1 for: {SpellID: 440667, Tag: -1}": true,
 		}
+		for _, id := range []int32{18370, 20071, 20072, 272437} {
+			expected[fmt.Sprintf("Bear (#1) does not know spell {ItemID: %d}", id)] = true
+		}
 		if !consumes {
 			expected["Bear (#1) does not know spell {ItemID: 10646}"] = true
 			expected["Bear (#1) does not know spell {ItemID: 9421}"] = true
@@ -629,7 +664,7 @@ func mathOp(op proto.APLValueMath_MathOperator, lhs, rhs *proto.APLValue) *proto
 }
 
 func TestAdaptiveBearSelectedOnUseItems(t *testing.T) {
-	for _, item := range []int32{21180, 23041, 21670, 23570, 22954, 249470, 280071, 272437, 11811, 19024} {
+	for _, item := range []int32{21180, 23041, 21670, 23570, 22954, 249470, 280071, 272437, 18370, 20072, 20071, 11811, 19024} {
 		t.Run(fmt.Sprintf("item%d", item), func(t *testing.T) {
 			rotation := selectedAdaptiveBearAPL()
 			actionID := &proto.ActionID{RawId: &proto.ActionID_ItemId{ItemId: item}}
@@ -638,7 +673,7 @@ func TestAdaptiveBearSelectedOnUseItems(t *testing.T) {
 			}
 			var selected *proto.APLListItem
 			for _, group := range rotation.Groups {
-				if group.Name == "Optional on-use items" {
+				if group.Name == "Optional on-use items" || group.Name == "Reactive defensive trinkets" {
 					for _, row := range group.Actions {
 						if googleProto.Equal(row.Action.GetCastSpell().GetSpellId(), actionID) {
 							selected = row
@@ -646,8 +681,9 @@ func TestAdaptiveBearSelectedOnUseItems(t *testing.T) {
 					}
 				}
 			}
-			if selected == nil || !selected.Hide {
-				t.Fatal("optional item must have a disabled row to enable explicitly")
+			reactive := item == 272437 || item == 18370 || item == 20072 || item == 20071
+			if selected == nil || (!reactive && !selected.Hide) || (reactive && selected.Hide) {
+				t.Fatal("on-use row availability does not match its policy")
 			}
 			selected.Hide = false
 			rotation.PriorityList = []*proto.APLListItem{selected}
@@ -666,7 +702,7 @@ func TestAdaptiveBearSelectedOnUseItems(t *testing.T) {
 			if spell == nil {
 				t.Fatal("equipped on-use item is not registered")
 			}
-			if item == 272437 || item == 11811 || item == 19024 {
+			if reactive || item == 11811 || item == 19024 {
 				bear.Rotation.DoNextAction(sim)
 				for _, metric := range spell.SpellMetrics {
 					if metric.Casts != 0 {
@@ -674,7 +710,7 @@ func TestAdaptiveBearSelectedOnUseItems(t *testing.T) {
 					}
 				}
 			}
-			bear.RemoveHealth(sim, bear.MaxHealth()*0.7)
+			bear.RemoveHealth(sim, bear.MaxHealth()*0.85)
 			bear.SetRotationTimer(sim, sim.CurrentTime)
 			bear.Rotation.DoNextAction(sim)
 			var casts int32

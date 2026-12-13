@@ -61,7 +61,7 @@ export const OutlineLight: Story = { args: { variant: 'outline-light' } };
 export const OutlineCancel: Story = { args: { variant: 'outline-cancel' } };
 export const Unstyled: Story = { args: { variant: 'unstyled' } };
 
-/** `sm` is the default; a button inside a sized Field takes the field's size. */
+/** `sm` is the default. A button inside a sized Field takes the field's size. */
 export const Sizes: Story = {
 	render: args => (
 		<span className="inline-flex items-center gap-2">

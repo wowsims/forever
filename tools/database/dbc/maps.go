@@ -112,7 +112,7 @@ func MapBonusStatIndexToStat(index int) (proto.Stat, bool) {
 	case ITEM_MOD_ARCANE_RESISTANCE:
 		return proto.Stat_StatArcaneResistance, true
 
-	// 83 is "+N Weapon Damage"; StatPhysicalDamage is slightly broader (every physical spell,
+	// 83 is "+N Weapon Damage". StatPhysicalDamage is slightly broader (every physical spell,
 	// not swings only), but the magnitudes involved are single digits.
 	case ITEM_MOD_WEAPON_DAMAGE:
 		return proto.Stat_StatPhysicalDamage, true
@@ -130,6 +130,8 @@ func MapBonusStatIndexToStat(index int) (proto.Stat, bool) {
 		return proto.Stat_StatArcaneDamage, true
 	case ITEM_MOD_MANA_REGENERATION: // ManaRegeneration
 		return proto.Stat_StatMP5, true
+	case ITEM_MOD_HEALTH_REGEN:
+		return proto.Stat_StatHP5, true
 	case ITEM_MOD_SPELL_PENETRATION:
 		return proto.Stat_StatSpellPiercing, true
 	case ITEM_MOD_BLOCK_VALUE:

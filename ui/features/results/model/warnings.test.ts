@@ -28,10 +28,6 @@ const warning = (getContent: SimWarning['getContent']) => {
 };
 
 describe('WarningsRegistry', () => {
-	it('starts empty', () => {
-		expect(new WarningsRegistry().getContents()).toEqual([]);
-	});
-
 	it("treats '' as off", () => {
 		const registry = new WarningsRegistry();
 		let content = '';

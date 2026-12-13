@@ -10,7 +10,7 @@ var HolyShockRankMap = spellData.HolyShock
 // Holy Shock (talent)
 // https://www.wowhead.com/forever/spell=20930
 //
-// Blasts the target with Holy energy, causing 334 to 362 Holy damage to an enemy, or 307 to 333
+// Blasts the target with Holy energy, causing 334 to 362 Holy damage to an enemy, or 369 to 399
 // healing to an ally.
 func (paladin *Paladin) registerHolyShock() {
 	HolyShockRankMap.Each(paladin.registerHolyShockRank)

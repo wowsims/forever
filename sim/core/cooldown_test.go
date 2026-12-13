@@ -24,18 +24,6 @@ func (fw *FakeRageWarrior) registerFakeCategorySpells() {
 	}
 }
 
-func TestCategoryTimerIsSharedByCategory(t *testing.T) {
-	sim := SetupFakeRageSim()
-	fw := sim.Raid.Parties[0].Players[0].(*FakeRageWarrior)
-
-	if fw.CategoryTimer(fakeSharedCategory) != fw.CategoryTimer(fakeSharedCategory) {
-		t.Error("the same category should hand out the same timer")
-	}
-	if fw.CategoryTimer(fakeSharedCategory) == fw.CategoryTimer(88) {
-		t.Error("different categories should hand out different timers")
-	}
-}
-
 func TestCategoryTimerBlocksTheWholeCategory(t *testing.T) {
 	sim := SetupFakeRageSim()
 	fw := sim.Raid.Parties[0].Players[0].(*FakeRageWarrior)

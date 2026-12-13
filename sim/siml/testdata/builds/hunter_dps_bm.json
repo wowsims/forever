@@ -94,9 +94,9 @@
 			"foodId": 250072,
 			"conjuredId": 12662,
 			"explosiveId": 18588,
-			"mhImbueId": 20748,
-			"extraIds": [10646, 10310, 12460, 12217, 8412],
-			"elixirIds": [13452, 250341],
+			"mhImbueId": 20747,
+			"extraIds": [10646, 12460, 12217, 8412],
+			"elixirIds": [13452, 9206, 250341],
 			"resourcePotId": 13444,
 			"offensivePotId": 250943
 		},
@@ -110,8 +110,9 @@
 				"classOptions": {
 					"quiverBonus": "AncientSinewWrappedLamina",
 					"ammo": "ThoriumHeadedArrow",
-					"petType": "Raptor",
-					"petUptime": 1
+					"petType": "Cat",
+					"petUptime": 1,
+					"petAttackSpeed": "FasterAttackII"
 				}
 			}
 		},
@@ -178,6 +179,39 @@
 							"val": "-19s"
 						}
 					}
+				},
+				{
+					"action": {
+						"condition": {
+							"variableRef": {
+								"name": "Use Sniper Shot"
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"spellId": 1310786,
+								"rank": 3
+							}
+						}
+					},
+					"doAtValue": {
+						"math": {
+							"op": "OpMul",
+							"lhs": {
+								"spellCastTime": {
+									"spellId": {
+										"spellId": 1310786,
+										"rank": 3
+									}
+								}
+							},
+							"rhs": {
+								"const": {
+									"val": "-1"
+								}
+							}
+						}
+					}
 				}
 			],
 			"priorityList": [
@@ -224,28 +258,134 @@
 					}
 				},
 				{
+					"notes": "Four or more targets: Volley.",
+					"action": {
+						"condition": {
+							"cmp": {
+								"op": "OpGe",
+								"lhs": {
+									"numberTargets": {}
+								},
+								"rhs": {
+									"const": {
+										"val": "4"
+									}
+								}
+							}
+						},
+						"channelSpell": {
+							"spellId": {
+								"spellId": 14295,
+								"rank": 3
+							}
+						}
+					}
+				},
+				{
+					"notes": "Two or more targets, or Multi-Shot with Aimed Shot off: Multi-Shot first.",
+					"action": {
+						"condition": {
+							"or": {
+								"vals": [
+									{
+										"cmp": {
+											"op": "OpGe",
+											"lhs": {
+												"numberTargets": {}
+											},
+											"rhs": {
+												"const": {
+													"val": "2"
+												}
+											}
+										}
+									},
+									{
+										"and": {
+											"vals": [
+												{
+													"variableRef": {
+														"name": "Use Multi-Shot"
+													}
+												},
+												{
+													"not": {
+														"val": {
+															"variableRef": {
+																"name": "Use Aimed Shot"
+															}
+														}
+													}
+												}
+											]
+										}
+									}
+								]
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"spellId": 2643
+							}
+						}
+					}
+				},
+				{
+					"notes": "Serpent Sting on up to three targets.",
+					"action": {
+						"multidot": {
+							"spellId": {
+								"spellId": 13555,
+								"rank": 8
+							},
+							"maxDots": 3,
+							"maxOverlap": {
+								"const": {
+									"val": "0ms"
+								}
+							}
+						}
+					}
+				},
+				{
+					"notes": "Too little mana for Serpent Sting: Rank 4 costs a third as much.",
 					"action": {
 						"condition": {
 							"not": {
 								"val": {
-									"dotIsActive": {
-										"spellId": {
-											"spellId": 13555,
-											"rank": 8
-										}
+									"or": {
+										"vals": [
+											{
+												"dotIsActive": {
+													"spellId": {
+														"spellId": 13555,
+														"rank": 8
+													}
+												}
+											},
+											{
+												"dotIsActive": {
+													"spellId": {
+														"spellId": 13551,
+														"rank": 4
+													}
+												}
+											}
+										]
 									}
 								}
 							}
 						},
 						"castSpell": {
 							"spellId": {
-								"spellId": 13555,
-								"rank": 8
+								"spellId": 13551,
+								"rank": 4
 							}
 						}
 					}
 				},
 				{
+					"notes": "With hawks out: Summon Hawk twice, then Arcane Shot.",
 					"action": {
 						"condition": {
 							"and": {
@@ -391,8 +531,39 @@
 				{
 					"action": {
 						"condition": {
-							"variableRef": {
-								"name": "Use Aimed Shot"
+							"and": {
+								"vals": [
+									{
+										"variableRef": {
+											"name": "Use Aimed Shot"
+										}
+									},
+									{
+										"not": {
+											"val": {
+												"cmp": {
+													"op": "OpLt",
+													"lhs": {
+														"currentManaPercent": {}
+													},
+													"rhs": {
+														"math": {
+															"op": "OpSub",
+															"lhs": {
+																"remainingTimePercent": {}
+															},
+															"rhs": {
+																"const": {
+																	"val": "20%"
+																}
+															}
+														}
+													}
+												}
+											}
+										}
+									}
+								]
 							}
 						},
 						"castSpell": {
@@ -404,15 +575,33 @@
 					}
 				},
 				{
+					"notes": "Mana behind the boss: Aimed Shot Rank 1 costs a quarter as much.",
 					"action": {
 						"condition": {
 							"variableRef": {
-								"name": "Use Multi-Shot"
+								"name": "Use Aimed Shot"
 							}
 						},
 						"castSpell": {
 							"spellId": {
-								"spellId": 2643
+								"spellId": 19434,
+								"rank": 1
+							}
+						}
+					}
+				},
+				{
+					"notes": "The least damage per second of casting, so it waits until none of the shots above is ready.",
+					"action": {
+						"condition": {
+							"variableRef": {
+								"name": "Use Sniper Shot"
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"spellId": 1310786,
+								"rank": 3
 							}
 						}
 					}
@@ -601,6 +790,14 @@
 					}
 				},
 				{
+					"name": "Use Sniper Shot",
+					"value": {
+						"const": {
+							"val": "true"
+						}
+					}
+				},
+				{
 					"name": "Use Summon Hawk",
 					"value": {
 						"const": {
@@ -692,6 +889,7 @@
 		"reactionTimeMs": 150,
 		"reactionTimeMaxMs": 350,
 		"channelClipDelayMs": 100,
+		"channelClipDelayMaxMs": 250,
 		"distanceFromTarget": 12
 	},
 	"encounter": {
@@ -705,13 +903,15 @@
 				"name": "Raid Target",
 				"level": 63,
 				"mobType": "MobTypeDragonkin",
-				"stats": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 320, 0, 0, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 3731, 0, 1428900, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+				"stats": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 320, 0, 0, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 3731, 0, 1428900, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 				"minBaseDamage": 2601,
 				"damageSpread": 0.5,
 				"swingSpeed": 2,
 				"parryHaste": true,
 				"canCrush": true
 			}
-		]
+		],
+		"areaTypes": ["AreaTypeForestGrassland", "AreaTypeMountainous"],
+		"zoneId": 16597
 	}
 }

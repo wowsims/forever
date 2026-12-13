@@ -64,7 +64,7 @@ func catWithMainHand(t *testing.T, mainHand int32, consumes *proto.ConsumesSpec,
 }
 
 // Dense Weightstone 12643 puts enchant 1703's 8 weapon damage on Spiritchaser Staff 1613 (75-113, 2.8 s).
-// The cat's paw uses the staff's table DPS and the form's variance; the stone adds 8 once.
+// The cat's paw uses the staff's table DPS and the form's variance. The stone adds 8 once.
 func TestCatPawTakesTheWeaponstoneOnce(t *testing.T) {
 	const spiritchaserStaff, denseWeightstone = 1613, 12643
 	character := catWithMainHand(t, spiritchaserStaff, &proto.ConsumesSpec{MhImbueId: denseWeightstone}, &proto.RaidBuffs{})
@@ -75,7 +75,7 @@ func TestCatPawTakesTheWeaponstoneOnce(t *testing.T) {
 	}
 }
 
-// A form swap rebuilds the paw from the main hand; the rebuilt paw keeps the stone's 8, once.
+// A form swap rebuilds the paw from the main hand. The rebuilt paw keeps the stone's 8, once.
 func TestCatPawKeepsTheWeaponstoneWhenRebuilt(t *testing.T) {
 	const spiritchaserStaff, denseWeightstone = 1613, 12643
 	character := catWithMainHand(t, spiritchaserStaff, &proto.ConsumesSpec{MhImbueId: denseWeightstone}, &proto.RaidBuffs{})

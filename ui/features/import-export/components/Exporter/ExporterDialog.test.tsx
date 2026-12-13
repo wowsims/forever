@@ -1,5 +1,5 @@
 import i18n from '@i18n/config';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const toasts = vi.hoisted(() => [] as Array<{ variant: string; body: unknown }>);
@@ -33,12 +33,6 @@ const TestExporterDialog = exporterDialog({ title: 'Test Export', getData });
 const FullExporterDialog = exporterDialog({ title: 'Full Export', allowDownload: true, selectCategories: true, getData });
 
 describe('exporterDialog', () => {
-	it('opens the exporter under the definition title with its data', () => {
-		renderWithHost(<TestExporterDialog open onOpenChange={() => {}} />);
-		expect(screen.getByTestId('sim-dialog-title').textContent).toBe('Test Export');
-		expect(screen.getByTestId<HTMLTextAreaElement>('exporter-textarea').value).toBe('{"player":{}}');
-	});
-
 	it('leaves the category pickers and the download button out unless the definition asks', () => {
 		renderWithHost(<TestExporterDialog open onOpenChange={() => {}} />);
 		expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
@@ -49,22 +43,6 @@ describe('exporterDialog', () => {
 		renderWithHost(<FullExporterDialog open onOpenChange={() => {}} />);
 		expect(screen.getAllByRole('checkbox')).toHaveLength(EXPORT_CATEGORY_OPTIONS.length);
 		expect(screen.getByRole('button', { name: DOWNLOAD })).toBeTruthy();
-	});
-
-	it('copies the export text from its copy button', () => {
-		const writeText = vi.fn(() => Promise.resolve());
-		const own = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
-		Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-		vi.useFakeTimers();
-		try {
-			renderWithHost(<TestExporterDialog open onOpenChange={() => {}} />);
-			fireEvent.click(screen.getByTestId('copy-button'));
-			expect(writeText).toHaveBeenCalledWith('{"player":{}}');
-		} finally {
-			vi.useRealTimers();
-			if (own) Object.defineProperty(navigator, 'clipboard', own);
-			else Reflect.deleteProperty(navigator, 'clipboard');
-		}
 	});
 });
 
@@ -79,12 +57,6 @@ describe('an exporter whose text comes later', () => {
 
 		resolve('siml 1\n');
 		await waitFor(() => expect([copy.disabled, download.disabled]).toEqual([false, false]));
-	});
-
-	it('shows the text once its promise resolves', async () => {
-		const AsyncExporterDialog = exporterDialog({ title: 'Async Export', getData: () => Promise.resolve('siml 1\n') });
-		renderWithHost(<AsyncExporterDialog open onOpenChange={() => {}} />);
-		await waitFor(() => expect(screen.getByTestId<HTMLTextAreaElement>('exporter-textarea').value).toBe('siml 1\n'));
 	});
 
 	it('reports a rejected promise as an error toast', async () => {

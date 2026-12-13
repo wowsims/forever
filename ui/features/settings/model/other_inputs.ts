@@ -1,9 +1,10 @@
 import { UnitReference } from '@generated/proto/common';
 import i18n from '@i18n/config';
+import { tankIndexOptions } from '@i18n/localization';
 import { Player } from '@sim/player/player';
 import { emptyUnitReference } from '@sim/proto/utils';
 
-const INPUT_DELAY_FIELDS = ['reactionTime', 'reactionTimeMax', 'channelClipDelay'] as const;
+const INPUT_DELAY_FIELDS = ['reactionTime', 'reactionTimeMax', 'channelClipDelay', 'channelClipDelayMax'] as const;
 // The healing-model inputs below are enabled only while the player is one of the
 // raid's tanks, so they have to re-evaluate on a tank-assignment change as well as
 // on their own value.
@@ -45,6 +46,18 @@ export const ChannelClipDelay = {
 	},
 };
 
+export const ChannelClipDelayMax = {
+	id: 'channel-clip-delay-max',
+	type: 'number' as const,
+	label: i18n.t('settings_tab.other.channel_clip_delay_max.label'),
+	labelTooltip: i18n.t('settings_tab.other.channel_clip_delay_max.tooltip'),
+	storeField: INPUT_DELAY_FIELDS,
+	getValue: (player: Player<any>) => player.getChannelClipDelayMax(),
+	setValue: (player: Player<any>, newValue: number) => {
+		player.setChannelClipDelayMax(newValue);
+	},
+};
+
 export const InFrontOfTarget = {
 	id: 'in-front-of-target',
 	type: 'boolean' as const,
@@ -77,13 +90,7 @@ export const TankAssignment = {
 	type: 'enum' as const,
 	label: i18n.t('settings_tab.other.tank_assignment.label'),
 	labelTooltip: i18n.t('settings_tab.other.tank_assignment.tooltip'),
-	values: [
-		{ name: i18n.t('common.none'), value: -1 },
-		{ name: i18n.t('common.tanks.main_tank'), value: 0 },
-		{ name: i18n.t('common.tanks.tank_2'), value: 1 },
-		{ name: i18n.t('common.tanks.tank_3'), value: 2 },
-		{ name: i18n.t('common.tanks.tank_4'), value: 3 },
-	],
+	values: tankIndexOptions(),
 	storeField: ['raid:tanks', 'ui:showThreatMetrics'] as const,
 	showWhen: (player: Player<any>) => player.sim.getShowThreatMetrics(),
 	getValue: (player: Player<any>) => (player.getRaid()?.getTanks() || []).findIndex(tank => UnitReference.equals(tank, player.makeUnitReference())),

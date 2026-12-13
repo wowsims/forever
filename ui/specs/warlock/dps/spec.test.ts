@@ -36,6 +36,20 @@ const spellIds = (json: unknown): Array<number> => {
 
 const count = (json: unknown, id: number) => spellIds(json).filter(spellId => spellId === id).length;
 
+const ranksOf = (json: unknown, id: number): Array<number> => {
+	if (Array.isArray(json)) return json.flatMap(value => ranksOf(value, id));
+	if (json === null || typeof json !== 'object') return [];
+	const own = 'spellId' in json && json.spellId === id && 'rank' in json ? [json.rank as number] : [];
+	return [...own, ...Object.values(json).flatMap(value => ranksOf(value, id))];
+};
+
+// Shadow Bolt rank 9, Immolate rank 7 and Corruption rank 6, the last ranks the trainer teaches.
+const trainerRanks: Array<[number, number]> = [
+	[11661, 9],
+	[11668, 7],
+	[11672, 6],
+];
+
 describe('Warlock simple rotation', () => {
 	it.each([
 		[WarlockRotation.WarlockRotationNone, DemoFireBrandBuildJson],
@@ -56,6 +70,18 @@ describe('Warlock simple rotation', () => {
 		['aff_wrack', AffWrackBuildJson],
 	])('%s casts only the trainer ranks', (_name, build) => {
 		expect([25307, 25309, 25311].map(id => count(buildRotation(build), id))).toEqual([0, 0, 0]);
+	});
+
+	it.each([
+		['demo_fire_brand', DemoFireBrandBuildJson],
+		['demo_shadow_brand', DemoShadowBrandBuildJson],
+		['destro', DestroBuildJson],
+		['sm_ruin', SmRuinBuildJson],
+		['aff_wrack', AffWrackBuildJson],
+	])('%s labels each trainer rank with its own rank', (_name, build) => {
+		for (const [id, rank] of trainerRanks) {
+			expect(ranksOf(build.player.rotation, id).filter(r => r !== rank)).toEqual([]);
+		}
 	});
 });
 

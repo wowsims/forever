@@ -191,6 +191,23 @@ func TestOptimizeValuesAPercentEnchantThroughItsRating(t *testing.T) {
 	}
 }
 
+// The same melee and ranged crit is worth nothing to a spec that shows Spell Crit % alone, so the plain shoulder's
+// extra attack power wins.
+func TestOptimizeValuesAPercentEnchantOnlyOnTheChannelsTheSpecShows(t *testing.T) {
+	addFixtureEnchants()
+	weights := map[proto.Stat]float64{proto.Stat_StatStrength: 2.2, proto.Stat_StatAttackPower: 1, proto.Stat_StatCritRating: 4}
+	shoulder := &proto.BulkEnchantSlotOptions{Slot: proto.ItemSlot_ItemSlotShoulder, EffectIds: []int32{attackPowerShoulderID, critShoulderID}}
+	request := enchantRequest(protectionWarriorRaid("preraid"), weights, shoulder)
+	request.EpChannels = []proto.PseudoStat{proto.PseudoStat_PseudoStatSpellCritPercent}
+	result := optimize(t, request)
+	if got := slotEnchant(result, proto.ItemSlot_ItemSlotShoulder); got != attackPowerShoulderID {
+		t.Errorf("shoulder enchant %d, want %d (attack power)", got, attackPowerShoulderID)
+	}
+	if got, want := result.GetScore(), float64(attackPowerShoulderAP); math.Abs(got-want) > 1e-9 {
+		t.Errorf("score %v, want %v", got, want)
+	}
+}
+
 // A school hit weight is per percent, so a percent of Holy hit, reached through hit rating or carried
 // by the enchant, is worth what its ten hit rating are worth under a hit rating weight a tenth as large.
 func TestOptimizeValuesSchoolHitPerPercent(t *testing.T) {

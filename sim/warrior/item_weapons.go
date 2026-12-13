@@ -14,7 +14,8 @@ func init() {
 	// strike.
 	//
 	// 418509's dummy effect is the crit chance the next attack gets. No buff for it in game files,
-	// so the buff lasts until a melee or ranged attack uses it, landed or not.
+	// so the buff lasts until a melee or ranged attack uses it, landed or not. A landed hit that deals no
+	// damage, Execute's cast attack, leaves it for the damage (EV-0272).
 	core.NewItemEffect(208222, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(418509)
@@ -29,6 +30,9 @@ func init() {
 			Callback:           core.CallbackOnSpellHitDealt,
 			ProcMask:           core.ProcMaskMeleeOrRanged,
 			TriggerImmediately: true,
+			ExtraCondition: func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
+				return !result.Landed() || result.Damage > 0
+			},
 			Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 				buff.Deactivate(sim)
 			},

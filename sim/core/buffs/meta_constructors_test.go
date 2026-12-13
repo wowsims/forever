@@ -495,7 +495,7 @@ func TestAddGeneratedFlatBonusRefusesAnAuraThatCannotCarryOne(t *testing.T) {
 
 	// A category that holds several auras at once never deactivates the one it outbids, so an amount
 	// attached to the aura would apply while the effect holding it did not. No generated row has that
-	// shape; the guard is for a hand-written one that does.
+	// shape. The guard is for a hand-written one that does.
 	shared := char.GetOrRegisterAura(core.Aura{
 		Label:    "Hand-Written Shout",
 		Tag:      "GeneratedSharedCategory",

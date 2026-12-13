@@ -73,6 +73,7 @@ const ENTRY = SavedSettings.create({
 	reactionTimeMs: 250,
 	reactionTimeMaxMs: 350,
 	channelClipDelayMs: 50,
+	channelClipDelayMaxMs: 200,
 	inFrontOfTarget: true,
 	distanceFromTarget: 20,
 	healingModel: HealingModel.create({ hps: 500 }),
@@ -101,7 +102,7 @@ const run = async (sim: Sim, overrides: BulkSimOverrides = {}) => {
 	return sent[0].baseRequest!.raid!;
 };
 
-// Every field applySavedSettings writes on the raid, the party and the player; one it gains belongs here too.
+// Every field applySavedSettings writes on the raid, the party and the player. One it gains belongs here too.
 const settingsFields = (raid: RaidProto) => {
 	const player = raid.parties[0].players[0];
 	return {
@@ -120,6 +121,7 @@ const settingsFields = (raid: RaidProto) => {
 		reactionTimeMs: player.reactionTimeMs,
 		reactionTimeMaxMs: player.reactionTimeMaxMs,
 		channelClipDelayMs: player.channelClipDelayMs,
+		channelClipDelayMaxMs: player.channelClipDelayMaxMs,
 		inFrontOfTarget: player.inFrontOfTarget,
 		distanceFromTarget: player.distanceFromTarget,
 		healingModel: player.healingModel,

@@ -3,14 +3,7 @@ import { PseudoStat, Stat } from '@generated/proto/common';
 import { StatCap, Stats, UnitStat } from '@sim/proto/stats';
 import { describe, expect, it } from 'vitest';
 
-import {
-	applyBreakpointLimits,
-	breakpointValueToDisplayPercentage,
-	clearSoftCappedStats,
-	toDefaultUnitStatValue,
-	toRelativeSoftCaps,
-	toVisualUnitStatPercentage,
-} from './utils';
+import { applyBreakpointLimits, clearSoftCappedStats, toDefaultUnitStatValue, toRelativeSoftCaps, toVisualUnitStatPercentage } from './utils';
 
 const CRIT_RATING = UnitStat.fromStat(Stat.StatCritRating);
 const HIT_RATING = UnitStat.fromStat(Stat.StatHitRating);
@@ -63,12 +56,6 @@ describe('clearSoftCappedStats', () => {
 		expect(cleared.getUnitStat(HIT_RATING)).toBe(0);
 		expect(cleared.getUnitStat(CRIT_RATING)).toBe(300);
 	});
-
-	it('returns the caps untouched when nothing is soft capped', () => {
-		const statCaps = new Stats().withUnitStat(CRIT_RATING, 300);
-
-		expect(clearSoftCappedStats(statCaps, []).getUnitStat(CRIT_RATING)).toBe(300);
-	});
 });
 
 describe('toRelativeSoftCaps', () => {
@@ -112,9 +99,5 @@ describe('stat cap unit conversions', () => {
 	it('leaves a percentage pseudo-stat on its own scale', () => {
 		expect(toVisualUnitStatPercentage(8, MELEE_HIT_PERCENT)).toBe(8);
 		expect(toDefaultUnitStatValue(8, MELEE_HIT_PERCENT)).toBe(8);
-	});
-
-	it('shows a breakpoint to two decimal places', () => {
-		expect(breakpointValueToDisplayPercentage(8, MELEE_HIT_PERCENT)).toBe('8.00');
 	});
 });

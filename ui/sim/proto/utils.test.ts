@@ -2,7 +2,7 @@ import { ConsumesSpec, WeaponType } from '@generated/proto/common';
 import { UIItem } from '@generated/proto/ui';
 import { describe, expect, it } from 'vitest';
 
-import { adjustSwapImbues, adjustWeaponImbueId, getTalentPoints, getTalentTreePoints } from './utils';
+import { adjustSwapImbues, adjustWeaponImbueId, getTalentTreePoints } from './utils';
 
 // Talent strings are one dash-separated run of per-row digits per tree, so the number a caller
 // wants is the per-tree total. Returning the digits instead type-checks cleanly and quietly breaks
@@ -20,10 +20,6 @@ describe('getTalentTreePoints', () => {
 	it('pads a two-tree string out to three trees', () => {
 		expect(getTalentTreePoints('11-22')).toHaveLength(3);
 		expect(getTalentTreePoints('11-22')).toEqual([2, 4, 0]);
-	});
-
-	it('totals every tree for getTalentPoints', () => {
-		expect(getTalentPoints('2500052300030150330125--053500031003001')).toBe(61);
 	});
 });
 

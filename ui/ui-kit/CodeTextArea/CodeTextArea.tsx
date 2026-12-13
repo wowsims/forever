@@ -9,7 +9,7 @@ type OwnProps = 'className' | 'value' | 'defaultValue' | 'onChange' | 'wrap' | '
 export interface CodeTextAreaProps extends Omit<ComponentPropsWithoutRef<'textarea'>, OwnProps> {
 	value: string;
 	onChange?: (value: string) => void;
-	/** Sizes the frame; the text fills it. */
+	/** Sizes the frame, and the text fills it. */
 	className?: ClassValue;
 	testId?: string;
 }

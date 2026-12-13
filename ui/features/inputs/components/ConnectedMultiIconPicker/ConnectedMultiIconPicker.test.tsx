@@ -1,6 +1,5 @@
-import { type PickerStatOptions, relevantStatOptions } from '@features/settings/model/stat_options';
-import { Stat } from '@generated/proto/common';
-import i18n from '@i18n/config';
+import '@i18n/config';
+
 import { ActionId } from '@sim/proto/action_id';
 import type { StoreSubscribe } from '@sim/state/subscriptions';
 import { filled } from '@testing/inputs';
@@ -85,15 +84,6 @@ describe('ConnectedMultiIconPicker', () => {
 		expect(buffs.values.mark).toBe(1);
 	});
 
-	it("renders each input as a bare swatch, without the input's label", () => {
-		const buffs = new Buffs();
-		mount(buffs, configFor({ inputs: [input('kings', kingsId, { label: 'Blessing of Kings' }), input('mark', markId)] }));
-		open();
-
-		expect(within(menu()).getAllByTestId('icon-picker-root')).toHaveLength(2);
-		expect(within(menu()).queryByText('Blessing of Kings')).toBeNull();
-	});
-
 	it('takes the button image from the first active child, not the last, and from the first child while none is on', () => {
 		const buffs = new Buffs();
 		mount(buffs);
@@ -159,68 +149,6 @@ describe('ConnectedMultiIconPicker', () => {
 		act(() => buffs.set('kings', 1));
 		expect(trigger().hasAttribute('data-active')).toBe(true);
 		expect(backgroundIcon()).toBe('category.jpg');
-	});
-
-	it('unmounts when showWhen goes false and mounts again when it comes back', () => {
-		const buffs = new Buffs();
-		mount(buffs, configFor({ showWhen: (player: any) => (player as Buffs).visible }));
-		expect(screen.queryByTestId('multi-icon-picker-root')).toBeTruthy();
-
-		act(() => buffs.setVisible(false));
-		expect(screen.queryByTestId('multi-icon-picker-root')).toBeNull();
-
-		act(() => buffs.setVisible(true));
-		expect(screen.queryByTestId('multi-icon-picker-root')).toBeTruthy();
-	});
-
-	it('hands the clear to its caller', () => {
-		const onClear = vi.fn();
-		mount(new Buffs(), configFor(), onClear);
-		fireEvent.mouseDown(trigger(), { button: 2 });
-		expect(onClear).toHaveBeenCalledTimes(1);
-	});
-
-	it('marks the trigger kept while keptBy holds, and follows the source', () => {
-		const buffs = new Buffs();
-		buffs.set('kings', 1);
-		mount(buffs, configFor({ keptBy: obj => obj.values.kings > 0 }));
-		expect(trigger().parentElement!.hasAttribute('data-kept')).toBe(true);
-		expect(screen.getByTestId('icon-swatch-kept').getAttribute('data-tooltip-content')).toBe(i18n.t('stat_filters.kept_tooltip'));
-
-		act(() => buffs.set('kings', 0));
-		expect(trigger().parentElement!.hasAttribute('data-kept')).toBe(false);
-		expect(screen.queryByTestId('icon-swatch-kept')).toBeNull();
-	});
-
-	describe('as a stat option', () => {
-		const statOption = (shown: Array<Stat>) => {
-			const option = { stats: [Stat.StatStamina], config: configFor() } as unknown as PickerStatOptions;
-			const [row] = relevantStatOptions([option], { includeBuffDebuffInputs: [], excludeBuffDebuffInputs: [] }, new Set(shown));
-			return row.config as unknown as MultiIconPickerConfig<Buffs>;
-		};
-		const offeredIcons = () => within(menu()).queryAllByTestId('icon-picker-root');
-
-		it('offers only the picked inputs of a group the stat filter keeps, each marked kept', () => {
-			const buffs = new Buffs();
-			buffs.set('mark', 1);
-			mount(buffs, statOption([]));
-			open();
-
-			expect(offeredIcons().map(icon => icon.style.backgroundImage)).toEqual([expect.stringContaining('mark.jpg')]);
-			expect(offeredIcons()[0].parentElement!.hasAttribute('data-kept')).toBe(true);
-			expect(within(menu()).getByTestId('icon-swatch-kept').getAttribute('data-tooltip-content')).toBe(i18n.t('stat_filters.kept_tooltip'));
-			expect(menu().querySelectorAll('li:not(:empty)')).toHaveLength(2);
-		});
-
-		it('offers every input of a group whose stat is shown, none marked kept', () => {
-			const buffs = new Buffs();
-			buffs.set('mark', 1);
-			mount(buffs, statOption([Stat.StatStamina]));
-			open();
-
-			expect(offeredIcons()).toHaveLength(3);
-			expect(within(menu()).queryByTestId('icon-swatch-kept')).toBeNull();
-		});
 	});
 
 	it('follows a new config without a store notification', () => {

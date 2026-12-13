@@ -132,7 +132,7 @@ var Raid = []BuffSpec{
 			proto.Stat_StatAgility,
 		},
 	},
-	// The totem's raid aura procs the Windfury Totem hit 10610 off main-hand hits; the hit is the driver's.
+	// The totem's raid aura procs the Windfury Totem hit 10610 off main-hand hits. The hit is the driver's.
 	{
 		Field:    "windfury_totem",
 		SpellID:  10612,
@@ -144,7 +144,7 @@ var Raid = []BuffSpec{
 			proto.Stat_StatAttackPower,
 		},
 	},
-	// The totem's raid aura procs 16389 on every main-hand auto attack; the fire damage is the driver's.
+	// The totem's raid aura procs 16389 on every main-hand auto attack. The fire damage is the driver's.
 	{
 		Field:    "flametongue_totem",
 		SpellID:  15036,
@@ -158,7 +158,7 @@ var Raid = []BuffSpec{
 	// Four states: off, the row's Rank 6 (the top rank the trainer teaches), Rank 7 from Manual of
 	// Battle Shout VII, and Rank 7 from a warrior wearing three pieces of Battlegear of Wrath, whose
 	// set spell 23563 adds 30 to every effect of the shout. No set spell is resolved, so
-	// driveBattleShout picks the rank and adds the 30; ImpAction keeps 23563 in the store.
+	// driveBattleShout picks the rank and adds the 30. ImpAction keeps 23563 in the store.
 	{
 		Field:      "battle_shout",
 		SpellID:    11551,
@@ -197,7 +197,7 @@ var Raid = []BuffSpec{
 			proto.Stat_StatNatureResistance,
 		},
 	},
-	// Raises all crit, as Moonkin Aura below does; the two share one category, so only one counts.
+	// Raises all crit, as Moonkin Aura below does. The two share one category, so only one counts.
 	{
 		Field:      "leader_of_the_pack",
 		SpellID:    24932,
@@ -531,7 +531,7 @@ var Debuffs = []BuffSpec{
 	{
 		Field:    "curse_of_recklessness",
 		SpellID:  11717,
-		Category: "MinorArmorReduction", // TODO: verify in game that Curse of Recklessness, Faerie Fire and Dust Cloud share one slot.
+		Category: "MinorArmorReduction", // Curse of Recklessness and Faerie Fire both stay on the target, and one counts (EV-0256).
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
@@ -539,17 +539,18 @@ var Debuffs = []BuffSpec{
 	{
 		Field:    "faerie_fire",
 		SpellID:  9907,
-		Category: "MinorArmorReduction", // TODO: verify in game that Curse of Recklessness, Faerie Fire and Dust Cloud share one slot.
+		Category: "MinorArmorReduction", // Curse of Recklessness and Faerie Fire both stay on the target, and one counts (EV-0256).
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
 	},
 	// The -450 armor is per combo point, so the raid config's debuff is the five-point finisher. A
-	// rogue using fewer needs a driver that prices the aura, and there is none.
+	// rogue using fewer needs the aura priced by its combo points, which nothing does.
 	{
 		Field:    "expose_armor",
 		SpellID:  11198,
 		Category: "MajorArmorReduction",
+		Driver:   true, // Expose Armor landing takes Sunder Armor off the target (EV-0256).
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
@@ -653,7 +654,7 @@ var Debuffs = []BuffSpec{
 		Field:    "dust_cloud",
 		SpellID:  1265904,
 		CastID:   1265911,
-		Category: "MinorArmorReduction", // TODO: verify in game that Curse of Recklessness, Faerie Fire and Dust Cloud share one slot.
+		Category: "MinorArmorReduction", // TODO: verify the armor while Dust Cloud and Faerie Fire are both up (EV-0256).
 		Driver:   true,
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
@@ -685,7 +686,7 @@ var Debuffs = []BuffSpec{
 			proto.Stat_StatDefenseRating,
 		},
 	},
-	// The resistance is 21992's own; the slow is its triggered 27648, which the driver bids in the
+	// The resistance is 21992's own. The slow is its triggered 27648, which the driver bids in the
 	// attack-speed category on an aura of its own so that a tie there leaves the resistance up.
 	{
 		Field:   "thunderfury",

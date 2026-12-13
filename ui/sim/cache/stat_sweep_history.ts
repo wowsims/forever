@@ -21,7 +21,7 @@ export interface StatSweepPoint {
 	offset: number;
 	/** The bonus the step adds to the stat in the unit it stores: `offset` points, or for a percent pseudo stat the percent they give. */
 	bonus: number;
-	/** The swept stat's final total with the step's bonus, as the sim computes it; a step whose total falls below 0 is dropped. Printed only for a stat `sweepHasTotal` holds for. */
+	/** The swept stat's final total with the step's bonus, as the sim computes it. A step whose total falls below 0 is dropped. Printed only for a stat `sweepHasTotal` holds for. */
 	statValue: number;
 	metrics: Record<StatSweepMetric, MetricSummary>;
 }
@@ -43,7 +43,7 @@ export interface StatSweepRecord {
 	points: StatSweepPoint[];
 	/** The step past which more of the stat left every metric unchanged, so the run skipped the steps above the next one. */
 	capped?: Pick<StatSweepPoint, 'offset' | 'bonus'>;
-	/** Shared by every run one sweep saved; a run without one is a batch of its own. */
+	/** Shared by every run one sweep saved. A run without one is a batch of its own. */
 	batchId?: string;
 	/** The sweep's stats in run order with its range, the same on every run of the batch. */
 	batchLabel?: string;

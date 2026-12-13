@@ -4,16 +4,18 @@ import { kebabCase } from '@sim/utils/format';
 import { Button } from '@ui-kit/Button';
 import { CodeTextArea } from '@ui-kit/CodeTextArea';
 import { Dialog } from '@ui-kit/Dialog';
-import { TextArea } from '@ui-kit/FormControl';
+import { Input, TextArea } from '@ui-kit/FormControl';
 import { Icon } from '@ui-kit/Icon';
 import { Notice } from '@ui-kit/Notice';
-import { toastManager } from '@ui-kit/Toast';
 import clsx from 'clsx';
 import type { ClipboardEvent, ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { trackPageView } from '../../../../tracking/utils';
+import { toastImportError } from '../../importers/toast_import_error';
 import { type ImporterDefinition, ImportProblems, type PreviewImporterDefinition } from '../../importers/types';
+import { ImportExportTitle } from '../ImportExportIcon';
+import { textBoxHeight } from '../text_box_height';
 
 interface ImporterDialogState {
 	open: boolean;
@@ -28,8 +30,11 @@ export const Importer = <P,>({
 	open,
 	onOpenChange,
 	title,
+	icon,
 	allowFileUpload = false,
 	holdsLink = false,
+	singleLine = false,
+	placeholder,
 	maxFileBytes,
 	preview,
 	onImport,
@@ -79,7 +84,7 @@ export const Importer = <P,>({
 		setText(next);
 	};
 
-	const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+	const onPaste = (event: ClipboardEvent<HTMLTextAreaElement | HTMLInputElement>) => {
 		const { selectionStart, selectionEnd, value } = event.currentTarget;
 		if (selectionStart === 0 && selectionEnd === value.length) fileName.current = undefined;
 	};
@@ -93,7 +98,7 @@ export const Importer = <P,>({
 
 	const report = useCallback((error: any) => {
 		if (error instanceof ImportProblems) setProblems(error);
-		else toastManager.add({ variant: 'error', body: `${i18n.t('import.error')} ${error?.message || error}` });
+		else toastImportError(error);
 	}, []);
 
 	const parsePreview = preview?.parse;
@@ -132,8 +137,7 @@ export const Importer = <P,>({
 	};
 
 	const canImport = !preview || (previewed !== undefined && preview.canImport(previewed));
-	// A fullscreen dialog below `lg` gives the text the rest of the screen, unless a preview shares it.
-	const textHeight = preview ? 'h-[20vh]' : 'h-[40vh] max-lg:h-auto max-lg:min-h-40 max-lg:flex-1';
+	const textHeight = textBoxHeight(!!preview);
 	const shownProblems = refusedFile ?? problems;
 
 	return (
@@ -141,7 +145,8 @@ export const Importer = <P,>({
 			open={open}
 			onOpenChange={changeOpen}
 			testId="importer"
-			title={title}
+			size="md"
+			title={<ImportExportTitle title={title} icon={icon} />}
 			footer={
 				<div className="flex gap-2">
 					{allowFileUpload && (
@@ -182,17 +187,34 @@ export const Importer = <P,>({
 			{/* The dialog body is a flex column with a gap; this stays a single flex item so that gap doesn't land between the description and the textarea. */}
 			<div className="flex flex-col max-lg:flex-1">
 				{children}
-				{holdsLink ? (
+				{singleLine ? (
+					<Input
+						className="w-full font-mono text-ui"
+						data-testid="importer-textarea"
+						placeholder={placeholder}
+						value={text}
+						onChange={event => editText(event.currentTarget.value)}
+						onPaste={onPaste}
+					/>
+				) : holdsLink ? (
 					<TextArea
 						spellCheck={false}
 						data-testid="importer-textarea"
+						placeholder={placeholder}
 						className={clsx(textHeight, 'w-full resize-none')}
 						value={text}
 						onChange={event => editText(event.currentTarget.value)}
 						onPaste={onPaste}
 					/>
 				) : (
-					<CodeTextArea testId="importer-textarea" className={textHeight} value={text} onChange={editText} onPaste={onPaste} />
+					<CodeTextArea
+						testId="importer-textarea"
+						placeholder={placeholder}
+						className={textHeight}
+						value={text}
+						onChange={editText}
+						onPaste={onPaste}
+					/>
 				)}
 				{preview && previewed !== undefined && preview.render(previewed, setPreviewed)}
 				{shownProblems && (

@@ -5,9 +5,8 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Only the highest rank is registered.
 func (mage *Mage) registerPyroblastSpell() {
-	mage.registerPyroblastRank(spellData.Pyroblast.Len(), spellData.Pyroblast.Highest())
+	spellData.Pyroblast.Each(mage.registerPyroblastRank)
 }
 
 // Pyroblast

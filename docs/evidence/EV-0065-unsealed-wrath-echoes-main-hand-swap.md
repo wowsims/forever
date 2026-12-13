@@ -7,6 +7,7 @@
 - Date: 2026-11-06 to 2026-11-08
 - Pull request: #923
 
-The build 1.60.1.70862 row of Unsealed Wrath (1310735) states a weapon requirement (SpellEquippedItems 257179, item class
-2 with no subclass mask, so any weapon), which the pull request cites as the behaviour's row. No count of Echoes lost
+The build 1.60.1.70862 row of Unsealed Wrath (1310735) states a weapon requirement. The requirement is
+SpellEquippedItems 257179, item class 2 with no subclass mask, so any weapon. The pull request cites this row as the
+behaviour's row. No count of Echoes lost
 is recorded.

@@ -22,8 +22,11 @@ type Encounter struct {
 	ExecuteProportion_20 float64
 	ExecuteProportion_35 float64
 
-	// Every kind of area the fight is in, deduplicated.
+	// Every kind of area the fight is in, deduplicated, with the time of day, the season and the water.
 	AreaTypes []proto.AreaType
+
+	// The zone the fight is in, by AreaTable id. 0 is no zone.
+	ZoneID int32
 
 	// Value to multiply by, for damage spells which are subject to the aoe cap.
 	aoeCapMultiplier float64
@@ -39,6 +42,15 @@ func areaTypeSet(areaTypes []proto.AreaType) []proto.AreaType {
 	return set
 }
 
+// The terrain, then the time of day, the season and the water that are set.
+func encounterAreaTypes(options *proto.Encounter) []proto.AreaType {
+	areaTypes := append(slices.Clone(options.AreaTypes), options.TimeOfDay, options.Season)
+	if options.InWater {
+		areaTypes = append(areaTypes, proto.AreaType_AreaTypeWater)
+	}
+	return areaTypeSet(areaTypes)
+}
+
 func NewEncounter(options *proto.Encounter) Encounter {
 	options.ExecuteProportion_35 = max(options.ExecuteProportion_35, options.ExecuteProportion_20)
 	totalTargetCount := max(len(options.Targets), 1)
@@ -48,7 +60,8 @@ func NewEncounter(options *proto.Encounter) Encounter {
 		DurationVariation:    DurationFromSeconds(options.DurationVariation),
 		ExecuteProportion_20: max(options.ExecuteProportion_20, 0),
 		ExecuteProportion_35: max(options.ExecuteProportion_35, 0),
-		AreaTypes:            areaTypeSet(options.AreaTypes),
+		AreaTypes:            encounterAreaTypes(options),
+		ZoneID:               options.ZoneId,
 		AllTargets:           make([]*Target, 0, totalTargetCount),
 		ActiveTargets:        make([]*Target, 0, totalTargetCount),
 		AllTargetUnits:       make([]*Unit, 0, totalTargetCount),
@@ -99,8 +112,11 @@ func (encounter *Encounter) updateAOECapMultiplier() {
 	encounter.aoeCapMultiplier = AOECapMultiplierOf(len(encounter.ActiveTargets))
 }
 
-// The share of its damage an uncapped area deals each of the targets it reaches. With no target the
-// division gives +Inf, which the min keeps at 1.
+// The share of its damage an area with no MaxTargets deals each of the targets it reaches: all of it
+// up to 20 targets, 20 / targets past them (R-0061). With no target the division gives +Inf, which
+// the min keeps at 1.
+// TODO: In-game testing required: whether a target the area misses counts among the targets. The
+// logs hold no miss past 20 targets (EV-0236).
 func AOECapMultiplierOf(targets int) float64 {
 	return min(20/float64(targets), 1)
 }
@@ -405,7 +421,7 @@ func wakeRotation(sim *Simulation, unit *Unit) {
 	}
 }
 
-// The first enabled target after this one in index order, wrapping around and ending on this one; nil
+// The first enabled target after this one in index order, wrapping around and ending on this one, or nil
 // when no target is enabled.
 func (target *Target) NextActiveTarget() *Target {
 	count := target.Env.TotalTargetCount()
@@ -417,7 +433,7 @@ func (target *Target) NextActiveTarget() *Target {
 	return nil
 }
 
-// The first enabled target before this one in index order, wrapping around and ending on this one; nil
+// The first enabled target before this one in index order, wrapping around and ending on this one, or nil
 // when no target is enabled.
 func (target *Target) PreviousActiveTarget() *Target {
 	count := target.Env.TotalTargetCount()

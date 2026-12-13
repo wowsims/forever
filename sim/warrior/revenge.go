@@ -5,9 +5,9 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Rank 5 is the top rank the trainer teaches; Rank 6 comes from Manual of Revenge VI.
-var revengeTrainerRank = spellData.Revenge.ByID(11601)
-var revengeBookRank = spellData.Revenge.ByID(25288)
+// Rank 5 is the top rank the trainer teaches. Rank 6 comes from Manual of Revenge VI.
+var revengeTrainerRank = spellData.Revenge.Trained().Highest()
+var revengeBookRank = spellData.Revenge.BookRank()
 
 // The "high amount of threat" the game files state with no number. Threat multiplier in EV-0048, EV-0204.
 // TODO: Confirm the multiplier on Rank 6.

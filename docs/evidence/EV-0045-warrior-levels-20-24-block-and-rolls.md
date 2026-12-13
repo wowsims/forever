@@ -25,29 +25,34 @@ fights within 5%.
 ## Damage
 
 These readings come from the combat logs and the sheet. Every partial block (540 of 540) takes exactly the sheet's
-block value, floor(shield + 0.05 x Strength - 1); a 6 shield at Strength 54 to 59 blocks 7, where rounding gives 8.
+block value, floor(shield + 0.05 x Strength - 1). A 6 shield at Strength 54 to 59 blocks 7, where rounding gives 8.
 
 With Elixir of Minor Force (+1), Shield Bash Rank 1 (60/60), Hamstring (30/30) and Revenge take the flat physical
-damage bonus; Thunder Clap (31/31), Victory Rush (15/15) and Rend ticks do not. Their rows state coefficient 1 and 0.
+damage bonus. Thunder Clap (31/31), Victory Rush (15/15) and Rend ticks do not. Their rows state coefficient 1 and 0.
 
-Revenge Rank 1's 447 hits (base 22, Variance 0.154) fit a physical roll of round(uniform 22 ± 1.69), landing on 20 to
-24; 19 to 25 is rejected (19: 3 against 60.7, 25: 0 against 60.7).
+Revenge Rank 1's 447 hits (base 22, Variance 0.154) fit a physical roll of round(uniform 22 ± 1.69), landing
+on 20 to 24. A roll landing on 19 to 25 is rejected: it expects 60.7 hits at 19 and at 25, where the log holds 3 and 0.
 
 | Hit      | 20   | 21    | 22    | 23    | 24   |
 | -------- | ---- | ----- | ----- | ----- | ---- |
 | Counted  | 27   | 133   | 126   | 116   | 23   |
 | Expected | 24.1 | 125.6 | 125.6 | 125.6 | 24.1 |
 
-Across every raw log, hunter pet Claw and Bite show exactly 2h + 1 values in all 35 clean groups
-(3,312 hits), never 4h + 1. Eviscerate's 30 groups all stay inside the half width, and the full width loses by 131.6 log
+Across every raw log, hunter pet Claw and Bite show exactly 2h + 1 values, never 4h + 1. That holds in all 35 clean
+groups (3,312 hits). Eviscerate's 30 groups all stay inside the half width, and the full width loses by 131.6 log
 likelihood. Ferocious Bite and Shield Slam have too little data.
 
 ## Not measured
 
-Whether the block floor applies to the Strength part alone or to the whole is not measured: the two differ only under a
-block value multiplier. The logs also leave unmeasured whether healing modifiers apply to Victory Rush's heal, whether Heroic
-Strike and Cleave take the flat bonus (inconclusive), Defiance ranks 2 and 3, and Master of Defense without a shield and on spell avoids (one parried Ignite gave two procs). The non-warrior
-spells that lose the flat bonus under the rule (Rake's opening hit, Summon Hawk, Hanzo Sword's Wound, Everlook
-Pathcarver's on-use) were not measured themselves. Shield Bash Rank 3 (row 1672) states 0, so it no longer takes the
-bonus; only Rank 1 was measured. The pull request closed #907 with the physical roll width findings and the raw log
-excerpts.
+Whether the block floor applies to the Strength part alone or to the whole is not measured. The two differ only under a
+block value multiplier. The logs also leave these unmeasured:
+
+- Whether healing modifiers apply to Victory Rush's heal.
+- Whether Heroic Strike and Cleave take the flat bonus (inconclusive).
+- Defiance ranks 2 and 3.
+- Master of Defense without a shield and on spell avoids (one parried Ignite gave two procs).
+
+The non-warrior spells that lose the flat bonus under the rule are Rake's opening hit, Summon Hawk, Hanzo Sword's Wound
+and Everlook Pathcarver's on-use. They were not measured themselves. Shield Bash Rank 3 (row 1672) states 0, so Rank 3
+no longer takes the bonus. Only Rank 1 was measured. The pull request closed #907 with the physical roll width findings
+and the raw log excerpts.

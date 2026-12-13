@@ -33,7 +33,7 @@ func (character *Character) sheetAttackStats(probe ProcMask) sheetAttackStats {
 }
 
 // The crit the sim takes off the auto attack against the current target, in percent. The sheet's
-// crit percents keep it in; before the attack tables exist it is 0.
+// crit percents keep it in. Before the attack tables exist it is 0.
 func (character *Character) sheetCritSuppressionPercent(probe ProcMask, scoped ScopedPercents, critPercent float64) float64 {
 	table := character.sheetAttackTable()
 	if table == nil {
@@ -57,7 +57,7 @@ type MeleeCritCapModifier interface {
 	ModifyMeleeCritCap(info *proto.MeleeCritCapInfo)
 }
 
-// The melee crit cap of the main-hand auto against the current target; nil before the attack tables exist and
+// The melee crit cap of the main-hand auto against the current target, or nil before the attack tables exist and
 // without a main-hand auto. sheetCritPercent is the melee crit the sheet shows.
 func (character *Character) meleeCritCapProto(sheetCritPercent float64) *proto.MeleeCritCapInfo {
 	table, auto := character.sheetAttackTable(), character.AutoAttacks.MHAuto()

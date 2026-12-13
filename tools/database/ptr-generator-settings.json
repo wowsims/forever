@@ -94,6 +94,8 @@
 		"PlayerExpectedStat",
 		"ExpectedStat",
 		"ExpectedStatMod",
+		"ContentTuning",
+		"ContentTuningXExpected",
 		"SpellCastTimes",
 		"SpellCastingRequirements"
 	]

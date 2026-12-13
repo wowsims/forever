@@ -55,8 +55,6 @@ type Character struct {
 
 	areaStatsAura *Aura // Unset unless an item worn or in the swap set has stats in the encounter's area types.
 
-	versusEffects []*proto.VersusEffect
-
 	// Consumables this Character will be using.
 	Consumables *proto.ConsumesSpec
 
@@ -115,6 +113,7 @@ func NewCharacter(party *Party, partyIndex int, player *proto.Player) Character 
 			ReactionTime:            time.Duration(max(player.ReactionTimeMs, 10)) * time.Millisecond,
 			reactionTimeMax:         time.Duration(player.ReactionTimeMaxMs) * time.Millisecond,
 			ChannelClipDelay:        max(0, time.Duration(player.ChannelClipDelayMs)*time.Millisecond),
+			channelClipDelayMax:     time.Duration(player.ChannelClipDelayMaxMs) * time.Millisecond,
 			StartDistanceFromTarget: player.DistanceFromTarget,
 			DistanceFromTarget:      player.DistanceFromTarget,
 		},
@@ -155,8 +154,8 @@ func NewCharacter(party *Party, partyIndex int, player *proto.Player) Character 
 	character.baseStats = BaseStats[BaseStatsKey{Race: character.Race, Class: character.Class}]
 
 	character.AddStats(character.baseStats)
-	character.AddStat(stats.Health, 20-10*20)
-	character.addUniversalStatDependencies()
+	character.AddStat(stats.Health, 20-HealthPerStamina*20)
+	character.addUniversalStatDependencies(HealthPerStamina)
 	character.AddStatDependency(stats.Agility, stats.DodgePercent, dodgePerAgility(character.Class))
 	character.PseudoStats.BaseDodgeChance += ClassBaseDodge[character.Class]
 	if _, ok := ClassWeaponTypeCapabilities[character.Class][proto.WeaponType_WeaponTypeShield]; ok {
@@ -294,9 +293,14 @@ func (character *Character) applyEquipment() {
 	character.equipStatsApplied = true
 }
 
-func (character *Character) addUniversalStatDependencies() {
+const (
+	HealthPerStamina    = 15 // A player's health per Stamina point beyond the first 20, which give 1 each (EV-0245).
+	PetHealthPerStamina = 10 // A pet's health per Stamina point, from the first; the player's rate does not extend to pets (EV-0245).
+)
+
+func (character *Character) addUniversalStatDependencies(healthPerStamina float64) {
 	character.Unit.addUniversalStatDependencies()
-	character.AddStatDependency(stats.Stamina, stats.Health, 10)
+	character.AddStatDependency(stats.Stamina, stats.Health, healthPerStamina)
 	character.AddStatDependency(stats.Agility, stats.Armor, 2)
 }
 
@@ -322,6 +326,9 @@ func (character *Character) applyAllEffects(agent Agent, raidBuffs *proto.RaidBu
 	playerStats.BaseStats = measureStats()
 
 	character.applyEquipment()
+	// The stats of the temporary enchants and weapon imbues ride on their items but show among the consumables.
+	temporaryEnchantStats := character.Equipment.temporaryEnchantStats().ApplyMultipliers(character.itemStatMultipliers)
+	character.AddStats(temporaryEnchantStats.Invert())
 	character.WithSource(SourceItem, func() {
 		character.applyItemEffects(agent)
 		character.applyItemSetBonusEffects(agent)
@@ -339,6 +346,7 @@ func (character *Character) applyAllEffects(agent Agent, raidBuffs *proto.RaidBu
 	character.applyBuildPhaseAuras(CharacterBuildPhaseBuffs)
 	playerStats.BuffsStats = measureStats()
 
+	character.AddStats(temporaryEnchantStats)
 	character.WithSource(SourceConsumable, func() { applyConsumeEffects(agent) })
 	character.applyBuildPhaseAuras(CharacterBuildPhaseConsumes)
 	playerStats.ConsumesStats = measureStats()
@@ -488,9 +496,15 @@ func (character *Character) Finalize() {
 		})
 	}
 
-	// A hit that deals damage can push back the hardcast of any character, unless the character dealt it
-	// to itself, as a sapper charge does. The chance is the unit's PushbackChance, which auras covering
-	// every spell lower, less the hardcast spell's own PushbackProtection from the rows that name it.
+	// A hit that deals damage can push back the hardcast or the channel of any character, unless the
+	// character dealt it to itself, as a sapper charge does. The chance is the unit's PushbackChance, which
+	// auras covering every spell lower, less the spell's own PushbackProtection from the rows that name it.
+	pushedChannel := func() *Dot {
+		if dot := character.ChanneledDot; dot != nil && dot.Spell.Flags.Matches(SpellFlagChannelPushback) {
+			return dot
+		}
+		return nil
+	}
 	character.MakeProcTriggerAura(ProcTrigger{
 		Name:               "Pushback trigger",
 		Callback:           CallbackOnSpellHitTaken,
@@ -498,40 +512,41 @@ func (character *Character) Finalize() {
 		RequireDamageDealt: true,
 
 		ExtraCondition: func(sim *Simulation, spell *Spell, result *SpellResult) bool {
-			return character.Hardcast.Expires > sim.CurrentTime &&
+			return ((character.Hardcast.Expires > sim.CurrentTime && character.Hardcast.Pushback) || pushedChannel() != nil) &&
 				spell.Unit != &character.Unit &&
-				(character.Hardcast.IsChanneled || character.Hardcast.Pushback) &&
 				// Dots will not trigger pushback
 				!(spell.dots != nil || spell.aoeDot != nil || (spell.RelatedDotSpell != nil && (spell.RelatedDotSpell.dots != nil || spell.RelatedDotSpell.aoeDot != nil)))
 		},
 
 		Handler: func(sim *Simulation, spell *Spell, result *SpellResult) {
-			// The handler runs a spell batch window after the hit, by which time the cast may have ended
-			// and another may have begun.
-			if character.Hardcast.Expires <= sim.CurrentTime || character.Hardcast.start > sim.CurrentTime-SpellBatchWindow {
+			// The handler runs a spell batch window after the hit, by which time the cast or channel may
+			// have ended and another may have begun.
+			if dot := pushedChannel(); dot != nil {
+				if dot.StartedAt() > sim.CurrentTime-SpellBatchWindow ||
+					!sim.Proc(character.PseudoStats.PushbackChance-dot.Spell.PushbackProtection, "Pushback") {
+					return
+				}
+				pushback := dot.pushBackChannel(sim)
+				if sim.Log != nil {
+					character.Log(sim, "%s pushed back %s while channeling", dot.Spell.ActionID, pushback)
+				}
+				return
+			}
+
+			if character.Hardcast.Expires <= sim.CurrentTime || !character.Hardcast.Pushback || character.Hardcast.start > sim.CurrentTime-SpellBatchWindow {
 				return
 			}
 			if !sim.Proc(character.PseudoStats.PushbackChance-character.Hardcast.spell.PushbackProtection, "Pushback") {
 				return
 			}
 
-			if character.Hardcast.IsChanneled {
-				// Channeled spells will lose 25% of their total duration
-				pushback := character.Hardcast.CastTime / 4
-				character.Hardcast.Expires = max(sim.CurrentTime, character.Hardcast.Expires-pushback)
+			pushback := character.Hardcast.pushBack(sim.CurrentTime)
+			if pushback <= 0 {
+				return
+			}
 
-				if sim.Log != nil {
-					character.Log(sim, "%s pushed back %s while channeling", character.Hardcast.ActionID, pushback)
-				}
-			} else {
-				pushback := character.Hardcast.pushBack(sim.CurrentTime)
-				if pushback <= 0 {
-					return
-				}
-
-				if sim.Log != nil {
-					character.Log(sim, "%s pushed back %s while casting", character.Hardcast.ActionID, pushback)
-				}
+			if sim.Log != nil {
+				character.Log(sim, "%s pushed back %s while casting", character.Hardcast.ActionID, pushback)
 			}
 
 			// Re-schedule the cast at the new Expires time
@@ -795,6 +810,7 @@ func (character *Character) GetMetricsProto() *proto.UnitMetrics {
 	metrics.Pets = make([]*proto.UnitMetrics, len(character.Pets))
 	for i, pet := range character.Pets {
 		metrics.Pets[i] = pet.GetMetricsProto()
+		metrics.Pets[i].SummonItemId = pet.summonItemID
 	}
 
 	return metrics

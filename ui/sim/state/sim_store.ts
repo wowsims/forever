@@ -1,11 +1,11 @@
-// The per-page Zustand store for sim state. One Sim = one store; facade classes
-// (Sim/Raid/Encounter/Player) write it via store.setState(...); consumers
+// The per-page Zustand store for sim state. One Sim = one store. Facade classes
+// (Sim/Raid/Encounter/Player) write it via store.setState(...), and consumers
 // subscribe through the helpers in subscriptions.ts. A slice absent from this
 // file still lives in its class.
 import type { PlayerStats } from '@generated/proto/api';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import {
-	type AreaType,
+	AreaType,
 	ConsumesSpec,
 	Faction,
 	HealingModel,
@@ -16,7 +16,7 @@ import {
 	type WeaponSkillValue,
 	type WeaponType,
 } from '@generated/proto/common';
-import { type BulkBuildBundle, type BulkEnchantPreset, type BulkEncounterRef, DatabaseFilters } from '@generated/proto/ui';
+import { type BulkBuildBundle, type BulkEnchantPreset, type BulkEncounterRef, DatabaseFilters, HealingSimSettings } from '@generated/proto/ui';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { createStore } from 'zustand/vanilla';
 
@@ -27,6 +27,7 @@ import { CURRENT_PHASE } from '../constants/other';
 import type { EquippedItem } from '../proto/equipped_item';
 import type { Gear, ItemSwapGear } from '../proto/gear';
 import type { StatCap, Stats, UnitStat } from '../proto/stats';
+import { ROUND_DEFAULT_TARGET_ERROR_PCT } from '../wasm/rounds_constants_auto_gen';
 
 // Presentation flags (owned by UISettings).
 export interface UISlice {
@@ -50,10 +51,13 @@ export interface EncounterSlice {
 	executeProportion35: number;
 	areaTypes: Array<AreaType>;
 	zoneId: number;
+	timeOfDay: AreaType;
+	season: AreaType;
+	inWater: boolean;
 	targets: Array<TargetProto>;
 }
 
-// Raid-wide settings (owned by Raid; partyBuffs entries owned by each Party).
+// Raid-wide settings (owned by Raid, with partyBuffs entries owned by each Party).
 // Protos are replace-on-write (setters store clones), so subscribers use
 // reference equality.
 export interface RaidSlice {
@@ -61,8 +65,9 @@ export interface RaidSlice {
 	debuffs: Debuffs;
 	tanks: Array<UnitReference>;
 	targetDummies: number;
+	healingSettings: HealingSimSettings;
 	numActiveParties: number;
-	// One entry per party; length equals MAX_NUM_PARTIES (5).
+	// One entry per party. The length equals MAX_NUM_PARTIES (5).
 	partyBuffs: Array<PartyBuffs>;
 	// Player storeKeys per party slot (5×5), null = empty. Replace-on-write
 	// (outer and inner arrays) so party/raid composition selectors can use
@@ -73,11 +78,14 @@ export interface RaidSlice {
 // Domain-level sim settings (owned by Sim).
 export interface SimSettingsSlice {
 	iterations: number;
+	precisionMode: PrecisionMode;
+	target: number; // The 95% ± of the run's metric to reach, in percent of its average.
+	maxIterationMultiplier: number; // Caps a Target ± run at this many thousand iterations. A 0 means no cap.
 	phase: number;
 	faction: Faction;
 	fixedRngSeed: number;
 	filters: DatabaseFilters;
-	// Seed of the last sim run; written unconditionally per run, so
+	// Seed of the last sim run, written unconditionally per run, so
 	// subscribers watch the version counter, not the value.
 	lastUsedRngSeed: number;
 	lastUsedRngSeedVersion: number;
@@ -85,7 +93,7 @@ export interface SimSettingsSlice {
 	metadataVersion: number;
 }
 
-// Per-player settings. Values are the source of truth; the parallel `v`
+// Per-player settings. Values are the source of truth. The parallel `v`
 // version counters are what subscribers watch: a setter bumps a field's
 // version exactly when it counts as a change, so notification semantics
 // survive reference-identity quirks (unconditional setters, forceUpdate).
@@ -101,15 +109,17 @@ export interface PlayerSlice {
 	bonusStats: Stats;
 	gear: Gear;
 	talentsString: string;
-	// Per-spec proto; the generic is only known on Player<SpecType>.
+	// Per-spec proto. The generic is only known on Player<SpecType>.
 	specOptions: unknown;
 	reactionTime: number;
-	// Above reactionTime, each reaction the sim draws lies between the two; 0 keeps every one at reactionTime.
+	// Above reactionTime, each reaction the sim draws lies between the two. A 0 keeps every one at reactionTime.
 	reactionTimeMax: number;
 	channelClipDelay: number;
+	// Above channelClipDelay, each channel's clip delay is drawn between the two. A 0 keeps every one at channelClipDelay.
+	channelClipDelayMax: number;
 	inFrontOfTarget: boolean;
 	distanceFromTarget: number;
-	// Only the skills not at the maximum for the level; a missing skill is at the maximum.
+	// Only the skills not at the maximum for the level are listed, and a missing skill is at the maximum.
 	weaponSkills: Array<WeaponSkillValue>;
 	healingModel: HealingModel;
 	epWeights: Stats;
@@ -142,6 +152,7 @@ export const PLAYER_FIELDS = [
 	'reactionTime',
 	'reactionTimeMax',
 	'channelClipDelay',
+	'channelClipDelayMax',
 	'inFrontOfTarget',
 	'distanceFromTarget',
 	'weaponSkills',
@@ -150,7 +161,7 @@ export const PLAYER_FIELDS = [
 	'epRatios',
 	'currentStats',
 	// Counter-only fields: the value stays class-side (aplRotation) or is
-	// spread over several fields (itemSwap*, *RefStat); the counter is what
+	// spread over several fields (itemSwap*, *RefStat). The counter is what
 	// subscribers watch.
 	'rotation',
 	'itemSwap',
@@ -184,7 +195,7 @@ export interface ReforgeSlice {
 	v: Record<ReforgeField, number>;
 }
 
-// A fixed iteration count, or simulating each EP stat or sweep step until its ± reaches a target.
+// A fixed iteration count, or simulating the run, each EP stat or each sweep step until its ± reaches a target.
 export type PrecisionMode = 'iterations' | 'target';
 
 // Stat-weight modal settings, one slice per player (keyed by storeKey).
@@ -193,8 +204,8 @@ export interface StatWeightsSlice {
 	excludedPseudoStats: Array<number>;
 	precisionMode: PrecisionMode;
 	iterations: number; // 0 runs the global sim iteration count.
-	targetCi: number; // The 90% ± of each EP to reach.
-	maxIterationMultiplier: number; // Caps a stat's iterations at this multiple of the probe count; 0 means no cap.
+	target: number; // The 90% ± of each EP to reach.
+	maxIterationMultiplier: number; // Caps a stat's iterations, both sides together, at this many thousand. A 0 means no cap.
 	v: { settings: number };
 }
 
@@ -206,16 +217,16 @@ export interface StatSweepSlice {
 	stats: UnitStat[] | null; // null, or only ones the spec does not offer, means the first one offered, and [] means none.
 	range: number; // In percent.
 	step: number; // In percent.
-	metric: StatSweepMetric; // Plotted when offered, else DPS; a run's Target ± follows the one plotted when it starts.
+	metric: StatSweepMetric; // Plotted when offered, else DPS. A run's Target ± follows the one plotted when it starts.
 	showSpread: boolean; // Shades ± 1 standard deviation around each line.
 	precisionMode: PrecisionMode;
 	iterations: number; // 0 runs the global sim iteration count.
-	targetCi: number; // In the units of the run's metric.
-	maxIterationMultiplier: number; // Caps a step's iterations at this multiple of its first pass; 0 means no cap.
+	target: number; // In the units of the run's metric.
+	maxIterationMultiplier: number; // Caps a step's iterations at this many thousand. A 0 means no cap.
 	v: { settings: number };
 }
 
-// Gear runs the current encounter and talents alone; Builds runs the ticked bundles on the ticked encounters.
+// Gear runs the current encounter and talents alone, and Builds runs the ticked bundles on the ticked encounters.
 export type BulkMode = 'gear' | 'builds';
 
 // Bulk (batch) sim tab, one slice per player. The autosave and the combination
@@ -229,17 +240,19 @@ export interface BulkSlice {
 	frozenWeaponSlot: ItemSlot.ItemSlotMainHand | ItemSlot.ItemSlotOffHand | undefined;
 	weaponTypeFilters: ReadonlyMap<ItemSlot.ItemSlotMainHand | ItemSlot.ItemSlotOffHand, WeaponType[]>;
 	enchantPresets: readonly BulkEnchantPreset[];
-	// The names of the enchant presets Builds mode runs every gear set with, in list order; not the Gear mode's checked ones.
+	// The names of the enchant presets Builds mode runs every gear set with, in list order, not the Gear mode's checked
+	// ones.
 	buildEnchantPresets: readonly string[];
 	// The bundles Builds mode lists below the Current bundle, in list order.
 	bundles: readonly BulkBuildBundle[];
-	// Whether the Current bundle runs; unticked, each encounter's best row stands as the reference.
+	// Whether the Current bundle runs. Unticked, each encounter's best row stands as the reference.
 	currentBundleChecked: boolean;
-	// The checked encounters Builds mode runs, in list order; the current one, read live, is checked by its empty-name ref.
+	// The checked encounters Builds mode runs, in list order. The current one, read live, is checked by its empty-name
+	// ref.
 	encounters: readonly BulkEncounterRef[];
-	// Picked in the top navigation; Builds counts only with power tools on.
+	// Picked in the top navigation. Builds counts only with power tools on.
 	mode: BulkMode;
-	// How many results each mode ranks per encounter while power tools are on; 0 is All. Without power tools Gear ranks 5.
+	// How many results each mode ranks per encounter while power tools are on. A 0 is All. Without power tools Gear ranks 5.
 	gearTopResults: number;
 	buildsTopResults: number;
 	combinations: number;
@@ -294,6 +307,9 @@ const initialState = (): SimState => ({
 	runs: Object.fromEntries(SIM_RUN_KINDS.map(kind => [kind, { isRunning: false, isAborting: false }])) as Record<SimRunKind, RunSlice>,
 	sim: {
 		iterations: 12500,
+		precisionMode: 'target',
+		target: ROUND_DEFAULT_TARGET_ERROR_PCT,
+		maxIterationMultiplier: 0,
 		phase: CURRENT_PHASE,
 		faction: Faction.Alliance,
 		fixedRngSeed: 0,
@@ -318,17 +334,21 @@ const initialState = (): SimState => ({
 		debuffs: Debuffs.create(),
 		tanks: [],
 		targetDummies: 0,
+		healingSettings: HealingSimSettings.create({ groupSize: 10 }),
 		numActiveParties: 5,
-		// 5 = MAX_NUM_PARTIES (raid.ts); not imported to avoid a module cycle.
+		// 5 = MAX_NUM_PARTIES (raid.ts), not imported to avoid a module cycle.
 		partyBuffs: Array.from({ length: 5 }, () => PartyBuffs.create()),
 		composition: Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => null)),
 	},
-	// Targets are seeded empty to avoid importing encounter.ts (cycle); the
+	// Targets are seeded empty to avoid importing encounter.ts (cycle), and the
 	// Encounter constructor writes the default target on construction.
 	encounter: {
 		...ENCOUNTER_DEFAULTS,
 		areaTypes: [],
 		zoneId: 0,
+		timeOfDay: AreaType.AreaTypeUnknown,
+		season: AreaType.AreaTypeUnknown,
+		inWater: false,
 		targets: [],
 	},
 	players: {},
@@ -386,7 +406,7 @@ export function seedKeyed<N extends KeyedSlice>(store: SimStore, slice: N, key: 
 }
 
 // Writes `patch` into store[slice][key] and bumps the given version counters.
-// A bump with an empty patch notifies without a value change; a patch with no
+// A bump with an empty patch notifies without a value change, and a patch with no
 // bumps is a silent write.
 export function patchKeyed<N extends KeyedSlice>(
 	store: SimStore,

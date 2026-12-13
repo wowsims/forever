@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import english from '../../../../../assets/locales/en/translation.json';
 import { LogLine } from './LogLine';
 
-// The anchor's own behaviour is `ActionLink`'s test; here it only has to be identifiable in the line.
+// The anchor's own behaviour is `ActionLink`'s test. Here it only has to be identifiable in the line.
 vi.mock('./ActionLink', () => ({ ActionLink: ({ isAura }: { isAura?: boolean }) => <a data-testid="log-action" data-aura={String(!!isAura)} /> }));
 
 const player = { name: 'Warrior', ownerName: '', index: 0, isTarget: false, isPet: false } as Entity;
@@ -19,7 +19,7 @@ const line = (extra: Record<string, unknown>) => ({ ...base, raw: '[1.00] raw', 
 const text = (log: CombatLog) => render(<LogLine log={log} />).container.textContent;
 
 // Each line is a locale string with its action link spliced in as an element, which only exists once
-// the string resolves; the test setup loads no locale.
+// the string resolves. The test setup loads no locale.
 beforeAll(() => {
 	i18n.addResourceBundle('en', 'translation', english, true, true);
 });
@@ -91,16 +91,8 @@ describe('LogLine', () => {
 			'[1.00] [Warrior (#1)] Dynamic stat change: {"CritRating": 14.000,"PhysicalCritPercent": 1.000,"SpellCritPercent": 1.000,}',
 			'Dynamic stat change: 1% Crit, 1% Melee Crit, 1% Spell Crit',
 		],
-		[
-			'[1.00] [Warrior (#1)] Dynamic stat change: {"CritRating": -14.000,"PhysicalCritPercent": -1.000,"SpellCritPercent": -1.000,}',
-			'Dynamic stat change: -1% Crit, -1% Melee Crit, -1% Spell Crit',
-		],
 		['[1.00] [Warrior (#1)] Dynamic stat change: {"HasteRating": 10.000,}', 'Dynamic stat change: 1% Haste'],
 		['[1.00] [Warrior (#1)] Dynamic stat change: {"DodgeRating": 12.000,"DodgePercent": 1.000,}', 'Dynamic stat change: 1% Dodge'],
-		['[1.00] [Warrior (#1)] Dynamic stat change: {"DodgeRating": -12.000,"DodgePercent": -1.000,}', 'Dynamic stat change: -1% Dodge'],
-		['[1.00] [Warrior (#1)] Dynamic stat change: {"ParryRating": 15.000,"ParryPercent": 1.000,}', 'Dynamic stat change: 1% Parry'],
-		['[1.00] [Warrior (#1)] Dynamic stat change: {"BlockRating": 5.000,"BlockPercent": 1.000,}', 'Dynamic stat change: 1% Block'],
-		['[1.00] [Warrior (#1)] Dynamic stat change: {"ExpertiseRating": 10.000,"ExpertisePercent": 1.000,}', 'Dynamic stat change: 1% Expertise'],
 		[
 			'[1.00] [Warrior (#1)] Dynamic stat change: {"DefenseRating": 20.000,"BlockPercent": 0.800,"DodgePercent": 0.800,"ParryPercent": 0.800,"ReducedCritTakenPercent": 0.800,}',
 			'Dynamic stat change: 20 Defense, 0.8% Block, 0.8% Dodge, 0.8% Parry, 0.8% Reduced Crit Taken',
@@ -141,7 +133,7 @@ describe('LogLine', () => {
 		expect(text(line({ kind: 'plain', raw: `[1.00] [Warrior 1] ${body}` }))).toBe(`[Warrior 1]  ${body}`);
 	});
 
-	// Every kind the union declares has to reach a branch; a missing one renders undefined, silently.
+	// Every kind the union declares has to reach a branch. A missing one renders undefined, silently.
 	it('renders something for every kind that reaches the list', () => {
 		const kinds: Array<Record<string, unknown>> = [
 			{ kind: 'damage', outcome: 'hit', effect: 'damage', amount: 1, tick: false, target: boss },

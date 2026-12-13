@@ -179,7 +179,7 @@ func TestOnUseDamageShieldLastsTheRowsDuration(t *testing.T) {
 	}
 }
 
-// Cold Basilisk Eye slows the enemy's attacks by the spell's share for the spell's duration; its movement
+// Cold Basilisk Eye slows the enemy's attacks by the spell's share for the spell's duration. Its movement
 // slow changes nothing the sim runs.
 func TestColdBasiliskEyeSlowsTheEnemysAttacks(t *testing.T) {
 	const itemID int32 = 992704

@@ -34,8 +34,8 @@ type chain struct {
 	segments []segment
 }
 
-// Where a chain opens: a ladder, `spellData.<Family>`; a row named by id, `spelldata.MustFind(id)` or
-// `spelldata.Find(id)`, the way item and set-bonus spells are; or a name still to be resolved to one
+// Where a chain opens: a ladder (`spellData.<Family>`), a row named by id (`spelldata.MustFind(id)` or
+// `spelldata.Find(id)`, the way item and set-bonus spells are), or a name still to be resolved to one
 // of those.
 type root struct {
 	family string

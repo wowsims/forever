@@ -10,7 +10,7 @@ import { finishIndividualImport } from './finish_individual_import';
 const loadLeftovers = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock('@sim/proto/database', () => ({ Database: { loadLeftoversIfNecessary: loadLeftovers } }));
 
-// The real one gates store notifications; here it only has to run the body.
+// The real one gates store notifications. Here it only has to run the body.
 vi.mock('@sim/state/batch', () => ({ batch: (body: () => void) => body() }));
 
 const toasts = vi.hoisted(() => [] as Array<{ variant: string; body: unknown }>);
@@ -89,20 +89,12 @@ describe('finishIndividualImport', () => {
 		expect(toasts.every(toast => toast.variant !== 'warning')).toBe(true);
 	});
 
-	// `--` is what an empty three-tree talent string looks like.
-	it('says nothing when the export carried no talents at all', async () => {
-		await finishIndividualImport(host, parsed({ talentsStr: '--' }));
-
-		expect(player.setTalentsString).not.toHaveBeenCalled();
-		expect(toasts.every(toast => toast.variant !== 'warning')).toBe(true);
-	});
-
 	it('lists what the database did not have', async () => {
-		await finishIndividualImport(host, parsed({ missingItems: [1, 2], missingEnchants: [3], talentsStr: '' }));
+		await finishIndividualImport(host, parsed({ missingItems: [1, 2], missingEnchants: [3], missingTalents: ['spell 4'], talentsStr: '' }));
 		expect(toasts).toEqual([
 			{
 				variant: 'info',
-				body: 'import.missing_ids.title\n\nimport.missing_ids.items 1, 2\n\nimport.missing_ids.enchants 3',
+				body: 'import.missing_ids.title\n\nimport.missing_ids.items 1, 2\n\nimport.missing_ids.enchants 3\n\nimport.missing_ids.talents spell 4',
 			},
 		]);
 	});
@@ -125,5 +117,10 @@ describe('finishIndividualImport', () => {
 		expect(fromProto).toHaveBeenCalledTimes(1);
 		expect(fromProto.mock.calls[0][0].player.rotation).toEqual(rotation);
 		expect(fromProto.mock.calls[0][1]).toEqual([SimSettingCategories.Rotation]);
+	});
+
+	it('warns about a character below max level', async () => {
+		await finishIndividualImport(host, parsed({ level: 42, talentsStr: '' }));
+		expect(toasts[0]).toMatchObject({ variant: 'warning', body: 'import.below_max_level' });
 	});
 });

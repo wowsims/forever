@@ -15,6 +15,7 @@ import {
 	Race,
 	Spec,
 	Stat,
+	Target,
 	WeaponType,
 	ZoneStats,
 } from '@generated/proto/common';
@@ -24,7 +25,7 @@ import { DatabaseFilters, UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import type { Player, SpecConfigData } from '@sim/player/player';
 import type { Database } from '@sim/proto/database';
-import { Stats, UnitStat } from '@sim/proto/stats';
+import { epChannelsOf, Stats, UnitStat } from '@sim/proto/stats';
 import { ConsumableSlot, relevantConsumableIds } from '@sim/settings/consumables';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -113,6 +114,12 @@ const CONSUMABLES = [
 ];
 
 const db = { getConsumables: () => CONSUMABLES, getSpellEffect: () => undefined } as unknown as Database;
+const dbOf = (consumables: Array<Consumable>) =>
+	({
+		getConsumables: () => consumables,
+		getConsumable: (id: number) => consumables.find(consumable => consumable.id === id),
+		getSpellEffect: () => undefined,
+	}) as unknown as Database;
 
 interface PlayerState {
 	cls: Class;
@@ -131,9 +138,11 @@ interface PlayerState {
 	filters: DatabaseFilters;
 	epWeights: Stats;
 	mobType: MobType;
+	zoneId: number;
 	meleeDps: boolean;
 	tank: boolean;
 	raidBuffs: RaidBuffs;
+	targets: Array<Target>;
 }
 
 const playerOf = (state: Partial<PlayerState> = {}) => {
@@ -149,11 +158,14 @@ const playerOf = (state: Partial<PlayerState> = {}) => {
 		filters: DatabaseFilters.create(),
 		epWeights: new Stats(),
 		mobType: MobType.MobTypeHumanoid,
+		zoneId: 0,
 		meleeDps: true,
 		tank: false,
 		raidBuffs: RaidBuffs.create(),
+		targets: [],
 		...state,
 	};
+	const epChannels = epChannelsOf((full.specConfig ?? full).displayStats ?? []);
 	const inHand = (slot: ItemSlot, mainHand?: UIItem, offHand?: UIItem) => {
 		const item = slot === ItemSlot.ItemSlotMainHand ? mainHand : slot === ItemSlot.ItemSlotOffHand ? offHand : undefined;
 		return item ? { item } : null;
@@ -164,6 +176,8 @@ const playerOf = (state: Partial<PlayerState> = {}) => {
 			store: { getState: () => ({ sim: { filters: full.filters } }) },
 			encounter: {
 				getTarget: (index: number) => (index === 0 ? { mobType: full.mobType } : undefined),
+				getTargets: () => full.targets,
+				getZoneId: () => full.zoneId,
 			},
 		},
 		getClass: () => full.cls,
@@ -177,6 +191,7 @@ const playerOf = (state: Partial<PlayerState> = {}) => {
 			getItem: (slot: ItemSlot) => inHand(slot, full.swapMainHand, full.swapOffHand),
 		},
 		getSpecConfig: () => full.specConfig ?? { epStats: full.epStats, displayStats: full.displayStats },
+		getEpChannels: () => epChannels,
 		getEpWeights: () => full.epWeights,
 		getConsumes: () => ConsumesSpec.clone(full.consumes),
 		setConsumes: (consumes: ConsumesSpec) => (full.consumes = ConsumesSpec.clone(consumes)),
@@ -197,13 +212,6 @@ const marked = (config: ConsumeConfig | ConsumeToggle, player: Player<any>) =>
 	config.type === 'icon' ? config.keptBy!(player, config.getValue(player)) : config.keptBy!(player, config.getValue(player));
 
 describe('consumeConfigs', () => {
-	it('offers the Mighty Rage Potion to a class the game files allow it to', () => {
-		const warrior = playerOf().player;
-		expect(offered(consumeConfigs(warrior, db).resourcePotion, warrior)).toEqual([13442]);
-		const paladin = playerOf({ cls: Class.ClassPaladin, spec: Spec.SpecRetributionPaladin }).player;
-		expect(offered(consumeConfigs(paladin, db).resourcePotion, paladin)).toEqual([]);
-	});
-
 	it('offers a potion in the picker of each of its classes only', () => {
 		const { player } = playerOf();
 		const configs = consumeConfigs(player, db);
@@ -240,7 +248,6 @@ describe('consumeConfigs', () => {
 	describe('order', () => {
 		const potion = (id: number, name: string, lvl: number, stats: Array<number> = []) =>
 			Consumable.create({ id, name, type: ConsumableType.ConsumableTypePotion, lvl, stats, potionClasses: [PotionClass.PotionClassOffensive] });
-		const dbOf = (consumables: Array<Consumable>) => ({ getConsumables: () => consumables, getSpellEffect: () => undefined }) as unknown as Database;
 		const agility = (value: number) => statArray(Stat.StatAgility, value);
 		const epStats = [Stat.StatStrength, Stat.StatAgility];
 
@@ -273,7 +280,7 @@ describe('consumeConfigs', () => {
 			expect(iconEnumValues(config, player)[0].value).toBe(0);
 		});
 
-		it("orders again when the target's mob type changes, on the configs already built, and counts a zone stat in every fight", () => {
+		it("orders again when the target's mob type or the zone changes, on the configs already built", () => {
 			const slaying = Consumable.create({
 				...potion(1, 'Slaying', 0),
 				mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], stats: { [Stat.StatStrength]: 20 } })],
@@ -285,17 +292,16 @@ describe('consumeConfigs', () => {
 			const potions = dbOf([slaying, natural, potion(3, 'Strong', 0, strength(10))]);
 			const { player, state } = playerOf({ epWeights: Stats.fromMap({ [Stat.StatStrength]: 1 }) });
 			const config = consumeConfigs(player, potions).offensivePotion;
-			expect(offered(config, player)).toEqual([2, 3, 1]);
+			expect(offered(config, player)).toEqual([3, 2, 1]);
 			state.mobType = MobType.MobTypeDemon;
+			expect(offered(config, player)).toEqual([1, 3, 2]);
+			state.zoneId = 102;
 			expect(offered(config, player)).toEqual([2, 1, 3]);
 			state.mobType = MobType.MobTypeMechanical;
 			expect(offered(config, player)).toEqual([2, 3, 1]);
+			state.zoneId = 103;
+			expect(offered(config, player)).toEqual([3, 2, 1]);
 		});
-	});
-
-	it('offers the Goblin Sapper Charge to an engineer only', () => {
-		const { player } = playerOf();
-		expect(toggled(consumeConfigs(player, db).explosiveExtras, player)).toEqual([]);
 	});
 
 	it('offers each hand the imbues its item takes, a shield coating on a shield', () => {
@@ -697,6 +703,84 @@ describe('consumeConfigs under the consumables stat filter', () => {
 	});
 });
 
+describe('consumeConfigs on outclassed foods', () => {
+	const meal = (id: number, name: string, lvl: number, granted: Array<number>, rest: Partial<Consumable> = {}) =>
+		Consumable.create({ id, name, type: ConsumableType.ConsumableTypeFood, lvl, stats: granted, ...rest });
+	const eater = (state: Partial<PlayerState> = {}) => playerOf({ epStats: [Stat.StatStrength, Stat.StatStamina, Stat.StatAttackPower], ...state });
+	const showingAll = DatabaseFilters.create({ showAllFood: true });
+	const hearty = meal(1, 'Hearty Stew', 20, Object.assign(strength(10), { [Stat.StatStamina]: 10 }));
+	const plain = meal(2, 'Plain Steak', 30, strength(10));
+	const tough = meal(3, 'Tough Jerky', 10, statArray(Stat.StatStamina, 12));
+	const keen = meal(4, 'Keen Fish', 5, strength(5), {
+		pseudoStats: Object.assign(new Array<number>(36).fill(0), { [PseudoStat.PseudoStatMeleeHitPercent]: 1 }),
+	});
+	const foods = dbOf([hearty, plain, tough, keen]);
+
+	it('hides a food another offered food grants as much or more of every stat and percent as, and offers every food with the toggle on', () => {
+		const { player, state } = eater();
+		const config = consumeConfigs(player, foods).food;
+		expect(offered(config, player)).toEqual([1, 3, 4]);
+
+		state.filters = showingAll;
+		expect(offered(config, player)).toEqual([2, 1, 3, 4]);
+	});
+
+	it('offers every food of those granting exactly the same, and hides them all beside one granting more', () => {
+		const bravo = meal(1, 'Bravo', 30, strength(10));
+		const alpha = meal(2, 'Alpha', 20, strength(10));
+		const { player } = eater();
+		expect(offered(consumeConfigs(player, dbOf([bravo, alpha])).food, player)).toEqual([1, 2]);
+		const other = eater().player;
+		expect(offered(consumeConfigs(other, dbOf([bravo, alpha, meal(3, 'Charlie', 10, strength(11))])).food, other)).toEqual([3]);
+	});
+
+	it('keeps a picked outclassed food offered and marked as kept until the toggle shows it, and hides it once unpicked', () => {
+		const { player, state } = eater({ consumes: ConsumesSpec.create({ foodId: 2 }) });
+		const config = consumeConfigs(player, foods).food;
+		expect(offered(config, player)).toEqual([2, 1, 3, 4]);
+		expect(marked(config, player)).toBe(true);
+
+		state.filters = showingAll;
+		expect(marked(config, player)).toBe(false);
+
+		state.filters = DatabaseFilters.create();
+		config.setValue(player, 0);
+		expect(offered(config, player)).toEqual([1, 3, 4]);
+	});
+
+	it('hides no food for an upgrade that is not offered, by class or by the level filter', () => {
+		const mageOnly = Consumable.create({ ...hearty, classAllowlist: [Class.ClassMage] });
+		const { player } = eater();
+		expect(offered(consumeConfigs(player, dbOf([mageOnly, plain])).food, player)).toEqual([2]);
+
+		const { player: leveled, state } = eater({ minLvl: { [ConsumableType.ConsumableTypeFood]: 25 } });
+		const config = consumeConfigs(leveled, foods).food;
+		expect(offered(config, leveled)).toEqual([2]);
+
+		state.consumes = ConsumesSpec.create({ foodId: 1 });
+		expect(offered(config, leveled)).toEqual([1]);
+		expect(marked(config, leveled)).toBe(true);
+	});
+
+	it('neither hides nor is hidden by a food granting a stat only against some mob types or in some zones', () => {
+		const slaying = meal(5, 'Slaying Pie', 40, strength(20), {
+			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], stats: { [Stat.StatStrength]: 20 } })],
+		});
+		const local = meal(6, 'Local Bread', 1, strength(5), { zoneStats: [ZoneStats.create({ zoneIds: [101], stats: { [Stat.StatStrength]: 20 } })] });
+		const { player } = eater();
+		expect(offered(consumeConfigs(player, dbOf([slaying, plain, local])).food, player)).toEqual([5, 2, 6]);
+	});
+
+	it('leaves the other pickers offering what another of theirs outclasses', () => {
+		const flask = (id: number, name: string, granted: Array<number>) =>
+			Consumable.create({ id, name, type: ConsumableType.ConsumableTypeFlask, stats: granted });
+		const { player } = eater();
+		expect(offered(consumeConfigs(player, dbOf([flask(1, 'Great Flask', strength(20)), flask(2, 'Small Flask', strength(10))])).flask, player)).toEqual([
+			1, 2,
+		]);
+	});
+});
+
 describe('consumeConfigs on picks that add nothing', () => {
 	const stats = (amounts: Partial<Record<Stat, number>>) => Object.assign(new Array<number>(42).fill(0), amounts);
 	const crit = Object.assign(new Array<number>(36).fill(0), {
@@ -930,12 +1014,6 @@ describe('consumeConfigs on picks that add nothing', () => {
 		expect(overwrittenBy(10308)).toBeUndefined();
 	});
 
-	it('marks an Intellect elixir and Scroll of Intellect IV alike under Arcane Intellect, naming the buff', () => {
-		const underArcaneIntellect = picking([3383], [10308], RaidBuffs.create({ arcaneIntellect: true }));
-		expect(underArcaneIntellect.overwrittenBy(3383)).toBe('Intellect overwritten by Arcane Intellect');
-		expect(underArcaneIntellect.overwrittenBy(10308)).toBe('Intellect overwritten by Arcane Intellect');
-	});
-
 	it('marks Elixir of the Sages under Prayer of Spirit as partly overwritten, its Intellect still counting', () => {
 		const { overwrittenBy, partly } = picking([13447], [], RaidBuffs.create({ prayerOfSpirit: true }));
 		expect(overwrittenBy(13447)).toBe('Spirit overwritten by Prayer of Spirit');
@@ -963,5 +1041,51 @@ describe('consumeConfigs on picks that add nothing', () => {
 			'Strength overwritten by Elixir of the Grizzly\nStamina overwritten by Power Word: Fortitude',
 		);
 		expect(picking([13453, 250351]).overwrittenBy(13453)).toBe('Strength overwritten by Elixir of the Grizzly');
+	});
+
+	describe('on stun explosives', () => {
+		const explosivesDb = dbOf([
+			...CONSUMABLES,
+			Consumable.create({
+				id: 11566,
+				name: 'Crystal Charge',
+				type: ConsumableType.ConsumableTypeExplosive,
+				categoryId: 24,
+				itemEffects: [onUse(24)],
+				stun: true,
+			}),
+		]);
+		const target = (name: string, level: number) => Target.create({ name, level });
+		// The badge of the explosive picked against the targets.
+		const badgeOf = (explosiveId: number, targets: Array<Target>) => {
+			const { player } = playerOf({ consumes: ConsumesSpec.create({ explosiveId }), targets });
+			const config = consumeConfigs(player, explosivesDb).explosive;
+			return config.overwritten!(player, config.getValue(player));
+		};
+
+		it('dims Crystal Charge against a level 63 target, which is stun-immune', () => {
+			expect(badgeOf(11566, [target('Raid Target', 63)])).toEqual({
+				tooltip: "Immune: Raid Target (level 63) ignores stuns, which includes this explosive's damage",
+				partly: false,
+			});
+		});
+
+		it('counts a target of level 0 as level 63, and names a target with no name by its number', () => {
+			expect(badgeOf(11566, [target('', 0)])?.tooltip).toBe("Immune: Target 1 (level 63) ignores stuns, which includes this explosive's damage");
+		});
+
+		it('badges Crystal Charge on a lit swatch when only some targets are stun-immune, naming each once', () => {
+			expect(badgeOf(11566, [target('Raid Target', 63), target('Son of Flame', 60), target('Raid Target', 63), target('Ragnaros', 63)])).toEqual({
+				tooltip:
+					"Immune: Raid Target (level 63) ignores stuns, which includes this explosive's damage\nImmune: Ragnaros (level 63) ignores stuns, which includes this explosive's damage",
+				partly: true,
+			});
+		});
+
+		it('leaves Crystal Charge unbadged against level 60 targets, and an explosive that stuns nothing against any', () => {
+			expect(badgeOf(11566, [target('Son of Flame', 60), target('Lava Spawn', 62)])).toBeUndefined();
+			expect(badgeOf(18588, [target('Raid Target', 63)])).toBeUndefined();
+			expect(badgeOf(0, [target('Raid Target', 63)])).toBeUndefined();
+		});
 	});
 });

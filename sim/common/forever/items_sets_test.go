@@ -212,8 +212,8 @@ func wantCastTimeRate(t *testing.T, name string, rowID int32, castTime time.Dura
 }
 
 // The set spells 450625 and 450626 each hear melee swings and spell casts at their procs per minute: a
-// landed white swing rolls the rate on its weapon's speed, a spell cast on the time it took; a cast that
-// costs nothing or only rage, and a melee ability, never roll it.
+// landed white swing rolls the rate on its weapon's speed, a spell cast on the time it took. A cast that
+// costs nothing or only rage, and a melee ability, never roll it, and neither does a Windfury Totem hit.
 func TestSwingAndCastSetProcsPriceASwingOnItsWeaponAndACastOnItsTime(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
@@ -262,6 +262,11 @@ func TestSwingAndCastSetProcsPriceASwingOnItsWeaponAndACastOnItsTime(t *testing.
 			t.Errorf("%s: a landed white swing on a certain roll put no %d up", tc.name, buff.ActionID.SpellID)
 		}
 		buff.Deactivate(sim)
+		totemHit := &core.Spell{ActionID: core.ActionID{SpellID: 10610}, ProcMask: core.ProcMaskMeleeMHSpecial, Flags: core.SpellFlagCountsAsSwing, SpellSchool: core.SpellSchoolPhysical, Unit: &wearer.Unit}
+		dealHit(t, sim, wearer, totemHit)
+		if buff.IsActive() {
+			t.Errorf("%s: a Windfury Totem hit on a certain roll put %d up, want none", tc.name, buff.ActionID.SpellID)
+		}
 
 		// Seven rounds of casts, one spell batch window each, fit the stand-in's fight.
 		const casts = 2000
@@ -459,8 +464,9 @@ func TestFeralheartRaimentEnergyInABearFormComesBackWithCatForm(t *testing.T) {
 	}
 }
 
-// The 4-piece's proc 450608 also restores 27783's rage on a landed melee swing taken, and only to a bear. The
-// test's copy of the spell has a higher rate, so a thousand hits tell the rate apart.
+// The 4-piece's proc 450608 also restores 27783's rage on a landed melee swing taken, and only to a bear, at
+// the row's rate on a 2.0 s swing whatever the attacker's speed. The test's copy of the spell has a higher
+// rate, so a thousand hits tell the chance apart.
 func TestFeralheartRaimentRestoresRageWhenStruck(t *testing.T) {
 	row := editSpellRow(t, 450608, func(s *spelldata.Spell) { s.RPPM *= 18 })
 	rage := spelldata.MustFind(27783).EffectN(1).Tenths()
@@ -490,8 +496,8 @@ func TestFeralheartRaimentRestoresRageWhenStruck(t *testing.T) {
 			takeHit(t, sim, wearer, meleeSwing(enemy))
 		}
 		got := restored()
-		wantRate(t, fmt.Sprintf("%v s attacker: landed swings taken, priced on the attacker's interval,", interval), hits,
-			float64(row.RPPM)*interval/60, float64(got.Events))
+		wantRate(t, fmt.Sprintf("%v s attacker: landed swings taken, priced on a 2.0 s swing,", interval), hits,
+			float64(row.RPPM)*2/60, float64(got.Events))
 		if got.Gain != float64(got.Events)*rage {
 			t.Errorf("%v s attacker: %d procs restored %v rage, want the row's %v each", interval, got.Events, got.Gain, rage)
 		}
@@ -752,7 +758,7 @@ func TestKroldokBattlegearHealsOnBlocks(t *testing.T) {
 }
 
 // Krol'dok Battlegear's 5-piece 1324309 adds a stack of 1324308's Stamina on a landed melee or ranged hit
-// taken; a dodge and a spell hit add none.
+// taken. A dodge and a spell hit add none.
 func TestKroldokBattlegearStacksStaminaOnHitsTaken(t *testing.T) {
 	proc, buffRow := spelldata.MustFind(1324309), spelldata.MustFind(1324308)
 	stamina := buffRow.FirstAura(dbcenums.A_MOD_STAT).BasePoints
@@ -933,9 +939,8 @@ func TestChainOfTheScarletCrusadeLightsMeleeHits(t *testing.T) {
 	}
 }
 
-// Deathbone Guardian's 5-piece 1213289 lowers the chance for the wearer's attacks to be dodged and to be
-// parried by the percent each of its effects states.
-func TestDeathboneGuardianLowersDodgeAndParry(t *testing.T) {
+// Deathbone Guardian's 5-piece 1213289 gives the expertise its effect states.
+func TestDeathboneGuardianGivesExpertise(t *testing.T) {
 	row := spelldata.MustFind(1213289)
 	pieces := map[proto.ItemSlot]int32{
 		proto.ItemSlot_ItemSlotWaist: 14620, proto.ItemSlot_ItemSlotFeet: 14621, proto.ItemSlot_ItemSlotHands: 14622,
@@ -948,14 +953,12 @@ func TestDeathboneGuardianLowersDodgeAndParry(t *testing.T) {
 	five := expertise()
 	delete(pieces, proto.ItemSlot_ItemSlotChest)
 	got := five - expertise()
-	for _, i := range []int{1, 2} {
-		want := -row.EffectN(i).BaseValue()
-		if want <= 0 {
-			t.Fatalf("effect %d of 1213289 lowers nothing", i)
-		}
-		if math.Abs(got-want) > 1e-9 {
-			t.Errorf("the fifth piece lowers the chance to be dodged and parried by %v%%, want effect %d's %v%%", got, i, want)
-		}
+	want := row.Effect(dbcenums.A_MOD_EXPERTISE, 0).BaseValue()
+	if want <= 0 {
+		t.Fatalf("1213289 states %v%% expertise, want some", want)
+	}
+	if math.Abs(got-want) > 1e-9 {
+		t.Errorf("the fifth piece gives %v%% expertise, want the row's %v%%", got, want)
 	}
 }
 
@@ -1140,7 +1143,7 @@ func TestNecropileRaimentDrainsOnSpellLandings(t *testing.T) {
 	}
 }
 
-// The five Violet Sorcerer's Vestments pieces; the robe and the mantle carry the two elementals.
+// The five Violet Sorcerer's Vestments pieces. The robe and the mantle carry the two elementals.
 var violetPieces = map[proto.ItemSlot]int32{
 	proto.ItemSlot_ItemSlotChest: 273044, proto.ItemSlot_ItemSlotShoulder: 273051, proto.ItemSlot_ItemSlotHands: 286989,
 	proto.ItemSlot_ItemSlotLegs: 286988, proto.ItemSlot_ItemSlotFeet: 286987,
@@ -1213,7 +1216,7 @@ func TestVioletSorcerersVestmentsRegenOnEachTargetALandingHits(t *testing.T) {
 }
 
 // Violet Sorcerer's Vestments' 5-piece 1324323 casts 1324322 off a landed damaging spell, never off a melee
-// hit, and then rests the spell's cooldown; a summon while an Arcane Elemental is up brings the other one.
+// hit, and then rests the spell's cooldown. A summon while an Arcane Elemental is up brings the other one.
 func TestVioletSorcerersVestmentsSummonTheArcaneElemental(t *testing.T) {
 	proc, call := spelldata.MustFind(1324323), spelldata.MustFind(1324322)
 	sim, paladin := itemWearerWithEquipment(t, proto.Class_ClassPaladin, setPieces(violetPieces))
@@ -1324,5 +1327,44 @@ func TestDefiasEnforcersGarbCritsOffEitherHand(t *testing.T) {
 				t.Errorf("the buff adds %v%% crit, want effect %d's %v%%", got, tc.effect, want)
 			}
 		})
+	}
+}
+
+// Spirit of Eskhandar's 3-piece 1314828 gives its critical strike chance twice at night, which the stats sheet
+// lists by day too.
+func TestSpiritOfEskhandarDoublesItsCritAtNight(t *testing.T) {
+	row := spelldata.MustFind(1314828)
+	pieces := setPieces(map[proto.ItemSlot]int32{
+		proto.ItemSlot_ItemSlotNeck: 18205, proto.ItemSlot_ItemSlotBack: 18204, proto.ItemSlot_ItemSlotMainHand: 18203,
+	})
+	two := setPieces(map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotNeck: 18205, proto.ItemSlot_ItemSlotBack: 18204})
+	crit := func(equipment *proto.EquipmentSpec, time proto.AreaType) float64 {
+		_, character := itemWearerIn(t, proto.Class_ClassWarrior, equipment, time)
+		// Read before FillPlayerStats, which takes the set bonus auras off again.
+		critPercent := character.GetStat(stats.PhysicalCritPercent)
+		playerStats := &proto.PlayerStats{}
+		character.FillPlayerStats(playerStats)
+		listed := slices.ContainsFunc(playerStats.VersusEffects, func(effect *proto.VersusEffect) bool {
+			return core.ProtoToActionID(effect.Source) == core.ActionID{SpellID: row.ID} && effect.Kind == proto.VersusEffectKind_VersusEffectKindEffect &&
+				effect.Multiplier == float64(row.AreaMultiplier) && slices.Equal(effect.AreaTypes, []proto.AreaType{proto.AreaType_AreaTypeNight})
+		})
+		if listed != (equipment == pieces) {
+			t.Errorf("%v: the stats sheet lists the night factor: %v, want it with three pieces alone", time, listed)
+		}
+		return critPercent
+	}
+
+	base := row.EffectN(1).BasePoints
+	for _, tc := range []struct {
+		time proto.AreaType
+		want float64
+	}{
+		{proto.AreaType_AreaTypeUnknown, base},
+		{proto.AreaType_AreaTypeDay, base},
+		{proto.AreaType_AreaTypeNight, 2 * base},
+	} {
+		if got := crit(pieces, tc.time) - crit(two, tc.time); math.Abs(got-tc.want) > 1e-9 {
+			t.Errorf("%v: the third piece adds %v%% crit, want %v%%", tc.time, got, tc.want)
+		}
 	}
 }

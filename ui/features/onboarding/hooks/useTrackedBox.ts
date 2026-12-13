@@ -7,7 +7,7 @@ const SETTLE_CHECKS = [120, 400, 800];
 
 const toBox = (rect: DOMRect): Box => ({ left: rect.left, top: rect.top, width: rect.width, height: rect.height });
 
-/** The element's viewport box, followed as the page scrolls, resizes or reflows; null with no element. */
+/** The element's viewport box, followed as the page scrolls, resizes or reflows. It is null with no element. */
 export const useTrackedBox = (element: Element | null): Box | null => {
 	const [box, setBox] = useState<Box | null>(null);
 	useLayoutEffect(() => {

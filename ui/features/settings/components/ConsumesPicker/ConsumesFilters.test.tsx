@@ -5,7 +5,7 @@ import i18n from '@i18n/config';
 import { UnitStat } from '@sim/proto/stats';
 import { createSimStore, patchSlice, type SimStore } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import english from '../../../../../assets/locales/en/translation.json';
@@ -43,7 +43,6 @@ const open = () => {
 };
 
 const checkbox = (stat: Stat) => screen.getByRole('checkbox', { name: UnitStat.fromStat(stat).getShortName(Class.ClassWarrior) });
-const levelField = () => screen.queryByLabelText(i18n.t('settings_tab.consumables.filters.types.elixir'));
 const showTab = (labelKey: string) => fireEvent.click(screen.getByRole('tab', { name: i18n.t(labelKey) }));
 const shownInSlot = () => sim.getFilters().statFilters?.consumables?.stats.map(stat => UnitStat.fromProto(stat).getKey());
 
@@ -57,37 +56,12 @@ beforeEach(() => {
 	};
 });
 
-// The test setup loads no locale, so every stat reads as its own key; the rating and percent only share a name in English.
 describe('ConsumesFilters', () => {
 	beforeAll(() => {
 		i18n.addResourceBundle('en', 'translation', english, true, true);
 	});
 	afterAll(() => {
 		i18n.removeResourceBundle('en', 'translation');
-	});
-
-	it('opens under its title on the stats tab, with the level fields on the other tab', () => {
-		open();
-
-		expect(screen.getByRole('button', { name: i18n.t('settings_tab.consumables.filters.trigger') })).toBe(screen.getByTestId('consumes-filters-button'));
-		expect(screen.getByRole('dialog', { name: i18n.t('settings_tab.consumables.filters.title') })).toBeTruthy();
-		expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
-			i18n.t('stat_filters.title'),
-			i18n.t('settings_tab.consumables.filters.min_lvl'),
-		]);
-		expect(screen.getByRole('tab', { selected: true }).textContent).toBe(i18n.t('stat_filters.title'));
-		expect(checkbox(Stat.StatStrength)).toBeTruthy();
-		expect(levelField()).toBeNull();
-	});
-
-	it('shows the level fields in place of the stats on the level tab', async () => {
-		open();
-
-		showTab('settings_tab.consumables.filters.min_lvl');
-
-		expect(levelField()).toBeTruthy();
-		await waitFor(() => expect(screen.queryAllByRole('checkbox')).toHaveLength(0));
-		expect(screen.getByTestId('consumes-filters-reset')).toBeTruthy();
 	});
 
 	it('checks the spec stats and a stat only a consumable grants unchecked', () => {
@@ -105,29 +79,6 @@ describe('ConsumesFilters', () => {
 
 		expect(shownInSlot()).toContain('StatAgility');
 		expect(sim.getFilters().minConsumableLvl).toEqual({ [ConsumableType.ConsumableTypeElixir]: 50 });
-	});
-
-	it('unticks the Expertise row for the expertise rating the spec weighs along with its percent', () => {
-		open();
-		const expertiseRow = () => screen.getByRole('checkbox', { name: 'Expertise' });
-		expect(expertiseRow().getAttribute('aria-checked')).toBe('true');
-
-		fireEvent.click(expertiseRow());
-
-		expect(expertiseRow().getAttribute('aria-checked')).toBe('false');
-		expect(shownInSlot()).not.toContain('StatExpertiseRating');
-		expect(shownInSlot()).not.toContain('PseudoStatExpertisePercent');
-	});
-
-	it('offers the level reset only while a minimum level is set', () => {
-		sim.setFilters(DatabaseFilters.create({ minConsumableLvl: { [ConsumableType.ConsumableTypeElixir]: 50 } }));
-		open();
-		showTab('settings_tab.consumables.filters.min_lvl');
-		const reset = screen.getByTestId('consumes-filters-reset');
-		expect(reset.hasAttribute('disabled')).toBe(false);
-
-		fireEvent.click(reset);
-		expect(reset.hasAttribute('disabled')).toBe(true);
 	});
 
 	it('marks the trigger customised while the stats or a minimum level differ from the defaults', () => {

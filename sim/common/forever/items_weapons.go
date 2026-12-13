@@ -109,7 +109,7 @@ func init() {
 	// Chance on hit: Calls forth an Emerald Dragon Whelp to protect you in battle for a short period of
 	// time.
 	//
-	// No rate for 13049 in game files; the item's chance-on-hit entry carries the one measured on
+	// No rate for 13049 in game files. The item's chance-on-hit entry carries the one measured on
 	// the sword's speed. Any landed hit rolls it, Rend's and Concussion Blow's applications included. The
 	// spell's category cooldown starts at the proc, and no hit rolls while it runs. The cast summons the
 	// Emerald Dragon Whelp 8776 its E_SUMMON names, on the hit enemy, for the spell's duration.
@@ -226,7 +226,7 @@ func init() {
 	//
 	// Chance to strike your ranged target with a Shadowbolt for 13 to 19 Shadow damage.
 	//
-	// No rate for 29626 in game files; the item's entry carries it, measured on the
+	// No rate for 29626 in game files. The item's entry carries it, measured on the
 	// crossbow's speed.
 	newEntryRateItemEffect(13040, 29640, func(character *core.Character, ppm float64) {
 		row := spelldata.MustFind(29640)
@@ -338,10 +338,10 @@ func init() {
 	// Chance on hit: All attacks are guaranteed to land and will be critical strikes for the next 3s.
 	//
 	// Felstriker 16551 goes up in the instant of the hit that procs it, so the Windfury Totem hit the same
-	// hit sets off rolls under it (EV-0225). An extra swing that hit sets off rolls under it too; that swing
+	// hit sets off rolls under it (EV-0225). An extra swing that hit sets off rolls under it too. That swing
 	// is not measured. The buff lasts one spell batch window past its 3 s, which the owner rules is server
 	// rounding (EV-0225).
-	shared.ProcTriggerExtras[12590] = func(trigger *core.ProcTrigger) {
+	shared.ProcTriggerExtras[12590] = func(_ *core.Character, trigger *core.ProcTrigger) {
 		trigger.TriggerImmediately = true
 	}
 	shared.ProcBuffDurationExtras[12590] = core.SpellBatchWindow
@@ -428,6 +428,81 @@ func init() {
 		character.ItemSwap.RegisterProc(11750, character.MakeProcTriggerAura(trigger))
 	})
 
+	// Soulrip Staff
+	// https://www.wowhead.com/forever/item=278229/soulrip-staff
+	//
+	// Chance on harmful spell cast to deal 82 to 114 Shadow damage to the target and drain 98 Mana. Deals
+	// 3 times as much damage to Undead.
+	//
+	// Observed PPM in EV-0297, where Rain of Fire and Blizzard roll it for each enemy as they are cast.
+	// The drain moves mana from a target that has some to the wearer (EV-0297). The sim's targets carry none,
+	// so it is not simulated.
+	core.NewItemEffect(278229, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(1307315)
+		soulrip := spelldata.MustFind(1307288)
+
+		damage := soulrip.DamageEffect()
+		config := procSpellConfig(character, soulrip)
+		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 278229}, proto.VersusEffectKind_VersusEffectKindDamage, soulrip)
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit))
+		}
+		bolt := character.RegisterSpell(config)
+
+		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			bolt.Cast(sim, result.Target)
+		}, castTimePPM(row), harmfulSpells)
+		trigger.Name = "Soulrip Staff"
+		trigger.ActionID = core.ActionID{ItemID: 278229}
+		trigger.TriggerImmediately = true
+		character.ItemSwap.RegisterProc(278229, character.MakeProcTriggerAura(trigger))
+	})
+
+	// Lord Sakrasis' Scepter
+	// https://www.wowhead.com/forever/item=5028/lord-sakrasis-scepter
+	//
+	// Smite your target with the power of the holy spring, inflicting 56 Holy damage.
+	//
+	// Cast-time pricing in EV-0136.
+	sakrasis := spelldata.MustFind(1326019)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1326019, BuffSpellID: 1312330,
+		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
+			castTimePPM(sakrasis)(character, trigger)
+			harmfulSpells(character, trigger)
+		}},
+		[]shared.ItemVariant{
+			{ItemID: 5028, ItemName: "Lord Sakrasis' Scepter"},
+		})
+
+	// Energetic Rod
+	// https://www.wowhead.com/forever/item=18321/energetic-rod
+	//
+	// Chance on landing a damaging spell to restore 48 mana to you.
+	//
+	// Observed PPM and the spells that roll it, Judgement of Fury among them, in EV-0239.
+	energeticRod := spelldata.MustFind(1302190)
+	judgementOfFury := map[int32]bool{}
+	for _, rank := range spelldata.ByName("Judgement of Fury") {
+		judgementOfFury[rank.ID] = true
+	}
+	shared.NewSpellDataEnergizeProc(shared.SpellDataProc{TriggerSpellID: 1302190,
+		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
+			castTimePPM(energeticRod)(character, trigger)
+			priced := trigger.ExtraCondition
+			harmfulSpells(character, trigger)
+			harmful := trigger.ExtraCondition
+			trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+				if judgementOfFury[spell.ActionID.SpellID] {
+					return character.IsOpponent(result.Target) && priced(sim, spell, result)
+				}
+				return harmful(sim, spell, result)
+			}
+		}},
+		[]shared.ItemVariant{
+			{ItemID: 18321, ItemName: "Energetic Rod"},
+		})
+
 	// Spinal Reaper
 	// https://www.wowhead.com/forever/item=288901/spinal-reaper
 	//
@@ -435,7 +510,7 @@ func init() {
 	// occur more than once every 10 seconds.
 	//
 	// A wearer with a rage bar and no mana bar gains the rage, and so does a druid in Bear or Dire Bear
-	// Form at the killing blow; other forms gain the mana.
+	// Form at the killing blow. Other forms gain the mana.
 	core.NewItemEffect(288901, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(21185)
@@ -643,7 +718,19 @@ func init() {
 	// Chance on hit: Delivers a fatal wound for 448 Physical damage. Deals 50% increased damage to
 	// targets below 25% health.
 	//
-	// The logs hold no target health, so the health threshold is the game files' alone (EV-0136).
+	// Deathblow
+	// https://www.wowhead.com/forever/item=10628/deathblow
+	//
+	// Chance on hit: Delivers a fatal wound for 159 Physical damage. Deals 75% increased damage to
+	// targets below 25% health.
+	//
+	// Vis'kag the Bloodletter
+	// https://www.wowhead.com/forever/item=17075/viskag-the-bloodletter
+	//
+	// Chance on hit: Delivers a fatal wound for 236 Physical damage. Deals 75% increased damage to
+	// targets below 25% health.
+	//
+	// The logs hold no target health, so the health threshold is the game files' alone (EV-0136, EV-0285).
 	fatalWound := func(_ *core.Character, config *core.SpellConfig) {
 		row := spelldata.MustFind(config.ActionID.SpellID)
 		bonus := 1 + row.EffectN(2).Average()/100
@@ -667,6 +754,81 @@ func init() {
 	shared.DamageProcExtras[9475] = fatalWound
 	shared.DamageProcExtras[2164] = fatalWound
 	shared.DamageProcExtras[12583] = fatalWound
+	shared.DamageProcExtras[10628] = fatalWound
+	shared.DamageProcExtras[17075] = fatalWound
+
+	// Yjn'raathma, Sword of the Still Wind
+	// https://www.wowhead.com/forever/item=278224/yjnraathma-sword-of-the-still-wind
+	//
+	// Chance on hit: Blasts a target for 84 Frost damage. In Snowy areas, also deals an additional 84 Fire damage.
+	//
+	// The game files tie 1306934's Fire to no area, so the tooltip's Snowy areas decide it.
+	shared.DamageProcExtras[278224] = func(character *core.Character, config *core.SpellConfig) {
+		row := spelldata.MustFind(1306934)
+		damage := row.DamageEffect()
+		character.RegisterAreaDamage(core.ActionID{ItemID: 278224}, proto.AreaType_AreaTypeSnowy, row.SpellSchool(), damage.Min(), damage.Max())
+		if !character.Env.Encounter.InArea(proto.AreaType_AreaTypeSnowy) {
+			return
+		}
+		fireConfig := procSpellConfig(character, row)
+		fireConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+		}
+		fire := character.RegisterSpell(fireConfig)
+		frost := config.ApplyEffects
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			frost(sim, target, spell)
+			fire.Cast(sim, target)
+		}
+	}
+
+	// Eskhandar's Right Claw
+	// https://www.wowhead.com/forever/item=18203/eskhandars-right-claw
+	//
+	// Chance on hit: Increases your Attack Speed by 10% for 6s.
+	shared.NewSpellDataAuraProc(shared.SpellDataProc{TriggerSpellID: 22640, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 18203, ItemName: "Eskhandar's Right Claw"},
+		})
+
+	// Rumination
+	// https://www.wowhead.com/forever/item=278218/rumination
+	//
+	// Misses with Rumination have a 50% chance to strike again.
+	//
+	// TODO: Ingame test needed -- whether a missed ability strikes again, and whether the strike rolls weapon
+	// procs. The sim lets both happen.
+	core.NewItemEffect(278218, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		registerStrike := func(spellID int32, mask core.ProcMask, weaponDamage func(sim *core.Simulation, attackPower float64) float64) *core.Spell {
+			row := spelldata.MustFind(spellID)
+			config := procSpellConfigAs(character, row, spelldata.Melee(mask))
+			config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+				baseDamage := row.WeaponStrike(sim, spell, weaponDamage(sim, spell.MeleeAttackPower(target)), 0)
+				spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
+			}
+			return character.RegisterSpell(config)
+		}
+		mainHand := registerStrike(1306683, core.ProcMaskMeleeMHSpecial, character.MHWeaponDamage)
+		offHand := registerStrike(1306684, core.ProcMaskMeleeOHSpecial, character.OHWeaponDamage)
+
+		hands := character.GetDynamicProcMaskForWeaponEffect(278218)
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1306682), func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
+			if spell.IsOH() {
+				offHand.Cast(sim, result.Target)
+			} else {
+				mainHand.Cast(sim, result.Target)
+			}
+		})
+		trigger.Name = "Rumination"
+		trigger.ActionID = core.ActionID{ItemID: 278218}
+		trigger.Outcome = core.OutcomeMiss
+		trigger.RequireDamageDealt = false
+		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+			return spell.ProcMask.Matches(*hands)
+		}
+		character.ItemSwap.RegisterProc(278218, character.MakeProcTriggerAura(trigger))
+	})
 
 	// Barman Shanker
 	// https://www.wowhead.com/forever/item=12791/barman-shanker
@@ -675,7 +837,6 @@ func init() {
 	// much damage if applied while behind the target.
 	//
 	// Behind-target bonus in EV-0146.
-	// Rend's ticks meet a tenth of armor (EV-0194).
 	shared.DamageProcExtras[12791] = func(character *core.Character, config *core.SpellConfig) {
 		if !character.PseudoStats.InFrontOfTarget {
 			config.DamageMultiplier *= spelldata.MustFind(config.ActionID.SpellID).EffectN(2).Average()
@@ -843,7 +1004,7 @@ func init() {
 	// Chance on hit to restore 65 mana.
 	//
 	// PPM measurement in EV-0136.
-	// Each proc restores 1302350's mana; the tooltip's 65 is 1302348's (EV-0136).
+	// Each proc restores 1302350's mana. The tooltip's 65 is 1302348's (EV-0136).
 	newEntryRateItemEffect(18483, 1302350, func(character *core.Character, ppm float64) {
 		row := spelldata.MustFind(1302348)
 		handler := shared.FiredSpellHandler(character, core.ActionID{ItemID: 18483}, row)
@@ -859,7 +1020,7 @@ func init() {
 }
 
 // Registers an item effect whose proc runs at the procs per minute the item's chance-on-hit entry states
-// for spellID, since the game files state none; while the entry states none it registers nothing. The
+// for spellID, since the game files state none, and it registers nothing while the entry states none. The
 // rate goes in overrides.WeaponProcs, never in a Spells PPM override: the entry carries only the first,
 // while the generator's missing-effect check counts either as a rate.
 func newEntryRateItemEffect(itemID int32, spellID int32, apply func(character *core.Character, ppm float64)) {
@@ -920,9 +1081,17 @@ func harmfulSpells(character *core.Character, trigger *core.ProcTrigger) {
 	}
 }
 
+// Leaves out an area channel's landing on each enemy, which rolls no Prism of Duality proc (EV-0297). The
+// condition before it runs first, since castTimePPM's clears the landing's cast time.
+func noAreaChannelLandings(_ *core.Character, trigger *core.ProcTrigger) {
+	condition := trigger.ExtraCondition
+	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+		procced := condition(sim, spell, result)
+		return procced && !spell.Flags.Matches(core.SpellFlagAreaCastLanding)
+	}
+}
+
 // Cast-time pricing in EV-0025, EV-0219.
-// A spell with no defense type rolls nothing, so the landing that starts Arcane Missiles' channel rolls
-// no proc and its missiles do (EV-0025, EV-0219).
 // The cast time is read where the cast deals its result, a missile's at cast end, so one still in flight
 // keeps it when the next cast of the spell starts. The chance depends on the hit, so Chance(1) leaves
 // core no roll and the condition draws it after the cooldown check and before the cooldown starts.
@@ -951,7 +1120,11 @@ func castTimePPM(row *spelldata.Spell) spelldata.ProcOpt {
 				castTime = spell.CurCast.CastTime
 			}
 			delete(castTimes, result)
-			return spell.DefenseType != core.DefenseTypeNone && shared.RollCastTimePPM(sim, character, row, flags, castTime)
+			// An area channel's cast prices each enemy's landing on 1 s, as Moonshadow Stave on Hurricane reads (EV-0115).
+			if spell.Flags.Matches(core.SpellFlagAreaCastLanding) {
+				return sim.Proc(character.ModifiedProcChance(flags, float64(row.RPPM)*time.Second.Minutes()), row.Name)
+			}
+			return shared.RollCastTimePPM(sim, character, row, flags, castTime)
 		}
 		spelldata.Chance(1)(character, trigger)
 	}

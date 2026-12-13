@@ -86,7 +86,7 @@ var rapidKillingBuff = spellData.RapidKillingTriggered.Highest()
 // Effect 2 is the damage bonus 415407 gives the next Shot, where the buff spell states a flat 20, so
 // the amount is scaled by the ranks taken. The talent hears the killing blow, and a credited kill grants
 // the buff. The tooltip also grants it when the enemy dies with the hunter's Serpent Sting on it, which
-// the talent's proc flags do not state; a stung enemy grants it once, whether or not the raid gets the kill.
+// the talent's proc flags do not state. A stung enemy grants it once, whether or not the raid gets the kill.
 //
 // The Shots its damage mod names use its one charge at the cast's result, a miss included.
 func (hunter *Hunter) registerRapidKilling() {
@@ -122,11 +122,10 @@ func (hunter *Hunter) registerRapidKilling() {
 	grant := func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 		buff.Activate(sim)
 	}
-	// Serpent Sting registers after the talents. Both checks run while the dying target still carries
-	// its dots.
+	// Both checks run while the dying target still carries its dots.
 	stung := func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
-		return hunter.GetSpell(core.ActionID{SpellID: serpentStingTrainerRank.ID}).Dot(result.Target).IsActive() ||
-			hunter.GetSpell(core.ActionID{SpellID: serpentStingBookRank.ID}).Dot(result.Target).IsActive()
+		sting := result.Target.GetActiveAuraWithTag(hunter.stingTag())
+		return sting != nil && isSerpentSting(sting)
 	}
 
 	trigger := spelldata.ProcTrigger(&hunter.Character, rank, grant)
@@ -153,10 +152,10 @@ func (hunter *Hunter) registerImprovedArcaneShot() {
 }
 
 // Effect 2 is a dummy restating the bonus. The talent states a stack of one, which would keep the
-// parse off a pseudo-stat multiplier. With a pet out the server takes the 20% back off both units,
-// so the hunter nets 1 and the pet, which never had it, is divided by 1.2: a level 30 Cat at 1.3 s
-// and 152 attack power reads 36-48 against the model's 43.7-57.8, where the hidden pet spell's flat
-// -20 (415372) would read 35-46.
+// parse off a pseudo-stat multiplier. With a pet out the server takes the bonus back off both units,
+// so the hunter nets 1 and the pet, which never had it, is divided by it: at 20% a level 30 Cat at
+// 1.3 s and 152 attack power read 36-48 against the model's 43.7-57.8, where the hidden pet spell's
+// flat -20 (415372) would read 35-46.
 func (hunter *Hunter) registerLoneWolf() {
 	if !hunter.Talents.LoneWolf {
 		return
@@ -185,7 +184,7 @@ func (hunter *Hunter) registerRapidRecuperation() {
 		return
 	}
 
-	// The buff spell states a flat 50; the talent's effects set the share, see gainRapidRecuperation.
+	// The buff spell states a flat 50. The talent's effects set the share, see gainRapidRecuperation.
 	rank := spellData.RapidRecuperation.Rank(hunter.Talents.RapidRecuperation)
 	hit := rank.EffectN(1).Percent()
 	hunter.rapidRecuperationSpend = rank.EffectN(2).Percent()

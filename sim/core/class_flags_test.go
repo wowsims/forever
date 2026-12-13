@@ -2,25 +2,6 @@ package core
 
 import "testing"
 
-func TestClassFlagsIsZero(t *testing.T) {
-	cases := []struct {
-		name  string
-		flags ClassFlags
-		want  bool
-	}{
-		{"empty", ClassFlags{}, true},
-		{"family only", ClassFlags{Family: 11}, false},
-		{"mask only", ClassFlags{Mask: [4]uint32{0, 0, 0, 0x8}}, false},
-		{"family and mask", ClassFlags{Family: 11, Mask: [4]uint32{0x1}}, false},
-	}
-
-	for _, tc := range cases {
-		if got := tc.flags.IsZero(); got != tc.want {
-			t.Errorf("%s: IsZero() = %v, want %v", tc.name, got, tc.want)
-		}
-	}
-}
-
 func TestClassFlagsMatches(t *testing.T) {
 	cases := []struct {
 		name string

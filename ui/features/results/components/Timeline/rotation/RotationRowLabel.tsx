@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 export interface RotationRowLabelProps {
 	text: string;
 	icon?: ReactNode;
-	/** A row that can be hidden shows the eye toggle; a header and the width measurer pass nothing. */
+	/** A row that can be hidden shows the eye toggle. A header and the width measurer pass nothing. */
 	onHide?: () => void;
 	/** The rotation's one `<Tooltip>`, which names the eye toggle. */
 	hideTooltipId?: string;

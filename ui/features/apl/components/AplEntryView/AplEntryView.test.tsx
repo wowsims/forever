@@ -1,9 +1,8 @@
-import { AplListItem } from '@features/apl/components/AplListItem';
 import { resolveAplEntry } from '@features/apl/model/apl_entry';
 import { APLListItem, APLRotation } from '@generated/proto/apl';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { AplEntryPath } from '@sim/proto/combat_log';
-import { after, constant, sequence, waitFor } from '@testing/apl/builders';
+import { after, sequence, waitFor } from '@testing/apl/builders';
 import { makePlayer } from '@testing/apl/player';
 import { source } from '@testing/apl/source';
 import { act, render, screen } from '@testing-library/react';
@@ -43,7 +42,6 @@ const mount = (path: AplEntryPath) =>
 	);
 
 const view = () => screen.getByTestId('apl-entry-view');
-const rowText = (root: ParentNode) => root.querySelector('[data-testid="apl-list-item-picker-root"]')!.textContent;
 const inputValues = (root: Element) => Array.from(root.querySelectorAll('input')).map(input => input.value);
 
 beforeEach(() => {
@@ -51,33 +49,6 @@ beforeEach(() => {
 });
 
 describe('AplEntryView', () => {
-	it('draws a Cast Spell row with an And condition as the editor row draws it', async () => {
-		setup(APLRotation.create({ priorityList: [castWhen()] }));
-		const editor = render(
-			<SimHostProvider host={{ player, rootElem: document.body } as never}>
-				<AplListItem player={player as never} config={{ getValue: () => player.aplRotation.priorityList[0], setValue: () => {} } as never} />
-			</SimHostProvider>,
-		);
-		mount([{ kind: 'priority', index: 0 }]);
-		await act(async () => {});
-
-		expect(rowText(view())).toBe(rowText(editor.container));
-		expect(view().querySelectorAll('[data-testid="apl-action-condition"]')).toHaveLength(1);
-		expect(view().querySelector('[data-disabled]')).toBeNull();
-	});
-
-	// happy-dom honours `inert` for focus only and still delivers a click to the trigger inside, which a browser does not.
-	it('keeps the whole row out of reach: inert, and its pickers take no focus', async () => {
-		setup(APLRotation.create({ priorityList: [castWhen()] }));
-		mount([{ kind: 'priority', index: 0 }]);
-		await act(async () => {});
-
-		expect(view().hasAttribute('inert')).toBe(true);
-		const trigger = view().querySelector<HTMLElement>('button, [role="combobox"]')!;
-		act(() => trigger.focus());
-		expect(document.activeElement).not.toBe(trigger);
-	});
-
 	it('writes nothing to the rotation it draws', async () => {
 		const rotation = APLRotation.create({ priorityList: [castWhen()] });
 		setup(rotation);
@@ -115,14 +86,5 @@ describe('AplEntryView', () => {
 		const marked = view().querySelectorAll('[data-marked]');
 		expect(marked).toHaveLength(1);
 		expect(inputValues(marked[0])).toEqual(['2s']);
-	});
-
-	it('draws a pre-pull row with its Do At time', async () => {
-		setup(APLRotation.create({ prepullActions: [{ action: waitFor('1s'), doAtValue: constant('-2s') }] }));
-		mount([{ kind: 'prepull', index: 0 }]);
-		await act(async () => {});
-
-		expect(screen.getByText('rotation_tab.apl.prepull_actions.do_at.label')).toBeDefined();
-		expect(inputValues(view())).toEqual(['-2s', '1s']);
 	});
 });

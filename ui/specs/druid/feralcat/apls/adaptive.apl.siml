@@ -2,39 +2,47 @@ siml 1
 spec feral_cat_druid
 
 var ${Shifting Power energy ceiling} = 53
+var ${Howling Shifting Power energy ceiling} = 48
+var ${Howling Shifting Power cooldown cutoff} = 8s
 var ${Tea energy ceiling} = 15
 var ${Rip target CP} = 4
-var ${Preferred Rip CP with zero or two Blood Frenzy points} = 5
+var ${Preferred Rip CP} = 5
 var ${Rip minimum fight left} = 8s
+var ${Rake minimum fight left} = 3s
 var ${Bite minimum CP without Blood Frenzy} = 5
 var ${Bite minimum CP with Blood Frenzy} = 4
 var ${Bite energy target} = 75
+var ${Bite energy target with one Blood Frenzy point} = 85
+var ${Bite energy target with two Blood Frenzy points} = 65
 var ${Reduced Bite energy target} = 60
 var ${Bite energy target with Clearcasting} = 45
 var ${Bite minimum Rip remaining without Blood Frenzy} = 4s
-var ${Bite minimum Rip remaining with Blood Frenzy} = 3s
+var ${Bite minimum Rip remaining with Blood Frenzy} = 4s
 var ${Short-fight Claw Bite minimum Rip remaining} = 2s
 var ${Short-fight Claw Bite duration ceiling} = 60s
 var ${Paid-builder energy threshold} = 60
+var ${Ferocity paid-builder energy threshold} = 65
+var ${Howling paid-builder energy threshold} = 70
 var ${Paid-builder pooling CP} = 4
-var ${Paid-builder pooling CP with two Blood Frenzy points} = 3
 var ${Fight-end Bite CP} = 5
 var ${Ravage approach without Clearcasting} = 10
 var ${Ravage approach with Clearcasting} = 30
 var ${Bleed-immune Bite CP} = 5
 var ${Bleed-immune Bite energy} = 95
+var ${Low mana threshold} = 1400
+var ${Mana cooldown minimum fight left} = 15s
 var ${Shifting Power ready} =
     aura(cat_form).is_active
-    and current_energy <= $shifting_power_energy_ceiling
     and spell(shifting_power).can_cast
+    and (current_energy <= $howling_shifting_power_energy_ceiling and $howling_hybrid_in_a_longer_fight or current_energy <= $shifting_power_energy_ceiling and not $howling_hybrid_in_a_longer_fight)
 var ${Rake due} =
     not target_is_bleed_immune
     and target.aura(rake).is_inactive(include_reaction_time=true)
-    and target.time_until_target_dies > 6s
+    and target.time_until_target_dies > $rake_minimum_fight_left
 var ${Rip due} =
     not target_is_bleed_immune
     and current_combo_points >= $rip_target_cp
-    and (not (not talent_is_known(blood_frenzy) or talent_rank(blood_frenzy) >= 2 and talent_is_known(shifting_power)) or current_combo_points >= $preferred_rip_cp_with_zero_or_two_blood_frenzy_points or not $one_more_builder_funds_next_global_rip)
+    and (talent_rank(blood_frenzy) >= 2 and not talent_is_known(shifting_power) or current_combo_points >= $preferred_rip_cp or not $one_more_builder_funds_next_global_rip)
     and target.aura(rip).is_inactive(include_reaction_time=true)
     and target.time_until_target_dies >= $rip_minimum_fight_left
 var ${Final-global Bite} =
@@ -51,37 +59,45 @@ var ${Mana potion fits and is needed} =
     and gcd_time_to_ready <= 0s
     and spell(other.resource_potion).time_to_ready <= 0s
     and max_mana - current_mana >= 2250
-    and current_mana < 1400
-    and remaining_time >= 15s
+    and current_mana < $low_mana_threshold
+    and remaining_time >= $mana_cooldown_minimum_fight_left
 var ${Tea is selected and energy is low} =
-    aura(cat_form).is_active
-    and (selected_conjured(item.thistle_tea) or selected_conjured(item.demonic_rune))
+    spell(item.thistle_tea).is_known
+    and aura(cat_form).is_active
+    and (selected_conjured(item.thistle_tea) or selected_conjured(item.demonic_rune) or selected_conjured(item.dark_rune))
     and current_energy <= $tea_energy_ceiling
 var ${Rune can restore mana after Tea} =
-    selected_conjured(item.demonic_rune)
-    and spell(item.thistle_tea).time_to_ready > 0s
+    spell(item.thistle_tea).time_to_ready > 0s
     and max_mana - current_mana >= 1500
     and current_health > 2000
+var ${Demonic Rune can restore mana after Tea} =
+    spell(item.demonic_rune).is_known
+    and selected_conjured(item.demonic_rune)
+    and $rune_can_restore_mana_after_tea
+var ${Dark Rune can restore mana after Tea} =
+    spell(item.dark_rune).is_known
+    and selected_conjured(item.dark_rune)
+    and $rune_can_restore_mana_after_tea
 var ${Fight-end Bite is worthwhile} =
     aura(cat_form).is_active
     and current_combo_points >= $fight_end_bite_cp
     and (talent_is_known(predatory_discipline) or current_energy <= 55)
     and target.time_until_target_dies < $rip_minimum_fight_left
 var ${Claw can replace Shred} =
-    aura(cat_form).is_active
+    not $pool_combo_points_for_a_bleed_immune_bite
+    and aura(cat_form).is_active
     and not spell(shred).can_cast
     and current_energy >= spell(shred).current_cost
     and (aura(clearcasting).is_active or not ($bite_combo_points_and_rip_window and not $bite_energy_is_funded))
-    and not $pool_combo_points_for_a_bleed_immune_bite
 var ${Innervate can restore needed mana} =
     aura(cat_form).is_active
     and spell(innervate).is_ready
     and (not aura(energized).is_known or not aura(energized).is_active)
-    and current_mana < 1400
+    and current_mana < $low_mana_threshold
     and gcd_time_to_ready <= 0s
     and current_energy <= 30
     and not aura(clearcasting).is_active
-    and remaining_time >= 15s
+    and remaining_time >= $mana_cooldown_minimum_fight_left
 var ${Ravage opener fits the approach} =
     target.aura(faerie_fire_external).is_known
     and target.aura(faerie_fire_external).is_active
@@ -99,9 +115,9 @@ var ${Bite combo points and Rip window} =
     and (talent_is_known(blood_frenzy) and current_combo_points >= $bite_minimum_cp_with_blood_frenzy or not talent_is_known(blood_frenzy) and current_combo_points >= $bite_minimum_cp_without_blood_frenzy)
     and (talent_is_known(blood_frenzy) and dot(rip).remaining_time >= $bite_minimum_rip_remaining_with_blood_frenzy or not talent_is_known(blood_frenzy) and ($use_the_short_claw_bite_window and dot(rip).remaining_time >= $short_fight_claw_bite_minimum_rip_remaining or not $use_the_short_claw_bite_window and dot(rip).remaining_time >= $bite_minimum_rip_remaining_without_blood_frenzy))
 var ${Paid builder fits the energy pool} =
-    not ($bite_combo_points_and_rip_window and not $bite_energy_is_funded)
-    and not $pool_combo_points_for_a_bleed_immune_bite
-    and (talent_rank(blood_frenzy) == 1 or current_energy >= $paid_builder_energy_threshold or (not talent_is_known(blood_frenzy) or talent_rank(blood_frenzy) >= 2 and $use_ferocity_with_two_blood_frenzy_points) and current_combo_points < $paid_builder_pooling_cp or talent_rank(blood_frenzy) >= 2 and not $use_ferocity_with_two_blood_frenzy_points and current_combo_points < $paid_builder_pooling_cp_with_two_blood_frenzy_points)
+    not $pool_combo_points_for_a_bleed_immune_bite
+    and not ($bite_combo_points_and_rip_window and not $bite_energy_is_funded)
+    and (current_combo_points < $paid_builder_pooling_cp or (current_energy >= $paid_builder_energy_threshold and not $use_ferocity_hybrid_tuning and not $howling_hybrid_in_a_longer_fight or current_energy >= $ferocity_paid_builder_energy_threshold and $use_ferocity_hybrid_tuning or current_energy >= $howling_paid_builder_energy_threshold and $howling_hybrid_in_a_longer_fight))
 var ${Use Ferocity Hybrid tuning} =
     not talent_is_known(blood_frenzy)
     and not talent_is_known(shredding_attacks)
@@ -109,28 +125,27 @@ var ${Use Ferocity Hybrid tuning} =
     and talent_is_known(shifting_power)
     and aura(reduced_claw_and_rake_cost).is_known
     and aura(reduced_claw_and_rake_cost).is_active
-var ${Use Ferocity with two Blood Frenzy points} =
-    (talent_rank(blood_frenzy) >= 2 and talent_is_known(shifting_power))
-    and not talent_is_known(shredding_attacks)
-    and talent_is_known(predatory_discipline)
+var ${Howling Hybrid in a longer fight} =
+    not talent_is_known(shredding_attacks)
+    and not talent_is_known(blood_frenzy)
     and talent_is_known(shifting_power)
-    and aura(reduced_claw_and_rake_cost).is_known
-    and aura(reduced_claw_and_rake_cost).is_active
+    and spell(shifting_power).full_cooldown < $howling_shifting_power_cooldown_cutoff
+    and not $use_the_short_claw_bite_window
 var ${Use the short Claw Bite window} =
     not talent_is_known(shredding_attacks)
     and not $use_ferocity_hybrid_tuning
     and current_time + remaining_time <= $short_fight_claw_bite_duration_ceiling
+var ${Bite energy is funded} =
+    aura(clearcasting).is_active and current_energy >= $bite_energy_target_with_clearcasting
+    or not aura(clearcasting).is_active and ((not talent_is_known(blood_frenzy) and current_energy >= $bite_energy_target or talent_rank(blood_frenzy) == 1 and current_energy >= $bite_energy_target_with_one_blood_frenzy_point or talent_rank(blood_frenzy) >= 2 and current_energy >= $bite_energy_target_with_two_blood_frenzy_points) or (current_combo_points >= 5 or talent_rank(blood_frenzy) >= 2 and not talent_is_known(shredding_attacks)) and current_energy >= $reduced_bite_energy_target)
+var ${Pool combo points for a bleed-immune Bite} =
+    target_is_bleed_immune
+    and current_combo_points >= $bleed_immune_bite_cp
 var ${Bleed-immune Bite is ready} =
     aura(cat_form).is_active
     and target_is_bleed_immune
     and current_combo_points >= $bleed_immune_bite_cp
     and current_energy >= $bleed_immune_bite_energy
-var ${Pool combo points for a bleed-immune Bite} =
-    target_is_bleed_immune
-    and current_combo_points >= $bleed_immune_bite_cp
-var ${Bite energy is funded} =
-    aura(clearcasting).is_active and current_energy >= $bite_energy_target_with_clearcasting
-    or not aura(clearcasting).is_active and (current_energy >= $bite_energy_target or (current_combo_points >= 5 or talent_rank(blood_frenzy) >= 2 and not talent_is_known(shredding_attacks)) and current_energy >= $reduced_bite_energy_target)
 
 prepull:
   -33s item_swap(swap1) if spell(item.manual_crowd_pummeler).is_known
@@ -154,7 +169,9 @@ priority:
   /// Prowl is active: open with Ravage
   cast ravage if aura(prowl).is_active
   /// Activate the equipped MCP once in melee and out of Prowl
-  cast item.manual_crowd_pummeler if $ready_to_activate_mcp
+  cast item.manual_crowd_pummeler
+      if spell(item.manual_crowd_pummeler).is_known
+      and $ready_to_activate_mcp
   /// Outside Cat Form: return after utility casts
   cast cat_form if not aura(cat_form).is_active
   /// Bite before this target dies with enough combo points
@@ -174,14 +191,16 @@ priority:
   /// Use Thistle Tea when energy is low
   cast item.thistle_tea if $tea_is_selected_and_energy_is_low
   /// Use Demonic Rune after Tea when missing 1500 mana
-  cast item.demonic_rune if $rune_can_restore_mana_after_tea
+  cast item.demonic_rune if $demonic_rune_can_restore_mana_after_tea
+  /// Use Dark Rune after Tea when missing 1500 mana
+  cast item.dark_rune if $dark_rune_can_restore_mana_after_tea
   /// In Cat Form: use the selected offensive potion
-  cast other.offensive_potion if aura(cat_form).is_active
+  cast other.offensive_potion if spell(other.offensive_potion).is_known and aura(cat_form).is_active
   /// Bite before this target dies when Rip is no longer worthwhile
   cast ferocious_bite if $fight_end_bite_is_worthwhile
   /// Spend Clearcasting on Shred when Bite is not ready
   cast shred if aura(cat_form).is_active and aura(clearcasting).is_active
-  /// Refresh Rip at four points; with zero or two Blood Frenzy points, build to five first when the following Rip is funded
+  /// Build to five points before Rip when the following Rip is funded
   cast rip if aura(cat_form).is_active and $rip_due
   /// Refresh Rake after reacting to its expiry, if enough fight time remains
   cast rake if aura(cat_form).is_active and $rake_due

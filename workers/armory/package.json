@@ -1,0 +1,13 @@
+{
+	"name": "wowsims-armory",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "wrangler dev",
+		"types": "wrangler types --env-file .dev.vars.example",
+		"type-check": "npm run types && ../../node_modules/typescript/bin/tsc --noEmit -p ."
+	},
+	"devDependencies": {
+		"wrangler": "4.147.0"
+	}
+}

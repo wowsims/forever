@@ -16,6 +16,8 @@ A swing's step is its rage field less the warrior's previous rage block.
 | Two-hand, 2026-10-09 | 15.2         | 30.2         | 1     | 1.99  |
 | Two-hand, 2026-10-14 | 14.8         | 29.7         | 1     | 2.01  |
 
-One-hand crits double (5.5 to 11.1 on 85 crits; 9.7 to 19.5 on 17), and an off-hand crit doubles the off-hand's halved share. Logs from before 2026-10-09 show the old rule: a two-hand warrior at a 3.4 s swing (2026-10-07) logs 15.3 on crit and non-crit swing lines alike, and the next own event carries 11.8 more, 0.77 of the swing.
+One-hand crits double (5.5 to 11.1 on 85 crits, 9.7 to 19.5 on 17). An off-hand crit doubles the off-hand's halved
+share. Logs from before 2026-10-09 show the old rule. A two-hand warrior at a 3.4 s swing (2026-10-07) logs 15.3 on crit
+and non-crit swing lines alike. The next own event carries 11.8 more, 0.77 of the swing.
 
-The pull request measured no bear swing; the bear's crit rage is the reading of EV-0037.
+The pull request measured no bear swing. The bear's crit rage is the reading of EV-0037.

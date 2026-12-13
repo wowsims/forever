@@ -7,8 +7,8 @@
 - Date: 2026-09-14
 - Pull request: none found; the claim came in with commit 9df41474e8
 
-The logs show full resists next to armor mitigation on Thunder Clap. Without Totem of Wrath they show no crit on it: 0 of
-799 landed hits.
+The logs show full resists next to armor mitigation on Thunder Clap. Without Totem of Wrath, the logs show no crit on
+Thunder Clap: 0 of 799 landed hits.
 
-Thunder Clap is Physical but Magic in SpellCategories. The code has it crit on spell crit chance for 1.5 times, and
-warriors have no base spell crit; the logs hold no crit to check the 1.5.
+Thunder Clap is Physical but Magic in SpellCategories. The code has Thunder Clap crit on spell crit chance for 1.5
+times. Warriors have no base spell crit. The logs hold no crit to check the 1.5.

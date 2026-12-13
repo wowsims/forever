@@ -15,7 +15,7 @@ import (
 var repositoryCodes = []string{"unregistered-name", "gear-item", "gear-slot", "gear-suffix", "gear-enchant"}
 
 // The root of the repository the file at path sits in, relative to the working folder where it can be, so the files
-// read under it print relative too; the working folder when no repository holds the file.
+// read under it print relative too. It is the working folder when no repository holds the file.
 func repositoryRootOf(path string) string {
 	abs, err := filepath.Abs(path)
 	if err != nil {

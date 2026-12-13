@@ -5,8 +5,14 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
+// Every trainer rank, for downranking, with rank 6 last.
 func (warlock *Warlock) registerSearingPain() {
-	rankedSpell := spellData.SearingPain.ByID(17923)
+	spellData.SearingPain.Trained().Each(func(_ int32, rankedSpell *spelldata.Spell) {
+		warlock.SearingPain = warlock.registerSearingPainRank(rankedSpell)
+	})
+}
+
+func (warlock *Warlock) registerSearingPainRank(rankedSpell *spelldata.Spell) *core.Spell {
 	searingPainHit := rankedSpell.DamageEffect()
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
@@ -25,5 +31,5 @@ func (warlock *Warlock) registerSearingPain() {
 		return spell.CalcDamage(sim, target, searingPainHit.Average(), spell.OutcomeExpectedMagicCrit)
 	}
 
-	warlock.SearingPain = warlock.RegisterSpell(config)
+	return warlock.RegisterSpell(config)
 }

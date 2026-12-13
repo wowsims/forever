@@ -34,11 +34,12 @@ export const BulkProgressDialog = () => {
 					previous.stage === progress.stage && previous.hasIterations === hasIterations ? previous : { stage: progress.stage, hasIterations },
 				);
 				// A batch of one step, which a Gear-mode batch always is, has no finished step to estimate from, so its bar
-				// shows the stage's own time left; a longer batch shows its estimate beside the elapsed time.
+				// shows the stage's own time left. A longer batch shows its estimate beside the elapsed time.
 				barRef.current?.setProgress({
 					title: progress.title,
 					current: progress.current,
 					total: progress.total,
+					readout: progress.readout,
 					secondsRemaining: rows.length > 1 ? undefined : (progress.secondsRemaining ?? null),
 				});
 				stepsRef.current?.setSteps(progress.steps);

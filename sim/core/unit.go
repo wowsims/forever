@@ -71,7 +71,8 @@ type Unit struct {
 	reactionDrawnAt time.Duration // The instant ReactionTime was drawn at.
 
 	// Amount of time following a post-GCD channel tick, to when the next action can be performed.
-	ChannelClipDelay time.Duration
+	ChannelClipDelay    time.Duration
+	channelClipDelayMax time.Duration // Above ChannelClipDelay, each channel draws its clip delay evenly between the two.
 
 	// How far this unit is from its target(s). Measured in yards.
 	StartDistanceFromTarget float64
@@ -130,7 +131,7 @@ type Unit struct {
 
 	PseudoStats stats.PseudoStats
 
-	// The form the unit is in, by the game files' numbering; the class writes it.
+	// The form the unit is in, by the game files' numbering. The class writes it.
 	ShapeshiftForm dbcenums.ShapeshiftForm
 	// Leaves the current form, for a cast the form refuses but no form allows. Nil: none.
 	AutoUnshift func(sim *Simulation)
@@ -181,7 +182,9 @@ type Unit struct {
 
 	AttackTables                 []*AttackTable
 	mobTypeBonuses               map[proto.MobType]*mobTypeBonus
+	statsBelowHealth             []statsBelowHealth
 	versusSources                []*versusSource
+	versusEffects                []*proto.VersusEffect // The versus effects of the unit's sources, for the stats sheet.
 	DynamicDamageTakenModifiers  []DynamicDamageTakenModifier
 	DynamicHealingTakenModifiers []DynamicHealingTakenModifier
 	Blockhandler                 func(sim *Simulation, spell *Spell, result *SpellResult)
@@ -227,7 +230,7 @@ type Unit struct {
 	// Data about the most recently queued spell, otherwise nil.
 	QueuedSpell *QueuedSpell
 
-	// The cast the rotation or a major cooldown has in flight; procs never set it.
+	// The cast the rotation or a major cooldown has in flight. Procs never set it.
 	rotationCast rotationCast
 
 	// Used for reacting to mastery stat changes
@@ -433,14 +436,35 @@ func (unit *Unit) AddStatDynamic(sim *Simulation, stat stats.Stat, amount float6
 	unit.addStatsDynamic(sim, &bonus)
 }
 
+var prepullActionID = ActionID{OtherID: proto.OtherAction_OtherActionPrepull}
+
+// The current amount of a resource after its maximum moved by change, capped at the new maximum. Before the
+// pull the current amount moves by as much, as the player tops up before the pull (R-0060), and the log
+// shows the move as a gain or spend from the prepull.
+func (unit *Unit) followMaxResource(sim *Simulation, name string, current, change, maximum float64) float64 {
+	if sim.CurrentTime >= 0 {
+		return min(current, maximum)
+	}
+	moved := min(max(0, current+change), maximum)
+	if sim.Log != nil && moved != current {
+		verb := Ternary(moved > current, "Gained", "Spent")
+		unit.Log(sim, "%s %0.3f %s from %s (%0.3f --> %0.3f) of %0.0f total.", verb, math.Abs(moved-current), name, prepullActionID, current, moved, maximum)
+	}
+	return moved
+}
+
 func (unit *Unit) processDynamicBonus(sim *Simulation, bonus *stats.Stats) {
 	if bonus[stats.MP5] != 0 || bonus[stats.Intellect] != 0 || bonus[stats.Spirit] != 0 {
 		unit.UpdateManaRegenRates(sim)
 	}
 	if bonus[stats.Mana] != 0 && unit.HasManaBar() {
-		if unit.CurrentMana() > unit.MaxMana() {
-			unit.currentMana = unit.MaxMana()
-		}
+		unit.currentMana = unit.followMaxResource(sim, "mana", unit.currentMana, bonus[stats.Mana], unit.MaxMana())
+	}
+	if bonus[stats.Health] != 0 && unit.HasHealthBar() {
+		unit.currentHealth = unit.followMaxResource(sim, "health", unit.currentHealth, bonus[stats.Health], unit.MaxHealth())
+	}
+	if (bonus[stats.Health] != 0 || bonus[stats.HP5] != 0 || bonus[stats.Spirit] != 0) && unit.HasHealthBar() {
+		unit.wakeHealthRegen(sim)
 	}
 	if bonus[stats.HasteRating] != 0 {
 		unit.updateAttackSpeed()
@@ -661,7 +685,7 @@ func (unit *Unit) MultiplyMeleeSpeed(sim *Simulation, amount float64) {
 
 // For an attack speed aura that swings the weapon as a faster, lighter one: the swings speed up as
 // melee speed does, and WeaponSpeedMultiplier carries the factor for the procs that read the weapon's
-// speed.
+// speed and the strikes that read its damage.
 func (unit *Unit) MultiplyWeaponSpeed(sim *Simulation, amount float64) {
 	unit.PseudoStats.WeaponSpeedMultiplier *= amount
 	unit.MultiplyMeleeSpeed(sim, amount)
@@ -770,7 +794,7 @@ type RatingConversion struct {
 
 // The melee, ranged and spell percents one rating raises together, as the PseudoStats the character sheet
 // shows, at RatingPerPercent rating per percent point. Where HasPercentStats is set the rating also
-// converts into the back-end PhysicalPercent and SpellPercent; haste has no back-end percent Stat.
+// converts into the back-end PhysicalPercent and SpellPercent. Haste has no back-end percent Stat.
 type RatingChannels struct {
 	Rating                        stats.Stat
 	Melee, Ranged, Spell          proto.PseudoStat
@@ -784,7 +808,7 @@ func (channels RatingChannels) Channels() []proto.PseudoStat {
 }
 
 // The channels of the hit, crit and haste ratings. RATING_CHANNELS in ui/sim/proto/stats.ts is the UI's
-// copy of the same channels; the two are kept in sync by hand.
+// copy of the same channels. The two are kept in sync by hand.
 var RatingChannelTable = []RatingChannels{
 	{
 		Rating:           stats.HitRating,
@@ -815,16 +839,13 @@ var RatingChannelTable = []RatingChannels{
 	},
 }
 
-// The classes whose Ranged Hit % never falls back to hit rating: a warrior's Thunder Clap rolls spell hit, a shaman has
-// no ranged attack, and the paladin specs weigh the ranged hit Judgement of Righteousness, Judgement of Fury and Hammer
-// of Wrath roll as Ranged Hit % of its own. CLASSES_WITHOUT_RANGED_HIT_FALLBACK in ui/sim/proto/stats.ts is the UI's copy; the two are kept in sync
-// by hand.
-var ClassesWithoutRangedHitFallback = []proto.Class{proto.Class_ClassWarrior, proto.Class_ClassPaladin, proto.Class_ClassShaman}
-
-// Whether EP falls back to a rating's weight for a channel percent the weights leave at 0. For a class in
-// ClassesWithoutRangedHitFallback, hit that reaches ranged attacks alone is worth only the Ranged Hit % weight.
-func ChannelHasEPFallback(pseudoStat proto.PseudoStat, class proto.Class) bool {
-	return pseudoStat != proto.PseudoStat_PseudoStatRangedHitPercent || !slices.Contains(ClassesWithoutRangedHitFallback, class)
+// Whether EP falls back to the rating's weight for a channel percent the weights leave at 0: where epChannels, the
+// channel percents the spec shows, list it, or where they list none of the rating's channels. channelHasEPFallback in
+// ui/sim/proto/stats.ts is the UI's copy of the rule. The two are kept in sync by hand.
+func (channels RatingChannels) ChannelHasEPFallback(pseudoStat proto.PseudoStat, epChannels []proto.PseudoStat) bool {
+	return slices.Contains(epChannels, pseudoStat) || !slices.ContainsFunc(channels.Channels(), func(channel proto.PseudoStat) bool {
+		return slices.Contains(epChannels, channel)
+	})
 }
 
 // The channels of a rating, and whether RatingChannelTable lists it.
@@ -839,7 +860,7 @@ func RatingChannelsOf(rating stats.Stat) (RatingChannels, bool) {
 
 // The rating behind a stat and how much of it one unit of the stat costs: a stat is its own rating at 1, a
 // percent pseudo stat costs its rating per percent. hasRating is false for any other pseudo stat, which costs 1.
-// A percent's cost matches UnitStat.convertPercentToRating(1) in the UI; the two are kept in sync by hand.
+// A percent's cost matches UnitStat.convertPercentToRating(1) in the UI, and the two are kept in sync by hand.
 func ratingBehindStat(stat stats.UnitStat) (rating stats.Stat, ratingPerUnit float64, hasRating bool) {
 	if stat.IsStat() {
 		return stats.Stat(stat.StatIdx()), 1, true
@@ -1106,7 +1127,7 @@ func (unit *Unit) metadata(casters ...*Unit) *proto.UnitMetadata {
 		MenuGroupOrder: unit.MenuGroupOrder,
 	}
 
-	// The rank rides on the id so the UI can group a spell's ranks; the tooltips the UI fetches do not
+	// The rank rides on the id so the UI can group a spell's ranks, since the tooltips the UI fetches do not
 	// always state one. An aura takes the rank of the spell sharing its id.
 	ranks := map[ActionID]int32{}
 	rankedID := func(actionID ActionID) *proto.ActionID {

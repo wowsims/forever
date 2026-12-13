@@ -5,9 +5,9 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Rank 5 is the last rank the trainer teaches; rank 6 comes from the Book of Ferocious Bite V.
-var ferociousBiteTrainerRank = spellData.FerociousBite.ByID(22829)
-var ferociousBiteBookRank = spellData.FerociousBite.ByID(31018)
+// Rank 5 is the last rank the trainer teaches. Rank 6 comes from the Book of Ferocious Bite V.
+var ferociousBiteTrainerRank = spellData.FerociousBite.Trained().Highest()
+var ferociousBiteBookRank = spellData.FerociousBite.BookRank()
 
 func (druid *Druid) registerFerociousBiteSpell() {
 	druid.FerociousBite = druid.registerFerociousBiteRank(ferociousBiteTrainerRank)

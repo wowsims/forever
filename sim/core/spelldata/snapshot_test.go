@@ -1,7 +1,7 @@
 package spelldata
 
 // The generated store as the package loads it, rather than the fixture the rest of the tests run
-// against; no amount is pinned.
+// against. No amount is pinned.
 
 import (
 	"math"
@@ -184,7 +184,8 @@ func TestRollEndsMatchTheTooltip(t *testing.T) {
 	}
 }
 
-// A physical hit rolls its base points itself; a spell-school hit and a heal hand core a DirectVariance, an energize none.
+// A physical hit rolls its base points itself. A spell-school hit and a heal hand core a DirectVariance,
+// and an energize hands core none.
 func TestRollWidthByEffectKind(t *testing.T) {
 	withRevengeRank1Row(t)
 	copied := MustFind(6572).DamageEffect()
@@ -245,7 +246,7 @@ func TestPhysicalRollIsAWholeNumber(t *testing.T) {
 }
 
 // Lightning Shield rank 1: the proc columns, and the two edges a proc row is read through. The aura
-// triggers the shared dispatcher 26545; the rank's own damage spell is named by the tooltip, which is
+// triggers the shared dispatcher 26545, and the rank's own damage spell is named by the tooltip, which is
 // what RefIDs carries.
 func TestGeneratedLightningShield(t *testing.T) {
 	withGeneratedStore(t)
@@ -269,7 +270,7 @@ func TestGeneratedLightningShield(t *testing.T) {
 	}
 }
 
-// Stolen Power's companion spell requires Forest and Grassland; Staff of Westfall's group is a single zone.
+// Stolen Power's companion spell requires Forest and Grassland, and Staff of Westfall's group is a single zone.
 func TestGeneratedRequiredAreas(t *testing.T) {
 	withGeneratedStore(t)
 
@@ -294,8 +295,8 @@ func TestGeneratedRequiredAreas(t *testing.T) {
 func TestGeneratedAreaBonus(t *testing.T) {
 	withGeneratedStore(t)
 
-	if s := MustFind(1249113); len(s.AreaBonusGroups) != 1 || s.AreaBonusGroups[0] != 9203 || s.AreaMultiplier != 2 || s.AreaDurationMultiplier != 1 {
-		t.Errorf("Molten Fury's area bonus reads %v x%v (duration x%v), want [9203] x2 (duration x1)", s.AreaBonusGroups, s.AreaMultiplier, s.AreaDurationMultiplier)
+	if s := MustFind(1249113); len(s.AreaBonusTypes) != 1 || s.AreaBonusTypes[0] != int32(proto.AreaType_AreaTypeVolcanic) || s.AreaMultiplier != 2 || s.AreaDurationMultiplier != 1 {
+		t.Errorf("Molten Fury's area bonus reads %v x%v (duration x%v), want Volcanic x2 (duration x1)", s.AreaBonusTypes, s.AreaMultiplier, s.AreaDurationMultiplier)
 	}
 	if s := MustFind(1287571); s.AreaMultiplier != 2 || s.AreaDurationMultiplier != 2 {
 		t.Errorf("Monkey Business's area bonus reads x%v (duration x%v), want x2 (duration x2)", s.AreaMultiplier, s.AreaDurationMultiplier)

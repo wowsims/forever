@@ -231,7 +231,7 @@ func topRank(cands []buffCandidate, classMask int32) buffCandidate {
 }
 
 // The aura of a totem or of a dummy passive, which the game files only tie to the cast by name. The
-// rank subtext of the cast picks the matching rank; where neither carries one, the spell that applies
+// rank subtext of the cast picks the matching rank. Where neither carries one, the spell that applies
 // a party or raid aura is the one other players see, unless it only procs the buff, the way Windfury
 // Totem's 10612 procs 10610.
 func auraFamilyMember(db *sql.DB, name string, subtext string) (int32, error) {
@@ -289,7 +289,7 @@ func auraFamilyMember(db *sql.DB, name string, subtext string) (int32, error) {
 }
 
 // The spell a proc-trigger aura fires, named by EffectTriggerSpell or, where that is 0, by the base
-// points; any other aura is its own buff.
+// points. Any other aura is its own buff.
 func procTarget(db *sql.DB, aura int32) (int32, error) {
 	var target int32
 	err := db.QueryRow(`

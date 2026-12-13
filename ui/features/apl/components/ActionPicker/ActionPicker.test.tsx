@@ -1,5 +1,4 @@
 import { AplProvider } from '@features/apl/context/AplContext';
-import { actionKindOptions } from '@features/apl/model/kind_options';
 import { APLAction, APLRotation } from '@generated/proto/apl';
 import { makePlayer } from '@testing/apl/player';
 import { act, render } from '@testing-library/react';
@@ -48,22 +47,6 @@ beforeEach(() => {
 });
 
 describe('ActionPicker', () => {
-	it('carries the kind as data-kind on the field group container', () => {
-		setup(APLAction.create({ action: { oneofKind: 'resetSequence', resetSequence: { sequenceName: 'seq' } } }));
-		render(<ActionPicker player={player as never} config={configForRoot() as never} />);
-
-		const root = roots()[0];
-		expect(root.children[1].getAttribute('data-kind')).toBe('resetSequence');
-	});
-
-	it('renders no field group while the action has no kind', () => {
-		setup(APLAction.create());
-		render(<ActionPicker player={player as never} config={configForRoot() as never} />);
-
-		expect(roots()).toHaveLength(1);
-		expect(document.querySelector('[data-testid="apl-picker-builder-root"]')).toBeNull();
-	});
-
 	it('re-reads the action when the rotation notifies', () => {
 		setup(APLAction.create());
 		render(<ActionPicker player={player as never} config={configForRoot() as never} />);
@@ -134,15 +117,5 @@ describe('ActionPicker', () => {
 		expect(roots()).toHaveLength(2);
 		expect(document.querySelectorAll('[data-testid="apl-action-condition"]')).toHaveLength(1);
 		expect(roots()[0].children[0].getAttribute('data-testid')).toBe('apl-action-condition');
-	});
-
-	// The value picker prepends an explicit `undefined`-valued entry; the action picker has no
-	// reachable "no kind" option at all.
-	it('offers no "none" entry in the action kind options', () => {
-		setup(APLAction.create());
-		const options = actionKindOptions(player as never, false);
-
-		expect(options.length).toBeGreaterThan(0);
-		expect(options.every(option => option.value !== undefined)).toBe(true);
 	});
 });

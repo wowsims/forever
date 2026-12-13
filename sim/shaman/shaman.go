@@ -96,7 +96,7 @@ type Shaman struct {
 	// Spends a charge of the shield that is up the way a hit taken does, for the shield proc rate option.
 	ShieldSelfProc func(sim *core.Simulation)
 
-	EarthShock []*core.Spell // One per rank in castableRanks.
+	EarthShock []*core.Spell // One per rank, lowest first.
 	FlameShock []*core.Spell
 	FrostShock []*core.Spell
 
@@ -111,7 +111,7 @@ type Shaman struct {
 	// Always nil: its registrar is commented out in totems.go, upstream of the fork.
 	HealingStreamTotem *core.Spell
 
-	// The cast that stood the totem in each element's slot, indexed like TotemExpirations; its aura is RelatedSelfBuff.
+	// The cast that stood the totem in each element's slot, indexed like TotemExpirations. Its aura is RelatedSelfBuff.
 	TotemSpells [4]*core.Spell
 }
 
@@ -130,8 +130,10 @@ func (shaman *Shaman) GetCharacter() *core.Character {
 func (shaman *Shaman) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {
 }
 
-// The shocks, Lightning Bolt and Chain Lightning register every rank in castableRanks; the
-// other spells register their highest rank only.
+// The shocks, Lightning Bolt, Chain Lightning, Fire Nova and Magma Totem register every rank: a low rank takes no
+// level penalty on its spell power coefficient at level 60 (EV-0246), which Chain Lightning, Fire Nova and Magma Totem
+// are taken to share unmeasured. The two totems with a book rank register it beside the trainer's, and the other
+// spells their highest rank.
 func (shaman *Shaman) Initialize() {
 	shaman.registerChainLightningSpell()
 	shaman.registerLightningBoltSpell()
@@ -172,7 +174,7 @@ func (shaman *Shaman) OnEncounterStart(sim *core.Simulation) {
 	shaman.startShieldProcPeriodicAction(sim)
 }
 
-// The chance is the talent's ranked dummy; the effect's base points, 30, are what the talent's ranks
+// The chance is the talent's ranked dummy. The effect's base points, 30, are what the talent's ranks
 // replace. Rank fit in EV-0137.
 func (shaman *Shaman) GetOverloadChance() float64 {
 	return spellData.LightningOverload.FractionAt(shaman.Talents.LightningOverload)

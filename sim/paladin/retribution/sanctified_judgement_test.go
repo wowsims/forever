@@ -63,8 +63,8 @@ func TestSanctifiedJudgementReturnsSealMana(t *testing.T) {
 	if math.Abs(paid-baseCost*0.9) > 1e-6 {
 		t.Fatalf("Benediction 5/5 leaves the seal costing %.3f of %.0f, want 90%%", paid, baseCost)
 	}
-	if want := baseCost * 1.1 * 0.6; math.Abs(refund-want) > 1e-6 {
-		t.Errorf("Judgement returned %.3f mana, want %.3f (seal base cost %.0f)", refund, want, baseCost)
+	if want := paid * 0.6; math.Abs(refund-want) > 1e-6 {
+		t.Errorf("Judgement returned %.3f mana, want %.3f, the talent's share of the %.3f the seal cost", refund, want, paid)
 	}
 }
 

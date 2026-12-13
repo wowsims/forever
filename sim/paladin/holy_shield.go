@@ -12,7 +12,7 @@ var HolyShieldRankMap = spellData.HolyShield
 // Holy Shield (talent)
 // https://www.wowhead.com/forever/spell=1239570
 //
-// Increases chance to block by 30% for 10 sec, and deals 221 Holy damage for each attack blocked
+// Increases chance to block by 30% for 10 sec, and deals 181 Holy damage for each attack blocked
 // while active. Damage caused by Holy Shield causes 20% additional threat. Each block expends a
 // charge. 4 charges.
 func (paladin *Paladin) registerHolyShield(_ int32, rank *spelldata.Spell) {
@@ -27,6 +27,7 @@ func (paladin *Paladin) registerHolyShield(_ int32, rank *spelldata.Spell) {
 		spelldata.Tag(2))
 	procConfig.ClassSpellMask = SpellMaskHolyShieldProc
 	procConfig.Flags &^= core.SpellFlagHelpful // The spell's first effect is the block chance on the paladin.
+	// Base and spell power in EV-0262.
 	procConfig.BonusCoefficient = damageEffect.Coeff()
 	procConfig.ThreatMultiplier = 1.2 // The tooltip's 20% additional threat.
 	// Crits on block damage in EV-0189. No Can't Crit in game files.

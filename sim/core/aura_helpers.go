@@ -83,7 +83,7 @@ type ProcTrigger struct {
 
 // The game's rule for whether a hit may reach a listener at all, before the proc flags are
 // matched. Weapon procs (Player::CastItemCombatSpell) hear only melee and ranged hits, and of those
-// skip the spells with Suppress Weapon Procs; a hit with no melee or ranged mask, such as the damage
+// skip the spells with Suppress Weapon Procs. A hit with no melee or ranged mask, such as the damage
 // of a magic item proc, never casts them. They also skip an ability that is no weapon hit: one whose
 // spell requires a shield (SpellEquippedItems), which strikes with the shield, and one whose DefenseType
 // is magic or none. Auto attacks are exempt, since a wand's shots carry magic DefenseType and cast them.
@@ -151,7 +151,7 @@ func (config *ProcTrigger) procMaskOf(spell *Spell) ProcMask {
 }
 
 // Whether the trigger's rolls let a hit of this proc mask through. The stated chance draws unless it
-// is 1 or more; a manager then rolls its own chance for the mask, and a mask none of its masks hears
+// is 1 or more. A manager then rolls its own chance for the mask, and a mask none of its masks hears
 // fails without a draw. The unit's proc chance mods raise the manager's chance where there is one and
 // the stated chance otherwise. The cast and apply-effects listeners roll no manager.
 func (config *ProcTrigger) rolls(sim *Simulation, unit *Unit, dpm *DynamicProcManager, spell *Spell, result *SpellResult) bool {
@@ -286,7 +286,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 	}
 
 	// The caster's procs skip a spell flagged Suppress Caster Procs, its cast included, and the target's
-	// skip one flagged Suppress Target Procs; the hit still reaches every other listener, rage and health
+	// skip one flagged Suppress Target Procs. The hit still reaches every other listener, rage and health
 	// included.
 	skipping := func(suppressed SpellFlag, tick bool) func(aura *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
 		return func(_ *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
@@ -367,7 +367,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 	}
 
 	// A death has no spell and deals no damage, so only the ICD, the condition and the chance gate it.
-	// The trigger reuses one result for every death; a deferred handler gets a copy of it.
+	// The trigger reuses one result for every death. A deferred handler gets a copy of it.
 	if config.Callback.Matches(CallbackOnTargetDies | CallbackOnKill) {
 		deathResult := &SpellResult{}
 		onDeath := func(aura *Aura, sim *Simulation, target *Unit) {
@@ -452,13 +452,13 @@ var SurvivalStats = []stats.Stat{stats.Armor, stats.ArmorNoMods, stats.BlockPerc
 // The stats a buff to only these makes a mana cooldown.
 var ManaStats = []stats.Stat{stats.MP5, stats.Spirit}
 
-// A buff to any defensive stat or resistance, or to Stamina alone, is a survival cooldown, one to
-// mana regen or spirit alone a mana cooldown, one to healing power alone a healing cooldown, and any
-// other a DPS cooldown.
+// A buff to any defensive stat or resistance, or to Stamina or HP5 alone, is a survival cooldown, one
+// to mana regen or spirit alone a mana cooldown, one to healing power alone a healing cooldown, and
+// any other a DPS cooldown. HP5 beside other stats leaves the type to them.
 func CooldownTypeOf(buffed []stats.Stat) CooldownType {
 	only := func(set ...stats.Stat) bool {
 		return len(buffed) > 0 && !slices.ContainsFunc(buffed, func(stat stats.Stat) bool {
-			return !slices.Contains(set, stat)
+			return stat != stats.HP5 && !slices.Contains(set, stat)
 		})
 	}
 
@@ -691,7 +691,7 @@ func (character *Character) NewTemporaryStatMultiplierAura(config Aura, multipli
 }
 
 // Creates a new ProcTriggerAura that is dependent on a parent Aura being active. Only for a proc aura
-// on another unit than the parent's, or one of several on the same unit; AttachProcTrigger otherwise.
+// on another unit than the parent's, or one of several on the same unit. Otherwise use AttachProcTrigger.
 func (parentAura *Aura) MakeDependentProcTriggerAura(unit *Unit, config ProcTrigger) *Aura {
 	oldExtraCondition := config.ExtraCondition
 	config.ExtraCondition = func(sim *Simulation, spell *Spell, result *SpellResult) bool {
@@ -729,6 +729,12 @@ func OncePerCast() (first func(sim *Simulation, spell *Spell) bool, reset func()
 		recorded = false
 	}
 	return first, reset
+}
+
+// The share of a proc's chance a spell keeps for its level: all of it down to 12 levels under the
+// caster, none from 32 levels under, and a straight line between (EV-0149).
+func SpellLevelShare(casterLevel int32, spellLevel int32) float64 {
+	return max(0, min(1, float64(spellLevel+32-casterLevel)/20))
 }
 
 // Attaches a SpellMod to a parent Aura

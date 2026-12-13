@@ -10,14 +10,14 @@ import { stDevToConf95 } from '@sim/utils/math';
 import { CURRENT_ROTATION_SETUP, CURRENT_SETTINGS_SETUP, CURRENT_TALENT_SETUP } from '@testing/storybook/fixtures/bulk-compare';
 import { describe, expect, it } from 'vitest';
 
-import { bulkResultsCsv } from './results_csv';
+import { bulkResultsCsv, bulkResultsCsvFileName } from './results_csv';
 
 const SLOTS = [ItemSlot.ItemSlotHead, ItemSlot.ItemSlotMainHand];
 
 const equipped = (id: number, name: string, enchant?: { name: string; effectId: number }, suffix?: { id: number; name: string }) =>
 	({ id, item: { id, name }, enchant: enchant ?? null, randomSuffix: suffix ?? null }) as unknown as EquippedItem;
 
-// A gear set over two slots; sets are equal when they are the same object.
+// A gear set over two slots. Two sets are equal when they are the same object.
 const gear = (head: EquippedItem | null, mainHand: EquippedItem | null): Gear => {
 	const set = {
 		getItemSlots: () => SLOTS,
@@ -211,13 +211,6 @@ describe('bulkResultsCsv', () => {
 		expect(upgrade).toContain(`,,,,,Ashkandi,${ActionId.makeItemUrl(19364)},19364,`);
 	});
 
-	it('heads the file with settings after rotation, and gear set, changed enchants and rotation after the talents string', () => {
-		const header = lines(bulkResultsCsv([entry('', true, 1100)]))[0].split(',');
-
-		expect(header.slice(0, 2)).toEqual(['encounter', 'duration']);
-		expect(header.slice(10, 15)).toEqual(['talents_string', 'gear_set', 'changed_enchants', 'rotation', 'settings']);
-	});
-
 	it('writes each row’s gear set, changed enchants, rotation, settings and bundle name, the current gear on the Builds reference row, none on Gear mode', () => {
 		const healer: BulkPlayerSettingsSetup = { name: 'Healer', isCurrent: false, settings: SavedSettings.create() };
 		const opener = { name: 'Opener', isCurrent: false, rotation: APLRotation.create() };
@@ -252,6 +245,18 @@ describe('bulkResultsCsv', () => {
 			['Patchwerk', 'bulk_tab.results.current_gear', '', 'bulk_tab.results.current_rotation', 'bulk_tab.results.current_settings', ''],
 			['bulk_tab.results.current', '', '', 'bulk_tab.results.current_rotation', '', ''],
 			['bulk_tab.results.current', '', '', 'bulk_tab.results.current_rotation', '', ''],
+		]);
+	});
+});
+
+describe('bulkResultsCsvFileName', () => {
+	it('adds .csv to the typed name once, and takes the default name for a blank name or a bare extension', () => {
+		expect(['my-results', ' my-results.CSV ', '', '   ', '.csv'].map(bulkResultsCsvFileName)).toEqual([
+			'my-results.csv',
+			'my-results.csv',
+			'wowsims-batch-results.csv',
+			'wowsims-batch-results.csv',
+			'wowsims-batch-results.csv',
 		]);
 	});
 });

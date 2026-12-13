@@ -52,7 +52,7 @@ func NewFrameReader(in io.Reader) *FrameReader {
 
 const maxFrame = 64 << 20
 
-// The body of the next frame; io.EOF when the stream ends between frames.
+// The body of the next frame. The error is io.EOF when the stream ends between frames.
 func (f *FrameReader) Read() ([]byte, error) {
 	header, err := f.r.ReadMIMEHeader()
 	if err != nil {

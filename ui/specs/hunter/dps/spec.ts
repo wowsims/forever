@@ -47,6 +47,7 @@ export default defineSpec<Spec.SpecHunter>({
 		Stat.StatAgility,
 		Stat.StatStrength,
 		Stat.StatIntellect,
+		Stat.StatSpirit,
 		Stat.StatMP5,
 		Stat.StatAttackPower,
 		Stat.StatRangedAttackPower,
@@ -64,7 +65,8 @@ export default defineSpec<Spec.SpecHunter>({
 		PseudoStat.PseudoStatOffHandDps,
 		PseudoStat.PseudoStatRangedDps,
 	],
-	consumableStats: [Stat.StatStamina, Stat.StatHealth, Stat.StatMana],
+	// Shadow Oil, Frost Oil and other weapon procs scale with spell power, so the spell power consumables show too.
+	consumableStats: [Stat.StatStamina, Stat.StatHealth, Stat.StatMana, Stat.StatSpellDamage, Stat.StatShadowDamage, Stat.StatFrostDamage, Stat.StatFireDamage],
 	// Reference stat against which to calculate EP.
 	epReferenceStat: Stat.StatAgility,
 	// Which stats to display in the Character Stats section, at the bottom of the left-hand sidebar.
@@ -76,6 +78,7 @@ export default defineSpec<Spec.SpecHunter>({
 			Stat.StatStrength,
 			Stat.StatAgility,
 			Stat.StatIntellect,
+			Stat.StatSpirit,
 			Stat.StatMP5,
 			Stat.StatAttackPower,
 			Stat.StatRangedAttackPower,
@@ -110,7 +113,7 @@ export default defineSpec<Spec.SpecHunter>({
 	playerIconInputs: [HunterInputs.QuiverInput(), HunterInputs.AmmoInput()],
 	sections: [HunterInputs.PetSection],
 	// Buff and Debuff inputs to include/exclude, overriding the EP-based defaults.
-	includeBuffDebuffInputs: [Stat.StatSpirit, Stat.StatCritRating, Stat.StatSpellDamage],
+	includeBuffDebuffInputs: [Stat.StatSpellDamage],
 	// Rows that never move hunter DPS: stamina, threat, caster and party-only buffs and the debuffs only a tank wants.
 	excludeBuffDebuffInputs: [
 		BuffDebuffInputs.AdmiralsHat,
@@ -156,17 +159,20 @@ export default defineSpec<Spec.SpecHunter>({
 		],
 		// Preset gear configurations that the user can quickly select.
 		gear: [
+			Presets.BisWeaveGear,
 			Presets.PreBisWeaveGear,
 			Presets.PreBisWeaveCheapGear,
+			Presets.BisTurretGear,
 			Presets.PreBisTurretGear,
 			Presets.PreBisTurretCheapGear,
+			Presets.BisMeleeGear,
 			Presets.PreBisMeleeGear,
 			Presets.PreBisMeleeCheapGear,
 		],
 		builds: Presets.Builds,
 	},
 
-	// With a two-hander in the main hand the hunter weaves it in; with anything else it stays at range.
+	// With a two-hander in the main hand the hunter weaves it in. With anything else it stays at range.
 	autoRotation: (player: Player<Spec.SpecHunter>): APLRotation => {
 		const twoHander = player.getGear().getEquippedItem(ItemSlot.ItemSlotMainHand)?.item.handType === HandType.HandTypeTwoHand;
 		return APLRotation.fromJson(Presets.PlaystyleAPLs[twoHander ? Playstyle.Weave : Playstyle.Turret]);
@@ -175,22 +181,16 @@ export default defineSpec<Spec.SpecHunter>({
 	// A rank toggle turned on casts the book rank in place of the trainer's top rank.
 	simpleRotation: (_player: Player<Spec.SpecHunter>, simple: SpecRotation<Spec.SpecHunter>, cooldowns: Cooldowns): APLRotation => {
 		const actions = AplUtils.simpleCooldownActions(cooldowns);
-		const hawksAtRange = simple.playstyle === Playstyle.Turret && simple.useHawk;
 		const bookRanks = new Map<number, number>();
 		if (simple.useSerpentStingRank9) bookRanks.set(13555, 25295);
 		if (simple.useAspectOfTheHawkRank7) bookRanks.set(14322, 25296);
-		const rotation = AplUtils.withSpellIds(
-			APLRotation.fromJson(hawksAtRange ? Presets.TurretHawkPlaystyleAPL : Presets.PlaystyleAPLs[simple.playstyle]),
-			bookRanks,
-		);
+		const rotation = AplUtils.withSpellIds(APLRotation.fromJson(Presets.PlaystyleAPLs[simple.playstyle]), bookRanks);
 
 		const values: Record<string, string> = {
 			'Pull range': String(simple.pullRange || 25),
-			'Use Aimed Shot': String(simple.useAimed),
-			'Use Multi-Shot': String(simple.useMulti),
-			'Use Arcane Shot': String(simple.useArcane),
-			'Use Sniper Shot': String(simple.useSniper),
-			'Use Summon Hawk': String(simple.useHawk),
+			...Object.fromEntries(
+				Object.entries(Presets.ToggleVariables).map(([field, name]) => [name, String(simple[field as keyof typeof Presets.ToggleVariables])]),
+			),
 		};
 		rotation.valueVariables = rotation.valueVariables.map(variable =>
 			variable.name in values ? APLValueVariable.fromJson({ name: variable.name, value: { const: { val: values[variable.name] } } }) : variable,

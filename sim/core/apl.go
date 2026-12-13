@@ -10,12 +10,13 @@ import (
 )
 
 type APLRotation struct {
-	unit           *Unit
-	prepullActions []*APLAction
-	priorityList   []*APLAction
-	groups         []*APLGroup
-	valueVariables []*APLValueVariable
-	resetActions   []*APLAction
+	unit                 *Unit
+	randomFriendlyTarget *randomFriendlyTarget // Shared by conditions and casts during one action pick.
+	prepullActions       []*APLAction
+	priorityList         []*APLAction
+	groups               []*APLGroup
+	valueVariables       []*APLValueVariable
+	resetActions         []*APLAction
 
 	canMoveCloserKnown bool // canMoveCloser's answer is set once, as it depends only on the rotation.
 	canMoveCloserValue bool
@@ -45,7 +46,7 @@ type APLRotation struct {
 	// Action currently controlling this rotation (only used for certain actions, such as StrictSequence).
 	controllingActions []APLActionImpl
 
-	// The conditions of the Group References whose group is executing; a Strict Multidot started there re-checks them.
+	// The conditions of the Group References whose group is executing. A Strict Multidot started there re-checks them.
 	groupConditions []APLValue
 
 	// Value that should evaluate to 'true' if the current channel is to be interrupted.
@@ -65,7 +66,7 @@ type APLRotation struct {
 	// wait, and a Change Target to the current target is a step that does nothing.
 	inSequence bool
 
-	// The path of the entry whose action is running, kept only while the sim logs; empty outside one.
+	// The path of the entry whose action is running, kept only while the sim logs. It is empty outside one.
 	runningEntryPath string
 
 	// The priority list line a look is at, or -1 while a controlling action decides the look.
@@ -147,7 +148,7 @@ func (unit *Unit) newCustomRotation() *APLRotation {
 }
 
 // Read before the encounter starts, with a nil sim. A value that reads the encounter (the current time, a
-// unit's health) panics then, and the time is unknown; the panic comes back as err.
+// unit's health) panics then, and the time is unknown. The panic comes back as err.
 func prepullTime(value APLValue) (doAt time.Duration, err any) {
 	defer func() { err = recover() }()
 	return value.GetDuration(nil), nil
@@ -199,7 +200,7 @@ func (unit *Unit) newAPLRotation(config *proto.APLRotation) *APLRotation {
 							rotation.prepullDoAt = append(rotation.prepullDoAt, doAt)
 							unit.RegisterPrepullAction(doAt, func(sim *Simulation) {
 								// A prepull action at a cast's last instant runs before the cast's own
-								// completion; the cast completes first.
+								// completion. The cast completes first.
 								unit.completeDueHardcast(sim)
 
 								// Warnings for prepull cast failure are detected by running a fake prepull,
@@ -437,8 +438,8 @@ func (rot *APLRotation) hasMove() bool {
 	return rot.hasMoveValue
 }
 
-// A set swapped in before the pull stays on into the fight until an Item Swap: Main runs. A prepull swap away from
-// the main set warns when no Item Swap: Main follows it in the prepull or sits in the rotation.
+// A set swapped in before the pull stays on into the fight until an Item Swap: Main runs. When no Item Swap: Main
+// follows it in the prepull or sits in the rotation, a prepull swap away from the main set warns.
 func (rot *APLRotation) warnOnPrepullSwapWithoutMain() {
 	swapsTo := func(action *APLAction, main bool) bool {
 		return slices.ContainsFunc(getAllActionsSafe(action), func(inner *APLAction) bool {
@@ -510,10 +511,17 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 	apl.unit.drawReactionTime(sim)
 
 	// An event at a cast's last instant, such as a rage tick, wakes the rotation before the cast's
-	// own completion runs; the cast completes first.
+	// own completion runs. The cast completes first.
 	apl.unit.completeDueHardcast(sim)
 
 	if apl.unit.IsChanneling() {
+		// The ticks and the channel's end look again only with the GCD ready, so a pass that leaves no look
+		// pending leaves one at the GCD's end.
+		defer func() {
+			if apl.unit.RotationTimer.IsReady(sim) && !apl.unit.GCD.IsReady(sim) {
+				apl.unit.SetRotationTimer(sim, apl.unit.GCD.ReadyAt())
+			}
+		}()
 		dot := apl.unit.ChanneledDot
 		// All ticks consumed but aura not yet expired (lazy expiry). Deactivate now so
 		// the caster doesn't idle between GCD-ready and the lazy aura expiry time.
@@ -524,8 +532,9 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 		// Increment evalGeneration so variable refs re-evaluate with current game state,
 		// not the cached values from the previous getNextAction call.
 		apl.evalGeneration++
-		// Also evaluate interruptIf when the GCD fires, not only on each tick.
-		if apl.shouldInterruptChannel(sim) {
+		// Also evaluate interruptIf when the GCD fires, not only on each tick. A cut inside the queue window waits
+		// for the look at the GCD's end, as a tick's does.
+		if apl.shouldInterruptChannel(sim) && (apl.unit.GCD.IsReady(sim) || apl.unit.GCD.TimeToReady(sim) > MaxSpellQueueWindow) {
 			clipDelay := dot.getChannelClipDelay()
 			dot.stopTicking(sim)
 			dot.Deactivate(sim)
@@ -558,7 +567,7 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 		}
 
 		// The spell queued after the hardcast that just ended goes off first in this pass, a major cooldown
-		// alone ahead of it; what the rotation puts after the GCD it starts, such as an explosive, still goes now.
+		// alone ahead of it. What the rotation puts after the GCD it starts, such as an explosive, still goes now.
 		if apl.unit.queuedSpellDue(sim) && (nextAction == nil || !apl.isMajorCooldown(sim, nextAction)) {
 			apl.unit.castDueQueuedSpell(sim)
 		} else if nextAction != nil {
@@ -566,7 +575,7 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 		} else {
 			break
 		}
-		// Shoot has no GCD to end the pass; any later cast would cut it.
+		// Shoot has no GCD to end the pass. Any later cast would cut it.
 		if apl.unit.Wand.wanding() {
 			i++
 			break
@@ -575,7 +584,7 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 	apl.inLoop = false
 
 	// OOM from the first pass that skips a spell for its mana cost to the first that skips none, counting
-	// only passes the unit starts free to act; a pass during the GCD or a cast sees the costs of few spells.
+	// only passes the unit starts free to act. A pass during the GCD or a cast sees the costs of few spells.
 	if free {
 		if apl.unit.costBlocked {
 			apl.unit.StartOOMEvent(sim)
@@ -594,13 +603,14 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 	}
 
 	// Schedule the next rotation evaluation based on either the GCD or reaction time
-	if apl.unit.RotationTimer.IsReady(sim) {
+	if apl.unit.RotationTimer.IsReady(sim) || apl.looksThroughGCD(sim) {
 		nextEvaluation := sim.CurrentTime + apl.unit.ReactionTime
 
-		// A rotation that moves keeps looking through the GCD, so a walk timed to a swing timer starts
-		// when its condition turns true, as a player watching the timer starts it.
-		if !apl.unit.Moving && !apl.hasMove() {
-			nextEvaluation = max(nextEvaluation, apl.unit.NextGCDAt())
+		// A look during the GCD goes to its end, where the major cooldowns go ahead of the spell queued for 1 ns
+		// later. A rotation that moves looks every reaction time until then, so a walk timed to a swing timer
+		// starts when its condition turns true, as a player watching the timer starts it.
+		if gcdEnd := apl.unit.NextGCDAt(); gcdEnd > sim.CurrentTime && (gcdEnd < nextEvaluation || !apl.unit.Moving && !apl.hasMove()) {
+			nextEvaluation = gcdEnd
 		}
 
 		// Under a hardcast that holds the rotation, the next look is at its end, where the pick is made.
@@ -616,8 +626,20 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 	}
 }
 
+// Whether the pass left the next look of a unit that moves or whose rotation has a Move line at the GCD's end, as an
+// instant it casts, a GCD it extends (an item swap, Feral Charge) or a wand's wait at its channel end does. Such a
+// unit keeps looking every reaction time through the GCD, as after a queued instant.
+func (apl *APLRotation) looksThroughGCD(sim *Simulation) bool {
+	unit := apl.unit
+	return (unit.Moving || apl.hasMove()) && len(apl.controllingActions) == 0 && unit.Hardcast.Expires <= sim.CurrentTime &&
+		!unit.IsChanneling() && unit.NextGCDAt() > sim.CurrentTime && unit.NextRotationActionAt() == unit.NextGCDAt()
+}
+
 func (apl *APLRotation) getNextAction(sim *Simulation) *APLAction {
 	apl.evalGeneration++
+	if apl.randomFriendlyTarget != nil {
+		apl.randomFriendlyTarget.roll(sim)
+	}
 
 	apl.lookLine = -1
 	if len(apl.controllingActions) != 0 {
@@ -692,7 +714,7 @@ func canBeMajorCooldown(action *APLAction) bool {
 	return false
 }
 
-// A major cooldown, a group whose first ready action is one, or a sequence whose next step is one; a Strict
+// A major cooldown, a group whose first ready action is one, or a sequence whose next step is one. A Strict
 // Sequence asked here has not started, so its next step is its first. canBeMajorCooldown must accept every
 // action this accepts.
 func (apl *APLRotation) isMajorCooldown(sim *Simulation, action *APLAction) bool {
@@ -757,7 +779,7 @@ func (apl *APLRotation) firstActionRecasts(sim *Simulation, channeled *Spell) bo
 }
 
 // The current step of the strict sequence that controls the rotation, read without moving the sequence
-// on; nil under any other controlling action, which runs on its own. controlled says one controls it.
+// on. The step is nil under any other controlling action, which runs on its own. controlled says one controls it.
 func (apl *APLRotation) controlledStep() (step *APLAction, controlled bool) {
 	n := len(apl.controllingActions)
 	if n == 0 {
@@ -772,7 +794,7 @@ func (apl *APLRotation) controlledStep() (step *APLAction, controlled bool) {
 // Walks actions as the rotation would, a referenced group's actions in the reference's place and a
 // sequence's current step in the sequence's, to the first one that would run: found says there is one,
 // recasts that it casts the channel's spell. A cast or channel is read with CanCast rather than
-// CanCastOrQueue, so a spell queued for the GCD's end does not end the channel before then; it fires
+// CanCastOrQueue, so a spell queued for the GCD's end does not end the channel before then. The spell fires
 // after the channel's next tick. Autocast Other Cooldowns fires its cooldowns beside the rotation and is
 // passed over.
 func (apl *APLRotation) firstActionIn(sim *Simulation, actions []*APLAction, channeled *Spell) (found, recasts bool) {
@@ -849,7 +871,7 @@ func (apl *APLRotation) shouldInterruptChannel(sim *Simulation) bool {
 
 // Runs evaluate as if the channel had ended, with no ChanneledDot and the channel's aura read as down,
 // which it restores after. A variable read while the channel was up reads again. A sequence asked
-// whether it is ready marks the rotation as in a sequence; nothing asked here runs, so the mark is put
+// whether it is ready marks the rotation as in a sequence. Nothing asked here runs, so the mark is put
 // back.
 func (apl *APLRotation) withChannelEnded(evaluate func()) {
 	// The regen up to now counts with the channel up, so a mana read in the lookahead credits nothing more.

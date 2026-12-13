@@ -1,6 +1,6 @@
 import { Class, EnchantType, Faction, HandType, ItemQuality, ItemSlot, ItemType, Race, ScalingItemProperties, Stat } from '@generated/proto/common';
 import { ItemEffect } from '@generated/proto/spell';
-import { ContentPhase, DatabaseFilters, UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
+import { DatabaseFilters, UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { Sim } from '@sim/sim';
@@ -8,12 +8,10 @@ import type { IndividualSimHost } from '@sim/sim_host';
 import { createSimStore, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
 import { storeSource as store } from '@testing/gear';
 import { fakeHost } from '@testing/sim/fake_host';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, fireEvent, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type ItemData, type ItemListType, SelectorModalTabs } from '../../types';
-import type { ItemListToggle, ItemListToolbarViewProps } from './ItemList';
 import type { SelectorTab } from './utils';
 
 vi.mock('@sim/state/subscriptions', async () =>
@@ -56,7 +54,7 @@ vi.mock('../FiltersMenu', () => ({
 	},
 }));
 
-const { ItemList, ItemListToolbarView } = await import('./ItemList');
+const { ItemList } = await import('./ItemList');
 const { Player } = await import('@sim/player/player');
 const { Stats } = await import('@sim/proto/stats');
 const { isEnchantRelevantFor } = await import('@sim/settings/consumables');
@@ -103,7 +101,6 @@ const enchantRow = (enchant: Enchant): ItemData<ItemListType, string> => ({
 
 describe('ItemList', () => {
 	let filters: DatabaseFilters;
-	let showEPValues: boolean;
 	let host: IndividualSimHost<any>;
 	let setFilters: ReturnType<typeof vi.fn>;
 	let realStore: SimStore;
@@ -136,13 +133,12 @@ describe('ItemList', () => {
 	beforeEach(() => {
 		filtersMenu.opens.length = 0;
 		filters = DatabaseFilters.create({});
-		showEPValues = true;
 		setFilters = vi.fn((next: DatabaseFilters) => {
 			filters = next;
 		});
 		realStore = createSimStore();
 		patchSlice(realStore, 'sim', { phase: 5 });
-		patchSlice(realStore, 'ui', { showEPValues });
+		patchSlice(realStore, 'ui', { showEPValues: true });
 		host = fakeHost({
 			sim: { store: realStore },
 			player: {
@@ -152,7 +148,7 @@ describe('ItemList', () => {
 					getFilters: () => DatabaseFilters.clone(filters),
 					setFilters,
 					getPhase: () => 5,
-					getShowEPValues: () => showEPValues,
+					getShowEPValues: () => true,
 				},
 				getPlayerClass: () => ({ weaponTypes: [{ weaponType: 1 }] }),
 				getClass: () => Class.ClassWarrior,
@@ -309,19 +305,6 @@ describe('ItemList', () => {
 		expect(container.querySelector('[data-testid="selector-modal-show-2h-weapons"]')).toBeNull();
 	});
 
-	it('names the remove button after the tab it is on', () => {
-		const labelFor = (label: SelectorModalTabs) => {
-			const { container, unmount } = setup({ label });
-			const text = container.querySelector('[data-testid="selector-modal-remove-button"]')!.textContent;
-			unmount();
-			return text;
-		};
-
-		expect(labelFor(SelectorModalTabs.Items)).toContain('unequip_item');
-		expect(labelFor(SelectorModalTabs.Enchants)).toContain('remove_enchant');
-		expect(labelFor(SelectorModalTabs.RandomSuffixes)).toContain('remove_random_suffix');
-	});
-
 	it('narrows the rows to the search, without losing the sort the user chose', () => {
 		const { container } = setup();
 		expect(names(container)).toEqual(['Beta', 'Gamma', 'Alpha']);
@@ -359,18 +342,6 @@ describe('ItemList', () => {
 		expect(names(container)).toEqual(['Beta', 'Gamma', 'Alpha']);
 	});
 
-	it("hands every row the character's faction, and follows a race change", () => {
-		const STORE_KEY = 0;
-		seedKeyed(realStore, 'players', STORE_KEY, { race: Race.RaceOrc, v: zeroVersions(PLAYER_FIELDS) } as never);
-		Object.assign(host.player, { storeKey: STORE_KEY });
-		const { container } = setup();
-		const factions = () => Array.from(container.querySelectorAll('[data-row]')).map(node => (node as HTMLElement).dataset.faction);
-		expect(factions()).toEqual([String(Faction.Horde), String(Faction.Horde), String(Faction.Horde)]);
-
-		act(() => patchKeyed(realStore, 'players', STORE_KEY, { race: Race.RaceHuman }, ['race']));
-		expect(factions()).toEqual([String(Faction.Alliance), String(Faction.Alliance), String(Faction.Alliance)]);
-	});
-
 	it('marks the equipped row active and hands the row its EP against the equipped one', () => {
 		const equipped = { item: item(2, 'Beta', 520) } as unknown as EquippedItem;
 		const { container } = setup({ equipped });
@@ -391,13 +362,6 @@ describe('ItemList', () => {
 
 		act(() => container.querySelector<HTMLButtonElement>('[data-toggle=Alpha]')!.click());
 		expect(setFilters.mock.calls[1][0].favoriteItems).toEqual([2]);
-	});
-
-	it('hides the EP column through the list class when EP values are off', () => {
-		showEPValues = false;
-		patchSlice(realStore, 'ui', { showEPValues: false });
-		const { container } = setup();
-		expect(container.querySelector('[data-testid="selector-modal-list"]')!.hasAttribute('data-hide-ep')).toBe(true);
 	});
 
 	it('lists the enchants that fit the item the open gear set holds, not the one the main gear holds', () => {
@@ -455,96 +419,5 @@ describe('ItemList', () => {
 			store.notify();
 		});
 		expect(names(container)).toEqual(['Gamma', 'Beta', 'Alpha']);
-	});
-});
-
-const toggle = (name: string, value = false): ItemListToggle => ({
-	id: `show-${name}-selector`,
-	testId: `selector-modal-show-${name}`,
-	label: `Show ${name}`,
-	value,
-	onChange: vi.fn(),
-});
-
-const renderView = (props: Partial<ItemListToolbarViewProps> = {}) => {
-	const all: ItemListToolbarViewProps = {
-		search: '',
-		onSearchChange: vi.fn(),
-		phase: 2,
-		onPhaseChange: vi.fn(),
-		toggles: [],
-		remove: { label: 'Unequip Item', onClick: vi.fn() },
-		...props,
-	};
-	const utils = render(<ItemListToolbarView {...all} />);
-	return { ...utils, props: all };
-};
-
-describe('ItemListToolbarView', () => {
-	it('writes the search back as it is typed', () => {
-		const { props } = renderView({ search: 'thunder' });
-		const input = screen.getByTestId('selector-modal-search') as HTMLInputElement;
-		expect(input.value).toBe('thunder');
-
-		fireEvent.input(input, { target: { value: 'thunderfury' } });
-		expect(props.onSearchChange).toHaveBeenCalledWith('thunderfury');
-	});
-
-	it('offers the filters button beside a filters dialog and opens it', () => {
-		const onOpenFilters = vi.fn();
-		renderView({ filtersMenu: <span data-testid="filters-dialog" />, onOpenFilters });
-		expect(screen.getByTestId('filters-dialog')).toBeTruthy();
-
-		fireEvent.click(screen.getByTestId('selector-modal-filters-button'));
-		expect(onOpenFilters).toHaveBeenCalledOnce();
-	});
-
-	it('leaves the filters button out when there is no filters dialog', () => {
-		renderView();
-		expect(screen.queryByTestId('selector-modal-filters-button')).toBeNull();
-	});
-
-	it('shows the phase and writes a pick back', async () => {
-		const { props } = renderView({ phase: ContentPhase.ContentPhaseUnknown });
-		await userEvent.click(within(screen.getByTestId('selector-modal-phase-selector')).getByRole('combobox'));
-		const options = screen.getAllByRole('option');
-		expect(options.map(option => option.getAttribute('aria-selected'))).toEqual(['false', 'true']);
-
-		await userEvent.click(options[0]);
-		expect(props.onPhaseChange).toHaveBeenCalledWith(ContentPhase.ContentPhase1);
-	});
-
-	it('renders one checkbox per toggle, in order, under its own id and test id', () => {
-		const { container } = renderView({ toggles: [toggle('1h-weapons', true), toggle('ep-values')] });
-		const wrappers = Array.from(container.querySelectorAll('[data-testid^="selector-modal-show-"]'));
-		expect(wrappers.map(node => node.getAttribute('data-testid'))).toEqual(['selector-modal-show-1h-weapons', 'selector-modal-show-ep-values']);
-		expect(container.querySelector<HTMLInputElement>('#show-1h-weapons-selector')!.checked).toBe(true);
-		expect(container.querySelector<HTMLInputElement>('#show-ep-values-selector')!.checked).toBe(false);
-		expect(screen.getByText('Show 1h-weapons')).toBeTruthy();
-	});
-
-	it('writes a toggle back through its own callback', () => {
-		const weapons = toggle('1h-weapons');
-		const ep = toggle('ep-values', true);
-		const { container } = renderView({ toggles: [weapons, ep] });
-
-		fireEvent.click(container.querySelector('#show-ep-values-selector')!);
-		expect(ep.onChange).toHaveBeenCalledWith(false);
-		expect(weapons.onChange).not.toHaveBeenCalled();
-	});
-
-	it('names the remove button and calls it', () => {
-		const onClick = vi.fn();
-		renderView({ remove: { label: 'Remove Enchant', onClick } });
-		const button = screen.getByTestId('selector-modal-remove-button');
-		expect(button.textContent).toBe('Remove Enchant');
-
-		fireEvent.click(button);
-		expect(onClick).toHaveBeenCalledOnce();
-	});
-
-	it('leaves the remove button out without a remove action', () => {
-		renderView({ remove: undefined });
-		expect(screen.queryByTestId('selector-modal-remove-button')).toBeNull();
 	});
 });

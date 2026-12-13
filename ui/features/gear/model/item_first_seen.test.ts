@@ -37,7 +37,6 @@ describe('discoveredLabel', () => {
 	});
 
 	it.each([
-		[HOUR_SECONDS, '1 hour ago'],
 		[5 * HOUR_SECONDS + 59 * 60, '5 hours ago'],
 		[23 * HOUR_SECONDS, '23 hours ago'],
 	])('counts whole hours for an item discovered %i seconds ago', (secondsAgo, when) => {

@@ -16,7 +16,8 @@ const BossGCD = time.Millisecond * 1620
 const MaxSpellQueueWindow = time.Millisecond * 400
 const SpellBatchWindow = time.Millisecond * 10
 const PetUpdateInterval = time.Millisecond * 5250
-const SpellPushbackDuration = time.Millisecond * 500
+const SpellPushbackFirst = time.Second           // How far the first hit that pushes a hardcast back moves it (EV-0240).
+const SpellPushbackStep = time.Millisecond * 200 // Each later hit moves it this much less, down to this much (EV-0240).
 
 // A ranged auto's windup before ranged haste is applied.
 const RangedSwingWindup = time.Millisecond * 500

@@ -30,7 +30,7 @@ export type TalentConfig<TalentsProto> = {
 	// Location of a prerequisite talent, if any
 	prereqLocation?: TalentLocation;
 
-	// The one spell every rank of this talent reports; the rank rides along as ?rank=N.
+	// The one spell every rank of this talent reports. The rank rides along as ?rank=N.
 	spellId: number;
 
 	definitionId?: number;

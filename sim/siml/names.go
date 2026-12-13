@@ -47,7 +47,7 @@ func (ns Namespace) SpellLike() bool {
 	return false
 }
 
-// A spell-like entry: the spell id, tag and rank of an ActionID. A file means the spell id and tag; the rank is
+// A spell-like entry: the spell id, tag and rank of an ActionID. A file means the spell id and tag. The rank is
 // what the sim registers, which the site shows (SPEC.md §7.3).
 type SpellName struct {
 	SpellID, Tag, Rank int32
@@ -255,7 +255,7 @@ func (t *Names) Holding(class proto.Class, name string) []Namespace {
 // The short name of a class (SPEC.md §8.2), which keys its entries in names.json: warrior.
 func ClassName(class proto.Class) string { return shortName(classEnum, int32(class)) }
 
-// The class whose short name is short (SPEC.md §8.2); false for none and for ClassUnknown.
+// The class whose short name is short (SPEC.md §8.2), or false for none and for ClassUnknown.
 func ClassNamed(short string) (proto.Class, bool) {
 	v, ok := shortValue(classEnum, short)
 	if !ok || v.Number == 0 {
@@ -520,7 +520,7 @@ func ids(what string, v any, into map[string]int32) error {
 	return nil
 }
 
-// The JSON object v, empty when v is null or absent; with keys, an object whose keys are among them.
+// The JSON object v, empty when v is null or absent. With keys, an object whose keys are among them.
 func object(where string, v any, keys ...string) (map[string]any, error) {
 	if v == nil {
 		return nil, nil
@@ -555,7 +555,7 @@ func stringList(where string, v any) ([]string, error) {
 	return out, nil
 }
 
-// The JSON number v as an int32 when it is a whole number in range; 0 when v is null or absent.
+// The JSON number v as an int32 when it is a whole number in range. It is 0 when v is null or absent.
 func int32Of(v any) (int32, bool) {
 	if v == nil {
 		return 0, true

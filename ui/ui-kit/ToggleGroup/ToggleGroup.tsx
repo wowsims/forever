@@ -13,7 +13,7 @@ export type ToggleGroupTone = 'accent' | 'neutral';
 export interface ToggleGroupProps<T extends string> {
 	options: ReadonlyArray<ToggleGroupOption<T>>;
 	value: T;
-	/** Called with the clicked option; a click on the option already pressed reports nothing. */
+	/** Called with the clicked option. A click on the option already pressed reports nothing. */
 	onChange: (next: T) => void;
 	'aria-label'?: string;
 	size?: ControlSize;

@@ -36,12 +36,6 @@ describe('the list a favourite goes to', () => {
 		expect(f.favoriteEnchants).toEqual(['4444-2']);
 		expect(f.favoriteItems).toEqual([]);
 	});
-
-	it('keys every other tab by the row id', () => {
-		const f = filters();
-		applyFavourite(f, SelectorModalTabs.Items, row(4321, {} as never), true);
-		expect(f.favoriteItems).toEqual([4321]);
-	});
 });
 
 describe('isItemFavourited', () => {

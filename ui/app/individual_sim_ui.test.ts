@@ -1,5 +1,6 @@
 // What the host's `fromProto` hands the settings loader: a gear planner never loads the encounter, and an import
 // that held nothing else loads nothing, where the empty list it would leave reads as every category.
+import { ErrorOutcome, ErrorOutcomeType } from '@generated/proto/api';
 import { IndividualSimSettings } from '@generated/proto/ui';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { getEnumValues } from '@sim/utils/collections';
@@ -48,5 +49,21 @@ describe('a page that sims', () => {
 	it.each([undefined, [], [SimSettingCategories.Encounter]])('hands the categories %j on as they are', categories => {
 		page.fromProto(settings, categories);
 		expect(apply).toHaveBeenCalledWith(context, settings, categories);
+	});
+});
+
+describe('the runs', () => {
+	it('runs the individual sim at the precision setting, and a single iteration and a gear run at a fixed count', async () => {
+		const runSim = vi.fn((_options: object) => Promise.resolve(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeError })));
+		const host = Object.assign(Object.create(SimHostObject.prototype), {
+			sim: { runs: { start: (_kind: unknown, run: () => unknown) => run() }, runSim, signalManager: { abortType: () => Promise.resolve() } },
+			resultsPanel: { setPending: () => {}, hideAll: () => {} },
+		}) as SimHostObject<any>;
+
+		await host.runIndividualSim(() => {});
+		await host.runSingleIteration();
+		await host.runGearSim({} as never, () => {});
+
+		expect(runSim.mock.calls.map(([options]) => (options as { precision?: boolean }).precision)).toEqual([true, undefined, undefined]);
 	});
 });

@@ -34,7 +34,7 @@ type PeriodicActionOptions struct {
 	// How often the action should be performed.
 	Period time.Duration
 
-	// The delay before the first action when it differs from Period; zero means Period.
+	// The delay before the first action when it differs from Period. Zero means Period.
 	FirstTickAfter time.Duration
 
 	// Number of times to perform the action before stopping.

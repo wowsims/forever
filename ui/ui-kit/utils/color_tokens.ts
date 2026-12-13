@@ -43,6 +43,7 @@ const COLOR_TOKENS = [
 	'expansion',
 	'discord',
 	'discord-hover',
+	'battle-net',
 	'landing-sheen-tint',
 	'landing-action-hover',
 	'muted',

@@ -7,7 +7,7 @@ import (
 )
 
 // Generated with an effect held at its base points, the talent tree stating no rank value for it:
-//   Boot Knife: effect 1 of spell 1329286 has no rank curve and is held at its base points
+//   Boot Knife: effect 1, 2 of spell 1329286 has no rank curve and is held at its base points
 //   Improved Expose Armor: effect 2 of spell 14168 has no rank curve and is held at its base points
 
 type generatedSpellData struct {

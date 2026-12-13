@@ -27,7 +27,7 @@ export class Database {
 	private static loadPromise: Promise<Database> | null = null;
 	private static instance: Database | null = null;
 
-	/** Shared by the whole page, so it takes no AbortSignal; retries, and clears the memo on failure. */
+	/** Shared by the whole page, so it takes no AbortSignal. It retries, and clears the memo on failure. */
 	static async get(): Promise<Database> {
 		if (!Database.loadPromise) {
 			Database.loadPromise = (async () => {
@@ -206,7 +206,7 @@ export class Database {
 		return this.items.get(id);
 	}
 
-	/** The unix second the sim's database first held the item; undefined when unknown. */
+	/** The unix second the sim's database first held the item. It is undefined when unknown. */
 	getItemFirstSeen(id: number): number | undefined {
 		return this.itemFirstSeen.get(id);
 	}
@@ -324,10 +324,11 @@ export class Database {
 		return new ItemSwapGear(gearMap);
 	}
 
+	// Takes either the spell the enchant grants or one that puts it on an item.
 	enchantSpellIdToEnchant(enchantSpellId: number): Enchant | undefined {
 		const enchant = Object.values(this.enchantsBySlot)
 			.flat()
-			.find(enchant => enchant.spellId == enchantSpellId);
+			.find(enchant => enchant.spellId == enchantSpellId || enchant.applySpellIds.includes(enchantSpellId));
 		return enchant;
 	}
 

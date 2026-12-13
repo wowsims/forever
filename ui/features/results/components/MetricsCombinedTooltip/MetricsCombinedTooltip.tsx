@@ -33,7 +33,7 @@ type ValueField = 'min' | 'average' | 'max';
 
 const VALUE_FIELDS: Array<ValueField> = ['min', 'average', 'max'];
 
-/** The tooltip *body* only — a nested breakdown table. It parameterises the rows and the bars; the anchor, the open/close and the veto belong to the column's one `<Tooltip>`, which is what keeps a 19-row table at seven tooltip instances instead of 133. */
+/** The tooltip *body* only — a nested breakdown table. It parameterises the rows and the bars. The anchor, the open/close and the veto belong to the column's one `<Tooltip>`, which is what keeps a 19-row table at seven tooltip instances instead of 133. */
 export const MetricsCombinedTooltip = ({ groups, headerValues }: MetricsCombinedTooltipProps) => {
 	const displayGroups = groups
 		.filter(group => group.data.some(entry => entry.value))

@@ -507,7 +507,7 @@ export const specTypeFunctions: Record<Spec, SpecTypeFunctions<any>> = {
 	},
 };
 
-// True when `entry` holds spec options for the spec `live` is; none, or another spec's, holds nothing to apply.
+// True when `entry` holds spec options for the spec `live` is. An entry with none, or with another spec's, holds nothing to apply.
 export const isSameSpecArm = (entry: Player['spec'], live: Player['spec']): boolean => entry.oneofKind !== undefined && entry.oneofKind === live.oneofKind;
 
 // An entry without spec options for the live spec takes the live ones, which loading it keeps.

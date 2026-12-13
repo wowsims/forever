@@ -22,7 +22,7 @@ import (
 //	200 mage spell (family 3), mage root, triggers 400
 //	300 item spell, items root, triggers 301 (family 4, a set bonus), 400 and 500
 //	400 no family, reached from mage and items
-//	500 no family, a warrior root as well; the new build drops it
+//	500 no family, a warrior root as well, and the new build drops it
 //	1259813 Eureka!'s warrior row (family 4), a racials extra spell
 const eureka = 1259813
 

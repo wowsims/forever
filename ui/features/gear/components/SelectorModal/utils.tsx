@@ -15,7 +15,7 @@ export interface SelectorTab {
 	itemData: ItemData<ItemListType, ReactNode>[];
 	computeEP: (item: ItemListType) => number;
 	equippedToItem: (equippedItem: EquippedItem | null) => ItemListType | null | undefined;
-	/** Whether EP is the whole worth of an item; EP differences show only between two such items. Every item when absent. */
+	/** Whether EP is the whole worth of an item. EP differences show only between two such items. When absent, every item counts. */
 	epComparable?: (item: ItemListType) => boolean;
 	onRemove?: () => void;
 }

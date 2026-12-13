@@ -1,7 +1,8 @@
 // The crit-cap row is the last row of the Physical group for this display-stat list, so it is the last row while the
 // stats are in flight and once they settle.
 import { PlayerStats } from '@generated/proto/api';
-import { AreaType, Class, MobType, PseudoStat, Race, Stat, Target, WeaponSkill } from '@generated/proto/common';
+import { AreaType, Class, ConsumesSpec, MobType, PseudoStat, Race, Stat, Target, WeaponSkill } from '@generated/proto/common';
+import type { Consumable } from '@generated/proto/db';
 import { DatabaseFilters, IconData } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { translateWeaponSkill } from '@i18n/localization';
@@ -12,12 +13,12 @@ import { Database } from '@sim/proto/database';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import { createSimStore, type EncounterSlice, patchSlice, PLAYER_FIELDS, type PlayerSlice, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
-import { CRIT_CAP_INFO, VERSUS_AREA_TYPES, VERSUS_BONUSES, VERSUS_TARGETS } from '@testing/storybook/fixtures/character-stats';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { CRIT_CAP_INFO, VERSUS_AREA_TYPES, VERSUS_BONUSES, VERSUS_TARGETS, VERSUS_ZONES } from '@testing/storybook/fixtures/character-stats';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import english from '../../../../../assets/locales/en/translation.json';
-import { CharacterStats, CharacterStatsHeaderView, CharacterStatsPanelView } from './CharacterStats';
+import { CharacterStats } from './CharacterStats';
 import { statDisplayString } from './utils/stat_display';
 
 const KEY = 7;
@@ -34,10 +35,20 @@ interface SheetSetup {
 	currentStats: object;
 	inFrontOfTarget?: boolean;
 	encounter?: Partial<EncounterSlice>;
+	/** The chosen consumables, which the database stub serves. */
+	consumables?: ReadonlyArray<Consumable>;
 	player: Record<string, unknown>;
 }
 
-const renderSheet = ({ displayStats, displayWeaponSkillGroups, currentStats, inFrontOfTarget = false, encounter = {}, player }: SheetSetup) => {
+const renderSheet = ({
+	displayStats,
+	displayWeaponSkillGroups,
+	currentStats,
+	inFrontOfTarget = false,
+	encounter = {},
+	consumables = [],
+	player,
+}: SheetSetup) => {
 	const store = createSimStore();
 	patchSlice(store, 'encounter', encounter);
 	seedKeyed(store, 'players', KEY, {
@@ -48,6 +59,7 @@ const renderSheet = ({ displayStats, displayWeaponSkillGroups, currentStats, inF
 		inFrontOfTarget,
 		weaponSkills: [],
 		currentStats: PlayerStats.create(currentStats),
+		consumables: ConsumesSpec.create({ extraIds: consumables.map(consumable => consumable.id) }),
 		v: zeroVersions(PLAYER_FIELDS),
 	} as unknown as PlayerSlice);
 
@@ -65,6 +77,10 @@ const renderSheet = ({ displayStats, displayWeaponSkillGroups, currentStats, inF
 		},
 		sim: {
 			store,
+			db: {
+				getConsumable: (itemId: number) => consumables.find(consumable => consumable.id === itemId),
+				getZone: (zoneId: number) => ({ id: zoneId, ...VERSUS_ZONES.zoneOf(zoneId) }),
+			},
 			getFilters: () => DatabaseFilters.clone(store.getState().sim.filters),
 			setFilters: (filters: DatabaseFilters) => patchSlice(store, 'sim', { filters: DatabaseFilters.clone(filters) }),
 		},
@@ -118,14 +134,6 @@ const critCapRow = (rows: Array<Element>) => {
 	expect(row.querySelector('.ui-character-stats-label')!.textContent).toBe(i18n.t('sidebar.character_stats.melee_crit_cap'));
 	return row;
 };
-
-describe('CharacterStats sheet', () => {
-	it('lays the stats out on a plain table, with no row or column rules', () => {
-		const { view } = renderStats(true);
-
-		expect(view.container.querySelector('table')!.getAttribute('data-variant')).toBe('plain');
-	});
-});
 
 const groupTriggers = () => screen.queryAllByTestId(/^character-stats-group-[a-z]+-trigger$/);
 const groupTrigger = (key: string) => screen.getByTestId(`character-stats-group-${key}-trigger`);
@@ -205,12 +213,6 @@ describe('CharacterStats stat filter', () => {
 describe('CharacterStats groups', () => {
 	afterEach(() => {
 		window.localStorage.clear();
-	});
-
-	it('rules the groups apart rather than boxing each one', () => {
-		renderStats(true);
-
-		expect(screen.getByTestId('character-stats-groups').getAttribute('data-variant')).toBe('divided');
 	});
 
 	it('keeps health and mana above the groups, under no header', async () => {
@@ -360,15 +362,6 @@ describe('CharacterStats tank rows', () => {
 		expect(trio[1].querySelector('[data-testid="stat-value-link"]')!.textContent).toContain('64.00%');
 	});
 
-	it('leaves the three out for a spec that is not a tank, with Defense shown through the filter', async () => {
-		renderStats(true);
-		await toggleStats(DEFENSE_RATING);
-		fireEvent.click(groupTrigger('defense'));
-
-		expect(rowLabels()).toContain(DEFENSE_RATING.getShortName(Class.ClassWarrior));
-		expect(rowLabels().filter(label => labels.includes(label ?? ''))).toEqual([]);
-	});
-
 	it('drops the three with the Defense group once the filter hides every defense stat', async () => {
 		renderTankStats(true);
 		await toggleStats(DEFENSE_RATING, UnitStat.fromPseudoStat(PseudoStat.PseudoStatDodgePercent));
@@ -433,11 +426,12 @@ describe('CharacterStats combined melee hand rows', () => {
 	});
 });
 
-const renderVersus = (currentStats: object, encounter: Partial<EncounterSlice> = {}) =>
+const renderVersus = (currentStats: object, encounter: Partial<EncounterSlice> = {}, consumables: ReadonlyArray<Consumable> = []) =>
 	renderSheet({
 		displayStats: DISPLAY_STATS,
 		currentStats,
 		encounter,
+		consumables,
 		player: { getPlayerSpec: () => ({ isTankSpec: false, isMeleeDpsSpec: false }) },
 	}).view;
 
@@ -471,7 +465,7 @@ const openInactive = (view: ReturnType<typeof renderVersus>, name: string) => {
 	expect(toggle.getAttribute('aria-expanded')).toBe('true');
 };
 
-// The test setup loads no locale, so an interpolated heading or factor reads as its bare key; the English
+// The test setup loads no locale, so an interpolated heading or factor reads as its bare key. The English
 // strings are what show which target a heading names and which factor a line carries.
 const SOURCE_NAMES: Record<number, string> = {
 	20557: 'Beast Slaying',
@@ -480,6 +474,7 @@ const SOURCE_NAMES: Record<number, string> = {
 	13957: 'Gargoyle Slashers',
 	1293674: 'Enraging Light',
 	1324298: "Krol'dok Resolve",
+	274274: 'Flask of Natural Aggression',
 };
 
 describe('CharacterStats bonuses against a kind of target', () => {
@@ -536,6 +531,7 @@ describe('CharacterStats bonuses against a kind of target', () => {
 	};
 	const inactiveGroups = [
 		{ label: 'Beast', ...noTarget, lines: [beastSlaying, serpentbane] },
+		{ label: 'Dragonkin', ...noTarget, lines: [['Draconic Infused Emblem', '+35 Spell Damage while active']] },
 		{
 			label: 'Undead',
 			...noTarget,
@@ -564,7 +560,7 @@ describe('CharacterStats bonuses against a kind of target', () => {
 
 		await openVersusGroups(view);
 		await waitFor(() => expect(versusGroups(view)).toEqual([humanoid, areaGroup]));
-		openInactive(view, '12 inactive bonuses');
+		openInactive(view, '13 inactive bonuses');
 		await waitFor(() => expect(versusGroups(view)).toEqual([humanoid, areaGroup, ...inactiveGroups]));
 	});
 
@@ -572,7 +568,7 @@ describe('CharacterStats bonuses against a kind of target', () => {
 		const view = renderVersus({ finalStats: new Stats().toProto(), ...VERSUS_BONUSES }, { targets: VERSUS_TARGETS, areaTypes: [AreaType.AreaTypeSwamp] });
 
 		await openVersusGroups(view);
-		openInactive(view, '10 inactive bonuses');
+		openInactive(view, '11 inactive bonuses');
 		const byLabel = (label: string) => versusGroups(view).find(group => group.label === label);
 
 		await waitFor(() =>
@@ -591,7 +587,7 @@ describe('CharacterStats bonuses against a kind of target', () => {
 	it("shows a source line with its item's or spell's icon, a set bonus's factor by its spell, and an area's stat line with none", async () => {
 		const view = renderVersus({ finalStats: new Stats().toProto(), ...VERSUS_BONUSES }, { targets: VERSUS_TARGETS, areaTypes: VERSUS_AREA_TYPES });
 		await openVersusGroups(view);
-		openInactive(view, '9 inactive bonuses');
+		openInactive(view, '10 inactive bonuses');
 
 		const iconOf = (label: string) => {
 			const rows = view.container.querySelectorAll('[data-testid="character-stats-versus-group"] tr');
@@ -619,33 +615,33 @@ describe('CharacterStats bonuses against a kind of target', () => {
 		expect(versusGroups(view)).toEqual([{ ...areaGroup, chip: 'Not in area', state: 'off', lines: forestStats }]);
 	});
 
+	it("lists a chosen consumable's zone stats under each zone it names, on in the encounter's zone and off in the others", async () => {
+		const view = renderVersus({ finalStats: new Stats().toProto() }, { zoneId: 16597 }, VERSUS_ZONES.consumables);
+
+		await openVersusGroups(view);
+		openInactive(view, '2 inactive bonuses');
+		const flask = [['Flask of Natural Aggression', '+2% Crit']];
+		await waitFor(() =>
+			expect(versusGroups(view)).toEqual([
+				{ label: 'Hyjal Summit', chip: 'Active', state: 'on', lines: flask },
+				{ label: 'Mount Hyjal', chip: 'Not set', state: 'off', lines: flask },
+				{ label: 'The Barrow Deeps', chip: 'Not set', state: 'off', lines: flask },
+			]),
+		);
+	});
+
+	it('lists no group for an area inside a named zone, and marks that zone on while the encounter is in the area', async () => {
+		const view = renderVersus({ finalStats: new Stats().toProto() }, { zoneId: 17185 }, VERSUS_ZONES.consumables);
+
+		await openVersusGroups(view);
+		await waitFor(() => expect(versusGroups(view).map(({ label, state }) => [label, state])).toEqual([['The Barrow Deeps', 'on']]));
+		openInactive(view, '2 inactive bonuses');
+		expect(versusGroups(view).map(({ label }) => label)).toEqual(['The Barrow Deeps', 'Mount Hyjal', 'Hyjal Summit']);
+	});
+
 	it('leaves the group out while the sim reports no bonus against any kind of target', () => {
 		const view = renderVersus({ finalStats: new Stats().toProto() });
 
 		expect(view.queryByTestId('character-stats-group-versus')).toBeNull();
-	});
-});
-
-describe('CharacterStatsHeaderView', () => {
-	it('sets the heading beside the filter it is given', () => {
-		render(<CharacterStatsHeaderView title="Stats" filter={<button type="button">Filter</button>} />);
-
-		const title = screen.getByTestId('character-stats-label');
-		expect(title.textContent).toBe('Stats');
-		expect(title.compareDocumentPosition(screen.getByRole('button', { name: 'Filter' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-	});
-});
-
-describe('CharacterStatsPanelView', () => {
-	it('shows the title above its content', () => {
-		render(
-			<CharacterStatsPanelView title="Stats">
-				<table data-testid="stats-table" />
-			</CharacterStatsPanelView>,
-		);
-
-		const title = screen.getByTestId('character-stats-label');
-		expect(title.textContent).toBe('Stats');
-		expect(title.compareDocumentPosition(screen.getByTestId('stats-table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});
 });

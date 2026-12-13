@@ -23,6 +23,7 @@ export const readSavedSettings = (host: IndividualSimHost<any>): SavedSettings =
 		reactionTimeMs: host.player.getReactionTime(),
 		reactionTimeMaxMs: host.player.getReactionTimeMax(),
 		channelClipDelayMs: host.player.getChannelClipDelay(),
+		channelClipDelayMaxMs: host.player.getChannelClipDelayMax(),
 		inFrontOfTarget: host.player.getInFrontOfTarget(),
 		distanceFromTarget: host.player.getDistanceFromTarget(),
 		healingModel: host.player.getHealingModel(),
@@ -46,6 +47,7 @@ export const applySavedSettings = (host: IndividualSimHost<any>, settings: Saved
 		host.player.setReactionTime(settings.reactionTimeMs);
 		host.player.setReactionTimeMax(settings.reactionTimeMaxMs);
 		host.player.setChannelClipDelay(settings.channelClipDelayMs);
+		host.player.setChannelClipDelayMax(settings.channelClipDelayMaxMs);
 		host.player.setInFrontOfTarget(settings.inFrontOfTarget);
 		host.player.setDistanceFromTarget(settings.distanceFromTarget);
 		host.player.setHealingModel(settings.healingModel || HealingModel.create());

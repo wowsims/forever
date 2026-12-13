@@ -46,7 +46,6 @@ func TestHunter(t *testing.T) {
 			Consumables:      DefaultConsumables,
 			SpecOptions:      core.SpecOptionsCombo{Label: "Default", SpecOptions: DefaultOptions},
 			StartingDistance: 12,
-			ReactionTimeMs:   250,
 			Profession1:      proto.Profession_Engineering,
 			Profession2:      proto.Profession_Blacksmithing,
 
@@ -114,7 +113,6 @@ func TestHunterPets(t *testing.T) {
 			SpecOptions:      families[0],
 			OtherSpecOptions: families[1:],
 			StartingDistance: 12,
-			ReactionTimeMs:   250,
 			Rotation:         turretRotation,
 			ItemFilter:       core.ItemFilter{ArmorType: proto.ArmorType_ArmorTypeMail},
 		},
@@ -533,7 +531,7 @@ func TestAutoShotWindsUpWhenTheMoveEnds(t *testing.T) {
 }
 
 // A hunter walking out of the deadzone who stops right on the minimum range is back in range only as
-// the walk ends; a shot that came due on the way still waits a reaction time before it winds up.
+// the walk ends. A shot that came due on the way still waits a reaction time before it winds up.
 func TestAutoShotWaitsAReactionWhenTheWalkEndsOnTheMinimumRange(t *testing.T) {
 	player := &proto.Player{
 		Name:               "Line",
@@ -790,7 +788,7 @@ var DefaultConsumables = &proto.ConsumesSpec{
 	ExtraIds: []int32{10646, 10310},
 }
 
-// A Shot the range modifier names uses a Sniper Shot charge at its cast, a miss included; Serpent Sting,
+// A Shot the range modifier names uses a Sniper Shot charge at its cast, a miss included. Serpent Sting,
 // which it does not name, uses none.
 func TestSniperShotChargeGoesAtTheShotsCast(t *testing.T) {
 	sim, hunter := newTalentSim(DefaultMMTalents, proto.HunterOptions_PetNone)

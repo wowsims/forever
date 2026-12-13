@@ -189,6 +189,10 @@ func (rogue *Rogue) registerPreparation() {
 		if rogue.Riposte != nil {
 			rogue.Riposte.CD.Set(0)
 		}
+		// The tooltip's "your other Rogue abilities" takes in Shank (EV-0269).
+		if rogue.Shank != nil {
+			rogue.Shank.CD.Set(0)
+		}
 	}
 
 	rogue.Preparation = rogue.RegisterSpell(config)
@@ -280,7 +284,7 @@ func (rogue *Rogue) registerSetup() {
 
 	trigger := spelldata.ProcTrigger(&rogue.Character, setupRank,
 		func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
-			// The dodged attack's result is on the rogue; the point goes on the attacker, the rogue's target at the
+			// The dodged attack's result is on the rogue. The point goes on the attacker, the rogue's target at the
 			// dodge, even if the target changes before this deferred handler runs.
 			rogue.AddComboPoints(sim, spell.Unit, int32(setupTriggered.ProcEnergizeEffect().Roll(sim)), setupMetrics)
 		})

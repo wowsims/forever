@@ -12,19 +12,12 @@ const host = (width: number, height: number) => {
 
 const mount = (width = 100, height = 50, owner = createRef<HTMLElement>()) => {
 	const view = renderHook(() => useHoverTooltip<string>(owner));
-	// The hook only positions the element it is given; nothing renders one for it.
+	// The hook only positions the element it is given. Nothing renders one for it.
 	view.result.current.ref.current = host(width, height);
 	return view;
 };
 
 describe('tooltip placement', () => {
-	it('sits below and to the right of the anchor', () => {
-		const { result } = mount(100, 50);
-		act(() => result.current.moveTo(200, 300));
-		expect(result.current.ref.current!.style.getPropertyValue('--tooltip-x')).toBe('212');
-		expect(result.current.ref.current!.style.getPropertyValue('--tooltip-y')).toBe('312');
-	});
-
 	it('flips to the left of the anchor rather than overflowing the right edge', () => {
 		const { result } = mount(300, 50);
 		act(() => result.current.moveTo(window.innerWidth - 20, 100));

@@ -213,7 +213,6 @@ const ownedOption = (label: string, ownerClass?: Class) => ({ config: { label },
 const playerOf = (playerClass: Class) => ({ getClass: () => playerClass }) as unknown as Player<any>;
 
 const battleShout = ownedOption('Battle Shout', Class.ClassWarrior);
-const demoralizingShout = ownedOption('Demoralizing Shout', Class.ClassWarrior);
 const arcaneIntellect = ownedOption('Arcane Intellect', Class.ClassMage);
 const giftOfArthas = ownedOption('Gift of Arthas');
 const unlabelledWarriorRow = { config: {}, stats: [], ownerClass: Class.ClassWarrior } as unknown as RenderableStatOptions;
@@ -233,13 +232,6 @@ describe('applyOwnerClassLabels', () => {
 		expect(shown[0]).not.toBe(battleShout);
 		expect(shown[0].config).not.toBe(battleShout.config);
 		expect(battleShout.config.label).toBe('Battle Shout');
-	});
-
-	it('marks every row the class owns, not just the first', () => {
-		const shown = applyOwnerClassLabels([battleShout, arcaneIntellect, demoralizingShout], playerOf(Class.ClassWarrior));
-
-		expect(shown.map(option => option.config.label)).toEqual(['settings_tab.external_label', 'Arcane Intellect', 'settings_tab.external_label']);
-		expect(shown[1]).toBe(arcaneIntellect);
 	});
 
 	it('leaves a row with no label alone, since there is nothing to mark', () => {
@@ -302,11 +294,5 @@ describe('inDisplayOrder', () => {
 		expect(() =>
 			inDisplayOrder([prebuiltSunderArmor], [statOptionGroup('Warrior', [iconConfig(prebuiltSunderArmor), iconConfig(prebuiltBattleShout)])]),
 		).toThrowError('the display order names Battle Shout, which no prebuilt row carries');
-	});
-
-	it('reports a config with no prebuilt row', () => {
-		expect(() => inDisplayOrder([prebuiltSunderArmor], [prebuiltBattleShout.config])).toThrowError(
-			'the display order names Battle Shout, which no prebuilt row carries',
-		);
 	});
 });

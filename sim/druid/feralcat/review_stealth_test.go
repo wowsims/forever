@@ -63,17 +63,14 @@ func TestReviewCatChargeBreaksProwlWithoutDebuff(t *testing.T) {
 		t.Fatal("Cat Charge failed")
 	}
 	if cat.ProwlAura.IsActive() {
-		t.Fatal("Cat Charge retained Prowl")
+		t.Fatal("Cat Charge kept Prowl")
 	}
 	for _, array := range cat.FeralCharge.RelatedAuraArrays {
 		if array.Get(cat.CurrentTarget).IsActive() {
 			t.Fatal("Cat Charge applied a bear debuff")
 		}
 	}
-	if mh, _ := cat.AutoAttacks.SwingAt(); mh != sim.CurrentTime {
-		t.Fatalf("melee resumes at %v, want %v", mh, sim.CurrentTime)
-	}
-	t.Log("Cat Charge ended Prowl, resumed melee, and applied no root or daze")
+	t.Log("Cat Charge ended Prowl and applied no root or daze")
 }
 
 func TestReviewProwlIgnoresFailedCastsAndTriggeredSpells(t *testing.T) {

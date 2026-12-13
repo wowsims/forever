@@ -26,6 +26,7 @@ func (priest *Priest) registerPenance(_ int32, rank *spelldata.Spell) {
 
 	healBoltConfig := spelldata.SpellConfig(&priest.Unit, healBoltRow, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc())
 	healBoltConfig.ClassSpellMask = PriestSpellPenance
+	healBoltConfig.BonusCoefficient *= priest.downrankMultiplier(healBoltRow)
 	healBoltConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		target = priest.healTarget(target)
 		var result *core.SpellResult

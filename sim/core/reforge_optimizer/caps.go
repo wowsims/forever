@@ -69,9 +69,9 @@ var avoidanceRatings = []stats.Stat{stats.DefenseRating, stats.DodgeRating, stat
 
 // Moves each weighted rating's EP onto the first of its percent children that carries a cap, as EP
 // per percent, so the solver values the rating in the units its caps use. Without a capped child
-// the rating keeps its EP; a rating without EP is valued through its children.
+// the rating keeps its EP, and a rating without EP is valued through its children.
 // A hit, crit, haste or expertise rating with EP drops its children's weights first. An avoidance
-// rating is zeroed instead when any of its children already carries a weight; defense runs first,
+// rating is zeroed instead when any of its children already carries a weight. Defense runs first,
 // so its EP landing on Dodge% zeroes dodge rating.
 func checkWeights(weights core.UnitStats, reforgeCaps core.UnitStats, reforgeSoftCaps []*reforgeSoftCap) core.UnitStats {
 	validated := weights

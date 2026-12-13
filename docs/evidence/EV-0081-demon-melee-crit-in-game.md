@@ -6,4 +6,6 @@
 - Date: not recorded
 - Pull request: #431
 
-The melee crit reads about 0.7% on the Succubus logs, very low. The spell crit reads around a player's. A change that gives a demon its master's spell crit as its melee and spell crit is reported on the community bug tracker and is not live, so the sim models that change and keeps a TODO to verify it in game once it ships.
+The melee crit reads about 0.7% on the Succubus logs, very low. The spell crit reads around a player's. A change that
+gives a demon its master's spell crit as its melee and spell crit is reported on the community bug tracker. The change
+is not live. The sim models that change and keeps a TODO to verify it in game once it ships.

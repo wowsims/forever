@@ -55,7 +55,7 @@ func TestQueuedSpellRotationPass(t *testing.T) {
 	})
 }
 
-// Never ready; records each time the rotation looks at it.
+// Never ready. It records each time the rotation looks at it.
 type lookProbe struct {
 	defaultAPLActionImpl
 	lookedAt []time.Duration
@@ -85,9 +85,9 @@ func (action *gatedAction) IsReady(sim *Simulation) bool {
 }
 
 // A 2 s cast on the 1.5 s GCD that puts up a one-minute aura of another id as it lands, an instant on the GCD,
-// an instant off it with a one-minute cooldown and a 1 s cast on the GCD, each recording when it lands; and two
-// more 2 s casts: one applying its own 5 s dot, one putting up its own 10 s buff of up to 3 stacks on the caster;
-// and a Drain Life channel. The instants, the major cooldowns and the channel also note their names in order.
+// an instant off it with a one-minute cooldown and a 1 s cast on the GCD, each recording when it lands. Two
+// more 2 s casts carry their own effects, one a 5 s dot and one a 10 s buff of up to 3 stacks on the caster. A Drain
+// Life channel is the last. The instants, the major cooldowns and the channel also note their names in order.
 // Blast is a 2 s cast with an 8 s cooldown and a 4 s cooldown it shares with the instant shock, both starting
 // when it lands.
 type hardcastTest struct {
@@ -325,7 +325,7 @@ func TestRotationPicksAtCastEndBeforeLanding(t *testing.T) {
 	})
 
 	t.Run("the pick goes off at the cast end without a look at the list unless a major cooldown is ready to go ahead of it", func(t *testing.T) {
-		// Never ready; counts the looks at the cast end after the slow cast lands and before the picked instant
+		// Never ready. It counts the looks at the cast end after the slow cast lands and before the picked instant
 		// goes off, and those after it.
 		probeAtCastEnd := func(cb *hardcastTest, before, after *int) APLActionImpl {
 			return &gatedAction{APLActionImpl: &lookProbe{}, ready: func(sim *Simulation) bool {
@@ -594,7 +594,7 @@ func TestRotationPicksAtCastEndBeforeLanding(t *testing.T) {
 	})
 
 	t.Run("a prepull cast ending at the pull gets its pick at 0 before it lands", func(t *testing.T) {
-		// The pick at 0 goes before the cast's outcome, as at any cast end; a prepull action at 0 completes
+		// The pick at 0 goes before the cast's outcome, as at any cast end. A prepull action at 0 completes
 		// the cast first, so it runs after the pick.
 		cb := newHardcastTest()
 		var landed []int
@@ -651,8 +651,8 @@ func TestRotationPicksAtCastEndBeforeLanding(t *testing.T) {
 	})
 }
 
-// Never ready; each time the rotation looks at it at the end of the hardcast of unit, before the hardcast
-// lands, notes what read says.
+// Never ready. Each time the rotation looks at it at the end of the hardcast of unit, before the hardcast
+// lands, it notes what read says.
 func readAtPick[T any](unit *Unit, read func(sim *Simulation) T, reads *[]T) APLActionImpl {
 	return &gatedAction{APLActionImpl: &timedStubAction{readyAt: time.Minute}, ready: func(sim *Simulation) bool {
 		if unit.Hardcast.Expires == sim.CurrentTime {

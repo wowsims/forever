@@ -42,7 +42,7 @@ export const withTooltipSurface: Decorator = Story => (
 	</div>
 );
 
-/** Stories share one origin; clear and seed localStorage per story. */
+/** Stories share one origin, so localStorage is cleared and seeded per story. */
 export const withStorage =
 	(seed: Record<string, string> = {}): Decorator =>
 	Story => {

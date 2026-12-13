@@ -18,6 +18,9 @@ var HolyStrikeRankMap = spellData.HolyStrike
 // The spell power coefficient sits on the flat effect, but the paladin's own spell power goes
 // through the weapon percent. Creature type damage in EV-0189.
 // Judgement of the Crusader is taken at the full coefficient after the done multipliers.
+// Seal of the Crusader's lighter swings cut the weapon damage, attack power share included, and
+// leave the flat part whole (EV-0273).
+// TODO: the spell power share stays whole, which the logs favour but do not settle (EV-0273).
 func (paladin *Paladin) registerHolyStrike(_ int32, rank *spelldata.Spell) {
 	coefficient := rank.DamageEffect().Coeff()
 
@@ -25,9 +28,13 @@ func (paladin *Paladin) registerHolyStrike(_ int32, rank *spelldata.Spell) {
 	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
 	config.ClassSpellMask = SpellMaskHolyStrike
 	config.TakenBonusCoefficient = coefficient
+	// Shieldsworn makes the strike hit with the shield, which the spell does not require, so the talent marks it.
+	if paladin.Talents.Shieldsworn {
+		config.Flags |= core.SpellFlagStrikesWithShield
+	}
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		weaponDamage := spell.Unit.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target))
+		weaponDamage := spell.Unit.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target)) / spell.Unit.PseudoStats.WeaponSpeedMultiplier
 		baseDamage := rank.WeaponStrike(sim, spell, weaponDamage, coefficient*spell.SpellDamage(target))
 		spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialHitAndCrit)
 	}

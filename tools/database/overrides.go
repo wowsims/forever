@@ -58,6 +58,10 @@ var IgnoreSpellEffectBySpellEffectType = map[dbc.SpellEffectType][]int{
 var IgnoreMissingEffectBySpellID = map[int]string{
 	16372:   "Seal of Ascension - no tooltip and no mechanic",
 	1298517: "Book of the Dead - a dummy aura with no tooltip; whatever it does in game, the skeleton's measured numbers hold it (EV-0217)",
+	1300668: "Cannonball Runner - a dummy aura with no tooltip; the cannon's doubled hits on Undead are 17501's versus override (EV-0288)",
+	1317479: "Gnomish Battle Chicken - a dummy aura with no tooltip; whatever it does in game, the chicken's measured numbers hold it (EV-0241)",
+	1317480: "Gnomish Battle Chicken's Battle Squawk - a dummy aura with no tooltip; whatever it does in game, the chicken's measured numbers hold it (EV-0241)",
+	1318325: "Arcanite Dragonling - a dummy aura with no tooltip; whatever it does in game, the dragonling's measured numbers hold it (EV-0270)",
 	1318846: "Eye of the Beast - no tooltip and no mechanic; the item's crit and its on-use are its other two effects",
 }
 
@@ -117,6 +121,12 @@ var ItemSetClasses = map[int32]proto.Class{
 	530: proto.Class_ClassHunter,  // Cryptstalker Armor
 }
 
+// Quest rewards every class wears in Forever, which ApplyQuestClasses leaves open whatever their quests' classes,
+// keyed by item id.
+var QuestClassExemptions = map[int32]string{
+	219345: "Infernal Lasso: its quest names hunters and druids, and wearers of all nine classes are seen (EV-0258)",
+}
+
 // NPCs QuestieDB lists as vendors that sell nothing in game, keyed by NPC id.
 var NotVendorNpcs = map[int32]string{
 	230565: "Ironforge Guard",
@@ -134,7 +144,7 @@ func ApplyItemSetClasses(db *WowDatabase) {
 }
 
 // Where two sets with items share a name, a piece of the lower set id ships only when the higher set has no piece of
-// its type, and then joins the higher set and takes the classes its pieces allow; an ItemAllowList item stays. The
+// its type, and then joins the higher set and takes the classes its pieces allow. An ItemAllowList item stays. The
 // Classic pieces allow every class, while their quests and the reissued pieces name one.
 // Reissued set pieces in EV-0144.
 func DropLowerSameNameSets(db *WowDatabase) {
@@ -177,16 +187,39 @@ func DropLowerSameNameSets(db *WowDatabase) {
 	}
 }
 
-// Where a set ships a piece its ItemSet row does not list, a piece the row does list for that slot is dropped.
-// Reissued set pieces in EV-0144.
-func DropListedSetPiecesBesideUnlistedOnes(db *WowDatabase, listed map[int32]bool) {
+// The reissued dungeon sets. Their ItemSet rows list the Classic pieces each reissue replaced (EV-0144). Keyed by
+// item set id.
+var ReissuedDungeonSets = map[int32]string{
+	1667: "Feralheart Raiment",
+	1668: "Beaststalker Armor",
+	1669: "Beastmaster Armor",
+	1670: "Magister's Regalia",
+	1671: "Sorcerer's Regalia",
+	1672: "Lightforge Armor",
+	1673: "Soulforge Armor",
+	1674: "Vestments of the Devout",
+	1675: "Vestments of the Virtuous",
+	1676: "Darkmantle Armor",
+	1677: "Shadowcraft Armor",
+	1678: "The Elements",
+	1679: "The Five Thunders",
+	1680: "Dreadmist Raiment",
+	1681: "Deathmist Raiment",
+	1778: "Battlegear of Heroism",
+}
+
+// Reissued dungeon sets list obsolete pieces in ItemSet (EV-0144). Raid sets can omit wearable crafted pieces.
+func DropObsoleteDungeonSetPieces(db *WowDatabase, listed map[int32]bool) {
 	type setPiece struct {
 		set      int32
 		itemType proto.ItemType
 	}
 	unlisted := map[setPiece]bool{}
 	for id, item := range db.Items {
-		if item.SetId > 0 && !listed[id] {
+		if listed[id] {
+			continue
+		}
+		if _, ok := ReissuedDungeonSets[item.SetId]; ok {
 			unlisted[setPiece{item.SetId, item.Type}] = true
 		}
 	}
@@ -194,7 +227,7 @@ func DropListedSetPiecesBesideUnlistedOnes(db *WowDatabase, listed map[int32]boo
 		if _, ok := ItemAllowList[id]; ok {
 			continue
 		}
-		if item.SetId > 0 && listed[id] && unlisted[setPiece{item.SetId, item.Type}] {
+		if listed[id] && unlisted[setPiece{item.SetId, item.Type}] {
 			delete(db.Items, id)
 		}
 	}
@@ -212,9 +245,12 @@ var ItemAllowList = map[int32]struct{}{
 	5752:   {}, // Wyvern Tailspike
 	7284:   {}, // Red Whelp Gloves
 	8345:   {}, // Wolfshead Helm
+	10725:  {}, // Gnomish Battle Chicken: a common trinket whose Battle Chicken the sim summons (EV-0241)
 	11815:  {}, // Hand of Justice
 	18168:  {}, // Force Reactive Disk
 	19337:  {}, // The Black Book
+	263411: {}, // Idol of Shifting Tides: an item level 16 quest relic druids wear in raids (EV-0284)
+	263412: {}, // Totem of Charged Flames: an item level 10 quest relic shamans wear in raids (EV-0284)
 	282703: {}, // Needletooth's Needletooth
 }
 
@@ -231,7 +267,8 @@ var ItemDenyList = map[int32]struct{}{
 	22736: {},
 	23363: {}, // Titanic Breastplate
 	24265: {},
-	// Season of Discovery items the game files still carry. Forever gives most of what it keeps a new id; SoD ids whose rows Forever re-budgeted itself are not listed.
+	// Season of Discovery items the game files still carry. Forever gives most of what it keeps a new id. SoD ids whose
+	// rows Forever re-budgeted itself, or that Forever players wear (EV-0258), are not listed.
 	202256: {}, // Privateer's Ornate Pistol
 	205218: {}, // Libram of Discovery
 	205420: {}, // Libram of Judgement
@@ -254,7 +291,6 @@ var ItemDenyList = map[int32]struct{}{
 	208851: {}, // Libram of Justice
 	210195: {}, // Unbalanced Idol
 	210534: {}, // Idol of the Wild
-	210781: {}, // Phoenix Bindings
 	211472: {}, // Libram of Banishment
 	211500: {}, // Resilient Cloth Headband
 	211856: {}, // Resilient Mail Coif
@@ -273,13 +309,8 @@ var ItemDenyList = map[int32]struct{}{
 	213594: {}, // Idol of the Heckler
 	215112: {}, // UNUSED - Cloak of Arcane Insulation
 	215113: {}, // UNUSED - Razor-Lined Shoulderpads
-	215365: {}, // Invoker's Mantle
-	215366: {}, // Invoker's Cord
 	217270: {}, // Turtle Scale Gloves
 	217273: {}, // Golden Scale Gauntlets
-	217287: {}, // Greater Mystic Wand
-	217314: {}, // Moonsight Rifle
-	219345: {}, // Infernal Lasso
 	220794: {}, // Knight's Plate Hauberk
 	220795: {}, // Knight-Lieutenant's Plate Pauldrons
 	220796: {}, // Blood Guard's Plate Pauldrons
@@ -1055,6 +1086,7 @@ var ConsumableAllowList = []int32{
 	13452, // Elixir of the Mongoose
 	13454, // Greater Arcane Elixir
 	12662, // Demonic Rune
+	20520, // Dark Rune, a Trade Goods item as Demonic Rune is
 	12217, // Dragonbreath Chili, whose proc sim/common/forever registers by hand
 	12451, // Juju Power, a Quest-class item
 	12460, // Juju Might, a Quest-class item
@@ -1105,6 +1137,15 @@ var ConsumableDenyList = []int32{
 	275069, // Scroll of Rat Familiar
 	277483, // Scroll of Frog Familiar
 	277493, // Scroll of Cat Familiar
+	// Scourge Invasion rewards, which phase 1 does not hold
+	23122, // Consecrated Sharpening Stone
+	23123, // Blessed Wizard Oil
+	// Zul'Gurub and Zandalar Tribe rewards, which phase 1 does not hold
+	20004, // Major Troll's Blood Elixir
+	20007, // Mageblood Elixir
+	20079, // Spirit of Zanza
+	20748, // Brilliant Mana Oil
+	20749, // Brilliant Wizard Oil
 	// Season of Discovery consumables the game files still carry
 	206177, // Pine Nut Butter
 	210708, // Elixir of Coalesced Regret
@@ -1117,6 +1158,7 @@ var ConsumableDenyList = []int32{
 	211957, // Scroll of Arcane Power I
 	213564, // Scroll of Minor Evocation
 	215127, // High-Yield Radiation Bomb
+	215168, // Ez-Thro Radiation Bomb
 	217308, // Enchanted Sigil: Innovation
 	217398, // Lesser Arcane Elixir
 	217495, // Scroll of Cryoblast
@@ -1157,12 +1199,11 @@ var ConsumablesCountWithElixirs = []int32{
 // Midsummer Sausage 23326 (A_MOD_DAMAGE_DONE every school).
 var ConsumableExclusiveGroups = []ConsumableGroup{
 	{Group: ConsumableGroupKey{Key: "Zanza", Name: "Zanza"}, Items: []int32{
-		8410,  // R.O.I.D.S.
-		8411,  // Lung Juice Cocktail
-		8412,  // Ground Scorpok Assay
-		8423,  // Cerebral Cortex Compound
-		8424,  // Gizzard Gum
-		20079, // Spirit of Zanza
+		8410, // R.O.I.D.S.
+		8411, // Lung Juice Cocktail
+		8412, // Ground Scorpok Assay
+		8423, // Cerebral Cortex Compound
+		8424, // Gizzard Gum
 	}},
 	{Group: ConsumableGroupKey{Key: "Rum", Name: "Rum"}, Items: []int32{
 		17048, // Rumsey Rum

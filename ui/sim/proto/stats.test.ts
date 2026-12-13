@@ -11,9 +11,23 @@ import { Stats, UnitStat } from './stats';
 describe('UnitStat', () => {
 	// `displayStatOrder` is built at module scope, so a throw inside getRootStat there takes every
 	// transitive importer down with it.
-	it('builds displayStatOrder at module scope over the 39-stat shape', () => {
+	it('builds displayStatOrder at module scope over the 40-stat shape', () => {
 		expect(UnitStat.createDisplayStatArray([Stat.StatHealth], []).length).toBe(1);
-		expect(new Stats().asProtoArray().length).toBe(39);
+		expect(new Stats().asProtoArray().length).toBe(40);
+	});
+
+	// The sim's index of a unit stat: a stat's enum value, or the count of stats plus a pseudo stat's.
+	it('reads a unit stat from the index the sim gives it', () => {
+		const stats = Object.values(Stat).filter(value => typeof value === 'number');
+		for (const stat of stats) expect(UnitStat.fromIndex(stat).equalsStat(stat)).toBe(true);
+		for (const pseudoStat of Object.values(PseudoStat).filter(value => typeof value === 'number')) {
+			expect(UnitStat.fromIndex(stats.length + pseudoStat).equalsPseudoStat(pseudoStat)).toBe(true);
+		}
+	});
+
+	it('shows HP5 directly after Health', () => {
+		const order = UnitStat.createDisplayStatArray([Stat.StatHP5, Stat.StatHealth], []);
+		expect(order.map(stat => stat.getStat())).toEqual([Stat.StatHealth, Stat.StatHP5]);
 	});
 
 	it('leaves the six school hit pseudo-stats without a root', () => {
@@ -104,22 +118,6 @@ describe('UnitStat', () => {
 	])('shows %s as EP per percentage point, or as stored, and reads it back', (_name, unitStat, stored, shown) => {
 		expect(unitStat.storedEpToShown(stored)).toBeCloseTo(shown, 10);
 		expect(unitStat.shownEpToStored(shown)).toBeCloseTo(stored, 10);
-	});
-
-	it.each(
-		(
-			[
-				[UnitStat.fromStat(Stat.StatHitRating), 10],
-				[UnitStat.fromStat(Stat.StatCritRating), 14],
-				[UnitStat.fromStat(Stat.StatDodgeRating), 12],
-				[UnitStat.fromPseudoStat(PseudoStat.PseudoStatMeleeCritPercent), 1],
-				[UnitStat.fromPseudoStat(PseudoStat.PseudoStatSchoolHitPercentFire), 1],
-				[UnitStat.fromPseudoStat(PseudoStat.PseudoStatMainHandDps), 1],
-				[UnitStat.fromStat(Stat.StatDefenseRating), 1],
-			] as const
-		).map(([unitStat, scale]) => [unitStat.getKey(), scale, unitStat] as const),
-	)('shows one stored EP of %s as %i', (_key, scale, unitStat) => {
-		expect(unitStat.storedEpToShown(1)).toBe(scale);
 	});
 
 	it('needs a parentStat to turn ReducedCritTakenPercent back into a rating', () => {

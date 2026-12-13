@@ -46,7 +46,7 @@ type Spell struct {
 	CastTimeMs int32
 
 	// SpellDuration.Duration through SpellMisc.DurationIndex. -1 is the game files' permanent aura and
-	// is kept as it is; Duration() turns it into core.NeverExpires.
+	// is kept as it is, and Duration() turns it into core.NeverExpires.
 	DurationMs int32
 
 	// SpellRange.RangeMin_0 / RangeMax_0. A nonzero minimum is the dead zone on a charge.
@@ -83,8 +83,7 @@ type Spell struct {
 	// SpellAuraOptions.ProcCategoryRecovery: the ICD between two procs, in ms.
 	ICDMs int32
 
-	// Procs per minute. The game files carry none (SpellProcsPerMinuteID is 0 on every row), so
-	// this is zero unless an override fills it.
+	// Procs per minute: SpellProcsPerMinute.BaseProcRate where the spell names one, else an override's.
 	RPPM float32
 
 	// The threat an ability adds beyond its damage, where the tooltip states threat without a
@@ -92,8 +91,8 @@ type Spell struct {
 	// effect, so this is zero unless an override fills it.
 	FlatThreat float32
 
-	// An area bonus from an override: AreaGroup ids (any counts), amount and duration factors.
-	AreaBonusGroups                        []int32
+	// An area bonus from an override: proto.AreaType numbers (any counts), amount and duration factors.
+	AreaBonusTypes                         []int32
 	AreaMultiplier, AreaDurationMultiplier float32
 
 	// A factor against some targets from an override, read through VersusBonus: the effect whose base
@@ -159,7 +158,7 @@ type Spell struct {
 	ProcHint core.ProcHint
 
 	// Whether one roll of the damage is divided evenly among the targets hit, baked in at generation.
-	// No column states it; the tooltip reads "split between", "divided up evenly" or "$s1 total ...
+	// No column states it, but the tooltip reads "split between", "divided up evenly" or "$s1 total ...
 	// damage".
 	SplitsDamage bool
 
@@ -183,8 +182,9 @@ const (
 	// aura fires whenever its condition is met.
 	ProcChanceAlways
 
-	// The game files state no chance anywhere, or state 100 or 101 beside a trigger clause saying the
-	// effect only sometimes happens, so the rate has to come from an override into RPPM.
+	// RPPM is the roll: the spell names a SpellProcsPerMinute rate, or the game files state no chance
+	// anywhere, or state 100 or 101 beside a trigger clause saying the effect only sometimes happens, and
+	// the rate comes from an override.
 	ProcChancePPM
 )
 
@@ -212,7 +212,7 @@ type Effect struct {
 	BaseLevel, MaxLevel int16
 
 	// EffectVariance, the full width of the roll: a spell-school hit or a heal lands within
-	// Variance/2 of its whole amount, power included (DirectVariance); any other effect rolls
+	// Variance/2 of its whole amount, power included (DirectVariance). Any other effect rolls
 	// |BasePoints| * Variance/2 either side of the base points, a physical hit rounded to a whole
 	// number, plus the per-level gain (Min, Max). Zero on an effect that does not roll.
 	Variance float64
@@ -261,7 +261,7 @@ type Effect struct {
 
 // One SpellPower row: what the spell costs and out of which bar.
 type Power struct {
-	// SpellPower.PowerType. Rage is on a 0-1000 bar, so PowerCost divides it; the rest are stated in
+	// SpellPower.PowerType. Rage is on a 0-1000 bar, so PowerCost divides it. The rest are stated in
 	// whole points.
 	Type dbcenums.PowerType
 

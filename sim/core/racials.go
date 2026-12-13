@@ -77,6 +77,7 @@ func applyRaceEffects(agent Agent) {
 
 		bloodFuryID := ActionID{SpellID: 20572}
 
+		// Blood Fury's spell power part raises each school's spell damage too (EV-0238).
 		bloodFuryAura := character.NewTemporaryStatMultiplierAura(Aura{
 			Label:    "Blood Fury",
 			ActionID: bloodFuryID,
@@ -85,6 +86,12 @@ func applyRaceEffects(agent Agent) {
 			{Stat: stats.AttackPower, Multiplier: 1.1},
 			{Stat: stats.RangedAttackPower, Multiplier: 1.1},
 			{Stat: stats.SpellDamage, Multiplier: 1.1},
+			{Stat: stats.ArcaneDamage, Multiplier: 1.1},
+			{Stat: stats.FireDamage, Multiplier: 1.1},
+			{Stat: stats.FrostDamage, Multiplier: 1.1},
+			{Stat: stats.HolyDamage, Multiplier: 1.1},
+			{Stat: stats.NatureDamage, Multiplier: 1.1},
+			{Stat: stats.ShadowDamage, Multiplier: 1.1},
 			{Stat: stats.HealingPower, Multiplier: 1.1},
 		})
 
@@ -159,6 +166,11 @@ func applyRaceEffects(agent Agent) {
 		character.MultiplyStat(stats.Health, 1.05)
 	case proto.Race_RaceTroll:
 		applyDamageVersus(character, 20557, proto.MobType_MobTypeBeast) // Beast Slaying
+
+		// Regeneration 20555: "Health regeneration rate increased by 20%. In addition, 20% of total Health regeneration
+		// will continue during combat." The game files' values, typed in here. The logs read 0.20 of the Troll's own
+		// out-of-combat tick in combat (EV-0158).
+		character.healthBar.regenerateSpiritInCombat(character.Class, 0.2*1.2)
 
 		actionID := ActionID{SpellID: 20554}
 
@@ -277,12 +289,17 @@ func registerSkyborneCasts(character *Character, spellID int32, castTime time.Du
 // Command's rows, 20576 for the hunter and 20575 for the warlock, add a flat 5 to every effect of Tamed
 // Pet Passive (8875 hunter, 18727 to 18730 warlock), whose one effect is A_MOD_DAMAGE_PERCENT_DONE 0 on
 // every school. The spell store carries neither the rows nor the passives, so the 5% is applied here.
+// A guardian carries no Tamed Pet Passive: an item's creature and the hunter's hawks deal no more for an orc
+// (EV-0270).
 // The pets exist from construction, and a pet's PseudoStats set after finalize do not survive a reset.
 func applyCommand(character *Character) {
 	if character.Class != proto.Class_ClassHunter && character.Class != proto.Class_ClassWarlock {
 		return
 	}
 	for _, pet := range character.Pets {
+		if pet.IsGuardian() {
+			continue
+		}
 		pet.PseudoStats.DamageDealtMultiplier *= 1.05
 	}
 }
@@ -407,21 +424,37 @@ func applyEureka(character *Character) {
 	})
 }
 
-// The drain takes no downrank scaling from a low-level trigger and no Shadow modifiers. Its amount (5%
-// of max health), chance and 15 s cooldown are the game files' values, typed in here; the logs agree with
-// the cooldown (EV-0022).
+type TouchOfTheGrave struct {
+	ProcChance  float64
+	ICD         time.Duration
+	HealthShare float64 // The drain's share of the undead's max health.
+	HealShare   float64 // The heal's share of the damage the drain dealt.
+}
+
+var touchOfTheGrave func(auraID int32) TouchOfTheGrave
+
+// The rows sit in the spell store, which imports core, so sim/core/buffs registers their reader from
+// its init.
+func RegisterTouchOfTheGrave(read func(auraID int32) TouchOfTheGrave) {
+	touchOfTheGrave = read
+}
+
+// The drain takes no downrank scaling from a low-level trigger and no Shadow modifiers. Cooldown
+// check in EV-0022.
 func applyTouchOfTheGrave(character *Character) {
-	auraID, procChance := int32(1260201), 0.3
+	auraID := int32(1260201)
 	switch character.Class {
 	case proto.Class_ClassWarrior, proto.Class_ClassPaladin, proto.Class_ClassRogue:
-		auraID, procChance = 1260189, 0.2
+		auraID = 1260189
 	}
 
-	drainID := ActionID{SpellID: 1260198}
-	healthMetrics := character.NewHealthMetrics(drainID)
+	if touchOfTheGrave == nil {
+		panic(`no Touch of the Grave rows are registered: import _ "github.com/wowsims/forever/sim/core/buffs"`)
+	}
+	rows := touchOfTheGrave(auraID)
 
-	drain := character.RegisterSpell(SpellConfig{
-		ActionID:    drainID,
+	config := SpellConfig{
+		ActionID:    ActionID{SpellID: 1260198},
 		SpellSchool: SpellSchoolShadow,
 		DefenseType: DefenseTypeMagic,
 		ProcMask:    ProcMaskEmpty,
@@ -429,14 +462,13 @@ func applyTouchOfTheGrave(character *Character) {
 
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
-
-		ApplyEffects: func(sim *Simulation, target *Unit, spell *Spell) {
-			result := spell.CalcAndDealDamage(sim, target, 0.05*spell.Unit.MaxHealth(), spell.OutcomeMagicHit)
-			if result.Landed() && spell.Unit.HasHealthBar() {
-				spell.Unit.GainHealth(sim, result.Damage, healthMetrics)
-			}
-		},
-	})
+	}
+	heal := character.RegisterLeechHeal(config)
+	config.ApplyEffects = func(sim *Simulation, target *Unit, spell *Spell) {
+		result := spell.CalcAndDealDamage(sim, target, rows.HealthShare*spell.Unit.MaxHealth(), spell.OutcomeMagicHit)
+		heal(sim, rows.HealShare*result.Damage)
+	}
+	drain := character.RegisterSpell(config)
 
 	character.MakeProcTriggerAura(ProcTrigger{
 		Name:       "Touch of the Grave",
@@ -444,8 +476,8 @@ func applyTouchOfTheGrave(character *Character) {
 		Callback:   CallbackOnSpellHitDealt,
 		ProcMask:   ProcMaskMelee | ProcMaskRanged | ProcMaskSpellDamage,
 		Outcome:    OutcomeLanded,
-		ProcChance: procChance,
-		ICD:        time.Second * 15,
+		ProcChance: rows.ProcChance,
+		ICD:        rows.ICD,
 
 		RequireDamageComponent: true,
 

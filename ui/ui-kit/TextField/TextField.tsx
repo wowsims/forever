@@ -61,7 +61,8 @@ const TextField = <V,>({
 			value={text}
 			htmlSize={autosize ? Math.max(3, text.length) : undefined}
 			onChange={event => {
-				// React also reports the native `change` event here, which is the blur/Enter commit above; only a keystroke is a draft.
+				// React also reports the native `change` event here, which is the blur/Enter commit above. Only a keystroke is a
+				// draft.
 				if (event.nativeEvent.type !== 'input') return;
 				setDraft(event.currentTarget.value);
 				if (commit === 'input') report(event.currentTarget.value);

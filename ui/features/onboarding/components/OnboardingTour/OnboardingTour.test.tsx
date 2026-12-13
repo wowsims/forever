@@ -114,7 +114,7 @@ describe('OnboardingTour', () => {
 		}
 		expect(stepId()).toBe('simulate');
 		expect(screen.getByTestId('tour').hasAttribute('data-waiting')).toBe(true);
-		// The arrow key does not pass a waiting step; a result that was there before the run does not either.
+		// The arrow key does not pass a waiting step. A result that was there before the run does not either.
 		key('ArrowRight');
 		rerender('done');
 		expect(stepId()).toBe('simulate');

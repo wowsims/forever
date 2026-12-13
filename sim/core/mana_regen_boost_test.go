@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/stats"
 )
 
 // A boost for the test: gained at start for 10 s, multiplying spirit regen by mult and adding share to
@@ -87,13 +88,13 @@ func TestManaRegenBoostsTakeWhatTheyAdd(t *testing.T) {
 		own     float64
 		added   []float64
 	}{
-		// 10 s at 5 times 10 mana a second add 400; the unit's own 15 s are 150.
+		// 10 s at 5 times 10 mana a second add 400. The unit's own 15 s are 150.
 		{"one boost", []testRegenBoost{{time.Second, 5, 0}}, false, 150, []float64{400}},
 		// A boost that changes no field, gained while another is up, takes none of it.
 		{"a boost that adds nothing", []testRegenBoost{{time.Second, 5, 0}, {2 * time.Second, 1, 0}}, false, 150, []float64{400, 0}},
 		// From 2 s to 11 s both are up: 10 * 2 * 3 = 60 a second, of which the second takes 60 - 20.
 		{"two boosts", []testRegenBoost{{time.Second, 2, 0}, {2 * time.Second, 3, 0}}, false, 150, []float64{1*10 + 9*10, 9*40 + 1*20}},
-		// While casting, the unit keeps none of its spirit regen; the boost's full share is its own.
+		// While casting, the unit keeps none of its spirit regen. The boost's full share is its own.
 		{"casting share", []testRegenBoost{{time.Second, 1, 1}}, true, 0, []float64{100}},
 	} {
 		for _, fieldsFirst := range []bool{false, true} {
@@ -128,5 +129,64 @@ func TestManaRegenBoostsOfOneSpellShareTheirMetrics(t *testing.T) {
 	}
 	if want := (ActionID{SpellID: 910400, Tag: manaRegenBoostTag}); player.metrics.ActionID != want || player.metrics.Type != proto.ResourceType_ResourceTypeMana {
 		t.Errorf("the boost row is %v of %v", player.metrics.ActionID, player.metrics.Type)
+	}
+}
+
+// An energize buff's row takes its ticks from its gain to its loss, between two regen ticks too.
+func TestEnergizeRowFollowsTheBuffBetweenTicks(t *testing.T) {
+	const id = 910600
+	ct := newManaTickTest(func(char *Character) *Spell {
+		char.ManaEnergizeMP5(id)
+		return char.RegisterSpell(paidSpellConfig(910499, 0))
+	})
+	ct.start()
+	unit := &ct.fw.Unit
+	unit.SpendMana(ct.sim, 5000, unit.NewManaMetrics(ActionID{SpellID: 910498}))
+	before := unit.CurrentMana()
+	// The parser's order: the fields first, then the MP5, whose change credits the regen so far.
+	energize := func(mp5 float64) {
+		unit.PseudoStats.EnergizeMP5 += mp5
+		*unit.ManaEnergizeMP5(id) += mp5
+		unit.AddStatDynamic(ct.sim, stats.MP5, mp5)
+	}
+	ct.runUntil(time.Second)
+	energize(50)
+	ct.runUntil(12050 * time.Millisecond)
+	energize(-50)
+	ct.runUntil(15 * time.Second)
+	after := unit.CurrentMana() // The read credits the regen up to it.
+
+	// 15 s of 10 mana a second of spirit regen; 11.05 s of 50 MP5.
+	own, ticked := unit.manaNotCastingMetrics.Gain, unit.manaEnergizes[0].metrics.Gain
+	if math.Abs(own-150) > 1e-6 || math.Abs(ticked-110.5) > 1e-6 {
+		t.Errorf("the regen row recorded %v and the energize row %v, want 150 and 110.5", own, ticked)
+	}
+	if gained := after - before; math.Abs(gained-own-ticked) > 1e-6 {
+		t.Errorf("the unit gained %v, but the rows add up to %v", gained, own+ticked)
+	}
+}
+
+// A regen speed change credits the regen so far at the old multiplier, the energize buff's ticks too.
+func TestRegenSpeedChangeCreditsTheEnergizeRowAtTheOldSpeed(t *testing.T) {
+	const id = 910601
+	ct := newManaTickTest(func(char *Character) *Spell {
+		char.ManaEnergizeMP5(id)
+		return char.RegisterSpell(paidSpellConfig(910499, 0))
+	})
+	ct.start()
+	unit := &ct.fw.Unit
+	unit.SpendMana(ct.sim, 5000, unit.NewManaMetrics(ActionID{SpellID: 910498}))
+	unit.PseudoStats.EnergizeMP5 += 50
+	*unit.ManaEnergizeMP5(id) += 50
+	unit.AddStatDynamic(ct.sim, stats.MP5, 50)
+	ct.runUntil(1050 * time.Millisecond)
+	unit.MultiplyManaRegenSpeed(ct.sim, 2)
+	ct.runUntil(2 * time.Second)
+	unit.CurrentMana() // The read credits the regen up to it.
+
+	// 10 mana a second of spirit regen and 10 of MP5 up to 1.05 s, twice that after.
+	own, ticked := unit.manaNotCastingMetrics.Gain, unit.manaEnergizes[0].metrics.Gain
+	if math.Abs(own-29.5) > 1e-6 || math.Abs(ticked-29.5) > 1e-6 {
+		t.Errorf("the regen row recorded %v and the energize row %v, want 29.5 each", own, ticked)
 	}
 }

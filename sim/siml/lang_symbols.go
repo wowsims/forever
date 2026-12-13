@@ -9,14 +9,14 @@ import (
 	"strings"
 )
 
-// The names a rotation gives its own parts, which go to definition, find references and rename work on: value and
-// group variables, groups, sequences, placeholders, defs and their parameters; and the outline, folding and links of a
-// file.
+// The names a rotation gives its own parts, which go to definition, find references and rename work on (value and
+// group variables, groups, sequences, placeholders, defs and their parameters), and the outline, folding and links of
+// a file.
 
 // An occurrence as the analysis reads it, at byte offsets of the file it is found in.
 type occurrence struct {
 	kind       string // variable, group, sequence, placeholder, def or parameter.
-	name       string // The exact name it means; the written name when it resolves to nothing.
+	name       string // The exact name it means, or the written name when it resolves to nothing.
 	span              // `$x`, `${X}`, `"Name"`, `%p` or a def's or parameter's word.
 	definition bool
 	scope      scope  // The group a variable or placeholder belongs to; for a parameter, its def's name as the group.
@@ -377,7 +377,7 @@ type declaredVariable struct {
 }
 
 // The variables a use line naming usePath can set: those the file declares outside its groups, then those of the files
-// it uses in turn, each with the file that declares it. A use line the parse holds reads the file it typed; one still
+// it uses in turn, each with the file that declares it. A use line the parse holds reads the file it typed. One still
 // being written reads the file now.
 func (d *Doc) settableVariables(usePath string) []declaredVariable {
 	path := resolveUse(d.path, usePath)
@@ -427,7 +427,7 @@ func declaredByFile(t *typedFile, path string) []declaredVariable {
 	return out
 }
 
-// Whether two occurrences name the same thing; file is the path a local occurrence's file has.
+// Whether two occurrences name the same thing, where file is the path a local occurrence's file has.
 func sameOccurrence(a occurrence, aFile string, b occurrence, bFile string) bool {
 	if a.file != "" {
 		aFile = a.file
@@ -583,7 +583,7 @@ func (d *Doc) linkedFiles() []Link {
 	return out
 }
 
-// What the occurrence at a position names, where it is declared; or the file a use path there names, at its start.
+// What the occurrence at a position names, where it is declared, or the file a use path there names, at its start.
 func (d *Doc) Definition(at Position) []Location {
 	offset := d.Offset(at)
 	for _, l := range d.linkedFiles() {
@@ -671,10 +671,11 @@ func identifierRefusal(kind, name string) string {
 	return ""
 }
 
-// Why what key names in d cannot take newName: it cannot be written; another of its kind, seen where it is, has the
-// name, which would merge the two; or another word would then read as it (SPEC.md §6.10), a word of a parameter's def
-// value or a parameter of a def calling the renamed def. found is every occurrence the rename edits. Variables compare
-// by identifier, which a $name reference also resolves by, with this file's and its used files'.
+// Why what key names in d cannot take newName, for one of three reasons. It cannot be written. Another of its kind,
+// seen where it is, has the name, which would merge the two. Another word would then read as it (SPEC.md §6.10), a
+// word of a parameter's def value or a parameter of a def calling the renamed def. found is every occurrence the
+// rename edits. Variables compare by identifier, which a $name reference also resolves by, with this file's and its
+// used files'.
 func (d *Doc) renameRefusal(key occurrence, newName string, found []foundOccurrence) string {
 	if why := identifierRefusal(key.kind, newName); why != "" {
 		return why
@@ -808,7 +809,7 @@ type FileEdits struct {
 }
 
 // The edits that rename what the occurrence at a position names, in every file that names it, the files in the order
-// they are first found; or why it cannot be. Nothing and no error when nothing there renames.
+// they are first found, or why it cannot be. When nothing there renames, the result is no edits and no error.
 func (d *Doc) Rename(at Position, newName string) ([]FileEdits, error) {
 	o, ok := d.occurrenceAt(d.Offset(at))
 	if !ok || !o.resolved {

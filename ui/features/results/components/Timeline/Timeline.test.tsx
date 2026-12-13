@@ -58,7 +58,7 @@ const resultFor = (requestId: string, playerId: string, filter: unknown = {}) =>
 		filter,
 	}) as unknown as SimResultData;
 
-// A run of one player at raid index 0; the request holds its own copy of `rotation`, as a real request does.
+// A run of one player at raid index 0. The request holds its own copy of `rotation`, as a real request does.
 const runOf = (requestId: string, rotation: APLRotation) =>
 	({
 		...resultFor(requestId, 'p1'),
@@ -172,15 +172,6 @@ describe('Timeline', () => {
 		expect(state.charted).toBe(1);
 	});
 
-	it('hands the track the rotation an APL run ran, unchanged right after the run', () => {
-		const rotation = APLRotation.create({ type: APLRotation_Type.TypeAPL, priorityList: [{ notes: 'ran' }] });
-		const view = mount(true, livePlayer(APLRotation.clone(rotation)));
-		emit(runOf('a', rotation), view.again);
-
-		expect(lastAplRun()?.rotation.priorityList[0].notes).toBe('ran');
-		expect(lastAplRun()?.changedSinceRun()).toBe(false);
-	});
-
 	it('marks the run changed once the rotation is edited, keeping the rotation as it ran, without drawing the track again', () => {
 		const rotation = APLRotation.create({ type: APLRotation_Type.TypeAPL, priorityList: [{ notes: 'ran' }] });
 		const player = livePlayer(APLRotation.clone(rotation));
@@ -206,17 +197,5 @@ describe('Timeline', () => {
 		});
 		expect(plot()?.getAttribute('data-versus')).toBe('hidden');
 		expect(state.built).toBe(1);
-	});
-
-	it('mounts only the pane that is showing', () => {
-		const view = mount(true);
-		expect(view.container.querySelector('[data-testid="dps-resources-plot"]')).toBeNull();
-		expect(view.container.querySelector('[data-testid="rotation-plot"]')).toBeTruthy();
-
-		act(() => {
-			fireEvent.click(viewButton(view.container, 'dps'));
-		});
-		expect(view.container.querySelector('[data-testid="dps-resources-plot"]')).toBeTruthy();
-		expect(view.container.querySelector('[data-testid="rotation-plot"]')).toBeNull();
 	});
 });

@@ -8,9 +8,9 @@
 
 ItemSparse Flags[4] bit 0x100 marks 165 weapons (81 one-hand, 84 two-hand), all of them caster weapons. Under the
 generator's min and max rounding, the shares reproduce the in-game damage range of all 165, including the four with a
-negative QualityModifier (Benediction and three AQ20 maces and swords). 29/39 of the two-hand table is 29/30 of the
-one-hand one. QualityModifier stays an additive per-second offset on top. Unflagged weapons are unaffected. Of the flagged
-weapons, the 160 the sim ships all match the in-game ranges after the change.
+negative QualityModifier. Those four are Benediction and three AQ20 maces and swords. 29/39 of the two-hand table is
+29/30 of the one-hand one. QualityModifier stays an additive per-second offset on top. Unflagged weapons are unaffected.
+Of the flagged weapons, the 160 the sim ships all match the in-game ranges after the change.
 
 | Item                          | Before the shares | In game and after |
 | ----------------------------- | ----------------- | ----------------- |

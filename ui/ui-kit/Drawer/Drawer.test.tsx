@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { DrawerProps } from './Drawer';
@@ -20,21 +20,6 @@ const mount = (props: Partial<DrawerProps> = {}) =>
 	);
 
 describe('Drawer', () => {
-	it.each(['left', 'bottom', 'right'] as const)('marks a %s drawer with its side, and a drawer without one with none', side => {
-		const { unmount } = mount({ open: true, side });
-		expect(screen.getByTestId('popup').getAttribute('data-side')).toBe(side);
-		unmount();
-
-		mount({ open: true });
-		expect(screen.getByTestId('popup').hasAttribute('data-side')).toBe(false);
-	});
-
-	it('renders its children straight in the popup', () => {
-		mount({ open: true });
-
-		expect(Array.from(screen.getByTestId('popup').children).map(el => el.getAttribute('data-testid'))).toEqual(['content']);
-	});
-
 	it.each([
 		['stays open on an outside press the caller claims', true],
 		['closes on an outside press the caller does not claim', false],

@@ -67,7 +67,7 @@ func (warlock *Warlock) applyGrimReach() {
 }
 
 // Soul Harvest's talent states no proc, so the trigger is the kill Drain Soul's PROC_FLAG_KILL hears:
-// the raid's kill roll decides it. The buff spell states the 2/2 value; the talent's dummies price it at each
+// the raid's kill roll decides it. The buff spell states the 2/2 value, and the talent's dummies price it at each
 // rank.
 func (warlock *Warlock) applySoulHarvest() {
 	if warlock.Talents.SoulHarvest == 0 {
@@ -83,7 +83,7 @@ func (warlock *Warlock) applySoulHarvest() {
 		Name:     "Soul Harvest - Trigger",
 		Callback: core.CallbackOnKill,
 		ExtraCondition: func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
-			return warlock.DrainSoul.Dot(result.Target).IsActive()
+			return anyActiveOn(warlock.drainSouls, result.Target)
 		},
 		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			buff.Activate(sim)

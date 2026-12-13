@@ -3,45 +3,47 @@ import { PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { SavedTalents } from '@generated/proto/ui';
 import { Stats } from '@sim/proto/stats';
 
-import DefaultBuildJson from './builds/default.build.json';
+import DefaultsJson from './defaults.siml';
 
-// The spec's defaults, from the Default build.
-export const Defaults = PresetUtils.specDefaultsFromSettings(Spec.SpecEnhancementShaman, DefaultBuildJson);
+// The spec's defaults, from defaults.siml.
+export const Defaults = PresetUtils.specDefaultsFromSettings(Spec.SpecEnhancementShaman, DefaultsJson);
 
-export const ROTATION_PRESET_DEFAULT = PresetUtils.makePresetAPLRotation('Default', DefaultBuildJson.player.rotation);
+export const ROTATION_PRESET_DEFAULT = PresetUtils.makePresetAPLRotation('Default', DefaultsJson.player.rotation);
 
-export const DefaultGear = PresetUtils.makePresetGear('Default', DefaultBuildJson.player.equipment);
+export const DefaultGear = PresetUtils.makePresetGear('Default', DefaultsJson.player.equipment);
 
-export const DefaultBuild = PresetUtils.makePresetBuildFromJSON('Default', Spec.SpecEnhancementShaman, DefaultBuildJson, { gear: DefaultGear });
+export const DefaultBuild = PresetUtils.makePresetBuildFromSiml('Default', Spec.SpecEnhancementShaman, DefaultsJson, { gear: DefaultGear });
 
 export const StandardTalents = {
 	name: 'Standard',
 	data: SavedTalents.create({
-		talentsString: DefaultBuildJson.player.talentsString,
+		talentsString: DefaultsJson.player.talentsString,
 	}),
 };
 
-// Measured on the earlier Testing gear with the Standard talents over a three minute fight. The gear has 8.2% hit, so hit
-// is measured with 40 hit rating taken off, for its value below the 8% cap.
+// Measured on the Default build over a three minute fight. The gear sits at the 8% melee hit cap, where more hit adds
+// only spell hit, so hit is measured with 40 hit rating taken off, for its value below the cap.
 export const PreBiSEpWeights = PresetUtils.makePresetEpWeights(
 	'Pre-BiS',
 	Stats.fromMap(
 		{
 			[Stat.StatStrength]: 2.2,
-			[Stat.StatAgility]: 1.32,
-			[Stat.StatIntellect]: 1.99,
+			[Stat.StatAgility]: 1.54,
+			[Stat.StatIntellect]: 2.21,
+			[Stat.StatSpirit]: 0.28,
 			[Stat.StatAttackPower]: 1,
-			[Stat.StatHitRating]: 5.2,
-			[Stat.StatCritRating]: 2.42,
-			[Stat.StatHasteRating]: 2.81,
-			[Stat.StatExpertiseRating]: 3.5,
-			[Stat.StatArmorPenetration]: 0.37,
-			[Stat.StatSpellDamage]: 1.27,
-			[Stat.StatNatureDamage]: 0.72,
-			[Stat.StatSpellPiercing]: 2.52,
+			[Stat.StatHitRating]: 7.7,
+			[Stat.StatCritRating]: 2.91,
+			[Stat.StatHasteRating]: 2.52,
+			[Stat.StatExpertiseRating]: 5.02,
+			[Stat.StatArmorPenetration]: 0.39,
+			[Stat.StatSpellDamage]: 1.38,
+			[Stat.StatFireDamage]: 0.69,
+			[Stat.StatNatureDamage]: 0.69,
+			[Stat.StatSpellPiercing]: 3.09,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 14.18,
+			[PseudoStat.PseudoStatMainHandDps]: 14.44,
 		},
 	),
 );

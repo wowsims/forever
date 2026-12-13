@@ -82,6 +82,99 @@ func TestAttachMobTypeBonusStatsFollowsTheAura(t *testing.T) {
 	}
 }
 
+// Every bonus on one health percent adds up from that phase on, each percent starts with its own phase,
+// and a bonus taken away is gone.
+func TestStatsBelowHealthAddUpPerHealthPercent(t *testing.T) {
+	sim := executeTestSim(180, 0.2, 0.35, 1)
+	target := sim.Encounter.AllTargets[0]
+	player := &sim.Raid.Parties[0].Players[0].GetCharacter().Unit
+	table := player.AttackTables[target.UnitIndex]
+	swing := &Spell{Unit: player, SpellSchool: SpellSchoolPhysical, ProcMask: ProcMaskMeleeMHAuto}
+	shot := &Spell{Unit: player, SpellSchool: SpellSchoolPhysical, ProcMask: ProcMaskRangedAuto}
+	bolt := &Spell{Unit: player, SpellSchool: SpellSchoolFire, ProcMask: ProcMaskSpellDamage}
+	// Past the aura crit suppression, so every further point of crit counts in full.
+	player.stats[stats.PhysicalCritPercent] += 20
+	read := func() [7]float64 {
+		return [7]float64{
+			swing.MeleeAttackPower(&target.Unit), shot.RangedAttackPower(&target.Unit), swing.BonusDamage(table), bolt.BonusDamage(table),
+			swing.PhysicalCritChance(table) * 100, shot.PhysicalCritChance(table) * 100, bolt.SpellCritChance(&target.Unit) * 100,
+		}
+	}
+	base := read()
+	expect := func(when string, want [7]float64) {
+		t.Helper()
+		for i, got := range read() {
+			if !WithinToleranceFloat64(want[i], got-base[i], 1e-9) {
+				t.Errorf("%s: read %d gains %v, want %v", when, i, got-base[i], want[i])
+			}
+		}
+	}
+
+	player.addStatsBelowHealth(35, stats.Stats{stats.AttackPower: 10})
+	player.addStatsBelowHealth(25, stats.Stats{stats.AttackPower: 100, stats.RangedAttackPower: 50, stats.PhysicalCritPercent: 6, stats.SpellCritPercent: 5})
+	second := stats.Stats{stats.PhysicalDamage: 7, stats.SpellDamage: 30, stats.PhysicalCritPercent: 2, stats.RangedCritPercent: 1}
+	player.addStatsBelowHealth(25, second)
+
+	expect("above 35%", [7]float64{})
+	sim.advance(target.executeAt35)
+	expect("below 35%", [7]float64{10})
+	sim.advance(target.executeAt25)
+	expect("below 25%", [7]float64{110, 50, 7, 30, 8, 9, 5})
+	player.addStatsBelowHealth(25, second.Invert())
+	expect("below 25% with the second bonus gone", [7]float64{110, 50, 0, 0, 6, 6, 5})
+
+	heal := &Spell{Unit: player, SpellSchool: SpellSchoolHoly, ProcMask: ProcMaskSpellHealing}
+	player.SetCurrentHealthPercent(0.26)
+	above := heal.HealingCritChance(player)
+	player.SetCurrentHealthPercent(0.24)
+	if got := (heal.HealingCritChance(player) - above) * 100; !WithinToleranceFloat64(5, got, 1e-9) {
+		t.Errorf("a heal on a friendly unit below 25%% health gains %v crit, want 5", got)
+	}
+}
+
+func TestAttachStatsBelowHealthFollowsTheAura(t *testing.T) {
+	unit, below, above := newVersusTestUnit()
+	below.Defender.executePhase = 25
+	aura := unit.RegisterAura(Aura{Label: "Below Health", Duration: NeverExpires}).
+		AttachStatsBelowHealth(25, stats.Stats{stats.SpellCritPercent: 6})
+
+	aura.OnGain(aura, nil)
+	if low, high := below.statBelowHealth(stats.SpellCritPercent), above.statBelowHealth(stats.SpellCritPercent); low != 6 || high != 0 {
+		t.Errorf("spell crit %v below 25%% and %v above while up, want 6 and 0", low, high)
+	}
+	aura.OnExpire(aura, nil)
+	if got := below.statBelowHealth(stats.SpellCritPercent); got != 0 {
+		t.Errorf("spell crit %v below 25%% after expiry, want 0", got)
+	}
+}
+
+// A cleave adds the low-health share of the attack power its base damage read once, and only to the target
+// below the health percent, whichever target the base damage was read on.
+func TestCleaveReadingAStatTakesEachTargetsOwnLowHealthShare(t *testing.T) {
+	sim := executeTestSim(180, 0.2, 0.35, 2)
+	player := sim.Raid.Parties[0].Players[0].GetCharacter()
+	low, high := &sim.Encounter.AllTargets[0].Unit, &sim.Encounter.AllTargets[1].Unit
+	low.executePhase = 25
+	damage := map[*Unit]float64{}
+	spell := versusTestSpell(player, 101, SpellSchoolHoly, func(sim *Simulation, target *Unit, spell *Spell) {
+		read := StatRead{Stat: stats.AttackPower, PerPoint: 1.0 / 14}
+		for _, result := range spell.CalcCleaveDamageReading(sim, target, 2, attackPowerDamage(spell, target), read, spell.OutcomeAlwaysHitNoHitCounter) {
+			damage[result.Target] = result.Damage
+		}
+		spell.DealBatchedAoeDamage(sim)
+	})
+
+	spell.SkipCastAndApplyEffects(sim, low)
+	base := damage[low]
+	player.addStatsBelowHealth(25, stats.Stats{stats.AttackPower: 140})
+	for _, first := range []*Unit{low, high} {
+		spell.SkipCastAndApplyEffects(sim, first)
+		if !WithinToleranceFloat64(base+10, damage[low], 1e-9) || !WithinToleranceFloat64(base, damage[high], 1e-9) {
+			t.Errorf("read on %s: %v below 25%% and %v above, want %v and %v", first.Label, damage[low], damage[high], base+10, base)
+		}
+	}
+}
+
 type versusLogTest struct {
 	sim    *Simulation
 	unit   *Character
@@ -106,7 +199,7 @@ func versusLogTestOn(sim *Simulation, unit *Character) *versusLogTest {
 	return vt
 }
 
-// Deals 100 damage; the strike adds attack power to it, as a weapon strike does.
+// Deals 100 damage. The strike adds attack power to it, as a weapon strike does.
 func (vt *versusLogTest) deal(spell *Spell, outcome HitOutcome) {
 	baseDamage := 100.0
 	if spell == vt.strike {
@@ -522,6 +615,101 @@ func TestAreaHitsReadingAStatTakeEachTargetsOwnVersusShare(t *testing.T) {
 			}
 		}
 		vt.unit.AddMobTypeBonusStats(ActionID{SpellID: 22}, stats.Stats{stats.AttackPower: -81}, humanoid.MobType)
+	}
+}
+
+// An area past 20 targets deals each of them 20 / targets of its damage, the power its coefficient adds
+// included, taken before the outcome roll, so a crit doubles the capped amount, and its ticks take the
+// same. A hit on units the caller chose takes no cap unless the caller sets one, and a hit after the
+// area's takes none.
+func TestAreaHitsTakeTheAoECapBeforeTheOutcomeRoll(t *testing.T) {
+	type areaCalc func(sim *Simulation, spell *Spell, outcome OutcomeApplier) SpellResultSlice
+	area := func(sim *Simulation, spell *Spell, outcome OutcomeApplier) SpellResultSlice {
+		return spell.CalcAoeDamage(sim, 100, outcome)
+	}
+	onEach := func(sim *Simulation, spell *Spell, outcome OutcomeApplier) SpellResultSlice {
+		return spell.CalcDamageOnEach(sim, sim.Encounter.ActiveTargetUnits, outcome, func(*Simulation, *Spell) float64 { return 100 })
+	}
+	areaTick := func(sim *Simulation, spell *Spell, outcome OutcomeApplier) SpellResultSlice {
+		return spell.CalcPeriodicAoeDamage(sim, 100, outcome)
+	}
+	onEachCapped := func(sim *Simulation, spell *Spell, outcome OutcomeApplier) SpellResultSlice {
+		spell.CapAreaDamage(AOECapMultiplierOf(25))
+		defer spell.UncapAreaDamage()
+		return onEach(sim, spell, outcome)
+	}
+	areaConfig := func(calc areaCalc, targets int, atRoll, dealt *[]float64) SpellConfig {
+		return SpellConfig{
+			ActionID:         ActionID{SpellID: 101},
+			SpellSchool:      SpellSchoolHoly,
+			ProcMask:         ProcMaskSpellDamage,
+			DefenseType:      DefenseTypeMagic,
+			DamageMultiplier: 1,
+			ThreatMultiplier: 1,
+			BonusCoefficient: 1,
+			Dot: DotConfig{
+				IsAOE:            true,
+				Aura:             Aura{Label: "Area"},
+				NumberOfTicks:    1,
+				TickLength:       time.Second,
+				BonusCoefficient: 1,
+			},
+			ApplyEffects: func(sim *Simulation, target *Unit, spell *Spell) {
+				results := calc(sim, spell, func(_ *Simulation, result *SpellResult, _ *AttackTable) {
+					*atRoll = append(*atRoll, result.Damage)
+					result.Outcome = OutcomeCrit
+					result.Damage *= 2
+				})
+				for _, result := range results {
+					*dealt = append(*dealt, result.Damage)
+				}
+				if after := spell.CalcDamage(sim, target, 100, spell.OutcomeAlwaysHitNoHitCounter).Damage; after != 150 {
+					t.Errorf("a hit after the area's on %d targets deals %v, want the uncapped 150", targets, after)
+				}
+			},
+		}
+	}
+	damageOn := func(targets int, calc areaCalc) (atRoll, dealt []float64) {
+		request := fakeRageSimRequest()
+		for n := len(request.Encounter.Targets); n < targets; n++ {
+			request.Encounter.Targets = append(request.Encounter.Targets, &proto.Target{Name: fmt.Sprintf("target %d", n+1), Level: 63, MobType: proto.MobType_MobTypeHumanoid, SwingSpeed: 2})
+		}
+		var spell *Spell
+		sim, _, _ := setupFakeRageRotationFrom(request, func(unit *Character) {
+			spell = unit.RegisterSpell(areaConfig(calc, targets, &atRoll, &dealt))
+			spell.finalize()
+		})
+		spell.BonusBaseDamage = 50
+		spell.SkipCastAndApplyEffects(sim, sim.Encounter.ActiveTargetUnits[0])
+		return atRoll, dealt
+	}
+
+	uncapped, _ := damageOn(20, area)
+	if uncapped[0] != 150 {
+		t.Fatalf("an area on 20 targets rolls its outcome on %v, want the 100 base and the 50 its coefficient adds", uncapped[0])
+	}
+	for _, c := range []struct {
+		name    string
+		targets int
+		calc    areaCalc
+		share   float64
+	}{
+		{"an area on 20 targets", 20, area, 1},
+		{"an area on 21 targets", 21, area, 20.0 / 21},
+		{"an area on 40 targets", 40, area, 0.5},
+		{"an area's tick on 40 targets", 40, areaTick, 0.5},
+		{"a hit on 40 chosen units", 40, onEach, 1},
+		{"a hit on 40 chosen units capped for 25", 40, onEachCapped, 0.8},
+	} {
+		atRoll, dealt := damageOn(c.targets, c.calc)
+		if len(atRoll) != c.targets || len(dealt) != c.targets {
+			t.Fatalf("%s: %d rolls and %d hits, want %d of each", c.name, len(atRoll), len(dealt), c.targets)
+		}
+		for i := range atRoll {
+			if want := uncapped[0] * c.share; math.Abs(atRoll[i]-want) > 1e-9 || math.Abs(dealt[i]-2*want) > 1e-9 {
+				t.Errorf("%s: target %d rolls its outcome on %v and takes %v as a crit, want %v and %v", c.name, i+1, atRoll[i], dealt[i], want, 2*want)
+			}
+		}
 	}
 }
 

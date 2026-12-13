@@ -7,8 +7,12 @@ export const DefaultOptions = RestorationShamanOptions.create({
 });
 
 export const DefaultConsumables = ConsumesSpec.create({
-	foodId: Consumables.SoaringPamplona.id,
+	flaskId: Consumables.FlaskOfDistilledWisdom.id,
+	foodId: Consumables.SagesTea.id,
+	mhImbueId: Consumables.LesserManaOil.id,
 	resourcePotId: Consumables.MajorManaPotion.id,
+	conjuredId: Consumables.DemonicRune.id,
+	elixirIds: [Consumables.GreaterClericsElixir.id, Consumables.ElixirOfTheOwl.id, Consumables.GreaterMagebloodElixir.id, Consumables.ElixirOfThePhalanx.id],
 });
 
 export const OtherDefaults = {

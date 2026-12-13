@@ -46,7 +46,7 @@ func TestEnchantProcRouting(t *testing.T) {
 		{7940, "Grand Crusader: the same shape as Crusader", []want{{1231124, false, spelldata.ReasonStatesNoRate}}},
 		{7210, "Dismantle: two auras, 100 beside 'sometimes' and a chance, both hitting mechanicals only", []want{
 			{435467, true, spelldata.ReasonStatesNoRate},
-			{442206, true, "mechanicals"},
+			{442206, true, ""},
 		}},
 		{7223, "Retricutioner: a damage shield, kept up as an equip aura", []want{{435901, false, ""}}},
 		{7941, "Grand Arcanist: spell power and healing register, the mana beside them is not a stat", []want{{1231152, false, ""}}},
@@ -187,7 +187,7 @@ func TestEnchantPercentStatBuffIsTheAppliedSpell(t *testing.T) {
 	}
 }
 
-// Recovery's equip aura 1248761 carries no description; its grant 1248760 reads "trigger Recovery when
+// Recovery's equip aura 1248761 carries no description. Its grant 1248760 reads "trigger Recovery when
 // you are Parried or Dodged", and the routing casts the E_HEAL_PCT heal 1248759 it applies.
 func TestRecoveryHealsOnTheWearersAttackDodgedOrParried(t *testing.T) {
 	withDBCInputs(t)

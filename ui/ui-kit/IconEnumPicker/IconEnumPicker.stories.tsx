@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { fn } from 'storybook/test';
 
 import { IconEnumPicker, type IconEnumPickerProps } from './IconEnumPicker';
+import { IconMenuCheckbox } from './IconMenuCheckbox';
 import { type IconEnumOption, IconEnumPickerDirection } from './types';
 
 const ICONS = 'https://wow.zamimg.com/images/wow/icons/large';
@@ -40,6 +41,22 @@ const IconEnumPickerStory = ({ value: initialValue, onChange, ...props }: IconEn
 				setValue(next);
 				onChange(next);
 			}}
+		/>
+	);
+};
+
+// The last two flasks show only with the footer's toggle on, as a caller's "show all" row brings back what it hides.
+const ShowAllStory = ({ options, ...props }: IconEnumPickerProps<number>) => {
+	const [all, setAll] = useState(false);
+	return (
+		<IconEnumPickerStory
+			{...props}
+			options={options.map(option => (option.value > 2 ? { ...option, hidden: !all } : option))}
+			footer={
+				<IconMenuCheckbox checked={all} onCheckedChange={setAll}>
+					Show all flasks
+				</IconMenuCheckbox>
+			}
 		/>
 	);
 };
@@ -93,3 +110,6 @@ export const OverwrittenOptions: Story = {
 		),
 	},
 };
+
+/** Open the menu: the footer spans the columns, and its toggle shows the hidden flasks without closing the menu. */
+export const WithFooter: Story = { args: { numColumns: 2 }, render: args => <ShowAllStory {...args} /> };

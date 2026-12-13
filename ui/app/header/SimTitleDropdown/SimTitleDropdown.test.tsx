@@ -20,16 +20,6 @@ const openRoot = () => {
 };
 
 describe('SimTitleDropdown', () => {
-	it('lists every class as a submenu menuitem', () => {
-		openRoot();
-
-		const rows = classRows();
-		expect(rows).toHaveLength(PlayerClasses.naturalOrder.length);
-		expect(rows.map(row => row.getAttribute('role'))).toEqual(rows.map(() => 'menuitem'));
-		expect(rows.map(row => row.getAttribute('aria-haspopup'))).toEqual(rows.map(() => 'menu'));
-		expect(within(screen.getAllByTestId('sim-title-popup')[0]).getAllByRole('menuitem')).toHaveLength(PlayerClasses.naturalOrder.length);
-	});
-
 	it('opens a class row onto that class’s spec links', () => {
 		openRoot();
 		const warrior = PlayerClasses.Warrior;

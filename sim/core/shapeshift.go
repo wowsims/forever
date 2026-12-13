@@ -63,7 +63,7 @@ func anyAuraActive(auras []*Aura) bool {
 // Whether the equipment meets the weapon and shield the requirement names, read at cast time so it
 // follows item swaps. Nil equipment, a unit that is not a player, meets neither.
 func (r *CastRequirement) equipped(equipment *Equipment) bool {
-	if r.Shield && (equipment == nil || equipment[proto.ItemSlot_ItemSlotOffHand].WeaponType != proto.WeaponType_WeaponTypeShield) {
+	if r.Shield && !equipment.offHandHoldsShield() {
 		return false
 	}
 	req := r.Weapon
@@ -88,7 +88,7 @@ func (r *CastRequirement) equipped(equipment *Equipment) bool {
 }
 
 // unshift: castable only once Unit.AutoUnshift has left the current form. A nil target, a weapon
-// swing's, skips the target's mob type and periodic ranks; a target of unknown mob type is in no
+// swing's, skips the target's mob type and periodic ranks. A target of unknown mob type is in no
 // mask and is refused.
 func (spell *Spell) castRequirementFailure(sim *Simulation, target *Unit) (reason string, unshift bool) {
 	r := &spell.CastRequirement

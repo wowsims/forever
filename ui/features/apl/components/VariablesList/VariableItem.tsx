@@ -46,7 +46,7 @@ export const VariableItem = ({ id, player, config, onCopy, onDelete }: VariableI
 				const current = latest.current.getValue(subject);
 				if (!current) return;
 				current.value = newValue;
-				// The variable list owns the array; writing through it is what notifies.
+				// The variable list owns the array. Writing through it is what notifies.
 				latest.current.setValue(subject, current);
 			},
 		};

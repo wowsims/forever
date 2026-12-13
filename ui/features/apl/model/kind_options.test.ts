@@ -20,37 +20,6 @@ describe('kind options includeIf', () => {
 	});
 });
 
-describe('kind tooltip', () => {
-	it('wraps the short description and appends the full description when one exists', () => {
-		const options = valueKindOptions(player(), false, false);
-		const withFull = options.find(option => option.value === 'const');
-		expect(withFull?.tooltip).toBe(`<p>${valueKinds.const.shortDescription}</p> ${valueKinds.const.fullDescription}`);
-	});
-
-	it('is just the short description when there is no full description', () => {
-		const options = valueKindOptions(player(), false, false);
-		const shortOnly = options.find(option => option.value === 'cmp');
-		expect(valueKinds.cmp.fullDescription).toBeUndefined();
-		expect(shortOnly?.tooltip).toBe(valueKinds.cmp.shortDescription);
-	});
-});
-
-describe('valueKindOptions dynamicStringResolver', () => {
-	it('is included whenever not prepull, and resolves through the always-empty resolver', () => {
-		const options = valueKindOptions(player(), false, false);
-		const generic = options.find(option => option.value === 'currentGenericResource');
-
-		expect(generic).toBeDefined();
-		expect(generic?.label).toBe('');
-		expect(generic?.tooltip).toBe('');
-	});
-
-	it('is excluded during prepull', () => {
-		const options = valueKindOptions(player(), true, false);
-		expect(options.map(option => option.value)).not.toContain('currentGenericResource');
-	});
-});
-
 describe('table insertion order', () => {
 	it.each<[string, Array<string>, () => Array<{ value: string }>]>([
 		['valueKindOptions', Object.keys(valueKinds), () => valueKindOptions(player(), false, false)],

@@ -20,8 +20,8 @@ import (
 // store's roots. They are kept apart from the class roots: they are the items spell data group and the
 // universe the proc audit asks its question over.
 //
-// The hand-kept extra spells are not here: they are added while the store is rendered; see
-// withExtraIDs.
+// The hand-kept extra spells are not here: they are added while the store is rendered (see
+// withExtraIDs).
 func gearRoots(db *sql.DB, t *spellTables) (gear []int32, err error) {
 	for _, source := range []struct {
 		name  string

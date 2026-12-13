@@ -5,6 +5,6 @@
 - Pull request: #335
 - Evidence: not needed: a sim design choice
 
-A survival cooldown that adds no damage or mana has `DisableAutocast` set unless the character sits in a raid Tanks
-slot, so Autocast Other Cooldowns uses it only at a cooldown timing; defensive on-use buffs count as Survival and MP5 or
-Spirit ones as Mana; explicit APL casts are unaffected.
+Unless the character sits in a raid Tanks slot, a survival cooldown that adds no damage or mana has `DisableAutocast`
+set. The flag makes Autocast Other Cooldowns use the cooldown only at a cooldown timing. Defensive on-use buffs count
+as Survival, and MP5 or Spirit ones as Mana. Explicit APL casts are unaffected.

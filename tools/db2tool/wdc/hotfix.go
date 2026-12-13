@@ -25,7 +25,7 @@ import (
 const hotfixMagic = "XFTH"
 
 // HotfixEntry is one XFTH v9 record: the HotfixEntryV9 header plus its data
-// blob. DataSize always equals len(Data) after parsing; it is kept explicit
+// blob. DataSize always equals len(Data) after parsing. It is kept explicit
 // because it is part of the Combine dedup identity.
 type HotfixEntry struct {
 	RegionID  int32
@@ -70,7 +70,7 @@ type HotfixReader struct {
 }
 
 // ReadHotfixFile parses one DBCache-format file. Only XFTH version 9 is
-// supported; older versions fail loud.
+// supported. Older versions fail loud.
 func ReadHotfixFile(path string) (*HotfixReader, error) {
 	buf, err := os.ReadFile(path)
 	if err != nil {
@@ -133,7 +133,7 @@ func parseHotfix(buf []byte) (*HotfixReader, error) {
 }
 
 // Combine merges another reader into this one: other's records are appended
-// in order unless an identical record is already present. Readers for a
+// in order, unless an identical record is already present. Readers for a
 // different build are ignored.
 func (h *HotfixReader) Combine(other *HotfixReader) {
 	if other.BuildID != h.BuildID {
@@ -152,7 +152,7 @@ func (h *HotfixReader) Combine(other *HotfixReader) {
 	}
 }
 
-// The highest server push among the records, the hotfix level the reader brings; 0 when it holds
+// The highest server push among the records, the hotfix level the reader brings, or 0 if it holds
 // none. Push -1 marks a row the game cached on demand, and ids from 0x01000000 up are synthetic ones
 // given to on-demand rows, so neither counts.
 func (h *HotfixReader) HighestPush() int32 {
@@ -182,7 +182,8 @@ func OrderHotfixReaders(readers map[uint32]*HotfixReader, build uint32, carry bo
 	return carried, own, newer
 }
 
-// Whether version, the .dbd block of the extracted build, also lists hotfixBuild; the .dbd lists each build in one block only.
+// Whether version, the .dbd block of the extracted build, also lists hotfixBuild. The .dbd lists each build in one
+// block only.
 func hotfixLayoutMatches(version dbd.VersionDefinitions, hotfixBuild uint32) bool {
 	return slices.ContainsFunc(version.Builds, func(b dbd.Build) bool { return b.Build == hotfixBuild })
 }
@@ -210,7 +211,7 @@ func CombineHotfixFiles(files []string) (map[uint32]*HotfixReader, error) {
 // LoadHotfixCaches scans for cache files: if cachesDir exists, every *.bin
 // under it (recursively) loads first, then every file named DBCache.bin
 // anywhere under baseDir (skipped when baseDir is empty, as in CDN mode).
-// Finding no cache file is not an error; a malformed or unsupported-version
+// Finding no cache file is not an error. A malformed or unsupported-version
 // file fails loud. Files are visited in WalkDir's deterministic lexical
 // order.
 //
@@ -261,7 +262,7 @@ func LoadHotfixCaches(cachesDir, baseDir string) (map[uint32]*HotfixReader, erro
 }
 
 // SStrHash is the Blizzard SStrHash variant DBCache table hashes use.
-// Callers hash the UPPERCASED table name; the result equals the table's WDC5
+// Callers hash the UPPERCASED table name. The result equals the table's WDC5
 // header TableHash.
 func SStrHash(s string) uint32 {
 	sHashtable := [16]uint32{
@@ -285,11 +286,11 @@ func SStrHash(s string) uint32 {
 // place. Records apply in a stable ascending-PushId sort (file/combine
 // insertion order preserved within a PushId). An Add
 // (IsValid && DataSize > 0) replaces or inserts the whole row decoded from
-// the blob; otherwise the row is deleted when shouldDelete. Rows come back
-// out in ascending-ID order, the order the sqlite inserts expect. A reader
-// of another build applies nothing when version does not list its build,
-// and reports layoutSkipped when it holds records for t; applied reports
-// whether any record applied.
+// the blob. Otherwise, if shouldDelete, the row is deleted. Rows come back
+// out in ascending-ID order, the order the sqlite inserts expect. If version
+// does not list the reader's build, a reader of another build applies nothing
+// and reports layoutSkipped if it holds records for t. The applied result
+// reports whether any record applied.
 func (h *HotfixReader) ApplyHotfixes(t *Table, def dbd.DBDefinition, version dbd.VersionDefinitions, buildNumber uint32, decoded *Decoded) (applied, layoutSkipped bool, err error) {
 	var recs []*HotfixEntry
 	for i := range h.records {
@@ -358,7 +359,7 @@ func (h *HotfixReader) ApplyHotfixes(t *Table, def dbd.DBDefinition, version dbd
 // decodeHotfixRow decodes one hotfix data blob. Hotfix blobs are NOT
 // bitpacked: fields are byte-aligned little-endian values in definition
 // order, at their DBD-declared widths, with strings inline null-terminated.
-// The non-inline ID is absent from the blob and comes from RecordId; a
+// The non-inline ID is absent from the blob and comes from RecordId. A
 // non-inline relation IS in the blob at its DBD-declared type, then
 // converted to int.
 func decodeHotfixRow(t *Table, plans []fieldPlan, rec *HotfixEntry) ([]any, error) {
@@ -369,7 +370,7 @@ func decodeHotfixRow(t *Table, plans []fieldPlan, rec *HotfixEntry) ([]any, erro
 		p := &plans[i]
 
 		// The record ID replaces the field for a non-inline DBD id, and for
-		// the id field when the table's Index flag is set.
+		// the id field if the table's Index flag is set.
 		if p.isNonInlineID || (t.Flags&flagIndex != 0 && i == int(t.IdFieldIndex)) {
 			values[i] = int64(rec.RecordID)
 			continue

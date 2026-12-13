@@ -23,7 +23,7 @@ func init() {
 func TestFeralCat(t *testing.T) {
 	core.RunTestSuite(t, t.Name(), core.FullCharacterTestSuiteGenerator([]core.CharacterSuiteConfig{{
 		Class: proto.Class_ClassDruid, Race: proto.Race_RaceNightElf,
-		GearSet:     core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "default"),
+		GearSet:     core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "cat"),
 		Talents:     DefaultTalents,
 		SpecOptions: core.SpecOptionsCombo{Label: "Standard", SpecOptions: DefaultSpecOptions},
 		OtherSpecOptions: []core.SpecOptionsCombo{
@@ -56,7 +56,7 @@ func BenchmarkSimulate(b *testing.B) {
 				Class:         proto.Class_ClassDruid,
 				Race:          proto.Race_RaceNightElf,
 				TalentsString: DefaultTalents,
-				Equipment:     core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "default").GearSet,
+				Equipment:     core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "cat").GearSet,
 				Consumables:   DefaultConsumables,
 				Spec:          DefaultSpecOptions,
 				Rotation:      core.GetAplRotation("../../../ui/specs/druid/feralcat/apls", "adaptive").Rotation,
@@ -106,7 +106,7 @@ func TestAvailableThistleTeaRequiresSelection(t *testing.T) {
 				Raid: core.SinglePlayerRaidProto(&proto.Player{
 					Class: proto.Class_ClassDruid, Race: proto.Race_RaceNightElf,
 					TalentsString: DefaultTalents, Spec: DefaultSpecOptions, Consumables: consumables,
-					Equipment: core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "default").GearSet,
+					Equipment: core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "cat").GearSet,
 					Rotation:  core.GetAplRotation("../../../ui/specs/druid/feralcat/apls", "adaptive").Rotation,
 				}, nil, nil, nil),
 				Encounter:  &proto.Encounter{Duration: 180, Targets: []*proto.Target{core.NewDefaultTarget()}},

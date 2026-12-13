@@ -11,7 +11,7 @@ func (druid *Druid) registerPounceSpell() {
 
 	// Natural Instinct's mask covers the bleed 9826's class flags, so its crit ticks take the talent's crit
 	// damage.
-	// Genesis' class flags cover the bleed 9826's, so the bleed takes Genesis.
+	// Genesis' class flags cover the bleed 9826's, so the bleed takes Genesis (EV-0036).
 	bleedConfig := spelldata.SpellConfig(&druid.Unit, bleedRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.Proc())
 	bleedTick := bleedRank.PeriodicDamageEffect()
 	bleedConfig.Dot = spelldata.DotConfig(bleedRank, bleedTick)

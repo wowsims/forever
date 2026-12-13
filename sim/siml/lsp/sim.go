@@ -158,7 +158,7 @@ func unsaved(path, text string) bool {
 }
 
 // The result as `wowsimcli siml sim` writes it, with baseline (saved or HEAD) and the difference added to a
-// compare's; an error when the sim did not run.
+// compare's. It returns an error when the sim did not run.
 func simResult(raw json.RawMessage, baseline string) (any, *ResponseError) {
 	var result map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &result); err != nil {

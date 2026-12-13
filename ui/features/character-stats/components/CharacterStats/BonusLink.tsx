@@ -5,7 +5,7 @@ import { type ReactNode, useCallback, useId, useRef, useState } from 'react';
 
 export interface BonusLinkProps {
 	label: string;
-	/** The popover's field; `onCommit` closes the popover. */
+	/** The popover's field, where `onCommit` closes the popover. */
 	picker: (onCommit: () => void) => ReactNode;
 }
 

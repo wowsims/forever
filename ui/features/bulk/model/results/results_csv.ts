@@ -14,8 +14,18 @@ import { settingsLabel } from '../builds/settings_entries';
 import { talentsLabel } from '../builds/talents';
 import { changedEnchantLabels } from './compare';
 import { formatBulkItemLabel } from './format';
+import { rowIterations } from './tie_chains';
 
 export const BULK_RESULTS_CSV_FILE_NAME = 'wowsims-batch-results.csv';
+
+// The typed name with ".csv" added once; a blank name, or one that is only the extension, takes the default name.
+export const bulkResultsCsvFileName = (typed: string): string => {
+	const stem = typed
+		.trim()
+		.replace(/\.csv$/i, '')
+		.trim();
+	return stem ? `${stem}.csv` : BULK_RESULTS_CSV_FILE_NAME;
+};
 
 const COLUMNS = [
 	'encounter',
@@ -66,7 +76,7 @@ export const bulkResultsCsv = (entries: readonly BulkEncounterResults[]): string
 				index + 1, // The current gear's row takes a rank like any other.
 				result.gear.equals(currentGear) ? 'yes' : '',
 				avg,
-				stDevToConf95(result.dpsMetrics.stdev, iterations),
+				stDevToConf95(result.dpsMetrics.stdev, rowIterations(result, iterations)),
 				diff,
 				diffPct,
 				csvText(talentsLabel(result.talents)),
@@ -76,7 +86,7 @@ export const bulkResultsCsv = (entries: readonly BulkEncounterResults[]): string
 				changedEnchantLabels(result).join('; '),
 				csvText(rotationLabel(result.rotation)),
 				result.settings ? csvText(settingsLabel(result.settings)) : '',
-				// The name the user gave the row's bundle; the columns before it name its parts either way.
+				// The name the user gave the row's bundle. The columns before it name its parts either way.
 				csvText(result.gearSetup?.bundle ?? ''),
 				...slots.flatMap(slot => slotCells(result.gear.getEquippedItem(slot))),
 			];

@@ -7,12 +7,19 @@
 - Date: 2026-11-13
 - Pull request: #985
 
-Procs over the weapon's landed hits, white swings and specials alike, at its 3.7 speed, as the other measured rows count.
-Only fights where CombatantInfo shows the sword in the main hand count. Extra-attack swings proc it (10 of the 224 procs
-in these reports), so runs with extra attacks are left out. Within the three runs kept, haste is cut as well: no hit made
-while an attack speed aura is up on the wielder (Seal of the Crusader, +40%, is on all three), and no white swing that
-came sooner than 3.6 s after the one before, nor a proc from one, since seal casts reset the swing timer with no extra
-attack event and two swings can land 13 ms apart. Every white swing left is 3.67 s to 3.71 s after the last.
+Count the procs over the weapon's landed hits, white swings and specials alike, at its 3.7 speed. The other measured
+rows count the same way.
+
+Count only fights where CombatantInfo shows the sword in the main hand. Extra-attack swings proc it (10 of the 224 procs
+in these reports). Leave out runs with extra attacks.
+
+Within the three runs kept, cut the haste as well:
+
+- Leave out each hit made while an attack speed aura is up on the wielder. Seal of the Crusader, +40%, is on all three.
+- Leave out each white swing that came sooner than 3.6 s after the one before, and any proc from it. Seal casts reset
+  the swing timer with no extra attack event, so two swings can land 13 ms apart.
+
+Every white swing left is 3.67 s to 3.71 s after the last.
 
 Every wielder found:
 
@@ -37,5 +44,8 @@ After the cuts:
 | Third run  | 29            | 603        | 29 / 658            | 4.41%   | 0.71                |
 | Together   |               |            | 91 / 2333           | 3.90%   | 0.63 (0.50 to 0.76) |
 
-White swings alone read 0.68 (39 / 926) and Holy Strike, seal and judgement hits 0.58 (50 / 1407); seal procs and
-judgements roll it (Judgement of Command 13, Seal of Command 12). The row takes 0.6.
+- White swings alone: 0.68 (39 / 926).
+- Holy Strike, seal and judgement hits: 0.58 (50 / 1407). Seal procs and judgements roll the sword: Judgement of Command
+  13, Seal of Command 12.
+
+The row takes 0.6.

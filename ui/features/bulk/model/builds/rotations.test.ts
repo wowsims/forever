@@ -5,7 +5,7 @@ import type { IndividualSimHost } from '@sim/sim_host';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { describe, expect, it, vi } from 'vitest';
 
-import { bulkRotationEntries, pickableBulkRotations, rotationLabel } from './rotations';
+import { bulkRotationEntries, pickableBulkRotations } from './rotations';
 
 vi.mock('@i18n/config', () => ({
 	default: { t: (key: string) => key },
@@ -65,12 +65,5 @@ describe('pickableBulkRotations', () => {
 
 		expect(entries.map(e => e.name)).toEqual(['Single target', 'Mine']);
 		expect(APLRotation.equals(entries[1].rotation, rotation('mine'))).toBe(true);
-	});
-});
-
-describe('labels', () => {
-	it('labels the current rotation and names every other one', () => {
-		expect(rotationLabel({ isCurrent: true, name: '' })).toBe('bulk_tab.results.current_rotation');
-		expect(rotationLabel({ isCurrent: false, name: 'Mine' })).toBe('Mine');
 	});
 });

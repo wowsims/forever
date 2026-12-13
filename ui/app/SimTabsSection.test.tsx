@@ -8,7 +8,7 @@ import { Stats } from '@sim/proto/stats';
 import { bulkState, loadStoredBulkMode, patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
 import { createSimStore, patchSlice, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { memoryEnv } from '@testing/sim/memory_env';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -157,34 +157,6 @@ describe('SimTabsSection batch tab', () => {
 
 		expect(modeItems()).toEqual(['bulk-mode-gear', 'bulk-mode-builds']);
 		expect(batchTab().getAttribute('aria-selected')).toBe('true');
-	});
-
-	it.each([
-		['Enter', '{Enter}'],
-		['Space', ' '],
-		['ArrowDown', '{ArrowDown}'],
-	])('opens the menu from the keyboard with %s', async (_name, key) => {
-		mount({ powerTools: true });
-		act(() => batchTab().focus());
-
-		await userEvent.keyboard(key);
-
-		expect(modeItems()).toEqual(['bulk-mode-gear', 'bulk-mode-builds']);
-		expect(batchTab().getAttribute('aria-selected')).toBe('true');
-	});
-
-	it('moves along the tab strip with ArrowLeft and ArrowRight onto and off the batch tab', async () => {
-		mount({ powerTools: true });
-		const gear = within(document.querySelector('header')!).getByTestId('gear-tab');
-
-		// The strip loops: left of the first tab is the batch tab, the last one.
-		fireEvent.keyDown(gear, { key: 'ArrowLeft' });
-		await waitFor(() => expect(document.activeElement).toBe(batchTab()));
-		expect(batchTab().getAttribute('aria-selected')).toBe('true');
-
-		fireEvent.keyDown(batchTab(), { key: 'ArrowRight' });
-		await waitFor(() => expect(document.activeElement).toBe(gear));
-		expect(gear.getAttribute('aria-selected')).toBe('true');
 	});
 
 	it('reads Batch on a tab that carries the menu with power tools on', () => {

@@ -215,7 +215,7 @@ type placed struct {
 }
 
 // The message fields a section source's path of JSON names reads from IndividualSimSettings, "*" being the spec's
-// field; false when the path names the spec and there is none.
+// field. The bool is false when the path names the spec and there is none.
 func (ix *schemaIndex) specPath(path []string, spec *SpecInfo) ([]protoreflect.FieldDescriptor, bool) {
 	m := ix.messages[settingsName]
 	out := make([]protoreflect.FieldDescriptor, 0, len(path))

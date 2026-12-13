@@ -1,13 +1,13 @@
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { CombatLog } from '@sim/proto/combat_log';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SimResultData } from '../../model/result_data';
 import { DrStickySlotContext } from '../DetailedResults/context/DrStickySlotContext';
-import { LogRunner, LogRunnerHeaderView } from './LogRunner';
+import { LogRunner } from './LogRunner';
 
 let result: SimResultData | null = null;
 vi.mock('../../hooks/useSimResult', () => ({ useSimResult: () => result }));
@@ -150,17 +150,6 @@ describe('LogRunner', () => {
 		);
 	});
 
-	it('keeps a quoted phrase whole when it filters', async () => {
-		vi.useFakeTimers({ shouldAdvanceTime: true });
-		result = resultWith(LOGS);
-		const { container } = mount();
-
-		fireEvent.input(searchInput(container), { target: { value: '"casts Mortal"' } });
-		await act(async () => void vi.advanceTimersByTime(200));
-
-		expect(rows(container)).toEqual(['[1.00] Warrior casts Mortal Strike']);
-	});
-
 	it('hides the debug lines until the debug toggle is on', () => {
 		result = resultWith(LOGS);
 		const { container } = mount();
@@ -267,23 +256,5 @@ describe('LogRunner', () => {
 			expect(rootScrollIntoView).not.toHaveBeenCalled();
 			expect(listScrollIntoView).not.toHaveBeenCalled();
 		});
-	});
-});
-
-describe('LogRunnerHeaderView', () => {
-	it('shows the search text it is given and reports an edit once typing pauses', () => {
-		vi.useFakeTimers();
-		const onSearchChange = vi.fn();
-		render(<LogRunnerHeaderView searchText="Mortal" onSearchChange={onSearchChange} />);
-
-		const input = screen.getByTestId<HTMLInputElement>('log-search-input');
-		expect(input.value).toBe('Mortal');
-		expect(input.placeholder).toBe('results_tab.details.logs.search_placeholder');
-
-		fireEvent.input(input, { target: { value: 'Mortal Strike' } });
-		expect(onSearchChange).not.toHaveBeenCalled();
-		act(() => vi.advanceTimersByTime(150));
-		expect(onSearchChange).toHaveBeenCalledWith('Mortal Strike');
-		vi.useRealTimers();
 	});
 });

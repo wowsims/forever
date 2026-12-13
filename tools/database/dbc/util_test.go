@@ -64,7 +64,7 @@ func TestParseItemFlagsFactionRestriction(t *testing.T) {
 	}
 }
 
-// Bit n-1 is class n; bits of classes no player can be (6, 10, 12-15) drop out.
+// Bit n-1 is class n. Bits of classes no player can be (6, 10, 12-15) drop out.
 func TestGetClassesFromClassMask(t *testing.T) {
 	for _, tc := range []struct {
 		mask int

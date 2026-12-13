@@ -11,7 +11,7 @@ func (druid *Druid) registerGrowlSpell() {
 	})
 }
 
-// A taunt castable from an APL. applyEffects rolls its hit; the taunt itself is not modelled.
+// A taunt castable from an APL. applyEffects rolls its hit. The taunt itself is not modelled.
 func (druid *Druid) registerBearUtility(rank *spelldata.Spell, applyEffects core.ApplySpellResults) *DruidSpell {
 	config := spelldata.SpellConfig(&druid.Unit, rank)
 	config.Flags |= core.SpellFlagAPL

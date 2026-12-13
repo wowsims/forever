@@ -38,8 +38,28 @@
 			@apply border-x-0;
 		}
 
+		&[data-variant='muted'] > * > .ui-table-row {
+			@apply border-b-0;
+
+			> :is(.ui-table-cell, .ui-table-header-cell) {
+				@apply border-x-0;
+			}
+		}
+
+		&[data-variant='muted'] > tbody > .ui-table-row {
+			@apply border-t border-solid border-t-border-muted;
+		}
+
 		&[data-size='sm'] {
 			@apply text-sm;
+		}
+
+		&[data-size='xs'] {
+			@apply text-xs;
+
+			> thead > .ui-table-row > .ui-table-header-cell {
+				@apply text-2xs font-normal text-muted;
+			}
 		}
 
 		&[data-flush] > * > .ui-table-row > :is(.ui-table-cell, .ui-table-header-cell) {

@@ -7,7 +7,7 @@ import (
 
 // Attaches to a charged buff the listener that uses its charges, as the buff spell states it, and
 // returns that listener. A cast uses one charge however many targets it hits. The spells that
-// use one are the ones the buff's proc effect names; a buff whose proc effect names none states them
+// use one are the ones the buff's proc effect names. A buff whose proc effect names none states them
 // on its spell modifiers instead, and the charge goes to the spells the buff modifies. An option that
 // sets the trigger to CallbackOnCastComplete uses the charge as the cast completes, once its hits
 // have rolled, so no spell landing after it takes the charge.

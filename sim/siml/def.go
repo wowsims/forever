@@ -206,7 +206,7 @@ func (t *typer) checkDefsUsed() {
 	}
 }
 
-// Reads what follows as d's value at the call c, so a diagnostic in it moves to the call; gives what ends the call.
+// Reads what follows as d's value at the call c, so a diagnostic in it moves to the call. Gives what ends the call.
 func (t *typer) callSite(d *defStmt, c *callNode) func() {
 	t.site = &expansion{def: d, from: t.defs.from[d], call: c.span, outer: t.site}
 	return func() { t.site = t.site.outer }
@@ -258,9 +258,9 @@ func (t *typer) expand(c *callNode, d *defStmt) *proto.APLValue {
 }
 
 // What a bare call of a def with no parameters stands for where a name goes, a spell's or an aura's (SPEC.md §6.10):
-// the def's value, read as if written at the call, and what ends the call. ok is false when n is no such call; value is
-// nil when the def takes parameters, def-arity, calls itself, which checkDefCycles reports, or expands one call too
-// many.
+// the def's value, read as if written at the call, and what ends the call. ok is false when n is no such call,
+// and value is nil when the def takes parameters, def-arity, calls itself, which checkDefCycles reports, or expands one
+// call too many.
 func (t *typer) named(n node) (value node, done func(), ok bool) {
 	c, isCall := n.(*callNode)
 	if !isCall || c.args != nil {
@@ -281,7 +281,7 @@ func (t *typer) named(n node) (value node, done func(), ok bool) {
 	return d.value, t.callSite(d, c), true
 }
 
-// Counts the call c as expanded; false, and parse at c, past maxExpansions.
+// Counts the call c as expanded. Past maxExpansions it gives false and reports parse at c.
 func (t *typer) expands(c *callNode) bool {
 	if t.defs.count++; t.defs.count > maxExpansions {
 		t.report("parse", fmt.Sprintf("the defs expand past %d calls", maxExpansions), c.span)
@@ -291,7 +291,7 @@ func (t *typer) expands(c *callNode) bool {
 }
 
 // n with each parameter replaced by its argument, in a ref, unit, operand or argument position. A unit written before
-// a dot takes a unit word only; false, and wrong-type, when its argument is something else.
+// a dot takes a unit word only. If its argument is something else, it gives false and reports wrong-type.
 func (t *typer) substitute(n node, args map[string]node) (node, bool) {
 	ok := true
 	unit := func(u name) name {
@@ -404,7 +404,7 @@ func (f *typedFile) importDefs() {
 			}
 		}
 		take(f.used[use], f.usedPaths[use])
-		// A used file with an error is reported at its use line alone (SPEC.md §9); its defs still read, so its calls do.
+		// A used file with an error is reported at its use line alone (SPEC.md §9). Its defs still read, so its calls do.
 		if len(clashes) > 0 && !hasError(f.used[use].diags) {
 			t.report("duplicate-def", "the def "+strings.Join(clashes, "; the def "), use.path.span)
 		}

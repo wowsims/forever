@@ -37,8 +37,8 @@ The full test log was kept in a write-up outside the repository.
 - Pull request: #473
 
 At 0 spell power the weapon part, 665/100 x speed x hand, matches every weapon, crits included. A hit rounds to the
-integer either side of its value and a crit doubles the unrounded value before rounding, so each set of hits and crits at
-50 spell power bounds the weapon's value and with it the coefficient.
+integer either side of its value, and a crit doubles the unrounded value before rounding.
+So each set of hits and crits at 50 spell power bounds the weapon's value and with it the coefficient.
 
 | Weapon           | Hand | Speed | Base  | Hits at 0 SP | Crits at 0 SP | Hits at 50 SP | Crits at 50 SP | Value      | Coefficient    |
 | ---------------- | ---- | ----- | ----- | ------------ | ------------- | ------------- | -------------- | ---------- | -------------- |
@@ -48,11 +48,11 @@ integer either side of its value and a crit doubles the unrounded value before r
 | Espadon          | 2H   | 2.90  | 23.14 | 23, 24       | 46, 47        | 29            | 58, 59         | 29 to 29.5 | 0.117 to 0.127 |
 | Corpsemaker      | 2H   | 3.80  | 30.32 | 30, 31       | 60, 61        | 36, 37        | 72, 73         | 36 to 36.5 | 0.114 to 0.124 |
 
-All three one-handers fit a single value from 0.095 to 0.101, and 0.10 sits in that range. One coefficient holds from 1.8
-to 2.8: it does not grow with speed and does not take the fast weapon penalty. The 2.2 and 2.8 one-handers gain the same
-5 damage from 50 spell power. With 0.0765 the Stock Shortsword would hit for about 13.6 and the Cutlass for about 16.3,
-where they hit for 14 to 15 and 17 to 18. The two-handers overlap from 0.117 to 0.124, so 0.12 holds there at both
-speeds. Below 1.8 speed the coefficient is not measured.
+All three one-handers fit a single value from 0.095 to 0.101, and 0.10 sits in that range. One coefficient holds from
+1.8 to 2.8. The coefficient does not grow with speed and does not take the fast weapon penalty. The 2.2 and 2.8
+one-handers gain the same 5 damage from 50 spell power. With 0.0765 the Stock Shortsword would hit for about 13.6 and
+the Cutlass for about 16.3. They hit for 14 to 15 and 17 to 18. The two-handers overlap from 0.117 to 0.124, so
+0.12 holds there at both speeds. Below 1.8 speed the coefficient is not measured.
 
 ## Count of the 2026-11-05 to 2026-11-26 reports
 
@@ -73,35 +73,41 @@ speeds. Below 1.8 speed the coefficient is not measured.
 
 ### Method
 
-A report states neither the paladin's level nor their spell power, so the count keeps the hits where both can be read
-some other way.
+A report states neither the paladin's level nor their spell power, so keep the hits where both can be read some other
+way.
 
-- Level: a Judgement of Righteousness hit rolls its row's damage at the caster's level. The range of a wearer's
-  judgements cuts their hits into stretches of one level, and the judgements' mean picks the level: it has to sit
-  within 3 standard errors of that level's roll and over 4 from every other level's. The seal's hits never choose the
-  level.
-- Spell power, first sample: wearers whose gear holds no spell damage and no Holy damage. Second sample: wearers whose
-  gear holds 3 to 129 spell power in the sim's item database (4 to 84 under 2.0 speed). A piece the database lacks
-  counts as none, and a wearer is left out when the game files row of such a piece, or of an enchant or random suffix on
-  it, carries spell damage or a caster weapon flag. Their hits lose 0.1 times the gear's spell power (0.12 on a
-  two-hander) and their judgements 0.429 times it; a segment whose judgements then sit over 3 standard errors off the
-  level's roll is dropped, since they show spell power the gear does not.
-- Left out: wearers with a point in Vengeance or Champion of the Light, hits on a target that holds Judgement of the
-  Crusader, hits resisted, absorbed or blocked in part, hits whose amount differs from the unmitigated amount, and
-  fights another report already holds.
-- A segment is one wearer with one main hand, one rank, one level and one gear state, 30 hits or more. A hit logs the
-  integer on either side of its value and a crit the integer on either side of twice it, so a segment in one state shows
-  two adjacent amounts. A segment with over 3 % of its hits elsewhere is dropped. In a kept segment the hits off the
-  pair leave the value and the hit count (22 hits in 12 segments under 2.0 speed), and a crit counts from one under
-  twice the lower amount to three over it.
-- A segment's factor is its value times 100 over (M x per hit number x speed). The value is the summed amounts over the
-  count of hits plus twice the count of crits, the per hit number is the judgement dummy's at the level read, and M is 1
-  plus 0.03 for each point in Improved Seals. A segment over 2.5 % from its speed's median is dropped, 6 of 47 under 2.0
-  speed: a level read one off moves the factor 3 to 7 %. Two of the six sit further out than any level allows, 1.956 at
-  1.9 and 0.683 at 1.7.
-- A speed's factor is the one that fits its segments' hits best, each amount scored as the split it is: a hit of value
-  v logs the higher integer with chance frac(v). The interval is where the log-likelihood falls 2 under the best, and
-  the shapes are scored the same way over every segment under 2.0 speed.
+- Level: a Judgement of Righteousness hit rolls its row's damage at the caster's level.
+  Cut a wearer's hits into stretches of one level by the range of their judgements.
+  Pick the level by the judgements' mean. The mean has to sit within 3 standard errors of that level's roll and over 4
+  from every other level's. Never choose the level from the seal's hits.
+- Spell power, first sample: wearers whose gear holds no spell damage and no Holy damage.
+- Spell power, second sample: wearers whose gear holds 3 to 129 spell power in the sim's item database (4 to 84 under
+  2.0 speed).
+- Count a piece the database lacks as none. Leave out a wearer when the game files row of such a piece carries spell
+  damage. Do the same for a caster weapon flag. The same holds for the row of an enchant or random suffix on the piece.
+- Take 0.1 times the gear's spell power (0.12 on a two-hander) off a wearer's hits. Take 0.429 times it off their
+  judgements. Then drop a segment whose judgements sit over 3 standard errors off the level's roll. Such a segment shows
+  spell power the gear does not.
+- Left out:
+    - wearers with a point in Vengeance or Champion of the Light
+    - hits on a target that holds Judgement of the Crusader
+    - hits resisted, absorbed or blocked in part
+    - hits whose amount differs from the unmitigated amount
+    - fights another report already holds
+- A segment is one wearer with one main hand, one rank, one level and one gear state, 30 hits or more.
+- A hit logs the integer on either side of its value, and a crit logs the integer on either side of twice it.
+  So a segment in one state shows two adjacent amounts.
+- Drop a segment with over 3 % of its hits elsewhere. Leave the hits off the pair out of a kept segment's value and hit
+  count. They are 22 hits in 12 segments under 2.0 speed. In a kept segment, count a crit from one under twice the lower
+  amount to three over it.
+- Compute a segment's factor as its value times 100 over (M x per hit number x speed). The value is the summed amounts
+  over the count of hits plus twice the count of crits. The per hit number is the judgement dummy's at the level read. M
+  is 1 plus 0.03 for each point in Improved Seals.
+- Drop a segment over 2.5 % from its speed's median, 6 of 47 under 2.0 speed. A level read one off moves the factor 3 to
+  7 %. Two of the six sit further out than any level allows, 1.956 at 1.9 and 0.683 at 1.7.
+- Take a speed's factor as the one that fits its segments' hits best. Score each amount as the split it is: a hit of
+  value v logs the higher integer with chance frac(v). Set the interval where the log-likelihood falls 2 under the best.
+  Score the shapes the same way over every segment under 2.0 speed.
 
 ### Factor per speed
 
@@ -112,15 +118,23 @@ some other way.
 | 1.8   | 0.8135 | 0.8065 to 0.8200 |        2 |       1 |   352 | none             | 0.816                       |
 | 1.9   | 0.8340 | 0.8325 to 0.8355 |       12 |      10 | 1,059 | none             | 0.833                       |
 
-With the second sample added, 1.6 reads 0.7815 (7 segments, 748 hits), 1.8 reads 0.8140 (0.8080 to 0.8200, 3 segments,
-410 hits) and 1.9 reads 0.8325 (0.8315 to 0.8330, 27 segments, 2,876 hits). Under 2.0 speed the count holds 41 segments
-from 36 wearers in 37 reports, 4,601 hits.
+With the second sample added:
 
-Controls, weighted means per speed over both samples: one-handers from 2.0 to 2.9 speed read 0.848 to 0.854 (340
-segments, 255 wearers, 37,190 hits; 2.0 to 2.7 scored as above gives 0.849), and two-handers from 2.3 to 3.8 speed read
-1.198 to 1.203 (326 segments, 234 wearers, 27,839 hits). Cut at 2026-11-07 04:43, 2026-11-13 01:36, 2026-11-13 18:41
-and 2026-11-20 18:23 UTC, the one-handers read 0.8492, 0.8504, 0.8489, 0.8485 and 0.8507 and the two-handers 1.2005,
-1.1991, 1.2001, 1.2012 and 1.2005, each weighted by hits.
+- 1.6 reads 0.7815 (7 segments, 748 hits).
+- 1.8 reads 0.8140 (0.8080 to 0.8200, 3 segments, 410 hits).
+- 1.9 reads 0.8325 (0.8315 to 0.8330, 27 segments, 2,876 hits).
+
+Under 2.0 speed the count holds 41 segments from 36 wearers in 37 reports, 4,601 hits.
+
+Controls, weighted means per speed over both samples:
+
+- One-handers from 2.0 to 2.9 speed read 0.848 to 0.854 (340 segments, 255 wearers, 37,190 hits, and 2.0 to 2.7 scored
+  as above gives 0.849).
+- Two-handers from 2.3 to 3.8 speed read 1.198 to 1.203 (326 segments, 234 wearers, 27,839 hits).
+
+Cut at 2026-11-07 04:43, 2026-11-13 01:36, 2026-11-13 18:41 and 2026-11-20 18:23 UTC and weighted by hits, the
+one-handers read 0.8492, 0.8504, 0.8489, 0.8485 and 0.8507. The two-handers read 1.2005, 1.1991, 1.2001, 1.2012 and
+1.2005 at the same cuts, weighted the same way.
 
 ### Shape
 
@@ -135,20 +149,23 @@ Log-likelihood of each shape over the segments under 2.0 speed, less that of the
 | 0.85 - (2.0 - speed) / 6                |                             +22.3 |                      +22.7 |
 | 0.85 x (speed / 2)^0.385                |                             +22.9 |                      +23.3 |
 
-The slope a of 0.85 - a x (2.0 - speed) fits at 0.170 (95 %: 0.165 to 0.177) without gear spell power and at 0.173
-(0.168 to 0.178) over both samples; 0.2 sits 6.8 and 7.1 standard deviations off. The two Mace segments at 1.9 read
-0.845 and 0.854, and without them the slope is 0.172 (0.166 to 0.179) and 0.174 (0.169 to 0.179).
+The slope a of 0.85 - a x (2.0 - speed) fits at 0.170 (95 %: 0.165 to 0.177) without gear spell power. Over both samples
+it fits at 0.173 (0.168 to 0.178). The value 0.2 sits 6.8 and 7.1 standard deviations off. The two Mace segments at 1.9
+read 0.845 and 0.854, and without them the slope is 0.172 (0.166 to 0.179) and 0.174 (0.169 to 0.179).
 
 What the count leaves open:
 
 - The straight line and the power law fit equally well from 1.6 speed up. At 1.5 they read 0.765 and 0.761.
 - Under 1.6 speed nothing is measured. The reports hold 15,500 hits with a 1.5 weapon, 14 of them from a wearer with no
-  gear spell power, and the rest form no segment: gear with a random suffix the item database does not price, over 150
-  spell power, judgements that show spell power the gear does not, a state that changes inside the stretch, or a target
-  that holds Judgement of the Crusader.
-- 1.7 comes from the second sample alone: the first sample's one 1.7 segment (Thief's Blade, rank 3, 54 hits,
+  gear spell power. The rest form no segment, for one of these causes:
+    - gear with a random suffix the item database does not price
+    - over 150 spell power
+    - judgements that show spell power the gear does not
+    - a state that changes inside the stretch
+    - a target that holds Judgement of the Crusader
+- 1.7 comes from the second sample alone. The first sample's one 1.7 segment (Thief's Blade, rank 3, 54 hits,
   gQwb8cW2zfvCdXZT/1) reads 0.683 and falls to the 2.5 % cut. So 1.7 rests on the 0.1 coefficient, which is measured
-  from 1.8 up. Priced with the spell power its judgements read in place of the gear's, it is 0.796.
+  from 1.8 up. Priced with the spell power its judgements read in place of the gear's, the 1.7 reading is 0.796.
 - 1.8 without gear spell power is one wearer, and 1.6 without it is one weapon at rank 2, 3.97 a hit. The Crescent of
   Forlorn Spirits segment (rank 4, 6 spell power) reads 0.7804.
 
@@ -156,8 +173,8 @@ What the count leaves open:
 
 Level is the one the judgements pick, where a rank's last level (16, 24, 32, 40, 48) stands for that level or higher.
 Seals is the points in Improved Seals, and Hits and Crits list each amount with its count. A hit amount off the
-segment's pair is listed and left out of its factor; the XZqD3fHLhnpT9RCG pair is 5 and 6. The factor of a segment with
-gear spell power has 0.1 times it taken out. Fights are the ones that hold the segment's hits.
+segment's pair is listed and left out of its factor. The XZqD3fHLhnpT9RCG pair is 5 and 6. For a segment with gear spell
+power, the factor has 0.1 times it taken out. Fights are the ones that hold the segment's hits.
 
 | Speed | Weapon                       | Rank | Level | Seals | Gear SP | Hits                               | Crits                            | Factor | Report and fights                  |
 | ----- | ---------------------------- | ---- | ----- | ----- | ------- | ---------------------------------- | -------------------------------- | ------ | ---------------------------------- |

@@ -108,6 +108,10 @@ func RegisterAllOnUseCds() {
 	// shared.NewSimpleStatActive(277559) // Shen'dralar Relic - https://www.wowhead.com/forever/spell=1302359
 	// unsupported: 1302833 deals no damage and heals no one (A_MOD_SPEED_ALWAYS, E_DUMMY, E_FORCE_CAST)
 	// shared.NewSimpleStatActive(277844) // Mirage Mirror - https://www.wowhead.com/forever/spell=1302833
+	// unsupported: 1307519 deals no damage and heals no one (A_PROC_TRIGGER_SPELL)
+	// shared.NewSimpleStatActive(278456) // Rootbinder's Boots - https://www.wowhead.com/forever/spell=1307519
+	// unsupported: 17330 deals no damage and heals no one (A_EFFECT_IMMUNITY, A_KEYBOUND_OVERRIDE)
+	// shared.NewSimpleStatActive(278939) // The Hanging Thread - https://www.wowhead.com/forever/spell=17330
 	// on use: 1309551 (A_MOD_DAMAGE_PERCENT_TAKEN, A_MOD_SPEED_ALWAYS)
 	// unsupported: effect 2 A_MOD_SPEED_ALWAYS misc 0 is not parsed on the wearer
 	// shared.NewSpellDataAuraOnUse(280074) // Scalding Flamehoof - https://www.wowhead.com/forever/spell=1309551
@@ -231,6 +235,8 @@ func RegisterAllOnUseCds() {
 	shared.NewSpellDataAuraOnUse(272440) // Defender's Grip Stabilizer - https://www.wowhead.com/forever/spell=1291105
 	// on use: 1293820 (A_MOD_DODGE_PERCENT)
 	shared.NewSpellDataAuraOnUse(274386) // Toy Soldier - https://www.wowhead.com/forever/spell=1293820
+	// on use: 1308118 (A_MOD_HEALING)
+	shared.NewSpellDataAuraOnUse(278208) // Seed of Eternity - https://www.wowhead.com/forever/spell=1308118
 	// on use: 1315844 (A_MOD_DODGE_PERCENT)
 	shared.NewSpellDataAuraOnUse(280060) // Lucky Shovelnose Tuft - https://www.wowhead.com/forever/spell=1315844
 
@@ -250,6 +256,8 @@ func RegisterAllOnUseCds() {
 	shared.NewSpellDataPeriodicDamageOnUse(14134) // Cloak of Fire - https://www.wowhead.com/forever/spell=18364
 	// on use: 26789 (E_SCHOOL_DAMAGE)
 	shared.NewSpellDataDamageOnUse(21891) // Shard of the Fallen Star - https://www.wowhead.com/forever/spell=26789
+	// on use: 443265 (A_PERIODIC_DAMAGE); not simulated: E_TRIGGER_SPELL
+	shared.NewSpellDataDamageOnUse(219345) // Infernal Lasso - https://www.wowhead.com/forever/spell=443265
 	// on use: 1295039 (E_SCHOOL_DAMAGE, A_PERIODIC_DAMAGE, E_NONE)
 	shared.NewSpellDataDamageOnUse(274609) // Serpentbane Crown - https://www.wowhead.com/forever/spell=1295039
 	// on use: 1295270 (E_SCHOOL_DAMAGE, E_NONE); not simulated: E_NONE
@@ -337,10 +345,10 @@ func RegisterAllOnUseCds() {
 	// https://www.wowhead.com/forever/spell=9515
 	// Not simulated: Ornate Mithril Boots: "Immune Root" (9774) - ignored aura type 77
 	// https://www.wowhead.com/forever/spell=9774
-	// Not simulated: Glimmering Mithril Insignia: "Fearless" (12733) - ignored aura type 77
-	// https://www.wowhead.com/forever/spell=12733
 	// Not simulated: Stealthblade: "Stealth" (1300180) - ignored aura type 16
 	// https://www.wowhead.com/forever/spell=1300180
+	// Not simulated: Gnomish Battle Chicken: "Gnomish Battle Chicken" (23133) - summons 13166 by script
+	// https://www.wowhead.com/forever/spell=23133
 	// Not simulated: Book of the Dead: "Summon Skeleton" (17490) - ignored effect type 28
 	// https://www.wowhead.com/forever/spell=17490
 	// Not simulated: Cannonball Runner: "Summon Scarlet Cannon" (6251) - ignored effect type 28
@@ -351,6 +359,8 @@ func RegisterAllOnUseCds() {
 	// https://www.wowhead.com/forever/spell=18308
 	// Not simulated: Arcanite Dragonling: "Arcanite Dragonling" (19804) - ignored effect type 28
 	// https://www.wowhead.com/forever/spell=19804
+	// Not simulated: Ancient Cornerstone Grimoire: "Summon Skeleton" (17490) - ignored effect type 28
+	// https://www.wowhead.com/forever/spell=17490
 	// Not simulated: Insignia of the Horde: "Immune Root/Snare/Stun" (5579) - ignored aura type 77
 	// https://www.wowhead.com/forever/spell=5579
 	// Not simulated: Insignia of the Horde: "Immune Root/Snare/Stun" (5579) - ignored aura type 77
@@ -423,6 +433,8 @@ func RegisterAllOnUseCds() {
 	// https://www.wowhead.com/forever/spell=5579
 	// Not simulated: Traveler's Symbols: "Traveler's Mark" (1306267) - ignored effect type 28
 	// https://www.wowhead.com/forever/spell=1306267
+	// Not simulated: Deceit: "Deceit" (1305416) - ignored effect type 28
+	// https://www.wowhead.com/forever/spell=1305416
 	// Not simulated: SAF-T Emergency Ripper: Everlook: "Everlook Transporter" (23442) - ignored effect type 252
 	// https://www.wowhead.com/forever/spell=23442
 	// Not simulated: Defender of the Barkskin: "Defender of the Barkskin" (1294063) - ignored effect type 28
@@ -439,6 +451,10 @@ func RegisterAllOnUseCds() {
 	// https://www.wowhead.com/forever/spell=1297448
 	// Not simulated: Zarla's Snack Pouch: "Zarla's Snack Pouch" (1315190) - ignored effect type 28
 	// https://www.wowhead.com/forever/spell=1315190
+	// Not simulated: Old Gloomlurker Eye: "Old Gloomlurker Eye" (1307014) - ignored aura type 17
+	// https://www.wowhead.com/forever/spell=1307014
+	// Not simulated: Gift of Cenarius: "Gift of Cenarius" (1308250) - ignored aura type 56
+	// https://www.wowhead.com/forever/spell=1308250
 	// Not simulated: Sand-Covered Silk Sash: "Immune Root" (9774) - ignored aura type 77
 	// https://www.wowhead.com/forever/spell=9774
 
@@ -457,4 +473,5 @@ func RegisterAllOnUseCds() {
 
 	// Spirit
 	shared.NewSimpleStatActive(272439) // Serenity Field - https://www.wowhead.com/forever/spell=1291103
+	shared.NewSimpleStatActive(284042) // Eluvi'tor - https://www.wowhead.com/forever/spell=1321504
 }
