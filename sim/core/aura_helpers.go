@@ -731,8 +731,9 @@ func OncePerCast() (first func(sim *Simulation, spell *Spell) bool, reset func()
 	return first, reset
 }
 
-// The share of a proc's chance a spell keeps for its level: all of it down to 12 levels under the
-// caster, none from 32 levels under, and a straight line between (EV-0149).
+// The share a low spell rank keeps for its level: all of it down to 12 levels under the caster, none from 32
+// levels under, and a straight line between. A proc's chance takes it at the rank's SpellLevel (EV-0149), as does
+// Oath of Light's add (EV-0267); a priest heal's coefficient takes it at the rank's MaxLevel (EV-0243).
 func SpellLevelShare(casterLevel int32, spellLevel int32) float64 {
 	return max(0, min(1, float64(spellLevel+32-casterLevel)/20))
 }

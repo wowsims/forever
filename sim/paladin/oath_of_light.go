@@ -54,9 +54,3 @@ func (paladin *Paladin) registerOathOfLight() {
 func (paladin *Paladin) hasOathOfLight(target *core.Unit) bool {
 	return paladin.oathOfLight != nil && paladin.oathOfLight.auras.Get(target).IsActive()
 }
-
-// A lower rank of a heal gets the share clamp((spell level + 32 - caster level) / 20, 0, 1) of its
-// bonus (EV-0267).
-func (paladin *Paladin) oathOfLightShare(rank *spelldata.Spell) float64 {
-	return min(max(float64(int32(rank.SpellLevel)+32-paladin.Level)/20, 0), 1)
-}
