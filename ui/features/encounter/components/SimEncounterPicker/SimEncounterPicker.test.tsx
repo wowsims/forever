@@ -1,5 +1,5 @@
 import { APLRotation } from '@generated/proto/apl';
-import { Encounter, Target } from '@generated/proto/common';
+import { Encounter, HealingModel, Spec, Target } from '@generated/proto/common';
 import { SavedEncounter } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { renderWithHost } from '@testing/react';
@@ -32,14 +32,14 @@ beforeEach(() => window.localStorage.clear());
 
 const COUNCIL = encounter(90, 3);
 
-const renderPicker = async (ui: ReactElement = <SimEncounterPicker />) => {
+const renderPicker = async (ui: ReactElement = <SimEncounterPicker />, spec = Spec.SpecDpsWarrior) => {
 	window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ Council: SavedEncounter.toJson(SavedEncounter.create({ encounter: COUNCIL })) }));
 	const config = {
 		autoRotation: () => APLRotation.create(),
 		epStats: [],
-		presets: { epWeights: [], encounters: [{ name: 'Patchwerk', encounter: encounter(300) }] },
+		presets: { epWeights: [], encounters: [{ name: 'Patchwerk', encounter: encounter(300), healingModel: HealingModel.create({ hps: 1337 }) }] },
 	};
-	const { sim, host } = await makeIndividualSim({ config });
+	const { sim, host } = await makeIndividualSim({ spec, config });
 	renderWithHost(ui, { ...host, getSavedEncounterStorageKey: () => STORAGE_KEY } as unknown as Record<string, unknown>);
 	return sim;
 };
@@ -103,5 +103,24 @@ describe('SimEncounterPicker', () => {
 
 		act(() => sim.encounter.setDuration(240));
 		expect([trigger().textContent, marked()]).toEqual(['Custom', []]);
+	});
+
+	it("gives a picked preset's healing model to a tank", async () => {
+		const sim = await renderPicker(<SimEncounterPicker />, Spec.SpecProtectionWarrior);
+
+		await pick('Patchwerk');
+
+		expect(sim.encounter.getDuration()).toBe(300);
+		expect(sim.raid.getPlayer(0)!.getHealingModel().hps).toBe(1337);
+	});
+
+	it('leaves a player who is not a tank on their own healing model', async () => {
+		const sim = await renderPicker();
+		const before = sim.raid.getPlayer(0)!.getHealingModel();
+
+		await pick('Patchwerk');
+
+		expect(sim.encounter.getDuration()).toBe(300);
+		expect(sim.raid.getPlayer(0)!.getHealingModel()).toEqual(before);
 	});
 });

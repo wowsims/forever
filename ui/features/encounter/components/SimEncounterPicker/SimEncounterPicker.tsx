@@ -44,7 +44,7 @@ export const SimEncounterPicker = () => {
 			names={encounters.map(({ name }) => name)}
 			picked={encounters.findIndex(({ encounter }) => isLoadedEncounter(encounter, current))}
 			summary={formatEncounterSummary(current)}
-			onPick={index => loadEncounter(host, encounters[index].encounter)}
+			onPick={index => loadEncounter(host, encounters[index])}
 			renderOptionTooltip={({ value }) => {
 				const entry = encounters[value];
 				return entry && <ConnectedEncounterCard {...entry} />;

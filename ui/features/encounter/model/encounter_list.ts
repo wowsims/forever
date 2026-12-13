@@ -47,4 +47,12 @@ export const encounterContentKey = keyedOnce((encounter: Encounter) =>
 // Whether `encounter` is the one loaded: the sidebar picker names it and the Saved Encounters panel marks it.
 export const isLoadedEncounter = (encounter: Encounter, live: Encounter): boolean => encounterContentKey(encounter) === encounterContentKey(live);
 
-export const loadEncounter = ({ sim }: IndividualSimHost<any>, encounter: Encounter) => sim.encounter.fromProto(encounter);
+// A preset's healing model goes to a tank with it, as a database preset's does in the encounter picker.
+export const giveTankHealing = ({ player }: IndividualSimHost<any>, healingModel: HealingModel | undefined) => {
+	if (healingModel && player.playerSpec.isTankSpec) player.setHealingModel(healingModel);
+};
+
+export const loadEncounter = (host: IndividualSimHost<any>, { encounter, healingModel }: Pick<PickableEncounter, 'encounter' | 'healingModel'>) => {
+	host.sim.encounter.fromProto(encounter);
+	giveTankHealing(host, healingModel);
+};
