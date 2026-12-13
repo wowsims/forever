@@ -479,12 +479,6 @@ func (unit *Unit) NewGenericMetric(actionID ActionID) *ResourceMetrics {
 	return unit.Metrics.NewResourceMetrics(actionID, proto.ResourceType_ResourceTypeGenericResource)
 }
 
-// A spell split's entry in the unit's metrics, with the action ID it was looked up by.
-type splitMetricsEntry struct {
-	actionID ActionID
-	metrics  *ActionMetrics
-}
-
 // The entry a spell split's results add into, created with its ranges on first use. Nil when the unit has no targets.
 func (unitMetrics *UnitMetrics) spellActionMetrics(spell *Spell, actionID ActionID, spellMetrics []SpellMetrics, ranges []*hitRanges) *ActionMetrics {
 	actionMetrics, ok := unitMetrics.actions[actionID]

@@ -159,9 +159,9 @@ type Spell struct {
 	splitHitRanges [][]*hitRanges
 
 	SpellMetrics       []SpellMetrics
-	splitSpellMetrics  [][]SpellMetrics    // Used to split metrics by some condition.
-	splitActionMetrics []splitMetricsEntry // Each split's entry in the unit's metrics, looked up again when the split's action ID changes.
-	casts              int                 // Sum of casts on all targets, for efficient CPM calculation
+	splitSpellMetrics  [][]SpellMetrics // Used to split metrics by some condition.
+	splitActionMetrics []*ActionMetrics // Each split's entry in the unit's metrics, found on first use.
+	casts              int              // Sum of casts on all targets, for efficient CPM calculation
 
 	// Performs the actions of this spell.
 	ApplyEffects ApplySpellResults
@@ -677,17 +677,16 @@ func (spell *Spell) doneIteration() {
 
 func (spell *Spell) addSplitMetrics(split int, actionID ActionID, spellMetrics []SpellMetrics, ranges []*hitRanges) {
 	if spell.splitActionMetrics == nil {
-		spell.splitActionMetrics = make([]splitMetricsEntry, len(spell.splitSpellMetrics))
+		spell.splitActionMetrics = make([]*ActionMetrics, len(spell.splitSpellMetrics))
 	}
-	entry := &spell.splitActionMetrics[split]
-	if entry.metrics == nil || entry.actionID != actionID {
-		entry.actionID = actionID
-		entry.metrics = spell.Unit.Metrics.spellActionMetrics(spell, actionID, spellMetrics, ranges)
-		if entry.metrics == nil {
+	am := spell.splitActionMetrics[split]
+	if am == nil {
+		if am = spell.Unit.Metrics.spellActionMetrics(spell, actionID, spellMetrics, ranges); am == nil {
 			return
 		}
+		spell.splitActionMetrics[split] = am
 	}
-	spell.Unit.Metrics.addSpellMetrics(spell, entry.metrics, spellMetrics)
+	spell.Unit.Metrics.addSpellMetrics(spell, am, spellMetrics)
 }
 
 func (spell *Spell) rangesToRecord(target *Unit, value float64) *hitRanges {
