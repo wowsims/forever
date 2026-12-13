@@ -173,8 +173,8 @@ export interface ResourceLog extends BaseLog {
 	readonly valueAfter: number;
 	readonly isSpend: boolean;
 	readonly total: number;
-	// The stretch a mana or energy regen gain covers; null for every other line.
-	readonly regen: RegenStretch | null;
+	// The stretch a mana or energy regen gain covers.
+	readonly regen?: RegenStretch;
 }
 
 // The sim credits mana and energy regen for a whole stretch at once and logs it with the 100 ms ticks

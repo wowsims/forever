@@ -188,6 +188,8 @@ function buildResourceLog(log: PendingLog, match: RegExpExecArray): ResourceLog 
 	out.valueAfter = parseFloat(match[6]);
 	out.isSpend = match[1] == 'Spent';
 	out.total = match[8] !== undefined ? parseFloat(match[8]) : 0;
+	// Always assigned, including when undefined: the parity dump discovers fields with
+	// Object.keys, so the key must exist either way.
 	out.regen =
 		match[9] !== undefined
 			? {
@@ -197,9 +199,7 @@ function buildResourceLog(log: PendingLog, match: RegExpExecArray): ResourceLog 
 					ticks: parseInt(match[12]),
 					firstTick: parseFloat(match[13]),
 				}
-			: null;
-	// Always assigned, including when undefined: the parity dump discovers fields with
-	// Object.keys, so the key must exist either way.
+			: undefined;
 	return out;
 }
 
