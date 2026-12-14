@@ -10,7 +10,7 @@ import (
 //
 // Heals for 679 over 7 sec, more at first and less as it runs out.
 //
-// It heals the druid's party, pets included. Tick k of 7 heals the tick's amount plus (4 - k) sevenths
+// It heals the target's party, the players and pets that are present (partyOf). Tick k of 7 heals the tick's amount plus (4 - k) sevenths
 // of the tick's base, both under the tick's multipliers (EV-0274).
 func (druid *Druid) registerWildGrowth(_ int32, rank *spelldata.Spell) {
 	tick := rank.PeriodicEffect()
@@ -23,11 +23,28 @@ func (druid *Druid) registerWildGrowth(_ int32, rank *spelldata.Spell) {
 		step := (ticks+1)/2 - float64(dot.TickCount())
 		dot.Spell.CalcAndDealPeriodicHealing(sim, target, base*(1+step/ticks), dot.Spell.OutcomeTickHealingCrit)
 	}
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		for _, agent := range druid.Party.PlayersAndPets {
-			spell.Hot(&agent.GetCharacter().Unit).Apply(sim)
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		members := druid.partyOf(druid.healTarget(target))
+		druid.wildGrowthReach = int32(len(members))
+		for _, member := range members {
+			spell.Hot(member).Apply(sim)
 		}
 	}
 
 	druid.RegisterSpell(config)
+}
+
+// The members of the unit's party that a party heal reaches: the players and pets that are present.
+func (druid *Druid) partyOf(unit *core.Unit) []*core.Unit {
+	party := druid.Party
+	if agent := druid.Env.Raid.GetPlayerFromUnit(unit); agent != nil {
+		party = agent.GetCharacter().Party
+	}
+	members := make([]*core.Unit, 0, len(party.PlayersAndPets))
+	for _, agent := range party.PlayersAndPets {
+		if member := &agent.GetCharacter().Unit; member.IsEnabled() {
+			members = append(members, member)
+		}
+	}
+	return members
 }

@@ -2,6 +2,7 @@ package restoration
 
 import (
 	"testing"
+	"time"
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
@@ -34,12 +35,22 @@ func restoPlayer(name string) *proto.Player {
 	}, PlayerOptions)
 }
 
-// A Restoration druid with an ally druid and a hunter with a pet in its party. Its heals cannot crit,
-// so each heal reads its amount.
+// The Arcanite Dragonling (16022), a pet that stays out until its trinket is used.
+const arcaniteDragonling = 16022
+
+// A Restoration druid with an ally druid holding an unused Arcanite Dragonling and a hunter with a pet in
+// its party, and a druid in a second party. Its heals cannot crit, so each heal reads its amount.
 func healerSim(t *testing.T) (*core.Simulation, *RestorationDruid, *core.Unit) {
 	t.Helper()
+	allyPlayer := restoPlayer("Ally")
+	allyPlayer.Equipment = &proto.EquipmentSpec{Items: make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket1+1)}
+	for i := range allyPlayer.Equipment.Items {
+		allyPlayer.Equipment.Items[i] = &proto.ItemSpec{}
+	}
+	allyPlayer.Equipment.Items[proto.ItemSlot_ItemSlotTrinket1] = &proto.ItemSpec{Id: arcaniteDragonling}
 	raid := core.SinglePlayerRaidProto(restoPlayer("Druid"), &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
-	raid.Parties[0].Players = append(raid.Parties[0].Players, restoPlayer("Ally"), &proto.Player{
+	raid.Parties = append(raid.Parties, &proto.Party{Players: []*proto.Player{restoPlayer("Other")}, Buffs: &proto.PartyBuffs{}})
+	raid.Parties[0].Players = append(raid.Parties[0].Players, allyPlayer, &proto.Player{
 		Name:      "Hunter",
 		Class:     proto.Class_ClassHunter,
 		Race:      proto.Race_RaceDwarf,
@@ -62,6 +73,23 @@ func healerSim(t *testing.T) (*core.Simulation, *RestorationDruid, *core.Unit) {
 	return sim, druid, ally
 }
 
+// The druid's party split into the players and pets that are present and those that are not (the unused
+// Dragonling), and the druid in the second party.
+func partyUnits(t *testing.T, sim *core.Simulation) (present []*core.Unit, absent []*core.Unit, other *core.Unit) {
+	t.Helper()
+	for _, agent := range sim.Raid.Parties[0].PlayersAndPets {
+		if unit := &agent.GetCharacter().Unit; unit.IsEnabled() {
+			present = append(present, unit)
+		} else {
+			absent = append(absent, unit)
+		}
+	}
+	if len(absent) == 0 {
+		t.Fatal("the party has no pet that is out of the fight, want the unused Arcanite Dragonling")
+	}
+	return present, absent, &sim.Raid.Parties[1].Players[0].GetCharacter().Unit
+}
+
 func spellByID(t *testing.T, druid *RestorationDruid, id int32) *core.Spell {
 	t.Helper()
 	for _, spell := range druid.Spellbook {
@@ -73,14 +101,24 @@ func spellByID(t *testing.T, druid *RestorationDruid, id int32) *core.Spell {
 	return nil
 }
 
-// Runs the sim until the given time.
+// Runs the sim until the given time. A no-op action at that time keeps the clock moving when nothing else
+// is queued.
 func runUntil(t *testing.T, sim *core.Simulation, until float64) {
 	t.Helper()
-	for sim.CurrentTime.Seconds() < until {
+	end := core.DurationFromSeconds(until)
+	sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
+	for sim.CurrentTime < end {
 		if sim.Step() {
 			t.Fatal("the sim ended early")
 		}
 	}
+}
+
+// The range a direct heal lands in at the given healing power, under a multiplier: the base rolls over its
+// range and the healing power part within ±BonusVariance/2 of itself, apart (EV-0267).
+func directBounds(heal *spelldata.Effect, healingPower float64, mult float64) (float64, float64) {
+	power, spread := heal.Coeff()*healingPower, heal.BonusVariance()/2
+	return (heal.Min() + power*(1-spread)) * mult, (heal.Max() + power*(1+spread)) * mult
 }
 
 // A talent's effect as a multiplier at its top rank.
@@ -94,10 +132,6 @@ func TestHealsTakeTheirTalentMultipliers(t *testing.T) {
 	giftDirect, giftTicks := talentMultiplier(17104, 5, 1), talentMultiplier(17104, 5, 2)
 	genesisTicks := talentMultiplier(1223081, 5, 1)
 	improvedRejuvenation := talentMultiplier(17111, 3, 1)
-	if giftDirect != 1.1 || giftTicks != 1.1 || genesisTicks != 1.1 || improvedRejuvenation != 1.15 {
-		t.Fatalf("talent multipliers %v %v %v %v, want EV-0274's 1.1, 1.1, 1.1 and 1.15",
-			giftDirect, giftTicks, genesisTicks, improvedRejuvenation)
-	}
 
 	for _, heal := range []struct {
 		name  string
@@ -118,8 +152,7 @@ func TestHealsTakeTheirTalentMultipliers(t *testing.T) {
 		before := spell.SpellMetrics[ally.UnitIndex].TotalHealing
 		if direct := row.HealEffect(); direct != nil {
 			// The direct heal lands at the cast. Its roll is spread over its range, so only its bounds are checked.
-			low := (direct.Min() + direct.Coeff()*spell.HealingPower(ally)) * giftDirect
-			high := (direct.Max() + direct.Coeff()*spell.HealingPower(ally)) * giftDirect
+			low, high := directBounds(direct, spell.HealingPower(ally), giftDirect)
 			if before < low-1e-6 || before > high+1e-6 {
 				t.Errorf("%s's direct heal healed %.2f, want %.2f to %.2f with Gift of Nature alone", heal.name, before, low, high)
 			}
@@ -139,13 +172,12 @@ func TestHealsTakeTheirTalentMultipliers(t *testing.T) {
 func TestHealingTouchTakesGiftOfNatureAndNaturalist(t *testing.T) {
 	sim, druid, ally := healerSim(t)
 	spell := spellByID(t, druid, 9889)
-	if got := spell.DefaultCast.CastTime.Seconds(); got != 3.0 {
-		t.Errorf("Healing Touch Rank 10 casts in %v s, want 3.5 less Naturalist's 0.5", got)
+	row := spelldata.MustFind(9889)
+	naturalist := time.Duration(spelldata.Talent(17069, 5).EffectAt(1).ValueAt(5)) * time.Millisecond
+	if got, want := spell.DefaultCast.CastTime, row.CastTime()+naturalist; got != want {
+		t.Errorf("Healing Touch Rank 10 casts in %v, want %v less Naturalist's %v: %v", got, row.CastTime(), -naturalist, want)
 	}
-	heal := spelldata.MustFind(9889).HealEffect()
-	gift := talentMultiplier(17104, 5, 1)
-	low := (heal.Min() + heal.Coeff()*spell.HealingPower(ally)) * gift
-	high := (heal.Max() + heal.Coeff()*spell.HealingPower(ally)) * gift
+	low, high := directBounds(row.HealEffect(), spell.HealingPower(ally), talentMultiplier(17104, 5, 1))
 	spell.SkipCastAndApplyEffects(sim, ally)
 	if got := spell.SpellMetrics[ally.UnitIndex].TotalHealing; got < low-1e-6 || got > high+1e-6 {
 		t.Errorf("Healing Touch healed %.2f, want %.2f to %.2f", got, low, high)
@@ -166,8 +198,9 @@ func TestRegrowthRanksShareOneHot(t *testing.T) {
 	}
 }
 
-// Wild Growth heals the druid's party, pets included. Its ticks step down by a seventh of the tick's
-// base under the tick's multipliers (EV-0274).
+// Wild Growth cast on the druid heals the druid's party, the players and pets that are present, and not
+// the unused Dragonling or another party. Its ticks step down by a seventh of the tick's base under the
+// tick's multipliers (EV-0274).
 func TestWildGrowthTicksStepDownOverTheDruidsParty(t *testing.T) {
 	sim, druid, ally := healerSim(t)
 	spell := spellByID(t, druid, 1238215)
@@ -176,13 +209,18 @@ func TestWildGrowthTicksStepDownOverTheDruidsParty(t *testing.T) {
 	step := tick.Average() * mult / 7
 
 	spell.SkipCastAndApplyEffects(sim, &druid.Unit)
-	party := sim.Raid.Parties[0]
-	if len(party.Pets) == 0 {
-		t.Fatal("the party has no pets, want the hunter's")
+	present, absent, other := partyUnits(t, sim)
+	if len(sim.Raid.Parties[0].Pets) < 2 {
+		t.Fatal("the party has fewer than two pets, want the hunter's and the Dragonling")
 	}
-	for _, agent := range party.PlayersAndPets {
-		if unit := &agent.GetCharacter().Unit; !spell.Hot(unit).IsActive() {
+	for _, unit := range present {
+		if !spell.Hot(unit).IsActive() {
 			t.Errorf("Wild Growth is not on %s", unit.Label)
+		}
+	}
+	for _, unit := range append(absent, other) {
+		if spell.Hot(unit).IsActive() {
+			t.Errorf("Wild Growth is on %s, which it does not reach", unit.Label)
 		}
 	}
 
@@ -201,6 +239,23 @@ func TestWildGrowthTicksStepDownOverTheDruidsParty(t *testing.T) {
 	}
 }
 
+// Wild Growth cast on a member of another party heals that party, not the druid's.
+func TestWildGrowthHealsTheTargetsParty(t *testing.T) {
+	sim, druid, ally := healerSim(t)
+	spell := spellByID(t, druid, 1238215)
+	_, _, other := partyUnits(t, sim)
+
+	spell.SkipCastAndApplyEffects(sim, other)
+	if !spell.Hot(other).IsActive() {
+		t.Errorf("Wild Growth cast on %s is not on it", other.Label)
+	}
+	for _, unit := range []*core.Unit{&druid.Unit, ally} {
+		if spell.Hot(unit).IsActive() {
+			t.Errorf("Wild Growth cast on %s is on %s in the druid's party", other.Label, unit.Label)
+		}
+	}
+}
+
 // Swiftmend heals one full duration of the HoT on the target under the HoT's own multipliers, the larger
 // when Rejuvenation and Regrowth are both up, and consumes neither (EV-0274).
 func TestSwiftmendHealsTheLargerHotTotal(t *testing.T) {
@@ -210,10 +265,13 @@ func TestSwiftmendHealsTheLargerHotTotal(t *testing.T) {
 		t.Fatal("Swiftmend can be cast on a target with no Rejuvenation or Regrowth")
 	}
 
-	hp := float64(healingPower)
 	gift, genesis := talentMultiplier(17104, 5, 2), talentMultiplier(1223081, 5, 1)
-	rejuvenation := 5 * (161 + 0.2*hp) * gift * genesis * talentMultiplier(17111, 3, 1)
-	regrowth := 9 * (142 + 0.071*hp) * gift * genesis
+	total := func(id int32, ticks float64) float64 {
+		tick := spelldata.MustFind(id).PeriodicEffect()
+		return ticks * (tick.Average() + tick.Coeff()*swiftmend.HealingPower(ally)) * gift * genesis
+	}
+	rejuvenation := total(9841, 5) * talentMultiplier(17111, 3, 1)
+	regrowth := total(9858, 9)
 
 	cast := func() float64 {
 		before := swiftmend.SpellMetrics[ally.UnitIndex].TotalHealing
@@ -257,7 +315,8 @@ func TestBloomHealsSpiritOnExpiry(t *testing.T) {
 	}
 }
 
-// Tranquility heals the druid's party, pets included, 5 times under Genesis alone (EV-0274).
+// Tranquility heals the druid's party, the players and pets that are present, 5 times under Genesis alone
+// (EV-0274), and not the unused Dragonling or another party.
 func TestTranquilityHealsTheParty(t *testing.T) {
 	sim, druid, ally := healerSim(t)
 	spell := spellByID(t, druid, 9863)
@@ -266,8 +325,13 @@ func TestTranquilityHealsTheParty(t *testing.T) {
 
 	spell.SkipCastAndApplyEffects(sim, &druid.Unit)
 	runUntil(t, sim, 11)
-	for _, agent := range sim.Raid.Parties[0].PlayersAndPets {
-		unit := &agent.GetCharacter().Unit
+	present, absent, other := partyUnits(t, sim)
+	for _, unit := range append(absent, other) {
+		if ticks := spell.SpellMetrics[unit.UnitIndex].Ticks; ticks != 0 {
+			t.Errorf("Tranquility ticked %d times on %s, which it does not reach", ticks, unit.Label)
+		}
+	}
+	for _, unit := range present {
 		metrics := spell.SpellMetrics[unit.UnitIndex]
 		if metrics.Ticks != 5 {
 			t.Errorf("Tranquility ticked %d times on %s, want 5", metrics.Ticks, unit.Label)

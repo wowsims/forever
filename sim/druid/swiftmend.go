@@ -27,8 +27,6 @@ func (druid *Druid) addHot(spell *DruidSpell, tick *spelldata.Effect) {
 func (druid *Druid) registerSwiftmend() {
 	config := spelldata.SpellConfig(&druid.Unit, spellData.Swiftmend.Highest(), spelldata.Magic(core.ProcMaskSpellHealing))
 	config.Flags |= core.SpellFlagIgnoreAttackerModifiers
-	config.BonusCoefficient = 0
-	config.DirectVariance = 0
 	config.ExtraCastCondition = func(_ *core.Simulation, target *core.Unit) bool {
 		return druid.swiftmendAmount(druid.healTarget(target)) > 0
 	}

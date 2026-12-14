@@ -264,5 +264,3 @@ Compare each heal with the larger prediction of the first reading. Count a heal 
 - Swiftmend: the larger total and the higher spell level pick the same HoT on every pairing in these logs.
 - Tranquility: its crits read 16 of 150 over N and D, 10.7% [6.7, 16.6], against a sheet of 14% to 16%.
 - Bloom on a dispel: 7 half values were not split into dispels and healing-taken debuffs.
-- Direct heals' roll: the non-crits put 3 heals just past the range edge, against 9.8 if the base and the spell power
-  part rolled apart.

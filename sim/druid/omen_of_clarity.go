@@ -72,7 +72,7 @@ func (druid *Druid) registerOmenOfClarity() {
 			case druid.InForm(Moonkin) && (spellData.Thorns.Contains(spell) || spellData.Innervate.Contains(spell)):
 				rolls = 1
 			case spellData.WildGrowth.Contains(spell):
-				rolls = int32(len(druid.Party.PlayersAndPets))
+				rolls = druid.wildGrowthReach
 			case isCastRolledHeal(spell):
 				rolls = 1
 			}

@@ -5,7 +5,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -91,6 +90,10 @@ type Druid struct {
 	// The Rejuvenation and Regrowth ranks, for Swiftmend and Bloom.
 	hots []druidHot
 
+	// The units the last Wild Growth reached, one Omen of Clarity roll each. ApplyEffects sets it before
+	// OnCastComplete reads it.
+	wildGrowthReach int32
+
 	// Stored Cat energy and the start of its regeneration interval outside Bear forms.
 	furorEnergyPerTick float64
 	furorStoredEnergy  float64
@@ -169,9 +172,7 @@ func (druid *Druid) RegisterBalanceSpells() {
 // share is measured (EV-0274).
 func (druid *Druid) RegisterHealingSpells() {
 	spellData.HealingTouch.Each(druid.registerHealingTouch)
-	spellData.Rejuvenation.Each(func(n int32, rank *spelldata.Spell) {
-		druid.Rejuvenation = druid.registerRejuvenation(n, rank)
-	})
+	spellData.Rejuvenation.Each(druid.registerRejuvenation)
 	spellData.Regrowth.Each(druid.registerRegrowth)
 	spellData.Tranquility.Each(druid.registerTranquility)
 	if druid.Talents.WildGrowth {

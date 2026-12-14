@@ -81,8 +81,8 @@ func (druid *Druid) applyReflection() {
 	druid.parseTalent(druid.Talents.Reflection, spellData.Reflection)
 }
 
-// Healing Touch's, Regrowth's and Swiftmend's direct heals, and the Rejuvenation, Regrowth and Wild
-// Growth ticks. Tranquility's ticks and Bloom are out of its reach (EV-0274).
+// Healing Touch's and Regrowth's direct heals, and the Rejuvenation, Regrowth and Wild Growth ticks.
+// Swiftmend, Tranquility's ticks and Bloom are out of its reach (EV-0274).
 func (druid *Druid) applyGiftOfNature() {
 	druid.parseTalent(druid.Talents.GiftOfNature, spellData.GiftOfNature)
 }

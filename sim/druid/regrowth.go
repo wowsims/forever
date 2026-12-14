@@ -11,7 +11,7 @@ import (
 // Heals a friendly target for 965 to 1077 and another 994 over 21 sec.
 //
 // The ranks share one HoT: a lower rank on a target with a higher rank's HoT lands its direct heal and
-// no HoT (EV-0274).
+// no HoT (EV-0274). The direct heal's base and its healing power part roll apart (EV-0267).
 func (druid *Druid) registerRegrowth(_ int32, rank *spelldata.Spell) {
 	heal := rank.HealEffect()
 	tick := rank.PeriodicEffect()
@@ -23,7 +23,7 @@ func (druid *Druid) registerRegrowth(_ int32, rank *spelldata.Spell) {
 	}
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		target = druid.healTarget(target)
-		spell.CalcAndDealHealing(sim, target, heal.Average(), spell.OutcomeHealingCrit)
+		spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeHealingCrit)
 		spell.Hot(target).Apply(sim)
 	}
 
