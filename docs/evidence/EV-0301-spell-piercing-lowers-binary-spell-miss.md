@@ -66,7 +66,8 @@ the sim's 8.15%.
 
 ## Target level (dungeons)
 
-Mages, binary rolls only, a free slope per level against three shapes fitted to all four levels at once:
+Mages, binary rolls only, a free slope per level against shapes fitted to all four levels at once. The level 63 rolls
+are Lord Valthalak's alone, so they share no roll with the raid bosses.
 
 | Level | Base miss | Binary rolls | Mean penetration | Free slope (% hit per point) | 1% of base miss per point |
 | ----- | --------: | -----------: | ---------------: | ---------------------------: | ------------------------: |
@@ -80,10 +81,12 @@ Mages, binary rolls only, a free slope per level against three shapes fitted to 
 | k × penetration                        |    0.136 |        −5222.0 |
 | k × penetration × base hit / 83%       |    0.120 |        −5254.1 |
 | k × penetration × base miss / 17%      |    0.170 |        −5182.7 |
+| k × penetration × √(base miss / 17%)   |    0.166 |        −5158.7 |
 | a free k per level (3 more parameters) |          |        −5143.3 |
 
-- The base miss shape fits best of the three and gives the same k at level 63 in the dungeons (Lord Valthalak, 0.170)
-  as on the raid bosses (0.174): 1% of the base miss per point.
-- At levels 60 to 62 the free slopes run above it, by up to 1.6% of hit at 19 penetration. Casters there mostly sit at
-  the hit cap, so the rolls are few.
+- The base miss shape gives k 0.170 over all four levels. The free slope at level 63 in the dungeons (0.166) and on the
+  raid bosses (0.174) both sit at 1% of the base miss per point.
+- At levels 60 to 62 the free slopes run about twice what the base miss shape gives (up to 1.6% more hit at 19
+  penetration). Casters there mostly sit at the hit cap, so the rolls are few.
+- The square root shape fits 24 points better than the base miss shape. No game rule is known for it.
 - Mages' single-effect spells fit −0.024 to 0.014 per point at every level.
