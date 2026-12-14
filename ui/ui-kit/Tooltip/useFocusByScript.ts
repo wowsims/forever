@@ -1,22 +1,24 @@
 import { useCallback, useEffect, useRef } from 'react';
 
+const NAVIGATION_KEY = /^(Tab|Arrow|Home|End)/;
+
 /**
- * Whether the current event is a focus Tab did not bring, such as a dialog taking focus as it opens or handing it back as
+ * Whether the current event is a focus no navigation key brought, such as a dialog taking focus as it opens or handing it back as
  * it closes. A tooltip opened by one would show with the pointer elsewhere and stay until the focus moves.
  */
 export const useFocusByScript = (enabled: boolean): (() => boolean) => {
 	const byScript = useRef(false);
 	useEffect(() => {
 		if (!enabled) return;
-		let tabbing = false;
+		let navigating = false;
 		const onKeyDown = (event: KeyboardEvent) => {
-			tabbing = event.key === 'Tab';
+			navigating = NAVIGATION_KEY.test(event.key);
 		};
 		const onPointerDown = () => {
-			tabbing = false;
+			navigating = false;
 		};
 		const onFocusIn = () => {
-			byScript.current = !tabbing;
+			byScript.current = !navigating;
 			setTimeout(() => {
 				byScript.current = false;
 			});

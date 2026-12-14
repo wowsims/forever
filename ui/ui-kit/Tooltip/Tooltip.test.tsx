@@ -53,6 +53,13 @@ describe('Tooltip carriesLink', () => {
 		expect(await screen.findByText(/Tooltip of second/)).toBeTruthy();
 	});
 
+	it('opens on the focus an arrow key moves, as in a menu', async () => {
+		render(<Linked />);
+		fireEvent.keyDown(document.body, { key: 'ArrowDown' });
+		act(() => screen.getByText('first').focus());
+		expect(await screen.findByText(/Tooltip of first/)).toBeTruthy();
+	});
+
 	it('switches to the next anchor the pointer moves onto', async () => {
 		render(<Linked />);
 		fireEvent.mouseOver(screen.getByText('first'));
