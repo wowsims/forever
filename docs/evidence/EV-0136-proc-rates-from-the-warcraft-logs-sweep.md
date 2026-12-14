@@ -1906,8 +1906,8 @@ Observed: the window that covers the Frostbolt's travel ends past 400 ms.
 - Specials: 4.577 [4.451, 4.689], 6,310 procs on 39,387 lone units, 275 wearers, on [-20, 380] ms. On the two longer
   windows they read 4.582 and 4.611. All three overlap the all-hits interval.
 - Dual-wield white swings, which set no rate: 4.001 [3.774, 4.190], 3,195 procs on 22,814 lone units, 120 wearers.
-- Killing blows: keeping a target's hits and procs in the 800 ms before it dies reads 4.646 [4.603, 4.686], 103,054
-  procs on 633,803 hits, which rounds to 4.65 as well.
+- Killing blows: keeping a target's hits and procs in the 800 ms before it dies reads 4.646 [4.603, 4.686]. That is
+  103,054 procs on 633,803 hits, which also rounds to 4.65.
 - Paladins: 63 paladins read 4.680 [4.617, 4.739]. The 214 other wearers read 4.630 [4.576, 4.682]. The intervals
   overlap, so paladins count.
 - Other items: Frost Tiger Blade and Winter's Bite also carry the proc spell, so only players whose gear shows the hammer
@@ -4079,12 +4079,11 @@ The count is EV-0177 §Method, run on these weapons.
 ## Count of the 2026-11-06 to 2026-11-22 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each section naming this count
-  lists, from every wearer stream on disk for its weapon; 3,714 reports in all for the count, 2,973 of them for these
-  weapons
+  lists, from every wearer stream on disk for its weapon; 3,714 reports in all for the count
 - Game build: 1.60.1.70790 to 1.60.1.71037 by report date (70862 from 2026-11-07 04:43 UTC, 70888 from 2026-11-10 15:11
   UTC in the US and 2026-11-11 02:19 UTC in the EU, 70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19 UTC,
-  71037 from 2026-11-20 18:23 UTC); 748 reports of the count start after hotfix push 114313 (2026-11-20 23:47 UTC), 533
-  of them for these weapons. The sim's database is 1.60.1.71037, push 114332; the hotfix each player ran is not recorded
+  71037 from 2026-11-20 18:23 UTC); 748 reports of the count start after hotfix push 114313 (2026-11-20 23:47 UTC).
+  The sim's database is 1.60.1.71037, push 114332; the hotfix each player ran is not recorded
 - Date: 2026-11-06 to 2026-11-22
 - Pull request: #1180
 
@@ -4208,9 +4207,8 @@ from, capped at the spell's base cast time. Scripts and results in `forever-broo
 ## Count of the 2026-11-05 to 2026-12-08 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each section naming this count
-  lists, from every wearer stream on disk for the count's 34 items; 4,282 reports in all for the count, 1,271 of them
-  for these weapons. 143 of the count's streams do not read. 9 reports of these weapons have no start time in the
-  report index, so their sections' dates leave them out
+  lists, from every wearer stream on disk for the count's 34 items; 4,282 reports in all for the count. 143 of the
+  count's streams do not read
 - Game build: 1.60.1.70790 to 1.60.1.71309 by report date (70862 from 2026-11-07 04:43 UTC, 70888 from 2026-11-10 15:11
   UTC in the US and 2026-11-11 02:19 UTC in the EU, 70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19 UTC,
   71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139
@@ -4273,7 +4271,7 @@ A rolling hit is a landed, non-periodic hit of the weapon's hand on the melee ta
 - Execute and Judgement of Command roll once, Mutilate once a hand, from the dates EV-0155 gives. Leave out Mongoose
   Bite and Mocking Blow with the procs beside them.
 - Leave out each killing blow with the procs from 20 ms before it to 50 ms after. For a missile proc, leave out a
-  target's hits and procs in the 800 ms before it dies, since a bolt in flight is lost with its target.
+  target's hits and procs in the 800 ms before it dies. A bolt in flight is lost with its target.
 
 Credit each proc to a rolling hit inside the credit window, read off hits with no other event of the wearer within
 500 ms. Price each roll at the weapon's base speed: the rate is procs over the sum of rolls times speed over 60. The

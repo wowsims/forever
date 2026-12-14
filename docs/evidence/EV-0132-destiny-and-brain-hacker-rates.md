@@ -41,7 +41,8 @@ Otherwise give it to the last hit within 20 ms before it (8 procs). 16 procs fou
 
 All hits read 1.000 [0.998, 1.003]: 982,477 procs on 16,367,166.5 rolling hits, 6,292 wearers, 15,557 runs, in the main
 hand. The rate is all hits, which the one-hand white rate agrees with. It is measured: wearers of three classes give it,
-and its interval lies within 0.3% of it. The procs run from 2026-11-24 to 2026-12-14.
+and its interval lies within 0.3% of it. The procs run from 2026-11-24 to 2026-12-14. The class rows below sum to
+982,476, one proc short of the total, which does not move the read.
 
 - One-hand white: 0.990 [0.982, 0.999], 51,059 procs on 859,206 lone units, 6,216 wearers. It overlaps all hits by
   0.001, the thinnest pass of the count.

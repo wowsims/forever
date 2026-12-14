@@ -173,7 +173,7 @@ Reports: r6KTLdhcAPHMYGaw.
 
 30,485 procs on 283,249 rolling hits, 192 wearers, 362 runs: all hits 2.018 [1.991, 2.045]. Measured on paladins alone,
 since no other class is seen wielding it (owner ruling, 2026-12-14). Both lone-unit rates agree, and the interval lies
-within 1.3% of the rate. One-hand white 1.953 [1.832, 2.082], 968 procs on 9,294 lone units, 179 wearers. Specials,
+within 1.4% of the read. One-hand white 1.953 [1.832, 2.082], 968 procs on 9,294 lone units, 179 wearers. Specials,
 which are Holy Strike, 2.001 [1.922, 2.082], 1,697 procs on 15,905 lone units, 188 wearers. Direct: window [-20, 100]
 ms, median 0 ms, 98th percentile 0 ms, 939 isolated hits. Dropping the swapped stretches (143 active minutes, 2.7% of
 hits, in 14 runs) moved the read from 1.963 to 2.018. Each of those stretches had 17 to 218 procs due and logged none.

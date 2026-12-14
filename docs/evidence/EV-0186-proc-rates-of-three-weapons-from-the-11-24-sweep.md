@@ -21,10 +21,8 @@ sweep covers four weapons: the three here and Hedgecutter, whose home is EV-0183
 version 18 only on melee-table strike procs and on Torturing Poker, and touches none of these weapons. Count paladins in
 a rate by EV-0155's and EV-0156's rolls. Do so wherever their rate does not read apart from the other classes'. This
 follows the owner ruling of 2026-11-23 and EV-0184. The sweep's counts leave paladins out and keep their lone white
-swings of one-hand wearers as a check. Hedgecutter's paladin wearers all carry an off-hand item, so the count holds no
-paladin check for it. The sweep cuts at 2026-11-24 01:00 UTC for the 2026-11-23 hotfix. Its note reads "Fixed an issue
-where a few spells and abilities were causing more weapon procs than intended". One Hedgecutter report,
-dCzLqgx2cBH31Jwb, runs on to 07:44 UTC.
+swings of one-hand wearers as a check. The sweep cuts at 2026-11-24 01:00 UTC for the 2026-11-23 hotfix. Its note reads
+"Fixed an issue where a few spells and abilities were causing more weapon procs than intended".
 
 Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-11-24-1450`, whose `results.json` (`analyze.py` version
 19, cache `cache_v18`) holds each weapon's count. Take the rate as each result's `all_hits`, matched on item and
@@ -37,7 +35,7 @@ enough procs, sets no rate. Give a lone-unit rate from fewer than 5 wearers a Po
 
 6,344 procs on 51,298 rolling hits, 60 wearers, 65 runs, in the main hand: all hits 2.005 [1.956, 2.051]. The rate is
 all hits, which the one-hand white and specials rates agree with. It is measured: wearers of three classes give it, and
-its interval lies within 2.5% of it. The rate rests on the count's rules. With paladins out it reads 1.958, which rounds
+its interval lies within 2.5% of the read. The rate rests on the count's rules. With paladins out it reads 1.958, which rounds
 to 1.95. Before the swap drop it reads 1.916. The procs run from 2026-11-25 to 2026-12-13.
 
 - One-hand white: 1.960 [1.836, 2.079], 912 procs on 7,546 lone units, 57 wearers. Without paladins it reads 1.899

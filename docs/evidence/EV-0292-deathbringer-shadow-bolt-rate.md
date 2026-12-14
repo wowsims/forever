@@ -45,8 +45,8 @@ The count is EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports, run on the
 ## Findings
 
 - Deathbringer: all hits read 1.979 [1.950, 2.008], which rounds to 2.0. The read sits 0.004 over the 1.975 edge.
-- Reruns: under other rules the read crosses that edge. The shared script's rules, with Whirlwind's hits grouped by
-  millisecond and procs dropped on every target near a kill, read 1.958 [1.927, 1.987] on 76 wearers. With Whirlwind
+- Reruns: under other rules the read crosses that edge. With Whirlwind's hits grouped by millisecond and procs dropped
+  on every target near a kill, the read is 1.958 [1.927, 1.987] on 76 wearers. With Whirlwind
   grouped and hits dropped with their procs, the read is 1.967 [1.938, 1.996]. With the 800 ms before each kill also
   left out, it is 1.970 [1.941, 1.998].
 - Rounding: the rate stays 2.0 because splitting Whirlwind by spell id and allowing for bolts lost to deaths both raise
@@ -57,14 +57,14 @@ The count is EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports, run on the
   is [-20, 474] at 500 ms isolation and [-20, 693] at 1,000 ms.
 - Status: the rate is observed because the window ends past 400 ms. 78 wearers of four classes give it, and the
   interval lies within 2% of the read.
-- Lone units: only on the 693 ms window do the specials overlap all hits. On the 474 ms window the specials read 1.78
+- Lone units: the specials overlap all hits only on the 693 ms window. On the 474 ms window the specials read 1.78
   to 1.79 and dual-wield white 1.60. On a forced 400 ms window the specials read 1.670 [1.573, 1.761] on 811 procs.
   Those windows cut off the bolt's flight, and 3,391 procs have no rolling hit within 400 ms.
 - One-hand white: 19 procs, under the 50 a lone check needs.
 - Bolt outcomes: of the wearers' 29,079 Shadow Bolt lines, 1,108 miss, 4 meet an immune target and 18 are partly
   resisted.
 - Rogues and warriors: their reads are apart, 2.037 against 1.951. With Whirlwind's hits grouped by millisecond the gap
-  was 2.04 against 1.90. The cause is not settled, and the pooled rate follows the class mix.
+  reads 2.04 against 1.90. The cause is not settled, and the pooled rate follows the class mix.
 - Blade Flurry: its 510 lone hits bring no proc where about 48 were due, so it does not explain the class gap.
 - Bosses and trash: trash reads 2.00 and bosses 1.95, and the class gap holds in both. Bolts lost to deaths do not
   explain it.

@@ -147,19 +147,20 @@ L1rD4aNkQdxzcPyT 4; WxqYzDJghXcGm8T3 2; nKHFA8mk4TZCLD2x 6-30, 32-37; rYd6CTBtab
 - Paladins' lone units: one-hand white 1.016 [0.953, 1.082], 887 procs on 32,746, and specials 0.999 [0.950, 1.052],
   1,497 procs on 56,177.
 - Direct: window [-20, 100] ms, median 0 ms, 2nd percentile -16 ms, 98th percentile 0 ms, 699 isolated hits.
-- The proc, Focus, logs at its white swing, or 15 to 25 ms after it where a seal hit, a Flametongue hit or a Windfury
-  hit follows that swing. Both fall inside the window.
+- The proc, Focus, logs at its white swing. Where a seal hit, a Flametongue hit or a Windfury hit follows that swing, it
+  logs 15 to 25 ms after it. Both fall inside the window.
 - Swapped stretches: dropping them (536 active minutes, 1.3% of hits, in 39 runs) moved the read from 0.996 to 1.010.
 - Left out: 270 runs of druids who cast a form or a feral ability.
-- Procs from 2026-11-24 to 2026-12-14, in 1,654 reports. Of the 1,608 reports where a wearer's gear shows the weapon, 5 ran on
-  build 71037, 10 on 71091, 211 on 71139, 233 on 71309 and 1,149 on 71346.
+- Procs from 2026-11-24 to 2026-12-14, in 1,654 reports. In 1,608 of them a wearer's gear shows the weapon. Of those, 5
+  ran on build 71037, 10 on 71091, 211 on 71139, 233 on 71309 and 1,149 on 71346.
 
 Across dates and builds, which set no rate:
 
 - The reports from 2026-11-24 01:00 to 2026-11-25 01:15 UTC read 1.064 [0.971, 1.174], 41 procs, 6 wearers, none of
   them paladins. The reports from then on read 1.010 [1.002, 1.017], 65,970 procs. The two overlap.
 - The other classes read 1.171 [1.026, 1.308] from 2026-11-25 to 2026-12-05, 176 procs, 39 wearers. From 2026-12-05 on
-  they read 1.003 [0.940, 1.063], 1,218 procs, 273 wearers. The two overlap.
+  they read 1.003 [0.940, 1.063], 1,218 procs, 273 wearers. The two overlap. These windows hold 1,435 of the other
+  classes' 1,438 procs.
 - Paladins read 0.97, 1.00, 1.01 and 1.01 on builds 71091, 71139, 71309 and 71346.
 
 | Class   | Wearers |  Procs |      Hits |   PPM |
