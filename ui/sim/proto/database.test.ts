@@ -156,6 +156,28 @@ describe('Database.get', () => {
 
 		expect(db.getEnchantsByEffectId(1897).map(enchant => enchant.name)).toEqual([enchants[0].name, enchants[1].name]);
 	}, 30000);
+
+	it('lists the raid zones some item drops in, by name', async () => {
+		const drop = (zoneId: number) => ({ drop: { zoneId } });
+		const body = {
+			zones: [
+				{ id: 1, name: 'Zeta Raid', instanceType: 'InstanceTypeRaid' },
+				{ id: 2, name: 'Alpha Raid', instanceType: 'InstanceTypeRaid' },
+				{ id: 3, name: 'Empty Raid', instanceType: 'InstanceTypeRaid' },
+				{ id: 4, name: 'A Dungeon', instanceType: 'InstanceTypeDungeon' },
+			],
+			items: [
+				{ id: 10, scalingOptions: { 0: {} }, sources: [drop(1), drop(4)] },
+				{ id: 11, scalingOptions: { 0: {} }, sources: [drop(2)] },
+			],
+		};
+		vi.stubGlobal('fetch', withFirstSeen(vi.fn().mockResolvedValue({ json: () => Promise.resolve(body) })));
+
+		const Database = await freshDatabase();
+		const db = await Database.get();
+
+		expect(db.getRaidDropZones().map(zone => zone.id)).toEqual([2, 1]);
+	}, 30000);
 });
 
 describe('Database.mergeSimDatabases', () => {

@@ -1,5 +1,5 @@
 import { AreaType, ArmorType, CreatureFamily, Faction, ItemQuality, ItemSlot, MobType, RangedWeaponType, Stat, WeaponType } from '@generated/proto/common';
-import { DatabaseFilters, SourceFilterOption } from '@generated/proto/ui';
+import { DatabaseFilters, SourceFilterOption, UIZone } from '@generated/proto/ui';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
 
@@ -25,6 +25,7 @@ const meta = {
 		itemQualities: [ItemQuality.ItemQualityUncommon, ItemQuality.ItemQualityRare, ItemQuality.ItemQualityEpic, ItemQuality.ItemQualityLegendary],
 		canDualWield: true,
 		raceFaction: Faction.Horde,
+		raidZones: [UIZone.create({ id: 16871, name: 'The Barrow Deeps' }), UIZone.create({ id: 16597, name: 'Hyjal Summit' })],
 	},
 	argTypes: { filters: { control: false } },
 } satisfies Meta<typeof FiltersMenuView>;
