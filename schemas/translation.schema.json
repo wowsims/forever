@@ -1480,12 +1480,6 @@
 				"action_tags": {
 					"type": "object",
 					"properties": {
-						"in_five_second_rule": {
-							"type": "string"
-						},
-						"outside_five_second_rule": {
-							"type": "string"
-						},
 						"main_hand": {
 							"type": "string"
 						},
@@ -1632,8 +1626,6 @@
 						}
 					},
 					"required": [
-						"in_five_second_rule",
-						"outside_five_second_rule",
 						"main_hand",
 						"off_hand",
 						"boss",

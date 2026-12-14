@@ -1,5 +1,8 @@
+import { ResourceMetrics as ResourceMetricsProto } from '@generated/proto/api';
+import { ActionID, ItemSlot, OtherAction } from '@generated/proto/common';
 import { ResourceType } from '@generated/proto/spell';
-import type { ResourceMetrics } from '@sim/proto/sim_result';
+import { type ResourceMetrics, SimResult } from '@sim/proto/sim_result';
+import { makeSimRun } from '@testing/storybook/fixtures/results';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
@@ -56,5 +59,24 @@ describe('ResourceMetricsSection', () => {
 		expect(wrapper.querySelectorAll('[data-testid="resource-metrics-table-root"]')).toHaveLength(1);
 		expect(wrapper.querySelectorAll('thead th')).toHaveLength(6);
 		expect([...container.querySelectorAll<HTMLTableRowElement>('tbody tr')].map(row => row.cells[0].textContent)).toEqual(['Whirlwind', 'Bloodthirst']);
+	});
+
+	it.each([
+		['one row for tags that share a name', OtherAction.OtherActionManaRegen, [1, 2], 1],
+		['a sub-row per tag that has its own name', OtherAction.OtherActionAttack, [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand], 3],
+	])('shows %s', async (_name, otherId, tags, rowCount) => {
+		const { request, result } = makeSimRun();
+		result.raidMetrics!.parties[0].players[0].resources = tags.map(tag =>
+			ResourceMetricsProto.create({
+				id: ActionID.create({ rawId: { oneofKind: 'otherId', otherId }, tag }),
+				type: ResourceType.ResourceTypeRage,
+				events: 1_000,
+				gain: 5_000,
+				actualGain: 5_000,
+			}),
+		);
+		const { container } = section({ filter: {}, result: await SimResult.makeNew(request, result) } as SimResultData);
+
+		expect(container.querySelectorAll('tbody tr')).toHaveLength(rowCount);
 	});
 });

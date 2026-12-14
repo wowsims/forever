@@ -418,8 +418,6 @@
 			"item_swap_swapped": "Item Swap: Swapped"
 		},
 		"action_tags": {
-			"in_five_second_rule": "In 5-Second Rule",
-			"outside_five_second_rule": "Outside 5-Second Rule",
 			"main_hand": "Main Hand",
 			"off_hand": "Off Hand",
 			"boss": "Boss",
