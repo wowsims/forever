@@ -151,7 +151,7 @@ func TestCombineDedupsOnFullRecordIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Identical record: dropped.
+	// Identical record: held once, at the later file's position.
 	same, _ := parseHotfix(xfthFile(9, 1, rec(1, []byte{1})))
 	base.Combine(same)
 	if len(base.records) != 1 {
