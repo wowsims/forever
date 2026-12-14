@@ -41,3 +41,31 @@ func TestAddRaidBossDrops(t *testing.T) {
 		t.Error("an item AtlasLoot drops: no error")
 	}
 }
+
+// A drop in an instance Forever does not open neither stops the run nor stays on an item or enchant, and other sources stay.
+func TestDropsNotInForever(t *testing.T) {
+	table := overrides.RaidBossDrops
+	t.Cleanup(func() { overrides.RaidBossDrops = table })
+	overrides.RaidBossDrops = []overrides.BossLoot{{Npc: 7, Name: "Boss", Zone: 3, Items: []int32{1}}}
+	zones := DropZonesNotInForever
+	t.Cleanup(func() { DropZonesNotInForever = zones })
+	DropZonesNotInForever = map[int32]bool{4: true}
+	closed := &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: 9, ZoneId: 4}}}
+
+	atlas := NewWowDatabase()
+	atlas.Items[1] = &proto.UIItem{Id: 1, Sources: []*proto.UIItemSource{closed}}
+	if err := AddRaidBossDrops(atlas); err != nil {
+		t.Fatalf("a drop in an instance Forever does not open stopped the run: %v", err)
+	}
+	quest := &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: 5}}}
+	enchant := &proto.UIEnchant{EffectId: 1, Sources: []*proto.UIItemSource{closed, quest}}
+	atlas.Enchants[EnchantToDBKey(enchant)] = enchant
+
+	RemoveDropsNotInForever(atlas)
+	if sources := atlas.Items[1].Sources; len(sources) != 1 || sources[0].GetDrop().GetNpcId() != 7 {
+		t.Errorf("item sources = %v, want only the boss drop", sources)
+	}
+	if sources := enchant.Sources; len(sources) != 1 || sources[0] != quest {
+		t.Errorf("enchant sources = %v, want only the quest", sources)
+	}
+}
