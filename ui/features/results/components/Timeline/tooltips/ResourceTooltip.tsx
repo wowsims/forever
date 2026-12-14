@@ -17,11 +17,8 @@ export interface ResourceTooltipProps {
 
 const signed = (change: number): string => (change < 0 ? change.toFixed(1) : `+${change.toFixed(1)}`);
 
-// The change and the part of it from regen buffs, which take the same share of every tick in the stretch.
-const splitChange = (log: ResourceLog): { change: number; buffed: number } => {
-	const change = log.valueAfter - log.valueBefore;
-	return { change, buffed: log.regen?.buffed ? (change * log.regen.buffed) / log.regen.amount : 0 };
-};
+// The share of a gain that regen buffs add, the same for every tick of its stretch.
+const buffedShare = ({ regen }: ResourceLog): number => (regen?.buffed ? regen.buffed / regen.amount : 0);
 
 export const ResourceTooltip = ({ log, maxValue, includeAuras }: ResourceTooltipProps) => {
 	const seriesColorClass = TIMELINE_SERIES_TEXT[resourceCssName(log.resourceType)];
@@ -41,7 +38,8 @@ export const ResourceTooltip = ({ log, maxValue, includeAuras }: ResourceTooltip
 				</div>
 				<ul data-testid="timeline-mana-events">
 					{log.logs.map((resourceLog, index) => {
-						const { change, buffed } = splitChange(resourceLog);
+						const change = resourceLog.valueAfter - resourceLog.valueBefore;
+						const buffed = change * buffedShare(resourceLog);
 						return (
 							<Fragment key={index}>
 								<TooltipLogItem log={resourceLog} seriesColorClass={seriesColorClass}>
