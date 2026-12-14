@@ -10,7 +10,7 @@
 - Game build: not recorded. The raid reports run from 2026-12-10 00:25 to 2026-12-14 04:07 UTC; the dungeon rolls come
   from reports collected up to 2026-12-07.
 - Date: 2026-12-14
-- Pull request: not yet opened
+- Pull request: #1577
 
 ## Method
 
