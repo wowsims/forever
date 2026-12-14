@@ -1,7 +1,7 @@
 package overrides
 
 // The loot of a raid boss, or of a raid's trash, the game files and AtlasLoot do not list. An encounter whose loot comes
-// from a group, trash, and a drop whose NPCs are not told apart (Multiple NPCs) have no NPC and show their name.
+// from a group, trash, and Multiple NPCs, for a drop whose NPCs are not known, have no NPC and show their name.
 type BossLoot struct {
 	Npc   int32
 	Name  string

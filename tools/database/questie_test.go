@@ -306,7 +306,7 @@ func TestParseQuestieDataTakesRewardLinks(t *testing.T) {
 		return &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: id, Name: name, ZoneId: zone, Faction: faction}}}
 	}
 	for id, want := range map[int32][]*proto.UIItemSource{
-		102: {quest(9010, "Saving the Best for Last", -364, proto.Faction_Horde), quest(9998, "Unlisted", 0, proto.Faction_Unknown)},
+		102: {quest(9998, "Unlisted", 0, proto.Faction_Unknown), quest(9010, "Saving the Best for Last", -364, proto.Faction_Horde)},
 		111: {
 			quest(9004, "Saving the Best for Last", 0, proto.Faction_Alliance),
 			quest(9010, "Saving the Best for Last", -364, proto.Faction_Horde),

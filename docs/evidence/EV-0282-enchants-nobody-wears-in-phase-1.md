@@ -1,7 +1,7 @@
 # EV-0282: Enchants nobody wears in phase 1
 
 - Claim: No Forever player is seen with the 22 enchants of the first table: seven Ahn'Qiraj glove and cloak enchants,
-  Winter's Might, Arcanum of Binding and 13 enchants of Forever's enchant items with no source.
+  Winter's Might, Arcanum of Binding and 13 enchants of Forever's enchant items, nine of them with no source.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the 400 public reports with at least five players that
   ended from 2026-12-09 09:19 to 12:31 UTC; for the procs, 102,025 public reports from 2026-10-08 to 2026-12-09
 - Game build: by report date, 1.60.1.71309 until 2026-12-09 00:58 UTC and 1.60.1.71346 after it; the procs, every build
