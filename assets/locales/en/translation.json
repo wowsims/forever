@@ -418,8 +418,6 @@
 			"item_swap_swapped": "Item Swap: Swapped"
 		},
 		"action_tags": {
-			"casting": "Casting",
-			"not_casting": "Not Casting",
 			"main_hand": "Main Hand",
 			"off_hand": "Off Hand",
 			"boss": "Boss",
@@ -3042,6 +3040,7 @@
 				"threat_done": "Threat done",
 				"healing_done": "Healing done",
 				"casts": "Casts",
+				"events": "Events",
 				"avg_cast": "Avg Cast",
 				"hits": "Hits",
 				"avg_hit": "Avg Hit",

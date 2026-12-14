@@ -93,11 +93,6 @@ export class ActionId {
 			case OtherAction.OtherActionManaRegen:
 				name = i18n.t('common.action_names.mana_tick');
 				iconUrl = resourceTypeToIcon[ResourceType.ResourceTypeMana];
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.casting')})`;
-				} else if (tag == 2) {
-					name += ` (${i18n.t('common.action_tags.not_casting')})`;
-				}
 				break;
 			case OtherAction.OtherActionEnergyRegen:
 				baseName = i18n.t('common.action_names.energy_tick');

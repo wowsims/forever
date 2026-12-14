@@ -1480,12 +1480,6 @@
 				"action_tags": {
 					"type": "object",
 					"properties": {
-						"casting": {
-							"type": "string"
-						},
-						"not_casting": {
-							"type": "string"
-						},
 						"main_hand": {
 							"type": "string"
 						},
@@ -1632,8 +1626,6 @@
 						}
 					},
 					"required": [
-						"casting",
-						"not_casting",
 						"main_hand",
 						"off_hand",
 						"boss",
@@ -10796,6 +10788,9 @@
 								"casts": {
 									"type": "string"
 								},
+								"events": {
+									"type": "string"
+								},
 								"avg_cast": {
 									"type": "string"
 								},
@@ -10950,6 +10945,7 @@
 								"threat_done",
 								"healing_done",
 								"casts",
+								"events",
 								"avg_cast",
 								"hits",
 								"avg_hit",
