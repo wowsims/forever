@@ -22,6 +22,7 @@ import (
 	"github.com/wowsims/forever/tools"
 	"github.com/wowsims/forever/tools/database"
 	"github.com/wowsims/forever/tools/database/dbc"
+	"github.com/wowsims/forever/tools/database/overrides"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -190,6 +191,9 @@ func main() {
 	}
 
 	raidZones := core.MapMap(raidZoneMaps, func(zone, _ int32) (int32, bool) { return zone, true })
+	if err := database.AddRaidBossDrops(atlaslootDB); err != nil {
+		log.Fatal(err)
+	}
 	pruneAtlasLootDrops(atlaslootDB, raidZones, areaNames)
 	database.PruneQuestieSources(questieDB, raidZones, dungeonZones, areaNames)
 	database.ApplyQuestZones(questieDB, questieQuests, areaNames)
@@ -236,6 +240,21 @@ func main() {
 			db.MergeItem(atlaslootItem)
 		}
 	}
+	// An enchant's formula is no item of the database.
+	enchantItems := map[int32]bool{}
+	for key, enchant := range db.Enchants {
+		enchantItems[enchant.ItemId] = true
+		for _, id := range enchantRecipes[key] {
+			enchantItems[int32(id)] = true
+		}
+	}
+	for _, boss := range overrides.RaidBossDrops {
+		for _, id := range boss.Items {
+			if db.Items[id] == nil && !enchantItems[id] {
+				log.Fatalf("overrides.RaidBossDrops: the database holds no item %d, listed under %s in zone %d", id, boss.Name, boss.Zone)
+			}
+		}
+	}
 	database.AppendQuestieSources(db, questieDB)
 
 	consumableRoutes := map[int]*database.ConsumableRouting{}
@@ -276,6 +295,11 @@ func main() {
 		Questie: questieDB,
 	}
 	database.AddEnchantSources(db.Enchants, enchantRecipes, sourceInputs)
+	// Only db.json's items and enchants take a stamp, so the rule reads them alone.
+	addedItems, addedEnchants := database.AddedSinceFirstImport(fmt.Sprintf("%s/item_first_seen.json", dbDir), database.FirstSeenSubjects{
+		Items:    core.FilterMap(db.Items, simmableItemFilter),
+		Enchants: core.FilterMap(db.Enchants, simmableEnchantFilter),
+	})
 	database.InferPhases(db, database.PhaseInputs{
 		Sources:        database.PhaseSources(sourceInputs),
 		Reagents:       spellReagents,
@@ -283,7 +307,10 @@ func main() {
 		EnchantRecipes: enchantRecipes,
 		Quests:         questieQuests,
 		RaidMaps:       raidZoneMaps,
+		AddedItems:     addedItems,
+		AddedEnchants:  addedEnchants,
 	})
+	database.RemoveDropsNotInForever(db)
 	leftovers := db.Clone()
 	ApplyNonSimmableFilters(leftovers)
 	applyRepSources(leftovers, factionNames)
@@ -396,7 +423,7 @@ func main() {
 	database.ExpandZoneStats(db)
 	applyRepSources(db, factionNames)
 	db.WriteBinaryAndJson(fmt.Sprintf("%s/db.bin", dbDir), fmt.Sprintf("%s/db.json", dbDir))
-	database.UpdateItemFirstSeen(fmt.Sprintf("%s/item_first_seen.json", dbDir), db.Items, time.Now().Unix())
+	database.UpdateItemFirstSeen(fmt.Sprintf("%s/item_first_seen.json", dbDir), database.FirstSeenSubjects{Items: db.Items, Enchants: db.Enchants}, time.Now().Unix())
 	writeTooltips(helper, instance, dbDir, inputsDir, db.ToUIProto(), leftovers.ToUIProto())
 }
 
@@ -446,11 +473,12 @@ var dropNpcsNotInForever = map[int32]bool{
 
 // pruneAtlasLootDrops removes the zones, NPCs and drop sources of AtlasLoot that are not in the game files or
 // are in dropNpcsNotInForever, sets the remaining drops to Raid in a raid zone and Dungeon elsewhere, and
-// removes the exact duplicates this leaves.
+// removes the exact duplicates this leaves. The NPCs of database.DropZonesNotInForever go as well. Their drops stay
+// until the phases are set.
 func pruneAtlasLootDrops(atlas *database.WowDatabase, raidZones map[int32]bool, areaNames map[int32]string) {
 	maps.DeleteFunc(atlas.Zones, func(id int32, _ *proto.UIZone) bool { return areaNames[id] == "" })
 	maps.DeleteFunc(atlas.Npcs, func(id int32, npc *proto.UINPC) bool {
-		return areaNames[npc.ZoneId] == "" || dropNpcsNotInForever[id]
+		return areaNames[npc.ZoneId] == "" || database.DropZonesNotInForever[npc.ZoneId] || dropNpcsNotInForever[id]
 	})
 	for _, item := range atlas.Items {
 		var drops []*proto.DropSource

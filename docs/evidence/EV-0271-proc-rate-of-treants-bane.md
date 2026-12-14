@@ -1,65 +1,52 @@
 # EV-0271: Proc rate of Treant's Bane
 
-- Claim: Treant's Bane procs Treant Slayer at 1.8 PPM, priced on the weapon base speed of each hit that rolls it; the
-  rate is observed.
-- Sources: a combat log of a level 60 Enhancement shaman, 2026-12-06 10:17 to 11:49 local time, open world (Felwood and
-  Azshara satyrs, levels 52 and 53); Warcraft Logs (forever.warcraftlogs.com, zone 3000) reports FdHnTy2wKqVbtvcj
-  1, 3-13, 2jpX4hVYnLaWAtmg 1 and Zh3KtrwkmLdcFG4a 2
-- Game build: the combat log 1.60.1.71309, after the 2026-12-04 class tuning, relogged; the reports by date, 1.60.1.70959
-  (FdHnTy2wKqVbtvcj, 2026-11-20 00:51 UTC), 1.60.1.71139 (Zh3KtrwkmLdcFG4a, 2026-12-02 20:31 UTC) and 1.60.1.71309
-  (2jpX4hVYnLaWAtmg, 2026-12-05 20:19 UTC); the hotfix each report's player ran is not recorded
-- Date: 2026-11-20 to 2026-12-06
-- Pull request: #1436
+- Claim: Treant's Bane procs Treant Slayer at 2.05 PPM, priced on the weapon base speed of each hit that rolls it; the
+  rate is measured.
+- Sources: Warcraft Logs (forever.warcraftlogs.com, dungeons and the raids of zones 3001 to 3003), the 140 reports from
+  2026-11-24 01:00 UTC on that show a Treant's Bane wearer; §Rate gives the reports with the most procs
+- Game build: 1.60.1.71139 to 1.60.1.71346 by report date (71309 from 2026-12-05 00:57 UTC, 71346 from 2026-12-09 00:58
+  UTC); the hotfix each player ran is not recorded
+- Date: 2026-11-28 to 2026-12-14
+- Pull request: #1573
 
 ## Method
 
-The game files give the item a chance-on-hit effect with no proc row, so the rate comes from logs alone. A rolling hit
-is a landed white swing, Stormstrike, Windfury Weapon strike or Windfury Totem strike, each priced at the two-hander's
-2.7 s. Every proc logs 0 to 2 ms after its hit, so the proc is direct.
-
-Count the combat log by hand. Its rolling hits are 920 white swings, 290 Stormstrikes, 450 Windfury Weapon strikes and
-124 Windfury Totem strikes. Its longest stretch with no proc is 89 hits, about 7 expected procs. Chance leaves such a
-stretch in a count this size. So drop no stretch.
-
-The reports are counted by `forever-sweep-auto/analyze.py` version 21 on every wearer stream on disk for the item. It
-leaves paladins out (owner decision, PR #1302). It drops one hunter's swapped stretch (9.3 active minutes, 109 hits). It
-finds too few lone units for a one-hand white or specials rate. Leave out report dMgz4L3C6YKJqZGQ 2, a shaman with no
-gear snapshot in the report.
-
-Pool both counts, and round the rate to the nearest 0.05. With 4 wearers, take a Poisson interval on the procs as the
-interval. The rate is observed: no lone-unit rate checks it.
+The game files give the item a chance-on-hit effect with no proc row, so the rate comes from logs alone. Count it by
+EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports. Price each roll at the two-hander's 2.7 s.
 
 ## Rate
 
-| Count      | Wearers | Procs |  Hits | PPM [95%]         |
-| ---------- | ------: | ----: | ----: | ----------------- |
-| Combat log |       1 |   136 | 1,784 | 1.69 [1.42, 2.00] |
-| Reports    |       3 |    70 |   767 | 2.03 [1.58, 2.56] |
-| Both       |       4 |   206 | 2,551 | 1.80 [1.56, 2.06] |
+12,441 procs on 135,980 rolling hits, 52 wearers, 142 runs, in the main hand: all hits 2.033 [2.000, 2.067].
 
-| Class  | Wearers | Procs |  Hits |  PPM |
-| ------ | ------: | ----: | ----: | ---: |
-| Shaman |       2 |   189 | 2,366 | 1.78 |
-| Hunter |       2 |    17 |   185 | 2.04 |
+- Rate: all hits, which the one-hand white and specials rates agree with.
+- The rate rests on the point estimate. The interval's low end, 2.000, and the read before the swap drop, 2.023, sit
+  under 2.025, the edge between 2.0 and 2.05.
+- Paladins count. They read 1.993 [1.930, 2.052], 3,946 procs, 16 wearers. The other classes read 2.052 [2.017,
+  2.092], 8,495 procs, 36 wearers. The two overlap.
+- One-hand white: 2.040 [1.972, 2.114], 2,384 procs on 25,969 lone units, 52 wearers. Without paladins it reads 2.039
+  [1.967, 2.114], 2,227 procs on 24,270 lone units, 36 wearers.
+- Specials: 2.068 [1.927, 2.218], 914 procs on 9,820 lone units, 51 wearers.
+- Paladins' lone units: one-hand white 2.053 [1.825, 2.396], 157 procs on 1,699, and specials 2.116 [1.733, 2.364], 256
+  procs on 2,688.
+- Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 1,797 isolated hits.
+- Swapped stretches: dropping them (19.5 active minutes, 0.5% of hits, in 3 runs) moved the read from 2.023 to 2.033.
+- Players who proc Treant Slayer with no gear showing the weapon add 2 wearers. With them the read is 2.035 [2.004,
+  2.067].
+- Reports: 140, on builds 71139, 71309 and 71346, most of them 71346. Procs from 2026-11-28 to 2026-12-14.
 
-## Paladin check
+| Class   | Wearers | Procs |   Hits |   PPM |
+| ------- | ------: | ----: | -----: | ----: |
+| Shaman  |      27 | 6,818 | 73,394 | 2.064 |
+| Paladin |      16 | 3,946 | 43,990 | 1.993 |
+| Warrior |       5 |   959 | 10,882 | 1.958 |
+| Hunter  |       4 |   718 |  7,714 | 2.068 |
 
-Two paladins in four runs, reports 9ACZjfxaJ6FzRXm2 1-3, 6ACxwfnRvMY78FKB 2-3, 4nQ72N6B8tMPKFzf 14-19 and
-JpVM1h4jTWdmYNbB 2-5, the last three one paladin's. A paladin's Treant Slayer logs with the seal hits that follow a
-swing by 25 to 50 ms, so a unit here is a landed white swing or Holy Strike and the wearer's seal hits up to 90 ms after
-it, holding a proc from 5 ms before it to 90 ms after it, with no other unit and no other hit of the wearer within
-400 ms (`pala2.py` in `forever-treantsbane-1206`). Fit rolls per unit against the chance of the units with no seal hit.
+The hunters' read takes a Poisson interval, [1.920, 2.225], since they are under 5 wearers.
 
-| Unit                          | Procs / units | Chance | Reads                     |
-| ----------------------------- | ------------: | -----: | ------------------------- |
-| White swing or Holy Strike    |      34 / 320 |  10.6% | 2.36 PPM [1.64, 3.30]     |
-| White + Seal of Righteousness |      34 / 217 |  15.7% | 1.5 rolls                 |
-| White + Seals of Command      |        7 / 30 |  23.3% | 2.4 rolls, first paladin  |
-| White + Seals of Command      |       22 / 37 |  59.5% | 8.0 rolls, second paladin |
-
-The units with no seal hit agree with the rate. The extra comes from units with a seal hit:
-
-- A Seal of Righteousness hit reads about half a roll more.
-- The Seals of Command strike reads the two rolls EV-0155 finds on one paladin and far more on the other, on 37 units.
-
-Neither is settled, so the paladins set nothing.
+Reports and fights, the 10 with the most procs: 149gfPFAxyk7BKDL 1-29, 31-42, 44-45, 47-54, 56-61, 63, 65;
+4YdRpafMb79kAvF2 1-5, 7-41; 7gF6GjxCNTXyLMva 1-11, 13-16, 18-19, 21-24, 26-33, 35-47, 62-63; JpVM1h4jTWdmYNbB 2-9;
+KFn9jGJDp3dkPrVA 1, 3, 5-28, 30, 32-48, 50-52, 54-79; Mw31ZdRfyY7hvJmj 1-2, 4-14, 16-20, 22-32, 35-36, 39-43, 46-48,
+50-52; NtCRGdDZgJBHc9xf 1-34, 36-43, 45-57; RBhPZk3KrqbN8zDW 4, 6-14, 16-18, 20-24, 26-28, 30-42, 44-45, 47-71, 73-91;
+fRz1QaCHXFAZnV3r 3-4, 30, 43-44, 51-52, 54-66, 68, 70-72, 91, 102, 105-106, 108-113, 118, 126-127, 129, 132-133,
+138-139, 141-144, 147-148, 159, 162, 183-184, 192; r6KTLdhcAPHMYGaw 2, 4-5, 8-9, 11-13, 19, 21, 24-26, 28, 30, 32,
+35-36, 39-48, 50-51, 53-59, 61-72.

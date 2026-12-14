@@ -5,7 +5,7 @@
       "source": "blader/humanizer",
       "sourceType": "github",
       "skillPath": "SKILL.md",
-      "computedHash": "e10e1211b9265ad641bc47ceb0c85933d93e55c751adb3037682e337df0981b7"
+      "computedHash": "3fc3cc6a9eee957717fea575741eb1a289f5d837126b1ab256137df6f911a9c9"
     },
     "wowsims-abilities-auras": {
       "source": "./.github/skills",
@@ -45,7 +45,7 @@
     "wowsims-db-pipeline": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "64404b81cba0b4c3c455291f782144e76b5e5974761f774d892dbb97aa4b3814"
+      "computedHash": "f8f3a62a94f1e7fc8d3eaf28bc1f998a1d34a7b04b0c41f2a2f12ba4b9291eb3"
     },
     "wowsims-dependencies": {
       "source": "./.github/skills",
@@ -60,7 +60,7 @@
     "wowsims-procs": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "3a40bf2bd2a4a02ac7fb82ea8518db326ae8bba4ab51792e967cf12b49d1959b"
+      "computedHash": "682e4a3a3f232e8765dfb6641d71d47419ff8c2039d319b8ef7e61025eda0cc0"
     },
     "wowsims-reforge-optimizer": {
       "source": "./.github/skills",
@@ -100,7 +100,7 @@
     "wowsims-ui": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "6bd8117f8e432baa85a300d0d91ccdeefb9a5abab35d5e66ec724005e9600d60"
+      "computedHash": "91d74050a5b060f1442920ee58ef6149b614fd42c7bcc8d3e6419a3137d258ca"
     }
   }
 }

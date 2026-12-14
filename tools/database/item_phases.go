@@ -11,23 +11,25 @@ import (
 // known. A source is Unknown when it lies in a raid phase 1 does not open, belongs to an event it does not hold, needs
 // reputation with a faction such a raid rewards, or needs an Unknown item: a quest's objective, a craft's reagent, or
 // every recipe that teaches the craft. An item is Unknown when every source it has is, or when it needs such
-// reputation.
+// reputation. An item db.json first shipped after the first import is phase 1 unless unknownItems lists it, and an
+// enchant unless unknownItems lists its item or unknownEnchantSpells its spell.
 const (
 	phase1       = int32(proto.ContentPhase_ContentPhase1)
 	unknownPhase = int32(proto.ContentPhase_ContentPhaseUnknown)
 )
 
 // The raids phase 1 opens and the ones whose reputation it holds back, each with the factions that reputation comes
-// from. A raid the game files hold no map for yet has map 0. Every raid not listed is Unknown.
+// from. Every raid not listed is Unknown.
 var raids = []struct {
 	mapID    int32
 	factions []int32
 	open     bool
 }{
-	{249, nil, true},           // Onyxia's Lair.
-	{0, []int32{2819}, true},   // Mount Hyjal, with The Watchers. Its map joins once the game files hold it.
-	{309, []int32{270}, false}, // Zul'Gurub, with the Zandalar Tribe.
-	{531, []int32{910}, false}, // Ahn'Qiraj Temple, with the Brood of Nozdormu.
+	{249, nil, true},            // Onyxia's Lair.
+	{2981, []int32{2819}, true}, // Hyjal Summit, with The Watchers.
+	{3052, nil, true},           // The Barrow Deeps.
+	{309, []int32{270}, false},  // Zul'Gurub, with the Zandalar Tribe.
+	{531, []int32{910}, false},  // Ahn'Qiraj Temple, with the Brood of Nozdormu.
 }
 
 // Phase 1 opens neither the Ahn'Qiraj war effort nor the Scourge Invasion. Cenarion Hold's own quests are open
@@ -56,10 +58,6 @@ var unknownEnchantSpells = map[int32]bool{
 	1213613: true, // Enchant Chest - Living Stats.
 	1217189: true, // Enchant Bracer - Spell Power.
 	1217203: true, // Enchant Bracer - Agility.
-	1219577: true, // Enchant Off-Hand - Superior Intellect.
-	1219578: true, // Enchant Off-Hand - Excellent Spirit.
-	1219581: true, // Enchant Shield - Excellent Stamina.
-	1220596: true, // Enchant Shield - Critical Strike.
 	1231124: true, // Enchant Weapon - Grand Crusader.
 	1231152: true, // Enchant 2H Weapon - Grand Arcanist.
 	1231163: true, // Enchant Weapon - Grand Sorcerer.
@@ -79,7 +77,8 @@ var unknownDropNpcs = map[int32]bool{
 }
 
 // The highest item level phase 1 rewards outside its raids: its dungeons, Onyxia's quest rewards and Forever's own
-// crafted epics. An item above it is Unknown unless an open raid drops it, an open raid's faction sells it, or every
+// crafted epics. An item above it is Unknown unless an open raid drops it, an open raid's faction sells it, db.json
+// first shipped it after the first import, or every
 // piece of its set the item level does not make Unknown is phase 1.
 const phase1MaxIlvl = 65
 
@@ -91,9 +90,12 @@ type PhaseInputs struct {
 	EnchantRecipes map[EnchantDBKey][]int          // The items that teach each enchant.
 	Quests         map[int32]*QuestieQuest         // The reward quests by id.
 	RaidMaps       map[int32]int32                 // The raid map of each raid zone.
+	AddedItems     map[int32]bool                  // The items db.json first shipped after the first import.
+	AddedEnchants  map[EnchantDBKey]bool           // The enchants db.json first shipped after the first import.
 }
 
-// Sets the phase of every item and enchant in db, from their sources.
+// Sets the phase of every item and enchant in db, from their sources and what db.json first shipped after the first
+// import.
 func InferPhases(db *WowDatabase, inputs PhaseInputs) {
 	p := newPhaser(db, inputs)
 	p.findUnknownItems()
@@ -107,13 +109,19 @@ func InferPhases(db *WowDatabase, inputs PhaseInputs) {
 	// which have no source, their Unknown Zul'Gurub sets.
 	followSet(db, phase1, func(item *proto.UIItem) bool { return item.Phase == unknownPhase && !p.unknown[item.Id] })
 	followSet(db, unknownPhase, func(item *proto.UIItem) bool { return len(item.Sources) == 0 })
+	// An added item is phase 1 whatever its sources, item level and set say, unless unknownItems lists it.
+	for id := range inputs.AddedItems {
+		if item := db.Items[id]; item != nil && !unknownItems[id] {
+			item.Phase = phase1
+		}
+	}
 	for key, enchant := range db.Enchants {
 		var sources []*proto.UIItemSource
 		for _, id := range append([]int{int(enchant.ItemId)}, inputs.EnchantRecipes[key]...) {
 			sources = append(sources, p.sources[int32(id)]...)
 		}
 		enchant.Phase = phase1
-		if unknownItems[enchant.ItemId] || unknownEnchantSpells[enchant.SpellId] || p.allUnknown(sources) {
+		if unknownItems[enchant.ItemId] || unknownEnchantSpells[enchant.SpellId] || !inputs.AddedEnchants[key] && p.allUnknown(sources) {
 			enchant.Phase = unknownPhase
 		}
 	}
@@ -159,7 +167,7 @@ func newPhaser(db *WowDatabase, inputs PhaseInputs) *phaser {
 		p.sources[id] = append(slices.Clip(item.Sources), inputs.Sources[id]...)
 	}
 	for _, raid := range raids {
-		if raid.open && raid.mapID != 0 {
+		if raid.open {
 			p.openMaps[raid.mapID] = true
 		}
 		for _, faction := range raid.factions {

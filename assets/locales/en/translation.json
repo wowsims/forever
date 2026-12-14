@@ -156,16 +156,6 @@
 			"epic": "Epic",
 			"legendary": "Legendary"
 		},
-		"raids": {
-			"unknown": "Unknown",
-			"mc": "Molten Core",
-			"ony": "Onyxia's Lair",
-			"bwl": "Blackwing Lair",
-			"zg": "Zul'Gurub",
-			"aq20": "Ruins of Ahn'Qiraj",
-			"aq40": "Temple of Ahn'Qiraj",
-			"naxx": "Naxxramas"
-		},
 		"armor_types": {
 			"unknown": "Unknown",
 			"cloth": "Cloth",
@@ -432,8 +422,6 @@
 			"item_swap_swapped": "Item Swap: Swapped"
 		},
 		"action_tags": {
-			"casting": "Casting",
-			"not_casting": "Not Casting",
 			"main_hand": "Main Hand",
 			"off_hand": "Off Hand",
 			"boss": "Boss",
@@ -3056,6 +3044,7 @@
 				"threat_done": "Threat done",
 				"healing_done": "Healing done",
 				"casts": "Casts",
+				"events": "Events",
 				"avg_cast": "Avg Cast",
 				"hits": "Hits",
 				"avg_hit": "Avg Hit",

@@ -83,6 +83,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-AmalgamationSplitter-280207"
+ value: {
+  dps: 811.54993
+  tps: 748.45456
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-Angerforge'sBattleAxe-11816"
  value: {
   dps: 852.82752
@@ -1416,8 +1423,8 @@ dps_results: {
 dps_results: {
  key: "TestElemental-AllItems-MoonmistMask-278929"
  value: {
-  dps: 865.88237
-  tps: 779.9754
+  dps: 866.23498
+  tps: 780.26254
  }
 }
 dps_results: {
@@ -1620,8 +1627,8 @@ dps_results: {
 dps_results: {
  key: "TestElemental-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 823.53852
-  tps: 761.50465
+  dps: 824.48837
+  tps: 762.31599
  }
 }
 dps_results: {
@@ -1684,8 +1691,8 @@ dps_results: {
 dps_results: {
  key: "TestElemental-AllItems-ShardoftheScale-17064"
  value: {
-  dps: 901.63712
-  tps: 828.32789
+  dps: 901.63931
+  tps: 828.32813
  }
 }
 dps_results: {
@@ -1698,8 +1705,8 @@ dps_results: {
 dps_results: {
  key: "TestElemental-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 902.78783
-  tps: 829.96238
+  dps: 905.67606
+  tps: 832.54373
  }
 }
 dps_results: {
@@ -1733,8 +1740,8 @@ dps_results: {
 dps_results: {
  key: "TestElemental-AllItems-SoulripStaff-278229"
  value: {
-  dps: 917.09397
-  tps: 846.22065
+  dps: 935.65856
+  tps: 862.89479
  }
 }
 dps_results: {
@@ -2022,22 +2029,22 @@ dps_results: {
 dps_results: {
  key: "TestElemental-AllItems-TheSpiritcaller"
  value: {
-  dps: 791.45522
-  tps: 732.41988
+  dps: 776.125
+  tps: 718.41557
  }
 }
 dps_results: {
  key: "TestElemental-AllItems-TheSpiritcaller'sRage"
  value: {
-  dps: 774.52479
-  tps: 720.22307
+  dps: 803.10298
+  tps: 744.7506
  }
 }
 dps_results: {
  key: "TestElemental-AllItems-TheSpiritcaller'sStorm"
  value: {
-  dps: 860.50843
-  tps: 794.02056
+  dps: 868.99072
+  tps: 801.51463
  }
 }
 dps_results: {
@@ -2050,8 +2057,8 @@ dps_results: {
 dps_results: {
  key: "TestElemental-AllItems-ThornrotTreads-278238"
  value: {
-  dps: 882.93228
-  tps: 812.03258
+  dps: 885.13259
+  tps: 814.00373
  }
 }
 dps_results: {
@@ -2263,6 +2270,13 @@ dps_results: {
  value: {
   dps: 730.60063
   tps: 677.43294
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-Windreaper-15853"
+ value: {
+  dps: 811.54993
+  tps: 748.45456
  }
 }
 dps_results: {

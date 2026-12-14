@@ -1,10 +1,16 @@
 import { ItemSlot } from '@generated/proto/common';
-import { type DatabaseFilters, DropSource, DungeonDifficulty, RaidFilterOption, SourceFilterOption, UIItem as Item, UIItemSource } from '@generated/proto/ui';
-import { Sim } from '@sim/sim';
+import {
+	DatabaseFilters,
+	DropSource,
+	DungeonDifficulty,
+	RaidFilterOption,
+	SimSettings,
+	SourceFilterOption,
+	UIItem as Item,
+	UIItemSource,
+} from '@generated/proto/ui';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-
-import { Player } from './player';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
@@ -133,7 +139,7 @@ describe('Player.filterItemData source filter', () => {
 });
 
 describe('Player.filterItemData raid toggles', () => {
-	const MC_ZONE_ID = Player.RAID_IDS[RaidFilterOption.RaidMC];
+	const MC_ZONE_ID = 2717;
 	const mcDrop = UIItemSource.create({
 		source: { oneofKind: 'drop', drop: DropSource.create({ difficulty: DungeonDifficulty.DifficultyRaid, zoneId: MC_ZONE_ID }) },
 	});
@@ -146,10 +152,9 @@ describe('Player.filterItemData raid toggles', () => {
 		const { sim, player } = await makeIndividualSim();
 		sim.applyDefaults(false, false);
 		const listed = () => player.filterItemData([MC_ONLY, MC_AND_QUEST, MC_ZONE_ONLY], item => item, ItemSlot.ItemSlotTrinket1).map(item => item.id);
-		const tickMC = (ticked: boolean) =>
-			sim.setFilters({ ...sim.getFilters(), raids: Sim.ALL_RAIDS.filter(raid => ticked || raid != RaidFilterOption.RaidMC) });
-		const tick = (sources: SourceFilterOption[], raids: RaidFilterOption[]) => sim.setFilters({ ...sim.getFilters(), sources, raids });
-		return { listed, tickMC, tick };
+		const tickMC = (ticked: boolean) => sim.setFilters({ ...sim.getFilters(), hiddenRaidZoneIds: ticked ? [] : [MC_ZONE_ID] });
+		const tick = (sources: SourceFilterOption[]) => sim.setFilters({ ...sim.getFilters(), sources });
+		return { sim, listed, tickMC, tick };
 	};
 
 	it('hides an item that only drops in an unticked raid and shows it when the raid is ticked', async () => {
@@ -163,7 +168,24 @@ describe('Player.filterItemData raid toggles', () => {
 
 	it('hides a raid drop while Raid is unticked, though its raid is ticked', async () => {
 		const { listed, tick } = await setup();
-		tick([SourceFilterOption.SourceQuest], [RaidFilterOption.RaidMC]);
+		tick([SourceFilterOption.SourceQuest]);
 		expect(listed()).toEqual([11, 12]);
+	});
+
+	it('hides the raids a saved enum list leaves out, keeps the raids it never knew, and writes no enum list back', async () => {
+		const { sim, listed } = await setup();
+		const load = (raids: RaidFilterOption[]) =>
+			sim.fromProto(SimSettings.create({ filters: DatabaseFilters.create({ ...sim.getFilters(), hiddenRaidZoneIds: [], raids }) }));
+
+		load([RaidFilterOption.RaidOny]);
+		expect(listed()).toEqual([11]);
+		expect(sim.getFilters().hiddenRaidZoneIds).not.toContain(16871);
+		expect(sim.toProto().filters!.raids).toEqual([]);
+
+		load([RaidFilterOption.RaidMC, 5 as RaidFilterOption]);
+		expect(sim.getFilters().hiddenRaidZoneIds).toEqual([2159, 2677, 1977, 3429, 3428, 3456]);
+
+		load([5 as RaidFilterOption]);
+		expect(sim.getFilters().hiddenRaidZoneIds).toEqual([]);
 	});
 });

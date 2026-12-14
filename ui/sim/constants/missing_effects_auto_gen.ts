@@ -799,12 +799,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		15853, // Windreaper
-		[
-			"Inflicts 21 Nature damage every 2.0 sec for 10s.", // 20586 - https://www.wowhead.com/forever/spell=20586
-		]
-	],
-	[
 		16004, // Dark Iron Rifle
 		[
 			"Fires a Shadow Shot at the target for 26 Shadow damage.", // 29641 - https://www.wowhead.com/forever/spell=29641
@@ -2235,7 +2229,7 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 	[
 		278452, // Warplate of Burden
 		[
-			"Increases Strength by 8 while carrying a full inventory.", // 1307760 - https://www.wowhead.com/forever/spell=1307760
+			"Increases Strength by 10 while carrying a full inventory.", // 1307760 - https://www.wowhead.com/forever/spell=1307760
 		]
 	],
 	[
@@ -2284,12 +2278,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		280074, // Scalding Flamehoof
 		[
 			"Increases Fire damage taken by 14% and movement speed by 14% for 20s.", // 1309551 - https://www.wowhead.com/forever/spell=1309551
-		]
-	],
-	[
-		280207, // Amalgamation Splitter
-		[
-			"Split the target in two, inflicting 70 Shadow damage over 5s. Deals 3 times as much damage if applied while in front of the target.", // 1308463 - https://www.wowhead.com/forever/spell=1308463
 		]
 	],
 	[

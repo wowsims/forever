@@ -16,6 +16,7 @@ import (
 // which the settings offer and order it by, what its on-use grants that the stat parse leaves out:
 // the stats against creature types as mob type stats under the mob types the aura's mask names, or
 // as plain stats where the mask names none, the hit and crit of one channel, an all-channel crit,
+// the melee haste of A_MOD_ATTACKSPEED without the weapon damage it costs,
 // and a Natural flask's zone bonus as zone stats under forever.NaturalFlaskZones, at the rating one percent
 // takes, attack and casting speed as haste.
 func AddUnparsedStats(db *WowDatabase) error {
@@ -35,7 +36,7 @@ func AddUnparsedStats(db *WowDatabase) error {
 // triggers 1249523, A_MOD_CRIT_PCT 1).
 func addUnparsedStats(id int32, consumable *proto.Consumable, row *spelldata.Spell) error {
 	var versus, percents stats.Stats
-	var allCrit float64
+	var allCrit, meleeHaste float64
 	for _, e := range consumableEffects(row) {
 		if e.Type != dbcenums.E_APPLY_AURA {
 			continue
@@ -58,6 +59,8 @@ func addUnparsedStats(id int32, consumable *proto.Consumable, row *spelldata.Spe
 			percents[stats.SpellCritPercent] += e.Average()
 		case dbcenums.A_MOD_CRIT_PCT:
 			allCrit += e.Average()
+		case dbcenums.A_MOD_ATTACKSPEED:
+			meleeHaste += e.Average()
 		}
 	}
 	if slices.Contains(forever.NaturalFlasks, id) {
@@ -79,6 +82,8 @@ func addUnparsedStats(id int32, consumable *proto.Consumable, row *spelldata.Spe
 		pseudoStats[proto.PseudoStat_PseudoStatRangedCritPercent] += allCrit
 		pseudoStats[proto.PseudoStat_PseudoStatSpellCritPercent] += allCrit
 	}
+
+	pseudoStats[proto.PseudoStat_PseudoStatMeleeHastePercent] += meleeHaste
 
 	if granted != (stats.Stats{}) {
 		consumable.Stats = stats.FromProtoArray(consumable.Stats).Add(granted).ToProtoArray()

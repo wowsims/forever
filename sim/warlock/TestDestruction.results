@@ -418,9 +418,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-DemonheartRaiment"
  value: {
-  dps: 971.21446
-  tps: 776.85678
-  dtps: 10.53397
+  dps: 976.39719
+  tps: 781.17252
+  dtps: 10.53502
  }
 }
 dps_results: {
@@ -1404,9 +1404,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 835.97053
-  tps: 672.11758
-  dtps: 9.99078
+  dps: 834.79837
+  tps: 671.03552
+  dtps: 9.89992
  }
 }
 dps_results: {
@@ -1460,9 +1460,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-ShardoftheScale-17064"
  value: {
-  dps: 940.46306
-  tps: 754.23112
-  dtps: 9.87032
+  dps: 939.91789
+  tps: 752.73479
+  dtps: 10.07145
  }
 }
 dps_results: {
@@ -1484,8 +1484,8 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 935.10218
-  tps: 750.15943
+  dps: 938.02482
+  tps: 752.15923
   dtps: 10.4006
  }
 }
@@ -1516,9 +1516,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-SoulripStaff-278229"
  value: {
-  dps: 969.85478
-  tps: 779.75717
-  dtps: 9.9686
+  dps: 979.77927
+  tps: 783.702
+  dtps: 10.0834
  }
 }
 dps_results: {
@@ -1772,9 +1772,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
  value: {
-  dps: 822.34449
-  tps: 661.21781
-  dtps: 9.81415
+  dps: 834.78128
+  tps: 671.2083
+  dtps: 9.99078
  }
 }
 dps_results: {

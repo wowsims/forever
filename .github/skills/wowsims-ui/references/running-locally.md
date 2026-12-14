@@ -120,6 +120,8 @@ with headless `playwright-core`. It is not a dependency of this repo, so use a l
 - A fresh profile opens the onboarding tour, whose shield takes every click. Set the localStorage key
   `__forever_onboarding` to `skipped` in `page.addInitScript` before the page loads.
 - Icon pickers open on hover, and their trigger is a Wowhead link, so a click navigates away. Hover, never click.
+- If the change touches a tooltip's or a list's layout, check it in Firefox too. Firefox gives a `repeat(auto-fit, …)`
+  grid with only a `max-height` one row, so its items run out of the box to the right.
 - Screenshot the element (`locator.screenshot()`) rather than the page, and find it by its `data-testid`
   (`ui/STYLING.md` §5).
 - Headless Chromium may draw overlay scrollbars, so a layout that depends on scrollbar width can differ from a desktop

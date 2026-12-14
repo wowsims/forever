@@ -400,14 +400,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Toofbreaker: no proc row",
 		Source:  "EV-0136",
 	},
-	// Observed PPM in EV-0132, EV-0136, EV-0153.
-	{
-		ItemID:  647,
-		SpellID: 17152,
-		PPM:     1.05,
-		Reason:  "Destiny: no proc row; a log fit not yet validated (EV-0132)",
-		Source:  "observed",
-	},
+	// Observed PPM in EV-0136, EV-0153.
 	{
 		ItemID:  2000,
 		SpellID: 18091,
@@ -535,6 +528,13 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Pyromancer's Baton: column reads 101",
 		Source:  "EV-0136",
 	},
+	{
+		ItemID:  647,
+		SpellID: 17152,
+		PPM:     1,
+		Reason:  "Destiny: no proc row",
+		Source:  "EV-0132",
+	},
 	// PPM measurement in EV-0179.
 	{
 		ItemID:  14541,
@@ -557,6 +557,13 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 13439,
 		PPM:     3,
 		Reason:  "Winter's Bite: column reads 101; Hammer of the Northern Wind casts the same spell",
+		Source:  "EV-0186",
+	},
+	{
+		ItemID:  10626,
+		SpellID: 12686,
+		PPM:     2,
+		Reason:  "Ragehammer: no proc row",
 		Source:  "EV-0186",
 	},
 	// PPM measurement in EV-0136, EV-0221.
@@ -624,6 +631,20 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Ebon Hilt of Marduk: column reads 100",
 		Source:  "EV-0234",
 	},
+	{
+		ItemID:  2243,
+		SpellID: 18803,
+		PPM:     1,
+		Reason:  "Hand of Edward the Odd: column reads 100",
+		Source:  "EV-0234",
+	},
+	{
+		ItemID:  7959,
+		SpellID: 9796,
+		PPM:     1,
+		Reason:  "Blight: no proc row",
+		Source:  "EV-0234",
+	},
 	// PPM measurement in EV-0136, EV-0183.
 	{
 		ItemID:  2915,
@@ -637,6 +658,13 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 18398,
 		PPM:     1.35,
 		Reason:  "Glacial Blade: column reads 101",
+		Source:  "EV-0183",
+	},
+	{
+		ItemID:  18498,
+		SpellID: 1302344,
+		PPM:     2.05,
+		Reason:  "Hedgecutter: no proc row",
 		Source:  "EV-0183",
 	},
 	// PPM measurement in EV-0121, EV-0136, EV-0146, EV-0150, EV-0153, EV-0177, EV-0178, EV-0183.
@@ -911,7 +939,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  810,
 		SpellID: 13439,
-		PPM:     4.6,
+		PPM:     4.65,
 		Reason:  "Hammer of the Northern Wind: column reads 101; a log fit not yet validated (EV-0136)",
 		Source:  "observed",
 	},
@@ -934,13 +962,6 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 13480,
 		PPM:     1.7,
 		Reason:  "Night Reaver: no proc row; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  1982,
-		SpellID: 18211,
-		PPM:     1.95,
-		Reason:  "Nightblade: no proc row; shares the trigger with Doombringer and Ebon Hand; a log fit not yet validated (EV-0136)",
 		Source:  "observed",
 	},
 	{
@@ -1084,13 +1105,6 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  13054,
-		SpellID: 14126,
-		PPM:     0.9,
-		Reason:  "Grim Reaper: column reads 101; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  13057,
 		SpellID: 18202,
 		PPM:     0.9,
@@ -1228,12 +1242,11 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  12794,
 		SpellID: 16921,
-		PPM:     0.9,
+		PPM:     1,
 		Reason:  "Masterwork Stormhammer: column reads 101; a log fit not yet validated (EV-0184)",
 		Source:  "observed",
 	},
-	// Fitted over all hits of one paladin wearer each in one combat log. A rate read from paladins alone stays
-	// observed (EV-0003, EV-0228).
+	// Each fitted over one paladin wearer's hits in one combat log, so each stays observed (EV-0003, EV-0228).
 	{
 		ItemID:  12621,
 		SpellID: 16603,
@@ -1248,21 +1261,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Seeping Willow: column reads 101; a log fit not yet validated (EV-0003)",
 		Source:  "observed",
 	},
-	// Observed PPM in EV-0183, EV-0186.
-	{
-		ItemID:  10626,
-		SpellID: 12686,
-		PPM:     2,
-		Reason:  "Ragehammer: no proc row; a log fit not yet validated (EV-0186)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  18498,
-		SpellID: 1302344,
-		PPM:     1.95,
-		Reason:  "Hedgecutter: no proc row; a log fit not yet validated (EV-0183)",
-		Source:  "observed",
-	},
+	// Observed PPM in EV-0186.
 	{
 		ItemID:  284386,
 		SpellID: 1316039,
@@ -1308,20 +1307,6 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  2243,
-		SpellID: 18803,
-		PPM:     1.15,
-		Reason:  "Hand of Edward the Odd: column reads 100; a log fit not yet validated (EV-0234)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  7959,
-		SpellID: 9796,
-		PPM:     0.95,
-		Reason:  "Blight: no proc row; a log fit not yet validated (EV-0234)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  10627,
 		SpellID: 1300209,
 		PPM:     2.95,
@@ -1348,13 +1333,6 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 16401,
 		PPM:     0.85,
 		Reason:  "Poison-tipped Bone Spear: column reads 101; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
-		ItemID:  13051,
-		SpellID: 18214,
-		PPM:     1,
-		Reason:  "Witchfury: no proc row; a log fit not yet validated (EV-0136)",
 		Source:  "observed",
 	},
 	{
@@ -1388,13 +1366,13 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Mutilator: column reads 101",
 		Source:  "EV-0145",
 	},
-	// Observed PPM in EV-0271.
+	// PPM measurement in EV-0271.
 	{
 		ItemID:  18538,
 		SpellID: 1302354,
-		PPM:     1.8,
-		Reason:  "Treant's Bane: no proc row; a log fit not yet validated (EV-0271)",
-		Source:  "observed",
+		PPM:     2.05,
+		Reason:  "Treant's Bane: no proc row",
+		Source:  "EV-0271",
 	},
 	// PPM measurement in EV-0285.
 	{
@@ -1426,6 +1404,13 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 1306622,
 		PPM:     2,
 		Reason:  "Wyr'raendor, the Rotcleaver: no proc row",
+		Source:  "EV-0293",
+	},
+	{
+		ItemID:  278661,
+		SpellID: 1308843,
+		PPM:     2,
+		Reason:  "Hexcalibur: no proc row",
 		Source:  "EV-0293",
 	},
 	// Observed PPM in EV-0293.
@@ -1460,20 +1445,33 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Secare'alas, Edge of Shattering Skies: no proc row; a log fit not yet validated (EV-0293)",
 		Source:  "observed",
 	},
-	// Observed PPM in EV-0293.
-	{
-		ItemID:  278661,
-		SpellID: 1308843,
-		PPM:     1.95,
-		Reason:  "Hexcalibur: no proc row; a log fit not yet validated (EV-0293)",
-		Source:  "observed",
-	},
 	// PPM measurement in EV-0136.
 	{
 		ItemID:  870,
 		SpellID: 18796,
 		PPM:     0.95,
 		Reason:  "Fiery War Axe: column reads 101",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  1982,
+		SpellID: 18211,
+		PPM:     1.95,
+		Reason:  "Nightblade: no proc row; shares the trigger with Doombringer and Ebon Hand",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  13051,
+		SpellID: 18214,
+		PPM:     1,
+		Reason:  "Witchfury: no proc row",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  13054,
+		SpellID: 14126,
+		PPM:     1,
+		Reason:  "Grim Reaper: column reads 101",
 		Source:  "EV-0136",
 	},
 	// Observed PPM in EV-0136, EV-0295.
@@ -1513,6 +1511,22 @@ var WeaponProcs = []WeaponProc{
 		PPM:     2,
 		Reason:  "Quel'Serrar: no proc row",
 		Source:  "EV-0298",
+	},
+	// Observed PPM in EV-0299.
+	{
+		ItemID:  280207,
+		SpellID: 1308463,
+		PPM:     2.1,
+		Reason:  "Amalgamation Splitter: column reads 101; a log fit not yet validated (EV-0299)",
+		Source:  "observed",
+	},
+	// Observed PPM in EV-0300.
+	{
+		ItemID:  15853,
+		SpellID: 20586,
+		PPM:     2,
+		Reason:  "Windreaper: column reads 101; a log fit not yet validated (EV-0300)",
+		Source:  "observed",
 	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and
 	// none has been measured on this server. Replace each with a measured rate, its Source the id of a
