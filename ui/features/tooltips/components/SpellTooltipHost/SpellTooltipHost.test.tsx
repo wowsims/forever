@@ -15,6 +15,10 @@ vi.mock('@sim/hooks/usePlayerStore', () => ({ usePlayerStore: (field: string) =>
 const ui = vi.hoisted(() => ({ staticTooltips: false }) as Record<string, unknown>);
 vi.mock('@sim/hooks/useUiStore', () => ({ useUiStore: (field: string) => ui[field] }));
 
+// The link is for a tooltip a tap opens.
+const pointer = vi.hoisted(() => ({ hover: false }));
+vi.mock('../../../../shared/pointer', () => ({ hasHover: () => pointer.hover }));
+
 const { SpellTooltipHost } = await import('./SpellTooltipHost');
 
 const FIREBALL = 100;
@@ -37,13 +41,11 @@ const ENCHANTS = [UIEnchant.create({ effectId: AGILITY_EFFECT, spellId: AGILITY_
 
 const wowheadLink = () => screen.findByRole('link', { name: i18n.t('wowhead_link', { ns: 'tooltips' }) });
 
-/** Hovers the anchor and returns the link its tooltip shows. */
+/** Taps the anchor and returns the link its tooltip shows. */
 const linkOf = async (anchor: HTMLElement) => {
-	fireEvent.mouseOver(anchor);
+	fireEvent.click(anchor);
 	return wowheadLink();
 };
-
-const setStaticTooltips = vi.fn();
 
 const renderHost = (anchors: React.ReactNode) =>
 	renderWithHost(
@@ -51,7 +53,7 @@ const renderHost = (anchors: React.ReactNode) =>
 			{anchors}
 			<SpellTooltipHost />
 		</>,
-		{ player: { getClass: () => Class.ClassWarrior }, sim: { setStaticTooltips, store: createSimStore() } },
+		{ player: { getClass: () => Class.ClassWarrior }, sim: { store: createSimStore() } },
 	);
 
 describe('SpellTooltipHost', () => {
@@ -62,8 +64,7 @@ describe('SpellTooltipHost', () => {
 
 	beforeEach(() => {
 		store.gear = new Gear({});
-		ui.staticTooltips = false;
-		setStaticTooltips.mockClear();
+		pointer.hover = false;
 		vi.spyOn(Database, 'getSync').mockReturnValue({
 			lookupItemSpec: () => null,
 			getItemById: () => undefined,
@@ -114,12 +115,10 @@ describe('SpellTooltipHost', () => {
 		expect(link.getAttribute('href')).toContain(`/spell=${AGILITY_SPELL}`);
 	});
 
-	it('switches every tooltip to the base values and back from its own switch', async () => {
+	it('has no link with hover, where the pointer cannot reach it', async () => {
+		pointer.hover = true;
 		renderHost(<span {...spellTooltipAnchor(FIREBALL)}>Fireball</span>);
-		await linkOf(screen.getByText('Fireball'));
-		const modeSwitch = screen.getByTestId('tooltip-mode-switch');
-		expect(modeSwitch.textContent).toBe(i18n.t('mode.dynamic', { ns: 'tooltips' }));
-		fireEvent.click(screen.getByTestId('tooltip-mode-switch-control'));
-		expect(setStaticTooltips).toHaveBeenCalledWith(true);
+		fireEvent.mouseOver(screen.getByText('Fireball'));
+		expect((await screen.findByTestId('spell-tooltip')).querySelector('a')).toBeNull();
 	});
 });

@@ -3384,7 +3384,9 @@
 				"show_threat_metrics_tooltip": "Shows all options and metrics relevant to tanks, like TPS/DTPS.",
 				"show_damage_metrics_tooltip": "Shows damage options and DPS results for healers who weave in damage.",
 				"show_experimental_tooltip": "Shows experimental options, if there are any active experiments.",
-				"show_quick_swap_tooltip": "Allows you to quickly swap enchants through your favorites. (Disabled on touch devices)"
+				"show_quick_swap_tooltip": "Allows you to quickly swap enchants through your favorites. (Disabled on touch devices)",
+				"dynamic_tooltips": "Dynamic tooltips",
+				"dynamic_tooltips_tooltip": "Works your stats, talents, gear and buffs into the numbers in spell and item tooltips. Turn it off to see the base values."
 			},
 			"use_multiple_cpu_cores": {
 				"label": "Use multiple CPU cores",

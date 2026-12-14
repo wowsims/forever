@@ -112,8 +112,10 @@ export interface ItemTooltipData {
 
 export interface SetTooltipData {
 	n: string;
-	/** The pieces' item ids. */
+	/** The item ids of the pieces the game lists, some of which the item database does not hold. */
 	p: Array<number>;
+	/** The set's other items, such as variants with other stats, each with the listed piece in the same slot. */
+	v?: Record<number, number>;
 	/** Bonuses as [pieces worn, spell id]. */
 	b: Array<[number, number]>;
 }

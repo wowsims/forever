@@ -26,9 +26,10 @@ import {
 import { WOWHEAD_BASE_URL, wowheadIconUrl } from '@sim/proto/wowhead';
 import { GameTooltip, type GameTooltipLine, type GameTooltipProps } from '@ui-kit/GameTooltip';
 import { Pill } from '@ui-kit/Pill';
-import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
-import { enchantText, itemTooltip, type ItemTooltipLabel, otherItemTooltip } from '../../model/item_tooltip';
+import { hasHover } from '../../../../shared/pointer';
+import { enchantText, itemTooltip, otherItemTooltip } from '../../model/item_tooltip';
 import { sourceTooltip } from '../../model/source_tooltip';
 
 export interface TooltipTalent {
@@ -42,7 +43,7 @@ export interface TooltipEncounter {
 	areaTypes: ReadonlyArray<AreaType>;
 }
 
-/** What a tooltip reads from around it: the player, the encounter and the control in its header. */
+/** What a tooltip reads from around it: the player and the encounter. */
 export interface TooltipSurroundings {
 	reader: TooltipPlayer;
 	/** The points in each talent of the player's class, by the talent's rank 1 spell, and the tree it sits in. */
@@ -52,8 +53,6 @@ export interface TooltipSurroundings {
 	/** The items the player wears, which a set counts. */
 	worn: ReadonlySet<number>;
 	encounter: TooltipEncounter;
-	/** A control in the header of a spell's, talent's, item's or enchant's tooltip. */
-	action?: ReactNode;
 }
 
 export type AnchorTarget =
@@ -85,7 +84,10 @@ export const anchorTarget = (anchor: Element | null | undefined): AnchorTarget |
 
 const iconOf = (data: { i?: string }) => (data.i ? wowheadIconUrl(data.i) : undefined);
 
-const wowheadLink = (href: string) => ({ href, label: i18n.t('wowhead_link', { ns: 'tooltips' }) });
+// With hover the pointer cannot reach the tooltip, so only one a tap opens links to its page.
+const wowheadLink = (href: string): GameTooltipProps['link'] => (hasHover() ? undefined : { href, label: i18n.t('wowhead_link', { ns: 'tooltips' }) });
+
+const sellPrice = (copper: number | undefined): GameTooltipProps['price'] => (copper ? { label: i18n.t('sell_price', { ns: 'tooltips' }), copper } : undefined);
 
 interface SpellTooltipProps {
 	spellId: number;
@@ -96,21 +98,20 @@ interface SpellTooltipProps {
 }
 
 const SpellTooltip = ({ spellId, buff, talent, pageUrl, surroundings }: SpellTooltipProps) => {
-	const { reader, talents, action } = surroundings;
+	const { reader, talents } = surroundings;
 	const data = loadedSpellTooltip(spellId);
 	if (!data) return null;
 
-	if (talent && data.m)
-		return <TalentTooltip data={data} maxPoints={data.m} talent={talents.get(spellId)} reader={reader} action={action} pageUrl={pageUrl} />;
+	if (talent && data.m) return <TalentTooltip data={data} maxPoints={data.m} talent={talents.get(spellId)} reader={reader} pageUrl={pageUrl} />;
 
 	const showsBuff = buff && !!data.a?.length;
 	const own: Array<TooltipSegment> | undefined = showsBuff ? data.a : data.d;
 	const text = own ? renderTooltipText(own, reader) : '';
 	const lines: Array<GameTooltipLine> = [
 		...(showsBuff ? [] : renderTooltipHeader(data.h ?? [], reader).map(([left, right]) => ({ left, right }))),
-		...(text ? [{ left: text, tone: 'gold' as const }] : []),
+		...(text ? [{ left: text, tone: 'gold' as const, spaced: 'gap' as const }] : []),
 	];
-	return <GameTooltip name={data.n} rank={data.r} iconUrl={iconOf(data)} action={action} lines={lines} link={wowheadLink(pageUrl)} testId="spell-tooltip" />;
+	return <GameTooltip name={data.n} rank={data.r} iconUrl={iconOf(data)} lines={lines} link={wowheadLink(pageUrl)} testId="spell-tooltip" />;
 };
 
 interface TalentTooltipProps {
@@ -119,21 +120,20 @@ interface TalentTooltipProps {
 	/** The player's points in it and its tree; none for a talent of another class. */
 	talent?: TooltipTalent;
 	reader: TooltipPlayer;
-	action: ReactNode;
 	pageUrl: string;
 }
 
 /** As the game shows a talent: the rank taken and its text, then the next rank's; at no points, the first rank's as the next. */
-const TalentTooltip = ({ data, maxPoints, talent, reader, action, pageUrl }: TalentTooltipProps) => {
+const TalentTooltip = ({ data, maxPoints, talent, reader, pageUrl }: TalentTooltipProps) => {
 	const points = talent?.points ?? 0;
 	const atRank = (rank: number) => {
 		const segments = data.x ? data.x[rank - 1] : data.d;
 		return segments ? renderTooltipText(segments, reader) : '';
 	};
 	const lines: Array<GameTooltipLine> = [];
-	if (points > 0) lines.push({ left: atRank(points), tone: 'gold' });
+	if (points > 0) lines.push({ left: atRank(points), tone: 'gold', spaced: 'gap' });
 	if (points < maxPoints && (points === 0 || data.x)) {
-		lines.push({ left: i18n.t('next_rank', { ns: 'tooltips' }), spaced: points > 0 }, { left: atRank(points + 1), tone: 'gold' });
+		lines.push({ left: i18n.t('next_rank', { ns: 'tooltips' }), spaced: 'gap' }, { left: atRank(points + 1), tone: 'gold' });
 	}
 	return (
 		<GameTooltip
@@ -141,7 +141,6 @@ const TalentTooltip = ({ data, maxPoints, talent, reader, action, pageUrl }: Tal
 			subline={talent ? i18n.t('talent_in', { ns: 'tooltips', tree: talent.tree }) : i18n.t('talent', { ns: 'tooltips' })}
 			iconUrl={iconOf(data)}
 			points={{ taken: points, max: maxPoints }}
-			action={action}
 			lines={lines}
 			link={wowheadLink(pageUrl)}
 			testId="talent-tooltip"
@@ -177,12 +176,12 @@ interface EquippedItemTooltipProps {
 }
 
 const EquippedItemTooltip = ({ equipped, surroundings, link }: EquippedItemTooltipProps) => {
-	const { reader, playerClass, worn, encounter, action } = surroundings;
+	const { reader, playerClass, worn, encounter } = surroundings;
 	const db = Database.getSync();
 	const item = equipped.item;
 	const fetchedIcon = useItemIconName(item.id);
 	const versus = namesVersus(item) ? itemVersusChips(item, encounter.targets, encounter.areaTypes) : undefined;
-	const parts = itemTooltip({
+	const { lines, money } = itemTooltip({
 		equipped,
 		data: loadedItemTooltip(item.id),
 		set: item.setId ? loadedSetTooltip(item.setId) : undefined,
@@ -192,20 +191,18 @@ const EquippedItemTooltip = ({ equipped, surroundings, link }: EquippedItemToolt
 		versus: playerClass !== undefined ? versus : undefined,
 		enchantName: equipped.enchant ? loadedEnchantName(equipped.enchant.effectId) : undefined,
 		enchantIcon: equipped.enchant ? enchantIconOf(equipped.enchant) : undefined,
-		itemName: id => db.getItemById(id)?.name ?? '',
-		itemType: id => db.getItemById(id)?.type,
+		itemName: id => db.getItemById(id)?.name ?? loadedItemTooltip(id)?.n ?? '',
 		spellText: spellId => spellTextOf(spellId, reader),
 	});
 	const name = equipped.randomSuffix ? `${item.name} ${equipped.randomSuffix.name}` : item.name;
-	const { labels, ...shown } = parts;
 	return (
 		<GameTooltip
-			{...shown}
 			name={name}
 			quality={item.quality}
 			iconUrl={itemIconOf(item, fetchedIcon)}
-			action={action}
-			tags={headerTags(labels, versus ? <VersusTags tags={versus} /> : null)}
+			lines={lines}
+			price={sellPrice(money)}
+			footTags={versus ? <VersusTags tags={versus} /> : undefined}
 			link={link}
 			testId="item-tooltip"
 		/>
@@ -236,19 +233,6 @@ const SourceTooltip = ({ source, itemId, pageUrl }: { source: UIItemSource; item
 		/>
 	);
 };
-
-/** The binding and unique tags, then any versus chips; nothing when there are none. */
-const headerTags = (labels: ReadonlyArray<ItemTooltipLabel>, versus: ReactNode) =>
-	labels.length || versus ? (
-		<>
-			{labels.map(label => (
-				<Pill key={label.text} size="xs" rounded="xs" title={label.title} testId="item-tooltip-label">
-					{label.text}
-				</Pill>
-			))}
-			{versus}
-		</>
-	) : undefined;
 
 // The icon the game files give a spell without one of its own, as a scope's enchant spell.
 const PLACEHOLDER_ICON = 'temp';
@@ -304,18 +288,17 @@ interface OtherItemTooltipProps {
 }
 
 const OtherItemTooltip = ({ itemId, surroundings, link }: OtherItemTooltipProps) => {
-	const { reader, playerClass, action } = surroundings;
+	const { reader, playerClass } = surroundings;
 	const data = loadedItemTooltip(itemId);
 	if (!data?.n) return null;
-	const { labels, ...shown } = otherItemTooltip(data, spellId => spellTextOf(spellId, reader), playerClass);
+	const { lines, money } = otherItemTooltip(data, spellId => spellTextOf(spellId, reader), playerClass);
 	return (
 		<GameTooltip
 			name={data.n}
 			quality={data.q ?? ItemQuality.ItemQualityJunk}
 			iconUrl={iconOf(data)}
-			{...shown}
-			tags={headerTags(labels, null)}
-			action={action}
+			lines={lines}
+			price={sellPrice(money)}
 			link={link}
 			testId="item-tooltip"
 		/>
@@ -333,7 +316,7 @@ interface EnchantTooltipProps {
 
 /** An enchant: its name, what it adds, and the text of the spell or item that applies it. */
 const EnchantTooltip = ({ effectId, spellId, itemId, pageUrl, surroundings }: EnchantTooltipProps) => {
-	const { reader, action } = surroundings;
+	const { reader } = surroundings;
 	const rows = Database.getSync().getEnchantsByEffectId(effectId);
 	const enchant = rows.find(row => row.spellId === spellId && row.itemId === itemId) ?? rows[0];
 	if (!enchant) return null;
@@ -344,10 +327,9 @@ const EnchantTooltip = ({ effectId, spellId, itemId, pageUrl, surroundings }: En
 			name={enchant.name}
 			quality={enchant.quality}
 			iconUrl={enchantIconOf(enchant)}
-			action={action}
 			lines={[
 				{ left: loadedEnchantName(enchant.effectId) ?? enchantText(enchant), tone: 'green' },
-				...(text ? [{ left: text, tone: 'gold' as const }] : []),
+				...(text ? [{ left: text, tone: 'gold' as const, spaced: 'gap' as const }] : []),
 			]}
 			link={wowheadLink(pageUrl ?? (enchant.spellId ? ActionId.makeSpellUrl(enchant.spellId) : ActionId.makeItemUrl(enchant.itemId)))}
 			testId="enchant-tooltip"

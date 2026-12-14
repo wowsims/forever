@@ -24,6 +24,7 @@
 	--color-surface-raised: color-mix(in srgb, var(--color-background), var(--color-white) 5%);
 	--color-surface-hover: color-mix(in srgb, var(--color-background), var(--color-black) 30%);
 	--color-overlay: color-mix(in srgb, var(--color-background), var(--color-white) 5%);
+	--color-game-tooltip-fill: #010721f2;
 	--color-panel: color-mix(in srgb, var(--color-background) 80%, transparent);
 	--color-panel-hover: color-mix(in srgb, var(--color-background) 85%, transparent);
 	--color-border: var(--color-gray-600);

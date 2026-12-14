@@ -83,18 +83,16 @@ describe('AnchorTooltip without the sim', () => {
 		await Promise.all([Database.get(), tooltipIconData('spell', FIREBALL)]);
 	});
 
-	it('shows a spell link at the game files’ values, with no mode switch', () => {
+	it('shows a spell link at the game files’ values', () => {
 		renderStatic(anchor({ href: ActionId.makeSpellUrl(FIREBALL) }));
 		const tooltip = screen.getByTestId('spell-tooltip');
 		expect(tooltip.textContent).toContain('Fireball');
 		expect(tooltip.textContent).toContain('35 yd range');
-		expect(screen.queryByTestId('tooltip-mode-switch')).toBeNull();
 	});
 
-	it('shows an item link from the database, with no mode switch', () => {
+	it('shows an item link from the database', () => {
 		renderStatic(anchor({ href: ActionId.makeItemUrl(DESTINY) }));
 		expect(screen.getByTestId('item-tooltip').textContent).toContain('Destiny');
-		expect(screen.queryByTestId('tooltip-mode-switch')).toBeNull();
 	});
 
 	it("shows an item's own icon, and the picture of its empty slot when neither file names one", () => {

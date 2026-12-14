@@ -44,14 +44,14 @@ const equippedItem = (item: Partial<UIItem>, stats: Partial<Record<Stat, number>
 	});
 
 const parts = (input: Partial<ItemTooltipInput> & Pick<ItemTooltipInput, 'equipped'>) =>
-	itemTooltip({ worn: new Set(), itemName: id => `Item ${id}`, itemType: () => undefined, spellText: id => `Spell ${id}.`, ...input });
+	itemTooltip({ worn: new Set(), itemName: id => `Item ${id}`, spellText: id => `Spell ${id}.`, ...input });
 const lines = (input: Partial<ItemTooltipInput> & Pick<ItemTooltipInput, 'equipped'>) => parts(input).lines;
 
-// Each line as it reads: the right-hand text after a bar, a group's first line after a rule.
+// Each line as it reads: the right-hand text after a bar, a group's first line after a dash, or two where a blank line sets it apart.
 const text = (tooltip: ReadonlyArray<GameTooltipLine>) =>
 	tooltip.map(line => {
 		const left = (line.left ?? '') + (line.segments?.map(segment => segment.text).join('') ?? '');
-		return `${line.spaced ? '— ' : ''}${line.right ? `${left} | ${line.right}` : left}`;
+		return `${line.spaced ? { gap: '— ', line: '—— ' }[line.spaced] : ''}${line.right ? `${left} | ${line.right}` : left}`;
 	});
 // The text a line greys out.
 const muted = (line: GameTooltipLine | undefined) => line?.segments?.filter(segment => segment.muted).map(segment => segment.text.trim());
@@ -76,22 +76,21 @@ const arcaniteReaper = (enchant?: UIEnchant) =>
 const crusader = UIEnchant.create({ effectId: 1900, name: 'Enchant Weapon - Crusader', spellId: 20007 });
 
 describe('itemTooltip', () => {
-	it('puts what an item is in the header, its stats and enchant before its effects, its item level and required level in the header, and its price in the foot', () => {
+	it('writes what an item is, its stats and enchant, then the level it asks for and its effects', () => {
 		const tooltip = parts({ equipped: arcaniteReaper(crusader), data: { b: 2, s: 73036 }, enchantName: 'Crusader', enchantIcon: 'crusader.jpg' });
-		expect(tooltip).toMatchObject({
-			subline: 'Two-Hand',
-			sublineRight: 'Axe',
-			note: 'Item Level 63 · Requires Level 58',
-			labels: [{ text: 'BoE', title: 'Binds when equipped' }],
-			money: 73036,
-		});
+		expect(tooltip.money).toBe(73036);
 		expect(text(tooltip.lines)).toEqual([
-			'— 153 - 256 Damage | Speed 3.80',
+			'Item Level 63',
+			'Binds when equipped',
+			'Two-Hand | Axe',
+			'153 - 256 Damage | Speed 3.80',
 			'(53.82 damage per second)',
 			'+13 Stamina',
 			'Enchanted: Crusader',
-			'— Equip: +62 Attack Power.',
+			'— Requires Level 58',
+			'Equip: +62 Attack Power.',
 		]);
+		expect(line(tooltip.lines, 'Item Level 63')?.tone).toBe('gold');
 		expect(line(tooltip.lines, 'Enchanted: Crusader')).toMatchObject({ tone: 'green', icon: 'crusader.jpg' });
 	});
 
@@ -117,28 +116,26 @@ describe('itemTooltip', () => {
 
 		it('lights the pieces worn, and greys a bonus with its count until enough are', () => {
 			expect(setLines([15063])).toEqual([
-				{ left: 'Devilsaur Armor (1/2)', tone: 'gold', spaced: true },
+				{ left: 'Devilsaur Armor (1/2)', tone: 'gold', spaced: 'line' },
 				{ left: 'Devilsaur Leggings', tone: 'grey', indent: true },
 				{ left: 'Devilsaur Gauntlets', tone: 'yellow', indent: true },
-				{ left: '(2) Set: Spell 460230.', tone: 'grey', spaced: true },
+				{ left: '(2) Set: Spell 460230.', tone: 'grey', spaced: 'line' },
 			]);
 			expect(setLines([])[0].left).toBe('Devilsaur Armor (0/2)');
 		});
 
 		it('writes an active bonus green without its count', () => {
-			expect(setLines([15062, 15063]).at(-1)).toEqual({ left: 'Set: Spell 460230.', tone: 'green', spaced: true });
+			expect(setLines([15062, 15063]).at(-1)).toEqual({ left: 'Set: Spell 460230.', tone: 'green', spaced: 'line' });
 		});
 
-		it('lists the variants of one piece on one line and counts the piece once', () => {
-			const heroism: SetTooltipData = { n: 'Battlegear of Heroism', p: [1, 2, 3], b: [] };
-			const names: Record<number, string> = { 1: 'Legplates of Heroism', 2: 'Legguards of Heroism', 3: 'Crown of Heroism' };
-			const types: Record<number, ItemType> = { 1: ItemType.ItemTypeLegs, 2: ItemType.ItemTypeLegs, 3: ItemType.ItemTypeHead };
-			const tooltip = lines({ equipped: gauntlets, set: heroism, worn: new Set([2]), itemName: id => names[id], itemType: id => types[id] });
-			const start = tooltip.findIndex(entry => entry.left?.startsWith('Battlegear'));
-			expect(text(tooltip.slice(start))).toEqual(['— Battlegear of Heroism (1/2)', 'Legplates / Legguards of Heroism', 'Crown of Heroism']);
-			expect(tooltip[start + 1].segments?.filter(segment => segment.tone === 'yellow').map(segment => segment.text)).toEqual([
-				'Legguards',
-				' of Heroism',
+		it('lists only the pieces the game does, and lights the one a worn variant takes the place of', () => {
+			const heroism: SetTooltipData = { n: 'Battlegear of Heroism', p: [1, 2], v: { 11: 1, 12: 1 }, b: [[2, 5]] };
+			const tooltip = lines({ equipped: gauntlets, set: heroism, worn: new Set([12]) });
+			expect(tooltip.slice(tooltip.findIndex(entry => entry.left?.startsWith('Battlegear')))).toEqual([
+				{ left: 'Battlegear of Heroism (1/2)', tone: 'gold', spaced: 'line' },
+				{ left: 'Item 1', tone: 'yellow', indent: true },
+				{ left: 'Item 2', tone: 'grey', indent: true },
+				{ left: '(2) Set: Spell 5.', tone: 'grey', spaced: 'line' },
 			]);
 		});
 
@@ -150,13 +147,15 @@ describe('itemTooltip', () => {
 	it('writes what the item asks of the player, in the game order', () => {
 		const cap = equippedItem({ ilvl: 47, reqLvl: 50, type: ItemType.ItemTypeHead, classAllowlist: [Class.ClassHunter] }, {});
 		const data: ItemTooltipData = { k: { n: 'Engineering', r: 215 }, g: { n: 'The League of Arathor', r: 6 }, u: -1 };
-		const tooltip = parts({ equipped: cap, data });
-		expect(tooltip).toMatchObject({
-			subline: 'Head',
-			note: 'Item Level 47 · Requires Level 50',
-			labels: [{ text: 'Unique-Eq.', title: 'Unique-Equipped' }],
-		});
-		expect(text(tooltip.lines)).toEqual(['— Classes: Hunter', 'Requires Engineering (215)', 'Requires The League of Arathor - Revered']);
+		expect(text(lines({ equipped: cap, data }))).toEqual([
+			'Item Level 47',
+			'Unique-Equipped',
+			'Head',
+			'Classes: Hunter',
+			'— Requires Level 50',
+			'Requires Engineering (215)',
+			'Requires The League of Arathor - Revered',
+		]);
 	});
 
 	it('colours each class, and greys out those the player is not', () => {
@@ -208,9 +207,9 @@ describe('itemTooltip', () => {
 
 	it('names a relic and a thrown weapon by what they are, not as a ranged weapon', () => {
 		const ranged = (rangedWeaponType: RangedWeaponType) =>
-			parts({ equipped: equippedItem({ ilvl: 40, type: ItemType.ItemTypeRanged, rangedWeaponType }, {}) });
-		expect(ranged(RangedWeaponType.RangedWeaponTypeTotem)).toMatchObject({ subline: 'Relic', sublineRight: 'Totem' });
-		expect(ranged(RangedWeaponType.RangedWeaponTypeThrown)).toMatchObject({ subline: 'Thrown' });
+			text(lines({ equipped: equippedItem({ ilvl: 40, type: ItemType.ItemTypeRanged, rangedWeaponType }, {}) }))[1];
+		expect(ranged(RangedWeaponType.RangedWeaponTypeTotem)).toBe('Relic | Totem');
+		expect(ranged(RangedWeaponType.RangedWeaponTypeThrown)).toMatch(/^Thrown/);
 	});
 
 	it("writes a wand's school in its damage", () => {
@@ -226,12 +225,11 @@ describe('itemTooltip', () => {
 			},
 			{},
 		);
-		expect(text(lines({ equipped: wand }))).toContain('— 35 - 66 Fire Damage | Speed 1.50');
+		expect(text(lines({ equipped: wand }))).toContain('35 - 66 Fire Damage | Speed 1.50');
 	});
 
 	it('writes healing above the spell damage on one line with it, and either alone on its own line', () => {
-		const equipLines = (stats: Partial<Record<Stat, number>>) =>
-			text(lines({ equipped: equippedItem({ ilvl: 50 }, stats) })).map(entry => entry.replace(/^— /, ''));
+		const equipLines = (stats: Partial<Record<Stat, number>>) => text(lines({ equipped: equippedItem({}, stats) })).map(entry => entry.replace(/^— /, ''));
 		expect(equipLines({ [Stat.StatSpellDamage]: 50, [Stat.StatHealingPower]: 150 })).toEqual([
 			'Equip: Increases healing done by up to 150 and damage done by up to 50 for all magical spells and effects.',
 		]);
@@ -247,31 +245,28 @@ describe('otherItemTooltip', () => {
 
 	it('lays out a quiver with its slots, classes and equip effect', () => {
 		const quiver: ItemTooltipData = { b: 1, u: 1, l: 75, r: 60, o: 18, t: 'Quiver', c: 18, a: [Class.ClassHunter], e: [[1, 29414, 0]] };
-		const tooltip = otherItemTooltip(quiver, spellText);
-		expect(tooltip).toMatchObject({
-			subline: '18 Slot Quiver',
-			note: 'Item Level 75 · Requires Level 60',
-			labels: [
-				{ text: 'BoP', title: 'Binds when picked up' },
-				{ text: 'Unique', title: 'Unique' },
-			],
-		});
-		expect(text(tooltip.lines)).toEqual(['— Classes: Hunter', '— Equip: Spell 29414.']);
+		expect(text(otherItemTooltip(quiver, spellText).lines)).toEqual([
+			'Item Level 75',
+			'Binds when picked up',
+			'Unique',
+			'18 Slot Quiver',
+			'Classes: Hunter',
+			'— Requires Level 60',
+			'Equip: Spell 29414.',
+		]);
 	});
 
 	it('writes ammo in its slot with its type beside it', () => {
 		const tooltip = otherItemTooltip({ l: 59, o: 24, t: 'Arrow', d: 20 }, spellText);
-		expect(tooltip).toMatchObject({ subline: 'Ammo', sublineRight: 'Arrow', note: 'Item Level 59' });
-		expect(text(tooltip.lines)).toEqual(['— Adds 20 damage per second']);
+		expect(text(tooltip.lines)).toEqual(['Item Level 59', 'Ammo | Arrow', 'Adds 20 damage per second']);
 	});
 
 	it("writes a consumable's charges under its use, no item level, and its price", () => {
 		const oil: ItemTooltipData = { l: 55, r: 45, e: [[0, 25122, 0, 5]], s: 1000 };
 		const tooltip = otherItemTooltip(oil, spellText);
-		expect(tooltip).toMatchObject({ subline: undefined, note: 'Requires Level 45', labels: [], money: 1000 });
-		expect(text(tooltip.lines)).toEqual(['— Use: Spell 25122.', '5 Charges']);
+		expect(tooltip.money).toBe(1000);
+		expect(text(tooltip.lines)).toEqual(['— Requires Level 45', 'Use: Spell 25122.', '5 Charges']);
 		const potion = otherItemTooltip({ e: [[0, 17531, 120000]], u: 5 }, spellText);
-		expect(potion.labels).toEqual([{ text: 'Unique (5)', title: 'Unique (5)' }]);
-		expect(text(potion.lines)).toEqual(['— Use: Spell 17531. (2 Min Cooldown)']);
+		expect(text(potion.lines)).toEqual(['Unique (5)', '— Use: Spell 17531. (2 Min Cooldown)']);
 	});
 });

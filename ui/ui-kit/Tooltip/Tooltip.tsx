@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom';
 import { type ITooltip, Tooltip as ReactTooltip, type TooltipRefProps } from 'react-tooltip';
 
 import { hasHover } from '../../shared/pointer';
+import { besidePlacement } from './beside_placement';
+import { useFocusByScript } from './useFocusByScript';
 
 export type TooltipPlace = 'top' | 'right' | 'bottom' | 'left';
 
@@ -18,14 +20,15 @@ export interface TooltipProps {
 	content?: ReactNode;
 	/** Per-anchor content, for one Tooltip serving a whole column: read the row off `activeAnchor`. Returning nothing renders no tooltip at all. */
 	render?: ITooltip['render'];
-	place?: TooltipPlace;
+	/** `beside` sets it on the anchor's right, or its left where there is no room, with their tops level. */
+	place?: TooltipPlace | 'beside';
 	/** Lets the pointer enter the tooltip, for content with links or buttons in it. */
 	clickable?: boolean;
 	/**
-	 * The content links to the page the anchor shows and holds controls, as the game tooltips do, and brings its own frame.
-	 * The tooltip touches its anchor and stays open while the pointer is on it, so its link and controls can be reached; it
-	 * covers what lies beneath until the pointer leaves it. Without hover, a tap on a link anchor opens the tooltip instead of
-	 * following the link.
+	 * The content brings its own frame and, without hover, links to the page the anchor shows, as the game tooltips do.
+	 * There a tap on a link anchor opens the tooltip instead of following the link, and the link in it can be tapped. With
+	 * hover the pointer passes through the tooltip, which closes once the pointer leaves the anchor. Focus opens it only
+	 * when Tab moved it.
 	 */
 	carriesLink?: boolean;
 	/** A popover: opens on click instead of hover, and closes on a click outside itself or Escape. */
@@ -81,10 +84,11 @@ export const Tooltip = forwardRef<TooltipRefProps, TooltipProps>(
 		// Without hover, react-tooltip opens a hover tooltip on `touchstart`, so a swipe that starts on an anchor opens it and no
 		// `mouseleave` ever closes it. There a tap opens it and a tap anywhere else closes it.
 		const touch = !hasHover();
+		const tapsLink = carriesLink && touch;
 		// The tooltip's own link matches the anchors it opens on, but is none of them.
 		const inTooltip = useCallback((element: Element | null) => !!element && !!document.getElementById(id)?.contains(element), [id]);
 		useEffect(() => {
-			if (!carriesLink || !touch) return;
+			if (!tapsLink) return;
 			const selector = anchorSelect ?? `[data-tooltip-id="${id}"]`;
 			const tapLink = (event: MouseEvent) => {
 				const anchor = event.target instanceof Element ? event.target.closest(selector) : null;
@@ -92,34 +96,25 @@ export const Tooltip = forwardRef<TooltipRefProps, TooltipProps>(
 			};
 			document.addEventListener('click', tapLink, true);
 			return () => document.removeEventListener('click', tapLink, true);
-		}, [carriesLink, touch, anchorSelect, id, inTooltip]);
+		}, [tapsLink, anchorSelect, id, inTooltip]);
+		const focusByScript = useFocusByScript(!!carriesLink && !touch);
+		const ignoresAnchor = useCallback((anchor: Element | null) => focusByScript() || inTooltip(anchor), [focusByScript, inTooltip]);
 		const tooltip = (
 			<ReactTooltip
 				ref={ref}
 				id={id}
 				anchorSelect={anchorSelect}
 				render={render}
-				place={place}
-				// react-tooltip moves the tooltip to any other anchor the pointer touches, so a tooltip with a link overlaps its anchor
-				// by its border. The pointer then reaches the link without crossing a gap that another anchor may reach into.
-				offset={carriesLink ? -1 : undefined}
-				clickable={clickable || carriesLink}
-				disableTooltip={carriesLink ? inTooltip : undefined}
+				place={place === 'beside' ? 'right' : place}
+				middlewares={place === 'beside' ? besidePlacement : undefined}
+				clickable={clickable || tapsLink}
+				disableTooltip={carriesLink ? ignoresAnchor : undefined}
 				openOnClick={openOnClick || touch}
 				closeEvents={openOnClick ? undefined : touch ? TAP_CLOSE : staysOnClick ? TOGGLE_CLOSE : HOVER_CLOSE}
 				globalCloseEvents={GLOBAL_CLOSE}
 				hidden={hidden}
 				afterShow={onOpenChange && (() => onOpenChange(true))}
-				afterHide={
-					carriesLink || onOpenChange
-						? () => {
-								// react-tooltip clears its "pointer on the tooltip" flag only on a mouseout from the tooltip. A tooltip closed
-								// with the pointer on its link, by Escape, never gets one, and until it does no tooltip hides on leaving its anchor.
-								if (carriesLink) document.getElementById(id)?.dispatchEvent(new MouseEvent('mouseout'));
-								onOpenChange?.(false);
-							}
-						: undefined
-				}
+				afterHide={onOpenChange && (() => onOpenChange(false))}
 				delayHide={0}
 				delayShow={0}
 				className={clsx(

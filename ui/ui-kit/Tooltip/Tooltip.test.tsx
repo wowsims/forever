@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Tooltip } from './Tooltip';
@@ -31,31 +32,25 @@ describe('Tooltip carriesLink', () => {
 	);
 	const pause = (ms: number) => act(() => new Promise(resolve => setTimeout(resolve, ms)));
 
-	it('stays open while the pointer moves from the anchor onto its link, which anchors no tooltip', async () => {
+	it('closes when the pointer leaves the anchor, onto the tooltip too', async () => {
 		render(<Linked />);
 		fireEvent.mouseOver(screen.getByText('first'));
-		const page = await screen.findByRole('link', { name: 'page' });
+		const tooltip = await screen.findByRole('tooltip');
 
-		fireEvent.mouseOut(screen.getByText('first'), { relatedTarget: page });
-		fireEvent.mouseOver(page);
-		await pause(250);
-		expect(screen.getByRole('tooltip').textContent).toContain('Tooltip of first');
-		expect(screen.getByRole('link', { name: 'page' }).getAttribute('href')).toBe('https://example.com/1');
+		fireEvent.mouseOut(screen.getByText('first'), { relatedTarget: tooltip });
+		fireEvent.mouseOver(tooltip);
+		await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
 	});
 
-	it('still hides when the pointer leaves an anchor after one closed by Escape with the pointer on its link', async () => {
+	it('opens on the focus Tab brings, not on one a dialog hands over', async () => {
 		render(<Linked />);
-		fireEvent.mouseOver(screen.getByText('first'));
-		const page = await screen.findByRole('link', { name: 'page' });
-		fireEvent.mouseOut(screen.getByText('first'), { relatedTarget: page });
-		fireEvent.mouseOver(page);
-		fireEvent.keyDown(window, { key: 'Escape' });
-		await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+		act(() => screen.getByText('first').focus());
+		await pause(100);
+		expect(screen.queryByRole('tooltip')).toBeNull();
 
-		fireEvent.mouseOver(screen.getByText('second'));
-		await screen.findByText(/Tooltip of second/);
-		fireEvent.mouseOut(screen.getByText('second'), { relatedTarget: document.body });
-		await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+		await userEvent.tab();
+		expect(document.activeElement).toBe(screen.getByText('second'));
+		expect(await screen.findByText(/Tooltip of second/)).toBeTruthy();
 	});
 
 	it('switches to the next anchor the pointer moves onto', async () => {
@@ -71,6 +66,8 @@ describe('Tooltip carriesLink', () => {
 	it('without hover, opens on a tap of a link anchor instead of following it, and follows its own link', async () => {
 		pointer.hover = false;
 		render(<Linked />);
+		// A tap focuses the link just before its click.
+		act(() => screen.getByText('first').focus());
 		expect(fireEvent.click(screen.getByText('first'))).toBe(false);
 		const page = await screen.findByRole('link', { name: 'page' });
 		expect(fireEvent.click(page)).toBe(true);
