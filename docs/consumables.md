@@ -160,6 +160,9 @@ equip spell is already the enchant's spell damage, and is not named. Elemental S
 2506 names 22755, 2% crit (`A_MOD_WEAPON_CRIT_PERCENT`) on the melee weapons its mask 42483 names. The
 generated entry parses it once per stoned hand with `spelldata.OnHand`, so the crit reaches only the attacks of
 the hand carrying the stone. `consumables_gift_of_arthas.go` registers Gift of Arthas 9088.
+`consumables_juju_flurry.go` registers Juju Flurry 12450. Its 16322 applies `A_MOD_ATTACKSPEED`, the aura of Seal of
+the Crusader, which the stat builder would read as plain attack speed. By hand it speeds the melee swings up and lowers
+the weapon damage of swings and strikes by the same factor (`AttachMultiplyWeaponSpeed`).
 `consumables_dragonbreath_chili.go` registers Dragonbreath Chili 12217, whose 15852 rolls on melee hits and casts
 15851's fire damage.
 
@@ -296,6 +299,9 @@ list and which reaches melee and ranged attacks alone. So their db.json `pseudoS
 - `A_MOD_SPELL_HIT_CHANCE` lists spell hit (Scroll of Arcane Accuracy I 211954, 1%).
 - `A_MOD_WEAPON_CRIT_PERCENT` lists melee and ranged crit.
 - `A_MOD_SPELL_CRIT_CHANCE` lists spell crit (Scroll of Arcane Power I 211957, 1%).
+
+`A_MOD_ATTACKSPEED` lists melee haste (Juju Flurry 12450, 3%). The listing leaves out the weapon damage the aura
+costs, so the pickers' EP order puts Juju Flurry above its worth.
 
 `A_MOD_CRIT_PCT` reaches every channel, so it lists melee, ranged and spell crit alike. Elixir of the Mongoose
 13452 and the 250337/250338/250348/250351 elixirs each carry 2, listed as 2 `PseudoStatMeleeCritPercent`, 2
@@ -486,8 +492,8 @@ An ungrouped consumable with a `holiday` goes into the Holiday row. A consumable
 [exclusive group](#exclusive-groups) goes into its group's picker instead (`makeConsumableGroupInput`). That
 picker writes at most one of the group's ids, into `elixir_ids` for an elixir and into `extra_ids` for anything
 else. It reads its pick from either list. A toggle (`makeIdListInput`) picks into `extra_ids` and reads the elixir
-ids as well. So a saved setting with Juju Might among the elixir ids loads as picked. Juju Power, Juju Might and
-Bogling Root, ungrouped, are toggles in the Miscellaneous row's Offensive menu. The pickers are labelled with
+ids as well. So a saved setting with Juju Might among the elixir ids loads as picked. Juju Flurry, Juju Power,
+Juju Might and Bogling Root, ungrouped, are toggles in the Miscellaneous row's Offensive menu. The pickers are labelled with
 `group_name`.
 
 A group holding an elixir goes into the Flask & Elixirs row after the flask. The groups follow the order the

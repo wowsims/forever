@@ -116,6 +116,7 @@ func RegisterAllStatConsumables() {
 		12216,  // Spiced Chili Crab
 		12218,  // Monster Omelet
 		12224,  // Crispy Bat Wing
+		12450,  // Juju Flurry
 		12451,  // Juju Power
 		12460,  // Juju Might
 		12820,  // Winterfall Firewater

@@ -681,8 +681,8 @@ func (unit *Unit) MultiplyMeleeSpeed(sim *Simulation, amount float64) {
 }
 
 // For an attack speed aura that swings the weapon as a faster, lighter one: the swings speed up as
-// melee speed does, and WeaponSpeedMultiplier carries the factor for the procs that read the weapon's
-// speed and the strikes that read its damage.
+// melee speed does, and WeaponSpeedMultiplier holds the factor that the melee weapon damage helpers and
+// the procs on the weapon's speed divide by.
 func (unit *Unit) MultiplyWeaponSpeed(sim *Simulation, amount float64) {
 	unit.PseudoStats.WeaponSpeedMultiplier *= amount
 	unit.MultiplyMeleeSpeed(sim, amount)

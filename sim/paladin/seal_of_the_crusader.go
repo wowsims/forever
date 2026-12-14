@@ -50,12 +50,7 @@ func (paladin *Paladin) registerSealOfTheCrusader(_ int32, rank *spelldata.Spell
 		Duration: sealDuration,
 	}).
 		AttachStatBuff(stats.AttackPower, attackPower).
-		AttachMultiplyWeaponSpeed(speed).
-		AttachSpellMod(core.SpellModConfig{
-			ProcMask:   core.ProcMaskMeleeMHAuto,
-			Kind:       core.SpellMod_DamageDone_Pct,
-			FloatValue: 1/speed - 1,
-		}))
+		AttachMultiplyWeaponSpeed(speed))
 
 	paladin.registerSealSpell(&sealConfig{
 		rank:      rank,
