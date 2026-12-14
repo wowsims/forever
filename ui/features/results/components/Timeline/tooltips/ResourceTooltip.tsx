@@ -3,7 +3,6 @@ import type { ResourceGroupLog, ResourceLog } from '@sim/proto/combat_log';
 import { resourceCssName } from '@sim/proto/names';
 import { TIMELINE_SERIES_TEXT } from '@ui-kit/utils/colors';
 import clsx from 'clsx';
-import { Fragment } from 'react';
 
 import { percentageResources } from '../../../model/timeline/constants';
 import { TooltipAuras } from './TooltipAuras';
@@ -15,10 +14,10 @@ export interface ResourceTooltipProps {
 	includeAuras: boolean;
 }
 
-const signed = (change: number): string => (change < 0 ? change.toFixed(1) : `+${change.toFixed(1)}`);
-
-// The share of a gain that regen buffs add, the same for every tick of its stretch.
-const buffedShare = ({ regen }: ResourceLog): number => (regen?.buffed ? regen.buffed / regen.amount : 0);
+const delta = (log: ResourceLog): string => {
+	const change = log.valueAfter - log.valueBefore;
+	return change < 0 ? change.toFixed(1) : `+${change.toFixed(1)}`;
+};
 
 export const ResourceTooltip = ({ log, maxValue, includeAuras }: ResourceTooltipProps) => {
 	const seriesColorClass = TIMELINE_SERIES_TEXT[resourceCssName(log.resourceType)];
@@ -37,25 +36,11 @@ export const ResourceTooltip = ({ log, maxValue, includeAuras }: ResourceTooltip
 					</span>
 				</div>
 				<ul data-testid="timeline-mana-events">
-					{log.logs.map((resourceLog, index) => {
-						const change = resourceLog.valueAfter - resourceLog.valueBefore;
-						const buffed = change * buffedShare(resourceLog);
-						return (
-							<Fragment key={index}>
-								<TooltipLogItem log={resourceLog} seriesColorClass={seriesColorClass}>
-									{signed(change - buffed)}
-								</TooltipLogItem>
-								{buffed > 0 && (
-									<li>
-										<span>{i18n.t('results_tab.details.timeline.tooltips.regen_buffs')}</span>
-										<span data-testid="series-color" className={clsx('font-bold', seriesColorClass)}>
-											{signed(buffed)}
-										</span>
-									</li>
-								)}
-							</Fragment>
-						);
-					})}
+					{log.logs.map((resourceLog, index) => (
+						<TooltipLogItem key={index} log={resourceLog} seriesColorClass={seriesColorClass}>
+							{delta(resourceLog)}
+						</TooltipLogItem>
+					))}
 				</ul>
 				<div data-testid="timeline-tooltip-body-row" className="ui-timeline-tooltip-body-row">
 					<span data-testid="series-color" className={clsx('font-bold', seriesColorClass)}>

@@ -2884,7 +2884,6 @@
 					"player_damage_taken": "Player Damage Taken / Raid Damage Taken",
 					"before": "Before",
 					"after": "After",
-					"regen_buffs": "Regen Buffs",
 					"threat": "Threat",
 					"active_auras": "Active Auras"
 				},

@@ -184,21 +184,20 @@ function buildResourceLog(log: PendingLog, match: RegExpExecArray): ResourceLog 
 	const out = log as Mutable<ResourceLog>;
 	out.kind = 'resource';
 	out.resourceType = resourceType;
-	out.valueBefore = parseFloat(match[6]);
-	out.valueAfter = parseFloat(match[7]);
+	out.valueBefore = parseFloat(match[5]);
+	out.valueAfter = parseFloat(match[6]);
 	out.isSpend = match[1] == 'Spent';
-	out.total = match[9] !== undefined ? parseFloat(match[9]) : 0;
+	out.total = match[8] !== undefined ? parseFloat(match[8]) : 0;
 	// Always assigned, including when undefined: the parity dump discovers fields with
 	// Object.keys, so the key must exist either way.
 	out.regen =
-		match[10] !== undefined
+		match[9] !== undefined
 			? {
-					from: parseFloat(match[11]),
-					to: parseFloat(match[12]),
+					from: parseFloat(match[10]),
+					to: parseFloat(match[11]),
 					amount: parseFloat(match[2]),
-					buffed: match[5] !== undefined ? parseFloat(match[5]) : 0,
-					ticks: parseInt(match[13]),
-					firstTick: parseFloat(match[14]),
+					ticks: parseInt(match[12]),
+					firstTick: parseFloat(match[13]),
 				}
 			: undefined;
 	return out;
@@ -361,9 +360,8 @@ const LOG_MATCHERS: Array<LogMatcher> = [
 	},
 	{
 		guard: [' from '],
-		// Group 5 is the part of a mana regen gain that comes from regen buffs. Groups 11 to 14 are a regen
-		// gain's stretch: from, to, the number of ticks and the first tick.
-		regex: /(Gained|Spent) (\d+\.?\d*) (\S.+?\S) from (.*?)(?:, (\d+\.?\d*) of it from regen buffs)? \((\d+\.?\d*) --> (\d+\.?\d*)\)( of (\d+\.?\d*) total)?(, regenerating from (-?\d+\.\d+)s to (-?\d+\.\d+)s in (\d+) ticks from (-?\d+\.\d+)s)?/,
+		// Groups 10 to 13 are a regen gain's stretch: from, to, the number of ticks and the first tick.
+		regex: /(Gained|Spent) (\d+\.?\d*) (\S.+?\S) from (.*?) \((\d+\.?\d*) --> (\d+\.?\d*)\)( of (\d+\.?\d*) total)?(, regenerating from (-?\d+\.\d+)s to (-?\d+\.\d+)s in (\d+) ticks from (-?\d+\.\d+)s)?/,
 		idString: match => match[4],
 		build: (log, match) => buildResourceLog(log, match),
 	},

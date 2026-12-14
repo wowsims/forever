@@ -10214,9 +10214,6 @@
 										"after": {
 											"type": "string"
 										},
-										"regen_buffs": {
-											"type": "string"
-										},
 										"threat": {
 											"type": "string"
 										},
@@ -10225,18 +10222,7 @@
 										}
 									},
 									"additionalProperties": false,
-									"required": [
-										"dps",
-										"dtps",
-										"amount",
-										"player_damage",
-										"player_damage_taken",
-										"before",
-										"after",
-										"regen_buffs",
-										"threat",
-										"active_auras"
-									]
+									"required": ["dps", "dtps", "amount", "player_damage", "player_damage_taken", "before", "after", "threat", "active_auras"]
 								},
 								"floatingActionBar": {
 									"type": "object",

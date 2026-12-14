@@ -37,22 +37,4 @@ describe('ResourceTooltip', () => {
 		const events = [...mount(ResourceType.ResourceTypeRage).querySelectorAll('[data-testid="timeline-mana-events"] li')];
 		expect(events.map(event => event.querySelector('[data-testid="series-color"]')!.textContent)).toEqual(['-300.0', '+200.0']);
 	});
-
-	// At 1.667, change * buffed / amount rounds above the change, which would leave the tick at -0.0.
-	it.each([
-		['part', 18, 12, 501.8, ['+0.6', '+1.2']],
-		['all', 1.667, 1.667, 501.2, ['+0.0', '+1.2']],
-	])('lists regen buffs on their own line when they add %s of a tick', (_name, amount, buffed, valueAfter, expected) => {
-		const tick = {
-			valueBefore: 500,
-			valueAfter,
-			actionId: { name: 'Mana Tick', iconUrl: '' },
-			regen: { from: 0, to: 1, amount, buffed, ticks: 10, firstTick: 0.1 },
-		};
-		const group = log(ResourceType.ResourceTypeMana, { logs: [tick] as unknown as ResourceGroupLog['logs'] });
-		const { container } = render(<ResourceTooltip log={group} maxValue={1000} includeAuras={false} />);
-
-		const events = [...container.querySelectorAll('[data-testid="timeline-mana-events"] li')];
-		expect(events.map(event => event.querySelector('[data-testid="series-color"]')!.textContent)).toEqual(expected);
-	});
 });

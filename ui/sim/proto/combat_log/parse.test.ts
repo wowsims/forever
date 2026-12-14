@@ -24,7 +24,7 @@ vi.mock('../action_id', () => {
 });
 
 import { parseAll } from './parse';
-import type { CastBeganLog, CastFailedLog, CastPushbackLog, DamageLog, MovementLog, ParsedLog, ResourceLog, SpellQueuedLog, StatChangeLog } from './types';
+import type { CastBeganLog, CastFailedLog, CastPushbackLog, DamageLog, MovementLog, ParsedLog, SpellQueuedLog, StatChangeLog } from './types';
 
 const parseLine = async (line: string): Promise<ParsedLog> => (await parseAll(RaidSimResult.create({ logs: line })))[0];
 
@@ -54,19 +54,6 @@ describe('parseAll on sim log lines', () => {
 		expect(log.amount).toBe(amount);
 		expect(log.effect).toBe('damage');
 		expect(log.resist).toBe(0);
-	});
-
-	it.each([
-		['with', ', 12.000 of it from regen buffs', 12],
-		['without', '', 0],
-	])('reads a mana regen line %s regen buffs', async (_name, buffs, buffed) => {
-		const log = (await parseLine(
-			`[5.00] [Player (#1)] Gained 18.000 mana from {OtherID: 2, Tag: 1}${buffs} (500.000 --> 518.000) of 1000 total, ` +
-				'regenerating from 4.000000s to 5.000000s in 10 ticks from 4.100000s.',
-		)) as ResourceLog;
-		expect(String(log.actionId)).toBe('{OtherID: 2, Tag: 1}');
-		expect([log.valueBefore, log.valueAfter, log.total]).toEqual([500, 518, 1000]);
-		expect(log.regen).toEqual({ from: 4, to: 5, amount: 18, buffed, ticks: 10, firstTick: 4.1 });
 	});
 
 	// flags.go's PartialResistString appends the resist, or the Spell Piercing bonus as a negative resist, to a
