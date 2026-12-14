@@ -37,4 +37,18 @@ describe('ResourceTooltip', () => {
 		const events = [...mount(ResourceType.ResourceTypeRage).querySelectorAll('[data-testid="timeline-mana-events"] li')];
 		expect(events.map(event => event.querySelector('[data-testid="series-color"]')!.textContent)).toEqual(['-300.0', '+200.0']);
 	});
+
+	it('lists the part of a regen tick that regen buffs add on its own line', () => {
+		const tick = {
+			valueBefore: 500,
+			valueAfter: 501.8,
+			actionId: { name: 'Mana Tick', iconUrl: '' },
+			regen: { from: 0, to: 1, amount: 18, buffed: 12, ticks: 10, firstTick: 0.1 },
+		};
+		const group = log(ResourceType.ResourceTypeMana, { logs: [tick] as unknown as ResourceGroupLog['logs'] });
+		const { container } = render(<ResourceTooltip log={group} maxValue={1000} includeAuras={false} />);
+
+		const events = [...container.querySelectorAll('[data-testid="timeline-mana-events"] li')];
+		expect(events.map(event => event.querySelector('[data-testid="series-color"]')!.textContent)).toEqual(['+0.6', '+1.2']);
+	});
 });

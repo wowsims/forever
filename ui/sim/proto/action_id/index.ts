@@ -94,9 +94,9 @@ export class ActionId {
 				name = i18n.t('common.action_names.mana_tick');
 				iconUrl = resourceTypeToIcon[ResourceType.ResourceTypeMana];
 				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.casting')})`;
+					name += ` (${i18n.t('common.action_tags.in_five_second_rule')})`;
 				} else if (tag == 2) {
-					name += ` (${i18n.t('common.action_tags.not_casting')})`;
+					name += ` (${i18n.t('common.action_tags.outside_five_second_rule')})`;
 				}
 				break;
 			case OtherAction.OtherActionEnergyRegen:

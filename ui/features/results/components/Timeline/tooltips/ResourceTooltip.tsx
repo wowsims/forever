@@ -3,6 +3,7 @@ import type { ResourceGroupLog, ResourceLog } from '@sim/proto/combat_log';
 import { resourceCssName } from '@sim/proto/names';
 import { TIMELINE_SERIES_TEXT } from '@ui-kit/utils/colors';
 import clsx from 'clsx';
+import { Fragment } from 'react';
 
 import { percentageResources } from '../../../model/timeline/constants';
 import { TooltipAuras } from './TooltipAuras';
@@ -14,9 +15,12 @@ export interface ResourceTooltipProps {
 	includeAuras: boolean;
 }
 
-const delta = (log: ResourceLog): string => {
+const signed = (change: number): string => (change < 0 ? change.toFixed(1) : `+${change.toFixed(1)}`);
+
+// The change and the part of it from regen buffs, which take the same share of every tick in the stretch.
+const splitChange = (log: ResourceLog): { change: number; buffed: number } => {
 	const change = log.valueAfter - log.valueBefore;
-	return change < 0 ? change.toFixed(1) : `+${change.toFixed(1)}`;
+	return { change, buffed: log.regen?.buffed ? (change * log.regen.buffed) / log.regen.amount : 0 };
 };
 
 export const ResourceTooltip = ({ log, maxValue, includeAuras }: ResourceTooltipProps) => {
@@ -36,11 +40,24 @@ export const ResourceTooltip = ({ log, maxValue, includeAuras }: ResourceTooltip
 					</span>
 				</div>
 				<ul data-testid="timeline-mana-events">
-					{log.logs.map((resourceLog, index) => (
-						<TooltipLogItem key={index} log={resourceLog} seriesColorClass={seriesColorClass}>
-							{delta(resourceLog)}
-						</TooltipLogItem>
-					))}
+					{log.logs.map((resourceLog, index) => {
+						const { change, buffed } = splitChange(resourceLog);
+						return (
+							<Fragment key={index}>
+								<TooltipLogItem log={resourceLog} seriesColorClass={seriesColorClass}>
+									{signed(change - buffed)}
+								</TooltipLogItem>
+								{buffed > 0 && (
+									<li>
+										<span>{i18n.t('results_tab.details.timeline.tooltips.regen_buffs')}</span>
+										<span data-testid="series-color" className={clsx('font-bold', seriesColorClass)}>
+											{signed(buffed)}
+										</span>
+									</li>
+								)}
+							</Fragment>
+						);
+					})}
 				</ul>
 				<div data-testid="timeline-tooltip-body-row" className="ui-timeline-tooltip-body-row">
 					<span data-testid="series-color" className={clsx('font-bold', seriesColorClass)}>

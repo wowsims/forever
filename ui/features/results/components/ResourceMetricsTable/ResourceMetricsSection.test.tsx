@@ -11,7 +11,7 @@ const helper = createMetricsColumnHelper<ResourceMetrics>();
 
 const columns = helper.columns([
 	helper.accessor(row => row.metric.name, { id: 'name', header: 'Name', cell: info => info.getValue() }),
-	helper.accessor(row => row.metric.events, { id: 'casts', header: 'Casts', cell: info => info.getValue().toFixed(1) }),
+	helper.accessor(row => row.metric.events, { id: 'events', header: 'Events', cell: info => info.getValue().toFixed(1) }),
 	helper.accessor(row => row.metric.gain, { id: 'gain', header: 'Gain', cell: info => info.getValue().toFixed(1) }),
 	helper.accessor(row => row.metric.gainPerSecond, { id: 'gain-per-second', header: 'Gain/s', cell: info => info.getValue().toFixed(1) }),
 	helper.accessor(row => row.metric.avgGain, { id: 'avg-gain', header: 'Avg Gain', cell: info => info.getValue().toFixed(1) }),

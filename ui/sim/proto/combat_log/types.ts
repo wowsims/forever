@@ -183,6 +183,7 @@ export interface RegenStretch {
 	readonly from: number;
 	readonly to: number;
 	readonly amount: number; // The gain before the bar's maximum caps it.
+	readonly buffed: number; // The part of the amount that regen buffs such as Blessing of Wisdom add.
 	readonly ticks: number;
 	readonly firstTick: number;
 }

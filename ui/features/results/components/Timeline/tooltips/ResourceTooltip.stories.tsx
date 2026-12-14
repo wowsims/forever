@@ -1,4 +1,6 @@
+import { OtherAction } from '@generated/proto/common';
 import { ResourceType } from '@generated/proto/spell';
+import { ActionId } from '@sim/proto/action_id';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { auraUptimeLog, BATTLE_SHOUT, resourceGroupLog, resourceLog } from '@testing/storybook/fixtures/results-views';
 
@@ -29,6 +31,20 @@ export const Rage: Story = {};
 export const ManaAsAShare: Story = {
 	args: {
 		log: resourceGroupLog(12, [resourceLog(12, 2400, 2100, { resourceType: ResourceType.ResourceTypeMana, total: 4000 })]),
+		maxValue: 4000,
+	},
+};
+
+export const ManaTickWithRegenBuffs: Story = {
+	args: {
+		log: resourceGroupLog(12, [
+			resourceLog(12, 2100, 2101.8, {
+				actionId: ActionId.fromOtherId(OtherAction.OtherActionManaRegen, 1),
+				resourceType: ResourceType.ResourceTypeMana,
+				total: 4000,
+				regen: { from: 11, to: 12, amount: 18, buffed: 12, ticks: 10, firstTick: 11.1 },
+			}),
+		]),
 		maxValue: 4000,
 	},
 };

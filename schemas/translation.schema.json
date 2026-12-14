@@ -1480,10 +1480,10 @@
 				"action_tags": {
 					"type": "object",
 					"properties": {
-						"casting": {
+						"in_five_second_rule": {
 							"type": "string"
 						},
-						"not_casting": {
+						"outside_five_second_rule": {
 							"type": "string"
 						},
 						"main_hand": {
@@ -1632,8 +1632,8 @@
 						}
 					},
 					"required": [
-						"casting",
-						"not_casting",
+						"in_five_second_rule",
+						"outside_five_second_rule",
 						"main_hand",
 						"off_hand",
 						"boss",
@@ -10222,6 +10222,9 @@
 										"after": {
 											"type": "string"
 										},
+										"regen_buffs": {
+											"type": "string"
+										},
 										"threat": {
 											"type": "string"
 										},
@@ -10230,7 +10233,18 @@
 										}
 									},
 									"additionalProperties": false,
-									"required": ["dps", "dtps", "amount", "player_damage", "player_damage_taken", "before", "after", "threat", "active_auras"]
+									"required": [
+										"dps",
+										"dtps",
+										"amount",
+										"player_damage",
+										"player_damage_taken",
+										"before",
+										"after",
+										"regen_buffs",
+										"threat",
+										"active_auras"
+									]
 								},
 								"floatingActionBar": {
 									"type": "object",
@@ -10796,6 +10810,9 @@
 								"casts": {
 									"type": "string"
 								},
+								"events": {
+									"type": "string"
+								},
 								"avg_cast": {
 									"type": "string"
 								},
@@ -10950,6 +10967,7 @@
 								"threat_done",
 								"healing_done",
 								"casts",
+								"events",
 								"avg_cast",
 								"hits",
 								"avg_hit",

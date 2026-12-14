@@ -455,6 +455,7 @@ func (mb *manaBar) addRegen(sim *Simulation, from, until time.Duration, casting 
 }
 
 // Logs a regen gain with the ticks that show it: from the first after from to the first at or after until.
+// The timeline reads the regen buffs' part (ui/sim/proto/combat_log/parse.ts).
 func (mb *manaBar) logRegen(sim *Simulation, from, until time.Duration, amount, buffed, oldMana, newMana float64, metrics *ResourceMetrics) {
 	first, last := sim.manaTicks.after(from), sim.manaTicks.after(until-1)
 	buffs := ""
