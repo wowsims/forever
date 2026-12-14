@@ -10,6 +10,8 @@ Re-derive a claim before repeating it:
 - the `SingleAura` reset: `grep -n 'SingleAura = ' sim/core/exclusive_effect.go`
 - `Magic()`'s variance: `grep -n 'BonusVariance' sim/core/spelldata/resolve_spell.go`
 - the stance forms: `grep -n 'stanceForms' sim/core/dbcenums/forms_auto_gen.go`
+- the GCD writers: `grep -rnE 'DefaultCast\.GCD *[-+*/]?= |DefaultCast *= ' sim | grep -v _test` lists `updateGCD` and
+  the resolver's registration
 
 | You changed…                                                         | Update                                                                               |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -19,6 +21,7 @@ Re-derive a claim before repeating it:
 | a `ParseOpt`, `parse_effects_table.go` or the skipped report         | "A talent's modifiers", `docs/spell_data/talents-and-auras.md`                       |
 | `weapon_scope.go`                                                    | `docs/spell_data/weapon-requirements.md`, the weapon ruling                          |
 | `sim/core/buffs/` or `tools/database/buffmanifest/`                  | "Buffs and debuffs", `docs/spell_data/buffs-and-debuffs.md`, issue #36               |
+| `canStart`, `CanQueue` or `updateGCD`                                | "An ability", `wowsims-apl` §Values and actions                                      |
 | a ruling's code or its measured number                               | `references/rulings.md`                                                              |
 
 Then run the shared path check:
