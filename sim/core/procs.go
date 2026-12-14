@@ -229,8 +229,8 @@ func (character *Character) NewStaticLegacyPPMManager(ppm float64, procMask Proc
 	return &dpm
 }
 
-// A procs-per-minute rate on the main hand's speed as WeaponSpeedMultiplier leaves it: Seal of the
-// Crusader's faster swings each carry 1/1.4 of the chance, so the swings' procs a minute hold, and
+// A procs-per-minute rate on the main hand's speed as WeaponSpeedMultiplier leaves it: each faster
+// swing of Seal of the Crusader or Juju Flurry has that much less of the chance, so the swings' procs a minute hold, and
 // haste leaves the chance alone. Both are read at each roll, so a weapon swap needs no callback.
 func (character *Character) NewWeaponSpeedPPMManager(ppm float64, procMask ProcMask) *DynamicProcManager {
 	return &DynamicProcManager{

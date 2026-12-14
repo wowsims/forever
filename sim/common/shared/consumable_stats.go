@@ -197,7 +197,7 @@ func registerConsumableOnUse(character *core.Character, consumable core.Consumab
 	spell := character.RegisterSpell(core.SpellConfig{
 		ActionID: core.ActionID{ItemID: consumable.Id},
 		Flags:    core.SpellFlagNoOnCastComplete,
-		Cast:     consumableCast(character, itemEffect, row),
+		Cast:     ConsumableCast(character, itemEffect, row),
 		ApplyEffects: func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
 			for _, aura := range auras {
 				aura.Activate(sim)

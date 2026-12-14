@@ -97,6 +97,8 @@ export interface IndividualSimUIConfig<SpecType extends Spec> extends PlayerConf
 	knownIssues?: Array<ReactNode>;
 	warnings?: Array<(simUI: IndividualSimHost<SpecType>) => SimWarning>;
 	consumableStats?: Array<Stat>;
+	// Consumables the pickers offer below the minimum level, by item id.
+	consumablesAtAnyLevel?: ReadonlyArray<number>;
 	epStats: Array<Stat>;
 	epPseudoStats?: Array<PseudoStat>;
 	epReferenceStat: Stat;
