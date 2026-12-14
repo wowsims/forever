@@ -8,7 +8,6 @@ import (
 	"strings"
 )
 
-// A set of stats, one bit for each.
 type StatSet uint64
 
 var _ [64 - SimStatsLen]struct{} // Every stat has its bit in a StatSet.
@@ -18,11 +17,11 @@ const allStats = StatSet(1)<<SimStatsLen - 1
 type depKind byte
 
 const (
-	addScaled       depKind = iota // dst += src × amount
-	addFloored                     // dst += floor(src) × amount, for an attribute src: the game reads attributes whole.
-	addStepped                     // dst += floor(src / step) × step × amount
-	addUnmultiplied                // dst += src, outside dst's multipliers
-	multiply                       // dst ×= amount
+	addScaled  depKind = iota
+	addFloored         // The game reads attributes whole.
+	addStepped
+	addUnmultiplied
+	multiply
 )
 
 type StatDependency struct {
@@ -66,8 +65,6 @@ func (dep *StatDependency) term(total *Stats) float64 {
 	return total[dep.src] * dep.amount
 }
 
-// A stat's total from its own value: the terms add one by one in order, then each multiplier scales all but
-// the unmultiplied terms.
 type formula struct {
 	terms       []*StatDependency
 	multipliers []*StatDependency
@@ -96,8 +93,8 @@ func (f *formula) eval(own float64, total *Stats) float64 {
 type StatDependencyManager struct {
 	deps      []*StatDependency // As added.
 	formulas  [SimStatsLen]formula
-	order     []Stat              // Every stat after the stats its formula reads.
-	rank      [SimStatsLen]byte   // Each stat's position in order.
+	order     []Stat // Every stat after the stats its formula reads.
+	rank      [SimStatsLen]byte
 	readers   [SimStatsLen]uint64 // By rank, the ranks of the stats whose formulas read it.
 	stale     StatSet             // Stats whose formulas changed since UpdateStats last ran.
 	finalized bool
@@ -237,7 +234,6 @@ func topologicalOrder(reads [SimStatsLen]StatSet) []Stat {
 	return order
 }
 
-// The stats in the set, lowest first.
 func (set StatSet) All() iter.Seq[Stat] {
 	return func(yield func(Stat) bool) {
 		for rest := set; rest != 0; rest &= rest - 1 {
@@ -339,7 +335,6 @@ func (sdm *StatDependencyManager) setEnabled(dep *StatDependency, enabled bool) 
 	return true
 }
 
-// Sets a dynamic dependency's amount.
 func (sdm *StatDependencyManager) UpdateDynamicStatDep(dep *StatDependency, amount float64) {
 	dep.amount = amount
 	sdm.stale |= 1 << dep.dst
