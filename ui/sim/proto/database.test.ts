@@ -99,10 +99,13 @@ describe('Database.get', () => {
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 	}, 30000);
 
-	it('reads the first-seen stamps beside db.json', async () => {
+	it('reads the first-seen stamps beside db.json and skips the enchant lines', async () => {
 		const bodies: Record<string, unknown> = {
 			'/forever/assets/database/db.json': {},
-			[FIRST_SEEN_URL]: [{ id: 7, firstSeen: 1700000000 }],
+			[FIRST_SEEN_URL]: [
+				{ id: 7, firstSeen: 1700000000 },
+				{ effect: 8, spell: 9, firstSeen: 1700000001 },
+			],
 			[ICON_MANIFEST_URL]: [],
 		};
 		vi.stubGlobal(

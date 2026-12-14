@@ -82,6 +82,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-AmalgamationSplitter-280207"
+ value: {
+  dps: 585.1703
+  tps: 511.9487
+  dtps: 2.94371
+  hps: 44.90278
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-Angerforge'sBattleAxe-11816"
  value: {
   dps: 517.68254
