@@ -240,7 +240,7 @@ Reading another table once, what the tables hold and how a script reads them: `r
   is set open. The row holds its `Map` id and the factions whose reputation it gives. An item a game build or hotfix
   added after the first import is phase 1 whatever its sources and item level say, unless `unknownItems` lists it. Its
   `item_first_seen.json` stamp is later than the earliest one, which every item of the first import shares, or it has
-  none yet.
+  none yet. Only `db.json`'s items take a stamp, so the rule reads them alone and leaves `leftover_db.json` as inferred.
 - A test that assumes one build across every spell data group breaks once a partial update mixes the builds.
 - `make buffs-proto` needs the compiled protos. On a fresh checkout run `make sim/core/proto/api.pb.go` first.
 - A hotfix that turns an effect into an `A_DUMMY` with its value kept usually moves it into a server script.

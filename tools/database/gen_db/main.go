@@ -288,7 +288,7 @@ func main() {
 		EnchantRecipes: enchantRecipes,
 		Quests:         questieQuests,
 		RaidMaps:       raidZoneMaps,
-		AddedItems:     database.ItemsAddedSinceFirstImport(fmt.Sprintf("%s/item_first_seen.json", dbDir), db.Items),
+		AddedItems:     database.ItemsAddedSinceFirstImport(fmt.Sprintf("%s/item_first_seen.json", dbDir), core.FilterMap(db.Items, simmableItemFilter)),
 	})
 	leftovers := db.Clone()
 	ApplyNonSimmableFilters(leftovers)
