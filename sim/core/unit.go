@@ -405,7 +405,7 @@ func (unit *Unit) AddStatsDynamic(sim *Simulation, bonus stats.Stats) {
 	unit.addStatsDynamic(sim, &bonus, changed)
 }
 
-// Changed holds every stat the bonus moves.
+// changed must hold every stat the bonus moves.
 func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats, changed stats.StatSet) {
 	if unit.Env == nil {
 		panic("Environment not constructed.")

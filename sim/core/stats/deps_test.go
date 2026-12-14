@@ -85,7 +85,7 @@ func TestStatDependencies(t *testing.T) {
 	}
 }
 
-func TestFlooredStatDepInPlace(t *testing.T) {
+func TestFlooredStatDep(t *testing.T) {
 	sdm := NewStatDependencyManager()
 	sdm.AddFlooredStatDependency(DefenseRating, ReducedCritTakenPercent, 2.5, 0.1)
 	sdm.FinalizeStatDeps()
@@ -96,12 +96,6 @@ func TestFlooredStatDepInPlace(t *testing.T) {
 	result := sdm.ApplyStatDependencies(baseStat)
 	if !result.Equals(expectedResult) {
 		t.Fatalf("Stats do not match:\nActual: %s\nExpected: %s", result, expectedResult)
-	}
-
-	inPlace := baseStat
-	sdm.ApplyStatDependenciesInPlace(&inPlace)
-	if !inPlace.Equals(expectedResult) {
-		t.Fatalf("In-place stats do not match:\nActual: %s\nExpected: %s", inPlace, expectedResult)
 	}
 }
 

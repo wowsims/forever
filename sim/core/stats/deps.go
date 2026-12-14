@@ -36,7 +36,7 @@ type StatDependency struct {
 
 func newStatDependency(src Stat, dst Stat, amount float64) *StatDependency {
 	if src == dst {
-		panic("For same-stat dependencies, use MultiplyStat instead!")
+		panic("For same-stat dependencies, use MultiplyStat or NewDynamicMultiplyStat instead!")
 	}
 	kind := addScaled
 	if isFlooredGameStat[src] {
@@ -96,7 +96,7 @@ type StatDependencyManager struct {
 	order     []Stat // Every stat after the stats its formula reads.
 	rank      [SimStatsLen]byte
 	readers   [SimStatsLen]uint64 // By rank, the ranks of the stats whose formulas read it.
-	stale     StatSet             // Stats whose formulas changed since UpdateStats last ran.
+	stale     StatSet             // Stats the next UpdateStats recomputes: all after a compile or reset, else those whose formulas changed.
 	finalized bool
 }
 
@@ -265,15 +265,10 @@ func (sdm *StatDependencyManager) IsFinalized() bool {
 	return sdm.finalized
 }
 
-// ApplyStatDependenciesInPlace is ApplyStatDependencies without copying the array.
-func (sdm *StatDependencyManager) ApplyStatDependenciesInPlace(s *Stats) {
-	for _, k := range sdm.order {
-		s[k] = sdm.formulas[k].eval(s[k], s)
-	}
-}
-
 func (sdm *StatDependencyManager) ApplyStatDependencies(s Stats) Stats {
-	sdm.ApplyStatDependenciesInPlace(&s)
+	for _, k := range sdm.order {
+		s[k] = sdm.formulas[k].eval(s[k], &s)
+	}
 	return s
 }
 
