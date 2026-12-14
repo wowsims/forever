@@ -520,37 +520,6 @@
 					"additionalProperties": false,
 					"required": ["uncommon", "rare", "epic", "legendary"]
 				},
-				"raids": {
-					"type": "object",
-					"properties": {
-						"unknown": {
-							"type": "string"
-						},
-						"mc": {
-							"type": "string"
-						},
-						"ony": {
-							"type": "string"
-						},
-						"bwl": {
-							"type": "string"
-						},
-						"zg": {
-							"type": "string"
-						},
-						"aq20": {
-							"type": "string"
-						},
-						"aq40": {
-							"type": "string"
-						},
-						"naxx": {
-							"type": "string"
-						}
-					},
-					"additionalProperties": false,
-					"required": ["unknown", "mc", "ony", "bwl", "zg", "aq20", "aq40", "naxx"]
-				},
 				"armor_types": {
 					"type": "object",
 					"properties": {
@@ -1772,7 +1741,6 @@
 				"area_types",
 				"sources",
 				"item_qualities",
-				"raids",
 				"armor_types",
 				"weapon_types",
 				"ranged_weapon_types",
