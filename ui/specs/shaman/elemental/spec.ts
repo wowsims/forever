@@ -1,3 +1,4 @@
+import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import * as OtherInputs from '@features/settings/model/other_inputs';
 import { APLRotation } from '@generated/proto/apl';
 import { ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
@@ -41,6 +42,8 @@ export default defineSpec<Spec.SpecElementalShaman>({
 	epPseudoStats: [],
 	// Reference stat against which to calculate EP.
 	epReferenceStat: Stat.StatSpellDamage,
+	// The only fire damage elixir is below the default minimum level.
+	consumablesAtAnyLevel: [Consumables.ElixirOfFirePower.id],
 	// Which stats to display in the Character Stats section, at the bottom of the left-hand sidebar.
 	displayStats: UnitStat.createDisplayStatArray(
 		[

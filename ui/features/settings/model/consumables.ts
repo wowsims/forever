@@ -53,7 +53,10 @@ export interface ConsumableInputOptions {
 // minimum level and the stat rule only trim what is offered: a consumable already picked stays
 // offered below the level or with its stats hidden, marked as kept.
 const trimmed = (consumable: Consumable, relevance: ConsumableRelevance, player: Player<any>) =>
-	consumable.lvl < player.sim.getMinConsumableLvl(consumable.type) || !relevance.relevant(consumable, player);
+	belowMinLvl(consumable, player) || !relevance.relevant(consumable, player);
+
+const belowMinLvl = (consumable: Consumable, player: Player<any>): boolean =>
+	consumable.lvl < player.sim.getMinConsumableLvl(consumable.type) && !player.getSpecConfig().consumablesAtAnyLevel?.includes(consumable.id);
 
 // Whether every amount in `a` is at least the one at its index in `b`, a missing one counting as 0.
 const atLeast = (a: ReadonlyArray<number>, b: ReadonlyArray<number>): boolean => {
