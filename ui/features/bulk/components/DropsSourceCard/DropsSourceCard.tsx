@@ -33,6 +33,7 @@ const t = (key: string, options: { count?: number; name?: string; items?: string
 // "N of M are upgrades" reads `upgrades` of `total`, whose M counts the worn items too.
 // The card filters through a button laid under its content, so each icon's [+] equip button can sit on top of it. The [+]
 // always shows, as a touch screen has no hover. Under the pointer or the keyboard focus it widens to a bar that reads "Equip".
+// The combined gain and its (i) do not wrap apart. The "N of M upgrades worn together" note sits right, under the upgrades count.
 export const DropsSourceCardView = ({ rank, label, strip, best, upgrades, total, combined, filtering, onFilter }: DropsSourceCardViewProps) => {
 	const tooltipId = useId();
 	const combinedTooltipId = useId();
@@ -117,38 +118,47 @@ export const DropsSourceCardView = ({ rank, label, strip, best, upgrades, total,
 				</span>
 			</span>
 			{combined && (
-				<span className="flex flex-wrap items-center gap-x-2 text-sm" data-testid="drops-source-combined">
+				<span className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm" data-testid="drops-source-combined">
 					<span>
 						{t('combined_gain')}{' '}
-						<DropsGainText pct={combined.pct} marginPct={combined.marginPct} value={combined.value} tone={combined.proven ? 'positive' : 'muted'} />
+						<span className="whitespace-nowrap">
+							<DropsGainText
+								pct={combined.pct}
+								marginPct={combined.marginPct}
+								value={combined.value}
+								tone={combined.proven ? 'positive' : 'muted'}
+							/>{' '}
+							{/* Positioned, so it sits over the card's filter button. */}
+							<Button
+								variant="unstyled"
+								className="relative text-gray-400 hover:text-primary focus-visible:focus-ring"
+								aria-label={t('combined_help')}
+								{...tooltipAnchorProps(combinedTooltipId)}>
+								<Icon name="circle-info" />
+							</Button>
+						</span>
 					</span>
 					{combined.leftOut.length > 0 && (
-						<span className="text-xs text-gray-400" data-testid="drops-source-combined-partial">
+						<span className="ml-auto text-xs text-gray-400" data-testid="drops-source-combined-partial">
 							{t('combined_partial', { included: combined.items.length, total: combined.items.length + combined.leftOut.length })}
 						</span>
 					)}
-					{/* Positioned, so it sits over the card's filter button. */}
-					<Button
-						variant="unstyled"
-						className="relative flex items-center text-gray-400 hover:text-primary focus-visible:focus-ring"
-						aria-label={t('combined_help')}
-						{...tooltipAnchorProps(combinedTooltipId)}>
-						<Icon name="circle-info" />
-					</Button>
-					<Tooltip
-						id={combinedTooltipId}
-						content={
-							<span className="grid max-w-xs gap-1">
-								<span>{t('combined_tooltip')}</span>
-								{!combined.proven && <span>{t('combined_unproven')}</span>}
-								<span>{t('combined_items', { items: combined.items.join(', ') })}</span>
-								{combined.leftOut.length > 0 && <span>{t('combined_left_out', { items: combined.leftOut.join(', ') })}</span>}
-							</span>
-						}
-					/>
 				</span>
 			)}
 			<Tooltip id={tooltipId} />
+			{combined && (
+				<Tooltip
+					id={combinedTooltipId}
+					content={
+						<span className="grid max-w-xs gap-1">
+							<span>{t('combined_tooltip')}</span>
+							{!combined.proven && <span>{t('combined_unproven')}</span>}
+							<span>{t('combined_items', { items: combined.items.join(', ') })}</span>
+							{combined.leftOut.length > 0 && <span>{t('combined_left_out', { items: combined.leftOut.join(', ') })}</span>}
+						</span>
+					}
+				/>
+			)}
 		</Box>
 	);
 };
