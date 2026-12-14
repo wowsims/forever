@@ -44,6 +44,9 @@ enchant, however many fights show it. 382 of the 400 reports hold CombatantInfo,
 - Superior Agility on gloves: its effect 2564 shows on weapons alone, where it is Enchant Weapon - Agility.
 - Other enchants on the same slots: 256 players wear Greater Agility on their gloves, 114 wear Wisdom on the off-hand
   and 56 wear Greater Stamina on the shield.
+- Superior Intellect and Excellent Spirit on the off-hand, Excellent Stamina and Critical Strike on the shield: no
+  player wore them in these reports, yet the quest Dust to Dust (96422) offers their formulas (274391, 274392, 274395
+  and 274400). So they are phase 1.
 - Lotus Claw: 11 players wear it, so it is to be had although it has no source.
 
 ## Procs
