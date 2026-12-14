@@ -308,6 +308,30 @@ func TestApplyHotfixesLaterOfServerAndSyntheticRecordWins(t *testing.T) {
 	}
 }
 
+func TestApplyHotfixesLaterFileDecidesOrder(t *testing.T) {
+	const synthetic = 0x01000005
+	first, err := parseHotfix(xfthFile(9, 70630, xfthEntry(2, 0x1, 1, 0, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	last, err := parseHotfix(xfthFile(9, 70630,
+		xfthEntry(1, 0x1, 1, 1, []byte{1}),
+		xfthEntry(synthetic, 0x1, 1, 1, []byte{1}),
+		xfthEntry(2, 0x1, 1, 0, nil),
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+	first.Combine(last)
+	decoded := &Decoded{}
+	if _, _, err := first.ApplyHotfixes(&Table{TableHash: 0x1}, dbd.DBDefinition{}, dbd.VersionDefinitions{}, 70630, decoded); err != nil {
+		t.Fatal(err)
+	}
+	if len(decoded.Rows) != 0 {
+		t.Errorf("rows %v, want none: in the later file the server push delete follows the synthetic add", decoded.Rows)
+	}
+}
+
 // WalkDir does not descend into a symlinked root, so without resolving it
 // first the scan finds nothing.
 func TestLoadHotfixCachesFollowsSymlinkedRoots(t *testing.T) {

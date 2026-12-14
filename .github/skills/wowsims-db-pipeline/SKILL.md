@@ -201,7 +201,7 @@ read the local game's cache after a login. Regenerate from both: `--dbcache` rep
 names the install itself:
 
 ```
-make db CLASSES=shaman SHARED=0 DB2TOOL_FLAGS="--basedir '<WoW install>' --dbcache <game DBCache.bin> --dbcache <raidbots DBCache.bin>"
+make db CLASSES=shaman SHARED=0 DB2TOOL_FLAGS="--basedir '<WoW install>' --dbcache <raidbots DBCache.bin> --dbcache <game DBCache.bin>"
 ```
 
 One push can reach two files under different `UniqueID`s with different rows. Raidbots held push 114344 with the
@@ -211,9 +211,10 @@ extracted `wowsims.db` before trusting the run.
 
 A raidbots file can hold one row twice, once under a server push and once under a synthetic id, with different
 data. Whichever of the two comes later in the file holds the newer row. The 71427 file put push 114977, the raid
-item level raise, after stale synthetic copies of the same 438 `ItemSparse` rows. The 71346 file put fetched rows
-after older pushes. So `ApplyHotfixes` drops a synthetic record that a server push record of the same row follows,
-and a later `--dbcache` file counts as later. Server pushes among themselves still apply in push order.
+item level raise, after stale synthetic copies of 378 of its 438 `ItemSparse` rows. The 71346 file put the synthetic
+copies after the pushes. So `ApplyHotfixes` drops a synthetic record when a server push record of the same row
+follows it, in the same file or in a later `--dbcache` file of the same build. A record two files share takes the
+later file's position. Server pushes among themselves still apply in push order.
 
 The game writes that file when it exits, so quit the game before reading it. While it runs, the new records sit in a
 locked `DBCache.bin<pid>.tmp` beside it. A hotfix can also arrive under a push number below the committed stamp, as

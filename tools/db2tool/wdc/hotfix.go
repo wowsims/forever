@@ -133,23 +133,22 @@ func parseHotfix(buf []byte) (*HotfixReader, error) {
 }
 
 // Combine merges another reader into this one: other's records are appended
-// in order, unless an identical record is already present. Readers for a
-// different build are ignored.
+// in order, and a record identical to one already held moves to other's
+// position, so the later file's order decides. Readers for a different build
+// are ignored.
 func (h *HotfixReader) Combine(other *HotfixReader) {
 	if other.BuildID != h.BuildID {
 		return
 	}
-	lookup := make(map[hotfixIdentity]struct{}, len(h.records))
-	for i := range h.records {
-		lookup[h.records[i].identity()] = struct{}{}
-	}
+	incoming := make(map[hotfixIdentity]struct{}, len(other.records))
 	for i := range other.records {
-		id := other.records[i].identity()
-		if _, ok := lookup[id]; !ok {
-			h.records = append(h.records, other.records[i])
-			lookup[id] = struct{}{}
-		}
+		incoming[other.records[i].identity()] = struct{}{}
 	}
+	h.records = slices.DeleteFunc(h.records, func(e HotfixEntry) bool {
+		_, ok := incoming[e.identity()]
+		return ok
+	})
+	h.records = append(h.records, other.records...)
 }
 
 // The highest server push among the records, the hotfix level the reader brings, or 0 if it holds
@@ -292,7 +291,7 @@ func SStrHash(s string) uint32 {
 
 // ApplyHotfixes overlays this reader's records for table t onto decoded in
 // place. Records apply in a stable ascending-PushId sort (file/combine
-// insertion order preserved within a PushId), except that a row cached on
+// insertion order preserved within a PushId), except that a record cached on
 // demand under a synthetic push id is dropped when a server push record of the
 // same row comes after it in insertion order: the later of the two holds the
 // newer row, and a synthetic id says nothing about when the row was fetched.
@@ -316,7 +315,7 @@ func (h *HotfixReader) ApplyHotfixes(t *Table, def dbd.DBDefinition, version dbd
 		if r.TableHash != t.TableHash {
 			continue
 		}
-		if last, ok := lastPush[r.RecordID]; ok && isSyntheticPush(r.PushID) && i < last {
+		if isSyntheticPush(r.PushID) && i < lastPush[r.RecordID] {
 			continue
 		}
 		recs = append(recs, r)
