@@ -1,16 +1,15 @@
 # EV-0301: Spell Piercing lowers the miss chance of binary spells
 
-- Claim: each point of Spell Piercing beyond the target's resistance takes 1% of the level-based miss off a binary
-  spell's hit roll for every caster class measured, and piercing leaves the miss of a spell that is not binary at the
+- Claim: each point of Spell Piercing beyond the target's resistance takes 0.17% off a binary spell's miss at every
+  target level and for every caster class measured, and piercing leaves the miss of a spell that is not binary at the
   level-based miss less hit.
 - Sources: the casters' own damage events in the Warcraft Logs reports of Forever's raids (Onyxia's Lair, Hyjal Summit,
-  Barrow Deeps; 439 reports), and the dungeon rolls of the spell miss study (`forever-spell-miss-1124`). The scripts are
-  `pen_fit.py`, `fit_models.py`, `level_fit.py` and `level_shape.py` in `requests/forever-raid-mage-hit-1214` in the log
-  parser's folder.
-- Game build: not recorded. The raid reports run from 2026-12-10 00:25 to 2026-12-14 04:07 UTC; the dungeon rolls come
-  from reports collected up to 2026-12-14.
-- Date: the raid reports 2026-12-10 to 2026-12-14, the dungeon rolls up to 2026-12-14
+  Barrow Deeps; 439 reports). The scripts are `pen_fit.py` and `fit_models.py` in `requests/forever-raid-mage-hit-1214`
+  in the log parser's folder.
+- Game build: not recorded. The raid reports run from 2026-12-10 00:25 to 2026-12-14 04:07 UTC.
+- Date: 2026-12-10 to 2026-12-14
 - Pull request: #1577
+- Later count: the target level and the cap, §Count of the 2026-11-20 to 2026-12-14 reports
 
 ## Method
 
@@ -20,13 +19,11 @@ own class spells as one roll. A MISS (hitType 0) is a miss, a RESIST (14) and ev
 
 Take penetration as the sum of the gear's Spell Piercing (stat 12, shirt and tabard left out) and Arcane Subtlety. Count
 Arcane Subtlety as 8 at 1/2 and 15 at 2/2, from its resistance curve. The talent's 30 is threat and does not count. Enchants, random suffixes and items
-that pierce one school only are not counted. In the dungeon rolls, a caster's penetration is the one seen most often
-under that name.
+that pierce one school only are not counted.
 
 Call a spell binary by the sim's rule (EV-0142). Leave out casters the sim says never miss, those within 0.5% of the
 level-based miss. Fit the extra hit by binomial likelihood of `max(0, base miss − hit − extra)` over every
-(penetration, hit) cell. Leave out Gyth (10339) in the dungeons, whose resistance gives binary spells full resists.
-Leave out shamans: their single-effect spells already miss less than the sim says.
+(penetration, hit) cell. Leave out shamans: their single-effect spells already miss less than the sim says.
 
 ## Raid bosses (level 63, base miss 17%)
 
@@ -60,34 +57,46 @@ Formulas for the mages' binary extra hit, by log-likelihood over every cell:
 - Warlocks and priests at 8 to 30 penetration: binary spells miss 6.02%, against 8.15% from the level-based miss less
   hit alone.
 - The cap fit moves with the value assumed for Arcane Subtlety, about 13 above it at 10, 15, 20, 25 and 30. The logs fit
-  15 best. The cap is likely uncounted penetration, so the sim takes none.
+  15 best. The later count shows no cap.
+    - Count: §Count of the 2026-11-20 to 2026-12-14 reports
 - 83% × penetration / (penetration + 499), the sim's binary hit with a negative average resist kept, fits 54 points
   worse than the straight line.
 
-## Target level (dungeons)
+## Count of the 2026-11-20 to 2026-12-14 reports
 
-Mages, binary rolls only, a free slope per level against shapes fitted to all four levels at once. A creature's level
-comes from 311 local combat logs. The level 63 rolls are Lord Valthalak's alone, so they share no roll with the raid
-bosses.
+- Sources: a second count by hillerstorm with his own scripts, posted on #1577: 31,261 raid reports (2026-12-09 to
+  2026-12-14) and 109,883 dungeon reports (2026-11-05 to 2026-12-11), of which the tables use those from 2026-11-20 on.
+- Game build: not recorded.
 
-| Level | Base miss | Binary rolls | Mean penetration | Free slope (% hit per point) | 1% of base miss per point |
-| ----- | --------: | -----------: | ---------------: | ---------------------------: | ------------------------: |
-| 60    |        4% |        5,266 |             19.1 |                        0.062 |                     0.040 |
-| 61    |        5% |        4,614 |             20.1 |                        0.056 |                     0.050 |
-| 62    |        6% |       11,941 |             18.4 |                        0.098 |                     0.060 |
-| 63    |       17% |       26,985 |             21.9 |                        0.166 |                     0.170 |
+Take casters with 51 talent points and known gear whose every gear snapshot in the report gives the same hit and
+piercing. Take piercing from the report itself. Count mages', warlocks' and priests' own class spells. Leave out Rune of
+Perfection wearers and damage logged with a buffed player as its source (Retribution Aura, Thorns, Fire Shield). Fit
+each mob's base miss on single-effect spells, from casters without Eye of the Beast. The fits land on the sim's table:
+4.8 to 5.1 on eight NPCs, 5.9 to 6.1 on eleven and 16.8 to 17.0 on seventeen raid bosses. Count NPCs that spawn at two
+levels only for casters whose hit is under the lower level's base. None of these mobs resists the schools counted.
 
-| Shape                                  | Fitted k | Log-likelihood |
-| -------------------------------------- | -------: | -------------: |
-| k × penetration                        |    0.132 |        −5483.5 |
-| k × penetration × base hit / 83%       |    0.118 |        −5515.6 |
-| k × penetration × base miss / 17%      |    0.170 |        −5412.0 |
-| k × penetration × √(base miss / 17%)   |    0.164 |        −5401.9 |
-| a free k per level (3 more parameters) |          |        −5384.9 |
+Slope k of `max(0, base miss − k × piercing − hit)` by binomial likelihood, on casters with piercing and hit under the
+base. Intervals resample casters.
 
-- The base miss shape gives k 0.170 over all four levels. The free slope at level 63 in the dungeons (0.166) and on the
-  raid bosses (0.174) both sit at 1% of the base miss per point.
-- Level 61 sits on the base miss shape. Levels 60 and 62 run above it, by up to 0.7% of hit at 19 penetration. Casters
-  there mostly sit at the hit cap, so the rolls are few.
-- The square root shape fits 10 points better than the base miss shape. No game rule is known for it.
-- Mages' single-effect spells fit −0.022 to 0.014 per point at every level.
+| Base miss | Casters | Binary rolls | k [95%]              | Single-effect k |
+| --------: | ------: | -----------: | -------------------- | --------------: |
+|        3% |     783 |        8,013 | 0.158 [0.144, 0.208] |     0.000–0.004 |
+|        4% |   1,705 |       22,448 | 0.170 [0.160, 0.180] |     0.000–0.004 |
+|        5% |   2,279 |       25,645 | 0.168 [0.160, 0.186] |     0.000–0.004 |
+|        6% |   4,534 |       50,268 | 0.178 [0.154, 0.186] |     0.000–0.004 |
+|       17% |  44,187 |    5,498,742 | 0.170 [0.168, 0.170] |     0.000–0.004 |
+
+- One slope for every level fits 0.167 (0.172 without Eye of the Beast wearers). 1% of the base miss per point is 447
+  log-likelihood behind it, all of it from the bases 3% to 6%.
+- Rolls where the flat slope leaves no miss and 1% of the base miss per point leaves 0.3% or more: binary spells miss 0
+  of 18,524 at bases 3% to 6%, where that shape expects 202.6. The same casters' single-effect spells miss 1.84%.
+- Mages whose hit covers the rule's miss at level 63: binary spells miss 14 of 945,970, against 3.32% for their
+  single-effect spells.
+- Warlocks 0.164% [0.149, 0.179] and priests 0.156% [0.136, 0.178] per point at level 63, with 0.04% and 0.01% of extra
+  hit at zero piercing.
+- No cap: at 36 to 39 piercing mages' binary spells miss 1.28% [1.15, 1.41] on raid bosses, against 1.35 from the slope
+  and about 2.8 with a cap at 28.
+- Taking a caster's piercing as the value seen most often under the name drags
+  the base 4% slope to 0.062. 7,508 of 31,527 mages show more than one piercing across their reports.
+- Warlocks' binary spells miss more than base miss less hit at zero piercing on the base 6% mobs (2.64% against 1.95),
+  which is unexplained.

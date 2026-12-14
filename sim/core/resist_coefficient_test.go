@@ -38,30 +38,33 @@ func TestAverageResistIgnoresTargetLevel(t *testing.T) {
 	}
 }
 
-// Spell Piercing beyond the resistance takes 1% of a binary spell's level-based miss off per point, down to none.
+// Spell Piercing beyond the resistance takes 0.17% of a binary spell's miss off per point at any level, down to none.
 func TestBinaryHitChanceFromSpellPiercing(t *testing.T) {
 	for _, tc := range []struct {
 		name       string
+		baseMiss   float64
 		piercing   float64
 		resistance float64
 		flags      SpellFlag
 		want       float64
 	}{
-		{"no piercing", 0, 0, 0, 0.83},
-		{"100 resistance", 0, 100, 0, 0.83 * (1 - 100.0/(100+499))},
-		{"15 piercing, no resistance", 15, 0, 0, 1 - 0.17*0.85},
-		{"15 piercing, 10 resistance", 15, 10, 0, 1 - 0.17*0.95},
-		{"15 piercing, 25 resistance", 15, 25, 0, 0.83 * (1 - 10.0/(10+499))},
-		{"150 piercing", 150, 0, 0, 1},
-		{"15 piercing on a spell that takes none", 15, 0, SpellFlagNoSpellPiercing, 0.83},
+		{"no piercing", 0.17, 0, 0, 0, 0.83},
+		{"100 resistance", 0.17, 0, 100, 0, 0.83 * (1 - 100.0/(100+499))},
+		{"15 piercing, no resistance", 0.17, 15, 0, 0, 1 - (0.17 - 15*0.0017)},
+		{"15 piercing, 10 resistance", 0.17, 15, 10, 0, 1 - (0.17 - 5*0.0017)},
+		{"15 piercing, 25 resistance", 0.17, 15, 25, 0, 0.83 * (1 - 10.0/(10+499))},
+		{"150 piercing", 0.17, 150, 0, 0, 1},
+		{"15 piercing at a 6% base miss", 0.06, 15, 0, 0, 1 - (0.06 - 15*0.0017)},
+		{"40 piercing at a 6% base miss", 0.06, 40, 0, 0, 1},
+		{"15 piercing on a spell that takes none", 0.17, 15, 0, SpellFlagNoSpellPiercing, 0.83},
 	} {
 		attacker := &Unit{Type: PlayerUnit, Level: 60}
 		attacker.stats[stats.SpellPiercing] = tc.piercing
 		defender := &Unit{Type: EnemyUnit, Level: 63}
 		defender.stats[stats.FrostResistance] = tc.resistance
 		spell := &Spell{SpellSchool: SpellSchoolFrost, SchoolIndex: stats.SchoolIndexFrost, Flags: SpellFlagBinary | tc.flags}
-		if got := defender.binaryHitChance(spell, attacker, 0.17); math.Abs(got-tc.want) > 1e-12 {
-			t.Errorf("%s at +3: binary hit chance %v, want %v", tc.name, got, tc.want)
+		if got := defender.binaryHitChance(spell, attacker, tc.baseMiss); math.Abs(got-tc.want) > 1e-12 {
+			t.Errorf("%s: binary hit chance %v, want %v", tc.name, got, tc.want)
 		}
 	}
 }
