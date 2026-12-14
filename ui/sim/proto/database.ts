@@ -68,8 +68,11 @@ export class Database {
 		try {
 			const response = await fetch(itemFirstSeenUrl);
 			if (!response.ok) throw new Error(`HTTP ${response.status}`);
-			const entries: Array<{ id: number; firstSeen: number }> = await response.json();
-			return new Map(entries.map(({ id, firstSeen }) => [id, firstSeen]));
+			// An enchant's line holds its effect and spell in place of an item id.
+			const entries: Array<{ id?: number; firstSeen: number }> = await response.json();
+			const stamps = new Map<number, number>();
+			for (const { id, firstSeen } of entries) if (id !== undefined) stamps.set(id, firstSeen);
+			return stamps;
 		} catch (error) {
 			console.warn(`Item first-seen stamps failed to load from ${itemFirstSeenUrl}:`, error);
 			return new Map();

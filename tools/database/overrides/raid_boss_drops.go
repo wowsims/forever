@@ -1,0 +1,399 @@
+package overrides
+
+// The loot of a raid boss, or of a raid's trash, the game files and AtlasLoot do not list. An encounter whose loot comes
+// from a group, trash, and Multiple NPCs, for a drop whose NPCs are not known, have no NPC and show their name.
+type BossLoot struct {
+	Npc   int32
+	Name  string
+	Zone  int32
+	Items []int32
+}
+
+const (
+	barrowDeeps = 16871
+	hyjalSummit = 16597
+	onyxiasLair = 2159
+)
+
+// gen_db -gen=db refuses an item AtlasLoot already lists a drop for outside database.DropZonesNotInForever, so an entry
+// goes once AtlasLoot holds it.
+//
+// Not listed until their loot is known: Torment of the Sayaad, Del'lynar Songwood, Sonya Darkhallow and Umbrinoth in
+// The Barrow Deeps, and the Time-Lost Battalion and the rest of The Wild King's loot in Hyjal Summit.
+var RaidBossDrops = []BossLoot{
+	{
+		Npc:  259867,
+		Name: "Chillhowl",
+		Zone: barrowDeeps,
+		Items: []int32{
+			18204,  // Eskhandar's Pelt
+			278555, // Deepscar Knucklebreaker
+			278607, // Auroral Epaulets
+			278611, // Legguards of Bitter Cold
+			278615, // Crown of the Hollow Queen
+			278616, // Winterhide Cinch
+			278656, // Snowrunners
+			278657, // Deepwell Armguards
+			278666, // Crystalstring Hornbow
+			279493, // Chillhowl's Dominion
+		},
+	},
+	{
+		Npc:  259866,
+		Name: "Well of Sorrow",
+		Zone: barrowDeeps,
+		Items: []int32{
+			278661, // Hexcalibur
+			278667, // Sorrow's Reflection
+			278927, // Purified Loop
+			278928, // Manaflow Bracers
+			278929, // Moonmist Mask
+			278930, // Stillwater Striders
+			278931, // Breastplate of the Drowned Moon
+			278932, // Undertow Legplates
+			278933, // Riptide Pendant
+			279495, // Leggings of Overwhelming Power
+		},
+	},
+	{
+		Npc:  259907,
+		Name: "Amethrax",
+		Zone: barrowDeeps,
+		Items: []int32{
+			278614, // Strataspike
+			278658, // Crystalline Rampart
+			278662, // Garb of Endless Gleam
+			278663, // Cabochon-Stitched Leggings
+			278914, // Crystalheart Skullcap
+			278918, // Gemcutter's Grips
+			278919, // Pulsewalker Boots
+			278920, // Talusguard Legplates
+			278921, // Ring of Violet Diamonds
+			279494, // Vambraces of Echoing Stone
+		},
+	},
+	{
+		Npc:  259902,
+		Name: "Khalith the Dreadspinner",
+		Zone: barrowDeeps,
+		Items: []int32{
+			278659, // Webwoven Sash
+			278660, // Twin Fang Mantle
+			278664, // Gallowsbough
+			278934, // Dreadspun Legwraps
+			278935, // Scarletfang Vest
+			278936, // Mask of the Dreadmother
+			278938, // Venomclasp Gauntlets
+			278939, // The Hanging Thread
+			278942, // Gravesilk Mantle
+			279496, // Broodweaver's Sabatons
+		},
+	},
+	{
+		Npc:  259904,
+		Name: "Elder Tangleclaw",
+		Zone: barrowDeeps,
+		Items: []int32{
+			278668, // The Tangleclaw
+			278669, // Blackmaw Chopper
+			278947, // Hands of the Ancestors
+			278958, // Greatbear Legguards
+			278959, // Skyhowl Spaulder
+			278960, // Crown of the Blackmaw
+			278961, // Earthshaker Sabatons
+			278962, // Omenfur Pelt
+			278963, // Totem of Elders
+			279497, // Warbelt of the Wildlord
+		},
+	},
+	{
+		Npc:  249790,
+		Name: "Bandalar, Summit Guardian",
+		Zone: hyjalSummit,
+		Items: []int32{
+			18202,  // Eskhandar's Left Claw
+			278202, // Dreampiercer
+			278203, // Moonwoven Leggings
+			278204, // Wildkeeper's Cord
+			278205, // Longwatch Handguards
+			278206, // Dreamcaller's Visage
+			278207, // Ironoak Breastplate
+			278208, // Seed of Eternity
+			278209, // Bandalar's Grasp
+			278210, // Moonwake Bands
+			278211, // Grovewalker Treads
+			278212, // Mantle of the Greatstag
+			278213, // Stormroot Bindings
+			278214, // Rootbreaker Boots
+			278215, // Drape of the Black Thorn
+			278496, // Starbreaker Gauntlets
+			278509, // Vest of the Lightless Sky
+			278513, // Belt of Fallen Kingdoms
+			278519, // Votive Ring
+		},
+	},
+	{
+		Npc:  250070,
+		Name: "Old Gloomlurker",
+		Zone: hyjalSummit,
+		Items: []int32{
+			278226, // Wand of Forgotten Wails
+			278227, // Dreadmire Hatchet
+			278413, // Mirewoven Mitts
+			278414, // Miststalker Leggings
+			278416, // Belt of Faded Steps
+			278417, // Helm of the Murkwatch
+			278418, // Suffocating Gauntlets
+			278419, // Old Gloomlurker Eye
+			278420, // Robe of Unseen Whispers
+			278421, // Spaulders of Lost Paths
+			278422, // Gloomhide Chestguard
+			278424, // Girdle of the Drowned
+			278425, // Patient Terror Pauldrons
+			278426, // Gloomrunner's Ring
+			278503, // Boots of Hidden Tracks
+			278508, // Last Seer's Handwraps
+			278510, // Thunderwake Handguards
+			278514, // Shroud of Bygone Thrones
+		},
+	},
+	{
+		Npc:  250081,
+		Name: "Vaelorian",
+		Zone: hyjalSummit,
+		Items: []int32{
+			278218, // Rumination
+			278254, // Footwraps of the Fallen Watch
+			278255, // Echoesworn Brigandine
+			278256, // Belt of Endless Marches
+			278257, // Spiritbound Wristguards
+			278258, // Greathelm of the Colossus
+			278259, // Phantom Commander Cloak
+			278260, // Wraithfang Knives
+			278263, // Spritewing Mantle
+			278264, // Vaelorian's Clutches
+			278266, // Legionstriders
+			278267, // Legguards of the Last Stand
+			278268, // Girdle of Living Granite
+			278269, // Basaltus' Seal
+			278520, // Moonscribe Trousers
+			278526, // Pauldrons of Zin-Azshari
+			278539, // Astral Veil
+			279489, // Starcaller Cord
+		},
+	},
+	{
+		Npc:  257638,
+		Name: "Sylvestris Dusksong",
+		Zone: hyjalSummit,
+		Items: []int32{
+			18203,  // Eskhandar's Right Claw
+			278219, // Featherstorm Longbow
+			278220, // Stormwraith's Talon
+			278272, // Belt of Restorative Gales
+			278273, // Roostkeeper's Visage
+			278274, // Summitrider Footpads
+			278275, // Cuirass of the Broken Oath
+			278277, // Huntmaster's Gauntlets
+			278278, // Libram of the Wild Sky
+			278280, // Tempestwing Circlet
+			278294, // Dusksong Dungarees
+			278295, // Girdle of Soothing Winds
+			278296, // Aerieguard Breastplate
+			278297, // Thundercrest Pauldrons
+			278298, // Skywarden Pendant
+			278537, // Great-Horn Gauntlets
+			278546, // Shockseed Amulet
+			278547, // Nighthunt Signet
+		},
+	},
+	{
+		Npc:  249787,
+		Name: "Anara Chillwind",
+		Zone: hyjalSummit,
+		Items: []int32{
+			278221, // Eventide Blade
+			278299, // Robe of Veiled Stars
+			278300, // Astral Bindings
+			278301, // Phasewalkers
+			278302, // Crown of the Crescent Hunt
+			278303, // Shattering Star Girdle
+			278304, // Prism of Duality
+			278305, // Wand of Pale Light
+			278306, // Moonstep Slippers
+			278307, // Starshaper Vestments
+			278309, // Starfall Leggings
+			278310, // Gauntlets of Lunar Resolve
+			278311, // Ring of Last Light
+			278524, // Moon Guard Warhelm
+			278538, // Oath of Elune
+			279487, // Shoulders of the First Priestess
+		},
+	},
+	{
+		Npc:  250074,
+		Name: "Tracker Stillwind",
+		Zone: hyjalSummit,
+		Items: []int32{
+			278389, // Wildweave Pants
+			278390, // Godhunter Grips
+			278410, // Spaulders of the King's Hunt
+			278412, // Cloak of the Unerring
+		},
+	},
+	{
+		Npc:  250076,
+		Name: "Ancient of Decay",
+		Zone: hyjalSummit,
+		Items: []int32{
+			278216, // Bulwark of Lost Seasons
+			278217, // Wyr'raendor, the Rotcleaver
+			278236, // Robe of Withered Boughs
+			278237, // Mask of Festering Madness
+			278238, // Thornrot Treads
+			278239, // Grips of Fading Life
+			278240, // Rootbound Girdle
+			278247, // Hood of Twisted Renewal
+			278248, // Leggings of Forgotten Duty
+			278250, // Sporebloom Bracers
+			278251, // Blightbark Hauberk
+			278253, // Fallen Grove Sabatons
+			278270, // Decayer's Drape
+			278271, // Seed of Unreason
+			278497, // Cord of Ancient Burden
+			278511, // Kaldorei Resistance Leggings
+			279484, // Shawl of the Seventh Vision
+			279485, // Gloves of Unbound Thought
+			279486, // Dynastic Breastplate
+		},
+	},
+	{
+		Npc:  250077,
+		Name: "Kathris",
+		Zone: hyjalSummit,
+		Items: []int32{
+			278229, // Soulrip Staff
+			278445, // Vambraces of Bound Spirit
+			278449, // Tunic of the Restless
+			278450, // Phantomspeaker Mask
+			278453, // Whisperchain Amulet
+			278474, // Legplates of Mourning
+			278505, // Shackles of Lost Sisters
+		},
+	},
+	{
+		Name: "Council of Thorns",
+		Zone: hyjalSummit,
+		Items: []int32{
+			278407, // Gloves of Flourishing Grace
+			278409, // Ashleaf Treads
+			278443, // Leggings of Ancient Council
+			278447, // Sacred Glade Talwar
+			278454, // Astralthorn Dagger
+			278456, // Rootbinder's Boots
+			278457, // Starsong Circlet
+			279488, // Nightsaber Leggings
+		},
+	},
+	{
+		Npc:  250078,
+		Name: "Nythus the Dreambound",
+		Zone: hyjalSummit,
+		Items: []int32{
+			278394, // Drake Root Pauldrons
+			278405, // Despair's End
+			278429, // Dreambound Husk
+			278464, // Gloves of Bitter Service
+			278473, // Sky-Shorn Bracers
+			278475, // Gorget of Remorse
+		},
+	},
+	{
+		Npc:  250079,
+		Name: "Valdrus Blackthorne",
+		Zone: hyjalSummit,
+		Items: []int32{
+			278427, // Worldspine Maul
+			278481, // Final Bloom Spaulders
+			279482, // Mantle of Malignant Ascension
+			280207, // Amalgamation Splitter
+			291869, // Wild God's Blessing
+		},
+	},
+	{
+		Npc:  253861,
+		Name: "Elder Minderel",
+		Zone: hyjalSummit,
+		Items: []int32{
+			278222, // Beastbreaker
+			278312, // Frozen Shoulderpads
+			278313, // Cowl of Winter's Grace
+			278314, // Chain of the Dark Elder
+			278315, // Helm of the Unbreakable
+			278317, // Shroud of Vitality
+			278318, // Headdress of Enduring Faith
+			278319, // Leggings of the White Summit
+			278320, // Waistband of Ala'ro
+			278321, // Snowdrift Bindings
+			278322, // Bearclaw Bracers
+			278480, // Foreststalker Treads
+			278501, // Blackthorne Boots
+			278541, // Vest of Unshackled Beasts
+			278542, // Dreamsap Wristguards
+			278544, // Wildfang Chainmail
+		},
+	},
+	{
+		Npc:  250075,
+		Name: "Gharalis the Abyssal",
+		Zone: hyjalSummit,
+		Items: []int32{
+			278504, // Gharalis' Nightmare
+		},
+	},
+	{
+		Name: "Trash",
+		Zone: barrowDeeps,
+		Items: []int32{
+			278991, // Ancient Verdict
+			278992, // Barrow Bastion
+			279511, // Rootsilk Cuffs
+			279512, // Ring of Feral Hunger
+		},
+	},
+	{
+		Name: "Trash",
+		Zone: hyjalSummit,
+		Items: []int32{
+			279513, // Dream's Divide
+			279514, // Springtide Sash
+			279515, // Howling Peak Helm
+			279516, // Overgrowth Leggings
+			279517, // Frost Giant Belt
+			279518, // Nordrassil's Ward
+			279519, // Gift of Cenarius
+		},
+	},
+	{
+		Name: "Multiple NPCs",
+		Zone: barrowDeeps,
+		Items: []int32{
+			18259, // Formula: Enchant Weapon - Spell Power
+		},
+	},
+	{
+		Name: "Multiple NPCs",
+		Zone: hyjalSummit,
+		Items: []int32{
+			18259, // Formula: Enchant Weapon - Spell Power
+		},
+	},
+	{
+		Npc:  10184,
+		Name: "Onyxia",
+		Zone: onyxiasLair,
+		Items: []int32{
+			279047, // Black Court Bindings
+		},
+	},
+}
