@@ -6,7 +6,7 @@
   game's own DBCache.bin written when the game exited right after
 - Game build: 1.60.1.71427, after the 2026-12-14 raid loot hotfix, which the tooltip shows. The cache holds pushes up to 115033.
 - Date: 2026-12-14 21:55 UTC
-- Pull request: #1582
+- Pull request: #1584
 
 ## Method
 
