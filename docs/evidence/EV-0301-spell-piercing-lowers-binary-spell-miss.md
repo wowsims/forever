@@ -8,7 +8,7 @@
   `pen_fit.py`, `fit_models.py`, `level_fit.py` and `level_shape.py` in `requests/forever-raid-mage-hit-1214` in the log
   parser's folder.
 - Game build: not recorded. The raid reports run from 2026-12-10 00:25 to 2026-12-14 04:07 UTC; the dungeon rolls come
-  from reports collected up to 2026-12-07.
+  from reports collected up to 2026-12-14.
 - Date: 2026-12-14
 - Pull request: #1577
 
@@ -66,27 +66,28 @@ the sim's 8.15%.
 
 ## Target level (dungeons)
 
-Mages, binary rolls only, a free slope per level against shapes fitted to all four levels at once. The level 63 rolls
-are Lord Valthalak's alone, so they share no roll with the raid bosses.
+Mages, binary rolls only, a free slope per level against shapes fitted to all four levels at once. A creature's level
+comes from 311 local combat logs. The level 63 rolls are Lord Valthalak's alone, so they share no roll with the raid
+bosses.
 
 | Level | Base miss | Binary rolls | Mean penetration | Free slope (% hit per point) | 1% of base miss per point |
 | ----- | --------: | -----------: | ---------------: | ---------------------------: | ------------------------: |
-| 60    |        4% |        4,375 |             19.4 |                        0.084 |                     0.040 |
-| 61    |        5% |        4,420 |             20.3 |                        0.056 |                     0.050 |
-| 62    |        6% |        9,954 |             18.0 |                        0.140 |                     0.060 |
-| 63    |       17% |       26,974 |             21.9 |                        0.166 |                     0.170 |
+| 60    |        4% |        5,266 |             19.1 |                        0.062 |                     0.040 |
+| 61    |        5% |        4,614 |             20.1 |                        0.056 |                     0.050 |
+| 62    |        6% |       11,941 |             18.4 |                        0.098 |                     0.060 |
+| 63    |       17% |       26,985 |             21.9 |                        0.166 |                     0.170 |
 
 | Shape                                  | Fitted k | Log-likelihood |
 | -------------------------------------- | -------: | -------------: |
-| k × penetration                        |    0.136 |        −5222.0 |
-| k × penetration × base hit / 83%       |    0.120 |        −5254.1 |
-| k × penetration × base miss / 17%      |    0.170 |        −5182.7 |
-| k × penetration × √(base miss / 17%)   |    0.166 |        −5158.7 |
-| a free k per level (3 more parameters) |          |        −5143.3 |
+| k × penetration                        |    0.132 |        −5483.5 |
+| k × penetration × base hit / 83%       |    0.118 |        −5515.6 |
+| k × penetration × base miss / 17%      |    0.170 |        −5412.0 |
+| k × penetration × √(base miss / 17%)   |    0.164 |        −5401.9 |
+| a free k per level (3 more parameters) |          |        −5384.9 |
 
 - The base miss shape gives k 0.170 over all four levels. The free slope at level 63 in the dungeons (0.166) and on the
   raid bosses (0.174) both sit at 1% of the base miss per point.
-- At levels 60 to 62 the free slopes run about twice what the base miss shape gives (up to 1.6% more hit at 19
-  penetration). Casters there mostly sit at the hit cap, so the rolls are few.
-- The square root shape fits 24 points better than the base miss shape. No game rule is known for it.
-- Mages' single-effect spells fit −0.024 to 0.014 per point at every level.
+- Level 61 sits on the base miss shape. Levels 60 and 62 run above it, by up to 0.7% of hit at 19 penetration. Casters
+  there mostly sit at the hit cap, so the rolls are few.
+- The square root shape fits 10 points better than the base miss shape. No game rule is known for it.
+- Mages' single-effect spells fit −0.022 to 0.014 per point at every level.
