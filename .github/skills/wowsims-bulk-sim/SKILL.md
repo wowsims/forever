@@ -567,7 +567,9 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       with no zone (World Drop).
     - The tree holds only sources with a listed item. A raid that `raids` in `tools/database/item_phases.go` opens
       shows only once its items carry drop sources. Hyjal Summit (map 2981) and The Barrow Deeps (map 3052) are
-      listed there as open phase 1 raids.
+      listed there as open phase 1 raids, and their bosses and loot come from the hand-kept `RaidBossDrops` table
+      (`tools/database/overrides/raid_boss_drops.go`), which `gen_db` writes into the items' drop sources. A boss or
+      item added there shows in Drops after a regeneration, with no change under `ui/`.
 - The Sources card (`DropsSources`) selects nodes of the tree. A selection stores the node's leaf keys
   (`dropsSelectionAfter`).
     - Its header holds the item total, a Browse all button and a Clear link. The total is the Items card's count of
