@@ -1227,8 +1227,8 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-GauntletsoftheSea-8346"
  value: {
-  dps: 370.16313
-  tps: 1192.49442
+  dps: 370.13633
+  tps: 1192.44617
   dtps: 351.28328
   hps: 35.16071
  }
@@ -3027,8 +3027,8 @@ dps_results: {
 dps_results: {
  key: "TestProtection-Average-Default"
  value: {
-  dps: 372.36712
-  tps: 1193.07871
+  dps: 372.36659
+  tps: 1193.07776
   dtps: 327.2898
   hps: 34.42231
  }

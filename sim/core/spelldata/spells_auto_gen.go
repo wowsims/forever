@@ -13516,6 +13516,10 @@ var generatedSpells = []Spell{
 			{ID: 693488, SpellID: 16316, Type: dbcenums.E_360, BasePoints: 1800, PvpMult: 1, Misc: 1664, ChainAmp: 1},
 		},
 		Powers: []Power{{Cost: 150}}},
+	{ID: 16322, Name: "Juju Flurry", School: 8, Attr: [17]uint32{0: 0x10100, 2: 0x100, 15: 0x2000}, SpellLevel: 22, DurationMs: 20000, MaxRange: 20, CategoryCooldownMs: 10000, Category: 55, DefenseType: 1, DispelType: 1, PreventionType: 1,
+		Effects: []Effect{
+			{ID: 694132, SpellID: 16322, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_ATTACKSPEED, BasePoints: 3, PvpMult: 1, Amplitude: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{21, 0}},
+		}},
 	{ID: 16323, Name: "Juju Power", School: 8, Attr: [17]uint32{0: 0x10100, 2: 0x100, 15: 0x2000}, SpellLevel: 65, MaxLevel: 65, DurationMs: 1800000, MaxRange: 20, StartRecoveryCategory: 133, DefenseType: 1, DispelType: 1, PreventionType: 1, InterruptFlags: 14,
 		Effects: []Effect{
 			{ID: 693528, SpellID: 16323, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_STAT, BasePoints: 30, MaxLevel: 65, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{21, 0}},

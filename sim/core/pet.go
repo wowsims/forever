@@ -395,7 +395,7 @@ func (pet *Pet) enableDynamicMeleeSpeed(sim *Simulation) {
 		pet.MultiplyMeleeSpeed(sim, ownerSpeedMultiplier)
 	}
 
-	pet.dynamicMeleeSpeedInheritance(sim, pet.Owner.PseudoStats.MeleeSpeedMultiplier)
+	pet.dynamicMeleeSpeedInheritance(sim, pet.Owner.PseudoStats.MeleeSpeedMultiplier/pet.Owner.PseudoStats.WeaponSpeedMultiplier)
 	pet.dynamicMeleeSpeedInheritance(sim, pet.Owner.PseudoStats.AttackSpeedMultiplier)
 	pet.Owner.DynamicMeleeSpeedPets = append(pet.Owner.DynamicMeleeSpeedPets, pet)
 }
