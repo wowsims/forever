@@ -2,6 +2,7 @@ package database
 
 import (
 	"bytes"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -41,8 +42,11 @@ func TestItemsAddedSinceFirstImportAreTheLaterStampsAndTheUnstamped(t *testing.T
 	path := filepath.Join(t.TempDir(), "item_first_seen.json")
 	writeItemFirstSeen(path, []ItemFirstSeen{{ID: 1, FirstSeen: 100}, {ID: 2, FirstSeen: 200}, {ID: 3, FirstSeen: 100}})
 	got := ItemsAddedSinceFirstImport(path, itemsWithIds(1, 2, 4))
-	if len(got) != 2 || !got[2] || !got[4] {
-		t.Errorf("added items = %v, want 2 (a later stamp) and 4 (no stamp yet)", got)
+	if want := map[int32]bool{2: true, 4: true}; !maps.Equal(got, want) {
+		t.Errorf("added items = %v, want %v: 2 has a later stamp and 4 none yet", got, want)
+	}
+	if got := ItemsAddedSinceFirstImport(filepath.Join(t.TempDir(), "missing.json"), itemsWithIds(1)); len(got) != 0 {
+		t.Errorf("added items with no file = %v, want none: the run that writes the file is the first import", got)
 	}
 }
 

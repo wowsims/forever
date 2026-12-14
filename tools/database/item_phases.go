@@ -11,7 +11,7 @@ import (
 // known. A source is Unknown when it lies in a raid phase 1 does not open, belongs to an event it does not hold, needs
 // reputation with a faction such a raid rewards, or needs an Unknown item: a quest's objective, a craft's reagent, or
 // every recipe that teaches the craft. An item is Unknown when every source it has is, or when it needs such
-// reputation.
+// reputation. An item db.json first shipped after the first import is phase 1 unless unknownItems lists it.
 const (
 	phase1       = int32(proto.ContentPhase_ContentPhase1)
 	unknownPhase = int32(proto.ContentPhase_ContentPhaseUnknown)
@@ -80,7 +80,8 @@ var unknownDropNpcs = map[int32]bool{
 }
 
 // The highest item level phase 1 rewards outside its raids: its dungeons, Onyxia's quest rewards and Forever's own
-// crafted epics. An item above it is Unknown unless an open raid drops it, an open raid's faction sells it, or every
+// crafted epics. An item above it is Unknown unless an open raid drops it, an open raid's faction sells it, db.json
+// first shipped it after the first import, or every
 // piece of its set the item level does not make Unknown is phase 1.
 const phase1MaxIlvl = 65
 
@@ -92,10 +93,10 @@ type PhaseInputs struct {
 	EnchantRecipes map[EnchantDBKey][]int          // The items that teach each enchant.
 	Quests         map[int32]*QuestieQuest         // The reward quests by id.
 	RaidMaps       map[int32]int32                 // The raid map of each raid zone.
-	AddedItems     map[int32]bool                  // The items a game build or hotfix added after the first import.
+	AddedItems     map[int32]bool                  // The items db.json first shipped after the first import.
 }
 
-// Sets the phase of every item and enchant in db, from their sources.
+// Sets the phase of every item and enchant in db, from their sources and inputs.AddedItems.
 func InferPhases(db *WowDatabase, inputs PhaseInputs) {
 	p := newPhaser(db, inputs)
 	p.findUnknownItems()
@@ -109,7 +110,7 @@ func InferPhases(db *WowDatabase, inputs PhaseInputs) {
 	// which have no source, their Unknown Zul'Gurub sets.
 	followSet(db, phase1, func(item *proto.UIItem) bool { return item.Phase == unknownPhase && !p.unknown[item.Id] })
 	followSet(db, unknownPhase, func(item *proto.UIItem) bool { return len(item.Sources) == 0 })
-	// An item a build or hotfix added is live content whatever its sources and item level say.
+	// An added item is phase 1 whatever its sources, item level and set say, unless unknownItems lists it.
 	for id := range inputs.AddedItems {
 		if item := db.Items[id]; item != nil && !unknownItems[id] {
 			item.Phase = phase1

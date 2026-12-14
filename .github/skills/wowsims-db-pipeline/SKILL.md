@@ -133,7 +133,8 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   name. `AddRaidBossDrops` adds them to the AtlasLoot drops before `pruneAtlasLootDrops`, so they take the raid's
   difficulty and stand in for QuestieDB's drops. If `-gen=db` stops on an item AtlasLoot already lists a drop for,
   remove that item's entry. When the table gets a raid that phase 1 opens, add its map to `raids` in
-  `tools/database/item_phases.go`. Otherwise every drop the table gives it reads Unknown.
+  `tools/database/item_phases.go`. Otherwise the raid's drops the first import held read Unknown, and so does every
+  craft or quest that needs one of its drops.
 
 ## Overrides
 
@@ -237,10 +238,12 @@ Reading another table once, what the tables hold and how a script reads them: `r
 - An item's phase follows its sources (`InferPhases` in `tools/database/item_phases.go`). So a scrape or a
   regeneration that adds or removes a source can move phases in `db.json` with no phase rule changed. The phase reads
   every source the inputs give an item, the ones the picker hides included. A raid opens when its row in `raids` there
-  is set open. The row holds its `Map` id and the factions whose reputation it gives. An item a game build or hotfix
-  added after the first import is phase 1 whatever its sources and item level say, unless `unknownItems` lists it. Its
-  `item_first_seen.json` stamp is later than the earliest one, which every item of the first import shares, or it has
-  none yet. Only `db.json`'s items take a stamp, so the rule reads them alone and leaves `leftover_db.json` as inferred.
+  is set open. The row holds its `Map` id and the factions whose reputation it gives. Unless `unknownItems` lists it, an
+  item `db.json` first shipped after the first import is phase 1, whatever its sources and item level. Such an item has
+  an `item_first_seen.json` stamp later than the earliest one, or no stamp yet. Every item of the first import shares the
+  earliest stamp. A game build or hotfix that adds an item stamps it. A list or filter change that lets an older item into
+  `db.json` stamps it too. If such an item's raid or event is not open, list it in `unknownItems`. Only `db.json`'s items
+  take a stamp, so the rule reads them alone and leaves `leftover_db.json` as inferred.
 - A test that assumes one build across every spell data group breaks once a partial update mixes the builds.
 - `make buffs-proto` needs the compiled protos. On a fresh checkout run `make sim/core/proto/api.pb.go` first.
 - A hotfix that turns an effect into an `A_DUMMY` with its value kept usually moves it into a server script.

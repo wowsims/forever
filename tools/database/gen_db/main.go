@@ -237,7 +237,7 @@ func main() {
 	for _, boss := range overrides.RaidBossDrops {
 		for _, id := range boss.Items {
 			if db.Items[id] == nil {
-				log.Fatalf("overrides.RaidBossDrops: the game files hold no item %d, listed under %s", id, boss.Name)
+				log.Fatalf("overrides.RaidBossDrops: the database holds no item %d, listed under %s in zone %d", id, boss.Name, boss.Zone)
 			}
 		}
 	}

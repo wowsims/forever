@@ -14,7 +14,7 @@ func AddRaidBossDrops(atlas *WowDatabase) error {
 	for _, boss := range overrides.RaidBossDrops {
 		for _, id := range boss.Items {
 			if slices.ContainsFunc(atlas.Items[id].GetSources(), func(source *proto.UIItemSource) bool { return source.GetDrop() != nil }) {
-				return fmt.Errorf("overrides.RaidBossDrops: AtlasLoot lists a drop for item %d, remove it from %s", id, boss.Name)
+				return fmt.Errorf("overrides.RaidBossDrops: AtlasLoot lists a drop for item %d, remove it from %s in zone %d", id, boss.Name, boss.Zone)
 			}
 		}
 	}

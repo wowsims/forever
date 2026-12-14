@@ -21,17 +21,19 @@ func UpdateItemFirstSeen(path string, items map[int32]*proto.UIItem, now int64) 
 	writeItemFirstSeen(path, StampItemFirstSeen(readItemFirstSeen(path), items, now))
 }
 
-// The items a game build or hotfix added after the first import, whose entries share the earliest stamp: a later stamp,
-// or no entry yet.
+// The items whose stamp is later than the first import's, which every entry of that import shares, or that have no
+// stamp yet. A game build or hotfix that adds an item stamps it, and so does a list or filter change that first lets an
+// older item into db.json. With no file, the run that writes it is the first import, so none is added.
 func ItemsAddedSinceFirstImport(path string, items map[int32]*proto.UIItem) map[int32]bool {
 	entries := readItemFirstSeen(path)
-	firstImport := int64(0)
-	if len(entries) > 0 {
-		firstImport = slices.MinFunc(entries, func(a, b ItemFirstSeen) int { return int(a.FirstSeen - b.FirstSeen) }).FirstSeen
+	if len(entries) == 0 {
+		return nil
 	}
 	stamps := make(map[int32]int64, len(entries))
+	firstImport := entries[0].FirstSeen
 	for _, entry := range entries {
 		stamps[entry.ID] = entry.FirstSeen
+		firstImport = min(firstImport, entry.FirstSeen)
 	}
 	added := map[int32]bool{}
 	for id := range items {
