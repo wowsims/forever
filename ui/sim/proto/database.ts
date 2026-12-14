@@ -139,7 +139,7 @@ export class Database {
 	private readonly consumables = new Map<number, Consumable>();
 	private readonly spellEffects = new Map<number, SpellEffect>();
 	private readonly setBonusProcRates: SetBonusProcRate[] = [];
-	private raidDropZones: Array<Zone> | null = null;
+	private raidDropZones: ReadonlyArray<Zone> | null = null;
 
 	private loadedLeftovers = false;
 
@@ -274,8 +274,8 @@ export class Database {
 	getAllZones(): Array<Zone> {
 		return Array.from(this.zones.values());
 	}
-	/** The raid zones some item drops in, by name. */
-	getRaidDropZones(): Array<Zone> {
+	/** The raid zones some item drops in, sorted by name. */
+	getRaidDropZones(): ReadonlyArray<Zone> {
 		if (!this.raidDropZones) {
 			const dropZoneIds = new Set(
 				this.getAllItems().flatMap(item => item.sources.flatMap(src => (src.source.oneofKind == 'drop' ? [src.source.drop.zoneId] : []))),

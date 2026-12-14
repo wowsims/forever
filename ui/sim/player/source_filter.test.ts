@@ -183,7 +183,7 @@ describe('Player.filterItemData raid toggles', () => {
 		expect(sim.toProto().filters!.raids).toEqual([]);
 
 		load([RaidFilterOption.RaidMC, 5 as RaidFilterOption]);
-		expect(sim.getFilters().hiddenRaidZoneIds).not.toContain(MC_ZONE_ID);
+		expect(sim.getFilters().hiddenRaidZoneIds).toEqual([2159, 2677, 1977, 3429, 3428, 3456]);
 
 		load([5 as RaidFilterOption]);
 		expect(sim.getFilters().hiddenRaidZoneIds).toEqual([]);
