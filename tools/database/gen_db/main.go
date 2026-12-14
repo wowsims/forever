@@ -281,14 +281,20 @@ func main() {
 		Questie: questieDB,
 	}
 	database.AddEnchantSources(db.Enchants, enchantRecipes, sourceInputs)
+	// Only db.json's items and enchants take a stamp, so the rule reads them alone.
+	addedItems, addedEnchantEffects := database.AddedSinceFirstImport(fmt.Sprintf("%s/item_first_seen.json", dbDir), database.FirstSeenSubjects{
+		Items:    core.FilterMap(db.Items, simmableItemFilter),
+		Enchants: core.FilterMap(db.Enchants, simmableEnchantFilter),
+	})
 	database.InferPhases(db, database.PhaseInputs{
-		Sources:        database.PhaseSources(sourceInputs),
-		Reagents:       spellReagents,
-		Recipes:        spellRecipes,
-		EnchantRecipes: enchantRecipes,
-		Quests:         questieQuests,
-		RaidMaps:       raidZoneMaps,
-		AddedItems:     database.ItemsAddedSinceFirstImport(fmt.Sprintf("%s/item_first_seen.json", dbDir), core.FilterMap(db.Items, simmableItemFilter)),
+		Sources:             database.PhaseSources(sourceInputs),
+		Reagents:            spellReagents,
+		Recipes:             spellRecipes,
+		EnchantRecipes:      enchantRecipes,
+		Quests:              questieQuests,
+		RaidMaps:            raidZoneMaps,
+		AddedItems:          addedItems,
+		AddedEnchantEffects: addedEnchantEffects,
 	})
 	leftovers := db.Clone()
 	ApplyNonSimmableFilters(leftovers)
@@ -402,7 +408,7 @@ func main() {
 	database.ExpandZoneStats(db)
 	applyRepSources(db, factionNames)
 	db.WriteBinaryAndJson(fmt.Sprintf("%s/db.bin", dbDir), fmt.Sprintf("%s/db.json", dbDir))
-	database.UpdateItemFirstSeen(fmt.Sprintf("%s/item_first_seen.json", dbDir), db.Items, time.Now().Unix())
+	database.UpdateItemFirstSeen(fmt.Sprintf("%s/item_first_seen.json", dbDir), database.FirstSeenSubjects{Items: db.Items, Enchants: db.Enchants}, time.Now().Unix())
 }
 
 // Drop sources from NPCs that are not in Forever although their zone is.

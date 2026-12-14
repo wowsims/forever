@@ -2,6 +2,7 @@ package database
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"log"
@@ -11,37 +12,66 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
+// One line of item_first_seen.json: an item by its id, or an enchant by its effect id, which the enchants sharing an
+// effect share.
 type ItemFirstSeen struct {
-	ID        int32 `json:"id"`
-	FirstSeen int64 `json:"firstSeen"` // Unix seconds of the gen_db run that first saw the item.
+	ID        int32 `json:"id,omitempty"`
+	Effect    int32 `json:"effect,omitempty"`
+	FirstSeen int64 `json:"firstSeen"` // Unix seconds of the gen_db run that first saw the item or enchant.
 }
 
-// Stamps the items the file does not hold yet with now and writes the file back.
-func UpdateItemFirstSeen(path string, items map[int32]*proto.UIItem, now int64) {
-	writeItemFirstSeen(path, StampItemFirstSeen(readItemFirstSeen(path), items, now))
+// What item_first_seen.json stamps: the items and enchants db.json ships.
+type FirstSeenSubjects struct {
+	Items    map[int32]*proto.UIItem
+	Enchants map[EnchantDBKey]*proto.UIEnchant
 }
 
-// The items whose stamp is later than the first import's, which every entry of that import shares, or that have no
-// stamp yet. A game build or hotfix that adds an item stamps it, and so does a list or filter change that first lets an
-// older item into db.json. With no file, the run that writes it is the first import, so none is added.
-func ItemsAddedSinceFirstImport(path string, items map[int32]*proto.UIItem) map[int32]bool {
+func (s FirstSeenSubjects) entries() []ItemFirstSeen {
+	var entries []ItemFirstSeen
+	for id := range s.Items {
+		entries = append(entries, ItemFirstSeen{ID: id})
+	}
+	for key := range s.Enchants {
+		entries = append(entries, ItemFirstSeen{Effect: key.EffectID})
+	}
+	return entries
+}
+
+func (entry ItemFirstSeen) subject() ItemFirstSeen {
+	return ItemFirstSeen{ID: entry.ID, Effect: entry.Effect}
+}
+
+// Stamps the items and enchants the file does not hold yet with now and writes the file back.
+func UpdateItemFirstSeen(path string, subjects FirstSeenSubjects, now int64) {
+	writeItemFirstSeen(path, StampItemFirstSeen(readItemFirstSeen(path), subjects, now))
+}
+
+// The items, and the enchant effects, whose stamp is later than the first import's, which every entry of that import
+// shares, or that have no stamp yet. A game build or hotfix that adds an item or enchant stamps it, and so does a list
+// or filter change that first lets an older one into db.json. With no file, the run that writes it is the first import,
+// so none is added.
+func AddedSinceFirstImport(path string, subjects FirstSeenSubjects) (items, effects map[int32]bool) {
 	entries := readItemFirstSeen(path)
 	if len(entries) == 0 {
-		return nil
+		return nil, nil
 	}
-	stamps := make(map[int32]int64, len(entries))
+	stamps := make(map[ItemFirstSeen]int64, len(entries))
 	firstImport := entries[0].FirstSeen
 	for _, entry := range entries {
-		stamps[entry.ID] = entry.FirstSeen
+		stamps[entry.subject()] = entry.FirstSeen
 		firstImport = min(firstImport, entry.FirstSeen)
 	}
-	added := map[int32]bool{}
-	for id := range items {
-		if stamp, ok := stamps[id]; !ok || stamp > firstImport {
-			added[id] = true
+	items, effects = map[int32]bool{}, map[int32]bool{}
+	for _, subject := range subjects.entries() {
+		if stamp, ok := stamps[subject]; !ok || stamp > firstImport {
+			if subject.ID != 0 {
+				items[subject.ID] = true
+			} else {
+				effects[subject.Effect] = true
+			}
 		}
 	}
-	return added
+	return items, effects
 }
 
 // A missing file reads as no entries.
@@ -60,20 +90,24 @@ func readItemFirstSeen(path string) []ItemFirstSeen {
 	return entries
 }
 
-// Every known entry stays, the ids of items no longer in the database too, so an item that returns keeps its first
-// sighting and the file only ever gains lines.
-func StampItemFirstSeen(known []ItemFirstSeen, items map[int32]*proto.UIItem, now int64) []ItemFirstSeen {
+// Every known entry stays, those of items and enchants no longer in the database too, so one that returns keeps its
+// first sighting and the file only ever gains lines. The items come first by id, then the enchants by effect id.
+func StampItemFirstSeen(known []ItemFirstSeen, subjects FirstSeenSubjects, now int64) []ItemFirstSeen {
 	entries := slices.Clone(known)
-	seen := make(map[int32]bool, len(known))
+	seen := make(map[ItemFirstSeen]bool, len(known))
 	for _, entry := range known {
-		seen[entry.ID] = true
+		seen[entry.subject()] = true
 	}
-	for id := range items {
-		if !seen[id] {
-			entries = append(entries, ItemFirstSeen{ID: id, FirstSeen: now})
+	for _, subject := range subjects.entries() {
+		if !seen[subject] {
+			seen[subject] = true
+			subject.FirstSeen = now
+			entries = append(entries, subject)
 		}
 	}
-	slices.SortFunc(entries, func(a, b ItemFirstSeen) int { return int(a.ID) - int(b.ID) })
+	slices.SortFunc(entries, func(a, b ItemFirstSeen) int {
+		return cmp.Or(cmp.Compare(a.Effect, b.Effect), cmp.Compare(a.ID, b.ID))
+	})
 	return entries
 }
 

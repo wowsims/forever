@@ -11,7 +11,7 @@ import (
 // known. A source is Unknown when it lies in a raid phase 1 does not open, belongs to an event it does not hold, needs
 // reputation with a faction such a raid rewards, or needs an Unknown item: a quest's objective, a craft's reagent, or
 // every recipe that teaches the craft. An item is Unknown when every source it has is, or when it needs such
-// reputation. An item db.json first shipped after the first import is phase 1 unless unknownItems lists it.
+// reputation. An item or enchant db.json first shipped after the first import is phase 1 unless an Unknown list holds it.
 const (
 	phase1       = int32(proto.ContentPhase_ContentPhase1)
 	unknownPhase = int32(proto.ContentPhase_ContentPhaseUnknown)
@@ -87,16 +87,18 @@ const phase1MaxIlvl = 65
 
 // What InferPhases reads besides the database's items.
 type PhaseInputs struct {
-	Sources        map[int32][]*proto.UIItemSource // Every source the inputs give each item, the ones the database does not show included.
-	Reagents       map[int32][]int32               // The reagent items of each spell.
-	Recipes        map[int32][]int32               // The items that teach each spell.
-	EnchantRecipes map[EnchantDBKey][]int          // The items that teach each enchant.
-	Quests         map[int32]*QuestieQuest         // The reward quests by id.
-	RaidMaps       map[int32]int32                 // The raid map of each raid zone.
-	AddedItems     map[int32]bool                  // The items db.json first shipped after the first import.
+	Sources             map[int32][]*proto.UIItemSource // Every source the inputs give each item, the ones the database does not show included.
+	Reagents            map[int32][]int32               // The reagent items of each spell.
+	Recipes             map[int32][]int32               // The items that teach each spell.
+	EnchantRecipes      map[EnchantDBKey][]int          // The items that teach each enchant.
+	Quests              map[int32]*QuestieQuest         // The reward quests by id.
+	RaidMaps            map[int32]int32                 // The raid map of each raid zone.
+	AddedItems          map[int32]bool                  // The items db.json first shipped after the first import.
+	AddedEnchantEffects map[int32]bool                  // The enchant effects db.json first shipped after the first import.
 }
 
-// Sets the phase of every item and enchant in db, from their sources and inputs.AddedItems.
+// Sets the phase of every item and enchant in db, from their sources and what db.json first shipped after the first
+// import.
 func InferPhases(db *WowDatabase, inputs PhaseInputs) {
 	p := newPhaser(db, inputs)
 	p.findUnknownItems()
@@ -122,7 +124,7 @@ func InferPhases(db *WowDatabase, inputs PhaseInputs) {
 			sources = append(sources, p.sources[int32(id)]...)
 		}
 		enchant.Phase = phase1
-		if unknownItems[enchant.ItemId] || unknownEnchantSpells[enchant.SpellId] || p.allUnknown(sources) {
+		if !inputs.AddedEnchantEffects[enchant.EffectId] && p.allUnknown(sources) || unknownItems[enchant.ItemId] || unknownEnchantSpells[enchant.SpellId] {
 			enchant.Phase = unknownPhase
 		}
 	}
