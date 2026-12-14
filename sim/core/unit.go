@@ -2,7 +2,6 @@ package core
 
 import (
 	"math"
-	"math/bits"
 	"slices"
 	"time"
 
@@ -397,27 +396,30 @@ func (unit *Unit) AddOnTemporaryStatsChange(otsc OnTemporaryStatsChange) {
 }
 
 func (unit *Unit) AddStatsDynamic(sim *Simulation, bonus stats.Stats) {
-	unit.addStatsDynamic(sim, &bonus)
+	var changed stats.StatSet
+	for k, v := range bonus {
+		if v != 0 {
+			changed |= 1 << k
+		}
+	}
+	unit.addStatsDynamic(sim, &bonus, changed)
 }
 
-func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats) {
+// Changed holds every stat the bonus moves.
+func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats, changed stats.StatSet) {
 	if unit.Env == nil {
 		panic("Environment not constructed.")
 	} else if !unit.Env.IsFinalized() && !unit.Env.MeasuringStats {
 		panic("Not finalized, use AddStats instead!")
 	}
 
-	unit.statsWithoutDeps.AddInplace(bonus)
+	for k := range changed.All() {
+		unit.statsWithoutDeps[k] += bonus[k]
+	}
 
 	if !unit.Env.MeasuringStats || unit.Env.State == Finalized {
 		// Recompute the totals rather than applying dependencies to the
 		// delta: flooring per-delta would drift on every aura gain/expire cycle.
-		var changed stats.StatSet
-		for k, v := range bonus {
-			if v != 0 {
-				changed |= 1 << k
-			}
-		}
 		unit.recomputeStats(sim, changed, bonus)
 	} else {
 		unit.stats.AddInplace(bonus)
@@ -433,7 +435,7 @@ func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats) {
 func (unit *Unit) AddStatDynamic(sim *Simulation, stat stats.Stat, amount float64) {
 	var bonus stats.Stats
 	bonus[stat] = amount
-	unit.addStatsDynamic(sim, &bonus)
+	unit.addStatsDynamic(sim, &bonus, 1<<stat)
 }
 
 var prepullActionID = ActionID{OtherID: proto.OtherAction_OtherActionPrepull}
@@ -495,8 +497,7 @@ func (unit *Unit) processDynamicBonus(sim *Simulation, bonus *stats.Stats) {
 func (unit *Unit) recomputeStats(sim *Simulation, changed stats.StatSet, delta *stats.Stats) {
 	updated := unit.UpdateStats(changed, &unit.statsWithoutDeps, &unit.statsUnfloored)
 	unit.creditManaBeforeStatChange(sim, unit.statsUnfloored[stats.Mana])
-	for ; updated != 0; updated &= updated - 1 {
-		k := stats.Stat(bits.TrailingZeros64(uint64(updated)))
+	for k := range updated.All() {
 		total := unit.statsUnfloored[k]
 		if stats.IsFlooredGameStat(k) {
 			total = math.Floor(total)

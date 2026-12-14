@@ -2,6 +2,7 @@ package stats
 
 import (
 	"fmt"
+	"iter"
 	"math"
 	"math/bits"
 	"strings"
@@ -163,7 +164,7 @@ func (sdm *StatDependencyManager) compile() {
 	}
 	for _, s := range sdm.order {
 		sdm.readers[sdm.rank[s]] = 0
-		for d := range readers[s].all() {
+		for d := range readers[s].All() {
 			sdm.readers[sdm.rank[s]] |= 1 << sdm.rank[d]
 		}
 	}
@@ -196,7 +197,7 @@ func (sdm *StatDependencyManager) compile() {
 				sum[dep.dst] += dep.amount
 			}
 		}
-		for dst := range readers[src].all() {
+		for dst := range readers[src].All() {
 			if sum[dst] != 0 {
 				sdm.formulas[dst].terms = append(sdm.formulas[dst].terms, newStatDependency(src, dst, sum[dst]))
 			}
@@ -217,7 +218,7 @@ func topologicalOrder(reads [SimStatsLen]StatSet) []Stat {
 	var done StatSet
 	for len(order) < int(SimStatsLen) {
 		next := Stat(SimStatsLen)
-		for s := range (allStats &^ done).all() {
+		for s := range (allStats &^ done).All() {
 			if reads[s]&^done == 0 {
 				next = s
 				break
@@ -225,7 +226,7 @@ func topologicalOrder(reads [SimStatsLen]StatSet) []Stat {
 		}
 		if next == SimStatsLen {
 			var names []string
-			for s := range (allStats &^ done).all() {
+			for s := range (allStats &^ done).All() {
 				names = append(names, s.StatName())
 			}
 			panic("Stat dependency cycle among: " + strings.Join(names, ", "))
@@ -236,7 +237,8 @@ func topologicalOrder(reads [SimStatsLen]StatSet) []Stat {
 	return order
 }
 
-func (set StatSet) all() func(func(Stat) bool) {
+// The stats in the set, lowest first.
+func (set StatSet) All() iter.Seq[Stat] {
 	return func(yield func(Stat) bool) {
 		for rest := set; rest != 0; rest &= rest - 1 {
 			if !yield(Stat(bits.TrailingZeros64(uint64(rest)))) {
@@ -289,7 +291,7 @@ func (sdm *StatDependencyManager) SortAndApplyStatDependencies(s Stats) Stats {
 // ApplyStatDependencies(own) already.
 func (sdm *StatDependencyManager) UpdateStats(dirty StatSet, own *Stats, total *Stats) StatSet {
 	var pending uint64
-	for s := range (dirty | sdm.stale).all() {
+	for s := range (dirty | sdm.stale).All() {
 		pending |= 1 << sdm.rank[s]
 	}
 	sdm.stale = 0
