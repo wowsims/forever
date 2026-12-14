@@ -356,18 +356,14 @@ func (rot *APLRotation) newAPLValueWithContext(config *proto.APLValue, groupVari
 
 // Whether reading the value and those under it changes no state and reads none a pass changes (inSequence,
 // lookLine). A type not listed, a class's own among them, counts as changing state. Can Cast reaches the cost
-// check, which writes the spell's current cost and can mark the pass as waiting on mana. It counts only for the
-// unit's own spells, which go into the gate's canCast. A read of the current mana or energy credits the regen up
-// to it.
-func readOnlyValue(value APLValue, unit *Unit, gate *passGate) bool {
+// check, which writes the spell's current cost and can mark the pass as waiting on mana. It goes into the gate's
+// canCast. A read of the current mana or energy credits the regen up to it.
+func readOnlyValue(value APLValue, gate *passGate) bool {
 	switch value := value.(type) {
 	case *APLValueSpellCanCast:
-		if value.spell.Unit != unit {
-			return false
-		}
 		gate.canCast = append(gate.canCast, value.spell)
 	case *APLValueMultipleCdUsages:
-		if value.offset != nil && !readOnlyValue(value.offset, unit, gate) {
+		if !readOnlyValue(value.offset, gate) {
 			return false
 		}
 	case *APLValueConst, *APLValueCoerced, *APLValueCompare, *APLValueMath, *APLValueMax, *APLValueMin,
@@ -387,7 +383,7 @@ func readOnlyValue(value APLValue, unit *Unit, gate *passGate) bool {
 		*APLValueAnyItemStatProcsActive, *APLValueItemProcsMinRemainingTime, *APLValueNumStatBuffCooldowns,
 		*APLValueAnyStatBuffCooldownsActive, *APLValueAnyStatBuffCooldownsMinDuration,
 		*APLValueAutoSwingTime, *APLValueAutoTimeToNext, *APLValueAutoTimeSinceLast,
-		*APLValueChannelClipDelay, *APLValueInputDelay, *APLValueFrontOfTarget,
+		*APLValueChannelClipDelay, *APLValueInputDelay,
 		*APLValueTalentRank, *APLValueSelectedPotion, *APLValueSelectedConjured, *APLValueActiveItemSwapSet,
 		*APLValueDotIsActive, *APLValueDotIsActiveOnAllTargets, *APLValueDotIsActiveOnAnyTarget,
 		*APLValueDotRemainingTime, *APLValueDotLowestRemainingTime, *APLValueDotTimeToNextTick, *APLValueDotBaseDuration,
@@ -401,7 +397,7 @@ func readOnlyValue(value APLValue, unit *Unit, gate *passGate) bool {
 		return false
 	}
 	for _, inner := range value.GetInnerValues() {
-		if inner != nil && !readOnlyValue(inner, unit, gate) {
+		if inner != nil && !readOnlyValue(inner, gate) {
 			return false
 		}
 	}

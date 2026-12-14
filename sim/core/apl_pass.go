@@ -1,26 +1,21 @@
 package core
 
-// A rotation pass looks for the first ready line of the priority list (getNextAction in apl.go), and of a group's
-// actions through a group reference. While the GCD runs beyond the spell queue window, it reads only the lines that
-// can go then (passLines). It calls readyInPass on each line it reads. A pass gate finds a cast waiting on its GCD or
-// cooldown without reading its condition (passGate): one waiting on its GCD is left out of the lines read, and one
-// waiting on its cooldown is not ready before its condition is read. A line has one only when its condition changes
-// no state (readOnlyValue), so the read it skips changes nothing.
-//
-// Every other caller uses IsReady, which reads each condition. The check for a major cooldown ahead of the spell queued
-// after a hardcast is one. A Strict Sequence that drops its queued spell needs those reads to fill the variable caches.
+import "slices"
 
-// What a pass reads to find a line waiting without reading its condition.
+// A rotation pass reads the priority list, and a group through a group reference, with readyInPass. While the GCD
+// runs beyond the spell queue window it reads only the lines that can go then (passLines). A cast whose condition
+// changes no state (readOnlyValue) has a pass gate: waiting on its GCD it is left out of those lines, and waiting on
+// its cooldown it is not ready without its condition read. Every other caller reads each condition with IsReady.
+
 type passGate struct {
-	spell    *Spell   // The spell a cast casts, which waits on its GCD and cooldown.
-	canCast  []*Spell // The spells whose Can Cast the condition reads. With any, only the GCD makes the line wait.
-	cooldown bool     // Whether a cooldown can make the line wait: the spell has a cooldown and canCast is empty.
+	canCast  []*Spell // The spells whose Can Cast the condition reads.
+	cooldown bool     // The spell has a cooldown and canCast is empty.
 }
 
-// IsReady for a pass. A line its pass gate finds waiting on its cooldown is not ready. CanQueue reads the GCD and
-// the cooldown first, ahead of the cost check that writes the spell's current cost.
+// IsReady for a pass. A line waiting on its cooldown skips impl.IsReady too, as CanQueue checks the timers ahead of
+// the cost check, the one check that writes.
 func (action *APLAction) readyInPass(sim *Simulation) bool {
-	if gate := action.gate; gate != nil && gate.cooldown && gate.spell.rotationTimeToReady(sim) > MaxSpellQueueWindow {
+	if action.gate != nil && action.gate.cooldown && action.spell.rotationTimeToReady(sim) > MaxSpellQueueWindow {
 		return false
 	}
 	if action.condition != nil && !action.condition.GetBool(sim) {
@@ -47,61 +42,46 @@ func (action *APLActionGroupReference) readyInPass(sim *Simulation) bool {
 	return false
 }
 
-// For a spell that starts the GCD, a Can Cast the condition reads stops at the same GCD check, ahead of the cost
-// check.
-func (gate *passGate) canCastStopsAtGCD() bool {
-	for _, canCast := range gate.canCast {
-		if canCast.DefaultCast.GCD <= 0 {
-			return false
-		}
-	}
-	return true
+// Whether a pass finds the line not ready whenever the GCD runs beyond the spell queue window. A Can Cast of a spell
+// with a GCD stops at the same GCD check.
+func (action *APLAction) passedOverOnGCD() bool {
+	return action.gate != nil && action.spell.DefaultCast.GCD > 0 &&
+		!slices.ContainsFunc(action.gate.canCast, func(spell *Spell) bool { return spell.DefaultCast.GCD <= 0 })
 }
 
-// Whether a pass finds the line not ready whenever the unit's GCD runs beyond the spell queue window, reading only
-// what changes no state.
-func (action *APLAction) passedOverOnGCD(unit *Unit) bool {
-	gate := action.gate
-	return gate != nil && gate.spell.Unit == unit && gate.spell.DefaultCast.GCD > 0 && gate.canCastStopsAtGCD()
-}
-
-// The indices of the lines a pass reads, built once and again after a spell mod gives one of the unit's spells a
-// GCD or takes it away. Nothing a pass reads starts the GCD, so a pass that starts on the GCD stays on it.
+// The indices of the lines a pass reads, built again once a spell gains or loses its GCD. Nothing a pass reads
+// starts the GCD, so a pass that starts on the GCD stays on it.
 type passLines struct {
 	free    []int  // All lines, read while the GCD is ready or within the spell queue window.
 	onGCD   []int  // The lines but those passedOverOnGCD, read while the GCD runs beyond the window.
 	changes uint32 // The unit's gcdChanges the lists were built at.
-	built   bool
 }
 
 func (lines *passLines) get(unit *Unit, actions []*APLAction, onGCD bool) []int {
-	if !lines.built || lines.changes != unit.gcdChanges {
+	if lines.free == nil || lines.changes != unit.gcdChanges {
 		lines.free, lines.onGCD = lines.free[:0], lines.onGCD[:0]
 		for i, action := range actions {
 			lines.free = append(lines.free, i)
-			if !action.passedOverOnGCD(unit) {
+			if !action.passedOverOnGCD() {
 				lines.onGCD = append(lines.onGCD, i)
 			}
 		}
-		lines.changes, lines.built = unit.gcdChanges, true
+		lines.changes = unit.gcdChanges
 	}
 	return Ternary(onGCD, lines.onGCD, lines.free)
 }
 
 // Runs once the rotation is built, as a group reference replaces its group's conditions while it finalizes.
 func (action *APLAction) setPassGate() {
-	gate := passGate{}
-	switch impl := action.impl.(type) {
-	case *APLActionCastSpell:
-		gate.spell = impl.spell
-	case *APLActionCastFriendlySpell:
-		gate.spell = impl.spell
+	switch action.impl.(type) {
+	case *APLActionCastSpell, *APLActionCastFriendlySpell:
 	default:
 		return
 	}
-	if action.condition != nil && !readOnlyValue(action.condition, gate.spell.Unit, &gate) {
+	gate := passGate{}
+	if action.condition != nil && !readOnlyValue(action.condition, &gate) {
 		return
 	}
-	gate.cooldown = len(gate.canCast) == 0 && (gate.spell.CD.Timer != nil || gate.spell.SharedCD.Timer != nil)
+	gate.cooldown = len(gate.canCast) == 0 && (action.spell.CD.Timer != nil || action.spell.SharedCD.Timer != nil)
 	action.gate = &gate
 }
