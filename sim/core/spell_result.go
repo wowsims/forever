@@ -333,7 +333,7 @@ func (spell *Spell) spellChanceToMiss(attackTable *AttackTable, baseMissChance f
 	// is why spell hit above the level-based miss counteracts resistance for binary spells.
 	baseHitChance := 1 - baseMissChance
 	if spell.Flags.Matches(SpellFlagBinary) {
-		baseHitChance *= attackTable.GetBinaryHitChance(spell)
+		baseHitChance = attackTable.GetBinaryHitChance(spell, baseMissChance)
 	}
 	hitChance := baseHitChance + spell.SpellHitChance(attackTable.Defender)
 	return math.Max(0, 1-hitChance)

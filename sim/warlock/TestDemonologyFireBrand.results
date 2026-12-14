@@ -417,10 +417,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-DeathmistRaiment"
  value: {
-  dps: 931.56419
-  tps: 740.41785
-  dtps: 8.5278
-  hps: 12.50914
+  dps: 931.67466
+  tps: 740.93177
+  dtps: 8.34349
+  hps: 12.70799
  }
 }
 dps_results: {
@@ -462,9 +462,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-DemonheartRaiment"
  value: {
-  dps: 1010.51423
-  tps: 800.48886
-  dtps: 8.82969
+  dps: 1009.39948
+  tps: 799.19423
+  dtps: 9.06421
   hps: 2.12976
  }
 }
@@ -480,9 +480,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-Doomcaller'sAttire"
  value: {
-  dps: 1053.71848
-  tps: 841.00903
-  dtps: 8.72866
+  dps: 1054.73256
+  tps: 841.58711
+  dtps: 8.90435
   hps: 2.10993
  }
 }
@@ -831,10 +831,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-EyeofMoam-21473"
  value: {
-  dps: 1004.00229
-  tps: 801.58652
-  dtps: 9.34636
-  hps: 0.92945
+  dps: 1005.03596
+  tps: 804.24922
+  dtps: 9.50415
+  hps: 1.65682
  }
 }
 dps_results: {
@@ -1137,10 +1137,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-IronweaveBattlesuit"
  value: {
-  dps: 852.17091
-  tps: 673.01575
-  dtps: 8.85112
-  hps: 0.38586
+  dps: 851.51372
+  tps: 671.3466
+  dtps: 8.58064
+  hps: 0.19293
  }
 }
 dps_results: {
@@ -1290,8 +1290,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-Magister'sRegalia"
  value: {
-  dps: 869.16345
-  tps: 684.1075
+  dps: 870.1084
+  tps: 685.31019
   dtps: 8.344
   hps: 0.88018
  }

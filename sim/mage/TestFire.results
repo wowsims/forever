@@ -169,8 +169,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-BladeofEternalDarkness-17780"
  value: {
-  dps: 911.33522
-  tps: 911.17206
+  dps: 919.27687
+  tps: 919.40353
  }
 }
 dps_results: {
@@ -954,8 +954,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-KindlingStave-11750"
  value: {
-  dps: 910.16306
-  tps: 911.35176
+  dps: 909.33993
+  tps: 910.71704
  }
 }
 dps_results: {
@@ -1368,8 +1368,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-SoulripStaff-278229"
  value: {
-  dps: 924.99961
-  tps: 923.0593
+  dps: 918.10815
+  tps: 916.05829
  }
 }
 dps_results: {

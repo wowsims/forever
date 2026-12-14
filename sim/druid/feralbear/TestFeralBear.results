@@ -581,8 +581,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-DreadmistRaiment"
  value: {
-  dps: 441.90564
-  tps: 1563.53725
+  dps: 441.97219
+  tps: 1563.68033
   dtps: 408.44376
   hps: 143.69833
  }
@@ -1094,8 +1094,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-GenesisRaiment"
  value: {
-  dps: 503.57411
-  tps: 1764.07137
+  dps: 503.61041
+  tps: 1764.14942
   dtps: 283.0334
   hps: 147.37564
  }
@@ -1166,8 +1166,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperEclipse"
  value: {
-  dps: 475.02104
-  tps: 1661.79945
+  dps: 475.05734
+  tps: 1661.8775
   dtps: 337.83638
   hps: 145.01646
  }
@@ -1580,8 +1580,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-Magister'sRegalia"
  value: {
-  dps: 439.27115
-  tps: 1545.53803
+  dps: 439.3014
+  tps: 1545.60307
   dtps: 410.15214
   hps: 133.5528
  }

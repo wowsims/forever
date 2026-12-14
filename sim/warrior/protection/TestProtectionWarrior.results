@@ -822,8 +822,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DreadmistRaiment"
  value: {
-  dps: 474.45321
-  tps: 1604.14824
+  dps: 474.50766
+  tps: 1604.26586
   dtps: 504.99104
   hps: 43.95111
  }
@@ -1875,8 +1875,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Magister'sRegalia"
  value: {
-  dps: 476.21671
-  tps: 1616.72358
+  dps: 476.25136
+  tps: 1616.79842
   dtps: 504.97783
   hps: 44.08667
  }
@@ -2703,8 +2703,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheElements"
  value: {
-  dps: 484.98386
-  tps: 1630.66473
+  dps: 485.11405
+  tps: 1630.94593
   dtps: 434.92609
   hps: 43.985
  }
