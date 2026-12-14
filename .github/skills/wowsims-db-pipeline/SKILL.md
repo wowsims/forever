@@ -130,16 +130,16 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   (`JournalEncounterItem` is empty), and QuestieDB has no Forever raid drops. `RaidBossDrops`
   (`tools/database/overrides/raid_boss_drops.go`) lists each boss's NPC, name, zone and items, one line per item with
   its name. An encounter whose loot comes from a group (Council of Thorns) and a raid's trash have no NPC and show their
-  name. `AddRaidBossDrops` adds them to the AtlasLoot drops after `pruneAtlasLootDrops`, at the raid's difficulty, so
-  they stand in for QuestieDB's drops. If `-gen=db` stops on an item AtlasLoot already lists a drop for, remove that
-  item's entry. When the table gets a raid that phase 1 opens, add its map to `raids` in
+  name. `AddRaidBossDrops` adds them to the AtlasLoot drops before `pruneAtlasLootDrops`, so they take the raid's
+  difficulty and stand in for QuestieDB's drops. If `-gen=db` stops on an item AtlasLoot already lists a drop for,
+  remove that item's entry. When the table gets a raid that phase 1 opens, add its map to `raids` in
   `tools/database/item_phases.go`. Otherwise the raid's drops the first import held read Unknown, and so does every
   craft or quest that needs one of its drops.
 - **An instance Forever does not open loses its drops after the phases.** `DropZonesNotInForever`
   (`tools/database/raid_boss_drops.go`) lists them, Molten Core so far. Their AtlasLoot and QuestieDB drops reach
-  `InferPhases`, so an item or craft only they give stays Unknown, and `RemoveDropsNotInForever` then takes them off
-  every item and enchant. Their NPCs leave with them. Forever's own raids drop some of their items (the Eskhandar set),
-  which go in `RaidBossDrops`; a drop in such an instance does not stop that table.
+  `InferPhases`, so an item or craft only they give stays Unknown. `RemoveDropsNotInForever` then takes them off every
+  item and enchant, and their NPCs leave with them. Forever's own raids drop some of their items (the Eskhandar set),
+  which go in `RaidBossDrops`. A drop in such an instance does not stop `-gen=db` on an item that table lists.
 
 ## Overrides
 

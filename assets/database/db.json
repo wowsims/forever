@@ -8452,7 +8452,7 @@
 {"id":2557,"name":"Dire Maul","expansion":1,"areaTypes":[1,7,10],"instanceType":1},
 {"id":2597,"name":"Alterac Valley","areaTypes":[1,2,3],"instanceType":3},
 {"id":2677,"name":"Blackwing Lair","expansion":1,"areaTypes":[8,9,10],"instanceType":2},
-{"id":2717,"name":"Molten Core","areaTypes":[8,9],"instanceType":2},
+{"id":2717,"name":"Molten Core","expansion":1,"areaTypes":[8,9],"instanceType":2},
 {"id":3277,"name":"Warsong Gulch","areaTypes":[1,10],"instanceType":3},
 {"id":3358,"name":"Arathi Basin","areaTypes":[1,2],"instanceType":3},
 {"id":3428,"name":"Ahn'Qiraj","expansion":1,"areaTypes":[4,10],"instanceType":2},

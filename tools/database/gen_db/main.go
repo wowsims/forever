@@ -185,10 +185,10 @@ func main() {
 	}
 
 	raidZones := core.MapMap(raidZoneMaps, func(zone, _ int32) (int32, bool) { return zone, true })
-	pruneAtlasLootDrops(atlaslootDB, raidZones, areaNames)
-	if err := database.AddRaidBossDrops(atlaslootDB, raidZones); err != nil {
+	if err := database.AddRaidBossDrops(atlaslootDB); err != nil {
 		log.Fatal(err)
 	}
+	pruneAtlasLootDrops(atlaslootDB, raidZones, areaNames)
 	database.PruneQuestieSources(questieDB, raidZones, dungeonZones, areaNames)
 	database.ApplyQuestZones(questieDB, questieQuests, areaNames)
 
@@ -419,13 +419,12 @@ var dropNpcsNotInForever = map[int32]bool{
 
 // pruneAtlasLootDrops removes the zones, NPCs and drop sources of AtlasLoot that are not in the game files or
 // are in dropNpcsNotInForever, sets the remaining drops to Raid in a raid zone and Dungeon elsewhere, and
-// removes the exact duplicates this leaves. The zones and NPCs of database.DropZonesNotInForever go as well; their
-// drops stay until the phases are set.
+// removes the exact duplicates this leaves. The NPCs of database.DropZonesNotInForever go as well. Their drops stay
+// until the phases are set.
 func pruneAtlasLootDrops(atlas *database.WowDatabase, raidZones map[int32]bool, areaNames map[int32]string) {
-	zoneGone := func(zone int32) bool { return areaNames[zone] == "" || database.DropZonesNotInForever[zone] }
-	maps.DeleteFunc(atlas.Zones, func(id int32, _ *proto.UIZone) bool { return zoneGone(id) })
+	maps.DeleteFunc(atlas.Zones, func(id int32, _ *proto.UIZone) bool { return areaNames[id] == "" })
 	maps.DeleteFunc(atlas.Npcs, func(id int32, npc *proto.UINPC) bool {
-		return zoneGone(npc.ZoneId) || dropNpcsNotInForever[id]
+		return areaNames[npc.ZoneId] == "" || database.DropZonesNotInForever[npc.ZoneId] || dropNpcsNotInForever[id]
 	})
 	for _, item := range atlas.Items {
 		var drops []*proto.DropSource

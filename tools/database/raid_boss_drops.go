@@ -28,9 +28,9 @@ func RemoveDropsNotInForever(db *WowDatabase) {
 	}
 }
 
-// Adds overrides.RaidBossDrops to the pruned AtlasLoot drops at the raid's difficulty, so they stand in for QuestieDB's
-// drops as AtlasLoot's do. An item AtlasLoot still lists a drop for, outside DropZonesNotInForever, stops the run.
-func AddRaidBossDrops(atlas *WowDatabase, raidZones map[int32]bool) error {
+// Adds overrides.RaidBossDrops to the AtlasLoot drops, so they take a raid's difficulty and stand in for QuestieDB's
+// drops as AtlasLoot's do. An item AtlasLoot already lists a drop for outside DropZonesNotInForever stops the run.
+func AddRaidBossDrops(atlas *WowDatabase) error {
 	for _, boss := range overrides.RaidBossDrops {
 		for _, id := range boss.Items {
 			if slices.ContainsFunc(atlas.Items[id].GetSources(), func(source *proto.UIItemSource) bool {
@@ -41,7 +41,7 @@ func AddRaidBossDrops(atlas *WowDatabase, raidZones map[int32]bool) error {
 		}
 	}
 	for _, boss := range overrides.RaidBossDrops {
-		drop := &proto.DropSource{NpcId: boss.Npc, ZoneId: boss.Zone, Difficulty: ParseDungeonDifficulty(raidZones[boss.Zone])}
+		drop := &proto.DropSource{NpcId: boss.Npc, ZoneId: boss.Zone}
 		if boss.Npc == 0 {
 			drop.OtherName = boss.Name
 		} else {

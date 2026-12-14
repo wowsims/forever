@@ -15,7 +15,8 @@ const (
 	onyxiasLair = 2159
 )
 
-// gen_db -gen=db refuses an item AtlasLoot already lists a drop for, so an entry goes once AtlasLoot holds it.
+// gen_db -gen=db refuses an item AtlasLoot already lists a drop for outside database.DropZonesNotInForever, so an entry
+// goes once AtlasLoot holds it.
 //
 // Not listed until their loot is known: Torment of the Sayaad, Del'lynar Songwood, Sonya Darkhallow and Umbrinoth in
 // The Barrow Deeps, and the Time-Lost Battalion and the rest of The Wild King's loot in Hyjal Summit.
