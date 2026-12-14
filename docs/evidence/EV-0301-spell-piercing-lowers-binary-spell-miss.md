@@ -1,15 +1,15 @@
 # EV-0301: Spell Piercing lowers the miss chance of binary spells
 
 - Claim: each point of Spell Piercing beyond the target's resistance takes 1% of the level-based miss off a binary
-  spell's hit roll, for every caster class measured. Spells that are not binary miss at the level-based miss less hit,
-  whatever the piercing.
+  spell's hit roll for every caster class measured, and piercing leaves the miss of a spell that is not binary at the
+  level-based miss less hit.
 - Sources: the casters' own damage events in the Warcraft Logs reports of Forever's raids (Onyxia's Lair, Hyjal Summit,
   Barrow Deeps; 439 reports), and the dungeon rolls of the spell miss study (`forever-spell-miss-1124`). The scripts are
   `pen_fit.py`, `fit_models.py`, `level_fit.py` and `level_shape.py` in `requests/forever-raid-mage-hit-1214` in the log
   parser's folder.
 - Game build: not recorded. The raid reports run from 2026-12-10 00:25 to 2026-12-14 04:07 UTC; the dungeon rolls come
   from reports collected up to 2026-12-14.
-- Date: 2026-12-14
+- Date: the raid reports 2026-12-10 to 2026-12-14, the dungeon rolls up to 2026-12-14
 - Pull request: #1577
 
 ## Method
@@ -18,8 +18,8 @@ Take every caster with 51 talent points in the fight's combatantinfo. Count each
 own class spells as one roll. A MISS (hitType 0) is a miss, a RESIST (14) and every landed outcome are not, and IMMUNE
 (10) leaves the roll out. Take hit from the gear, aura 55 buffs while up (Eye of the Beast) and the hit talents.
 
-Take penetration as the sum of the gear's Spell Piercing (stat 12, shirt and tabard left out) and Arcane Subtlety (8 at
-1/2, 15 at 2/2, from its resistance curve; the 30 on the same talent is threat). Enchants, random suffixes and items
+Take penetration as the sum of the gear's Spell Piercing (stat 12, shirt and tabard left out) and Arcane Subtlety. Count
+Arcane Subtlety as 8 at 1/2 and 15 at 2/2, from its resistance curve. The talent's 30 is threat and does not count. Enchants, random suffixes and items
 that pierce one school only are not counted. In the dungeon rolls, a caster's penetration is the one seen most often
 under that name.
 
@@ -55,12 +55,12 @@ Formulas for the mages' binary extra hit, by log-likelihood over every cell:
 | 100% × penetration / (penetration + 499) |                |       −10774.6 |
 | none                                     |                |       −13003.9 |
 
-Warlocks and priests, gear penetration only (mean 3.5): 19,868 binary rolls (Immolate, Shadow Word: Death, Incinerate)
-fit 0.160% per point, 70,687 single-effect rolls 0.010%. At 8 to 30 penetration their binary spells miss 6.02% against
-the sim's 8.15%.
-
-- The cap fit moves with the value assumed for Arcane Subtlety (about 13 above it at 10, 15, 20, 25 and 30), and the logs
-  fit 15 best. The cap is likely uncounted penetration, so the sim takes none.
+- Warlocks and priests, gear penetration only (mean 3.5): 19,868 binary rolls (Immolate, Shadow Word: Death,
+  Incinerate) fit 0.160% per point. Their 70,687 single-effect rolls fit 0.010%.
+- Warlocks and priests at 8 to 30 penetration: binary spells miss 6.02%, against 8.15% from the level-based miss less
+  hit alone.
+- The cap fit moves with the value assumed for Arcane Subtlety, about 13 above it at 10, 15, 20, 25 and 30. The logs fit
+  15 best. The cap is likely uncounted penetration, so the sim takes none.
 - 83% × penetration / (penetration + 499), the sim's binary hit with a negative average resist kept, fits 54 points
   worse than the straight line.
 

@@ -71,15 +71,9 @@ func resistedShare(tenths int) float64 {
 	return min(0.1*float64(tenths), 0.75)
 }
 
-func (at *AttackTable) GetBinaryHitChance(spell *Spell, baseMissChance float64) float64 {
-	return at.Defender.binaryHitChance(spell, at.Attacker, baseMissChance)
-}
-
-// The average share of a spell's damage the target resists, R / (R + 8L + 19) for the caster's level L,
-// with the caster's Spell Piercing taken off R unless the spell is flagged SpellFlagNoSpellPiercing.
-// Piercing beyond the resistance makes the share negative, and the roll pays it out as bonus damage
-// (EV-0142). The target's own resistance stops at 0, so a debuff that lowers it below 0 adds nothing. A
-// target above the caster's level resists no more for its level.
+// The average share of a spell's damage the target resists, R / (R + 8L + 19) for the resistance R left after
+// Spell Piercing and the caster's level L. Piercing beyond the resistance makes the share negative, and the roll
+// pays it out as bonus damage (EV-0142). A target above the caster's level resists no more for its level.
 func (unit *Unit) averageResist(spell *Spell, attacker *Unit, isPeriodic bool) float64 {
 	resistance := unit.resistanceAfterPiercing(spell, attacker)
 	if resistance == 0 {
@@ -108,8 +102,9 @@ func (unit *Unit) averageResist(spell *Spell, attacker *Unit, isPeriodic bool) f
 	return averageResist
 }
 
-// The target's resistance to a spell after the caster's Spell Piercing, negative where the piercing goes beyond it.
-// Holy has no resistance, so a spell with Holy among its schools meets none and takes no piercing.
+// The target's resistance to a spell less the caster's Spell Piercing, negative where the piercing goes beyond it.
+// The target's own resistance stops at 0, so a debuff that lowers it below 0 adds nothing. Holy has no
+// resistance, so a spell with Holy among its schools meets none and takes no piercing.
 func (unit *Unit) resistanceAfterPiercing(spell *Spell, attacker *Unit) float64 {
 	if spell.SchoolIndex <= stats.SchoolIndexPhysical || spell.SpellSchool.Matches(SpellSchoolHoly) {
 		return 0
@@ -134,15 +129,16 @@ func (unit *Unit) resistanceAfterPiercing(spell *Spell, attacker *Unit) float64 
 	return resistance
 }
 
-// A binary spell is resisted in full with the target's average resist as the chance. Each point of Spell
-// Piercing beyond the target's resistance takes 1% of the level-based miss off instead (EV-0301).
+// A binary spell's base hit: the level-based hit, resisted in full with the target's average resist as the
+// chance. Each point of Spell Piercing beyond the target's resistance takes 1% of the level-based miss off
+// instead (EV-0301).
 // TODO: In-game testing required: whether the piercing that gives no bonus damage under a 1% share gives
-// this hit; the logs fit either.
+// this hit. The logs fit either.
 func (unit *Unit) binaryHitChance(spell *Spell, attacker *Unit, baseMissChance float64) float64 {
-	if resistance := unit.resistanceAfterPiercing(spell, attacker); resistance < 0 {
+	if resistance := unit.resistanceAfterPiercing(spell, attacker); resistance <= 0 {
 		return 1 - baseMissChance*max(0, 1+resistance/100)
 	}
-	return (1 - baseMissChance) * (1 - max(0, unit.averageResist(spell, attacker, false)))
+	return (1 - baseMissChance) * (1 - unit.averageResist(spell, attacker, false))
 }
 
 // The chance of each step of the partial resist roll, in tenths of the damage, around the average

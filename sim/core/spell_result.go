@@ -328,13 +328,11 @@ func (spell *Spell) SpellChanceToMiss(attackTable *AttackTable) float64 {
 
 // The spell miss chance with the given level-based miss in place of the attack table's, e.g. a wand hand's.
 func (spell *Spell) spellChanceToMiss(attackTable *AttackTable, baseMissChance float64) float64 {
-	// hitChance = baseLevelHit + spellHitBonus, with no miss floor: Forever has no 1% minimum miss. A binary
-	// spell's base hit also takes its resistance roll and Spell Piercing (binaryHitChance). The spell hit bonus
-	// is added after it, which is why spell hit above the level-based miss counteracts resistance for binary
-	// spells.
+	// No miss floor: Forever has no 1% minimum miss. Spell hit is added after a binary spell's resistance roll, so
+	// spell hit above the level-based miss counteracts resistance.
 	baseHitChance := 1 - baseMissChance
 	if spell.Flags.Matches(SpellFlagBinary) {
-		baseHitChance = attackTable.GetBinaryHitChance(spell, baseMissChance)
+		baseHitChance = attackTable.Defender.binaryHitChance(spell, attackTable.Attacker, baseMissChance)
 	}
 	hitChance := baseHitChance + spell.SpellHitChance(attackTable.Defender)
 	return math.Max(0, 1-hitChance)

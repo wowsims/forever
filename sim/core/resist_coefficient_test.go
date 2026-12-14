@@ -36,15 +36,9 @@ func TestAverageResistIgnoresTargetLevel(t *testing.T) {
 			t.Errorf("%s at +3: average resist %v, want %v", tc.name, got, tc.want)
 		}
 	}
-
-	spell := &Spell{SpellSchool: SpellSchoolShadow, SchoolIndex: stats.SchoolIndexShadow, Flags: SpellFlagBinary}
-	if got, want := target(100).binaryHitChance(spell, attacker, 0.17), 0.83*(1-100.0/(100+499)); math.Abs(got-want) > 1e-12 {
-		t.Errorf("binary hit chance against 100 resistance at +3 = %v, want %v", got, want)
-	}
 }
 
-// Each point of Spell Piercing beyond the target's resistance takes 1% of a binary spell's level-based miss
-// off, down to none; piercing within the resistance only lowers the full resist chance.
+// Spell Piercing beyond the resistance takes 1% of a binary spell's level-based miss off per point, down to none.
 func TestBinaryHitChanceFromSpellPiercing(t *testing.T) {
 	for _, tc := range []struct {
 		name       string
@@ -54,15 +48,16 @@ func TestBinaryHitChanceFromSpellPiercing(t *testing.T) {
 		want       float64
 	}{
 		{"no piercing", 0, 0, 0, 0.83},
+		{"100 resistance", 0, 100, 0, 0.83 * (1 - 100.0/(100+499))},
 		{"15 piercing, no resistance", 15, 0, 0, 1 - 0.17*0.85},
 		{"15 piercing, 10 resistance", 15, 10, 0, 1 - 0.17*0.95},
 		{"15 piercing, 25 resistance", 15, 25, 0, 0.83 * (1 - 10.0/(10+499))},
 		{"150 piercing", 150, 0, 0, 1},
 		{"15 piercing on a spell that takes none", 15, 0, SpellFlagNoSpellPiercing, 0.83},
 	} {
-		attacker := &Unit{Type: PlayerUnit, Level: 60, PseudoStats: stats.NewPseudoStats()}
+		attacker := &Unit{Type: PlayerUnit, Level: 60}
 		attacker.stats[stats.SpellPiercing] = tc.piercing
-		defender := &Unit{Type: EnemyUnit, Level: 63, PseudoStats: stats.NewPseudoStats()}
+		defender := &Unit{Type: EnemyUnit, Level: 63}
 		defender.stats[stats.FrostResistance] = tc.resistance
 		spell := &Spell{SpellSchool: SpellSchoolFrost, SchoolIndex: stats.SchoolIndexFrost, Flags: SpellFlagBinary | tc.flags}
 		if got := defender.binaryHitChance(spell, attacker, 0.17); math.Abs(got-tc.want) > 1e-12 {
