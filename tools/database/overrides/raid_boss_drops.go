@@ -186,6 +186,7 @@ var RaidBossDrops = []BossLoot{
 		Name: "Sylvestris Dusksong",
 		Zone: hyjalSummit,
 		Items: []int32{
+			18203,  // Eskhandar's Right Claw
 			278219, // Featherstorm Longbow
 			278220, // Stormwraith's Talon
 			278272, // Belt of Restorative Gales
