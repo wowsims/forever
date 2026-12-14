@@ -10,10 +10,13 @@ func (shaman *Shaman) registerHealingStreamTotemSpell() {
 	healRow := spellData.HealingStreamTotemTriggered.Rank(rank.RankNumber())
 	tick := healRow.EffectN(1)
 	config := spelldata.SpellConfig(&shaman.Unit, healRow, spelldata.Magic(core.ProcMaskEmpty), spelldata.Proc())
-	config.Flags |= core.SpellFlagHelpful
 	config.BonusCoefficient = tick.Coeff()
 	config.DamageMultiplier *= 1 + spellData.RestorativeTotems.Rank(shaman.Talents.RestorativeTotems).EffectN(2).Percent()
 	heal := shaman.RegisterSpell(config)
+	outcome := heal.OutcomeHealingNoHitCounter
+	if healRow.PeriodicCanCrit() {
+		outcome = heal.OutcomeHealingCritNoHitCounter
+	}
 
 	aura := shaman.RegisterAura(core.Aura{
 		Label:    rank.Name,
@@ -27,7 +30,7 @@ func (shaman *Shaman) registerHealingStreamTotemSpell() {
 			OnAction: func(sim *core.Simulation) {
 				for _, agent := range shaman.Party.Players {
 					target := &agent.GetCharacter().Unit
-					result := heal.CalcHealing(sim, target, tick.Average(), heal.OutcomeHealingNoHitCounter)
+					result := heal.CalcHealing(sim, target, tick.Average(), outcome)
 					heal.DealPeriodicHealing(sim, result)
 				}
 			},
