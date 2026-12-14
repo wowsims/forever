@@ -9,7 +9,7 @@ import (
 func TestInferPhases(t *testing.T) {
 	var openRaid, openRaidFaction, unknownFaction int32
 	for _, raid := range raids {
-		if raid.open && raid.mapID != 0 {
+		if raid.open {
 			openRaid = raid.mapID
 		}
 		if len(raid.factions) > 0 {

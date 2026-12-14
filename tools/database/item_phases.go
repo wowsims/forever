@@ -18,16 +18,17 @@ const (
 )
 
 // The raids phase 1 opens and the ones whose reputation it holds back, each with the factions that reputation comes
-// from. A raid the game files hold no map for yet has map 0. Every raid not listed is Unknown.
+// from. Every raid not listed is Unknown.
 var raids = []struct {
 	mapID    int32
 	factions []int32
 	open     bool
 }{
-	{249, nil, true},           // Onyxia's Lair.
-	{0, []int32{2819}, true},   // Mount Hyjal, with The Watchers. Its map joins once the game files hold it.
-	{309, []int32{270}, false}, // Zul'Gurub, with the Zandalar Tribe.
-	{531, []int32{910}, false}, // Ahn'Qiraj Temple, with the Brood of Nozdormu.
+	{249, nil, true},            // Onyxia's Lair.
+	{2981, []int32{2819}, true}, // Hyjal Summit, with The Watchers.
+	{3052, nil, true},           // The Barrow Deeps.
+	{309, []int32{270}, false},  // Zul'Gurub, with the Zandalar Tribe.
+	{531, []int32{910}, false},  // Ahn'Qiraj Temple, with the Brood of Nozdormu.
 }
 
 // Phase 1 opens neither the Ahn'Qiraj war effort nor the Scourge Invasion. Cenarion Hold's own quests are open
@@ -159,7 +160,7 @@ func newPhaser(db *WowDatabase, inputs PhaseInputs) *phaser {
 		p.sources[id] = append(slices.Clip(item.Sources), inputs.Sources[id]...)
 	}
 	for _, raid := range raids {
-		if raid.open && raid.mapID != 0 {
+		if raid.open {
 			p.openMaps[raid.mapID] = true
 		}
 		for _, faction := range raid.factions {

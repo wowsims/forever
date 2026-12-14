@@ -126,6 +126,13 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   has as well. So an entry goes once a QuestieDB release holds it. Season of Discovery items stay out: the quests listed
   for them are Season of Discovery's and not observed in Forever. After adding an entry, run `-gen=questie` before
   `-gen=db`.
+- **Raid boss loot neither the game files nor AtlasLoot lists is a hand-kept table.** The game files hold no loot
+  tables (`JournalEncounterItem` is empty), and QuestieDB has no Forever raid drops. `RaidBossDrops`
+  (`tools/database/overrides/raid_boss_drops.go`) lists each boss's NPC, name, zone and items, one line per item with
+  its name. An encounter whose loot comes from a group (Council of Thorns) has no NPC and shows its name.
+  `AddRaidBossDrops` adds them to the AtlasLoot drops before `pruneAtlasLootDrops`, so they take the raid's difficulty
+  and stand in for QuestieDB's drops. `-gen=db` stops on an item AtlasLoot already lists a drop for. A new raid's map
+  goes into `raids` in `tools/database/item_phases.go` with it, or its drops read Unknown.
 
 ## Overrides
 

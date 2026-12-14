@@ -184,6 +184,9 @@ func main() {
 	}
 
 	raidZones := core.MapMap(raidZoneMaps, func(zone, _ int32) (int32, bool) { return zone, true })
+	if err := database.AddRaidBossDrops(atlaslootDB); err != nil {
+		log.Fatal(err)
+	}
 	pruneAtlasLootDrops(atlaslootDB, raidZones, areaNames)
 	database.PruneQuestieSources(questieDB, raidZones, dungeonZones, areaNames)
 	database.ApplyQuestZones(questieDB, questieQuests, areaNames)
