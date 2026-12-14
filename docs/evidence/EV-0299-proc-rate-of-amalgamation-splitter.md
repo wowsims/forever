@@ -1,8 +1,8 @@
 # EV-0299: Proc rate of Amalgamation Splitter
 
-- Claim: Amalgamation Splitter 280207 casts Split 1308463 at about 2.1 PPM, observed on two paladin wearers, with a Seal of Fury hit rolling it a second time after its white swing, and Split deals 3 times its damage from the front.
-- Sources: Warcraft Logs (forever.warcraftlogs.com) `Gt2cZBNAwHQWa8RY` fight 2 (named Kirith the Damned, 43 minutes
-  of hits on Servant of Allistarj) and the raid report `c3Av1pRwFD7T92rX` (zone 3003, 56 fights). Each report has one
+- Claim: Amalgamation Splitter 280207 procs Split 1308463 at about 2.1 PPM, a seal hit rolls it again, and Split deals triple damage from the front.
+- Sources: Warcraft Logs (forever.warcraftlogs.com) `Gt2cZBNAwHQWa8RY` fight 2 (Kirith the Damned, 43 minutes on
+  Servant of Allistarj) and the raid report `c3Av1pRwFD7T92rX` (zone 3003, 56 fights). Each report has one
   wearer, a protection paladin with a shield.
 - Game build: 1.60.1.71346, after the 2026-12-11 hotfix push. Relog not recorded (other players' reports).
 - Date: 2026-12-12 12:22 UTC to 2026-12-14 11:02 UTC
@@ -14,17 +14,18 @@ No rate in game files. The Split spell reads 101 in its `ProcChance` column and 
 
 1. Take every event with the wearer as source.
 2. Count each `applydebuff` and `refreshdebuff` of Split (1308463) as one proc. Count each Split `damage` event that is
-   not a tick as one proc too: it is a missed or immune application.
+   not a tick as one proc too. It is a missed or immune application.
 3. Count the rolling hits: each landed white swing, Holy Strike, Windfury Totem hit and Seal of Fury or Seal of
    Righteousness hit. Landed means a hit, crit, block or glancing outcome.
-4. Keep killing blows and the procs beside them. The target of fight 2 logs overkill on every hit but never dies, and
-   its procs land after those hits. In the raid report, leaving out its 16 killing blows leaves the rate at 2.17.
+4. Keep killing blows and the procs beside them. The target of fight 2 logs overkill on every hit after its first 26 but
+   never dies, and its procs land after those hits. In the raid report, leaving out its 16 killing blows moves the rate
+   to 2.18.
 5. Divide the procs by the rolling hits for the chance per hit.
 6. Multiply that chance by 60 / 2.0 for the PPM, since the sword's base speed is 2.0 s.
 7. Take the interval as an exact Poisson interval on the procs, since there are fewer than 5 wearers.
-8. For the lone check, take the landed white swings with no other damage or cast event of the wearer within 300 ms,
-   ticks left out. Ignore Fiery Weapon, Retribution Aura and Light's Fury events there. Count the white swings with a
-   seal hit within 60 ms after them as a second group.
+8. For the lone check, take each landed white swing with no other wearer damage or cast within 300 ms. Leave out ticks
+   and Fiery Weapon, Retribution Aura and Light's Fury events there. Count the white swings with a seal hit within 60 ms
+   after them as a second group.
 
 The script is `split_rate.py` in `requests/forever-splitter-1214` in the log parser's folder. It reads both wearer
 streams from the log store.
