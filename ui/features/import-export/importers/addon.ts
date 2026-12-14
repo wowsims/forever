@@ -72,10 +72,11 @@ export const ADDON_IMPORTER: ImporterDefinition = {
 
 		let professions: Profession[] | undefined;
 		if (has('professions')) {
-			professions = (importJson['professions'] as Array<{ name: string; level: number }>).map(profData => nameToProfession(profData.name));
+			const professionsJson = importJson['professions'] as Array<{ name: string; level: number }>;
+			professions = professionsJson.map(profData => nameToProfession(profData.name));
 			professions.forEach((prof, i) => {
 				if (prof == Profession.ProfessionUnknown) {
-					throw new Error(i18n.t('import.errors.cannot_parse_profession', { profession: importJson['professions'][i] }));
+					throw new Error(i18n.t('import.errors.cannot_parse_profession', { profession: professionsJson[i].name }));
 				}
 			});
 		}

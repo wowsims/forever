@@ -1,6 +1,7 @@
 // What an import changes: the class is required, and anything missing from the pasted text stays as it was.
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Profession, Race } from '@generated/proto/common';
+import i18n from '@i18n/config';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -98,6 +99,24 @@ describe('ADDON_IMPORTER sections', () => {
 		await expect(ADDON_IMPORTER.onImport(host, JSON.stringify(json))).rejects.toThrow(message);
 
 		expect(player.aplRotation.priorityList).toHaveLength(0);
+	});
+
+	// The importer reads English names. An export from a game in another language can carry the names it shows.
+	it('names the profession it cannot read', async () => {
+		const { host } = await startingSim();
+		const t = vi.spyOn(i18n, 't');
+		const json = {
+			class: 'warrior',
+			professions: [
+				{ name: 'Mining', level: 185 },
+				{ name: 'Engenharia', level: 0 },
+			],
+		};
+
+		await expect(ADDON_IMPORTER.onImport(host, JSON.stringify(json))).rejects.toThrow('import.errors.cannot_parse_profession');
+
+		expect(t).toHaveBeenCalledWith('import.errors.cannot_parse_profession', { profession: 'Engenharia' });
+		vi.restoreAllMocks();
 	});
 
 	it.each([
