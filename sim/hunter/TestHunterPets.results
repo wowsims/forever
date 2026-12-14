@@ -79,6 +79,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-AmalgamationSplitter-280207"
+ value: {
+  dps: 675.6109
+  tps: 444.29735
+  dtps: 4.76119
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-Angerforge'sBattleAxe-11816"
  value: {
   dps: 681.04487

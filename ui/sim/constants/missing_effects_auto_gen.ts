@@ -2287,12 +2287,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		280207, // Amalgamation Splitter
-		[
-			"Split the target in two, inflicting 70 Shadow damage over 5s. Deals 3 times as much damage if applied while in front of the target.", // 1308463 - https://www.wowhead.com/forever/spell=1308463
-		]
-	],
-	[
 		280209, // Gloves of Stolen Divinity
 		[
 			"Increases the chance your Pick Pocket and Distract abilities are successful by 3%.", // 1307943 - https://www.wowhead.com/forever/spell=1307943

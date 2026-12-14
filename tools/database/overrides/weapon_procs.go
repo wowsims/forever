@@ -1514,6 +1514,14 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Quel'Serrar: no proc row",
 		Source:  "EV-0298",
 	},
+	// Observed PPM in EV-0299.
+	{
+		ItemID:  280207,
+		SpellID: 1308463,
+		PPM:     2.1,
+		Reason:  "Amalgamation Splitter: column reads 101; a log fit not yet validated (EV-0299)",
+		Source:  "observed",
+	},
 	// TODO: The rates below are vanilla and TBC carry-overs, simulator assumptions or old community tests, and
 	// none has been measured on this server. Replace each with a measured rate, its Source the id of a
 	// docs/evidence file, when logs exist.
