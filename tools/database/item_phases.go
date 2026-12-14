@@ -92,6 +92,7 @@ type PhaseInputs struct {
 	EnchantRecipes map[EnchantDBKey][]int          // The items that teach each enchant.
 	Quests         map[int32]*QuestieQuest         // The reward quests by id.
 	RaidMaps       map[int32]int32                 // The raid map of each raid zone.
+	AddedItems     map[int32]bool                  // The items a game build or hotfix added after the first import.
 }
 
 // Sets the phase of every item and enchant in db, from their sources.
@@ -108,6 +109,12 @@ func InferPhases(db *WowDatabase, inputs PhaseInputs) {
 	// which have no source, their Unknown Zul'Gurub sets.
 	followSet(db, phase1, func(item *proto.UIItem) bool { return item.Phase == unknownPhase && !p.unknown[item.Id] })
 	followSet(db, unknownPhase, func(item *proto.UIItem) bool { return len(item.Sources) == 0 })
+	// An item a build or hotfix added is live content whatever its sources and item level say.
+	for id := range inputs.AddedItems {
+		if item := db.Items[id]; item != nil && !unknownItems[id] {
+			item.Phase = phase1
+		}
+	}
 	for key, enchant := range db.Enchants {
 		var sources []*proto.UIItemSource
 		for _, id := range append([]int{int(enchant.ItemId)}, inputs.EnchantRecipes[key]...) {

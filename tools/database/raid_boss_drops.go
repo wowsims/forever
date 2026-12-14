@@ -9,12 +9,12 @@ import (
 )
 
 // Adds overrides.RaidBossDrops to the AtlasLoot drops, so they take a raid's difficulty and stand in for QuestieDB's
-// drops as AtlasLoot's do.
+// drops as AtlasLoot's do. An item AtlasLoot already lists a drop for stops the run.
 func AddRaidBossDrops(atlas *WowDatabase) error {
 	for _, boss := range overrides.RaidBossDrops {
 		for _, id := range boss.Items {
 			if slices.ContainsFunc(atlas.Items[id].GetSources(), func(source *proto.UIItemSource) bool { return source.GetDrop() != nil }) {
-				return fmt.Errorf("overrides.RaidBossDrops: AtlasLoot lists a drop for item %d, so its entry under %s goes", id, boss.Name)
+				return fmt.Errorf("overrides.RaidBossDrops: AtlasLoot lists a drop for item %d, remove it from %s", id, boss.Name)
 			}
 		}
 	}
@@ -26,12 +26,7 @@ func AddRaidBossDrops(atlas *WowDatabase) error {
 			atlas.MergeNpc(&proto.UINPC{Id: boss.Npc, Name: boss.Name, ZoneId: boss.Zone})
 		}
 		for _, id := range boss.Items {
-			item := atlas.Items[id]
-			if item == nil {
-				item = &proto.UIItem{Id: id}
-				atlas.Items[id] = item
-			}
-			item.Sources = append(item.Sources, &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: drop}})
+			atlas.MergeItem(&proto.UIItem{Id: id, Sources: []*proto.UIItemSource{{Source: &proto.UIItemSource_Drop{Drop: drop}}}})
 		}
 	}
 	return nil

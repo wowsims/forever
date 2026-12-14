@@ -21,6 +21,7 @@ import (
 	"github.com/wowsims/forever/tools"
 	"github.com/wowsims/forever/tools/database"
 	"github.com/wowsims/forever/tools/database/dbc"
+	"github.com/wowsims/forever/tools/database/overrides"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -233,6 +234,13 @@ func main() {
 			db.MergeItem(atlaslootItem)
 		}
 	}
+	for _, boss := range overrides.RaidBossDrops {
+		for _, id := range boss.Items {
+			if db.Items[id] == nil {
+				log.Fatalf("overrides.RaidBossDrops: the game files hold no item %d, listed under %s", id, boss.Name)
+			}
+		}
+	}
 	database.AppendQuestieSources(db, questieDB)
 
 	consumableRoutes := map[int]*database.ConsumableRouting{}
@@ -280,6 +288,7 @@ func main() {
 		EnchantRecipes: enchantRecipes,
 		Quests:         questieQuests,
 		RaidMaps:       raidZoneMaps,
+		AddedItems:     database.ItemsAddedSinceFirstImport(fmt.Sprintf("%s/item_first_seen.json", dbDir), db.Items),
 	})
 	leftovers := db.Clone()
 	ApplyNonSimmableFilters(leftovers)

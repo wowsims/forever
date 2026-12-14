@@ -21,6 +21,27 @@ func UpdateItemFirstSeen(path string, items map[int32]*proto.UIItem, now int64) 
 	writeItemFirstSeen(path, StampItemFirstSeen(readItemFirstSeen(path), items, now))
 }
 
+// The items a game build or hotfix added after the first import, whose entries share the earliest stamp: a later stamp,
+// or no entry yet.
+func ItemsAddedSinceFirstImport(path string, items map[int32]*proto.UIItem) map[int32]bool {
+	entries := readItemFirstSeen(path)
+	firstImport := int64(0)
+	if len(entries) > 0 {
+		firstImport = slices.MinFunc(entries, func(a, b ItemFirstSeen) int { return int(a.FirstSeen - b.FirstSeen) }).FirstSeen
+	}
+	stamps := make(map[int32]int64, len(entries))
+	for _, entry := range entries {
+		stamps[entry.ID] = entry.FirstSeen
+	}
+	added := map[int32]bool{}
+	for id := range items {
+		if stamp, ok := stamps[id]; !ok || stamp > firstImport {
+			added[id] = true
+		}
+	}
+	return added
+}
+
 // A missing file reads as no entries.
 func readItemFirstSeen(path string) []ItemFirstSeen {
 	data, err := os.ReadFile(path)

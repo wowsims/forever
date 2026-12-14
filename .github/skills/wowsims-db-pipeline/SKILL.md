@@ -126,13 +126,14 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   has as well. So an entry goes once a QuestieDB release holds it. Season of Discovery items stay out: the quests listed
   for them are Season of Discovery's and not observed in Forever. After adding an entry, run `-gen=questie` before
   `-gen=db`.
-- **Raid boss loot neither the game files nor AtlasLoot lists is a hand-kept table.** The game files hold no loot
-  tables (`JournalEncounterItem` is empty), and QuestieDB has no Forever raid drops. `RaidBossDrops`
+- **Raid loot neither the game files nor AtlasLoot lists is a hand-kept table.** The game files hold no loot tables
+  (`JournalEncounterItem` is empty), and QuestieDB has no Forever raid drops. `RaidBossDrops`
   (`tools/database/overrides/raid_boss_drops.go`) lists each boss's NPC, name, zone and items, one line per item with
-  its name. An encounter whose loot comes from a group (Council of Thorns) has no NPC and shows its name.
-  `AddRaidBossDrops` adds them to the AtlasLoot drops before `pruneAtlasLootDrops`, so they take the raid's difficulty
-  and stand in for QuestieDB's drops. `-gen=db` stops on an item AtlasLoot already lists a drop for. A new raid's map
-  goes into `raids` in `tools/database/item_phases.go` with it, or its drops read Unknown.
+  its name. An encounter whose loot comes from a group (Council of Thorns) and a raid's trash have no NPC and show their
+  name. `AddRaidBossDrops` adds them to the AtlasLoot drops before `pruneAtlasLootDrops`, so they take the raid's
+  difficulty and stand in for QuestieDB's drops. If `-gen=db` stops on an item AtlasLoot already lists a drop for,
+  remove that item's entry. When the table gets a raid that phase 1 opens, add its map to `raids` in
+  `tools/database/item_phases.go`. Otherwise every drop the table gives it reads Unknown.
 
 ## Overrides
 
@@ -236,7 +237,10 @@ Reading another table once, what the tables hold and how a script reads them: `r
 - An item's phase follows its sources (`InferPhases` in `tools/database/item_phases.go`). So a scrape or a
   regeneration that adds or removes a source can move phases in `db.json` with no phase rule changed. The phase reads
   every source the inputs give an item, the ones the picker hides included. A raid opens when its row in `raids` there
-  is set open. The row holds its `Map` id and the factions whose reputation it gives.
+  is set open. The row holds its `Map` id and the factions whose reputation it gives. An item a game build or hotfix
+  added after the first import is phase 1 whatever its sources and item level say, unless `unknownItems` lists it. Its
+  `item_first_seen.json` stamp is later than the earliest one, which every item of the first import shares, or it has
+  none yet.
 - A test that assumes one build across every spell data group breaks once a partial update mixes the builds.
 - `make buffs-proto` needs the compiled protos. On a fresh checkout run `make sim/core/proto/api.pb.go` first.
 - A hotfix that turns an effect into an `A_DUMMY` with its value kept usually moves it into a server script.

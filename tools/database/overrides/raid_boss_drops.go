@@ -1,7 +1,7 @@
 package overrides
 
-// The loot of a raid boss the game files and AtlasLoot do not list. An encounter whose loot comes from a group has no
-// NPC and shows its name.
+// The loot of a raid boss, or of a raid's trash, the game files and AtlasLoot do not list. An encounter whose loot comes
+// from a group, and trash, have no NPC and show their name.
 type BossLoot struct {
 	Npc   int32
 	Name  string
@@ -12,9 +12,13 @@ type BossLoot struct {
 const (
 	barrowDeeps = 16871
 	hyjalSummit = 16597
+	onyxiasLair = 2159
 )
 
 // gen_db -gen=db refuses an item AtlasLoot already lists a drop for, so an entry goes once AtlasLoot holds it.
+//
+// Not listed until their loot is known: Torment of the Sayaad, Del'lynar Songwood, Sonya Darkhallow and Umbrinoth in
+// The Barrow Deeps, and the Time-Lost Battalion and the rest of The Wild King's loot in Hyjal Summit.
 var RaidBossDrops = []BossLoot{
 	{
 		Npc:  259867,
@@ -312,6 +316,68 @@ var RaidBossDrops = []BossLoot{
 			279482, // Mantle of Malignant Ascension
 			280207, // Amalgamation Splitter
 			291869, // Wild God's Blessing
+		},
+	},
+	{
+		Npc:  253861,
+		Name: "Elder Minderel",
+		Zone: hyjalSummit,
+		Items: []int32{
+			278222, // Beastbreaker
+			278312, // Frozen Shoulderpads
+			278313, // Cowl of Winter's Grace
+			278314, // Chain of the Dark Elder
+			278315, // Helm of the Unbreakable
+			278317, // Shroud of Vitality
+			278318, // Headdress of Enduring Faith
+			278319, // Leggings of the White Summit
+			278320, // Waistband of Ala'ro
+			278321, // Snowdrift Bindings
+			278322, // Bearclaw Bracers
+			278480, // Foreststalker Treads
+			278501, // Blackthorne Boots
+			278541, // Vest of Unshackled Beasts
+			278542, // Dreamsap Wristguards
+			278544, // Wildfang Chainmail
+		},
+	},
+	{
+		Npc:  250075,
+		Name: "Gharalis the Abyssal",
+		Zone: hyjalSummit,
+		Items: []int32{
+			278504, // Gharalis' Nightmare
+		},
+	},
+	{
+		Name: "Trash",
+		Zone: barrowDeeps,
+		Items: []int32{
+			278991, // Ancient Verdict
+			278992, // Barrow Bastion
+			279511, // Rootsilk Cuffs
+			279512, // Ring of Feral Hunger
+		},
+	},
+	{
+		Name: "Trash",
+		Zone: hyjalSummit,
+		Items: []int32{
+			279513, // Dream's Divide
+			279514, // Springtide Sash
+			279515, // Howling Peak Helm
+			279516, // Overgrowth Leggings
+			279517, // Frost Giant Belt
+			279518, // Nordrassil's Ward
+			279519, // Gift of Cenarius
+		},
+	},
+	{
+		Npc:  10184,
+		Name: "Onyxia",
+		Zone: onyxiasLair,
+		Items: []int32{
+			279047, // Black Court Bindings
 		},
 	},
 }

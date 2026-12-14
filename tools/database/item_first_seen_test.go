@@ -37,6 +37,15 @@ func TestStampItemFirstSeenKeepsTheLineOfAnItemThatLeftTheDatabase(t *testing.T)
 	}
 }
 
+func TestItemsAddedSinceFirstImportAreTheLaterStampsAndTheUnstamped(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "item_first_seen.json")
+	writeItemFirstSeen(path, []ItemFirstSeen{{ID: 1, FirstSeen: 100}, {ID: 2, FirstSeen: 200}, {ID: 3, FirstSeen: 100}})
+	got := ItemsAddedSinceFirstImport(path, itemsWithIds(1, 2, 4))
+	if len(got) != 2 || !got[2] || !got[4] {
+		t.Errorf("added items = %v, want 2 (a later stamp) and 4 (no stamp yet)", got)
+	}
+}
+
 func TestItemFirstSeenRoundTripsByteIdentical(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "item_first_seen.json")
 	entries := []ItemFirstSeen{{ID: 1, FirstSeen: 100}, {ID: 2, FirstSeen: 200}}
