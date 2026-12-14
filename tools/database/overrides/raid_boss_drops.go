@@ -15,7 +15,8 @@ const (
 	onyxiasLair = 2159
 )
 
-// gen_db -gen=db refuses an item AtlasLoot already lists a drop for, so an entry goes once AtlasLoot holds it.
+// gen_db -gen=db refuses an item AtlasLoot already lists a drop for outside database.DropZonesNotInForever, so an entry
+// goes once AtlasLoot holds it.
 //
 // Not listed until their loot is known: Torment of the Sayaad, Del'lynar Songwood, Sonya Darkhallow and Umbrinoth in
 // The Barrow Deeps, and the Time-Lost Battalion and the rest of The Wild King's loot in Hyjal Summit.
@@ -186,6 +187,7 @@ var RaidBossDrops = []BossLoot{
 		Name: "Sylvestris Dusksong",
 		Zone: hyjalSummit,
 		Items: []int32{
+			18203,  // Eskhandar's Right Claw
 			278219, // Featherstorm Longbow
 			278220, // Stormwraith's Talon
 			278272, // Belt of Restorative Gales

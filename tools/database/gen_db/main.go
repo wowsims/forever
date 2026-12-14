@@ -296,6 +296,7 @@ func main() {
 		AddedItems:     addedItems,
 		AddedEnchants:  addedEnchants,
 	})
+	database.RemoveDropsNotInForever(db)
 	leftovers := db.Clone()
 	ApplyNonSimmableFilters(leftovers)
 	applyRepSources(leftovers, factionNames)
@@ -418,11 +419,12 @@ var dropNpcsNotInForever = map[int32]bool{
 
 // pruneAtlasLootDrops removes the zones, NPCs and drop sources of AtlasLoot that are not in the game files or
 // are in dropNpcsNotInForever, sets the remaining drops to Raid in a raid zone and Dungeon elsewhere, and
-// removes the exact duplicates this leaves.
+// removes the exact duplicates this leaves. The NPCs of database.DropZonesNotInForever go as well. Their drops stay
+// until the phases are set.
 func pruneAtlasLootDrops(atlas *database.WowDatabase, raidZones map[int32]bool, areaNames map[int32]string) {
 	maps.DeleteFunc(atlas.Zones, func(id int32, _ *proto.UIZone) bool { return areaNames[id] == "" })
 	maps.DeleteFunc(atlas.Npcs, func(id int32, npc *proto.UINPC) bool {
-		return areaNames[npc.ZoneId] == "" || dropNpcsNotInForever[id]
+		return areaNames[npc.ZoneId] == "" || database.DropZonesNotInForever[npc.ZoneId] || dropNpcsNotInForever[id]
 	})
 	for _, item := range atlas.Items {
 		var drops []*proto.DropSource
