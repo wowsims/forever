@@ -10,7 +10,7 @@ import {
 	type Stat,
 	type WeaponType,
 } from '@generated/proto/common';
-import { DatabaseFilters, FactionFilter } from '@generated/proto/ui';
+import { DatabaseFilters, FactionFilter, type UIZone } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import {
 	translateAreaType,
@@ -18,7 +18,6 @@ import {
 	translateCreatureFamily,
 	translateItemQuality,
 	translateMobType,
-	translateRaidFilter,
 	translateRangedWeaponType,
 	translateSourceFilter,
 	translateStat,
@@ -78,6 +77,8 @@ export interface FiltersMenuViewProps {
 	canDualWield: boolean;
 	/** The player's race's faction, which names the faction filter's default option. */
 	raceFaction: Faction;
+	/** The raid zones some item drops in, one toggle each. */
+	raidZones: ReadonlyArray<UIZone>;
 }
 
 export const FiltersMenuView = ({
@@ -96,6 +97,7 @@ export const FiltersMenuView = ({
 	itemQualities,
 	canDualWield,
 	raceFaction,
+	raidZones,
 }: FiltersMenuViewProps) => {
 	const listToggle = (field: FilterListField, value: number, id: string, label: string) => (
 		<BooleanPicker
@@ -246,7 +248,21 @@ export const FiltersMenuView = ({
 				/>
 			</MenuSection>
 			<MenuSection name={i18n.t('gear_tab.gear_picker.filters.raids')} className="ui-filters-menu-section-bool-list">
-				{Sim.ALL_RAIDS.map(raid => listToggle('raids', raid, `filters-raid-${raid}`, translateRaidFilter(raid)))}
+				{raidZones.map(zone => (
+					<BooleanPicker
+						key={zone.id}
+						id={`filters-raid-${zone.id}`}
+						label={zone.name}
+						layout="inline"
+						size="xs"
+						value={!filters.hiddenRaidZoneIds.includes(zone.id)}
+						onChange={checked =>
+							onFiltersChange(next => {
+								next.hiddenRaidZoneIds = checked ? next.hiddenRaidZoneIds.filter(id => id != zone.id) : [...next.hiddenRaidZoneIds, zone.id];
+							})
+						}
+					/>
+				))}
 			</MenuSection>
 			{multiCount('areaTypes', areaTypes) + multiCount('mobTypes', mobTypes) + multiCount('creatureFamilies', creatureFamilies) > 0 && (
 				<MenuSection name={i18n.t('gear_tab.gear_picker.filters.bonus.title')} className="grid grid-cols-3 items-start gap-x-2 max-sm:grid-cols-1">
@@ -381,6 +397,7 @@ export const FiltersMenu = ({ slot, open, onOpenChange }: FiltersMenuProps) => {
 			itemQualities={FILTER_QUALITIES}
 			canDualWield={player.getPlayerSpec().canDualWield}
 			raceFaction={raceFaction}
+			raidZones={sim.db.getRaidDropZones()}
 		/>
 	);
 };

@@ -156,16 +156,6 @@
 			"epic": "Epic",
 			"legendary": "Legendary"
 		},
-		"raids": {
-			"unknown": "Unknown",
-			"mc": "Molten Core",
-			"ony": "Onyxia's Lair",
-			"bwl": "Blackwing Lair",
-			"zg": "Zul'Gurub",
-			"aq20": "Ruins of Ahn'Qiraj",
-			"aq40": "Temple of Ahn'Qiraj",
-			"naxx": "Naxxramas"
-		},
 		"armor_types": {
 			"unknown": "Unknown",
 			"cloth": "Cloth",
