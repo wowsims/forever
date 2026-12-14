@@ -155,8 +155,8 @@ func (effect *SpellEffect) CastsItsTrigger() bool {
 }
 
 // The aura types capable of resolving to stats. Anything ParseStatEffect learns to resolve has to be
-// listed here, or in GrantsStats where a misc value decides it, or resolveStatsSpell's chain walk stops
-// short of it. The reverse need not hold: A_MOD_TARGET_RESISTANCE ends the walk on a spell
+// listed here, or matched in GrantsStats when its misc value decides it; otherwise resolveStatsSpell's
+// chain walk stops short of it. The reverse need not hold: A_MOD_TARGET_RESISTANCE ends the walk on a spell
 // ParseStatEffect then declines.
 var statAuraTypes = map[EffectAuraType]bool{
 	dbcenums.A_MOD_STAT:                true,

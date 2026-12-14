@@ -1,7 +1,8 @@
 # EV-0298: Proc rate of Quel'Serrar
 
 - Claim: Quel'Serrar 18348 puts Sanctuary 22850 on the wearer at 2 PPM, measured, rolled by main-hand hits and priced
-  on each landed hit's weapon base speed.
+  on each landed hit's weapon base speed. The buff is up 30.8% of the time on Hyjal Summit boss fights and 36.7% on
+  Barrow Deeps ones.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006: Hyjal Summit, Barrow Deeps and Onyxia's
   Lair), the reports under §Reports: 536 for the rate and 725 for the uptime. Each count takes the stream of every
   wearer of Quel'Serrar in its reports

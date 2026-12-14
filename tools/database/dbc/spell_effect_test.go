@@ -35,8 +35,7 @@ func TestArmorNoModsAuraWritesArmorNoMods(t *testing.T) {
 	}
 }
 
-// A_MOD_SKILL on the Defense skill line is defense rating, and the chain walk stops at it. Any other
-// skill line, Feral Combat or a weapon skill, is no stat.
+// A_MOD_SKILL on the Defense skill line is defense rating and ends the chain walk; any other skill line is no stat.
 func TestDefenseSkillAuraWritesDefenseRating(t *testing.T) {
 	effect := SpellEffect{EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_MOD_SKILL,
 		EffectMiscValues: []int{SkillLineDefense, 0}, EffectBasePoints: 13}
