@@ -57,16 +57,33 @@ func TestStampItemFirstSeenListsTheEnchantsAfterTheItems(t *testing.T) {
 	}
 }
 
+func TestStampItemFirstSeenGivesEnchantsDifferingOnlyInTheirItemOneLine(t *testing.T) {
+	enchants := map[EnchantDBKey]*proto.UIEnchant{}
+	for _, enchant := range []*proto.UIEnchant{{EffectId: 3, SpellId: 10, ItemId: 1}, {EffectId: 3, SpellId: 10, ItemId: 2}, {EffectId: 3, SpellId: 11}} {
+		enchants[EnchantToDBKey(enchant)] = enchant
+	}
+	got := StampItemFirstSeen(nil, FirstSeenSubjects{Enchants: enchants}, 200)
+	if want := []ItemFirstSeen{{Effect: 3, Spell: 10, FirstSeen: 200}, {Effect: 3, Spell: 11, FirstSeen: 200}}; !slices.Equal(got, want) {
+		t.Errorf("stamped entries = %v, want one line per effect and spell: %v", got, want)
+	}
+}
+
 func TestAddedSinceFirstImportAreTheLaterStampsAndTheUnstamped(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "item_first_seen.json")
 	writeItemFirstSeen(path, []ItemFirstSeen{{ID: 1, FirstSeen: 100}, {ID: 2, FirstSeen: 200}, {Effect: 1, FirstSeen: 100}, {Effect: 2, FirstSeen: 200}})
-	items, effects := AddedSinceFirstImport(path, FirstSeenSubjects{Items: itemsWithIds(1, 2, 4), Enchants: enchantsWithEffects(1, 2, 4)})
-	if want := map[int32]bool{2: true, 4: true}; !maps.Equal(items, want) || !maps.Equal(effects, want) {
-		t.Errorf("added items = %v and enchant effects = %v, want %v for both: 2 has a later stamp and 4 none yet", items, effects, want)
+	enchants := enchantsWithEffects(1, 2, 4)
+	items, added := AddedSinceFirstImport(path, FirstSeenSubjects{Items: itemsWithIds(1, 2, 4), Enchants: enchants})
+	var effects []int32
+	for key := range added {
+		effects = append(effects, key.EffectID)
 	}
-	items, effects = AddedSinceFirstImport(filepath.Join(t.TempDir(), "missing.json"), FirstSeenSubjects{Items: itemsWithIds(1), Enchants: enchantsWithEffects(1)})
-	if len(items) != 0 || len(effects) != 0 {
-		t.Errorf("added with no file = %v and %v, want none: the run that writes the file is the first import", items, effects)
+	slices.Sort(effects)
+	if want := map[int32]bool{2: true, 4: true}; !maps.Equal(items, want) || !slices.Equal(effects, []int32{2, 4}) {
+		t.Errorf("added items = %v and enchant effects = %v, want 2 and 4 for both: 2 has a later stamp and 4 none yet", items, effects)
+	}
+	items, added = AddedSinceFirstImport(filepath.Join(t.TempDir(), "missing.json"), FirstSeenSubjects{Items: itemsWithIds(1), Enchants: enchantsWithEffects(1)})
+	if len(items) != 0 || len(added) != 0 {
+		t.Errorf("added with no file = %v and %v, want none: the run that writes the file is the first import", items, added)
 	}
 }
 
@@ -93,7 +110,7 @@ func TestItemFirstSeenReadsAMissingFileAsEmpty(t *testing.T) {
 	}
 }
 
-func TestCommittedItemFirstSeenCoversEveryItemInCanonicalForm(t *testing.T) {
+func TestCommittedItemFirstSeenCoversEveryItemAndEnchantInCanonicalForm(t *testing.T) {
 	const path = "../../assets/database/item_first_seen.json"
 	dbJson, err := os.ReadFile("../../assets/database/db.json")
 	if err != nil {
@@ -106,11 +123,15 @@ func TestCommittedItemFirstSeenCoversEveryItemInCanonicalForm(t *testing.T) {
 
 	entries := readItemFirstSeen(path)
 	db := ReadDatabaseFromJson(string(dbJson))
-	if !slices.Equal(StampItemFirstSeen(entries, FirstSeenSubjects{}, 0), entries) {
-		t.Errorf("item_first_seen.json is not sorted, the items by id and then the enchants by effect id")
+	for i := 1; i < len(entries); i++ {
+		if compareItemFirstSeen(entries[i-1], entries[i]) >= 0 {
+			t.Errorf("item_first_seen.json lists %+v after %+v, want the items by id and then the enchants by effect and spell, each once", entries[i], entries[i-1])
+		}
 	}
-	if stamped := StampItemFirstSeen(entries, FirstSeenSubjects{Items: db.Items, Enchants: db.Enchants}, 0); len(stamped) != len(entries) {
-		t.Errorf("%d items or enchants in db.json have no entry in item_first_seen.json; run gen_db -gen=db", len(stamped)-len(entries))
+	for _, entry := range StampItemFirstSeen(entries, FirstSeenSubjects{Items: db.Items, Enchants: db.Enchants}, 0) {
+		if entry.FirstSeen == 0 {
+			t.Errorf("%+v in db.json has no entry in item_first_seen.json; run gen_db -gen=db", entry)
+		}
 	}
 
 	rewritten := filepath.Join(t.TempDir(), "item_first_seen.json")

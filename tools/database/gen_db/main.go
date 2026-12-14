@@ -282,19 +282,19 @@ func main() {
 	}
 	database.AddEnchantSources(db.Enchants, enchantRecipes, sourceInputs)
 	// Only db.json's items and enchants take a stamp, so the rule reads them alone.
-	addedItems, addedEnchantEffects := database.AddedSinceFirstImport(fmt.Sprintf("%s/item_first_seen.json", dbDir), database.FirstSeenSubjects{
+	addedItems, addedEnchants := database.AddedSinceFirstImport(fmt.Sprintf("%s/item_first_seen.json", dbDir), database.FirstSeenSubjects{
 		Items:    core.FilterMap(db.Items, simmableItemFilter),
 		Enchants: core.FilterMap(db.Enchants, simmableEnchantFilter),
 	})
 	database.InferPhases(db, database.PhaseInputs{
-		Sources:             database.PhaseSources(sourceInputs),
-		Reagents:            spellReagents,
-		Recipes:             spellRecipes,
-		EnchantRecipes:      enchantRecipes,
-		Quests:              questieQuests,
-		RaidMaps:            raidZoneMaps,
-		AddedItems:          addedItems,
-		AddedEnchantEffects: addedEnchantEffects,
+		Sources:        database.PhaseSources(sourceInputs),
+		Reagents:       spellReagents,
+		Recipes:        spellRecipes,
+		EnchantRecipes: enchantRecipes,
+		Quests:         questieQuests,
+		RaidMaps:       raidZoneMaps,
+		AddedItems:     addedItems,
+		AddedEnchants:  addedEnchants,
 	})
 	leftovers := db.Clone()
 	ApplyNonSimmableFilters(leftovers)

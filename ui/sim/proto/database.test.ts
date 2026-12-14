@@ -104,7 +104,7 @@ describe('Database.get', () => {
 			'/forever/assets/database/db.json': {},
 			[FIRST_SEEN_URL]: [
 				{ id: 7, firstSeen: 1700000000 },
-				{ effect: 8, firstSeen: 1700000001 },
+				{ effect: 8, spell: 9, firstSeen: 1700000001 },
 			],
 			[ICON_MANIFEST_URL]: [],
 		};
