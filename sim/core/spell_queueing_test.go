@@ -920,3 +920,60 @@ func TestMoveConditionTurningTrueDuringTheGcdStartsTheWalk(t *testing.T) {
 		t.Fatalf("at 0.95 s the walk whose condition turned true at 0.9 s should have started, under the GCD, at %.1f yd", cb.fw.DistanceFromTarget)
 	}
 }
+
+// A pass during the GCD reads the lines whose spell has no GCD. It reads a line again once a mod takes its
+// spell's GCD away, and leaves it out again when the mod is gone.
+func TestAPassDuringTheGCDReadsALineWhoseSpellLostItsGCD(t *testing.T) {
+	const gcdMask int64 = 1 << 7
+	var modded, filler *Spell
+	var moddedAt, fillerAt []time.Duration
+	ct := newChannelTest(func(ct *channelTest, char *Character) *Spell {
+		config := recordedSpellConfig(910170, &moddedAt)
+		config.ClassSpellMask = gcdMask
+		config.Cast = CastConfig{DefaultCast: Cast{GCD: GCDDefault}, CD: Cooldown{Timer: char.NewTimer(), Duration: time.Minute}}
+		modded = char.RegisterSpell(config)
+		filler = char.RegisterSpell(nukeConfig(&fillerAt))
+		return fakeShoot(char, &ct.shots)
+	})
+	modded.finalize()
+	filler.finalize()
+	fromHalf := ct.rot.newAPLValue(&proto.APLValue{Value: &proto.APLValue_Cmp{Cmp: &proto.APLValueCompare{
+		Op:  proto.APLValueCompare_OpGe,
+		Lhs: &proto.APLValue{Value: &proto.APLValue_CurrentTime{CurrentTime: &proto.APLValueCurrentTime{}}},
+		Rhs: constValue("0.5s"),
+	}}})
+	ct.startEntries(newAPLActionEntry(fromHalf, ct.castOf(modded)), newAPLActionEntry(nil, ct.castOf(filler)))
+	for _, action := range ct.rot.priorityList {
+		action.setPassGate()
+	}
+	noGCD := ct.fw.AddDynamicMod(SpellModConfig{ClassMask: gcdMask, Kind: SpellMod_GlobalCooldown_Pct, FloatValue: -1})
+	passAt := func(at time.Duration) {
+		ct.runUntil(at)
+		ct.fw.RotationTimer.Set(ct.sim.CurrentTime)
+		ct.rot.DoNextAction(ct.sim)
+	}
+	linesOnGCD := func() int {
+		return len(ct.rot.passLines.get(ct.rot.unit, ct.rot.priorityList, true))
+	}
+
+	passAt(0)
+	if len(fillerAt) != 1 || len(moddedAt) != 0 {
+		t.Fatalf("the pull should cast the filler, the line with the condition waiting; filler at %v, line's spell at %v", fillerAt, moddedAt)
+	}
+	passAt(900 * time.Millisecond)
+	if len(moddedAt) != 0 || linesOnGCD() != 0 {
+		t.Fatalf("a pass during the GCD should read no line, the line's spell at %v, %d lines read", moddedAt, linesOnGCD())
+	}
+
+	noGCD.Activate()
+	passAt(950 * time.Millisecond)
+	if !slices.Equal(moddedAt, seconds(0.95)) || linesOnGCD() != 1 {
+		t.Fatalf("a pass during the GCD should cast the line whose spell lost its GCD, the line's spell at %v, %d lines read", moddedAt, linesOnGCD())
+	}
+
+	noGCD.Deactivate()
+	passAt(1000 * time.Millisecond)
+	if len(moddedAt) != 1 || linesOnGCD() != 0 {
+		t.Fatalf("a pass during the GCD should leave the line out once its spell has the GCD again, the line's spell at %v, %d lines read", moddedAt, linesOnGCD())
+	}
+}
