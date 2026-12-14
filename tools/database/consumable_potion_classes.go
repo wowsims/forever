@@ -30,8 +30,8 @@ var miscConsumableTypes = []proto.ConsumableType{
 // crit percents count.
 //
 // A miscellaneous consumable is classed the same way, for the settings to split its row. Its Stamina
-// counts as the health it brings, an aura of dodge, parry or block chance or of Defense skill, which
-// the stat parse leaves out, is defensive, and one that the rest leave with no class is offensive.
+// counts as the health it brings. An aura of dodge, parry or block chance, which the stat parse leaves
+// out, is defensive, as is one of Defense skill, and one that the rest leave with no class is offensive.
 func AddPotionClasses(db *WowDatabase) error {
 	for id, consumable := range db.Consumables {
 		consumable.PotionClasses = nil

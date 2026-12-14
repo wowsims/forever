@@ -2044,6 +2044,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-Quel'Serrar-18348"
+ value: {
+  dps: 379.77016
+  tps: 1222.60769
+  dtps: 327.55848
+  hps: 37.60667
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 370.38044
