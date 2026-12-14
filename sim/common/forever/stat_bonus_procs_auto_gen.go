@@ -4587,7 +4587,7 @@ func RegisterAllProcs() {
 	// Split the target in two, inflicting 70 Shadow damage over 5s. Deals 3 times as much damage if applied
 	// while in front of the target.
 	// https://www.wowhead.com/forever/spell=1308463
-	// trigger 1308463 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1308463 (2.1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1308463, BuffSpellID: 1308463, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 280207, ItemName: "Amalgamation Splitter"},

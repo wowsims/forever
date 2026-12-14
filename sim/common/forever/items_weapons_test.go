@@ -2340,9 +2340,9 @@ func TestManaChannelingWandRestoresManaOnLandedShots(t *testing.T) {
 }
 
 // A warrior holding the item in the main hand against one target with no armor, which spends the
-// execute35 and execute20 shares of the encounter's end below 35% and 20% health. Each edit changes
+// execute35 and execute20 shares of the encounter's end below 35% and 20% health. Each player option changes
 // the player before the sim is built.
-func procWeaponWearer(t *testing.T, itemID int32, procName string, target *proto.Target, execute35, execute20 float64, edits ...func(*proto.Player)) (*core.Simulation, *core.Character) {
+func procWeaponWearer(t *testing.T, itemID int32, procName string, target *proto.Target, execute35, execute20 float64, playerOpts ...func(*proto.Player)) (*core.Simulation, *core.Character) {
 	t.Helper()
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
 	for i := range items {
@@ -2357,8 +2357,8 @@ func procWeaponWearer(t *testing.T, itemID int32, procName string, target *proto
 		Rotation:    &proto.APLRotation{},
 	}
 	core.WithSpec(player, &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{}})
-	for _, edit := range edits {
-		edit(player)
+	for _, opt := range playerOpts {
+		opt(player)
 	}
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1},

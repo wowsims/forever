@@ -75,10 +75,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-AmalgamationSplitter-280207"
  value: {
-  dps: 565.05058
-  tps: 1915.50897
-  dtps: 344.22078
-  hps: 47.82819
+  dps: 565.70149
+  tps: 1909.96899
+  dtps: 344.35323
+  hps: 47.89847
  }
 }
 dps_results: {

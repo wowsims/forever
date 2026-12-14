@@ -1514,11 +1514,11 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Quel'Serrar: no proc row",
 		Source:  "EV-0298",
 	},
-	// Observed PPM in EV-0299, from paladin wearers only.
+	// Observed PPM in EV-0299.
 	{
 		ItemID:  280207,
 		SpellID: 1308463,
-		PPM:     2,
+		PPM:     2.1,
 		Reason:  "Amalgamation Splitter: column reads 101; a log fit not yet validated (EV-0299)",
 		Source:  "observed",
 	},
