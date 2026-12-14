@@ -201,8 +201,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 - **After finalize, a stat changes only through the `Unit` functions.** These are `AddStatsDynamic`,
   `AddStatDynamic`, `EnableDynamicStatDep`, `DisableDynamicStatDep`, `UpdateDynamicStatDep` and the build-phase pair
   `EnableBuildPhaseStatDep` and `DisableBuildPhaseStatDep` (`sim/core/unit.go`).
-    - A change recomputes that stat and every stat whose formula reads it (`recomputeStats`, `UpdateStats`). The
-      other totals keep their values.
+    - A change recomputes that stat and every stat that reads it, directly or through another (`recomputeStats`,
+      `UpdateStats`). The other totals keep their values.
     - Each stat's formula and the order the stats resolve in come from the dependencies (`compile` in
       `sim/core/stats/deps.go`). A dependency cycle panics at finalize.
     - After finalize, a direct call to the embedded `StatDependencyManager`'s `EnableDynamicStatDep`,
