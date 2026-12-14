@@ -23,12 +23,11 @@
 - Later count: Burning War Axe and Shortsword of Vengeance, §Count of the 2026-11-09 to 2026-11-22 reports
 - Later count: Barbaric Crossbow, Bashguuder, Blade of the Wretched, Bloodspiller, Bonechill Hammer, Brush Cutter, Claw
   of Celebras, Darrowspike, Dazzling Longsword, Deadhead Blade, Dwarven Hand Cannon, Eater of the Dead, Fang of the
-  Crystal Spider, Firebelcher, Firebreather, Fist of the Damned, Frightalon, Galgann's Fireblaster, Grim Reaper, Gryphon
-  Rider's Stormhammer, Gut Ripper, Hameya's Slayer, Hammer of the Northern Wind, Iceblade Hacker, Iron Knuckles,
-  Jom-jom's Gabbar, Killmaim, Mana Channeling Wand, Naga Heartpiercer, Night Reaver, Phantom Blade, Quillshooter,
-  Rivenspike, Skeletal Club, Spellsever Crossbow, Stalvan's Reaper, Strike of the Hydra, Sword of Decay, Tainted Pierce,
-  The Blackrock Slicer, The Ziggler, Thornspike, Venomstrike, Vibroblade and X'caliboar, §Count of the 2026-11-06 to
-  2026-11-22 reports
+  Crystal Spider, Firebelcher, Firebreather, Fist of the Damned, Frightalon, Galgann's Fireblaster, Gryphon Rider's
+  Stormhammer, Gut Ripper, Hameya's Slayer, Iceblade Hacker, Iron Knuckles, Jom-jom's Gabbar, Killmaim, Mana Channeling
+  Wand, Naga Heartpiercer, Night Reaver, Phantom Blade, Quillshooter, Rivenspike, Skeletal Club, Spellsever Crossbow,
+  Stalvan's Reaper, Strike of the Hydra, Sword of Decay, Tainted Pierce, The Blackrock Slicer, The Ziggler, Thornspike,
+  Venomstrike, Vibroblade and X'caliboar, §Count of the 2026-11-06 to 2026-11-22 reports
 - Later count: Shadowblade and The Cruel Hand of Timmy, §Count of the 2026-11-13 to 2026-11-26 reports
 - Later count: Kang the Decapitator and Linken's Sword of Mastery, §Count of the 2026-11-12 to 2026-11-29 reports
 - Later count: Felstriker, §Count of the 2026-11-15 to 2026-12-01 reports
@@ -36,8 +35,10 @@
 - Later count: Taran Icebreaker, §Count of the 2026-11-13 to 2026-12-02 reports
 - Later count: Lord Sakrasis' Scepter and Scented Runewood Brooch, §Count of the 2026-11-12 to 2026-12-02 reports
 - Later count: Axe of Inevitable Ruin, Black Duskwood Staff, Black Malice, Boneslicer, Cobalt Crusher, Fiery War Axe,
-  Gahz'rilla Fang, Ironforge Greathammer, Loksey's Training Stick, Nightblade, Pendulum of Doom, Searing Blade,
-  Supercharger Battle Axe and Twilight Maul, §Count of the 2026-11-05 to 2026-12-08 reports
+  Gahz'rilla Fang, Ironforge Greathammer, Loksey's Training Stick, Pendulum of Doom, Searing Blade, Supercharger Battle
+  Axe and Twilight Maul, §Count of the 2026-11-05 to 2026-12-08 reports
+- Later count: Grim Reaper, Hammer of the Northern Wind, Nightblade and Witchfury, §Count of the 2026-11-24 to
+  2026-12-14 reports
 
 ## Method
 
@@ -1720,28 +1721,37 @@ qnyc1zwaB4FrvM9x 1; rzvB21j7yD9hpaVF 7-20, 22-30; t681v9FWrLq4Tkxp 1-3, 5-7; wZG
 
 ## Grim Reaper (13054)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
-- Proc: weapon proc 14126
-- Rate: 0.9 PPM, observed
+- Count: §Count of the 2026-11-24 to 2026-12-14 reports
+- Proc: weapon proc 14126, Wound
+- Rate: 1 PPM, measured
 
-145 procs on 3,108 rolling hits, 10 wearers, 10 runs, in the main hand: all hits 0.90 [0.81, 1.03]. Neither the one-hand
-white swings nor the specials reach 50 procs, so no lone-unit rate checks the all-hits rate. Observed: no lone-unit rate
-checks it. The interval is wider than 10% of the rate. One-hand white: 0.88 [0.72, 1.06], 40 procs on 882 lone units, 10
-wearers. Specials: 0.81 [0.53, 1.24], 18 procs on 432 lone units, 8 wearers. Two-roll abilities, priced as one roll:
-1.27, 5 procs on 76 lone units (Execute 3 on 26 and Mongoose Bite 2 on 50). They are left out of the rate. Direct:
-window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 54 isolated hits. Dropping the swapped stretches (5.3 active
-minutes, 4% of hits, in 1 run) moved the read from 0.87 to 0.90. The paladin check, which sets no rate: lone white
-swings 1.20, 106 procs on 1,703 lone units, 18 wearers. Left out: 24 of 34 runs in Cat or Bear Form. One run logged in
-two reports counts once. Reports from 2026-11-13 to 2026-11-22.
+688 procs on 13,650 rolling hits, 26 wearers, 27 runs, in the main hand: all hits 0.976 [0.937, 1.018]. The read is
+0.9755 at full precision, just above 0.975, the edge where it would round to 0.95.
+
+- One-hand white swings: 0.936 [0.807, 1.108], 119 procs on 2,462 lone units, 26 wearers. The interval overlaps the
+  all-hits one.
+- Specials: 1.051 [0.859, 1.239], 86 procs on 1,583 lone units, 24 wearers. The interval overlaps the all-hits one.
+- Two-roll abilities, priced as one roll: 0.89, 3 procs on 65 lone units, left out of the rate.
+- Window: the proc lands with its hit, median 0 ms, 98th percentile 2 ms, window [-10, 100] ms (113 isolated hits). At
+  1,000 ms isolation the window is the same (66 hits).
+- Wound is a strike on the melee table (EV-0145). 341 of the rolling hits are Wound strikes rolling once more, 268 of
+  them paladins'.
+- Paladins: 14 paladins read 0.988 [0.951, 1.023]. The 12 other wearers read 0.942 [0.885, 1.141]. The intervals
+  overlap, so paladins count.
+- Left out: 37 runs of feral druids.
+- Dates: from 2026-11-24 01:00 to 2026-11-25 01:15 UTC the read is 0.907, 3 procs on 64 hits. From then on it is 0.976
+  [0.936, 1.019], 685 procs. The two overlap. Reports run from 2026-11-24 to 2026-12-10.
+- Game build: 1.60.1.71037 in 2 reports, 71091 in 1, 71139 in 17, 71309 in 4 and 71346 in 3.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
-| Warrior |       2 |    77 | 1,738 | 0.86 |
-| Hunter  |       8 |    68 | 1,370 | 0.96 |
+| Paladin |      14 |   503 | 9,849 | 0.99 |
+| Hunter  |      10 |    76 | 1,416 | 1.04 |
+| Warrior |       2 |   109 | 2,385 | 0.89 |
 
-Reports and fights: Cp4J8Vj1T6hZgWP9 6-13, 15-28, 30-38, 40-47; D9vw4QTYJZWMPnph 1-3; MRpj61GaHP4LYcQq 1-5;
-XMgyVQRCrfNmA43j 1-4, 6-10; YJR78AMPDNKGQWjF 5-12; j38paTrnGPbyZzV6 1-8; jMJHNGFWKRwh6Afr 1; nkBgQMXYmZ6PDF8a 2-32;
-nmFLdPWf8agkC7y2 1-3; pHFDL6NabPXM2QAx 1-2; rzAnCVwGgjTDHp63 4-7.
+27 reports. The 10 with the most procs, with their fights: 7XhVbG3qQHvLntWz 1; xqfvyTzD4cgJQVdC 4-11, 13;
+kBY3bCJgMT19q2d6 5-7, 9; GPkm4v1AzXj9cxyg 1-3; 2jR49m1qhKfFL8xW 6, 8, 10-11; cQPbXjYytWKAD64n 1-2; cPG2XW8dDCypqFv1 1-2,
+4; 3mMtXNj9fchZYwy6 1, 4, 6; vhCnBdP1N6FxGyMa 3; NmVFcDZKwfLHbnrC 1.
 
 ## Grimclaw (1481)
 
@@ -1880,32 +1890,47 @@ ZgTqAy2xaHXL8djt 1-3; dGXqkVhwT17nHfBc 1-2; ybFmNGwXcnBQW1rz 1-4.
 
 ## Hammer of the Northern Wind (810)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
-- Proc: weapon proc 13439
-- Rate: 4.6 PPM, observed
+- Count: §Count of the 2026-11-24 to 2026-12-14 reports
+- Proc: weapon proc 13439, a Frostbolt
+- Rate: 4.65 PPM, observed
 
-6,030 procs on 37,400 rolling hits, 20 wearers, 25 runs, in the main hand: all hits 4.61 [4.50, 4.75]. The rate is all
-hits. The specials rate agrees with it, and the one-hand white rate reads below its interval. Observed: the one-hand
-white rate disagrees. One-hand white: 4.18 [3.55, 4.39], 474 procs on 3,243 lone units, 7 wearers. Dual-wield white,
-which sets no rate: 4.27 [3.79, 4.65], 391 procs on 2,619 lone units, 13 wearers. Specials: 4.43 [4.28, 4.84], 1,115
-procs on 7,190 lone units, 19 wearers. Cleave gives 501 procs on 3,144 of them. Two-roll abilities, priced as one roll:
-6.95, 9 procs on 37 lone units (Execute 9 on 37), left out of the rate. Travel time: the proc lands a median 112 ms
-after its hit, 98th percentile 271 ms, window [-20, 281] ms (1,684 isolated hits). Dropping the swapped stretches (20
-active minutes, 0.8% of hits, in 1 run) moved the read from 4.57 to 4.61. The paladin check, which sets no rate: lone
-white swings 4.13, 39 procs on 270 lone units, 10 wearers. Reports from 2026-11-14 to 2026-11-22.
+102,327 procs on 627,221 rolling hits, 277 wearers, 415 runs, in the main hand: all hits 4.661 [4.619, 4.701].
+Observed: the window that covers the Frostbolt's travel ends past 400 ms.
 
-| Class   | Wearers | Procs |   Hits |  PPM |
-| ------- | ------: | ----: | -----: | ---: |
-| Rogue   |       9 | 3,032 | 18,070 | 4.79 |
-| Warrior |      10 | 2,991 | 19,272 | 4.43 |
-| Shaman  |       1 |     7 |     57 | 3.51 |
+- Travel time: the proc lands a median 116 ms after its hit. At 500 ms isolation the window reads [-20, 380] ms (11,293
+  isolated hits), but that read cannot see a delay past the isolation. At 750 ms isolation the window is [-20, 505] ms
+  (6,388 hits), and at 1,000 ms it is [-20, 538] ms (4,130 hits).
+- Landed outcomes: read off landed Frostbolts alone, the window is [-20, 377] ms at 500 ms isolation (11,040 hits),
+  [-20, 481] ms at 750 ms (6,225 hits) and [-20, 510] ms at 1,000 ms (4,023 hits). It still ends past 400 ms.
+- One-hand white swings: 4.423 [4.248, 4.586], 5,530 procs on 35,721 lone units, 166 wearers, on [-20, 380] ms. The
+  interval lies below the all-hits one. On [-20, 505] ms the read is 4.489 [4.325, 4.639], 4,362 procs, and on [-20,
+  538] ms 4.520 [4.361, 4.666], 4,117 procs. Both overlap the all-hits interval.
+- Specials: 4.577 [4.451, 4.689], 6,310 procs on 39,387 lone units, 275 wearers, on [-20, 380] ms. On the two longer
+  windows they read 4.582 and 4.611. All three overlap the all-hits interval.
+- Dual-wield white swings, which set no rate: 4.001 [3.774, 4.190], 3,195 procs on 22,814 lone units, 120 wearers.
+- Killing blows: keeping a target's hits and procs in the 800 ms before it dies reads 4.646 [4.603, 4.686]. That is
+  103,054 procs on 633,803 hits, which also rounds to 4.65.
+- Paladins: 63 paladins read 4.680 [4.617, 4.739]. The 214 other wearers read 4.630 [4.576, 4.682]. The intervals
+  overlap, so paladins count.
+- Other items: Frost Tiger Blade and Winter's Bite also carry the proc spell, so only players whose gear shows the hammer
+  count.
+- Swapped stretches: dropping them (167 active minutes, 1% of hits, in 18 runs) moved the read that keeps the 800 ms
+  before a kill from 4.601 to 4.646. The class and lone reads here come from that read too.
+- Dates: from 2026-11-24 01:00 to 2026-11-25 01:15 UTC the read is 4.582 [4.455, 4.742], 3,453 procs on 21,531 hits.
+  From then on it is 4.648 [4.606, 4.688], 99,601 procs. The two overlap. Procs run from 2026-11-24 to 2026-12-14.
+- Game build: 1.60.1.71037 in 8 reports, 71091 in 9, 71139 in 167, 71309 in 96 and 71346 in 134.
 
-Reports and fights: 2aZ6C1vRF7DAHMBn 2-3; 4Mcm2YV8yDhPnwrb 1; 4hRktPYfnpycGzwB 1; 8qACFaGbm1jn3PV9 14-26, 28-29, 31-35;
-BnbwWtd19XKryYMJ 1-3; Gak2MmQ34xn9ctPj 1-34; J38xbrFytgM9p1LT 7-19; KXwCgWRbN49fn3Fz 1-8; M7pfDPzYBVkWZ819 1-7;
-MHC1aAYWtLfGq6n9 1-2; P4bXMwRjD1zyhZdJ 1-2; QN7nvZAP6Da8kGBF 1-2, 5; TF6dc3NCHbKrfxJt 1-6; VXBMnjLrGabm9TdA 1;
-adwfGCJAYTmKV8Hh 1-2; cQpq1A6BxVMZFmfr 1; dBNfgVDLMmnc8h4v 10; jvqAx3thp6wTz9ZR 1; krA2h3ZCfBXMmT4F 1-8, 10;
-nJZvaYCj2brRc7Fw 1-24; nyAx3XNDVmYWGdrh 1-6; pravyY1JCwDAxZLb 1-24; qR2rnzfgPakD879W 1-2; xbg9BypFcdVDwqMk 1-5, 7-14,
-16-42; z74YTAg1Jc2QFWDC 1-2.
+| Class   | Wearers |  Procs |    Hits |  PPM |
+| ------- | ------: | -----: | ------: | ---: |
+| Warrior |     152 | 49,429 | 309,942 | 4.56 |
+| Paladin |      63 | 32,383 | 197,687 | 4.68 |
+| Rogue   |      54 | 19,946 | 118,461 | 4.81 |
+| Shaman  |       8 |  1,296 |   7,713 | 4.80 |
+
+414 reports. The 10 with the most procs, with their fights: Bj2YQ8tAgvFL6xyn 1-2, 4-6, 8-10, 12-26; FqMx4tCngac3J9hw
+1-2, 4; YrDjJNcaWp4fn1vz 1, 3-19, 21-25; yN6vTnPF4htxpz93 1-3, 5-17; Y6kLaXtFbBMjcZ7r 5-7, 9-13; 2dCDyqpX7JgPx6tQ 1-3,
+5-7, 9-12; acZQ3P19TVpRH7Wz 2-3, 6-7, 10-12, 14-15, 17-18; VfDnA4pygz38tawL 1, 3-7, 10; v4hyMFVaL9C37qDR 1, 3-8;
+d4cyWQD9aX3Jbztx 1, 3-4.
 
 ## Hanzo Sword (8190)
 
@@ -2525,29 +2550,40 @@ Reports and fights: CaX6DnMGJd2Fgyqj 1; Mh8TkfRHy4w9Q67v 1; T72D1mwvJnabPtqK 1-3
 
 ## Nightblade (1982)
 
-- Count: §Count of the 2026-11-05 to 2026-12-08 reports
-- Proc: weapon proc 18211
-- Rate: 1.95 PPM, observed
+- Count: §Count of the 2026-11-24 to 2026-12-14 reports
+- Proc: weapon proc 18211, a Shadow Bolt
+- Rate: 1.95 PPM, measured
 
-1,190 procs on 10,556 rolling hits, 12 wearers, 14 runs, in the main hand: all hits 1.93 [1.84, 2.04]. No lone-unit rate
-applies, since its travel window passes 400 ms: the rate is all hits. Observed: no lone-unit rate checks it. One-hand
-white: 1.85 [1.71, 2.07], 250 procs on 2,318 lone units, 12 wearers. Specials: 2.12 [1.92, 2.26], 132 procs on 1,066
-lone units, 12 wearers. Two-roll abilities, priced as one roll: 1.90, 13 procs on 117 lone units, left out of the rate.
-The paladin check sets no rate. It reads lone white swings 2.13 [2.01, 2.28], 687 procs on 5,524 lone units, 95 wearers.
-They are read on a window of [-20, 632] ms, past 400 ms, so they check nothing. Travel time: the proc lands a median 153
-ms after its hit, 98th percentile 408 ms, window [-20, 418] ms (382 isolated hits). Lone units are isolated on the hit's
-own target. Dropping the swapped stretches (22 active minutes, 6% of hits, in 1 run) moved the read from 1.82 to 1.93.
-Reports from 2026-11-14 to 2026-12-01.
+19,397 procs on 172,611 rolling hits, 169 wearers, 207 runs, in the main hand: all hits 1.926 [1.892, 1.961]. The read
+sits just above 1.925, the edge between 1.9 and 1.95.
 
-| Class   | Wearers | Procs |  Hits |  PPM |
-| ------- | ------: | ----: | ----: | ---: |
-| Warrior |       9 |   779 | 6,843 | 1.95 |
-| Hunter  |       3 |   411 | 3,713 | 1.90 |
+- Specials: 1.852 [1.750, 1.959], 1,032 procs on 9,553 lone units, 163 wearers, on the landed-outcome window [-20, 343]
+  ms. The interval overlaps the all-hits one.
+- One-hand white swings: 1.815 [1.714, 1.899], 1,320 procs on 12,466 lone units, 163 wearers, on the same window. The
+  interval only touches the all-hits one.
+- Travel time: a landed bolt logs a median 146 ms after its hit, 98th percentile 333 ms. Read off landed outcomes, the
+  window is [-20, 343] ms at 500 ms isolation. It is [-20, 361] ms at 750 ms and [-20, 351] ms at 1,000 ms.
+- Missed bolts: they log late, so the window read off every outcome grows. It ends at 346 ms at 500 ms isolation, 415 ms
+  at 1,000 ms and 642 ms at 2,000 ms.
+- Killing blows: a bolt in flight is lost with its target. In the 800 ms before a kill the weapon reads 0.69 PPM, 187
+  procs on 4,667 hits. Leaving out those hits with their procs moved the read from 1.894 to 1.926.
+- Paladins: 156 paladins give 94% of the hits and read 1.927 [1.891, 1.964]. The 13 other wearers read 1.919 [1.809,
+  2.006]. The intervals overlap, so paladins count.
+- Other items: Doombringer and Ebon Hand also carry the proc spell, so only players whose gear shows Nightblade count.
+- Swapped stretches: dropping them (181 active minutes, 3% of hits, in 13 runs) moved the read from 1.866 to 1.926.
+- Dates: from 2026-11-24 01:00 to 2026-11-25 01:15 UTC, the one warrior counted reads 1.881, 157 procs on 1,431 hits. From then on
+  the read is 1.927 [1.893, 1.961], 19,240 procs. The two overlap. Procs run from 2026-11-24 to 2026-12-13.
+- Game build: 1.60.1.71037 in 3 reports, 71091 in 10, 71139 in 123, 71309 in 45 and 71346 in 25.
 
-Reports and fights: 3DnPJx1Lgm7hFzQd 1-2; 4MFGzqNThrJjVvBt 2-7, 9-17; 6fdmqNGFJjbRgCcD 9-10, 12-23, 25-28, 31;
-CwMBHPGpakt1h9TZ 1-2; FzRDWkfmyh47tTAV 1-4; HQZwFjDcmtnWyXMh 1-5; MYqkwKBWFLcHxQTP 1-8; b196ArgRdLNX42ym 1-3;
-cxJWaTAXNmpwr4f9 1-6; nNmBkKp3J96FTGfg 1; ngXG7k6ARBfty24Z 1-2; vdwBDjmZRykqHaWL 7-23, 25-33, 35-36, 38-42, 44-46;
-x6dCXkvmWH8LDnA7 1-16; zgZPLNmTBhFw3rRY 1.
+| Class   | Wearers |  Procs |    Hits |  PPM |
+| ------- | ------: | -----: | ------: | ---: |
+| Paladin |     156 | 18,243 | 162,300 | 1.93 |
+| Warrior |      11 |  1,044 |   9,413 | 1.90 |
+| Hunter  |       2 |    110 |     898 | 2.10 |
+
+206 reports. The 10 with the most procs, with their fights: DKGWj4VzLJTBt3P2 1-19; WzqcyLrtH1vBDfQ4 1-6, 8-11, 13-16,
+18-34; 7gWrvpqwCnP2Y3zm 1-5, 7; R36Fhf7xXQDzqY8a 1-3, 8-9, 11, 27; czyKF4JMNLv6YdtG 1, 3-4, 6, 8; 3KrmcAwvR1ahQz2T 1-4,
+6-7; Wq4XVPGA6CvpZwxR 1-10, 12; J6WraQRyLD9THGkb 1-3, 5; 4MFGzqNThrJjVvBt 1-3; 84jQNp1Hc7yBwxfF 1-14.
 
 ## Pendulum of Doom (9425)
 
@@ -3873,18 +3909,35 @@ fLRW43HDJY2TP7Nb 1-2, 4; ryPR7YjFN89CKXJg 1-11; tjGLcNVJXD6r4mCz 1-2; wHPxZ7ABrt
 
 ## Witchfury (13051)
 
-- Proc: weapon proc 18214, logged as 18214. It rolls on main hand.
-- Sim rate: 1 PPM, observed. Measured 1.02 PPM [0.87, 1.16], 6 wearers, 6 runs, 215 procs on 4525 hits
-- Reports from 2026-11-15 to 2026-11-16
+- Count: §Count of the 2026-11-24 to 2026-12-14 reports
+- Proc: weapon proc 18214, a Shadow Bolt
+- Rate: 1 PPM, measured
 
-| Report           | Fights    | Class   | Slot | Hand split | Procs | Hits |  PPM | Left out |
-| ---------------- | --------- | ------- | ---- | ---------- | ----: | ---: | ---: | -------- |
-| 6vFAMDQZ2RmaxC7n | 1-3       | Paladin | mh   |            |    37 |  714 | 1.11 |          |
-| HXg2W4bTFDjcRJ87 | 1-3       | Paladin | mh   |            |    34 |  958 | 0.76 |          |
-| RKvbj4hcCTJWNk3Q | 4-5       | Paladin | mh   |            |    48 | 1013 | 1.02 |          |
-| cLkwmZbzFDKdPhYn | 11, 13-14 | Paladin | mh   |            |    18 |  443 | 0.87 |          |
-| f43cC7V8BvrMXyQb | 1-4       | Paladin | mh   |            |    51 |  915 | 1.19 |          |
-| fBrKy1M2T6q9LC3g | 1-7       | Warrior | mh   |            |    27 |  482 | 1.20 |          |
+1,428 procs on 30,637 rolling hits, 39 wearers, 40 runs, in the main hand: all hits 0.999 [0.951, 1.050].
+
+- One-hand white swings: 1.097 [0.943, 1.276], 185 procs on 3,614 lone units, 39 wearers, on the landed-outcome window
+  [-20, 311] ms. The interval overlaps the all-hits one.
+- Specials: 0.872 [0.672, 1.078], 75 procs on 1,844 lone units, 38 wearers, on the same window. The interval overlaps
+  the all-hits one.
+- Travel time: a landed bolt logs a median 150 ms after its hit. Read off landed outcomes, the window is [-20, 307] ms at
+  500 ms isolation and [-20, 311] ms at 750 and 1,000 ms.
+- Missed bolts: 47 of 50 log 400 to 850 ms after their hit. Read off every outcome, the window grows to [-20, 617] ms at
+  750 ms isolation and [-20, 651] ms at 1,000 ms.
+- Paladins: 32 paladins give 93% of the hits and read 1.003 [0.956, 1.058]. The 7 other wearers read 0.944 [0.632,
+  1.063]. The intervals overlap, so paladins count.
+- Swapped stretches: dropping them (5.8 active minutes, 0.4% of hits, in 1 run) moved the read from 0.995 to 0.999.
+- Dates: no counted hit falls before 2026-11-25 01:15 UTC. The counted reports run from 2026-11-25 to 2026-12-09.
+- Game build: 1.60.1.71091 in 1 report, 71139 in 28, 71309 in 10 and 71346 in 1.
+
+| Class   | Wearers | Procs |   Hits |  PPM |
+| ------- | ------: | ----: | -----: | ---: |
+| Paladin |      32 | 1,336 | 28,548 | 1.00 |
+| Hunter  |       6 |    67 |  1,591 | 0.90 |
+| Warrior |       1 |    25 |    498 | 1.08 |
+
+40 reports. The 10 with the most procs, with their fights: mM3RJ7YWg6vbCN9j 1, 4, 6; zTtHR1Jw7d2ZkNcn 1, 3-4;
+QypgFBGmakzDKnCA 1-2; 47mnh6MyatW1qzLA 1-3; nBzmkbW2wKZyRC76 1-2; cbYft1Rpv76rDzM9 1; WDVLRA4MfhQzHnPK 1-2;
+z1n3M8pKdqWDCxPG 1-3; xnBJyRFkApr1ctWC 1-5, 7-8; CDkLX7r92TGPwRyh 1-3.
 
 ## Wolfsbane (267369)
 
@@ -4028,12 +4081,11 @@ The count is EV-0177 §Method, run on these weapons.
 ## Count of the 2026-11-06 to 2026-11-22 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each section naming this count
-  lists, from every wearer stream on disk for its weapon; 3,714 reports in all for the count, 2,973 of them for these
-  weapons
+  lists, from every wearer stream on disk for its weapon; 3,714 reports in all for the count
 - Game build: 1.60.1.70790 to 1.60.1.71037 by report date (70862 from 2026-11-07 04:43 UTC, 70888 from 2026-11-10 15:11
   UTC in the US and 2026-11-11 02:19 UTC in the EU, 70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19 UTC,
-  71037 from 2026-11-20 18:23 UTC); 748 reports of the count start after hotfix push 114313 (2026-11-20 23:47 UTC), 533
-  of them for these weapons. The sim's database is 1.60.1.71037, push 114332; the hotfix each player ran is not recorded
+  71037 from 2026-11-20 18:23 UTC); 748 reports of the count start after hotfix push 114313 (2026-11-20 23:47 UTC).
+  The sim's database is 1.60.1.71037, push 114332; the hotfix each player ran is not recorded
 - Date: 2026-11-06 to 2026-11-22
 - Pull request: #1180
 
@@ -4157,9 +4209,8 @@ from, capped at the spell's base cast time. Scripts and results in `forever-broo
 ## Count of the 2026-11-05 to 2026-12-08 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each section naming this count
-  lists, from every wearer stream on disk for the count's 34 items; 4,282 reports in all for the count, 1,271 of them
-  for these weapons. 143 of the count's streams do not read. 9 reports of these weapons have no start time in the
-  report index, so their sections' dates leave them out
+  lists, from every wearer stream on disk for the count's 34 items; 4,282 reports in all for the count. 143 of the
+  count's streams do not read
 - Game build: 1.60.1.70790 to 1.60.1.71309 by report date (70862 from 2026-11-07 04:43 UTC, 70888 from 2026-11-10 15:11
   UTC in the US and 2026-11-11 02:19 UTC in the EU, 70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19 UTC,
   71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139
@@ -4188,3 +4239,55 @@ The scripts and results are in `requests/forever-lethal-procs-1210` in the log p
 - `run_v22_pal.json` holds the same count with paladins in.
 
 Take each weapon's result by item and `effect_spell`. Round its `all_hits` rate to the nearest 0.05 at full precision.
+
+## Count of the 2026-11-24 to 2026-12-14 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, dungeons and the raids of zones 3001 to 3003), every report from
+  2026-11-24 01:00 UTC on that shows a wearer of the count's weapons; each weapon's section gives its report count and
+  the reports with the most procs
+- Game build: 1.60.1.71037 to 1.60.1.71346 by report date (71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25
+  02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC in the US and the EU, 71309 from 2026-12-05 00:57 UTC, 71346 from
+  2026-12-09 00:58 UTC); the hotfix each player ran is not recorded
+- Date: 2026-11-24 to 2026-12-14
+- Pull request: #1573
+
+Count every wearer of each weapon:
+
+- Take every player whose gear shows the weapon, and every player who sources its proc spell where no other item
+  carries that spell. A proc proves the weapon is worn between a player's first and last proc.
+- Start at 2026-11-24 01:00 UTC, after the 2026-11-23 hotfix ("a few spells and abilities were causing more weapon
+  procs than intended").
+- Count paladins from 2026-11-25 01:15 UTC, when Judgement of Command lost its second roll (EV-0155). Their rolls are
+  EV-0155's and EV-0156's. Leave them out only where their read is apart from the other classes', and say so.
+- Count each character's play once, where two reports hold it.
+- Leave out every run of a druid who casts a form or a feral ability.
+- Leave out a proc-less stretch of over 5 minutes in which the weapon's rate predicts 5 procs or more: the weapon was
+  swapped away. Each section gives its read before this drop where the drop moves it.
+
+A rolling hit is a landed, non-periodic hit of the weapon's hand on the melee table:
+
+- White swings, specials and Windfury Totem hits roll. A debuff-only landing, such as Sunder Armor, rolls once.
+- A weapon proc's strike within 30 ms of a main-hand white swing rolls once more (R-0040).
+- A dual wielder's Whirlwind rolls once a hand. Split a dual wielder's white swings between the hands by damage, or by
+  the weapons' speeds where a run has under 40 swings.
+- Execute and Judgement of Command roll once, Mutilate once a hand, from the dates EV-0155 gives. Leave out Mongoose
+  Bite and Mocking Blow with the procs beside them.
+- Leave out each killing blow with the procs from 20 ms before it to 50 ms after. For a missile proc, leave out a
+  target's hits and procs in the 800 ms before it dies. A bolt in flight is lost with its target.
+
+Credit each proc to a rolling hit inside the credit window, read off hits with no other event of the wearer within
+500 ms. Price each roll at the weapon's base speed: the rate is procs over the sum of rolls times speed over 60. The
+interval is 4,000 bootstrap draws of whole characters. Round the rate to the nearest 0.05 at full precision.
+
+A lone unit is a rolling hit with no other event of the wearer within the window's far edge either side. Its reads,
+one-hand white swings and specials, check the rate over all hits. A rate is measured where all of these hold:
+
+- A lone-unit read of 50 or more procs overlaps the all-hits interval.
+- The credit window ends at 400 ms or less. A delayed window, a median delay over 50 ms, must hold when the isolation
+  grows to 750 and 1,000 ms. A missile proc whose failed outcomes log late reads its window off its landed outcomes
+  (owner ruling, 2026-12-14).
+- 5 or more wearers of more than one class give the rate, or of the one class seen wielding the weapon (owner ruling,
+  2026-12-14).
+- The 95% interval lies within 10% of the rate either side.
+
+Every other rate is observed.

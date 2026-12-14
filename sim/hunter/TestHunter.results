@@ -82,6 +82,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunter-AllItems-AmalgamationSplitter-280207"
+ value: {
+  dps: 706.09561
+  tps: 728.63834
+  dtps: 8.86257
+  hps: 15.01278
+ }
+}
+dps_results: {
  key: "TestHunter-AllItems-Angerforge'sBattleAxe-11816"
  value: {
   dps: 751.13376
@@ -381,9 +390,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Blight-7959"
  value: {
-  dps: 800.62129
-  tps: 823.00049
-  dtps: 8.35079
+  dps: 800.18613
+  tps: 822.56533
+  dtps: 8.41102
   hps: 15.04667
  }
 }
@@ -822,8 +831,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Destiny-647"
  value: {
-  dps: 806.73951
-  tps: 829.35244
+  dps: 806.62113
+  tps: 829.23406
   dtps: 8.38179
   hps: 15.08056
  }
@@ -1587,9 +1596,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-GrimReaper-13054"
  value: {
-  dps: 761.42635
-  tps: 784.29407
-  dtps: 8.74965
+  dps: 760.93869
+  tps: 783.80576
+  dtps: 8.77638
   hps: 15.01278
  }
 }
@@ -1659,9 +1668,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Hedgecutter-18498"
  value: {
-  dps: 689.03451
-  tps: 711.68812
-  dtps: 8.73262
+  dps: 688.97401
+  tps: 711.57948
+  dtps: 8.71406
   hps: 15.11444
  }
 }
@@ -2937,9 +2946,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Treant'sBane-18538"
  value: {
-  dps: 783.85224
-  tps: 806.55528
-  dtps: 9.05683
+  dps: 785.89331
+  tps: 808.51529
+  dtps: 8.71933
   hps: 14.96194
  }
 }
@@ -3085,6 +3094,15 @@ dps_results: {
   tps: 823.27347
   dtps: 8.07888
   hps: 14.335
+ }
+}
+dps_results: {
+ key: "TestHunter-AllItems-Windreaper-15853"
+ value: {
+  dps: 711.82423
+  tps: 734.76589
+  dtps: 8.7169
+  hps: 15.08056
  }
 }
 dps_results: {

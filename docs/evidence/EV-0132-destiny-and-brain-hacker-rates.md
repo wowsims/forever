@@ -1,7 +1,7 @@
 # EV-0132: Destiny's and Brain Hacker's proc rates
 
-- Claim: Destiny (647, +200 Strength from 17152) procs about 1.05 times a minute and Brain Hacker (1263, 17148) 0.95
-  times a minute, each priced on the weapon base speed of each hit that rolls it; Destiny's chance per white swing does
+- Claim: Destiny (647, +200 Strength from 17152) procs once a minute and Brain Hacker (1263, 17148) 0.95 times a
+  minute, each priced on the weapon base speed of each hit that rolls it; Destiny's chance per white swing does
   not fall with haste.
 - Sources: Warcraft Logs, the fights from the first combatant info listing the weapon on the wearer to the last.
   Destiny: 1ZyhaVDdFtTYWMcC fights 10 to 12; xbJBZj14NWCXrhAm fights 5 to 12; VLz78BfZyWa3Cxr2 fights 1 to 9;
@@ -10,8 +10,8 @@
 - Game build: 1.60.1.70938; the hotfix each player ran is not recorded
 - Date: 2026-11-13 to 2026-11-16
 - Pull request: #1059
-- Later count: Destiny, §Count of the 2026-11-05 to 2026-11-19 reports
 - Later count: Brain Hacker, §Count of the 2026-11-06 to 2026-11-21 reports
+- Later count: Destiny, §Count of the 2026-11-24 to 2026-12-14 reports
 
 ## Method
 
@@ -36,25 +36,43 @@ Otherwise give it to the last hit within 20 ms before it (8 procs). 16 procs fou
 
 ## Destiny
 
-- Count: §Count of the 2026-11-05 to 2026-11-19 reports
-- Rate: 1.05 PPM, observed
+- Count: §Count of the 2026-11-24 to 2026-12-14 reports
+- Rate: 1 PPM, measured
 
-All hits read 1.05 [0.96, 1.12]: 867 procs on 13,701 rolling hits, 6 wearers, 9 runs, in the main hand. The rate is all
-hits, which the one-hand white rate agrees with. The rate is observed, since every wearer is a warrior.
+All hits read 1.000 [0.998, 1.003]: 982,477 procs on 16,367,166.5 rolling hits, 6,292 wearers, 15,557 runs, in the main
+hand. The rate is all hits, which the one-hand white rate agrees with. It is measured: wearers of three classes give it,
+and its interval lies within 0.3% of it. The procs run from 2026-11-24 to 2026-12-14. The class rows below sum to
+982,476, one proc short of the total, which does not move the read.
 
-- One-hand white: 0.89 [0.67, 0.98], 121 procs on 2,277 lone units, 6 wearers.
-- Specials: 1.06 [0.64, 2.26], 39 procs on 616 lone units, 5 wearers.
-- Two-roll abilities, priced as one roll: 2.01, 91 procs on 753 lone units.
-- Direct: window [-20, 100] ms, median 0 ms, 98th percentile 0 ms, 184 isolated hits.
+- One-hand white: 0.990 [0.982, 0.999], 51,059 procs on 859,206 lone units, 6,216 wearers. It overlaps all hits by
+  0.001, the thinnest pass of the count.
+- Specials: 0.987 [0.979, 0.995], 56,242 procs on 950,083 lone units, 6,210 wearers, just under the all-hits interval.
+- One-hand white without paladins: 0.975 [0.962, 0.989], 21,853 procs on 373,469 lone units, 1,540 wearers, nearly all
+  warriors. It reads under the warriors' all hits, 0.998 [0.993, 1.003]. The cause is not settled.
+- Paladins' lone units: one-hand white 1.002 [0.991, 1.014], 29,206 procs on 485,737 lone units, 4,676 wearers. Specials
+  0.985 [0.976, 0.994], 44,918 procs on 760,351 lone units.
+- Two-roll abilities, priced as one roll: 0.969, 5 procs on 86 lone units.
+- Direct: window [-20, 100] ms, median 0 ms, 98th percentile 0 ms, 40,587 isolated hits.
+- Paladins: in, since their read is not apart. Paladins alone read 1.001 [0.999, 1.004], 733,169 procs on 12,203,351
+  hits. The other classes read 0.998 [0.993, 1.002], 249,307 procs on 4,163,815.5 hits.
+- Swapped stretches: dropping them (5,820 active minutes, 1.6% of hits, in 509 runs) moved the read from 0.985 to 1.000.
+- Dates: before 2026-11-25 01:15 UTC, 14 warriors read 1.012 [0.960, 1.069], against 1.000 after it. The reads by game
+  build overlap: 0.999 [0.992, 1.005] up to 2026-12-05 00:57 UTC, 0.996 [0.989, 1.003] up to 2026-12-09 00:58 UTC and
+  1.001 [0.999, 1.004] after.
 
-The reports run from 2026-11-13 to 2026-11-18.
+| Class        | Wearers |   Procs |        Hits |   PPM |
+| ------------ | ------: | ------: | ----------: | ----: |
+| Paladin      |   4,739 | 733,169 |  12,203,351 | 1.001 |
+| Warrior      |   1,549 | 249,051 | 4,159,180.5 | 0.998 |
+| Hunter       |       1 |     254 |       4,623 | 0.916 |
+| Not recorded |       3 |       2 |          12 | 2.778 |
 
-| Class   | Wearers | Procs |   Hits |  PPM |
-| ------- | ------: | ----: | -----: | ---: |
-| Warrior |       6 |   867 | 13,701 | 1.05 |
-
-Reports and fights: 1ZyhaVDdFtTYWMcC 10-12; 3jARkacpG1LJgCTN 1-2; RFtjqcPd9yKr26wh 1-4; VLz78BfZyWa3Cxr2 1-9;
-fdj2MNckqQ3YDHmR 1-2; gcBkwTfAr76pHzba 1-3, 5; nX1qbatTzGZ3CAwB 1, 3-7; nhtYVjb7CAw9DvQR 1; tkPZYqTRgCyWG3jM 1-23.
+Reports and fights, the 10 of 12,754 reports with the most procs: YFkDQLjn13b8vyfr 1-3, 9-12, 14, 16, 26, 31-35, 37,
+40-42, 45, 47-54, 56-73, 75-76, 79, 86, 88, 91, 93, 109, 122-124, 130, 144, 157, 160; 6NcA2qF3TmwDn4XZ 1-14, 16, 18-30,
+32-48, 50, 52; DYChGP9JdzaFR43b 1, 3-8, 10-14, 16-18, 20-38, 40, 42-50, 52-56; RxAjK4HG9MYQPFrm 1-12, 14-20, 22-42,
+44-46; 8RMPaWjdcAGX6yk3 1-23, 25-26, 29, 31-34, 36-43, 45-51, 53-54, 57-59; pqD97mRAax8TnMkr 4-5, 7-13, 15-16, 18-49,
+51-70, 72-85; k3b7196CNdzXqhrY 1, 5-6, 8-52, 54-73, 75-95, 97-110; twc1kMFWvy2j8bTn 1, 3-20; Jgqm63kHGTD7nQjt 1-2, 5-9,
+11-35, 38-43; hVaNf9Q4ZcMxBKtm 1-9, 11-14, 20-21, 26, 28-30, 34, 36-37, 39, 41, 44, 47-48, 54-55, 63, 65-66, 68-75, 77.
 
 ## Destiny's chance against haste
 
@@ -99,17 +117,6 @@ Reports and fights: 1Tf47h2MvyczZbVK 3, 5, 7, 10-11, 13-20, 22-29, 31-33; 97HMYj
 CqPk8KgFWYTMnw3D 1-4, 6-9, 11-12; FHA7TKpb3ncBqgMC 2-5; JjYkyzampgwCVPNr 1-6; jKdvhBa6WmJ1zq4D 1; KcLtDQRdjbrxyqXJ 3-5;
 pQxYvP8khVb7ZMwB 1-3; tNjpX1d9L4A8CJBw 2, 4; vQfM3qZDHdmnJTpV 1-2; xm4JpaRkNncvP7dw 1-14.
 
-## Count of the 2026-11-05 to 2026-11-19 reports
-
-- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights Destiny's section lists, from
-  every indexed wearer of the weapon; 9 reports in all
-- Game build: 1.60.1.70938 to 1.60.1.70959 by report date; the sim's database is 1.60.1.70959, push 114196; the hotfix
-  each player ran is not recorded
-- Date: 2026-11-13 to 2026-11-18
-- Pull request: #1108
-
-Run EV-0153 §Method on Destiny.
-
 ## Count of the 2026-11-06 to 2026-11-21 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each section naming this count
@@ -122,3 +129,15 @@ Run EV-0153 §Method on Destiny.
 
 Run EV-0153 §Count of the 2026-11-06 to 2026-11-21 reports on Brain Hacker. On Brain Hacker every class past the first
 is one wearer.
+
+## Count of the 2026-11-24 to 2026-12-14 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com), every report from 2026-11-24 01:00 UTC on that shows a wearer of
+  Destiny; 12,754 reports in all, and Destiny's section lists the 10 with the most procs
+- Game build: 1.60.1.71037 to 1.60.1.71346 by report date (71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25
+  02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC in the US and the EU, 71309 from 2026-12-05 00:57 UTC, 71346 from
+  2026-12-09 00:58 UTC); the hotfix each player ran is not recorded
+- Date: 2026-11-24 to 2026-12-14
+- Pull request: #1573
+
+Run EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports on Destiny.

@@ -264,23 +264,32 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPl
 		if err != nil {
 			return nil, nil, err
 		}
+		var sources []*proto.UIItemSource
 		for _, questID := range overrides.QuestRewardLinks[int32(id)] {
 			if slices.Contains(questIDs, int(questID)) {
 				return nil, nil, fmt.Errorf("overrides.QuestRewardLinks: QuestieDB links item %d to quest %d, so its entry goes", id, questID)
 			}
-			if quest, err := quests.row(int(questID)); err != nil {
+			quest, err := quests.row(int(questID))
+			if err != nil {
 				return nil, nil, err
-			} else if quest == nil {
-				return nil, nil, fmt.Errorf("overrides.QuestRewardLinks: QuestieDB has no quest %d for item %d", questID, id)
 			}
-			questIDs = append(questIDs, int(questID))
+			name, unlisted := overrides.UnlistedQuests[questID]
+			switch {
+			case unlisted && quest != nil:
+				return nil, nil, fmt.Errorf("overrides.UnlistedQuests: QuestieDB has quest %d, so its entry goes", questID)
+			case unlisted:
+				sources = append(sources, &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: questID, Name: name}}})
+			case quest == nil:
+				return nil, nil, fmt.Errorf("overrides.QuestRewardLinks: neither QuestieDB nor overrides.UnlistedQuests has quest %d for item %d", questID, id)
+			default:
+				questIDs = append(questIDs, int(questID))
+			}
 		}
 		npcIDs, err := item.ids(vendors)
 		if err != nil {
 			return nil, nil, err
 		}
 
-		var sources []*proto.UIItemSource
 		for _, questID := range questIDs {
 			quest, err := quests.row(questID)
 			if err != nil {

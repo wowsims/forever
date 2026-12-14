@@ -79,6 +79,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-AmalgamationSplitter-280207"
+ value: {
+  dps: 675.6109
+  tps: 444.29735
+  dtps: 4.76119
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-Angerforge'sBattleAxe-11816"
  value: {
   dps: 681.04487
@@ -2747,6 +2755,14 @@ dps_results: {
   dps: 689.16286
   tps: 454.45132
   dtps: 4.4081
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-Windreaper-15853"
+ value: {
+  dps: 666.89912
+  tps: 439.63704
+  dtps: 4.61135
  }
 }
 dps_results: {

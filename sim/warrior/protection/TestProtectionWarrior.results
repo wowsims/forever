@@ -73,6 +73,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-AmalgamationSplitter-280207"
+ value: {
+  dps: 565.70149
+  tps: 1909.96899
+  dtps: 344.35323
+  hps: 47.89847
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-AnkhofLife-1713"
  value: {
   dps: 568.61035
@@ -1542,8 +1551,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-HammeroftheNorthernWind-810"
  value: {
-  dps: 557.05955
-  tps: 1891.86118
+  dps: 556.72239
+  tps: 1890.99502
   dtps: 346.31487
   hps: 47.12403
  }
@@ -1551,10 +1560,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-HandofEdwardtheOdd-2243"
  value: {
-  dps: 540.46804
-  tps: 1868.88848
-  dtps: 349.25381
-  hps: 52.16014
+  dps: 540.67953
+  tps: 1871.06561
+  dtps: 349.28436
+  hps: 52.17708
  }
 }
 dps_results: {
@@ -1605,8 +1614,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Hedgecutter-18498"
  value: {
-  dps: 552.2669
-  tps: 1895.04363
+  dps: 551.98982
+  tps: 1892.84888
   dtps: 347.70277
   hps: 48.83347
  }
@@ -1938,10 +1947,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-MasterworkStormhammer-12794"
  value: {
-  dps: 554.18688
-  tps: 1896.28692
-  dtps: 349.25852
-  hps: 52.16014
+  dps: 553.72192
+  tps: 1895.86512
+  dtps: 349.29074
+  hps: 52.12625
  }
 }
 dps_results: {
@@ -3058,6 +3067,15 @@ dps_results: {
   tps: 1617.03367
   dtps: 485.18876
   hps: 43.375
+ }
+}
+dps_results: {
+ key: "TestProtectionWarrior-AllItems-Windreaper-15853"
+ value: {
+  dps: 548.62005
+  tps: 1863.63598
+  dtps: 344.53689
+  hps: 45.83708
  }
 }
 dps_results: {
