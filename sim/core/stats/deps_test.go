@@ -168,3 +168,72 @@ func TestUnmultipliedStatDependencyAppliesToAChange(t *testing.T) {
 		t.Errorf("a change of 100 ArmorNoMods: %v armor, want all 100", got)
 	}
 }
+
+// A stat resolves after the stats it reads, whichever was added first.
+func TestStatDependenciesResolveAfterTheirSources(t *testing.T) {
+	sdm := NewStatDependencyManager()
+	sdm.AddStatDependency(SpellCritPercent, Mana, 10)
+	sdm.AddStatDependency(Intellect, SpellCritPercent, 0.5)
+	sdm.FinalizeStatDeps()
+
+	got := sdm.ApplyStatDependencies(Stats{Intellect: 10, Mana: 100})
+	if got[SpellCritPercent] != 5 || got[Mana] != 150 {
+		t.Errorf("spell crit %v and mana %v, want 10*0.5 = 5 and 100+5*10 = 150", got[SpellCritPercent], got[Mana])
+	}
+}
+
+func TestStatDependencyCyclePanics(t *testing.T) {
+	sdm := NewStatDependencyManager()
+	sdm.AddStatDependency(Armor, AttackPower, 0.1)
+	sdm.AddStatDependency(AttackPower, Armor, 0.1)
+	defer func() {
+		if recover() == nil {
+			t.Error("a dependency cycle finalized")
+		}
+	}()
+	sdm.FinalizeStatDeps()
+}
+
+// An update recomputes the changed stats and the stats that read them, as ApplyStatDependencies would.
+func TestUpdateStatsRecomputesTheStatsAChangeReaches(t *testing.T) {
+	sdm := NewStatDependencyManager()
+	sdm.AddStatDependency(Agility, Armor, 2)
+	sdm.AddUnmultipliedStatDependency(ArmorNoMods, Armor)
+	sdm.MultiplyStat(Armor, 1.1)
+	sdm.AddStatDependency(Armor, AttackPower, 0.1)
+	agilityBuff := sdm.NewDynamicMultiplyStat(Agility, 1.15)
+	spellDamage := sdm.NewDynamicStatDependency(Intellect, SpellDamage, 0.3)
+	sdm.FinalizeStatDeps()
+
+	own := Stats{Agility: 101, ArmorNoMods: 50, Armor: 1000, Intellect: 77}
+	total := sdm.ApplyStatDependencies(own)
+	sdm.UpdateStats(0, &own, &total)
+
+	check := func(change string, updated StatSet, want StatSet) {
+		t.Helper()
+		if updated != want {
+			t.Errorf("%s updated %b, want %b", change, updated, want)
+		}
+		if full := sdm.ApplyStatDependencies(own); total != full {
+			t.Errorf("%s:\nupdated %s\nfull    %s", change, total, full)
+		}
+	}
+	armorReach := StatSet(1)<<Agility | 1<<Armor | 1<<AttackPower
+
+	own[Agility] += 13
+	check("agility", sdm.UpdateStats(1<<Agility, &own, &total), armorReach)
+
+	sdm.EnableDynamicStatDep(agilityBuff)
+	check("agility buff", sdm.UpdateStats(0, &own, &total), armorReach)
+
+	sdm.EnableDynamicStatDep(spellDamage)
+	check("spell damage from intellect", sdm.UpdateStats(0, &own, &total), 1<<SpellDamage)
+
+	sdm.UpdateDynamicStatDep(spellDamage, 0.5)
+	check("a larger share", sdm.UpdateStats(0, &own, &total), 1<<SpellDamage)
+
+	own[Intellect] += 3
+	own[ArmorNoMods] += 20
+	check("intellect and ArmorNoMods", sdm.UpdateStats(1<<Intellect|1<<ArmorNoMods, &own, &total),
+		1<<Intellect|1<<SpellDamage|1<<ArmorNoMods|1<<Armor|1<<AttackPower)
+}
