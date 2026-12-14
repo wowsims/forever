@@ -1065,8 +1065,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-HammeroftheNorthernWind-810"
  value: {
-  dps: 792.51658
-  tps: 586.85988
+  dps: 792.57348
+  tps: 586.90028
   hps: 45.08917
  }
 }
@@ -1441,8 +1441,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-MasterworkStormhammer-12794"
  value: {
-  dps: 795.33442
-  tps: 588.86055
+  dps: 795.625
+  tps: 589.06686
   hps: 45.08917
  }
 }
