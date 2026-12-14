@@ -1,7 +1,17 @@
 import { EquipmentSpec, ItemRandomSuffix, ItemSlot, ItemSpec, ItemSwap, PresetEncounter, PresetTarget } from '@generated/proto/common';
 import { Consumable, ItemEffectRandPropPoints, SimDatabase } from '@generated/proto/db';
 import { SpellEffect } from '@generated/proto/spell';
-import { IconData, SetBonusProcRate, UIDatabase, UIEnchant as Enchant, UIFaction, UIItem as Item, UINPC as Npc, UIZone as Zone } from '@generated/proto/ui';
+import {
+	IconData,
+	InstanceType,
+	SetBonusProcRate,
+	UIDatabase,
+	UIEnchant as Enchant,
+	UIFaction,
+	UIItem as Item,
+	UINPC as Npc,
+	UIZone as Zone,
+} from '@generated/proto/ui';
 
 import { CacheHandler } from '../cache/cache_handler';
 import { CHARACTER_LEVEL } from '../constants/mechanics';
@@ -129,6 +139,7 @@ export class Database {
 	private readonly consumables = new Map<number, Consumable>();
 	private readonly spellEffects = new Map<number, SpellEffect>();
 	private readonly setBonusProcRates: SetBonusProcRate[] = [];
+	private raidDropZones: ReadonlyArray<Zone> | null = null;
 
 	private loadedLeftovers = false;
 
@@ -191,6 +202,7 @@ export class Database {
 		db.consumables.forEach(consumable => this.consumables.set(consumable.id, consumable));
 		db.spellEffects.forEach(spellEffect => this.spellEffects.set(spellEffect.id, spellEffect));
 		this.setBonusProcRates.push(...db.setBonusProcRates);
+		this.raidDropZones = null;
 	}
 
 	getAllItems(): Array<Item> {
@@ -261,6 +273,18 @@ export class Database {
 	}
 	getAllZones(): Array<Zone> {
 		return Array.from(this.zones.values());
+	}
+	/** The raid zones some item drops in, sorted by name. */
+	getRaidDropZones(): ReadonlyArray<Zone> {
+		if (!this.raidDropZones) {
+			const dropZoneIds = new Set(
+				this.getAllItems().flatMap(item => item.sources.flatMap(src => (src.source.oneofKind == 'drop' ? [src.source.drop.zoneId] : []))),
+			);
+			this.raidDropZones = this.getAllZones()
+				.filter(zone => zone.instanceType == InstanceType.InstanceTypeRaid && dropZoneIds.has(zone.id))
+				.sort((a, b) => a.name.localeCompare(b.name));
+		}
+		return this.raidDropZones;
 	}
 
 	lookupItemSpec(itemSpec: ItemSpec): EquippedItem | null {

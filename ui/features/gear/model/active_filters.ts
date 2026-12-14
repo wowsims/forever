@@ -1,5 +1,5 @@
 import { type ArmorType, ItemSlot, type RangedWeaponType, type WeaponType } from '@generated/proto/common';
-import { type DatabaseFilters, FactionFilter } from '@generated/proto/ui';
+import { type DatabaseFilters, FactionFilter, type UIZone } from '@generated/proto/ui';
 import { Player } from '@sim/player/player';
 import { Sim } from '@sim/sim';
 
@@ -27,11 +27,12 @@ export const filtersMenuRows = (slot: ItemSlot): ReadonlyArray<FiltersMenuRow> =
 	return slot === ItemSlot.ItemSlotRanged ? [...EVERY_SLOT_ROWS, 'ranged'] : EVERY_SLOT_ROWS;
 };
 
-/** The types the menu offers, all ticked by default. */
+/** The types and raid zones the menu offers, all ticked by default. */
 export interface FilterTypes {
 	armorTypes: ReadonlyArray<ArmorType>;
 	weaponTypes: ReadonlyArray<WeaponType>;
 	rangedWeaponTypes: ReadonlyArray<RangedWeaponType>;
+	raidZones: ReadonlyArray<UIZone>;
 }
 
 const unticked = <T>(offered: ReadonlyArray<T>, ticked: ReadonlyArray<T>) => offered.some(type => !ticked.includes(type));
@@ -46,7 +47,7 @@ const ROW_COUNTS: Record<FiltersMenuRow, (filters: DatabaseFilters, types: Filte
 	quality: filters => [filters.itemQualities.length],
 	stats: filters => [filters.itemStats.length],
 	sources: filters => [filters.sources.length < Sim.ALL_SOURCES.length || filters.hideWorldDrops],
-	raids: filters => [filters.raids.length < Sim.ALL_RAIDS.length],
+	raids: (filters, types) => [types.raidZones.some(zone => filters.hiddenRaidZoneIds.includes(zone.id))],
 	bonus: filters => [filters.areaTypes.length, filters.mobTypes.length, filters.creatureFamilies.length],
 	armor: (filters, types) => [unticked(types.armorTypes, filters.armorTypes)],
 	weapons: (filters, types) => [
@@ -70,7 +71,7 @@ export const resetGearFilters = (filters: DatabaseFilters, armorTypes: ReadonlyA
 	filters.itemStats = [];
 	filters.sources = Sim.ALL_SOURCES.slice();
 	filters.hideWorldDrops = false;
-	filters.raids = Sim.ALL_RAIDS.slice();
+	filters.hiddenRaidZoneIds = [];
 	filters.areaTypes = [];
 	filters.mobTypes = [];
 	filters.creatureFamilies = [];
@@ -87,7 +88,8 @@ export const resetGearFilters = (filters: DatabaseFilters, armorTypes: ReadonlyA
 
 /**
  * How many filters of the shown rows stand off their default and so narrow the item list. A type row is off its
- * default while a type it offers is unticked. Zero at `resetGearFilters`, whose type lists hold every offered type.
+ * default while a type it offers is unticked, and the raids row while a raid it lists is hidden. A hidden raid the
+ * menu no longer lists is not counted. Zero at `resetGearFilters`, whose type lists hold every offered type.
  */
 export const activeFilterCount = (filters: DatabaseFilters, rows: ReadonlyArray<FiltersMenuRow>, types: FilterTypes): number =>
 	rows.flatMap(row => ROW_COUNTS[row](filters, types)).filter(Boolean).length;

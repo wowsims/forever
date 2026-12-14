@@ -245,7 +245,7 @@ export const ItemList = ({ tab, slot, itemSlots, equippedItem }: ItemListProps) 
 				onSearchChange={setSearch}
 				filtersMenu={label === SelectorModalTabs.Items ? <FiltersMenu slot={slot} open={filtersOpen} onOpenChange={setFiltersOpen} /> : undefined}
 				onOpenFilters={() => setFiltersOpen(true)}
-				activeFilters={activeFilterCount(filters, filtersMenuRows(slot), filterTypes)}
+				activeFilters={activeFilterCount(filters, filtersMenuRows(slot), { ...filterTypes, raidZones: sim.db.getRaidDropZones() })}
 				phase={phase}
 				onPhaseChange={next => sim.setPhase(next)}
 				toggles={toggles}

@@ -22,6 +22,7 @@ const filtersMenu = {
 	itemStats: [Stat.StatStrength, Stat.StatAgility, Stat.StatStamina],
 	canDualWield: true,
 	raceFaction: Faction.Alliance,
+	raidZones: [],
 };
 
 const meta = {

@@ -143,6 +143,17 @@ export type StatWeightsOptions = {
 	hpsReferenceStat?: Stat; // The stat HPS EP divides by; unset means the EP reference stat.
 };
 
+// The zone each raid of a saved enum list drops in.
+const LEGACY_RAID_ZONE_IDS = new Map<RaidFilterOption, number>([
+	[RaidFilterOption.RaidMC, 2717],
+	[RaidFilterOption.RaidOny, 2159],
+	[RaidFilterOption.RaidBWL, 2677],
+	[RaidFilterOption.RaidZG, 1977],
+	[RaidFilterOption.RaidAQ20, 3429],
+	[RaidFilterOption.RaidAQ40, 3428],
+	[RaidFilterOption.RaidNaxx, 3456],
+]);
+
 // Core Sim module which deals only with api types, no UI-related stuff.
 export class Sim {
 	private readonly workerPool: WorkerPool;
@@ -1107,7 +1118,6 @@ export class Sim {
 	static readonly ALL_WEAPON_TYPES = (getEnumValues(WeaponType) as Array<WeaponType>).filter(v => v != 0);
 	static readonly ALL_RANGED_WEAPON_TYPES = (getEnumValues(RangedWeaponType) as Array<RangedWeaponType>).filter(v => v != 0);
 	static readonly ALL_SOURCES = (getEnumValues(SourceFilterOption) as Array<SourceFilterOption>).filter(v => v != 0);
-	static readonly ALL_RAIDS = (getEnumValues(RaidFilterOption) as Array<RaidFilterOption>).filter(v => v != 0);
 	static readonly DEFAULT_ITERATIONS = 12500;
 	// The fixed counts the Simulate cog offers as presets.
 	static readonly ITERATION_PRESETS = [Sim.DEFAULT_ITERATIONS, 2 * Sim.DEFAULT_ITERATIONS];
@@ -1127,9 +1137,6 @@ export class Sim {
 		}
 		if (filters.sources.length == Sim.ALL_SOURCES.length) {
 			filters.sources = [];
-		}
-		if (filters.raids.length == Sim.ALL_RAIDS.length) {
-			filters.raids = [];
 		}
 
 		return SimSettingsProto.create({
@@ -1192,11 +1199,13 @@ export class Sim {
 			if (filters.sources.length == 0) {
 				filters.sources = Sim.ALL_SOURCES.slice();
 			}
-			// A binary link keeps raid values the enum reserves.
-			filters.raids = filters.raids.filter(raid => Sim.ALL_RAIDS.some(known => known === raid));
-			if (filters.raids.length == 0) {
-				filters.raids = Sim.ALL_RAIDS.slice();
+			// A list saved before hiddenRaidZoneIds names the ticked raids, so the raids it leaves out stay hidden. A binary
+			// link keeps raid values the enum reserves, and a list left empty by dropping them hides none.
+			const savedRaids = filters.raids.filter(raid => LEGACY_RAID_ZONE_IDS.has(raid));
+			if (savedRaids.length) {
+				filters.hiddenRaidZoneIds = [...LEGACY_RAID_ZONE_IDS].filter(([raid]) => !savedRaids.includes(raid)).map(([, zoneId]) => zoneId);
 			}
+			filters.raids = [];
 			this.setFilters(filters);
 		});
 	}

@@ -1,5 +1,5 @@
 import { AreaType, ArmorType, CreatureFamily, ItemQuality, ItemSlot, MobType, RangedWeaponType, Stat, WeaponType } from '@generated/proto/common';
-import { DatabaseFilters, FactionFilter } from '@generated/proto/ui';
+import { DatabaseFilters, FactionFilter, UIZone } from '@generated/proto/ui';
 import { Sim } from '@sim/sim';
 import { describe, expect, it } from 'vitest';
 
@@ -9,6 +9,7 @@ const TYPES = {
 	armorTypes: [ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate],
 	weaponTypes: [WeaponType.WeaponTypeAxe, WeaponType.WeaponTypeSword],
 	rangedWeaponTypes: [RangedWeaponType.RangedWeaponTypeBow, RangedWeaponType.RangedWeaponTypeGun],
+	raidZones: [UIZone.create({ id: 1 }), UIZone.create({ id: 2 }), UIZone.create({ id: 3 })],
 };
 const EVERY_ROW: ReadonlyArray<FiltersMenuRow> = [...filtersMenuRows(ItemSlot.ItemSlotHead), 'weapons', 'ranged'];
 
@@ -41,11 +42,15 @@ describe('activeFilterCount', () => {
 	});
 
 	it('counts the raids once with one or several unticked, and the sources once for an unticked source or the world drops', () => {
-		expect(count({ raids: Sim.ALL_RAIDS.slice(1) })).toBe(1);
-		expect(count({ raids: Sim.ALL_RAIDS.slice(3) })).toBe(1);
+		expect(count({ hiddenRaidZoneIds: [1] })).toBe(1);
+		expect(count({ hiddenRaidZoneIds: [1, 2, 3] })).toBe(1);
 		expect(count({ sources: Sim.ALL_SOURCES.slice(1) })).toBe(1);
 		expect(count({ hideWorldDrops: true })).toBe(1);
 		expect(count({ sources: Sim.ALL_SOURCES.slice(2), hideWorldDrops: true })).toBe(1);
+	});
+
+	it('counts no hidden raid the menu does not list', () => {
+		expect(count({ hiddenRaidZoneIds: [99] })).toBe(0);
 	});
 
 	it('counts the newly discovered flag, the faction pick and each level bound that is set', () => {

@@ -10,7 +10,7 @@ import {
 	type Stat,
 	type WeaponType,
 } from '@generated/proto/common';
-import { type DatabaseFilters, FactionFilter } from '@generated/proto/ui';
+import { type DatabaseFilters, FactionFilter, type UIZone } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import {
 	translateAreaType,
@@ -18,7 +18,6 @@ import {
 	translateCreatureFamily,
 	translateItemQuality,
 	translateMobType,
-	translateRaidFilter,
 	translateRangedWeaponType,
 	translateSourceFilter,
 	translateStat,
@@ -78,6 +77,8 @@ export interface FiltersMenuViewProps {
 	canDualWield: boolean;
 	/** The player's race's faction, which names the faction filter's default option. */
 	raceFaction: Faction;
+	/** The raid zones some item drops in, one toggle each. */
+	raidZones: ReadonlyArray<UIZone>;
 }
 
 // Reset is off while no shown row narrows the list, as the Filters button's count is then 0. A press resets every row, the ones another slot shows included.
@@ -97,6 +98,7 @@ export const FiltersMenuView = ({
 	itemQualities = [],
 	canDualWield,
 	raceFaction,
+	raidZones,
 }: FiltersMenuViewProps) => {
 	const shown = new Set(rows);
 	const listToggle = (field: FilterListField, value: number, id: string, label: string) => (
@@ -169,7 +171,7 @@ export const FiltersMenuView = ({
 					variant="outline-primary"
 					size="sm"
 					data-testid="filters-reset"
-					disabled={activeFilterCount(filters, rows, { armorTypes, weaponTypes, rangedWeaponTypes }) === 0}
+					disabled={activeFilterCount(filters, rows, { armorTypes, weaponTypes, rangedWeaponTypes, raidZones }) === 0}
 					onClick={() => onFiltersChange(next => resetGearFilters(next, armorTypes))}>
 					{i18n.t('gear_tab.gear_picker.filters.reset')}
 				</Button>
@@ -261,7 +263,23 @@ export const FiltersMenuView = ({
 			)}
 			{shown.has('raids') && (
 				<MenuSection name={i18n.t('gear_tab.gear_picker.filters.raids')} className="ui-filters-menu-section-bool-list">
-					{Sim.ALL_RAIDS.map(raid => listToggle('raids', raid, `filters-raid-${raid}`, translateRaidFilter(raid)))}
+					{raidZones.map(zone => (
+						<BooleanPicker
+							key={zone.id}
+							id={`filters-raid-${zone.id}`}
+							label={zone.name}
+							layout="inline"
+							size="xs"
+							value={!filters.hiddenRaidZoneIds.includes(zone.id)}
+							onChange={checked =>
+								onFiltersChange(next => {
+									next.hiddenRaidZoneIds = checked
+										? next.hiddenRaidZoneIds.filter(id => id != zone.id)
+										: [...next.hiddenRaidZoneIds, zone.id];
+								})
+							}
+						/>
+					))}
 				</MenuSection>
 			)}
 			{shown.has('bonus') &&
@@ -336,5 +354,14 @@ export const FiltersMenu = ({ slot, open, onOpenChange }: FiltersMenuProps) => {
 	const items = useMemo(() => sim.db.getAllItems(), [sim.db]);
 	const menu = useFiltersMenu({ filters, setFilters: next => sim.setFilters(next), items });
 
-	return <FiltersMenuView rows={filtersMenuRows(slot)} open={open} onOpenChange={onOpenChange} {...menu} itemQualities={FILTER_QUALITIES} />;
+	return (
+		<FiltersMenuView
+			rows={filtersMenuRows(slot)}
+			open={open}
+			onOpenChange={onOpenChange}
+			{...menu}
+			itemQualities={FILTER_QUALITIES}
+			raidZones={sim.db.getRaidDropZones()}
+		/>
+	);
 };

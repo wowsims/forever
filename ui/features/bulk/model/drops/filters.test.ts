@@ -71,7 +71,7 @@ describe('dropsMatchesSearch', () => {
 
 describe('DROPS_FILTER_ROWS', () => {
 	const count = (filters: DatabaseFilters) =>
-		activeFilterCount(filters, DROPS_FILTER_ROWS, { ...WARRIOR, weaponTypes: WARRIOR.weaponTypes.map(({ weaponType }) => weaponType) });
+		activeFilterCount(filters, DROPS_FILTER_ROWS, { ...WARRIOR, weaponTypes: WARRIOR.weaponTypes.map(({ weaponType }) => weaponType), raidZones: [] });
 
 	it('count nothing at the defaults, each narrowed row once, and no filter of a row the dialog leaves out', () => {
 		expect(count(dropsDefaultFilters(WARRIOR))).toBe(0);

@@ -40,7 +40,8 @@ export const DropsSetup = () => {
 	const filters = useMemo(() => stored ?? dropsDefaultFilters(playerClass), [stored, playerClass]);
 	const items = useMemo(() => list.items.map(entry => entry.item), [list]);
 	// One list holds both hands' weapons, so the menu shows one speed pair, which bounds every weapon but an off-hand-only one.
-	const filtersMenu = { ...useFiltersMenu({ filters, setFilters: next => setDropsFilters(player, next), items }), canDualWield: false };
+	// The dialog shows no raids row, so it lists no raid zones.
+	const filtersMenu = { ...useFiltersMenu({ filters, setFilters: next => setDropsFilters(player, next), items }), canDualWield: false, raidZones: [] };
 	const profession1 = usePlayerStore('profession1');
 	const profession2 = usePlayerStore('profession2');
 	const professions = useMemo(() => [profession1, profession2].filter(profession => profession !== Profession.ProfessionUnknown), [profession1, profession2]);
