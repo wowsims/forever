@@ -1,7 +1,7 @@
-# EV-0302: A server push beats an on-demand cache row for the same record
+# EV-0302: A server push written after an on-demand cache row beats it
 
-- Claim: When DBCache.bin holds a server push and an on-demand row for one record, the game shows the push's values
-  even where the on-demand row holds older ones.
+- Claim: When a server push with data comes after an on-demand row for one record in DBCache.bin, the game shows the
+  push's values.
 - Sources: in-game tooltip of Vest of the Lightless Sky (item 278509) on a level 60 Druid, from a screenshot, and the
   game's own DBCache.bin written when the game exited right after
 - Game build: 1.60.1.71427, after the 2026-12-14 raid loot hotfix, which the tooltip shows. The cache holds pushes up to 115033.
@@ -32,8 +32,11 @@ the push's values. The on-demand row gives +23 Stamina, +1.0% Critical Strike an
 ## Findings
 
 - The tooltip shows the server push's values. The on-demand row is the item from before the hotfix.
-- The synthetic id sorts above every push id, so applying records by push id alone let the stale row win.
-- With pushes applied after on-demand rows, 376 ItemSparse rows change. All are raid loot: Hyjal Summit, the Barrow
-  Deeps and Onyxia's Lair. 144 go from item level 65 to 70, 92 to 68 and 59 to 72. The rest change stats only.
+- In the game's DBCache.bin of build 71427, applying each push with data after the on-demand rows written before it
+  changes 376 ItemSparse rows:
+    - 150 go from item level 65 to 70, 92 to 68 and 61 to 72.
+    - 73 keep their item level: 56 at 65, 13 at 75 and 4 at 60.
+- Each changed item with a known source comes from Hyjal Summit, the Barrow Deeps or Onyxia's Lair. The 4 at item level 60
+  are crafted Spiritcaller pieces.
 - The three items Blizzard showed for the hotfix (Hood of Twisted Renewal, Spritewing Mantle, Dusksong Dungarees)
   match their push records too. Dusksong Dungarees gains expertise rating and item level 70.

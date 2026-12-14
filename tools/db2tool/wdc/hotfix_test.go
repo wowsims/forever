@@ -318,23 +318,32 @@ func TestLoadHotfixCachesFollowsSymlinkedRoots(t *testing.T) {
 	}
 }
 
-// A row the game cached on demand (push -1, or a synthetic id from 0x01000000 up) can hold a record's values from
-// before a server push changed them, so every real push applies after it, whatever the ids' order (EV-0302).
-func TestApplyOrderPutsServerPushesLast(t *testing.T) {
-	recs := []*HotfixEntry{
-		{PushID: 0x01043E2D, RecordID: 278509}, // on demand, the record's values from before the push
-		{PushID: 114977, RecordID: 278509},     // the server push
-		{PushID: -1, RecordID: 278509},
-		{PushID: 115033, RecordID: 1},
-		{PushID: 0x01000000, RecordID: 2},
+// An on-demand row applies after its record's pushes written before it and before those written after it.
+func TestApplyOrderFollowsFileOrderAroundPushes(t *testing.T) {
+	const onDemand = 0x01000005
+	h, err := parseHotfix(xfthFile(9, 1,
+		xfthEntry(onDemand, 1, 7, 1, []byte{1}), // record 7: fetched, then changed by a later push
+		xfthEntry(200, 1, 7, 1, []byte{2}),
+		xfthEntry(100, 1, 8, 3, nil), // record 8: invalidated, then fetched again
+		xfthEntry(onDemand, 1, 8, 1, []byte{3}),
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var recs []*HotfixEntry
+	for i := range h.records {
+		recs = append(recs, &h.records[i])
 	}
 	applyOrder(recs)
-	var got []int32
+	last := map[int32]byte{}
 	for _, r := range recs {
-		got = append(got, r.PushID)
+		if r.IsValid {
+			last[r.RecordID] = r.Data[0]
+		} else {
+			last[r.RecordID] = 0
+		}
 	}
-	want := []int32{-1, 0x01000000, 0x01043E2D, 114977, 115033}
-	if !slices.Equal(got, want) {
-		t.Errorf("apply order %v, want %v", got, want)
+	if last[7] != 2 || last[8] != 3 {
+		t.Errorf("last record applied: 7 has data %d, want 2 (the push), 8 has data %d, want 3 (the fetch)", last[7], last[8])
 	}
 }

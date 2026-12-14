@@ -283,11 +283,9 @@ func SStrHash(s string) uint32 {
 }
 
 // ApplyHotfixes overlays this reader's records for table t onto decoded in
-// place. Records apply in applyOrder: on-demand rows, then server pushes,
-// each by ascending PushId (file/combine insertion order preserved within a
-// PushId). An Add
-// (IsValid && DataSize > 0) replaces or inserts the whole row decoded from
-// the blob. Otherwise, if shouldDelete, the row is deleted. Rows come back
+// place. Records apply in applyOrder. An Add (IsValid && DataSize > 0)
+// replaces or inserts the whole row decoded from the blob. Otherwise, if
+// shouldDelete, the row is deleted. Rows come back
 // out in ascending-ID order, the order the sqlite inserts expect. If version
 // does not list the reader's build, a reader of another build applies nothing
 // and reports layoutSkipped if it holds records for t. The applied result
@@ -361,15 +359,30 @@ func (h *HotfixReader) ApplyHotfixes(t *Table, def dbd.DBDefinition, version dbd
 // on demand.
 func (e *HotfixEntry) serverPush() bool { return e.PushID > 0 && e.PushID < 0x01000000 }
 
-// On-demand rows first, then server pushes, each by ascending push id. A record can be in a cache both ways, and its
-// on-demand row can hold the values from before the push (EV-0302). The sort is stable, so records of one push keep
-// their file order.
+// Server pushes by ascending push id, records of one push in file order. An on-demand row applies after the pushes of
+// its record that come before it in file order and before those after it. A push after the row is newer (EV-0302), and
+// a row fetched after a push that invalidated the record holds what that push left. recs must be in file order.
 func applyOrder(recs []*HotfixEntry) {
-	sort.SliceStable(recs, func(i, j int) bool {
-		if a, b := recs[i].serverPush(), recs[j].serverPush(); a != b {
-			return b
+	type key struct {
+		push     int32
+		onDemand bool
+	}
+	keys := make(map[*HotfixEntry]key, len(recs))
+	pushed := make(map[int32]int32)
+	for _, r := range recs {
+		if r.serverPush() {
+			keys[r] = key{push: r.PushID}
+			pushed[r.RecordID] = max(pushed[r.RecordID], r.PushID)
+		} else {
+			keys[r] = key{push: pushed[r.RecordID], onDemand: true}
 		}
-		return recs[i].PushID < recs[j].PushID
+	}
+	sort.SliceStable(recs, func(i, j int) bool {
+		a, b := keys[recs[i]], keys[recs[j]]
+		if a.push != b.push {
+			return a.push < b.push
+		}
+		return !a.onDemand && b.onDemand
 	})
 }
 

@@ -190,8 +190,9 @@ The one date a cache gives is the `created` time of the file on raidbots. Raidbo
 back. The first stamps in `item_first_seen.json` are such sightings (#913).
 
 A record can be in a cache twice: as a server push and as an on-demand row. The on-demand row can hold the record from
-before the push changed it. So `db2tool` applies every on-demand row first and the server pushes after them, each in
-push order (`applyOrder` in `tools/db2tool/wdc/hotfix.go`). The game shows the push's values (EV-0302).
+before a push written after it. It can also hold the record the game fetched again after a push that left no data. So
+`db2tool` applies an on-demand row after its record's pushes written before it and before those written after it
+(`applyOrder` in `tools/db2tool/wdc/hotfix.go`). The game shows the later push's values (EV-0302).
 
 A hotfix file need not hold every record up to its highest push, and two files at one push can differ. So a group's
 `Hotfixes` stamp does not prove it took them all. The classes stamped 113904 lacked Wild Growth's coefficient from push
