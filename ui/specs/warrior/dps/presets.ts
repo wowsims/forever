@@ -170,9 +170,9 @@ export const PreBiSFury2HEpWeights = PresetUtils.makePresetEpWeights(
 	),
 );
 
-// The rotations have no Autocast Other Cooldowns, so an on-use trinket fires only from the "CD: Trinkets" group.
-// Blackhand's Breadth has no self buff for Multiple CD Usages, so its two lines there time the end of the fight with
-// Remaining Time and, with Recklessness on, keep the mark from running under it.
+// An on-use item the rotations do not name goes through Autocast Other Cooldowns as soon as it is ready.
+// Blackhand's Breadth has no self buff for Multiple CD Usages, so its two lines in the "CD: Trinkets" group time the end
+// of the fight with Remaining Time and, with Recklessness on, keep the mark from running under it.
 export const FURY_DEFAULT_ROTATION = PresetUtils.makePresetAPLRotation('Fury', DefaultFuryApl);
 // The Fury rotation with a two-hander's thresholds.
 export const FURY_2H_ROTATION = PresetUtils.makePresetAPLRotation('Fury 2H', DefaultFury2HApl);

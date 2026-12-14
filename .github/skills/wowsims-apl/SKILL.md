@@ -236,8 +236,8 @@ The branches were for another race's racial or an untaken talent.
   slot (`Resource Potion: Rage`, `Offensive Potion: Rage`). So a rage potion picked as the offensive potion follows the
   Resource Potion line's rage check. An offensive potion beside a rage potion in another slot still aligns with the
   cooldowns.
-- **A warrior explosive the Engineering group does not list never goes.** An explosive is a major cooldown, the
-  Protection preset hides Autocast Other Cooldowns and the Fury and Arms presets have none. Autocast throws it just
+- **A warrior explosive the Engineering group does not list goes through Autocast Other Cooldowns.** An explosive is
+  a major cooldown, and every warrior preset runs Autocast Other Cooldowns. Autocast throws it just
   after a GCD starts (`getFirstReadyMCD` in `sim/core/major_cooldown.go`). A Cast Spell line throws it at a GCD-ready
   look (§Timing). So the line's hardcast holds back the next ability.
 - **Cast All Stat Buff Cooldowns casts only a major cooldown whose `BuffAura` raises one of its stats**
