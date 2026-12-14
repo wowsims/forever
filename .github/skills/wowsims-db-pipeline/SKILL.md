@@ -127,19 +127,20 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   reward (quest 7862 rewards 270225). `QuestRewardLinks` (`tools/database/overrides/quest_reward_links.go`) maps an item
   to those quests, one line per item with its name. `parseQuestieData` adds them to the reward quests of the item's
   row. So each quest's name, side, zone and classes come from its QuestieDB row as for QuestieDB's own links.
-  `-gen=questie` stops on an entry whose item or quest QuestieDB has no row for. It stops on a link QuestieDB already
-  has as well. So an entry goes once a QuestieDB release holds it. Season of Discovery items stay out: the quests listed
-  for them are Season of Discovery's and not observed in Forever. After adding an entry, run `-gen=questie` before
-  `-gen=db`.
+  `UnlistedQuests` in the same file names a quest QuestieDB has no row for (96422), and its source shows no zone or
+  side. `-gen=questie` stops on an entry whose item QuestieDB has no row for, or whose quest is in neither. It also
+  stops on a link or an `UnlistedQuests` quest QuestieDB already has. So an entry goes once a QuestieDB release holds
+  it. Season of Discovery items stay out: the quests listed for them are Season of Discovery's and not observed in
+  Forever. After adding an entry, run `-gen=questie` before `-gen=db`.
 - **Raid loot neither the game files nor AtlasLoot lists is a hand-kept table.** The game files hold no loot tables
   (`JournalEncounterItem` is empty), and QuestieDB has no Forever raid drops. `RaidBossDrops`
   (`tools/database/overrides/raid_boss_drops.go`) lists each boss's NPC, name, zone and items, one line per item with
   its name. An encounter whose loot comes from a group (Council of Thorns) and a raid's trash have no NPC and show their
   name. `AddRaidBossDrops` adds them to the AtlasLoot drops before `pruneAtlasLootDrops`, so they take the raid's
-  difficulty and stand in for QuestieDB's drops. If `-gen=db` stops on an item AtlasLoot already lists a drop for,
-  remove that item's entry. When the table gets a raid that phase 1 opens, add its map to `raids` in
-  `tools/database/item_phases.go`. Otherwise the raid's drops the first import held read Unknown, and so does every
-  craft or quest that needs one of its drops.
+  difficulty and stand in for QuestieDB's drops. An enchant's formula can be listed too. If `-gen=db` stops on an item
+  AtlasLoot already lists a drop for, remove that item's entry. When the table gets a raid that phase 1 opens, add its
+  map to `raids` in `tools/database/item_phases.go`. Otherwise the raid's drops the first import held read Unknown, and
+  so does every craft or quest that needs one of its drops.
 - **An instance Forever does not open loses its drops after the phases.** `DropZonesNotInForever`
   (`tools/database/raid_boss_drops.go`) lists them, Molten Core so far. Their AtlasLoot and QuestieDB drops reach
   `InferPhases`, so an item or craft only they give stays Unknown. `RemoveDropsNotInForever` then takes them off every

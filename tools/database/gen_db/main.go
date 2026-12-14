@@ -234,9 +234,17 @@ func main() {
 			db.MergeItem(atlaslootItem)
 		}
 	}
+	// An enchant's formula is no item of the database.
+	enchantItems := map[int32]bool{}
+	for key, enchant := range db.Enchants {
+		enchantItems[enchant.ItemId] = true
+		for _, id := range enchantRecipes[key] {
+			enchantItems[int32(id)] = true
+		}
+	}
 	for _, boss := range overrides.RaidBossDrops {
 		for _, id := range boss.Items {
-			if db.Items[id] == nil {
+			if db.Items[id] == nil && !enchantItems[id] {
 				log.Fatalf("overrides.RaidBossDrops: the database holds no item %d, listed under %s in zone %d", id, boss.Name, boss.Zone)
 			}
 		}

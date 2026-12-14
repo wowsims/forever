@@ -1,52 +1,75 @@
-# EV-0292: Deathbringer's Shadow Bolt rate with a 2.90-second main hand
+# EV-0292: Deathbringer's Shadow Bolt rate
 
-- Claim: Deathbringer (17068) produced 480 Shadow Bolt outcomes per 4,974 candidate main-hand hits that left the target alive, equivalent to 1.99659 base PPM.
-- Sources: Two local advanced combat logs from one level 60 dual-wield Fury warrior on the China PvP realms.
-- Game build: 1.60.1.71346, confirmed by local launcher records. Both runs took place after the 2026-12-09 22:26 UTC
-  hotfix push 114916. The exact server push and whether the player relogged after it were not recorded.
-- Date: 2026-12-10 and 2026-12-11, UTC+8.
-- Pull request: #1531.
-
-## Count
-
-| Sample                       | Shadow Bolt hits | Shadow Bolt misses | All candidate hits | Direct killing blows | Candidate hits leaving the target alive | Outcomes per surviving hit | Base PPM |
-| ---------------------------- | ---------------: | -----------------: | -----------------: | -------------------: | --------------------------------------: | -------------------------: | -------: |
-| Barrow Deeps, December 11    |              287 |                  6 |              3,201 |                   31 |                                   3,170 |                      9.24% |  1.91232 |
-| Blackrock Spire, December 10 |              187 |                  0 |              1,862 |                   58 |                                   1,804 |                     10.37% |  2.14466 |
-| Both                         |              474 |                  6 |              5,063 |                   89 |                                   4,974 |                      9.65% |  1.99659 |
+- Claim: Deathbringer (item 17068) casts Shadow Bolt (1305398) at 2 procs per minute, priced on the weapon base speed
+  (2.9) of each hit that rolls it, with every bolt outcome a proc, a miss included, observed on 78 wearers of four
+  classes.
+- Sources: Warcraft Logs (forever.warcraftlogs.com, the raids of zones 3001 to 3003), 144 reports with a wearer from
+  2026-11-24 01:00 UTC on, all of them raids, in the EU, the US, Korea and Taiwan; the ten with the most procs are
+  Vxqr7Zw8dR9mH6Xk, yp2acd37PCLjkMrB, Aa129f7QwzVWLMHm, K8RQDqC9xwk1yJBT, NGKCtjYMcmBw3xH9, VH3W7m1vxtD69X2K,
+  j1yf3FGJTMgAZ2kv, 1jB8QqmLxgwR3fyv, 4v7yA3DrLPhBbjzR and 8LC7cPxDH9B3fbQK
+- Game build: 1.60.1.71346 in every report, from 2026-12-10 to 2026-12-14, so every proc is after hotfix push 114916
+  (2026-12-09 22:26 UTC); the hotfix each player ran is not recorded
+- Date: 2026-12-10 to 2026-12-14
+- Pull request: #1573
 
 ## Method
 
-Count the wearer's events against creature targets. Count each `SPELL_DAMAGE` or `SPELL_MISSED` for Shadow Bolt (1305398) as one proc outcome. Keep separate outcomes with the same timestamp. Count each enemy's landed hit for a multi-target attack.
+The count is EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports, run on the axe with these additions:
 
-Count `SWING_DAMAGE` for white hits and `SPELL_DAMAGE` for the abilities below. Skip the duplicate `SWING_DAMAGE_LANDED`, off-hand Whirlwind (462891), other damage procs, periodic damage and missed attacks. Remove attacks with non-negative overkill from the opportunities. Keep a Shadow Bolt that deals the killing blow itself. Each run had one such bolt.
+- Count every Shadow Bolt (1305398) line of the wearer as one proc, whatever its outcome: a hit, a crit, a partial
+  resist, a miss or an immune target.
+- Split Whirlwind by spell id: 1680 rolls the main hand and 462891 the off hand. About 14% of off-hand lines log 1 to
+  4 ms off the main-hand line, so grouping the two hands' hits by millisecond miscounts the rolls.
+- In place of the missile rule, leave out only the killed target's procs, from 20 ms before the kill to 50 ms after.
+  Leave out a two-roll ability's procs on its own target up to 800 ms after it. Keep the hits. A killing hit's bolt
+  logs on the dead target 2 times in 2,221 kills.
+- Credit each proc on [-20, 693], the window read at 1,000 ms isolation.
 
-| Candidate hit                | Spell ID | Barrow Deeps before removing killing blows | Blackrock Spire before removing killing blows |
-| ---------------------------- | -------: | -----------------------------------------: | --------------------------------------------: |
-| Inferred main-hand white hit |          |                                        796 |                                           479 |
-| Main-hand Whirlwind          |     1680 |                                        593 |                                           496 |
-| Windfury Totem hit           |    10610 |                                        428 |                                           120 |
-| Cleave                       |    20569 |                                        355 |                                           331 |
-| Bloodthirst                  |    23894 |                                        318 |                                           171 |
-| Heroic Strike                |    11567 |                                        276 |                                            38 |
-| Execute                      |    20647 |                                        233 |                                           129 |
-| Overpower                    |    11585 |                                        140 |                                            51 |
-| Hamstring                    |     7373 |                                         41 |                                            17 |
-| Victory Rush                 |   402927 |                                         15 |                                            24 |
-| Pummel                       |     6554 |                                          6 |                                             6 |
+## Rate
 
-Landed white hits in these logs have no hand flag. Divide the swing's base damage by the source attack power in its advanced block. Count the swing for the main hand if the ratio exceeds 0.16. With the event name at column zero, those fields are columns 29 and 13. In Barrow Deeps, all 160 white hits within 0.30 seconds of Heroic Strike or Cleave landing fell below the cutoff. Both abilities replace a main-hand swing.
+| Read                | Wearers |  Procs | Rolling hits | PPM [95%]                      |
+| ------------------- | ------: | -----: | -----------: | ------------------------------ |
+| All hits (Rate)     |      78 | 20,176 |      210,951 | 1.979 [1.950, 2.008]           |
+| Without the paladin |      77 | 19,786 |      207,138 | 1.976 [1.948, 2.005]           |
+| Rogues              |      32 |  8,502 |       86,363 | 2.037 [1.998, 2.079]           |
+| Warriors            |      37 | 10,039 |      106,487 | 1.951 [1.913, 1.987]           |
+| Hunters             |       8 |  1,245 |       14,289 | 1.803 [1.730, 1.894]           |
+| The paladin         |       1 |    390 |        3,813 | 2.116 [1.911, 2.337] (Poisson) |
 
-Use the 57 Barrow Deeps segments in the combat review: 11 boss attempts and 46 trash fights. The selection excludes a 4.473-second reset. Combat time totals 4,029.739 seconds. All 12 boss-start gear snapshots, including the reset, show Deathbringer and the 2.80-second Persuader (22384) in the off hand.
-
-For Blackrock Spire, count from zone entry at 18:18:51 to zone exit at 19:30:21. All nine boss-start snapshots show the same weapons. The first and last snapshots are at 18:26:29 and 19:27:05. Use the snapshot-to-snapshot subset below only as a check on this run.
+| Lone unit        | Window     | Wearers | Procs | Units | PPM [95%]            |
+| ---------------- | ---------- | ------: | ----: | ----: | -------------------- |
+| Specials         | [-20, 693] |      74 |   328 | 3,546 | 1.914 [1.747, 2.076] |
+| Dual-wield white | [-20, 693] |      71 |   179 | 1,956 | 1.893 [1.615, 2.215] |
+| One-hand white   | [-20, 693] |       7 |    19 |   360 | 1.092 [0.472, 1.630] |
 
 ## Findings
 
-- Deathbringer: Multiply the pooled outcome fraction by 60 / 2.90. The fit is 1.99659 base PPM, or **2.00** rounded to the nearest 0.05.
-- Direct killing blows: Keeping all 5,063 candidates gives 1.96149 base PPM. One PPM predicts 240 outcomes over 4,974 surviving hits. Two PPM predicts 481.
-- Sampling uncertainty: The pooled 95% Wilson interval is 8.86% to 10.50% per surviving hit, or 1.83 to 2.17 base PPM. It treats hits as independent. In Barrow Deeps, resampling whole fights within boss and trash groups gives 1.70 to 2.15 base PPM (20,000 bootstrap samples).
-- Hand assignment: Moving the cutoff from 0.15 to 0.17 gives 3,190 to 3,161 surviving candidates in Barrow Deeps and 1,818 to 1,794 in Blackrock Spire.
-- Gear changes: The logs record equipment at boss starts. The interval between Blackrock Spire's first and last snapshots gives 151 outcomes per 1,512 surviving candidates, or 2.07 base PPM.
-- Trigger rules: The count includes Windfury Totem hits and attacks during haste buffs. The logs do not link each bolt to its triggering hit. They cannot settle each ability's eligibility or isolate an unhasted white-swing rate.
-- Scope: Both runs involve one warrior and one main-hand weapon speed. A fixed per-hit chance gives the same fit at that speed. Other classes and off-hand use remain untested.
+- Deathbringer: all hits read 1.979 [1.950, 2.008], which rounds to 2.0. The read sits 0.004 over the 1.975 edge.
+- Reruns: under other rules the read crosses that edge. With Whirlwind's hits grouped by millisecond and procs dropped
+  on every target near a kill, the read is 1.958 [1.927, 1.987] on 76 wearers. With Whirlwind
+  grouped and hits dropped with their procs, the read is 1.967 [1.938, 1.996]. With the 800 ms before each kill also
+  left out, it is 1.970 [1.941, 1.998].
+- Rounding: the rate stays 2.0 because splitting Whirlwind by spell id and allowing for bolts lost to deaths both raise
+  the read. The 800 ms before a kill reads 1.26 PPM, so bolts are lost with dying targets.
+- Swap drop: before it, the read is 1.969, which rounds to 1.95. The drop takes out 16.1 active minutes, 0.5% of the
+  hits, in 2 runs.
+- Credit window: Shadow Bolt is a missile. Its median delay after a lone hit is 205 ms. Read off lone hits, the window
+  is [-20, 474] at 500 ms isolation and [-20, 693] at 1,000 ms.
+- Status: the rate is observed because the window ends past 400 ms. 78 wearers of four classes give it, and the
+  interval lies within 2% of the read.
+- Lone units: the specials overlap all hits only on the 693 ms window. On the 474 ms window the specials read 1.78
+  to 1.79 and dual-wield white 1.60. On a forced 400 ms window the specials read 1.670 [1.573, 1.761] on 811 procs.
+  Those windows cut off the bolt's flight, and 3,391 procs have no rolling hit within 400 ms.
+- One-hand white: 19 procs, under the 50 a lone check needs.
+- Bolt outcomes: of the wearers' 29,079 Shadow Bolt lines, 1,108 miss, 4 meet an immune target and 18 are partly
+  resisted.
+- Rogues and warriors: their reads are apart, 2.037 against 1.951. With Whirlwind's hits grouped by millisecond the gap
+  reads 2.04 against 1.90. The cause is not settled, and the pooled rate follows the class mix.
+- Blade Flurry: its 510 lone hits bring no proc where about 48 were due, so it does not explain the class gap.
+- Bosses and trash: trash reads 2.00 and bosses 1.95, and the class gap holds in both. Bolts lost to deaths do not
+  explain it.
+- Hunters: without them the rate reads about 1.99.
+- The paladin: one wearer, counted from 2026-11-25 01:15 UTC, reads 2.116 [1.911, 2.337] on 390 procs. That overlaps
+  the other classes' 1.976 [1.948, 2.005], so the paladin is in.
+- Wearers: 37 warriors in 70 runs, 32 rogues in 60, 8 hunters in 10 and 1 paladin in 4, so 144 runs in 144 reports.
+  141 runs hold the axe in the main hand and 3 in the off hand.

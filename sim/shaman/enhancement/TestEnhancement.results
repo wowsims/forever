@@ -2082,9 +2082,9 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-Treant'sBane-18538"
  value: {
-  dps: 1048.11609
-  tps: 765.61194
-  dtps: 7.41458
+  dps: 1050.17108
+  tps: 767.01572
+  dtps: 7.37518
   hps: 27.31444
  }
 }
