@@ -317,3 +317,24 @@ func TestLoadHotfixCachesFollowsSymlinkedRoots(t *testing.T) {
 		}
 	}
 }
+
+// A row the game cached on demand (push -1, or a synthetic id from 0x01000000 up) can hold a record's values from
+// before a server push changed them, so every real push applies after it, whatever the ids' order (EV-0302).
+func TestApplyOrderPutsServerPushesLast(t *testing.T) {
+	recs := []*HotfixEntry{
+		{PushID: 0x01043E2D, RecordID: 278509}, // on demand, the record's values from before the push
+		{PushID: 114977, RecordID: 278509},     // the server push
+		{PushID: -1, RecordID: 278509},
+		{PushID: 115033, RecordID: 1},
+		{PushID: 0x01000000, RecordID: 2},
+	}
+	applyOrder(recs)
+	var got []int32
+	for _, r := range recs {
+		got = append(got, r.PushID)
+	}
+	want := []int32{-1, 0x01000000, 0x01043E2D, 114977, 115033}
+	if !slices.Equal(got, want) {
+		t.Errorf("apply order %v, want %v", got, want)
+	}
+}

@@ -158,8 +158,8 @@ func (h *HotfixReader) Combine(other *HotfixReader) {
 func (h *HotfixReader) HighestPush() int32 {
 	var highest int32
 	for i := range h.records {
-		if push := h.records[i].PushID; push > 0 && push < 0x01000000 {
-			highest = max(highest, push)
+		if h.records[i].serverPush() {
+			highest = max(highest, h.records[i].PushID)
 		}
 	}
 	return highest
@@ -283,8 +283,9 @@ func SStrHash(s string) uint32 {
 }
 
 // ApplyHotfixes overlays this reader's records for table t onto decoded in
-// place. Records apply in a stable ascending-PushId sort (file/combine
-// insertion order preserved within a PushId). An Add
+// place. Records apply in applyOrder: on-demand rows, then server pushes,
+// each by ascending PushId (file/combine insertion order preserved within a
+// PushId). An Add
 // (IsValid && DataSize > 0) replaces or inserts the whole row decoded from
 // the blob. Otherwise, if shouldDelete, the row is deleted. Rows come back
 // out in ascending-ID order, the order the sqlite inserts expect. If version
@@ -310,7 +311,7 @@ func (h *HotfixReader) ApplyHotfixes(t *Table, def dbd.DBDefinition, version dbd
 		return false, false, err
 	}
 
-	sort.SliceStable(recs, func(i, j int) bool { return recs[i].PushID < recs[j].PushID })
+	applyOrder(recs)
 
 	// The shouldDelete carve-out only affects TactKey (0xDF2F53CF) and
 	// BroadcastText (0x021826BB), neither of which is in Tables[].
@@ -354,6 +355,22 @@ func (h *HotfixReader) ApplyHotfixes(t *Table, def dbd.DBDefinition, version dbd
 	}
 	decoded.Rows = rows
 	return true, false, nil
+}
+
+// A push id above 0 and under 0x01000000. Push -1 and the synthetic ids from 0x01000000 up mark rows the game cached
+// on demand.
+func (e *HotfixEntry) serverPush() bool { return e.PushID > 0 && e.PushID < 0x01000000 }
+
+// On-demand rows first, then server pushes, each by ascending push id. A record can be in a cache both ways, and its
+// on-demand row can hold the values from before the push (EV-0302). The sort is stable, so records of one push keep
+// their file order.
+func applyOrder(recs []*HotfixEntry) {
+	sort.SliceStable(recs, func(i, j int) bool {
+		if a, b := recs[i].serverPush(), recs[j].serverPush(); a != b {
+			return b
+		}
+		return recs[i].PushID < recs[j].PushID
+	})
 }
 
 // decodeHotfixRow decodes one hotfix data blob. Hotfix blobs are NOT
