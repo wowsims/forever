@@ -1900,6 +1900,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-Quel'Serrar-18348"
+ value: {
+  dps: 573.23311
+  tps: 500.91214
+  dtps: 2.94371
+  hps: 44.36056
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-Ragehammer-10626"
  value: {
   dps: 543.90834
