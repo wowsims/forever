@@ -143,7 +143,7 @@ from the pull. It uses the item on its cooldown otherwise.
 
 Every builder reads an item's cooldowns the same way (`consumableCooldownsOf`). It takes the item row's own
 cooldown and the category it shares. Where the item row states -1 or no category, it takes the spell row's.
-`consumableCast` puts them on the spell a builder registers. A stat consumable that is up from the pull
+`ConsumableCast` puts them on the spell a builder registers. A stat consumable that is up from the pull
 registers no spell and no cooldown. Which consumables stack is their
 [exclusive group](#exclusive-groups), and for the elixirs and scrolls which stats they grant.
 

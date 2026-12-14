@@ -530,7 +530,7 @@ type PseudoStats struct {
 	RangedSpeedMultiplier float64
 	RangedHasteMultiplier float64
 	AttackSpeedMultiplier float64 // Used for real haste effects that modify resoruce regen and are used for RPPM effects
-	WeaponSpeedMultiplier float64 // Faster, lighter melee swings (Seal of the Crusader, Juju Flurry): the weapon damage helpers and weapon speed procs divide by it
+	WeaponSpeedMultiplier float64 // Faster, lighter melee swings (Seal of the Crusader, Juju Flurry): the melee weapon damage helpers and NewWeaponSpeedPPMManager divide by it
 
 	FiveSecondRuleRefreshTime time.Duration // last time a spell was cast
 	SpiritRegenRateCasting    float64       // percentage of spirit regen allowed during casting

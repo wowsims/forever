@@ -682,10 +682,12 @@ func (unit *Unit) MultiplyMeleeSpeed(sim *Simulation, amount float64) {
 
 // For an attack speed aura that swings the weapon as a faster, lighter one: the swings speed up as
 // melee speed does, and WeaponSpeedMultiplier holds the factor that the melee weapon damage helpers and
-// the procs on the weapon's speed divide by.
+// NewWeaponSpeedPPMManager divide by. A pet that takes its owner's melee speed takes neither.
 func (unit *Unit) MultiplyWeaponSpeed(sim *Simulation, amount float64) {
 	unit.PseudoStats.WeaponSpeedMultiplier *= amount
-	unit.MultiplyMeleeSpeed(sim, amount)
+	unit.PseudoStats.MeleeSpeedMultiplier *= amount
+	unit.updateMeleeAttackSpeed()
+	unit.AutoAttacks.UpdateSwingTimers(sim)
 }
 
 func (unit *Unit) updateRangedAttackSpeed() {

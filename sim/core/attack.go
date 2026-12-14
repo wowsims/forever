@@ -166,10 +166,14 @@ func (weapon *Weapon) CalculateNormalizedWeaponDamage(sim *Simulation, attackPow
 	return weapon.BaseDamage(sim) + (weapon.NormalizedSwingSpeed*attackPower)/weapon.AttackPowerPerDPS
 }
 
-// The melee weapon damage helpers below deal each swing and strike of a weapon WeaponSpeedMultiplier makes
-// faster at its lighter damage, attack power share included (EV-0062, EV-0273).
+// WeaponSpeedMultiplier's faster swings are lighter, so the melee weapon damage helpers below divide by it,
+// attack power share included (EV-0062, EV-0273).
+// TODO: a flat Physical damage bonus is added after the cut and stays whole. Not measured.
 func (unit *Unit) MHWeaponDamage(sim *Simulation, attackPower float64) float64 {
 	return unit.AutoAttacks.mh.CalculateWeaponDamage(sim, attackPower) / unit.PseudoStats.WeaponSpeedMultiplier
+}
+func (unit *Unit) MHAverageWeaponDamage(attackPower float64) float64 {
+	return unit.AutoAttacks.mh.CalculateAverageWeaponDamage(attackPower) / unit.PseudoStats.WeaponSpeedMultiplier
 }
 func (unit *Unit) MHNormalizedWeaponDamage(sim *Simulation, attackPower float64) float64 {
 	return unit.AutoAttacks.mh.CalculateNormalizedWeaponDamage(sim, attackPower) / unit.PseudoStats.WeaponSpeedMultiplier
@@ -625,7 +629,7 @@ func (unit *Unit) EnableAutoAttacks(agent Agent, options AutoAttackOptions) {
 		},
 
 		ExpectedInitialDamage: func(sim *Simulation, target *Unit, spell *Spell, _ bool) *SpellResult {
-			baseDamage := spell.Unit.AutoAttacks.MH().CalculateAverageWeaponDamage(spell.MeleeAttackPower(target)) / spell.Unit.PseudoStats.WeaponSpeedMultiplier
+			baseDamage := spell.Unit.MHAverageWeaponDamage(spell.MeleeAttackPower(target))
 			return spell.CalcDamage(sim, target, baseDamage, spell.OutcomeExpectedMeleeWhite)
 		},
 	}

@@ -42,7 +42,6 @@ func (paladin *Paladin) registerSealOfTheCrusader(_ int32, rank *spelldata.Spell
 
 	// The high end of the attack power, which is the number the game shows where the two differ.
 	attackPower := rank.Effect(dbcenums.A_MOD_ATTACK_POWER, 0).Max() + paladin.sealOfTheCrusaderBonusAttackPower
-	speed := 1 + rank.Effect(dbcenums.A_MOD_ATTACKSPEED, 0).Percent()
 
 	aura := paladin.makeSealExclusive(paladin.RegisterAura(core.Aura{
 		Label:    rank.RankedLabel(&paladin.Unit),
@@ -50,7 +49,7 @@ func (paladin *Paladin) registerSealOfTheCrusader(_ int32, rank *spelldata.Spell
 		Duration: sealDuration,
 	}).
 		AttachStatBuff(stats.AttackPower, attackPower).
-		AttachMultiplyWeaponSpeed(speed))
+		AttachMultiplyWeaponSpeed(1 + rank.Effect(dbcenums.A_MOD_ATTACKSPEED, 0).Percent()))
 
 	paladin.registerSealSpell(&sealConfig{
 		rank:      rank,

@@ -1,6 +1,7 @@
 package forever
 
 import (
+	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
@@ -13,7 +14,8 @@ import (
 //
 // The aura is Seal of the Crusader's (A_MOD_ATTACKSPEED), so each swing and strike deals less by the
 // same factor, which the tooltip leaves out (EV-0062, EV-0273).
-// TODO: measured on the seal alone. Check Juju Flurry's white hits, specials and ranged attacks in game.
+// TODO: measured on the seal alone. Check Juju Flurry's white hits, specials, ranged attacks, rage, weapon
+// imbues and the hunter's pet in game.
 func init() {
 	const itemID int32 = 12450
 	core.NewConsumableEffect(itemID, func(agent core.Agent) {
@@ -30,12 +32,7 @@ func init() {
 		config := spelldata.SpellConfig(&character.Unit, row)
 		config.ActionID = actionID
 		config.Flags |= core.SpellFlagNoOnCastComplete
-		// The spell states only the cooldown of its category. The item has the longer one of its own.
-		config.Cast.SharedCD = config.Cast.CD
-		config.Cast.CD = core.Cooldown{
-			Timer:    character.NewTimer(),
-			Duration: core.DurationFromMillis(onUse.GetOnUse().CooldownMs),
-		}
+		config.Cast = shared.ConsumableCast(character, onUse, row)
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
 			aura.Activate(sim)
 		}
