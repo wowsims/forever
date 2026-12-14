@@ -1209,8 +1209,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-HammeroftheNorthernWind-810"
  value: {
-  dps: 972.13014
-  tps: 690.2124
+  dps: 972.04786
+  tps: 690.15398
   hps: 56.15389
  }
 }
@@ -1249,8 +1249,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Hedgecutter-18498"
  value: {
-  dps: 958.13607
-  tps: 680.27661
+  dps: 958.56873
+  tps: 680.5838
   hps: 57.96694
  }
 }
@@ -1529,8 +1529,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-MasterworkStormhammer-12794"
  value: {
-  dps: 958.24639
-  tps: 680.35494
+  dps: 958.54088
+  tps: 680.56402
   hps: 61.62694
  }
 }
@@ -2308,6 +2308,14 @@ dps_results: {
   dps: 830.57029
   tps: 589.7049
   hps: 56.74694
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-Windreaper-15853"
+ value: {
+  dps: 967.07505
+  tps: 686.62328
+  hps: 54.23917
  }
 }
 dps_results: {

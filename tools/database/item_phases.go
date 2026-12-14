@@ -58,10 +58,6 @@ var unknownEnchantSpells = map[int32]bool{
 	1213613: true, // Enchant Chest - Living Stats.
 	1217189: true, // Enchant Bracer - Spell Power.
 	1217203: true, // Enchant Bracer - Agility.
-	1219577: true, // Enchant Off-Hand - Superior Intellect.
-	1219578: true, // Enchant Off-Hand - Excellent Spirit.
-	1219581: true, // Enchant Shield - Excellent Stamina.
-	1220596: true, // Enchant Shield - Critical Strike.
 	1231124: true, // Enchant Weapon - Grand Crusader.
 	1231152: true, // Enchant 2H Weapon - Grand Arcanist.
 	1231163: true, // Enchant Weapon - Grand Sorcerer.

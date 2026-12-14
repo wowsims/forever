@@ -1229,8 +1229,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-HammeroftheNorthernWind-810"
  value: {
-  dps: 466.47875
-  tps: 1642.90554
+  dps: 466.72596
+  tps: 1643.43704
   dtps: 296.2523
   hps: 151.9194
  }
@@ -1652,8 +1652,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-MasterworkStormhammer-12794"
  value: {
-  dps: 467.09067
-  tps: 1648.27583
+  dps: 467.21873
+  tps: 1648.55115
   dtps: 296.2523
   hps: 151.9194
  }

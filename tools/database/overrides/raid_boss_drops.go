@@ -1,7 +1,7 @@
 package overrides
 
 // The loot of a raid boss, or of a raid's trash, the game files and AtlasLoot do not list. An encounter whose loot comes
-// from a group, and trash, have no NPC and show their name.
+// from a group, trash, and Multiple NPCs, for a drop whose NPCs are not known, have no NPC and show their name.
 type BossLoot struct {
 	Npc   int32
 	Name  string
@@ -372,6 +372,20 @@ var RaidBossDrops = []BossLoot{
 			279517, // Frost Giant Belt
 			279518, // Nordrassil's Ward
 			279519, // Gift of Cenarius
+		},
+	},
+	{
+		Name: "Multiple NPCs",
+		Zone: barrowDeeps,
+		Items: []int32{
+			18259, // Formula: Enchant Weapon - Spell Power
+		},
+	},
+	{
+		Name: "Multiple NPCs",
+		Zone: hyjalSummit,
+		Items: []int32{
+			18259, // Formula: Enchant Weapon - Spell Power
 		},
 	},
 	{
