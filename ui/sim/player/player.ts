@@ -279,6 +279,7 @@ export interface SpecConfigData<SpecType extends Spec> extends PlayerConfig<Spec
 	epStats: Array<Stat>;
 	epPseudoStats?: Array<PseudoStat>;
 	consumableStats?: Array<Stat>;
+	consumablesAtAnyLevel?: ReadonlyArray<number>;
 	// Per-spec override for the default EP ratios. It must be exactly numEpRatios long.
 	epRatios?: Array<number>;
 	displayStats?: Array<UnitStat>;

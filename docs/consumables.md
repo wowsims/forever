@@ -596,7 +596,8 @@ A picker offers a consumable when all of these hold (`offeredTo` in
 - the class, profession and race the game files allow it (`consumableAllowed`: `class_allowlist`,
   `required_profession` at `req_prof_rank`, `race_allowlist`, the last read from
   `ItemSparse.AllowableRace` by the generator).
-- its required level reaches the filter's minimum for its type.
+- its required level reaches the filter's minimum for its type, or the spec's `consumablesAtAnyLevel` names it. Both
+  shaman DPS specs name Elixir of Fire Power 6373, the only fire damage elixir, whose level is below the default minimum.
 - it does something for the stats the consumables stat filter shows (`isConsumableRelevant`). It grants one of
   them or a percent among them, or it restores a resource they use. A consumable that grants none of these counts
   when it has an effect of another kind (damage, an absorb, a weapon enchant). A stat it grants only against some mob
