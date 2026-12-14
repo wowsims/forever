@@ -5,6 +5,8 @@ import i18n from '@i18n/config';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+import english from '../../../../assets/locales/en/translation.json';
+
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
 // `getWSEVersion()` runs at module evaluation, so importing this module fires a request. Stubbed
@@ -104,7 +106,6 @@ describe('ADDON_IMPORTER sections', () => {
 	// The importer reads English names. An export from a game in another language can carry the names it shows.
 	it('names the profession it cannot read', async () => {
 		const { host } = await startingSim();
-		const t = vi.spyOn(i18n, 't');
 		const json = {
 			class: 'warrior',
 			professions: [
@@ -112,11 +113,13 @@ describe('ADDON_IMPORTER sections', () => {
 				{ name: 'Engenharia', level: 0 },
 			],
 		};
-
-		await expect(ADDON_IMPORTER.onImport(host, JSON.stringify(json))).rejects.toThrow('import.errors.cannot_parse_profession');
-
-		expect(t).toHaveBeenCalledWith('import.errors.cannot_parse_profession', { profession: 'Engenharia' });
-		vi.restoreAllMocks();
+		// The other cases match message keys, so only this one loads the English text.
+		i18n.addResourceBundle('en', 'translation', english, true, true);
+		try {
+			await expect(ADDON_IMPORTER.onImport(host, JSON.stringify(json))).rejects.toThrow("'Engenharia'");
+		} finally {
+			i18n.removeResourceBundle('en', 'translation');
+		}
 	});
 
 	it.each([
