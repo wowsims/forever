@@ -136,7 +136,14 @@ export default defineSpec<Spec.SpecMage>({
 			Presets.SkyborneFireGT180Talents,
 		],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.PreRaidArcaneGear, Presets.PreRaidFireGear, Presets.PreRaidFrostGear],
+		gear: [
+			Presets.PreRaidArcaneGear,
+			Presets.PreRaidFireGear,
+			Presets.PreRaidFrostGear,
+			Presets.RaidArcaneGear,
+			Presets.RaidFireGear,
+			Presets.RaidFrostGear,
+		],
 		builds: [Presets.ArcaneBuild, Presets.ArcaneFireBuild, Presets.FFBBuild, Presets.FireBuild, Presets.FrostIncinBuild, Presets.FrostMedBuild],
 	},
 

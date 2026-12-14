@@ -1160,20 +1160,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Grants the wielder 13 Defense, 300 Armor, 30 Attack Power, and 36 additional Attack Power against Dragonkin
-	// for 10s.
-	// https://www.wowhead.com/forever/spell=22850
-	// unsupported: states no rate
-	// trigger 22850 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 22850, IsWeaponProc: true},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 18348, ItemName: "Quel'Serrar"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Restores 9 mana per 5 sec to your Imp.
 	// https://www.wowhead.com/forever/spell=22855
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
@@ -4274,6 +4260,15 @@ func RegisterAllProcs() {
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1302166, BuffSpellID: 1302166, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 18324, ItemName: "Waveslicer"},
+		})
+
+	// Grants the wielder 13 Defense, 300 Armor, 30 Attack Power, and 36 additional Attack Power against Dragonkin
+	// for 10s.
+	// https://www.wowhead.com/forever/spell=22850
+	// trigger 22850 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 22850, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 18348, ItemName: "Quel'Serrar"},
 		})
 
 	// Adds 2 Arcane damage to your melee attacks.

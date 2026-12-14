@@ -155,8 +155,9 @@ func (effect *SpellEffect) CastsItsTrigger() bool {
 }
 
 // The aura types capable of resolving to stats. Anything ParseStatEffect learns to resolve has to be
-// listed here as well or resolveStatsSpell's chain walk stops short of it. The reverse need not hold:
-// A_MOD_TARGET_RESISTANCE ends the walk on a spell ParseStatEffect then declines.
+// listed here, or matched in GrantsStats when its misc value decides it; otherwise resolveStatsSpell's
+// chain walk stops short of it. The reverse need not hold: A_MOD_TARGET_RESISTANCE ends the walk on a spell
+// ParseStatEffect then declines.
 var statAuraTypes = map[EffectAuraType]bool{
 	dbcenums.A_MOD_STAT:                true,
 	dbcenums.A_MOD_RATING:              true,
@@ -181,9 +182,14 @@ func (effect *SpellEffect) HitsAnEnemy() bool {
 	})
 }
 
-// Reports whether the effect's aura is one of the types that can carry stats.
+// Reports whether the effect's aura is one of the types that can carry stats. Of the skills, only
+// Defense is a stat.
 func (effect *SpellEffect) GrantsStats() bool {
-	return statAuraTypes[effect.EffectAura]
+	return statAuraTypes[effect.EffectAura] || effect.raisesDefense()
+}
+
+func (effect *SpellEffect) raisesDefense() bool {
+	return effect.EffectAura == dbcenums.A_MOD_SKILL && effect.EffectMiscValues[0] == SkillLineDefense
 }
 
 func (effect *SpellEffect) IsDirectDamageEffect() bool {
@@ -329,6 +335,8 @@ func (effect *SpellEffect) ParseStatEffect(scalesWithIlvl bool, ilvl int) (stats
 	// would add on top of the one AddEquipSpellStats adds for it.
 	case effect.EffectAura == dbcenums.A_MOD_BLOCK_VALUE_FLAT:
 		effectStats[proto.Stat_StatBlockValue] = float64(effect.EffectBasePoints + effect.EffectDieSides)
+	case effect.raisesDefense():
+		effectStats[proto.Stat_StatDefenseRating] = float64(effect.EffectBasePoints+effect.EffectDieSides) * core.DefenseRatingPerDefenseLevel
 	case effect.EffectAura == dbcenums.A_PERIODIC_TRIGGER_SPELL && effect.EffectAuraPeriod == 10000:
 		for _, sub := range dbcInstance.SpellEffectsInOrder(effect.EffectTriggerSpell) {
 			if subStats, ok := sub.ParseStatEffect(false, 0); ok {

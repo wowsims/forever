@@ -3,8 +3,10 @@ package dbc
 import (
 	"testing"
 
+	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/stats"
 )
 
 // A_MOD_ARMOR_NO_MODS armor on misc 1 is ArmorNoMods, as an equip spell's aura stat and in a buff's
@@ -30,5 +32,29 @@ func TestArmorNoModsAuraWritesArmorNoMods(t *testing.T) {
 	effect.EffectMiscValues = []int{1 | 4, 0}
 	if got, ok := effect.ParseStatEffect(false, 0); ok {
 		t.Errorf("misc %d parses to %v, want no stats", 1|4, got)
+	}
+}
+
+// A_MOD_SKILL on the Defense skill line is defense rating and ends the chain walk; any other skill line is no stat.
+func TestDefenseSkillAuraWritesDefenseRating(t *testing.T) {
+	effect := SpellEffect{EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_MOD_SKILL,
+		EffectMiscValues: []int{SkillLineDefense, 0}, EffectBasePoints: 13}
+	var want stats.Stats
+	want[proto.Stat_StatDefenseRating] = 13 * core.DefenseRatingPerDefenseLevel
+	if got, ok := effect.ParseStatEffect(false, 0); !ok || got != want {
+		t.Errorf("the Defense skill parses to %v (resolved %v), want %v", got, ok, want)
+	}
+	if !effect.GrantsStats() {
+		t.Error("the Defense skill grants no stats, so the chain walk passes it")
+	}
+
+	for _, line := range []int{SkillLineFeralCombat, 43} { // 43: Swords
+		effect.EffectMiscValues = []int{line, 0}
+		if got, ok := effect.ParseStatEffect(false, 0); ok {
+			t.Errorf("skill line %d parses to %v, want no stats", line, got)
+		}
+		if effect.GrantsStats() {
+			t.Errorf("skill line %d grants stats, want none", line)
+		}
 	}
 }
