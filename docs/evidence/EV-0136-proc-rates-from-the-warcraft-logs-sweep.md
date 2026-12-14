@@ -1900,6 +1900,8 @@ Observed: the window that covers the Frostbolt's travel ends past 400 ms.
 - Travel time: the proc lands a median 116 ms after its hit. At 500 ms isolation the window reads [-20, 380] ms (11,293
   isolated hits), but that read cannot see a delay past the isolation. At 750 ms isolation the window is [-20, 505] ms
   (6,388 hits), and at 1,000 ms it is [-20, 538] ms (4,130 hits).
+- Landed outcomes: read off landed Frostbolts alone, the window is [-20, 377] ms at 500 ms isolation (11,040 hits),
+  [-20, 481] ms at 750 ms (6,225 hits) and [-20, 510] ms at 1,000 ms (4,023 hits). It still ends past 400 ms.
 - One-hand white swings: 4.423 [4.248, 4.586], 5,530 procs on 35,721 lone units, 166 wearers, on [-20, 380] ms. The
   interval lies below the all-hits one. On [-20, 505] ms the read is 4.489 [4.325, 4.639], 4,362 procs, and on [-20,
   538] ms 4.520 [4.361, 4.666], 4,117 procs. Both overlap the all-hits interval.
