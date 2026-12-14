@@ -128,7 +128,7 @@ type Unit struct {
 
 	statsUnfloored stats.Stats
 	// Whether statsUnfloored is the dependencies' result on statsWithoutDeps and stats its floor, so a change
-	// recomputes only the stats it reaches.
+	// recomputes only the stats it affects.
 	statsInSync bool
 
 	// Provides stat dependency management behavior.
@@ -438,17 +438,18 @@ func (unit *Unit) AddStatDynamic(sim *Simulation, stat stats.Stat, amount float6
 }
 
 // Recomputes the totals and sets how each moved in delta. A change to root alone, or to a dependency into
-// root, moves only root's reach, so in sync only those are written to delta, which comes in zero elsewhere.
+// root, moves only the stats root affects, so in sync only those are written to delta, which comes in zero
+// elsewhere.
 func (unit *Unit) recomputeStats(sim *Simulation, root stats.Stat, delta *stats.Stats) {
-	reach := stats.StatSet(1)<<stats.SimStatsLen - 1
+	affected := stats.StatSet(1)<<stats.SimStatsLen - 1
 	if root != allStats && unit.statsInSync {
-		reach = unit.ApplyStatDependenciesFrom(root, &unit.statsWithoutDeps, &unit.statsUnfloored)
+		affected = unit.ApplyStatDependenciesFrom(root, &unit.statsWithoutDeps, &unit.statsUnfloored)
 	} else {
 		unit.statsUnfloored = unit.ApplyStatDependencies(unit.statsWithoutDeps)
 		unit.statsInSync = unit.StatDependencyManager.IsFinalized()
 	}
 	unit.creditManaBeforeStatChange(sim, unit.statsUnfloored[stats.Mana])
-	for k := range reach.All() {
+	for k := range affected.All() {
 		total := unit.statsUnfloored[k]
 		if stats.IsFlooredGameStat(k) {
 			total = math.Floor(total)
