@@ -78,8 +78,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-AncientCornerstoneGrimoire-17067"
  value: {
-  dps: 951.93121
-  tps: 934.04963
+  dps: 952.63686
+  tps: 934.72998
  }
 }
 dps_results: {
@@ -1059,8 +1059,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-ManaflareRegalia"
  value: {
-  dps: 933.67104
-  tps: 928.60411
+  dps: 941.47522
+  tps: 936.25488
  }
 }
 dps_results: {
@@ -1263,8 +1263,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 868.00598
-  tps: 868.34822
+  dps: 874.93055
+  tps: 875.05968
  }
 }
 dps_results: {
@@ -1312,8 +1312,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-ShardoftheScale-17064"
  value: {
-  dps: 931.1054
-  tps: 928.7114
+  dps: 932.10636
+  tps: 929.78133
  }
 }
 dps_results: {
@@ -1333,8 +1333,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 923.35682
-  tps: 921.79656
+  dps: 925.28552
+  tps: 923.89511
  }
 }
 dps_results: {
@@ -1368,8 +1368,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-SoulripStaff-278229"
  value: {
-  dps: 924.99961
-  tps: 923.0593
+  dps: 938.60201
+  tps: 936.16647
  }
 }
 dps_results: {
@@ -1599,8 +1599,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
  value: {
-  dps: 858.18002
-  tps: 859.54112
+  dps: 870.99645
+  tps: 870.94797
  }
 }
 dps_results: {

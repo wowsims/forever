@@ -462,10 +462,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-DemonheartRaiment"
  value: {
-  dps: 1010.51423
-  tps: 800.48886
-  dtps: 8.82969
-  hps: 2.12976
+  dps: 1014.30147
+  tps: 801.98104
+  dtps: 8.72311
+  hps: 1.31808
  }
 }
 dps_results: {
@@ -1569,9 +1569,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 883.75251
-  tps: 698.43049
-  dtps: 8.7786
+  dps: 886.90176
+  tps: 701.08195
+  dtps: 8.72782
   hps: 0.58901
  }
 }
@@ -1632,10 +1632,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-ShardoftheScale-17064"
  value: {
-  dps: 985.14681
-  tps: 784.48721
-  dtps: 8.80763
-  hps: 2.48237
+  dps: 979.36313
+  tps: 778.02075
+  dtps: 8.67889
+  hps: 0.93519
  }
 }
 dps_results: {
@@ -1659,9 +1659,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 978.51999
-  tps: 777.26185
-  dtps: 8.63548
+  dps: 981.63419
+  tps: 779.83239
+  dtps: 8.70861
   hps: 0.82683
  }
 }
@@ -1695,10 +1695,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-SoulripStaff-278229"
  value: {
-  dps: 1003.87426
-  tps: 798.90239
-  dtps: 8.40733
-  hps: 0.93652
+  dps: 1023.32638
+  tps: 816.08962
+  dtps: 8.45631
+  hps: 1.25395
  }
 }
 dps_results: {
@@ -1992,10 +1992,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
  value: {
-  dps: 864.68937
-  tps: 681.36297
-  dtps: 8.64516
-  hps: 0.78534
+  dps: 884.95057
+  tps: 699.23673
+  dtps: 8.74536
+  hps: 0.39267
  }
 }
 dps_results: {

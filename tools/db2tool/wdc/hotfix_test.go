@@ -288,6 +288,26 @@ func TestApplyHotfixesCarryGuard(t *testing.T) {
 	}
 }
 
+func TestApplyHotfixesLaterOfServerAndSyntheticRecordWins(t *testing.T) {
+	const synthetic = 0x01000005
+	r, err := parseHotfix(xfthFile(9, 70630,
+		xfthEntry(synthetic, 0x1, 1, 1, []byte{1}),
+		xfthEntry(114977, 0x1, 1, 0, nil),
+		xfthEntry(114977, 0x1, 2, 0, nil),
+		xfthEntry(synthetic, 0x1, 2, 1, []byte{1}),
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded := &Decoded{}
+	if _, _, err := r.ApplyHotfixes(&Table{TableHash: 0x1}, dbd.DBDefinition{}, dbd.VersionDefinitions{}, 70630, decoded); err != nil {
+		t.Fatal(err)
+	}
+	if len(decoded.Rows) != 1 || decoded.Rows[0].ID != 2 {
+		t.Errorf("rows %v, want row 2 alone: row 1's server push delete follows its synthetic add, row 2's synthetic add follows its delete", decoded.Rows)
+	}
+}
+
 // WalkDir does not descend into a symlinked root, so without resolving it
 // first the scan finds nothing.
 func TestLoadHotfixCachesFollowsSymlinkedRoots(t *testing.T) {

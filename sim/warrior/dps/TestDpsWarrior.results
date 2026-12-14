@@ -57,8 +57,8 @@ character_stats_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-AbysswalkerGreathammer-280206"
  value: {
-  dps: 576.00384
-  tps: 498.75508
+  dps: 590.75847
+  tps: 510.27611
   dtps: 2.97707
   hps: 24.14583
  }
@@ -84,10 +84,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-AmalgamationSplitter-280207"
  value: {
-  dps: 585.1703
-  tps: 511.9487
+  dps: 594.98206
+  tps: 519.46604
   dtps: 2.94371
-  hps: 44.90278
+  hps: 44.95361
  }
 }
 dps_results: {
@@ -193,7 +193,7 @@ dps_results: {
  key: "TestDpsWarrior-AllItems-BarkoftheScale-278476"
  value: {
   dps: 566.49164
-  tps: 496.8195
+  tps: 497.54868
   dtps: 2.94371
   hps: 44.0725
  }
@@ -570,8 +570,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Deathbringer-17068"
  value: {
-  dps: 617.4618
-  tps: 537.08899
+  dps: 627.78478
+  tps: 545.05057
   dtps: 2.94371
   hps: 39.87028
  }
@@ -1020,17 +1020,17 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Eskhandar'sLeftClaw-18202"
  value: {
-  dps: 577.06338
-  tps: 505.57127
+  dps: 582.12879
+  tps: 509.93323
   dtps: 2.97707
-  hps: 50.83333
+  hps: 51.0875
  }
 }
 dps_results: {
  key: "TestDpsWarrior-AllItems-Eskhandar'sRightClaw-18203"
  value: {
-  dps: 586.71642
-  tps: 512.33089
+  dps: 595.58746
+  tps: 519.22462
   dtps: 2.94371
   hps: 50.42667
  }
@@ -1479,10 +1479,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Hexcalibur-278661"
  value: {
-  dps: 561.95299
-  tps: 487.50073
+  dps: 580.30801
+  tps: 503.0392
   dtps: 2.97707
-  hps: 26.02667
+  hps: 25.1625
  }
 }
 dps_results: {
@@ -1911,8 +1911,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Quel'Serrar-18348"
  value: {
-  dps: 573.23311
-  tps: 500.91214
+  dps: 581.63612
+  tps: 507.41753
   dtps: 2.94371
   hps: 44.36056
  }
@@ -1974,10 +1974,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-RingofRootandStar-278506"
  value: {
-  dps: 573.31989
-  tps: 502.11406
+  dps: 582.119
+  tps: 512.21587
   dtps: 2.94371
-  hps: 44.03861
+  hps: 45.08917
  }
 }
 dps_results: {
@@ -2028,8 +2028,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Rumination-278218"
  value: {
-  dps: 622.58731
-  tps: 540.80521
+  dps: 634.32715
+  tps: 549.91337
   dtps: 2.94371
   hps: 43.66583
  }
@@ -2065,7 +2065,7 @@ dps_results: {
  key: "TestDpsWarrior-AllItems-ScaleoftheGods"
  value: {
   dps: 566.49164
-  tps: 496.8195
+  tps: 497.54868
   dtps: 2.94371
   hps: 44.0725
  }
@@ -2199,10 +2199,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 559.39753
-  tps: 491.57903
+  dps: 564.76568
+  tps: 495.62818
   dtps: 3.02602
-  hps: 43.66583
+  hps: 44.05556
  }
 }
 dps_results: {
@@ -2253,17 +2253,17 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-SpiritofEskhandar"
  value: {
-  dps: 607.02994
-  tps: 529.86527
+  dps: 629.05119
+  tps: 546.71509
   dtps: 3.05948
-  hps: 58.08556
+  hps: 58.03472
  }
 }
 dps_results: {
  key: "TestDpsWarrior-AllItems-StarlightThrowingKnives-278540"
  value: {
-  dps: 568.60952
-  tps: 503.5549
+  dps: 569.09
+  tps: 503.93441
   dtps: 2.94371
   hps: 44.05556
  }
@@ -2631,8 +2631,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Vaelorian'sClutches-278264"
  value: {
-  dps: 570.11658
-  tps: 500.22772
+  dps: 575.52024
+  tps: 504.44759
   dtps: 2.87043
   hps: 44.51306
  }
@@ -2685,8 +2685,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Vis'kagtheBloodletter-17075"
  value: {
-  dps: 601.49456
-  tps: 523.79513
+  dps: 610.97732
+  tps: 531.11561
   dtps: 2.94371
   hps: 40.90389
  }
@@ -2811,10 +2811,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Wyr'raendor,theRotcleaver-278217"
  value: {
-  dps: 574.88905
-  tps: 499.52198
+  dps: 591.2979
+  tps: 509.77011
   dtps: 2.97707
-  hps: 25.17944
+  hps: 23.82389
  }
 }
 dps_results: {
@@ -2829,10 +2829,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
  value: {
-  dps: 610.20834
-  tps: 530.04514
+  dps: 629.62348
+  tps: 545.9104
   dtps: 2.94371
-  hps: 41.59861
+  hps: 41.73417
  }
 }
 dps_results: {

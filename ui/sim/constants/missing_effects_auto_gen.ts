@@ -2229,7 +2229,7 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 	[
 		278452, // Warplate of Burden
 		[
-			"Increases Strength by 8 while carrying a full inventory.", // 1307760 - https://www.wowhead.com/forever/spell=1307760
+			"Increases Strength by 10 while carrying a full inventory.", // 1307760 - https://www.wowhead.com/forever/spell=1307760
 		]
 	],
 	[

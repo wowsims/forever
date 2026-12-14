@@ -209,6 +209,12 @@ Balance rows from before the rework. The game's cache held it with the rework. R
 order, so the last `--dbcache` wins. Name the game's cache last. Check a renamed spell's `SpellName` row in the
 extracted `wowsims.db` before trusting the run.
 
+A raidbots file can hold one row twice, once under a server push and once under a synthetic id, with different
+data. Whichever of the two comes later in the file holds the newer row. The 71427 file put push 114977, the raid
+item level raise, after stale synthetic copies of the same 438 `ItemSparse` rows. The 71346 file put fetched rows
+after older pushes. So `ApplyHotfixes` drops a synthetic record that a server push record of the same row follows,
+and a later `--dbcache` file counts as later. Server pushes among themselves still apply in push order.
+
 The game writes that file when it exits, so quit the game before reading it. While it runs, the new records sit in a
 locked `DBCache.bin<pid>.tmp` beside it. A hotfix can also arrive under a push number below the committed stamp, as
 113722 did under 114015. So compare the records of the two files as well as their highest push. A named file of an
