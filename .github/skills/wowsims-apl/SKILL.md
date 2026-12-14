@@ -59,7 +59,8 @@ A value or action reaches the rotation and the kind picker in five places, all i
   Add a type only if its getter and all it calls write no state and draw no random number. It must also read nothing
   a pass changes, such as `inSequence` or `lookLine`. The list reaches inner values only through `GetInnerValues`, so
   a value field outside them needs its own case, as Multiple CD Usages' offset has. A class's own value is never on
-  the list, nor is a read of the current mana or energy, which credits regen.
+  the list, nor is a read of the current mana or energy, which credits regen. Variable Ref fills its cache, which holds
+  the same value at every line of a pass.
 - **A field reads its value through `coerceTo`** (`apl_values_operators.go`). It leaves out a computed value it cannot
   read as the field's type, such as yes/no as a duration or text as a number. It logs a "Cannot read" warning. Move,
   Move Duration, Wait, Wait Until and a prepull Do At then drop the line with a warning of their own.

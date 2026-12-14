@@ -7,7 +7,7 @@ Re-derive a claim before repeating it:
 - the silent drops: `grep -n -A2 'default:' sim/core/apl_value.go sim/core/apl_action.go`, then
   `grep -n 'could not be resolved' sim/core/apl_action.go sim/core/apl_values_operators.go`
 - the constant folds: `grep -n 'func (rot \*APLRotation) newValue[A-Za-z]*IsKnown' sim/core/apl_values_*.go`
-- the read-only list: `grep -n 'func readOnlyValue' -A12 sim/core/apl_value.go`
+- the read-only list: `sed -n '/^func readOnlyValue/,/^}/p' sim/core/apl_value.go`
 - the kind picker's lists: `grep -n 'IsCastable' sim/core/unit.go`
 - the major cooldowns: `grep -n SpellFlagMCD sim/core/apl_actions_casting.go`, `grep -n removeFromMajorCooldowns sim/core/apl.go`
 - the preset loaders: `grep -n 'func GetAplRotation\|func GetTestBuildFromJSON' sim/core/test_utils.go`

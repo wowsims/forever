@@ -49,8 +49,10 @@ The options, the fields the row fills and the three shapes a registration takes 
   `.github/skills/wowsims-review/references/defects.md` §What the row forbids.
 - **A cast check changes no state and draws no random number.** This holds for `ExtraCastCondition` and all that
   `canStart` (`sim/core/spell.go`) reaches. `CanQueue` reads the GCD and cooldown first and the cost check last. The
-  cost check is the only one that writes. A rotation pass leaves out a cast waiting on those timers without running
-  its checks or the Can Cast values in its condition. So keep the timer checks first.
+  cost check is the only one that writes.
+- **`CanQueue` checks the GCD and the cooldown first.** A rotation pass leaves out a cast waiting on either, and during
+  the GCD the Can Cast values in its condition, without running `canStart` or the cost check. So a check added to
+  `CanQueue` goes after those two.
 - **Change a GCD at runtime only with `SpellMod_GlobalCooldown_Flat` or `SpellMod_GlobalCooldown_Pct`.** Both go
   through `updateGCD` (`sim/core/spell_mod.go`), which counts a spell gaining or losing its GCD in `gcdChanges`. A
   rotation pass builds its lists of the lines it reads during the GCD again only when that count moves.
