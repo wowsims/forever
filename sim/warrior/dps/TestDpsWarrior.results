@@ -642,8 +642,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Destiny-647"
  value: {
-  dps: 575.09202
-  tps: 497.50564
+  dps: 573.77577
+  tps: 496.45753
   dtps: 2.97707
   hps: 24.11194
  }
@@ -1398,8 +1398,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-HammeroftheNorthernWind-810"
  value: {
-  dps: 573.97626
-  tps: 502.71192
+  dps: 574.10918
+  tps: 502.81459
   dtps: 2.94371
   hps: 43.36083
  }
@@ -1407,10 +1407,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-HandofEdwardtheOdd-2243"
  value: {
-  dps: 548.81314
-  tps: 482.81087
+  dps: 547.93204
+  tps: 482.0676
   dtps: 2.94371
-  hps: 48.56278
+  hps: 48.54583
  }
 }
 dps_results: {
@@ -1461,10 +1461,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Hedgecutter-18498"
  value: {
-  dps: 567.55713
-  tps: 496.75824
+  dps: 568.59835
+  tps: 497.7651
   dtps: 2.94371
-  hps: 45.88556
+  hps: 45.93639
  }
 }
 dps_results: {
@@ -1740,10 +1740,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-MasterworkStormhammer-12794"
  value: {
-  dps: 569.34829
-  tps: 498.18244
+  dps: 568.16242
+  tps: 497.43445
   dtps: 2.94371
-  hps: 48.51194
+  hps: 48.41028
  }
 }
 dps_results: {
@@ -2595,10 +2595,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Treant'sBane-18538"
  value: {
-  dps: 555.83559
-  tps: 484.73386
+  dps: 559.12447
+  tps: 486.99274
   dtps: 2.97707
-  hps: 28.75472
+  hps: 28.72083
  }
 }
 dps_results: {
@@ -2761,6 +2761,15 @@ dps_results: {
   tps: 475.03141
   dtps: 3.04045
   hps: 43.58111
+ }
+}
+dps_results: {
+ key: "TestDpsWarrior-AllItems-Windreaper-15853"
+ value: {
+  dps: 573.31569
+  tps: 502.09815
+  dtps: 2.94371
+  hps: 42.71694
  }
 }
 dps_results: {

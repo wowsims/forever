@@ -127,7 +127,14 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
 - **A measured procs per minute is rounded to the nearest 0.05** from the fit at full precision (1.7269 is 1.75). The
   evidence file gives both. A fit printed on a finer grid (1.725) is not a rounded rate.
 - **A set proc whose pieces only one class can wear is measured on that class alone** (owner ruling, 2026-11-30). Its
-  count needs no second class to call the rate final.
+  count needs no second class to call the rate final. So is a weapon only one class is seen wielding, such as
+  Hexcalibur on paladins (owner ruling, 2026-12-14).
+- **Paladins count toward a weapon's rate from 2026-11-25 01:15 UTC**, when Judgement of Command lost its second roll
+  (owner ruling, 2026-12-14). Their rolls are EV-0155's and EV-0156's. A count leaves them out only where their read
+  is apart from the other classes' and says why; the owner keeps them in Masterwork Stormhammer's rate (EV-0184).
+- **A missile proc whose failed outcomes log late reads its credit window off its landed outcomes** (owner ruling,
+  2026-12-14). A missed or resisted Shadow Bolt logs 400 to 850 ms after its hit, so a window read off every outcome
+  grows with isolation while the landed bolts' window holds (EV-0136, Witchfury and Nightblade).
 - **An unstated rate follows the carry-over ruling** in `references/rulings.md`. Its `Source` sets the rate's
   `ProcRateStatus` (`proto/ui.proto`, set by `rateOrigin` and `knownRates` in `tools/database/gen_effects.go`). The gear
   tab's notice shows the status (`ui/features/gear/item_notices.tsx`). The values of `Source`:
