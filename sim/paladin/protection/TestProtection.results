@@ -82,6 +82,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-AmalgamationSplitter-280207"
+ value: {
+  dps: 396.21548
+  tps: 1254.56684
+  dtps: 331.79178
+  hps: 36.80331
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-AnkhofLife-1713"
  value: {
   dps: 373.05357

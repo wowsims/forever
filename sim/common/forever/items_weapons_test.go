@@ -2340,8 +2340,9 @@ func TestManaChannelingWandRestoresManaOnLandedShots(t *testing.T) {
 }
 
 // A warrior holding the item in the main hand against one target with no armor, which spends the
-// execute35 and execute20 shares of the encounter's end below 35% and 20% health.
-func procWeaponWearer(t *testing.T, itemID int32, procName string, target *proto.Target, execute35, execute20 float64) (*core.Simulation, *core.Character) {
+// execute35 and execute20 shares of the encounter's end below 35% and 20% health. Each edit changes
+// the player before the sim is built.
+func procWeaponWearer(t *testing.T, itemID int32, procName string, target *proto.Target, execute35, execute20 float64, edits ...func(*proto.Player)) (*core.Simulation, *core.Character) {
 	t.Helper()
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
 	for i := range items {
@@ -2356,6 +2357,9 @@ func procWeaponWearer(t *testing.T, itemID int32, procName string, target *proto
 		Rotation:    &proto.APLRotation{},
 	}
 	core.WithSpec(player, &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{}})
+	for _, edit := range edits {
+		edit(player)
+	}
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
 		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
@@ -2397,6 +2401,28 @@ func TestBarmanShankerRendFromBehindIgnoresArmor(t *testing.T) {
 	stepTo(t, sim, sim.CurrentTime+row.Duration()+time.Second)
 	if got := rend.SpellMetrics[enemy.UnitIndex].TotalDamage; multiple <= 1 || math.Abs(got-want) > 0.5 {
 		t.Errorf("a Rend from behind dealt %v against %v armor, want the spell's ticks × %v with no armor taken off, %v", got, enemy.Armor(), multiple, want)
+	}
+}
+
+// Amalgamation Splitter 280207's Split 1308463 deals the multiple its second effect states when the
+// wearer stands in front of the target, and its plain damage from behind.
+func TestAmalgamationSplitterSplitFromTheFront(t *testing.T) {
+	row := spelldata.MustFind(1308463)
+	split := func(inFront bool) float64 {
+		sim, character := procWeaponWearer(t, 280207, "Amalgamation Splitter", &proto.Target{Name: "target", Level: 60}, 0, 0,
+			func(player *proto.Player) { player.InFrontOfTarget = inFront })
+		spell := character.GetSpell(core.ActionID{SpellID: row.ID})
+		if spell == nil {
+			t.Fatal("280207 registers no Split")
+		}
+		enemy := character.CurrentTarget
+		spell.Cast(sim, enemy)
+		stepTo(t, sim, sim.CurrentTime+row.Duration()+time.Second)
+		return spell.SpellMetrics[enemy.UnitIndex].TotalDamage
+	}
+	behind, front := split(false), split(true)
+	if multiple := row.EffectN(2).Average(); multiple <= 1 || behind <= 0 || math.Abs(front-behind*multiple) > 0.5 {
+		t.Errorf("Split dealt %v from the front and %v from behind, want the front %v times the damage from behind", front, behind, multiple)
 	}
 }
 

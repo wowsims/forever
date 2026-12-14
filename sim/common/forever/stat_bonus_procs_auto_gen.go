@@ -3025,20 +3025,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Split the target in two, inflicting 70 Shadow damage over 5s. Deals 3 times as much damage if applied
-	// while in front of the target.
-	// https://www.wowhead.com/forever/spell=1308463
-	// unsupported: states no rate
-	// trigger 1308463 (every time, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1308463, BuffSpellID: 1308463, IsWeaponProc: true},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 280207, ItemName: "Amalgamation Splitter"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Increases the chance your Pick Pocket and Distract abilities are successful by 3%.
 	// https://www.wowhead.com/forever/spell=1307943
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
@@ -4596,6 +4582,15 @@ func RegisterAllProcs() {
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1307940, BuffSpellID: 1307940, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 280206, ItemName: "Abysswalker Greathammer"},
+		})
+
+	// Split the target in two, inflicting 70 Shadow damage over 5s. Deals 3 times as much damage if applied
+	// while in front of the target.
+	// https://www.wowhead.com/forever/spell=1308463
+	// trigger 1308463 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1308463, BuffSpellID: 1308463, IsWeaponProc: true},
+		[]shared.ItemVariant{
+			{ItemID: 280207, ItemName: "Amalgamation Splitter"},
 		})
 
 	// Blast the target with the fires of a forge, inflicting 51 Fire damage.

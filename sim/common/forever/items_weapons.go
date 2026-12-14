@@ -856,6 +856,19 @@ func init() {
 		}
 	}
 
+	// Amalgamation Splitter
+	// https://www.wowhead.com/forever/item=280207/amalgamation-splitter
+	//
+	// Chance on hit: Split the target in two, inflicting 70 Shadow damage over 5s. Deals 3 times as much
+	// damage if applied while in front of the target.
+	//
+	// Front bonus in EV-0299.
+	shared.DamageProcExtras[280207] = func(character *core.Character, config *core.SpellConfig) {
+		if character.PseudoStats.InFrontOfTarget {
+			config.DamageMultiplier *= spelldata.MustFind(config.ActionID.SpellID).EffectN(2).Average()
+		}
+	}
+
 	// Flame Wrath
 	// https://www.wowhead.com/forever/item=11809/flame-wrath
 	//
