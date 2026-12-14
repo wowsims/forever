@@ -69,15 +69,9 @@ const ARMS_PRESET_OPTIONS = {
 // no known source.
 export const PreBiSFuryGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSFuryGearJson, FURY_PRESET_OPTIONS);
 
-// The Fury build for fights of 60 to 300 s.
-export const FuryTalents = PresetUtils.makePresetTalents('Fury', SavedTalents.create({ talentsString: '30303213002-050530045122100231' }));
-
-// The Fury build against a Giant or Dragonkin boss: an Enrage point goes to Spearing Strike, which deals extra
-// damage to both, and the Fury rotation swaps to Battle Stance for it. On other targets it does less than Fury.
-export const FuryDragonkinGiantTalents = PresetUtils.makePresetTalents(
-	'Fury Dragonkin/Giant',
-	SavedTalents.create({ talentsString: '30303213102-050530035122100231' }),
-);
+// The Fury build for fights of 60 to 300 s. An Enrage point goes to Spearing Strike, which the Fury rotation swaps to
+// Battle Stance for: its rage pays on every target, and it deals extra damage to Giants and Dragonkin.
+export const FuryTalents = PresetUtils.makePresetTalents('Fury', SavedTalents.create({ talentsString: '30303213102-050530035122100231' }));
 
 // Measured on Pre-BiS Fury gear with Gauntlets of Heroism, Titanic Leggings and Hand of Justice, and with Fury
 // talents that take Booming Voice and no Enrage.
