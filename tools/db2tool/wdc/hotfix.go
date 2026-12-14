@@ -8,6 +8,7 @@
 package wdc
 
 import (
+	"cmp"
 	"encoding/binary"
 	"fmt"
 	"io/fs"
@@ -16,7 +17,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/wowsims/forever/tools/db2tool/dbd"
@@ -363,27 +363,35 @@ func (e *HotfixEntry) serverPush() bool { return e.PushID > 0 && e.PushID < 0x01
 // its record that come before it in file order and before those after it. A push after the row is newer (EV-0302), and
 // a row fetched after a push that invalidated the record holds what that push left. recs must be in file order.
 func applyOrder(recs []*HotfixEntry) {
-	type key struct {
-		push     int32
-		onDemand bool
+	type keyed struct {
+		push int32 // a push's own id, or for an on-demand row the highest push of its record written before it
+		r    *HotfixEntry
 	}
-	keys := make(map[*HotfixEntry]key, len(recs))
+	ks := make([]keyed, len(recs))
 	pushed := make(map[int32]int32)
-	for _, r := range recs {
+	for i, r := range recs {
 		if r.serverPush() {
-			keys[r] = key{push: r.PushID}
 			pushed[r.RecordID] = max(pushed[r.RecordID], r.PushID)
+			ks[i] = keyed{r.PushID, r}
 		} else {
-			keys[r] = key{push: pushed[r.RecordID], onDemand: true}
+			ks[i] = keyed{pushed[r.RecordID], r}
 		}
 	}
-	sort.SliceStable(recs, func(i, j int) bool {
-		a, b := keys[recs[i]], keys[recs[j]]
+	slices.SortStableFunc(ks, func(a, b keyed) int {
 		if a.push != b.push {
-			return a.push < b.push
+			return cmp.Compare(a.push, b.push)
 		}
-		return !a.onDemand && b.onDemand
+		if a.r.serverPush() == b.r.serverPush() {
+			return 0
+		}
+		if a.r.serverPush() {
+			return -1
+		}
+		return 1
 	})
+	for i, k := range ks {
+		recs[i] = k.r
+	}
 }
 
 // decodeHotfixRow decodes one hotfix data blob. Hotfix blobs are NOT
