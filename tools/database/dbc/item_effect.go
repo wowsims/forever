@@ -427,6 +427,23 @@ func (w *chainWalker) findTriggerOf(spellIDToMatch int, spellID int) *SpellEffec
 	return nil
 }
 
+// The stats and pseudo stats an equip spell folds into its item, with the area the spell requires, which
+// keeps them apart in the item's area stats, or AreaTypeUnknown for the item's own stats. ok is false for a
+// spell that stays an item effect and for one granting stats against creature types alone.
+func FoldedEquipSpellStats(spellID int) (equipStats stats.Stats, pseudoStats []float64, area proto.AreaType, ok bool) {
+	if !EquipSpellFolds(spellID) || GrantsOnlyVersusStats(spelldata.Find(int32(spellID))) {
+		return stats.Stats{}, nil, proto.AreaType_AreaTypeUnknown, false
+	}
+	props := buildBaseStatScalingProps(resolveStatsSpell(spellID), spellID)
+	equipStats = stats.FromProtoMap(props.Stats)
+	pseudoStats = make([]float64, stats.PseudoStatsLen)
+	addedStats, addedPseudoStats := AddEquipSpellStats(&equipStats, pseudoStats, spellID)
+	if len(props.Stats) == 0 && !addedStats && !addedPseudoStats {
+		return stats.Stats{}, nil, proto.AreaType_AreaTypeUnknown, false
+	}
+	return equipStats, pseudoStats, spelldata.AreaTypeOfGroup(dbcInstance.Spells[spellID].RequiredAreasID), true
+}
+
 // Parses a UIItem and loops through Scaling Options for that item.
 func MergeItemEffectsForAllStates(parsed *proto.UIItem) []*proto.ItemEffect {
 	var effects []*proto.ItemEffect
@@ -437,19 +454,14 @@ func MergeItemEffectsForAllStates(parsed *proto.UIItem) []*proto.ItemEffect {
 		baseEff := &itemEffects[idx]
 
 		if baseEff.TriggerType == ITEM_SPELLTRIGGER_ON_EQUIP {
-			props := buildBaseStatScalingProps(resolveStatsSpell(baseEff.SpellID), baseEff.SpellID)
-			equipStats := stats.FromProtoMap(props.Stats)
-			equipPseudoStats := make([]float64, stats.PseudoStatsLen)
-			addedStats, addedPseudoStats := AddEquipSpellStats(&equipStats, equipPseudoStats, baseEff.SpellID)
-
 			// An equip spell that grants only stats against creature types folds into the item's mob type
 			// stats alone.
 			if EquipSpellFolds(baseEff.SpellID) && GrantsOnlyVersusStats(spelldata.Find(int32(baseEff.SpellID))) {
 				addEquipSpellMobTypeStats(parsed.ScalingOptions[0], baseEff.SpellID)
 				continue
 			}
-			if EquipSpellFolds(baseEff.SpellID) && (len(props.Stats) > 0 || addedStats || addedPseudoStats) {
-				if areaType := spelldata.AreaTypeOfGroup(dbcInstance.Spells[baseEff.SpellID].RequiredAreasID); areaType != proto.AreaType_AreaTypeUnknown {
+			if equipStats, equipPseudoStats, areaType, ok := FoldedEquipSpellStats(baseEff.SpellID); ok {
+				if areaType != proto.AreaType_AreaTypeUnknown {
 					addAreaStats(parsed.ScalingOptions[0], areaType, equipStats.ToProtoMap())
 					continue
 				}

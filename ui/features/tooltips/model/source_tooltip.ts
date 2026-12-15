@@ -7,7 +7,9 @@ import { difficultyNames, professionNames, REP_LEVEL_NAMES } from '@sim/proto/na
 import type { GameTooltipLine } from '@ui-kit/GameTooltip';
 import { itemQualityClassName } from '@ui-kit/utils/css';
 
-import { itemSlotName, joined } from './item_tooltip';
+import { itemSlotName } from './item_tooltip';
+
+const joined = (parts: ReadonlyArray<string | undefined>) => parts.filter(Boolean).join(' · ') || undefined;
 
 /** What the tooltip reads from the item database. */
 export type SourceDatabase = Pick<Database, 'getAllItems' | 'getZone' | 'getNpc' | 'getRepFaction'>;

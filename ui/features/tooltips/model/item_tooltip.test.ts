@@ -14,6 +14,7 @@ import {
 } from '@generated/proto/common';
 import { UIEnchant, UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
+import { CRIT_RATING_PER_CRIT_PERCENT, EXPERTISE_RATING_PER_EXPERTISE_PERCENT } from '@sim/constants/mechanics';
 import { EquippedItem } from '@sim/proto/equipped_item';
 import { Stats } from '@sim/proto/stats';
 import type { ItemTooltipData, SetTooltipData } from '@sim/proto/tooltips';
@@ -80,7 +81,7 @@ const crusader = UIEnchant.create({ effectId: 1900, name: 'Enchant Weapon - Crus
 describe('itemTooltip', () => {
 	it('writes what an item is, its stats and enchant, then the level it asks for and its effects', () => {
 		const tooltip = parts({ equipped: arcaniteReaper(crusader), data: { b: 2, s: 73036 }, enchantName: 'Crusader', enchantIcon: 'crusader.jpg' });
-		expect(tooltip.money).toBe(73036);
+		expect(tooltip.price?.copper).toBe(73036);
 		expect(text(tooltip.lines)).toEqual([
 			'Item Level 63',
 			'Binds when equipped',
@@ -101,7 +102,7 @@ describe('itemTooltip', () => {
 	});
 
 	it('writes expertise as a percent, as it does hit and crit', () => {
-		const gloves = equippedItem({ ilvl: 58, type: ItemType.ItemTypeHands }, { [Stat.StatExpertiseRating]: 20 });
+		const gloves = equippedItem({ ilvl: 58, type: ItemType.ItemTypeHands }, { [Stat.StatExpertiseRating]: 2 * EXPERTISE_RATING_PER_EXPERTISE_PERCENT });
 		expect(text(lines({ equipped: gloves }))).toContain('— Equip: Reduces chance to be Dodged or Parried by 2.0%.');
 	});
 
@@ -109,7 +110,7 @@ describe('itemTooltip', () => {
 		const set: SetTooltipData = { n: 'Devilsaur Armor', p: [15062, 15063], b: [[2, 460230]] };
 		const gauntlets = equippedItem(
 			{ id: 15063, ilvl: 58, type: ItemType.ItemTypeHands, armorType: ArmorType.ArmorTypeLeather, setId: 143 },
-			{ [Stat.StatArmor]: 103, [Stat.StatCritRating]: 14 },
+			{ [Stat.StatArmor]: 103, [Stat.StatCritRating]: CRIT_RATING_PER_CRIT_PERCENT },
 		);
 		const setLines = (worn: Array<number>) => {
 			const tooltip = lines({
@@ -246,27 +247,23 @@ describe('itemTooltip', () => {
 		expect(equipLines({ [Stat.StatHealingPower]: 150 })).toEqual(['Equip: Increases healing done by spells and effects by up to 150.']);
 	});
 
-	it('writes a stat an Equip spell gives only in the spell, as on Cleansed Vilebranch Icon', () => {
-		const stolenPower = 'Increases damage and healing done by magical spells and effects by up to 8. This effect is tripled in Forest and Grassland areas.';
-		const icon = equippedItem({}, { [Stat.StatSpellDamage]: 8, [Stat.StatHealingPower]: 8, [Stat.StatCritRating]: 7 });
-		// The second spell, the area bonus, has no text.
-		expect(
-			undashedLines({
-				equipped: icon,
-				data: {
-					e: [
-						[1, 1, 0],
-						[1, 2, 0],
-					],
-				},
-				spellText: id => (id === 1 ? stolenPower : undefined),
-			}),
-		).toEqual(['Equip: Improves your chance to get a critical strike by 0.5%.', `Equip: ${stolenPower}`]);
-		// "+1 Attack Power." does not repeat a spell's "+14 Attack Power."
-		const medallion = equippedItem({}, { [Stat.StatAttackPower]: 1 });
-		expect(undashedLines({ equipped: medallion, data: { e: [[1, 1, 0]] }, spellText: () => '+14 Attack Power.' })).toEqual([
+	it('leaves out the stats Equip spells add to the item, which the game writes only in the spell', () => {
+		const item = equippedItem(
+			{},
+			{
+				[Stat.StatSpellDamage]: 8,
+				[Stat.StatHealingPower]: 8,
+				[Stat.StatCritRating]: CRIT_RATING_PER_CRIT_PERCENT / 2,
+				[Stat.StatAttackPower]: 31,
+				[Stat.StatRangedAttackPower]: 31,
+			},
+		);
+		const folded = { [Stat.StatSpellDamage]: 8, [Stat.StatHealingPower]: 8, [Stat.StatAttackPower]: 30, [Stat.StatRangedAttackPower]: 30 };
+		// The spell damage goes whole, the attack power keeps what the item gives beyond the spell, and the crit stays.
+		expect(undashedLines({ equipped: item, data: { e: [[1, 1, 0]], w: folded } })).toEqual([
+			'Equip: Improves your chance to get a critical strike by 0.5%.',
 			'Equip: +1 Attack Power.',
-			'Equip: +14 Attack Power.',
+			'Equip: Spell 1.',
 		]);
 	});
 });
@@ -295,7 +292,7 @@ describe('otherItemTooltip', () => {
 	it("writes a consumable's charges under its use, no item level, and its price", () => {
 		const oil: ItemTooltipData = { l: 55, r: 45, e: [[0, 25122, 0, 5]], s: 1000 };
 		const tooltip = otherItemTooltip(oil, spellText);
-		expect(tooltip.money).toBe(1000);
+		expect(tooltip.price?.copper).toBe(1000);
 		expect(text(tooltip.lines)).toEqual(['— Requires Level 45', 'Use: Spell 25122.', '5 Charges']);
 		const potion = otherItemTooltip({ e: [[0, 17531, 120000]], u: 5 }, spellText);
 		expect(text(potion.lines)).toEqual(['Unique (5)', '— Use: Spell 17531. (2 Min Cooldown)']);

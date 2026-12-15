@@ -53,6 +53,15 @@ describe('Tooltip carriesLink', () => {
 		expect(await screen.findByText(/Tooltip of second/)).toBeTruthy();
 	});
 
+	it('opens on no focus a click hands over after an earlier Tab', async () => {
+		render(<Linked />);
+		await userEvent.tab();
+		fireEvent.pointerDown(document.body);
+		act(() => screen.getByText('second').focus());
+		await pause(100);
+		expect(screen.queryByText(/Tooltip of second/)).toBeNull();
+	});
+
 	it('opens on the focus an arrow key moves, as in a menu', async () => {
 		render(<Linked />);
 		fireEvent.keyDown(document.body, { key: 'ArrowDown' });
