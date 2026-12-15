@@ -114,6 +114,7 @@ const PERCENT_STATS: Array<[Stat, string]> = [
 	[Stat.StatHitRating, 'hit'],
 	[Stat.StatCritRating, 'crit'],
 	[Stat.StatHasteRating, 'haste'],
+	[Stat.StatExpertiseRating, 'expertise'],
 	[Stat.StatDodgeRating, 'dodge'],
 	[Stat.StatParryRating, 'parry'],
 	[Stat.StatBlockRating, 'block'],
@@ -135,7 +136,7 @@ const RELIC_TYPES: ReadonlySet<RangedWeaponType> = new Set([
 	RangedWeaponType.RangedWeaponTypeSigil,
 ]);
 
-const OTHER_STATS = [Stat.StatExpertiseRating, Stat.StatArmorPenetration, Stat.StatHealth, Stat.StatMana];
+const OTHER_STATS = [Stat.StatArmorPenetration, Stat.StatHealth, Stat.StatMana];
 
 const number = (value: number) => String(Number(value.toFixed(2)));
 // A share as the game writes one on an item, to one decimal: 1.0%.

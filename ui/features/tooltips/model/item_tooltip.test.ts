@@ -98,6 +98,11 @@ describe('itemTooltip', () => {
 		expect(text(lines({ equipped: arcaniteReaper(crusader) }))).toContain('Enchanted: Crusader');
 	});
 
+	it('writes expertise as a percent, as it does hit and crit', () => {
+		const gloves = equippedItem({ ilvl: 58, type: ItemType.ItemTypeHands }, { [Stat.StatExpertiseRating]: 20 });
+		expect(text(lines({ equipped: gloves }))).toContain('— Equip: Reduces the chance for your attacks to be dodged or parried by 2.0%.');
+	});
+
 	describe('a set piece', () => {
 		const set: SetTooltipData = { n: 'Devilsaur Armor', p: [15062, 15063], b: [[2, 460230]] };
 		const gauntlets = equippedItem(
