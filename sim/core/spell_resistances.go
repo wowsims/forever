@@ -131,9 +131,7 @@ func (unit *Unit) resistanceAfterPiercing(spell *Spell, attacker *Unit) float64 
 
 // A binary spell's base hit: the level-based hit, resisted in full with the target's average resist as the
 // chance. Each point of Spell Piercing beyond the target's resistance takes 0.17% of miss off instead, at every
-// target level (EV-0301).
-// TODO: In-game testing required: whether the piercing that gives no bonus damage under a 1% share gives
-// this hit. The logs fit either.
+// target level, the piercing too small to give bonus damage under the 1% cut included (EV-0301).
 func (unit *Unit) binaryHitChance(spell *Spell, attacker *Unit, baseMissChance float64) float64 {
 	if resistance := unit.resistanceAfterPiercing(spell, attacker); resistance <= 0 {
 		return 1 - max(0, baseMissChance+0.0017*resistance)

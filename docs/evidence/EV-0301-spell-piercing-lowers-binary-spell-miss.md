@@ -1,15 +1,17 @@
 # EV-0301: Spell Piercing lowers the miss chance of binary spells
 
 - Claim: each point of Spell Piercing beyond the target's resistance takes 0.17% off a binary spell's miss at every
-  target level and for every caster class measured, and piercing leaves the miss of a spell that is not binary at the
-  level-based miss less hit.
+  target level for mages, warlocks, priests and druids, the piercing under the 1% cut included, and piercing leaves the
+  miss of a spell that is not binary at the level-based miss less hit. Shamans' binary spells gain from piercing too,
+  at a slope the count cannot pin.
 - Sources: the casters' own damage events in the Warcraft Logs reports of Forever's raids (Onyxia's Lair, Hyjal Summit,
   Barrow Deeps; 439 reports). The scripts are `pen_fit.py` and `fit_models.py` in `requests/forever-raid-mage-hit-1214`
   in the log parser's folder.
 - Game build: not recorded. The raid reports run from 2026-12-10 00:25 to 2026-12-14 04:07 UTC.
 - Date: 2026-12-10 to 2026-12-14
 - Pull request: #1577
-- Later count: the target level and the cap, §Count of the 2026-11-20 to 2026-12-14 reports
+- Later counts: the target level and the cap, §Count of the 2026-11-20 to 2026-12-14 reports; druids, shamans, the
+  1% cut, item procs and resisting targets, §Count of the caster store per fight
 
 ## Method
 
@@ -98,5 +100,59 @@ base. Intervals resample casters.
   and about 2.8 with a cap at 28.
 - Taking a caster's piercing as the value seen most often under the name drags
   the base 4% slope to 0.062. 7,508 of 31,527 mages show more than one piercing across their reports.
-- Warlocks' binary spells miss more than base miss less hit at zero piercing on the base 6% mobs (2.64% against 1.95),
-  which is unexplained.
+- Warlocks' binary spells miss more than base miss less hit at zero piercing on the base 6% mobs (2.64% against 1.95).
+  The count per fight has too few rolls to confirm or reject it.
+    - Count: §Count of the caster store per fight
+
+## Count of the caster store per fight
+
+- Sources: every 51-point caster in the log parser's caster store (`forever-index/pq/events/caster6`), 14,290 raid and
+  dungeon reports from 2026-11-30 23:00 to 2026-12-14 04:07 UTC, duplicates left out. The scripts are
+  `extract_fights.py`, `analyze.py` and the `dig_*.py` files in `requests/forever-binary-open-1215` in the log parser's
+  folder.
+- Game build: not recorded.
+
+Take piercing and hit from the combatantinfo of the fight each roll falls in. Count spells on the magic hit table that
+are in the sim's spell store, binary by the sim's rule. Leave out Rune of Perfection wearers, spells that land under
+80% overall (a DoT-only spell logs its misses as direct hits and its landings as ticks only), and the 60 of 27,747
+casters whose single-effect spells miss more than 3.1 standard deviations over their hit. Take NPC levels from the raw
+logs, NPCs that spawn at one level only, and leave out NPC-school pairs that partially resist 1% or more of
+single-effect damage, except in the resist count. Fit as in §Method on casters with hit under the base; intervals
+resample casters. The table leaves out the cells with too few casters under the base: mages at 4% and 5%, warlocks
+at 17%, priests and druids outside 6%.
+
+| Class   | Base miss | Casters | Binary rolls | k [95%]              |
+| ------- | --------: | ------: | -----------: | -------------------- |
+| Mage    |        6% |     225 |        7,817 | 0.153 [0.141, 0.185] |
+| Mage    |       17% |     868 |       27,518 | 0.170 [0.166, 0.177] |
+| Warlock |        4% |     391 |        5,790 | 0.184 [0.157, 0.250] |
+| Warlock |        5% |     493 |        4,500 | 0.173 [0.133, 0.245] |
+| Warlock |        6% |   1,116 |       11,413 | 0.199 [0.166, 0.238] |
+| Druid   |        6% |     553 |       16,723 | 0.174 [0.155, 0.219] |
+
+Druids' binary rolls are Hurricane's.
+
+- Mages' and warlocks' binary rolls together (priests' Shadow Word: Death adds few under the base), 77,570 from 4,173
+  casters at every base, fit 0.165 [0.160, 0.177]. 1/6 fits 6 log-likelihood better than 0.17 here, and the raid boss
+  slope of §Count of the 2026-11-20 to 2026-12-14 reports leaves 1/6 just outside. Rolls 0.6% or less from no miss
+  under 1/6 miss 12 times of 5,297, against 14.7 with 0.17 and 16.9 with 1/6.
+- The 1% cut: up to 5 points of piercing beyond the resistance give a level 60 caster under 1% bonus damage. Binary
+  spells at 1 to 5 piercing miss 769 times, against 872 with no extra hit and 780 with 0.17% per point. No extra hit
+  below 6 piercing fits 17 log-likelihood worse than none cut off.
+- Warlocks at zero piercing on the base 6% mobs: their binary spells miss 2.53% of 1,382 rolls (35 misses) against
+  2.28 from base miss less hit (31.5) and about 43 at the excess of §Count of the 2026-11-20 to 2026-12-14 reports.
+  Their single-effect spells miss 2.70% of 6,752 against 2.54.
+- Shamans: their single-effect spells miss 0.45 points under base miss less hit on the bases 3% to 6% (66,301 rolls)
+  and 1.25 under it on raid bosses, so a hit the count does not see. Earth Shock, most of their binary rolls, misses
+  about half the level-based miss less hit already at zero piercing. With the 0.45 offset, no extra hit from piercing
+  fits 19 log-likelihood worse than the best slope over the 30,517 binary rolls on the bases 3% to 6%, but the slope
+  moves with the offset and the filters and is not pinned.
+- Binary item procs: only the Ignition proc (1300782) has rolls enough, 2,656 from casters with piercing on most of them.
+  It misses 30 times, against 32.2 with no extra hit and 29.5 with 0.17% per point, which tells the two apart by less
+  than its noise.
+- Piercing within a resistance: Ras Frostwhisper resists 36.9% of single-effect frost damage, about 290 resistance.
+  Mages' binary frost spells at 10 piercing or more miss him 20 times of 8,026, against 17.9 with the piercing taken
+  off the resistance only and 3.6 with 0.17% of miss off per point as well.
+- The other 161 NPC-school pairs that partially resist 1% or more, on rolls whose resistance (499 × share / (1 − share))
+  tops the piercing by 5 or more: 2 misses of 17,756 at 10 piercing or more, against 10.7 and 0.9, and 15 of 7,315 at
+  1 to 9, against 23.3 and 15.9. Their small shares may come from the target's level rather than a resistance.
