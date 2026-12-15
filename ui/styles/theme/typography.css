@@ -18,11 +18,6 @@
 
 	--text-ui: var(--text-xs);
 
-	--text-game-tooltip: 12px;
-	--text-game-tooltip--line-height: 17px;
-	--text-game-tooltip-name: 14px;
-	--text-game-tooltip-name--line-height: 19px;
-
 	--leading-tighter: 1.2;
 	--leading-heading: var(--leading-tighter);
 	--leading-code: 18px;
