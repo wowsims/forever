@@ -170,7 +170,7 @@ describe('relevantStatOptions on a group', () => {
 		const [shown] = relevantStatOptions([attackPower], lists({ exclude: [furiousHowl.config] }), new Set([Stat.StatAttackPower]));
 
 		expect(shown.config.label).toBe('Attack Power');
-		expect(shown.config.tooltip).toBe('Only the strongest applies.');
+		expect(isMultiIconOption(shown) && shown.config.tooltip).toBe('Only the strongest applies.');
 		expect(inputLabels(shown)).toEqual(['Battle Shout']);
 	});
 
