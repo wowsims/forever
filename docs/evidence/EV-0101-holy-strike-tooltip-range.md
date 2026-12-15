@@ -7,7 +7,7 @@
 - Game build: Holy Strike's tooltips not recorded; the Mortal Strike logs 1.60.1.71427, before and after hotfix push
   115073, which set Mortal Strike to 150% weapon damage
 - Date: Mortal Strike logs 2026-12-11 to 2026-12-15
-- Pull request: #161
+- Pull request: #161, #1626
 
 ## Holy Strike's tooltip
 
