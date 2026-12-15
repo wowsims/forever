@@ -1,8 +1,7 @@
 // Load order is a contract. Do not reorder:
-//   defaults → saved localStorage settings → URL-hash link held back (offered
-//   to the user, or the hash cleared when it changes nothing) → default
-//   player name → subscribe autosave LAST → stat-weight and stat sweep
-//   settings.
+//   defaults → saved localStorage settings → default player name → URL-hash
+//   link held back (offered to the user, or the hash cleared when it changes
+//   nothing) → subscribe autosave LAST → stat-weight and stat sweep settings.
 import { IndividualSimSettings } from '@generated/proto/ui';
 
 import { SimSettingCategories } from '../constants/sim_settings';
@@ -17,6 +16,7 @@ import type { StoreSubscribe } from './subscriptions';
 
 export const SETTINGS_STORAGE_SUFFIX = '__currentSettings__';
 const AUTOSAVE_DEBOUNCE_MS = 300;
+const REF_STAT_KINDS = ['dpsRefStat', 'healRefStat', 'tankRefStat'] as const;
 // Saved encounters deliberately skip the per-spec prefix so they are shared
 // across all sims.
 export const SHARED_SAVED_ENCOUNTER_STORAGE_KEY = 'sharedData__savedEncounter__';
@@ -58,6 +58,9 @@ export function loadIndividualSettings(
 				}
 			}
 
+			// Set before the link is tried, and on the link too, so a sender's name never reads as a change.
+			opts.player.setName('Player');
+
 			// A link is held back until the user picks what it imports. It is tried after the saved settings,
 			// so the categories it changes are measured against them. The saved stat filters stay, whatever
 			// the link carries.
@@ -65,9 +68,12 @@ export function loadIndividualSettings(
 				const link = opts.player.sim.linkedSettings;
 				if (link) {
 					const settings = withViewerStatFilters(link.settings, opts.player.sim);
+					if (settings.player) settings.player.name = 'Player';
 					// An empty category list would load everything, so a link naming none changes nothing.
-					const categories = [...link.categories];
+					const categories = [...new Set(link.categories)];
 					const loaded = host.toProto();
+					// Loading skips a ref stat the envelope leaves unset, so the restore below cannot clear one the trial set.
+					const refStats = REF_STAT_KINDS.map(kind => [kind, opts.player.getRefStat(kind)] as const);
 					const before = new Map(categories.map(cat => [cat, host.toProto([cat])]));
 					let changed: SimSettingCategories[] = [];
 					try {
@@ -75,6 +81,7 @@ export function loadIndividualSettings(
 						changed = categories.filter(cat => !IndividualSimSettings.equals(before.get(cat)!, host.toProto([cat])));
 					} finally {
 						host.fromProto(loaded);
+						for (const [kind, stat] of refStats) opts.player.setRefStat(kind, stat);
 					}
 					changed.sort((a, b) => a - b);
 
@@ -85,10 +92,9 @@ export function loadIndividualSettings(
 								// An answered offer stays answered: a second call must not apply the link again.
 								if (opts.linkImport.getPending() !== offer) return;
 								try {
-									if (selected?.length) {
-										host.fromProto(settings, [...selected]);
-										if (selected.includes(SimSettingCategories.Miscellaneous)) opts.player.setName('Player');
-									}
+									if (selected?.length) host.fromProto(settings, [...selected]);
+								} catch (e) {
+									console.warn('Failed to apply link settings: ' + e);
 								} finally {
 									env.location.setHash('');
 									opts.linkImport.clear();
@@ -104,8 +110,6 @@ export function loadIndividualSettings(
 				console.warn('Failed to read link settings: ' + e);
 				env.location.setHash('');
 			}
-
-			opts.player.setName('Player');
 
 			// This needs to go last so it doesn't re-store things as they are initialized.
 			// Debounced: serializing + storing the full settings on every keystroke

@@ -153,6 +153,10 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 		this.sim.waitForInit().then(() => {
 			repairTargetInputs(this.sim.encounter);
 			watchTargetDummies(this.player, this.sim);
+			// A held link's encounter loads when the link is answered, after the repair above.
+			this.linkImport.subscribe(() => {
+				if (!this.linkImport.getPending()) repairTargetInputs(this.sim.encounter);
+			});
 		});
 
 		initBulk(this);

@@ -76,6 +76,14 @@ describe('LinkImportDialog', () => {
 		expect(checkbox(GEAR).getAttribute('aria-checked')).toBe('true');
 	});
 
+	it("keeps the answered offer's checkboxes while it closes", () => {
+		const { prompt } = mount([Gear, Rotation]);
+
+		act(() => prompt.clear());
+
+		expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+	});
+
 	it('labels the UI settings category', () => {
 		mount([Gear, UISettings]);
 

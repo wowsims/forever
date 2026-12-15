@@ -34,7 +34,8 @@ export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
 		setTicks({ offer: pending, selected });
 	}
 
-	const categories = pending?.categories ?? [];
+	// The answered offer keeps the list while the dialog fades out.
+	const categories = (pending ?? ticks.offer)?.categories ?? [];
 	const toggle = (category: SimSettingCategories, on: boolean) => {
 		const next = new Set(selected);
 		if (on) next.add(category);

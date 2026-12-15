@@ -1,4 +1,4 @@
-import { Race, Spec } from '@generated/proto/common';
+import { Race, Spec, Stat } from '@generated/proto/common';
 import { DatabaseFilters, IndividualSimSettings, SimSettings, StatFilters } from '@generated/proto/ui';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { Stats } from '@sim/proto/stats';
@@ -211,6 +211,68 @@ describe('a sim link at load', () => {
 
 		expect(loaded.player.getRace()).toBe(Race.RaceOrc);
 		expect(loaded.player.getName()).toBe('Player');
+	});
+
+	it('offers nothing on a first visit when the link differs only by the name the sender loaded with', async () => {
+		const sender = await makeIndividualSim();
+		loadSettings(sender);
+		const link = sender.host.toProto();
+		expect(link.player!.name).toBe('Player');
+
+		const loaded = await loadLink(link, 'gtm');
+
+		expect(loaded.linkImport.getPending()).toBeNull();
+	});
+
+	it('offers nothing when a renamed sender shares the saved settings', async () => {
+		const saved = await settingsAfter(withBonusStats(5));
+		const link = await settingsAfter(b => {
+			withBonusStats(5)(b);
+			b.player.setName('Thrall');
+		});
+
+		const loaded = await loadLink(link, 'gtm', saved);
+
+		expect(loaded.linkImport.getPending()).toBeNull();
+		expect(loaded.player.getName()).toBe('Player');
+	});
+
+	it('offers a category the link names twice once', async () => {
+		const link = await settingsAfter(withBonusStats(9));
+
+		const loaded = await loadLink(link, 'gg');
+
+		expect(loaded.linkImport.getPending()!.categories).toEqual([Gear]);
+	});
+
+	it('keeps a ref stat from an unanswered UI settings link out of the player and the autosave', async () => {
+		const saved = await settingsAfter(withBonusStats(5));
+		const link = await settingsAfter(b => {
+			b.player.setRefStat('dpsRefStat', Stat.StatAgility);
+			b.sim.setIterations(1234);
+		});
+
+		const loaded = await loadLink(link, 'u', saved);
+
+		expect(loaded.linkImport.getPending()!.categories).toEqual([UISettings]);
+		expect(loaded.player.getRefStat('dpsRefStat')).toBeUndefined();
+		expect(IndividualSimSettings.fromJsonString(loaded.env.storage.getItem(STORAGE_KEY)!).dpsRefStat).toBe(saved.dpsRefStat);
+	});
+
+	it('warns, clears the hash and the offer when the answer fails to apply', async () => {
+		const link = await settingsAfter(b => b.player.setTalentsString(linkedTalents));
+		const loaded = await loadLink(link, 'gt');
+		loaded.host.fromProto = () => {
+			throw new Error('apply failed');
+		};
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+		expect(() => loaded.linkImport.getPending()!.resolve([Talents])).not.toThrow();
+
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining('apply failed'));
+		expect(loaded.setHash).toHaveBeenCalledWith('');
+		expect(loaded.linkImport.getPending()).toBeNull();
+		warn.mockRestore();
 	});
 
 	it('restores the loaded state when a trial apply throws', async () => {
