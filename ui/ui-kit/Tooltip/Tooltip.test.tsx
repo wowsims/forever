@@ -100,3 +100,70 @@ describe('Tooltip carriesLink', () => {
 		expect(fireEvent.click(screen.getByText('first'))).toBe(true);
 	});
 });
+
+describe('Tooltip render', () => {
+	// A row a virtual list recycles: the same element, with another link put in place while the tooltip does not render again.
+	const recycled = (href: string) => {
+		render(
+			<>
+				<a href={href}>row</a>
+				<Tooltip
+					id="recycled"
+					anchorSelect='a[href^="https://example.com/"]'
+					render={({ activeAnchor }) => {
+						const link = activeAnchor?.getAttribute('href');
+						return link?.endsWith('/none') ? null : <span>Tooltip of {link}</span>;
+					}}
+				/>
+			</>,
+		);
+		const anchor = screen.getByRole('link');
+		return {
+			anchor,
+			relink: (to: string) => act(() => anchor.setAttribute('href', to)),
+			hide: async () => {
+				fireEvent.mouseOut(anchor);
+				await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+			},
+		};
+	};
+
+	it('shows what the anchor names now when it changed while closed', async () => {
+		const { anchor, relink, hide } = recycled('https://example.com/1');
+		fireEvent.mouseOver(anchor);
+		expect(await screen.findByText('Tooltip of https://example.com/1')).toBeTruthy();
+		await hide();
+
+		relink('https://example.com/2');
+		fireEvent.mouseOver(anchor);
+		expect(await screen.findByText('Tooltip of https://example.com/2')).toBeTruthy();
+	});
+
+	it('follows the anchor while it is open', async () => {
+		const { anchor, relink } = recycled('https://example.com/1');
+		fireEvent.mouseOver(anchor);
+		expect(await screen.findByText('Tooltip of https://example.com/1')).toBeTruthy();
+
+		relink('https://example.com/2');
+		expect(await screen.findByText('Tooltip of https://example.com/2')).toBeTruthy();
+	});
+
+	it('closes while open once the anchor names nothing', async () => {
+		const { anchor, relink } = recycled('https://example.com/1');
+		fireEvent.mouseOver(anchor);
+		expect(await screen.findByText('Tooltip of https://example.com/1')).toBeTruthy();
+
+		relink('https://example.com/none');
+		await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+	});
+
+	it('opens once an anchor that named nothing names something', async () => {
+		const { anchor, relink } = recycled('https://example.com/none');
+		fireEvent.mouseOver(anchor);
+		fireEvent.mouseOut(anchor);
+
+		relink('https://example.com/2');
+		fireEvent.mouseOver(anchor);
+		expect(await screen.findByText('Tooltip of https://example.com/2')).toBeTruthy();
+	});
+});
