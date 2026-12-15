@@ -473,5 +473,4 @@ func RegisterAllOnUseCds() {
 
 	// Spirit
 	shared.NewSimpleStatActive(272439) // Serenity Field - https://www.wowhead.com/forever/spell=1291103
-	shared.NewSimpleStatActive(284042) // Eluvi'tor - https://www.wowhead.com/forever/spell=1321504
 }
