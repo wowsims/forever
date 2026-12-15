@@ -13,17 +13,20 @@ export const healingTargetDummies = (settings: HealingSimSettings): number => {
 };
 
 /** Healing assignments determine the count. Other specs can use dummies only while their talent or item allows them. */
+export const applyTargetDummies = (player: Player<any>, sim: Sim): void => {
+	if (!player.canEnableTargetDummies()) return;
+	if (player.getPlayerSpec().isHealingSpec) sim.raid.setTargetDummies(healingTargetDummies(sim.raid.getHealingSettings()));
+	else if (!player.shouldEnableTargetDummies() && sim.raid.getTargetDummies() !== 0) sim.raid.setTargetDummies(0);
+};
+
 export const watchTargetDummies = (player: Player<any>, sim: Sim): void => {
 	if (!player.canEnableTargetDummies()) return;
 
-	const apply = () => {
-		if (player.getPlayerSpec().isHealingSpec) sim.raid.setTargetDummies(healingTargetDummies(sim.raid.getHealingSettings()));
-		else if (!player.shouldEnableTargetDummies() && sim.raid.getTargetDummies() !== 0) sim.raid.setTargetDummies(0);
-	};
+	const apply = () => applyTargetDummies(player, sim);
 
 	// `targetDummies` rides in the shared link and the saved settings, so a count can arrive from a
 	// spec that could use it into one that cannot. Armed after `loadSettings`, so the rule sees the
-	// loaded state, and it runs again on any later count, such as an import of the External settings alone.
+	// loaded state.
 	apply();
-	subscribeAll([subscribePlayerChange(player), subscribeRaidField(sim.raid, 'healingSettings'), subscribeRaidField(sim.raid, 'targetDummies')])(apply);
+	subscribeAll([subscribePlayerChange(player), subscribeRaidField(sim.raid, 'healingSettings')])(apply);
 };

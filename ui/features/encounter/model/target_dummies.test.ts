@@ -85,15 +85,6 @@ describe('watchTargetDummies', () => {
 		expect(dummies).toBe(0);
 	});
 
-	it('zeroes a count an import writes after it is armed', () => {
-		watchTargetDummies(makePlayer(), sim);
-
-		dummies = 3;
-		store.setState(state => ({ raid: { ...state.raid, targetDummies: 3 } }));
-
-		expect(dummies).toBe(0);
-	});
-
 	it('leaves a count the player can still enable', () => {
 		watchTargetDummies(makePlayer({ shouldEnableTargetDummies: () => true }), sim);
 		changePlayer();

@@ -1,6 +1,6 @@
 import { SidebarRegistry } from '@app/sidebar_registry';
 import { initBulk } from '@features/bulk/model/init';
-import { watchTargetDummies } from '@features/encounter/model/target_dummies';
+import { applyTargetDummies, watchTargetDummies } from '@features/encounter/model/target_dummies';
 import { repairTargetInputs } from '@features/encounter/model/target_inputs';
 import { registerAreaStatsNotices, registerProcRateNotices, registerSetBonusNotices } from '@features/gear/item_notices';
 import { createLink } from '@features/import-export';
@@ -316,6 +316,8 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 			applyIndividualSimSettings(this.serializationContext(), settings, includeCategories);
 			// A saved or imported encounter can hold target inputs its preset target no longer has.
 			if (!includeCategories?.length || includeCategories.includes(SimSettingCategories.Encounter)) repairTargetInputs(this.sim.encounter);
+			// The External settings carry the dummy count, which can come from a spec that may use dummies.
+			if (!includeCategories?.length || includeCategories.includes(SimSettingCategories.External)) applyTargetDummies(this.player, this.sim);
 			return;
 		}
 		const categories = (includeCategories?.length ? includeCategories : ALL_SETTING_CATEGORIES).filter(
@@ -323,6 +325,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 		);
 		// An import of the encounter alone loads nothing, where the empty list it leaves would read as every category.
 		if (categories.length) applyIndividualSimSettings(this.serializationContext(), settings, categories);
+		if (categories.includes(SimSettingCategories.External)) applyTargetDummies(this.player, this.sim);
 	}
 
 	getSavedGearStorageKey(): string {

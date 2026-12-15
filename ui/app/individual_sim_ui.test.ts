@@ -20,11 +20,23 @@ vi.mock('@features/encounter/model/target_inputs', async importOriginal => ({
 	repairTargetInputs: repair,
 }));
 
+const dummies = vi.hoisted(() => vi.fn());
+vi.mock('@features/encounter/model/target_dummies', async importOriginal => ({
+	...(await importOriginal<typeof import('@features/encounter/model/target_dummies')>()),
+	applyTargetDummies: dummies,
+}));
+
 const context = { player: {}, sim: {} };
 const encounter = {};
+const player = {};
 // The host as its constructor leaves it, for the fields `fromProto` reads.
 const hostFor = (simDisabled: boolean) =>
-	Object.assign(Object.create(SimHostObject.prototype), { simDisabled, serializationContext: () => context, sim: { encounter } }) as SimHostObject<any>;
+	Object.assign(Object.create(SimHostObject.prototype), {
+		simDisabled,
+		serializationContext: () => context,
+		player,
+		sim: { encounter },
+	}) as SimHostObject<any>;
 const settings = IndividualSimSettings.create();
 const ALL = getEnumValues<SimSettingCategories>(SimSettingCategories);
 const ALL_BUT_ENCOUNTER = ALL.filter(category => category !== SimSettingCategories.Encounter);
@@ -32,6 +44,22 @@ const ALL_BUT_ENCOUNTER = ALL.filter(category => category !== SimSettingCategori
 beforeEach(() => {
 	apply.mockClear();
 	repair.mockClear();
+	dummies.mockClear();
+});
+
+describe('the target dummy rule', () => {
+	it.each([
+		['a page that sims', false],
+		['a gear planner', true],
+	])('runs on %s after a load that holds the External settings, and only then', (_name, simDisabled) => {
+		const host = hostFor(simDisabled);
+
+		host.fromProto(settings, [SimSettingCategories.Gear]);
+		expect(dummies).not.toHaveBeenCalled();
+
+		host.fromProto(settings, [SimSettingCategories.External]);
+		expect(dummies).toHaveBeenCalledExactlyOnceWith(player, host.sim);
+	});
 });
 
 describe('a gear planner', () => {

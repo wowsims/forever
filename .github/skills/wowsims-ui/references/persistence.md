@@ -31,10 +31,9 @@ back the character-stat recomputation until the load ends and then runs it once:
    the ticked categories, or nothing on cancel. Then it clears the hash and the offer. An offer is answered once.
    In the browser, an empty hash leaves no bare `#` in the address and keeps the query string.
    `SimHostObject` runs `repairTargetInputs` after `applyDefaults` and after every `fromProto` that loads the encounter.
-   That covers the defaults, the saved settings, the answered link and the imports. `watchTargetDummies`
-   (`ui/features/encounter/model/target_dummies.ts`) is armed after the load. It runs its rule again on each player
-   change, each `healingSettings` change and each new target dummy count, so an import of the External settings alone
-   cannot leave a count the spec may not use.
+   That covers the defaults, the saved settings, the answered link and the imports. `SimHostObject` runs
+   `applyTargetDummies` (`ui/features/encounter/model/target_dummies.ts`) after every `fromProto` that loads the
+   External settings. The link trial and an External import then keep only a dummy count the spec may use.
 6. `opts.autosaveSubscribe(schedulePersist)`, last, so initialization does not re-store what it just loaded
 7. `opts.statWeightSettings.load()`, then `opts.statSweepSettings.load()`
 
