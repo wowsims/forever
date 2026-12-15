@@ -23,7 +23,7 @@ export const watchTargetDummies = (player: Player<any>, sim: Sim): void => {
 
 	// `targetDummies` rides in the shared link and the saved settings, so a count can arrive from a
 	// spec that could use it into one that cannot. Armed after `loadSettings`, so the rule sees the
-	// loaded state.
+	// loaded state, and it runs again on any later count, such as an import of the External settings alone.
 	apply();
-	subscribeAll([subscribePlayerChange(player), subscribeRaidField(sim.raid, 'healingSettings')])(apply);
+	subscribeAll([subscribePlayerChange(player), subscribeRaidField(sim.raid, 'healingSettings'), subscribeRaidField(sim.raid, 'targetDummies')])(apply);
 };
