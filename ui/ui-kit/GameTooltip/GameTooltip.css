@@ -1,6 +1,6 @@
 @layer components {
 	.ui-game-tooltip {
-		@apply flex max-w-dvw items-start gap-1 text-left text-xs leading-snug;
+		@apply flex max-w-dvw items-start gap-1 text-left text-base leading-snug fhd:text-sm;
 
 		& * {
 			@apply tracking-normal;
@@ -12,7 +12,7 @@
 	}
 
 	.ui-game-tooltip-name {
-		@apply min-w-0 text-sm leading-snug;
+		@apply min-w-0 text-md leading-snug fhd:text-base;
 	}
 
 	.ui-game-tooltip-icon {
