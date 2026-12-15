@@ -1590,6 +1590,10 @@ export class Player<SpecType extends Spec> {
 					proto.rotation.type = APLRotationType.TypeAuto;
 				}
 				this.setAplRotation(proto.rotation || APLRotation.create());
+				// A payload such as a SIML setup can hold the threshold outside the rotation. The timings stay the rotation's.
+				if (proto.cooldowns) {
+					this.setSimpleCooldowns({ ...this.getSimpleCooldowns(), hpPercentForDefensives: proto.cooldowns.hpPercentForDefensives });
+				}
 			}
 			if (loadCategory(SimSettingCategories.Consumes)) {
 				this.setConsumes(proto.consumables || ConsumesSpec.create());

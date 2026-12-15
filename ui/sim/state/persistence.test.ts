@@ -1,4 +1,5 @@
-import { Race, Spec, Stat } from '@generated/proto/common';
+import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
+import { Cooldowns, Race, Spec, Stat } from '@generated/proto/common';
 import { DatabaseFilters, IndividualSimSettings, SimSettings, StatFilters } from '@generated/proto/ui';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { Stats } from '@sim/proto/stats';
@@ -37,7 +38,7 @@ const load = async (location: { hash: string; search: string } = { hash: '', sea
 	return built.sim.getFilters();
 };
 
-const { Gear, Talents, Miscellaneous, UISettings } = SimSettingCategories;
+const { Gear, Talents, Rotation, Miscellaneous, UISettings } = SimSettingCategories;
 
 type Built = Awaited<ReturnType<typeof makeIndividualSim>>;
 
@@ -328,6 +329,40 @@ describe('a sim link at load', () => {
 		expect(thrown).toBe(true);
 		expect(warn).toHaveBeenCalledWith(expect.stringContaining('Failed to restore settings after the link trial'));
 		expect(IndividualSimSettings.equals(loaded.host.toProto(), expected)).toBe(true);
+	});
+
+	it("drops the EP ratios a UI settings link holds past the spec's own, and loads the rest", async () => {
+		const link = await settingsAfter(b => b.sim.setIterations(1234));
+		const ratios = link.epRatios.length;
+		link.epRatios = [...link.epRatios, 0.5, 0.5];
+
+		const loaded = await loadLink(link, 'u');
+		expect(loaded.linkImport.getPending()!.categories).toEqual([UISettings]);
+		loaded.linkImport.getPending()!.resolve([UISettings]);
+
+		expect(loaded.sim.getIterations()).toBe(1234);
+		expect(loaded.player.getEpRatios()).toEqual(link.epRatios.slice(0, ratios));
+	});
+
+	it('offers and applies the defensives threshold a link holds beside its rotation', async () => {
+		const saved = await settingsAfter(b => b.player.setAplRotation(APLRotation.create({ type: APLRotationType.TypeAuto })));
+		const link = IndividualSimSettings.clone(saved);
+		link.player!.cooldowns = Cooldowns.create({ hpPercentForDefensives: 0.6 });
+
+		const loaded = await loadLink(link, 'r', saved);
+		expect(loaded.linkImport.getPending()!.categories).toEqual([Rotation]);
+		loaded.linkImport.getPending()!.resolve([Rotation]);
+
+		expect(loaded.player.getSimpleCooldowns().hpPercentForDefensives).toBe(0.6);
+	});
+
+	it('clears a ref stat that a UI settings link leaves out', async () => {
+		const link = await settingsAfter(b => b.sim.setIterations(1234));
+
+		const loaded = await loadLink(link, 'u', undefined, ({ player }) => player.setRefStat('dpsRefStat', Stat.StatAgility));
+		loaded.linkImport.getPending()!.resolve([UISettings]);
+
+		expect(loaded.player.getRefStat('dpsRefStat')).toBeUndefined();
 	});
 
 	it("keeps a UI settings link's ref stat out when the restore after the trial throws", async () => {

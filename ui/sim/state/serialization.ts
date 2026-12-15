@@ -121,8 +121,8 @@ export function applyIndividualSimSettings(
 
 			const defaultRatios = ctx.player.getDefaultEpRatios(tankSpec, healingSpec);
 			if (settings.epRatios) {
-				const missingRatios = new Array<number>(defaultRatios.length - settings.epRatios.length).fill(0);
-				ctx.player.setEpRatios(settings.epRatios.concat(missingRatios));
+				const missingRatios = new Array<number>(Math.max(0, defaultRatios.length - settings.epRatios.length)).fill(0);
+				ctx.player.setEpRatios(settings.epRatios.concat(missingRatios).slice(0, defaultRatios.length));
 			} else {
 				ctx.player.setEpRatios(defaultRatios);
 			}
@@ -131,8 +131,9 @@ export function applyIndividualSimSettings(
 				ctx.reforgeSettings.fromProto(settings.reforgeSettings);
 			}
 
+			// Strength, the enum's zero, reads as no ref stat, so an envelope without one clears the player's.
 			for (const kind of ['dpsRefStat', 'healRefStat', 'tankRefStat'] as const) {
-				if (settings[kind]) ctx.player.setRefStat(kind, settings[kind]);
+				ctx.player.setRefStat(kind, settings[kind] || undefined);
 			}
 
 			if (settings.settings) {

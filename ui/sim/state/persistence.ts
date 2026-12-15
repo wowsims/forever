@@ -16,7 +16,6 @@ import type { StoreSubscribe } from './subscriptions';
 
 export const SETTINGS_STORAGE_SUFFIX = '__currentSettings__';
 const AUTOSAVE_DEBOUNCE_MS = 300;
-const REF_STAT_KINDS = ['dpsRefStat', 'healRefStat', 'tankRefStat'] as const;
 // Saved encounters deliberately skip the per-spec prefix so they are shared
 // across all sims.
 export const SHARED_SAVED_ENCOUNTER_STORAGE_KEY = 'sharedData__savedEncounter__';
@@ -70,8 +69,6 @@ export function loadIndividualSettings(
 				// An empty category list would load everything, so a link naming none changes nothing.
 				if (!categories.length) return [];
 				const loaded = host.toProto();
-				// Loading skips a ref stat the envelope leaves unset, so the restore below cannot clear one the trial set.
-				const refStats = REF_STAT_KINDS.map(kind => [kind, opts.player.getRefStat(kind)] as const);
 				const before = new Map(categories.map(cat => [cat, host.toProto([cat])]));
 				let changed: SimSettingCategories[] = [];
 				try {
@@ -85,7 +82,6 @@ export function loadIndividualSettings(
 						console.warn('Failed to restore settings after the link trial: ' + e);
 						loadSaved();
 					}
-					for (const [kind, stat] of refStats) opts.player.setRefStat(kind, stat);
 				}
 				return changed.sort((a, b) => a - b);
 			};
