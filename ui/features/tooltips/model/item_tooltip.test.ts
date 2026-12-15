@@ -53,6 +53,8 @@ const text = (tooltip: ReadonlyArray<GameTooltipLine>) =>
 		const left = (line.left ?? '') + (line.segments?.map(segment => segment.text).join('') ?? '');
 		return `${line.spaced ? { gap: '— ', line: '—— ' }[line.spaced] : ''}${line.right ? `${left} | ${line.right}` : left}`;
 	});
+// Each line as it reads, without the dash that starts a group.
+const undashedLines = (input: Partial<ItemTooltipInput> & Pick<ItemTooltipInput, 'equipped'>) => text(lines(input)).map(entry => entry.replace(/^— /, ''));
 // The text a line greys out.
 const muted = (line: GameTooltipLine | undefined) => line?.segments?.filter(segment => segment.muted).map(segment => segment.text.trim());
 const line = (tooltip: Array<GameTooltipLine>, left: string) => tooltip.find(entry => entry.left === left);
@@ -234,7 +236,7 @@ describe('itemTooltip', () => {
 	});
 
 	it('writes healing above the spell damage on one line with it, and either alone on its own line', () => {
-		const equipLines = (stats: Partial<Record<Stat, number>>) => text(lines({ equipped: equippedItem({}, stats) })).map(entry => entry.replace(/^— /, ''));
+		const equipLines = (stats: Partial<Record<Stat, number>>) => undashedLines({ equipped: equippedItem({}, stats) });
 		expect(equipLines({ [Stat.StatSpellDamage]: 50, [Stat.StatHealingPower]: 150 })).toEqual([
 			'Equip: Increases healing done by up to 150 and damage done by up to 50 for all magical spells and effects.',
 		]);
@@ -247,10 +249,9 @@ describe('itemTooltip', () => {
 	it('writes a stat an Equip spell gives only in the spell, as on Cleansed Vilebranch Icon', () => {
 		const stolenPower = 'Increases damage and healing done by magical spells and effects by up to 8. This effect is tripled in Forest and Grassland areas.';
 		const icon = equippedItem({}, { [Stat.StatSpellDamage]: 8, [Stat.StatHealingPower]: 8, [Stat.StatCritRating]: 7 });
-		const equipLines = (input: Partial<ItemTooltipInput> & Pick<ItemTooltipInput, 'equipped'>) => text(lines(input)).map(entry => entry.replace(/^— /, ''));
-		// The second spell, as the item's area spell, has no text.
+		// The second spell, the area bonus, has no text.
 		expect(
-			equipLines({
+			undashedLines({
 				equipped: icon,
 				data: {
 					e: [
@@ -263,7 +264,7 @@ describe('itemTooltip', () => {
 		).toEqual(['Equip: Improves your chance to get a critical strike by 0.5%.', `Equip: ${stolenPower}`]);
 		// "+1 Attack Power." does not repeat a spell's "+14 Attack Power."
 		const medallion = equippedItem({}, { [Stat.StatAttackPower]: 1 });
-		expect(equipLines({ equipped: medallion, data: { e: [[1, 1, 0]] }, spellText: () => '+14 Attack Power.' })).toEqual([
+		expect(undashedLines({ equipped: medallion, data: { e: [[1, 1, 0]] }, spellText: () => '+14 Attack Power.' })).toEqual([
 			'Equip: +1 Attack Power.',
 			'Equip: +14 Attack Power.',
 		]);
