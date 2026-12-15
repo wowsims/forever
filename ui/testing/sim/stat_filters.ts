@@ -35,3 +35,6 @@ export const loadSettings = ({ host, player }: { host: IndividualSettingsHost; p
 		statWeightSettings: { load: () => {} } as unknown as StatWeightActionSettings,
 		statSweepSettings: { load: () => {} } as unknown as StatSweepSettings,
 	});
+
+// Answers a held link the way the dialog does with every box ticked. Without an offer it does nothing.
+export const acceptAll = (linkImport: LinkImportPrompt) => linkImport.getPending()?.resolve(linkImport.getPending()!.categories);

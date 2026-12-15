@@ -1,7 +1,7 @@
 // Load order is a contract. Do not reorder:
 //   defaults → saved localStorage settings → default player name → URL-hash
-//   link held back (offered to the user, or the hash cleared when it changes
-//   nothing; defaults and saved settings load again if the trial's restore fails) → subscribe autosave LAST → stat-weight and stat sweep settings.
+//   link held back → offer it, or clear the hash → subscribe autosave LAST
+//   → stat-weight and stat sweep settings.
 import { IndividualSimSettings } from '@generated/proto/ui';
 
 import { SimSettingCategories } from '../constants/sim_settings';
@@ -65,36 +65,41 @@ export function loadIndividualSettings(
 			};
 			loadSaved();
 
+			const changedCategories = (settings: IndividualSimSettings, linked: ReadonlyArray<SimSettingCategories>) => {
+				const categories = [...new Set(linked)];
+				// An empty category list would load everything, so a link naming none changes nothing.
+				if (!categories.length) return [];
+				const loaded = host.toProto();
+				// Loading skips a ref stat the envelope leaves unset, so the restore below cannot clear one the trial set.
+				const refStats = REF_STAT_KINDS.map(kind => [kind, opts.player.getRefStat(kind)] as const);
+				const before = new Map(categories.map(cat => [cat, host.toProto([cat])]));
+				let changed: SimSettingCategories[] = [];
+				try {
+					host.fromProto(settings, categories);
+					changed = categories.filter(cat => !IndividualSimSettings.equals(before.get(cat)!, host.toProto([cat])));
+				} finally {
+					try {
+						host.fromProto(loaded);
+						for (const [kind, stat] of refStats) opts.player.setRefStat(kind, stat);
+					} catch (e) {
+						// Link state left in place would be saved at the end of the load.
+						console.warn('Failed to restore settings after the link trial: ' + e);
+						loadSaved();
+					}
+				}
+				return changed.sort((a, b) => a - b);
+			};
+
 			// A link is held back until the user picks what it imports. It is tried after the saved settings,
 			// so the categories it changes are measured against them. The saved stat filters stay, whatever
 			// the link carries.
+			let offered = false;
 			try {
 				const link = opts.player.sim.linkedSettings;
 				if (link) {
 					const settings = withViewerStatFilters(link.settings, opts.player.sim);
 					if (settings.player) settings.player.name = 'Player';
-					// An empty category list would load everything, so a link naming none changes nothing.
-					const categories = [...new Set(link.categories)];
-					const loaded = host.toProto();
-					// Loading skips a ref stat the envelope leaves unset, so the restore below cannot clear one the trial set.
-					const refStats = REF_STAT_KINDS.map(kind => [kind, opts.player.getRefStat(kind)] as const);
-					const before = new Map(categories.map(cat => [cat, host.toProto([cat])]));
-					let changed: SimSettingCategories[] = [];
-					try {
-						if (categories.length) host.fromProto(settings, categories);
-						changed = categories.filter(cat => !IndividualSimSettings.equals(before.get(cat)!, host.toProto([cat])));
-					} finally {
-						try {
-							host.fromProto(loaded);
-							for (const [kind, stat] of refStats) opts.player.setRefStat(kind, stat);
-						} catch (e) {
-							// Link state left in place would be saved at the end of the load.
-							console.warn('Failed to restore settings after the link trial: ' + e);
-							loadSaved();
-						}
-					}
-					changed.sort((a, b) => a - b);
-
+					const changed = changedCategories(settings, link.categories);
 					if (changed.length) {
 						const offer: PendingLinkImport = {
 							categories: changed,
@@ -112,17 +117,14 @@ export function loadIndividualSettings(
 							},
 						};
 						opts.linkImport.offer(offer);
-					} else {
-						env.location.setHash('');
+						offered = true;
 					}
-				} else {
-					// A hash that does not decode leaves no link.
-					env.location.setHash('');
 				}
 			} catch (e) {
 				console.warn('Failed to read link settings: ' + e);
-				env.location.setHash('');
 			}
+			// No link, a hash that does not decode, or a link that changes nothing.
+			if (!offered) env.location.setHash('');
 
 			// This needs to go last so it doesn't re-store things as they are initialized.
 			// Debounced: serializing + storing the full settings on every keystroke

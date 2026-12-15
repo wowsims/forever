@@ -7,6 +7,7 @@ import { encodeLinkHash } from '@sim/state/sim_links';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { memoryEnv } from '@testing/sim/memory_env';
 import {
+	acceptAll,
 	envelope,
 	loadSettings,
 	senderStatFilters as linkedStatFilters,
@@ -32,30 +33,32 @@ const load = async (location: { hash: string; search: string } = { hash: '', sea
 	const built = await makeIndividualSim({ env });
 	const linkImport = new LinkImportPrompt();
 	loadSettings(built, linkImport);
-	// Answer the way the dialog does with every box ticked.
-	linkImport.getPending()?.resolve(linkImport.getPending()!.categories);
+	acceptAll(linkImport);
 	return built.sim.getFilters();
 };
 
 const { Gear, Talents, Miscellaneous, UISettings } = SimSettingCategories;
 
+type Built = Awaited<ReturnType<typeof makeIndividualSim>>;
+
 // The settings a sim holds after `mutate`, as a link or an autosave would carry them.
-const settingsAfter = async (mutate: (built: Awaited<ReturnType<typeof makeIndividualSim>>) => void) => {
+const settingsAfter = async (mutate: (built: Built) => void) => {
 	const built = await makeIndividualSim();
 	mutate(built);
 	return built.host.toProto();
 };
 const withBonusStats =
 	(stat: number) =>
-	({ player }: { player: { setBonusStats(stats: Stats): void } }) =>
+	({ player }: Built) =>
 		player.setBonusStats(new Stats().withStat(0, stat));
 
-// Loads `link` over the `saved` autosave, leaving the offer unanswered.
-const loadLink = async (link: IndividualSimSettings, categories: string | null, saved?: IndividualSimSettings) => {
+// Loads `link` over the `saved` autosave, leaving the offer unanswered. `before` runs on the sim before the load.
+const loadLink = async (link: IndividualSimSettings, categories: string | null, saved?: IndividualSimSettings, before?: (built: Built) => void) => {
 	const setHash = vi.fn();
 	const env = memoryEnv({ ...(await linkLocation(link, categories)), setHash });
 	if (saved) env.storage.setItem(STORAGE_KEY, IndividualSimSettings.toJsonString(saved));
 	const built = await makeIndividualSim({ env });
+	before?.(built);
 	const linkImport = new LinkImportPrompt();
 	loadSettings(built, linkImport);
 	return { ...built, env, setHash, linkImport };
@@ -127,10 +130,7 @@ describe('a sim link at load', () => {
 			b.player.setTalentsString(linkedTalents);
 			b.player.setRace(Race.RaceOrc);
 		});
-		const noLinkEnv = memoryEnv();
-		noLinkEnv.storage.setItem(STORAGE_KEY, IndividualSimSettings.toJsonString(saved));
-		const noLink = await makeIndividualSim({ env: noLinkEnv });
-		loadSettings(noLink);
+		const noLink = await loadLink(saved, null, saved);
 
 		const loaded = await loadLink(link, 'gtm', saved);
 
@@ -272,34 +272,26 @@ describe('a sim link at load', () => {
 		expect(warn).toHaveBeenCalledWith(expect.stringContaining('apply failed'));
 		expect(loaded.setHash).toHaveBeenCalledWith('');
 		expect(loaded.linkImport.getPending()).toBeNull();
-		warn.mockRestore();
 	});
 
 	it('restores the loaded state when a trial apply throws', async () => {
 		const saved = await settingsAfter(withBonusStats(5));
 		const link = await settingsAfter(b => b.player.setTalentsString(linkedTalents));
-		const setHash = vi.fn();
-		const env = memoryEnv({ ...(await linkLocation(link, 'gt')), setHash });
-		env.storage.setItem(STORAGE_KEY, IndividualSimSettings.toJsonString(saved));
-		const built = await makeIndividualSim({ env });
-		const linkImport = new LinkImportPrompt();
-		const fromProto = built.host.fromProto;
-		built.host.fromProto = (settings, categories) => {
-			if (categories?.length && settings.player?.talentsString === linkedTalents) {
-				fromProto(settings, categories);
-				throw new Error('trial failed');
-			}
-			fromProto(settings, categories);
-		};
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-		loadSettings(built, linkImport);
+		const loaded = await loadLink(link, 'gt', saved, ({ host }) => {
+			const fromProto = host.fromProto;
+			host.fromProto = (settings, categories) => {
+				fromProto(settings, categories);
+				if (categories?.length && settings.player?.talentsString === linkedTalents) throw new Error('trial failed');
+			};
+		});
 
 		expect(warn).toHaveBeenCalled();
-		expect(linkImport.getPending()).toBeNull();
-		expect(built.player.getTalentsString()).not.toBe(linkedTalents);
-		expect(built.player.getBonusStats().getStat(0)).toBe(5);
-		expect(setHash).toHaveBeenCalledWith('');
+		expect(loaded.linkImport.getPending()).toBeNull();
+		expect(loaded.player.getTalentsString()).not.toBe(linkedTalents);
+		expect(loaded.player.getBonusStats().getStat(0)).toBe(5);
+		expect(loaded.setHash).toHaveBeenCalledWith('');
 	});
 
 	it('clears a hash that does not decode, and offers nothing', async () => {
@@ -317,30 +309,25 @@ describe('a sim link at load', () => {
 		const saved = await settingsAfter(withBonusStats(5));
 		const link = await settingsAfter(b => b.player.setTalentsString(linkedTalents));
 		const expected = (await loadLink(saved, null, saved)).host.toProto();
-		const env = memoryEnv({ ...(await linkLocation(link, 'gt')), setHash: vi.fn() });
-		env.storage.setItem(STORAGE_KEY, IndividualSimSettings.toJsonString(saved));
-		const built = await makeIndividualSim({ env });
-		const fromProto = built.host.fromProto;
 		let trialSeen = false;
 		let thrown = false;
-		built.host.fromProto = (settings, categories) => {
-			if (categories?.length) trialSeen = true;
-			else if (trialSeen && !thrown) {
-				thrown = true;
-				throw new Error('restore failed');
-			}
-			fromProto(settings, categories);
-		};
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		try {
-			loadSettings(built, new LinkImportPrompt());
 
-			expect(thrown).toBe(true);
-			expect(warn).toHaveBeenCalledWith(expect.stringContaining('Failed to restore settings after the link trial'));
-			expect(IndividualSimSettings.equals(built.host.toProto(), expected)).toBe(true);
-		} finally {
-			warn.mockRestore();
-		}
+		const loaded = await loadLink(link, 'gt', saved, ({ host }) => {
+			const fromProto = host.fromProto;
+			host.fromProto = (settings, categories) => {
+				if (categories?.length) trialSeen = true;
+				else if (trialSeen && !thrown) {
+					thrown = true;
+					throw new Error('restore failed');
+				}
+				fromProto(settings, categories);
+			};
+		});
+
+		expect(thrown).toBe(true);
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining('Failed to restore settings after the link trial'));
+		expect(IndividualSimSettings.equals(loaded.host.toProto(), expected)).toBe(true);
 	});
 });
 

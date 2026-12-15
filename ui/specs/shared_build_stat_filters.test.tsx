@@ -15,7 +15,7 @@ import { renderWithHost } from '@testing/react';
 import { filled } from '@testing/sim/hooks';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { memoryEnv } from '@testing/sim/memory_env';
-import { loadSettings, selectionOf, STORAGE_KEY } from '@testing/sim/stat_filters';
+import { acceptAll, loadSettings, selectionOf, STORAGE_KEY } from '@testing/sim/stat_filters';
 import { waitFor } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -57,7 +57,7 @@ describe('a shared build', () => {
 		const viewer = await warriorSim(env);
 		const linkImport = new LinkImportPrompt();
 		loadSettings(viewer, linkImport);
-		linkImport.getPending()!.resolve(linkImport.getPending()!.categories);
+		acceptAll(linkImport);
 
 		expect(StatFilters.equals(viewer.sim.getFilters().statFilters!, viewerStatFilters)).toBe(true);
 		const buffStats = shownStats(viewer.sim.getFilters(), 'buffs', statOptionScope([...BUFFS_CONFIG, ...PARTY_BUFFS_CONFIG], warrior));
