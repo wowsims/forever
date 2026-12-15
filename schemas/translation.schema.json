@@ -3156,6 +3156,19 @@
 							"additionalProperties": false,
 							"required": ["label", "tooltip"]
 						},
+						"weaves_made": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
 						"pet_uptime": {
 							"type": "object",
 							"properties": {
@@ -3698,6 +3711,7 @@
 						"hp_percent_for_defensives",
 						"retribution_aura_spell_power",
 						"thorns_spell_power",
+						"weaves_made",
 						"pet_uptime",
 						"pet_type",
 						"ammo",
@@ -8744,6 +8758,19 @@
 									"additionalProperties": false,
 									"required": ["label", "tooltip"]
 								},
+								"hunter_weave_window": {
+									"type": "object",
+									"properties": {
+										"label": {
+											"type": "string"
+										},
+										"tooltip": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["label", "tooltip"]
+								},
 								"hunter_active_hawks": {
 									"type": "object",
 									"properties": {
@@ -9316,6 +9343,7 @@
 								"druid_bleed_is_active",
 								"druid_excess_energy",
 								"hunter_active_hawks",
+								"hunter_weave_window",
 								"dot_is_active_on_all_targets",
 								"dot_is_active_on_any_target",
 								"dot_remaining_time",
