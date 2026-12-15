@@ -54,7 +54,9 @@ export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
 			title={i18n.t('import.link.title')}
 			footer={
 				<>
-					<Button onClick={() => pending?.resolve(null)}>{i18n.t('import.link.cancel_button')}</Button>
+					<Button variant="outline-cancel" onClick={() => pending?.resolve(null)}>
+						{i18n.t('import.link.cancel_button')}
+					</Button>
 					<Button
 						variant="primary"
 						className="ml-2"
