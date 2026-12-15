@@ -57,6 +57,7 @@ export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
 	return (
 		<Dialog
 			open={pending != null}
+			disableBackdropClose
 			onOpenChange={open => {
 				if (!open) pending?.resolve(null);
 			}}
