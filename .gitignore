@@ -66,7 +66,7 @@ tools/db2tool/TACTKeys.txt
 tools/db2tool/DBDCache
 tools/db2tool/dbfilesclient/
 tools/db2tool/caches/
-tools/db2tool/cdncache/
+tools/db2tool/cdncache
 # Icons `make icons` decodes from the game files; deploy and the previews make their own.
 assets/icons/
 
