@@ -984,10 +984,10 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 878.53452
-  tps: 701.40939
-  dtps: 8.01976
-  hps: 37.04744
+  dps: 872.74175
+  tps: 694.79236
+  dtps: 8.00399
+  hps: 37.29778
  }
 }
 dps_results: {
@@ -1200,10 +1200,10 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-KissoftheSpider-22954"
  value: {
-  dps: 873.71263
-  tps: 708.3247
-  dtps: 8.43869
-  hps: 36.56456
+  dps: 877.40305
+  tps: 710.1351
+  dtps: 8.53792
+  hps: 36.59636
  }
 }
 dps_results: {

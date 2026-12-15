@@ -214,6 +214,9 @@ func (warlock *Warlock) registerPet(summon proto.WarlockOptions_Summon, name str
 			StatInheritance: warlock.petStatInheritance(model.mp5PerOwnerIntellect),
 			IsDynamic:       true,
 			EnabledOnStart:  enabledOnStart,
+			// A demon takes the warlock's attack and cast speed (EV-0302).
+			HasDynamicMeleeSpeedInheritance: true,
+			HasDynamicCastSpeedInheritance:  true,
 		}),
 	}
 	pet.EnableManaBar()
