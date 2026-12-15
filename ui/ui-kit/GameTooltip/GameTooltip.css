@@ -1,6 +1,6 @@
 @layer components {
 	.ui-game-tooltip {
-		@apply flex max-w-dvw items-start gap-1 text-left text-base leading-snug fhd:text-sm;
+		@apply flex max-w-dvw items-start gap-1 text-left text-game-tooltip;
 
 		& * {
 			@apply tracking-normal;
@@ -12,7 +12,7 @@
 	}
 
 	.ui-game-tooltip-name {
-		@apply min-w-0 text-md leading-snug fhd:text-base;
+		@apply min-w-0 text-game-tooltip-name;
 	}
 
 	.ui-game-tooltip-icon {
@@ -20,7 +20,7 @@
 	}
 
 	.ui-game-tooltip-points {
-		@apply absolute right-0 bottom-0 bg-black px-1 py-px text-xs leading-tight text-talent-partial;
+		@apply absolute right-0 bottom-0 bg-black px-1 py-px text-game-tooltip leading-tight text-talent-partial;
 
 		&[data-full] {
 			@apply text-talent-full;
