@@ -35,21 +35,41 @@ func addAreaBonusStats(opts *proto.ScalingItemProperties, bonus core.AreaBonus, 
 	addAreaStats(opts, bonus.Areas[0], equipStats.Multiply(bonus.Multiplier-1).ToProtoMap())
 }
 
-// The stats a folded equip spell grants against creature types, one entry per mob type as the item's
-// own stats state them.
 func addEquipSpellMobTypeStats(opts *proto.ScalingItemProperties, spellID int) {
+	for _, entry := range FoldedEquipSpellMobTypeStats(spellID) {
+		bonus := mobTypeEntryStats(&opts.MobTypeStats, entry.MobTypes[0])
+		for stat, value := range entry.Stats {
+			bonus[stat] += value
+		}
+	}
+}
+
+// The stats an equip spell folds into its item's mob type stats, one entry per mob type in the order the spell
+// states them. A spell that grants only stats against creature types folds them, and so does a spell whose stats
+// fold into the item's own stats, not its area stats. Any other spell folds none.
+func FoldedEquipSpellMobTypeStats(spellID int) []*proto.MobTypeStats {
+	if !EquipSpellFolds(spellID) {
+		return nil
+	}
+	if !GrantsOnlyVersusStats(spelldata.Find(int32(spellID))) {
+		if _, _, area, ok := FoldedEquipSpellStats(spellID); !ok || area != proto.AreaType_AreaTypeUnknown {
+			return nil
+		}
+	}
+	var entries []*proto.MobTypeStats
 	for _, effect := range spelldata.MustFind(int32(spellID)).Effects {
 		versus := spelldata.VersusAura(effect.Aura)
 		if len(versus.Stats) == 0 {
 			continue
 		}
 		for _, mobType := range spelldata.MobTypes(effect.Misc) {
-			bonus := mobTypeEntryStats(&opts.MobTypeStats, mobType)
+			bonus := mobTypeEntryStats(&entries, mobType)
 			for _, stat := range versus.Stats {
 				bonus[int32(stat)] += effect.Average()
 			}
 		}
 	}
+	return entries
 }
 
 // Whether every effect of the spell is a stat against creature types.
@@ -454,10 +474,10 @@ func MergeItemEffectsForAllStates(parsed *proto.UIItem) []*proto.ItemEffect {
 		baseEff := &itemEffects[idx]
 
 		if baseEff.TriggerType == ITEM_SPELLTRIGGER_ON_EQUIP {
+			addEquipSpellMobTypeStats(parsed.ScalingOptions[0], baseEff.SpellID)
 			// An equip spell that grants only stats against creature types folds into the item's mob type
 			// stats alone.
 			if EquipSpellFolds(baseEff.SpellID) && GrantsOnlyVersusStats(spelldata.Find(int32(baseEff.SpellID))) {
-				addEquipSpellMobTypeStats(parsed.ScalingOptions[0], baseEff.SpellID)
 				continue
 			}
 			if equipStats, equipPseudoStats, areaType, ok := FoldedEquipSpellStats(baseEff.SpellID); ok {
@@ -471,7 +491,6 @@ func MergeItemEffectsForAllStates(parsed *proto.UIItem) []*proto.ItemEffect {
 				for stat, value := range equipStats.ToProtoMap() {
 					parsed.ScalingOptions[0].Stats[stat] += value
 				}
-				addEquipSpellMobTypeStats(parsed.ScalingOptions[0], baseEff.SpellID)
 				if bonus, _ := spelldata.Find(int32(baseEff.SpellID)).AreaBonus(); len(bonus.Areas) > 0 {
 					addAreaBonusStats(parsed.ScalingOptions[0], bonus, equipStats)
 				}

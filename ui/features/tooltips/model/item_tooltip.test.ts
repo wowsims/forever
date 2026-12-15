@@ -3,13 +3,16 @@ import {
 	ArmorType,
 	Class,
 	HandType,
+	ItemRandomSuffix,
 	ItemType,
 	MobType,
 	MobTypeStats,
+	PseudoStat,
 	RangedWeaponType,
 	ScalingItemProperties,
 	SpellSchool,
 	Stat,
+	WeaponSkill,
 	WeaponType,
 } from '@generated/proto/common';
 import { UIEnchant, UIItem } from '@generated/proto/ui';
@@ -196,11 +199,55 @@ describe('itemTooltip', () => {
 		);
 		const chip = (value: MobType, state: VersusChip['state']): VersusChip => ({ kind: 'mobType', value, state, matched: 0, total: 1 });
 
-		it('writes its versus stats as one Equip line when no spell says them, greyed out when no target matches', () => {
-			const versusLine = (versus?: Array<VersusChip>) => lines({ equipped: seal, versus }).at(-1);
-			expect(versusLine()).toMatchObject({ left: 'Equip: +150 Attack Power against Undead and Demon.', tone: 'green' });
-			expect(versusLine([chip(MobType.MobTypeUndead, 'off'), chip(MobType.MobTypeDemon, 'off')])?.tone).toBe('grey');
-			expect(versusLine([chip(MobType.MobTypeUndead, 'partial'), chip(MobType.MobTypeDemon, 'off')])?.tone).toBe('green');
+		it('writes a line for each mob type, greyed out when no target of that type matches', () => {
+			const versusLines = (versus?: Array<VersusChip>) => lines({ equipped: seal, versus }).slice(-2);
+			expect(versusLines().map(line => [line.left, line.tone])).toEqual([
+				['Equip: +150 Attack Power against Undead.', 'green'],
+				['Equip: +150 Attack Power against Demons.', 'green'],
+			]);
+			expect(versusLines([chip(MobType.MobTypeUndead, 'off'), chip(MobType.MobTypeDemon, 'partial')]).map(line => line.tone)).toEqual(['grey', 'green']);
+		});
+
+		const effectLines = (data: ItemTooltipData, item = seal) =>
+			undashedLines({ equipped: item, data }).filter(entry => /^(Equip|Chance on hit):/.test(entry));
+
+		it('writes its own versus stats above its spells, as the game does', () => {
+			expect(effectLines({ e: [[2, 1, 0]] })).toEqual([
+				'Equip: +150 Attack Power against Undead.',
+				'Equip: +150 Attack Power against Demons.',
+				'Chance on hit: Spell 1.',
+			]);
+		});
+
+		it('leaves out the versus stats Equip spells add to the item, which the game writes only in the spell', () => {
+			const folded = (value: number) => ({ [Stat.StatAttackPower]: value, [Stat.StatRangedAttackPower]: value });
+			// Undead goes whole, and Demon keeps what the item gives beyond the spell.
+			expect(effectLines({ e: [[1, 1, 0]], m: { [MobType.MobTypeUndead]: folded(150), [MobType.MobTypeDemon]: folded(120) } })).toEqual([
+				'Equip: +30 Attack Power against Demons.',
+				'Equip: Spell 1.',
+			]);
+		});
+
+		it('writes attack power and spell damage against one mob type on lines of their own', () => {
+			const nightmare = equippedItem(
+				{
+					scalingOptions: {
+						0: ScalingItemProperties.create({
+							mobTypeStats: [
+								MobTypeStats.create({
+									mobTypes: [MobType.MobTypeUndead],
+									stats: { [Stat.StatAttackPower]: 51, [Stat.StatRangedAttackPower]: 51, [Stat.StatSpellDamage]: 30 },
+								}),
+							],
+						}),
+					},
+				},
+				{},
+			);
+			expect(effectLines({}, nightmare)).toEqual([
+				'Equip: +51 Attack Power against Undead.',
+				'Equip: Increases damage done to Undead by magical spells and effects by up to 30.',
+			]);
 		});
 
 		it('greys out only the sentence of a spell line that names a type no target matches', () => {
@@ -236,15 +283,53 @@ describe('itemTooltip', () => {
 		expect(text(lines({ equipped: wand }))).toContain('35 - 66 Fire Damage | Speed 1.50');
 	});
 
-	it('writes healing above the spell damage on one line with it, and either alone on its own line', () => {
+	it('writes spell damage and healing on one line that names both amounts where they differ, and either alone on its own line', () => {
 		const equipLines = (stats: Partial<Record<Stat, number>>) => undashedLines({ equipped: equippedItem({}, stats) });
 		expect(equipLines({ [Stat.StatSpellDamage]: 50, [Stat.StatHealingPower]: 150 })).toEqual([
 			'Equip: Increases healing done by up to 150 and damage done by up to 50 for all magical spells and effects.',
 		]);
+		expect(equipLines({ [Stat.StatSpellDamage]: 18, [Stat.StatHealingPower]: 6 })).toEqual([
+			'Equip: Increases healing done by up to 6 and damage done by up to 18 for all magical spells and effects.',
+		]);
 		expect(equipLines({ [Stat.StatSpellDamage]: 50, [Stat.StatHealingPower]: 50 })).toEqual([
 			'Equip: Increases damage and healing done by magical spells and effects by up to 50.',
 		]);
+		expect(equipLines({ [Stat.StatSpellDamage]: 12 })).toEqual(['Equip: Increases damage done by magical spells and effects by up to 12.']);
 		expect(equipLines({ [Stat.StatHealingPower]: 150 })).toEqual(['Equip: Increases healing done by spells and effects by up to 150.']);
+	});
+
+	it('writes mana and health regeneration in green among the white stats, above the requirements', () => {
+		const vest = equippedItem({ reqLvl: 60 }, { [Stat.StatStamina]: 5, [Stat.StatMP5]: 5, [Stat.StatHP5]: 127 });
+		const tooltip = lines({ equipped: vest });
+		expect(text(tooltip)).toEqual(['+5 Stamina', 'Restores +5 mana per 5 sec.', 'Restores +127 health per 5 sec.', '— Requires Level 60']);
+		expect(tooltip.slice(1, 3).map(line => line.tone)).toEqual(['green', 'green']);
+	});
+
+	it('writes the weapon damage and each weapon skill the item gives', () => {
+		const handguards = equippedItem(
+			{
+				scalingOptions: {
+					0: ScalingItemProperties.create({
+						weaponSkills: [
+							{ skill: WeaponSkill.WeaponSkillAxes, value: 1 },
+							{ skill: WeaponSkill.WeaponSkillTwoHandedAxes, value: 2 },
+						],
+					}),
+				},
+			},
+			{ [Stat.StatPhysicalDamage]: 1 },
+		);
+		expect(undashedLines({ equipped: handguards })).toEqual([
+			'Equip: +1 Weapon Damage.',
+			'Equip: Increased Axes +1.',
+			'Equip: Increased Two-Handed Axes +2.',
+		]);
+	});
+
+	it("writes a random suffix's dodge as the game writes its equip spell", () => {
+		const pseudoStats = Stats.fromMap({}, { [PseudoStat.PseudoStatDodgePercent]: 1 }).toProto().pseudoStats;
+		const ring = equippedItem({}, {}).withRandomSuffix(ItemRandomSuffix.create({ id: 1, name: 'of Eluding', pseudoStats }));
+		expect(undashedLines({ equipped: ring })).toEqual(['Equip: Increases your chance to dodge an attack by 1%.']);
 	});
 
 	it('leaves out the stats Equip spells add to the item, which the game writes only in the spell', () => {
@@ -270,6 +355,8 @@ describe('itemTooltip', () => {
 
 describe('otherItemTooltip', () => {
 	const spellText = (id: number) => `Spell ${id}.`;
+	const LEARNING = 1;
+	const TAUGHT = 2;
 
 	it('lays out a quiver with its slots, classes and equip effect', () => {
 		const quiver: ItemTooltipData = { b: 1, u: 1, l: 75, r: 60, o: 18, t: 'Quiver', c: 18, a: [Class.ClassHunter], e: [[1, 29414, 0]] };
@@ -296,5 +383,46 @@ describe('otherItemTooltip', () => {
 		expect(text(tooltip.lines)).toEqual(['— Requires Level 45', 'Use: Spell 25122.', '5 Charges']);
 		const potion = otherItemTooltip({ e: [[0, 17531, 120000]], u: 5 }, spellText);
 		expect(text(potion.lines)).toEqual(['Unique (5)', '— Use: Spell 17531. (2 Min Cooldown)']);
+	});
+
+	it("writes a recipe's description as its Use text, then the taught spell's text after a blank line", () => {
+		const formula: ItemTooltipData = {
+			n: 'Formula',
+			f: 'Teaches you an enchant.',
+			e: [
+				[0, LEARNING, 0],
+				[6, TAUGHT, 0],
+			],
+		};
+		const tooltip = otherItemTooltip(formula, id => (id === TAUGHT ? 'Permanently enchant a chest.' : undefined));
+		expect(text(tooltip.lines)).toEqual(['— Use: Teaches you an enchant.', '—— Permanently enchant a chest.']);
+		expect(tooltip.lines.map(line => line.tone)).toEqual(['green', 'green']);
+		// A mount has no description, so its Use line is bare.
+		const horn = otherItemTooltip({ n: 'Horn', e: formula.e }, id => (id === TAUGHT ? 'Summons a wolf.' : undefined));
+		expect(text(horn.lines)).toEqual(['— Use:', '—— Summons a wolf.']);
+	});
+
+	it('writes no cooldown on the Use line that carries the description, as on a mount', () => {
+		const horn: ItemTooltipData = {
+			f: 'Teaches you how to summon this mount.',
+			e: [
+				[0, LEARNING, 3000],
+				[6, TAUGHT, 0],
+			],
+		};
+		const tooltip = otherItemTooltip(horn, id => (id === TAUGHT ? 'Summons a wolf.' : undefined));
+		expect(text(tooltip.lines)).toEqual(['— Use: Teaches you how to summon this mount.', '—— Summons a wolf.']);
+	});
+
+	it('keeps the description as flavour where the taught spell comes before the use spell, as on a Lashling Bud', () => {
+		const bud: ItemTooltipData = {
+			f: 'Teaches you how to summon this companion.',
+			e: [
+				[6, TAUGHT, 0],
+				[0, LEARNING, 0],
+			],
+		};
+		const tooltip = otherItemTooltip(bud, id => (id === TAUGHT ? 'Summons a lashling.' : undefined));
+		expect(text(tooltip.lines)).toEqual(['— Summons a lashling.', '"Teaches you how to summon this companion."']);
 	});
 });
