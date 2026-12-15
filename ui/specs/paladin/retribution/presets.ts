@@ -16,7 +16,8 @@ import HolyShockItemSwapGear from './gear_sets/holy_shock_item_swap.gear.siml';
 import P1DwarfMixedGear from './gear_sets/p1_dwarf_mixed.gear.siml';
 import P1DwarfPlateGear from './gear_sets/p1_dwarf_plate.gear.siml';
 import P1HumanMixedGear from './gear_sets/p1_human_mixed.gear.siml';
-import P1HumanPlateGear from './gear_sets/p1_human_plate.gear.siml';
+import P1HumanUndeadPlateGear from './gear_sets/p1_human_undead_plate.gear.siml';
+import P1UndeadMixedGear from './gear_sets/p1_undead_mixed.gear.siml';
 
 // The spec's defaults, from defaults.siml.
 export const Defaults = PresetUtils.specDefaultsFromSettings(Spec.SpecRetributionPaladin, DefaultsJson);
@@ -27,14 +28,21 @@ export const UwSorSofAplPreset = PresetUtils.makePresetAPLRotation('Unsealed Wra
 
 export const SimpleRotation = PresetUtils.makePresetSimpleRotation('Simple', Spec.SpecRetributionPaladin, Defaults.simpleRotation!);
 
-const mixedTooltip =
-	'Unsealed Wrath with five pieces of Justice. The raid sources for Justice Gauntlets and Justice Leggings are unconfirmed. Select your race separately.';
-const plateTooltip = 'Unsealed Wrath with plate in all eight armor slots. Select your race separately.';
+const mixedOptions = {
+	group: 'P1 Mixed (5pc Justice)',
+	tooltip:
+		'Unsealed Wrath with five pieces of Justice. The raid sources for Justice Gauntlets and Justice Leggings are unconfirmed. Select your race separately.',
+};
+const plateOptions = {
+	group: 'P1 Full Plate',
+	tooltip: 'Unsealed Wrath with plate in all eight armor slots. Select your race separately.',
+};
 
-export const P1HumanMixed = PresetUtils.makePresetGear('Mixed (5pc Justice)', P1HumanMixedGear, { group: 'P1 Human', tooltip: mixedTooltip });
-export const P1HumanPlate = PresetUtils.makePresetGear('Full Plate', P1HumanPlateGear, { group: 'P1 Human', tooltip: plateTooltip });
-export const P1DwarfMixed = PresetUtils.makePresetGear('Mixed (5pc Justice)', P1DwarfMixedGear, { group: 'P1 Dwarf', tooltip: mixedTooltip });
-export const P1DwarfPlate = PresetUtils.makePresetGear('Full Plate', P1DwarfPlateGear, { group: 'P1 Dwarf', tooltip: plateTooltip });
+export const P1HumanMixed = PresetUtils.makePresetGear('Human', P1HumanMixedGear, mixedOptions);
+export const P1DwarfMixed = PresetUtils.makePresetGear('Dwarf', P1DwarfMixedGear, mixedOptions);
+export const P1UndeadMixed = PresetUtils.makePresetGear('Undead', P1UndeadMixedGear, mixedOptions);
+export const P1HumanUndeadPlate = PresetUtils.makePresetGear('Human/Undead', P1HumanUndeadPlateGear, plateOptions);
+export const P1DwarfPlate = PresetUtils.makePresetGear('Dwarf', P1DwarfPlateGear, plateOptions);
 
 // Pre-raid sets: dungeon drops, quest and vendor rewards, the Soulforge set, BoE world drops, at most two crafted
 // pieces and at most one battleground reputation reward.

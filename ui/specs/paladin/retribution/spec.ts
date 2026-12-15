@@ -132,7 +132,15 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 		// Preset talents that the user can quickly select.
 		talents: [Presets.UnsealedWrathTalents, Presets.HolyShockTalents],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.P1HumanMixed, Presets.P1HumanPlate, Presets.P1DwarfMixed, Presets.P1DwarfPlate, Presets.DefaultGearPreset, Presets.HolyShockGearPreset],
+		gear: [
+			Presets.P1HumanMixed,
+			Presets.P1DwarfMixed,
+			Presets.P1UndeadMixed,
+			Presets.P1HumanUndeadPlate,
+			Presets.P1DwarfPlate,
+			Presets.DefaultGearPreset,
+			Presets.HolyShockGearPreset,
+		],
 		settings: [Presets.DefaultSettings, Presets.HolyShockSettings],
 		builds: [Presets.DefaultBuild, Presets.HolyShockBuild],
 	},
