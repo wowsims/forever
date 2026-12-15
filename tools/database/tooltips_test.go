@@ -55,6 +55,33 @@ func TestItemTooltipFoldedStatsMatchTheItemDatabase(t *testing.T) {
 	}
 }
 
+// An item tooltip's folded mob type stats are what the item database adds to the item's mob type stats for its equip
+// spells, so the site writes an against-creature line only for the item's own. Reads the DBC inputs, so it skips without them.
+func TestItemTooltipFoldedMobTypeStatsMatchTheItemDatabase(t *testing.T) {
+	withDBCInputs(t)
+	instance := dbc.GetDBC()
+
+	folding := 0
+	for _, id := range slices.Sorted(maps.Keys(instance.Items)) {
+		parsed := &proto.UIItem{Id: int32(id), ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {Stats: map[int32]float64{}}}}
+		dbc.MergeItemEffectsForAllStates(parsed)
+		added := map[int32]map[int32]float64{}
+		for _, entry := range parsed.ScalingOptions[0].MobTypeStats {
+			added[int32(entry.MobTypes[0])] = entry.Stats
+		}
+		got := foldedEquipMobTypeStats(instance, int32(id))
+		if !maps.EqualFunc(got, added, maps.Equal) {
+			t.Errorf("item %d: the tooltip folds %v, the item database adds %v", id, got, added)
+		}
+		if len(got) > 0 {
+			folding++
+		}
+	}
+	if folding == 0 {
+		t.Fatal("no item folds an equip spell's mob type stats, so this proves nothing")
+	}
+}
+
 // A set lists only the pieces of its ItemSet row that the game files hold. An item of the set the row leaves out, such as
 // a Tier 0.5 piece with other stats, is a variant of the piece in its slot.
 func TestSetTooltipListsTheGamesPieces(t *testing.T) {

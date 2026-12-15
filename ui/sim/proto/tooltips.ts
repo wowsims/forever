@@ -83,7 +83,8 @@ export interface ItemTooltipData {
 	/** Flavour text. */
 	f?: string;
 	/**
-	 * Spells as [trigger, spell id, cooldown in ms, charges]: trigger 0 is a use, 1 an equip effect, 2 a chance on hit.
+	 * Spells as [trigger, spell id, cooldown in ms, charges]: trigger 0 is a use, 1 an equip effect, 2 a chance on hit, 6 the
+	 * spell a recipe teaches.
 	 * The cooldown is 0 and the charges absent where the game writes none.
 	 */
 	e?: Array<[number, number, number, number?]>;
@@ -110,6 +111,8 @@ export interface ItemTooltipData {
 	a?: Array<Class>;
 	/** By `Stat`, what the item's Equip spells add to its stats in the item database, which the game writes only in the spells' text. */
 	w?: Record<number, number>;
+	/** By `MobType`, then `Stat`, what the item's Equip spells add to its mob type stats in the item database, which the game writes only in the spells' text. */
+	m?: Record<number, Record<number, number>>;
 }
 
 export interface SetTooltipData {

@@ -319,7 +319,11 @@ const EnchantTooltip = ({ effectId, spellId, itemId, pageUrl, surroundings }: En
 	const enchant = rows.find(row => row.spellId === spellId && row.itemId === itemId) ?? rows[0];
 	if (!enchant) return null;
 	const itemText = enchant.itemId ? loadedItemTooltip(enchant.itemId)?.e?.find(([trigger]) => trigger === 0) : undefined;
-	const text = spellTextOf(enchant.spellId, reader) ?? (itemText && spellTextOf(itemText[1], reader));
+	// Where the enchant's own spell has no text, the craft that puts it on has, as Fiery Weapon's does.
+	const text =
+		spellTextOf(enchant.spellId, reader) ??
+		(itemText && spellTextOf(itemText[1], reader)) ??
+		enchant.applySpellIds.map(id => spellTextOf(id, reader)).find(Boolean);
 	return (
 		<GameTooltip
 			name={enchant.name}
