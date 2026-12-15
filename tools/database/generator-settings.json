@@ -34,6 +34,8 @@
 		"ItemDamageWand",
 		"ItemNameDescription",
 		"ItemSparse",
+		"ItemLimitCategory",
+		"ItemLimitCategoryCondition",
 		"ArmorLocation",
 		"ItemArmorTotal",
 		"ItemArmorShield",

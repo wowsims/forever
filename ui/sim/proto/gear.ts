@@ -11,10 +11,6 @@ import { adjustImbues, adjustSwapImbues } from './utils';
 
 type InternalGear = Record<ItemSlot, EquippedItem | null>;
 
-// Limit categories that allow more than one worn item. Artisan's Tier (708) has a Quantity of 1 and a condition that adds
-// 1 more once unlocked in game; the sim assumes it is unlocked.
-const LIMIT_CATEGORY_QUANTITY: Record<number, number> = { 708: 2 };
-
 abstract class BaseGear {
 	protected readonly gear: InternalGear;
 
@@ -102,20 +98,20 @@ abstract class BaseGear {
 		return newInternalGear;
 	}
 
-	// Unequips what the new item's uniqueness or limit category no longer allows. A full limit category loses the items
-	// past its quantity, counted in slot order, and the slot the new item goes into counts as empty.
+	// Unequips what the new item's uniqueness or limit category no longer allows. Other items of the category stay in slot
+	// order until they and the new item fill its quantity. The slot the new item goes into does not count.
 	private removeUniqueItems(gear: Partial<InternalGear>, newSlot: ItemSlot, newItem: EquippedItem) {
-		const { unique, limitCategory, id } = newItem.item;
+		const { unique, limitCategory, limitQuantity, id } = newItem.item;
 		if (!unique && !limitCategory) return;
-		const quantity = LIMIT_CATEGORY_QUANTITY[limitCategory] ?? 1;
+		const quantity = limitQuantity || 1;
 		let worn = 0;
 		this.getItemSlots()
 			.map(slot => Number(slot) as ItemSlot)
 			.forEach(slot => {
 				if (unique && gear[slot]?.item.id == id) {
 					gear[slot] = null;
-				} else if (limitCategory && slot != newSlot && gear[slot]?.item.limitCategory == limitCategory && ++worn >= quantity) {
-					gear[slot] = null;
+				} else if (limitCategory && slot != newSlot && gear[slot]?.item.limitCategory == limitCategory) {
+					if (++worn >= quantity) gear[slot] = null;
 				}
 			});
 	}

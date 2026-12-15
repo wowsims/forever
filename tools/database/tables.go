@@ -65,6 +65,7 @@ func ScanRawItemData(rows *sql.Rows) (dbc.Item, error) {
 		&raw.ItemSubClass,
 		&raw.NameDescription,
 		&raw.LimitCategory,
+		&raw.LimitQuantity,
 		&raw.Bonding,
 		&maxCount,
 		&raw.Flavor,
@@ -142,6 +143,9 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 			 i.SubClassID,
 			 COALESCE(ind.Description_lang, ''),
 			s.LimitCategory,
+			-- A condition raises the limit once the player meets it (Artisan's Tier unlocked), and the sim assumes every
+			-- condition is met.
+			COALESCE(lc.Quantity + (SELECT COALESCE(SUM(c.AddQuantity), 0) FROM ItemLimitCategoryCondition c WHERE c.ParentItemLimitCategoryID = lc.ID), 0) as LimitQuantity,
 			s.Bonding,
 			COALESCE(s.MaxCount, 0) as MaxCount,
 			COALESCE(s.Description_lang, '') as Flavor
@@ -154,6 +158,7 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 		LEFT JOIN ItemSet itemset ON s.ItemSet = itemset.ID
 		LEFT JOIN ItemArmorQuality iaq ON s.ItemLevel = iaq.ID
 		LEFT JOIN ItemNameDescription as ind ON s.ItemNameDescriptionID = ind.ID
+		LEFT JOIN ItemLimitCategory lc ON s.LimitCategory = lc.ID
 		JOIN ItemArmorTotal at ON s.ItemLevel = at.ItemLevel
 		`
 
