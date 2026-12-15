@@ -120,6 +120,15 @@ export const BUFFS_CONFIG = inDisplayOrder(
 		Generated.MoonkinAura,
 		Generated.Innervates,
 		Generated.PowerInfusions,
+		Generated.CampLodestone,
+		Generated.CampSharpeningWheel,
+		Generated.CampFirstAidKit,
+		Generated.CampIncenseCandle,
+		Generated.CampFactionBanner,
+		Generated.CampEnchantedLute,
+		Generated.CampFishBowl,
+		Generated.CampManaWell,
+		Generated.CampChair,
 	],
 );
 
