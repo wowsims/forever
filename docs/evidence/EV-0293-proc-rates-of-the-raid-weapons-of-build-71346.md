@@ -118,22 +118,27 @@ x2DkFG3b6aQwnZtM; xPzyNFp23L97cGrt.
 
 - Count: §Count of the 2026-12-11 to 2026-12-14 reports
 - Proc: weapon proc 22640 (Eskhandar's Rage)
-- Rate: 1.5 PPM, observed
+- Rate: 1.5 PPM, measured
 
-433 procs on 11,366 rolling hits, 6 wearers, 9 runs: all hits 1.52 [1.38, 1.73]. Observed: the interval reaches 13.7%
-above the read, and a measured rate allows 10%. The per-hit interval is [1.39, 1.67] and the wearers' bootstrap is
-[1.38, 1.73]. The wearers' own rates read from 1.24 to 2.09. One-hand white 1.55 [1.17, 1.99], 53 procs on 1,372 lone
-units, 4 wearers. Dual-wield white 1.32 [1.23, 1.42], 25 procs on 760 lone units, 2 wearers. Specials 1.41 [1.27, 1.83],
-70 procs on 1,982 lone units, 6 wearers. Sunder Armor and Rend casts 1.59 [0.70, 1.79], 24 procs on 602 lone casts, 4
-wearers. The off hand's 664 lone white hits logged no proc. Direct: window [-20, 100] ms, median 0 ms, 5 procs outside
-it. Reports from 2026-12-11 to 2026-12-14.
+569 procs on 15,284 rolling hits, 6 wearers, 9 runs: all hits 1.49 [1.35, 1.63]. Measured: 6 wearers of two classes, the
+one-hand white rate agrees, and the interval lies within 9.7% of the read. The per-hit interval is [1.37, 1.61] and the
+wearers' bootstrap is [1.35, 1.63]. The wearers' own rates read from 0.93 to 1.83. One-hand white 1.51 [1.22, 1.97]
+(under 5 wearers: the interval is about the per-wearer range), 77 procs on 2,040 lone units, 4 wearers. Dual-wield white
+1.37, 32 procs on 936 lone units, 2 wearers. Specials 1.33 [1.25, 1.58], 82 procs on 2,466 lone units, 6 wearers. Sunder
+Armor and Rend casts 1.52, 32 procs on 840 lone casts, 4 wearers. The off hand's 812 lone white hits logged no proc.
+Direct: window [-20, 100] ms, median 0 ms, 6 procs outside it. Reports from 2026-12-11 to 2026-12-14.
 
-| Class   | Wearers | Procs |  Hits |
-| ------- | ------: | ----: | ----: |
-| Warrior |       4 |   296 | 7,390 |
-| Rogue   |       2 |   137 | 3,977 |
+| Class   | Wearers | Procs |   Hits |
+| ------- | ------: | ----: | -----: |
+| Warrior |       4 |   406 | 10,631 |
+| Rogue   |       2 |   163 |  4,653 |
 
-The hits are fractions where a cast or an unlabelled swing takes a share, so the rows round apart from the total.
+The count takes the boss fights and the 114 other fights that lie between two boss fights with the claw on. Two other
+ways to pick the fights read the same rate:
+
+- Boss fights alone: 433 procs on 11,366 hits, 1.52 [1.38, 1.73].
+- With every other fight that logs the buff as well: 657 procs on 17,240 hits, 1.52 [1.41, 1.68]. A fight picked for
+  its procs reads high, so this one does not set the rate.
 
 Reports: 9czTW6Ytq34M8hVn; DnpyCNzB3jxmQK7d; MD3XkchBpwRLjgv1; pgZm4RbCjtc7rdw3; qCXvZjFaBVPR4M2T; r8w3cJzR7DtKjhkb;
 vh3MmZz6PDfwNBWt; wt9qaXZhYKGBkpWT; y6rNfZCYahAVpBPG.
@@ -225,24 +230,29 @@ Run EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports on Hexcalibur.
 
 ## Count of the 2026-12-11 to 2026-12-14 reports
 
-- Sources: Warcraft Logs (forever.warcraftlogs.com), the boss fights of the reports Eskhandar's Right Claw's section
-  lists. They are the reports found to show a wearer of the claw and the other reports of those six wearers, found by
-  character
-- Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC. The hotfix each player ran is not
-  recorded
+- Sources: Warcraft Logs (forever.warcraftlogs.com), the reports Eskhandar's Right Claw's section lists. They are the
+  reports found to show a wearer of the claw and the other reports of those six wearers, found by character
+- Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC until they listed 1.60.1.71427 on
+  2026-12-14 18:41 UTC. Report MD3XkchBpwRLjgv1 began ten minutes after that, and which build it ran is not recorded.
+  The hotfix each player ran is not recorded
 - Date: 2026-12-11 to 2026-12-14
 - Pull request: #1590
 
-Run EV-0136 §Method on the boss fights alone, with these changes:
+Run EV-0136 §Method with these changes:
 
-- Take a fight only if the wearer's gear for it lists the claw in the main hand.
+- Take a boss fight only if the wearer's gear for it lists the claw in the main hand. The reports list gear for boss
+  fights alone.
+- Take another fight only if the boss fights before and after it both list the claw. Leave it out if only one does, or
+  if no boss fight lies on one side.
 - Count a Sunder Armor or Rend cast as a hit. Neither logs damage, and the procs with no damage hit beside them fall on
-  these casts. A cast logs whether or not it lands. So give each cast the landed share of the run's own abilities.
+  these casts (EV-0008). A cast logs whether or not it lands. So give each cast the landed share of the run's own
+  abilities.
 - If a dual wielder's white hits form two clusters by damage before armor, label the higher one the main hand. If they
   form one cluster, give the main hand the weapon speeds' share of the landed white hits.
 - Leave out Mutilate's off-hand hit.
 - If two reports log one fight, count it once, from the report with the more procs.
 - A lone unit is a hit or cast with no other hit or cast of the wearer within 150 ms. Credit it a proc logged from 20 ms
   before it to 100 ms after it.
+- Take the bootstrap interval from every one of the 46,656 ways to draw six whole wearers from the six.
 
 The test for a measured rate is the header's.
