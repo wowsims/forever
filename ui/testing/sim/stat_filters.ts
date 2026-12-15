@@ -5,6 +5,7 @@ import type { Player } from '@sim/player/player';
 import { UnitStat } from '@sim/proto/stats';
 import type { StatSweepSettings } from '@sim/settings/stat_sweep_settings';
 import type { StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
+import { LinkImportPrompt } from '@sim/state/link_import_prompt';
 import { type IndividualSettingsHost, loadIndividualSettings } from '@sim/state/persistence';
 
 export const STORAGE_KEY = 'test__currentSettings__';
@@ -24,8 +25,10 @@ export const viewerFiltersWith = (statFilters: StatFilters | undefined): Partial
 export const envelope = (settings?: SimSettings) => IndividualSimSettings.create({ apiVersion: 3, player: PlayerProto.create(), settings });
 
 // Loads the settings as the page does at start: the autosave under STORAGE_KEY, then the link the env's location carries.
-export const loadSettings = ({ host, player }: { host: IndividualSettingsHost; player: Player<any> }) =>
+// `linkImport` is the prompt a held link is offered through; pass one to read the offer, or leave it for a throwaway.
+export const loadSettings = ({ host, player }: { host: IndividualSettingsHost; player: Player<any> }, linkImport = new LinkImportPrompt()) =>
 	loadIndividualSettings(host, {
+		linkImport,
 		storageKey: STORAGE_KEY,
 		player,
 		autosaveSubscribe: () => () => {},

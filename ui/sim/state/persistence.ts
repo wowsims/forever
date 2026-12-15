@@ -1,15 +1,16 @@
 // Load order is a contract. Do not reorder:
-//   defaults → saved localStorage settings → URL-hash link import → clear hash
-//   → default player name → subscribe autosave LAST → stat-weight and stat
+//   defaults → saved localStorage settings → URL-hash link held back (offered
+//   to the user, or the hash cleared when it changes nothing) → default player name → subscribe autosave LAST → stat-weight and stat
 //   sweep settings.
 import { IndividualSimSettings } from '@generated/proto/ui';
 
-import type { SimSettingCategories } from '../constants/sim_settings';
+import { SimSettingCategories } from '../constants/sim_settings';
 import type { Player } from '../player/player';
 import { fromJsonStringLenient } from '../proto/lenient_json';
 import type { StatSweepSettings } from '../settings/stat_sweep_settings';
 import type { StatWeightActionSettings } from '../settings/stat_weight_settings';
 import { batch } from './batch';
+import type { LinkImportPrompt } from './link_import_prompt';
 import { withViewerStatFilters } from './stat_filter_sharing';
 import type { StoreSubscribe } from './subscriptions';
 
@@ -35,6 +36,8 @@ export function loadIndividualSettings(
 		autosaveSubscribe: StoreSubscribe;
 		statWeightSettings: StatWeightActionSettings;
 		statSweepSettings: StatSweepSettings;
+		// Where a sim link waits for the user to pick what it imports.
+		linkImport: LinkImportPrompt;
 	},
 ) {
 	const env = opts.player.sim.env;
@@ -54,18 +57,46 @@ export function loadIndividualSettings(
 				}
 			}
 
-			// Loading from link needs to happen after loading saved settings, so that partial link imports
-			// include the previous settings for other categories. The saved stat filters stay, whatever the
-			// link carries.
+			// A link is held back until the user picks what it imports. It is tried after the saved settings,
+			// so the categories it changes are measured against them. The saved stat filters stay, whatever
+			// the link carries.
 			try {
-				const urlParseResults = opts.player.sim.linkedSettings;
-				if (urlParseResults) {
-					host.fromProto(withViewerStatFilters(urlParseResults.settings, opts.player.sim), urlParseResults.categories);
+				const link = opts.player.sim.linkedSettings;
+				if (link) {
+					const settings = withViewerStatFilters(link.settings, opts.player.sim);
+					// An empty category list would load everything, so a link naming none changes nothing.
+					const categories = [...link.categories];
+					const loaded = host.toProto();
+					const before = new Map(categories.map(cat => [cat, host.toProto([cat])]));
+					let changed: SimSettingCategories[] = [];
+					try {
+						if (categories.length) host.fromProto(settings, categories);
+						changed = categories.filter(cat => !IndividualSimSettings.equals(before.get(cat)!, host.toProto([cat])));
+					} finally {
+						host.fromProto(loaded);
+					}
+					changed.sort((a, b) => a - b);
+
+					if (changed.length) {
+						opts.linkImport.offer({
+							categories: changed,
+							resolve: selected => {
+								if (selected?.length) {
+									host.fromProto(settings, [...selected]);
+									if (selected.includes(SimSettingCategories.Miscellaneous)) opts.player.setName('Player');
+								}
+								env.location.setHash('');
+								opts.linkImport.clear();
+							},
+						});
+					} else {
+						env.location.setHash('');
+					}
 				}
 			} catch (e) {
-				console.warn('Failed to apply link settings: ' + e);
+				console.warn('Failed to read link settings: ' + e);
+				env.location.setHash('');
 			}
-			env.location.setHash('');
 
 			opts.player.setName('Player');
 

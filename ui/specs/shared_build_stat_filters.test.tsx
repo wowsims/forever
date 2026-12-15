@@ -9,6 +9,7 @@ import { Consumable } from '@generated/proto/db';
 import { IndividualSimSettings, StatFilters, UIDatabase } from '@generated/proto/ui';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { ActionId } from '@sim/proto/action_id';
+import { LinkImportPrompt } from '@sim/state/link_import_prompt';
 import { getEnumValues } from '@sim/utils/collections';
 import { renderWithHost } from '@testing/react';
 import { filled } from '@testing/sim/hooks';
@@ -54,7 +55,9 @@ describe('a shared build', () => {
 		const env = memoryEnv({ hash: link.hash, search: link.search });
 		env.storage.setItem(STORAGE_KEY, IndividualSimSettings.toJsonString(autosave.host.toProto()));
 		const viewer = await warriorSim(env);
-		loadSettings(viewer);
+		const linkImport = new LinkImportPrompt();
+		loadSettings(viewer, linkImport);
+		linkImport.getPending()!.resolve(linkImport.getPending()!.categories);
 
 		expect(StatFilters.equals(viewer.sim.getFilters().statFilters!, viewerStatFilters)).toBe(true);
 		const buffStats = shownStats(viewer.sim.getFilters(), 'buffs', statOptionScope([...BUFFS_CONFIG, ...PARTY_BUFFS_CONFIG], warrior));

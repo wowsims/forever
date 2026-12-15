@@ -1,5 +1,8 @@
-import { Spec } from '@generated/proto/common';
+import { Race, Spec } from '@generated/proto/common';
 import { DatabaseFilters, IndividualSimSettings, SimSettings, StatFilters } from '@generated/proto/ui';
+import { SimSettingCategories } from '@sim/constants/sim_settings';
+import { Stats } from '@sim/proto/stats';
+import { LinkImportPrompt } from '@sim/state/link_import_prompt';
 import { encodeLinkHash } from '@sim/state/sim_links';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { memoryEnv } from '@testing/sim/memory_env';
@@ -27,8 +30,35 @@ const load = async (location: { hash: string; search: string } = { hash: '', sea
 	const env = memoryEnv(location);
 	env.storage.setItem(STORAGE_KEY, IndividualSimSettings.toJsonString(saved));
 	const built = await makeIndividualSim({ env });
-	loadSettings(built);
+	const linkImport = new LinkImportPrompt();
+	loadSettings(built, linkImport);
+	// Answer the way the dialog does with every box ticked.
+	linkImport.getPending()?.resolve(linkImport.getPending()!.categories);
 	return built.sim.getFilters();
+};
+
+const { Gear, Talents, Miscellaneous, UISettings } = SimSettingCategories;
+
+// The settings a sim holds after `mutate`, as a link or an autosave would carry them.
+const settingsAfter = async (mutate: (built: Awaited<ReturnType<typeof makeIndividualSim>>) => void) => {
+	const built = await makeIndividualSim();
+	mutate(built);
+	return built.host.toProto();
+};
+const withBonusStats =
+	(stat: number) =>
+	({ player }: { player: { setBonusStats(stats: Stats): void } }) =>
+		player.setBonusStats(new Stats().withStat(0, stat));
+
+// Loads `link` over the `saved` autosave, leaving the offer unanswered.
+const loadLink = async (link: IndividualSimSettings, categories: string | null, saved?: IndividualSimSettings) => {
+	const setHash = vi.fn();
+	const env = memoryEnv({ ...(await linkLocation(link, categories)), setHash });
+	if (saved) env.storage.setItem(STORAGE_KEY, IndividualSimSettings.toJsonString(saved));
+	const built = await makeIndividualSim({ env });
+	const linkImport = new LinkImportPrompt();
+	loadSettings(built, linkImport);
+	return { ...built, env, setHash, linkImport };
 };
 
 const lessStatFilters = (filters: DatabaseFilters) => ({ ...filters, statFilters: undefined });
@@ -64,7 +94,132 @@ describe('loadIndividualSettings', () => {
 	it('leaves every autosaved filter as it was under a link that carries no settings category', async () => {
 		const linked = envelope(SimSettings.create({ filters: DatabaseFilters.create({ minIlvl: 50, statFilters: linkedStatFilters }) }));
 
+		const withLink = await loadLink(linked, null);
+		expect(withLink.linkImport.getPending()?.categories ?? []).not.toContain(UISettings);
+
 		expect(DatabaseFilters.equals(await load(await linkLocation(linked, null)), await load())).toBe(true);
+	});
+});
+
+describe('a sim link at load', () => {
+	const savedTalents = '1';
+	const linkedTalents = '2';
+
+	it('offers only the categories the link would change', async () => {
+		const saved = await settingsAfter(b => {
+			withBonusStats(5)(b);
+			b.player.setTalentsString(savedTalents);
+		});
+		const link = await settingsAfter(b => {
+			withBonusStats(5)(b);
+			b.player.setTalentsString(linkedTalents);
+		});
+
+		const loaded = await loadLink(link, 'gt', saved);
+
+		expect(loaded.linkImport.getPending()!.categories).toEqual([Talents]);
+		expect(loaded.player.getTalentsString()).toBe(savedTalents);
+	});
+
+	it('leaves saved settings and the hash alone until answered', async () => {
+		const saved = await settingsAfter(withBonusStats(5));
+		const link = await settingsAfter(b => {
+			b.player.setTalentsString(linkedTalents);
+			b.player.setRace(Race.RaceOrc);
+		});
+		const bare = await loadLink(await settingsAfter(() => {}), 'gt', saved);
+
+		const loaded = await loadLink(link, 'gtm', saved);
+
+		expect(loaded.setHash).not.toHaveBeenCalled();
+		expect(IndividualSimSettings.equals(loaded.host.toProto(), bare.host.toProto())).toBe(true);
+	});
+
+	it('applies only the ticked categories, then clears the hash', async () => {
+		const saved = await settingsAfter(withBonusStats(5));
+		const link = await settingsAfter(b => {
+			withBonusStats(9)(b);
+			b.player.setTalentsString(linkedTalents);
+		});
+		const loaded = await loadLink(link, 'gt', saved);
+		expect(loaded.linkImport.getPending()!.categories).toEqual([Gear, Talents]);
+
+		loaded.linkImport.getPending()!.resolve([Talents]);
+
+		expect(loaded.player.getTalentsString()).toBe(linkedTalents);
+		expect(loaded.player.getBonusStats().getStat(0)).toBe(5);
+		expect(loaded.setHash).toHaveBeenCalledWith('');
+		expect(loaded.linkImport.getPending()).toBeNull();
+	});
+
+	it('keeps the current settings on cancel, then clears the hash', async () => {
+		const saved = await settingsAfter(withBonusStats(5));
+		const link = await settingsAfter(b => {
+			withBonusStats(9)(b);
+			b.player.setTalentsString(linkedTalents);
+		});
+		const loaded = await loadLink(link, 'gt', saved);
+		const before = loaded.host.toProto();
+
+		loaded.linkImport.getPending()!.resolve(null);
+
+		expect(IndividualSimSettings.equals(loaded.host.toProto(), before)).toBe(true);
+		expect(loaded.setHash).toHaveBeenCalledWith('');
+		expect(loaded.linkImport.getPending()).toBeNull();
+	});
+
+	it('asks on a first visit too', async () => {
+		const link = await settingsAfter(b => b.player.setTalentsString(linkedTalents));
+
+		const loaded = await loadLink(link, 'gt');
+
+		expect(loaded.linkImport.getPending()!.categories).toContain(Talents);
+	});
+
+	it('clears the hash at load when nothing differs', async () => {
+		const saved = await settingsAfter(withBonusStats(5));
+
+		const loaded = await loadLink(saved, 'gt', saved);
+
+		expect(loaded.linkImport.getPending()).toBeNull();
+		expect(loaded.setHash).toHaveBeenCalledWith('');
+	});
+
+	it("a link from another race offers Miscellaneous, and applying it keeps the name 'Player'", async () => {
+		const link = await settingsAfter(b => b.player.setRace(Race.RaceOrc));
+		const loaded = await loadLink(link, 'm');
+		expect(loaded.linkImport.getPending()!.categories).toEqual([Miscellaneous]);
+
+		loaded.linkImport.getPending()!.resolve([Miscellaneous]);
+
+		expect(loaded.player.getRace()).toBe(Race.RaceOrc);
+		expect(loaded.player.getName()).toBe('Player');
+	});
+
+	it('restores the loaded state when a trial apply throws', async () => {
+		const saved = await settingsAfter(withBonusStats(5));
+		const link = await settingsAfter(b => b.player.setTalentsString(linkedTalents));
+		const setHash = vi.fn();
+		const env = memoryEnv({ ...(await linkLocation(link, 'gt')), setHash });
+		env.storage.setItem(STORAGE_KEY, IndividualSimSettings.toJsonString(saved));
+		const built = await makeIndividualSim({ env });
+		const linkImport = new LinkImportPrompt();
+		const fromProto = built.host.fromProto;
+		built.host.fromProto = (settings, categories) => {
+			if (categories?.length && settings.player?.talentsString === linkedTalents) {
+				fromProto(settings, categories);
+				throw new Error('trial failed');
+			}
+			fromProto(settings, categories);
+		};
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+		loadSettings(built, linkImport);
+
+		expect(linkImport.getPending()).toBeNull();
+		expect(built.player.getTalentsString()).not.toBe(linkedTalents);
+		expect(built.player.getBonusStats().getStat(0)).toBe(5);
+		expect(setHash).toHaveBeenCalledWith('');
 	});
 });
 
