@@ -13,6 +13,7 @@ import DefaultsJson from './defaults.siml';
 import DefaultGear from './gear_sets/default.gear.siml';
 import HolyShockGear from './gear_sets/holy_shock.gear.siml';
 import HolyShockItemSwapGear from './gear_sets/holy_shock_item_swap.gear.siml';
+import P1UnsealedWrathGear from './gear_sets/p1_unsealed_wrath.gear.siml';
 
 // The spec's defaults, from defaults.siml.
 export const Defaults = PresetUtils.specDefaultsFromSettings(Spec.SpecRetributionPaladin, DefaultsJson);
@@ -30,6 +31,10 @@ export const HolyShockGearPreset = PresetUtils.makePresetGear('Holy Shock', Holy
 });
 export const DefaultGearPreset = PresetUtils.makePresetGear('Default', DefaultGear, {
 	tooltip: 'Pre-raid gear for Unsealed Wrath.',
+});
+
+export const P1UnsealedWrathGearPreset = PresetUtils.makePresetGear('P1 Unsealed Wrath', P1UnsealedWrathGear, {
+	tooltip: 'Phase 1 raid gear for a Human Retribution Paladin.',
 });
 
 // The Manual Crowd Pummeler, which the Holy Shock APL equips before the pull and swaps back in when its cooldown is nearly up.
