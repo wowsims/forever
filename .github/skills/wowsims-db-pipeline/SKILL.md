@@ -137,6 +137,10 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   AtlasLoot already lists a drop for, remove that item's entry. When the table gets a raid that phase 1 opens, add its
   map to `raids` in `tools/database/item_phases.go`. Otherwise the raid's drops the first import held read Unknown, and
   so does every craft or quest that needs one of its drops.
+- **An item's limit quantity is its category's `ItemLimitCategory.Quantity`.** The sim cannot tell whether a player has
+  unlocked a category's condition, so the generator adds no `ItemLimitCategoryCondition`. `LimitCategoryQuantities`
+  (`tools/database/overrides/limit_quantities.go`) raises a category the owner takes as unlocked, Artisan's Tier so
+  far. If `-gen=db` stops on a row the game files' Quantity reaches, or on one no item carries, remove the row.
 - **An instance Forever does not open loses its drops after the phases.** `DropZonesNotInForever`
   (`tools/database/raid_boss_drops.go`) lists them, Molten Core so far. Their AtlasLoot and QuestieDB drops reach
   `InferPhases`, so an item or craft only they give stays Unknown. `RemoveDropsNotInForever` then takes them off every
