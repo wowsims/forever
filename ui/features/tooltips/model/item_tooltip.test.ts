@@ -100,7 +100,7 @@ describe('itemTooltip', () => {
 
 	it('writes expertise as a percent, as it does hit and crit', () => {
 		const gloves = equippedItem({ ilvl: 58, type: ItemType.ItemTypeHands }, { [Stat.StatExpertiseRating]: 20 });
-		expect(text(lines({ equipped: gloves }))).toContain('— Equip: Reduces the chance for your attacks to be dodged or parried by 2.0%.');
+		expect(text(lines({ equipped: gloves }))).toContain('— Equip: Reduces chance to be Dodged or Parried by 2.0%.');
 	});
 
 	describe('a set piece', () => {
