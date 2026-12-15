@@ -15,6 +15,7 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/tools/database/dbc"
 	"github.com/wowsims/forever/tools/tooltip"
 )
@@ -46,14 +47,16 @@ type spellTooltip struct {
 	Skill     *itemRequirement    `json:"k,omitempty"` // The profession and the skill in it a craft needs (craftSkills).
 }
 
-// An item's binding (1 when picked up, 2 when equipped, 3 when used), its flavour text and its spells as
-// [trigger, spell id, cooldown in ms], with the charges as a fourth where the game writes them: trigger 0 is a use,
-// 1 an equip effect and 2 a chance on hit. An item the item database does not hold, a consumable or an enchant's
-// item, carries its name, quality, icon, levels, slot and classes too.
+// An item's binding (1 when picked up, 2 when equipped, 3 when used), its flavour text and its spells as [trigger,
+// spell id, cooldown in ms], with the charges as a fourth where the game writes them: trigger 0 is a use, 1 an equip
+// effect, 2 a chance on hit and 6 the spell the item teaches. An item the item database does not hold, a consumable or
+// an enchant's item, carries its name, quality, icon, levels, slot and classes too.
 type itemTooltip struct {
-	Binding int       `json:"b,omitempty"`
-	Flavor  string    `json:"f,omitempty"`
-	Spells  [][]int32 `json:"e,omitempty"`
+	Binding            int                         `json:"b,omitempty"`
+	Flavor             string                      `json:"f,omitempty"`
+	Spells             [][]int32                   `json:"e,omitempty"`
+	FoldedStats        map[int32]float64           `json:"w,omitempty"` // By proto.Stat, what its equip spells add to its stats in the item database, which the game writes only in the spells' texts.
+	FoldedMobTypeStats map[int32]map[int32]float64 `json:"m,omitempty"` // By proto.MobType, then proto.Stat, what its equip spells add to its mob type stats in the item database.
 	itemFacts
 	Name          string        `json:"n,omitempty"`
 	Quality       int32         `json:"q,omitempty"`
@@ -88,25 +91,25 @@ type setTooltip struct {
 	Bonuses  [][2]int32      `json:"b"`
 }
 
-// The item spell triggers a tooltip shows: use, equip and chance on hit.
-var shownItemTriggers = map[int]bool{0: true, 1: true, 2: true}
+// The item spell triggers a tooltip shows: use, equip, chance on hit and the spell the item teaches.
+var shownItemTriggers = map[int]bool{0: true, 1: true, 2: true, 6: true}
 
 // Writes the tooltips of every spell and item in the game files, in two files. path holds what the site shows on
-// its pages: the spells the sim's store holds, every talent in the trees (their spell ids and points), and every
-// item, consumable, enchant and spell the given databases name, with the spells of those items and of their sets.
+// its pages: the spells the sim's store holds, every talent in the trees (their spell ids and points), every item of
+// the first database, and every consumable, enchant and spell the given databases name, with the spells of those items
+// and of their sets and the pieces those sets list.
 // The file beside it, _extra.json, holds every other item and named spell, which the site loads the first time it
 // shows one, so any id a page shows has a tooltip. A condition on a rank of a talent the trees offer is left to the
 // player's points, one on a talent they do not offer is false; the game files rows give the header lines.
 func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents map[int32]int32, rawTalents []RawTalent, databases ...*proto.UIDatabase) error {
 	named := itemDatabaseSpells(instance, databases...)
 	ids := maps.Clone(named)
+	// The site holds the first database and loads the others when gear needs them, so their items get whole tooltips.
 	inDatabase := map[int32]bool{}
 	var itemIDs, otherIDs []int32
-	for _, db := range databases {
-		for _, item := range db.Items {
-			itemIDs = append(itemIDs, item.Id)
-			inDatabase[item.Id] = true
-		}
+	for _, item := range databases[0].Items {
+		itemIDs = append(itemIDs, item.Id)
+		inDatabase[item.Id] = true
 	}
 	other := func(id int32) {
 		if id != 0 && !inDatabase[id] {
@@ -128,6 +131,15 @@ func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents
 	if err != nil {
 		return err
 	}
+	// A worn item of another database renders as the first database's items do, so it carries the folded stats too.
+	for _, db := range databases[1:] {
+		for _, item := range db.Items {
+			if entry, ok := every[item.Id]; ok {
+				entry.FoldedStats, entry.FoldedMobTypeStats = foldedEquipStats(instance, item.Id), foldedEquipMobTypeStats(instance, item.Id)
+				every[item.Id] = entry
+			}
+		}
+	}
 	setPieces, err := setPieceLists(helper)
 	if err != nil {
 		return err
@@ -142,10 +154,10 @@ func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents
 			items[id] = item
 		}
 	}
-	// The site always holds the first database only, so a listed piece outside it needs its name here.
+	// A listed piece outside the first database needs its name here.
 	for _, set := range sets {
 		for _, id := range set.Pieces {
-			if !slices.ContainsFunc(databases[0].Items, func(item *proto.UIItem) bool { return item.Id == id }) {
+			if !inDatabase[id] {
 				items[id] = every[id]
 			}
 		}
@@ -218,8 +230,8 @@ func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents
 }
 
 // The spells the item database names, which the site's pages show: the spells it lists icons for, its enchants'
-// spells, the use, equip and chance on hit spells of its items, consumables, enchants' items and the items it
-// lists icons for, and its items' set bonuses.
+// spells and the spells that put them on, the spells its items, consumables, enchants' items and the items it lists
+// icons for show, and its items' set bonuses.
 func itemDatabaseSpells(instance *dbc.DBC, databases ...*proto.UIDatabase) map[int32]bool {
 	spells := map[int32]bool{}
 	ofItem := func(id int32) {
@@ -251,6 +263,9 @@ func itemDatabaseSpells(instance *dbc.DBC, databases ...*proto.UIDatabase) map[i
 			ofItem(enchant.ItemId)
 			if enchant.SpellId != 0 {
 				spells[enchant.SpellId] = true
+			}
+			for _, id := range enchant.ApplySpellIds {
+				spells[id] = true
 			}
 		}
 	}
@@ -366,7 +381,8 @@ func itemTooltips(instance *dbc.DBC, itemIDs []int32, every map[int32]itemToolti
 		if !ok {
 			continue
 		}
-		items[id] = itemTooltip{Binding: row.Bonding, Flavor: row.Flavor, Spells: itemSpells(instance, id), itemFacts: every[id].itemFacts}
+		items[id] = itemTooltip{Binding: row.Bonding, Flavor: row.Flavor, Spells: itemSpells(instance, id), itemFacts: every[id].itemFacts,
+			FoldedStats: foldedEquipStats(instance, id), FoldedMobTypeStats: foldedEquipMobTypeStats(instance, id)}
 
 		if row.ItemSetId == 0 {
 			continue
@@ -385,16 +401,53 @@ func itemTooltips(instance *dbc.DBC, itemIDs []int32, every map[int32]itemToolti
 			slices.SortFunc(set.Bonuses, func(a, b [2]int32) int { return int(a[0] - b[0]) })
 		}
 		if !slices.Contains(set.Pieces, id) {
-			slot := dbc.MapInventoryTypeToItemType[int(every[id].InventoryType)]
-			if i := slices.IndexFunc(set.Pieces, func(piece int32) bool {
-				return dbc.MapInventoryTypeToItemType[int(every[piece].InventoryType)] == slot
-			}); i >= 0 {
-				set.Variants[id] = set.Pieces[i]
+			slotOf := func(id int32) proto.ItemType { return dbc.MapInventoryTypeToItemType[int(every[id].InventoryType)] }
+			i := slices.IndexFunc(set.Pieces, func(piece int32) bool { return slotOf(piece) == slotOf(id) })
+			// A variant counts as the listed piece it replaces, which holds only in a slot that takes one item.
+			if slot := slotOf(id); i < 0 || slot == proto.ItemType_ItemTypeFinger || slot == proto.ItemType_ItemTypeTrinket || slot == proto.ItemType_ItemTypeWeapon {
+				panic(fmt.Sprintf("set %d: item %d replaces no listed piece, so the tooltip would not count it as the sim does", row.ItemSetId, id))
 			}
+			set.Variants[id] = set.Pieces[i]
 		}
 		sets[int32(row.ItemSetId)] = set
 	}
 	return items, sets
+}
+
+// The stats, by proto.Stat, that an item's equip spells add to its own stats in the item database. A spell that
+// requires an area adds to its area stats instead.
+func foldedEquipStats(instance *dbc.DBC, id int32) map[int32]float64 {
+	var folded stats.Stats
+	for _, effect := range instance.ItemEffectsByParentID[int(id)] {
+		if effect.TriggerType != dbc.ITEM_SPELLTRIGGER_ON_EQUIP {
+			continue
+		}
+		if equipStats, _, area, ok := dbc.FoldedEquipSpellStats(effect.SpellID); ok && area == proto.AreaType_AreaTypeUnknown {
+			folded = folded.Add(equipStats)
+		}
+	}
+	return folded.ToProtoMap()
+}
+
+// The stats, by proto.MobType and then proto.Stat, that an item's equip spells add to its mob type stats in the item
+// database.
+func foldedEquipMobTypeStats(instance *dbc.DBC, id int32) map[int32]map[int32]float64 {
+	folded := map[int32]map[int32]float64{}
+	for _, effect := range instance.ItemEffectsByParentID[int(id)] {
+		if effect.TriggerType != dbc.ITEM_SPELLTRIGGER_ON_EQUIP {
+			continue
+		}
+		for _, entry := range dbc.FoldedEquipSpellMobTypeStats(effect.SpellID) {
+			mobType := int32(entry.MobTypes[0])
+			if folded[mobType] == nil {
+				folded[mobType] = map[int32]float64{}
+			}
+			for stat, value := range entry.Stats {
+				folded[mobType][stat] += value
+			}
+		}
+	}
+	return folded
 }
 
 // The pieces each set's ItemSet row lists, in its order.
@@ -554,11 +607,15 @@ func wholeItemTooltips(helper *DBHelper, instance *dbc.DBC) (map[int32]itemToolt
 	return items, nil
 }
 
-// An item's use, equip and chance on hit spells. The cooldown is the effect's own, or its category's for one with none
-// of its own, as a potion's; the game writes none as short as the 1.5 sec global cooldown (a scroll's 1 sec, an
-// elixir's own 1 sec beside its category's 3), nor charges of one, so those are left out.
+// An item's use, equip and chance on hit spells and the spell it teaches, in the order of their slots, which the game
+// writes them in. The cooldown is the effect's own, or its category's for one with none of its own, as a potion's. The
+// game writes none as short as the 1.5 sec global cooldown (a scroll's 1 sec, an elixir's own 1 sec beside its
+// category's 3), nor charges of one, so those are left out.
 func itemSpells(instance *dbc.DBC, id int32) (spells [][]int32) {
-	for _, effect := range instance.ItemEffectsByParentID[int(id)] {
+	bySlot := slices.SortedStableFunc(slices.Values(instance.ItemEffectsByParentID[int(id)]), func(a, b dbc.ItemEffect) int {
+		return a.LegacySlotIndex - b.LegacySlotIndex
+	})
+	for _, effect := range bySlot {
 		if !shownItemTriggers[effect.TriggerType] || effect.SpellID == 0 {
 			continue
 		}

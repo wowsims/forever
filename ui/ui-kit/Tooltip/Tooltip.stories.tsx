@@ -29,7 +29,7 @@ const meta = {
 		content: 'Reforge to hit cap.',
 	},
 	argTypes: {
-		place: { control: 'select', options: PLACES },
+		place: { control: 'select', options: [...PLACES, 'beside'] },
 		maxWidth: { control: 'text' },
 		content: { control: 'text' },
 		render: { control: false },
@@ -102,7 +102,7 @@ export const LocaleHtml: Story = {
 	},
 };
 
-/** Two rows of icons that link to their pages. The tooltip opens beside the icon, level with its top, and closes when the pointer leaves the icon. Without hover, a tap opens it and its link can be tapped. */
+/** Two rows of icons that link to their pages. The tooltip opens beside the icon, level with its top. The pointer reaches its link, and moving on to the next icon switches to that icon's tooltip. Without hover, a tap opens it and its link can be tapped. */
 export const CarriesLink: Story = {
 	args: {
 		id: 'tooltip-story-linked',

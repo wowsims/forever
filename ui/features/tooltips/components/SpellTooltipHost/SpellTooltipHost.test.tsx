@@ -15,7 +15,7 @@ vi.mock('@sim/hooks/usePlayerStore', () => ({ usePlayerStore: (field: string) =>
 const ui = vi.hoisted(() => ({ staticTooltips: false }) as Record<string, unknown>);
 vi.mock('@sim/hooks/useUiStore', () => ({ useUiStore: (field: string) => ui[field] }));
 
-// The link is for a tooltip a tap opens.
+// Without hover a tap opens the tooltip, with hover the pointer does.
 const pointer = vi.hoisted(() => ({ hover: false }));
 vi.mock('../../../../shared/pointer', () => ({ hasHover: () => pointer.hover }));
 
@@ -109,16 +109,18 @@ describe('SpellTooltipHost', () => {
 	});
 
 	it('links an enchant to the spell that applies it', async () => {
-		renderHost(<span {...enchantTooltipAnchor({ effectId: AGILITY_EFFECT, spellId: AGILITY_SPELL, itemId: 0 })}>Agility</span>);
+		renderHost(<span {...enchantTooltipAnchor(ENCHANTS[0])}>Agility</span>);
 		const link = await linkOf(screen.getByText('Agility'));
 		expect(screen.getByTestId('enchant-tooltip').contains(link)).toBe(true);
 		expect(link.getAttribute('href')).toContain(`/spell=${AGILITY_SPELL}`);
 	});
 
-	it('has no link with hover, where the pointer cannot reach it', async () => {
+	it('links with hover too, where the pointer reaches the tooltip', async () => {
 		pointer.hover = true;
 		renderHost(<span {...spellTooltipAnchor(FIREBALL)}>Fireball</span>);
 		fireEvent.mouseOver(screen.getByText('Fireball'));
-		expect((await screen.findByTestId('spell-tooltip')).querySelector('a')).toBeNull();
+		const link = await wowheadLink();
+		expect(screen.getByTestId('spell-tooltip').contains(link)).toBe(true);
+		expect(link.getAttribute('href')).toContain(`/spell=${FIREBALL}`);
 	});
 });

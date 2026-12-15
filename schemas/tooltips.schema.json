@@ -208,6 +208,12 @@
 		"stat": {
 			"type": "string"
 		},
+		"restores_mana": {
+			"type": "string"
+		},
+		"restores_health": {
+			"type": "string"
+		},
 		"weapon_damage": {
 			"type": "string"
 		},
@@ -278,6 +284,37 @@
 		"versus_equip_area": {
 			"type": "string"
 		},
+		"mob_types": {
+			"type": "object",
+			"properties": {
+				"beast": {
+					"type": "string"
+				},
+				"demon": {
+					"type": "string"
+				},
+				"dragonkin": {
+					"type": "string"
+				},
+				"elemental": {
+					"type": "string"
+				},
+				"giant": {
+					"type": "string"
+				},
+				"humanoid": {
+					"type": "string"
+				},
+				"mechanical": {
+					"type": "string"
+				},
+				"undead": {
+					"type": "string"
+				}
+			},
+			"additionalProperties": false,
+			"required": ["beast", "demon", "dragonkin", "elemental", "giant", "humanoid", "mechanical", "undead"]
+		},
 		"equip_stats": {
 			"type": "object",
 			"properties": {
@@ -305,6 +342,9 @@
 				"spell_damage": {
 					"type": "string"
 				},
+				"damage": {
+					"type": "string"
+				},
 				"school_damage": {
 					"type": "string"
 				},
@@ -312,9 +352,6 @@
 					"type": "string"
 				},
 				"healing_and_damage": {
-					"type": "string"
-				},
-				"mp5": {
 					"type": "string"
 				},
 				"defense": {
@@ -337,6 +374,18 @@
 				},
 				"other": {
 					"type": "string"
+				},
+				"weapon_damage": {
+					"type": "string"
+				},
+				"weapon_skill": {
+					"type": "string"
+				},
+				"versus_attack_power": {
+					"type": "string"
+				},
+				"versus_spell_damage": {
+					"type": "string"
 				}
 			},
 			"additionalProperties": false,
@@ -349,17 +398,21 @@
 				"ranged_attack_power",
 				"feral_attack_power",
 				"spell_damage",
+				"damage",
 				"school_damage",
 				"healing",
 				"healing_and_damage",
-				"mp5",
 				"defense",
 				"dodge",
 				"parry",
 				"block",
 				"block_value",
 				"spell_piercing",
-				"other"
+				"other",
+				"weapon_damage",
+				"weapon_skill",
+				"versus_attack_power",
+				"versus_spell_damage"
 			]
 		}
 	},
@@ -386,6 +439,8 @@
 		"container",
 		"ammo_dps",
 		"stat",
+		"restores_mana",
+		"restores_health",
 		"weapon_damage",
 		"enchanted",
 		"requires_level",
@@ -404,6 +459,7 @@
 		"set_bonus_active",
 		"versus_equip",
 		"versus_equip_area",
+		"mob_types",
 		"equip_stats"
 	]
 }
