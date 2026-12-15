@@ -377,10 +377,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DeathmistRaiment"
  value: {
-  dps: 934.68036
-  tps: 781.77078
-  dtps: 11.35059
-  hps: 8.58694
+  dps: 937.9665
+  tps: 784.85057
+  dtps: 11.45733
+  hps: 8.51
  }
 }
 dps_results: {
@@ -474,9 +474,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DreadmistRaiment"
  value: {
-  dps: 846.79955
-  tps: 703.14653
-  dtps: 10.82308
+  dps: 847.29837
+  tps: 703.45749
+  dtps: 10.80607
   hps: 7.45736
  }
 }
@@ -739,9 +739,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EyeofMoam-21473"
  value: {
-  dps: 1007.38637
-  tps: 842.65283
-  dtps: 12.48089
+  dps: 1001.31002
+  tps: 836.59224
+  dtps: 12.49515
  }
 }
 dps_results: {
