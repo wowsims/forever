@@ -18,7 +18,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** An item the database names no icon for takes the one wowhead's tooltip gives. */
+/** An item the database names no icon for takes the one the tooltip files name, or else the one Wowhead's lookup gives. */
 export const NoDatabaseIcon: Story = { args: { item: { ...felstriker, icon: '' } } };
 
 /** An item the database does not hold shows no item level. */

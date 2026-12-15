@@ -103,6 +103,8 @@ import { generateRequestId, WorkerPool, WorkerProgressCallback } from './workers
 export const WASM_CONCURRENCY_STORAGE_KEY = `${LOCAL_STORAGE_PREFIX}_wasmconcurrency`;
 // Without the spec prefix, so every spec page shares the one setting.
 export const SHOW_POWER_TOOLS_STORAGE_KEY = `${LOCAL_STORAGE_PREFIX}_showpowertools`;
+// Without the spec prefix too: one choice for every tooltip on every spec page.
+export const STATIC_TOOLTIPS_STORAGE_KEY = `${LOCAL_STORAGE_PREFIX}_statictooltips`;
 export type ReforgeOptimizeConfig = {
 	gear: Gear;
 	preCapEPWeights: Stats;
@@ -218,6 +220,7 @@ export class Sim {
 		}
 		this.setWasmConcurrency(wasmConcurrencySetting);
 		this.setShowPowerTools(this.env.storage.getItem(SHOW_POWER_TOOLS_STORAGE_KEY) === 'true');
+		this.setStaticTooltips(this.env.storage.getItem(STATIC_TOOLTIPS_STORAGE_KEY) === 'true');
 
 		// A native run goes on in the local server after its page is gone, so the page aborts it on the way out. A page
 		// put in the back/forward cache loses its runs too.
@@ -1031,6 +1034,13 @@ export class Sim {
 		if (newShowPowerTools != this.ui.showPowerTools) {
 			this.env.storage.setItem(SHOW_POWER_TOOLS_STORAGE_KEY, newShowPowerTools.toString());
 			this.setUi({ showPowerTools: newShowPowerTools });
+		}
+	}
+
+	setStaticTooltips(staticTooltips: boolean) {
+		if (staticTooltips != this.ui.staticTooltips) {
+			this.env.storage.setItem(STATIC_TOOLTIPS_STORAGE_KEY, staticTooltips.toString());
+			this.setUi({ staticTooltips });
 		}
 	}
 

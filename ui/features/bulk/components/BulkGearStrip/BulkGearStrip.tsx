@@ -1,4 +1,5 @@
 import { SelectorModal } from '@features/gear/components/SelectorModal';
+import { useEquippedItemTooltip } from '@features/gear/hooks/useEquippedItemTooltip';
 import { useSelectorModalState } from '@features/gear/hooks/useSelectorModal';
 import { getEmptySlotIconUrl } from '@features/gear/model/empty_slot_icons';
 import { ALL_ITEM_SLOTS, createGearData } from '@features/gear/model/gear_data';
@@ -11,12 +12,10 @@ import { useSimHost } from '@sim/context/SimHostContext';
 import { useActionId } from '@sim/hooks/useActionId';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { useSimReady } from '@sim/hooks/useSimReady';
-import { useWowheadDataset } from '@sim/hooks/useWowheadDataset';
-import { equippedItemWowheadTooltipData } from '@sim/proto/action_id/tooltip_data';
 import type { Gear } from '@sim/proto/gear';
+import { GameAnchor } from '@ui-kit/GameAnchor';
 import { Icon } from '@ui-kit/Icon';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
-import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
 import clsx from 'clsx';
 import { type ReactNode, useId, useMemo } from 'react';
 
@@ -39,14 +38,12 @@ const StripIcon = ({ slot, gear, tooltipId, frozenId, onOpen }: StripIconProps) 
 	const item = gear.getEquippedItem(slot);
 	const actionId = useMemo(() => item?.asActionId(), [item]);
 	const { iconUrl, href } = useActionId(actionId);
-	// The tooltip marks the set pieces worn in every slot, so it follows the whole gear.
-	const resolveTooltip = useMemo(() => (item ? () => equippedItemWowheadTooltipData(gear, item) : null), [gear, item]);
-	const wowheadProps = useWowheadDataset(resolveTooltip);
+	const itemTooltip = useEquippedItemTooltip(item);
 	const slotName = translateSlotName(slot) ?? '';
 
 	return (
 		<div className={clsx('relative aspect-square border', frozenId ? 'border-frozen' : 'border-surface-border', !item && 'border-dashed opacity-50')}>
-			<WowheadAnchor
+			<GameAnchor
 				className="ui-item-picker-icon block focus-visible:focus-ring"
 				testId="bulk-gear-strip-icon"
 				href={href || undefined}
@@ -55,7 +52,7 @@ const StripIcon = ({ slot, gear, tooltipId, frozenId, onOpen }: StripIconProps) 
 				aria-describedby={frozenId}
 				style={{ backgroundImage: `url('${(item && iconUrl) || getEmptySlotIconUrl(slot)}')` }}
 				{...tooltipAnchorProps(item ? undefined : tooltipId, slotName)}
-				{...wowheadProps}
+				{...itemTooltip}
 			/>
 			{frozenId && (
 				<span className="pointer-events-none absolute right-0 bottom-0 bg-black/75 px-px text-[10px] leading-tight text-frozen">

@@ -57,10 +57,10 @@ character_stats_results: {
 dps_results: {
  key: "TestRetribution-AllItems-AbysswalkerGreathammer-280206"
  value: {
-  dps: 957.25334
-  tps: 781.98115
-  dtps: 5.47633
-  hps: 42.12149
+  dps: 972.67993
+  tps: 794.32262
+  dtps: 5.4765
+  hps: 42.15379
  }
 }
 dps_results: {
@@ -157,7 +157,7 @@ dps_results: {
  key: "TestRetribution-AllItems-BarkoftheScale-278476"
  value: {
   dps: 946.42926
-  tps: 772.79052
+  tps: 772.85273
   dtps: 5.35175
   hps: 40.03563
  }
@@ -1299,10 +1299,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Hexcalibur-278661"
  value: {
-  dps: 927.4141
-  tps: 759.05133
-  dtps: 5.99166
-  hps: 43.31297
+  dps: 959.2487
+  tps: 783.76872
+  dtps: 5.72416
+  hps: 42.44787
  }
 }
 dps_results: {
@@ -1371,28 +1371,28 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-JusticeArmor"
  value: {
-  dps: 850.24279
-  tps: 695.16198
-  dtps: 5.30921
-  hps: 40.58085
+  dps: 855.3597
+  tps: 699.24823
+  dtps: 5.35797
+  hps: 40.70068
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-JusticeBattlegear"
  value: {
-  dps: 952.10971
-  tps: 778.80614
-  dtps: 6.48369
-  hps: 42.17866
+  dps: 964.79455
+  tps: 789.16525
+  dtps: 6.9808
+  hps: 42.38643
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-JusticeBattleplate"
  value: {
-  dps: 863.82056
-  tps: 708.16341
-  dtps: 6.83115
-  hps: 41.94545
+  dps: 866.22542
+  tps: 710.24054
+  dtps: 6.85757
+  hps: 42.56323
  }
 }
 dps_results: {
@@ -1695,9 +1695,9 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-MoonmistMask-278929"
  value: {
-  dps: 912.11228
-  tps: 730.12781
-  dtps: 5.39852
+  dps: 914.68122
+  tps: 732.53022
+  dtps: 5.76171
   hps: 39.55072
  }
 }
@@ -1920,10 +1920,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-RingofRootandStar-278506"
  value: {
-  dps: 945.18513
-  tps: 771.81899
-  dtps: 5.09304
-  hps: 40.37177
+  dps: 951.80077
+  tps: 777.64563
+  dtps: 5.89626
+  hps: 41.17907
  }
 }
 dps_results: {
@@ -1966,7 +1966,7 @@ dps_results: {
  key: "TestRetribution-AllItems-ScaleoftheGods"
  value: {
   dps: 946.42926
-  tps: 772.79052
+  tps: 772.85273
   dtps: 5.35175
   hps: 40.03563
  }
@@ -2064,9 +2064,9 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-ShardoftheScale-17064"
  value: {
-  dps: 946.51442
-  tps: 771.926
-  dtps: 4.40423
+  dps: 946.50992
+  tps: 772.00201
+  dtps: 4.40223
   hps: 40.03563
  }
 }
@@ -2082,10 +2082,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 964.18171
-  tps: 787.51629
-  dtps: 5.98048
-  hps: 41.87171
+  dps: 968.71184
+  tps: 791.13879
+  dtps: 5.97982
+  hps: 41.74879
  }
 }
 dps_results: {
@@ -2505,10 +2505,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-ThornrotTreads-278238"
  value: {
-  dps: 934.81966
-  tps: 763.9397
-  dtps: 5.57941
-  hps: 41.02581
+  dps: 939.80726
+  tps: 767.92491
+  dtps: 5.57758
+  hps: 40.68078
  }
 }
 dps_results: {
@@ -2577,10 +2577,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Vaelorian'sClutches-278264"
  value: {
-  dps: 929.99668
-  tps: 760.02261
-  dtps: 5.43925
-  hps: 41.05167
+  dps: 934.83732
+  tps: 763.89272
+  dtps: 5.43825
+  hps: 40.86292
  }
 }
 dps_results: {
@@ -2703,10 +2703,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Wyr'raendor,theRotcleaver-278217"
  value: {
-  dps: 934.93313
-  tps: 764.13727
-  dtps: 5.41451
-  hps: 41.97844
+  dps: 972.08596
+  tps: 793.34502
+  dtps: 5.57971
+  hps: 41.49639
  }
 }
 dps_results: {

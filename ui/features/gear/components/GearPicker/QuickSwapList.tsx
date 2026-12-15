@@ -2,8 +2,8 @@ import type { UIEnchant as Enchant } from '@generated/proto/ui';
 import { useActionId } from '@sim/hooks/useActionId';
 import { ActionId } from '@sim/proto/action_id';
 import { Button } from '@ui-kit/Button';
+import { GameAnchor } from '@ui-kit/GameAnchor';
 import { itemQualityClassName } from '@ui-kit/utils/css';
-import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
 import clsx from 'clsx';
 
 export interface QuickSwapEntry {
@@ -24,7 +24,7 @@ const QuickSwapRow = ({ entry, onItemClick }: { entry: QuickSwapEntry; onItemCli
 
 	return (
 		<li className="not-last:border-b not-last:border-b-border odd:[&_a]:bg-table-odd">
-			<WowheadAnchor
+			<GameAnchor
 				href={href || undefined}
 				className="flex cursor-pointer items-center border border-transparent bg-table-even -outline-offset-1 transition-[background-color,color,border] duration-150 ease-in-out focus-visible:outline focus-visible:outline-1 focus-visible:outline-link data-active:border-success pointer-fine:hover:bg-table-row-even-hover"
 				testId="tooltip-quick-swap__anchor"
@@ -38,7 +38,7 @@ const QuickSwapRow = ({ entry, onItemClick }: { entry: QuickSwapEntry; onItemCli
 				<span className={clsx('truncate text-left', itemQualityClassName(entry.item.quality))} data-testid="tooltip-quick-swap__label">
 					{entry.item.name}
 				</span>
-			</WowheadAnchor>
+			</GameAnchor>
 		</li>
 	);
 };

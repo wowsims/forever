@@ -81,8 +81,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-AmalgamationSplitter-280207"
  value: {
-  dps: 999.0239
-  tps: 709.30697
+  dps: 1012.06162
+  tps: 718.56375
   hps: 57.40778
  }
 }
@@ -505,8 +505,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Deathbringer-17068"
  value: {
-  dps: 1026.92123
-  tps: 729.11407
+  dps: 1042.38592
+  tps: 740.094
   hps: 51.15528
  }
 }
@@ -873,16 +873,16 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Eskhandar'sLeftClaw-18202"
  value: {
-  dps: 1023.20345
-  tps: 726.47445
+  dps: 1027.06176
+  tps: 729.21385
   hps: 57.06889
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Eskhandar'sRightClaw-18203"
  value: {
-  dps: 977.83154
-  tps: 694.26039
+  dps: 990.54942
+  tps: 703.29009
   hps: 64.8125
  }
 }
@@ -1169,9 +1169,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-GrimstitchArmor"
  value: {
-  dps: 1020.26298
-  tps: 724.38672
-  hps: 61.81333
+  dps: 1030.745
+  tps: 731.82895
+  hps: 61.79639
  }
 }
 dps_results: {
@@ -1665,9 +1665,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-RingofRootandStar-278506"
  value: {
-  dps: 1019.77271
-  tps: 724.03862
-  hps: 60.52556
+  dps: 1019.43852
+  tps: 723.80135
+  hps: 61
  }
 }
 dps_results: {
@@ -1713,8 +1713,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Rumination-278218"
  value: {
-  dps: 1026.51874
-  tps: 728.82831
+  dps: 1043.14555
+  tps: 740.63334
   hps: 54.54417
  }
 }
@@ -1777,9 +1777,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 1012.87131
-  tps: 719.13863
-  hps: 62.28778
+  dps: 1029.83465
+  tps: 731.1826
+  hps: 62.60972
  }
 }
 dps_results: {
@@ -1881,8 +1881,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 1017.61348
-  tps: 722.50557
+  dps: 1021.47927
+  tps: 725.25028
   hps: 61.44056
  }
 }
@@ -1929,16 +1929,16 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-SpiritofEskhandar"
  value: {
-  dps: 977.68679
-  tps: 694.15762
+  dps: 1010.1606
+  tps: 717.21403
   hps: 61.22028
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-StarlightThrowingKnives-278540"
  value: {
-  dps: 1021.54498
-  tps: 732.5499
+  dps: 1021.94893
+  tps: 732.83958
   hps: 60.52556
  }
 }
@@ -2209,8 +2209,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Vaelorian'sClutches-278264"
  value: {
-  dps: 971.04268
-  tps: 689.4403
+  dps: 975.30221
+  tps: 692.46457
   hps: 59.74611
  }
 }
@@ -2257,8 +2257,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Vis'kagtheBloodletter-17075"
  value: {
-  dps: 1015.79416
-  tps: 721.21385
+  dps: 1030.27713
+  tps: 731.49676
   hps: 52.59556
  }
 }
@@ -2345,9 +2345,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
  value: {
-  dps: 1017.09913
-  tps: 722.14038
-  hps: 52.52778
+  dps: 1038.72332
+  tps: 737.49356
+  hps: 53.10389
  }
 }
 dps_results: {

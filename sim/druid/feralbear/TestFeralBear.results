@@ -113,10 +113,10 @@ stat_weights_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-AbysswalkerGreathammer-280206"
  value: {
-  dps: 539.36247
-  tps: 1871.72929
-  dtps: 295.53969
-  hps: 155.90183
+  dps: 555.42101
+  tps: 1919.99075
+  dtps: 295.51114
+  hps: 155.44016
  }
 }
 dps_results: {
@@ -185,10 +185,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-BarkoftheScale-278476"
  value: {
-  dps: 489.80546
-  tps: 1729.37659
-  dtps: 276.992
-  hps: 153.71173
+  dps: 491.16638
+  tps: 1735.55869
+  dtps: 277.61033
+  hps: 154.98979
  }
 }
 dps_results: {
@@ -851,8 +851,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-Eskhandar'sRightClaw-18203"
  value: {
-  dps: 496.11221
-  tps: 1739.435
+  dps: 509.07523
+  tps: 1778.85047
   dtps: 296.6216
   hps: 151.94484
  }
@@ -1166,37 +1166,37 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperEclipse"
  value: {
-  dps: 475.02104
-  tps: 1661.79945
-  dtps: 337.83638
-  hps: 145.01646
+  dps: 476.56389
+  tps: 1668.11245
+  dtps: 331.71795
+  hps: 146.67775
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperFerocity"
  value: {
-  dps: 519.3735
-  tps: 1806.22234
-  dtps: 307.22029
-  hps: 143.84929
+  dps: 520.30294
+  tps: 1806.63107
+  dtps: 301.36124
+  hps: 146.92714
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperRage"
  value: {
-  dps: 526.15424
-  tps: 1818.87571
-  dtps: 263.25812
-  hps: 142.95534
+  dps: 528.89056
+  tps: 1823.7131
+  dtps: 260.05667
+  hps: 144.39628
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperRaiment"
  value: {
-  dps: 452.12331
-  tps: 1600.55167
-  dtps: 337.43305
-  hps: 147.17104
+  dps: 450.1668
+  tps: 1595.51472
+  dtps: 332.38062
+  hps: 146.79658
  }
 }
 dps_results: {
@@ -1688,10 +1688,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-MoonmistMask-278929"
  value: {
-  dps: 486.61809
-  tps: 1679.2048
-  dtps: 282.60223
-  hps: 150.32922
+  dps: 488.04461
+  tps: 1682.36475
+  dtps: 282.06169
+  hps: 150.10616
  }
 }
 dps_results: {
@@ -1823,10 +1823,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-RingofRootandStar-278506"
  value: {
-  dps: 508.55421
-  tps: 1777.63765
-  dtps: 274.83143
-  hps: 155.15725
+  dps: 517.70533
+  tps: 1806.7198
+  dtps: 276.39811
+  hps: 156.49833
  }
 }
 dps_results: {
@@ -1877,10 +1877,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-ScaleoftheGods"
  value: {
-  dps: 489.80546
-  tps: 1729.37659
-  dtps: 276.992
-  hps: 153.71173
+  dps: 491.16638
+  tps: 1735.55869
+  dtps: 277.61033
+  hps: 154.98979
  }
 }
 dps_results: {
@@ -1904,10 +1904,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 495.46418
-  tps: 1735.90679
-  dtps: 295.25111
-  hps: 153.88814
+  dps: 511.88248
+  tps: 1785.14723
+  dtps: 295.30649
+  hps: 153.11963
  }
 }
 dps_results: {
@@ -1994,10 +1994,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 501.85465
-  tps: 1764.94254
-  dtps: 276.54461
-  hps: 155.70937
+  dps: 504.44592
+  tps: 1773.88269
+  dtps: 276.97176
+  hps: 155.40134
  }
 }
 dps_results: {
@@ -2030,10 +2030,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-SoulripStaff-278229"
  value: {
-  dps: 472.92485
-  tps: 1679.63927
-  dtps: 295.65157
-  hps: 155.29041
+  dps: 494.3744
+  tps: 1742.19129
+  dtps: 294.43105
+  hps: 155.49848
  }
 }
 dps_results: {
@@ -2057,10 +2057,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-SpiritofEskhandar"
  value: {
-  dps: 510.69532
-  tps: 1781.39002
-  dtps: 319.19211
-  hps: 155.35407
+  dps: 532.31101
+  tps: 1848.92667
+  dtps: 321.71013
+  hps: 153.93916
  }
 }
 dps_results: {
@@ -2390,10 +2390,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-Vaelorian'sClutches-278264"
  value: {
-  dps: 495.39365
-  tps: 1746.2997
-  dtps: 280.76848
-  hps: 153.68495
+  dps: 501.4215
+  tps: 1761.14674
+  dtps: 280.30221
+  hps: 151.01294
  }
 }
 dps_results: {

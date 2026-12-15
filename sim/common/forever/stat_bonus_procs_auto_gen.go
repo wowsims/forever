@@ -2952,7 +2952,7 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Increases Strength by 8 while carrying a full inventory.
+	// Increases Strength by 10 while carrying a full inventory.
 	// https://www.wowhead.com/forever/spell=1307760
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
 	//	Callback:           core.CallbackEmpty,
@@ -3937,7 +3937,7 @@ func RegisterAllProcs() {
 			{ItemID: 13060, ItemName: "The Needler"},
 		})
 
-	// Strike the target with a Flaming Shell for 38 Fire damage.
+	// Strike the target with a Flaming Shell for 39 Fire damage.
 	// https://www.wowhead.com/forever/spell=29647
 	// trigger 29647 (3.75 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 29647, BuffSpellID: 29647, IsWeaponProc: true},
@@ -4514,7 +4514,7 @@ func RegisterAllProcs() {
 			{ItemID: 278217, ItemName: "Wyr'raendor, the Rotcleaver"},
 		})
 
-	// Strike your ranged target with a Storm Shot for 105 Nature damage.
+	// Strike your ranged target with a Storm Shot for 112 Nature damage.
 	// https://www.wowhead.com/forever/spell=1306765
 	// trigger 1306765 (1.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1306765, BuffSpellID: 1306765, IsWeaponProc: true},
