@@ -170,8 +170,8 @@ export const DefaultOptions = RogueOptions.create({
 
 export const DefaultConsumables = ConsumesSpec.create({
 	flaskId: Consumables.FlaskOfNaturalAggression.id,
-	elixirIds: [Consumables.ElixirOfTheMongoose.id, Consumables.ElixirOfGreaterFortitude.id, Consumables.ElixirOfGreaterStrength.id],
-	extraIds: [Consumables.JujuMight.id, Consumables.GroundScorpokAssay.id, Consumables.DragonbreathChili.id],
+	elixirIds: [Consumables.ElixirOfTheMongoose.id, Consumables.ElixirOfGreaterFortitude.id],
+	extraIds: [Consumables.JujuMight.id, Consumables.JujuPower.id, Consumables.GroundScorpokAssay.id, Consumables.DragonbreathChili.id],
 	foodId: Consumables.SwiftstrikeSteak.id,
 	offensivePotId: Consumables.MajorFrenzyPotion.id,
 	conjuredId: Consumables.ThistleTea.id,
@@ -191,7 +191,7 @@ const IP_MH_Settings = {
 	name: 'Default',
 	consumables: DefaultConsumables,
 };
-const _DP_MH_Settings = {
+const DP_MH_Settings = {
 	name: 'Flipped Poisons',
 	consumables: FlippedPoisons,
 };
@@ -208,7 +208,7 @@ export const PRESET_BUILD_COMBAT_SS = PresetUtils.makePresetBuild('Combat SS', {
 	talents: TALENTS_COMBAT_SS,
 	rotation: SIMPLE_ROTATION,
 	gear: SINISTER_GEAR,
-	settings: IP_MH_Settings,
+	settings: DP_MH_Settings,
 	epWeights: EP_PRESET_COMBAT_SINISTER,
 });
 
@@ -216,7 +216,7 @@ export const PRESET_BUILD_COMBAT_BS = PresetUtils.makePresetBuild('Combat BS', {
 	talents: TALENTS_COMBAT_BS,
 	rotation: SIMPLE_BACKSTAB_BUILD_ROTATION,
 	gear: BACKSTAB_GEAR,
-	settings: IP_MH_Settings,
+	settings: DP_MH_Settings,
 	epWeights: EP_PRESET_COMBAT_DAGS,
 });
 
@@ -224,7 +224,7 @@ export const PRESET_BUILD_SUB_HEMO = PresetUtils.makePresetBuild('Subtlety Death
 	talents: TALENTS_SUB_DM,
 	rotation: SIMPLE_ROTATION,
 	gear: HEMO_GEAR,
-	settings: IP_MH_Settings,
+	settings: DP_MH_Settings,
 	epWeights: EP_PRESET_SUBTLETY,
 });
 
