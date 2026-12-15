@@ -87,7 +87,7 @@ func init() {
 	})
 }
 
-// The seal caster stand-in: two seals, each a spell and the aura it puts up, and a spell whose aura is no
+// A paladin's stand-in: two seals, each a spell and the aura it puts up, and a spell whose aura is no
 // seal. It registers them after the item effects, as a class registers its own.
 type sealCaster struct{ testagent.Agent }
 

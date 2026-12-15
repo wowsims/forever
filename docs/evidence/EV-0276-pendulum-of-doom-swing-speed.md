@@ -2,10 +2,10 @@
 
 - Claim: each main-hand white swing, landed or not, and each Windfury hit turns Pendulum of Doom's (1293881) state
   between 1293885, which halves the swing time, and 1293886, which makes it 1.5 times as long, while Heroic Strike and
-  Cleave keep it; some events on the wearer (a seal going on or off, Rejuvenation or Regrowth going on or off, Victorious,
-  Bloodrage, Enrage, a stance, a health line) set the speed back to the weapon's own with the state still shown, and the swing
-  after one puts up either state at even odds; the equip spell's 10 s tick drops both states once the wearer has not
-  swung for 10 s, and the first swing after that puts up either at even odds.
+  Cleave keep it; some events on the wearer (a seal going on or off, Rejuvenation or Regrowth going on or off,
+  Victorious, Bloodrage, Enrage, a stance, a health line) set the speed back to the weapon's own with the state still
+  shown, and the swing after one puts up either state at even odds; the equip spell's 10 s tick drops both states once
+  the wearer has not swung for 10 s, and the first swing after that puts up either at even odds.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003), the whole-report streams of the 85
   wearer-report pairs with Pendulum of Doom in the main hand that the local corpus held on 2026-12-15: 30 paladins, 44
   shamans, 10 warriors and 1 hunter, 68 characters. A run uploaded more than once counts once. The wearer's hit points
