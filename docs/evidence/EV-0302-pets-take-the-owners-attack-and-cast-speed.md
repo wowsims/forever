@@ -10,7 +10,7 @@
 - Game build: 1.60.1.71139 to 1.60.1.71346 by report date (71309 from 2026-12-05 00:57 UTC, 71346 from 2026-12-09
   00:58 UTC); the hotfix each player ran is not recorded
 - Date: 2026-11-30 to 2026-12-12
-- Pull request: #<this PR>
+- Pull request: #1598
 - Later count: the Imp and demon swings under the warlock's Berserking, §Count of the 2026-12-14 to 2026-12-15 reports
 
 ## Method
