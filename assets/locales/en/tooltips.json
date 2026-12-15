@@ -1,11 +1,6 @@
 {
 	"wowhead_link": "View on Wowhead",
 	"item_level": "Item Level {{ilvl}}",
-	"mode": {
-		"dynamic": "Dynamic",
-		"static": "Static",
-		"switch": "Work in your stats, talents and gear"
-	},
 	"talent": "Talent",
 	"talent_in": "Talent · {{tree}}",
 	"next_rank": "Next rank",
@@ -14,15 +9,9 @@
 		"equipped": "Binds when equipped",
 		"used": "Binds when used"
 	},
-	"binding_short": {
-		"picked_up": "BoP",
-		"equipped": "BoE",
-		"used": "BoU"
-	},
 	"unique": "Unique",
 	"unique_count": "Unique ({{n}})",
 	"unique_equipped": "Unique-Equipped",
-	"unique_equipped_short": "Unique-Eq.",
 	"source": {
 		"drops": "Drops ({{count}})",
 		"sells": "Sells ({{count}})",
@@ -111,5 +100,6 @@
 		"block_value": "Increases the block value of your shield by {{value}}.",
 		"spell_piercing": "Decreases the magical resistances of your spell targets by {{value}}.",
 		"other": "+{{value}} {{stat}}."
-	}
+	},
+	"sell_price": "Sell Price:"
 }

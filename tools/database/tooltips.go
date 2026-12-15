@@ -1,7 +1,6 @@
 package database
 
 import (
-	"cmp"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -81,12 +80,12 @@ type itemRequirement struct {
 	Rank int32  `json:"r,omitempty"`
 }
 
-// A set's name, its pieces the database holds in the order the game lists them, and its bonuses as [pieces worn,
-// spell id].
+// A set's name, the pieces the game lists (its ItemSet row, in order), and its bonuses as [pieces worn, spell id].
 type setTooltip struct {
-	Name    string     `json:"n"`
-	Pieces  []int32    `json:"p"`
-	Bonuses [][2]int32 `json:"b"`
+	Name     string          `json:"n"`
+	Pieces   []int32         `json:"p"`
+	Variants map[int32]int32 `json:"v,omitempty"` // The set's items its ItemSet row leaves out, each with the listed piece in the same slot.
+	Bonuses  [][2]int32      `json:"b"`
 }
 
 // The item spell triggers a tooltip shows: use, equip and chance on hit.
@@ -129,7 +128,7 @@ func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents
 	if err != nil {
 		return err
 	}
-	setPieces, err := setPieceOrder(helper)
+	setPieces, err := setPieceLists(helper)
 	if err != nil {
 		return err
 	}
@@ -141,6 +140,14 @@ func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents
 	for _, id := range otherIDs {
 		if item, ok := every[id]; ok {
 			items[id] = item
+		}
+	}
+	// The site always holds the first database only, so a listed piece outside it needs its name here.
+	for _, set := range sets {
+		for _, id := range set.Pieces {
+			if !slices.ContainsFunc(databases[0].Items, func(item *proto.UIItem) bool { return item.Id == id }) {
+				items[id] = every[id]
+			}
 		}
 	}
 	talents := map[int64]tooltip.Talent{}
@@ -349,8 +356,8 @@ func craftSkills(helper *DBHelper) (map[int32]*itemRequirement, error) {
 	return skills, nil
 }
 
-// every holds the whole tooltips, which give an item's lines from its ItemSparse row; setPieces the order the
-// game lists a set's pieces in.
+// every holds the whole tooltips, which give an item's lines from its ItemSparse row. setPieces holds the pieces
+// the game lists for each set.
 func itemTooltips(instance *dbc.DBC, itemIDs []int32, every map[int32]itemTooltip, setPieces map[int32][]int32) (map[int32]itemTooltip, map[int32]setTooltip) {
 	items := map[int32]itemTooltip{}
 	sets := map[int32]setTooltip{}
@@ -366,35 +373,32 @@ func itemTooltips(instance *dbc.DBC, itemIDs []int32, every map[int32]itemToolti
 		}
 		set, ok := sets[int32(row.ItemSetId)]
 		if !ok {
-			set = setTooltip{Name: row.ItemSetName}
+			set = setTooltip{Name: row.ItemSetName, Pieces: []int32{}, Variants: map[int32]int32{}}
+			for _, piece := range setPieces[int32(row.ItemSetId)] {
+				if _, ok := every[piece]; ok {
+					set.Pieces = append(set.Pieces, piece)
+				}
+			}
 			for _, bonus := range instance.ItemSetSpells[row.ItemSetId] {
 				set.Bonuses = append(set.Bonuses, [2]int32{int32(bonus.Threshold), int32(bonus.SpellID)})
 			}
 			slices.SortFunc(set.Bonuses, func(a, b [2]int32) int { return int(a[0] - b[0]) })
 		}
-		set.Pieces = append(set.Pieces, id)
+		if !slices.Contains(set.Pieces, id) {
+			slot := dbc.MapInventoryTypeToItemType[int(every[id].InventoryType)]
+			if i := slices.IndexFunc(set.Pieces, func(piece int32) bool {
+				return dbc.MapInventoryTypeToItemType[int(every[piece].InventoryType)] == slot
+			}); i >= 0 {
+				set.Variants[id] = set.Pieces[i]
+			}
+		}
 		sets[int32(row.ItemSetId)] = set
-	}
-	for id, set := range sets {
-		order := setPieces[id]
-		slices.SortFunc(set.Pieces, func(a, b int32) int {
-			return cmp.Or(cmp.Compare(pieceIndex(order, a), pieceIndex(order, b)), cmp.Compare(a, b))
-		})
-		sets[id] = set
 	}
 	return items, sets
 }
 
-// A piece's place in its set's ItemSet row, which the game lists the pieces in; one the row does not name goes last.
-func pieceIndex(order []int32, id int32) int {
-	if i := slices.Index(order, id); i >= 0 {
-		return i
-	}
-	return len(order)
-}
-
-// Each set's pieces in the order of its ItemSet row.
-func setPieceOrder(helper *DBHelper) (map[int32][]int32, error) {
+// The pieces each set's ItemSet row lists, in its order.
+func setPieceLists(helper *DBHelper) (map[int32][]int32, error) {
 	type row struct {
 		id     int32
 		pieces string
@@ -406,15 +410,15 @@ func setPieceOrder(helper *DBHelper) (map[int32][]int32, error) {
 	if err != nil {
 		return nil, fmt.Errorf("loading the item sets for tooltips: %w", err)
 	}
-	order := map[int32][]int32{}
+	lists := map[int32][]int32{}
 	for _, r := range rows {
 		var pieces []int32
 		if err := json.Unmarshal([]byte(r.pieces), &pieces); err != nil {
 			return nil, fmt.Errorf("item set %d: %w", r.id, err)
 		}
-		order[r.id] = slices.DeleteFunc(pieces, func(id int32) bool { return id == 0 })
+		lists[r.id] = slices.DeleteFunc(pieces, func(id int32) bool { return id == 0 })
 	}
-	return order, nil
+	return lists, nil
 }
 
 // The name the game writes on an item for each enchant the databases list.

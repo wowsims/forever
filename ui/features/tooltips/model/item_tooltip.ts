@@ -13,25 +13,10 @@ import { formatList } from '@sim/utils/format';
 import { escapeRegExp } from '@sim/utils/misc';
 import type { GameTooltipLine, GameTooltipSegment } from '@ui-kit/GameTooltip';
 
-/** A short tag in the header, with the game's full wording. */
-export interface ItemTooltipLabel {
-	text: string;
-	title: string;
-}
-
-/** An item's tooltip: what its header shows, the lines below it, and what its foot shows: the price and the link. */
+/** An item's tooltip under its name: the lines, and the price a vendor pays, in copper. */
 export interface ItemTooltipParts {
-	/** What the item is: its slot, or a bag's size. */
-	subline?: string;
-	/** Its armor or weapon type, at the right of the slot as the game writes it. */
-	sublineRight?: string;
-	/** Its item level and the level it asks for. */
-	note?: string;
-	/** How it binds and how many the player may wear. */
-	labels: Array<ItemTooltipLabel>;
-	/** The price a vendor pays, in copper. */
-	money?: number;
 	lines: Array<GameTooltipLine>;
+	money?: number;
 }
 
 export interface ItemTooltipInput {
@@ -44,8 +29,6 @@ export interface ItemTooltipInput {
 	playerClass?: Class;
 	/** The item's versus chips against the encounter, which grey out what no target matches; none to grey out nothing. */
 	versus?: ReadonlyArray<VersusChip>;
-	/** The type of a set piece, which puts the variants of one piece on one line. */
-	itemType: (itemId: number) => ItemType | undefined;
 	/** The applied enchant as the game names it on the item, and its icon. */
 	enchantName?: string;
 	enchantIcon?: string;
@@ -248,24 +231,25 @@ const statLines = (equipped: EquippedItem): { white: Array<GameTooltipLine>; gre
 	return { white, green };
 };
 
-// The binding and the unique count as tags, such as "BoP" and "Unique-Eq.", with the game's words as their titles.
-const labels = (data: ItemTooltipData | undefined, unique: number | undefined): Array<ItemTooltipLabel> => {
-	const out: Array<ItemTooltipLabel> = [];
+// Under the name, as the game writes them: the item level, how the item binds, how many the player may have, and its slot
+// with the armor or weapon type at the right.
+const headLines = (
+	itemLevel: number | undefined,
+	data: ItemTooltipData | undefined,
+	unique: number | undefined,
+	slot: string | undefined,
+	type: string | undefined,
+): Array<GameTooltipLine> => {
+	const lines: Array<GameTooltipLine> = [];
+	if (itemLevel) lines.push({ left: t('item_level', { ilvl: itemLevel }), tone: 'gold' });
 	const bindingKey = data?.b ? BINDING_KEYS[data.b] : undefined;
-	if (bindingKey) out.push({ text: t(`binding_short.${bindingKey}`), title: t(`binding.${bindingKey}`) });
-	if (unique && unique < 0) out.push({ text: t('unique_equipped_short'), title: t('unique_equipped') });
-	else if (unique) {
-		const text = unique > 1 ? t('unique_count', { n: unique }) : t('unique');
-		out.push({ text, title: text });
-	}
-	return out;
+	if (bindingKey) lines.push({ left: t(`binding.${bindingKey}`) });
+	if (unique) lines.push({ left: unique < 0 ? t('unique_equipped') : unique > 1 ? t('unique_count', { n: unique }) : t('unique') });
+	if (slot || type) lines.push({ left: slot, right: type });
+	return lines;
 };
 
 export const joined = (parts: ReadonlyArray<string | undefined>) => parts.filter(Boolean).join(' · ') || undefined;
-
-// "Item Level 63 · Requires Level 60", either part left out when the item has none.
-const levelNote = (itemLevel: number | undefined, level: number) =>
-	joined([itemLevel ? t('item_level', { ilvl: itemLevel }) : undefined, level > 1 ? t('requires_level', { level }) : undefined]);
 
 const offFor = (versus: ReadonlyArray<VersusChip> | undefined, kind: VersusChip['kind'], values: ReadonlyArray<number>) => {
 	const chips = versus?.filter(chip => chip.kind === kind && values.includes(chip.value)) ?? [];
@@ -318,10 +302,8 @@ const versusSegments = (text: string, versus: ReadonlyArray<VersusChip> | undefi
 	return segments.some(segment => segment.muted) ? segments : undefined;
 };
 
-// What the item asks of the player besides a level, which the header shows, in the game's order: the classes, each in
-// its colour, a profession's skill, a standing.
-const requirementLines = (classes: ReadonlyArray<Class>, data: ItemTooltipData | undefined, playerClass?: Class): Array<GameTooltipLine> => {
-	const lines: Array<GameTooltipLine> = [];
+// The classes that may use the item, each in its colour.
+const classLines = (classes: ReadonlyArray<Class>, playerClass?: Class): Array<GameTooltipLine> => {
 	const names = classes
 		.filter(cls => cls !== Class.ClassUnknown)
 		.flatMap((cls, index) => [
@@ -332,7 +314,13 @@ const requirementLines = (classes: ReadonlyArray<Class>, data: ItemTooltipData |
 				muted: playerClass !== undefined && cls !== playerClass,
 			},
 		]);
-	if (names.length) lines.push({ left: t('classes'), segments: names });
+	return names.length ? [{ left: t('classes'), segments: names }] : [];
+};
+
+// What else the item asks of the player, in the game's order: a level, a profession's skill, a standing.
+const requirementLines = (level: number, data: ItemTooltipData | undefined): Array<GameTooltipLine> => {
+	const lines: Array<GameTooltipLine> = [];
+	if (level > 1) lines.push({ left: t('requires_level', { level }) });
 	if (data?.k) lines.push({ left: data.k.r ? t('requires_skill', { skill: data.k.n, rank: data.k.r }) : t('requires', { name: data.k.n }) });
 	if (data?.g) {
 		const standing = REP_LEVEL_NAMES[((data.g.r ?? 0) + 1) as RepLevel];
@@ -358,99 +346,28 @@ const spellLines = (
 		return lines;
 	});
 
-// The slots an item fills alone. Some sets hold two or three variants of a piece for one of them, of which the player
-// wears one, as Battlegear of Heroism's Legplates and Legguards.
-const ONE_ITEM_SLOTS = new Set([
-	ItemType.ItemTypeHead,
-	ItemType.ItemTypeNeck,
-	ItemType.ItemTypeShoulder,
-	ItemType.ItemTypeBack,
-	ItemType.ItemTypeChest,
-	ItemType.ItemTypeWrist,
-	ItemType.ItemTypeHands,
-	ItemType.ItemTypeWaist,
-	ItemType.ItemTypeLegs,
-	ItemType.ItemTypeFeet,
-]);
-
-const pieceGroups = (pieces: ReadonlyArray<number>, itemType: (itemId: number) => ItemType | undefined) => {
-	const groups: Array<Array<number>> = [];
-	const bySlot = new Map<ItemType, Array<number>>();
-	for (const id of pieces) {
-		const type = itemType(id);
-		if (type === undefined || !ONE_ITEM_SLOTS.has(type)) {
-			groups.push([id]);
-			continue;
-		}
-		const group = bySlot.get(type);
-		if (group) group.push(id);
-		else {
-			bySlot.set(type, [id]);
-			groups.push(bySlot.get(type)!);
-		}
-	}
-	return groups;
-};
-
-// One piece's variants on one line, the words they share written once: "Legplates / Legguards of Heroism".
-const variantSegments = (names: ReadonlyArray<string>, lit: ReadonlyArray<boolean>): Array<GameTooltipSegment> => {
-	const words = names.map(name => name.split(' '));
-	const shortest = Math.min(...words.map(name => name.length));
-	const same = (at: (name: Array<string>) => string) => words.every(name => at(name) === at(words[0]));
-	let prefix = 0;
-	while (prefix < shortest - 1 && same(name => name[prefix])) prefix++;
-	let suffix = 0;
-	while (suffix < shortest - 1 - prefix && same(name => name[name.length - 1 - suffix])) suffix++;
-	// The words the variants share are lit with the worn one, so the worn piece reads whole.
-	const shared = lit.some(Boolean) ? ('yellow' as const) : undefined;
-	const segments: Array<GameTooltipSegment> = [];
-	if (prefix) segments.push({ text: `${words[0].slice(0, prefix).join(' ')} `, tone: shared });
-	words.forEach((name, index) => {
-		if (index > 0) segments.push({ text: ' / ' });
-		segments.push({ text: name.slice(prefix, name.length - suffix).join(' '), tone: lit[index] ? 'yellow' : undefined });
-	});
-	if (suffix) segments.push({ text: ` ${words[0].slice(words[0].length - suffix).join(' ')}`, tone: shared });
-	return segments;
-};
-
 // A set as the game lays it out: a blank line, its name with the count worn and each piece, lit when worn, then a
-// blank line and the bonuses, green without their count once active and grey with it until then.
-const setLines = ({ set, worn, itemName, itemType, spellText }: ItemTooltipInput): Array<GameTooltipLine> => {
+// blank line and the bonuses, green without their count once active and grey with it until then. An item that takes a
+// listed piece's place lights that piece.
+const setLines = ({ set, worn, itemName, spellText }: ItemTooltipInput): Array<GameTooltipLine> => {
 	if (!set) return [];
-	const groups = pieceGroups(set.p, itemType);
-	const count = groups.filter(group => group.some(id => worn.has(id))).length;
-	const lines: Array<GameTooltipLine> = [{ left: t('set', { name: set.n, worn: count, total: groups.length }), tone: 'gold', spaced: true }];
-	for (const group of groups) {
-		if (group.length === 1) lines.push({ left: itemName(group[0]), tone: worn.has(group[0]) ? 'yellow' : 'grey', indent: true });
-		else
-			lines.push({
-				segments: variantSegments(
-					group.map(itemName),
-					group.map(id => worn.has(id)),
-				),
-				tone: 'grey',
-				indent: true,
-			});
-	}
-	const pieceLines = lines.length;
-	for (const [pieces, spellId] of set.b) {
+	const lit = new Set([...worn].map(id => set.v?.[id] ?? id));
+	const count = set.p.filter(id => lit.has(id)).length;
+	const lines: Array<GameTooltipLine> = [{ left: t('set', { name: set.n, worn: count, total: set.p.length }), tone: 'gold', spaced: 'line' }];
+	for (const id of set.p) lines.push({ left: itemName(id), tone: lit.has(id) ? 'yellow' : 'grey', indent: true });
+	const bonuses = set.b.flatMap(([pieces, spellId]): Array<GameTooltipLine> => {
 		const text = spellText(spellId);
-		if (!text) continue;
-		const active = count >= pieces;
-		lines.push({
-			left: active ? t('set_bonus_active', { text }) : t('set_bonus', { count: pieces, text }),
-			tone: active ? 'green' : 'grey',
-			spaced: lines.length === pieceLines,
-		});
-	}
-	return lines;
+		if (!text) return [];
+		return count >= pieces ? [{ left: t('set_bonus_active', { text }), tone: 'green' }] : [{ left: t('set_bonus', { count: pieces, text }), tone: 'grey' }];
+	});
+	return [...lines, ...grouped('line', bonuses)];
 };
 
 const flavourLines = (data: ItemTooltipData | undefined): Array<GameTooltipLine> => (data?.f ? [{ left: `"${data.f}"`, tone: 'gold' }] : []);
 
-// Each group of lines starts on its own, set apart by space from the one before.
-const grouped = (...groups: Array<Array<GameTooltipLine>>): Array<GameTooltipLine> =>
-	groups.flatMap(group => group.map((line, index) => (index === 0 ? { ...line, spaced: true } : line)));
+// A group of lines, set apart by space from the one before.
+const grouped = (spaced: GameTooltipLine['spaced'], lines: Array<GameTooltipLine>): Array<GameTooltipLine> =>
+	lines.map((line, index) => (index === 0 ? { ...line, spaced } : line));
 
 // What an enchant adds, for one the tooltip files do not name: its stats, such as "+7 Agility", or for one without, its
 // name without the recipe's "Enchant Weapon - " (Crusader).
@@ -461,31 +378,24 @@ export const enchantText = (enchant: Enchant) => {
 };
 
 /**
- * An item's tooltip. The header holds what it is, its item level and the level it asks for; the lines hold, each
- * group set apart, its damage, stats, enchant and requirements, then its Equip and Use lines, then its set, then its
- * flavour text; the foot holds its price and its link.
+ * An item's tooltip in the game's order. The first group says what it is, with its damage, stats, enchant and classes. The
+ * second holds the level and skills it asks for, its Equip and Use lines and its flavour text. Its set comes last.
  */
 export const itemTooltip = (input: ItemTooltipInput): ItemTooltipParts => {
 	const { equipped, data } = input;
 	const item = equipped.item;
 	const stats = statLines(equipped);
-	const base = [...weaponLines(item), ...stats.white];
+	const [slot, type] = slotParts(item);
+	const base = [...headLines(equipped.ilvl, data, data ? data.u : Number(item.unique), slot, type), ...weaponLines(item), ...stats.white];
 	if (equipped.enchant) {
 		const name = input.enchantName ?? enchantText(equipped.enchant);
 		base.push({ left: t('enchanted', { name }), tone: 'green', icon: input.enchantIcon });
 	}
-	base.push(...requirementLines(item.classAllowlist, data, input.playerClass));
-	const effects = [...stats.green, ...spellLines(data, input.spellText, input.versus)];
+	base.push(...classLines(item.classAllowlist, input.playerClass));
+	const effects = [...requirementLines(item.reqLvl, data), ...stats.green, ...spellLines(data, input.spellText, input.versus)];
 	if (!data?.e?.length) effects.push(...versusLines(item, input.versus));
-	const [slot, type] = slotParts(item);
-	return {
-		subline: slot,
-		sublineRight: type,
-		note: levelNote(equipped.ilvl, item.reqLvl),
-		labels: labels(data, data ? data.u : Number(item.unique)),
-		money: data?.s,
-		lines: grouped(base, effects, setLines(input), flavourLines(data)),
-	};
+	effects.push(...flavourLines(data));
+	return { lines: [...base, ...grouped('gap', effects), ...setLines(input)], money: data?.s };
 };
 
 /** The tooltip of an item the item database does not hold, a consumable or an enchant's item: the parts the tooltips carry. */
@@ -499,16 +409,13 @@ export const otherItemTooltip = (data: ItemTooltipData, spellText: (spellId: num
 		if (data.o !== INVENTORY_TYPE_BACK) type = data.t;
 	}
 	return {
-		subline: slot,
-		sublineRight: type,
-		// The game writes an item level only for what goes in a slot, which a potion does not.
-		note: levelNote(data.o ? data.l : undefined, data.r ?? 0),
-		labels: labels(data, data.u),
+		lines: [
+			// The game writes an item level only for what goes in a slot, which a potion does not.
+			...headLines(data.o ? data.l : undefined, data, data.u, slot, type),
+			...(data.d ? [{ left: t('ammo_dps', { dps: number(data.d) }) }] : []),
+			...classLines(data.a ?? [], playerClass),
+			...grouped('gap', [...requirementLines(data.r ?? 0, data), ...spellLines(data, spellText), ...flavourLines(data)]),
+		],
 		money: data.s,
-		lines: grouped(
-			[...(data.d ? [{ left: t('ammo_dps', { dps: number(data.d) }) }] : []), ...requirementLines(data.a ?? [], data, playerClass)],
-			spellLines(data, spellText),
-			flavourLines(data),
-		),
 	};
 };

@@ -7,22 +7,6 @@
 		"item_level": {
 			"type": "string"
 		},
-		"mode": {
-			"type": "object",
-			"properties": {
-				"dynamic": {
-					"type": "string"
-				},
-				"static": {
-					"type": "string"
-				},
-				"switch": {
-					"type": "string"
-				}
-			},
-			"additionalProperties": false,
-			"required": ["dynamic", "static", "switch"]
-		},
 		"talent": {
 			"type": "string"
 		},
@@ -48,22 +32,6 @@
 			"additionalProperties": false,
 			"required": ["picked_up", "equipped", "used"]
 		},
-		"binding_short": {
-			"type": "object",
-			"properties": {
-				"picked_up": {
-					"type": "string"
-				},
-				"equipped": {
-					"type": "string"
-				},
-				"used": {
-					"type": "string"
-				}
-			},
-			"additionalProperties": false,
-			"required": ["picked_up", "equipped", "used"]
-		},
 		"unique": {
 			"type": "string"
 		},
@@ -73,7 +41,7 @@
 		"unique_equipped": {
 			"type": "string"
 		},
-		"unique_equipped_short": {
+		"sell_price": {
 			"type": "string"
 		},
 		"source": {
@@ -395,16 +363,14 @@
 	"required": [
 		"wowhead_link",
 		"item_level",
-		"mode",
 		"talent",
 		"talent_in",
 		"next_rank",
 		"binding",
-		"binding_short",
 		"unique",
 		"unique_count",
 		"unique_equipped",
-		"unique_equipped_short",
+		"sell_price",
 		"source",
 		"slots",
 		"damage",

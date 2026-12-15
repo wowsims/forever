@@ -1,4 +1,3 @@
-import i18n from '@i18n/config';
 import { usePlayer, useSim } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { useUiStore } from '@sim/hooks/useUiStore';
@@ -6,7 +5,6 @@ import { Stats } from '@sim/proto/stats';
 import { SPELL_TOOLTIP_ID, SPELL_TOOLTIP_SELECTOR, tooltipPlayer } from '@sim/proto/tooltips';
 import { classTalentsConfig } from '@sim/talents/factory';
 import { parseTalentsString } from '@sim/talents/talents_string';
-import { Switch } from '@ui-kit/Switch';
 import { Tooltip } from '@ui-kit/Tooltip';
 import { useMemo } from 'react';
 import { useStore } from 'zustand';
@@ -18,9 +16,8 @@ export const SpellTooltipHost = () => (
 	<Tooltip
 		id={SPELL_TOOLTIP_ID}
 		anchorSelect={SPELL_TOOLTIP_SELECTOR}
-		// Beside its anchor, so it covers less of a column of icons: on the right, or on the left where there is no room.
-		place="right"
-		maxWidth="max-w-96"
+		place="beside"
+		maxWidth="max-w-none"
 		carriesLink
 		render={({ activeAnchor }) => {
 			const target = anchorTarget(activeAnchor);
@@ -32,8 +29,8 @@ export const SpellTooltipHost = () => (
 /**
  * What a tooltip's numbers read off the player: the sim's final stats, done multipliers and starting form, the class, the
  * gear and the points in each talent. With static tooltips on, the base values: no stats, multipliers or talents, but
- * the class, form and weapons still, so a weapon's damage and a form's text still read. Beside them the worn items, the
- * encounter's targets and areas, and the switch between the two.
+ * the class, form and weapons still, so a weapon's damage and a form's text still read. Beside them the worn items and the
+ * encounter's targets and areas.
  */
 const usePlayerSurroundings = (): TooltipSurroundings => {
 	const sim = useSim();
@@ -73,27 +70,7 @@ const usePlayerSurroundings = (): TooltipSurroundings => {
 		playerClass: staticTooltips ? undefined : player.getClass(),
 		worn,
 		encounter: { targets, areaTypes },
-		action: <ModeSwitch />,
 	};
 };
 
 const PlayerAnchorTooltip = ({ target }: { target: AnchorTarget }) => <AnchorTooltip target={target} surroundings={usePlayerSurroundings()} />;
-
-/** Switches every tooltip between the player's values and the game files' base ones, for every spec, in this browser. */
-const ModeSwitch = () => {
-	const sim = useSim();
-	const staticTooltips = useUiStore('staticTooltips');
-	return (
-		<Switch
-			value={!staticTooltips}
-			onChange={dynamic => sim.setStaticTooltips(!dynamic)}
-			label={i18n.t(staticTooltips ? 'mode.static' : 'mode.dynamic', { ns: 'tooltips' })}
-			aria-label={i18n.t('mode.switch', { ns: 'tooltips' })}
-			labelPlacement="start"
-			size="xs"
-			tone="neutral"
-			className="mt-px shrink-0"
-			testId="tooltip-mode-switch"
-		/>
-	);
-};

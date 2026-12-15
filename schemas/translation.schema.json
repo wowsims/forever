@@ -12038,6 +12038,12 @@
 								},
 								"show_quick_swap_tooltip": {
 									"type": "string"
+								},
+								"dynamic_tooltips": {
+									"type": "string"
+								},
+								"dynamic_tooltips_tooltip": {
+									"type": "string"
 								}
 							},
 							"additionalProperties": false,
@@ -12051,7 +12057,9 @@
 								"show_threat_metrics_tooltip",
 								"show_damage_metrics_tooltip",
 								"show_experimental_tooltip",
-								"show_quick_swap_tooltip"
+								"show_quick_swap_tooltip",
+								"dynamic_tooltips",
+								"dynamic_tooltips_tooltip"
 							]
 						},
 						"use_multiple_cpu_cores": {

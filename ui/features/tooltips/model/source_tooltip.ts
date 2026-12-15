@@ -90,7 +90,7 @@ const itemLines = (heading: string, items: ReadonlyArray<Item>, itemId: number, 
 		(a, b) => Number(b.id === itemId) - Number(a.id === itemId) || b.quality - a.quality || b.ilvl - a.ilvl || a.name.localeCompare(b.name),
 	);
 	return [
-		{ left: t(heading, { count: items.length }), tone: 'gold' },
+		{ left: t(heading, { count: items.length }), tone: 'gold', spaced: 'gap' },
 		...sorted.slice(0, SHOWN).map((item): GameTooltipLine => ({
 			segments: [{ text: item.name, className: itemQualityClassName(item.quality) }],
 			right: right(item),

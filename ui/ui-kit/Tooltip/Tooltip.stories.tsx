@@ -102,9 +102,16 @@ export const LocaleHtml: Story = {
 	},
 };
 
-/** Two rows of icons that link to their pages: the pointer reaches each tooltip's link, and moving on to the next icon switches to its tooltip. */
+/** Two rows of icons that link to their pages. The tooltip opens beside the icon, level with its top, and closes when the pointer leaves the icon. Without hover, a tap opens it and its link can be tapped. */
 export const CarriesLink: Story = {
-	args: { id: 'tooltip-story-linked', anchorSelect: 'a[href^="https://wowhead.com/forever/"]', carriesLink: true, content: undefined },
+	args: {
+		id: 'tooltip-story-linked',
+		anchorSelect: 'a[href^="https://wowhead.com/forever/"]',
+		carriesLink: true,
+		place: 'beside',
+		maxWidth: 'none',
+		content: undefined,
+	},
 	render: args => (
 		<div className="flex flex-col items-start gap-2 p-24">
 			{[0, 1].map(row => (
@@ -122,7 +129,6 @@ export const CarriesLink: Story = {
 			))}
 			<Tooltip
 				{...args}
-				maxWidth="max-w-96"
 				render={({ activeAnchor }) => {
 					const anchor = LINKED_ANCHORS.find(({ href }) => href === activeAnchor?.getAttribute('href'));
 					return anchor ? (

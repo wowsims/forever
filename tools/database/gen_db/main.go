@@ -14,7 +14,6 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	assetsdb "github.com/wowsims/forever/assets/database"
 	"github.com/wowsims/forever/sim"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -109,7 +108,9 @@ func main() {
 		if err := g.Wait(); err != nil {
 			log.Fatalf("failed to write the game files tables: %v", err)
 		}
-		writeTooltips(helper, dbc.GetDBC(), dbDir, inputsDir, assetsdb.Load()) // db.bin and leftover_db.bin together
+		db := database.ReadDatabaseFromJson(tools.ReadFile(fmt.Sprintf("%s/db.json", dbDir)))
+		leftovers := database.ReadDatabaseFromJson(tools.ReadFile(fmt.Sprintf("%s/leftover_db.json", dbDir)))
+		writeTooltips(helper, dbc.GetDBC(), dbDir, inputsDir, db.ToUIProto(), leftovers.ToUIProto())
 		return
 	} else if *genAsset != "db" {
 		panic("Invalid gen value")

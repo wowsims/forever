@@ -23,6 +23,7 @@ const COLOR_TOKENS = [
 	'surface-raised',
 	'surface-hover',
 	'overlay',
+	'game-tooltip-fill',
 	'panel',
 	'panel-hover',
 	'border',

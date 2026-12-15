@@ -4,7 +4,6 @@ import { Database } from '@sim/proto/database';
 import { tooltipIconData, tooltipPlayer } from '@sim/proto/tooltips';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { makeUIEnchant } from '@testing/storybook/fixtures/protos';
-import { expect, within } from 'storybook/test';
 
 import { AnchorTooltip, type TooltipSurroundings } from './AnchorTooltip';
 
@@ -42,9 +41,6 @@ const meta = {
 			</div>
 		),
 	],
-	play: async ({ canvasElement }) => {
-		await expect(within(canvasElement).queryByTestId('tooltip-mode-switch')).toBeNull();
-	},
 } satisfies Meta<typeof AnchorTooltip>;
 
 export default meta;
