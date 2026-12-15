@@ -105,7 +105,7 @@ func (paladin *Paladin) applyPurifyingPower() {
 }
 
 // Infusion of Light - Your Holy Shock and Flash of Light critical hits reduce the cast time of your
-// next Holy Light cast within 15 sec by 0.5/1.0 sec.
+// Holy Light by 0.5/1.0 sec for 15 sec.
 func (paladin *Paladin) applyInfusionOfLight() {
 	if paladin.Talents.InfusionOfLight == 0 {
 		return
@@ -113,8 +113,7 @@ func (paladin *Paladin) applyInfusionOfLight() {
 
 	rank := spellData.InfusionOfLightTriggered.Highest()
 
-	var infusion *core.Aura
-	infusion = paladin.RegisterAura(core.Aura{
+	infusion := paladin.RegisterAura(core.Aura{
 		Label:     "Infusion of Light" + paladin.Label,
 		ActionID:  core.ActionID{SpellID: rank.ID},
 		Duration:  rank.Duration(),
@@ -123,13 +122,6 @@ func (paladin *Paladin) applyInfusionOfLight() {
 		ClassMask: SpellMaskHolyLight,
 		Kind:      core.SpellMod_CastTime_Flat,
 		TimeValue: time.Duration(spellData.InfusionOfLight.ValueAt(paladin.Talents.InfusionOfLight)) * time.Millisecond,
-	}).AttachProcTrigger(core.ProcTrigger{
-		Callback:           core.CallbackOnCastComplete,
-		ClassSpellMask:     SpellMaskHolyLight,
-		TriggerImmediately: true,
-		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			infusion.Deactivate(sim)
-		},
 	})
 
 	// The talent hears every spell crit and states no class flags. The tooltip names Holy Shock and
@@ -143,7 +135,7 @@ func (paladin *Paladin) applyInfusionOfLight() {
 }
 
 // Illumination - After getting a critical effect from your Flash of Light, Holy Light, Light's
-// Vigil, or Holy Shock heal spell you have a 20/40/60/80/100% chance to gain Mana equal to 50% of
+// Vigil, or Holy Shock heal spell you have a 20/40/60/80/100% chance to gain Mana equal to 70% of
 // the base cost of the spell.
 func (paladin *Paladin) applyIllumination() {
 	if paladin.Talents.Illumination == 0 {

@@ -13,6 +13,7 @@ import { ActionId } from '@sim/proto/action_id';
 import type { Database } from '@sim/proto/database';
 import { UnitStat, unitStatsOf } from '@sim/proto/stats';
 import { consumableAllowed, consumableOrderOf, consumablePseudoStatsOf, consumableStatsOf, consumableUniverse, orderedByEp } from '@sim/settings/consumables';
+import { formatList } from '@sim/utils/format';
 import { memoLast } from '@sim/utils/misc';
 
 import { ArcaneIntellect, GENERATED_OVERWRITING_BUFFS } from './buffs_debuffs_auto_gen';
@@ -53,7 +54,10 @@ export interface ConsumableInputOptions {
 // minimum level and the stat rule only trim what is offered: a consumable already picked stays
 // offered below the level or with its stats hidden, marked as kept.
 const trimmed = (consumable: Consumable, relevance: ConsumableRelevance, player: Player<any>) =>
-	consumable.lvl < player.sim.getMinConsumableLvl(consumable.type) || !relevance.relevant(consumable, player);
+	belowMinLvl(consumable, player) || !relevance.relevant(consumable, player);
+
+const belowMinLvl = (consumable: Consumable, player: Player<any>): boolean =>
+	consumable.lvl < player.sim.getMinConsumableLvl(consumable.type) && !player.getSpecConfig().consumablesAtAnyLevel?.includes(consumable.id);
 
 // Whether every amount in `a` is at least the one at its index in `b`, a missing one counting as 0.
 const atLeast = (a: ReadonlyArray<number>, b: ReadonlyArray<number>): boolean => {
@@ -135,14 +139,29 @@ export const makeConsumableInput = (consumables: ReadonlyArray<Consumable>, rele
 // The spec's list a grouped consumable is picked into: an elixir's elixir ids, anything else's extra ids.
 const idListOf = (consumable: Consumable): 'elixirIds' | 'extraIds' => (consumable.type === ConsumableType.ConsumableTypeElixir ? 'elixirIds' : 'extraIds');
 
-// One exclusive group's pick: at most one of the group's consumables in the spec's elixir and extra ids.
+// What a consumable grants of the stats and percents that every one of the consumables grants, summed.
+const sharedAmountOf = (consumables: ReadonlyArray<Consumable>): ((consumable: Consumable) => number) => {
+	const sharedIn = (amountsOf: (consumable: Consumable) => ReadonlyArray<number>): Array<number> => {
+		const [first] = consumables;
+		if (!first) return [];
+		return amountsOf(first).flatMap((_, index) => (consumables.every(consumable => (amountsOf(consumable)[index] ?? 0) > 0) ? [index] : []));
+	};
+	const total = (amounts: ReadonlyArray<number>, indices: ReadonlyArray<number>) => indices.reduce((sum, index) => sum + amounts[index], 0);
+	const stats = sharedIn(consumable => consumable.stats);
+	const pseudoStats = sharedIn(consumable => consumable.pseudoStats);
+	return consumable => total(consumable.stats, stats) + total(consumable.pseudoStats, pseudoStats);
+};
+
+// One exclusive group's pick: at most one of the group's consumables in the spec's elixir and extra ids. Its options
+// go by the stat they all grant before their EP, so the Strength pick puts Juju Power's 30 Strength above Elixir of
+// Ferocity's 18 Strength and 18 Agility.
 export const makeConsumableGroupInput = (consumables: ReadonlyArray<Consumable>, relevance: ConsumableRelevance, tooltip: string) => {
 	const ids = new Set(consumables.map(consumable => consumable.id));
 	const lists = new Map(consumables.map(consumable => [consumable.id, idListOf(consumable)]));
 	return consumablePicker(
 		consumables,
 		relevance,
-		{ tooltip },
+		{ tooltip, rankOf: sharedAmountOf(consumables) },
 		consumes => consumes.elixirIds.find(id => ids.has(id)) ?? consumes.extraIds.find(id => ids.has(id)) ?? 0,
 		(consumes, newValue) => {
 			const picked = {
@@ -159,7 +178,7 @@ export const makeConsumableGroupInput = (consumables: ReadonlyArray<Consumable>,
 function consumablePicker(
 	consumables: ReadonlyArray<Consumable>,
 	relevance: ConsumableRelevance,
-	options: Omit<ConsumableInputOptions, 'consumesFieldName'>,
+	options: Omit<ConsumableInputOptions, 'consumesFieldName'> & { rankOf?: (consumable: Consumable) => number },
 	pickOf: (consumes: ConsumesSpec) => number,
 	withPick: (consumes: ConsumesSpec, newValue: number) => ConsumesSpec,
 ): InputHelpers.TypedIconEnumPickerConfig<Player<any>, number> {
@@ -186,7 +205,9 @@ function consumablePicker(
 			const order = consumableOrderOf(player);
 			return ordered([order.weights, order.epChannels, order.mobType, order.zoneId], () => [
 				none,
-				...orderedByEp(values, value => byId.get(value.value)!, order),
+				...orderedByEp(values, value => byId.get(value.value)!, order).sort(
+					(a, b) => (options.rankOf?.(byId.get(b.value)!) ?? 0) - (options.rankOf?.(byId.get(a.value)!) ?? 0),
+				),
 			]);
 		},
 		equals: (a: number, b: number) => a === b,
@@ -255,13 +276,21 @@ export const inDisplayOrder = <T extends ReadonlyArray<Consumable>>(groups: Read
 			.filter(stat => shown.has(stat.getKey()))
 			.map((stat, index) => [stat.getKey(), index]),
 	);
-	const rankOf = (group: T) => {
-		const [first, ...rest] = group.map(grantedKeys);
-		const shared = [...(first ?? [])].filter(key => rest.every(keys => keys.has(key)));
-		return Math.min(Number.MAX_SAFE_INTEGER, ...shared.map(key => order.get(key) ?? Number.MAX_SAFE_INTEGER));
-	};
+	const rankOf = (group: T) => Math.min(Number.MAX_SAFE_INTEGER, ...sharedKeys(group).map(key => order.get(key) ?? Number.MAX_SAFE_INTEGER));
 	const ranks = new Map(groups.map(group => [group, rankOf(group)]));
 	return [...groups].sort((a, b) => ranks.get(a)! - ranks.get(b)!);
+};
+
+// The keys of the stats and percents every consumable of the group grants.
+const sharedKeys = (group: ReadonlyArray<Consumable>): Array<string> => {
+	const [first, ...rest] = group.map(grantedKeys);
+	return [...(first ?? [])].filter(key => rest.every(keys => keys.has(key)));
+};
+
+// The index of the first group whose shared stat the consumable grants, or -1.
+export const groupGrantingTheSame = (consumable: Consumable, groups: ReadonlyArray<ReadonlyArray<Consumable>>): number => {
+	const granted = grantedKeys(consumable);
+	return groups.findIndex(group => sharedKeys(group).some(key => granted.has(key)));
 };
 
 export const countsWithTheElixirs = (consumable: Consumable): boolean =>
@@ -361,11 +390,9 @@ function elixirOverwrites(
 	return { full, partly };
 }
 
-const listOf = (names: ReadonlyArray<string>) => new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(names);
-
 // One line per pick or buff that overwrites some of what the pick grants.
 const overwrittenTooltipOf = (lost: ReadonlyArray<Lost>): string =>
-	lost.map(({ by, stats }) => i18n.t('settings_tab.consumables.overwritten_tooltip', { stats: listOf(stats), name: by.name })).join('\n');
+	lost.map(({ by, stats }) => i18n.t('settings_tab.consumables.overwritten_tooltip', { stats: formatList(stats), name: by.name })).join('\n');
 
 // The overwriting raid buff the sim turns on whatever the inputs say (`AddRaidBuffs`): Arcane Intellect for every
 // mage (sim/mage/mage.go).

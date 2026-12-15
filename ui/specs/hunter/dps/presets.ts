@@ -44,9 +44,9 @@ export const PreBisTurretCheapGear = PresetUtils.makePresetGear('Pre-BiS (Cheap)
 export const PreBisMeleeGear = PresetUtils.makePresetGear('Pre-BiS', PreBisMeleeGearJson, { group: 'Melee' });
 export const PreBisMeleeCheapGear = PresetUtils.makePresetGear('Pre-BiS (Cheap)', PreBisMeleeCheapGearJson, { group: 'Melee' });
 
-// The best gear from Hyjal Summit, the Barrow Deeps, Onyxia and the Premier rank 14 rewards, searched on a Dragonkin boss
-// in Hyjal Summit. Weave is the Max weave set, Turret the MM set with a pet. A set takes the easier item when two are
-// within 0.3% of DPS.
+// The best gear from Hyjal Summit, the Barrow Deeps, Onyxia and the Premier rank 14 rewards, searched on a Giant boss
+// in Hyjal Summit, which no item has a bonus against. Weave is the Max weave set, Turret the MM set with a pet, Melee
+// the SV Melee set with a pet. A set takes the easier item when it costs at most 1.5 DPS.
 export const BisWeaveGear = PresetUtils.makePresetGear('BiS', BisWeaveGearJson, { group: 'Weave' });
 export const BisTurretGear = PresetUtils.makePresetGear('BiS', BisTurretGearJson, { group: 'Turret' });
 export const BisMeleeGear = PresetUtils.makePresetGear('BiS', BisMeleeGearJson, { group: 'Melee' });

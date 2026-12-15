@@ -1,7 +1,7 @@
 import { useActionId } from '@sim/hooks/useActionId';
-import { useActionIdWowheadDataset } from '@sim/hooks/useActionIdWowheadDataset';
+import { useActionIdTooltip } from '@sim/hooks/useActionIdTooltip';
 import type { ActionId } from '@sim/proto/action_id';
-import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
+import { GameAnchor } from '@ui-kit/GameAnchor';
 
 export interface ActionLinkProps {
 	actionId: ActionId;
@@ -10,15 +10,15 @@ export interface ActionLinkProps {
 }
 
 /**
- * The Wowhead tooltip this anchors is appended to `<body>` by Wowhead's own script, not rendered
- * here, so it is not a `position: fixed` descendant of the virtual list's transformed row.
+ * The tooltip this anchors is the one host's (ui/features/tooltips), not rendered here, so it is not a
+ * `position: fixed` descendant of the virtual list's transformed row.
  */
 export const ActionLink = ({ actionId, isAura }: ActionLinkProps) => {
 	const { iconUrl, name, href } = useActionId(actionId);
-	const wowheadProps = useActionIdWowheadDataset(actionId, isAura);
+	const tooltip = useActionIdTooltip(actionId, isAura);
 
 	return (
-		<WowheadAnchor testId="log-action" className="text-brand" target="_blank" href={href || undefined} {...wowheadProps}>
+		<GameAnchor testId="log-action" className="text-brand" target="_blank" href={href || undefined} {...tooltip}>
 			<span>
 				<span
 					data-testid="log-action-icon"
@@ -27,6 +27,6 @@ export const ActionLink = ({ actionId, isAura }: ActionLinkProps) => {
 				/>{' '}
 				{name}
 			</span>
-		</WowheadAnchor>
+		</GameAnchor>
 	);
 };

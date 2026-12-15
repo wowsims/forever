@@ -135,13 +135,15 @@ func (weapon *Weapon) GetBonusCoefficient() float64 {
 	return 0
 }
 
-func (weapon *Weapon) EnemyWeaponDamage(sim *Simulation, attackPower float64, damageSpread float64) float64 {
-	// Maximum damage range is 133% of minimum damage. AP contribution is % of minimum damage roll.
-	// Patchwerk follows special damage range rules.
-	// TODO: Scrape more logs to determine these values more accurately. AP defined in constants.go
-
+// A meleeDamageMod above 0 is the content's creature melee mod the min base damage and attack power include.
+func (weapon *Weapon) EnemyWeaponDamage(sim *Simulation, attackPower float64, damageSpread float64, meleeDamageMod float64) float64 {
+	// Attack power adds the same damage to a low and a high roll (EV-0287).
 	rand := 1 + damageSpread*sim.RandomFloat("Enemy Weapon Damage")
-	return weapon.BaseDamageMin * (rand + max(0, attackPower*EnemyAutoAttackAPCoefficient))
+	coefficient := EnemyAutoAttackAPCoefficient
+	if meleeDamageMod > 0 {
+		coefficient = CreatureAutoAttackAPCoefficient / meleeDamageMod
+	}
+	return weapon.BaseDamageMin * (rand + max(0, attackPower*coefficient))
 }
 
 func (weapon *Weapon) BaseDamage(sim *Simulation) float64 {
@@ -164,18 +166,24 @@ func (weapon *Weapon) CalculateNormalizedWeaponDamage(sim *Simulation, attackPow
 	return weapon.BaseDamage(sim) + (weapon.NormalizedSwingSpeed*attackPower)/weapon.AttackPowerPerDPS
 }
 
+// WeaponSpeedMultiplier's faster swings are lighter, so the melee weapon damage helpers below divide by it,
+// attack power share included (EV-0062, EV-0273).
+// TODO: a flat Physical damage bonus is added after the cut and stays whole. Not measured.
 func (unit *Unit) MHWeaponDamage(sim *Simulation, attackPower float64) float64 {
-	return unit.AutoAttacks.mh.CalculateWeaponDamage(sim, attackPower)
+	return unit.AutoAttacks.mh.CalculateWeaponDamage(sim, attackPower) / unit.PseudoStats.WeaponSpeedMultiplier
+}
+func (unit *Unit) MHAverageWeaponDamage(attackPower float64) float64 {
+	return unit.AutoAttacks.mh.CalculateAverageWeaponDamage(attackPower) / unit.PseudoStats.WeaponSpeedMultiplier
 }
 func (unit *Unit) MHNormalizedWeaponDamage(sim *Simulation, attackPower float64) float64 {
-	return unit.AutoAttacks.mh.CalculateNormalizedWeaponDamage(sim, attackPower)
+	return unit.AutoAttacks.mh.CalculateNormalizedWeaponDamage(sim, attackPower) / unit.PseudoStats.WeaponSpeedMultiplier
 }
 
 func (unit *Unit) OHWeaponDamage(sim *Simulation, attackPower float64) float64 {
-	return 0.5 * unit.AutoAttacks.oh.CalculateWeaponDamage(sim, attackPower)
+	return 0.5 * unit.AutoAttacks.oh.CalculateWeaponDamage(sim, attackPower) / unit.PseudoStats.WeaponSpeedMultiplier
 }
 func (unit *Unit) OHNormalizedWeaponDamage(sim *Simulation, attackPower float64) float64 {
-	return 0.5 * unit.AutoAttacks.oh.CalculateNormalizedWeaponDamage(sim, attackPower)
+	return 0.5 * unit.AutoAttacks.oh.CalculateNormalizedWeaponDamage(sim, attackPower) / unit.PseudoStats.WeaponSpeedMultiplier
 }
 func (unit *Unit) RangedNormalizedWeaponDamage(sim *Simulation, attackPower float64) float64 {
 	return unit.AutoAttacks.ranged.CalculateNormalizedWeaponDamage(sim, attackPower)
@@ -187,13 +195,13 @@ func (unit *Unit) RangedWeaponDamage(sim *Simulation, attackPower float64) float
 
 // The damage a point of attack power adds to the weapon damage helpers above.
 func (unit *Unit) MHWeaponDamagePerAttackPower() float64 {
-	return unit.AutoAttacks.mh.SwingSpeed / unit.AutoAttacks.mh.AttackPowerPerDPS
+	return unit.AutoAttacks.mh.SwingSpeed / unit.AutoAttacks.mh.AttackPowerPerDPS / unit.PseudoStats.WeaponSpeedMultiplier
 }
 func (unit *Unit) MHNormalizedWeaponDamagePerAttackPower() float64 {
-	return unit.AutoAttacks.mh.NormalizedSwingSpeed / unit.AutoAttacks.mh.AttackPowerPerDPS
+	return unit.AutoAttacks.mh.NormalizedSwingSpeed / unit.AutoAttacks.mh.AttackPowerPerDPS / unit.PseudoStats.WeaponSpeedMultiplier
 }
 func (unit *Unit) OHNormalizedWeaponDamagePerAttackPower() float64 {
-	return 0.5 * unit.AutoAttacks.oh.NormalizedSwingSpeed / unit.AutoAttacks.oh.AttackPowerPerDPS
+	return 0.5 * unit.AutoAttacks.oh.NormalizedSwingSpeed / unit.AutoAttacks.oh.AttackPowerPerDPS / unit.PseudoStats.WeaponSpeedMultiplier
 }
 func (unit *Unit) RangedNormalizedWeaponDamagePerAttackPower() float64 {
 	return unit.AutoAttacks.ranged.NormalizedSwingSpeed / unit.AutoAttacks.ranged.AttackPowerPerDPS
@@ -621,7 +629,7 @@ func (unit *Unit) EnableAutoAttacks(agent Agent, options AutoAttackOptions) {
 		},
 
 		ExpectedInitialDamage: func(sim *Simulation, target *Unit, spell *Spell, _ bool) *SpellResult {
-			baseDamage := spell.Unit.AutoAttacks.MH().CalculateAverageWeaponDamage(spell.MeleeAttackPower(target))
+			baseDamage := spell.Unit.MHAverageWeaponDamage(spell.MeleeAttackPower(target))
 			return spell.CalcDamage(sim, target, baseDamage, spell.OutcomeExpectedMeleeWhite)
 		},
 	}
@@ -677,13 +685,13 @@ func (unit *Unit) EnableAutoAttacks(agent Agent, options AutoAttackOptions) {
 	if unit.Type == EnemyUnit {
 		unit.AutoAttacks.mh.config.ApplyEffects = func(sim *Simulation, target *Unit, spell *Spell) {
 			ap := max(0, spell.Unit.stats[stats.AttackPower])
-			baseDamage := spell.Unit.AutoAttacks.mh.EnemyWeaponDamage(sim, ap, spell.Unit.PseudoStats.DamageSpread)
+			baseDamage := spell.Unit.AutoAttacks.mh.EnemyWeaponDamage(sim, ap, spell.Unit.PseudoStats.DamageSpread, spell.Unit.PseudoStats.CreatureMeleeDamageMod)
 
 			spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeEnemyMeleeWhite)
 		}
 		unit.AutoAttacks.oh.config.ApplyEffects = func(sim *Simulation, target *Unit, spell *Spell) {
 			ap := max(0, spell.Unit.stats[stats.AttackPower])
-			baseDamage := spell.Unit.AutoAttacks.mh.EnemyWeaponDamage(sim, ap, spell.Unit.PseudoStats.DamageSpread) * 0.5
+			baseDamage := spell.Unit.AutoAttacks.mh.EnemyWeaponDamage(sim, ap, spell.Unit.PseudoStats.DamageSpread, spell.Unit.PseudoStats.CreatureMeleeDamageMod) * 0.5
 
 			spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeEnemyMeleeWhite)
 		}

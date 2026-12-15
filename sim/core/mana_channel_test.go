@@ -1,8 +1,11 @@
 package core
 
 import (
+	"fmt"
 	"math"
+	"regexp"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -46,9 +49,10 @@ func newManaTickTest(register func(char *Character) *Spell) *channelTest {
 	})
 }
 
-// Casts the spell at 0 and runs to until in 100 ms steps, calling at[t] right after the step to t.
-// Returns the spans with the regen of a unit outside the five-second rule as from, to pairs, each
-// span running from just after from up to and including to.
+// Casts the spell at 0 and runs to until in 100 ms steps, reading the mana after each step, which
+// credits the regen up to it, and calling at[t] right after the step to t. Returns the spans with the
+// regen of a unit outside the five-second rule as from, to pairs, each span running from just after
+// from up to and including to.
 func (ct *channelTest) fullRegenSpans(until time.Duration, at map[time.Duration]func(*channelTest)) []time.Duration {
 	ct.start()
 	if !ct.spell.Cast(ct.sim, ct.fw.CurrentTarget) {
@@ -58,6 +62,7 @@ func (ct *channelTest) fullRegenSpans(until time.Duration, at map[time.Duration]
 	for t := manaTestStep; t <= until; t += manaTestStep {
 		before := ct.fw.manaNotCastingMetrics.Events
 		ct.runUntil(t)
+		ct.fw.CurrentMana()
 		if ct.fw.manaNotCastingMetrics.Events > before {
 			if n := len(spans); n > 0 && spans[n-1] == t-manaTestStep {
 				spans[n-1] = t
@@ -219,6 +224,17 @@ func TestFiveSecondRuleCountsFromTheSpend(t *testing.T) {
 	)
 }
 
+// The wait for mana counts the regen since the last tick, which the next tick credits.
+func TestTimeUntilManaRegenCountsFromTheLastTick(t *testing.T) {
+	ct := newManaTickTest(func(char *Character) *Spell { return char.RegisterSpell(manaChannelConfig(5, false)) })
+	ct.start()
+	ct.fw.currentMana = 1000
+	ct.runUntil(1090 * time.Millisecond)
+	if got, want := ct.fw.TimeUntilManaRegen(ct.sim, 1000+10*1.1), 10*time.Millisecond; got != want {
+		t.Errorf("%v until the mana of the tick at 1.1 s, want %v", got, want)
+	}
+}
+
 // A regen rate change between two steps counts the time before it at the old rate.
 func TestManaRegenRateChangeCreditsTheOldRate(t *testing.T) {
 	for _, tc := range []struct {
@@ -235,6 +251,62 @@ func TestManaRegenRateChangeCreditsTheOldRate(t *testing.T) {
 			ct.runUntil(1050 * time.Millisecond)
 			tc.change(ct)
 			ct.wantManaAt(t, manaAt{2 * time.Second, 1000 + 10*1.05 + 20*0.95})
+		})
+	}
+}
+
+// A change lowering max mana and MP5 at full mana, off a tick, takes no regen gain, before the pull or in the fight.
+func TestLoweredMaxManaTakesNoRegenGain(t *testing.T) {
+	for _, at := range []time.Duration{-1950 * time.Millisecond, 1050 * time.Millisecond} {
+		t.Run(at.String(), func(t *testing.T) {
+			ct := newManaTickTest(func(char *Character) *Spell { return char.RegisterSpell(manaChannelConfig(5, false)) })
+			lower := func(sim *Simulation) { ct.fw.AddStatsDynamic(sim, stats.Stats{stats.Mana: -500, stats.MP5: -10}) }
+			ct.sim.prepullActions = []PrepullAction{{DoAt: -3 * time.Second, Action: func(sim *Simulation) {
+				ct.fw.AddStatsDynamic(sim, stats.Stats{stats.MP5: 50})
+			}}}
+			if at < 0 {
+				ct.sim.prepullActions = append(ct.sim.prepullActions, PrepullAction{DoAt: at, Action: lower})
+			}
+			ct.sim.Cleanup()
+			ct.sim.Reset()
+			ct.start()
+			ct.runUntil(at)
+			if at >= 0 {
+				lower(ct.sim)
+			}
+			if got := ct.fw.CurrentMana(); got != 9500 {
+				t.Errorf("%v mana after the change, want 9500", got)
+			}
+			if got := ct.fw.Metrics.ManaGained; got != 0 {
+				t.Errorf("%v mana gained, want 0 at full mana", got)
+			}
+		})
+	}
+}
+
+// A max mana change off a tick credits the regen up to it under the old max mana and regen rate.
+func TestMaxManaChangeCreditsTheRegenUnderTheOldMax(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		mana         float64
+		change       stats.Stats
+		manaAt, gain float64 // The mana at 1.1 s and the mana gained up to then.
+	}{
+		{"raised at full mana", 10000, stats.Stats{stats.Mana: 500}, 10000 + 10*0.05, 10 * 0.05},
+		{"raised with Spirit at full mana", 10000, stats.Stats{stats.Mana: 500, stats.Spirit: 8}, 10000 + 12*0.05, 12 * 0.05},
+		{"lowered below the mana", 9700, stats.Stats{stats.Mana: -500}, 9500, 10 * 1.05},
+		{"lowered with Spirit below the mana", 9700, stats.Stats{stats.Mana: -500, stats.Spirit: -8}, 9500, 10 * 1.05},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ct := newManaTickTest(func(char *Character) *Spell { return char.RegisterSpell(manaChannelConfig(5, false)) })
+			ct.start()
+			ct.fw.currentMana = tc.mana
+			ct.runUntil(1050 * time.Millisecond)
+			ct.fw.AddStatsDynamic(ct.sim, tc.change)
+			ct.wantManaAt(t, manaAt{1100 * time.Millisecond, tc.manaAt})
+			if got := ct.fw.Metrics.ManaGained; math.Abs(got-tc.gain) > 1e-9 {
+				t.Errorf("%v mana gained, want %v", got, tc.gain)
+			}
 		})
 	}
 }
@@ -261,6 +333,95 @@ func TestManaBarResetMidFightKeepsTicking(t *testing.T) {
 	ct.start()
 	ct.runUntil(time.Second)
 	ct.fw.manaBar.reset()
+	ct.fw.manaBar.regenCreditedUntil = ct.sim.CurrentTime
 	ct.fw.currentMana = 1000
 	ct.wantManaAt(t, manaAt{3 * time.Second, 1000 + 10*2})
+}
+
+// A logged regen gain, whose amount is what it adds before max mana caps it.
+type regenLine struct {
+	before, after, amount float64
+	from, to, firstTick   time.Duration
+	ticks                 int
+}
+
+var regenLinePattern = regexp.MustCompile(`Gained ([\d.]+) mana from .*\(([\d.]+) --> ([\d.]+)\) of \d+ total, regenerating from (-?[\d.]+)s to (-?[\d.]+)s in (\d+) ticks from (-?[\d.]+)s\.`)
+
+// Runs a 10 s fight in which a paid instant opens the five-second rule window and the regen speed
+// changes, reading the mana at every multiple of every. Returns the mana at each read and the regen
+// lines logged.
+func regenFight(every time.Duration) (map[time.Duration]float64, []regenLine) {
+	ct := newManaTickTest(func(char *Character) *Spell { return char.RegisterSpell(paidSpellConfig(910302, 0)) })
+	var lines []regenLine
+	ct.sim.Log = func(message string, vals ...any) {
+		m := regenLinePattern.FindStringSubmatch(fmt.Sprintf(message, vals...))
+		if m == nil {
+			return
+		}
+		f := func(i int) float64 { v, _ := strconv.ParseFloat(m[i], 64); return v }
+		ticks, _ := strconv.Atoi(m[6])
+		lines = append(lines, regenLine{f(2), f(3), f(1), DurationFromSeconds(f(4)), DurationFromSeconds(f(5)), DurationFromSeconds(f(7)), ticks})
+	}
+	ct.start()
+	ct.fw.AddStatDynamic(ct.sim, stats.MP5, 50)
+	ct.fw.currentMana = 1000
+
+	events := map[time.Duration]func(){
+		1250 * time.Millisecond: func() {
+			if !ct.spell.Cast(ct.sim, ct.fw.CurrentTarget) {
+				panic("the paid instant was not cast")
+			}
+		},
+		2050 * time.Millisecond: func() { ct.fw.MultiplyManaRegenSpeed(ct.sim, 2) },
+	}
+	var stops []time.Duration
+	for at := every; at <= 10*time.Second; at += every {
+		stops = append(stops, at)
+	}
+	for at := range events {
+		stops = append(stops, at)
+	}
+	slices.Sort(stops)
+
+	mana := map[time.Duration]float64{}
+	for _, at := range slices.Compact(stops) {
+		ct.runUntil(at)
+		if event := events[at]; event != nil {
+			event()
+		} else {
+			mana[at] = ct.fw.CurrentMana()
+		}
+	}
+	return mana, lines
+}
+
+// The regen lines of a fight read only twice tile it from start to end with no gap and no overlap, and
+// the mana rebuilt from them at every tick is what a fight read at every tick shows.
+func TestManaRegenLinesTileTheFight(t *testing.T) {
+	ticked, _ := regenFight(manaTestStep)
+	_, lines := regenFight(5 * time.Second)
+
+	var credited time.Duration
+	rebuilt := map[time.Duration]float64{}
+	for _, line := range lines {
+		if line.from != credited {
+			t.Fatalf("a regen line from %v follows the regen credited up to %v", line.from, credited)
+		}
+		credited = line.to
+		lastTick := line.firstTick + time.Duration(line.ticks-1)*manaTestStep
+		if line.firstTick <= line.from || line.firstTick > line.from+manaTestStep || lastTick < line.to || lastTick >= line.to+manaTestStep {
+			t.Errorf("the regen from %v to %v shows on %d ticks from %v", line.from, line.to, line.ticks, line.firstTick)
+		}
+		for tick := line.firstTick; tick <= line.to; tick += manaTestStep {
+			rebuilt[tick] = min(line.before+line.amount*(tick-line.from).Seconds()/(line.to-line.from).Seconds(), line.after)
+		}
+	}
+	if credited != 10*time.Second {
+		t.Errorf("the regen lines end at %v, want the end of the fight", credited)
+	}
+	for tick := manaTestStep; tick <= 10*time.Second; tick += manaTestStep {
+		if got, want := rebuilt[tick], ticked[tick]; math.Abs(got-want) > 0.002 {
+			t.Errorf("%v mana at %v rebuilt from the regen lines, want %v as read there", got, tick, want)
+		}
+	}
 }

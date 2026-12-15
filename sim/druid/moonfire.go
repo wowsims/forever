@@ -22,7 +22,7 @@ func (druid *Druid) registerMoonfireRank(rank *spelldata.Spell) *DruidSpell {
 	config.Dot = spelldata.DotConfig(rank, rank.PeriodicEffect())
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, damage.Average(), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		if result.Landed() {
 			spell.Dot(target).Apply(sim)
 		}

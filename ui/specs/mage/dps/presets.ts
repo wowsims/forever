@@ -21,6 +21,14 @@ export const PreRaidArcaneGear = PresetUtils.makePresetGear('Preraid', PreRaidAr
 export const PreRaidFireGear = PresetUtils.makePresetGear('Preraid', PreRaidFireGearJson, { group: 'Fire', phase: Phase.Phase1 });
 export const PreRaidFrostGear = PresetUtils.makePresetGear('Preraid', PreRaidFrostGearJson, { group: 'Frost', phase: Phase.Phase1 });
 
+import RaidArcaneGearJson from './gear_sets/raidArcane.gear.json';
+import RaidFireGearJson from './gear_sets/raidFire.gear.json';
+import RaidFrostGearJson from './gear_sets/raidFrost.gear.json';
+
+export const RaidArcaneGear = PresetUtils.makePresetGear('Raid', RaidArcaneGearJson, { group: 'Arcane', phase: Phase.Phase1 });
+export const RaidFireGear = PresetUtils.makePresetGear('Raid', RaidFireGearJson, { group: 'Fire', phase: Phase.Phase1 });
+export const RaidFrostGear = PresetUtils.makePresetGear('Raid', RaidFrostGearJson, { group: 'Frost', phase: Phase.Phase1 });
+
 //APL
 export const ArcaneAplPreset = PresetUtils.makePresetAPLRotation('Arcane', arcane);
 export const ArcaneFireAplPreset = PresetUtils.makePresetAPLRotation('Arcane Fire', arcaneFire);
@@ -121,7 +129,7 @@ export const DefaultSettings: PresetSettings = {
 
 export const ArcaneBuild = PresetUtils.makePresetBuild('Arcane', {
 	group: 'Arcane',
-	gear: PreRaidArcaneGear,
+	gear: RaidArcaneGear,
 	talents: ArcaneTalents,
 	//rotationType: APLRotationType.TypeAuto,
 	rotation: ArcaneAplPreset,
@@ -130,7 +138,7 @@ export const ArcaneBuild = PresetUtils.makePresetBuild('Arcane', {
 
 export const ArcaneFireBuild = PresetUtils.makePresetBuild('Arcane Fire', {
 	group: 'Arcane',
-	gear: PreRaidArcaneGear,
+	gear: RaidArcaneGear,
 	talents: ArcaneFireTalents,
 	//rotationType: APLRotationType.TypeAuto,
 	rotation: ArcaneFireAplPreset,
@@ -139,7 +147,7 @@ export const ArcaneFireBuild = PresetUtils.makePresetBuild('Arcane Fire', {
 
 export const FFBBuild = PresetUtils.makePresetBuild('FFB', {
 	group: 'FFB',
-	gear: PreRaidFireGear,
+	gear: RaidFireGear,
 	talents: FFBTalents,
 	//rotationType: APLRotationType.TypeAuto,
 	rotation: FFBAplPreset,
@@ -148,7 +156,7 @@ export const FFBBuild = PresetUtils.makePresetBuild('FFB', {
 
 export const FireBuild = PresetUtils.makePresetBuild('Fire', {
 	group: 'Fire',
-	gear: PreRaidFireGear,
+	gear: RaidFireGear,
 	talents: FireTalents,
 	//rotationType: APLRotationType.TypeAuto,
 	rotation: FireAplPreset,
@@ -164,7 +172,7 @@ export const FrostSettings: PresetSettings = {
 
 export const FrostIncinBuild = PresetUtils.makePresetBuild('Frost Incin', {
 	group: 'Frost',
-	gear: PreRaidFrostGear,
+	gear: RaidFrostGear,
 	talents: FrostIncinTalents,
 	//rotationType: APLRotationType.TypeAuto,
 	rotation: FrostAplPreset,
@@ -173,7 +181,7 @@ export const FrostIncinBuild = PresetUtils.makePresetBuild('Frost Incin', {
 
 export const FrostMedBuild = PresetUtils.makePresetBuild('Frost Med', {
 	group: 'Frost',
-	gear: PreRaidFrostGear,
+	gear: RaidFrostGear,
 	talents: FrostMedTalents,
 	//rotationType: APLRotationType.TypeAuto,
 	rotation: FrostAplPreset,

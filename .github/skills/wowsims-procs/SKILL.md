@@ -126,8 +126,11 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
   The entry carries only the `WeaponProcs` rate. The generator's missing check still counts either as a rate.
 - **A measured procs per minute is rounded to the nearest 0.05** from the fit at full precision (1.7269 is 1.75). The
   evidence file gives both. A fit printed on a finer grid (1.725) is not a rounded rate.
-- **A set proc whose pieces only one class can wear is measured on that class alone** (owner ruling, 2026-11-30). Its
-  count needs no second class to call the rate final.
+- **A set proc whose pieces only one class can wear, or a weapon only one class is seen wielding, is measured on that
+  class alone** (owner rulings, 2026-11-30 and 2026-12-14, the second for Hexcalibur on paladins). Its count needs no
+  second class to call the rate final.
+- **A missile proc whose failed outcomes log late reads its credit window off its landed outcomes** (owner ruling,
+  2026-12-14, EV-0136 for Witchfury and Nightblade).
 - **An unstated rate follows the carry-over ruling** in `references/rulings.md`. Its `Source` sets the rate's
   `ProcRateStatus` (`proto/ui.proto`, set by `rateOrigin` and `knownRates` in `tools/database/gen_effects.go`). The gear
   tab's notice shows the status (`ui/features/gear/item_notices.tsx`). The values of `Source`:
@@ -180,10 +183,10 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
     - A count of reports from before hotfix push 114313 (2026-11-20 23:47 UTC) leaves Execute out with its procs. A
       count from before hotfix push 114399 (2026-11-25 01:15 UTC) leaves Judgement of Command out.
     - Druids in a form are left out of every rate.
-    - Paladins count, by EV-0155's and EV-0156's rolls, with each run dated against the Judgement hotfix of 2026-11-13.
+    - Paladins count from 2026-11-25 01:15 UTC (owner ruling, 2026-12-14), by EV-0155's and EV-0156's rolls.
     - A weapon where the paladins' rate reads apart from the other classes' even so leaves them out and says why (owner
-      ruling, 2026-11-23, EV-0184). The ruling takes the place of the rulings of 2026-11-19 in EV-0153 and 2026-11-22 in
-      EV-0179.
+      ruling, 2026-11-23). The ruling takes the place of the rulings of 2026-11-19 in EV-0153 and 2026-11-22 in EV-0179.
+      The owner keeps them in Masterwork Stormhammer's rate (owner ruling, 2026-12-14, EV-0184).
     - A proc that lands on the target logs almost never on a killing blow, so for such a proc a killing blow is no roll.
     - A report that lists one stretch of the log under several fight ids repeats its events, which count once
       (EV-0153).

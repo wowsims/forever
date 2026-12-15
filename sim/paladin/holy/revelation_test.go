@@ -37,10 +37,12 @@ func revelationPaladin(t *testing.T, debuffs *proto.Debuffs) (*core.Simulation, 
 	return sim, pally, buff
 }
 
-// A proc's handler runs one spell batch window after the hit.
+// A proc's handler runs one spell batch window after the hit. The step queues a wake of its own just past
+// that window, since nothing else may keep the clock moving.
 func stepPastBatch(sim *core.Simulation, from time.Duration) {
-	for sim.CurrentTime <= from+core.SpellBatchWindow {
-		sim.Step()
+	end := from + core.SpellBatchWindow
+	sim.AddPendingAction(&core.PendingAction{NextActionAt: end + 1, OnAction: func(*core.Simulation) {}})
+	for sim.CurrentTime <= end && !sim.Step() {
 	}
 }
 

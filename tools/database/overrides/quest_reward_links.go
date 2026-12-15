@@ -1,8 +1,9 @@
 package overrides
 
 // Reward links QuestieDB lacks, as item id to the ids of the quests that reward it. Each quest's name, zone, side and
-// classes come from its QuestieDB row as for QuestieDB's own links. gen_db -gen=questie refuses an entry whose item or
-// quest QuestieDB has no row for, and one QuestieDB already links, so an entry goes once QuestieDB holds it.
+// classes come from its QuestieDB row as for QuestieDB's own links, or its name alone from UnlistedQuests.
+// gen_db -gen=questie refuses an entry whose item QuestieDB has no row for, one whose quest is in neither, and one
+// QuestieDB already links, so an entry goes once QuestieDB holds it.
 //
 // Left out until checked in game, since only one side's quest is listed while the other side has a quest of the same
 // name: 18807 Helm of Latent Power (Horde 7668, and Skyfury Gauntlets lists both sides) and 259890 Deep-Sea Waders
@@ -106,6 +107,10 @@ var QuestRewardLinks = map[int32][]int32{
 	274383: {96558},        // Kanai's Knife
 	274384: {96558},        // Illegible Dogtags
 	274386: {96558},        // Toy Soldier
+	274391: {96422},        // Formula: Enchant Off-Hand - Superior Intellect
+	274392: {96422},        // Formula: Enchant Off-Hand - Excellent Spirit
+	274395: {96422},        // Formula: Enchant Shield - Excellent Stamina
+	274400: {96422},        // Formula: Enchant Shield - Critical Strike
 	274718: {92189},        // Lost Veteran's Sabatons
 	274719: {90854},        // Forgotten Trompers
 	274720: {90854},        // Abandoned Boots
@@ -241,4 +246,10 @@ var QuestRewardLinks = map[int32][]int32{
 	286408: {99187},        // Sword of Mourning
 	287074: {7840},         // Lard's Lunch Slicer
 	287076: {8282},         // Noggle's Razorblade
+}
+
+// Quests QuestRewardLinks names that QuestieDB has no row for, as quest id to name.
+// gen_db -gen=questie refuses a quest QuestieDB has a row for, so an entry goes once QuestieDB holds it.
+var UnlistedQuests = map[int32]string{
+	96422: "Dust to Dust",
 }

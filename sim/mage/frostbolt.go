@@ -20,7 +20,7 @@ func (mage *Mage) registerFrostboltRank(_ int32, rank *spelldata.Spell) {
 	config.ClassSpellMask = MageSpellFrostbolt
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, damage.Average(), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		spell.DealDamageAfterTravel(sim, result)
 	}
 

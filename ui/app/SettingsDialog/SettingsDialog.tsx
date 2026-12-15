@@ -38,6 +38,8 @@ export interface SettingsDialogViewProps {
 	onShowPowerToolsChange: (show: boolean) => void;
 	showQuickSwap: boolean;
 	onShowQuickSwapChange: (show: boolean) => void;
+	dynamicTooltips: boolean;
+	onDynamicTooltipsChange: (dynamic: boolean) => void;
 	wasmConcurrency: number;
 	onWasmConcurrencyChange: (workers: number) => void;
 	/** False hides the worker picker, and the row stays mounted. */
@@ -83,6 +85,8 @@ export const SettingsDialogView = ({
 	onShowPowerToolsChange,
 	showQuickSwap,
 	onShowQuickSwapChange,
+	dynamicTooltips,
+	onDynamicTooltipsChange,
 	wasmConcurrency,
 	onWasmConcurrencyChange,
 	showConcurrency,
@@ -192,6 +196,16 @@ export const SettingsDialogView = ({
 						onChange={onShowQuickSwapChange}
 					/>
 				</div>
+				<div className="w-1/2 pr-2" data-testid="dynamic-tooltips-picker">
+					<BooleanPicker
+						id="simui-dynamic-tooltips"
+						label={i18n.t('info.options.feature_toggles.dynamic_tooltips')}
+						labelTooltip={i18n.t('info.options.feature_toggles.dynamic_tooltips_tooltip')}
+						layout="inline"
+						value={dynamicTooltips}
+						onChange={onDynamicTooltipsChange}
+					/>
+				</div>
 				<div className="w-1/2 pr-2" data-testid="use-concurrency-container" hidden={!showConcurrency}>
 					<ChoiceField
 						id="simui-concurrent-workers-picker"
@@ -224,6 +238,7 @@ export const SettingsDialog = ({ open, onOpenChange, host }: SettingsDialogProps
 	const showExperimental = useUiStore('showExperimental');
 	const showPowerTools = useUiStore('showPowerTools');
 	const showQuickSwap = useUiStore('showQuickSwap');
+	const staticTooltips = useUiStore('staticTooltips');
 	const wasmConcurrency = useUiStore('wasmConcurrency');
 	const isHealingSpec = host.player.getPlayerSpec().isHealingSpec;
 	const restartTour = useOnboardingRestart();
@@ -289,6 +304,8 @@ export const SettingsDialog = ({ open, onOpenChange, host }: SettingsDialogProps
 			onShowPowerToolsChange={setShowPowerTools}
 			showQuickSwap={showQuickSwap}
 			onShowQuickSwapChange={show => sim.setShowQuickSwap(show)}
+			dynamicTooltips={!staticTooltips}
+			onDynamicTooltipsChange={dynamic => sim.setStaticTooltips(!dynamic)}
 			wasmConcurrency={wasmConcurrency}
 			onWasmConcurrencyChange={setWasmConcurrency}
 			showConcurrency={isWasm}

@@ -53,7 +53,8 @@ constants that no generator reads.
   implementation commented out in place under `panic("To be implemented")`, with a `// TODO:` naming what is missing. A
   deletion or a silent return is a finding. If `tools/database/wowsims.db` shows no data for some content, Forever does
   not have it. Remove that content and do not stub it. An aura registered with no effect, or a cooldown that does
-  nothing, is a finding.
+  nothing, is a finding. One exception is a set bonus that `shared.InertSetBonus` registers. Its spell does not parse,
+  and its effect is one the sim does not model, such as a totem's radius.
 - **A measurement written inline.** Read each comment, override `Reason` or `Source`, and ruling the change adds. One
   that carries log counts, rates, report codes or "checked in game" is a finding. The numbers move to a `docs/evidence/`
   file and the text cites its `EV-` id (`wowsims-conventions` `## Comments`). A cross-file rule written into a skill's

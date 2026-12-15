@@ -83,7 +83,7 @@ export default defineSpec<Spec.SpecMage>({
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: new Stats(),
 		statCaps: (() => {
-			return new Stats().withPseudoStat(PseudoStat.PseudoStatSchoolHitPercentArcane, 17);
+			return new Stats().withPseudoStat(PseudoStat.PseudoStatSpellHitPercent, 17);
 		})(),
 		// Default consumes settings.
 		consumables: DefaultConsumables,
@@ -136,7 +136,14 @@ export default defineSpec<Spec.SpecMage>({
 			Presets.SkyborneFireGT180Talents,
 		],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.PreRaidArcaneGear, Presets.PreRaidFireGear, Presets.PreRaidFrostGear],
+		gear: [
+			Presets.PreRaidArcaneGear,
+			Presets.PreRaidFireGear,
+			Presets.PreRaidFrostGear,
+			Presets.RaidArcaneGear,
+			Presets.RaidFireGear,
+			Presets.RaidFrostGear,
+		],
 		builds: [Presets.ArcaneBuild, Presets.ArcaneFireBuild, Presets.FFBBuild, Presets.FireBuild, Presets.FrostIncinBuild, Presets.FrostMedBuild],
 	},
 

@@ -26,14 +26,13 @@ var sixPieceSlots = []proto.ItemSlot{
 
 // Tier 1 - Balance
 // https://www.wowhead.com/forever/item-set=2114/grovekeeper-eclipse
-//
-// The 3-piece bonus takes 15 sec off Nature's Grasp's cooldown, which the sim does not cast.
 var ItemSetGrovekeeperEclipse = core.NewItemSet(core.ItemSet{
 	ID:    2114,
 	Name:  "Grovekeeper Eclipse",
 	Slots: sixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: parsedSetBonus(spelldata.MustFind(1300940)), // +1% hit
+		2: parsedSetBonus(spelldata.MustFind(1300940)),        // +1% hit
+		3: shared.ParsedSetBonus(spelldata.MustFind(1300975)), // Reduces the cooldown of your Nature's Grasp spell by 15 sec.
 		4: func(agent core.Agent, setBonusAura *core.Aura) {
 			row := spelldata.MustFind(1301073)
 			shared.AttachSpellDamageVersus(setBonusAura, row).ExposeToAPL(row.ID)
@@ -46,14 +45,13 @@ var ItemSetGrovekeeperEclipse = core.NewItemSet(core.ItemSet{
 
 // Tier 1 - Feral
 // https://www.wowhead.com/forever/item-set=2115/grovekeeper-ferocity
-//
-// The 3-piece bonus lets Hibernate be cast in Cat Form, which the sim does not cast.
 var ItemSetGrovekeeperFerocity = core.NewItemSet(core.ItemSet{
 	ID:    2115,
 	Name:  "Grovekeeper Ferocity",
 	Slots: sixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(spelldata.MustFind(1300934)),                              // +1% attack and casting speed
+		3: shared.InertSetBonus(spelldata.MustFind(1300999)),                               // Hibernate is castable in Cat Form, with a 1.5 sec shorter cast time and a 15 sec cooldown there.
 		4: shared.ParsedSetBonus(spelldata.MustFind(1301075), spelldata.MustFind(1335843)), // +36 melee attack power against Demons, +24 attack power
 		5: shared.ParsedSetBonus(spelldata.MustFind(1301247)),                              // Shifting Power cooldown -1 sec
 	},

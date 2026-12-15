@@ -17,7 +17,7 @@ import {
 	WeaponType,
 } from '@generated/proto/common';
 import { ResourceType } from '@generated/proto/spell';
-import { RaidFilterOption, SourceFilterOption } from '@generated/proto/ui';
+import { SourceFilterOption } from '@generated/proto/ui';
 import { BulkSimItemSlot } from '@sim/bulk/constants_auto_gen';
 import { LaunchStatus } from '@sim/constants/other';
 import { PresetConfigurationCategory } from '@sim/constants/preset_categories';
@@ -286,6 +286,7 @@ export const creatureFamilyI18nKeys: Record<CreatureFamily, string> = {
 	[CreatureFamily.CreatureFamilyDwarf]: 'dwarf',
 	[CreatureFamily.CreatureFamilyDinosaur]: 'dinosaur',
 	[CreatureFamily.CreatureFamilySerpentine]: 'serpentine',
+	[CreatureFamily.CreatureFamilyElf]: 'elf',
 };
 
 export const areaTypeI18nKeys: Record<AreaType, string> = {
@@ -355,17 +356,6 @@ export const itemQualityI18nKeys: Partial<Record<ItemQuality, string>> = {
 	[ItemQuality.ItemQualityRare]: 'rare',
 	[ItemQuality.ItemQualityEpic]: 'epic',
 	[ItemQuality.ItemQualityLegendary]: 'legendary',
-};
-
-export const raidFilterI18nKeys: Record<RaidFilterOption, string> = {
-	[RaidFilterOption.RaidUnknown]: 'unknown',
-	[RaidFilterOption.RaidMC]: 'mc',
-	[RaidFilterOption.RaidOny]: 'ony',
-	[RaidFilterOption.RaidBWL]: 'bwl',
-	[RaidFilterOption.RaidZG]: 'zg',
-	[RaidFilterOption.RaidAQ20]: 'aq20',
-	[RaidFilterOption.RaidAQ40]: 'aq40',
-	[RaidFilterOption.RaidNaxx]: 'naxx',
 };
 
 export const armorTypeI18nKeys: Record<ArmorType, string> = {
@@ -493,8 +483,6 @@ export const getProfessionI18nKey = (profession: Profession): string => professi
 export const getSourceFilterI18nKey = (source: SourceFilterOption): string => sourceFilterI18nKeys[source] || SourceFilterOption[source].toLowerCase();
 
 export const getItemQualityI18nKey = (quality: ItemQuality): string => itemQualityI18nKeys[quality] || ItemQuality[quality].toLowerCase();
-
-export const getRaidFilterI18nKey = (raid: RaidFilterOption): string => raidFilterI18nKeys[raid] || RaidFilterOption[raid].toLowerCase();
 
 export const getBulkSlotI18nKey = (slot: BulkSimItemSlot): string => bulkSlotNamesI18nKeys[slot] || '';
 

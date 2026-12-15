@@ -1799,3 +1799,113 @@ func TestScaleTrinketsRestoreOnADragonkinKill(t *testing.T) {
 		}
 	}
 }
+
+// A druid wearing Prism of Duality 278304 against one level 60 target, in an encounter long enough for
+// the rate checks, with the two spells its proc casts.
+func prismOfDualityWearer(t *testing.T, family proto.CreatureFamily) (*core.Simulation, *core.Character, [2]*core.Spell) {
+	t.Helper()
+	sim, character := itemWearerInEncounter(t, proto.Class_ClassDruid, equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 278304}),
+		&proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60, CreatureFamily: family}}, Duration: 7200})
+	character.AutoAttacks.CancelAutoSwing(sim)
+	proc := character.GetAura("Prism of Duality")
+	bolts := [2]*core.Spell{character.GetSpell(core.ActionID{SpellID: 1308131}), character.GetSpell(core.ActionID{SpellID: 1308132})}
+	if proc == nil || proc.Dpm != nil || bolts[0] == nil || bolts[1] == nil {
+		t.Fatal("278304 registers no 1308131 or 1308132, or no proc that rolls its own chance")
+	}
+	return sim, character, bolts
+}
+
+// Prism of Duality 278304 rolls 1308128 on each landed harmful spell at 1308128's procs per minute on the
+// cast time of that spell's cast. Each proc casts Nature 1308131 or Arcane 1308132, one in two each.
+func TestPrismOfDualityRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
+	t.Run("cast time", func(t *testing.T) {
+		sim, character, bolts := prismOfDualityWearer(t, proto.CreatureFamily_CreatureFamilyUnknown)
+		checkCastTimeRate(t, sim, character, 1308128, func() int32 { return procCasts(sim, bolts[0]) + procCasts(sim, bolts[1]) })
+	})
+
+	// An area channel's landing on each enemy rolls no proc (EV-0297).
+	t.Run("area channel's cast landing", func(t *testing.T) {
+		sim, character, bolts := prismOfDualityWearer(t, proto.CreatureFamily_CreatureFamilyUnknown)
+		spell := fireSpell(&character.Unit)
+		spell.Flags |= core.SpellFlagAreaCastLanding
+		for range 400 {
+			landCastHits(t, sim, character, spell, time.Hour, 1308128)
+		}
+		if got := procCasts(sim, bolts[0]) + procCasts(sim, bolts[1]); got != 0 {
+			t.Errorf("400 landings of an area channel's cast procced 1308128 %d times, want 0", got)
+		}
+	})
+
+	// A landing with no damage rolls only when its spell deals damage over time (EV-0297).
+	t.Run("landing with no damage", func(t *testing.T) {
+		sim, character, bolts := prismOfDualityWearer(t, proto.CreatureFamily_CreatureFamilyUnknown)
+		target := sim.Encounter.ActiveTargetUnits[0]
+		const landings = 400
+		land := func(spell *core.Spell) int32 {
+			before := procCasts(sim, bolts[0]) + procCasts(sim, bolts[1])
+			for range landings {
+				result := &core.SpellResult{Target: target, Outcome: core.OutcomeHit}
+				spell.CurCast.CastTime = time.Hour
+				character.OnCastResult(sim, spell, result)
+				spell.CurCast.CastTime = 0
+				character.OnSpellHitDealt(sim, spell, result)
+				stepTo(t, sim, sim.CurrentTime+spelldata.MustFind(1308128).ICD())
+			}
+			return procCasts(sim, bolts[0]) + procCasts(sim, bolts[1]) - before
+		}
+		if got := land(fireSpell(&character.Unit)); got != 0 {
+			t.Errorf("%d landings that deal no damage procced 1308128 %d times, want 0", landings, got)
+		}
+		if got := land(character.GetSpell(stubInsectSwarm)); got != landings {
+			t.Errorf("%d certain landings of a damage over time spell with no damage procced 1308128 %d times, want each", landings, got)
+		}
+	})
+
+	t.Run("school", func(t *testing.T) {
+		sim, character, bolts := prismOfDualityWearer(t, proto.CreatureFamily_CreatureFamilyUnknown)
+		const certain = 400
+		for range certain {
+			landCastHits(t, sim, character, fireSpell(&character.Unit), time.Hour, 1308128)
+		}
+		nature, arcane := procCasts(sim, bolts[0]), procCasts(sim, bolts[1])
+		if nature+arcane != certain || math.Abs(float64(nature)-certain/2) > 4*math.Sqrt(certain/4) {
+			t.Errorf("%d certain procs cast 1308131 %d times and 1308132 %d times, want about half each", certain, nature, arcane)
+		}
+	})
+}
+
+// Both of Prism of Duality 278304's spells deal 1308128's factor times as much to an Elf, and the wearer's
+// stats sheet lists the factor against Elves once.
+func TestPrismOfDualityDealsItsFactorToElves(t *testing.T) {
+	factor := spelldata.MustFind(1308128).EffectAtIndex(0).BaseValue()
+	if factor <= 1 {
+		t.Fatalf("1308128 states a factor of %v, want one above 1 to tell the targets apart", factor)
+	}
+	deal := func(family proto.CreatureFamily) ([2]float64, []*proto.VersusEffect) {
+		sim, character, bolts := prismOfDualityWearer(t, family)
+		target := sim.Encounter.ActiveTargetUnits[0]
+		for range 20 {
+			bolts[0].Cast(sim, target)
+			bolts[1].Cast(sim, target)
+		}
+		stepTo(t, sim, sim.CurrentTime+bolts[0].TravelTime()+core.SpellBatchWindow)
+		playerStats := &proto.PlayerStats{}
+		character.FillPlayerStats(playerStats)
+		return [2]float64{bolts[0].SpellMetrics[target.UnitIndex].TotalDamage, bolts[1].SpellMetrics[target.UnitIndex].TotalDamage}, playerStats.VersusEffects
+	}
+
+	elf, sheet := deal(proto.CreatureFamily_CreatureFamilyElf)
+	other, _ := deal(proto.CreatureFamily_CreatureFamilyUnknown)
+	for i, id := range []int32{1308131, 1308132} {
+		if other[i] <= 0 {
+			t.Fatalf("%d dealt %v to a target of no family, want some damage", id, other[i])
+		}
+		if !core.WithinToleranceFloat64(elf[i], factor*other[i], 1e-6) {
+			t.Errorf("%d dealt %v to an Elf, want %v times the %v it dealt to a target of no family", id, elf[i], factor, other[i])
+		}
+	}
+	if len(sheet) != 1 || sheet[0].ItemId != 278304 || sheet[0].Multiplier != factor ||
+		!slices.Equal(sheet[0].CreatureFamilies, []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyElf}) {
+		t.Errorf("the stats sheet lists %v, want 278304's factor of %v against Elves", sheet, factor)
+	}
+}

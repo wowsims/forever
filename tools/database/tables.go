@@ -17,6 +17,7 @@ import (
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/tools/database/dbc"
+	"github.com/wowsims/forever/tools/database/overrides"
 	"github.com/wowsims/forever/tools/tooltip"
 )
 
@@ -65,8 +66,10 @@ func ScanRawItemData(rows *sql.Rows) (dbc.Item, error) {
 		&raw.ItemSubClass,
 		&raw.NameDescription,
 		&raw.LimitCategory,
+		&raw.LimitQuantity,
 		&raw.Bonding,
 		&maxCount,
+		&raw.Flavor,
 	)
 	if err != nil {
 		panic(err)
@@ -141,8 +144,10 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 			 i.SubClassID,
 			 COALESCE(ind.Description_lang, ''),
 			s.LimitCategory,
+			COALESCE(lc.Quantity, 0) as LimitQuantity,
 			s.Bonding,
-			COALESCE(s.MaxCount, 0) as MaxCount
+			COALESCE(s.MaxCount, 0) as MaxCount,
+			COALESCE(s.Description_lang, '') as Flavor
 		FROM Item i
 		JOIN ItemSparse s ON i.ID = s.ID
 		JOIN ItemClass ic ON i.ClassID = ic.ClassID
@@ -152,6 +157,7 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 		LEFT JOIN ItemSet itemset ON s.ItemSet = itemset.ID
 		LEFT JOIN ItemArmorQuality iaq ON s.ItemLevel = iaq.ID
 		LEFT JOIN ItemNameDescription as ind ON s.ItemNameDescriptionID = ind.ID
+		LEFT JOIN ItemLimitCategory lc ON s.LimitCategory = lc.ID
 		JOIN ItemArmorTotal at ON s.ItemLevel = at.ItemLevel
 		`
 
@@ -177,12 +183,36 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 	if err := applyCreatorClassMasks(dbHelper, items, func(item *dbc.Item) (int, *int) { return item.Id, &item.ClassMask }); err != nil {
 		return nil, err
 	}
+	if err := applyLimitQuantityOverrides(items); err != nil {
+		return nil, err
+	}
 	json, _ := json.Marshal(items)
 	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/items.json", inputsDir), json); err != nil {
 		panic(fmt.Sprintf("Error loading DBC data %v", err))
 	}
 
 	return items, nil
+}
+
+// Raises each item's limit quantity to its category's override, and refuses an override the game files already meet or
+// no item carries.
+func applyLimitQuantityOverrides(items []dbc.Item) error {
+	unseen := maps.Clone(overrides.LimitCategoryQuantities)
+	for i := range items {
+		quantity, ok := overrides.LimitCategoryQuantities[items[i].LimitCategory]
+		if !ok {
+			continue
+		}
+		delete(unseen, items[i].LimitCategory)
+		if items[i].LimitQuantity >= quantity {
+			return fmt.Errorf("limit category %d: the game files allow %d, so the override of %d is stale", items[i].LimitCategory, items[i].LimitQuantity, quantity)
+		}
+		items[i].LimitQuantity = quantity
+	}
+	for category := range unseen {
+		return fmt.Errorf("limit category %d: no item carries it, so its override is stale", category)
+	}
+	return nil
 }
 
 // The class mask of each soulbound item the game files leave open to every class while only class
@@ -825,6 +855,17 @@ func LoadAndWriteRawSpellEffects(dbHelper *DBHelper, inputsDir string) (map[int]
 
 	RawSpellEffectBySpellIdAndIndex := make(map[int]map[int]dbc.SpellEffect)
 	for spellID, effects := range groupedBySpellID {
+		// A row for another difficulty, a raid's or a heroic dungeon's, can stand under the same index as the
+		// normal one, which is the one kept: Dark Mending heals 30000, not its raid row's 100000.
+		slices.SortStableFunc(effects, func(a, b dbc.SpellEffect) int {
+			switch {
+			case a.DifficultyID == 0 && b.DifficultyID != 0:
+				return 1
+			case a.DifficultyID != 0 && b.DifficultyID == 0:
+				return -1
+			}
+			return 0
+		})
 		RawSpellEffectBySpellIdAndIndex[spellID] = CacheBy(effects, func(e dbc.SpellEffect) int {
 			return e.EffectIndex
 		})
@@ -1977,9 +2018,12 @@ func ScanSpells(rows *sql.Rows) (dbc.Spell, error) {
 		&stringChannelInterruptFlags,
 		&stringShapeShift,
 		&spell.Description,
+		&spell.AuraDescription,
+		&spell.Subtext,
 		&spell.Variables,
 		&spell.MaxCumulativeStacks,
 		&spell.MaxTargets,
+		&spell.MaxTargetLevel,
 		&spell.RequiredAreasID,
 		&iconId,
 	)
@@ -2059,9 +2103,12 @@ func LoadAndWriteSpells(dbHelper *DBHelper, inputsDir string) ([]dbc.Spell, erro
 	COALESCE(si.ChannelInterruptFlags, ""),
 	COALESCE(ssp.ShapeshiftMask, ""),
 	COALESCE(s.Description_lang, ""),
+	COALESCE(s.AuraDescription_lang, ""),
+	COALESCE(s.NameSubtext_lang, ""),
 	COALESCE(sdv.Variables, ""),
 	COALESCE(sao.CumulativeAura, 0),
 	COALESCE(str.MaxTargets, 0),
+	COALESCE(str.MaxTargetLevel, 0),
 	COALESCE(scr.RequiredAreasID, 0),
 	COALESCE(sm.SpellIconFileDataID, 0)
 FROM

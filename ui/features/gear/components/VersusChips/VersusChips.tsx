@@ -16,6 +16,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { hasHover } from '../../../../shared/pointer';
 import {
+	chipLabel,
 	conditionName,
 	itemVersusChips,
 	namesVersus,
@@ -106,7 +107,7 @@ export const VersusChipsView = ({ item, targets, areaTypes, versusEffects, onTog
 							aria-describedby={`${id}-text`}
 							testId="gear-versus-chip"
 							{...tooltipAnchorProps(id)}>
-							{chip.state === 'partial' ? i18n.t('gear_tab.versus.partial', { name, matched: chip.matched, total: chip.total }) : name}
+							{chipLabel(chip)}
 						</PillButton>
 						<span id={`${id}-text`} className="sr-only">
 							{[...values, reason, hint].join('. ')}

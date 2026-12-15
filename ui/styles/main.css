@@ -25,6 +25,8 @@
 @import '../ui-kit/IconSwatch/IconSwatch.css';
 @import '../ui-kit/Tree/Tree.css';
 @import '../ui-kit/BooleanPicker/BooleanPicker.css';
+@import '../ui-kit/Switch/Switch.css';
+@import '../ui-kit/GameTooltip/GameTooltip.css';
 @import '../ui-kit/FieldGrid/FieldGrid.css';
 @import '../ui-kit/IconRow/IconRow.css';
 @import '../ui-kit/ChoiceField/ChoiceField.css';

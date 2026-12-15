@@ -108,7 +108,7 @@ func NewSpellDataExplosive(itemID int32) {
 			config := consumableDamageSpell(character, itemID, row)
 			config.ActionID = core.ActionID{ItemID: itemID}
 			config.Flags |= core.SpellFlagExplosive | core.SpellFlagKeepsSwingTimer
-			config.Cast = consumableCast(character, itemEffect, row)
+			config.Cast = ConsumableCast(character, itemEffect, row)
 			if config.Cast.DefaultCast.CastTime > 0 {
 				config.Flags |= core.SpellFlagDropsQueuedSwing
 			}
@@ -148,10 +148,10 @@ func NewSpellDataExplosive(itemID int32) {
 // the character as a harmful spell hit, which is what a listener on spell damage taken hears.
 func registerCasterDamageSpell(character *core.Character, config core.SpellConfig, e *spelldata.Effect) *core.Spell {
 	config.ActionID = config.ActionID.WithTag(1)
-	config.DirectVariance = e.DirectVariance()
+	config.BonusVariance = e.BonusVariance()
 	var outcome core.OutcomeApplier
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, e.DirectAmount(sim), outcome)
+		spell.CalcAndDealDamage(sim, target, e.Roll(sim), outcome)
 	}
 	spell := character.RegisterSpell(config)
 	outcome = casterDamageOutcome(spell, spelldata.Find(e.SpellID).CannotCrit())
