@@ -15,11 +15,13 @@ import (
 	"github.com/wowsims/forever/sim/shaman"
 	"github.com/wowsims/forever/sim/shaman/elemental"
 	"github.com/wowsims/forever/sim/shaman/enhancement"
+	"github.com/wowsims/forever/sim/shaman/restoration"
 )
 
 func init() {
 	elemental.RegisterElementalShaman()
 	enhancement.RegisterEnhancementShaman()
+	restoration.RegisterRestorationShaman()
 	common.RegisterAllEffects()
 }
 
@@ -879,5 +881,173 @@ func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
 		if sim.Step() {
 			t.Fatal("the encounter ended early")
 		}
+	}
+}
+
+func TestHealingStreamHealsItsPartyUntilReplaced(t *testing.T) {
+	player := core.WithSpec(&proto.Player{Class: proto.Class_ClassShaman, Race: proto.Race_RaceDwarf,
+		Equipment: &proto.EquipmentSpec{}, TalentsString: "--5533523315513151"},
+		&proto.Player_RestorationShaman{RestorationShaman: &proto.RestorationShaman{}})
+	raid := core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
+	raid.Parties = append(raid.Parties, &proto.Party{})
+	raid.NumActiveParties = 2
+	raid.TargetDummies = 5
+	sim := core.NewSim(&proto.RaidSimRequest{Raid: raid, Encounter: core.MakeSingleTargetEncounter(14),
+		SimOptions: &proto.SimOptions{RandomSeed: 51}}, simsignals.CreateSignals())
+	shaman := sim.Raid.Parties[0].Players[0].GetCharacter()
+	for _, unit := range sim.Raid.AllPlayerUnits {
+		unit.EnableHealthBar()
+	}
+	sim.Reset()
+	totem := shaman.GetSpell(core.ActionID{SpellID: 10463})
+	heal := shaman.GetSpell(core.ActionID{SpellID: 10461})
+	tide := shaman.GetSpell(core.ActionID{SpellID: 1325256})
+	spring := shaman.GetSpell(core.ActionID{SpellID: 10497})
+	if totem == nil || heal == nil || tide == nil || spring == nil {
+		t.Fatal("water totem spell missing")
+	}
+	shaman.RemoveHealth(sim, 300)
+	for _, target := range sim.Raid.GetTargetDummies() {
+		target.AddStatDynamic(sim, stats.Health, 10000-target.MaxHealth())
+		target.SetCurrentHealthPercent(1)
+		target.RemoveHealth(sim, 300)
+	}
+	totem.SkipCastAndApplyEffects(sim, &shaman.Unit)
+	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: 3 * time.Second, OnAction: func(sim *core.Simulation) {
+		tide.SkipCastAndApplyEffects(sim, &shaman.Unit)
+		if totem.RelatedSelfBuff.IsActive() {
+			t.Fatal("Mana Tide did not replace Healing Stream")
+		}
+	}}))
+	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: 9 * time.Second, OnAction: func(sim *core.Simulation) {
+		totem.SkipCastAndApplyEffects(sim, &shaman.Unit)
+	}}))
+	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: 11*time.Second + time.Millisecond, OnAction: func(sim *core.Simulation) {
+		spring.SkipCastAndApplyEffects(sim, &shaman.Unit)
+		if totem.RelatedSelfBuff.IsActive() {
+			t.Fatal("Mana Spring did not replace Healing Stream")
+		}
+	}}))
+	for !sim.Step() {
+	}
+	for i, party := range sim.Raid.Parties {
+		for _, agent := range party.Players {
+			unit := &agent.GetCharacter().Unit
+			metrics := heal.HealthMetrics(unit)
+			if i == 0 && (metrics.Events != 2 || metrics.ActualGain <= 0) {
+				t.Errorf("%s: got %d ticks for %.2f health, want two effective ticks", unit.Label, metrics.Events, metrics.ActualGain)
+			}
+			if i != 0 && metrics.Events != 0 {
+				t.Errorf("%s: Healing Stream reached another party", unit.Label)
+			}
+		}
+	}
+}
+
+func TestHealingStreamTicksCanCrit(t *testing.T) {
+	healing := func(crit float64) float64 {
+		t.Helper()
+		player := core.WithSpec(&proto.Player{Class: proto.Class_ClassShaman, Race: proto.Race_RaceDwarf,
+			Equipment: &proto.EquipmentSpec{}},
+			&proto.Player_RestorationShaman{RestorationShaman: &proto.RestorationShaman{}})
+		raid := core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
+		sim := core.NewSim(&proto.RaidSimRequest{Raid: raid, Encounter: &proto.Encounter{Duration: 3, Targets: core.MakeSingleTargetEncounter(0).Targets},
+			SimOptions: &proto.SimOptions{RandomSeed: 51}}, simsignals.CreateSignals())
+		sim.Reset()
+		sh := sim.Raid.Parties[0].Players[0].GetCharacter()
+		sh.AddStatDynamic(sim, stats.SpellCritPercent, crit)
+		totem := sh.GetSpell(core.ActionID{SpellID: 10463})
+		heal := sh.GetSpell(core.ActionID{SpellID: 10461})
+		if totem == nil || heal == nil {
+			t.Fatal("Healing Stream is not registered")
+		}
+		totem.SkipCastAndApplyEffects(sim, &sh.Unit)
+		for !sim.Step() {
+		}
+		return heal.SpellMetrics[sh.UnitIndex].TotalHealing
+	}
+	ordinary, critical := healing(-100), healing(100)
+	t.Logf("Healing Stream: %.2f without crit, %.2f at full crit", ordinary, critical)
+	if ordinary <= 0 || critical <= ordinary {
+		t.Fatalf("Healing Stream with and without crit: %.2f and %.2f", critical, ordinary)
+	}
+}
+
+func chainHealTargetingFixture(t *testing.T) (*core.Simulation, *core.Character, []*core.TargetDummy) {
+	t.Helper()
+	player := core.WithSpec(&proto.Player{
+		Class: proto.Class_ClassShaman, Race: proto.Race_RaceDwarf,
+		Equipment: &proto.EquipmentSpec{},
+	}, &proto.Player_RestorationShaman{RestorationShaman: &proto.RestorationShaman{
+		Options: &proto.RestorationShaman_Options{ClassOptions: &proto.ShamanOptions{}},
+	}})
+	raid := core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
+	raid.TargetDummies = 4
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       raid,
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 51},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	return sim, sim.Raid.Parties[0].Players[0].GetCharacter(), sim.Raid.GetTargetDummies()
+}
+
+func TestChainHealPrefersLargerHealthDeficits(t *testing.T) {
+	const seed = 79
+	sim, sh, targets := chainHealTargetingFixture(t)
+	chain := sh.GetSpell(core.ActionID{SpellID: 10623})
+	if chain == nil {
+		t.Fatal("Chain Heal is not registered")
+	}
+	for i, v := range targets {
+		v.EnableHealthBar()
+		want := 10000.0
+		if i == 1 {
+			want = 5000
+		}
+		v.AddStatDynamic(sim, stats.Health, want-v.MaxHealth())
+		if math.Abs(v.MaxHealth()-want) > .01 {
+			t.Fatalf("dummy %d max health = %g want %g", i, v.MaxHealth(), want)
+		}
+	}
+	// Index 1: 4000/5000 (80%, 1000 missing); index 3 in the first
+	// cast: 8500/10000 (85%, 1500 missing). Absolute and percentage
+	// priorities differ for the second overall hit.
+	cast := func(pct [4]float64, want [4]bool) (raw, effective float64, amounts [4]float64) {
+		t.Helper()
+		var before [4]float64
+		for i, v := range targets {
+			v.SetCurrentHealthPercent(pct[i])
+			before[i] = chain.SpellMetrics[v.UnitIndex].TotalHealing
+		}
+		sim.Reseed(seed)
+		chain.SkipCastAndApplyEffects(sim, &targets[0].Unit)
+		for i, v := range targets {
+			amount := chain.SpellMetrics[v.UnitIndex].TotalHealing - before[i]
+			amounts[i] = amount
+			raw += amount
+			effective += v.CurrentHealth() - pct[i]*v.MaxHealth()
+			if (amount > 0) != want[i] {
+				t.Errorf("dummy %d raw heal = %.2f; want hit %t", i, amount, want[i])
+			}
+		}
+		return
+	}
+	fullRaw, fullEffective, full := cast([4]float64{1, 1, 1, 1}, [4]bool{true, true, true, false})
+	raw, eff, priority := cast([4]float64{.7, .8, 1, .85}, [4]bool{true, true, false, true})
+	if priority[3] <= priority[1] {
+		t.Error("Expected larger-deficit dummy to take the higher second hit")
+	}
+	if math.Abs(raw-fullRaw) > .01 || fullEffective != 0 {
+		t.Fatalf("raw %.2f vs %.2f; full health effective %.2f", raw, fullRaw, fullEffective)
+	}
+	oldEffective := full[0] + math.Min(full[1], 1000)
+	t.Logf("same seed / same cast: raw %.2f, synthetic effective %.2f smart vs %.2f original roster on the same injury profile; all-full effective %.2f", raw, eff, oldEffective, fullEffective)
+	if eff <= oldEffective {
+		t.Fatal("injury-aware route did not improve this synthetic case")
+	}
+	_, _, moved := cast([4]float64{.7, 1, .8, 1}, [4]bool{true, true, true, false})
+	if moved[2] <= moved[1] {
+		t.Error("Expected newly injured dummy before a full-health fallback")
 	}
 }
