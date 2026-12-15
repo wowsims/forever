@@ -840,8 +840,8 @@ func init() {
 	// time (EV-0276). The wearer's pets keep their own speed, by the owner's ruling.
 	// The state's drop after 10 s without a swing is left out: the swing after it picks either state, as
 	// often fast as slow (EV-0276).
-	// A seal cast or a seal fading sets the speed back to the weapon's own, and the swing after it picks
-	// either state (EV-0276). The cast is heard as well as the fade, since a seal cast again fades nothing.
+	// A seal going on or off sets the speed back to the weapon's own (EV-0276). A seal cast again fades
+	// nothing, so the cast is heard as well as the fade.
 	// TODO: Rejuvenation and Regrowth going on or off the wearer, Victorious, Bloodrage, Enrage, a stance and
 	// a health line do the same (EV-0276).
 	pendulum := spelldata.MustFind(1293881)

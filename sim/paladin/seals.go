@@ -8,9 +8,6 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Only one seal is up at a time.
-const SealCategory = buffs.SealCategory
-
 // A white swing, with a Windfury Totem hit as one more swing: what Seal of Command, Seal of Fury
 // and Seal of Righteousness fire off (EV-0002), and what refreshes the judgement debuffs (EV-0117).
 // Seal of Light and Seal of Wisdom hear melee abilities through their spells, the Windfury Totem hit among them.
@@ -83,7 +80,7 @@ func (paladin *Paladin) registerSeals() {
 
 // Every seal aura joins the seal category, so casting one seal drops the other.
 func (paladin *Paladin) makeSealExclusive(aura *core.Aura) *core.Aura {
-	aura.NewExclusiveEffect(SealCategory, true, core.ExclusiveEffect{})
+	aura.NewExclusiveEffect(buffs.SealCategory, true, core.ExclusiveEffect{})
 	return aura
 }
 

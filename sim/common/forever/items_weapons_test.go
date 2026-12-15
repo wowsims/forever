@@ -78,30 +78,37 @@ func init() {
 		pet.EnableManaBar()
 		agent.AddPet(pet)
 	})
-	// The seal caster stand-in: two seals, each a spell and the aura it puts up, and a spell whose aura is no
-	// seal.
-	testagent.Register(proto.Player_HealerPriest{}, proto.Spec_SpecHealerPriest, func(player *proto.Player, spec any) {
-		player.Spec = spec.(*proto.Player_HealerPriest)
-	}, func(agent *testagent.Agent) {
+	core.RegisterAgentFactory(proto.Player_HealerPriest{}, proto.Spec_SpecHealerPriest, func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
+		agent := &sealCaster{Agent: testagent.Agent{Character: *character}}
 		agent.EnableMelee()
-		for _, id := range []int32{sealSpellID, otherSealSpellID, noSealSpellID} {
-			aura := agent.RegisterAura(core.Aura{
-				Label:    fmt.Sprintf("Self Buff %d", id),
-				ActionID: core.ActionID{SpellID: id},
-				Duration: 30 * time.Second,
-			})
-			if id != noSealSpellID {
-				aura.NewExclusiveEffect(buffs.SealCategory, true, core.ExclusiveEffect{})
-			}
-			agent.RegisterSpell(core.SpellConfig{
-				ActionID:        core.ActionID{SpellID: id},
-				RelatedSelfBuff: aura,
-				ApplyEffects: func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-					spell.RelatedSelfBuff.Activate(sim)
-				},
-			})
-		}
+		return agent
+	}, func(player *proto.Player, spec any) {
+		player.Spec = spec.(*proto.Player_HealerPriest)
 	})
+}
+
+// The seal caster stand-in: two seals, each a spell and the aura it puts up, and a spell whose aura is no
+// seal. It registers them after the item effects, as a class registers its own.
+type sealCaster struct{ testagent.Agent }
+
+func (agent *sealCaster) Initialize() {
+	for _, id := range []int32{sealSpellID, otherSealSpellID, noSealSpellID} {
+		aura := agent.RegisterAura(core.Aura{
+			Label:    fmt.Sprintf("Self Buff %d", id),
+			ActionID: core.ActionID{SpellID: id},
+			Duration: 30 * time.Second,
+		})
+		if id != noSealSpellID {
+			aura.NewExclusiveEffect(buffs.SealCategory, true, core.ExclusiveEffect{})
+		}
+		agent.RegisterSpell(core.SpellConfig{
+			ActionID:        core.ActionID{SpellID: id},
+			RelatedSelfBuff: aura,
+			ApplyEffects: func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+				spell.RelatedSelfBuff.Activate(sim)
+			},
+		})
+	}
 }
 
 // A character swinging one weapon in the main hand against level 60 targets with no armor: the
