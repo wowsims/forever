@@ -15,6 +15,7 @@ type APLActionGroupReference struct {
 	matched   bool
 	rot       *APLRotation
 	entry     *APLAction // The entry holding this reference, whose condition a Strict Multidot chain in the group re-checks.
+	passLines passLines  // The group's actions a pass reads.
 }
 
 func (rot *APLRotation) newActionGroupReference(config *proto.APLActionGroupReference) APLActionImpl {

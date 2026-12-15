@@ -24,6 +24,8 @@ type APLRotation struct {
 	hasMoveKnown bool // hasMove's answer is set once, as it depends only on the rotation.
 	hasMoveValue bool
 
+	passLines passLines // The priority list's lines a pass reads.
+
 	majorCooldownLinesKnown bool  // majorCooldownLines is set once, as it depends only on the rotation.
 	majorCooldownLines      []int // The priority list's lines that can be a major cooldown going ahead of the spell queued after a hardcast.
 
@@ -347,6 +349,10 @@ func (unit *Unit) newAPLRotation(config *proto.APLRotation) *APLRotation {
 
 	rotation.assignEntryPaths(config)
 
+	for _, action := range rotation.allAPLActions() {
+		action.setPassGate()
+	}
+
 	return rotation
 }
 
@@ -647,9 +653,11 @@ func (apl *APLRotation) getNextAction(sim *Simulation) *APLAction {
 	}
 
 	held := apl.unit.queuedSpellHoldsCasts(sim)
-	for i, action := range apl.priorityList {
+	onGCD := apl.unit.GCD.TimeToReady(sim) > MaxSpellQueueWindow
+	for _, i := range apl.passLines.get(apl.unit, apl.priorityList, onGCD) {
+		action := apl.priorityList[i]
 		apl.lookLine = i
-		if !(held && action.heldByQueuedSpell(sim)) && action.IsReady(sim) {
+		if !(held && action.heldByQueuedSpell(sim)) && action.readyInPass(sim) {
 			return action
 		}
 	}

@@ -47,6 +47,15 @@ The options, the fields the row fills and the three shapes a registration takes 
   what the game files do not forbid. A refusal the game files do not state is a defect too. An aura that lifts a
   requirement sets `CastRequirement.CasterForm` on gain and clears it on expiry. Cases:
   `.github/skills/wowsims-review/references/defects.md` §What the row forbids.
+- **A cast check changes no state and draws no random number.** This holds for `ExtraCastCondition` and all that
+  `canStart` (`sim/core/spell.go`) reaches. `CanQueue` reads the GCD and cooldown first and the cost check last. The
+  cost check is the only one that writes.
+- **`CanQueue` checks the GCD and the cooldown first.** A rotation pass leaves out a cast waiting on either, and during
+  the GCD the Can Cast values in its condition, without running `canStart` or the cost check. So a check added to
+  `CanQueue` goes after those two.
+- **Change a GCD at runtime only with `SpellMod_GlobalCooldown_Flat` or `SpellMod_GlobalCooldown_Pct`.** Both go
+  through `updateGCD` (`sim/core/spell_mod.go`), which counts a spell gaining or losing its GCD in `gcdChanges`. A
+  rotation pass builds its lists of the lines it reads during the GCD again only when that count moves.
 - **A sub-second GCD is named twice.** `Cast.GCDTime` floors a GCD at `core.GCDMin`, one second, unless the cast sets
   `GCDMin`. So a spell with a shorter GCD sets both `GCD` and `GCDMin`.
 - **`Magic()` sets the row's `BonusVariance`, and core rolls only the power.** Code registered through it hands the

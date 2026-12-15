@@ -1078,11 +1078,14 @@ func removeGlobalCooldownPercent(mod *SpellMod, spell *Spell) {
 }
 
 func (spell *Spell) updateGCD() {
-	if spell.GCDMultiplier == 1 {
-		spell.DefaultCast.GCD = spell.unscaledGCD
-		return
+	gcd := spell.unscaledGCD
+	if spell.GCDMultiplier != 1 {
+		gcd = time.Duration(float64(spell.unscaledGCD) * spell.GCDMultiplier).Round(time.Millisecond)
 	}
-	spell.DefaultCast.GCD = time.Duration(float64(spell.unscaledGCD) * spell.GCDMultiplier).Round(time.Millisecond)
+	if (gcd > 0) != (spell.DefaultCast.GCD > 0) {
+		spell.Unit.gcdChanges++
+	}
+	spell.DefaultCast.GCD = gcd
 }
 
 func applyDotTickLengthFlat(mod *SpellMod, spell *Spell) {

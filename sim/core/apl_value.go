@@ -354,6 +354,56 @@ func (rot *APLRotation) newAPLValueWithContext(config *proto.APLValue, groupVari
 	return value
 }
 
+// Whether reading the value and those under it changes no state and reads none a pass changes (inSequence,
+// lookLine). A type not listed, a class's own among them, counts as changing state. Can Cast reaches the cost
+// check, which writes the spell's current cost and can mark the pass as waiting on mana. It goes into the gate's
+// canCast. A read of the current mana or energy credits the regen up to it.
+func readOnlyValue(value APLValue, gate *passGate) bool {
+	switch value := value.(type) {
+	case *APLValueSpellCanCast:
+		gate.canCast = append(gate.canCast, value.spell)
+	case *APLValueMultipleCdUsages:
+		if !readOnlyValue(value.offset, gate) {
+			return false
+		}
+	case *APLValueConst, *APLValueCoerced, *APLValueCompare, *APLValueMath, *APLValueMax, *APLValueMin,
+		*APLValueAnd, *APLValueOr, *APLValueNot, *APLValueVariableRef, *APLValueActionGroupUsed,
+		*APLValueCurrentTime, *APLValueCurrentTimePercent, *APLValueRemainingTime, *APLValueRemainingTimePercent,
+		*APLValueNumberTargets, *APLValueIsExecutePhase, *APLValueEncounterInArea, *APLValueTargetIsActive,
+		*APLValueNumActiveAdds, *APLValueTimeUntilTargetActive, *APLValueTimeUntilTargetDies,
+		*APLValueBossSpellIsCasting, *APLValueBossSpellTimeToReady, *APLValueBossCurrentTarget,
+		*APLValueTargetIsMobType, *APLValueTargetIsBleedImmune,
+		*APLValueCurrentHealth, *APLValueCurrentHealthPercent, *APLValueMaxHealth,
+		*APLValueMaxMana, *APLValueCurrentManaRegen, *APLValueCurrentRage,
+		*APLValueMaxRage, *APLValueMaxEnergy,
+		*APLValueCurrentComboPoints, *APLValueMaxComboPoints,
+		*APLValueAuraIsActive, *APLValueAuraIsActiveOnAllTargets, *APLValueAuraIsActiveOnAnyTarget,
+		*APLValueAuraIsInactive, *APLValueAuraRemainingTime, *APLValueAuraNumStacks, *APLValueAuraInternalCooldown,
+		*APLValueAuraICDIsReady, *APLValueAuraShouldRefresh, *APLValueAuraDuration,
+		*APLValueAnyItemStatProcsActive, *APLValueItemProcsMinRemainingTime, *APLValueNumStatBuffCooldowns,
+		*APLValueAnyStatBuffCooldownsActive, *APLValueAnyStatBuffCooldownsMinDuration,
+		*APLValueAutoSwingTime, *APLValueAutoTimeToNext, *APLValueAutoTimeSinceLast,
+		*APLValueChannelClipDelay, *APLValueInputDelay,
+		*APLValueTalentRank, *APLValueSelectedPotion, *APLValueSelectedConjured, *APLValueActiveItemSwapSet,
+		*APLValueDotIsActive, *APLValueDotIsActiveOnAllTargets, *APLValueDotIsActiveOnAnyTarget,
+		*APLValueDotRemainingTime, *APLValueDotLowestRemainingTime, *APLValueDotTimeToNextTick, *APLValueDotBaseDuration,
+		*APLValueGCDIsReady, *APLValueGCDTimeToReady,
+		*APLValueSpellInRange, *APLValueSpellIsReady, *APLValueSpellTimeToReady, *APLValueSpellCastTime, *APLValueSpellTravelTime,
+		*APLValueSpellIsCasting, *APLValueRemainingCastTime, *APLValueSpellIsChanneling, *APLValueSpellChanneledTicks,
+		*APLValueSpellCurrentCost, *APLValueSpellNumCharges, *APLValueSpellTimeToCharge,
+		*APLValueSpellGCDHastedDuration, *APLValueSpellFullCooldown, *APLValueSpellInFlight,
+		*APLValueUnitIsMoving, *APLValueUnitDistance, *APLValueUnitMovementSpeed:
+	default:
+		return false
+	}
+	for _, inner := range value.GetInnerValues() {
+		if inner != nil && !readOnlyValue(inner, gate) {
+			return false
+		}
+	}
+	return true
+}
+
 // Default implementation of Agent.NewAPLValue so each spec doesn't need this boilerplate.
 func (unit *Unit) NewAPLValue(rot *APLRotation, config *proto.APLValue) APLValue {
 	return nil

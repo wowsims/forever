@@ -17,6 +17,7 @@ validations (§What fails silently). The rulings the code follows are in `refere
 | ---------------------------------------- | ----------------------------------------------------------------------------------- |
 | `sim/core/apl.go`                        | parsing, the validations per line, `getStats`, the cast-end pass                    |
 | `sim/core/apl_action.go`                 | the action switch, condition resolution and pruning                                 |
+| `sim/core/apl_pass.go`                   | which lines and conditions a rotation pass reads: `readyInPass`, `passGate`         |
 | `sim/core/apl_value.go`                  | the value switch, `APLValue` and `DefaultAPLValueImpl`                              |
 | `sim/core/apl_helpers.go`                | `GetAPLSpell`, `GetAPLAura`, `GetAPLDot`: id lookups and their warnings             |
 | `sim/core/apl_values_spell.go`           | spell values; `apl_values_aura.go`, `apl_values_dot.go` and the rest by topic       |
@@ -53,6 +54,13 @@ A value or action reaches the rotation and the kind picker in five places, all i
 
 - **Nothing forces step 2.** The switch's `default` returns nil with no warning, so a oneof without a case is dropped
   like an unresolved value.
+- **A new value is off the read-only list, so a rotation pass always reads it.** `readOnlyValue`
+  (`sim/core/apl_value.go`) lists the values a pass may leave unread in a cast that waits (`sim/core/apl_pass.go`).
+  Add a type only if its getter and all it calls write no state and draw no random number. It must also read nothing
+  a pass changes, such as `inSequence` or `lookLine`. The list reaches inner values only through `GetInnerValues`, so
+  a value field outside them needs its own case, as Multiple CD Usages' offset has. A class's own value is never on
+  the list, nor is a read of the current mana or energy, which credits regen. Variable Ref fills its cache, which holds
+  the same value at every line of a pass.
 - **A field reads its value through `coerceTo`** (`apl_values_operators.go`). It leaves out a computed value it cannot
   read as the field's type, such as yes/no as a duration or text as a number. It logs a "Cannot read" warning. Move,
   Move Duration, Wait, Wait Until and a prepull Do At then drop the line with a warning of their own.

@@ -12,6 +12,7 @@ type APLAction struct {
 	spell     *Spell // The spell a cast action casts or queues, whose queue check runs before the condition.
 	entryPath string // The path of the config entry the action runs for; empty outside APL rotations.
 	rot       *APLRotation
+	gate      *passGate // What a rotation pass reads to find the action waiting without reading its condition (apl_pass.go).
 }
 
 func (action *APLAction) Finalize(rot *APLRotation) {

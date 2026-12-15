@@ -10,12 +10,12 @@
     "wowsims-abilities-auras": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "2734b6e3629203be00567743bcae73241787e9f0df9ef886f1cfcbfb1d4ef274"
+      "computedHash": "2ab71ee944b36a16f73f6c0f0d96e0381dfcc17f676d38fff26e9feb07914578"
     },
     "wowsims-apl": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "5bc6f0c8ce03dbb21241a9a707c891e473843a4d4862d79e1ec1c4a2a6d886d4"
+      "computedHash": "503f50778eb35ba29adc42135f71f3c0db2420e71320d1109ef7a113eb4843fa"
     },
     "wowsims-bulk-sim": {
       "source": "./.github/skills",
