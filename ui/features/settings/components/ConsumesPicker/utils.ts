@@ -5,6 +5,7 @@ import {
 	type ConsumeToggle,
 	countsWithTheElixirs,
 	EXPLOSIVE_PICKER_FIELDS,
+	groupGrantingTheSame,
 	inDisplayOrder,
 	makeConsumableGroupInput,
 	makeConsumableInput,
@@ -13,7 +14,7 @@ import {
 	overwrittenTooltips,
 	stunImmuneOf,
 } from '@features/settings/model/consumables';
-import { DragonbreathChili } from '@features/settings/model/consumables_auto_gen';
+import { DragonbreathChili, JujuMight, JujuPower } from '@features/settings/model/consumables_auto_gen';
 import { shownStatsReader, type StatFilterScope } from '@features/stat-filters/model/stat_filters';
 import { Class, ConsumableType, ItemSlot, PotionClass } from '@generated/proto/common';
 import type { Consumable } from '@generated/proto/db';
@@ -36,6 +37,8 @@ export interface ConsumeConfigs {
 	conjured: ConsumeConfig;
 	flask: ConsumeConfig;
 	// One pick per exclusive group holding an elixir, in the order the spec's character stats panel shows the group's stat.
+	// The Jujus are offered in the first whose shared stat they grant, one pick with its elixirs here, though the sim
+	// keeps no such group.
 	elixirs: Array<ConsumeConfig>;
 	// One pick per exclusive group holding a scroll and no elixir, in the order of the groups' keys.
 	scrolls: Array<ConsumeConfig>;
@@ -63,6 +66,9 @@ export interface ConsumeConfigs {
 	miscOffensive: Array<ConsumeToggle>;
 	miscDefensive: Array<ConsumeToggle>;
 }
+
+// Ungrouped, offered in the elixir pick of their stat. Bogling Root counts with the elixirs too and stays a toggle.
+const AMONG_THE_ELIXIRS = [JujuPower.id, JujuMight.id];
 
 const defensiveOnly = (consumable: Consumable): boolean =>
 	consumable.potionClasses.includes(PotionClass.PotionClassDefensive) && !consumable.potionClasses.includes(PotionClass.PotionClassOffensive);
@@ -131,6 +137,12 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 	const groupInput = (group: Array<Consumable>) => makeConsumableGroupInput(group, relevance, group[0].groupName);
 	const groupInputs = (row: GroupRow) => groupsIn(row).map(groupInput);
 	const elixirGroups = inDisplayOrder(groupsIn('elixirs'), player.getSpecConfig().displayStats ?? []);
+	const elixirPicks = elixirGroups.map(group => [...group]);
+	const miscellaneous: Array<Consumable> = [];
+	for (const consumable of inSlot(ConsumableSlot.Extra)) {
+		const index = AMONG_THE_ELIXIRS.includes(consumable.id) ? groupGrantingTheSame(consumable, elixirGroups) : -1;
+		(index >= 0 ? elixirPicks[index] : miscellaneous).push(consumable);
+	}
 	const overwritten = overwrittenTooltips(all.filter(countsWithTheElixirs));
 	const badged = (group: Array<Consumable>): ConsumeConfig => ({
 		...groupInput(group),
@@ -174,7 +186,7 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 		}),
 		conjured: input(ConsumableSlot.Conjured, { consumesFieldName: 'conjuredId' }),
 		flask: input(ConsumableSlot.Flask, { consumesFieldName: 'flaskId' }),
-		elixirs: elixirGroups.map(badged),
+		elixirs: elixirPicks.map(badged),
 		scrolls: groupsIn('scrolls').map(badged),
 		foodGroups: groupInputs('food'),
 		miscGroups: groupInputs('miscellaneous'),
@@ -243,9 +255,7 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 			includeIf: fitsSwapWeaponIn(ItemSlot.ItemSlotOffHand),
 			showWhen: swapOn,
 		}),
-		miscOffensive: inSlot(ConsumableSlot.Extra)
-			.filter(consumable => !defensiveOnly(consumable))
-			.map(miscToggle),
-		miscDefensive: inSlot(ConsumableSlot.Extra).filter(defensiveOnly).map(miscToggle),
+		miscOffensive: miscellaneous.filter(consumable => !defensiveOnly(consumable)).map(miscToggle),
+		miscDefensive: miscellaneous.filter(defensiveOnly).map(miscToggle),
 	};
 };
