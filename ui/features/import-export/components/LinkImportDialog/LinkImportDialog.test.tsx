@@ -2,7 +2,7 @@ import i18n from '@i18n/config';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { LinkImportPrompt } from '@sim/state/link_import_prompt';
 import { renderWithHost } from '@testing/react';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { LinkImportDialog } from './LinkImportDialog';
@@ -37,6 +37,12 @@ describe('LinkImportDialog', () => {
 		expect(checkbox(GEAR).getAttribute('aria-checked')).toBe('true');
 		expect(checkbox(ROTATION).getAttribute('aria-checked')).toBe('true');
 		expect(screen.queryByRole('checkbox', { name: TALENTS })).toBeNull();
+	});
+
+	it('opens with the focus on Import', async () => {
+		mount([Gear]);
+
+		await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: IMPORT })));
 	});
 
 	it('imports the ticked categories', () => {

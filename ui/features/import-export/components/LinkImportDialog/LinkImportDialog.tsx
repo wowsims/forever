@@ -3,7 +3,7 @@ import { SimSettingCategories } from '@sim/constants/sim_settings';
 import type { LinkImportPrompt, PendingLinkImport } from '@sim/state/link_import_prompt';
 import { Button } from '@ui-kit/Button';
 import { Dialog } from '@ui-kit/Dialog';
-import { useState, useSyncExternalStore } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 
 import { EXPORT_CATEGORY_OPTIONS } from '../../exporters/categories';
 import { CategoryPickerGrid, type CategoryPickerOption } from '../CategoryPickerGrid';
@@ -33,6 +33,7 @@ const optionsOf = (categories: Categories): CategoryPickerOption[] => {
 /** Asks which of the categories a held sim link would change to import. Closing it in any way cancels the link. */
 export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
 	const pending = useSyncExternalStore(prompt.subscribe, prompt.getPending);
+	const importRef = useRef<HTMLButtonElement>(null);
 	// The ticks belong to one offer's list, so a new offer starts from all ticked again. Only the list is kept, not the
 	// answered offer with its settings.
 	const [ticks, setTicks] = useState<{ categories: Categories; selected: ReadonlySet<SimSettingCategories> }>({
@@ -58,6 +59,7 @@ export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
 		<Dialog
 			open={pending != null}
 			disableBackdropClose
+			initialFocus={importRef}
 			onOpenChange={open => {
 				if (!open) pending?.resolve(null);
 			}}
@@ -70,6 +72,7 @@ export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
 						{i18n.t('import.link.cancel_button')}
 					</Button>
 					<Button
+						ref={importRef}
 						variant="primary"
 						className="ml-2"
 						disabled={selected.size === 0}
