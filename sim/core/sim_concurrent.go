@@ -81,10 +81,12 @@ func (rsrc *raidSimResultCombiner) newUnitMetrics(baseUnit *proto.UnitMetrics) *
 		Tmi:       rsrc.newDistMetrics(),
 		Hps:       rsrc.newDistMetrics(),
 		Tto:       rsrc.newDistMetrics(),
-		Actions:   make([]*proto.ActionMetrics, 0, len(baseUnit.Actions)),
-		Auras:     make([]*proto.AuraMetrics, len(baseUnit.Auras)),
-		Resources: make([]*proto.ResourceMetrics, 0, len(baseUnit.Resources)),
-		Pets:      make([]*proto.UnitMetrics, len(baseUnit.Pets)),
+
+		EffectiveHps: rsrc.newDistMetrics(),
+		Actions:      make([]*proto.ActionMetrics, 0, len(baseUnit.Actions)),
+		Auras:        make([]*proto.AuraMetrics, len(baseUnit.Auras)),
+		Resources:    make([]*proto.ResourceMetrics, 0, len(baseUnit.Resources)),
+		Pets:         make([]*proto.UnitMetrics, len(baseUnit.Pets)),
 
 		SummonItemId: baseUnit.SummonItemId,
 	}
@@ -259,6 +261,7 @@ func (rsrc *raidSimResultCombiner) addActionMetrics(unit *proto.UnitMetrics, add
 		baseTgt.Healing += addTgt.Healing
 		baseTgt.CritHealing += addTgt.CritHealing
 		baseTgt.Shielding += addTgt.Shielding
+		baseTgt.EffectiveHealing += addTgt.EffectiveHealing
 		baseTgt.CastTimeMs += addTgt.CastTimeMs
 		combineTargetHitRanges(baseTgt, addTgt)
 	}
@@ -316,6 +319,7 @@ func (rsrc *raidSimResultCombiner) combineUnitMetrics(base *proto.UnitMetrics, a
 	rsrc.combineDistMetrics(base.Dtps, add.Dtps)
 	rsrc.combineDistMetrics(base.Tmi, add.Tmi)
 	rsrc.combineDistMetrics(base.Hps, add.Hps)
+	rsrc.combineDistMetrics(base.EffectiveHps, add.EffectiveHps)
 	rsrc.combineDistMetrics(base.Tto, add.Tto)
 
 	rsrc.weigh(&base.SecondsOomAvg, add.SecondsOomAvg)
@@ -346,6 +350,7 @@ func finishUnitMetrics(base *proto.UnitMetrics) {
 	finishDistMetrics(base.Dtps)
 	finishDistMetrics(base.Tmi)
 	finishDistMetrics(base.Hps)
+	finishDistMetrics(base.EffectiveHps)
 	finishDistMetrics(base.Tto)
 
 	slices.Sort(base.DeathSeeds)

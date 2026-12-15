@@ -572,6 +572,7 @@ override precedence.
 | `previous_target`, `next_target` | `{"type": "PreviousTarget"}`, `{"type": "NextTarget"}`                                   |
 | `all_targets`, `all_players`     | `{"type": "AllTargets"}`, `{"type": "AllPlayers"}`                                       |
 | `random_friendly_target`         | `{"type": "RandomFriendlyTarget"}`, a target dummy rolled once for each action pick      |
+| `most_injured_friendly_target`   | `{"type": "MostInjuredFriendlyTarget"}`, the dummy missing the most health, else random  |
 | `unknown_unit`                   | `{"type": "Unknown"}`, the default, which reads as `{}`; the printer writes `none`       |
 | `targetN`, `playerN` (N ≥ 1)     | `{"type": "Target", "index": N-1}`, with `index` left out when N is 1; `Player` likewise |
 | `petN`                           | `{"type": "Pet", "index": N-1, "owner": {"type": "Self"}}`                               |

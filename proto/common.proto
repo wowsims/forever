@@ -800,6 +800,7 @@ message UnitReference {
 		PreviousTarget = 8;
 		NextTarget = 9;
 		RandomFriendlyTarget = 10;
+		MostInjuredFriendlyTarget = 11; // the target dummy with the most health missing, a random one when none is hurt
 	}
 
 	// The type of unit being referenced.
