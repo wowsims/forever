@@ -124,17 +124,14 @@ func (warrior *Warrior) registerEnrage() {
 
 	row := spellData.Enrage.Rank(warrior.Talents.Enrage)
 
-	// TODO: Forever's class tuning for 16 December announces that a critical strike taken always Enrages,
-	// for 5% physical damage per talent rank. The hand value goes once the game files carry it.
-	spelldata.Announced(row.ID, float64(len(row.Effects)), 1)
-	spelldata.Announced(row.ID, float64(len(row.RefIDs)), 1)
-	spelldata.Announced(row.ID, row.EffectN(1).BaseValue(), 2*float64(warrior.Talents.Enrage))
-	spelldata.Announced(enrageBuff.ID, enrageBuff.EffectN(1).BaseValue(), 10)
+	// TODO: A critical strike taken always Enrages, for the physical damage the tooltip reads as $m3%. The
+	// talent tree states no rank value for the third effect, which holds 0, so the 5% per talent rank
+	// Forever's class tuning for 16 December announces is applied by hand.
 	critEnrage := core.MultiplierFromPercent(5 * float64(warrior.Talents.Enrage))
 
 	// The buff spell states a flat 10. The percentage per rank is the talent's own ladder, which is what
 	// 12317's tooltip reads as $m1%.
-	enrage := spellData.Enrage.MultiplierAt(warrior.Talents.Enrage)
+	enrage := spellData.Enrage.EffectAt(1).MultiplierAt(warrior.Talents.Enrage)
 
 	physical := &warrior.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical]
 	active := enrage
@@ -146,7 +143,7 @@ func (warrior *Warrior) registerEnrage() {
 		*physical /= active
 	})
 
-	warrior.EnrageAura.NewExclusiveEffect("Enrage", true, core.ExclusiveEffect{Priority: spellData.Enrage.ValueAt(warrior.Talents.Enrage)})
+	warrior.EnrageAura.NewExclusiveEffect("Enrage", true, core.ExclusiveEffect{Priority: spellData.Enrage.EffectAt(1).ValueAt(warrior.Talents.Enrage)})
 
 	// One Enrage is up at a time. A crit taken always gives the crit Enrage. Any other Enrage replaces a
 	// crit Enrage only when that has less than 3 s left.
@@ -176,7 +173,9 @@ func (warrior *Warrior) registerEnrage() {
 		if result.DidCrit() {
 			return true
 		}
-		chance := row.StatedChance()
+		// The row's proc chance is the crit's 100%. The chance for any other damaging hit is its second
+		// effect.
+		chance := row.EffectN(2).Percent()
 		if spell.SpellSchool != core.SpellSchoolPhysical && !spell.ProcMask.Matches(core.ProcMaskWhiteHit) {
 			chance = 0.25
 		}

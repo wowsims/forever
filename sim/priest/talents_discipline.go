@@ -1,8 +1,6 @@
 package priest
 
 import (
-	"slices"
-
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/dbcenums"
@@ -223,14 +221,7 @@ func (priest *Priest) applySoulWarding() {
 		return
 	}
 
-	// TODO: Forever's class tuning for 16 December announces 60% less mana cost on Power Word: Shield.
-	// The hand value goes once the game files carry it.
-	row := spellData.SoulWarding.Highest()
-	spelldata.Announced(row.ID, row.EffectN(2).BaseValue(), -15)
-	tuned := *row
-	tuned.Effects = slices.Clone(row.Effects)
-	tuned.Effects[1].BasePoints = -60
-	spelldata.ParseStatic(&priest.Character, &tuned)
+	spelldata.ParseStatic(&priest.Character, spellData.SoulWarding.Highest())
 }
 
 // Reduces the casting time of your Mana Burn spell by 1.0 sec.
@@ -247,11 +238,6 @@ func (priest *Priest) applyPenance() {
 	if !priest.Talents.Penance {
 		return
 	}
-
-	// TODO: Forever's class tuning for 16 December announces +100% base healing on every rank of the
-	// Penance heal bolt. The hand factor in registerPenance goes once the game files carry it.
-	topHeal := spellData.Penance.Highest().Refs()[1]
-	spelldata.Announced(topHeal.ID, topHeal.HealEffect().BaseValue(), 425)
 
 	spellData.Penance.Each(priest.registerPenance)
 }
@@ -349,8 +335,7 @@ func (priest *Priest) applyPowerInfusion() {
 	})
 
 	config := spelldata.SpellConfig(&priest.Unit, spellData.PowerInfusion.Highest(), spelldata.Flags(core.SpellFlagAPL))
-	// Forever's class tuning for 16 December announces that Power Infusion also lands on the priest
-	// when it is cast on an ally.
+	// The row's last two effects put the buff on the priest as well as on the target.
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		piAuras.Get(&priest.Unit).Activate(sim)
 		piAuras.Get(priest.healTarget(target)).Activate(sim)

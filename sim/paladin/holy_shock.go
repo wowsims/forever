@@ -13,11 +13,6 @@ var HolyShockRankMap = spellData.HolyShock
 // Blasts the target with Holy energy, causing 334 to 362 Holy damage to an enemy, or 369 to 399
 // healing to an ally.
 func (paladin *Paladin) registerHolyShock() {
-	// TODO: Forever's class tuning for 16 December announces +100% base healing on every rank of the
-	// Holy Shock heal. The hand factor in registerHolyShockRank goes once the game files carry it.
-	topHeal := HolyShockRankMap.Highest().Refs()[1]
-	spelldata.Announced(topHeal.ID, topHeal.HealEffect().BaseValue(), 384)
-
 	HolyShockRankMap.Each(paladin.registerHolyShockRank)
 }
 
@@ -63,8 +58,7 @@ func (paladin *Paladin) registerHolyShockRank(_ int32, rank *spelldata.Spell) {
 		if paladin.consumeLightsVigil(sim, target) {
 			spell.CD.Reset()
 		}
-		// TODO: The announced +100% base healing, guarded in registerHolyShock.
-		amount := 2 * heal.Roll(sim)
+		amount := heal.Roll(sim)
 		crit := boundlessLight
 		if paladin.hasOathOfLight(target) {
 			amount += paladin.oathOfLight.holyShock * oathShare

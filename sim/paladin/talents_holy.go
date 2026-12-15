@@ -105,17 +105,13 @@ func (paladin *Paladin) applyPurifyingPower() {
 }
 
 // Infusion of Light - Your Holy Shock and Flash of Light critical hits reduce the cast time of your
-// next Holy Light cast within 15 sec by 0.5/1.0 sec.
+// Holy Light by 0.5/1.0 sec for 15 sec.
 func (paladin *Paladin) applyInfusionOfLight() {
 	if paladin.Talents.InfusionOfLight == 0 {
 		return
 	}
 
 	rank := spellData.InfusionOfLightTriggered.Highest()
-
-	// TODO: Forever's class tuning for 16 December announces that Infusion of Light has no charges and
-	// lasts its full 15 sec, so no Holy Light uses it up. The guard goes once the game files carry it.
-	spelldata.Announced(rank.ID, float64(rank.ProcCharges), 1)
 
 	infusion := paladin.RegisterAura(core.Aura{
 		Label:     "Infusion of Light" + paladin.Label,
@@ -139,7 +135,7 @@ func (paladin *Paladin) applyInfusionOfLight() {
 }
 
 // Illumination - After getting a critical effect from your Flash of Light, Holy Light, Light's
-// Vigil, or Holy Shock heal spell you have a 20/40/60/80/100% chance to gain Mana equal to 50% of
+// Vigil, or Holy Shock heal spell you have a 20/40/60/80/100% chance to gain Mana equal to 70% of
 // the base cost of the spell.
 func (paladin *Paladin) applyIllumination() {
 	if paladin.Talents.Illumination == 0 {
@@ -147,11 +143,7 @@ func (paladin *Paladin) applyIllumination() {
 	}
 
 	manaMetrics := paladin.NewManaMetrics(core.ActionID{SpellID: spellData.Illumination.Highest().ID})
-	// TODO: Forever's class tuning for 16 December announces a refund of 70% of the base cost. The hand
-	// value goes once the game files carry it.
-	spelldata.Announced(spellData.Illumination.Rank(paladin.Talents.Illumination).ID,
-		spellData.Illumination.EffectAt(3).ValueAt(paladin.Talents.Illumination), 50)
-	refund := 0.7
+	refund := spellData.Illumination.EffectAt(3).FractionAt(paladin.Talents.Illumination)
 
 	// The talent hears every heal crit and states no class flags. The tooltip names the healing spells.
 	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.Illumination.Rank(paladin.Talents.Illumination), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {

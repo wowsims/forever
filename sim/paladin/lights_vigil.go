@@ -28,11 +28,6 @@ type lightsVigil struct {
 // incurs no cooldown and heals the target and their party for 700 to 740. Only one Vigil per Paladin
 // may be active in each party.
 func (paladin *Paladin) registerLightsVigil() {
-	// TODO: Forever's class tuning for 16 December announces 20% less mana cost on every rank. The hand
-	// factor in registerLightsVigilRank goes once the game files carry it.
-	top := LightsVigilRankMap.Highest()
-	spelldata.Announced(top.ID, top.Cost(), 1340)
-
 	LightsVigilRankMap.Each(func(_ int32, rank *spelldata.Spell) {
 		paladin.registerLightsVigilRank(rank)
 	})
@@ -66,8 +61,6 @@ func (paladin *Paladin) registerLightsVigilRank(rank *spelldata.Spell) {
 
 	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Flags(core.SpellFlagAPL|core.SpellFlagHelpful))
 	config.ProcMask = core.ProcMaskEmpty
-	// TODO: The announced 20% less mana cost, guarded in registerLightsVigil.
-	config.ManaCost.FlatCost = config.ManaCost.FlatCost * 4 / 5
 	config.ClassSpellMask = SpellMaskLightsVigil
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		// One vigil per paladin: a new one replaces whatever was up.

@@ -16144,6 +16144,7 @@
       "penance_1240723": {"spellId": 1240723, "tag": 1, "registeredBy": ["dps_priest", "healer_priest"]},
       "penance_1240724": {"spellId": 1240724, "tag": 1, "registeredBy": ["dps_priest", "healer_priest"]},
       "penance_1316991": {"spellId": 1316991, "tag": 1, "registeredBy": ["dps_priest", "healer_priest"]},
+      "power_infusion": {"spellId": 10060, "registeredBy": ["dps_priest", "healer_priest"]},
       "power_word_shield": {"spellId": 10901, "registeredBy": ["healer_priest"]},
       "power_word_shield_tag1": {"spellId": 10901, "tag": 1, "registeredBy": ["healer_priest"]},
       "prayer_of_fortitude": {"spellId": 21564, "registeredBy": ["dps_priest", "healer_priest"]},
