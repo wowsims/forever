@@ -35,6 +35,9 @@ export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
 
 	// The answered offer's list stays while the dialog fades out.
 	const categories = pending?.categories ?? ticks.categories;
+	const options = optionsOf(categories);
+	// Import applies only the categories that have a checkbox.
+	const ticked = options.map(option => option.category).filter(category => selected.has(category));
 	const toggle = (category: SimSettingCategories, on: boolean) => {
 		const next = new Set(selected);
 		if (on) next.add(category);
@@ -58,11 +61,7 @@ export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
 					<Button variant="outline-cancel" onClick={() => pending?.resolve(null)}>
 						{i18n.t('import.link.cancel_button')}
 					</Button>
-					<Button
-						variant="primary"
-						className="ml-2"
-						disabled={selected.size === 0}
-						onClick={() => pending?.resolve(categories.filter(category => selected.has(category)))}>
+					<Button variant="primary" className="ml-2" disabled={ticked.length === 0} onClick={() => pending?.resolve(ticked)}>
 						{i18n.t('import.link.import_button')}
 					</Button>
 				</>
@@ -70,13 +69,7 @@ export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
 			<p ref={descriptionRef} tabIndex={-1} className="outline-none">
 				{i18n.t('import.link.description')}
 			</p>
-			<CategoryPickerGrid
-				options={optionsOf(categories)}
-				idPrefix="link-import-"
-				size="xs"
-				isTicked={category => selected.has(category)}
-				onChange={toggle}
-			/>
+			<CategoryPickerGrid options={options} idPrefix="link-import-" size="xs" isTicked={category => selected.has(category)} onChange={toggle} />
 		</Dialog>
 	);
 };

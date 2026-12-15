@@ -6,10 +6,11 @@ import { ConsumesSpec, EquipmentSpec, Spec, Stat } from '@generated/proto/common
 import { HealingSimSettings, HealingSimSettings_Assignment as HealingAssignment, IndividualSimSettings, SavedTalents } from '@generated/proto/ui';
 import type { Player } from '@sim/player/player';
 import { Stats } from '@sim/proto/stats';
+import type { IndividualSimUIConfig } from '@sim/spec_config';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { applyIndividualDefaults, type DefaultsHost } from './apply_defaults';
+import { applyIndividualDefaults, defaultRefStats, type DefaultsHost } from './apply_defaults';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
@@ -83,5 +84,14 @@ describe('the EP reference stats', () => {
 		const { player } = await pageAfterDefaults(Spec.SpecHolyPaladin, settings, undefined, page => page.setRefStat('dpsRefStat', Stat.StatAgility));
 
 		expect(player.getRefStat('dpsRefStat')).toBe(Stat.StatSpellDamage);
+	});
+
+	it("take a healer spec's own DPS one where its defaults.siml names none, and the file's over it", () => {
+		// As Holy paladin and Restoration druid and shaman set it.
+		const healer = { dpsRefStat: Stat.StatSpellDamage, defaults: {} } as unknown as IndividualSimUIConfig<any>;
+		const withFile = { ...healer, defaults: { settings: IndividualSimSettings.create({ dpsRefStat: Stat.StatAgility }) } } as IndividualSimUIConfig<any>;
+
+		expect(defaultRefStats(healer).dpsRefStat).toBe(Stat.StatSpellDamage);
+		expect(defaultRefStats(withFile).dpsRefStat).toBe(Stat.StatAgility);
 	});
 });

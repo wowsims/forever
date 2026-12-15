@@ -59,11 +59,11 @@ export function applyEmptyAplRotation<SpecType extends Spec>(player: Player<Spec
 }
 
 /**
- * The EP reference stats a page starts with: those its defaults.siml names, else the spec's tank one. Without a tank
- * one the EP dialog reads StatArmor.
+ * The EP reference stats a page starts with: those its defaults.siml names, else the spec's DPS and tank ones. Without
+ * a tank one the EP dialog reads StatArmor.
  */
 export const defaultRefStats = (config: IndividualSimUIConfig<any>): RefStats => ({
-	dpsRefStat: config.defaults.settings?.dpsRefStat || undefined,
+	dpsRefStat: config.defaults.settings?.dpsRefStat || config.dpsRefStat,
 	healRefStat: config.defaults.settings?.healRefStat || undefined,
 	tankRefStat: config.defaults.settings?.tankRefStat || config.tankRefStat,
 });
