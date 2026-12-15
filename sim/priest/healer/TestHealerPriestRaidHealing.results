@@ -1,0 +1,24 @@
+dps_results: {
+ key: "TestHealerPriestRaidHealing-Disc"
+ value: {
+  tps: 261.6636
+  dtps: 8.93674
+  hps: 503.03058
+ }
+}
+dps_results: {
+ key: "TestHealerPriestRaidHealing-DiscTank"
+ value: {
+  tps: 221.05469
+  dtps: 8.93674
+  hps: 345.15769
+ }
+}
+dps_results: {
+ key: "TestHealerPriestRaidHealing-Holy"
+ value: {
+  tps: 298.07149
+  dtps: 8.93674
+  hps: 614.35185
+ }
+}

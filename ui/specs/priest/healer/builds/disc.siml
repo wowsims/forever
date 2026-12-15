@@ -1,0 +1,4 @@
+siml 1
+spec healer_priest
+talents "005005031330011531-335020030301"
+use "../apls/disc_raid_healing.apl.siml"
