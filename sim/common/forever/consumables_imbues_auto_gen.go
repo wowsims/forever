@@ -38,8 +38,6 @@ func RegisterAllTemporaryEnchantConsumables() {
 		{itemID: 20745},  // Minor Mana Oil
 		{itemID: 20746},  // Lesser Wizard Oil
 		{itemID: 20747},  // Lesser Mana Oil
-		{itemID: 20748},  // Brilliant Mana Oil
-		{itemID: 20749},  // Brilliant Wizard Oil
 		{itemID: 20750},  // Wizard Oil
 		{itemID: 274947}, // Scroll of Imbue Lesser Flame
 		{itemID: 277485}, // Scroll of Imbue Frost

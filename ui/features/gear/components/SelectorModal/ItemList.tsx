@@ -1,5 +1,5 @@
 import { Class, ItemSlot } from '@generated/proto/common';
-import { ContentPhase, UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
+import type { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { SortDirection } from '@sim/constants/other';
 import { useSimHost } from '@sim/context/SimHostContext';
@@ -25,6 +25,7 @@ import { applyFavourite, isItemFavourited } from '../../model/favourites';
 import { getItemIdByItemType } from '../../model/item_ids';
 import { matchesSearch } from '../../model/item_search';
 import { defaultSortBy, ItemListSortBy, slotSortsByEP, sortItemIdxs } from '../../model/item_sort';
+import { phaseOptions } from '../../model/phase_options';
 import { type ItemDataFields, type ItemListType, SelectorModalTabs } from '../../types';
 import { FiltersMenu } from '../FiltersMenu';
 import { ItemListHeaderRow } from './ItemListHeaderRow';
@@ -39,11 +40,6 @@ const ROW_CLASS = clsx(
 );
 
 type FilterFlag = 'oneHandedWeapons' | 'twoHandedWeapons' | 'showAllEnchants';
-
-const phaseOptions = () => [
-	{ value: ContentPhase.ContentPhase1, label: i18n.t('common.phases.1') },
-	{ value: ContentPhase.ContentPhaseUnknown, label: i18n.t('common.phases.unknown') },
-];
 
 export interface ItemListToggle {
 	id: string;

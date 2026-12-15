@@ -1,8 +1,9 @@
 import { getEmptySlotIconUrl } from '@features/gear/model/empty_slot_icons';
 import { byLvlDescending } from '@features/gear/model/item_data';
 import { formatSearchQuery } from '@features/gear/model/item_search';
+import { phaseOptions } from '@features/gear/model/phase_options';
 import { ItemSlot } from '@generated/proto/common';
-import type { BulkEnchantPreset, UIEnchant as Enchant } from '@generated/proto/ui';
+import { type BulkEnchantPreset, type UIEnchant as Enchant } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { translateBulkSlotName } from '@i18n/localization';
 import { ITEM_SLOT_TO_BULK_SIM_ITEM_SLOT } from '@sim/bulk/utils';
@@ -13,6 +14,7 @@ import { isOffHandOnlyEnchant } from '@sim/proto/items';
 import { Accordion, AccordionItem } from '@ui-kit/Accordion';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { Button } from '@ui-kit/Button';
+import { ChoiceField } from '@ui-kit/ChoiceField';
 import { Dialog } from '@ui-kit/Dialog';
 import { Field } from '@ui-kit/Field';
 import { Input } from '@ui-kit/FormControl';
@@ -49,6 +51,8 @@ export interface EnchantPresetDialogViewProps {
 	onSearchChange: (search: string) => void;
 	showAll: boolean;
 	onShowAllChange: (showAll: boolean) => void;
+	phase: number;
+	onPhaseChange: (phase: number) => void;
 	finalFocus?: RefObject<HTMLElement | null>;
 }
 
@@ -69,6 +73,8 @@ export const EnchantPresetDialogView = ({
 	onSearchChange,
 	showAll,
 	onShowAllChange,
+	phase,
+	onPhaseChange,
 }: EnchantPresetDialogViewProps) => {
 	const nameId = useId();
 	const showAllId = useId();
@@ -118,6 +124,14 @@ export const EnchantPresetDialogView = ({
 						onChange={onSearchChange}
 						placeholder={i18n.t('common.search')}
 						inputTestId="bulk-enchant-search"
+					/>
+					<ChoiceField
+						className="w-36"
+						testId="bulk-enchant-phase"
+						ariaLabel={i18n.t('settings_tab.other.phase_selector.label')}
+						options={phaseOptions()}
+						value={phase}
+						onChange={onPhaseChange}
 					/>
 					<BooleanPicker
 						id={showAllId}
@@ -211,22 +225,28 @@ export const EnchantPresetDialog = ({ open, preset, onClose, finalFocus }: Encha
 		filters.showAllEnchants = next;
 		player.sim.setFilters(filters);
 	};
+	// The gear picker's phase, which the sim saves.
+	const phase = useSimStore('phase');
 	const terms = useMemo(() => formatSearchQuery(search).split(' ').filter(Boolean), [search]);
-	const shown = useMemo(
-		() =>
-			slots
-				.map(({ slot, enchants }) => ({
+	const shown = useMemo(() => {
+		return slots
+			.map(({ slot, enchants }) => {
+				const ticked = (enchant: Enchant) => !!selected.get(slot)?.includes(enchant.effectId);
+				// A ticked enchant of a later phase stays listed, unless a row of the phase carries its effect id and ticks with it.
+				const inPhaseIds = new Set(enchants.filter(({ enchant }) => enchant.phase <= phase).map(({ enchant }) => enchant.effectId));
+				const listed = (enchant: Enchant) => enchant.phase <= phase || (ticked(enchant) && !inPhaseIds.has(enchant.effectId));
+				return {
 					slot,
 					enchants: enchants
 						.filter(
 							({ enchant, relevant, searchName }) =>
-								(showAll || relevant || !!selected.get(slot)?.includes(enchant.effectId)) && terms.every(term => searchName.includes(term)),
+								listed(enchant) && (showAll || relevant || ticked(enchant)) && terms.every(term => searchName.includes(term)),
 						)
 						.map(({ enchant }) => enchant),
-				}))
-				.filter(({ enchants }) => enchants.length),
-		[slots, terms, showAll, selected],
-	);
+				};
+			})
+			.filter(({ enchants }) => enchants.length);
+	}, [slots, terms, showAll, selected, phase]);
 	const shownSlots = shown.map(({ slot }) => String(slot));
 	const changeSearch = (next: string) => {
 		setSearch(next);
@@ -268,6 +288,8 @@ export const EnchantPresetDialog = ({ open, preset, onClose, finalFocus }: Encha
 			onSearchChange={changeSearch}
 			showAll={showAll}
 			onShowAllChange={changeShowAll}
+			phase={phase}
+			onPhaseChange={next => player.sim.setPhase(next)}
 			groups={shown.map(({ slot, enchants }) => ({
 				slot,
 				label: slotLabel(slot),
