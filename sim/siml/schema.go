@@ -569,9 +569,10 @@ func (b *builder) source(src formSource, specs []SpecInfo) (sectionSource, error
 			return out, fmt.Errorf("source %q: spec_options flattens the whole of a spec's options", src.Path)
 		}
 		out.Fields = nil
+		flags := writtenFlags(md)
 		for _, name := range src.Fields {
 			fd := md.Fields().ByName(protoreflect.Name(name))
-			if fd == nil || b.forms.skips(fd) {
+			if fd == nil || b.forms.skips(fd) || flags[protoreflect.Name(strings.TrimPrefix(name, "has_"))] == fd {
 				return out, fmt.Errorf("source %q: %s has no field %s that a file may hold", src.Path, md.FullName(), name)
 			}
 			out.Fields = append(out.Fields, fd.JSONName())

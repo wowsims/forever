@@ -1300,9 +1300,9 @@ same schema (`wowsimcli siml grammar`).
   is how `wait`, `and` or `sequence` is written.
 - an id field reachable from `IndividualSimSettings` fails if it has no `refs` entry. An id field is an `int32`,
   `uint32` or `int64` field whose name is `id`, ends in `_id` or `_ids`, or starts with `stat_type`.
-- in every message that sections read only part of, a field that no section maps, no top-level line sets and `skip`
-  does not name fails. Those messages are `IndividualSimSettings`, `Player`, each spec message, `APLRotation`,
-  `SimpleRotation` and `EquipmentSpec`.
+- in every message that sections read only part of, a field that no section maps, no top-level line sets, `skip`
+  does not name and is no written flag (§5.1) fails. Those messages are `IndividualSimSettings`, `Player`, each spec
+  message, `APLRotation`, `SimpleRotation` and `EquipmentSpec`.
 - a field that `skip` does not name fails in a message §6 writes by hand, unless its syntax writes it. The syntax of
   the message writes these fields:
     - `APLListItem` (`hide`, `notes`, `action`).
