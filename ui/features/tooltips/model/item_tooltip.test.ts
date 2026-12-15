@@ -243,6 +243,31 @@ describe('itemTooltip', () => {
 		]);
 		expect(equipLines({ [Stat.StatHealingPower]: 150 })).toEqual(['Equip: Increases healing done by spells and effects by up to 150.']);
 	});
+
+	it('writes a stat an Equip spell gives only in the spell, as on Cleansed Vilebranch Icon', () => {
+		const stolenPower = 'Increases damage and healing done by magical spells and effects by up to 8. This effect is tripled in Forest and Grassland areas.';
+		const icon = equippedItem({}, { [Stat.StatSpellDamage]: 8, [Stat.StatHealingPower]: 8, [Stat.StatCritRating]: 7 });
+		const equipLines = (input: Partial<ItemTooltipInput> & Pick<ItemTooltipInput, 'equipped'>) => text(lines(input)).map(entry => entry.replace(/^— /, ''));
+		// The second spell, as the item's area spell, has no text.
+		expect(
+			equipLines({
+				equipped: icon,
+				data: {
+					e: [
+						[1, 1, 0],
+						[1, 2, 0],
+					],
+				},
+				spellText: id => (id === 1 ? stolenPower : undefined),
+			}),
+		).toEqual(['Equip: Improves your chance to get a critical strike by 0.5%.', `Equip: ${stolenPower}`]);
+		// "+1 Attack Power." does not repeat a spell's "+14 Attack Power."
+		const medallion = equippedItem({}, { [Stat.StatAttackPower]: 1 });
+		expect(equipLines({ equipped: medallion, data: { e: [[1, 1, 0]] }, spellText: () => '+14 Attack Power.' })).toEqual([
+			'Equip: +1 Attack Power.',
+			'Equip: +14 Attack Power.',
+		]);
+	});
 });
 
 describe('otherItemTooltip', () => {
