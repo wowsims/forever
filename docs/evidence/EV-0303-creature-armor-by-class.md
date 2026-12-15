@@ -1,8 +1,7 @@
 # EV-0303: Creature armor by class
 
-- Claim: a creature with no mana has ExpectedStat's armor at its level, the armor mod of ExpectedStatMod row 4 (1.0).
-  Most creatures with mana have that armor times row 2's armor mod (0.81), rounded down. A few have it times row 1's
-  (0.51), rounded down. Rows 1, 2 and 4 are the creature mods of the Mage, Paladin and Warrior classes.
+- Claim: a creature with no mana has ExpectedStat's armor at its level times ExpectedStatMod row 4's armor mod (1.0),
+  most creatures with mana have it times row 2's (0.81) and a few times row 1's (0.51), each rounded down.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3001 to 3003), the 54 reports of the `levels` event store,
   listed under §Reports; 53 of them hold a reading
 - Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC. The reports are other players', so the
@@ -13,7 +12,7 @@
 The game files state the armor mods: ExpectedStatMod row 1 reads 0.51, row 2 reads 0.81, and rows 3 and 4 read 1.0.
 Neither the game files nor the logs name the class a row serves. The logs show that the large group of mana creatures
 takes row 2's mod and a small one takes row 1's. This file reads row 2 as the Paladin, the class of most mana creatures,
-and row 1 as the Mage, the class with the least armor. A Rogue-class creature would have energy, and the logs show none.
+and row 1 as the Mage, the class with the least armor. It reads row 4 as the Warrior, the class with no mana. A Rogue-class creature would have energy, and the logs show none.
 
 ## Method
 

@@ -117,7 +117,7 @@ export const levelConfig = ({ encounter, targetIndex, getTarget }: TargetFieldCo
 	},
 });
 
-const unitClassOf = (target: TargetProto) => target.unitClass || Class.ClassWarrior;
+const unitClassOf = (target: TargetProto) => (CREATURE_ARMOR_BY_CLASS[target.unitClass] ? target.unitClass : Class.ClassWarrior);
 
 /** The armor a creature of the target's level and class has. */
 const setCreatureArmor = (target: TargetProto) => {

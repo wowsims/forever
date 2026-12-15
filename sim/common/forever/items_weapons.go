@@ -451,8 +451,9 @@ func init() {
 			result := spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 			spell.DealCastResult(sim, result)
 			spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+				landed := result.Landed()
 				spell.DealDamage(sim, result)
-				if result.Landed() && character.HasManaBar() && sim.Encounter.AllTargets[target.Index].UnitClass == proto.Class_ClassPaladin {
+				if landed && character.HasManaBar() && sim.Encounter.AllTargets[target.Index].UnitClass == proto.Class_ClassPaladin {
 					character.AddMana(sim, drain, manaMetrics)
 				}
 			})

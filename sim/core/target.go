@@ -171,7 +171,7 @@ type Target struct {
 	AI       TargetAI
 	Schedule TargetSchedule // Set by the AI that spawns and despawns the target, nil for none.
 
-	UnitClass proto.Class // ClassPaladin has mana; anything else has none.
+	UnitClass proto.Class // ClassPaladin has mana. Any other class has none.
 
 	executeAt35 time.Duration // When the target reaches 35% health in this iteration.
 	executeAt25 time.Duration // When the target reaches 25% health in this iteration.
