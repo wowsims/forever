@@ -47,7 +47,7 @@ type Item struct {
 	UpgradePath           []int
 	LimitCategory         int
 	LimitQuantity         int // ItemLimitCategory.Quantity plus every condition's AddQuantity.
-	Bonding              int
+	Bonding               int
 	Flavor                string                    // ItemSparse.Description_lang, the quoted line at the bottom of the tooltip.
 	EquipWeaponSkills     []*proto.WeaponSkillValue // The weapon skills of the equip spells folded into the item (foldEquipWeaponSkills).
 }

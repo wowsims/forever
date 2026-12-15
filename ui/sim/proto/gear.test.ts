@@ -7,8 +7,7 @@ vi.mock('@i18n/localization', async () => (await import('@testing/sim/localizati
 import { EquippedItem } from './equipped_item';
 import { Gear } from './gear';
 
-const item = (id: number, type: ItemType, limitQuantity: number) =>
-	new EquippedItem({ item: Item.create({ id, type, limitCategory: 1, limitQuantity }) });
+const item = (id: number, type: ItemType, limitQuantity: number) => new EquippedItem({ item: Item.create({ id, type, limitCategory: 1, limitQuantity }) });
 
 describe('Gear.withEquippedItem limit categories', () => {
 	it('keeps as many items of a category as its quantity allows', () => {
@@ -19,7 +18,8 @@ describe('Gear.withEquippedItem limit categories', () => {
 		expect(gear.getEquippedItem(ItemSlot.ItemSlotChest)?.id).toBe(2);
 
 		const third = gear.withEquippedItem(ItemSlot.ItemSlotLegs, item(3, ItemType.ItemTypeLegs, 2));
-		expect(third.getEquippedItems().filter(equipped => equipped?.item.limitCategory === 1)).toHaveLength(2);
+		expect(third.getEquippedItem(ItemSlot.ItemSlotHead)?.id).toBe(1);
+		expect(third.getEquippedItem(ItemSlot.ItemSlotChest)).toBeNull();
 		expect(third.getEquippedItem(ItemSlot.ItemSlotLegs)?.id).toBe(3);
 
 		const swapped = gear.withEquippedItem(ItemSlot.ItemSlotHead, item(4, ItemType.ItemTypeHead, 2));

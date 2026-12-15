@@ -143,8 +143,7 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 			 i.SubClassID,
 			 COALESCE(ind.Description_lang, ''),
 			s.LimitCategory,
-			-- A condition raises the limit once the player meets it (Artisan's Tier unlocked), and the sim assumes every
-			-- condition is met.
+			-- The sim assumes every condition is met, as with Artisan's Tier unlocked.
 			COALESCE(lc.Quantity + (SELECT COALESCE(SUM(c.AddQuantity), 0) FROM ItemLimitCategoryCondition c WHERE c.ParentItemLimitCategoryID = lc.ID), 0) as LimitQuantity,
 			s.Bonding,
 			COALESCE(s.MaxCount, 0) as MaxCount,

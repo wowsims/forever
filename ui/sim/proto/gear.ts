@@ -103,7 +103,6 @@ abstract class BaseGear {
 	private removeUniqueItems(gear: Partial<InternalGear>, newSlot: ItemSlot, newItem: EquippedItem) {
 		const { unique, limitCategory, limitQuantity, id } = newItem.item;
 		if (!unique && !limitCategory) return;
-		const quantity = limitQuantity || 1;
 		let worn = 0;
 		this.getItemSlots()
 			.map(slot => Number(slot) as ItemSlot)
@@ -111,7 +110,7 @@ abstract class BaseGear {
 				if (unique && gear[slot]?.item.id == id) {
 					gear[slot] = null;
 				} else if (limitCategory && slot != newSlot && gear[slot]?.item.limitCategory == limitCategory) {
-					if (++worn >= quantity) gear[slot] = null;
+					if (++worn >= limitQuantity) gear[slot] = null;
 				}
 			});
 	}
