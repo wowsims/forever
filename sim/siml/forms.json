@@ -159,9 +159,6 @@
 						"dps_ref_stat",
 						"heal_ref_stat",
 						"tank_ref_stat",
-						"has_dps_ref_stat",
-						"has_heal_ref_stat",
-						"has_tank_ref_stat",
 						"reforge_settings",
 						"stat_caps",
 						"breakpoint_limits"
@@ -237,5 +234,5 @@
 	"flag_values": {
 		"proto.TristateEffect": "TristateEffectRegular"
 	},
-	"skip": ["proto.Player.database", "*.api_version", "type:proto.UUID"]
+	"skip": ["proto.Player.database", "*.api_version", "type:proto.UUID", "proto.IndividualSimSettings.has_*_ref_stat"]
 }

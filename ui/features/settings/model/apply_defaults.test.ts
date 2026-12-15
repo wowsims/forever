@@ -95,7 +95,7 @@ describe('the EP reference stats', () => {
 		expect(defaultRefStats(withFile).dpsRefStat).toBe(Stat.StatAgility);
 	});
 
-	it("take Strength a defaults.siml names over the spec's own", () => {
+	it("take Strength from a defaults envelope that flags it, over the spec's own", () => {
 		const settings = IndividualSimSettings.create({ dpsRefStat: Stat.StatStrength, hasDpsRefStat: true });
 		const config = { dpsRefStat: Stat.StatSpellDamage, defaults: { settings } } as unknown as IndividualSimUIConfig<any>;
 

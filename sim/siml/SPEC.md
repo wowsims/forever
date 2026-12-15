@@ -294,7 +294,7 @@ import categories (`SIM_CATEGORY_KEYS`).
 | `raid_buffs`     | `IndividualSimSettings.raid_buffs`; `IndividualSimSettings.target_dummies`                                                                                                                                                                                                                                                                                                                                                                                                                         | x        | entries               |
 | `debuffs`        | `IndividualSimSettings.debuffs`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | x        | entries               |
 | `encounter`      | `IndividualSimSettings.encounter`                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | e        | entries               |
-| `sim`            | `IndividualSimSettings.settings` (`SimSettings`); then `ep_weights_stats`, `ep_ratios`, `dps_ref_stat`, `heal_ref_stat`, `tank_ref_stat`, `has_dps_ref_stat`, `has_heal_ref_stat`, `has_tank_ref_stat`, `reforge_settings`, `stat_caps`, `breakpoint_limits`                                                                                                                                                                                                                                       | u        | entries               |
+| `sim`            | `IndividualSimSettings.settings` (`SimSettings`); then `ep_weights_stats`, `ep_ratios`, `dps_ref_stat`, `heal_ref_stat`, `tank_ref_stat`, `reforge_settings`, `stat_caps`, `breakpoint_limits`                                                                                                                                                                                                                                                                                                     | u        | entries               |
 | `apl`            | `Player.rotation.type`; `var` lines                                                                                                                                                                                                                                                                                                                                                                                                                                                                | r        | entries and `var`     |
 | `simple`         | the spec's `Rotation` message, stored as `Player.rotation.simple.spec_rotation_json`; `Player.rotation.simple.cooldowns` as the entry `cooldowns(...)`                                                                                                                                                                                                                                                                                                                                             | r        | entries               |
 | `cooldowns`      | `Player.cooldowns`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | r        | entries               |
@@ -302,13 +302,15 @@ import categories (`SIM_CATEGORY_KEYS`).
 | `priority`       | `Player.rotation.priority_list`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | r        | rows                  |
 | `group "<name>"` | one `Player.rotation.groups` element                                                                                                                                                                                                                                                                                                                                                                                                                                                               | r        | `var` and rows        |
 
-**Written flags.** A line that writes a field also sets the bool `has_<name>` beside it, where its message has one.
-So `tank_ref_stat strength` reads as a chosen Strength, the `Stat` enum's zero, and sets `has_tank_ref_stat`. A raw
-JSON line sets the flag of each field it writes.
+**Written flags.** A section's line that writes one of its fields also sets the bool `has_<name>` beside that field,
+where its message has one, a raw JSON line too. The flags are skipped fields, so a line that names one is
+`unknown-field`, or `bad-raw` in a raw JSON line. A print writes the field of a set flag even at its zero. So
+`tank_ref_stat strength` reads as a chosen Strength, the `Stat` enum's zero, sets `has_tank_ref_stat`, and prints back
+as written. Only the EP reference stats of `IndividualSimSettings` have flags.
 
-**Skipped fields.** These are never written or read: `Player.database`, every `api_version`, and every field of
-type `UUID`. `Player.class` comes from `spec`
-(§8.4).
+**Skipped fields.** These are never written or read: `Player.database`, every `api_version`, every field of type
+`UUID`, and the written flags `has_dps_ref_stat`, `has_heal_ref_stat` and `has_tank_ref_stat`. `Player.class` comes
+from `spec` (§8.4).
 
 **Categories.** A category is **present** when any of its sections is present, including empty, or when its
 top-level line is present (`talents` for t). A present category's unwritten fields are zero in the file's
@@ -1291,7 +1293,7 @@ same schema (`wowsimcli siml grammar`).
 | `refs`        | `proto.ItemSpec.id`→item, `proto.ItemSpec.enchant`→enchant, `proto.ItemSpec.random_suffix`→suffix, `proto.ConsumesSpec.*_id`, `*_ids`, `potions` and `conjured_items`→item, `*.stat_type1`, `stat_type2` and `stat_type3`→stat, `proto.ActionID.spell_id` and `item_id`, `proto.Target.id` and `proto.Encounter.zone_id`→number |
 | `indexed`     | `proto.UnitStats.stats`→`proto.Stat`, `proto.UnitStats.pseudo_stats`→`proto.PseudoStat`, `proto.Target.stats`→`proto.Stat`                                                                                                                                                                                                      |
 | `flag_values` | `proto.TristateEffect`→`TristateEffectRegular`                                                                                                                                                                                                                                                                                  |
-| `skip`        | `proto.Player.database`, `*.api_version`, fields of type `proto.UUID`                                                                                                                                                                                                                                                           |
+| `skip`        | `proto.Player.database`, `*.api_version`, fields of type `proto.UUID`, `proto.IndividualSimSettings.has_*_ref_stat`                                                                                                                                                                                                             |
 
 **The Go tests that guard this table:**
 
@@ -1713,14 +1715,13 @@ holds a control character other than the line feed (a tab or `\r` among them), i
 For every proto `p` that a site export or a repository file holds, `parse(print(p))` equals `p` after these
 normalisations:
 
-- `uuid` and `api_version` fields are cleared.
+- `uuid` and `api_version` fields and the written flags (§5.1) are cleared.
 - `EquipmentSpec.items` and `ItemSwap.items` are padded to 17.
 - indexed arrays are padded with zeros to their enum's length, an absent one included.
 - `spec_rotation_json`, in an `APLRotation` too, is compared as the protojson of the spec's `Rotation` it holds, and an
   empty string as `{}`. An `APLRotation`'s spec is the one its file's `spec` line names.
 - an `ActionID` with a `spellId` that a spell-like name prints takes the rank of the name's entry (§7.3). A
   `talent_is_known` talent with a rank above 1 never prints by a name, so it keeps its rank (§7.3).
-- the `has_<name>` flag beside a field that holds a value is set, since its line reads back with the flag (§5.1).
 
 The protos are then compared with `proto.Equal`.
 
@@ -1822,6 +1823,9 @@ bump. Reserving a word that the name table cannot hold changes the meaning of no
 `when` and `def` are such words (§4 note 6, §7.4 "What a loader checks").
 
 A proto rename breaks the files that use the old name loudly, in the parser and in CI.
+
+The written flags of §5.1 need no bump. Without its flag `dps_ref_stat strength` reads as the zero, which the site
+takes as no reference stat, and a print without the flag leaves a zero out. So no file a print wrote changes meaning.
 
 ---
 
