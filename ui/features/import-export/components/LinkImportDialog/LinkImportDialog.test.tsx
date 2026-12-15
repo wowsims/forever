@@ -23,7 +23,7 @@ const TALENTS = i18n.t('export.categories.talents.label');
 const ROTATION = i18n.t('export.categories.rotation.label');
 const EXTERNAL = i18n.t('export.categories.external.label');
 const MISCELLANEOUS = i18n.t('export.categories.miscellaneous.label');
-const UI_SETTINGS = i18n.t('import.link.ui_settings.label');
+const UI_SETTINGS = i18n.t('export.categories.ui_settings.label');
 const IMPORT = i18n.t('import.link.import_button');
 const CANCEL = i18n.t('import.link.cancel_button');
 

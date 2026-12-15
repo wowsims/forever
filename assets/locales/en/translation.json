@@ -3269,11 +3269,7 @@
 			"title": "Import from link",
 			"description": "This link changes the settings below. Tick what to import.",
 			"import_button": "Import",
-			"cancel_button": "Cancel",
-			"ui_settings": {
-				"label": "UI settings",
-				"tooltip": "Iterations, EP weights, filters and other sim UI settings."
-			}
+			"cancel_button": "Cancel"
 		},
 		"menu": {
 			"addon": "Addon",
@@ -3354,6 +3350,10 @@
 			"encounter": {
 				"label": "Encounter",
 				"tooltip": "Fight-related settings."
+			},
+			"ui_settings": {
+				"label": "UI settings",
+				"tooltip": "Iterations, EP weights, filters and other sim UI settings."
 			}
 		},
 		"sixty_upgrades_ep": {

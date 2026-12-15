@@ -11657,23 +11657,10 @@
 						},
 						"cancel_button": {
 							"type": "string"
-						},
-						"ui_settings": {
-							"type": "object",
-							"properties": {
-								"label": {
-									"type": "string"
-								},
-								"tooltip": {
-									"type": "string"
-								}
-							},
-							"additionalProperties": false,
-							"required": ["label", "tooltip"]
 						}
 					},
 					"additionalProperties": false,
-					"required": ["title", "description", "import_button", "cancel_button", "ui_settings"]
+					"required": ["title", "description", "import_button", "cancel_button"]
 				},
 				"menu": {
 					"type": "object",
@@ -11948,10 +11935,23 @@
 							},
 							"additionalProperties": false,
 							"required": ["label", "tooltip"]
+						},
+						"ui_settings": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
 						}
 					},
 					"additionalProperties": false,
-					"required": ["gear", "talents", "rotation", "consumes", "external", "miscellaneous", "encounter"]
+					"required": ["gear", "talents", "rotation", "consumes", "external", "miscellaneous", "encounter", "ui_settings"]
 				},
 				"sixty_upgrades_ep": {
 					"type": "object",
