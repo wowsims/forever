@@ -75,6 +75,7 @@ export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
 							label={label}
 							labelTooltip={tooltip}
 							layout="inline"
+							size="xs"
 							value={selected.has(category)}
 							onChange={on => toggle(category, on)}
 						/>
