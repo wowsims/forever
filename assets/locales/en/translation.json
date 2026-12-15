@@ -1277,6 +1277,10 @@
 				"label": "Creature Family",
 				"tooltip": "A sub-selection of mob/creature type(s). For example Troll can be undead or humanoid."
 			},
+			"unit_class": {
+				"label": "Class",
+				"tooltip": "The creature's class. A Paladin has mana and less armor than a Warrior. Choosing one sets the armor for the level."
+			},
 			"tanked_by": {
 				"label": "Tanked By",
 				"tooltip": "Determines which player in the raid this enemy will attack. If no player is assigned to the specified tank slot, this enemy will not attack."

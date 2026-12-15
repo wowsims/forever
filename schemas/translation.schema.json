@@ -4530,6 +4530,19 @@
 							"additionalProperties": false,
 							"required": ["label", "tooltip"]
 						},
+						"unit_class": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
 						"tanked_by": {
 							"type": "object",
 							"properties": {
@@ -4737,6 +4750,7 @@
 						"level",
 						"mob_type",
 						"creature_family",
+						"unit_class",
 						"tanked_by",
 						"swing_speed",
 						"dual_wield",

@@ -455,18 +455,27 @@ func init() {
 	// 3 times as much damage to Undead.
 	//
 	// Observed PPM in EV-0297, where Rain of Fire and Blizzard roll it for each enemy as they are cast.
-	// The drain moves mana from a target that has some to the wearer (EV-0297). The sim's targets carry none,
-	// so it is not simulated.
+	// The drain moves mana from a target that has some to the wearer as the bolt lands (EV-0297).
 	core.NewItemEffect(278229, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1307315)
 		soulrip := spelldata.MustFind(1307288)
 
 		damage := soulrip.DamageEffect()
+		drain := soulrip.FindEffect(dbcenums.E_POWER_DRAIN, 0, 0).Average()
+		manaMetrics := character.NewManaMetrics(core.ActionID{SpellID: soulrip.ID})
 		config := procSpellConfig(character, soulrip)
 		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 278229}, proto.VersusEffectKind_VersusEffectKindDamage, soulrip)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit))
+			result := spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
+			spell.DealCastResult(sim, result)
+			spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+				landed := result.Landed()
+				spell.DealDamage(sim, result)
+				if landed && character.HasManaBar() && target.CreatureMana {
+					character.AddMana(sim, drain, manaMetrics)
+				}
+			})
 		}
 		bolt := character.RegisterSpell(config)
 
