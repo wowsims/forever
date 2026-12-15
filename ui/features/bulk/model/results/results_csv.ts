@@ -18,6 +18,15 @@ import { rowIterations } from './tie_chains';
 
 export const BULK_RESULTS_CSV_FILE_NAME = 'wowsims-batch-results.csv';
 
+// The typed name with ".csv" added once; a blank name, or one that is only the extension, takes the default name.
+export const bulkResultsCsvFileName = (typed: string): string => {
+	const stem = typed
+		.trim()
+		.replace(/\.csv$/i, '')
+		.trim();
+	return stem ? `${stem}.csv` : BULK_RESULTS_CSV_FILE_NAME;
+};
+
 const COLUMNS = [
 	'encounter',
 	'duration',

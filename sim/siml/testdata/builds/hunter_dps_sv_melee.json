@@ -93,7 +93,7 @@
 			]
 		},
 		"consumables": {
-			"flaskId": 274274,
+			"flaskId": 274275,
 			"foodId": 250072,
 			"conjuredId": 12662,
 			"explosiveId": 18588,
@@ -115,7 +115,8 @@
 					"quiverBonus": "AncientSinewWrappedLamina",
 					"ammo": "ThoriumHeadedArrow",
 					"petType": "Raptor",
-					"petUptime": 1
+					"petUptime": 1,
+					"missedWeaves": 0.1
 				}
 			}
 		},
@@ -777,6 +778,8 @@
 				"parryHaste": true,
 				"canCrush": true
 			}
-		]
+		],
+		"areaTypes": ["AreaTypeForestGrassland", "AreaTypeMountainous"],
+		"zoneId": 16597
 	}
 }

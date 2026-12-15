@@ -120,7 +120,8 @@ limited:
 
 A target of unknown mob type is in no mask and is refused. A weapon swing checks no target. An item's or consumable's
 area damage built in `sim/common/shared` (`calcMultiTargetDamage`) deals nothing to the enemies of its area outside the
-mask. Stratholme Holy Water's 17291 burns only the Undead.
+mask. Stratholme Holy Water's 17291 burns only the Undead. An item's or enchant's damage proc rolls nothing on a
+target outside its damage spell's mask, as Demonslaying's Smite Demon 13907 does on anything but a Demon.
 
 `CastRequirement.NotUnderHigherRank` is set on a ranked spell whose only effect that does something is the periodic.
 The periodic is an effect with a tick period, and a dummy or script effect does not count. While a higher rank of the

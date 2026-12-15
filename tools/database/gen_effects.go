@@ -2552,9 +2552,10 @@ var itemAuraKinds = append([]dbcenums.EffectAuraType{
 }, spelldata.VersusStatAuras()...)
 
 // The auras an item's or an enchant's equip spell is emitted as an aura for, beside itemAuraKinds: a
-// damage shield kept up while it is worn. A proc's damage shield spell is left out: its proc flags state
-// when the shield deals damage, which the proc shapes would read as when it is applied.
-var equipAuraKinds = append(slices.Clone(itemAuraKinds), dbcenums.A_DAMAGE_SHIELD)
+// damage shield and the flat ranged damage taken, kept up while it is worn. A proc's damage shield spell is
+// left out: its proc flags state when the shield deals damage, which the proc shapes would read as when it
+// is applied.
+var equipAuraKinds = append(slices.Clone(itemAuraKinds), dbcenums.A_DAMAGE_SHIELD, dbcenums.A_MOD_RANGED_DAMAGE_TAKEN)
 
 func keepsAnEquipAura(row *spelldata.Spell) bool {
 	return row.FirstAura(equipAuraKinds...) != spelldata.NilEffect
@@ -2562,11 +2563,12 @@ func keepsAnEquipAura(row *spelldata.Spell) bool {
 
 // The auras an on-use alone is emitted as an aura for, beside equipAuraKinds: the spell modifiers, which
 // many equip spells state too (class necks, relics, PvP gloves) where the item aura shape is not wanted,
-// and the attack speed an on-use slows an enemy by.
+// the attack speed an on-use slows an enemy by and the healing taken it raises.
 var onUseAuraKinds = append(slices.Clone(equipAuraKinds),
 	dbcenums.A_ADD_FLAT_MODIFIER,
 	dbcenums.A_ADD_PCT_MODIFIER,
 	dbcenums.A_MOD_MELEE_RANGED_HASTE_2,
+	dbcenums.A_MOD_HEALING,
 )
 
 func appliesAnItemAura(s *spelldata.Spell) bool {
@@ -2722,10 +2724,6 @@ func routeEnchantSlot(slot dbc.EnchantProcSlot, instance *dbc.DBC) *ProcRouting 
 		routing.requireABuffDuration()
 	} else if shape != ShapeStats {
 		routing.as(shape, spellID)
-		if mask := spelldata.Find(spellID).TargetCreatureType; shape == ShapeDamage && mask != 0 {
-			routing.Unsupported = append(routing.Unsupported,
-				fmt.Sprintf("the damage spell hits %s (TargetCreatureType %d) only", creatureTypeNames(mask), mask))
-		}
 	} else {
 		routing.Unsupported = append(routing.Unsupported,
 			fmt.Sprintf("the enchant's effect entry resolves no stats from %d (%s)", applied, spellEffectKinds(instance, applied)))
@@ -2737,31 +2735,6 @@ func routeEnchantSlot(slot dbc.EnchantProcSlot, instance *dbc.DBC) *ProcRouting 
 	}
 
 	return routing
-}
-
-// The creatures a TargetCreatureType mask names by the bit 1 << (CreatureType - 1), each by its mob type
-// in the plural, or by its CreatureType id where it has no mob type. The damage proc does not read the
-// restriction.
-func creatureTypeNames(mask int32) string {
-	var names []string
-	for id := 1; id <= 32; id++ {
-		bit := int32(1) << (id - 1)
-		if mask&bit == 0 {
-			continue
-		}
-		mobTypes := spelldata.MobTypes(bit)
-		if len(mobTypes) == 0 {
-			names = append(names, fmt.Sprintf("creature type %d", id))
-			continue
-		}
-		name := strings.ToLower(strings.TrimPrefix(mobTypes[0].String(), "MobType"))
-		// Undead and dragonkin are their own plurals.
-		if mobTypes[0] != proto.MobType_MobTypeUndead && mobTypes[0] != proto.MobType_MobTypeDragonkin {
-			name += "s"
-		}
-		names = append(names, name)
-	}
-	return strings.Join(names, " and ")
 }
 
 func spellEffectKinds(instance *dbc.DBC, spellID int) string {

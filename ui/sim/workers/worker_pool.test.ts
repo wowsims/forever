@@ -1,4 +1,4 @@
-import { ComputeStatsRequest, ComputeStatsResult, ProgressMetrics, RaidSimRequest, RaidSimResult, SimOptions } from '@generated/proto/api';
+import { AbortRequest, ComputeStatsRequest, ComputeStatsResult, ProgressMetrics, RaidSimRequest, RaidSimResult, SimOptions } from '@generated/proto/api';
 import type { WorkerReceiveMessage, WorkerSendMessage } from '@worker/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,11 +6,13 @@ import type { SimSignals } from '../sim_signal_manager';
 import { noop } from '../utils/misc';
 import { WorkerPool } from './worker_pool';
 
-// A sim worker that is ready at once and answers every raid sim with its final result, or every request the
-// way `answer` says.
+// A sim worker that is ready at once, unless `readyAtOnce` is off, and answers every raid sim with its final result,
+// or every request the way `answer` says.
 class FakeWorker {
 	static instances: FakeWorker[] = [];
 	static answerRaidSims = true;
+	static readyAtOnce = true;
+	static wasm = true;
 	static answer: (message: WorkerReceiveMessage) => WorkerSendMessage | undefined = () => undefined;
 	readonly posted: WorkerReceiveMessage[] = [];
 	terminated = false;
@@ -22,7 +24,11 @@ class FakeWorker {
 
 	addEventListener(_type: 'message', listener: (event: { data: WorkerSendMessage }) => void) {
 		this.listener = listener;
-		queueMicrotask(() => listener({ data: { msg: 'ready', outputData: new Uint8Array([1]) } as WorkerSendMessage }));
+		if (FakeWorker.readyAtOnce) queueMicrotask(() => this.becomeReady());
+	}
+
+	becomeReady() {
+		this.listener({ data: { msg: 'ready', outputData: new Uint8Array([+FakeWorker.wasm]) } as WorkerSendMessage });
 	}
 
 	postMessage(message: WorkerReceiveMessage) {
@@ -51,6 +57,8 @@ const request = (requestId: string) => RaidSimRequest.create({ requestId, simOpt
 beforeEach(() => {
 	FakeWorker.instances = [];
 	FakeWorker.answerRaidSims = true;
+	FakeWorker.readyAtOnce = true;
+	FakeWorker.wasm = true;
 	FakeWorker.answer = () => undefined;
 	vi.stubGlobal('Worker', FakeWorker);
 });
@@ -118,5 +126,48 @@ describe('WorkerPool on a worker whose sim runtime has stopped', () => {
 
 		await expect(pool.computeStats(ComputeStatsRequest.create())).rejects.toThrow('stopped');
 		await expect(raidSim).rejects.toThrow('stopped before answering');
+	});
+});
+
+describe('WorkerPool.abortOnServer', () => {
+	const abortsAfter = async (wasm: boolean) => {
+		FakeWorker.wasm = wasm;
+		const fetch = vi.fn((_url: string, _init: RequestInit) => Promise.resolve(new Response()));
+		vi.stubGlobal('fetch', fetch);
+		const pool = new WorkerPool(1);
+		await pool.raidSimAsync(request('finished'), noop, signals);
+		FakeWorker.answerRaidSims = false;
+		void pool.raidSimAsync(request('running'), noop, signals);
+		await vi.waitFor(() => expect(raidSimsPosted()).toEqual([2]));
+
+		pool.abortOnServer();
+
+		return fetch.mock.calls;
+	};
+
+	it('sends the server an abort that outlives the page for each request still running', async () => {
+		const [[url, init], ...rest] = await abortsAfter(false);
+		expect([url, init.method, init.keepalive, rest]).toEqual(['/abortById', 'POST', true, []]);
+		expect(AbortRequest.fromBinary(init.body as Uint8Array).requestId).toBe('running');
+	});
+
+	it('sends nothing for a wasm run, which stops with its worker', async () => {
+		expect(await abortsAfter(true)).toEqual([]);
+	});
+
+	it('sends nothing for a request on a worker still loading, which has not reached the server', async () => {
+		FakeWorker.wasm = false;
+		FakeWorker.readyAtOnce = false;
+		const fetch = vi.fn((_url: string, _init: RequestInit) => Promise.resolve(new Response()));
+		vi.stubGlobal('fetch', fetch);
+		const pool = new WorkerPool(1);
+		const raidSim = pool.raidSimAsync(request('loading'), noop, signals);
+		await new Promise(resolve => setTimeout(resolve));
+
+		pool.abortOnServer();
+		FakeWorker.instances[0].becomeReady();
+
+		await raidSim;
+		expect(fetch).not.toHaveBeenCalled();
 	});
 });

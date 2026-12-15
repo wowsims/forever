@@ -86,3 +86,45 @@ func applyZoneAreas(zones map[int32]*proto.UIZone, members []areaGroupMember, ar
 		}
 	}
 }
+
+// Sets each zone's parent from the game files' AreaTable, when the parent is a zone too.
+func LoadZoneParents(db *WowDatabase, dbHelper *DBHelper) error {
+	parents, err := loadIDMap(dbHelper, `SELECT ID, ParentAreaID FROM AreaTable WHERE ParentAreaID != 0`, "area parents")
+	if err != nil {
+		return err
+	}
+	for id, zone := range db.Zones {
+		if _, listed := db.Zones[parents[id]]; listed {
+			zone.ParentZoneId = parents[id]
+		}
+	}
+	return nil
+}
+
+// Adds to each consumable's zone stats the zones that lie in one they name, since a zone's bonus holds anywhere inside
+// it. Runs after LoadZoneParents.
+func ExpandZoneStats(db *WowDatabase) {
+	for _, consumable := range db.Consumables {
+		for _, entry := range consumable.ZoneStats {
+			named := slices.Clone(entry.ZoneIds)
+			for id, zone := range db.Zones {
+				if slices.Contains(named, zone.ParentZoneId) && !slices.Contains(entry.ZoneIds, id) {
+					entry.ZoneIds = append(entry.ZoneIds, id)
+				}
+			}
+			slices.Sort(entry.ZoneIds)
+		}
+	}
+}
+
+// Sets each zone's instance type from the game files' Map table.
+func LoadZoneInstanceTypes(db *WowDatabase, dbHelper *DBHelper) error {
+	types, err := LoadAreaInstanceTypes(dbHelper)
+	if err != nil {
+		return err
+	}
+	for id, zone := range db.Zones {
+		zone.InstanceType = proto.InstanceType(types[id])
+	}
+	return nil
+}

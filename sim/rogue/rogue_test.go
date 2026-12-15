@@ -290,6 +290,7 @@ func newTankSim(t *testing.T, talents string) (*core.Simulation, *Rogue, []*core
 // Steps the sim until the rogue's GCD is ready.
 func waitForGCD(t *testing.T, sim *core.Simulation, rogue *Rogue) {
 	t.Helper()
+	sim.AddPendingAction(&core.PendingAction{NextActionAt: rogue.GCD.ReadyAt(), OnAction: func(*core.Simulation) {}})
 	for !rogue.GCD.IsReady(sim) {
 		if sim.Step() {
 			t.Fatal("the sim ended while the GCD was running")
@@ -297,13 +298,14 @@ func waitForGCD(t *testing.T, sim *core.Simulation, rogue *Rogue) {
 	}
 }
 
-// A trigger without TriggerImmediately runs its handler one batch window after the hit.
-func passBatchWindow(t *testing.T, sim *core.Simulation) {
+// Steps the sim strictly past d from now, so everything due by then has run.
+func stepPast(t *testing.T, sim *core.Simulation, d time.Duration) {
 	t.Helper()
-	until := sim.CurrentTime + core.SpellBatchWindow
+	until := sim.CurrentTime + d
+	sim.AddPendingAction(&core.PendingAction{NextActionAt: until + 1, OnAction: func(*core.Simulation) {}})
 	for sim.CurrentTime <= until {
 		if sim.Step() {
-			t.Fatal("the sim ended inside the batch window")
+			t.Fatalf("the sim ended before %v", until)
 		}
 	}
 }
@@ -338,7 +340,7 @@ func TestRiposteWindowOpensOnParriedSwings(t *testing.T) {
 			window := auraOf(t, rogue, riposteWindow.ID)
 
 			swingAt(sim, rogue, targets[0], c.outcome)
-			passBatchWindow(t, sim)
+			stepPast(t, sim, core.SpellBatchWindow)
 
 			if got := window.IsActive(); got != c.opens {
 				t.Errorf("the window is up: %v, want %v", got, c.opens)
@@ -410,7 +412,7 @@ func TestRiposteCastsOffTheGCDAndSpendsItsWindow(t *testing.T) {
 	window := auraOf(t, rogue, riposteWindow.ID)
 
 	swingAt(sim, rogue, targets[0], core.OutcomeParry)
-	passBatchWindow(t, sim)
+	stepPast(t, sim, core.SpellBatchWindow)
 
 	if !rogue.SinisterStrike.Cast(sim, targets[0]) {
 		t.Fatal("Sinister Strike did not cast")
@@ -459,18 +461,13 @@ func TestSetupAddsAPointOnTheCurrentTargetsDodgedSwings(t *testing.T) {
 				if c.swapAway {
 					rogue.CurrentTarget = targets[1]
 				}
-				passBatchWindow(t, sim)
+				stepPast(t, sim, core.SpellBatchWindow)
 				gained += rogue.ComboPoints(targets[0])
 				if got := rogue.ComboPoints(targets[1]); got != 0 {
 					t.Fatalf("%s holds %d combo points after a dodge of %s's swing, want 0", targets[1].Label, got, targets[c.fromIndex].Label)
 				}
 
-				until := sim.CurrentTime + icd
-				for sim.CurrentTime <= until {
-					if sim.Step() {
-						t.Fatal("the sim ended between two dodges")
-					}
-				}
+				stepPast(t, sim, icd)
 			}
 
 			if got := float64(gained) / float64(perProc*dodges); math.Abs(got-c.rate) > 0.12 {

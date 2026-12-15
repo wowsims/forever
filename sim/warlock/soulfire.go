@@ -15,7 +15,7 @@ func (warlock *Warlock) registerSoulfire() {
 
 	// Roll the damage and to hit, then land it after the travel time
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, soulFireHit.Average(), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, soulFireHit.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		spell.DealDamageAfterTravel(sim, result)
 	}
 

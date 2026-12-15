@@ -32,8 +32,9 @@ warrior.MakeProcTriggerAura(trigger)
 
 A spell that is a weapon proc aura also excludes the hits of spells flagged Suppress Weapon Procs.
 
-A spell can state the main-hand-only bit (word 1, `0x20`) and fire on every hit. If its rate then settles with no roll
-and no manager, `RequireDamageDealt` is cleared. So it hears a landed main-hand special that deals no damage (EV-0195).
+A melee spell that fires on every main-hand hit needs damage dealt, as other melee procs do. Iceblade Hacker, Warblade
+of Caer Darrow and Dreadfrost Saber miss a landed special that deals no damage, such as Sunder Armor or Execute's
+cast attack. Iceblade Hacker is counted (EV-0195, EV-0272), and the owner ruled the other two the same (2026-12-09).
 
 The trigger carries the class flags of the spell that procs as `ProcSpellClassFlags`. Those flags are
 what a `SPELLMOD_CHANCE_OF_SUCCESS` names. Its class mask reaches the proc auras and the poison spells
@@ -62,14 +63,14 @@ which scales the ICD a proc starts. Moonkin Form 24858 takes Omen of Clarity 168
 10 s to 5 s while the form is up. The length is read each time a proc starts the cooldown, so one
 already running keeps its length.
 
-|                     |                                                                                                                                                                               |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PPM(n)`            | a rate the game files do not carry. It clears the chance and binds a manager to the trigger's proc mask, so an option that narrows the mask has to come first                 |
-| `WeaponSpeedPPM(n)` | the same, on the main hand's speed as Seal of the Crusader leaves it: the seal's faster swings each carry 1/1.4 of the chance and haste leaves it alone. Vindication rolls it |
-| `Chance(f)`         | a rate the caller states outright, manager included                                                                                                                           |
-| `ChanceFrom(e)`     | the chance an effect states, for a `$mN` the generator could not resolve                                                                                                      |
-| `WeaponProc()`      | the listener of a chance-on-hit effect or combat enchant: every landed weapon hit, the weapon deciding which                                                                  |
-| `ItemProcChance(s)` | an item or enchant proc rolls the column where it contradicts the effect's chance (Uther's Light 8397)                                                                        |
+|                     |                                                                                                                                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PPM(n)`            | a rate the game files do not carry. It clears the chance and binds a manager to the trigger's proc mask, so an option that narrows the mask has to come first                                                   |
+| `WeaponSpeedPPM(n)` | the same, on the main hand's speed as Seal of the Crusader and Juju Flurry leave it: each faster swing has that much less of the chance (1/1.4 under the seal), and haste leaves it alone. Vindication rolls it |
+| `Chance(f)`         | a rate the caller states outright, manager included                                                                                                                                                             |
+| `ChanceFrom(e)`     | the chance an effect states, for a `$mN` the generator could not resolve                                                                                                                                        |
+| `WeaponProc()`      | the listener of a chance-on-hit effect or combat enchant: every landed weapon hit, the weapon deciding which                                                                                                    |
+| `ItemProcChance(s)` | an item or enchant proc rolls the column where it contradicts the effect's chance (Uther's Light 8397)                                                                                                          |
 
 If a trigger ends with neither a chance nor a manager, it panics and names the spell. A spell with
 no stated rate never means a listener that fires on every qualifying hit. A procs-per-minute rate with
@@ -243,7 +244,9 @@ Key it by item id and register it from `init` in `sim/common/forever`. Examples 
 bonus, a shield on the wearer and a stun cast beside the strike. Sul'thraze the Lasher 9372, Pendulum of Doom 9425,
 Flame Wrath 11809, Gahz'rilla Fang 9467 and The Chief's Enforcer 9477 each have such extras. The item stays generated,
 so the generator keeps listing its other effects no code simulates. A hand-written registration on the id would hide
-them, since it turns every generated effect of the item off. The variant's `ItemName` is the listener's name. In a test
+them, since it turns every generated effect of the item off. A stun that is an effect of the damage spell itself needs
+no extra. The generated spell stuns each enemy its hit lands on. A stun-immune enemy refuses the stun. It takes the
+damage unless the spell's mechanic is stun (EV-0088, EV-0279). The variant's `ItemName` is the listener's name. In a test
 run each roll label draws its own random stream. So renaming the `ItemName` moves the item's `AllItems` rows even where
 nothing else changed.
 

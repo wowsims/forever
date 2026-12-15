@@ -33,6 +33,54 @@ func TestBearShippedAplRuns(t *testing.T) {
 	}
 }
 
+func TestAdaptiveBearMaulsOnFirstSwing(t *testing.T) {
+	whiteSwing := core.ActionID{OtherID: proto.OtherAction_OtherActionAttack}.WithHand(proto.ItemSlot_ItemSlotMainHand)
+	maulSwing := core.ActionID{SpellID: spellMaul, Tag: 1}
+	for _, tc := range []struct {
+		name     string
+		distance float64
+		swap     bool
+	}{
+		{name: "melee"},
+		{name: "charge", distance: 25},
+		{name: "MCP then charge", distance: 25, swap: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := bearNakedRequest()
+			player := req.Raid.Parties[0].Players[0]
+			player.DistanceFromTarget = tc.distance
+			if tc.swap {
+				equipBearMcpSwap(player)
+			}
+			req.Encounter.Duration = 8
+			req.SimOptions.Debug = true
+			result := core.RunSim(req, nil, simsignals.CreateSignals())
+			if result.Error != nil {
+				t.Fatal(result.Error.Message)
+			}
+			if tc.swap && !strings.Contains(result.Logs, "[Bear (#1)] Item Swap to set Swap1") {
+				t.Fatal("the bear did not swap to MCP")
+			}
+			for _, line := range strings.Split(result.Logs, "\n") {
+				_, cast, ok := strings.Cut(line, "] [Bear (#1)] Casting ")
+				if !ok {
+					continue
+				}
+				if strings.HasPrefix(cast, whiteSwing.String()) {
+					t.Fatalf("first swing was a white attack: %s", line)
+				}
+				if strings.HasPrefix(cast, maulSwing.String()) {
+					if !strings.Contains(cast, "APL: prepull ") {
+						t.Fatalf("first Maul was not queued before combat: %s", line)
+					}
+					return
+				}
+			}
+			t.Fatal("the bear never swung")
+		})
+	}
+}
+
 // On a bleed-immune target the shipped rotation casts no Lacerate and Swipes in its place.
 func TestShippedAPLSwipesInPlaceOfLacerateOnABleedImmuneTarget(t *testing.T) {
 	for _, talents := range []string{DefaultTalents, HybridTalents} {
@@ -324,6 +372,18 @@ func selectedAdaptiveBearAPL() *proto.APLRotation {
 	return core.GetAplRotation("../../../ui/specs/druid/feralbear/apls", "adaptive").Rotation
 }
 
+func equipBearMcpSwap(p *proto.Player) {
+	p.EnableItemSwap = true
+	items := make([]*proto.ItemSpec, 17)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 9449, Enchant: 1896}
+	p.ItemSwap = &proto.ItemSwap{Items: items}
+	p.Consumables = googleProto.Clone(p.Consumables).(*proto.ConsumesSpec)
+	p.Consumables.SwapMhImbueId = 12643
+}
+
 func TestAdaptiveMcpReturnsToMainWeapon(t *testing.T) {
 	for _, selected := range []bool{false, true} {
 		req := bearRequest(selectedAdaptiveBearAPL(), 1)
@@ -332,16 +392,8 @@ func TestAdaptiveMcpReturnsToMainWeapon(t *testing.T) {
 		p := req.Raid.Parties[0].Players[0]
 		p.DistanceFromTarget = 25
 		mainID := p.Equipment.Items[proto.ItemSlot_ItemSlotMainHand].Id
-		p.EnableItemSwap = selected
 		if selected {
-			items := make([]*proto.ItemSpec, 17)
-			for i := range items {
-				items[i] = &proto.ItemSpec{}
-			}
-			items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 9449, Enchant: 1896}
-			p.ItemSwap = &proto.ItemSwap{Items: items}
-			p.Consumables = googleProto.Clone(p.Consumables).(*proto.ConsumesSpec)
-			p.Consumables.SwapMhImbueId = 12643
+			equipBearMcpSwap(p)
 		}
 		sim := core.NewSim(req, simsignals.CreateSignals())
 		for range 2 {

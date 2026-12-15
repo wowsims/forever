@@ -49,7 +49,7 @@ user:
 | `energize`          | restores a resource (Major Mana Potion 13444: 17531)                   |
 | `stat aura`         | applies an aura the parser attaches (Flask of the Titans 13510: 17626) |
 | `percent stat`      | multiplies a stat; none routes there in the game files                 |
-| `temporary enchant` | enchants a weapon (Brilliant Wizard Oil 20749: enchant 2628)           |
+| `temporary enchant` | enchants a weapon (Wizard Oil 20750: enchant 2627)                     |
 | `absorb`            | shields the user (Greater Fire Protection Potion 13457: 17543)         |
 
 A consumable is unsupported, with a reason, in these cases:
@@ -143,7 +143,7 @@ from the pull. It uses the item on its cooldown otherwise.
 
 Every builder reads an item's cooldowns the same way (`consumableCooldownsOf`). It takes the item row's own
 cooldown and the category it shares. Where the item row states -1 or no category, it takes the spell row's.
-`consumableCast` puts them on the spell a builder registers. A stat consumable that is up from the pull
+`ConsumableCast` puts them on the spell a builder registers. A stat consumable that is up from the pull
 registers no spell and no cooldown. Which consumables stack is their
 [exclusive group](#exclusive-groups), and for the elixirs and scrolls which stats they grant.
 
@@ -160,6 +160,9 @@ equip spell is already the enchant's spell damage, and is not named. Elemental S
 2506 names 22755, 2% crit (`A_MOD_WEAPON_CRIT_PERCENT`) on the melee weapons its mask 42483 names. The
 generated entry parses it once per stoned hand with `spelldata.OnHand`, so the crit reaches only the attacks of
 the hand carrying the stone. `consumables_gift_of_arthas.go` registers Gift of Arthas 9088.
+`consumables_juju_flurry.go` registers Juju Flurry 12450. Its 16322 applies `A_MOD_ATTACKSPEED`, the aura of Seal of
+the Crusader, which the stat builder would read as plain attack speed. By hand it speeds the melee swings up and lowers
+the weapon damage of swings and strikes by the same factor (`AttachMultiplyWeaponSpeed`).
 `consumables_dragonbreath_chili.go` registers Dragonbreath Chili 12217, whose 15852 rolls on melee hits and casts
 15851's fire damage.
 
@@ -236,12 +239,11 @@ An entry's `Group` is one of these:
 ```go
 var ConsumableExclusiveGroups = []ConsumableGroup{
 	{Group: ConsumableGroupKey{Key: "Zanza", Name: "Zanza"}, Items: []int32{
-		8410,  // R.O.I.D.S.
-		8411,  // Lung Juice Cocktail
-		8412,  // Ground Scorpok Assay
-		8423,  // Cerebral Cortex Compound
-		8424,  // Gizzard Gum
-		20079, // Spirit of Zanza
+		8410, // R.O.I.D.S.
+		8411, // Lung Juice Cocktail
+		8412, // Ground Scorpok Assay
+		8423, // Cerebral Cortex Compound
+		8424, // Gizzard Gum
 	}},
 	{Group: ConsumableGroupKey{Key: "Rum", Name: "Rum"}, Items: []int32{
 		17048, // Rumsey Rum
@@ -298,6 +300,9 @@ list and which reaches melee and ranged attacks alone. So their db.json `pseudoS
 - `A_MOD_WEAPON_CRIT_PERCENT` lists melee and ranged crit.
 - `A_MOD_SPELL_CRIT_CHANCE` lists spell crit (Scroll of Arcane Power I 211957, 1%).
 
+`A_MOD_ATTACKSPEED` lists melee haste (Juju Flurry 12450, 3%). The listing leaves out the weapon damage the aura
+costs, so the pickers' EP order puts Juju Flurry above its worth.
+
 `A_MOD_CRIT_PCT` reaches every channel, so it lists melee, ranged and spell crit alike. Elixir of the Mongoose
 13452 and the 250337/250338/250348/250351 elixirs each carry 2, listed as 2 `PseudoStatMeleeCritPercent`, 2
 `PseudoStatRangedCritPercent` and 2 `PseudoStatSpellCritPercent`.
@@ -350,6 +355,9 @@ func init() {
 			aura := character.GetOrRegisterAura(config)
 
 			spelldata.ParseEffects(character, aura, row, spelldata.Effects(1))
+			if !slices.Contains(NaturalFlaskZones, character.Env.Encounter.ZoneID) {
+				return
+			}
 			bonus, err := NaturalFlaskZoneBonusOf(row, row.EffectN(2).Average())
 			if err != nil {
 				panic(err)
@@ -367,7 +375,8 @@ func init() {
 ```
 
 The Stamina is the parser's, from the first effect. `NaturalFlaskZoneBonusOf` reads the dummy's amount
-as the later auras name it, as though every fight is in those zones. `A_MOD_EXPERTISE` takes it as
+as the later auras name it, and the flask grants it while the encounter's zone is one of `NaturalFlaskZones`. An
+encounter with no zone has no bonus. `A_MOD_EXPERTISE` takes it as
 `stats.ExpertisePercent`, since the text reads "5% reduced chance to be dodged or parried". A
 hand-written effect for an id a builder does register takes that registration's place.
 Deleting the hand-written one hands the id back to the rows.
@@ -381,11 +390,10 @@ flask's `zone_stats` (`zoneStats` in db.json). It lists it at the rating one per
 - Precision: 50 expertise rating at `core.ExpertiseRatingPerExpertisePercent` (10).
 - Swiftness: 50 haste rating.
 
-The zones are those of `naturalFlaskZones`: Mount Hyjal 616 and Hyjal Summit 3606, which only the tooltip names.
-The Barrow Deeps has no AreaTable row. The pickers count those stats toward a flask's EP in every fight, as the
+The zones are those of `NaturalFlaskZones`: Mount Hyjal 616, Hyjal Summit 16597 and The Barrow Deeps 16871, which only
+the tooltip names. The pickers count those stats toward a flask's EP while the encounter is in one of the zones, as the
 sim applies them. One rating feeds the physical and the spell percent alike, so a flask
-that grants both lists the rating once. The sim reads the rows, not those stats, and applies the bonus
-in every fight.
+that grants both lists the rating once. The sim reads the rows, not those stats.
 
 ## Adding a consumable the rows do not support
 
@@ -484,9 +492,14 @@ An ungrouped consumable with a `holiday` goes into the Holiday row. A consumable
 [exclusive group](#exclusive-groups) goes into its group's picker instead (`makeConsumableGroupInput`). That
 picker writes at most one of the group's ids, into `elixir_ids` for an elixir and into `extra_ids` for anything
 else. It reads its pick from either list. A toggle (`makeIdListInput`) picks into `extra_ids` and reads the elixir
-ids as well. So a saved setting with Juju Might among the elixir ids loads as picked. Juju Power, Juju Might and
-Bogling Root, ungrouped, are toggles in the Miscellaneous row's Offensive menu. The pickers are labelled with
+ids as well. So a saved setting with Bogling Root among the elixir ids loads as picked. The pickers are labelled with
 `group_name`.
+
+Juju Power 12451 and Juju Might 12460 are offered in the first elixir picker whose shared stat they grant
+(`groupGrantingTheSame`): Juju Power in the Strength picker and Juju Might in the Attack Power picker. So each is one
+pick with that group's elixirs in the settings. The sim keeps no such group, so a saved setting with both still sims
+both, each stat at the strongest amount. Juju Flurry and Bogling Root, ungrouped, are toggles in the Miscellaneous
+row's Offensive menu.
 
 A group holding an elixir goes into the Flask & Elixirs row after the flask. The groups follow the order the
 spec's character stats panel shows the stat every consumable of the group grants. That order is `inDisplayOrder`,
@@ -588,7 +601,8 @@ A picker offers a consumable when all of these hold (`offeredTo` in
 - the class, profession and race the game files allow it (`consumableAllowed`: `class_allowlist`,
   `required_profession` at `req_prof_rank`, `race_allowlist`, the last read from
   `ItemSparse.AllowableRace` by the generator).
-- its required level reaches the filter's minimum for its type.
+- its required level reaches the filter's minimum for its type, or the spec's `consumablesAtAnyLevel` names it. Both
+  shaman DPS specs name Elixir of Fire Power 6373, the only fire damage elixir, whose level is below the default minimum.
 - it does something for the stats the consumables stat filter shows (`isConsumableRelevant`). It grants one of
   them or a percent among them, or it restores a resource they use. A consumable that grants none of these counts
   when it has an effect of another kind (damage, an absorb, a weapon enchant). A stat it grants only against some mob
@@ -606,11 +620,14 @@ and the rums start shown. The potions and conjured items a sim request lists
 kept, below the minimum level or with its stats hidden. The player can then see and clear it.
 
 Each picker and each row of toggles orders its consumables by EP at the player's weights, highest first
-(`orderedByEp`). The EP counts their stats and percents. A mob type stat counts only while the encounter's first target
-is of one of its mob types. A zone stat counts in every fight, as the sim takes every fight to be in the Natural
-flasks' zones. A consumable that grants nothing countable there (a proc, a restore, damage, a
-stat against other mob types) comes after every one that does. Ties go by required level, highest
-first, then by name.
+(`orderedByEp`). The EP counts their stats and percents. A mob type stat counts only while the encounter's first
+target is of one of its mob types. A zone stat counts only while the encounter is in one of its zones. A consumable
+that grants nothing countable there (a proc, a restore, damage, a stat against other mob types or in other zones)
+comes after every one that does. Ties go by required level, highest first, then by name.
+
+A group's picker orders by the stats and percents all its consumables grant before their EP (`sharedAmountOf`). In
+the Strength picker, Juju Power's 30 Strength goes above Elixir of Ferocity's 18 Strength and 18 Agility at any
+weights. Elixir of Ferocity and Elixir of Brute Force tie on their 18 Strength, and their EP orders them.
 
 `Player.getConsumes(true)` sends the potions and conjured items relevant to the spec's own stats as
 the spec's lists, whatever the filter shows (`relevantConsumableIds`). Of the ranks of one name that

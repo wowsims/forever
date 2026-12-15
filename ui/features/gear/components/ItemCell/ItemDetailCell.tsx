@@ -1,17 +1,18 @@
 import type { ItemSlot } from '@generated/proto/common';
 import { translateProtoStatName, translateSlotName } from '@i18n/localization';
 import { useActionId } from '@sim/hooks/useActionId';
-import type { WowheadDatasetProps } from '@sim/hooks/useWowheadDataset';
 import type { EquippedItem } from '@sim/proto/equipped_item';
+import type { TooltipAttributes } from '@sim/proto/tooltips';
+import { GameAnchor } from '@ui-kit/GameAnchor';
+import { GameIcon } from '@ui-kit/GameIcon';
 import { ItemCell, ItemCellIcon, type ItemCellProps } from '@ui-kit/ItemCell';
 import { itemQualityClassName } from '@ui-kit/utils/css';
-import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
 import type { ClassValue } from 'clsx';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 
-import { useEquippedItemWowheadDataset } from '../../hooks/useEquippedItemWowheadDataset';
+import { useEquippedItemTooltip } from '../../hooks/useEquippedItemTooltip';
 import { MISSING_RANDOM_SUFFIX_WARNING } from '../../item_notices';
 import { getEmptySlotIconUrl } from '../../model/empty_slot_icons';
 import { SelectorModalTabs } from '../../types';
@@ -25,7 +26,7 @@ export interface EquippedItemIconProps {
 	item: EquippedItem | null;
 	iconUrl: string;
 	href: string;
-	wowhead?: WowheadDatasetProps;
+	tooltip?: TooltipAttributes;
 	onOpen?: () => void;
 	/** Names an icon drawn without the item's name beside it. */
 	label?: string;
@@ -34,16 +35,16 @@ export interface EquippedItemIconProps {
 }
 
 /** One equipped item's framed icon with its item level, or the slot's empty art when it holds nothing. */
-export const EquippedItemIcon = ({ slot, item, iconUrl, href, wowhead, onOpen, label, className }: EquippedItemIconProps) => (
+export const EquippedItemIcon = ({ slot, item, iconUrl, href, tooltip, onOpen, label, className }: EquippedItemIconProps) => (
 	<ItemCellIcon ilvl={item ? item.ilvl.toString() : null}>
-		<WowheadAnchor
+		<GameIcon
 			className={clsx('ui-item-picker-icon', className)}
 			testId="item-picker-icon"
-			aria-label={label}
+			label={label}
 			href={href || undefined}
 			onActivate={onOpen}
-			style={{ backgroundImage: `url('${(item && iconUrl) || getEmptySlotIconUrl(slot)}')` }}
-			{...wowhead}
+			iconUrl={(item && iconUrl) || getEmptySlotIconUrl(slot)}
+			tooltip={tooltip}
 		/>
 	</ItemCellIcon>
 );
@@ -54,8 +55,8 @@ export interface ItemDetailCellViewProps extends Pick<ItemCellProps, 'border' | 
 	item: EquippedItem | null;
 	iconUrl: string;
 	href: string;
-	/** The equipped item's wowhead tooltip, on the icon and the name. */
-	wowhead?: WowheadDatasetProps;
+	/** The equipped item's tooltip, on the icon and the name. */
+	tooltip?: TooltipAttributes;
 	/** Where the name and labels sit against the icon, where `end` is the gear picker's right column. */
 	align?: 'start' | 'end';
 	className?: ClassValue;
@@ -83,7 +84,7 @@ export const ItemDetailCellView = ({
 	item,
 	iconUrl,
 	href,
-	wowhead,
+	tooltip,
 	align = 'start',
 	border,
 	padding,
@@ -110,18 +111,18 @@ export const ItemDetailCellView = ({
 				item={item}
 				iconUrl={iconUrl}
 				href={href}
-				wowhead={wowhead}
+				tooltip={tooltip}
 				onOpen={onOpen && (() => onOpen(SelectorModalTabs.Items))}
 			/>
 		}
 		name={
 			<>
-				<WowheadAnchor
+				<GameAnchor
 					className={clsx('ui-item-picker-name-container', itemQualityClassName(item?.item.quality))}
 					testId="item-picker-name-container"
 					href={href || undefined}
 					onActivate={onOpen && (() => onOpen(SelectorModalTabs.Items))}
-					{...wowhead}>
+					{...tooltip}>
 					{item ? (
 						<>
 							<span className="ui-item-picker-name tracking-normal" data-testid="item-picker-name">
@@ -133,7 +134,7 @@ export const ItemDetailCellView = ({
 					) : (
 						translateSlotName(slot)
 					)}
-				</WowheadAnchor>
+				</GameAnchor>
 				{notice}
 			</>
 		}
@@ -156,22 +157,22 @@ export const ItemDetailCellView = ({
 	/>
 );
 
-export type ItemDetailCellProps = Omit<ItemDetailCellViewProps, 'iconUrl' | 'href' | 'wowhead' | 'notice' | 'enchantNotice'>;
+export type ItemDetailCellProps = Omit<ItemDetailCellViewProps, 'iconUrl' | 'href' | 'tooltip' | 'notice' | 'enchantNotice'>;
 
-/** Resolves the equipped item's icon, link, wowhead tooltip and notices for `ItemDetailCellView`. */
+/** Resolves the equipped item's icon, link, tooltip and notices for `ItemDetailCellView`. */
 export const ItemDetailCell = (props: ItemDetailCellProps) => {
 	const { item } = props;
 
 	const actionId = useMemo(() => item?.asActionId(), [item]);
 	const { iconUrl, href } = useActionId(actionId);
-	const wowhead = useEquippedItemWowheadDataset(item);
+	const tooltip = useEquippedItemTooltip(item);
 
 	return (
 		<ItemDetailCellView
 			{...props}
 			iconUrl={iconUrl}
 			href={href}
-			wowhead={wowhead}
+			tooltip={tooltip}
 			notice={
 				!!item && (
 					<ItemNoticeIcon

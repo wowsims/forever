@@ -91,7 +91,7 @@ var DefaultConsumables = &proto.ConsumesSpec{
 	OffensivePotId: 250943, // Major Frenzy Potion
 	FoodId:         20452,  // Smoked Desert Dumplings
 	ExplosiveId:    260814, // SAF-T Clever Dynamite
-	MhImbueId:      3241,   // Heavy Weightstone
+	MhImbueId:      12643,  // Dense Weightstone
 	ConjuredId:     9421,   // Major Healthstone
 	// Elixir of the Mongoose, Gift of Arthas, Elixir of Greater Fortitude, Elixir of Greater Defense
 	ElixirIds: []int32{13452, 9088, 250335, 13445},

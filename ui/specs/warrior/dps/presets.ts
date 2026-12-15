@@ -107,9 +107,10 @@ export const PreBiSArmsGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSArmsGe
 
 // The Battle Stance build: Rend keeps Bloodthrill's Overpower procs coming, and Spearing Strike fills the
 // global cooldowns Mortal Strike and Slam leave.
-export const ArmsTalents = PresetUtils.makePresetTalents('Arms', SavedTalents.create({ talentsString: '30303213132215201-55050000002-2' }));
+export const ArmsTalents = PresetUtils.makePresetTalents('Arms', SavedTalents.create({ talentsString: '30303213132215201-05050005012-1' }));
 
-// Measured on the Pre-BiS Arms gear and talents with Stance Dance on. The gear sits at the 8% hit cap. Hit is its value
+// Measured on the Pre-BiS Arms gear with Stance Dance on, and with Arms talents that take Booming Voice and two
+// Improved Bloodrage points in place of Enrage and Reckless Swings. The gear sits at the 8% hit cap. Hit is its value
 // below it.
 export const PreBiSArmsEpWeights = PresetUtils.makePresetEpWeights(
 	'Pre-BiS - Arms',
@@ -212,6 +213,7 @@ export const DefaultOptions = WarriorOptions.create({
 });
 
 export const DefaultConsumables = ConsumesSpec.create({
+	flaskId: Consumables.FlaskOfNaturalAggression.id,
 	foodId: Consumables.SmokedDesertDumplings.id,
 	// A dynamite states no stun, so a level 63 boss does not shrug it off the way it does the EZ-Thro Dark Bomb.
 	explosiveId: Consumables.SAFTCleverDynamite.id,

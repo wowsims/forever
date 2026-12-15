@@ -12,9 +12,11 @@ var serpentStingBookRank = spellData.SerpentSting.BookRank()
 // Attack power share in EV-0068.
 const serpentStingTickAPShare = 0.05
 
+// Every rank, for downranking.
 func (hunter *Hunter) registerSerpentSting() {
-	hunter.registerSerpentStingRank(serpentStingTrainerRank)
-	hunter.registerSerpentStingRank(serpentStingBookRank)
+	spellData.SerpentSting.Each(func(_ int32, rank *spelldata.Spell) {
+		hunter.registerSerpentStingRank(rank)
+	})
 }
 
 func (hunter *Hunter) registerSerpentStingRank(rank *spelldata.Spell) {

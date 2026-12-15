@@ -16,9 +16,7 @@ func parsedSetBonus(id int32) core.ApplySetBonus {
 	}
 }
 
-// The six slots of a Conviction set and of a PvP set. A Conviction ItemSet row lists six pieces the
-// game files do not ship. The shoulders, hands, legs and feet ship under other ids, and no head or
-// chest piece ships.
+// The six slots of a Conviction set and of a PvP set.
 var sixPieceSetSlots = []proto.ItemSlot{
 	proto.ItemSlot_ItemSlotHead,
 	proto.ItemSlot_ItemSlotShoulder,
@@ -152,11 +150,13 @@ var ItemSetRaimentsOfConviction = core.NewItemSet(core.ItemSet{
 	Slots: sixPieceSetSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: parsedSetBonus(1300955), // Improves your chance to hit by 1%.
-		4: func(_ core.Agent, setBonusAura *core.Aura) {
+		4: func(agent core.Agent, setBonusAura *core.Aura) {
 			// Increases damage done by your spells and effects by up to 21 when fighting Undead.
 			shared.AttachSpellDamageVersus(setBonusAura, convictionUndeadDamage).ExposeToAPL(convictionUndeadDamage.ID)
+			// Increases damage and healing done by magical spells and effects by up to 14.
+			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, spelldata.MustFind(1335846))
 		},
-		5: parsedSetBonus(1301706), // Reduces the cooldown of your Devouring Plague spell by 60 sec.
+		5: parsedSetBonus(1301706), // Reduces the cooldown of your Shadow Word: Death spell by 3 sec.
 	},
 })
 

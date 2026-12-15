@@ -213,8 +213,8 @@ func applyAreaBonuses(rows []storeSpell, list []overrides.AreaBonus) error {
 			return fmt.Errorf("spell %d carries two area bonuses", b.SpellID)
 		}
 		seen[b.SpellID] = true
-		if len(b.Groups) == 0 || b.Multiplier <= 0 || b.DurationMultiplier <= 0 {
-			return fmt.Errorf("the area bonus of spell %d names no area group or a factor of zero", b.SpellID)
+		if len(b.Areas) == 0 || b.Multiplier <= 0 || b.DurationMultiplier <= 0 {
+			return fmt.Errorf("the area bonus of spell %d names no area or a factor of zero", b.SpellID)
 		}
 
 		row, ok := byID[b.SpellID]
@@ -225,11 +225,13 @@ func applyAreaBonuses(rows []storeSpell, list []overrides.AreaBonus) error {
 			return fmt.Errorf("spell %d now states area group %d itself, so its hand-supplied area bonus is stale",
 				b.SpellID, row.RequiredAreas)
 		}
-		row.AreaBonusGroups = b.Groups
+		for _, areaType := range b.Areas {
+			row.AreaBonusTypes = append(row.AreaBonusTypes, int32(areaType))
+		}
 		row.AreaMultiplier, row.AreaDurationMultiplier = b.Multiplier, b.DurationMultiplier
 		row.overrideNotes = append(row.overrideNotes,
 			fmt.Sprintf("override: AreaBonus x%s (duration x%s) in %v -- %s",
-				num(b.Multiplier), num(b.DurationMultiplier), b.Groups, b.Reason))
+				num(b.Multiplier), num(b.DurationMultiplier), b.Areas, b.Reason))
 	}
 	return nil
 }

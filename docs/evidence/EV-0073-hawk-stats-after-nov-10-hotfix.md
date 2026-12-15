@@ -1,6 +1,6 @@
 # EV-0073: Summon Hawk health, attack power and swing
 
-- Claim: a hawk takes 80% of the owner's attack power as the log shows it, the ranged attack power plus 14 a point of the main hand's dps, and its swing before armor at level 60 is 0.153 of the creature dps over 2.5 s plus 2.5/112 of its attack power.
+- Claim: a hawk takes 80% of the owner's attack power as the log shows it, the ranged attack power plus 14 a point of the main hand's dps, and its swing before armor at level 60 is 0.125 of the creature dps (ExpectedStat, 72.54 at level 60) over 2.5 s plus 2.5/112 of its attack power.
 - Sources: three combat logs of one level 48 hunter taken after the 2026-11-10 hotfix (naked; geared; geared with Aspect of the Hawk), 357 swings in all; report codes not recorded
 - Game build: not recorded
 - Date: after 2026-11-10
@@ -140,7 +140,7 @@ The count is EV-0134 §Method.
 
 Take normal hits of the hawks, not blocked, before armor, as in §Hawk swing. Give each the attack power on its swing's
 cast event. Count only hits from 18:52:30 UTC on, except in the first row. Divide the mean hit by the line to get the
-ratio. The line is 0.153 of the creature dps over 2.5 s, 23.1, plus 2.5/112 of the attack power.
+ratio. The line is 23.1 plus 2.5/112 of the attack power.
 
 | Report                          | Normal hits | Hawk attack power, mean | Hit before armor, mean | 2nd to 98th percentile | Over the line |
 | ------------------------------- | ----------- | ----------------------- | ---------------------- | ---------------------- | ------------- |
@@ -150,7 +150,8 @@ ratio. The line is 0.153 of the creature dps over 2.5 s, 23.1, plus 2.5/112 of t
 | P9h3mRgdW7TNnHcF                | 238         | 1620                    | 58.9                   | 54 to 63               | 0.994         |
 | y41acAtRrmbTpCM6                | 316         | 1258                    | 49.6                   | 46 to 54               | 0.969         |
 
-Over the 1,421 hits from 18:52:30 on, the hit less 2.5/112 of the attack power is 0.150 of the creature dps over 2.5 s.
+Over the 1,421 hits from 18:52:30 on, the hit less 2.5/112 of the attack power is 22.7, 0.125 of the level 60 creature dps
+(72.54) over 2.5 s.
 The 2nd to 98th percentile is 0.121 to 0.179. That is the roll of §Hawk swing. A free fit over the same hits gives
 17.5 + 0.0256 a point of attack power. Its slope rests on the one report at 1,258 attack power, as the others sit at
 1,529 to 1,859. The hawk's attack power is 0.800 of the owner's logged attack power (median over TVX4xyNm6HBMJcn1's 726

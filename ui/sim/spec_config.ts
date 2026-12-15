@@ -97,11 +97,15 @@ export interface IndividualSimUIConfig<SpecType extends Spec> extends PlayerConf
 	knownIssues?: Array<ReactNode>;
 	warnings?: Array<(simUI: IndividualSimHost<SpecType>) => SimWarning>;
 	consumableStats?: Array<Stat>;
+	// Consumables the pickers offer below the minimum level, by item id.
+	consumablesAtAnyLevel?: ReadonlyArray<number>;
 	epStats: Array<Stat>;
 	epPseudoStats?: Array<PseudoStat>;
 	epReferenceStat: Stat;
 	// Reference stat for tank specs' EP. Without one, StatArmor.
 	tankRefStat?: Stat;
+	// Reference stat for the DPS and TPS EP. Without one, epReferenceStat.
+	dpsRefStat?: Stat;
 	// Per-spec override for the default EP ratios. It must be exactly Player.numEpRatios long.
 	epRatios?: Array<number>;
 	displayStats: Array<UnitStat>;

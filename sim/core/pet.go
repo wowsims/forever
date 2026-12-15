@@ -84,6 +84,9 @@ type Pet struct {
 
 	isReset bool
 
+	// Counts the summons, so a delayed inheritance queued before a dismissal skips the pet summoned after it.
+	summons int
+
 	// Some pets expire after a certain duration. This is the pending action that disables
 	// the pet on expiration.
 	timeoutAction *PendingAction
@@ -286,6 +289,7 @@ func (pet *Pet) Enable(sim *Simulation, petAgent PetAgent) {
 		pet.reset(sim, petAgent)
 	}
 
+	pet.summons++
 	if pet.isDynamic {
 		pet.enableDynamicStats(sim)
 	} else {
@@ -293,7 +297,7 @@ func (pet *Pet) Enable(sim *Simulation, petAgent PetAgent) {
 	}
 	//reset current mana after applying stats
 	pet.manaBar.reset()
-	pet.manaBar.lastManaTick = sim.CurrentTime
+	pet.manaBar.regenCreditedUntil = sim.CurrentTime // The regen starts over at the summon.
 
 	//reset current health after applying stats
 	pet.healthBar.reset(sim)
@@ -395,7 +399,7 @@ func (pet *Pet) enableDynamicMeleeSpeed(sim *Simulation) {
 		pet.MultiplyMeleeSpeed(sim, ownerSpeedMultiplier)
 	}
 
-	pet.dynamicMeleeSpeedInheritance(sim, pet.Owner.PseudoStats.MeleeSpeedMultiplier)
+	pet.dynamicMeleeSpeedInheritance(sim, pet.Owner.PseudoStats.MeleeSpeedMultiplier/pet.Owner.PseudoStats.WeaponSpeedMultiplier)
 	pet.dynamicMeleeSpeedInheritance(sim, pet.Owner.PseudoStats.AttackSpeedMultiplier)
 	pet.Owner.DynamicMeleeSpeedPets = append(pet.Owner.DynamicMeleeSpeedPets, pet)
 }
@@ -495,6 +499,7 @@ func (pet *Pet) Disable(sim *Simulation) {
 		return
 	}
 
+	pet.manaBar.creditManaTicks()
 	if pet.isDynamic {
 		pet.resetDynamicStats(sim)
 	} else {
@@ -566,8 +571,9 @@ func (env *Environment) TriggerDelayedPetInheritance(sim *Simulation, dynamicPet
 		pa.NextActionAt = nextHeartbeat
 		pa.Priority = ActionPriorityDOT
 
+		summons := pet.summons
 		pa.OnAction = func(sim *Simulation) {
-			if pet.enabled {
+			if pet.enabled && pet.summons == summons {
 				inheritanceFunc(sim, pet)
 			}
 		}

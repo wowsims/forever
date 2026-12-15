@@ -151,7 +151,7 @@ func TestCombineDedupsOnFullRecordIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Identical record: dropped.
+	// Identical record: held once, at the later file's position.
 	same, _ := parseHotfix(xfthFile(9, 1, rec(1, []byte{1})))
 	base.Combine(same)
 	if len(base.records) != 1 {
@@ -285,6 +285,50 @@ func TestApplyHotfixesCarryGuard(t *testing.T) {
 		if applied || skipped != c.wantSkipped {
 			t.Errorf("table %#x: applied %v, skipped %v, want false, %v", c.hash, applied, skipped, c.wantSkipped)
 		}
+	}
+}
+
+func TestApplyHotfixesLaterOfServerAndSyntheticRecordWins(t *testing.T) {
+	const synthetic = 0x01000005
+	r, err := parseHotfix(xfthFile(9, 70630,
+		xfthEntry(synthetic, 0x1, 1, 1, []byte{1}),
+		xfthEntry(114977, 0x1, 1, 0, nil),
+		xfthEntry(114977, 0x1, 2, 0, nil),
+		xfthEntry(synthetic, 0x1, 2, 1, []byte{1}),
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded := &Decoded{}
+	if _, _, err := r.ApplyHotfixes(&Table{TableHash: 0x1}, dbd.DBDefinition{}, dbd.VersionDefinitions{}, 70630, decoded); err != nil {
+		t.Fatal(err)
+	}
+	if len(decoded.Rows) != 1 || decoded.Rows[0].ID != 2 {
+		t.Errorf("rows %v, want row 2 alone: row 1's server push delete follows its synthetic add, row 2's synthetic add follows its delete", decoded.Rows)
+	}
+}
+
+func TestApplyHotfixesLaterFileDecidesOrder(t *testing.T) {
+	const synthetic = 0x01000005
+	first, err := parseHotfix(xfthFile(9, 70630, xfthEntry(2, 0x1, 1, 0, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	last, err := parseHotfix(xfthFile(9, 70630,
+		xfthEntry(1, 0x1, 1, 1, []byte{1}),
+		xfthEntry(synthetic, 0x1, 1, 1, []byte{1}),
+		xfthEntry(2, 0x1, 1, 0, nil),
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+	first.Combine(last)
+	decoded := &Decoded{}
+	if _, _, err := first.ApplyHotfixes(&Table{TableHash: 0x1}, dbd.DBDefinition{}, dbd.VersionDefinitions{}, 70630, decoded); err != nil {
+		t.Fatal(err)
+	}
+	if len(decoded.Rows) != 0 {
+		t.Errorf("rows %v, want none: in the later file the server push delete follows the synthetic add", decoded.Rows)
 	}
 }
 

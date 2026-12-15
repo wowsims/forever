@@ -511,7 +511,7 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 	[
 		9492, // Electromagnetic Gigaflux Reactivator
 		[
-			"Channels a bolt of lightning and hurls it towards all enemies in front of the caster causing 162 Nature damage. The caster is then surrounded by a barrier of electricity for 5min.", // 11826 - https://www.wowhead.com/forever/spell=11826
+			"Channels a bolt of lightning and hurls it towards all enemies in front of the caster causing 199 Nature damage. The caster is then surrounded by a barrier of electricity for 5min.", // 11826 - https://www.wowhead.com/forever/spell=11826
 		]
 	],
 	[
@@ -548,12 +548,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		10588, // Goblin Rocket Helmet
 		[
 			"Charge an enemy, knocking it silly for 30 seconds. Also knocks you down, stunning you for a short period of time. Any damage caused will revive the target.", // 22641 - https://www.wowhead.com/forever/spell=22641
-		]
-	],
-	[
-		10628, // Deathblow
-		[
-			"Delivers a fatal wound for 159 Physical damage. Deals 75% increased damage to targets below 25% health.", // 1300185 - https://www.wowhead.com/forever/spell=1300185
 		]
 	],
 	[
@@ -731,13 +725,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		13382, // Cannonball Runner
-		[
-			"", // 1300668 - https://www.wowhead.com/forever/spell=1300668
-			"Summons a Scarlet Cannon that fires at targets, dealing 112 Holy damage. This effect deals 2 times as much damage to Undead enemies.", // 6251 - https://www.wowhead.com/forever/spell=6251
-		]
-	],
-	[
 		13505, // Runeblade of Baron Rivendare
 		[
 			"Increases movement speed by 8% and restores 60 health every 5.0.", // 17625 - https://www.wowhead.com/forever/spell=17625
@@ -806,12 +793,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		15853, // Windreaper
-		[
-			"Inflicts 21 Nature damage every 2.0 sec for 10s.", // 20586 - https://www.wowhead.com/forever/spell=20586
-		]
-	],
-	[
 		16004, // Dark Iron Rifle
 		[
 			"Fires a Shadow Shot at the target for 26 Shadow damage.", // 29641 - https://www.wowhead.com/forever/spell=29641
@@ -872,6 +853,12 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
+		17067, // Ancient Cornerstone Grimoire
+		[
+			"", // 1305405 - https://www.wowhead.com/forever/spell=1305405
+		]
+	],
+	[
 		17073, // Earthshaker
 		[
 			"Knocks down all nearby enemies for 3s.", // 21152 - https://www.wowhead.com/forever/spell=21152
@@ -924,12 +911,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		[
 			"Reduces the duration of all poison effects applied to you by 10%.", // 1294777 - https://www.wowhead.com/forever/spell=1294777
 			"Removes 1 poison effect.", // 21954 - https://www.wowhead.com/forever/spell=21954
-		]
-	],
-	[
-		18348, // Quel'Serrar
-		[
-			"Grants the wielder 13 Defense, 300 Armor, 30 Attack Power, and 36 additional Attack Power against Dragonkin for 10s.", // 22850 - https://www.wowhead.com/forever/spell=22850
 		]
 	],
 	[
@@ -1475,13 +1456,13 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 	[
 		21119, // Talisman of Arathor
 		[
-			"Absorbs 308 physical damage. Lasts 15s.", // 25750 - https://www.wowhead.com/forever/spell=25750
+			"Absorbs 385 physical damage. Lasts 15s.", // 25750 - https://www.wowhead.com/forever/spell=25750
 		]
 	],
 	[
 		21120, // Defiler's Talisman
 		[
-			"Absorbs 308 physical damage. Lasts 15s.", // 25750 - https://www.wowhead.com/forever/spell=25750
+			"Absorbs 385 physical damage. Lasts 15s.", // 25750 - https://www.wowhead.com/forever/spell=25750
 		]
 	],
 	[
@@ -1654,6 +1635,12 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
+		228162, // Deceit
+		[
+			"Deceive enemies with a look-alike, causing nearby creatures to attack it for 15s.", // 1305416 - https://www.wowhead.com/forever/spell=1305416
+		]
+	],
+	[
 		249443, // Totem of Ancestral Protection
 		[
 			"Reduces the cooldown of Grounding Totem by 1 sec.", // 1249011 - https://www.wowhead.com/forever/spell=1249011
@@ -1699,6 +1686,18 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		260824, // Gnomish Poultryizer
 		[
 			"Turns the target into a chicken for 15s. Well, that is assuming the transmogrification polarity has not been reversed...", // 1270941 - https://www.wowhead.com/forever/spell=1270941
+		]
+	],
+	[
+		266151, // Twisted Bough of the World Tree
+		[
+			"", // 1277950 - https://www.wowhead.com/forever/spell=1277950
+		]
+	],
+	[
+		266153, // Taldramir, the Whispering Wood
+		[
+			"Your healing spells have a chance to bestow a wisp onto your target which heals them for 720 health over 18s.   If brought below 20% health, it flourishes to instantly heal for its remaining potential.", // 1277872 - https://www.wowhead.com/forever/spell=1277872
 		]
 	],
 	[
@@ -2185,6 +2184,79 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
+		278202, // Dreampiercer
+		[
+			"Dispels a magic effect on the current foe.", // 16908 - https://www.wowhead.com/forever/spell=16908
+		]
+	],
+	[
+		278211, // Grovewalker Treads
+		[
+			"Movement speed increased by 5% in Forest and Grassland areas.", // 1306076 - https://www.wowhead.com/forever/spell=1306076
+		]
+	],
+	[
+		278237, // Mask of Festering Madness
+		[
+			"Reduces the duration of all Disease effects applied to you by 15%.", // 1306607 - https://www.wowhead.com/forever/spell=1306607
+		]
+	],
+	[
+		278250, // Sporebloom Bracers
+		[
+			"Restores 30 Health per 5 sec in Swamp areas.", // 1306672 - https://www.wowhead.com/forever/spell=1306672
+		]
+	],
+	[
+		278258, // Greathelm of the Colossus
+		[
+			"Increases melee attack range by 1 yds.", // 1306686 - https://www.wowhead.com/forever/spell=1306686
+			"", // 1306687 - https://www.wowhead.com/forever/spell=1306687
+		]
+	],
+	[
+		278316, // Froststride Sabatons
+		[
+			"Movement speed increased by 3% in Snowy areas.", // 1306908 - https://www.wowhead.com/forever/spell=1306908
+		]
+	],
+	[
+		278452, // Warplate of Burden
+		[
+			"Increases Strength by 10 while carrying a full inventory.", // 1307760 - https://www.wowhead.com/forever/spell=1307760
+		]
+	],
+	[
+		278456, // Rootbinder's Boots
+		[
+			"Call upon nature's protection for 10s. The first enemy to strike you with a melee attack becomes Rooted for 10s.", // 1307519 - https://www.wowhead.com/forever/spell=1307519
+		]
+	],
+	[
+		278551, // Matron's Call
+		[
+			"Healing spells have a chance to call forth an Onyxia Whelpling to protect you in battle for 15s.", // 1305732 - https://www.wowhead.com/forever/spell=1305732
+		]
+	],
+	[
+		278936, // Mask of the Dreadmother
+		[
+			"Reduces the duration of all poison effects applied to you by 10%.", // 1294777 - https://www.wowhead.com/forever/spell=1294777
+		]
+	],
+	[
+		278938, // Venomclasp Gauntlets
+		[
+			"Your healing spells have a 7% chance to remove 1 Poison effect from the target.", // 1308910 - https://www.wowhead.com/forever/spell=1308910
+		]
+	],
+	[
+		278939, // The Hanging Thread
+		[
+			"Negates the next Knockback effect taken within 10s, but prevents jumping while active.", // 17330 - https://www.wowhead.com/forever/spell=17330
+		]
+	],
+	[
 		279891, // Guidance of Ursoc
 		[
 			"Movement speed increased by 2% in Forest and Grassland areas.", // 1308520 - https://www.wowhead.com/forever/spell=1308520
@@ -2200,6 +2272,12 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		280074, // Scalding Flamehoof
 		[
 			"Increases Fire damage taken by 14% and movement speed by 14% for 20s.", // 1309551 - https://www.wowhead.com/forever/spell=1309551
+		]
+	],
+	[
+		280209, // Gloves of Stolen Divinity
+		[
+			"Increases the chance your Pick Pocket and Distract abilities are successful by 3%.", // 1307943 - https://www.wowhead.com/forever/spell=1307943
 		]
 	],
 	[
@@ -2332,12 +2410,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 
 export const MISSING_ENCHANT_EFFECTS = new Map<number, string[]>([
 	[
-		912, // Enchant Weapon - Demonslaying
-		[
-			"Permanently enchant a melee weapon to have a chance of stunning and doing heavy damage to demons.", // 13907 - https://www.wowhead.com/forever/spell=13907
-		]
-	],
-	[
 		1899, // Enchant Weapon - Unholy Weapon
 		[
 			"Permanently enchant a melee weapon to often inflict a curse on the target reducing their melee damage.", // 20006 - https://www.wowhead.com/forever/spell=20006
@@ -2428,7 +2500,7 @@ export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 			[
 				6,
 				[
-					"Taking damage while at or below 20% health grants you a shield, absorbing 1 damage for 10s. This effect can only trigger once every 4 min.", // 1293670 - https://www.wowhead.com/forever/spell=1293670
+					"Taking damage while at or below 20% health grants you a shield, absorbing 0 damage for 10s. This effect can only trigger once every 4 min.", // 1293670 - https://www.wowhead.com/forever/spell=1293670
 				],
 			],
 		]),
@@ -2535,6 +2607,17 @@ export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 				6,
 				[
 					"Restores 15 health per 5 sec.", // 21347 - https://www.wowhead.com/forever/spell=21347
+				],
+			],
+		]),
+	],
+	[
+		261, // Spirit of Eskhandar
+		new Map([
+			[
+				4,
+				[
+					"1% chance on a melee hit to call forth the spirit of Eskhandar to protect you in battle for 2min.", // 22648 - https://www.wowhead.com/forever/spell=22648
 				],
 			],
 		]),

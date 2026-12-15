@@ -1267,6 +1267,58 @@ func TestKindlingStaveDealsItsFactorToPlants(t *testing.T) {
 	}
 }
 
+// Soulrip Staff 278229 rolls 1307315 on each landed harmful spell at 1307315's procs per minute, priced on
+// the cast time of the landing spell's cast. Each proc casts 1307288 at the enemy hit.
+func TestSoulripStaffRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
+	sim, character := weaponWearerFor(t, proto.Class_ClassDruid, 278229, 1, 14400)
+	character.AutoAttacks.CancelAutoSwing(sim)
+	proc := character.GetAura("Soulrip Staff")
+	soulrip := character.GetSpell(core.ActionID{SpellID: 1307288})
+	if proc == nil || proc.Dpm != nil || soulrip == nil {
+		t.Fatal("278229 registers no 1307288, or no proc that rolls its own chance")
+	}
+	checkCastTimeRate(t, sim, character, 1307315, func() int32 { return procCasts(sim, soulrip) })
+}
+
+// Soulrip Staff 278229's 1307288 deals its spell's factor at its second effect times as much to an
+// Undead, and the wearer's stats sheet lists the factor against the Undead.
+func TestSoulripStaffDealsItsFactorToUndead(t *testing.T) {
+	factor := spelldata.MustFind(1307288).EffectAtIndex(1).BaseValue()
+	if factor <= 1 {
+		t.Fatalf("1307288 states a factor of %v, want one above 1 to tell the targets apart", factor)
+	}
+	deal := func(mobType proto.MobType) (float64, []*proto.VersusEffect) {
+		sim, character := weaponWearer(t, proto.Class_ClassDruid, 278229, 1)
+		character.AutoAttacks.CancelAutoSwing(sim)
+		target := sim.Encounter.ActiveTargetUnits[0]
+		target.MobType = mobType
+		soulrip := character.GetSpell(core.ActionID{SpellID: 1307288})
+		if soulrip == nil {
+			t.Fatal("278229 registers no 1307288")
+		}
+		for range 20 {
+			soulrip.Cast(sim, target)
+		}
+		stepTo(t, sim, sim.CurrentTime+soulrip.TravelTime()+core.SpellBatchWindow)
+		playerStats := &proto.PlayerStats{}
+		character.FillPlayerStats(playerStats)
+		return soulrip.SpellMetrics[target.UnitIndex].TotalDamage, playerStats.VersusEffects
+	}
+
+	undead, sheet := deal(proto.MobType_MobTypeUndead)
+	other, _ := deal(proto.MobType_MobTypeUnknown)
+	if other <= 0 {
+		t.Fatalf("1307288 dealt %v to a target of no mob type, want some damage", other)
+	}
+	if !core.WithinToleranceFloat64(undead, factor*other, 1e-6) {
+		t.Errorf("1307288 dealt %v to an Undead, want %v times the %v it dealt to a target of no mob type", undead, factor, other)
+	}
+	if len(sheet) != 1 || sheet[0].ItemId != 278229 || sheet[0].Multiplier != factor ||
+		!slices.Equal(sheet[0].MobTypes, []proto.MobType{proto.MobType_MobTypeUndead}) {
+		t.Errorf("the stats sheet lists %v, want 278229's factor of %v against the Undead", sheet, factor)
+	}
+}
+
 // Energetic Rod 18321 rolls 1302190 on each landed harmful spell at 1302190's procs per minute, priced on
 // the cast time of the landing spell's cast, a landing that deals no damage included. Each proc restores
 // 1302191's mana to the wearer.
@@ -2197,8 +2249,8 @@ func TestWhiteObsidianWandProcsOnLandedShotsAndCheapensTheNextSpell(t *testing.T
 }
 
 // Iceblade Hacker 13952 carries both its procs: every landed main-hand swing casts 1298414 on the
-// target, and 1298416 casts its Frostbolt. A landed main-hand special that deals no damage casts
-// 1298414 too.
+// target, and 1298416 casts its Frostbolt. A landed main-hand special that deals no damage does
+// not cast 1298414 (EV-0195).
 func TestIcebladeHackerCarriesBothProcs(t *testing.T) {
 	editSpellRow(t, 1298414, func(s *spelldata.Spell) { s.Attr[dbcenums.ATTR_INDEX_EX_3] |= dbcenums.ATTR_EX_3_ALWAYS_HIT })
 	sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: weaponSlots(13952, 0)})
@@ -2227,8 +2279,8 @@ func TestIcebladeHackerCarriesBothProcs(t *testing.T) {
 	sunder := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit}
 	character.OnSpellHitDealt(sim, sunder, &core.SpellResult{Target: enemy, Outcome: core.OutcomeHit})
 	stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
-	if casts(chill) != 2 {
-		t.Errorf("a landed special that deals no damage left the swing damage at %d casts in all, want 2", casts(chill))
+	if casts(chill) != 1 {
+		t.Errorf("a landed special that deals no damage left the swing damage at %d casts in all, want 1", casts(chill))
 	}
 	for range 500 {
 		chill.Cast(sim, enemy)
@@ -2288,8 +2340,9 @@ func TestManaChannelingWandRestoresManaOnLandedShots(t *testing.T) {
 }
 
 // A warrior holding the item in the main hand against one target with no armor, which spends the
-// execute35 and execute20 shares of the encounter's end below 35% and 20% health.
-func procWeaponWearer(t *testing.T, itemID int32, procName string, target *proto.Target, execute35, execute20 float64) (*core.Simulation, *core.Character) {
+// execute35 and execute20 shares of the encounter's end below 35% and 20% health. Each player option changes
+// the player before the sim is built.
+func procWeaponWearer(t *testing.T, itemID int32, procName string, target *proto.Target, execute35, execute20 float64, playerOpts ...func(*proto.Player)) (*core.Simulation, *core.Character) {
 	t.Helper()
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
 	for i := range items {
@@ -2304,6 +2357,9 @@ func procWeaponWearer(t *testing.T, itemID int32, procName string, target *proto
 		Rotation:    &proto.APLRotation{},
 	}
 	core.WithSpec(player, &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{}})
+	for _, opt := range playerOpts {
+		opt(player)
+	}
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
 		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
@@ -2348,6 +2404,28 @@ func TestBarmanShankerRendFromBehindIgnoresArmor(t *testing.T) {
 	}
 }
 
+// Amalgamation Splitter 280207's Split 1308463 deals the multiple its second effect states when the
+// wearer stands in front of the target, and its plain damage from behind.
+func TestAmalgamationSplitterSplitFromTheFront(t *testing.T) {
+	row := spelldata.MustFind(1308463)
+	split := func(inFront bool) float64 {
+		sim, character := procWeaponWearer(t, 280207, "Amalgamation Splitter", &proto.Target{Name: "target", Level: 60}, 0, 0,
+			func(player *proto.Player) { player.InFrontOfTarget = inFront })
+		spell := character.GetSpell(core.ActionID{SpellID: row.ID})
+		if spell == nil {
+			t.Fatal("280207 registers no Split")
+		}
+		enemy := character.CurrentTarget
+		spell.Cast(sim, enemy)
+		stepTo(t, sim, sim.CurrentTime+row.Duration()+time.Second)
+		return spell.SpellMetrics[enemy.UnitIndex].TotalDamage
+	}
+	behind, front := split(false), split(true)
+	if multiple := row.EffectN(2).Average(); multiple <= 1 || behind <= 0 || math.Abs(front-behind*multiple) > 0.5 {
+		t.Errorf("Split dealt %v from the front and %v from behind, want the front %v times the damage from behind", front, behind, multiple)
+	}
+}
+
 // Sul'thraze the Lasher 9372: a landed Rage of Sul'thraze 1294430 puts Shadow Lash 1294431 on the
 // target, which deals its damage when its duration runs out. A Rage that lands while the Lash runs puts
 // up no second one and leaves its time alone.
@@ -2388,8 +2466,9 @@ func TestSulthrazeTheLasherLashesOnceAfterItsDuration(t *testing.T) {
 }
 
 // Pendulum of Doom 9425's Fatal Wound 10373, Diabolic Skiver 9475's Fatal Wound 18206, Blackhand
-// Doomsaw 12583's Fatal Wound 16549 and Gut Ripper 2164's Wound 18107 deal the percent their spell
-// states more to a target below the health percent their spell states, from that phase's start.
+// Doomsaw 12583's Fatal Wound 16549, Deathblow 10628's Fatal Wound 1300185, Vis'kag the Bloodletter 17075's
+// Fatal Wound 1305394 and Gut Ripper 2164's Wound 18107 deal the percent their spell states more to a target
+// below the health percent their spell states, from that phase's start.
 func TestFatalWoundDealsMoreBelowTheExecuteHealth(t *testing.T) {
 	for _, item := range []struct {
 		itemID, spellID int32
@@ -2399,6 +2478,8 @@ func TestFatalWoundDealsMoreBelowTheExecuteHealth(t *testing.T) {
 		{9475, 18206, "Diabolic Skiver"},
 		{2164, 18107, "Gut Ripper"},
 		{12583, 16549, "Blackhand Doomsaw"},
+		{10628, 1300185, "Deathblow"},
+		{17075, 1305394, "Vis'kag the Bloodletter"},
 	} {
 		t.Run(item.procName, func(t *testing.T) {
 			row := spelldata.MustFind(item.spellID)
@@ -2631,6 +2712,90 @@ func TestTheChiefsEnforcerStunsWhetherOrNotTheStrikeLands(t *testing.T) {
 		}
 		if tc.stunned && (stun.Duration != row.Duration() || !enemy.PseudoStats.Stunned) {
 			t.Errorf("the stun lasts %v and marks the target stunned %v, want the row's %v and stunned", stun.Duration, enemy.PseudoStats.Stunned, row.Duration())
+		}
+	}
+}
+
+// Rumination 278218 answers a miss of the hand it is in with that hand's own strike. The test's copy of
+// 1306682 always procs.
+func TestRuminationStrikesAgainAfterItsHandMisses(t *testing.T) {
+	const otherWeapon = 278220
+	row := editSpellRow(t, 1306682, func(s *spelldata.Spell) { s.ProcChance = 100 })
+	for _, tc := range []struct {
+		name              string
+		slot              proto.ItemSlot
+		other             proto.ItemSlot
+		own, away         core.ProcMask
+		strikeID, otherID int32
+	}{
+		{"main hand", proto.ItemSlot_ItemSlotMainHand, proto.ItemSlot_ItemSlotOffHand, core.ProcMaskMeleeMHAuto, core.ProcMaskMeleeOHAuto, 1306683, 1306684},
+		{"off hand", proto.ItemSlot_ItemSlotOffHand, proto.ItemSlot_ItemSlotMainHand, core.ProcMaskMeleeOHAuto, core.ProcMaskMeleeMHAuto, 1306684, 1306683},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			equipment := equipping(tc.slot, &proto.ItemSpec{Id: 278218})
+			equipment.Items[tc.other] = &proto.ItemSpec{Id: otherWeapon}
+			sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, equipment)
+			character.AutoAttacks.CancelAutoSwing(sim)
+			enemy := character.CurrentTarget
+			metrics := func(spellID int32) core.SpellMetrics {
+				return character.GetSpell(core.ActionID{SpellID: spellID}).SpellMetrics[enemy.UnitIndex]
+			}
+			swing := func(mask core.ProcMask, outcome core.HitOutcome) {
+				character.OnSpellHitDealt(sim, &core.Spell{ProcMask: mask, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit},
+					&core.SpellResult{Target: enemy, Outcome: outcome})
+				stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+			}
+
+			swing(tc.own, core.OutcomeHit)
+			swing(tc.own, core.OutcomeDodge)
+			swing(tc.away, core.OutcomeMiss)
+			if got := metrics(tc.strikeID).Casts + metrics(tc.otherID).Casts; got != 0 {
+				t.Fatalf("a hit, a dodge and the other hand's miss cast %d strikes, want none", got)
+			}
+
+			const misses = 10
+			for range misses {
+				swing(tc.own, core.OutcomeMiss)
+				stepTo(t, sim, sim.CurrentTime+row.ICD())
+			}
+			if strike := metrics(tc.strikeID); strike.Casts != misses || strike.TotalDamage <= 0 {
+				t.Errorf("%d misses cast the hand's strike %d times for %v, want one each with damage", misses, strike.Casts, strike.TotalDamage)
+			}
+			if got := metrics(tc.otherID).Casts; got != 0 {
+				t.Errorf("the misses cast the other hand's strike %d times, want none", got)
+			}
+		})
+	}
+}
+
+// Yjn'raathma, Sword of the Still Wind 278224 casts 1306934's Fire with each 1306933 Frost in Snowy areas only,
+// and the stats sheet lists the Fire against Snowy areas in either case.
+func TestYjnraathmaAddsItsFireInSnowyAreas(t *testing.T) {
+	for _, area := range []proto.AreaType{proto.AreaType_AreaTypeUnknown, proto.AreaType_AreaTypeSnowy} {
+		sim, character := itemWearerIn(t, proto.Class_ClassWarrior, equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: 278224}), area)
+		character.AutoAttacks.CancelAutoSwing(sim)
+		for range 400 {
+			dealHit(t, sim, character, meleeSwing(&character.Unit))
+		}
+		frost := character.GetSpell(core.ActionID{SpellID: 1306933})
+		if frost == nil || procCasts(sim, frost) == 0 {
+			t.Fatalf("%v: 400 swings cast no 1306933", area)
+		}
+		var fireCasts int32
+		if fire := character.GetSpell(core.ActionID{SpellID: 1306934}); fire != nil {
+			fireCasts = procCasts(sim, fire)
+		}
+		if want := map[bool]int32{true: procCasts(sim, frost), false: 0}[area == proto.AreaType_AreaTypeSnowy]; fireCasts != want {
+			t.Errorf("%v: 1306934 cast %d times beside %d Frost casts, want %d", area, fireCasts, procCasts(sim, frost), want)
+		}
+
+		playerStats := &proto.PlayerStats{}
+		character.FillPlayerStats(playerStats)
+		listed := slices.ContainsFunc(playerStats.VersusEffects, func(sheet *proto.VersusEffect) bool {
+			return sheet.ItemId == 278224 && slices.Equal(sheet.AreaTypes, []proto.AreaType{proto.AreaType_AreaTypeSnowy})
+		})
+		if !listed {
+			t.Errorf("%v: the stats sheet does not list 278224's Fire against Snowy areas", area)
 		}
 	}
 }

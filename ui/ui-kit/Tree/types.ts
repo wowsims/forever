@@ -79,7 +79,7 @@ export interface TreeItemHandleProps extends TreePartProps {
 }
 
 export interface TreeItemTitleProps extends TreePartProps {
-	as?: 'span' | 'h6';
+	as?: 'span' | 'h6' | 'div';
 	children: ReactNode;
 }
 

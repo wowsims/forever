@@ -530,7 +530,7 @@ type PseudoStats struct {
 	RangedSpeedMultiplier float64
 	RangedHasteMultiplier float64
 	AttackSpeedMultiplier float64 // Used for real haste effects that modify resoruce regen and are used for RPPM effects
-	WeaponSpeedMultiplier float64 // Seal of the Crusader's faster, lighter swings, which a reader of the weapon's speed or damage divides by
+	WeaponSpeedMultiplier float64 // Faster, lighter melee swings (Seal of the Crusader, Juju Flurry): the melee weapon damage helpers and NewWeaponSpeedPPMManager divide by it
 
 	FiveSecondRuleRefreshTime time.Duration // last time a spell was cast
 	SpiritRegenRateCasting    float64       // percentage of spirit regen allowed during casting
@@ -575,7 +575,8 @@ type PseudoStats struct {
 	BlockValuePerStrength float64
 
 	// Only used for NPCs, governs variance in enemy auto-attack damage
-	DamageSpread float64
+	DamageSpread           float64
+	CreatureMeleeDamageMod float64 // The content's creature melee mod that an NPC's swing damage and attack power include, 0 for none stated.
 
 	///////////////////////////////////////////////////
 	// Crowd control effects. See sim/core/incapacitate.go.

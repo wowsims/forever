@@ -21,6 +21,7 @@ var ExtraSpells = []Extra{
 	{SpellID: 1328570, Reason: "Holy Binding's self heal; nothing links it to the talent", Source: "Spell 1328570"},
 	{SpellID: 1249755, Reason: "Summoning Disorientation, a 6 sec stun; no skill line row reaches it and no summon row triggers it", Source: "Spell 1249755"},
 	{SpellID: 1328825, Reason: "Poised, the rogue passive; its subtext reads Passive, so no ladder names it", Source: "Spell 1328825"},
+	{SpellID: 415429, Reason: "Hunter Pet Scaling, the hunter pet's passive and its auto attack damage; the pet abilities' Beast Training lines do not carry it", Source: "Spell 415429"},
 	// Enchant Weapon - Revelation 8217: its proc spell 1248806 names no trigger, and each class with
 	// spells to crit has a buff of its own, which the sim picks by the wearer's class.
 	{SpellID: 1248808, Reason: "Revelation, the mage buff of enchant 8217", Source: "owner decision"},
@@ -53,6 +54,17 @@ var ExtraSpells = []Extra{
 	// creature's spells are on the server, so no row links them.
 	{SpellID: 9658, Reason: "Flame Buffet, cast by the Arcanite Dragonling (creature 12473) that Arcanite Dragonling 19804 summons", Source: "EV-0270"},
 	{SpellID: 8873, Reason: "Flame Breath, cast by the Arcanite Dragonling (creature 12473) that Arcanite Dragonling 19804 summons", Source: "EV-0270"},
+	// The spells Onyxia (creature 10184) casts on her tank in her first ground phase, which the Onyxia
+	// encounter's AI casts. A creature's spells are on the server, so no row links them.
+	{SpellID: 19983, Reason: "Cleave, cast by Onyxia (creature 10184) in place of a swing", Source: "EV-0294"},
+	{SpellID: 18435, Reason: "Flame Breath, cast by Onyxia (creature 10184) on her tank", Source: "EV-0294"},
+	{SpellID: 18500, Reason: "Wing Buffet, cast by Onyxia (creature 10184) on her tank", Source: "EV-0294"},
+	// The spells two raid items cast by script.
+	{SpellID: 1306677, Reason: "Bulwark of Lost Seasons 278216's Nature damage; its trigger 1306676 names only 1306675", Source: "Spell 1306677"},
+	{SpellID: 1306678, Reason: "Bulwark of Lost Seasons 278216's Shadow damage; its trigger 1306676 names only 1306675", Source: "Spell 1306678"},
+	{SpellID: 1306679, Reason: "Bulwark of Lost Seasons 278216's Frost damage; its trigger 1306676 names only 1306675", Source: "Spell 1306679"},
+	{SpellID: 1306683, Reason: "Rumination 278218's main-hand strike; no row links it to the sword's 1306682", Source: "Spell 1306683"},
+	{SpellID: 1306684, Reason: "Rumination 278218's off-hand strike; no row links it to the sword's 1306682", Source: "Spell 1306684"},
 	{SpellID: 1311703, Reason: "Seal of Command's Echo for Unsealed Wrath; the talent's tooltip names only Echo of Fury", Source: "Spell 1311703"},
 	{SpellID: 1311704, Reason: "Seal of Righteousness's Echo for Unsealed Wrath; the talent's tooltip names only Echo of Fury", Source: "Spell 1311704"},
 	{SpellID: 1311705, Reason: "Seal of Justice's Echo for Unsealed Wrath; the talent's tooltip names only Echo of Fury", Source: "Spell 1311705"},
@@ -65,4 +77,7 @@ var ExtraSpells = []Extra{
 	{SpellID: 1259817, Reason: "Eureka!, the mage row of the gnome racial", Source: "owner decision", SpellDataGroup: "racials"},
 	{SpellID: 1259821, Reason: "Eureka!, the warlock row of the gnome racial", Source: "owner decision", SpellDataGroup: "racials"},
 	{SpellID: 1259823, Reason: "Eureka!, the priest row of the gnome racial", Source: "owner decision", SpellDataGroup: "racials"},
+	{SpellID: 1260189, Reason: "Touch of the Grave, the warrior, paladin and rogue aura of the undead racial", Source: "Spell 1260189", SpellDataGroup: "racials"},
+	{SpellID: 1260201, Reason: "Touch of the Grave, the aura of the undead racial for the other classes", Source: "Spell 1260201", SpellDataGroup: "racials"},
+	{SpellID: 1260198, Reason: "Touch of the Grave, the drain the undead racial's auras cast; no row links it to them", Source: "Spell 1260198", SpellDataGroup: "racials"},
 }

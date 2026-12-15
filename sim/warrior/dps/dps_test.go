@@ -99,7 +99,7 @@ var DefaultOptions = &proto.Player_DpsWarrior{
 
 var DefaultFuryTalents = "30303213002-050530045122100231"
 var DefaultFury2HTalents = "30303213032-050500350122110231"
-var DefaultArmsTalents = "30303213132215201-55050000002-2"
+var DefaultArmsTalents = "30303213132215201-05050005012-1"
 
 var DefaultConsumables = &proto.ConsumesSpec{
 	ResourcePotId: 13442,          // Mighty Rage Potion

@@ -9,6 +9,7 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/stats"
+	_ "github.com/wowsims/forever/sim/encounters" // The Raid Target preset.
 	"google.golang.org/protobuf/encoding/protojson"
 	googleProto "google.golang.org/protobuf/proto"
 )
@@ -107,23 +108,23 @@ func individualSimRequest(s *proto.IndividualSimSettings, options *proto.SimOpti
 }
 
 // The fight the site starts with (Encounter.defaultEncounterProto in ui/sim/raid/encounter.ts): 180 s varied by 5 s,
-// against one default target. Each call returns a new message.
+// against one default target in Hyjal Summit's areas. Each call returns a new message.
 func siteDefaultEncounter() *proto.Encounter {
 	return &proto.Encounter{
 		Duration:             180,
 		DurationVariation:    5,
 		ExecuteProportion_20: 0.2,
 		ExecuteProportion_35: 0.35,
+		ZoneId:               16597,
+		AreaTypes:            []proto.AreaType{proto.AreaType_AreaTypeForestGrassland, proto.AreaType_AreaTypeMountainous},
 		Targets:              []*proto.Target{siteDefaultTarget()},
 	}
 }
 
-// The site's default target (Encounter.defaultTargetProto): the sim tests' default target with the raid target's id,
-// name and health, and the block value the site gives it. Each call returns a new message.
+// The site's default target (Encounter.defaultTargetProto): the Raid Target preset with the block value the site gives
+// it. Each call returns a new message.
 func siteDefaultTarget() *proto.Target {
-	target := core.FreshDefaultTargetConfig()
-	target.Id, target.Name = 31146, "Raid Target"
-	target.Stats[stats.Health] = 1428900
+	target := core.GetPresetTargetWithPath("Default/Raid Target").TunedConfig()
 	target.Stats[stats.BlockValue] = 54
 	return target
 }

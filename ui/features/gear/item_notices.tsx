@@ -144,7 +144,12 @@ const WILL_NOT_BE_IMPLEMENTED_ITEMS: number[] = [];
 
 const TENTATIVE_IMPLEMENTATION_ITEMS: number[] = [];
 
-const ZumrahsVexingCaneNotice = () => <p className="mb-0">{i18n.t('gear_tab.item_notices.partial_item.zumrahs_vexing_cane')}</p>;
+const PartlyImplementedItem = ({ text }: { text: () => string }) => <p className="mb-0">{text()}</p>;
+
+const PARTLY_IMPLEMENTED_ITEMS = new Map<number, () => string>([
+	[18082, () => i18n.t('gear_tab.item_notices.partial_item.zumrahs_vexing_cane')], // The cane's zombie adds below 1 DPS (EV-0124).
+	[284042, () => i18n.t('gear_tab.item_notices.partial_item.eluvitor')],
+]);
 
 export const ITEM_NOTICES = new Map<number, ItemNoticeData>([
 	...WILL_NOT_BE_IMPLEMENTED_ITEMS.map((itemID): [number, ItemNoticeData] => [
@@ -159,7 +164,7 @@ export const ITEM_NOTICES = new Map<number, ItemNoticeData>([
 			[Spec.SpecUnknown]: TENTATIVE_IMPLEMENTATION_WARNING,
 		},
 	]),
-	[18082, { [Spec.SpecUnknown]: <ZumrahsVexingCaneNotice /> }], // The cane's zombie adds below 1 DPS (EV-0124).
+	...[...PARTLY_IMPLEMENTED_ITEMS].map(([itemID, text]): [number, ItemNoticeData] => [itemID, { [Spec.SpecUnknown]: <PartlyImplementedItem text={text} /> }]),
 	...[...MISSING_ITEM_EFFECTS].map(([itemID, tooltips]): [number, ItemNoticeData] => [itemID, missingEffectNotice('item', tooltips)]),
 ]);
 

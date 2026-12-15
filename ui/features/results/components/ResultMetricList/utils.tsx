@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import type { ResultMetrics } from '../../model/sim_results';
 import type { ResultMetric, ResultMetricUnit } from '../../model/topline_metrics';
 
-/** `row` is the detailed-results one-row table; `list` is the sidebar's stacked column. */
+/** `row` is the detailed results' wrapping row, and `list` is the sidebar's stacked column. */
 export type ResultMetricLayout = 'row' | 'list';
 
 const errorDecimals = (unit: ResultMetricUnit) => (unit === 'percentage' ? 2 : 0);

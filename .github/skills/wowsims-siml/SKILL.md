@@ -249,6 +249,7 @@ Written from `proto/apl.proto`, but for the accessors below.
 - `[unit.]druid_bleed_is_active`
 - `druid_excess_energy`
 - `hunter_active_hawks`
+- `hunter_weave_window`
 - `variable_ref(string)`, short form above
 - `variable_placeholder(string)`, short form above
 - `action_group_used(string)`

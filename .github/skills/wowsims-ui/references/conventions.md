@@ -111,7 +111,9 @@ Two traps:
 ## Localization
 
 `en` is the only locale. A new user-facing string goes into `assets/locales/en/`, and its key needs a matching property
-in `schemas/<name>.schema.json` (`verification.md`, "Locales"). With no second locale, that is the whole change.
+in `schemas/<name>.schema.json` (`verification.md`, "Locales"). With no second locale, that is the whole change. Each
+file is its own i18next namespace, named after the file: `translation` by default, `character`, `talents`, and `tooltips`
+for every string the game tooltips show, read as `i18n.t(key, { ns: 'tooltips' })`.
 
 ## Stats read as percents
 
@@ -126,6 +128,8 @@ The sim owns every versus rule, and the UI shows what it sends. Read a target's 
 (`ui/sim/proto/target.ts`), never `target.mobType`. A target with a creature family and no mob type of its own counts
 as the family's, from the generated `CREATURE_FAMILY_MOB_TYPES`. `ui/features/gear/model/versus_state.ts` decides
 whether an item's mob types, families or areas match the encounter, and holds the chip tones and a factor's wording.
+Read the encounter's areas from `encounterAreaTypes` (`ui/sim/raid/encounter.ts`), never `encounter.areaTypes`, which
+holds the terrain alone. The time of day, the season and the water are encounter fields of their own.
 The gear chips (`VersusChips`) and the sidebar's Versus bonuses group (`VersusBonuses.tsx`) share it. The sidebar lists
 the player's `versusEffects` as the sim registered them, and adds no source of its own. A damage line's versus tag in
 the results is `VersusTag`, named by `versusTargetName` (`ui/features/results/model/versus.ts`).

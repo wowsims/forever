@@ -71,36 +71,13 @@ func resistedShare(tenths int) float64 {
 	return min(0.1*float64(tenths), 0.75)
 }
 
-func (at *AttackTable) GetBinaryHitChance(spell *Spell) float64 {
-	return at.Defender.binaryHitChance(spell, at.Attacker)
-}
-
-// The average share of a spell's damage the target resists, R / (R + 8L + 19) for the caster's level L,
-// with the caster's Spell Piercing taken off R unless the spell is flagged SpellFlagNoSpellPiercing.
-// Piercing beyond the resistance makes the share negative, and the roll pays it out as bonus damage
-// (EV-0142). The target's own resistance stops at 0, so a debuff that lowers it below 0 adds nothing. A
-// target above the caster's level resists no more for its level.
+// The average share of a spell's damage the target resists, R / (R + 8L + 19) for the resistance R left after
+// Spell Piercing and the caster's level L. Piercing beyond the resistance makes the share negative, and the roll
+// pays it out as bonus damage (EV-0142). A target above the caster's level resists no more for its level.
 func (unit *Unit) averageResist(spell *Spell, attacker *Unit, isPeriodic bool) float64 {
-	// Holy has no resistance, so a spell with Holy among its schools meets none and takes no piercing.
-	if spell.SchoolIndex <= stats.SchoolIndexPhysical || spell.SpellSchool.Matches(SpellSchoolHoly) {
+	resistance := unit.resistanceAfterPiercing(spell, attacker)
+	if resistance == 0 {
 		return 0
-	}
-
-	// A spell of several schools meets the lowest resistance among them, each school's after its own
-	// piercing.
-	// TODO: In-game testing required: the lowest resistance against a mob that resists one school of a
-	// Frostfire Bolt more than the other; the logs so far only show mobs with no resistance.
-	resistance := math.Inf(1)
-	for _, school := range singleSchools {
-		if !spell.SpellSchool.Matches(school) {
-			continue
-		}
-		stat, _ := school.ResistanceStat()
-		schoolResistance := max(0, unit.GetStat(stat))
-		if !spell.Flags.Matches(SpellFlagNoSpellPiercing) {
-			schoolResistance -= attacker.stats[stats.SpellPiercing] + attacker.PseudoStats.SchoolSpellPiercing[school.SchoolIndex()]
-		}
-		resistance = min(resistance, schoolResistance)
 	}
 	// TODO: 8L + 19 is a fit to the logs (EV-0091). ExpectedStat's ArmorConstant × 0.088 fits them nearly
 	// as well; a level 60 log tells the two apart only with a large sample of direct hits.
@@ -125,9 +102,41 @@ func (unit *Unit) averageResist(spell *Spell, attacker *Unit, isPeriodic bool) f
 	return averageResist
 }
 
-// A binary spell is resisted in full with the target's average resist as the chance.
-func (unit *Unit) binaryHitChance(spell *Spell, attacker *Unit) float64 {
-	return 1 - max(0, unit.averageResist(spell, attacker, false))
+// The target's resistance to a spell less the caster's Spell Piercing, negative where the piercing goes beyond it.
+// The target's own resistance stops at 0, so a debuff that lowers it below 0 adds nothing. Holy has no
+// resistance, so a spell with Holy among its schools meets none and takes no piercing.
+func (unit *Unit) resistanceAfterPiercing(spell *Spell, attacker *Unit) float64 {
+	if spell.SchoolIndex <= stats.SchoolIndexPhysical || spell.SpellSchool.Matches(SpellSchoolHoly) {
+		return 0
+	}
+
+	// A spell of several schools meets the lowest resistance among them, each school's after its own
+	// piercing.
+	// TODO: In-game testing required: the lowest resistance against a mob that resists one school of a
+	// Frostfire Bolt more than the other; the logs so far only show mobs with no resistance.
+	resistance := math.Inf(1)
+	for _, school := range singleSchools {
+		if !spell.SpellSchool.Matches(school) {
+			continue
+		}
+		stat, _ := school.ResistanceStat()
+		schoolResistance := max(0, unit.GetStat(stat))
+		if !spell.Flags.Matches(SpellFlagNoSpellPiercing) {
+			schoolResistance -= attacker.stats[stats.SpellPiercing] + attacker.PseudoStats.SchoolSpellPiercing[school.SchoolIndex()]
+		}
+		resistance = min(resistance, schoolResistance)
+	}
+	return resistance
+}
+
+// A binary spell's base hit: the level-based hit, resisted in full with the target's average resist as the
+// chance. Each point of Spell Piercing beyond the target's resistance takes 1/6% of miss off instead, at every
+// target level, the piercing too small to give bonus damage under the 1% cut included (EV-0301).
+func (unit *Unit) binaryHitChance(spell *Spell, attacker *Unit, baseMissChance float64) float64 {
+	if resistance := unit.resistanceAfterPiercing(spell, attacker); resistance <= 0 {
+		return 1 - max(0, baseMissChance+resistance/600)
+	}
+	return (1 - baseMissChance) * (1 - unit.averageResist(spell, attacker, false))
 }
 
 // The chance of each step of the partial resist roll, in tenths of the damage, around the average

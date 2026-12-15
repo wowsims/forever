@@ -98,6 +98,8 @@
 		"ContentTuning",
 		"ContentTuningXExpected",
 		"SpellCastTimes",
-		"SpellCastingRequirements"
+		"SpellCastingRequirements",
+		"SpellTotems",
+		"TotemCategory"
 	]
 }

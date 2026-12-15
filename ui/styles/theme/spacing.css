@@ -28,6 +28,7 @@
 	--container-landing-hero: 72rem;
 	--container-modal-sm: var(--container-popup);
 	--container-metrics-tooltip: var(--container-popup);
+	--container-game-tooltip: var(--container-popup);
 	--container-tooltip-sm: 75vw;
 	--container-tooltip: 15vw;
 	--container-tooltip-lg: 25vw;

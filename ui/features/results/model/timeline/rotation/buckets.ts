@@ -30,23 +30,6 @@ export const AURA_AS_RESOURCE: ActionId[] = [
 	ActionId.fromOtherId(OtherAction.OtherActionItemSwap, APLActionItemSwap_SwapSet.Main),
 	ActionId.fromOtherId(OtherAction.OtherActionItemSwap, APLActionItemSwap_SwapSet.Swap1),
 
-	// Vengeance
-	ActionId.fromSpellId(84840), // Druid
-	ActionId.fromSpellId(84839), // Paladin
-	ActionId.fromSpellId(93098), // Warrior
-	ActionId.fromSpellId(93099), // Death Knight
-	ActionId.fromSpellId(120267), // Monk
-
-	// Monk
-	ActionId.fromSpellId(124255, 1), // Stagger
-	ActionId.fromSpellId(128938), // Elusive Brew - Stacks
-	ActionId.fromSpellId(115308), // Elusive Brew - Active
-	ActionId.fromSpellId(1247279), // Tiger Eye Brew - Stacks
-	ActionId.fromSpellId(1247275), // Tiger Eye Brew - Active
-
-	// Mage
-	ActionId.fromSpellId(148022), // Icicle
-
 	// Warlock
 	ActionId.fromItemId(6265), // Soul Shards
 ];
@@ -58,6 +41,8 @@ export const IDS_TO_GROUP_FOR_ROTATION: Array<number> = [
 	11198, // Rogue - Expose Armor
 	1325758, // Rogue - Death Mark
 	5019, // Wand - Shoot (the channel and its shots)
+	14317, // Hunter - Explosive Trap (the placement, its hit and its ground effect)
+	14305, // Hunter - Immolation Trap (the placement and its burn)
 	10438, // Shaman - Searing Totem (the totem and its attacks)
 	10587, // Shaman - Magma Totem (the totem and its pulses)
 	8190, // Shaman - Magma Totem Rank 1

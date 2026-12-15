@@ -1,3 +1,4 @@
+import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import * as OtherInputs from '@features/settings/model/other_inputs';
 import { APLRotation } from '@generated/proto/apl';
 import { ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
@@ -41,6 +42,8 @@ export default defineSpec<Spec.SpecElementalShaman>({
 	epPseudoStats: [],
 	// Reference stat against which to calculate EP.
 	epReferenceStat: Stat.StatSpellDamage,
+	// The only fire damage elixir is below the default minimum level.
+	consumablesAtAnyLevel: [Consumables.ElixirOfFirePower.id],
 	// Which stats to display in the Character Stats section, at the bottom of the left-hand sidebar.
 	displayStats: UnitStat.createDisplayStatArray(
 		[
@@ -82,11 +85,11 @@ export default defineSpec<Spec.SpecElementalShaman>({
 	presets: {
 		epWeights: [Presets.DefaultEpWeights],
 		// Preset talents that the user can quickly select.
-		talents: [Presets.StandardTalents, Presets.ManaTideTalents],
+		talents: [Presets.ManaTideTalents, Presets.ShamanisticFocusTalents],
 		// Preset rotations that the user can quickly select.
 		rotations: [Presets.ROTATION_PRESET_DEFAULT],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.DefaultGear, Presets.BudgetGear],
+		gear: [Presets.Phase1BisGear, Presets.PreRaidGear, Presets.PreRaidBudgetGear],
 		// Preset builds that the user can quickly select.
 		builds: [Presets.DefaultBuild],
 	},
