@@ -171,6 +171,8 @@ type Target struct {
 	AI       TargetAI
 	Schedule TargetSchedule // Set by the AI that spawns and despawns the target, nil for none.
 
+	UnitClass proto.Class // ClassPaladin has mana; anything else has none.
+
 	executeAt35 time.Duration // When the target reaches 35% health in this iteration.
 	executeAt25 time.Duration // When the target reaches 25% health in this iteration.
 	executeAt20 time.Duration // When the target reaches 20% health in this iteration.
@@ -204,6 +206,7 @@ func NewTarget(options *proto.Target, targetIndex int32) *Target {
 			ReactionTime:          BossGCD,
 			enabled:               !options.DisabledAtStart,
 		},
+		UnitClass: options.UnitClass,
 	}
 	target.raidDebuffsLanding = PendingAction{Priority: ActionPriorityDOT, OnAction: target.landRaidDebuffs, consumed: true}
 	defaultRaidBossLevel := int32(CharacterLevel + 3)

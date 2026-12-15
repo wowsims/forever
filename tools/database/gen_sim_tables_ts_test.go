@@ -1,6 +1,7 @@
 package database
 
 import (
+	"math"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core"
@@ -32,12 +33,27 @@ func TestSimTablesTSData(t *testing.T) {
 			t.Errorf("CREATURE_FAMILY_MOB_TYPES gives %s %q, want %s", family, got, mobType)
 		}
 	}
-	if len(data.CreatureArmorByLevel) != len(core.CreatureStatsByLevel) {
-		t.Errorf("CREATURE_ARMOR_BY_LEVEL has %d levels, core.CreatureStatsByLevel has %d", len(data.CreatureArmorByLevel), len(core.CreatureStatsByLevel))
-	}
-	for _, entry := range data.CreatureArmorByLevel {
-		if want, ok := core.CreatureStatsByLevel[entry.Level]; !ok || entry.Armor != want.Armor {
-			t.Errorf("CREATURE_ARMOR_BY_LEVEL[%d] = %v, core.CreatureStatsByLevel says %v", entry.Level, entry.Armor, want.Armor)
+	armor := map[string]map[int32]float64{}
+	for _, class := range data.CreatureArmorByClass {
+		if len(class.Levels) != len(core.CreatureStatsByLevel) {
+			t.Errorf("CREATURE_ARMOR_BY_CLASS[%s] has %d levels, core.CreatureStatsByLevel has %d", class.ClassName, len(class.Levels), len(core.CreatureStatsByLevel))
 		}
+		armor[class.ClassName] = map[int32]float64{}
+		for _, entry := range class.Levels {
+			armor[class.ClassName][entry.Level] = entry.Armor
+		}
+	}
+	warrior, paladin := armor[proto.Class_ClassWarrior.String()], armor[proto.Class_ClassPaladin.String()]
+	paladinMod := core.ExpectedStatMods[core.UnitClassExpectedStatMods[proto.Class_ClassPaladin]].CreatureArmorMod
+	for level, stats := range core.CreatureStatsByLevel {
+		if warrior[level] != stats.Armor {
+			t.Errorf("CREATURE_ARMOR_BY_CLASS[ClassWarrior][%d] = %v, want ExpectedStat's %v", level, warrior[level], stats.Armor)
+		}
+		if want := math.Floor(stats.Armor * paladinMod); paladin[level] != want {
+			t.Errorf("CREATURE_ARMOR_BY_CLASS[ClassPaladin][%d] = %v, want ExpectedStat's %v times %v rounded down", level, paladin[level], stats.Armor, paladinMod)
+		}
+	}
+	if core.CreatureArmor(60, proto.Class_ClassUnknown) != warrior[60] {
+		t.Errorf("a target of no class has %v armor at 60, want the warrior's %v", core.CreatureArmor(60, proto.Class_ClassUnknown), warrior[60])
 	}
 }
