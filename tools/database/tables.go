@@ -194,17 +194,23 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 	return items, nil
 }
 
-// Raises each item's limit quantity to its category's override, and refuses an override the game files already meet.
+// Raises each item's limit quantity to its category's override, and refuses an override the game files already meet or
+// no item carries.
 func applyLimitQuantityOverrides(items []dbc.Item) error {
+	unseen := maps.Clone(overrides.LimitCategoryQuantities)
 	for i := range items {
 		quantity, ok := overrides.LimitCategoryQuantities[items[i].LimitCategory]
 		if !ok {
 			continue
 		}
+		delete(unseen, items[i].LimitCategory)
 		if items[i].LimitQuantity >= quantity {
 			return fmt.Errorf("limit category %d: the game files allow %d, so the override of %d is stale", items[i].LimitCategory, items[i].LimitQuantity, quantity)
 		}
 		items[i].LimitQuantity = quantity
+	}
+	for category := range unseen {
+		return fmt.Errorf("limit category %d: no item carries it, so its override is stale", category)
 	}
 	return nil
 }

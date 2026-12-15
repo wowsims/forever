@@ -1,6 +1,6 @@
 package overrides
 
-// The most items of a limit category a player may wear, by category, where an unlock in game raises the game files'
+// How many items of a limit category a player may wear, where an unlock in game raises the limit above the game files'
 // Quantity. The sim cannot tell whether a player has the unlock, so these take it as unlocked (owner decision). A row is
 // stale once the game files' Quantity reaches it.
 var LimitCategoryQuantities = map[int]int{
