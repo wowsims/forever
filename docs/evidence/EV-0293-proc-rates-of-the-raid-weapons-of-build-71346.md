@@ -11,7 +11,7 @@
 - Date: 2026-12-09 to 2026-12-11
 - Pull request: #1536
 - Later count: Hexcalibur, §Count of the 2026-11-24 to 2026-12-14 reports
-- Later count: Eskhandar's Right Claw, §Count of the 2026-12-11 to 2026-12-14 reports
+- Later count: Eskhandar's Right Claw, §Count of the 2026-12-10 to 2026-12-15 reports
 
 ## Method
 
@@ -116,33 +116,34 @@ x2DkFG3b6aQwnZtM; xPzyNFp23L97cGrt.
 
 ## Eskhandar's Right Claw (18203)
 
-- Count: §Count of the 2026-12-11 to 2026-12-14 reports
+- Count: §Count of the 2026-12-10 to 2026-12-15 reports
 - Proc: weapon proc 22640 (Eskhandar's Rage)
 - Rate: 1.5 PPM, measured
 
-569 procs on 15,284 rolling hits, 6 wearers, 9 runs: all hits 1.49 [1.35, 1.63]. Measured: 6 wearers of two classes, the
-one-hand white and specials rates agree, and the interval lies within 9.7% of the read. The per-hit interval is
-[1.37, 1.61] and the wearers' bootstrap is [1.35, 1.63]. The wearers' own rates read from 0.93 to 1.83. One-hand white
-1.51 [1.22, 1.97] (under 5 wearers: the interval is about the per-wearer range), 77 procs on 2,040 lone units, 4
-wearers. Dual-wield white 1.37 no interval, 32 procs on 936 lone units, 2 wearers. Specials 1.33 [1.25, 1.58], 82 procs
-on 2,466 lone units, 6 wearers. Sunder Armor and Rend casts 1.52 no interval, 32 procs on 840 lone casts, 4 wearers. The
-off hand's 812 lone white hits logged no proc.
-Direct: window [-20, 100] ms, median 0 ms, 6 procs outside it. Reports from 2026-12-11 to 2026-12-14.
+2,078 procs on 55,243 rolling hits, 26 wearers, 37 runs: all hits 1.50 [1.43, 1.57]. Measured: two lone-unit rates
+agree, 26 wearers of three classes, and the interval lies within 5% of the read. One-hand white 1.46 [1.30, 1.61], 372
+procs on 10,210 lone units, 18 wearers. Dual-wield white 1.18 [1.00, 1.56], 65 procs on 2,211 lone units, 6 wearers.
+Specials 1.53 [1.36, 1.78], 252 procs on 6,597 lone units, 25 wearers. Direct: window [-20, 100] ms, median 0 ms.
+Reports from 2026-12-10 to 2026-12-15. The reports that began before 2026-12-14 18:41 UTC read 1.50 (1,781 procs, 23
+wearers), the later ones 1.54 (297 procs, 5 wearers).
+
+A separate count that shares no code with this one reads 1.49 [1.35, 1.63] on 569 procs on 15,284 rolling hits, 6
+wearers, 9 runs, every one of them also in this count. Its one-hand white reads 1.51 [1.22, 1.97] (77 procs, 4 wearers)
+and its specials 1.33 [1.25, 1.58] (82 procs, 6 wearers). The count section gives its method.
 
 | Class   | Wearers | Procs |   Hits |
 | ------- | ------: | ----: | -----: |
-| Warrior |       4 |   406 | 10,631 |
-| Rogue   |       2 |   163 |  4,653 |
+| Warrior |      21 | 1,768 | 46,003 |
+| Rogue   |       4 |   212 |  6,192 |
+| Hunter  |       1 |    98 |  3,048 |
 
-The count takes the boss fights and the 114 other fights that lie between two boss fights with the claw on. Two other
-ways to pick the fights read the same rate:
-
-- Boss fights alone: 433 procs on 11,366 hits, 1.52 [1.38, 1.73].
-- With every other fight that logs the buff as well: 657 procs on 17,240 hits, 1.52 [1.41, 1.68]. A fight picked for
-  its procs reads high, so this one does not set the rate.
-
-Reports: 9czTW6Ytq34M8hVn; DnpyCNzB3jxmQK7d; MD3XkchBpwRLjgv1; pgZm4RbCjtc7rdw3; qCXvZjFaBVPR4M2T; r8w3cJzR7DtKjhkb;
-vh3MmZz6PDfwNBWt; wt9qaXZhYKGBkpWT; y6rNfZCYahAVpBPG.
+Reports: 1cRJqzgjfLWvBAyn; 4AdHWQLRvrPYawGz; 4GJfd91nzWgZRHY7; 4gPtYfyFjW7GLBHd; 7L2c3bM8Y1wZVrPT; 9czTW6Ytq34M8hVn;
+aWGbABLRdJ9g62z1; B4zWqkp6vYFrCR7m; c3Av1pRwFD7T92rX; CZx4PX7AQTMVWBy8; d3MDazjc61XHyvkq; DnpyCNzB3jxmQK7d;
+GB6W1rt3FPCKYgwL; GCVgXA41Pdkp7NKt; Gvb1m6MYXjN8Vr4w; hPCpGTYjrKzL4gbk; jkA4cf8YdHNPwGbL; kmVPH2b9phKN3JX1;
+kpmhMYzFLWPNKvb3; MD3XkchBpwRLjgv1; n4X8dBvRjWrAFQwc; nqxZ4abw8vYJd71R; pgZm4RbCjtc7rdw3; PmdzaZyXcrjJ2fDM;
+qCXvZjFaBVPR4M2T; qnzbQXNKMFcj9wBJ; qt8hyCrR7MG9Xb3Q; QV4RWhZKmGxp8gX9; qxgAwzNyrh671mjk; r8w3cJzR7DtKjhkb;
+rkTPcgZq1CjtyNx6; vrtYaWFNBzAZjd73; whnjr74QCfJFqLTt; wt9qaXZhYKGBkpWT; xwnrX13b28KgcqkM; y6rNfZCYahAVpBPG;
+YkZAt382FK1Jvhjq.
 
 ## Yjn'raathma, Sword of the Still Wind (278224)
 
@@ -229,17 +230,20 @@ qgmb6FX8ZArdp1PK; vbD4yPLxNXnQM3Vk; y63KT2NRbJqYFtD7.
 
 Run EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports on Hexcalibur.
 
-## Count of the 2026-12-11 to 2026-12-14 reports
+## Count of the 2026-12-10 to 2026-12-15 reports
 
-- Sources: Warcraft Logs (forever.warcraftlogs.com), the reports Eskhandar's Right Claw's section lists. They are the
-  reports found to show a wearer of the claw and the other reports of those six wearers, found by character
-- Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC until they listed 1.60.1.71427 on
-  2026-12-14 18:41 UTC. Report MD3XkchBpwRLjgv1 began ten minutes after that, and which build it ran is not recorded.
-  The hotfix each player ran is not recorded
-- Date: 2026-12-11 to 2026-12-14
+- Sources: Warcraft Logs (forever.warcraftlogs.com), every report in the report index on 2026-12-15 08:41 UTC that
+  shows a wearer of Eskhandar's Right Claw in the main hand, with the stream of each wearer. Two such reports are
+  private and give nothing. Eskhandar's Right Claw's section lists the reports counted
+- Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC, and 1.60.1.71427, which they listed
+  from 2026-12-14 18:41 UTC. The claw's section gives the rate of each. The hotfix each player ran is not recorded
+- Date: 2026-12-10 to 2026-12-15
 - Pull request: #1590
 
-Run EV-0136 §Method with these changes:
+Run this file's §Method with version 22 of the analyzer, which counts a proc that kills its target. No paladin and no
+feral druid wears the claw.
+
+The separate count in the claw's section is EV-0136 §Method with these changes:
 
 - Take a boss fight only if the wearer's gear for it lists the claw in the main hand. The reports list gear for boss
   fights alone.
@@ -254,5 +258,9 @@ Run EV-0136 §Method with these changes:
 - A lone unit is a hit or cast with no other hit or cast of the wearer within 150 ms. Credit it a proc logged from 20 ms
   before it to 100 ms after it.
 - Take the bootstrap interval from every one of the 46,656 ways to draw six whole wearers from the six.
+
+Two other ways to pick its fights read the same: boss fights alone 1.52 [1.38, 1.73] (433 procs on 11,366 hits), and
+every fight that logs the buff 1.52 [1.41, 1.68] (657 procs on 17,240 hits). A fight picked for its procs reads high,
+so the second does not set a rate.
 
 The test for a measured rate is the header's.
