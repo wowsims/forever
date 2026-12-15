@@ -796,7 +796,7 @@ dps_results: {
  key: "TestDpsWarrior-AllItems-Eluvi'tor-284042"
  value: {
   dps: 546.04273
-  tps: 483.50679
+  tps: 482.19987
   dtps: 2.94371
   hps: 49.52861
  }
