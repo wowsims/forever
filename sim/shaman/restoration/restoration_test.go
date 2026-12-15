@@ -3,6 +3,7 @@ package restoration
 import (
 	"math"
 	"testing"
+	"time"
 
 	"github.com/wowsims/forever/sim/common"
 	"github.com/wowsims/forever/sim/core"
@@ -127,5 +128,37 @@ func TestRiptideEmpowersSuccessiveChainHeals(t *testing.T) {
 	check(cast(), base, 1)
 	if riptide.DefaultCast.CastTime != 0 {
 		t.Fatal("Riptide was not instant")
+	}
+}
+
+func TestRiptideRanksShareCooldown(t *testing.T) {
+	sim, sh, targets := healingFixture(t, "--5533523315513151")
+	high := sh.GetSpell(core.ActionID{SpellID: 1239243})
+	low := sh.GetSpell(core.ActionID{SpellID: 408521})
+	if high == nil || low == nil {
+		t.Fatal("Riptide ranks were not registered")
+	}
+	target := &targets[0].Unit
+	start := sim.CurrentTime
+	if !high.Cast(sim, target) {
+		t.Fatal("rank 3 Riptide did not cast")
+	}
+	ready := high.ReadyAt()
+	if ready <= start || low.ReadyAt() != ready {
+		t.Fatalf("rank 1 ready at %s, rank 3 at %s, cast at %s", low.ReadyAt(), ready, start)
+	}
+	sim.CurrentTime = ready - time.Millisecond
+	if low.CanCast(sim, target) {
+		t.Fatal("rank 1 Riptide can cast before the shared cooldown ends")
+	}
+	sim.CurrentTime = ready
+	if !low.Cast(sim, target) {
+		t.Fatal("rank 1 Riptide did not cast after the shared cooldown")
+	}
+	if !high.Hot(target).IsActive() || !low.Hot(target).IsActive() {
+		t.Fatal("both Riptide ranks did not remain active")
+	}
+	if high.ReadyAt() != low.ReadyAt() || high.IsReady(sim) {
+		t.Fatal("rank 1 Riptide did not start the shared cooldown")
 	}
 }
