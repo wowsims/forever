@@ -4,7 +4,7 @@ import { SavedStatWeightSettings } from '@generated/proto/ui';
 import { CURRENT_API_VERSION } from '../constants/other';
 import type { Player } from '../player/player';
 import { MELEE_HANDS } from '../player/weapon_skill_groups';
-import { UnitStat } from '../proto/stats';
+import { EVERY_SPEC_STATS, UnitStat } from '../proto/stats';
 import type { Env } from '../state/env';
 import { patchKeyed, seedKeyed, SimStore, StatWeightsSlice } from '../state/sim_store';
 import { subscribeStatWeightsChange } from '../state/subscriptions';
@@ -12,9 +12,6 @@ import { distinct, isUnchangedPatch } from '../utils/collections';
 import { precisionFromProto, type PrecisionSettings, precisionToProto } from './precision';
 
 export const STAT_WEIGHTS_PRECISION_DEFAULTS: PrecisionSettings = { precisionMode: 'target', iterations: 0, target: 0.1, maxIterationMultiplier: 0 };
-
-// The stats the EP dialog shows a row for in every spec, beside the spec's own: Spirit, for its health regen.
-export const EXTRA_EP_STATS: ReadonlyArray<Stat> = [Stat.StatSpirit];
 
 // Raised when the default exclusions change, so settings saved before gain the new ones once.
 const DEFAULT_EXCLUSIONS_VERSION = 1;
@@ -27,7 +24,7 @@ export class StatWeightActionSettings {
 	private readonly env: Env;
 	readonly store: SimStore;
 	readonly storeKey: number;
-	// The rows left out until checked: an extra EP stat the spec does not weigh, and the weapon skill rows, as in
+	// The rows left out until checked: a stat of every spec's that the spec does not weigh, and the weapon skill rows, as in
 	// Target ± mode each costs more iterations than any other row.
 	private readonly defaultExcludedStats: Stat[];
 	private readonly defaultExcludedPseudoStats: PseudoStat[] = MELEE_HANDS.map(hand => hand.weaponSkill);
@@ -37,7 +34,7 @@ export class StatWeightActionSettings {
 		this.env = player.sim.env;
 		this.store = player.sim.store;
 		this.storeKey = player.storeKey;
-		this.defaultExcludedStats = EXTRA_EP_STATS.filter(stat => !epStats.includes(stat));
+		this.defaultExcludedStats = EVERY_SPEC_STATS.filter(stat => !epStats.includes(stat));
 
 		seedKeyed(this.store, 'statWeights', this.storeKey, {
 			excludedStats: this.defaultExcludedStats.slice(),
