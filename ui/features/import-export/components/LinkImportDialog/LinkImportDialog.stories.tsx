@@ -13,16 +13,14 @@ const { Gear, Talents, Rotation, UISettings } = SimSettingCategories;
 const Offer = ({ categories }: { categories: SimSettingCategories[] }) => {
 	const [prompt] = useState(() => {
 		const created = new LinkImportPrompt();
-		if (categories.length > 0) {
-			const resolve = fn();
-			created.offer({
-				categories,
-				resolve: selected => {
-					resolve(selected);
-					created.clear();
-				},
-			});
-		}
+		const resolve = fn();
+		created.offer({
+			categories,
+			resolve: selected => {
+				resolve(selected);
+				created.clear();
+			},
+		});
 		return created;
 	});
 	return <LinkImportDialog prompt={prompt} />;
@@ -35,7 +33,6 @@ const meta = {
 	decorators: [withSimHost()],
 	args: { prompt: new LinkImportPrompt() },
 	argTypes: { prompt: { control: false } },
-	render: () => <Offer categories={[]} />,
 } satisfies Meta<typeof LinkImportDialog>;
 
 export default meta;
