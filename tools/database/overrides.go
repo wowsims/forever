@@ -247,6 +247,7 @@ var ItemAllowList = map[int32]struct{}{
 	8345:   {}, // Wolfshead Helm
 	10725:  {}, // Gnomish Battle Chicken: a common trinket whose Battle Chicken the sim summons (EV-0241)
 	11815:  {}, // Hand of Justice
+	17721:  {}, // Gloves of the Greatfather: an item level 38 craft with more healing and spell damage than its level gives
 	18168:  {}, // Force Reactive Disk
 	19337:  {}, // The Black Book
 	263411: {}, // Idol of Shifting Tides: an item level 16 quest relic druids wear in raids (EV-0284)
