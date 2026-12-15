@@ -84,8 +84,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-AmalgamationSplitter-280207"
  value: {
-  dps: 706.09561
-  tps: 728.63834
+  dps: 709.30442
+  tps: 731.84714
   dtps: 8.86257
   hps: 15.01278
  }
@@ -202,7 +202,7 @@ dps_results: {
  key: "TestHunter-AllItems-BarkoftheScale-278476"
  value: {
   dps: 816.29401
-  tps: 838.13195
+  tps: 838.63679
   dtps: 7.98854
   hps: 14.92806
  }
@@ -759,8 +759,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Deathbringer-17068"
  value: {
-  dps: 744.90577
-  tps: 767.162
+  dps: 749.04705
+  tps: 771.30328
   dtps: 8.53838
   hps: 14.96194
  }
@@ -1200,8 +1200,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Eskhandar'sRightClaw-18203"
  value: {
-  dps: 670.49508
-  tps: 693.10722
+  dps: 672.82844
+  tps: 695.44059
   dtps: 9.31013
   hps: 14.99583
  }
@@ -1281,8 +1281,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-FeatherstormLongbow-278219"
  value: {
-  dps: 803.33957
-  tps: 825.97631
+  dps: 808.15206
+  tps: 830.7888
   dtps: 8.92571
   hps: 15.28389
  }
@@ -1686,10 +1686,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Hexcalibur-278661"
  value: {
-  dps: 793.25436
-  tps: 815.92133
-  dtps: 8.14868
-  hps: 15.11444
+  dps: 812.7364
+  tps: 835.30864
+  dtps: 8.25044
+  hps: 14.97889
  }
 }
 dps_results: {
@@ -2037,10 +2037,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-MoonmistMask-278929"
  value: {
-  dps: 799.11004
-  tps: 805.28632
-  dtps: 7.8484
-  hps: 14.91111
+  dps: 801.74275
+  tps: 807.96239
+  dtps: 7.97753
+  hps: 14.92806
  }
 }
 dps_results: {
@@ -2244,10 +2244,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-RingofRootandStar-278506"
  value: {
-  dps: 815.08811
-  tps: 837.38233
-  dtps: 8.01341
-  hps: 14.7925
+  dps: 816.26457
+  tps: 838.74268
+  dtps: 8.26361
+  hps: 15.02972
  }
 }
 dps_results: {
@@ -2298,8 +2298,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Rumination-278218"
  value: {
-  dps: 735.5362
-  tps: 758.30288
+  dps: 740.17052
+  tps: 762.93719
   dtps: 8.7788
   hps: 15.13139
  }
@@ -2326,7 +2326,7 @@ dps_results: {
  key: "TestHunter-AllItems-ScaleoftheGods"
  value: {
   dps: 816.29401
-  tps: 838.13195
+  tps: 838.63679
   dtps: 7.98854
   hps: 14.92806
  }
@@ -2352,10 +2352,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 678.3473
-  tps: 701.14792
-  dtps: 8.79549
-  hps: 15.13139
+  dps: 681.46918
+  tps: 704.33034
+  dtps: 8.9201
+  hps: 15.18222
  }
 }
 dps_results: {
@@ -2433,9 +2433,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-ShardoftheScale-17064"
  value: {
-  dps: 816.26118
-  tps: 838.44333
-  dtps: 8.04385
+  dps: 816.29755
+  tps: 838.57476
+  dtps: 7.88175
   hps: 14.92806
  }
 }
@@ -2478,8 +2478,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 828.40258
-  tps: 851.04804
+  dps: 831.99681
+  tps: 854.64227
   dtps: 8.06307
   hps: 15.19917
  }
@@ -2523,9 +2523,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-SoulripStaff-278229"
  value: {
-  dps: 766.81107
-  tps: 789.43746
-  dtps: 8.75289
+  dps: 786.18151
+  tps: 808.90445
+  dtps: 8.62754
   hps: 14.97889
  }
 }
@@ -2541,8 +2541,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-SpiritofEskhandar"
  value: {
-  dps: 659.71109
-  tps: 682.6759
+  dps: 669.91127
+  tps: 692.87608
   dtps: 9.47637
   hps: 14.36889
  }
@@ -2883,8 +2883,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-ThornrotTreads-278238"
  value: {
-  dps: 798.86465
-  tps: 821.00773
+  dps: 803.99143
+  tps: 826.13451
   dtps: 8.10432
   hps: 14.77556
  }
@@ -2973,8 +2973,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Vaelorian'sClutches-278264"
  value: {
-  dps: 801.31483
-  tps: 823.50671
+  dps: 802.29158
+  tps: 824.48346
   dtps: 8.49561
   hps: 14.65694
  }
@@ -3009,8 +3009,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Vis'kagtheBloodletter-17075"
  value: {
-  dps: 731.81667
-  tps: 754.56096
+  dps: 735.43186
+  tps: 758.17614
   dtps: 9.00476
   hps: 14.96194
  }
@@ -3090,10 +3090,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-WildstalkerArmor"
  value: {
-  dps: 801.34121
-  tps: 823.27347
-  dtps: 8.07888
-  hps: 14.335
+  dps: 816.53348
+  tps: 838.43467
+  dtps: 8.34862
+  hps: 14.35194
  }
 }
 dps_results: {
@@ -3144,10 +3144,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Wyr'raendor,theRotcleaver-278217"
  value: {
-  dps: 810.42634
-  tps: 832.80774
-  dtps: 8.43436
-  hps: 14.97889
+  dps: 832.31054
+  tps: 854.61263
+  dtps: 7.86843
+  hps: 15.04667
  }
 }
 dps_results: {
@@ -3162,10 +3162,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
  value: {
-  dps: 735.51886
-  tps: 758.13925
-  dtps: 8.87632
-  hps: 15.01278
+  dps: 750.0991
+  tps: 772.91631
+  dtps: 8.83547
+  hps: 15.21611
  }
 }
 dps_results: {

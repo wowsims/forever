@@ -57,8 +57,8 @@ character_stats_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-AbysswalkerGreathammer-280206"
  value: {
-  dps: 1062.97996
-  tps: 773.94179
+  dps: 1078.1424
+  tps: 784.5555
   dtps: 7.30222
   hps: 21.79056
  }
@@ -157,7 +157,7 @@ dps_results: {
  key: "TestEnhancement-AllItems-BarkoftheScale-278476"
  value: {
   dps: 1038.18444
-  tps: 755.98239
+  tps: 756.26111
   dtps: 7.37672
   hps: 21.75667
  }
@@ -1326,9 +1326,9 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-MoonmistMask-278929"
  value: {
-  dps: 1033.11059
-  tps: 738.47321
-  dtps: 7.8141
+  dps: 1036.41061
+  tps: 740.3964
+  dtps: 7.66999
   hps: 21.73972
  }
 }
@@ -1488,10 +1488,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-RingofRootandStar-278506"
  value: {
-  dps: 1038.03606
-  tps: 756.28392
-  dtps: 7.73092
-  hps: 21.55333
+  dps: 1041.41064
+  tps: 758.48719
+  dtps: 7.5506
+  hps: 21.90917
  }
 }
 dps_results: {
@@ -1516,7 +1516,7 @@ dps_results: {
  key: "TestEnhancement-AllItems-ScaleoftheGods"
  value: {
   dps: 1038.18444
-  tps: 755.98239
+  tps: 756.26111
   dtps: 7.37672
   hps: 21.75667
  }
@@ -1596,9 +1596,9 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-ShardoftheScale-17064"
  value: {
-  dps: 1038.10037
-  tps: 756.21012
-  dtps: 7.28865
+  dps: 1038.03916
+  tps: 756.20269
+  dtps: 7.29907
   hps: 21.75667
  }
 }
@@ -1614,10 +1614,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 1048.16566
-  tps: 763.45386
+  dps: 1053.41469
+  tps: 767.11804
   dtps: 7.79879
-  hps: 21.87528
+  hps: 21.97694
  }
 }
 dps_results: {
@@ -1947,27 +1947,27 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-TheSpiritcaller"
  value: {
-  dps: 960.62379
-  tps: 701.807
-  dtps: 8.11636
-  hps: 20.77389
+  dps: 954.63038
+  tps: 697.63189
+  dtps: 7.88821
+  hps: 20.80778
  }
 }
 dps_results: {
  key: "TestEnhancement-AllItems-TheSpiritcaller'sRage"
  value: {
-  dps: 1004.92948
-  tps: 734.09982
-  dtps: 8.45846
-  hps: 21.18056
+  dps: 1070.64288
+  tps: 779.62121
+  dtps: 7.81781
+  hps: 22.68861
  }
 }
 dps_results: {
  key: "TestEnhancement-AllItems-TheSpiritcaller'sStorm"
  value: {
-  dps: 1006.03001
-  tps: 735.04498
-  dtps: 8.95303
+  dps: 1016.69923
+  tps: 742.42887
+  dtps: 9.04197
   hps: 21.55333
  }
 }
@@ -1983,10 +1983,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-ThornrotTreads-278238"
  value: {
-  dps: 1029.79737
-  tps: 750.64359
-  dtps: 7.83924
-  hps: 21.87528
+  dps: 1037.53556
+  tps: 755.9259
+  dtps: 7.43296
+  hps: 21.90917
  }
 }
 dps_results: {
@@ -2118,8 +2118,8 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-Vaelorian'sClutches-278264"
  value: {
-  dps: 1019.40014
-  tps: 743.70823
+  dps: 1023.73617
+  tps: 746.74345
   dtps: 7.93113
   hps: 21.57028
  }
@@ -2244,10 +2244,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-Wyr'raendor,theRotcleaver-278217"
  value: {
-  dps: 1063.21093
-  tps: 774.67936
-  dtps: 7.69399
-  hps: 22.875
+  dps: 1097.90308
+  tps: 799.06768
+  dtps: 8.09321
+  hps: 21.58722
  }
 }
 dps_results: {

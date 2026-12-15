@@ -130,7 +130,7 @@ dps_results: {
  key: "TestShadowPriest-AllItems-BarkoftheScale-278476"
  value: {
   dps: 895.22153
-  tps: 660.76795
+  tps: 661.40741
   dtps: 6.44914
   hps: 102.66073
  }
@@ -1443,10 +1443,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-RaimentsofConviction"
  value: {
-  dps: 894.27766
-  tps: 671.26462
-  dtps: 6.13456
-  hps: 102.43024
+  dps: 900.08572
+  tps: 675.54161
+  dtps: 6.27609
+  hps: 102.57506
  }
 }
 dps_results: {
@@ -1516,7 +1516,7 @@ dps_results: {
  key: "TestShadowPriest-AllItems-ScaleoftheGods"
  value: {
   dps: 895.22153
-  tps: 660.76795
+  tps: 661.40741
   dtps: 6.44914
   hps: 102.66073
  }
@@ -1542,10 +1542,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 828.22283
-  tps: 612.58183
-  dtps: 5.62435
-  hps: 99.84714
+  dps: 829.48056
+  tps: 613.32781
+  dtps: 5.55741
+  hps: 98.31856
  }
 }
 dps_results: {
@@ -1596,19 +1596,19 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-ShardoftheScale-17064"
  value: {
-  dps: 896.13415
-  tps: 661.63586
-  dtps: 5.42954
-  hps: 102.4474
+  dps: 896.49233
+  tps: 661.99518
+  dtps: 5.65849
+  hps: 102.45574
  }
 }
 dps_results: {
  key: "TestShadowPriest-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 899.22125
-  tps: 663.6441
+  dps: 901.84491
+  tps: 665.1459
   dtps: 5.4326
-  hps: 105.81455
+  hps: 106.48297
  }
 }
 dps_results: {
@@ -1641,10 +1641,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-SoulripStaff-278229"
  value: {
-  dps: 909.84714
-  tps: 669.88797
-  dtps: 5.45341
-  hps: 101.22369
+  dps: 927.82791
+  tps: 683.21678
+  dtps: 5.88974
+  hps: 104.101
  }
 }
 dps_results: {
@@ -1884,10 +1884,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-VestmentsofConviction"
  value: {
-  dps: 826.36568
-  tps: 617.86287
-  dtps: 5.35589
-  hps: 96.75366
+  dps: 829.62334
+  tps: 620.2397
+  dtps: 5.56122
+  hps: 96.85171
  }
 }
 dps_results: {

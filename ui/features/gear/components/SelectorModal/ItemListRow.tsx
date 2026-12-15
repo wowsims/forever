@@ -5,8 +5,8 @@ import { useSimHost } from '@sim/context/SimHostContext';
 import { useActionId } from '@sim/hooks/useActionId';
 import { isIndividualSimHost } from '@sim/sim_host';
 import { FakeLink } from '@ui-kit/FakeLink';
+import { GameAnchor } from '@ui-kit/GameAnchor';
 import { itemQualityClassName } from '@ui-kit/utils/css';
-import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
 import clsx from 'clsx';
 import { type ReactNode, useMemo } from 'react';
 import { useStore } from 'zustand';
@@ -69,7 +69,7 @@ export const ItemListRowView = ({
 			</div>
 		)}
 		<div className="ui-selector-modal-list-label-cell" data-testid="selector-modal-list-label-cell" data-active={active ? '' : undefined}>
-			<WowheadAnchor className="ui-selector-modal-list-item-link" testId="selector-modal-list-item-link" href={href || undefined} onActivate={onEquip}>
+			<GameAnchor className="ui-selector-modal-list-item-link" testId="selector-modal-list-item-link" href={href || undefined} onActivate={onEquip}>
 				<img className="ui-selector-modal-list-item-icon" data-testid="selector-modal-list-item-icon" src={iconUrl || undefined} alt="" />
 				<span
 					className={clsx('ui-selector-modal-list-item-name', itemQualityClassName(quality))}
@@ -78,7 +78,7 @@ export const ItemListRowView = ({
 					{name}
 					{!!nameDescription && <NameDescriptionLabel className="ml-1" nameDescription={nameDescription} />}
 				</span>
-			</WowheadAnchor>
+			</GameAnchor>
 			<div className="ui-selector-modal-list-item-notice">{notice}</div>
 			<div className="ui-selector-modal-list-item-versus *:flex-nowrap">{versus}</div>
 			{discovered && (

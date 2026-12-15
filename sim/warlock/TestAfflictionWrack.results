@@ -130,7 +130,7 @@ dps_results: {
  key: "TestAfflictionWrack-AllItems-BarkoftheScale-278476"
  value: {
   dps: 984.97213
-  tps: 807.65088
+  tps: 807.79353
   dtps: 9.23515
   hps: 77.75112
  }
@@ -462,10 +462,10 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-DemonheartRaiment"
  value: {
-  dps: 983.81171
-  tps: 805.45598
+  dps: 991.30139
+  tps: 811.45871
   dtps: 9.38544
-  hps: 81.11045
+  hps: 81.61889
  }
 }
 dps_results: {
@@ -1552,7 +1552,7 @@ dps_results: {
  key: "TestAfflictionWrack-AllItems-ScaleoftheGods"
  value: {
   dps: 984.97213
-  tps: 807.65088
+  tps: 807.79353
   dtps: 9.23515
   hps: 77.75112
  }
@@ -1578,10 +1578,10 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 880.78201
-  tps: 724.71145
-  dtps: 9.42005
-  hps: 72.84037
+  dps: 880.95573
+  tps: 724.48642
+  dtps: 9.30968
+  hps: 72.56452
  }
 }
 dps_results: {
@@ -1641,10 +1641,10 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-ShardoftheScale-17064"
  value: {
-  dps: 987.7812
-  tps: 809.43024
-  dtps: 9.23597
-  hps: 77.3674
+  dps: 987.44701
+  tps: 809.06093
+  dtps: 9.42706
+  hps: 77.23783
  }
 }
 dps_results: {
@@ -1668,10 +1668,10 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 992.41997
-  tps: 813.97619
-  dtps: 9.63107
-  hps: 79.01785
+  dps: 997.23469
+  tps: 817.86515
+  dtps: 9.72839
+  hps: 79.48367
  }
 }
 dps_results: {
@@ -1704,10 +1704,10 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-SoulripStaff-278229"
  value: {
-  dps: 1014.66619
-  tps: 831.98033
-  dtps: 9.5813
-  hps: 80.87222
+  dps: 1039.08393
+  tps: 851.16401
+  dtps: 9.64542
+  hps: 82.40531
  }
 }
 dps_results: {
@@ -1992,10 +1992,10 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
  value: {
-  dps: 873.4741
-  tps: 719.15722
-  dtps: 9.39627
-  hps: 71.7222
+  dps: 880.78201
+  tps: 724.71145
+  dtps: 9.42005
+  hps: 72.84037
  }
 }
 dps_results: {

@@ -81,8 +81,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-AmalgamationSplitter-280207"
  value: {
-  dps: 675.6109
-  tps: 444.29735
+  dps: 676.87133
+  tps: 444.59924
   dtps: 4.76119
  }
 }
@@ -680,7 +680,7 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-Deathbringer-17068"
  value: {
-  dps: 668.52739
+  dps: 669.41652
   tps: 439.63704
   dtps: 4.61135
  }
@@ -1072,7 +1072,7 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-Eskhandar'sRightClaw-18203"
  value: {
-  dps: 668.4776
+  dps: 669.44023
   tps: 439.63704
   dtps: 4.61135
  }
@@ -1144,8 +1144,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-FeatherstormLongbow-278219"
  value: {
-  dps: 698.44691
-  tps: 468.59895
+  dps: 704.70207
+  tps: 474.8541
   dtps: 4.57076
  }
 }
@@ -1504,8 +1504,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-Hexcalibur-278661"
  value: {
-  dps: 687.44085
-  tps: 452.12224
+  dps: 688.07872
+  tps: 451.66877
   dtps: 4.77097
  }
 }
@@ -1816,9 +1816,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-MoonmistMask-278929"
  value: {
-  dps: 670.18697
-  tps: 432.21528
-  dtps: 4.18666
+  dps: 672.01302
+  tps: 433.76695
+  dtps: 3.85761
  }
 }
 dps_results: {
@@ -2000,9 +2000,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-RingofRootandStar-278506"
  value: {
-  dps: 684.45508
-  tps: 451.57687
-  dtps: 4.61814
+  dps: 682.6806
+  tps: 449.49827
+  dtps: 4.47398
  }
 }
 dps_results: {
@@ -2048,8 +2048,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-Rumination-278218"
  value: {
-  dps: 672.1
-  tps: 442.65151
+  dps: 673.72385
+  tps: 443.2544
   dtps: 4.61135
  }
 }
@@ -2096,9 +2096,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 670.71407
-  tps: 440.84153
-  dtps: 4.77829
+  dps: 673.93571
+  tps: 442.99867
+  dtps: 4.61857
  }
 }
 dps_results: {
@@ -2168,9 +2168,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-ShardoftheScale-17064"
  value: {
-  dps: 686.14557
-  tps: 453.60934
-  dtps: 4.13732
+  dps: 686.19744
+  tps: 453.68799
+  dtps: 4.1903
  }
 }
 dps_results: {
@@ -2208,9 +2208,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 689.95656
-  tps: 455.83735
-  dtps: 4.77829
+  dps: 692.9074
+  tps: 458.1235
+  dtps: 4.92887
  }
 }
 dps_results: {
@@ -2248,9 +2248,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-SoulripStaff-278229"
  value: {
-  dps: 683.43492
-  tps: 451.40288
-  dtps: 4.44498
+  dps: 696.94566
+  tps: 458.361
+  dtps: 4.77873
  }
 }
 dps_results: {
@@ -2264,8 +2264,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-SpiritofEskhandar"
  value: {
-  dps: 666.42174
-  tps: 433.57994
+  dps: 674.84141
+  tps: 439.83142
   dtps: 4.90145
  }
 }
@@ -2568,9 +2568,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-ThornrotTreads-278238"
  value: {
-  dps: 674.24309
-  tps: 443.26017
-  dtps: 4.40187
+  dps: 677.83972
+  tps: 446.29046
+  dtps: 4.52669
  }
 }
 dps_results: {
@@ -2680,7 +2680,7 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-Vis'kagtheBloodletter-17075"
  value: {
-  dps: 668.54107
+  dps: 669.41378
   tps: 439.63704
   dtps: 4.61135
  }
@@ -2752,9 +2752,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-WildstalkerArmor"
  value: {
-  dps: 689.16286
-  tps: 454.45132
-  dtps: 4.4081
+  dps: 700.36625
+  tps: 462.16719
+  dtps: 4.53084
  }
 }
 dps_results: {
@@ -2800,7 +2800,7 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-Wyr'raendor,theRotcleaver-278217"
  value: {
-  dps: 683.83402
+  dps: 684.99112
   tps: 449.07383
   dtps: 4.69166
  }
@@ -2816,9 +2816,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
  value: {
-  dps: 674.22742
-  tps: 443.13962
-  dtps: 4.76119
+  dps: 676.54242
+  tps: 445.11004
+  dtps: 4.75606
  }
 }
 dps_results: {

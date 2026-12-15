@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@sim/hooks/useActionId', () => ({
 	useActionId: () => ({ iconUrl: 'icon.jpg', name: '', href: 'https://www.wowhead.com/classic/spell=1', ready: true }),
 }));
-vi.mock('@sim/hooks/useActionIdWowheadDataset', () => ({ useActionIdWowheadDataset: () => ({}) }));
+vi.mock('@sim/hooks/useActionIdTooltip', () => ({ useActionIdTooltip: () => ({}) }));
 vi.mock('@sim/proto/enchants', () => ({ getEnchantDescription: async (enchant: UIEnchant) => enchant.name }));
 
 const { EnchantPresets } = await import('./EnchantPresets');

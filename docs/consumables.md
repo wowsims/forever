@@ -492,9 +492,14 @@ An ungrouped consumable with a `holiday` goes into the Holiday row. A consumable
 [exclusive group](#exclusive-groups) goes into its group's picker instead (`makeConsumableGroupInput`). That
 picker writes at most one of the group's ids, into `elixir_ids` for an elixir and into `extra_ids` for anything
 else. It reads its pick from either list. A toggle (`makeIdListInput`) picks into `extra_ids` and reads the elixir
-ids as well. So a saved setting with Juju Might among the elixir ids loads as picked. Juju Flurry, Juju Power,
-Juju Might and Bogling Root, ungrouped, are toggles in the Miscellaneous row's Offensive menu. The pickers are labelled with
+ids as well. So a saved setting with Bogling Root among the elixir ids loads as picked. The pickers are labelled with
 `group_name`.
+
+Juju Power 12451 and Juju Might 12460 are offered in the first elixir picker whose shared stat they grant
+(`groupGrantingTheSame`): Juju Power in the Strength picker and Juju Might in the Attack Power picker. So each is one
+pick with that group's elixirs in the settings. The sim keeps no such group, so a saved setting with both still sims
+both, each stat at the strongest amount. Juju Flurry and Bogling Root, ungrouped, are toggles in the Miscellaneous
+row's Offensive menu.
 
 A group holding an elixir goes into the Flask & Elixirs row after the flask. The groups follow the order the
 spec's character stats panel shows the stat every consumable of the group grants. That order is `inDisplayOrder`,
@@ -619,6 +624,10 @@ Each picker and each row of toggles orders its consumables by EP at the player's
 target is of one of its mob types. A zone stat counts only while the encounter is in one of its zones. A consumable
 that grants nothing countable there (a proc, a restore, damage, a stat against other mob types or in other zones)
 comes after every one that does. Ties go by required level, highest first, then by name.
+
+A group's picker orders by the stats and percents all its consumables grant before their EP (`sharedAmountOf`). In
+the Strength picker, Juju Power's 30 Strength goes above Elixir of Ferocity's 18 Strength and 18 Agility at any
+weights. Elixir of Ferocity and Elixir of Brute Force tie on their 18 Strength, and their EP orders them.
 
 `Player.getConsumes(true)` sends the potions and conjured items relevant to the spec's own stats as
 the spec's lists, whatever the filter shows (`relevantConsumableIds`). Of the ranks of one name that

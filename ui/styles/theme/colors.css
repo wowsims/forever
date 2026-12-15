@@ -3,6 +3,10 @@
 	--color-white: #fff;
 	--color-grey: #808080;
 	--color-blue: #0d6efd;
+	--color-gold: #ffd100;
+	--color-light-yellow: #ff9;
+	--color-silver: #c0c0c0;
+	--color-copper: #b87333;
 
 	--color-gray-300: #dee2e6;
 	--color-gray-400: #ced4da;
@@ -20,6 +24,7 @@
 	--color-surface-raised: color-mix(in srgb, var(--color-background), var(--color-white) 5%);
 	--color-surface-hover: color-mix(in srgb, var(--color-background), var(--color-black) 30%);
 	--color-overlay: color-mix(in srgb, var(--color-background), var(--color-white) 5%);
+	--color-game-tooltip-fill: color-mix(in srgb, var(--color-background) 95%, transparent);
 	--color-panel: color-mix(in srgb, var(--color-background) 80%, transparent);
 	--color-panel-hover: color-mix(in srgb, var(--color-background) 85%, transparent);
 	--color-border: var(--color-gray-600);
@@ -128,7 +133,7 @@
 	--color-faction-horde: red;
 	--color-faction-alliance: blue;
 
-	--color-talent-full: #ffd100;
+	--color-talent-full: var(--color-gold);
 	--color-talent-partial: #40bf40;
 
 	--color-input-disabled: color-mix(in srgb, var(--color-background), var(--color-white) 20%);

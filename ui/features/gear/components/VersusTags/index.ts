@@ -1,0 +1,1 @@
+export { VersusTags } from './VersusTags';

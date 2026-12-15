@@ -79,6 +79,11 @@ export const itemVersusChips = (item: UIItem, targets: ReadonlyArray<Target>, ar
 	...item.areaTypes.map(value => ({ kind: 'area' as const, value, ...areaState(value, areaTypes) })),
 ];
 
+export const chipLabel = (chip: VersusChip) => {
+	const name = conditionName(chip);
+	return chip.state === 'partial' ? i18n.t('gear_tab.versus.partial', { name, matched: chip.matched, total: chip.total }) : name;
+};
+
 /** The mob types, creature families or area types the effect names, by `kind`. An effect names no zone. */
 export const versusEffectValues = (effect: VersusEffect, kind: VersusChip['kind']): ReadonlyArray<number> =>
 	kind === 'mobType' ? effect.mobTypes : kind === 'family' ? effect.creatureFamilies : kind === 'area' ? effect.areaTypes : [];

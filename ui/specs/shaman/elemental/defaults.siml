@@ -1,6 +1,6 @@
 siml 1
 spec elemental_shaman
-talents "5500331023001351-05500001-053"
+talents "3500331023101351-04-053150001001"
 
 settings:
   name "Player"
@@ -13,21 +13,22 @@ settings:
   healing_settings(group_size=10)
 
 gear:
-  head       coif_of_the_five_thunders_ilvl60 + arcanum_of_focus
-  neck       nacreous_shell_necklace + necklace_spell_power
-  shoulder   pauldrons_of_the_five_thunders_ilvl65
-  back       arcanoweave_cloak
-  chest      robes_of_dark_summons + mystic_rugged_armor_kit
-  wrist      bindings_of_the_five_thunders_ilvl65 + bracer_greater_spellpower
-  hands      gauntlets_of_the_five_thunders_ilvl55 + gloves_natural_power
-  waist      cord_of_the_five_thunders_ilvl65
-  legs       ironfeather_leggings + arcanum_of_focus
-  feet       slippers_of_the_five_thunders + mystic_rugged_armor_kit
-  finger1    channelers_ring
-  finger2    rune_band_of_wizardry
+  head       starsong_circlet + arcanum_of_focus
+  neck       kings_covenant + necklace_spell_power
+  shoulder   skyhowl_spaulder
+  back       decayers_drape
+  chest      robe_of_withered_boughs + mystic_rugged_armor_kit
+  wrist      vambraces_of_echoing_stone + bracer_greater_spellpower
+  hands      grips_of_influence + gloves_natural_power
+  waist      starcaller_cord
+  legs       miststalker_leggings + arcanum_of_focus
+  feet       phasewalkers + mystic_rugged_armor_kit
+  finger1    brilliant_watchers_signet_ilvl65
+  finger2    band_of_the_bound_wyrm
   trinket1   weakness_analyzer
-  trinket2   royal_seal_of_eldrethalas_18471
-  main_hand  headmasters_charge + enchant_2h_weapon_spellblasting
+  trinket2   prism_of_duality
+  main_hand  bandalars_grasp + weapon_revelation
+  off_hand   crystalline_rampart + shield_critical_strike
   ranged     totem_of_the_storm
   bonus_stats()
 
@@ -46,6 +47,7 @@ consumables:
       greater_mageblood_elixir,
       elixir_of_greater_fortitude
   resource_pot major_mana_potion
+  offensive_pot major_spellblasting_potion
 
 buffs:
   greater_blessing_of_kings
@@ -55,7 +57,7 @@ party_buffs: dark_inspiration 1
 
 raid_buffs: arcane_intellect, prayer_of_spirit, mark_of_the_wild, power_word_fortitude, moonkin_aura
 
-debuffs: curse_of_elements
+debuffs: judgement_of_wisdom, curse_of_elements
 
 encounter:
   duration 180

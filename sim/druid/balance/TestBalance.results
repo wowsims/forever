@@ -1050,17 +1050,17 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-GrovekeeperEclipse"
  value: {
-  dps: 826.88251
-  tps: 844.18377
-  dtps: 7.67879
+  dps: 837.39595
+  tps: 854.73092
+  dtps: 7.56844
  }
 }
 dps_results: {
  key: "TestBalance-AllItems-GrovekeeperFerocity"
  value: {
-  dps: 688.40895
-  tps: 706.15113
-  dtps: 8.16816
+  dps: 689.50241
+  tps: 707.07073
+  dtps: 7.86722
  }
 }
 dps_results: {
@@ -1074,9 +1074,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-GrovekeeperRaiment"
  value: {
-  dps: 743.78622
-  tps: 760.09744
-  dtps: 5.68678
+  dps: 753.30193
+  tps: 769.2934
+  dtps: 5.14426
  }
 }
 dps_results: {
@@ -1514,9 +1514,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-MoonmistMask-278929"
  value: {
-  dps: 830.98496
-  tps: 832.14322
-  dtps: 6.47695
+  dps: 831.28572
+  tps: 832.47637
+  dtps: 6.43474
  }
 }
 dps_results: {
@@ -1707,9 +1707,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 761.58633
-  tps: 780.2971
-  dtps: 6.85598
+  dps: 760.59741
+  tps: 779.19128
+  dtps: 6.74484
  }
 }
 dps_results: {
@@ -1771,9 +1771,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-ShardoftheScale-17064"
  value: {
-  dps: 866.86877
-  tps: 884.74642
-  dtps: 5.57368
+  dps: 865.47832
+  tps: 883.25532
+  dtps: 5.79655
  }
 }
 dps_results: {
@@ -1787,9 +1787,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 867.15778
-  tps: 885.17821
-  dtps: 5.58626
+  dps: 870.22686
+  tps: 888.22223
+  dtps: 5.51502
  }
 }
 dps_results: {
@@ -1819,9 +1819,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-SoulripStaff-278229"
  value: {
-  dps: 888.94853
-  tps: 906.95161
-  dtps: 6.01331
+  dps: 909.41656
+  tps: 927.99574
+  dtps: 6.45114
  }
 }
 dps_results: {
