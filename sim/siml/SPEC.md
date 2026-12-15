@@ -1715,7 +1715,9 @@ holds a control character other than the line feed (a tab or `\r` among them), i
 For every proto `p` that a site export or a repository file holds, `parse(print(p))` equals `p` after these
 normalisations:
 
-- `uuid` and `api_version` fields and the written flags (§5.1) are cleared.
+- `uuid` and `api_version` fields are cleared.
+- the written flag (§5.1) beside a field that holds a value is set, since its line reads back with the flag. A set
+  flag stays, so a print that leaves out a flagged zero fails.
 - `EquipmentSpec.items` and `ItemSwap.items` are padded to 17.
 - indexed arrays are padded with zeros to their enum's length, an absent one included.
 - `spec_rotation_json`, in an `APLRotation` too, is compared as the protojson of the spec's `Rotation` it holds, and an
@@ -1824,8 +1826,10 @@ bump. Reserving a word that the name table cannot hold changes the meaning of no
 
 A proto rename breaks the files that use the old name loudly, in the parser and in CI.
 
-The written flags of §5.1 need no bump. Without its flag `dps_ref_stat strength` reads as the zero, which the site
-takes as no reference stat, and a print without the flag leaves a zero out. So no file a print wrote changes meaning.
+A hand-written `dps_ref_stat strength`, or a raw `"dpsRefStat": "StatStrength"`, under `siml 1` sets its written flag
+(§5.1) and loads Strength, not the spec's default that the zero alone reads as. That changes its meaning without a
+bump: the text names Strength, so Strength is what it means, and the default is the bug the flags fix. A print writes
+no such line without the flag, so no printed file changes meaning.
 
 ---
 

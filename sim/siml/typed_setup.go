@@ -408,6 +408,13 @@ func writtenFlag(fd protoreflect.FieldDescriptor) protoreflect.FieldDescriptor {
 	return has
 }
 
+// Whether fd is the written flag of a field beside it.
+func isWrittenFlag(fd protoreflect.FieldDescriptor) bool {
+	name, ok := strings.CutPrefix(string(fd.Name()), "has_")
+	written := fd.ContainingMessage().Fields().ByName(protoreflect.Name(name))
+	return ok && written != nil && writtenFlag(written) == fd
+}
+
 // `<slot> <item> [<suffix>] [+ <enchant>]`, or the slot and a raw ItemSpec (SPEC.md §5.3).
 func (f *typedFile) slotRow(s *slotRowStmt, slots *placed, taken map[int32]bool) []entryWrite {
 	t := f.typer

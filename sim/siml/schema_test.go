@@ -96,6 +96,31 @@ func TestIDFieldsAreClassified(t *testing.T) {
 	}
 }
 
+// A written flag (SPEC.md §5.1) that no line may write is one forms.json skips, in every message IndividualSimSettings
+// reaches.
+func TestWrittenFlagsAreSkipped(t *testing.T) {
+	_, f := testSchema(t)
+	seen := map[protoreflect.FullName]bool{}
+	var walk func(md protoreflect.MessageDescriptor)
+	walk = func(md protoreflect.MessageDescriptor) {
+		if seen[md.FullName()] {
+			return
+		}
+		seen[md.FullName()] = true
+		fields := md.Fields()
+		for i := range fields.Len() {
+			fd := fields.Get(i)
+			if has := writtenFlag(fd); has != nil && !f.skips(has) {
+				t.Errorf(`%s is the written flag of %s, so a line that writes %s sets it. Add it to "skip" in sim/siml/forms.json.`, has.FullName(), fd.Name(), fd.Name())
+			}
+			if fd.Message() != nil {
+				walk(fd.Message())
+			}
+		}
+	}
+	walk(settingsMessage)
+}
+
 // Every field of a message a section reads only part of, which is IndividualSimSettings, Player, each spec
 // message, the rotation and the simple rotation, is held by a section, set by a top-level line, or skipped.
 func TestSectionsMapEveryField(t *testing.T) {
