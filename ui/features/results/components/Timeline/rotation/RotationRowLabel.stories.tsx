@@ -1,8 +1,8 @@
 import i18n from '@i18n/config';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MORTAL_STRIKE } from '@testing/storybook/fixtures/results-views';
+import { GameIcon } from '@ui-kit/GameIcon';
 import { Tooltip } from '@ui-kit/Tooltip';
-import { WowheadIcon } from '@ui-kit/WowheadIcon';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { RotationRowLabel } from './RotationRowLabel';
@@ -15,7 +15,7 @@ const meta = {
 	tags: ['autodocs'],
 	args: {
 		text: MORTAL_STRIKE.name,
-		icon: <WowheadIcon className="ui-timeline-row-icon" iconUrl={MORTAL_STRIKE.iconUrl} />,
+		icon: <GameIcon className="ui-timeline-row-icon" iconUrl={MORTAL_STRIKE.iconUrl} />,
 		onHide: fn(),
 		hideTooltipId: HIDE_TOOLTIP_ID,
 	},
