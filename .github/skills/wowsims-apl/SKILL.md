@@ -228,7 +228,8 @@ The branches were for another race's racial or an untaken talent.
     - Arms' Stance Dance stays in Battle Stance like the plain Arms rotation. It swaps to Berserker Stance only for
       Whirlwind on two or more targets at 25 to 40 rage and for Recklessness, then back. On one target any Whirlwind
       dance loses DPS, so it plays the plain rotation there.
-    - A dance based in Berserker Stance loses Overpower, Spearing Strike and Mortal Strike to the rage every swap drops.
+    - A dance based in Berserker Stance loses Overpower and Mortal Strike to the rage every swap drops. Spearing
+      Strike costs no rage and gives 15.
     - `Delay Check` reads Whirlwind's cooldown only on two or more targets. On one, Whirlwind never goes, its cooldown
       never runs, and a check that waits on it never lets Battle Shout refresh.
 - **`Selected Potion` reads every potion slot unless its Slot is set** (`sim/core/apl_values_consumables.go`). If a

@@ -126,8 +126,8 @@ func (warrior *Warrior) registerEnrage() {
 
 	// A critical strike taken always Enrages, for the physical damage the tooltip reads as $m3%. The talent
 	// tree states no rank value for the third effect, so it holds 0 at every rank.
-	// TODO: Validate against combat logs: the crit Enrage's percent, which Enrage replaces which, and
-	// whether Gore Drinker refreshes on a proc the crit Enrage blocks.
+	// TODO: Validate against combat logs: which Enrage replaces which, and whether Gore Drinker
+	// refreshes on a proc the crit Enrage blocks.
 	critEnrage := spellData.Enrage.EffectAt(3).MultiplierAt(warrior.Talents.Enrage)
 
 	// The buff spell states a flat 10. The percentage per rank is the talent's own ladder, which is what
@@ -136,7 +136,7 @@ func (warrior *Warrior) registerEnrage() {
 	enrage := ladder.MultiplierAt(warrior.Talents.Enrage)
 
 	physical := &warrior.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical]
-	active := enrage
+	active, fromCrit := enrage, false
 	warrior.EnrageAura = warrior.GetOrRegisterAura(spelldata.AuraConfig(enrageBuff))
 	warrior.EnrageAura.ApplyOnGain(func(_ *core.Aura, _ *core.Simulation) {
 		*physical *= active
@@ -149,37 +149,38 @@ func (warrior *Warrior) registerEnrage() {
 
 	// One Enrage is up at a time. A crit taken always gives the crit Enrage. Any other Enrage replaces a
 	// crit Enrage only when that has less than 3 s left. Gore Drinker refreshes only with an Enrage applied.
-	apply := func(sim *core.Simulation, multiplier float64) {
+	apply := func(sim *core.Simulation, crit bool) {
+		multiplier := core.Ternary(crit, critEnrage, enrage)
 		if active != multiplier {
 			warrior.EnrageAura.Deactivate(sim)
 		}
-		active = multiplier
+		active, fromCrit = multiplier, crit
 		warrior.EnrageAura.Activate(sim)
 		warrior.activateGoreDrinker(sim)
 	}
 
-	// The talent's proc chance is the crit's 100%. The chance for any other damaging hit is its second effect.
-	hitChance := row.EffectN(2).Percent()
+	// The talent's proc chance is the crit's, the tooltip's $h. The chance for any other damaging hit is its second
+	// effect.
+	critChance, hitChance := row.StatedChance(), row.EffectN(2).Percent()
 
 	// Proc chance measurement in EV-0050. A landed spell hit of any school but physical rolls 25%, though the
-	// game files state 30% for it too. A swing rolls the talent's rate whatever its school. A crit taken
-	// does not roll. Chance(1) leaves core no roll of its own, so the one draw is made here. Damaging hits
+	// game files state 30% for it too. A swing rolls the talent's rate whatever its school. A crit taken rolls
+	// the talent's own chance. Chance(1) leaves core no roll of its own, so the one draw is made here. Damaging hits
 	// in EV-0123.
 	trigger := spelldata.ProcTrigger(&warrior.Character, row,
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			if result.DidCrit() {
-				apply(sim, critEnrage)
-			} else if active != critEnrage || warrior.EnrageAura.RemainingDuration(sim) < 3*time.Second {
-				apply(sim, enrage)
+				apply(sim, true)
+			} else if !fromCrit || warrior.EnrageAura.RemainingDuration(sim) < 3*time.Second {
+				apply(sim, false)
 			}
 		}, spelldata.Chance(1))
 	trigger.Name = "Enrage - Trigger"
 	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
-		if result.DidCrit() {
-			return true
-		}
 		chance := hitChance
-		if spell.SpellSchool != core.SpellSchoolPhysical && !spell.ProcMask.Matches(core.ProcMaskWhiteHit) {
+		if result.DidCrit() {
+			chance = critChance
+		} else if spell.SpellSchool != core.SpellSchoolPhysical && !spell.ProcMask.Matches(core.ProcMaskWhiteHit) {
 			chance = 0.25
 		}
 		return sim.Proc(warrior.ModifiedProcChance(trigger.ProcSpellClassFlags, chance), trigger.Name)

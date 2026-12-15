@@ -38,8 +38,7 @@ func (priest *Priest) registerPowerWordShield() {
 	})
 	shieldAura := spelldata.AuraConfig(highest)
 	shieldAura.ActionID = shieldAura.ActionID.WithTag(1)
-	// TODO: Forever's class tuning for 16 December announces that the shield takes Power Infusion's
-	// healing done. Not in game files. The multiplier below is a hand rule until a log measures it.
+	// TODO: The shield takes Power Infusion's healing done, which no row states. Validate against combat logs.
 	powerInfusionHealing := core.MultiplierFromPercent(spellData.PowerInfusion.Highest().FirstAura(dbcenums.A_MOD_HEALING_DONE_PERCENT).BaseValue())
 
 	spellData.PowerWordShield.Each(func(_ int32, rank *spelldata.Spell) {
