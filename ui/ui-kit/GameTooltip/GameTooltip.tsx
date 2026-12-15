@@ -151,7 +151,7 @@ export const GameTooltip = ({ name, quality, rank, subline, iconUrl, points, tag
 			)}
 			{footTags && <div className="mt-1 flex flex-wrap gap-1">{footTags}</div>}
 			{link && (
-				<Button variant="unstyled" href={link.href} target="_blank" className="mt-2 flex items-center gap-1 text-muted hover:text-white">
+				<Button variant="unstyled" href={link.href} target="_blank" className="mt-2 flex items-center gap-1 self-end text-muted hover:text-white">
 					{link.label}
 					<Icon name="arrow-up-right-from-square" />
 				</Button>

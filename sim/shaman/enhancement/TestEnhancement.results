@@ -525,10 +525,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-DreadmistRaiment"
  value: {
-  dps: 914.00039
-  tps: 669.37626
-  dtps: 8.28197
-  hps: 26.78681
+  dps: 918.92994
+  tps: 672.92765
+  dtps: 8.16038
+  hps: 26.87153
  }
 }
 dps_results: {
@@ -795,10 +795,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-EyeofMoam-21473"
  value: {
-  dps: 1056.57616
-  tps: 769.305
-  dtps: 7.86154
-  hps: 21.75667
+  dps: 1055.37488
+  tps: 768.40825
+  dtps: 7.87218
+  hps: 21.73972
  }
 }
 dps_results: {
@@ -1227,10 +1227,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-Magister'sRegalia"
  value: {
-  dps: 936.70936
-  tps: 686.71968
+  dps: 935.99273
+  tps: 686.22068
   dtps: 7.90475
-  hps: 20.75694
+  hps: 20.72306
  }
 }
 dps_results: {
@@ -1848,10 +1848,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-TheElements"
  value: {
-  dps: 945.94086
-  tps: 691.96174
-  dtps: 8.10878
-  hps: 20.92639
+  dps: 950.4652
+  tps: 695.15661
+  dtps: 8.36944
+  hps: 20.87556
  }
 }
 dps_results: {

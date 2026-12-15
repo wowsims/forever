@@ -1,5 +1,5 @@
 import type { DoneMultipliers } from '@generated/proto/api';
-import { type Class, ItemSlot, SpellSchool, Stat } from '@generated/proto/common';
+import { type Class, ItemSlot, type ItemType, SpellSchool, Stat } from '@generated/proto/common';
 import { UIItemSource } from '@generated/proto/ui';
 
 import { CHARACTER_LEVEL } from '../constants/mechanics';
@@ -83,7 +83,8 @@ export interface ItemTooltipData {
 	/** Flavour text. */
 	f?: string;
 	/**
-	 * Spells as [trigger, spell id, cooldown in ms, charges]: trigger 0 is a use, 1 an equip effect, 2 a chance on hit.
+	 * Spells as [trigger, spell id, cooldown in ms, charges]: trigger 0 is a use, 1 an equip effect, 2 a chance on hit, 6 the
+	 * spell the item teaches.
 	 * The cooldown is 0 and the charges absent where the game writes none.
 	 */
 	e?: Array<[number, number, number, number?]>;
@@ -110,6 +111,8 @@ export interface ItemTooltipData {
 	a?: Array<Class>;
 	/** By `Stat`, what the item's Equip spells add to its stats in the item database, which the game writes only in the spells' text. */
 	w?: Record<number, number>;
+	/** By `MobType`, then `Stat`, what the item's Equip spells add to its mob type stats in the item database, which the game writes only in the spells' text. */
+	m?: Record<number, Record<number, number>>;
 }
 
 export interface SetTooltipData {
@@ -227,12 +230,16 @@ export const spellTooltipAnchor = (spellId: number, options: { buff?: boolean; t
 	...(options.talent ? { 'data-spell-talent': 'true' } : {}),
 });
 
-/** Props for an anchor whose tooltip is an enchant's: the enchant by its effect id, and the spell or item that tells rows sharing an effect id apart. */
-export const enchantTooltipAnchor = (enchant: { effectId: number; spellId: number; itemId: number }): Record<string, string> => ({
+/**
+ * Props for an anchor whose tooltip is an enchant's: the enchant by its effect id, and the spell, item and slot type that
+ * tell rows sharing an effect id apart.
+ */
+export const enchantTooltipAnchor = (enchant: { effectId: number; spellId: number; itemId: number; type: ItemType }): Record<string, string> => ({
 	'data-tooltip-id': SPELL_TOOLTIP_ID,
 	'data-enchant-tooltip': String(enchant.effectId),
 	...(enchant.spellId ? { 'data-enchant-spell': String(enchant.spellId) } : {}),
 	...(enchant.itemId ? { 'data-enchant-item': String(enchant.itemId) } : {}),
+	...(enchant.type ? { 'data-enchant-type': String(enchant.type) } : {}),
 });
 
 /** A spell's or an item's name, icon and rank from the tooltips, the fields the Wowhead tooltip lookup answers. */

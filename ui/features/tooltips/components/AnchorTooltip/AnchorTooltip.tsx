@@ -1,7 +1,7 @@
 import { VersusTags } from '@features/gear/components/VersusTags';
 import { getEmptySlotIconUrl } from '@features/gear/model/empty_slot_icons';
 import { itemVersusChips, namesVersus } from '@features/gear/model/versus_state';
-import { type AreaType, type Class, ItemQuality, ItemSpec, type Target } from '@generated/proto/common';
+import { type AreaType, type Class, ItemQuality, ItemSpec, type ItemType, type Target } from '@generated/proto/common';
 import type { UIEnchant, UIItem, UIItemSource } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { ActionId } from '@sim/proto/action_id';
@@ -28,7 +28,6 @@ import { GameTooltip, type GameTooltipLine, type GameTooltipProps } from '@ui-ki
 import { Pill } from '@ui-kit/Pill';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
-import { hasHover } from '../../../../shared/pointer';
 import { enchantText, itemTooltip, otherItemTooltip } from '../../model/item_tooltip';
 import { sourceTooltip } from '../../model/source_tooltip';
 
@@ -58,7 +57,7 @@ export interface TooltipSurroundings {
 export type AnchorTarget =
 	| { kind: 'source'; source: UIItemSource; itemId: number; pageUrl?: string }
 	| { kind: 'item'; itemId: number; randomSuffix: number; enchant: number }
-	| { kind: 'enchant'; effectId: number; spellId: number; itemId: number; pageUrl?: string }
+	| { kind: 'enchant'; effectId: number; spellId: number; itemId: number; type?: ItemType; pageUrl?: string }
 	| { kind: 'spell'; spellId: number; buff: boolean; talent: boolean; pageUrl: string };
 
 /** Nothing for an anchor that names nothing, so the tooltip does not open. */
@@ -76,7 +75,10 @@ export const anchorTarget = (anchor: Element | null | undefined): AnchorTarget |
 	const itemId = attribute('data-item-tooltip') || link.itemId;
 	if (itemId) return { kind: 'item', itemId, randomSuffix: attribute('data-item-suffix') || link.randomSuffix || 0, enchant: attribute('data-item-enchant') };
 	const effectId = attribute('data-enchant-tooltip');
-	if (effectId) return { kind: 'enchant', effectId, spellId: attribute('data-enchant-spell'), itemId: attribute('data-enchant-item'), pageUrl: anchorPage };
+	if (effectId) {
+		const [spellId, itemId, type] = ['data-enchant-spell', 'data-enchant-item', 'data-enchant-type'].map(attribute);
+		return { kind: 'enchant', effectId, spellId, itemId, type, pageUrl: anchorPage };
+	}
 	const spellId = attribute('data-spell-tooltip') || link.spellId;
 	if (!spellId) return undefined;
 	return { kind: 'spell', spellId, buff: flag('data-spell-buff'), talent: flag('data-spell-talent'), pageUrl: anchorPage ?? ActionId.makeSpellUrl(spellId) };
@@ -84,8 +86,7 @@ export const anchorTarget = (anchor: Element | null | undefined): AnchorTarget |
 
 const iconOf = (data: { i?: string }) => (data.i ? wowheadIconUrl(data.i) : undefined);
 
-// With hover the pointer cannot reach the tooltip, so only one a tap opens links to its page.
-const wowheadLink = (href: string): GameTooltipProps['link'] => (hasHover() ? undefined : { href, label: i18n.t('wowhead_link', { ns: 'tooltips' }) });
+const wowheadLink = (href: string): GameTooltipProps['link'] => ({ href, label: i18n.t('wowhead_link', { ns: 'tooltips' }) });
 
 interface SpellTooltipProps {
 	spellId: number;
@@ -307,19 +308,26 @@ interface EnchantTooltipProps {
 	effectId: number;
 	spellId: number;
 	itemId: number;
+	/** The slot type of the row to show, where rows share the effect, spell and item, as a chest and a bracer enchant can. */
+	type?: ItemType;
 	/** The anchor's link; without one, the page of the spell or item that applies the enchant. */
 	pageUrl?: string;
 	surroundings: TooltipSurroundings;
 }
 
 /** An enchant: its name, what it adds, and the text of the spell or item that applies it. */
-const EnchantTooltip = ({ effectId, spellId, itemId, pageUrl, surroundings }: EnchantTooltipProps) => {
+const EnchantTooltip = ({ effectId, spellId, itemId, type, pageUrl, surroundings }: EnchantTooltipProps) => {
 	const { reader } = surroundings;
 	const rows = Database.getSync().getEnchantsByEffectId(effectId);
-	const enchant = rows.find(row => row.spellId === spellId && row.itemId === itemId) ?? rows[0];
+	const appliedBy = (row: UIEnchant) => row.spellId === spellId && row.itemId === itemId;
+	const enchant = rows.find(row => appliedBy(row) && row.type === type) ?? rows.find(appliedBy) ?? rows[0];
 	if (!enchant) return null;
 	const itemText = enchant.itemId ? loadedItemTooltip(enchant.itemId)?.e?.find(([trigger]) => trigger === 0) : undefined;
-	const text = spellTextOf(enchant.spellId, reader) ?? (itemText && spellTextOf(itemText[1], reader));
+	// Where the enchant's own spell has no text, the craft that puts it on has, as Fiery Weapon's does.
+	const text =
+		spellTextOf(enchant.spellId, reader) ??
+		(itemText && spellTextOf(itemText[1], reader)) ??
+		enchant.applySpellIds.map(id => spellTextOf(id, reader)).find(Boolean);
 	return (
 		<GameTooltip
 			name={enchant.name}
@@ -357,6 +365,7 @@ export const AnchorTooltip = ({ target, surroundings }: AnchorTooltipProps) => {
 					effectId={target.effectId}
 					spellId={target.spellId}
 					itemId={target.itemId}
+					type={target.type}
 					pageUrl={target.pageUrl}
 					surroundings={surroundings}
 				/>
