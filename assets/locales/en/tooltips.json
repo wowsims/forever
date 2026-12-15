@@ -85,6 +85,7 @@
 		"hit": "Improves your chance to hit by {{value}}%.",
 		"crit": "Improves your chance to get a critical strike by {{value}}%.",
 		"haste": "Improves your haste by {{value}}%.",
+		"expertise": "Reduces chance to be Dodged or Parried by {{value}}%.",
 		"attack_power": "+{{value}} Attack Power.",
 		"ranged_attack_power": "+{{value}} ranged Attack Power.",
 		"feral_attack_power": "+{{value}} Attack Power in Cat, Bear, and Dire Bear forms only.",

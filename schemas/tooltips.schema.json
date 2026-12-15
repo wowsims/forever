@@ -290,6 +290,9 @@
 				"haste": {
 					"type": "string"
 				},
+				"expertise": {
+					"type": "string"
+				},
 				"attack_power": {
 					"type": "string"
 				},
@@ -341,6 +344,7 @@
 				"hit",
 				"crit",
 				"haste",
+				"expertise",
 				"attack_power",
 				"ranged_attack_power",
 				"feral_attack_power",
