@@ -75,10 +75,10 @@ const renderPicker = async (consumes: ConsumesSpec) => {
 };
 
 describe('ConsumesPicker', () => {
-	it('offers the crit elixirs in a dropdown of their own, so Elixir of the Grizzly goes beside Juju Power from the miscellaneous row', async () => {
-		const { elixirs, badge, offensiveBadge } = await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_THE_GRIZZLY], extraIds: [JUJU_POWER] }));
+	it('offers the crit elixirs in a dropdown of their own, so Elixir of the Grizzly goes beside Juju Power from the Strength dropdown', async () => {
+		const { elixirs, badge } = await renderPicker(ConsumesSpec.create({ elixirIds: [ELIXIR_OF_THE_GRIZZLY], extraIds: [JUJU_POWER] }));
 		expect(await badge(elixirs, ELIXIR_OF_THE_GRIZZLY)).toEqual({ tooltip: 'Strength overwritten by Juju Power', dimmed: false });
-		expect(await offensiveBadge()).toBeUndefined();
+		expect(await badge(elixirs, JUJU_POWER)).toBeUndefined();
 	});
 
 	it('dims Bogling Root in the miscellaneous row beside Elixir of Minor Force, which grants as much', async () => {

@@ -67,7 +67,15 @@ const CONSUMABLES = [
 	elixir(6662, 'Elixir of Giant Growth', strength(8), '29/0', 'Strength'),
 	elixir(3383, 'Elixir of Wisdom', statArray(Stat.StatIntellect, 6), '29/3', 'Intellect'),
 	elixir(12820, 'Winterfall Firewater', statArray(Stat.StatAttackPower, 35), '99/0', 'Attack Power'),
-	Consumable.create({ id: 12451, name: 'Juju Power', type: ConsumableType.ConsumableTypeUnknown, stats: strength(30), countsWithElixirs: true }),
+	Consumable.create({
+		id: 12451,
+		name: 'Juju Power',
+		type: ConsumableType.ConsumableTypeUnknown,
+		stats: strength(30),
+		groupKey: '29/0',
+		groupName: 'Strength',
+		countsWithElixirs: true,
+	}),
 	Consumable.create({
 		id: 238637,
 		name: 'Prowler Steak',
@@ -225,7 +233,7 @@ describe('consumeConfigs', () => {
 		const configs = consumeConfigs(player, db);
 		expect(offered(configs.conjured, player)).toEqual([]);
 		expect(offered(configs.flask, player)).toEqual([13510]);
-		expect(configs.elixirs.map(config => offered(config, player))).toEqual([[6662, 9206], [], [12820]]);
+		expect(configs.elixirs.map(config => offered(config, player))).toEqual([[6662, 9206, 12451], [], [12820]]);
 		expect(configs.scrolls.map(config => offered(config, player))).toEqual([[2289, 10310], []]);
 		expect(offered(configs.food, player)).toEqual([238637]);
 		expect(configs.foodGroups.map(config => offered(config, player))).toEqual([[]]);
@@ -234,7 +242,7 @@ describe('consumeConfigs', () => {
 		expect(toggled(configs.holiday, player)).toEqual([]);
 		expect(offered(configs.explosive, player)).toEqual([18588]);
 		expect(toggled(configs.explosiveExtras, player)).toEqual([10646]);
-		expect(toggled(misc(configs), player)).toEqual([12451, 4376]);
+		expect(toggled(misc(configs), player)).toEqual([4376]);
 	});
 
 	it('hides a consumable below the minimum level set for its type only', () => {
@@ -436,7 +444,7 @@ describe('consumeConfigs', () => {
 		const { player } = playerOf();
 		const { miscOffensive, miscDefensive } = consumeConfigs(player, db);
 		expect(miscDefensive.map(toggle => toggle.consumable.id)).toEqual([4376]);
-		expect(miscOffensive.map(toggle => toggle.consumable.id)).toEqual([12451, 1400]);
+		expect(miscOffensive.map(toggle => toggle.consumable.id)).toEqual([1400]);
 	});
 
 	it('offers Dragonbreath Chili beside the food to the specs that hit in melee', () => {
@@ -509,21 +517,20 @@ describe('consumeConfigs', () => {
 		expect([state.consumes.flaskId, state.consumes.elixirIds]).toEqual([13510, [9206, 12820]]);
 	});
 
-	it('picks an elixir group member into the elixir ids, and Juju Power beside it from the miscellaneous row into the extra ids', () => {
+	it('picks Juju Power from the Strength picker into the extra ids, in place of the Strength elixir', () => {
 		const { player, state } = playerOf({ consumes: ConsumesSpec.create({ extraIds: [4376] }) });
 		const configs = consumeConfigs(player, db);
 		const [strengthGroup] = configs.elixirs;
-		const juju = misc(configs).find(toggle => toggle.consumable.id === 12451)!;
 		strengthGroup.setValue(player, 9206);
-		juju.setValue(player, true);
-		expect([state.consumes.elixirIds, state.consumes.extraIds]).toEqual([[9206], [4376, 12451]]);
-		juju.setValue(player, false);
+		strengthGroup.setValue(player, 12451);
+		expect([state.consumes.elixirIds, state.consumes.extraIds]).toEqual([[], [4376, 12451]]);
+		strengthGroup.setValue(player, 9206);
 		expect([state.consumes.elixirIds, state.consumes.extraIds]).toEqual([[9206], [4376]]);
 
-		state.consumes = ConsumesSpec.create({ elixirIds: [9206, 12451] });
-		expect(juju.getValue(player)).toBe(true);
-		juju.setValue(player, false);
-		expect([state.consumes.elixirIds, state.consumes.extraIds]).toEqual([[9206], []]);
+		state.consumes = ConsumesSpec.create({ extraIds: [12451] });
+		expect(strengthGroup.getValue(player)).toBe(12451);
+		strengthGroup.setValue(player, 0);
+		expect([state.consumes.elixirIds, state.consumes.extraIds]).toEqual([[], []]);
 	});
 
 	it('picks a scroll beside the elixirs of its stat', () => {
@@ -628,7 +635,7 @@ describe('consumeConfigs under the consumables stat filter', () => {
 		state.filters = hiding(player, agilityDb, Stat.StatAgility);
 		expect(offered(configs.elixirs[1], player)).toEqual([]);
 		expect(toggled(misc(configs), player)).not.toContain(21023);
-		expect(offered(configs.elixirs[0], player)).toEqual([6662, 9206]);
+		expect(offered(configs.elixirs[0], player)).toEqual([6662, 9206, 12451]);
 	});
 
 	it('reads the filters without copying them on each offer check', () => {
@@ -802,7 +809,15 @@ describe('consumeConfigs on picks that add nothing', () => {
 		getConsumables: () => [
 			elixir(250350, 'Elixir of Ferocity', stats({ [Stat.StatStrength]: 18, [Stat.StatAgility]: 18 }), '29/0', 'Strength'),
 			critElixir(13452, 'Elixir of the Mongoose', stats({ [Stat.StatAgility]: 25 })),
-			Consumable.create({ id: 12451, name: 'Juju Power', type: ConsumableType.ConsumableTypeUnknown, stats: strength(30), countsWithElixirs: true }),
+			Consumable.create({
+				id: 12451,
+				name: 'Juju Power',
+				type: ConsumableType.ConsumableTypeUnknown,
+				stats: strength(30),
+				groupKey: '29/0',
+				groupName: 'Strength',
+				countsWithElixirs: true,
+			}),
 			critElixir(250351, 'Elixir of the Grizzly', strength(25)),
 			elixir(9206, 'Elixir of Greater Strength', strength(25), '29/0', 'Strength'),
 			elixir(6662, 'Elixir of Giant Growth', strength(8), '29/0', 'Strength'),
@@ -953,12 +968,11 @@ describe('consumeConfigs on picks that add nothing', () => {
 		const toggleOf = (id: number) => misc(configs).find(toggle => toggle.consumable.id === id)!;
 		expect(toggleOf(5206).getValue(player)).toBe(false);
 		expect(toggleOf(5206).overwritten!(player, false)).toEqual({ tooltip: 'Bonus Weapon Damage overwritten by Elixir of Minor Force', partly: false });
-		expect(toggleOf(12451).overwritten!(player, false)).toBeUndefined();
 		expect(
 			misc(configs)
 				.filter(toggle => toggle.overwritten)
 				.map(toggle => toggle.consumable.id),
-		).toEqual([12451, 5206]);
+		).toEqual([5206]);
 	});
 
 	it('reads only the first pick of each group, as the sim selects them', () => {

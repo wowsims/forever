@@ -1,7 +1,7 @@
 # R-0054: Each stat counts its strongest elixir or scroll, and three raid buffs overwrite them
 
 - Skill: wowsims-consumables-items
-- Code: `sim/common/shared/consumable_stats.go`, `consumableAura` with `spelldata.ExclusivePerStat(core.ElixirStatCategory)`, `spelldata.Exclusive(core.ElixirCritCategory, false)` and `CountsWithElixirs`; `sim/core/spelldata/parse_effects.go`, `Overwrites`; `tools/database/buffmanifest/buffs.go`, `ElixirCategory`; `sim/core/consumes.go`, `selectedConsumableIDs`; `tools/database/consumable_groups.go`, `rowGroupOf` and `ElixirCritGroup`; `tools/database/overrides.go`, `ConsumablesCountWithElixirs`; `ui/features/settings/model/consumables.ts`, `overwrittenTooltips` and `countsWithTheElixirs`
+- Code: `sim/common/shared/consumable_stats.go`, `consumableAura` with `spelldata.ExclusivePerStat(core.ElixirStatCategory)`, `spelldata.Exclusive(core.ElixirCritCategory, false)` and `CountsWithElixirs`; `sim/core/spelldata/parse_effects.go`, `Overwrites`; `tools/database/buffmanifest/buffs.go`, `ElixirCategory`; `sim/core/consumes.go`, `selectedConsumableIDs`; `tools/database/consumable_groups.go`, `rowGroupOf` and `ElixirCritGroup`; `tools/database/overrides.go`, `ConsumablesCountWithElixirs` and `ConsumableExclusiveGroups`; `ui/features/settings/model/consumables.ts`, `overwrittenTooltips` and `countsWithTheElixirs`
 - Pull request: #1185, #1192
 - Evidence: EV-0185
 
@@ -11,8 +11,8 @@ the spec names.
 An elixir's group is the first aura its on-use spell applies. The five elixirs that grant the 2% crit (the Mongoose, the
 Grizzly, the Owl, Sages and the Whale) share one Critical Strike group instead. So each of those five goes beside an
 elixir of its first stat. Elixir of the Grizzly goes beside Elixir of Greater Strength, and Elixir of the Mongoose
-beside Elixir of Greater Agility. Juju Power 12451, Juju Might 12460 and Bogling Root 5206 belong to no group and are
-picked beside the elixirs.
+beside Elixir of Greater Agility. Juju Power 12451 joins the Strength elixirs' group, and Juju Might 12460 joins the
+Firewaters' Attack Power group. Bogling Root 5206 belongs to no group and is picked beside the elixirs.
 
 Across the groups, each stat the elixirs and scrolls grant counts only the strongest one's amount, and only one elixir's
 2% crit counts. Beside Elixir of the Mongoose, Elixir of Ferocity adds its Strength and no Agility. The Jujus and

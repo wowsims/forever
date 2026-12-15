@@ -1182,7 +1182,8 @@ var ConsumableDenyList = []int32{
 }
 
 // Consumables the game files do not type as elixirs or scrolls whose stats count with the elixirs'
-// all the same (R-0054). The generator sets their counts_with_elixirs.
+// all the same (R-0054). The generator sets their counts_with_elixirs. The Jujus also join the
+// elixir group of their stat in ConsumableExclusiveGroups.
 var ConsumablesCountWithElixirs = []int32{
 	5206,  // Bogling Root
 	12451, // Juju Power
@@ -1199,6 +1200,8 @@ var ConsumablesCountWithElixirs = []int32{
 // (A_MOD_ARMOR_NO_MODS), Call of the Raptor 4546 (A_MOD_STAT Agility), Very Berry Cream 22238 and
 // Midsummer Sausage 23326 (A_MOD_DAMAGE_DONE every school).
 var ConsumableExclusiveGroups = []ConsumableGroup{
+	{Group: ElixirGroup(dbcenums.A_MOD_STAT, 0), Items: []int32{12451}},         // Juju Power, in the Strength elixirs' group
+	{Group: ElixirGroup(dbcenums.A_MOD_ATTACK_POWER, 0), Items: []int32{12460}}, // Juju Might, in the Firewaters' group
 	{Group: ConsumableGroupKey{Key: "Zanza", Name: "Zanza"}, Items: []int32{
 		8410, // R.O.I.D.S.
 		8411, // Lung Juice Cocktail
