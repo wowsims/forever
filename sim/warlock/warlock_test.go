@@ -175,6 +175,37 @@ func TestDemonCritIsTheWarlocksSpellCrit(t *testing.T) {
 	check("a pet update after +5% spell crit")
 }
 
+// A troll warlock's Berserking reaches the demon at the next pet update: the Succubus swings and the Imp casts
+// 10% faster, and both go back when it ends.
+func TestDemonTakesTheWarlocksBerserking(t *testing.T) {
+	for _, summon := range []proto.WarlockOptions_Summon{proto.WarlockOptions_Succubus, proto.WarlockOptions_Imp} {
+		player := warlockPlayer("Warlock", "", &proto.WarlockOptions{Summon: summon})
+		player.Race = proto.Race_RaceTroll
+		sim := newWarlockRaidSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
+		warlock := sim.Raid.Parties[0].Players[0].(*Warlock)
+		demon := warlock.ActivePet
+		speed := func() float64 {
+			if summon == proto.WarlockOptions_Imp {
+				return 1 / demon.CastSpeed
+			}
+			return float64(2*time.Second) / float64(demon.AutoAttacks.MainhandSwingSpeed())
+		}
+
+		before := speed()
+		berserking := warlock.GetAura("Berserking")
+		berserking.Activate(sim)
+		stepFor(sim, core.PetUpdateInterval)
+		if got := speed() / before; math.Abs(got-1.1) > 1e-9 {
+			t.Errorf("%v: speed x%.4f under Berserking, want x1.1", summon, got)
+		}
+		berserking.Deactivate(sim)
+		stepFor(sim, core.PetUpdateInterval)
+		if got := speed() / before; math.Abs(got-1) > 1e-9 {
+			t.Errorf("%v: speed x%.4f after Berserking, want x1", summon, got)
+		}
+	}
+}
+
 // A demon takes the warlock's spell hit whole as spell hit, and 8/17 of it as melee hit.
 func TestDemonHitIsTheWarlocksSpellHit(t *testing.T) {
 	_, warlock := newWarlockSim("", &proto.WarlockOptions{}, core.MakeSingleTargetEncounter(0))
