@@ -356,7 +356,31 @@ describe('a sim link at load', () => {
 		expect(loaded.player.getSimpleCooldowns().hpPercentForDefensives).toBe(0.6);
 	});
 
-	it('clears a ref stat that a UI settings link leaves out', async () => {
+	it("loads the spec's default ratios from a UI settings link that holds none", async () => {
+		const link = await settingsAfter(b => b.sim.setIterations(1234));
+		link.epRatios = [];
+
+		const loaded = await loadLink(link, 'u', undefined, ({ player }) => player.setEpRatios([0.5, 0.5, 0.5]));
+		loaded.linkImport.getPending()!.resolve([UISettings]);
+
+		expect(loaded.player.getEpRatios()).toEqual(loaded.player.getDefaultEpRatios(false, false));
+	});
+
+	it("keeps the rotation's defensives threshold under a link whose cooldowns hold none", async () => {
+		const saved = await settingsAfter(b => b.player.setAplRotation(APLRotation.create({ type: APLRotationType.TypeAuto })));
+		const link = await settingsAfter(b => {
+			b.player.setAplRotation(APLRotation.create({ type: APLRotationType.TypeAuto }));
+			b.player.setSimpleCooldowns(Cooldowns.create({ hpPercentForDefensives: 0.4 }));
+		});
+		link.player!.cooldowns = Cooldowns.create();
+
+		const loaded = await loadLink(link, 'r', saved);
+		loaded.linkImport.getPending()!.resolve([Rotation]);
+
+		expect(loaded.player.getSimpleCooldowns().hpPercentForDefensives).toBe(0.4);
+	});
+
+	it('clears a ref stat that a UI settings link leaves out and the spec has no default for', async () => {
 		const link = await settingsAfter(b => b.sim.setIterations(1234));
 
 		const loaded = await loadLink(link, 'u', undefined, ({ player }) => player.setRefStat('dpsRefStat', Stat.StatAgility));

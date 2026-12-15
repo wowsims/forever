@@ -66,8 +66,9 @@ the store: `IndividualSimSerializationContext` also carries the gear-optimizer s
 selections. There are no load-time migrations of older envelopes.
 
 A load of the UISettings category sets all three EP reference stats from the envelope. An unset one, or Strength (the
-enum's zero), clears the player's. So an import without a reference stat clears the one in use, and the restore after
-a link trial needs no snapshot of them.
+enum's zero), loads the spec's default from `defaultRefStats` (`ui/features/settings/model/apply_defaults.ts`), or
+none. `applyIndividualDefaults` sets all three from the same defaults. So the restore after a link trial, and its
+fallback to the saved settings, need no snapshot of them.
 
 Category filtering is shared with link import through `SimSettingCategories`. `LINK_DEFAULT_CATEGORIES`
 (`sim_links.ts`) is every category except `UISettings`, so show-flags and language do not travel in a link.

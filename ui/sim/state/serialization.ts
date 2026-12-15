@@ -1,5 +1,5 @@
 import { Debuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
-import { Encounter as EncounterProto } from '@generated/proto/common';
+import { Encounter as EncounterProto, type Stat } from '@generated/proto/common';
 import { IndividualSimSettings } from '@generated/proto/ui';
 
 import { CURRENT_API_VERSION } from '../constants/other';
@@ -18,7 +18,12 @@ export interface IndividualSimSerializationContext {
 	reforgeSettings?: ReforgeSettings;
 	// Fallback EP weights applied when a loaded proto carries none.
 	defaultEpWeights: Stats;
+	// Fallback ref stats applied when a loaded proto carries none.
+	defaultRefStats: RefStats;
 }
+
+export const REF_STAT_KINDS = ['dpsRefStat', 'healRefStat', 'tankRefStat'] as const;
+export type RefStats = Partial<Record<(typeof REF_STAT_KINDS)[number], Stat>>;
 
 export function individualSimSettingsToProto(ctx: IndividualSimSerializationContext, exportCategories?: Array<SimSettingCategories>): IndividualSimSettings {
 	const exportCategory = (cat: SimSettingCategories) => !exportCategories || exportCategories.length == 0 || exportCategories.includes(cat);
@@ -120,7 +125,7 @@ export function applyIndividualSimSettings(
 			}
 
 			const defaultRatios = ctx.player.getDefaultEpRatios(tankSpec, healingSpec);
-			if (settings.epRatios) {
+			if (settings.epRatios.length) {
 				const missingRatios = new Array<number>(Math.max(0, defaultRatios.length - settings.epRatios.length)).fill(0);
 				ctx.player.setEpRatios(settings.epRatios.concat(missingRatios).slice(0, defaultRatios.length));
 			} else {
@@ -131,9 +136,9 @@ export function applyIndividualSimSettings(
 				ctx.reforgeSettings.fromProto(settings.reforgeSettings);
 			}
 
-			// Strength, the enum's zero, reads as no ref stat, so an envelope without one clears the player's.
-			for (const kind of ['dpsRefStat', 'healRefStat', 'tankRefStat'] as const) {
-				ctx.player.setRefStat(kind, settings[kind] || undefined);
+			// Strength, the enum's zero, reads as no ref stat, so an envelope without one loads the spec's default.
+			for (const kind of REF_STAT_KINDS) {
+				ctx.player.setRefStat(kind, settings[kind] || ctx.defaultRefStats[kind]);
 			}
 
 			if (settings.settings) {

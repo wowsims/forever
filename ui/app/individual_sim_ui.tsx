@@ -12,7 +12,7 @@ import { ResultChannel } from '@features/results/model/result_channel';
 import { SimResultsManager } from '@features/results/model/results_manager';
 import type { ResultsPanelHandle } from '@features/results/model/results_panel_handle';
 import { WarningsRegistry } from '@features/results/model/warnings';
-import { applyEmptyAplRotation, applyIndividualDefaults } from '@features/settings/model/apply_defaults';
+import { applyEmptyAplRotation, applyIndividualDefaults, defaultRefStats } from '@features/settings/model/apply_defaults';
 import * as OtherInputs from '@features/settings/model/other_inputs';
 import { StatSweepAction } from '@features/stat-sweep/components/StatSweepAction';
 import { type ErrorOutcome, ErrorOutcomeType } from '@generated/proto/api';
@@ -102,6 +102,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 			sim: this.sim,
 			reforgeSettings: this.reforger?.settings,
 			defaultEpWeights: this.individualConfig.defaults.epWeights,
+			defaultRefStats: defaultRefStats(this.individualConfig),
 		};
 	}
 

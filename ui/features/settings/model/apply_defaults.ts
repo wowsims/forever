@@ -8,6 +8,7 @@ import type { StatWeightActionSettings } from '@sim/settings/stat_weight_setting
 import type { IndividualSimHost } from '@sim/sim_host';
 import type { IndividualSimUIConfig } from '@sim/spec_config';
 import { batch } from '@sim/state/batch';
+import { REF_STAT_KINDS, type RefStats } from '@sim/state/serialization';
 
 import { applyBuild } from './apply_build';
 
@@ -57,6 +58,16 @@ export function applyEmptyAplRotation<SpecType extends Spec>(player: Player<Spec
 	});
 }
 
+/**
+ * The EP reference stats a page starts with: those its defaults.siml names, else the spec's tank one. Without a tank
+ * one the EP dialog reads StatArmor.
+ */
+export const defaultRefStats = (config: IndividualSimUIConfig<any>): RefStats => ({
+	dpsRefStat: config.defaults.settings?.dpsRefStat || undefined,
+	healRefStat: config.defaults.settings?.healRefStat || undefined,
+	tankRefStat: config.defaults.settings?.tankRefStat || config.tankRefStat,
+});
+
 // `host` rather than its parts: this runs from the persistence load queued on the first
 // `waitForInit()`, by which time the constructor has set `reforger`. Capturing `reforger` up front
 // would silently skip the reforge defaults.
@@ -80,9 +91,8 @@ export function applyIndividualDefaults<SpecType extends Spec>(host: DefaultsHos
 		player.getParty()!.setBuffs(config.defaults.partyBuffs);
 		player.getRaid()!.setBuffs(config.defaults.raidBuffs);
 		player.setEpWeights(config.defaults.epWeights);
-		// Tank specs can name their own EP reference stat. Without this the dialog
-		// falls back to StatArmor for every one of them.
-		player.setRefStat('tankRefStat', config.tankRefStat);
+		const refStats = defaultRefStats(config);
+		for (const kind of REF_STAT_KINDS) player.setRefStat(kind, refStats[kind]);
 
 		const defaultRatios = player.getDefaultEpRatios(tankSpec, healingSpec);
 		player.setEpRatios(defaultRatios);
@@ -158,8 +168,5 @@ function applyFileDefaults<SpecType extends Spec>({ player, reforger, individual
 	if (file?.cooldowns) player.setSimpleCooldowns(file.cooldowns);
 	if (file?.bonusStats) player.setBonusStats(Stats.fromProto(file.bonusStats));
 	if (settings.epRatios.length) player.setEpRatios(settings.epRatios);
-	if (settings.dpsRefStat) player.setRefStat('dpsRefStat', settings.dpsRefStat);
-	if (settings.healRefStat) player.setRefStat('healRefStat', settings.healRefStat);
-	if (settings.tankRefStat) player.setRefStat('tankRefStat', settings.tankRefStat);
 	if (settings.reforgeSettings) reforger?.applyPresetSettings(settings.reforgeSettings);
 }
