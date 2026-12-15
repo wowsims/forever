@@ -46,6 +46,7 @@ type Item struct {
 	UpgradeID             int
 	UpgradePath           []int
 	LimitCategory         int
+	LimitQuantity         int // ItemLimitCategory.Quantity, or its overrides.LimitCategoryQuantities row.
 	Bonding               int
 	Flavor                string                    // ItemSparse.Description_lang, the quoted line at the bottom of the tooltip.
 	EquipWeaponSkills     []*proto.WeaponSkillValue // The weapon skills of the equip spells folded into the item (foldEquipWeaponSkills).
@@ -73,6 +74,7 @@ func (item *Item) ToScaledUIItem(itemLevel int) *proto.UIItem {
 		WeaponSpeed:         float64(item.ItemDelay) / 1000,
 		NameDescription:     item.NameDescription,
 		LimitCategory:       int32(item.LimitCategory),
+		LimitQuantity:       int32(item.LimitQuantity),
 		ReqLvl:              int32(item.RequiredLevel),
 		QualityModifier:     item.GetWeaponQualityModifier(),
 	}
