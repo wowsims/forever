@@ -124,12 +124,11 @@ func (warrior *Warrior) registerEnrage() {
 
 	row := spellData.Enrage.Rank(warrior.Talents.Enrage)
 
-	// TODO: A critical strike taken always Enrages, for the physical damage the tooltip reads as $m3%. The
-	// talent tree states no rank value for the third effect, which holds 0, so the 5% per talent rank
-	// Forever's class tuning for 16 December announces is applied by hand. Validate against combat logs:
-	// the crit Enrage's percent, which Enrage replaces which, and whether Gore Drinker refreshes on a proc
-	// the crit Enrage blocks.
-	critEnrage := core.MultiplierFromPercent(5 * float64(warrior.Talents.Enrage))
+	// A critical strike taken always Enrages, for the physical damage the tooltip reads as $m3%. The talent
+	// tree states no rank value for the third effect, so it holds 0 at every rank.
+	// TODO: Validate against combat logs: the crit Enrage's percent, which Enrage replaces which, and
+	// whether Gore Drinker refreshes on a proc the crit Enrage blocks.
+	critEnrage := spellData.Enrage.EffectAt(3).MultiplierAt(warrior.Talents.Enrage)
 
 	// The buff spell states a flat 10. The percentage per rank is the talent's own ladder, which is what
 	// 12317's tooltip reads as $m1%.
