@@ -37,7 +37,7 @@ export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
 	const categories = pending?.categories ?? ticks.categories;
 	const options = optionsOf(categories);
 	// Import applies only the categories that have a checkbox.
-	const ticked = options.map(option => option.category).filter(category => selected.has(category));
+	const ticked = categories.filter(category => selected.has(category) && options.some(option => option.category === category));
 	const toggle = (category: SimSettingCategories, on: boolean) => {
 		const next = new Set(selected);
 		if (on) next.add(category);

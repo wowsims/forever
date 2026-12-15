@@ -85,7 +85,7 @@ it("keeps a Protection warrior's Strength tank ref stat through a save and a loa
 	}
 });
 
-it('loads an envelope saved before the has flags as before: no ref stat takes the default, any other stat stays', async () => {
+it('loads an envelope without has flags: no ref stat takes the default, any other stat stays', async () => {
 	const { player, host } = await makeIndividualSim({ spec: protectionWarrior.spec, config: protectionWarrior });
 	const old = IndividualSimSettings.clone(host.toProto());
 	old.hasDpsRefStat = old.hasHealRefStat = old.hasTankRefStat = false;

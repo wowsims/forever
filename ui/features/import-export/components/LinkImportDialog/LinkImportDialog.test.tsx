@@ -56,6 +56,14 @@ describe('LinkImportDialog', () => {
 		expect(resolve).toHaveBeenCalledWith([Rotation]);
 	});
 
+	it('imports in the order of the offer, not of the boxes', () => {
+		const { resolve } = mount([Miscellaneous, External]);
+
+		fireEvent.click(screen.getByRole('button', { name: IMPORT }));
+
+		expect(resolve).toHaveBeenCalledExactlyOnceWith([Miscellaneous, External]);
+	});
+
 	it('cancels on the cancel button and on Escape', () => {
 		const cancelled = mount([Gear, Talents]);
 		fireEvent.click(screen.getByRole('button', { name: CANCEL }));

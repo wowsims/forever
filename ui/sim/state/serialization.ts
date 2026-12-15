@@ -62,14 +62,14 @@ export function individualSimSettingsToProto(ctx: IndividualSimSerializationCont
 			settings: ctx.sim.toProto(),
 			epWeightsStats: ctx.player.getEpWeights().toProto(),
 			epRatios: ctx.player.getEpRatios(),
-			dpsRefStat: ctx.player.getRefStat('dpsRefStat'),
-			healRefStat: ctx.player.getRefStat('healRefStat'),
-			tankRefStat: ctx.player.getRefStat('tankRefStat'),
-			hasDpsRefStat: ctx.player.getRefStat('dpsRefStat') !== undefined,
-			hasHealRefStat: ctx.player.getRefStat('healRefStat') !== undefined,
-			hasTankRefStat: ctx.player.getRefStat('tankRefStat') !== undefined,
 			reforgeSettings: ctx.reforgeSettings?.toProto(),
 		});
+		for (const kind of REF_STAT_KINDS) {
+			const stat = ctx.player.getRefStat(kind);
+			if (stat === undefined) continue;
+			proto[kind] = stat;
+			proto[REF_STAT_SET[kind]] = true;
+		}
 	}
 
 	return proto;

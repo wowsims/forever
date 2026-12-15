@@ -68,8 +68,8 @@ selections. There are no load-time migrations of older envelopes.
 A load of the UISettings category sets all three EP reference stats from the envelope. Each has a `has_*_ref_stat`
 flag, because Strength is the enum's zero. A stat whose flag is set loads as written. Without the flag a zero reads
 as unset (`envelopeRefStat` in `serialization.ts`). An unset one loads the spec's default from `defaultRefStats`
-(`ui/features/settings/model/apply_defaults.ts`), or none. `applyIndividualDefaults` sets all three from the same defaults. So the restore after a link trial, and its
-fallback to the saved settings, need no snapshot of them.
+(`ui/features/settings/model/apply_defaults.ts`), or none. `applyIndividualDefaults` sets all three from the same
+defaults. So the restore after a link trial, and its fallback to the saved settings, need no snapshot of them.
 
 Category filtering is shared with link import through `SimSettingCategories`. `LINK_DEFAULT_CATEGORIES`
 (`sim_links.ts`) is every category except `UISettings`, so show-flags and language do not travel in a link.
