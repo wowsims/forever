@@ -7,6 +7,10 @@ import { Tooltip } from './Tooltip';
 const pointer = vi.hoisted(() => ({ hover: true }));
 vi.mock('../../shared/pointer', () => ({ hasHover: () => pointer.hover }));
 
+// react-tooltip mounts the tooltip about 10 ms before it marks it open. A close in that gap can land in the same render
+// as the open, and then its close timer never starts and the tooltip stays mounted.
+const opened = () => waitFor(() => expect(screen.getByRole('tooltip').classList.contains('react-tooltip__show')).toBe(true));
+
 describe('Tooltip carriesLink', () => {
 	afterEach(() => {
 		pointer.hover = true;
@@ -36,6 +40,7 @@ describe('Tooltip carriesLink', () => {
 		render(<Linked />);
 		fireEvent.mouseOver(screen.getByText('first'));
 		const tooltip = await screen.findByRole('tooltip');
+		await opened();
 
 		fireEvent.mouseOut(screen.getByText('first'), { relatedTarget: tooltip });
 		fireEvent.mouseOver(tooltip);
@@ -122,6 +127,7 @@ describe('Tooltip render', () => {
 			anchor,
 			relink: (to: string) => act(() => anchor.setAttribute('href', to)),
 			hide: async () => {
+				await opened();
 				fireEvent.mouseOut(anchor);
 				await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
 			},
