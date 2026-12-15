@@ -1848,10 +1848,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-PendulumofDoom-9425"
  value: {
-  dps: 520.11848
-  tps: 453.70144
+  dps: 518.99697
+  tps: 453.78414
   dtps: 2.97707
-  hps: 23.31556
+  hps: 23.53583
  }
 }
 dps_results: {

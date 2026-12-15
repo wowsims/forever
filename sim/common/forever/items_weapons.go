@@ -2,6 +2,7 @@ package forever
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/wowsims/forever/sim/common/shared"
@@ -829,6 +830,84 @@ func init() {
 		}
 		character.ItemSwap.RegisterProc(278218, character.MakeProcTriggerAura(trigger))
 	})
+
+	// Pendulum of Doom
+	// https://www.wowhead.com/forever/item=9425/pendulum-of-doom
+	//
+	// Each swing alternates your attack speed between 100% faster and 50% slower.
+	//
+	// Which hits turn the state, and the first swing's pick, in EV-0276. 50% slower is 1.5 times the swing
+	// time (EV-0276). The wearer's pets keep their own speed, by the owner's ruling.
+	// The state's drop after 10 s without a swing is left out: the swing after it picks either state, as
+	// often fast as slow (EV-0276).
+	// A seal going on or off sets the speed back to the weapon's own (EV-0276). A seal cast again fades
+	// nothing, so the cast is heard as well as the fade.
+	// TODO: Rejuvenation and Regrowth going on or off the wearer, Victorious, Bloodrage, Enrage, a stance and
+	// a health line do the same (EV-0276).
+	pendulum := spelldata.MustFind(1293881)
+	fastRow, slowRow := spelldata.MustFind(1293885), spelldata.MustFind(1293886)
+	shared.ItemEffectExtras[9425] = shared.ItemEffectExtra{SpellID: pendulum.ID, Apply: func(agent core.Agent) {
+		character := agent.GetCharacter()
+		speed := func(row *spelldata.Spell, label string, multiplier float64) *core.Aura {
+			return character.RegisterAura(core.Aura{
+				Label:    label,
+				ActionID: core.ActionID{SpellID: row.ID},
+				Duration: core.NeverExpires,
+				OnGain: func(_ *core.Aura, sim *core.Simulation) {
+					character.MultiplyOwnMeleeSpeed(sim, multiplier)
+				},
+				OnExpire: func(_ *core.Aura, sim *core.Simulation) {
+					character.MultiplyOwnMeleeSpeed(sim, 1/multiplier)
+				},
+			})
+		}
+		fast := speed(fastRow, "Pendulum of Doom - Fast", core.MultiplierFromPercent(fastRow.EffectN(1).Average()))
+		slow := speed(slowRow, "Pendulum of Doom - Slow", 1/core.MultiplierFromPercent(slowRow.EffectN(1).Average()))
+
+		trigger := character.MakeProcTriggerAura(core.ProcTrigger{
+			Name:               "Pendulum of Doom - Swing Speed",
+			ActionID:           core.ActionID{SpellID: pendulum.ID},
+			Callback:           core.CallbackOnSpellHitDealt,
+			ProcMask:           core.ProcMaskMeleeMH,
+			TriggerImmediately: true,
+			ExtraCondition: func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+				return spell.ProcMask.Matches(core.ProcMaskMeleeMHAuto) || buffs.IsWindfuryTotemStrike(spell) ||
+					spell.SpellID == windfuryWeaponStrike.ID
+			},
+			Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
+				next := fast
+				if fast.IsActive() || !slow.IsActive() && sim.Proc(0.5, "Pendulum of Doom - Swing Speed") {
+					next = slow
+				}
+				fast.Deactivate(sim)
+				slow.Deactivate(sim)
+				next.Activate(sim)
+			},
+		})
+		reset := func(_ *core.Aura, sim *core.Simulation) {
+			fast.Deactivate(sim)
+			slow.Deactivate(sim)
+		}
+		trigger.ApplyOnExpire(reset)
+		isSeal := func(aura *core.Aura) bool {
+			return aura != nil && slices.ContainsFunc(aura.ExclusiveEffects, func(effect *core.ExclusiveEffect) bool {
+				return effect.Category.Name == buffs.SealCategory
+			})
+		}
+		trigger.OnCastComplete = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
+			if isSeal(spell.RelatedSelfBuff) {
+				reset(aura, sim)
+			}
+		}
+		character.Env.RegisterPreFinalizeEffect(func() {
+			for _, aura := range character.GetAuras() {
+				if isSeal(aura) {
+					aura.ApplyOnExpire(reset)
+				}
+			}
+		})
+		character.ItemSwap.RegisterProc(9425, trigger)
+	}}
 
 	// Barman Shanker
 	// https://www.wowhead.com/forever/item=12791/barman-shanker

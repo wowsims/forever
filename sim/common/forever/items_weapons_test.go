@@ -11,6 +11,7 @@ import (
 
 	_ "github.com/wowsims/forever/sim/common/classic" // registers Thunderfury and Enchant Weapon - Crusader.
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
@@ -25,6 +26,13 @@ import (
 const (
 	castTimeSpellID = 403
 	instantSpellID  = 8042
+)
+
+// The seal caster stand-in's spells.
+const (
+	sealSpellID      = 21084
+	otherSealSpellID = 20375
+	noSealSpellID    = 25780
 )
 
 func init() {
@@ -70,10 +78,41 @@ func init() {
 		pet.EnableManaBar()
 		agent.AddPet(pet)
 	})
+	core.RegisterAgentFactory(proto.Player_HealerPriest{}, proto.Spec_SpecHealerPriest, func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
+		agent := &sealCaster{Agent: testagent.Agent{Character: *character}}
+		agent.EnableMelee()
+		return agent
+	}, func(player *proto.Player, spec any) {
+		player.Spec = spec.(*proto.Player_HealerPriest)
+	})
+}
+
+// A paladin's stand-in: two seals, each a spell and the aura it puts up, and a spell whose aura is no
+// seal. It registers them after the item effects, as a class registers its own.
+type sealCaster struct{ testagent.Agent }
+
+func (agent *sealCaster) Initialize() {
+	for _, id := range []int32{sealSpellID, otherSealSpellID, noSealSpellID} {
+		aura := agent.RegisterAura(core.Aura{
+			Label:    fmt.Sprintf("Self Buff %d", id),
+			ActionID: core.ActionID{SpellID: id},
+			Duration: 30 * time.Second,
+		})
+		if id != noSealSpellID {
+			aura.NewExclusiveEffect(buffs.SealCategory, true, core.ExclusiveEffect{})
+		}
+		agent.RegisterSpell(core.SpellConfig{
+			ActionID:        core.ActionID{SpellID: id},
+			RelatedSelfBuff: aura,
+			ApplyEffects: func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+				spell.RelatedSelfBuff.Activate(sim)
+			},
+		})
+	}
 }
 
 // A character swinging one weapon in the main hand against level 60 targets with no armor: the
-// warrior stand-in, or with a shaman or a druid the caster stand-in.
+// warrior stand-in, with a shaman or a druid the caster stand-in, or with a paladin the seal caster stand-in.
 func weaponWearer(t *testing.T, class proto.Class, itemID int32, targets int) (*core.Simulation, *core.Character) {
 	t.Helper()
 	return weaponWearerFor(t, class, itemID, targets, 180)
@@ -94,9 +133,12 @@ func weaponWearerFor(t *testing.T, class proto.Class, itemID int32, targets int,
 		Buffs:       &proto.IndividualBuffs{},
 		Rotation:    &proto.APLRotation{},
 	}
-	if class == proto.Class_ClassShaman || class == proto.Class_ClassDruid {
+	switch class {
+	case proto.Class_ClassShaman, proto.Class_ClassDruid:
 		core.WithSpec(player, &proto.Player_ElementalShaman{ElementalShaman: &proto.ElementalShaman{}})
-	} else {
+	case proto.Class_ClassPaladin:
+		core.WithSpec(player, &proto.Player_HealerPriest{HealerPriest: &proto.HealerPriest{}})
+	default:
 		core.WithSpec(player, &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{}})
 	}
 	encounter := &proto.Encounter{Duration: duration}
@@ -2474,7 +2516,7 @@ func TestFatalWoundDealsMoreBelowTheExecuteHealth(t *testing.T) {
 		itemID, spellID int32
 		procName        string
 	}{
-		{9425, 10373, "Pendulum of Doom - Fatal Wound"},
+		{9425, 10373, "Pendulum of Doom"},
 		{9475, 18206, "Diabolic Skiver"},
 		{2164, 18107, "Gut Ripper"},
 		{12583, 16549, "Blackhand Doomsaw"},
@@ -2796,6 +2838,114 @@ func TestYjnraathmaAddsItsFireInSnowyAreas(t *testing.T) {
 		})
 		if !listed {
 			t.Errorf("%v: the stats sheet does not list 278224's Fire against Snowy areas", area)
+		}
+	}
+}
+
+// Pendulum of Doom 9425's swings alternate between its fast state 1293885 and its slow state 1293886: half
+// and one and a half times the weapon's swing time. A main-hand special keeps the state, a Windfury Totem
+// or Windfury Weapon hit turns it, and the first swing picks either state.
+func TestPendulumOfDoomAlternatesItsSwingSpeed(t *testing.T) {
+	sim, character := weaponWearer(t, proto.Class_ClassWarrior, 9425, 1)
+	enemy := character.CurrentTarget
+	fast := character.GetAura("Pendulum of Doom - Fast")
+	slow := character.GetAura("Pendulum of Doom - Slow")
+	if fast == nil || slow == nil {
+		t.Fatal("9425 registers no fast or no slow state")
+	}
+	speed := character.AutoAttacks.MH().SwingSpeed
+	fastRow, slowRow := spelldata.MustFind(1293885), spelldata.MustFind(1293886)
+	want := map[*core.Aura]time.Duration{
+		fast: core.DurationFromSeconds(speed / core.MultiplierFromPercent(fastRow.EffectN(1).Average())),
+		slow: core.DurationFromSeconds(speed * core.MultiplierFromPercent(slowRow.EffectN(1).Average())),
+	}
+
+	swing := character.AutoAttacks.MHAuto()
+	character.AutoAttacks.EnableAutoSwing(sim)
+	var swingAt []time.Duration
+	var states []*core.Aura
+	for range 7 {
+		casts := swing.SpellMetrics[enemy.UnitIndex].Casts
+		stepWhile(t, sim, func() bool { return swing.SpellMetrics[enemy.UnitIndex].Casts == casts })
+		if fast.IsActive() == slow.IsActive() {
+			t.Fatalf("after the swing at %v the fast state reads %v and the slow one %v, want one of them", sim.CurrentTime, fast.IsActive(), slow.IsActive())
+		}
+		swingAt = append(swingAt, sim.CurrentTime)
+		states = append(states, core.Ternary(fast.IsActive(), fast, slow))
+	}
+	for i := 1; i < len(swingAt); i++ {
+		if states[i] == states[i-1] {
+			t.Errorf("swing %d keeps the %s state of the swing before it, want the other", i, states[i].Label)
+		}
+		if got := swingAt[i] - swingAt[i-1]; got != want[states[i-1]] {
+			t.Errorf("swing %d comes %v after the one that put up %s, want %v", i, got, states[i-1].Label, want[states[i-1]])
+		}
+	}
+
+	character.AutoAttacks.CancelAutoSwing(sim)
+	before := core.Ternary(fast.IsActive(), fast, slow)
+	special := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit}
+	character.OnSpellHitDealt(sim, special, &core.SpellResult{Target: enemy, Outcome: core.OutcomeHit})
+	if !before.IsActive() {
+		t.Errorf("a main-hand special turned the %s state off, want it kept", before.Label)
+	}
+	totem := &core.Spell{ActionID: core.ActionID{SpellID: 10610}, ProcMask: core.ProcMaskMeleeMHSpecial, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit}
+	character.OnSpellHitDealt(sim, totem, &core.SpellResult{Target: enemy, Outcome: core.OutcomeMiss})
+	if before.IsActive() {
+		t.Errorf("a missed Windfury Totem hit kept the %s state, want the other", before.Label)
+	}
+	after := core.Ternary(fast.IsActive(), fast, slow)
+	weapon := &core.Spell{ActionID: core.ActionID{SpellID: 439440}, ProcMask: core.ProcMaskMeleeMHSpecial, SpellSchool: core.SpellSchoolPhysical, Unit: &character.Unit}
+	character.OnSpellHitDealt(sim, weapon, &core.SpellResult{Target: enemy, Outcome: core.OutcomeHit})
+	if after.IsActive() {
+		t.Errorf("a Windfury Weapon hit kept the %s state, want the other", after.Label)
+	}
+
+	firsts := map[string]int{}
+	for range 40 {
+		fast.Deactivate(sim)
+		slow.Deactivate(sim)
+		character.OnSpellHitDealt(sim, meleeSwing(&character.Unit), &core.SpellResult{Target: enemy, Outcome: core.OutcomeHit})
+		firsts[core.Ternary(fast.IsActive(), fast, slow).Label]++
+	}
+	if len(firsts) != 2 {
+		t.Errorf("40 first swings put up %v, want both states", firsts)
+	}
+}
+
+func TestPendulumOfDoomSealSetsItsSwingSpeedBack(t *testing.T) {
+	sim, character := weaponWearer(t, proto.Class_ClassPaladin, 9425, 1)
+	enemy := character.CurrentTarget
+	fast := character.GetAura("Pendulum of Doom - Fast")
+	slow := character.GetAura("Pendulum of Doom - Slow")
+	seal := character.GetSpell(core.ActionID{SpellID: sealSpellID})
+	otherSeal := character.GetSpell(core.ActionID{SpellID: otherSealSpellID})
+	noSeal := character.GetSpell(core.ActionID{SpellID: noSealSpellID})
+	own := core.DurationFromSeconds(character.AutoAttacks.MH().SwingSpeed)
+	character.AutoAttacks.EnableAutoSwing(sim)
+
+	for _, step := range []struct {
+		name string
+		do   func()
+		sets bool
+	}{
+		{"a seal cast with no seal up", func() { seal.Cast(sim, &character.Unit) }, true},
+		{"the same seal cast again", func() { seal.Cast(sim, &character.Unit) }, true},
+		{"a cast of the other seal", func() { otherSeal.Cast(sim, &character.Unit) }, true},
+		{"a spell whose aura is no seal", func() { noSeal.Cast(sim, &character.Unit) }, false},
+		{"that aura fading", func() { noSeal.RelatedSelfBuff.Deactivate(sim) }, false},
+		{"the seal fading", func() { otherSeal.RelatedSelfBuff.Deactivate(sim) }, true},
+	} {
+		character.OnSpellHitDealt(sim, meleeSwing(&character.Unit), &core.SpellResult{Target: enemy, Outcome: core.OutcomeHit})
+		if fast.IsActive() == slow.IsActive() {
+			t.Fatalf("before %s a swing left the fast state %v and the slow one %v, want one of them", step.name, fast.IsActive(), slow.IsActive())
+		}
+		step.do()
+		if got := !fast.IsActive() && !slow.IsActive(); got != step.sets {
+			t.Errorf("after %s the fast state reads %v and the slow one %v, want %s", step.name, fast.IsActive(), slow.IsActive(), core.Ternary(step.sets, "neither", "the state kept"))
+		}
+		if got := character.AutoAttacks.MainhandSwingSpeed(); (got == own) != step.sets {
+			t.Errorf("after %s the main hand swings every %v, the weapon's own time is %v", step.name, got, own)
 		}
 	}
 }
