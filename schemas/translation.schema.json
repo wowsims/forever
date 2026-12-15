@@ -2565,12 +2565,9 @@
 							"properties": {
 								"zumrahs_vexing_cane": {
 									"type": "string"
-								},
-								"eluvitor": {
-									"type": "string"
 								}
 							},
-							"required": ["zumrahs_vexing_cane", "eluvitor"],
+							"required": ["zumrahs_vexing_cane"],
 							"additionalProperties": false
 						},
 						"set_bonus_warnings": {
