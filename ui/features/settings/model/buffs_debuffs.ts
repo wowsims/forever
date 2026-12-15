@@ -9,8 +9,8 @@ import * as Generated from './buffs_debuffs_auto_gen';
 import { IconPickerStatOption, inDisplayOrder, statOptionGroup } from './stat_options';
 
 // Every buff the game files resolve to a spell has its input generated from the manifest;
-// the rows below are the ones it cannot produce. Buffs whose whole effect bids in one exclusive category in the sim, so that
-// only the strongest applies, share a group.
+// the rows below are the ones it cannot produce. Buffs that bid in one exclusive category in the sim, so that only the
+// strongest applies, share a group.
 export * from './buffs_debuffs_auto_gen';
 
 // The generated const takes its name from the proto field. The specs name the buff.
@@ -32,6 +32,8 @@ export const BattleShout = {
 	improvedId2: ActionId.fromSpellId(23563),
 };
 const BattleShoutOption: IconPickerStatOption = { config: BattleShout, stats: [Stat.StatAttackPower], ownerClass: Class.ClassWarrior };
+
+const strongerApplies = i18n.t('settings_tab.raid_buffs.stronger_applies');
 
 // Debuffs
 // The raid's Puncture Armor field holds the weapon that procs it. Each weapon is an icon of its own that writes its
@@ -94,41 +96,35 @@ export const PARTY_BUFFS_CONFIG = inDisplayOrder(Generated.GENERATED_PARTY_BUFFS
 export const BUFFS_CONFIG = inDisplayOrder(
 	[...Generated.GENERATED_RAID_BUFFS_CONFIG, BattleShoutOption, ...Generated.GENERATED_INDIVIDUAL_BUFFS_CONFIG],
 	[
-		Generated.ArcaneIntellect,
-		Generated.GreaterBlessingOfKings,
-		Generated.PrayerOfSpirit,
-		Generated.MarkOfTheWild,
+		statOptionGroup(i18n.t('settings_tab.raid_buffs.intellect'), [Generated.ArcaneIntellect, Generated.CampIncenseCandle], strongerApplies),
+		statOptionGroup(i18n.t('settings_tab.raid_buffs.stats_percent'), [Generated.GreaterBlessingOfKings, Generated.CampFishBowl], strongerApplies),
+		statOptionGroup(i18n.t('settings_tab.raid_buffs.spirit'), [Generated.PrayerOfSpirit, Generated.CampFactionBanner], strongerApplies),
+		statOptionGroup(i18n.t('settings_tab.raid_buffs.stats_armor'), [Generated.MarkOfTheWild, Generated.CampEnchantedLute], strongerApplies),
 		Generated.Thorns,
-		Generated.PowerWordFortitude,
+		statOptionGroup(i18n.t('settings_tab.raid_buffs.stamina'), [Generated.PowerWordFortitude, Generated.CampFirstAidKit], strongerApplies),
 		Generated.GreaterBlessingOfMight,
-		Generated.GreaterBlessingOfWisdom,
+		statOptionGroup(i18n.t('settings_tab.raid_buffs.mana_regen'), [Generated.GreaterBlessingOfWisdom, Generated.CampManaWell], strongerApplies),
 		statOptionGroup(i18n.t('settings_tab.raid_buffs.shadow_resistance'), [Generated.ShadowProtection, Generated.ShadowResistanceAura]),
 		statOptionGroup(i18n.t('settings_tab.raid_buffs.fire_resistance'), [Generated.FireResistanceAura, Generated.FireResistanceTotem]),
 		statOptionGroup(i18n.t('settings_tab.raid_buffs.frost_resistance'), [Generated.FrostResistanceAura, Generated.FrostResistanceTotem]),
 		statOptionGroup(i18n.t('settings_tab.raid_buffs.nature_resistance'), [Generated.NatureResistanceTotem, Generated.AspectOfTheWild]),
-		Generated.StrengthOfEarthTotem,
+		statOptionGroup(i18n.t('settings_tab.raid_buffs.strength'), [Generated.StrengthOfEarthTotem, Generated.CampSharpeningWheel], strongerApplies),
 		Generated.GraceOfAirTotem,
 		Generated.WindfuryTotem,
 		Generated.FlametongueTotem,
 		statOptionGroup(
 			i18n.t('settings_tab.raid_buffs.attack_power'),
-			[BattleShout, Generated.FuriousHowl],
+			[BattleShout, Generated.FuriousHowl, Generated.CampLodestone],
 			i18n.t('settings_tab.raid_buffs.attack_power_tooltip'),
 		),
 		Generated.TrueshotAura,
-		Generated.LeaderOfThePack,
-		Generated.MoonkinAura,
+		statOptionGroup(
+			i18n.t('settings_tab.raid_buffs.crit_percent'),
+			[Generated.LeaderOfThePack, Generated.MoonkinAura, Generated.CampChair],
+			strongerApplies,
+		),
 		Generated.Innervates,
 		Generated.PowerInfusions,
-		Generated.CampLodestone,
-		Generated.CampSharpeningWheel,
-		Generated.CampFirstAidKit,
-		Generated.CampIncenseCandle,
-		Generated.CampFactionBanner,
-		Generated.CampEnchantedLute,
-		Generated.CampFishBowl,
-		Generated.CampManaWell,
-		Generated.CampChair,
 	],
 );
 
