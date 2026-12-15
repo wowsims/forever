@@ -1,6 +1,7 @@
 package shaman
 
 import (
+	"slices"
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
@@ -168,7 +169,8 @@ func (shaman *Shaman) registerWindwallTotemSpell() {
 }
 
 // While the totem stands, the next harmful spell an enemy casts on the shaman alone lands on the totem, whose
-// health does not outlast a spell that deals damage. The totem takes no area spell, and no enemy in the sim casts one.
+// health does not outlast a spell that deals damage. The tooltip's "Will not redirect area of effect spells" lets
+// a spell through whose row hits an area, as Onyxia's Flame Breath and Wing Buffet do.
 //
 // TODO: Verify in game that the totem redirects from the moment it is summoned. Its passive's first pulse comes
 // a period later.
@@ -177,6 +179,9 @@ func (shaman *Shaman) registerGroundingTotemSpell() {
 
 	shaman.AddDynamicDamageTakenModifier(func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult, isPeriodic bool) {
 		if !totem.IsActive() || isPeriodic || spell.DefenseType != core.DefenseTypeMagic || !spell.Unit.IsOpponent(&shaman.Unit) {
+			return
+		}
+		if row := spelldata.Find(spell.ActionID.SpellID); row != nil && slices.ContainsFunc(row.Effects, func(e spelldata.Effect) bool { return e.HitsAnArea() }) {
 			return
 		}
 		result.Damage = 0

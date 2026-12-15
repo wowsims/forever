@@ -987,6 +987,34 @@ func TestGroundingTotemTakesOneEnemySpell(t *testing.T) {
 	}
 }
 
+// Grounding Totem lets through a magic spell whose row hits an area: Onyxia's Flame Breath (18435) and Wing Buffet
+// (18500) hit a cone.
+func TestGroundingTotemLetsAnAreaSpellThrough(t *testing.T) {
+	onyxia := core.GetPresetTargetWithPath("Onyxia's Lair/Onyxia").Config
+	sim, sham := enhancementShaman(t, enhancementTalents, &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{onyxia}})
+	boss := sim.Encounter.ActiveTargetUnits[0]
+	grounding := sham.GetSpell(core.ActionID{SpellID: 8177})
+	if grounding == nil {
+		t.Fatal("Grounding Totem is not registered")
+	}
+	totem := grounding.RelatedSelfBuff
+
+	grounding.SkipCastAndApplyEffects(sim, &sham.Unit)
+	for _, id := range []int32{18435, 18500} {
+		spell := boss.GetSpell(core.ActionID{SpellID: id})
+		if spell == nil || spell.DefenseType != core.DefenseTypeMagic {
+			t.Fatalf("Onyxia's spell %d is not registered as a magic spell, so the check below proves nothing", id)
+		}
+		before := spell.SpellMetrics[sham.UnitIndex].TotalDamage
+		for range 20 {
+			spell.SkipCastAndApplyEffects(sim, &sham.Unit)
+		}
+		if dealt := spell.SpellMetrics[sham.UnitIndex].TotalDamage - before; dealt <= 0 || !totem.IsActive() {
+			t.Errorf("with Grounding Totem standing, 20 casts of %d dealt %v and left the totem standing: %v; want damage and the totem up", id, dealt, totem.IsActive())
+		}
+	}
+}
+
 // Runs the sim for d, failing the test if the encounter ends first. An empty action at the end keeps the queue from
 // running dry.
 func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
