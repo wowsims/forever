@@ -404,12 +404,14 @@ func setupSpiritShareSim(t *testing.T, bonus stats.Stats, share float64, mult fl
 			ActionID: core.ActionID{SpellID: 910710},
 			Duration: core.NeverExpires,
 			OnGain: func(_ *core.Aura, sim *core.Simulation) {
-				owner.AddHealthRegenInCombatShare(sim, share)
-				owner.MultiplyHealthRegen(sim, mult)
+				owner.PseudoStats.HealthRegenInCombatShare += share
+				owner.PseudoStats.HealthRegenMultiplier *= mult
+				owner.WakeHealthRegen(sim)
 			},
 			OnExpire: func(_ *core.Aura, sim *core.Simulation) {
-				owner.AddHealthRegenInCombatShare(sim, -share)
-				owner.MultiplyHealthRegen(sim, 1/mult)
+				owner.PseudoStats.HealthRegenInCombatShare -= share
+				owner.PseudoStats.HealthRegenMultiplier /= mult
+				owner.WakeHealthRegen(sim)
 			},
 		})
 	}

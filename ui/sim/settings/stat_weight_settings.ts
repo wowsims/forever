@@ -8,15 +8,16 @@ import { UnitStat } from '../proto/stats';
 import type { Env } from '../state/env';
 import { patchKeyed, seedKeyed, SimStore, StatWeightsSlice } from '../state/sim_store';
 import { subscribeStatWeightsChange } from '../state/subscriptions';
-import { isUnchangedPatch } from '../utils/collections';
+import { distinct, isUnchangedPatch } from '../utils/collections';
 import { precisionFromProto, type PrecisionSettings, precisionToProto } from './precision';
 
 export const STAT_WEIGHTS_PRECISION_DEFAULTS: PrecisionSettings = { precisionMode: 'target', iterations: 0, target: 0.1, maxIterationMultiplier: 0 };
 
+// The stats the EP dialog shows a row for in every spec, beside the spec's own: Spirit, for its health regen.
+export const EXTRA_EP_STATS: ReadonlyArray<Stat> = [Stat.StatSpirit];
+
 // Raised when the default exclusions change, so settings saved before gain the new ones once.
 const DEFAULT_EXCLUSIONS_VERSION = 1;
-
-const withAll = <T>(list: T[], add: T[]): T[] => [...list, ...add.filter(entry => !list.includes(entry))];
 
 // Stat-weight modal settings. Values live in the sim store
 // (`statWeights[player.storeKey]`) with a version counter. The class persists itself to
@@ -26,8 +27,8 @@ export class StatWeightActionSettings {
 	private readonly env: Env;
 	readonly store: SimStore;
 	readonly storeKey: number;
-	// The rows left out until checked. In Target ± mode a weapon skill row costs more iterations than any other row.
-	// Every spec shows a Spirit row, which starts unchecked where the spec does not weigh Spirit.
+	// The rows left out until checked: an extra EP stat the spec does not weigh, and the weapon skill rows, as in
+	// Target ± mode each costs more iterations than any other row.
 	private readonly defaultExcludedStats: Stat[];
 	private readonly defaultExcludedPseudoStats: PseudoStat[] = MELEE_HANDS.map(hand => hand.weaponSkill);
 
@@ -36,7 +37,7 @@ export class StatWeightActionSettings {
 		this.env = player.sim.env;
 		this.store = player.sim.store;
 		this.storeKey = player.storeKey;
-		this.defaultExcludedStats = epStats.includes(Stat.StatSpirit) ? [] : [Stat.StatSpirit];
+		this.defaultExcludedStats = EXTRA_EP_STATS.filter(stat => !epStats.includes(stat));
 
 		seedKeyed(this.store, 'statWeights', this.storeKey, {
 			excludedStats: this.defaultExcludedStats.slice(),
@@ -91,8 +92,8 @@ export class StatWeightActionSettings {
 			const excludedStats = settingsProto.excludedStats || [];
 			const excludedPseudoStats = settingsProto.excludedPseudoStats || [];
 			this.write({
-				excludedStats: behind ? withAll(excludedStats, this.defaultExcludedStats) : excludedStats,
-				excludedPseudoStats: behind ? withAll(excludedPseudoStats, this.defaultExcludedPseudoStats) : excludedPseudoStats,
+				excludedStats: behind ? distinct([...excludedStats, ...this.defaultExcludedStats]) : excludedStats,
+				excludedPseudoStats: behind ? distinct([...excludedPseudoStats, ...this.defaultExcludedPseudoStats]) : excludedPseudoStats,
 				...precisionFromProto(settingsProto, STAT_WEIGHTS_PRECISION_DEFAULTS),
 			});
 		}

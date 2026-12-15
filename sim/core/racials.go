@@ -170,8 +170,8 @@ func applyRaceEffects(agent Agent) {
 		// Regeneration 20555: "Health regeneration rate increased by 20%. In addition, 20% of total Health regeneration
 		// will continue during combat." The game files' values, typed in here. The logs read 0.20 of the Troll's own
 		// out-of-combat tick in combat (EV-0158).
-		character.AddHealthRegenInCombatShare(nil, 0.2)
-		character.MultiplyHealthRegen(nil, 1.2)
+		character.PseudoStats.HealthRegenInCombatShare += 0.2
+		character.PseudoStats.HealthRegenMultiplier *= 1.2
 
 		actionID := ActionID{SpellID: 20554}
 
@@ -215,7 +215,8 @@ func applyRaceEffects(agent Agent) {
 			if character.HasManaBar() {
 				character.MultiplyManaRegenSpeed(sim, multiplier)
 			}
-			character.MultiplyHealthRegen(sim, multiplier)
+			character.PseudoStats.HealthRegenMultiplier *= multiplier
+			character.WakeHealthRegen(sim)
 		}, func(_ *Simulation, _ *Unit) bool {
 			return !character.HasActiveAuraWithTag(innervateTag)
 		})

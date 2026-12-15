@@ -57,20 +57,9 @@ func (hb *healthBar) regenPerTick() float64 {
 	return regen
 }
 
-// Adds to the share of the out-of-combat Spirit health regen that goes on in combat, which is capped at all of it.
-func (unit *Unit) AddHealthRegenInCombatShare(sim *Simulation, share float64) {
-	unit.PseudoStats.HealthRegenInCombatShare += share
-	unit.wakeHealthRegenAfterChange(sim)
-}
-
-// Multiplies the Spirit part of the in-combat health regen.
-func (unit *Unit) MultiplyHealthRegen(sim *Simulation, factor float64) {
-	unit.PseudoStats.HealthRegenMultiplier *= factor
-	unit.wakeHealthRegenAfterChange(sim)
-}
-
-// Before the sim runs, enable starts the tick, so a change then wakes nothing.
-func (unit *Unit) wakeHealthRegenAfterChange(sim *Simulation) {
+// Wakes a tick that sleeps at no regen, after a change to the pseudo stats it reads. Before the sim runs, enable
+// starts the tick, so a change then wakes nothing.
+func (unit *Unit) WakeHealthRegen(sim *Simulation) {
 	if sim != nil && unit.HasHealthBar() {
 		unit.wakeHealthRegen(sim)
 	}
@@ -126,6 +115,12 @@ func (hb *healthBar) wakeHealthRegen(sim *Simulation) {
 	}
 	hb.nextHealthTick = (max(sim.CurrentTime, 0)/healthRegenTickDuration + 1) * healthRegenTickDuration
 	sim.RescheduleTask(hb.nextHealthTick)
+}
+
+// A player's health bar, which regenerates from Spirit at its class's rate.
+func (character *Character) enablePlayerHealthBar() {
+	character.EnableHealthBar()
+	character.healthBar.spiritRegen = spiritHealthRegenRates[character.Class]
 }
 
 func (sim *Simulation) enableHealthTicks() {

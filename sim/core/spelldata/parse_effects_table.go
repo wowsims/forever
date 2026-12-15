@@ -419,24 +419,14 @@ var auraTable = map[dbcenums.EffectAuraType]row{
 		return p.statBuff(stats.HP5, v)
 	},
 	// The share of the out-of-combat Spirit health regen that goes on in combat, and a multiplier on that share.
-	// Each change wakes a health tick that sleeps at no regen.
+	// A −100% such as Health Funnel's on the pet is left unparsed.
 	dbcenums.A_MOD_REGEN_DURING_COMBAT: func(p *parser, e *Effect, v float64) *attachment {
-		a := additive("health-regen-in-combat", v/100, func(sim *core.Simulation, delta float64) {
-			p.unit.AddHealthRegenInCombatShare(sim, delta)
-		})
-		a.key = "HealthRegenInCombatShare"
-		return a
+		return p.refreshingHealthRegen(p.pseudoAdd("health-regen-in-combat", "HealthRegenInCombatShare",
+			[]*float64{&p.unit.PseudoStats.HealthRegenInCombatShare}, v/100))
 	},
-	// A −100% (Health Funnel on the pet) would leave nothing to divide back out, so it is left unparsed.
 	dbcenums.A_MOD_HEALTH_REGEN_PERCENT: func(p *parser, e *Effect, v float64) *attachment {
-		if p.stacking || v <= -100 {
-			return nil
-		}
-		a := multiplier("health-regen", core.MultiplierFromPercent(v), func(sim *core.Simulation, factor float64) {
-			p.unit.MultiplyHealthRegen(sim, factor)
-		})
-		a.key = "HealthRegenMultiplier"
-		return a
+		return p.refreshingHealthRegen(p.pseudoMultiplier("health-regen", "HealthRegenMultiplier",
+			[]*float64{&p.unit.PseudoStats.HealthRegenMultiplier}, core.MultiplierFromPercent(v)))
 	},
 	// The share of spirit regen that continues while casting, and a multiplier on spirit regen, or under
 	// AllManaRegen Innervate's multiplier on the mana regen. The energy bar's regen and Innervate's are
@@ -1392,6 +1382,19 @@ func (p *parser) refreshingManaRegen(a *attachment) *attachment {
 	a.set = func(sim *core.Simulation, level float64) {
 		set(sim, level)
 		p.unit.UpdateManaRegenRates(sim)
+	}
+	return a
+}
+
+// A pseudo-stat the health tick reads, which wakes the tick after every change.
+func (p *parser) refreshingHealthRegen(a *attachment) *attachment {
+	if a == nil {
+		return nil
+	}
+	set := a.set
+	a.set = func(sim *core.Simulation, level float64) {
+		set(sim, level)
+		p.unit.WakeHealthRegen(sim)
 	}
 	return a
 }

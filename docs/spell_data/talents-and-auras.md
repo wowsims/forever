@@ -200,8 +200,8 @@ The health regen rows work as follows:
   1321504 keeps all of it for 20 s.
 - `A_MOD_HEALTH_REGEN_PERCENT` multiplies `HealthRegenMultiplier`, which scales that Spirit share and leaves HP5
   alone. A −100% row, such as Health Funnel's on the pet, is left unparsed.
-- Troll Regeneration 20555 and Skyborne Energized 1270842 set the same two values in `sim/core/racials.go`, with the
-  game files' numbers typed in. `sim/core` cannot read the spell store.
+- Troll Regeneration 20555 sets both values and Skyborne Energized 1270842 multiplies `HealthRegenMultiplier`, in
+  `sim/core/racials.go`, with the game files' numbers typed in. `sim/core` cannot read the spell store.
 - Each change wakes a health tick that sleeps at no regen (`sim/core/health.go`).
 
 A maximum power row raises the bar its misc value names, through `SetMaximumRage` or

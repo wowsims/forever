@@ -19,6 +19,9 @@ func init() {
 	//
 	// Use: Invoke the will of the Shen'dorei, increasing Spirit by 25 and allowing 100% of total Health
 	// regeneration to work during combat for 20 sec.
+	//
+	// The game files give 1321504's regen effect no target, so the shared item aura, which parses only
+	// what lands on the wearer, would drop it.
 	core.NewItemEffect(284042, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1321504)

@@ -352,8 +352,7 @@ func (raid *Raid) applyCharacterEffects(raidConfig *proto.Raid) *proto.RaidStats
 				individualBuffs = playerConfig.Buffs
 			}
 
-			char.EnableHealthBar()
-			char.healthBar.spiritRegen = spiritHealthRegenRates[char.Class]
+			char.enablePlayerHealthBar()
 			char.trackChanceOfDeath(playerConfig.HealingModel)
 			partyStats.Players[char.PartyIndex] = char.applyAllEffects(player, raidBuffs, partyBuffs, individualBuffs)
 
