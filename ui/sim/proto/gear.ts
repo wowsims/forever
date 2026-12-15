@@ -11,6 +11,10 @@ import { adjustImbues, adjustSwapImbues } from './utils';
 
 type InternalGear = Record<ItemSlot, EquippedItem | null>;
 
+// Limit categories that allow more than one worn item. Artisan's Tier (708) has a Quantity of 1 and a condition that adds
+// 1 more once unlocked in game; the sim assumes it is unlocked.
+const LIMIT_CATEGORY_QUANTITY: Record<number, number> = { 708: 2 };
+
 abstract class BaseGear {
 	protected readonly gear: InternalGear;
 
@@ -87,7 +91,7 @@ abstract class BaseGear {
 		const newInternalGear = this.asMap();
 
 		if (newItem) {
-			this.removeUniqueItems(newInternalGear, newItem);
+			this.removeUniqueItems(newInternalGear, newSlot, newItem);
 		}
 
 		// Actually assign the new item.
@@ -98,19 +102,22 @@ abstract class BaseGear {
 		return newInternalGear;
 	}
 
-	private removeUniqueItems(gear: Partial<InternalGear>, newItem: EquippedItem) {
-		if (newItem.item.unique || newItem.item.limitCategory) {
-			this.getItemSlots()
-				.map(slot => Number(slot) as ItemSlot)
-				.forEach(slot => {
-					if (
-						(newItem.item.limitCategory && gear[slot]?.item.limitCategory == newItem.item.limitCategory) ||
-						(newItem.item.unique && gear[slot]?.item.id == newItem.item.id)
-					) {
-						gear[slot] = null;
-					}
-				});
-		}
+	// Unequips what the new item's uniqueness or limit category no longer allows. A full limit category loses the items
+	// past its quantity, counted in slot order, and the slot the new item goes into counts as empty.
+	private removeUniqueItems(gear: Partial<InternalGear>, newSlot: ItemSlot, newItem: EquippedItem) {
+		const { unique, limitCategory, id } = newItem.item;
+		if (!unique && !limitCategory) return;
+		const quantity = LIMIT_CATEGORY_QUANTITY[limitCategory] ?? 1;
+		let worn = 0;
+		this.getItemSlots()
+			.map(slot => Number(slot) as ItemSlot)
+			.forEach(slot => {
+				if (unique && gear[slot]?.item.id == id) {
+					gear[slot] = null;
+				} else if (limitCategory && slot != newSlot && gear[slot]?.item.limitCategory == limitCategory && ++worn >= quantity) {
+					gear[slot] = null;
+				}
+			});
 	}
 
 	private static validateWeaponCombo(gear: Partial<InternalGear>, newSlot: ItemSlot) {
