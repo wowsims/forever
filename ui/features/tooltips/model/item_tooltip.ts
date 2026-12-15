@@ -393,7 +393,17 @@ export const itemTooltip = (input: ItemTooltipInput): ItemTooltipParts => {
 		base.push({ left: t('enchanted', { name }), tone: 'green', icon: input.enchantIcon });
 	}
 	base.push(...classLines(item.classAllowlist, input.playerClass));
-	const effects = [...requirementLines(item.reqLvl, data), ...stats.green, ...spellLines(data, input.spellText, input.versus)];
+	// The database adds the stats of an item's Equip spells to its own, and the game writes those only in the spell's
+	// text, so a stat line that an Equip spell's text opens with is left out. Each stat line ends in a full stop, so
+	// it opens only a spell's text with the same value.
+	const equipTexts = (data?.e ?? [])
+		.filter(([trigger]) => trigger === 1)
+		.flatMap(([, spellId]) => {
+			const text = input.spellText(spellId);
+			return text ? [t('equip', { text })] : [];
+		});
+	const green = stats.green.filter(({ left = '' }) => !equipTexts.some(text => text.startsWith(left)));
+	const effects = [...requirementLines(item.reqLvl, data), ...green, ...spellLines(data, input.spellText, input.versus)];
 	if (!data?.e?.length) effects.push(...versusLines(item, input.versus));
 	effects.push(...flavourLines(data));
 	return { lines: [...base, ...grouped('gap', effects), ...setLines(input)], money: data?.s };
