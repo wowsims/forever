@@ -934,23 +934,33 @@ func TestGuardianTotemsRaisesStoneskinAndWindwallAndShortensGrounding(t *testing
 	}
 }
 
-// Grounding Totem takes one enemy spell and falls, and a melee swing leaves it standing.
-func TestGroundingTotemTakesOneEnemySpell(t *testing.T) {
+// The default boss with its magic spell on.
+func bossWithMagicSpell() *proto.Encounter {
 	boss := googleproto.Clone(core.GetPresetTargetWithPath("Default/Boss").Config).(*proto.Target)
 	for _, input := range boss.TargetInputs {
 		if input.Label == "Has Magic spell" {
 			input.BoolValue = true
 		}
 	}
-	sim, sham := enhancementShaman(t, enhancementTalents, &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{boss}})
-	target := sim.Encounter.ActiveTargetUnits[0]
+	return &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{boss}}
+}
 
-	var magic *core.Spell
+// The magic spell of bossWithMagicSpell.
+func magicSpellOf(target *core.Unit) *core.Spell {
 	for _, spell := range target.Spellbook {
 		if spell.DefenseType == core.DefenseTypeMagic {
-			magic = spell
+			return spell
 		}
 	}
+	return nil
+}
+
+// Grounding Totem takes one enemy spell and falls, and a melee swing leaves it standing.
+func TestGroundingTotemTakesOneEnemySpell(t *testing.T) {
+	sim, sham := enhancementShaman(t, enhancementTalents, bossWithMagicSpell())
+	target := sim.Encounter.ActiveTargetUnits[0]
+
+	magic := magicSpellOf(target)
 	swing := target.AutoAttacks.MHAuto()
 	grounding := sham.GetSpell(core.ActionID{SpellID: 8177})
 	if magic == nil || swing == nil || grounding == nil {
@@ -987,8 +997,8 @@ func TestGroundingTotemTakesOneEnemySpell(t *testing.T) {
 	}
 }
 
-// Grounding Totem lets through a magic spell whose row hits an area: Onyxia's Flame Breath (18435) and Wing Buffet
-// (18500) hit a cone.
+// Grounding Totem lets through a magic spell that hits an area: Onyxia's Flame Breath (18435) and Wing Buffet (18500)
+// hit a cone.
 func TestGroundingTotemLetsAnAreaSpellThrough(t *testing.T) {
 	onyxia := core.GetPresetTargetWithPath("Onyxia's Lair/Onyxia").Config
 	sim, sham := enhancementShaman(t, enhancementTalents, &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{onyxia}})
@@ -1012,6 +1022,40 @@ func TestGroundingTotemLetsAnAreaSpellThrough(t *testing.T) {
 		if dealt := spell.SpellMetrics[sham.UnitIndex].TotalDamage - before; dealt <= 0 || !totem.IsActive() {
 			t.Errorf("with Grounding Totem standing, 20 casts of %d dealt %v and left the totem standing: %v; want damage and the totem up", id, dealt, totem.IsActive())
 		}
+	}
+}
+
+// A spell Grounding Totem takes leaves the shaman's absorb shield as it was, and the next spell lands on the shield.
+func TestGroundingTotemTakesTheSpellAheadOfAShield(t *testing.T) {
+	raid := enhancementRaid(enhancementTalents)
+	// The shaman tanks, and the healing model heals into an absorb shield alone.
+	raid.Parties[0].Players[0].HealingModel = &proto.HealingModel{Hps: 100_000, CadenceSeconds: 1, AbsorbFrac: 1}
+	raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}}
+	sim := core.NewSim(&proto.RaidSimRequest{Raid: raid, Encounter: bossWithMagicSpell(), SimOptions: &proto.SimOptions{RandomSeed: 1}}, simsignals.CreateSignals())
+	sim.Reset()
+	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+	magic := magicSpellOf(sim.Encounter.ActiveTargetUnits[0])
+	grounding := sham.GetSpell(core.ActionID{SpellID: 8177})
+	shield := sham.GetAuraByID(core.ActionID{OtherID: proto.OtherAction_OtherActionHealingModel})
+	if magic == nil || grounding == nil || shield == nil {
+		t.Fatal("the boss's magic spell, Grounding Totem or the healing model's absorb shield is not registered")
+	}
+
+	stepFor(t, sim, 5*time.Second)
+	if !shield.IsActive() {
+		t.Fatal("the absorb shield is down, so the check below proves nothing")
+	}
+	grounding.SkipCastAndApplyEffects(sim, &sham.Unit)
+	before := shield.GetStacks()
+	magic.SkipCastAndApplyEffects(sim, &sham.Unit)
+	if got := shield.GetStacks(); got != before || grounding.RelatedSelfBuff.IsActive() {
+		t.Errorf("the spell Grounding Totem took moved the shield from %d to %d and left the totem standing: %v; want the shield unchanged and the totem down", before, got, grounding.RelatedSelfBuff.IsActive())
+	}
+	for range 20 {
+		magic.SkipCastAndApplyEffects(sim, &sham.Unit)
+	}
+	if got := shield.GetStacks(); got >= before {
+		t.Errorf("20 more casts of the spell left the shield at %d of %d, want it to absorb them", got, before)
 	}
 }
 

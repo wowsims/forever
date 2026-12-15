@@ -169,15 +169,18 @@ func (shaman *Shaman) registerWindwallTotemSpell() {
 }
 
 // While the totem stands, the next harmful spell an enemy casts on the shaman alone lands on the totem, whose
-// health does not outlast a spell that deals damage. The tooltip's "Will not redirect area of effect spells" lets
-// a spell through whose row hits an area, as Onyxia's Flame Breath and Wing Buffet do.
+// health does not outlast a spell that deals damage. The spell never reaches the shaman, so the modifier runs ahead
+// of the absorb shields. The tooltip's "Will not redirect area of effect spells" lets through a spell that hits an
+// area, as Onyxia's Flame Breath and Wing Buffet do.
 //
 // TODO: Verify in game that the totem redirects from the moment it is summoned. Its passive's first pulse comes
 // a period later.
+// TODO: A proc on a hit taken still sees the grounded spell, Water Shield's among them, as with a spell Ice Block
+// takes.
 func (shaman *Shaman) registerGroundingTotemSpell() {
 	totem := shaman.RegisterAura(spelldata.AuraConfig(groundingTotemRank))
 
-	shaman.AddDynamicDamageTakenModifier(func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult, isPeriodic bool) {
+	shaman.AddDynamicDamageTakenModifierFirst(func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult, isPeriodic bool) {
 		if !totem.IsActive() || isPeriodic || spell.DefenseType != core.DefenseTypeMagic || !spell.Unit.IsOpponent(&shaman.Unit) {
 			return
 		}
