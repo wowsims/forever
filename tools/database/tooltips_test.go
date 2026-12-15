@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	assetsdb "github.com/wowsims/forever/assets/database"
+	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/tools/database/dbc"
 	"github.com/wowsims/forever/tools/tooltip"
 )
@@ -31,6 +32,29 @@ func TestItemSpellTextsCompile(t *testing.T) {
 	t.Logf("%d spells the item database names, %d of whose texts do not compile", len(named), len(failed))
 }
 
+// An item tooltip's folded stats are what the item database adds to the item's own stats for its equip spells, so the
+// site leaves out the stat lines the game writes only in the spells' text. Reads the DBC inputs, so it skips without them.
+func TestItemTooltipFoldedStatsMatchTheItemDatabase(t *testing.T) {
+	withDBCInputs(t)
+	instance := dbc.GetDBC()
+
+	folding := 0
+	for _, id := range slices.Sorted(maps.Keys(instance.Items)) {
+		parsed := &proto.UIItem{Id: int32(id), ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {Stats: map[int32]float64{}}}}
+		dbc.MergeItemEffectsForAllStates(parsed)
+		got := foldedEquipStats(instance, int32(id))
+		if !maps.Equal(got, parsed.ScalingOptions[0].Stats) {
+			t.Errorf("item %d: the tooltip folds %v, the item database adds %v", id, got, parsed.ScalingOptions[0].Stats)
+		}
+		if len(got) > 0 {
+			folding++
+		}
+	}
+	if folding == 0 {
+		t.Fatal("no item folds an equip spell's stats, so this proves nothing")
+	}
+}
+
 // A set lists only the pieces of its ItemSet row that the game files hold. An item of the set the row leaves out, such as
 // a Tier 0.5 piece with other stats, is a variant of the piece in its slot.
 func TestSetTooltipListsTheGamesPieces(t *testing.T) {
@@ -53,5 +77,25 @@ func TestSetTooltipListsTheGamesPieces(t *testing.T) {
 	}
 	if got, want := sets[set].Variants, map[int32]int32{robe: listedChest, helm: listedHelm}; !maps.Equal(got, want) {
 		t.Errorf("variants %v, want %v", got, want)
+	}
+}
+
+func TestSetTooltipRefusesAVariantItCannotCount(t *testing.T) {
+	const set, listedRing, ring, cloak = 1, 1, 11, 12
+	for name, variant := range map[string]int32{"in a two-item slot": ring, "with no listed piece in its slot": cloak} {
+		t.Run(name, func(t *testing.T) {
+			defer func() {
+				if recover() == nil {
+					t.Error("no panic, want one")
+				}
+			}()
+			instance := &dbc.DBC{Items: map[int]dbc.Item{int(variant): {Id: int(variant), ItemSetId: set}}}
+			every := map[int32]itemTooltip{
+				listedRing: {InventoryType: int32(dbc.INVTYPE_FINGER)},
+				ring:       {InventoryType: int32(dbc.INVTYPE_FINGER)},
+				cloak:      {InventoryType: int32(dbc.INVTYPE_CLOAK)},
+			}
+			itemTooltips(instance, []int32{variant}, every, map[int32][]int32{set: {listedRing}})
+		})
 	}
 }

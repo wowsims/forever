@@ -15,7 +15,6 @@ export type GameTooltipTone = 'white' | 'gold' | 'green' | 'grey' | 'yellow';
 
 export interface GameTooltipSegment {
 	text: string;
-	tone?: GameTooltipTone;
 	/** A colour outside the tones, such as a class's. */
 	className?: string;
 	/** Greys the text out, such as a class the player is not or a versus sentence no target matches. */
@@ -136,7 +135,7 @@ export const GameTooltip = ({ name, quality, rank, subline, iconUrl, points, tag
 						)}
 						{line.left}
 						{line.segments?.map((segment, at) => (
-							<span key={at} className={segment.muted ? TONE.grey : clsx(segment.tone && TONE[segment.tone], segment.className)}>
+							<span key={at} className={segment.muted ? TONE.grey : segment.className}>
 								{segment.text}
 							</span>
 						))}

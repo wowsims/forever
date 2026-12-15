@@ -87,8 +87,6 @@ const iconOf = (data: { i?: string }) => (data.i ? wowheadIconUrl(data.i) : unde
 // With hover the pointer cannot reach the tooltip, so only one a tap opens links to its page.
 const wowheadLink = (href: string): GameTooltipProps['link'] => (hasHover() ? undefined : { href, label: i18n.t('wowhead_link', { ns: 'tooltips' }) });
 
-const sellPrice = (copper: number | undefined): GameTooltipProps['price'] => (copper ? { label: i18n.t('sell_price', { ns: 'tooltips' }), copper } : undefined);
-
 interface SpellTooltipProps {
 	spellId: number;
 	buff: boolean;
@@ -181,7 +179,7 @@ const EquippedItemTooltip = ({ equipped, surroundings, link }: EquippedItemToolt
 	const item = equipped.item;
 	const fetchedIcon = useItemIconName(item.id);
 	const versus = namesVersus(item) ? itemVersusChips(item, encounter.targets, encounter.areaTypes) : undefined;
-	const { lines, money } = itemTooltip({
+	const { lines, price } = itemTooltip({
 		equipped,
 		data: loadedItemTooltip(item.id),
 		set: item.setId ? loadedSetTooltip(item.setId) : undefined,
@@ -201,7 +199,7 @@ const EquippedItemTooltip = ({ equipped, surroundings, link }: EquippedItemToolt
 			quality={item.quality}
 			iconUrl={itemIconOf(item, fetchedIcon)}
 			lines={lines}
-			price={sellPrice(money)}
+			price={price}
 			footTags={versus ? <VersusTags tags={versus} /> : undefined}
 			link={link}
 			testId="item-tooltip"
@@ -291,14 +289,14 @@ const OtherItemTooltip = ({ itemId, surroundings, link }: OtherItemTooltipProps)
 	const { reader, playerClass } = surroundings;
 	const data = loadedItemTooltip(itemId);
 	if (!data?.n) return null;
-	const { lines, money } = otherItemTooltip(data, spellId => spellTextOf(spellId, reader), playerClass);
+	const { lines, price } = otherItemTooltip(data, spellId => spellTextOf(spellId, reader), playerClass);
 	return (
 		<GameTooltip
 			name={data.n}
 			quality={data.q ?? ItemQuality.ItemQualityJunk}
 			iconUrl={iconOf(data)}
 			lines={lines}
-			price={sellPrice(money)}
+			price={price}
 			link={link}
 			testId="item-tooltip"
 		/>

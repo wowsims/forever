@@ -29,7 +29,7 @@ const meta = {
 		content: 'Reforge to hit cap.',
 	},
 	argTypes: {
-		place: { control: 'select', options: PLACES },
+		place: { control: 'select', options: [...PLACES, 'beside'] },
 		maxWidth: { control: 'text' },
 		content: { control: 'text' },
 		render: { control: false },
