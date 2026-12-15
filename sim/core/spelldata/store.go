@@ -44,6 +44,7 @@ var handTriggers = map[int32][]int32{}
 var drivers = map[int32][]int32{}
 
 func install(rows []Spell, rowCurves map[int32][][]float64, rowHandTriggers map[int32][]int32) {
+	rows, rowCurves = previewRestorationTuning(rows, rowCurves)
 	curves = rowCurves
 	handTriggers = rowHandTriggers
 	setSpells(rows)

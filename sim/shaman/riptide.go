@@ -16,7 +16,11 @@ func (shaman *Shaman) registerRiptide() {
 			dot.Spell.CalcAndDealPeriodicHealing(sim, target, tick.Average(), dot.Spell.OutcomeTickHealingCrit)
 		}
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.Hot(target).Apply(sim)
+			hot := spell.Hot(target)
+			hot.Apply(sim)
+			if spelldata.RestorationTuningPreview && hot.IsActive() {
+				hot.TickOnce(sim)
+			}
 		}
 		shaman.riptides = append(shaman.riptides, riptideRank{
 			spell:      shaman.RegisterSpell(config),
