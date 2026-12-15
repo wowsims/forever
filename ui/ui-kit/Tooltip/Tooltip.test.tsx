@@ -54,15 +54,16 @@ describe('Tooltip carriesLink', () => {
 	it('still hides when the pointer leaves an anchor after one closed by Escape with the pointer on its link', async () => {
 		render(<Linked />);
 		fireEvent.mouseOver(screen.getByText('first'));
-		const page = await screen.findByRole('link', { name: 'page' });
-		fireEvent.mouseOut(screen.getByText('first'), { relatedTarget: page });
+		const first = await screen.findByRole('link', { name: 'first', description: /Tooltip of first/ });
+		const page = screen.getByRole('link', { name: 'page' });
+		fireEvent.mouseOut(first, { relatedTarget: page });
 		fireEvent.mouseOver(page);
 		fireEvent.keyDown(window, { key: 'Escape' });
 		await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
 
 		fireEvent.mouseOver(screen.getByText('second'));
-		await screen.findByText(/Tooltip of second/);
-		fireEvent.mouseOut(screen.getByText('second'), { relatedTarget: document.body });
+		const second = await screen.findByRole('link', { name: 'second', description: /Tooltip of second/ });
+		fireEvent.mouseOut(second, { relatedTarget: document.body });
 		await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
 	});
 
