@@ -224,7 +224,7 @@ func (warrior *Warrior) registerSpearingStrike() {
 		return
 	}
 
-	// The cast gains the rage whether the strike lands or not.
+	// The cast gains the rage whether the strike lands or not (EV-0305).
 	rageGained := spearingStrikeRank.EnergizeEffect().Tenths()
 	rageMetrics := warrior.NewRageMetrics(core.ActionID{SpellID: spearingStrikeRank.ID})
 
