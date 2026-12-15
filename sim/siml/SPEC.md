@@ -303,14 +303,13 @@ import categories (`SIM_CATEGORY_KEYS`).
 | `group "<name>"` | one `Player.rotation.groups` element                                                                                                                                                                                                                                                                                                                                                                                                                                                               | r        | `var` and rows        |
 
 **Written flags.** A section's line that writes one of its fields also sets the bool `has_<name>` beside that field,
-where its message has one, a raw JSON line too. The flags are skipped fields, so a line that names one is
-`unknown-field`, or `bad-raw` in a raw JSON line. A print writes the field of a set flag even at its zero. So
-`tank_ref_stat strength` reads as a chosen Strength, the `Stat` enum's zero, sets `has_tank_ref_stat`, and prints back
-as written. Only the EP reference stats of `IndividualSimSettings` have flags.
+where its message has one, a raw JSON line too. The schema leaves every flag out, as it does a skipped field, with no
+`skip` entry, so a line that names one is `unknown-field`, or `bad-raw` in a raw JSON line. A print writes the field
+of a set flag even at its zero. So `tank_ref_stat strength` reads as a chosen Strength, the `Stat` enum's zero, sets
+`has_tank_ref_stat`, and prints back as written. Only the EP reference stats of `IndividualSimSettings` have flags.
 
 **Skipped fields.** These are never written or read: `Player.database`, every `api_version`, every field of type
-`UUID`, and the written flags `has_dps_ref_stat`, `has_heal_ref_stat` and `has_tank_ref_stat`. `Player.class` comes
-from `spec` (§8.4).
+`UUID`, and the written flags above. `Player.class` comes from `spec` (§8.4).
 
 **Categories.** A category is **present** when any of its sections is present, including empty, or when its
 top-level line is present (`talents` for t). A present category's unwritten fields are zero in the file's
@@ -1293,7 +1292,7 @@ same schema (`wowsimcli siml grammar`).
 | `refs`        | `proto.ItemSpec.id`→item, `proto.ItemSpec.enchant`→enchant, `proto.ItemSpec.random_suffix`→suffix, `proto.ConsumesSpec.*_id`, `*_ids`, `potions` and `conjured_items`→item, `*.stat_type1`, `stat_type2` and `stat_type3`→stat, `proto.ActionID.spell_id` and `item_id`, `proto.Target.id` and `proto.Encounter.zone_id`→number |
 | `indexed`     | `proto.UnitStats.stats`→`proto.Stat`, `proto.UnitStats.pseudo_stats`→`proto.PseudoStat`, `proto.Target.stats`→`proto.Stat`                                                                                                                                                                                                      |
 | `flag_values` | `proto.TristateEffect`→`TristateEffectRegular`                                                                                                                                                                                                                                                                                  |
-| `skip`        | `proto.Player.database`, `*.api_version`, fields of type `proto.UUID`, `proto.IndividualSimSettings.has_*_ref_stat`                                                                                                                                                                                                             |
+| `skip`        | `proto.Player.database`, `*.api_version`, fields of type `proto.UUID`                                                                                                                                                                                                                                                           |
 
 **The Go tests that guard this table:**
 

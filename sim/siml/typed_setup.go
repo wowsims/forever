@@ -377,8 +377,8 @@ func (f *typedFile) typeSection(s *section) {
 			f.entries[b] = f.typer.entry(b, fields, f.holder, set)
 		}
 		for _, e := range f.entries[b] {
-			if has := writtenFlag(e.placed.desc); has != nil {
-				f.holder(e.placed).Set(has, protoreflect.ValueOfBool(true))
+			if e.placed.flag != nil {
+				f.holder(e.placed).Set(e.placed.flag, protoreflect.ValueOfBool(true))
 			}
 		}
 	}
@@ -396,23 +396,6 @@ func (f *typedFile) typeSection(s *section) {
 			f.typer.warn("max-not-above-min", "the max of "+min.Siml+" is not above its first value, so it sets no range", at)
 		}
 	}
-}
-
-// The bool has_<name> field beside fd, which a line that writes fd sets, so that a written zero reads as set
-// (SPEC.md §5.1). Nil when fd has none.
-func writtenFlag(fd protoreflect.FieldDescriptor) protoreflect.FieldDescriptor {
-	has := fd.ContainingMessage().Fields().ByName("has_" + fd.Name())
-	if has == nil || has.Kind() != protoreflect.BoolKind || has.IsList() {
-		return nil
-	}
-	return has
-}
-
-// Whether fd is the written flag of a field beside it.
-func isWrittenFlag(fd protoreflect.FieldDescriptor) bool {
-	name, ok := strings.CutPrefix(string(fd.Name()), "has_")
-	written := fd.ContainingMessage().Fields().ByName(protoreflect.Name(name))
-	return ok && written != nil && writtenFlag(written) == fd
 }
 
 // `<slot> <item> [<suffix>] [+ <enchant>]`, or the slot and a raw ItemSpec (SPEC.md §5.3).

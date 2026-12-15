@@ -1470,7 +1470,7 @@ func (in *printInput) valueOf(p *placed) (protoreflect.Value, bool) {
 		}
 		m = decoded
 	}
-	if has := writtenFlag(p.desc); has != nil && m.IsValid() && m.Get(has).Bool() {
+	if p.flag != nil && m.IsValid() && m.Get(p.flag).Bool() {
 		return m.Get(p.desc), true
 	}
 	return fieldValue(m, p.desc)

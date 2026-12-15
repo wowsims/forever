@@ -204,10 +204,14 @@ func (b *builder) addMessage(md protoreflect.MessageDescriptor) error {
 	}
 	b.messages[name] = schemaMessage{} // Marks it while its fields, which may lead back to it, are added.
 	fields := []schemaField{}
+	flags := map[protoreflect.Name]bool{}
+	for _, has := range writtenFlags(md) {
+		flags[has.Name()] = true
+	}
 	fds := md.Fields()
 	for i := range fds.Len() {
 		fd := fds.Get(i)
-		if b.forms.skips(fd) {
+		if b.forms.skips(fd) || flags[fd.Name()] {
 			continue
 		}
 		sf, err := b.field(fd)
@@ -219,6 +223,19 @@ func (b *builder) addMessage(md protoreflect.MessageDescriptor) error {
 	nameFields(fields)
 	b.messages[name] = schemaMessage{Fields: fields}
 	return nil
+}
+
+// The written flags of md's fields (SPEC.md §5.1), by the name of the field each sits beside: the bool has_<name>.
+func writtenFlags(md protoreflect.MessageDescriptor) map[protoreflect.Name]protoreflect.FieldDescriptor {
+	flags := map[protoreflect.Name]protoreflect.FieldDescriptor{}
+	fds := md.Fields()
+	for i := range fds.Len() {
+		fd := fds.Get(i)
+		if has := fds.ByName("has_" + fd.Name()); has != nil && has.Kind() == protoreflect.BoolKind && !has.IsList() {
+			flags[fd.Name()] = has
+		}
+	}
+	return flags
 }
 
 func (b *builder) addEnum(ed protoreflect.EnumDescriptor) error {

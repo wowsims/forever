@@ -33,12 +33,12 @@ func Normalize(m googleProto.Message, names *Names, spec proto.Spec) googleProto
 		for i := range fields.Len() {
 			fd := fields.Get(i)
 			f := msg.byProto[string(fd.Name())]
-			if has := writtenFlag(fd); has != nil && m.Has(fd) {
-				m.Set(has, protoreflect.ValueOfBool(true))
+			if f != nil && f.flag != nil && m.Has(fd) {
+				m.Set(f.flag, protoreflect.ValueOfBool(true))
 			}
 			switch {
 			case f == nil:
-				if !isWrittenFlag(fd) {
+				if !ix.writtenFlags[fd.FullName()] {
 					m.Clear(fd)
 				}
 			case f.Printed == "indexed":

@@ -234,5 +234,5 @@
 	"flag_values": {
 		"proto.TristateEffect": "TristateEffectRegular"
 	},
-	"skip": ["proto.Player.database", "*.api_version", "type:proto.UUID", "proto.IndividualSimSettings.has_*_ref_stat"]
+	"skip": ["proto.Player.database", "*.api_version", "type:proto.UUID"]
 }
