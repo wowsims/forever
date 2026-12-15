@@ -28,7 +28,6 @@ import { GameTooltip, type GameTooltipLine, type GameTooltipProps } from '@ui-ki
 import { Pill } from '@ui-kit/Pill';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
-import { hasHover } from '../../../../shared/pointer';
 import { enchantText, itemTooltip, otherItemTooltip } from '../../model/item_tooltip';
 import { sourceTooltip } from '../../model/source_tooltip';
 
@@ -84,8 +83,7 @@ export const anchorTarget = (anchor: Element | null | undefined): AnchorTarget |
 
 const iconOf = (data: { i?: string }) => (data.i ? wowheadIconUrl(data.i) : undefined);
 
-// With hover the pointer cannot reach the tooltip, so only one a tap opens links to its page.
-const wowheadLink = (href: string): GameTooltipProps['link'] => (hasHover() ? undefined : { href, label: i18n.t('wowhead_link', { ns: 'tooltips' }) });
+const wowheadLink = (href: string): GameTooltipProps['link'] => ({ href, label: i18n.t('wowhead_link', { ns: 'tooltips' }) });
 
 interface SpellTooltipProps {
 	spellId: number;

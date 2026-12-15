@@ -1,0 +1,97 @@
+{
+	"type": "TypeAPL",
+	"priorityList": [
+		{
+			"action": {
+				"castSpell": {
+					"spellId": {
+						"otherId": "OtherActionResourcePotion"
+					}
+				},
+				"condition": {
+					"cmp": {
+						"op": "OpLt",
+						"lhs": {
+							"currentManaPercent": {}
+						},
+						"rhs": {
+							"const": {
+								"val": "60%"
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"action": {
+				"castSpell": {
+					"spellId": {
+						"itemId": 12662
+					}
+				},
+				"condition": {
+					"cmp": {
+						"op": "OpLt",
+						"lhs": {
+							"currentManaPercent": {}
+						},
+						"rhs": {
+							"const": {
+								"val": "70%"
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"action": {
+				"castSpell": {
+					"spellId": {
+						"spellId": 1325256
+					}
+				},
+				"condition": {
+					"cmp": {
+						"op": "OpLe",
+						"lhs": {
+							"currentManaPercent": {}
+						},
+						"rhs": {
+							"const": {
+								"val": "55%"
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"action": {
+				"castFriendlySpell": {
+					"spellId": {
+						"spellId": 408521
+					},
+					"target": {
+						"type": "Player",
+						"index": 1
+					}
+				}
+			}
+		},
+		{
+			"action": {
+				"castFriendlySpell": {
+					"spellId": {
+						"spellId": 10622
+					},
+					"target": {
+						"type": "Player",
+						"index": 1
+					}
+				}
+			}
+		}
+	]
+}
