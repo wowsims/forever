@@ -1,7 +1,7 @@
 // Load order is a contract. Do not reorder:
 //   defaults → saved localStorage settings → default player name → URL-hash
 //   link held back (offered to the user, or the hash cleared when it changes
-//   nothing) → subscribe autosave LAST → stat-weight and stat sweep settings.
+//   nothing; defaults and saved settings load again if the trial's restore fails) → subscribe autosave LAST → stat-weight and stat sweep settings.
 import { IndividualSimSettings } from '@generated/proto/ui';
 
 import { SimSettingCategories } from '../constants/sim_settings';
@@ -46,20 +46,24 @@ export function loadIndividualSettings(
 	let persistTimer: ReturnType<typeof setTimeout> | null = null;
 	opts.player.sim.applyLoadedSettings(() =>
 		batch(() => {
-			host.applyDefaults();
+			// Also the fallback when the restore after the link trial fails.
+			const loadSaved = () => {
+				host.applyDefaults();
 
-			const savedSettings = env.storage.getItem(opts.storageKey);
-			if (savedSettings != null) {
-				try {
-					const settings = fromJsonStringLenient(IndividualSimSettings, savedSettings);
-					host.fromProto(settings);
-				} catch (e) {
-					console.warn('Failed to parse saved settings: ' + e);
+				const savedSettings = env.storage.getItem(opts.storageKey);
+				if (savedSettings != null) {
+					try {
+						const settings = fromJsonStringLenient(IndividualSimSettings, savedSettings);
+						host.fromProto(settings);
+					} catch (e) {
+						console.warn('Failed to parse saved settings: ' + e);
+					}
 				}
-			}
 
-			// Set before the link is tried, and on the link too, so a sender's name never reads as a change.
-			opts.player.setName('Player');
+				// Set before the link is tried, and on the link too, so a sender's name never reads as a change.
+				opts.player.setName('Player');
+			};
+			loadSaved();
 
 			// A link is held back until the user picks what it imports. It is tried after the saved settings,
 			// so the categories it changes are measured against them. The saved stat filters stay, whatever
@@ -80,8 +84,14 @@ export function loadIndividualSettings(
 						if (categories.length) host.fromProto(settings, categories);
 						changed = categories.filter(cat => !IndividualSimSettings.equals(before.get(cat)!, host.toProto([cat])));
 					} finally {
-						host.fromProto(loaded);
-						for (const [kind, stat] of refStats) opts.player.setRefStat(kind, stat);
+						try {
+							host.fromProto(loaded);
+							for (const [kind, stat] of refStats) opts.player.setRefStat(kind, stat);
+						} catch (e) {
+							// Link state left in place would be saved at the end of the load.
+							console.warn('Failed to restore settings after the link trial: ' + e);
+							loadSaved();
+						}
 					}
 					changed.sort((a, b) => a - b);
 
@@ -105,6 +115,9 @@ export function loadIndividualSettings(
 					} else {
 						env.location.setHash('');
 					}
+				} else {
+					// A hash that does not decode leaves no link.
+					env.location.setHash('');
 				}
 			} catch (e) {
 				console.warn('Failed to read link settings: ' + e);

@@ -301,6 +301,47 @@ describe('a sim link at load', () => {
 		expect(built.player.getBonusStats().getStat(0)).toBe(5);
 		expect(setHash).toHaveBeenCalledWith('');
 	});
+
+	it('clears a hash that does not decode, and offers nothing', async () => {
+		const setHash = vi.fn();
+		const built = await makeIndividualSim({ env: memoryEnv({ hash: '#abc', search: '', setHash }) });
+		const linkImport = new LinkImportPrompt();
+
+		loadSettings(built, linkImport);
+
+		expect(setHash).toHaveBeenCalledWith('');
+		expect(linkImport.getPending()).toBeNull();
+	});
+
+	it('loads the saved settings again when the restore after the trial throws', async () => {
+		const saved = await settingsAfter(withBonusStats(5));
+		const link = await settingsAfter(b => b.player.setTalentsString(linkedTalents));
+		const expected = (await loadLink(saved, null, saved)).host.toProto();
+		const env = memoryEnv({ ...(await linkLocation(link, 'gt')), setHash: vi.fn() });
+		env.storage.setItem(STORAGE_KEY, IndividualSimSettings.toJsonString(saved));
+		const built = await makeIndividualSim({ env });
+		const fromProto = built.host.fromProto;
+		let trialSeen = false;
+		let thrown = false;
+		built.host.fromProto = (settings, categories) => {
+			if (categories?.length) trialSeen = true;
+			else if (trialSeen && !thrown) {
+				thrown = true;
+				throw new Error('restore failed');
+			}
+			fromProto(settings, categories);
+		};
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		try {
+			loadSettings(built, new LinkImportPrompt());
+
+			expect(thrown).toBe(true);
+			expect(warn).toHaveBeenCalledWith(expect.stringContaining('Failed to restore settings after the link trial'));
+			expect(IndividualSimSettings.equals(built.host.toProto(), expected)).toBe(true);
+		} finally {
+			warn.mockRestore();
+		}
+	});
 });
 
 describe('Show power tools', () => {
