@@ -1,0 +1,75 @@
+import i18n from '@i18n/config';
+import { SimSettingCategories } from '@sim/constants/sim_settings';
+import { LinkImportPrompt } from '@sim/state/link_import_prompt';
+import { renderWithHost } from '@testing/react';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { LinkImportDialog } from './LinkImportDialog';
+
+const { Gear, Talents, Rotation, UISettings } = SimSettingCategories;
+
+const mount = (categories: SimSettingCategories[]) => {
+	const prompt = new LinkImportPrompt();
+	const resolve = vi.fn();
+	renderWithHost(<LinkImportDialog prompt={prompt} />, { rootElem: document.body });
+	act(() => prompt.offer({ categories, resolve }));
+	return { prompt, resolve };
+};
+
+// The unit tests load no locale files, so a label is the key its text would come from.
+const GEAR = i18n.t('export.categories.gear.label');
+const TALENTS = i18n.t('export.categories.talents.label');
+const ROTATION = i18n.t('export.categories.rotation.label');
+const UI_SETTINGS = i18n.t('import.link.ui_settings.label');
+const IMPORT = i18n.t('import.link.import_button');
+const CANCEL = i18n.t('import.link.cancel_button');
+
+const checkbox = (label: string) => screen.getByRole('checkbox', { name: label });
+
+describe('LinkImportDialog', () => {
+	it('shows a checkbox only for each offered category, all ticked', () => {
+		mount([Gear, Rotation]);
+
+		expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+		expect(checkbox(GEAR).getAttribute('aria-checked')).toBe('true');
+		expect(checkbox(ROTATION).getAttribute('aria-checked')).toBe('true');
+		expect(screen.queryByRole('checkbox', { name: TALENTS })).toBeNull();
+	});
+
+	it('imports the ticked categories', () => {
+		const { resolve } = mount([Gear, Rotation]);
+
+		fireEvent.click(checkbox(GEAR));
+		fireEvent.click(screen.getByRole('button', { name: IMPORT }));
+
+		expect(resolve).toHaveBeenCalledOnce();
+		expect(resolve).toHaveBeenCalledWith([Rotation]);
+	});
+
+	it('cancels on the cancel button and on Escape', () => {
+		const cancelled = mount([Gear, Talents]);
+		fireEvent.click(screen.getByRole('button', { name: CANCEL }));
+		expect(cancelled.resolve).toHaveBeenCalledExactlyOnceWith(null);
+		act(() => cancelled.prompt.clear());
+
+		const escaped = mount([Gear]);
+		fireEvent.keyDown(screen.getAllByRole('dialog').at(-1)!, { key: 'Escape' });
+		expect(escaped.resolve).toHaveBeenCalledExactlyOnceWith(null);
+	});
+
+	it('disables Import with nothing ticked', () => {
+		mount([Gear]);
+
+		fireEvent.click(checkbox(GEAR));
+
+		expect((screen.getByRole('button', { name: IMPORT }) as HTMLButtonElement).disabled).toBe(true);
+	});
+
+	it('labels the UI settings category', () => {
+		mount([Gear, UISettings]);
+
+		expect(checkbox(GEAR).getAttribute('aria-checked')).toBe('true');
+		expect(checkbox(UI_SETTINGS).getAttribute('aria-checked')).toBe('true');
+	});
+});

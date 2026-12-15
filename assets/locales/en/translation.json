@@ -3265,6 +3265,16 @@
 			"removed_random_suffixes": "Sixty Upgrades currently exports the wrong Random Suffixes. We have removed the random suffix on the following item(s):",
 			"talents_not_imported": "Sixty Upgrades exports do not carry talent ranks, so talents were not imported. Set them on the Talents tab."
 		},
+		"link": {
+			"title": "Import from link",
+			"description": "This link changes the settings below. Tick what to import.",
+			"import_button": "Import",
+			"cancel_button": "Cancel",
+			"ui_settings": {
+				"label": "UI settings",
+				"tooltip": "Iterations, EP weights, filters and other sim UI settings."
+			}
+		},
 		"menu": {
 			"addon": "Addon",
 			"armory": "WoW Armory"
