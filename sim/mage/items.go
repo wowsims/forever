@@ -202,6 +202,7 @@ var (
 	enigmaAnswer     = spelldata.MustFind(26129) // 5pc: Enigma's Answer, the spell hit buff
 )
 
+// The 3-piece bonus (26127), a 30% chance for Blizzard not to be cut short by damage, is not implemented.
 var ItemSetEnigmaVestments = core.NewItemSet(core.ItemSet{
 	Name: "Enigma Vestments",
 	ID:   503,
