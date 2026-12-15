@@ -360,8 +360,7 @@ var VersusBonuses = []VersusBonus{
 		Reason:      "Rotcleaver: 'Deals $s2 times as much damage to Plants and Undead'",
 		Source:      "tooltip",
 	},
-	// In game an Undead or a Demon takes the spell's damage with no factor (EV-0286). The tooltip's
-	// factor stays, an owner decision.
+	// In game an Undead or a Demon takes three times the damage (EV-0286).
 	{
 		SpellID:     1307940,
 		EffectIndex: 1,

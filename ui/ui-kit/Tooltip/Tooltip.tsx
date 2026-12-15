@@ -25,10 +25,10 @@ export interface TooltipProps {
 	/** Lets the pointer enter the tooltip, for content with links or buttons in it. */
 	clickable?: boolean;
 	/**
-	 * The content brings its own frame and links to the page the anchor shows, as the game tooltips do. The tooltip overlaps
-	 * its anchor by its border and stays open while the pointer is on it, so its link can be clicked. It covers what lies
-	 * beneath until the pointer leaves it. Without hover, a tap on a link anchor opens the tooltip instead of following the
-	 * link, and the link in it can be tapped. Focus opens it only when Tab or another navigation key moved it.
+	 * The content brings its own frame and, without hover, links to the page the anchor shows, as the game tooltips do.
+	 * There a tap on a link anchor opens the tooltip instead of following the link, and the link in it can be tapped. With
+	 * hover the pointer passes through the tooltip, which closes once the pointer leaves the anchor. Focus opens it only
+	 * when Tab or another navigation key moved it.
 	 */
 	carriesLink?: boolean;
 	/** A popover: opens on click instead of hover, and closes on a click outside itself or Escape. */
@@ -54,13 +54,6 @@ const HOVER_CLOSE = { mouseleave: true, blur: true, click: true };
 const TOGGLE_CLOSE = { mouseleave: true, blur: true };
 // A tapped button that opens a dialog moves focus into it, which closes its label instead of leaving it over the dialog.
 const TAP_CLOSE = { blur: true };
-// Between a tooltip beside its anchor and the anchor, in pixels.
-const BESIDE_GAP = 4;
-const BESIDE = besidePlacement(BESIDE_GAP);
-// react-tooltip moves the tooltip to any other anchor the pointer touches, so a tooltip with a link overlaps its anchor by its
-// border. The pointer then reaches the link without crossing a gap that another anchor may reach into.
-const LINKED_OFFSET = -1;
-const BESIDE_LINKED = besidePlacement(LINKED_OFFSET);
 
 /** Content is `children`, which react-tooltip does not render until the tooltip first opens — so a picker built inside one costs nothing until it is shown. */
 export const Tooltip = forwardRef<TooltipRefProps, TooltipProps>(
@@ -113,25 +106,15 @@ export const Tooltip = forwardRef<TooltipRefProps, TooltipProps>(
 				anchorSelect={anchorSelect}
 				render={render}
 				place={place === 'beside' ? 'right' : place}
-				offset={carriesLink ? LINKED_OFFSET : undefined}
-				middlewares={place === 'beside' ? (carriesLink ? BESIDE_LINKED : BESIDE) : undefined}
-				clickable={clickable || carriesLink}
+				middlewares={place === 'beside' ? besidePlacement : undefined}
+				clickable={clickable || tapsLink}
 				disableTooltip={carriesLink ? ignoresAnchor : undefined}
 				openOnClick={openOnClick || touch}
 				closeEvents={openOnClick ? undefined : touch ? TAP_CLOSE : staysOnClick ? TOGGLE_CLOSE : HOVER_CLOSE}
 				globalCloseEvents={GLOBAL_CLOSE}
 				hidden={hidden}
 				afterShow={onOpenChange && (() => onOpenChange(true))}
-				afterHide={
-					carriesLink || onOpenChange
-						? () => {
-								// react-tooltip clears its "pointer on the tooltip" flag only on a mouseout from the tooltip. A tooltip closed
-								// with the pointer on its link, by Escape, never gets one, and until it does no tooltip hides on leaving its anchor.
-								if (carriesLink) document.getElementById(id)?.dispatchEvent(new MouseEvent('mouseout'));
-								onOpenChange?.(false);
-							}
-						: undefined
-				}
+				afterHide={onOpenChange && (() => onOpenChange(false))}
 				delayHide={0}
 				delayShow={0}
 				className={clsx(
