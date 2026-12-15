@@ -20,11 +20,16 @@ back the character-stat recomputation until the load ends and then runs it once:
 2. saved settings from `env.storage`, read with `fromJsonStringLenient` (`ui/sim/proto/lenient_json.ts`). A plain
    `ignoreUnknownFields` read leaves a oneof holding an enum name the protos do not list with an undefined value, and
    the next `toBinary` throws. Parse failures are warned and swallowed, so a corrupt blob cannot brick the page.
-3. the URL-hash link, via `tryParseUrlLocation(env.location)`. It comes after step 2 so that a partial link (rotation
-   only, say) keeps the saved settings for the other categories. `withViewerStatFilters` puts the viewer's stat
-   filters into the link's envelope first.
-4. `env.location.setHash('')`
-5. `player.setName('Player')`
+3. `player.setName('Player')`
+4. the URL-hash link, held back. The `Sim` constructor decodes it with `tryParseUrlLocation(env.location)` into
+   `sim.linkedSettings`. `withViewerStatFilters` puts the viewer's stat filters into its envelope, and its player name
+   becomes `'Player'`. The load applies the link's categories on trial over the saved settings, keeps the ones that
+   change something, then restores the loaded state. A partial link (rotation only, say) is measured against the saved
+   settings for its own categories only.
+5. If the link changes nothing, `env.location.setHash('')`. Otherwise the load offers the changed categories through
+   `opts.linkImport` (`ui/sim/state/link_import_prompt.ts`), and `LinkImportDialog` asks the user. The answer applies
+   the ticked categories, or nothing on cancel. Then it clears the hash and the offer. An offer is answered once.
+   When the offer clears, `SimHostObject` runs `repairTargetInputs` again, because an imported encounter arrives then.
 6. `opts.autosaveSubscribe(schedulePersist)`, last, so initialization does not re-store what it just loaded
 7. `opts.statWeightSettings.load()`, then `opts.statSweepSettings.load()`
 
