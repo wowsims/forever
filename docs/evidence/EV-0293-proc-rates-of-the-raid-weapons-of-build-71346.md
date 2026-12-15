@@ -121,11 +121,12 @@ x2DkFG3b6aQwnZtM; xPzyNFp23L97cGrt.
 - Rate: 1.5 PPM, measured
 
 569 procs on 15,284 rolling hits, 6 wearers, 9 runs: all hits 1.49 [1.35, 1.63]. Measured: 6 wearers of two classes, the
-one-hand white rate agrees, and the interval lies within 9.7% of the read. The per-hit interval is [1.37, 1.61] and the
-wearers' bootstrap is [1.35, 1.63]. The wearers' own rates read from 0.93 to 1.83. One-hand white 1.51 [1.22, 1.97]
-(under 5 wearers: the interval is about the per-wearer range), 77 procs on 2,040 lone units, 4 wearers. Dual-wield white
-1.37, 32 procs on 936 lone units, 2 wearers. Specials 1.33 [1.25, 1.58], 82 procs on 2,466 lone units, 6 wearers. Sunder
-Armor and Rend casts 1.52, 32 procs on 840 lone casts, 4 wearers. The off hand's 812 lone white hits logged no proc.
+one-hand white and specials rates agree, and the interval lies within 9.7% of the read. The per-hit interval is
+[1.37, 1.61] and the wearers' bootstrap is [1.35, 1.63]. The wearers' own rates read from 0.93 to 1.83. One-hand white
+1.51 [1.22, 1.97] (under 5 wearers: the interval is about the per-wearer range), 77 procs on 2,040 lone units, 4
+wearers. Dual-wield white 1.37 no interval, 32 procs on 936 lone units, 2 wearers. Specials 1.33 [1.25, 1.58], 82 procs
+on 2,466 lone units, 6 wearers. Sunder Armor and Rend casts 1.52 no interval, 32 procs on 840 lone casts, 4 wearers. The
+off hand's 812 lone white hits logged no proc.
 Direct: window [-20, 100] ms, median 0 ms, 6 procs outside it. Reports from 2026-12-11 to 2026-12-14.
 
 | Class   | Wearers | Procs |   Hits |
@@ -244,9 +245,8 @@ Run EV-0136 §Method with these changes:
   fights alone.
 - Take another fight only if the boss fights before and after it both list the claw. Leave it out if only one does, or
   if no boss fight lies on one side.
-- Count a Sunder Armor or Rend cast as a hit. Neither logs damage, and the procs with no damage hit beside them fall on
-  these casts (EV-0008). A cast logs whether or not it lands. So give each cast the landed share of the run's own
-  abilities.
+- Count a Sunder Armor or Rend cast as a hit. Neither logs damage, and each landing rolls the main-hand weapon once
+  (EV-0155). A cast logs whether or not it lands. So give each cast the landed share of the run's own abilities.
 - If a dual wielder's white hits form two clusters by damage before armor, label the higher one the main hand. If they
   form one cluster, give the main hand the weapon speeds' share of the landed white hits.
 - Leave out Mutilate's off-hand hit.
