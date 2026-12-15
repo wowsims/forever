@@ -46,6 +46,8 @@ export interface ItemTooltipInput {
 
 const t = (key: string, values: Record<string, unknown> = {}): string => i18n.t(key, { ns: 'tooltips', defaultValue: key, ...values });
 
+const equipText = (key: string, values: Record<string, unknown>) => t('equip', { text: t(`equip_stats.${key}`, values) });
+
 const SLOT_KEYS: Partial<Record<ItemType, string>> = {
 	[ItemType.ItemTypeHead]: 'head',
 	[ItemType.ItemTypeNeck]: 'neck',
@@ -220,7 +222,7 @@ const statLines = (equipped: EquippedItem, folded: Record<number, number> = {}):
 	if (value(Stat.StatMP5) > 0) white.push({ left: t('restores_mana', { value: number(value(Stat.StatMP5)) }), tone: 'green' });
 	if (value(Stat.StatHP5) > 0) white.push({ left: t('restores_health', { value: number(value(Stat.StatHP5)) }), tone: 'green' });
 
-	const equip = (key: string, values: Record<string, unknown>) => green.push({ left: t('equip', { text: t(`equip_stats.${key}`, values) }), tone: 'green' });
+	const equip = (key: string, values: Record<string, unknown>) => green.push({ left: equipText(key, values), tone: 'green' });
 	for (const [stat, key] of PERCENT_STATS) {
 		if (value(stat) > 0) equip(key, { value: percent(asPercent(stat)) });
 	}
@@ -231,7 +233,7 @@ const statLines = (equipped: EquippedItem, folded: Record<number, number> = {}):
 	if (value(Stat.StatFeralAttackPower) > 0) equip('feral_attack_power', { value: Math.round(value(Stat.StatFeralAttackPower)) });
 	const spellDamage = value(Stat.StatSpellDamage);
 	const healing = value(Stat.StatHealingPower);
-	if (spellDamage > 0 && Math.round(healing) === Math.round(spellDamage)) equip('spell_damage', { value: Math.round(spellDamage) });
+	if (spellDamage > 0 && healing > 0 && Math.round(healing) === Math.round(spellDamage)) equip('spell_damage', { value: Math.round(spellDamage) });
 	else if (spellDamage > 0 && healing > 0) equip('healing_and_damage', { healing: Math.round(healing), damage: Math.round(spellDamage) });
 	else if (spellDamage > 0) equip('damage', { value: Math.round(spellDamage) });
 	for (const [stat, school] of SCHOOL_STATS) {
@@ -271,14 +273,14 @@ const headLines = (
 	return lines;
 };
 
-const offFor = (versus: ReadonlyArray<VersusChip> | undefined, kind: VersusChip['kind'], values: ReadonlyArray<number>) => {
-	const chips = versus?.filter(chip => chip.kind === kind && values.includes(chip.value)) ?? [];
-	return chips.length > 0 && chips.every(chip => chip.state === 'off');
+const versusTone = (versus: ReadonlyArray<VersusChip> | undefined, kind: VersusChip['kind'], value: number): 'grey' | 'green' => {
+	const chips = versus?.filter(chip => chip.kind === kind && chip.value === value) ?? [];
+	return chips.length > 0 && chips.every(chip => chip.state === 'off') ? 'grey' : 'green';
 };
 
-// The bonus an item gives against a mob type, as the game writes it: an Equip line for each mob type and stat, which
-// greys out when no target matches. What the item's Equip spells add to it (folded) is left out, as the game writes it
-// only in their text.
+// The bonus an item gives against a mob type, as the game writes it: for each mob type an Equip line for attack power,
+// one for spell damage and one the other stats share, greyed out when no target matches. What the item's Equip spells
+// add to it (folded) is left out, as the game writes it only in their text.
 const mobTypeLines = (item: Item, folded: Record<number, Record<number, number>> = {}, versus: ReadonlyArray<VersusChip> | undefined): Array<GameTooltipLine> =>
 	(item.scalingOptions[0]?.mobTypeStats ?? []).flatMap(entry =>
 		entry.mobTypes.flatMap(mobType => {
@@ -295,12 +297,12 @@ const mobTypeLines = (item: Item, folded: Record<number, Record<number, number>>
 				...others
 			} = left;
 			const lines: Array<string> = [];
-			if (attackPower > 0) lines.push(t('equip', { text: t('equip_stats.versus_attack_power', { value: Math.round(attackPower), target }) }));
-			if (spellDamage > 0) lines.push(t('equip', { text: t('equip_stats.versus_spell_damage', { value: Math.round(spellDamage), target }) }));
+			if (attackPower > 0) lines.push(equipText('versus_attack_power', { value: Math.round(attackPower), target }));
+			if (spellDamage > 0) lines.push(equipText('versus_spell_damage', { value: Math.round(spellDamage), target }));
 			if (ranged > attackPower) others[Stat.StatRangedAttackPower] = ranged - attackPower;
 			const rest = versusStatLines(others).join(', ');
 			if (rest) lines.push(t('versus_equip', { stats: rest, targets: target }));
-			const tone = offFor(versus, 'mobType', [mobType]) ? ('grey' as const) : ('green' as const);
+			const tone = versusTone(versus, 'mobType', mobType);
 			return lines.map(line => ({ left: line, tone }));
 		}),
 	);
@@ -310,7 +312,7 @@ const mobTypeLines = (item: Item, folded: Record<number, Record<number, number>>
 const areaLines = (item: Item, versus: ReadonlyArray<VersusChip> | undefined): Array<GameTooltipLine> =>
 	(item.scalingOptions[0]?.areaStats ?? []).map(entry => ({
 		left: t('versus_equip_area', { stats: versusStatsText(entry.stats), area: conditionName({ kind: 'area', value: entry.areaType }) }),
-		tone: offFor(versus, 'area', [entry.areaType]) ? ('grey' as const) : ('green' as const),
+		tone: versusTone(versus, 'area', entry.areaType),
 	}));
 
 // An attack power bonus is melee and ranged both, so the ranged one is written only beyond it, as on the item's own stats.
@@ -362,23 +364,28 @@ const requirementLines = (level: number, data: ItemTooltipData | undefined): Arr
 	return lines;
 };
 
-// An item that teaches a spell (trigger 6), such as a recipe or a mount, writes its own description as the text of a use
-// spell that has none, so not as flavour, and a bare "Use:" without one.
+const teachesAfter = (spells: NonNullable<ItemTooltipData['e']>, index: number) => spells.slice(index + 1).some(([trigger]) => trigger === 6);
+
+// An item that teaches a spell, such as a recipe, a mount or a companion, writes its description as the text of a use
+// spell that has none and comes before the taught spell, so not as flavour, and a bare "Use:" without one. Where the
+// taught spell comes first, the description stays flavour.
 const describesUse = (data: ItemTooltipData | undefined, spellText: (spellId: number) => string | undefined) =>
-	!!data?.e?.some(([trigger]) => trigger === 6) && data.e.some(([trigger, spellId]) => trigger === 0 && !spellText(spellId));
+	!!data?.e?.some(([trigger, spellId], index, spells) => trigger === 0 && !spellText(spellId) && teachesAfter(spells, index));
 
 const spellLines = (
 	data: ItemTooltipData | undefined,
 	spellText: (spellId: number) => string | undefined,
 	versus?: ReadonlyArray<VersusChip>,
 ): Array<GameTooltipLine> =>
-	(data?.e ?? []).flatMap(([trigger, spellId, cooldownMs, charges]) => {
-		const text = spellText(spellId) || (trigger === 0 && describesUse(data, spellText) ? (data?.f ?? '') : undefined);
+	(data?.e ?? []).flatMap(([trigger, spellId, cooldownMs, charges], index, spells) => {
+		const own = spellText(spellId);
+		// The description's Use line carries no cooldown in game, though a mount's use spell has a 3 sec one.
+		const described = !own && trigger === 0 && teachesAfter(spells, index);
+		const text = described ? (data?.f ?? '') : own || undefined;
 		if (text === undefined) return [];
-		// The taught spell's text follows a blank line.
 		if (trigger === 6) return [{ left: text, tone: 'green', spaced: 'line' }];
 		const lines: Array<GameTooltipLine> = [];
-		const cooldown = trigger === 0 && cooldownMs > 0 ? ` ${t('cooldown', { time: cooldownText(cooldownMs) })}` : '';
+		const cooldown = trigger === 0 && cooldownMs > 0 && !described ? ` ${t('cooldown', { time: cooldownText(cooldownMs) })}` : '';
 		const full = t(trigger === 0 ? 'use' : trigger === 2 ? 'chance_on_hit' : 'equip', { text }).trimEnd() + cooldown;
 		const segments = versusSegments(full, versus);
 		lines.push(segments ? { segments, tone: 'green' } : { left: full, tone: 'green' });

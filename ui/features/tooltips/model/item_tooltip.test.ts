@@ -327,7 +327,7 @@ describe('itemTooltip', () => {
 	});
 
 	it("writes a random suffix's dodge as the game writes its equip spell", () => {
-		const pseudoStats = Array.from({ length: PseudoStat.PseudoStatDodgePercent + 1 }, (_, index) => (index === PseudoStat.PseudoStatDodgePercent ? 1 : 0));
+		const pseudoStats = Stats.fromMap({}, { [PseudoStat.PseudoStatDodgePercent]: 1 }).toProto().pseudoStats;
 		const ring = equippedItem({}, {}).withRandomSuffix(ItemRandomSuffix.create({ id: 1, name: 'of Eluding', pseudoStats }));
 		expect(undashedLines({ equipped: ring })).toEqual(['Equip: Increases your chance to dodge an attack by 1%.']);
 	});
@@ -355,6 +355,8 @@ describe('itemTooltip', () => {
 
 describe('otherItemTooltip', () => {
 	const spellText = (id: number) => `Spell ${id}.`;
+	const LEARNING = 1;
+	const TAUGHT = 2;
 
 	it('lays out a quiver with its slots, classes and equip effect', () => {
 		const quiver: ItemTooltipData = { b: 1, u: 1, l: 75, r: 60, o: 18, t: 'Quiver', c: 18, a: [Class.ClassHunter], e: [[1, 29414, 0]] };
@@ -384,8 +386,6 @@ describe('otherItemTooltip', () => {
 	});
 
 	it("writes a recipe's description as its Use text, then the taught spell's text after a blank line", () => {
-		const LEARNING = 1;
-		const TAUGHT = 2;
 		const formula: ItemTooltipData = {
 			n: 'Formula',
 			f: 'Teaches you an enchant.',
@@ -400,5 +400,29 @@ describe('otherItemTooltip', () => {
 		// A mount has no description, so its Use line is bare.
 		const horn = otherItemTooltip({ n: 'Horn', e: formula.e }, id => (id === TAUGHT ? 'Summons a wolf.' : undefined));
 		expect(text(horn.lines)).toEqual(['— Use:', '—— Summons a wolf.']);
+	});
+
+	it('writes no cooldown on the Use line that carries the description, as on a mount', () => {
+		const horn: ItemTooltipData = {
+			f: 'Teaches you how to summon this mount.',
+			e: [
+				[0, LEARNING, 3000],
+				[6, TAUGHT, 0],
+			],
+		};
+		const tooltip = otherItemTooltip(horn, id => (id === TAUGHT ? 'Summons a wolf.' : undefined));
+		expect(text(tooltip.lines)).toEqual(['— Use: Teaches you how to summon this mount.', '—— Summons a wolf.']);
+	});
+
+	it('keeps the description as flavour where the taught spell comes before the use spell, as on a Lashling Bud', () => {
+		const bud: ItemTooltipData = {
+			f: 'Teaches you how to summon this companion.',
+			e: [
+				[6, TAUGHT, 0],
+				[0, LEARNING, 0],
+			],
+		};
+		const tooltip = otherItemTooltip(bud, id => (id === TAUGHT ? 'Summons a lashling.' : undefined));
+		expect(text(tooltip.lines)).toEqual(['— Summons a lashling.', '"Teaches you how to summon this companion."']);
 	});
 });

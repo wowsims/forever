@@ -109,7 +109,7 @@ describe('SpellTooltipHost', () => {
 	});
 
 	it('links an enchant to the spell that applies it', async () => {
-		renderHost(<span {...enchantTooltipAnchor({ effectId: AGILITY_EFFECT, spellId: AGILITY_SPELL, itemId: 0 })}>Agility</span>);
+		renderHost(<span {...enchantTooltipAnchor(ENCHANTS[0])}>Agility</span>);
 		const link = await linkOf(screen.getByText('Agility'));
 		expect(screen.getByTestId('enchant-tooltip').contains(link)).toBe(true);
 		expect(link.getAttribute('href')).toContain(`/spell=${AGILITY_SPELL}`);

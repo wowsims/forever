@@ -2,7 +2,7 @@ import { HandType, ItemType, MobType, ScalingItemProperties, Target } from '@gen
 import { DungeonDifficulty, UIDatabase, UIEnchant, type UIItemSource } from '@generated/proto/ui';
 import { ActionId } from '@sim/proto/action_id';
 import { Database } from '@sim/proto/database';
-import { sourceTooltipAnchor, tooltipIconData, tooltipPlayer } from '@sim/proto/tooltips';
+import { enchantTooltipAnchor, sourceTooltipAnchor, tooltipIconData, tooltipPlayer } from '@sim/proto/tooltips';
 import { makeUIItem } from '@testing/storybook/fixtures/protos';
 import { render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -17,6 +17,8 @@ const STRATHOLME = 2017;
 const FIERY_WEAPON = 803;
 const FIERY_WEAPON_PROC = 13897;
 const FIERY_WEAPON_CRAFT = 13898;
+const INFERIOR_STAMINA = 41;
+const INFERIOR_STAMINA_SPELL = 7419;
 
 const DROP: UIItemSource = {
 	source: { oneofKind: 'drop', drop: { npcId: BALNAZZAR, zoneId: STRATHOLME, otherName: '', difficulty: DungeonDifficulty.DifficultyDungeon, category: '' } },
@@ -41,7 +43,21 @@ const DATABASE = UIDatabase.create({
 			scalingOptions: { 0: ScalingItemProperties.create({ ilvl: 63 }) },
 		}),
 	],
-	enchants: [UIEnchant.create({ effectId: FIERY_WEAPON, spellId: FIERY_WEAPON_PROC, name: 'Fiery Weapon', applySpellIds: [FIERY_WEAPON_CRAFT] })],
+	enchants: [
+		UIEnchant.create({ effectId: FIERY_WEAPON, spellId: FIERY_WEAPON_PROC, name: 'Fiery Weapon', applySpellIds: [FIERY_WEAPON_CRAFT] }),
+		UIEnchant.create({
+			effectId: INFERIOR_STAMINA,
+			spellId: INFERIOR_STAMINA_SPELL,
+			name: 'Enchant Chest - Inferior Stamina',
+			type: ItemType.ItemTypeChest,
+		}),
+		UIEnchant.create({
+			effectId: INFERIOR_STAMINA,
+			spellId: INFERIOR_STAMINA_SPELL,
+			name: 'Enchant Bracer - Inferior Stamina',
+			type: ItemType.ItemTypeWrist,
+		}),
+	],
 	npcs: [{ id: BALNAZZAR, name: 'Balnazzar', zoneId: STRATHOLME }],
 	zones: [{ id: STRATHOLME, name: 'Stratholme' }],
 });
@@ -124,6 +140,12 @@ describe('AnchorTooltip without the sim', () => {
 	it("writes an enchant's text from the craft that puts it on where its own spell has none", () => {
 		renderStatic(anchor({ 'data-tooltip-id': 'tooltip', 'data-enchant-tooltip': String(FIERY_WEAPON), 'data-enchant-spell': String(FIERY_WEAPON_PROC) }));
 		expect(screen.getByTestId('enchant-tooltip').textContent).toContain('often strike for 40 additional fire damage');
+	});
+
+	it('shows the row of the slot an enchant anchor names, where rows share the effect, spell and item', () => {
+		const bracer = Database.getSync().getEnchantsByEffectId(INFERIOR_STAMINA)[1];
+		renderStatic(anchor(enchantTooltipAnchor(bracer)));
+		expect(screen.getByTestId('enchant-tooltip').textContent).toContain('Enchant Bracer - Inferior Stamina');
 	});
 
 	it('shows the boss and zone of a source link', () => {

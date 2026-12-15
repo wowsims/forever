@@ -47,10 +47,10 @@ type spellTooltip struct {
 	Skill     *itemRequirement    `json:"k,omitempty"` // The profession and the skill in it a craft needs (craftSkills).
 }
 
-// An item's binding (1 when picked up, 2 when equipped, 3 when used), its flavour text and its spells as
-// [trigger, spell id, cooldown in ms], with the charges as a fourth where the game writes them: trigger 0 is a use,
-// 1 an equip effect, 2 a chance on hit and 6 the spell a recipe teaches. An item the item database does not hold, a consumable or an enchant's
-// item, carries its name, quality, icon, levels, slot and classes too.
+// An item's binding (1 when picked up, 2 when equipped, 3 when used), its flavour text and its spells as [trigger,
+// spell id, cooldown in ms], with the charges as a fourth where the game writes them: trigger 0 is a use, 1 an equip
+// effect, 2 a chance on hit and 6 the spell the item teaches. An item the item database does not hold, a consumable or
+// an enchant's item, carries its name, quality, icon, levels, slot and classes too.
 type itemTooltip struct {
 	Binding            int                         `json:"b,omitempty"`
 	Flavor             string                      `json:"f,omitempty"`
@@ -91,7 +91,7 @@ type setTooltip struct {
 	Bonuses  [][2]int32      `json:"b"`
 }
 
-// The item spell triggers a tooltip shows: use, equip, chance on hit and the spell a recipe teaches.
+// The item spell triggers a tooltip shows: use, equip, chance on hit and the spell the item teaches.
 var shownItemTriggers = map[int]bool{0: true, 1: true, 2: true, 6: true}
 
 // Writes the tooltips of every spell and item in the game files, in two files. path holds what the site shows on
@@ -104,7 +104,7 @@ var shownItemTriggers = map[int]bool{0: true, 1: true, 2: true, 6: true}
 func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents map[int32]int32, rawTalents []RawTalent, databases ...*proto.UIDatabase) error {
 	named := itemDatabaseSpells(instance, databases...)
 	ids := maps.Clone(named)
-	// The site always holds the first database only, so an item of another one gets its whole tooltip, name and all.
+	// The site holds the first database and loads the others when gear needs them, so their items get whole tooltips.
 	inDatabase := map[int32]bool{}
 	var itemIDs, otherIDs []int32
 	for _, item := range databases[0].Items {
@@ -130,6 +130,15 @@ func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents
 	every, err := wholeItemTooltips(helper, instance)
 	if err != nil {
 		return err
+	}
+	// A worn item of another database renders as the first database's items do, so it carries the folded stats too.
+	for _, db := range databases[1:] {
+		for _, item := range db.Items {
+			if entry, ok := every[item.Id]; ok {
+				entry.FoldedStats, entry.FoldedMobTypeStats = foldedEquipStats(instance, item.Id), foldedEquipMobTypeStats(instance, item.Id)
+				every[item.Id] = entry
+			}
+		}
 	}
 	setPieces, err := setPieceLists(helper)
 	if err != nil {
@@ -598,11 +607,15 @@ func wholeItemTooltips(helper *DBHelper, instance *dbc.DBC) (map[int32]itemToolt
 	return items, nil
 }
 
-// An item's use, equip and chance on hit spells. The cooldown is the effect's own, or its category's for one with none
-// of its own, as a potion's; the game writes none as short as the 1.5 sec global cooldown (a scroll's 1 sec, an
-// elixir's own 1 sec beside its category's 3), nor charges of one, so those are left out.
+// An item's use, equip and chance on hit spells and the spell it teaches, in the order of their slots, which the game
+// writes them in. The cooldown is the effect's own, or its category's for one with none of its own, as a potion's. The
+// game writes none as short as the 1.5 sec global cooldown (a scroll's 1 sec, an elixir's own 1 sec beside its
+// category's 3), nor charges of one, so those are left out.
 func itemSpells(instance *dbc.DBC, id int32) (spells [][]int32) {
-	for _, effect := range instance.ItemEffectsByParentID[int(id)] {
+	bySlot := slices.SortedStableFunc(slices.Values(instance.ItemEffectsByParentID[int(id)]), func(a, b dbc.ItemEffect) int {
+		return a.LegacySlotIndex - b.LegacySlotIndex
+	})
+	for _, effect := range bySlot {
 		if !shownItemTriggers[effect.TriggerType] || effect.SpellID == 0 {
 			continue
 		}
