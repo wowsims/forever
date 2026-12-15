@@ -260,7 +260,7 @@ func (ai *DefaultTankAI) registerCleave() {
 		},
 
 		ApplyEffects: func(sim *core.Simulation, tankTarget *core.Unit, spell *core.Spell) {
-			baseDamage := spell.Unit.AutoAttacks.MH().EnemyWeaponDamage(sim, spell.MeleeAttackPower(tankTarget), ai.Target.PseudoStats.DamageSpread)
+			baseDamage := spell.Unit.AutoAttacks.MH().EnemyWeaponDamage(sim, spell.MeleeAttackPower(tankTarget), ai.Target.PseudoStats.DamageSpread, ai.Target.PseudoStats.CreatureMeleeDamageMod)
 			spell.CalcAndDealDamage(sim, tankTarget, baseDamage, spell.OutcomeEnemyMeleeWhite)
 		},
 	})

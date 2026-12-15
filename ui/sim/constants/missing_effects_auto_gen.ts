@@ -517,7 +517,7 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 	[
 		9492, // Electromagnetic Gigaflux Reactivator
 		[
-			"Channels a bolt of lightning and hurls it towards all enemies in front of the caster causing 162 Nature damage. The caster is then surrounded by a barrier of electricity for 5min.", // 11826 - https://www.wowhead.com/forever/spell=11826
+			"Channels a bolt of lightning and hurls it towards all enemies in front of the caster causing 199 Nature damage. The caster is then surrounded by a barrier of electricity for 5min.", // 11826 - https://www.wowhead.com/forever/spell=11826
 		]
 	],
 	[
@@ -799,12 +799,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		15853, // Windreaper
-		[
-			"Inflicts 21 Nature damage every 2.0 sec for 10s.", // 20586 - https://www.wowhead.com/forever/spell=20586
-		]
-	],
-	[
 		16004, // Dark Iron Rifle
 		[
 			"Fires a Shadow Shot at the target for 26 Shadow damage.", // 29641 - https://www.wowhead.com/forever/spell=29641
@@ -923,12 +917,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		[
 			"Reduces the duration of all poison effects applied to you by 10%.", // 1294777 - https://www.wowhead.com/forever/spell=1294777
 			"Removes 1 poison effect.", // 21954 - https://www.wowhead.com/forever/spell=21954
-		]
-	],
-	[
-		18348, // Quel'Serrar
-		[
-			"Grants the wielder 13 Defense, 300 Armor, 30 Attack Power, and 36 additional Attack Power against Dragonkin for 10s.", // 22850 - https://www.wowhead.com/forever/spell=22850
 		]
 	],
 	[
@@ -2229,7 +2217,7 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 	[
 		278452, // Warplate of Burden
 		[
-			"Increases Strength by 8 while carrying a full inventory.", // 1307760 - https://www.wowhead.com/forever/spell=1307760
+			"Increases Strength by 10 while carrying a full inventory.", // 1307760 - https://www.wowhead.com/forever/spell=1307760
 		]
 	],
 	[
@@ -2278,12 +2266,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		280074, // Scalding Flamehoof
 		[
 			"Increases Fire damage taken by 14% and movement speed by 14% for 20s.", // 1309551 - https://www.wowhead.com/forever/spell=1309551
-		]
-	],
-	[
-		280207, // Amalgamation Splitter
-		[
-			"Split the target in two, inflicting 70 Shadow damage over 5s. Deals 3 times as much damage if applied while in front of the target.", // 1308463 - https://www.wowhead.com/forever/spell=1308463
 		]
 	],
 	[
@@ -2512,7 +2494,7 @@ export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 			[
 				6,
 				[
-					"Taking damage while at or below 20% health grants you a shield, absorbing 1 damage for 10s. This effect can only trigger once every 4 min.", // 1293670 - https://www.wowhead.com/forever/spell=1293670
+					"Taking damage while at or below 20% health grants you a shield, absorbing 0 damage for 10s. This effect can only trigger once every 4 min.", // 1293670 - https://www.wowhead.com/forever/spell=1293670
 				],
 			],
 		]),

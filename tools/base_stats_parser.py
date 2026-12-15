@@ -111,7 +111,7 @@ def GenExpectedStats(dbPath: str, level: int):
 def GenCreatureStatsByLevel(dbPath: str):
     conn = sqlite3.connect(dbPath)
     rows = conn.execute(
-        """SELECT Lvl, CreatureHealth, CreatureArmor, CreatureAutoAttackDps
+        """SELECT Lvl, CreatureHealth, CreatureArmor, CreatureAutoAttackDps, CreatureSpellDamage
            FROM ExpectedStat WHERE ContentSetID = 0 AND Lvl <= ? ORDER BY Lvl""",
         (BASE_LEVEL + BOSS_LEVEL_OFFSET,),
     ).fetchall()
@@ -123,7 +123,7 @@ def GenCreatureStatsByLevel(dbPath: str):
     missing = sorted(set(range(1, BASE_LEVEL + BOSS_LEVEL_OFFSET + 1)) - set(levels))
     if missing:
         raise SystemExit(f"ExpectedStat has no creature row for levels {missing}")
-    return {int(lvl): (float(health), float(armor), float(dps)) for lvl, health, armor, dps in rows}
+    return {int(lvl): (float(health), float(armor), float(dps), float(spell)) for lvl, health, armor, dps, spell in rows}
 
 
 class ClassStats:
@@ -176,10 +176,10 @@ import (
     output += f"const CreatureHealthMaxLevel = {cs.Creature['Health']!r}\n"
     output += f"const CreatureArmorMaxLevel = {cs.Creature['Armor']!r}\n"
     output += "\n// ExpectedStat's creature values by level\n"
-    output += "type CreatureStats struct {\n\tHealth, Armor, AutoAttackDps float64\n}\n\n"
+    output += "type CreatureStats struct {\n\tHealth, Armor, AutoAttackDps, SpellDamage float64\n}\n\n"
     output += "var CreatureStatsByLevel = map[int32]CreatureStats{\n"
-    for lvl, (health, armor, dps) in sorted(cs.CreatureByLevel.items()):
-        output += f"\t{lvl}: {{Health: {health!r}, Armor: {armor!r}, AutoAttackDps: {dps!r}}},\n"
+    for lvl, (health, armor, dps, spell) in sorted(cs.CreatureByLevel.items()):
+        output += f"\t{lvl}: {{Health: {health!r}, Armor: {armor!r}, AutoAttackDps: {dps!r}, SpellDamage: {spell!r}}},\n"
     output += "}\n"
 
     output += '''var CritPerAgiMaxLevel = map[proto.Class]float64{
@@ -245,7 +245,7 @@ if __name__ == "__main__":
     args = ClassStats()
     args.Expected = GenExpectedStats(BASE_DIR + DB_PATH, BASE_LEVEL)
     args.CreatureByLevel = GenCreatureStatsByLevel(BASE_DIR + DB_PATH)
-    health, armor, _ = args.CreatureByLevel[BASE_LEVEL]
+    health, armor, _, _ = args.CreatureByLevel[BASE_LEVEL]
     args.Creature = {"Health": health, "Armor": armor}
     args.MCritBase = GenNameIndexedDb(BASE_DIR + DIR_PATH + MELEE_CRIT_BASE)
     args.SCritBase = GenNameIndexedDb(BASE_DIR + DIR_PATH + SPELL_CRIT_BASE)

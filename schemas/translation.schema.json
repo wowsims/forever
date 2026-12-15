@@ -520,37 +520,6 @@
 					"additionalProperties": false,
 					"required": ["uncommon", "rare", "epic", "legendary"]
 				},
-				"raids": {
-					"type": "object",
-					"properties": {
-						"unknown": {
-							"type": "string"
-						},
-						"mc": {
-							"type": "string"
-						},
-						"ony": {
-							"type": "string"
-						},
-						"bwl": {
-							"type": "string"
-						},
-						"zg": {
-							"type": "string"
-						},
-						"aq20": {
-							"type": "string"
-						},
-						"aq40": {
-							"type": "string"
-						},
-						"naxx": {
-							"type": "string"
-						}
-					},
-					"additionalProperties": false,
-					"required": ["unknown", "mc", "ony", "bwl", "zg", "aq20", "aq40", "naxx"]
-				},
 				"armor_types": {
 					"type": "object",
 					"properties": {
@@ -630,10 +599,22 @@
 						},
 						"wand": {
 							"type": "string"
+						},
+						"idol": {
+							"type": "string"
+						},
+						"libram": {
+							"type": "string"
+						},
+						"totem": {
+							"type": "string"
+						},
+						"sigil": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["unknown", "bow", "crossbow", "gun", "thrown", "wand"]
+					"required": ["unknown", "bow", "crossbow", "gun", "thrown", "wand", "idol", "libram", "totem", "sigil"]
 				},
 				"weapon_skills": {
 					"type": "object",
@@ -1511,12 +1492,6 @@
 				"action_tags": {
 					"type": "object",
 					"properties": {
-						"casting": {
-							"type": "string"
-						},
-						"not_casting": {
-							"type": "string"
-						},
 						"main_hand": {
 							"type": "string"
 						},
@@ -1663,8 +1638,6 @@
 						}
 					},
 					"required": [
-						"casting",
-						"not_casting",
 						"main_hand",
 						"off_hand",
 						"boss",
@@ -1772,7 +1745,6 @@
 				"area_types",
 				"sources",
 				"item_qualities",
-				"raids",
 				"armor_types",
 				"weapon_types",
 				"ranged_weapon_types",
@@ -10828,6 +10800,9 @@
 								"casts": {
 									"type": "string"
 								},
+								"events": {
+									"type": "string"
+								},
 								"avg_cast": {
 									"type": "string"
 								},
@@ -10982,6 +10957,7 @@
 								"threat_done",
 								"healing_done",
 								"casts",
+								"events",
 								"avg_cast",
 								"hits",
 								"avg_hit",
@@ -12062,6 +12038,12 @@
 								},
 								"show_quick_swap_tooltip": {
 									"type": "string"
+								},
+								"dynamic_tooltips": {
+									"type": "string"
+								},
+								"dynamic_tooltips_tooltip": {
+									"type": "string"
 								}
 							},
 							"additionalProperties": false,
@@ -12075,7 +12057,9 @@
 								"show_threat_metrics_tooltip",
 								"show_damage_metrics_tooltip",
 								"show_experimental_tooltip",
-								"show_quick_swap_tooltip"
+								"show_quick_swap_tooltip",
+								"dynamic_tooltips",
+								"dynamic_tooltips_tooltip"
 							]
 						},
 						"use_multiple_cpu_cores": {

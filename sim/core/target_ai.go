@@ -1,10 +1,15 @@
 package core
 
 import (
+	"fmt"
 	"log"
+	"math"
+	"strings"
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/stats"
+	googleProto "google.golang.org/protobuf/proto"
 )
 
 type TargetAI interface {
@@ -70,11 +75,20 @@ func (target *Target) ExecuteCustomRotation(sim *Simulation) {
 
 type AIFactory func() TargetAI
 
+// The creature damage mods of an ExpectedStatMod row, or the product of the rows a content's tuning lists.
+type ExpectedStatMod struct {
+	CreatureMeleeDamageMod float64 // CreatureAutoAttackDPSMod in the game files.
+	CreatureSpellDamageMod float64
+}
+
 type PresetTarget struct {
 	// String in folder-structure format identifying a category for this unit, e.g. "Black Temple/Bosses".
 	PathPrefix string
 
-	Config *proto.Target
+	Config *proto.Target // The min base damage and attack power before the content's creature melee mod.
+
+	MapDifficulty   int32 // The MapDifficulty whose ExpectedStatMod rows tune the target, 0 for none.
+	ExpectedStatMod int32 // The ExpectedStatMod row that tunes the target when its map's difficulty names none, 0 for none.
 
 	AI AIFactory
 }
@@ -82,11 +96,37 @@ type PresetTarget struct {
 func (pt PresetTarget) Path() string {
 	return pt.PathPrefix + "/" + pt.Config.Name
 }
+
+// The mods of the target's content, false when it names none or the tables lack its row.
+func (pt PresetTarget) Tuning() (ExpectedStatMod, bool) {
+	if pt.MapDifficulty != 0 {
+		mod, ok := MapDifficultyExpectedStatMods[pt.MapDifficulty]
+		return mod, ok
+	}
+	mod, ok := ExpectedStatMods[pt.ExpectedStatMod]
+	return mod, ok
+}
+
+// A copy of the config with the min base damage and attack power times the content's creature melee mod, which it
+// carries for the swing's attack power share.
+func (pt PresetTarget) TunedConfig() *proto.Target {
+	target := googleProto.Clone(pt.Config).(*proto.Target)
+	mod, ok := pt.Tuning()
+	if !ok {
+		return target
+	}
+	// To the cent, so the database and the UI read 337.47 and not 337.46999999999997.
+	tune := func(value float64) float64 { return math.Round(value*mod.CreatureMeleeDamageMod*100) / 100 }
+	target.Stats[stats.AttackPower] = tune(target.Stats[stats.AttackPower])
+	target.MinBaseDamage = tune(target.MinBaseDamage)
+	target.CreatureMeleeDamageMod = mod.CreatureMeleeDamageMod
+	return target
+}
+
 func (pt PresetTarget) ToProto() *proto.PresetTarget {
-	// CHECKME might need cloning
 	return &proto.PresetTarget{
 		Path:   pt.Path(),
-		Target: pt.Config,
+		Target: pt.TunedConfig(),
 	}
 }
 
@@ -120,7 +160,7 @@ func GetPresetTargetWithID(id int32) *PresetTarget {
 	return nil
 }
 
-func AddPresetEncounter(name string, targetPaths []string) {
+func AddPresetEncounter(name string, targetPaths []string) *proto.PresetEncounter {
 	if len(targetPaths) == 0 {
 		log.Fatalf("Encounter must have targets!")
 	}
@@ -146,8 +186,31 @@ func AddPresetEncounter(name string, targetPaths []string) {
 		}
 	}
 
-	PresetEncounters = append(PresetEncounters, &proto.PresetEncounter{
+	preset := &proto.PresetEncounter{
 		Path:    path,
 		Targets: targetProtos,
-	})
+	}
+	PresetEncounters = append(PresetEncounters, preset)
+	return preset
+}
+
+// Takes ExpectedStatMod tables read after the sim was built and rebuilds every preset encounter's targets from them.
+// The error names each preset whose tuning the tables lack.
+func RetunePresets(mods map[int32]ExpectedStatMod, mapDifficultyMods map[int32]ExpectedStatMod) error {
+	ExpectedStatMods, MapDifficultyExpectedStatMods = mods, mapDifficultyMods
+	for _, encounter := range PresetEncounters {
+		for _, target := range encounter.Targets {
+			target.Target = GetPresetTargetWithPath(target.Path).TunedConfig()
+		}
+	}
+	var untuned []string
+	for _, preset := range presetTargets {
+		if _, ok := preset.Tuning(); !ok && (preset.MapDifficulty != 0 || preset.ExpectedStatMod != 0) {
+			untuned = append(untuned, preset.Path())
+		}
+	}
+	if len(untuned) > 0 {
+		return fmt.Errorf("no ExpectedStatMod rows for the presets %s", strings.Join(untuned, ", "))
+	}
+	return nil
 }

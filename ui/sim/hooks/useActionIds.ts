@@ -17,7 +17,7 @@ const fillIcon = (actionId: ActionId) => (isFilled(actionId) ? undefined : actio
  * keeps its seed. A fetch that fails resolves its slot to `undefined` without holding back the others, and its
  * rejection surfaces once they settle.
  */
-export const useResolvedActionIds = <R>(
+const useResolvedActionIds = <R>(
 	actionIds: ReadonlyArray<ActionId | undefined>,
 	seed: (actionId: ActionId | undefined) => R | undefined,
 	resolve: (actionId: ActionId) => Promise<R | undefined> | undefined,

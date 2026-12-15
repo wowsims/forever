@@ -133,23 +133,22 @@ func parseHotfix(buf []byte) (*HotfixReader, error) {
 }
 
 // Combine merges another reader into this one: other's records are appended
-// in order, unless an identical record is already present. Readers for a
-// different build are ignored.
+// in order, and a record identical to one already held moves to other's
+// position, so the later file's order decides. Readers for a different build
+// are ignored.
 func (h *HotfixReader) Combine(other *HotfixReader) {
 	if other.BuildID != h.BuildID {
 		return
 	}
-	lookup := make(map[hotfixIdentity]struct{}, len(h.records))
-	for i := range h.records {
-		lookup[h.records[i].identity()] = struct{}{}
-	}
+	incoming := make(map[hotfixIdentity]struct{}, len(other.records))
 	for i := range other.records {
-		id := other.records[i].identity()
-		if _, ok := lookup[id]; !ok {
-			h.records = append(h.records, other.records[i])
-			lookup[id] = struct{}{}
-		}
+		incoming[other.records[i].identity()] = struct{}{}
 	}
+	h.records = slices.DeleteFunc(h.records, func(e HotfixEntry) bool {
+		_, ok := incoming[e.identity()]
+		return ok
+	})
+	h.records = append(h.records, other.records...)
 }
 
 // The highest server push among the records, the hotfix level the reader brings, or 0 if it holds
@@ -158,11 +157,19 @@ func (h *HotfixReader) Combine(other *HotfixReader) {
 func (h *HotfixReader) HighestPush() int32 {
 	var highest int32
 	for i := range h.records {
-		if push := h.records[i].PushID; push > 0 && push < 0x01000000 {
+		if push := h.records[i].PushID; isServerPush(push) {
 			highest = max(highest, push)
 		}
 	}
 	return highest
+}
+
+func isServerPush(push int32) bool {
+	return push > 0 && !isSyntheticPush(push)
+}
+
+func isSyntheticPush(push int32) bool {
+	return push >= 0x01000000
 }
 
 // The readers that overlay build: own is build's own reader, or nil. With carry, carried holds the
@@ -284,7 +291,11 @@ func SStrHash(s string) uint32 {
 
 // ApplyHotfixes overlays this reader's records for table t onto decoded in
 // place. Records apply in a stable ascending-PushId sort (file/combine
-// insertion order preserved within a PushId). An Add
+// insertion order preserved within a PushId), except that a record cached on
+// demand under a synthetic push id is dropped when a server push record of the
+// same row comes after it in insertion order: the later of the two holds the
+// newer row, and a synthetic id says nothing about when the row was fetched.
+// Within one build, a later --dbcache file counts as later. An Add
 // (IsValid && DataSize > 0) replaces or inserts the whole row decoded from
 // the blob. Otherwise, if shouldDelete, the row is deleted. Rows come back
 // out in ascending-ID order, the order the sqlite inserts expect. If version
@@ -293,10 +304,21 @@ func SStrHash(s string) uint32 {
 // reports whether any record applied.
 func (h *HotfixReader) ApplyHotfixes(t *Table, def dbd.DBDefinition, version dbd.VersionDefinitions, buildNumber uint32, decoded *Decoded) (applied, layoutSkipped bool, err error) {
 	var recs []*HotfixEntry
+	lastPush := make(map[int32]int) // Each row's last server push record, by insertion index.
 	for i := range h.records {
-		if h.records[i].TableHash == t.TableHash {
-			recs = append(recs, &h.records[i])
+		if r := &h.records[i]; r.TableHash == t.TableHash && isServerPush(r.PushID) {
+			lastPush[r.RecordID] = i
 		}
+	}
+	for i := range h.records {
+		r := &h.records[i]
+		if r.TableHash != t.TableHash {
+			continue
+		}
+		if isSyntheticPush(r.PushID) && i < lastPush[r.RecordID] {
+			continue
+		}
+		recs = append(recs, r)
 	}
 	if len(recs) == 0 {
 		return false, false, nil

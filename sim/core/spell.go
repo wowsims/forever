@@ -158,9 +158,10 @@ type Spell struct {
 	hitRanges      []*hitRanges
 	splitHitRanges [][]*hitRanges
 
-	SpellMetrics      []SpellMetrics
-	splitSpellMetrics [][]SpellMetrics // Used to split metrics by some condition.
-	casts             int              // Sum of casts on all targets, for efficient CPM calculation
+	SpellMetrics       []SpellMetrics
+	splitSpellMetrics  [][]SpellMetrics // Used to split metrics by some condition.
+	splitActionMetrics []*ActionMetrics // Each split's entry in the unit's metrics, found on first use.
+	casts              int              // Sum of casts on all targets, for efficient CPM calculation
 
 	// Performs the actions of this spell.
 	ApplyEffects ApplySpellResults
@@ -620,11 +621,10 @@ func (spell *Spell) finalize() {
 }
 
 func (spell *Spell) reset(sim *Simulation) {
-	for i := range spell.splitSpellMetrics {
-		for j := range spell.SpellMetrics {
-			spell.splitSpellMetrics[i][j] = SpellMetrics{}
-		}
+	for _, splitMetrics := range spell.splitSpellMetrics {
+		clear(splitMetrics)
 	}
+	spell.resultCache.reset()
 	spell.casts = 0
 	spell.creditedEntryPath = ""
 	if spell.rechargeTimer != nil {
@@ -667,12 +667,26 @@ func (spell *Spell) doneIteration() {
 	}
 
 	if len(spell.splitSpellMetrics) == 1 {
-		spell.Unit.Metrics.addSpellMetrics(spell, spell.ActionID, spell.SpellMetrics, spell.hitRanges)
+		spell.addSplitMetrics(0, spell.ActionID, spell.SpellMetrics, spell.hitRanges)
 	} else {
 		for i, spellMetrics := range spell.splitSpellMetrics {
-			spell.Unit.Metrics.addSpellMetrics(spell, spell.ActionID.WithTag(int32(i)), spellMetrics, spell.splitHitRanges[i])
+			spell.addSplitMetrics(i, spell.ActionID.WithTag(int32(i)), spellMetrics, spell.splitHitRanges[i])
 		}
 	}
+}
+
+func (spell *Spell) addSplitMetrics(split int, actionID ActionID, spellMetrics []SpellMetrics, ranges []*hitRanges) {
+	if spell.splitActionMetrics == nil {
+		spell.splitActionMetrics = make([]*ActionMetrics, len(spell.splitSpellMetrics))
+	}
+	am := spell.splitActionMetrics[split]
+	if am == nil {
+		if am = spell.Unit.Metrics.spellActionMetrics(spell, actionID, spellMetrics, ranges); am == nil {
+			return
+		}
+		spell.splitActionMetrics[split] = am
+	}
+	spell.Unit.Metrics.addSpellMetrics(spell, am, spellMetrics)
 }
 
 func (spell *Spell) rangesToRecord(target *Unit, value float64) *hitRanges {
@@ -809,8 +823,8 @@ func (spell *Spell) CanCast(sim *Simulation, target *Unit) bool {
 	return spell.meetsCost(sim, false)
 }
 
-// The checks casting and queueing share ahead of their timer checks. While moving only instant casts
-// are possible.
+// The checks casting and queueing share besides their timer checks. They change no state, so they may run
+// after them. While moving only instant casts are possible.
 func (spell *Spell) canStart(sim *Simulation, target *Unit) bool {
 	return spell != nil && spell.CanCompleteCast(sim, target, false) &&
 		!spell.Flags.Matches(SpellFlagSwapped) &&

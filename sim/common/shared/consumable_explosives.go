@@ -108,7 +108,7 @@ func NewSpellDataExplosive(itemID int32) {
 			config := consumableDamageSpell(character, itemID, row)
 			config.ActionID = core.ActionID{ItemID: itemID}
 			config.Flags |= core.SpellFlagExplosive | core.SpellFlagKeepsSwingTimer
-			config.Cast = consumableCast(character, itemEffect, row)
+			config.Cast = ConsumableCast(character, itemEffect, row)
 			if config.Cast.DefaultCast.CastTime > 0 {
 				config.Flags |= core.SpellFlagDropsQueuedSwing
 			}

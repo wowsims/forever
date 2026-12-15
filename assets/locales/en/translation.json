@@ -156,16 +156,6 @@
 			"epic": "Epic",
 			"legendary": "Legendary"
 		},
-		"raids": {
-			"unknown": "Unknown",
-			"mc": "Molten Core",
-			"ony": "Onyxia's Lair",
-			"bwl": "Blackwing Lair",
-			"zg": "Zul'Gurub",
-			"aq20": "Ruins of Ahn'Qiraj",
-			"aq40": "Temple of Ahn'Qiraj",
-			"naxx": "Naxxramas"
-		},
 		"armor_types": {
 			"unknown": "Unknown",
 			"cloth": "Cloth",
@@ -191,7 +181,11 @@
 			"crossbow": "Crossbow",
 			"gun": "Gun",
 			"thrown": "Thrown",
-			"wand": "Wand"
+			"wand": "Wand",
+			"idol": "Idol",
+			"libram": "Libram",
+			"totem": "Totem",
+			"sigil": "Sigil"
 		},
 		"weapon_skills": {
 			"unknown": "Unknown",
@@ -428,8 +422,6 @@
 			"item_swap_swapped": "Item Swap: Swapped"
 		},
 		"action_tags": {
-			"casting": "Casting",
-			"not_casting": "Not Casting",
 			"main_hand": "Main Hand",
 			"off_hand": "Off Hand",
 			"boss": "Boss",
@@ -3052,6 +3044,7 @@
 				"threat_done": "Threat done",
 				"healing_done": "Healing done",
 				"casts": "Casts",
+				"events": "Events",
 				"avg_cast": "Avg Cast",
 				"hits": "Hits",
 				"avg_hit": "Avg Hit",
@@ -3379,7 +3372,7 @@
 			},
 			"language": {
 				"label": "Language",
-				"tooltip": "Controls the language for Wowhead tooltips."
+				"tooltip": "The language of the Wowhead links."
 			},
 			"feature_toggles": {
 				"show_threat_metrics": "Show threat/tank options",
@@ -3391,7 +3384,9 @@
 				"show_threat_metrics_tooltip": "Shows all options and metrics relevant to tanks, like TPS/DTPS.",
 				"show_damage_metrics_tooltip": "Shows damage options and DPS results for healers who weave in damage.",
 				"show_experimental_tooltip": "Shows experimental options, if there are any active experiments.",
-				"show_quick_swap_tooltip": "Allows you to quickly swap enchants through your favorites. (Disabled on touch devices)"
+				"show_quick_swap_tooltip": "Allows you to quickly swap enchants through your favorites. (Disabled on touch devices)",
+				"dynamic_tooltips": "Dynamic tooltips",
+				"dynamic_tooltips_tooltip": "Works your stats, talents, gear and buffs into the numbers in spell and item tooltips. Turn it off to see the base values."
 			},
 			"use_multiple_cpu_cores": {
 				"label": "Use multiple CPU cores",

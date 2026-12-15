@@ -339,7 +339,7 @@ func AddEquipSpellStats(outStats *stats.Stats, pseudoStats []float64, spellID in
 		value := effect.EffectBasePoints + effect.EffectDieSides
 
 		switch {
-		case effect.EffectAura == dbcenums.A_MOD_SKILL && effect.EffectMiscValues[0] == SkillLineDefense:
+		case effect.raisesDefense():
 			outStats[proto.Stat_StatDefenseRating] += value * core.DefenseRatingPerDefenseLevel
 			addedStats = true
 			continue

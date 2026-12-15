@@ -1,5 +1,5 @@
 import type { ArmorType } from '@generated/proto/common';
-import { type DatabaseFilters, FactionFilter } from '@generated/proto/ui';
+import { type DatabaseFilters, FactionFilter, type UIZone } from '@generated/proto/ui';
 import { Sim } from '@sim/sim';
 
 /**
@@ -16,7 +16,7 @@ export const resetGearFilters = (filters: DatabaseFilters, armorTypes: ReadonlyA
 	filters.itemStats = [];
 	filters.sources = Sim.ALL_SOURCES.slice();
 	filters.hideWorldDrops = false;
-	filters.raids = Sim.ALL_RAIDS.slice();
+	filters.hiddenRaidZoneIds = [];
 	filters.areaTypes = [];
 	filters.mobTypes = [];
 	filters.creatureFamilies = [];
@@ -33,9 +33,9 @@ export const resetGearFilters = (filters: DatabaseFilters, armorTypes: ReadonlyA
 
 /**
  * How many filters stand off their default and so narrow the item list. The armor and weapon type lists, whose
- * defaults follow the class, are not counted.
+ * defaults follow the class, are not counted, and neither is a hidden raid the menu no longer lists.
  */
-export const activeFilterCount = (filters: DatabaseFilters): number =>
+export const activeFilterCount = (filters: DatabaseFilters, raidZones: ReadonlyArray<UIZone>): number =>
 	[
 		filters.areaTypes.length,
 		filters.mobTypes.length,
@@ -47,5 +47,5 @@ export const activeFilterCount = (filters: DatabaseFilters): number =>
 		filters.maxIlvl,
 		filters.maxRequiredLevel,
 		filters.sources.length < Sim.ALL_SOURCES.length || filters.hideWorldDrops,
-		filters.raids.length < Sim.ALL_RAIDS.length,
+		raidZones.some(zone => filters.hiddenRaidZoneIds.includes(zone.id)),
 	].filter(Boolean).length;

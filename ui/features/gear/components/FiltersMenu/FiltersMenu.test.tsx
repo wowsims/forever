@@ -11,7 +11,7 @@ import {
 	Stat,
 	WeaponType,
 } from '@generated/proto/common';
-import { DatabaseFilters, FactionFilter, SourceFilterOption, StatFilters, StatSelection, UIItem } from '@generated/proto/ui';
+import { DatabaseFilters, FactionFilter, SourceFilterOption, StatFilters, StatSelection, UIItem, UIZone } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import { Sim } from '@sim/sim';
 import { storeSource as store } from '@testing/gear';
@@ -68,7 +68,7 @@ describe('FiltersMenu', () => {
 				sim: {
 					getFilters: () => DatabaseFilters.clone(filters),
 					setFilters,
-					db: { getAllItems: () => items, getRandomSuffixById: (id: number) => suffixes[id] },
+					db: { getAllItems: () => items, getRandomSuffixById: (id: number) => suffixes[id], getRaidDropZones: () => [] },
 				},
 				getPlayerClass: () => ({
 					armorTypes: [ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate],
@@ -207,6 +207,7 @@ const renderView = (props: Partial<FiltersMenuViewProps> = {}) => {
 			itemQualities={[]}
 			canDualWield={false}
 			raceFaction={Faction.Horde}
+			raidZones={[]}
 			{...props}
 		/>,
 	);
@@ -242,6 +243,21 @@ describe('FiltersMenuView', () => {
 
 		pickBonus('filters-bonus-area', 'AreaTypeDesert');
 		expect(lastEdit().areaTypes).toEqual([AreaType.AreaTypeDesert]);
+	});
+
+	it('names a toggle after each raid zone, ticked unless hidden, and writes an untick into the hidden list', () => {
+		const raidZones = [UIZone.create({ id: 1, name: 'Alpha Raid' }), UIZone.create({ id: 2, name: 'Beta Raid' })];
+		const filters = DatabaseFilters.create({ hiddenRaidZoneIds: [2] });
+		const { lastEdit } = renderView({ raidZones, filters });
+		expect(input('filters-raid-1').checked).toBe(true);
+		expect(input('filters-raid-2').checked).toBe(false);
+		expect(screen.getByText('Alpha Raid')).toBeDefined();
+
+		fireEvent.click(input('filters-raid-1'));
+		expect(lastEdit(filters).hiddenRaidZoneIds).toEqual([2, 1]);
+
+		fireEvent.click(input('filters-raid-2'));
+		expect(lastEdit(filters).hiddenRaidZoneIds).toEqual([]);
 	});
 
 	it('keeps a stored pick no item carries on offer, so its chip can remove it', () => {
@@ -373,7 +389,7 @@ describe('FiltersMenuView', () => {
 			itemStats: [Stat.StatStrength],
 			sources: [SourceFilterOption.SourceCrafting],
 			hideWorldDrops: true,
-			raids: Sim.ALL_RAIDS.slice(1),
+			hiddenRaidZoneIds: [2717],
 			areaTypes: [AreaType.AreaTypeDesert],
 			mobTypes: [MobType.MobTypeUndead],
 			creatureFamilies: [CreatureFamily.CreatureFamilyPlant],
@@ -393,7 +409,6 @@ describe('FiltersMenuView', () => {
 		const restored = DatabaseFilters.create({
 			...kept,
 			sources: Sim.ALL_SOURCES.slice(),
-			raids: Sim.ALL_RAIDS.slice(),
 			armorTypes: [ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate],
 			weaponTypes: Sim.ALL_WEAPON_TYPES.slice(),
 			rangedWeaponTypes: Sim.ALL_RANGED_WEAPON_TYPES.slice(),

@@ -168,7 +168,7 @@ func registerSpellDataConsumable(itemID int32) {
 			config.Flags |= core.SpellFlagConjured
 		}
 
-		config.Cast = consumableCast(character, itemEffect, row)
+		config.Cast = ConsumableCast(character, itemEffect, row)
 		sharedCD := config.Cast.SharedCD.Duration
 
 		cdType := core.CooldownTypeUnknown
@@ -304,7 +304,7 @@ func (c consumableCooldowns) longest() time.Duration {
 }
 
 // The cast the spell states, on the item's cooldown and the category cooldown it shares.
-func consumableCast(character *core.Character, itemEffect *proto.ItemEffect, row *spelldata.Spell) core.CastConfig {
+func ConsumableCast(character *core.Character, itemEffect *proto.ItemEffect, row *spelldata.Spell) core.CastConfig {
 	c := consumableCooldownsOf(itemEffect, row)
 	cast := spelldata.Cast(row)
 	if c.cooldownMs > 0 {
