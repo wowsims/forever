@@ -39,9 +39,8 @@ func (priest *Priest) registerPowerWordShield() {
 	shieldAura := spelldata.AuraConfig(highest)
 	shieldAura.ActionID = shieldAura.ActionID.WithTag(1)
 	// TODO: Forever's class tuning for 16 December announces that the shield takes Power Infusion's
-	// healing done. No row states it, so the multiplier below is a hand rule until a log measures it.
-	powerInfusion := spellData.PowerInfusion.Highest()
-	powerInfusionHealing := core.MultiplierFromPercent(powerInfusion.FirstAura(dbcenums.A_MOD_HEALING_DONE_PERCENT).BaseValue())
+	// healing done. Not in game files. The multiplier below is a hand rule until a log measures it.
+	powerInfusionHealing := core.MultiplierFromPercent(spellData.PowerInfusion.Highest().FirstAura(dbcenums.A_MOD_HEALING_DONE_PERCENT).BaseValue())
 
 	spellData.PowerWordShield.Each(func(_ int32, rank *spelldata.Spell) {
 		baseAbsorb := rank.AbsorbEffect()
@@ -59,8 +58,7 @@ func (priest *Priest) registerPowerWordShield() {
 			target = priest.healTarget(target)
 			priest.weakenedSoulAuras.Get(target).Activate(sim)
 			// A shield takes the spell's own modifiers (Improved Power Word: Shield), not healing done
-			// or healing taken. Power Infusion's healing done is the one exception: Forever's class
-			// tuning for 16 December announces that the shield takes it.
+			// or healing taken. Power Infusion's healing done is the exception (TODO above).
 			multiplier := spell.DamageMultiplier * spell.DamageMultiplierAdditive
 			strength = (baseAbsorb.Average() + spell.BonusCoefficient*spell.HealingPower(target)) * multiplier
 			if priest.HasActiveAuraWithTag(buffs.PowerInfusionsCategory) {

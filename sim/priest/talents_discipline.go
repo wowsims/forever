@@ -335,7 +335,7 @@ func (priest *Priest) applyPowerInfusion() {
 	})
 
 	config := spelldata.SpellConfig(&priest.Unit, spellData.PowerInfusion.Highest(), spelldata.Flags(core.SpellFlagAPL))
-	// The row's last two effects put the buff on the priest as well as on the target.
+	// The spell's last two effects put the buff on the priest as well as on the target.
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		piAuras.Get(&priest.Unit).Activate(sim)
 		piAuras.Get(priest.healTarget(target)).Activate(sim)

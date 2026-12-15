@@ -126,12 +126,15 @@ func (warrior *Warrior) registerEnrage() {
 
 	// TODO: A critical strike taken always Enrages, for the physical damage the tooltip reads as $m3%. The
 	// talent tree states no rank value for the third effect, which holds 0, so the 5% per talent rank
-	// Forever's class tuning for 16 December announces is applied by hand.
+	// Forever's class tuning for 16 December announces is applied by hand. Validate against combat logs:
+	// the crit Enrage's percent, which Enrage replaces which, and whether Gore Drinker refreshes on a proc
+	// the crit Enrage blocks.
 	critEnrage := core.MultiplierFromPercent(5 * float64(warrior.Talents.Enrage))
 
 	// The buff spell states a flat 10. The percentage per rank is the talent's own ladder, which is what
 	// 12317's tooltip reads as $m1%.
-	enrage := spellData.Enrage.EffectAt(1).MultiplierAt(warrior.Talents.Enrage)
+	ladder := spellData.Enrage.EffectAt(1)
+	enrage := ladder.MultiplierAt(warrior.Talents.Enrage)
 
 	physical := &warrior.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical]
 	active := enrage
@@ -143,17 +146,21 @@ func (warrior *Warrior) registerEnrage() {
 		*physical /= active
 	})
 
-	warrior.EnrageAura.NewExclusiveEffect("Enrage", true, core.ExclusiveEffect{Priority: spellData.Enrage.EffectAt(1).ValueAt(warrior.Talents.Enrage)})
+	warrior.EnrageAura.NewExclusiveEffect("Enrage", true, core.ExclusiveEffect{Priority: ladder.ValueAt(warrior.Talents.Enrage)})
 
 	// One Enrage is up at a time. A crit taken always gives the crit Enrage. Any other Enrage replaces a
-	// crit Enrage only when that has less than 3 s left.
+	// crit Enrage only when that has less than 3 s left. Gore Drinker refreshes only with an Enrage applied.
 	apply := func(sim *core.Simulation, multiplier float64) {
-		if warrior.EnrageAura.IsActive() && active != multiplier {
+		if active != multiplier {
 			warrior.EnrageAura.Deactivate(sim)
 		}
 		active = multiplier
 		warrior.EnrageAura.Activate(sim)
+		warrior.activateGoreDrinker(sim)
 	}
+
+	// The talent's proc chance is the crit's 100%. The chance for any other damaging hit is its second effect.
+	hitChance := row.EffectN(2).Percent()
 
 	// Proc chance measurement in EV-0050. A landed spell hit of any school but physical rolls 25%, though the
 	// game files state 30% for it too. A swing rolls the talent's rate whatever its school. A crit taken
@@ -166,16 +173,13 @@ func (warrior *Warrior) registerEnrage() {
 			} else if active != critEnrage || warrior.EnrageAura.RemainingDuration(sim) < 3*time.Second {
 				apply(sim, enrage)
 			}
-			warrior.activateGoreDrinker(sim)
 		}, spelldata.Chance(1))
 	trigger.Name = "Enrage - Trigger"
 	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
 		if result.DidCrit() {
 			return true
 		}
-		// The row's proc chance is the crit's 100%. The chance for any other damaging hit is its second
-		// effect.
-		chance := row.EffectN(2).Percent()
+		chance := hitChance
 		if spell.SpellSchool != core.SpellSchoolPhysical && !spell.ProcMask.Matches(core.ProcMaskWhiteHit) {
 			chance = 0.25
 		}
