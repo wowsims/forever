@@ -66,6 +66,16 @@ describe('LinkImportDialog', () => {
 		expect((screen.getByRole('button', { name: IMPORT }) as HTMLButtonElement).disabled).toBe(true);
 	});
 
+	it('starts from all ticked again on a new offer', () => {
+		const { prompt } = mount([Gear, Rotation]);
+		fireEvent.click(checkbox(GEAR));
+		expect(checkbox(GEAR).getAttribute('aria-checked')).toBe('false');
+
+		act(() => prompt.offer({ categories: [Gear, Rotation], resolve: vi.fn() }));
+
+		expect(checkbox(GEAR).getAttribute('aria-checked')).toBe('true');
+	});
+
 	it('labels the UI settings category', () => {
 		mount([Gear, UISettings]);
 

@@ -16,6 +16,7 @@ export interface LinkImportDialogProps {
 const labelOf = (category: SimSettingCategories) => {
 	const option = EXPORT_CATEGORY_OPTIONS.find(candidate => candidate.category === category);
 	if (option) return { label: option.label, tooltip: option.labelTooltip };
+	if (category !== SimSettingCategories.UISettings) throw new Error(`No label for sim setting category ${category}`);
 	return { label: i18n.t('import.link.ui_settings.label'), tooltip: i18n.t('import.link.ui_settings.tooltip') };
 };
 
