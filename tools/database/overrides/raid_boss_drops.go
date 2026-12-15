@@ -348,7 +348,24 @@ var RaidBossDrops = []BossLoot{
 		Name: "Gharalis the Abyssal",
 		Zone: hyjalSummit,
 		Items: []int32{
+			278228, // Halberd of Regret
+			278428, // Cincture of Possession
+			278430, // Rothide Handguards
+			278431, // Pauldrons of the Hollow God
+			278432, // Helm of the Empty Vessel
+			278433, // Loop of Lingering Echoes
+			278434, // Specterskin Bracers
+			278435, // Bands of the Abyss
+			278436, // Leggings of Borrowed Flesh
+			278438, // Soulwake Gauntlets
+			278439, // Monolith Sabatons
+			278440, // Totem of The Undergrove
+			278442, // Sunken Spaulders
 			278504, // Gharalis' Nightmare
+			278545, // Dawnbloom Bracers
+			279491, // Stagspeaker Sash
+			279492, // Boots of Gentle Rain
+			280206, // Abysswalker Greathammer
 		},
 	},
 	{

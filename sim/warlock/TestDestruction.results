@@ -891,9 +891,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 947.20983
-  tps: 747.77374
-  dtps: 10.04398
+  dps: 949.51298
+  tps: 746.85781
+  dtps: 10.28527
  }
 }
 dps_results: {
@@ -1075,9 +1075,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-KissoftheSpider-22954"
  value: {
-  dps: 963.79413
-  tps: 772.58706
-  dtps: 10.09067
+  dps: 965.58556
+  tps: 772.11287
+  dtps: 10.43118
  }
 }
 dps_results: {
