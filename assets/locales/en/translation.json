@@ -1616,10 +1616,6 @@
 				"label": "Rank by",
 				"tooltip": "Dictates which metric the results are sorted by. (DTPS and TMI rank the lowest first)"
 			},
-			"run_encounter": {
-				"label": "Encounter",
-				"tooltip": "Runs on a preset or saved encounter. (Current encounter is what is selected in the single sim)"
-			},
 			"groups": {
 				"enchants": "Enchants",
 				"frozen_slots": "Frozen slots"

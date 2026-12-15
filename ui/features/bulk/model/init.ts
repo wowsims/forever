@@ -10,7 +10,6 @@ import {
 	loadStoredBulkEncounters,
 	loadStoredBulkMode,
 	loadStoredBulkRankingMetrics,
-	loadStoredBulkRunEncounter,
 	loadStoredBulkSettings,
 	loadStoredBulkTopResults,
 	loadStoredEnchantPresets,
@@ -59,7 +58,6 @@ const loadSettings = (player: Player<any>) => {
 	patchStored(loadStoredBulkBuildEnchantPresets(player), ({ names }) => ({ buildEnchantPresets: names }));
 	patchStored(loadStoredBulkBundles(player), ({ bundles, currentUnchecked }) => ({ bundles, currentBundleChecked: !currentUnchecked }));
 	patchStored(loadStoredBulkEncounters(player), ({ encounters }) => ({ encounters }));
-	patchStored(loadStoredBulkRunEncounter(player), runEncounter => ({ runEncounter }));
 	patchStored(loadStoredBulkMode(player), mode => ({ mode }));
 	patchStored(loadStoredBulkTopResults(player), ({ gear, builds }) => ({ gearTopResults: gear, buildsTopResults: builds }));
 };

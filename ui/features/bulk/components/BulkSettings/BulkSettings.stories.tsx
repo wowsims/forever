@@ -1,9 +1,9 @@
 import { EnchantPresetsView } from '@features/enchant-presets/components/EnchantPresets/EnchantPresets';
+import { SimEncounterPickerView } from '@features/encounter/components/SimEncounterPicker';
 import { ItemSlot } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { Gear } from '@sim/proto/gear';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { bulkRunEncounterProps } from '@testing/storybook/fixtures/bulk-builds';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { StoryBoolean } from '@testing/storybook/fixtures/settings_reforge_bulk';
 import { useState } from 'react';
@@ -11,7 +11,6 @@ import { fn } from 'storybook/test';
 
 import { BulkGearSetMenuView } from '../BulkGearSetMenu';
 import { BulkGearStripView } from '../BulkGearStrip';
-import { BulkRunEncounterView } from '../BulkRunEncounter';
 import { DropsRunCountView } from '../DropsRunCount';
 import { type BulkFreezes, type BulkSettingsAccordion, BulkSettingsView, type BulkSettingsViewProps } from './BulkSettings';
 import { BulkTopResultsFieldView } from './BulkTopResultsField';
@@ -96,7 +95,9 @@ const meta = {
 	render: args => <StatefulBulkSettings {...args} />,
 	args: {
 		topResults: null,
-		runEncounter: <BulkRunEncounterView {...bulkRunEncounterProps()} />,
+		runEncounter: (
+			<SimEncounterPickerView id="bulk-run-encounter" names={['Patchwerk', 'Council']} picked={0} summary="3:00 ±5s · 1 target" onPick={fn()} />
+		),
 		combinationsCount: <CombinationsCountView pending={false} combinations={48} iterations={96000} iterationsLimit={1000000} builds={null} />,
 		wornGear: (
 			<BulkGearStripView
@@ -137,7 +138,7 @@ export const CannotRunWithHint: Story = { args: { canRun: false, hint: i18n.t('b
 
 export const PowerTools: Story = { args: { topResults: <BulkTopResultsFieldView value={5} max={5000} onChange={fn()} /> } };
 
-/** A tank with threat metrics shown picks the metric the run ranks on, under the run encounter, in every mode. */
+/** A tank with threat metrics shown picks the metric the run ranks on, under the encounter picker, in every mode. */
 export const RankingMetric: Story = {
 	args: { rankingMetric: <RankingMetricField options={['dps', 'tps', 'dtps', 'tmi']} value="dps" disabled={false} onChange={fn()} /> },
 };

@@ -269,7 +269,6 @@ interface BatchOptions {
 	bundles?: BulkBuildBundle[];
 	currentBundleChecked?: boolean;
 	encounters?: BulkEncounterRef[];
-	runEncounter?: BulkEncounterRef;
 	buildEnchantPresets?: string[];
 	enchanter?: boolean;
 }
@@ -281,7 +280,6 @@ const batchHost = ({
 	bundles = [RAID_BUNDLE],
 	currentBundleChecked = true,
 	encounters = [CURRENT_ENCOUNTER_REF],
-	runEncounter = CURRENT_ENCOUNTER_REF,
 	buildEnchantPresets = ['Agility'],
 	enchanter = false,
 }: BatchOptions = {}) => {
@@ -332,7 +330,7 @@ const batchHost = ({
 	const { composition } = player.sim.store.getState().raid;
 	patchSlice(player.sim.store, 'raid', { composition: [[player.storeKey, ...composition[0].slice(1)], ...composition.slice(1)] });
 	seedKeyed(player.sim.store, 'players', player.storeKey, { race: Race.RaceHuman, v: zeroVersions(PLAYER_FIELDS) } as never);
-	patchBulkState(player, { mode, bundles, currentBundleChecked, encounters, runEncounter, enchantPresets: [AGILITY_PRESET], buildEnchantPresets });
+	patchBulkState(player, { mode, bundles, currentBundleChecked, encounters, enchantPresets: [AGILITY_PRESET], buildEnchantPresets });
 	const host = {
 		player,
 		sim: {
@@ -387,6 +385,7 @@ const steps = (host: IndividualSimHost<any>) => bulkProgress(host.player)!.steps
 // Each encounter's length and target count as the step row words them: CURRENT, COUNCIL and PATCHWERK.
 const ENCOUNTER_SUMMARIES: Record<string, string> = {
 	'bulk_tab.settings.encounters.current': '3:00 ±5s · settings_tab.encounter.summary_targets',
+	'common.custom': '3:00 ±5s · settings_tab.encounter.summary_targets',
 	Council: '1:30 ±10s · settings_tab.encounter.summary_targets',
 	Patchwerk: '5:00 ±30s · settings_tab.encounter.summary_targets',
 };
@@ -438,52 +437,26 @@ describe('runBulkBatch', () => {
 		expect(calls()[0][2].items).toEqual([ItemSpec.create({ id: 5 })]);
 		expect(calls()[0][2].enchants).toEqual([BulkEnchantSlotOptions.create({ slot: ItemSlot.ItemSlotBack, effectIds: [CLOAK_AGILITY.effectId] })]);
 		expect(host.sim.getBulkCombinationCount).toHaveBeenCalled();
-		expect(steps(host).rows).toEqual([step()]);
+		expect(steps(host).rows).toEqual([step('common.custom')]);
 		const [entry] = bulkState(host.player).gearResults!;
-		expect([entry.isCurrent, entry.results.originalGearResults.settings]).toEqual([true, null]);
+		expect([entry.name, entry.isCurrent, entry.results.originalGearResults.settings]).toEqual(['common.custom', false, null]);
 		expect(entry.results.originalGearResults.rotation.rotation).toEqual(LIVE_ROTATION);
 		expect(entry.results.originalGearResults.rotation.rotation).not.toBe(LIVE_ROTATION);
 		expect(bulkState(host.player).bundles).toEqual([ARMS_BUNDLE]);
 		expect(bulkState(host.player).encounters).toEqual([CURRENT_ENCOUNTER_REF, COUNCIL_REF]);
 	});
 
-	it.each([
-		['a preset', eref('Patchwerk', true), PATCHWERK, 'Patchwerk'],
-		['a saved', COUNCIL_REF, Encounter.create({ ...COUNCIL, duration: 120 }), 'Council'],
-	])('runs Gear mode on %s run encounter as it is stored when the batch starts, named after it', async (_kind, ref, sent, name) => {
-		const host = batchHost({ mode: 'gear', runEncounter: ref });
+	it('runs Gear mode on the encounter loaded when the batch starts, under the name of the saved encounter it equals', async () => {
+		const host = batchHost({ mode: 'gear' });
+		host.sim.encounter.toProto = () => Encounter.clone(COUNCIL);
 		vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
-		// Edited after the pick: the run reads the saved entry when it starts.
-		writeSaved(host, SAVED_KEY, SavedEncounter, { Council: SavedEncounter.create({ encounter: Encounter.create({ ...COUNCIL, duration: 120 }) }) });
 
 		await runBulkBatch(host);
 
-		expect(calls()[0][3]).toEqual({ encounter: sent, topResults: 5, rankingMetric: DPS });
+		expect(calls()[0][3]).toEqual({ encounter: COUNCIL, topResults: 5, rankingMetric: DPS });
 		const [entry] = bulkState(host.player).gearResults!;
-		expect([entry.name, entry.isCurrent, entry.duration]).toEqual([name, false, sent.duration]);
-		expect(steps(host).rows[0].encounter).toBe(name);
-	});
-
-	it('runs Gear mode on the Encounter tab when the picked saved encounter is gone', async () => {
-		const host = batchHost({ mode: 'gear', runEncounter: eref('Gone') });
-		vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
-		await runBulkBatch(host);
-		expect(calls()[0][3]).toEqual({ encounter: CURRENT, topResults: 5, rankingMetric: DPS });
-		expect(bulkState(host.player).gearResults![0].isCurrent).toBe(true);
-	});
-
-	it('runs the run encounter with a stored Builds mode and power tools off', async () => {
-		vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
-		await runBulkBatch(batchHost({ mode: 'builds', powerTools: false, runEncounter: COUNCIL_REF }));
-		expect(sentEncounters()).toEqual([COUNCIL]);
-	});
-
-	it('runs Builds mode on its ticked encounters whatever the run encounter', async () => {
-		const host = batchHost({ bundles: [ARMS_BUNDLE], encounters: [CURRENT_ENCOUNTER_REF, COUNCIL_REF], runEncounter: eref('Patchwerk', true) });
-		vi.mocked(runCoreBulkSim).mockImplementation(echoCandidates as never);
-		await runBulkBatch(host);
-		const durations = sentEncounters().map(encounter => encounter?.duration);
-		expect(new Set(durations)).toEqual(new Set([CURRENT.duration, COUNCIL.duration]));
+		expect([entry.name, entry.isCurrent, entry.duration]).toEqual(['Council', false, COUNCIL.duration]);
+		expect(steps(host).rows[0].encounter).toBe('Council');
 	});
 
 	it('sends every gear setup as a candidate with empty settings in Builds mode', async () => {
@@ -641,20 +614,15 @@ describe('runBulkBatch', () => {
 		expect((await run(false)).map(([, , healingModel]) => healingModel)).toEqual(Array(6).fill(undefined));
 	});
 
-	it.each(['gear', 'drops'] as const)('sends a tank’s %s request on the run card’s preset with its healing model, and a non-tank’s with none', async mode => {
-		const run = async (tank: boolean, runEncounter: BulkEncounterRef) => {
-			vi.mocked(runCoreBulkSim).mockClear();
-			const host = withOnyxia(batchHost({ mode, runEncounter }), tank);
-			setDropsSources(host.player, [DRAKKISATH]);
-			await runBulkBatch(host);
-			return calls().map(call => [call[3].encounter?.duration, call[3].healingModel]);
-		};
+	it.each(['gear', 'drops'] as const)('sends a tank’s %s request on the loaded encounter with no healing model of its own', async mode => {
+		const host = withOnyxia(batchHost({ mode }), true);
+		host.sim.encounter.toProto = () => Encounter.clone(ONYXIA);
+		setDropsSources(host.player, [DRAKKISATH]);
 		vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
 
-		expect(await run(true, ONYXIA_REF)).toEqual([[240, ONYXIA_HEALING]]);
-		expect(await run(false, ONYXIA_REF)).toEqual([[240, undefined]]);
-		expect(await run(true, COUNCIL_REF)).toEqual([[90, undefined]]);
-		expect(await run(true, CURRENT_ENCOUNTER_REF)).toEqual([[180, undefined]]);
+		await runBulkBatch(host);
+
+		expect(calls().map(call => [call[3].encounter, call[3].healingModel])).toEqual([[ONYXIA, undefined]]);
 	});
 
 	it('skips an encounter that sims like the ticked current one, whatever it is named, and runs it by name while that is unticked', async () => {
@@ -1096,14 +1064,14 @@ describe('runBulkBatch', () => {
 	});
 
 	it('runs a stored Drops with power tools off, at the default target whatever target is stored', async () => {
-		const host = batchHost({ mode: 'drops', powerTools: false, runEncounter: COUNCIL_REF });
+		const host = batchHost({ mode: 'drops', powerTools: false });
 		setDropsSources(host.player, [DRAKKISATH]);
 		setDropsTarget(host.player, 0.35);
 		vi.mocked(runCoreBulkSim).mockResolvedValue(DROPS_CORE_RESULT as never);
 
 		await runBulkBatch(host);
 
-		expect(calls()[0][3]).toEqual({ encounter: COUNCIL, rankToBaseline: true, targetErrorPct: ROUND_DEFAULT_TARGET_ERROR_PCT, rankingMetric: DPS });
+		expect(calls()[0][3]).toEqual({ encounter: CURRENT, rankToBaseline: true, targetErrorPct: ROUND_DEFAULT_TARGET_ERROR_PCT, rankingMetric: DPS });
 		expect(bulkState(host.player).dropsResults).toHaveLength(1);
 	});
 
@@ -1294,22 +1262,6 @@ describe('the Drops combined gain', () => {
 		expect(ids.sort()).toEqual([101, 102, 103]);
 		expect(bulkState(host.player).dropsCombined).toEqual(new Map([[DRAKKISATH, SET]]));
 		expect(bulkState(host.player).dropsResults).toHaveLength(1);
-	});
-
-	it('sends the combined request on a tank’s preset with the Drops request’s healing model', async () => {
-		const host = withOnyxia(dropsHost(), true);
-		patchBulkState(host.player, { runEncounter: ONYXIA_REF });
-		setDropsCombinedGain(host.player, true);
-		vi.mocked(runCoreBulkSim)
-			.mockResolvedValueOnce(MAIN_RESULT as never)
-			.mockImplementationOnce(combinedResult as never);
-
-		await runBulkBatch(host);
-
-		expect(calls().map(call => [call[3].encounter, call[3].healingModel])).toEqual([
-			[ONYXIA, ONYXIA_HEALING],
-			[ONYXIA, ONYXIA_HEALING],
-		]);
 	});
 
 	it('reads the combined request as the batch’s second step on the bar', async () => {
@@ -1616,9 +1568,9 @@ describe('the Drops cache', () => {
 		vi.mocked(runCoreBulkSim).mockResolvedValue({ ...CORE_RESULT, topGearResults: [CHEST_ROW] } as never);
 		await runBulkBatch(host);
 
-		patchBulkState(host.player, { runEncounter: COUNCIL_REF });
+		host.sim.encounter.toProto = () => Encounter.clone(COUNCIL);
 		await runBulkBatch(host);
-		patchBulkState(host.player, { runEncounter: CURRENT_ENCOUNTER_REF });
+		host.sim.encounter.toProto = () => Encounter.clone(CURRENT);
 		setEnchantPresetChecked(host.player, 'Agility', true);
 		await runBulkBatch(host);
 

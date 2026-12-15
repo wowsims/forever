@@ -1,4 +1,5 @@
 import { enchantPresetPool } from '@features/enchant-presets/model/enchant_presets';
+import { isLoadedEncounter } from '@features/encounter/model/encounter_list';
 import { percentDone } from '@features/results/model/target_precision';
 import { readSavedSettings } from '@features/settings/model/saved_settings';
 import { BulkSettings, PrecisionMetric, ProgressMetrics } from '@generated/proto/api';
@@ -28,7 +29,6 @@ import { dropsRequest } from '../drops/request';
 import { createBulkSettingsProto } from '../gear/settings';
 import { BULK_MODE_FIELDS, bulkRunMode } from '../mode';
 import { type BulkFinishedRequest, rankEncounterResults } from '../results/results';
-import { bulkRunEncounterSetup } from '../run_encounter';
 import { type CoreBulkSimResult, runCoreBulkSim as runCoreBulkSimImpl } from './core_sim';
 import { rankingMetricOf } from './metric';
 import { BulkProgress, type BulkRequestIterations, type BulkStepsTiming, candidateGearProgress, requestIterationsProgress, simProgress } from './progress';
@@ -317,12 +317,19 @@ interface CurrentBuild {
 	rotation: APLRotation;
 }
 
+// The loaded encounter under the name the run card's picker shows: the first preset or saved encounter it equals, else Custom.
+const loadedEncounterSetup = (host: IndividualSimHost<any>): BulkEncounterSetup => {
+	const encounter = host.sim.encounter.toProto();
+	const loaded = pickableBulkEncounters(host).find(entry => isLoadedEncounter(entry.encounter, encounter));
+	return { name: loaded?.name ?? i18n.t('common.custom'), isCurrent: false, encounter };
+};
+
 const gearModePlan = (
 	host: IndividualSimHost<any>,
 	{ talentsString, rotation }: CurrentBuild,
 	{ bulkSettings, overrides }: BulkSentRequest,
 ): BulkEncounterPlan[] => {
-	const encounter = bulkRunEncounterSetup(host);
+	const encounter = loadedEncounterSetup(host);
 	const bundle = {
 		talents: { name: '', talentsString, isCurrent: true },
 		rotation: { name: '', isCurrent: true, rotation },
@@ -339,7 +346,7 @@ const gearModePlan = (
 						{
 							request: { reference: true, talents: bundle.talents, rotation: bundle.rotation, settings: null, setups: null },
 							bulkSettings,
-							overrides: { encounter: encounter.encounter, healingModel: encounter.healingModel, ...overrides },
+							overrides: { encounter: encounter.encounter, ...overrides },
 						},
 					],
 				},
@@ -435,11 +442,11 @@ const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, runMe
 		const sets = dropsCombinedSets(player.sim.db, results, runSources, runFaction, runMetric);
 		const candidates = dropsCombinedCandidates(sets);
 		if (!candidates.length) return;
-		const { encounter, healingModel, targetErrorPct } = drops.overrides;
+		const { encounter, targetErrorPct } = drops.overrides;
 		const [result] = await runStep([
 			{
 				bulkSettings: BulkSettings.create(),
-				overrides: { encounter, healingModel, candidates, rankToBaseline: true, targetErrorPct, rankingMetric: runMetric },
+				overrides: { encounter, candidates, rankToBaseline: true, targetErrorPct, rankingMetric: runMetric },
 				title: i18n.t('bulk_tab.progress.combined_gain_rounds'),
 			},
 		]);

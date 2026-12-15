@@ -29,7 +29,6 @@ import {
 	bulkState,
 	loadStoredBulkDropsSettings,
 	loadStoredBulkRankingMetrics,
-	loadStoredBulkRunEncounter,
 	loadStoredBulkTopResults,
 	patchBulkState,
 	seedBulkSettings,
@@ -189,7 +188,6 @@ interface MountOptions {
 	buildBundles?: boolean;
 	encounterPresets?: PresetEncounter[];
 	savedEncounters?: Record<string, unknown>;
-	runEncounter?: BulkEncounterRef;
 	dock?: BulkSettingsDock;
 	playerSpec?: PlayerSpec<any>;
 }
@@ -206,7 +204,6 @@ const mount = ({
 	buildBundles = false,
 	encounterPresets = [],
 	savedEncounters = SAVED.encounters,
-	runEncounter = BulkEncounterRef.create(),
 	dock,
 	playerSpec = PlayerSpecs.DpsWarrior,
 }: MountOptions = {}) => {
@@ -229,6 +226,7 @@ const mount = ({
 			store,
 			isNative: false,
 			env: memoryEnv(),
+			encounter: { fromProto: vi.fn() },
 			get db() {
 				return init.ready ? db : null;
 			},
@@ -251,7 +249,6 @@ const mount = ({
 		enchantPresets: [enchantPreset('Agility', [CLOAK_AGILITY.effectId]), enchantPreset('Cloaks', [CLOAK_AGILITY.effectId, CLOAK_ARMOR.effectId])],
 		buildEnchantPresets,
 		encounters,
-		runEncounter,
 	});
 	const host = {
 		player,
@@ -443,43 +440,19 @@ describe('BulkSettings', () => {
 		expect(bulkState(player).bundles).toEqual([raid]);
 	});
 
-	it('starts on Current encounter and stores the empty ref when Current is picked back', async () => {
+	it('holds the single sim’s encounter picker, which loads the picked encounter into the sim', async () => {
 		const { player, container, pick } = mount({ encounterPresets: [PATCHWERK_PRESET] });
-		expect(runEncounterPick(container).textContent).toBe('Current encounter');
-		await pick('bulk-run-encounter-pick', 1);
-		expect(loadStoredBulkRunEncounter(player)).toEqual(BulkEncounterRef.create({ name: 'Patchwerk', preset: true }));
-		await pick('bulk-run-encounter-pick', 0);
-		expect(loadStoredBulkRunEncounter(player)).toEqual(BulkEncounterRef.create());
-	});
-
-	it('lists the preset encounters, then the saved ones, and stores the one picked with its summary under it', async () => {
-		const { player, container, pick } = mount({
-			encounterPresets: [PATCHWERK_PRESET],
-			runEncounter: BulkEncounterRef.create({ name: 'Patchwerk', preset: true }),
-		});
-		const [, label] = await pick('bulk-run-encounter-pick', 2);
-		expect(label).toBe('Council');
-		expect(bulkState(player).runEncounter).toEqual(COUNCIL);
+		expect(runEncounterPick(container).textContent).toBe('Custom');
 		const summaryId = runEncounterPick(container).getAttribute('aria-describedby')!;
-		expect(document.getElementById(summaryId)!.textContent).toContain('1:30');
+		expect(document.getElementById(summaryId)!.textContent).toContain('3:00');
+
+		const [, label] = await pick('bulk-run-encounter-pick', 2);
+
+		expect(label).toBe('Council');
+		expect(vi.mocked(player.sim.encounter.fromProto).mock.calls.map(([encounter]) => encounter.duration)).toEqual([90]);
 	});
 
-	it('reads a pick whose saved encounter is gone as Current encounter, and leaves it stored', () => {
-		const { player, container } = mount({ runEncounter: BulkEncounterRef.create({ name: 'Gone' }) });
-		expect(runEncounterPick(container).textContent).toBe('Current encounter');
-		expect(bulkState(player).runEncounter).toEqual(BulkEncounterRef.create({ name: 'Gone' }));
-	});
-
-	it('offers Current encounter alone with no preset or saved encounter to pick', async () => {
-		const { container } = mount({ savedEncounters: {} });
-		const trigger = runEncounterPick(container) as HTMLButtonElement;
-		expect(trigger.disabled).toBe(false);
-		expect(trigger.textContent).toBe('Current encounter');
-		await userEvent.click(trigger);
-		expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['Current encounter']);
-	});
-
-	it('shows the run encounter in Gear mode, a stored Builds mode with power tools off included, and not in Builds', () => {
+	it('shows the encounter picker in Gear mode, a stored Builds mode with power tools off included, and not in Builds', () => {
 		mount({ mode: 'builds', powerTools: false });
 		expect(runEncounterBlock()).toBeTruthy();
 		cleanup();

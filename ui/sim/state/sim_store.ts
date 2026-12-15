@@ -266,8 +266,6 @@ export interface BulkSlice {
 	// The checked encounters Builds mode runs, in list order. The current one, read live, is checked by its empty-name
 	// ref.
 	encounters: readonly BulkEncounterRef[];
-	// Gear and Drops run on this encounter in place of the Encounter tab's. The empty ref and a ref whose encounter is gone read as Current encounter.
-	runEncounter: BulkEncounterRef;
 	// The leaf keys of the sources Drops has selected, sorted. A key stays when the tree does not list its node.
 	dropsSources: readonly string[];
 	// The ids of the items under the selected sources that Drops has deselected, sorted.

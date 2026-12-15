@@ -1,6 +1,6 @@
 import { PrecisionMetric } from '@generated/proto/api';
 import { ArmorType } from '@generated/proto/common';
-import { BulkEncounterRef, BulkRankingMetrics, BulkTopResults, DatabaseFilters } from '@generated/proto/ui';
+import { BulkRankingMetrics, BulkTopResults, DatabaseFilters } from '@generated/proto/ui';
 import { memoryEnv } from '@testing/sim/memory_env';
 import { describe, expect, it } from 'vitest';
 
@@ -13,12 +13,10 @@ import {
 	loadStoredBulkDropsSettings,
 	loadStoredBulkMode,
 	loadStoredBulkRankingMetrics,
-	loadStoredBulkRunEncounter,
 	loadStoredBulkTopResults,
 	storeBulkDropsSettings,
 	storeBulkMode,
 	storeBulkRankingMetrics,
-	storeBulkRunEncounter,
 	storeBulkTopResults,
 } from './bulk_settings';
 
@@ -31,23 +29,6 @@ describe('loadStoredBulkTopResults', () => {
 		storeBulkTopResults(player, BulkTopResults.create({ gear: -3, builds: -1 }));
 
 		expect(loadStoredBulkTopResults(player)).toEqual(BulkTopResults.create({ gear: BULK_SIM_DEFAULT_TOP_RESULTS, builds: 0 }));
-	});
-});
-
-describe('loadStoredBulkRunEncounter', () => {
-	it('loads nothing stored as null and a blob that does not parse as off', () => {
-		const player = playerOn();
-		expect(loadStoredBulkRunEncounter(player)).toBeNull();
-
-		player.sim.env.storage.setItem(specStorageKey(PlayerSpecs.DpsWarrior, 'bulk-run-encounter.v1'), '{');
-
-		expect(loadStoredBulkRunEncounter(player)).toEqual(BulkEncounterRef.create());
-	});
-
-	it('loads the stored pick back', () => {
-		const player = playerOn();
-		storeBulkRunEncounter(player, BulkEncounterRef.create({ name: 'Council' }));
-		expect(loadStoredBulkRunEncounter(player)).toEqual(BulkEncounterRef.create({ name: 'Council' }));
 	});
 });
 

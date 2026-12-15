@@ -24,7 +24,7 @@ import { BulkSettings } from './BulkSettings';
 // The Drops selection comes off the fixture database and the live gear: nothing here mocks `useDropsSetupRead`.
 vi.mock('@sim/hooks/useSimReady', () => ({ useSimReady: () => true }));
 vi.mock('@features/settings/hooks/useCurrentSettings', () => ({ useCurrentSettings: () => null }));
-vi.mock('../BulkRunEncounter', () => ({ BulkRunEncounter: () => null }));
+vi.mock('@features/encounter/components/SimEncounterPicker', () => ({ SimEncounterPicker: () => null }));
 // A worn item's icon and tooltip load the item database, which no test serves.
 vi.mock('../BulkGearStrip', () => ({ BulkGearStrip: () => null }));
 

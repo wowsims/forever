@@ -27,7 +27,6 @@ const BULK_ENCHANT_PRESETS_STORAGE_KEY = 'bulk-enchant-presets.v1';
 const BULK_BUILD_ENCHANT_PRESETS_STORAGE_KEY = 'bulk-build-enchant-presets.v1';
 const BULK_BUILD_BUNDLES_STORAGE_KEY = 'bulk-build-bundles.v1';
 const BULK_ENCOUNTERS_STORAGE_KEY = 'bulk-encounters.v1';
-const BULK_RUN_ENCOUNTER_STORAGE_KEY = 'bulk-run-encounter.v1';
 const BULK_DROPS_STORAGE_KEY = 'bulk-drops.v1';
 const BULK_MODE_STORAGE_KEY = 'bulk-mode.v1';
 const BULK_TOP_RESULTS_STORAGE_KEY = 'bulk-top-results.v1';
@@ -51,7 +50,6 @@ const initialBulkSlice = (): BulkSlice => ({
 	currentBundleChecked: true,
 	// The current encounter's ref, so it is checked until unticked.
 	encounters: [BulkEncounterRef.create()],
-	runEncounter: BulkEncounterRef.create(),
 	dropsSources: [],
 	dropsExcluded: [],
 	dropsView: 'sources',
@@ -162,13 +160,6 @@ export const loadStoredBulkEncounters = (player: Player<any>): BulkEncounterSele
 
 export const storeBulkEncounters = (player: Player<any>, value: BulkEncounterSelection) =>
 	storeProto(player, BULK_ENCOUNTERS_STORAGE_KEY, BulkEncounterSelection, value);
-
-// Null when nothing is stored. A blob that does not parse loads as the empty ref, which is Current encounter.
-export const loadStoredBulkRunEncounter = (player: Player<any>): BulkEncounterRef | null =>
-	loadStoredProto(player, BULK_RUN_ENCOUNTER_STORAGE_KEY, BulkEncounterRef);
-
-export const storeBulkRunEncounter = (player: Player<any>, value: BulkEncounterRef) =>
-	storeProto(player, BULK_RUN_ENCOUNTER_STORAGE_KEY, BulkEncounterRef, value);
 
 // Null when nothing is stored and when the blob does not parse: an empty message would read as All for both modes. A
 // negative value loads as its mode's default.

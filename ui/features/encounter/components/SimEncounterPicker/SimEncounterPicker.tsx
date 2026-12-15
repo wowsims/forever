@@ -9,6 +9,8 @@ import { EncounterChoice, type EncounterChoiceProps } from '../EncounterChoice';
 const CUSTOM = -1;
 
 export interface SimEncounterPickerViewProps {
+	/** The block's test id, which the select's and the summary's ids are built from. Two pickers on one page each take their own. */
+	id?: string;
 	/** The spec's preset encounters, then the saved ones. */
 	names: readonly string[];
 	/** The index in `names` of the first encounter the live one equals, or -1 when none does, which shows Custom. */
@@ -18,9 +20,9 @@ export interface SimEncounterPickerViewProps {
 	renderOptionTooltip?: EncounterChoiceProps<number>['renderOptionTooltip'];
 }
 
-export const SimEncounterPickerView = ({ names, picked, summary, onPick, renderOptionTooltip }: SimEncounterPickerViewProps) => (
+export const SimEncounterPickerView = ({ id = 'sim-encounter', names, picked, summary, onPick, renderOptionTooltip }: SimEncounterPickerViewProps) => (
 	<EncounterChoice
-		id="sim-encounter"
+		id={id}
 		className="gap-0"
 		label={i18n.t('sidebar.encounter.label')}
 		labelTooltip={i18n.t('sidebar.encounter.tooltip')}
@@ -35,12 +37,13 @@ export const SimEncounterPickerView = ({ names, picked, summary, onPick, renderO
 	/>
 );
 
-export const SimEncounterPicker = () => {
+export const SimEncounterPicker = ({ id }: Pick<SimEncounterPickerViewProps, 'id'>) => {
 	const host = useSimHost();
 	const { current, encounters } = usePickableEncounters();
 
 	return (
 		<SimEncounterPickerView
+			id={id}
 			names={encounters.map(({ name }) => name)}
 			picked={encounters.findIndex(({ encounter }) => isLoadedEncounter(encounter, current))}
 			summary={formatEncounterSummary(current)}

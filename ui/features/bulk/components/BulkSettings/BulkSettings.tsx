@@ -1,5 +1,6 @@
 import { PrecisionCog } from '@features/components/PrecisionCog';
 import { EnchantPresets } from '@features/enchant-presets/components/EnchantPresets';
+import { SimEncounterPicker } from '@features/encounter/components/SimEncounterPicker';
 import { ItemSlot } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { BulkSimItemSlot, getBulkPlayerCanDualWield } from '@sim/bulk/utils';
@@ -31,7 +32,6 @@ import { runBulkBatch } from '../../model/run/run';
 import { bulkTopResults } from '../../model/run/top_results';
 import { bulkCountPending, bulkDropsCandidates, bulkGearIterations, bulkRunLimits, canRunBatch, canRunBuildsBatch } from '../../model/selectors';
 import { BulkGearStrip } from '../BulkGearStrip';
-import { BulkRunEncounter } from '../BulkRunEncounter';
 import { DropsRunCount } from '../DropsRunCount';
 import { BulkTopResultsField } from './BulkTopResultsField';
 import { CombinationsCount } from './CombinationsCount';
@@ -70,7 +70,7 @@ export interface BulkSettingsViewProps {
 	topResults: ReactNode;
 	/** The field a cog beside the run button opens, Drops mode's Target ± with power tools on, else null. */
 	runPrecision?: BulkRunPrecision | null;
-	/** The run encounter block above the run button, or null in Builds mode. */
+	/** The single sim's encounter picker above the run button, or null in Builds mode. */
 	runEncounter: ReactNode;
 	/** The metric the run ranks on, in the run card, or null while only DPS is offered. */
 	rankingMetric?: ReactNode;
@@ -347,7 +347,7 @@ const GearBulkSettings = ({ dock }: BulkSettingsProps) => {
 			hint={canHint && !pending && combinations < 2 ? i18n.t('bulk_tab.settings.no_items_hint') : null}
 			summary={{ label: i18n.t('bulk_tab.settings.combinations'), value: combinations, pending }}
 			topResults={powerTools ? <BulkTopResultsField /> : null}
-			runEncounter={<BulkRunEncounter />}
+			runEncounter={<SimEncounterPicker id="bulk-run-encounter" />}
 			rankingMetric={rankingMetric}
 			combinationsCount={<CombinationsCount builds={null} pending={pending} />}
 			wornGear={<BulkGearStrip />}
@@ -393,7 +393,7 @@ const DropsBulkSettings = ({ dock }: BulkSettingsProps) => {
 			summary={{ label: i18n.t('bulk_tab.drops.run.candidates'), value: candidates, pending }}
 			topResults={null}
 			runPrecision={powerTools ? { field: <DropsTargetField />, disabled: isRunning } : null}
-			runEncounter={<BulkRunEncounter />}
+			runEncounter={<SimEncounterPicker id="bulk-run-encounter" />}
 			rankingMetric={rankingMetric}
 			combinationsCount={<DropsRunCount />}
 			wornGear={<BulkGearStrip />}

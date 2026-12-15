@@ -46,8 +46,7 @@ paths and TypeScript adds no floats.
   and `estimate.ts` (the run card's estimate).
 - Feature:
     - `ui/features/bulk/model/run/run.ts` (`runBulkBatch`, cancel, combination refresh), `run/core_sim.ts`,
-      `run/metric.ts` (the ranking metric), `run_encounter.ts`, `results/tie_chains.ts`, `results/row_metrics.ts` and
-      `gear/settings.ts`.
+      `run/metric.ts` (the ranking metric), `results/tie_chains.ts`, `results/row_metrics.ts` and `gear/settings.ts`.
     - Components are under `ui/features/bulk/components/`. The tab is `ui/app/tabs/BulkTabBody.tsx`.
     - `ui/sim/settings/bulk_settings.ts` stores the settings, the enchant presets, the mode and the Builds picks.
 - Builds mode, `ui/features/bulk/model/builds/`: `builds.ts` (the planner: `bulkGearSetSetups`, `bulkBundlePlans`,
@@ -513,17 +512,17 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       tools being turned off.
     - `bulkRunMode` is the mode a batch runs in. With power tools off a stored Builds runs as Gear, and a stored Drops
       stays Drops.
-- Gear and Drops hold the run encounter block (`BulkRunEncounter`, `BulkSlice.runEncounter`) in the run card. It is
-  one dropdown (`EncounterChoice`, as in the single sim's encounter picker), stored per spec under
-  `bulk-run-encounter.v1` as a `BulkEncounterRef`.
-    - The empty ref is "Current encounter", and the run uses the Encounter tab.
-    - A picked preset or saved encounter from `pickableBulkEncounters` runs as `BulkSimOverrides.encounter`. The
-      results name it. A tank's picked preset sends its healing model beside it (`BulkSimOverrides.healingModel`), in
-      the Drops request and its Combined gain request too.
-    - A ref whose encounter is gone reads as Current encounter and stays stored.
-    - Builds shows no block (`BulkSettings` passes none while the Builds plan exists). Its plan never reads the ref.
-    - The block never writes the Encounter tab.
-    - A pick bumps `settings`, since the Drops count leaves out the selected items the cache holds for the encounter.
+- Gear and Drops hold the single sim's encounter picker (`SimEncounterPicker`) in the run card. A pick loads the
+  encounter into the sim (`loadEncounter`), so the Settings tab and the Single card show it too, and a tank takes a
+  preset's healing model. The batch stores no encounter of its own.
+    - The run sends the loaded encounter as `BulkSimOverrides.encounter` with no healing model. Its results and its
+      step row name it as the picker does (`loadedEncounterSetup` in `run.ts`): the first preset or saved encounter it
+      equals, else Custom.
+    - The Single card's picker stays mounted beside it, so the run card's takes the id `bulk-run-encounter`.
+    - Builds shows no picker (`BulkSettings` passes none while the Builds plan exists). Its Encounters column picks
+      what it runs.
+    - Drops recounts on an encounter change (`subscribeSimChange` in `initBulk`), since its count leaves out the
+      selected items the cache holds for the encounter.
 - Every mode's run card holds the "Rank by" picker (`BulkSettings/RankingMetricField.tsx`) when more than one metric
   is offered. With DPS alone there is no picker, and the run ranks on DPS.
     - `offeredRankingMetrics` (`ui/features/bulk/model/run/metric.ts`) reads the flags `healing`, `threat`,
@@ -540,7 +539,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - `metricLabel` names the metric in the results. What each metric reads is under The ranking above.
 - **Drops** answers which drop from the selected sources beats the worn gear.
     - The Setup pane (`DropsSetup`) holds the Sources card (`DropsSources`) and the Items card.
-    - The run card holds `DropsRunCount`, the run encounter block and the Rank by picker, with no Top results field.
+    - The run card holds `DropsRunCount`, the encounter picker and the Rank by picker, with no Top results field.
     - With power tools on, a cog beside the run button opens the Target ± field (`DropsTargetField`,
       `BulkSettingsView.runPrecision`). The cog is the shared `PrecisionCog` (`ui/features/components/PrecisionCog/`),
       which Simulate's cog in `ui/features/results/components/SimulateAction.tsx` is too. The cog moves with the button
@@ -804,8 +803,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       that pick the suffix are not in the request, so an item sent with another suffix is simmed again.
     - The key hashes `simOptions.precision`, its Max cleared, with the rest of the request. So an item simmed at another
       Target ± is simmed again.
-    - The key hashes the player as sent, its healing model included. So a tank's item simmed on a preset with another
-      healing model, or under another Settings entry's model, is simmed again.
+    - The key hashes the player as sent, its healing model included. So a tank's item simmed with another healing
+      model is simmed again.
     - A local dev flow names the commit it started on, which a Go edit does not move. The dev flows are `vite serve`
       in `make devmode`, and `vite build -m development --watch` beside the air-rebuilt Go server in
       `make rundevserver`.
@@ -1014,11 +1013,11 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   read the talents and the main hand's hand type. A generator that reads an enchant needs the enchants in
   `generatorGearKey`. Encounters do not enter the resolve, and a custom APL goes out as it is.
 - `BulkSimOverrides.encounter` replaces the whole encounter on the request copy only.
-- `BulkSimOverrides.healingModel` is a tank's preset encounter's healing model, sent beside its encounter in every
-  mode (`bulkEncounterRuns` for Builds, `bulkRunEncounterSetup` for Gear and Drops). `prepareBulkSimRequest` writes it
-  on the request's player after `applyBulkSettings`, filled for the encounter's first target as an entry's is
-  (`getHealingModelFor`). So the preset's model wins over the Settings entry's and over the live one. A saved encounter
-  and the current encounter send none and keep those.
+- `BulkSimOverrides.healingModel` is a tank's preset encounter's healing model, which Builds sends beside its
+  encounter (`bulkEncounterRuns`). `prepareBulkSimRequest` writes it on the request's player after
+  `applyBulkSettings`, filled for the encounter's first target as an entry's is (`getHealingModelFor`). So the preset's
+  model wins over the Settings entry's and over the live one. A saved encounter and the current encounter send none
+  and keep those, as Gear and Drops do: their picker has already put a preset's model on the player.
 - `BulkSimOverrides.build` sets the talents, rotation and bonus stats. A Simple rotation also sends its own
   `hpPercentForDefensives` (as `player.cooldowns`), and an Auto or APL one keeps the live threshold.
 - `BulkSimOverrides.settings` is the Settings tab entry a request runs under. The current settings send none.
@@ -1118,7 +1117,6 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - `bulk-build-enchant-presets.v1` (the enchant presets checked in Builds, apart from Gear mode's pick in
       `bulk-enchant-presets.v1`),
     - `bulk-mode.v1`,
-    - `bulk-run-encounter.v1` (the run encounter ref),
     - `bulk-ranking-metrics.v1` (`BulkRankingMetrics`: Gear's and Builds' ranking metrics).
 
     None of the Builds picks bumps the slice's `settings` counter. Drops' blob, `bulk-drops.v1`, is under Drops above.
