@@ -17,6 +17,7 @@ import (
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/tools/database/dbc"
+	"github.com/wowsims/forever/tools/database/overrides"
 	"github.com/wowsims/forever/tools/tooltip"
 )
 
@@ -143,8 +144,7 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 			 i.SubClassID,
 			 COALESCE(ind.Description_lang, ''),
 			s.LimitCategory,
-			-- The sim assumes every condition is met, as with Artisan's Tier unlocked.
-			COALESCE(lc.Quantity + (SELECT COALESCE(SUM(c.AddQuantity), 0) FROM ItemLimitCategoryCondition c WHERE c.ParentItemLimitCategoryID = lc.ID), 0) as LimitQuantity,
+			COALESCE(lc.Quantity, 0) as LimitQuantity,
 			s.Bonding,
 			COALESCE(s.MaxCount, 0) as MaxCount,
 			COALESCE(s.Description_lang, '') as Flavor
@@ -183,12 +183,30 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 	if err := applyCreatorClassMasks(dbHelper, items, func(item *dbc.Item) (int, *int) { return item.Id, &item.ClassMask }); err != nil {
 		return nil, err
 	}
+	if err := applyLimitQuantityOverrides(items); err != nil {
+		return nil, err
+	}
 	json, _ := json.Marshal(items)
 	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/items.json", inputsDir), json); err != nil {
 		panic(fmt.Sprintf("Error loading DBC data %v", err))
 	}
 
 	return items, nil
+}
+
+// Raises each item's limit quantity to its category's override, and refuses an override the game files already meet.
+func applyLimitQuantityOverrides(items []dbc.Item) error {
+	for i := range items {
+		quantity, ok := overrides.LimitCategoryQuantities[items[i].LimitCategory]
+		if !ok {
+			continue
+		}
+		if items[i].LimitQuantity >= quantity {
+			return fmt.Errorf("limit category %d: the game files allow %d, so the override of %d is stale", items[i].LimitCategory, items[i].LimitQuantity, quantity)
+		}
+		items[i].LimitQuantity = quantity
+	}
+	return nil
 }
 
 // The class mask of each soulbound item the game files leave open to every class while only class
