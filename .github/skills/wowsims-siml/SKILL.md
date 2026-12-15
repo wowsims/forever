@@ -127,7 +127,7 @@ group "Weave":
 ## Names
 
 A name is the game name in snake_case. It is read in a namespace by its position: spell (`cast`, `spell()`, `dot()`),
-aura (`aura()` on self, player, random_friendly_target or pet), target_aura (`target.aura()`), target_spell
+aura (`aura()` on self, player, random_friendly_target, most_injured_friendly_target or pet), target_aura (`target.aura()`), target_spell
 (`boss_spell()`), pet_aura, item, enchant, suffix.
 
 - Spell-like names are the file's class's, else shared (gear, consumables, encounters).
