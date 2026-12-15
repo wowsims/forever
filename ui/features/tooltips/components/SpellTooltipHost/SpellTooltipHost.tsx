@@ -6,25 +6,51 @@ import { SPELL_TOOLTIP_ID, SPELL_TOOLTIP_SELECTOR, tooltipPlayer } from '@sim/pr
 import { classTalentsConfig } from '@sim/talents/factory';
 import { parseTalentsString } from '@sim/talents/talents_string';
 import { Tooltip } from '@ui-kit/Tooltip';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useStore } from 'zustand';
 
-import { type AnchorTarget, anchorTarget, AnchorTooltip, type TooltipSurroundings } from '../AnchorTooltip/AnchorTooltip';
+import { holdsNewTabKey } from '../../../../shared/pointer';
+import { anchorPageUrl, type AnchorTarget, anchorTarget, AnchorTooltip, type TooltipSurroundings } from '../AnchorTooltip/AnchorTooltip';
 
-/** The one tooltip every spell, item and enchant anchor opens (spellTooltipAnchor, itemTooltipAnchor, enchantTooltipAnchor), with the player's stats, talents and gear worked in. */
-export const SpellTooltipHost = () => (
-	<Tooltip
-		id={SPELL_TOOLTIP_ID}
-		anchorSelect={SPELL_TOOLTIP_SELECTOR}
-		place="beside"
-		maxWidth="max-w-none"
-		carriesLink
-		render={({ activeAnchor }) => {
-			const target = anchorTarget(activeAnchor);
-			return target ? <PlayerAnchorTooltip target={target} /> : null;
-		}}
-	/>
-);
+/**
+ * The one tooltip every spell, item and enchant anchor opens (spellTooltipAnchor, itemTooltipAnchor, enchantTooltipAnchor), with the player's stats, talents and gear worked in.
+ * A click on any of them with Ctrl, or ⌘ on Apple's systems, opens its page in a new tab.
+ */
+export const SpellTooltipHost = () => {
+	useNewTabClick();
+	return (
+		<Tooltip
+			id={SPELL_TOOLTIP_ID}
+			anchorSelect={SPELL_TOOLTIP_SELECTOR}
+			place="beside"
+			maxWidth="max-w-none"
+			carriesLink
+			render={({ activeAnchor }) => {
+				const target = anchorTarget(activeAnchor);
+				return target ? <PlayerAnchorTooltip target={target} /> : null;
+			}}
+		/>
+	);
+};
+
+const useNewTabClick = () =>
+	useEffect(() => {
+		const openPage = (event: MouseEvent) => {
+			if (!holdsNewTabKey(event) || !(event.target instanceof Element)) return;
+			const anchor = event.target.closest(SPELL_TOOLTIP_SELECTOR);
+			const target = anchorTarget(anchor);
+			const pageUrl = target && anchorPageUrl(target);
+			if (!pageUrl) return;
+			// The anchor's own click, such as a talent's point or a slot's picker, does not run.
+			event.stopPropagation();
+			// A link to the page opens it the browser's own way, in a tab behind this one.
+			if (anchor instanceof HTMLAnchorElement && anchor.href === pageUrl) return;
+			event.preventDefault();
+			window.open(pageUrl, '_blank', 'noopener,noreferrer');
+		};
+		document.addEventListener('click', openPage, true);
+		return () => document.removeEventListener('click', openPage, true);
+	}, []);
 
 /**
  * What a tooltip's numbers read off the player: the sim's final stats, done multipliers and starting form, the class, the

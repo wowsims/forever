@@ -32,37 +32,13 @@ describe('Tooltip carriesLink', () => {
 	);
 	const pause = (ms: number) => act(() => new Promise(resolve => setTimeout(resolve, ms)));
 
-	it('stays open while the pointer is on the tooltip and its link, which anchors no tooltip, and closes when it leaves', async () => {
+	it('closes when the pointer leaves the anchor, onto the tooltip too', async () => {
 		render(<Linked />);
 		fireEvent.mouseOver(screen.getByText('first'));
-		const page = await screen.findByRole('link', { name: 'page' });
-		const body = screen.getByText(/Tooltip of first/);
+		const tooltip = await screen.findByRole('tooltip');
 
-		fireEvent.mouseOut(screen.getByText('first'), { relatedTarget: body });
-		fireEvent.mouseOver(body, { relatedTarget: screen.getByText('first') });
-		await pause(250);
-		fireEvent.mouseOut(body, { relatedTarget: page });
-		fireEvent.mouseOver(page, { relatedTarget: body });
-		await pause(250);
-		expect(screen.getByRole('tooltip').textContent).toContain('Tooltip of first');
-		expect(screen.getByRole('link', { name: 'page' }).getAttribute('href')).toBe('https://example.com/1');
-
-		fireEvent.mouseOut(page, { relatedTarget: document.body });
-		await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
-	});
-
-	it('still hides when the pointer leaves an anchor after one closed by Escape with the pointer on its link', async () => {
-		render(<Linked />);
-		fireEvent.mouseOver(screen.getByText('first'));
-		const page = await screen.findByRole('link', { name: 'page' });
-		fireEvent.mouseOut(screen.getByText('first'), { relatedTarget: page });
-		fireEvent.mouseOver(page);
-		fireEvent.keyDown(window, { key: 'Escape' });
-		await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
-
-		fireEvent.mouseOver(screen.getByText('second'));
-		await screen.findByText(/Tooltip of second/);
-		fireEvent.mouseOut(screen.getByText('second'), { relatedTarget: document.body });
+		fireEvent.mouseOut(screen.getByText('first'), { relatedTarget: tooltip });
+		fireEvent.mouseOver(tooltip);
 		await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
 	});
 

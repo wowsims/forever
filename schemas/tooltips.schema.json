@@ -4,6 +4,9 @@
 		"wowhead_link": {
 			"type": "string"
 		},
+		"wowhead_hint": {
+			"type": "string"
+		},
 		"item_level": {
 			"type": "string"
 		},
@@ -419,6 +422,7 @@
 	"additionalProperties": false,
 	"required": [
 		"wowhead_link",
+		"wowhead_hint",
 		"item_level",
 		"talent",
 		"talent_in",
