@@ -837,9 +837,12 @@ func init() {
 	//
 	// Which hits turn the state, and the first swing's pick, in EV-0276. 50% slower is 1.5 times the swing
 	// time (EV-0276). The wearer's pets keep their own speed, by the owner's ruling.
-	// TODO: Ingame test needed -- a white swing and the two Windfury Weapon hits it procs turn the state
-	// twice in the logs, not three times (EV-0276).
-	// TODO: The logs drop the state 10 to 25 s after the last swing, and the sim keeps it up (EV-0276).
+	// In game the equip spell's 10 s tick drops the state once the wearer has not swung for 10 s, and the
+	// swing after that picks either state (EV-0276). The sim keeps the state up: the state before a drop is
+	// as often fast as slow, so the pick comes out the same.
+	// TODO: Some aura changes on the wearer (a seal, Rejuvenation, Regrowth, Victorious, Bloodrage, Enrage, a
+	// stance, a health line) set the speed back to the weapon's own until the next swing, and that swing
+	// picks either state (EV-0276). The sim always turns the state.
 	pendulum := spelldata.MustFind(1293881)
 	fastRow, slowRow := spelldata.MustFind(1293885), spelldata.MustFind(1293886)
 	shared.ItemEffectExtras[9425] = shared.ItemEffectExtra{SpellID: pendulum.ID, Apply: func(agent core.Agent) {
