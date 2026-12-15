@@ -16,8 +16,8 @@ import PreBiSOffensiveGearJson from './gear_sets/prebis_offensive.gear.json';
 // Eventually we will import these values for the raid sim too, so its good to
 // keep them in a separate file.
 
-// The rotation hides Autocast Other Cooldowns, so an on-use trinket fires only when the "CD: Offensive Trinkets" group
-// names its item id.
+// An on-use item the rotation does not name goes through Autocast Other Cooldowns as soon as it is ready, except a
+// defensive one, which goes only for a warrior in a Tanks slot (R-0028).
 export const ROTATION_DEFAULT = PresetUtils.makePresetAPLRotation('Generic', GenericApl);
 
 // Dungeon and world drops, quest rewards, the warrior's dungeon tier set, crafted items whose reagents include no raid

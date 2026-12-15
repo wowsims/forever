@@ -45,7 +45,8 @@
 	{"action":{"condition":{"and":{"vals":[{"variableRef":{"name":"Delay Check"}},{"variableRef":{"name":"Battle Shout: No Raid Buff"}},{"cmp":{"op":"OpLe","lhs":{"auraRemainingTime":{"auraId":{"spellId":11551}}},"rhs":{"const":{"val":"10s"}}}}]}},"castSpell":{"spellId":{"spellId":11551}}}},
 	{"hide":true,"action":{"condition":{"const":{"val":"false"}},"castSpell":{"spellId":{"spellId":1719}}}},
 	{"hide":true,"action":{"condition":{"const":{"val":"false"}},"castSpell":{"spellId":{"spellId":20230}}}},
-	{"hide":true,"action":{"condition":{"const":{"val":"false"}},"castSpell":{"spellId":{"spellId":871}}}}
+	{"hide":true,"action":{"condition":{"const":{"val":"false"}},"castSpell":{"spellId":{"spellId":871}}}},
+	{"action":{"autocastOtherCooldowns":{}}}
 	],
 	"groups": [
 	{"name":"Pre-pull: Stance","actions":[{"action":{"castSpell":{"spellId":{"spellId":2457}}}}]},

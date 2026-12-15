@@ -122,7 +122,11 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 		this.player = player;
 		this.individualConfig = this.applyDefaultConfigOptions(config);
 		this.raidSimResultsManager = new SimResultsManager(this.sim);
-		this.statWeightActionSettings = new StatWeightActionSettings(this.player, this.getStorageKey(STAT_WEIGHT_SETTINGS_STORAGE_KEY));
+		this.statWeightActionSettings = new StatWeightActionSettings(
+			this.player,
+			this.getStorageKey(STAT_WEIGHT_SETTINGS_STORAGE_KEY),
+			this.individualConfig.epStats,
+		);
 		this.statSweepSettings = new StatSweepSettings(this.player, this.getStorageKey(STAT_SWEEP_SETTINGS_STORAGE_KEY));
 
 		if ((config.itemSwapSlots || []).length > 0 && !itemSwapEnabledSpecs.includes(player.getSpec())) {

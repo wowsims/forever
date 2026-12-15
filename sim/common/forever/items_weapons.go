@@ -14,6 +14,26 @@ import (
 )
 
 func init() {
+	// Eluvi'tor
+	// https://www.wowhead.com/forever/item=284042/eluvitor
+	//
+	// Use: Invoke the will of the Shen'dorei, increasing Spirit by 25 and allowing 100% of total Health
+	// regeneration to work during combat for 20 sec.
+	//
+	// The game files give 1321504's regen effect no target, so the shared item aura, which parses only
+	// what lands on the wearer, would drop it.
+	core.NewItemEffect(284042, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(1321504)
+		buff := character.RegisterAura(spelldata.AuraConfig(row))
+		parsed := spelldata.ParseEffects(character, buff, row)
+
+		statBuff := &core.StatBuffAura{Aura: buff, BuffedStatTypes: parsed.Stats()}
+		registerItemOnUse(character, 284042, statBuff.InferCDType(), statBuff, func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
+			buff.Activate(sim)
+		})
+	})
+
 	// Ravager
 	// https://www.wowhead.com/forever/item=7717/ravager
 	//
@@ -435,18 +455,27 @@ func init() {
 	// 3 times as much damage to Undead.
 	//
 	// Observed PPM in EV-0297, where Rain of Fire and Blizzard roll it for each enemy as they are cast.
-	// The drain moves mana from a target that has some to the wearer (EV-0297). The sim's targets carry none,
-	// so it is not simulated.
+	// The drain moves mana from a target that has some to the wearer as the bolt lands (EV-0297).
 	core.NewItemEffect(278229, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1307315)
 		soulrip := spelldata.MustFind(1307288)
 
 		damage := soulrip.DamageEffect()
+		drain := soulrip.FindEffect(dbcenums.E_POWER_DRAIN, 0, 0).Average()
+		manaMetrics := character.NewManaMetrics(core.ActionID{SpellID: soulrip.ID})
 		config := procSpellConfig(character, soulrip)
 		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 278229}, proto.VersusEffectKind_VersusEffectKindDamage, soulrip)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit))
+			result := spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
+			spell.DealCastResult(sim, result)
+			spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+				landed := result.Landed()
+				spell.DealDamage(sim, result)
+				if landed && character.HasManaBar() && target.CreatureMana {
+					character.AddMana(sim, drain, manaMetrics)
+				}
+			})
 		}
 		bolt := character.RegisterSpell(config)
 
