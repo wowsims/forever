@@ -418,6 +418,26 @@ var auraTable = map[dbcenums.EffectAuraType]row{
 	dbcenums.A_MOD_HEALTH_REGEN_IN_COMBAT: func(p *parser, e *Effect, v float64) *attachment {
 		return p.statBuff(stats.HP5, v)
 	},
+	// The share of the out-of-combat Spirit health regen that goes on in combat, and a multiplier on that share.
+	// Each change wakes a health tick that sleeps at no regen.
+	dbcenums.A_MOD_REGEN_DURING_COMBAT: func(p *parser, e *Effect, v float64) *attachment {
+		a := additive("health-regen-in-combat", v/100, func(sim *core.Simulation, delta float64) {
+			p.unit.AddHealthRegenInCombatShare(sim, delta)
+		})
+		a.key = "HealthRegenInCombatShare"
+		return a
+	},
+	// A −100% (Health Funnel on the pet) would leave nothing to divide back out, so it is left unparsed.
+	dbcenums.A_MOD_HEALTH_REGEN_PERCENT: func(p *parser, e *Effect, v float64) *attachment {
+		if p.stacking || v <= -100 {
+			return nil
+		}
+		a := multiplier("health-regen", core.MultiplierFromPercent(v), func(sim *core.Simulation, factor float64) {
+			p.unit.MultiplyHealthRegen(sim, factor)
+		})
+		a.key = "HealthRegenMultiplier"
+		return a
+	},
 	// The share of spirit regen that continues while casting, and a multiplier on spirit regen, or under
 	// AllManaRegen Innervate's multiplier on the mana regen. The energy bar's regen and Innervate's are
 	// speeds, which need the Simulation an aura's gain hands over.

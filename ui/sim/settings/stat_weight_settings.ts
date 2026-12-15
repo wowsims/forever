@@ -3,6 +3,7 @@ import { SavedStatWeightSettings } from '@generated/proto/ui';
 
 import { CURRENT_API_VERSION } from '../constants/other';
 import type { Player } from '../player/player';
+import { MELEE_HANDS } from '../player/weapon_skill_groups';
 import { UnitStat } from '../proto/stats';
 import type { Env } from '../state/env';
 import { patchKeyed, seedKeyed, SimStore, StatWeightsSlice } from '../state/sim_store';
@@ -12,6 +13,11 @@ import { precisionFromProto, type PrecisionSettings, precisionToProto } from './
 
 export const STAT_WEIGHTS_PRECISION_DEFAULTS: PrecisionSettings = { precisionMode: 'target', iterations: 0, target: 0.1, maxIterationMultiplier: 0 };
 
+// Raised when the default exclusions change, so settings saved before gain the new ones once.
+const DEFAULT_EXCLUSIONS_VERSION = 1;
+
+const withAll = <T>(list: T[], add: T[]): T[] => [...list, ...add.filter(entry => !list.includes(entry))];
+
 // Stat-weight modal settings. Values live in the sim store
 // (`statWeights[player.storeKey]`) with a version counter. The class persists itself to
 // localStorage on every change.
@@ -20,16 +26,21 @@ export class StatWeightActionSettings {
 	private readonly env: Env;
 	readonly store: SimStore;
 	readonly storeKey: number;
+	// The rows left out until checked. In Target ± mode a weapon skill row costs more iterations than any other row.
+	// Every spec shows a Spirit row, which starts unchecked where the spec does not weigh Spirit.
+	private readonly defaultExcludedStats: Stat[];
+	private readonly defaultExcludedPseudoStats: PseudoStat[] = MELEE_HANDS.map(hand => hand.weaponSkill);
 
-	constructor(player: Player<any>, storageKey: string) {
+	constructor(player: Player<any>, storageKey: string, epStats: Stat[]) {
 		this.storageKey = storageKey;
 		this.env = player.sim.env;
 		this.store = player.sim.store;
 		this.storeKey = player.storeKey;
+		this.defaultExcludedStats = epStats.includes(Stat.StatSpirit) ? [] : [Stat.StatSpirit];
 
 		seedKeyed(this.store, 'statWeights', this.storeKey, {
-			excludedStats: [],
-			excludedPseudoStats: [],
+			excludedStats: this.defaultExcludedStats.slice(),
+			excludedPseudoStats: this.defaultExcludedPseudoStats.slice(),
 			...STAT_WEIGHTS_PRECISION_DEFAULTS,
 			v: { settings: 0 },
 		});
@@ -65,16 +76,23 @@ export class StatWeightActionSettings {
 	}
 
 	applyDefaults() {
-		this.write({ excludedStats: [], excludedPseudoStats: [], ...STAT_WEIGHTS_PRECISION_DEFAULTS });
+		this.write({
+			excludedStats: this.defaultExcludedStats.slice(),
+			excludedPseudoStats: this.defaultExcludedPseudoStats.slice(),
+			...STAT_WEIGHTS_PRECISION_DEFAULTS,
+		});
 	}
 
 	load() {
 		const storageValue = this.env.storage.getItem(this.storageKey);
 		if (storageValue) {
 			const settingsProto = SavedStatWeightSettings.fromJsonString(storageValue, { ignoreUnknownFields: true });
+			const behind = settingsProto.defaultExclusionsVersion < DEFAULT_EXCLUSIONS_VERSION;
+			const excludedStats = settingsProto.excludedStats || [];
+			const excludedPseudoStats = settingsProto.excludedPseudoStats || [];
 			this.write({
-				excludedStats: settingsProto.excludedStats || [],
-				excludedPseudoStats: settingsProto.excludedPseudoStats || [],
+				excludedStats: behind ? withAll(excludedStats, this.defaultExcludedStats) : excludedStats,
+				excludedPseudoStats: behind ? withAll(excludedPseudoStats, this.defaultExcludedPseudoStats) : excludedPseudoStats,
 				...precisionFromProto(settingsProto, STAT_WEIGHTS_PRECISION_DEFAULTS),
 			});
 		}
@@ -86,6 +104,7 @@ export class StatWeightActionSettings {
 			excludedStats: this.excludedStats,
 			excludedPseudoStats: this.excludedPseudoStats,
 			...precisionToProto(this.precision),
+			defaultExclusionsVersion: DEFAULT_EXCLUSIONS_VERSION,
 		});
 	}
 

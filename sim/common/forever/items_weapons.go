@@ -14,6 +14,23 @@ import (
 )
 
 func init() {
+	// Eluvi'tor
+	// https://www.wowhead.com/forever/item=284042/eluvitor
+	//
+	// Use: Invoke the will of the Shen'dorei, increasing Spirit by 25 and allowing 100% of total Health
+	// regeneration to work during combat for 20 sec.
+	core.NewItemEffect(284042, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(1321504)
+		buff := character.RegisterAura(spelldata.AuraConfig(row))
+		parsed := spelldata.ParseEffects(character, buff, row)
+
+		statBuff := &core.StatBuffAura{Aura: buff, BuffedStatTypes: parsed.Stats()}
+		registerItemOnUse(character, 284042, statBuff.InferCDType(), statBuff, func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
+			buff.Activate(sim)
+		})
+	})
+
 	// Ravager
 	// https://www.wowhead.com/forever/item=7717/ravager
 	//

@@ -580,7 +580,7 @@ dps_results: {
  key: "TestAfflictionWrack-AllItems-Eluvi'tor-284042"
  value: {
   dps: 873.25936
-  tps: 719.02283
+  tps: 718.99945
   dtps: 9.39627
   hps: 71.63329
  }

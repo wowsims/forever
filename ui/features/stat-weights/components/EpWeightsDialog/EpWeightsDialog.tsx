@@ -154,10 +154,13 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	const isExcluded = useCallback((stat: UnitStat) => !isReferenceStat(stat) && settings.isUnitStatExcludedFromCalc(stat), [isReferenceStat, settings]);
 	// The spec's DPS reference stat outside its list, such as a healer's Spell Damage, gets a row, is weighed and can be
 	// picked.
-	const epStats = useMemo(() => {
+	const dpsEpStats = useMemo(() => {
 		const { epStats: specEpStats, dpsRefStat } = individualConfig;
 		return usesDpsReference && dpsRefStat !== undefined && !specEpStats.includes(dpsRefStat) ? [...specEpStats, dpsRefStat] : specEpStats;
 	}, [usesDpsReference, individualConfig]);
+	// Every spec gets a Spirit row for its health regen, which `StatWeightActionSettings` leaves unchecked where the spec
+	// does not weigh Spirit. The reference stat pickers do not offer it.
+	const epStats = useMemo(() => (dpsEpStats.includes(Stat.StatSpirit) ? dpsEpStats : [...dpsEpStats, Stat.StatSpirit]), [dpsEpStats]);
 	const epStatSet = useMemo(() => ({ epStats, epPseudoStats }), [epStats, epPseudoStats]);
 	const scope = useMemo(() => epFilterScope(epStatSet), [epStatSet]);
 	const statFilter = useStatFilter('ep', scope);
@@ -363,7 +366,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 							{!editOnly && (
 								<>
 									<EpReferenceOptions
-										dpsEpStats={epStats}
+										dpsEpStats={dpsEpStats}
 										epReferenceStat={epReferenceStat}
 										dpsReferenceStat={dpsReferenceStat}
 										displayMetrics={displayMetrics}

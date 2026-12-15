@@ -100,7 +100,8 @@ change.
   with no weapon in the gear or the enabled item swap (empty, a shield or a held-in-off-hand item) gets no run. The
   EP dialog adds a hand's row when three things hold (`withWeaponSkillEpPseudoStats`). The spec shows melee weapon
   skill and weighs that hand's weapon DPS, and the hand holds a weapon. Applying a result keeps the weight of a row
-  it did not measure. Item EP in the gear picker (`Player.computeItemEP`) gives an item's weapon skill to each hand
+  it did not measure. The rows start unchecked (excluded in `StatWeightActionSettings`), because in Target ± mode
+  they cost more than any other row. Item EP in the gear picker (`Player.computeItemEP`) gives an item's weapon skill to each hand
   whose weapon uses that skill, at that hand's weight. In a weapon slot the item itself is that hand's weapon. The
   optimizer leaves weapon skill out, as no enchant grants it.
 - `enchantTieBreak` keeps the input enchant on an EP tie and fills a slot whose candidates are all worth 0. It counts

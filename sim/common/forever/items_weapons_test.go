@@ -2799,3 +2799,26 @@ func TestYjnraathmaAddsItsFireInSnowyAreas(t *testing.T) {
 		}
 	}
 }
+
+// Eluvi'tor 284042's Shen'dorei Spirit 1321504 adds Spirit and keeps all of the Spirit health regen going in combat
+// while it is up.
+func TestEluvitorKeepsSpiritHealthRegenInCombat(t *testing.T) {
+	sim, character := itemWearer(t, proto.Class_ClassWarrior, proto.ItemSlot_ItemSlotMainHand, 284042)
+	before := character.GetStats()
+
+	useTrinketAsEntryStates(t, sim, character, 284042, core.CooldownTypeMana)
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1321504})
+	if buff == nil || !buff.IsActive() || buff.Duration != 20*time.Second {
+		t.Fatalf("Shen'dorei Spirit after the use: %v, want it up for 20s", buff)
+	}
+	if got := gained(character, before, stats.Spirit); got < 25 {
+		t.Errorf("the buff grants %v Spirit, want at least the spell's 25", got)
+	}
+	if got := character.PseudoStats.HealthRegenInCombatShare; got != 1 {
+		t.Errorf("the in-combat share of Spirit health regen while the buff is up: %v, want 1", got)
+	}
+	buff.Deactivate(sim)
+	if got := character.PseudoStats.HealthRegenInCombatShare; got != 0 {
+		t.Errorf("the in-combat share of Spirit health regen after the buff drops: %v, want 0", got)
+	}
+}

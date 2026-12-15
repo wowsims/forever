@@ -21,8 +21,8 @@ type healthBar struct {
 
 	DamageTakenHealthMetrics *ResourceMetrics
 	healthRegenMetrics       *ResourceMetrics
-	nextHealthTick           time.Duration // NeverExpires once a tick finds the unit cannot regenerate, until a wake.
-	inCombatSpiritRegen      spiritHealthRegenRate
+	nextHealthTick           time.Duration         // NeverExpires once a tick finds the unit cannot regenerate, until a wake.
+	spiritRegen              spiritHealthRegenRate // The class's out-of-combat Spirit regen, zero for a pet.
 }
 
 type spiritHealthRegenRate struct {
@@ -45,20 +45,35 @@ var spiritHealthRegenRates = map[proto.Class]spiritHealthRegenRate{
 
 const spiritHealthRegenScale = 1.517
 
-// Keeps a share of the class's out-of-combat Spirit regen going in combat, on the same tick as HP5.
-func (hb *healthBar) regenerateSpiritInCombat(class proto.Class, share float64) {
-	rate := spiritHealthRegenRates[class]
-	scale := share * spiritHealthRegenScale
-	hb.inCombatSpiritRegen = spiritHealthRegenRate{
-		baseHealthPerSpirit:  scale * rate.baseHealthPerSpirit,
-		bonusHealthPerSpirit: scale * rate.bonusHealthPerSpirit,
+// HP5, plus the share of the out-of-combat Spirit tick that goes on in combat. The health regen multiplier scales
+// the Spirit part alone.
+func (hb *healthBar) regenPerTick() float64 {
+	regen := hb.unit.GetStat(stats.HP5) * healthRegenTickDuration.Seconds() / 5
+	if share := min(hb.unit.PseudoStats.HealthRegenInCombatShare, 1); share > 0 {
+		rate := hb.spiritRegen
+		regen += regenFromSpirit(hb.unit.GetStat(stats.Spirit), rate.baseHealthPerSpirit, rate.bonusHealthPerSpirit) *
+			spiritHealthRegenScale * share * hb.unit.PseudoStats.HealthRegenMultiplier
 	}
+	return regen
 }
 
-func (hb *healthBar) regenPerTick() float64 {
-	rate := hb.inCombatSpiritRegen
-	return hb.unit.GetStat(stats.HP5)*healthRegenTickDuration.Seconds()/5 +
-		regenFromSpirit(hb.unit.GetStat(stats.Spirit), rate.baseHealthPerSpirit, rate.bonusHealthPerSpirit)
+// Adds to the share of the out-of-combat Spirit health regen that goes on in combat, which is capped at all of it.
+func (unit *Unit) AddHealthRegenInCombatShare(sim *Simulation, share float64) {
+	unit.PseudoStats.HealthRegenInCombatShare += share
+	unit.wakeHealthRegenAfterChange(sim)
+}
+
+// Multiplies the Spirit part of the in-combat health regen.
+func (unit *Unit) MultiplyHealthRegen(sim *Simulation, factor float64) {
+	unit.PseudoStats.HealthRegenMultiplier *= factor
+	unit.wakeHealthRegenAfterChange(sim)
+}
+
+// Before the sim runs, enable starts the tick, so a change then wakes nothing.
+func (unit *Unit) wakeHealthRegenAfterChange(sim *Simulation) {
+	if sim != nil && unit.HasHealthBar() {
+		unit.wakeHealthRegen(sim)
+	}
 }
 
 func (unit *Unit) EnableHealthBar() {

@@ -468,6 +468,7 @@ message SavedStatWeightSettings {
 	int32 iterations = 5; // The iterations mode's count; 0 runs the global sim iteration count.
 	double target_ci = 6; // The 90% ± of each EP to reach.
 	int32 max_iteration_multiplier = 7; // Caps a stat's iterations, both sides together, at this many thousand; 0 means no cap.
+	int32 default_exclusions_version = 8; // The default exclusions these settings hold. Settings saved under an older version gain the new ones on load.
 }
 
 enum StatSweepMetric {
