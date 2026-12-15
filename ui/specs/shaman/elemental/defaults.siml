@@ -47,6 +47,7 @@ consumables:
       greater_mageblood_elixir,
       elixir_of_greater_fortitude
   resource_pot major_mana_potion
+  offensive_pot major_spellblasting_potion
 
 buffs:
   greater_blessing_of_kings
@@ -56,7 +57,7 @@ party_buffs: dark_inspiration 1
 
 raid_buffs: arcane_intellect, prayer_of_spirit, mark_of_the_wild, power_word_fortitude, moonkin_aura
 
-debuffs: curse_of_elements
+debuffs: judgement_of_wisdom, curse_of_elements
 
 encounter:
   duration 180
