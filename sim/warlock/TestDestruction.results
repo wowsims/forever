@@ -377,9 +377,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-DeathmistRaiment"
  value: {
-  dps: 884.52776
-  tps: 712.19966
-  dtps: 10.5861
+  dps: 907.63624
+  tps: 730.74594
+  dtps: 10.22385
   hps: 9.79028
  }
 }
@@ -418,9 +418,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-DemonheartRaiment"
  value: {
-  dps: 976.39719
-  tps: 781.17252
-  dtps: 10.53502
+  dps: 976.59203
+  tps: 781.29498
+  dtps: 10.51442
  }
 }
 dps_results: {
@@ -434,9 +434,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-Doomcaller'sAttire"
  value: {
-  dps: 1015.86746
-  tps: 812.04505
-  dtps: 10.68685
+  dps: 1028.5098
+  tps: 822.57556
+  dtps: 10.15825
  }
 }
 dps_results: {
@@ -474,9 +474,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-DreadmistRaiment"
  value: {
-  dps: 815.12848
-  tps: 659.0542
-  dtps: 10.03593
+  dps: 819.60079
+  tps: 662.414
+  dtps: 9.98513
   hps: 9.01708
  }
 }
@@ -747,9 +747,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-EyeofMoam-21473"
  value: {
-  dps: 966.09897
-  tps: 774.59817
-  dtps: 10.0453
+  dps: 983.84623
+  tps: 789.03227
+  dtps: 9.54189
  }
 }
 dps_results: {
@@ -1019,9 +1019,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-IronweaveBattlesuit"
  value: {
-  dps: 811.55652
-  tps: 653.57022
-  dtps: 10.22888
+  dps: 821.75192
+  tps: 661.47992
+  dtps: 10.58842
  }
 }
 dps_results: {
@@ -1155,9 +1155,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-Magister'sRegalia"
  value: {
-  dps: 834.14558
-  tps: 669.33955
-  dtps: 9.8032
+  dps: 845.80216
+  tps: 678.7828
+  dtps: 9.73023
  }
 }
 dps_results: {
@@ -1284,9 +1284,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-PlagueheartRaiment"
  value: {
-  dps: 1065.65575
-  tps: 783.53776
-  dtps: 10.31432
+  dps: 1067.49749
+  tps: 785.63919
+  dtps: 10.65602
  }
 }
 dps_results: {
