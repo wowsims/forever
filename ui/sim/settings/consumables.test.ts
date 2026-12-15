@@ -283,6 +283,11 @@ describe('isEnchantRelevantFor', () => {
 		expect(relevant(statEnchant(4, Stat.StatIntellect))).toBe(false);
 	});
 
+	it("keeps an enchant granting one of every spec's stats in a spec that does not weigh it", () => {
+		expect(relevant(statEnchant(7, Stat.StatSpirit))).toBe(true);
+		expect(relevant(statEnchant(7, Stat.StatSpirit), caster)).toBe(true);
+	});
+
 	it('widens the weighed stats as the consumables do: stamina brings the resistances', () => {
 		expect(relevant(statEnchant(5, Stat.StatFireResistance))).toBe(true);
 		expect(relevant(statEnchant(5, Stat.StatFireResistance), caster)).toBe(false);

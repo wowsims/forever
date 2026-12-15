@@ -2836,3 +2836,32 @@ func TestYjnraathmaAddsItsFireInSnowyAreas(t *testing.T) {
 		}
 	}
 }
+
+// Eluvi'tor 284042's Shen'dorei Spirit 1321504 adds Spirit and keeps its share of the Spirit health regen going in
+// combat while it is up.
+func TestEluvitorKeepsSpiritHealthRegenInCombat(t *testing.T) {
+	row := spelldata.MustFind(1321504)
+	spirit := row.FirstAura(dbcenums.A_MOD_STAT).Average()
+	share := row.FirstAura(dbcenums.A_MOD_REGEN_DURING_COMBAT).Percent()
+	if spirit <= 0 || share <= 0 {
+		t.Fatalf("the buff's row states %v Spirit and a %v in-combat share, want both above 0", spirit, share)
+	}
+	sim, character := itemWearer(t, proto.Class_ClassWarrior, proto.ItemSlot_ItemSlotMainHand, 284042)
+	before := character.GetStats()
+
+	useTrinketAsEntryStates(t, sim, character, 284042, core.CooldownTypeMana)
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1321504})
+	if buff == nil || !buff.IsActive() || buff.Duration != row.Duration() {
+		t.Fatalf("the buff after the use: %v, want it up for the row's duration", buff)
+	}
+	if got := gained(character, before, stats.Spirit); got < spirit {
+		t.Errorf("the buff grants %v Spirit, want at least the row's %v", got, spirit)
+	}
+	if got := character.PseudoStats.HealthRegenInCombatShare; !statNear(got, share) {
+		t.Errorf("the in-combat share of Spirit health regen while the buff is up: %v, want the row's %v", got, share)
+	}
+	buff.Deactivate(sim)
+	if got := character.PseudoStats.HealthRegenInCombatShare; got != 0 {
+		t.Errorf("the in-combat share of Spirit health regen after the buff drops: %v, want 0", got)
+	}
+}

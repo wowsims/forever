@@ -95,16 +95,29 @@ var spiritcallerSlots = []proto.ItemSlot{
 	proto.ItemSlot_ItemSlotFeet,
 }
 
+// Tier 1 - Restoration
+// https://www.wowhead.com/forever/item-set=2109/the-spiritcaller
+var ItemSetTheSpiritcaller = core.NewItemSet(core.ItemSet{
+	ID:    2109,
+	Name:  "The Spiritcaller",
+	Slots: spiritcallerSlots,
+	Bonuses: map[int32]core.ApplySetBonus{
+		2: shared.ParsedSetBonus(spelldata.MustFind(1300960)), // +10 Spirit
+		3: shared.InertSetBonus(spelldata.MustFind(1301059)),  // Fire and Water totem radius +10 yds
+		4: shared.ParsedSetBonus(spelldata.MustFind(1301093)), // +26 healing, +9 spell damage
+		5: shared.ParsedSetBonus(spelldata.MustFind(1301713)), // Riptide cooldown -1 sec
+	},
+})
+
 // Tier 1 - Enhancement
 // https://www.wowhead.com/forever/item-set=2110/the-spiritcallers-rage
-//
-// The 3-piece bonus widens the earth and air totems' radius, which the sim does not model.
 var ItemSetTheSpiritcallersRage = core.NewItemSet(core.ItemSet{
 	ID:    2110,
 	Name:  "The Spiritcaller's Rage",
 	Slots: spiritcallerSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(spelldata.MustFind(1300957)),                              // +1% attack and casting speed
+		3: shared.InertSetBonus(spelldata.MustFind(1301051)),                               // Air and Earth totem radius +10 yds
 		4: shared.ParsedSetBonus(spelldata.MustFind(1301090), spelldata.MustFind(1335843)), // +36 melee attack power against Elementals, +24 attack power
 		5: shared.ParsedSetBonus(spelldata.MustFind(1301709)),                              // Stormstrike cooldown -0.5 sec
 	},

@@ -148,7 +148,6 @@ const PartlyImplementedItem = ({ text }: { text: () => string }) => <p className
 
 const PARTLY_IMPLEMENTED_ITEMS = new Map<number, () => string>([
 	[18082, () => i18n.t('gear_tab.item_notices.partial_item.zumrahs_vexing_cane')], // The cane's zombie adds below 1 DPS (EV-0124).
-	[284042, () => i18n.t('gear_tab.item_notices.partial_item.eluvitor')],
 ]);
 
 export const ITEM_NOTICES = new Map<number, ItemNoticeData>([
