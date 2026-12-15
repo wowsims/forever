@@ -2245,6 +2245,12 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
+		278665, // Riftbite
+		[
+			"Deal 70 Arcane damage to the target. Deals 3 times as much damage if the target is casting.", // 1309191 - https://www.wowhead.com/forever/spell=1309191
+		]
+	],
+	[
 		278936, // Mask of the Dreadmother
 		[
 			"Reduces the duration of all poison effects applied to you by 10%.", // 1294777 - https://www.wowhead.com/forever/spell=1294777
@@ -2260,6 +2266,24 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		278939, // The Hanging Thread
 		[
 			"Negates the next Knockback effect taken within 10s, but prevents jumping while active.", // 17330 - https://www.wowhead.com/forever/spell=17330
+		]
+	],
+	[
+		278957, // Buriza-Do Kyanon
+		[
+			"Deal 54 Frost damage and slow movement speed by 40% for 5s. Strikes up to 2 additional nearby enemies, may strike the original target multiple times.", // 1309005 - https://www.wowhead.com/forever/spell=1309005
+		]
+	],
+	[
+		278969, // Idol of Primal Attraction
+		[
+			"Shred damage extends the duration of your Rake on the target by 1 sec. Against Demons, this duration is extended by an additional 2 sec.", // 1309062 - https://www.wowhead.com/forever/spell=1309062
+		]
+	],
+	[
+		278975, // Inverted Stopwatch
+		[
+			"Increases movement speed while walking backwards by 200% for 12s.", // 1309283 - https://www.wowhead.com/forever/spell=1309283
 		]
 	],
 	[

@@ -1319,6 +1319,43 @@ func TestSoulripStaffDealsItsFactorToUndead(t *testing.T) {
 	}
 }
 
+// Each Soulrip Staff 278229 bolt that lands on a Paladin-class target gives the wearer 1307288's drain in
+// mana, and one that lands on a Warrior-class target gives nothing.
+func TestSoulripStaffDrainsManaFromPaladinClassTargets(t *testing.T) {
+	drain := spelldata.MustFind(1307288).FindEffect(dbcenums.E_POWER_DRAIN, 0, 0).Average()
+	if drain <= 0 {
+		t.Fatal("1307288 drains no mana, nothing to check")
+	}
+	gained := func(class proto.Class) (float64, int32) {
+		sim, character := itemWearerAgainst(t, proto.Class_ClassPaladin, equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: 278229}),
+			&proto.Target{Name: "target", Level: 60, UnitClass: class})
+		character.AutoAttacks.CancelAutoSwing(sim)
+		target := sim.Encounter.ActiveTargetUnits[0]
+		soulrip := character.GetSpell(core.ActionID{SpellID: 1307288})
+		if soulrip == nil {
+			t.Fatal("278229 registers no 1307288")
+		}
+		character.SpendMana(sim, character.CurrentMana(), character.NewManaMetrics(core.ActionID{OtherID: proto.OtherAction_OtherActionManaRegen}))
+		for range 20 {
+			soulrip.Cast(sim, target)
+		}
+		stepTo(t, sim, sim.CurrentTime+soulrip.TravelTime()+core.SpellBatchWindow)
+		metrics := soulrip.SpellMetrics[target.UnitIndex]
+		return character.CurrentMana(), metrics.Hits + metrics.Crits
+	}
+
+	paladin, landed := gained(proto.Class_ClassPaladin)
+	if landed == 0 {
+		t.Fatal("no 1307288 landed on the Paladin-class target")
+	}
+	if !core.WithinToleranceFloat64(paladin, drain*float64(landed), 1e-6) {
+		t.Errorf("the wearer gained %v mana from %v bolts on a Paladin-class target, want %v each", paladin, landed, drain)
+	}
+	if warrior, _ := gained(proto.Class_ClassWarrior); warrior != 0 {
+		t.Errorf("the wearer gained %v mana from bolts on a Warrior-class target, want none", warrior)
+	}
+}
+
 // Energetic Rod 18321 rolls 1302190 on each landed harmful spell at 1302190's procs per minute, priced on
 // the cast time of the landing spell's cast, a landing that deals no damage included. Each proc restores
 // 1302191's mana to the wearer.
