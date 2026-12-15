@@ -1,6 +1,6 @@
 import { usePortalContainer } from '@ui-kit/hooks/usePortalContainer';
 import clsx from 'clsx';
-import { forwardRef, type ReactNode, useCallback, useEffect, useReducer } from 'react';
+import { forwardRef, type ReactNode, useCallback, useEffect, useReducer, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { type ITooltip, Tooltip as ReactTooltip, type TooltipRefProps } from 'react-tooltip';
 
@@ -57,22 +57,33 @@ const TAP_CLOSE = { blur: true };
 
 type RenderTooltip = NonNullable<ITooltip['render']>;
 
-interface AnchorContentProps {
-	render: RenderTooltip;
-	anchor: Element | null;
-	content: ReactNode | null;
-}
+// react-tooltip sets it on an anchor as it opens, and no render reads it.
+const OWN_ATTRIBUTE = 'aria-describedby';
 
-/** The content `render` gives for an anchor, rendered again whenever any of the anchor's attributes changes. */
-const AnchorContent = ({ render, anchor, content }: AnchorContentProps) => {
-	const [, rerender] = useReducer((count: number) => count + 1, 0);
-	useEffect(() => {
-		if (!anchor) return;
-		const observer = new MutationObserver(rerender);
-		observer.observe(anchor, { attributes: true });
-		return () => observer.disconnect();
-	}, [anchor]);
-	return render({ content, activeAnchor: anchor });
+/** A function to call with each anchor a render reads: from then on, open or closed, a change to that anchor's attributes calls `onChange`. */
+const useAnchorWatch = (onChange: () => void) => {
+	const watched = useRef<{ anchor: Element; observer: MutationObserver } | null>(null);
+	useEffect(
+		() => () => {
+			watched.current?.observer.disconnect();
+			watched.current = null;
+		},
+		[],
+	);
+	return useCallback(
+		(anchor: Element | null) => {
+			if (watched.current?.anchor === anchor) return;
+			watched.current?.observer.disconnect();
+			watched.current = null;
+			if (!anchor) return;
+			const observer = new MutationObserver(records => {
+				if (records.some(record => record.attributeName !== OWN_ATTRIBUTE)) onChange();
+			});
+			observer.observe(anchor, { attributes: true });
+			watched.current = { anchor, observer };
+		},
+		[onChange],
+	);
 };
 
 /** Content is `children`, which react-tooltip does not render until the tooltip first opens — so a picker built inside one costs nothing until it is shown. */
@@ -120,10 +131,17 @@ export const Tooltip = forwardRef<TooltipRefProps, TooltipProps>(
 		const focusByScript = useFocusByScript(!!carriesLink && !touch);
 		const ignoresAnchor = useCallback((anchor: Element | null) => focusByScript() || inTooltip(anchor), [focusByScript, inTooltip]);
 		// react-tooltip renders again only for a new anchor or a changed data-tooltip-* attribute, and a row a virtual list
-		// recycles keeps its element and changes the rest in place, so the content follows the anchor's attributes itself.
+		// recycles keeps its element and changes the rest in place. A change to any attribute of the anchor makes a new
+		// function here, which react-tooltip calls.
+		const [anchorVersion, anchorChanged] = useReducer((count: number) => count + 1, 0);
+		const watchAnchor = useAnchorWatch(anchorChanged);
 		const renderFollowingAnchor = useCallback<RenderTooltip>(
-			args => (render?.(args) ? <AnchorContent render={render} anchor={args.activeAnchor} content={args.content} /> : null),
-			[render],
+			args => {
+				watchAnchor(args.activeAnchor);
+				return render?.(args);
+			},
+			// eslint-disable-next-line react-hooks/exhaustive-deps -- `anchorVersion` is the invalidation key, which makes the function new.
+			[render, watchAnchor, anchorVersion],
 		);
 		const tooltip = (
 			<ReactTooltip
