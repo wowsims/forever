@@ -32,13 +32,14 @@ func TestItemSpellTextsCompile(t *testing.T) {
 	t.Logf("%d spells the item database names, %d of whose texts do not compile", len(named), len(failed))
 }
 
-// An item tooltip's folded stats are what the item database adds to the item's own stats for its equip spells, so the
-// site leaves out the stat lines the game writes only in the spells' text. Reads the DBC inputs, so it skips without them.
+// An item tooltip's folded stats and folded mob type stats are what the item database adds to the item's stats and
+// mob type stats for its equip spells, so the site leaves out the stat lines the game writes only in the spells' text.
+// Reads the DBC inputs, so it skips without them.
 func TestItemTooltipFoldedStatsMatchTheItemDatabase(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()
 
-	folding := 0
+	folding, foldingMobTypes := 0, 0
 	for _, id := range slices.Sorted(maps.Keys(instance.Items)) {
 		parsed := &proto.UIItem{Id: int32(id), ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {Stats: map[int32]float64{}}}}
 		dbc.MergeItemEffectsForAllStates(parsed)
@@ -46,12 +47,23 @@ func TestItemTooltipFoldedStatsMatchTheItemDatabase(t *testing.T) {
 		if !maps.Equal(got, parsed.ScalingOptions[0].Stats) {
 			t.Errorf("item %d: the tooltip folds %v, the item database adds %v", id, got, parsed.ScalingOptions[0].Stats)
 		}
+		added := map[int32]map[int32]float64{}
+		for _, entry := range parsed.ScalingOptions[0].MobTypeStats {
+			added[int32(entry.MobTypes[0])] = entry.Stats
+		}
+		gotMobTypes := foldedEquipMobTypeStats(instance, int32(id))
+		if !maps.EqualFunc(gotMobTypes, added, maps.Equal) {
+			t.Errorf("item %d: the tooltip folds mob type stats %v, the item database adds %v", id, gotMobTypes, added)
+		}
 		if len(got) > 0 {
 			folding++
 		}
+		if len(gotMobTypes) > 0 {
+			foldingMobTypes++
+		}
 	}
-	if folding == 0 {
-		t.Fatal("no item folds an equip spell's stats, so this proves nothing")
+	if folding == 0 || foldingMobTypes == 0 {
+		t.Fatalf("%d items fold an equip spell's stats and %d its mob type stats, so this proves nothing", folding, foldingMobTypes)
 	}
 }
 
