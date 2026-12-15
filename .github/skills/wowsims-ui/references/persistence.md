@@ -29,8 +29,12 @@ back the character-stat recomputation until the load ends and then runs it once:
 5. If the link changes nothing, `env.location.setHash('')`. Otherwise the load offers the changed categories through
    `opts.linkImport` (`ui/sim/state/link_import_prompt.ts`), and `LinkImportDialog` asks the user. The answer applies
    the ticked categories, or nothing on cancel. Then it clears the hash and the offer. An offer is answered once.
+   In the browser, an empty hash leaves no bare `#` in the address and keeps the query string.
    `SimHostObject` runs `repairTargetInputs` after `applyDefaults` and after every `fromProto` that loads the encounter.
-   That covers the defaults, the saved settings, the answered link and the imports.
+   That covers the defaults, the saved settings, the answered link and the imports. `watchTargetDummies`
+   (`ui/features/encounter/model/target_dummies.ts`) is armed after the load. It runs its rule again on each player
+   change, each `healingSettings` change and each new target dummy count, so an import of the External settings alone
+   cannot leave a count the spec may not use.
 6. `opts.autosaveSubscribe(schedulePersist)`, last, so initialization does not re-store what it just loaded
 7. `opts.statWeightSettings.load()`, then `opts.statSweepSettings.load()`
 
@@ -61,6 +65,10 @@ shared key says so in a comment, since the shared form is easy to copy by accide
 build and apply `IndividualSimSettings`. `SimHostObject.toProto` / `fromProto` wrap them. The envelope covers more than
 the store: `IndividualSimSerializationContext` also carries the gear-optimizer settings and the EP reference-stat
 selections. There are no load-time migrations of older envelopes.
+
+A load of the UISettings category sets all three EP reference stats from the envelope. An unset one, or Strength (the
+enum's zero), clears the player's. So an import without a reference stat clears the one in use, and the restore after
+a link trial needs no snapshot of them.
 
 Category filtering is shared with link import through `SimSettingCategories`. `LINK_DEFAULT_CATEGORIES`
 (`sim_links.ts`) is every category except `UISettings`, so show-flags and language do not travel in a link.
