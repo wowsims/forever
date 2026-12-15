@@ -267,8 +267,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-Champion'sArcanum"
  value: {
-  dps: 775.91157
-  tps: 671.82979
+  dps: 774.671
+  tps: 670.95184
  }
 }
 dps_results: {
@@ -414,8 +414,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-DreadmistRaiment"
  value: {
-  dps: 709.73604
-  tps: 615.76096
+  dps: 708.83167
+  tps: 615.3015
   hps: 14.36889
  }
 }
@@ -695,8 +695,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-FieldMarshal'sRegalia"
  value: {
-  dps: 755.64547
-  tps: 656.53295
+  dps: 755.00612
+  tps: 655.87815
  }
 }
 dps_results: {
@@ -751,8 +751,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-FrozenHeartoftheMountain-249469"
  value: {
-  dps: 828.85682
-  tps: 720.38386
+  dps: 827.21636
+  tps: 718.46082
  }
 }
 dps_results: {
@@ -1193,8 +1193,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-RiderofthePlaguelands"
  value: {
-  dps: 740.15388
-  tps: 646.99376
+  dps: 741.01809
+  tps: 647.829
  }
 }
 dps_results: {
@@ -1529,8 +1529,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-TrappingsofVaultedSecrets"
  value: {
-  dps: 837.76872
-  tps: 725.95509
+  dps: 836.09167
+  tps: 724.23142
  }
 }
 dps_results: {
@@ -1564,8 +1564,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-Warlord'sRegalia"
  value: {
-  dps: 755.64547
-  tps: 656.53295
+  dps: 755.00612
+  tps: 655.87815
  }
 }
 dps_results: {
@@ -1627,8 +1627,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-Average-Default"
  value: {
-  dps: 830.87319
-  tps: 723.40765
+  dps: 830.689
+  tps: 723.20332
  }
 }
 dps_results: {

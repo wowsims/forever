@@ -954,8 +954,8 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-FrozenHeartoftheMountain-249469"
  value: {
-  dps: 877.59875
-  tps: 895.52781
+  dps: 877.2223
+  tps: 895.14306
   dtps: 5.61506
  }
 }
@@ -1266,9 +1266,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-InfernalLasso-219345"
  value: {
-  dps: 874.89037
-  tps: 893.42542
-  dtps: 6.28238
+  dps: 874.99152
+  tps: 893.49853
+  dtps: 6.19219
  }
 }
 dps_results: {
@@ -1522,9 +1522,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-MoonshadowStave-22458"
  value: {
-  dps: 859.00857
-  tps: 877.14736
-  dtps: 6.38662
+  dps: 859.81416
+  tps: 877.95296
+  dtps: 6.48892
  }
 }
 dps_results: {
@@ -2259,16 +2259,16 @@ dps_results: {
 dps_results: {
  key: "TestBalance-Average-Default"
  value: {
-  dps: 883.52972
-  tps: 901.47036
-  dtps: 6.55992
+  dps: 883.50873
+  tps: 901.4494
+  dtps: 6.56057
  }
 }
 dps_results: {
  key: "TestBalance-Settings-NightElf-default-Standard-default-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 5224.62866
-  tps: 5231.95443
+  dps: 5223.48515
+  tps: 5230.81091
  }
 }
 dps_results: {
@@ -2290,8 +2290,8 @@ dps_results: {
 dps_results: {
  key: "TestBalance-Settings-NightElf-default-Standard-default-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 4196.57877
-  tps: 4196.71765
+  dps: 4195.87439
+  tps: 4196.01328
  }
 }
 dps_results: {
@@ -2311,8 +2311,8 @@ dps_results: {
 dps_results: {
  key: "TestBalance-Settings-Tauren-default-Standard-default-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 5186.0946
-  tps: 5193.40537
+  dps: 5184.95108
+  tps: 5192.26185
  }
 }
 dps_results: {
@@ -2334,8 +2334,8 @@ dps_results: {
 dps_results: {
  key: "TestBalance-Settings-Tauren-default-Standard-default-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 4165.74876
-  tps: 4165.88765
+  dps: 4165.04438
+  tps: 4165.18327
  }
 }
 dps_results: {
@@ -2355,8 +2355,8 @@ dps_results: {
 dps_results: {
  key: "TestBalance-Settings-WindshaperSkyborne-default-Standard-default-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 5283.51106
-  tps: 5290.87019
+  dps: 5282.54088
+  tps: 5289.9
  }
 }
 dps_results: {
@@ -2378,8 +2378,8 @@ dps_results: {
 dps_results: {
  key: "TestBalance-Settings-WindshaperSkyborne-default-Standard-default-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 4254.93363
-  tps: 4255.07252
+  dps: 4253.84998
+  tps: 4253.98886
  }
 }
 dps_results: {

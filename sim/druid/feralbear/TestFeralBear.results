@@ -581,8 +581,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-DreadmistRaiment"
  value: {
-  dps: 441.97219
-  tps: 1563.68033
+  dps: 441.96614
+  tps: 1563.66732
   dtps: 408.44376
   hps: 143.69833
  }

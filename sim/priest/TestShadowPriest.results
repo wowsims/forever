@@ -237,10 +237,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-BloodvineGarb"
  value: {
-  dps: 920.71162
-  tps: 677.99424
-  dtps: 5.62933
-  hps: 107.81964
+  dps: 920.31328
+  tps: 677.80342
+  dtps: 5.49603
+  hps: 108.06333
  }
 }
 dps_results: {
@@ -1128,10 +1128,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-IronweaveBattlesuit"
  value: {
-  dps: 793.60021
-  tps: 594.30388
+  dps: 793.25796
+  tps: 594.05758
   dtps: 5.47588
-  hps: 88.19901
+  hps: 88.12764
  }
 }
 dps_results: {
@@ -1461,10 +1461,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-RiderofthePlaguelands"
  value: {
-  dps: 789.02734
-  tps: 585.30889
+  dps: 788.87781
+  tps: 585.20422
   dtps: 5.92911
-  hps: 90.10584
+  hps: 90.18722
  }
 }
 dps_results: {
@@ -2009,10 +2009,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-Average-Default"
  value: {
-  dps: 910.04429
-  tps: 671.29623
-  dtps: 5.73222
-  hps: 103.85497
+  dps: 909.99401
+  tps: 671.26032
+  dtps: 5.73726
+  hps: 103.84948
  }
 }
 dps_results: {

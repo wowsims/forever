@@ -2703,8 +2703,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheElements"
  value: {
-  dps: 485.11405
-  tps: 1630.94593
+  dps: 485.0992
+  tps: 1630.91386
   dtps: 434.92609
   hps: 43.985
  }

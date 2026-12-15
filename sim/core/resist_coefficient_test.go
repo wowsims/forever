@@ -38,7 +38,7 @@ func TestAverageResistIgnoresTargetLevel(t *testing.T) {
 	}
 }
 
-// Spell Piercing beyond the resistance takes 0.17% of a binary spell's miss off per point at any level, down to none.
+// Spell Piercing beyond the resistance takes 1/6% of a binary spell's miss off per point at any level, down to none.
 func TestBinaryHitChanceFromSpellPiercing(t *testing.T) {
 	for _, tc := range []struct {
 		name       string
@@ -50,11 +50,11 @@ func TestBinaryHitChanceFromSpellPiercing(t *testing.T) {
 	}{
 		{"no piercing", 0.17, 0, 0, 0, 0.83},
 		{"100 resistance", 0.17, 0, 100, 0, 0.83 * (1 - 100.0/(100+499))},
-		{"15 piercing, no resistance", 0.17, 15, 0, 0, 1 - (0.17 - 15*0.0017)},
-		{"15 piercing, 10 resistance", 0.17, 15, 10, 0, 1 - (0.17 - 5*0.0017)},
+		{"15 piercing, no resistance", 0.17, 15, 0, 0, 1 - (0.17 - 15.0/600)},
+		{"15 piercing, 10 resistance", 0.17, 15, 10, 0, 1 - (0.17 - 5.0/600)},
 		{"15 piercing, 25 resistance", 0.17, 15, 25, 0, 0.83 * (1 - 10.0/(10+499))},
 		{"150 piercing", 0.17, 150, 0, 0, 1},
-		{"15 piercing at a 6% base miss", 0.06, 15, 0, 0, 1 - (0.06 - 15*0.0017)},
+		{"15 piercing at a 6% base miss", 0.06, 15, 0, 0, 1 - (0.06 - 15.0/600)},
 		{"40 piercing at a 6% base miss", 0.06, 40, 0, 0, 1},
 		{"15 piercing on a spell that takes none", 0.17, 15, 0, SpellFlagNoSpellPiercing, 0.83},
 	} {

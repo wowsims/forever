@@ -1,9 +1,9 @@
 # EV-0301: Spell Piercing lowers the miss chance of binary spells
 
-- Claim: each point of Spell Piercing beyond the target's resistance takes 0.17% off a binary spell's miss at every
-  target level for mages, warlocks, priests and druids, the piercing under the 1% cut included, and piercing leaves the
-  miss of a spell that is not binary at the level-based miss less hit. Shamans' binary spells gain from piercing too,
-  at a slope the count cannot pin.
+- Claim: each point of Spell Piercing beyond the target's resistance takes 1/6% (0.167%) off a binary spell's miss at
+  every target level for mages, warlocks, priests and druids, the piercing under the 1% cut included, and piercing
+  leaves the miss of a spell that is not binary at the level-based miss less hit. Shamans' binary spells gain from
+  piercing too, at a slope the count cannot pin.
 - Sources: the casters' own damage events in the Warcraft Logs reports of Forever's raids (Onyxia's Lair, Hyjal Summit,
   Barrow Deeps; 439 reports). The scripts are `pen_fit.py` and `fit_models.py` in `requests/forever-raid-mage-hit-1214`
   in the log parser's folder.
@@ -135,7 +135,8 @@ Druids' binary rolls are Hurricane's.
 - Mages' and warlocks' binary rolls together (priests' Shadow Word: Death adds few under the base), 77,570 from 4,173
   casters at every base, fit 0.165 [0.160, 0.177]. 1/6 fits 6 log-likelihood better than 0.17 here, and the raid boss
   slope of §Count of the 2026-11-20 to 2026-12-14 reports leaves 1/6 just outside. Rolls 0.6% or less from no miss
-  under 1/6 miss 12 times of 5,297, against 14.7 with 0.17 and 16.9 with 1/6.
+  under 1/6 miss 12 times of 5,297, against 14.7 with 0.17 and 16.9 with 1/6. The two differ by 0.05% of miss at 15
+  piercing, and the sim takes 1/6.
 - The 1% cut: up to 5 points of piercing beyond the resistance give a level 60 caster under 1% bonus damage. Binary
   spells at 1 to 5 piercing miss 769 times, against 872 with no extra hit and 780 with 0.17% per point. No extra hit
   below 6 piercing fits 17 log-likelihood worse than none cut off.
@@ -147,9 +148,9 @@ Druids' binary rolls are Hurricane's.
   about half the level-based miss less hit already at zero piercing. With the 0.45 offset, no extra hit from piercing
   fits 19 log-likelihood worse than the best slope over the 30,517 binary rolls on the bases 3% to 6%, but the slope
   moves with the offset and the filters and is not pinned.
-- Binary item procs: only the Ignition proc (1300782) has rolls enough, 2,656 from casters with piercing on most of them.
-  It misses 30 times, against 32.2 with no extra hit and 29.5 with 0.17% per point, which tells the two apart by less
-  than its noise.
+- Binary item procs: only the Ignition proc (1300782) has rolls enough, 2,656 from casters with piercing on most of
+  them. It misses 30 times, against 32.2 with no extra hit and 29.5 with 0.17% per point, which tells the two apart by
+  less than its noise.
 - Piercing within a resistance: Ras Frostwhisper resists 36.9% of single-effect frost damage, about 290 resistance.
   Mages' binary frost spells at 10 piercing or more miss him 20 times of 8,026, against 17.9 with the piercing taken
   off the resistance only and 3.6 with 0.17% of miss off per point as well.

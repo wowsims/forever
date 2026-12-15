@@ -377,8 +377,8 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-DeathmistRaiment"
  value: {
-  dps: 908.11602
-  tps: 731.23006
+  dps: 907.63624
+  tps: 730.74594
   dtps: 10.22385
   hps: 9.79028
  }
@@ -1155,8 +1155,8 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-Magister'sRegalia"
  value: {
-  dps: 846.87162
-  tps: 679.85796
+  dps: 845.80216
+  tps: 678.7828
   dtps: 9.73023
  }
 }

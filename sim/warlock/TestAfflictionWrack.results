@@ -2028,10 +2028,10 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-Average-Default"
  value: {
-  dps: 1020.68379
-  tps: 836.21808
+  dps: 1020.681
+  tps: 836.21576
   dtps: 9.65992
-  hps: 80.09318
+  hps: 80.08938
  }
 }
 dps_results: {
