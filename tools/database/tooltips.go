@@ -133,12 +133,6 @@ func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents
 		return err
 	}
 	items, sets := itemTooltips(instance, itemIDs, every, setPieces)
-	// A set can list a piece the item database does not hold, whose name the set's tooltip needs.
-	for _, set := range sets {
-		for _, id := range set.Pieces {
-			other(id)
-		}
-	}
 	enchants, err := enchantNames(helper, databases)
 	if err != nil {
 		return err
@@ -146,6 +140,14 @@ func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents
 	for _, id := range otherIDs {
 		if item, ok := every[id]; ok {
 			items[id] = item
+		}
+	}
+	// The site always holds the first database only, so a listed piece outside it needs its name here.
+	for _, set := range sets {
+		for _, id := range set.Pieces {
+			if !slices.ContainsFunc(databases[0].Items, func(item *proto.UIItem) bool { return item.Id == id }) {
+				items[id] = every[id]
+			}
 		}
 	}
 	talents := map[int64]tooltip.Talent{}
