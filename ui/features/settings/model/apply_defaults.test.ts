@@ -86,19 +86,14 @@ describe('the EP reference stats', () => {
 		expect(player.getRefStat('dpsRefStat')).toBe(Stat.StatSpellDamage);
 	});
 
-	it("take a healer spec's own DPS one where its defaults.siml names none, and the file's over it", () => {
-		// As Holy paladin and Restoration druid and shaman set it.
-		const healer = { dpsRefStat: Stat.StatSpellDamage, defaults: {} } as unknown as IndividualSimUIConfig<any>;
-		const withFile = { ...healer, defaults: { settings: IndividualSimSettings.create({ dpsRefStat: Stat.StatAgility }) } } as IndividualSimUIConfig<any>;
-
-		expect(defaultRefStats(healer).dpsRefStat).toBe(Stat.StatSpellDamage);
-		expect(defaultRefStats(withFile).dpsRefStat).toBe(Stat.StatAgility);
-	});
-
-	it("take Strength from a defaults envelope that flags it, over the spec's own", () => {
-		const settings = IndividualSimSettings.create({ dpsRefStat: Stat.StatStrength, hasDpsRefStat: true });
+	// A healer's own DPS one, as Holy paladin and Restoration druid and shaman set it, under a defaults envelope.
+	it.each([
+		['no defaults envelope', undefined, Stat.StatSpellDamage],
+		['an envelope that names Agility', IndividualSimSettings.create({ dpsRefStat: Stat.StatAgility }), Stat.StatAgility],
+		['an envelope that flags Strength', IndividualSimSettings.create({ dpsRefStat: Stat.StatStrength, hasDpsRefStat: true }), Stat.StatStrength],
+	])("take a healer spec's own DPS one under %s, and the envelope's over it", (_name, settings, dpsRefStat) => {
 		const config = { dpsRefStat: Stat.StatSpellDamage, defaults: { settings } } as unknown as IndividualSimUIConfig<any>;
 
-		expect(defaultRefStats(config).dpsRefStat).toBe(Stat.StatStrength);
+		expect(defaultRefStats(config).dpsRefStat).toBe(dpsRefStat);
 	});
 });

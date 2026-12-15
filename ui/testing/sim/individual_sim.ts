@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { defaultRefStats } from '@features/settings/model/apply_defaults';
 import { APLRotation } from '@generated/proto/apl';
-import { Spec, type Stat } from '@generated/proto/common';
+import { Spec } from '@generated/proto/common';
 import { UIDatabase } from '@generated/proto/ui';
 import { Player, type PlayerConfig, registerSpecConfig } from '@sim/player/player';
 import { PlayerSpecs } from '@sim/player/specs';
@@ -45,9 +45,8 @@ export const makeIndividualSim = async ({ spec = Spec.SpecDpsWarrior, config = B
 	await sim.waitForInit();
 	const player = new Player(PlayerSpecs.fromProto(spec), sim);
 	sim.raid.setPlayer(0, player);
-	// A config with no `defaults`, as most tests pass, has only its tank ref stat to fall back to.
-	const refStats =
-		'defaults' in config ? defaultRefStats(config as IndividualSimUIConfig<any>) : { tankRefStat: (config as { tankRefStat?: Stat }).tankRefStat };
+	// Most tests pass a config with no `defaults`, which the host's config always has.
+	const refStats = defaultRefStats({ defaults: {}, ...config } as IndividualSimUIConfig<any>);
 	const ctx: IndividualSimSerializationContext = { sim, player, defaultEpWeights: new Stats(), defaultRefStats: refStats };
 	const host: IndividualSimHost<any> & IndividualSettingsHost = Object.assign(
 		fakeHost({

@@ -317,19 +317,16 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 		// A gear planner hides the encounter settings, so the default target applied by `applyDefaults`
 		// stays whatever the saved settings or the link carried: stats and the gear optimizer always
 		// have a full environment to build.
-		if (!this.simDisabled) {
-			applyIndividualSimSettings(this.serializationContext(), settings, includeCategories);
-			// A saved or imported encounter can hold target inputs its preset target no longer has.
-			if (!includeCategories?.length || includeCategories.includes(SimSettingCategories.Encounter)) repairTargetInputs(this.sim.encounter);
-			// The External settings carry the dummy count, which can come from a spec that may use dummies.
-			if (!includeCategories?.length || includeCategories.includes(SimSettingCategories.External)) applyTargetDummies(this.player, this.sim);
-			return;
-		}
 		const categories = (includeCategories?.length ? includeCategories : ALL_SETTING_CATEGORIES).filter(
-			category => category !== SimSettingCategories.Encounter,
+			category => !this.simDisabled || category !== SimSettingCategories.Encounter,
 		);
-		// An import of the encounter alone loads nothing, where the empty list it leaves would read as every category.
-		if (categories.length) applyIndividualSimSettings(this.serializationContext(), settings, categories);
+		// A gear planner's import of the encounter alone loads nothing, where the empty list it leaves would read as every
+		// category.
+		if (!categories.length) return;
+		applyIndividualSimSettings(this.serializationContext(), settings, categories);
+		// A saved or imported encounter can hold target inputs its preset target no longer has.
+		if (categories.includes(SimSettingCategories.Encounter)) repairTargetInputs(this.sim.encounter);
+		// The External settings carry the dummy count, which can come from a spec that may use dummies.
 		if (categories.includes(SimSettingCategories.External)) applyTargetDummies(this.player, this.sim);
 	}
 

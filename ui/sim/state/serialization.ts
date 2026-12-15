@@ -23,11 +23,12 @@ export interface IndividualSimSerializationContext {
 }
 
 export const REF_STAT_KINDS = ['dpsRefStat', 'healRefStat', 'tankRefStat'] as const;
-export type RefStats = Partial<Record<(typeof REF_STAT_KINDS)[number], Stat>>;
+export type RefStatKind = (typeof REF_STAT_KINDS)[number];
+export type RefStats = Partial<Record<RefStatKind, Stat>>;
 const REF_STAT_SET = { dpsRefStat: 'hasDpsRefStat', healRefStat: 'hasHealRefStat', tankRefStat: 'hasTankRefStat' } as const;
 
 // The ref stat an envelope holds, if any. Without its `has` flag Strength, the enum's zero, reads as none.
-export const envelopeRefStat = (settings: IndividualSimSettings, kind: (typeof REF_STAT_KINDS)[number]): Stat | undefined =>
+export const envelopeRefStat = (settings: IndividualSimSettings, kind: RefStatKind): Stat | undefined =>
 	settings[REF_STAT_SET[kind]] ? settings[kind] : settings[kind] || undefined;
 
 export function individualSimSettingsToProto(ctx: IndividualSimSerializationContext, exportCategories?: Array<SimSettingCategories>): IndividualSimSettings {

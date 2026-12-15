@@ -67,40 +67,35 @@ it("keeps a Protection warrior's default tank ref stat under a UI settings link 
 	expect(player.getRefStat('tankRefStat')).toBe(Stat.StatStamina);
 });
 
-// Saved settings and links go through JSON and binary, so each round trip takes both.
-const roundTrips = (settings: IndividualSimSettings) => [
-	IndividualSimSettings.fromJsonString(IndividualSimSettings.toJsonString(settings)),
-	IndividualSimSettings.fromBinary(IndividualSimSettings.toBinary(settings)),
-];
+type Page = Awaited<ReturnType<typeof makeIndividualSim>>;
+
+// Loads `settings` over a `stale` tank ref stat through JSON and through binary, as saved settings and links travel.
+const expectTankRefStatLoads = ({ player, host }: Page, settings: IndividualSimSettings, stale: Stat, loaded: Stat) => {
+	for (const decoded of [
+		IndividualSimSettings.fromJsonString(IndividualSimSettings.toJsonString(settings)),
+		IndividualSimSettings.fromBinary(IndividualSimSettings.toBinary(settings)),
+	]) {
+		player.setRefStat('tankRefStat', stale);
+		host.fromProto(decoded);
+		expect(player.getRefStat('tankRefStat')).toBe(loaded);
+	}
+};
 
 it("keeps a Protection warrior's Strength tank ref stat through a save and a load", async () => {
-	const { player, host } = await makeIndividualSim({ spec: protectionWarrior.spec, config: protectionWarrior });
-	player.setRefStat('tankRefStat', Stat.StatStrength);
-	const saved = host.toProto();
+	const page = await makeIndividualSim({ spec: protectionWarrior.spec, config: protectionWarrior });
+	page.player.setRefStat('tankRefStat', Stat.StatStrength);
 
-	for (const settings of roundTrips(saved)) {
-		player.setRefStat('tankRefStat', Stat.StatStamina);
-		host.fromProto(settings);
-		expect(player.getRefStat('tankRefStat')).toBe(Stat.StatStrength);
-	}
+	expectTankRefStatLoads(page, page.host.toProto(), Stat.StatStamina, Stat.StatStrength);
 });
 
 it('loads an envelope without has flags: no ref stat takes the default, any other stat stays', async () => {
-	const { player, host } = await makeIndividualSim({ spec: protectionWarrior.spec, config: protectionWarrior });
-	const old = IndividualSimSettings.clone(host.toProto());
+	const page = await makeIndividualSim({ spec: protectionWarrior.spec, config: protectionWarrior });
+	const old = IndividualSimSettings.clone(page.host.toProto());
 	old.hasDpsRefStat = old.hasHealRefStat = old.hasTankRefStat = false;
 
 	old.tankRefStat = 0;
-	for (const settings of roundTrips(old)) {
-		player.setRefStat('tankRefStat', Stat.StatAgility);
-		host.fromProto(settings);
-		expect(player.getRefStat('tankRefStat')).toBe(Stat.StatStamina);
-	}
+	expectTankRefStatLoads(page, old, Stat.StatAgility, Stat.StatStamina);
 
 	old.tankRefStat = Stat.StatArmor;
-	for (const settings of roundTrips(old)) {
-		player.setRefStat('tankRefStat', Stat.StatStamina);
-		host.fromProto(settings);
-		expect(player.getRefStat('tankRefStat')).toBe(Stat.StatArmor);
-	}
+	expectTankRefStatLoads(page, old, Stat.StatStamina, Stat.StatArmor);
 });

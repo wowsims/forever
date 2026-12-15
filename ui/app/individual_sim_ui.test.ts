@@ -85,9 +85,13 @@ describe('a gear planner', () => {
 describe('a page that sims', () => {
 	const page = hostFor(false);
 
-	it.each([undefined, [], [SimSettingCategories.Encounter]])('hands the categories %j on as they are', categories => {
+	it.each([
+		[undefined, ALL],
+		[[], ALL],
+		[[SimSettingCategories.Encounter], [SimSettingCategories.Encounter]],
+	])('loads, from the categories %j, %j', (categories, loaded) => {
 		page.fromProto(settings, categories);
-		expect(apply).toHaveBeenCalledWith(context, settings, categories);
+		expect(apply).toHaveBeenCalledWith(context, settings, loaded);
 		expect(repair).toHaveBeenCalledExactlyOnceWith(encounter);
 	});
 

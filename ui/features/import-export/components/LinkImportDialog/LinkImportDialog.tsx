@@ -6,15 +6,13 @@ import { Dialog } from '@ui-kit/Dialog';
 import { useRef, useState, useSyncExternalStore } from 'react';
 
 import { CATEGORY_OPTIONS } from '../../exporters/categories';
-import { CategoryPickerGrid, type CategoryPickerOption } from '../CategoryPickerGrid';
+import { CategoryPickerGrid } from '../CategoryPickerGrid';
 
 export interface LinkImportDialogProps {
 	prompt: LinkImportPrompt;
 }
 
 type Categories = PendingLinkImport['categories'];
-
-const optionsOf = (categories: Categories): CategoryPickerOption[] => CATEGORY_OPTIONS.filter(option => categories.includes(option.category));
 
 /** Asks which of the categories a held sim link would change to import. Closing it in any way cancels the link. */
 export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
@@ -35,9 +33,8 @@ export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
 
 	// The answered offer's list stays while the dialog fades out.
 	const categories = pending?.categories ?? ticks.categories;
-	const options = optionsOf(categories);
-	// Import applies only the categories that have a checkbox.
-	const ticked = categories.filter(category => selected.has(category) && options.some(option => option.category === category));
+	const options = CATEGORY_OPTIONS.filter(option => categories.includes(option.category));
+	const ticked = categories.filter(category => selected.has(category));
 	const toggle = (category: SimSettingCategories, on: boolean) => {
 		const next = new Set(selected);
 		if (on) next.add(category);
