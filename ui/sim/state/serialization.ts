@@ -24,6 +24,11 @@ export interface IndividualSimSerializationContext {
 
 export const REF_STAT_KINDS = ['dpsRefStat', 'healRefStat', 'tankRefStat'] as const;
 export type RefStats = Partial<Record<(typeof REF_STAT_KINDS)[number], Stat>>;
+const REF_STAT_SET = { dpsRefStat: 'hasDpsRefStat', healRefStat: 'hasHealRefStat', tankRefStat: 'hasTankRefStat' } as const;
+
+// The ref stat an envelope holds, if any. Without its `has` flag Strength, the enum's zero, reads as none.
+export const envelopeRefStat = (settings: IndividualSimSettings, kind: (typeof REF_STAT_KINDS)[number]): Stat | undefined =>
+	settings[REF_STAT_SET[kind]] ? settings[kind] : settings[kind] || undefined;
 
 export function individualSimSettingsToProto(ctx: IndividualSimSerializationContext, exportCategories?: Array<SimSettingCategories>): IndividualSimSettings {
 	const exportCategory = (cat: SimSettingCategories) => !exportCategories || exportCategories.length == 0 || exportCategories.includes(cat);
@@ -60,6 +65,9 @@ export function individualSimSettingsToProto(ctx: IndividualSimSerializationCont
 			dpsRefStat: ctx.player.getRefStat('dpsRefStat'),
 			healRefStat: ctx.player.getRefStat('healRefStat'),
 			tankRefStat: ctx.player.getRefStat('tankRefStat'),
+			hasDpsRefStat: ctx.player.getRefStat('dpsRefStat') !== undefined,
+			hasHealRefStat: ctx.player.getRefStat('healRefStat') !== undefined,
+			hasTankRefStat: ctx.player.getRefStat('tankRefStat') !== undefined,
 			reforgeSettings: ctx.reforgeSettings?.toProto(),
 		});
 	}
@@ -136,9 +144,8 @@ export function applyIndividualSimSettings(
 				ctx.reforgeSettings.fromProto(settings.reforgeSettings);
 			}
 
-			// Strength, the enum's zero, reads as no ref stat, so an envelope without one loads the spec's default.
 			for (const kind of REF_STAT_KINDS) {
-				ctx.player.setRefStat(kind, settings[kind] || ctx.defaultRefStats[kind]);
+				ctx.player.setRefStat(kind, envelopeRefStat(settings, kind) ?? ctx.defaultRefStats[kind]);
 			}
 
 			if (settings.settings) {

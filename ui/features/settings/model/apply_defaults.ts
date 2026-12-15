@@ -8,7 +8,7 @@ import type { StatWeightActionSettings } from '@sim/settings/stat_weight_setting
 import type { IndividualSimHost } from '@sim/sim_host';
 import type { IndividualSimUIConfig } from '@sim/spec_config';
 import { batch } from '@sim/state/batch';
-import { REF_STAT_KINDS, type RefStats } from '@sim/state/serialization';
+import { envelopeRefStat, REF_STAT_KINDS, type RefStats } from '@sim/state/serialization';
 
 import { applyBuild } from './apply_build';
 
@@ -62,11 +62,14 @@ export function applyEmptyAplRotation<SpecType extends Spec>(player: Player<Spec
  * The EP reference stats a page starts with: those its defaults.siml names, else the spec's DPS and tank ones. Without
  * a tank one the EP dialog reads StatArmor.
  */
-export const defaultRefStats = (config: IndividualSimUIConfig<any>): RefStats => ({
-	dpsRefStat: config.defaults.settings?.dpsRefStat || config.dpsRefStat,
-	healRefStat: config.defaults.settings?.healRefStat || undefined,
-	tankRefStat: config.defaults.settings?.tankRefStat || config.tankRefStat,
-});
+export const defaultRefStats = (config: IndividualSimUIConfig<any>): RefStats => {
+	const file = config.defaults.settings;
+	return {
+		dpsRefStat: (file && envelopeRefStat(file, 'dpsRefStat')) ?? config.dpsRefStat,
+		healRefStat: file && envelopeRefStat(file, 'healRefStat'),
+		tankRefStat: (file && envelopeRefStat(file, 'tankRefStat')) ?? config.tankRefStat,
+	};
+};
 
 // `host` rather than its parts: this runs from the persistence load queued on the first
 // `waitForInit()`, by which time the constructor has set `reforger`. Capturing `reforger` up front
