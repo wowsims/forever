@@ -73,7 +73,7 @@ encounter:
       parry_haste,
       can_crush)
   area_types forest_grassland, mountainous
-  zone_id 16597
+  zone_id 16597 // Hyjal Summit
 
 apl:
   var ${Single Target} = number_targets == 1

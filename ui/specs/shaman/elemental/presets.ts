@@ -20,8 +20,8 @@ export const PreRaidBudgetGear = PresetUtils.makePresetGear('Pre-Raid Budget', P
 
 export const DefaultBuild = PresetUtils.makePresetBuildFromSiml('Default', Spec.SpecElementalShaman, DefaultsJson, { gear: Phase1BisGear });
 
-// Measured on the earlier Testing gear with the Shamanistic Focus talents over a three minute fight. Hit is its value
-// below the 17% cap.
+// Measured on the earlier Testing gear with the talents 5500331023001351-05500001-053 over a three minute fight. Hit
+// is its value below the 17% cap.
 export const DefaultEpWeights = PresetUtils.makePresetEpWeights(
 	'Default',
 	Stats.fromMap({
