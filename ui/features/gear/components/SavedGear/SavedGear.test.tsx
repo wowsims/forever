@@ -1,4 +1,4 @@
-import { addUnequippedBulkItems } from '@features/bulk/model/gear/items';
+import { moveBulkItemsForGearChange } from '@features/bulk/model/gear/items';
 import { EquipmentSpec, ItemSpec } from '@generated/proto/common';
 import { SavedGearSet } from '@generated/proto/ui';
 import { Stats } from '@sim/proto/stats';
@@ -41,7 +41,7 @@ const STRINGS = vi.hoisted(
 			'common.name': 'Name',
 		}) as Record<string, string>,
 );
-vi.mock('@features/bulk/model/gear/items', () => ({ addUnequippedBulkItems: vi.fn() }));
+vi.mock('@features/bulk/model/gear/items', () => ({ moveBulkItemsForGearChange: vi.fn() }));
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => STRINGS[key] ?? key } }));
 
 const trackEvent = vi.hoisted(() => vi.fn());
@@ -116,7 +116,7 @@ const chips = (section: 'presets' | 'custom') => [
 const chipNamed = (name: string) => [...document.querySelectorAll('[data-testid="saved-data-set-chip"]')].find(chip => chip.textContent?.startsWith(name))!;
 const stored = () => JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? 'null');
 beforeEach(setup);
-beforeEach(() => vi.mocked(addUnequippedBulkItems).mockClear());
+beforeEach(() => vi.mocked(moveBulkItemsForGearChange).mockClear());
 
 describe('SavedGear', () => {
 	describe('saving', () => {
@@ -145,7 +145,7 @@ describe('SavedGear', () => {
 			expect(player.setBonusStats).toHaveBeenCalledTimes(1);
 			expect(player.getGear().asSpec().items[0]!.id).toBe(4);
 			// The pieces a saved set takes off join the batch.
-			expect(addUnequippedBulkItems).toHaveBeenCalledWith(player, worn, player.getGear());
+			expect(moveBulkItemsForGearChange).toHaveBeenCalledWith(player, worn, player.getGear());
 			expect(trackEvent).toHaveBeenCalledWith({ action: 'settings', category: 'load', label: 'Gear Set' });
 		});
 
@@ -182,7 +182,7 @@ describe('SavedGear', () => {
 			fireEvent.click(chipNamed('On').querySelector('[data-testid="saved-data-set-name"]')!);
 			expect(onLoad).toHaveBeenCalledWith(player);
 			// A preset's pieces are not the user's, so the ones it takes off stay out of the batch.
-			expect(addUnequippedBulkItems).not.toHaveBeenCalled();
+			expect(moveBulkItemsForGearChange).not.toHaveBeenCalled();
 		});
 	});
 });

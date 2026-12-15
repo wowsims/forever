@@ -1,9 +1,11 @@
 import { loadRotation } from '@features/apl/components/SavedRotation/utils';
+import { seedBulkPickerGroups } from '@features/bulk/model/gear/items';
 import { loadGearSet } from '@features/gear/components/SavedGear/utils';
 import { APLRotation } from '@generated/proto/apl';
 import { Class, Encounter, EquipmentSpec, ItemSlot, ItemSpec, ItemType, Spec, Target } from '@generated/proto/common';
 import { SavedEncounter, SavedGearSet, SavedRotation, SavedTalents, UIDatabase, UIItem } from '@generated/proto/ui';
 import { fromJsonStringLenient } from '@sim/proto/lenient_json';
+import { seedBulkSettings } from '@sim/settings/bulk_settings';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -24,6 +26,8 @@ beforeAll(() => serveDatabase(UIDatabase.create({ items: [RING] })));
 describe('an imported entry naming what this database does not have', () => {
 	it('loads gear without the unknown item, as a stale saved set does', async () => {
 		const { host, player } = await makeIndividualSim();
+		seedBulkSettings(player);
+		seedBulkPickerGroups(player);
 		const data = gearOf(RING_ID, UNKNOWN_ID);
 
 		expect(() => SAVED_DATA_TYPE_RULES.gear.check!(data, host)).not.toThrow();

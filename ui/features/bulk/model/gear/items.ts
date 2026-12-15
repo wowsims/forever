@@ -83,24 +83,44 @@ export const addBulkItems = (player: Player<any>, items: ItemSpec[], silent = fa
 
 export const addBulkItem = (player: Player<any>, item: ItemSpec) => addBulkItems(player, [item]);
 
+// Two copies of an item, whatever their enchants. Another random suffix makes it another item.
+const wornItemKey = ({ id, randomSuffix }: ItemSpec) => `${id}:${randomSuffix}`;
+
 /**
- * Adds to the batch each item `previous` wears that `next` does not, a copy for every copy `next` lacks.
+ * Moves items between the worn gear and the batch for a gear change from `previous` to `next`: each copy `next`
+ * takes off joins the batch, and each copy it puts on leaves the batch.
  *
  * A worn item is in every candidate without a batch entry of its own, so a gear change that takes it off would
  * leave it out of the next run. Call this after the change, once the groups show the new gear.
+ *
+ * A dual-wield one-hander keeps its batch entry while worn, as the entry is a second copy for the other hand. Putting
+ * one on therefore takes its entry out here, or taking it off and putting it back on would list the one copy twice.
  */
-export const addUnequippedBulkItems = (player: Player<any>, previous: Gear, next: Gear) => {
-	const worn = new Map<number, number>();
-	next.getEquippedItems().forEach(item => {
-		if (item) worn.set(item.id, (worn.get(item.id) ?? 0) + 1);
+export const moveBulkItemsForGearChange = (player: Player<any>, previous: Gear, next: Gear) => {
+	const copies = (gear: Gear) => {
+		const worn = new Map<string, ItemSpec[]>();
+		gear.getEquippedItems().forEach(item => {
+			if (!item) return;
+			const spec = item.asSpec();
+			const key = wornItemKey(spec);
+			worn.set(key, [...(worn.get(key) ?? []), spec]);
+		});
+		return worn;
+	};
+	const before = copies(previous);
+	const after = copies(next);
+
+	after.forEach((specs, key) => {
+		specs.slice(before.get(key)?.length ?? 0).forEach(spec => {
+			const items = bulkState(player).items;
+			const exact = items.findIndex(entry => !!entry && ItemSpec.equals(entry, spec));
+			const idx = exact >= 0 ? exact : items.findIndex(entry => !!entry && wornItemKey(entry) === key);
+			if (idx >= 0) removeBulkItemByIndex(player, idx, true);
+		});
 	});
+
 	const unequipped: ItemSpec[] = [];
-	previous.getEquippedItems().forEach(item => {
-		if (!item) return;
-		const left = worn.get(item.id) ?? 0;
-		if (left > 0) worn.set(item.id, left - 1);
-		else unequipped.push(item.asSpec());
-	});
+	before.forEach((specs, key) => unequipped.push(...specs.slice(after.get(key)?.length ?? 0)));
 	if (unequipped.length) addBulkItems(player, unequipped, true);
 };
 
