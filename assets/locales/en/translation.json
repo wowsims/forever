@@ -877,6 +877,10 @@
 				"label": "Thorns Spell Power",
 				"tooltip": "The Nature spell power of the druid providing Thorns. Each hit you take deals Thorns' base damage plus 6% of this."
 			},
+			"weaves_made": {
+				"label": "Weaves Made (%)",
+				"tooltip": "Percent of the weave windows you take. At each Auto Shot the weave rotations roll whether you walk in for a melee swing; on a miss you stay at range until the next Auto Shot."
+			},
 			"pet_uptime": {
 				"label": "Pet Uptime (%)",
 				"tooltip": "Percent of the fight duration for which your pet will be alive."
@@ -2333,6 +2337,10 @@
 				"druid_excess_energy": {
 					"label": "Excess Energy",
 					"tooltip": "Your current Energy minus what you need to keep for your upcoming Rip and Rake refreshes, after counting the Energy you will regenerate before each one. Spend on a builder only while it covers the builder's cost."
+				},
+				"hunter_weave_window": {
+					"label": "Weave Window",
+					"tooltip": "<b>True</b> if you take the weave window your last Auto Shot opened. It is rolled once per Auto Shot against your Weaves Made setting and holds until the next Auto Shot."
 				},
 				"hunter_active_hawks": {
 					"label": "Active Hawks",
