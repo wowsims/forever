@@ -4,21 +4,24 @@ import { SavedTalents } from '@generated/proto/ui';
 import { Stats } from '@sim/proto/stats';
 
 import DefaultsJson from './defaults.siml';
-import BudgetGearJson from './gear_sets/budget.gear.siml';
+import PreRaidGearJson from './gear_sets/pre_raid.gear.siml';
+import PreRaidBudgetGearJson from './gear_sets/pre_raid_budget.gear.siml';
 
 // The spec's defaults, from defaults.siml.
 export const Defaults = PresetUtils.specDefaultsFromSettings(Spec.SpecElementalShaman, DefaultsJson);
 
 export const ROTATION_PRESET_DEFAULT = PresetUtils.makePresetAPLRotation('Default', DefaultsJson.player.rotation);
 
-export const DefaultGear = PresetUtils.makePresetGear('Default', DefaultsJson.player.equipment);
+export const Phase1BisGear = PresetUtils.makePresetGear('Phase 1 BiS', DefaultsJson.player.equipment);
 
-export const BudgetGear = PresetUtils.makePresetGear('Budget', BudgetGearJson);
+export const PreRaidGear = PresetUtils.makePresetGear('Pre-Raid BiS', PreRaidGearJson);
 
-export const DefaultBuild = PresetUtils.makePresetBuildFromSiml('Default', Spec.SpecElementalShaman, DefaultsJson, { gear: DefaultGear });
+export const PreRaidBudgetGear = PresetUtils.makePresetGear('Pre-Raid Budget', PreRaidBudgetGearJson);
 
-// Measured on the earlier Testing gear with the Standard talents over a three minute fight. Hit is its value below the
-// 17% cap.
+export const DefaultBuild = PresetUtils.makePresetBuildFromSiml('Default', Spec.SpecElementalShaman, DefaultsJson, { gear: Phase1BisGear });
+
+// Measured on the earlier Testing gear with the talents 5500331023001351-05500001-053 over a three minute fight. Hit
+// is its value below the 17% cap.
 export const DefaultEpWeights = PresetUtils.makePresetEpWeights(
 	'Default',
 	Stats.fromMap({
@@ -35,6 +38,9 @@ export const DefaultEpWeights = PresetUtils.makePresetEpWeights(
 	}),
 );
 
-export const StandardTalents = PresetUtils.makePresetTalents('Standard', Defaults.talents);
+export const ManaTideTalents = PresetUtils.makePresetTalents('Mana Tide', Defaults.talents);
 
-export const ManaTideTalents = PresetUtils.makePresetTalents('Mana Tide', SavedTalents.create({ talentsString: '5500331013001351-04-053150001001' }));
+export const ShamanisticFocusTalents = PresetUtils.makePresetTalents(
+	'Shamanistic Focus',
+	SavedTalents.create({ talentsString: '4500331023101351-05500001-053' }),
+);
