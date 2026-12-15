@@ -11,6 +11,7 @@
 - Date: 2026-12-09 to 2026-12-11
 - Pull request: #1536
 - Later count: Hexcalibur, §Count of the 2026-11-24 to 2026-12-14 reports
+- Later count: Eskhandar's Right Claw, §Count of the 2026-12-11 to 2026-12-14 reports
 
 ## Method
 
@@ -115,21 +116,27 @@ x2DkFG3b6aQwnZtM; xPzyNFp23L97cGrt.
 
 ## Eskhandar's Right Claw (18203)
 
+- Count: §Count of the 2026-12-11 to 2026-12-14 reports
 - Proc: weapon proc 22640 (Eskhandar's Rage)
 - Rate: 1.5 PPM, observed
 
-236 procs on 6,381 rolling hits, 4 wearers, 4 runs: all hits 1.48 [1.22, 1.69] (under 5 wearers: the interval is about
-the per-wearer range). Observed: 4 wearers. One-hand white 1.54 [0.96, 1.98] (under 5 wearers: the interval is about the
-per-wearer range), 48 procs on 1,249 lone units, 3 wearers. Dual-wield white 0.32 no interval, 1 proc on 126 lone units,
-1 wearer. Specials 1.58 [1.45, 1.84] (under 5 wearers: the interval is about the per-wearer range), 43 procs on 1,086
-lone units, 4 wearers. Direct: window [-17, 100] ms, median 0 ms. Reports of 2026-12-11.
+433 procs on 11,366 rolling hits, 6 wearers, 9 runs: all hits 1.52 [1.38, 1.73]. Observed: the interval reaches 13.7%
+above the read, and a measured rate allows 10%. The per-hit interval is [1.39, 1.67] and the wearers' bootstrap is
+[1.38, 1.73]. The wearers' own rates read from 1.24 to 2.09. One-hand white 1.55 [1.17, 1.99], 53 procs on 1,372 lone
+units, 4 wearers. Dual-wield white 1.32 [1.23, 1.42], 25 procs on 760 lone units, 2 wearers. Specials 1.41 [1.27, 1.83],
+70 procs on 1,982 lone units, 6 wearers. Sunder Armor and Rend casts 1.59 [0.70, 1.79], 24 procs on 602 lone casts, 4
+wearers. The off hand's 664 lone white hits logged no proc. Direct: window [-20, 100] ms, median 0 ms, 5 procs outside
+it. Reports from 2026-12-11 to 2026-12-14.
 
 | Class   | Wearers | Procs |  Hits |
 | ------- | ------: | ----: | ----: |
-| Warrior |       3 |   203 | 5,703 |
-| Rogue   |       1 |    33 |   678 |
+| Warrior |       4 |   296 | 7,390 |
+| Rogue   |       2 |   137 | 3,977 |
 
-Reports: DnpyCNzB3jxmQK7d; pgZm4RbCjtc7rdw3; qCXvZjFaBVPR4M2T; y6rNfZCYahAVpBPG.
+The hits are fractions where a cast or an unlabelled swing takes a share, so the rows round apart from the total.
+
+Reports: 9czTW6Ytq34M8hVn; DnpyCNzB3jxmQK7d; MD3XkchBpwRLjgv1; pgZm4RbCjtc7rdw3; qCXvZjFaBVPR4M2T; r8w3cJzR7DtKjhkb;
+vh3MmZz6PDfwNBWt; wt9qaXZhYKGBkpWT; y6rNfZCYahAVpBPG.
 
 ## Yjn'raathma, Sword of the Still Wind (278224)
 
@@ -215,3 +222,27 @@ qgmb6FX8ZArdp1PK; vbD4yPLxNXnQM3Vk; y63KT2NRbJqYFtD7.
 - Pull request: #1573
 
 Run EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports on Hexcalibur.
+
+## Count of the 2026-12-11 to 2026-12-14 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com), the boss fights of the reports Eskhandar's Right Claw's section
+  lists. They are the reports found to show a wearer of the claw and the other reports of those six wearers, found by
+  character
+- Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC. The hotfix each player ran is not
+  recorded
+- Date: 2026-12-11 to 2026-12-14
+- Pull request: #PRNUM
+
+Run EV-0136 §Method on the boss fights alone, with these changes:
+
+- Take a fight only if the wearer's gear for it lists the claw in the main hand.
+- Count a Sunder Armor or Rend cast as a hit. Neither logs damage, and the procs with no damage hit beside them fall on
+  these casts. A cast logs whether or not it lands. So give each cast the landed share of the run's own abilities.
+- If a dual wielder's white hits form two clusters by damage before armor, label the higher one the main hand. If they
+  form one cluster, give the main hand the weapon speeds' share of the landed white hits.
+- Leave out Mutilate's off-hand hit.
+- If two reports log one fight, count it once, from the report with the more procs.
+- A lone unit is a hit or cast with no other hit or cast of the wearer within 150 ms. Credit it a proc logged from 20 ms
+  before it to 100 ms after it.
+
+The test for a measured rate is the header's.
