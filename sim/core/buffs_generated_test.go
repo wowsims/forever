@@ -1667,8 +1667,7 @@ func campBuffStats(sets ...func(raid *proto.RaidBuffs, individual *proto.Individ
 	return char.GetStats()
 }
 
-// Each camp buff and the raid buff granting the same stats count once, the stronger of the two, whether
-// it bids whole, per stat, as a multiplier or as mana per five seconds.
+// Each camp buff and the raid buff granting the same stats count once: the stronger of the two.
 func TestCampBuffsDoNotStackWithTheRaidBuffOfTheirStats(t *testing.T) {
 	primary := []stats.Stat{stats.Strength, stats.Agility, stats.Stamina, stats.Intellect, stats.Spirit}
 	for _, tc := range []struct {
@@ -1723,8 +1722,7 @@ func TestCampBuffsDoNotStackWithTheRaidBuffOfTheirStats(t *testing.T) {
 	}
 }
 
-// A camp buff adds its stats to those of a raid buff it is not paired with and to those of another camp
-// buff, even where both grant the same stat.
+// A camp buff stacks with an unpaired raid buff and with another camp buff granting the same stat.
 func TestCampBuffsStackWithUnpairedBuffs(t *testing.T) {
 	firstAidKit := func(r *proto.RaidBuffs, _ *proto.IndividualBuffs) { r.CampFirstAidKit = true }
 	none := campBuffStats()[stats.Stamina]

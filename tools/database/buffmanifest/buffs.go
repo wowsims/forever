@@ -198,7 +198,7 @@ var Raid = []BuffSpec{
 			proto.Stat_StatNatureResistance,
 		},
 	},
-	// Raises all crit, as Moonkin Aura below does. The two share one category, so only one counts.
+	// Raises all crit, as Moonkin Aura and Camp Chair below do. The three share one category, so only one counts.
 	{
 		Field:      "leader_of_the_pack",
 		SpellID:    24932,

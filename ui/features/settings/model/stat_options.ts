@@ -121,7 +121,7 @@ export function relevantStatOptions<OptionsType extends PickerStatOptions>(
 		if (config.excludeBuffDebuffInputs.includes(option.config)) return undefined;
 		const members = option.members.filter(member => !listed(config.excludeBuffDebuffInputs, member));
 		if (members.length === 0) return undefined;
-		return members.length === option.members.length ? option : (groupOf(option.config.label ?? '', members) as OptionsType);
+		return members.length === option.members.length ? option : (groupOf(option.config.label ?? '', members, option.config.tooltip) as OptionsType);
 	};
 	const included = (option: OptionsType) =>
 		config.includeBuffDebuffInputs.includes(option.config) ||
