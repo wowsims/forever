@@ -231,7 +231,7 @@ Run EV-0136 §Count of the 2026-11-24 to 2026-12-14 reports on Hexcalibur.
 - Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC. The hotfix each player ran is not
   recorded
 - Date: 2026-12-11 to 2026-12-14
-- Pull request: #PRNUM
+- Pull request: #1590
 
 Run EV-0136 §Method on the boss fights alone, with these changes:
 
