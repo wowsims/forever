@@ -12,7 +12,8 @@ import (
 // absent one too, spec_rotation_json rewritten as the canonical JSON of the spec's Rotation it holds (an empty string,
 // or one that does not read as the Rotation, as {}, which is what its print reads back as), and the rank cleared of
 // each ActionID whose spell id and tag a name of the spec's class names, since the name reads back with the rank of
-// its entry. The spec is spec, or for SpecUnknown the one IndividualSimSettings sets. It panics if the protos break a
+// its entry, and the has_<name> flag set beside each field that holds a value, since its line reads back with the
+// flag (§5.1). The spec is spec, or for SpecUnknown the one IndividualSimSettings sets. It panics if the protos break a
 // rule of SPEC.md §8, as Print does.
 func Normalize(m googleProto.Message, names *Names, spec proto.Spec) googleProto.Message {
 	ix, err := loadIndex()
@@ -33,6 +34,9 @@ func Normalize(m googleProto.Message, names *Names, spec proto.Spec) googleProto
 		for i := range fields.Len() {
 			fd := fields.Get(i)
 			f := msg.byProto[string(fd.Name())]
+			if has := writtenFlag(fd); has != nil && f != nil && m.Has(fd) {
+				m.Set(has, protoreflect.ValueOfBool(true))
+			}
 			switch {
 			case f == nil:
 				m.Clear(fd)

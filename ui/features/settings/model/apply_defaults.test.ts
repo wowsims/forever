@@ -94,4 +94,11 @@ describe('the EP reference stats', () => {
 		expect(defaultRefStats(healer).dpsRefStat).toBe(Stat.StatSpellDamage);
 		expect(defaultRefStats(withFile).dpsRefStat).toBe(Stat.StatAgility);
 	});
+
+	it("take Strength a defaults.siml names over the spec's own", () => {
+		const settings = IndividualSimSettings.create({ dpsRefStat: Stat.StatStrength, hasDpsRefStat: true });
+		const config = { dpsRefStat: Stat.StatSpellDamage, defaults: { settings } } as unknown as IndividualSimUIConfig<any>;
+
+		expect(defaultRefStats(config).dpsRefStat).toBe(Stat.StatStrength);
+	});
 });

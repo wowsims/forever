@@ -302,6 +302,10 @@ import categories (`SIM_CATEGORY_KEYS`).
 | `priority`       | `Player.rotation.priority_list`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | r        | rows                  |
 | `group "<name>"` | one `Player.rotation.groups` element                                                                                                                                                                                                                                                                                                                                                                                                                                                               | r        | `var` and rows        |
 
+**Written flags.** A line that writes a field also sets the bool `has_<name>` beside it, where its message has one.
+So `tank_ref_stat strength` reads as a chosen Strength, the `Stat` enum's zero, and sets `has_tank_ref_stat`. A raw
+JSON line sets the flag of each field it writes.
+
 **Skipped fields.** These are never written or read: `Player.database`, every `api_version`, and every field of
 type `UUID`. `Player.class` comes from `spec`
 (§8.4).
@@ -1716,6 +1720,7 @@ normalisations:
   empty string as `{}`. An `APLRotation`'s spec is the one its file's `spec` line names.
 - an `ActionID` with a `spellId` that a spell-like name prints takes the rank of the name's entry (§7.3). A
   `talent_is_known` talent with a rank above 1 never prints by a name, so it keeps its rank (§7.3).
+- the `has_<name>` flag beside a field that holds a value is set, since its line reads back with the flag (§5.1).
 
 The protos are then compared with `proto.Equal`.
 
