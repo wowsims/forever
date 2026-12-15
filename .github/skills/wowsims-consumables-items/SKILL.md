@@ -105,6 +105,10 @@ is registered. Items and enchants work differently:
   after the hand-written ones. So the generator reads `core.ItemSets()` as the hand-written list, and both
   constructors skip an id a hand-written set already holds. A set written by hand leaves the generated file on the
   next run, so it carries every bonus of the set, the generated ones included.
+- **A set bonus the sim will never model still registers.** If its spell parses whole, register it with
+  `shared.ParsedSetBonus`, even when its class flags reach only spells the sim does not cast. If the parse cannot state
+  it and the sim does not model its effect, register `shared.InertSetBonus`. Its aura has no effect, and the bonus
+  leaves the gear tab's missing list. A bonus the sim could model stays unregistered, so the gear tab keeps listing it.
 - **The gear tab's set bonus notices are kept by hand.** `PARTLY_IMPLEMENTED_SET_BONUSES` and `UNTESTED_SET_BONUSES`
   in `ui/features/gear/item_notices.tsx` key a notice by set id and piece count. Its English text sits under
   `gear_tab.item_notices` in `assets/locales/en/translation.json`, and its key in `schemas/translation.schema.json`.
