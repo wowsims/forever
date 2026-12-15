@@ -645,8 +645,8 @@ message Target {
         bool can_crush = 17; // Whether this enemy can land Crushing Blows. Defaults on for level 63 targets.
         bool bleed_immune = 21; // Whether bleeds fail to land on this enemy.
         SpellSchool spell_school = 13; // Allows elemental attacks.
-        // The creature's class, which sets its armor share and whether it has mana: ClassWarrior (the default when
-        // unset, no mana) or ClassPaladin (mana).
+        // The creature's class: ClassWarrior (the default when unset, no mana) or ClassPaladin (mana). The UI sets the
+        // armor stat from it; the sim reads only whether the target has mana.
         Class unit_class = 23;
 
         // Index in Raid.tanks indicating the player tanking this mob at the

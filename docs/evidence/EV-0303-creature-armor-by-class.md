@@ -11,9 +11,9 @@
 - Pull request: #1610
 
 The game files state the armor mods: ExpectedStatMod row 1 reads 0.51, row 2 reads 0.81, and rows 3 and 4 read 1.0.
-Neither the game files nor the logs name the class a row serves. The rows follow the game's unit class order, and the
-mana creatures on 0.51 wear the least armor, so this file reads row 1 as the Mage, row 2 as the Paladin and row 4 as the
-Warrior.
+Neither the game files nor the logs name the class a row serves. The logs show that the large group of mana creatures
+takes row 2's mod and a small one takes row 1's. This file reads row 2 as the Paladin, the class of most mana creatures,
+and row 1 as the Mage, the class with the least armor. A Rogue-class creature would have energy, and the logs show none.
 
 ## Method
 
@@ -30,20 +30,18 @@ type and pool (`classResources`) when `resourceActor` is 2. Read every such even
 
 | Creatures | Groups | Kinds | Fits 1.0 | Fits 0.81 | Fits 0.51 | Fits none |
 | --------- | -----: | ----: | -------: | --------: | --------: | --------: |
-| Rage      |  1,322 |   252 |    1,145 |         0 |         0 |       177 |
-| Mana      |    478 |   118 |        0 |       408 |        27 |        43 |
+| Rage      |  1,322 |   221 |    1,145 |         0 |         0 |       177 |
+| Mana      |    478 |   109 |        0 |       408 |        27 |        43 |
 
-A kind is one NPC id. Groups that fit none carry an armor of their own (bosses, elites, Onyxia), and they are out of
-the claim.
+A kind is one NPC id. One kind can fall in several columns, by level or by report. The claim leaves out the groups that
+fit none:
 
-- Rage creatures: 1,145 of 1,322 groups (200 kinds) have ExpectedStat's armor, 3,566 at level 60 and 3,731 at 63.
-- Mana creatures, 0.81: 408 of 478 groups (85 kinds) have the armor rounded down from 0.81 of ExpectedStat's, 2,888 at
-  level 60 and 3,022 at 63. The kinds include Princess Moira Bronzebeard, Jandice Barov, Instructor Galford and
-  Scholomance Necromancer.
-- Mana creatures, 0.51: 27 groups (8 kinds) have the armor rounded down from 0.51 of it, 1,818 at level 60: Anvilrage
-  Medic, Fel Imp, Legashi Warlock, Risen Battle Mage, Risen Conjuror, Scholomance Neophyte, Shadowforge Senator and
-  Wildspawn Felsworn.
-- Rounding: 0.81 of 3,622 (level 61) is 2,933.8, and the logs read 2,933. Every level matches the value rounded down.
+- No reading fits: 173 rage and 27 mana groups. Most rage groups read a round multiple of the class value (0.5, 1.25,
+  1.5, 2 or 3 times) all through, an armor of the creature's own. Bosses such as Onyxia and General Drakkisath are among
+  them, and so is trash such as Anvilrage Guardsman and Risen Guard. Scarshield Acolyte and Seeping Wretch fit 0.81 in
+  other reports and read higher all through one report each.
+- Some readings fit and the highest is above them: 4 rage and 16 mana groups, such as Risen Priest and Skeletal
+  Guardian. An armor buff raised the highest reading.
 
 ## Reports
 

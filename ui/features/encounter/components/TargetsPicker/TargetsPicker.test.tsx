@@ -214,7 +214,7 @@ describe('TargetsPicker', () => {
 		expect(document.querySelector<HTMLInputElement>(`#target-0-picker-stats-${Stat.StatArmor}`)!.value).toBe(String(armor));
 	});
 
-	it("sets the class and the armor to the game files' creature armor of that class at the target's level", async () => {
+	it("sets the class and the armor to the game files' creature armor of that class at the target's level, and leaves a warrior unset", async () => {
 		const encounter = new FakeEncounter([TargetProto.create({ level: 63 })]);
 		mount(encounter);
 		const classField = () => document.querySelector<HTMLElement>('#target-0-picker-unit-class')!;
@@ -233,6 +233,7 @@ describe('TargetsPicker', () => {
 
 		await userEvent.click(classField());
 		await userEvent.click(screen.getByRole('option', { name: 'class-warrior' }));
+		expect(encounter.targets[0].unitClass).toBe(Class.ClassUnknown);
 		expect(encounter.targets[0].stats[Stat.StatArmor]).toBe(CREATURE_ARMOR_BY_CLASS[Class.ClassWarrior]![60]);
 	});
 

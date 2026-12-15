@@ -140,7 +140,8 @@ export const unitClassConfig = ({ encounter, targetIndex, getTarget }: TargetFie
 	setValue: (_: null, newValue: number) => {
 		trackEvent({ action: 'settings', category: 'targets', label: 'unit_class', value: newValue });
 		encounter.modifyTarget(targetIndex, target => {
-			target.unitClass = newValue;
+			// A warrior stays unset, so a preset target still reads as that preset.
+			target.unitClass = newValue === Class.ClassWarrior ? Class.ClassUnknown : newValue;
 			setCreatureArmor(target);
 		});
 	},
