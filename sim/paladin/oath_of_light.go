@@ -17,7 +17,7 @@ type oathOfLight struct {
 // https://www.wowhead.com/forever/spell=1328548
 //
 // Swear an Oath to protect target ally for 1 hour, increasing the healing of your Holy Light on them
-// by up to 600, your Flash of Light by up to 175, and your Holy Shock by up to 345. Only one Oath of
+// by up to 600, your Flash of Light by up to 350, and your Holy Shock by up to 600. Only one Oath of
 // Light may be sworn by the Paladin at any one time.
 //
 // The three effects state the bonuses, which grow with the paladin's level.

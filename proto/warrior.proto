@@ -48,7 +48,7 @@ message WarriorTalents {
     // Protection
     int32 improved_bloodrage = 36 [(talent_spell_id) = 12301, (talent_max_rank) = 2];
     int32 shield_specialization = 37 [(talent_spell_id) = 12298, (talent_max_rank) = 5];
-    int32 iron_will = 38 [(talent_spell_id) = 12962, (talent_max_rank) = 5];
+    int32 iron_will = 38 [(talent_spell_id) = 12962, (talent_max_rank) = 3];
     int32 anticipation = 39 [(talent_spell_id) = 12297, (talent_max_rank) = 5];
     int32 improved_revenge = 40 [(talent_spell_id) = 12797, (talent_max_rank) = 3];
     int32 improved_thunder_clap = 41 [(talent_spell_id) = 12287, (talent_max_rank) = 3];
