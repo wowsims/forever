@@ -4,9 +4,9 @@ import { besidePlacement } from './beside_placement';
 
 const TOOLTIP = { width: 300, height: 200 };
 
-/** Where the tooltip of a 40 by 40 anchor goes in a 1000 by 800 window, with the tooltip's offset parent scrolled by `scroll`. */
-const place = (left: number, top: number, { floating = TOOLTIP, scroll = 0 } = {}) =>
-	besidePlacement[0].fn({
+/** Where the tooltip of a 40 by 40 anchor goes in a 1000 by 800 window, `gap` from it, with the tooltip's offset parent scrolled by `scroll`. */
+const place = (left: number, top: number, { floating = TOOLTIP, scroll = 0, gap = 4 } = {}) =>
+	besidePlacement(gap)[0].fn({
 		rects: { reference: { x: left, y: top + scroll }, floating },
 		elements: { reference: { getBoundingClientRect: () => ({ top, left, right: left + 40, bottom: top + 40 }) } },
 	});
@@ -34,6 +34,14 @@ describe('besidePlacement', () => {
 		const floating = { width: 900, height: 200 };
 		expect(place(400, 400, { floating })).toEqual({ x: 4, y: 196 });
 		expect(place(400, 50, { floating })).toEqual({ x: 4, y: 94 });
+	});
+
+	it('overlaps the anchor on every side by a negative gap', () => {
+		expect(place(100, 400, { gap: -1 })).toEqual({ x: 139, y: 400 });
+		expect(place(900, 400, { gap: -1 })).toEqual({ x: 601, y: 400 });
+		const floating = { width: 900, height: 200 };
+		expect(place(400, 400, { floating, gap: -1 })).toEqual({ x: 4, y: 201 });
+		expect(place(400, 50, { floating, gap: -1 })).toEqual({ x: 4, y: 89 });
 	});
 
 	it('answers in the coordinates of a scrolled offset parent', () => {
