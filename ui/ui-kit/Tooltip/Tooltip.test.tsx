@@ -100,3 +100,38 @@ describe('Tooltip carriesLink', () => {
 		expect(fireEvent.click(screen.getByText('first'))).toBe(true);
 	});
 });
+
+describe('Tooltip render', () => {
+	// A row a virtual list recycles: the same element, with another item's link and name put in place.
+	const Recycled = ({ href, name }: { href: string; name: string }) => (
+		<>
+			<a href={href}>{name}</a>
+			<Tooltip
+				id="recycled"
+				anchorSelect='a[href^="https://example.com/"]'
+				render={({ activeAnchor }) => <span>Tooltip of {activeAnchor?.getAttribute('href')}</span>}
+			/>
+		</>
+	);
+
+	it('shows what the anchor names now when its element is reused for another', async () => {
+		const { rerender } = render(<Recycled href="https://example.com/1" name="first" />);
+		fireEvent.mouseOver(screen.getByText('first'));
+		expect(await screen.findByText('Tooltip of https://example.com/1')).toBeTruthy();
+		fireEvent.mouseOut(screen.getByText('first'));
+		await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+
+		rerender(<Recycled href="https://example.com/2" name="second" />);
+		fireEvent.mouseOver(screen.getByText('second'));
+		expect(await screen.findByText('Tooltip of https://example.com/2')).toBeTruthy();
+	});
+
+	it('follows the anchor while it is open', async () => {
+		const { rerender } = render(<Recycled href="https://example.com/1" name="first" />);
+		fireEvent.mouseOver(screen.getByText('first'));
+		expect(await screen.findByText('Tooltip of https://example.com/1')).toBeTruthy();
+
+		rerender(<Recycled href="https://example.com/2" name="second" />);
+		expect(await screen.findByText('Tooltip of https://example.com/2')).toBeTruthy();
+	});
+});

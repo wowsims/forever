@@ -1,6 +1,6 @@
 import { usePortalContainer } from '@ui-kit/hooks/usePortalContainer';
 import clsx from 'clsx';
-import { forwardRef, type ReactNode, useCallback, useEffect } from 'react';
+import { forwardRef, type ReactNode, useCallback, useEffect, useReducer } from 'react';
 import { createPortal } from 'react-dom';
 import { type ITooltip, Tooltip as ReactTooltip, type TooltipRefProps } from 'react-tooltip';
 
@@ -55,6 +55,26 @@ const TOGGLE_CLOSE = { mouseleave: true, blur: true };
 // A tapped button that opens a dialog moves focus into it, which closes its label instead of leaving it over the dialog.
 const TAP_CLOSE = { blur: true };
 
+type RenderTooltip = NonNullable<ITooltip['render']>;
+
+interface AnchorContentProps {
+	render: RenderTooltip;
+	anchor: Element | null;
+	content: ReactNode | null;
+}
+
+/** The content `render` gives for an anchor, rendered again whenever any of the anchor's attributes changes. */
+const AnchorContent = ({ render, anchor, content }: AnchorContentProps) => {
+	const [, rerender] = useReducer((count: number) => count + 1, 0);
+	useEffect(() => {
+		if (!anchor) return;
+		const observer = new MutationObserver(rerender);
+		observer.observe(anchor, { attributes: true });
+		return () => observer.disconnect();
+	}, [anchor]);
+	return render({ content, activeAnchor: anchor });
+};
+
 /** Content is `children`, which react-tooltip does not render until the tooltip first opens — so a picker built inside one costs nothing until it is shown. */
 export const Tooltip = forwardRef<TooltipRefProps, TooltipProps>(
 	(
@@ -99,12 +119,18 @@ export const Tooltip = forwardRef<TooltipRefProps, TooltipProps>(
 		}, [tapsLink, anchorSelect, id, inTooltip]);
 		const focusByScript = useFocusByScript(!!carriesLink && !touch);
 		const ignoresAnchor = useCallback((anchor: Element | null) => focusByScript() || inTooltip(anchor), [focusByScript, inTooltip]);
+		// react-tooltip renders again only for a new anchor or a changed data-tooltip-* attribute, and a row a virtual list
+		// recycles keeps its element and changes the rest in place, so the content follows the anchor's attributes itself.
+		const renderFollowingAnchor = useCallback<RenderTooltip>(
+			args => (render?.(args) ? <AnchorContent render={render} anchor={args.activeAnchor} content={args.content} /> : null),
+			[render],
+		);
 		const tooltip = (
 			<ReactTooltip
 				ref={ref}
 				id={id}
 				anchorSelect={anchorSelect}
-				render={render}
+				render={render && renderFollowingAnchor}
 				place={place === 'beside' ? 'right' : place}
 				middlewares={place === 'beside' ? besidePlacement : undefined}
 				clickable={clickable || tapsLink}
