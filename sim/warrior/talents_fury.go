@@ -1,8 +1,6 @@
 package warrior
 
 import (
-	"time"
-
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
@@ -126,8 +124,9 @@ func (warrior *Warrior) registerEnrage() {
 
 	// A critical strike taken always Enrages, for the physical damage the tooltip reads as $m3%. The talent
 	// tree states no rank value for the third effect, so it holds 0 at every rank.
-	// TODO: Validate against combat logs: which Enrage replaces which, and whether Gore Drinker
-	// refreshes on a proc the crit Enrage blocks.
+	// TODO: The 0% may be a talent tree bug the game fixes later. Validate against combat logs whether a normal
+	// Enrage that refreshes a crit Enrage also takes back the talent's percent. The log shows one aura and no
+	// amount, so the game may keep the 0% (EV-0304).
 	critEnrage := spellData.Enrage.EffectAt(3).MultiplierAt(warrior.Talents.Enrage)
 
 	// The buff spell states a flat 10. The percentage per rank is the talent's own ladder, which is what
@@ -136,7 +135,7 @@ func (warrior *Warrior) registerEnrage() {
 	enrage := ladder.MultiplierAt(warrior.Talents.Enrage)
 
 	physical := &warrior.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical]
-	active, fromCrit := enrage, false
+	active := enrage
 	warrior.EnrageAura = warrior.GetOrRegisterAura(spelldata.AuraConfig(enrageBuff))
 	warrior.EnrageAura.ApplyOnGain(func(_ *core.Aura, _ *core.Simulation) {
 		*physical *= active
@@ -147,14 +146,14 @@ func (warrior *Warrior) registerEnrage() {
 
 	warrior.EnrageAura.NewExclusiveEffect("Enrage", true, core.ExclusiveEffect{Priority: ladder.ValueAt(warrior.Talents.Enrage)})
 
-	// One Enrage is up at a time. A crit taken always gives the crit Enrage. Any other Enrage replaces a
-	// crit Enrage only when that has less than 3 s left. Gore Drinker refreshes only with an Enrage applied.
+	// One Enrage is up at a time, and the last proc sets its percent, whichever Enrage was up (EV-0304). Gore
+	// Drinker refreshes with each.
 	apply := func(sim *core.Simulation, crit bool) {
 		multiplier := core.Ternary(crit, critEnrage, enrage)
 		if active != multiplier {
 			warrior.EnrageAura.Deactivate(sim)
 		}
-		active, fromCrit = multiplier, crit
+		active = multiplier
 		warrior.EnrageAura.Activate(sim)
 		warrior.activateGoreDrinker(sim)
 	}
@@ -169,11 +168,7 @@ func (warrior *Warrior) registerEnrage() {
 	// in EV-0123.
 	trigger := spelldata.ProcTrigger(&warrior.Character, row,
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			if result.DidCrit() {
-				apply(sim, true)
-			} else if !fromCrit || warrior.EnrageAura.RemainingDuration(sim) < 3*time.Second {
-				apply(sim, false)
-			}
+			apply(sim, result.DidCrit())
 		}, spelldata.Chance(1))
 	trigger.Name = "Enrage - Trigger"
 	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
