@@ -33,7 +33,8 @@ const optionsOf = (categories: Categories): CategoryPickerOption[] => {
 /** Asks which of the categories a held sim link would change to import. Closing it in any way cancels the link. */
 export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
 	const pending = useSyncExternalStore(prompt.subscribe, prompt.getPending);
-	const importRef = useRef<HTMLButtonElement>(null);
+	// The dialog opens on its description, which a screen reader reads out and which shows no focus ring.
+	const descriptionRef = useRef<HTMLParagraphElement>(null);
 	// The ticks belong to one offer's list, so a new offer starts from all ticked again. Only the list is kept, not the
 	// answered offer with its settings.
 	const [ticks, setTicks] = useState<{ categories: Categories; selected: ReadonlySet<SimSettingCategories> }>({
@@ -59,7 +60,7 @@ export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
 		<Dialog
 			open={pending != null}
 			disableBackdropClose
-			initialFocus={importRef}
+			initialFocus={descriptionRef}
 			onOpenChange={open => {
 				if (!open) pending?.resolve(null);
 			}}
@@ -72,7 +73,6 @@ export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
 						{i18n.t('import.link.cancel_button')}
 					</Button>
 					<Button
-						ref={importRef}
 						variant="primary"
 						className="ml-2"
 						disabled={selected.size === 0}
@@ -81,7 +81,9 @@ export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
 					</Button>
 				</>
 			}>
-			<p>{i18n.t('import.link.description')}</p>
+			<p ref={descriptionRef} tabIndex={-1} className="outline-none">
+				{i18n.t('import.link.description')}
+			</p>
 			<CategoryPickerGrid
 				options={optionsOf(categories)}
 				idPrefix="link-import-"

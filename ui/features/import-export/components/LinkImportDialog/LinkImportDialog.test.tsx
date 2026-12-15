@@ -39,10 +39,11 @@ describe('LinkImportDialog', () => {
 		expect(screen.queryByRole('checkbox', { name: TALENTS })).toBeNull();
 	});
 
-	it('opens with the focus on Import', async () => {
+	it('opens with the focus on its description, outside the tab order', async () => {
 		mount([Gear]);
 
-		await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: IMPORT })));
+		await waitFor(() => expect(document.activeElement?.textContent).toBe('import.link.description'));
+		expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
 	});
 
 	it('imports the ticked categories', () => {
