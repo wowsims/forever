@@ -96,12 +96,12 @@ describe('ThornsSpellPower', () => {
 	});
 });
 
-// A tank spec always runs its healing model. Any other spec runs one only while the Sim settings show it.
+// A tank spec always shows its healing model. Any other spec shows it with the threat and tank options.
 describe('IncomingHps', () => {
-	const fakePlayer = (isTankSpec: boolean, showHealingModel: boolean) =>
-		({ getPlayerSpec: () => ({ isTankSpec }), sim: { getShowHealingModel: () => showHealingModel } }) as any;
+	const fakePlayer = (isTankSpec: boolean, showThreatMetrics: boolean) =>
+		({ getPlayerSpec: () => ({ isTankSpec }), sim: { getShowThreatMetrics: () => showThreatMetrics } }) as any;
 
-	it('shows on a tank spec, and on any other spec while the healing model is shown', () => {
+	it('shows on a tank spec, and on any other spec while the threat and tank options are shown', () => {
 		expect(IncomingHps.showWhen(fakePlayer(true, false))).toBe(true);
 		expect(IncomingHps.showWhen(fakePlayer(false, true))).toBe(true);
 		expect(IncomingHps.showWhen(fakePlayer(false, false))).toBe(false);

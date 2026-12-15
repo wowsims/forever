@@ -18,9 +18,6 @@ const meta = {
 		onLanguageChange: fn(),
 		showThreatMetrics: false,
 		onShowThreatMetricsChange: fn(),
-		showHealingModel: false,
-		onShowHealingModelChange: fn(),
-		showHealingModelRow: true,
 		showDamageMetrics: false,
 		onShowDamageMetricsChange: fn(),
 		showDamageMetricsRow: true,
@@ -51,7 +48,6 @@ const LiveSettingsDialog = (args: ViewProps) => {
 	const [fixedRngSeed, setFixedRngSeed] = useState(args.fixedRngSeed);
 	const [language, setLanguage] = useState(args.language);
 	const [showThreatMetrics, setShowThreatMetrics] = useState(args.showThreatMetrics);
-	const [showHealingModel, setShowHealingModel] = useState(args.showHealingModel);
 	const [showDamageMetrics, setShowDamageMetrics] = useState(args.showDamageMetrics);
 	const [showExperimental, setShowExperimental] = useState(args.showExperimental);
 	const [showPowerTools, setShowPowerTools] = useState(args.showPowerTools);
@@ -75,8 +71,6 @@ const LiveSettingsDialog = (args: ViewProps) => {
 			onLanguageChange={relay(setLanguage, args.onLanguageChange)}
 			showThreatMetrics={showThreatMetrics}
 			onShowThreatMetricsChange={relay(setShowThreatMetrics, args.onShowThreatMetricsChange)}
-			showHealingModel={showHealingModel}
-			onShowHealingModelChange={relay(setShowHealingModel, args.onShowHealingModelChange)}
 			showDamageMetrics={showDamageMetrics}
 			onShowDamageMetricsChange={relay(setShowDamageMetrics, args.onShowDamageMetricsChange)}
 			showExperimental={showExperimental}

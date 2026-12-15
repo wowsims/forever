@@ -34,8 +34,6 @@ export interface UISlice {
 	showDamageMetrics: boolean;
 	showThreatMetrics: boolean;
 	showHealingMetrics: boolean;
-	// The healing model's inputs on a page whose spec is no tank.
-	showHealingModel: boolean;
 	showExperimental: boolean;
 	showPowerTools: boolean;
 	/** Tooltips show the game files' base values instead of the player's. */
@@ -326,7 +324,6 @@ const initialState = (): SimState => ({
 		showDamageMetrics: true,
 		showThreatMetrics: false,
 		showHealingMetrics: false,
-		showHealingModel: false,
 		showExperimental: false,
 		showPowerTools: false,
 		staticTooltips: false,

@@ -1,4 +1,3 @@
-import { HealingModel } from '@generated/proto/common';
 import { supportedLanguages } from '@i18n/locale_service';
 import { createSimStore } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
@@ -48,12 +47,6 @@ class FakeSim {
 	setShowThreatMetrics(value: boolean) {
 		this.store.setState(state => ({ ui: { ...state.ui, showThreatMetrics: value } }));
 	}
-	getShowHealingModel() {
-		return this.store.getState().ui.showHealingModel;
-	}
-	setShowHealingModel(value: boolean) {
-		this.store.setState(state => ({ ui: { ...state.ui, showHealingModel: value } }));
-	}
 	setShowExperimental(value: boolean) {
 		this.store.setState(state => ({ ui: { ...state.ui, showExperimental: value } }));
 	}
@@ -71,11 +64,10 @@ class FakeSim {
 	}
 }
 
-const mount = (sim: FakeSim, applyDefaults = vi.fn(), spec = { isHealingSpec: false, isTankSpec: false }) => {
-	const player = { getPlayerSpec: () => spec, fillHealingModel: vi.fn(), setHealingModel: vi.fn() };
-	const host = { applyDefaults, player } as never;
+const mount = (sim: FakeSim, applyDefaults = vi.fn()) => {
+	const host = { applyDefaults, player: { getPlayerSpec: () => ({ isHealingSpec: false }) } } as never;
 	const rendered = renderWithHost(<SettingsDialog open onOpenChange={() => {}} host={host} />, { sim });
-	return { ...rendered, applyDefaults, player };
+	return { ...rendered, applyDefaults };
 };
 
 const byId = (id: string) => document.getElementById(id) as HTMLElement;
@@ -110,37 +102,6 @@ describe('SettingsDialog', () => {
 			fireEvent.click(byId('simui-dynamic-tooltips'));
 		});
 		expect(sim.store.getState().ui.staticTooltips).toBe(true);
-	});
-
-	// A model the page stops showing must heal no one, and one it starts showing must heal at the boss's defaults.
-	it('fills the healing model when it is shown and empties it when it is hidden', () => {
-		const sim = new FakeSim();
-		const { player } = mount(sim);
-
-		act(() => {
-			fireEvent.click(byId('simui-show-healing-model'));
-		});
-		expect(sim.getShowHealingModel()).toBe(true);
-		expect(player.fillHealingModel).toHaveBeenCalledTimes(1);
-
-		act(() => {
-			fireEvent.click(byId('simui-show-healing-model'));
-		});
-		expect(sim.getShowHealingModel()).toBe(false);
-		expect(player.setHealingModel).toHaveBeenCalledWith(HealingModel.create());
-	});
-
-	it('offers the healing model only on a page that is neither a tank nor a healer', () => {
-		const offered = (spec: { isHealingSpec: boolean; isTankSpec: boolean }) => {
-			const { unmount } = mount(new FakeSim(), vi.fn(), spec);
-			const row = screen.queryByTestId('show-healing-model-picker');
-			unmount();
-			return row !== null;
-		};
-
-		expect(offered({ isHealingSpec: false, isTankSpec: false })).toBe(true);
-		expect(offered({ isHealingSpec: false, isTankSpec: true })).toBe(false);
-		expect(offered({ isHealingSpec: true, isTankSpec: false })).toBe(false);
 	});
 
 	it('follows the last used rng seed', async () => {
@@ -182,9 +143,6 @@ const props = (overrides: Partial<SettingsDialogViewProps> = {}): SettingsDialog
 	onShowThreatMetricsChange: vi.fn(),
 	dynamicTooltips: true,
 	onDynamicTooltipsChange: vi.fn(),
-	showHealingModel: false,
-	onShowHealingModelChange: vi.fn(),
-	showHealingModelRow: false,
 	showDamageMetrics: false,
 	onShowDamageMetricsChange: vi.fn(),
 	showDamageMetricsRow: false,

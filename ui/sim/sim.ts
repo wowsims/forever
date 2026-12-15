@@ -1000,13 +1000,6 @@ export class Sim {
 		if (newShowHealingMetrics != this.ui.showHealingMetrics) this.setUi({ showHealingMetrics: newShowHealingMetrics });
 	}
 
-	getShowHealingModel(): boolean {
-		return this.ui.showHealingModel;
-	}
-	setShowHealingModel(newShowHealingModel: boolean) {
-		if (newShowHealingModel != this.ui.showHealingModel) this.setUi({ showHealingModel: newShowHealingModel });
-	}
-
 	getShowExperimental(): boolean {
 		return this.ui.showExperimental;
 	}
@@ -1146,7 +1139,6 @@ export class Sim {
 			showDamageMetrics: this.getShowDamageMetrics(),
 			showThreatMetrics: this.getShowThreatMetrics(),
 			showHealingMetrics: this.getShowHealingMetrics(),
-			showHealingModel: this.getShowHealingModel(),
 			showExperimental: this.getShowExperimental(),
 			showQuickSwap: this.getShowQuickSwap(),
 			showEpValues: this.getShowEPValues(),
@@ -1172,7 +1164,6 @@ export class Sim {
 			this.setShowDamageMetrics(proto.showDamageMetrics);
 			this.setShowThreatMetrics(proto.showThreatMetrics);
 			this.setShowHealingMetrics(proto.showHealingMetrics);
-			this.setShowHealingModel(proto.showHealingModel);
 			this.setShowExperimental(proto.showExperimental);
 			this.setShowQuickSwap(proto.showQuickSwap);
 			this.setShowEPValues(proto.showEpValues);

@@ -1,5 +1,4 @@
 import { useOnboardingRestart } from '@features/onboarding';
-import { HealingModel } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { setLang, supportedLanguages } from '@i18n/locale_service';
 import { useSim } from '@sim/context/SimHostContext';
@@ -30,10 +29,6 @@ export interface SettingsDialogViewProps {
 	onLanguageChange: (language: string) => void;
 	showThreatMetrics: boolean;
 	onShowThreatMetricsChange: (show: boolean) => void;
-	showHealingModel: boolean;
-	onShowHealingModelChange: (show: boolean) => void;
-	/** False on a tank page, which always shows its healing model, and on a healer page, which runs no sim. */
-	showHealingModelRow: boolean;
 	showDamageMetrics: boolean;
 	onShowDamageMetricsChange: (show: boolean) => void;
 	showDamageMetricsRow: boolean;
@@ -81,9 +76,6 @@ export const SettingsDialogView = ({
 	onLanguageChange,
 	showThreatMetrics,
 	onShowThreatMetricsChange,
-	showHealingModel,
-	onShowHealingModelChange,
-	showHealingModelRow,
 	showDamageMetrics,
 	onShowDamageMetricsChange,
 	showDamageMetricsRow,
@@ -162,18 +154,6 @@ export const SettingsDialogView = ({
 						onChange={onShowThreatMetricsChange}
 					/>
 				</div>
-				{showHealingModelRow && (
-					<div className="w-1/2 pr-2" data-testid="show-healing-model-picker">
-						<BooleanPicker
-							id="simui-show-healing-model"
-							label={i18n.t('info.options.feature_toggles.show_healing_model')}
-							labelTooltip={i18n.t('info.options.feature_toggles.show_healing_model_tooltip')}
-							layout="inline"
-							value={showHealingModel}
-							onChange={onShowHealingModelChange}
-						/>
-					</div>
-				)}
 				{showDamageMetricsRow && (
 					<div className="w-1/2 pr-2" data-testid="show-damage-metrics-picker">
 						<BooleanPicker
@@ -255,13 +235,12 @@ export const SettingsDialog = ({ open, onOpenChange, host }: SettingsDialogProps
 	const language = useUiStore('language');
 	const showDamageMetrics = useUiStore('showDamageMetrics');
 	const showThreatMetrics = useUiStore('showThreatMetrics');
-	const showHealingModel = useUiStore('showHealingModel');
 	const showExperimental = useUiStore('showExperimental');
 	const showPowerTools = useUiStore('showPowerTools');
 	const showQuickSwap = useUiStore('showQuickSwap');
 	const staticTooltips = useUiStore('staticTooltips');
 	const wasmConcurrency = useUiStore('wasmConcurrency');
-	const { isHealingSpec, isTankSpec } = host.player.getPlayerSpec();
+	const isHealingSpec = host.player.getPlayerSpec().isHealingSpec;
 	const restartTour = useOnboardingRestart();
 
 	// Local sim has native threading, so the row is only meaningful on wasm. It starts shown because
@@ -290,15 +269,6 @@ export const SettingsDialog = ({ open, onOpenChange, host }: SettingsDialogProps
 		sim.setShowExperimental(show);
 	};
 
-	// On fills an empty model from the boss as a tank page does. Off empties it, so a model the page no longer shows
-	// heals no one.
-	const setShowHealingModel = (show: boolean) => {
-		trackEvent({ action: 'settings', category: 'show-healing-model', label: 'update', value: show });
-		sim.setShowHealingModel(show);
-		if (show) host.player.fillHealingModel();
-		else host.player.setHealingModel(HealingModel.create());
-	};
-
 	const setShowDamageMetrics = (show: boolean) => {
 		trackEvent({ action: 'settings', category: 'show-damage-metrics', label: 'update', value: show });
 		sim.setShowDamageMetrics(show);
@@ -325,9 +295,6 @@ export const SettingsDialog = ({ open, onOpenChange, host }: SettingsDialogProps
 			onLanguageChange={setLanguage}
 			showThreatMetrics={showThreatMetrics}
 			onShowThreatMetricsChange={show => sim.setShowThreatMetrics(show)}
-			showHealingModel={showHealingModel}
-			onShowHealingModelChange={setShowHealingModel}
-			showHealingModelRow={!isTankSpec && !isHealingSpec}
 			showDamageMetrics={showDamageMetrics}
 			onShowDamageMetricsChange={setShowDamageMetrics}
 			showDamageMetricsRow={isHealingSpec}
