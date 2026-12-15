@@ -108,6 +108,8 @@ export interface ItemTooltipData {
 	d?: number;
 	/** The classes that may use it; none for every class. */
 	a?: Array<Class>;
+	/** By `Stat`, what the item's Equip spells add to its stats in the item database, which the game writes only in the spells' text. */
+	w?: Record<number, number>;
 }
 
 export interface SetTooltipData {

@@ -11,12 +11,12 @@ import type { ItemTooltipData, SetTooltipData } from '@sim/proto/tooltips';
 import { textClassNameForClass } from '@sim/proto/utils';
 import { formatList } from '@sim/utils/format';
 import { escapeRegExp } from '@sim/utils/misc';
-import type { GameTooltipLine, GameTooltipSegment } from '@ui-kit/GameTooltip';
+import type { GameTooltipLine, GameTooltipProps, GameTooltipSegment } from '@ui-kit/GameTooltip';
 
-/** An item's tooltip under its name: the lines, and the price a vendor pays, in copper. */
+/** An item's tooltip under its name: the lines, and the price a vendor pays. */
 export interface ItemTooltipParts {
 	lines: Array<GameTooltipLine>;
-	money?: number;
+	price?: GameTooltipProps['price'];
 }
 
 export interface ItemTooltipInput {
@@ -191,9 +191,13 @@ const weaponLines = (item: Item): Array<GameTooltipLine> => {
 // resistances in white, the rest as green Equip lines, which the game writes below the requirements. An attack power
 // bonus is melee and ranged both (item stat 38), so the ranged line carries only a ranged bonus beyond it. Spell damage
 // also heals, so healing above it shares its line, as the game writes both, and healing alone takes a line of its own.
-const statLines = (equipped: EquippedItem): { white: Array<GameTooltipLine>; green: Array<GameTooltipLine> } => {
+// What the item's Equip spells add to its stats (folded) is left out, as the game writes it only in their text.
+const statLines = (equipped: EquippedItem, folded: Record<number, number> = {}): { white: Array<GameTooltipLine>; green: Array<GameTooltipLine> } => {
 	const stats = equipped.calcStats();
-	const value = (stat: Stat) => stats.getStat(stat);
+	const value = (stat: Stat) => {
+		const left = stats.getStat(stat) - (folded[stat] ?? 0);
+		return Math.abs(left) < 1e-6 ? 0 : left;
+	};
 	// Defense rating reads as defense skill.
 	const asPercent = (stat: Stat) => UnitStat.fromStat(stat).convertRatingToPercent(value(stat))!;
 	const white: Array<GameTooltipLine> = [];
@@ -249,8 +253,6 @@ const headLines = (
 	if (slot || type) lines.push({ left: slot, right: type });
 	return lines;
 };
-
-export const joined = (parts: ReadonlyArray<string | undefined>) => parts.filter(Boolean).join(' · ') || undefined;
 
 const offFor = (versus: ReadonlyArray<VersusChip> | undefined, kind: VersusChip['kind'], values: ReadonlyArray<number>) => {
 	const chips = versus?.filter(chip => chip.kind === kind && values.includes(chip.value)) ?? [];
@@ -364,6 +366,8 @@ const setLines = ({ set, worn, itemName, spellText }: ItemTooltipInput): Array<G
 	return [...lines, ...grouped('line', bonuses)];
 };
 
+const sellPrice = (copper?: number): GameTooltipProps['price'] => (copper ? { label: t('sell_price'), copper } : undefined);
+
 const flavourLines = (data: ItemTooltipData | undefined): Array<GameTooltipLine> => (data?.f ? [{ left: `"${data.f}"`, tone: 'gold' }] : []);
 
 // A group of lines, set apart by space from the one before.
@@ -385,7 +389,7 @@ export const enchantText = (enchant: Enchant) => {
 export const itemTooltip = (input: ItemTooltipInput): ItemTooltipParts => {
 	const { equipped, data } = input;
 	const item = equipped.item;
-	const stats = statLines(equipped);
+	const stats = statLines(equipped, data?.w);
 	const [slot, type] = slotParts(item);
 	const base = [...headLines(equipped.ilvl, data, data ? data.u : Number(item.unique), slot, type), ...weaponLines(item), ...stats.white];
 	if (equipped.enchant) {
@@ -393,20 +397,10 @@ export const itemTooltip = (input: ItemTooltipInput): ItemTooltipParts => {
 		base.push({ left: t('enchanted', { name }), tone: 'green', icon: input.enchantIcon });
 	}
 	base.push(...classLines(item.classAllowlist, input.playerClass));
-	// The database adds the stats of an item's Equip spells to its own, and the game writes those only in the spell's
-	// text, so a stat line that an Equip spell's text opens with is left out. Each stat line ends in a full stop, so
-	// it opens only a spell's text with the same value.
-	const equipTexts = (data?.e ?? [])
-		.filter(([trigger]) => trigger === 1)
-		.flatMap(([, spellId]) => {
-			const text = input.spellText(spellId);
-			return text ? [t('equip', { text })] : [];
-		});
-	const green = stats.green.filter(({ left = '' }) => !equipTexts.some(text => text.startsWith(left)));
-	const effects = [...requirementLines(item.reqLvl, data), ...green, ...spellLines(data, input.spellText, input.versus)];
+	const effects = [...requirementLines(item.reqLvl, data), ...stats.green, ...spellLines(data, input.spellText, input.versus)];
 	if (!data?.e?.length) effects.push(...versusLines(item, input.versus));
 	effects.push(...flavourLines(data));
-	return { lines: [...base, ...grouped('gap', effects), ...setLines(input)], money: data?.s };
+	return { lines: [...base, ...grouped('gap', effects), ...setLines(input)], price: sellPrice(data?.s) };
 };
 
 /** The tooltip of an item the item database does not hold, a consumable or an enchant's item: the parts the tooltips carry. */
@@ -427,6 +421,6 @@ export const otherItemTooltip = (data: ItemTooltipData, spellText: (spellId: num
 			...classLines(data.a ?? [], playerClass),
 			...grouped('gap', [...requirementLines(data.r ?? 0, data), ...spellLines(data, spellText), ...flavourLines(data)]),
 		],
-		money: data.s,
+		price: sellPrice(data.s),
 	};
 };

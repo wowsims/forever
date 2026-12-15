@@ -15,6 +15,7 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/tools/database/dbc"
 	"github.com/wowsims/forever/tools/tooltip"
 )
@@ -51,9 +52,10 @@ type spellTooltip struct {
 // 1 an equip effect and 2 a chance on hit. An item the item database does not hold, a consumable or an enchant's
 // item, carries its name, quality, icon, levels, slot and classes too.
 type itemTooltip struct {
-	Binding int       `json:"b,omitempty"`
-	Flavor  string    `json:"f,omitempty"`
-	Spells  [][]int32 `json:"e,omitempty"`
+	Binding     int               `json:"b,omitempty"`
+	Flavor      string            `json:"f,omitempty"`
+	Spells      [][]int32         `json:"e,omitempty"`
+	FoldedStats map[int32]float64 `json:"w,omitempty"` // By proto.Stat, what its equip spells add to its stats in the item database, which the game writes only in the spells' texts.
 	itemFacts
 	Name          string        `json:"n,omitempty"`
 	Quality       int32         `json:"q,omitempty"`
@@ -93,7 +95,8 @@ var shownItemTriggers = map[int]bool{0: true, 1: true, 2: true}
 
 // Writes the tooltips of every spell and item in the game files, in two files. path holds what the site shows on
 // its pages: the spells the sim's store holds, every talent in the trees (their spell ids and points), and every
-// item, consumable, enchant and spell the given databases name, with the spells of those items and of their sets.
+// item, consumable, enchant and spell the given databases name, with the spells of those items and of their sets and
+// the pieces those sets list.
 // The file beside it, _extra.json, holds every other item and named spell, which the site loads the first time it
 // shows one, so any id a page shows has a tooltip. A condition on a rank of a talent the trees offer is left to the
 // player's points, one on a talent they do not offer is false; the game files rows give the header lines.
@@ -143,9 +146,13 @@ func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents
 		}
 	}
 	// The site always holds the first database only, so a listed piece outside it needs its name here.
+	onSite := map[int32]bool{}
+	for _, item := range databases[0].Items {
+		onSite[item.Id] = true
+	}
 	for _, set := range sets {
 		for _, id := range set.Pieces {
-			if !slices.ContainsFunc(databases[0].Items, func(item *proto.UIItem) bool { return item.Id == id }) {
+			if !onSite[id] {
 				items[id] = every[id]
 			}
 		}
@@ -366,7 +373,8 @@ func itemTooltips(instance *dbc.DBC, itemIDs []int32, every map[int32]itemToolti
 		if !ok {
 			continue
 		}
-		items[id] = itemTooltip{Binding: row.Bonding, Flavor: row.Flavor, Spells: itemSpells(instance, id), itemFacts: every[id].itemFacts}
+		items[id] = itemTooltip{Binding: row.Bonding, Flavor: row.Flavor, Spells: itemSpells(instance, id), itemFacts: every[id].itemFacts,
+			FoldedStats: foldedEquipStats(instance, id)}
 
 		if row.ItemSetId == 0 {
 			continue
@@ -385,16 +393,32 @@ func itemTooltips(instance *dbc.DBC, itemIDs []int32, every map[int32]itemToolti
 			slices.SortFunc(set.Bonuses, func(a, b [2]int32) int { return int(a[0] - b[0]) })
 		}
 		if !slices.Contains(set.Pieces, id) {
-			slot := dbc.MapInventoryTypeToItemType[int(every[id].InventoryType)]
-			if i := slices.IndexFunc(set.Pieces, func(piece int32) bool {
-				return dbc.MapInventoryTypeToItemType[int(every[piece].InventoryType)] == slot
-			}); i >= 0 {
-				set.Variants[id] = set.Pieces[i]
+			slotOf := func(id int32) proto.ItemType { return dbc.MapInventoryTypeToItemType[int(every[id].InventoryType)] }
+			i := slices.IndexFunc(set.Pieces, func(piece int32) bool { return slotOf(piece) == slotOf(id) })
+			// A variant counts as the listed piece it replaces, which holds only in a slot that takes one item.
+			if slot := slotOf(id); i < 0 || slot == proto.ItemType_ItemTypeFinger || slot == proto.ItemType_ItemTypeTrinket || slot == proto.ItemType_ItemTypeWeapon {
+				panic(fmt.Sprintf("set %d: item %d replaces no listed piece, so the tooltip would not count it as the sim does", row.ItemSetId, id))
 			}
+			set.Variants[id] = set.Pieces[i]
 		}
 		sets[int32(row.ItemSetId)] = set
 	}
 	return items, sets
+}
+
+// The stats, by proto.Stat, that an item's equip spells add to its own stats in the item database. A spell that
+// requires an area adds to its area stats instead.
+func foldedEquipStats(instance *dbc.DBC, id int32) map[int32]float64 {
+	var folded stats.Stats
+	for _, effect := range instance.ItemEffectsByParentID[int(id)] {
+		if effect.TriggerType != dbc.ITEM_SPELLTRIGGER_ON_EQUIP {
+			continue
+		}
+		if equipStats, _, area, ok := dbc.FoldedEquipSpellStats(effect.SpellID); ok && area == proto.AreaType_AreaTypeUnknown {
+			folded = folded.Add(equipStats)
+		}
+	}
+	return folded.ToProtoMap()
 }
 
 // The pieces each set's ItemSet row lists, in its order.

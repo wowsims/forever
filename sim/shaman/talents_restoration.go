@@ -26,9 +26,6 @@ func (shaman *Shaman) registerRestorationTalents() {
 
 	// Tier 4
 	shaman.applyTidalMastery()
-	// Restorative Totems (16187): effect 1, Mana Spring Totem's, is read by its aura in totems.go.
-	//
-	// TODO: Effect 2, Healing Stream Totem's, waits on that totem.
 	shaman.applyManaTideTotem()
 
 	// Tier 5
@@ -163,28 +160,9 @@ func (shaman *Shaman) applyPurification() {
 	spelldata.ParseStatic(&shaman.Character, spellData.Purification.Rank(shaman.Talents.Purification))
 }
 
-var riptideRank = spellData.Riptide.Highest()
-
-// Riptide's tooltip names the periodic heal alone, so effect 1 heals nothing. It is a dummy with no points at the
-// spell's level and a share of healing power.
-//
-// TODO: Effect 3, the Chain Heal bonus on its target, waits on Chain Heal.
+// The talent teaches Riptide (408521).
 func (shaman *Shaman) applyRiptide() {
-	if !shaman.Talents.Riptide {
-		return
+	if shaman.Talents.Riptide {
+		shaman.registerRiptide()
 	}
-
-	healTick := riptideRank.PeriodicEffect()
-	config := spelldata.SpellConfig(&shaman.Unit, riptideRank,
-		spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Flags(SpellFlagShamanSpell|SpellFlagInstant))
-	config.Hot = spelldata.DotConfig(riptideRank, healTick)
-	config.Hot.OnTick = spelldata.PeriodicHealingTick(riptideRank, healTick)
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		// A rotation's cast that names no unit goes to the boss, and the heal then lands on the shaman.
-		if target.Type == core.EnemyUnit {
-			target = &shaman.Unit
-		}
-		spell.Hot(target).Apply(sim)
-	}
-	shaman.RegisterSpell(config)
 }

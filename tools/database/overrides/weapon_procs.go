@@ -1421,13 +1421,13 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Eskhandar's Left Claw: column reads 101; a log fit not yet validated (EV-0293)",
 		Source:  "observed",
 	},
-	// Observed PPM in EV-0293.
+	// PPM measurement in EV-0293.
 	{
 		ItemID:  18203,
 		SpellID: 22640,
 		PPM:     1.5,
-		Reason:  "Eskhandar's Right Claw: no proc row; a log fit not yet validated (EV-0293)",
-		Source:  "observed",
+		Reason:  "Eskhandar's Right Claw: no proc row",
+		Source:  "EV-0293",
 	},
 	// Observed PPM in EV-0293.
 	{
