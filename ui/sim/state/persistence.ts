@@ -1,7 +1,8 @@
 // Load order is a contract. Do not reorder:
 //   defaults → saved localStorage settings → URL-hash link held back (offered
-//   to the user, or the hash cleared when it changes nothing) → default player name → subscribe autosave LAST → stat-weight and stat
-//   sweep settings.
+//   to the user, or the hash cleared when it changes nothing) → default
+//   player name → subscribe autosave LAST → stat-weight and stat sweep
+//   settings.
 import { IndividualSimSettings } from '@generated/proto/ui';
 
 import { SimSettingCategories } from '../constants/sim_settings';
@@ -10,7 +11,7 @@ import { fromJsonStringLenient } from '../proto/lenient_json';
 import type { StatSweepSettings } from '../settings/stat_sweep_settings';
 import type { StatWeightActionSettings } from '../settings/stat_weight_settings';
 import { batch } from './batch';
-import type { LinkImportPrompt } from './link_import_prompt';
+import type { LinkImportPrompt, PendingLinkImport } from './link_import_prompt';
 import { withViewerStatFilters } from './stat_filter_sharing';
 import type { StoreSubscribe } from './subscriptions';
 
@@ -78,17 +79,23 @@ export function loadIndividualSettings(
 					changed.sort((a, b) => a - b);
 
 					if (changed.length) {
-						opts.linkImport.offer({
+						const offer: PendingLinkImport = {
 							categories: changed,
 							resolve: selected => {
-								if (selected?.length) {
-									host.fromProto(settings, [...selected]);
-									if (selected.includes(SimSettingCategories.Miscellaneous)) opts.player.setName('Player');
+								// An answered offer stays answered: a second call must not apply the link again.
+								if (opts.linkImport.getPending() !== offer) return;
+								try {
+									if (selected?.length) {
+										host.fromProto(settings, [...selected]);
+										if (selected.includes(SimSettingCategories.Miscellaneous)) opts.player.setName('Player');
+									}
+								} finally {
+									env.location.setHash('');
+									opts.linkImport.clear();
 								}
-								env.location.setHash('');
-								opts.linkImport.clear();
 							},
-						});
+						};
+						opts.linkImport.offer(offer);
 					} else {
 						env.location.setHash('');
 					}

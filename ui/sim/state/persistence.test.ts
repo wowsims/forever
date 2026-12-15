@@ -127,12 +127,29 @@ describe('a sim link at load', () => {
 			b.player.setTalentsString(linkedTalents);
 			b.player.setRace(Race.RaceOrc);
 		});
-		const bare = await loadLink(await settingsAfter(() => {}), 'gt', saved);
+		const noLinkEnv = memoryEnv();
+		noLinkEnv.storage.setItem(STORAGE_KEY, IndividualSimSettings.toJsonString(saved));
+		const noLink = await makeIndividualSim({ env: noLinkEnv });
+		loadSettings(noLink);
 
 		const loaded = await loadLink(link, 'gtm', saved);
 
 		expect(loaded.setHash).not.toHaveBeenCalled();
-		expect(IndividualSimSettings.equals(loaded.host.toProto(), bare.host.toProto())).toBe(true);
+		expect(IndividualSimSettings.equals(loaded.host.toProto(), noLink.host.toProto())).toBe(true);
+	});
+
+	it('applies the link once, however often the offer is answered', async () => {
+		const link = await settingsAfter(b => b.player.setTalentsString(linkedTalents));
+		const loaded = await loadLink(link, 'gt');
+		const pending = loaded.linkImport.getPending()!;
+		pending.resolve([Talents]);
+		loaded.player.setTalentsString('3');
+		loaded.setHash.mockClear();
+
+		pending.resolve([Talents]);
+
+		expect(loaded.player.getTalentsString()).toBe('3');
+		expect(loaded.setHash).not.toHaveBeenCalled();
 	});
 
 	it('applies only the ticked categories, then clears the hash', async () => {
@@ -212,10 +229,11 @@ describe('a sim link at load', () => {
 			}
 			fromProto(settings, categories);
 		};
-		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
 		loadSettings(built, linkImport);
 
+		expect(warn).toHaveBeenCalled();
 		expect(linkImport.getPending()).toBeNull();
 		expect(built.player.getTalentsString()).not.toBe(linkedTalents);
 		expect(built.player.getBonusStats().getStat(0)).toBe(5);
