@@ -112,11 +112,7 @@ export const BUFFS_CONFIG = inDisplayOrder(
 		Generated.GraceOfAirTotem,
 		Generated.WindfuryTotem,
 		Generated.FlametongueTotem,
-		statOptionGroup(
-			i18n.t('settings_tab.raid_buffs.attack_power'),
-			[BattleShout, Generated.FuriousHowl, Generated.CampLodestone],
-			i18n.t('settings_tab.raid_buffs.attack_power_tooltip'),
-		),
+		statOptionGroup(i18n.t('settings_tab.raid_buffs.attack_power'), [BattleShout, Generated.FuriousHowl, Generated.CampLodestone], strongerApplies),
 		Generated.TrueshotAura,
 		statOptionGroup(
 			i18n.t('settings_tab.raid_buffs.crit_percent'),

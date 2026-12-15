@@ -759,7 +759,6 @@
 			},
 			"stats": "Stats",
 			"attack_power": "Attack Power",
-			"attack_power_tooltip": "Only the strongest applies. Click Battle Shout to cycle Rank 6, Rank 7 (Manual of Battle Shout VII) and Rank 7 with three pieces of Battlegear of Wrath.",
 			"stronger_applies": "Only the strongest applies.",
 			"attack_speed": "Attack Speed",
 			"spell_power": "Spell Power",
