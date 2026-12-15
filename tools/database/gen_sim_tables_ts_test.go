@@ -33,27 +33,18 @@ func TestSimTablesTSData(t *testing.T) {
 			t.Errorf("CREATURE_FAMILY_MOB_TYPES gives %s %q, want %s", family, got, mobType)
 		}
 	}
-	armor := map[string]map[int32]float64{}
-	for _, class := range data.CreatureArmorByClass {
-		if len(class.Levels) != len(core.CreatureStatsByLevel) {
-			t.Errorf("CREATURE_ARMOR_BY_CLASS[%s] has %d levels, core.CreatureStatsByLevel has %d", class.ClassName, len(class.Levels), len(core.CreatureStatsByLevel))
+	for _, entry := range data.CreatureArmorByClass {
+		if len(entry.Levels) != len(core.CreatureStatsByLevel) {
+			t.Errorf("CREATURE_ARMOR_BY_CLASS[%s] has %d levels, core.CreatureStatsByLevel has %d", entry.ClassName, len(entry.Levels), len(core.CreatureStatsByLevel))
 		}
-		armor[class.ClassName] = map[int32]float64{}
-		for _, entry := range class.Levels {
-			armor[class.ClassName][entry.Level] = entry.Armor
-		}
-	}
-	warrior, paladin := armor[proto.Class_ClassWarrior.String()], armor[proto.Class_ClassPaladin.String()]
-	paladinMod := core.ExpectedStatMods[core.UnitClassExpectedStatMods[proto.Class_ClassPaladin]].CreatureArmorMod
-	for level, stats := range core.CreatureStatsByLevel {
-		if warrior[level] != stats.Armor {
-			t.Errorf("CREATURE_ARMOR_BY_CLASS[ClassWarrior][%d] = %v, want ExpectedStat's %v", level, warrior[level], stats.Armor)
-		}
-		if want := math.Floor(stats.Armor * paladinMod); paladin[level] != want {
-			t.Errorf("CREATURE_ARMOR_BY_CLASS[ClassPaladin][%d] = %v, want ExpectedStat's %v times %v rounded down", level, paladin[level], stats.Armor, paladinMod)
+		mod := core.ExpectedStatMods[core.UnitClassExpectedStatMods[proto.Class(proto.Class_value[entry.ClassName])]].CreatureArmorMod
+		for _, level := range entry.Levels {
+			if want := math.Floor(core.CreatureStatsByLevel[level.Level].Armor * mod); level.Armor != want {
+				t.Errorf("CREATURE_ARMOR_BY_CLASS[%s][%d] = %v, want ExpectedStat's armor times %v rounded down, %v", entry.ClassName, level.Level, level.Armor, mod, want)
+			}
 		}
 	}
-	if core.CreatureArmor(60, proto.Class_ClassUnknown) != warrior[60] {
-		t.Errorf("a target of no class has %v armor at 60, want the warrior's %v", core.CreatureArmor(60, proto.Class_ClassUnknown), warrior[60])
+	if got, want := core.CreatureArmor(60, proto.Class_ClassUnknown), core.CreatureArmor(60, proto.Class_ClassWarrior); got != want {
+		t.Errorf("a target of no class has %v armor at 60, want the warrior's %v", got, want)
 	}
 }

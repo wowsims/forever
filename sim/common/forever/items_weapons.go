@@ -435,8 +435,7 @@ func init() {
 	// 3 times as much damage to Undead.
 	//
 	// Observed PPM in EV-0297, where Rain of Fire and Blizzard roll it for each enemy as they are cast.
-	// The drain moves mana from a target that has some to the wearer as the bolt lands (EV-0297). A
-	// Paladin-class target has mana (EV-0303), and its pool never runs dry.
+	// The drain moves mana from a target that has some to the wearer as the bolt lands (EV-0297).
 	core.NewItemEffect(278229, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1307315)
@@ -453,7 +452,7 @@ func init() {
 			spell.WaitTravelTime(sim, func(sim *core.Simulation) {
 				landed := result.Landed()
 				spell.DealDamage(sim, result)
-				if landed && character.HasManaBar() && sim.Encounter.AllTargets[target.Index].UnitClass == proto.Class_ClassPaladin {
+				if landed && character.HasManaBar() && target.CreatureMana {
 					character.AddMana(sim, drain, manaMetrics)
 				}
 			})
