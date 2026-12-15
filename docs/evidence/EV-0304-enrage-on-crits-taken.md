@@ -6,8 +6,11 @@
 - Sources: Warcraft Logs (forever.warcraftlogs.com), the US raid reports H9JBR3NtAchTDjKf, 1LxqtCGTgHyMvn2A,
   RWGvH4YFPqrD81Am, wvdRhXYBFknzNpQm, KBAhN1Yt86CwQFpx and cpmXG9z3VdxLjJPT, all fights, 9 warriors with Enrage; the 0%
   was checked in game by the owner
-- Game build: 1.60.1.71427 with hotfix push 115073. US reports only: Mana Tide (1325257) logs its new 363 tick from
-  15:56 UTC on 2026-12-15, and EU, KR and TW still logged 290 at 17:45 UTC
+- Game build: 1.60.1.71427 with hotfix push 115073, which reached US realms one by one on 2026-12-15: Mana Tide
+  (1325257) first logs its new 363 tick at 16:11 UTC, while another US report still logs 290 at 16:49 UTC, and EU, KR
+  and TW still logged 290 at 17:45 UTC. Each report counts as patched by its crits taken, which give Enrage on 45 of 47
+  crits here and on 6 of 25 in two EU reports of the same day. KBAhN1Yt86CwQFpx has no crit taken, so it adds only to
+  the normal-hit rows
 - Date: 2026-12-15
 - Pull request: #1613
 
