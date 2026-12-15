@@ -29,8 +29,8 @@ back the character-stat recomputation until the load ends and then runs it once:
 5. If the link changes nothing, `env.location.setHash('')`. Otherwise the load offers the changed categories through
    `opts.linkImport` (`ui/sim/state/link_import_prompt.ts`), and `LinkImportDialog` asks the user. The answer applies
    the ticked categories, or nothing on cancel. Then it clears the hash and the offer. An offer is answered once.
-   `SimHostObject.fromProto` runs `repairTargetInputs` after every apply that loads the encounter. This covers the saved
-   settings, the answered link and the imports.
+   `SimHostObject` runs `repairTargetInputs` after `applyDefaults` and after every `fromProto` that loads the encounter.
+   That covers the defaults, the saved settings, the answered link and the imports.
 6. `opts.autosaveSubscribe(schedulePersist)`, last, so initialization does not re-store what it just loaded
 7. `opts.statWeightSettings.load()`, then `opts.statSweepSettings.load()`
 

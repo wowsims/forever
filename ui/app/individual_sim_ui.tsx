@@ -297,6 +297,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 
 	applyDefaults() {
 		applyIndividualDefaults(this);
+		repairTargetInputs(this.sim.encounter);
 	}
 
 	toProto(exportCategories?: Array<SimSettingCategories>): IndividualSimSettings {

@@ -14,12 +14,20 @@ export interface LinkImportDialogProps {
 
 type Categories = PendingLinkImport['categories'];
 
-// The exporter's options carry no UISettings entry, but a hand-written link can hold that category.
-const optionOf = (category: SimSettingCategories): CategoryPickerOption => {
-	const option = EXPORT_CATEGORY_OPTIONS.find(candidate => candidate.category === category);
-	if (option) return option;
-	if (category !== SimSettingCategories.UISettings) throw new Error(`No label for sim setting category ${category}`);
-	return { category, label: i18n.t('import.link.ui_settings.label'), labelTooltip: i18n.t('import.link.ui_settings.tooltip') };
+// In the exporter's order. Its options carry no UISettings entry, but a hand-written link can hold that category, so it
+// comes last.
+const optionsOf = (categories: Categories): CategoryPickerOption[] => {
+	const options = EXPORT_CATEGORY_OPTIONS.filter(option => categories.includes(option.category));
+	if (categories.includes(SimSettingCategories.UISettings)) {
+		options.push({
+			category: SimSettingCategories.UISettings,
+			label: i18n.t('import.link.ui_settings.label'),
+			labelTooltip: i18n.t('import.link.ui_settings.tooltip'),
+		});
+	}
+	const unlabelled = categories.find(category => !options.some(option => option.category === category));
+	if (unlabelled !== undefined) throw new Error(`No label for sim setting category ${unlabelled}`);
+	return options;
 };
 
 /** Asks which of the categories a held sim link would change to import. Closing it in any way cancels the link. */
@@ -71,7 +79,7 @@ export const LinkImportDialog = ({ prompt }: LinkImportDialogProps) => {
 			}>
 			<p>{i18n.t('import.link.description')}</p>
 			<CategoryPickerGrid
-				options={categories.map(optionOf)}
+				options={optionsOf(categories)}
 				idPrefix="link-import-"
 				size="xs"
 				isTicked={category => selected.has(category)}

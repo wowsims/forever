@@ -80,12 +80,12 @@ export function loadIndividualSettings(
 				} finally {
 					try {
 						host.fromProto(loaded);
-						for (const [kind, stat] of refStats) opts.player.setRefStat(kind, stat);
 					} catch (e) {
 						// Link state left in place would be saved at the end of the load.
 						console.warn('Failed to restore settings after the link trial: ' + e);
 						loadSaved();
 					}
+					for (const [kind, stat] of refStats) opts.player.setRefStat(kind, stat);
 				}
 				return changed.sort((a, b) => a - b);
 			};

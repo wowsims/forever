@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { LinkImportDialog } from './LinkImportDialog';
 
-const { Gear, Talents, Rotation, UISettings } = SimSettingCategories;
+const { Gear, Talents, Rotation, Miscellaneous, External, UISettings } = SimSettingCategories;
 
 const mount = (categories: SimSettingCategories[]) => {
 	const prompt = new LinkImportPrompt();
@@ -21,6 +21,8 @@ const mount = (categories: SimSettingCategories[]) => {
 const GEAR = i18n.t('export.categories.gear.label');
 const TALENTS = i18n.t('export.categories.talents.label');
 const ROTATION = i18n.t('export.categories.rotation.label');
+const EXTERNAL = i18n.t('export.categories.external.label');
+const MISCELLANEOUS = i18n.t('export.categories.miscellaneous.label');
 const UI_SETTINGS = i18n.t('import.link.ui_settings.label');
 const IMPORT = i18n.t('import.link.import_button');
 const CANCEL = i18n.t('import.link.cancel_button');
@@ -82,6 +84,13 @@ describe('LinkImportDialog', () => {
 		act(() => prompt.clear());
 
 		expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+	});
+
+	it("lists the categories in the exporter's order, the UI settings last", () => {
+		mount([Gear, Miscellaneous, External, UISettings]);
+
+		const boxes = screen.getAllByRole('checkbox');
+		expect([GEAR, EXTERNAL, MISCELLANEOUS, UI_SETTINGS].map(label => boxes.indexOf(checkbox(label)))).toEqual([0, 1, 2, 3]);
 	});
 
 	it('labels the UI settings category', () => {

@@ -329,6 +329,28 @@ describe('a sim link at load', () => {
 		expect(warn).toHaveBeenCalledWith(expect.stringContaining('Failed to restore settings after the link trial'));
 		expect(IndividualSimSettings.equals(loaded.host.toProto(), expected)).toBe(true);
 	});
+
+	it("keeps a UI settings link's ref stat out when the restore after the trial throws", async () => {
+		const saved = await settingsAfter(withBonusStats(5));
+		const link = await settingsAfter(b => b.player.setRefStat('dpsRefStat', Stat.StatAgility));
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+		const loaded = await loadLink(link, 'u', saved, ({ host }) => {
+			const fromProto = host.fromProto;
+			let trialSeen = false;
+			host.fromProto = (settings, categories) => {
+				if (categories?.length) trialSeen = true;
+				else if (trialSeen) {
+					trialSeen = false;
+					throw new Error('restore failed');
+				}
+				fromProto(settings, categories);
+			};
+		});
+
+		expect(loaded.player.getRefStat('dpsRefStat')).toBeUndefined();
+		expect(IndividualSimSettings.fromJsonString(loaded.env.storage.getItem(STORAGE_KEY)!).dpsRefStat).toBe(saved.dpsRefStat);
+	});
 });
 
 describe('Show power tools', () => {
