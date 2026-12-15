@@ -9,7 +9,7 @@ import (
 )
 
 // Only one seal is up at a time.
-const SealCategory = "PaladinSeal"
+const SealCategory = buffs.SealCategory
 
 // A white swing, with a Windfury Totem hit as one more swing: what Seal of Command, Seal of Fury
 // and Seal of Righteousness fire off (EV-0002), and what refreshes the judgement debuffs (EV-0117).

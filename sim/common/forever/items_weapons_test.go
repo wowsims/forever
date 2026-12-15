@@ -11,6 +11,7 @@ import (
 
 	_ "github.com/wowsims/forever/sim/common/classic" // registers Thunderfury and Enchant Weapon - Crusader.
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
@@ -25,6 +26,13 @@ import (
 const (
 	castTimeSpellID = 403
 	instantSpellID  = 8042
+)
+
+// The seal caster stand-in's spells.
+const (
+	sealSpellID      = 21084
+	otherSealSpellID = 20375
+	noSealSpellID    = 25780
 )
 
 func init() {
@@ -70,10 +78,34 @@ func init() {
 		pet.EnableManaBar()
 		agent.AddPet(pet)
 	})
+	// The seal caster stand-in: two seals, each a spell and the aura it puts up, and a spell whose aura is no
+	// seal.
+	testagent.Register(proto.Player_HealerPriest{}, proto.Spec_SpecHealerPriest, func(player *proto.Player, spec any) {
+		player.Spec = spec.(*proto.Player_HealerPriest)
+	}, func(agent *testagent.Agent) {
+		agent.EnableMelee()
+		for _, id := range []int32{sealSpellID, otherSealSpellID, noSealSpellID} {
+			aura := agent.RegisterAura(core.Aura{
+				Label:    fmt.Sprintf("Self Buff %d", id),
+				ActionID: core.ActionID{SpellID: id},
+				Duration: 30 * time.Second,
+			})
+			if id != noSealSpellID {
+				aura.NewExclusiveEffect(buffs.SealCategory, true, core.ExclusiveEffect{})
+			}
+			agent.RegisterSpell(core.SpellConfig{
+				ActionID:        core.ActionID{SpellID: id},
+				RelatedSelfBuff: aura,
+				ApplyEffects: func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+					spell.RelatedSelfBuff.Activate(sim)
+				},
+			})
+		}
+	})
 }
 
 // A character swinging one weapon in the main hand against level 60 targets with no armor: the
-// warrior stand-in, or with a shaman or a druid the caster stand-in.
+// warrior stand-in, with a shaman or a druid the caster stand-in, or with a paladin the seal caster stand-in.
 func weaponWearer(t *testing.T, class proto.Class, itemID int32, targets int) (*core.Simulation, *core.Character) {
 	t.Helper()
 	return weaponWearerFor(t, class, itemID, targets, 180)
@@ -94,9 +126,12 @@ func weaponWearerFor(t *testing.T, class proto.Class, itemID int32, targets int,
 		Buffs:       &proto.IndividualBuffs{},
 		Rotation:    &proto.APLRotation{},
 	}
-	if class == proto.Class_ClassShaman || class == proto.Class_ClassDruid {
+	switch class {
+	case proto.Class_ClassShaman, proto.Class_ClassDruid:
 		core.WithSpec(player, &proto.Player_ElementalShaman{ElementalShaman: &proto.ElementalShaman{}})
-	} else {
+	case proto.Class_ClassPaladin:
+		core.WithSpec(player, &proto.Player_HealerPriest{HealerPriest: &proto.HealerPriest{}})
+	default:
 		core.WithSpec(player, &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{}})
 	}
 	encounter := &proto.Encounter{Duration: duration}
@@ -2868,5 +2903,42 @@ func TestPendulumOfDoomAlternatesItsSwingSpeed(t *testing.T) {
 	}
 	if len(firsts) != 2 {
 		t.Errorf("40 first swings put up %v, want both states", firsts)
+	}
+}
+
+func TestPendulumOfDoomSealSetsItsSwingSpeedBack(t *testing.T) {
+	sim, character := weaponWearer(t, proto.Class_ClassPaladin, 9425, 1)
+	enemy := character.CurrentTarget
+	fast := character.GetAura("Pendulum of Doom - Fast")
+	slow := character.GetAura("Pendulum of Doom - Slow")
+	seal := character.GetSpell(core.ActionID{SpellID: sealSpellID})
+	otherSeal := character.GetSpell(core.ActionID{SpellID: otherSealSpellID})
+	noSeal := character.GetSpell(core.ActionID{SpellID: noSealSpellID})
+	own := core.DurationFromSeconds(character.AutoAttacks.MH().SwingSpeed)
+	character.AutoAttacks.EnableAutoSwing(sim)
+
+	for _, step := range []struct {
+		name string
+		do   func()
+		sets bool
+	}{
+		{"a seal cast with no seal up", func() { seal.Cast(sim, &character.Unit) }, true},
+		{"the same seal cast again", func() { seal.Cast(sim, &character.Unit) }, true},
+		{"a cast of the other seal", func() { otherSeal.Cast(sim, &character.Unit) }, true},
+		{"a spell whose aura is no seal", func() { noSeal.Cast(sim, &character.Unit) }, false},
+		{"that aura fading", func() { noSeal.RelatedSelfBuff.Deactivate(sim) }, false},
+		{"the seal fading", func() { otherSeal.RelatedSelfBuff.Deactivate(sim) }, true},
+	} {
+		character.OnSpellHitDealt(sim, meleeSwing(&character.Unit), &core.SpellResult{Target: enemy, Outcome: core.OutcomeHit})
+		if fast.IsActive() == slow.IsActive() {
+			t.Fatalf("before %s a swing left the fast state %v and the slow one %v, want one of them", step.name, fast.IsActive(), slow.IsActive())
+		}
+		step.do()
+		if got := !fast.IsActive() && !slow.IsActive(); got != step.sets {
+			t.Errorf("after %s the fast state reads %v and the slow one %v, want %s", step.name, fast.IsActive(), slow.IsActive(), core.Ternary(step.sets, "neither", "the state kept"))
+		}
+		if got := character.AutoAttacks.MainhandSwingSpeed(); (got == own) != step.sets {
+			t.Errorf("after %s the main hand swings every %v, the weapon's own time is %v", step.name, got, own)
+		}
 	}
 }

@@ -2,6 +2,7 @@ package forever
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/wowsims/forever/sim/common/shared"
@@ -839,8 +840,10 @@ func init() {
 	// time (EV-0276). The wearer's pets keep their own speed, by the owner's ruling.
 	// The state's drop after 10 s without a swing is left out: the swing after it picks either state, as
 	// often fast as slow (EV-0276).
-	// TODO: Model the reset. Some aura changes on the wearer set the speed back to the weapon's own, and the
-	// swing after one picks either state (EV-0276).
+	// A seal cast or a seal fading sets the speed back to the weapon's own, and the swing after it picks
+	// either state (EV-0276). The cast is heard as well as the fade, since a seal cast again fades nothing.
+	// TODO: Rejuvenation and Regrowth going on or off the wearer, Victorious, Bloodrage, Enrage, a stance and
+	// a health line do the same (EV-0276).
 	pendulum := spelldata.MustFind(1293881)
 	fastRow, slowRow := spelldata.MustFind(1293885), spelldata.MustFind(1293886)
 	shared.ItemEffectExtras[9425] = shared.ItemEffectExtra{SpellID: pendulum.ID, Apply: func(agent core.Agent) {
@@ -881,9 +884,27 @@ func init() {
 				next.Activate(sim)
 			},
 		})
-		trigger.ApplyOnExpire(func(_ *core.Aura, sim *core.Simulation) {
+		reset := func(_ *core.Aura, sim *core.Simulation) {
 			fast.Deactivate(sim)
 			slow.Deactivate(sim)
+		}
+		trigger.ApplyOnExpire(reset)
+		isSeal := func(aura *core.Aura) bool {
+			return aura != nil && slices.ContainsFunc(aura.ExclusiveEffects, func(effect *core.ExclusiveEffect) bool {
+				return effect.Category.Name == buffs.SealCategory
+			})
+		}
+		trigger.OnCastComplete = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
+			if isSeal(spell.RelatedSelfBuff) {
+				reset(aura, sim)
+			}
+		}
+		character.Env.RegisterPreFinalizeEffect(func() {
+			for _, aura := range character.GetAuras() {
+				if isSeal(aura) {
+					aura.ApplyOnExpire(reset)
+				}
+			}
 		})
 		character.ItemSwap.RegisterProc(9425, trigger)
 	}}
