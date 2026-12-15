@@ -38,12 +38,12 @@ func TestAConsumableTakesItsExclusiveGroup(t *testing.T) {
 		name string
 		ids  []int
 	}{
-		{"Strength: Elixir of Greater Strength, Elixir of Ogre Strength, Juju Power", []int{9206, 3391, 12451}},
+		{"Strength: Elixir of Greater Strength, Elixir of Ogre Strength", []int{9206, 3391}},
 		{"Agility: Elixir of Greater Agility, Elixir of Agility", []int{9187, 8949}},
 		{"Critical Strike: the Mongoose (Agility then crit), the Grizzly, the Owl, Sages, the Whale", []int{13452, 250351, 250337, 250338, 250348}},
 		{"Intellect: Elixir of the Sages (Intellect then Spirit), Elixir of Greater Intellect", []int{13447, 9179}},
 		{"Armor: Elixir of Greater Defense", []int{13445}},
-		{"Attack Power: Winterfall Firewater, Distilled Firewater, Juju Might", []int{12820, 246948, 12460}},
+		{"Attack Power: Winterfall Firewater, Distilled Firewater", []int{12820, 246948}},
 		{"Physical Damage: Elixir of Minor Force", []int{247755}},
 		{"Arcane Elixir, every school", []int{9155}},
 		{"Elixir of Fire Power, fire alone", []int{6373}},
@@ -83,6 +83,8 @@ func TestAConsumableTakesItsExclusiveGroup(t *testing.T) {
 		{"Kreeg's Stout Beatdown", 18284, "Rum", "Rum"},
 		{"Fire-toasted Bun", 23327, "Hit food", "Hit food"},
 		{"Dark Desire", 22237, "Hit food", "Hit food"},
+		{"Juju Power, which counts with the elixirs instead", 12451, "", ""},
+		{"Juju Might", 12460, "", ""},
 		{"Bogling Root", 5206, "", ""},
 		{"Flask of the Titans stacks with everything", 13510, "", ""},
 		{"Mighty Rage Potion stacks with everything", 13442, "", ""},

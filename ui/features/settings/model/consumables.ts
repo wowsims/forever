@@ -139,14 +139,29 @@ export const makeConsumableInput = (consumables: ReadonlyArray<Consumable>, rele
 // The spec's list a grouped consumable is picked into: an elixir's elixir ids, anything else's extra ids.
 const idListOf = (consumable: Consumable): 'elixirIds' | 'extraIds' => (consumable.type === ConsumableType.ConsumableTypeElixir ? 'elixirIds' : 'extraIds');
 
-// One exclusive group's pick: at most one of the group's consumables in the spec's elixir and extra ids.
+// What a consumable grants of the stats and percents that every one of the consumables grants, summed.
+const sharedAmountOf = (consumables: ReadonlyArray<Consumable>): ((consumable: Consumable) => number) => {
+	const sharedIn = (amountsOf: (consumable: Consumable) => ReadonlyArray<number>): Array<number> => {
+		const [first] = consumables;
+		if (!first) return [];
+		return amountsOf(first).flatMap((_, index) => (consumables.every(consumable => (amountsOf(consumable)[index] ?? 0) > 0) ? [index] : []));
+	};
+	const total = (amounts: ReadonlyArray<number>, indices: ReadonlyArray<number>) => indices.reduce((sum, index) => sum + amounts[index], 0);
+	const stats = sharedIn(consumable => consumable.stats);
+	const pseudoStats = sharedIn(consumable => consumable.pseudoStats);
+	return consumable => total(consumable.stats, stats) + total(consumable.pseudoStats, pseudoStats);
+};
+
+// One exclusive group's pick: at most one of the group's consumables in the spec's elixir and extra ids. Its options
+// go by the stat they all grant before their EP, so the Strength pick puts Juju Power's 30 Strength above Elixir of
+// Ferocity's 18 Strength and 18 Agility.
 export const makeConsumableGroupInput = (consumables: ReadonlyArray<Consumable>, relevance: ConsumableRelevance, tooltip: string) => {
 	const ids = new Set(consumables.map(consumable => consumable.id));
 	const lists = new Map(consumables.map(consumable => [consumable.id, idListOf(consumable)]));
 	return consumablePicker(
 		consumables,
 		relevance,
-		{ tooltip },
+		{ tooltip, rankOf: sharedAmountOf(consumables) },
 		consumes => consumes.elixirIds.find(id => ids.has(id)) ?? consumes.extraIds.find(id => ids.has(id)) ?? 0,
 		(consumes, newValue) => {
 			const picked = {
@@ -163,7 +178,7 @@ export const makeConsumableGroupInput = (consumables: ReadonlyArray<Consumable>,
 function consumablePicker(
 	consumables: ReadonlyArray<Consumable>,
 	relevance: ConsumableRelevance,
-	options: Omit<ConsumableInputOptions, 'consumesFieldName'>,
+	options: Omit<ConsumableInputOptions, 'consumesFieldName'> & { rankOf?: (consumable: Consumable) => number },
 	pickOf: (consumes: ConsumesSpec) => number,
 	withPick: (consumes: ConsumesSpec, newValue: number) => ConsumesSpec,
 ): InputHelpers.TypedIconEnumPickerConfig<Player<any>, number> {
@@ -190,7 +205,9 @@ function consumablePicker(
 			const order = consumableOrderOf(player);
 			return ordered([order.weights, order.epChannels, order.mobType, order.zoneId], () => [
 				none,
-				...orderedByEp(values, value => byId.get(value.value)!, order),
+				...orderedByEp(values, value => byId.get(value.value)!, order).sort(
+					(a, b) => (options.rankOf?.(byId.get(b.value)!) ?? 0) - (options.rankOf?.(byId.get(a.value)!) ?? 0),
+				),
 			]);
 		},
 		equals: (a: number, b: number) => a === b,
@@ -259,13 +276,21 @@ export const inDisplayOrder = <T extends ReadonlyArray<Consumable>>(groups: Read
 			.filter(stat => shown.has(stat.getKey()))
 			.map((stat, index) => [stat.getKey(), index]),
 	);
-	const rankOf = (group: T) => {
-		const [first, ...rest] = group.map(grantedKeys);
-		const shared = [...(first ?? [])].filter(key => rest.every(keys => keys.has(key)));
-		return Math.min(Number.MAX_SAFE_INTEGER, ...shared.map(key => order.get(key) ?? Number.MAX_SAFE_INTEGER));
-	};
+	const rankOf = (group: T) => Math.min(Number.MAX_SAFE_INTEGER, ...sharedKeys(group).map(key => order.get(key) ?? Number.MAX_SAFE_INTEGER));
 	const ranks = new Map(groups.map(group => [group, rankOf(group)]));
 	return [...groups].sort((a, b) => ranks.get(a)! - ranks.get(b)!);
+};
+
+// The keys of the stats and percents every consumable of the group grants.
+const sharedKeys = (group: ReadonlyArray<Consumable>): Array<string> => {
+	const [first, ...rest] = group.map(grantedKeys);
+	return [...(first ?? [])].filter(key => rest.every(keys => keys.has(key)));
+};
+
+// The index of the first group whose shared stat the consumable grants, or -1.
+export const groupGrantingTheSame = (consumable: Consumable, groups: ReadonlyArray<ReadonlyArray<Consumable>>): number => {
+	const granted = grantedKeys(consumable);
+	return groups.findIndex(group => sharedKeys(group).some(key => granted.has(key)));
 };
 
 export const countsWithTheElixirs = (consumable: Consumable): boolean =>
