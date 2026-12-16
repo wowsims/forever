@@ -250,6 +250,12 @@ export const BiSFuryConsumables = ConsumesSpec.create({
 	ohImbueId: Consumables.ElementalSharpeningStone.id,
 });
 
+export const BiS2HConsumables = ConsumesSpec.create({
+	...DefaultConsumables,
+	mhImbueId: Consumables.ElementalSharpeningStone.id,
+	ohImbueId: 0,
+});
+
 export const OtherDefaults = {
 	race: Race.RaceOrc,
 	profession1: Profession.Engineering,
@@ -319,7 +325,7 @@ export const BiSFury2HBuild = PresetUtils.makePresetBuild('BiS', {
 	talents: Fury2HTalents,
 	rotation: SIMPLE_DEFAULT_ROTATION,
 	epWeights: PreBiSFury2HEpWeights,
-	settings: { name: 'BiS - Fury 2H', consumables: ArmsConsumables },
+	settings: { name: 'BiS - Fury 2H', consumables: BiS2HConsumables },
 });
 
 export const BiSArmsBuild = PresetUtils.makePresetBuild('BiS', {
