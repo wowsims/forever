@@ -1455,6 +1455,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-Matron'sCall-278551"
+ value: {
+  dps: 774.74329
+  tps: 574.00722
+  hps: 45.08917
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-MindtapTalisman-18371"
  value: {
   dps: 860.80343
@@ -1673,8 +1681,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 824.78559
-  tps: 609.77815
+  dps: 824.3437
+  tps: 609.46441
   hps: 45.58056
  }
 }

@@ -37691,10 +37691,15 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 1332875, SpellID: 1305718, Type: dbcenums.E_SUMMON, BasePoints: 1, MaxLevel: 60, PvpMult: 1, Amplitude: 99999, Misc: 269862, Misc2: 6792, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{32, 0}},
 		}},
-	{ID: 1305732, Name: "Matron's Call", School: 1, Attr: [17]uint32{0: 0x1c0, 15: 0x2000}, SpellLevel: 1, ProcChance: 100, ProcFlags: [2]uint32{0: 0x4000}, ICDMs: 45000, RefIDs: []int32{1305718}, ProcChanceSource: ProcChancePPM,
+	{ID: 1305732, Name: "Matron's Call", School: 1, Attr: [17]uint32{0: 0x1c0, 15: 0x2000}, SpellLevel: 1, ProcChance: 100, ProcFlags: [2]uint32{0: 0x4000}, ICDMs: 45000, RPPM: 3.75, RefIDs: []int32{1305718}, ProcChanceSource: ProcChancePPM,
 		Effects: []Effect{
 			{ID: 1332895, SpellID: 1305732, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, PvpMult: 1, TriggerID: 1305718, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}},
+		}}, // override: PPM 3.75 -- Matron's Call: 3.75 procs per minute on the cast time of each landed direct heal and each HoT application of a spell the wearer casts, at least 1.5 s; column reads 100, tooltip says 'Healing spells have a chance', a log fit not yet validated (EV-0307)
+	{ID: 1305748, Name: "Fireball", School: 4, Speed: 24, Attr: [17]uint32{0: 0x90000}, SpellLevel: 20, CastTimeMs: 3000, MaxRange: 40, GCDMs: 1500, StartRecoveryCategory: 133, DefenseType: 1, PreventionType: 1, InterruptFlags: 15,
+		Effects: []Effect{
+			{ID: 1332917, SpellID: 1305748, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 438.5230712890625, Variance: 0.2933333218097687, SPCoef: 1, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
+		},
+		Powers: []Power{{Cost: 90, CostPerLevel: 4}}},
 	{ID: 1306076, Name: "Grovewalker", School: 1, Attr: [17]uint32{0: 0x9800100, 1: 0x20, 2: 0x84001, 3: 0x100000, 5: 0x60008, 6: 0x1000, 8: 0x20, 9: 0x800, 10: 0x400000, 11: 0x4000000, 13: 0x2, 14: 0x10, 15: 0x2000}, DurationMs: -1, RequiredAreas: 9161,
 		Effects: []Effect{
 			{ID: 1333343, SpellID: 1306076, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_SPEED_ALWAYS, BasePoints: 5, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},

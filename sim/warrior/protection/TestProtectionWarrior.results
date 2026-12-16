@@ -75,9 +75,9 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-AmalgamationSplitter-280207"
  value: {
-  dps: 569.99572
-  tps: 1917.65046
-  dtps: 343.42628
+  dps: 569.54324
+  tps: 1916.58361
+  dtps: 343.6439
   hps: 47.89847
  }
 }
@@ -687,10 +687,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Deathbringer-17068"
  value: {
-  dps: 579.8545
-  tps: 1920.11253
-  dtps: 340.78203
-  hps: 43.49819
+  dps: 579.53156
+  tps: 1918.75457
+  dtps: 341.02175
+  hps: 43.48125
  }
 }
 dps_results: {
@@ -1119,10 +1119,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Eskhandar'sLeftClaw-18202"
  value: {
-  dps: 431.95833
-  tps: 1294.57107
+  dps: 432.62317
+  tps: 1296.82857
   dtps: 563.58435
-  hps: 55.87861
+  hps: 55.84583
  }
 }
 dps_results: {
@@ -1954,6 +1954,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-Matron'sCall-278551"
+ value: {
+  dps: 543.8886
+  tps: 1852.2491
+  dtps: 344.51065
+  hps: 45.93875
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-MawofMin'loth-274608"
  value: {
   dps: 566.74696
@@ -2487,10 +2496,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SpiritofEskhandar"
  value: {
-  dps: 438.66789
-  tps: 1338.90083
-  dtps: 594.85325
-  hps: 62.05333
+  dps: 437.94467
+  tps: 1335.48699
+  dtps: 595.71012
+  hps: 62.07028
  }
 }
 dps_results: {
@@ -3108,10 +3117,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
  value: {
-  dps: 575.79887
-  tps: 1921.72521
-  dtps: 338.90405
-  hps: 44.51181
+  dps: 575.85715
+  tps: 1924.97444
+  dtps: 339.41994
+  hps: 44.43292
  }
 }
 dps_results: {

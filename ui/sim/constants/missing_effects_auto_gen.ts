@@ -2239,12 +2239,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		278551, // Matron's Call
-		[
-			"Healing spells have a chance to call forth an Onyxia Whelpling to protect you in battle for 15s.", // 1305732 - https://www.wowhead.com/forever/spell=1305732
-		]
-	],
-	[
 		278665, // Riftbite
 		[
 			"Deal 70 Arcane damage to the target. Deals 3 times as much damage if the target is casting.", // 1309191 - https://www.wowhead.com/forever/spell=1309191

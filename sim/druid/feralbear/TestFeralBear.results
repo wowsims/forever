@@ -1668,6 +1668,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-Matron'sCall-278551"
+ value: {
+  dps: 441.30198
+  tps: 1577.27675
+  dtps: 294.90044
+  hps: 152.76394
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-MindtapTalisman-18371"
  value: {
   dps: 491.16638
@@ -1913,8 +1922,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 511.88248
-  tps: 1785.14723
+  dps: 511.44721
+  tps: 1784.21141
   dtps: 295.30649
   hps: 153.11963
  }

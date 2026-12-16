@@ -1025,6 +1025,13 @@ var Spells = []Override{
 		Source:  "observed",
 	},
 	{
+		SpellID: 1305732,
+		Field:   PPM,
+		Value:   3.75,
+		Reason:  "Matron's Call: 3.75 procs per minute on the cast time of each landed direct heal and each HoT application of a spell the wearer casts, at least 1.5 s; column reads 100, tooltip says 'Healing spells have a chance', a log fit not yet validated (EV-0307)",
+		Source:  "observed",
+	},
+	{
 		SpellID: 1079,
 		Field:   APCoefPeriodic,
 		Value:   0.0114,

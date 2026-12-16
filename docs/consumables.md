@@ -498,14 +498,15 @@ An ungrouped consumable with a `holiday` goes into the Holiday row. A consumable
 [exclusive group](#exclusive-groups) goes into its group's picker instead (`makeConsumableGroupInput`). That
 picker writes at most one of the group's ids, into `elixir_ids` for an elixir and into `extra_ids` for anything
 else. It reads its pick from either list. A toggle (`makeIdListInput`) picks into `extra_ids` and reads the elixir
-ids as well. So a saved setting with Bogling Root among the elixir ids loads as picked. The pickers are labelled with
-`group_name`.
+ids as well, so an older or hand-edited setting that lists a toggle's id among the elixir ids loads as picked. The
+pickers are labelled with `group_name`.
 
-Juju Power 12451 and Juju Might 12460 are offered in the first elixir picker whose shared stat they grant
-(`groupGrantingTheSame`): Juju Power in the Strength picker and Juju Might in the Attack Power picker. So each is one
-pick with that group's elixirs in the settings. The sim keeps no such group, so a saved setting with both still sims
-both, each stat at the strongest amount. Juju Flurry and Bogling Root, ungrouped, are toggles in the Miscellaneous
-row's Offensive menu.
+A consumable whose `counts_with_elixirs` is set is offered in the first elixir picker whose shared stat it grants
+(`groupGrantingTheSame`): Juju Power 12451 in the Strength picker, Juju Might 12460 in the Attack Power picker and
+Bogling Root 5206 in the Physical Damage picker of Elixir of Minor Force 247755. So each is one pick with that
+group's elixirs in the settings. One whose stat no elixir group shares stays a toggle. The sim keeps no such group,
+so a saved setting with both still sims both, each stat at the strongest amount. Juju Flurry, ungrouped, is a toggle
+in the Miscellaneous row's Offensive menu.
 
 A group holding an elixir goes into the Flask & Elixirs row after the flask. The groups follow the order the
 spec's character stats panel shows the stat every consumable of the group grants. That order is `inDisplayOrder`,
@@ -536,7 +537,7 @@ An elixir or scroll pick reads as the sim counts it (R-0054):
   elixirs (`elixirOverwrites`).
 
 A consumable whose `counts_with_elixirs` is set counts among the picks
-(`countsWithTheElixirs`), and its toggle carries the same badge. Of two picks that grant the same, the
+(`countsWithTheElixirs`), and one that stays a toggle carries the same badge. Of two picks that grant the same, the
 one later in the spec's lists (the elixir ids, then the extra ids) is dimmed. A raid buff outbids an
 equal amount, and so does a pick earlier in the lists. A pick granting nothing the picker reads is never
 marked. Elixir of Ferocity 250350 beside Elixir of the Mongoose 13452 shows "Agility overwritten by
