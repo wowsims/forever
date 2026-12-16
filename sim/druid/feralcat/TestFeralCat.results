@@ -833,16 +833,16 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-FieldMarshal'sSanctuary"
  value: {
-  dps: 787.68323
-  tps: 583.10843
+  dps: 789.45078
+  tps: 584.36339
   hps: 44.66556
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-FieldMarshal'sWildhide"
  value: {
-  dps: 703.49011
-  tps: 523.34124
+  dps: 705.36464
+  tps: 524.67216
   hps: 44.66556
  }
 }
@@ -1010,23 +1010,23 @@ dps_results: {
  key: "TestFeralCat-AllItems-GrovekeeperEclipse"
  value: {
   dps: 707.06289
-  tps: 526.64988
+  tps: 526.6489
   hps: 46.69889
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-GrovekeeperFerocity"
  value: {
-  dps: 833.90525
-  tps: 617.31526
+  dps: 834.72869
+  tps: 617.89998
   hps: 45.36028
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-GrovekeeperRage"
  value: {
-  dps: 792.99739
-  tps: 587.54853
+  dps: 793.48788
+  tps: 587.89678
   hps: 46.27528
  }
 }
@@ -1034,7 +1034,7 @@ dps_results: {
  key: "TestFeralCat-AllItems-GrovekeeperRaiment"
  value: {
   dps: 699.20144
-  tps: 520.0209
+  tps: 520.01889
   hps: 44.66556
  }
 }
@@ -1188,6 +1188,14 @@ dps_results: {
   dps: 847.68923
   tps: 625.81825
   hps: 44.78417
+ }
+}
+dps_results: {
+ key: "TestFeralCat-AllItems-IdolofPrimalAttraction-278969"
+ value: {
+  dps: 881.21332
+  tps: 649.45867
+  hps: 44.47917
  }
 }
 dps_results: {
@@ -2153,16 +2161,16 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Warlord'sSanctuary"
  value: {
-  dps: 787.68323
-  tps: 583.10843
+  dps: 789.93526
+  tps: 584.70736
   hps: 44.66556
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Warlord'sWildhide"
  value: {
-  dps: 703.49011
-  tps: 523.34124
+  dps: 705.36464
+  tps: 524.67216
   hps: 44.66556
  }
 }

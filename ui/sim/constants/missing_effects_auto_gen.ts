@@ -2275,12 +2275,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		278969, // Idol of Primal Attraction
-		[
-			"Shred damage extends the duration of your Rake on the target by 1 sec. Against Demons, this duration is extended by an additional 2 sec.", // 1309062 - https://www.wowhead.com/forever/spell=1309062
-		]
-	],
-	[
 		278975, // Inverted Stopwatch
 		[
 			"Increases movement speed while walking backwards by 200% for 12s.", // 1309283 - https://www.wowhead.com/forever/spell=1309283

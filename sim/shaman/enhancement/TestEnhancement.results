@@ -840,8 +840,8 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-FieldMarshal'sEarthshaker"
  value: {
-  dps: 972.60689
-  tps: 711.31651
+  dps: 973.63371
+  tps: 712.03528
   dtps: 9.16965
   hps: 20.90944
  }
@@ -849,18 +849,18 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-FieldMarshal'sThunderfist"
  value: {
-  dps: 980.00189
-  tps: 716.93708
-  dtps: 9.37154
-  hps: 21.02806
+  dps: 983.36243
+  tps: 719.42736
+  dtps: 9.51129
+  hps: 20.99417
  }
 }
 dps_results: {
  key: "TestEnhancement-AllItems-FieldMarshal'sWartide"
  value: {
-  dps: 947.81701
-  tps: 694.3616
-  dtps: 9.67849
+  dps: 949.07024
+  tps: 695.46489
+  dtps: 9.94526
   hps: 20.90944
  }
 }
@@ -1948,7 +1948,7 @@ dps_results: {
  key: "TestEnhancement-AllItems-TheSpiritcaller"
  value: {
   dps: 953.22615
-  tps: 696.35309
+  tps: 696.35142
   dtps: 8.10607
   hps: 20.75694
  }
@@ -1956,8 +1956,8 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-TheSpiritcaller'sRage"
  value: {
-  dps: 1070.0243
-  tps: 779.51817
+  dps: 1070.73756
+  tps: 780.01744
   dtps: 8.48646
   hps: 22.67167
  }
@@ -1965,8 +1965,8 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-TheSpiritcaller'sStorm"
  value: {
-  dps: 1016.54746
-  tps: 742.17973
+  dps: 1017.31323
+  tps: 742.71577
   dtps: 8.89058
   hps: 21.55333
  }
@@ -2010,9 +2010,9 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-TotemofElders-278963"
  value: {
-  dps: 1052.05177
-  tps: 766.0341
-  dtps: 7.42642
+  dps: 1050.14914
+  tps: 764.72922
+  dtps: 7.21172
   hps: 21.97694
  }
 }
@@ -2154,8 +2154,8 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-Warlord'sEarthshaker"
  value: {
-  dps: 972.60689
-  tps: 711.31651
+  dps: 973.63371
+  tps: 712.03528
   dtps: 9.16965
   hps: 20.90944
  }
@@ -2163,18 +2163,18 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-Warlord'sThunderfist"
  value: {
-  dps: 980.00189
-  tps: 716.93708
-  dtps: 9.37154
-  hps: 21.02806
+  dps: 983.36243
+  tps: 719.42736
+  dtps: 9.51129
+  hps: 20.99417
  }
 }
 dps_results: {
  key: "TestEnhancement-AllItems-Warlord'sWartide"
  value: {
-  dps: 947.81701
-  tps: 694.3616
-  dtps: 9.67849
+  dps: 949.07024
+  tps: 695.46489
+  dtps: 9.94526
   hps: 20.90944
  }
 }

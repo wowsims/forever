@@ -977,8 +977,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-FieldMarshal'sVestments"
  value: {
-  dps: 939.15493
-  tps: 666.8
+  dps: 941.92146
+  tps: 668.76423
   hps: 57.4925
  }
 }
@@ -1169,9 +1169,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-GrimstitchArmor"
  value: {
-  dps: 1030.745
-  tps: 731.82895
-  hps: 61.79639
+  dps: 1031.91725
+  tps: 732.66125
+  hps: 61.84722
  }
 }
 dps_results: {
@@ -2281,8 +2281,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Warlord'sVestments"
  value: {
-  dps: 939.15493
-  tps: 666.8
+  dps: 941.92146
+  tps: 668.76423
   hps: 57.4925
  }
 }
