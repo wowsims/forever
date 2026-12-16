@@ -1216,6 +1216,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAfflictionWrack-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 1007.2496
+  tps: 825.22981
+  dtps: 9.71292
+  hps: 78.85947
+ }
+}
+dps_results: {
  key: "TestAfflictionWrack-AllItems-LieutenantCommander'sDreadgear"
  value: {
   dps: 960.02562

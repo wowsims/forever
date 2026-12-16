@@ -1311,6 +1311,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 841.41301
+  tps: 621.3406
+  hps: 45.00444
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-LieutenantCommander'sRefuge"
  value: {
   dps: 688.22601
@@ -1451,6 +1459,14 @@ dps_results: {
  value: {
   dps: 795.625
   tps: 588.85447
+  hps: 45.08917
+ }
+}
+dps_results: {
+ key: "TestFeralCat-AllItems-Matron'sCall-278551"
+ value: {
+  dps: 774.74329
+  tps: 574.00722
   hps: 45.08917
  }
 }
@@ -1673,8 +1689,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 824.78559
-  tps: 609.77815
+  dps: 824.3437
+  tps: 609.46441
   hps: 45.58056
  }
 }

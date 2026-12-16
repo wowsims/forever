@@ -12,6 +12,9 @@ import * as WarriorPresets from '../shared/presets';
 import DefaultArmsApl from './apls/arms.apl.json';
 import DefaultFuryApl from './apls/fury.apl.json';
 import DefaultFury2HApl from './apls/fury_2h.apl.json';
+import BiSArmsGearJson from './gear_sets/bis_arms.gear.json';
+import BiSFuryGearJson from './gear_sets/bis_fury.gear.json';
+import BiSFury2HGearJson from './gear_sets/bis_fury_2h.gear.json';
 import PreBiSArmsGearJson from './gear_sets/prebis_arms.gear.json';
 import PreBiSFuryGearJson from './gear_sets/prebis_fury.gear.json';
 import PreBiSFury2HGearJson from './gear_sets/prebis_fury_2h.gear.json';
@@ -149,6 +152,12 @@ export const PreBiSFury2HGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSFury
 // Enrage point in place of Dual Wield Specialization and Furious Precision.
 export const Fury2HTalents = PresetUtils.makePresetTalents('Fury 2H', SavedTalents.create({ talentsString: '30303213032-050500350122110231' }));
 
+// The best gear from Hyjal Summit, the Barrow Deeps and Onyxia on top of each Pre-BiS set, ranked by the bulk sim with
+// each spec's preset talents and rotation against the default Raid Target over a three minute fight.
+export const BiSFuryGear = PresetUtils.makePresetGear('BiS', BiSFuryGearJson, FURY_PRESET_OPTIONS);
+export const BiSFury2HGear = PresetUtils.makePresetGear('BiS', BiSFury2HGearJson, FURY_2H_PRESET_OPTIONS);
+export const BiSArmsGear = PresetUtils.makePresetGear('BiS', BiSArmsGearJson, ARMS_PRESET_OPTIONS);
+
 // Measured on the Pre-BiS Fury 2H gear and talents. The gear sits at the 8% hit cap. Hit is its value below it.
 export const PreBiSFury2HEpWeights = PresetUtils.makePresetEpWeights(
 	'Pre-BiS - Fury 2H',
@@ -165,6 +174,66 @@ export const PreBiSFury2HEpWeights = PresetUtils.makePresetEpWeights(
 		},
 		{
 			[PseudoStat.PseudoStatMainHandDps]: 13.89,
+			[PseudoStat.PseudoStatOffHandDps]: 0,
+		},
+	),
+);
+
+// Measured on each BiS set with its talents. The Fury 2H and Arms sets sit just above the 8% hit cap, where hit is worth
+// almost nothing.
+export const BiSFuryEpWeights = PresetUtils.makePresetEpWeights(
+	'BiS - Fury',
+	Stats.fromMap(
+		{
+			[Stat.StatStrength]: 2.2,
+			[Stat.StatAgility]: 1.69,
+			[Stat.StatAttackPower]: 1,
+			[Stat.StatArmorPenetration]: 0.45,
+			[Stat.StatHitRating]: 2.14,
+			[Stat.StatHasteRating]: 2.01,
+			[Stat.StatCritRating]: 2.21,
+			[Stat.StatExpertiseRating]: 2.29,
+		},
+		{
+			[PseudoStat.PseudoStatMainHandDps]: 10.42,
+			[PseudoStat.PseudoStatOffHandDps]: 4.13,
+		},
+	),
+);
+export const BiSFury2HEpWeights = PresetUtils.makePresetEpWeights(
+	'BiS - Fury 2H',
+	Stats.fromMap(
+		{
+			[Stat.StatStrength]: 2.2,
+			[Stat.StatAgility]: 1.87,
+			[Stat.StatAttackPower]: 1,
+			[Stat.StatArmorPenetration]: 0.47,
+			[Stat.StatHitRating]: 0.13,
+			[Stat.StatHasteRating]: 2.09,
+			[Stat.StatCritRating]: 2.51,
+			[Stat.StatExpertiseRating]: 1.65,
+		},
+		{
+			[PseudoStat.PseudoStatMainHandDps]: 14.05,
+			[PseudoStat.PseudoStatOffHandDps]: 0,
+		},
+	),
+);
+export const BiSArmsEpWeights = PresetUtils.makePresetEpWeights(
+	'BiS - Arms',
+	Stats.fromMap(
+		{
+			[Stat.StatStrength]: 2.2,
+			[Stat.StatAgility]: 1.85,
+			[Stat.StatAttackPower]: 1,
+			[Stat.StatArmorPenetration]: 0.5,
+			[Stat.StatHitRating]: 0.09,
+			[Stat.StatHasteRating]: 1.36,
+			[Stat.StatCritRating]: 2.38,
+			[Stat.StatExpertiseRating]: 1.64,
+		},
+		{
+			[PseudoStat.PseudoStatMainHandDps]: 17.27,
 			[PseudoStat.PseudoStatOffHandDps]: 0,
 		},
 	),
@@ -212,8 +281,9 @@ export const DefaultConsumables = ConsumesSpec.create({
 	foodId: Consumables.SmokedDesertDumplings.id,
 	// A dynamite states no stun, so a level 63 boss does not shrug it off the way it does the EZ-Thro Dark Bomb.
 	explosiveId: Consumables.SAFTCleverDynamite.id,
-	mhImbueId: Consumables.DenseWeightstone.id,
-	ohImbueId: Consumables.DenseSharpeningStone.id,
+	// The Elemental Sharpening Stone fits any weapon type.
+	mhImbueId: Consumables.ElementalSharpeningStone.id,
+	ohImbueId: Consumables.ElementalSharpeningStone.id,
 	extraIds: [
 		Consumables.GoblinSapperCharge.id,
 		Consumables.JujuPower.id,
@@ -226,11 +296,8 @@ export const DefaultConsumables = ConsumesSpec.create({
 	resourcePotId: Consumables.MightyRagePotion.id,
 });
 
-// Destiny, the two-hander of the Arms and Fury 2H Pre-BiS sets, is a sword, so the main hand takes the sharpening
-// stone and there is no off hand.
 export const ArmsConsumables = ConsumesSpec.create({
 	...DefaultConsumables,
-	mhImbueId: Consumables.DenseSharpeningStone.id,
 	ohImbueId: 0,
 });
 
@@ -286,4 +353,31 @@ export const PreBiSArmsBuild = PresetUtils.makePresetBuild('Pre-BiS', {
 	rotation: SIMPLE_ARMS_DEFAULT_ROTATION,
 	epWeights: PreBiSArmsEpWeights,
 	settings: { name: 'Pre-BiS - Arms', consumables: ArmsConsumables },
+});
+
+export const BiSFuryBuild = PresetUtils.makePresetBuild('BiS', {
+	group: 'Fury',
+	gear: BiSFuryGear,
+	talents: FuryTalents,
+	rotation: SIMPLE_DEFAULT_ROTATION,
+	epWeights: BiSFuryEpWeights,
+	settings: { name: 'BiS - Fury', consumables: DefaultConsumables },
+});
+
+export const BiSFury2HBuild = PresetUtils.makePresetBuild('BiS', {
+	group: 'Fury 2H',
+	gear: BiSFury2HGear,
+	talents: Fury2HTalents,
+	rotation: SIMPLE_DEFAULT_ROTATION,
+	epWeights: BiSFury2HEpWeights,
+	settings: { name: 'BiS - Fury 2H', consumables: ArmsConsumables },
+});
+
+export const BiSArmsBuild = PresetUtils.makePresetBuild('BiS', {
+	group: 'Arms',
+	gear: BiSArmsGear,
+	talents: ArmsTalents,
+	rotation: SIMPLE_ARMS_DEFAULT_ROTATION,
+	epWeights: BiSArmsEpWeights,
+	settings: { name: 'BiS - Arms', consumables: ArmsConsumables },
 });

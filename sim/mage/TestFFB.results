@@ -973,6 +973,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFFB-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 868.93235
+  tps: 897.29347
+ }
+}
+dps_results: {
  key: "TestFFB-AllItems-LieutenantCommander'sRegalia"
  value: {
   dps: 786.15402

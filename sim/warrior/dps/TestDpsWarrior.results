@@ -84,8 +84,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-AmalgamationSplitter-280207"
  value: {
-  dps: 602.21828
-  tps: 527.97717
+  dps: 602.38251
+  tps: 528.10856
   dtps: 2.94371
   hps: 45.02139
  }
@@ -570,10 +570,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Deathbringer-17068"
  value: {
-  dps: 644.63595
-  tps: 562.8841
+  dps: 644.94797
+  tps: 562.91119
   dtps: 2.94371
-  hps: 40.61583
+  hps: 40.63278
  }
 }
 dps_results: {
@@ -1020,8 +1020,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Eskhandar'sLeftClaw-18202"
  value: {
-  dps: 590.84856
-  tps: 518.85327
+  dps: 589.8493
+  tps: 518.08113
   dtps: 2.97707
   hps: 51.17222
  }
@@ -1594,6 +1594,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 578.45896
+  tps: 510.87113
+  dtps: 2.94371
+  hps: 45.14
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-LifegivingGem-19341"
  value: {
   dps: 577.96125
@@ -1744,6 +1753,15 @@ dps_results: {
   tps: 507.14318
   dtps: 2.94371
   hps: 48.59667
+ }
+}
+dps_results: {
+ key: "TestDpsWarrior-AllItems-Matron'sCall-278551"
+ value: {
+  dps: 576.27591
+  tps: 508.20157
+  dtps: 2.94371
+  hps: 43.08972
  }
 }
 dps_results: {
@@ -2028,10 +2046,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Rumination-278218"
  value: {
-  dps: 643.42488
-  tps: 558.64833
+  dps: 639.7755
+  tps: 557.21781
   dtps: 2.94371
-  hps: 43.59806
+  hps: 43.24222
  }
 }
 dps_results: {
@@ -2253,10 +2271,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-SpiritofEskhandar"
  value: {
-  dps: 648.82744
-  tps: 566.85899
+  dps: 647.55062
+  tps: 566.03183
   dtps: 3.05948
-  hps: 58.28889
+  hps: 58.20417
  }
 }
 dps_results: {
@@ -2829,8 +2847,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
  value: {
-  dps: 634.35096
-  tps: 553.35741
+  dps: 634.25562
+  tps: 553.28115
   dtps: 2.94371
   hps: 42.03917
  }

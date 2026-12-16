@@ -2,7 +2,7 @@
 
 - Claim: Abysswalker Greathammer (280206) procs Light in the Dark (1307940) at 1.5 PPM on landed melee hits priced at
   3.6 s, measured, and an Undead or a Demon takes three times its damage.
-- Later count: the rate, §Count of the 2026-12-09 to 2026-12-11 reports
+- Later count: the rate, §Count of the 2026-12-09 to 2026-12-16 reports
 - Later count: the damage to Undead and Demons, §Count of the 2026-12-14 to 2026-12-15 reports
 - Sources: Warcraft Logs reports on forever.warcraftlogs.com, seven paladins with the hammer. The fights: Lr8KCfwyTW2mBqtn 1-2; cD6fXHwAnN23BjtC 30; CF2PdR34XqArZvTG 26; anJw8pkZRrXFTz6L 47; zTnH3k2cMbCPhatr 36; PNaVHZfq8WQyx7nF 32; tFqyVKYcHApnzJbW 75.
 - Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC. The reports are other players', so the hotfix each player ran is not recorded.
@@ -45,42 +45,47 @@ Take each wearer's damage events of the fights the Sources name. One wearer is a
 - Vengeance: the hit takes its Holy damage bonus. The hits at five stacks read 1.14 times those at none, and five stacks state 15%.
 - Base amount: the hits with no stack of Vengeance read 181.1, 8% over the spell's 168. The log holds no gear or talents for that paladin, so the cause is not read.
 
-## Count of the 2026-12-09 to 2026-12-11 reports
+## Count of the 2026-12-09 to 2026-12-16 reports
 
-- Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006), the stream of every wearer in the report
-  index on 2026-12-11 17:49 UTC: 93 reports, listed below
-- Game build: 1.60.1.71346. The reports are other players', so the hotfix each player ran is not recorded
-- Date: 2026-12-09 to 2026-12-11
-- Pull request: #1536
+- Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006), the wearers EV-0293 takes: 111 reports,
+  listed below
+- Game build: 1.60.1.71346, and 1.60.1.71427 from 2026-12-14 18:41 UTC. The reports are other players', so the hotfix
+  each player ran is not recorded. The window spans the 16 December class tuning (push 115073), split below
+- Date: 2026-12-09 to 2026-12-16
+- Pull request: #1641
 
 The count is EV-0293 §Method.
 
-8,971 procs on 100,045 rolling hits, 71 wearers, 93 runs: all hits 1.49 [1.46, 1.53], paladins in. Without them it reads 1.48.
-The rate is measured: the one-hand white rate agrees, 1.54 [1.39, 1.67] (1,070 procs on 11,588 lone units, 71 wearers),
-and three classes wear it. Specials 1.13 [0.86, 1.97], 27 procs on 399 lone units. Direct: window [-10, 100] ms. Feral
-druids' 12 runs are left out.
+11,391 procs on 126,717 rolling hits, 90 wearers, 112 runs: all hits 1.498 [1.469, 1.525], paladins in. Without them it
+reads 1.484 [1.428, 1.536] (3,653 procs, 31 wearers). The rate is measured: the one-hand white rate agrees, 1.53 [1.41,
+1.65] (1,235 procs on 13,412 lone units, 88 wearers), and three classes wear it. Specials 1.13 [0.86, 1.97], 27 procs
+on 399 lone units. Direct: window [-10, 100] ms. Feral druids' 13 runs are left out. The reports before 2026-12-16 read
+1.49 (9,112 procs, 94 runs), the later ones 1.51 (2,279 procs, 18 runs).
 
 | Class   | Wearers | Procs |   Hits |
 | ------- | ------: | ----: | -----: |
-| Paladin |      44 | 5,621 | 62,416 |
-| Shaman  |      25 | 3,152 | 35,190 |
+| Paladin |      59 | 7,738 | 85,677 |
+| Shaman  |      29 | 3,455 | 38,601 |
 | Warrior |       2 |   198 |  2,439 |
 
-Reports: 12D3Ck6az48vwxgY; 3dmnQZcrV6Wqwxz8; 3hXa6K2WRYdPmA9t; 46QpfkDtcRqMxTFg; 4DmfxaACqpnMTR7d; 62fM9Vw3WCKnqhXd;
-64Ay9XnWq3wT8hNY; 6bcj9HCXmfthRBJZ; 6pKT8HAwV24yBkf7; 78Ry9JFzGD64kHZh; 7GMV1AxtWndb39Yg; 7dFqWgtAHjnZy3cN;
-9X3ywLCb8RGVMgmY; ACDZKLmVkQdfgG12; AKBJ9RcmN6XfG8Qa; CF2PdR34XqArZvTG; Cm7wW6KYtTyhVAcn; DLdRJMV6PTAwQpkv;
-DkAj2CJbB8N7at4Q; Dt38dvrRCxb6y1gn; Fa3BMWpGLm9C81r6; FhgHZC9GyWKLA1P4; FtzYAnTmLxC1wyKv; G3ZKXYry8LPTQgBh;
-JRCDz1KQ7bYkLwTd; JVXjWFNqRL2h7TGY; JhrygW12wjaP7KBX; Jqz9Hd13VfMwNWhK; JtjFxmH37gRvpwAM; KTPW6BxQm8JMVCqZ;
-L29V4Q7A8DGYxjTJ; LcxkQTF9JaqmV6Xf; LnDYFfTRad97X6wQ; M6hHafmt3ZpGcJFV; MNkFfZPjbgtwyLa9; MaAqGNdFm7gVpz2Q;
-NKkV27hRxGrgMAfn; NQtnapkPKRF2YWAx; Ndk2zyanY6GRvXbw; PYwCLMcq8TgJr1D6; PdHt7Z3G8TDx6gzw; PkYh4m3KbJdL8CZa;
-Q8d32LGzfyR4kgHw; QX6LThJFNAGkapDx; Qkfn12gHv6apTmDZ; RFktDahJyPTjKM24; RQjdnX3VxvKpY1tw; RqxWQK4F7nYwVhXM;
-Twr6pV8L2PDmQjWn; VFTCDmRXQW2GNtxP; Vr1TcHbXzRDMqYKn; VtB4TGg89f2QJNjA; W4LnmVqjDNBh9Cb8; X3hKt7br2wzPHx6c;
-Y4PxBHFGw2mK1qDM; YVA4xBXhrc2JMpka; YcBvrpKWXDGkaJ18; Ymz7Jr4RZjGdxht9; Z19C2pcWHyTKYhMx; ZdKjkW2y41tb9VDq;
-aK2Gq3gT6HFZCLAx; ahyzp9bjKVQHBNgq; anJw8pkZRrXFTz6L; at6GY9mVXj7RMZhH; bVXqgtnPY4TCyQWm; chV1N3trYHgbTqwD;
-dGRbxqvT1t3VNBmH; dNxjJLTG2z4gBvD1; fQk91Tpav3bd8LJh; fw6zZq9Vhvm8T42g; gVP9n7Hf8YtvKkq3; gnh8cXA6pD7xNaCL;
-hYRMZ9gmT2CBr84Q; haGq284VcRwHt3Yx; jNzgd8D6wmVYBhny; kMvcxpWy84gtQfjP; kY3wz61rqvHxTDAa; pfYXxVn8CqB6HQwc;
-qCXvZjFaBVPR4M2T; rknY76QNLXMFHbJK; rmV821MjvBJ943Zh; rxZw7zd3WKjQpAYm; t67pL3JWKVjkZHXb; tFqyVKYcHApnzJbW;
-w6hBa2ZRqxgP19HQ; wQ3BX2aVCJAHPFYq; wpkhyHrJPqdfYTa6; xRFjWZqyVHJ64aGD; yT9KHDzcFLngG6Qk; yXpTwCxaB6YRfDLn;
+Reports: 12D3Ck6az48vwxgY; 3DPNfkvrM6TtzX1F; 3dmnQZcrV6Wqwxz8; 3hXa6K2WRYdPmA9t; 46QpfkDtcRqMxTFg; 4DmfxaACqpnMTR7d;
+62fM9Vw3WCKnqhXd; 64Ay9XnWq3wT8hNY; 6bcj9HCXmfthRBJZ; 6pKT8HAwV24yBkf7; 78Ry9JFzGD64kHZh; 7GMV1AxtWndb39Yg;
+7dFqWgtAHjnZy3cN; 8DahXPj1k6Y4dwW3; 9X3ywLCb8RGVMgmY; ACDZKLmVkQdfgG12; AKBJ9RcmN6XfG8Qa; CF2PdR34XqArZvTG;
+Cm7wW6KYtTyhVAcn; DLdRJMV6PTAwQpkv; DkAj2CJbB8N7at4Q; Dt38dvrRCxb6y1gn; Fa3BMWpGLm9C81r6; FhgHZC9GyWKLA1P4;
+FtzYAnTmLxC1wyKv; G3ZKXYry8LPTQgBh; JRCDz1KQ7bYkLwTd; JVXjWFNqRL2h7TGY; JhrygW12wjaP7KBX; Jqz9Hd13VfMwNWhK;
+JtjFxmH37gRvpwAM; Jyfrtjdg7RnqKFYA; KDaAQ1p7b9mJcrzj; KMwRXbWv7QNF6LTZ; KTPW6BxQm8JMVCqZ; L29V4Q7A8DGYxjTJ;
+LGC84FyAZkJQn2wM; LcxkQTF9JaqmV6Xf; LnDYFfTRad97X6wQ; M6hHafmt3ZpGcJFV; MNkFfZPjbgtwyLa9; MaAqGNdFm7gVpz2Q;
+MbX9PnaVgBd1W4YL; NKkV27hRxGrgMAfn; NQtnapkPKRF2YWAx; Ndk2zyanY6GRvXbw; PQXgMG2fC7xawZKk; PYwCLMcq8TgJr1D6;
+PdHt7Z3G8TDx6gzw; PkYh4m3KbJdL8CZa; Q8d32LGzfyR4kgHw; QX6LThJFNAGkapDx; Qkfn12gHv6apTmDZ; RFktDahJyPTjKM24;
+RQdN4brpk6L79KGt; RQjdnX3VxvKpY1tw; RqxWQK4F7nYwVhXM; Twr6pV8L2PDmQjWn; VFTCDmRXQW2GNtxP; Vr1TcHbXzRDMqYKn;
+VtB4TGg89f2QJNjA; W4LnmVqjDNBh9Cb8; X3hKt7br2wzPHx6c; X9cQktYhgrnbGJBy; Y4PxBHFGw2mK1qDM; YVA4xBXhrc2JMpka;
+YcBvrpKWXDGkaJ18; Ymz7Jr4RZjGdxht9; Z19C2pcWHyTKYhMx; ZdKjkW2y41tb9VDq; aK2Gq3gT6HFZCLAx; ahyzp9bjKVQHBNgq;
+anJw8pkZRrXFTz6L; at6GY9mVXj7RMZhH; bVXqgtnPY4TCyQWm; bvB9pDzy3XrtA1Vg; cJYFTQWMhL4xjNGk; cMBWq21JPnZ9p8mf;
+chV1N3trYHgbTqwD; dGRbxqvT1t3VNBmH; dNxjJLTG2z4gBvD1; dXnrcMRmAfCV7J8w; daR38tFfgwXjJbWz; fQk91Tpav3bd8LJh;
+fRhMDw7AzyBJ1CL2; fw6zZq9Vhvm8T42g; gVP9n7Hf8YtvKkq3; gnh8cXA6pD7xNaCL; hYRMZ9gmT2CBr84Q; haGq284VcRwHt3Yx;
+jNzgd8D6wmVYBhny; kMvcxpWy84gtQfjP; kY3wz61rqvHxTDAa; mjwzXrHZ8NGBQ1Kg; pfYXxVn8CqB6HQwc; qCXvZjFaBVPR4M2T;
+rknY76QNLXMFHbJK; rmV821MjvBJ943Zh; rxZw7zd3WKjQpAYm; t67pL3JWKVjkZHXb; tFqyVKYcHApnzJbW; w6hBa2ZRqxgP19HQ;
+wQ3BX2aVCJAHPFYq; wpkhyHrJPqdfYTa6; xRFjWZqyVHJ64aGD; yT9KHDzcFLngG6Qk; yXpTwCxaB6YRfDLn; zBAZhRdt9yrpM8w7;
 zDdfK8amLcHybvFJ; zda1rQDHht9bR74W; zkt36Kbx1amqjTgy.
 
 ## Count of the 2026-12-14 to 2026-12-15 reports
