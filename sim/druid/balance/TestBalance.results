@@ -1496,6 +1496,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-Matron'sCall-278551"
+ value: {
+  dps: 800.13441
+  tps: 818.41638
+  dtps: 5.63703
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-MindtapTalisman-18371"
  value: {
   dps: 862.1484

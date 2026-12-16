@@ -1342,6 +1342,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-Matron'sCall-278551"
+ value: {
+  dps: 855.1457
+  tps: 630.76405
+  dtps: 5.20156
+  hps: 101.42734
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-MindtapTalisman-18371"
  value: {
   dps: 891.32816

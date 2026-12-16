@@ -84,10 +84,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-AmalgamationSplitter-280207"
  value: {
-  dps: 399.86279
-  tps: 1260.08127
-  dtps: 330.89053
-  hps: 36.82025
+  dps: 400.26751
+  tps: 1259.86014
+  dtps: 330.70609
+  hps: 37.37067
  }
 }
 dps_results: {
@@ -588,10 +588,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Deathbringer-17068"
  value: {
-  dps: 389.20441
-  tps: 1219.45663
-  dtps: 338.86224
-  hps: 31.07106
+  dps: 389.45527
+  tps: 1220.35188
+  dtps: 339.0407
+  hps: 31.17906
  }
 }
 dps_results: {
@@ -1864,6 +1864,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-Matron'sCall-278551"
+ value: {
+  dps: 376.09477
+  tps: 1224.04903
+  dtps: 333.58252
+  hps: 34.92258
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-MawofMin'loth-274608"
  value: {
   dps: 363.83584
@@ -2163,10 +2172,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Rumination-278218"
  value: {
-  dps: 383.91744
-  tps: 1213.67583
-  dtps: 337.38978
-  hps: 33.998
+  dps: 382.82552
+  tps: 1211.44278
+  dtps: 337.23207
+  hps: 33.97044
  }
 }
 dps_results: {
@@ -2982,10 +2991,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
  value: {
-  dps: 393.92285
-  tps: 1235.41041
+  dps: 393.84923
+  tps: 1235.12452
   dtps: 334.85577
-  hps: 34.09824
+  hps: 34.20769
  }
 }
 dps_results: {
