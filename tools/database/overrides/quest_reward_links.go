@@ -250,6 +250,4 @@ var QuestRewardLinks = map[int32][]int32{
 
 // Quests QuestRewardLinks names that QuestieDB has no row for, as quest id to name.
 // gen_db -gen=questie refuses a quest QuestieDB has a row for, so an entry goes once QuestieDB holds it.
-var UnlistedQuests = map[int32]string{
-	96422: "Dust to Dust",
-}
+var UnlistedQuests = map[int32]string{}
