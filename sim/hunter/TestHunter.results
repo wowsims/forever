@@ -615,9 +615,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-CloakofFire-14134"
  value: {
-  dps: 810.39901
-  tps: 832.48856
-  dtps: 7.5892
+  dps: 810.70113
+  tps: 832.89589
+  dtps: 8.2872
   hps: 14.92806
  }
 }
@@ -2901,9 +2901,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Thunderbrew'sBootFlask-744"
  value: {
-  dps: 816.32786
-  tps: 838.40374
-  dtps: 7.94109
+  dps: 816.38482
+  tps: 838.43321
+  dtps: 7.6938
   hps: 14.92806
  }
 }

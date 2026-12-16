@@ -160,6 +160,7 @@ export const InstantPoisonV = { id: 8927 };
 export const InstantPoisonVI = { id: 8928 };
 export const ElixirOfAgility = { id: 8949 };
 export const ElixirOfDefense = { id: 8951 };
+export const OilOfImmolation = { id: 8956 };
 export const DeadlyPoisonIII = { id: 8984 };
 export const DeadlyPoisonIV = { id: 8985 };
 export const MagicResistancePotion = { id: 9036 };
