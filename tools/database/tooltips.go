@@ -539,7 +539,8 @@ const wholeItemsQuery = `
 	SELECT i.ID, s.Display_lang, s.OverallQualityID, s.ItemLevel, s.RequiredLevel, s.Bonding, COALESCE(s.Description_lang, ''),
 		i.IconFileDataID, i.ClassID, i.SubclassID, COALESCE(isc.DisplayName_lang, ''), COALESCE(s.ContainerSlots, 0), COALESCE(a.Quality, ''),
 		s.InventoryType, s.AllowableClass, s.SellPrice, s.MaxCount, s.Flags_0,
-		s.RequiredSkillRank, COALESCE(skill.DisplayName_lang, ''), s.MinReputation, COALESCE(f.Name_lang, '')
+		s.RequiredSkillRank, COALESCE(skill.DisplayName_lang, ''), s.MinReputation, COALESCE(f.Name_lang, ''),
+		s.PriceVariance, s.PriceRandomValue, s.Flags_1, s.VendorStackCount
 	FROM Item i
 	JOIN ItemSparse s ON s.ID = i.ID
 	LEFT JOIN ItemSubClass isc ON isc.ClassID = i.ClassID AND isc.SubClassID = i.SubclassID
@@ -566,13 +567,19 @@ func wholeItemTooltips(helper *DBHelper, instance *dbc.DBC) (map[int32]itemToolt
 		skill      string
 		standing   int32
 		reputation string
+		price      itemPriceFields
+	}
+	prices, err := loadItemPriceTables(helper.db)
+	if err != nil {
+		return nil, err
 	}
 	rows, err := LoadRows(helper.db, wholeItemsQuery, func(rows *sql.Rows) (row, error) {
 		var r row
 		err := rows.Scan(&r.id, &r.item.Name, &r.item.Quality, &r.item.ItemLevel, &r.item.RequiredLevel, &r.item.Binding, &r.item.Flavor,
 			&r.iconID, &r.class, &r.subclass, &r.item.Type, &r.item.Slots, &r.ammoRows,
-			&r.item.InventoryType, &r.classMask, &r.item.SellPrice, &r.maxCount, &r.flags,
-			&r.skillRank, &r.skill, &r.standing, &r.reputation)
+			&r.item.InventoryType, &r.classMask, &r.price.sellPrice, &r.maxCount, &r.flags,
+			&r.skillRank, &r.skill, &r.standing, &r.reputation,
+			&r.price.variance, &r.price.random, &r.price.flags1, &r.price.vendorStack)
 		return r, err
 	})
 	if err != nil {
@@ -580,6 +587,9 @@ func wholeItemTooltips(helper *DBHelper, instance *dbc.DBC) (map[int32]itemToolt
 	}
 	items := map[int32]itemTooltip{}
 	for _, r := range rows {
+		r.price.quality, r.price.itemLevel, r.price.inventoryType = r.item.Quality, r.item.ItemLevel, r.item.InventoryType
+		r.price.class, r.price.subclass = int32(r.class), int32(r.subclass)
+		r.item.SellPrice = prices.sellPrice(r.price)
 		r.item.Icon = GetIconName(iconsMap, r.iconID)
 		r.item.Spells = itemSpells(instance, r.id)
 		if strings.Contains(r.item.Type, "OBSOLETE") || (r.item.InventoryType == 0 && r.item.Slots == 0) || (r.class == dbc.ITEM_CLASS_ARMOR && r.subclass == 0) {
