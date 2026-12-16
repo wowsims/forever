@@ -21,7 +21,7 @@ export const onyxiaEncounterProto = (): EncounterProto =>
 	});
 
 // The database's "Onyxia - Melee" and "Onyxia - Ranged" presets (sim/encounters/onyxia_dps.go) for the DPS specs'
-// preset lists. The plan's boss health sets her execute phases (EV-0311).
+// preset lists. The plan's boss health sets her execute phases (EV-0312).
 export const onyxiaDPSEncounterProto = (plan: EncounterPlan): EncounterProto =>
 	EncounterProto.create({
 		...ONYXIA_KILL_DURATION,

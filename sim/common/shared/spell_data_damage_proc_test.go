@@ -420,8 +420,8 @@ func TestWeaponProcStrikeRollsItsWeaponOnlyOffAMainHandWhiteSwing(t *testing.T) 
 				wantHeard int
 			}{
 				{"a main-hand white swing", whiteSwing, false, 2, 1},
-				{"a main-hand ability", &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMelee}, false, 1, 0},
-				{"a hit that counts as a swing", &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMelee,
+				{"a main-hand ability", &core.Spell{Unit: &caster.Unit, ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMelee}, false, 1, 0},
+				{"a hit that counts as a swing", &core.Spell{Unit: &caster.Unit, ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMelee,
 					Flags: core.SpellFlagCountsAsSwing}, false, 1, 0},
 				{"a paw's white swing", whiteSwing, true, 1, 0},
 			} {

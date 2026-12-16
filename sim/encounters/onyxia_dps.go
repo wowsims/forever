@@ -7,7 +7,7 @@ import (
 )
 
 // The median kill the Onyxia plans' seconds are fractions of, how far a kill strays from it, and her lift-off and
-// landing in it (EV-0311).
+// landing in it (EV-0312).
 const (
 	onyxiaKillSeconds   = 713.0
 	onyxiaKillVariation = 215.0
@@ -20,7 +20,7 @@ func onyxiaFraction(seconds float64) float64 {
 }
 
 func addOnyxiaDPSEncounters() {
-	// Her kill as melee DPS see it: she is out of reach from 20 s after lift-off until she lands (EV-0311).
+	// Her kill as melee DPS see it: she is out of reach from 20 s after lift-off until she lands (EV-0312).
 	melee := onyxiaDPSPlan()
 	melee.Downtimes = []*proto.PlanDowntime{{
 		Name:  "Air phase",
@@ -30,7 +30,7 @@ func addOnyxiaDPSEncounters() {
 	meleePreset := core.AddPresetEncounter("Onyxia - Melee", []string{"Onyxia's Lair/Onyxia"}, melee)
 	meleePreset.Duration, meleePreset.DurationVariation = onyxiaKillSeconds, onyxiaKillVariation
 
-	// Her kill as ranged DPS see it: about a quarter of her air phase goes to the adds (EV-0311).
+	// Her kill as ranged DPS see it: about a quarter of her air phase goes to the adds (EV-0312).
 	ranged := onyxiaDPSPlan()
 	ranged.Downtimes = []*proto.PlanDowntime{
 		{Name: "Whelps", Start: &proto.PlanTime{At: 0.237}, End: &proto.PlanTime{At: 0.300}},
@@ -76,7 +76,7 @@ func onyxiaLairGuard() *proto.Target {
 	}
 }
 
-// The adds walk in for walkInSeconds after each spawn (EV-0311).
+// The adds walk in for walkInSeconds after each spawn (EV-0312).
 func onyxiaAddWave(name string, adds []*proto.Target, spawn *proto.PlanTime, lifetimeSeconds float64, repeat *proto.PlanRepeat, walkInSeconds float64) *proto.AddWave {
 	return &proto.AddWave{
 		Name:                 name,
@@ -91,7 +91,7 @@ func onyxiaAddWave(name string, adds []*proto.Target, spawn *proto.PlanTime, lif
 	}
 }
 
-// Whelps go without the raid's debuffs: Sunder Armor, Faerie Fire and the curses land on few of them (EV-0311).
+// Whelps go without the raid's debuffs: Sunder Armor, Faerie Fire and the curses land on few of them (EV-0312).
 func onyxiaWhelpWave(name string, count int, spawn *proto.PlanTime, lifetimeSeconds float64, repeat *proto.PlanRepeat, walkInSeconds float64) *proto.AddWave {
 	wave := onyxiaAddWave(name, onyxiaWhelps(count), spawn, lifetimeSeconds, repeat, walkInSeconds)
 	wave.HoldDebuffs = true
@@ -135,7 +135,7 @@ func onyxiaMove(name string, at, yards, everySeconds float64, count int32) *prot
 }
 
 func onyxiaDPSPlan() *proto.EncounterPlan {
-	// The raid's debuffs land on a Lair Guard about when its first Sunder Armor does (EV-0311).
+	// The raid's debuffs land on a Lair Guard about when its first Sunder Armor does (EV-0312).
 	lairGuards := onyxiaAddWave("Lair Guards", []*proto.Target{onyxiaLairGuard(), onyxiaLairGuard()}, &proto.PlanTime{At: onyxiaLiftOff + onyxiaFraction(35.5)}, 111.7, nil, 6.4)
 	lairGuards.DebuffDelay = 7.4
 	lairGuards.DebuffJitter = 5.9
@@ -155,7 +155,7 @@ func onyxiaDPSPlan() *proto.EncounterPlan {
 			onyxiaWhelpWave("Phase 3 whelps", 1, &proto.PlanTime{At: 0.666}, 51.6,
 				&proto.PlanRepeat{Interval: onyxiaFraction(17.6), Count: 13}, 19.6),
 		},
-		// Cadences, the shares of DPS players hit or feared and the fear's mean length in EV-0311.
+		// Cadences, the shares of DPS players hit or feared and the fear's mean length in EV-0312.
 		BossAbilities: []*proto.PlanBossAbility{
 			onyxiaFireHit("Fireball", 0.257, 3182, 3517, &proto.PlanRepeat{Interval: onyxiaFraction(4.06), Count: 68}, 7.6),
 			onyxiaFireHit("Deep Breath", 0.422, 6698, 6698, nil, 19.1),
