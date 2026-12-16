@@ -1,6 +1,8 @@
 package warrior
 
 import (
+	"time"
+
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
@@ -115,6 +117,8 @@ func (warrior *Warrior) registerImprovedExecute() {
 
 var enrageBuff = spellData.EnrageTriggered.Highest()
 
+const enrageStrongerHoldsUntil = 3 * time.Second // TODO: The hotfix notes' number. Not in game files. A log brackets it (EV-0304).
+
 func (warrior *Warrior) registerEnrage() {
 	if warrior.Talents.Enrage == 0 {
 		return
@@ -122,11 +126,7 @@ func (warrior *Warrior) registerEnrage() {
 
 	row := spellData.Enrage.Rank(warrior.Talents.Enrage)
 
-	// A critical strike taken always Enrages, for the physical damage the tooltip reads as $m3%. The talent
-	// tree states no rank value for the third effect, so it holds 0 at every rank.
-	// TODO: The 0% may be a talent tree bug the game fixes later. Validate against combat logs whether a normal
-	// Enrage that refreshes a crit Enrage also takes back the talent's percent. The log shows one aura and no
-	// amount, so the game may keep the 0% (EV-0304).
+	// The crit Enrage's physical damage, the tooltip's $m3%.
 	critEnrage := spellData.Enrage.EffectAt(3).MultiplierAt(warrior.Talents.Enrage)
 
 	// The buff spell states a flat 10. The percentage per rank is the talent's own ladder, which is what
@@ -146,10 +146,13 @@ func (warrior *Warrior) registerEnrage() {
 
 	warrior.EnrageAura.NewExclusiveEffect("Enrage", true, core.ExclusiveEffect{Priority: ladder.ValueAt(warrior.Talents.Enrage)})
 
-	// One Enrage is up at a time, and the last proc sets its percent, whichever Enrage was up (EV-0304). Gore
-	// Drinker refreshes with each.
+	// A normal hit's proc does nothing while a crit Enrage has 3 s or more left (EV-0304).
+	// TODO: No log shows the percent a normal Enrage gives once it replaces a crit Enrage. The log shows one aura and no amount.
 	apply := func(sim *core.Simulation, crit bool) {
 		multiplier := core.Ternary(crit, critEnrage, enrage)
+		if multiplier < active && warrior.EnrageAura.RemainingDuration(sim) >= enrageStrongerHoldsUntil {
+			return
+		}
 		if active != multiplier {
 			warrior.EnrageAura.Deactivate(sim)
 		}
