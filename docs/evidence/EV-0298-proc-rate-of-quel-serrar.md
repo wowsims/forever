@@ -204,7 +204,7 @@ zZGJnk12FRXpxBLP; zat93fpTmQkFbdhx; zd7ADjGY3nmqg1Fh; zmJpx6D8cfCvPrB2; znADG364
   each player ran is not recorded. The window spans the 16 December class tuning (push 115073), which the Rate section
   splits
 - Date: 2026-12-09 to 2026-12-16
-- Pull request: pending
+- Pull request: #1641
 
 The count is EV-0293 §Method. It counts paladins. The paladin white row is the lone white swings of one-hand paladins in
 the same count run without paladins.

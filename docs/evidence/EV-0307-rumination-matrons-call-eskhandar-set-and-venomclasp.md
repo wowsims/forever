@@ -11,7 +11,7 @@
   spans the 16 December class tuning (push 115073). Venomclasp Gauntlets' reports all follow it, and Matron's Call's
   all but one
 - Date: 2026-12-09 to 2026-12-16. Matron's Call and Venomclasp Gauntlets: 2026-12-15 18:51 to 2026-12-16 04:52 UTC
-- Pull request: pending
+- Pull request: #1641
 
 The scripts are in `requests/forever-raid-ppm-rounds-1216` in the log parser's folder. Each section names its own.
 
