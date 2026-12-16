@@ -163,10 +163,10 @@ summons.
 
 - Fireball 1305748: 3,776 casts and 3,448 damage events. Its cast takes a median 3,003 ms from begincast to cast (2nd
   to 98th percentile 2,968 to 3,021 ms).
-- First cast: the first begincast logs a median 488 ms after the summon, 89 to 1,498 ms between the 25th and 75th
-  percentile, of 1,228 summons that log one.
+- First cast: the first begincast logs a median 488 ms and a mean 1,535 ms after the summon, 89 to 1,498 ms between
+  the 25th and 75th percentile, of 1,228 summons that log one.
 - Between casts: the next begincast logs a median 245 ms after a cast, 231 to 1,041 ms between the 25th and 75th
-  percentile, of 2,996.
+  percentile, of 2,996. The waits under 6 s have a mean of 701 ms.
 - Damage: a Fireball hit that does not crit reads a median 341 and a mean 334, 82 to 401 between the 2nd and 98th
   percentile, of 2,777, debuffs included. `whelp_fireball_debuffs.py` splits the hits by the debuffs on the target as
   each lands, from every warlock's and mage's applied debuffs in these reports (the `debuffs` fetch of
@@ -174,7 +174,8 @@ summons.
   (25th to 75th percentile 290 to 341). Under Curse of the Elements and no Fire Vulnerability, 1,909 hits read a median
   349 (323 to 375), 10% more. Fire Vulnerability's stacks move the median by under 2% (65 hits at 5 stacks under the
   curse, 355).
-- Casts a summon: 4 in 621 summons, 3 in 288, 2 in 169, 1 in 90 and none logged in 616.
+- Casts a summon: 4 in 621 summons, 3 in 288, 2 in 169, 1 in 90 and none logged in 616. The 1,168 summons that cast
+  average 3.23 Fireballs.
 - Summons with no Fireball: `whelp_empty.py` and `whelp_positions.py` look at the 616 against the 1,168 that cast. All
   of both fall inside a fight. Of those with no Fireball, the whelp logs nothing at all in 88.5%. A third of them fall in
   a boss fight, against 87% of those with three Fireballs or more. Range does not part them: from the wearer's position
