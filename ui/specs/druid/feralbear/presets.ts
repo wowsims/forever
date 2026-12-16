@@ -17,7 +17,7 @@ import HybridGearSet from './gear_sets/hybrid.gear.siml';
 export const ROTATION_ADAPTIVE = PresetUtils.makePresetAPLRotation('Adaptive Bear', AdaptiveApl);
 export const ROTATION_SIMPLIFIED = PresetUtils.makePresetAPLRotation('Simplified Bear', SimplifiedApl);
 
-export const BearTalents = PresetUtils.makePresetTalents('Bear', SavedTalents.create({ talentsString: '-50230332123110125511-055' }));
+export const BearTalents = PresetUtils.makePresetTalents('Bear', SavedTalents.create({ talentsString: '-51230302123112125511-055' }));
 export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalents.create({ talentsString: '050012-50230302123110125011-055' }));
 
 export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', Encounter.defaultEncounterProto());
@@ -62,7 +62,7 @@ export const OtherDefaults: Partial<SimUIOtherDefaults> = {
 	healingModel: RAID_TARGET_HEALING_MODEL,
 };
 
-export const BearGear = PresetUtils.makePresetGear('Bear', RoleGearSet);
+export const BearGear = PresetUtils.makePresetGear('Pre-Raid', RoleGearSet);
 export const HybridGear = PresetUtils.makePresetGear('Hybrid', HybridGearSet, {
 	tooltip: 'Shared Hybrid gear for this role, with Unyielding Maul with Weapon Recovery and Idol of Brutality equipped before the pull.',
 });

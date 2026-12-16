@@ -62,7 +62,7 @@ export const JVMES_APL = {
 export const CatTalents = PresetUtils.makePresetTalents('Cat', SavedTalents.create({ talentsString: '050021-53200032123012125001-055' }));
 export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalents.create({ talentsString: '050012-50230302123110125011-055' }));
 
-export const CatGear = PresetUtils.makePresetGear('Cat', RoleGearSet);
+export const CatGear = PresetUtils.makePresetGear('Pre-Raid', RoleGearSet);
 export const HybridGear = PresetUtils.makePresetGear('Hybrid', HybridGearSet, {
 	tooltip: 'Shared Hybrid gear for this role, with The Unstoppable Force with Superior Impact and Idol of Ferocity equipped before the pull.',
 });
