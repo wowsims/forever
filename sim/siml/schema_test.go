@@ -97,7 +97,8 @@ func TestIDFieldsAreClassified(t *testing.T) {
 }
 
 // Every field of a message a section reads only part of, which is IndividualSimSettings, Player, each spec
-// message, the rotation and the simple rotation, is held by a section, set by a top-level line, or skipped.
+// message, the rotation and the simple rotation, is held by a section, set by a top-level line, skipped, or a written
+// flag (SPEC.md §5.1).
 func TestSectionsMapEveryField(t *testing.T) {
 	_, f := testSchema(t)
 	b := &builder{forms: f}
@@ -148,10 +149,14 @@ func TestSectionsMapEveryField(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			flags := map[protoreflect.Name]bool{}
+			for _, has := range writtenFlags(md) {
+				flags[has.Name()] = true
+			}
 			fields := md.Fields()
 			for i := range fields.Len() {
 				fd := fields.Get(i)
-				if !held[p][fd.Name()] && lines[fd.FullName()] == "" && !f.skips(fd) {
+				if !held[p][fd.Name()] && lines[fd.FullName()] == "" && !f.skips(fd) && !flags[fd.Name()] {
 					unheld[fd.FullName()] = true
 				}
 			}

@@ -5,13 +5,16 @@ import { getEnumValues } from '@sim/utils/collections';
 
 import type { ExportCategories } from './types';
 
-interface ExportCategoryOption {
-	category: SimSettingCategories;
-	label: string;
-	labelTooltip: string;
-}
+type CategoryOption = { category: SimSettingCategories; label: string; labelTooltip: string };
 
-export const EXPORT_CATEGORY_OPTIONS: ReadonlyArray<ExportCategoryOption> = [
+// Offered by the JSON and SIML exports alone: a link never carries the batch.
+export const BATCH_EXPORT_CATEGORY_OPTION: CategoryOption = {
+	category: SimSettingCategories.Batch,
+	label: i18n.t('export.categories.batch.label'),
+	labelTooltip: i18n.t('export.categories.batch.tooltip'),
+};
+
+export const CATEGORY_OPTIONS: ReadonlyArray<CategoryOption> = [
 	{
 		category: SimSettingCategories.Gear,
 		label: i18n.t('export.categories.gear.label'),
@@ -47,14 +50,18 @@ export const EXPORT_CATEGORY_OPTIONS: ReadonlyArray<ExportCategoryOption> = [
 		label: i18n.t('export.categories.encounter.label'),
 		labelTooltip: i18n.t('export.categories.encounter.tooltip'),
 	},
+	{
+		category: SimSettingCategories.UISettings,
+		label: i18n.t('export.categories.ui_settings.label'),
+		labelTooltip: i18n.t('export.categories.ui_settings.tooltip'),
+	},
+	BATCH_EXPORT_CATEGORY_OPTION,
 ];
 
-// Offered by the JSON and SIML exports alone: a link never carries the batch.
-export const BATCH_EXPORT_CATEGORY_OPTION: ExportCategoryOption = {
-	category: SimSettingCategories.Batch,
-	label: i18n.t('export.categories.batch.label'),
-	labelTooltip: i18n.t('export.categories.batch.tooltip'),
-};
+// The exporter never offers the UI settings, though a hand-written link can hold them.
+export const EXPORT_CATEGORY_OPTIONS: ReadonlyArray<CategoryOption> = CATEGORY_OPTIONS.filter(
+	option => option.category !== SimSettingCategories.UISettings && option.category !== SimSettingCategories.Batch,
+);
 
 export const defaultExportCategories = (ticked = LINK_DEFAULT_CATEGORIES): ExportCategories =>
 	Object.fromEntries(

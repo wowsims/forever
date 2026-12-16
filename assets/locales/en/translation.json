@@ -710,8 +710,7 @@
 				"defias_enforcers_garb_5": "Implemented on both hands, not the main hand only."
 			},
 			"partial_item": {
-				"zumrahs_vexing_cane": "Proc: Pet not modelled, adds below 1 DPS",
-				"eluvitor": "Use: Health regeneration in combat not modelled"
+				"zumrahs_vexing_cane": "Proc: Pet not modelled, adds below 1 DPS"
 			},
 			"set_bonus_warnings": "This item set has the following warnings:",
 			"set_bonus_piece": "{{pieces}}-piece:",
@@ -759,12 +758,19 @@
 			},
 			"stats": "Stats",
 			"attack_power": "Attack Power",
-			"attack_power_tooltip": "Battle Shout: click to cycle Rank 6 (trainer), Rank 7 (Manual of Battle Shout VII), Rank 7 with three pieces of Battlegear of Wrath. Furious Howl shares its category; the stronger applies.",
+			"attack_power_shout": "Attack Power (Shout)",
+			"stronger_applies": "Only the strongest applies.",
 			"attack_speed": "Attack Speed",
 			"spell_power": "Spell Power",
 			"spell_haste": "Spell Haste",
 			"crit_percent": "Crit %",
 			"stamina": "Stamina",
+			"strength": "Strength",
+			"intellect": "Intellect",
+			"spirit": "Spirit",
+			"stats_percent": "Stats %",
+			"mana_regen": "Mana Regen",
+			"stats_armor": "Stats & Armor",
 			"fire_resistance": "Fire Resistance",
 			"frost_resistance": "Frost Resistance",
 			"shadow_resistance": "Shadow Resistance",
@@ -1277,6 +1283,10 @@
 			"creature_family": {
 				"label": "Creature Family",
 				"tooltip": "A sub-selection of mob/creature type(s). For example Troll can be undead or humanoid."
+			},
+			"unit_class": {
+				"label": "Class",
+				"tooltip": "The creature's class. A Paladin has mana and less armor than a Warrior. Choosing one sets the armor for the level."
 			},
 			"tanked_by": {
 				"label": "Tanked By",
@@ -3433,6 +3443,12 @@
 			"removed_random_suffixes": "Sixty Upgrades currently exports the wrong Random Suffixes. We have removed the random suffix on the following item(s):",
 			"talents_not_imported": "Sixty Upgrades exports do not carry talent ranks, so talents were not imported. Set them on the Talents tab."
 		},
+		"link": {
+			"title": "Import from link",
+			"description": "This link changes the settings below. Tick what to import.",
+			"import_button": "Import",
+			"cancel_button": "Cancel"
+		},
 		"menu": {
 			"addon": "Addon",
 			"armory": "WoW Armory"
@@ -3512,6 +3528,10 @@
 			"encounter": {
 				"label": "Encounter",
 				"tooltip": "Fight-related settings."
+			},
+			"ui_settings": {
+				"label": "UI settings",
+				"tooltip": "Iterations, EP weights, filters and other sim UI settings."
 			},
 			"batch": {
 				"label": "Upgrades",

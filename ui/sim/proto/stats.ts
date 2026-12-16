@@ -374,6 +374,10 @@ const RATING_CHANNELS = new Map<Stat, { channels: [PseudoStat, PseudoStat, Pseud
 ]);
 const CHANNEL_PSEUDO_STATS = new Set([...RATING_CHANNELS.values()].flatMap(({ channels }) => channels));
 
+// The stats every spec offers beside its own: a row on the character sheet, a row in the EP dialog and the enchants
+// that grant them. Spirit, for its health regen.
+export const EVERY_SPEC_STATS: ReadonlyArray<Stat> = [Stat.StatSpirit];
+
 // The rating channel percents among a spec's display stats: the channels its hit, crit and haste rating weights
 // stand for.
 export const epChannelsOf = (displayStats: ReadonlyArray<UnitStat>): PseudoStat[] =>

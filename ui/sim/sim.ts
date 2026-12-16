@@ -168,7 +168,7 @@ export class Sim {
 
 	private db_: Database | null = null;
 	// The settings the page's link carries, decoded before `waitForInit` resolves so that the settings load
-	// at its first callback stays synchronous: callbacks registered after it expect the settings applied.
+	// at its first callback stays synchronous. The load holds the link until the user answers which parts it imports.
 	linkedSettings: UrlParseData | null = null;
 
 	// The Zustand store backing this sim's state (see state/sim_store.ts).

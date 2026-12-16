@@ -1,3 +1,4 @@
+import { LinkImportPrompt } from '@sim/state/link_import_prompt';
 import { stubMatchMedia } from '@testing/media';
 import { render } from '@testing-library/react';
 import { createRef, type ReactNode } from 'react';
@@ -52,7 +53,7 @@ describe('SimShell below lg', () => {
 
 	it('renders the dock inside the tab root in place of the sidebar, and the compact spec title in the header', () => {
 		stubMatchMedia(false);
-		const { getByTestId, queryByTestId } = renderShell({ warnings: {} } as SimHostObject<any>);
+		const { getByTestId, queryByTestId } = renderShell({ warnings: {}, linkImport: new LinkImportPrompt() } as SimHostObject<any>);
 
 		expect(queryByTestId('sim-sidebar')).toBeNull();
 		expect(getByTestId('tabs-root').contains(getByTestId('sim-dock'))).toBe(true);

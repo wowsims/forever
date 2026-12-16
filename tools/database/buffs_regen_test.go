@@ -126,7 +126,19 @@ func TestScopeMatchesTheGameFilesTargeting(t *testing.T) {
 
 // The rows whose spell the game files target somewhere else than the scope reaches,
 // each with the reason the scope is still what the sim wants.
-var scopeExemptions = map[string]string{}
+var scopeExemptions = map[string]string{
+	"camp_lodestone":        campStructure,
+	"camp_sharpening_wheel": campStructure,
+	"camp_first_aid_kit":    campStructure,
+	"camp_incense_candle":   campStructure,
+	"camp_faction_banner":   campStructure,
+	"camp_enchanted_lute":   campStructure,
+	"camp_fish_bowl":        campStructure,
+	"camp_mana_well":        campStructure,
+	"camp_chair":            campStructure,
+}
+
+const campStructure = "the structure's cast lands the buff on every player around it, whatever group the buff's own effect names"
 
 // What the game files say against the scope the manifest files the row under, and
 // "" when the two agree or the row is one the game files may state nothing for.

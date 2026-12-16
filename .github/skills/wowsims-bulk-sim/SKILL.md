@@ -831,7 +831,9 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       passes two checks:
         - No earlier pick took the row's changed slots (by item id and random suffix, against the current gear).
         - Nothing left in the set excludes the row's items by Unique-Equipped or limit category
-          (`itemsExcludeEachOther`, the rule equipping in the gear tab follows).
+          (`itemsExcludeEachOther`). The rule keeps one item per limit category, as the candidate generator does
+          (`item_rules.go`); equipping in the gear tab also reads the category's `limitQuantity`, so a set never
+          holds two Artisan's Tier pieces.
     - The row brings every slot it changed, so the generator's hand rules carry over. A ring may take the other ring
       slot.
     - A card where fewer than two fit gets no set.

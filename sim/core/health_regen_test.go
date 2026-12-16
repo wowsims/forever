@@ -392,3 +392,62 @@ func TestHealthRegenTrollKeepsASpiritShareInCombat(t *testing.T) {
 		t.Errorf("an Orc warrior with no HP5 gains %v in combat, want none", gained)
 	}
 }
+
+// The sim setupHealthRegenSimAs builds for a Human hunter, with an aura the owner registers in Initialize that adds
+// share to its in-combat Spirit health regen and multiplies that regen by mult.
+func setupSpiritShareSim(t *testing.T, bonus stats.Stats, share float64, mult float64) (*core.Simulation, *petOwner, *core.Aura) {
+	t.Helper()
+	var aura *core.Aura
+	ownerSetup = func(owner *petOwner) {
+		aura = owner.RegisterAura(core.Aura{
+			Label:    "Test Spirit Share",
+			ActionID: core.ActionID{SpellID: 910710},
+			Duration: core.NeverExpires,
+			OnGain: func(_ *core.Aura, sim *core.Simulation) {
+				owner.PseudoStats.HealthRegenInCombatShare += share
+				owner.PseudoStats.HealthRegenMultiplier *= mult
+				owner.WakeHealthRegen(sim)
+			},
+			OnExpire: func(_ *core.Aura, sim *core.Simulation) {
+				owner.PseudoStats.HealthRegenInCombatShare -= share
+				owner.PseudoStats.HealthRegenMultiplier /= mult
+				owner.WakeHealthRegen(sim)
+			},
+		})
+	}
+	defer func() { ownerSetup = nil }()
+	sim, owner := setupHealthRegenSimAs(t, proto.Race_RaceHuman, proto.Class_ClassHunter, bonus)
+	return sim, owner, aura
+}
+
+// A hunter's out-of-combat Spirit tick: 1.517 × (0.2 × the first 50 Spirit + 0.125 × the rest).
+func hunterSpiritTick(spirit float64) float64 {
+	return 1.517 * (0.2*min(spirit, 50) + 0.125*max(spirit-50, 0))
+}
+
+// A share of the Spirit regen gained at 3 s wakes a tick asleep at no regen, and the 4.04 s tick credits it.
+func TestHealthRegenSpiritShareWakesTheTick(t *testing.T) {
+	sim, owner, aura := setupSpiritShareSim(t, stats.Stats{stats.Spirit: 100}, 1, 1)
+	owner.RemoveHealth(sim, owner.CurrentHealth()/2)
+
+	gained := recordHealthGained(sim, &owner.Unit, 3*time.Second, 2*healthRegenTick)
+	stepTo(t, sim, 3*time.Second)
+	aura.Activate(sim)
+	stepTo(t, sim, 5*time.Second)
+	if want := []float64{0, hunterSpiritTick(owner.GetStat(stats.Spirit))}; !healthGainsMatch(gained, want) {
+		t.Errorf("health gained by 3 s and 4.04 s: %v, want %v", gained, want)
+	}
+}
+
+// The health regen multiplier scales the Spirit share and leaves HP5 alone. A share above 1 counts as 1.
+func TestHealthRegenMultiplierScalesOnlyTheSpiritShare(t *testing.T) {
+	sim, owner, aura := setupSpiritShareSim(t, stats.Stats{stats.Spirit: 100, stats.HP5: 10}, 1.5, 1.5)
+	aura.Activate(sim)
+	owner.RemoveHealth(sim, owner.CurrentHealth()/2)
+
+	gained := recordHealthGained(sim, &owner.Unit, 2*healthRegenTick)
+	stepTo(t, sim, 5*time.Second)
+	if want := 2 * (tenHP5Tick + 1.5*hunterSpiritTick(owner.GetStat(stats.Spirit))); !healthGainsMatch(gained, []float64{want}) {
+		t.Errorf("health gained over two ticks: %v, want %v", gained[0], want)
+	}
+}

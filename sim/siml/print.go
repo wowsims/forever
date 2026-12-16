@@ -1457,7 +1457,8 @@ func floatOf(fd protoreflect.FieldDescriptor, v protoreflect.Value) float64 {
 	return float64(v.Int())
 }
 
-// The value of a placed field. The bool is false when it is unset.
+// The value of a placed field. The bool is false when it is unset, and a zero whose written flag (SPEC.md §5.1) is
+// set counts as set.
 func (in *printInput) valueOf(p *placed) (protoreflect.Value, bool) {
 	m := readAt(in.settings, p.at)
 	if p.encoded != nil {
@@ -1468,6 +1469,9 @@ func (in *printInput) valueOf(p *placed) (protoreflect.Value, bool) {
 			in.decoded[key] = decoded
 		}
 		m = decoded
+	}
+	if p.flag != nil && m.IsValid() && m.Get(p.flag).Bool() {
+		return m.Get(p.desc), true
 	}
 	return fieldValue(m, p.desc)
 }

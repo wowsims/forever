@@ -29,7 +29,7 @@ func init() {
 var furyTalents = "30303003-050530355022100031"
 var recklessSwingsTalents = "30303003-050530355122100031"
 var armsTalents = "30303213032215201-05050034"
-var protectionTalents = "05--255533121331021351"
+var protectionTalents = "05--253533121331021351"
 
 var dpsOptions = &proto.Player_DpsWarrior{
 	DpsWarrior: &proto.DpsWarrior{

@@ -1,5 +1,6 @@
 {
 	"wowhead_link": "View on Wowhead",
+	"wowhead_hint": "{{key}}+click to view on Wowhead",
 	"item_level": "Item Level {{ilvl}}",
 	"talent": "Talent",
 	"talent_in": "Talent · {{tree}}",

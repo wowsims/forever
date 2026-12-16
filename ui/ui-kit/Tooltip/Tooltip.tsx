@@ -1,6 +1,6 @@
 import { usePortalContainer } from '@ui-kit/hooks/usePortalContainer';
 import clsx from 'clsx';
-import { forwardRef, type ReactNode, useCallback, useEffect } from 'react';
+import { forwardRef, type ReactNode, useCallback, useEffect, useReducer, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { type ITooltip, Tooltip as ReactTooltip, type TooltipRefProps } from 'react-tooltip';
 
@@ -25,10 +25,10 @@ export interface TooltipProps {
 	/** Lets the pointer enter the tooltip, for content with links or buttons in it. */
 	clickable?: boolean;
 	/**
-	 * The content brings its own frame and links to the page the anchor shows, as the game tooltips do. The tooltip overlaps
-	 * its anchor by its border and stays open while the pointer is on it, so its link can be clicked. It covers what lies
-	 * beneath until the pointer leaves it. Without hover, a tap on a link anchor opens the tooltip instead of following the
-	 * link, and the link in it can be tapped. Focus opens it only when Tab or another navigation key moved it.
+	 * The content brings its own frame and, without hover, links to the page the anchor shows, as the game tooltips do.
+	 * There a tap on a link anchor opens the tooltip instead of following the link, and the link in it can be tapped. With
+	 * hover the pointer passes through the tooltip, which closes once the pointer leaves the anchor. Focus opens it only
+	 * when Tab or another navigation key moved it.
 	 */
 	carriesLink?: boolean;
 	/** A popover: opens on click instead of hover, and closes on a click outside itself or Escape. */
@@ -54,13 +54,37 @@ const HOVER_CLOSE = { mouseleave: true, blur: true, click: true };
 const TOGGLE_CLOSE = { mouseleave: true, blur: true };
 // A tapped button that opens a dialog moves focus into it, which closes its label instead of leaving it over the dialog.
 const TAP_CLOSE = { blur: true };
-// Between a tooltip beside its anchor and the anchor, in pixels.
-const BESIDE_GAP = 4;
-const BESIDE = besidePlacement(BESIDE_GAP);
-// react-tooltip moves the tooltip to any other anchor the pointer touches, so a tooltip with a link overlaps its anchor by its
-// border. The pointer then reaches the link without crossing a gap that another anchor may reach into.
-const LINKED_OFFSET = -1;
-const BESIDE_LINKED = besidePlacement(LINKED_OFFSET);
+
+type RenderTooltip = NonNullable<ITooltip['render']>;
+
+// react-tooltip sets it on an anchor as it opens, and no render reads it.
+const OWN_ATTRIBUTE = 'aria-describedby';
+
+/** A function to call with each anchor a render reads: from then on, open or closed, a change to that anchor's attributes calls `onChange`. */
+const useAnchorWatch = (onChange: () => void) => {
+	const watched = useRef<{ anchor: Element; observer: MutationObserver } | null>(null);
+	useEffect(
+		() => () => {
+			watched.current?.observer.disconnect();
+			watched.current = null;
+		},
+		[],
+	);
+	return useCallback(
+		(anchor: Element | null) => {
+			if (watched.current?.anchor === anchor) return;
+			watched.current?.observer.disconnect();
+			watched.current = null;
+			if (!anchor) return;
+			const observer = new MutationObserver(records => {
+				if (records.some(record => record.attributeName !== OWN_ATTRIBUTE)) onChange();
+			});
+			observer.observe(anchor, { attributes: true });
+			watched.current = { anchor, observer };
+		},
+		[onChange],
+	);
+};
 
 /** Content is `children`, which react-tooltip does not render until the tooltip first opens — so a picker built inside one costs nothing until it is shown. */
 export const Tooltip = forwardRef<TooltipRefProps, TooltipProps>(
@@ -106,32 +130,35 @@ export const Tooltip = forwardRef<TooltipRefProps, TooltipProps>(
 		}, [tapsLink, anchorSelect, id, inTooltip]);
 		const focusByScript = useFocusByScript(!!carriesLink && !touch);
 		const ignoresAnchor = useCallback((anchor: Element | null) => focusByScript() || inTooltip(anchor), [focusByScript, inTooltip]);
+		// react-tooltip renders again only for a new anchor or a changed data-tooltip-* attribute, and a row a virtual list
+		// recycles keeps its element and changes the rest in place. A change to any attribute of the anchor makes a new
+		// function here, which react-tooltip calls.
+		const [anchorVersion, anchorChanged] = useReducer((count: number) => count + 1, 0);
+		const watchAnchor = useAnchorWatch(anchorChanged);
+		const renderFollowingAnchor = useCallback<RenderTooltip>(
+			args => {
+				watchAnchor(args.activeAnchor);
+				return render?.(args);
+			},
+			// eslint-disable-next-line react-hooks/exhaustive-deps -- `anchorVersion` is the invalidation key, which makes the function new.
+			[render, watchAnchor, anchorVersion],
+		);
 		const tooltip = (
 			<ReactTooltip
 				ref={ref}
 				id={id}
 				anchorSelect={anchorSelect}
-				render={render}
+				render={render && renderFollowingAnchor}
 				place={place === 'beside' ? 'right' : place}
-				offset={carriesLink ? LINKED_OFFSET : undefined}
-				middlewares={place === 'beside' ? (carriesLink ? BESIDE_LINKED : BESIDE) : undefined}
-				clickable={clickable || carriesLink}
+				middlewares={place === 'beside' ? besidePlacement : undefined}
+				clickable={clickable || tapsLink}
 				disableTooltip={carriesLink ? ignoresAnchor : undefined}
 				openOnClick={openOnClick || touch}
 				closeEvents={openOnClick ? undefined : touch ? TAP_CLOSE : staysOnClick ? TOGGLE_CLOSE : HOVER_CLOSE}
 				globalCloseEvents={GLOBAL_CLOSE}
 				hidden={hidden}
 				afterShow={onOpenChange && (() => onOpenChange(true))}
-				afterHide={
-					carriesLink || onOpenChange
-						? () => {
-								// react-tooltip clears its "pointer on the tooltip" flag only on a mouseout from the tooltip. A tooltip closed
-								// with the pointer on its link, by Escape, never gets one, and until it does no tooltip hides on leaving its anchor.
-								if (carriesLink) document.getElementById(id)?.dispatchEvent(new MouseEvent('mouseout'));
-								onOpenChange?.(false);
-							}
-						: undefined
-				}
+				afterHide={onOpenChange && (() => onOpenChange(false))}
 				delayHide={0}
 				delayShow={0}
 				className={clsx(

@@ -2967,6 +2967,19 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
+	// Deal 70 Arcane damage to the target. Deals 3 times as much damage if the target is casting.
+	// https://www.wowhead.com/forever/spell=1309191
+	// unsupported: states no rate
+	// trigger 1309191 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
+	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309191, BuffSpellID: 1309191, IsWeaponProc: true},
+	//	[]shared.ItemVariant{
+	//	{ItemID: 278665, ItemName: "Riftbite"},
+	// })
+
+	// TODO: Manual implementation required
+	//       This can be ignored if the effect has already been implemented.
+	//       With next db run the item will be removed if implemented.
+	//
 	// Reduces the duration of all poison effects applied to you by 10%.
 	// https://www.wowhead.com/forever/spell=1294777
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
@@ -2991,6 +3004,20 @@ func RegisterAllProcs() {
 	//	RequireDamageDealt: false
 	// }, []shared.ItemVariant{
 	//	{ItemID: 278938, ItemName: "Venomclasp Gauntlets"},
+	// })
+
+	// TODO: Manual implementation required
+	//       This can be ignored if the effect has already been implemented.
+	//       With next db run the item will be removed if implemented.
+	//
+	// Deal 54 Frost damage and slow movement speed by 40% for 5s. Strikes up to 2 additional nearby enemies,
+	// may strike the original target multiple times.
+	// https://www.wowhead.com/forever/spell=1309005
+	// unsupported: states no rate
+	// trigger 1309005 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
+	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309005, BuffSpellID: 1309005, IsWeaponProc: true},
+	//	[]shared.ItemVariant{
+	//	{ItemID: 278957, ItemName: "Buriza-Do Kyanon"},
 	// })
 
 	// TODO: Manual implementation required
@@ -4800,6 +4827,10 @@ func RegisterAllProcs() {
 	// https://www.wowhead.com/forever/spell=1300925
 	// Not simulated: Matron's Call: "Matron's Call" (1305718) - ignored effect type 28
 	// https://www.wowhead.com/forever/spell=1305718
+	// Not simulated: Waistguard of the Inexorable: "Resist Snare/Root 10" (1309230) - ignored aura type 117
+	// https://www.wowhead.com/forever/spell=1309230
+	// Not simulated: Lover's Guile: "Resist Charm 05" (1294786) - ignored aura type 117
+	// https://www.wowhead.com/forever/spell=1294786
 	// Not simulated: Nightsaber Leggings: "Nightsaber Leggings" (1308020) - ignored aura type 154
 	// https://www.wowhead.com/forever/spell=1308020
 	// Not simulated: Sad-Sack Sandals: "Resist Fear 08" (1301126) - ignored aura type 117

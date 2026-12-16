@@ -57,1772 +57,1772 @@ character_stats_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-AdaptiveCombatAssistant-272437"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Admiral'sHat-10030"
  value: {
-  dps: 942.01402
-  tps: 782.76761
-  dtps: 11.19002
+  dps: 958.83721
+  tps: 797.88056
+  dtps: 11.05336
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Alcor'sSunrazor-14555"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-AnkhofLife-1713"
  value: {
-  dps: 982.93645
-  tps: 820.06428
-  dtps: 11.06152
+  dps: 993.30866
+  tps: 828.90681
+  dtps: 10.75723
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ArcaniteDragonling-16022"
  value: {
-  dps: 1010.47422
-  tps: 833.37686
-  dtps: 10.73177
+  dps: 995.9528
+  tps: 818.04062
+  dtps: 10.88273
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ArenaGrandMaster-19024"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ArgentAvenger-13246"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-BadgeoftheSwarmguard-21670"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-BarkoftheScale-278476"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-BarmanShanker-12791"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-BehemothBones-280065"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-BlackMenace-6831"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Blackhand'sBreadth-13965"
  value: {
-  dps: 985.97595
-  tps: 822.63253
-  dtps: 11.37959
+  dps: 994.72325
+  tps: 831.0443
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-BlackthorneBoots-278501"
  value: {
-  dps: 1000.97666
-  tps: 837.04903
-  dtps: 11.18631
+  dps: 1004.13606
+  tps: 839.14488
+  dtps: 10.83347
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-BladeofEternalDarkness-17780"
  value: {
-  dps: 982.20476
-  tps: 823.1075
-  dtps: 11.28148
+  dps: 990.3309
+  tps: 831.19331
+  dtps: 11.14701
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-BladeoftheWretched-10803"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-BlazefuryMedallion-17111"
  value: {
-  dps: 959.29845
-  tps: 798.50497
-  dtps: 10.87221
+  dps: 967.22747
+  tps: 804.55814
+  dtps: 11.07509
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-BlazingEmblem-2802"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-BlazingRapier-12777"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Bloodrazor-809"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-BloodvineGarb"
  value: {
-  dps: 1042.77889
-  tps: 873.3028
-  dtps: 11.64629
+  dps: 1065.04546
+  tps: 893.55128
+  dtps: 11.22314
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-BludgeonoftheGrinningDog-10627"
  value: {
-  dps: 873.285
-  tps: 723.03819
-  dtps: 11.35268
+  dps: 881.55509
+  tps: 729.77372
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Bolt'sChargedEyeball-280032"
  value: {
-  dps: 1013.65071
-  tps: 851.51283
-  dtps: 10.99509
+  dps: 1008.83734
+  tps: 846.2449
+  dtps: 11.10287
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-BristleconeCloak-275833"
  value: {
-  dps: 958.5087
-  tps: 797.81665
-  dtps: 10.87221
+  dps: 966.43086
+  tps: 803.8634
+  dtps: 11.07509
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-CannonballRunner-13382"
  value: {
-  dps: 995.24412
-  tps: 831.91665
-  dtps: 11.2783
+  dps: 993.11713
+  tps: 829.40747
+  dtps: 10.88908
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 997.20396
-  tps: 834.65819
-  dtps: 10.64926
+  dps: 1003.70045
+  tps: 840.90491
+  dtps: 10.02587
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Champion'sDreadgear"
  value: {
-  dps: 961.10803
-  tps: 800.557
-  dtps: 11.42457
+  dps: 955.33937
+  tps: 795.30144
+  dtps: 11.8242
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Champion'sThreads"
  value: {
-  dps: 886.25048
-  tps: 735.38479
-  dtps: 11.23583
+  dps: 902.49216
+  tps: 750.57236
+  dtps: 11.0051
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-CloakofFire-14134"
  value: {
-  dps: 959.54259
-  tps: 798.80918
-  dtps: 10.87221
+  dps: 967.48316
+  tps: 804.87362
+  dtps: 11.07509
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-CloakofFlames-3475"
  value: {
-  dps: 984.7954
-  tps: 822.42416
-  dtps: 11.11214
+  dps: 982.20555
+  tps: 818.56091
+  dtps: 11.29243
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ColdBasiliskEye-5079"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ColdrageDagger-10761"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Dal'Rend'sArms"
  value: {
-  dps: 880.00433
-  tps: 728.18725
-  dtps: 11.35268
+  dps: 886.77068
+  tps: 733.482
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DarkmistDirk-285102"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DarkmoonCard:BlueDragon-19288"
  value: {
-  dps: 985.94529
-  tps: 822.99613
-  dtps: 11.18279
+  dps: 1000.80613
+  tps: 837.21516
+  dtps: 10.90001
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DarkmoonCard:Heroism-19287"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DarkmoonCard:Maelstrom-19289"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Darrowspike-13984"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DazzlingLongsword-869"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DeadheadBlade-274271"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DeathmistRaiment"
  value: {
-  dps: 937.9665
-  tps: 784.85057
-  dtps: 11.45733
-  hps: 8.51
+  dps: 935.4144
+  tps: 781.13645
+  dtps: 10.85316
+  hps: 8.58694
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Defender'sGripStabilizer-272440"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Defiler'sTalisman-20072"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Defiler'sTalisman-21115"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Defiler'sTalisman-21116"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DemonheartRaiment"
  value: {
-  dps: 1031.64515
-  tps: 862.50565
-  dtps: 11.37075
+  dps: 1043.35366
+  tps: 874.77546
+  dtps: 11.56064
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Demoniac'sThreads"
  value: {
-  dps: 963.68602
-  tps: 805.05898
-  dtps: 11.25461
+  dps: 956.26323
+  tps: 796.71615
+  dtps: 11.09341
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Doomcaller'sAttire"
  value: {
-  dps: 1096.77712
-  tps: 915.83808
-  dtps: 11.63732
+  dps: 1097.20476
+  tps: 916.26066
+  dtps: 11.3574
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DormantHeartoftheMountain-249473"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.31538
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.04344
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DraconicInfusedEmblem-22268"
  value: {
-  dps: 991.11055
-  tps: 826.88525
-  dtps: 11.37959
+  dps: 1001.43606
+  tps: 836.8027
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Dragon'sCall-10847"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DreadfrostSaber-274603"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DreadmistRaiment"
  value: {
-  dps: 847.29837
-  tps: 703.45749
-  dtps: 10.80607
+  dps: 864.60669
+  tps: 720.67058
+  dtps: 11.19015
   hps: 7.45736
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EarthenSigil-20525"
  value: {
-  dps: 991.36276
-  tps: 827.55532
-  dtps: 10.10289
+  dps: 994.61929
+  tps: 829.93552
+  dtps: 10.68115
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Earthstrike-21180"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EbonHiltofMarduk-14576"
  value: {
-  dps: 896.16054
-  tps: 735.93635
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 742.81506
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EidolonTalisman-18340"
  value: {
-  dps: 959.29845
-  tps: 798.50497
-  dtps: 10.79501
+  dps: 967.22747
+  tps: 804.55814
+  dtps: 10.99308
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ElectrifiedDagger-19100"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Eluvi'tor-284042"
  value: {
-  dps: 899.56658
-  tps: 746.99861
-  dtps: 11.35268
+  dps: 909.12357
+  tps: 754.82224
+  dtps: 10.98077
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Enchant2HWeapon-GrandArcanist-7941"
  value: {
-  dps: 1035.49277
-  tps: 864.98224
-  dtps: 10.79013
+  dps: 1038.46601
+  tps: 867.17501
+  dtps: 10.74807
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Enchant:FieryBlaze-36"
  value: {
-  dps: 974.66133
-  tps: 810.66221
-  dtps: 11.37189
+  dps: 968.57933
+  tps: 804.60759
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantBoots-MinorSpeed-911"
  value: {
-  dps: 998.88558
-  tps: 834.35601
-  dtps: 11.37189
+  dps: 992.96655
+  tps: 828.49131
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantBoots-Speed-8737"
  value: {
-  dps: 998.88558
-  tps: 834.35601
-  dtps: 11.37189
+  dps: 992.96655
+  tps: 828.49131
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantChest-Absorption-8220"
  value: {
-  dps: 998.88558
-  tps: 834.35601
-  dtps: 11.37189
+  dps: 992.96655
+  tps: 828.49131
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantChest-LesserAbsorption-63"
  value: {
-  dps: 998.88558
-  tps: 834.35601
-  dtps: 11.37189
+  dps: 992.96655
+  tps: 828.49131
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantChest-MinorAbsorption-44"
  value: {
-  dps: 998.88558
-  tps: 834.35601
-  dtps: 11.37189
+  dps: 992.96655
+  tps: 828.49131
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantChest-Retricutioner-7223"
  value: {
-  dps: 998.88558
-  tps: 834.35601
-  dtps: 11.37189
+  dps: 992.96655
+  tps: 828.49131
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantCloak-Subtlety-2621"
  value: {
-  dps: 1003.79971
-  tps: 822.65405
-  dtps: 11.37189
+  dps: 997.84255
+  tps: 816.86861
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantGloves-Threat-2613"
  value: {
-  dps: 998.88558
-  tps: 850.26901
-  dtps: 11.37189
+  dps: 992.96655
+  tps: 844.28861
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantWeapon-Crusader-1900"
  value: {
-  dps: 974.66133
-  tps: 810.66221
-  dtps: 11.37189
+  dps: 968.57933
+  tps: 804.60759
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantWeapon-Demonslaying-912"
  value: {
-  dps: 974.66133
-  tps: 810.66221
-  dtps: 11.37189
+  dps: 968.57933
+  tps: 804.60759
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantWeapon-Dismantle-7210"
  value: {
-  dps: 974.66133
-  tps: 810.66221
-  dtps: 11.37189
+  dps: 968.57933
+  tps: 804.60759
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
-  dps: 974.66133
-  tps: 810.66221
-  dtps: 11.37189
+  dps: 968.57933
+  tps: 804.60759
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantWeapon-GrandSorcerer-7942"
  value: {
-  dps: 1005.58063
-  tps: 839.19949
-  dtps: 10.48538
+  dps: 1006.58445
+  tps: 839.25242
+  dtps: 10.44944
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantWeapon-IcyChill-1894"
  value: {
-  dps: 974.66133
-  tps: 810.66221
-  dtps: 11.37189
+  dps: 968.57933
+  tps: 804.60759
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantWeapon-Insight-8216"
  value: {
-  dps: 977.09483
-  tps: 813.00269
-  dtps: 11.41893
+  dps: 975.88536
+  tps: 811.53907
+  dtps: 10.91311
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantWeapon-LesserBeastslayer-853"
  value: {
-  dps: 974.66133
-  tps: 810.66221
-  dtps: 11.37189
+  dps: 968.57933
+  tps: 804.60759
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantWeapon-LesserElementalSlayer-854"
  value: {
-  dps: 974.66133
-  tps: 810.66221
-  dtps: 11.37189
+  dps: 968.57933
+  tps: 804.60759
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
-  dps: 974.66133
-  tps: 810.66221
-  dtps: 11.37189
+  dps: 968.57933
+  tps: 804.60759
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantWeapon-MinorBeastslayer-249"
  value: {
-  dps: 974.66133
-  tps: 810.66221
-  dtps: 11.37189
+  dps: 968.57933
+  tps: 804.60759
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantWeapon-Recovery-8721"
  value: {
-  dps: 974.66133
-  tps: 810.66221
-  dtps: 11.37189
+  dps: 968.57933
+  tps: 804.60759
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EssenceofthePureFlame-18815"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EverlookDeliveryBot-274760"
  value: {
-  dps: 1000.21059
-  tps: 838.02197
-  dtps: 11.20571
+  dps: 991.07618
+  tps: 827.72722
+  dtps: 11.50237
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EverlookPathcarver-274759"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EyeofDiminution-23001"
  value: {
-  dps: 1001.4221
-  tps: 835.56347
-  dtps: 11.37959
+  dps: 1001.37807
+  tps: 835.56841
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EyeofMoam-21473"
  value: {
-  dps: 1001.31002
-  tps: 836.59224
-  dtps: 12.49515
+  dps: 1016.70856
+  tps: 851.545
+  dtps: 12.33454
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EyeoftheDead-23047"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-FangoftheCrystalSpider-13218"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Felstriker-12590"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-FetishofChitinousSpikes-21488"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-FetishoftheSandReaver-21647"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-FieldMarshal'sThreads"
  value: {
-  dps: 932.85523
-  tps: 776.56622
-  dtps: 11.25414
+  dps: 938.41897
+  tps: 780.92291
+  dtps: 10.97314
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Firebreather-10797"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-FlameSearedSignet-282080"
  value: {
-  dps: 965.30081
-  tps: 803.44515
-  dtps: 11.17272
+  dps: 982.11917
+  tps: 818.69485
+  dtps: 11.02153
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-FlamebreakTalisman-280071"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ForceofWill-11810"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-FreezingBand-942"
  value: {
-  dps: 960.56276
-  tps: 799.31423
-  dtps: 11.17272
+  dps: 977.29508
+  tps: 814.48257
+  dtps: 11.02153
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Frostguard-12797"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-FrozenHeartoftheMountain-249469"
  value: {
-  dps: 1000.53652
-  tps: 835.86176
-  dtps: 11.45159
+  dps: 1003.0351
+  tps: 837.54149
+  dtps: 11.03874
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Gahz'rillaFang-9467"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-GlacialBlade-19099"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-GlimmeringMithrilInsignia-10418"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-GlyphofDeflection-23040"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 1011.96067
-  tps: 829.32464
-  dtps: 10.94574
+  dps: 1020.74811
+  tps: 836.25231
+  dtps: 10.92211
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-GoblinConstructionHelmet-10543"
  value: {
-  dps: 942.01402
-  tps: 782.76761
-  dtps: 11.19002
+  dps: 958.83721
+  tps: 797.88056
+  dtps: 11.05336
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-GoldenBanana-270226"
  value: {
-  dps: 980.41624
-  tps: 817.34587
-  dtps: 10.81146
+  dps: 993.18122
+  tps: 828.47038
+  dtps: 11.11939
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-GutRipper-2164"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Hameya'sSlayer-15814"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-HandofJustice-11815"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-HanzoSword-8190"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Hazza'rah'sCharmofDestruction-19957"
  value: {
-  dps: 988.71759
-  tps: 825.2645
-  dtps: 11.37959
+  dps: 999.25587
+  tps: 835.39562
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Headmaster'sCharge-13937"
  value: {
-  dps: 966.23548
-  tps: 804.85031
-  dtps: 11.49919
+  dps: 954.20195
+  tps: 793.12281
+  dtps: 11.38442
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-HeartofWyrmthalak-22321"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-HeartoftheScale-13164"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-HibernationCrystal-20636"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-HighborneResearchTablet-260205"
  value: {
-  dps: 1000.73432
-  tps: 838.67864
-  dtps: 11.07658
+  dps: 1013.51693
+  tps: 850.62259
+  dtps: 10.90515
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-HookfangShanker-11635"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ImplementsofUnspokenNames"
  value: {
-  dps: 968.42013
-  tps: 801.13294
-  dtps: 10.97972
+  dps: 972.20063
+  tps: 803.10051
+  dtps: 10.82963
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-InfernalLasso-219345"
  value: {
-  dps: 1017.06551
-  tps: 854.91824
-  dtps: 11.01863
+  dps: 1014.79188
+  tps: 850.71269
+  dtps: 10.38068
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-IronShieldSpike-43"
  value: {
-  dps: 974.66133
-  tps: 810.66221
-  dtps: 11.37189
+  dps: 968.57933
+  tps: 804.60759
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-IronweaveBattlesuit"
  value: {
-  dps: 857.53303
-  tps: 713.74939
-  dtps: 11.12656
+  dps: 855.122
+  tps: 710.67296
+  dtps: 10.75393
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Jang'thrazetheProtector-11086"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Jom-jom'sGabbar-274952"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-JomGabbar-23570"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Julie'sDagger-6660"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-KerisofZul'Serak-12582"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-KindlingStave-11750"
  value: {
-  dps: 959.26932
-  tps: 800.94759
-  dtps: 11.10466
+  dps: 964.53676
+  tps: 804.36665
+  dtps: 10.96554
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-KissoftheSpider-22954"
  value: {
-  dps: 1017.49649
-  tps: 848.21771
-  dtps: 11.04509
+  dps: 1010.75965
+  tps: 841.19737
+  dtps: 10.99882
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-LieutenantCommander'sDreadgear"
  value: {
-  dps: 961.10803
-  tps: 800.557
-  dtps: 11.42457
+  dps: 955.33937
+  tps: 795.30144
+  dtps: 11.8242
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-LieutenantCommander'sThreads"
  value: {
-  dps: 886.25048
-  tps: 735.38479
-  dtps: 11.23583
+  dps: 902.49216
+  tps: 750.57236
+  dtps: 11.0051
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-LifeforceDirk-10750"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Lifestone-833"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Linken'sBoomerang-11905"
  value: {
-  dps: 988.71768
-  tps: 826.24075
-  dtps: 11.11181
+  dps: 990.45288
+  tps: 826.76441
+  dtps: 10.76863
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Linken'sSwordofMastery-11902"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Loatheb'sReflection-23042"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.23239
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 10.96411
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-LordGeneral'sSword-11817"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-LuckyShovelnoseTuft-280060"
  value: {
-  dps: 981.92943
-  tps: 818.8591
-  dtps: 11.10224
+  dps: 993.43425
+  tps: 829.02903
+  dtps: 10.75723
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Magister'sRegalia"
  value: {
-  dps: 865.45306
-  tps: 716.43364
-  dtps: 11.60704
+  dps: 869.50068
+  tps: 721.02654
+  dtps: 11.5203
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-MajorRecombobulator-18637"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ManaChannelingWand-18483"
  value: {
-  dps: 994.80152
-  tps: 830.87096
-  dtps: 11.31532
+  dps: 992.88295
+  tps: 828.39665
+  dtps: 11.3393
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-MarkofResolution-17759"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-MarkofTyranny-13966"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-MarkoftheChosen-17774"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-MarkoftheDragonLord-13143"
  value: {
-  dps: 960.56276
-  tps: 799.31423
-  dtps: 11.17272
+  dps: 977.29508
+  tps: 814.48257
+  dtps: 11.02153
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-MarkoftheRedFlight-282778"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-MindtapTalisman-18371"
  value: {
-  dps: 983.22324
-  tps: 820.09598
-  dtps: 10.66859
+  dps: 986.14318
+  tps: 821.65226
+  dtps: 11.40988
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-MithrilShieldSpike-463"
  value: {
-  dps: 974.66133
-  tps: 810.66221
-  dtps: 11.37189
+  dps: 968.57933
+  tps: 804.60759
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-MoltenHeartoftheMountain-249470"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.31538
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.04344
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Naglering-11669"
  value: {
-  dps: 960.56276
-  tps: 799.31423
-  dtps: 11.17272
+  dps: 977.29508
+  tps: 814.48257
+  dtps: 11.02153
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-NecropileRaiment"
  value: {
-  dps: 934.93931
-  tps: 780.03816
-  dtps: 10.79235
-  hps: 2.63121
+  dps: 954.06962
+  tps: 796.12652
+  dtps: 10.76982
+  hps: 2.66688
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-OrbofFire-12805"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-PetrifiedScarab-21685"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-PhantomBlade-7961"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-PlagueheartRaiment"
  value: {
-  dps: 1120.03017
-  tps: 895.96611
-  dtps: 11.47302
+  dps: 1132.6907
+  tps: 906.62826
+  dtps: 10.75509
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Prismcharm-15867"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-PrismofDuality-278304"
  value: {
-  dps: 1019.09767
-  tps: 854.88475
-  dtps: 10.98423
+  dps: 1034.90439
+  tps: 869.94871
+  dtps: 11.16442
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-RegaliaofUndeadCleansing"
  value: {
-  dps: 987.09178
-  tps: 824.37974
-  dtps: 11.25007
+  dps: 988.78991
+  tps: 825.88205
+  dtps: 11.01668
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-RiderofthePlaguelands"
  value: {
-  dps: 872.50315
-  tps: 724.64558
-  dtps: 10.91552
+  dps: 873.3569
+  tps: 725.86728
+  dtps: 11.15202
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-RingofRootandStar-278506"
  value: {
-  dps: 960.56276
-  tps: 799.31423
-  dtps: 11.17272
+  dps: 977.29508
+  tps: 814.48257
+  dtps: 11.02153
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-RingofSaviors-1447"
  value: {
-  dps: 960.56276
-  tps: 799.31423
-  dtps: 11.17272
+  dps: 977.29508
+  tps: 814.48257
+  dtps: 11.02153
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-RobeofVeiledStars-278299"
  value: {
-  dps: 967.83686
-  tps: 775.75617
-  dtps: 11.10872
+  dps: 968.63148
+  tps: 775.58842
+  dtps: 10.90061
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Rumination-278218"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Sang'thrazetheDeflector-9379"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Satyr'sLash-17752"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ScaleoftheGods"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ScentedRunewoodBrooch-269741"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-SearingNeedle-12531"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 921.62838
-  tps: 765.8296
-  dtps: 11.00692
+  dps: 918.58574
+  tps: 762.86722
+  dtps: 11.14967
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-SecondWind-11819"
  value: {
-  dps: 1000.27753
-  tps: 836.28776
-  dtps: 10.94516
+  dps: 994.26081
+  tps: 830.46367
+  dtps: 10.87813
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-SeedofEternity-278208"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-SerenityField-272439"
  value: {
-  dps: 989.26727
-  tps: 825.30294
-  dtps: 11.37959
+  dps: 999.59573
+  tps: 835.23277
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-SerpentSlicer-13035"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Shadowblade-2163"
  value: {
-  dps: 918.83928
-  tps: 763.49802
-  dtps: 11.17034
+  dps: 921.3188
+  tps: 765.59768
+  dtps: 11.26312
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ShardoftheFallenStar-21891"
  value: {
-  dps: 1002.04303
-  tps: 839.29243
-  dtps: 11.50928
+  dps: 989.89452
+  tps: 826.14757
+  dtps: 12.07693
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ShardoftheScale-17064"
  value: {
-  dps: 974.9985
-  tps: 811.32644
-  dtps: 11.07721
+  dps: 1000.29964
+  tps: 834.22726
+  dtps: 11.00334
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ShortswordofVengeance-754"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-SkullforgeReaver-13361"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 989.4709
-  tps: 826.29344
-  dtps: 11.11214
+  dps: 985.35785
+  tps: 821.01806
+  dtps: 11.29243
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Slayer'sCrest-23041"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Smokey'sLighter-13171"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-SmokingHeartoftheMountain-11811"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.31538
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.04344
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-SoulripStaff-278229"
  value: {
-  dps: 1009.00121
-  tps: 844.35579
-  dtps: 11.75988
+  dps: 1020.42799
+  tps: 855.3821
+  dtps: 11.24679
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-SpireoftheStoneshaper-12532"
  value: {
-  dps: 932.08737
-  tps: 774.08953
-  dtps: 11.07618
+  dps: 940.33621
+  tps: 780.89997
+  dtps: 10.80549
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-StormclothRegalia"
  value: {
-  dps: 854.39144
-  tps: 711.2448
-  dtps: 10.5453
+  dps: 855.77365
+  tps: 712.16562
+  dtps: 10.88971
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-SwordofZeal-6622"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-TalismanofArathor-20071"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-TalismanofArathor-21117"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-TalismanofArathor-21118"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-TalismanofAscendance-22678"
  value: {
-  dps: 1015.68176
-  tps: 848.34901
-  dtps: 11.37959
+  dps: 1026.01737
+  tps: 858.21773
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-TalismanofEphemeralPower-18820"
  value: {
-  dps: 1001.94532
-  tps: 836.03562
-  dtps: 11.37959
+  dps: 1012.29818
+  tps: 845.98619
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-TeachingsoftheFurbolgs"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-TheBlackBook-19337"
  value: {
-  dps: 1010.02198
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 1020.28835
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-TheBurrower'sShell-23558"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-TheChief'sEnforcer-9477"
  value: {
-  dps: 873.285
-  tps: 723.03819
-  dtps: 11.35268
+  dps: 881.55509
+  tps: 729.77372
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-TheDefiler'sIntent"
  value: {
-  dps: 982.87208
-  tps: 820.05025
-  dtps: 11.28539
+  dps: 982.3788
+  tps: 819.31867
+  dtps: 11.55366
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-TheHighlander'sIntent"
  value: {
-  dps: 982.87208
-  tps: 820.05025
-  dtps: 11.28539
+  dps: 982.3788
+  tps: 819.31867
+  dtps: 11.55366
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-TheLionHornofStormwind-14557"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-TheLobotomizer-19324"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ThePostmaster"
  value: {
-  dps: 937.49556
-  tps: 779.54823
-  dtps: 11.36026
+  dps: 945.2718
+  tps: 786.89803
+  dtps: 11.81421
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-TheRestrainedEssenceofSapphiron-23046"
  value: {
-  dps: 1039.08446
-  tps: 869.01522
-  dtps: 11.37959
+  dps: 1048.55778
+  tps: 878.06417
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ThoriumShieldSpike-1704"
  value: {
-  dps: 974.66133
-  tps: 810.66221
-  dtps: 11.37189
+  dps: 968.57933
+  tps: 804.60759
+  dtps: 11.24288
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ThrashBlade-17705"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Thunderbrew'sBootFlask-744"
  value: {
-  dps: 981.46339
-  tps: 818.51836
-  dtps: 11.26344
+  dps: 995.51481
+  tps: 830.95006
+  dtps: 10.80298
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Thunderfury,BlessedBladeoftheWindseeker-19019"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ToySoldier-274386"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Uther'sStrength-11302"
  value: {
-  dps: 988.46535
-  tps: 824.60299
-  dtps: 11.37959
+  dps: 998.78494
+  tps: 834.52428
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-VestmentsoftheDevout"
  value: {
-  dps: 854.47466
-  tps: 711.17675
-  dtps: 11.15769
+  dps: 854.03251
+  tps: 710.636
+  dtps: 10.99227
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-VigilanceCharm-18370"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Vis'kagtheBloodletter-17075"
  value: {
-  dps: 896.16054
-  tps: 742.97628
-  dtps: 11.35268
+  dps: 904.67162
+  tps: 749.92987
+  dtps: 11.00955
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Warlord'sThreads"
  value: {
-  dps: 932.85523
-  tps: 776.56622
-  dtps: 11.25414
+  dps: 941.09423
+  tps: 783.22534
+  dtps: 11.06977
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-WarmthofForgiveness-23027"
  value: {
-  dps: 992.46311
-  tps: 828.20045
-  dtps: 11.157
+  dps: 999.0689
+  tps: 834.00724
+  dtps: 10.67773
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-WhiteObsidianWand-274425"
  value: {
-  dps: 992.21775
-  tps: 827.42089
-  dtps: 11.09321
+  dps: 993.73454
+  tps: 829.14019
+  dtps: 11.37564
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 982.44111
-  tps: 818.2095
-  dtps: 11.17272
+  dps: 998.95712
+  tps: 833.16934
+  dtps: 11.02153
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
  value: {
-  dps: 918.92768
-  tps: 763.4079
-  dtps: 11.25894
+  dps: 916.81102
+  tps: 761.18728
+  dtps: 11.26891
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ZandalarianHeroBadge-19948"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ZandalarianHeroCharm-19950"
  value: {
-  dps: 1008.57886
-  tps: 842.53941
-  dtps: 11.37959
+  dps: 1016.85875
+  tps: 850.41597
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ZandalarianHeroMedallion-19949"
  value: {
-  dps: 983.65382
-  tps: 820.40328
-  dtps: 11.37959
+  dps: 993.9202
+  tps: 830.27337
+  dtps: 11.09914
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-Average-Default"
  value: {
-  dps: 1023.16086
-  tps: 856.41202
-  dtps: 10.92092
+  dps: 1024.94679
+  tps: 857.4736
+  dtps: 10.95575
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-Settings-Human-demo_shadow_brand-Shadow Brand-demo_shadow_brand-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 4408.73924
-  tps: 4183.58314
-  dtps: 11.08458
+  dps: 4413.04497
+  tps: 4186.57123
+  dtps: 10.83866
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-Settings-Human-demo_shadow_brand-Shadow Brand-demo_shadow_brand-FullBuffs-20.0yards-LongSingleTarget"
  value: {
-  dps: 987.69158
-  tps: 830.20967
-  dtps: 11.27767
+  dps: 998.53969
+  tps: 838.94004
+  dtps: 10.91792
  }
 }
 dps_results: {
@@ -1857,17 +1857,17 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-Settings-Orc-demo_shadow_brand-Shadow Brand-demo_shadow_brand-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 4329.61202
-  tps: 4104.64852
-  dtps: 11.0271
+  dps: 4438.99555
+  tps: 4208.61931
+  dtps: 10.83866
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-Settings-Orc-demo_shadow_brand-Shadow Brand-demo_shadow_brand-FullBuffs-20.0yards-LongSingleTarget"
  value: {
-  dps: 1003.79971
-  tps: 838.65298
-  dtps: 11.37189
+  dps: 997.84255
+  tps: 832.7511
+  dtps: 11.24288
  }
 }
 dps_results: {
@@ -1902,8 +1902,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-SwitchInFrontOfTarget-Default"
  value: {
-  dps: 980.26913
-  tps: 837.7941
-  dtps: 11.16094
+  dps: 972.16649
+  tps: 829.65787
+  dtps: 11.4066
  }
 }
