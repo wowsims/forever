@@ -1,8 +1,10 @@
 import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
+import { Debuffs, IndividualBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { ConsumesSpec, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { Rogue_Options as RogueOptions, Rogue_Rotation as RogueRotation } from '@generated/proto/rogue';
 import { SavedTalents } from '@generated/proto/ui';
+import type { PresetSettings } from '@sim/presets/types';
 import { Stats } from '@sim/proto/stats';
 
 import DefaultAPL from './apls/default.apl.json';
@@ -31,13 +33,13 @@ export const TALENTS_COMBAT_BS = {
 		talentsString: '005303002-3203030202012321351-005',
 	}),
 };
-export const TALENTS_SUB_HEMO = {
+export const TALENTS_SUB_NO_SLICE = {
 	name: 'Death Mark no Slice',
 	data: SavedTalents.create({
 		talentsString: '005320011-320003-025210231321101151',
 	}),
 };
-export const TALENTS_SUB_DM = {
+export const TALENTS_SUB_WITH_SLICE = {
 	name: 'Death Mark with Slice',
 	data: SavedTalents.create({
 		talentsString: '00530301-320003-025210231321101151',
@@ -58,7 +60,12 @@ export const TALENTS_HEMO_SF = {
 
 export const DEFAULT_APL = PresetUtils.makePresetAPLRotation('Direct APL', DefaultAPL);
 
-export const DEFAULT_SIMPLE_ROTATION = RogueRotation.create({ useBackstab: false, useExposeArmor: false, startInStealth: false });
+export const DEFAULT_SIMPLE_ROTATION = RogueRotation.create({
+	useBackstab: false,
+	useExposeArmor: false,
+	startInStealth: false,
+	useSliceAndDice: false,
+});
 export const SIMPLE_ROTATION = PresetUtils.makePresetSimpleRotation('Configurable', Spec.SpecRogue, DEFAULT_SIMPLE_ROTATION);
 const SIMPLE_BACKSTAB_BUILD_ROTATION = PresetUtils.makePresetSimpleRotation(
 	'Configurable',
@@ -169,8 +176,8 @@ export const DefaultOptions = RogueOptions.create({
 });
 
 export const DefaultConsumables = ConsumesSpec.create({
-	flaskId: Consumables.FlaskOfNaturalAggression.id,
-	elixirIds: [Consumables.ElixirOfTheMongoose.id, Consumables.ElixirOfGreaterFortitude.id],
+	flaskId: Consumables.FlaskOfNaturalPrecision.id,
+	elixirIds: [Consumables.ElixirOfTheMongoose.id, Consumables.ElixirOfGreaterFortitude.id, Consumables.ElixirOfMinorForce.id],
 	extraIds: [Consumables.JujuMight.id, Consumables.JujuPower.id, Consumables.GroundScorpokAssay.id, Consumables.DragonbreathChili.id],
 	foodId: Consumables.SwiftstrikeSteak.id,
 	offensivePotId: Consumables.MajorFrenzyPotion.id,
@@ -188,11 +195,11 @@ const FlippedPoisons = ConsumesSpec.create({
 });
 
 const IP_MH_Settings = {
-	name: 'Default',
+	name: 'Instant MH',
 	consumables: DefaultConsumables,
 };
 const DP_MH_Settings = {
-	name: 'Flipped Poisons',
+	name: 'Deadly MH',
 	consumables: FlippedPoisons,
 };
 
@@ -221,7 +228,7 @@ export const PRESET_BUILD_COMBAT_BS = PresetUtils.makePresetBuild('Combat BS', {
 });
 
 export const PRESET_BUILD_SUB_HEMO = PresetUtils.makePresetBuild('Subtlety Death Mark', {
-	talents: TALENTS_SUB_DM,
+	talents: TALENTS_SUB_NO_SLICE,
 	rotation: SIMPLE_ROTATION,
 	gear: HEMO_GEAR,
 	settings: DP_MH_Settings,

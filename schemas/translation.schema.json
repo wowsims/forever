@@ -9521,6 +9521,16 @@
 						"rogue": {
 							"type": "object",
 							"properties": {
+								"use_slice_and_dice": {
+									"type": "object",
+									"properties": {
+										"label": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["label"]
+								},
 								"start_in_stealth": {
 									"type": "object",
 									"properties": {
@@ -9613,6 +9623,7 @@
 							},
 							"additionalProperties": false,
 							"required": [
+								"use_slice_and_dice",
 								"start_in_stealth",
 								"use_backstab",
 								"use_expose_armor",

@@ -2681,6 +2681,9 @@
 		},
 		"options": {
 			"rogue": {
+				"use_slice_and_dice": {
+					"label": "Use Slice and Dice"
+				},
 				"start_in_stealth": {
 					"label": "Start In Stealth"
 				},
