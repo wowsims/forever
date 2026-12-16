@@ -100,6 +100,15 @@ func loadItemPriceTables(db *sql.DB) (*itemPriceTables, error) {
 	return t, nil
 }
 
+// Stops a run before it writes anything when the database predates the price tables, which only a fresh `make db`
+// extracts.
+func RequireItemPriceTables(helper *DBHelper) error {
+	if _, err := loadItemPriceTables(helper.db); err != nil {
+		return fmt.Errorf("%w: run `make db` to extract the price tables", err)
+	}
+	return nil
+}
+
 // The weapon type each weapon slot reads ImportPriceWeapon with.
 var priceWeaponTypes = map[int32]int32{
 	dbc.INVTYPE_WEAPONMAINHAND: 0,
@@ -112,7 +121,8 @@ var priceWeaponTypes = map[int32]int32{
 }
 
 // The price an item sells to a vendor for, as the game computes it (EV-0309). An item with OVERRIDE_GOLD_COST or a
-// slot the price tables do not cover (a bag, ammo, a thrown weapon or no slot) sells for its SellPrice. The
+// slot outside the armor, shield and weapon slots (a shirt, a tabard, a bag, ammo, a thrown weapon or no slot) sells
+// for its SellPrice. The
 // buy price is the item level's base price times the slot's, the quality's and the item's own two factors. The sell
 // price is the buy price times the item class's PriceModifier, split over the stack a vendor sells. Each step
 // multiplies in single precision and truncates, as the game does.

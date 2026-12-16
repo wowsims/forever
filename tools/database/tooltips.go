@@ -72,7 +72,7 @@ type itemTooltip struct {
 
 // The lines of an item's tooltip read off its ItemSparse row that the item database does not carry.
 type itemFacts struct {
-	SellPrice  int32            `json:"s,omitempty"` // In copper.
+	SellPrice  int32            `json:"s,omitempty"` // In copper, computed from the price tables (item_prices.go).
 	Unique     int32            `json:"u,omitempty"` // The most a player may carry ("Unique" at 1, "Unique (N)" above), or -1 for an item only one of which may be worn ("Unique-Equipped").
 	Skill      *itemRequirement `json:"k,omitempty"` // The profession and the skill in it the item asks for.
 	Reputation *itemRequirement `json:"g,omitempty"` // The faction and the standing the item asks for, from 0 for Hated to 7 for Exalted.

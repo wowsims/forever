@@ -134,6 +134,9 @@ func main() {
 	if err := database.RequireCommittedHotfixes(helper, only); err != nil {
 		log.Fatalf("hotfixes: %v", err)
 	}
+	if err := database.RequireItemPriceTables(helper); err != nil {
+		log.Fatalf("%v", err)
+	}
 
 	if err := database.RunOverrides(helper, "tools/database/overrides"); err != nil {
 		log.Fatalf("failed to run overrides: %v", err)
