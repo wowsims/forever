@@ -132,7 +132,7 @@ func (encounter *Encounter) preferredActiveTarget() *Target {
 func (encounter *Encounter) nextTargetFor(sim *Simulation, unit *Unit) *Target {
 	if unit.AutoAttacks.AutoSwingMelee && !unit.AutoAttacks.AutoSwingRanged {
 		for _, target := range encounter.AllTargets {
-			if target.IsEnabled() && target.inMeleeReach(sim) {
+			if target.IsEnabled() && target.InMeleeReach(sim) {
 				return target
 			}
 		}

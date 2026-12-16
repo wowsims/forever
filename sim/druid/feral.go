@@ -123,12 +123,17 @@ func itemOnUseRow(itemID int32) *spelldata.Spell {
 	return spelldata.Nil
 }
 
-// Hits up to count active targets starting from target and deals them together once all are rolled. A
-// miss, dodge or parry takes one of the count, as Swipe's do in game.
+// Hits up to count active targets in melee reach starting from target and deals them together once all are
+// rolled. A miss, dodge or parry takes one of the count, as Swipe's do in game.
 func cleave(sim *core.Simulation, target *core.Unit, spell *core.Spell, count int32, results *core.SpellResultSlice, hit func(target *core.Unit) *core.SpellResult) {
 	*results = (*results)[:0]
-	for range min(count, sim.Environment.ActiveTargetCount()) {
-		*results = append(*results, hit(target))
+	for range sim.Environment.ActiveTargetCount() {
+		if int32(len(*results)) == count {
+			break
+		}
+		if target.InMeleeReach(sim) {
+			*results = append(*results, hit(target))
+		}
 		target = sim.Environment.NextActiveTargetUnit(target)
 	}
 	for _, result := range *results {

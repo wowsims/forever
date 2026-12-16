@@ -933,3 +933,33 @@ func TestPlanHeldSwingFollowsTheSwitchToAnAddInReach(t *testing.T) {
 		t.Errorf("MH swings at the add in reach once the player switches to it at %s: expected one, got none", planAt(0.2))
 	}
 }
+
+func TestPlanNextTargetInMeleeReachPassesOverAnAddWalkingIn(t *testing.T) {
+	// The first add walks in for 5 s and the second stands in reach, both spawning beside the boss at 0.1.
+	request := walkInWavesRequest([]float64{0.1, 0.1}, []float64{0.5, 0.5}, []float64{5, 0})
+	request.Encounter.Targets[0].DisabledAtStart = false
+	sim, _ := setupPlanSim(request, nil)
+	boss, walking, reachable := &sim.Encounter.AllTargets[0].Unit, &sim.Encounter.AllTargets[1].Unit, &sim.Encounter.AllTargets[2].Unit
+	check := func(from, expected *Unit, when string) {
+		t.Helper()
+		if got := sim.Environment.NextActiveTargetUnitInMeleeReach(sim, from); got != expected {
+			t.Errorf("next target in melee reach after %s %s: expected %s, got %s", from.Label, when, unitLabel(expected), unitLabel(got))
+		}
+	}
+
+	runLifecycleUntil(sim, planAt(0.1)+time.Second)
+	check(boss, reachable, "while the first add walks in")
+	check(reachable, boss, "while the first add walks in")
+	runLifecycleUntil(sim, planAt(0.1)+6*time.Second)
+	check(boss, walking, "once the first add arrives")
+}
+
+func TestPlanNextTargetInMeleeReachIsNilWithOnlyAnAddWalkingIn(t *testing.T) {
+	sim, _ := setupPlanSim(walkInRequest(5), nil)
+	boss := &sim.Encounter.AllTargets[0].Unit
+
+	runLifecycleUntil(sim, planAt(0.1)+time.Second)
+	if got := sim.Environment.NextActiveTargetUnitInMeleeReach(sim, boss); got != nil {
+		t.Errorf("next target in melee reach after the boss while the only add walks in: expected nil, got %s", unitLabel(got))
+	}
+}

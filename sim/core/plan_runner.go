@@ -645,8 +645,19 @@ func (unit *Unit) meleeReachAt(sim *Simulation) time.Duration {
 }
 
 // Whether the unit is in melee reach now: an add of a plan's wave is not while it walks in after its spawn.
-func (unit *Unit) inMeleeReach(sim *Simulation) bool {
+func (unit *Unit) InMeleeReach(sim *Simulation) bool {
 	return unit.meleeReachAt(sim) == 0
+}
+
+// The first enabled target after target in index order that is in melee reach, or nil when no other is.
+func (env *Environment) NextActiveTargetUnitInMeleeReach(sim *Simulation, target *Unit) *Unit {
+	count := env.TotalTargetCount()
+	for step := int32(1); step < count; step++ {
+		if next := env.GetTargetByIndex((target.Index + step) % count); next.IsEnabled() && next.InMeleeReach(sim) {
+			return &next.Unit
+		}
+	}
+	return nil
 }
 
 // The wave and add a pool target spawns as, nil for the encounter's own targets.
