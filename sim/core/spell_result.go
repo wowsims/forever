@@ -655,8 +655,9 @@ func (spell *Spell) dealDamageInternal(sim *Simulation, isPeriodic bool, result 
 			spell.Unit.Log(sim, "%s %s tick %s (SpellSchool: %d). (Threat: %0.3f)%s", result.Target.LogLabel(), spell.ActionID, result.DamageString(), spell.SpellSchool, result.Threat, spell.versusLogTag(result))
 		} else {
 			outcome := result.DamageString()
-			if spell.Flags.Matches(SpellFlagChanneled) && result.Landed() && result.Damage == 0 {
-				// A channel's start that lands for no damage opens the channel, and its ticks deal the damage.
+			if spell.Flags.Matches(SpellFlagChanneled) && result.Landed() && result.PostOutcomeDamage == 0 && result.Damage == 0 {
+				// A channel's start rolls no damage: it opens the channel, and its ticks deal the damage. A hit an absorb takes
+				// whole still rolled its damage, so it stays a hit.
 				outcome = result.Outcome.String() + " (channel start)"
 			}
 			spell.Unit.Log(sim, "%s %s %s (SpellSchool: %d). (Threat: %0.3f)%s", result.Target.LogLabel(), spell.ActionID, outcome, spell.SpellSchool, result.Threat, spell.versusLogTag(result))

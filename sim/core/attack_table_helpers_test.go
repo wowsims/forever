@@ -792,7 +792,8 @@ func TestDamageWithoutALogBuildsNoTag(t *testing.T) {
 	}
 }
 
-// A channel's start that lands for no damage is marked as the channel start, and one that misses keeps its miss.
+// A channel's start that lands for no damage is marked as the channel start. One that misses keeps its miss, and a
+// hit an absorb takes whole keeps its damage line.
 func TestDamageLogMarksAChannelsStart(t *testing.T) {
 	vt := newVersusLogTest()
 	channel := vt.unit.RegisterSpell(SpellConfig{
@@ -803,14 +804,19 @@ func TestDamageLogMarksAChannelsStart(t *testing.T) {
 	})
 
 	for _, c := range []struct {
-		outcome HitOutcome
-		want    string
+		outcome  HitOutcome
+		absorbed float64 // The damage the hit rolled before an absorb took it.
+		want     string
 	}{
-		{OutcomeHit, "{SpellID: 102} Hit (channel start) (SpellSchool: "},
-		{OutcomeMiss, "{SpellID: 102} Miss (SpellSchool: "},
+		{OutcomeHit, 0, "{SpellID: 102} Hit (channel start) (SpellSchool: "},
+		{OutcomeMiss, 0, "{SpellID: 102} Miss (SpellSchool: "},
+		{OutcomeHit, 100, "{SpellID: 102} Hit for 0.000 damage (SpellSchool: "},
 	} {
 		line := vt.lineOf(t, func() {
-			result := channel.CalcOutcome(vt.sim, vt.target, func(_ *Simulation, result *SpellResult, _ *AttackTable) { result.Outcome = c.outcome })
+			result := channel.CalcOutcome(vt.sim, vt.target, func(_ *Simulation, result *SpellResult, _ *AttackTable) {
+				result.Outcome = c.outcome
+				result.PostOutcomeDamage = c.absorbed
+			})
 			channel.DealOutcome(vt.sim, result)
 		})
 		if !strings.Contains(line, c.want) {
