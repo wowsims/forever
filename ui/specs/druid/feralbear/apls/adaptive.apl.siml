@@ -4,10 +4,6 @@ spec feral_bear_druid
 type apl
 var ${Healthstone health threshold} = 30%
 var ${Barkskin health threshold} = 60%
-var ${Maul minimum rage} = 40
-var ${Maul minimum rage at high health} = 50
-var ${Opening Maul window} = 4s
-var ${Maul high health threshold} = 75%
 var ${Bleed-immune Swipe minimum rage} = 30
 var ${Attack-power reduction is covered} =
     not target.aura(demoralizing_roar).should_refresh(max_overlap=0s)
@@ -81,10 +77,8 @@ priority:
   cast swipe
       if not spell(lacerate).is_known
       or target_is_bleed_immune and current_rage >= $bleed_immune_swipe_minimum_rage
-  /// Queue Maul when affordable in the opener, then bank rage for specials
-  cast maul
-      if $maul_leaves_rage_for_a_nearby_primal_bite
-      and (current_time <= $opening_maul_window or current_rage >= $maul_minimum_rage_at_high_health or current_rage >= $maul_minimum_rage and current_health_percent < $maul_high_health_threshold)
+  /// Queue Maul when affordable, leaving rage for a nearby Primal Bite
+  cast maul if $maul_leaves_rage_for_a_nearby_primal_bite
 
 group "Reactive defensive trinkets":
   /// Use Vigilance Charm at 40% health or lower; avoid Barkskin overlap above 30%
