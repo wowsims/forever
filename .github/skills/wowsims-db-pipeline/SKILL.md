@@ -124,9 +124,10 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   to those quests, one line per item with its name. `parseQuestieData` adds them to the reward quests of the item's
   row. So each quest's name, side, zone and classes come from its QuestieDB row as for QuestieDB's own links.
   `UnlistedQuests` in the same file names a quest QuestieDB has no row for, and its source shows no zone or side. It
-  is empty while QuestieDB has a row for every linked quest. `-gen=questie` stops on an entry whose item QuestieDB has
-  no row for, or whose quest is in neither. It also stops on a link or an `UnlistedQuests` quest QuestieDB already has.
-  So an entry goes once a QuestieDB release holds it. Season of Discovery items stay out: the quests listed for them are
+  also names a quest whose QuestieDB row has no name (96422), and the row gives the side and zone. `-gen=questie`
+  stops on an entry whose item QuestieDB has no row for, or whose quest is in neither. It also stops on a link
+  QuestieDB already has, and on an `UnlistedQuests` quest QuestieDB names. So an entry goes once a QuestieDB release
+  holds it. Season of Discovery items stay out: the quests listed for them are
   Season of Discovery's and not observed in Forever. After adding an entry, run `-gen=questie` before `-gen=db`.
 - **Raid loot neither the game files nor AtlasLoot lists is a hand-kept table.** The game files hold no loot tables
   (`JournalEncounterItem` is empty), and QuestieDB has no Forever raid drops. `RaidBossDrops`
