@@ -1,7 +1,17 @@
 import { EquipmentSpec, ItemRandomSuffix, ItemSlot, ItemSpec, ItemSwap, PresetEncounter, PresetTarget } from '@generated/proto/common';
 import { Consumable, ItemEffectRandPropPoints, SimDatabase } from '@generated/proto/db';
 import { SpellEffect } from '@generated/proto/spell';
-import { IconData, SetBonusProcRate, UIDatabase, UIEnchant as Enchant, UIFaction, UIItem as Item, UINPC as Npc, UIZone as Zone } from '@generated/proto/ui';
+import {
+	IconData,
+	InstanceType,
+	SetBonusProcRate,
+	UIDatabase,
+	UIEnchant as Enchant,
+	UIFaction,
+	UIItem as Item,
+	UINPC as Npc,
+	UIZone as Zone,
+} from '@generated/proto/ui';
 import { localizeDatabase } from '@i18n/db_names';
 
 import { CacheHandler } from '../cache/cache_handler';
@@ -11,6 +21,7 @@ import { EquippedItem } from './equipped_item';
 import { Gear, ItemSwapGear } from './gear';
 import { enchantAppliesToItem, getEligibleEnchantSlots, getEligibleItemSlots } from './items';
 import { Stats } from './stats';
+import { tooltipIconData } from './tooltips';
 import { loadLocalIcons, WOWHEAD_DOMAIN, WOWHEAD_EXPANSION_ENV } from './wowhead';
 
 const dbUrlJson = '/forever/assets/database/db.json';
@@ -69,8 +80,11 @@ export class Database {
 		try {
 			const response = await fetch(itemFirstSeenUrl);
 			if (!response.ok) throw new Error(`HTTP ${response.status}`);
-			const entries: Array<{ id: number; firstSeen: number }> = await response.json();
-			return new Map(entries.map(({ id, firstSeen }) => [id, firstSeen]));
+			// An enchant's line holds its effect and spell in place of an item id.
+			const entries: Array<{ id?: number; firstSeen: number }> = await response.json();
+			const stamps = new Map<number, number>();
+			for (const { id, firstSeen } of entries) if (id !== undefined) stamps.set(id, firstSeen);
+			return stamps;
 		} catch (error) {
 			console.warn(`Item first-seen stamps failed to load from ${itemFirstSeenUrl}:`, error);
 			return new Map();
@@ -127,6 +141,7 @@ export class Database {
 	private readonly consumables = new Map<number, Consumable>();
 	private readonly spellEffects = new Map<number, SpellEffect>();
 	private readonly setBonusProcRates: SetBonusProcRate[] = [];
+	private raidDropZones: ReadonlyArray<Zone> | null = null;
 
 	private loadedLeftovers = false;
 
@@ -189,6 +204,7 @@ export class Database {
 		db.consumables.forEach(consumable => this.consumables.set(consumable.id, consumable));
 		db.spellEffects.forEach(spellEffect => this.spellEffects.set(spellEffect.id, spellEffect));
 		this.setBonusProcRates.push(...db.setBonusProcRates);
+		this.raidDropZones = null;
 	}
 
 	getAllItems(): Array<Item> {
@@ -259,6 +275,18 @@ export class Database {
 	}
 	getAllZones(): Array<Zone> {
 		return Array.from(this.zones.values());
+	}
+	/** The raid zones some item drops in, sorted by name. */
+	getRaidDropZones(): ReadonlyArray<Zone> {
+		if (!this.raidDropZones) {
+			const dropZoneIds = new Set(
+				this.getAllItems().flatMap(item => item.sources.flatMap(src => (src.source.oneofKind == 'drop' ? [src.source.drop.zoneId] : []))),
+			);
+			this.raidDropZones = this.getAllZones()
+				.filter(zone => zone.instanceType == InstanceType.InstanceTypeRaid && dropZoneIds.has(zone.id))
+				.sort((a, b) => a.name.localeCompare(b.name));
+		}
+		return this.raidDropZones;
 	}
 
 	lookupItemSpec(itemSpec: ItemSpec): EquippedItem | null {
@@ -388,7 +416,10 @@ export class Database {
 	private static async getWowheadSpellTooltipData(id: number): Promise<IconData> {
 		return Database.getWowheadTooltipData(id, 'spell');
 	}
-	private static async getWowheadTooltipData(id: number, tooltipPostfix: string): Promise<IconData> {
+	// The tooltip files name every spell and every item the database lacks; Wowhead answers the rest.
+	private static async getWowheadTooltipData(id: number, tooltipPostfix: 'item' | 'spell'): Promise<IconData> {
+		const own = await tooltipIconData(tooltipPostfix, id);
+		if (own) return IconData.create({ id, ...own });
 		const params = new URLSearchParams({ lvl: String(CHARACTER_LEVEL), dataEnv: String(WOWHEAD_EXPANSION_ENV) });
 		const url = `https://nether.wowhead.com/${WOWHEAD_DOMAIN}/tooltip/${tooltipPostfix}/${id}?${params}`;
 		try {

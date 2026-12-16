@@ -54,8 +54,8 @@ const hawkTrainer = 14322;
 
 describe.each([
 	['Turret', { playstyle: Playstyle.Turret }, Presets.PlaystyleAPLs[Playstyle.Turret], true],
-	['Turret with hawks', { playstyle: Playstyle.Turret, useHawk: true }, Presets.TurretHawkPlaystyleAPL, true],
 	['Weave', { playstyle: Playstyle.Weave }, Presets.PlaystyleAPLs[Playstyle.Weave], true],
+	['Normal weave', { playstyle: Playstyle.NormalWeave }, Presets.PlaystyleAPLs[Playstyle.NormalWeave], true],
 	['Melee', { playstyle: Playstyle.Melee }, Presets.PlaystyleAPLs[Playstyle.Melee], false],
 ] as const)('%s simple rotation', (_, simple, priorityList, castsHawk) => {
 	it('names the spells the priority list names by default, the trainer ranks', () => {

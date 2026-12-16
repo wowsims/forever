@@ -935,6 +935,15 @@ func TestCrusaderProcsAtItsEntryRate(t *testing.T) {
 	expectEnchantRate(t, sim, character.GetAura("Enchant Weapon - Crusader"), core.ProcMaskMeleeMHAuto, crusader, holyStrength, weapon)
 }
 
+// Enchant Weapon - Demonslaying 912 is registered at the rate its enchant entry states.
+func TestDemonslayingProcsAtItsEntryRate(t *testing.T) {
+	const demonslaying, smiteDemon, weapon = 912, 13907, 1613
+	items := weaponSlots(weapon, 0)
+	items[proto.ItemSlot_ItemSlotMainHand].Enchant = demonslaying
+	sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: items})
+	expectEnchantRate(t, sim, character.GetAura("Enchant Weapon - Demonslaying"), core.ProcMaskMeleeMHAuto, demonslaying, smiteDemon, weapon)
+}
+
 // Enchant Weapon - Icy Chill 1894 rolls the procs per minute its enchant entry states for Chilled 20005
 // on the enchanted weapon's speed, and Chilled slows the target's attacks by its first effect's share.
 func TestIcyChillProcsAtItsEntryRateAndSlowsTheTargetsAttacks(t *testing.T) {

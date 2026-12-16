@@ -11,11 +11,11 @@ import (
 )
 
 const (
-	shadowWordPain1, shadowWordPain2 int32 = 589, 594
-	holyFire1, holyFire2             int32 = 14914, 15262
-	renew1, renew2                   int32 = 139, 6074
-	mindFlay1, mindFlay2             int32 = 15407, 17311
-	explosiveTrap1, explosiveTrap2   int32 = 13812, 14314
+	shadowWordPain1, shadowWordPain2           int32 = 589, 594
+	holyFire1, holyFire2                       int32 = 14914, 15262
+	renew1, renew2                             int32 = 139, 6074
+	mindFlay1, mindFlay2                       int32 = 15407, 17311
+	explosiveTrapGround1, explosiveTrapGround2 int32 = 1334727, 1334724
 )
 
 // What each test priest registers in Initialize, set by the test before it builds the sim.
@@ -309,18 +309,18 @@ func TestDotRankGroundEffectReplacedByAnyRank(t *testing.T) {
 	sim, target, _, rank1, rank2 := newRankPair(t, func(c *core.Character, id int32) *core.Spell {
 		row := spelldata.MustFind(id)
 		config := spelldata.SpellConfig(&c.Unit, row, spelldata.Magic(core.ProcMaskSpellDamage))
-		config.Dot = spelldata.DotConfig(row, &row.Effects[1]) // The persistent area aura after the direct damage.
+		config.Dot = spelldata.DotConfig(row, &row.Effects[0])
 		config.Dot.IsAOE = true
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 			spell.AOEDot().Apply(sim)
 		}
 		return c.RegisterSpell(config)
-	}, explosiveTrap1, explosiveTrap2)
+	}, explosiveTrapGround1, explosiveTrapGround2)
 
 	rank2.Cast(sim, target)
 	stepTo(t, sim, 2*time.Second)
 	if !rank1.CanCast(sim, target) || !rank1.Cast(sim, target) {
-		t.Fatalf("Explosive Trap Effect Rank 1 was refused while Rank 2's ground effect is down")
+		t.Fatalf("Explosive Trap Rank 1's ground effect was refused while Rank 2's ground effect is down")
 	}
 	if !rank1.AOEDot().IsActive() || rank2.AOEDot().IsActive() {
 		t.Errorf("after Rank 1 over Rank 2: Rank 1 up %v, Rank 2 up %v; want only Rank 1",

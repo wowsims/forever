@@ -5,6 +5,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -26,6 +27,11 @@ type Hunter struct {
 	Pet      *HunterPet
 	Hawks    []*HawkPet
 	nextHawk int // The hawk the next Summon Hawk sends.
+
+	// The weave window of the last Auto Shot: whether it is rolled yet, for which Auto Shot, and whether it is taken.
+	weaveRolled   bool
+	weaveRolledAt time.Duration
+	weaveTaken    bool
 
 	RapidFire         *core.Spell
 	RaptorStrike      *core.Spell
@@ -82,8 +88,12 @@ func NewHunter(character *core.Character, options *proto.Player, hunterOptions *
 
 	hunter.EnableManaBar()
 
-	// A gun is taken to fire arrows too, so no bullets are kept beside them.
-	hunter.PseudoStats.BonusRangedDps += arrows[hunterOptions.Ammo.String()].DPS
+	// Arrows and bullets fit any ranged weapon here.
+	ammo, ok := arrows[hunterOptions.Ammo.String()]
+	if !ok {
+		ammo = bullets[hunterOptions.Ammo.String()]
+	}
+	hunter.PseudoStats.BonusRangedDps += ammo.DPS
 	hunter.PseudoStats.RangedSpeedMultiplier *= core.SymmetricMultiplierFromPercent(quivers[hunterOptions.QuiverBonus.String()].Haste)
 
 	hunter.EnableAutoAttacks(hunter, core.AutoAttackOptions{
@@ -160,7 +170,11 @@ func dropOtherSting(sim *core.Simulation, sting *core.Aura) {
 }
 
 func isSerpentSting(aura *core.Aura) bool {
-	return aura.ActionID.SpellID == serpentStingTrainerRank.ID || aura.ActionID.SpellID == serpentStingBookRank.ID
+	isRank := false
+	spellData.SerpentSting.Each(func(_ int32, rank *spelldata.Spell) {
+		isRank = isRank || rank.ID == aura.ActionID.SpellID
+	})
+	return isRank
 }
 
 func (hunter *Hunter) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {
@@ -174,6 +188,21 @@ func (hunter *Hunter) AddPartyBuffs(_ *proto.PartyBuffs) {
 
 func (hunter *Hunter) Reset(_ *core.Simulation) {
 	hunter.nextHawk = 0
+	hunter.weaveRolled = false
+}
+
+// Whether the hunter takes the weave window its last Auto Shot opened: rolled at the first ask after each Auto Shot,
+// so a window missed stays missed until the next Auto Shot.
+func (hunter *Hunter) weaveWindowTaken(sim *core.Simulation) bool {
+	missed := hunter.Options.GetMissedWeaves()
+	if missed <= 0 {
+		return true
+	}
+	if last := hunter.AutoAttacks.PreviousRangedAttack(); !hunter.weaveRolled || last != hunter.weaveRolledAt {
+		hunter.weaveRolled, hunter.weaveRolledAt = true, last
+		hunter.weaveTaken = !sim.Proc(missed, "Missed Weave")
+	}
+	return hunter.weaveTaken
 }
 
 func (hunter *Hunter) OnEncounterStart(sim *core.Simulation) {

@@ -10,9 +10,7 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// The six slots of a Justice set. The game files ship the sets' current pieces under encryption, so
-// the slots follow the older pieces the game files have seen, with head and chest for the two the
-// ItemSet row still lists.
+// The six slots of a Justice set.
 var justiceSetSlots = []proto.ItemSlot{
 	proto.ItemSlot_ItemSlotHead,
 	proto.ItemSlot_ItemSlotShoulder,
@@ -24,8 +22,6 @@ var justiceSetSlots = []proto.ItemSlot{
 
 // Tier 1 - Retribution
 // https://www.wowhead.com/forever/item-set=2106/justice-battlegear
-//
-// The 3-piece bonus takes 5 sec off Hammer of Justice's cooldown, which the sim does not cast.
 var ItemSetJusticeBattlegear = core.NewItemSet(core.ItemSet{
 	ID:    2106,
 	Name:  "Justice Battlegear",
@@ -38,11 +34,8 @@ var ItemSetJusticeBattlegear = core.NewItemSet(core.ItemSet{
 				AttachMultiplyCastSpeed(1.01).
 				ExposeToAPL(1300951)
 		},
-		4: func(agent core.Agent, setBonusAura *core.Aura) {
-			// +36 Attack Power against Undead.
-			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, spelldata.MustFind(1301084))
-			setBonusAura.ExposeToAPL(1301084)
-		},
+		3: shared.ParsedSetBonus(spelldata.MustFind(1301036)),                              // Reduces the cooldown of your Hammer of Justice spell by 5 sec.
+		4: shared.ParsedSetBonus(spelldata.MustFind(1301084), spelldata.MustFind(1335843)), // +36 melee attack power against Undead, +24 attack power
 		5: func(_ core.Agent, setBonusAura *core.Aura) {
 			// Reduces the cooldown on your Judgement spell by 0.5 sec.
 			setBonusAura.
@@ -58,8 +51,6 @@ var ItemSetJusticeBattlegear = core.NewItemSet(core.ItemSet{
 
 // Tier 1 - Holy
 // https://www.wowhead.com/forever/item-set=2107/justice-armor
-//
-// The 3-piece bonus takes 30 sec off Blessing of Protection's cooldown, which the sim does not cast.
 var ItemSetJusticeArmor = core.NewItemSet(core.ItemSet{
 	ID:    2107,
 	Name:  "Justice Armor",
@@ -71,6 +62,7 @@ var ItemSetJusticeArmor = core.NewItemSet(core.ItemSet{
 				AttachStatBuff(stats.Spirit, 10).
 				ExposeToAPL(1300948)
 		},
+		3: shared.ParsedSetBonus(spelldata.MustFind(1301014)), // Reduces the cooldown of your Blessing of Protection spell by 30 sec.
 		4: func(_ core.Agent, setBonusAura *core.Aura) {
 			// Increases healing done by up to 26 and damage done by up to 9 for all magical spells
 			// and effects.
@@ -93,8 +85,6 @@ var ItemSetJusticeArmor = core.NewItemSet(core.ItemSet{
 
 // Tier 1 - Protection
 // https://www.wowhead.com/forever/item-set=2108/justice-battleplate
-//
-// The 3-piece bonus takes 1.5 sec off Turn Undead's cast time, which the sim does not cast.
 var ItemSetJusticeBattleplate = core.NewItemSet(core.ItemSet{
 	ID:    2108,
 	Name:  "Justice Battleplate",
@@ -106,6 +96,7 @@ var ItemSetJusticeBattleplate = core.NewItemSet(core.ItemSet{
 				AttachStatBuff(stats.DefenseRating, 7*core.DefenseRatingPerDefenseLevel).
 				ExposeToAPL(1300949)
 		},
+		3: shared.ParsedSetBonus(spelldata.MustFind(1301015)), // Reduces the cast time on your Turn Undead spell by 1.5 sec.
 		4: func(_ core.Agent, setBonusAura *core.Aura) {
 			// Reduces the chance for your melee attacks to be Dodged or Parried by 1.2%: 12
 			// expertise rating.
@@ -118,6 +109,21 @@ var ItemSetJusticeBattleplate = core.NewItemSet(core.ItemSet{
 			agent.(PaladinAgent).GetPaladin().forbearanceReduction += time.Second * 10
 			setBonusAura.ExposeToAPL(1301697)
 		},
+	},
+})
+
+// Tier 3
+// https://www.wowhead.com/forever/item-set=528/redemption-armor
+//
+// The 2-piece (28775, Judgement of Light heals for 20 more) and 6-piece (28789, Holy Power on the targets of
+// Flash of Light and Holy Light) bonuses are not implemented.
+var ItemSetRedemptionArmor = core.NewItemSet(core.ItemSet{
+	ID:    528,
+	Name:  "Redemption Armor",
+	Slots: shared.TierThreeSlots,
+	Bonuses: map[int32]core.ApplySetBonus{
+		4: shared.ParsedSetBonus(spelldata.MustFind(28774)), // Reduces cooldown on your Lay on Hands by 12.0 min.
+		8: shared.InertSetBonus(spelldata.MustFind(28787)),  // Your Cleanse spell also heals the target for 200.
 	},
 })
 

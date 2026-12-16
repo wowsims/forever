@@ -577,9 +577,11 @@ enum CreatureFamily {
 	CreatureFamilyDwarf = 16;
 	CreatureFamilyDinosaur = 17;
 	CreatureFamilySerpentine = 18;
+	CreatureFamilyElf = 19;
 }
 
-// The game files' terrain area groups (SpellCastingRequirements.RequiredAreasID).
+// Where and when an effect is stronger: the game files' terrain area groups (SpellCastingRequirements.RequiredAreasID),
+// then the time of day, the water and the season, which only tooltips name.
 enum AreaType {
 	AreaTypeUnknown = 0;
 	AreaTypeForestGrassland = 1;
@@ -592,6 +594,13 @@ enum AreaType {
 	AreaTypeCavernous = 8;
 	AreaTypeVolcanic = 9;
 	AreaTypeStrongholdsCities = 10;
+	AreaTypeDay = 11;
+	AreaTypeNight = 12;
+	AreaTypeWater = 13;
+	AreaTypeSpring = 14;
+	AreaTypeSummer = 15;
+	AreaTypeAutumn = 16;
+	AreaTypeWinter = 17;
 }
 
 enum InputType {
@@ -636,6 +645,9 @@ message Target {
         bool can_crush = 17; // Whether this enemy can land Crushing Blows. Defaults on for level 63 targets.
         bool bleed_immune = 21; // Whether bleeds fail to land on this enemy.
         SpellSchool spell_school = 13; // Allows elemental attacks.
+        // The creature's class: ClassWarrior (the default when unset, no mana) or ClassPaladin (mana). The UI sets the
+        // armor stat from it. The sim reads only whether the target has mana.
+        Class unit_class = 23;
 
         // Index in Raid.tanks indicating the player tanking this mob at the
         // start of each pull.
@@ -650,6 +662,10 @@ message Target {
 
         // Custom Target AI parameters
         repeated TargetInput target_inputs = 18;
+
+        // The content's creature melee damage mod (ExpectedStatMod.CreatureAutoAttackDPSMod) that min_base_damage and
+        // the attack power already include. 0 means the swing takes the attack power share of a target with no stated mod.
+        double creature_melee_damage_mod = 22;
 }
 
 message Encounter {
@@ -677,11 +693,17 @@ message Encounter {
 	// If type != Simple or Custom, then this may be empty.
 	repeated Target targets = 6;
 
-	// Every kind of area the fight is in; a zone can count as several. Empty is none.
+	// Every kind of terrain the fight is in; a zone can count as several. Empty is none.
 	repeated AreaType area_types = 11;
 
-	// The zone the area set came from, for the UI only; 0 once edited by hand.
+	// The zone the area set came from, by AreaTable id; 0 once edited by hand. Effects that name a zone read it.
 	int32 zone_id = 12;
+
+	// Beside the terrain, so a new zone leaves them alone. Unknown is not set: nothing doubles, and Bulwark of Lost
+	// Seasons casts winter's spell.
+	AreaType time_of_day = 13; // AreaTypeDay or AreaTypeNight.
+	AreaType season = 14; // AreaTypeSpring to AreaTypeWinter.
+	bool in_water = 15; // The player fights in or on water.
 }
 
 message PresetTarget {
@@ -691,6 +713,7 @@ message PresetTarget {
 message PresetEncounter {
 	string path = 1;
 	repeated PresetTarget targets = 2;
+	HealingModel healing_model = 3; // The healing a tank receives in the encounter, which applying the preset gives a tank.
 }
 
 message ItemRandomSuffix {

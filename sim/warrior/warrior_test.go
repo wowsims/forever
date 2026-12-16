@@ -29,7 +29,7 @@ func init() {
 var furyTalents = "30303003-050530355022100031"
 var recklessSwingsTalents = "30303003-050530355122100031"
 var armsTalents = "30303213032215201-05050034"
-var protectionTalents = "05--255533121331021351"
+var protectionTalents = "05--253533121331021351"
 
 var dpsOptions = &proto.Player_DpsWarrior{
 	DpsWarrior: &proto.DpsWarrior{
@@ -1873,9 +1873,9 @@ func TestExecuteCastAttackRollsWindfuryTotem(t *testing.T) {
 	}
 }
 
-// Execute's cast attack always lands and deals no damage, so Iceblade Hacker's every-hit swing
-// damage answers it as well as the damage: two per landed Execute (EV-0272).
-func TestExecuteCastAttackCastsIcebladeHackersSwingDamage(t *testing.T) {
+// Execute's cast attack deals no damage, so Iceblade Hacker's every-hit swing damage answers only
+// the damage: one per landed Execute (EV-0272).
+func TestExecuteCastsIcebladeHackersSwingDamageOnce(t *testing.T) {
 	const executeID = 20662 // The top rank.
 	gear := googleProto.Clone(core.GetGearSet("../../ui/specs/warrior/dps/gear_sets", "p1_arms").GearSet).(*proto.EquipmentSpec)
 	gear.Items[mainHandSlot] = &proto.ItemSpec{Id: 13952}
@@ -1909,8 +1909,8 @@ func TestExecuteCastAttackCastsIcebladeHackersSwingDamage(t *testing.T) {
 		execute.SkipCastAndApplyEffects(sim, target)
 		stepPastBatch(t, sim)
 	}
-	if got := swingDamage.SpellMetrics[target.UnitIndex].Casts; got != 2*casts {
-		t.Errorf("%d landed Executes cast the swing damage %d times, want %d", casts, got, 2*casts)
+	if got := swingDamage.SpellMetrics[target.UnitIndex].Casts; got != casts {
+		t.Errorf("%d landed Executes cast the swing damage %d times, want %d", casts, got, casts)
 	}
 }
 
@@ -2092,6 +2092,45 @@ func TestGoreDrinkerSpendsOneChargePerLandedStrike(t *testing.T) {
 				t.Errorf("%d heals, want %d", heals, c.wantHeals)
 			}
 		})
+	}
+}
+
+// The sheet states the form of the stance the warrior starts the fight in, its stance spell's shapeshift form.
+func TestSheetStatesTheDefaultStancesForm(t *testing.T) {
+	for stance, name := range map[proto.WarriorStance]string{
+		proto.WarriorStance_WarriorStanceBattle:    "Battle Stance",
+		proto.WarriorStance_WarriorStanceDefensive: "Defensive Stance",
+		proto.WarriorStance_WarriorStanceBerserker: "Berserker Stance",
+	} {
+		var want dbcenums.ShapeshiftForm
+		for _, row := range spelldata.ByName(name) {
+			if form := row.ShapeshiftForm(); form != 0 {
+				want = form
+			}
+		}
+		if want == 0 {
+			t.Fatalf("no %s row shifts into a form", name)
+		}
+		player := &proto.Player{
+			Name:          name,
+			Race:          proto.Race_RaceOrc,
+			Class:         proto.Class_ClassWarrior,
+			Equipment:     &proto.EquipmentSpec{},
+			TalentsString: furyTalents,
+			Spec: &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{
+				ClassOptions: &proto.WarriorOptions{DefaultStance: stance},
+			}}},
+		}
+		result := core.ComputeStats(&proto.ComputeStatsRequest{
+			Raid:      core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+			Encounter: core.MakeSingleTargetEncounter(0),
+		})
+		if result.ErrorResult != "" {
+			t.Fatal(result.ErrorResult)
+		}
+		if got := result.RaidStats.Parties[0].Players[0].GetShapeshiftForm(); got != int32(want) {
+			t.Errorf("starting in %s, the sheet states form %d, want %d", name, got, want)
+		}
 	}
 }
 

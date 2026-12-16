@@ -372,6 +372,16 @@ func (ss SpellSchool) SchoolIndex() stats.SchoolIndex {
 	}
 }
 
+// A school of several reads as its first, as Spell.SchoolIndex does.
+func (ss SpellSchool) ToProto() proto.SpellSchool {
+	for value := range proto.SpellSchool_name {
+		if school := proto.SpellSchool(value); SpellSchoolFromProto(school) == ss.MultiplierSchool() {
+			return school
+		}
+	}
+	return proto.SpellSchool_SpellSchoolPhysical
+}
+
 func SpellSchoolFromProto(p proto.SpellSchool) SpellSchool {
 	switch p {
 	case proto.SpellSchool_SpellSchoolPhysical:

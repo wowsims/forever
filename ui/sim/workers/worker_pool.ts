@@ -105,6 +105,7 @@ export const generateRequestId = (type: SimRequest) => {
 
 export class WorkerPool {
 	private readonly concurrencyPool: WorkerPoolManager<SimWorker>;
+	private readonly runningRequests = new Map<string, SimWorker>();
 
 	constructor(numWorkers: number) {
 		this.concurrencyPool = new WorkerPoolManager<SimWorker>({
@@ -294,6 +295,19 @@ export class WorkerPool {
 	}
 
 	/**
+	 * Asks the local server to abort every async request still running on it, with requests that outlive the page. The
+	 * worker's own abort may not reach the server, as the browser stops the worker with the page. A wasm run stops with
+	 * its worker, and a request on a worker still loading has not reached the server, so neither gets one.
+	 */
+	abortOnServer() {
+		for (const [requestId, worker] of this.runningRequests) {
+			if (!worker.runsNative) continue;
+			const body = AbortRequest.toBinary(AbortRequest.create({ requestId })) as BodyInit;
+			fetch(`/${SimRequest.abortById}`, { method: 'POST', body, keepalive: true }).catch(noop);
+		}
+	}
+
+	/**
 	 * Check if workers are net workers or wasm workers.
 	 * @returns True if workers are running wasm.
 	 */
@@ -325,6 +339,7 @@ export class WorkerPool {
 			await worker.sendAbortById(id);
 		});
 		try {
+			this.runningRequests.set(id, worker);
 			worker.addSimTaskRunning(id, totalIterations);
 			const finalProgress: Promise<ProgressMetrics> = new Promise((resolve, reject) => {
 				// Add handler for the progress events
@@ -346,6 +361,7 @@ export class WorkerPool {
 			});
 			return await Promise.race([finalProgress, apiCallResult]);
 		} finally {
+			this.runningRequests.delete(id);
 			unsubscribeAbort?.();
 			worker.updateSimTask(id, 0);
 			worker.ignoreResultId(this.getProgressName(id));
@@ -393,6 +409,7 @@ class SimWorker {
 	private onReady: Promise<void> | undefined;
 	private resolveReady: (() => void) | undefined;
 	private wasmWorker: boolean;
+	private ready: boolean;
 	private shouldDestroy: boolean;
 
 	constructor(id: number) {
@@ -401,6 +418,7 @@ class SimWorker {
 		this.taskIdsToPromiseFuncs = {};
 		this.ignoredResultIds = new Set();
 		this.wasmWorker = false;
+		this.ready = false;
 		this.shouldDestroy = false;
 		this.onReady = new Promise((_resolve, _reject) => {
 			this.resolveReady = _resolve;
@@ -411,6 +429,7 @@ class SimWorker {
 
 	private setupWorker() {
 		this.setTaskActive('setup', true); // Make it prefer ready workers.
+		this.ready = false;
 
 		this.onReady = new Promise((_resolve, _reject) => {
 			this.resolveReady = _resolve;
@@ -423,6 +442,7 @@ class SimWorker {
 			switch (msg) {
 				case 'ready':
 					this.wasmWorker = !!outputData && !!outputData[0];
+					this.ready = true;
 					this.postMessage({ msg: 'setID', id: this.workerId.toString() });
 					this.resolveReady!();
 					this.setTaskActive('setup', false);
@@ -529,6 +549,11 @@ class SimWorker {
 		if (!this.onReady || this.shouldDestroy) throw new Error('Disabled worker was used!');
 		await this.onReady;
 		return this.wasmWorker;
+	}
+
+	/** False until the worker is ready, as a request on a worker still loading has not reached the server. */
+	get runsNative() {
+		return this.ready && !this.wasmWorker;
 	}
 
 	addPromiseFunc(id: string, callback: (result: Uint8Array) => void, onError: (error: any) => void) {

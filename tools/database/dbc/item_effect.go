@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
@@ -25,21 +26,50 @@ func addAreaStats(opts *proto.ScalingItemProperties, areaType proto.AreaType, st
 	opts.AreaStats = append(opts.AreaStats, &proto.AreaStats{AreaType: areaType, Stats: maps.Clone(statMap)})
 }
 
-// The stats a folded equip spell grants against creature types, one entry per mob type as the item's
-// own stats state them.
+// What a folded equip spell grants in its bonus areas on top of the item's own stats. Each area's entry counts
+// on its own, so a spell that names two would count twice where the encounter is in both.
+func addAreaBonusStats(opts *proto.ScalingItemProperties, bonus core.AreaBonus, equipStats stats.Stats) {
+	if len(bonus.Areas) != 1 {
+		panic(fmt.Sprintf("an equip spell's area bonus names %v, and the area stats hold one area", bonus.Areas))
+	}
+	addAreaStats(opts, bonus.Areas[0], equipStats.Multiply(bonus.Multiplier-1).ToProtoMap())
+}
+
 func addEquipSpellMobTypeStats(opts *proto.ScalingItemProperties, spellID int) {
+	for _, entry := range FoldedEquipSpellMobTypeStats(spellID) {
+		bonus := mobTypeEntryStats(&opts.MobTypeStats, entry.MobTypes[0])
+		for stat, value := range entry.Stats {
+			bonus[stat] += value
+		}
+	}
+}
+
+// The stats an equip spell folds into its item's mob type stats, one entry per mob type in the order the spell
+// states them. A spell that grants only stats against creature types folds them, and so does a spell whose stats
+// fold into the item's own stats, not its area stats. Any other spell folds none.
+func FoldedEquipSpellMobTypeStats(spellID int) []*proto.MobTypeStats {
+	if !EquipSpellFolds(spellID) {
+		return nil
+	}
+	if !GrantsOnlyVersusStats(spelldata.Find(int32(spellID))) {
+		if _, _, area, ok := FoldedEquipSpellStats(spellID); !ok || area != proto.AreaType_AreaTypeUnknown {
+			return nil
+		}
+	}
+	var entries []*proto.MobTypeStats
 	for _, effect := range spelldata.MustFind(int32(spellID)).Effects {
 		versus := spelldata.VersusAura(effect.Aura)
 		if len(versus.Stats) == 0 {
 			continue
 		}
 		for _, mobType := range spelldata.MobTypes(effect.Misc) {
-			bonus := mobTypeEntryStats(&opts.MobTypeStats, mobType)
+			bonus := mobTypeEntryStats(&entries, mobType)
 			for _, stat := range versus.Stats {
 				bonus[int32(stat)] += effect.Average()
 			}
 		}
 	}
+	return entries
 }
 
 // Whether every effect of the spell is a stat against creature types.
@@ -417,6 +447,23 @@ func (w *chainWalker) findTriggerOf(spellIDToMatch int, spellID int) *SpellEffec
 	return nil
 }
 
+// The stats and pseudo stats an equip spell folds into its item, with the area the spell requires, which
+// keeps them apart in the item's area stats, or AreaTypeUnknown for the item's own stats. ok is false for a
+// spell that stays an item effect and for one granting stats against creature types alone.
+func FoldedEquipSpellStats(spellID int) (equipStats stats.Stats, pseudoStats []float64, area proto.AreaType, ok bool) {
+	if !EquipSpellFolds(spellID) || GrantsOnlyVersusStats(spelldata.Find(int32(spellID))) {
+		return stats.Stats{}, nil, proto.AreaType_AreaTypeUnknown, false
+	}
+	props := buildBaseStatScalingProps(resolveStatsSpell(spellID), spellID)
+	equipStats = stats.FromProtoMap(props.Stats)
+	pseudoStats = make([]float64, stats.PseudoStatsLen)
+	addedStats, addedPseudoStats := AddEquipSpellStats(&equipStats, pseudoStats, spellID)
+	if len(props.Stats) == 0 && !addedStats && !addedPseudoStats {
+		return stats.Stats{}, nil, proto.AreaType_AreaTypeUnknown, false
+	}
+	return equipStats, pseudoStats, spelldata.AreaTypeOfGroup(dbcInstance.Spells[spellID].RequiredAreasID), true
+}
+
 // Parses a UIItem and loops through Scaling Options for that item.
 func MergeItemEffectsForAllStates(parsed *proto.UIItem) []*proto.ItemEffect {
 	var effects []*proto.ItemEffect
@@ -427,19 +474,14 @@ func MergeItemEffectsForAllStates(parsed *proto.UIItem) []*proto.ItemEffect {
 		baseEff := &itemEffects[idx]
 
 		if baseEff.TriggerType == ITEM_SPELLTRIGGER_ON_EQUIP {
-			props := buildBaseStatScalingProps(resolveStatsSpell(baseEff.SpellID), baseEff.SpellID)
-			equipStats := stats.FromProtoMap(props.Stats)
-			equipPseudoStats := make([]float64, stats.PseudoStatsLen)
-			addedStats, addedPseudoStats := AddEquipSpellStats(&equipStats, equipPseudoStats, baseEff.SpellID)
-
+			addEquipSpellMobTypeStats(parsed.ScalingOptions[0], baseEff.SpellID)
 			// An equip spell that grants only stats against creature types folds into the item's mob type
 			// stats alone.
 			if EquipSpellFolds(baseEff.SpellID) && GrantsOnlyVersusStats(spelldata.Find(int32(baseEff.SpellID))) {
-				addEquipSpellMobTypeStats(parsed.ScalingOptions[0], baseEff.SpellID)
 				continue
 			}
-			if EquipSpellFolds(baseEff.SpellID) && (len(props.Stats) > 0 || addedStats || addedPseudoStats) {
-				if areaType := spelldata.AreaTypeOfGroup(dbcInstance.Spells[baseEff.SpellID].RequiredAreasID); areaType != proto.AreaType_AreaTypeUnknown {
+			if equipStats, equipPseudoStats, areaType, ok := FoldedEquipSpellStats(baseEff.SpellID); ok {
+				if areaType != proto.AreaType_AreaTypeUnknown {
 					addAreaStats(parsed.ScalingOptions[0], areaType, equipStats.ToProtoMap())
 					continue
 				}
@@ -449,7 +491,9 @@ func MergeItemEffectsForAllStates(parsed *proto.UIItem) []*proto.ItemEffect {
 				for stat, value := range equipStats.ToProtoMap() {
 					parsed.ScalingOptions[0].Stats[stat] += value
 				}
-				addEquipSpellMobTypeStats(parsed.ScalingOptions[0], baseEff.SpellID)
+				if bonus, _ := spelldata.Find(int32(baseEff.SpellID)).AreaBonus(); len(bonus.Areas) > 0 {
+					addAreaBonusStats(parsed.ScalingOptions[0], bonus, equipStats)
+				}
 				continue
 			}
 		} else if baseEff.TriggerType != ITEM_SPELLTRIGGER_CHANCE_ON_HIT && baseEff.CoolDownMSec <= 0 {

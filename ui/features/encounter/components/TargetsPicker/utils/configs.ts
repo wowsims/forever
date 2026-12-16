@@ -1,8 +1,10 @@
 import type { BooleanPickerConfig, ChoiceFieldConfig, NumberFieldConfig } from '@features/inputs/configs';
-import { CreatureFamily, InputType, MobType, SpellSchool, Stat, Target as TargetProto, TargetInput } from '@generated/proto/common';
+import { Class, CreatureFamily, InputType, MobType, SpellSchool, Stat, Target as TargetProto, TargetInput } from '@generated/proto/common';
 import i18n from '@i18n/config';
+import { getClassI18nKey } from '@i18n/entity_mapping';
 import {
 	tankIndexOptions,
+	translateClass,
 	translateCreatureFamily,
 	translateMobType,
 	translateSpellSchool,
@@ -10,16 +12,17 @@ import {
 	translateTargetInputLabel,
 	translateTargetInputTooltip,
 } from '@i18n/localization';
-import { CREATURE_ARMOR_BY_LEVEL } from '@sim/proto/sim_tables_auto_gen';
+import { CREATURE_ARMOR_BY_CLASS } from '@sim/proto/sim_tables_auto_gen';
 import type { Encounter } from '@sim/raid/encounter';
 import { subscribeEncounterField } from '@sim/state/subscriptions';
 import { distinct } from '@sim/utils/collections';
 import { randomUUID } from '@sim/utils/misc';
 
 import { trackEvent, type TrackEventProps } from '../../../../../tracking/utils';
+import { creatureFamiliesOf, setMobType } from '../../../model/conditions';
 import { targetFlag } from '../../../model/target_flags';
 
-const mobTypeEnumValues = [
+export const mobTypeEnumValues = [
 	MobType.MobTypeUnknown,
 	MobType.MobTypeBeast,
 	MobType.MobTypeDemon,
@@ -30,41 +33,6 @@ const mobTypeEnumValues = [
 	MobType.MobTypeMechanical,
 	MobType.MobTypeUndead,
 ].map(value => ({ name: translateMobType(value), value }));
-
-// The families each mob type holds. Aquatic spans beasts, elementals and humanoids, Serpentine beasts and humanoids,
-// Troll humanoids and undead.
-const creatureFamiliesByMobType: Partial<Record<MobType, ReadonlyArray<CreatureFamily>>> = {
-	[MobType.MobTypeBeast]: [
-		CreatureFamily.CreatureFamilyAquatic,
-		CreatureFamily.CreatureFamilyDinosaur,
-		CreatureFamily.CreatureFamilySerpentine,
-		CreatureFamily.CreatureFamilySwine,
-		CreatureFamily.CreatureFamilyWolf,
-	],
-	[MobType.MobTypeDemon]: [CreatureFamily.CreatureFamilySatyr],
-	[MobType.MobTypeElemental]: [
-		CreatureFamily.CreatureFamilyEarthElemental,
-		CreatureFamily.CreatureFamilyFireElemental,
-		CreatureFamily.CreatureFamilyPlant,
-		CreatureFamily.CreatureFamilyAquatic,
-	],
-	[MobType.MobTypeGiant]: [CreatureFamily.CreatureFamilyMountainGiant],
-	[MobType.MobTypeHumanoid]: [
-		CreatureFamily.CreatureFamilyDwarf,
-		CreatureFamily.CreatureFamilyFurbolg,
-		CreatureFamily.CreatureFamilyMurloc,
-		CreatureFamily.CreatureFamilyNaga,
-		CreatureFamily.CreatureFamilyOgre,
-		CreatureFamily.CreatureFamilyOrc,
-		CreatureFamily.CreatureFamilySerpentine,
-		CreatureFamily.CreatureFamilyTroll,
-		CreatureFamily.CreatureFamilyWorgen,
-		CreatureFamily.CreatureFamilyAquatic,
-	],
-	[MobType.MobTypeUndead]: [CreatureFamily.CreatureFamilyTroll],
-};
-
-const creatureFamiliesOf = (mobType: MobType): ReadonlyArray<CreatureFamily> => creatureFamiliesByMobType[mobType] ?? [];
 
 const spellSchoolValues = [
 	SpellSchool.SpellSchoolPhysical,
@@ -144,8 +112,37 @@ export const levelConfig = ({ encounter, targetIndex, getTarget }: TargetFieldCo
 		trackEvent({ action: 'settings', category: 'targets', label: 'level', value: newValue });
 		encounter.modifyTarget(targetIndex, target => {
 			target.level = newValue;
-			const armor = CREATURE_ARMOR_BY_LEVEL[newValue];
-			if (armor !== undefined) target.stats[Stat.StatArmor] = armor;
+			setCreatureArmor(target);
+		});
+	},
+});
+
+const unitClassOf = (target: TargetProto) => (CREATURE_ARMOR_BY_CLASS[target.unitClass] ? target.unitClass : Class.ClassWarrior);
+
+/** The armor a creature of the target's level and class has. */
+const setCreatureArmor = (target: TargetProto) => {
+	const armor = CREATURE_ARMOR_BY_CLASS[unitClassOf(target)]?.[target.level];
+	if (armor !== undefined) target.stats[Stat.StatArmor] = armor;
+};
+
+const unitClassValues = Object.keys(CREATURE_ARMOR_BY_CLASS).map(key => {
+	const value = Number(key) as Class;
+	return { name: translateClass(getClassI18nKey(value)), value };
+});
+
+export const unitClassConfig = ({ encounter, targetIndex, getTarget }: TargetFieldContext): ChoiceFieldConfig<null> => ({
+	id: targetId(targetIndex, 'unit-class'),
+	label: i18n.t('settings_tab.encounter.unit_class.label'),
+	labelTooltip: i18n.t('settings_tab.encounter.unit_class.tooltip'),
+	values: unitClassValues,
+	storeSubscribe: onTargets(encounter),
+	getValue: () => unitClassOf(getTarget()),
+	setValue: (_: null, newValue: number) => {
+		trackEvent({ action: 'settings', category: 'targets', label: 'unit_class', value: newValue });
+		encounter.modifyTarget(targetIndex, target => {
+			// A warrior stays unset, so a preset target still reads as that preset.
+			target.unitClass = newValue === Class.ClassWarrior ? Class.ClassUnknown : newValue;
+			setCreatureArmor(target);
 		});
 	},
 });
@@ -159,30 +156,35 @@ export const mobTypeConfig = ({ encounter, targetIndex, getTarget }: TargetField
 	getValue: () => getTarget().mobType,
 	setValue: (_: null, newValue: number) => {
 		trackEvent({ action: 'settings', category: 'targets', label: 'mob_type', value: newValue });
-		encounter.modifyTarget(targetIndex, target => {
-			target.mobType = newValue;
-			if (!creatureFamiliesOf(newValue).includes(target.creatureFamily)) {
-				target.creatureFamily = CreatureFamily.CreatureFamilyUnknown;
-			}
-		});
+		encounter.modifyTarget(targetIndex, target => setMobType(target, newValue));
 	},
 });
 
-export const creatureFamilyConfig = ({ encounter, targetIndex, getTarget }: TargetFieldContext, mobType: MobType): ChoiceFieldConfig<null> => ({
-	id: targetId(targetIndex, 'creature-family'),
-	label: i18n.t('settings_tab.encounter.creature_family.label'),
-	labelTooltip: i18n.t('settings_tab.encounter.creature_family.tooltip'),
-	values: [CreatureFamily.CreatureFamilyUnknown, ...creatureFamiliesOf(mobType)].map(value => ({ name: translateCreatureFamily(value), value })),
-	storeSubscribe: onTargets(encounter),
-	getValue: () => getTarget().creatureFamily,
-	setValue: (_: null, newValue: number) => {
-		trackEvent({ action: 'settings', category: 'targets', label: 'creature_family', value: newValue });
-		encounter.modifyTarget(targetIndex, target => {
-			target.creatureFamily = newValue;
-		});
-	},
-	enableWhen: () => creatureFamiliesOf(mobType).length > 0,
-});
+/** The families the mob type holds, and the target's own when the type does not hold it. */
+export const creatureFamilyValues = (mobType: MobType, family: CreatureFamily) =>
+	distinct([CreatureFamily.CreatureFamilyUnknown, ...creatureFamiliesOf(mobType), family]).map(value => ({ name: translateCreatureFamily(value), value }));
+
+export const creatureFamilyConfig = (
+	{ encounter, targetIndex, getTarget }: TargetFieldContext,
+	{ mobType, creatureFamily }: TargetProto,
+): ChoiceFieldConfig<null> => {
+	const values = creatureFamilyValues(mobType, creatureFamily);
+	return {
+		id: targetId(targetIndex, 'creature-family'),
+		label: i18n.t('settings_tab.encounter.creature_family.label'),
+		labelTooltip: i18n.t('settings_tab.encounter.creature_family.tooltip'),
+		values,
+		storeSubscribe: onTargets(encounter),
+		getValue: () => getTarget().creatureFamily,
+		setValue: (_: null, newValue: number) => {
+			trackEvent({ action: 'settings', category: 'targets', label: 'creature_family', value: newValue });
+			encounter.modifyTarget(targetIndex, target => {
+				target.creatureFamily = newValue;
+			});
+		},
+		enableWhen: () => values.length > 1,
+	};
+};
 
 export const tankIndexConfig = ({ encounter, targetIndex, getTarget }: TargetFieldContext): ChoiceFieldConfig<null> => ({
 	id: targetId(targetIndex, 'tanked-by'),

@@ -22,7 +22,7 @@ import { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import type { StoreField } from '../hooks/useStoreField';
 import type { Player, SpecConfigData } from '../player/player';
 import type { EquippedItem } from '../proto/equipped_item';
-import { Stats, type StatSets, type UnitStat, unitStatsOf } from '../proto/stats';
+import { EVERY_SPEC_STATS, Stats, type StatSets, type UnitStat, unitStatsOf } from '../proto/stats';
 import { targetMobType } from '../proto/target';
 import { memoLast } from '../utils/misc';
 
@@ -164,7 +164,7 @@ type EnchantRelevanceSpec = Pick<SpecConfigData<any>, 'epStats' | 'epPseudoStats
 const enchantRelevanceCache = new WeakMap<EnchantRelevanceSpec, StatSets>();
 
 // Whether an enchant counts under the consumables' rule on the stats the spec weighs. Enchants are weighed by the
-// spec's EP stats alone, not by its consumableStats.
+// spec's EP stats and EVERY_SPEC_STATS, not by its consumableStats.
 export function isEnchantRelevantFor(enchant: Enchant, specConfig: EnchantRelevanceSpec): boolean {
 	const grantedStats: Stat[] = enchant.stats.flatMap((value, stat) => (value ? [stat] : []));
 	if (enchant.weaponDamage) grantedStats.push(Stat.StatPhysicalDamage);
@@ -173,7 +173,7 @@ export function isEnchantRelevantFor(enchant: Enchant, specConfig: EnchantReleva
 
 	let relevant = enchantRelevanceCache.get(specConfig);
 	if (!relevant) {
-		relevant = { stats: consumableStatsOf({ epStats: specConfig.epStats }), pseudoStats: consumablePseudoStatsOf(specConfig) };
+		relevant = { stats: consumableStatsOf({ epStats: [...specConfig.epStats, ...EVERY_SPEC_STATS] }), pseudoStats: consumablePseudoStatsOf(specConfig) };
 		enchantRelevanceCache.set(specConfig, relevant);
 	}
 	const { stats, pseudoStats } = relevant;
@@ -315,30 +315,39 @@ export function consumableUniverse(consumables: ReadonlyArray<Consumable>, db: S
 }
 
 // What the pickers order consumables by: the EP weights, the channel percents the spec shows, which decide how they
-// value percents, and the target's mob type, which decides the stats a consumable grants only against some targets.
+// value percents, and the target's mob type and the zone, which decide the stats a consumable grants only there.
 export interface ConsumableOrder {
 	weights: Stats;
 	epChannels: ReadonlyArray<PseudoStat>;
 	mobType: MobType | undefined;
+	zoneId: number;
 }
 
 export const consumableOrderOf = (player: Player<any>): ConsumableOrder => {
 	const target = player.sim.encounter.getTarget(0);
-	return { weights: player.getEpWeights(), epChannels: player.getEpChannels(), mobType: target && targetMobType(target) };
+	return {
+		weights: player.getEpWeights(),
+		epChannels: player.getEpChannels(),
+		mobType: target && targetMobType(target),
+		zoneId: player.sim.encounter.getZoneId(),
+	};
 };
 
 // The store fields consumableOrderOf reads.
-export const CONSUMABLE_ORDER_FIELDS: ReadonlyArray<StoreField> = ['epWeights', 'encounter:targets'];
+export const CONSUMABLE_ORDER_FIELDS: ReadonlyArray<StoreField> = ['epWeights', 'encounter:targets', 'encounter:zoneId'];
 
-// The items by the EP their consumables' stats and percents add at the order's weights, highest
-// first. A zone stat always counts: the sim takes every fight to be in the Natural flasks' zones.
-export function orderedByEp<T>(items: ReadonlyArray<T>, consumableOf: (item: T) => Consumable, { weights, epChannels, mobType }: ConsumableOrder): Array<T> {
+// The items by the EP their consumables' stats and percents add at the order's weights, highest first.
+export function orderedByEp<T>(
+	items: ReadonlyArray<T>,
+	consumableOf: (item: T) => Consumable,
+	{ weights, epChannels, mobType, zoneId }: ConsumableOrder,
+): Array<T> {
 	return items
 		.map(item => {
 			const consumable = consumableOf(item);
 			const conditional = [
 				...consumable.mobTypeStats.filter(({ mobTypes }) => mobType !== undefined && mobTypes.includes(mobType)),
-				...consumable.zoneStats,
+				...consumable.zoneStats.filter(({ zoneIds }) => zoneIds.includes(zoneId)),
 			];
 			const stats = statsWith(consumable, conditional);
 			const grants = stats.asProtoArray().some(value => value > 0) || consumable.pseudoStats.some(value => value > 0);

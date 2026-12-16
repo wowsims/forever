@@ -95,3 +95,17 @@ Flamewaker Priest, 26 uses) and the Globs of Viscidus (4) came back immune. Thos
 which the logs do not tell apart.
 
 The level at which targets are stun-immune by default (63) is the owner's ruling.
+
+### Count of the 2026-11-11 to 2026-12-07 reports
+
+- Sources: Warcraft Logs reports on forever.warcraftlogs.com, zone 3000, report codes not recorded
+- Game build: not recorded, on the live hotfix of each date
+- Date: 2026-11-11 to 2026-12-07
+- Pull request: #1479
+
+The method of EV-0279.
+
+| Spell                 | On stun-immune targets                                                                                    | On stunnable targets            |
+| --------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Thorium Grenade 19769 | 4 of 4 immune with 0 damage (General Drakkisath, Warpwood Crusher, Impaan the Imprisoner, Lord Valthalak) | 268 damage events with the aura |
+| Iron Grenade 4068     | 3 of 3 immune with 0 damage (Baron Rivendare, Kormok, Corrupted Spirit)                                   | 398 damage events with the aura |

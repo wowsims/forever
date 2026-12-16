@@ -33,6 +33,7 @@
 		"ItemDamageWand",
 		"ItemNameDescription",
 		"ItemSparse",
+		"ItemLimitCategory",
 		"ArmorLocation",
 		"ItemArmorTotal",
 		"ItemArmorShield",
@@ -97,6 +98,8 @@
 		"ContentTuning",
 		"ContentTuningXExpected",
 		"SpellCastTimes",
-		"SpellCastingRequirements"
+		"SpellCastingRequirements",
+		"SpellTotems",
+		"TotemCategory"
 	]
 }

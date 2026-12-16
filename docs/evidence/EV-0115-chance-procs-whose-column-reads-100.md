@@ -3,7 +3,7 @@
 - Claim: Draconic Infused Emblem 22268 procs 8% (the count's 7.99% [7.93, 8.05]) on each landed harmful spell hit, and
   an area spell whose damage comes in pulses (Blizzard, Consecration, Hurricane, Rain of Fire) rolls it once for each
   enemy in its area at the cast and never on a pulse, and an Arcane Missiles channel rolls it at its start and on each
-  missile; Zealot Plate 274651 procs 5% on each landed melee swing taken outside its 15 s cooldown, and Moonshadow Stave
+  missile, and two worn copies roll once each for the one buff; Zealot Plate 274651 procs 5% on each landed melee swing taken outside its 15 s cooldown, and Moonshadow Stave
   22458 procs 1.6 times a minute on the cast time of each landed harmful spell, at least 1.5 s, while a Hurricane cast
   rolls it once for each enemy its first tick hits at about 2.7 %, which 1.6 a minute priced on 1 s gives.
 - Sources: Forever dungeon reports on Warcraft Logs, listed per item below with the fights each wearer had the item on
@@ -15,6 +15,7 @@
 - Later count: Draconic Infused Emblem, §Count of the 2026-11-11 to 2026-11-30 reports
 - Later count: Moonshadow Stave on a Hurricane cast, §Count of the 2026-11-18 to 2026-11-30 logs
 - Later count: Draconic Infused Emblem on an Arcane Missiles channel's start, §Count of the 2026-11-11 to 2026-12-01 reports
+- Later count: Draconic Infused Emblem worn twice, §Count of the 2026-12-08 logs
 
 Find the wearers by searching 3,226 zone 3000 reports for each proc's spell ids. Combatant info gives the gear, once per
 dungeon run. A wearer's fights run from the first combatant info that shows the item to the first that does not. The
@@ -25,6 +26,7 @@ struck in combat, has a chance", "Harmful spell casts have a chance").
 
 - Count: §Count of the 2026-11-11 to 2026-11-30 reports
 - Count, an Arcane Missiles channel's start: §Count of the 2026-11-11 to 2026-12-01 reports
+- Count, two copies worn: §Count of the 2026-12-08 logs
 
 ## Zealot Plate
 
@@ -358,3 +360,26 @@ Run EV-0025's §Count of the 2026-11-11 to 2026-12-01 reports. A proc is an appl
 
 114 of the start procs log within 30 ms of a plain channel's start and 692 of a Missile Barrage channel's. The
 reports before 2026-11-23 read 7.2% (113 of 1,568) and those after it 7.6% (726 of 9,610).
+
+## Count of the 2026-12-08 logs
+
+- Count: Draconic Infused Emblem worn once and worn twice
+- Sources: combat log, paladin, Protection, level 60, 2026-12-08, two dungeon sessions: one with one emblem in its
+  combatant info (5 of them), one with two (7 of them)
+- Game build: 1.60.1 (the log header states no build number); hotfix state not recorded
+- Date: 2026-12-08
+- Pull request: #1467
+
+A proc is an apply or refresh of 1318930 on the wearer. Count each Consecration cast that applies its debuff to at least
+one enemy within 60 ms, and take as its enemies those debuffs. A cast procced it when a proc logs from 20 ms before to
+100 ms after it. Each enemy is one roll at 8% for each copy, so a cast with k enemies procs at 1 − 0.92^k with one copy
+and 1 − 0.92^(2k) with two.
+
+| Copies worn | Casts | Procced | Expected at 1 − 0.92^k | Expected at 1 − 0.92^(2k) |
+| ----------: | ----: | ------: | ---------------------: | ------------------------: |
+|           1 |   152 |      31 |                   32.0 |                      55.3 |
+|           2 |   222 |      81 |                   44.0 |                      76.3 |
+
+- Judgement casts proc it 5.5% of the time with one copy (9 of 165) and 11.8% with two (24 of 203).
+- Buff 1318930: no apply logs while it is up in either session. When both copies proc on one hit, the second logs as a
+  refresh, so two copies never stack it.

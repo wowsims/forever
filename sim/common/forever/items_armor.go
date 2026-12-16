@@ -6,6 +6,7 @@ import (
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/core/stats"
 )
 
 func init() {
@@ -20,7 +21,7 @@ func init() {
 
 		config := procSpellConfig(character, row)
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-			for _, result := range spell.CalcAoeDamage(sim, damage.Average(), spell.OutcomeMagicHitAndCrit) {
+			for _, result := range spell.CalcAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, damage.RollPerTarget) {
 				spell.DealCastResult(sim, result)
 			}
 			spell.WaitTravelTime(sim, func(sim *core.Simulation) {
@@ -39,6 +40,15 @@ func init() {
 		trigger.RequireDamageDealt = false
 		character.ItemSwap.RegisterProc(18168, character.MakeProcTriggerAura(trigger))
 	})
+
+	// Bulwark of Lost Seasons
+	// https://www.wowhead.com/forever/item=278216/bulwark-of-lost-seasons
+	//
+	// Deals 57 damage whenever you block. Damage range and school change with the Season.
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1306676, BuffSpellFor: bulwarkSeasonSpell},
+		[]shared.ItemVariant{
+			{ItemID: 278216, ItemName: "Bulwark of Lost Seasons"},
+		})
 
 	// Black Grasp of the Destroyer
 	// https://www.wowhead.com/forever/item=22194/black-grasp-of-the-destroyer
@@ -79,7 +89,7 @@ func init() {
 		swine := core.VersusTargets{Families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilySwine}}
 		config.VersusProc = character.RegisterVersusProc(core.ActionID{ItemID: 10760}, swine)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		}
 		swineFists := character.RegisterSpell(config)
 
@@ -108,7 +118,7 @@ func init() {
 		// The tooltip's tripling, which the game files do not state, is an override on 1325229.
 		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 867}, proto.VersusEffectKind_VersusEffectKindDamage, row)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeRangedHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeRangedHitAndCrit)
 		}
 		smite := character.RegisterSpell(config)
 
@@ -247,7 +257,7 @@ func init() {
 		drainConfig := procSpellConfig(character, drainRow)
 		heal := shared.LeechHeal(character, drainConfig, leech)
 		drainConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			result := spell.CalcAndDealDamage(sim, target, leech.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+			result := spell.CalcAndDealDamage(sim, target, leech.Roll(sim), spell.OutcomeMagicHitAndCrit)
 			heal(sim, result.Damage)
 		}
 		drainLife := character.RegisterSpell(drainConfig)
@@ -267,9 +277,7 @@ func init() {
 		flame := flameRow.DamageEffect()
 		flameConfig := procSpellConfig(character, flameRow)
 		flameConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-			spell.CalcAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, func(sim *core.Simulation, _ *core.Spell) float64 {
-				return flame.DirectAmount(sim)
-			})
+			spell.CalcAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, flame.RollPerTarget)
 			spell.DealBatchedAoeDamage(sim)
 		}
 		flamestrike := character.RegisterSpell(flameConfig)
@@ -317,6 +325,22 @@ func init() {
 		character.ItemSwap.RegisterProc(13955, equip)
 	})
 
+	// Blackthorne Boots
+	// https://www.wowhead.com/forever/item=278501/blackthorne-boots
+	//
+	// Improves your chance to get a critical strike or heal by 6.0% against targets below 25% Health.
+	core.NewItemEffect(278501, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		effect := spelldata.MustFind(1306900).FirstAura(dbcenums.A_MOD_CRIT_CHANCE_VERSUS_TARGET_HEALTH)
+		crit := effect.Average()
+
+		equip := core.MakePermanent(character.RegisterAura(core.Aura{
+			Label:    "Blackthorne Boots",
+			ActionID: core.ActionID{ItemID: 278501},
+		})).AttachStatsBelowHealth(effect.Misc2, stats.Stats{stats.PhysicalCritPercent: crit, stats.SpellCritPercent: crit})
+		character.ItemSwap.RegisterProc(278501, equip)
+	})
+
 	// Zealot Plate
 	// https://www.wowhead.com/forever/item=274651/zealot-plate
 	//
@@ -352,6 +376,34 @@ func init() {
 // TODO: The game files state no rate for Depleted Eye of Influence's 1297085, and none is measured on
 // Forever.
 // const depletedEyeOfInfluenceChance = 0 // TODO: waiting for PPM data
+
+// Bulwark of Lost Seasons' damage spell in each season, assumed from the school its tooltip names, which the
+// table notes. Not in game files.
+// TODO: Ingame test needed -- which spells spring, summer and autumn cast.
+var bulwarkSeasons = []struct {
+	season  proto.AreaType
+	spellID int32
+}{
+	{proto.AreaType_AreaTypeSpring, 1306677}, // Nature
+	{proto.AreaType_AreaTypeSummer, 1306675}, // Fire
+	{proto.AreaType_AreaTypeAutumn, 1306678}, // Shadow
+	{proto.AreaType_AreaTypeWinter, 1306679}, // Frost
+}
+
+// The damage spell of the encounter's season, winter's where none is set. Every season's damage is listed on
+// the stats sheet.
+func bulwarkSeasonSpell(character *core.Character) *spelldata.Spell {
+	cast := spelldata.MustFind(1306679)
+	for _, entry := range bulwarkSeasons {
+		row := spelldata.MustFind(entry.spellID)
+		damage := row.DamageEffect()
+		character.RegisterAreaDamage(core.ActionID{ItemID: 278216}, entry.season, row.SpellSchool(), damage.Min(), damage.Max())
+		if character.Env.Encounter.InArea(entry.season) {
+			cast = row
+		}
+	}
+	return cast
+}
 
 // The spell an item proc casts, as the spell states it.
 func procSpellConfig(character *core.Character, row *spelldata.Spell) core.SpellConfig {

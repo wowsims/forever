@@ -13,6 +13,7 @@ settings:
   quiver_bonus ancient_sinew_wrapped_lamina
   ammo thorium_headed_arrow
   pet_uptime 1
+  missed_weaves 0.1
   pet_attack_speed faster_attack_ii
 
 consumables:
@@ -47,7 +48,7 @@ sim: iterations 25000
 
 simple:
   pull_range 25
-  use_multi, use_arcane
+  use_aimed, use_multi, use_arcane
   playstyle weave
 
 encounter:
@@ -65,3 +66,5 @@ encounter:
       swing_speed=2,
       parry_haste,
       can_crush)
+  area_types forest_grassland, mountainous
+  zone_id 16597 // Hyjal Summit

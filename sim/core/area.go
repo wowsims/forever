@@ -53,3 +53,11 @@ func (character *Character) RegisterAreaAmount(source ActionID, areas AreaTarget
 		&proto.VersusEffect{Source: source.ToProto(), Kind: proto.VersusEffectKind_VersusEffectKindFlatHeal, AreaTypes: areas.Areas, Amount: amount})
 	return areas.In(&character.Env.Encounter)
 }
+
+// The damage a source's proc deals in an area where it casts a spell of its own, kept for the stats sheet
+// under the source in every encounter.
+func (character *Character) RegisterAreaDamage(source ActionID, areaType proto.AreaType, school SpellSchool, minDamage float64, maxDamage float64) {
+	character.versusEffects = append(character.versusEffects,
+		&proto.VersusEffect{Source: source.ToProto(), Kind: proto.VersusEffectKind_VersusEffectKindSchoolDamage, AreaTypes: []proto.AreaType{areaType},
+			SchoolDamage: &proto.VersusSchoolDamage{Min: minDamage, Max: maxDamage, School: school.ToProto()}})
+}

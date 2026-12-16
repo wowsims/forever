@@ -45,11 +45,11 @@ const mount = () =>
 	renderWithHost(<ToplineResults />, { sim: { getShowDamageMetrics: () => true, getShowThreatMetrics: () => true, getShowHealingMetrics: () => true } });
 
 describe('ToplineResults', () => {
-	it('renders the one-row table once a result arrives', () => {
+	it('renders the topline metrics once a result arrives', () => {
 		result = resultFor(PlayerSpecs.Mage);
 		const { container } = mount();
 
-		expect([...container.querySelectorAll('th')].map(cell => cell.getAttribute('data-metric'))).toEqual([
+		expect([...container.querySelectorAll('[data-testid="topline-metric"]')].map(unit => unit.getAttribute('data-metric'))).toEqual([
 			'dps',
 			'tps',
 			'apm',

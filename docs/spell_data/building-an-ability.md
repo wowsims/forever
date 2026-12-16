@@ -102,7 +102,7 @@ A required caster aura must then be active on the caster, matched by `ActionID.S
 
 The equipment is read as the spell is cast, so it follows item swaps. A weapon row (item class 2) is
 `CastRequirement.Weapon`, a `core.EquipRequirement`. Each hand that a hand bit names must hold a weapon its subclass
-and inventory-type masks match. Spearing Strike 1310222 needs a two-hander in the main hand and Mutilate a dagger in
+and inventory-type masks match. Spearing Strike 1310222 needs a melee weapon in the main hand and Mutilate a dagger in
 both. A row with no hand bit is met by any weapon slot (Aimed Shot's bow, gun or crossbow in the ranged slot). An armor
 row (item class 4) naming the shield subclass is `CastRequirement.Shield`. A shield in the off hand meets it. A shield
 is the only armor a castable spell asks for. A unit that is not a player meets neither, and a player with no weapon
@@ -120,7 +120,8 @@ limited:
 
 A target of unknown mob type is in no mask and is refused. A weapon swing checks no target. An item's or consumable's
 area damage built in `sim/common/shared` (`calcMultiTargetDamage`) deals nothing to the enemies of its area outside the
-mask. Stratholme Holy Water's 17291 burns only the Undead.
+mask. Stratholme Holy Water's 17291 burns only the Undead. An item's or enchant's damage proc rolls nothing on a
+target outside its damage spell's mask, as Demonslaying's Smite Demon 13907 does on anything but a Demon.
 
 `CastRequirement.NotUnderHigherRank` is set on a ranked spell whose only effect that does something is the periodic.
 The periodic is an effect with a tick period, and a dummy or script effect does not count. While a higher rank of the

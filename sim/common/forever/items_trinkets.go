@@ -164,6 +164,31 @@ func init() {
 		registerCountdownOnUse(character, 21685, row, 10, perStack, core.CooldownTypeSurvival, spelldata.ProcTrigger(character, row, nil))
 	})
 
+	// Shard of the Scale
+	// https://www.wowhead.com/forever/item=17064/shard-of-the-scale
+	//
+	// Restores 235 Mana when you kill a Dragonkin that gives experience. This effect cannot occur more than
+	// once every 10 sec.
+	//
+	// Bark of the Scale
+	// https://www.wowhead.com/forever/item=278476/bark-of-the-scale
+	//
+	// Restores 235 Health when you kill a Dragonkin that gives experience. This effect cannot occur more
+	// than once every 10 sec.
+	//
+	// The game files' trigger hears every kill, so the creature type is the tooltip's.
+	dragonkin := core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeDragonkin}}
+	for _, itemID := range []int32{17064, 278476} {
+		shared.ProcTriggerExtras[itemID] = func(character *core.Character, trigger *core.ProcTrigger) {
+			character.RegisterVersusProc(core.ActionID{ItemID: itemID}, dragonkin)
+			shared.OnlyAgainst(dragonkin)(character, trigger)
+		}
+	}
+	shared.NewSpellDataEnergizeProc(shared.SpellDataProc{TriggerSpellID: 1305424},
+		[]shared.ItemVariant{
+			{ItemID: 17064, ItemName: "Shard of the Scale"},
+		})
+
 	// Everlook Delivery Bot: 1295271 marks the target, and once as many spells or attacks as its first
 	// two effects bound have landed on it, 1295633 deals its Fire damage to it and the mark goes. The
 	// tooltip halves both bounds in Snowy areas, which the game files name no area for.
@@ -184,7 +209,7 @@ func init() {
 			if cannotCrit {
 				outcome = spell.OutcomeMagicHit
 			}
-			result := spell.CalcDamage(sim, target, damage.DirectAmount(sim), outcome)
+			result := spell.CalcDamage(sim, target, damage.Roll(sim), outcome)
 			spell.DealDamageAfterTravel(sim, result)
 		}
 		delivery := character.RegisterSpell(deliveryConfig)
@@ -233,13 +258,16 @@ func init() {
 		// No defense type in game files. A heal crits for the magic multiplier.
 		config.DefenseType = core.DefenseTypeMagic
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealHealing(sim, target, heal.DirectAmount(sim), spell.OutcomeHealingCrit)
+			spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeHealingCrit)
 		}
 		heroism := character.RegisterSpell(config)
 
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(23689), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			heroism.Cast(sim, &character.Unit)
 		}, spelldata.PPM(ppm))
+		// A landed hit that deals no damage rolls nothing, a DoT's application included (EV-0291).
+		// TODO: Thunder Clap and Lacerate's direct hit roll nothing either (EV-0291).
+		trigger.RequireDamageDealt = true
 		trigger.Name = "Darkmoon Card: Heroism"
 		trigger.ActionID = core.ActionID{ItemID: 19287}
 		trigger.TriggerImmediately = true
@@ -261,12 +289,11 @@ func init() {
 		config := procSpellConfig(character, row)
 		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 260205}, proto.VersusEffectKind_VersusEffectKindDamage, triggerRow)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		}
 		ancientPower := character.RegisterSpell(config)
 
-		// Which spells roll in EV-0131.
-		// An area spell rolls the proc once per target, which is unmeasured.
+		// Which spells roll in EV-0131. Arcane Explosion rolls the proc once per target.
 		trigger := spelldata.ProcTrigger(character, triggerRow, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 			ancientPower.Cast(sim, result.Target)
 		}, func(character *core.Character, trigger *core.ProcTrigger) {
@@ -280,6 +307,48 @@ func init() {
 		trigger.ActionID = core.ActionID{ItemID: 260205}
 		trigger.TriggerImmediately = true
 		character.ItemSwap.RegisterProc(260205, character.MakeProcTriggerAura(trigger))
+	})
+
+	// Prism of Duality
+	// https://www.wowhead.com/forever/item=278304/prism-of-duality
+	//
+	// Chance on harmful spellcast to deal 123 to 185 Nature or Arcane damage. Deals 3 times as much damage
+	// to Elves.
+	//
+	// Observed PPM and the one in two of each school in EV-0297.
+	// 1308128 states the 3 times as its own value. 1308131 and 1308132 state only their damage.
+	// TODO: Bane of Doom rolls nothing as it lands (EV-0297), and rolls here for its tick a minute later.
+	core.NewItemEffect(278304, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(1308128)
+		versus := shared.RegisterVersus(character, core.ActionID{ItemID: 278304}, proto.VersusEffectKind_VersusEffectKindDamage, row)
+
+		var bolts [2]*core.Spell
+		for i, id := range []int32{1308131, 1308132} {
+			bolt := spelldata.MustFind(id)
+			damage := bolt.DamageEffect()
+			config := procSpellConfig(character, bolt)
+			config.VersusBonus = versus
+			config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+				spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit))
+			}
+			bolts[i] = character.RegisterSpell(config)
+		}
+
+		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			bolt := bolts[0]
+			if sim.Proc(0.5, "Prism of Duality") {
+				bolt = bolts[1]
+			}
+			bolt.Cast(sim, result.Target)
+		}, castTimePPM(row), noAreaChannelLandings, harmfulSpells)
+		trigger.Name = "Prism of Duality"
+		// A landing that deals no damage rolls only for a spell that deals damage over time. A curse's rolls
+		// nothing (EV-0297).
+		trigger.RequireDamageComponent = true
+		trigger.ActionID = core.ActionID{ItemID: 278304}
+		trigger.TriggerImmediately = true
+		character.ItemSwap.RegisterProc(278304, character.MakeProcTriggerAura(trigger))
 	})
 
 	// Scented Runewood Brooch
@@ -392,7 +461,7 @@ func init() {
 		config := procSpellConfig(character, row)
 		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 280032}, proto.VersusEffectKind_VersusEffectKindDamage, triggerRow)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		}
 		shock := character.RegisterSpell(config)
 

@@ -9,7 +9,7 @@
 	}
 
 	.ui-multi-combo-box-input {
-		@apply w-full min-w-0 flex-1 border-none bg-transparent px-(--control-padding-x) py-(--control-padding-y) text-(length:--control-font-size) text-foreground outline-none;
+		@apply w-full min-w-0 flex-1 border-none bg-transparent px-(--control-padding-x) py-(--control-padding-y) text-(length:--control-font-size) text-ellipsis text-foreground outline-none;
 
 		&::placeholder {
 			@apply text-secondary;
@@ -81,6 +81,23 @@
 
 	.ui-multi-combo-box-list {
 		@apply m-0 list-none p-0 ps-0;
+	}
+
+	.ui-multi-combo-box-group-label {
+		@apply px-2 pt-2 pb-1 font-semibold text-gray-400;
+	}
+
+	/* Options under a heading sit in from it, and a nested one further in. */
+	.ui-multi-combo-box-group-label ~ .ui-multi-combo-box-item {
+		@apply pl-4;
+	}
+
+	.ui-multi-combo-box-item[data-nested] {
+		@apply pl-6;
+	}
+
+	.ui-multi-combo-box-group-label ~ .ui-multi-combo-box-item[data-nested] {
+		@apply pl-8;
 	}
 
 	.ui-multi-combo-box-item {

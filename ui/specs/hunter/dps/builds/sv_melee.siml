@@ -11,10 +11,11 @@ settings:
   ammo thorium_headed_arrow
   pet_type raptor
   pet_uptime 1
+  missed_weaves 0.1
 
 // Dual wielding sharpens the off hand too.
 consumables:
-  flask flask_of_natural_aggression
+  flask flask_of_natural_precision
   food swiftstrike_steak
   conjured demonic_rune
   explosive ez_thro_dynamite_ii

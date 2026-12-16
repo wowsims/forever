@@ -283,6 +283,11 @@ describe('isEnchantRelevantFor', () => {
 		expect(relevant(statEnchant(4, Stat.StatIntellect))).toBe(false);
 	});
 
+	it("keeps an enchant granting one of every spec's stats in a spec that does not weigh it", () => {
+		expect(relevant(statEnchant(7, Stat.StatSpirit))).toBe(true);
+		expect(relevant(statEnchant(7, Stat.StatSpirit), caster)).toBe(true);
+	});
+
 	it('widens the weighed stats as the consumables do: stamina brings the resistances', () => {
 		expect(relevant(statEnchant(5, Stat.StatFireResistance))).toBe(true);
 		expect(relevant(statEnchant(5, Stat.StatFireResistance), caster)).toBe(false);
@@ -306,7 +311,7 @@ describe('orderedByEp', () => {
 	const proc = consumable({ id: 3, name: 'Proc', lvl: 60 });
 	const ids = (consumables: Array<Consumable>) => consumables.map(({ id }) => id);
 	const anywhere = (consumables: Array<Consumable>, weights: Stats) =>
-		ids(orderedByEp(consumables, consumable => consumable, { weights, epChannels: [], mobType: undefined }));
+		ids(orderedByEp(consumables, consumable => consumable, { weights, epChannels: [], mobType: undefined, zoneId: 0 }));
 
 	it('orders by the EP the stats and percents add, highest first', () => {
 		const weights = Stats.fromMap({ [Stat.StatStrength]: 1 }, { [PseudoStat.PseudoStatMeleeCritPercent]: 20 });

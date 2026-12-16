@@ -32,7 +32,7 @@ func (warlock *Warlock) registerHellfireRank(rankedSpell *spelldata.Spell) *core
 		if cannotCrit {
 			outcome = spell.OutcomeMagicHit
 		}
-		spell.CalcAndDealAoeDamage(sim, effectHit.Average(), outcome)
+		spell.CalcAndDealAoeDamageWithVariance(sim, outcome, effectHit.RollPerTarget)
 	}
 	hellfireEffect := warlock.RegisterSpell(effectConfig)
 

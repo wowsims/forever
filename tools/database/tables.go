@@ -17,6 +17,7 @@ import (
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/tools/database/dbc"
+	"github.com/wowsims/forever/tools/database/overrides"
 	"github.com/wowsims/forever/tools/tooltip"
 )
 
@@ -65,8 +66,10 @@ func ScanRawItemData(rows *sql.Rows) (dbc.Item, error) {
 		&raw.ItemSubClass,
 		&raw.NameDescription,
 		&raw.LimitCategory,
+		&raw.LimitQuantity,
 		&raw.Bonding,
 		&maxCount,
+		&raw.Flavor,
 	)
 	if err != nil {
 		panic(err)
@@ -141,8 +144,10 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 			 i.SubClassID,
 			 COALESCE(ind.Description_lang, ''),
 			s.LimitCategory,
+			COALESCE(lc.Quantity, 0) as LimitQuantity,
 			s.Bonding,
-			COALESCE(s.MaxCount, 0) as MaxCount
+			COALESCE(s.MaxCount, 0) as MaxCount,
+			COALESCE(s.Description_lang, '') as Flavor
 		FROM Item i
 		JOIN ItemSparse s ON i.ID = s.ID
 		JOIN ItemClass ic ON i.ClassID = ic.ClassID
@@ -152,6 +157,7 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 		LEFT JOIN ItemSet itemset ON s.ItemSet = itemset.ID
 		LEFT JOIN ItemArmorQuality iaq ON s.ItemLevel = iaq.ID
 		LEFT JOIN ItemNameDescription as ind ON s.ItemNameDescriptionID = ind.ID
+		LEFT JOIN ItemLimitCategory lc ON s.LimitCategory = lc.ID
 		JOIN ItemArmorTotal at ON s.ItemLevel = at.ItemLevel
 		`
 
@@ -177,12 +183,36 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 	if err := applyCreatorClassMasks(dbHelper, items, func(item *dbc.Item) (int, *int) { return item.Id, &item.ClassMask }); err != nil {
 		return nil, err
 	}
+	if err := applyLimitQuantityOverrides(items); err != nil {
+		return nil, err
+	}
 	json, _ := json.Marshal(items)
 	if err := dbc.WriteGzipFile(fmt.Sprintf("%s/dbc/items.json", inputsDir), json); err != nil {
 		panic(fmt.Sprintf("Error loading DBC data %v", err))
 	}
 
 	return items, nil
+}
+
+// Raises each item's limit quantity to its category's override, and refuses an override the game files already meet or
+// no item carries.
+func applyLimitQuantityOverrides(items []dbc.Item) error {
+	unseen := maps.Clone(overrides.LimitCategoryQuantities)
+	for i := range items {
+		quantity, ok := overrides.LimitCategoryQuantities[items[i].LimitCategory]
+		if !ok {
+			continue
+		}
+		delete(unseen, items[i].LimitCategory)
+		if items[i].LimitQuantity >= quantity {
+			return fmt.Errorf("limit category %d: the game files allow %d, so the override of %d is stale", items[i].LimitCategory, items[i].LimitQuantity, quantity)
+		}
+		items[i].LimitQuantity = quantity
+	}
+	for category := range unseen {
+		return fmt.Errorf("limit category %d: no item carries it, so its override is stale", category)
+	}
+	return nil
 }
 
 // The class mask of each soulbound item the game files leave open to every class while only class
@@ -497,12 +527,39 @@ func shippedRecipeItem(effect, itemXEffect, sparse string) string {
 		" AND " + notPlaceholderItemName(sparse+".Display_lang")
 }
 
+// The SQL condition that the item in sparse is an enchanting scroll. The game files ship a level 1 "Enchant ..." scroll
+// for nearly every enchanting spell, flagged NO_REAGENT_COST. No other item that carries an enchant spell has the flag.
+// No player can get one in Forever.
+func enchantScroll(sparse string) string {
+	return "COALESCE(" + sparse + ".Flags_0, 0) & " + strconv.Itoa(int(dbc.NO_REAGENT_COST)) + " != 0"
+}
+
+// The SQL condition that an enchanting scroll carries spell.
+func scrollCarries(spell string) string {
+	return `EXISTS (
+			SELECT 1 FROM ItemEffect scie
+				JOIN ItemXItemEffect scixie ON scixie.ItemEffectID = scie.ID
+				JOIN ItemSparse scisp ON scisp.ID = scixie.ItemID
+			WHERE scie.SpellID = ` + spell + ` AND ` + enchantScroll("scisp") + `
+		)`
+}
+
+// The SQL condition that the item in itemXEffect, with its ItemSparse row in sparse, may name the enchant whose apply
+// spell is spell: any item but a scroll. A Season of Discovery item does not count either when a scroll carries the
+// spell, so that enchant names no item. KeepEnchant drops an enchant a Season of Discovery item names, and keeps
+// this one.
+func enchantNamingItem(itemXEffect, sparse, spell string) string {
+	return itemXEffect + ".ItemID IS NOT NULL AND NOT " + enchantScroll(sparse) +
+		" AND NOT (" + sodItemID(itemXEffect+".ItemID") + " AND " + scrollCarries(spell) + ")"
+}
+
 // The SQL condition that the item id in column is in the Season of Discovery range.
 func sodItemID(column string) string {
 	return column + ` BETWEEN ` + strconv.Itoa(sodItemIDMin) + ` AND ` + strconv.Itoa(sodItemIDMax)
 }
 
 func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchant, error) {
+	naming := enchantNamingItem("ixie", "isp", "se.SpellID")
 	query := `
 		SELECT DISTINCT
 			sie.ID as effectId,
@@ -526,13 +583,13 @@ func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchan
 			END AS spellId,
 			group_concat(DISTINCT se.SpellID) AS ApplySpellIds,
 			-- The lowest item the game files ship (it has an ItemSparse row), else the lowest item, an item in
-			-- the Season of Discovery range last. This is the query's only MIN or MAX, so the bare columns (icon
-			-- and quality among them) come from its row.
-			COALESCE(MIN(
+			-- the Season of Discovery range last, of the items that may name the enchant. 0 where none may. This
+			-- is the query's only MIN or MAX, so the bare columns (icon and quality among them) come from its row.
+			COALESCE(MIN(CASE WHEN ` + naming + ` THEN
 				CASE WHEN ` + sodItemID("ixie.ItemID") + ` THEN 2000000000 ELSE 0 END
 				+ CASE WHEN isp.ID IS NULL THEN 1000000000 ELSE 0 END
 				+ ixie.ItemID
-			) % 1000000000, 0) as ItemId,
+			END) % 1000000000, 0) as ItemId,
 			sie.RequiredSkillID as professionId,
 			sie.Effect as Effect,
 			sie.EffectPointsMin as EffectPoints,
@@ -551,8 +608,16 @@ func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchan
 					JOIN ItemSparse lisp ON lisp.ID = lixie.ItemID
 				WHERE lie.SpellID = se.SpellID AND NOT ` + sodItemID("lixie.ItemID") + `
 			), '') ELSE '' END AS ItemClassMasks,
-			COALESCE(it.IconFileDataID, 0),
-			COALESCE(isp.OverallQualityID, 1),
+			-- The named item's icon and quality. An enchant a scroll carries that names no item takes its apply
+			-- spell's icon.
+			COALESCE(
+				CASE WHEN ` + naming + ` THEN it.IconFileDataID END,
+				CASE WHEN ` + scrollCarries("se.SpellID") + ` THEN (
+					SELECT sm.SpellIconFileDataID FROM SpellMisc sm WHERE sm.SpellID = se.SpellID ORDER BY sm.DifficultyID LIMIT 1
+				) END,
+				0
+			),
+			COALESCE(CASE WHEN ` + naming + ` THEN isp.OverallQualityID END, 1),
 			COALESCE(sla.SkillLine, 0) as RequiredProfession,
 			COALESCE(sie.Name_lang, ""),
 			COALESCE(sie.Flags, 0) AS SpellItemEnchantmentFlags,
@@ -790,6 +855,17 @@ func LoadAndWriteRawSpellEffects(dbHelper *DBHelper, inputsDir string) (map[int]
 
 	RawSpellEffectBySpellIdAndIndex := make(map[int]map[int]dbc.SpellEffect)
 	for spellID, effects := range groupedBySpellID {
+		// A row for another difficulty, a raid's or a heroic dungeon's, can stand under the same index as the
+		// normal one, which is the one kept: Dark Mending heals 30000, not its raid row's 100000.
+		slices.SortStableFunc(effects, func(a, b dbc.SpellEffect) int {
+			switch {
+			case a.DifficultyID == 0 && b.DifficultyID != 0:
+				return 1
+			case a.DifficultyID != 0 && b.DifficultyID == 0:
+				return -1
+			}
+			return 0
+		})
 		RawSpellEffectBySpellIdAndIndex[spellID] = CacheBy(effects, func(e dbc.SpellEffect) int {
 			return e.EffectIndex
 		})
@@ -1942,9 +2018,12 @@ func ScanSpells(rows *sql.Rows) (dbc.Spell, error) {
 		&stringChannelInterruptFlags,
 		&stringShapeShift,
 		&spell.Description,
+		&spell.AuraDescription,
+		&spell.Subtext,
 		&spell.Variables,
 		&spell.MaxCumulativeStacks,
 		&spell.MaxTargets,
+		&spell.MaxTargetLevel,
 		&spell.RequiredAreasID,
 		&iconId,
 	)
@@ -2024,9 +2103,12 @@ func LoadAndWriteSpells(dbHelper *DBHelper, inputsDir string) ([]dbc.Spell, erro
 	COALESCE(si.ChannelInterruptFlags, ""),
 	COALESCE(ssp.ShapeshiftMask, ""),
 	COALESCE(s.Description_lang, ""),
+	COALESCE(s.AuraDescription_lang, ""),
+	COALESCE(s.NameSubtext_lang, ""),
 	COALESCE(sdv.Variables, ""),
 	COALESCE(sao.CumulativeAura, 0),
 	COALESCE(str.MaxTargets, 0),
+	COALESCE(str.MaxTargetLevel, 0),
 	COALESCE(scr.RequiredAreasID, 0),
 	COALESCE(sm.SpellIconFileDataID, 0)
 FROM
@@ -2443,6 +2525,16 @@ func LoadDungeonZoneIDs(dbHelper *DBHelper) (map[int32]bool, error) {
 		WHERE ID IN (SELECT AreaTableID FROM Map WHERE InstanceType = 1)
 		OR ContinentID IN (SELECT ID FROM Map WHERE InstanceType = 1)
 	`, "dungeon zones")
+}
+
+// The instance type of each area: that of the Map naming it in AreaTableID or of its ContinentID's Map, the higher of
+// the two. Onyxia's Lair and Blackrock Depths sit on a continent and are named by their instance's Map.
+func LoadAreaInstanceTypes(dbHelper *DBHelper) (map[int32]int32, error) {
+	return loadIDMap(dbHelper, `
+		SELECT at.ID, MAX(Map.InstanceType) FROM AreaTable AS at
+		JOIN Map ON at.ID = Map.AreaTableID OR at.ContinentID = Map.ID
+		GROUP BY at.ID
+	`, "area instance types")
 }
 
 // The item ids the ItemSet rows list as their sets' pieces.

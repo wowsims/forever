@@ -229,7 +229,7 @@ func dreadmistDarkReward(name string) core.ApplySetBonus {
 		// No defense type in game files, and a heal crits for the magic multiplier.
 		config.DefenseType = core.DefenseTypeMagic
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealHealing(sim, target, heal.DirectAmount(sim), spell.OutcomeHealingCrit)
+			spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeHealingCrit)
 		}
 		darkReward := character.RegisterSpell(config)
 
@@ -493,7 +493,7 @@ func warriorsResolve(name string) core.ApplySetBonus {
 		// No defense type in game files, and a heal crits for the magic multiplier.
 		config.DefenseType = core.DefenseTypeMagic
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealHealing(sim, target, heal.DirectAmount(sim), spell.OutcomeHealingCrit)
+			spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeHealingCrit)
 		}
 		resolve := character.RegisterSpell(config)
 		rage := shared.FiredSpellHandler(character, core.ActionID{SpellID: warriorsResolveHeal.ID}, warriorsResolveProc)
@@ -694,12 +694,12 @@ var ItemSetKroldokBattlegear = core.NewItemSet(core.ItemSet{
 func kroldokResolve(agent core.Agent, setBonusAura *core.Aura) {
 	character := agent.GetCharacter()
 	config := spelldata.SpellConfig(&character.Unit, kroldokResolveHeal, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(), spelldata.Triggered())
-	amount := kroldokResolveHeal.HealEffect().DirectAmount
+	amount := kroldokResolveHeal.HealEffect().Roll
 	strongholds := core.AreaTargets{Areas: []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities}}
 	stronghold := kroldokResolveHeal.EffectN(2).BasePoints
 	if character.RegisterAreaAmount(core.ActionID{SpellID: kroldokResolveProc.ID}, strongholds, stronghold) {
 		amount = func(*core.Simulation) float64 { return stronghold }
-		config.DirectVariance = 0
+		config.BonusVariance = 0
 	}
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		spell.CalcAndDealHealing(sim, target, amount(sim), spell.OutcomeHealingCrit)
@@ -825,7 +825,7 @@ func enragingLight(agent core.Agent, setBonusAura *core.Aura) {
 	config.VersusBonus = shared.RegisterVersus(character, core.ActionID{SpellID: enragingLightProc.ID}, proto.VersusEffectKind_VersusEffectKindDamage, enragingLightProc)
 	var outcome core.OutcomeApplier
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), outcome)
+		spell.CalcAndDealDamage(sim, target, damage.Roll(sim), outcome)
 	}
 	light := character.RegisterSpell(config)
 	// The game files state Always Hit: the damage never misses and can still crit.
@@ -848,14 +848,9 @@ func enragingLight(agent core.Agent, setBonusAura *core.Aura) {
 	setBonusAura.AttachProcTrigger(trigger).ExposeToAPL(enragingLightProc.ID)
 }
 
-var deathboneExpertise = spelldata.MustFind(1213289) // 5pc: the dodge and the parry it takes off
-
 // https://www.wowhead.com/forever/item-set=124/deathbone-guardian
 //
 // (5) Set: Reduces the chance for your attacks to be dodged or parried by 2%.
-//
-// The two effects state the same percent, one for the dodge and one for the parry, which the sim's
-// expertise lowers together.
 var ItemSetDeathboneGuardian = core.NewItemSet(core.ItemSet{
 	ID:   124,
 	Name: "Deathbone Guardian",
@@ -865,12 +860,7 @@ var ItemSetDeathboneGuardian = core.NewItemSet(core.ItemSet{
 		2: shared.ParsedSetBonus(spelldata.MustFind(7516)),    // +3 defense
 		3: shared.ParsedSetBonus(spelldata.MustFind(1299743)), // a spell damage surge when struck
 		4: shared.ParsedSetBonus(spelldata.MustFind(18676)),   // +5 all resistances
-		// TODO: Ingame test needed -- whether the dodge and parry reduction works as expertise.
-		5: func(_ core.Agent, setBonusAura *core.Aura) {
-			setBonusAura.
-				AttachStatBuff(stats.ExpertisePercent, -deathboneExpertise.EffectN(1).BaseValue()).
-				ExposeToAPL(deathboneExpertise.ID)
-		},
+		5: shared.ParsedSetBonus(spelldata.MustFind(1213289)), // +2% expertise
 	},
 })
 
@@ -1109,7 +1099,7 @@ func necropileDrainLeech(agent core.Agent, setBonusAura *core.Aura) {
 	config := procSpellConfigAs(character, necropileDrain, spelldata.Magic(core.ProcMaskSpellDamage))
 	heal := shared.LeechHeal(character, config, leech)
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcAndDealDamage(sim, target, leech.DirectAmount(sim), spell.OutcomeAlwaysHit)
+		result := spell.CalcAndDealDamage(sim, target, leech.Roll(sim), spell.OutcomeAlwaysHit)
 		heal(sim, result.Damage)
 	}
 	drain := character.RegisterSpell(config)

@@ -19,7 +19,7 @@ export const DefaultOptions = HealerPriestOptions.create({
 
 export const DefaultConsumables = ConsumesSpec.create({
 	foodId: Consumables.SagesTea.id,
-	mhImbueId: Consumables.BrilliantManaOil.id,
+	mhImbueId: Consumables.LesserManaOil.id,
 	resourcePotId: Consumables.MajorManaPotion.id,
 	conjuredId: Consumables.DemonicRune.id,
 	elixirIds: [Consumables.ElixirOfTheGrizzly.id, Consumables.ElixirOfCunning.id, Consumables.GreaterMagebloodElixir.id, Consumables.GreaterClericsElixir.id],

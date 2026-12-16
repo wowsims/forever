@@ -696,7 +696,8 @@ func (s *specBuild) usable(id int32) (*core.Item, bool) {
 }
 
 // The source configuration with the items on, each in its first free slot, with the profession it needs, or nil when
-// the class cannot wear one of them or no slot is free.
+// the class cannot wear one of them. An item whose slots are all taken stays off, since a set's crafted and raid
+// pieces share their slots.
 func (s *specBuild) withGear(src *sources, source string, ids ...int32) *build {
 	player := googleClone(s.source)
 	taken := map[proto.ItemSlot]bool{}
@@ -707,7 +708,7 @@ func (s *specBuild) withGear(src *sources, source string, ids ...int32) *build {
 		}
 		slot := slices.IndexFunc(core.EligibleSlotsForItem(item), func(slot proto.ItemSlot) bool { return !taken[slot] })
 		if slot < 0 {
-			return nil
+			continue
 		}
 		at := core.EligibleSlotsForItem(item)[slot]
 		taken[at] = true

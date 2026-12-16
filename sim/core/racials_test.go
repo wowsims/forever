@@ -505,6 +505,7 @@ func TestSkyborneCastsShareACooldown(t *testing.T) {
 		buffed  float64
 	}{
 		{proto.Race_RaceHighOrderSkyborne, 1259705, "Energized", func(fw *fakeDotWarlock) float64 { return fw.manaRegenMultiplier }, 1.5, 2},
+		{proto.Race_RaceHighOrderSkyborne, 1259705, "Energized", func(fw *fakeDotWarlock) float64 { return fw.PseudoStats.HealthRegenMultiplier }, 1.5, 2},
 		{proto.Race_RaceWindshaperSkyborne, 1259686, "Elemental Blessing", func(fw *fakeDotWarlock) float64 { return fw.PseudoStats.MovementSpeedMultiplier }, 1.15, 1.3},
 	} {
 		for tag, want := range []float64{tc.plain, tc.buffed} {
@@ -889,8 +890,8 @@ func TestTouchOfTheGraveIgnoresShadowModifiers(t *testing.T) {
 	}
 }
 
-// The drain heals the caster for the damage it dealt as a heal of its own, which the caster's healing taken
-// scales. The caster's healing done, healing power and crit chance do not.
+// The drain heals the caster for its leech share of the damage it dealt as a heal of its own, which the
+// caster's healing taken scales. The caster's healing done, healing power and crit chance do not.
 func TestTouchOfTheGraveHealsForTheDamageDealt(t *testing.T) {
 	sim, fw, _ := setupTouchOfTheGraveWarlock(t)
 	target := fw.CurrentTarget
@@ -915,8 +916,9 @@ func TestTouchOfTheGraveHealsForTheDamageDealt(t *testing.T) {
 	if dealt == 0 {
 		t.Fatalf("the drain dealt no damage, so the test proves nothing")
 	}
-	if !WithinToleranceFloat64(dealt*0.5, healed.TotalHealing, 1e-6) {
-		t.Errorf("the drain healed %.3f for %.3f damage dealt, want half under x0.5 healing taken", healed.TotalHealing, dealt)
+	share := touchOfTheGrave(1260201).HealShare
+	if !WithinToleranceFloat64(dealt*share*0.5, healed.TotalHealing, 1e-6) {
+		t.Errorf("the drain healed %.3f for %.3f damage dealt, want x%.2f of it under x0.5 healing taken", healed.TotalHealing, dealt, share)
 	}
 	if healed.Crits != 0 {
 		t.Errorf("the heal crit %d times, want never", healed.Crits)

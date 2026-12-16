@@ -366,6 +366,9 @@
 						},
 						"serpentine": {
 							"type": "string"
+						},
+						"elf": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
@@ -388,7 +391,8 @@
 						"furbolg",
 						"dwarf",
 						"dinosaur",
-						"serpentine"
+						"serpentine",
+						"elf"
 					]
 				},
 				"area_types": {
@@ -426,6 +430,27 @@
 						},
 						"strongholds_cities": {
 							"type": "string"
+						},
+						"day": {
+							"type": "string"
+						},
+						"night": {
+							"type": "string"
+						},
+						"water": {
+							"type": "string"
+						},
+						"spring": {
+							"type": "string"
+						},
+						"summer": {
+							"type": "string"
+						},
+						"autumn": {
+							"type": "string"
+						},
+						"winter": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
@@ -440,7 +465,14 @@
 						"haunted",
 						"cavernous",
 						"volcanic",
-						"strongholds_cities"
+						"strongholds_cities",
+						"day",
+						"night",
+						"water",
+						"spring",
+						"summer",
+						"autumn",
+						"winter"
 					]
 				},
 				"sources": {
@@ -487,37 +519,6 @@
 					},
 					"additionalProperties": false,
 					"required": ["uncommon", "rare", "epic", "legendary"]
-				},
-				"raids": {
-					"type": "object",
-					"properties": {
-						"unknown": {
-							"type": "string"
-						},
-						"mc": {
-							"type": "string"
-						},
-						"ony": {
-							"type": "string"
-						},
-						"bwl": {
-							"type": "string"
-						},
-						"zg": {
-							"type": "string"
-						},
-						"aq20": {
-							"type": "string"
-						},
-						"aq40": {
-							"type": "string"
-						},
-						"naxx": {
-							"type": "string"
-						}
-					},
-					"additionalProperties": false,
-					"required": ["unknown", "mc", "ony", "bwl", "zg", "aq20", "aq40", "naxx"]
 				},
 				"armor_types": {
 					"type": "object",
@@ -598,10 +599,22 @@
 						},
 						"wand": {
 							"type": "string"
+						},
+						"idol": {
+							"type": "string"
+						},
+						"libram": {
+							"type": "string"
+						},
+						"totem": {
+							"type": "string"
+						},
+						"sigil": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["unknown", "bow", "crossbow", "gun", "thrown", "wand"]
+					"required": ["unknown", "bow", "crossbow", "gun", "thrown", "wand", "idol", "libram", "totem", "sigil"]
 				},
 				"weapon_skills": {
 					"type": "object",
@@ -1479,12 +1492,6 @@
 				"action_tags": {
 					"type": "object",
 					"properties": {
-						"casting": {
-							"type": "string"
-						},
-						"not_casting": {
-							"type": "string"
-						},
 						"main_hand": {
 							"type": "string"
 						},
@@ -1631,8 +1638,6 @@
 						}
 					},
 					"required": [
-						"casting",
-						"not_casting",
 						"main_hand",
 						"off_hand",
 						"boss",
@@ -1740,7 +1745,6 @@
 				"area_types",
 				"sources",
 				"item_qualities",
-				"raids",
 				"armor_types",
 				"weapon_types",
 				"ranged_weapon_types",
@@ -2664,6 +2668,21 @@
 						},
 						"inactive_area": {
 							"type": "string"
+						},
+						"active_setting": {
+							"type": "string"
+						},
+						"inactive_setting": {
+							"type": "string"
+						},
+						"click_set_targets": {
+							"type": "string"
+						},
+						"click_set": {
+							"type": "string"
+						},
+						"click_clear": {
+							"type": "string"
 						}
 					},
 					"required": [
@@ -2676,7 +2695,12 @@
 						"inactive_targets_other",
 						"no_targets",
 						"active_area",
-						"inactive_area"
+						"inactive_area",
+						"active_setting",
+						"inactive_setting",
+						"click_set_targets",
+						"click_set",
+						"click_clear"
 					],
 					"additionalProperties": false
 				}
@@ -3117,6 +3141,19 @@
 							"required": ["label", "tooltip"]
 						},
 						"thorns_spell_power": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
+						"weaves_made": {
 							"type": "object",
 							"properties": {
 								"label": {
@@ -3671,6 +3708,7 @@
 						"hp_percent_for_defensives",
 						"retribution_aura_spell_power",
 						"thorns_spell_power",
+						"weaves_made",
 						"pet_uptime",
 						"pet_type",
 						"ammo",
@@ -4266,12 +4304,37 @@
 								"label": {
 									"type": "string"
 								},
+								"empty": {
+									"type": "string"
+								},
+								"open": {
+									"type": "string"
+								},
 								"tooltip": {
 									"type": "string"
+								},
+								"groups": {
+									"type": "object",
+									"properties": {
+										"raids": {
+											"type": "string"
+										},
+										"dungeons": {
+											"type": "string"
+										},
+										"battlegrounds": {
+											"type": "string"
+										},
+										"zones": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["raids", "dungeons", "battlegrounds", "zones"]
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "tooltip"]
+							"required": ["label", "empty", "open", "tooltip", "groups"]
 						},
 						"area_types": {
 							"type": "object",
@@ -4298,6 +4361,54 @@
 							"additionalProperties": false,
 							"required": ["label", "placeholder", "empty", "open", "remove", "tooltip"]
 						},
+						"not_set": {
+							"type": "string"
+						},
+						"mixed": {
+							"type": "string"
+						},
+						"condition_bonuses_one": {
+							"type": "string"
+						},
+						"condition_bonuses_other": {
+							"type": "string"
+						},
+						"time_of_day": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
+						"season": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
+						"in_water": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label"]
+						},
 						"advanced": {
 							"type": "string"
 						},
@@ -4322,14 +4433,17 @@
 								"timing": {
 									"type": "string"
 								},
-								"targets_zone": {
+								"targets": {
+									"type": "string"
+								},
+								"conditions": {
 									"type": "string"
 								},
 								"target_options": {
 									"type": "string"
 								}
 							},
-							"required": ["defenses", "resistances", "attacks", "timing", "targets_zone", "target_options"],
+							"required": ["defenses", "resistances", "attacks", "timing", "targets", "conditions", "target_options"],
 							"additionalProperties": false
 						},
 						"target": {
@@ -4404,6 +4518,19 @@
 							"required": ["label", "tooltip"]
 						},
 						"creature_family": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
+						"unit_class": {
 							"type": "object",
 							"properties": {
 								"label": {
@@ -4604,6 +4731,13 @@
 						"encounter_preset",
 						"zone",
 						"area_types",
+						"not_set",
+						"mixed",
+						"condition_bonuses_one",
+						"condition_bonuses_other",
+						"time_of_day",
+						"season",
+						"in_water",
 						"advanced",
 						"targets_summary_one",
 						"targets_summary_other",
@@ -4616,6 +4750,7 @@
 						"level",
 						"mob_type",
 						"creature_family",
+						"unit_class",
 						"tanked_by",
 						"swing_speed",
 						"dual_wield",
@@ -4918,6 +5053,39 @@
 								},
 								"name_taken": {
 									"type": "string"
+								},
+								"missing": {
+									"type": "string"
+								},
+								"unavailable": {
+									"type": "string"
+								},
+								"missing_part": {
+									"type": "string"
+								},
+								"missing_pick": {
+									"type": "string"
+								},
+								"unavailable_pick": {
+									"type": "string"
+								},
+								"missing_pick_help": {
+									"type": "string"
+								},
+								"replace_others_one": {
+									"type": "string"
+								},
+								"replace_others_other": {
+									"type": "string"
+								},
+								"fix": {
+									"type": "string"
+								},
+								"fix_label": {
+									"type": "string"
+								},
+								"move": {
+									"type": "string"
 								}
 							},
 							"additionalProperties": false,
@@ -4932,7 +5100,18 @@
 								"delete_confirm",
 								"duplicate",
 								"name",
-								"name_taken"
+								"name_taken",
+								"missing",
+								"unavailable",
+								"missing_part",
+								"missing_pick",
+								"unavailable_pick",
+								"missing_pick_help",
+								"replace_others_one",
+								"replace_others_other",
+								"fix",
+								"fix_label",
+								"move"
 							]
 						},
 						"parts": {
@@ -5528,6 +5707,9 @@
 						},
 						"export_csv": {
 							"type": "string"
+						},
+						"export_file_name": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
@@ -5552,7 +5734,8 @@
 						"talents",
 						"rotation",
 						"settings",
-						"export_csv"
+						"export_csv",
+						"export_file_name"
 					]
 				},
 				"compare": {
@@ -7970,6 +8153,19 @@
 									"additionalProperties": false,
 									"required": ["label", "tooltip"]
 								},
+								"hunter_weave_window": {
+									"type": "object",
+									"properties": {
+										"label": {
+											"type": "string"
+										},
+										"tooltip": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["label", "tooltip"]
+								},
 								"hunter_active_hawks": {
 									"type": "object",
 									"properties": {
@@ -8542,6 +8738,7 @@
 								"druid_bleed_is_active",
 								"druid_excess_energy",
 								"hunter_active_hawks",
+								"hunter_weave_window",
 								"dot_is_active_on_all_targets",
 								"dot_is_active_on_any_target",
 								"dot_remaining_time",
@@ -9505,10 +9702,13 @@
 												},
 												"melee": {
 													"type": "string"
+												},
+												"normal_weave": {
+													"type": "string"
 												}
 											},
 											"additionalProperties": false,
-											"required": ["turret", "weave", "melee"]
+											"required": ["turret", "weave", "melee", "normal_weave"]
 										}
 									},
 									"additionalProperties": false,
@@ -10639,6 +10839,9 @@
 								"casts": {
 									"type": "string"
 								},
+								"events": {
+									"type": "string"
+								},
 								"avg_cast": {
 									"type": "string"
 								},
@@ -10793,6 +10996,7 @@
 								"threat_done",
 								"healing_done",
 								"casts",
+								"events",
 								"avg_cast",
 								"hits",
 								"avg_hit",
@@ -11873,6 +12077,12 @@
 								},
 								"show_quick_swap_tooltip": {
 									"type": "string"
+								},
+								"dynamic_tooltips": {
+									"type": "string"
+								},
+								"dynamic_tooltips_tooltip": {
+									"type": "string"
 								}
 							},
 							"additionalProperties": false,
@@ -11886,7 +12096,9 @@
 								"show_threat_metrics_tooltip",
 								"show_damage_metrics_tooltip",
 								"show_experimental_tooltip",
-								"show_quick_swap_tooltip"
+								"show_quick_swap_tooltip",
+								"dynamic_tooltips",
+								"dynamic_tooltips_tooltip"
 							]
 						},
 						"use_multiple_cpu_cores": {
@@ -13148,6 +13360,9 @@
 								"effect_stats": {
 									"type": "string"
 								},
+								"effect_school_damage": {
+									"type": "string"
+								},
 								"state_on": {
 									"type": "string"
 								},
@@ -13161,6 +13376,12 @@
 									"type": "string"
 								},
 								"state_area_off": {
+									"type": "string"
+								},
+								"state_setting_on": {
+									"type": "string"
+								},
+								"state_setting_off": {
 									"type": "string"
 								},
 								"inactive_one": {
@@ -13187,11 +13408,14 @@
 								"effect_flat_heal",
 								"effect_hits_needed",
 								"effect_stats",
+								"effect_school_damage",
 								"state_on",
 								"state_partial",
 								"state_off",
 								"state_area_on",
 								"state_area_off",
+								"state_setting_on",
+								"state_setting_off",
 								"inactive_one",
 								"inactive_other"
 							]

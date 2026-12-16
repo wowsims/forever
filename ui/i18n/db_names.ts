@@ -50,38 +50,3 @@ export async function localizeEnchantDescriptions(descriptions: Record<number, s
 	}
 	return descriptions;
 }
-
-const WOWHEAD_ITEM = 3;
-const WOWHEAD_SPELL = 6;
-// The tooltip's first bold run is the entity's name.
-const TOOLTIP_NAME = /(<b[^>]*>)[^<]*(<\/b>)/;
-
-type WowheadTooltipData = { name?: string; tooltip?: string };
-type WowheadTooltips = { register: (type: number, fullId: string | number, dataEnv: number, locale: number, data: WowheadTooltipData) => void };
-
-const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-// Wowhead's localized tooltips keep the English name of an item or spell its own locale data lacks, Forever's new
-// ones most of all, while the rest of the tooltip is translated. This puts the game files' name in before the tooltip
-// stores the data. tooltips.js is a deferred script after the page's module, so this waits for the page to load.
-export function localizeWowheadTooltips(): void {
-	if (document.readyState !== 'complete') {
-		window.addEventListener('load', localizeWowheadTooltips, { once: true });
-		return;
-	}
-	const tooltips = (window as unknown as { WH?: { Tooltips?: WowheadTooltips } }).WH?.Tooltips;
-	if (!tooltips) return;
-	loadDbNames().then(names => {
-		if (!names) return;
-		const register = tooltips.register;
-		tooltips.register = function (type, fullId, dataEnv, locale, data) {
-			const table = type === WOWHEAD_ITEM ? names.items : type === WOWHEAD_SPELL ? names.spells : undefined;
-			const name = table?.[parseInt(String(fullId))];
-			if (name && data) {
-				data.name = name;
-				data.tooltip = data.tooltip?.replace(TOOLTIP_NAME, `$1${escapeHtml(name)}$2`);
-			}
-			return register.call(this, type, fullId, dataEnv, locale, data);
-		};
-	});
-}

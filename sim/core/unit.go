@@ -63,6 +63,7 @@ type Unit struct {
 	BleedImmune    bool // A bleed misses this unit, and its Dot does not land (SpellFlagBleed).
 	StunImmune     bool // A stun misses this unit whole (SpellFlagStun), and stun auras do not land: a raid boss.
 	CreatureFamily proto.CreatureFamily
+	CreatureMana   bool // An enemy with mana to drain, a Paladin-class creature (EV-0303). Its pool never runs dry.
 
 	// Amount of time it takes for the human agent to react to in-game events.
 	ReactionTime    time.Duration
@@ -182,6 +183,7 @@ type Unit struct {
 
 	AttackTables                 []*AttackTable
 	mobTypeBonuses               map[proto.MobType]*mobTypeBonus
+	statsBelowHealth             []statsBelowHealth
 	versusSources                []*versusSource
 	versusEffects                []*proto.VersusEffect // The versus effects of the unit's sources, for the stats sheet.
 	DynamicDamageTakenModifiers  []DynamicDamageTakenModifier
@@ -413,6 +415,7 @@ func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats) {
 		*bonus = unit.statsWithoutDeps
 		unit.StatDependencyManager.ApplyStatDependenciesInPlace(bonus)
 		bonus.FloorGameStatsInPlace()
+		unit.creditManaBeforeStatChange(sim, bonus[stats.Mana])
 		for k := range bonus {
 			bonus[k], old[k] = bonus[k]-old[k], bonus[k]
 		}
@@ -487,27 +490,31 @@ func (unit *Unit) processDynamicBonus(sim *Simulation, bonus *stats.Stats) {
 	}
 }
 
+// Recomputes the stats from the stats without dependencies and applies the change, which it returns.
+func (unit *Unit) recomputeDynamicStats(sim *Simulation) stats.Stats {
+	newStats := unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
+	unit.creditManaBeforeStatChange(sim, newStats[stats.Mana])
+	change := newStats.Subtract(unit.stats)
+	unit.stats = newStats
+	unit.processDynamicBonus(sim, &change)
+	return change
+}
+
 func (unit *Unit) EnableDynamicStatDep(sim *Simulation, dep *stats.StatDependency) {
 	if unit.StatDependencyManager.EnableDynamicStatDep(dep) {
-		oldStats := unit.stats
-		unit.stats = unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
-		d := unit.stats.Subtract(oldStats)
-		unit.processDynamicBonus(sim, &d)
+		change := unit.recomputeDynamicStats(sim)
 
 		if sim.Log != nil {
-			unit.Log(sim, "Dynamic dep enabled (%s): %s", dep.String(), unit.stats.Subtract(oldStats).FlatString())
+			unit.Log(sim, "Dynamic dep enabled (%s): %s", dep.String(), change.FlatString())
 		}
 	}
 }
 func (unit *Unit) DisableDynamicStatDep(sim *Simulation, dep *stats.StatDependency) {
 	if unit.StatDependencyManager.DisableDynamicStatDep(dep) {
-		oldStats := unit.stats
-		unit.stats = unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
-		d := unit.stats.Subtract(oldStats)
-		unit.processDynamicBonus(sim, &d)
+		change := unit.recomputeDynamicStats(sim)
 
 		if sim.Log != nil {
-			unit.Log(sim, "Dynamic dep disabled (%s): %s", dep.String(), unit.stats.Subtract(oldStats).FlatString())
+			unit.Log(sim, "Dynamic dep disabled (%s): %s", dep.String(), change.FlatString())
 		}
 	}
 }
@@ -516,13 +523,10 @@ func (unit *Unit) UpdateDynamicStatDep(sim *Simulation, dep *stats.StatDependenc
 	dep.UpdateValue(newAmount)
 
 	if unit.Env.IsFinalized() {
-		oldStats := unit.stats
-		unit.stats = unit.ApplyStatDependencies(unit.statsWithoutDeps).FloorGameStats()
-		statsChange := unit.stats.Subtract(oldStats)
-		unit.processDynamicBonus(sim, &statsChange)
+		change := unit.recomputeDynamicStats(sim)
 
 		if sim.Log != nil {
-			unit.Log(sim, "Dynamic dep updated (%s): %s", dep.String(), statsChange.FlatString())
+			unit.Log(sim, "Dynamic dep updated (%s): %s", dep.String(), change.FlatString())
 		}
 	}
 }
@@ -678,11 +682,13 @@ func (unit *Unit) MultiplyMeleeSpeed(sim *Simulation, amount float64) {
 }
 
 // For an attack speed aura that swings the weapon as a faster, lighter one: the swings speed up as
-// melee speed does, and WeaponSpeedMultiplier carries the factor for the procs that read the weapon's
-// speed and the strikes that read its damage.
+// melee speed does, and WeaponSpeedMultiplier holds the factor that the melee weapon damage helpers and
+// NewWeaponSpeedPPMManager divide by. A pet that takes its owner's melee speed takes neither.
 func (unit *Unit) MultiplyWeaponSpeed(sim *Simulation, amount float64) {
 	unit.PseudoStats.WeaponSpeedMultiplier *= amount
-	unit.MultiplyMeleeSpeed(sim, amount)
+	unit.PseudoStats.MeleeSpeedMultiplier *= amount
+	unit.updateMeleeAttackSpeed()
+	unit.AutoAttacks.UpdateSwingTimers(sim)
 }
 
 func (unit *Unit) updateRangedAttackSpeed() {
@@ -1079,6 +1085,7 @@ func (unit *Unit) doneIteration(sim *Simulation) {
 	unit.Hardcast = Hardcast{}
 
 	unit.manaBar.doneIteration(sim)
+	unit.energyBar.creditEnergyTicks() // The ticks up to the end of the fight.
 
 	unit.auraTracker.doneIteration(sim)
 	for _, spell := range unit.Spellbook {

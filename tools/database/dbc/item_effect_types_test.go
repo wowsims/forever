@@ -99,6 +99,7 @@ func TestTooltipTargetsReadsTheNamesAfterALead(t *testing.T) {
 			families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyEarthElemental, proto.CreatureFamily_CreatureFamilyFireElemental, proto.CreatureFamily_CreatureFamilyMountainGiant},
 		},
 		{tooltip: "Attacks against Dwarves are 2 times as likely to activate this effect.", families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyDwarf}},
+		{tooltip: "Deals 3 times as much damage to Elves.", families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyElf}},
 		{tooltip: "Attacks against Undead have a chance to summon a Fire Elemental.", mobTypes: []proto.MobType{undead}},
 		{tooltip: "Deals 40 Fire damage to all enemies. Transforms you into a Furbolg against your will."},
 		{tooltip: "Increases damage against Demonic foes."},
@@ -136,6 +137,8 @@ func TestTooltipAreasReadsTheAreaNamesAfterIn(t *testing.T) {
 		{tooltip: "This chance is doubled in Wasteland and Haunted areas.", areas: []proto.AreaType{wastes, haunted}},
 		{tooltip: "Healing is doubled in Strongholds and Cities.", areas: []proto.AreaType{cities, cities}},
 		{tooltip: "Gain an additional 5 in Forest and Grassland areas. This effect is doubled in Mountainous areas.", areas: []proto.AreaType{forest, forest, mountain}},
+		{tooltip: "Deals damage whenever you block. Damage range and school change with the Season.", areas: []proto.AreaType{
+			proto.AreaType_AreaTypeSpring, proto.AreaType_AreaTypeSummer, proto.AreaType_AreaTypeAutumn, proto.AreaType_AreaTypeWinter}},
 		{tooltip: "2% chance when struck in melee to gain a holy shield."},
 		{tooltip: "Increases movement speed. While out of combat, gain an additional 10%."},
 	} {

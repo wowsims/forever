@@ -342,6 +342,11 @@ func decideStatWeights(request *proto.RoundDecideRequest) *proto.RoundDecideResu
 			return roundDecideError("The state names stat %d as done, where the rule has %d stats.", stat, len(rule.done))
 		}
 	}
+	for _, metric := range request.GetState().GetDroppedMetrics() {
+		if !slices.Contains(rule.metrics, metric) {
+			return roundDecideError("The state names metric %v as dropped, where the target has %v.", metric, rule.metrics)
+		}
+	}
 	rule.Load(request.State)
 	live := []int32{0}
 	for stat, lanes := range rule.statLanes {

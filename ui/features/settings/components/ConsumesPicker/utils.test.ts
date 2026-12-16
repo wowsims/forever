@@ -138,6 +138,7 @@ interface PlayerState {
 	filters: DatabaseFilters;
 	epWeights: Stats;
 	mobType: MobType;
+	zoneId: number;
 	meleeDps: boolean;
 	tank: boolean;
 	raidBuffs: RaidBuffs;
@@ -157,6 +158,7 @@ const playerOf = (state: Partial<PlayerState> = {}) => {
 		filters: DatabaseFilters.create(),
 		epWeights: new Stats(),
 		mobType: MobType.MobTypeHumanoid,
+		zoneId: 0,
 		meleeDps: true,
 		tank: false,
 		raidBuffs: RaidBuffs.create(),
@@ -175,6 +177,7 @@ const playerOf = (state: Partial<PlayerState> = {}) => {
 			encounter: {
 				getTarget: (index: number) => (index === 0 ? { mobType: full.mobType } : undefined),
 				getTargets: () => full.targets,
+				getZoneId: () => full.zoneId,
 			},
 		},
 		getClass: () => full.cls,
@@ -222,8 +225,8 @@ describe('consumeConfigs', () => {
 		const configs = consumeConfigs(player, db);
 		expect(offered(configs.conjured, player)).toEqual([]);
 		expect(offered(configs.flask, player)).toEqual([13510]);
-		expect(configs.elixirs.map(config => offered(config, player))).toEqual([[6662, 9206], [], [12820]]);
-		expect(configs.scrolls.map(config => offered(config, player))).toEqual([[2289, 10310], []]);
+		expect(configs.elixirs.map(config => offered(config, player))).toEqual([[12451, 9206, 6662], [], [12820]]);
+		expect(configs.scrolls.map(config => offered(config, player))).toEqual([[10310, 2289], []]);
 		expect(offered(configs.food, player)).toEqual([238637]);
 		expect(configs.foodGroups.map(config => offered(config, player))).toEqual([[]]);
 		expect(configs.miscGroups.map(config => offered(config, player))).toEqual([[8410]]);
@@ -231,7 +234,7 @@ describe('consumeConfigs', () => {
 		expect(toggled(configs.holiday, player)).toEqual([]);
 		expect(offered(configs.explosive, player)).toEqual([18588]);
 		expect(toggled(configs.explosiveExtras, player)).toEqual([10646]);
-		expect(toggled(misc(configs), player)).toEqual([12451, 4376]);
+		expect(toggled(misc(configs), player)).toEqual([4376]);
 	});
 
 	it('hides a consumable below the minimum level set for its type only', () => {
@@ -240,6 +243,14 @@ describe('consumeConfigs', () => {
 		expect(offered(configs.explosive, player)).toEqual([]);
 		expect(toggled(configs.explosiveExtras, player)).toEqual([10646]);
 		expect(offered(configs.food, player)).toEqual([238637]);
+	});
+
+	it('offers a consumable the spec names below the minimum level, unmarked when picked', () => {
+		const specConfig = { epStats: [Stat.StatStrength], consumablesAtAnyLevel: [2289] } as unknown as SpecConfigData<any>;
+		const { player } = playerOf({ specConfig, minLvl: { [ConsumableType.ConsumableTypeScroll]: 61 }, consumes: ConsumesSpec.create({ extraIds: [2289] }) });
+		const [strengthScrolls] = consumeConfigs(player, db).scrolls;
+		expect(offered(strengthScrolls, player)).toEqual([2289]);
+		expect(marked(strengthScrolls, player)).toBe(false);
 	});
 
 	describe('order', () => {
@@ -261,6 +272,17 @@ describe('consumeConfigs', () => {
 			expect(offered(config, player)).toEqual([4, 3, 2, 1]);
 		});
 
+		it("orders a group's picker by the stat its consumables share before their EP, the Jujus among them", () => {
+			const strengthDb = dbOf([
+				elixir(250350, 'Elixir of Ferocity', Object.assign(strength(18), { [Stat.StatAgility]: 18 }), '29/0', 'Strength'),
+				elixir(13453, 'Elixir of Brute Force', Object.assign(strength(18), { [Stat.StatStamina]: 18 }), '29/0', 'Strength'),
+				elixir(9206, 'Elixir of Greater Strength', strength(25), '29/0', 'Strength'),
+				Consumable.create({ id: 12451, name: 'Juju Power', type: ConsumableType.ConsumableTypeUnknown, stats: strength(30), countsWithElixirs: true }),
+			]);
+			const { player } = playerOf({ epStats, epWeights: Stats.fromMap({ [Stat.StatStrength]: 1, [Stat.StatAgility]: 1 }) });
+			expect(offered(consumeConfigs(player, strengthDb).elixirs[0], player)).toEqual([12451, 9206, 250350, 13453]);
+		});
+
 		it('orders an equal EP by level, highest first, then by name', () => {
 			const potions = dbOf([potion(1, 'Bravo', 30, strength(10)), potion(2, 'Alpha', 30, strength(10)), potion(3, 'Charlie', 40, strength(10))]);
 			const { player } = playerOf();
@@ -277,7 +299,7 @@ describe('consumeConfigs', () => {
 			expect(iconEnumValues(config, player)[0].value).toBe(0);
 		});
 
-		it("orders again when the target's mob type changes, on the configs already built, and counts a zone stat in every fight", () => {
+		it("orders again when the target's mob type or the zone changes, on the configs already built", () => {
 			const slaying = Consumable.create({
 				...potion(1, 'Slaying', 0),
 				mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], stats: { [Stat.StatStrength]: 20 } })],
@@ -289,11 +311,15 @@ describe('consumeConfigs', () => {
 			const potions = dbOf([slaying, natural, potion(3, 'Strong', 0, strength(10))]);
 			const { player, state } = playerOf({ epWeights: Stats.fromMap({ [Stat.StatStrength]: 1 }) });
 			const config = consumeConfigs(player, potions).offensivePotion;
-			expect(offered(config, player)).toEqual([2, 3, 1]);
+			expect(offered(config, player)).toEqual([3, 2, 1]);
 			state.mobType = MobType.MobTypeDemon;
+			expect(offered(config, player)).toEqual([1, 3, 2]);
+			state.zoneId = 102;
 			expect(offered(config, player)).toEqual([2, 1, 3]);
 			state.mobType = MobType.MobTypeMechanical;
 			expect(offered(config, player)).toEqual([2, 3, 1]);
+			state.zoneId = 103;
+			expect(offered(config, player)).toEqual([3, 2, 1]);
 		});
 	});
 
@@ -399,7 +425,7 @@ describe('consumeConfigs', () => {
 		const { player, state } = playerOf({ epStats: [Stat.StatStrength, Stat.StatStamina] });
 		const configs = consumeConfigs(player, db);
 		const [rum] = configs.foodGroups;
-		expect(offered(rum, player)).toEqual([18269, 21151]);
+		expect(offered(rum, player)).toEqual([21151, 18269]);
 		expect(offered(configs.food, player)).toEqual([238637]);
 		expect(toggled(misc(configs), player)).not.toContain(18269);
 		configs.food.setValue(player, 238637);
@@ -413,15 +439,15 @@ describe('consumeConfigs', () => {
 		expect(iconEnumPickerShown(consumeConfigs(weighed, db).foodGroups[0], weighed)).toBe(false);
 		const { player } = playerOf({ displayStats: [UnitStat.fromStat(Stat.StatStamina)] });
 		const configs = consumeConfigs(player, db);
-		expect(offered(configs.foodGroups[0], player)).toEqual([18269, 21151]);
-		expect(configs.scrolls.map(config => offered(config, player))).toEqual([[2289, 10310], [1180]]);
+		expect(offered(configs.foodGroups[0], player)).toEqual([21151, 18269]);
+		expect(configs.scrolls.map(config => offered(config, player))).toEqual([[10310, 2289], [1180]]);
 	});
 
 	it('splits the miscellaneous row as the generator classes each consumable', () => {
 		const { player } = playerOf();
 		const { miscOffensive, miscDefensive } = consumeConfigs(player, db);
 		expect(miscDefensive.map(toggle => toggle.consumable.id)).toEqual([4376]);
-		expect(miscOffensive.map(toggle => toggle.consumable.id)).toEqual([12451, 1400]);
+		expect(miscOffensive.map(toggle => toggle.consumable.id)).toEqual([1400]);
 	});
 
 	it('offers Dragonbreath Chili beside the food to the specs that hit in melee', () => {
@@ -494,20 +520,27 @@ describe('consumeConfigs', () => {
 		expect([state.consumes.flaskId, state.consumes.elixirIds]).toEqual([13510, [9206, 12820]]);
 	});
 
-	it('picks an elixir group member into the elixir ids, and Juju Power beside it from the miscellaneous row into the extra ids', () => {
+	it('picks Juju Power from the Strength picker into the extra ids, in place of the Strength elixir', () => {
 		const { player, state } = playerOf({ consumes: ConsumesSpec.create({ extraIds: [4376] }) });
 		const configs = consumeConfigs(player, db);
 		const [strengthGroup] = configs.elixirs;
-		const juju = misc(configs).find(toggle => toggle.consumable.id === 12451)!;
 		strengthGroup.setValue(player, 9206);
-		juju.setValue(player, true);
-		expect([state.consumes.elixirIds, state.consumes.extraIds]).toEqual([[9206], [4376, 12451]]);
-		juju.setValue(player, false);
+		strengthGroup.setValue(player, 12451);
+		expect([state.consumes.elixirIds, state.consumes.extraIds]).toEqual([[], [4376, 12451]]);
+		strengthGroup.setValue(player, 9206);
 		expect([state.consumes.elixirIds, state.consumes.extraIds]).toEqual([[9206], [4376]]);
 
-		state.consumes = ConsumesSpec.create({ elixirIds: [9206, 12451] });
-		expect(juju.getValue(player)).toBe(true);
-		juju.setValue(player, false);
+		state.consumes = ConsumesSpec.create({ extraIds: [12451] });
+		expect(strengthGroup.getValue(player)).toBe(12451);
+		strengthGroup.setValue(player, 0);
+		expect([state.consumes.elixirIds, state.consumes.extraIds]).toEqual([[], []]);
+	});
+
+	it('reads a toggle as picked from the elixir ids, and takes it out of both lists when unpicked', () => {
+		const { player, state } = playerOf({ consumes: ConsumesSpec.create({ elixirIds: [9206, 1400] }) });
+		const token = misc(consumeConfigs(player, db)).find(toggle => toggle.consumable.id === 1400)!;
+		expect(token.getValue(player)).toBe(true);
+		token.setValue(player, false);
 		expect([state.consumes.elixirIds, state.consumes.extraIds]).toEqual([[9206], []]);
 	});
 
@@ -551,7 +584,7 @@ describe('consumeConfigs', () => {
 
 		const rogue = playerOf({ cls: Class.ClassRogue, mainHand: dagger }).player;
 		const rogueConfigs = consumeConfigs(rogue, rankDb);
-		expect(offered(rogueConfigs.scrolls[0], rogue)).toEqual([2289, 10310]);
+		expect(offered(rogueConfigs.scrolls[0], rogue)).toEqual([10310, 2289]);
 		expect(offered(rogueConfigs.mhImbue, rogue)).toEqual([12643]);
 		expect(offered(rogueConfigs.mhWeaponImbue, rogue)).toEqual([8928, 8927]);
 	});
@@ -613,7 +646,7 @@ describe('consumeConfigs under the consumables stat filter', () => {
 		state.filters = hiding(player, agilityDb, Stat.StatAgility);
 		expect(offered(configs.elixirs[1], player)).toEqual([]);
 		expect(toggled(misc(configs), player)).not.toContain(21023);
-		expect(offered(configs.elixirs[0], player)).toEqual([6662, 9206]);
+		expect(offered(configs.elixirs[0], player)).toEqual([12451, 9206, 6662]);
 	});
 
 	it('reads the filters without copying them on each offer check', () => {
@@ -933,17 +966,13 @@ describe('consumeConfigs on picks that add nothing', () => {
 		expect(grizzly.groupNamed('Strength').overwritten!(grizzly.player, 250350)?.tooltip).toBe('Strength overwritten by Elixir of the Grizzly');
 	});
 
-	it('badges a miscellaneous toggle that counts with the elixirs as if it were picked, before it is', () => {
-		const { player, configs } = picking([247755, 250351]);
-		const toggleOf = (id: number) => misc(configs).find(toggle => toggle.consumable.id === id)!;
-		expect(toggleOf(5206).getValue(player)).toBe(false);
-		expect(toggleOf(5206).overwritten!(player, false)).toEqual({ tooltip: 'Bonus Weapon Damage overwritten by Elixir of Minor Force', partly: false });
-		expect(toggleOf(12451).overwritten!(player, false)).toBeUndefined();
-		expect(
-			misc(configs)
-				.filter(toggle => toggle.overwritten)
-				.map(toggle => toggle.consumable.id),
-		).toEqual([12451, 5206]);
+	it('offers Juju Power in the Strength picker, and Bogling Root as a miscellaneous toggle badged as if it were picked', () => {
+		const { player, configs, groupNamed } = picking([247755, 250351]);
+		expect(iconEnumValues(groupNamed('Strength'), player).map(value => value.value)).toContain(12451);
+		expect(misc(configs).map(toggle => toggle.consumable.id)).toEqual([5206]);
+		const [bogling] = misc(configs);
+		expect(bogling.getValue(player)).toBe(false);
+		expect(bogling.overwritten!(player, false)).toEqual({ tooltip: 'Bonus Weapon Damage overwritten by Elixir of Minor Force', partly: false });
 	});
 
 	it('reads only the first pick of each group, as the sim selects them', () => {

@@ -1,4 +1,4 @@
-import { Encounter as EncounterProto } from '@generated/proto/common';
+import { Encounter as EncounterProto, HealingModel } from '@generated/proto/common';
 import { SavedEncounter as SavedEncounterProto } from '@generated/proto/ui';
 import { createSimStore } from '@sim/state/sim_store';
 import { chipNamed, chips, nameInput, readStored, renderReady, saveButton, source } from '@testing/saved_panel';
@@ -47,6 +47,7 @@ class FakeEncounter {
 let encounter: FakeEncounter;
 let host: any;
 let presets: Array<any>;
+let player: { playerSpec: { isTankSpec: boolean }; setHealingModel: ReturnType<typeof vi.fn> };
 
 const setup = () => {
 	source.listeners.clear();
@@ -54,7 +55,9 @@ const setup = () => {
 	window.localStorage.clear();
 	encounter = new FakeEncounter();
 	presets = [];
+	player = { playerSpec: { isTankSpec: true }, setHealingModel: vi.fn() };
 	host = {
+		player,
 		sim: {
 			store: createSimStore(),
 			waitForInit: () => Promise.resolve(),
@@ -120,6 +123,27 @@ describe('SavedEncounter', () => {
 			expect(encounter.fromProto).toHaveBeenCalledTimes(1);
 			expect(encounter.fromProto.mock.calls[0]![0].duration).toBe(400);
 			expect(trackEvent).toHaveBeenCalledWith({ action: 'settings', category: 'load', label: 'Encounter' });
+		});
+
+		it("gives a preset's healing model to a tank", async () => {
+			const healingModel = HealingModel.create({ hps: 1337 });
+			presets = [{ name: 'Onyxia', encounter: encounterWith(145), healingModel }];
+			await renderPanel();
+
+			fireEvent.click(chipNamed('Onyxia').querySelector('[data-testid="saved-data-set-name"]')!);
+
+			expect(player.setHealingModel).toHaveBeenCalledWith(healingModel);
+		});
+
+		it('leaves a player who is not a tank on their own healing model', async () => {
+			player.playerSpec.isTankSpec = false;
+			presets = [{ name: 'Onyxia', encounter: encounterWith(145), healingModel: HealingModel.create({ hps: 1337 }) }];
+			await renderPanel();
+
+			fireEvent.click(chipNamed('Onyxia').querySelector('[data-testid="saved-data-set-name"]')!);
+
+			expect(encounter.fromProto).toHaveBeenCalledTimes(1);
+			expect(player.setHealingModel).not.toHaveBeenCalled();
 		});
 	});
 });

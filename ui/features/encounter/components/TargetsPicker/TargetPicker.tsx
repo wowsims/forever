@@ -29,10 +29,11 @@ import {
 	statConfig,
 	tankIndexConfig,
 	type TargetFieldContext,
+	unitClassConfig,
 } from './utils/configs';
 
 export interface TargetPickerViewProps {
-	/** Who the target is: NPC preset, AI, mob type, creature family, level and tank. */
+	/** Who the target is: NPC preset, AI, mob type, creature family, level, class and tank. */
 	identity: ReactNode;
 	/** The target's own input fields, under the identity fields. */
 	inputs?: ReactNode;
@@ -94,9 +95,10 @@ export const TargetPicker = ({ encounter, targetIndex }: TargetPickerProps) => {
 	const npc = useMemo(() => npcConfig(context), [context]);
 	const ai = useMemo(() => aiConfig(context), [context]);
 	const level = useMemo(() => levelConfig(context), [context]);
+	const unitClass = useMemo(() => unitClassConfig(context), [context]);
 	const mobType = useMemo(() => mobTypeConfig(context), [context]);
-	const targetMobType = useStoreSubscribe(subscribeEncounterField(encounter, 'targets'), () => context.getTarget().mobType);
-	const creatureFamily = useMemo(() => creatureFamilyConfig(context, targetMobType), [context, targetMobType]);
+	const target = useStoreSubscribe(subscribeEncounterField(encounter, 'targets'), () => context.getTarget());
+	const creatureFamily = useMemo(() => creatureFamilyConfig(context, target), [context, target]);
 	const tankIndex = useMemo(() => tankIndexConfig(context), [context]);
 	const defenses = useMemo(
 		() => [Stat.StatHealth, Stat.StatArmor, ...(showThreatMetrics ? [Stat.StatBlockValue] : [])].map(stat => statConfig(context, stat)),
@@ -117,8 +119,10 @@ export const TargetPicker = ({ encounter, targetIndex }: TargetPickerProps) => {
 					<ConnectedChoiceField modObject={null} config={npc} />
 					<ConnectedChoiceField modObject={null} config={ai} />
 					<ConnectedChoiceField modObject={null} config={mobType} />
-					<ConnectedChoiceField modObject={null} config={creatureFamily} />
+					{/* The key remounts the field: a select whose options change while mounted writes its first value back. */}
+					<ConnectedChoiceField key={creatureFamily.values!.map(({ value }) => value).join()} modObject={null} config={creatureFamily} />
 					<ConnectedChoiceField modObject={null} config={level} />
+					<ConnectedChoiceField modObject={null} config={unitClass} />
 					{showThreatMetrics && <ConnectedChoiceField modObject={null} config={tankIndex} />}
 				</>
 			}

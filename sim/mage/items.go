@@ -140,18 +140,18 @@ var (
 	manaflareHit          = spelldata.MustFind(1300947) // 2pc: hit
 	manaflareCounterspell = spelldata.MustFind(1301013) // 3pc: Counterspell's cooldown
 	manaflareElementals   = spelldata.MustFind(1301079) // 4pc: spell damage against Elementals
+	manaflareSpellPower   = spelldata.MustFind(1335846) // 4pc: spell damage and healing
 	manaflareFiveSet      = spelldata.MustFind(1301488) // 5pc: Arcane Power's cooldown, Combustion's charges, Fingers of Frost's chance
 )
 
 // Tier 1
-//
-// The ItemSet row lists six pieces, but the game files ship only the shoulders, hands, legs and feet, so the
-// 5-piece bonus cannot be worn yet.
 var ItemSetManaflareRegalia = core.NewItemSet(core.ItemSet{
 	ID:   2098,
 	Name: "Manaflare Regalia",
 	Slots: []proto.ItemSlot{
+		proto.ItemSlot_ItemSlotHead,
 		proto.ItemSlot_ItemSlotShoulder,
+		proto.ItemSlot_ItemSlotChest,
 		proto.ItemSlot_ItemSlotHands,
 		proto.ItemSlot_ItemSlotLegs,
 		proto.ItemSlot_ItemSlotFeet,
@@ -159,7 +159,10 @@ var ItemSetManaflareRegalia = core.NewItemSet(core.ItemSet{
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(manaflareHit),
 		3: shared.ParsedSetBonus(manaflareCounterspell),
-		4: shared.ParsedSetBonus(manaflareElementals),
+		4: func(agent core.Agent, setBonusAura *core.Aura) {
+			shared.AttachSpellDamageVersus(setBonusAura, manaflareElementals).ExposeToAPL(manaflareElementals.ID)
+			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, manaflareSpellPower)
+		},
 		// "Reduces the cooldown on Arcane Power by 60 sec, causes Combustion to last until you have dealt 4
 		// critical strikes, and increases your chance to trigger Fingers of Frost by 5%."
 		//
@@ -178,7 +181,6 @@ var (
 	illusionistFlamestrike = spelldata.MustFind(24491) // 5pc: Flamestrike casts 0.5 sec faster
 )
 
-// (3) Set: Arcane Intellect and Arcane Brilliance cost less, and the sim casts neither.
 var ItemSetIllusionistsAttire = core.NewItemSet(core.ItemSet{
 	Name: "Illusionist's Attire",
 	ID:   482,
@@ -187,6 +189,7 @@ var ItemSetIllusionistsAttire = core.NewItemSet(core.ItemSet{
 			mage := agent.(MageAgent).GetMage()
 			spelldata.ParseEffects(&mage.Character, setBonusAura, illusionistSpellDamage)
 		},
+		3: shared.ParsedSetBonus(spelldata.MustFind(24489)), // Decreases the mana cost of Arcane Intellect and Arcane Brilliance by 5%.
 		5: func(agent core.Agent, setBonusAura *core.Aura) {
 			mage := agent.(MageAgent).GetMage()
 			spelldata.ParseEffects(&mage.Character, setBonusAura, illusionistFlamestrike)
@@ -199,7 +202,7 @@ var (
 	enigmaAnswer     = spelldata.MustFind(26129) // 5pc: Enigma's Answer, the spell hit buff
 )
 
-// (3) Set: a chance for Blizzard not to be interrupted, which the sim never does.
+// The 3-piece bonus (26127), a 30% chance for Blizzard not to be cut short by damage, is not implemented.
 var ItemSetEnigmaVestments = core.NewItemSet(core.ItemSet{
 	Name: "Enigma Vestments",
 	ID:   503,

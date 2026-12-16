@@ -57,7 +57,8 @@ type SpellConfig struct {
 
 	BonusBaseDamage       float64 // Certain items can increase the base damage of a spell e.g. https://www.wowhead.com/forever/item=28248/totem-of-the-void
 	BonusCoefficient      float64 // EffectBonusCoefficient in the game files' SpellEffect table, "SP mod" on Wowhead (not necessarily shown there even if > 0)
-	DirectVariance        float64 // EffectVariance of a spell-school hit or a heal: the direct amount, power included, lands within ±DirectVariance/2 of itself.
+	BonusVariance         float64 // EffectVariance of a spell-school hit or a heal: the power it adds lands within ±BonusVariance/2 of itself, rolled apart from the base (EV-0267).
+	WholeHitVariance      float64 // One roll of a hit's whole damage, power included, within ±WholeHitVariance/2 of itself, for a base no effect states (Acid Spit) or a hit whose split is unmeasured (Instant Poison).
 	TakenBonusCoefficient float64 // The coefficient the target's flat school bonus is taken at by a spell that sets no BonusCoefficient because it adds its spell power by hand.
 	VersusBonus           *VersusBonus
 	VersusProc            *VersusProc // The proc that casts the spell, where it fires only or more often against some targets.
@@ -157,9 +158,10 @@ type Spell struct {
 	hitRanges      []*hitRanges
 	splitHitRanges [][]*hitRanges
 
-	SpellMetrics      []SpellMetrics
-	splitSpellMetrics [][]SpellMetrics // Used to split metrics by some condition.
-	casts             int              // Sum of casts on all targets, for efficient CPM calculation
+	SpellMetrics       []SpellMetrics
+	splitSpellMetrics  [][]SpellMetrics // Used to split metrics by some condition.
+	splitActionMetrics []*ActionMetrics // Each split's entry in the unit's metrics, found on first use.
+	casts              int              // Sum of casts on all targets, for efficient CPM calculation
 
 	// Performs the actions of this spell.
 	ApplyEffects ApplySpellResults
@@ -167,7 +169,7 @@ type Spell struct {
 	// Optional field. Calculates expected average damage.
 	expectedInitialDamageInternal ExpectedDamageCalculator
 	expectedTickDamageInternal    ExpectedDamageCalculator
-	expecting                     bool // While an expected-damage call runs: DirectVariance does not roll.
+	expecting                     bool // While an expected-damage call runs: BonusVariance and WholeHitVariance do not roll.
 
 	// The current or most recent cast data.
 	CurCast Cast
@@ -195,7 +197,8 @@ type Spell struct {
 
 	BonusBaseDamage       float64 // Certain items can increase the base damage of a spell e.g. https://www.wowhead.com/forever/item=28248/totem-of-the-void
 	BonusCoefficient      float64 // EffectBonusCoefficient in the game files' SpellEffect table, "SP mod" on Wowhead (not necessarily shown there even if > 0)
-	DirectVariance        float64 // EffectVariance of a spell-school hit or a heal: the direct amount, power included, lands within ±DirectVariance/2 of itself.
+	BonusVariance         float64 // EffectVariance of a spell-school hit or a heal: the power it adds lands within ±BonusVariance/2 of itself, rolled apart from the base (EV-0267).
+	WholeHitVariance      float64 // One roll of a hit's whole damage, power included, within ±WholeHitVariance/2 of itself, for a base no effect states (Acid Spit) or a hit whose split is unmeasured (Instant Poison).
 	TakenBonusCoefficient float64 // The coefficient the target's flat school bonus is taken at by a spell that sets no BonusCoefficient because it adds its spell power by hand.
 
 	VersusBonus *VersusBonus // Multiplies the base damage, before power and flat bonuses are added, against the targets it names.
@@ -347,7 +350,8 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 
 		BonusBaseDamage:       config.BonusBaseDamage,
 		BonusCoefficient:      config.BonusCoefficient,
-		DirectVariance:        config.DirectVariance,
+		BonusVariance:         config.BonusVariance,
+		WholeHitVariance:      config.WholeHitVariance,
 		TakenBonusCoefficient: config.TakenBonusCoefficient,
 		VersusBonus:           config.VersusBonus,
 		VersusProc:            config.VersusProc,
@@ -617,11 +621,10 @@ func (spell *Spell) finalize() {
 }
 
 func (spell *Spell) reset(sim *Simulation) {
-	for i := range spell.splitSpellMetrics {
-		for j := range spell.SpellMetrics {
-			spell.splitSpellMetrics[i][j] = SpellMetrics{}
-		}
+	for _, splitMetrics := range spell.splitSpellMetrics {
+		clear(splitMetrics)
 	}
+	spell.resultCache.reset()
 	spell.casts = 0
 	spell.creditedEntryPath = ""
 	if spell.rechargeTimer != nil {
@@ -664,12 +667,26 @@ func (spell *Spell) doneIteration() {
 	}
 
 	if len(spell.splitSpellMetrics) == 1 {
-		spell.Unit.Metrics.addSpellMetrics(spell, spell.ActionID, spell.SpellMetrics, spell.hitRanges)
+		spell.addSplitMetrics(0, spell.ActionID, spell.SpellMetrics, spell.hitRanges)
 	} else {
 		for i, spellMetrics := range spell.splitSpellMetrics {
-			spell.Unit.Metrics.addSpellMetrics(spell, spell.ActionID.WithTag(int32(i)), spellMetrics, spell.splitHitRanges[i])
+			spell.addSplitMetrics(i, spell.ActionID.WithTag(int32(i)), spellMetrics, spell.splitHitRanges[i])
 		}
 	}
+}
+
+func (spell *Spell) addSplitMetrics(split int, actionID ActionID, spellMetrics []SpellMetrics, ranges []*hitRanges) {
+	if spell.splitActionMetrics == nil {
+		spell.splitActionMetrics = make([]*ActionMetrics, len(spell.splitSpellMetrics))
+	}
+	am := spell.splitActionMetrics[split]
+	if am == nil {
+		if am = spell.Unit.Metrics.spellActionMetrics(spell, actionID, spellMetrics, ranges); am == nil {
+			return
+		}
+		spell.splitActionMetrics[split] = am
+	}
+	spell.Unit.Metrics.addSpellMetrics(spell, am, spellMetrics)
 }
 
 func (spell *Spell) rangesToRecord(target *Unit, value float64) *hitRanges {
@@ -806,8 +823,8 @@ func (spell *Spell) CanCast(sim *Simulation, target *Unit) bool {
 	return spell.meetsCost(sim, false)
 }
 
-// The checks casting and queueing share ahead of their timer checks. While moving only instant casts
-// are possible.
+// The checks casting and queueing share besides their timer checks. They change no state, so they may run
+// after them. While moving only instant casts are possible.
 func (spell *Spell) canStart(sim *Simulation, target *Unit) bool {
 	return spell != nil && spell.CanCompleteCast(sim, target, false) &&
 		!spell.Flags.Matches(SpellFlagSwapped) &&

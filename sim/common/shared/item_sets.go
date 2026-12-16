@@ -21,9 +21,24 @@ func ParsedSetBonus(rows ...*spelldata.Spell) core.ApplySetBonus {
 				attachSetBonusProc(character, setBonusAura, row)
 				continue
 			}
-			spelldata.ParseEffects(character, setBonusAura, row)
+			var opts []spelldata.ParseOpt
+			amountBonus, _ := row.AreaBonus()
+			// Count skips a multiplier effect, so it comes only with a factor.
+			if area := character.RegisterArea(core.ActionID{SpellID: row.ID}, proto.VersusEffectKind_VersusEffectKindEffect, amountBonus); area != 1 {
+				opts = append(opts, spelldata.Count(area))
+			}
+			spelldata.ParseEffects(character, setBonusAura, row, opts...)
 		}
 		setBonusAura.ExposeToAPL(rows[0].ID)
+	}
+}
+
+// A bonus the parse cannot state whose effect the sim does not model, such as a totem's radius or a rule for
+// a spell it never casts. Its aura has no effect, and the APL sees it under the spell's id. A bonus whose
+// spell parses whole is a ParsedSetBonus, even when it reaches only spells the sim does not cast.
+func InertSetBonus(row *spelldata.Spell) core.ApplySetBonus {
+	return func(_ core.Agent, setBonusAura *core.Aura) {
+		setBonusAura.ExposeToAPL(row.ID)
 	}
 }
 

@@ -1,7 +1,8 @@
 // The crit-cap row is the last row of the Physical group for this display-stat list, so it is the last row while the
 // stats are in flight and once they settle.
 import { PlayerStats } from '@generated/proto/api';
-import { AreaType, Class, MobType, PseudoStat, Race, Stat, Target, WeaponSkill } from '@generated/proto/common';
+import { AreaType, Class, ConsumesSpec, MobType, PseudoStat, Race, Stat, Target, WeaponSkill } from '@generated/proto/common';
+import type { Consumable } from '@generated/proto/db';
 import { DatabaseFilters, IconData } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { translateWeaponSkill } from '@i18n/localization';
@@ -12,7 +13,7 @@ import { Database } from '@sim/proto/database';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import { createSimStore, type EncounterSlice, patchSlice, PLAYER_FIELDS, type PlayerSlice, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
-import { CRIT_CAP_INFO, VERSUS_AREA_TYPES, VERSUS_BONUSES, VERSUS_TARGETS } from '@testing/storybook/fixtures/character-stats';
+import { CRIT_CAP_INFO, VERSUS_AREA_TYPES, VERSUS_BONUSES, VERSUS_TARGETS, VERSUS_ZONES } from '@testing/storybook/fixtures/character-stats';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -28,16 +29,30 @@ const DISPLAY_STATS = [
 	UnitStat.fromPseudoStat(PseudoStat.PseudoStatMeleeCritPercent),
 ];
 
+// The Spirit row every spec's sheet shows beside its display stats, in the attributes group ahead of them.
+const SPIRIT = UnitStat.fromStat(Stat.StatSpirit);
+const SHEET_STATS = [SPIRIT, ...DISPLAY_STATS];
+
 interface SheetSetup {
 	displayStats: Array<UnitStat>;
 	displayWeaponSkillGroups?: Array<WeaponSkillGroup>;
 	currentStats: object;
 	inFrontOfTarget?: boolean;
 	encounter?: Partial<EncounterSlice>;
+	/** The chosen consumables, which the database stub serves. */
+	consumables?: ReadonlyArray<Consumable>;
 	player: Record<string, unknown>;
 }
 
-const renderSheet = ({ displayStats, displayWeaponSkillGroups, currentStats, inFrontOfTarget = false, encounter = {}, player }: SheetSetup) => {
+const renderSheet = ({
+	displayStats,
+	displayWeaponSkillGroups,
+	currentStats,
+	inFrontOfTarget = false,
+	encounter = {},
+	consumables = [],
+	player,
+}: SheetSetup) => {
 	const store = createSimStore();
 	patchSlice(store, 'encounter', encounter);
 	seedKeyed(store, 'players', KEY, {
@@ -48,6 +63,7 @@ const renderSheet = ({ displayStats, displayWeaponSkillGroups, currentStats, inF
 		inFrontOfTarget,
 		weaponSkills: [],
 		currentStats: PlayerStats.create(currentStats),
+		consumables: ConsumesSpec.create({ extraIds: consumables.map(consumable => consumable.id) }),
 		v: zeroVersions(PLAYER_FIELDS),
 	} as unknown as PlayerSlice);
 
@@ -65,6 +81,10 @@ const renderSheet = ({ displayStats, displayWeaponSkillGroups, currentStats, inF
 		},
 		sim: {
 			store,
+			db: {
+				getConsumable: (itemId: number) => consumables.find(consumable => consumable.id === itemId),
+				getZone: (zoneId: number) => ({ id: zoneId, ...VERSUS_ZONES.zoneOf(zoneId) }),
+			},
 			getFilters: () => DatabaseFilters.clone(store.getState().sim.filters),
 			setFilters: (filters: DatabaseFilters) => patchSlice(store, 'sim', { filters: DatabaseFilters.clone(filters) }),
 		},
@@ -156,10 +176,20 @@ describe('CharacterStats stat filter', () => {
 		window.localStorage.clear();
 	});
 
-	it('shows the spec display stats and the crit cap while the filter is unset', () => {
+	it('shows Spirit, the spec display stats and the crit cap while the filter is unset', () => {
 		renderStats(true);
 
-		expect(rowLabels()).toEqual([...DISPLAY_STATS.map(stat => stat.getShortName(Class.ClassWarrior)), i18n.t('sidebar.character_stats.melee_crit_cap')]);
+		expect(rowLabels()).toEqual([...SHEET_STATS.map(stat => stat.getShortName(Class.ClassWarrior)), i18n.t('sidebar.character_stats.melee_crit_cap')]);
+	});
+
+	it('shows one Spirit row for a spec whose display stats already hold Spirit', () => {
+		renderSheet({
+			displayStats: [SPIRIT, ...DISPLAY_STATS],
+			currentStats: statsWhen(true),
+			player: { getPlayerSpec: () => ({ isTankSpec: false, isMeleeDpsSpec: false }) },
+		});
+
+		expect(rowLabels().filter(label => label === SPIRIT.getShortName(Class.ClassWarrior))).toHaveLength(1);
 	});
 
 	it('drops the row of a stat hidden in the filter', async () => {
@@ -168,6 +198,7 @@ describe('CharacterStats stat filter', () => {
 		await toggleStats(DISPLAY_STATS[0]);
 
 		expect(rowLabels()).toEqual([
+			SPIRIT.getShortName(Class.ClassWarrior),
 			...DISPLAY_STATS.slice(1).map(stat => stat.getShortName(Class.ClassWarrior)),
 			i18n.t('sidebar.character_stats.melee_crit_cap'),
 		]);
@@ -287,7 +318,7 @@ describe('CharacterStats loading state', () => {
 	it('shows a skeleton in every row, crit cap included, while the stats are still loading', () => {
 		const { view, rows } = renderStats(false);
 
-		expect(rows.length).toBe(DISPLAY_STATS.length + 1);
+		expect(rows.length).toBe(SHEET_STATS.length + 1);
 		expect(view.container.querySelector('table')!.getAttribute('aria-busy')).toBe('true');
 		for (const row of rows) expect(row.querySelector('.ui-character-stats-value > .ui-skeleton')).not.toBeNull();
 		expect(view.container.querySelectorAll('[data-testid="stat-value-link"]').length).toBe(0);
@@ -297,7 +328,7 @@ describe('CharacterStats loading state', () => {
 	it('replaces every skeleton with its value once the stats arrive', () => {
 		const { view, rows } = renderStats(true);
 
-		expect(rows.length).toBe(DISPLAY_STATS.length + 1);
+		expect(rows.length).toBe(SHEET_STATS.length + 1);
 		expect(view.container.querySelector('table')!.hasAttribute('aria-busy')).toBe(false);
 		expect(view.container.querySelectorAll('.ui-skeleton').length).toBe(0);
 		expect(view.container.querySelectorAll('[data-testid="stat-value-link"]').length).toBe(rows.length);
@@ -307,7 +338,7 @@ describe('CharacterStats loading state', () => {
 	it('leaves the crit cap row out while the sim sends no melee crit cap', () => {
 		const { rows } = renderStats(true, { getMeleeCritCapInfo: () => undefined });
 
-		expect(rows.length).toBe(DISPLAY_STATS.length);
+		expect(rows.length).toBe(SHEET_STATS.length);
 		const labels = rows.map(row => row.querySelector('.ui-character-stats-label')!.textContent);
 		expect(labels).not.toContain(i18n.t('sidebar.character_stats.melee_crit_cap'));
 	});
@@ -374,7 +405,8 @@ const renderMeleeHitRow = (dualWielding: boolean, stats = MELEE_HIT_STATS) => {
 			isDualWielding: () => dualWielding,
 		},
 	});
-	return { meleeHitRow: rows[0] };
+	const meleeHitLabel = MELEE_HIT_DISPLAY_STATS[0].getShortName(Class.ClassWarrior);
+	return { meleeHitRow: rows.find(row => row.firstElementChild!.textContent === meleeHitLabel)! };
 };
 
 const MAIN_HAND_LABEL = i18n.t('slots.main_hand', { ns: 'character' });
@@ -410,11 +442,12 @@ describe('CharacterStats combined melee hand rows', () => {
 	});
 });
 
-const renderVersus = (currentStats: object, encounter: Partial<EncounterSlice> = {}) =>
+const renderVersus = (currentStats: object, encounter: Partial<EncounterSlice> = {}, consumables: ReadonlyArray<Consumable> = []) =>
 	renderSheet({
 		displayStats: DISPLAY_STATS,
 		currentStats,
 		encounter,
+		consumables,
 		player: { getPlayerSpec: () => ({ isTankSpec: false, isMeleeDpsSpec: false }) },
 	}).view;
 
@@ -457,6 +490,7 @@ const SOURCE_NAMES: Record<number, string> = {
 	13957: 'Gargoyle Slashers',
 	1293674: 'Enraging Light',
 	1324298: "Krol'dok Resolve",
+	274274: 'Flask of Natural Aggression',
 };
 
 describe('CharacterStats bonuses against a kind of target', () => {
@@ -595,6 +629,30 @@ describe('CharacterStats bonuses against a kind of target', () => {
 		expect(await openVersusGroups(view)).toEqual([]);
 		openInactive(view, '1 inactive bonus');
 		expect(versusGroups(view)).toEqual([{ ...areaGroup, chip: 'Not in area', state: 'off', lines: forestStats }]);
+	});
+
+	it("lists a chosen consumable's zone stats under each zone it names, on in the encounter's zone and off in the others", async () => {
+		const view = renderVersus({ finalStats: new Stats().toProto() }, { zoneId: 16597 }, VERSUS_ZONES.consumables);
+
+		await openVersusGroups(view);
+		openInactive(view, '2 inactive bonuses');
+		const flask = [['Flask of Natural Aggression', '+2% Crit']];
+		await waitFor(() =>
+			expect(versusGroups(view)).toEqual([
+				{ label: 'Hyjal Summit', chip: 'Active', state: 'on', lines: flask },
+				{ label: 'Mount Hyjal', chip: 'Not set', state: 'off', lines: flask },
+				{ label: 'The Barrow Deeps', chip: 'Not set', state: 'off', lines: flask },
+			]),
+		);
+	});
+
+	it('lists no group for an area inside a named zone, and marks that zone on while the encounter is in the area', async () => {
+		const view = renderVersus({ finalStats: new Stats().toProto() }, { zoneId: 17185 }, VERSUS_ZONES.consumables);
+
+		await openVersusGroups(view);
+		await waitFor(() => expect(versusGroups(view).map(({ label, state }) => [label, state])).toEqual([['The Barrow Deeps', 'on']]));
+		openInactive(view, '2 inactive bonuses');
+		expect(versusGroups(view).map(({ label }) => label)).toEqual(['The Barrow Deeps', 'Mount Hyjal', 'Hyjal Summit']);
 	});
 
 	it('leaves the group out while the sim reports no bonus against any kind of target', () => {

@@ -116,6 +116,7 @@ func RegisterAllStatConsumables() {
 		12216,  // Spiced Chili Crab
 		12218,  // Monster Omelet
 		12224,  // Crispy Bat Wing
+		12450,  // Juju Flurry
 		12451,  // Juju Power
 		12460,  // Juju Might
 		12820,  // Winterfall Firewater
@@ -151,10 +152,7 @@ func RegisterAllStatConsumables() {
 		18269,  // Gordok Green Grog
 		18284,  // Kreeg's Stout Beatdown
 		19318,  // Bottled Alterac Spring Water
-		20004,  // Major Troll's Blood Elixir
-		20007,  // Mageblood Elixir
 		20074,  // Heavy Crocolisk Stew
-		20079,  // Spirit of Zanza
 		20452,  // Smoked Desert Dumplings
 		20709,  // Rumsey Rum Light
 		21023,  // Dirge's Kickin' Chimaerok Chops

@@ -107,8 +107,16 @@ func warlockPlayer(name string, talents string, options *proto.WarlockOptions) *
 }
 
 func stepFor(sim *core.Simulation, d time.Duration) {
-	for end := sim.CurrentTime + d; sim.CurrentTime < end && !sim.Step(); {
+	end := sim.CurrentTime + d
+	sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
+	for sim.CurrentTime < end && !sim.Step() {
 	}
+}
+
+// Steps to the moment the targets cross 35% health, at least one millisecond on.
+func stepToExecute35(sim *core.Simulation) {
+	at := time.Duration((1 - sim.Encounter.ExecuteProportion_35) * float64(sim.Duration))
+	stepFor(sim, max(at-sim.CurrentTime, time.Millisecond))
 }
 
 // Soul Fire takes the Soul Shard its spell states, and none while Decimation's buff (440873) is up.
@@ -165,6 +173,40 @@ func TestDemonCritIsTheWarlocksSpellCrit(t *testing.T) {
 	warlock.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: 5})
 	stepFor(sim, core.PetUpdateInterval)
 	check("a pet update after +5% spell crit")
+}
+
+// A troll warlock's Berserking reaches the demon's swing or cast at the next pet update, a resummon included.
+func TestDemonTakesTheWarlocksBerserking(t *testing.T) {
+	for _, summon := range []proto.WarlockOptions_Summon{proto.WarlockOptions_Succubus, proto.WarlockOptions_Imp} {
+		player := warlockPlayer("Warlock", "", &proto.WarlockOptions{Summon: summon})
+		player.Race = proto.Race_RaceTroll
+		sim := newWarlockRaidSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
+		warlock := sim.Raid.Parties[0].Players[0].(*Warlock)
+		demon := warlock.ActivePet
+		speeds := func() (float64, float64) {
+			if summon == proto.WarlockOptions_Imp {
+				return 1 / demon.CastSpeed, 1 / warlock.CastSpeed
+			}
+			return 1 / float64(demon.AutoAttacks.MainhandSwingSpeed()), warlock.TotalMeleeHasteMultiplier()
+		}
+		demonBefore, warlockBefore := speeds()
+		check := func(when string) {
+			demonNow, warlockNow := speeds()
+			if got, want := demonNow/demonBefore, warlockNow/warlockBefore; math.Abs(got-want) > 1e-9 {
+				t.Errorf("%v %s: demon speed x%.4f, warlock x%.4f", summon, when, got, want)
+			}
+		}
+
+		berserking := warlock.GetAura("Berserking")
+		berserking.Activate(sim)
+		stepFor(sim, core.PetUpdateInterval)
+		check("under Berserking")
+		// A resummon before the next pet update takes the change once.
+		berserking.Deactivate(sim)
+		warlock.summonDemon(sim, demon)
+		stepFor(sim, core.PetUpdateInterval)
+		check("after Berserking and a resummon")
+	}
 }
 
 // A demon takes the warlock's spell hit whole as spell hit, and 8/17 of it as melee hit.
@@ -230,8 +272,7 @@ func TestDecimationGrantedOnLandedCast(t *testing.T) {
 	encounter.Duration = 3600
 	encounter.ExecuteProportion_35 = 1
 	sim, warlock := newWarlockSim("-000000000002", &proto.WarlockOptions{}, encounter)
-	for !sim.Encounter.AllTargetUnits[0].IsExecutePhase35() && !sim.Step() {
-	}
+	stepToExecute35(sim)
 	warlock.DistanceFromTarget = 30
 	target := sim.Encounter.AllTargetUnits[0]
 	decimation := warlock.GetAuraByID(core.ActionID{SpellID: 440873})
@@ -723,10 +764,8 @@ func TestDecimationBonusAtAnyHealthBuffBelow35(t *testing.T) {
 	if buffFromLandedCast() {
 		t.Errorf("a Searing Pain that landed on a target above 35%% granted Decimation's buff")
 	}
-	for !target.IsExecutePhase35() && !sim.Step() {
-	}
-	for !plainTarget.IsExecutePhase35() && !plainSim.Step() {
-	}
+	stepToExecute35(sim)
+	stepToExecute35(plainSim)
 	checkBonus("below 35%")
 	if !buffFromLandedCast() {
 		t.Errorf("a Searing Pain that landed on a target below 35%% granted no Decimation buff")

@@ -170,7 +170,8 @@ func applyRaceEffects(agent Agent) {
 		// Regeneration 20555: "Health regeneration rate increased by 20%. In addition, 20% of total Health regeneration
 		// will continue during combat." The game files' values, typed in here. The logs read 0.20 of the Troll's own
 		// out-of-combat tick in combat (EV-0158).
-		character.healthBar.regenerateSpiritInCombat(character.Class, 0.2*1.2)
+		character.PseudoStats.HealthRegenInCombatShare += 0.2
+		character.PseudoStats.HealthRegenMultiplier *= 1.2
 
 		actionID := ActionID{SpellID: 20554}
 
@@ -207,12 +208,15 @@ func applyRaceEffects(agent Agent) {
 	case proto.Race_RaceHighOrderSkyborne:
 		applySkyborneSharedRacials(character)
 
-		// The sim tracks no health regeneration, so Energized raises mana regeneration only. Innervate
-		// takes its place: Read Leyline cannot be cast under it, and an Innervate that lands ends Energized.
+		// Energized raises mana and health regen. Its health part scales only the Spirit regen that goes on in
+		// combat, which a Skyborne has only under an effect such as Eluvi'tor's Shen'dorei Spirit.
+		// Innervate takes its place: Read Leyline cannot be cast under it, and an Innervate that lands ends Energized.
 		energizedAura := registerSkyborneCasts(character, 1259705, time.Millisecond*500, Aura{Label: "Energized", ActionID: ActionID{SpellID: 1270842}}, 1.5, 2, func(sim *Simulation, multiplier float64) {
 			if character.HasManaBar() {
 				character.MultiplyManaRegenSpeed(sim, multiplier)
 			}
+			character.PseudoStats.HealthRegenMultiplier *= multiplier
+			character.WakeHealthRegen(sim)
 		}, func(_ *Simulation, _ *Unit) bool {
 			return !character.HasActiveAuraWithTag(innervateTag)
 		})
@@ -424,15 +428,34 @@ func applyEureka(character *Character) {
 	})
 }
 
-// The drain takes no downrank scaling from a low-level trigger and no Shadow modifiers. Its amount (5%
-// of max health), chance and 15 s cooldown are the game files' values, typed in here. The logs agree with
-// the cooldown (EV-0022).
+type TouchOfTheGrave struct {
+	ProcChance  float64
+	ICD         time.Duration
+	HealthShare float64 // The drain's share of the undead's max health.
+	HealShare   float64 // The heal's share of the damage the drain dealt.
+}
+
+var touchOfTheGrave func(auraID int32) TouchOfTheGrave
+
+// The rows sit in the spell store, which imports core, so sim/core/buffs registers their reader from
+// its init.
+func RegisterTouchOfTheGrave(read func(auraID int32) TouchOfTheGrave) {
+	touchOfTheGrave = read
+}
+
+// The drain takes no downrank scaling from a low-level trigger and no Shadow modifiers. Cooldown
+// check in EV-0022.
 func applyTouchOfTheGrave(character *Character) {
-	auraID, procChance := int32(1260201), 0.3
+	auraID := int32(1260201)
 	switch character.Class {
 	case proto.Class_ClassWarrior, proto.Class_ClassPaladin, proto.Class_ClassRogue:
-		auraID, procChance = 1260189, 0.2
+		auraID = 1260189
 	}
+
+	if touchOfTheGrave == nil {
+		panic(`no Touch of the Grave rows are registered: import _ "github.com/wowsims/forever/sim/core/buffs"`)
+	}
+	rows := touchOfTheGrave(auraID)
 
 	config := SpellConfig{
 		ActionID:    ActionID{SpellID: 1260198},
@@ -446,8 +469,8 @@ func applyTouchOfTheGrave(character *Character) {
 	}
 	heal := character.RegisterLeechHeal(config)
 	config.ApplyEffects = func(sim *Simulation, target *Unit, spell *Spell) {
-		result := spell.CalcAndDealDamage(sim, target, 0.05*spell.Unit.MaxHealth(), spell.OutcomeMagicHit)
-		heal(sim, result.Damage)
+		result := spell.CalcAndDealDamage(sim, target, rows.HealthShare*spell.Unit.MaxHealth(), spell.OutcomeMagicHit)
+		heal(sim, rows.HealShare*result.Damage)
 	}
 	drain := character.RegisterSpell(config)
 
@@ -457,8 +480,8 @@ func applyTouchOfTheGrave(character *Character) {
 		Callback:   CallbackOnSpellHitDealt,
 		ProcMask:   ProcMaskMelee | ProcMaskRanged | ProcMaskSpellDamage,
 		Outcome:    OutcomeLanded,
-		ProcChance: procChance,
-		ICD:        time.Second * 15,
+		ProcChance: rows.ProcChance,
+		ICD:        rows.ICD,
 
 		RequireDamageComponent: true,
 

@@ -15,7 +15,7 @@ import {
 	WeaponType,
 } from '@generated/proto/common';
 import { ResourceType } from '@generated/proto/spell';
-import { RaidFilterOption, SourceFilterOption } from '@generated/proto/ui';
+import { SourceFilterOption } from '@generated/proto/ui';
 import { BulkSimItemSlot } from '@sim/bulk/utils';
 import { LaunchStatus } from '@sim/constants/other';
 import { PresetConfigurationCategory } from '@sim/constants/preset_categories';
@@ -36,7 +36,6 @@ import {
 	getPresetConfigurationCategoryI18nKey,
 	getProfessionI18nKey,
 	getRaceI18nKey,
-	getRaidFilterI18nKey,
 	getRangedWeaponTypeI18nKey,
 	getSlotNameI18nKey,
 	getSourceFilterI18nKey,
@@ -139,12 +138,6 @@ export const translateSourceFilter = (source: SourceFilterOption): string => {
 export const translateItemQuality = (quality: ItemQuality): string => {
 	return i18n.t(`common.item_qualities.${getItemQualityI18nKey(quality)}`, {
 		defaultValue: ItemQuality[quality],
-	});
-};
-
-export const translateRaidFilter = (raid: RaidFilterOption): string => {
-	return i18n.t(`common.raids.${getRaidFilterI18nKey(raid)}`, {
-		defaultValue: RaidFilterOption[raid],
 	});
 };
 

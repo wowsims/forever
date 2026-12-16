@@ -49,6 +49,9 @@ message UIZone {
 	Expansion expansion = 3;
 	// Every kind of area the zone counts as.
 	repeated AreaType area_types = 4;
+	InstanceType instance_type = 5;
+	// The zone this area lies in, by AreaTable id, when db.json lists that zone; 0 for none.
+	int32 parent_zone_id = 6;
 }
 message UINPC {
 	int32 id = 1;
@@ -101,8 +104,8 @@ message UIItem {
 	ItemQuality quality = 17;
 	double quality_modifier = 33; // Negative for caster weapons; used by Seal of Righteousness proc among others.
 	bool unique = 18;
-	// How many of that item can be equipped at once.
-	int32 limit_category = 32;
+	int32 limit_category = 32; // Items sharing a category count toward one equip limit.
+	int32 limit_quantity = 41; // How many items of limit_category may be worn at once, or 0 when the item has no category.
 	string name_description = 19;
 
 	// Classes that are allowed to use the item. Empty indicates no special class restrictions.
@@ -127,7 +130,7 @@ message UIItem {
 	map<int32, ScalingItemProperties> scaling_options = 29; // keys are the other ilvl variants that this item could potentially have
 	repeated ItemEffect item_effects = 30;
 	SpellSchool spell_school = 35; // The weapon's damage school; unset means physical.
-	// The terrain areas, mob types and creature groups the item's effects name: a stat bonus, proc or on-use that
+	// The areas, mob types and creature groups the item's effects name: a stat bonus, proc or on-use that
 	// only counts there or against them, or is stronger there. The gear picker filters by them.
 	repeated AreaType area_types = 37;
 	repeated MobType mob_types = 38;
@@ -143,6 +146,15 @@ enum Expansion {
 	ExpansionCata = 4;
 	ExpansionMop = 5;
 	ExpansionForever = 6;
+}
+
+// The kind of map a zone is on, as the game files' Map.InstanceType numbers it.
+enum InstanceType {
+	InstanceTypeNone = 0;
+	InstanceTypeDungeon = 1;
+	InstanceTypeRaid = 2;
+	InstanceTypeBattleground = 3;
+	InstanceTypeArena = 4;
 }
 
 enum DungeonDifficulty {
@@ -287,6 +299,7 @@ enum SourceFilterOption {
 	SourceSoldBy = 6;
 }
 
+// The raids a gear filter list saved before hidden_raid_zone_ids names.
 enum RaidFilterOption {
 	RaidUnknown = 0;
 	reserved 1 to 9;
@@ -320,7 +333,7 @@ message StatFilters {
 	StatSelection consumables = 5;
 }
 
-// NextIndex: 36
+// NextIndex: 37
 message DatabaseFilters {
 	repeated ArmorType armor_types = 1;
 	repeated WeaponType weapon_types = 2;
@@ -328,7 +341,10 @@ message DatabaseFilters {
 	repeated SourceFilterOption sources = 17;
 	// Hides world drops and open-world NPC drops. A bool and not a SourceFilterOption, so a saved partial sources list leaves them shown.
 	bool hide_world_drops = 28;
+	// Read only to carry a list saved before hidden_raid_zone_ids into it; never written.
 	repeated RaidFilterOption raids = 18;
+	// The raid zones whose drops the item list hides; empty hides none, so a new raid shows ticked.
+	repeated int32 hidden_raid_zone_ids = 36;
 	FactionFilter faction_filter = 19;
 	int32 min_ilvl = 20;
 	int32 max_ilvl = 21;
@@ -452,6 +468,7 @@ message SavedStatWeightSettings {
 	int32 iterations = 5; // The iterations mode's count; 0 runs the global sim iteration count.
 	double target_ci = 6; // The 90% ± of each EP to reach.
 	int32 max_iteration_multiplier = 7; // Caps a stat's iterations, both sides together, at this many thousand; 0 means no cap.
+	int32 default_exclusions_version = 8; // The default exclusions these settings hold. Settings saved under an older version gain the new ones on load.
 }
 
 enum StatSweepMetric {
