@@ -8,7 +8,7 @@
   builds section has the uses on each. The reports are other players', so the hotfix each ran is not recorded. The
   raidbots DBCache of 1.60.1.71427 read on 2026-12-16 holds no hotfix record of 11350, 11351 or item 8956's rows.
 - Date: 2026-11-11 to 2026-12-16
-- Pull request: not recorded
+- Pull request: #1642
 
 ## Method
 
