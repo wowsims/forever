@@ -333,10 +333,9 @@ func init() {
 	// Increases healing done by up to 44 and damage done by up to 15 for all magical spells and effects.
 	// When you have not moved for 5 sec, this effect is doubled.
 	//
-	// The item's stats carry the first half. The doubled half is a second copy of 1309241's two
-	// bonuses, up from the reset since the player stands still before the pull. A walk, prepull ones
-	// included, takes it off until the third effect's 5 sec have passed without one. The game checks
-	// once every 1 sec, and the sim brings it back at the 5 sec mark.
+	// The item's stats carry the single bonus. The doubled half is up from the reset, since the player
+	// stands still before the pull. A walk, prepull ones included, takes it off until the third effect's
+	// time has passed without one. The game checks once every 1 sec, and the sim brings it back at the mark.
 	core.NewItemEffect(278970, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1309241)
@@ -368,9 +367,7 @@ func init() {
 				DoAt: doAt,
 				OnAction: func(sim *core.Simulation) {
 					gather = nil
-					if equip.IsActive() && !character.Moving {
-						doubled.Activate(sim)
-					}
+					doubled.Activate(sim)
 				},
 			})
 			sim.AddPendingAction(gather)
