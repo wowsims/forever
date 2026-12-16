@@ -57,7 +57,7 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 
 	defaults: {
 		// Default equipped gear.
-		gear: Presets.PreBiSFuryGear.gear,
+		gear: Presets.BiSFuryGear.gear,
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: Presets.PreBiSFuryEpWeights.epWeights,
 		statCaps: (() => {
@@ -77,7 +77,7 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 		simpleRotation: Presets.SIMPLE_ROTATION,
 		other: Presets.OtherDefaults,
 		// Default consumes settings.
-		consumables: Presets.DefaultConsumables,
+		consumables: Presets.BiSFuryConsumables,
 		// Default talents.
 		talents: Presets.FuryTalents.data,
 		// Default spec-specific settings.
