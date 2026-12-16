@@ -2745,7 +2745,28 @@
 						"attack_power": {
 							"type": "string"
 						},
-						"attack_power_tooltip": {
+						"attack_power_shout": {
+							"type": "string"
+						},
+						"stronger_applies": {
+							"type": "string"
+						},
+						"strength": {
+							"type": "string"
+						},
+						"intellect": {
+							"type": "string"
+						},
+						"spirit": {
+							"type": "string"
+						},
+						"stats_percent": {
+							"type": "string"
+						},
+						"mana_regen": {
+							"type": "string"
+						},
+						"stats_armor": {
 							"type": "string"
 						},
 						"attack_speed": {
@@ -2787,7 +2808,14 @@
 						"misc",
 						"stats",
 						"attack_power",
-						"attack_power_tooltip",
+						"attack_power_shout",
+						"stronger_applies",
+						"strength",
+						"intellect",
+						"spirit",
+						"stats_percent",
+						"mana_regen",
+						"stats_armor",
 						"attack_speed",
 						"spell_power",
 						"spell_haste",
