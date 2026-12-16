@@ -2,6 +2,7 @@ package shared
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
@@ -41,5 +42,17 @@ func OnlyAgainst(targets core.VersusTargets) spelldata.ProcOpt {
 		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
 			return targets.Matches(result.Target) && (condition == nil || condition(sim, spell, result))
 		}
+	}
+}
+
+// The time an equip spell adds to a dot on a target: its first effect's, and its second's on top against the mob type.
+func ExtensionVersus(character *core.Character, itemID int32, row *spelldata.Spell, mobType proto.MobType) func(*core.Unit) time.Duration {
+	base, extra := row.EffectN(1).TimeValue(), row.EffectN(2).TimeValue()
+	versus := character.RegisterVersus(core.ActionID{ItemID: itemID}, proto.VersusEffectKind_VersusEffectKindEffect, core.VersusBonus{
+		VersusTargets: core.VersusTargets{MobTypes: []proto.MobType{mobType}},
+		Multiplier:    float64(base+extra) / float64(base),
+	})
+	return func(target *core.Unit) time.Duration {
+		return time.Duration(float64(base) * versus.Against(target))
 	}
 }

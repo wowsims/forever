@@ -1,8 +1,6 @@
 package shaman
 
 import (
-	"time"
-
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -136,20 +134,16 @@ func init() {
 	// Fire Nova damage extends the duration of your Flame Shock on the target by 1 sec. Against Beasts,
 	// this duration is extended by an additional 2 sec.
 	//
-	// TODO: Ingame test needed -- whether the extension has a cap. The tooltip states none.
+	// The Flame Shock has at most its own duration left after a hit, without what Call of Flame adds (EV-0306).
 	core.NewItemEffect(278963, func(agent core.Agent) {
 		shaman := agent.(ShamanAgent).GetShaman()
 		row := spelldata.MustFind(1308939)
-		base, extra := row.EffectN(1).TimeValue(), row.EffectN(2).TimeValue()
-		beasts := shaman.RegisterVersus(core.ActionID{ItemID: 278963}, proto.VersusEffectKind_VersusEffectKindEffect, core.VersusBonus{
-			VersusTargets: core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeBeast}},
-			Multiplier:    float64(base+extra) / float64(base),
-		})
+		extension := shared.ExtensionVersus(&shaman.Character, 278963, row, proto.MobType_MobTypeBeast)
 
-		trigger := spelldata.ProcTrigger(&shaman.Character, row, func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			extension := time.Duration(float64(base) * beasts.Against(result.Target))
+		trigger := spelldata.ProcTrigger(&shaman.Character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			longer := extension(result.Target)
 			for _, flameShock := range shaman.FlameShock {
-				flameShock.Dot(result.Target).ExtendExpiry(extension)
+				flameShock.Dot(result.Target).ExtendExpiry(sim, longer, spellData.FlameShock.ByID(flameShock.SpellID).Duration())
 			}
 		})
 		trigger.Callback = core.CallbackOnSpellHitDealt

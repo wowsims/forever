@@ -1362,6 +1362,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-IdolofPrimalAttraction-278969"
+ value: {
+  dps: 499.30294
+  tps: 1746.44944
+  dtps: 273.37427
+  hps: 152.01023
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-IdolofSwiftness-279250"
  value: {
   dps: 499.30294
