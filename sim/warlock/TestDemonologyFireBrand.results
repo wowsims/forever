@@ -462,10 +462,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-DemonheartRaiment"
  value: {
-  dps: 1018.37617
-  tps: 806.65476
-  dtps: 8.90126
-  hps: 2.02781
+  dps: 1023.19525
+  tps: 810.44649
+  dtps: 8.78899
+  hps: 1.92783
  }
 }
 dps_results: {
@@ -885,10 +885,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-FieldMarshal'sThreads"
  value: {
-  dps: 951.31242
-  tps: 759.45677
-  dtps: 8.36067
-  hps: 1.01242
+  dps: 954.20922
+  tps: 761.73499
+  dtps: 8.40439
+  hps: 0.70948
  }
 }
 dps_results: {
@@ -1947,10 +1947,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-Warlord'sThreads"
  value: {
-  dps: 951.31242
-  tps: 759.45677
-  dtps: 8.36067
-  hps: 1.01242
+  dps: 956.34128
+  tps: 762.70868
+  dtps: 8.35924
+  hps: 0.91218
  }
 }
 dps_results: {

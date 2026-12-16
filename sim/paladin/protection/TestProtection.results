@@ -1074,19 +1074,19 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-FieldMarshal'sAegis"
  value: {
-  dps: 349.2496
-  tps: 1127.58647
-  dtps: 347.12044
-  hps: 36.30089
+  dps: 349.45608
+  tps: 1128.19001
+  dtps: 341.86163
+  hps: 36.51089
  }
 }
 dps_results: {
  key: "TestProtection-AllItems-FieldMarshal'sVindication"
  value: {
-  dps: 373.82197
-  tps: 1190.74744
-  dtps: 345.84656
-  hps: 36.27089
+  dps: 375.22203
+  tps: 1194.39864
+  dtps: 340.49649
+  hps: 36.48089
  }
 }
 dps_results: {
@@ -1551,27 +1551,27 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-JusticeArmor"
  value: {
-  dps: 357.19846
-  tps: 1149.85922
-  dtps: 338.83844
-  hps: 33.39089
+  dps: 357.44835
+  tps: 1150.74187
+  dtps: 338.36889
+  hps: 33.42089
  }
 }
 dps_results: {
  key: "TestProtection-AllItems-JusticeBattlegear"
  value: {
-  dps: 402.83805
-  tps: 1273.65071
-  dtps: 335.3915
-  hps: 35.75007
+  dps: 403.27054
+  tps: 1274.93437
+  dtps: 334.92329
+  hps: 35.78236
  }
 }
 dps_results: {
  key: "TestProtection-AllItems-JusticeBattleplate"
  value: {
-  dps: 371.2614
-  tps: 1200.00525
-  dtps: 297.78781
+  dps: 371.48729
+  tps: 1200.80541
+  dtps: 297.36421
   hps: 36.93785
  }
 }
@@ -1974,28 +1974,28 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-PremierChampion'sLamellarGloves-274250"
  value: {
-  dps: 369.9655
-  tps: 1188.0421
-  dtps: 341.45191
-  hps: 34.11758
+  dps: 370.01416
+  tps: 1188.17957
+  dtps: 340.88119
+  hps: 34.17842
  }
 }
 dps_results: {
  key: "TestProtection-AllItems-PremierGrandMarshal'sAegis-272838"
  value: {
-  dps: 368.8351
-  tps: 1189.75463
-  dtps: 337.01246
-  hps: 34.18261
+  dps: 369.08873
+  tps: 1190.28353
+  dtps: 333.35709
+  hps: 34.12094
  }
 }
 dps_results: {
  key: "TestProtection-AllItems-PremierHighWarlord'sShieldWall-272591"
  value: {
-  dps: 368.17948
-  tps: 1186.2636
-  dtps: 337.13242
-  hps: 33.96203
+  dps: 368.43385
+  tps: 1186.79374
+  dtps: 333.4735
+  hps: 33.90119
  }
 }
 dps_results: {
@@ -2010,10 +2010,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-PremierLieutenantCommander'sLuminousGloves-273329"
  value: {
-  dps: 369.9655
-  tps: 1188.0421
-  dtps: 341.45191
-  hps: 34.11758
+  dps: 370.01416
+  tps: 1188.17957
+  dtps: 340.88119
+  hps: 34.17842
  }
 }
 dps_results: {
@@ -2901,19 +2901,19 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Warlord'sAegis"
  value: {
-  dps: 349.2496
-  tps: 1127.58647
-  dtps: 347.12044
-  hps: 36.30089
+  dps: 349.45608
+  tps: 1128.19001
+  dtps: 341.86163
+  hps: 36.51089
  }
 }
 dps_results: {
  key: "TestProtection-AllItems-Warlord'sVindication"
  value: {
-  dps: 373.82197
-  tps: 1190.74744
-  dtps: 345.84656
-  hps: 36.27089
+  dps: 375.22203
+  tps: 1194.39864
+  dtps: 340.49649
+  hps: 36.48089
  }
 }
 dps_results: {
