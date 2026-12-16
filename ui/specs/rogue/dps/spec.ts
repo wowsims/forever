@@ -187,11 +187,17 @@ export default defineSpec<Spec.SpecRogue>({
 		],
 		builds: [
 			Presets.PRESET_BUILD_MUTILATE_ASN,
+			Presets.PRESET_BUILD_MUTILATE_ASN_BIS,
 			Presets.PRESET_BUILD_COM_VEN,
+			Presets.PRESET_BUILD_COM_VEN_BIS,
 			Presets.PRESET_BUILD_COMBAT_SS,
+			Presets.PRESET_BUILD_COMBAT_SS_BIS,
 			Presets.PRESET_BUILD_COMBAT_BS,
+			Presets.PRESET_BUILD_COMBAT_BS_BIS,
 			Presets.PRESET_BUILD_SUB_HEMO,
+			Presets.PRESET_BUILD_SUB_HEMO_BIS,
 			Presets.PRESET_BUILD_HEMO_SF,
+			Presets.PRESET_BUILD_HEMO_SF_BIS,
 		],
 	},
 

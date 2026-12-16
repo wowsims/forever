@@ -211,50 +211,104 @@ const DP_MH_Settings = {
 	consumables: FlippedPoisons,
 };
 
-export const PRESET_BUILD_MUTILATE_ASN = PresetUtils.makePresetBuild('Asn Muti', {
+export const PRESET_BUILD_MUTILATE_ASN = PresetUtils.makePresetBuild('Pre-raid', {
+	group: 'Mutilate',
 	talents: TALENTS_MUTILATE_ASN,
 	rotation: SIMPLE_ROTATION,
 	gear: MUTI_GEAR,
 	settings: IP_MH_Settings,
 	epWeights: EP_PRESET_ASSASSINATION,
 });
+export const PRESET_BUILD_MUTILATE_ASN_BIS = PresetUtils.makePresetBuild('BiS', {
+	group: 'Mutilate',
+	talents: TALENTS_MUTILATE_ASN,
+	rotation: SIMPLE_ROTATION,
+	gear: MUTI_BIS_GEAR,
+	settings: IP_MH_Settings,
+	epWeights: EP_PRESET_ASSASSINATION,
+});
 
-export const PRESET_BUILD_COMBAT_SS = PresetUtils.makePresetBuild('Combat SS', {
+export const PRESET_BUILD_COMBAT_SS = PresetUtils.makePresetBuild('Pre-raid', {
+	group: 'Combat Sinister Strike',
 	talents: TALENTS_COMBAT_SS,
 	rotation: SIMPLE_ROTATION,
 	gear: SINISTER_GEAR,
 	settings: DP_MH_Settings,
 	epWeights: EP_PRESET_COMBAT_SINISTER,
 });
+export const PRESET_BUILD_COMBAT_SS_BIS = PresetUtils.makePresetBuild('BiS', {
+	group: 'Combat Sinister Strike',
+	talents: TALENTS_COMBAT_SS,
+	rotation: SIMPLE_ROTATION,
+	gear: SINISTER_BIS_GEAR,
+	settings: DP_MH_Settings,
+	epWeights: EP_PRESET_COMBAT_SINISTER,
+});
 
-export const PRESET_BUILD_COMBAT_BS = PresetUtils.makePresetBuild('Combat BS', {
+export const PRESET_BUILD_COMBAT_BS = PresetUtils.makePresetBuild('Pre-raid', {
+	group: 'Combat Backstab',
 	talents: TALENTS_COMBAT_BS,
 	rotation: SIMPLE_BACKSTAB_BUILD_ROTATION,
 	gear: BACKSTAB_GEAR,
 	settings: DP_MH_Settings,
 	epWeights: EP_PRESET_COMBAT_DAGS,
 });
+export const PRESET_BUILD_COMBAT_BS_BIS = PresetUtils.makePresetBuild('BiS', {
+	group: 'Combat Backstab',
+	talents: TALENTS_COMBAT_BS,
+	rotation: SIMPLE_BACKSTAB_BUILD_ROTATION,
+	gear: BACKSTAB_BIS_GEAR,
+	settings: DP_MH_Settings,
+	epWeights: EP_PRESET_COMBAT_DAGS,
+});
 
-export const PRESET_BUILD_SUB_HEMO = PresetUtils.makePresetBuild('Subtlety Death Mark', {
+export const PRESET_BUILD_SUB_HEMO = PresetUtils.makePresetBuild('Pre-raid', {
+	group: 'Subtlety Death Mark',
 	talents: TALENTS_SUB_NO_SLICE,
 	rotation: SIMPLE_ROTATION,
 	gear: HEMO_GEAR,
 	settings: DP_MH_Settings,
 	epWeights: EP_PRESET_SUBTLETY,
 });
+export const PRESET_BUILD_SUB_HEMO_BIS = PresetUtils.makePresetBuild('BiS', {
+	group: 'Subtlety Death Mark',
+	talents: TALENTS_SUB_NO_SLICE,
+	rotation: SIMPLE_ROTATION,
+	gear: HEMO_BIS_GEAR,
+	settings: DP_MH_Settings,
+	epWeights: EP_PRESET_SUBTLETY,
+});
 
-export const PRESET_BUILD_COM_VEN = PresetUtils.makePresetBuild('Combat Venom', {
+export const PRESET_BUILD_COM_VEN = PresetUtils.makePresetBuild('Pre-raid', {
+	group: 'Combat Venom',
 	talents: TALENTS_COMBAT_VENOM,
 	rotation: SIMPLE_ROTATION,
 	gear: SINISTER_GEAR,
 	settings: IP_MH_Settings,
 	epWeights: EP_PRESET_COMBAT_SINISTER,
 });
+export const PRESET_BUILD_COM_VEN_BIS = PresetUtils.makePresetBuild('BiS', {
+	group: 'Combat Venom',
+	talents: TALENTS_COMBAT_VENOM,
+	rotation: SIMPLE_ROTATION,
+	gear: SINISTER_BIS_GEAR,
+	settings: IP_MH_Settings,
+	epWeights: EP_PRESET_COMBAT_SINISTER,
+});
 
-export const PRESET_BUILD_HEMO_SF = PresetUtils.makePresetBuild('Hemo Seal Fate', {
+export const PRESET_BUILD_HEMO_SF = PresetUtils.makePresetBuild('Pre-raid', {
+	group: 'Hemo Seal Fate',
 	talents: TALENTS_HEMO_SF,
 	rotation: SIMPLE_ROTATION,
 	gear: HEMO_GEAR,
+	settings: IP_MH_Settings,
+	epWeights: EP_PRESET_SUBTLETY,
+});
+export const PRESET_BUILD_HEMO_SF_BIS = PresetUtils.makePresetBuild('BiS', {
+	group: 'Hemo Seal Fate',
+	talents: TALENTS_HEMO_SF,
+	rotation: SIMPLE_ROTATION,
+	gear: HEMO_BIS_GEAR,
 	settings: IP_MH_Settings,
 	epWeights: EP_PRESET_SUBTLETY,
 });
