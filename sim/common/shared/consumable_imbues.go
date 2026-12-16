@@ -107,7 +107,7 @@ func registerTemporaryEnchantHand(character *core.Character, consumable core.Con
 		aura.AttachAdditivePseudoStatBuff(&character.PseudoStats.SchoolSpellPiercing[piercing.School], piercing.Amount)
 	}
 	for _, row := range equipSpells {
-		spelldata.ParseEffects(character, aura, row, spelldata.OnHand(core.ProcMaskMelee), spelldata.Count(1))
+		spelldata.ParseEffects(character, aura, row, spelldata.Count(1))
 	}
 
 	if equipped {

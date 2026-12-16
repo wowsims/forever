@@ -112,8 +112,8 @@ func casterAura(aura dbcenums.EffectAuraType, points float64) Effect {
 		Target: [2]dbcenums.ImplicitTarget{dbcenums.TARGET_UNIT_CASTER}}
 }
 
-// 22755 on the main hand's weapon: the crit reaches the main hand's attacks alone, and a ranged row
-// on it is skipped.
+// A melee-bound row, 22755's, parsed on the main hand alone: the crit reaches the main hand's attacks
+// alone, and a ranged row parsed there is skipped.
 func TestParseOnHandBindsTheRowToThatHand(t *testing.T) {
 	melee := &Spell{ID: 22755, Name: "Critical Weapon +2", EquipClass: 2, EquipSubclass: 42483,
 		Effects: []Effect{casterAura(dbcenums.A_MOD_WEAPON_CRIT_PERCENT, 2)}}
