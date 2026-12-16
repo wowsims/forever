@@ -993,19 +993,19 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-FieldMarshal'sAegis"
  value: {
-  dps: 827.86836
-  tps: 677.194
-  dtps: 5.45243
-  hps: 43.57716
+  dps: 828.6751
+  tps: 677.84025
+  dtps: 5.45423
+  hps: 43.75691
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-FieldMarshal'sVindication"
  value: {
-  dps: 871.22165
-  tps: 713.53611
-  dtps: 6.79844
-  hps: 43.56702
+  dps: 874.13618
+  tps: 715.87067
+  dtps: 6.80024
+  hps: 43.74677
  }
 }
 dps_results: {
@@ -1371,26 +1371,26 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-JusticeArmor"
  value: {
-  dps: 855.3597
-  tps: 699.19227
-  dtps: 5.35797
-  hps: 40.70068
+  dps: 855.74713
+  tps: 699.49962
+  dtps: 5.35827
+  hps: 40.73064
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-JusticeBattlegear"
  value: {
-  dps: 964.79455
-  tps: 789.13348
-  dtps: 6.9808
-  hps: 42.38643
+  dps: 965.81436
+  tps: 789.94982
+  dtps: 6.98097
+  hps: 42.41705
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-JusticeBattleplate"
  value: {
-  dps: 866.22542
-  tps: 710.14642
+  dps: 866.82631
+  tps: 710.62714
   dtps: 6.85757
   hps: 42.56323
  }
@@ -1794,10 +1794,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-PremierChampion'sLamellarGloves-274250"
  value: {
-  dps: 931.3009
-  tps: 761.05736
-  dtps: 5.52264
-  hps: 41.45504
+  dps: 931.3259
+  tps: 761.07776
+  dtps: 5.5228
+  hps: 41.4865
  }
 }
 dps_results: {
@@ -1812,10 +1812,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-PremierLieutenantCommander'sLuminousGloves-273329"
  value: {
-  dps: 931.3009
-  tps: 761.05736
-  dtps: 5.52264
-  hps: 41.45504
+  dps: 931.3259
+  tps: 761.07776
+  dtps: 5.5228
+  hps: 41.4865
  }
 }
 dps_results: {
@@ -2622,19 +2622,19 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Warlord'sAegis"
  value: {
-  dps: 827.86836
-  tps: 677.194
-  dtps: 5.45243
-  hps: 43.57716
+  dps: 828.6751
+  tps: 677.84025
+  dtps: 5.45423
+  hps: 43.75691
  }
 }
 dps_results: {
  key: "TestRetribution-AllItems-Warlord'sVindication"
  value: {
-  dps: 871.22165
-  tps: 713.53611
-  dtps: 6.79844
-  hps: 43.56702
+  dps: 874.13618
+  tps: 715.87067
+  dtps: 6.80024
+  hps: 43.74677
  }
 }
 dps_results: {

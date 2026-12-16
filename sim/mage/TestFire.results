@@ -695,8 +695,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-FieldMarshal'sRegalia"
  value: {
-  dps: 848.87897
-  tps: 846.70647
+  dps: 854.69456
+  tps: 852.61492
  }
 }
 dps_results: {
@@ -1059,8 +1059,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-ManaflareRegalia"
  value: {
-  dps: 948.49528
-  tps: 942.97115
+  dps: 951.3881
+  tps: 945.39465
  }
 }
 dps_results: {
@@ -1564,8 +1564,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-Warlord'sRegalia"
  value: {
-  dps: 848.87897
-  tps: 846.70647
+  dps: 854.69456
+  tps: 852.61492
  }
 }
 dps_results: {
