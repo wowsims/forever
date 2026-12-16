@@ -175,6 +175,14 @@ summons.
   349 (323 to 375), 10% more. Fire Vulnerability's stacks move the median by under 2% (65 hits at 5 stacks under the
   curse, 355).
 - Casts a summon: 4 in 621 summons, 3 in 288, 2 in 169, 1 in 90 and none logged in 616.
+- Summons with no Fireball: `whelp_empty.py` and `whelp_positions.py` look at the 616 against the 1,168 that cast. All
+  of both fall inside a fight. Of those with no Fireball, the whelp logs nothing at all in 88.5%. A third of them fall in
+  a boss fight, against 87% of those with three Fireballs or more. Range does not part them: from the wearer's position
+  (x and y on events with `includeResources`, the `levels` fetch of `fetch_positions.mjs`) to the nearest enemy a rogue
+  or warrior of the raid hit within 3 s, the median is 15.9 yd with no Fireball (157 summons with both positions) and
+  18.3 yd with Fireballs (667), and 3.2% and 6.0% are past Fireball's 40 yd. The wearer's own damage does part them: 5.0%
+  of the summons with no Fireball follow damage the wearer dealt in the 10 s before, against 24.0% of those that cast.
+  So a whelp mostly idles when its healer has not attacked an enemy; which target it takes is not in the log.
 - Melee: 578 swings against the 3,776 Fireball casts.
 - Deaths: no whelp death logs.
 - Wearers: 10 druids, 9 priests, 6 paladins and 5 shamans.
