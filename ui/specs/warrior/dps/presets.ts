@@ -236,7 +236,7 @@ export const DefaultConsumables = ConsumesSpec.create({
 	resourcePotId: Consumables.MightyRagePotion.id,
 });
 
-export const Consumables2H = ConsumesSpec.create({
+export const ArmsConsumables = ConsumesSpec.create({
 	...DefaultConsumables,
 	ohImbueId: 0,
 });
@@ -283,7 +283,7 @@ export const PreBiSFury2HBuild = PresetUtils.makePresetBuild('Pre-BiS', {
 	talents: Fury2HTalents,
 	rotation: SIMPLE_DEFAULT_ROTATION,
 	epWeights: PreBiSFury2HEpWeights,
-	settings: { name: 'Pre-BiS - Fury 2H', consumables: Consumables2H },
+	settings: { name: 'Pre-BiS - Fury 2H', consumables: ArmsConsumables },
 });
 
 export const PreBiSArmsBuild = PresetUtils.makePresetBuild('Pre-BiS', {
@@ -292,7 +292,7 @@ export const PreBiSArmsBuild = PresetUtils.makePresetBuild('Pre-BiS', {
 	talents: ArmsTalents,
 	rotation: SIMPLE_ARMS_DEFAULT_ROTATION,
 	epWeights: PreBiSArmsEpWeights,
-	settings: { name: 'Pre-BiS - Arms', consumables: Consumables2H },
+	settings: { name: 'Pre-BiS - Arms', consumables: ArmsConsumables },
 });
 
 export const BiSFuryBuild = PresetUtils.makePresetBuild('BiS', {
@@ -310,7 +310,7 @@ export const BiSFury2HBuild = PresetUtils.makePresetBuild('BiS', {
 	talents: Fury2HTalents,
 	rotation: SIMPLE_DEFAULT_ROTATION,
 	epWeights: PreBiSFury2HEpWeights,
-	settings: { name: 'BiS - Fury 2H', consumables: Consumables2H },
+	settings: { name: 'BiS - Fury 2H', consumables: ArmsConsumables },
 });
 
 export const BiSArmsBuild = PresetUtils.makePresetBuild('BiS', {
@@ -319,5 +319,5 @@ export const BiSArmsBuild = PresetUtils.makePresetBuild('BiS', {
 	talents: ArmsTalents,
 	rotation: SIMPLE_ARMS_DEFAULT_ROTATION,
 	epWeights: PreBiSArmsEpWeights,
-	settings: { name: 'BiS - Arms', consumables: Consumables2H },
+	settings: { name: 'BiS - Arms', consumables: ArmsConsumables },
 });
