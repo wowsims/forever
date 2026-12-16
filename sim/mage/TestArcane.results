@@ -695,8 +695,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-FieldMarshal'sRegalia"
  value: {
-  dps: 757.3738
-  tps: 658.42945
+  dps: 756.91432
+  tps: 657.56334
  }
 }
 dps_results: {
@@ -1059,8 +1059,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-ManaflareRegalia"
  value: {
-  dps: 836.43618
-  tps: 722.64787
+  dps: 841.09402
+  tps: 726.2081
  }
 }
 dps_results: {
@@ -1564,8 +1564,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-Warlord'sRegalia"
  value: {
-  dps: 757.3738
-  tps: 658.42945
+  dps: 756.91432
+  tps: 657.56334
  }
 }
 dps_results: {

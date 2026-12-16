@@ -1326,8 +1326,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-FieldMarshal'sPursuit"
  value: {
-  dps: 756.33848
-  tps: 778.56387
+  dps: 758.95949
+  tps: 781.18488
   dtps: 8.54458
   hps: 14.26722
  }
@@ -2163,8 +2163,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-PremierChampion'sChainGloves-272536"
  value: {
-  dps: 805.64698
-  tps: 827.90985
+  dps: 805.89393
+  tps: 828.1568
   dtps: 8.59917
   hps: 14.65694
  }
@@ -2172,8 +2172,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-PremierLieutenantCommander'sChainmailGrips-272772"
  value: {
-  dps: 805.64698
-  tps: 827.90985
+  dps: 805.89393
+  tps: 828.1568
   dtps: 8.59917
   hps: 14.65694
  }
@@ -3036,8 +3036,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Warlord'sPursuit"
  value: {
-  dps: 756.33848
-  tps: 778.56387
+  dps: 758.95949
+  tps: 781.18488
   dtps: 8.54458
   hps: 14.26722
  }
@@ -3090,8 +3090,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-WildstalkerArmor"
  value: {
-  dps: 816.54974
-  tps: 838.4795
+  dps: 818.62272
+  tps: 840.55248
   dtps: 7.95351
   hps: 14.35194
  }
