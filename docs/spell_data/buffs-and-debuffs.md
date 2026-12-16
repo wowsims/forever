@@ -444,8 +444,9 @@ Prayer of Spirit are built from the raid buffs' `Meta`. So they overwrite the el
 their stat as well (R-0054).
 
 The camp structures' rows (`camp_*`) bid in the category of the raid buff that grants the same stats, so
-only the stronger counts. Three buffs carry a category for that pairing alone:
+only the stronger counts. Four buffs carry a category for that pairing alone:
 
+- Greater Blessing of Might, against Lodestone, in `BlessingOfMight`.
 - Mark of the Wild, against Enchanted Lute, in `MarkOfTheWild`.
 - Greater Blessing of Kings, against Fish Bowl, in `BlessingOfKings`.
 - Greater Blessing of Wisdom, against Mana Well, in `BlessingOfWisdom`.

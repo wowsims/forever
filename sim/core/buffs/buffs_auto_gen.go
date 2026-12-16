@@ -724,13 +724,12 @@ func NewSpellDataMoonkinAura(unit *core.Unit, isPlayer bool, talentPoints int32)
 }
 
 // Lodestone
-var CampLodestoneCategory = "BattleShout"
+var CampLodestoneCategory = "BlessingOfMight"
 var campLodestoneSpell = spelldata.MustFind(1230164)
 var campLodestoneMeta = &Meta{
-	Label:      "Lodestone",
-	Spell:      campLodestoneSpell,
-	Category:   CampLodestoneCategory,
-	SingleAura: true,
+	Label:    "Lodestone",
+	Spell:    campLodestoneSpell,
+	Category: CampLodestoneCategory,
 }
 
 func CampLodestoneValue(talentPoints int32) float64 {
@@ -917,10 +916,12 @@ func NewSpellDataGreaterBlessingOfKingsAura(unit *core.Unit, isPlayer bool, tale
 }
 
 // Greater Blessing of Might
+var GreaterBlessingOfMightCategory = "BlessingOfMight"
 var greaterBlessingOfMightSpell = spelldata.MustFind(25782)
 var greaterBlessingOfMightMeta = &Meta{
-	Label: "Greater Blessing of Might",
-	Spell: greaterBlessingOfMightSpell,
+	Label:    "Greater Blessing of Might",
+	Spell:    greaterBlessingOfMightSpell,
+	Category: GreaterBlessingOfMightCategory,
 }
 var greaterBlessingOfMightRanks = rankStates{
 	greaterBlessingOfMightMeta.atRank(spelldata.MustFind(25782)),

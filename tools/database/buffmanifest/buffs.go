@@ -225,12 +225,11 @@ var Raid = []BuffSpec{
 	// Each buff bids in the category of the raid buff that grants the same stats, so only the stronger
 	// counts. They stack with each other and with every other raid buff.
 	{
-		Field:      "camp_lodestone",
-		SpellID:    1230164,
-		CastID:     1307254,
-		Label:      "Lodestone",
-		Category:   "BattleShout",
-		SingleAura: true,
+		Field:    "camp_lodestone",
+		SpellID:  1230164,
+		CastID:   1307254,
+		Label:    "Lodestone",
+		Category: "BlessingOfMight",
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
@@ -310,7 +309,7 @@ var Raid = []BuffSpec{
 		SpellID:  1230587,
 		CastID:   1307259,
 		Label:    "Mana Well",
-		Category: "BlessingOfWisdom", // TODO: verify in game that Mana Well and Greater Blessing of Wisdom do not stack.
+		Category: "BlessingOfWisdom",
 		Stats: []proto.Stat{
 			proto.Stat_StatMP5,
 		},
@@ -320,7 +319,7 @@ var Raid = []BuffSpec{
 		SpellID:    1229519,
 		CastID:     1307229,
 		Label:      "Camp Chair",
-		Category:   "RaidCrit", // TODO: verify in game that Camp Chair does not stack with Leader of the Pack or Moonkin Aura.
+		Category:   "RaidCrit",
 		SingleAura: true,
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
@@ -517,9 +516,10 @@ var Individual = []BuffSpec{
 		},
 	},
 	{
-		Field:   "greater_blessing_of_might",
-		SpellID: 25782,
-		Ranks:   []BuffRank{{SpellID: 25782}, {SpellID: 25916}},
+		Field:    "greater_blessing_of_might",
+		SpellID:  25782,
+		Category: "BlessingOfMight",
+		Ranks:    []BuffRank{{SpellID: 25782}, {SpellID: 25916}},
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},

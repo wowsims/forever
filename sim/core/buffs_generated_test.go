@@ -1676,9 +1676,9 @@ func TestCampBuffsDoNotStackWithTheRaidBuffOfTheirStats(t *testing.T) {
 		stats      []stats.Stat
 	}{
 		{
-			name:  "Lodestone and Battle Shout",
+			name:  "Lodestone and Greater Blessing of Might",
 			camp:  func(r *proto.RaidBuffs, _ *proto.IndividualBuffs) { r.CampLodestone = true },
-			raid:  func(r *proto.RaidBuffs, _ *proto.IndividualBuffs) { r.BattleShout = 1 },
+			raid:  func(_ *proto.RaidBuffs, i *proto.IndividualBuffs) { i.GreaterBlessingOfMight = 1 },
 			stats: []stats.Stat{stats.AttackPower},
 		},
 		{

@@ -102,7 +102,7 @@ export const BUFFS_CONFIG = inDisplayOrder(
 		statOptionGroup(i18n.t('settings_tab.raid_buffs.stats_armor'), [Generated.MarkOfTheWild, Generated.CampEnchantedLute], strongerApplies),
 		Generated.Thorns,
 		statOptionGroup(i18n.t('settings_tab.raid_buffs.stamina'), [Generated.PowerWordFortitude, Generated.CampFirstAidKit], strongerApplies),
-		Generated.GreaterBlessingOfMight,
+		statOptionGroup(i18n.t('settings_tab.raid_buffs.attack_power_raid'), [Generated.GreaterBlessingOfMight, Generated.CampLodestone], strongerApplies),
 		statOptionGroup(i18n.t('settings_tab.raid_buffs.mana_regen'), [Generated.GreaterBlessingOfWisdom, Generated.CampManaWell], strongerApplies),
 		statOptionGroup(i18n.t('settings_tab.raid_buffs.shadow_resistance'), [Generated.ShadowProtection, Generated.ShadowResistanceAura]),
 		statOptionGroup(i18n.t('settings_tab.raid_buffs.fire_resistance'), [Generated.FireResistanceAura, Generated.FireResistanceTotem]),
@@ -112,7 +112,7 @@ export const BUFFS_CONFIG = inDisplayOrder(
 		Generated.GraceOfAirTotem,
 		Generated.WindfuryTotem,
 		Generated.FlametongueTotem,
-		statOptionGroup(i18n.t('settings_tab.raid_buffs.attack_power'), [BattleShout, Generated.FuriousHowl, Generated.CampLodestone], strongerApplies),
+		statOptionGroup(i18n.t('settings_tab.raid_buffs.attack_power'), [BattleShout, Generated.FuriousHowl], strongerApplies),
 		Generated.TrueshotAura,
 		statOptionGroup(
 			i18n.t('settings_tab.raid_buffs.crit_percent'),
