@@ -10,18 +10,7 @@ import { DamageResult } from './DamageResult';
 const target = { name: 'Boss', ownerName: '', index: 0, isTarget: true, isPet: false } as Entity;
 
 const damage = (extra: Partial<DamageLog>) =>
-	({
-		kind: 'damage',
-		outcome: 'hit',
-		effect: 'damage',
-		amount: 1234.5,
-		resist: 0,
-		tick: false,
-		channelStart: false,
-		target,
-		spellSchool: null,
-		...extra,
-	}) as DamageLog;
+	({ kind: 'damage', outcome: 'hit', effect: 'damage', amount: 1234.5, resist: 0, tick: false, target, spellSchool: null, ...extra }) as DamageLog;
 
 // The line is a locale string with the target and amount spliced in as elements, which only exist once
 // the string resolves. The test setup loads no locale, so this suite loads the English one.
@@ -77,7 +66,7 @@ describe('DamageResult', () => {
 
 	it('names a channel start and prints no amount for it', () => {
 		const { container } = render(<DamageResult log={damage({ channelStart: true, amount: 0, effect: null })} />);
-		expect(container.textContent).toBe('Channel start [Target 1]');
+		expect(container.textContent).toBe('Channel Start [Target 1]');
 		expect(container.querySelector('strong')).toBeNull();
 	});
 });

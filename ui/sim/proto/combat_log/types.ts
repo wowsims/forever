@@ -154,7 +154,8 @@ export interface DamageLog extends BaseLog {
 	readonly kind: 'damage';
 	readonly outcome: Outcome;
 	// null when the line carries no "for N <effect>" clause at all, which is what a miss, dodge,
-	// parry or channel start looks like. Absence has to stay distinguishable from damage.
+	// parry or channel start looks like. isDamage() is true for these lines too. The log search's
+	// type:damage, type:heal and type:shield filters read this field, so they list none of them.
 	readonly effect: DamageEffect | null;
 	readonly amount: number;
 	readonly resist: PartialResist;
