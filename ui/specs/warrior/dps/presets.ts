@@ -221,8 +221,9 @@ export const DefaultConsumables = ConsumesSpec.create({
 	foodId: Consumables.SmokedDesertDumplings.id,
 	// A dynamite states no stun, so a level 63 boss does not shrug it off the way it does the EZ-Thro Dark Bomb.
 	explosiveId: Consumables.SAFTCleverDynamite.id,
-	mhImbueId: Consumables.DenseWeightstone.id,
-	ohImbueId: Consumables.DenseSharpeningStone.id,
+	// The Elemental Sharpening Stone fits any weapon type.
+	mhImbueId: Consumables.ElementalSharpeningStone.id,
+	ohImbueId: Consumables.ElementalSharpeningStone.id,
 	extraIds: [
 		Consumables.GoblinSapperCharge.id,
 		Consumables.JujuPower.id,
@@ -235,24 +236,8 @@ export const DefaultConsumables = ConsumesSpec.create({
 	resourcePotId: Consumables.MightyRagePotion.id,
 });
 
-// Destiny, the two-hander of the Arms and Fury 2H Pre-BiS sets, is a sword, so the main hand takes the sharpening
-// stone and there is no off hand.
-export const ArmsConsumables = ConsumesSpec.create({
+export const Consumables2H = ConsumesSpec.create({
 	...DefaultConsumables,
-	mhImbueId: Consumables.DenseSharpeningStone.id,
-	ohImbueId: 0,
-});
-
-// The Elemental Sharpening Stone fits any weapon type.
-export const BiSFuryConsumables = ConsumesSpec.create({
-	...DefaultConsumables,
-	mhImbueId: Consumables.ElementalSharpeningStone.id,
-	ohImbueId: Consumables.ElementalSharpeningStone.id,
-});
-
-export const BiS2HConsumables = ConsumesSpec.create({
-	...DefaultConsumables,
-	mhImbueId: Consumables.ElementalSharpeningStone.id,
 	ohImbueId: 0,
 });
 
@@ -298,7 +283,7 @@ export const PreBiSFury2HBuild = PresetUtils.makePresetBuild('Pre-BiS', {
 	talents: Fury2HTalents,
 	rotation: SIMPLE_DEFAULT_ROTATION,
 	epWeights: PreBiSFury2HEpWeights,
-	settings: { name: 'Pre-BiS - Fury 2H', consumables: ArmsConsumables },
+	settings: { name: 'Pre-BiS - Fury 2H', consumables: Consumables2H },
 });
 
 export const PreBiSArmsBuild = PresetUtils.makePresetBuild('Pre-BiS', {
@@ -307,7 +292,7 @@ export const PreBiSArmsBuild = PresetUtils.makePresetBuild('Pre-BiS', {
 	talents: ArmsTalents,
 	rotation: SIMPLE_ARMS_DEFAULT_ROTATION,
 	epWeights: PreBiSArmsEpWeights,
-	settings: { name: 'Pre-BiS - Arms', consumables: ArmsConsumables },
+	settings: { name: 'Pre-BiS - Arms', consumables: Consumables2H },
 });
 
 export const BiSFuryBuild = PresetUtils.makePresetBuild('BiS', {
@@ -316,7 +301,7 @@ export const BiSFuryBuild = PresetUtils.makePresetBuild('BiS', {
 	talents: FuryTalents,
 	rotation: SIMPLE_DEFAULT_ROTATION,
 	epWeights: PreBiSFuryEpWeights,
-	settings: { name: 'BiS - Fury', consumables: BiSFuryConsumables },
+	settings: { name: 'BiS - Fury', consumables: DefaultConsumables },
 });
 
 export const BiSFury2HBuild = PresetUtils.makePresetBuild('BiS', {
@@ -325,7 +310,7 @@ export const BiSFury2HBuild = PresetUtils.makePresetBuild('BiS', {
 	talents: Fury2HTalents,
 	rotation: SIMPLE_DEFAULT_ROTATION,
 	epWeights: PreBiSFury2HEpWeights,
-	settings: { name: 'BiS - Fury 2H', consumables: BiS2HConsumables },
+	settings: { name: 'BiS - Fury 2H', consumables: Consumables2H },
 });
 
 export const BiSArmsBuild = PresetUtils.makePresetBuild('BiS', {
@@ -334,5 +319,5 @@ export const BiSArmsBuild = PresetUtils.makePresetBuild('BiS', {
 	talents: ArmsTalents,
 	rotation: SIMPLE_ARMS_DEFAULT_ROTATION,
 	epWeights: PreBiSArmsEpWeights,
-	settings: { name: 'BiS - Arms', consumables: BiS2HConsumables },
+	settings: { name: 'BiS - Arms', consumables: Consumables2H },
 });

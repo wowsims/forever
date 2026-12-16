@@ -77,7 +77,7 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 		simpleRotation: Presets.SIMPLE_ROTATION,
 		other: Presets.OtherDefaults,
 		// Default consumes settings.
-		consumables: Presets.BiSFuryConsumables,
+		consumables: Presets.DefaultConsumables,
 		// Default talents.
 		talents: Presets.FuryTalents.data,
 		// Default spec-specific settings.
