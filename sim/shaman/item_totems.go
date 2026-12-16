@@ -1,6 +1,8 @@
 package shaman
 
 import (
+	"time"
+
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -139,11 +141,21 @@ func init() {
 		shaman := agent.(ShamanAgent).GetShaman()
 		row := spelldata.MustFind(1308939)
 		extension := shared.ExtensionVersus(&shaman.Character, 278963, row, proto.MobType_MobTypeBeast)
+		type flameShock struct {
+			spell   *core.Spell
+			longest time.Duration
+		}
+		var flameShocks []flameShock
+		shaman.OnSpellRegistered(func(spell *core.Spell) {
+			if spellData.FlameShock.Contains(spell) {
+				flameShocks = append(flameShocks, flameShock{spell, spellData.FlameShock.ByID(spell.SpellID).Duration()})
+			}
+		})
 
 		trigger := spelldata.ProcTrigger(&shaman.Character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 			longer := extension(result.Target)
-			for _, flameShock := range shaman.FlameShock {
-				flameShock.Dot(result.Target).ExtendExpiry(sim, longer, spellData.FlameShock.ByID(flameShock.SpellID).Duration())
+			for _, fs := range flameShocks {
+				fs.spell.Dot(result.Target).ExtendExpiry(sim, longer, fs.longest)
 			}
 		})
 		trigger.Callback = core.CallbackOnSpellHitDealt

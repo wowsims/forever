@@ -167,8 +167,6 @@ func init() {
 			rake := druid.Rake.Dot(result.Target)
 			rake.ExtendExpiry(sim, extension(result.Target), rake.Duration)
 		})
-		trigger.Outcome = core.OutcomeLanded
-		trigger.RequireDamageDealt = true
 		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			return spellData.Shred.Contains(spell)
 		}

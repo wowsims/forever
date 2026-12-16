@@ -206,13 +206,18 @@ func TestChanneledTicksKeepTheTicksTheChannelStartedWith(t *testing.T) {
 	}
 }
 
-func TestDotTickCountKeepsTheTicksDoneOnExtend(t *testing.T) {
+// A started test whose spell is a five-tick dot, and that dot on the target.
+func newFakeDotTest() (*channelTest, *Dot) {
 	ct := newChannelTest(func(_ *channelTest, char *Character) *Spell {
 		return char.RegisterSpell(fakeWarlockDot(910301, "Dot", ClassFlags{}, 0))
 	})
 	ct.start()
+	return ct, ct.spell.Dot(ct.fw.CurrentTarget)
+}
+
+func TestDotTickCountKeepsTheTicksDoneOnExtend(t *testing.T) {
+	ct, dot := newFakeDotTest()
 	ct.spell.Cast(ct.sim, ct.fw.CurrentTarget)
-	dot := ct.spell.Dot(ct.fw.CurrentTarget)
 
 	ct.runUntil(3 * time.Second)
 	dot.DurationExtend(ct.sim, 2*time.Second)
@@ -273,13 +278,9 @@ func TestDotExtendExpiryKeepsTheTickTimer(t *testing.T) {
 	}
 }
 
-// A dot replaced as the fight starts has dealt nothing.
-func TestDotReappliedAtZeroDealsNoTick(t *testing.T) {
-	ct := newChannelTest(func(_ *channelTest, char *Character) *Spell {
-		return char.RegisterSpell(fakeWarlockDot(910301, "Dot", ClassFlags{}, 0))
-	})
-	ct.start()
-	dot := ct.spell.Dot(ct.fw.CurrentTarget)
+// A dot dropped as the fight starts has dealt nothing.
+func TestDotDroppedAtZeroDealsNoTick(t *testing.T) {
+	ct, dot := newFakeDotTest()
 	dot.Apply(ct.sim)
 	dot.Deactivate(ct.sim)
 	if ct.sim.CurrentTime != 0 || dot.TickCount() != 0 {
@@ -289,12 +290,8 @@ func TestDotReappliedAtZeroDealsNoTick(t *testing.T) {
 
 // An extension leaves at most the longest duration it is given, which also cuts a dot with more than that left.
 func TestDotExtendExpiryLeavesAtMostTheLongest(t *testing.T) {
-	ct := newChannelTest(func(_ *channelTest, char *Character) *Spell {
-		return char.RegisterSpell(fakeWarlockDot(910301, "Dot", ClassFlags{}, 0))
-	})
-	ct.start()
+	ct, dot := newFakeDotTest()
 	ct.spell.Cast(ct.sim, ct.fw.CurrentTarget)
-	dot := ct.spell.Dot(ct.fw.CurrentTarget)
 	period, full := dot.TickPeriod(), dot.Duration
 
 	at := period / 4
@@ -316,12 +313,8 @@ func TestDotExtendExpiryLeavesAtMostTheLongest(t *testing.T) {
 
 // A dot refreshed or dropped before its moved end deals no short tick, and the next one ends on a tick.
 func TestDotEndedBeforeItsMovedEndDealsNoShortTick(t *testing.T) {
-	ct := newChannelTest(func(_ *channelTest, char *Character) *Spell {
-		return char.RegisterSpell(fakeWarlockDot(910301, "Dot", ClassFlags{}, 0))
-	})
-	ct.start()
+	ct, dot := newFakeDotTest()
 	ct.spell.Cast(ct.sim, ct.fw.CurrentTarget)
-	dot := ct.spell.Dot(ct.fw.CurrentTarget)
 	ticks, period := dot.RemainingTicks(), dot.TickPeriod()
 
 	ct.runUntil(period + period/2)

@@ -1022,11 +1022,7 @@ func TestTotemOfTheUndergroveCutsStormstrike(t *testing.T) {
 func TestTotemOfEldersExtendsFlameShock(t *testing.T) {
 	sim, wearer := enhancementShamanWithTotem(t, 278963)
 	wearer.AutoAttacks.CancelAutoSwing(sim)
-	row := spelldata.MustFind(1308939)
-	base, beasts := row.EffectN(1).TimeValue(), row.EffectN(2).TimeValue()
-	if base <= 0 || beasts <= 0 {
-		t.Fatalf("1308939 states %v and %v, want both", base, beasts)
-	}
+	base, beasts := extensionTimes(t, 1308939)
 	target := wearer.CurrentTarget
 	nova := wearer.GetSpell(wearer.FireNova.ActionID.WithTag(1))
 	if nova == nil {
@@ -1093,7 +1089,7 @@ func TestIdolOfTheWildCourtExtendsInsectSwarm(t *testing.T) {
 		dot.Apply(sim)
 		debuff.Activate(sim)
 	}
-	base, versus := idolExtensions(t, 1307400)
+	base, versus := extensionTimes(t, 1307400)
 	for _, tc := range []idolExtensionCase{
 		{"a Wrath hit", wrath, core.OutcomeHit, proto.MobType_MobTypeBeast, 0},
 		{"another spell's crit", wearer.InsectSwarm.Spell, core.OutcomeCrit, proto.MobType_MobTypeBeast, 0},
@@ -1110,7 +1106,7 @@ func TestIdolOfPrimalAttractionExtendsRake(t *testing.T) {
 	sim, wearer := druidWithIdol(t, 278969, "")
 	target := wearer.CurrentTarget
 	dot := wearer.Rake.Dot(target)
-	base, versus := idolExtensions(t, 1309062)
+	base, versus := extensionTimes(t, 1309062)
 	for _, tc := range []idolExtensionCase{
 		{"a missed Shred", wearer.Shred.Spell, core.OutcomeMiss, proto.MobType_MobTypeDemon, 0},
 		{"a Claw", wearer.Claw.Spell, core.OutcomeHit, proto.MobType_MobTypeDemon, 0},
@@ -1141,8 +1137,8 @@ func druidWithIdol(t *testing.T, idol int32, talents string) (*core.Simulation, 
 	return bearFromRequest(t, req)
 }
 
-// The time an idol's equip spell adds, and the time it adds on top against the creatures it names.
-func idolExtensions(t *testing.T, id int32) (base, versus time.Duration) {
+// The time a relic's equip spell adds, and the time it adds on top against the creatures it names.
+func extensionTimes(t *testing.T, id int32) (base, versus time.Duration) {
 	t.Helper()
 	row := spelldata.MustFind(id)
 	base, versus = row.EffectN(1).TimeValue(), row.EffectN(2).TimeValue()
