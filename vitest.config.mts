@@ -1,5 +1,5 @@
-// Unit-test config. The site build stays in vite.config.mts; this only adds a DOM and the
-// test-file glob, and reuses the same aliases so a test resolves imports exactly as the app does.
+// Unit-test config. The site build stays in vite.config.mts. This adds a DOM, the test files and the pools they run
+// in, and reuses the same aliases so a test resolves imports exactly as the app does.
 import path from 'path';
 import { defineConfig } from 'vitest/config';
 
@@ -34,10 +34,10 @@ export default defineConfig({
 		// An externalised dependency imports chart.js natively, past `vi.mock('chart.js')`, and the
 		// real one cannot build its scales under happy-dom.
 		server: { deps: { inline: ['react-chartjs-2'] } },
-		// The vm workers share one process, and each keeps the world of every file it ran. One worker per core holds
-		// nearly twice the memory of six and takes single tests past the timeout on a busy machine, and the run is longer.
+		// The vm workers share one process, and each keeps every file's world until it reaches `vmMemoryLimit`. Vitest's
+		// default, one worker fewer than the cores, held nearly twice the memory and timed tests out on a busy machine.
 		maxWorkers: 6,
-		// The vmThreads pool builds happy-dom once per worker and the forks pool once per test file. A file still gets
+		// The vmThreads pool imports happy-dom once per worker and the forks pool once per test file. A file still gets
 		// its own window, globals and modules.
 		projects: [
 			{ extends: true, test: { name: 'vm', pool: 'vmThreads', include: TESTS, exclude: TAILWIND_NODE_TESTS } },
