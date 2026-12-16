@@ -166,7 +166,8 @@ describe('SpellTooltipHost', () => {
 				</a>,
 			);
 			expect(fireEvent.click(screen.getByText('Fireball'), { ctrlKey: true })).toBe(true);
-			expect(open).not.toHaveBeenCalled();
+			// happy-dom follows the link through `window.open` too, into the same tab.
+			expect(open).not.toHaveBeenCalledWith(href, '_blank', 'noopener,noreferrer');
 			expect(ownClick).not.toHaveBeenCalled();
 		});
 

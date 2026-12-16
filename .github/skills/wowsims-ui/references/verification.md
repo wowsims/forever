@@ -66,6 +66,27 @@ test id onto the element that carries the identity. List them with `ls ui/*.test
 applied. A story opts out with `parameters: { smoke: false, smokeReason: '…' }`, and an opt-out without a reason fails.
 List the opt-outs with `/usr/bin/grep -rn "smoke: false" ui --include=*.stories.tsx`.
 
+## The two test pools
+
+`vitest.config.mts` runs the test files as two projects. `vm` runs them in the `vmThreads` pool, which builds happy-dom
+once per worker. `tailwind-node` runs the two class gates in the `forks` pool. A file in either gets its own window,
+globals and modules. `npx vitest list --project tailwind-node` prints the files of one project.
+
+In the `vm` project a file's global scope is happy-dom's window. In the forks pool it is Node's, with happy-dom's
+properties copied onto it. Three failures come from that difference:
+
+- **`X is not defined` for a Node global.** The window has only what happy-dom implements. `vitest.setup.ts` adds
+  `CompressionStream` and `DecompressionStream` from `node:stream/web`, and another missing global goes there too.
+- **A stub that happy-dom calls.** `vi.stubGlobal` on a window method replaces the method happy-dom itself calls. A
+  click on an `<a href>` reaches a stubbed `open` as `(href, '_self', '')`. So a test asserts the call its component
+  makes, with its arguments, as `SpellTooltipHost.test.tsx` does.
+- **`"registerHooks" is not available when running in Vitest`.** The file imports a package that calls
+  `module.registerHooks`, as `@tailwindcss/node` does. Add the file to `TAILWIND_NODE_TESTS` in `vitest.config.mts`.
+
+The `vm` workers share one process, and each keeps the world of every file it ran until the run ends. `maxWorkers` in
+`vitest.config.mts` caps them. With one worker per core the run is no shorter, holds about twice the memory and, on a
+busy machine, takes single tests past the 5 s timeout. `--maxWorkers` on the command line overrides the cap.
+
 ## What CI runs
 
 `.github/workflows/run_tests.yml` has three jobs, `build-ui`, `test-ui` and `test`:

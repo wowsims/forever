@@ -7,6 +7,11 @@ import { simlPlugin } from './tools/vite/siml.mts';
 import { UI_ALIASES } from './vite.config.mts';
 
 const here = import.meta.dirname;
+// A project's `include` adds to the root's, so a root `include` would make `tailwind-node` run every test file.
+const TESTS = ['ui/**/*.test.ts', 'ui/**/*.test.tsx', 'workers/*/src/**/*.test.ts'];
+// Both import @tailwindcss/node (through ui/testing/tailwind/), which calls module.registerHooks on import. In the vm
+// pools Vitest's node:module throws on that call.
+const TAILWIND_NODE_TESTS = ['ui/canonical_classes.test.ts', 'ui/no_class_hooks.test.ts'];
 
 export default defineConfig({
 	resolve: {
@@ -23,12 +28,20 @@ export default defineConfig({
 	test: {
 		environment: 'happy-dom',
 		setupFiles: [path.resolve(here, 'vitest.setup.ts')],
-		include: ['ui/**/*.test.ts', 'ui/**/*.test.tsx', 'workers/*/src/**/*.test.ts'],
 		restoreMocks: true,
 		// Vitest empties every CSS import it does not include, `?raw` too; SPEC_THEMES and COLOR_TOKENS parse these.
 		css: { include: [/\/ui\/styles\/theme\/(specs|colors)\.css\?raw$/] },
 		// An externalised dependency imports chart.js natively, past `vi.mock('chart.js')`, and the
 		// real one cannot build its scales under happy-dom.
 		server: { deps: { inline: ['react-chartjs-2'] } },
+		// The vm workers share one process, and each keeps the world of every file it ran. One worker per core holds
+		// twice the memory of four and takes single tests past the timeout on a busy machine, and the run is no shorter.
+		maxWorkers: 4,
+		// The vmThreads pool builds happy-dom once per worker and the forks pool once per test file. A file still gets
+		// its own window, globals and modules.
+		projects: [
+			{ extends: true, test: { name: 'vm', pool: 'vmThreads', include: TESTS, exclude: TAILWIND_NODE_TESTS } },
+			{ extends: true, test: { name: 'tailwind-node', pool: 'forks', include: TAILWIND_NODE_TESTS } },
+		],
 	},
 });
