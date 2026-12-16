@@ -861,6 +861,31 @@ func TestBulwarkOfLostSeasonsCastsItsSeasonsSpell(t *testing.T) {
 }
 
 // Blackthorne Boots 278501 add 1306900's crit chance to attacks and spells on an enemy past its 25% crossing.
+// Legwraps of Gathering Flame 278970 give 1309241's bonuses once more while the wearer stands still: from the
+// reset, off for a walk, and back once the walk is 5 sec behind.
+func TestLegwrapsOfGatheringFlameDoubleWhileStandingStill(t *testing.T) {
+	row := spelldata.MustFind(1309241)
+	healing, damage := row.EffectN(1).BasePoints, row.EffectN(2).BasePoints
+	sim, character := itemWearer(t, proto.Class_ClassPaladin, proto.ItemSlot_ItemSlotLegs, 278970)
+	bonus := func() (float64, float64) {
+		return character.GetStat(stats.HealingPower), character.GetStat(stats.SpellDamage)
+	}
+
+	stillHealing, stillDamage := bonus()
+	character.MoveDurationByHand(2*time.Second, sim)
+	if gotHealing, gotDamage := bonus(); stillHealing-gotHealing != healing || stillDamage-gotDamage != damage {
+		t.Errorf("a walk takes %v healing and %v damage off the reset's, want %v and %v", stillHealing-gotHealing, stillDamage-gotDamage, healing, damage)
+	}
+	stepTo(t, sim, 6900*time.Millisecond)
+	if gotHealing, gotDamage := bonus(); gotHealing != stillHealing-healing || gotDamage != stillDamage-damage {
+		t.Errorf("4.9 sec after the walk reads %v healing and %v damage, want the walk's", gotHealing, gotDamage)
+	}
+	stepTo(t, sim, 7*time.Second)
+	if gotHealing, gotDamage := bonus(); gotHealing != stillHealing || gotDamage != stillDamage {
+		t.Errorf("5 sec after the walk reads %v healing and %v damage, want the reset's %v and %v", gotHealing, gotDamage, stillHealing, stillDamage)
+	}
+}
+
 func TestBlackthorneBootsCritMoreBelowTheirHealth(t *testing.T) {
 	want := spelldata.MustFind(1306900).FirstAura(dbcenums.A_MOD_CRIT_CHANCE_VERSUS_TARGET_HEALTH).Average() / 100
 	if want <= 0 {
