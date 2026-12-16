@@ -8,10 +8,14 @@ import type { PresetSettings } from '@sim/presets/types';
 import { Stats } from '@sim/proto/stats';
 
 import DefaultAPL from './apls/default.apl.json';
-import BackstabGear from './gear_sets/backstab.gear.json';
-import HemoGear from './gear_sets/hemo.gear.json';
-import MutiGear from './gear_sets/muti.gear.json';
-import SinisterGear from './gear_sets/sinister.gear.json';
+import BackstabBisGear from './gear_sets/Backstab/backstab.gear.json';
+import BackstabPreRaidGear from './gear_sets/Backstab/backstab_preraid.gear.json';
+import HemoBisGear from './gear_sets/Hemo/hemo.gear.json';
+import HemoPreRaidGear from './gear_sets/Hemo/hemo_preraid.gear.json';
+import MutiBisGear from './gear_sets/Muti/muti.gear.json';
+import MutiPreRaidGear from './gear_sets/Muti/muti_preraid.gear.json';
+import SinisterBisGear from './gear_sets/Sinister/sinister.gear.json';
+import SinisterPreRaidGear from './gear_sets/Sinister/sinister_preraid.gear.json';
 
 // Preset options for this spec.
 
@@ -36,7 +40,7 @@ export const TALENTS_COMBAT_BS = {
 export const TALENTS_SUB_NO_SLICE = {
 	name: 'Death Mark no Slice',
 	data: SavedTalents.create({
-		talentsString: '005320011-320003-025210231321101151',
+		talentsString: '005320012-320002-025210231321101151',
 	}),
 };
 export const TALENTS_SUB_WITH_SLICE = {
@@ -73,10 +77,14 @@ const SIMPLE_BACKSTAB_BUILD_ROTATION = PresetUtils.makePresetSimpleRotation(
 	RogueRotation.create({ useBackstab: true, useExposeArmor: false }),
 );
 
-export const BACKSTAB_GEAR = PresetUtils.makePresetGear('Backstab Combat', BackstabGear);
-export const MUTI_GEAR = PresetUtils.makePresetGear('Mutilate', MutiGear);
-export const SINISTER_GEAR = PresetUtils.makePresetGear('Slow Main Hand', SinisterGear);
-export const HEMO_GEAR = PresetUtils.makePresetGear('Subtlety', HemoGear);
+export const BACKSTAB_GEAR = PresetUtils.makePresetGear('Pre-raid', BackstabPreRaidGear, { group: 'Backstab' });
+export const BACKSTAB_BIS_GEAR = PresetUtils.makePresetGear('BiS', BackstabBisGear, { group: 'Backstab' });
+export const MUTI_GEAR = PresetUtils.makePresetGear('Pre-raid', MutiPreRaidGear, { group: 'Mutilate' });
+export const MUTI_BIS_GEAR = PresetUtils.makePresetGear('BiS', MutiBisGear, { group: 'Mutilate' });
+export const SINISTER_GEAR = PresetUtils.makePresetGear('Pre-raid', SinisterPreRaidGear, { group: 'Sinister Strike' });
+export const SINISTER_BIS_GEAR = PresetUtils.makePresetGear('BiS', SinisterBisGear, { group: 'Sinister Strike' });
+export const HEMO_GEAR = PresetUtils.makePresetGear('Pre-raid', HemoPreRaidGear, { group: 'Hemorrhage' });
+export const HEMO_BIS_GEAR = PresetUtils.makePresetGear('BiS', HemoBisGear, { group: 'Hemorrhage' });
 
 // Preset options for EP weights
 export const EP_PRESET_COMBAT_SINISTER = PresetUtils.makePresetEpWeights(

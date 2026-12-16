@@ -175,7 +175,16 @@ export default defineSpec<Spec.SpecRogue>({
 		// Preset rotations that the user can quickly select.
 		rotations: [Presets.SIMPLE_ROTATION, Presets.DEFAULT_APL],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.BACKSTAB_GEAR, Presets.MUTI_GEAR, Presets.SINISTER_GEAR, Presets.HEMO_GEAR],
+		gear: [
+			Presets.BACKSTAB_GEAR,
+			Presets.BACKSTAB_BIS_GEAR,
+			Presets.MUTI_GEAR,
+			Presets.MUTI_BIS_GEAR,
+			Presets.SINISTER_GEAR,
+			Presets.SINISTER_BIS_GEAR,
+			Presets.HEMO_GEAR,
+			Presets.HEMO_BIS_GEAR,
+		],
 		builds: [
 			Presets.PRESET_BUILD_MUTILATE_ASN,
 			Presets.PRESET_BUILD_COM_VEN,
