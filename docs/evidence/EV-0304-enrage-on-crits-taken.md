@@ -52,7 +52,7 @@ the tooltip names: Bloodthirst 81, Reckless Swings 26, Bloodrage 10, Enrage 8, B
   one-hand weapons, who takes melee swings from one or two creatures at a time for 144 s
 - Game build: 1.60.1.71427, after the 2026-12-16 hotfix, relogged; the hotfix's time is not recorded
 - Date: 2026-12-17 02:28 in the log's name, which is the logger's local time; the time zone is not recorded
-- Pull request: not recorded
+- Pull request: #1649
 
 Run the header's method on the warrior's hits taken, all of them melee swings, with the gain window at 150 ms. This log
 writes 17 of the 19 gains within 4 ms of their hit and the other two 98 and 106 ms after it. An Enrage counts as from a
