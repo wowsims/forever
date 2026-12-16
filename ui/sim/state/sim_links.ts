@@ -62,7 +62,9 @@ export async function tryParseUrlLocation(loc: UrlLocation): Promise<UrlParseDat
 	const urlParams = new URLSearchParams(loc.search);
 	if (urlParams.has(LINK_CATEGORY_PARAM)) {
 		const categoryChars = urlParams.get(LINK_CATEGORY_PARAM)!.split('');
-		exportCategories = categoryChars.map(char => SIM_CATEGORY_OF_KEY.get(char)).filter((c): c is SimSettingCategories => c !== undefined);
+		const named = categoryChars.map(char => SIM_CATEGORY_OF_KEY.get(char)).filter((c): c is SimSettingCategories => c !== undefined);
+		// A parameter that names no known category loads what a link without one does.
+		if (named.length) exportCategories = named;
 	}
 
 	return {

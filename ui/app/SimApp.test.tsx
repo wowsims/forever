@@ -14,6 +14,7 @@ const constructedMains: Array<Element | null> = [];
 vi.mock('./individual_sim_ui', async () => {
 	const { SidebarRegistry } = await import('@app/sidebar_registry');
 	const { CrashReportOpener } = await import('./crash_report_opener');
+	const { LinkImportPrompt } = await import('@sim/state/link_import_prompt');
 	return {
 		SimHostObject: class {
 			// `NoticeNativeSim` asks the host's sim whether this is a local build. A native one raises no notice.
@@ -27,6 +28,7 @@ vi.mock('./individual_sim_ui', async () => {
 			readonly warnings = {} as never;
 			readonly raidSimResultsManager = {} as never;
 			readonly crashReport = new CrashReportOpener();
+			readonly linkImport = new LinkImportPrompt();
 			constructor(dom: { root: HTMLElement }) {
 				constructions.push(dom);
 				constructedHeaders.push(dom.root.querySelector('[data-testid="sim-header"]'));

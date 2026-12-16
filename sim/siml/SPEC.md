@@ -302,9 +302,14 @@ import categories (`SIM_CATEGORY_KEYS`).
 | `priority`       | `Player.rotation.priority_list`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | r        | rows                  |
 | `group "<name>"` | one `Player.rotation.groups` element                                                                                                                                                                                                                                                                                                                                                                                                                                                               | r        | `var` and rows        |
 
-**Skipped fields.** These are never written or read: `Player.database`, every `api_version`, and every field of
-type `UUID`. `Player.class` comes from `spec`
-(§8.4).
+**Written flags.** A section's line that writes one of its fields also sets the bool `has_<name>` beside that field,
+where its message has one, a raw JSON line too. The schema leaves every flag out, as it does a skipped field, with no
+`skip` entry, so a line that names one is `unknown-field`, or `bad-raw` in a raw JSON line. A print writes the field
+of a set flag even at its zero. So `tank_ref_stat strength` reads as a chosen Strength, the `Stat` enum's zero, sets
+`has_tank_ref_stat`, and prints back as written. Only the EP reference stats of `IndividualSimSettings` have flags.
+
+**Skipped fields.** These are never written or read: `Player.database`, every `api_version`, every field of type
+`UUID`, and the written flags above. `Player.class` comes from `spec` (§8.4).
 
 **Categories.** A category is **present** when any of its sections is present, including empty, or when its
 top-level line is present (`talents` for t). A present category's unwritten fields are zero in the file's
@@ -1295,9 +1300,9 @@ same schema (`wowsimcli siml grammar`).
   is how `wait`, `and` or `sequence` is written.
 - an id field reachable from `IndividualSimSettings` fails if it has no `refs` entry. An id field is an `int32`,
   `uint32` or `int64` field whose name is `id`, ends in `_id` or `_ids`, or starts with `stat_type`.
-- in every message that sections read only part of, a field that no section maps, no top-level line sets and `skip`
-  does not name fails. Those messages are `IndividualSimSettings`, `Player`, each spec message, `APLRotation`,
-  `SimpleRotation` and `EquipmentSpec`.
+- in every message that sections read only part of, a field that no section maps, no top-level line sets, `skip`
+  does not name and is no written flag (§5.1) fails. Those messages are `IndividualSimSettings`, `Player`, each spec
+  message, `APLRotation`, `SimpleRotation` and `EquipmentSpec`.
 - a field that `skip` does not name fails in a message §6 writes by hand, unless its syntax writes it. The syntax of
   the message writes these fields:
     - `APLListItem` (`hide`, `notes`, `action`).
@@ -1710,6 +1715,8 @@ For every proto `p` that a site export or a repository file holds, `parse(print(
 normalisations:
 
 - `uuid` and `api_version` fields are cleared.
+- the written flag (§5.1) beside a field that holds a value is set, since its line reads back with the flag. A set
+  flag stays, so a print that leaves out a flagged zero fails.
 - `EquipmentSpec.items` and `ItemSwap.items` are padded to 17.
 - indexed arrays are padded with zeros to their enum's length, an absent one included.
 - `spec_rotation_json`, in an `APLRotation` too, is compared as the protojson of the spec's `Rotation` it holds, and an
@@ -1817,6 +1824,11 @@ bump. Reserving a word that the name table cannot hold changes the meaning of no
 `when` and `def` are such words (§4 note 6, §7.4 "What a loader checks").
 
 A proto rename breaks the files that use the old name loudly, in the parser and in CI.
+
+A hand-written `dps_ref_stat strength`, or a raw `"dpsRefStat": "StatStrength"`, under `siml 1` sets its written flag
+(§5.1) and loads Strength, not the spec's default that the zero alone reads as. That changes its meaning without a
+bump: the text names Strength, so Strength is what it means, and the default is the bug the flags fix. A print writes
+no such line without the flag, so no printed file changes meaning.
 
 ---
 

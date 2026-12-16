@@ -5,7 +5,9 @@ import { getEnumValues } from '@sim/utils/collections';
 
 import type { ExportCategories } from './types';
 
-export const EXPORT_CATEGORY_OPTIONS: ReadonlyArray<{ category: SimSettingCategories; label: string; labelTooltip: string }> = [
+type CategoryOption = { category: SimSettingCategories; label: string; labelTooltip: string };
+
+export const CATEGORY_OPTIONS: ReadonlyArray<CategoryOption> = [
 	{
 		category: SimSettingCategories.Gear,
 		label: i18n.t('export.categories.gear.label'),
@@ -41,7 +43,15 @@ export const EXPORT_CATEGORY_OPTIONS: ReadonlyArray<{ category: SimSettingCatego
 		label: i18n.t('export.categories.encounter.label'),
 		labelTooltip: i18n.t('export.categories.encounter.tooltip'),
 	},
+	{
+		category: SimSettingCategories.UISettings,
+		label: i18n.t('export.categories.ui_settings.label'),
+		labelTooltip: i18n.t('export.categories.ui_settings.tooltip'),
+	},
 ];
+
+// The exporter never offers the UI settings, though a hand-written link can hold them.
+export const EXPORT_CATEGORY_OPTIONS: ReadonlyArray<CategoryOption> = CATEGORY_OPTIONS.filter(option => option.category !== SimSettingCategories.UISettings);
 
 export const defaultExportCategories = (): ExportCategories =>
 	Object.fromEntries(
