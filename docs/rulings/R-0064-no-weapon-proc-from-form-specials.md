@@ -3,7 +3,7 @@
 - Skill: wowsims-procs
 - Code: `sim/core/aura_helpers.go`, `canProcFrom`; `sim/core/weapon_skill.go`, `SetFeralCombat`
 - Pull request: #1640
-- Evidence: EV-0307, EV-0178
+- Evidence: EV-0022, EV-0119, EV-0122, EV-0151, EV-0178, EV-0307
 
 If a druid is in Cat, Bear or Dire Bear Form, no weapon proc hears a special. Only the paw's white swing rolls them.
 The rule covers every listener marked `IsWeaponProc`:
@@ -24,7 +24,7 @@ An extra attack is a white swing and rolls them too.
 Other listeners still hear form specials:
 
 - Equip procs (ItemEffect TriggerType 1), such as Heart of Wyrmthalak and Red Whelp Gloves.
-- Windfury Totem. It procs on form specials as it does on white swings.
+- Windfury Totem, whose listener is no weapon proc.
 
 The rule is the sim's `FeralCombatEnabled` state, which `SetFeralCombat` turns on for these three forms. Moonkin Form
 and caster form keep the weapon's own rules.

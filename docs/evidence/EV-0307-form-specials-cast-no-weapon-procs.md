@@ -11,7 +11,8 @@
 
 ## Method
 
-Run `wf_rolls.py 2026-12-08 items` from the study folder `forever-feral-specials-1215`.
+Run `wf_rolls.py 2026-12-08` and `wf_rolls.py 2026-12-08 items` from the study folder
+`forever-feral-specials-1215`.
 
 1. Take each druid's own landed hits: white swings, form abilities and Windfury Totem hits. Leave out ticks.
 2. Join hits less than 100 ms apart into one unit.
@@ -21,19 +22,21 @@ Run `wf_rolls.py 2026-12-08 items` from the study folder `forever-feral-specials
 5. Credit a proc to a unit if it logs from 20 ms before the unit's first hit to 60 ms after its last.
 6. Count a proc on an apply or refresh of its aura, or on its damage to an enemy. Fire Shield's damage to attackers is
    no proc.
-7. Sort the units into three kinds:
+7. Sort the units into four kinds:
     - a lone white swing
     - a white swing with a Windfury Totem hit beside it
     - a lone special
-8. Compare each kind with the lone white swings. "Expected" is the special count times the white rate.
+    - a special with a Windfury Totem hit beside it
+8. Compare each kind with the lone white swings. "Expected" is the unit count times the white rate.
 
-The forms counted are Cat Form and Bear Form together. Dire Bear Form counts as Bear Form.
+The forms counted are Cat Form and Bear Form together. Dire Bear Form counts as Bear Form. Each source counts its own
+wearers, so a druid with Crusader on one of the weapons counts in both rows.
 
-| Source                       | Lone white swings     | White swing with a Windfury hit | Lone specials | Expected on specials |
-| ---------------------------- | --------------------- | ------------------------------- | ------------- | -------------------- |
-| Crusader                     | 533 / 30,762 (1.73 %) | 65 / 4,423 (1.47 %)             | 0 / 18,132    | 392                  |
-| Fiery Weapon                 | 176 / 3,458 (5.09 %)  | 30 / 342 (8.77 %)               | 0 / 436       | 21                   |
-| Main-hand chance-on-hit, all | 400 / 78,501 (0.51 %) | 55 / 11,608 (0.47 %)            | 0 / 35,499    | 244                  |
+| Source                       | Lone white swings     | White swing with a Windfury hit | Lone specials | Expected | Special with a Windfury hit | Expected |
+| ---------------------------- | --------------------- | ------------------------------- | ------------- | -------- | --------------------------- | -------- |
+| Crusader                     | 533 / 30,762 (1.73 %) | 65 / 4,423 (1.47 %)             | 0 / 18,132    | 392      | 0 / 3,489                   | 77       |
+| Fiery Weapon                 | 176 / 3,458 (5.09 %)  | 30 / 342 (8.77 %)               | 0 / 436       | 21       | 0 / 44                      | 2.3      |
+| Main-hand chance-on-hit, all | 400 / 78,501 (0.51 %) | 55 / 11,608 (0.47 %)            | 0 / 35,499    | 244      | 0 / 6,248                   | 43       |
 
 | Main-hand weapon            | Form | Lone white swings | White swing with a Windfury hit | Lone specials | Expected |
 | --------------------------- | ---- | ----------------- | ------------------------------- | ------------- | -------- |
@@ -51,18 +54,16 @@ Abysswalker Greathammer is item 280206.
 
 ## Findings
 
-- Form specials: no lone special in a form casts a weapon proc. That holds for Crusader, Fiery Weapon and each of the
-  five weapons, on 54,067 specials where 657 procs were expected at the white rate. Every form ability counted reads 0,
-  Maul and Swipe on over 5,000 each.
-- Windfury Totem hits: a white swing with a Windfury hit beside it reads near the lone white rate (Crusader 1.47 %
-  against 1.73 %, the weapons 0.47 % against 0.51 %). If the Windfury hit rolled, the pair would read about twice the
-  white rate. Two sources read above the white rate on few procs: Fiery Weapon (30 procs) and The Unstoppable Force in
+- Form specials: no lone special in a form casts a weapon proc. Crusader reads 0 of 18,132 where 392 were expected,
+  Fiery Weapon 0 of 436 where 21 were, and the five weapons 0 of 35,499 where 244 were.
+- Windfury Totem hits: a special with a Windfury hit beside it casts no weapon proc either. Crusader reads 0 of 3,489
+  where 77 were expected, the weapons 0 of 6,248 where 43 were. A lone special rolls nothing, so a proc there could
+  only come from the Windfury hit.
+- White swings with a Windfury hit: they read near the lone white rate (Crusader 1.47 % against 1.73 %, the weapons
+  0.47 % against 0.51 %). Two sources read above it on few procs: Fiery Weapon (30 procs) and The Unstoppable Force in
   Bear Form (14 procs).
-- Equip procs: the forms do not stop them. Heart of Wyrmthalak, Red Whelp Gloves and Swine Fists proc on form specials
-  at about their white rate, as counted in forever-bugs issue 562.
-- Windfury Totem: it procs on form specials, 1,041 of 54,605 lone specials in Bear and Cat Form against 1,223 of
-  104,542 lone white swings (`specials.py 2026-12-08` in the same folder, which keeps specials apart from white
-  swings by 400 ms).
+- Equip procs: the forms do not stop them. Forever-bugs issue 562 counts Heart of Wyrmthalak, Red Whelp Gloves and
+  Swine Fists on form specials at about their white rate.
 - Not measured: Icy Chill, Lifestealing, Unholy Weapon, oils, and Fiery Weapon in Bear Form, which procced on no white
   swing either.
 
