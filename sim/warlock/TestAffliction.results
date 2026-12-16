@@ -462,10 +462,10 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-DemonheartRaiment"
  value: {
-  dps: 870.79187
-  tps: 702.92927
+  dps: 869.88941
+  tps: 701.93257
   dtps: 8.13369
-  hps: 36.08826
+  hps: 35.80912
  }
 }
 dps_results: {
@@ -876,10 +876,10 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-FieldMarshal'sThreads"
  value: {
-  dps: 804.46468
-  tps: 651.90241
-  dtps: 8.02874
-  hps: 34.76368
+  dps: 809.20596
+  tps: 655.4417
+  dtps: 8.06024
+  hps: 34.94148
  }
 }
 dps_results: {
@@ -1947,10 +1947,10 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-Warlord'sThreads"
  value: {
-  dps: 804.46468
-  tps: 651.90241
-  dtps: 8.02874
-  hps: 34.76368
+  dps: 810.30381
+  tps: 656.31196
+  dtps: 8.06024
+  hps: 34.95923
  }
 }
 dps_results: {

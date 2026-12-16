@@ -695,8 +695,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-FieldMarshal'sRegalia"
  value: {
-  dps: 791.01779
-  tps: 729.4381
+  dps: 792.9316
+  tps: 731.15706
  }
 }
 dps_results: {
@@ -1059,8 +1059,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-ManaflareRegalia"
  value: {
-  dps: 888.73611
-  tps: 817.42542
+  dps: 889.00382
+  tps: 818.02358
  }
 }
 dps_results: {
@@ -1564,8 +1564,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-Warlord'sRegalia"
  value: {
-  dps: 791.01779
-  tps: 729.4381
+  dps: 792.9316
+  tps: 731.15706
  }
 }
 dps_results: {

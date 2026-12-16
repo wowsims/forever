@@ -183,9 +183,9 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BattlegearofGlory"
  value: {
-  dps: 630.421
-  tps: 2094.63974
-  dtps: 326.37657
+  dps: 631.02869
+  tps: 2096.55483
+  dtps: 325.96578
   hps: 47.57722
  }
 }
@@ -228,10 +228,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BattleplateofGlory"
  value: {
-  dps: 572.95902
-  tps: 1931.21736
-  dtps: 287.75093
-  hps: 47.00111
+  dps: 578.72024
+  tps: 1937.84713
+  dtps: 288.48751
+  hps: 47.22139
  }
 }
 dps_results: {
@@ -1227,9 +1227,9 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-FieldMarshal'sBattlegear"
  value: {
-  dps: 536.17056
-  tps: 1794.03278
-  dtps: 342.84385
+  dps: 538.32293
+  tps: 1806.97951
+  dtps: 335.96855
   hps: 43.32417
  }
 }
@@ -2066,26 +2066,26 @@ dps_results: {
  value: {
   dps: 575.46466
   tps: 1921.59383
-  dtps: 341.54746
+  dtps: 340.99655
   hps: 45.9675
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-PremierGrandMarshal'sAegis-272838"
  value: {
-  dps: 573.8984
-  tps: 1938.49599
-  dtps: 339.13988
+  dps: 576.67839
+  tps: 1942.46196
+  dtps: 334.81594
   hps: 46.81847
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-PremierHighWarlord'sShieldWall-272591"
  value: {
-  dps: 576.86351
-  tps: 1942.59145
-  dtps: 341.65141
-  hps: 46.90319
+  dps: 579.63562
+  tps: 1950.73215
+  dtps: 336.71234
+  hps: 46.93708
  }
 }
 dps_results: {
@@ -2093,7 +2093,7 @@ dps_results: {
  value: {
   dps: 575.46466
   tps: 1921.59383
-  dtps: 341.54746
+  dtps: 340.99655
   hps: 45.9675
  }
 }
@@ -3036,9 +3036,9 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Warlord'sBattlegear"
  value: {
-  dps: 536.17056
-  tps: 1794.03278
-  dtps: 342.84385
+  dps: 538.32293
+  tps: 1806.97951
+  dtps: 335.96855
   hps: 43.32417
  }
 }
