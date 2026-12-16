@@ -159,6 +159,13 @@ describe('consumable relevance', () => {
 		expect(offered(consumable({ type: ConsumableType.ConsumableTypeOther }), user())).toBe(false);
 		expect(offered(consumable({ type: ConsumableType.ConsumableTypeElixir }), user())).toBe(false);
 	});
+
+	it('offers a consumable that damages enemies to every spec whatever its type and stats', () => {
+		// Oil of Immolation 8956: an Other that grants no stat and burns the enemies around its user.
+		const oil = consumable({ type: ConsumableType.ConsumableTypeOther, damages: true });
+		expect(offered(oil, user())).toBe(true);
+		expect(offered(oil, user({ cls: Class.ClassMage, epStats: [Stat.StatIntellect] }))).toBe(true);
+	});
 });
 
 describe('handTakesImbue', () => {
