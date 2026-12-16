@@ -968,28 +968,28 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-FieldMarshal'sRefuge"
  value: {
-  dps: 443.21851
-  tps: 1598.98662
-  dtps: 338.29665
-  hps: 165.83415
+  dps: 445.5822
+  tps: 1602.48151
+  dtps: 334.63202
+  hps: 164.48094
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-FieldMarshal'sSanctuary"
  value: {
-  dps: 505.21032
-  tps: 1779.00741
-  dtps: 306.1088
-  hps: 163.33692
+  dps: 505.99683
+  tps: 1779.92068
+  dtps: 303.23848
+  hps: 162.01833
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-FieldMarshal'sWildhide"
  value: {
-  dps: 451.59379
-  tps: 1624.29168
-  dtps: 332.96674
-  hps: 165.52036
+  dps: 454.69297
+  tps: 1633.1799
+  dtps: 327.99042
+  hps: 166.44884
  }
 }
 dps_results: {
@@ -1166,36 +1166,36 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperEclipse"
  value: {
-  dps: 476.61834
-  tps: 1668.22952
-  dtps: 331.71795
-  hps: 146.67775
+  dps: 476.61767
+  tps: 1668.34737
+  dtps: 331.42065
+  hps: 146.80935
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperFerocity"
  value: {
-  dps: 520.30294
-  tps: 1806.63107
-  dtps: 301.36124
-  hps: 146.92714
+  dps: 521.98251
+  tps: 1810.53885
+  dtps: 301.6
+  hps: 146.27245
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperRage"
  value: {
-  dps: 528.89056
-  tps: 1823.7131
-  dtps: 260.05667
-  hps: 144.39628
+  dps: 529.28495
+  tps: 1824.10305
+  dtps: 259.36417
+  hps: 144.42395
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperRaiment"
  value: {
   dps: 450.1668
-  tps: 1595.51472
-  dtps: 332.38062
+  tps: 1595.50717
+  dtps: 332.08269
   hps: 146.79658
  }
 }
@@ -2444,28 +2444,28 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-Warlord'sRefuge"
  value: {
-  dps: 443.21851
-  tps: 1598.98662
-  dtps: 338.29665
-  hps: 165.83415
+  dps: 445.5822
+  tps: 1602.48151
+  dtps: 334.63202
+  hps: 164.48094
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Warlord'sSanctuary"
  value: {
-  dps: 505.21032
-  tps: 1779.00741
-  dtps: 306.1088
-  hps: 163.33692
+  dps: 506.40948
+  tps: 1781.17325
+  dtps: 303.23848
+  hps: 162.01833
  }
 }
 dps_results: {
  key: "TestFeralBear-AllItems-Warlord'sWildhide"
  value: {
-  dps: 451.59379
-  tps: 1624.29168
-  dtps: 332.96674
-  hps: 165.52036
+  dps: 454.69297
+  tps: 1633.1799
+  dtps: 327.99042
+  hps: 166.44884
  }
 }
 dps_results: {
