@@ -122,6 +122,10 @@ preset names:
   (`sim/core/apl_action.go`).
 - **A misspelled preset name in a suite.** `GetAplRotation` logs "no apl json file" and the suite runs no rotation
   (`GetTestBuildFromJSON` stops the run instead).
+- **A prepull cast that cannot start or complete.** The cast is dropped and its prepull line warns "failed to cast"
+  with the reason, such as a GCD the cast before it still holds past the spell queue window. Only `ComputeStats` runs
+  the prepull to find it (`fakePrepull` in `sim/core/environment.go`). A suite builds its sim without that pass, so
+  the warning shows in the dump below and never in a suite run.
 
 **Dump the validations** before trusting a preset. Write a throwaway `_test.go` in the class package that does these
 steps:

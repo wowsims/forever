@@ -80,6 +80,9 @@ type APLRotation struct {
 	groupListValidations    [][][]*proto.APLValidation
 	uuidValidations         map[*proto.UUID][]*proto.APLValidation
 
+	// The warnings of the prepull action that ran last, or nil before the first one runs.
+	lastPrepullWarnings *[]*proto.APLValidation
+
 	// Maps indices in filtered sim lists to indices in configs.
 	prepullIdxMap      []int
 	prepullDoAt        []time.Duration // When each of prepullActions runs.
@@ -118,6 +121,17 @@ func (rot *APLRotation) ValidationMessageByUUID(uuid *proto.UUID, log_level prot
 		rot.uuidValidations[uuid] = append(rot.uuidValidations[uuid], &proto.APLValidation{
 			LogLevel:   log_level,
 			Validation: formatted_message,
+		})
+	}
+}
+
+// A cast that fails before the pull warns on the prepull action that ran last: its own cast, a spell it
+// queued or the end of a hardcast it started.
+func (rot *APLRotation) warnOnLastPrepullAction(message string, vals ...any) {
+	if rot.lastPrepullWarnings != nil {
+		*rot.lastPrepullWarnings = append(*rot.lastPrepullWarnings, &proto.APLValidation{
+			LogLevel:   proto.LogLevel_Warning,
+			Validation: fmt.Sprintf(message, vals...),
 		})
 	}
 }
@@ -207,6 +221,7 @@ func (unit *Unit) newAPLRotation(config *proto.APLRotation) *APLRotation {
 								// so this action.Execute needs to record warnings.
 								rotation.doAndRecordWarnings(&rotation.prepullValidations[prepullIdx], true, func() {
 									if action.condition == nil || action.condition.GetBool(sim) {
+										rotation.lastPrepullWarnings = &rotation.prepullValidations[prepullIdx]
 										action.Execute(sim)
 									}
 								})
@@ -350,6 +365,13 @@ func (unit *Unit) newAPLRotation(config *proto.APLRotation) *APLRotation {
 	return rotation
 }
 
+// The warnings of each prepull action as they stand: the fake prepull adds to them after getStats.
+func (rot *APLRotation) prepullStats() []*proto.APLActionStats {
+	return MapSlice(rot.prepullValidations, func(validations []*proto.APLValidation) *proto.APLActionStats {
+		return &proto.APLActionStats{Validations: validations}
+	})
+}
+
 func (rot *APLRotation) getStats() *proto.APLStats {
 	// Perform one final round of validation after post-finalize effects.
 	for i, action := range rot.prepullActions {
@@ -385,9 +407,7 @@ func (rot *APLRotation) getStats() *proto.APLStats {
 	}
 
 	return &proto.APLStats{
-		PrepullActions: MapSlice(rot.prepullValidations, func(validations []*proto.APLValidation) *proto.APLActionStats {
-			return &proto.APLActionStats{Validations: validations}
-		}),
+		PrepullActions: rot.prepullStats(),
 		PriorityList: MapSlice(rot.priorityListValidations, func(validations []*proto.APLValidation) *proto.APLActionStats {
 			return &proto.APLActionStats{Validations: validations}
 		}),
@@ -488,6 +508,7 @@ func (rot *APLRotation) reset(sim *Simulation) {
 	rot.runningEntryPath = ""
 	rot.interruptChannelIf = nil
 	rot.allowChannelRecastOnInterrupt = false
+	rot.lastPrepullWarnings = nil
 	rot.evalGeneration++ // Invalidate any variable caches from previous iteration or initialization
 	if rot.resetActions == nil {
 		rot.resetActions = rot.allAPLActions()

@@ -3,8 +3,6 @@ package core
 import (
 	"fmt"
 	"time"
-
-	"github.com/wowsims/forever/sim/core/proto"
 )
 
 // A cast corresponds to any action which activates the GCD. Note that a cast can also be instant, i.e.
@@ -108,8 +106,9 @@ type CastSuccessFunc func(*Simulation, *Unit) bool
 
 func (spell *Spell) castFailureHelper(sim *Simulation, message string, vals ...any) bool {
 	if sim.CurrentTime < 0 && spell.Unit.Rotation != nil {
-		spell.Unit.Rotation.ValidationMessage(proto.LogLevel_Warning, spell.ActionID.String()+" failed to cast: "+message, vals)
-	} else if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
+		spell.Unit.Rotation.warnOnLastPrepullAction(spell.ActionID.String()+" failed to cast: "+message, vals...)
+	}
+	if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
 		spell.Unit.Log(sim, fmt.Sprintf(spell.ActionID.String()+" failed to cast: "+message, vals...))
 	}
 

@@ -30,7 +30,12 @@ type FakeSwingCaster struct {
 
 	Resetting *Spell // A hardcast that restarts the melee swing.
 	Keeping   *Spell // The same hardcast, flagged to leave the swing timer running.
+	Lapsing   *Spell // The same hardcast, castable only before lapsingCastUntil.
+	Instant   *Spell // An instant on the GCD.
+	Panicking *Spell // An instant that panics when its effects apply.
 }
+
+const lapsingCastUntil = -4 * time.Second
 
 func (fc *FakeSwingCaster) GetCharacter() *Character { return &fc.Character }
 
@@ -40,18 +45,24 @@ func (fc *FakeSwingCaster) OnGCDReady(_ *Simulation)       {}
 func (fc *FakeSwingCaster) OnEncounterStart(_ *Simulation) {}
 
 func (fc *FakeSwingCaster) Initialize() {
-	register := func(id int32, flags SpellFlag) *Spell {
+	register := func(id int32, flags SpellFlag, cast Cast) *Spell {
 		return fc.RegisterSpell(SpellConfig{
 			ActionID:     ActionID{SpellID: id},
 			SpellSchool:  SpellSchoolHoly,
 			ProcMask:     ProcMaskEmpty,
 			Flags:        flags | SpellFlagNoMetrics,
-			Cast:         CastConfig{DefaultCast: Cast{CastTime: swingResetCastTime}},
+			Cast:         CastConfig{DefaultCast: cast},
 			ApplyEffects: func(_ *Simulation, _ *Unit, _ *Spell) {},
 		})
 	}
-	fc.Resetting = register(1, 0)
-	fc.Keeping = register(2, SpellFlagKeepsSwingTimer)
+	hardcast := Cast{CastTime: swingResetCastTime}
+	fc.Resetting = register(1, 0, hardcast)
+	fc.Keeping = register(2, SpellFlagKeepsSwingTimer, hardcast)
+	fc.Lapsing = register(3, 0, hardcast)
+	fc.Lapsing.ExtraCastCondition = func(sim *Simulation, _ *Unit) bool { return sim.CurrentTime < lapsingCastUntil }
+	fc.Instant = register(4, 0, Cast{GCD: GCDDefault})
+	fc.Panicking = register(5, 0, Cast{})
+	fc.Panicking.ApplyEffects = func(_ *Simulation, _ *Unit, _ *Spell) { panic("the fake spell panics") }
 }
 
 func NewFakeSwingCaster(char *Character, _ *proto.Player, _ *proto.Raid) Agent {
