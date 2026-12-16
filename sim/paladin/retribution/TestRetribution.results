@@ -1441,6 +1441,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 949.42383
+  tps: 775.59715
+  dtps: 6.60501
+  hps: 40.78482
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-LibramofEconomy-272436"
  value: {
   dps: 947.18852

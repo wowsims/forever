@@ -1081,6 +1081,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDestruction-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 948.33331
+  tps: 758.50639
+  dtps: 9.85145
+ }
+}
+dps_results: {
  key: "TestDestruction-AllItems-LieutenantCommander'sDreadgear"
  value: {
   dps: 936.0339

@@ -1352,6 +1352,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 864.37524
+  tps: 882.29487
+  dtps: 6.44088
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-LieutenantCommander'sRefuge"
  value: {
   dps: 715.99279
