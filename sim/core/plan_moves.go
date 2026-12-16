@@ -12,7 +12,7 @@ type planMove struct {
 	config        *proto.PlanMove
 	skipped       bool
 	occurrences   planOccurrences
-	delayed       []PendingAction // Per player: the walk that waits for a hardcast.
+	delayed       []PendingAction // Per player: the walk that waits for a hardcast or a walk to another range.
 	delayedQueued []bool
 }
 
@@ -31,10 +31,9 @@ func (plan *encounterPlan) registerMoves(env *Environment) {
 		move.delayedQueued = make([]bool, len(players))
 		for i, player := range players {
 			move.delayed[i] = PendingAction{
-				Priority: ActionPriorityPrePull + 1,
 				OnAction: func(sim *Simulation) {
 					move.delayedQueued[i] = false
-					plan.walk(sim, move, i, player)
+					plan.walkOrWait(sim, move, i, player)
 				},
 			}
 		}
@@ -43,7 +42,7 @@ func (plan *encounterPlan) registerMoves(env *Environment) {
 }
 
 // Schedules the iteration's moves: each one a timed walk of the sim's player, yards over its run speed or the
-// move's seconds when yards is 0, that waits for a running hardcast.
+// move's seconds when yards is 0, that waits for a running hardcast and for a walk to another range.
 func (plan *encounterPlan) scheduleMoves(sim *Simulation) {
 	clear(plan.walkEnds)
 	for _, move := range plan.moves {
@@ -56,21 +55,35 @@ func (plan *encounterPlan) scheduleMoves(sim *Simulation) {
 }
 
 // Walks every player of the raid for the move, and queues the move's next occurrence. A player whose
-// hardcast is still queued from an earlier occurrence takes that walk only.
+// walk is still queued from an earlier occurrence takes that walk only.
 func (plan *encounterPlan) runMove(sim *Simulation, move *planMove) {
 	move.occurrences.advance(sim)
 	plan.updateMoveLookahead(sim)
 
 	for i, player := range sim.Raid.AllPlayerUnits {
-		if player.Hardcast.Expires > sim.CurrentTime && !player.Hardcast.CanMove {
-			if !move.delayedQueued[i] {
-				move.delayedQueued[i] = true
-				move.delayed[i].NextActionAt = player.Hardcast.Expires
-				sim.AddPendingAction(&move.delayed[i])
-			}
-		} else {
-			plan.walk(sim, move, i, player)
-		}
+		plan.walkOrWait(sim, move, i, player)
+	}
+}
+
+// Walks the player now, or queues the walk for the end of what it waits for: a hardcast that cannot move, or a
+// walk to another range, such as a melee player's approach, which a timed walk would stop where it is.
+func (plan *encounterPlan) walkOrWait(sim *Simulation, move *planMove, playerIndex int, player *Unit) {
+	var waitUntil time.Duration
+	var priority ActionPriority
+	switch {
+	case player.Hardcast.Expires > sim.CurrentTime && !player.Hardcast.CanMove:
+		waitUntil, priority = player.Hardcast.Expires, ActionPriorityPrePull+1
+	case player.movementAction != nil && player.movementAction.speed != 0:
+		// Below the walk's own end at the same time, so the walk arrives and ends first.
+		waitUntil, priority = player.movementAction.NextActionAt, ActionPriorityLow
+	default:
+		plan.walk(sim, move, playerIndex, player)
+		return
+	}
+	if !move.delayedQueued[playerIndex] {
+		move.delayedQueued[playerIndex] = true
+		move.delayed[playerIndex].NextActionAt, move.delayed[playerIndex].Priority = waitUntil, priority
+		sim.AddPendingAction(&move.delayed[playerIndex])
 	}
 }
 
@@ -80,8 +93,8 @@ func (plan *encounterPlan) walk(sim *Simulation, move *planMove, playerIndex int
 	player.MoveDurationByHand(duration, sim)
 }
 
-// Whether a move of the plan walks the raid's player of the index now, from the walk's start, after any hardcast it
-// waits for, to its end.
+// Whether a move of the plan walks the raid's player of the index now, from the walk's start, after any hardcast or
+// walk it waits for, to its end.
 func (plan *encounterPlan) walking(sim *Simulation, playerIndex int) bool {
 	return sim.CurrentTime < plan.walkEnds[playerIndex]
 }

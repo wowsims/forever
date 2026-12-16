@@ -125,6 +125,32 @@ func TestPlanMoveStartsWithoutWaitingForACastThatCanMove(t *testing.T) {
 	}
 }
 
+// A melee player who starts out of range walks in at the pull, as Charge does, and a move at the same time walks
+// once the player arrives.
+func TestPlanMoveWaitsForAWalkToAnotherRange(t *testing.T) {
+	request := planMoveRequest(&proto.PlanMove{At: &proto.PlanTime{}, Seconds: 1})
+	request.Raid.Parties[0].Players[0].DistanceFromTarget = 25
+	sim, fw := setupPlanSim(request, nil)
+	fw.MoveTo(0, sim)
+	arrival := DurationFromSeconds(25 / fw.GetMovementSpeed())
+
+	runLifecycleUntil(sim, arrival+900*time.Millisecond)
+	if fw.DistanceFromTarget != 0 {
+		t.Errorf("after the walk in: expected the player at 0 yards, got %.2f", fw.DistanceFromTarget)
+	}
+	if !fw.Moving {
+		t.Error("just before the move's 1s from the arrival: expected the player still walking")
+	}
+	runLifecycleUntil(sim, arrival+1100*time.Millisecond)
+	if fw.Moving {
+		t.Error("after the move's 1s from the arrival: expected the player standing")
+	}
+	runLifecycleUntil(sim, 10*time.Second)
+	if mhSwingsOn(fw, sim.Encounter.AllTargets[0]) == 0 {
+		t.Error("in melee range: expected main-hand swings")
+	}
+}
+
 func TestPlanMoveRepeatsFollowTheCount(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
