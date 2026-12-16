@@ -871,3 +871,65 @@ func TestPlanWalkInHoldsMeleeOnTheAddUntilItArrives(t *testing.T) {
 		})
 	}
 }
+
+// One wave of one add for each walk-in, spawning in order at each start and living for each lifetime, with the boss
+// disabled at start, so the pool's indexes follow the waves.
+func walkInWavesRequest(starts, lifetimes, walkIns []float64) *proto.RaidSimRequest {
+	waves := make([]*proto.AddWave, len(starts))
+	for i := range waves {
+		waves[i] = testAddWave(1, starts[i], lifetimes[i], nil)
+		waves[i].Name = fmt.Sprintf("wave %d", i)
+		waves[i].WalkIn = walkIns[i]
+	}
+	request := planTestRequest(1, &proto.EncounterPlan{AddWaves: waves})
+	request.Encounter.Targets[0].DisabledAtStart = true
+	return request
+}
+
+func TestPlanMeleePlayerMovesToAnAddInReachOverOneWalkingIn(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		melee  bool
+		expect int // The pool target the player moves to: 2 walks in, 3 stands in reach.
+	}{
+		{"melee", true, 3},
+		{"no melee auto attack", false, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// The first add dies at 25 s, while the second walks in until 40 s and the third stands in reach.
+			request := walkInWavesRequest([]float64{0.05, 0.1, 0.15}, []float64{0.2, 0.5, 0.5}, []float64{0, 30, 0})
+			sim, fw := setupPlanSim(request, func(char *Character) {
+				char.AutoAttacks.AutoSwingMelee = tc.melee
+			})
+			first, expected := sim.Encounter.AllTargets[1], sim.Encounter.AllTargets[tc.expect]
+
+			runLifecycleUntil(sim, planAt(0.05)+time.Millisecond)
+			if fw.CurrentTarget != &first.Unit {
+				t.Fatalf("player's target once the first add spawns: expected %s, got %s", first.Label, unitLabel(fw.CurrentTarget))
+			}
+			runLifecycleUntil(sim, planAt(0.25)+time.Millisecond)
+			if fw.CurrentTarget != &expected.Unit {
+				t.Errorf("player's target once the first add dies: expected %s, got %s", expected.Label, unitLabel(fw.CurrentTarget))
+			}
+		})
+	}
+}
+
+func TestPlanHeldSwingFollowsTheSwitchToAnAddInReach(t *testing.T) {
+	// The first add walks in until 30 s and despawns at 20 s, with the second in reach from 15 s.
+	request := walkInWavesRequest([]float64{0.1, 0.15}, []float64{0.1, 0.5}, []float64{20, 0})
+	sim, fw := setupPlanSim(request, nil)
+	walking, reachable := sim.Encounter.AllTargets[1], sim.Encounter.AllTargets[2]
+
+	runLifecycleUntil(sim, planAt(0.2)-time.Millisecond)
+	if fw.CurrentTarget != &walking.Unit {
+		t.Fatalf("player's target before the walking add despawns: expected %s, got %s", walking.Label, unitLabel(fw.CurrentTarget))
+	}
+	runLifecycleUntil(sim, planAt(0.2)+time.Millisecond)
+	if fw.CurrentTarget != &reachable.Unit {
+		t.Fatalf("player's target once the walking add despawns: expected %s, got %s", reachable.Label, unitLabel(fw.CurrentTarget))
+	}
+	if got := mhSwingsOn(fw, reachable); got == 0 {
+		t.Errorf("MH swings at the add in reach once the player switches to it at %s: expected one, got none", planAt(0.2))
+	}
+}

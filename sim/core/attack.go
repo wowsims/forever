@@ -377,6 +377,7 @@ type WeaponAttack struct {
 	curSwingDuration time.Duration
 	enabled          bool
 	heldByCast       bool // The swing came due during a cast that resets it and waits for the cast to end.
+	heldForReach     bool // The swing came due while its target was out of melee reach and waits for its arrival.
 }
 
 func (wa *WeaponAttack) rangedWindup() time.Duration {
@@ -459,8 +460,10 @@ func (wa *WeaponAttack) swing(sim *Simulation) time.Duration {
 	if !isRanged {
 		if reachAt := max(wa.unit.meleeReachAt(sim), wa.unit.CurrentTarget.meleeReachAt(sim)); reachAt > 0 {
 			wa.swingAt = reachAt
+			wa.heldForReach = true
 			return wa.swingAt
 		}
+		wa.heldForReach = false
 	}
 
 	// A melee swing waits out a cast that resets it, one due at the cast's last instant included. The
@@ -740,6 +743,8 @@ func (aa *AutoAttacks) reset(sim *Simulation) {
 	aa.oh.enabled = false
 	aa.mh.heldByCast = false
 	aa.oh.heldByCast = false
+	aa.mh.heldForReach = false
+	aa.oh.heldForReach = false
 	aa.ranged.enabled = false
 
 	aa.mh.previousSwing = -NeverExpires
@@ -1143,11 +1148,13 @@ func (aa *AutoAttacks) StopMeleeUntil(sim *Simulation, readyAt time.Duration) {
 
 	aa.mh.swingAt = readyAt + aa.mh.curSwingDuration
 	aa.mh.heldByCast = false
+	aa.mh.heldForReach = false
 	sim.rescheduleWeaponAttack(aa.mh.swingAt)
 
 	if aa.IsDualWielding {
 		aa.oh.swingAt = readyAt + aa.oh.curSwingDuration
 		aa.oh.heldByCast = false
+		aa.oh.heldForReach = false
 		sim.rescheduleWeaponAttack(aa.oh.swingAt)
 	}
 
@@ -1163,6 +1170,18 @@ func (aa *AutoAttacks) releaseMeleeHeldByCast(sim *Simulation) {
 	for _, wa := range []*WeaponAttack{&aa.mh, &aa.oh} {
 		if wa.heldByCast {
 			wa.heldByCast = false
+			wa.swingAt = sim.CurrentTime
+			sim.rescheduleWeaponAttack(wa.swingAt)
+		}
+	}
+}
+
+// A swing held for its target's arrival lands at once when the unit's target changes, since its timer ran out. It
+// holds again when the new target is out of melee reach too.
+func (aa *AutoAttacks) releaseMeleeHeldForReach(sim *Simulation) {
+	for _, wa := range []*WeaponAttack{&aa.mh, &aa.oh} {
+		if wa.heldForReach {
+			wa.heldForReach = false
 			wa.swingAt = sim.CurrentTime
 			sim.rescheduleWeaponAttack(wa.swingAt)
 		}

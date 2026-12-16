@@ -215,7 +215,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 - **Zero active targets is a legal state** (`Target.Disable`, `moveRaidOffTarget` in `target.go`).
     - Units on a disabled target, its tank among them, move to the enabled target with the lowest index and look at
       their rotation again. With none left they keep the disabled target, their auto attacks stop, and `Target.Enable`
-      resumes them (`returnStrandedRaid`).
+      resumes them (`returnStrandedRaid`). A unit that attacks in melee and not at range takes the lowest one in melee
+      reach instead, while one is (`nextTargetFor`).
     - A target disabled at start strands the raid at the pull the same way (`moveRaidOffDisabledTargets`). A tank starts
       on the first enabled target it tanks.
     - Code that reads the current target may meet a disabled one.
@@ -278,7 +279,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   malformed plan never panics: what construction drops is logged at each reset (`constructNotes`).
 - **A wave's add is out of melee reach for the wave's Walks in seconds after each spawn** (`meleeReachAt` in
   `plan_runner.go`). Ranged attacks and spells reach it.
-    - A melee swing on it or by it waits for its arrival, which wakes the rotations of the units on it.
+    - A melee swing on it or by it waits for its arrival, which wakes the rotations of the units on it. A switch to
+      another target lands the held swing at once, or holds it for that target's arrival.
     - A spell whose range is melee range is out of range on it.
     - A melee hit of `cleaveIteration` or `unitsIteration` skips it. A class that picks a second target by hand, as
       Sweeping Strikes does, does not check it.

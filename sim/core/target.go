@@ -126,6 +126,20 @@ func (encounter *Encounter) preferredActiveTarget() *Target {
 	return nil
 }
 
+// The enabled target a raid unit moves to when its target goes: for a unit that attacks in melee and not at range,
+// the enabled target with the lowest index in melee reach, so it does not wait out an add walking in while another
+// stands in reach. Otherwise, and with none in reach, the preferred one.
+func (encounter *Encounter) nextTargetFor(sim *Simulation, unit *Unit) *Target {
+	if unit.AutoAttacks.AutoSwingMelee && !unit.AutoAttacks.AutoSwingRanged {
+		for _, target := range encounter.AllTargets {
+			if target.IsEnabled() && target.inMeleeReach(sim) {
+				return target
+			}
+		}
+	}
+	return encounter.preferredActiveTarget()
+}
+
 // Rebuilds the active target lists in index order, which removing a target scrambles.
 func (encounter *Encounter) resetActiveTargetOrder() {
 	encounter.ActiveTargets = encounter.ActiveTargets[:0]
@@ -296,6 +310,7 @@ func (target *Target) Reset(sim *Simulation) {
 func (target *Target) Enable(sim *Simulation) {
 	if target.defaultTarget != nil {
 		target.defaultTarget.CurrentTarget = &target.Unit
+		target.defaultTarget.AutoAttacks.releaseMeleeHeldForReach(sim)
 		target.CurrentTarget = target.defaultTarget
 	}
 
@@ -363,17 +378,17 @@ type strandedSwing struct {
 	ranged bool
 }
 
-// Moves every raid unit on the disabled target to the preferred active target and has its rotation look
-// again, since what it waited on is gone. With none left, the unit keeps the disabled target, so its target
+// Moves every raid unit on the disabled target to its next active target (nextTargetFor) and has its rotation
+// look again, since what it waited on is gone. With none left, the unit keeps the disabled target, so its target
 // is never nil, and its auto attacks stop until a target comes.
 func (encounter *Encounter) moveRaidOffTarget(sim *Simulation, target *Target) {
-	preferred := encounter.preferredActiveTarget()
 	for _, unit := range sim.Raid.AllUnits {
 		if unit.CurrentTarget != &target.Unit {
 			continue
 		}
-		if preferred != nil {
-			unit.CurrentTarget = &preferred.Unit
+		if next := encounter.nextTargetFor(sim, unit); next != nil {
+			unit.CurrentTarget = &next.Unit
+			unit.AutoAttacks.releaseMeleeHeldForReach(sim)
 			wakeRotation(sim, unit)
 			continue
 		}
@@ -397,7 +412,7 @@ func (encounter *Encounter) moveRaidOffDisabledTargets(sim *Simulation) {
 }
 
 // Brings back the raid units a disabled target stranded once a target is active again: a unit on a
-// disabled enemy moves to the preferred active target, the auto attacks moveRaidOffTarget stopped start
+// disabled enemy moves to its next active target (nextTargetFor), the auto attacks moveRaidOffTarget stopped start
 // again, and each of these units looks at its rotation again.
 func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 	// A rotation woken here may record fresh swings or run this again, so the swings move into the scratch
@@ -405,12 +420,12 @@ func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
 	swings := append(encounter.strandedScratch[:0], encounter.strandedSwings...)
 	encounter.strandedScratch = nil
 	encounter.strandedSwings = encounter.strandedSwings[:0]
-	preferred := encounter.preferredActiveTarget()
 	for _, unit := range sim.Raid.AllUnits {
 		if unit.CurrentTarget == nil || unit.CurrentTarget.Type != EnemyUnit || unit.CurrentTarget.IsEnabled() {
 			continue
 		}
-		unit.CurrentTarget = &preferred.Unit
+		unit.CurrentTarget = &encounter.nextTargetFor(sim, unit).Unit
+		unit.AutoAttacks.releaseMeleeHeldForReach(sim)
 		if !slices.ContainsFunc(swings, func(swing strandedSwing) bool { return swing.unit == unit }) {
 			wakeRotation(sim, unit)
 		}
