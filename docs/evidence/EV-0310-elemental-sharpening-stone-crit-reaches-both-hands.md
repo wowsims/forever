@@ -5,7 +5,7 @@
 - Sources: in game, the character sheet's crit tooltip of a level 60 rogue dual wielding two one-handed weapons.
 - Game build: 1.60.1.71427, after the 2026-12-16 hotfixes, relogged
 - Date: 2026-12-16
-- Pull request: #TBD
+- Pull request: #1647
 
 ## Method
 
