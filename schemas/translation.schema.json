@@ -4629,6 +4629,9 @@
 										},
 										"tank_swap_repeat_overlap": {
 											"type": "string"
+										},
+										"negative_walk_in": {
+											"type": "string"
 										}
 									},
 									"additionalProperties": false,
@@ -4655,7 +4658,8 @@
 										"wave_over_pool",
 										"health_stops_short",
 										"tank_swap_overlap",
-										"tank_swap_repeat_overlap"
+										"tank_swap_repeat_overlap",
+										"negative_walk_in"
 									]
 								},
 								"event_name": {
@@ -4827,6 +4831,9 @@
 										"lives": {
 											"type": "string"
 										},
+										"walks_in": {
+											"type": "string"
+										},
 										"kill_share": {
 											"type": "string"
 										},
@@ -4889,6 +4896,7 @@
 										"spawns",
 										"spawns_jitter",
 										"lives",
+										"walks_in",
 										"kill_share",
 										"move",
 										"move_yards",
@@ -5074,6 +5082,9 @@
 										"debuff_jitter": {
 											"type": "string"
 										},
+										"walk_in": {
+											"type": "string"
+										},
 										"yards": {
 											"type": "string"
 										},
@@ -5169,6 +5180,7 @@
 										"apply_debuffs",
 										"debuff_delay",
 										"debuff_jitter",
+										"walk_in",
 										"yards",
 										"seconds",
 										"repeat_interval",
@@ -5228,6 +5240,9 @@
 										"debuff_jitter": {
 											"type": "string"
 										},
+										"walk_in": {
+											"type": "string"
+										},
 										"seconds": {
 											"type": "string"
 										},
@@ -5277,6 +5292,7 @@
 										"apply_debuffs",
 										"debuff_delay",
 										"debuff_jitter",
+										"walk_in",
 										"seconds",
 										"repeat_interval",
 										"repeat_count",

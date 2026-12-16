@@ -759,11 +759,16 @@ func (spell *Spell) CalcDamageOnEach(sim *Simulation, units []*Unit, outcomeAppl
 	return spell.unitsIteration(sim, units, outcomeApplier, baseDamageCalculator, spell.CalcDamage)
 }
 
+// A melee hit skips the units out of melee reach, as in cleaveIteration.
 func (spell *Spell) unitsIteration(sim *Simulation, units []*Unit, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator, singleResultCalculator SpellResultIteration) SpellResultSlice {
 	spell.resultSlice = spell.resultSlice[:0]
 	versusRead := spell.versusRead
+	melee := spell.rolledDefenseType() == DefenseTypeMelee
 
 	for _, aoeTarget := range units {
+		if melee && !aoeTarget.inMeleeReach(sim) {
+			continue
+		}
 		spell.versusRead = versusRead
 		baseDamage := baseDamageCalculator(sim, spell)
 		spell.resultSlice = append(spell.resultSlice, singleResultCalculator(sim, aoeTarget, baseDamage, outcomeApplier))
@@ -784,17 +789,24 @@ func (spell *Spell) CalcAndDealPeriodicAoeDamage(sim *Simulation, baseDamage flo
 	return spell.aoeIteration(sim, outcomeApplier, fixedBaseDamageFactory(baseDamage), spell.CalcAndDealPeriodicDamage)
 }
 
-// Every target's hit takes the versus stats read before the iteration, as in aoeIteration.
+// Every target's hit takes the versus stats read before the iteration, as in aoeIteration. A melee hit skips a target
+// out of melee reach, as a plan's add walking in is, and goes on to the next one.
 func (spell *Spell) cleaveIteration(sim *Simulation, firstTarget *Unit, maxTargets int32, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator, singleResultCalculator SpellResultIteration) SpellResultSlice {
 	spell.resultSlice = spell.resultSlice[:0]
-	numTargets := min(maxTargets, sim.Environment.ActiveTargetCount())
+	numTargets := int(min(maxTargets, sim.Environment.ActiveTargetCount()))
 	curTarget := firstTarget
 	versusRead := spell.versusRead
+	melee := spell.rolledDefenseType() == DefenseTypeMelee
 
-	for range numTargets {
-		spell.versusRead = versusRead
-		baseDamage := baseDamageCalculator(sim, spell)
-		spell.resultSlice = append(spell.resultSlice, singleResultCalculator(sim, curTarget, baseDamage, outcomeApplier))
+	for range sim.Environment.ActiveTargetCount() {
+		if len(spell.resultSlice) == numTargets {
+			break
+		}
+		if !melee || curTarget.inMeleeReach(sim) {
+			spell.versusRead = versusRead
+			baseDamage := baseDamageCalculator(sim, spell)
+			spell.resultSlice = append(spell.resultSlice, singleResultCalculator(sim, curTarget, baseDamage, outcomeApplier))
+		}
 		curTarget = sim.Environment.NextActiveTargetUnit(curTarget)
 	}
 

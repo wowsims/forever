@@ -65,6 +65,9 @@ type planTargetState struct {
 	diesAt            time.Duration // The despawn of the add's current life.
 	deathAction       PendingAction
 	deathQueued       bool
+	meleeReachAt      time.Duration // The end of the add's walk-in, before which it is out of melee reach. 0 for the encounter's own targets.
+	arriveAction      PendingAction
+	arriveQueued      bool
 	swapsTanks        bool     // Whether a tank swap decides whom the target attacks.
 	swapTanks         [2]*Unit // With a tank swap: the tank the target attacks, then the one a window sends its attacks to, nil for one the sim does not model.
 	swapWindows       int      // The tank swap windows running on the target.
@@ -199,6 +202,9 @@ func newEncounterPlan(encounter *Encounter, config *proto.EncounterPlan) *encoun
 			state.deathAction = PendingAction{
 				Priority: ActionPriorityDOT + 1, // A death frees its target before a spawn at the same time.
 				OnAction: func(sim *Simulation) { wave.despawn(sim, target) },
+			}
+			state.arriveAction = PendingAction{
+				OnAction: func(sim *Simulation) { wave.arrive(sim, target) },
 			}
 		}
 	}
@@ -400,6 +406,8 @@ func (plan *encounterPlan) reset(sim *Simulation) {
 		state.backAfterDown = false
 		state.diesAt = NeverExpires
 		state.deathQueued = false
+		state.meleeReachAt = 0
+		state.arriveQueued = false
 		state.swapWindows = 0
 
 		config := encounter.targetConfigs[target.Index]
@@ -541,7 +549,8 @@ func (wave *planWave) lifetime(sim *Simulation) time.Duration {
 
 // Brings one free slot of each add in, each on the wave's health curve over its lifetime and dying at its end
 // when that comes before the fight ends, with the raid's debuffs at the wave's delay and its jitter rolled for each
-// add unless the wave holds them. With an add that has no free slot, the spawn is skipped.
+// add unless the wave holds them, and out of melee reach for the wave's walk-in. With an add that has no free slot,
+// the spawn is skipped.
 func (wave *planWave) spawn(sim *Simulation) {
 	wave.occurrences.advance(sim)
 
@@ -563,6 +572,7 @@ func (wave *planWave) spawn(sim *Simulation) {
 	diesAt := sim.CurrentTime + lifetime
 	delay := DurationFromSeconds(max(wave.config.DebuffDelay, 0))
 	jitter := DurationFromSeconds(max(wave.config.DebuffJitter, 0))
+	walkIn := DurationFromSeconds(max(wave.config.WalkIn, 0))
 	for _, target := range free {
 		state := &wave.plan.targets[target.Index]
 		state.diesAt = diesAt
@@ -574,6 +584,12 @@ func (wave *planWave) spawn(sim *Simulation) {
 			state.deathAction.NextActionAt = diesAt
 			state.deathQueued = true
 			sim.AddPendingAction(&state.deathAction)
+		}
+		state.meleeReachAt = sim.CurrentTime + walkIn
+		if walkIn > 0 && state.meleeReachAt < min(diesAt, sim.Duration) {
+			state.arriveAction.NextActionAt = state.meleeReachAt
+			state.arriveQueued = true
+			sim.AddPendingAction(&state.arriveAction)
 		}
 
 		target.SetHealthCurve(sim, sim.CurrentTime, lifetime, wave.knots[:]...)
@@ -591,12 +607,46 @@ func (wave *planWave) despawn(sim *Simulation, target *Target) {
 	state := &wave.plan.targets[target.Index]
 	state.deathQueued = false
 	state.diesAt = NeverExpires
+	if state.arriveQueued {
+		state.arriveAction.Cancel(sim)
+		state.arriveQueued = false
+	}
 	if sim.Log != nil {
 		target.Log(sim, "Encounter plan: despawns from wave %s.", wave.name())
 	}
 	target.Die(sim, wave.config.KillShare)
 	target.DisableRaidDebuffs(sim)
 	target.SetHealthCurve(sim, 0, 0, HealthKnot{At: 0, Percent: 100})
+}
+
+// Ends the add's walk-in: the melee swings held for it land then on their own, and the rotations of the units on it
+// look again, since their melee spells reach it now.
+func (wave *planWave) arrive(sim *Simulation, target *Target) {
+	wave.plan.targets[target.Index].arriveQueued = false
+	if sim.Log != nil {
+		target.Log(sim, "Encounter plan: in melee reach after walking in.")
+	}
+	for _, unit := range sim.Raid.AllUnits {
+		if unit.CurrentTarget == &target.Unit {
+			wakeRotation(sim, unit)
+		}
+	}
+}
+
+// The end of the walk-in of a plan's add still walking in, before which it is out of melee reach, or 0 for a unit in
+// melee reach now.
+func (unit *Unit) meleeReachAt(sim *Simulation) time.Duration {
+	if plan := sim.Encounter.plan; plan != nil && unit != nil && unit.Type == EnemyUnit {
+		if at := plan.targets[unit.Index].meleeReachAt; at > sim.CurrentTime {
+			return at
+		}
+	}
+	return 0
+}
+
+// Whether the unit is in melee reach now: an add of a plan's wave is not while it walks in after its spawn.
+func (unit *Unit) inMeleeReach(sim *Simulation) bool {
+	return unit.meleeReachAt(sim) == 0
 }
 
 // The wave and add a pool target spawns as, nil for the encounter's own targets.

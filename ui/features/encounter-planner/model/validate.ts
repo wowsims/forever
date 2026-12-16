@@ -35,6 +35,7 @@ export const PLAN_ISSUE_KEYS = {
 	healthStopsShort: key('health_stops_short'),
 	tankSwapOverlap: key('tank_swap_overlap'),
 	tankSwapRepeatOverlap: key('tank_swap_repeat_overlap'),
+	negativeWalkIn: key('negative_walk_in'),
 } as const;
 
 // The sim's health curve holds 16 points in time order and keeps the first 16. Its own start point (0 s, 100%) comes
@@ -160,6 +161,7 @@ export const validatePlan = (plan: EncounterPlan, targetCount: number): PlanIssu
 		if (wave.adds.length > MAX_WAVE_ADDS) add(ref, 'error', PLAN_ISSUE_KEYS.tooManyAdds);
 		else if (wave.adds.length * concurrentCopies(wave) > MAX_WAVE_ADDS) add(ref, 'warning', PLAN_ISSUE_KEYS.waveOverPool);
 		if (wave.executeProportion20 > wave.executeProportion35) add(ref, 'warning', PLAN_ISSUE_KEYS.executeOrder);
+		if (wave.walkIn < 0) add(ref, 'warning', PLAN_ISSUE_KEYS.negativeWalkIn);
 	});
 
 	// Moves have no length in fractions, so two at the same instant are the clash.

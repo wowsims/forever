@@ -790,6 +790,7 @@ message AddWave {
 	bool hold_debuffs = 10; // Whether the adds go without the raid's debuffs. Off applies them at each spawn.
 	double debuff_delay = 11; // Seconds after each spawn before an add gets the raid's debuffs.
 	double debuff_jitter = 12; // Seconds, plus or minus, rolled for each add at each spawn. The debuffs never land before the spawn.
+	double walk_in = 13; // Seconds after each spawn during which the adds are out of melee reach, as a tank brings them in from afar.
 }
 
 message PlanMove {

@@ -72,7 +72,8 @@ func onyxiaLairGuard() *proto.Target {
 	}
 }
 
-func onyxiaAddWave(name string, adds []*proto.Target, spawn *proto.PlanTime, lifetimeSeconds float64, repeat *proto.PlanRepeat) *proto.AddWave {
+// The adds walk in for walkInSeconds after each spawn (EV-0309).
+func onyxiaAddWave(name string, adds []*proto.Target, spawn *proto.PlanTime, lifetimeSeconds float64, repeat *proto.PlanRepeat, walkInSeconds float64) *proto.AddWave {
 	return &proto.AddWave{
 		Name:                 name,
 		Adds:                 adds,
@@ -82,7 +83,15 @@ func onyxiaAddWave(name string, adds []*proto.Target, spawn *proto.PlanTime, lif
 		ExecuteProportion_20: 0.2,
 		ExecuteProportion_35: 0.35,
 		KillShare:            0.2,
+		WalkIn:               walkInSeconds,
 	}
+}
+
+// Whelps go without the raid's debuffs: Sunder Armor, Faerie Fire and the curses land on few of them (EV-0309).
+func onyxiaWhelpWave(name string, count int, spawn *proto.PlanTime, lifetimeSeconds float64, repeat *proto.PlanRepeat, walkInSeconds float64) *proto.AddWave {
+	wave := onyxiaAddWave(name, onyxiaWhelps(count), spawn, lifetimeSeconds, repeat, walkInSeconds)
+	wave.HoldDebuffs = true
+	return wave
 }
 
 func onyxiaFireHit(name string, at float64, minDamage, maxDamage float64, repeat *proto.PlanRepeat) *proto.PlanBossAbility {
@@ -123,6 +132,10 @@ func onyxiaMove(name string, at, yards, everySeconds float64, count int32) *prot
 func onyxiaDPSPlan() *proto.EncounterPlan {
 	deepBreath := onyxiaFireHit("Deep Breath", 0.422, 6698, 6698, nil)
 	deepBreath.Avoidable = true
+	// The raid's debuffs land on a Lair Guard about when its first Sunder Armor does (EV-0309).
+	lairGuards := onyxiaAddWave("Lair Guards", []*proto.Target{onyxiaLairGuard(), onyxiaLairGuard()}, &proto.PlanTime{At: onyxiaLiftOff + onyxiaFraction(35.5)}, 111.7, nil, 6.4)
+	lairGuards.DebuffDelay = 7.4
+	lairGuards.DebuffJitter = 5.9
 
 	return &proto.EncounterPlan{
 		BossHealth: []*proto.HealthKeyframe{
@@ -132,12 +145,12 @@ func onyxiaDPSPlan() *proto.EncounterPlan {
 			{At: 0.836, HealthPercent: 20},
 		},
 		AddWaves: []*proto.AddWave{
-			onyxiaAddWave("Whelps", onyxiaWhelps(12), &proto.PlanTime{At: onyxiaLiftOff + onyxiaFraction(23.8), Jitter: onyxiaFraction(7.4)}, 55.5, nil),
-			onyxiaAddWave("Lair Guards", []*proto.Target{onyxiaLairGuard(), onyxiaLairGuard()}, &proto.PlanTime{At: onyxiaLiftOff + onyxiaFraction(35.5)}, 111.7, nil),
-			onyxiaAddWave("Whelp trickle", onyxiaWhelps(1), &proto.PlanTime{At: 0.350}, 46.9,
-				&proto.PlanRepeat{Interval: onyxiaFraction(11.5), Count: 18}),
-			onyxiaAddWave("Phase 3 whelps", onyxiaWhelps(1), &proto.PlanTime{At: 0.666}, 51.6,
-				&proto.PlanRepeat{Interval: onyxiaFraction(17.6), Count: 13}),
+			onyxiaWhelpWave("Whelps", 12, &proto.PlanTime{At: onyxiaLiftOff + onyxiaFraction(23.8), Jitter: onyxiaFraction(7.4)}, 55.5, nil, 7.3),
+			lairGuards,
+			onyxiaWhelpWave("Whelp trickle", 1, &proto.PlanTime{At: 0.350}, 46.9,
+				&proto.PlanRepeat{Interval: onyxiaFraction(11.5), Count: 18}, 11.2),
+			onyxiaWhelpWave("Phase 3 whelps", 1, &proto.PlanTime{At: 0.666}, 51.6,
+				&proto.PlanRepeat{Interval: onyxiaFraction(17.6), Count: 13}, 19.6),
 		},
 		BossAbilities: []*proto.PlanBossAbility{
 			onyxiaFireHit("Fireball", 0.257, 3182, 3517, &proto.PlanRepeat{Interval: onyxiaFraction(60.8), Count: 4}),

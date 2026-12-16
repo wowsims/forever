@@ -1307,7 +1307,8 @@
 					"wave_over_pool": "Needs more than the sim's 64 slots for one wave at once, so a spawn with too few free is skipped.",
 					"health_stops_short": "The sim's boss health curve holds 16 points and this keyframe is the last that fits, so the boss never falls to 0%.",
 					"tank_swap_overlap": "Overlaps another tank swap of its target, which stays on its other tank until the last of them ends.",
-					"tank_swap_repeat_overlap": "Repeats before its window ends, so its windows run into each other."
+					"tank_swap_repeat_overlap": "Repeats before its window ends, so its windows run into each other.",
+					"negative_walk_in": "Walks in for less than 0 seconds, so the sim reads it as 0."
 				},
 				"event_name": "{{event}} {{number}}",
 				"seconds": "{{value}}s",
@@ -1365,6 +1366,7 @@
 					"spawns": "Spawns {{at}}",
 					"spawns_jitter": "Spawns {{at}} ± {{jitter}}",
 					"lives": "Lives {{time}}",
+					"walks_in": "Out of melee reach for {{time}} after each spawn",
 					"kill_share": "Kill share {{percent}} %",
 					"move": "Move",
 					"move_yards": "{{yards}} yd ({{time}})",
@@ -1441,6 +1443,7 @@
 					"apply_debuffs": "Raid debuffs",
 					"debuff_delay": "Debuff delay (s)",
 					"debuff_jitter": "Debuff jitter (s)",
+					"walk_in": "Walks in (s)",
 					"yards": "Yards",
 					"seconds": "Seconds",
 					"repeat_interval": "Repeat every (s)",
@@ -1477,6 +1480,7 @@
 					"apply_debuffs": "Whether the adds get the debuffs from the Debuffs panel. Your own debuffs land as you cast them.",
 					"debuff_delay": "Time after each spawn before the adds get the debuffs from the Debuffs panel.",
 					"debuff_jitter": "Random change to the debuff delay, up to this much earlier or later, for each add at each spawn. The debuffs never land before the spawn.",
+					"walk_in": "Time after each spawn during which the adds are out of melee reach, as a tank brings them in from afar. Until then melee swings and melee abilities do not reach them and melee area damage skips them. Ranged attacks and spells reach them.",
 					"seconds": "How long the move takes when Yards is 0.",
 					"repeat_interval": "Time between occurrences. 0 runs the event once.",
 					"repeat_count": "Occurrences after the first. 0 repeats until the fight ends.",

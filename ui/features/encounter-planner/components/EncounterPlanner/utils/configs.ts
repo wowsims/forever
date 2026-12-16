@@ -312,6 +312,7 @@ const waveFields = (): Array<PlanFieldConfig<AddWave>> => [
 	nameField(),
 	...timeFields<'spawn', AddWave>('spawn', { at: 'spawn', jitter: 'spawn_jitter' }, { section: 'timing' }),
 	seconds('lifetime', ...prop<AddWave>('lifetime'), { tooltip: tooltip('lifetime'), section: 'timing' }),
+	plain('walk_in', ...prop<AddWave>('walkIn'), { float: true, tooltip: tooltip('walk_in'), section: 'timing' }),
 	...repeatFields<AddWave>({ section: 'repeat' }),
 	percent('execute_20', ...prop<AddWave>('executeProportion20'), { tooltip: tooltip('execute_20'), section: 'execute' }),
 	percent('execute_35', ...prop<AddWave>('executeProportion35'), { tooltip: tooltip('execute_35'), section: 'execute' }),
@@ -493,6 +494,7 @@ const ISSUE_SECTIONS: Record<keyof typeof PLAN_ISSUE_KEYS, PlanSection | undefin
 	healthStopsShort: undefined,
 	tankSwapOverlap: 'timing',
 	tankSwapRepeatOverlap: 'repeat',
+	negativeWalkIn: 'timing',
 };
 
 export const issueSection = (kind: PlanEventKind, issueKey: string): PlanSection | undefined => {

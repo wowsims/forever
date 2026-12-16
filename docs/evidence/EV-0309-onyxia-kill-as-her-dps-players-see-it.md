@@ -1,7 +1,7 @@
 # EV-0309: Onyxia's kill as her DPS players see it
 
-- Claim: A median Onyxia kill lasts 713 s, with the phases, adds, hits on DPS players and moves below, which the Onyxia
-  DPS presets follow.
+- Claim: A median Onyxia kill lasts 713 s, with the phases, adds, walk-ins, raid debuffs on the adds, hits on DPS
+  players and moves below, which the Onyxia DPS presets follow.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), 44 Onyxia kills, one per report, listed at the end. They
   are a seeded random pick of 45 kills over 200 s long, one per report. One of the 45 reports was private.
 - Game build: 1.60.1.71346 for 25 kills, and 1.60.1.71427 for the 19 after the CDN first lists it in every region,
@@ -34,6 +34,14 @@ melee when white swings are 25% or more of their damage events. A hunter is neve
   3 yd between casts at most 10 s apart in one phase. Read a displacement across lift-off and landing from the first
   position 20 to 2 s before it to the last 10 to 40 s after it.
 - Fear: take each Bellowing Roar fear on a DPS player, from the debuff's gain to its removal.
+- Walk-in: take the adds of the Adds table, grouped as there. Measure from an add's spawn to the first white swing a
+  melee DPS player lands on it, pets left out. The fetch holds damage, not misses, so a first swing that misses counts
+  at the next one that lands. Measure the first damage of any ability by a melee DPS player, and by a ranged DPS
+  player, the same way.
+- Raid debuffs on the adds: take, for each debuff of the Debuffs panel a player casts on a target, the first cast on
+  each add. Take Thunder Clap from its damage. A Judgement cast stands for no debuff, as its debuff depends on the seal.
+  Check the casts against the debuffs that land on the adds in `JXQypz81ZY3gCq7b` 9, the one kill fetched with every
+  aura on the enemies.
 
 ## Phases
 
@@ -69,6 +77,47 @@ melee when white swings are 25% or more of their damage events. A hunter is neve
 - Phase 2 whelps between wave 1 and the trickle: a second group of a median 3.5 spawns at lift-off + 112.1 to 139.9 s,
   with a median lifetime of 51.5 s.
 - Whelps in phase 1: a median 6 a kill, from 0 to 24.
+
+## Walk-in
+
+| Add                 | Adds | Swung at by melee | First melee white swing, p10 / median / p90 | First melee damage, median | First ranged damage, median |
+| ------------------- | ---: | ----------------: | ------------------------------------------: | -------------------------: | --------------------------: |
+| Whelp, wave 1       |  514 |               87% |                          1.7 / 7.3 / 53.7 s |                      4.5 s |                       0.8 s |
+| Whelp, second group |  171 |               85% |                         3.8 / 21.1 / 61.1 s |                     13.8 s |                       0.8 s |
+| Whelp, trickle      |  784 |               88% |                         1.5 / 11.2 / 50.6 s |                      5.5 s |                       1.7 s |
+| Whelp, phase 3      |  690 |               38% |                         4.9 / 19.6 / 52.7 s |                     11.5 s |                       0.7 s |
+| Lair Guard          |  108 |               78% |                          1.6 / 6.4 / 31.5 s |                      5.7 s |                       4.9 s |
+
+- Times run from the add's spawn. The swing columns cover the adds a melee DPS player swings at.
+- Spawn: an add's first event, which can come after it appears. So a walk-in can run longer than the table reads.
+- Presets: each wave walks in for its group's median first melee white swing. Wave 1 walks in 7.3 s, the trickle
+  11.2 s, the phase 3 whelps 19.6 s and the Lair Guards 6.4 s.
+- Phase 3 whelps: 62% of them never take a melee white swing. Melee stay on Onyxia, and ranged kill most whelps.
+- Melee white swings also follow whom melee choose to hit, so they come later than the first melee damage of any
+  ability.
+
+## Raid debuffs on the adds
+
+| Debuff                | Wave 1 | Trickle | Phase 3 | Lair Guard | Lair Guard, first cast p10 / median / p90 |
+| --------------------- | -----: | ------: | ------: | ---------: | ----------------------------------------: |
+| Sunder Armor          |   9.7% |   25.4% |   11.7% |      72.2% |                        1.5 / 7.4 / 73.5 s |
+| Faerie Fire           |   4.7% |   12.5% |    2.5% |      61.1% |                       0.7 / 23.8 / 81.2 s |
+| Thunder Clap          |  44.6% |   56.0% |   45.7% |      57.4% |                       1.5 / 12.6 / 71.2 s |
+| Hunter's Mark         |   2.5% |    1.3% |    0.6% |      48.1% |                      1.9 / 23.4 / 108.0 s |
+| Curse of the Elements |   0.6% |    0.4% |      0% |      24.1% |                       4.6 / 14.5 / 76.9 s |
+| Curse of Recklessness |     0% |      0% |      0% |      13.0% |                      13.0 / 54.9 / 93.0 s |
+| Expose Armor          |     0% |    0.1% |      0% |       1.9% |                      71.4 / 79.8 / 88.1 s |
+
+- Shares: of the adds in the Walk-in table that get a first cast of the debuff.
+- Whelps: Sunder Armor, Faerie Fire, Hunter's Mark and the curses reach few of them. Thunder Clap reaches about half.
+  The presets hold the raid's debuffs off every whelp wave.
+- Lair Guards: most of them get Sunder Armor, Faerie Fire and Thunder Clap. The presets land the raid's debuffs 7.4 s
+  after each spawn, Sunder Armor's median, ± 5.9 s, which reaches back to its p10.
+- `JXQypz81ZY3gCq7b` 9, casts against auras: on its 12 wave 1 whelps, both read Sunder Armor on 33.3%, a median 51 s
+  after the spawn. Both read Faerie Fire on 8.3% and Thunder Clap on 58.3%.
+- `JXQypz81ZY3gCq7b` 9, Demoralizing Shout, which no cast names: it lands on 58% of the wave 1 whelps and 55% of the
+  trickle, a median 0.8 s and 3.7 s after the spawn.
+- The planner lands every debuff of the Debuffs panel at once, so a wave gets either all of them or none.
 
 ## Hits on DPS players
 
@@ -116,6 +165,8 @@ melee when white swings are 25% or more of their damage events. A hunter is neve
 - The Lair Guard's creature type. The game files tables the database holds name no creature types.
 - How the time a ranged DPS spends on adds falls across phase 2. The ranged preset's two downtimes give the adds about
   the share the damage table above reads.
+- The debuffs that land on the adds, outside `JXQypz81ZY3gCq7b` 9. The fetch of the other kills holds no aura a player
+  puts on an enemy, so the casts stand for them.
 - The Deep Breath time of 0.422 in both presets. It sits between the first Deep Breath's median and the median of all 59.
 
 ## Reports

@@ -734,3 +734,140 @@ func TestPlanRaidStartsOnTheLowestTargetNotDisabledAtStart(t *testing.T) {
 		t.Errorf("MH swings at the target disabled at start: expected none, got %d", got)
 	}
 }
+
+// One boss and a wave of one add that spawns at 0.1 for half the fight, walking in for walkIn seconds.
+func walkInRequest(walkIn float64) *proto.RaidSimRequest {
+	wave := testAddWave(1, 0.1, 0.5, nil)
+	wave.WalkIn = walkIn
+	return planTestRequest(1, &proto.EncounterPlan{AddWaves: []*proto.AddWave{wave}})
+}
+
+// A spell that hits for 1 its target and the next active one, or every active target with area, and records whom it hit.
+func registerWalkInCleave(char *Character, spellID int32, defenseType DefenseType, procMask ProcMask, area bool, hit *[]*Unit) *Spell {
+	return char.RegisterSpell(SpellConfig{
+		ActionID:         ActionID{SpellID: spellID},
+		SpellSchool:      SpellSchoolPhysical,
+		DefenseType:      defenseType,
+		ProcMask:         procMask,
+		DamageMultiplier: 1,
+		ApplyEffects: func(sim *Simulation, target *Unit, spell *Spell) {
+			results := spell.CalcAndDealCleaveDamage(sim, target, 2, 1, spell.OutcomeAlwaysHit)
+			if area {
+				results = spell.CalcAndDealAoeDamage(sim, 1, spell.OutcomeAlwaysHit)
+			}
+			for _, result := range results {
+				*hit = append(*hit, result.Target)
+			}
+		},
+	})
+}
+
+func TestPlanWalkInKeepsTheAddOutOfMeleeAreaHits(t *testing.T) {
+	for _, tc := range []struct {
+		walkIn          float64
+		meleeHitsBefore int
+	}{
+		{0, 1},
+		{5, 0},
+	} {
+		t.Run(fmt.Sprintf("walk-in %vs", tc.walkIn), func(t *testing.T) {
+			var meleeHit, magicHit, areaHit []*Unit
+			var melee, magic, area *Spell
+			sim, _ := setupPlanSim(walkInRequest(tc.walkIn), func(char *Character) {
+				melee = registerWalkInCleave(char, 910201, DefenseTypeMelee, ProcMaskMeleeMHSpecial, false, &meleeHit)
+				magic = registerWalkInCleave(char, 910202, DefenseTypeMagic, ProcMaskSpellDamage, false, &magicHit)
+				area = registerWalkInCleave(char, 910205, DefenseTypeMelee, ProcMaskMeleeMHSpecial, true, &areaHit)
+			})
+			melee.finalize()
+			magic.finalize()
+			area.finalize()
+			boss, add := &sim.Encounter.AllTargets[0].Unit, &sim.Encounter.AllTargets[1].Unit
+			hitsOn := func(hit []*Unit, unit *Unit) int {
+				return len(slices.DeleteFunc(slices.Clone(hit), func(other *Unit) bool { return other != unit }))
+			}
+
+			runLifecycleUntil(sim, planAt(0.1)+4*time.Second)
+			melee.SkipCastAndApplyEffects(sim, boss)
+			magic.SkipCastAndApplyEffects(sim, boss)
+			area.SkipCastAndApplyEffects(sim, boss)
+			if got := hitsOn(meleeHit, add); got != tc.meleeHitsBefore {
+				t.Errorf("melee cleave on the add before its arrival: expected %d hits, got %d", tc.meleeHitsBefore, got)
+			}
+			if got := hitsOn(areaHit, add); got != tc.meleeHitsBefore {
+				t.Errorf("melee area hit on the add before its arrival: expected %d hits, got %d", tc.meleeHitsBefore, got)
+			}
+			if got := hitsOn(meleeHit, boss); got != 1 {
+				t.Errorf("melee cleave on the boss: expected 1 hit, got %d", got)
+			}
+			if got := hitsOn(magicHit, add); got != 1 {
+				t.Errorf("magic cleave on the add while it walks in: expected 1 hit, got %d", got)
+			}
+
+			runLifecycleUntil(sim, planAt(0.1)+6*time.Second)
+			meleeHit, areaHit = meleeHit[:0], areaHit[:0]
+			melee.SkipCastAndApplyEffects(sim, boss)
+			area.SkipCastAndApplyEffects(sim, boss)
+			if got := hitsOn(meleeHit, add); got != 1 {
+				t.Errorf("melee cleave on the add after its arrival: expected 1 hit, got %d", got)
+			}
+			if got := hitsOn(areaHit, add); got != 1 {
+				t.Errorf("melee area hit on the add after its arrival: expected 1 hit, got %d", got)
+			}
+		})
+	}
+}
+
+func TestPlanWalkInHoldsMeleeOnTheAddUntilItArrives(t *testing.T) {
+	for _, tc := range []struct {
+		walkIn float64
+		reach  time.Duration // When the first swing and the melee-range spell reach the add.
+	}{
+		{0, planAt(0.1)},
+		{5, planAt(0.1) + 5*time.Second},
+	} {
+		t.Run(fmt.Sprintf("walk-in %vs", tc.walkIn), func(t *testing.T) {
+			request := walkInRequest(tc.walkIn)
+			request.Encounter.Targets[0].DisabledAtStart = true
+			var strike, bolt *Spell
+			sim, fw := setupPlanSim(request, func(char *Character) {
+				strike = char.RegisterSpell(SpellConfig{
+					ActionID: ActionID{SpellID: 910203}, DefenseType: DefenseTypeMelee, ProcMask: ProcMaskMeleeMHSpecial,
+					MaxRange: MaxMeleeRange, ApplyEffects: func(*Simulation, *Unit, *Spell) {},
+				})
+				bolt = char.RegisterSpell(SpellConfig{
+					ActionID: ActionID{SpellID: 910204}, DefenseType: DefenseTypeMagic, ProcMask: ProcMaskSpellDamage,
+					MaxRange: 30, ApplyEffects: func(*Simulation, *Unit, *Spell) {},
+				})
+			})
+			strike.finalize()
+			bolt.finalize()
+			add := sim.Encounter.AllTargets[1]
+
+			runLifecycleUntil(sim, planAt(0.1)+time.Millisecond)
+			if fw.CurrentTarget != &add.Unit {
+				t.Fatalf("player's target once the add spawns: expected %s, got %s", add.Label, unitLabel(fw.CurrentTarget))
+			}
+			if !bolt.CanCast(sim, &add.Unit) {
+				t.Error("a 30 yd spell on the add after its spawn: expected it to reach")
+			}
+
+			if tc.reach > planAt(0.1)+time.Millisecond {
+				runLifecycleUntil(sim, tc.reach-time.Millisecond)
+				if got := mhSwingsOn(fw, add); got != 0 {
+					t.Errorf("MH swings at the add while it walks in: expected none, got %d", got)
+				}
+				if strike.CanCast(sim, &add.Unit) {
+					t.Error("a melee-range spell on the add while it walks in: expected it out of range")
+				}
+			}
+
+			runLifecycleUntil(sim, tc.reach)
+			if got := mhSwingsOn(fw, add); got == 0 {
+				t.Errorf("MH swings at the add once it is in reach at %s: expected one, got none", tc.reach)
+			}
+			if !strike.CanCast(sim, &add.Unit) {
+				t.Error("a melee-range spell on the add once it is in reach: expected it to reach")
+			}
+		})
+	}
+}

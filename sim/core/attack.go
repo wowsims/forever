@@ -455,6 +455,14 @@ func (wa *WeaponAttack) swing(sim *Simulation) time.Duration {
 	}
 	wa.windupEnd = 0
 
+	// A melee swing waits until both units are in melee reach, as for a plan's add walking in.
+	if !isRanged {
+		if reachAt := max(wa.unit.meleeReachAt(sim), wa.unit.CurrentTarget.meleeReachAt(sim)); reachAt > 0 {
+			wa.swingAt = reachAt
+			return wa.swingAt
+		}
+	}
+
 	// A melee swing waits out a cast that resets it, one due at the cast's last instant included. The
 	// completed cast sets the real swing time. This one only has to land past the cast's end,
 	// wherever pushback moves it.

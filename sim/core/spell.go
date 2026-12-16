@@ -434,7 +434,7 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 		spell.MaxRange = config.MaxRange
 		oldExtraCastCondition := spell.ExtraCastCondition
 		spell.ExtraCastCondition = func(sim *Simulation, target *Unit) bool {
-			if !spell.InRange() {
+			if !spell.InRange() || !spell.reachesInMelee(sim, target) {
 				/*if sim.Log != nil {
 					sim.Log("Cannot cast spell %s, out of range!", spell.ActionID)
 				}*/
@@ -494,6 +494,12 @@ func (spell *Spell) Dot(target *Unit) *Dot {
 func (spell *Spell) InRange() bool {
 	distance := spell.Unit.DistanceFromTarget
 	return (spell.MinRange == 0 || distance >= spell.MinRange) && (spell.MaxRange == 0 || distance <= spell.EffectiveMaxRange())
+}
+
+// Whether the target is in reach of a spell whose range is melee range, as a plan's add walking in is not. A spell
+// with a longer range or none always reaches.
+func (spell *Spell) reachesInMelee(sim *Simulation, target *Unit) bool {
+	return spell.MaxRange == 0 || spell.EffectiveMaxRange() > MaxMeleeRange || target.inMeleeReach(sim)
 }
 
 // The distance the range check allows: MaxRange after the range mods.

@@ -152,6 +152,7 @@ describe('eventTooltip', () => {
 			title: 'wave(Add)',
 			lines: ['adds(1,add_group(60,mob0,1))', 'spawns_jitter(seconds(10),seconds(2))', 'lives(seconds(20))', 'kill_share(25)'],
 		});
+		expect(tip(EncounterPlan.create({ addWaves: [{ ...wave, walkIn: 6 }] }), 'wave').lines).toContain('walks_in(seconds(6))');
 		const move = { ...defaultEvent('move'), yards: 5, repeat: { interval: 10 / 180, jitter: 0, count: 0 } };
 		expect(tip(EncounterPlan.create({ moves: [move] }), 'move')).toEqual({
 			title: 'move',

@@ -276,6 +276,12 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   `ui/features/encounter-planner/model/lanes.ts`). Overlapping downtimes on a target are a union. Boss health keyframes
   get (0, 100) and (1, 0) added and are clamped. Add waves take targets from a pool allocated at construction. A
   malformed plan never panics: what construction drops is logged at each reset (`constructNotes`).
+- **A wave's add is out of melee reach for the wave's Walks in seconds after each spawn** (`meleeReachAt` in
+  `plan_runner.go`). Ranged attacks and spells reach it.
+    - A melee swing on it or by it waits for its arrival, which wakes the rotations of the units on it.
+    - A spell whose range is melee range is out of range on it.
+    - A melee hit of `cleaveIteration` or `unitsIteration` skips it. A class that picks a second target by hand, as
+      Sweeping Strikes does, does not check it.
 - **A plan's area damage comes from the environment or from a boss** (`registerArea`, `targetless` in
   `plan_boss_abilities.go`). An Environment Pulse's ticks and Area Hit are target 0's spells, for its level and its
   metrics, applied with `SkipCastAndApplyEffects`, so they land with every target down or dead and nothing interrupts
