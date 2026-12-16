@@ -38,9 +38,10 @@ carried in the spell store.
 
 **Routing.** `RouteConsumable` in `tools/database/gen_consumables.go` reads the spell the consumable's
 first on-use row casts. Damage, heals and absorbs are routed the way an item's on-use is. A missile that
-leaves a cloud dealing damage over time (`shared.DamageCloudOf`) routes as damage. Otherwise the first effect
-that fits a shape decides it. The spell's own effects count, and so do those of a spell it triggers on the
-user:
+leaves a cloud dealing damage over time (`shared.DamageCloudOf`) routes as damage. So does an aura on the user that
+casts damage on the enemies around it every period (`Spell.DamageTickAura`, Oil of Immolation 8956: 11350).
+Otherwise the first effect that fits a shape decides it. The spell's own effects count, and so do those of a spell it
+triggers on the user:
 
 | kind                | what the spell does                                                    |
 | ------------------- | ---------------------------------------------------------------------- |
@@ -115,13 +116,13 @@ potion files keep a consumable their builder refuses, commented out with the rea
 states what it refuses beside itself (`shared.ConsumableUnsupported`, `DamageConsumableUnsupported`,
 `StatConsumableUnsupported`), and the router reads the same checks.
 
-| family                                                         | file                                 | builder                        |
-| -------------------------------------------------------------- | ------------------------------------ | ------------------------------ |
-| `ConsumableTypeImbue`                                          | `consumables_imbues_auto_gen.go`     | `NewSpellDataTemporaryEnchant` |
-| `ConsumableTypeExplosive` that routes as `damage`              | `consumables_explosives_auto_gen.go` | `NewSpellDataExplosive`        |
-| potions (category 4) and `ConsumableTypeConjured`              | `consumables_potions_auto_gen.go`    | `NewSpellDataOnUseConsumable`  |
-| other consumables that route as `heal`, `energize` or `absorb` | `consumables_potions_auto_gen.go`    | `NewSpellDataOnUseConsumable`  |
-| other consumables that route as `stat aura`                    | `consumable_stats_auto_gen.go`       | `NewSpellDataStatConsumable`   |
+| family                                                                   | file                                 | builder                        |
+| ------------------------------------------------------------------------ | ------------------------------------ | ------------------------------ |
+| `ConsumableTypeImbue`                                                    | `consumables_imbues_auto_gen.go`     | `NewSpellDataTemporaryEnchant` |
+| `ConsumableTypeExplosive` that routes as `damage`                        | `consumables_explosives_auto_gen.go` | `NewSpellDataExplosive`        |
+| potions (category 4) and `ConsumableTypeConjured`                        | `consumables_potions_auto_gen.go`    | `NewSpellDataOnUseConsumable`  |
+| other consumables that route as `heal`, `energize`, `absorb` or `damage` | `consumables_potions_auto_gen.go`    | `NewSpellDataOnUseConsumable`  |
+| other consumables that route as `stat aura`                              | `consumable_stats_auto_gen.go`       | `NewSpellDataStatConsumable`   |
 
 The potion builder runs one spell on the user. That spell can hold a heal, an absorb, a gain of mana, rage or
 energy, damage to the user and the auras the parser attaches. A spell that damages enemies goes through the
@@ -129,20 +130,25 @@ damage builders instead (`consumableDamageSpell`, which the explosives use too),
 user. Such a potion is a DPS cooldown and never an explosive. A cone or an area around the user that states no
 range reaches as far as its radius. A row with Fixed Travel Time lands after its Speed in seconds at any distance
 (`docs/spell_data/building-an-ability.md`). `cloudDamageSpell` puts a cloud's damage over time on every enemy.
+`periodicDamageSpell` builds an aura that ticks from the user, as it does an item's. Oil of Immolation's 11350 casts
+11351, 50 Fire to every enemy within 5 yd, every 3 s for 15 s. A second use restarts the ticks (EV-0308), and a tick
+finds no enemy while the user stands past 5 yd.
 
 A potion shares category 4's timer. A consumable is a major cooldown as follows:
 
 - A potion is one only as one of the spec's three potion picks (`resource_pot_id`, `defensive_pot_id`,
   `offensive_pot_id`). The APL's Resource, Defensive and Offensive Potion placeholders cast them.
 - A conjured item is one only as the spec's conjured item.
-- Any other is one whenever the spec names it.
+- Any other is one whenever the spec names it. If its aura ticks damage (Oil of Immolation), it is used again only
+  once the aura drops. Its 15 s outlast the 3 s of its category, 79.
 
 The builder tells them apart by the consumable's type. Damage a consumable deals its own user, a sapper's or
 Demonic Rune's, always lands and can crit. If an aura outlasts the item's cooldown, the stat builder puts it up
 from the pull. It uses the item on its cooldown otherwise.
 
 Every builder reads an item's cooldowns the same way (`consumableCooldownsOf`). It takes the item row's own
-cooldown and the category it shares. Where the item row states -1 or no category, it takes the spell row's.
+cooldown and the category it shares. Where the item row states -1 or no category, it takes the spell row's. Oil of
+Immolation's item row names category 79 and its spell 11350 names category 4, so it starts no potion timer (EV-0308).
 `ConsumableCast` puts them on the spell a builder registers. A stat consumable that is up from the pull
 registers no spell and no cooldown. Which consumables stack is their
 [exclusive group](#exclusive-groups), and for the elixirs and scrolls which stats they grant.
@@ -223,7 +229,7 @@ category. It bids an elixir's crit under `ElixirCrit`. These cases show how the 
   the Blasted Lands buffs qualify, with category 103's 1 h and buffs of 1 h. They are R.O.I.D.S. 8410, Lung Juice
   Cocktail 8411, Ground Scorpok Assay 8412, Cerebral Cortex Compound 8423 and Gizzard Gum 8424.
 
-Anything else has no group from its rows. A flask stacks with every elixir, since the 3 s of the category 79 they
+Anything else has no group from its rows. A flask stacks with every elixir, since the 3 s of the category 2593 they
 share is shorter than any of their buffs.
 
 The label of a row group comes from its aura (`auraGroupName`): "Strength", "Spell Power", "Fire Spell
@@ -605,8 +611,10 @@ A picker offers a consumable when all of these hold (`offeredTo` in
   shaman DPS specs name Elixir of Fire Power 6373, the only fire damage elixir, whose level is below the default minimum.
 - it does something for the stats the consumables stat filter shows (`isConsumableRelevant`). It grants one of
   them or a percent among them, or it restores a resource they use. A consumable that grants none of these counts
-  when it has an effect of another kind (damage, an absorb, a weapon enchant). A stat it grants only against some mob
-  types or in some zones counts as granted.
+  when it has an effect of another kind (damage, an absorb, a weapon enchant). One that damages enemies counts for
+  every spec whatever its type, such as Oil of Immolation, an Other with no stat. The generator sets `damages` on
+  every consumable that routes as damage. A stat it grants only against some mob types or in some zones counts as
+  granted.
 - for an imbue, the hand's item fits the enchant's weapon subclass and inventory type masks
   (`handTakesImbue`), so a shield coating shows on a shield.
 

@@ -62,8 +62,9 @@ func consumablePartsOf(row *spelldata.Spell) (consumableParts, []string) {
 	if ConsumableDamages(row) {
 		parts.damage = true
 		unsupported = DamageConsumableUnsupported(row)
+		ticking := row.DamageTickAura()
 		for i := range row.Effects {
-			if LandsOnTheUser(&row.Effects[i]) {
+			if &row.Effects[i] != ticking && LandsOnTheUser(&row.Effects[i]) {
 				unsupported = append(unsupported, fmt.Sprintf("%s lands on the user beside the damage", row.Effects[i].Type))
 			}
 		}
@@ -248,6 +249,13 @@ func registerSpellDataConsumable(itemID int32) {
 
 		consumables := character.Consumables
 		mcd := core.MajorCooldown{Spell: spell, Type: cdType}
+		// A second use restarts the ticks and uses another item, so the manager waits for the aura to drop (EV-0308).
+		if row.DamageTickAura() != spelldata.NilEffect {
+			ticking := spell.SelfHot()
+			mcd.ShouldActivate = func(_ *core.Simulation, _ *core.Character) bool {
+				return !ticking.IsActive()
+			}
+		}
 		if parts.gainsOnly() {
 			mcd.ShouldActivate = func(sim *core.Simulation, character *core.Character) bool {
 				for i := range gains {

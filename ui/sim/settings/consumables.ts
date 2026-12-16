@@ -241,12 +241,13 @@ export function consumableAllowed(consumable: Consumable, user: ConsumableUser):
 	return !consumable.raceAllowlist.length || consumable.raceAllowlist.includes(user.getRace());
 }
 
-// Whether the consumable does something for these stats: a stat among them, a percent among them, a
-// resource they use, or, for a consumable that grants none of these, an effect of another kind.
+// Whether the consumable does something for these stats: damage to enemies, a stat among them, a percent
+// among them, a resource they use, or, for a consumable that grants none of these, an effect of another kind.
 function isConsumableRelevant(consumable: Consumable, db: SpellEffectSource, stats: Set<Stat>, pseudoStats: Set<PseudoStat>): boolean {
 	const { grantedStats, grantedPseudoStats, restores } = factsOf(consumable, db);
 	if (
 		consumable.buffsMainStat ||
+		consumable.damages ||
 		grantedStats.some(stat => stats.has(stat)) ||
 		grantedPseudoStats.some(pseudoStat => pseudoStats.has(pseudoStat)) ||
 		restores.some(resource => restoresForSpec(resource, stats))
