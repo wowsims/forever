@@ -92,8 +92,8 @@ func main() {
 		database.WriteQuestieQuests(fmt.Sprintf("%s/questie_quests.json", inputsDir), questieQuests)
 		return
 	} else if *genAsset == "tooltips" {
-		// The spell tooltips alone, which -gen=db writes too: the parser reads the spells, their effects and the
-		// enchants from the game files database the overrides have run on.
+		// The tooltips alone, which -gen=db writes too: the parser reads the spells, their effects and the enchants
+		// from the game files database the overrides have run on, and the item sell prices need the price tables.
 		helper, err := database.NewDBHelper()
 		if err != nil {
 			log.Fatalf("failed to initialize database: %v", err)

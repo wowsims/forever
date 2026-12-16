@@ -44,6 +44,7 @@ func TestItemSellPrice(t *testing.T) {
 		{"the item's own factors and its vendor stack apply, truncated at each step", stacked, 18},
 		{"OVERRIDE_GOLD_COST keeps the item's own sell price", overridden, 7},
 		{"a slot the tables do not cover keeps the item's own sell price", rare(dbc.INVTYPE_BAG, 1, 0), 7},
+		{"a thrown weapon keeps the item's own sell price", weapon(dbc.INVTYPE_THROWN), 7},
 	} {
 		if got := tables.sellPrice(test.item); got != test.want {
 			t.Errorf("%s: %d, want %d", test.name, got, test.want)
