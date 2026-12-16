@@ -1,4 +1,14 @@
-import { AreaType, Encounter as EncounterProto, MobType, SpellSchool, Stat, Target as TargetProto } from '@generated/proto/common';
+import {
+	AreaType,
+	Encounter as EncounterProto,
+	EncounterPlan,
+	MobType,
+	PlanBossAbility,
+	PlanDowntime,
+	SpellSchool,
+	Stat,
+	Target as TargetProto,
+} from '@generated/proto/common';
 import { ENCOUNTER_DEFAULTS } from '@sim/constants/encounter';
 import { onyxiaMeleePlan, onyxiaRangedPlan } from '@sim/proto/sim_tables_auto_gen';
 import { Stats } from '@sim/proto/stats';
@@ -107,14 +117,32 @@ export const Conditions: Story = {
 	},
 };
 
-/** A preset with a plan: its add waves, downtime, abilities and moves, and execute windows where its boss health curve crosses 35% and 20%. */
+/**
+ * A preset with a plan: its add waves, abilities and moves. The bar shades its downtime, and its execute windows sit
+ * where its boss health curve crosses 35% and 20%. An ability list too long for one line wraps, with its label on the first line.
+ */
 export const OnyxiaMelee: Story = {
 	args: { name: "Onyxia's Lair/Onyxia - Melee", encounter: onyxiaDPSEncounterProto(onyxiaMeleePlan()), zoneName: "Onyxia's Lair" },
 };
 
-/** The ranged plan has two downtimes. */
+/** The ranged plan has two downtimes, each with its own legend entry. */
 export const OnyxiaRanged: Story = {
 	args: { name: "Onyxia's Lair/Onyxia - Ranged", encounter: onyxiaDPSEncounterProto(onyxiaRangedPlan()), zoneName: "Onyxia's Lair" },
+};
+
+/** A downtime that runs into the execute windows: the windows draw over it. */
+export const DowntimeInExecute: Story = {
+	args: {
+		name: 'Submerge',
+		encounter: EncounterProto.create({
+			...ENCOUNTER_DEFAULTS,
+			targets: [boss(31146, 'Raid Target')],
+			plan: EncounterPlan.create({
+				downtimes: [PlanDowntime.create({ name: 'Submerge', start: { at: 0.55, jitter: 0 }, end: { at: 0.75, jitter: 0 } })],
+				bossAbilities: [PlanBossAbility.create({ name: 'Tidal Surge' })],
+			}),
+		}),
+	},
 };
 
 /** A long name wraps inside the card, and an untanked target gets no tank chip. */

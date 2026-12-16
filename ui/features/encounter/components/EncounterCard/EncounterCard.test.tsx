@@ -86,7 +86,15 @@ describe('EncounterCard', () => {
 			expect(['30%', '10%', '40%', '25%'].map(percent => legend?.includes(percent))).toEqual([true, true, false, false]);
 		});
 
-		it('lists the waves with their adds and spawns, the downtimes in fight time, the abilities once each and the number of moves', () => {
+		it('names the downtimes in fight time beside the bar, not as pills', () => {
+			render(<EncounterCard name="Planned" encounter={planned()} />);
+			const pills = screen.getAllByTestId('pill').map(pill => pill.textContent);
+
+			expect(screen.getByTestId('segment-bar').textContent).toContain('Downtime Air phase 1:40–3:20');
+			expect(pills.filter(pill => pill?.includes('Air phase'))).toEqual([]);
+		});
+
+		it('lists the waves with their adds and spawns, the abilities once each and the number of moves', () => {
 			render(<EncounterCard name="Planned" encounter={planned()} />);
 			const card = screen.getByTestId('encounter-card');
 			const rows = within(card)
@@ -99,7 +107,6 @@ describe('EncounterCard', () => {
 					['Trickle', '1 every 10 s', '57', '3402'],
 				]),
 			);
-			expect(card.textContent).toContain('Air phase 1:40–3:20');
 			expect(card.textContent).toContain('Fireball, Deep Breath');
 			expect(card.textContent).not.toContain('Fireball, Fireball');
 			expect(card.textContent).toContain('2 moves');

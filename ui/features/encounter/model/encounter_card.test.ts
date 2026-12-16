@@ -2,7 +2,7 @@ import { Target as TargetProto } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { describe, expect, it } from 'vitest';
 
-import { axisTicks, executeWindows, fightClock, targetsSummaryText } from './encounter_card';
+import { axisTicks, executeWindows, fightClock, fightSpan, targetsSummaryText } from './encounter_card';
 
 describe('fightClock', () => {
 	it('reads as m:ss', () => {
@@ -33,6 +33,19 @@ describe('executeWindows', () => {
 
 	it('keeps the proportions between 0 and 1', () => {
 		expect(executeWindows(-0.1, 1.5)).toEqual({ below20: 0, below35: 100, window20: null, window35: { left: 0, width: 100 } });
+	});
+});
+
+describe('fightSpan', () => {
+	it('places a span by its fractions of the fight, kept inside the fight', () => {
+		expect([fightSpan(0.25, 0.5), fightSpan(-0.1, 1.2)]).toEqual([
+			{ left: 25, width: 25 },
+			{ left: 0, width: 100 },
+		]);
+	});
+
+	it('leaves out a span that ends where or before it starts', () => {
+		expect([fightSpan(0.5, 0.5), fightSpan(0.5, 0.25)]).toEqual([null, null]);
 	});
 });
 

@@ -27,6 +27,13 @@ export const executeWindows = (proportion20: number, proportion35: number) => {
 	};
 };
 
+// A span between two fractions of the fight, kept inside the fight. A span with no width is left out.
+export const fightSpan = (start: number, end: number) => {
+	const left = percentOf(start);
+	const width = round(percentOf(end) - left);
+	return width > 0 ? { left, width } : null;
+};
+
 // The proportions of the fight at or below 20% and 35% health. A plan with boss health keyframes sets them from its
 // curve, which the sim reads in place of the encounter's fields.
 export const executeProportions = ({ plan, executeProportion20, executeProportion35 }: EncounterProto) => {
