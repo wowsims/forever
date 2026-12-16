@@ -125,7 +125,7 @@ const percent = <E>(
 ): PlanFieldConfig<E> =>
 	plain(
 		name,
-		event => read(event) * 100,
+		event => Math.round(read(event) * 10000) / 100,
 		(event, value) => write(event, value / 100),
 		{ float: true, ...extra },
 	);

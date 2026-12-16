@@ -52,7 +52,7 @@ const EXECUTE_BANDS: Array<Field> = [
 		key: 'execute_duration_20',
 		label: 'execute_20',
 		category: 'execute',
-		get: (e: Encounter) => e.getExecuteProportion20() * 100,
+		get: (e: Encounter) => Math.round(e.getExecuteProportion20() * 10000) / 100,
 		set: (e: Encounter, v: number) => e.setExecuteProportion20(v / 100),
 	},
 	{
@@ -60,7 +60,7 @@ const EXECUTE_BANDS: Array<Field> = [
 		key: 'execute_duration_35',
 		label: 'execute_35',
 		category: 'execute',
-		get: (e: Encounter) => e.getExecuteProportion35() * 100,
+		get: (e: Encounter) => Math.round(e.getExecuteProportion35() * 10000) / 100,
 		set: (e: Encounter, v: number) => e.setExecuteProportion35(v / 100),
 	},
 ];
