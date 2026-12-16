@@ -903,7 +903,7 @@ func init() {
 	//
 	// The generated spell does not cast 16559's second effect.
 	// Shield refresh in EV-0136.
-	// A druid's form attacks roll it (R-0056).
+	// A druid in a form rolls it off the paw's white swing only (R-0064).
 	shared.DamageProcExtras[11809] = func(character *core.Character, config *core.SpellConfig) {
 		row := spelldata.MustFind(config.ActionID.SpellID).EffectN(2).Trigger()
 		shield := character.RegisterAura(spelldata.AuraConfig(row, spelldata.Label("Flame Wrath Fire Shield")))

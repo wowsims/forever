@@ -447,8 +447,9 @@ func TestStatedEnchantChanceRollsOnTheEnchantedWeaponOnly(t *testing.T) {
 	}
 }
 
-// A main-hand special that requires a shield, or has magic DefenseType, reaches the main hand's equip
-// proc, but neither the weapon's chance-on-hit effect nor its combat enchant.
+// A main-hand special that requires a shield, has magic DefenseType or is cast in a form that swings the
+// paw reaches the main hand's equip proc, but neither the weapon's chance-on-hit effect nor its combat
+// enchant.
 func TestWeaponProcsIgnoreShieldAndMagicDefenseSpecials(t *testing.T) {
 	const weaponID, enchantID int32 = 990601, 990602
 	core.AddToDatabase(&proto.SimDatabase{
@@ -487,6 +488,7 @@ func TestWeaponProcsIgnoreShieldAndMagicDefenseSpecials(t *testing.T) {
 		auras = append(auras, aura)
 	}
 	hit := func(spell *core.Spell) {
+		spell.Unit = &character.Unit
 		for _, aura := range auras {
 			aura.OnSpellHitDealt(aura, nil, spell, &core.SpellResult{Outcome: core.OutcomeHit, Damage: 100})
 		}
@@ -500,9 +502,11 @@ func TestWeaponProcsIgnoreShieldAndMagicDefenseSpecials(t *testing.T) {
 	}
 	hit(&core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMelee, CastRequirement: core.CastRequirement{Shield: true}})
 	hit(&core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMagic})
-	for name, want := range map[string]int{"chance on hit": 1, "combat enchant": 1, "equip proc": 3} {
+	character.PseudoStats.FeralCombatEnabled = true
+	hit(&core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMelee})
+	for name, want := range map[string]int{"chance on hit": 1, "combat enchant": 1, "equip proc": 4} {
 		if heard[name] != want {
-			t.Errorf("after a shield special and a magic DefenseType special the %s has heard %d hits, want %d", name, heard[name], want)
+			t.Errorf("after a shield special, a magic DefenseType special and a special in a form the %s has heard %d hits, want %d", name, heard[name], want)
 		}
 	}
 }
