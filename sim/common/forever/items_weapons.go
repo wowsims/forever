@@ -825,8 +825,10 @@ func init() {
 	//
 	// Misses with Rumination have a 50% chance to strike again.
 	//
-	// TODO: Ingame test needed -- whether a missed ability strikes again, and whether the strike rolls weapon
-	// procs. The sim lets both happen.
+	// Only a white swing that misses with Rumination's own hand strikes again, never a missed ability, a dodge
+	// or a parry (EV-0307).
+	//
+	// TODO: Ingame test needed -- whether the strike rolls weapon procs. The sim lets it.
 	core.NewItemEffect(278218, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		registerStrike := func(spellID int32, mask core.ProcMask, weaponDamage func(sim *core.Simulation, attackPower float64) float64) *core.Spell {
@@ -851,12 +853,69 @@ func init() {
 		})
 		trigger.Name = "Rumination"
 		trigger.ActionID = core.ActionID{ItemID: 278218}
+		trigger.ProcMask = core.ProcMaskMeleeWhiteHit
 		trigger.Outcome = core.OutcomeMiss
 		trigger.RequireDamageDealt = false
 		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			return spell.ProcMask.Matches(*hands)
 		}
 		character.ItemSwap.RegisterProc(278218, character.MakeProcTriggerAura(trigger))
+	})
+
+	// Matron's Call
+	// https://www.wowhead.com/forever/item=278551/matrons-call
+	//
+	// Equip: Healing spells have a chance to call forth an Onyxia Whelpling to protect you in battle for
+	// 15 sec.
+	//
+	// Observed PPM in EV-0307, counted on each direct heal landing and each HoT application of a spell the wearer
+	// casts. The count took no HoT tick for a roll. A heal before the pull rolls nothing.
+	shared.RegisterItemGuardian(278551, spelldata.MustFind(1305718), onyxiaWhelpling)
+	core.NewItemEffect(278551, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		summon := spelldata.MustFind(1305718)
+		whelplings := shared.Guardians(character, summon)
+		config := spelldata.SpellConfig(&character.Unit, summon, spelldata.Flags(core.SpellFlagNoOnCastComplete))
+		config.ProcMask = core.ProcMaskEmpty
+		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
+			shared.SummonGuardians(sim, whelplings, character.CurrentTarget)
+		}
+		matronsCall := character.RegisterSpell(config)
+
+		// When each spell last took effect. A heal that lands later, as a Prayer of Mending bounce does, rolls nothing.
+		tookEffect := map[*core.Spell]time.Duration{}
+		core.MakePermanent(character.RegisterAura(core.Aura{
+			Label: "Matron's Call Casts",
+			OnReset: func(_ *core.Aura, _ *core.Simulation) {
+				clear(tookEffect)
+			},
+			OnApplyEffects: func(_ *core.Aura, sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+				tookEffect[spell] = sim.CurrentTime
+			},
+		}))
+		hasHot := func(spell *core.Spell) bool {
+			return spell.Hot(&character.Unit) != nil || spell.SelfHot() != nil
+		}
+		// The tooltip's trigger clause yields no heal hint, so the mask decodes to no listener.
+		ownHeals := func(_ *core.Character, trigger *core.ProcTrigger) {
+			trigger.Callback = core.CallbackOnHealDealt | core.CallbackOnCastComplete
+			trigger.ProcMask = core.ProcMaskSpellHealing
+			roll := trigger.ExtraCondition
+			// The cast listener gets no result and hears a HoT's application, the heal listener one.
+			trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+				at, applied := tookEffect[spell]
+				landed := result == nil && hasHot(spell) || result != nil && applied && at == sim.CurrentTime
+				return sim.CurrentTime >= 0 && landed && roll(sim, spell, result)
+			}
+		}
+		row := spelldata.MustFind(1305732)
+		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
+			matronsCall.Cast(sim, character.CurrentTarget)
+		}, castTimePPM(row), ownHeals)
+		trigger.Name = "Matron's Call"
+		trigger.ActionID = core.ActionID{ItemID: 278551}
+		trigger.TriggerImmediately = true
+		character.ItemSwap.RegisterProc(278551, character.MakeProcTriggerAura(trigger))
 	})
 
 	// Barman Shanker

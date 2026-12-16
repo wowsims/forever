@@ -15,6 +15,7 @@ var GuardianCreatures = map[int32]shared.GuardianCreature{
 	11199:  scarletCannon,      // Cannonball Runner, EV-0288
 	11200:  summonedSkeleton,   // Book of the Dead, EV-0217
 	12473:  arcaniteDragonling, // Arcanite Dragonling, EV-0270
+	269862: onyxiaWhelpling,    // Matron's Call, EV-0307
 	277729: arcaneElemental,    // Violet Sorcerer's Vestments, EV-0169
 }
 

@@ -19,6 +19,7 @@ import (
 	"github.com/wowsims/forever/sim/core/testagent"
 	"github.com/wowsims/forever/sim/druid"
 	"github.com/wowsims/forever/sim/priest"
+	"github.com/wowsims/forever/sim/priest/healer"
 )
 
 // The caster stand-in's spells: a 2 s cast and an instant, both on the global cooldown.
@@ -28,6 +29,7 @@ const (
 )
 
 func init() {
+	healer.RegisterHealerPriest()
 	testagent.Register(proto.Player_ElementalShaman{}, proto.Spec_SpecElementalShaman, func(player *proto.Player, spec any) {
 		player.Spec = spec.(*proto.Player_ElementalShaman)
 	}, func(agent *testagent.Agent) {
@@ -951,20 +953,32 @@ func TestBladeOfEternalDarknessRollsLandedHarmfulSpellsOnly(t *testing.T) {
 // land, and the spell the proc casts.
 func boedPriest(t *testing.T) (*core.Simulation, *priest.Priest, *core.Spell) {
 	t.Helper()
+	sim, wearer := priestWielding(t, 17780, &proto.Player_DpsPriest{DpsPriest: &proto.DpsPriest{
+		Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}}})
+	shadows := wearer.GetSpell(core.ActionID{SpellID: 27860})
+	if shadows == nil {
+		t.Fatal("17780 registers no 27860")
+	}
+	return sim, wearer, shadows
+}
+
+// An untalented Troll priest of the spec wielding the main hand, its spells free and certain to land, who never
+// swings.
+func priestWielding(t *testing.T, itemID int32, spec any) (*core.Simulation, *priest.Priest) {
+	t.Helper()
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
 	for i := range items {
 		items[i] = &proto.ItemSpec{}
 	}
-	items[proto.ItemSlot_ItemSlotMainHand].Id = 17780
+	items[proto.ItemSlot_ItemSlotMainHand].Id = itemID
 	player := &proto.Player{
 		Name: "Priest", Class: proto.Class_ClassPriest, Race: proto.Race_RaceTroll,
 		Equipment:   &proto.EquipmentSpec{Items: items},
 		Consumables: &proto.ConsumesSpec{},
 		Buffs:       &proto.IndividualBuffs{},
 		Rotation:    &proto.APLRotation{},
-		Spec: &proto.Player_DpsPriest{DpsPriest: &proto.DpsPriest{
-			Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}}},
 	}
+	core.WithSpec(player, spec)
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
 		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
@@ -975,11 +989,7 @@ func boedPriest(t *testing.T) (*core.Simulation, *priest.Priest, *core.Spell) {
 	wearer.AutoAttacks.CancelAutoSwing(sim)
 	wearer.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
 	wearer.AddDynamicMod(core.SpellModConfig{Kind: core.SpellMod_PowerCost_Pct, FloatValue: -1}).Activate()
-	shadows := wearer.GetSpell(core.ActionID{SpellID: 27860})
-	if shadows == nil {
-		t.Fatal("17780 registers no 27860")
-	}
-	return sim, wearer, shadows
+	return sim, wearer
 }
 
 // Hex of Weakness 9035, Shadow Word: Pain 589 and Holy Fire 14914 each roll Blade of Eternal Darkness
@@ -2753,20 +2763,20 @@ func TestTheChiefsEnforcerStunsWhetherOrNotTheStrikeLands(t *testing.T) {
 	}
 }
 
-// Rumination 278218 answers a miss of the hand it is in with that hand's own strike. The test's copy of
-// 1306682 always procs.
+// Rumination 278218 answers a white swing's miss of the hand it is in with that hand's own strike, and a
+// missed ability with none. The test's copy of 1306682 always procs.
 func TestRuminationStrikesAgainAfterItsHandMisses(t *testing.T) {
 	const otherWeapon = 278220
 	row := editSpellRow(t, 1306682, func(s *spelldata.Spell) { s.ProcChance = 100 })
 	for _, tc := range []struct {
-		name              string
-		slot              proto.ItemSlot
-		other             proto.ItemSlot
-		own, away         core.ProcMask
-		strikeID, otherID int32
+		name               string
+		slot               proto.ItemSlot
+		other              proto.ItemSlot
+		own, special, away core.ProcMask
+		strikeID, otherID  int32
 	}{
-		{"main hand", proto.ItemSlot_ItemSlotMainHand, proto.ItemSlot_ItemSlotOffHand, core.ProcMaskMeleeMHAuto, core.ProcMaskMeleeOHAuto, 1306683, 1306684},
-		{"off hand", proto.ItemSlot_ItemSlotOffHand, proto.ItemSlot_ItemSlotMainHand, core.ProcMaskMeleeOHAuto, core.ProcMaskMeleeMHAuto, 1306684, 1306683},
+		{"main hand", proto.ItemSlot_ItemSlotMainHand, proto.ItemSlot_ItemSlotOffHand, core.ProcMaskMeleeMHAuto, core.ProcMaskMeleeMHSpecial, core.ProcMaskMeleeOHAuto, 1306683, 1306684},
+		{"off hand", proto.ItemSlot_ItemSlotOffHand, proto.ItemSlot_ItemSlotMainHand, core.ProcMaskMeleeOHAuto, core.ProcMaskMeleeOHSpecial, core.ProcMaskMeleeMHAuto, 1306684, 1306683},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			equipment := equipping(tc.slot, &proto.ItemSpec{Id: 278218})
@@ -2785,9 +2795,10 @@ func TestRuminationStrikesAgainAfterItsHandMisses(t *testing.T) {
 
 			swing(tc.own, core.OutcomeHit)
 			swing(tc.own, core.OutcomeDodge)
+			swing(tc.special, core.OutcomeMiss)
 			swing(tc.away, core.OutcomeMiss)
 			if got := metrics(tc.strikeID).Casts + metrics(tc.otherID).Casts; got != 0 {
-				t.Fatalf("a hit, a dodge and the other hand's miss cast %d strikes, want none", got)
+				t.Fatalf("a hit, a dodge, a missed ability and the other hand's miss cast %d strikes, want none", got)
 			}
 
 			const misses = 10
@@ -2802,6 +2813,109 @@ func TestRuminationStrikesAgainAfterItsHandMisses(t *testing.T) {
 				t.Errorf("the misses cast the other hand's strike %d times, want none", got)
 			}
 		})
+	}
+}
+
+// Matron's Call 278551 summons the Onyxia Whelpling off a landed Flash Heal 2061 and off Renew 139's application,
+// never off Renew's ticks, and rests for 1305732's cooldown. The whelpling casts Fireball 1305748 until the summon
+// ends. The test's copy of 1305732 procs on every heal.
+func TestMatronsCallSummonsTheWhelplingOffHealsOutsideItsCooldown(t *testing.T) {
+	cooldown := editSpellRow(t, 1305732, func(s *spelldata.Spell) { s.RPPM = 3600 }).ICD()
+	sim, wearer := matronsCallPriest(t)
+	enemy := wearer.CurrentTarget
+	whelpling := ownedGuardian(&wearer.Character, "Onyxia Whelpling")
+	summon := wearer.GetSpell(core.ActionID{SpellID: 1305718})
+	flashHeal := wearer.GetSpell(core.ActionID{SpellID: 2061})
+	renew := wearer.GetSpell(core.ActionID{SpellID: 139})
+	if whelpling == nil || summon == nil || flashHeal == nil || renew == nil {
+		t.Fatal("the wearer of 278551 owns no Onyxia Whelpling or 1305718, or knows no Flash Heal or Renew")
+	}
+	summons := func() int32 { return summon.SpellMetrics[enemy.UnitIndex].Casts }
+
+	flashHeal.Cast(sim, &wearer.Unit)
+	landed := sim.CurrentTime + flashHeal.DefaultCast.CastTime
+	duration := spelldata.MustFind(1305718).Duration()
+	stepTo(t, sim, landed+duration-time.Millisecond)
+	if got := summons(); got != 1 || !whelpling.IsEnabled() {
+		t.Fatalf("a landed Flash Heal summoned %d whelplings, up %v 1 ms before the summon ends, want one up", got, whelpling.IsEnabled())
+	}
+	if got := whelpling.GetSpell(core.ActionID{SpellID: 1305748}).SpellMetrics[enemy.UnitIndex].Casts; got == 0 {
+		t.Error("the whelpling cast no Fireball on the enemy")
+	}
+	stepTo(t, sim, landed+duration)
+	if whelpling.IsEnabled() {
+		t.Errorf("the whelpling is still up as the summon's %v run out", duration)
+	}
+
+	// Renew goes up and Flash Heal lands inside the cooldown, and Renew ticks on past its end.
+	stepTo(t, sim, landed+cooldown-6*time.Second)
+	renew.Cast(sim, &wearer.Unit)
+	stepTo(t, sim, landed+cooldown-3*time.Second)
+	flashHeal.Cast(sim, &wearer.Unit)
+	stepTo(t, sim, landed+cooldown+8*time.Second)
+	if got := summons(); got != 1 {
+		t.Fatalf("heals inside the cooldown and Renew's ticks after it summoned %d more whelplings, want none", got-1)
+	}
+	renew.Cast(sim, &wearer.Unit)
+	if got := summons(); got != 2 {
+		t.Errorf("Renew's application after the cooldown summoned %d whelplings, want one", got-1)
+	}
+}
+
+// A healer priest wielding Matron's Call 278551.
+func matronsCallPriest(t *testing.T) (*core.Simulation, *priest.Priest) {
+	t.Helper()
+	return priestWielding(t, 278551, &proto.Player_HealerPriest{HealerPriest: &proto.HealerPriest{
+		Options: &proto.HealerPriest_Options{ClassOptions: &proto.PriestOptions{}}}})
+}
+
+// Matron's Call 278551 rolls 1305732's procs per minute on a heal's cast time, at least 1.5 s: a 3 s Greater Heal
+// 2060 that lands as it takes effect and an instant Renew 139's application. A Greater Heal dealt after its spell
+// took effect, as a Prayer of Mending bounce is, rolls nothing. The test's copies of 1305732 and 1305718 rest for
+// no cooldown.
+func TestMatronsCallPricesEachHealOnItsCastTime(t *testing.T) {
+	editSpellRow(t, 1305732, func(s *spelldata.Spell) { s.ICDMs = 0 })
+	editSpellRow(t, 1305718, func(s *spelldata.Spell) { s.CategoryCooldownMs = 0 })
+	ppm := float64(spelldata.MustFind(1305732).RPPM)
+	sim, wearer := matronsCallPriest(t)
+	summon := wearer.GetSpell(core.ActionID{SpellID: 1305718})
+	greaterHeal := wearer.GetSpell(core.ActionID{SpellID: 2060})
+	renew := wearer.GetSpell(core.ActionID{SpellID: 139})
+	if ppm <= 0 || summon == nil || greaterHeal == nil || renew == nil {
+		t.Fatalf("1305732 states %v procs per minute, or the wearer has no 1305718, Greater Heal or Renew", ppm)
+	}
+	summons := func() int32 { return summon.SpellMetrics[wearer.CurrentTarget.UnitIndex].Casts }
+	heal := func() {
+		wearer.OnHealDealt(sim, greaterHeal, &core.SpellResult{Target: &wearer.Unit, Outcome: core.OutcomeHit, Damage: 100})
+	}
+
+	const landings = 6000
+	for _, tc := range []struct {
+		name     string
+		castTime time.Duration
+		want     float64
+		land     func()
+	}{
+		{"a 3 s heal", 3 * time.Second, ppm * 3 / 60, func() {
+			wearer.OnApplyEffects(sim, &wearer.Unit, greaterHeal)
+			heal()
+		}},
+		{"an instant HoT", 0, ppm * castTimeFloor.Seconds() / 60, func() { wearer.OnCastComplete(sim, renew) }},
+		{"a heal dealt after its spell took effect", 3 * time.Second, 0, func() {
+			wearer.OnApplyEffects(sim, &wearer.Unit, greaterHeal)
+			stepTo(t, sim, sim.CurrentTime+time.Millisecond)
+			heal()
+		}},
+	} {
+		before := summons()
+		for range landings {
+			greaterHeal.CurCast.CastTime, renew.CurCast.CastTime = tc.castTime, tc.castTime
+			tc.land()
+		}
+		mean, deviation := tc.want*landings, math.Sqrt(tc.want*(1-tc.want)*landings)
+		if got := float64(summons() - before); math.Abs(got-mean) > 4*deviation {
+			t.Errorf("%d landings of %s summoned %v whelplings, want about %.0f", landings, tc.name, got, mean)
+		}
 	}
 }
 

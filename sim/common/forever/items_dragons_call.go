@@ -41,23 +41,25 @@ var emeraldDragonWhelp = shared.GuardianCreature{
 		WaitMax:    3500 * time.Millisecond,
 		FirstLabel: "Whelp First Spit",
 		WaitLabel:  "Whelp Spit Idle",
-		Config:     acidSpit,
+		Config:     creatureDpsBolt(9591),
 	}},
 }
 
-// The base points are a percent of the creature dps for the caster's level (EV-0021), which is what the
-// spell's creature level scaling attribute (0x80000 on Attributes 0) means.
-// The whelp's mana pays for more spits than a summon lasts, so the cast takes no cost.
-func acidSpit(whelp *shared.Guardian) core.SpellConfig {
-	row := spelldata.MustFind(9591)
-	baseDamage := row.DamageEffect().Percent() * whelp.CreatureStats().AutoAttackDps
-	config := spelldata.SpellConfig(&whelp.Unit, row, spelldata.Magic(core.ProcMaskSpellDamage))
-	config.ManaCost = core.ManaCostOptions{}
-	// A base that is a share of the creature's damage rather than base points rolls by the Variance as a whole.
-	config.WholeHitVariance, config.BonusVariance = config.BonusVariance, 0
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, baseDamage, spell.OutcomeMagicHitAndCrit)
-		spell.DealDamageAfterTravel(sim, result)
+// A guardian's bolt whose base points are a percent of the creature dps for the caster's level (EV-0021), which is
+// what the spell's creature level scaling attribute (0x80000 on Attributes 0) means.
+// The cast takes no cost: the Emerald Dragon Whelp's mana pays for more spits than a summon lasts.
+func creatureDpsBolt(spellID int32) func(guardian *shared.Guardian) core.SpellConfig {
+	return func(guardian *shared.Guardian) core.SpellConfig {
+		row := spelldata.MustFind(spellID)
+		baseDamage := row.DamageEffect().Percent() * guardian.CreatureStats().AutoAttackDps
+		config := spelldata.SpellConfig(&guardian.Unit, row, spelldata.Magic(core.ProcMaskSpellDamage))
+		config.ManaCost = core.ManaCostOptions{}
+		// A base that is a share of the creature's damage rather than base points rolls by the Variance as a whole.
+		config.WholeHitVariance, config.BonusVariance = config.BonusVariance, 0
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			result := spell.CalcDamage(sim, target, baseDamage, spell.OutcomeMagicHitAndCrit)
+			spell.DealDamageAfterTravel(sim, result)
+		}
+		return config
 	}
-	return config
 }
