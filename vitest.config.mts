@@ -35,8 +35,8 @@ export default defineConfig({
 		// real one cannot build its scales under happy-dom.
 		server: { deps: { inline: ['react-chartjs-2'] } },
 		// The vm workers share one process, and each keeps the world of every file it ran. One worker per core holds
-		// twice the memory of four and takes single tests past the timeout on a busy machine, and the run is no shorter.
-		maxWorkers: 4,
+		// nearly twice the memory of six and takes single tests past the timeout on a busy machine, and the run is longer.
+		maxWorkers: 6,
 		// The vmThreads pool builds happy-dom once per worker and the forks pool once per test file. A file still gets
 		// its own window, globals and modules.
 		projects: [

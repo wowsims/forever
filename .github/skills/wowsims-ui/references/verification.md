@@ -84,8 +84,8 @@ properties copied onto it. Three failures come from that difference:
   `module.registerHooks`, as `@tailwindcss/node` does. Add the file to `TAILWIND_NODE_TESTS` in `vitest.config.mts`.
 
 The `vm` workers share one process, and each keeps the world of every file it ran until the run ends. `maxWorkers` in
-`vitest.config.mts` caps them. With one worker per core the run is no shorter, holds about twice the memory and, on a
-busy machine, takes single tests past the 5 s timeout. `--maxWorkers` on the command line overrides the cap.
+`vitest.config.mts` caps them. With one worker per core the run is longer, holds nearly twice the memory and, on a busy
+machine, takes single tests past the 5 s timeout. `--maxWorkers` on the command line overrides the cap.
 
 ## What CI runs
 
