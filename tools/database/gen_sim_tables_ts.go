@@ -53,6 +53,7 @@ type tsSimTables struct {
 	OnyxiaTargetJSON       string
 	RaidTargetHealingJSON  string
 	OnyxiaHealingJSON      string
+	OnyxiaPlanJSON         string
 	OnyxiaMeleePlanJSON    string
 	OnyxiaRangedPlanJSON   string
 	OnyxiaDuration         tsPresetDuration
@@ -119,7 +120,9 @@ export const RAID_TARGET_HEALING_MODEL = HealingModel.fromJson({{ .RaidTargetHea
 
 export const ONYXIA_HEALING_MODEL = HealingModel.fromJson({{ .OnyxiaHealingJSON }});
 
-// The plans of the database's Onyxia - Melee and Onyxia - Ranged presets.
+// The plans of the database's Onyxia, Onyxia - Melee and Onyxia - Ranged presets.
+export const onyxiaPlan = (): EncounterPlan => EncounterPlan.fromJson({{ .OnyxiaPlanJSON }});
+
 export const onyxiaMeleePlan = (): EncounterPlan => EncounterPlan.fromJson({{ .OnyxiaMeleePlanJSON }});
 
 export const onyxiaRangedPlan = (): EncounterPlan => EncounterPlan.fromJson({{ .OnyxiaRangedPlanJSON }});
@@ -193,6 +196,7 @@ func simTablesTSData() tsSimTables {
 	data.OnyxiaTargetJSON = compactProtoJSON(presetTarget("Onyxia's Lair/Onyxia").TunedConfig())
 	data.RaidTargetHealingJSON = compactProtoJSON(presetEncounter("Default/Raid Target").HealingModel)
 	data.OnyxiaHealingJSON = compactProtoJSON(presetEncounter("Onyxia's Lair/Onyxia").HealingModel)
+	data.OnyxiaPlanJSON = compactProtoJSON(presetEncounter("Onyxia's Lair/Onyxia").Plan)
 	data.OnyxiaMeleePlanJSON = compactProtoJSON(presetEncounter("Onyxia's Lair/Onyxia - Melee").Plan)
 	data.OnyxiaRangedPlanJSON = compactProtoJSON(presetEncounter("Onyxia's Lair/Onyxia - Ranged").Plan)
 	data.OnyxiaDuration = presetDuration(presetEncounter("Onyxia's Lair/Onyxia"))

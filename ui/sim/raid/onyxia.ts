@@ -1,14 +1,13 @@
 import { AreaType, Encounter as EncounterProto, EncounterPlan } from '@generated/proto/common';
 
 import { CURRENT_API_VERSION } from '../constants/other';
-import { ONYXIA_DURATION, ONYXIA_KILL_DURATION, onyxiaTargetProto } from '../proto/sim_tables_auto_gen';
+import { ONYXIA_DURATION, ONYXIA_KILL_DURATION, onyxiaPlan, onyxiaTargetProto } from '../proto/sim_tables_auto_gen';
 
 const ONYXIA_ZONE_ID = 2159;
 const ONYXIA_AREA_TYPES = [AreaType.AreaTypeCavernous, AreaType.AreaTypeVolcanic];
 
 // The database's "Onyxia's Lair/Onyxia" preset (sim/encounters/onyxia_ai.go) for the tank specs' preset lists, which
-// are built before the database loads. Her first ground phase ends at 65% health, so no execute phase is reached
-// (EV-0294).
+// are built before the database loads. The plan's boss health keeps her above every execute phase (EV-0294).
 export const onyxiaEncounterProto = (): EncounterProto =>
 	EncounterProto.create({
 		...ONYXIA_DURATION,
@@ -17,6 +16,7 @@ export const onyxiaEncounterProto = (): EncounterProto =>
 		zoneId: ONYXIA_ZONE_ID,
 		areaTypes: ONYXIA_AREA_TYPES,
 		targets: [onyxiaTargetProto()],
+		plan: onyxiaPlan(),
 		apiVersion: CURRENT_API_VERSION,
 	});
 

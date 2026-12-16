@@ -54,7 +54,10 @@ func addOnyxia() {
 		ExpectedStatMod: onyxiaExpectedStatMod,
 		AI:              func() core.TargetAI { return &OnyxiaAI{} },
 	})
-	onyxia := core.AddPresetEncounter("Onyxia", []string{"Onyxia's Lair/Onyxia"}, nil)
+	// Her first ground phase ends at 65% health, so no execute phase is reached (EV-0294).
+	onyxia := core.AddPresetEncounter("Onyxia", []string{"Onyxia's Lair/Onyxia"}, &proto.EncounterPlan{
+		BossHealth: []*proto.HealthKeyframe{{At: 1, HealthPercent: 65}},
+	})
 	// The healing her first ground phase's tank receives, overhealing included, the median over every tank class
 	// (EV-0294).
 	onyxia.HealingModel = &proto.HealingModel{
