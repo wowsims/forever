@@ -125,8 +125,8 @@ func (rot *APLRotation) ValidationMessageByUUID(uuid *proto.UUID, log_level prot
 	}
 }
 
-// A cast that fails before the pull warns on the prepull action that ran last: its own cast, a spell it
-// queued or the end of a hardcast it started.
+// A cast that fails before the pull warns on the prepull action that ran last. A queued spell or the end of a
+// hardcast that fails warns there too, whichever action queued or started it.
 func (rot *APLRotation) warnOnLastPrepullAction(message string, vals ...any) {
 	if rot.lastPrepullWarnings != nil {
 		*rot.lastPrepullWarnings = append(*rot.lastPrepullWarnings, &proto.APLValidation{
@@ -217,14 +217,10 @@ func (unit *Unit) newAPLRotation(config *proto.APLRotation) *APLRotation {
 								// completion. The cast completes first.
 								unit.completeDueHardcast(sim)
 
-								// Warnings for prepull cast failure are detected by running a fake prepull,
-								// so this action.Execute needs to record warnings.
-								rotation.doAndRecordWarnings(&rotation.prepullValidations[prepullIdx], true, func() {
-									if action.condition == nil || action.condition.GetBool(sim) {
-										rotation.lastPrepullWarnings = &rotation.prepullValidations[prepullIdx]
-										action.Execute(sim)
-									}
-								})
+								if action.condition == nil || action.condition.GetBool(sim) {
+									rotation.lastPrepullWarnings = &rotation.prepullValidations[prepullIdx]
+									action.Execute(sim)
+								}
 							})
 						}
 					}

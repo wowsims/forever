@@ -241,9 +241,6 @@ func (env *Environment) finalize(raidProto *proto.Raid, _ *proto.Encounter, raid
 // Runs prepull only, for a single iteration. This lets us detect misconfigured
 // prepull spells (e.g. GCD not available) in APL.
 func (env *Environment) fakePrepull() {
-	// A prepull action that panics is the sim run's to report. The stats still come back.
-	defer func() { _ = recover() }()
-
 	sim := newSimWithEnv(env, &proto.SimOptions{
 		Iterations: 1,
 	}, simsignals.CreateSignals())
@@ -253,8 +250,12 @@ func (env *Environment) fakePrepull() {
 	sim.isInPrepull = false
 	// Stops before the pull, the first event at 0, which starts the rotations and the auto attacks.
 	sim.endOfCombatDuration = -1
-	sim.runPendingActions()
-	sim.Cleanup()
+	func() {
+		// A prepull action that panics is the sim run's to report. The stats still come back.
+		defer func() { _ = recover() }()
+		sim.runPendingActions()
+		sim.Cleanup()
+	}()
 }
 
 func (env *Environment) setupTankTarget(npc *Target, tankIndex int32, tankList []*proto.UnitReference, isFirstTank bool, tankFirstTarget map[*Unit]*Target) {
