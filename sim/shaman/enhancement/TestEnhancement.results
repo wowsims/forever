@@ -2244,9 +2244,9 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-Wyr'raendor,theRotcleaver-278217"
  value: {
-  dps: 1097.64454
-  tps: 798.72465
-  dtps: 8.24978
+  dps: 1099.09511
+  tps: 799.84084
+  dtps: 8.3191
   hps: 21.60417
  }
 }

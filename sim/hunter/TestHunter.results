@@ -3144,9 +3144,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Wyr'raendor,theRotcleaver-278217"
  value: {
-  dps: 832.90356
-  tps: 855.05383
-  dtps: 8.38476
+  dps: 832.23352
+  tps: 854.2616
+  dtps: 8.44755
   hps: 15.04667
  }
 }

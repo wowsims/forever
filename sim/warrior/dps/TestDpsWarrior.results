@@ -2820,10 +2820,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Wyr'raendor,theRotcleaver-278217"
  value: {
-  dps: 619.09411
-  tps: 534.93831
+  dps: 619.00934
+  tps: 534.77249
   dtps: 2.97707
-  hps: 24.56944
+  hps: 24.63722
  }
 }
 dps_results: {

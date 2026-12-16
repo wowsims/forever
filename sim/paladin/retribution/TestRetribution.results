@@ -1299,8 +1299,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Hexcalibur-278661"
  value: {
-  dps: 959.31011
-  tps: 783.75484
+  dps: 959.27292
+  tps: 783.72508
   dtps: 5.72416
   hps: 42.44787
  }
@@ -2703,10 +2703,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Wyr'raendor,theRotcleaver-278217"
  value: {
-  dps: 971.35112
-  tps: 792.76479
-  dtps: 5.39593
-  hps: 41.28928
+  dps: 972.08596
+  tps: 793.27609
+  dtps: 5.57971
+  hps: 41.49639
  }
 }
 dps_results: {
