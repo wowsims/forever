@@ -11654,6 +11654,25 @@
 					],
 					"additionalProperties": false
 				},
+				"link": {
+					"type": "object",
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"description": {
+							"type": "string"
+						},
+						"import_button": {
+							"type": "string"
+						},
+						"cancel_button": {
+							"type": "string"
+						}
+					},
+					"additionalProperties": false,
+					"required": ["title", "description", "import_button", "cancel_button"]
+				},
 				"menu": {
 					"type": "object",
 					"properties": {
@@ -11684,6 +11703,7 @@
 				"errors",
 				"sixty_upgrades",
 				"menu",
+				"link",
 				"siml",
 				"siml_rotation"
 			]
@@ -11926,10 +11946,23 @@
 							},
 							"additionalProperties": false,
 							"required": ["label", "tooltip"]
+						},
+						"ui_settings": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
 						}
 					},
 					"additionalProperties": false,
-					"required": ["gear", "talents", "rotation", "consumes", "external", "miscellaneous", "encounter"]
+					"required": ["gear", "talents", "rotation", "consumes", "external", "miscellaneous", "encounter", "ui_settings"]
 				},
 				"sixty_upgrades_ep": {
 					"type": "object",

@@ -1,5 +1,5 @@
 import { Debuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
-import { Encounter as EncounterProto } from '@generated/proto/common';
+import { Encounter as EncounterProto, type Stat } from '@generated/proto/common';
 import { IndividualSimSettings } from '@generated/proto/ui';
 
 import { CURRENT_API_VERSION } from '../constants/other';
@@ -18,7 +18,18 @@ export interface IndividualSimSerializationContext {
 	reforgeSettings?: ReforgeSettings;
 	// Fallback EP weights applied when a loaded proto carries none.
 	defaultEpWeights: Stats;
+	// Fallback ref stats applied when a loaded proto carries none.
+	defaultRefStats: RefStats;
 }
+
+export const REF_STAT_KINDS = ['dpsRefStat', 'healRefStat', 'tankRefStat'] as const;
+export type RefStatKind = (typeof REF_STAT_KINDS)[number];
+export type RefStats = Partial<Record<RefStatKind, Stat>>;
+const REF_STAT_SET = { dpsRefStat: 'hasDpsRefStat', healRefStat: 'hasHealRefStat', tankRefStat: 'hasTankRefStat' } as const;
+
+// The ref stat an envelope holds, if any. Without its `has` flag Strength, the enum's zero, reads as none.
+export const envelopeRefStat = (settings: IndividualSimSettings, kind: RefStatKind): Stat | undefined =>
+	settings[REF_STAT_SET[kind]] ? settings[kind] : settings[kind] || undefined;
 
 export function individualSimSettingsToProto(ctx: IndividualSimSerializationContext, exportCategories?: Array<SimSettingCategories>): IndividualSimSettings {
 	const exportCategory = (cat: SimSettingCategories) => !exportCategories || exportCategories.length == 0 || exportCategories.includes(cat);
@@ -52,11 +63,14 @@ export function individualSimSettingsToProto(ctx: IndividualSimSerializationCont
 			settings: ctx.sim.toProto(),
 			epWeightsStats: ctx.player.getEpWeights().toProto(),
 			epRatios: ctx.player.getEpRatios(),
-			dpsRefStat: ctx.player.getRefStat('dpsRefStat'),
-			healRefStat: ctx.player.getRefStat('healRefStat'),
-			tankRefStat: ctx.player.getRefStat('tankRefStat'),
 			reforgeSettings: ctx.reforgeSettings?.toProto(),
 		});
+		for (const kind of REF_STAT_KINDS) {
+			const stat = ctx.player.getRefStat(kind);
+			if (stat === undefined) continue;
+			proto[kind] = stat;
+			proto[REF_STAT_SET[kind]] = true;
+		}
 	}
 
 	return proto;
@@ -120,9 +134,9 @@ export function applyIndividualSimSettings(
 			}
 
 			const defaultRatios = ctx.player.getDefaultEpRatios(tankSpec, healingSpec);
-			if (settings.epRatios) {
-				const missingRatios = new Array<number>(defaultRatios.length - settings.epRatios.length).fill(0);
-				ctx.player.setEpRatios(settings.epRatios.concat(missingRatios));
+			if (settings.epRatios.length) {
+				const missingRatios = new Array<number>(Math.max(0, defaultRatios.length - settings.epRatios.length)).fill(0);
+				ctx.player.setEpRatios(settings.epRatios.concat(missingRatios).slice(0, defaultRatios.length));
 			} else {
 				ctx.player.setEpRatios(defaultRatios);
 			}
@@ -131,8 +145,8 @@ export function applyIndividualSimSettings(
 				ctx.reforgeSettings.fromProto(settings.reforgeSettings);
 			}
 
-			for (const kind of ['dpsRefStat', 'healRefStat', 'tankRefStat'] as const) {
-				if (settings[kind]) ctx.player.setRefStat(kind, settings[kind]);
+			for (const kind of REF_STAT_KINDS) {
+				ctx.player.setRefStat(kind, envelopeRefStat(settings, kind) ?? ctx.defaultRefStats[kind]);
 			}
 
 			if (settings.settings) {

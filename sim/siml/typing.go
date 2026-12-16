@@ -652,7 +652,7 @@ func (f *field) writtenAs(name string) *field {
 	}
 	alias := *f.schemaField
 	alias.Siml, alias.Printed = name, "number"
-	return &field{schemaField: &alias, desc: f.desc}
+	return &field{schemaField: &alias, desc: f.desc, flag: f.flag}
 }
 
 // A new list for the repeated field f.

@@ -2010,9 +2010,9 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-TotemofElders-278963"
  value: {
-  dps: 1052.05177
-  tps: 766.0341
-  dtps: 7.42642
+  dps: 1050.14914
+  tps: 764.72922
+  dtps: 7.21172
   hps: 21.97694
  }
 }

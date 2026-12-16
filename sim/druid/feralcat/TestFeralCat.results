@@ -1191,6 +1191,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-IdolofPrimalAttraction-278969"
+ value: {
+  dps: 881.21332
+  tps: 649.45867
+  hps: 44.47917
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-IdolofSwiftness-279250"
  value: {
   dps: 847.68923
