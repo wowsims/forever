@@ -75,6 +75,7 @@ type ProcTrigger struct {
 	// The game casts these off every melee or ranged hit that lacks SpellFlagSuppressWeaponProcs,
 	// whether or not that hit was itself a proc, so SpellFlagProc and CanProcFromProcs are ignored.
 	// An ability that requires a shield or has magic or no DefenseType is no weapon hit and casts none.
+	// A druid's form special casts none (R-0064).
 	// A weapon proc's melee strike carries the flag unless a main-hand white swing of the weapon
 	// cast it (R-0040).
 	// Which hand's hits qualify is still the DPM's or ProcMask's job.

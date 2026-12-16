@@ -1,7 +1,7 @@
 # EV-0307: Specials in Cat and Bear Form cast no weapon procs
 
 - Claim: If a druid is in Cat, Bear or Dire Bear Form, specials and Windfury Totem hits cast no weapon chance-on-hit
-  effect and no combat enchant. The paw's white swing casts them.
+  effect or combat enchant, while Enchant Weapon - Recovery still fires off avoided specials.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the wearer streams of 205 druids in 205 reports, listed
   under Reports
 - Game build: 1.60.1.71309, 1.60.1.71346 from 2026-12-09 00:58 UTC and 1.60.1.71427 from 2026-12-14 18:41 UTC. The
@@ -18,7 +18,7 @@ Run `wf_rolls.py 2026-12-08` and `wf_rolls.py 2026-12-08 items` from the study f
 2. Join hits less than 100 ms apart into one unit.
 3. Keep a unit only if no other unit lands within 400 ms before or after it.
 4. Give each unit the form of the last Cat Form (768), Bear Form (5487) or Dire Bear Form (9634) buff applied before
-   it. Leave out the units of druids already in a form at log start, since the log shows no form for them.
+   it. If a druid's first form event is a removal, give the units before it that form. Leave out units with no form.
 5. Credit a proc to a unit if it logs from 20 ms before the unit's first hit to 60 ms after its last.
 6. Count a proc on an apply or refresh of its aura, or on its damage to an enemy. Fire Shield's damage to attackers is
    no proc.
@@ -27,7 +27,8 @@ Run `wf_rolls.py 2026-12-08` and `wf_rolls.py 2026-12-08 items` from the study f
     - a white swing with a Windfury Totem hit beside it
     - a lone special
     - a special with a Windfury Totem hit beside it
-8. Compare each kind with the lone white swings. "Expected" is the unit count times the white rate.
+8. Compare each kind with the lone white swings. "Expected" is the unit count times the lone white rate of the same
+   form, summed over the forms. In the main-hand row, the lone specials' Expected also sums over the weapons.
 
 The forms counted are Cat Form and Bear Form together. Dire Bear Form counts as Bear Form. Each source counts its own
 wearers, so a druid with Crusader on one of the weapons counts in both rows.
@@ -48,6 +49,7 @@ wearers, so a druid with Crusader on one of the weapons counts in both rows.
 | The Unstoppable Force 19323 | Cat  | 87 / 5,976        | 11 / 952                        | 0 / 1,177     | 17.1     |
 | Flame Wrath 11809           | Bear | 9 / 196           | none                            | 0 / 517       | 23.7     |
 | Flame Wrath 11809           | Cat  | 12 / 1,174        | 0 / 216                         | 0 / 147       | 1.5      |
+| Blackhand Doomsaw 12583     | Bear | 0 / 18            | none                            | 0 / 12        | 0        |
 | Blackhand Doomsaw 12583     | Cat  | 17 / 1,033        | 1 / 176                         | 0 / 179       | 2.9      |
 
 Abysswalker Greathammer is item 280206.
@@ -62,10 +64,42 @@ Abysswalker Greathammer is item 280206.
 - White swings with a Windfury hit: they read near the lone white rate (Crusader 1.47 % against 1.73 %, the weapons
   0.47 % against 0.51 %). Two sources read above it on few procs: Fiery Weapon (30 procs) and The Unstoppable Force in
   Bear Form (14 procs).
-- Equip procs: the forms do not stop them. Forever-bugs issue 562 counts Heart of Wyrmthalak, Red Whelp Gloves and
-  Swine Fists on form specials at about their white rate.
+- Equip procs: the forms do not stop them. https://github.com/ClassicWoWCommunity/forever-bugs/issues/562 counts Heart
+  of Wyrmthalak, Red Whelp Gloves and Swine Fists on form specials at about their white rate.
+- Enchant Weapon - Recovery: it fires off a druid's dodged or parried form specials, as §Recovery shows.
 - Not measured: Icy Chill, Lifestealing, Unholy Weapon, oils, and Fiery Weapon in Bear Form, which procced on no white
   swing either.
+
+## Recovery
+
+- Sources: the wearer streams of the 33 druids that cast Recovery 1248759, in the reports listed at the end of this
+  section
+- Date: 2026-11-30 to 2026-12-16
+
+Run `recovery.py 2026-11-01` from the same study folder.
+
+1. Take each druid's own dodged and parried attacks (hitType 7 and 8), white swings and specials apart.
+2. Give each the form as the method above does.
+3. Credit a Recovery heal to an avoided attack if it logs from 20 ms before it to 50 ms after it.
+4. Count an avoided attack only if 10 s have passed since the last credited heal, the enchant's ICD.
+
+| Form | Avoided white swings | Avoided specials       |
+| ---- | -------------------- | ---------------------- |
+| Cat  | 354 / 865 (40.9 %)   | 382 / 717 (53.3 %)     |
+| Bear | 564 / 833 (67.7 %)   | 2,699 / 3,572 (75.6 %) |
+
+- Recovery: it fires off avoided form specials at least as often as off avoided white swings. Its enchant applies an
+  aura that hears melee swings and abilities, so it is no combat enchant.
+- Heals with no avoided attack beside them: 11 of 6,695.
+- The share stays under 100 % because step 4 sees only the credited heals. An ICD that a heal off another attack started
+  is not seen.
+
+Reports: 1aDTAnKBgHrM8ck7, 2YwZhavdn3716Ljz, 4KQA76LdRxTGhBjw, 6GaCPvcK1whHBjAx, 6fk2q8phCGJw1FvL, 8aFDYWLBz9PpGTrf,
+K8d1VXMkDLCBzJQx, KdXZybcJ78Njk3D6, MxF2K9C3gNwPfjmh, PN8G39hwpzKgLFkZ, QwHhLBxq7gb4WNtF, R84MZHmLvpdGVPJX,
+Ttjc9MV46kn2vr7J, V62WXrQhwjzKC9Px, VBqhc6Z2WaDHMNQv, WxvXmnFc4rqHACBh, XgjN3ykZYFVdJ7Kc, XkgNbTq1PVahmQ9H,
+YQMd79ZbDxvNprR4, Yjx2wqK6mCPJTnNW, jrLJh16w3CDPT7Xa, kGFMpLTQfNHrj6D9, kp4RfygXTC36GwBj, mkrRQwb1XnBqvAMN,
+nFvaHmWR2JfQxVPq, qXT3VBRhcPHYNdZC, qarmR9JQhXdHfCTt, rbL4fdAp3kcGyzNv, tPYh4ZXHWrqxyL6G, xWBKwTnF6arA7JRQ,
+y4tD3jdRbpGMxQvc, yDbzTN9r4jhfZMp7, z3ACRHJPKc7bfMTX
 
 ## Reports
 

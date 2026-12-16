@@ -18,24 +18,19 @@ These hits cast no weapon proc in a form:
 - a Windfury Totem hit
 - a weapon proc's own strike (R-0040)
 
-The paw's white swing rolls each weapon proc at the paw's speed: 1.0 s in Cat Form, 2.5 s in Bear and Dire Bear Form.
-An extra attack is a white swing and rolls them too.
+An extra attack is a white swing and rolls them too, unless a queued Maul replaces it in Bear Form.
 
 Other listeners still hear form specials:
 
 - Equip procs (ItemEffect TriggerType 1), such as Heart of Wyrmthalak and Red Whelp Gloves.
 - Windfury Totem, whose listener is no weapon proc.
+- Enchant Weapon - Recovery, whose enchant applies an aura with its own proc flags.
 
 The rule is the sim's `FeralCombatEnabled` state, which `SetFeralCombat` turns on for these three forms. Moonkin Form
 and caster form keep the weapon's own rules.
 
-The sim follows the game here, though the behavior is reported as a game bug (forever-bugs issue 562). The fix has not
-reached the game, so this rule replaces R-0056, which ignored the behavior until then. If the game fixes it, replace
-this rule and take the check out of `canProcFrom`.
+The game behaves this way, though it is reported as a game bug
+(https://github.com/ClassicWoWCommunity/forever-bugs/issues/562). The sim follows the game until the fix reaches it
+(decided 2026-12-16). If the game fixes it, replace this rule and take the check out of `canProcFrom`.
 
-These cases are not measured. The same check decides them:
-
-- Icy Chill, Lifestealing and Unholy Weapon.
-- Oils.
-- Fiery Weapon in Bear Form, which procced on no white swing either.
-- An extra attack's swing in a form.
+The same check decides the weapon procs EV-0307 lists as not measured, and an extra attack's swing in a form.
