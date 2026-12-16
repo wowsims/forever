@@ -1506,6 +1506,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 489.51208
+  tps: 1725.74965
+  dtps: 287.04526
+  hps: 152.62908
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-LieutenantCommander'sRefuge"
  value: {
   dps: 447.25712

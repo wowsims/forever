@@ -1594,6 +1594,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 578.45896
+  tps: 510.87113
+  dtps: 2.94371
+  hps: 45.14
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-LifegivingGem-19341"
  value: {
   dps: 577.96125

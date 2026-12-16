@@ -1207,6 +1207,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 995.62283
+  tps: 789.78983
+  dtps: 8.52402
+  hps: 1.03613
+ }
+}
+dps_results: {
  key: "TestDemonologyFireBrand-AllItems-LieutenantCommander'sDreadgear"
  value: {
   dps: 972.52349

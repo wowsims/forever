@@ -1765,6 +1765,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 554.67765
+  tps: 1870.70085
+  dtps: 355.41814
+  hps: 45.75708
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-LieutenantCommander'sBattlearmor"
  value: {
   dps: 546.66311

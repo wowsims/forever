@@ -1383,6 +1383,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 982.53853
+  tps: 697.60236
+  hps: 60.00028
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-LieutenantCommander'sGuard"
  value: {
   dps: 969.82014

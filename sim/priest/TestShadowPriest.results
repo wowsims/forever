@@ -1189,6 +1189,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 907.6142
+  tps: 671.15309
+  dtps: 5.4326
+  hps: 107.45156
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-LieutenantCommander'sInvestiture"
  value: {
   dps: 804.82028

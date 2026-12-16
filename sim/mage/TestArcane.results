@@ -973,6 +973,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestArcane-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 824.90176
+  tps: 715.9993
+ }
+}
+dps_results: {
  key: "TestArcane-AllItems-LieutenantCommander'sRegalia"
  value: {
   dps: 725.64968

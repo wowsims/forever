@@ -1,4 +1,4 @@
-# EV-0309: Onyxia's kill as her DPS players see it
+# EV-0311: Onyxia's kill as her DPS players see it
 
 - Claim: A median Onyxia kill lasts 713 s, with the phases, adds, walk-ins, raid debuffs on the adds, hits on DPS
   players and moves below, which the Onyxia DPS presets follow.
