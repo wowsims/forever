@@ -2745,7 +2745,28 @@
 						"attack_power": {
 							"type": "string"
 						},
-						"attack_power_tooltip": {
+						"attack_power_shout": {
+							"type": "string"
+						},
+						"stronger_applies": {
+							"type": "string"
+						},
+						"strength": {
+							"type": "string"
+						},
+						"intellect": {
+							"type": "string"
+						},
+						"spirit": {
+							"type": "string"
+						},
+						"stats_percent": {
+							"type": "string"
+						},
+						"mana_regen": {
+							"type": "string"
+						},
+						"stats_armor": {
 							"type": "string"
 						},
 						"attack_speed": {
@@ -2787,7 +2808,14 @@
 						"misc",
 						"stats",
 						"attack_power",
-						"attack_power_tooltip",
+						"attack_power_shout",
+						"stronger_applies",
+						"strength",
+						"intellect",
+						"spirit",
+						"stats_percent",
+						"mana_regen",
+						"stats_armor",
 						"attack_speed",
 						"spell_power",
 						"spell_haste",
@@ -11665,6 +11693,25 @@
 					],
 					"additionalProperties": false
 				},
+				"link": {
+					"type": "object",
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"description": {
+							"type": "string"
+						},
+						"import_button": {
+							"type": "string"
+						},
+						"cancel_button": {
+							"type": "string"
+						}
+					},
+					"additionalProperties": false,
+					"required": ["title", "description", "import_button", "cancel_button"]
+				},
 				"menu": {
 					"type": "object",
 					"properties": {
@@ -11695,6 +11742,7 @@
 				"errors",
 				"sixty_upgrades",
 				"menu",
+				"link",
 				"siml",
 				"siml_rotation"
 			]
@@ -11937,10 +11985,23 @@
 							},
 							"additionalProperties": false,
 							"required": ["label", "tooltip"]
+						},
+						"ui_settings": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
 						}
 					},
 					"additionalProperties": false,
-					"required": ["gear", "talents", "rotation", "consumes", "external", "miscellaneous", "encounter"]
+					"required": ["gear", "talents", "rotation", "consumes", "external", "miscellaneous", "encounter", "ui_settings"]
 				},
 				"sixty_upgrades_ep": {
 					"type": "object",

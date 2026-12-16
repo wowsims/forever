@@ -62,9 +62,6 @@ jobs:
                     exit 1
                   fi
 
-            - name: Skill paths
-              run: make skills-check
-
             # setup-go's own cache holds what the first job to finish built, under a key only go.sum, the Go version and the
             # runner image change.
             - name: Install Go
@@ -78,6 +75,11 @@ jobs:
               uses: ./.github/actions/go-cache
               with:
                   name: build-ui
+
+            # The makefile runs `go env` as it loads. Before Install Go that is the runner's own Go, which downloads the
+            # go.mod toolchain into the module cache, and the restore then fails on those read-only files.
+            - name: Skill paths
+              run: make skills-check
 
             - name: Install Protoc
               uses: ./.github/actions/setup-protoc
@@ -174,7 +176,7 @@ jobs:
 
             - name: Save the Go cache
               if: github.ref == 'refs/heads/master' && !inputs.ref && steps.go-cache.outputs.hit != 'true'
-              uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+              uses: ./.github/actions/go-cache-save
               with:
                   path: ${{ steps.go-cache.outputs.path }}
                   key: ${{ steps.go-cache.outputs.key }}
@@ -337,7 +339,7 @@ jobs:
 
             - name: Save the Go cache
               if: github.ref == 'refs/heads/master' && !inputs.ref && steps.go-cache.outputs.hit != 'true' && matrix.shard == 1
-              uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+              uses: ./.github/actions/go-cache-save
               with:
                   path: ${{ steps.go-cache.outputs.path }}
                   key: ${{ steps.go-cache.outputs.key }}
@@ -433,7 +435,7 @@ jobs:
 
             - name: Save the Go cache
               if: github.ref == 'refs/heads/master' && !inputs.ref && steps.go-cache.outputs.hit != 'true'
-              uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+              uses: ./.github/actions/go-cache-save
               with:
                   path: ${{ steps.go-cache.outputs.path }}
                   key: ${{ steps.go-cache.outputs.key }}

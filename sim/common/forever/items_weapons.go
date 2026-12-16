@@ -825,8 +825,8 @@ func init() {
 	//
 	// Misses with Rumination have a 50% chance to strike again.
 	//
-	// TODO: Ingame test needed -- whether a missed ability strikes again, and whether the strike rolls weapon
-	// procs. The sim lets both happen.
+	// Only a white swing that misses with Rumination's own hand strikes again, never a missed ability, a dodge
+	// or a parry. The strike rolls weapon and equip procs like any landed melee hit (EV-0307).
 	core.NewItemEffect(278218, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		registerStrike := func(spellID int32, mask core.ProcMask, weaponDamage func(sim *core.Simulation, attackPower float64) float64) *core.Spell {
@@ -851,12 +851,71 @@ func init() {
 		})
 		trigger.Name = "Rumination"
 		trigger.ActionID = core.ActionID{ItemID: 278218}
+		trigger.ProcMask = core.ProcMaskMeleeWhiteHit
 		trigger.Outcome = core.OutcomeMiss
 		trigger.RequireDamageDealt = false
 		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			return spell.ProcMask.Matches(*hands)
 		}
 		character.ItemSwap.RegisterProc(278218, character.MakeProcTriggerAura(trigger))
+	})
+
+	// Matron's Call
+	// https://www.wowhead.com/forever/item=278551/matrons-call
+	//
+	// Equip: Healing spells have a chance to call forth an Onyxia Whelpling to protect you in battle for
+	// 15 sec.
+	//
+	// Observed PPM in EV-0307.
+	matronsCallSummon := spelldata.MustFind(1305718)
+	shared.RegisterItemGuardian(278551, matronsCallSummon, onyxiaWhelpling)
+	core.NewItemEffect(278551, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		whelplings := shared.Guardians(character, matronsCallSummon)
+		config := spelldata.SpellConfig(&character.Unit, matronsCallSummon, spelldata.Flags(core.SpellFlagNoOnCastComplete))
+		config.ProcMask = core.ProcMaskEmpty
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
+			shared.SummonGuardians(sim, whelplings, target)
+		}
+		matronsCall := character.RegisterSpell(config)
+
+		// When each spell last took effect. A heal that lands later, as a Prayer of Mending bounce does, rolls nothing.
+		tookEffect := map[*core.Spell]time.Duration{}
+		core.MakePermanent(character.RegisterAura(core.Aura{
+			Label: "Matron's Call Casts",
+			OnReset: func(_ *core.Aura, _ *core.Simulation) {
+				clear(tookEffect)
+			},
+			OnApplyEffects: func(_ *core.Aura, sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+				tookEffect[spell] = sim.CurrentTime
+			},
+		}))
+		// castTimePPM listens to spell hits, and the tooltip yields no heal hint, so the mask decodes to no heal listener.
+		ownHeals := func(_ *core.Character, trigger *core.ProcTrigger) {
+			trigger.Callback = core.CallbackOnHealDealt | core.CallbackOnCastComplete
+			trigger.ProcMask = core.ProcMaskSpellHealing
+			roll := trigger.ExtraCondition
+			trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+				// A heal before the pull rolls nothing: the summon's description limits it to combat.
+				if sim.CurrentTime < 0 {
+					return false
+				}
+				// A HoT's application reaches only the cast listener, which carries no result.
+				if result == nil {
+					return (spell.Hot(&character.Unit) != nil || spell.SelfHot() != nil) && roll(sim, spell, result)
+				}
+				at, applied := tookEffect[spell]
+				return applied && at == sim.CurrentTime && roll(sim, spell, result)
+			}
+		}
+		row := spelldata.MustFind(1305732)
+		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
+			matronsCall.Cast(sim, character.CurrentTarget)
+		}, castTimePPM(row), ownHeals)
+		trigger.Name = "Matron's Call"
+		trigger.ActionID = core.ActionID{ItemID: 278551}
+		trigger.TriggerImmediately = true
+		character.ItemSwap.RegisterProc(278551, character.MakeProcTriggerAura(trigger))
 	})
 
 	// Barman Shanker
@@ -903,7 +962,6 @@ func init() {
 	//
 	// The generated spell does not cast 16559's second effect.
 	// Shield refresh in EV-0136.
-	// A druid's form attacks roll it (R-0056).
 	shared.DamageProcExtras[11809] = func(character *core.Character, config *core.SpellConfig) {
 		row := spelldata.MustFind(config.ActionID.SpellID).EffectN(2).Trigger()
 		shield := character.RegisterAura(spelldata.AuraConfig(row, spelldata.Label("Flame Wrath Fire Shield")))

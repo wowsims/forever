@@ -8,7 +8,6 @@ import (
 
 // Generated with an effect held at its base points, the talent tree stating no rank value for it:
 //   Blood Craze: effect 1 of spell 16487 has no rank curve and is held at its base points
-//   Enrage: effect 1, 2 of spell 12317 has no rank curve and is held at its base points
 //   Gore Drinker: effect 0 of spell 1323967 has no rank curve and is held at its base points
 //   Improved Slam: effect 3, 4, 5, 6, 7 of spell 12862 has no rank curve and is held at its base points
 //   Iron Will: effect 1 of spell 12962 has no rank curve and is held at its base points

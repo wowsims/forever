@@ -14,7 +14,7 @@ import {
 	overwrittenTooltips,
 	stunImmuneOf,
 } from '@features/settings/model/consumables';
-import { DragonbreathChili, JujuMight, JujuPower } from '@features/settings/model/consumables_auto_gen';
+import { DragonbreathChili } from '@features/settings/model/consumables_auto_gen';
 import { shownStatsReader, type StatFilterScope } from '@features/stat-filters/model/stat_filters';
 import { Class, ConsumableType, ItemSlot, PotionClass } from '@generated/proto/common';
 import type { Consumable } from '@generated/proto/db';
@@ -66,9 +66,6 @@ export interface ConsumeConfigs {
 	miscOffensive: Array<ConsumeToggle>;
 	miscDefensive: Array<ConsumeToggle>;
 }
-
-// Ungrouped, offered in the elixir pick of their stat. Bogling Root counts with the elixirs too and stays a toggle.
-const AMONG_THE_ELIXIRS = [JujuPower.id, JujuMight.id];
 
 const defensiveOnly = (consumable: Consumable): boolean =>
 	consumable.potionClasses.includes(PotionClass.PotionClassDefensive) && !consumable.potionClasses.includes(PotionClass.PotionClassOffensive);
@@ -139,8 +136,9 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 	const elixirGroups = inDisplayOrder(groupsIn('elixirs'), player.getSpecConfig().displayStats ?? []);
 	const elixirPicks = elixirGroups.map(group => [...group]);
 	const miscellaneous: Array<Consumable> = [];
+	// A consumable that counts with the elixirs is offered in the elixir pick of its stat, and stays a toggle when no elixir group shares one.
 	for (const consumable of inSlot(ConsumableSlot.Extra)) {
-		const index = AMONG_THE_ELIXIRS.includes(consumable.id) ? groupGrantingTheSame(consumable, elixirGroups) : -1;
+		const index = consumable.countsWithElixirs ? groupGrantingTheSame(consumable, elixirGroups) : -1;
 		(index >= 0 ? elixirPicks[index] : miscellaneous).push(consumable);
 	}
 	const overwritten = overwrittenTooltips(all.filter(countsWithTheElixirs));

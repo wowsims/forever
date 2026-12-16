@@ -53,6 +53,8 @@ func TestInferPhases(t *testing.T) {
 	rep := func(faction int32) *proto.UIItemSource {
 		return &proto.UIItemSource{Source: &proto.UIItemSource_Rep{Rep: &proto.RepSource{RepFactionId: faction}}}
 	}
+	pvp := &proto.UIItemSource{Source: &proto.UIItemSource_Pvp{Pvp: &proto.PvpSource{}}}
+	vendor := &proto.UIItemSource{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{ZoneId: openWorld}}}
 	item := func(id, ilvl, set int32, sources ...*proto.UIItemSource) *proto.UIItem {
 		return &proto.UIItem{Id: id, SetId: set, Sources: sources, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {Ilvl: ilvl}}}
 	}
@@ -86,6 +88,8 @@ func TestInferPhases(t *testing.T) {
 		item(126, 1, 0, npcDrop(unknownNpc)),
 		item(127, 1, 0, npcDrop(unknownNpc), drop(openWorld)),
 		item(128, phase1MaxIlvl+1, 0, drop(unknownRaidZone)),
+		item(129, phase1MaxIlvl+1, 0, pvp),
+		item(130, phase1MaxIlvl+1, 0, pvp, vendor),
 		item(unknownItem, 1, 0),
 	} {
 		db.Items[item.Id] = item
@@ -151,6 +155,8 @@ func TestInferPhases(t *testing.T) {
 		126:         {unknownPhase, "a drop from a boss of an event phase 1 does not hold is Unknown"},
 		127:         {phase1, "an item such a boss drops stays phase 1 beside an open drop"},
 		128:         {phase1, "an item a build or hotfix added is phase 1 above the item level cap and from an Unknown raid"},
+		129:         {phase1, "an item whose only source is PvP is phase 1 above the item level cap"},
+		130:         {unknownPhase, "a PvP item a vendor also sells is Unknown above the item level cap"},
 		unknownItem: {unknownPhase, "an item listed Unknown stays Unknown when a build or hotfix added it"},
 	} {
 		if got := db.Items[id].Phase; got != want.phase {
