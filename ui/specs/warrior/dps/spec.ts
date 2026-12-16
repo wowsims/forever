@@ -59,7 +59,7 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 		// Default equipped gear.
 		gear: Presets.BiSFuryGear.gear,
 		// Default EP weights for sorting gear in the gear picker.
-		epWeights: Presets.PreBiSFuryEpWeights.epWeights,
+		epWeights: Presets.BiSFuryEpWeights.epWeights,
 		statCaps: (() => {
 			const expCap = new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
 			return expCap;
@@ -117,7 +117,14 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 	},
 
 	presets: {
-		epWeights: [Presets.PreBiSFuryEpWeights, Presets.PreBiSFury2HEpWeights, Presets.PreBiSArmsEpWeights],
+		epWeights: [
+			Presets.PreBiSFuryEpWeights,
+			Presets.PreBiSFury2HEpWeights,
+			Presets.PreBiSArmsEpWeights,
+			Presets.BiSFuryEpWeights,
+			Presets.BiSFury2HEpWeights,
+			Presets.BiSArmsEpWeights,
+		],
 		// Preset talents that the user can quickly select.
 		talents: [Presets.FuryTalents, Presets.Fury2HTalents, Presets.ArmsTalents],
 		// Preset rotations that the user can quickly select.

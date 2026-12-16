@@ -179,6 +179,66 @@ export const PreBiSFury2HEpWeights = PresetUtils.makePresetEpWeights(
 	),
 );
 
+// Measured on each BiS set with its talents. The Fury 2H and Arms sets sit just above the 8% hit cap, where hit is worth
+// almost nothing.
+export const BiSFuryEpWeights = PresetUtils.makePresetEpWeights(
+	'BiS - Fury',
+	Stats.fromMap(
+		{
+			[Stat.StatStrength]: 2.2,
+			[Stat.StatAgility]: 1.69,
+			[Stat.StatAttackPower]: 1,
+			[Stat.StatArmorPenetration]: 0.45,
+			[Stat.StatHitRating]: 2.14,
+			[Stat.StatHasteRating]: 2.01,
+			[Stat.StatCritRating]: 2.21,
+			[Stat.StatExpertiseRating]: 2.29,
+		},
+		{
+			[PseudoStat.PseudoStatMainHandDps]: 10.42,
+			[PseudoStat.PseudoStatOffHandDps]: 4.13,
+		},
+	),
+);
+export const BiSFury2HEpWeights = PresetUtils.makePresetEpWeights(
+	'BiS - Fury 2H',
+	Stats.fromMap(
+		{
+			[Stat.StatStrength]: 2.2,
+			[Stat.StatAgility]: 1.87,
+			[Stat.StatAttackPower]: 1,
+			[Stat.StatArmorPenetration]: 0.47,
+			[Stat.StatHitRating]: 0.13,
+			[Stat.StatHasteRating]: 2.09,
+			[Stat.StatCritRating]: 2.51,
+			[Stat.StatExpertiseRating]: 1.65,
+		},
+		{
+			[PseudoStat.PseudoStatMainHandDps]: 14.05,
+			[PseudoStat.PseudoStatOffHandDps]: 0,
+		},
+	),
+);
+export const BiSArmsEpWeights = PresetUtils.makePresetEpWeights(
+	'BiS - Arms',
+	Stats.fromMap(
+		{
+			[Stat.StatStrength]: 2.2,
+			[Stat.StatAgility]: 1.85,
+			[Stat.StatAttackPower]: 1,
+			[Stat.StatArmorPenetration]: 0.5,
+			[Stat.StatHitRating]: 0.09,
+			[Stat.StatHasteRating]: 1.36,
+			[Stat.StatCritRating]: 2.38,
+			[Stat.StatExpertiseRating]: 1.64,
+		},
+		{
+			[PseudoStat.PseudoStatMainHandDps]: 17.27,
+			[PseudoStat.PseudoStatOffHandDps]: 0,
+		},
+	),
+);
+
 // An on-use item the rotations do not name goes through Autocast Other Cooldowns as soon as it is ready, except a
 // defensive one, which goes only for a warrior in a Tanks slot (R-0028). Blackhand's Breadth has no self buff for
 // Multiple CD Usages, so its two lines in the "CD: Trinkets" group time the end of the fight with Remaining Time and,
@@ -300,7 +360,7 @@ export const BiSFuryBuild = PresetUtils.makePresetBuild('BiS', {
 	gear: BiSFuryGear,
 	talents: FuryTalents,
 	rotation: SIMPLE_DEFAULT_ROTATION,
-	epWeights: PreBiSFuryEpWeights,
+	epWeights: BiSFuryEpWeights,
 	settings: { name: 'BiS - Fury', consumables: DefaultConsumables },
 });
 
@@ -309,7 +369,7 @@ export const BiSFury2HBuild = PresetUtils.makePresetBuild('BiS', {
 	gear: BiSFury2HGear,
 	talents: Fury2HTalents,
 	rotation: SIMPLE_DEFAULT_ROTATION,
-	epWeights: PreBiSFury2HEpWeights,
+	epWeights: BiSFury2HEpWeights,
 	settings: { name: 'BiS - Fury 2H', consumables: ArmsConsumables },
 });
 
@@ -318,6 +378,6 @@ export const BiSArmsBuild = PresetUtils.makePresetBuild('BiS', {
 	gear: BiSArmsGear,
 	talents: ArmsTalents,
 	rotation: SIMPLE_ARMS_DEFAULT_ROTATION,
-	epWeights: PreBiSArmsEpWeights,
+	epWeights: BiSArmsEpWeights,
 	settings: { name: 'BiS - Arms', consumables: ArmsConsumables },
 });
