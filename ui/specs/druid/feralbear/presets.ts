@@ -10,10 +10,12 @@ import { OtherDefaults as SimUIOtherDefaults } from '@sim/spec_config';
 
 import { HybridEp } from '../feral_ep';
 import AdaptiveApl from './apls/adaptive.apl.siml';
+import SimplifiedApl from './apls/simplified.apl.siml';
 import { BearEp } from './ep';
 import RoleGearSet from './gear_sets/bear.gear.siml';
 import HybridGearSet from './gear_sets/hybrid.gear.siml';
 export const ROTATION_ADAPTIVE = PresetUtils.makePresetAPLRotation('Adaptive Bear', AdaptiveApl);
+export const ROTATION_SIMPLIFIED = PresetUtils.makePresetAPLRotation('Simplified Bear', SimplifiedApl);
 
 export const BearTalents = PresetUtils.makePresetTalents('Bear', SavedTalents.create({ talentsString: '-50230332123110125511-055' }));
 export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalents.create({ talentsString: '050012-50230302123110125011-055' }));

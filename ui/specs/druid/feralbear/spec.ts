@@ -153,7 +153,7 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 	presets: {
 		epWeights: [Presets.DefaultEpWeights, Presets.HybridEpWeights],
 		talents: [Presets.HybridTalents, Presets.BearTalents],
-		rotations: [Presets.ROTATION_ADAPTIVE],
+		rotations: [Presets.ROTATION_ADAPTIVE, Presets.ROTATION_SIMPLIFIED],
 		gear: [Presets.BearGear, Presets.HybridGear],
 		encounters: [Presets.DefaultEncounter, Presets.OnyxiaEncounter],
 	},
