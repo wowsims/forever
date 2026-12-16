@@ -9,7 +9,7 @@
 - Game build: 1.60.1.71346, and 1.60.1.71427, which every region listed from 2026-12-14 18:41 UTC. The reports are other
   players', so the hotfix each player ran is not recorded
 - Date: 2026-12-09 to 2026-12-15
-- Pull request: #PRNUM
+- Pull request: #1632
 
 The game files state the time in each equip spell, 1308939 for the totem and 1307400 for the idol: a dummy effect of
 1000 ms and one of 2000 ms for Beasts, with a proc chance of 100 and no cooldown or charges. They do not state whether
