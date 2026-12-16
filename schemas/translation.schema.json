@@ -2745,7 +2745,7 @@
 						"attack_power": {
 							"type": "string"
 						},
-						"attack_power_raid": {
+						"attack_power_shout": {
 							"type": "string"
 						},
 						"stronger_applies": {
@@ -2808,7 +2808,7 @@
 						"misc",
 						"stats",
 						"attack_power",
-						"attack_power_raid",
+						"attack_power_shout",
 						"stronger_applies",
 						"strength",
 						"intellect",

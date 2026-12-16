@@ -757,8 +757,8 @@
 				"tooltip": "Miscellaneous raid buffs"
 			},
 			"stats": "Stats",
-			"attack_power": "Attack Power (Party)",
-			"attack_power_raid": "Attack Power (Raid)",
+			"attack_power": "Attack Power",
+			"attack_power_shout": "Attack Power (Shout)",
 			"stronger_applies": "Only the strongest applies.",
 			"attack_speed": "Attack Speed",
 			"spell_power": "Spell Power",
