@@ -1,4 +1,4 @@
-import { AreaType, Encounter as EncounterProto, PresetEncounter, PresetTarget, Target as TargetProto } from '@generated/proto/common';
+import { AreaType, Encounter as EncounterProto, EncounterPlan, PlanMove, PresetEncounter, PresetTarget, Target as TargetProto } from '@generated/proto/common';
 import type { Database } from '@sim/proto/database';
 import { describe, expect, it } from 'vitest';
 
@@ -42,6 +42,21 @@ describe('presetPreview', () => {
 		expect(preview.durationVariation).toBe(10);
 		expect(preview.executeProportion20).toBe(0.25);
 		expect(preview.executeProportion35).toBe(0.4);
+	});
+
+	it("takes the preset's duration and variation when it sets them, and its plan, or none from a preset without one", () => {
+		const withPlan = EncounterProto.create({ ...current(), plan: EncounterPlan.create({ moves: [PlanMove.create({ name: 'Current move' })] }) });
+		const timed = PresetEncounter.create({
+			...preset(71543),
+			duration: 600,
+			durationVariation: 60,
+			plan: EncounterPlan.create({ moves: [PlanMove.create({ name: 'Preset move' })] }),
+		});
+
+		const preview = presetPreview(withPlan, timed, db);
+		expect([preview.duration, preview.durationVariation]).toEqual([600, 60]);
+		expect(preview.plan?.moves.map(move => move.name)).toEqual(['Preset move']);
+		expect(presetPreview(withPlan, preset(71543), db).plan).toEqual(EncounterPlan.create());
 	});
 
 	it("takes the preset's targets and leaves the preset and the current encounter as they were", () => {

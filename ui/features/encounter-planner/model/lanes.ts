@@ -354,14 +354,21 @@ export const holdSegment = (plan: EncounterPlan, ref: PlanEventRef, baseSeconds:
 	return { kind: 'bossHealth', index: plan.bossHealth.length - 1 };
 };
 
-// The boss health the curve gives at a fraction of the fight: the sim's knots plus its own start (0 s, 100%) and end
-// (the fight's end, 0%) points, and the line between the two around it. 100% without a keyframe.
-export const healthAt = (plan: EncounterPlan, at: number): number => {
+// The sim's knots plus its own start (0 s, 100%) and end (the fight's end, 0%) points. Empty without a keyframe.
+const healthCurve = (plan: EncounterPlan): Array<{ at: number; percent: number }> => {
 	const knots: Array<{ at: number; percent: number }> = healthKnots(plan);
-	if (knots.length === 0) return 100;
+	if (knots.length === 0) return knots;
 	if (knots[0].at > 0) knots.unshift({ at: 0, percent: 100 });
 	const last = knots[knots.length - 1];
 	if (last.at < 1 && last.percent > 0) knots.push({ at: 1, percent: 0 });
+	return knots;
+};
+
+// The boss health the curve gives at a fraction of the fight, on the line between the knots around it. 100% without
+// a keyframe.
+export const healthAt = (plan: EncounterPlan, at: number): number => {
+	const knots = healthCurve(plan);
+	if (knots.length === 0) return 100;
 	if (at <= knots[0].at) return knots[0].percent;
 	for (let i = 1; i < knots.length; i++) {
 		const after = knots[i];
@@ -370,6 +377,18 @@ export const healthAt = (plan: EncounterPlan, at: number): number => {
 		return after.at === before.at ? after.percent : before.percent + ((at - before.at) / (after.at - before.at)) * (after.percent - before.percent);
 	}
 	return knots[knots.length - 1].percent;
+};
+
+// The first fraction of the fight at which the curve is at or below the percent, as `crossing` in
+// sim/core/target_health.go reads it. Undefined without a keyframe.
+export const healthCrossing = (plan: EncounterPlan, percent: number): number | undefined => {
+	const knots = healthCurve(plan);
+	const index = knots.findIndex(knot => knot.percent <= percent);
+	if (index < 0) return undefined;
+	const knot = knots[index];
+	if (index === 0 || knot.percent === percent) return knot.at;
+	const before = knots[index - 1];
+	return before.at + ((before.percent - percent) / (before.percent - knot.percent)) * (knot.at - before.at);
 };
 
 // The keyframe a hold across the downtime would cross, if there is one: inside its window, or on its end and lower than

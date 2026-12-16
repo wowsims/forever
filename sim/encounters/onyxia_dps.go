@@ -6,11 +6,13 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// The median kill the Onyxia plans' seconds are fractions of, and her lift-off and landing in it (EV-0309).
+// The median kill the Onyxia plans' seconds are fractions of, how far a kill strays from it, and her lift-off and
+// landing in it (EV-0309).
 const (
-	onyxiaKillSeconds = 713.0
-	onyxiaLiftOff     = 0.203
-	onyxiaLanding     = 0.649
+	onyxiaKillSeconds   = 713.0
+	onyxiaKillVariation = 215.0
+	onyxiaLiftOff       = 0.203
+	onyxiaLanding       = 0.649
 )
 
 func onyxiaFraction(seconds float64) float64 {
@@ -25,7 +27,8 @@ func addOnyxiaDPSEncounters() {
 		Start: &proto.PlanTime{At: onyxiaLiftOff + onyxiaFraction(20)},
 		End:   &proto.PlanTime{At: onyxiaLanding},
 	}}
-	core.AddPresetEncounter("Onyxia - Melee", []string{"Onyxia's Lair/Onyxia"}, melee)
+	meleePreset := core.AddPresetEncounter("Onyxia - Melee", []string{"Onyxia's Lair/Onyxia"}, melee)
+	meleePreset.Duration, meleePreset.DurationVariation = onyxiaKillSeconds, onyxiaKillVariation
 
 	// Her kill as ranged DPS see it: about a quarter of her air phase goes to the adds (EV-0309).
 	ranged := onyxiaDPSPlan()
@@ -33,7 +36,8 @@ func addOnyxiaDPSEncounters() {
 		{Name: "Whelps", Start: &proto.PlanTime{At: 0.237}, End: &proto.PlanTime{At: 0.300}},
 		{Name: "Lair Guards", Start: &proto.PlanTime{At: 0.350}, End: &proto.PlanTime{At: 0.400}},
 	}
-	core.AddPresetEncounter("Onyxia - Ranged", []string{"Onyxia's Lair/Onyxia"}, ranged)
+	rangedPreset := core.AddPresetEncounter("Onyxia - Ranged", []string{"Onyxia's Lair/Onyxia"}, ranged)
+	rangedPreset.Duration, rangedPreset.DurationVariation = onyxiaKillSeconds, onyxiaKillVariation
 }
 
 func onyxiaWhelp() *proto.Target {

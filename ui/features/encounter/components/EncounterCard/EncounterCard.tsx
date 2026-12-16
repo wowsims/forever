@@ -1,4 +1,6 @@
-import { AreaType, Encounter as EncounterProto, Stat, Target as TargetProto } from '@generated/proto/common';
+import { eventName } from '@features/encounter-planner/components/EncounterPlanner/utils/tips';
+import { fractionToSeconds } from '@features/encounter-planner/model/time';
+import { AreaType, Encounter as EncounterProto, type EncounterPlan, Stat, Target as TargetProto } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { translateAreaType, translateMobType, translateStat, translateTankIndex } from '@i18n/localization';
 import { useSim } from '@sim/context/SimHostContext';
@@ -11,7 +13,7 @@ import { SegmentBar, type SegmentBarSegment } from '@ui-kit/SegmentBar';
 import { Table, TableCell, TableHeaderCell, TableRow } from '@ui-kit/Table';
 import type { ReactNode } from 'react';
 
-import { axisTicks, executeWindows, fightClock, zoneNameOf } from '../../model/encounter_card';
+import { axisTicks, executeProportions, executeWindows, fightClock, waveSummary, zoneNameOf } from '../../model/encounter_card';
 import { TARGET_FLAGS } from '../../model/target_flags';
 
 export interface EncounterCardProps {
@@ -59,6 +61,70 @@ const columns = (showAttacks: boolean): Array<Column> => [
 		: []),
 ];
 
+const waveAdds = ({ adds, spawns, everySeconds }: ReturnType<typeof waveSummary>) => {
+	if (spawns === 1) return adds;
+	if (spawns === 0) return card('plan.adds_every', { adds, seconds: everySeconds });
+	return card('plan.adds_repeat', { adds, spawns, seconds: everySeconds });
+};
+
+// The plan's add waves as a table, then its downtimes, its boss abilities by name and its number of moves.
+const PlanSections = ({ plan, duration }: { plan: EncounterPlan; duration: number }) => {
+	const abilities = [...new Set(plan.bossAbilities.map((_, index) => eventName(plan, { kind: 'ability', index })))];
+	const clock = (at = 0) => fightClock(fractionToSeconds(at, duration));
+	return (
+		<>
+			{plan.addWaves.length > 0 && (
+				<InfoCard.Section dense>
+					<Table size="xs" variant="muted" dense className="tabular-nums">
+						<thead>
+							<TableRow>
+								<TableHeaderCell className="w-full text-left align-baseline">{card('plan.wave')}</TableHeaderCell>
+								<TableHeaderCell className={['align-baseline', NUMBER]}>{card('plan.adds')}</TableHeaderCell>
+								<TableHeaderCell className={['align-baseline', NUMBER]}>{i18n.t('settings_tab.encounter.level')}</TableHeaderCell>
+								<TableHeaderCell className={['align-baseline', NUMBER]}>{translateStat(Stat.StatArmor)}</TableHeaderCell>
+							</TableRow>
+						</thead>
+						<tbody>
+							{plan.addWaves.map((wave, index) => {
+								const summary = waveSummary(wave, duration, wholeNumber);
+								return (
+									<TableRow key={index}>
+										<TableCell className="text-left align-baseline font-semibold">{eventName(plan, { kind: 'wave', index })}</TableCell>
+										<TableCell className={['align-baseline', NUMBER]}>{waveAdds(summary)}</TableCell>
+										<TableCell className={['align-baseline', NUMBER]}>{summary.level}</TableCell>
+										<TableCell className={['align-baseline', NUMBER]}>{summary.armor}</TableCell>
+									</TableRow>
+								);
+							})}
+						</tbody>
+					</Table>
+				</InfoCard.Section>
+			)}
+			{plan.downtimes.length + abilities.length + plan.moves.length > 0 && (
+				<InfoCard.Section className="flex flex-wrap gap-2">
+					{plan.downtimes.map((downtime, index) => (
+						<Pill key={index} size="xs" rounded="xs">
+							<span className="font-normal text-muted">{card('plan.downtime')}</span>
+							{eventName(plan, { kind: 'downtime', index })} {clock(downtime.start?.at)}–{clock(downtime.end?.at)}
+						</Pill>
+					))}
+					{abilities.length > 0 && (
+						<Pill size="xs" rounded="xs">
+							<span className="font-normal text-muted">{card('plan.abilities')}</span>
+							{abilities.join(', ')}
+						</Pill>
+					)}
+					{plan.moves.length > 0 && (
+						<Pill size="xs" rounded="xs">
+							{card('plan.moves', { count: plan.moves.length })}
+						</Pill>
+					)}
+				</InfoCard.Section>
+			)}
+		</>
+	);
+};
+
 export const EncounterCard = ({ name, source, encounter, zoneName, showAttacks = false }: EncounterCardProps) => {
 	const { duration, targets } = encounter;
 	const mobTypes = [...new Set(targets.map(targetMobType))];
@@ -67,7 +133,8 @@ export const EncounterCard = ({ name, source, encounter, zoneName, showAttacks =
 		{ key: 'season', value: encounter.season },
 	].filter(({ value }) => value !== AreaType.AreaTypeUnknown);
 	const flags = TARGET_FLAGS.filter(flag => targets.some(flag.get));
-	const { below20, below35, window20, window35 } = executeWindows(encounter.executeProportion20, encounter.executeProportion35);
+	const { proportion20, proportion35 } = executeProportions(encounter);
+	const { below20, below35, window20, window35 } = executeWindows(proportion20, proportion35);
 	const segments: Array<SegmentBarSegment> = [
 		...(window35 ? [{ ...window35, tone: 'warning' as const, label: formatToPercent(below35) }] : []),
 		...(window20 ? [{ ...window20, tone: 'danger' as const, label: formatToPercent(below20) }] : []),
@@ -125,6 +192,7 @@ export const EncounterCard = ({ name, source, encounter, zoneName, showAttacks =
 					</Table>
 				</InfoCard.Section>
 			)}
+			{encounter.plan && <PlanSections plan={encounter.plan} duration={duration} />}
 			<InfoCard.Section className="flex flex-wrap gap-2">
 				<Pill size="xs" rounded="xs">
 					<span className="font-normal text-muted">{i18n.t('settings_tab.encounter.zone.label')}</span>

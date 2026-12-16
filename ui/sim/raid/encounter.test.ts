@@ -151,6 +151,21 @@ describe('Encounter', () => {
 		});
 	});
 
+	it('sets the duration and variation a preset gives on applyPreset, and keeps the current ones where it gives 0', () => {
+		const encounter = makeEncounter();
+		encounter.setDuration(240);
+		encounter.setDurationVariation(10);
+
+		encounter.applyPreset(PresetEncounter.create({ ...presetEncounter(), duration: 600, durationVariation: 60 }));
+		expect([encounter.getDuration(), encounter.getDurationVariation()]).toEqual([600, 60]);
+
+		encounter.applyPreset(PresetEncounter.create({ ...presetEncounter(), duration: 300 }));
+		expect([encounter.getDuration(), encounter.getDurationVariation()]).toEqual([300, 60]);
+
+		encounter.applyPreset(presetEncounter());
+		expect([encounter.getDuration(), encounter.getDurationVariation()]).toEqual([300, 60]);
+	});
+
 	it('leaves the database preset untouched when a writer edits the applied target in place', () => {
 		const preset = presetEncounter();
 		const dbTarget = preset.targets[0].target!;

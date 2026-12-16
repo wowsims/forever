@@ -1,4 +1,6 @@
-import type { Encounter as EncounterProto, Target as TargetProto } from '@generated/proto/common';
+import { healthCrossing } from '@features/encounter-planner/model/lanes';
+import { fractionToSeconds } from '@features/encounter-planner/model/time';
+import { type AddWave, type Encounter as EncounterProto, Stat, type Target as TargetProto } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import type { Database } from '@sim/proto/database';
 import { formatDurationSeconds } from '@sim/utils/format';
@@ -22,6 +24,42 @@ export const executeWindows = (proportion20: number, proportion35: number) => {
 		below35,
 		window20: below20 > 0 ? { left: round(100 - below20), width: below20 } : null,
 		window35: below35 > below20 ? { left: round(100 - below35), width: round(below35 - below20) } : null,
+	};
+};
+
+// The proportions of the fight at or below 20% and 35% health. A plan with boss health keyframes sets them from its
+// curve, which the sim reads in place of the encounter's fields.
+export const executeProportions = ({ plan, executeProportion20, executeProportion35 }: EncounterProto) => {
+	if (!plan?.bossHealth.length) return { proportion20: executeProportion20, proportion35: executeProportion35 };
+	const below = (percent: number) => 1 - (healthCrossing(plan, percent) ?? 1);
+	return { proportion20: below(20), proportion35: below(35) };
+};
+
+// The lowest and highest value, as one number when they are the same. Empty without a value.
+const valueRange = (values: ReadonlyArray<number>, format: (value: number) => string) => {
+	if (values.length === 0) return '';
+	const low = Math.min(...values);
+	const high = Math.max(...values);
+	return low === high ? format(low) : `${format(low)}–${format(high)}`;
+};
+
+// A wave's adds each spawn, its spawns and the seconds between them, and the adds' level and armor. A repeat
+// count of 0 spawns until the fight ends, which `spawns` gives as 0.
+export const waveSummary = (wave: AddWave, duration: number, formatArmor: (armor: number) => string) => {
+	const interval = wave.repeat?.interval ?? 0;
+	const count = wave.repeat?.count ?? 0;
+	return {
+		adds: wave.adds.length,
+		spawns: interval > 0 ? (count > 0 ? count + 1 : 0) : 1,
+		everySeconds: Number(fractionToSeconds(interval, duration).toFixed(1)),
+		level: valueRange(
+			wave.adds.map(add => add.level),
+			String,
+		),
+		armor: valueRange(
+			wave.adds.map(add => add.stats[Stat.StatArmor] ?? 0),
+			formatArmor,
+		),
 	};
 };
 

@@ -54,9 +54,10 @@ func addOnyxia() {
 		ExpectedStatMod: onyxiaExpectedStatMod,
 		AI:              func() core.TargetAI { return &OnyxiaAI{} },
 	})
+	onyxia := core.AddPresetEncounter("Onyxia", []string{"Onyxia's Lair/Onyxia"}, nil)
 	// The healing her first ground phase's tank receives, overhealing included, the median over every tank class
 	// (EV-0294).
-	core.AddPresetEncounter("Onyxia", []string{"Onyxia's Lair/Onyxia"}, nil).HealingModel = &proto.HealingModel{
+	onyxia.HealingModel = &proto.HealingModel{
 		Hps:               1689,
 		CadenceSeconds:    0.24,
 		CadenceVariation:  0.5,
@@ -64,6 +65,8 @@ func addOnyxia() {
 		BurstWindow:       6,
 		InspirationUptime: 0.3,
 	}
+	// Her first ground phase lasts from the pull to 65% health (EV-0294).
+	onyxia.Duration, onyxia.DurationVariation = 145, 23
 }
 
 type OnyxiaAI struct {

@@ -12,6 +12,7 @@ import {
 	eventWindow,
 	getEvent,
 	healthAt,
+	healthCrossing,
 	healthEndSegment,
 	healthSegments,
 	holdBlocker,
@@ -251,6 +252,15 @@ describe('lanes', () => {
 			expect(healthAt(plan, 0.25)).toBe(75);
 			expect(healthAt(plan, 0.75)).toBe(25);
 			expect(healthAt(plan, 1)).toBe(0);
+		});
+
+		it('finds the first time the curve reaches a percent, on a line, at a keyframe, or not at all', () => {
+			expect(healthCrossing(EncounterPlan.create(), 35)).toBeUndefined();
+			const plan = keyframes([0.2, 60], [0.6, 30], [0.8, 20]);
+			expect(healthCrossing(plan, 35)).toBeCloseTo(0.2 + (25 / 30) * 0.4);
+			expect(healthCrossing(plan, 20)).toBe(0.8);
+			expect(healthCrossing(plan, 10)).toBeCloseTo(0.9);
+			expect(healthCrossing(keyframes([1, 50]), 35)).toBeUndefined();
 		});
 
 		it('cuts a flat part of at most 10 s, or half the segment, off a segment start at its start percent', () => {

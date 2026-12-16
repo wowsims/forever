@@ -9,6 +9,9 @@ import (
 // The fight length the plans' second-based numbers are fractions of, which is the UI's default duration.
 const planBaseSeconds = 180.0
 
+// The UI's default duration variation, which the default presets set with their duration.
+const defaultDurationVariation = 5.0
+
 const dynamicAddID int32 = 99998
 
 // Raid Target, Movement and Dynamic Adds fight the Raid Target. What sets them apart is their plan.
@@ -25,7 +28,7 @@ func fractionOfFight(seconds float64) float64 {
 }
 
 func addMovementEncounter() {
-	core.AddPresetEncounter("Movement", []string{
+	preset := core.AddPresetEncounter("Movement", []string{
 		"Default/Raid Target",
 	}, &proto.EncounterPlan{
 		Moves: []*proto.PlanMove{{
@@ -34,6 +37,7 @@ func addMovementEncounter() {
 			Repeat: &proto.PlanRepeat{Interval: fractionOfFight(10)},
 		}},
 	})
+	preset.Duration, preset.DurationVariation = planBaseSeconds, defaultDurationVariation
 }
 
 func dynamicAddTarget() *proto.Target {
@@ -58,7 +62,7 @@ func dynamicAddTarget() *proto.Target {
 }
 
 func addDynamicAddsEncounter() {
-	core.AddPresetEncounter("Dynamic Adds", []string{
+	preset := core.AddPresetEncounter("Dynamic Adds", []string{
 		"Default/Raid Target",
 	}, &proto.EncounterPlan{
 		AddWaves: []*proto.AddWave{{
@@ -72,6 +76,7 @@ func addDynamicAddsEncounter() {
 			KillShare:            0.2,
 		}},
 	})
+	preset.Duration, preset.DurationVariation = planBaseSeconds, defaultDurationVariation
 }
 
 const hyjalSummitRaid int32 = 6007 // Hyjal Summit's 20-player MapDifficulty.
@@ -104,9 +109,11 @@ func AddDefaultPresetEncounter() {
 		MapDifficulty: hyjalSummitRaid,
 	})
 	// The tank specs' default healing model.
-	core.AddPresetEncounter("Raid Target", []string{
+	preset := core.AddPresetEncounter("Raid Target", []string{
 		"Default/Raid Target",
-	}, nil).HealingModel = &proto.HealingModel{
+	}, nil)
+	preset.Duration, preset.DurationVariation = planBaseSeconds, defaultDurationVariation
+	preset.HealingModel = &proto.HealingModel{
 		Hps:               550,
 		CadenceSeconds:    0.63,
 		CadenceVariation:  1.45,

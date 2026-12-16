@@ -1,6 +1,8 @@
 import { AreaType, Encounter as EncounterProto, MobType, SpellSchool, Stat, Target as TargetProto } from '@generated/proto/common';
 import { ENCOUNTER_DEFAULTS } from '@sim/constants/encounter';
+import { onyxiaMeleePlan, onyxiaRangedPlan } from '@sim/proto/sim_tables_auto_gen';
 import { Stats } from '@sim/proto/stats';
+import { onyxiaDPSEncounterProto } from '@sim/raid/onyxia';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { EncounterCard } from './EncounterCard';
@@ -103,6 +105,16 @@ export const Conditions: Story = {
 			inWater: true,
 		}),
 	},
+};
+
+/** A preset with a plan: its add waves, downtime, abilities and moves, and execute windows where its boss health curve crosses 35% and 20%. */
+export const OnyxiaMelee: Story = {
+	args: { name: "Onyxia's Lair/Onyxia - Melee", encounter: onyxiaDPSEncounterProto(onyxiaMeleePlan()), zoneName: "Onyxia's Lair" },
+};
+
+/** The ranged plan has two downtimes. */
+export const OnyxiaRanged: Story = {
+	args: { name: "Onyxia's Lair/Onyxia - Ranged", encounter: onyxiaDPSEncounterProto(onyxiaRangedPlan()), zoneName: "Onyxia's Lair" },
 };
 
 /** A long name wraps inside the card, and an untanked target gets no tank chip. */

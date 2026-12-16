@@ -5489,6 +5489,37 @@
 								"variation": {
 									"type": "string"
 								},
+								"plan": {
+									"type": "object",
+									"properties": {
+										"wave": {
+											"type": "string"
+										},
+										"adds": {
+											"type": "string"
+										},
+										"adds_repeat": {
+											"type": "string"
+										},
+										"adds_every": {
+											"type": "string"
+										},
+										"downtime": {
+											"type": "string"
+										},
+										"abilities": {
+											"type": "string"
+										},
+										"moves_one": {
+											"type": "string"
+										},
+										"moves_other": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["wave", "adds", "adds_repeat", "adds_every", "downtime", "abilities", "moves_one", "moves_other"]
+								},
 								"flags": {
 									"type": "object",
 									"properties": {
@@ -5513,7 +5544,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["preset", "saved", "swing", "damage", "mob_type", "seconds", "variation", "flags"]
+							"required": ["preset", "saved", "swing", "damage", "mob_type", "seconds", "variation", "plan", "flags"]
 						}
 					},
 					"additionalProperties": false,

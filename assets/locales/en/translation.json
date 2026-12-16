@@ -1540,6 +1540,16 @@
 				"mob_type": "Mob type",
 				"seconds": "{{seconds}} s",
 				"variation": "±{{seconds}} s",
+				"plan": {
+					"wave": "Wave",
+					"adds": "Adds",
+					"adds_repeat": "{{adds}} × {{spawns}}, every {{seconds}} s",
+					"adds_every": "{{adds}} every {{seconds}} s",
+					"downtime": "Downtime",
+					"abilities": "Abilities",
+					"moves_one": "{{count}} move",
+					"moves_other": "{{count}} moves"
+				},
 				"flags": {
 					"parry_haste": "Parry haste",
 					"can_crush": "Crushes",
