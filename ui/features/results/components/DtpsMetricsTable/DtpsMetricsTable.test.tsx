@@ -85,6 +85,7 @@ describe('DtpsMetricsTable', () => {
 			'results_tab.details.attack_types.miss',
 			'results_tab.details.attack_types.crushing_blow',
 		]);
-		expect(rows(tooltipTable() as HTMLElement)[0].cells[1].textContent?.endsWith('65')).toBe(true);
+		// 65 of the 112 attempts.
+		expect(rows(tooltipTable() as HTMLElement)[0].cells[1].textContent).toMatch(/^58\.04%.*65$/);
 	});
 });
