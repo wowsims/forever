@@ -4535,7 +4535,7 @@ func RegisterAllProcs() {
 	// Deal 126 Nature damage to the target and their nearest ally. Deals 3 times as much damage to Plants and
 	// Undead.
 	// https://www.wowhead.com/forever/spell=1306622
-	// trigger 1306622 (2.05 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1306622 (2 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1306622, BuffSpellID: 1306622, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 278217, ItemName: "Wyr'raendor, the Rotcleaver"},
@@ -4576,7 +4576,7 @@ func RegisterAllProcs() {
 
 	// Increases damage and healing done by magical spells and effects by up to 50 for 10s.
 	// https://www.wowhead.com/forever/spell=1308843
-	// trigger 1308843 (2.15 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1308843 (2.1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 1308843, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 278661, ItemName: "Hexcalibur"},

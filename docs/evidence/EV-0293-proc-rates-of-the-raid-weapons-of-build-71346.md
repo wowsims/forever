@@ -1,6 +1,7 @@
 # EV-0293: Proc rates of the raid weapons of build 71346
 
-- Claim: each weapon below procs at the rate its section gives, priced on each landed hit's weapon base speed. A rate
+- Claim: each weapon below procs at the rate its section gives, priced on each landed hit's weapon base speed, the one
+  live when the hit's report began. A rate
   is measured where 5 or more wearers of more than one class give it, a lone-unit rate agrees and its 95% interval is
   within 10% of it either side. A weapon only one class is seen wielding needs no second class (owner ruling,
   2026-12-14). Every other rate is observed. Dreampiercer's logs give no rate.
@@ -9,7 +10,8 @@
   added the newest wearers of each weapon, one stream a player
 - Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC, and 1.60.1.71427, which they listed
   from 2026-12-14 18:41 UTC. The reports are other players', so the hotfix each player ran is not recorded. The window
-  spans the 16 December class tuning (push 115073), and each section splits its read there
+  spans the 16 December class tuning (push 115073), and each section splits its read there. Wyr'raendor's and
+  Hexcalibur's sections split at 71427 instead, which changed their weapon speeds
 - Date: 2026-12-09 to 2026-12-16
 - Pull request: #1641
 
@@ -21,9 +23,12 @@
 3. Leave out feral druids' swings, which roll on the paw's speed.
 4. Split each read at 2026-12-16 00:00 UTC by report start. Give each period the all-hits rate times its procs over
    its expected procs, divided by the same ratio over all runs.
+5. Price Wyr'raendor's and Hexcalibur's hits on the weapon speed live at each report's start. Hotfix push 114977, live
+   with 1.60.1.71427 from 2026-12-14 18:41 UTC, moved Wyr'raendor from 3.4 to 3.7 s and Hexcalibur from 3.2 to 3.4 s.
+   The analyzer prices every hit on the old speed. So reprice each run's all-hits rate, and split those two reads at 71427. Scale their lone-unit rates by the repriced all-hits rate over the analyzer's.
 
 The scripts and results are in `requests/forever-raid-ppm-rounds-1216` in the log parser's folder (`analyze_pal.py`
-counts paladins, `analyze.py` leaves them out, `periods.py` splits the reads).
+counts paladins, `analyze.py` leaves them out, `periods.py` splits the reads, `reprice.py` reprices the two weapons).
 
 ## Vis'kag the Bloodletter (17075)
 
@@ -58,14 +63,15 @@ vqQHwzjLDGcK9xBJ; ybnRg9BPXGYh1DAp; yh3mgdxG9DWTzprH; zHPBJqQLgWnm8t91.
 ## Wyr'raendor, the Rotcleaver (278217)
 
 - Proc: weapon proc 1306622 (Rotcleaver), which also hits the target's nearest ally
-- Rate: 2.05 PPM, measured
+- Rate: 2 PPM, measured
 
-13,624 procs on 117,964 rolling hits, 89 wearers, 116 runs: all hits 2.038 [2.005, 2.074]. Measured: the one-hand
-white rate agrees, 89 wearers of four classes give it, and the interval lies within 2% of the read. One-hand white
-2.04 [1.93, 2.15], 2,084 procs on 18,063 lone units, 87 wearers. Specials 1.91 [1.41, 2.68], 24 procs on 222 lone
-units, 10 wearers. Direct: window [-10, 100] ms, median 0 ms. Without paladins it reads 2.019 [1.980, 2.064] (8,627
-procs, 53 wearers). Reports from 2026-12-09 to 2026-12-16. Those before 2026-12-16 read 2.00 (10,563 procs, 96 runs),
-the later ones 2.19 (3,061 procs, 20 runs). Without paladins the two read 1.98 and 2.20.
+13,624 procs on 117,964 rolling hits, 89 wearers, 116 runs: all hits 2.001 [1.975, 2.028], priced on 3.4 s before
+71427 and 3.7 s from it. Measured: the one-hand white rate agrees, 89 wearers of four classes give it, and the interval
+lies within 2% of the read. One-hand white 2.00 [1.89, 2.11], 2,084 procs on 18,063 lone units, 87 wearers. Specials
+1.87 [1.38, 2.63], 24 procs on 222 lone units, 10 wearers. Direct: window [-10, 100] ms, median 0 ms. Without
+paladins it reads 1.989 [1.957, 2.019] (8,627 procs, 53 wearers). Reports from 2026-12-09 to 2026-12-16. Those
+before 71427 read 1.998 (10,563 procs, 96 runs), the later ones 2.013 (3,061 procs, 20 runs). Without paladins the two
+read 1.982 and 2.022.
 
 Rotcleaver hits two targets. The second hit lands within 50 ms of the first, so the two count as one proc.
 
@@ -211,12 +217,13 @@ x2FG6bAHnm4dQP7M; xYCZ1XkLp2qPcj3W.
 ## Hexcalibur (278661)
 
 - Proc: weapon proc 1308843, a buff on the wearer
-- Rate: 2.15 PPM, measured
+- Rate: 2.1 PPM, measured
 
-6,890 procs on 60,074 rolling hits, 38 wearers, 45 runs: all hits 2.150 [2.055, 2.263]. Measured on paladins alone,
-since no other class is seen wielding it. The one-hand white rate agrees, and the interval lies within 6% of the read.
-One-hand white 2.09 [1.79, 2.43], 213 procs on 1,911 lone units, 36 wearers. Direct: window [-20, 100] ms, median 0 ms. Reports from 2026-12-09 to
-2026-12-16. Those before 2026-12-16 read 1.96 (3,351 procs, 25 runs), the later ones 2.37 (3,539 procs, 20 runs).
+6,890 procs on 60,074 rolling hits, 38 wearers, 45 runs: all hits 2.090 [2.021, 2.169], priced on 3.2 s before 71427
+and 3.4 s from it. Measured on paladins alone, since no other class is seen wielding it. The one-hand white rate
+agrees, and the interval lies within 4% of the read. One-hand white 2.03 [1.74, 2.36], 213 procs on 1,911 lone units,
+36 wearers. Direct: window [-20, 100] ms, median 0 ms. Reports from 2026-12-09 to 2026-12-16. Those before 71427 read
+1.960 (3,351 procs, 25 runs), the later ones 2.229 (3,539 procs, 20 runs).
 
 | Class   | Wearers | Procs |   Hits |
 | ------- | ------: | ----: | -----: |

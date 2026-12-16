@@ -1402,14 +1402,14 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  278217,
 		SpellID: 1306622,
-		PPM:     2.05,
+		PPM:     2,
 		Reason:  "Wyr'raendor, the Rotcleaver: no proc row",
 		Source:  "EV-0293",
 	},
 	{
 		ItemID:  278661,
 		SpellID: 1308843,
-		PPM:     2.15,
+		PPM:     2.1,
 		Reason:  "Hexcalibur: no proc row",
 		Source:  "EV-0293",
 	},

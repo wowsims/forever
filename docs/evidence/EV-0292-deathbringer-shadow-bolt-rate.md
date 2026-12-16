@@ -48,7 +48,10 @@ outcome: a hit, a crit, a partial resist or a miss.
 - Rogues and warriors: their reads are apart, 2.030 against 1.903. The cause is not settled, and the pooled rate
   follows the class mix.
 - Hunters and the paladin: under 5 wearers each, so their reads carry no interval.
-- Bolt outcomes: of the counted runs' 11,554 Shadow Bolt lines, 414 miss and 5 are partly resisted.
+- Procs: the counted runs hold 10,852 Shadow Bolt proc events. The count keeps 10,145 and drops 707 beside hits it
+  leaves out.
+- Bolt outcomes: the counted runs' whole streams, fights the count leaves out included, hold 11,554 Shadow Bolt lines.
+  414 of them miss and 5 are partly resisted (`deathbringer_outcomes.py` in EV-0293's folder).
 - Wearers: 22 warriors in 30 runs, 16 rogues in 19, 2 hunters in 2 and 1 paladin in 2, so 53 runs in 53 reports. 52
   runs hold the axe in the main hand and 1 in the off hand.
 

@@ -51,8 +51,8 @@ before to 150 ms after it.
    weapon.
 3. Divide the strikes after a ready white miss by that estimate of the misses on Rumination's hand.
 
-- White misses: a ready white miss strikes again, and nothing else does. Ability misses, dodges and parries strike
-  again in under 1% of cases.
+- White misses: a ready white miss strikes again, and nothing else does. Ability misses, dodges and parries with the
+  cooldown ready strike again in under 1% of cases.
 - Own hand: 388 strikes on an estimated 926 ready misses of Rumination's hand, 41.9% [38.7%, 45.1%] (normal interval).
   That is under the game files' 50%. The hand is estimated, not read, so the 50% stays.
 - Cooldown: the shortest gap between two strikes is 6,026 ms, and 1 of 474 white misses in the cooldown strikes again.
