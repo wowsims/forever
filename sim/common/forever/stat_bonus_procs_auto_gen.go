@@ -4843,6 +4843,10 @@ func RegisterAllProcs() {
 	// https://www.wowhead.com/forever/spell=1300925
 	// Not simulated: Matron's Call: "Matron's Call" (1305718) - ignored effect type 28
 	// https://www.wowhead.com/forever/spell=1305718
+	// Not simulated: Waistguard of the Inexorable: "Resist Snare/Root 10" (1309230) - ignored aura type 117
+	// https://www.wowhead.com/forever/spell=1309230
+	// Not simulated: Lover's Guile: "Resist Charm 05" (1294786) - ignored aura type 117
+	// https://www.wowhead.com/forever/spell=1294786
 	// Not simulated: Nightsaber Leggings: "Nightsaber Leggings" (1308020) - ignored aura type 154
 	// https://www.wowhead.com/forever/spell=1308020
 	// Not simulated: Sad-Sack Sandals: "Resist Fear 08" (1301126) - ignored aura type 117
