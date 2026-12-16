@@ -14,7 +14,7 @@ import {
 	overwrittenTooltips,
 	stunImmuneOf,
 } from '@features/settings/model/consumables';
-import { DragonbreathChili, JujuMight, JujuPower } from '@features/settings/model/consumables_auto_gen';
+import { BoglingRoot, DragonbreathChili, JujuMight, JujuPower } from '@features/settings/model/consumables_auto_gen';
 import { shownStatsReader, type StatFilterScope } from '@features/stat-filters/model/stat_filters';
 import { Class, ConsumableType, ItemSlot, PotionClass } from '@generated/proto/common';
 import type { Consumable } from '@generated/proto/db';
@@ -67,8 +67,8 @@ export interface ConsumeConfigs {
 	miscDefensive: Array<ConsumeToggle>;
 }
 
-// Ungrouped, offered in the elixir pick of their stat. Bogling Root counts with the elixirs too and stays a toggle.
-const AMONG_THE_ELIXIRS = [JujuPower.id, JujuMight.id];
+// Ungrouped, offered in the elixir pick of their stat.
+const AMONG_THE_ELIXIRS = [JujuPower.id, JujuMight.id, BoglingRoot.id];
 
 const defensiveOnly = (consumable: Consumable): boolean =>
 	consumable.potionClasses.includes(PotionClass.PotionClassDefensive) && !consumable.potionClasses.includes(PotionClass.PotionClassOffensive);

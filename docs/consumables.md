@@ -498,14 +498,14 @@ An ungrouped consumable with a `holiday` goes into the Holiday row. A consumable
 [exclusive group](#exclusive-groups) goes into its group's picker instead (`makeConsumableGroupInput`). That
 picker writes at most one of the group's ids, into `elixir_ids` for an elixir and into `extra_ids` for anything
 else. It reads its pick from either list. A toggle (`makeIdListInput`) picks into `extra_ids` and reads the elixir
-ids as well. So a saved setting with Bogling Root among the elixir ids loads as picked. The pickers are labelled with
+ids as well. So a saved setting with Juju Flurry among the elixir ids loads as picked. The pickers are labelled with
 `group_name`.
 
-Juju Power 12451 and Juju Might 12460 are offered in the first elixir picker whose shared stat they grant
-(`groupGrantingTheSame`): Juju Power in the Strength picker and Juju Might in the Attack Power picker. So each is one
-pick with that group's elixirs in the settings. The sim keeps no such group, so a saved setting with both still sims
-both, each stat at the strongest amount. Juju Flurry and Bogling Root, ungrouped, are toggles in the Miscellaneous
-row's Offensive menu.
+Juju Power 12451, Juju Might 12460 and Bogling Root 5206 are offered in the first elixir picker whose shared stat they
+grant (`groupGrantingTheSame`): Juju Power in the Strength picker, Juju Might in the Attack Power picker and Bogling
+Root in the Physical Damage picker of Elixir of Minor Force 247755. So each is one pick with that group's elixirs in
+the settings. The sim keeps no such group, so a saved setting with both still sims both, each stat at the strongest
+amount. Juju Flurry, ungrouped, is a toggle in the Miscellaneous row's Offensive menu.
 
 A group holding an elixir goes into the Flask & Elixirs row after the flask. The groups follow the order the
 spec's character stats panel shows the stat every consumable of the group grants. That order is `inDisplayOrder`,

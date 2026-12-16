@@ -974,13 +974,11 @@ describe('consumeConfigs on picks that add nothing', () => {
 		expect(grizzly.groupNamed('Strength').overwritten!(grizzly.player, 250350)?.tooltip).toBe('Strength overwritten by Elixir of the Grizzly');
 	});
 
-	it('offers Juju Power in the Strength picker, and Bogling Root as a miscellaneous toggle badged as if it were picked', () => {
+	it('offers Juju Power in the Strength picker and Bogling Root in the Physical Damage picker, leaving no miscellaneous toggle', () => {
 		const { player, configs, groupNamed } = picking([247755, 250351]);
 		expect(iconEnumValues(groupNamed('Strength'), player).map(value => value.value)).toContain(12451);
-		expect(misc(configs).map(toggle => toggle.consumable.id)).toEqual([5206]);
-		const [bogling] = misc(configs);
-		expect(bogling.getValue(player)).toBe(false);
-		expect(bogling.overwritten!(player, false)).toEqual({ tooltip: 'Bonus Weapon Damage overwritten by Elixir of Minor Force', partly: false });
+		expect(iconEnumValues(groupNamed('Physical Damage'), player).map(value => value.value)).toContain(5206);
+		expect(misc(configs)).toEqual([]);
 	});
 
 	it('reads only the first pick of each group, as the sim selects them', () => {
