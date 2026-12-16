@@ -3031,6 +3031,7 @@
 					"aura_refreshed": "Aura refreshed: <action/>.",
 					"aura_stacks": "<action/> stacks: {{from}} → {{to}}.",
 					"major_cooldown": "Major cooldown used: <action/>.",
+					"channel_started": "started channeling <action/> at <target/>.",
 					"cast_began": "Casting <action/> (Cast time: {{castTime}}s, Cost: {{cost}} Mana).",
 					"cast_cancelled": "Cancelled <action/> after {{time}}s.",
 					"cast_completed": "Completed cast {{spell}}.",
