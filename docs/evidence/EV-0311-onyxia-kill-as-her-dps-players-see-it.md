@@ -1,7 +1,7 @@
 # EV-0311: Onyxia's kill as her DPS players see it
 
-- Claim: A median Onyxia kill lasts 713 s, with the phases, adds, walk-ins, raid debuffs on the adds, hits on DPS
-  players and moves below, which the Onyxia DPS presets follow.
+- Claim: A median Onyxia kill lasts 713 s, with the phases, adds, walk-ins, raid debuffs on the adds, hits and fears on
+  DPS players and their pets, and moves below, which the Onyxia DPS presets follow.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), 44 Onyxia kills, one per report, listed at the end. They
   are a seeded random pick of 45 kills over 200 s long, one per report. One of the 45 reports was private.
 - Game build: 1.60.1.71346 for 25 kills, and 1.60.1.71427 for the 19 after the CDN first lists it in every region,
@@ -33,7 +33,14 @@ melee when white swings are 25% or more of their damage events. A hunter is neve
 - Moves: read each DPS player's position from the x/y their casts carry. Count a step when the position changes by over
   3 yd between casts at most 10 s apart in one phase. Read a displacement across lift-off and landing from the first
   position 20 to 2 s before it to the last 10 to 40 s after it.
-- Fear: take each Bellowing Roar fear on a DPS player, from the debuff's gain to its removal.
+- Fear: take each Bellowing Roar fear on a DPS player, from the debuff's gain to its removal. Count a player feared by a
+  Roar when the fear starts within 3 s of its begincast.
+- Fireball cadence: take her Fireball casts between lift-off and landing.
+- Lava Eruption: group its hits on any player within 1 s into one eruption. An eruption that hits no one leaves no
+  event, so the count is a floor.
+- Pets: take the hunter and warlock pets. Count a pet present at a cast when it deals damage or casts within 10 s
+  either side of it. Count the DPS players present by the same rule, to compare the two. Count a Fireball hit within
+  3 s of the cast and a Lava Eruption hit in its eruption.
 - Walk-in: take the adds of the Adds table, grouped as there. Measure from an add's spawn to the first white swing a
   melee DPS player lands on it, pets left out. The fetch holds damage, not misses, so a first swing that misses counts
   at the next one that lands. Measure the first damage of any ability by a melee DPS player, and by a ranged DPS
@@ -140,9 +147,35 @@ melee when white swings are 25% or more of their damage events. A hunter is neve
 | First Lava Eruption hit on a player |    44 |           0.560 / 0.652 / 0.708 |
 | First Lava Eruption hit on each DPS |   739 |           0.617 / 0.717 / 0.902 |
 
-- Deep Breath: 27 of 44 kills hold one, from 0 to 5 a kill. It hits a median 6.7% of the DPS players.
+- Fireball cadence: she casts a median 12.92 Fireballs a phase 2 minute, p10 11.40 and p90 13.75, and 67 a kill. The
+  gap between two casts has a median of 3.01 s. Its mean in a kill has a median of 4.06 s over the kills.
+- Fireball: a cast hits 7.6% of the DPS players, 6,269 hits over 82,388 casts times DPS players.
+- Deep Breath: 27 of 44 kills hold one, from 0 to 5 a kill. It hits a median 6.7% of the DPS players. At 0.036 hits
+  per DPS-minute over a 5.3 minute phase 2 (lift-off 0.203 to landing 0.649 of 713 s), a kill's DPS player takes 0.19
+  hits, so the presets' one Deep Breath hits 19.1% of them.
+- Lava Eruption: a median 2.65 eruptions a phase 3 minute hit a player, p10 2.16 and p90 3.20. At 0.353 hits per
+  DPS-minute, an eruption hits 13.3% of the DPS players.
 - Bellowing Roar: its median gap is 19.5 s, and it fears a median 53.6% of the DPS players. A fear lasts 2.99 s on
-  average, with a median of 3.92 s.
+  average, with a median of 3.92 s. A phase 3 minute holds a median 2.59 Roars, p10 2.11 and p90 3.11.
+- Presets: each Fireball, Deep Breath and Lava Eruption hits a DPS player at its share above. A Fireball comes every
+  4.06 s from the first hit on a player to landing, and a Lava Eruption every 22.6 s from the first hit on a player. A
+  Bellowing Roar comes at landing and every 23.2 s after, 2.59 a minute, and fears 53.6% of them for 2.99 s.
+
+## Pets
+
+| Cast                  | Pets present | Pets hit or feared | Share | DPS present | DPS hit or feared | Share |
+| --------------------- | -----------: | -----------------: | ----: | ----------: | ----------------: | ----: |
+| Bellowing Roar, fear  |          954 |                442 | 46.3% |      10,284 |             7,407 | 72.0% |
+| Fireball 18392        |        6,503 |                241 |  3.7% |      73,114 |             6,252 |  8.6% |
+| Lava Eruption 1297431 |          964 |                  0 |    0% |      10,326 |             1,595 | 15.4% |
+
+- Counts: a pet or a player once for each cast it is present at.
+- Bellowing Roar: it fears 408 of 834 hunter pets present, 48.9%, and 34 of 120 warlock pets, 28.3%. A pet's fear
+  lasts 3.67 s on average, with a median of 4.00 s, over 443 fears.
+- Lava Eruption: no pet takes a hit in the 44 kills.
+- Present players: they are feared more often than the 53.6% of all DPS players above, as a dead or idle player is
+  not present.
+- Presets: pets roll the DPS players' shares and take their fear.
 
 ## Moves
 

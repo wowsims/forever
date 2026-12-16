@@ -4632,6 +4632,12 @@
 										},
 										"negative_walk_in": {
 											"type": "string"
+										},
+										"hit_chance_out_of_range": {
+											"type": "string"
+										},
+										"negative_fear": {
+											"type": "string"
 										}
 									},
 									"additionalProperties": false,
@@ -4659,7 +4665,9 @@
 										"health_stops_short",
 										"tank_swap_overlap",
 										"tank_swap_repeat_overlap",
-										"negative_walk_in"
+										"negative_walk_in",
+										"hit_chance_out_of_range",
+										"negative_fear"
 									]
 								},
 								"event_name": {
@@ -4857,6 +4865,12 @@
 										},
 										"health_sentence": {
 											"type": "string"
+										},
+										"hits_share": {
+											"type": "string"
+										},
+										"fears": {
+											"type": "string"
 										}
 									},
 									"additionalProperties": false,
@@ -4904,7 +4918,9 @@
 										"amp_value",
 										"health_hold",
 										"boss_health",
-										"health_sentence"
+										"health_sentence",
+										"hits_share",
+										"fears"
 									]
 								},
 								"add": {
@@ -5156,6 +5172,12 @@
 										},
 										"stops_swing": {
 											"type": "string"
+										},
+										"hits_player": {
+											"type": "string"
+										},
+										"fear_duration": {
+											"type": "string"
 										}
 									},
 									"additionalProperties": false,
@@ -5204,7 +5226,9 @@
 										"tick_jitter",
 										"resistible",
 										"avoidable",
-										"stops_swing"
+										"stops_swing",
+										"hits_player",
+										"fear_duration"
 									]
 								},
 								"tooltips": {
@@ -5278,6 +5302,12 @@
 										},
 										"tank_swap_target": {
 											"type": "string"
+										},
+										"hits_player": {
+											"type": "string"
+										},
+										"fear_duration": {
+											"type": "string"
 										}
 									},
 									"additionalProperties": false,
@@ -5304,7 +5334,9 @@
 										"resistible",
 										"avoidable",
 										"stops_swing",
-										"tank_swap_target"
+										"tank_swap_target",
+										"hits_player",
+										"fear_duration"
 									]
 								},
 								"amp_types": {

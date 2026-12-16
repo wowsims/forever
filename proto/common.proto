@@ -859,6 +859,11 @@ message PlanBossAbility {
 	// SpellHit, and a Boss Pulse or AreaHit: whether the target's swing timer runs through the hardcast. Off, the
 	// swing waits out the cast and starts a full swing when it completes.
 	bool keeps_swing_timer = 21;
+	// Pulse and AreaHit: percent, 20 is 20%, the chance that an occurrence, each tick of a Pulse, leaves out a player
+	// or pet, rolled for each one. 0 hits them all.
+	double spare_chance = 22;
+	// Pulse and AreaHit: seconds of Fear on each player and pet it hits. 0 fears no one. With no damage, it only fears.
+	double fear_duration = 23;
 }
 
 // While a window runs, the target's single-target attacks go to its other tank: its melee swings, and with them a

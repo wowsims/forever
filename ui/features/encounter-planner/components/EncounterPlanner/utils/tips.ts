@@ -4,7 +4,7 @@ import i18n from '@i18n/config';
 import { translateMobType, translateSpellSchool } from '@i18n/localization';
 
 import type { PlanEventRef } from '../../../model/lanes';
-import { eventLabelKey, eventWindow, firesAtInstants, getEvent, healthSegments, isBossCastArea, moveSeconds } from '../../../model/lanes';
+import { eventLabelKey, eventWindow, firesAtInstants, getEvent, healthSegments, isAreaAbility, isBossCastArea, moveSeconds } from '../../../model/lanes';
 import type { TimeWindow } from '../../../model/time';
 import { fractionToSeconds } from '../../../model/time';
 import { ABILITY_KINDS, AMP_TYPES, plannerText, type PlanSection } from './configs';
@@ -106,6 +106,7 @@ export const sectionSummary = (section: PlanSection, plan: EncounterPlan, ref: P
 				: tip('school_damage', { school: translateSpellSchool(ability.school), min: ability.minDamage, max: ability.maxDamage });
 		case 'effect':
 			if (ref.kind === 'amp') return summary('percent', { percent: (event as PlanDamageAmp).percent });
+			if (isAreaAbility(ability)) return ability.fearDuration > 0 ? tip('fears', { time: formatSeconds(ability.fearDuration) }) : summary('none');
 			return ability.kind === PlanBossAbility_Kind.Thrash
 				? tip('proc', { chance: ability.procChance })
 				: tip('swing_speed', { value: ability.swingSpeedMultiplier });
@@ -180,7 +181,8 @@ export const eventTooltip = (
 					break;
 				case PlanBossAbility_Kind.Pulse:
 				case PlanBossAbility_Kind.AreaHit: {
-					details.push(tip('school_damage', { school: translateSpellSchool(ability.school), min: ability.minDamage, max: ability.maxDamage }));
+					if (ability.maxDamage > 0 || ability.fearDuration <= 0)
+						details.push(tip('school_damage', { school: translateSpellSchool(ability.school), min: ability.minDamage, max: ability.maxDamage }));
 					const bossCast = isBossCastArea(ability);
 					if (bossCast) {
 						const target = targetNames[ability.targetIndex] ?? plannerText('target_name', { number: ability.targetIndex + 1 });
@@ -197,8 +199,12 @@ export const eventTooltip = (
 						if (bossCast && ticking <= 0) details.push(tip('ticks_none'));
 						else if (ability.tickInterval > 0 && ticking < ability.tickInterval) details.push(tip('ticks_once'));
 					}
-					details.push(tip('hits_all'), tip(ability.resistible ? 'resistible' : 'environmental'));
+					details.push(
+						ability.spareChance > 0 ? tip('hits_share', { percent: formatPercent(100 - ability.spareChance) }) : tip('hits_all'),
+						tip(ability.resistible ? 'resistible' : 'environmental'),
+					);
 					if (ability.avoidable) details.push(tip('avoidable'));
+					if (ability.fearDuration > 0) details.push(tip('fears', { time: formatSeconds(ability.fearDuration) }));
 					break;
 				}
 				default:

@@ -130,6 +130,37 @@ func TestPlanSpellHitLandsAtEachOccurrenceAfterItsHardcast(t *testing.T) {
 	}
 }
 
+// A magic spell hit is resisted in full or not at all, as the player's resistance of its school sets.
+func TestPlanSpellHitOfAMagicSchoolIsResistedInFullOrNotAtAll(t *testing.T) {
+	const damage = 1000.0
+	plan := &proto.EncounterPlan{BossAbilities: []*proto.PlanBossAbility{{
+		Kind:      proto.PlanBossAbility_SpellHit,
+		Start:     &proto.PlanTime{At: 0},
+		Repeat:    &proto.PlanRepeat{Interval: 0.005, Count: 150},
+		School:    proto.SpellSchool_SpellSchoolFire,
+		MinDamage: damage,
+		MaxDamage: damage,
+	}}}
+	sim, hits := setupPlanHitsTaken(planTestRequest(1, plan), func(char *Character) {
+		char.AddStat(stats.FireResistance, 300)
+	})
+	runLifecycleUntil(sim, sim.Duration)
+
+	landed := planHitsOf(*hits, func(id ActionID) bool { return id.SpellID == planSpellHitSpellID })
+	misses := 0
+	for _, hit := range landed {
+		switch {
+		case hit.outcome.Matches(OutcomeMiss):
+			misses++
+		case hit.damage != damage:
+			t.Errorf("hit at %s: expected the full %.0f or a miss, got %.1f", hit.at, damage, hit.damage)
+		}
+	}
+	if misses == 0 || misses == len(landed) {
+		t.Errorf("expected some of %d hits resisted in full at 300 fire resistance, got %d", len(landed), misses)
+	}
+}
+
 func TestPlanBossAbilityOfADisabledTargetDoesNothing(t *testing.T) {
 	startAt, endAt := planWindow(0.1, 0.35)
 	plan := &proto.EncounterPlan{
@@ -942,4 +973,117 @@ func TestPlanBossAreaDamageNeedsItsTargetUp(t *testing.T) {
 	expectPlanHitTimes(t, "Boss pulse running into the downtime", planAreaHitsOf(hits, 3), planTicks(planAt(0.02), 700*time.Millisecond, 5))
 	expectPlanHitTimes(t, "Boss area hit whose cast a downtime stops", planAreaHitsOf(hits, 4), nil)
 	expectPlanHitTimes(t, "Boss pulse whose cast a downtime stops", planAreaHitsOf(hits, 5), nil)
+}
+
+// A request whose player, a shaman, has a pet out from the start.
+func planPetRequest(plan *proto.EncounterPlan) *proto.RaidSimRequest {
+	request := planTestRequest(1, plan)
+	request.Raid.Parties[0].Players[0].Class = proto.Class_ClassShaman
+	request.Raid.Parties[0].Players[0].Spec = &proto.Player_RestorationShaman{}
+	return request
+}
+
+func planSparedAreaHit(spare float64) *proto.PlanBossAbility {
+	ability := planAreaHit(0.01)
+	ability.Repeat = &proto.PlanRepeat{Interval: 0.01}
+	ability.SpareChance = spare
+	return ability
+}
+
+// An area hit leaves out the player and the pet each at its spare chance, rolled for each. At 0 it hits both every time.
+func TestPlanAreaDamageLeavesOutAtItsSpareChance(t *testing.T) {
+	plan := &proto.EncounterPlan{BossAbilities: []*proto.PlanBossAbility{planSparedAreaHit(0), planSparedAreaHit(50), planSparedAreaHit(100)}}
+	var playerHits, petHits []planHitTaken
+	sim, char := setupPlanAgentSim(planPetRequest(plan), func(char *Character) {
+		recordPlanHitsTaken(&char.Unit, &playerHits)
+		recordPlanHitsTaken(&char.Pets[0].Unit, &petHits)
+	})
+	runLifecycleUntil(sim, sim.Duration)
+	if !char.Pets[0].IsEnabled() {
+		t.Fatal("test setup: expected the pet out")
+	}
+
+	for _, unit := range []struct {
+		name string
+		hits []planHitTaken
+	}{{"player", playerHits}, {"pet", petHits}} {
+		every := len(planAreaHitsOf(unit.hits, 0))
+		if every < 90 {
+			t.Fatalf("%s: expected about 100 hits at a spare chance of 0, got %d", unit.name, every)
+		}
+		if half := len(planAreaHitsOf(unit.hits, 1)); half < every*3/10 || half > every*7/10 {
+			t.Errorf("%s: expected about half of %d occurrences to hit at a spare chance of 50, got %d", unit.name, every, half)
+		}
+		if spared := len(planAreaHitsOf(unit.hits, 2)); spared != 0 {
+			t.Errorf("%s: expected no hit at a spare chance of 100, got %d", unit.name, spared)
+		}
+	}
+}
+
+// An ability with no spare chance draws nothing from the plan rand, so it leaves another ability's rolls where they were.
+func TestPlanSpareChanceOfZeroDrawsNothing(t *testing.T) {
+	hitTimes := func(abilities ...*proto.PlanBossAbility) []time.Duration {
+		_, hits := runPlanHitsTaken(t, planTestRequest(1, &proto.EncounterPlan{BossAbilities: abilities}))
+		var times []time.Duration
+		for _, hit := range planAreaHitsOf(hits, 0) {
+			times = append(times, hit.at)
+		}
+		return times
+	}
+	alone := hitTimes(planSparedAreaHit(50))
+	beside := hitTimes(planSparedAreaHit(50), planSparedAreaHit(0))
+	if len(alone) == 0 || !slices.Equal(alone, beside) {
+		t.Errorf("expected the same hits beside an ability with no spare chance: %v alone, %v beside it", alone, beside)
+	}
+}
+
+// An area hit with a fear duration and no damage fears the player and the pet for that long, a fear immunity keeps it
+// off, and one that spares everyone fears no one.
+func TestPlanAreaHitFearsForItsDuration(t *testing.T) {
+	const fearDuration = 2 * time.Second
+	planFear := func(start float64) *proto.PlanBossAbility {
+		fear := planAreaHit(start)
+		fear.MinDamage, fear.MaxDamage = 0, 0
+		fear.FearDuration = fearDuration.Seconds()
+		return fear
+	}
+	fear := planFear(0.1)
+	fear.Repeat = &proto.PlanRepeat{Interval: 0.2, Count: 1}
+	spared := planFear(0.5)
+	spared.SpareChance = 100
+	var playerHits []planHitTaken
+	var immunity *Aura
+	sim, char := setupPlanAgentSim(planPetRequest(&proto.EncounterPlan{BossAbilities: []*proto.PlanBossAbility{fear, spared}}), func(char *Character) {
+		recordPlanHitsTaken(&char.Unit, &playerHits)
+		immunity = char.RegisterAura(Aura{Label: "Fear Immunity", Duration: NeverExpires}).AttachFearImmunity()
+	})
+	pet := &char.Pets[0].Unit
+	feared := func(unit *Unit) bool {
+		return unit.HasActiveAuraWithTag(FearAuraTag) && unit.PseudoStats.Incapacitated
+	}
+
+	runLifecycleUntil(sim, planAt(0.1)+fearDuration-time.Millisecond)
+	if !feared(&char.Unit) || !feared(pet) {
+		t.Errorf("expected the player and the pet feared until the fear's end: player %t, pet %t", feared(&char.Unit), feared(pet))
+	}
+	runLifecycleUntil(sim, planAt(0.1)+fearDuration)
+	if feared(&char.Unit) || feared(pet) {
+		t.Errorf("expected the fear gone at its end: player %t, pet %t", feared(&char.Unit), feared(pet))
+	}
+
+	runLifecycleUntil(sim, planAt(0.2))
+	immunity.Activate(sim)
+	runLifecycleUntil(sim, planAt(0.3))
+	if feared(&char.Unit) || !feared(pet) {
+		t.Errorf("expected the immune player unfeared and the pet feared: player %t, pet %t", feared(&char.Unit), feared(pet))
+	}
+	if hits := planAreaHitsOf(playerHits, 0); len(hits) != 0 {
+		t.Errorf("expected a fear with no damage to deal no hit, got %d", len(hits))
+	}
+
+	immunity.Deactivate(sim)
+	runLifecycleUntil(sim, planAt(0.5)+time.Second)
+	if feared(&char.Unit) || feared(pet) {
+		t.Errorf("expected a fear that spares everyone to fear no one: player %t, pet %t", feared(&char.Unit), feared(pet))
+	}
 }

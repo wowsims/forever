@@ -50,6 +50,16 @@ describe('planFieldConfigs', () => {
 		expect(wave.killShare).toBeCloseTo(0.4);
 	});
 
+	it('shows Hits the player as the share left after the spare chance, 100 % for a new ability', () => {
+		const ability = { ...defaultEvent('ability'), kind: PlanBossAbility_Kind.AreaHit };
+		const hits = field(planFieldConfigs('ability'), 'hits_player');
+		if (hits.type !== 'number') throw new Error('hits the player is a number field');
+		expect(hits.get(ability, context)).toBe(100);
+		hits.set(ability, 7.6, context);
+		expect(ability.spareChance).toBeCloseTo(92.4);
+		expect(hits.get(ability, context)).toBe(7.6);
+	});
+
 	it('shows the ability fields only for the kinds that read them', () => {
 		const shown = (kind: PlanBossAbility_Kind) => {
 			const ability = { ...defaultEvent('ability'), kind };
@@ -62,7 +72,9 @@ describe('planFieldConfigs', () => {
 		expect(shown(PlanBossAbility_Kind.Thrash)).toEqual(expect.arrayContaining(['proc_chance', 'extra_attacks', 'icd']));
 		expect(shown(PlanBossAbility_Kind.SwingTiming)).toContain('swing_speed_multiplier');
 		expect(shown(PlanBossAbility_Kind.SwingTiming)).not.toContain('weapon_percent');
-		const area = ['school', 'min_damage', 'max_damage', 'resistible', 'avoidable'];
+		const area = ['school', 'min_damage', 'max_damage', 'resistible', 'avoidable', 'hits_player', 'fear_duration'];
+		expect(shown(PlanBossAbility_Kind.SpellHit)).not.toContain('hits_player');
+		expect(shown(PlanBossAbility_Kind.SpellHit)).not.toContain('fear_duration');
 		expect(shown(PlanBossAbility_Kind.Pulse)).toEqual(expect.arrayContaining([...area, 'tick_interval', 'tick_jitter']));
 		expect(shown(PlanBossAbility_Kind.AreaHit)).toEqual(expect.arrayContaining(area));
 		expect(shown(PlanBossAbility_Kind.AreaHit)).not.toContain('tick_interval');

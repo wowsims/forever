@@ -104,6 +104,16 @@ describe('eventTooltip', () => {
 		});
 	});
 
+	it('gives the share an area hit hits and its fear, and leaves out the damage of one that only fears', () => {
+		const roar = { ...eventAt('ability', 0.2), kind: PlanBossAbility_Kind.AreaHit, minDamage: 0, maxDamage: 0, spareChance: 46.4, fearDuration: 2.99 };
+		expect(tip(EncounterPlan.create({ bossAbilities: [roar] }), 'ability').lines).toEqual([
+			'hits_share(53.6)',
+			'environmental',
+			'fears(seconds(3))',
+			'at(seconds(36))',
+		]);
+	});
+
 	it('names the caster and the cast time of a Boss area hit or pulse, and says a pulse its cast outlasts never ticks', () => {
 		const boss = { source: PlanBossAbility_Source.Boss, castTime: 2, minDamage: 500, maxDamage: 700 };
 		const areaHit = { ...eventAt('ability', 0.2), ...boss, kind: PlanBossAbility_Kind.AreaHit };

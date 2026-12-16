@@ -1301,14 +1301,16 @@
 					"no_adds": "Spawns no adds, so the sim skips the wave.",
 					"no_weapon_damage": "Deals no weapon damage, so the sim skips it.",
 					"no_extra_attacks": "Grants no extra attacks, so the sim skips it.",
-					"no_damage": "Deals no damage, so the sim skips it.",
+					"no_damage": "Deals no damage and fears no one, so the sim skips it.",
 					"min_above_max": "Its min damage is above its max damage.",
 					"no_tick_interval": "Ticks at no interval, so the sim skips it.",
 					"wave_over_pool": "Needs more than the sim's 64 slots for one wave at once, so a spawn with too few free is skipped.",
 					"health_stops_short": "The sim's boss health curve holds 16 points and this keyframe is the last that fits, so the boss never falls to 0%.",
 					"tank_swap_overlap": "Overlaps another tank swap of its target, which stays on its other tank until the last of them ends.",
 					"tank_swap_repeat_overlap": "Repeats before its window ends, so its windows run into each other.",
-					"negative_walk_in": "Walks in for less than 0 seconds, so the sim reads it as 0."
+					"negative_walk_in": "Walks in for less than 0 seconds, so the sim reads it as 0.",
+					"hit_chance_out_of_range": "Hits the player outside 0 to 100 %, so the sim reads it as the nearer end.",
+					"negative_fear": "Fears for less than 0 seconds, so the sim reads it as 0."
 				},
 				"event_name": "{{event}} {{number}}",
 				"seconds": "{{value}}s",
@@ -1358,6 +1360,8 @@
 					"resistible": "Rolls hit and resists as a spell",
 					"environmental": "Environmental: no hit or resist roll",
 					"avoidable": "Skips you while you move",
+					"hits_share": "Hits you and each pet {{percent}} % of the time, each rolled apart",
+					"fears": "Fears for {{time}}",
 					"wave": "Add wave '{{name}}'",
 					"adds_one": "{{count}} add ({{groups}})",
 					"adds_other": "{{count}} adds ({{groups}})",
@@ -1467,7 +1471,9 @@
 					"tick_jitter": "Tick jitter (s)",
 					"resistible": "Resistible",
 					"avoidable": "Avoidable",
-					"stops_swing": "Stops swing"
+					"stops_swing": "Stops swing",
+					"hits_player": "Hits the player (%)",
+					"fear_duration": "Fear (s)"
 				},
 				"tooltips": {
 					"jitter": "Moves the time by up to this much either way, rolled again every iteration.",
@@ -1492,6 +1498,8 @@
 					"resistible": "Rolls resistances like a spell of its school; off, it's environmental damage with no roll.",
 					"avoidable": "Skips you while one of the plan's moves walks you; pets still take it.",
 					"stops_swing": "The boss stops swinging while it casts and starts a full swing when the cast ends. Off, its swings go on through the cast.",
+					"hits_player": "The chance that each occurrence, or each tick of a Pulse, hits you. Each pet rolls it apart. At 100 it hits every time.",
+					"fear_duration": "Fears you and each pet it hits for this long, so you cannot act. A fear immunity such as Berserker Rage keeps it off. With no damage, it only fears. At 0 it fears no one.",
 					"tank_swap_target": "While a window runs, this target attacks its other tank: its melee, Thrash, Strikes and Spell hits go there, and its Area hits and Pulses still hit everyone. It only matters when you tank (Tank Assignment, shown with threat metrics). A target you tank turns to a tank outside the sim, and one on another tank slot turns to you."
 				},
 				"amp_types": {

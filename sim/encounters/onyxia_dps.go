@@ -98,16 +98,17 @@ func onyxiaWhelpWave(name string, count int, spawn *proto.PlanTime, lifetimeSeco
 	return wave
 }
 
-func onyxiaFireHit(name string, at float64, minDamage, maxDamage float64, repeat *proto.PlanRepeat) *proto.PlanBossAbility {
+func onyxiaFireHit(name string, at float64, minDamage, maxDamage float64, repeat *proto.PlanRepeat, hitPercent float64) *proto.PlanBossAbility {
 	return &proto.PlanBossAbility{
-		Name:       name,
-		Kind:       proto.PlanBossAbility_AreaHit,
-		Start:      &proto.PlanTime{At: at},
-		Repeat:     repeat,
-		School:     proto.SpellSchool_SpellSchoolFire,
-		MinDamage:  minDamage,
-		MaxDamage:  maxDamage,
-		Resistible: true,
+		Name:        name,
+		Kind:        proto.PlanBossAbility_AreaHit,
+		Start:       &proto.PlanTime{At: at},
+		Repeat:      repeat,
+		School:      proto.SpellSchool_SpellSchoolFire,
+		MinDamage:   minDamage,
+		MaxDamage:   maxDamage,
+		Resistible:  true,
+		SpareChance: 100 - hitPercent,
 	}
 }
 
@@ -134,8 +135,6 @@ func onyxiaMove(name string, at, yards, everySeconds float64, count int32) *prot
 }
 
 func onyxiaDPSPlan() *proto.EncounterPlan {
-	deepBreath := onyxiaFireHit("Deep Breath", 0.422, 6698, 6698, nil)
-	deepBreath.Avoidable = true
 	// The raid's debuffs land on a Lair Guard about when its first Sunder Armor does (EV-0311).
 	lairGuards := onyxiaAddWave("Lair Guards", []*proto.Target{onyxiaLairGuard(), onyxiaLairGuard()}, &proto.PlanTime{At: onyxiaLiftOff + onyxiaFraction(35.5)}, 111.7, nil, 6.4)
 	lairGuards.DebuffDelay = 7.4
@@ -156,10 +155,19 @@ func onyxiaDPSPlan() *proto.EncounterPlan {
 			onyxiaWhelpWave("Phase 3 whelps", 1, &proto.PlanTime{At: 0.666}, 51.6,
 				&proto.PlanRepeat{Interval: onyxiaFraction(17.6), Count: 13}, 19.6),
 		},
+		// Cadences, the shares of DPS players hit or feared and the fear's mean length in EV-0311.
 		BossAbilities: []*proto.PlanBossAbility{
-			onyxiaFireHit("Fireball", 0.257, 3182, 3517, &proto.PlanRepeat{Interval: onyxiaFraction(60.8), Count: 4}),
-			deepBreath,
-			onyxiaFireHit("Lava Eruption", 0.700, 3780, 3780, &proto.PlanRepeat{Interval: onyxiaFraction(170)}),
+			onyxiaFireHit("Fireball", 0.257, 3182, 3517, &proto.PlanRepeat{Interval: onyxiaFraction(4.06), Count: 68}, 7.6),
+			onyxiaFireHit("Deep Breath", 0.422, 6698, 6698, nil, 19.1),
+			onyxiaFireHit("Lava Eruption", 0.652, 3780, 3780, &proto.PlanRepeat{Interval: onyxiaFraction(22.6)}, 13.3),
+			{
+				Name:         "Bellowing Roar",
+				Kind:         proto.PlanBossAbility_AreaHit,
+				Start:        &proto.PlanTime{At: onyxiaLanding},
+				Repeat:       &proto.PlanRepeat{Interval: onyxiaFraction(23.2)},
+				SpareChance:  100 - 53.6,
+				FearDuration: 2.99,
+			},
 			onyxiaWhelpSwings(onyxiaLiftOff+onyxiaFraction(20), onyxiaLanding, 20.5),
 			onyxiaWhelpSwings(onyxiaLanding, 1, 31),
 		},
@@ -171,12 +179,6 @@ func onyxiaDPSPlan() *proto.EncounterPlan {
 			onyxiaMove("Deep Breath", 0.422-onyxiaFraction(5), 20, 0, 0),
 			onyxiaMove("Landing", onyxiaLanding, 40, 0, 0),
 			onyxiaMove("Phase 3 steps", 0.660, 7.4, 17.1, 13),
-			{
-				Name:    "Bellowing Roar",
-				At:      &proto.PlanTime{At: onyxiaLanding + onyxiaFraction(36.4)},
-				Seconds: 3,
-				Repeat:  &proto.PlanRepeat{Interval: onyxiaFraction(36.4)},
-			},
 		},
 	}
 }

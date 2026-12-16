@@ -282,8 +282,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - A melee swing on it or by it waits for its arrival, which wakes the rotations of the units on it. A switch to
       another target lands the held swing at once, or holds it for that target's arrival.
     - A spell whose range is melee range is out of range on it.
-    - A melee hit of `cleaveIteration` or `unitsIteration` skips it. A class that picks a second target by hand, as
-      Sweeping Strikes does, does not check it.
+    - A melee hit of `cleaveIteration` or `unitsIteration` skips it. If code picks the targets of a melee hit by hand,
+      it skips it too: through `NextActiveTargetUnitInMeleeReach` for a second target, as Sweeping Strikes and Blade
+      Flurry do, or through `InMeleeReach`.
 - **A plan's area damage comes from the environment or from a boss** (`registerArea`, `targetless` in
   `plan_boss_abilities.go`). An Environment Pulse's ticks and Area Hit are target 0's spells, for its level and its
   metrics, applied with `SkipCastAndApplyEffects`, so they land with every target down or dead and nothing interrupts
@@ -296,6 +297,11 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   resists. An avoidable one skips a player from the walk start of a plan's move to its end (`walkEnds`), not an APL
   move. A Spell Hit's or a Boss area ability's hardcast holds the caster's swing and starts a full swing at its end
   unless `keeps_swing_timer` sets `SpellFlagKeepsSwingTimer`.
+    - If `spare_chance` is above 0, each occurrence or tick leaves out each player and pet at that chance. Every
+      player and pet draws from `sim.planRand`, enabled or not (`spares`). At 0 nothing draws.
+    - If `fear_duration` is above 0, each player and pet hit takes the core Fear (`incapacitate.go`) for that long. A
+      damaging hit fears only where it lands, and a fear immunity such as Berserker Rage keeps it off. With no damage,
+      the ability only fears.
 - **A plan's tank swap moves a target's single-target attacks, not its `CurrentTarget`** (`plan_tank_swaps.go`).
   While a window runs, the melee swing, a Strike, a Thrash's extra attacks and a Spell Hit go to the target's other
   tank: the first player in a tank slot that is not its tank, or a tank outside the sim, on which they are spent.

@@ -36,6 +36,8 @@ export const PLAN_ISSUE_KEYS = {
 	tankSwapOverlap: key('tank_swap_overlap'),
 	tankSwapRepeatOverlap: key('tank_swap_repeat_overlap'),
 	negativeWalkIn: key('negative_walk_in'),
+	hitChanceOutOfRange: key('hit_chance_out_of_range'),
+	negativeFear: key('negative_fear'),
 } as const;
 
 // The sim's health curve holds 16 points in time order and keeps the first 16. Its own start point (0 s, 100%) comes
@@ -137,8 +139,10 @@ export const validatePlan = (plan: EncounterPlan, targetCount: number): PlanIssu
 		if (ability.kind === PlanBossAbility_Kind.Strike && ability.weaponPercent <= 0) add(ref, 'error', PLAN_ISSUE_KEYS.noWeaponDamage);
 		if (ability.kind === PlanBossAbility_Kind.Thrash && (ability.procChance <= 0 || ability.extraAttacks <= 0))
 			add(ref, 'error', PLAN_ISSUE_KEYS.noExtraAttacks);
-		if (area && ability.maxDamage <= 0) add(ref, 'error', PLAN_ISSUE_KEYS.noDamage);
+		if (area && ability.maxDamage <= 0 && ability.fearDuration <= 0) add(ref, 'error', PLAN_ISSUE_KEYS.noDamage);
 		else if (area && ability.minDamage > ability.maxDamage) add(ref, 'error', PLAN_ISSUE_KEYS.minAboveMax);
+		if (area && (ability.spareChance < 0 || ability.spareChance > 100)) add(ref, 'warning', PLAN_ISSUE_KEYS.hitChanceOutOfRange);
+		if (area && ability.fearDuration < 0) add(ref, 'warning', PLAN_ISSUE_KEYS.negativeFear);
 		if (ability.kind === PlanBossAbility_Kind.Pulse && ability.tickInterval <= 0) add(ref, 'error', PLAN_ISSUE_KEYS.noTickInterval);
 	});
 

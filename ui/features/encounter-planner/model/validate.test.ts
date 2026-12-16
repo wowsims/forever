@@ -248,6 +248,30 @@ describe('validatePlan', () => {
 		expect(keys(plan)).toEqual([`ability0:error:${PLAN_ISSUE_KEYS.endBeforeStart}`]);
 	});
 
+	it('accepts an area hit that only fears, and warns of a hit chance outside 0 to 100 % or a negative fear', () => {
+		const plan = EncounterPlan.create();
+		addEvent(plan, 'ability');
+		addEvent(plan, 'ability');
+		const [pulse, areaHit] = plan.bossAbilities;
+		withAbilityKind(pulse, PlanBossAbility_Kind.Pulse);
+		withAbilityKind(areaHit, PlanBossAbility_Kind.AreaHit);
+		areaHit.minDamage = 0;
+		areaHit.maxDamage = 0;
+		areaHit.fearDuration = 3;
+		areaHit.spareChance = 100;
+		expect(keys(plan)).toEqual([]);
+
+		pulse.spareChance = -1;
+		areaHit.spareChance = 101;
+		expect(keys(plan)).toEqual([`ability0:warning:${PLAN_ISSUE_KEYS.hitChanceOutOfRange}`, `ability1:warning:${PLAN_ISSUE_KEYS.hitChanceOutOfRange}`]);
+
+		pulse.spareChance = 0;
+		areaHit.spareChance = 50;
+		pulse.fearDuration = -1;
+		areaHit.fearDuration = 0;
+		expect(keys(plan)).toEqual([`ability0:warning:${PLAN_ISSUE_KEYS.negativeFear}`, `ability1:error:${PLAN_ISSUE_KEYS.noDamage}`]);
+	});
+
 	it('names no target for an Environment pulse or area hit, whose target index the sim ignores, and flags a Boss one like a spell hit', () => {
 		const plan = EncounterPlan.create();
 		for (const [kind, source] of [

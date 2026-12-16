@@ -29,8 +29,9 @@ type planBossAbility struct {
 	target *Target // nil when the index is not one of the encounter's own targets. Target 0 for an Environment pulse or area hit.
 	skip   bool    // Set when construction dropped the ability, with a construct note saying why.
 
-	spell   *Spell // The spell hit's, the strike's, the pulse's or the area hit's.
-	aura    *Aura  // The thrash or swing timing window's, permanent while a window runs.
+	spell   *Spell    // The spell hit's, the strike's, the pulse's or the area hit's.
+	aura    *Aura     // The thrash or swing timing window's, permanent while a window runs.
+	fears   AuraArray // A pulse's or area hit's Fear on each player and pet, nil when it fears no one.
 	striker *planStriker
 
 	occurrences planOccurrences // This iteration's starts.
@@ -144,8 +145,8 @@ func (ability *planBossAbility) skipReason() string {
 	if ability.isWindow() && config.GetEnd().GetAt() <= config.GetStart().GetAt() {
 		return "has a window that ends by its start"
 	}
-	if ability.isArea() && config.MaxDamage <= 0 {
-		return "deals no damage"
+	if ability.isArea() && config.MaxDamage <= 0 && config.FearDuration <= 0 {
+		return "deals no damage and fears no one"
 	}
 	switch config.Kind {
 	case proto.PlanBossAbility_Pulse:
@@ -202,18 +203,24 @@ func (ability *planBossAbility) hardcast() (CastConfig, SpellFlag) {
 	}, flags
 }
 
-// A hardcast magic spell, binary, whose damage is rolled between the ability's minimum and maximum.
+// A hardcast spell whose damage is rolled between the ability's minimum and maximum. One of a magic school is resisted
+// in full or not at all.
 func (ability *planBossAbility) registerSpellHit() {
 	config := ability.config
 	label := fmt.Sprintf("Encounter Plan Spell Hit %d", ability.index+1)
 	cast, castFlags := ability.hardcast()
+	school := SpellSchoolFromProto(config.School)
+	binary := !school.Matches(SpellSchoolPhysical)
+	if binary {
+		castFlags |= SpellFlagBinary
+	}
 	ability.spell = ability.target.RegisterSpell(SpellConfig{
 		ActionID:    ActionID{SpellID: planSpellHitSpellID, Tag: ability.tag()},
-		SpellSchool: SpellSchoolFromProto(config.School),
+		SpellSchool: school,
 		DefenseType: DefenseTypeMagic,
 		// The tank's listeners on harmful spells taken hear it, Shield Specialization's on a block among them.
 		ProcMask: ProcMaskSpellDamage,
-		Flags:    SpellFlagBinary | castFlags,
+		Flags:    castFlags,
 
 		Cast: cast,
 
@@ -224,7 +231,11 @@ func (ability *planBossAbility) registerSpellHit() {
 				return // Cast at a tank the sim does not model.
 			}
 			baseDamage := sim.RollWithLabel(config.MinDamage, config.MaxDamage, label)
-			spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeEnemySpellHit)
+			outcome := spell.OutcomeEnemySpellHit
+			if binary {
+				outcome = spell.OutcomeEnemyBinarySpellHit
+			}
+			spell.CalcAndDealDamage(sim, target, baseDamage, outcome)
 		},
 	})
 }
@@ -249,7 +260,8 @@ func (ability *planBossAbility) registerStrike() {
 }
 
 // A pulse's tick or an area hit: damage rolled between the ability's minimum and maximum for every player and
-// every active pet, skipping a player one of the plan's moves walks when the ability is avoidable. An Environment
+// every active pet, skipping a player one of the plan's moves walks when the ability is avoidable, and each player
+// and pet the spare chance leaves out. Each one it hits, its damage landed, takes its Fear. An Environment
 // one belongs to target 0, for its level and its metrics, and is applied with no cast, so it lands while target 0
 // is down or dead. A Boss one belongs to its target, which hardcasts it: an area hit lands when the cast completes,
 // and so does a pulse window's first tick. The boss's own damage modifiers leave either alone. A resistible one
@@ -290,11 +302,25 @@ func (ability *planBossAbility) registerArea(plan *encounterPlan) {
 				outcome = spell.OutcomeMagicHit
 			}
 			hit := func(unit *Unit) {
-				baseDamage := sim.RollWithLabel(config.MinDamage, config.MaxDamage, label)
-				spell.CalcAndDealDamage(sim, unit, baseDamage, outcome)
+				if config.MaxDamage > 0 {
+					baseDamage := sim.RollWithLabel(config.MinDamage, config.MaxDamage, label)
+					if !spell.CalcAndDealDamage(sim, unit, baseDamage, outcome).Landed() {
+						return
+					}
+				}
+				if ability.fears != nil {
+					ApplyFear(sim, ability.fears.Get(unit))
+				}
 			}
 			for i, player := range sim.Raid.AllPlayerUnits {
+				spared := ability.spares(sim)
 				if !player.IsEnabled() {
+					continue
+				}
+				if spared {
+					if sim.Log != nil {
+						player.Log(sim, "Encounter plan: boss ability %d leaves the player out.", ability.index+1)
+					}
 					continue
 				}
 				if config.Avoidable && plan.walking(sim, i) {
@@ -306,12 +332,25 @@ func (ability *planBossAbility) registerArea(plan *encounterPlan) {
 				hit(player)
 			}
 			for _, unit := range sim.Raid.AllUnits {
-				if unit.Type == PetUnit && unit.IsEnabled() {
+				if unit.Type == PetUnit && !ability.spares(sim) && unit.IsEnabled() {
 					hit(unit)
 				}
 			}
 		},
 	})
+
+	if config.FearDuration > 0 {
+		label := fmt.Sprintf("Encounter Plan Fear %d", ability.index+1)
+		ability.fears = ability.target.NewAllyAuraArray(func(unit *Unit) *Aura {
+			return unit.RegisterFearAura(label, ActionID{SpellID: planSpellHitSpellID, Tag: ability.tag()}, DurationFromSeconds(config.FearDuration))
+		})
+	}
+}
+
+// Whether the occurrence leaves out the next player or pet. Every player and pet draws from the plan rand, whether
+// enabled or not, so gear and pet summons move no other draw. An ability with no spare chance draws nothing.
+func (ability *planBossAbility) spares(sim *Simulation) bool {
+	return ability.config.SpareChance > 0 && sim.planRand.NextFloat64()*100 < ability.config.SpareChance
 }
 
 // While a window runs, a landed white swing grants the ability's extra attacks at its chance, once per ICD.

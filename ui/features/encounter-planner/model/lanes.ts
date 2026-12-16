@@ -100,6 +100,8 @@ export const defaultEvent = <K extends PlanEventKind>(kind: K): PlanEvent<K> => 
 			avoidable: false,
 			source: PlanBossAbility_Source.Environment,
 			keepsSwingTimer: false,
+			spareChance: 0,
+			fearDuration: 0,
 		},
 		wave: {
 			name: '',
@@ -207,7 +209,7 @@ export const withAbilityKind = (ability: PlanBossAbility, kind: PlanBossAbility_
 		ability.source = PlanBossAbility_Source.Environment;
 		return;
 	}
-	if (ability.maxDamage <= 0) {
+	if (ability.maxDamage <= 0 && ability.fearDuration <= 0) {
 		ability.minDamage = damage.min;
 		ability.maxDamage = damage.max;
 		ability.school = SpellSchool.SpellSchoolFire;

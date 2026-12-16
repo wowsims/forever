@@ -436,6 +436,13 @@ const abilityFields = (): Array<PlanFieldConfig<PlanBossAbility>> => {
 		plain('tick_jitter', ...prop<PlanBossAbility>('tickJitter'), { float: true, tooltip: tooltip('tick_jitter'), section: 'damage', show: pulse }),
 		toggle('resistible'),
 		toggle('avoidable'),
+		plain(
+			'hits_player',
+			event => Math.round((100 - event.spareChance) * 100) / 100,
+			(event, value) => (event.spareChance = 100 - value),
+			{ float: true, tooltip: tooltip('hits_player'), section: 'damage', show: area },
+		),
+		plain('fear_duration', ...prop<PlanBossAbility>('fearDuration'), { float: true, tooltip: tooltip('fear_duration'), section: 'effect', show: area }),
 		plain('cast_time', ...prop<PlanBossAbility>('castTime'), { float: true, section: 'timing', show: casts }),
 		{
 			type: 'boolean',
@@ -495,6 +502,8 @@ const ISSUE_SECTIONS: Record<keyof typeof PLAN_ISSUE_KEYS, PlanSection | undefin
 	tankSwapOverlap: 'timing',
 	tankSwapRepeatOverlap: 'repeat',
 	negativeWalkIn: 'timing',
+	hitChanceOutOfRange: 'damage',
+	negativeFear: 'effect',
 };
 
 export const issueSection = (kind: PlanEventKind, issueKey: string): PlanSection | undefined => {
