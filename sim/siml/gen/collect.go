@@ -814,7 +814,10 @@ func (s *specBuild) encounterBuilds() []*build {
 		for _, t := range preset.Targets {
 			encounter.Targets = append(encounter.Targets, googleClone(t.Target))
 		}
-		builds = append(builds, &build{spec: s, player: googleClone(s.source), encounter: encounter, source: "encounter " + preset.Path})
+		encounter.Plan = googleClone(preset.Plan)
+		player := googleClone(s.source)
+		player.HealingModel = googleClone(preset.HealingModel)
+		builds = append(builds, &build{spec: s, player: player, encounter: encounter, source: "encounter " + preset.Path})
 	}
 	return builds
 }
