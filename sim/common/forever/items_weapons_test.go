@@ -19,7 +19,6 @@ import (
 	"github.com/wowsims/forever/sim/core/testagent"
 	"github.com/wowsims/forever/sim/druid"
 	"github.com/wowsims/forever/sim/priest"
-	"github.com/wowsims/forever/sim/priest/healer"
 )
 
 // The caster stand-in's spells: a 2 s cast and an instant, both on the global cooldown.
@@ -29,7 +28,6 @@ const (
 )
 
 func init() {
-	healer.RegisterHealerPriest()
 	testagent.Register(proto.Player_ElementalShaman{}, proto.Spec_SpecElementalShaman, func(player *proto.Player, spec any) {
 		player.Spec = spec.(*proto.Player_ElementalShaman)
 	}, func(agent *testagent.Agent) {
@@ -962,18 +960,13 @@ func boedPriest(t *testing.T) (*core.Simulation, *priest.Priest, *core.Spell) {
 	return sim, wearer, shadows
 }
 
-// An untalented Troll priest of the spec wielding the main hand, its spells free and certain to land, who never
-// swings.
+// An untalented Troll priest of the spec wielding the item in the main hand, its spells free and certain to land,
+// who never swings.
 func priestWielding(t *testing.T, itemID int32, spec any) (*core.Simulation, *priest.Priest) {
 	t.Helper()
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[proto.ItemSlot_ItemSlotMainHand].Id = itemID
 	player := &proto.Player{
 		Name: "Priest", Class: proto.Class_ClassPriest, Race: proto.Race_RaceTroll,
-		Equipment:   &proto.EquipmentSpec{Items: items},
+		Equipment:   equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: itemID}),
 		Consumables: &proto.ConsumesSpec{},
 		Buffs:       &proto.IndividualBuffs{},
 		Rotation:    &proto.APLRotation{},
@@ -2830,13 +2823,12 @@ func TestMatronsCallSummonsTheWhelplingOffHealsOutsideItsCooldown(t *testing.T) 
 	if whelpling == nil || summon == nil || flashHeal == nil || renew == nil {
 		t.Fatal("the wearer of 278551 owns no Onyxia Whelpling or 1305718, or knows no Flash Heal or Renew")
 	}
-	summons := func() int32 { return summon.SpellMetrics[enemy.UnitIndex].Casts }
 
 	flashHeal.Cast(sim, &wearer.Unit)
 	landed := sim.CurrentTime + flashHeal.DefaultCast.CastTime
 	duration := spelldata.MustFind(1305718).Duration()
 	stepTo(t, sim, landed+duration-time.Millisecond)
-	if got := summons(); got != 1 || !whelpling.IsEnabled() {
+	if got := procCasts(sim, summon); got != 1 || !whelpling.IsEnabled() {
 		t.Fatalf("a landed Flash Heal summoned %d whelplings, up %v 1 ms before the summon ends, want one up", got, whelpling.IsEnabled())
 	}
 	if got := whelpling.GetSpell(core.ActionID{SpellID: 1305748}).SpellMetrics[enemy.UnitIndex].Casts; got == 0 {
@@ -2853,11 +2845,11 @@ func TestMatronsCallSummonsTheWhelplingOffHealsOutsideItsCooldown(t *testing.T) 
 	stepTo(t, sim, landed+cooldown-3*time.Second)
 	flashHeal.Cast(sim, &wearer.Unit)
 	stepTo(t, sim, landed+cooldown+8*time.Second)
-	if got := summons(); got != 1 {
+	if got := procCasts(sim, summon); got != 1 {
 		t.Fatalf("heals inside the cooldown and Renew's ticks after it summoned %d more whelplings, want none", got-1)
 	}
 	renew.Cast(sim, &wearer.Unit)
-	if got := summons(); got != 2 {
+	if got := procCasts(sim, summon); got != 2 {
 		t.Errorf("Renew's application after the cooldown summoned %d whelplings, want one", got-1)
 	}
 }
@@ -2876,15 +2868,13 @@ func matronsCallPriest(t *testing.T) (*core.Simulation, *priest.Priest) {
 func TestMatronsCallPricesEachHealOnItsCastTime(t *testing.T) {
 	editSpellRow(t, 1305732, func(s *spelldata.Spell) { s.ICDMs = 0 })
 	editSpellRow(t, 1305718, func(s *spelldata.Spell) { s.CategoryCooldownMs = 0 })
-	ppm := float64(spelldata.MustFind(1305732).RPPM)
 	sim, wearer := matronsCallPriest(t)
 	summon := wearer.GetSpell(core.ActionID{SpellID: 1305718})
 	greaterHeal := wearer.GetSpell(core.ActionID{SpellID: 2060})
 	renew := wearer.GetSpell(core.ActionID{SpellID: 139})
-	if ppm <= 0 || summon == nil || greaterHeal == nil || renew == nil {
-		t.Fatalf("1305732 states %v procs per minute, or the wearer has no 1305718, Greater Heal or Renew", ppm)
+	if summon == nil || greaterHeal == nil || renew == nil {
+		t.Fatal("the wearer of 278551 has no 1305718, or knows no Greater Heal or Renew")
 	}
-	summons := func() int32 { return summon.SpellMetrics[wearer.CurrentTarget.UnitIndex].Casts }
 	heal := func() {
 		wearer.OnHealDealt(sim, greaterHeal, &core.SpellResult{Target: &wearer.Unit, Outcome: core.OutcomeHit, Damage: 100})
 	}
@@ -2896,24 +2886,24 @@ func TestMatronsCallPricesEachHealOnItsCastTime(t *testing.T) {
 		want     float64
 		land     func()
 	}{
-		{"a 3 s heal", 3 * time.Second, ppm * 3 / 60, func() {
+		{"a 3 s heal", 3 * time.Second, castTimeChance(t, 1305732, 3*time.Second), func() {
 			wearer.OnApplyEffects(sim, &wearer.Unit, greaterHeal)
 			heal()
 		}},
-		{"an instant HoT", 0, ppm * castTimeFloor.Seconds() / 60, func() { wearer.OnCastComplete(sim, renew) }},
+		{"an instant HoT", 0, castTimeChance(t, 1305732, 0), func() { wearer.OnCastComplete(sim, renew) }},
 		{"a heal dealt after its spell took effect", 3 * time.Second, 0, func() {
 			wearer.OnApplyEffects(sim, &wearer.Unit, greaterHeal)
 			stepTo(t, sim, sim.CurrentTime+time.Millisecond)
 			heal()
 		}},
 	} {
-		before := summons()
+		before := procCasts(sim, summon)
 		for range landings {
 			greaterHeal.CurCast.CastTime, renew.CurCast.CastTime = tc.castTime, tc.castTime
 			tc.land()
 		}
 		mean, deviation := tc.want*landings, math.Sqrt(tc.want*(1-tc.want)*landings)
-		if got := float64(summons() - before); math.Abs(got-mean) > 4*deviation {
+		if got := float64(procCasts(sim, summon) - before); math.Abs(got-mean) > 4*deviation {
 			t.Errorf("%d landings of %s summoned %v whelplings, want about %.0f", landings, tc.name, got, mean)
 		}
 	}

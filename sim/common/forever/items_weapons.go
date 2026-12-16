@@ -866,17 +866,16 @@ func init() {
 	// Equip: Healing spells have a chance to call forth an Onyxia Whelpling to protect you in battle for
 	// 15 sec.
 	//
-	// Observed PPM in EV-0307, counted on each direct heal landing and each HoT application of a spell the wearer
-	// casts. The count took no HoT tick for a roll. A heal before the pull rolls nothing.
-	shared.RegisterItemGuardian(278551, spelldata.MustFind(1305718), onyxiaWhelpling)
+	// Observed PPM in EV-0307.
+	matronsCallSummon := spelldata.MustFind(1305718)
+	shared.RegisterItemGuardian(278551, matronsCallSummon, onyxiaWhelpling)
 	core.NewItemEffect(278551, func(agent core.Agent) {
 		character := agent.GetCharacter()
-		summon := spelldata.MustFind(1305718)
-		whelplings := shared.Guardians(character, summon)
-		config := spelldata.SpellConfig(&character.Unit, summon, spelldata.Flags(core.SpellFlagNoOnCastComplete))
+		whelplings := shared.Guardians(character, matronsCallSummon)
+		config := spelldata.SpellConfig(&character.Unit, matronsCallSummon, spelldata.Flags(core.SpellFlagNoOnCastComplete))
 		config.ProcMask = core.ProcMaskEmpty
-		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-			shared.SummonGuardians(sim, whelplings, character.CurrentTarget)
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
+			shared.SummonGuardians(sim, whelplings, target)
 		}
 		matronsCall := character.RegisterSpell(config)
 
@@ -891,19 +890,22 @@ func init() {
 				tookEffect[spell] = sim.CurrentTime
 			},
 		}))
-		hasHot := func(spell *core.Spell) bool {
-			return spell.Hot(&character.Unit) != nil || spell.SelfHot() != nil
-		}
-		// The tooltip's trigger clause yields no heal hint, so the mask decodes to no listener.
+		// castTimePPM listens to spell hits, and the tooltip yields no heal hint, so the mask decodes to no heal listener.
 		ownHeals := func(_ *core.Character, trigger *core.ProcTrigger) {
 			trigger.Callback = core.CallbackOnHealDealt | core.CallbackOnCastComplete
 			trigger.ProcMask = core.ProcMaskSpellHealing
 			roll := trigger.ExtraCondition
-			// The cast listener gets no result and hears a HoT's application, the heal listener one.
 			trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+				// A heal before the pull rolls nothing: the summon's description limits it to combat.
+				if sim.CurrentTime < 0 {
+					return false
+				}
+				// A HoT's application reaches only the cast listener, which carries no result.
+				if result == nil {
+					return (spell.Hot(&character.Unit) != nil || spell.SelfHot() != nil) && roll(sim, spell, result)
+				}
 				at, applied := tookEffect[spell]
-				landed := result == nil && hasHot(spell) || result != nil && applied && at == sim.CurrentTime
-				return sim.CurrentTime >= 0 && landed && roll(sim, spell, result)
+				return applied && at == sim.CurrentTime && roll(sim, spell, result)
 			}
 		}
 		row := spelldata.MustFind(1305732)

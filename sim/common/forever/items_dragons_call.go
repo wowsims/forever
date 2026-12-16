@@ -4,8 +4,6 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/common/shared"
-	"github.com/wowsims/forever/sim/core"
-	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
 // The Emerald Dragon Whelp 8776 that Dragon's Call's 13049 summons is level 57 whatever its owner's level.
@@ -17,7 +15,7 @@ import (
 //
 // Glancing blows in EV-0021.
 //
-// Spit timing in EV-0021. A spit's hardcast holds the swing.
+// Spit timing in EV-0021. A spit's hardcast holds the swing. Its mana pays for more spits than a summon lasts.
 var emeraldDragonWhelp = shared.GuardianCreature{
 	Name:   "Emerald Dragon Whelp",
 	Level:  57,
@@ -43,23 +41,4 @@ var emeraldDragonWhelp = shared.GuardianCreature{
 		WaitLabel:  "Whelp Spit Idle",
 		Config:     creatureDpsBolt(9591),
 	}},
-}
-
-// A guardian's bolt whose base points are a percent of the creature dps for the caster's level (EV-0021), which is
-// what the spell's creature level scaling attribute (0x80000 on Attributes 0) means.
-// The cast takes no cost: the Emerald Dragon Whelp's mana pays for more spits than a summon lasts.
-func creatureDpsBolt(spellID int32) func(guardian *shared.Guardian) core.SpellConfig {
-	return func(guardian *shared.Guardian) core.SpellConfig {
-		row := spelldata.MustFind(spellID)
-		baseDamage := row.DamageEffect().Percent() * guardian.CreatureStats().AutoAttackDps
-		config := spelldata.SpellConfig(&guardian.Unit, row, spelldata.Magic(core.ProcMaskSpellDamage))
-		config.ManaCost = core.ManaCostOptions{}
-		// A base that is a share of the creature's damage rather than base points rolls by the Variance as a whole.
-		config.WholeHitVariance, config.BonusVariance = config.BonusVariance, 0
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			result := spell.CalcDamage(sim, target, baseDamage, spell.OutcomeMagicHitAndCrit)
-			spell.DealDamageAfterTravel(sim, result)
-		}
-		return config
-	}
 }

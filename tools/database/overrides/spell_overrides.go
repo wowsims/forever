@@ -1028,7 +1028,7 @@ var Spells = []Override{
 		SpellID: 1305732,
 		Field:   PPM,
 		Value:   3.75,
-		Reason:  "Matron's Call: 3.75 procs per minute on the cast time of each landed direct heal and each HoT application of a spell the wearer casts, at least 1.5 s; the summon's description limits it to combat; column reads 100, tooltip says 'Healing spells have a chance', a log fit not yet validated (EV-0307)",
+		Reason:  "Matron's Call: 3.75 procs per minute on the cast time of each landed direct heal and each HoT application of a spell the wearer casts, at least 1.5 s; column reads 100, tooltip says 'Healing spells have a chance', a log fit not yet validated (EV-0307)",
 		Source:  "observed",
 	},
 	{
