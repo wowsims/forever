@@ -1374,26 +1374,36 @@ func spellDataOnUseDamageSpell(character *core.Character, damage *spelldata.Spel
 }
 
 // An on-use item whose spell keeps an A_PERIODIC_TRIGGER_SPELL aura on the wearer, which casts the spell
-// it triggers every period. The label carries the item, since two items may apply the same spell.
+// it triggers every period.
 func NewSpellDataPeriodicDamageOnUse(itemID int32) {
 	registerSpellDataOnUse(itemID, core.CooldownTypeDPS, func(character *core.Character, row *spelldata.Spell) core.SpellConfig {
-		periodic := row.FirstAura(dbcenums.A_PERIODIC_TRIGGER_SPELL)
-		damageConfig := spellDataProcDamageSpell(character, spelldata.MustFind(periodic.TriggerID), true)
-		damageConfig.VersusBonus = RegisterVersus(character, core.ActionID{ItemID: itemID}, proto.VersusEffectKind_VersusEffectKindDamage, row)
-		damage := character.RegisterSpell(damageConfig)
+		return periodicDamageSpell(character, itemID, row)
+	})
+}
 
-		config := spelldata.SpellConfig(&character.Unit, row, castBy(false))
-		config.ProcMask = core.ProcMaskEmpty
-		config.Dot = spelldata.DotConfig(row, periodic, spelldata.Label(fmt.Sprintf("%s %d", row.Name, itemID)))
-		config.Dot.SelfOnly = true
-		config.Dot.OnTick = func(sim *core.Simulation, _ *core.Unit, _ *core.Dot) {
+// The aura the spell keeps on its user, casting the damage spell its A_PERIODIC_TRIGGER_SPELL triggers
+// every period. A second cast restarts the ticks (EV-0308). The label carries the item, since two items may apply
+// the same spell.
+func periodicDamageSpell(character *core.Character, itemID int32, row *spelldata.Spell) core.SpellConfig {
+	periodic := row.FirstAura(dbcenums.A_PERIODIC_TRIGGER_SPELL)
+	damageConfig := spellDataProcDamageSpell(character, spelldata.MustFind(periodic.TriggerID), true)
+	damageConfig.VersusBonus = RegisterVersus(character, core.ActionID{ItemID: itemID}, proto.VersusEffectKind_VersusEffectKindDamage, row)
+	damage := character.RegisterSpell(damageConfig)
+
+	config := spelldata.SpellConfig(&character.Unit, row, castBy(false))
+	config.ProcMask = core.ProcMaskEmpty
+	config.Dot = spelldata.DotConfig(row, periodic, spelldata.Label(fmt.Sprintf("%s %d", row.Name, itemID)))
+	config.Dot.SelfOnly = true
+	// A tick finds no enemy once the user stands past the reach the use has.
+	config.Dot.OnTick = func(sim *core.Simulation, _ *core.Unit, dot *core.Dot) {
+		if dot.Spell.InRange() {
 			damage.Cast(sim, character.CurrentTarget)
 		}
-		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-			spell.SelfHot().Apply(sim)
-		}
-		return config
-	})
+	}
+	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+		spell.SelfHot().Apply(sim)
+	}
+	return config
 }
 
 // An on-use item whose spell heals the wearer, at once or over time, and with the heal restores the
