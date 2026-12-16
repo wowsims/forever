@@ -25,6 +25,7 @@ const meta = {
 			/>
 		),
 		items: <DropsItemsCardView list={dropsItemListFixture()} hidden={new Set()} onChoose={fn()} onShowHidden={fn()} onClear={fn()} />,
+		onMissingItemsNoteClose: fn(),
 	},
 	argTypes: { sources: { control: false }, items: { control: false } },
 } satisfies Meta<typeof DropsSetupView>;

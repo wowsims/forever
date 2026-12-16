@@ -538,7 +538,9 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - Drops keeps its metric in its settings blob (`bulk-drops.v1`, below).
     - `metricLabel` names the metric in the results. What each metric reads is under The ranking above.
 - **Drops** answers which drop from the selected sources beats the worn gear.
-    - The Setup pane (`DropsSetup`) holds the Sources card (`DropsSources`) and the Items card.
+    - The Setup pane (`DropsSetup`) holds the Sources card (`DropsSources`) and the Items card. Above both, a warning
+      (`drops-missing-items-note`) says an item with no known source is not listed. Closing it stores
+      `__forever_notice-drops-missing-items.v1`, one key for every spec, and it stays closed.
     - The run card holds `DropsRunCount`, the encounter picker and the Rank by picker, with no Top results field.
     - With power tools on, a cog beside the run button opens the Target ± field (`DropsTargetField`,
       `BulkSettingsView.runPrecision`). The cog is the shared `PrecisionCog` (`ui/features/components/PrecisionCog/`),

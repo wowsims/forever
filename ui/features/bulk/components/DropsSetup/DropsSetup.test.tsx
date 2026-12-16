@@ -129,6 +129,7 @@ const SPIRE_CHIP = `Blackrock Spire, ${SETUP}.sources_of selected=2 total=3`;
 const selectSpireButWyrmthalak = () =>
 	act(() => patchBulkState(player, { dropsSources: [...BRS_LEAVES.filter(leaf => leaf !== key(BLACKROCK_SPIRE, WYRMTHALAK)), WORLD_DROP] }, ['settings']));
 
+const missingItemsNote = () => within(screen.getByTestId('drops-missing-items-note')).findByTestId('sim-toast');
 const chooseButton = () => screen.getByRole('button', { name: `${SETUP}.choose_items` });
 const openDialog = () => fireEvent.click(chooseButton());
 const dialog = () => screen.getByTestId('drops-items-dialog');
@@ -186,6 +187,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.unstubAllGlobals();
+	window.localStorage.clear();
 });
 
 describe('DropsSetup', () => {
@@ -194,6 +196,26 @@ describe('DropsSetup', () => {
 		expect(screen.getByText(`${SETUP}.sources_empty`)).toBeTruthy();
 		expect(screen.getByText(`${SETUP}.empty`)).toBeTruthy();
 		expect(chooseButton().hasAttribute('disabled') || chooseButton().getAttribute('aria-disabled') === 'true').toBe(true);
+	});
+
+	it('opens on a warning ahead of the sources and the items, on items with no known source', async () => {
+		const note = await missingItemsNote();
+		expect(note.getAttribute('data-variant')).toBe('warning');
+		expect(within(note).getByTestId('sim-toast-title').textContent).toBe(`${SETUP}.missing_items_title`);
+		expect(within(note).getByTestId('sim-toast-body').textContent).toBe(`${SETUP}.missing_items_note`);
+		for (const column of [searchBox(), chooseButton()]) {
+			expect(note.compareDocumentPosition(column) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		}
+	});
+
+	it('closes the warning for good, so a later visit opens without it', async () => {
+		fireEvent.click(within(await missingItemsNote()).getByTestId('sim-toast-close'));
+		await waitFor(() => expect(screen.queryByTestId('drops-missing-items-note')).toBeNull());
+
+		cleanup();
+		mount();
+		expect(screen.queryByTestId('drops-missing-items-note')).toBeNull();
+		expect(chooseButton()).toBeTruthy();
 	});
 
 	it('selects the endgame dungeons from the quick pick, shows the fully selected Dungeons as one chip, and clears them', () => {

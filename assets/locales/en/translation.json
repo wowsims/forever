@@ -1479,7 +1479,9 @@
 				"all_of": "All {{name}}",
 				"select_all": "Select all",
 				"clear_selection": "Clear selection",
-				"no_match": "No item matched your search."
+				"no_match": "No item matched your search.",
+				"missing_items_title": "Items missing?",
+				"missing_items_note": "New items are discovered daily, so some items have no known source yet and are not shown here. We are doing our best to add them as quickly as possible."
 			},
 			"items": {
 				"tags": {

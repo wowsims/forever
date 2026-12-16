@@ -1,8 +1,12 @@
 import { useFiltersMenu } from '@features/gear/hooks/useFiltersMenu';
 import { Profession } from '@generated/proto/common';
+import i18n from '@i18n/config';
+import { LOCAL_STORAGE_PREFIX } from '@sim/constants/other';
 import { usePlayer } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { bulkState } from '@sim/settings/bulk_settings';
+import { useTypedLocalStorage } from '@ui-kit/hooks/useTypedLocalStorage';
+import { InlineToast } from '@ui-kit/Toast';
 import { type ReactNode, type RefObject, useMemo, useRef, useState } from 'react';
 
 import { useDropsSetup } from '../../context/DropsSetupContext';
@@ -17,15 +21,33 @@ import { DropsItemsDialogView } from '../DropsItemsDialog';
 import { DropsSourcesView } from '../DropsSources';
 import { DropsSourcesDialogView } from '../DropsSourcesDialog';
 
+const t = (key: string) => i18n.t(`bulk_tab.drops.setup.${key}`);
+
+const MISSING_ITEMS_NOTE_KEY = `${LOCAL_STORAGE_PREFIX}_notice-drops-missing-items.v1`;
+const parseSeen = (value: unknown): boolean | undefined => (value === true ? true : undefined);
+
 export interface DropsSetupViewProps {
 	sources: ReactNode;
 	items: ReactNode;
+	// Absent once the note is closed.
+	onMissingItemsNoteClose?: () => void;
 }
 
-export const DropsSetupView = ({ sources, items }: DropsSetupViewProps) => (
-	<div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:items-start">
-		<div className="grid content-start gap-4">{sources}</div>
-		<div className="grid content-start gap-4">{items}</div>
+export const DropsSetupView = ({ sources, items, onMissingItemsNoteClose }: DropsSetupViewProps) => (
+	<div className="grid gap-6">
+		{onMissingItemsNoteClose && (
+			<InlineToast
+				variant="warning"
+				testId="drops-missing-items-note"
+				title={t('missing_items_title')}
+				body={t('missing_items_note')}
+				onClose={onMissingItemsNoteClose}
+			/>
+		)}
+		<div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:items-start">
+			<div className="grid content-start gap-4">{sources}</div>
+			<div className="grid content-start gap-4">{items}</div>
+		</div>
 	</div>
 );
 
@@ -65,9 +87,11 @@ export const DropsSetup = () => {
 	);
 	const onNodeSelectedChange = (node: DropsSourceNode, selected: boolean) =>
 		setDropsSources(player, dropsSelectionAfter(bulkState(player).dropsSources, node, selected));
+	const [noteSeen, setNoteSeen] = useTypedLocalStorage<boolean>(MISSING_ITEMS_NOTE_KEY, parseSeen);
 
 	return (
 		<DropsSetupView
+			onMissingItemsNoteClose={noteSeen ? undefined : () => setNoteSeen(true)}
 			sources={
 				<>
 					<DropsSourcesView

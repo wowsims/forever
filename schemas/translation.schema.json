@@ -5259,6 +5259,12 @@
 								},
 								"no_match": {
 									"type": "string"
+								},
+								"missing_items_title": {
+									"type": "string"
+								},
+								"missing_items_note": {
+									"type": "string"
 								}
 							},
 							"additionalProperties": false,
@@ -5307,7 +5313,9 @@
 								"all",
 								"select_all",
 								"clear_selection",
-								"no_match"
+								"no_match",
+								"missing_items_title",
+								"missing_items_note"
 							]
 						},
 						"results": {
