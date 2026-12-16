@@ -118,6 +118,7 @@ export default defineSpec<Spec.SpecEnhancementShaman>({
 		gear: [Presets.DefaultGear],
 		// Preset builds that the user can quickly select.
 		builds: [Presets.DefaultBuild],
+		encounters: [Presets.Defaults.encounter!, Presets.OnyxiaEncounter],
 	},
 
 	autoRotation: (_: Player<Spec.SpecEnhancementShaman>): APLRotation => {

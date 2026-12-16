@@ -1,0 +1,165 @@
+package encounters
+
+import (
+	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/stats"
+)
+
+// The median kill the Onyxia plans' seconds are fractions of, and her lift-off and landing in it (EV-0309).
+const (
+	onyxiaKillSeconds = 713.0
+	onyxiaLiftOff     = 0.203
+	onyxiaLanding     = 0.649
+)
+
+func onyxiaFraction(seconds float64) float64 {
+	return seconds / onyxiaKillSeconds
+}
+
+func addOnyxiaDPSEncounters() {
+	// Her kill as melee DPS see it: she is out of reach from 20 s after lift-off until she lands (EV-0309).
+	melee := onyxiaDPSPlan()
+	melee.Downtimes = []*proto.PlanDowntime{{
+		Name:  "Air phase",
+		Start: &proto.PlanTime{At: onyxiaLiftOff + onyxiaFraction(20)},
+		End:   &proto.PlanTime{At: onyxiaLanding},
+	}}
+	core.AddPresetEncounter("Onyxia - Melee", []string{"Onyxia's Lair/Onyxia"}, melee)
+
+	// Her kill as ranged DPS see it: about a quarter of her air phase goes to the adds (EV-0309).
+	ranged := onyxiaDPSPlan()
+	ranged.Downtimes = []*proto.PlanDowntime{
+		{Name: "Whelps", Start: &proto.PlanTime{At: 0.237}, End: &proto.PlanTime{At: 0.300}},
+		{Name: "Lair Guards", Start: &proto.PlanTime{At: 0.350}, End: &proto.PlanTime{At: 0.400}},
+	}
+	core.AddPresetEncounter("Onyxia - Ranged", []string{"Onyxia's Lair/Onyxia"}, ranged)
+}
+
+func onyxiaWhelp() *proto.Target {
+	return &proto.Target{
+		Id:        11262,
+		Name:      "Onyxian Whelp",
+		Level:     57,
+		MobType:   proto.MobType_MobTypeDragonkin,
+		TankIndex: 1,
+		Stats: stats.Stats{
+			stats.Health: 34_399,
+			stats.Armor:  3402,
+		}.ToProtoArray(),
+	}
+}
+
+func onyxiaWhelps(count int) []*proto.Target {
+	whelps := make([]*proto.Target, count)
+	for i := range whelps {
+		whelps[i] = onyxiaWhelp()
+	}
+	return whelps
+}
+
+func onyxiaLairGuard() *proto.Target {
+	return &proto.Target{
+		Id:        267197,
+		Name:      "Onyxian Lair Guard",
+		Level:     61,
+		MobType:   proto.MobType_MobTypeUnknown,
+		TankIndex: 1,
+		Stats: stats.Stats{
+			stats.Health: 472_079,
+			stats.Armor:  3622,
+		}.ToProtoArray(),
+	}
+}
+
+func onyxiaAddWave(name string, adds []*proto.Target, spawn *proto.PlanTime, lifetimeSeconds float64, repeat *proto.PlanRepeat) *proto.AddWave {
+	return &proto.AddWave{
+		Name:                 name,
+		Adds:                 adds,
+		Spawn:                spawn,
+		Lifetime:             onyxiaFraction(lifetimeSeconds),
+		Repeat:               repeat,
+		ExecuteProportion_20: 0.2,
+		ExecuteProportion_35: 0.35,
+		KillShare:            0.2,
+	}
+}
+
+func onyxiaFireHit(name string, at float64, minDamage, maxDamage float64, repeat *proto.PlanRepeat) *proto.PlanBossAbility {
+	return &proto.PlanBossAbility{
+		Name:       name,
+		Kind:       proto.PlanBossAbility_AreaHit,
+		Start:      &proto.PlanTime{At: at},
+		Repeat:     repeat,
+		School:     proto.SpellSchool_SpellSchoolFire,
+		MinDamage:  minDamage,
+		MaxDamage:  maxDamage,
+		Resistible: true,
+	}
+}
+
+func onyxiaWhelpSwings(start, end, tickSeconds float64) *proto.PlanBossAbility {
+	return &proto.PlanBossAbility{
+		Name:         "Whelp swings",
+		Kind:         proto.PlanBossAbility_Pulse,
+		Start:        &proto.PlanTime{At: start},
+		End:          &proto.PlanTime{At: end},
+		School:       proto.SpellSchool_SpellSchoolPhysical,
+		MinDamage:    428,
+		MaxDamage:    645,
+		TickInterval: tickSeconds,
+		Resistible:   true,
+	}
+}
+
+func onyxiaMove(name string, at, yards, everySeconds float64, count int32) *proto.PlanMove {
+	move := &proto.PlanMove{Name: name, At: &proto.PlanTime{At: at}, Yards: yards}
+	if everySeconds > 0 {
+		move.Repeat = &proto.PlanRepeat{Interval: onyxiaFraction(everySeconds), Count: count}
+	}
+	return move
+}
+
+func onyxiaDPSPlan() *proto.EncounterPlan {
+	deepBreath := onyxiaFireHit("Deep Breath", 0.422, 6698, 6698, nil)
+	deepBreath.Avoidable = true
+
+	return &proto.EncounterPlan{
+		BossHealth: []*proto.HealthKeyframe{
+			{At: 0.210, HealthPercent: 65},
+			{At: 0.627, HealthPercent: 40},
+			{At: 0.700, HealthPercent: 35},
+			{At: 0.836, HealthPercent: 20},
+		},
+		AddWaves: []*proto.AddWave{
+			onyxiaAddWave("Whelps", onyxiaWhelps(12), &proto.PlanTime{At: onyxiaLiftOff + onyxiaFraction(23.8), Jitter: onyxiaFraction(7.4)}, 55.5, nil),
+			onyxiaAddWave("Lair Guards", []*proto.Target{onyxiaLairGuard(), onyxiaLairGuard()}, &proto.PlanTime{At: onyxiaLiftOff + onyxiaFraction(35.5)}, 111.7, nil),
+			onyxiaAddWave("Whelp trickle", onyxiaWhelps(1), &proto.PlanTime{At: 0.350}, 46.9,
+				&proto.PlanRepeat{Interval: onyxiaFraction(11.5), Count: 18}),
+			onyxiaAddWave("Phase 3 whelps", onyxiaWhelps(1), &proto.PlanTime{At: 0.666}, 51.6,
+				&proto.PlanRepeat{Interval: onyxiaFraction(17.6), Count: 13}),
+		},
+		BossAbilities: []*proto.PlanBossAbility{
+			onyxiaFireHit("Fireball", 0.257, 3182, 3517, &proto.PlanRepeat{Interval: onyxiaFraction(60.8), Count: 4}),
+			deepBreath,
+			onyxiaFireHit("Lava Eruption", 0.700, 3780, 3780, &proto.PlanRepeat{Interval: onyxiaFraction(170)}),
+			onyxiaWhelpSwings(onyxiaLiftOff+onyxiaFraction(20), onyxiaLanding, 20.5),
+			onyxiaWhelpSwings(onyxiaLanding, 1, 31),
+		},
+		Moves: []*proto.PlanMove{
+			onyxiaMove("Phase 1 steps", 0, 7.4, 24, 5),
+			onyxiaMove("Lift-off", onyxiaLiftOff, 38, 0, 0),
+			onyxiaMove("Phase 2 steps", 0.210, 7.7, 9.4, 32),
+			// Players start running when her 5 s cast begins, so a hardcast in progress ends before the breath lands.
+			onyxiaMove("Deep Breath", 0.422-onyxiaFraction(5), 20, 0, 0),
+			onyxiaMove("Landing", onyxiaLanding, 40, 0, 0),
+			onyxiaMove("Phase 3 steps", 0.660, 7.4, 17.1, 13),
+			{
+				Name:    "Bellowing Roar",
+				At:      &proto.PlanTime{At: onyxiaLanding + onyxiaFraction(36.4)},
+				Seconds: 3,
+				Repeat:  &proto.PlanRepeat{Interval: onyxiaFraction(36.4)},
+			},
+		},
+	}
+}

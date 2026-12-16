@@ -135,6 +135,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 		gear: [Presets.DefaultGearPreset, Presets.P1UnsealedWrathGearPreset, Presets.HolyShockGearPreset],
 		settings: [Presets.DefaultSettings, Presets.HolyShockSettings],
 		builds: [Presets.DefaultBuild, Presets.HolyShockBuild],
+		encounters: [Presets.Defaults.encounter!, Presets.OnyxiaEncounter],
 	},
 
 	autoRotation: aplFor,

@@ -17,6 +17,7 @@ func init() {
 	addMovementEncounter()
 	addDynamicAddsEncounter()
 	addOnyxia()
+	addOnyxiaDPSEncounters()
 }
 
 func fractionOfFight(seconds float64) float64 {
