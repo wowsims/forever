@@ -19,8 +19,8 @@ type SchoolPiercing struct {
 // A temporary enchant consumable. Its stats, speed percents and flat weapon damage are core's, on the
 // item carrying the enchant. The equip spells named are the enchant's that grant no stat of the
 // enchant's own: their auras are parsed onto an aura per hand, since each weapon carries its own copy
-// of the equip aura, and one that procs is a listener of its own. The piercing is a stat slot of the
-// enchant that has no place in the stat array.
+// of the equip aura, and each copy reaches the attacks of both hands (EV-0310). One that procs is a
+// listener of its own. The piercing is a stat slot of the enchant that has no place in the stat array.
 func NewSpellDataTemporaryEnchant(itemID int32, piercing SchoolPiercing, equipSpellIDs ...int32) {
 	core.NewSpellDataConsumableEffect(itemID, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -106,9 +106,8 @@ func registerTemporaryEnchantHand(character *core.Character, consumable core.Con
 	if piercing.Amount != 0 {
 		aura.AttachAdditivePseudoStatBuff(&character.PseudoStats.SchoolSpellPiercing[piercing.School], piercing.Amount)
 	}
-	hand := character.GetProcMaskForWeaponSlot(slot)
 	for _, row := range equipSpells {
-		spelldata.ParseEffects(character, aura, row, spelldata.OnHand(hand), spelldata.Count(1))
+		spelldata.ParseEffects(character, aura, row, spelldata.Count(1))
 	}
 
 	if equipped {

@@ -164,8 +164,8 @@ generator names them after the item. Core puts the enchant on each hand whose we
 carries its own equip aura, so an equip spell that marks no aura unique counts once per such hand. A wizard oil's
 equip spell is already the enchant's spell damage, and is not named. Elemental Sharpening Stone 18262's enchant
 2506 names 22755, 2% crit (`A_MOD_WEAPON_CRIT_PERCENT`) on the melee weapons its mask 42483 names. The
-generated entry parses it once per stoned hand with `spelldata.OnHand`, so the crit reaches only the attacks of
-the hand carrying the stone. `consumables_gift_of_arthas.go` registers Gift of Arthas 9088.
+generated entry parses it once per stoned hand, and each copy reaches the melee attacks of both hands, two stones
+adding 4% (EV-0310). `consumables_gift_of_arthas.go` registers Gift of Arthas 9088.
 `consumables_juju_flurry.go` registers Juju Flurry 12450. Its 16322 applies `A_MOD_ATTACKSPEED`, the aura of Seal of
 the Crusader, which the stat builder would read as plain attack speed. By hand it speeds the melee swings up and lowers
 the weapon damage of swings and strikes by the same factor (`AttachMultiplyWeaponSpeed`).
