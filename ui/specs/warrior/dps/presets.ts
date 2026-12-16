@@ -153,8 +153,7 @@ export const PreBiSFury2HGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSFury
 export const Fury2HTalents = PresetUtils.makePresetTalents('Fury 2H', SavedTalents.create({ talentsString: '30303213032-050500350122110231' }));
 
 // The best gear from Hyjal Summit, the Barrow Deeps and Onyxia on top of each Pre-BiS set, ranked by the bulk sim with
-// each spec's preset talents and rotation against the default Raid Target over a three minute fight. Fury wears three
-// pieces of the Spirit of Eskhandar. Its fourth bonus is not modelled, so Eskhandar's Right Claw ranks below Deathbringer.
+// each spec's preset talents and rotation against the default Raid Target over a three minute fight.
 export const BiSFuryGear = PresetUtils.makePresetGear('BiS', BiSFuryGearJson, FURY_PRESET_OPTIONS);
 export const BiSFury2HGear = PresetUtils.makePresetGear('BiS', BiSFury2HGearJson, FURY_2H_PRESET_OPTIONS);
 export const BiSArmsGear = PresetUtils.makePresetGear('BiS', BiSArmsGearJson, ARMS_PRESET_OPTIONS);
@@ -244,11 +243,11 @@ export const ArmsConsumables = ConsumesSpec.create({
 	ohImbueId: 0,
 });
 
-// The Fury BiS set's main hand, Deathbringer, is an axe and its off hand, Eskhandar's Left Claw, a fist weapon.
+// The Elemental Sharpening Stone fits any weapon type.
 export const BiSFuryConsumables = ConsumesSpec.create({
 	...DefaultConsumables,
-	mhImbueId: Consumables.DenseSharpeningStone.id,
-	ohImbueId: Consumables.DenseWeightstone.id,
+	mhImbueId: Consumables.ElementalSharpeningStone.id,
+	ohImbueId: Consumables.ElementalSharpeningStone.id,
 });
 
 export const OtherDefaults = {
