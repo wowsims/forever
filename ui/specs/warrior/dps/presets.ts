@@ -334,5 +334,5 @@ export const BiSArmsBuild = PresetUtils.makePresetBuild('BiS', {
 	talents: ArmsTalents,
 	rotation: SIMPLE_ARMS_DEFAULT_ROTATION,
 	epWeights: PreBiSArmsEpWeights,
-	settings: { name: 'BiS - Arms', consumables: ArmsConsumables },
+	settings: { name: 'BiS - Arms', consumables: BiS2HConsumables },
 });
