@@ -965,6 +965,56 @@ func TestOverpowerAndRevengeWindowsOpenOnAvoidedMeleeHits(t *testing.T) {
 	}
 }
 
+// A normal hit's Enrage leaves a crit Enrage with 3 s or more left alone and replaces one with less, for its full duration.
+func TestNormalEnrageWaitsForACritEnragesLastThreeSeconds(t *testing.T) {
+	sim, war, target := newWindowSim(t)
+	if war.EnrageAura == nil {
+		t.Fatal("the warrior has no Enrage")
+	}
+
+	const hitsThatSurelyProc = 200
+	physical := &war.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical]
+	plain := *physical
+	swing := &core.Spell{ProcMask: core.ProcMaskMeleeMHAuto, SpellSchool: core.SpellSchoolPhysical, Unit: target}
+	takeHits := func(outcome core.HitOutcome, hits int) float64 {
+		for range hits {
+			war.OnSpellHitTaken(sim, swing, &core.SpellResult{Target: &war.Unit, Outcome: outcome, Damage: 100})
+		}
+		stepPastBatch(t, sim)
+		return *physical / plain
+	}
+
+	crit := takeHits(core.OutcomeCrit, 1)
+	if !war.EnrageAura.IsActive() || crit <= 1 {
+		t.Fatalf("a crit taken gives Enrage: %v, at x%0.3f physical damage; want Enrage with a bonus", war.EnrageAura.IsActive(), crit)
+	}
+	firstEnd := war.EnrageAura.ExpiresAt()
+	if takeHits(core.OutcomeCrit, 1); war.EnrageAura.ExpiresAt() <= firstEnd {
+		t.Fatalf("a crit on a crit Enrage leaves its end at %v, want a full duration past %v", war.EnrageAura.ExpiresAt(), firstEnd)
+	}
+	expires := war.EnrageAura.ExpiresAt()
+
+	// The hits' Enrage arrives one batch window after them, with exactly 3 s of the crit Enrage left.
+	threeLeft := expires - 3*time.Second - core.SpellBatchWindow
+	sim.AddPendingAction(&core.PendingAction{NextActionAt: threeLeft, OnAction: func(*core.Simulation) {}})
+	for sim.CurrentTime < threeLeft {
+		sim.Step()
+	}
+	if got := takeHits(core.OutcomeHit, hitsThatSurelyProc); math.Abs(got-crit) > 1e-9 {
+		t.Errorf("normal hits on a crit Enrage with 3 s left leave x%0.3f physical damage, want the crit Enrage's x%0.3f", got, crit)
+	}
+	if got := war.EnrageAura.ExpiresAt(); got != expires {
+		t.Errorf("normal hits on a crit Enrage with 3 s left move its end to %v, want %v as before", got, expires)
+	}
+
+	if got := takeHits(core.OutcomeHit, hitsThatSurelyProc); got <= 1 || got >= crit-1e-9 {
+		t.Errorf("normal hits on a crit Enrage with under 3 s left leave x%0.3f physical damage, want the normal Enrage's, between x1 and x%0.3f", got, crit)
+	}
+	if got := war.EnrageAura.ExpiresAt(); got <= expires {
+		t.Errorf("the normal Enrage that replaced the crit Enrage ends at %v, want a full duration past %v", got, expires)
+	}
+}
+
 // Furious Precision 3/3 gives the off-hand axe's attacks 10% hit and the main hand's none.
 // Cruelty 5/5 gives each axe 5% crit, and a two-handed axe also takes Weaponmaster's 5%.
 func TestTalentsReachTheirWeapons(t *testing.T) {
