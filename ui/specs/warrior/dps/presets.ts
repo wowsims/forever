@@ -12,6 +12,9 @@ import * as WarriorPresets from '../shared/presets';
 import DefaultArmsApl from './apls/arms.apl.json';
 import DefaultFuryApl from './apls/fury.apl.json';
 import DefaultFury2HApl from './apls/fury_2h.apl.json';
+import BiSArmsGearJson from './gear_sets/bis_arms.gear.json';
+import BiSFuryGearJson from './gear_sets/bis_fury.gear.json';
+import BiSFury2HGearJson from './gear_sets/bis_fury_2h.gear.json';
 import PreBiSArmsGearJson from './gear_sets/prebis_arms.gear.json';
 import PreBiSFuryGearJson from './gear_sets/prebis_fury.gear.json';
 import PreBiSFury2HGearJson from './gear_sets/prebis_fury_2h.gear.json';
@@ -149,6 +152,13 @@ export const PreBiSFury2HGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSFury
 // Enrage point in place of Dual Wield Specialization and Furious Precision.
 export const Fury2HTalents = PresetUtils.makePresetTalents('Fury 2H', SavedTalents.create({ talentsString: '30303213032-050500350122110231' }));
 
+// The best gear from Hyjal Summit, the Barrow Deeps and Onyxia on top of each Pre-BiS set, ranked by the bulk sim with
+// each spec's preset talents and rotation against the default Raid Target over a three minute fight. Fury wears three
+// pieces of the Spirit of Eskhandar. Its fourth bonus is not modelled, so Eskhandar's Right Claw ranks below Deathbringer.
+export const BiSFuryGear = PresetUtils.makePresetGear('BiS', BiSFuryGearJson, FURY_PRESET_OPTIONS);
+export const BiSFury2HGear = PresetUtils.makePresetGear('BiS', BiSFury2HGearJson, FURY_2H_PRESET_OPTIONS);
+export const BiSArmsGear = PresetUtils.makePresetGear('BiS', BiSArmsGearJson, ARMS_PRESET_OPTIONS);
+
 // Measured on the Pre-BiS Fury 2H gear and talents. The gear sits at the 8% hit cap. Hit is its value below it.
 export const PreBiSFury2HEpWeights = PresetUtils.makePresetEpWeights(
 	'Pre-BiS - Fury 2H',
@@ -234,6 +244,13 @@ export const ArmsConsumables = ConsumesSpec.create({
 	ohImbueId: 0,
 });
 
+// The Fury BiS set's main hand, Deathbringer, is an axe and its off hand, Eskhandar's Left Claw, a fist weapon.
+export const BiSFuryConsumables = ConsumesSpec.create({
+	...DefaultConsumables,
+	mhImbueId: Consumables.DenseSharpeningStone.id,
+	ohImbueId: Consumables.DenseWeightstone.id,
+});
+
 export const OtherDefaults = {
 	race: Race.RaceOrc,
 	profession1: Profession.Engineering,
@@ -286,4 +303,31 @@ export const PreBiSArmsBuild = PresetUtils.makePresetBuild('Pre-BiS', {
 	rotation: SIMPLE_ARMS_DEFAULT_ROTATION,
 	epWeights: PreBiSArmsEpWeights,
 	settings: { name: 'Pre-BiS - Arms', consumables: ArmsConsumables },
+});
+
+export const BiSFuryBuild = PresetUtils.makePresetBuild('BiS', {
+	group: 'Fury',
+	gear: BiSFuryGear,
+	talents: FuryTalents,
+	rotation: SIMPLE_DEFAULT_ROTATION,
+	epWeights: PreBiSFuryEpWeights,
+	settings: { name: 'BiS - Fury', consumables: BiSFuryConsumables },
+});
+
+export const BiSFury2HBuild = PresetUtils.makePresetBuild('BiS', {
+	group: 'Fury 2H',
+	gear: BiSFury2HGear,
+	talents: Fury2HTalents,
+	rotation: SIMPLE_DEFAULT_ROTATION,
+	epWeights: PreBiSFury2HEpWeights,
+	settings: { name: 'BiS - Fury 2H', consumables: ArmsConsumables },
+});
+
+export const BiSArmsBuild = PresetUtils.makePresetBuild('BiS', {
+	group: 'Arms',
+	gear: BiSArmsGear,
+	talents: ArmsTalents,
+	rotation: SIMPLE_ARMS_DEFAULT_ROTATION,
+	epWeights: PreBiSArmsEpWeights,
+	settings: { name: 'BiS - Arms', consumables: ArmsConsumables },
 });

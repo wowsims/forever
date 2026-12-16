@@ -123,9 +123,16 @@ export default defineSpec<Spec.SpecDpsWarrior>({
 		// Preset rotations that the user can quickly select.
 		rotations: [Presets.SIMPLE_DEFAULT_ROTATION, Presets.FURY_DEFAULT_ROTATION, Presets.FURY_2H_ROTATION, Presets.ARMS_DEFAULT_ROTATION],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.PreBiSFuryGear, Presets.PreBiSFury2HGear, Presets.PreBiSArmsGear],
+		gear: [Presets.PreBiSFuryGear, Presets.PreBiSFury2HGear, Presets.PreBiSArmsGear, Presets.BiSFuryGear, Presets.BiSFury2HGear, Presets.BiSArmsGear],
 		settings: [Presets.DefaultSettings],
-		builds: [Presets.PreBiSFuryBuild, Presets.PreBiSFury2HBuild, Presets.PreBiSArmsBuild],
+		builds: [
+			Presets.PreBiSFuryBuild,
+			Presets.PreBiSFury2HBuild,
+			Presets.PreBiSArmsBuild,
+			Presets.BiSFuryBuild,
+			Presets.BiSFury2HBuild,
+			Presets.BiSArmsBuild,
+		],
 	},
 
 	autoRotation: (player: Player<Spec.SpecDpsWarrior>): APLRotation => {
