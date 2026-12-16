@@ -149,8 +149,7 @@ jobs:
             # GitHub's generated notes list each pull request merged since the previous tag with its author. GoReleaser's
             # github-native changelog asks for them without the commit, and GitHub reads a tag it does not have yet at
             # the default branch's tip, so this step asks with the commit. The call needs contents write.
-            # A download table goes above them: the Assets box lists the archives by file name only, and the self-updater
-            # finds its archive by name, so the names stay.
+            # A download table goes above them, since the Assets box lists the archives by file name only.
             - name: Write the release notes
               env:
                   GH_TOKEN: ${{ steps.release-token.outputs.token }}
@@ -169,9 +168,9 @@ jobs:
                   {
                     echo '## Download'
                     echo
-                    echo 'Most people want the **Sim**: unzip it and open the file inside, and the sim opens in your browser. It updates itself when it starts. The **command-line sim** (`wowsimcli`) runs sims from a terminal or a script and has no interface.'
+                    echo 'Most people want the **Sim**. Unzip it and open the file inside, and the sim opens in your browser. It updates itself when it starts. The **command-line sim** (`wowsimcli`) runs sims from a terminal or a script and opens no browser page.'
                     echo
-                    echo 'Not sure which one? On Windows and Linux take x64. On a Mac take Apple Silicon (M1 or newer), or Intel for an older Mac.'
+                    echo 'Not sure which download? On Windows and Linux take x64. On a Mac take Apple Silicon (M1 or newer), or Intel for an older Mac.'
                     echo
                     echo '| | Windows | macOS | Linux |'
                     echo '| --- | --- | --- | --- |'
