@@ -1520,6 +1520,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 1018.6179
+  tps: 892.82652
+  dtps: 2.70706
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-LieutenantCommander'sEarthshaker"
  value: {
   dps: 813.10883
@@ -1669,6 +1677,14 @@ dps_results: {
   dps: 957.60335
   tps: 839.98327
   dtps: 2.755
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-Matron'sCall-278551"
+ value: {
+  dps: 999.90571
+  tps: 877.18823
+  dtps: 2.58021
  }
 }
 dps_results: {

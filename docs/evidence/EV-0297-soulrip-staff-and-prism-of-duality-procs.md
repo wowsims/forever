@@ -65,7 +65,8 @@ the instant Arcane 1308132 for Prism of Duality.
 The sweep analyzer reads 2.095 a minute [2.02, 2.18] on 39 players, which rounds to 2.1. This file's count reads
 1.913 [1.81, 2.03] on 1,103 procs, 21,920 rolls, 18,334 runs and 27 wearers, and 1.96 [1.83, 2.11] on its 15,786
 runs of one landing (812 procs). Observed: the two counts differ by 9%, and the proc travels, so no count has a short
-window around every roll.
+window around every roll. §Cast-time check reads 2.231 [2.062, 2.536] on 50 players. Its interval holds the rate and
+overlaps the sweep analyzer's, and it lies above this file's count.
 
 | Model                         | Fit                | Log-likelihood |
 | ----------------------------- | ------------------ | -------------: |
@@ -132,7 +133,8 @@ Runs of one landing, by ability, for those with 200 or more:
 The sweep analyzer reads 2.825 a minute [2.74, 2.93] on 22 players, on the boundary of 2.8 and 2.85 and rounded down.
 This file's count reads 2.666 [2.51, 2.85] on 1,389 procs, 19,067 rolls, 14,880 runs and 25 wearers, and 2.72
 [2.50, 2.93] on its 11,771 runs of one landing (865 procs). Observed: the two counts differ by 6%, and the Nature
-travels.
+travels. §Cast-time check reads 2.850 [2.468, 3.133] on 34 players, and its interval holds the rate and overlaps both
+counts.
 
 | Model                         | Fit                | Log-likelihood |
 | ----------------------------- | ------------------ | -------------: |
@@ -262,3 +264,89 @@ NYRTznjhXg1trxyG/65-78, 9czTW6Ytq34M8hVn/1-45, jrYPx8NTDGbRw7tk/1-5, 1PXtg8Qf4wn
 ngKmDvyAXC3k6raT/1-70, wWQrVADzpd3n4Y1B/1-28, 3J1cfDwXVr82Lbph/22-35, mgT7VjYhkG3CRzpy/11-20,36-54,
 Xf9PdYmNTK4n12Aq/1-72, fvAmwXa1VFpdC8z7/30,32,41,43,47,49-50,53,55, CpZ3Vhw6mYGfgNJF/28-54, KwP96yGVrnZxtTjR/25-57,
 RWcf2yAgm6K1d9Vr/1-5, 4bPtaG21VAXwY8CF/8-23
+
+## Cast-time check
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, raid zones 3001 to 3006 and zone 3000), every wearer whose stream
+  the log store held on 2026-12-16: 91 reports for Soulrip Staff and 76 for Prism of Duality, listed below
+- Game build: 1.60.1.71346, which every region listed from 2026-12-09 00:58 UTC, and 1.60.1.71427, which they listed
+  from 2026-12-14 18:41 UTC. The reports are other players', so the hotfix each player ran is not recorded. The window
+  spans the 16 December class tuning (push 115073), and this check does not split it
+- Date: 2026-12-09 to 2026-12-16
+- Pull request: #1641
+
+This check is a third count, and it shares no code with the two above. `castppm.py` in
+`requests/forever-raid-ppm-rounds-1216` in the log parser's folder runs it.
+
+1. Take only the fights whose CombatantInfo lists the item.
+2. Count as a roll each direct landing on an enemy by a single-target spell the wearer cast. Its cast logs within
+   3.5 s before it. Leave out ticks, misses, resists and immunes, channels and area spells, melee swings and wand
+   Shoot.
+3. Price each roll on the median time from its ability's begincast to its cast for that wearer, at least 1.5 s.
+4. Count a proc when it lands on a roll's target 0 to 1.3 s after the roll. Both items' procs are missiles.
+5. Divide the procs by the summed prices over 60. Take the interval from 2,000 draws that resample the players.
+
+| Item             | Players | Procs |  Rolls | Procs per minute [95%] |
+| ---------------- | ------: | ----: | -----: | ---------------------- |
+| Soulrip Staff    |      50 | 1,684 | 25,818 | 2.231 [2.062, 2.536]   |
+| Prism of Duality |      34 | 2,930 | 35,597 | 2.850 [2.468, 3.133]   |
+
+- Soulrip Staff: the check's interval holds the rate, 2.1.
+- Prism of Duality: the check's interval holds the rate, 2.8.
+
+Soulrip Staff: 1KjQFypMtVJa7Dr6; 21qWgNwHvLXFrPCh; 36YcTDpMjQrvbBy4; 3G9H4JZPyvbX8gn6; 3W6TRVA8CGx1t72J; 49yBR6QDbnK1YZXv;
+4G1K67gnJyHLD8qv; 4TKLgJy39WGhXcbf; 8J2KdwpHG47CFWD9; 8NcWbxGKvBJt4LAz; 8pm3r6JYHycwV1gN; 9BTVLpNn6c7PAgxz;
+ADYjxJdPRnk6c7ap; ApwD2XNCzvW8VG3J; Atc6G8kh1YCyTmR9; B2P4yhWTVQKfx7ZX; BQj34NC1kcqPFMbK; BZmKvpaqyNw1T4Xt;
+BbWn83rKTM4qkXvg; CRGyQPZv92hVd7fM; CzRwFWtpBdcjkyq3; DcJrHZ9MX6aCAYVb; Dt38dvrRCxb6y1gn; Dw61nxKFPkhpQbBH;
+FKxkC6WwDAbjmqXc; FNdZQVBG9DJKaAzt; FQgtf8jTA6HcaNW4; FhgHZC9GyWKLA1P4; HbtjXZJnMgGmC2a1; JAyMagdVT8FDvm6f;
+JQY4DZrCqTGH16Rf; KNDpYcgftFv6Aj7w; L2rJnBVR6ag1tA9b; MAxtbPRgJB6YHV1v; NBtw86cVTyCJdzqj; PKJGandD4ZzxgF6L;
+PWdB3X1LAKyFzZGm; PhBHXjvd4pbL9GDC; QDfFLVXN9ca1nbJ6; QpqHh3BCMAk7Jfw8; R7Q2pJAhKkf6WNdC; RJzQWtFX8yCr6vTG;
+Rd2qY49gc1JAPBVk; RgVhXwxNtbrnWG2Z; RpWZHGJDcNB2Yv8h; RtfY93Jq4k6pA7PF; T4j2CBWV7HPfcaxX; TNBW7P9nvQJYK8Xm;
+Tj31JDBmngRNGXYb; TkdKvcHrXFfBD3zy; VRJHqCBTLtwZxb8g; Vz9AMgKkaYThdG7W; WD9bjNrGZd6Rxv7w; WPkDdcMTJbRhBgZj;
+XFtmwfV98kGvJC3q; XWY7c3jkDLCnvrRJ; Yk9PjT6DgnMaLhJy; Z19C2pcWHyTKYhMx; ZW3Bp7C8VTvDqxkh; c2q89YkdaV6CZKDy;
+cCk3XhjyHf78PZBx; cQm6bX2g7TwxCy1K; da6BkXHnycGQfFJx; gpG7nvhfyV1NRZKk; h7FdYyQgx9b1WamH; hLak2mjrxFGp78Vv;
+hZD97tJ83mXfYpgT; jZJH9FnW62hCpcXz; p1kJh7dTMVgFrxyw; pBcyj7kFhVgf31rQ; pDg6Hfw8LrVNTaZ2; ptw9gVNmjxhzPyvY;
+q1xYJwfArmWz4DLH; qF2r6Ldva9ZxNKjW; qcfZkdyQ9KzbvgpY; rkBT6mWpnJRMgZt7; tHTvfL2aBY1d4CKM; tgacL1RnmzXjCNGd;
+tmNJkQP941Kwhz3W; v9ch3DB4y7QxXWbF; v9dPbG7rnYqVLK84; vAga6VZ49mkr7X3n; vPq8fzBb2D4Vcgjp; vXbjQqrKN28thPad;
+vxqD7bYwMXhNHnpF; wJgRBD4Ptv28YHx6; xNMZAmKJLfBVQgW8; xfyQbq3GR2j6zJMF; zQjZMW4Jd7rDfv1p; zVwXTNBJZv1f2AHW;
+zxVL2q198vBdnYy6.
+
+Prism of Duality: 2ZAKmThfRkb1aBCd; 2yWxTHjXm9JPY4NL; 3hXa6K2WRYdPmA9t; 43BaKRM2gZJ8cTwp; 61xbmMvza2rFy8wK; 8BLJTG2hw1vkYDZq;
+8cn9WtBjxPJdywaz; 92xM1m64vJfZrnyW; 9RdypbBkzFPvQJK4; 9mQr1d7kc3pNghjR; 9qCFAZcyPRaMLzpr; A1gMR6QP9XFrJGvY;
+AYJGDj9M3Xyr4fHb; BGkZh43d2W8KJbCP; BVtAkLNYDZwQCc48; CAKtWMDcmq72HVaj; DaH2vZt3FbLJKWBn; FZdpGM8VAnaLfqHD;
+Fhkwxgnp4BdRPGKC; GJXjR3ZdfLyMcVCx; HNfZ4cMW8B9YdGLP; JkxRa7yTcb62N4PX; KYkpGdmtFAjcTyWn; Kw9JaMfc6PWhr3Bk;
+Ngqw7TmKz6AYVkXW; NhbrkJc87RLFXVDt; P4Qntwcyzk2X9fmg; PYwCLMcq8TgJr1D6; QV1f6NAky8KMX9ZG; QtBCqYXHGpcrwD1d;
+QzqDT917tKZnpFBN; RmfT2DcY8tJXnC1Q; RqxWQK4F7nYwVhXM; T6cV2d8xXGMrWBCQ; TXGHCavbMBmqrZgD; VP3vWwkTMYGdKCay;
+VyFt4anPAZ6QxcBG; WMBGCcr8P9417QNg; WTLhx4GdwCFzctNj; XLfZQNMjTqdWG1ka; YLAzxMaP1nC2TvjH; YQMd79ZbDxvNprR4;
+YW4ayTjqCR1rAGvH; YmrDkTGQ7hz9NbyP; aCrnF2NjyQp1mvcH; b8MAP4q9KDg1VXJj; bNABhTc7Pp16xg2C; bjFcBLW2wgXDyxHP;
+dZkLybTCA7zgtKfj; dhGTZLx48r9cpjzt; drCBXDzZG6R8bftc; g6RjzfaKGxdYwW3F; gm3GzAvVJRLtc4fk; gmw7RDh2LjPJZ1r8;
+hZtYdQWy1D6k7w4L; hmAPHV2NCDZ7brMg; j3G8PXqCbadK1Vgk; j3PLYkmXTH6yfhz1; jRktz1m4JTPwC2Fb; nPbJ2GVvQg1rZHaM;
+nmAC18YKMkxDQFrz; nwQPhHtv4Z8gVxaF; pQbjyd68Hcm4aBA9; pZaVBAb4jd912kJm; qarmR9JQhXdHfCTt; qckp28KxvbjN3FRr;
+qmPRATDGgN7V4jL1; v7H9B4WfPDTw2zKA; v7b6jwn8yzJkAg9C; vHFX4Mn2pdx3V1kr; wHYAqjPdXzgG86hW; xgMKtPbBYCAw7QZj;
+y4tD3jdRbpGMxQvc; yDbzTN9r4jhfZMp7; yRF4hAgXaKWZbx9B; zxdDTWtCfApkKPnJ.
+
+## Cast-time floor
+
+`castfloor.py` in the same folder takes the rolls and procs of §Cast-time check and finds the shortest cast time a roll
+is priced on.
+
+1. Price each roll at R times the larger of its cast time and the floor, over 60. Take the cast time from the game
+   files, and in a second run from the wearer's logged median.
+2. Give a proc to the last roll on its target 0 to 1.3 s before it.
+3. Fit R by maximum likelihood for each floor.
+
+|  Floor | Soulrip Staff, game files | Prism of Duality, game files | Soulrip Staff, logged | Prism of Duality, logged |
+| -----: | ------------------------- | ---------------------------- | --------------------- | ------------------------ |
+|  1.0 s | 1.82, -6400.8             | 2.29, -10372.7               | 2.41, -6295.5         | 3.10, -10138.7           |
+|  1.5 s | 1.74, -6325.8             | 2.15, -10199.7               | 2.22, -6212.9         | 2.81, -9997.2            |
+| 1.75 s | 1.64, -6291.4             | 2.02, -10140.1               | 2.01, -6203.7         | 2.53, -9985.0            |
+|  2.0 s | 1.55, -6269.9             | 1.91, -10103.5               | 1.83, -6203.6         | 2.30, -9988.6            |
+
+Each cell gives the fitted procs per minute and the log-likelihood. Soulrip Staff holds 1,683 procs on 25,818 rolls,
+Prism of Duality 2,892 on 35,597.
+
+- Floor: a floor of 1.5 s fits far better than 1 s on harmful spells, on either cast time.
+- Longer floors: 1.75 and 2 s fit slightly better only because the rolls with a 6 s cast in the game files proc far
+  below any cast-time rate. Soulrip Staff procs on 40 of 1,039 (3.8%) where 15.5% is expected, and Prism of Duality on
+  162 of 2,139 (7.6%) where 19.1% is expected.
+- Moonshadow Stave and Kindling Stave: 79 and 54 procs, too few to tell the floors apart.

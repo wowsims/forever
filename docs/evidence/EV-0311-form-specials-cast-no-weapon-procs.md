@@ -1,4 +1,4 @@
-# EV-0307: Specials in Cat and Bear Form cast no weapon procs
+# EV-0311: Specials in Cat and Bear Form cast no weapon procs
 
 - Claim: If a druid is in Cat, Bear or Dire Bear Form, specials and Windfury Totem hits cast no weapon chance-on-hit
   effect or combat enchant, while Enchant Weapon - Recovery still fires off avoided specials.

@@ -1189,6 +1189,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 907.6142
+  tps: 671.15309
+  dtps: 5.4326
+  hps: 107.45156
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-LieutenantCommander'sInvestiture"
  value: {
   dps: 804.82028
@@ -1339,6 +1348,15 @@ dps_results: {
   tps: 606.09704
   dtps: 5.64887
   hps: 98.02198
+ }
+}
+dps_results: {
+ key: "TestShadowPriest-AllItems-Matron'sCall-278551"
+ value: {
+  dps: 855.1457
+  tps: 630.76405
+  dtps: 5.20156
+  hps: 101.42734
  }
 }
 dps_results: {

@@ -89,7 +89,7 @@ type ProcTrigger struct {
 // spell requires a shield (SpellEquippedItems), which strikes with the shield, and one whose DefenseType
 // is magic or none. Auto attacks are exempt, since a wand's shots carry magic DefenseType and cast them.
 // A druid in Cat, Bear or Dire Bear Form casts them off the paw's white swings only (R-0064).
-// Form specials in EV-0307. Shield hits in EV-0021. Specials with no DefenseType in EV-0007. Aura procs
+// Form specials in EV-0311. Shield hits in EV-0021. Specials with no DefenseType in EV-0007. Aura procs
 // (Aura::IsProcTriggeredOnEvent) skip triggered spells that lack Not a Proc, unless the listener
 // carries Can Proc From Procs. Auto attacks, extra attacks included, carry neither flag and so are
 // always eligible. Dot ticks in EV-0226.

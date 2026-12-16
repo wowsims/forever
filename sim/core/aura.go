@@ -831,11 +831,8 @@ func (aura *Aura) Deactivate(sim *Simulation) {
 	aura.active = false
 
 	if !aura.ActionID.IsEmptyAction() {
-		if sim.CurrentTime > aura.expires {
-			aura.metrics.Uptime += aura.expires - max(aura.startTime, 0)
-		} else {
-			aura.metrics.Uptime += sim.CurrentTime - max(aura.startTime, 0)
-		}
+		// Uptime counts from the pull, so a stretch that ends before it adds nothing.
+		aura.metrics.Uptime += max(min(sim.CurrentTime, aura.expires), 0) - max(aura.startTime, 0)
 	}
 
 	if sim.Log != nil && !aura.ActionID.IsEmptyAction() {

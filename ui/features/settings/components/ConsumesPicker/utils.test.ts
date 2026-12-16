@@ -111,6 +111,14 @@ const CONSUMABLES = [
 	),
 	Consumable.create({ id: 4376, name: 'Flame Deflector', type: ConsumableType.ConsumableTypeDevice, potionClasses: [PotionClass.PotionClassDefensive] }),
 	Consumable.create({ id: 1400, name: 'Swiftfeather Token', type: ConsumableType.ConsumableTypeOther, potionClasses: [PotionClass.PotionClassOffensive] }),
+	Consumable.create({
+		id: 8956,
+		name: 'Oil of Immolation',
+		type: ConsumableType.ConsumableTypeOther,
+		lvl: 31,
+		potionClasses: [PotionClass.PotionClassOffensive],
+		damages: true,
+	}),
 ];
 
 const db = { getConsumables: () => CONSUMABLES, getSpellEffect: () => undefined } as unknown as Database;
@@ -234,7 +242,7 @@ describe('consumeConfigs', () => {
 		expect(toggled(configs.holiday, player)).toEqual([]);
 		expect(offered(configs.explosive, player)).toEqual([18588]);
 		expect(toggled(configs.explosiveExtras, player)).toEqual([10646]);
-		expect(toggled(misc(configs), player)).toEqual([4376]);
+		expect(toggled(misc(configs), player)).toEqual([8956, 4376]);
 	});
 
 	it('hides a consumable below the minimum level set for its type only', () => {
@@ -447,7 +455,7 @@ describe('consumeConfigs', () => {
 		const { player } = playerOf();
 		const { miscOffensive, miscDefensive } = consumeConfigs(player, db);
 		expect(miscDefensive.map(toggle => toggle.consumable.id)).toEqual([4376]);
-		expect(miscOffensive.map(toggle => toggle.consumable.id)).toEqual([1400]);
+		expect(miscOffensive.map(toggle => toggle.consumable.id)).toEqual([1400, 8956]);
 	});
 
 	it('offers Dragonbreath Chili beside the food to the specs that hit in melee', () => {
@@ -966,13 +974,11 @@ describe('consumeConfigs on picks that add nothing', () => {
 		expect(grizzly.groupNamed('Strength').overwritten!(grizzly.player, 250350)?.tooltip).toBe('Strength overwritten by Elixir of the Grizzly');
 	});
 
-	it('offers Juju Power in the Strength picker, and Bogling Root as a miscellaneous toggle badged as if it were picked', () => {
+	it('offers Juju Power in the Strength picker and Bogling Root in the Physical Damage picker, leaving no miscellaneous toggle', () => {
 		const { player, configs, groupNamed } = picking([247755, 250351]);
 		expect(iconEnumValues(groupNamed('Strength'), player).map(value => value.value)).toContain(12451);
-		expect(misc(configs).map(toggle => toggle.consumable.id)).toEqual([5206]);
-		const [bogling] = misc(configs);
-		expect(bogling.getValue(player)).toBe(false);
-		expect(bogling.overwritten!(player, false)).toEqual({ tooltip: 'Bonus Weapon Damage overwritten by Elixir of Minor Force', partly: false });
+		expect(iconEnumValues(groupNamed('Physical Damage'), player).map(value => value.value)).toContain(5206);
+		expect(misc(configs)).toEqual([]);
 	});
 
 	it('reads only the first pick of each group, as the sim selects them', () => {

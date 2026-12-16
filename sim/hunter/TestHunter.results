@@ -84,9 +84,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-AmalgamationSplitter-280207"
  value: {
-  dps: 709.35488
-  tps: 731.76996
-  dtps: 8.48103
+  dps: 708.76991
+  tps: 731.20981
+  dtps: 8.68498
   hps: 15.01278
  }
 }
@@ -615,9 +615,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-CloakofFire-14134"
  value: {
-  dps: 810.39901
-  tps: 832.48856
-  dtps: 7.5892
+  dps: 810.70113
+  tps: 832.89589
+  dtps: 8.2872
   hps: 14.92806
  }
 }
@@ -759,9 +759,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Deathbringer-17068"
  value: {
-  dps: 749.0113
-  tps: 771.22975
-  dtps: 8.70154
+  dps: 748.9553
+  tps: 771.17375
+  dtps: 8.7139
   hps: 14.96194
  }
 }
@@ -1855,6 +1855,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunter-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 800.42639
+  tps: 822.68926
+  dtps: 8.65897
+  hps: 14.65694
+ }
+}
+dps_results: {
  key: "TestHunter-AllItems-LieutenantCommander'sPursuance"
  value: {
   dps: 779.13428
@@ -2298,10 +2307,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Rumination-278218"
  value: {
-  dps: 740.17298
-  tps: 762.78612
-  dtps: 8.751
-  hps: 15.13139
+  dps: 738.62202
+  tps: 761.04575
+  dtps: 8.66795
+  hps: 15.02972
  }
 }
 dps_results: {
@@ -2352,9 +2361,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 681.41393
-  tps: 704.28898
-  dtps: 8.7952
+  dps: 681.6035
+  tps: 704.36578
+  dtps: 8.60467
   hps: 15.18222
  }
 }
@@ -2901,9 +2910,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Thunderbrew'sBootFlask-744"
  value: {
-  dps: 816.32786
-  tps: 838.40374
-  dtps: 7.94109
+  dps: 816.38482
+  tps: 838.43321
+  dtps: 7.6938
   hps: 14.92806
  }
 }
@@ -3162,9 +3171,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
  value: {
-  dps: 750.06218
-  tps: 772.8662
-  dtps: 9.08457
+  dps: 749.66784
+  tps: 772.42493
+  dtps: 8.9907
   hps: 15.21611
  }
 }

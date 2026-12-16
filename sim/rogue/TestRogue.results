@@ -81,8 +81,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-AmalgamationSplitter-280207"
  value: {
-  dps: 1012.06162
-  tps: 718.56375
+  dps: 1011.92179
+  tps: 718.46447
   hps: 57.40778
  }
 }
@@ -505,8 +505,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Deathbringer-17068"
  value: {
-  dps: 1042.38592
-  tps: 740.094
+  dps: 1042.0473
+  tps: 739.85358
   hps: 51.15528
  }
 }
@@ -873,9 +873,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Eskhandar'sLeftClaw-18202"
  value: {
-  dps: 1027.06176
-  tps: 729.21385
-  hps: 57.06889
+  dps: 1025.91862
+  tps: 728.40222
+  hps: 57.00111
  }
 }
 dps_results: {
@@ -1383,6 +1383,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 982.53853
+  tps: 697.60236
+  hps: 60.00028
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-LieutenantCommander'sGuard"
  value: {
   dps: 969.82014
@@ -1532,6 +1540,14 @@ dps_results: {
   dps: 958.54088
   tps: 680.56402
   hps: 61.62694
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-Matron'sCall-278551"
+ value: {
+  dps: 944.29319
+  tps: 670.44817
+  hps: 54.23917
  }
 }
 dps_results: {
@@ -1777,8 +1793,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 1029.83465
-  tps: 731.1826
+  dps: 1029.53657
+  tps: 730.97096
   hps: 62.60972
  }
 }
@@ -1929,9 +1945,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-SpiritofEskhandar"
  value: {
-  dps: 1010.1606
-  tps: 717.21403
-  hps: 61.22028
+  dps: 1004.8442
+  tps: 713.43938
+  hps: 60.94917
  }
 }
 dps_results: {
@@ -2345,8 +2361,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Yjn'raathma,SwordoftheStillWind-278224"
  value: {
-  dps: 1038.72332
-  tps: 737.49356
+  dps: 1038.9408
+  tps: 737.64797
   hps: 53.10389
  }
 }

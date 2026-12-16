@@ -137,6 +137,8 @@ func questieTestTOC() string {
 		"## X-Quest-9010-4: " + questieValue(map[any]any{3: []any{[]any{22361}}}),
 		"## X-Quest-9010-5: " + questieValue([]any{15407}),
 		"## X-Quest-9011-S: " + questieValue(map[any]any{1: "Any Race", 3: 0}),
+		"## X-Quest-9012-S: " + questieValue(map[any]any{3: 4294967373}),
+		"## X-Quest-9013-S: " + questieValue(map[any]any{3: 0}),
 		"## X-Item-112-S: " + questieValue(map[any]any{1: "Sold To Sides", "p": 1 << 2}),
 		"## X-Item-112-3: " + questieValue([]any{51, 52, 53, 54}),
 		"## X-Npc-51-S: " + questieValue([]any{"Alliance Vendor", nil, 28, "A"}),
@@ -271,20 +273,25 @@ func TestParseQuestieData(t *testing.T) {
 
 // A reward link QuestieDB lacks takes the quest's name, side and zone from its row, after the item's own links. A link
 // QuestieDB already has and a quest it has no row for stop the parse, and an item it has no row for fails
-// rewardLinksHaveItems. An UnlistedQuests quest gives its name alone, and one QuestieDB has a row for stops the parse.
+// rewardLinksHaveItems. An UnlistedQuests quest gives its name alone, or its name beside a nameless QuestieDB row's
+// side. One QuestieDB names stops the parse, and so does a nameless row with no UnlistedQuests entry.
 func TestParseQuestieDataTakesRewardLinks(t *testing.T) {
 	links := overrides.QuestRewardLinks
 	unlisted := overrides.UnlistedQuests
 	t.Cleanup(func() { overrides.QuestRewardLinks, overrides.UnlistedQuests = links, unlisted })
-	overrides.UnlistedQuests = map[int32]string{9998: "Unlisted", 9011: "Any Race"}
 	parse := func(table map[int32][]int32) (*WowDatabase, map[int32]*QuestieQuest, error) {
 		overrides.QuestRewardLinks = table
 		return parseQuestieData(questieTestTOC(), questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, newNpcPlacement(nil, nil, nil))
 	}
+	overrides.UnlistedQuests = map[int32]string{9011: "Any Race"}
+	if _, _, err := parse(nil); err == nil {
+		t.Error("an unlisted quest QuestieDB names: parsed without an error")
+	}
+	overrides.UnlistedQuests = map[int32]string{9998: "Unlisted", 9012: "Nameless"}
 	for name, table := range map[string]map[int32][]int32{
-		"a link QuestieDB has":            {111: {9004}},
-		"a quest with no row":             {102: {9999}},
-		"an unlisted quest QuestieDB has": {102: {9011}},
+		"a link QuestieDB has": {111: {9004}},
+		"a quest with no row":  {102: {9999}},
+		"a quest with no name": {102: {9013}},
 	} {
 		if _, _, err := parse(table); err == nil {
 			t.Errorf("%s: parsed without an error", name)
@@ -296,7 +303,7 @@ func TestParseQuestieDataTakesRewardLinks(t *testing.T) {
 		t.Error("an item with no row: rewardLinksHaveItems found no error")
 	}
 
-	db, quests, err := parse(map[int32][]int32{102: {9010, 9998}, 111: {8561}})
+	db, quests, err := parse(map[int32][]int32{102: {9010, 9998, 9012}, 111: {8561}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -306,7 +313,11 @@ func TestParseQuestieDataTakesRewardLinks(t *testing.T) {
 		return &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: id, Name: name, ZoneId: zone, Faction: faction}}}
 	}
 	for id, want := range map[int32][]*proto.UIItemSource{
-		102: {quest(9998, "Unlisted", 0, proto.Faction_Unknown), quest(9010, "Saving the Best for Last", -364, proto.Faction_Horde)},
+		102: {
+			quest(9998, "Unlisted", 0, proto.Faction_Unknown),
+			quest(9010, "Saving the Best for Last", -364, proto.Faction_Horde),
+			quest(9012, "Nameless", 0, proto.Faction_Alliance),
+		},
 		111: {
 			quest(9004, "Saving the Best for Last", 0, proto.Faction_Alliance),
 			quest(9010, "Saving the Best for Last", -364, proto.Faction_Horde),

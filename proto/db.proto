@@ -112,6 +112,8 @@ message Consumable {
 	bool counts_with_elixirs = 25;
 	// An explosive whose on-use is a stun: a stun-immune target, such as a raid boss, takes none of its damage (EV-0088).
 	bool stun = 26;
+	// The on-use deals damage to enemies, which the settings count as relevant to every spec whatever stats it grants.
+	bool damages = 27;
 }
 
 message ItemEffectRandPropPoints {

@@ -1506,6 +1506,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 489.51208
+  tps: 1725.74965
+  dtps: 287.04526
+  hps: 152.62908
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-LieutenantCommander'sRefuge"
  value: {
   dps: 447.25712
@@ -1665,6 +1674,15 @@ dps_results: {
   tps: 1638.89814
   dtps: 296.2523
   hps: 151.9194
+ }
+}
+dps_results: {
+ key: "TestFeralBear-AllItems-Matron'sCall-278551"
+ value: {
+  dps: 441.30198
+  tps: 1577.27675
+  dtps: 294.90044
+  hps: 152.76394
  }
 }
 dps_results: {

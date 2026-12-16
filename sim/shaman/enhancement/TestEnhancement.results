@@ -1162,6 +1162,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 1048.8461
+  tps: 763.4869
+  dtps: 7.47608
+  hps: 21.75667
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-LieutenantCommander'sEarthshaker"
  value: {
   dps: 939.78801

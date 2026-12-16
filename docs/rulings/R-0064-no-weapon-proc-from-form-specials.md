@@ -3,7 +3,7 @@
 - Skill: wowsims-procs
 - Code: `sim/core/aura_helpers.go`, `canProcFrom`; `sim/core/weapon_skill.go`, `SetFeralCombat`
 - Pull request: #1640
-- Evidence: EV-0022, EV-0119, EV-0122, EV-0151, EV-0178, EV-0307
+- Evidence: EV-0022, EV-0119, EV-0122, EV-0151, EV-0178, EV-0311
 
 If a druid is in Cat, Bear or Dire Bear Form, no weapon proc hears a special. Only the paw's white swing rolls them.
 The rule covers every listener marked `IsWeaponProc`:
@@ -33,4 +33,4 @@ The game behaves this way, though it is reported as a game bug
 (https://github.com/ClassicWoWCommunity/forever-bugs/issues/562). The sim follows the game until the fix reaches it
 (decided 2026-12-16). If the game fixes it, replace this rule and take the check out of `canProcFrom`.
 
-The same check decides the weapon procs EV-0307 lists as not measured, and an extra attack's swing in a form.
+The same check decides the weapon procs EV-0311 lists as not measured, and an extra attack's swing in a form.

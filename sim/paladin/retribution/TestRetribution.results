@@ -1299,8 +1299,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Hexcalibur-278661"
  value: {
-  dps: 959.2487
-  tps: 783.70571
+  dps: 959.27292
+  tps: 783.72508
   dtps: 5.72416
   hps: 42.44787
  }
@@ -1438,6 +1438,15 @@ dps_results: {
   tps: 669.73477
   dtps: 5.12507
   hps: 39.18454
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-LegwrapsofGatheringFlame-278970"
+ value: {
+  dps: 949.42383
+  tps: 775.59715
+  dtps: 6.60501
+  hps: 40.78482
  }
 }
 dps_results: {

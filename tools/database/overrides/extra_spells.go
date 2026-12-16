@@ -54,6 +54,9 @@ var ExtraSpells = []Extra{
 	// creature's spells are on the server, so no row links them.
 	{SpellID: 9658, Reason: "Flame Buffet, cast by the Arcanite Dragonling (creature 12473) that Arcanite Dragonling 19804 summons", Source: "EV-0270"},
 	{SpellID: 8873, Reason: "Flame Breath, cast by the Arcanite Dragonling (creature 12473) that Arcanite Dragonling 19804 summons", Source: "EV-0270"},
+	// The spell the Onyxia Whelpling (creature 269862) casts, which Matron's Call's 1305718 summons. A
+	// creature's spells are on the server, so no row links it.
+	{SpellID: 1305748, Reason: "Fireball, cast by the Onyxia Whelpling (creature 269862) that Matron's Call 1305718 summons", Source: "EV-0307"},
 	// The spells Onyxia (creature 10184) casts on her tank in her first ground phase, which the Onyxia
 	// encounter's AI casts. A creature's spells are on the server, so no row links them.
 	{SpellID: 19983, Reason: "Cleave, cast by Onyxia (creature 10184) in place of a swing", Source: "EV-0294"},
